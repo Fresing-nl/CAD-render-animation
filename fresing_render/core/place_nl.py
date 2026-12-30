@@ -251,7 +251,7 @@ BORDER_NEAR = 200.0                 # m: a square this near the border is on it
 
 @functools.lru_cache(1)
 def _border() -> tuple:
-    """(the ring round the country and its part of the sea, (from, to) of every piece of the border)."""
+    """(the rings: round the country and its part of the sea, then round every enclave; (from, to) of every piece of the border)."""
     path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", BORDER_FILE)
     with open(path, encoding="utf-8") as fh:
         d = json.load(fh)
@@ -261,7 +261,7 @@ def _border() -> tuple:
     lines = [land] + [np.array(r, float) for r in d["enclaves"]]
     ring = np.vstack([land, sea])
     lines[0] = np.vstack([ring, ring[:1]])                 # (the line through the sea and the Dollard too: 1 to 3 km true)
-    return ring, np.vstack([r[:-1] for r in lines]), np.vstack([r[1:] for r in lines])
+    return [ring, *(r[:-1] for r in lines[1:])], np.vstack([r[:-1] for r in lines]), np.vstack([r[1:] for r in lines])
 
 
 @functools.lru_cache(64)                        # (a page asks at every redraw)
@@ -271,8 +271,8 @@ def whole(lat: float, lon: float, width: float, depth: float) -> bool:
     x, y = (float(v) for v in to_rd(lat, lon))
     if not (REACH[0] <= x <= REACH[2] and REACH[1] <= y <= REACH[3]):
         return False
-    ring, a, b = _border()
-    if not P.inside(ring, np.array([x]), np.array([y]))[0]:
+    rings, a, b = _border()
+    if not sum(bool(P.inside(r, np.array([x]), np.array([y]))[0]) for r in rings) % 2:     # (an enclave, and one inside it)
         return False
     # the pieces of the border against the square (turned a little against the grid: its corners' own box)
     X, Y = rd_of(geo.Local(lat, lon))(np.array([-1, 1, 1, -1]) * width / 2, np.array([-1, -1, 1, 1]) * depth / 2)

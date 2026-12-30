@@ -3,7 +3,8 @@
 Top to bottom: **1 Where** (link or coordinates, Paste, the size and one line with what it takes), **2 Get the map** (what goes
 where, until the user said yes; then one button, or the reason why not; From files…), **3 Check** (the check picture; the square
 is dragged in the view), **4 Make** (the crossings' country, Make, the bar with Cancel, what a new Make would replace),
-**5 The machine** (level or with the slope, then a click), and the folds "What is not there" and "Credits".
+**5 The machine** (level or with the slope, then a click), **6 The far land** (task 0863d: its two ticks, the button for a place that
+stands already), and the folds "What is not there" and "Credits".
 
 The page stays still: every state sits on a row that is always drawn. Long texts wrap.
 """
@@ -13,6 +14,7 @@ from __future__ import annotations
 from ..core import place_picture, place_store
 from . import make_place as MP
 from . import ops_real_place as OP
+from . import place_far as PL
 from . import place_fetch as F
 from . import units_fields as UF
 
@@ -39,7 +41,7 @@ def draw(layout, context) -> None:
     mk, st = scene.fresing.maker, OP.state(scene)
     row = layout.row()
     row.operator("fresing.place_page", text="Back to the Outdoor steps", icon="BACK").on = False
-    fetching, making = F.busy(), MP.busy()
+    fetching, making = F.busy(), MP.busy() or PL.busy()
     still = not fetching and not making
     sq = why = None
     try:
@@ -53,6 +55,7 @@ def draw(layout, context) -> None:
     _check(layout.box().column(), context, ui, st, got, same, still)
     _make(layout.box().column(), context, ui, mk, st, got, same, making, fetching)
     _machine(layout.box().column(), context, ui, mk, still)
+    _far(layout.box().column(), context, ui, mk, st, sq, got, same, still)
     _notes(layout, context, ui, st, got)
 
 
@@ -89,7 +92,7 @@ def _progress(col, words: str, share: float) -> None:
 
 def _get(col, context, ui, st, sq, got, same, fetching, making) -> None:
     want = OP.wants(context.scene, sq) if sq is not None else ()
-    missing = got.missing(want) if same else ()
+    missing = tuple(k for k in got.missing(want) if k not in place_store.FAR) if same else ()     # (the far land has its own button)
     state = "fetching" if fetching else "partly there" if missing else "there" if same else "another square" if got is not None else "not yet"
     _box_title(col, "2", "Get the map", state)
     j = F.job()
@@ -102,7 +105,7 @@ def _get(col, context, ui, st, sq, got, same, fetching, making) -> None:
         return
     q = F.question(sq, want)
     if place_store.has_photo(sq, F.policy()):
-        col.prop(context.scene.fresing.maker, "place_photo")
+        col.prop(context.scene.fresing.maker, "place_air")
     if same and (not missing or q["off"]):
         ui.hint(col, context, ("The map, the measured shore and the land cover of this square are kept beside your project." if got.coast
                                 is not None else "The map, heights and land cover of this square are kept beside your project.")
@@ -181,7 +184,7 @@ def _make(col, context, ui, mk, st, got, same, making, fetching) -> None:
     scene = context.scene
     made = MP.made(scene) if MP.stands(scene) else {}
     _box_title(col, "4", "Make", "being made" if making else "made" if made else "")
-    if making:
+    if making and MP.busy():
         j = MP.job()
         _progress(col, f"{j.words} · {j.seconds:.0f} s", j.share)           # (a big square stays long at one step: it lives)
         ui.hint(col, context, "You can go on in the main window meanwhile." if not j.putting else
@@ -237,6 +240,54 @@ def _machine(col, context, ui, mk, still) -> None:
                  icon="RESTRICT_SELECT_OFF", depress=running)
     if not row.enabled:
         ui.hint(col, context, "There is no machine in this project yet.")
+
+
+def _far(col, context, ui, mk, st, sq, got, same, still) -> None:
+    """Task 0863d: what lies behind the square."""
+    scene = context.scene
+    there = PL.stands(scene)
+    _box_title(col, "6", "The far land", "being made" if PL.busy() else "made" if there else "")
+    if PL.busy():
+        j = PL.job()
+        _progress(col, j.words, j.share)
+        return
+    col.enabled = still
+    row = col.row(align=True)
+    row.prop(mk, "place_far")
+    sub = row.row(align=True)
+    sub.enabled = mk.place_far
+    sub.prop(mk, "place_photo")
+    j = PL.job()
+    if text := st["far_error"] or (j.error if j is not None and j.state == "failed" and j.scene_uid == scene.session_uid else ""):
+        ui.wrap(col, context, text, icon="ERROR", alert=True)
+    if not mk.place_far or not MP.stands(scene) or not same:
+        ui.hint(col, context, "It is made with the place." if mk.place_far else "The ground ends at the square.")
+        return
+    made = PL.about(scene)
+    photo = bool(made.get("asked", made.get("photo")))
+    q = F.question(sq, OP.far_wants(scene, sq))
+    if not OP.far_there(scene, sq):
+        if q["off"]:
+            ui.wrap(col, context, q["off"], icon="INFO")
+            return
+        if q["ask"]:
+            for r in (r for r in q["rows"] if r["key"] != "map"):
+                b = col.box().column(align=True)
+                ui.wrap(b, context, r["title"], icon="URL")
+                ui.hint(b, context, f"Sends {r['sends']} to {r['to']}. Gets {r['why']}.")
+            ui.hint(col, context, OP.far_size(scene, sq))
+            ui.primary(col, "fresing.place_far", "Yes, fetch it", "IMPORT").agree = True
+            return
+        ui.hint(col, context, OP.far_size(scene, sq))
+        ui.primary(col, "fresing.place_far", "Get the photo" if there else "Get the far land", "IMPORT")
+        return
+    if there and photo == mk.place_photo:
+        col.operator("fresing.place_far", text="Make it again", icon="FILE_REFRESH")
+        ui.hint(col, context, "It follows the square's edge by itself.")
+        for text in made.get("notes") or ():
+            ui.wrap(col, context, text[:1].upper() + text[1:], icon="INFO")
+    else:
+        ui.primary(col, "fresing.place_far", "Make it with the photo" if there and mk.place_photo else "Make the far land", "WORLD")
 
 
 def _notes(layout, context, ui, st, got) -> None:

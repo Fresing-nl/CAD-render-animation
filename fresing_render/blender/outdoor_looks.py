@@ -82,6 +82,211 @@ def _haze_group(eevee: bool = False) -> bpy.types.ShaderNodeTree:
     return ng
 
 
+FAR_HAZE = "FR_env far haze"          # task 0863d
+FAR_HAZE_VERSION = 1
+FAR_PLACE, FAR_COVER = "FR far place", "FR far cover"      # what it tells the weather's fog: where each pixel is, how much of it
+
+
+def _far_haze_group(eevee: bool = False) -> bpy.types.ShaderNodeTree:
+    """The far land's haze (task 0863d): the same sky as :func:`_haze_group`'s, by the clear air's own sight of 40 km – less sight
+    is the weather's fog, laid over the picture beyond that (``weather_sky``), so nothing is hazed twice. At the terrain's
+    edge there is none (the terrain has none), at the land's end it is whole. ``Near`` = how much rain and snow may cover."""
+    from ..core import place_far, weather
+    name = FAR_HAZE + (" EEVEE" if eevee else "")
+    ng = bpy.data.node_groups.get(name)
+    if ng is not None and ng.get("fr_v") == FAR_HAZE_VERSION:
+        return ng
+    if ng is None:
+        ng = bpy.data.node_groups.new(name, "ShaderNodeTree")
+        for way, label, kind in (("INPUT", "Shader", "Shader"), ("INPUT", "Land", "Float"), ("INPUT", "Cover", "Float"), ("OUTPUT", "Shader", "Shader"),
+                                 ("OUTPUT", "Near", "Float")):
+            ng.interface.new_socket(label, in_out=way, socket_type="NodeSocket" + kind)
+    from .surroundings import _NT
+    t = _NT(None, ng)
+    b = F._B(t)
+    gi, go = t.node("NodeGroupInput"), t.node("NodeGroupOutput")
+    d = t.node("ShaderNodeCameraData").outputs["View Distance"]
+    away = t.node("ShaderNodeAttribute", _attribute_name=FAR_AWAY).outputs["Fac"]
+    d = b.m("MINIMUM", d, b.mul(away, 3.0))
+    x, y, _z = b.xyz(t.node("ShaderNodeNewGeometry").outputs["Position"])
+    r = b.vec("LENGTH", b.combine(x, y))
+    clear = b.mul(b.m("EXPONENT", b.mul(d, -weather.CLEAR_FOG / 1000.0)),
+                  b.step(r, 0.70 * place_far.REACH, 0.97 * place_far.REACH, 1.0, 0.0))
+    lp = t.node("ShaderNodeLightPath")
+    # (seen in a mirror too, except by the haze's own in EEVEE; no transparent haze: the hill behind would show through this one)
+    f = b.mul(b.sub(1.0, clear), b.mx(lp.outputs["Is Camera Ray"], lp.outputs["Is Transmission Ray"], lp.outputs["Is Shadow Ray"],
+                                      lp.outputs["Is Glossy Ray"]))
+    inc = t.node("ShaderNodeNewGeometry").outputs["Incoming"]
+    ix, iy, iz = b.xyz(inc)
+    way = b.vec("NORMALIZE", b.combine(b.mul(ix, -1.0), b.mul(iy, -1.0), b.mx(b.mul(iz, -1.0), 0.02)))      # just over the horizon, or higher
+    if eevee:
+        sky = t.node("ShaderNodeBsdfAnisotropic")
+        b.put(sky.inputs["Roughness"], 0.0)
+        b.put(sky.inputs["Color"], (1.0, 1.0, 1.0, 1.0))
+        wx, wy, wz = b.xyz(way)                                  # (a little beside it: a mirror cannot show what lies straight behind)
+        beside = b.combine(b.sub(wx, b.mul(wy, 0.1)), b.m("MULTIPLY_ADD", wx, 0.1, wy), wz)
+        t.link(b.vec("NORMALIZE", b.vec("ADD", b.vec("NORMALIZE", beside), inc)), sky.inputs["Normal"])
+    else:
+        sky = t.node("ShaderNodeBsdfRayPortal")                  # on from above the highest mountain
+        b.put(sky.inputs["Color"], (1.0, 1.0, 1.0, 1.0))
+        t.link(b.vec("ADD", t.node("ShaderNodeNewGeometry").outputs["Position"], b.combine(0.0, 0.0, 14000.0)), sky.inputs["Position"])
+        t.link(way, sky.inputs["Direction"])
+    mix = t.node("ShaderNodeMixShader")
+    t.link(f, mix.inputs[0])
+    t.link(gi.outputs[0], mix.inputs[1])
+    t.link(sky.outputs[0], mix.inputs[2])
+    holes = t.node("ShaderNodeMixShader")                        # (what is cut out is not hazed either)
+    t.link(gi.outputs[2], holes.inputs[0])
+    t.link(t.node("ShaderNodeBsdfTransparent").outputs[0], holes.inputs[1])
+    t.link(mix.outputs[0], holes.inputs[2])
+    t.link(holes.outputs[0], go.inputs[0])
+    t.link(b.mul(b.mul(b.sub(1.0, f), gi.outputs[1]), gi.outputs[2]), go.inputs[1])
+    for aov, socket, v in ((FAR_PLACE, "Color", b.vec("SCALE", t.node("ShaderNodeNewGeometry").outputs["Position"], None, gi.outputs[2])),
+                           (FAR_COVER, "Value", gi.outputs[2])):
+        n = t.node("ShaderNodeOutputAOV", _aov_name=aov)
+        t.link(v, n.inputs[socket])
+    ng["fr_v"] = FAR_HAZE_VERSION
+    return ng
+
+
+FAR_SAND, FAR_WET_SAND = (0.36, 0.27, 0.16), (0.17, 0.13, 0.085)
+FAR_AWAY = "fr_far_d"                  # on the far land's points: metres from the terrain's edge
+FAR_SEA = "FR far sea"                 # the node with the sea's level
+FAR_EDGE = "fr_far_edge"               # … the edge's colour and how much of it
+FAR_SHADE = "fr_far_shade"             # the woods' points, the houses' faces
+
+
+def _far_hazed(t, b, shader, land=1.0, cover=1.0):
+    out = []
+    for eevee in (False, True):
+        n = t.node("ShaderNodeGroup")
+        n.node_tree = _far_haze_group(eevee)
+        t.link(shader, n.inputs[0])
+        b.put(n.inputs[1], land)
+        b.put(n.inputs[2], cover)
+        out.append(n.outputs[0])
+    t.eevee_shader = out[1]
+    return out[0]
+
+
+def far_ground(t, image, sea=None):
+    """The far land (task 0863d): its picture, near the edge the terrain's own colour, a grain where the camera is close; water. Beside
+    the scene's own ``sea`` (its z) ground that stands dry is sand, whatever the land cover calls it."""
+    b = F._B(t)
+    p = t.node("ShaderNodeNewGeometry").outputs["Position"]
+    d = t.node("ShaderNodeCameraData").outputs["View Distance"]
+    tex = t.node("ShaderNodeTexImage", _interpolation="Linear", _extension="REPEAT")
+    tex.image = image
+    t.link(t.node("ShaderNodeUVMap").outputs[0], tex.inputs[0])
+    edge = t.node("ShaderNodeAttribute", _attribute_name=FAR_EDGE)
+    n_mid, n_fine = b.noise(p, 1 / 7.0, 3.0), b.noise(p, 1 / 0.6, 2.0)
+    col = b.mix(b.m("MULTIPLY", edge.outputs["Alpha"], b.step(n_mid, 0.25, 0.6, 0.75, 1.25), clamp=True), tex.outputs["Color"], edge.outputs["Color"])
+    grain = b.m("MULTIPLY_ADD", b.sub(b.m("MULTIPLY_ADD", n_mid, 0.6, b.mul(n_fine, 0.4)), 0.5), b.step(d, 150.0, 2500.0, 1.5, 0.0), 1.0)
+    land = _diffuse(t, b, F_scaled(b, col, grain))
+    wet = b.step(tex.outputs["Alpha"], 0.35, 0.65)
+    if sea is not None:
+        shore = t.node("ShaderNodeAttribute", _attribute_name="fr_far_high").outputs["Fac"]
+        level = t.node("ShaderNodeValue", _name=FAR_SEA)          # (place_far moves it with the sea)
+        level.outputs[0].default_value = sea
+        z = b.sub(b.xyz(p)[2], level.outputs[0])
+        dry = b.mul(b.m("LESS_THAN", shore, 9.99e5), b.step(z, -0.05, 0.05))
+        sand = _diffuse(t, b, F_scaled(b, b.mix(b.step(z, 0.0, 0.6), FAR_WET_SAND, FAR_SAND), grain))
+        n = t.node("ShaderNodeMixShader")
+        t.link(b.mul(dry, wet), n.inputs[0])
+        t.link(land, n.inputs[1])
+        t.link(sand, n.inputs[2])
+        land, wet = n.outputs[0], b.mul(wet, b.sub(1.0, dry))
+    gloss = t.node("ShaderNodeBsdfGlossy")
+    b.put(gloss.inputs["Roughness"], 0.16)
+    t.link(_bumped(t, b, b.noise(p, 1 / 3.5, 3.0), 0.12), gloss.inputs["Normal"])
+    fres = t.node("ShaderNodeFresnel")
+    b.put(fres.inputs["IOR"], 1.33)
+    water = t.node("ShaderNodeMixShader")
+    t.link(fres.outputs[0], water.inputs[0])
+    t.link(_diffuse(t, b, tex.outputs["Color"]), water.inputs[1])
+    t.link(gloss.outputs[0], water.inputs[2])
+    mix = t.node("ShaderNodeMixShader")
+    t.link(wet, mix.inputs[0])
+    t.link(land, mix.inputs[1])
+    t.link(water.outputs[0], mix.inputs[2])
+    return _far_hazed(t, b, mix.outputs[0], b.sub(1.0, wet))
+
+
+def _leaves(t, scale: float):
+    """A noise in space (a flat one is drawn out into streaks on the cards that stand along its blind way)."""
+    n = t.node("ShaderNodeTexNoise", _noise_dimensions="3D", Scale=scale, Detail=2.0, Roughness=0.55)
+    t.link(t.node("ShaderNodeNewGeometry").outputs["Position"], n.inputs["Vector"])
+    return n.outputs["Fac"]
+
+
+def far_woods(t, image=None):
+    """The far woods: their tops dark between the crowns, their borders (``place_far.WALL``) crowns cut out of a curtain, dark below."""
+    from ..core import place_far as L
+    b = F._B(t)
+    geo = t.node("ShaderNodeNewGeometry")
+    p = geo.outputs["Position"]
+    d = t.node("ShaderNodeCameraData").outputs["View Distance"]
+    shade = t.node("ShaderNodeAttribute", _attribute_name=FAR_SHADE).outputs["Fac"]
+    x, y, z = b.xyz(p)
+    dist, who = _cells(t, b, b.combine(x, y, 0.0), 1 / 7.5)
+    n_leaf, n_twig = _leaves(t, 1 / 1.7), _leaves(t, 1 / 0.45)
+    leaves = b.m("MULTIPLY_ADD", n_leaf, 0.65, b.mul(n_twig, 0.35))
+    near = b.step(d, 400.0, 2500.0, 1.0, 0.0)
+    # ---- the border
+    wall = b.m("GREATER_THAN", shade, 0.5 * L.WALL)
+    up = b.sub(shade, L.WALL)
+    high = b.mul(b.m("MULTIPLY_ADD", who, 0.5 * L.TREE, 0.78 * L.TREE), b.sub(1.0, b.mul(b.mul(dist, dist), 0.45)))
+    over = b.sub(b.mx(b.m("MULTIPLY_ADD", b.sub(leaves, 0.5), 7.0, high), 0.5 * L.TREE), up)
+    cover = b.m("MAXIMUM", b.sub(1.0, wall), b.step(over, 0.0, 0.25))
+    under = b.mul(b.step(up, 0.5, 6.0, 0.45, 1.0), b.step(over, 0.0, 6.0, 1.25, 0.75))
+    crown = b.lerp(near, 0.62, b.step(dist, 0.15, 0.75, 1.0, 0.28))
+    tone = b.lerp(wall, b.mul(b.mul(crown, shade), 1.35), b.mul(b.mul(under, b.step(dist, 0.2, 0.8, 1.15, 0.65)), 1.2))
+    tone = b.mul(tone, b.lerp(near, 1.0, b.step(leaves, 0.36, 0.64, 0.45, 1.5)))
+    col = b.mix(b.lerp(near, 0.5, who), (0.022, 0.044, 0.012), (0.052, 0.078, 0.022))
+    dif = t.node("ShaderNodeBsdfDiffuse")
+    t.link(F_scaled(b, col, tone), dif.inputs["Color"])
+    # (leaves face every way: a border is lit from above too)
+    side = b.vec("NORMALIZE", b.vec("ADD", b.vec("ADD", geo.outputs["Normal"], (0.0, 0.0, 0.9)),
+                                    b.vec("SCALE", b.vec("SUBTRACT", b.combine(n_leaf, n_twig, leaves), (0.5, 0.5, 0.5)), scale=2.5)))
+    t.link(side, dif.inputs["Normal"])
+    return _far_hazed(t, b, dif.outputs[0], cover=cover)
+
+
+def far_trees(t, image=None):
+    """Single trees at the far woods' borders: leaves cut out along each crown's outline, a stem."""
+    b = F._B(t)
+    geo = t.node("ShaderNodeNewGeometry")
+    n_leaf, n_twig = _leaves(t, 1 / 1.5), _leaves(t, 1 / 0.4)
+    leaves = b.m("MULTIPLY_ADD", n_leaf, 0.55, b.mul(n_twig, 0.45))
+    look = t.node("ShaderNodeAttribute", _attribute_name=FAR_SHADE)
+    stem, v, who = b.xyz(look.outputs["Vector"])
+    facing = b.m("ABSOLUTE", b.vec("DOT_PRODUCT", geo.outputs["Normal"], geo.outputs["Incoming"]))
+    cover = b.mx(stem, b.step(b.m("MULTIPLY_ADD", b.sub(leaves, 0.5), 3.2, facing), 0.42, 0.50))
+    tone = b.mul(b.step(v, 0.12, 0.85, 0.6, 1.15), b.step(leaves, 0.36, 0.64, 0.35, 1.55))
+    col = b.mix(stem, b.mix(who, (0.036, 0.066, 0.019), (0.082, 0.122, 0.033)), (0.05, 0.038, 0.028))
+    dif = t.node("ShaderNodeBsdfDiffuse")
+    t.link(F_scaled(b, col, tone), dif.inputs["Color"])
+    t.link(b.vec("NORMALIZE", b.vec("ADD", b.vec("ADD", geo.outputs["Normal"], (0.0, 0.0, 0.35)),
+                                    b.vec("SCALE", b.vec("SUBTRACT", b.combine(n_leaf, n_twig, leaves), (0.5, 0.5, 0.5)), scale=2.0))),
+           dif.inputs["Normal"])
+    return _far_hazed(t, b, dif.outputs[0], cover=cover)
+
+
+def far_town(t, image=None):
+    """The far houses: one colour a wall and a roof, rows of dark windows where they are near enough to be missed."""
+    b = F._B(t)
+    geo = t.node("ShaderNodeNewGeometry")
+    d = t.node("ShaderNodeCameraData").outputs["View Distance"]
+    col = t.node("ShaderNodeAttribute", _attribute_name=FAR_SHADE).outputs["Color"]
+    x, y, z = b.xyz(geo.outputs["Position"])
+    nx, ny, nz = b.xyz(geo.outputs["Normal"])
+    along = b.m("MULTIPLY_ADD", x, b.mul(ny, -1.0), b.mul(y, nx))
+    pane = b.mul(b.step(b.m("PINGPONG", b.m("DIVIDE", along, 3.2), 0.5), 0.27, 0.30),
+                 b.step(b.m("PINGPONG", b.m("DIVIDE", z, 2.9), 0.5), 0.24, 0.27))
+    pane = b.mul(b.mul(pane, b.m("LESS_THAN", b.m("ABSOLUTE", nz), 0.3)), b.step(d, 500.0, 3000.0, 0.85, 0.0))
+    return _far_hazed(t, b, _diffuse(t, b, b.mix(pane, col, (0.030, 0.034, 0.038))))
+
+
 def _hazed(t, shader):
     """``shader`` with the haze over it; its twin for EEVEE waits on ``t`` for :func:`second_output`."""
     out = []

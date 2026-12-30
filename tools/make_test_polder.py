@@ -505,7 +505,7 @@ def write(out: str) -> None:
             for _, path, (a, b) in P.files_of(sq, key):
                 srv.files[f"/{key}/{path}"] = place_server.tile(a, b, size, fn, kind, at=(sq.lat, sq.lon))
         F.policy = lambda srv=srv: srv.policy("on")
-        for end, want in (("before", P.KEYS), ("place", P.wants(sq, F.policy(), True))):
+        for end, want in (("before", P.KEYS), ("place", P.wants(sq, F.policy(), air=True))):
             folder = str(Path(out).resolve() / f"{name.split()[0]}_{end}")
             j = F.Job(bpy.context.scene, sq, want, folder, F.policy(), "", True, True)
             j._thread.start()

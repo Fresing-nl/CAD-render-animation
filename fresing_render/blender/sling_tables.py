@@ -15,6 +15,12 @@
   step, the operator's). A new round / web sling from the strip or a card takes the company table's Default row
   (``new_numbers``, ``stamp_new``); with the built-in table a new sling stays as before (its look is EN's by WLL).
 
+**Chains and wire ropes** (task 0657e) go the same way: a leg's Size is its grade and diameter, stamped with the row's WLLs
+and the colour of the set's tag. A table that holds none of a kind leaves it to the built-in sizes (``table_for``); a built-in
+chain or rope writes the size and grade only – such a leg is rated and drawn as ever.
+
+A change of a folded piece ("× 4") goes to every one it stands for (``gear_nodes.mirrors``), as the canvas says.
+
 The ratings never read the stamped look keys (``lifting_set.numbers``): only the WLL and the length the user picked.
 """
 from __future__ import annotations
@@ -28,13 +34,14 @@ from ..core import lifting_set as LS
 
 KEY = "sling_table"                           # the setting's name (``prefs`` / ``fresing_settings.json``)
 TEXTILE = SS.TEXTILE
+LEGS = LS.LEGS                                # the leg kinds a table gives sizes for: all of them (task 0657e)
 NOT_LISTED = "not in your list"               # a typed length the table does not keep (owner's Q3)
 
 PREFS = {
     KEY: StringProperty(
         name="Sling colours and sizes", default="",
-        description="Which sling table the Lifting gear window uses for round and web slings' colours, sizes and "
-                    "lengths: empty = Automatic (your company's table, then your department's, then your own, else "
+        description="Which sling table the Lifting gear window uses for the colours, sizes and lengths of slings, "
+                    "chains and wire ropes: empty = Automatic (your company's table, then your department's, then your own, else "
                     "the EN 1492 colour code); otherwise a table's id. A sling keeps the colour and size it was given "
                     "when it was picked")}
 
@@ -90,6 +97,12 @@ def in_use(force: bool = False) -> SS.Standard:
     return SS.choose(tables(force), chosen())
 
 
+def table_for(kind: str, std: SS.Standard | None = None) -> SS.Standard:
+    """The table a leg of this kind is picked from: the one in use, or the built-in sizes when that one holds none
+    of the kind."""
+    return SS.for_kind(std if std is not None else in_use(), kind)
+
+
 def from_words(std: SS.Standard) -> str:
     """'From: Example Lifting Ltd slings v3' / 'EN 1492 colour code (built-in)'."""
     return f"From: {SS.BUILTIN_NAME}" if std.builtin else f"From: {std.name} v{std.version}"
@@ -113,13 +126,25 @@ def colour_words(colour) -> str:
 
 
 def size_words(kind: str, node: dict, std: SS.Standard | None = None) -> str:
-    """The Size row's text of a node: '3.2 t · blue · 62 mm'."""
+    """The Size row's text of a node: '3.2 t · blue · 62 mm', a chain's '10 mm · grade 8 · 3.15 t · red tag'."""
+    if SS.table_kind(kind) in SS.STEEL:
+        nm = LS.numbers({**(node or {}), "kind": kind}, _lookup())
+        if nm.problems:
+            return "Pick a size"
+        words = f"{nm.diameter * 1000.0:g} mm" + (f" · grade {nm.grade}" if nm.grade else "") + f" · {nm.wll / 1000.0:.6g} t"
+        tag = colour_words((node or {}).get("colour"))
+        return words + (f" · {tag} tag" if tag else "")
     lk = SS.look(kind, node, std)
     try:
         w = float((node or {}).get("wll", 2.0))
     except (TypeError, ValueError):
         w = 2.0
     return f"{w:g} t · {colour_words(lk['colour']) or 'grey'} · {float(lk['width']):g} mm"
+
+
+def _lookup():
+    from . import lifting_rig
+    return lifting_rig.lookup()
 
 
 def length_of(node: dict) -> float:
@@ -131,7 +156,7 @@ def length_of(node: dict) -> float:
 
 def length_listed(kind: str, node: dict, std: SS.Standard) -> bool:
     """True when the node's length is one of the table's lengths (or the table keeps no list)."""
-    ls = std.lengths.get(kind) or []
+    ls = table_for(kind, std).lengths.get(SS.table_kind(kind)) or []
     return not ls or any(abs(x - length_of(node)) < 1e-6 for x in ls)
 
 
@@ -139,8 +164,11 @@ def from_line(kind: str, node: dict, std: SS.Standard) -> str:
     """The grey line under the Size row: where the sling's look comes from, and a length off the list."""
     n = node or {}
     s = n.get("std")
+    std = table_for(kind, std)
     if isinstance(s, dict) and s.get("name"):
         words = f"From: {s['name']} v{int(s.get('version', 1) or 1)}"
+    elif SS.table_kind(kind) in SS.STEEL:
+        words = f"From: {SS.builtin_from(kind)}" if std.builtin else f"Not from a table – pick a size from {std.name}"
     elif std.builtin or SS.is_colour(n.get("colour")):
         words = f"From: {SS.BUILTIN_NAME}"
     else:
@@ -150,42 +178,63 @@ def from_line(kind: str, node: dict, std: SS.Standard) -> str:
     return words
 
 
-def stamped(node: dict, kind: str, wll=None, length=None, std: SS.Standard | None = None) -> dict:
-    """The node with the table's row of ``wll`` (default: its own WLL) and ``length`` (default: its own) – a new dict.
-    Raises ``sling_standard.StandardError`` in words (no such WLL in the table, a length out of 0.2 – 100 m)."""
-    std = std if std is not None else in_use()
+def stamped(node: dict, kind: str, wll=None, length=None, std: SS.Standard | None = None, grade=None,
+            diameter=None) -> dict:
+    """The node with the table's row and ``length`` (default: its own) – a new dict. The row: of ``wll`` (default: the
+    sling's own), a chain's or rope's of ``diameter`` and ``grade``. Only a length for a chain or rope: nothing else of it
+    changes, whether the table has its size or not. Raises ``sling_standard.StandardError`` in words (no such row in the
+    table, a length out of 0.2 – 100 m)."""
+    std = table_for(kind, std)
     n = dict(node or {})
-    w = float(n.get("wll", SS.DEFAULT_WLL) if wll is None else wll)
     ln = length_of(n) if length is None else float(length)
     if not (0.2 <= ln <= 100.0):
         raise SS.StandardError(f"A sling's length is 0.2 – 100 m, not {ln:g} m.")
-    return SS.stamp(n, kind, w, std, length=ln)
+    if SS.table_kind(kind) not in SS.STEEL:
+        return SS.stamp(n, kind, float(n.get("wll", SS.DEFAULT_WLL) if wll is None else wll), std, length=ln)
+    if diameter is None:
+        return {**n, "length": ln}
+    like = {"diameter": diameter, "grade": 8 if grade is None else grade}
+    row = std.row_like(kind, like)
+    if row is None:
+        size = SS.size_text(kind, SS.Row(0.0, diameter=float(diameter), grade=int(like["grade"])))
+        raise SS.StandardError(f"{std.name} has no {SS.title(kind).lower()} of {size}.")
+    return SS.stamp_row(n, kind, row, std, ln)
 
 
-def stamp_node(ld, nid: str, wll=None, length=None) -> str:
-    """Give the sling node ``nid`` of the load's set the table row of ``wll`` and / or the length (the window's Size and
-    Length rows). Returns the words for the window ('' when nothing changed). Raises ValueError in words. The undo
-    step is the caller's (the operator's own)."""
+def stamp_node(ld, nid: str, wll=None, length=None, grade=None, diameter=None) -> str:
+    """Give the leg ``nid`` of the load's set – and every one it stands for when the canvas has folded alike legs – the
+    table's row (``wll``, or ``diameter`` and ``grade``) and / or the length (the window's Size and Length rows). Returns
+    the words for the window ('' when nothing changed). Raises ValueError in words. The undo step is the caller's (the
+    operator's own)."""
     from . import gear_nodes as GN
     g = GN.graph(ld)
     n = g.node(nid)
-    if n is None or n.get("kind") not in TEXTILE:
-        raise ValueError("Select a round sling or a web sling on the canvas first.")
+    if n is None or n.get("kind") not in LEGS:
+        raise ValueError("Select a sling, a chain leg or a wire rope leg on the canvas first.")
     kind = n["kind"]
     std = in_use()
+    new, changed = {}, 0
+    ids = GN.mirrors(nid, g)
     try:
-        new = stamped(n, kind, wll, length, std)
+        for x in ids:
+            m = g.node(x)
+            got = stamped(m, kind, wll, length, std, grade, diameter)
+            new = new or got
+            if got != m:
+                m.clear()
+                m.update(got)
+                changed += 1
     except SS.StandardError as exc:
         raise ValueError(str(exc)) from None
-    if new == n:
+    if not changed:
         return ""
-    n.clear()
-    n.update(new)
     g.touch()
     GN.set_graph(ld, g, "sling")
-    words = f"{SS.TITLES[kind]}: {size_words(kind, new, std)} · {length_of(new):g} m"
+    words = f"{SS.title(kind)}: {size_words(kind, new, std)} · {length_of(new):g} m"
     if not length_listed(kind, new, std):
         words += f" ({NOT_LISTED})"
+    if len(ids) > 1:
+        words += f" – all {len(ids)}"
     return words
 
 
@@ -193,19 +242,25 @@ def stamp_node(ld, nid: str, wll=None, length=None) -> str:
 # new slings: the strip and the cards
 
 def _new_stamp(kind: str, numbers: dict | None, std: SS.Standard, keep_wll: bool) -> dict | None:
-    if kind not in TEXTILE or std.builtin:
+    if kind not in LEGS or std.builtin:
         return numbers
     base = copy.deepcopy(numbers) if numbers is not None else _defaults(kind)
-    if base.get("ref") or SS.is_colour(base.get("colour")):
+    if base.get("ref") or SS.is_colour(base.get("colour")) or isinstance(base.get("std"), dict):
         return numbers                       # a sling from the library, or one already stamped: as it is
-    row = std.row(kind, float(base.get("wll", SS.DEFAULT_WLL))) if keep_wll else None
-    if row is None and keep_wll and std.rows.get(kind):
+    row = std.row_like(kind, base) if keep_wll else None
+    if row is None and keep_wll and SS.table_kind(kind) in SS.STEEL:
+        # a chain or rope beside the links chosen for it: the smallest of the table's that carries as much, or as it was
+        w = (LS.numbers({**base, "kind": kind}).wll or 0.0) / 1000.0
+        row = min((r for r in std.rows.get(SS.table_kind(kind), ()) if r.wll >= w - 1e-6), key=lambda r: r.wll, default=None)
+        if row is None:
+            return numbers
+    elif row is None and keep_wll and std.rows.get(kind):
         w = float(base.get("wll", SS.DEFAULT_WLL))
         row = min(std.rows[kind], key=lambda r: (abs(r.wll - w), r.wll))
     row = row or std.default_row(kind)
     if row is None:
         return numbers
-    return SS.stamp(base, kind, row.wll, std, length=length_of(base) or None)
+    return SS.stamp_row(base, kind, row, std, length_of(base) or None)
 
 
 def _defaults(kind: str) -> dict:
@@ -214,8 +269,8 @@ def _defaults(kind: str) -> dict:
 
 
 def new_numbers(kind: str, numbers: dict | None = None) -> dict | None:
-    """A new piece's numbers from the strip: a round or web sling gets the company table's Default row (owner's Q4: the
-    row it marks, else 2 t or the nearest); anything else, a sling from the library and the built-in table: as given."""
+    """A new piece's numbers from the strip: a sling, a chain or a wire rope gets the company table's Default row (owner's
+    Q4: the row it marks, else 2 t or the nearest); one the table does not hold, anything else, a sling from the library and the built-in table: as given."""
     try:
         return _new_stamp(kind, numbers, in_use(), keep_wll=False)
     except Exception as exc:  # noqa: BLE001 – a table never stops a drop
@@ -225,7 +280,7 @@ def new_numbers(kind: str, numbers: dict | None = None) -> dict | None:
 
 def stamp_new(g) -> int:
     """A card's slings stamped from the company table in use: each keeps its WLL when the table has it, else takes the
-    table's nearest row. Returns how many were stamped (the built-in table stamps none)."""
+    table's nearest row – a chain or rope its size, else the smallest row that carries as much (none: as it was). Returns how many were stamped (the built-in table stamps none)."""
     try:
         std = in_use()
     except Exception:  # noqa: BLE001
@@ -235,10 +290,10 @@ def stamp_new(g) -> int:
     k = 0
     for n in g.nodes:
         kind = n.get("kind")
-        if kind not in TEXTILE:
+        if kind not in LEGS:
             continue
         new = _new_stamp(kind, {x: v for x, v in n.items() if x not in ("id", "kind")}, std, keep_wll=True)
-        if new is not None and SS.is_colour(new.get("colour")) and not SS.is_colour(n.get("colour")):
+        if new is not None and isinstance(new.get("std"), dict) and not isinstance(n.get("std"), dict):
             n.update(new)
             k += 1
     return k
@@ -253,13 +308,15 @@ def newer_line(ld, nid: str) -> tuple[str, str]:
     until Use the new one is clicked."""
     from . import gear_nodes as GN
     n = GN.graph(ld).node(nid) if nid else None
-    if n is None or n.get("kind") not in TEXTILE:
+    if n is None or n.get("kind") not in LEGS:
         return "", ""
     best = SS.newer(n, tables())
     if best is None:
         return "", ""
+    row = best.row_like(n["kind"], n)
+    if SS.table_kind(n["kind"]) in SS.STEEL:
+        return f"{best.name} v{best.version} is newer – {_steel_news(n, row)}", SS.key_of(best, tables())
     w = float(n.get("wll", 0) or 0)
-    row = best.row(n["kind"], w)
     if row is None:
         return f"{best.name} v{best.version} is newer – it has no {w:g} t any more", SS.key_of(best, tables())
     parts = [colour_words(row.colour) or row.colour]
@@ -267,6 +324,21 @@ def newer_line(ld, nid: str) -> tuple[str, str]:
     if abs(float(old.get("width", 0)) - row.width) > 1e-6:
         parts.append(f"{row.width:g} mm")
     return f"{best.name} v{best.version} is newer – {w:g} t is now {', '.join(parts)}", SS.key_of(best, tables())
+
+
+def _steel_news(n: dict, row) -> str:
+    """What a newer table says of a chain's or rope's size: '10 mm grade 8 is now 3 t, red tag'."""
+    size = SS.size_text(n["kind"], SS.Row(0.0, diameter=float(n.get("diameter", 0)), grade=int(n.get("grade", 8))))
+    if row is None:
+        return f"it has no {size} any more"
+    parts = [f"{row.wll:g} t"] if abs(row.wll - float(n.get("wll", 0) or 0)) > 1e-6 else []
+    for key, legs in (("wll2", "2 legs"), ("wll4", "3 or 4 legs")):
+        v = getattr(row, key)
+        if abs(v - float(n.get(key, 0) or 0)) > 1e-6:
+            parts.append(f"{v:g} t on {legs}" if v else f"no WLL of its own on {legs}")
+    if row.colour != str(n.get("colour", "")):
+        parts.append(f"{colour_words(row.colour)} tag" if row.colour else "a plain tag")
+    return f"{size} is now {', '.join(parts) or 'another row'}"
 
 
 def use_newer(ld, sid: str) -> str:
@@ -280,13 +352,14 @@ def use_newer(ld, sid: str) -> str:
     done, left = 0, 0
     for n in g.nodes:
         s = n.get("std")
-        if n.get("kind") not in TEXTILE or not isinstance(s, dict) \
+        if n.get("kind") not in LEGS or not isinstance(s, dict) \
                 or not SS.same_table(std, s.get("id"), s.get("name") or ""):
             continue
-        if std.row(n["kind"], float(n.get("wll", 0) or 0)) is None:
+        row = std.row_like(n["kind"], n)
+        if row is None:
             left += 1
             continue
-        new = SS.stamp(n, n["kind"], float(n["wll"]), std, length=length_of(n) or None)
+        new = SS.stamp_row(n, n["kind"], row, std, length_of(n) or None)
         if new != n:
             n.clear()
             n.update(new)
@@ -298,5 +371,5 @@ def use_newer(ld, sid: str) -> str:
         GN.set_graph(ld, g, "sling")
     words = f"{std.name} v{std.version}: {done} sling{'s' if done != 1 else ''} updated"
     if left:
-        words += f"; {left} kept as {'they were' if left != 1 else 'it was'} (the table has no such WLL any more)"
+        words += f"; {left} kept as {'they were' if left != 1 else 'it was'} (the table has no such size any more)"
     return words

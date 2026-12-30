@@ -66,6 +66,9 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | open the garage door in the animation, garage door | #maker-doors |
 | concrete mixer, mixer truck, cement mixer, truck mixer, refuse collector, garbage truck, bin lorry, dustcart, own logo on a truck, company name on a truck, livery, paint scheme, vuilniswagen, betonmixer, Fahrmischer, Müllwagen | #vehicle-paint |
 | parking, car park, parking lot, parking garage, multi-storey, parking bay, lorry yard, truck parking, carpark, parkeerplaats, parkeergarage, Parkplatz, Parkhaus | #car-parks |
+| railway, railroad, rails, rail track, train track, tram, tramway, light rail, metro, crane rail, narrow gauge, sleepers, ties, ballast, spoor, spoorlijn, rails in de straat, kraanbaan, Gleis, Schiene, Bahn, Straßenbahn | #railway-tracks |
+| turnout, railway switch, points of a track, frog, railway crossing, diamond crossing, wissel, kruising van sporen, Weiche | #railway-turnouts |
+| railway yard, shunting yard, marshalling yard, sidings, ladder of tracks, emplacement, rangeerterrein, Rangierbahnhof | #railway-yard |
 | parking slots, slots, bays on a deck, parking on my own model, car deck | #slots-here |
 | tree, forest, woods, vegetation, foliage, shrub, bush, rock, boulder, pebbles, meadow, scatter, scattering | #terrain-plants, #plants-brush |
 | resolution, 4k, hd, full hd, pixels, picture size | #image-size |
@@ -253,6 +256,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | traffic, cars on the road, traffic jam, parked cars, car park, parking bays | #many-vehicles |
 | why is the sand wet, wet sand, surf, breaking waves, breakers, swash, wash, waves on the shore, waves run up, branding, nat zand, golven op het strand | #beach-waves |
 | lift cables, hoist a cable, cable rack, cable over the machine, quadrant, crane lays a cable, slings on a cable, cable grip, load the machine | #cable-lift |
+| sail a boat, steer a ship, ship along a line, captain, boat driving, manoeuvre | #drive-ship |
 | sun position, sun path, real sun, coordinates, latitude, longitude, map link, google maps, time zone, summer time, daylight saving, north, compass, shadow study, sunrise time, sunset time | #real-sun |
 | underwater, under the sea, below the surface, thrusters from below, hull from below, diving, submerged camera, god rays, sun beams in the water, caustics, murky water, half in half out, split shot, look under water, underwater style, deep blue, turquoise water, clear water, harbour water | #under-water |
 | under water sliders, more sunbeams, water colour greener or bluer, make the water bluer, make the water greener, less murky, brighter water, floating particles, reset the look under water | #under-water-sliders |

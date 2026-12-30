@@ -62,6 +62,7 @@ class Job:
         self.state, self.words, self.share, self.error = "running", "Starting", 0.0, ""
         self.ready: PF.Ready | None = None
         self.result: dict = {}
+        self.far = self.land = None             # task 0863d: what the far land is made from; it
         self.t0 = time.perf_counter()
         self.ticked = 0.0                                # when the last step ended (``tick``)
         self._stop = False
@@ -101,6 +102,7 @@ class Job:
         end, error = "failed", ""
         try:
             self.ready = PF.work_out(self.make, self.country, self.region, self._say, lambda: self._stop)
+            self._far_land()
             end = "ready"
         except PF.Stopped:
             end = "stopped"
@@ -110,6 +112,19 @@ class Job:
             error = _sentence(ex)
         self.error = self.error or error
         self._end = end
+
+    def _far_land(self) -> None:
+        """What lies behind the square (task 0863d); without it the place is made all the same."""
+        if not self.far:
+            return
+        from . import place_far
+        self.words = "The far land"
+        try:
+            self.land = place_far.with_place(*self.far, self.ready.place, self.ready.water, lambda: self._stop)
+        except place_far.L.Stopped:
+            raise PF.Stopped from None
+        except Exception as ex:  # noqa: BLE001
+            self.ready.notes.append("the far land is not there: " + place_far.sentence(ex))
 
     def _finish(self, state: str) -> None:
         if self.state != "running":
@@ -157,23 +172,23 @@ def _check(scene) -> None:
         raise PlaceRefused("This is the Client view: nothing in the project can be changed")
 
 
-def start(scene, make, square=None, country=None, region=None, on_done=None, credit=(), photo=None) -> Job:
+def start(scene, make, square=None, country=None, region=None, on_done=None, credit=(), *, far=None, photo=None) -> Job:
     """Make a place in the background; ``make()`` gives the ``Place`` (``place_store.Kept.make``). ``PlaceRefused`` when it
-    may not start. ``on_done(job)`` in the main thread when it stands. ``photo`` = the photo from above for its ground
-    (``place_nl.Photo``)."""
+    may not start. ``on_done(job)`` in the main thread when it stands. ``far`` = (``place_store.Kept``, with the satellite photo?):
+    the far land too. ``photo`` = the photo from above for its ground (``place_nl.Photo``)."""
     _check(scene)
     TIMES.clear()
     j = _JOB[0] = Job(scene, make, square, country, region, on_done, credit)
-    j.photo = photo
+    j.far, j.photo = far, photo
     j._thread.start()
     if not bpy.app.background and not bpy.app.timers.is_registered(tick):
         bpy.app.timers.register(tick, first_interval=TICK)
     return j
 
 
-def make_now(scene, make, square=None, country=None, region=None, credit=(), photo=None) -> dict:
+def make_now(scene, make, square=None, country=None, region=None, credit=(), *, far=None, photo=None) -> dict:
     """The same in one go; returns the job's result. ``PlaceRefused`` in words when it could not."""
-    j = start(scene, make, square, country, region, None, credit, photo)
+    j = start(scene, make, square, country, region, None, credit, far=far, photo=photo)
     j._thread.join()
     while j.running:
         step(j)
@@ -545,19 +560,22 @@ def _after(scene, j: Job):
     do("The plants in the picture", maker_scatter.update_picture, scene)
     do("The machine on the ground", _put_down, scene, pl)
     yield words, 0.995
+    if j.land is not None:
+        from . import place_far
+        do("The far land", place_far.put, scene, j.land, j.far[0].far_credits(j.land.photo))
     j.result = {"notes": list(rd.notes) + list(pl.notes), "warnings": faults + list(pl.warnings), "counts": dict(pl.counts),
                 "words": result_words(pl, rd)}
     scene[MADE] = json.dumps({
         "square": j.square.to_data() if j.square is not None else None, "country": rd.country, "region": rd.region,
         "credit": list(j.credit),
         "words": j.result["words"], "notes": (j.result["warnings"] + j.result["notes"])[:40],
-        "stamp": _stamp(scene)})
+        "roofs": int(pl.counts.get("roofs") or 0), "stamp": _stamp(scene)})
     if j.photo is not None:
         do("The photo from above", set_photo, scene, j.photo)
         if faults and faults[-1].startswith("The photo"):
             j.result["warnings"].append(faults[-1])
     else:
-        do("The last photo", place_photo.clear)
+        do("The last photo", place_photo.apply, scene, None)
     do("The ground round the place", surroundings.refresh_ground, scene, t.tile_ids())
     yield words, 1.0
 
@@ -571,14 +589,26 @@ def _photo_line() -> list:
 def _photo_goes(scene, _put_back) -> None:
     """``maker_terrain.BEFORE_REMOVE``: the photo goes with the ground it lies on, and its line in the credits."""
     from . import place_photo
-    if place_photo.on(scene):
+    if place_photo.on(scene) or place_photo.kept(scene):
         set_photo(scene, None)
 
 
-def set_photo(scene, photo) -> bool:
-    """The photo from above on the ground of the place that stands (None = off it), and its line in the credits."""
+def show_photo(scene, show: bool) -> bool:
+    """The photo that is in the project already off the ground or back on it, and its line in the credits."""
     from . import place_photo
-    there = place_photo.apply(scene, photo)
+    if show:
+        return _photo_credit(scene, place_photo.back(scene))
+    place_photo.off(scene)
+    return _photo_credit(scene, False)
+
+
+def set_photo(scene, photo) -> bool:
+    """The photo from above on the ground of the place that stands (None = out of the project), and its line in the credits."""
+    from . import place_photo
+    return _photo_credit(scene, place_photo.apply(scene, photo))
+
+
+def _photo_credit(scene, there: bool) -> bool:
     d, line = made(scene), _photo_line()
     if d:
         d["credit"] = [c for c in d.get("credit") or () if c not in line] + (line if there else [])
@@ -758,9 +788,19 @@ def credit(scene, photo: bool = True) -> list:
     if not lines:
         return []
     for coll in _parts(scene):
-        if coll.get(PART) is not None and not coll.hide_render and any(not o.hide_render for o in coll.objects):
-            return lines
+        if coll.get(PART) is not None and _draws(coll):
+            from . import place_far
+            lines = list(dict.fromkeys(lines + place_far.credit(scene)))
+            return [v for v in lines if not any(v in w and v != w for w in lines)]        # (the photo's line holds the land cover's)
     return []
+
+
+def _draws(coll) -> bool:
+    """Something of this collection, or of one inside it, shows in a picture (plants that were all taken away do not)."""
+    if coll.hide_render:
+        return False
+    return any(not o.hide_render and not (o.type == "EMPTY" and o.instance_collection is None)
+               and not (o.type == "MESH" and not len(o.data.vertices)) for o in coll.objects) or any(map(_draws, coll.children))
 
 
 NOTE_MOST = 511                        # bytes Blender writes into a picture, whatever the field holds (seen in 5.2.3: the rest is cut)
@@ -770,8 +810,9 @@ _LINK = re.compile(r" \((?!openstreetmap|docs\.3dbag)[^()\s]+\.[a-z]{2,}[^()\s]*
 def note(lines, width: int, height: int, above: float = 0.0, own=()) -> tuple:
     """(text, letter size in px) of the credit in a picture of that size: small, whole, on as many lines as it takes;
     ``above`` = this much of the picture's top is taken (a logo in that corner). ``own`` = the user's own words before it. When
-    that is more than Blender writes (``NOTE_MOST``), the longest web addresses go first (the place's folder has them all),
-    then the end of the user's own words: never whose data it is."""
+    that is more than Blender writes (``NOTE_MOST``), the longest web addresses go first, then the longest lines give the
+    makers' names only (the place's ``CREDITS.txt`` has it all; the one whose makers wrote its words out themselves last), then the end of the user's own words: never whose data it is."""
+    from ..core import place_store
     px = max(8, min(64, round(min(width, height) / 95)))
     room = max(20, int(width * 0.96 / (0.62 * px)))           # (Blender's own letters, all equally wide)
     top = "\n" * int(math.ceil(above * height / (1.25 * px)))
@@ -784,6 +825,9 @@ def note(lines, width: int, height: int, above: float = 0.0, own=()) -> tuple:
         if links:
             k = max(links)[1]
             lines[k] = _LINK.sub("", lines[k])
+        elif short := [("rights reserved" not in v, len(v) - len(w), k, w) for k, v in enumerate(lines)
+                       if len(w := place_store.short_line(v)) < len(v)]:
+            _last, _less, k, lines[k] = max(short)
         elif own:
             own.pop()
         elif top:
@@ -961,6 +1005,8 @@ def register():
     from . import maker_terrain
     if _photo_goes not in maker_terrain.BEFORE_REMOVE:
         maker_terrain.BEFORE_REMOVE.append(_photo_goes)
+    from . import place_far
+    place_far.register()
     for name, fn in HANDLERS:
         lst = getattr(bpy.app.handlers, name)
         if fn not in lst:
@@ -968,6 +1014,8 @@ def register():
 
 
 def unregister():
+    from . import place_far
+    place_far.unregister()
     cancel()
     from . import maker_terrain
     if _photo_goes in maker_terrain.BEFORE_REMOVE:

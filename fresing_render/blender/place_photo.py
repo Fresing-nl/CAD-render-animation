@@ -8,7 +8,8 @@ plants are the app's own at every height.
 **One picture** ("FR place photo") in square pieces (a UDIM tiled image), packed in the project: a render job, a copy and
 another PC have it without the folder beside the project. **One node group** round it, put before the output of every
 material of the terrain (``apply``); ``ground_looks.material`` puts it in again when it makes a material anew (``again``).
-Which materials have it stands on the materials (``TAG`` = the picture's name), nothing else is stored.
+Which materials have it stands on the materials (``TAG`` = the picture's name). A photo that is taken off stays in the project
+(``KEPT`` on the materials): the tick brings it back, also where the folder beside the project is gone.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from ..core import place_nl
 GROUP = "FR place photo"
 IMAGE = "FR place photo"
 TAG = "fr_place_photo"          # on the material, the picture and the node group: the picture's name
+KEPT = "fr_place_photo_off"     # on the material: the picture that lay on it, off now
 LOW, HIGH = 60.0, 120.0         # m of the camera above the ground: from here on a little, from here on all of it
 BRIGHT = 0.8                    # the photo holds its own sunlight: its colours x this, or the sun shines twice
 
@@ -177,8 +179,9 @@ def _unwrap(mat) -> None:
             if came is not None:
                 nt.links.new(came, to)
         nt.nodes.remove(node)
-    if TAG in mat:
-        del mat[TAG]
+    for key in (TAG, KEPT):
+        if key in mat:
+            del mat[key]
 
 
 def again(mat, like=None) -> None:
@@ -202,8 +205,42 @@ def on(scene) -> bool:
     return any(m.get(TAG) for m in _materials(scene)[:12])
 
 
+def _tree(name) -> bpy.types.ShaderNodeTree | None:
+    return next((g for g in bpy.data.node_groups if name and g.get(TAG) == name and g.library is None), None)
+
+
+def kept(scene) -> str:
+    """The name of the photo that was taken off this scene's ground and is still in the project, "" = none."""
+    return next((m[KEPT] for m in _materials(scene) if m.get(KEPT) and _tree(m[KEPT]) is not None), "")
+
+
+def off(scene) -> None:
+    """The photo off the ground; it stays in the project for ``back``."""
+    mats = _materials(scene)
+    name = next((m[TAG] for m in mats if m.get(TAG)), "")
+    if not name:
+        return
+    for m in mats:
+        _unwrap(m)
+        m[KEPT] = name
+    if (ng := _tree(name)) is not None:
+        ng.use_fake_user = True                    # (nothing uses it now: or it would not be saved)
+
+
+def back(scene) -> bool:
+    """The photo that was taken off lies on the ground again."""
+    if (ng := _tree(kept(scene))) is None:
+        return False
+    for m in _materials(scene):
+        _unwrap(m)
+        _wrap(m, ng)
+    ng.use_fake_user = False
+    return True
+
+
 def apply(scene, photo) -> bool:
-    """The photo on the scene's ground, in place of one that lies there; None takes it off. True when it lies there now."""
+    """The photo on the scene's ground, in place of one that lies there; None takes it out of the project. True when it lies
+    there now."""
     mats = _materials(scene)
     im = _load(photo) if photo is not None and mats else None        # (first: one that cannot be read leaves the last one)
     for m in mats:
@@ -218,7 +255,7 @@ def apply(scene, photo) -> bool:
 
 def clear() -> None:
     """Photos no material shows any more."""
-    used = {m.get(TAG) for m in bpy.data.materials if m.get(TAG) and m.users}
+    used = {m.get(key) for m in bpy.data.materials if m.users for key in (TAG, KEPT) if m.get(key)}
     for ng in [g for g in bpy.data.node_groups if g.get(TAG) is not None and g.library is None and g[TAG] not in used]:
         bpy.data.node_groups.remove(ng)
     for im in [i for i in bpy.data.images if i.get(TAG) is not None and i.library is None and not i.users]:

@@ -789,7 +789,7 @@ def test_only_near_the_shore_and_never_past_the_organisations_own_servers():
 
 def test_the_fine_ground_and_the_photo_come_in(srv):
     sq = srv.polder()
-    want = P.wants(sq, F.policy(), photo=True)
+    want = P.wants(sq, F.policy(), air=True)
     assert want == P.KEYS + P.NL and "nl_photo" not in P.wants(sq, F.policy())
     j = fetch(want, sq)
     assert j.state == "done" and not j.note, j.error or j.note
@@ -805,7 +805,7 @@ def test_the_photo_ticked_later_asks_for_the_photo_alone(srv):
     sq = srv.polder()
     assert fetch(P.wants(sq, F.policy()), sq).state == "done" and not srv.paths("nl_photo")
     n = len(srv.seen)
-    j = fetch(P.wants(sq, F.policy(), photo=True), sq)
+    j = fetch(P.wants(sq, F.policy(), air=True), sq)
     assert j.state == "done" and j.kept.photo is not None
     assert len(srv.seen) - n == len(srv.paths("nl_photo"))
 
@@ -821,7 +821,7 @@ def test_a_new_row_wants_a_new_yes(srv):
         F.start(scene(), sq, want)
     assert not srv.seen
     F.agree(want)
-    assert not F.question(sq, want)["ask"] and F.question(sq, P.wants(sq, F.policy(), photo=True))["ask"]
+    assert not F.question(sq, want)["ask"] and F.question(sq, P.wants(sq, F.policy(), air=True))["ask"]
 
 
 XML = b"<?xml version='1.0'?><ServiceExceptionReport><ServiceException>Layer not defined</ServiceException></ServiceExceptionReport>"
@@ -833,25 +833,26 @@ XML = b"<?xml version='1.0'?><ServiceExceptionReport><ServiceException>Layer not
 def test_an_answer_that_cannot_be_used_leaves_the_place_as_it_was_before(srv, key, how):
     sq = srv.polder()
     srv.play[key] = [how]
-    j = fetch(P.wants(sq, F.policy(), photo=True), sq)
+    j = fetch(P.wants(sq, F.policy(), air=True), sq)
     assert j.state == "done", j.error
     said = {"nl_land": "30 m heights", "nl_roofs": "roofs are a guess", "nl_photo": "without the photo"}[key]
-    assert said in j.note and "Get it again" in j.note and key not in {s["key"] for s in j.kept.sources}
+    assert said in j.note and "Get what is missing" in j.note and j.kept.missing([key]) == (key,)    # (that button is there then)
+    assert not P.look(j.kept.folder, sq, (key,)) and "127.0.0.1" not in json.dumps(P.read(j.kept.folder)["sources"])
     if key == "nl_land":
         assert not j.kept.fine and float(j.kept.heights.min()) == 40.0
         assert any("WorldDEM" in c for c in j.kept.credits()) and not any("AHN" in c for c in j.kept.credits())
     else:
         assert j.kept.fine and (j.kept.photo is None) == (key == "nl_photo") and (j.kept.roofs is None) == (key == "nl_roofs")
     assert j.kept.make().counts["buildings"] > 3
-    j = fetch(P.wants(sq, F.policy(), photo=True), sq)                       # the next time only that one is asked for
-    assert j.state == "done" and not j.note and key in {s["key"] for s in j.kept.sources}
+    j = fetch(P.wants(sq, F.policy(), air=True), sq)                       # the next time only that one is asked for
+    assert j.state == "done" and not j.note and not j.kept.missing([key])
 
 
 @pytest.mark.parametrize("key", ["nl_land", "nl_roofs", "nl_photo"])
 def test_cancel_while_the_dutch_servers_answer(srv, key):
     sq = srv.polder()
     srv.play[key] = ["hang"]
-    j = F.start(scene(), sq, P.wants(sq, F.policy(), photo=True))
+    j = F.start(scene(), sq, P.wants(sq, F.policy(), air=True))
     SV.until(lambda: srv.paths(key))
     assert F.cancel()
     j._thread.join(3)
@@ -872,8 +873,8 @@ def test_half_in_belgium_asks_nothing_more(srv):
     for x, y in (a[100], a[len(a) // 2], a[-3]):                              # (on the border with Belgium, Germany, at Baarle)
         at = [float(v) for v in P.place_nl.from_rd(x, y)]
         sq = P.Square.of(*at, 800.0)
-        assert not set(P.NL) & set(P.wants(sq, F.policy(), photo=True)), at
-        assert not set(P.NL) & {r["key"] for r in F.question(sq, P.wants(sq, F.policy(), photo=True))["rows"]}
+        assert not set(P.NL) & set(P.wants(sq, F.policy(), air=True)), at
+        assert not set(P.NL) & {r["key"] for r in F.question(sq, P.wants(sq, F.policy(), air=True))["rows"]}
 
 
 def test_the_true_roofs_come_page_after_page(srv, monkeypatch):

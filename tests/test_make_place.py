@@ -480,6 +480,6 @@ def test_every_source_is_named_whole_in_a_picture():
             text = MP.note(lines, w, h, above, own)[0]
             assert len(text.encode()) <= MP.NOTE_MOST
             flat = " ".join(text.split())
-            assert all(P.BY_KEY[k].credit in flat for k in keys), flat
+            assert all(P.BY_KEY[k].credit in flat or own and P.BY_KEY[k].short and P.BY_KEY[k].short in flat for k in keys), flat
             assert "openstreetmap.org/copyright" in flat and "docs.3dbag.nl/en/copyright" in flat
     assert MP.note(["My words"], 1920, 1080)[0] == "My words"

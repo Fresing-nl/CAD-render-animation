@@ -51,7 +51,7 @@ def test_only_a_square_that_lies_in_the_country_altogether(words, at, side, ther
     assert N.whole(*at, float(side), float(side)) is there
     sq = P.Square.of(*at, side) if abs(at[0]) < 85 else None
     if sq is not None:
-        want = P.wants(sq, None, photo=True)
+        want = P.wants(sq, None, air=True)
         assert (set(P.NL) <= set(want)) is there and P.has_photo(sq) is there
         if not there:
             assert want == P.KEYS or want == P.KEYS + P.COAST
@@ -73,17 +73,17 @@ def test_a_bigger_square_reaches_the_border():
 
 def test_the_photo_is_asked_for_only_when_it_is_wanted_and_never_past_the_organisations_servers():
     sq = MP.square("dyke village")
-    assert P.PHOTO not in P.wants(sq) and P.PHOTO in P.wants(sq, None, True) and "nl_land" in P.wants(sq)
+    assert P.PHOTO not in P.wants(sq) and P.PHOTO in P.wants(sq, None, air=True) and "nl_land" in P.wants(sq)
     own = {k: "https://maps.example/" for k in P.KEYS}
-    assert P.wants(sq, P.Policy("on", own), True) == P.KEYS and not P.has_photo(sq, P.Policy("on", own))
-    assert P.wants(sq, P.Policy("on", {**own, "nl_land": "https://maps.example/"}), True) == P.KEYS + ("nl_land",)
-    rows = P.table(None, P.wants(sq, None, True))
+    assert P.wants(sq, P.Policy("on", own), air=True) == P.KEYS and not P.has_photo(sq, P.Policy("on", own))
+    assert P.wants(sq, P.Policy("on", {**own, "nl_land": "https://maps.example/"}), air=True) == P.KEYS + ("nl_land",)
+    rows = P.table(None, P.wants(sq, None, air=True))
     assert [r["key"] for r in rows][-1] == P.PHOTO and \
         [r["host"] for r in rows if r["key"] in P.NL] == ["service.pdok.nl", "api.3dbag.nl", "service.pdok.nl"]
     plan = P.coast_plan(sq)
     assert all(P.allowed(a, "nl_land") for a in plan.land_addresses())
     assert all(P.allowed(N.PHOTO_SOURCE.address + q, P.PHOTO) for q in N.photo_plan(plan).queries())
-    assert P.expect(sq, P.wants(sq, None, True)).mb > P.expect(sq, P.wants(sq)).mb > P.expect(sq, P.KEYS).mb
+    assert P.expect(sq, P.wants(sq, None, air=True)).mb > P.expect(sq, P.wants(sq)).mb > P.expect(sq, P.KEYS).mb
 
 
 # ------------------------------------------------------------------------------------------------------- the ground inland
@@ -176,7 +176,7 @@ def test_kept_and_read_again_without_a_network(tmp_path):
     assert k.credits(photo=True)[-1] == "Photo from above: Beeldmateriaal Nederland (pdok.nl)"
     text = (tmp_path / "x_place" / "CREDITS.txt").read_text("utf-8-sig")
     assert "CC BY 4.0" in text and "AHN" in text and "summer 2025" in text
-    assert k.missing(P.wants(sq, None, True)) == ("heights", "cover", "nl_roofs") and k.missing(("map", "nl_land")) == ()
+    assert k.missing(P.wants(sq, None, air=True)) == ("heights", "cover", "nl_roofs") and k.missing(("map", "nl_land")) == ()
     P.write(folder, sq, gots[:2], "1.0")                          # the photo is not wanted any more: its files go
     assert not list((tmp_path / "x_place").glob("*.jpg")) and P.load(folder).photo is None
     P.remove(folder)
@@ -236,7 +236,7 @@ def test_the_3d_page_does_not_name_a_photo_it_does_not_show(monkeypatch):
     part = {MK.PART: 1}
 
     class Coll(dict):
-        hide_render, objects = False, [__import__("types").SimpleNamespace(hide_render=False)]
+        hide_render, objects, children = False, [__import__("types").SimpleNamespace(hide_render=False, type="LIGHT")], ()
     monkeypatch.setattr(MK, "made", lambda _s: {"credit": ["map", *line]})
     monkeypatch.setattr(MK, "_parts", lambda _s: [Coll(part)])
     assert MK.credit(None) == ["map", *line] and MK.credit(None, photo=False) == ["map"]

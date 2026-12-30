@@ -80,6 +80,7 @@ class Net:
     ways: dict = field(default_factory=dict)      # road id -> the map's numbers of its pieces
     ramps: set = field(default_factory=set)       # the roads that lead up to a bridge
     loose: int = 0                                # ends that no road could take
+    close: bool = False                           # its roads' ways in stay near the ground (``roads.Road.close``)
     crossed: list = field(default_factory=list)   # places where two roads lie over each other, not joined
 
 
@@ -680,10 +681,10 @@ def _settings(way: Way, step: float) -> tuple:
 T_SLOTS = {s.kind: i for i, s in enumerate(T.default_slots())}
 
 
-def lay(t: T.Terrain, base: np.ndarray, ways: list, facts, name_of) -> Net:
+def lay(t: T.Terrain, base: np.ndarray, ways: list, facts, name_of, close: bool = False) -> Net:
     """The ways as roads on the ground ``base`` (their stamps in ``Net.roads``, in the order they go on the terrain; not
     yet put on it). ``facts`` / ``name_of``: see ``core/real_place.py``."""
-    net = Net()
+    net = Net(close=close)
     chains, meets = runs(ways, net)
     where = {}
     for r in chains:
@@ -813,7 +814,8 @@ def _lay_one(r: _Run, lite, boxes, done, where, pins_at, facts, name_of, net: Ne
             j = int(d.argmin())
             if d[j] < 9.0:
                 pins[j] = float(z)
-    st = R._settings(R.new(kind, q.tolist(), id="new road", joins=tuple(joins), pins=tuple(sorted(pins.items())), **s))
+    st = R._settings(R.new(kind, q.tolist(), id="new road", joins=tuple(joins), pins=tuple(sorted(pins.items())), **s,
+                           **({"close": True} if net.close else {})))
     try:
         T._checked(R.Road(**st))
         b = R.Road(**st).bounds()

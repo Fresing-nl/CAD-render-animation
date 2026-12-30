@@ -841,9 +841,14 @@ def _floodlights(scene) -> None:
 FOG_VERSION = 2                 # 2: with the sea mist and the heat shimmer (task 0299); an older group is made again
 
 
+def _far_there(scene) -> bool:
+    from . import place_far
+    return place_far.stands(scene)
+
+
 def _fog_tree(scene):
     ng = bpy.data.node_groups.get(FOG_GROUP)
-    if ng is not None and int(ng.get("fr_v", 1)) == FOG_VERSION:
+    if ng is not None and int(ng.get("fr_v", 1)) == FOG_VERSION and (ng.get("fr_far") or not _far_there(scene)):
         return ng
     if ng is not None:
         if getattr(scene, "compositing_node_group", None) == ng:
@@ -901,17 +906,31 @@ def _fog_nodes(scene, ng) -> None:
         drive(n.outputs[0], "default_value", expr, scene, extra=extra)
         return n.outputs[0]
 
-    depth = rl.outputs["Depth"]
+    depth, pos = rl.outputs["Depth"], node("ShaderNodeSeparateXYZ", -1100, -700, None, rl.outputs["Position"]).outputs
+    cam = {"cx": "camera.matrix_world[3][0]", "cy": "camera.matrix_world[3][1]", "cz": "camera.matrix_world[3][2]"}
+    cx = value("camera x", "cx", -700, extra={"cx": cam["cx"]})
+    cy = value("camera y", "cy", -760, extra={"cy": cam["cy"]})
+    cz = value("camera z", "cz", -820, extra={"cz": cam["cz"]})
+    from .outdoor_looks import FAR_COVER, FAR_PLACE
+    if _far_there(scene) and FAR_PLACE in rl.outputs and FAR_COVER in rl.outputs:
+        # the far land's haze sends most rays on to the sky, so its pixels have no depth of their own: it says itself where it is
+        ng["fr_far"] = True
+        n = rl.outputs[FAR_COVER]
+        it = m("GREATER_THAN", n, 0.5)
+        far = node("ShaderNodeSeparateXYZ", -1100, -1500, None, rl.outputs[FAR_PLACE]).outputs
+        far = [m("DIVIDE", v, m("MAXIMUM", n, 0.5)) for v in far]
+        away = m("SQRT", m("ADD", m("ADD", *(m("POWER", m("SUBTRACT", v, c), 2.0) for v, c in zip(far[:2], (cx, cy)))),
+                           m("POWER", m("SUBTRACT", far[2], cz), 2.0)))
+
+        def pick(a, b):
+            """``b`` where the far land is seen, else ``a`` (which is 10^10 in the sky: never subtracted from)."""
+            return m("ADD", m("MULTIPLY", a, m("SUBTRACT", 1.0, it)), m("MULTIPLY", b, it))
+        depth, pos = pick(depth, away), [pick(a, b) for a, b in zip(pos, far)]
     km = m("MULTIPLY", depth, 0.001)
     fx = value("fog per km", f"max(fog - {core.CLEAR_FOG:.6f}, 0)", -350)
     tau = m("MULTIPLY", km, fx)
 
     # -- the sea mist along the ray
-    pos = node("ShaderNodeSeparateXYZ", -1100, -700, None, rl.outputs["Position"]).outputs
-    cam = {"cx": "camera.matrix_world[3][0]", "cy": "camera.matrix_world[3][1]", "cz": "camera.matrix_world[3][2]"}
-    cx = value("camera x", "cx", -700, extra={"cx": cam["cx"]})
-    cy = value("camera y", "cy", -760, extra={"cy": cam["cy"]})
-    cz = value("camera z", "cz", -820, extra={"cz": cam["cz"]})
     gz = value("ground z", "g", -880, extra={"g": f'["{GROUND_Z}"]'})
     mk = value("mist per km", "mist", -940)
     H = core.MIST_HEIGHT
@@ -1020,6 +1039,13 @@ def fog_on(scene) -> None:
     if vl is not None and POS_PASS not in scene:          # the sea mist needs where each pixel is (task 0299)
         scene[POS_PASS] = bool(vl.use_pass_position)
         vl.use_pass_position = True
+    if vl is not None and _far_there(scene):              # task 0863d
+        from .outdoor_looks import FAR_COVER, FAR_PLACE
+        have = {a.name for a in vl.aovs}
+        for name, kind in ((FAR_PLACE, "COLOR"), (FAR_COVER, "VALUE")):
+            if name not in have:
+                a = vl.aovs.add()
+                a.name, a.type = name, kind
     scene.compositing_node_group = _fog_tree(scene)
     if FOG_COMPOSITING not in scene:
         scene[FOG_COMPOSITING] = bool(scene.render.use_compositing)
@@ -1052,6 +1078,10 @@ def fog_off(scene) -> None:
         if vl is not None:
             vl.use_pass_z = bool(scene[FOG_PASS_Z])
         del scene[FOG_PASS_Z]
+    from .outdoor_looks import FAR_COVER, FAR_PLACE
+    for vl in scene.view_layers:
+        for a in [a for a in vl.aovs if a.name in (FAR_COVER, FAR_PLACE)]:
+            vl.aovs.remove(a)
     if POS_PASS in scene:
         vl = scene.view_layers[0] if scene.view_layers else None
         if vl is not None:

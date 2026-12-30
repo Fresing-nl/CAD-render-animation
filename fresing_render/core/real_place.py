@@ -811,7 +811,7 @@ class _Maker:
 
     def roads(self) -> None:
         self.t.base = self.h.astype(np.float32)
-        self.net = PR.lay(self.t, self.w.dry, self.streets, self.fact, self.names)
+        self.net = PR.lay(self.t, self.w.dry, self.streets, self.fact, self.names, close=self.close_roads)
         self.place.crossings = self.net.crossings
         for why, (n, m) in self.net.dropped.items():
             self.leave(f"streets {why}", n, m)
@@ -1201,19 +1201,20 @@ def _digits(s: str) -> int:
 
 def make(m: M.MapData, lat: float, lon: float, width: float = 1000.0, depth: float | None = None, step: float | None = None,
          ground=None, cover=None, surface_model: bool = False, grass: bool | None = None, coast=None,
-         rails: bool = False, country: str | None = None, roofs=None) -> Place:
+         rails: bool = False, country: str | None = None, roofs=None, close_roads: bool = False) -> Place:
     """The place round (``lat``, ``lon``), ``width`` x ``depth`` metres. ``ground`` = the heights above the sea at the
     terrain's points (``geotiff.Ground`` or a rows x columns array; None = level ground), ``cover`` = the 10 m land-cover
     codes the same way (None = grass where the map says nothing), ``surface_model``: the heights hold roofs and tree tops.
     ``grass``: a layer of grass (None = up to 1 km²). ``coast`` = land and sea bed as one measured ground (task 0873b,
     ``place_nl.join``) in place of ``ground``: its bed and its water level are kept instead of the classes' depths. ``rails``:
     the railway as real tracks (``Place.rails``, ``core/real_rails.py``; False = its gravel bed only), ``country`` = whose
-    railway ("NL" …; None = by the place). ``roofs`` = the buildings' true roofs (``place_nl_houses.Roofs``)."""
+    railway ("NL" …; None = by the place). ``roofs`` = the buildings' true roofs (``place_nl_houses.Roofs``). ``close_roads``:
+    the heights are true to the dyke: a street's way down from it stays near them (``roads.Road.close``)."""
     if not isinstance(m, M.MapData):
         raise PlaceError("The map must be read first (mapdata.read)")
     k = _Maker(m, lat, lon, width, width if depth is None else depth, step, ground, cover, surface_model, grass, coast,
                rails, country)
-    k.roofs = roofs
+    k.roofs, k.close_roads = roofs, close_roads
     for part in ("sort", "heights", "land", "quays", "waters", "rivers", "rails", "ways", "roads", "stamps", "houses", "paint",
                  "plants"):
         getattr(k, part)()

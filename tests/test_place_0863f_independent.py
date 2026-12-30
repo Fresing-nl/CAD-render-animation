@@ -313,7 +313,7 @@ def test_a_photo_that_is_not_whole_is_not_taken(srv, what):
     whole = jpeg(n)
     cut = whole.index(b"\xff\xda") if what == "no picture in it" else len(whole) // 4
     srv.play["nl_photo"] = [("raw", whole[:cut] + b"\xff\xd9")]
-    j = fetch(P.wants(sq, F.policy(), photo=True), sq)
+    j = fetch(P.wants(sq, F.policy(), air=True), sq)
     assert j.state == "done" and j.kept.photo is None and "without the photo" in j.note
 
 
@@ -339,9 +339,9 @@ def test_a_server_that_drips_is_left(srv, monkeypatch, key):
     sq = srv.polder()
     monkeypatch.setattr(F, "RANGE_TOTAL_S", 0.8)
     srv.play[key] = ["drip"]
-    j = fetch(P.wants(sq, F.policy(), photo=True), sq)
+    j = fetch(P.wants(sq, F.policy(), air=True), sq)
     srv.open.set()
-    assert j.state == "done" and "takes too long" in j.note and key not in {s["key"] for s in j.kept.sources}
+    assert j.state == "done" and "takes too long" in j.note and key in j.kept.missing([key])
 
 
 # ------------------------------------------------------------------------------------------------------------- the photo's tick
@@ -350,7 +350,7 @@ def test_a_server_that_drips_is_left(srv, monkeypatch, key):
 def kept(srv):
     """A small place with its photo, fetched."""
     sq = srv.polder(side=120.0)
-    j = fetch(P.wants(sq, F.policy(), photo=True), sq)
+    j = fetch(P.wants(sq, F.policy(), air=True), sq)
     assert j.kept.photo is not None
     OP.set_square(scene(), sq)
     OP.state(scene()).update(kept=j.kept, looked=True)
@@ -360,9 +360,9 @@ def kept(srv):
 @pytest.mark.parametrize("tick", [True, False])
 def test_the_tick_counts_while_the_place_is_being_made(kept, tick):
     mk = scene().fresing.maker
-    mk.place_photo = not tick
+    mk.place_air = not tick
     OP.make(scene())
-    mk.place_photo = tick
+    mk.place_air = tick
     while MK.busy():
         MK.job()._thread.join()
         MK.step(MK.job())

@@ -393,6 +393,10 @@ def wrap(mat) -> bool:
 def _see_through(nt, shader, node) -> None:
     """A look with an Alpha (a decal's Principled BSDF): its clear parts get no film or snow, or the decal would
     show as a dark, glossy or white square on the part."""
+    near = shader.outputs.get("Near") if shader.bl_idname == "ShaderNodeGroup" else None
+    if near is not None:                               # task 0863d: the far land, under its own haze
+        nt.links.new(near, node.inputs["Alpha"])
+        return
     a = shader.inputs.get("Alpha") if shader.bl_idname == "ShaderNodeBsdfPrincipled" else None
     if a is None:
         return
@@ -550,7 +554,8 @@ def target_materials(scene) -> list:
                 continue
             _give_material(ob)
         elif not (kind in ("part", "decal", "spool", "weld", "weld_heat") or env in ENV_ROLES or ob.get(surroundings.PROP_TAG)
-                  or ob.get(TERRAIN_TILE) is not None):       # task 0627b: the Outdoor tab's terrain
+                  or ob.get(TERRAIN_TILE) is not None         # task 0627b: the Outdoor tab's terrain
+                  or ob.get("fr_far_land") is not None):      # task 0863d: the far land behind it
             continue
         for m in _materials(ob):
             if m.name not in seen and wanted(m):

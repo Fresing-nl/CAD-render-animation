@@ -46,6 +46,7 @@ class House:
     id: str = ""
     raw: list = field(default_factory=list)
     told: list = field(default_factory=list)
+    guess: float | None = None             # its floor before its true roof moved it
     fits: list = field(default_factory=list)       # task 0863f: the true roof of each of ``rooms`` (``place_nl_houses.Fit``)
 
 
@@ -356,6 +357,7 @@ def build(h: Houses, ws: W.Workshop, step: float, name_of) -> None:
             one = _closed(x, name, count)
             if one is None:                                # … whose walls do not close: the plain outline and the guess
                 x.fits, x.rooms = [], [(x.walls, False)] if x.yard is None else x.rooms
+                x.level = x.level if x.guess is None else x.guess
             else:
                 x.told = place_nl_houses.told(x)
                 x.height = max(f.top for f in x.fits if f is not None)

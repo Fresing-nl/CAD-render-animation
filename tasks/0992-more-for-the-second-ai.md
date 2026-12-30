@@ -152,6 +152,55 @@ Made-up scenes of **2,000, 10,000, 25,000 and 100,000 parts** (the makers: `tool
 
 ## Reports
 
+### 0994g then 0994h · second AI · task/0994gh-notice
+
+Based on main at `f9571ae0c`. Tests only. The brief assigns GPT-6.3 Astra · Medium.
+This session identifies itself as GPT-6 Codex and does not expose the exact picker model
+or effort. Medium looks appropriate for these short calculations.
+
+| Core file | Breaks | Seen before | Seen after |
+| --- | ---: | ---: | ---: |
+| camera_path | 90 | 64 | 83 |
+| estimate | 68 | 65 | 68 |
+| render_pace | 17 | 13 | 17 |
+| shot_rules | 44 | 19 | 39 |
+| web3d_size | 37 | 11 | 37 |
+| **g Picture and film** | **256** | **172** | **244** |
+| colours | 58 | 41 | 58 |
+| condition | 25 | 1 | 25 |
+| decal_geometry | 32 | 24 | 30 |
+| finish_layout | 17 | 8 | 17 |
+| lamps | 33 | 24 | 33 |
+| look_adjust | 29 | 22 | 29 |
+| weld_symbols | 21 | 18 | 21 |
+| **h Looks** | **215** | **138** | **213** |
+
+Each break ran alone in a fresh process in a throwaway copy. Swapped + and −,
+multiply and divide, min and max, or reversed a sign. Counted a failure in the
+selected Python tests for that module, then ran the misses against the new tests.
+The counts cover the core tests, excluding Blender sections. For g they include
+the direct ramp check from camera_ride and the time checks from video_box_time_test
+and clips_cameras_0698. They do not measure the whole suite.
+
+- **g** added 17 tests in `test_notice_picture.py` (0.25 s). Examples include the
+  midpoint of a path with unequal chords, overlapping ramps, portrait framing,
+  quiet hours starting between whole hours and the fade across a texture seam.
+  Of the 12 left, seven reverse the knot scale throughout or change the sign of
+  a zero knot. Two mirror a projection whose spans and absolute reach stay the
+  same. Three reorder the same eight corners.
+- **h** added 13 tests in `test_notice_looks.py` (0.20 s). They check wear and
+  dirt, colour perception, caption and label sizes, weld spacing, indicators
+  and decals including a notched face. Of the two left, adding an axial
+  component has no effect on the two perpendicular projections. Reversing
+  all the outline offsets samples the same symmetric set.
+
+Both files passed on Linux with four cores available. No app fault found in
+these cases. The single shared
+[full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52612461804)
+passed on `45e7b83` (178 passed, 8 skipped). No queue or merge.
+
+READY FOR THE LEAD: `task/0994gh-notice`
+
 ### 0994c and d – sea and ships, water and what floats
 
 Built in order on `task/0994cd-notice` from `4cef50a85`. Only new tests. The brief names GPT-6.3 Astra · Medium. The session identifies itself as GPT-6 Codex without a more specific model or effort setting. Medium looks suitable for these hand checks.
@@ -200,3 +249,44 @@ On `task/0994ef-notice`, from `0256bb863`. One break at a time in a throwaway co
 - One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52612252855) on `439466867` passed in 86.3 minutes. Only the running row went to main.
 
 READY FOR THE LEAD: `task/0994ef-notice`
+
+### 0994a and b – Places, rails and real places (second AI)
+
+Branch `task/0994ab-notice`, from `6c40e26ef`. Tests only. The brief names GPT-6.3 Astra · Medium. The session identifies itself as GPT-6 Codex and does not expose the exact picker setting. Medium looks suitable for these hand checks.
+
+Each break changed one operator (+ ↔ − or × ↔ ÷, single-line binary expressions in the ranges below) in a disposable copy loaded by a fresh Python process. The table counts a break once if any selected test failed. “Before” counts detections by the selected existing tests for that calculation. “After” adds the new tests, replaying missed breaks. No change to the app.
+
+| Core file and lines | Breaks | Before | After |
+| --- | ---: | ---: | ---: |
+| `workshop.py` 1040–1043 | 17 | 8 | 17 |
+| `roads.py` 1874–1877 | 5 | 3 | 3 |
+| `road_junctions.py` 206 | 3 | 3 | 3 |
+| `path_c2.py` 61–62, 76 | 6 | 6 | 6 |
+| `terrain.py` 120–121 | 7 | 6 | 7 |
+| `area_pieces.py` 147–149, 174, 186–188 | 19 | 15 | 19 |
+| `car_parks.py` 236–238 | 8 | 0 | 8 |
+| `park_ways.py` 40–44 | 12 | 12 | 12 |
+| `scatter_cells.py` 73–81 | 7 | 7 | 7 |
+| `plan.py` 117–135, 141–142 | 23 | 15 | 23 |
+| `dxf_read.py` 197–210, 235–240 | 55 | 47 | 55 |
+| **0994a** | **162** | **122** | **160** |
+| `rail_types.py` 370–382 | 21 | 12 | 21 |
+| `rail_points.py` 96–100, 106–109, 117 | 21 | 11 | 21 |
+| `rail_drive.py` 255–267 | 21 | 7 | 21 |
+| `real_shapes.py` 540–546 | 12 | 6 | 12 |
+| `real_place.py` 140–142, 150–151 | 21 | 12 | 21 |
+| `place.py` 34–45 | 5 | 4 | 4 |
+| `mapdata.py` 253, 747 | 3 | 0 | 3 |
+| `geo.py` 110–119, 128–131, 139, 142–143, 149–165 | 56 | 51 | 55 |
+| `geotiff.py` 166 | 2 | 2 | 2 |
+| `coast.py` 163–178, 194–195, 211–224 | 25 | 20 | 25 |
+| `sun.py` 236–244, 340–341 | 16 | 16 | 16 |
+| **0994b** | **203** | **141** | **201** |
+
+- **a** – `tests/test_notice_places.py` checks wall and parking clearances, road helpers, bank heights, turned outlines, a parking turn, trees fading with distance, plan turns and DXF geometry. All eight parking clearance changes escaped the old checks. The new test puts one point 1 m off a sloping side and another 5 m beyond a corner.
+- **b** – `tests/test_notice_rails_real.py` checks cant, turnout geometry and speed, braking and pull, house bounds, map margins and size warnings, area and beach levels. A 500 t train at 20 m/s with 2,000 kW has 100 kN available before the pull setting. The test subtracts the resistances and checks acceleration.
+- **Four left** – `roads.py:1877` divides by either of two signs instead of multiplying (±1 gives the same offset). In `place.py:45` adding or subtracting 180 differs by a full turn before wrapping. In `geo.py:139` changing the latitude origin only shifts both northings by the same amount, which cancels in the height. No visible difference found. No failing hand check on the unchanged app.
+- **Linux, 4 cores** – 11 + 12 new tests passed together in 0.68 s. Existing files passed (1,357 cases for a, 680 for b, plus the placement arithmetic check). Of the 680, 24 needed a local socket blocked in the sandbox. All 44 in `test_place_store.py` passed on rerun with loopback available.
+- **GitHub** – one shared full run requested. The cloud environment permits Git over HTTPS for selected repositories and blocks the Actions API. The verdict still needs checking by the lead. No queue or merge.
+
+READY FOR THE LEAD: `task/0994ab-notice`

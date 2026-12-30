@@ -34,6 +34,9 @@ PAGE_MOST = 60_000_000             # … and one answer of the service (50 build
 FACES_MOST = 4000                  # of one building: more is no building
 PARTS_MOST = 6
 COVERED = 0.7                      # so much of a house has to lie under known roof faces
+STEEPER = 0.75                     # degrees past the steepest the app builds: said
+LOWEST = 1.5                       # m over its floor: lower is no building's roof
+CRS = ("7415", "28992")            # the Dutch grid, with and without its heights
 SPIRE = math.tan(math.radians(82.0))   # the steepest slope a shape is recognised at (it is built at ``W.PITCH_RANGE``'s most)
 GOOD = 0.30                        # m the roof is off on average: no reason to look for a better one
 OFF_MOST = 0.9                     # m … and past this (or an eighth of the height) no roof of the app is like it
@@ -110,9 +113,11 @@ def _open(data: bytes, most: int = UNPACKED_MOST) -> bytes:
     return raw
 
 
-def read(data: bytes) -> tuple:
+def read(data: bytes, odd: list | None = None) -> tuple:
     """(roofs, address of the next page or "", how many there are in all or None, every building's id – some have no model)
-    of one answer of the service. A building that cannot be read is left out: it keeps its guess."""
+    of one answer of the service. A building that cannot be read is left out: it keeps its guess. ``odd`` gets, in words, what
+    was not as expected. An answer in another grid than the Dutch one is refused."""
+    odd = [] if odd is None else odd
     try:
         d = json.loads(_open(data, PAGE_MOST))
         if not isinstance(d, dict):
@@ -122,24 +127,38 @@ def read(data: bytes) -> tuple:
             feats = [d]
         if not isinstance(feats, list):
             raise ValueError
-        general = (d.get("metadata") or {}).get("transform") or d.get("transform")
+        meta = d.get("metadata") if isinstance(d.get("metadata"), dict) else {}
+        general = meta.get("transform") or d.get("transform")
+        grid = str(meta.get("referenceSystem") or "")
+        if grid and not re.search(rf"(?<!\d)({'|'.join(CRS)})(?!\d)", grid):
+            raise RoofError(f"The answer about the roofs is not in the Dutch grid but in {grid[-40:]}")
         roofs, bad = [], None
         for f in feats:
             try:
                 r = _feature(f, general)
             except _BAD as e:
                 bad = e
+                odd.append(f"building {_name(f) or 'without a number'} cannot be read ({type(e).__name__}: {str(e)[:60]})")
                 continue
             if r is not None:
                 roofs.append(r)
+                if r.ground is None:
+                    odd.append(f"building {r.id} has no height of its ground")
         if bad is not None and not roofs:
             raise ValueError from bad
         links = d.get("links") or []
         nxt = next((str(ln.get("href") or "") for ln in links if isinstance(ln, dict) and ln.get("rel") == "next"), "")
         total = d.get("numberMatched")
-        return roofs, nxt, int(total) if _number(total) is not None else None, [str(f.get("id") or "") for f in feats]
+        return roofs, nxt, int(total) if _number(total) is not None else None, \
+            [n for n in map(_name, feats) if n]
+    except RoofError:
+        raise
     except _BAD as e:
         raise RoofError("The answer about the roofs cannot be read") from e
+
+
+def _name(f) -> str:
+    return str(f.get("id") or "") if isinstance(f, dict) else ""
 
 
 def _feature(f, general) -> Roof | None:
@@ -267,6 +286,9 @@ class Fit:
     off: float = 0.0                              # m on average from the data
     top: float = 0.0
     true: float = 0.0                             # its height in the data, where that is more than the app builds
+    steep: float = 0.0                            # degrees, where its slope in the data is more than the app builds
+    peak: float = 0.0                             # … and how high its ridge stands there
+    raised: float = 0.0                           # m its eaves were lifted to the lowest the app builds
 
     def room(self) -> dict:
         return {"eaves": self.eaves, "roof": self.roof, "pitch": self.pitch, "ridge": self.ridge, **self.more}
@@ -336,7 +358,7 @@ def fit_one(poly, pts, z, faces) -> Fit:
     rows = [("flat", {}, "long", 0.0, np.zeros(len(z)), 0.0)]
     e, t, r = _lines(rows[0][4][None], z, np.zeros(1), np.zeros(1))
     off = r.mean(1)
-    k = 0
+    k, slope = 0, {}
     if off[0] > 0.08:
         for a in _directions(poly, faces):
             rows += _shapes(poly, pts, a)
@@ -346,9 +368,12 @@ def fit_one(poly, pts, z, faces) -> Fit:
         off = r.mean(1)
         like = np.minimum(r, 2.5).mean(1)
         # a spire is steeper than the app builds: which roof it is like is judged at its own slope
-        steep = np.flatnonzero((t > 0.999 * hi) & np.array([row[0] in ("pitched", "hipped") for row in rows]))
+        steep = np.flatnonzero((t > 0.999 * hi) & np.array([row[0] != "flat" for row in rows]))
         if len(steep):
-            like[steep] = np.minimum(_lines(G[steep], z, lo[steep], np.full(len(steep), SPIRE))[2], 2.5).mean(1)
+            up, true, r9 = _lines(G[steep], z, lo[steep], np.full(len(steep), SPIRE))
+            slope = {int(i): (float(a), float(b)) for i, a, b in zip(steep, up, true)}
+            spire = np.array([rows[i][0] in ("pitched", "hipped") for i in steep])
+            like[steep[spire]] = np.minimum(r9[spire], 2.5).mean(1)
         k = int((like + np.array([row[3] for row in rows])).argmin())
     roof, more, ridge, _p, _g, high = rows[k]
     e, t, off = float(e[k]), float(t[k]), float(off[k])
@@ -358,8 +383,12 @@ def fit_one(poly, pts, z, faces) -> Fit:
     eaves = min(max(e - thick, lo), hi)
     if isinstance(ridge, float):
         ridge = round((ridge + 180.0) % 360.0 - 180.0, 2)
-    return Fit(roof, round(eaves, 2), round(pitch, 1) if roof != "flat" else 6.0, ridge, dict(more), off,
-               round(eaves + thick + t * high, 2), round(e + t * high, 1) if e - thick > hi + 0.05 else 0.0)
+    got = Fit(roof, round(eaves, 2), round(pitch, 1) if roof != "flat" else 6.0, ridge, dict(more), off,
+              round(eaves + thick + t * high, 2), round(e + t * high, 1) if e - thick > hi + 0.05 else 0.0,
+              raised=max(0.0, lo - (e - thick)))
+    if k in slope and (true := math.degrees(math.atan(slope[k][1]))) > W.PITCH_RANGE[roof][1] + STEEPER:
+        got.steep, got.peak = round(true, 0), round(slope[k][0] + slope[k][1] * high, 1)
+    return got
 
 
 # ------------------------------------------------------------------------------------------------------ a plan in parts
@@ -493,10 +522,10 @@ def _samples(ring) -> np.ndarray:
     return p[P.inside(ring, p[:, 0], p[:, 1])] if len(p) else p
 
 
-def heights(pts, faces) -> np.ndarray:
-    """The data's roof over each point, m above NAP (nan = nothing known there)."""
-    out = np.full(len(pts), np.nan)
-    for f in faces:
+def heights(pts, faces, whose: bool = False):
+    """The data's roof over each point, m above NAP (nan = nothing known there). ``whose``: and which face it is (-1: none)."""
+    out, who = np.full(len(pts), np.nan), np.full(len(pts), -1)
+    for i, f in enumerate(faces):
         k = np.flatnonzero((pts >= f.lo).all(1) & (pts <= f.hi).all(1))
         if not len(k):
             continue
@@ -505,8 +534,19 @@ def heights(pts, faces) -> np.ndarray:
             q ^= P.inside(r, pts[k, 0], pts[k, 1])
         k = k[q]
         a, b, c = f.plane
-        out[k] = np.fmax(out[k], a * pts[k, 0] + b * pts[k, 1] + c)
-    return out
+        z = a * pts[k, 0] + b * pts[k, 1] + c
+        up = ~(out[k] >= z)
+        out[k[up]], who[k[up]] = z[up], i
+    return (out, who) if whose else out
+
+
+def _ground(who, faces) -> float | None:
+    """The data's ground of the building most of these points lie under; None = it does not say."""
+    n: dict = {}
+    for i, many in zip(*np.unique(who[who >= 0], return_counts=True)):
+        if (g := faces[i].ground) is not None:
+            n[g] = n.get(g, 0) + int(many)
+    return max(n, key=lambda g: (n[g], -g)) if n else None
 
 
 def fit(houses: list, roofs: Roofs, zero: float = 0.0, stop=None) -> dict:
@@ -524,7 +564,8 @@ def fit(houses: list, roofs: Roofs, zero: float = 0.0, stop=None) -> dict:
         if isinstance(got, str):
             n[got] += 1
             continue
-        h.rooms, h.fits, steep = got
+        h.guess = h.level                                  # (only a roof that is taken moves the house)
+        h.level, h.rooms, h.fits, steep = got
         n["read"] += 1
         n["parts"] += h.yard is None and len(h.fits) > 1
         n["steep"] += steep
@@ -536,28 +577,35 @@ def _house(h, roofs: Roofs, zero: float):
     if not faces:
         return "none"
     rooms, fits, off, count = [], [], 0.0, 0
-    floor = None
+    seen = []
     for ring, open_ in h.rooms:
         ring = np.asarray(ring, float)
         if open_:
+            seen.append((ring, None, None, None))
+            continue
+        pts = _samples(ring)
+        z, who = heights(pts, faces, True)
+        if len(pts) < 6 or np.isfinite(z).mean() < COVERED:
+            return "none"
+        seen.append((ring, pts, z, who))
+    all_ = [who for _r, _p, _z, who in seen if who is not None]
+    if not all_:
+        return "none"
+    level, g = h.level, _ground(np.concatenate(all_), faces)
+    if g is not None and abs(g - zero - h.under) < UNDER_OFF:      # the ground here is the data's: the house stands on it,
+        level = round(max(g - zero + 0.05, h.least), 2)            # also where the street beside it is a dyke
+    floor = level + zero
+    if g is not None and abs(g - floor) > FLOOR_OFF:
+        floor = g
+    for ring, pts, z, _who in seen:
+        if pts is None:
             rooms.append((ring, True))
             fits.append(None)
             continue
-        pts = _samples(ring)
-        z = heights(pts, faces)
         k = np.isfinite(z)
-        if len(pts) < 6 or k.mean() < COVERED:
-            return "none"
-        if floor is None:
-            m = pts.mean(0)
-            g = [f.ground for f in faces if f.ground is not None and (f.lo <= m).all() and (f.hi >= m).all()] or \
-                [f.ground for f in faces if f.ground is not None]
-            if g and abs(g[0] - zero - h.under) < UNDER_OFF:       # the ground here is the data's: the house stands on it,
-                h.level = round(max(g[0] - zero + 0.05, h.least), 2)      # also where the street beside it is a dyke
-            floor = h.level + zero
-            if g and abs(g[0] - floor) > FLOOR_OFF:
-                floor = g[0]
         pts, z = pts[k], z[k] - floor
+        if np.median(z) < LOWEST:
+            return "unlike"
         if h.yard is None:
             got = _split(ring, pts, z, faces)
         else:
@@ -565,13 +613,12 @@ def _house(h, roofs: Roofs, zero: float):
         for r, f, many in got:
             rooms.append((r, False))
             fits.append(f)
-            off += f.off * many
+            off += (f.off + f.raised) * many
             count += many
     high = max(f.top for f in fits if f is not None)
-    if off / max(count, 1) > max(OFF_MOST, high / 8.0) or high < 1.5 or max(f.true for f in fits if f is not None) > HIGHEST:
+    if off / max(count, 1) > max(OFF_MOST, high / 8.0) or max(f.true for f in fits if f is not None) > HIGHEST:
         return "unlike"
-    steep = any(f is not None and f.roof in W.PITCH_RANGE and f.pitch >= W.PITCH_RANGE[f.roof][1] - 0.05 for f in fits)
-    return rooms, fits, steep
+    return level, rooms, fits, any(f is not None and f.steep for f in fits)
 
 
 def told(h) -> list:
@@ -581,6 +628,9 @@ def told(h) -> list:
     words = list(dict.fromkeys(W.ROOF_WORDS[f.roof].lower() for f in sorted(fits, key=lambda f: -f.top)))
     why = "the building's own roof, measured from the air (3DBAG)"
     cut = f"; {big.true:.0f} m there, {big.top:.0f} m is the most the tool builds" if big.true else ""
+    if (s := max(fits, key=lambda f: f.steep)).steep:
+        cut += (f"; there it is {s.steep:.0f}° steep and {s.peak:.1f} m high, the tool builds "
+                f"{W.PITCH_RANGE[s.roof][1]:.0f}° at most")
     return [("height", f"{big.top:.1f} m", "roofs", why + cut),
             ("roof", (", ".join(words)).capitalize(), "roofs", why + (f", in {len(fits)} parts" if len(fits) > 1 else ""))]
 

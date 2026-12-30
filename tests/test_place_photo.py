@@ -78,15 +78,18 @@ def test_the_tick_lays_it_down_and_takes_it_off(folder):
     mats = PH._materials(sc)
     before, n = [shader(m) for m in mats], counts()
     assert mats and not PH.on(sc) and LINE not in MP.credit(sc)
-    sc.fresing.maker.place_photo = True
+    sc.fresing.maker.place_air = True
     assert PH.on(sc) and LINE in MP.credit(sc) and all(m.get(PH.TAG) for m in mats) and LINE in OP.credit_lines(sc)
     im = next(i for i in bpy.data.images if i.get(PH.TAG))
     assert im.source == "TILED" and len(im.packed_files) == len(k.photo.pieces) == len(im.tiles)
     assert MP.changes(sc) == [], "the photo is no change to the place"
-    sc.fresing.maker.place_photo = True                                                # (set again: one photo, not two)
+    sc.fresing.maker.place_air = True                                                # (set again: one photo, not two)
     assert sum(1 for i in bpy.data.images if i.get(PH.TAG)) == 1
-    sc.fresing.maker.place_photo = False
-    assert not PH.on(sc) and LINE not in MP.credit(sc) and [shader(m) for m in mats] == before and counts() == n
+    sc.fresing.maker.place_air = False
+    assert not PH.on(sc) and LINE not in MP.credit(sc) and [shader(m) for m in mats] == before
+    assert PH.kept(sc) and MP.changes(sc) == []                                         # (it waits in the project for the tick)
+    MP.set_photo(sc, None)
+    assert not PH.kept(sc) and counts() == n
 
 
 def test_it_is_in_the_project_and_nowhere_else(folder, tmp_path):

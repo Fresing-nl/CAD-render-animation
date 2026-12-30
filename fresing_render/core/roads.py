@@ -202,6 +202,7 @@ class Road(T.Stamp):
     cycle: bool = False              # a red cycle lane along both its edges
     over: tuple = ()                 # task 0629e: the roads it passes over on a bridge
     decks: tuple = ()                # … and those bridges: (from, to, height) along it (``bridges``)
+    close: bool = False              # task 0863f: its way in from a pin stays near the ground (``PIN_OFF``; a Dutch place)
     dirs: tuple = ((), ())           # an end joined to an interchange: the road's direction there and the port's number
     id: str = "road 1"
 
@@ -908,7 +909,7 @@ def _clip_grade(z: np.ndarray, g: float) -> np.ndarray:
     return 0.5 * (once(z) + once(z[::-1])[::-1])
 
 
-PIN_OFF = 1.0             # m: a gentle way in that leaves the ground by so much more than a steep one is not taken (0863f)
+PIN_OFF = 1.0             # m: a gentle way in that leaves the ground by so much more than a steep one is not taken (``Road.close``)
 PIN_TENT = 0.5            # a pin pulls the ground line in at this share of the steepest grade (room to round it)
 PIN_SLOPE = 0.3           # share of the steepest grade a pin's last correction may add (``_pinned``)
 
@@ -1015,11 +1016,7 @@ def profile(t: T.Terrain, road: Road, smooth_m: float = 15.0):
             held.append((sc - nd[4], sc + nd[5], _node_z(road, nd, s)))
         held += [(d[0], d[1], _node_z(road, d, s)) for d in road.decks]   # (task 0629e: and a bridge at its height)
         pins = [(sp, v, flat) for sp, v, flat in pins if not any(a - 1.0 <= sp <= b + 1.0 for a, b, _z in held)]
-    else:
-        held = []
-    if held or pins:
-        ways = []
-        for gt in (PIN_TENT * g_max, g_max):            # gently where the pins and the ground allow it, else at the steepest grade
+        for gt in (PIN_TENT * g_max, g_max):
             lo = np.full(m, -np.inf)
             hi = np.full(m, np.inf)
             for a, b, zn in held:
@@ -1028,10 +1025,28 @@ def profile(t: T.Terrain, road: Road, smooth_m: float = 15.0):
             for sp, v, flat in pins:
                 far = np.maximum(np.abs(s - sp) - flat, 0.0)
                 lo, hi = np.maximum(lo, v - gt * far), np.minimum(hi, v + gt * far)
+            if (lo <= hi).all():
+                break
+        z = np.where(lo <= hi, np.minimum(np.maximum(z, lo), hi), 0.5 * (lo + hi))
+    elif pins:
+        ways = []
+        for gt in (PIN_TENT * g_max, g_max):            # gently where the pins allow it, else at the steepest grade
+            lo = np.full(m, -np.inf)
+            hi = np.full(m, np.inf)
+            for sp, v, flat in pins:
+                far = np.maximum(np.abs(s - sp) - flat, 0.0)
+                lo = np.maximum(lo, v - gt * far)
+                hi = np.minimum(hi, v + gt * far)
             way = np.where(lo <= hi, np.minimum(np.maximum(z, lo), hi), 0.5 * (lo + hi))
-            ways.append((bool((lo <= hi).all()), way, float(np.abs(way - z).max())))
-        (fits, gentle, off), (_f, steep, least) = ways
-        z = gentle if fits and (held or off < least + PIN_OFF) else steep       # (junctions keep their gentle way: 0629d)
+            ways.append((way, float(np.abs(way - z).max())))
+            fits = bool((lo <= hi).all())
+            if len(ways) == 1:
+                gentle = fits
+            if fits and not (road.close and len(ways) == 1):
+                break
+        z = ways[-1][0]
+        if road.close and gentle and ways[0][1] < ways[-1][1] + PIN_OFF:
+            z = ways[0][0]
     for _ in range(2):                                  # the grade both ways
         z = _box(_clip_grade(z, g_max * ds), 2)         # round the kinks (vertical curves)
     return s, xy, g, z
@@ -2075,6 +2090,11 @@ def lane_offset(road: Road, lane: int = 1) -> float:
         off = D.L1 + D.LANE * (per_side - abs(lane) + 0.5)
     right = -1.0 if road.drive == "right" else 1.0                  # the driven side of the drawn direction
     return off * right * (1.0 if lane > 0 else -1.0)
+
+
+def outer_lane(road: Road, lane: int) -> bool:
+    """Is this lane beside the shoulder? Motorways number from there, other roads from the middle."""
+    return abs(lane) == (1 if road.kind == MOTORWAY else max(road.lanes // 2, 1))
 
 
 def lane_line(road: Road, lane: int = 1) -> np.ndarray:
