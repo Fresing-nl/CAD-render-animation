@@ -140,6 +140,23 @@ diesel or battery shunter · two-way loco for a yard · an old one. **c2 waits u
 
 **Independent tester (yes, a solver). Clip for his OK:** a goods train through a yard's turnouts, close at a bogie, then from above.
 
+### Design 0905e2 (30 Dec 2026) – points 2 to 4 in the app
+
+New files only; the drive tool gets a line where the fold is drawn. Step kind `TRAIN`, number 23. Shared with 0905g: the mark `fr_train` on a vehicle.
+
+| File | What |
+| --- | --- |
+| `core/rail_keys.py` | poses → few keys: all curves of an object thinned at once in blocks; a wheelset's angles with its roll as one number |
+| `blender/rail_drive.py` | the list `scene.fresing.trains` (name, `trip` = `rail_drive.to_text`, `hand` = `rail_hand.take`, which of both plays, its vehicles); put a train down, take one that stands there, the user's own model; the ride kept; Build (`prepare`, `bake`, `cleared`) |
+| `blender/rail_drive_view.py` | its way in the view, the `Source` of `drive_view`: stops, turnouts, drag, wheel, right click |
+| `blender/rail_live.py` | by hand: what `ops_drive_live` drives, on `rail_hand.Driver` |
+| `blender/ops_rail_drive.py`, `ui_rail_drive.py`, `steps/rail_drive.py` | tools and buttons, the fold "Trains on tracks" in 4 Motion > Drive along a path, the step |
+
+- **Three clicks:** Send a train… → click the train (left out when it is selected) → click where it goes. More clicks = more stops; a click on a turnout on its way = the other way; Enter ends. The step is in the animation by itself.
+- **Keys:** each vehicle's place, its bogies and wheelsets as they hang on it (they are its children), all thinned to about 1 mm. Nothing runs while it plays. Stop puts the train at the start of its way: that needs nothing stored.
+- **The user's own model:** its wheels from its set-up in 4 Motion (0847a), else the finder; without wheels it stands on its length. Its wheels turn when they have joints.
+- Not here: turnouts drawn moving (0904d), two trains that see each other, "Get on the rails" for road-rail machines (0907a's note).
+
 ### Report 0905d1 (29 Dec 2026) – passenger trains; his OK 29 Dec
 
 - **Built:** regional, intercity, double deck, high speed (motors under every car, or a power car), coaches behind a locomotive with a cab car, sleeping cars; also a diesel railcar and the light train. Two bodies, five
