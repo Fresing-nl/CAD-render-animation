@@ -183,3 +183,135 @@ def test_a_lone_part_somewhere_else_is_not_taken_for_another(scene, tmp_path):
     b, ib = make(tmp_path, "b", um.asm("M", um.box("New", (0.1, 0.2, 0.3), at=(2, 0, 0), tag=1),
                                        um.box("F", (1, 1, 1), tag="f")))
     assert pairs_of(a, b) == {ia["f"]: ib["f"]}
+
+
+# ---- before the update: what would be lost, and the choices --------------------------------------------------------
+
+def lost_model(new=False, more=()):
+    """A frame, and a block that has another name, place and size of row in the new file: nothing says it is the same."""
+    return um.asm("M", um.box("FRAME", (1, 1, 0.1), tag="f"),
+                  um.box("New" if new else "Old", (0.1, 0.2, 0.3), at=(2.0 if new else 0.0, 0, 0.1), tag="b"), *more)
+
+
+def with_work(tmp_path, scene):
+    a, ia = make(tmp_path, "a", lost_model())
+    root = build.build(a)
+    old = part(ia["b"])
+    logic.set_hidden(old, True)
+    old["fr_group_manual"] = "Mine"
+    bpy.context.view_layer.update()
+    j = joints.create(scene, "ROTATE", [old], old.matrix_world.translation.copy(), Vector((0, 0, 1)), name="Turn")
+    anim = scene.fresing.animations.add()
+    anim.name = "Film"
+    b = anim.blocks.add()
+    b.kind, b.joint = "JOINT", j.name
+    b = anim.blocks.add()
+    b.kind, b.target_uid = "SHOW", old[build.PROP_UID]
+    c = scene.fresing.callouts.add()
+    c.text, c.part = "Nameplate", old
+    cam = bpy.data.objects.new("Close up", bpy.data.cameras.new("Close up"))
+    scene.collection.objects.link(cam)
+    cam.parent = old
+    return ia, root
+
+
+def everything(scene):
+    return (sorted((o.name, o.data.name if o.data else "", tuple(round(v, 6) for row in o.matrix_basis for v in row),
+                    str(sorted((k, str(o[k])) for k in o.keys()))) for o in bpy.data.objects),
+            sorted(m.name for m in bpy.data.meshes), sorted(m.name for m in bpy.data.materials),
+            sorted(c.name for c in bpy.data.collections), [j.name for j in scene.fresing.joints])
+
+
+def test_what_would_be_lost_is_said_before_and_nothing_changes(scene, tmp_path):
+    from fresing_render.blender import update_losses
+    ia, root = with_work(tmp_path, scene)
+    b, ib = make(tmp_path, "b", lost_model(True))
+    was = everything(scene)
+    p = update_losses.preview(scene, root, b)
+    assert everything(scene) == was
+    text = "\n".join(p.lines)
+    for word in ('Joint "Turn" goes: it moves Old', "Hidden: Old (shows again", 'Material group "Mine": Old',
+                 'it moves the joint "Turn"', "it is about Old", 'Label "Nameplate": on Old', 'Camera "Close up"'):
+        assert word in text, (word, text)
+    assert [(r.uid, r.equal, [n[0] for n in r.new]) for r in p.rows] == [(ia["b"], False, [ib["b"]])]
+    q = update_losses.preview(scene, root, b, answers={ia["b"]: ib["b"]})
+    assert q.quiet and not q.gone, q
+    # the same file, and one where only a part without work goes: nothing to say, no window
+    assert update_losses.preview(scene, root, str(tmp_path / "a")).quiet
+    c, _ic = make(tmp_path, "c", um.asm("M", *lost_model().kids[1:]))
+    assert update_losses.preview(scene, root, c).quiet
+
+
+def test_the_answer_carries_the_work_over(scene, tmp_path):
+    ia, root = with_work(tmp_path, scene)
+    b, ib = make(tmp_path, "b", lost_model(True))
+    out = reimport.update_model(bpy.context, root, b, answers={ia["b"]: ib["b"]})
+    new = part(ib["b"])
+    assert (out["kept"], out["missing"], out["new"]) == (2, 0, 0)
+    assert logic.is_hidden(new) and new["fr_group_manual"] == "Mine"
+    assert [o.name for o in joints.members(scene.fresing.joints["Turn"])] == [new.name]
+    assert scene.fresing.callouts[0].part == new
+    assert scene.fresing.animations["Film"].blocks[1].target_uid == new[build.PROP_UID]
+    assert any("as you picked" in n.text for n in scene.fresing.report_notes)
+
+
+def test_a_script_that_never_asks_reports_what_went(scene, tmp_path):
+    _ia, root = with_work(tmp_path, scene)
+    b, _ib = make(tmp_path, "b", lost_model(True))
+    reimport.update_model(bpy.context, root, b)
+    said = "\n".join(n.text for n in scene.fresing.report_notes)
+    for word in ("Joint 'Turn' removed", "Hidden: Old (shows again", 'Material group "Mine": Old',
+                 'it moves the joint "Turn"', "it is about Old"):
+        assert word in said, (word, said)
+
+
+class Op:
+    """What ``first`` reads of an import operator."""
+    bl_idname = "FRESING_OT_import_step"
+
+    def __init__(self, root):
+        self.quality, self.up_axis, self.update_root, self.filepath, self.look = "draft", "Z", root.name, "b.step", True
+
+    class properties:
+        class bl_rna:
+            properties = {"quality": 1, "up_axis": 1, "update_root": 1}
+
+
+class Job:
+    def __init__(self, folder):
+        self.cache_dir, self.step_path, self.error = folder, "b.step", None
+
+
+def test_the_window_asks_and_its_answers_reach_the_update(scene, tmp_path, monkeypatch):
+    from fresing_render.blender import update_ask
+    monkeypatch.setattr(update_ask, "_open_soon", lambda: None)
+    ia, root = with_work(tmp_path, scene)
+    b, ib = make(tmp_path, "b", lost_model(True))
+    assert update_ask.taken(root, b) is None
+    assert update_ask.first(Op(root), bpy.context, root, Job(b))
+    (uid, row), = update_ask.shown()
+    assert uid == ia["b"] and [n for _u, n, _h in row.new] == ["New"]
+    items = update_ask._items(0)(None, None)
+    assert [i[0] for i in items] == [update_ask.NONE, ib["b"]] and update_ask._get(0)(None) == 0
+    update_ask._set(0)(None, 1)
+    assert update_ask._get(0)(None) == 1 and update_ask.STATE["preview"].quiet
+    assert [u for u, _r in update_ask.shown()] == [uid]              # the answered row stays, and can be changed back
+    update_ask._set(0)(None, 0)
+    assert update_ask.STATE["preview"].lines
+    update_ask._set(0)(None, 1)
+    calls = []
+    monkeypatch.setattr(update_ask, "_start", lambda n, kw: calls.append((n, kw)))
+    monkeypatch.setattr(update_ask, "_background", lambda: False)
+    assert bpy.ops.fresing.update_look("EXEC_DEFAULT", folder=b) == {"FINISHED"}
+    assert calls and calls[0][0] == "import_step" and calls[0][1]["look"] and calls[0][1]["update_root"] == root.name
+    assert update_ask.taken(root, b) == {ia["b"]: ib["b"]}
+    assert update_ask.taken(root, b) is None                         # once
+
+
+def test_nothing_lost_no_window(scene, tmp_path):
+    from fresing_render.blender import update_ask
+    a, _ia = make(tmp_path, "a", rows())
+    b, _ib = make(tmp_path, "b", rows(True, True))
+    root = build.build(a)
+    assert not update_ask.first(Op(root), bpy.context, root, Job(b))
+    assert not update_ask.STATE

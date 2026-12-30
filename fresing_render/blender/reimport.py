@@ -866,7 +866,7 @@ def _node_obs(prep) -> tuple:
     return obs, root
 
 
-def _keep_unread(scene, prep, old_root) -> None:
+def _keep_unread(scene, prep, old_root, answers=None) -> None:
     """Task 0983 (finding 6): parts of the new file the mesher could not read. The old part stays: its mesh stands for
     the one that is missing, so the pair keeps its object like any unchanged part (it was made an empty and the old
     shape deleted, reported as "kept"). ``RuntimeError`` when the old shape cannot stay by itself – it is in a
@@ -885,7 +885,7 @@ def _keep_unread(scene, prep, old_root) -> None:
         uid = build.unscoped(prep.nodes[i]["uid"])
         if uid in inside or (i in into and uid in had):
             stuck.add(i)
-    for o, n in match(old_recs, records(nodes)):
+    for o, n in match(old_recs, records(nodes), answers=answers):
         i = n["ob"].index
         if i not in prep.unread:
             continue
@@ -1321,13 +1321,14 @@ def keeps_objects(prep, old_root) -> bool:
             and getattr(old_root, "library", None) is None)
 
 
-def update_model(context, old_root, cache_dir: str, copies: bool = True) -> dict:
+def update_model(context, old_root, cache_dir: str, copies: bool = True, answers: dict | None = None) -> dict:
     """Replace ``old_root`` by the model in ``cache_dir``, keeping all work (``_update_model``). An exploded view shown
-    now is put aside first – its places are worked out, never the model's own (task 0480c) – and shown again after."""
+    now is put aside first – its places are worked out, never the model's own (task 0480c) – and shown again after.
+    ``answers`` (task 1000g): which old part is which new one, as the user picked it before (``update_ask``)."""
     from . import xviews
     shown = xviews.put_aside(context.scene)
     try:
-        out = _update_model(context, old_root, cache_dir, copies)
+        out = _update_model(context, old_root, cache_dir, copies, answers)
         from . import maker_cranes
         maker_cranes.machine_changed(context.scene)      # task 0834b: Lift and move ends over the new revision
         return out
@@ -1335,7 +1336,7 @@ def update_model(context, old_root, cache_dir: str, copies: bool = True) -> dict
         xviews.show_again(context.scene, shown)
 
 
-def _update_model(context, old_root, cache_dir: str, copies: bool = True) -> dict:
+def _update_model(context, old_root, cache_dir: str, copies: bool = True, answers: dict | None = None) -> dict:
     """Replace ``old_root`` by the model in ``cache_dir``, keeping all work. Returns a summary.
 
     Task 0293: a whole model that was copied (or a copy of one) updates the other models of its copy group too
@@ -1373,7 +1374,7 @@ def _update_model(context, old_root, cache_dir: str, copies: bool = True) -> dic
                              reuse=pool,
                              merge=import_settings.merge_for(cache_dir, import_settings.stored_dict(old_root)),
                              split=split)
-        _keep_unread(scene, prep, old_root)      # task 0983: what could not be read keeps its old shape
+        _keep_unread(scene, prep, old_root, answers)      # task 0983: what could not be read keeps its old shape
         read = prep
         if keeps_objects(prep, old_root):
             new_root = None                      # task 0345: the objects come once the old ones are paired
@@ -1394,6 +1395,7 @@ def _update_model(context, old_root, cache_dir: str, copies: bool = True) -> dic
     if st.import_old and split.get("names") is not None:       # task 0760: a part split by hand, renamed: its choice
         st.import_old = dict(st.import_old, split_names=dict(split["names"]))     # under the new name too
     st.cache_dir = cache_dir
+    st.answers, st.ask = answers, []             # task 1000g
     from . import vessel_motion
     with vessel_motion.at_rest(scene):           # task 0085: joints are rebuilt from world places on a still sea
         try:
@@ -1433,7 +1435,7 @@ def _update_model(context, old_root, cache_dir: str, copies: bool = True) -> dic
             [(x.text, x.uid) for x in scene.fresing.report_notes]
         own: list = []                           # task 0983: what the report says of this copy alone (its own
         try:                                     # joints, labels, welds that lost their part; parts only it had)
-            update_model(context, other, cache_dir, copies=False)
+            update_model(context, other, cache_dir, copies=False, answers=answers)
             n = f"The copy '{label}' was updated too"
             said = {text for text, _uid in keep[2]}
             own = [x.text for x in scene.fresing.report_notes if x.text not in said]
@@ -1487,6 +1489,33 @@ def _merge_report(old_recs, new_recs, new_parts, missing) -> tuple:
             notes.append(f"{plural(before - len(new_parts), 'part')} came out of the merged sub-assemblies: each is an "
                          "object of its own again")
     return new_parts, missing, notes
+
+
+def _lost_notes(scene, st, old_recs, matched_old, missing: set, replaced: bool, deltas: dict) -> list[str]:
+    """Task 1000g: what went with the parts nothing was found for and no other line of the report says – hidden parts that
+    show again, groups picked by hand, steps without their part –, and what fitted two new parts equally well. Called with
+    the new joints in place and the part IDs not yet changed over."""
+    from . import own_place, update_losses
+    gone = [r for r in old_recs if id(r) not in matched_old and (r["kind"] == "assembly" or r["uid"] in missing)]
+    if not gone:
+        return []
+    obs = [r["ob"] for r in gone]
+    work = update_losses.own_work(scene, obs, moved={r["ob"].name for r in gone if r["uid"] in deltas}) if replaced else []
+    away = {sp["name"] for sp in st.specs or ()} - {j.name for j in scene.fresing.joints}
+    names = {r["uid"]: r["name"] for r in gone if r["uid"]}
+    out = update_losses.own_lines([(w, ob) for w, ob in work if w not in update_losses.SAID])
+    out += update_losses.step_lines(scene, names, away)
+    if st.ask:
+        used = {ob.name for _w, ob in work}
+        used |= {r["ob"].name for r in gone if r["uid"] in {u for sp in st.specs or () for u in sp["members"]}}
+        used |= {r["ob"].name for r in gone if r["uid"] in {b.target_uid for a in scene.fresing.animations for b in a.blocks}}
+        fam = own_place.Family(old_recs)
+        for q in st.ask:
+            if any(r["ob"].name in used for r in [q["old"], *fam.parts(q["old"])[0]]):
+                out.append(f"{q['old']['name']} fits {_some([n['ob'].get(build.PROP_NAME, '') for n in q['new']])} equally "
+                           "well: not guessed, its work was not carried over. Ctrl+Z, then Update to new revision… asks "
+                           "you which one it is")
+    return out
 
 
 def _set_up_hooks():
@@ -1834,7 +1863,7 @@ def _carry_over(context, st) -> dict:
         nodes, root_node = _node_obs(st.prep)
         new_recs = records(nodes)
         lap("records")
-        pairs = match(old_recs, new_recs)
+        pairs = match(old_recs, new_recs, answers=st.answers, ask=st.ask)
         pairs += _made_root(old_recs, root_node, pairs)
         for o, n in pairs:                       # task 0983: could not be read: each keeps its very own old mesh
             if n["ob"].index in st.prep.unread and n["kind"] == "part" and o["ob"].type == "MESH":
@@ -1893,7 +1922,7 @@ def _carry_over(context, st) -> dict:
     if st.prep is None:
         new_recs = records(new_objs)
         lap("records")
-        pairs = match(old_recs, new_recs)
+        pairs = match(old_recs, new_recs, answers=st.answers, ask=st.ask)
         pairs += _made_root(old_recs, new_root, pairs)
     from . import own_place
     renamed = own_place.notes(pairs)                                            # tasks 0117, 1000g
@@ -2013,6 +2042,7 @@ def _carry_over(context, st) -> dict:
     lap("set aside")
     notes = _put_together(scene, st, by_uid_new, mapping)
     lap("joints and set-up")
+    lost_notes = _lost_notes(scene, st, old_recs, matched_old, {uid for _n, uid in missing}, bool(new_parts), deltas)
     st.pairs = pairs_ob
     _repoint(scene, {o.name: n for o, n in pairs_ob}, notes)
     from . import pattern                        # task 0798: a sub-assembly or part is the original of a pattern
@@ -2097,6 +2127,8 @@ def _carry_over(context, st) -> dict:
     for n in unread_notes:                       # task 0983: first, it is what was not done
         s.report_notes.add().text = n
     for n in notes:
+        s.report_notes.add().text = n
+    for n in lost_notes:                         # task 1000g
         s.report_notes.add().text = n
     for n in renamed:
         s.report_notes.add().text = n

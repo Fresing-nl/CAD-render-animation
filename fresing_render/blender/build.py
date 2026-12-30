@@ -304,9 +304,38 @@ def build(cache_dir: str, collection: bpy.types.Collection | None = None, progre
     return make_objects(prep, collection=collection, progress=progress, link=link)
 
 
+class Outline:
+    """What pairing two revisions reads of a mesh, without making one in the project (task 1000g): how many triangles,
+    and its box as ``vertices.foreach_get`` would give its points (the two corners)."""
+
+    class _Corners:
+        def __init__(self, box):
+            self.box = box
+
+        def __len__(self) -> int:
+            return 0 if self.box is None else 2
+
+        def foreach_get(self, _what, out) -> None:
+            out[:] = np.asarray(self.box, dtype=np.float32).reshape(-1)
+
+    def __init__(self, meta: dict, arrays, mid: int):
+        box = meta.get("bbox")
+        if not box:
+            pos = np.asarray(arrays[f"p{mid}"], dtype=np.float32).reshape(-1, 3)
+            box = [pos.min(axis=0), pos.max(axis=0)] if len(pos) else None
+        self.vertices = self._Corners(box)
+        self.polygons = range(int(meta.get("tris") or 0))
+
+    def as_pointer(self) -> int:
+        return id(self)
+
+
 def prepare(cache_dir: str, progress=None, scope: str | None = None, taken: set | None = None,
-            reuse: dict | None = None, merge: int = 0, split: dict | None = None) -> Prepared:
+            reuse: dict | None = None, merge: int = 0, split: dict | None = None, outlines: bool = False) -> Prepared:
     """The first half of ``build`` (task 0345): read the cache, choose the scope, make or take every mesh.
+
+    ``outlines`` (task 1000g): nothing is made in the project – ``mesh_blocks`` holds an ``Outline`` per part (how many
+    triangles, its box), enough to pair the parts with (the look ahead before a model update).
 
     ``split`` (task 0760): {"all": split every part of several bodies, "names": {part name: True / False}} – those parts
     become sub-assemblies with a part per body (``core/bodies.py``); None / {} = every part as the file has it."""
@@ -338,6 +367,9 @@ def prepare(cache_dir: str, progress=None, scope: str | None = None, taken: set 
         if n["kind"] == "part" and n.get("color"):
             c = part_colours.setdefault(n["mesh"], {})
             c[tuple(n["color"])] = c.get(tuple(n["color"]), 0) + 1
+    if outlines:
+        blocks = {mid: Outline(meshes_meta[mid], arrays, mid) for mid in used if f"p{mid}" in arrays}
+        return Prepared(cache_dir, info, arrays, nodes, scope, plan, merge, blocks, 0, used, t_start, time.perf_counter())
     total = max(1, len(used))
     file_mats = []
     if info.get("materials"):                   # a mesh model's own materials (task 0117)
