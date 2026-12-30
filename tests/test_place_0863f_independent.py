@@ -291,10 +291,8 @@ def test_one_building_that_cannot_be_read_keeps_the_guess_and_the_others_their_r
 def test_a_kept_file_with_an_empty_face_is_said():
     good = json.loads(gzip.decompress(H.pack(H.read(MP.roofs("port"))[0])))
     good["roofs"][0][2][0] = []
-    try:
+    with pytest.raises(H.RoofError):
         H.Roofs(H.unpack(json.dumps(good).encode()), *AT)
-    except H.RoofError:
-        pass
 
 
 def jpeg(n) -> bytes:
