@@ -15,7 +15,7 @@
 
 # 0850a – The fall and the weir
 
-**Who:** worker · **Model:** Opus · effort High (new geometry, render time) · **Status:** running (23 Dec) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (new geometry, render time) · **Status:** done (30 Dec) · **Branch:** `claude/elegant-hypatia-8rd6o6`
 **Area:** new `core/falls.py` (no Blender), new `blender/maker_falls.py`, tests; `blender/maker_water.py` only its hook. No button yet, no version
 
 **First push:** `tasks/0631e/` of the branch above, to `main` (`[skip ci]`), so its scripts and findings are kept.
@@ -163,6 +163,17 @@ The rounds are not quite like for like: round 2's comparison picture had an empt
 
 **Runs on GitHub:** two lane runs: one red (two new data names not listed in `fields.json`), then green on the final app code. `[full run]` after the owner's OK. No independent tester this round: the seams are measured.
 
+**After the owner's OK (29 Dec): the merge with `main`** (30 Dec 2026)
+- **The falls' cut and moving water's holes (0862) are both in the river's mesh**, whichever is written again (`maker_water._write_body`). More was needed: a window of moving water also lay
+  over the fall's own water, two surfaces on each other. Now no moving water is drawn where a fall draws the water; at that border it is the river's to the last digit.
+- **Tested** (`test_maker_falls.py::test_moving_water_and_a_fall_never_lie_on_each_other`, fall first and pile first): one water surface over 99.5 % of 1,270 points and more, height at the border
+  within 5 mm, also after the fall or the pile's tick is taken away and put back. Pictures looked at: no line at the border; the 2 m fall as he approved it.
+- **What it leaves out:** a pile that stands in the falls' own water (up to 14 m below a 2 m fall) makes no waves there; the panel says so in one line. 0862f can carry them through.
+- `fr_a` **and** `fr_n` were in use on `main`: now `fr_fall_a`, `fr_fall_n`. Two undo tests in a real Blender (falls, water; skipped on GitHub) stopped on a missing library since `main` has the parts library: mended.
+- Times for the two new test files are recorded by hand in `tools/ci_times.json` (75 s, 105 s).
+- **Runs on GitHub:** one `[full run]` (52653782406), green. One piece needed a re-run: a time limit of the test tour (`test_tour_go_2.py`, 118 s of 114 allowed) on a slow machine; none of its projects has a waterfall, and the ones measured here take as long as on `main`.
+- Model and effort: Opus · High, right for the solver-like water; the merge alone was Medium work.
+
 **Open points of this round**
 - A river without a fall keeps the pale flecks and its too fast ripples: `maker_water`'s look, for its own task.
 - In the clip fine drops show as light dots over the smooth water at the edge for a moment, and the sun's glint there is drawn in small steps by motion blur.
@@ -172,7 +183,7 @@ The rounds are not quite like for like: round 2's comparison picture had an empt
 
 # 0850b – In the Water step
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0850a · **Area:** `ui_maker_water.py`, `ops_maker_water.py`, functions, places, tour, PC check, guide
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Area:** `ui_maker_water.py`, `ops_maker_water.py`, functions, places, tour, PC check, guide
 
 1. Where a river drops, a small mark in the view and a row: **Nothing · Rapid · Waterfall · Weir**. The app proposes; it never adds one by itself.
 2. First rows: kind, how much water, Simple / Detailed. The rest under More: stones, mist, gate open, Shuffle.
