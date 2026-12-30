@@ -168,7 +168,8 @@ behind it. What it costs stands beside the button. Vehicles that share parts sha
 hinged, double or sliding door, a roller shutter, a hatch, a flap, a window, a vent, a lamp, a ladder, an awning or a step. It takes a free place by itself. Then set
 its **Wall**, how far **From the front** it stands (in the rear and front wall: from the left), its size and how far it is **Open**; the X takes it out. Up to 16 in one body. What cannot stand there is refused, and the line
 under the picture says why. For things in the rear choose **Closed wall** at **Rear** first; for a window above the cab the body must be higher than the cab. **More of the body** has the lashing
-rails, lamps inside, a partition, a second floor and a roof that lets light in.
+rails, lamps inside, a partition, a second floor and a roof that lets light in. Inside lamps move clear of roof openings.
+With **Sheets between posts**, posts move clear of work lamps. If there is too little room, move a fitting or choose fewer posts.
 
 **Paint.** The button beside **Scheme** shows your vehicle in every scheme: one colour, stripes, a swoosh to the rear, two colours that fade … Each
 colour can be typed as a RAL number or picked. Give it a **company name** that exists nowhere, or **your logo**: the logo of a brand kit, or a picture file,
@@ -182,6 +183,9 @@ mouse. The arrow beside a name copies, renames or deletes it, or shows its file:
 presses **Bring one in…**. **Your logo goes along in that file**; the line after saving says how large it is. At your colleague's it becomes a brand kit of
 that name, or "Sample (2)" when there is another logo called Sample. The app also says so when a logo could not come along, or when a newer Fresing Render
 saved the file. A vehicle you saved before this version has no logo in its file yet: take it, press **Save over**, then send it.
+
+If two files use the same name for different logos, **Save as mine…** copies the picture from the file you chose.
+Once you place the vehicle, its picture stays with it when you change the paint or body, even if the original file is gone.
 
 **Save over** changes the saved one; vehicles that already stand in a project stay as they are. After **Random** there is another vehicle on the page, so it is
 greyed; **Back** brings yours again. **Random: only mine** picks
@@ -197,12 +201,13 @@ grey; hold the mouse over it for the reason. Pick it anyway and the truck gives 
 - **Another…** swaps the trailer, **X** takes it off.
 - **Random** beside a name makes only that one anew; **Random: truck and trailer** makes both, always two that fit. The lock beside a name keeps that one as it is.
 - **Truck's paint on both** lets the truck's paint run on over the trailer. Paint the trailer, and it has its own again.
-- **The bend** is drawn from above beside it, with its size in words: the tightest circle it can drive, the road it needs for that, and whether it goes round the
-  ring that European law asks for (25 m across, 7.2 m of road).
+- **The bend** shows the tightest circle from above. The figures beside it show the road this pair needs inside a circle 25 m across.
+  If it needs more than 7.20 m, the trailer cuts into the island, even when the distance from the king pin to the axles meets the legal rule.
 - **Save as mine…** keeps both as one; **Only the one I change** saves the truck or the trailer alone. Under **Ready-made** stand ten combinations to start from.
 
 **Place it** puts both down with one click, coupled and on their wheels, ready to [drive along a path](#drive-path). To change it later, click either of them and press
-**Change…**: also another trailer, or none. While it drives along a path only its paint, dirt and lamps can be changed. The first time a design is
+**Change…**. You can swap the trailer or take it off and keep the truck's tyre settings. If a part would go that a driver or a camera
+uses, read the warning before pressing **Change** again. When you couple two vehicles already in the scene, the same fifth-wheel load limit applies as on the page. While it drives along a path only its paint, dirt and lamps can be changed. The first time a design is
 coupled on your PC its shapes are made first, up to a minute; the bar at the bottom shows it.
 
 **Change it later:** click the vehicle and press **Change…**. It keeps its place, its direction and its lamps; from here you can save it as yours too.
@@ -235,6 +240,8 @@ something of yours – a load, a machine, a lamp, a camera – stays as well. **
 it with another paint or shape. Has the new vehicle no such part, the app says so first and changes nothing; press **Change** again to go on.
 Remove the vehicle or its whole set and what you put on it stays where it stood; one line tells you what was let loose.
 A thing that also has a parent of its own keeps it and still follows it: the app then leaves a small empty, "… stand", where the vehicle held it. Keep that empty.
+The same goes for a thing with keys, or a camera, that follows a vehicle by one of Blender's own constraints (Copy Location, Track To …): the constraint stays and points
+at such a stand, so nothing jumps at any frame.
 
 **Change the quay's plain vehicles** appears when the real quay has its simple vans and flat-beds: it makes them vehicles of this page, on the same
 places. Tick **Plain vehicles** to have the simple ones back.

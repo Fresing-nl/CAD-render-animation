@@ -220,6 +220,12 @@ class Piece:
     says: tuple = ()                    # the texts of this one thing, for the material (``words.piece``): no part of its shape
     share: tuple = ()                   # (close, near, light): how much of its triangles it keeps, 1 = all, so that the whole vehicle stays inside its limit (``fair``)
 
+    def for_instance(self):
+        """Bake reflected lettering through placed() before instancing it in the scene or on the page."""
+        if self.kind == "sign" and self.turn[0] * self.turn[1] < 0:
+            return replace(self, mirrored=True, turn=(self.turn[0], -self.turn[1]))
+        return self
+
     @property
     def key(self) -> str:
         zone = getattr(self.module, "zone", 0)

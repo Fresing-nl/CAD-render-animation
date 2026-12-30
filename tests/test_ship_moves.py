@@ -195,3 +195,15 @@ def test_kept_shapes_of_before_are_not_used():
     """The two modules drew no joints at Light: their files on disk must not be read again."""
     assert F.module("hull", "carrier").version >= 2 and F.module("house", "bow_house").version >= 2
     assert json.dumps(B.new("carrier", design="car_carrier")["made"])
+
+
+def test_keyed_side_ramp_follows_the_deck(scene):
+    root = BB.add(scene, ship("car_carrier", length=200, hull_cars_at=13), level="light", lights=False)
+    ramp = parts(root)["side_ramp"]
+    for f in (1, 20):
+        ramp.keyframe_insert("location", frame=f)
+    scene.frame_set(1)
+    z = ramp.matrix_world.translation.z
+    BB.change(scene, root, hull_cars_at=14, lights=False)
+    scene.frame_set(10)
+    assert ramp.matrix_world.translation.z == pytest.approx(z + 1, abs=.001)

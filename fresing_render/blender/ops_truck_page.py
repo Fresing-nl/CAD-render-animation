@@ -35,9 +35,21 @@ class Own:
             self.sp, self.why = None, str(exc)
 
 
+class _FileKit(str):
+    """Keep the picture with this choice through page edits. JSON stores just the usual kit name."""
+    def __new__(cls, name, picture):
+        obj = super().__new__(cls, name)
+        obj.picture = picture
+        return obj
+
+    def __getnewargs__(self):
+        return str(self), self.picture
+
+
 def load(path: str) -> dict:
     """The vehicle in a file, read once per change of the file; ``OwnError`` in words."""
-    return dict(look(path).sp)
+    f = look(path)
+    return OW.with_kits(f.sp, {k: _FileKit(k, data) for k, data in f.logos.items() if isinstance(data, bytes)})
 
 
 def look(path: str) -> OW.File:
@@ -63,9 +75,8 @@ def look(path: str) -> OW.File:
 # ---- the logo in the file (task 0968) --------------------------------------------------------------------------------------
 
 def sent_logo(kit: str) -> str:
-    """The logo of that name out of an own vehicle's file, as a picture file in the app's cache; "" = none of those read has one."""
-    got = next((f.logos[kit] for _s, f in list(LIST["files"].values()) if isinstance(f, OW.File) and isinstance(f.logos.get(kit), bytes)), None)
-    return _unpacked(got) if got else ""
+    """Only the picture from the selected file. Other files can use the same name."""
+    return _unpacked(kit.picture) if isinstance(kit, _FileKit) else ""
 
 
 def _unpacked(data: bytes) -> str:
@@ -126,8 +137,9 @@ def logo_bytes(path: str, most: int = OW.LOGO_MOST) -> bytes | None:
 def logos_of(sp: dict) -> dict:
     """{name: what goes along of it} for every logo on the vehicle (``own.save``)."""
     from . import vehicles
-    out, names = {}, OW.kits_of(sp)
-    for n in names:
+    out = {}
+    names = {name for q in C.row(sp) if (name := (q.get("paint") or {}).get("kit"))}
+    for n in sorted(names):
         path = vehicles.logo_file(n)
         kits = [brand.load_kit(f, n) for f in locations.paths("brand_kits")]
         out[n] = logo_bytes(path, OW.LOGO_MOST // len(names)) or OW.LOST if path else OW.LOST if any(k is not None and k.logo for k in kits) else OW.WORDS
