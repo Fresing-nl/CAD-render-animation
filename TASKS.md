@@ -878,7 +878,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0847d | **On the terrain and along a road; bumps, potholes, ruts** (V6) – pictures for his OK | worker | Opus · Medium | **waits for the owner's OK (29 Dec):** second lot done, full run green; clip in the private repository, `0847d/clip.mp4` – `claude/loving-turing-21cwm4` | tasks/0847-vehicles-on-their-wheels.md |
 | 0847f | **Trailer, tracked machines, the crane driving onto site** (V10) – clip for his OK | worker | Opus · High | **waits for his OK on the new clip** (29 Dec): `0847f/clip.mp4` in the private repository, 58 s; the hook tied while driving, let go before the boom goes up – `claude/wizardly-euler-syo9k8` | tasks/0847-vehicles-on-their-wheels.md |
 | 0847g | **The wheels turn when it drives** – joins 0846c's path and 0847a's wheels | worker | Opus · Medium | done – 0.2.682 (26 Dec; this row was stale) | tasks/0847-vehicles-on-their-wheels.md |
-| 0850a | **Falling water: waterfall and weir made of drops** (owner 22 Dec: way 1 of 0631e) – thicker ropes and holes, a foot that boils, quicker; pictures and a clip for his OK | worker | Opus · High | running – merged with `main`, full run going – `claude/elegant-hypatia-8rd6o6` | tasks/0850-falling-water.md |
 | 0850b | **Falling water in the Water step** – Nothing · Rapid · Waterfall · Weir, tour, guide | worker | Opus · Medium | **running** (30 Dec), from 0850a's finished branch – `claude/dazzling-tesla-0xmrza` | tasks/0850-falling-water.md |
 | 0850c | **Study: water that reacts to wheels, legs and piles** (owner 21 and 22 Dec) | worker | Opus · High | brief later (lead) – after 0850a, 0846a, 0847a | tasks/0850-falling-water.md |
 | 0855b | **Pictures that look real with no set-up: Edges that catch the light** | worker | Opus · Medium | built, **waits for the owner's OK** (25 Dec: page "Pictures for your OK, 25 December") – `claude/zealous-franklin-uxtsb9` | tasks/0855-looks-with-no-set-up.md |
@@ -995,6 +994,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0850a | **Falling water: waterfall, weir and rapid** – water that falls in torn ropes, a foot that boils, foam lanes that run out, rocks, drops and haze; river and fall are one water by themselves (seams measured: 4 mm, no step in colour or speed); moving water (0862) and the falls share one river; 1.3 – 2.2 x the render time of the river alone (weir, Simple: 1.54 x, goal 1.5); no button yet: 0850b; the owner said OK to the pictures and the clip; EEVEE's speed not tried on a graphics card; tasks/0850/FALLS-API.md, tasks/0850-falling-water.md | no version |
 | 0994c | (no row in the list) | 0.2.730 |
 | 0994e | (no row in the list) | 0.2.730 |
 | 0855a | **Pictures that look real with no set-up: Colours, main light and sky exposure**; tasks/0855-looks-with-no-set-up.md | 0.2.730 |

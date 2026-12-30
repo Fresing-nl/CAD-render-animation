@@ -844,6 +844,8 @@
   "tests/test_maker_presets.py": 31.2,
   "tests/test_water_independent.py": 1.7,
   "tests/test_maker_water.py": 24.6,
+  "tests/test_maker_falls.py": 105.0,
+  "tests/test_falls.py": 75.0,
   "tests/test_maker_workshop_0624.py": 74.0,
   "tests/test_multi_window.py": 33.4,
   "tests/test_review_things_stress.py": 44.6,

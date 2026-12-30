@@ -314,6 +314,8 @@ def register():
     maker_map.register()                     # task 0627b: the Map view's drawing and its hook on the terrain
     from .blender import maker_water
     maker_water.register()                   # task 0631b: the water's save / load / undo handlers, its hooks
+    from .blender import maker_falls
+    maker_falls.register()                   # task 0850a: waterfalls, weirs and rapids on the rivers (hooks of the water)
     from .blender import moving_water
     moving_water.register()                  # task 0862b: water that moves round parts, after the water's own handlers
     from .blender import wading
@@ -502,6 +504,8 @@ def unregister():
     maker_doors.unregister()
     from .blender import maker_workshop
     maker_workshop.unregister()
+    from .blender import maker_falls
+    maker_falls.unregister()
     from .blender import moving_water, wading
     wading.unregister()
     moving_water.unregister()
