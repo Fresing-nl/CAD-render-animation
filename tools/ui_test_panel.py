@@ -588,6 +588,9 @@ def s_make_web_closed():
 @step
 def s_finish():
     mod("blender.editors").choose(False)     # task 0221: the default again for the next test in this settings folder
+    prefs = mod("blender.prefs").get()
+    if prefs is not None:
+        prefs.knows_ctrl_click = False          # as it was: the next test in this settings folder sees the hint line again
     failed = [r for r in RESULTS if not r[1]]
     log(f"RESULT {len(RESULTS) - len(failed)}/{len(RESULTS)} passed")
     LOG.close()
