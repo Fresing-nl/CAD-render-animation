@@ -10,7 +10,7 @@ from .. import body_places as P
 from ..kit import FRONT, plate, rect
 from ..truck_frame import Field, Number, Option
 from . import _fittings as H
-from ._closed import FLOOR, pallets
+from ._closed import FLOOR, cages, pallets
 from ._places import BASE, spans
 
 MORE = "More of the body"
@@ -76,6 +76,9 @@ def load(b, v, d0, d1, inside=2.40):
     if v.cargo != "none":
         d0 = max(d0, split_at(v) + .05) if v.partition != "none" else d0
         most = b.top - FLOOR - .45
+        if v.cargo == "cages":
+            cages(b, d0, d1, min(1.70, deck_at(v, b.top - .10) - .10 if v.deck != "none" else 9), inside=inside)
+            return
         pallets(b, d0, d1, min(1.75, most, deck_at(v, b.top - .10) - .30 if v.deck != "none" else most), inside=inside)
 
 

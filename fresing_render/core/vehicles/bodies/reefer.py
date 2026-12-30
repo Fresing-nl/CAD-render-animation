@@ -88,6 +88,34 @@ def evaporator(b, d0, z1):
         b.rivets([(d0 + .6205 - .125 * (z1 - .03 - z), s * q, z) for s in (1, -1) for q in (.39, .655, .79) for z in (z1 - .045, z1 - .175)], .005, both=False, look="x")
 
 
+def two_rooms(b, d):
+    """The wall between the two rooms, .08 m thick, with a wide door, and the second evaporator behind it."""
+    y, z1, a, t = b.h - .067, b.top - .09, .55, min(FLOOR + 2.0, b.top - .24)
+    hole = rect(-a, FLOOR + .012, a, t, .02, 2)
+    b.put(kit.plate("COLD WALL", "plate_white", rect(-y, FLOOR, y, z1, 0, 1), kit.FRONT, -d - .04, -d + .04, 0, "body", (hole,)))
+    b.put(kit.plate("COLD WALL FRAME", "stainless", rect(-a - .06, FLOOR + .002, a + .06, t + .06, .02, 1), kit.FRONT, -d - .046, -d + .046, 0, "body", (hole,)))
+    b.put(kit.plate("COLD DOOR", "plate_white", rect(-a + .006, FLOOR + .018, a - .006, t - .006, .02, 1), kit.FRONT, -d - .052, -d + .030))
+    b.box("COLD DOOR GRIP", "stainless", (d + .050, d + .085), (a - .16, a - .12), (FLOOR + .90, FLOOR + 1.20), .006)
+    for z in (FLOOR + .30, t - .30):
+        b.box("COLD DOOR HINGE", "stainless", (d + .040, d + .060), (-a - .05, -a + .16), (z - .025, z + .025), .005)
+    evaporator(b, d + .045, b.top - .088)
+
+
+def meat(b, d0, d1, y):
+    """Rails for hanging meat under the roof, their hangers, hooks that slide on them."""
+    top = b.top - .088
+    n = b.v.pick(5, 5, 3)
+    at = np.linspace(-y + .28, y - .28, n)
+    for w in at:
+        b.box("MEAT RAIL", "galv", (d0, d1), (w - .006, w + .006), (top - .20, top - .14), .002, seg=1)
+        for d in np.arange(d0 + .25, d1 - .1, .19 if b.v.close else .60):
+            b.rod("MEAT HOOK", "stainless", [(d, w - .016, top - .150), (d, w, top - .132), (d, w + .016, top - .150), (d, w + .014, top - .27), (d, w - .02, top - .31), (d, w - .04, top - .28)], .005, 5 if b.v.close else 3)
+    for d in np.linspace(d0 + .10, d1 - .10, max(3, round((d1 - d0) / 1.2))):
+        b.box("MEAT RAIL BEAM", "alu", (d - .025, d + .025), (-y, y), (top - .062, top + .004), .004)
+        for w in at:
+            b.box("MEAT RAIL HANGER", "galv", (d - .02, d + .02), (w - .010, w + .010), (top - .16, top - .058), 0, seg=0)
+
+
 def make(v):
     b = Closed(v, high(v), WIDE)
     behind, beside = v.open in ("rear", "all"), v.open in ("side", "all")
@@ -118,6 +146,10 @@ def make(v):
     if b.near and S.shows(v):                                        # the evaporator under the roof
         evaporator(b, .08, b.top - .088)
     if S.shows(v):
+        if v.rooms == "two" and v.partition == "none" and b.near:            # frozen at the front, chilled behind: a thick wall with a door, a second cold end
+            two_rooms(b, I.split_at(v))
+        if v.meat == "yes" and b.near:
+            meat(b, .80, b.L - .30, b.h - .069)
         I.inside(b, v, .069, .081, holes, fr[0], fr[2], cold=True)
         I.load(b, v, .70, b.L - .2, 2.42)
     things.draw()
@@ -130,6 +162,14 @@ def make(v):
 def check(v, lay):
     yield from S.nothing_opens(v)
     yield from I.check(v, high(v))
+    if v.rooms == "two" and v.partition != "none":
+        yield "Two rooms have their own thick wall between them: choose no partition wall", ("body_partition",)
+    if v.rooms == "two" and v.deck != "none":
+        yield "The second floor would go through the wall between the two rooms", ("body_deck",)
+    if v.meat == "yes" and v.deck != "none":
+        yield "Under meat rails there is no room for a second floor", ("body_deck",)
+    if v.meat == "yes" and v.cargo != "none":
+        yield "Meat rails hang where the load stands: leave it empty", ("body_cargo",)
     if v.unit == "front":
         room, need = lay.frame_z + SUB + high(v) - .06 - lay.top, UNIT[2] + .06
         if room < need - 1e-6:
@@ -156,6 +196,7 @@ FIELDS = (Field("unit", "Cooling unit", (Option("front", "Over the cab", 5), Opt
           Field("rear", "Rear", (Option("double", "Two doors", 4), Option("roller", "Roller door", 1), S.CLOSED)),
           Field("side_door", "Door in the side", (Option("none", "None", 4), Option("right", "On the right", 2), Option("left", "On the left", .3), Option("both", "On both sides", .2))),
           height(2.2, 3.0), OPEN(Option("side", "Side doors open", 0), Option("all", "Everything open", 0)), CARGO, S.PLACES,
+          Field("rooms", "Rooms", (Option("one", "One", 1), Option("two", "Two, each with its own cold", 0)), group=I.MORE), Field("meat", "Meat rails", (Option("none", "None", 1), Option("yes", "Rails with hooks", 0)), group=I.MORE),
           *(f for f in I.fields() if f.id != "skin"))
 MODULE = Body("reefer", "Refrigerated body", make, version=2, weight=4, fields=FIELDS, length=(4.2, 9.6, .05, 7.2), high=lambda v: SUB + high(v) + S.tops(v), width=lambda v: WIDE, floor_at=FLOOR, bearing=bearing, conditioned=True,
               gives=("floor", "closed", "cold"), mass=lambda v: 1.1 + .27 * v.bed + I.heavier(v), asks=("bed",), usual=usual, check=check,

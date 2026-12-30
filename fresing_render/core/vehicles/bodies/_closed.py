@@ -22,7 +22,7 @@ from . import _fittings as H
 SUB, FLOOR, W = .10, .18, 2.55            # the body's own frame on the truck's; the loading floor; how wide over everything, folded for the road
 HARD = .0255                              # how far hinges and what is folded away stand out of the shell: the law counts them, so the shell is that much narrower
 OPEN = lambda *more: Field("open", "Stands", (Option("closed", "Closed", 12), Option("rear", "Open at the rear", 0), *more))              # noqa: E731
-CARGO = Field("cargo", "Inside", (Option("none", "Empty", 1), Option("pallets", "Pallets", 1)))
+CARGO = Field("cargo", "Inside", (Option("none", "Empty", 1), Option("pallets", "Pallets", 1), Option("cages", "Roll cages", 0)))
 REAR = {"rear": ("lamps", "underrun"), "left": ("side_guard",), "right": ("side_guard",)}
 
 
@@ -659,6 +659,44 @@ def pallets(b: Closed, d0, d1, high=1.75, kind="cartons", inside=2.40, rows=2):
                 cartons(b, d, y, high * (1, .82, .93, .70, .88)[pick], pick)
 
 
+def cages(b: Closed, d0, d1, high=1.70, inside=2.40):
+    """Roll cages (0.72 x 0.80 x 1.70 m) from front to rear, three beside each other: a base on four wheels, wire on three sides, cartons in them; a bar across now and then holds them."""
+    n = int((d1 - d0) / .84)
+    if not b.near:
+        b.box("CAGE LOAD", "carton", (d0, d0 + .84 * n), (-inside / 2 + .02, inside / 2 - .02), (FLOOR + .2, FLOOR + high * .8), 0, seg=0)
+        return
+    close, high = b.v.close, min(high, b.top - FLOOR - .30)
+    see = lambda k, s: k > n - 3 or abs(s) > 0                                # noqa: E731  (what stands in the middle further in is hidden: no wire)
+    for k in range(n):
+        d = d0 + .84 * k + .41
+        for s in (-1, 0, 1):
+            y, z = s * (inside / 3 - .005), FLOOR + .17
+            a, e, p, q = d - .39, d + .39, y - .35, y + .35
+            b.box("CAGE BASE", "galv", (a, e), (p, q), (z - .03, z), 0, seg=0)
+            for u in (a + .06, e - .06) if close else ():
+                for w in (p + .06, q - .06):
+                    b.rod("CAGE WHEEL", "rubber", [(u, w - .014, FLOOR + .060), (u, w + .014, FLOOR + .060)], .060, 10)
+                    b.box("CAGE WHEEL", "steel", (u - .02, u + .02), (w - .02, w + .02), (FLOOR + .055, z - .029), 0, seg=0)
+            if not close:
+                b.box("CAGE WHEEL", "dark", (a + .02, e - .02), (p + .03, q - .03), (FLOOR, z - .029), 0, seg=0)
+            for u, w in ((a, p), (a, q), (e, p), (e, q)):
+                b.rod("CAGE FRAME", "galv", [(u, w, z - .02), (u, w, FLOOR + high)], .013, 6 if close else 3)
+            if see(k, s):
+                for w in (p, q):
+                    b.rod("CAGE FRAME", "galv", [(a, w, FLOOR + high), (e, w, FLOOR + high)], .013, 6 if close else 3)
+                    for h in np.arange(z + .25, FLOOR + high - .05, .25 if close else .60):
+                        b.rod("CAGE WIRE", "galv", [(a, w, h), (e, w, h)], .004, 4 if close else 3)
+                    for u in np.arange(a + .13, e - .05, .13) if close else ():
+                        b.rod("CAGE WIRE", "galv", [(u, w, z), (u, w, FLOOR + high)], .0035, 4)
+                b.rod("CAGE FRAME", "galv", [(e, p, FLOOR + high * .60), (e, q, FLOOR + high * .60)], .010, 6 if close else 3)
+            full = (.95, .70, .84, .60)[(k * 3 + s + 1) % 4] * (high - .20)
+            for j in range(3 if close else 1):
+                t = full / (3 if close else 1)
+                b.box("CAGE LOAD", "carton" if (j + k + s) % 3 or not close else "plate_white", (a + .03, e - .03 - .05 * (j % 2)), (p + .03, q - .03), (z - .001 + t * j, z - .003 + t * (j + 1)), 0, seg=0)
+        if k % 4 == 3 or k == n - 1:
+            b.rod("CARGO BAR", "alu", [(d + .425, -inside / 2 - .06, FLOOR + 1.1), (d + .425, inside / 2 + .06, FLOOR + 1.1)], .021, 10 if close else 5)
+
+
 def pallet(b, d, y, z=FLOOR):
     for q in (-.34, 0, .34):
         for w in (-.5275, 0, .5275) if b.v.close else ():
@@ -719,5 +757,7 @@ def crates(b, d, y, layers, pick):
 
 def loading(b: Closed, v, d0, d1, is_open, **kw):
     """The load, only where one can see it: a closed body has none, so all closed ones are one shape."""
-    if is_open and v.cargo != "none":
+    if is_open and v.cargo == "cages":
+        cages(b, d0, d1, inside=kw.get("inside", 2.40))
+    elif is_open and v.cargo != "none":
         pallets(b, d0, d1, min(1.75, b.top - FLOOR - .45), **kw)

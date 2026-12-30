@@ -83,8 +83,33 @@ def room():
     return out
 
 
+def others():
+    out, inside = {}, {"level": "near", "shape": .62}
+    P, M, C, F = dict(body="parcel", body_cargo="parcels", body_rear="roller"), dict(body="money"), dict(body="catering", body_cargo="trolleys", body_rear="roller"), dict(body="reefer", body_open="rear")
+    out["ot_parcel"] = ({**P, "body_open": "all"}, *whole("front right", L=5, eye=1.8, away=.9, up=1.6, colour=SAND))
+    out["ot_parcel_in"] = ({**P, "body_open": "all"}, (8.6, .25, 2.6), (2, 0, 1.9), 20, {**inside, "colour": SAND})
+    out["ot_money"] = ({**M, "body_open": "all"}, *whole("rear right", L=4.4, eye=1.7, away=.9, up=1.6, colour=GREEN))
+    out["ot_money_shut"] = (M, *whole("front left", L=4.4, eye=1.7, away=.9, up=1.6, colour=GREEN))
+    out["ot_catering"] = ({**C, "body_open": "all"}, *whole("front right", L=6, eye=2.0, away=1.25, up=2.6, colour=WHITE))
+    out["ot_catering_down"] = ({**C, "body_open": "rear"}, *whole("rear left", L=6, eye=2.0, away=1.0, up=1.8, colour=WHITE))
+    out["ot_two_rooms"] = ({**F, "body_rooms": "two"}, (11.5, .4, 2.7), (3, 0, 2.2), 24, {**inside, "colour": WHITE})
+    out["ot_meat"] = ({**F, "body_meat": "yes"}, (11.5, .4, 2.3), (3, 0, 2.6), 24, {**inside, "colour": WHITE})
+    out["ot_cages"] = (dict(body="box", body_open="rear", body_cargo="cages"), (12.0, .9, 2.6), (4, 0, 2.0), 26, {**inside, "colour": BLUE})
+    return out
+
+
+def bottles():
+    c, out = dict(body="beverage", body_cargo="crates"), {}
+    for i, own, corner in (("bays", dict(body_open="all"), "rear right"), ("some", dict(body_bays=5, body_bay_width="rear", body_bay1=100, body_bay2=60, body_bay3=20), "front right"), ("shut", dict(body_bays=3), "rear left")):
+        out["bv_" + i] = ({**c, **own}, *whole(corner, L=7, eye=1.8, away=1.0, up=1.7, colour=BLUE))
+    c = dict(body="livestock")
+    for i, own, corner in (("ramp", dict(body_open="rear"), "rear right"), ("three", dict(body_decks="3", body_air="open"), "rear left"), ("front", dict(body_closed_front=2.0, body_air="lower"), "front right")):
+        out["bv_live_" + i] = ({**c, **own}, *whole(corner, L=7.5, eye=1.8, away=1.0, up=1.7, colour=GREEN))
+    return out
+
+
 def shots() -> dict:
-    return {**curtain(), **cars(), **race(), **horses(), **food(), **stage(), **room()}
+    return {**curtain(), **cars(), **race(), **horses(), **food(), **stage(), **room(), **others(), **bottles()}
 
 
 def main():
