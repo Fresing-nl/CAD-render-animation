@@ -34,7 +34,7 @@ def rows() -> list:
     live = HUD["live"]
     if live is None:
         return []
-    out = [[(cap, text, key in HUD["held"]) for key, cap, text in T.caps(live.model.axes)]]
+    out = [[(cap, text, key in HUD["held"]) for key, cap, text in (live.caps() if hasattr(live, "caps") else T.caps(live.model.axes))]]
     dev = live.device
     if dev is not None and dev.current is not None:
         row = drive_devices.caps(dev.current, dev.binding, dev.raw, live.model.axes)
@@ -171,7 +171,7 @@ class Tool:
 
     def show(self) -> None:
         way = self.live.line()
-        self.line = V.Line("driven", way, [], True, "") if len(way) > 1 else None
+        self.line = V.Line("driven", way, self.live.dots() if hasattr(self.live, "dots") else [], True, "") if len(way) > 1 else None
 
     def words(self) -> list:
         return []

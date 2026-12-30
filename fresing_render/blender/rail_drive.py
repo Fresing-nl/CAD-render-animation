@@ -974,27 +974,39 @@ def _bake_own(k, item, ob, f, f0: int, label: str) -> None:
 
 
 def _meet(k, item, ride, t0: float, label: str) -> None:
-    """Two trains do not see each other: said when their ways cross at the same time."""
-    seen = k.__dict__.setdefault("rail_rides", [])
+    """Two trains do not see each other: said when both are on one place at one time. Those without a step stand where they are."""
+    seen = k.__dict__.setdefault("rail_rides", {})
+    if not seen:
+        plays = {x.train for x in k.anim.blocks if x.enabled and x.kind == "TRAIN"}
+        for q in items(k.scene):
+            if q.name not in plays:
+                try:
+                    seen[q.name] = _room(ride_of(k.scene, q), 0.0, stands=True)
+                except ValueError:
+                    pass
     mine = _room(ride, t0)
-    for other, rows in seen:
+    for other, rows in seen.items():
         if other == item.name:
             continue
-        t = next((max(a[2], b[2]) for a in mine for b in rows if a[0] == b[0] and a[2] < b[3] and b[2] < a[3] and _near(a, b)), None)
+        by: dict = {}
+        for b in rows:
+            by.setdefault(b[0], []).append(b)
+        t = next((max(a[2], b[2], 0.0) for a in mine for b in by.get(a[0], ()) if a[2] < b[3] and b[2] < a[3] and _near(a, b)), None)
         if t is not None:
             k.warnings.append(f"'{item.name}' and '{other}' are on the same track at {t:.0f} s: they do not see each other. Let one wait, or send it another way")
-    seen.append((item.name, mine))
+    seen[item.name] = [*seen.get(item.name, ()), *mine]
 
 
-def _room(ride, t0: float, every: float = 1.0) -> list:
-    """[(track, metres, from, to)] second by second: what track the train covers."""
+def _room(ride, t0: float, stands: bool = False, every: float = 1.0) -> list:
+    """[(track, metres, from, to)] second by second: what track the train covers. Before its ride it stands at its start, after it at its end."""
     L, out = ride.train.length, []
-    for t in np.arange(0.0, ride.seconds + every, every):
-        t = min(float(t), ride.seconds)
+    ts = np.array([0.0]) if stands else np.append(np.arange(0.0, ride.seconds, every), ride.seconds)
+    for i, t in enumerate(ts):
         q = next((q for q in ride.stretches if q.t0 <= t <= q.t1), ride.stretches[-1])
         s = float(q.at(np.array([t]))[0][0]) if q.move is None else q.a
+        lo, hi = t0 + t - 0.5 * every if i else -math.inf, t0 + t + 0.5 * every if i < len(ts) - 1 else math.inf
         for tid, a, b, _d in q.line.cut(max(s - L, q.line.first), min(s, q.line.last)):
-            out.append((tid, (min(a, b), max(a, b)), t0 + t - 0.5 * every, t0 + t + 0.5 * every))
+            out.append((tid, (min(a, b), max(a, b)), lo, hi))
     return out
 
 

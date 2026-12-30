@@ -193,6 +193,8 @@ def register():
     rail_drive.register()                    # task 0905e2: a train is no ground, it is carried by a film
     drive_view.register()                    # … paths in the 3D view: hover, press and drag, wheel, X, right click
     drive_dots.register()                    # … the drives' own lines and dots
+    from .blender import rail_drive_view
+    rail_drive_view.register()               # task 0905e2: the ways of trains
     from .blender import ops_vehicles
     ops_vehicles.register()                  # task 0836g: the page's colours and dirt
     from .blender import ops_parts, parts_arrows
@@ -668,6 +670,8 @@ def unregister():
     place_sun.unregister()                   # task 0863e
     from .blender import drive_live
     drive_live.unregister()                  # task 0846d
+    from .blender import rail_drive_view
+    rail_drive_view.unregister()             # task 0905e2
     drive_dots.unregister()                  # task 0846c
     drive_view.unregister()
     from .blender import rail_drive
