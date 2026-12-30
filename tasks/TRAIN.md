@@ -32,15 +32,8 @@ task 0843b · claude/stoic-knuth-5iv1sc · ab5fc1b2a951ef96e679b928a07ee3424953a
 task 0925 · claude/eager-edison-kjqjri · 274e1ac83c290afdf1f071272f0bddbd441517cd · run 52668794552 · queued 30 Dec 05:22
 task 0855c · claude/optimistic-gates-46l12j · a1261fe88a4ad6340c7ccc986c7bea4202c50c06 · run 52670506603 · no version · queued 30 Dec 05:26
 
-## On the train
-
-train 0.2.731 · train/0.2.731 · 4e04b199a4a94ee0df1871444b4af3a3bc4f3f8f · tasks 0994g, 1000b · started 30 Dec 05:13 · re-runs 1
-task 0994g · task/0994gh-notice · 45e7b83f3abd94d54f357d0018a35281689d3f93 · run 52612461804 · no version · queued 29 Dec 23:35
-task 1000b · task/1000b-parts-list-counts · 04e3a94be816dc7df0980ab430c3372a4f90fae7 · run 52618843917 · queued 29 Dec 23:48
-
 ## Left the train
 
-- 29 Dec 05:29 task 0944 sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/licenses/COMPANY-USE.md – merge main into your branch, push, queue again
 - 29 Dec 05:47 train 0.2.713 landed on main: tasks 0883m (4a96629)
 - 29 Dec 08:55 train 0.2.714 landed on main: tasks 0951 (93b79fe)
 - 29 Dec 09:59 train 0.2.715 landed on main: tasks 0939, 0930a, 0946 (cd1876a)
@@ -70,3 +63,4 @@ task 1000b · task/1000b-parts-list-counts · 04e3a94be816dc7df0980ab430c3372a4f
 - 30 Dec 03:59 train 0.2.730 landed on main: tasks 0983, 0949b, 0838c, 0855a, 0994c, 0994e (ed82d0f)
 - 30 Dec 04:02 task 0989 sent back: a conflict with main in fresing_render/core/roads.py – merge main into your branch, push, queue again
 - 30 Dec 05:11 train 0.2.731 (tasks 0994g, 1000b, 1000c, 0999b, 0888d) red in run 52668103535 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target, tests/test_truck_frame.py::test_no_two_things_stand_in_one_place): looks like main or the test, not the tasks (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target failed with task(s) 0858e, 0862c, 0890d, 0899a, 0984b, 0987a on board too) – tasks 0994g, 1000b, 1000c, 0999b, 0888d wait again in front, at most 2 on the next train
+- 30 Dec 05:56 train 0.2.731 landed on main: tasks 0994g, 1000b (89e1af0)
