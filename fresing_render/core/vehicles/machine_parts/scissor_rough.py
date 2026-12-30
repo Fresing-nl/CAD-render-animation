@@ -109,7 +109,7 @@ def trays(m, v, g, n, h, zu):
 def hood(m, v, g, x0, zu):
     """The radiator's hood at the rear, upright between the arms: two pressed panels, a round cap."""
     blk = "blackpaint"
-    a, b, w = x0 - .030, x0 + .128, min(.330, g.room - .045)
+    a, b, w = x0 - .030, x0 + .128, min(.330, C.past_bar(g.room, g.t) - C.thick(g.t) - .012)
     z0, z1 = zu + .121, 1.41
     o = rounded([(-w - .045, z0), (w + .045, z0), (w, z0 + .50), (w, z1), (-w, z1), (-w, z0 + .50)], [.02, .02, .10, .035, .035, .10], 6)
     m.add(slab("HOOD", blk, o, FRONT, a, b, .016 if m.near else 0, seg=4 if m.close else 2) if m.near else rbox("HOOD", blk, (b - a, 2 * w, z1 - z0), ((a + b) / 2, 0, (z0 + z1) / 2), 0, 0))
