@@ -470,6 +470,7 @@
  ["make crawler tracks for my machine", ["make-track"]],
  ["replace a block with a track", ["make-track"]],
  ["make a trencher chain with teeth", ["make-digging-chain"]],
+ ["steer a ship with the arrow keys", ["drive-ship"]],
  ["the paint looks pale in the picture", ["true-colours"]],
  ["get the old colours back", ["true-colours"]]
 ]

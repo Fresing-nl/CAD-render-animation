@@ -1078,6 +1078,31 @@ def scene_float_hits(ctx):
     return said
 
 
+@line("scene.drive_ship", "A ship sails the way she is driven, her propellers and wake follow", "next",
+      what="A workboat (test model) sails a line in a bend with a Drive step: Build of the film; she keeps within 0.8 m of the drive, both "
+           "stern propellers turn, the wake is made for her speed. Then made keys drive her and everything goes back. One small picture "
+           "(processor, draft): judge a curved white trail behind the boat", order=1444)
+def scene_drive_ship(ctx):
+    from ...blender import animation, build, drive_sea
+    from ...blender.tour_sets import drive_sea as T
+    scene = ctx.fresh(os.path.join(DATA, "test_thrusters.step"))
+    root = build.model_roots(scene)[0]
+    a = drive_sea.set_up_test(scene, root)["animation"]
+    _small_output(scene.fresing)
+    from ...blender import float_example
+    float_example.camera(scene, "PC check ship", eye=(-20.0, -45.0, 45.0), at=(85.0, 35.0, 0.0), lens=28.0)
+    _update()
+    t0 = time.time()
+    r = animation.bake(scene, a)
+    ctx.metric("build", time.time() - t0, "s")
+    said = T.check_film(scene)
+    scene.frame_set(max(int(r["frames"] * 0.75), 1))
+    _cpu_still(ctx, scene, "drive_ship", "A ship in the bend she was driven through (processor, draft)", model_check=False)
+    animation.clear_keys(scene)
+    _update()
+    return f"{said}; {T._check_live(scene)}"
+
+
 @line("scene.wake", "The wake: live, through a stop, the Trail slider", "0.2.659",
       what="A workboat (test model) sails ahead at 10 knots and stops in the film: the water behind her keeps her trail "
            "(white, turquoise, a calm lane), her waves lie down after the stop, Trail works without a new Build, and a "
