@@ -96,10 +96,10 @@ def rig(v, base) -> Rig:
     y = -a["tb"] - .028
     lines += [hose(f"boom_hose_{k + 1}", "Hoses to the boom", "lift_tower", ("lift_tower", (pin[0] - .02, y - .026 * k, pin[2] - .16)), (0, 0, -1) if s.axles != "narrow" else (.3, 0, -1), ("boom", (pin[0] + .32, y - .026 * k, pin[2] + s.u - .02)), (-1, 0, 0), .011, 1.10) for k in range(2)]
     lo = a.get("lo", 0.0)
-    moves = [Move("riser", "Lower arm at" if a["kind"] == "one" else "Lower arms at", lo, a["hi"], "°", .5, lo), Move("raise", "Boom at", s.low, s.most, "°", .5, s.stow), Move("extend", "Boom out", 0.0, s.out, "m", .05)]
+    moves = [Move("riser", "Lower arm at" if a["kind"] == "one" else "Lower arms at", lo, a["hi"], "°", .5, lo), Move("raise", "Boom at", P.low, s.most, "°", .5, P.stow), Move("extend", "Boom out", 0.0, s.out, "m", .05)]
     steer, more = T.steering(v)
     out = Rig(moves, [*nodes, *n2], [*puts, *p2, *p3, *steer], [*rams, *more], lines, None, [("boom", (pin[0] - s.back, 0.0, pin[2] + s.u + s.h / 2)), *([("riser_2", (q["knee"][3][0], a["y"], q["knee"][3][1] + a["h"] / 2 + .01)), ("knee", (q["knee"][0][0] + .11, a["y"], q["knee"][0][1]))] if a["kind"] == "two" else [])])
-    return out.add(T.front_end(s, P.name, last, tip, lambda p: p["raise"], T.level_at(s, tip), s.low, s.most))
+    return out.add(T.front_end(s, P.name, last, tip, lambda p: p["raise"], T.level_at(s, tip), P.low, s.most))
 
 
 def poses(v, pose):
