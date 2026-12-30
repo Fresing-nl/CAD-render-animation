@@ -74,7 +74,7 @@ def leaned(fn):
     def draw(m, v):
         fn(m, v)
         if m.close:
-            m.parts = [T17.drawn().lean(p) for p in m.parts]
+            m.parts = [T17.drawn().lean(p, 250, (.00028, 3.5), (.0005, 5.0)) for p in m.parts]
     return draw
 
 
@@ -159,8 +159,16 @@ def chassis(m, v):
     o = [(e, 1.30), (-wb - e, 1.30), (-wb - e, .74), (-wb - .30, .76), (-wb - .17, .90), (-wb + .17, .90), (-wb + .42, .46), (-.42, .46), (-.17, .90), (.17, .90), (.30, .76), (e, .74)]
     m.add(shell("FRAME", "chassis", [(rounded(o[::-1], .05, n), SIDE, -.40, .40, .012)], .012, h=.014))
     m.add(slab("FRAME DECK", "chassis", rounded([(e, -.50), (e, .50), (.30, .60), (-wb - .30, .60), (-wb - e, .50), (-wb - e, -.50), (-wb - .30, -.60), (.30, -.60)][::-1], .04, n), TOP, 1.285, 1.345, .006))
-    m.add(turned("SLEW RING", "greypaint", [(0, 1.34), (.70, 1.34), (.70, 1.395), (.665, 1.40), (.665, 1.454), (0, 1.454)], 72 if m.close else 40).moved(UPRIGHT, (c, 0, 0)))
+    k = 72 if m.close else 40                                          # the ring: a race on the frame, one under the floor, the seal between them, grease pressed out below it
+    m.add(turned("SLEW RING", "greypaint", [(.55, 1.34), (.70, 1.34), (.70, 1.392), (.694, 1.396), (.55, 1.396)], k).moved(UPRIGHT, (c, 0, 0)), turned("SLEW SEAL", "seal", [(.60, 1.394), (.684, 1.394), (.687, 1.401), (.684, 1.410), (.60, 1.410)], k).moved(UPRIGHT, (c, 0, 0)),
+          turned("SLEW RING", "steel", [(.55, 1.408), (.660, 1.408), (.665, 1.412), (.665, 1.458), (.55, 1.458)], k).moved(UPRIGHT, (c, 0, 0)))
     if m.near:
+        # over the pinion that turns it: a guard bent round the ring, bolted to the frame
+        for q in (1, -1):
+            u = np.radians(np.linspace(-16, 16, 9 if m.close else 5) + 90 * q)
+            ring = lambda r: [(c + r * math.cos(t), r * math.sin(t)) for t in u]                      # noqa: E731,B023
+            m.add(slab("SLEW GUARD", "blackpaint", ring(.795) + ring(.712)[::-1], TOP, 1.352, 1.440, .003 if m.close else 0, seg=1))
+            m.add(slab("SLEW GUARD", "blackpaint", ring(.830) + ring(.712)[::-1], TOP, 1.374, 1.380, 0), *(p for t in (u[1], u[-2]) for p in few(bolt((c + .812 * math.cos(t), .812 * math.sin(t), 1.380), (0, 0, 1), .013))))
         m.add(*(p for k in range(20 if m.close else 0) for p in bolt((c + .683 * math.cos(k * math.pi / 10), .683 * math.sin(k * math.pi / 10), 1.396), (0, 0, 1), .016)))
     # ---- what stands at the sides between the wheels
     x0, x1 = -wb + .705, -.705
@@ -183,7 +191,7 @@ def chassis(m, v):
         m.add(slab("LATCH", "black", rect(-.03, -.045, .03, .045, .012, 4) + [x1 - .17, 1.12], SIDE, -W - .012, -W + .002, .003))
         signs(m, [(f"FR {code(v)}", .115, ((x0 + x1) / 2 + .02, W, 1.19), (0, 1, 0)), (f"FR {code(v)}", .115, ((x0 + x1) / 2, -W - .008, 1.17), (0, -1, 0)), ("warn", .085, (x0 + .30, W, .80), (0, 1, 0))])
     for x, s in ((0.0, 1), (-wb, -1)):
-        m.add(rbox("AXLE CRADLE", "chassis", (.215, .34, .26), (x - s * .0925, 0, .80), .02, 1))                   # behind the steering cylinder
+        m.add(rbox("AXLE CRADLE", "chassis", (.216, .34, .29), (x - s * .132, 0, .785), .02, 1))                   # behind the steering cylinder
         fender(m, v, x, s, s > 0)
         housing(m, v, s, wb)
     m.box(-wb - END1, END1, .60, .42, 1.40)
@@ -375,14 +383,20 @@ def leg(m, v):
     if v.part == 0:
         m.add(turned("LEG BOSS", mat, [(.041, -w / 2 - .012), (.041, w / 2 + .012), (.088, w / 2 + .012), (.088, -w / 2 - .012), (.041, -w / 2 - .012)], 32 if m.close else 14).moved(ACROSS))
         if m.near:
-            c = slab("LEG COLLAR", mat, K.grown(co, .010), XZ, b - .10, b, .003 if m.close else 0, holes=[K.grown(co, -.002)] if m.close else ())
+            c = slab("LEG COLLAR", mat, K.grown(co, .010), XZ, b - .10, b, .003 if m.close else 0, holes=[K.grown(co, -.002)] if m.close else (), seg=1)
             m.add(c)
             q = v.side                                               # the cylinder's fork stands out on this side
             y0, z0 = EYE
             m.add(tube("LEG EAR PIN", "castiron", [(q * (w / 2 - .004), y0, z0), (q * (v.ahead + .040), y0, z0)], .020, 18 if m.close else 10),
                   slab("LEG EAR", mat, K.circle(y0, z0, .042, 24 if m.close else 12), YZ, *sorted((q * (w / 2 - .002), q * (w / 2 + .008))), .002))
     elif v.part == 1 and m.near:
-        m.add(slab("LEG COLLAR", mat, K.grown(co, .006), XZ, b - .03, b, .002 if m.close else 0, holes=[K.grown(co, -.002)] if m.close else ()))
+        m.add(slab("LEG COLLAR", mat, K.grown(co, .006), XZ, b - .03, b, .002 if m.close else 0, holes=[K.grown(co, -.002)] if m.close else (), seg=1))
+    if m.near:                                                        # its end marked, and what stops it: a plate bolted over the mouth
+        if v.part:
+            g = -.0009
+            m.add(slab("LEG BAND", "signal", K.grown(co, -g), XZ, b - .105 if v.part == 1 else b - .20, b - .040 if v.part == 1 else b - .135, 0))
+        else:
+            m.add(slab("LEG STOP", "steel", rect(-.034, h / 2 + .008, .034, h / 2 + .030, .004, 1), XZ, b - .012, b, 0), *(p for x in (-.020, .020) for p in few(bolt((x, b, h / 2 + .019), (0, 1, 0), .010, washer=False))))
     if v.part == 2:                                                   # its end: two cheeks round the foot's pin
         for q in (1, -1):
             e = rounded([(b - .12, -h / 2), (TUCK, -.050), (TUCK + .045, 0), (TUCK, .050), (b - .12, h / 2)], [.004, .05, .045, .05, .004], 4 if m.close else 1)
@@ -398,15 +412,17 @@ ACROSS = np.array([[0.0, 1.0, 0], [-1.0, 0, 0], [0, 0, 1.0]])
 @drawn("leg", limits=MOST["beam"])
 @leaned
 def foot(m, v):
-    """The foot under its pin at 0: a sole with turned-up edges, two slanting ears."""
+    """The foot under its pin at 0: a steel shoe on a rubber sole, two slanting ears."""
     n = 3 if m.close else 1
-    m.add(slab("FOOT PLATE", "body", rect(-.17, -.16, .17, .16, .03, n), TOP, -FOOT, -FOOT + .018, .005))
-    e = rounded([(-.135, -FOOT + .016), (-.045, .020), (0, .040), (.045, .020), (.135, -FOOT + .016)], [.004, .03, .035, .03, .004], n)
+    m.add(slab("FOOT PLATE", "body", rect(-.17, -.16, .17, .16, .03, n), TOP, -FOOT + (.015 if m.near else 0), -FOOT + .033, .005))
+    if m.near:
+        m.add(slab("FOOT SOLE", "rubber", rect(-.164, -.154, .164, .154, .028, n), TOP, -FOOT, -FOOT + .016, 0))
+    e = rounded([(-.135, -FOOT + .031), (-.045, .020), (0, .040), (.045, .020), (.135, -FOOT + .031)], [.004, .03, .035, .03, .004], n)
     for q in (1, -1):
         m.add(slab("FOOT EAR", "body", e, YZ, *sorted((q * .040, q * .056)), .003 if m.close else 0))
     if m.near:
         for q in (1, -1):
-            m.add(rbox("FOOT RIB", "body", (.085, .012, .055), (q * .098, 0, -FOOT + .045), .003, 1 if m.close else 0))
+            m.add(rbox("FOOT RIB", "body", (.085, .012, .040), (q * .098, 0, -FOOT + .052), .003, 1 if m.close else 0))
 
 
 SIZES = ("wheelbase", "width", "tyre_r", "tyre_w", "rear", "arm", "n", "lifts")

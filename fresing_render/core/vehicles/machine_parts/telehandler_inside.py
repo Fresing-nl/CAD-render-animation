@@ -286,7 +286,7 @@ def behind(T, S, axis) -> list:
         ps += [q for u in (-.080, -.030) for q in T.bolt((-.018, u, z - .030), (-1, 0, 0), .010)]
         r = axis + S[0][1]
         for i, q in enumerate((-.012, -.046, -.080) if len(S) > 3 else (.012, .046, .080)):                                                   # each comes down through the roof, in front of the pin's tube
-            ps.append(T.tube("SUPPLY HOSE", "hose", [(.29 + .06 * i, .165, r + .050), (.17, .110 - .02 * i, r + .034), (.128, q, r + .012), (.120, q, axis + .170), (.070, q, axis + .138), (.024, q, axis + .126)], .0095, 8, spline=3))
+            ps.append(T.tube("SUPPLY HOSE", "hose", [(.29 + .06 * i, .165, r + .050), (.17, .110 - .02 * i, r + .034), (.128, q, r + .012), (.120, q, axis + .170), (.070, q, axis + .138), (.024, q, axis + .126)], .0095, 7, spline=2))
             ps.append(T.tube("FERRULE", "zinc", [(.018, q, axis + .104), (.022, q, axis + .128)], .0135, 6))
     return ps
 

@@ -18,8 +18,8 @@ from .forklift_35 import named
 
 LOOK = "telehandler_17"
 WEARS = (LOOK, "tele_turning")          # the looks that have its wheels, axles and lamps
-MOST = {"body": (47000, 10500, 1250), "cab": (45000, 10300, 1300), "wheel": (7500, 1800, 130), "axle": (3400, 420, 30), "outer": (9800, 2900, 200), "inner": (2700, 900, 60), "head": (8200, 2100, 90),
-        "carriage": (6800, 1900, 160), "forks": (5400, 1500, 60), "leg": (5200, 1500, 110), "lamp": (1300, 330, 40), "sign": (420, 420, 0)}
+MOST = {"body": (48000, 10500, 1250), "cab": (47000, 10300, 1300), "wheel": (7500, 1800, 130), "axle": (3400, 420, 30), "outer": (11800, 2900, 200), "inner": (5200, 900, 60), "head": (8200, 2100, 90),
+        "carriage": (7800, 1900, 160), "forks": (5400, 1500, 60), "leg": (5200, 1500, 110), "lamp": (1300, 330, 40), "sign": (420, 420, 0)}
 FLOOR = {"close": 160, "near": 60, "light": 24}
 WB, FACE, REAR, WIDE, TOP, NOSE = 2.75, 1.94, -4.325, 2.44, 2.69, 1.0                     # as drawn
 BACK = .036                             # the carriage stands this much further back than drawn: a tool's hooks reach that far
@@ -193,7 +193,7 @@ def wheel(v) -> Model:
 
 
 TYRES = ((.645, .41), (.575, .445))      # the site ones' and the turning ones': radius, width
-MOST_TURN = 44.0                         # degrees the inner wheel turns: further its tie rod would touch the rim
+MOST_TURN = 42.0                         # degrees the inner wheel turns: further its tie rod would touch the rim
 
 
 def hub_numbers(R, w) -> tuple:
@@ -205,8 +205,9 @@ def steered_by(ahead, y, R, w):
     """``Plan.link``: the steering cylinder on top of the axle, away from the machine's middle."""
     from .steering import Link
     r, root = hub_numbers(R, w)
-    beam, c, rim = r * .82, .062 * R, .286 / drawn().R * R
-    return Link(round(.10 * R, 4), round(beam + c + .003, 4), round(c, 4), round(root, 4), round(r * .74, 4), round(beam, 4), round(math.sqrt(rim * rim - (beam + c) ** 2) - .010, 4), round(.46 * R, 4))
+    beam, c, rim = r * .88, .062 * R, .298 / drawn().R * R
+    # the rim's inner edge lies .1 w further out than the tyre's side, where ``fitted`` looks for it: with the outer wheel turned it stands .018 further ahead
+    return Link(round(.03 * R, 4), round(beam + c + .003, 4), round(c, 4), round(root, 4), round(r * .74, 4), round(beam, 4), round(math.sqrt(rim * rim - (beam + c * 1.48 + .003) ** 2) + .018, 4), round(.325 * R, 4))
 
 
 def turns_by(base, y) -> dict:
@@ -228,10 +229,10 @@ def axle(v) -> Model:
 
     def one(T):
         n, close = 24 if T.close() else 14, T.close()
-        ps = [T.revolve("AXLE", "castiron", [(0, -e), (r * .82, -e), (r * .86, -e * .62), (r * .95, -.26), (r * .98, 0), (r * .95, .26), (r * .86, e * .62), (r * .82, e), (0, e)], n, "y"),
-              T.revolve("AXLE HOUSING", "castiron", [(0, -r * 1.9), (r * .62, -r * 1.9), (r * .66, -r * 1.5), (r * 1.15, -r * 1.05), (r * 1.40, -r * .55), (r * 1.46, 0), (r * 1.40, r * .55), (r * .95, r * .95), (0, r * 1.15)], n, "x").moved(t=(0, 0, -r * .62))]
+        ps = [T.revolve("AXLE", "castiron", [(0, -e), (r * .80, -e), (r * .88, -e * .75), (r * .88, e * .75), (r * .80, e), (0, e)], n, "y"),
+              T.revolve("AXLE HOUSING", "castiron", [(0, -r * 1.9), (r * .62, -r * 1.9), (r * .66, -r * 1.5), (r * 1.15, -r * 1.05), (r * 1.40, -r * .55), (r * 1.46, 0), (r * 1.40, r * .55), (r * 1.15, r * 1.05), (r * .66, r * 1.5), (r * .62, r * 1.9), (0, r * 1.9)], n, "x").moved(t=(0, 0, -r * .62))]
         t, o = r * .74, r * 1.02
-        c = [(e - .05, -r * .80), (e + .01, -o), (y + r * .30, -o), (y + r * .52, -o + .010), (y + r * .52, -t), (y - r * 1.02, -t), (y - r * 1.17, -t * .72), (y - r * 1.17, t * .72), (y - r * 1.02, t), (y + r * .52, t), (y + r * .52, o - .010), (y + r * .30, o), (e + .01, o), (e - .05, r * .80)]
+        c = [(e - .02, -r * .78), (e + .035, -o), (y + r * .30, -o), (y + r * .52, -o + .010), (y + r * .52, -t), (y - r * 1.02, -t), (y - r * 1.17, -t * .72), (y - r * 1.17, t * .72), (y - r * 1.02, t), (y + r * .52, t), (y + r * .52, o - .010), (y + r * .30, o), (e + .035, o), (e - .02, r * .78)]
         for s in (1, -1):
             ps.append(T.slab("AXLE YOKE", "castiron", [(s * a, b) for a, b in c][::s], kit.FRONT, -r * .62, r * .62, .008 if close else 0, seg=1))
             for u in (1, -1):
@@ -264,9 +265,11 @@ def lamp(v, look: int, name: str) -> Model:
 
     def one(T):
         at, to, size = ((.020, 0, .095), (1, 0, -.20), (.130, .095, .050)) if look > 0 else ((-.070, 0, .045), (-1, 0, -.35), (.120, .090, .050))
+        if v.level != "light":
+            return T.lamp_pod(m, name, at, to)
         foot = np.array(at) - np.array(to) * size[2] * .45
         m.parts.append(K.rbox("WORK LAMP FOOT", "blackpaint", (.030, .040, .110), (foot[0], 0, foot[2] - size[1] / 2 - .070), .004, 1))
-        T.work_lamp(m, name, at, to, size, "work", bow=v.level != "light")
+        T.work_lamp(m, name, at, to, size, "work", bow=False)
     _at_level(v, one)
     return Model(thin([p for p in m.parts if p is not None], v.level, "lamp"), None, m.lamps)
 
@@ -397,6 +400,8 @@ def _tube(T, v, S, k, n, mat):
     a, b = max([c[1] for c in heel], default=s0), min([c[0] for c in nose], default=s1)
     ps = [T.slab("BOOM", mat, o, kit.FRONT, a, b, 0 if nose else .0025, holes=[bore], seg=1)]
     ps += [q for c, x0, x1 in ((heel, s0, a), (nose, b, s1)) if c for q in _notched(T, "BOOM", mat, o, bore, c, mid + h - .025, x0, x1)]
+    if k:
+        ps += lanes(T, S, k)
     if k == n - 1:
         return ps
     ring = "body" if k == 0 else "blackpaint"
@@ -421,14 +426,27 @@ def _notched(T, name, mat, outline, bore, cuts, z, x0, x1) -> list:
     return [T.slab(name, mat, np.asarray(q), kit.FRONT, x0, x1, 0) for q in flat.simplify(.0002).to_polygons()]
 
 
+def lanes(T, S, k) -> list:
+    """What the pads before a section have rubbed on its flanks: a satin lane 65 wide low on each side, along its lower edge the thin bright line the pad's end leaves. """
+    (w, h, off, s0, s1), mid = S[k], T.AXIS + S[k][2]
+    a, b = s0 + STAYS - .02, S[k - 1][4] + .004                                                  # from where the pad stands with the boom out to where it stands with it in
+    z = mid - h + .042
+    out = []
+    for q in (1, -1):
+        out.append(kit.rbox("RUB LANE", "worn", (b - a, .0010, .065), ((a + b) / 2, q * w, z + .0325), 0, 0))
+        if T.close():
+            out.append(kit.rbox("RUB LANE", "worn_steel", (b - a, .0014, .0045), ((a + b) / 2, q * w, z + .0015), 0, 0))
+    return out
+
+
 def pads(T, S, k) -> list:
     """The wear pads in section ``k``'s mouth: each fills what lies between the two boxes but for ``PAD`` on its side, so they slide and do not shake."""
     (w, h, off, _s, s1), (w2, h2, o2, _t, _e) = S[k], S[k + 1]
     mid, low, W = T.AXIS + off, T.AXIS + o2, I.WALL
     wide = min([.060] + [c.lane - I.WIDE / 2 - .005 for c in I.cascades(S, T.AXIS) if c.of == k + 1])        # the chains pass beside it
-    out = [T.rbox("WEAR PAD", "plate_white", (.030, 2 * y, max(z1 - z0, .003)), (s1 - .008, 0, (z0 + z1) / 2), .002, 1) for z0, z1, y in ((low + h2 + I.PAD, mid + h - W, wide), (mid - h + W, low - h2 - I.PAD, .045))]
+    out = [T.rbox("WEAR PAD", "plate_white", (.030, 2 * y, max(z1 - z0, .003)), (s1 - .008, 0, (z0 + z1) / 2), 0, 0) for z0, z1, y in ((low + h2 + I.PAD, mid + h - W, wide), (mid - h + W, low - h2 - I.PAD, .045))]
     a, b = w2 + I.PAD, w - W
-    return out + [T.rbox("WEAR PAD", "plate_white", (.030, max(b - a, .003), .160), (s1 - .008, q * (a + b) / 2, low), .002, 1) for q in (1, -1)]
+    return out + [T.rbox("WEAR PAD", "plate_white", (.030, max(b - a, .003), .160), (s1 - .008, q * (a + b) / 2, low), 0, 0) for q in (1, -1)]
 
 
 OUTER_NOT = ("BOOM COLLAR", "WEAR PAD", "BOLT", "EXTEND RAM", "LETTERS", "CHAIN", "WHEEL", "HOSE MANIFOLD", "HOSE BRACKET", "SUPPLY HOSE", "FERRULE")
