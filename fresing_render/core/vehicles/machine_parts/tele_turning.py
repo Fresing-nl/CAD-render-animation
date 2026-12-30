@@ -15,7 +15,7 @@ from ._lift import FRONT, SIDE, TOP, K, Lamp, badge, bolt, boxy, cover, cross, d
 
 LOOK = "tele_turning"
 UP, AHEAD = .36, 1.48                   # the site cab stands this much higher here; its front is this far ahead of the ring's middle
-MOST = {"upper": (32500, 7000, 1350), "lower": (34500, 7000, 1350), "beam": (2600, 1300, 80)}
+MOST = {"upper": (32500, 5500, 1350), "lower": (34500, 5500, 1350), "beam": (2600, 1300, 80)}
 END0, END1 = .685, 1.105                # the crossed legs' housing: from here to here ahead of the front axle
 PIVOT, HIGH0 = .52, .59                 # a leg's pin: this far on the other side, this high
 ROOT, BOX = -.20, 1.49                  # its box, from the pin

@@ -141,12 +141,40 @@ def poses(v, pose):
             out.append(("The basket would stand in the machine itself: raise the boom or slide it out", ("to_raise", "to_extend", "to_riser", "to_jib", "to_turn")))
         elif pose.get("legs", 0.0) > 50 and any(over_leg(R, a, b) for a, b in lines_of(v, pose)):
             out.append(("The basket would stand on one of the legs: raise the boom or turn it further", ("to_raise", "to_slew", "to_riser", "to_jib", "to_turn")))
+    if not out and in_arm(P, at, v.ring):
+        out.append(("The boom would lie in the lower arm: raise the boom, or the lower arm", ("to_raise", "to_riser", "to_extend", "to_jib")))
     most = s.out_most
     if most and len(C):
         have = float(np.hypot(C[:, 0] - v.ring[0], C[:, 1]).max())
         if have > most + .10:
             out.append((f"The basket would be {have:.1f} m out, and this one goes {most:g} m out at most: lift the boom higher or pull it in", ("to_raise", "to_extend", "to_reach", "to_riser", "to_jib")))
     return out
+
+
+def in_arm(P, at, ring) -> bool:
+    """Whether the boom, its cylinder's upper pin or the jib touch the lower arm or what it stands on; all of them move in one upright plane."""
+    s, a, q = P.s, P.s.arms, places(P)
+    p = lambda node, x: at.at(node, (x[0], 0.0, x[1]))                                                  # noqa: E731
+    A, t = p("riser", q["A"]), p("riser_2" if a["out"] else "riser", q["t"])
+    piv, last = q["pivot"], "boom" if s.n == 1 else f"boom_{s.n}"
+    b0, b1, tip = p("boom", (piv[0], piv[1] + s.u)), p(last, (piv[0] + s.r0 - .30 * s.q, piv[1] + s.u)), p(last, (piv[0] + s.r0, piv[1] + s.c))
+    al, dn = T.lift_pin(s)
+    k = np.linspace(.12, 1, 24)[:, None]
+    hs = np.linspace(s.h, T.of_section(s, s.n - 1)[0], 24)
+    X, r = [b0 + k * (b1 - b0), p("boom", (piv[0] + al, piv[1] - dn))[None], tip[None]], [hs / 2 + .026, [T.ram_r(s) * 1.25], [.12 * s.q]]
+    if s.jib:
+        j = (piv[0] + s.r0 + .22 * s.q, piv[1] + s.c)
+        e = p("jib", (j[0] + s.jib, j[1]))
+        X += [p("jib", j) + k * (e - p("jib", j)), e[None]]
+        r += [np.full(24, .07 * s.q), [.16 * s.q]]
+    h = (piv[0] + s.r0 + ((.22 * s.q + s.jib) if s.jib else 0.0), 0.0, piv[1] + s.c)
+    m = T.rotator(s, h)                                                      # what holds the basket, under its floor
+    X.append(np.array([at.at("platform", (m[0] + u * s.gap, 0.0, h[2] + s.off + w)) for u in (0, .5, 1) for w in (-.02, .10)]))
+    r.append(np.full(6, .06))
+    X, r = np.concatenate(X), np.concatenate(r)
+    d = t - A
+    f = np.clip((X - A) @ d / (d @ d), 0, 1)
+    return bool((np.linalg.norm(X - A - f[:, None] * d, axis=1) < r + a["h"] / 2).any() or ((X[:, 2] - r < s.zr + .05 + at.value.get("raised", 0.0)) & (np.hypot(X[:, 0] - ring[0], X[:, 1]) < .40)).any())
 
 
 def over_leg(R, a, b) -> bool:
@@ -222,7 +250,7 @@ def legs(v, base) -> Rig:
         puts.append(Put("fold_foot", k, f"foot_{i}", far, "leg", (q, s)))
         c, b = crank(g), inner(g)
         rams.append(Ram(f"leg_{i}", f"Leg cylinder, {name}", (f"swing_{i}", (round(x + q * b[0], 4), y, round(z + b[1], 4))), (f"leg_{i}", (round(x + q * c[0], 4), y, round(z + c[1], 4))), .026))
-        marks += [(f"foot_{i}", (far[0] + a, far[1] + b, z - g["foot"])) for a in (-g["pad"], g["pad"]) for b in (-g["pad"], g["pad"])]
+        marks += [(f"foot_{i}", (far[0] + g["pad"] * math.cos(a), far[1] + g["pad"] * math.sin(a), z - g["foot"])) for a in np.arange(8) * math.pi / 4]
     return Rig([Move("legs", "Legs down", 0.0, 100.0, "%", 5.0)], nodes, puts, rams, marks=marks)
 
 

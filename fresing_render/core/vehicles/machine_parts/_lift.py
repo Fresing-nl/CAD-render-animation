@@ -239,7 +239,7 @@ def signs(m, rows, node="body"):
             ground = _ground(m, at, n, wide(what, size) * .6 + .05)
             for q in ps:
                 foot = q.V - ((q.V - at) @ n)[:, None] * n
-                d = _under(ground, n, foot, .012)
+                d = _under(ground, n, foot, .030)
                 q.V = q.V + np.where(np.isnan(d), 0, d)[:, None] * n
         for q in ps:
             q.node = node

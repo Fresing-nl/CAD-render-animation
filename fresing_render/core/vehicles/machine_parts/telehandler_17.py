@@ -17,12 +17,13 @@ from .forklift_35 import named
 
 LOOK = "telehandler_17"
 WEARS = (LOOK, "tele_turning")          # the looks that have its wheels, axles and lamps
-MOST = {"body": (47000, 13200, 1250), "cab": (45000, 13200, 1300), "wheel": (8000, 2000, 130), "axle": (3400, 420, 30), "outer": (9800, 2900, 200), "inner": (2700, 900, 60), "head": (8200, 2100, 90),
+MOST = {"body": (47000, 10500, 1250), "cab": (45000, 10300, 1300), "wheel": (8000, 1800, 130), "axle": (3400, 420, 30), "outer": (9800, 2900, 200), "inner": (2700, 900, 60), "head": (8200, 2100, 90),
         "carriage": (6800, 1900, 160), "forks": (5400, 1500, 60), "leg": (5200, 1500, 110), "lamp": (1700, 330, 40), "sign": (420, 420, 0)}
 FLOOR = {"close": 160, "near": 60, "light": 24}
 WB, FACE, REAR, WIDE, TOP, NOSE = 2.75, 1.94, -4.325, 2.44, 2.69, 1.0                     # as drawn
 BACK = .036                             # the carriage stands this much further back than drawn: a tool's hooks reach that far
 RAISED = 73.0
+FRONT = 106.0                           # its carriage tips so far forward against the boom: further its links meet the head
 
 
 def drawn():

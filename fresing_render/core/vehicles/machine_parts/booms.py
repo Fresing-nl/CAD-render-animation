@@ -245,10 +245,11 @@ def ram_r(v, ww, s) -> float:
 def poses(v, pose):
     """The forks turn only so far against the boom."""
     if T17.finished(v):
-        return []
-    n, _out = settled(v)
-    (h, w, s), d = base_size(v), (n - 1) * step(v, n)[0]
-    front = tipping(v, sizes(v, n), h - d, ram_r(v, w - d * .9, s))[3]
+        front = T17.FRONT
+    else:
+        n, _out = settled(v)
+        (h, w, s), d = base_size(v), (n - 1) * step(v, n)[0]
+        front = tipping(v, sizes(v, n), h - d, ram_r(v, w - d * .9, s))[3]
     most = front - pose.get("raise", 0.0)
     if pose.get("tip", 0.0) < -most - .5:
         return [(f"With the boom at {pose['raise']:g}° its forks tip forward {max(most, 0):.0f}° at most", ("to_tip", "to_raise"))]
