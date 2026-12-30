@@ -255,6 +255,23 @@ def test_nothing_of_a_tunnel_or_wall_stands_where_the_train_goes(kind):
         assert not ((np.abs(co[:, 1] - float(y[0])) < 1.7) & (co[:, 2] > z + 0.05) & (co[:, 2] < z + 4.8)).any()
 
 
+def test_a_tunnel_has_no_two_faces_in_one_place():
+    """The tube and the portal's own opening lay in each other for half a portal: that stretch rendered black."""
+    s = site("tunnel")
+    co = SH.build(s, GROUND["tunnel"], ()).data()
+    at, wall, mid = 0, [], max(float(v[0]) for v in s.lane_offsets(np.array([30.0])))
+    y = mid + s.beside
+    for c in co["counts"]:
+        q = co["co"][co["loops"][at:at + c]]
+        at += c
+        if np.abs(q[:, 1] - y).max() < 1e-3 and q[:, 2].max() < s.z.max() + 2.5 and np.ptp(q[:, 0]) > 0.02:
+            wall.append((q[:, 0].min(), q[:, 0].max(), q[:, 2].min(), q[:, 2].max()))
+    assert len(wall) >= 6
+    for i, a in enumerate(wall):
+        for b in wall[i + 1:]:
+            assert min(a[1], b[1]) - max(a[0], b[0]) < 1e-3 or min(a[3], b[3]) - max(a[2], b[2]) < 1e-3, (a, b)
+
+
 def test_one_side_only():
     left, both = (SH.build(site("wall", side=side), flat, ()).data()["co"] for side in ("left", "both"))
     assert left[:, 1].min() > 0.0 and both[:, 1].min() < -1.0

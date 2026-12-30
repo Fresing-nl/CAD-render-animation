@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-CSS = (HERE.parent / "b" / "page.css").read_text("utf-8")
+CSS = (HERE.parent / "b" / "page.css").read_text("utf-8") + ":root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}"
 JS = (HERE.parent / "b" / "page.js").read_text("utf-8").replace('"0904b"', '"0904g"')
 e = html.escape
 
@@ -55,7 +55,7 @@ NUMBERS = f"""<section><h2>What it costs</h2><p>Measured on the 4-core test mach
 <li>Not in this task: a bridge that lifts or turns, and a road over a track.</li>
 <li>The pit opens the floor of the app's own hall or studio. It does not cut your own model.</li>
 <li>Most sizes are estimates; no search gave them. The list says which: <code>tasks/0904/REF-track.md</code>, part 7. No strength is worked out.</li></ul></section>"""
-page = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Railway bridges and tunnels</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>{CSS}</style></head><body>
+page = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Railway bridges and tunnels</title><meta name="claude:search" content="Pictures of eight things a railway track can get in a rendering app: concrete, steel beam and lattice bridges, tunnel, retaining walls, drains and stairs, a hall with an inspection pit, a quay with a port crane's rails. A person ticks what looks right, writes remarks and copies the line. A review page with large pictures, coloured and grey."><meta name="viewport" content="width=device-width,initial-scale=1"><style>{CSS}</style></head><body>
 <header class="band top"><div class="in"><h1>Railway bridges, tunnels, hall and quay</h1><p>Eight things a track can get. Tick what looks right to you, write a remark where something is off,
 press <b>Copy my picks</b> and paste the line in the chat. Click a picture to see it large.</p></div></header>
 <main class="band"><div class="in">{''.join(parts)}{NUMBERS}</div></main>

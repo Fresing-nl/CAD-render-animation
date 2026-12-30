@@ -63,14 +63,19 @@ def bore(s, l: float, r: float, more: float = 0.0, n: int = 24) -> np.ndarray:
 
 
 def _tunnel(m, s, ground):
+    mat = "wall" if s.look != "concrete" else "concrete"
     u = along(s, 0.0, s.length, 4.0, 0.01)
     p, _d, n = s.at(u)
     l, r = s.edges(u)
     prof = np.stack([bore(s, a, b) for a, b in zip(l, r)])
-    k = prof.shape[1]
-    mat = "wall" if s.look != "concrete" else "concrete"
-    m.sweep(p, n, prof, mat, caps=False, along=u, smooth=True, closed=False, own=0.3, low=np.full(k, 9.0))
     m.sweep(p, n, np.stack([prof[:, 0], prof[:, -1]], 1), "concrete", caps=False, along=u, closed=False, low=np.full(2, 9.0))
+    into = min(0.5 * RW.thick(s.step), 0.2 * s.length)       # (the portals have the first bit themselves: two faces in one place render black)
+    u = along(s, into, s.length - into, 4.0, 0.01)
+    p, _d, n = s.at(u)
+    l, r = s.edges(u)
+    prof = np.stack([bore(s, a, b) for a, b in zip(l, r)])
+    k = prof.shape[1]
+    m.sweep(p, n, prof, mat, caps=False, along=u, smooth=True, closed=False, own=0.3, low=np.full(k, 9.0))
     outer = np.stack([bore(s, a, b, s.wall) for a, b in zip(l, r)])
     m.sweep(p, n, outer, "concrete", caps=False, along=u, smooth=True, closed=False, low=np.full(k, 9.0))
     t, left = flat(p, n)
@@ -85,7 +90,7 @@ def _tunnel(m, s, ground):
         _t, left = flat(q, nn)
         a, b = s.edges(v)
         for e, sg in ((a + s.beside, 1.0), (b - s.beside, -1.0)):
-            w = q + left * (e - sg * 0.05)[:, None]
+            w = q + left * (e - sg * 0.044)[:, None]          # (their backs just inside the wall)
             m.bars(w + Z * 1.88, w + Z * 2.24, rect(0.05, 0.10), left, "zinc")
             m.bars(w + Z * 0.70, w + Z * 0.80, rect(0.04, 0.10), left, "zinc")
     for u, way in ((0.0, -1.0), (s.length, 1.0)):
