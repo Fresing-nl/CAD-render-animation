@@ -79,3 +79,27 @@ It takes what a maker hands out before it is joined to one mesh (parts with name
 **Travel and tests.** The AT-40 sweep covered 406 states including all two-control grids. With Luff 61.5° and Hoist 19,359.6 mm the falls pass through the carrier deck and a front outrigger beam. The grid includes hook positions below ground, so check the operating envelope before treating a travel hit as a build fault. Also checked the telehandler at 40° and 2 m out. The five-list precision figures cover the reference poses. The final focused suite passed 17 tests. A wider run during development passed 51 tests including the then-current 12, `test_flex_kinds.py`, `test_lifting_reeve.py` and `test_lifting_rope_way.py`, with Blender deprecation warnings. Local CI precheck passed with the release lookup unavailable. One `[full run]` push at [1f2579e9b](https://github.com/Fresing-nl/CAD-render-animation/commit/1f2579e9bd2739075317a7ddf633ba12b6e123c3). The cloud permits Git over HTTPS only for this repository and blocks GitHub API calls. The Actions verdict remains unverified.
 
 **Open points.** The solid filters favour precision and can miss unrecognised names, small penetrations or already joined parts. Steering from axle flags is approximate. Full groove, order, fall and tangent checks require the reeving data available on the lifting model. Unlabelled ship and vehicle lines get geometric checks only. The D/d figures use the project's M5 rule and the angle limits are drawing checks. At 160 m the detached platform maker itself failed in `boats/ship_parts/semi_dress.py` line 154 with a reversed range for the roof fittings. Used the 201.6 m model for proof and left the maker untouched.
+
+### 1023e – Ships mended
+
+**Branch** `task/1023e-ships-mended`, from main 224de922d with 1023a merged. Only [the findings](https://github.com/Fresing-nl/CAD-render-animation/blob/6ed0c9d72/tasks/1023/FOUND-e.md) went to main, with `[skip ci]`. No queue entry.
+
+**Results.** Repeated all 20 Close-up drawings with units and no allowances. Each cell gives visible / total before → after. Zero means no warnings.
+
+| Kind | Default | 10231 | 10232 | 10233 |
+| --- | --- | --- | --- | --- |
+| Heavy | 0 → 0 | 0 → 0 | 39/40 → 24/25 | 0 → 0 |
+| Cargo | 111/111 → 34/34 | 57/58 → 32/33 | 22/22 → 22/22 | 22/22 → 22/22 |
+| Carrier | 25/25 → 6/6 | 19/19 → 7/7 | 0 → 0 | 0 → 0 |
+| Offshore | 7/7 → 1/1 | 76/76 → 22/22 | 10/12 → 0 | 7/8 → 0 |
+| Platform | 10/12 → 0 | 20/24 → 0 | 20/24 → 0 | 20/24 → 0 |
+
+**What changed.** The [big crane](1023/e/crane.jpg) has a narrower cab on an outboard shelf, a stepped bed and transverse pins. [Ramp wires](1023/e/ramp.jpg) run to the drum, wheels and eyes clear of the beams. The bridge lamps sit aft of the doors. The [hopper](1023/e/hopper.jpg) uses the actual wheel spacing, hose headers and pump unions. The [service hoses](1023/e/service.jpg) meet manifolds on the boom. [Cargo crane wires](1023/e/cargo.jpg) meet the wheels and luff pin. The hook suspension point stays put. Pipe runs turn into their decks or coamings, including the ends traced to cargo_gear.py and dredge_bow.py. The [heavy transport](1023/e/house.jpg) has guarded recessed landings and an opening in the beam web above the cable tray. The [bell](1023/e/bell.jpg) and [whistle](1023/e/whistle.jpg) have brackets.
+
+**Other drawings.** Checked 0890c at 530c8c4d4, 0890e1 at 3fb97871a and 0890f at 869d90880 first. The first two substitute other cranes. Left those to their owners and repaired the selectable originals. The third added flaps and kept the old wire paths. The pictures isolate the affected parts at 3 m. An independent agent compared them with the photos in 0890/REF-ships.md. The broad layouts agree. The photos cannot establish individual fits or groove contact.
+
+**Checks.** All seven original regression cases failed before. All 14 new tests passed after. The boom cleared cab, glass and bed at 17 positions from 0 to 80°. Checked five rebuilt angles per crane, both ramp positions, five door positions and all three dredging states. Existing ship tests covered the moving ramps, pipe, crane travel, room and triangle limits. Normal needed simpler elbows and a shared landing unit. All 20 saved specs, ship dimensions, weights, draught, GM, module placements and motion node names compared equal. No joint, saved format or level limit changed.
+
+**Limits.** 484 raw warnings fell to 172. The findings list groups those remaining, including wall fittings, rails and joint contacts. The wire checks cover the makers' drawn positions. The ramp and pipe options specify no spanning wires for films. Manually rotating a finished crane does not re-reeve its fixed luff lines. These are geometric checks, not a lifting assessment.
+
+**Runs.** The first full run caught a guide search ranking change and the missing landing in the API note. Reworded the guide and listed the unit. Local ship, checker, app search and ship note tests passed. Local Chromium timed out even on a blank page. The browser test passed on GitHub in the [second full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52855892388) at e7bc73aa7, green including Windows. The brief specified GPT-6.3 Astra · Medium. The session identifies itself as Codex, GPT-6, without an exact picker or effort readout. Medium was adequate for these repairs.
