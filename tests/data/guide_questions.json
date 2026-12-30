@@ -47,6 +47,8 @@
  ["settings", ["settings"]],
  ["keyboard shortcuts", ["keys", "keys-and-right-click"]],
  ["automatic backup", ["backups"]],
+ ["backup does not open", ["backups"]],
+ ["part could not be read", ["import-problems", "update-model"]],
  ["tutorial", ["learn", "learn-basics"]],
  ["favourites bar", ["favourites"]],
  ["install", ["install"]],
@@ -219,6 +221,7 @@
  ["make the camera fly through the scene", ["how-camera-move"]],
  ["fade a cover away to show what moves inside", ["how-fade-cover"]],
  ["show a machine being taken apart in a video", ["how-take-apart-video"]],
+ ["which part does the take-apart start with", ["starts-with", "realistic-take-apart"]],
  ["title card logo and music", ["how-title-card-music"]],
  ["change the weather during a video", ["how-weather-change"]],
  ["render videos overnight", ["how-render-overnight"]],
@@ -467,5 +470,7 @@
  ["passive heave compensator on the hook", ["lifting-heave-unit"]],
  ["make crawler tracks for my machine", ["make-track"]],
  ["replace a block with a track", ["make-track"]],
- ["make a trencher chain with teeth", ["make-digging-chain"]]
+ ["make a trencher chain with teeth", ["make-digging-chain"]],
+ ["the paint looks pale in the picture", ["true-colours"]],
+ ["get the old colours back", ["true-colours"]]
 ]

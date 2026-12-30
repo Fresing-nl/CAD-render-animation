@@ -67,8 +67,11 @@ def _wiggle(part: str, kind: str, amount: float):
 
 
 def _look_is(scene, look: str) -> bool:
+    """The look was picked – a new project has the Product studio's light already (task 0855a); the button also sets the
+    colour behind the machine, which nothing else does before this step."""
     from ...core import studio
-    return studio.look_matches(look, scene.fresing)
+    s = scene.fresing
+    return studio.look_matches(look, s) and s.is_property_set("background_color")
 
 
 def _cameras(scene) -> int:

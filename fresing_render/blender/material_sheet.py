@@ -95,6 +95,7 @@ def build(ids=None, columns: int = COLUMNS, wear: float = 0.0):
         bpy.data.scenes.remove(old)
     scene = bpy.data.scenes.new(SCENE)
     scene.unit_settings.system = "METRIC"
+    scene.fresing.true_colours = True
     coll = scene.collection
     shapes = {"block": _block("FR sheet block"),
               "disc": _cylinder("FR sheet disc", 0.032, 0.026, 40, False),
@@ -178,7 +179,7 @@ def _light(scene) -> None:
 
 def render(scene, path: str, engine: str = "CYCLES", samples: int = 32, width: int = 0,
            use_gpu: bool = False) -> dict:
-    """Render the sheet to ``path`` (PNG, 8 bit) with the app's own colour settings (AgX), Cycles on the
+    """Render the sheet to ``path`` (PNG, 8 bit) with the new projects' colours (task 0855a), Cycles on the
     processor or the graphics card, or EEVEE. Returns {"seconds", "device", "size"}."""
     from . import render as fr_render
     device = fr_render.apply_quality(scene, "preview", use_gpu)

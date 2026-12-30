@@ -81,9 +81,14 @@ fn(id="poses.exploded_views", order=850, task_ws=('animator', 'reviewer'), headl
    manual_estimate=("part", 20, "move each part out along its own direction"))   # task 0480c
 fn(id="poses.realistic", order=860, title="Realistic take-apart: each piece its own way out, in an order that works",
    family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="realistic-take-apart",
-   tour=("exploded_realistic", "realistic_mill"), pccheck=("motion.realistic",), lesson="mill:14", since="0.2.402",
+   tour=("exploded_realistic", "realistic_mill", "lift_apart"), pccheck=("motion.realistic", "motion.apart_on_the_way"),
+   lesson="mill:14", since="0.2.402", changed="0.2.735",
    workspaces=("offshore", "product", "education"), short="Take apart",
-   manual_estimate=("part", 60, "find each part's way out and the order, then key each one"))   # task 0480i
+   manual_estimate=("part", 60, "find each part's way out and the order, then key each one"))   # task 0480i; 1000a: tested as it plays
+fn(id="poses.starts_with", order=865, short="Starts with", title="Starts with: the piece a realistic take-apart leaves standing "
+   "(step 1 of the assembly instructions)", family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_start",
+   guide="starts-with", tour=("lift_apart",), pccheck=("motion.apart_on_the_way",), since="0.2.735",
+   workspaces=("offshore", "product", "education"))   # task 1000a
 fn(id="poses.unscrew", order=870, short="Unscrew", title="Screws and nuts unscrew along their thread as an exploded view plays",
    family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="unscrew-fasteners",
    tour=("bolts_unscrew",), pccheck=("motion.realistic",), since="0.2.449", changed="0.2.540",

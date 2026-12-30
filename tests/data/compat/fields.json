@@ -5595,6 +5595,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRExplodedView.start": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRExplodedView.target": {
    "default": "",
    "file": "blender/props.py",
@@ -12650,6 +12656,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRSceneSettings.exposure_auto": {
+   "default": -99.0,
+   "file": "blender/view_colours.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRSceneSettings.face_group": {
    "default": "",
    "file": "blender/props.py",
@@ -13910,6 +13922,12 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRSceneSettings.true_colours": {
+   "default": false,
+   "file": "blender/view_colours.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
   },
   "FRSceneSettings.turntable_height": {
    "default": "MIDDLE",
@@ -18820,6 +18838,12 @@
    ],
    "kind": "derived"
   },
+  "fr_back": {
+   "files": [
+    "blender/showroom_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_bake": {
    "files": [
     "blender/paths.py",
@@ -19725,6 +19749,12 @@
    ],
    "kind": "derived"
   },
+  "fr_cut_unit": {
+   "files": [
+    "blender/ground_cut_marks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_cut_wide": {
    "files": [
     "blender/ground_cut_marks.py"
@@ -20428,6 +20458,12 @@
    "kind": "derived"
   },
   "fr_foam_th": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_foam_v": {
    "files": [
     "blender/surroundings.py"
    ],
@@ -21475,6 +21511,7 @@
     "blender/shore_maps.py",
     "blender/soil_look.py",
     "blender/surroundings.py",
+    "blender/tour_sets/linkage.py",
     "blender/tour_sets/productvideo.py",
     "blender/tour_sets/stand.py",
     "blender/tour_sets/welds.py",
@@ -24585,6 +24622,7 @@
   },
   "fr_toolpath": {
    "files": [
+    "blender/gcode.py",
     "blender/toolpath.py"
    ],
    "kind": "derived"
@@ -24909,6 +24947,7 @@
     "blender/review_things.py",
     "blender/tour.py",
     "blender/tour_sets/crane.py",
+    "blender/tour_sets/linkage.py",
     "blender/tour_sets/vessel_work.py",
     "pccheck/heavy.py",
     "pccheck/lines/animation.py",
@@ -25464,6 +25503,12 @@
    "files": [
     "blender/surroundings.py",
     "blender/wake.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wash_film": {
+   "files": [
+    "blender/vessel_work.py"
    ],
    "kind": "derived"
   },
@@ -26134,6 +26179,12 @@
     "blender/xviews.py"
    ],
    "kind": "choice"
+  },
+  "fr_xv_home": {
+   "files": [
+    "blender/xviews.py"
+   ],
+   "kind": "derived"
   },
   "fr_xview": {
    "files": [
