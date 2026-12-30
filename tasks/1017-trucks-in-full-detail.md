@@ -95,3 +95,57 @@ Briefed by the lead when they can start. **g** builds on `tasks/0911/GAME-EXPORT
 ---
 
 ## Reports
+
+### 1017a – The way (30 Dec 2026)
+
+**Chat / date:** worker, Opus · High, 30 Dec 2026; branch `claude/ecstatic-maxwell-bhkjic`. High was right: what broke was the way over between levels and projects, not the shapes.
+
+**What changed**
+- **Quality on the vehicle page:** Automatic (as before) or **Full detail** for one truck, with its cost beside it. Old projects open as they were; nothing new is saved until somebody presses it.
+- **Steering wheel** on the left or on the right, from the same parts.
+- **The room of a cab as numbers**, 19 sizes, both sides (`core/vehicles/cab_room.py`): floor, engine tunnel, driver's hip, screen, doors, bunk, second row, the skin, the space behind every panel. Measured from the cab, none typed.
+- **31 slots**, 23 inside and 8 behind the panels (`cab_inside/`, `cab_behind/`): a part is one file, found by itself, grows by repeats, gives way to a smaller one or says why not. Plain seat (2 widths, 2 slots), dashboard,
+  bunk, steering wheel and one part behind the headlamp are the examples; b and c replace them.
+- **Panels with two sides** at Full, each a closed piece with a name and its hinge as zero (`cab_kit.panels`); open doors show the cab, the doors keep working as pieces of their own.
+- Hand-over: `tasks/1017/FULL-API.md` (on `main`).
+
+**The light in his second picture** – four causes found by simulating what a game draws; an explanation, not proven on his PC:
+1. The rubber behind the hatch was drawn twice in one place, front and back. A step on the way over that merges doubled faces leaves one side: light comes through.
+2. Thin sheets have one side; Blender draws their backs too, a game does not.
+3. The dots along the edges: 1 – 2 % of the triangles at rolled edges are lit from the wrong side.
+4. Springs, dampers, hinges and locks under the cab are inside out.
+
+At Full all four are mended for the cab. Axles, frame, body and wheels are not gone through: **1017g calls `kit.true_sides` on every part on the way out and merges no faces.**
+
+**Tested and measured** (4-core cloud machine, no graphics card; truck "long_round" unless said)
+
+| | Automatic | Close-up | Full |
+| --- | --- | --- | --- |
+| Triangles | 51,400 | 258,200 | 348,700 |
+| Project file (compressed) | 25.6 MB (3.5) | 54 MB (9.9) | 66.3 MB (12.4) |
+| Memory | 92 MB | 129 MB | 145 MB |
+| Picture 640 px, 64 samples | 38 s | 36 s | 35 s |
+| Put down, shapes ready | 4.8 s | 5.5 s | 5.7 s |
+
+- First making at Full: 12 – 50 s (busy machine); an equal second truck: 0.01 s and no more file.
+- Ten trucks that differ, two cabs between them: 270 MB project, 585 MB memory, 3.4 million triangles. A variant that shares its cab adds 10 – 15 MB, a new cab 31 – 76 s once.
+- **Light through the joints at Full: none**, all 19 cabs, 40 directions, doors closed or as pieces.
+- **Other levels unchanged:** stored prints of all 19 cabs at the four old levels.
+- Sheet of 19 sizes: `~/venv/bin/python tools/cab_inside_sheet.py --out <folder>` (`--drive right`), looked at for both sides.
+- Real app: the truck page, 25 checks. PC-check line `scene.vehicles_full` and a tour stop are new. Only the owner can try the graphics card and Windows.
+
+**Independent tester (one subagent, did not write the code)** – about 20 findings. Mended with tests: back to Automatic after opening gave an empty truck; choosing a part in a cab nobody had measured stopped;
+the bunk stood in the seat, a seat in the engine tunnel; parts could stand outside the skin unseen; a latch did not go with its door; wrong names were taken silently. The rest is in FULL-API.md. It did not
+reach half-open doors, a tilted cab, cranes and tanks at Full.
+
+**Runs:** one `[full run]`, 52794023361 on `d62437c2c` (result: still running when this was written). Before it, run 52786156410 on `e057b05b1` ran in full by itself, because shared files had changed, and was red:
+  a ship's own choice called "full", older vehicles and vans, three stored lists, the random trucks. All of them mended before the full run.
+
+**Open points for the lead**
+- **Older than this task, not touched** (nothing at the other levels was to change): the simple steering wheel of every cab leans the wrong way, its top towards the driver; black notches at the rear edge of
+  long_round's roof fairing; two of 500 other random trucks have parts in one place (electric 4x2 sleeper with a gas tank: wheel; old bonnet 4x2 with container and loader crane: crane). `test_truck_frame` draws its 500 trucks
+  without the new steering-wheel choice, so they stay the same 500; these two are therefore **not** covered by a test and need a small fix.
+- **For b:** the drawn floor ends .13 – .41 m before the front wall and in electric / low_entry the frame comes up to 15 cm through it; under the screen the hatch reaches up to 13 cm into the dashboard's room;
+  old_bonnet has only 16 cm for three pedals. All as numbers in FULL-API.md.
+- **For g:** above, and the same for the 1.5 million limit: a truck at Full is at 350,000 now, so b, c and d have about 1.1 million left.
+- 0885a's levels: Full is no distance and stands outside `LEVELS`, so both fit; whichever lands second runs `test_cab_full` and `test_vehicle_full`.
