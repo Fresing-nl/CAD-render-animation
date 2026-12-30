@@ -82,7 +82,10 @@ class H(T):
 
     def shift(self, salt=0.0):
         """Where in the noise this building lies (whole numbers apart would meet the same lattice: they do not)."""
-        return self.m("MULTIPLY_ADD", self.number, 1310.7, salt * 37.3)
+        offset = self.m("MULTIPLY_ADD", self.number, 1310.7, salt * 37.3)
+        if self.close:
+            return self.m("MULTIPLY_ADD", self.three(BL.HOUSE)[2], 173.39, offset)
+        return offset
 
     def flat_noise(self, x, y, detail=2.0, rough=0.55):
         """Noise over two axes: about half the work of three."""
@@ -387,6 +390,8 @@ def r_sheet_seam(t: H, lk, c, p, age):
     col = t.mix(t.m("MAXIMUM", shade, t.m("MULTIPLY", welt, 0.4)), col, t.scale_col(col, 0.3))
     wavy = t.m("MULTIPLY", t.cloud(1.6, 0.9, 0.0, 0.5, 14.0), 0.006)
     h = t.m("ADD", t.m("MULTIPLY", t.m("MAXIMUM", seam, t.m("MULTIPLY", welt, 0.25)), t.m("MULTIPLY", near, p["seam"])), wavy)
+    if t.close:
+        return _brushed(t, col, rough, 0.55, c == BL.colour_of("zinc", lk), age, h)
     return t.bsdf(col, rough, 0.55, t.bump(h))
 
 
@@ -438,6 +443,8 @@ def r_ridge(t: H, lk, c, p, age):
 def r_metal(t: H, lk, c, p, age):
     """Gutters, down pipes, caps, flashings."""
     col, _dirt, rough = _patina(t, c, age)
+    if t.close:
+        return _brushed(t, col, rough, 0.6, c == BL.colour_of("zinc", lk), age)
     return t.bsdf(col, rough, 0.6, None)
 
 
@@ -742,6 +749,10 @@ def r_wood_piece(t: H, lk, c, p, age):
     split = t.rng(t.m("ABSOLUTE", t.m("SUBTRACT", g, 0.5)), 0.0, 0.012, 0.6 * min(age, 1.0), 0.0)
     col = t.mix(t.m("MULTIPLY", split, t.near(0.02)), col, t.scale_col(col, 0.2))
     hew = t.m("MULTIPLY", t.cloud(3.5, 14.0, 1.0, 0.6, 5.0), 0.009)
+    if t.close:
+        rings = _rings(t, t.three(BL.SECTION)[2], g)
+        col = t.scale_col(col, t.m("SUBTRACT", 1, rings))
+        hew = t.m("MULTIPLY_ADD", rings, -0.0008, hew)
     return t.bsdf(col, 0.74, 0.0, t.bump(hew))
 
 
@@ -791,10 +802,69 @@ def r_cast(t: H, lk, c, p, age):
 # frames, doors, shutters
 # ----------------------------------------------------------------------------------------------------------------------
 
+def _member(t):
+    x, y, z = t.three(BL.LOCAL)
+    w, h, end = t.three(BL.SECTION)
+    d = t.m("MINIMUM", _from_edge(t, x, w), _from_edge(t, y, h))
+    # A caller supplying only the old attributes must not get an entirely bare face.
+    valid = t.m("GREATER_THAN", t.m("MINIMUM", w, h), 0.0001)
+    rim = t.m("MULTIPLY", valid, t.rng(d, 0.0004, 0.006, 1.0, 0.0))
+    foot = t.m("MULTIPLY", t.rng(t.m("MAXIMUM", w, h), 0.12, 0.4), t.rng(z, 0.0, 0.072, 1.0, 0.0))
+    top = t.rng(t.split(t.geo().outputs["Normal"])[2], 0.1, 0.9)
+    wet = t.m("MAXIMUM", foot, top)
+    return rim, wet, end
+
+
+def _rings(t, end, grain):
+    """Saw cuts expose nested annual rings. Vary heart position and latewood width by piece."""
+    x, y, _ = t.three(BL.LOCAL)
+    a, b, c = t.draws(t.three(BL.HOUSE)[2], 0.0, 209.0)
+    dx = t.m("SUBTRACT", x, t.rng(a, 0, 1, -0.02, 0.08))
+    dy = t.m("SUBTRACT", y, t.rng(b, 0, 1, -0.04, 0.06))
+    r = t.m("SQRT", t.m("MULTIPLY_ADD", dx, dx, t.m("MULTIPLY", dy, dy)))
+    phase = t.m("MULTIPLY_ADD", r, t.rng(c, 0, 1, 185, 335), grain)
+    rings = t.m("SINE", t.m("MULTIPLY", phase, 6.283185))
+    return t.m("MULTIPLY", end, t.rng(rings, -0.3, 0.92, 0.10, 0.55))
+
+
+def _coat(t, c, age, grain, film, low):
+    rim, wet, end = _member(t)
+    if low is not None:
+        wet = t.m("MAXIMUM", wet, t.rng(low, 0, 0.095, 1, 0))
+    seed = t.three(BL.HOUSE)[2]
+    repair = t.rng(t.draws(seed, 0, 211.0)[0], 0.85, 0.91, 1, 0.16)
+    a = t.m("MULTIPLY", _worn(t, age), repair)
+    col = _bleach(t, lin(c), a, 0.64)
+    brush = t.cloud(9, 420, 1.0, 0.55, 222.0)
+    height = t.m("MULTIPLY", brush, 0.00014)
+    rough = t.rng(brush, 0.25, 0.75, 0.24 + 0.14 * age, 0.36 + 0.2 * age)
+    if age < 0.3:
+        return col, height, rough
+    stain = t.m("MULTIPLY", wet, t.rng(t.sun_side(), 0, 1, 0.52, 0.19))
+    stain = t.m("MULTIPLY", stain, t.rng(film, 0.29, 0.64))
+    col = t.mix(t.m("MULTIPLY", stain, a), col, lin(DIRT))
+    # Fine, broken wear at a real edge or on a sill. A protected panel cannot flake in its middle.
+    stress = t.m("MAXIMUM", rim, t.m("MULTIPLY", wet, 0.74))
+    stress = t.m("MULTIPLY", stress, a)
+    flakes = t.cloud(96, 142, 2.0, 0.68, 210.0)
+    loss = t.m("MULTIPLY_ADD", stress, 0.55, t.m("MULTIPLY", flakes, 0.65))
+    loss = t.m("MULTIPLY_ADD", grain, 0.15, loss)
+    primer = t.rng(loss, 0.56, 0.69)
+    col = t.mix(primer, col, lin((0.63, 0.60, 0.52)))
+    if age > 0.6:
+        bare = t.m("MULTIPLY", t.rng(loss, 0.66, 0.73), t.rng(stress, 0.08, 0.27))
+        wood = t.scale_col(lin((0.48, 0.35, 0.24)), t.rng(grain, 0.28, 0.71, 0.45, 1.25))
+        col = t.mix(bare, col, t.scale_col(wood, t.m("SUBTRACT", 1, _rings(t, end, flakes))))
+        height = t.m("MULTIPLY_ADD", bare, -0.00045, height)
+    return col, height, t.m("MULTIPLY_ADD", primer, 0.28, rough)
+
+
 def _paint(t: H, c, age, along, across, salt=0.0, low=None):
     """Paint on wood: (colour, height, roughness). Old paint pales, crazes and falls off, first at the foot."""
     r = t.three(BL.HOUSE)[2]
     g = _grain(t, along, across, r, salt, 60.0)
+    if t.close:
+        return _coat(t, c, age, g, t.cloud(7, 6, 2, 0.6, 8 + salt), low)
     a = _worn(t, age)
     col = _bleach(t, t.scale_col(lin(c), t.rng(r, 0.0, 1.0, 0.94, 1.05)), a, 0.32)
     film = t.cloud(6.0, 6.0, 2.0, 0.65, 8.0 + salt)
@@ -815,7 +885,7 @@ def _paint(t: H, c, age, along, across, salt=0.0, low=None):
 def r_painted_wood(t: H, lk, c, p, age):
     u, v, _ = t.uv()
     col, h, rough = _paint(t, c, age, u, v)
-    return t.bsdf(col, rough, 0.0, t.bump(h) if age > 0.6 else None)
+    return t.bsdf(col, rough, 0.0, t.bump(h) if t.close or age > 0.6 else None)
 
 
 def r_plastic(t: H, lk, c, p, age):
@@ -833,6 +903,10 @@ def r_steel(t: H, lk, c, p, age):
     n = t.cloud(8.0, 8.0, 2.0, 0.68, 8.0)
     col = _bleach(t, lin(c), a, 0.2)
     rust = t.rng(t.m("ADD", n, t.m("MULTIPLY", a, 0.12)), 0.69, 0.74) if age > 0.6 else 0.0
+    if t.close:
+        rim, wet, _ = _member(t)
+        rust = t.m("MULTIPLY", t.m("MAXIMUM", rim, wet), t.rng(t.cloud(47, 42, 2, 0.68, 208), 0.43, 0.66)) if age > 0.6 else 0
+        col = t.scale_col(col, t.rng(n, .3, .7, .87, 1.08))
     col = t.mix(rust, col, t.scale_col(lin((0.42, 0.22, 0.12)), t.rng(n, 0.55, 0.8, 1.2, 0.6)))
     return t.bsdf(col, t.m("MULTIPLY_ADD", rust, 0.45, 0.36), 0.0)
 
@@ -842,6 +916,8 @@ def r_alu(t: H, lk, c, p, age):
     a = _worn(t, age)
     col = t.mix(t.m("MULTIPLY", t.rng(film, 0.4, 0.7), t.m("MULTIPLY", a, 0.25), clamp=True), lin(c), lin(DIRT))
     bare = c == BL.colour_of("silver", lk) or c == BL.colour_of("bronze", lk)
+    if t.close:
+        return _brushed(t, col, t.rng(film, 0.3, 0.7, 0.28, 0.38 + 0.19 * age), 0.75 if bare else 0)
     return t.bsdf(col, t.rng(film, 0.3, 0.7, 0.30, 0.40 + 0.15 * age), 0.75 if bare else 0.0)
 
 
@@ -1142,6 +1218,9 @@ def _tilted(t: H, x, y, w, h, num, right, up, amount=1.0):
         bend = t.m("MULTIPLY", t.m("SUBTRACT", t.m("DIVIDE", q, t.m("MAXIMUM", size, 0.1)), 0.5), hollow)
         lean = t.m("MULTIPLY_ADD", t.m("SUBTRACT", rr, 0.5), 0.016 * amount, bend)
         out = t.vmath("ADD", out, t.vmath("SCALE", vec, lean))
+    if t.close:
+        ripple = t.cloud(3.2, 1.8, 2, 0.6, 239, x, y)
+        out = t.bump(t.m("MULTIPLY", ripple, 0.0019), normal=out)
     return t.vmath("NORMALIZE", out, None)
 
 
@@ -1150,6 +1229,16 @@ def _pane_dirt(t: H, col, y, age):
     a = _worn(t, age)
     film = t.cloud(7.0, 1.6, 1.0, 0.6, 19.0)
     f = t.m("MULTIPLY", t.m("ADD", t.rng(film, 0.40, 0.75, 0.0, 0.10), t.rng(y, 0.0, 0.14, 0.12, 0.0)), a, clamp=True)
+    if t.close:
+        x, _, _ = t.three(BL.PANE)
+        w, _, seed = t.three(BL.WINDOW)
+        xx = t.m("MULTIPLY_ADD", seed, 13.77, x)
+        dust = t.cloud(465, 440, 0, 0.5, 241, xx, y)
+        trail = t.cloud(158, 3.4, 1, 0.63, 242, xx, y)
+        edge = t.rng(t.m("MINIMUM", y, _from_edge(t, x, w)), 0, 0.022, 1, 0)
+        flecks = t.m("MULTIPLY", t.rng(dust, 0.63, 0.78), t.rng(y, 0.0, 0.12, 0.54, 0.15))
+        mark = t.m("MULTIPLY_ADD", t.rng(trail, 0.57, 0.69), 0.105, flecks)
+        f = t.m("MULTIPLY_ADD", t.m("MULTIPLY_ADD", edge, 0.13, mark), a, f, clamp=True)
     return t.mix(f, col, lin((0.55, 0.53, 0.49))), t.m("MULTIPLY", f, 0.7)
 
 
@@ -1217,6 +1306,8 @@ def r_glass_frosted(t: H, lk, c, p, age):
     light = t.scale_col((1.0, 0.78, 0.52), t.m("MULTIPLY", k, t.rng(y, 0.0, 1.6, 0.55, 1.0)))
     dots = t.flat_noise(t.m("MULTIPLY", x, 70.0), t.m("MULTIPLY", y, 70.0), 0.0, 0.5)
     seen = t.scale_col(lin((0.42, 0.45, 0.45)), t.rng(dots, 0.3, 0.7, 0.85, 1.1))
+    if t.close:
+        seen, _ = _pane_dirt(t, seen, y, age)
     return _glass_out(t, seen, light, light, t.bump(t.m("MULTIPLY", dots, 0.0015)), 0.22)
 
 
@@ -1227,6 +1318,43 @@ def r_glass_dark(t: H, lk, c, p, age):
     seen = t.scale_col((0.020, 0.023, 0.026), t.rng(y, 0.0, 1.5, 0.6, 1.3))
     seen, rough = _pane_dirt(t, seen, y, age)
     return _glass_out(t, seen, (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), _tilted(t, x, y, w, h, num, right, up), rough)
+
+
+def r_canvas(t, lk, c, p, age):
+    """Woven cloth. The stripe follows the cut, the fading follows the crease, not the stripe."""
+    u, v, _ = t.uv()
+    col = lin(c)
+    if p["striped"]:
+        stripe = t.m("GREATER_THAN", t.m("FRACT", t.m("MULTIPLY", u, 3.6)), 0.5)
+        col = t.mix(stripe, col, lin(BL.colour_of("cream", lk)))
+    bow = t.cloud(6.7, 0.72, 2.0, 0.57, 224.0)
+    crest = t.rng(bow, 0.32, 0.66)
+    col = t.scale_col(col, t.rng(crest, 0, 1, 0.73, 1.07))
+    if age > 0.3:
+        faded = t.n("ShaderNodeHueSaturation", Color=col, Saturation=0.46, Value=1.38)
+        col = t.mix(t.m("MULTIPLY", crest, _worn(t, age)), col, faded.outputs[0])
+    # Over one, under one. Suppress unresolved yarns before they alias.
+    warp = t.m("SINE", t.m("MULTIPLY", u, 3.141593 / p["warp"]))
+    weft = t.m("SINE", t.m("MULTIPLY", v, 3.141593 / p["weft"]))
+    weave = t.m("MULTIPLY", t.m("MULTIPLY", warp, weft), t.near(0.0021))
+    col = t.scale_col(col, t.m("MULTIPLY_ADD", weave, 0.22, 1.0))
+    h = t.m("MULTIPLY_ADD", weave, 0.00015, t.m("MULTIPLY", bow, 0.011))
+    fabric = t.bsdf(col, 0.86, 0.0, t.bump(h), Sheen_Weight=0.22)
+    return t.mix_shader(0.3, fabric, t.n("ShaderNodeBsdfTranslucent", Color=col).outputs[0])
+
+
+def _brushed(t, col, rough, metallic, zinc=False, age=0.0, height=0.0):
+    # Narrow scratches parallel to the rolling direction, wider bands on oxidised zinc.
+    brush = t.cloud(9, 570, 1, 0.58, 232.0)
+    col = t.scale_col(col, t.rng(brush, 0.25, 0.75, 0.84, 1.12))
+    rough = t.m("ADD", rough, t.rng(brush, 0.25, 0.75, -0.07, 0.08), clamp=True)
+    if zinc and age > 0.3:
+        cloud = t.cloud(24, 16, 3, 0.7, 233.0)
+        bloom = t.m("MULTIPLY", t.rng(cloud, 0.51, 0.67), _worn(t, age), clamp=True)
+        col = t.mix(bloom, col, lin((0.71, 0.75, 0.76)))
+        rough = t.m("MULTIPLY_ADD", bloom, 0.26, rough, clamp=True)
+    height = t.m("MULTIPLY_ADD", brush, 0.00009, height)
+    return t.bsdf(col, rough, metallic, t.bump(height), Anisotropic=0.46)
 
 
 RECIPES = {
@@ -1246,7 +1374,7 @@ LIT_RECIPES = ("glass_room", "curtain", "glass_frosted", "glass_dark")       # t
 
 def material(field_name: str, choice: str = "", age: str = "lived", *, close=False):
     """The material of a look, made once per look, colour and age and then kept as it is."""
-    res = BL.resolve(field_name, choice)
+    res = BL.canvas(choice) if close and field_name == "cloth" else BL.resolve(field_name, choice)
     if age not in BL.AGES:
         age = "lived"
     close = close and res.recipe in BL.CLOSE_RECIPES
@@ -1256,7 +1384,10 @@ def material(field_name: str, choice: str = "", age: str = "lived", *, close=Fal
         return mat
     mat = bpy.data.materials.new(name)
     t = H(mat, close)
-    shader = RECIPES[res.recipe](t, res.look, res.colour, dict(res.look.numbers), BL.AGES[age])
+    if res.recipe == "canvas":
+        shader = r_canvas(t, res.look, res.colour, dict(res.look.numbers, striped=res.key.startswith("striped")), BL.AGES[age])
+    else:
+        shader = RECIPES[res.recipe](t, res.look, res.colour, dict(res.look.numbers), BL.AGES[age])
     if res.recipe not in LIT_RECIPES:
         flat = t.bsdf(lin(res.colour), 0.7)
         shader = t.mix_shader(t.n("ShaderNodeLightPath").outputs["Is Camera Ray"], flat, shader)
@@ -1300,6 +1431,57 @@ def put(me, house, drip=None, pane=None, window=None) -> None:
         _write(me, BL.PANE, "CORNER", pane, len(me.loops))
 
 
+def _sections(me):
+    """Distances inside real quadrilateral faces. A saw cut shares short edges with long sides.
+    Non-quads get no invented square outline. All measurements are in local metres before placement.
+    """
+    n = len(me.loops)
+    if not n:
+        return
+    xyz = np.empty((len(me.vertices), 3), np.float32)
+    me.vertices.foreach_get("co", xyz.ravel())
+    vi, ei = np.empty(n, np.int32), np.empty(n, np.int32)
+    me.loops.foreach_get("vertex_index", vi)
+    me.loops.foreach_get("edge_index", ei)
+    counts = np.empty(len(me.polygons), np.int32)
+    me.polygons.foreach_get("loop_total", counts)
+    quad = counts == 4
+    idx = (counts.cumsum() - counts)[quad, None] + np.arange(4)
+    q = xyz[vi[idx]]
+    sides = np.linalg.norm(np.roll(q, -1, axis=1) - q, axis=2)
+    size = (sides[:, :2] + sides[:, 2:]) * 0.5
+    local = np.zeros((n, 3), np.float32)
+    local[idx, :2] = size[:, None] * np.array([[0, 0], [1, 0], [1, 1], [0, 1]])
+    local[idx, 2] = q[:, :, 2] - q[:, :, 2].min(axis=1, keepdims=True)
+    section = np.zeros((len(counts), 3), np.float32)
+    section[quad, :2] = size
+    longest = size.max(axis=1, keepdims=True)
+    shared = np.zeros(len(me.edges), np.float32)
+    np.maximum.at(shared, ei[idx], longest)
+    section[quad, 2] = (shared[ei[idx]] > 1.5 * longest).sum(axis=1) >= 2
+    _write(me, BL.LOCAL, "CORNER", local, n)
+    _write(me, BL.SECTION, "FACE", section, len(counts))
+
+
+def close_mesh(me, age="lived"):
+    """Dress a *close copy* of a 1018c mesh. Never call on the original shared piece library.
+    For the nearest houses use buildings.add(b, "close", joined=True), then close_mesh on its mesh.
+    Joined pieces carry both the building number and their own number. Other levels keep their slots.
+    """
+    _sections(me)
+    for i, old in enumerate(me.materials):
+        if old is None or old.get("fr_house_close"):
+            continue
+        key = old.get("fr_house_key", "")
+        lid, _, rgb = key.partition(":")
+        look = BL.LOOK.get(lid)
+        if look and look.recipe in BL.CLOSE_RECIPES:
+            choice = lid + (" #" + rgb if rgb else "")
+            me.materials[i] = material(look.fits[0], choice, old.get("fr_house_age", age), close=True)
+        elif old.name.startswith("FR building cloth "):
+            me.materials[i] = material("cloth", old.name.removeprefix("FR building cloth "), age, close=True)
+
+
 def set_hour(scene, hour: float, sun_el: float | None = None) -> tuple:
     """How many windows are lit at a clock time: written on the scene. ``sun_el`` = the sun's height (None: the app's
     weather, without it 6 o'clock to 18 o'clock is day)."""
@@ -1310,3 +1492,15 @@ def set_hour(scene, hour: float, sun_el: float | None = None) -> tuple:
     share = BL.lit(hour, float(sun_el))
     scene[BL.LIT] = share
     return share
+
+
+def add_close(b, name="", collection=None):
+    """1018c's nearest house, with its own close surfaces on a joined copy.
+
+    Only the caller chooses distance. The regular building library may still be in use
+    by a full house in the very same shot, so none of its meshes can be edited in place.
+    """
+    from . import buildings
+    obs = buildings.add(b, "close", name, collection, joined=True)
+    close_mesh(obs[0].data, buildings.AGE.get(b.care, "lived"))
+    return obs

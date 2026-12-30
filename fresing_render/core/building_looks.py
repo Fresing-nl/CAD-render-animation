@@ -281,4 +281,23 @@ def lit(hour: float, sun_el: float) -> tuple:
 
 
 # Only these need another material when the drawing asks for close-up (1018n).
-CLOSE_RECIPES = frozenset({"brick", "render", "limewash", "ashlar", "rubble", "cast"})
+CLOSE_RECIPES = frozenset({"brick", "render", "limewash", "ashlar", "rubble", "cast", "painted_wood",
+                           "board_leaf", "louvre", "door_panel", "wood_piece", "metal", "sheet_seam", "alu", "steel",
+                           "canvas", "glass_room", "glass_frosted", "glass_dark"})
+
+# Distances in metres on the real faces, written only on a close copy.
+LOCAL = "fr_close_local"       # corner: x and y along the two sides, height above member's lowest corner
+SECTION = "fr_close_section"   # face: lengths of the sides, 1 for the end of a member
+CANVAS = Look("canvas", "Canvas", ("cloth",), "canvas",
+              {"red": "#a63a30", "green": "#2f5a4a", "blue": "#35506e", "cream": "#e2d8c2",
+               "yellow": "#c99a48", "white": "#e8e6e0"}, {"warp": 0.0011, "weft": 0.00094}, 0.6)
+
+
+def canvas(choice: str) -> Resolved:
+    """1018c's cloth words. Keep them out of the three older levels' palettes."""
+    words = choice.split()
+    stripe = "striped" in words
+    colour = colour_of(words[-1], CANVAS) if words else None
+    colour = colour or colour_of("cream", CANVAS)
+    key = ("striped" if stripe else "plain") + ":" + "".join(f"{round(x * 255):02x}" for x in colour)
+    return Resolved(CANVAS, colour, key)

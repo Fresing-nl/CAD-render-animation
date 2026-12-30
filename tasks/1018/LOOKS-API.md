@@ -46,3 +46,17 @@ UVs in **metres**; the attributes (all float vectors) through `L.put(mesh, house
 eight in the evening. Dusk, exposure and rain come from the app's weather channels. The same windows stay lit while the hour
 goes on; more light up, some go out. The windows send no light into the street: a shop front that should light its
 pavement needs a lamp.
+
+## 1018n · Close surfaces
+
+The caller selects the level once for the shot (0918). With 1018c present, call
+`building_looks.add_close(b)` for that level. It draws 1018c's close house with joined pieces, so each
+frame carries the actual house and place numbers. All other levels still call `buildings.add`.
+The original three-argument material call and the ordinary shared library stay unchanged.
+
+For an existing close copy use `building_looks.close_mesh(me, age)` after the drawing has written its
+attributes. This replaces only the relevant material slots, including 1018c's cloth. It writes local
+distances and section sizes from quadrilaterals, with a cut end inferred from at least two much longer
+adjacent faces. On a non-rectangular profile this is approximate. Isolated faces cannot identify
+end grain. Give the piece UVs along its length, in metres. A custom maker can call
+`material(field, choice, age, close=True)` directly and supply the same attributes.
