@@ -1,6 +1,6 @@
 # 1011a – The digging film together · second AI, Codex GPT-6 · 30 Dec 2026
 
-**No. Faults need follow-up before the owner uses this film.**  
+**No. Fix the pit ends, captions and camera framing before relying on this film.**  
 0925 first through the train, then 1006c once 0925 lands.  
 0879b needs the clean single commit on that base, checks and fixes below.  
 Then 1006g, then 1006h. Each needs its own clean commit and fresh green full run.  
@@ -65,7 +65,7 @@ Guide sections **Beach**, **Cables and paths**, **Lift a cable over**, **Cable r
 
 ## Before and after
 
-Linux, Blender Python 5.2.3, background, two concurrent processes pinned to disjoint pairs of CPUs on a four-CPU quota. Same saved input, scene and settings. Before = 0925 + 0879b + 1006c, after = those three + 1006g + 1006h. Wall seconds in Build alone, process peak resident memory through that point in MiB. One run each, shared host. A few per cent either way does not establish a speed change.
+Linux, Blender Python 5.2.3, background, two concurrent processes pinned to disjoint pairs of CPUs on a four-CPU quota. Same saved input, scene and settings. Before = 0925 + 0879b + 1006c, after = those three + 1006g + 1006h. Wall seconds per stage, process peak resident memory through that point in MiB. Build excludes save. Reopening starts a new process. One run each, shared host. A few per cent either way does not establish a speed change.
 
 | Stage | Before | After |
 | --- | ---: | ---: |
@@ -73,16 +73,22 @@ Linux, Blender Python 5.2.3, background, two concurrent processes pinned to disj
 | Change 596–835, Build again | 234.1 s / 2,689 MiB | 243.4 s / 2,668 MiB |
 | After reopen, prepare the live ground and water for rendering | 242.3 s / 1,927 MiB | 239.7 s / 1,962 MiB |
 | Jump from 1 to 692, step back to 687 with water, measure all six | 241.5 s / 2,478 MiB | 244.2 s / 2,450 MiB |
+| First Draft picture (688) | 70.8 s / 3,117 MiB | 69.2 s / 3,155 MiB |
+| Median per further picture (689–692), peak through MP4 | 72.3 s / 3,510 MiB | 71.6 s / 3,538 MiB |
 
 Both returned 1,440 frames (60 s at 24 fps). Lift steps end at 169 and 322. The run starts at 356. All 1,085 rows of positions, headings, times, distances, depths and shot indices agree exactly, also after reopening the first combined save and both edited saves. The camera field reopened as Behind it. Read the box and camera curves backwards over all 1,440 frames after the edit. The values agree exactly between the two versions.
 
 All 1,440 soil states were available in each case (184.7 MB of shared tile states counted once), with one moving water area. The six reverse readings agreed in both versions. Nearly four minutes of that row went into reaching 692. Both stacks sampled during the wait were stepping through earlier tides in `blender/moving_water.py:1507–1526`, `core/moving_water.py:1368–1390` and `core/wading.py:282`. Allow time to reach a late piece even if it is only a few frames long.
 
+**Draft piece.** Both edited saves, 480 × 270, Cycles CPU, 48 samples, two render threads, live ground, opening, marks, beach and moving water on. Used the queue's frame writer, piece settings, captions and MP4 encoder after Build and reopen. Seconds per picture including the frame change and checked PNG write were 70.8, 69.7, 118.9, 74.9, 64.3 before and 69.2, 67.7, 114.8, 75.5, 63.7 after. Other checks shared the host, including a camera check during 690. **No clear gain here.** These medians exclude the jump, preparation, opening, saving the project and encoding.
+
+Decoded both H.264 files with `ffprobe -count_frames`, five frames each at 24 fps. First decoded frame of the combined piece shows 3.0/3.0 and 2.4 m. Compared all five pairs of PNGs before captions. Mean absolute RGB channel difference 0.014–0.021 on 0–255 per pair, maximum 13. They are close but not pixel-identical. This comparison does not isolate a cause.
+
 ## Thirty geometry checks
 
 At the same 30 frames in reverse order in both edited saves the evaluated box, tool margins, camera, label, cable samples and caption agree. Comparing the combined film before and after the edit, **only camera frames 596–835 change** among the camera and box curves. No change in any box key value.
 
-- The centre of the digging arm's lowest 20 mm, projected onto the cut's measured line, lies between the opening ends and sides **30/30**. Smallest end and side margins 0.784 and 0.502 m. At 1325 the raised tip is above the camera frame in the ends shot. This is a geometric test of the opening.
+- The centre of the digging arm's lowest 20 mm, projected onto the cut's measured line, lies between the opening ends and sides **30/30**. Smallest end and side margins 0.784 and 0.502 m. At 1325 the raised tip is above the camera frame in the ends shot. Camera visibility is a separate check.
 - Arm below ground at 19 samples. Cable line present at 14. At each I recovered the two levels from the evaluated dimension vertices, removing the drawn offsets, and cast a separate vertical ray onto Cable 1 at that station and lateral offset. All 14 lower ends agree within 1 mm. Versus terrain over the cable, the largest difference is about 3 mm from measuring at the cut face. At 1240 that crosses rounding, 2.12 m on the face versus 2.11 m straight down. No line at 566 or 1001, 1050, 1100, 1150. The bend case is already 0933a #5. The other 11 samples had the arm up. A dimension present in the mesh may still be cropped by the camera (finding 4).
 
 
@@ -128,6 +134,7 @@ The cables are still coming down just behind the guide. Do not treat all that cl
 ## Scope and limits
 
 - Followed the guide's workflow through Blender's Python interface, including the example pick helpers and app settings. Read the panel's checks and returned notes. No manual mouse session, Windows or GPU available here.
+- Used the render routines directly on the reopened animation. No separate queue worker or full minute rendered. Blender repeatedly logged a shore Net modifier without a group output and a shore wave rebuild message. The water simulation was active. I cannot vouch for every shore effect. The sandbox denied thumbnail cache writes. Both projects saved and reopened.
 - The combined check covers the five tasks in this film. Two cables, one bend and the turn as asked in 1011a. No repeat of each branch's separate scale, random-route, depth or tour matrix. No extra shapes, private inputs or GitHub test run.
 - Checked reverse motion with the saved curves, jumps across the whole film and consecutive scene frames around the render. No real-time playback rate measured. The gap and overlap variants were checked in the planners only. I did not test a stop and resume.
 - The assignment names GPT-6.3 Astra · High. This session identifies itself as Codex GPT-6 without a finer model or effort readout. High was appropriate for the geometry and merge checks.
