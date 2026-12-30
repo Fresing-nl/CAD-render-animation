@@ -133,3 +133,23 @@ Use the seeds above, exactly once each, in cab order electric, long_round, long_
 |Blower pipe, mixer hose, spray pipe|2 / 2, 2 / 2, 2 / 1|53, 34, 52|28, 16, 25 · bodies/side_things.py:33, mixer.py:346–352, sweeper.py:296|
 |Pressure pipe, tank pipe|1 / 1, 1 / 1|29, 44|50 · bodies/tank_water.py:125–126|
 |Shifting rod|1 / 1|54|13 · drivelines/gears.py:219|
+
+## Triangles and time at each level
+
+**Close-up goes over by 26,105 on long_round and 79,242 on site.** The 8×4 site truck also goes **24 over Normal** with main's rail allowance. Repeat just the site's rails with `modular.model_of(p, "near", False, budget)`. Main's 2,700 yields 2,252, A's 1,920 yields 1,890. Substituting that one count gives **63,662**. Take A's lower allowance on landing. The Close-up excess needs a separate fix.
+
+Each cell is **placed triangles / CPU seconds making geometry**. From `vehicles.new("truck", design=…)` use defaults except `vehicles.change(…, axles="8x4")` for site. These are today's wheelbases, different from the held ones in the contact checks.
+
+|Level|long_round tractor 3.70 m|site tipper 5.10 m|electric tractor 3.60 m|
+|---|---:|---:|---:|
+|Far|268 / 1.14|300 / 1.78|256 / 1.30|
+|Traffic|7,633 / 42.33|9,108 / 48.53|7,639 / 46.04|
+|Normal|52,133 / 79.41|64,024 / 45.73|51,853 / 71.54|
+|Close-up|326,105 / 32.12|379,242 / 36.35|276,200 / 40.80|
+|Full as offered|416,724 / 45.41|445,526 / 29.19|350,576 / 31.60|
+|Full with whole engine, warm|424,053 / 5.34|452,855 / 7.31|352,122 / 2.79|
+
+- **Clock and count.** Linux, Python 3.13, bpy 5.2.3, three concurrent processes, one per truck. In each, call `modular.pieces_at(lay, level)`, then `assembly.put_together`, unsplit, empty folder argument, top near → close → full → full with `engine_seen=whole`. Sum triangle rows for every placement including repeats, even where stored as near. Far = vertex count / 3 + lamp triangles. Time each distinct shape in `modular.model_of` by process CPU, including fallback levels. Far is the extra time from Normal, `bake.far` plus mean of ten final `assembly._far` combinations. No disk cache. In-process reuse, especially the whole cab in the last row, makes the times order-dependent.
+- **Elapsed seconds** including preparation of pieces and packing, in the same truck column order. Normal makes Traffic and Far with it in **133.67 / 110.03 / 128.77**. Close-up **28.67 / 34.53 / 36.94**. Full **41.43 / 29.39 / 28.75**. Whole engine warm **6.34 / 8.34 / 3.21**. These are construction times on a shared machine. They exclude app placement and rendering.
+- **Which limits.** [0885](../../0885-simple-and-detailed-vehicles.md) gives Close-up 300,000 and the older Traffic target 6,000. All three exceed that Traffic figure. The current modular test `tests/test_truck_frame.py:188–190` allows 15,000 Traffic, Far 300, Normal 60,000 + 4,000 per axle beyond three + 6,000 for a crane. All pass Traffic by that test. `TruckFrame.most` (60,000 / 8,000) is for `bake.model`, a different path. Per-piece thinning in `truck_frame.py:23–30,338–349` supplies no whole limit to `assembly.py:64` and `modular.py:277–285`. The test above never asks for Close-up.
+- **The 60** total 150,738 parts and 26,519,719 triangles, median 440,505. Seed 58 leaves the least room below 1.5 million, 877,901 triangles, before adding the missing work. Four batches of 15 sorted by design, size and body reused identical piece keys at the same level and split. Full build elapsed 0.25–98.61 s, median 5.77, mixed warm and cold. Inspection alone 0.67–10.73 s, median 2.36, sum 170.45, seven over 5 s. These Full runs do not establish the 1019a speed ratio.
