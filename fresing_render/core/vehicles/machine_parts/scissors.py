@@ -117,7 +117,7 @@ def rig(v, base) -> Rig:
                             (f"scissor_{j}a", (xf - s1, y, z0 - d1)), (f"scissor_{j + 2}a", (xf - s2, y, z0 + d2)), g.n["ram"]))
     # the cable to the platform's box: clipped to the arms, a loop round every joint it passes
     r = g.n["cable"]
-    ya, yb, dz, e = g.room - .012, g.yo + g.t / 2 + .011, -.30 * g.deep, CLIP * L
+    ya, yb, dz, e = g.room - r - .0060, g.yo + g.t / 2 + r + .0055, -.30 * g.deep, CLIP
 
     def near(k, end):
         """(node, point, the way out) of the cable at the front (0) or rear (1) end of the arm it takes in pair k."""
@@ -125,7 +125,7 @@ def rig(v, base) -> Rig:
     for k in range(1, n):
         end = k % 2                                                    # pair 1 takes it from front to rear, pair 2 back to the front
         (A, da), (B, db) = near(k, end), near(k + 1, end)
-        lines.append(hose(f"cable_{k}", f"Cable, joint {k}", A[0], A, da, B, db, r, 1.05))
+        lines.append(hose(f"cable_{k}", f"Cable, joint {k}", A[0], A, da, B, db, r, 1.05 if r < .01 else 1.38))
     (A, da) = near(1, 0)
     lines.insert(0, hose("cable_0", "Cable out of the chassis", base, (base, (xf - .30 * L, ya, z0 - .5 * g.deep - .035)), (1.0, 0, 0), A, da, r, 1.12))
     if n % 2 == 0:                                                     # it ends at the front, where the platform is pinned
@@ -159,13 +159,14 @@ def steered(v, base, nodes, puts) -> None:
 
 
 YOKES = ("scissor_slab", "scissor_old")
-CLIP = .10                              # the cable leaves an arm this share of its length before the joint
+CLIP = .18                              # metres before a joint at which the cable leaves an arm
 
 
 # --------------------------------------------------------------------------------------------- what it is made of
-def lug(L, s0, rl, h, end):
-    """The eye of an arm: a plate round its pin that widens into the tube."""
-    o = [*arc(0, 0, rl, -90, 90, 9), (-s0 * .55, h / 2 - .004), (-s0 - .06, h / 2 - .004), (-s0 - .06, -h / 2 + .004), (-s0 * .55, -h / 2 + .004)]
+def lug(L, s0, rl, h, end, step=14.0):
+    """The end of an arm: a plate as deep as the tube, round over its pin."""
+    b = h / 2 - .004
+    o = K.soft([(-s0 - .06, -b), (rl, -b), (rl, b), (-s0 - .06, b)], [0, rl * .80, rl * .80, 0], step)
     return [(-L - x, z) for x, z in o] if end else o
 
 
@@ -186,7 +187,7 @@ def link(m, v):
         return
     k = .72 * t / 2
     for end in (0, 1):
-        m.two(slab("LINK EAR", paint, lug(L, s0, rl, h, end), SIDE, y - k, y + k, .003))
+        m.two(slab("LINK EAR", paint, lug(L, s0, rl, h, end, 6.0 if m.close else 20.0), SIDE, y - k, y + k, .003))
         m.two(tube("LINK BOSS", paint, [(-L * end, y - t / 2 - .002, 0), (-L * end, y + t / 2 + .002, 0)], r + .011, 20 if m.close else 12))
     m.two(tube("LINK BOSS", paint, [(-L / 2, y - t / 2 - .0035, 0), (-L / 2, y + t / 2 + .0035, 0)], r + .015, 22 if m.close else 12))
     if v.part == 0:
@@ -209,9 +210,10 @@ def link(m, v):
             if m.close:
                 m.two(revolve("RAM SPACER", "zinc", [(r, 0), (r + .012, 0), (r + .012, .010), (r, .010)], 16, "z").moved([[1, 0, 0], [0, 0, 1], [0, -1, 0]], (-s, off + r + .030, q * d)))
     if cable:                                                          # the platform's cable, clipped along the arm on its left side
-        yc = (y - t / 2 - .012) if v.part == 0 else (y + t / 2 + .011)
-        z, e = -.30 * h, CLIP * L
-        m.add(tube("CABLE", "hose", [(-e, yc, z), (-L + e, yc, z)], .0085, 8 if m.close else 5))
+        rc = .011 if h > .15 else .0085
+        yc = (y - t / 2 - rc - .0060) if v.part == 0 else (y + t / 2 + rc + .0055)
+        z, e = -.30 * h, CLIP
+        m.add(tube("CABLE", "hose", [(-e, yc, z), (-L + e, yc, z)], rc, 8 if m.close else 5))
         m.add(few([rbox("CABLE CLIP", "plastic", (.018, .024, .026), (-x, yc, z), .003, 1) for x in [e + .01, .30 * L, .42 * L, .58 * L, .70 * L, L - e - .01]]))
 
 

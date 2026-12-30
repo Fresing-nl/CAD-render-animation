@@ -22,6 +22,14 @@ OLD = (Klass("8", "0.45 t, 7.9 m, about 1990", .45, e(7.92, 1.73, 1.22, -2.155, 
 del OLD[0].n["guard"]                                                  # no plates came down in those days
 
 
+
+def ro(lift, pitch, **more):
+    return e(lift, 2.84, 2.36, -3.30, .490, .42, .30, .792, pitch, .112, .200, .387, 3.545, 1.150, 3.80, 1.83, slide=1.52, slide_rear=1.22, thick=.090, pin=.032, roll=.055, ram=.068, cable=.011, clear_z=.40, apron=.520, rim=.865, deep_z=.520, **more)
+
+
+ROUGH = (Klass("10", "0.68 t, 10 m", .68, ro(10.06, .2155), 3), Klass("13", "0.57 t, 13 m", .57, ro(13.11, .2240), 3), Klass("16", "0.45 t, 16 m", .45, ro(16.15, .2232, drive_up=9.14), 2))
+
+
 def slab(g) -> Plan:
     """The electric ones: the scissor over the whole length, all of the body under it."""
     more = g.wheelbase - g.usual[0]                                    # a longer one grows at the rear, its arms with it
@@ -29,6 +37,16 @@ def slab(g) -> Plan:
     flap = (round(-g.wheelbase + .3, 3), -.3, g.width / 2, g.clear_z, g.apron)
     return Plan(rear, g.nose, g.clear_z, g.apron, g.rim, (-g.wheelbase / 2, 0.0), (g.reach, g.width), (g.xf, 0.0, g.z0), round(g.aw + g.width - g.usual[1], 4), round(g.xf - g.reach - more, 4), flap=flap,
                 mounts={"back": Mount((rear + g.ladder - .002, 0.0, g.apron), (-1, 0, 0), g.width * .3)}, look=g.look, solids=((rear, g.nose, g.width / 2, g.clear_z, g.rim, False),))
+
+
+def rough(g) -> Plan:
+    """The ones for rough ground: a frame over the axles, legs before and behind it."""
+    more = g.wheelbase - g.usual[0]
+    rear = round(g.rear - more, 4)
+    a, b = g.nose + .070, rear
+    return Plan(rear, g.nose, g.clear_z, g.apron, g.rim, (-g.wheelbase / 2, 0.0), (g.reach, g.width), (g.xf, 0.0, g.z0), g.aw, round(g.xf - g.reach - more, 4), flap=(round(-g.wheelbase + .9, 3), -.6, g.width / 2 - .195, g.clear_z, 1.31),
+                legs=((a + .02, a + .36), (b - .36, b - .02)), leg_z=.455, mounts={"back": Mount((rear - .032, 0.0, 1.0), (-1, 0, 0), .3)}, look=g.look,
+                solids=((rear, g.nose, .65, g.clear_z, g.rim, False), (-g.wheelbase / 2 - .47, -g.wheelbase / 2 + .85, g.width / 2 - .19, g.clear_z, 1.31, False)))
 
 
 def styled(look, sizes, plan):
@@ -46,4 +64,6 @@ MODULES = (
     Machine("scissor", "Scissor lift", None, sizes=ELECTRIC, plan=styled("scissor_slab", ELECTRIC, slab), steers=("front",), tyres=("solid",), version=2, has={"body": ("scissor_tub",), "run": ("scissor_run",), "arm": ("scissor",)}, usual={"size": "6", "things": ()}, colour="RAL 5015",
             about="A platform that goes straight up, for floors: electric, on tyres that leave no marks.", often=2.0, starts={"scissor_6m": ("Scissor lift, 5.6 m, narrow", {}), "scissor_10m": ("Scissor lift, 9.8 m", dict(size="10", paint={"scheme": "one", "c1": "RAL 2004"}))}, **LIFT),
     Machine("scissor_old", "Scissor lift, old", None, sizes=OLD, plan=styled("scissor_old", OLD, slab), steers=("front",), tyres=("solid",), has={"body": ("scissor_old_tub",), "run": ("scissor_old_run",), "arm": ("scissor_old",)}, usual={"size": "8", "things": ()}, colour="RAL 1034",
-            about="A scissor lift as they were about 1990: square boxes, square tube, chains and switches.", often=.6, starts={"scissor_old_8m": ("Scissor lift, about 1990, 8 m", {})}, **LIFT),)
+            about="A scissor lift as they were about 1990: square boxes, square tube, chains and switches.", often=.6, starts={"scissor_old_8m": ("Scissor lift, about 1990, 8 m", {})}, **LIFT),
+    Machine("scissor_rough", "Scissor lift, rough ground", None, sizes=ROUGH, plan=styled("scissor_rough", ROUGH, rough), steers=("front",), tyres=("foam",), has={"body": ("scissor_rough_frame",), "run": ("scissor_rough_run",), "arm": ("scissor_rough",), "legs": ("scissor_legs", "")}, usual={"size": "13", "things": ()}, colour="RAL 1028",
+            about="A wide scissor lift with a diesel and four legs, for building sites.", often=1.2, starts={"scissor_rough_13m": ("Scissor lift, rough ground, 13 m", {}), "scissor_rough_16m": ("Scissor lift, rough ground, 16 m", dict(size="16", paint={"scheme": "one", "c1": "RAL 5015"}))}, **LIFT))
