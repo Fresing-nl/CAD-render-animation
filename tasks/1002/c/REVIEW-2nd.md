@@ -1,6 +1,12 @@
-# 1002c – The eight together (second AI, 29 Dec 2026)
+# 1002c – The eight together (second AI, Codex GPT-6, 29–30 Dec 2026)
 
-**Verdict so far** – Hold 0884m for lost settings and the turning claim, 0893d for wrong body widths and tyre clearance, 0629e for lane placement, 0905d1 for the cab check and missing bogies, and 0888d for stale wheels. All eight merge without a hand edit to code.
+**Verdict — hold five for fixes and one for a test update.** All eight merged without a hand edit to code. Two checks that pass on the individual tips break in this train. The low furniture truck fails with 0893d and 0888d together. The 0925 test reads the old kind of spray.
+
+| Decision | Tasks and reasons |
+| --- | --- |
+| Hold for fixes | **0884m** loses truck settings and overstates clearance. **0893d** reuses overwide bodies. **0888d** reuses floating wheels. Together the last two break tyre clearance. **0629e** puts heavy traffic in the wrong lane. **0905d1** skips the cab check and loses coach bogies. |
+| Hold for a test update | **0925** needs its spray assertion brought up to date with 0.2.727. The cut removed the right drops. |
+| No hold from this review | **0855a**, **0985**. The browser and timing limits below apply. |
 
 ## Faults
 
@@ -15,8 +21,8 @@
    - Use `combination.puller` and the trailer's `layout(...).drive()` with `drive_trailer.standing` and `Follower` at a steady reference radius of 10.05639 m. Sample 201 points per edge of both outlines in world space. The outer corner is at 12.500 m. The inner edge reaches 4.840 m from centre, inside the 5.300 m island. This takes **7.660 m** of road. With `semi_flat_step` it takes 7.525 m.
    - `core/vehicles/combination.py:317–332,351–352` lets the king-pin shortcut override the pair's measured clearance. A user planning a bend gets a yes even when the trailer clips the middle. These are the app's own outlines. I did not verify the legal exemption or measure a real truck.
 
-4. **0629e puts every heavy vehicle in the fast lane and says it stayed empty.** Make `r = roads.new("motorway", [(0,0),(400,0)])`. Pass `vehicle_sets.lanes(r)` to `many.road` with `many.ask(way="ROAD", seed=5, gap=30., only=("truck",))`. The app says “The inner lanes stay empty”. All 21 trucks (11 one way, 10 the other) stand at ±4.4 m. None at ±8 m. Same on left-hand drive, also all 19 with trailers only.
-   - `core/roads.py:2076–2081` makes lane 1 the shoulder side on motorways. `blender/vehicle_sets.py:286–290` still marks the highest lane number as outer. `core/vehicles/many.py:200–218` trusts that flag. `tests/test_road_interchange.py:364–367` checks offsets alone. `tests/test_vehicle_sets.py:245–257` uses an ordinary road. The film shows the reverse of the promise in `docs/guide/100-scene/140-props.md:212–213`.
+4. **0629e puts all 21 test trucks in the fast lane and says it stayed empty.** Make `r = roads.new("motorway", [(0,0),(400,0)])`. Pass `vehicle_sets.lanes(r)` to `many.road` with `many.ask(way="ROAD", seed=5, gap=30., only=("truck",))`. The app says “The inner lanes stay empty”. All 21 trucks (11 one way, 10 the other) stand at ±4.4 m. None at ±8 m. Same on left-hand drive, also all 19 with trailers only.
+   - `core/roads.py:2076–2081` makes lane 1 the shoulder side on motorways. `blender/vehicle_sets.py:286–290` still marks the highest lane number as outer. `core/vehicles/many.py:200–218` trusts that flag. `tests/test_road_interchange.py:364–367` checks offsets alone. `tests/test_vehicle_sets.py:245–257` uses an ordinary road. The placement reverses the promise in `docs/guide/100-scene/140-props.md:212–213`.
 
 5. **0905d1 accepts an incompatible locomotive cab.** In `fresing_render/core/vehicles/train_space.py:95,441–448,607–611`, the new `Layout.needs(radius=None)` replaces the method that checks module requirements. Building a layout now asks for a width and throws the answer away. In `core/vehicles/trains/cab_box.py:451` the upright cab still requires a long box.
    - With `core.vehicles.spec` as `S`, take `S.new("rail_loco", design="rail_diesel_hood")` and change `head` to `loco_cab`. The hood gives only `hood`. Both `S.why_not` and `S.problems` are clear, the change succeeds and `consist.Row(...).faults()` is empty. Same on `rail_shunter_three` and `rail_diesel_middle`. A builder can save a combination the old layout rejected. The same hood in 0.2.727 raises “This cab needs a locomotive with one long box” at consist creation. Passenger stock is still behind the scenes.
@@ -35,7 +41,10 @@
 9. **0893d takes a three-axle refrigerated truck over the Close-up limit.** With `s = S.new("truck", design="truck_site", body="reefer")` count `kit.triangles(S.design_of(s).make(s, "close", False).parts)`. No special options, no crane, no problems reported. **301,394**, up from **284,254** on 0.2.727. Near is 59,731 and Light 8,582.
    - `tasks/0885-simple-and-detailed-vehicles.md:38` caps the truck at 300,000. `core/vehicles/truck_frame.py:23–27,301–303` budgets pieces only. `tests/test_truck_frame.py:176–187` checks the whole at Near and Light. Small overrun, no slowdown measured. Close-up is still a builder level here. This alone need not hold the train.
 
-## Checks so far
+10. **0925 still tests spray as separate instances. The changed water on 0.2.727 breaks that check.** Run `tests/test_ground_cut_slot.py::test_no_splash_hangs_in_the_opening` in a fresh process. At lines 302–304 it expects the surviving drop near (−12.061, 87.466). It reads the instance at (0, 0), with or without the cut. The test function passed on the 0925 tip with the same saved slot. That older tip also warned about a newer road setting, so I checked the actual geometry in the combined app.
+    - 0862c on the base turns the drops into mesh and point cloud (`blender/moving_water_look.py:328–349`). `blender/ground_cut_draw.py:655–672` cuts each. Read `ob.evaluated_get(dg).evaluated_geometry()` on the test's two drops. With the cut off, 42 mesh vertices and 16 fine points around **each**. With it on, 42 and 16 around the outside drop, **zero** around the inside one. The visible geometry does what the test asks. The obsolete check would stop a green run.
+
+## Vehicle and list checks
 
 - The 146 designs each went through a default, dirt change and seed 4 round trip. Across whole and moving parts, 3,058 distinct keys. No key mapped to different builder names or limits in that sample within one build.
 - In Blender, first design of each of the 29 kinds in `spec.kinds()`, plus the four new buses, sleeper, double-deck end, fast end, regional middle, town and site trucks. Box, furniture and refrigerated bodies on the three trucks. Set dirt to 0.31, switch Auto, Near, Light and Far, save all 39 together, open. All texts matched. Counting triangles on the evaluated instances on two loads gave identical counts. Near 12,986–59,731, Light 1,144–8,582, Far 48–292, Auto matched Near here.
@@ -45,17 +54,30 @@
 - Nine trains through four 300 m bends over a rise in `test_rail_drive_breakers.bendy()`, including a locomotive with coach and sleeper, double-deck, both fast trains, metro and tram. Train text wrote back identically, axle sums matched mass. At eight times each, the biggest sideways or vertical wheel error against the rails was under 0.04 mm.
 - Lists after regeneration held 517 PC checks, 145 tour sets with 358 stops, 518 functions, 471 guide questions and 2,628 stored fields. The train's comparison flagged 11 curves in the two crane sets already noted by 0985. Rebuilding those sets on the untouched 0.2.727 base here reproduced all 11. All 882 curves agree between the local base and the eight using the repository's rounding rule. No new fault counted for that.
 
-## Local tests so far
+## Local tests
 
 - First run finished in 2 h 35 min. **5,450 passed, 6 skipped, 5 failed, 693 setup errors**. 181 files together, including all 41 changed test modules. Linux, Python with bpy 5.2.3, `pytest -n 3 --dist loadfile -q -ra --tb=short --durations=12`, one OpenBLAS and OMP thread, `FRESING_SELFTEST_NO_GPU=1`.
 - The furniture truck test also fails on its own with the eight and passes on 0.2.727. The terrain save took 6.37 s against 5 s. On its own 7.09 s, with 7.31 s on 0.2.727. The joint stress test could not write `/proc/self/clear_refs` in the sandbox. On rerun with access, its correctness checks passed on 11,228 parts and extra memory was 119 MB. It missed the scaled 10 s target at 12.05 s. Repeating the test's measurement on the same cache gave 13.22 s on 0.2.727 and 11.24 s with the eight. Neither timing failure establishes a new regression.
-- The other two failures and all 693 errors were duplicate `FRMaterialGroup` registration. Rerunning affected files in fresh processes. Confirmed the known order effects in 0975c and the 0905d1 report. Run either `test_bus_open.py::test_the_page_and_its_fields_take_what_is_typed` or `test_train_texts.py::test_what_stands_on_the_side_in_the_scene` before `test_lamps.py::test_no_weather_is_day`. The latter errors in both cases. Put the lamp test first, then bus and train, and all three pass.
+- The other two failures and all 693 errors were duplicate `FRMaterialGroup` registration. Confirmed the known order effects in 0975c and the 0905d1 report. Run either `test_bus_open.py::test_the_page_and_its_fields_take_what_is_typed` or `test_train_texts.py::test_what_stands_on_the_side_in_the_scene` before `test_lamps.py::test_no_weather_is_day`. The latter errors in both cases. Put the lamp test first, then bus and train, and all three pass.
+- Reran **all 59 affected files**, one process per file. **786 passed, 2 failed, no setup errors**. These overlap the first run. The two failures uncovered were the spray assertion in finding 10 and `test_web3d_env_blender.py:204`, where Playwright had no browser executable. The latter passed its Node script fallback with `NODE_PATH` empty.
 - Supplemental run, 14 files together covering rail drives and hand control, keeping animation edits, film stamps, queue fixes, stacked joints, step kinds and light workshop cranes. **438 passed, 3 skipped**. Playwright's browser was absent and system Chromium blocks local file links.
+- Also ran `test_slot_app`, `test_slot_film`, `test_slots_random` and `test_maker_water` together. **107 passed, 1 skipped** (water undo needs standalone Blender).
 - Separately loaded the generated pages into system Chromium in memory. With software drawing and the test's 300 ms wait, even 0.2.727 could still show the previous pose. Waiting for the next drawn frame at 480 × 320, all three crane cases matched Blender at frames 0, 30, 62 and 100 within 5.04 mm (limit 6 mm). Four workshop door positions within 0.069 mm (limit 1 mm). The camera returned to its saved position. Sea and rain detail increased across Phone, Balanced and Best. On both builds the sea page stayed at Best past the test's 7 s auto-reduction deadline. At 900 × 600 the browser had drawn just two or three frames by then.
+
+<details>
+<summary>How to select the same 181 files on the combined tree</summary>
+
+Take the union of the changed `tests/test_*.py` files since the 0.2.727 base and the files whose paths match this regular expression. Sort once and remove duplicates before passing them to pytest.
+
+```text
+^tests/test_(vehicle|train_|trains_0974|trailer|truck_|bus_|road|coach|body_|ground_cut|view_colours|weather|cylinder|joint|linkage|maker_roads|maker_interchange|drive_|clamp|couplings|terrain|soil|lamps|render_view|moving_water|guide_source|guide_search|compat_fields|functions|web3d_env|ground_drag|showroom|queue_view|queue_folder|ground_under_wheels|wheels_on_road|undo_rule|colour_inventory|pccheck_split|tour_split|auto_joints|machine_joints)
+```
+
+</details>
 
 ## What I put together
 
-In a detached copy, combine main `495adace7` with train 0.2.727 `69d09a1b1`. Use the train's merge driver, task rows and shared lists. Take the six named in the waiting list in order, then the two outside it in brief order. Use branch tips including reports.
+In a detached copy I combined main `495adace7` with train 0.2.727 `69d09a1b1`. I used the train's merge driver, task rows and shared lists. I took the six in the waiting list in order, then the two outside it in brief order. The tips include reports.
 
 | Task | Tip |
 | --- | --- |
@@ -68,7 +90,7 @@ In a detached copy, combine main `495adace7` with train 0.2.727 `69d09a1b1`. Use
 | 0888d | `8abc1dea2` |
 | 0855a | `3a21e4663` |
 
-## Limits so far
+## What I could not verify
 
 - Linux with bpy 5.2.3. The rail trips used the core solver and saved consist text. I opened the individual vehicles in Blender. There is no passenger train drive page in these tips. I tested vehicle operations directly. The separate mouse scripts need a matching standalone Blender and display, unavailable here. The six main-run skips were four real Blender undo checks (roads, terrain, water and trailers) and two browser checks (workshop doors and camera).
 - Checked the changed file list and sampled sources and examples for private equipment. No private model file spotted. I did not verify every picture's origin.
@@ -87,3 +109,4 @@ In a detached copy, combine main `495adace7` with train 0.2.727 `69d09a1b1`. Use
 | Keep bogies on Far coaches and check the whole silhouette | core/vehicles/trains/gear_coach.py, core/vehicles/train_frame.py, tests/test_coach_looks.py | S |
 | Version the in-project wheel geometry and check new placements beside old ones | core/vehicles/modular.py, core/vehicles/spec.py, blender/vehicle_pieces.py, tests/test_vehicle_sets.py | M |
 | Check whole trucks at Close and trim the refrigerated combination to its limit | core/vehicles/truck_frame.py, core/vehicles/bodies/reefer.py, tests/test_truck_frame.py | S |
+| Check both spray components inside and outside the opening on the current water | tests/test_ground_cut_slot.py | S |
