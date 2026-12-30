@@ -73,7 +73,7 @@ What the app has already (containers, pallets, drums, crane, reels, …) is look
 
 # 1015e – Who lives here: the placing
 
-**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1015e-who-lives-here`, from 1015a's finished branch `claude/wizardly-hamilton-edl371` · **Area:** new `core/garden_life.py`, `core/garden_life_rules.json`, new `core/yard_life.py`, tests, `tasks/1015/LIFE-API.md`. **Core only,** no Blender; the files of others get one line each at the very end, when 1015a and 1015c are on `main`
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1015e-who-lives-here`, from 1015a's finished branch `claude/wizardly-hamilton-edl371` · **Area:** new `core/garden_life.py`, `core/garden_life_rules.json`, new `core/yard_life.py`, tests, `tasks/1015/LIFE-API.md`. **Core only,** no Blender. 1015p runs beside you and fills `tasks/1015/REF-things.md` on `main`: build on your own first numbers, marked guess, and take its ways, rules and shares over before you finish; the files of others get one line each at the very end, when 1015a and 1015c are on `main`
 
 1. **Every household is somebody:** from house, plot, country and number: who (p's eight ways and their mixes), how tidy (0 to 1), how much money, how old the garden; neighbours differ, one street has its own spread. One slider for the whole place: Tidy · Usual · Messy, one for how much stands there.
 2. **The garden is laid out** from its real outline: terrace at the back door, path to the gate, lawn, beds along the fence, shed in a far corner or at the side, drive and garage at the street. No garden in the shape of another one beside it.
