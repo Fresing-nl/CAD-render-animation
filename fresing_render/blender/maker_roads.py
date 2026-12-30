@@ -51,6 +51,7 @@ from ..core import road_junctions as J
 from ..core import road_look as RL
 from ..core import roads as R
 from ..core import terrain as T
+from ..core import workshop_site as WS
 from . import maker_terrain as MT
 
 COLL = "FR roads"
@@ -633,6 +634,7 @@ def _write_one(ob, t, road, rds) -> bool:
     m = J.mesh(t, road) if junction else D.drawn(t, road, rds)
     if m is None:
         return False
+    WS.over_ground(t, road, m)                           # task 0834i: beside or under a building or a yard
     loc = _origin(road)
     if tuple(ob.location) != loc:
         ob.location = loc

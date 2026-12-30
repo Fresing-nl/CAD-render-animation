@@ -25,6 +25,7 @@ on any processor).
 from __future__ import annotations
 
 import math
+import weakref
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -53,6 +54,16 @@ SLAB_SURFACES = ("concrete", "asphalt")
 LEVEL_MOST = 1000.0       # m: a level beyond this is a typing slip
 ORDER_YARD, ORDER_BUILDING = 70, 80                       # road 30 (0629) < yard < building < the machine's pad 90
 ORDER_OVER_PAD = 95                                       # … the building the machine stands in: after the pad
+
+# task 0834i: a building's and a yard's ground leaves the roads' own strip alone
+ROAD_CELLS = 1.5          # grid steps round a road's surface – and round a wall or slab – that stay as they are: a ground
+#                           face that lies partly under the road never has a raised corner (> a cell's diagonal)
+ROAD_FAR = (2.0, 4.0)     # m from a road: up to the first the bank between fits itself in, from the second none is asked
+ROAD_RUN_OUT = 3.0        # m: where a road runs in under a slab or a wall, the ground comes to the slab over this
+ROAD_OVER = 0.0045        # m: the drawn ground lies at least this far under a road beside a building or yard
+ROAD_LOOKS = 9            # points along each side of a ribbon's face where that is looked at
+YARD_HIDES = 5.0          # m: a yard that hides more of a road than this is said (a road may end in a yard)
+ROAD_STEP = 0.2           # m: a building's ground this much above or below a road right beside it is said
 
 ABSOLUTE = True           # workshop.ADDONS: the aprons and yards stand at their own heights (never lifted)
 
@@ -88,10 +99,33 @@ def _inside(X, Y, poly):
     return out
 
 
+def _poly_dist_few(X, Y, polys):
+    """``poly_dist`` for few points: all edges in one go (the same numbers; a town asks it ten thousand times)."""
+    A = np.concatenate([np.asarray(p, float) for p in polys])
+    B = np.concatenate([np.asarray(p[1:] + p[:1], float) for p in polys])
+    ax, ay, bx, by = A[:, 0], A[:, 1], B[:, 0], B[:, 1]
+    x, y = X[..., None], Y[..., None]
+    dx, dy = bx - ax, by - ay
+    L2 = dx * dx + dy * dy
+    dot = L2 < 1e-18
+    t = np.where(dot, 0.0, np.minimum(np.maximum(((x - ax) * dx + (y - ay) * dy) / np.where(dot, 1.0, L2), 0.0), 1.0))
+    px, py = ax + t * dx - x, ay + t * dy - y
+    d = np.sqrt((px * px + py * py).min(-1))
+    level = ay == by
+    hit = ((ay > y) != (by > y)) & (x < ax + (y - ay) * dx / np.where(level, 1.0, dy)) & ~level
+    inside, i = np.zeros(d.shape, bool), 0
+    for p in polys:
+        inside |= np.logical_xor.reduce(hit[..., i:i + len(p)], -1)
+        i += len(p)
+    return np.where(inside, 0.0, d)
+
+
 def poly_dist(X, Y, polys):
     """Distance from the points to the nearest polygon's edge; 0 inside one."""
     X = np.asarray(X, float)
     Y = np.asarray(Y, float)
+    if 0 < X.size * sum(map(len, polys)) < 20000 and X.shape == Y.shape and all(len(p) for p in polys):
+        return _poly_dist_few(X, Y, polys)
     d = np.full(np.broadcast(X, Y).shape, np.inf)
     inside = np.zeros(d.shape, bool)
     for poly in polys:
@@ -101,6 +135,24 @@ def poly_dist(X, Y, polys):
             d = np.minimum(d, _dist_seg(X, Y, ax, ay, bx, by))
         inside |= _inside(X, Y, poly)
     return np.where(inside, 0.0, d)
+
+
+_LAST = [None]            # the last ``_shape_dist``: (X, Y, the outlines, the distances)
+
+
+def _shape_dist(X, Y, polys):
+    """``poly_dist``, kept for the ``paint`` that follows a stamp's ``shape`` with the very same points (terrain.py works
+    a stamp's window out that way): a town has a thousand of them."""
+    d = poly_dist(X, Y, polys)
+    _LAST[0] = (X, Y, polys, d)
+    return d
+
+
+def _paint_dist(X, Y, polys):
+    had, _LAST[0] = _LAST[0], None
+    if had is not None and had[0] is X and had[1] is Y and had[2] == polys:
+        return had[3]
+    return poly_dist(X, Y, polys)
 
 
 def _area(poly) -> float:
@@ -363,9 +415,194 @@ def _under_apron(a_tuple, X, Y):
     return z, w, dd
 
 
+def _off_few(st, x, y, far: float):
+    """``_off_road`` for a road and few points in a small box (a building's bank): ``Road.locate``'s own answer from the
+    line's pieces in that box, without its search. A point's answer never depends on the points asked with it: a terrain
+    worked out in one go and tile by tile is the same to the last bit (``locate`` is up to 1 mm off now and then)."""
+    ln = st.line()
+    P, S = ln.xy, ln.s
+    r = st.edge + far
+    x0, x1, y0, y1 = x.min() - r, x.max() + r, y.min() - r, y.max() + r
+    A, B = P[:-1], P[1:]
+    k = np.flatnonzero((np.maximum(A[:, 0], B[:, 0]) >= x0) & (np.minimum(A[:, 0], B[:, 0]) <= x1)
+                       & (np.maximum(A[:, 1], B[:, 1]) >= y0) & (np.minimum(A[:, 1], B[:, 1]) <= y1))
+    out = np.full(x.shape, np.inf)
+    if not len(k):
+        return out
+    if len(k) * len(x) > 30000 and len(x) > 64:                         # too much for one go: two smaller boxes
+        c = x if x.max() - x.min() > y.max() - y.min() else y
+        half = c <= 0.5 * (c.min() + c.max())
+        if not half.all():
+            for m in (half, ~half):
+                out[m] = _off_few(st, x[m], y[m], far)
+            return out
+    A, dx, dy = A[k], (B - A)[k, 0], (B - A)[k, 1]
+    ax, ay = x[:, None] - A[:, 0], y[:, None] - A[:, 1]
+    t = np.minimum(np.maximum((ax * dx + ay * dy) / (dx * dx + dy * dy), 0.0), 1.0)
+    qx, qy = ax - t * dx, ay - t * dy
+    d2 = qx * qx + qy * qy
+    j = d2.argmin(1)
+    i = np.flatnonzero(d2[np.arange(len(x)), j] <= r * r)
+    if not len(i):
+        return out
+    j = j[i]
+    s = S[k[j]] + t[i, j] * (S[k[j] + 1] - S[k[j]])
+    d, a = np.sqrt(d2[i, j]), np.zeros(len(i))
+    for end, on, sign in ((0, s <= 0.0, -1.0), (-1, s >= ln.length - 1e-9, 1.0)):
+        if on.any():                                                    # (past an end: across it and along it)
+            tx, ty = ln.t[end]
+            ex, ey = x[i[on]] - P[end, 0], y[i[on]] - P[end, 1]
+            a[on] = np.maximum(sign * (ex * tx + ey * ty), 0.0)
+            d[on] = np.abs(tx * ey - ty * ex)
+    d = np.maximum(d - st.edge, 0.0)                                    # (0 on the drawn surface)
+    out[i] = np.where(st.in_node(s) | st.on_deck(s), np.inf, np.sqrt(d * d + a * a))
+    return out
+
+
+def _off_road(st, X, Y, far: float):
+    """Task 0834i: how far (m) the points lie outside the drawn surface of a road, junction or interchange ``st`` (0 on
+    it, inf: further than ``far``, or on a bridge – the ground there is not the road's)."""
+    if np.shape(X) != np.shape(Y):
+        X, Y = np.broadcast_arrays(X, Y)
+    if st.KIND == "road":
+        s, o, a, near = st.locate(X, Y, far=st.edge + far)
+        d = np.maximum(np.abs(o) - st.edge, 0.0)
+        near = near & ~st.in_node(s) & ~st.on_deck(s)
+        return np.where(near, np.sqrt(d * d + a * a), np.inf)
+    if st.KIND == "junction":
+        g = st._try()
+        if g is None:
+            return np.full(X.shape, np.inf)
+        d, el, _loc = g.field(X.ravel(), Y.ravel(), far=far)
+        wide = np.zeros(d.shape)
+        for k, r in enumerate(g.roads):
+            wide = np.where(el == k, r.edge - r.half, wide)
+        if g.round:
+            wide = np.where(el == len(g.roads), g.prof.ribbon, wide)
+        for i, f in enumerate(g.fillets):
+            m = el == len(g.roads) + 1 + i
+            if m.any():
+                wide = np.where(m, f.ribbon(X.ravel(), Y.ravel()), wide)
+        d = np.maximum(d - wide, 0.0).reshape(X.shape)
+    else:
+        d = np.maximum(st._d(X, Y, far)[2], 0.0)
+    return np.where(d <= far, d, np.inf)
+
+
+ROAD_KINDS = ("road", "junction", "interchange")
+
+
+def _roads_by(t, box) -> list:
+    """The terrain's roads, junctions and interchanges that come within ``ROAD_FAR`` of ``box``. Their boxes (a road's: one
+    per ``roads.AREA_LEN`` metres) are kept on the terrain: a town asks this once per building and tile."""
+    had = getattr(t, "_road_boxes", None)
+    if had is None or had[0] != t.stamps:                               # (the same objects: no field is compared)
+        had = [list(t.stamps), [s for s in t.stamps if s.KIND in ROAD_KINDS], None, None, None]
+    sts = had[1]
+    if not sts:
+        t._road_boxes = had
+        return []
+    key = [(s.points, s.dirs, s.width, s.walk, s.kerb_h, s.shoulder, s.reach) if s.KIND == "road" else
+           (s.at, s.reach, t.version) for s in sts]
+    if had[2] != key:
+        far = ROAD_CELLS * t.step + ROAD_FAR[1]
+        boxes, who = [], []
+        for i, s in enumerate(sts):
+            less = s.outer + s.reach - s.edge - far if s.KIND == "road" else 0.0
+            for q in s.areas():
+                boxes.append((q[0] + less, q[1] + less, q[2] - less, q[3] - less))
+                who.append(i)
+        had = [had[0], sts, key, np.array(boxes, float), np.array(who)]
+    t._road_boxes = had
+    b = had[3]
+    on = (b[:, 0] <= box[2]) & (b[:, 2] >= box[0]) & (b[:, 1] <= box[3]) & (b[:, 3] >= box[1])
+    return [sts[i] for i in sorted(set(had[4][on].tolist()))]
+
+
+class _BesideRoads:
+    """Task 0834i, for a building's and a yard's stamp: the ground they make leaves the roads' own strip as it is – a road
+    beside a building kept its line but was tilted by the building's ground, and the ground came through it. The bank
+    between the two takes the room there is. Under a wall or a slab the building's or yard's ground stays its own."""
+
+    def on_ground(self, t):
+        self._on = weakref.ref(t)
+
+    def _own(self, X, Y):
+        """How far (m) the points lie outside what is built: walls, aprons, slab."""
+        raise NotImplementedError
+
+    def _runs_in(self, st, step: float) -> bool:
+        """Does the road's surface come so near to what is built that no bank fits between (or under it)?"""
+        room = 2.0 * ROAD_CELLS * step
+        x0, y0, x1, y1 = self.bounds()
+        if st.KIND == "road":                                           # its surface every half metre along; its edges and between
+            ln, g = st.line(), st.edge + room
+            k = np.append(np.arange(0, len(ln.xy) - 1, 2), len(ln.xy) - 1)
+            p = ln.xy[k]
+            k = k[(p[:, 0] >= x0 - g) & (p[:, 0] <= x1 + g) & (p[:, 1] >= y0 - g) & (p[:, 1] <= y1 + g)]
+            k = k[~st.in_node(ln.s[k]) & ~st.on_deck(ln.s[k])]
+            if not len(k):
+                return False
+            if not (self._own(ln.xy[k, 0], ln.xy[k, 1]) < room + st.edge).any():
+                return False                                            # (not even its line comes that near)
+            o = np.linspace(-st.edge, st.edge, int(math.ceil(2.0 * st.edge / room)) + 1)[None, :]
+            return bool((self._own(ln.xy[k, 0, None] - ln.t[k, 1, None] * o, ln.xy[k, 1, None] + ln.t[k, 0, None] * o)
+                         < room).any())
+        n = min(max(int(max(x1 - x0, y1 - y0) / 0.5), 8), 200)
+        X, Y = np.meshgrid(np.linspace(x0, x1, n), np.linspace(y0, y1, n))
+        d = self._own(X, Y)
+        m = d <= room
+        return bool(m.any()) and bool((_off_road(st, X[m], Y[m], room + 1.0) + d[m] < room).any())
+
+    def _beside_roads(self, X, Y, H, out, own):
+        """``out`` (this stamp's ground) with the roads' own strip given back from ``H`` (the ground before it); ``own``:
+        ``_own`` of the points."""
+        t = self._on() if getattr(self, "_on", None) is not None else None
+        if t is None or not np.size(X):
+            return out
+        m = np.abs(out - H) > 1e-4                                      # (under 0.1 mm: nothing to give back)
+        if not m.any():
+            return out
+        keep = ROAD_CELLS * t.step
+        m &= own > keep                                                 # (nearer, the ground is the stamp's own)
+        if not m.any():
+            return out
+        x, y = np.broadcast_to(X, m.shape)[m], np.broadcast_to(Y, m.shape)[m]
+        own = own[m] - keep
+        roads = _roads_by(t, (float(x.min()), float(y.min()), float(x.max()), float(y.max())))
+        if not roads:
+            return out
+        far = keep + ROAD_FAR[1]
+        w = np.zeros(x.shape)
+        for st in roads:
+            dr = _off_few(st, x, y, far) if st.KIND == "road" else _off_road(st, x, y, far)
+            by = np.flatnonzero(dr < far)
+            if not len(by):
+                continue
+            dr, o = dr[by], own[by]
+            if self._meets(st, t.step):
+                k = T.smoothstep(0.0, ROAD_RUN_OUT, o)
+            else:
+                k = o / (o + np.maximum(dr - keep, 0.0))
+            w[by] = np.maximum(w[by], k * T._fall(far, keep + ROAD_FAR[0], dr))
+        if not w.any():
+            return out
+        out = np.array(np.broadcast_to(out, m.shape), float)
+        out[m] = out[m] * (1.0 - w) + np.broadcast_to(H, m.shape)[m] * w
+        return out
+
+    def _meets(self, st, step: float) -> bool:
+        """``_runs_in``, asked once per place of the two."""
+        key = (self.to_data(), st.to_data(), step)
+        kept = self.__dict__.setdefault("_met", {})
+        if kept.get(st.id, (None,))[0] != key:
+            kept[st.id] = (key, self._runs_in(st, step))
+        return kept[st.id][1]
+
+
 @T.stamp_kind("building")
 @dataclass
-class BuildingStamp(T.Stamp):
+class BuildingStamp(_BesideRoads, T.Stamp):
     """A building on the ground: flat at ``z`` (= its level − ``STEP_DOWN``) over its outlines grown by ``reach``
     (half its wall + the margin), blending over ``slope``; under each apron the apron's plane; a gravel strip along the
     walls; no plants on it, on its margin or its aprons."""
@@ -406,11 +643,13 @@ class BuildingStamp(T.Stamp):
         return (x0, y0, x1, y1)
 
     def shape(self, X, Y, H):
-        d = poly_dist(X, Y, self.polys)
+        d = _shape_dist(X, Y, self.polys)
+        own = np.maximum(d - (self.strip - GRAVEL), 0.0)           # (``_own``)
         k = T._fall(self.reach + self.slope, self.reach, d)
         out = H * (1.0 - k) + self.z * k
         for a in self.aprons:
-            z, w, _dd = _under_apron(a, X, Y)
+            z, w, dd = _under_apron(a, X, Y)
+            own = np.minimum(own, dd)
             out = out * (1.0 - w) + np.minimum(z, np.maximum(out, z)) * w
         for poly, (c, gx, gy) in self.yards:
             over = out - (c + gx * X + gy * Y - 0.01)
@@ -420,12 +659,18 @@ class BuildingStamp(T.Stamp):
         for r in self.stands:                                      # (never inside its own walls)
             w = T._fall(1.3, 0.3, T._rect_dist(X, Y, r)) * T.smoothstep(self.strip - GRAVEL, self.strip - GRAVEL + 0.3, d)
             out = out * (1.0 - w) + H * w
-        return out
+        return self._beside_roads(X, Y, H, out, own)
+
+    def _own(self, X, Y):
+        d = np.maximum(poly_dist(X, Y, self.polys) - (self.strip - GRAVEL), 0.0)
+        for a in self.aprons:
+            d = np.minimum(d, _under_apron(a, X, Y)[2])
+        return d
 
     def paint(self, X, Y, W_):
         if self.slot < 0:
             return None
-        d = poly_dist(X, Y, self.polys)
+        d = _paint_dist(X, Y, self.polys)
         w = T.smoothstep(self.strip + 0.4, self.strip, d)
         slab = np.zeros(np.shape(w))
         for a in self.aprons:
@@ -476,7 +721,7 @@ class BuildingStamp(T.Stamp):
 
 @T.stamp_kind("yard")
 @dataclass
-class YardStamp(T.Stamp):
+class YardStamp(_BesideRoads, T.Stamp):
     """A yard: its outline on the plane z = c + gx·x + gy·y (top − 1 cm under a slab, the top itself for gravel),
     blending over ``slope``; painted with its surface's slot; no plants on it."""
     poly: tuple = ()
@@ -497,14 +742,17 @@ class YardStamp(T.Stamp):
         return _bbox([self.poly], self.reach + self.slope + 1.3)
 
     def shape(self, X, Y, H):
-        d = poly_dist(X, Y, [self.poly])
+        d = _shape_dist(X, Y, (self.poly,))
         k = T._fall(self.reach + self.slope, self.reach, d)
-        return H * (1.0 - k) + (self.z(X, Y) - (0.01 if self.slab else 0.0)) * k
+        return self._beside_roads(X, Y, H, H * (1.0 - k) + (self.z(X, Y) - (0.01 if self.slab else 0.0)) * k, d)
+
+    def _own(self, X, Y):
+        return poly_dist(X, Y, [self.poly])
 
     def paint(self, X, Y, W_):
         if self.slot < 0:
             return None
-        d = poly_dist(X, Y, [self.poly])
+        d = _paint_dist(X, Y, (self.poly,))
         return T._give(W_, self.slot, T.smoothstep(0.5, 0.0, d))
 
     def keep(self, X, Y, reach: float = 0.0):
@@ -525,6 +773,163 @@ class YardStamp(T.Stamp):
                 raise T.TerrainError("A yard's edge cannot be below 0")
 
 
+# ------------------------------------------------------------------------------- roads beside buildings and yards (0834i)
+
+def _by(t, st) -> list:
+    """The building and yard stamps no bank fits beside ``st`` (a road, junction or interchange) for: it runs in under
+    them, or lies closer than ``ROAD_CELLS`` allow."""
+    x0, y0, x1, y1 = st.bounds()
+    out = []
+    for s in t.stamps:
+        if isinstance(s, _BesideRoads):
+            b = s.bounds()
+            if b[0] <= x1 and b[2] >= x0 and b[1] <= y1 and b[3] >= y0 and s._meets(st, t.step):
+                out.append(s)
+    return out
+
+
+def _two_ways(a, b, c, d, u, v):
+    """A cell with corner heights a (0, 0), b (1, 0), c (0, 1), d (1, 1) at (u, v), cut in two triangles either way."""
+    one = np.where(u >= v, a + (b - a) * u + (d - b) * v, a + (d - c) * u + (c - a) * v)
+    two = np.where(u + v <= 1.0, a + (b - a) * u + (c - a) * v, d + (c - d) * (1.0 - u) + (b - d) * (1.0 - v))
+    return one, two
+
+
+def over_ground(t, st, m) -> float:
+    """Where a building or yard leaves no room for a bank (``_by``), the drawn road ``m`` (``roads.mesh`` /
+    ``road_junctions.mesh``; its ``co`` is changed) is lifted just as far as the ground as drawn comes nearer than
+    ``ROAD_OVER`` under it – millimetres to a few centimetres. What the ground does there without them (a kerb's step in
+    a cell) is not counted. Returns the furthest lift (m)."""
+    if m is None or st.KIND not in ("road", "junction"):
+        return 0.0
+    by = _by(t, st)
+    if not by:
+        return 0.0
+    from . import roads as R
+    co = np.array(m["co"], float)
+    n = int(m.get("ribbon", len(co)))
+    ids = tuple(s.id for s in by)
+    boxes = [s.bounds() for s in by]
+    near = np.zeros(len(co), bool)
+    for b in boxes:
+        near |= (co[:, 0] >= b[0] - 2.0) & (co[:, 0] <= b[2] + 2.0) & (co[:, 1] >= b[1] - 2.0) & (co[:, 1] <= b[3] + 2.0)
+    near[n:] = False
+    if not near.any():
+        return 0.0
+    was = co[:, 2].copy()                                               # the road as it would lie without them
+    x, y = co[near, 0], co[near, 1]
+    was[near] -= t.height_fine(x, y) - _ground(t, x, y, skip=ids)
+    x0, x1, y0, y1 = x.min(), x.max(), y.min(), y.max()
+    win = t.window(x0, y0, x1, y1, pad=2)
+    if win is None:
+        return 0.0
+    X, Y = t.grid(win)
+    top, bare = t.h[win].astype(float), _ground(t, X, Y, skip=ids)
+    ox, oy = X[0, 0], Y[0, 0]
+    hide = np.zeros((X.shape[0] - 1, X.shape[1] - 1), bool)             # (a ground face under the road is not drawn)
+    rds, cut = R.roads(t), t.win_rect(win)
+    for tx, ty in t._tiles_of(win):
+        rows, cols = t.tile_window(tx, ty)
+        r0, r1 = max(rows.start, win[0].start), min(rows.stop, win[0].stop) - 1
+        c0, c1 = max(cols.start, win[1].start), min(cols.stop, win[1].stop) - 1
+        if r1 > r0 and c1 > c0:
+            h = R.hidden_faces(t, [r for r in rds if r.meets(cut)], tx, ty)
+            hide[r0 - win[0].start:r1 - win[0].start, c0 - win[1].start:c1 - win[1].start] = \
+                h[r0 - rows.start:r1 - rows.start, c0 - cols.start:c1 - cols.start]
+
+    def over(px, py, one, two, H):
+        fx = np.clip((px - ox) / t.step, 0.0, X.shape[1] - 1.000001)
+        fy = np.clip((py - oy) / t.step, 0.0, X.shape[0] - 1.000001)
+        i, j = fx.astype(int), fy.astype(int)
+        g = np.maximum(*_two_ways(H[j, i], H[j, i + 1], H[j + 1, i], H[j + 1, i + 1], fx - i, fy - j))
+        return np.where(hide[j, i], -1.0, g + ROAD_OVER - np.minimum(one, two))
+
+    lift = np.zeros(len(co))
+    q = np.linspace(0.02, 0.98, ROAD_LOOKS)
+    U, V = (k.ravel() for k in np.meshgrid(q, q))
+    for name, mat in (("faces", "mat"), ("tris", "tri_mat")):
+        F = np.asarray(m.get(name, np.zeros((0, 4 if name == "faces" else 3))), np.int64)
+        if not len(F):
+            continue
+        on = near[F].any(1) & (F.max(1) < n)
+        if st.KIND == "junction" and name == "tris":
+            on &= np.asarray(m[mat]) != R.J.L.MAT_PAINT                  # (signs, lamps, shrubs)
+        P = co[F][..., :2]
+        e = P[:, 1:] - P[:, :1]
+        flat = np.max([np.abs(e[:, i, 0] * e[:, i + 1, 1] - e[:, i, 1] * e[:, i + 1, 0]) for i in range(e.shape[1] - 1)], 0)
+        F = F[on & (flat > 0.01 * np.sqrt((e * e).sum(2)).max(1))]      # (a kerb's face or lip: under 1 cm wide from above)
+        if not len(F):
+            continue
+        k = slice(None) if name == "faces" else U + V <= 1.0
+        u, v = U[k], V[k]
+        w = np.stack([(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v] if name == "faces" else [1.0 - u - v, u, v])
+        px, py = co[F, 0] @ w, co[F, 1] @ w
+        need = []
+        for z, H in ((co[:, 2], top), (was, bare)):
+            one, two = ((z[F] @ w,) * 2 if name == "tris" else
+                        _two_ways(*(z[F[:, c]][:, None] for c in (0, 1, 3, 2)), u[None, :], v[None, :]))
+            need.append(over(px, py, one, two, H))
+        e = np.where(need[1] > 0.002, need[0] - need[1], need[0])
+        e = np.where(e > 5e-4, e, 0.0).max(1)
+        np.maximum.at(lift, F.ravel(), np.repeat(e, F.shape[1]))
+    if not lift.any():
+        return 0.0
+    _k, at = np.unique(np.round(co[:, :2] / 0.02).astype(np.int64), axis=0, return_inverse=True)
+    most = np.zeros(int(at.max()) + 1)                                   # (a kerb's foot and top go up together)
+    np.maximum.at(most, at.ravel(), lift)
+    co[:n, 2] += most[at.ravel()][:n]
+    m["co"] = co
+    return float(lift.max())
+
+
+def road_words(t, names=None) -> list:
+    """[(building's or yard's stamp id, road's, junction's or interchange's id, sentence)]: where a road and a building or
+    yard lie so that the ground cannot do right by both, and what to do. ``names``: {stamp id: "the Store"}."""
+    names = names or {}
+    out = []
+    room = 2.0 * ROAD_CELLS * t.step
+    for st in t.stamps:
+        if st.KIND not in ROAD_KINDS:
+            continue
+        for s in _by(t, st):
+            x0, y0, x1, y1 = s.bounds()
+            cell = max(0.25, math.sqrt((x1 - x0) * (y1 - y0) / 250000.0))
+            X, Y = np.meshgrid(np.arange(x0, x1 + cell, cell), np.arange(y0, y1 + cell, cell))
+            own = s._own(X, Y)
+            m = own <= room
+            X, Y, own = X[m], Y[m], own[m]
+            on = _off_road(st, X, Y, 1.0) <= 0.0
+            if not on.any():
+                continue                                                # (they only just come near each other)
+            X, Y, own = X[on], Y[on], own[on]
+            who = names.get(s.id, f"'{s.id}'")
+            Who = who[:1].upper() + who[1:]
+            if s.KIND == "yard":
+                long = float((own <= 0.0).sum()) * cell * cell / (2.0 * st.edge if st.KIND == "road" else 6.0)
+                if s.slab and long > YARD_HIDES:
+                    out.append((s.id, st.id, f"{Who} lies over {st.id}: about {long:.0f} m of the road is hidden under it – end "
+                                             "the road at the yard, or draw the yard beside it."))
+                    continue
+            else:
+                wall = np.maximum(poly_dist(X, Y, s.polys) - (s.strip - GRAVEL), 0.0)
+                if (wall <= 0.0).any():
+                    out.append((s.id, st.id, f"{st.id} runs on under {who}: move the road or the building."))
+                    continue
+                if (own <= 0.0).any():
+                    out.append((s.id, st.id, f"The paved strip before a door of {who} lies on {st.id}: move the building "
+                                             "further away, or put that door in another wall."))
+                    continue
+            i = int(np.argmin(own))
+            if own[i] <= 0.0:
+                continue                                                # (a road that ends in a yard: as it should be)
+            up = float((s.z(X[i], Y[i]) if s.KIND == "yard" else s.z) - _ground(t, X[i:i + 1], Y[i:i + 1], skip=(s.id,))[0])
+            if abs(up) > ROAD_STEP:
+                out.append((s.id, st.id, f"{Who} lies {f'{own[i]:.1f} m from' if own[i] >= 0.05 else 'right against'} {st.id} and its ground {abs(up):.2f} m "
+                                         f"{'above' if up > 0 else 'below'} it: no room for a bank, so the road tilts there. Move "
+                                         f"it {room - own[i] + 0.05:.1f} m further away, or bring it to the road's height."))
+    return out
+
+
 # -------------------------------------------------------------------------------------------- fitting to the ground
 
 def _ground(t: T.Terrain, X, Y, skip=()):
@@ -533,8 +938,14 @@ def _ground(t: T.Terrain, X, Y, skip=()):
     X = np.asarray(X, float)
     Y = np.asarray(Y, float)
     H = t._bilinear(t.base, X, Y).astype(np.float64)
+    if not H.size:
+        return H
+    x0, x1, y0, y1 = float(X.min()), float(X.max()), float(Y.min()), float(Y.max())
     for s in sorted(t.stamps, key=lambda s: s.order):
-        if s.id not in skip:
+        if s.id in skip:
+            continue
+        b = s.bounds()                                                  # (outside them a stamp changes nothing)
+        if b[2] >= x0 and b[0] <= x1 and b[3] >= y0 and b[1] <= y1:
             H = s.shape(X, Y, H)
     return H
 

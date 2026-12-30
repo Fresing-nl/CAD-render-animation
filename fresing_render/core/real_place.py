@@ -886,6 +886,8 @@ class _Maker:
         for why, n in self.hs.dropped.items():
             self.leave(f"buildings {why}", n)
         self.t.stamps += self.hs.stamps
+        for st in self.hs.stamps:
+            st.on_ground(self.t)                            # task 0834i: they leave the roads' own strip alone
 
     def levels(self) -> None:
         """Each building's floor: the ground under it; beside a street the street's own height; a row of houses that touch

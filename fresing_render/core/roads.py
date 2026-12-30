@@ -215,6 +215,9 @@ class Road(T.Stamp):
         return 30.0 + 0.1 * self.tier
 
     def line(self) -> C.Line:
+        same = getattr(self, "_same", None)                      # task 0834i: the very same points, a town asks 20,000 times
+        if same is not None and same[0] is self.points and same[1] is self.dirs and same[2] is self._key:
+            return self._line
         key = tuple(tuple(float(v) for v in p) for p in self.points)
         d0, d1 = (tuple(d[:2]) or None for d in self.dirs)
         if d0 or d1:
@@ -222,6 +225,8 @@ class Road(T.Stamp):
         if self._key != key:
             self._line = C.Line(key[:len(self.points)], DENSE, start_dir=d0, end_dir=d1)
             self._key = key
+        fixed = all(type(q) is tuple and all(type(p) is tuple for p in q) for q in (self.points, self.dirs))
+        self._same = (self.points, self.dirs, self._key) if fixed else None      # (a list may change in place)
         return self._line
 
     @property

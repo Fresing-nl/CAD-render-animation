@@ -31,6 +31,7 @@ from ..core import terrain as T
 from ..core import units
 from ..core import workshop as W
 from ..core import workshop_site as S
+from ..core.words import plural
 from . import build
 from . import machine_floor as MF
 from . import maker_workshop as MW
@@ -38,6 +39,8 @@ from . import maker_workshop as MW
 TIMES: dict = {}                    # the last sync's / change's times (s) – tests and the PC check read them
 PENDING = [False]                   # a sync was skipped while a corner was dragged (``maker_cranes.HOLD``)
 _BEFORE: list = []                  # task 0834c: [the buildings a machine stood in when that drag began]
+ROAD_LINES = 4                  # the page names this many places where a road and a building meet, then how many more
+_ROADS: dict = {}               # ``road_words`` as last worked out
 _KEPT: dict = {"ws": None, "buildings": [], "forms": {}}      # the buildings of the workshop read last (every redraw asks)
 FIT_WORDS: dict = {}                # {building's stamp id: the last Fit's words} – the page's line under the level
 
@@ -619,6 +622,20 @@ def yard_words(y) -> str:
     return f"slopes {g:.1f} %" if g >= 0.05 else "level"
 
 
+def road_words(scene) -> list:
+    """Task 0834i: where a road and a building or yard are in each other's way (``core/workshop_site.road_words``), worked
+    out once per change of the ground – this page and the road's ask it at every redraw."""
+    t = terrain(scene)
+    if t is None:
+        return []
+    names = {b.stamp_id: f"the {b.name}" for b in buildings(scene)}
+    names.update((f"yard {y['id']}", yard_name(y)) for y in yards(scene))
+    key = (id(t), t.version, tuple(sorted(names.items())))
+    if _ROADS.get("key") != key:
+        _ROADS.update(key=key, words=S.road_words(t, names))
+    return _ROADS["words"]
+
+
 def problems(scene) -> list:
     """What is wrong or odd on the site, in plain sentences: the workshop's own problems about its buildings' levels
     and yards, what a building stands on, buildings that stand in each other."""
@@ -656,6 +673,13 @@ def problems(scene) -> list:
             w = M.stands_on(t, ws, b)
             if w:
                 out.append(w)
+    if t is not None:
+        lines = list(dict.fromkeys(w for _s, _r, w in road_words(scene)))
+        out += lines[:ROAD_LINES]                       # (a real village has a house at the kerb every few metres)
+        if len(lines) > ROAD_LINES:
+            n = len(lines) - ROAD_LINES
+            out.append(f"{plural(n, 'more place')} where a road and a building or yard are in each other's way: pick a road, "
+                       "step 6 Roads says its own.")
     _KEPT.update(problems_key=key, problems=out)
     return out
 
@@ -741,6 +765,7 @@ def forget(*_args) -> None:
     PENDING[0] = False
     _BEFORE.clear()
     MF.forget()
+    _ROADS.clear()
     _KEPT.clear()
     _KEPT.update(ws=None, buildings=[], forms={})
     FIT_WORDS.clear()
