@@ -182,6 +182,18 @@ Roughing covers the whole block. Manual 5 rpm and 2 mm/min now give S5 and F2, w
 
 Linux, Blender 5.2.3. 56 toolpath and CNC checks passed, including 100 seeded random box pairs with varied sizes and directions, all four roughers and three finishing kinds. Read-back sweeps against solid boxes, disjoint bounds then Manifold intersections, found no rapid cut or part intrusion above 1e-8 mm³. Curved CAD test within its existing 0.01 mm limit. Guide built and precheck passed. No physical cuts or Windows test locally. Codex GPT-6, requested GPT-6.3 Astra · High. Exact picker settings unavailable. High suits the risk. No subagents.
 
+## Report 0989
+
+Reproduced the first three of 0977g on 966c1120a. Nine regression cases failed before the fixes.
+
+- A 67,500,045-byte DXF replaced a readable 20 × 15 m workshop and the reader then refused it. Now the save refuses it and the old file stays byte for byte. Checked the same limits on JSON, picture and plan lines, and a plan exactly at the limit. The writer and reader also agree on valid plan names.
+- Used the warning option to keep existing road shapes. The adjacent pins gave 1.04265 m at point 2 with no warning. Now it says 1.04 m against 1.00 m requested, also after reload. The same 2 cm tolerance applies with or without a crossing.
+- The 1 m warehouse drew at 1.8 m. A changed height now counts as an estimate and gives both heights, including tanks and the upper limit. Normal rounding keeps the map source (10 ft and 3.048 m).
+
+Linux, Blender 5.2.3. 551 passed across roads, workshop presets, real place and the new cases. Guide rebuilt and checked. Precheck passed. Two [full run] pushes. Run 52602116954 caught the missing wall limit explanation for a tall house in Linux suite 101. Restored that detail alongside the total height. All 173 tests in that group and 312 Places and map tests passed locally after the change. GPT-6, actual picker variant and effort unavailable. The requested Medium fit.
+
+**0989 after 0629e (1009 point 1).** Merged main 421334144. All roads read the pins in one pass. Two tests failed first with the old advice. The warning now names the crossing or roundabout, the bridge (6.90 m drawn for 12.00 m requested), or tells you to separate the pins. Checked the last sentence again after reload. Linux with bpy 5.2.3, 673 passed across roads, workshop presets, real place and 0989. One undo test skipped for lack of the Blender 5.2.3 executable. The list tool flagged two crane sets. Both matched a fresh build of untouched main here after the tool’s rounding check, so the saved lists stay as on main. One further [full run] requested for the merge. GPT-6, picker variant and effort unavailable. Medium suited the work.
+
 ## Report 0987a
 
 Reproduced all four on 200ee0c55. Six cases failed first, including PRIVATE-42 with Labels off and on, and an unrelated zip both below and above the packing limit.
@@ -193,3 +205,113 @@ Reproduced all four on 200ee0c55. Six cases failed first, including PRIVATE-42 w
 Linux, Blender 5.2.3. 99 passed, one browser test skipped then passed with the same camera assertions in installed Chromium serving the page in memory. All 24 customer tests passed again after the last zip guard. Guide built and checked, precheck passed. Two [full run] pushes. Run 52587236877 found a stale PC check fingerprint in Linux suite 90. Regeneration changed just web3d_film and both split tests passed locally. GPT-6, actual picker variant and effort unavailable. The requested Medium fit.
 
 The stock PC check timed out starting Chromium. With a local Playwright launcher in its place the Film PC check passed (126 frames, worst 2.17 mm and 0.020°). No launcher changes committed.
+
+## Report 0986 – Vehicles keep their links
+
+Built on main 6d41808c2 with 0884m 2e2a1f983 as instructed. Repeated all seven of 0975c and all five additions before fixing them. Regression cases failed first on that combined tree.
+
+- Coupling now uses Blender's animation copy. At frame 11 the strip gave 2.5 before coupling and 5 afterwards, now 2.5 both times. The nine trailer meshes follow the visibility keys both ways. Change names disappearing parts used by drivers and camera focus before the second press.
+- A refused change deleted a keyed beacon and moved its cargo to the truck. A successful edit with the same shape did it too. Only rebuilt shapes need new lights. Swapping the trailer keeps the truck's rig and Soft tyres.
+- The separate coupling now refuses the same 32.9 t on a 12.5 t fifth wheel as the page, before replacing either vehicle. The long flat pair needs 7.66 m inside the 25 m circle, 46 cm too much. The king pin rule is stated separately. The step bed needs about 7.525 m.
+- How deep now checks the evaluated surface, including faces and placement. Lowering two vertices without moving the bounds left 4.384 m on screen instead of 3.871 m. The fresh and cached answers now agree in both directions. The keyed side ramp stays at 5.498 m at frame 10 after raising the deck, formerly 4.498 m.
+- Checked the routes for writing on both sides. Vehicle logos and ship names reverse the horizontal axis with the side. Train strips use the outward normal and painted markings use the side. Found the reflected bus signs and numbers in the actual instances and also in the page preview. Tested F on a city bus and a left-traffic coach. No exhaustive pixel comparison.
+- Two files called their logo Sample. Copy B took A's 101 px picture, now it keeps B's 60 px picture regardless of load order. File choices carry their own picture in memory. The project format is unchanged. The bus page test releases its registration and the next test can register again.
+
+Beyond the original fix rows, vehicle_sets.py controls light replacement, vehicle_trains.py keeps the rigs, combination.py measures the ring and trailer_space.py shares the load check. picture.py also instances signs. ops_vehicles.py and vehicle_marks.py pass the selected picture to previews and train markings. Updated the Vehicles guide, What's new and tests. Left vehicle_loads.py to 0999b.
+
+Linux, Blender 5.2.3. 52 distinct pytest cases passed across the focused runs, including the 100 water poses, the original registration order, the two buses, and repeated changes of a pair. Guide built and checked, local precheck passed. The original full run 52635323150 passed. No local Windows or GPU check. Codex GPT-6, assigned GPT-6.3 Astra · Medium. The exact picker settings are unavailable here. Medium suited the work. No subagents.
+
+### 30 December – 1009 point 2
+
+Merged main da0128772. Both the size check and the preview use the turned pieces, including their matrices. Kept all reports. The list tool regenerated the lists and flagged only the 11 crane curves in the two sets already documented in 0985. Checked the rest of the dump against main and kept main's fixture.
+
+Repeated the lead's logo case. Repainting replaced the 60 × 33 picture with 573 × 281 lettering. Change now reuses the picture packed on that vehicle while the kit stays the same. Tested save, reopen, repaint, change axles and explicitly select two files with the same kit name. The chosen pictures came back at 101 and 60 px. Ten distinct local tests passed, including both bus instances, the page preview and train logos. Guide and local precheck passed.
+
+One post-merge full run [52666708140](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52666708140) on defa1c788. 157 jobs passed. The only test failure was [r44](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52666708140/job/162990156010), the unrelated lifting-gear canvas timing at 190 nodes (157.6 ms, limit 150 ms). The verdict failed with it. GitHub refused the single-job retry and returned HTTP 403 for Re-run failed jobs. The lead needs to retry r44 on this run before queueing.
+
+### 0987b – The queue keeps what was queued
+
+Started at 1000h, b57a02e31. GPT-6 Codex, requested GPT-6.3 Astra · Medium. The exact picker
+settings are unavailable. Medium suited the brief. No subagents.
+
+- Repeated all six of 0977f. The two pictures both used 85 mm and both paints came out blue.
+  After saving and reopening the queue copy, the renderer now sees 35 and 85 mm and the red and
+  blue shaders in order, also for paint on a built film. The ordinary camera stays editable. The
+  queue removes its hidden copy with the job. Zooming from 35 to 120 mm now measures again.
+- The 72 frames at 6–9 s still counted after shortening a 10 s film. Tried 2 s and 8 s. Neither
+  the film nor its Time test will render a shortened substitute. The row tells you to choose
+  the piece again, even with a time still in the cache.
+- Lift disappeared at frame 13 though it was on screen through 36. We now cut the finished
+  caption times to the piece. A one-frame Time test missed Boom and could also miss a caption.
+  Both now appear. The row warns when PNG frames leave labels and weld symbols out.
+- 0977a. The 11-frame piece visited all 500 frames for labels. Now it visits 51–61 at their
+  original times. The closed ground at frame 1 already worked. A real queue render now checks
+  the still against the first and last film pictures. The slide instructions already say to
+  Shift+click the moving subassemblies and avoid the top row in 060-cables.md.
+- 0998b 4. At frame 266 the changed trolley route went through silently. The saved view now
+  remembers a digest of its film's drive steps. A change warns in progress and on the row.
+  The drive can still move the part. Older views have no digest to compare.
+- Other files needed were quick_look.py, which shared the caption and label calculations,
+  and the queue and Time test guides (120-queue.md and 150-queue-time-test.md) for what the
+  user sees. The compatibility inventory records the derived drive check. No version change.
+
+**30 Dec.** The 12 new regression cases failed before their fixes. The wider queue, film,
+Quick look, label and video checks passed locally (114 in the largest group). Run 52665946870
+also exercised the original 1000h panel and failed in renderserver. Merged the corrected
+1000h at 3e7db330e. The other failure was in the simulated PNG renderer for pacing. Repeated
+all four failures locally. The fixture has no add-on settings and now supplies the answer
+that there are no labels. The nine pacing checks and both label cases then passed.
+
+Linux, bpy 5.2.3 CPU. After the merge, 33 queue, ground, compatibility and panel checks passed.
+Precheck and all 24 guide checks passed, including Chromium with the HTML loaded in memory.
+No missing tooltips. No local Windows or GPU check. One replacement full run authorized after
+the failed checkpoint.
+
+**Run 52669209052 on 252c0848f.** The panel and pacing checks passed. 157 jobs passed.
+GitHub stopped Linux test suite 49 after 19 minutes and cancelled the run. Ran all 32 files
+locally in separate processes. 595 cases passed. Two undo tests for loops and deck cranes
+skipped because the local standalone Blender is 4.3.2 and only the Python module is 5.2.3.
+GitHub refused the job retry with HTTP 403. The lead needs to retry
+[only suite 49 and its verdict](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52669209052/job/163001856799).
+
+## Report 0990b – every picture before deletion
+
+**Repeated before the fix.** Started at d63cecd9d with 0966 (7f43d834a) merged as directed. The regression
+tests failed there. With the range note gone, the queue said Saved with no frames (0975b 9). With frame 1
+unreadable on the server and frame 6 in its place here, the six-frame Blender crane also said Saved (10).
+A directory in place of a PNG and an edit of the same size both fooled the old checks. Restart after a full
+disk lost the first job's remaining frames when the second finished (11). Receiving a stamp removed 9876
+even through a folder link (3). Both extra spellings of img0002.png went along (12), as did frame 765 from
+the superseded folder for a request for 1–2 (0998b 1).
+
+**What changed.** The PC reads the results back and returns their names and SHA-256 checksums together.
+The server checks the settled run against them, saves the receipt before deletion and checks any leftovers
+again after a restart. A bare delete, age, a missing list and a newer run cannot authorize deletion.
+The PC remembers a failed delivery across restarts. A late mismatch also clears the Saved fallback the panel
+reads. The old random test exposed a timing gap between listing a film and listing its files. We now take
+one snapshot and test the exact ordering that failed.
+
+Only the rendering card knows the built film's range. It asks for missing numbers after checking the film.
+The PC checks the stamp and any previous receipt, skips links and sends each matching frame once. If the PC
+is away the card goes on rendering after eight seconds without a delivery. Conflicting pictures stay under
+Earlier files, with the path in the job. A numbered texture now keeps Blender's padding.
+
+**Use together.** Update both PC and server. An unconfirmed run can now use space beyond seven days.
+The guide and both copies of COMPANY-USE.md needed the new retention and transfer rules. No other app files
+outside the brief changed. No subagents. Codex GPT-6. The requested GPT-6.3 Astra · High fits the risk of
+losing pictures across two processes. The exact picker variant and effort were unavailable.
+
+**Checks.** All 261 render server, panel and notice cases passed across the area run and focused reruns,
+including the six-frame crane, the original 100 random faults and the new 100 interrupted films. In the new
+test each film loses the sender or receiver at a seeded instant. Fifty get a full PC disk and fifty an unreadable
+server picture. On the last run 42 arrived complete with the expected bytes and video. The server kept the
+other 58 with the reason in the job (33 full disks, 25 unreadable pictures). The test now waits for the
+published run, since the server renames its temporary folder. A separate failing test caught a change of
+project while sending earlier frames. The PC now checks the stamp again before each upload.
+
+The guide, About and library tests passed (74). Built the guide and checked it in headless Chromium using
+the generated HTML in memory because this computer blocks local file URLs. The guide still warns about its
+size and one search ranking. Tested on Linux with Blender 5.2.3 on CPU. Windows and GPU were not tried here.
+The stamp check and local full precheck passed. This environment permits Git access to the repository but
+blocks the GitHub API, including the release list and Actions results. One `[full run]` requested on
+`task/0990b-server-every-picture`. Lead to check that run is green before queueing.

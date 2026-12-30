@@ -49,7 +49,7 @@ The white surf band on the bottom of a slot dug below sea level on dry sand (087
 ## Report (filled in by the chat that did the task)
 
 **Built; the owner's OK on both clips (29 Dec); the three points of "Seventh part" are in; sent back by train 0.2.729 for one test, mended; `main` 0.2.729 merged in,
-its `[full run]` is going, then: queue.** The clips lie in the private repository `Fresing-nl/fresing-render-clips`, folder `0925/`.
+its `[full run]` 52668794552 (274e1ac8) is green, queued.** The clips lie in the private repository `Fresing-nl/fresing-render-clips`, folder `0925/`.
 
 **The three points of "Seventh part" (29 Dec)**
 
@@ -131,6 +131,13 @@ is planned at 6.3), the self-test had 2.7 min left; the uninstall errors in it f
 speed limits: `test_rail_net` (2.24 s of 2.0; green when run again) and `test_tour_go_2::test_the_tour_builds_every_project[1]` (117, 114 and 136 s of 114, three goes).
 Not this task: the same eleven sets built side by side on the web machine take 63.9 s with 0925 and 64.2 s without. So no fourth go: `main` 0.2.729 deals the sets
 into other groups (0629e's new set); merged in, one new full run.
+
+**52663978572** (ad7b5797, on 0.2.729): the tour's limit held; one job (suite 43) stopped at its 19 minutes, `test_tour_go_5` alone took 12.8.
+Looked at before running it again: a slow machine, but **the set "ground_cut" in it did take longer with 0925: 19.6 s against 8.3 s** (web machine). The first
+switching on makes the cut's node tree, and 0925 had doubled it (the same steps made again and again; each new node costs more in a bigger tree). Now every step is made
+once: 1,370 -> 709 nodes, the set 8.1 s. The shapes are the same to the last bit (tour film and under-water film, three pictures each, every cut object).
+A test counts the nodes.
+A small rendered picture under water is the same to the pixel before and after. **52668794552** (274e1ac8, this mend): green in its first go.
 
 **For the lead, the tour's build limit:** the test takes clock seconds while four test programs share the machine. `multi_window` (9 - 16 s) and
 `workshop_crane` have no line in `tests/data/tour_set_seconds.json`; `crane_setup` (5.3 written, 7 - 14 taken) and `lifting_mixed` (6.0, 15) take more than theirs. Which sets come

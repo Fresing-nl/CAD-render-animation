@@ -221,6 +221,11 @@ def draw_view() -> None:
         ops_maker_roads.draw_map(scene)
     except Exception:  # noqa: BLE001 - the map never breaks over its roads
         pass
+    try:                                          # task 0904c: the railway tracks
+        from . import ops_maker_rails
+        ops_maker_rails.draw_map(scene)
+    except Exception:  # noqa: BLE001 - nor over its tracks
+        pass
     try:                                          # task 0628c: the plants as dots in their layer's colour
         from . import ops_maker_scatter
         ops_maker_scatter.draw_dots(scene)

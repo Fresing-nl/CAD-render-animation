@@ -16,6 +16,7 @@ and the dimension line."""
 
 from __future__ import annotations
 
+import functools
 import json
 
 import bpy
@@ -41,8 +42,29 @@ LIP = 0.012                        # m: water is cut this far before the soil
 
 # ---------------------------------------------------------------------------------------------------- node helpers
 
+def _once(make):
+    """The same step with the same inputs is one node, however often it is asked for: a field's node may feed any number of others.
+    (Every new node costs Blender more the bigger the tree is: made anew each time, switching the look in on took 17 s instead of 6.)"""
+    def key(v):
+        return ("socket", v.as_pointer()) if isinstance(v, bpy.types.NodeSocket) else tuple(map(key, v)) if isinstance(v, (tuple, list)) else (type(v), v)
+
+    @functools.wraps(make)
+    def asked(self, *args, **more):
+        what = (make.__name__, tuple(map(key, args)), tuple((k, key(v)) for k, v in sorted(more.items())))
+        if what not in self.made:
+            self.made[what] = make(self, *args, **more)
+        return self.made[what]
+    return asked
+
+
 class B(GL.Nodes):
-    """More of the small helpers: every call makes a node and gives its output."""
+    """More of the small helpers: every call gives a node's output (what is only worked out from its inputs is made once)."""
+
+    def __init__(self, tree):
+        super().__init__(tree)
+        self.made: dict = {}             # (lives as long as the tree is being written)
+
+    math, vec = _once(GL.Nodes.math), _once(GL.Nodes.vec)
 
     def node(self, kind, out=0, _at=None, **values):
         """A node with inputs by name (spaces as ``_``); capital keys are its settings (``DOMAIN="EDGE"``)."""
@@ -57,17 +79,20 @@ class B(GL.Nodes):
                 self.put(sock, v)
         return n if out is None else next((o for o in n.outputs if o.name == out), None) if isinstance(out, str) else n.outputs[out]
 
+    @_once
     def xyz(self, x=0.0, y=0.0, z=0.0):
         n = self.new("ShaderNodeCombineXYZ")
         for i, v in enumerate((x, y, z)):
             self.put(n.inputs[i], v)
         return n.outputs[0]
 
+    @_once
     def parts(self, v) -> tuple:
         n = self.new("ShaderNodeSeparateXYZ")
         self.links.new(v, n.inputs[0])
         return tuple(n.outputs[:3])
 
+    @_once
     def named(self, name, kind="FLOAT"):
         n = self.new("GeometryNodeInputNamedAttribute", 600)
         n.data_type = kind
@@ -84,6 +109,7 @@ class B(GL.Nodes):
         self.put(n.inputs["Value"], value)
         return n.outputs[0]
 
+    @_once
     def sample(self, geo, value, index, kind="FLOAT", domain="POINT"):
         n = self.new("GeometryNodeSampleIndex", -300)
         n.data_type, n.domain, n.clamp = kind, domain, True
@@ -101,6 +127,7 @@ class B(GL.Nodes):
                 self.put(n.inputs[name], v)
         return n.outputs[0]
 
+    @_once
     def on(self, value, domain, kind="FLOAT"):
         n = self.new("GeometryNodeFieldOnDomain")
         n.data_type, n.domain = kind, domain
@@ -132,6 +159,7 @@ class B(GL.Nodes):
         self.put(n.inputs["Object"], ob)
         return n
 
+    @_once
     def moved(self, v, matrix):
         n = self.new("FunctionNodeTransformPoint")
         self.put(n.inputs[0], v)
@@ -144,6 +172,7 @@ class Read:
 
     def __init__(self, b: B, geo, evaluated: bool = True):
         self.b, self.geo = b, geo
+        self.made: dict = {}
         self._n: dict = {}
 
     def num(self, name):
@@ -160,6 +189,7 @@ class Read:
         """Which way the viewer is at metres ``s``, evened out (``core.ground_cut.fan``)."""
         return self.b.vec("NORMALIZE", self.b.xyz(self.row("gc_side_x", s), self.row("gc_side_y", s), 0.0))
 
+    @_once
     def _near(self, pos):
         """(piece, start, direction, towards the viewer, metres at its start) of the nearest piece of the line."""
         b = self.b
@@ -492,8 +522,10 @@ def _open(b: B, gi):
     big_ = b.math("SQRT", b.math("ABSOLUTE", b.math("MULTIPLY", kx, ky)))
     area = b.math("MULTIPLY", b.new("GeometryNodeInputMeshFaceArea").outputs[0], b.math("MULTIPLY", big_, big_))
 
+    position = b.new("GeometryNodeInputPosition").outputs[0]
+
     def world():
-        return b.moved(b.new("GeometryNodeInputPosition").outputs[0], me)
+        return b.moved(position, me)
     # is it anywhere near? (one sum for the whole object)
     box = b.new("GeometryNodeBoundBox")
     b.links.new(geo, box.inputs[0])

@@ -171,7 +171,8 @@ def change_all(scene, jobs: list) -> tuple:
 
 
 def _change_all(scene, jobs: list, ground, words: list) -> int:
-    n, fixed = 0, [r for r, sp in jobs if on_axles(r) and SP.shape_key(sp) != SP.shape_key(B.spec(r))]
+    n, relight = 0, []
+    fixed = [r for r, sp in jobs if on_axles(r) and SP.shape_key(sp) != SP.shape_key(B.spec(r))]
     if fixed:
         words.append(f"'{fixed[0].name}' is on its axles, with its joints: only its paint, dirt and lamps can be changed. For another "
                      "vehicle, remove it and add a new one")
@@ -180,12 +181,17 @@ def _change_all(scene, jobs: list, ground, words: list) -> int:
         vehicle_ahead.ensure([sp for r, sp in jobs if (r.type != "MESH") == parts], parts=parts)
     for root, sp in jobs:
         try:
-            turn_into(scene, root, sp, ground, last=False)
+            before = SP.shape_key(B.spec(root))
+            after = turn_into(scene, root, sp, ground, last=False)
+            # Only a rebuilt shape needs new lights. Refresh deletes the old
+            # objects, including their keys and links to things they carry.
+            if SP.shape_key(after) != before:
+                relight.append(root)
             n += 1
         except ValueError as exc:
             words.append(f"{root.name}: {exc}")
     B.tidy()
-    _lights(scene, [r for r, _sp in jobs])
+    _lights(scene, relight)
     return n
 
 

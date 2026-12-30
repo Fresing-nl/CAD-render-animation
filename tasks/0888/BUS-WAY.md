@@ -61,3 +61,14 @@ Worked example: `buses/coach_ends.py` (ends), `bus_parts/high.py` (sides of a hi
 ## What the owner wants on every type (28 Dec 2026)
 
 Everything that differs on real ones is a choice with a plain name; flaps and covers open, with something behind them. **It is built and works on every type; c and d only do the lines under "Choices and what opens" in `BUS-API.md`.** Draw your front, rear and sides; do not make these a second time.
+
+## Two decks and old ones (what was new, 0888d)
+
+Worked examples: `buses/double_coach_ends.py`, `double_city_ends.py` (two decks), `old_city_ends.py`, `old_coach_ends.py` (panes in rubber); sides in `bus_parts/decks.py` and `old_sides.py`; `REF-buses.md` part 7.
+
+- **Lay the outline over the photo before you look at details.** With the photo worked out as a camera, draw our outline into it: the measured heights were all right while the coach's face was one flat lean. The real one has a kink where the two screens meet.
+- **The skin must reach the roof's line in every piece**, corner glass too: `_double.closed` instead of `End.meet` when glass goes up to the roof. Look at the roof's edge straight from behind, and at the levels Normal and Traffic.
+- **Turned edges of glass only at Close-up** (`_double.rim`).
+- **Two decks cost twice:** the side panes, not the ends, eat the triangles. At Normal: frames with 4 points, corners with one step, no catches.
+- **An old bus is drawn by its frames**: rubber 30 mm wide round every pane, sheets that end at mouldings, rivets along the joints, a real step between bumper and body. The old one looks new until the paint is worn.
+- **Left-hand traffic mirrors the whole bus**; look once whether plate, sign and number still read.

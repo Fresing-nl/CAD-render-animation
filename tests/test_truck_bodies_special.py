@@ -15,16 +15,19 @@ from fresing_render.core.vehicles import kit, truck_frame as F  # noqa: E402
 from fresing_render.core.vehicles.bodies import cable_drums, car_transporter, recovery, road_works, winch, workshop  # noqa: E402
 from fresing_render.core.vehicles.modular import Values, values  # noqa: E402
 
-BODIES = ("tank_fuel", "tank_milk", "tank_water", "silo", "mixer", "concrete_pump", "refuse", "vacuum", "sweeper", "road_works", "gritter", "slide_bed", "heavy_recovery",
-          "car_transporter", "cherry_picker", "workshop", "cable_drums", "winch")
-THINGS = ("crash_cushion", "plough", "side_locker", "fuel_cabinet", "blower", "sweep_gear")
-WORK = {"work", "down", "tipped", "lift", "loading", "sweeping", "left", "right", "up", "open"}        # states a truck does not drive in
+BODIES = ("tank_fuel", "tank_milk", "tank_water", "silo", "mixer", "concrete_pump", "refuse", "vacuum", "sweeper", "road_works", "gritter", "slide_bed", "heavy_recovery", "tow_truck", "hot_box", "tar_sprayer", "road_marking",
+          "car_transporter", "cherry_picker", "workshop", "cable_drums", "winch",
+          "suction_dig", "glass_bank", "food_waste", "feed", "tank_gas", "refuse_side", "refuse_front", "refuse_crane", "refuse_drum")
+THINGS = ("crash_cushion", "plough", "side_locker", "fuel_cabinet", "blower", "sweep_gear", "marking_guns", "sight_arm")
+WORK = {"work", "down", "tipped", "lift", "loading", "sweeping", "left", "right", "up", "open", "legs", "over", "far", "back", "second", "tow", "side", "corners", "narrow", "grab", "dig", "suck", "tip"}        # states a truck does not drive in
+BOOM = {"cherry_picker", "heavy_recovery"}                     # with a boom: up to 120,000 from a hand's distance (tasks/0894)
 MOST = {"close": 80000, "near": 9000, "light": 900}
 FACTS = {"cab_roof": 2.615, "frame_z": .825, "tyre_r": .4, "gap": .1}
 
 
 def draw(m, own, L, level):
-    facts = {a: 0 for a in m.asks} | {k: x for k, x in {**FACTS, "bed": L, "length": L}.items() if k in m.asks}
+    said = F.SHELF.said                                                            # what a body's own file asks of the layout: its example
+    facts = {a: said[a].example if a in said else 0 for a in m.asks} | {k: x for k, x in {**FACTS, "bed": L, "length": L}.items() if k in m.asks}
     got = dict(values(m, own, facts)._got)
     if m.role == "body":
         got["length"] = L
@@ -52,8 +55,8 @@ def test_its_size_is_what_it_says(i):
             v, mo = draw(m, own, L, "near")
             a, b = span(mo)
             say = f"{i} {own} {L}"
-            assert -a[0] <= L + .32 and -a[0] >= L - .33, say                      # a step or a lamp may stand out behind, never a wall
-            assert b[0] <= (1.75 if i == "car_transporter" else .06), say
+            assert -a[0] <= L + max(.32, m.reach(v) if i == "gritter" else 0) and -a[0] >= L - .33, say                      # a step or a lamp may stand out behind, never a wall
+            assert b[0] <= {"car_transporter": 1.75, "cherry_picker": 1.75, "refuse_front": 3.6}.get(i, .06), say
             assert max(b[1], -a[1]) <= m.width(v) / 2 + .06, say
             assert m.width(v) <= 2.55 + 1e-6, say
             assert m.high(v) - .30 <= b[2] <= m.high(v) + .02, f"{say}: says {m.high(v):.2f}, is {b[2]:.2f}"
@@ -77,7 +80,7 @@ def test_every_state_is_drawn_whole_and_within_its_triangles(i):
             dark = {p.lamp.split(":")[0] for p in mo.parts if p.lamp} - {q.name for q in mo.lamps}
             assert not dark and all(":" in p.lamp for p in mo.parts if p.lamp), (i, own, dark)      # every lens knows its lamp
             assert not {q.name for q in mo.lamps} - {p.lamp.split(":")[0] for p in mo.parts if p.lamp}, (i, own, level)
-            most = MOST[level] if i in BODIES else {"close": 20000, "near": 1500, "light": 160}[level]
+            most = 120000 if i in BOOM and level == "close" else MOST[level] if i in BODIES else {"close": 20000, "near": 1500, "light": 160}[level]
             n = kit.triangles(kit.within(kit.light_only(mo.parts) if level == "light" else mo.parts, most))
             # a load on it, or what opens, may cost a little more than the body itself
             assert n <= most * (1.0 if level == "close" else 1.35), (i, own, level, n)
@@ -140,7 +143,9 @@ def test_what_belongs_together_is_asked_for():
     assert "silo" in V.why_not(sp, "left", "blower")
 
 
-LIKED = {"mixer"}                       # made again and found good by the owner (0894b): Random draws them
+LIKED = {"mixer", "tank_fuel", "tank_milk", "tank_water", "silo", "vacuum", "sweeper", "gritter", "suction_dig", "glass_bank", "food_waste", "feed", "tank_gas",
+         "refuse_side", "refuse_front", "refuse_crane", "refuse_drum",
+         "cherry_picker", "slide_bed", "heavy_recovery", "tow_truck", "road_works", "hot_box", "tar_sprayer", "road_marking"}                       # made again and found good by the owner (0894b, 0894e, 0894f): Random draws them
 
 
 def test_random_never_picks_them():

@@ -632,3 +632,102 @@ def test_every_part_that_moves_can_be_baked():
     r = bake.bake_piece(piece(sp), F.BUDGET, 0, True, ("near", "light"))
     for n in r["meta"]["doors"]:
         assert f"near:{n}" in r and math.isfinite(sum(r["meta"]["pivots"][n]))
+
+
+def lamp_box(lights="round", **hatch):
+    return town(body_length=3.8, body_look="posts", body_posts=3, body_lights=lights,
+                body_places=[["hatch", dict(wall="roof", at=.4, open=100, **hatch)], ["lamp", dict(wall="right", at=1.8)]])
+
+
+def clear_lamps(sp, m):
+    h = HALF[sp["body"]]
+    for i in V.board(sp).items:
+        if i.wall == "roof":
+            for p in m.parts:
+                if p.name == "INSIDE LAMP":
+                    x, y = flat(p.V, "roof", 0, h, 0)[:2]
+                    assert not hit((x.min(), x.max(), y.min(), y.max()), (i.at, i.end, i.up, i.top))
+    for p in m.parts:
+        if p.name == "WALL POST":
+            for q in m.parts:
+                if q.name in ("WORK LAMP", "LAMP BRACKET", "LAMP CABLE"):
+                    assert np.any(p.V.max(0) < q.V.min(0)) or np.any(q.V.max(0) < p.V.min(0))
+
+
+@pytest.mark.parametrize("lights, own", [("round", {}), ("strip", {"up": .1}), ("none", {})])
+def test_lamps_clear_of_hatch_and_posts(lights, own):
+    sp = lamp_box(lights, **own)
+    for level in ("close", "near"):
+        m = modular.model_of(piece(sp), level, False, F.BUDGET)
+        assert len([p for p in m.parts if p.name == "WALL POST"]) == 6
+        assert len([l for l in m.lamps if l.name.startswith("inside")]) == (0 if lights == "none" else 2)
+        clear_lamps(sp, m)
+        right = sorted(-p.V[:, 0].mean() for p in m.parts if p.name == "WALL POST" and p.V[0, 1] < 0)
+        assert right == pytest.approx([.98, 1.747, 2.8])
+        if lights == "round":
+            lamp = next(l for l in m.lamps if l.name == "inside_1")
+            assert np.linalg.norm(np.array(lamp.at[:2]) - [-.7, 0]) == pytest.approx(.426)
+
+
+@pytest.mark.parametrize("body,length", [("box", 3.8), ("reefer", 4.2), ("furniture", 4.8)])
+def test_sixteen_doors(body, length):
+    sp = town(body=body, body_length=length, body_places=[
+        ["door", dict(wall=w, at=d, up=u, wide=.5, high=1, open=100)]
+        for w in ("left", "right") for u in (0, 1.15) for d in (.3, 1, 1.7, 2.4)])
+    for level, limit in zip(("close", "near", "light"), F.BUDGET["body"]):
+        m = modular.model_of(piece(sp), level, False, F.BUDGET)
+        panels = [p for p in m.parts if p.name == "SIDE DOOR"]
+        assert len({p.node for p in panels}) == 16
+        if level == "close":
+            assert all(len(p.T) == 96 for p in panels)  # rounded leaves with their handle cut-outs
+        assert kit.triangles(m.parts) <= limit
+
+
+def test_say_when_there_is_no_room_for_lamps_or_posts():
+    with pytest.raises(ValueError, match="no room.*posts.*left"):
+        town(body_length=3.8, body_look="posts", body_posts=20, body_places=[
+            ["lamp", dict(wall="left", at=.3 + j * .7, wide=.6)] for j in range(4)])
+    with pytest.raises(ValueError, match="no room.*inside lamps"):
+        town(body_length=3.8, body_lights="strip", body_places=[
+            ["hatch", dict(wall="roof", at=.4 + j, high=1.2, up=u)] for j, u in enumerate((.01, .99))])
+
+
+def separate(groups):
+    """Between fittings, never within one assembly (the screws go into their own fittings)."""
+    seen = []
+    for group in groups:
+        for p in group:
+            for q in seen:
+                if np.all(p.V.max(0) > q.V.min(0)) and np.all(q.V.max(0) > p.V.min(0)):
+                    assert (kit.manifold(p) ^ kit.manifold(q)).volume() < 1e-10, (p.name, q.name)
+        seen.extend(group)
+
+
+@pytest.mark.parametrize("seed", range(300))
+def test_lamps_doors_and_lift(seed):
+    r = random.Random(seed)
+    body = r.choice(list(HALF))
+    sp = town(body=body, body_height=2.4, body_length=round(r.uniform(5, 7) * 20) / 20,
+              body_lights=r.choice(["round", "strip"]), body_places=[],
+              rear=["lamps", ["tail_lift", {"kind": r.choice(["doors", "under"])}]],
+              **(dict(body_look="posts", body_posts=r.randint(3, 12)) if body == "box" else {}))
+    for sort, wall, at, own in (
+            ("door", r.choice(["left", "right"]), r.uniform(.35, 2), dict(open=r.choice([30, 100]))),
+            ("lamp", r.choice(["left", "right"]), r.uniform(3.1, 4.4), dict(wide=r.uniform(.12, .4))),
+            ("hatch", "roof", r.uniform(.35, 3.8), dict(up=r.uniform(.1, 1.4), open=r.choice([30, 100])))):
+        sp = V.change(sp, body_places=V.board(sp).add(sort, wall, at=at, **own))
+    assert len(V.board(sp).items) == 3 and not V.problems(sp)
+    box = piece(sp)
+    lift = next(p for p in F.FRAME.layout(sp).pieces() if p.module.id == "tail_lift")
+    for j, level in enumerate(("close", "near", "light")):
+        m = modular.model_of(box, level, False, F.BUDGET)
+        clear_lamps(sp, m)
+        raised = modular.model_of(lift, level, False, F.BUDGET)
+        assert kit.triangles(m.parts) <= F.BUDGET["body"][j]
+        assert kit.triangles(raised.parts) <= F.BUDGET[lift.kind][j]
+        parts = modular.placed(m, box).parts
+        separate([[p for p in parts if p.node == "place1"],
+                  [p for p in parts if p.node == "place3"],
+                  [p for p in parts if p.name in ("WORK LAMP", "LAMP BRACKET", "LAMP CABLE")],
+                  [p for p in parts if p.name == "INSIDE LAMP"],
+                  modular.placed(raised, lift).parts])

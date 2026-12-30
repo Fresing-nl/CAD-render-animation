@@ -119,8 +119,15 @@ class Area:
             used = np.unique(q)
             to = np.full(k.size, -1, np.int64)
             to[used] = np.arange(len(used))
-            xy = np.stack([p.x0 + (used % (nx + 1)) * p.dx, p.y0 + (used // (nx + 1)) * p.dx], 1)
-            self._mesh = (used, xy, to[q].astype(np.int32))
+            xy, q = np.stack([p.x0 + (used % (nx + 1)) * p.dx, p.y0 + (used // (nx + 1)) * p.dx], 1), to[q]
+            if p.pieces:                                # (a fall draws its own water: task 0850a)
+                xy, q = MW.beside(p.pieces, xy, q)
+                if len(q):
+                    left, inv = np.unique(q, return_inverse=True)
+                    used, xy, q = used[left], xy[left], inv.reshape(-1, 4)
+                else:
+                    used, xy, q = used[:0], xy[:0], q[:0]
+            self._mesh = (used, xy, q.astype(np.int32))
         return self._mesh
 
 
@@ -915,7 +922,8 @@ def _lay(scene, rt, win, old) -> Area | None:
     body = wading.water(scene).body(win.body)
     kw = _choices(scene)
     sea = body.kind == "sea"                            # task 0874: held to the sea's own waves, by the processor
-    key = (win.rect, win.dx, tuple(kw.items()), (rt.first, wading.key(scene)) if sea else bool(rt.card))
+    pieces = () if sea else maker_water.cut_out(scene, win.body)
+    key = (win.rect, win.dx, tuple(kw.items()), (rt.first, wading.key(scene)) if sea else bool(rt.card), pieces)
     for a in old:
         if a.body is body and getattr(a, "key", None) == key:
             a.win = win
@@ -923,6 +931,7 @@ def _lay(scene, rt, win, old) -> Area | None:
     patch = wading.lay(scene, win, rt.first, **kw) if sea else \
         MW.lay(maker_terrain.current(scene), maker_water.water(scene), win.body, win.rect, win.dx,
                cls=G.CardPatch if rt.card else MW.Patch, **kw)
+    patch.leave(pieces)
     STATS["laid"] += 1
     for a in old:                                       # the same water, read again (an undo): its film stays
         if a.win.body == win.body and a.patch.key() == patch.key():
@@ -1118,6 +1127,8 @@ def plan(scene, read=None) -> None:
             rt.left.append(f"{P.title(win.body)}: only the {MOST_THINGS} largest of {len(win.parts)} parts move the water")
         a.things = ks
         areas.append(a)
+        if a.patch.cut:
+            rt.left.append(f"{P.title(win.body)}: at a waterfall, weir or rapid the water is its own and does not move round parts")
         rt.left += win.left
     for a in areas:
         _film(scene, a, rt, len(areas))

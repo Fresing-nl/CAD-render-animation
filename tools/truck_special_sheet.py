@@ -27,7 +27,12 @@ SUIT = {  # body: the truck it stands on, the paint
     "refuse": ("cab=day axles=6x2", (.62, .64, .63)), "vacuum": ("cab=day axles=6x2", (.03, .13, .30)), "sweeper": ("cab=day axles=4x2", (.70, .28, .01)),
     "road_works": ("cab=day axles=4x2", (.75, .30, .01)), "gritter": ("cab=day axles=4x4", (.75, .27, .01)), "slide_bed": ("cab=day axles=4x2", (.70, .50, .02)),
     "heavy_recovery": ("cab=day axles=8x4", (.70, .45, .01)), "car_transporter": ("design=truck_town cab=day axles=4x2", (.05, .16, .36)), "cherry_picker": ("cab=day axles=4x2", (.68, .69, .68)),
-    "workshop": ("cab=day axles=4x2", (.60, .06, .03)), "cable_drums": ("cab=day axles=6x4", (.02, .16, .09)), "winch": ("cab=day axles=4x4", (.62, .36, .02))}
+    "glass_bank": ("cab=day axles=6x2 crane=loader", (.02, .16, .36)), "refuse_side": ("cab=day axles=6x2", (.72, .73, .72)), "refuse_front": ("cab=day axles=6x4", (.02, .16, .09)),
+    "refuse_crane": ("cab=day axles=6x2 crane=loader", (.72, .73, .72)), "refuse_drum": ("cab=day axles=6x2", (.72, .73, .72)), "food_waste": ("design=truck_town cab=day axles=4x2", (.62, .64, .63)),
+    "feed": ("cab=day axles=6x2", (.70, .70, .68)), "tank_gas": ("cab=day axles=4x2", (.70, .71, .71)), "suction_dig": ("cab=day axles=6x4", (.80, .55, .02)),
+    "workshop": ("cab=day axles=4x2", (.60, .06, .03)), "cable_drums": ("cab=day axles=6x4", (.02, .16, .09)), "winch": ("cab=day axles=4x4", (.62, .36, .02)),
+    "hot_box": ("cab=day axles=4x2", (.75, .30, .01)), "tar_sprayer": ("cab=day axles=4x2", (.70, .70, .68)), "road_marking": ("cab=day axles=6x2", (.75, .75, .74)),
+    "tow_truck": ("cab=day axles=4x2", (.62, .06, .03))}
 
 THING = {"fuel_cabinet": "doors", "side_locker": "doors"}                  # which of its choices a word after ":" is
 
@@ -37,17 +42,21 @@ def spec(text):
     words = text.split()
     body, rest = words[0], [w for w in words[1:] if "=" in w and w[0] not in "@!"]
     truck = dict(w.split("=", 1) for w in SUIT.get(body, ("axles=6x2",))[0].split())
-    level, own = "near", {}
+    level, own, hang = "near", {}, {}
     for w in rest:
         k, x = w.split("=", 1)
         if k == "level":
             level = x
-        elif k in ("paint", "cabpaint", "as"):
+        elif k in ("cabpaint", "as", "ready") or k == "paint" and "," in x:            # (a body may have a choice called paint: paint=yellow)
             continue
-        elif k in ("cab", "axles", "height", "design", "permit", "crane", "front", "guards", "hubs", "rim", "tyre", "twins"):
+        elif k in ("cab", "axles", "height", "design", "permit", "crane", "guards", "hubs", "rim", "tyre", "twins"):
             truck[k] = x
-        elif k in ("left", "right", "rear"):                               # a thing in its state: rear=crash_cushion:down
-            truck[k] = [[q.split(":")[0], {f"{THING.get(q.split(':')[0], 'pose')}": q.split(":")[1]}] if ":" in q else q for q in x.split(",")]
+        elif k == "wheelbase":
+            truck[k] = float(x)
+        elif k in ("left", "right", "rear", "front"):                               # a thing in its state: rear=crash_cushion:down, or rear=crash_cushion:kind~whole:boxes~alu
+            truck[k] = [[q.split(":")[0], dict(w.split("~") if "~" in w else (THING.get(q.split(":")[0], "pose"), w) for w in q.split(":")[1:])] if ":" in q else q for q in x.split(",")]
+        elif k.startswith("crane_"):
+            hang[k] = float(x) if re.fullmatch(r"-?[\d.]+", x) else x
         else:
             own["body_" + k] = float(x) if re.fullmatch(r"-?[\d.]+", x) else x
     ids = [d.id for d in V.designs_of("truck", offered=False)]
@@ -56,14 +65,44 @@ def spec(text):
     sizes = V.field_of(sp, "cab").ids()
     if truck.get("cab") not in sizes:
         truck["cab"] = next((s for s in ("day", "short_day", *sizes) if s in sizes))
-    sp, said = V.change_said(sp, body=body, **truck)
+    sp, said = V.change_said(sp, body=body, **truck, **hang)
     if own:
+        ids = {f.id: f.ids() for f in V.fields(sp) if f.sort == "one"}                 # ("rooms=3" is a choice, not a number)
+        own = {k: next((i for i in ids.get(k, ()) if isinstance(x, float) and i == f"{x:g}"), x) for k, x in own.items()}
         sp, more = V.change_said(sp, **own)
         said = [*said, *more]
     for k, x in {"body": body, **own}.items():
         if sp.get(k) != x:
             print(f"  note: {k} wished {x}, is {sp.get(k)}: {said}")
     return sp, level
+
+
+KEPT = {}
+
+
+def keep(but=()):
+    """Many pictures in one go: a cab, wheel or box that was made once is taken again (a third of a picture's time). ``but`` = modules that are drawn anew each time."""
+    import copy
+    from fresing_render.core.vehicles import modular
+    if getattr(modular.model_of, "keeps", False):
+        return
+    first = modular.model_of
+
+    def model_of(p, level, split, budget):
+        if p.module.id in but:
+            return first(p, level, split, budget)
+        k = (p.key, level, split)
+        if k not in KEPT:
+            if len(KEPT) > 80:
+                KEPT.pop(next(iter(KEPT)))
+            KEPT[k] = first(p, level, split, budget)
+        m = copy.copy(KEPT[k])
+        for what, x in vars(m).items():                                    # its lists and parts are new ones: a vehicle moves and renames them
+            if isinstance(x, (list, dict)):
+                setattr(m, what, [q.moved() if hasattr(q, "moved") else q for q in x] if isinstance(x, list) else dict(x))
+        return m
+    model_of.keeps = True
+    modular.model_of = model_of
 
 
 def picture(text, out, width=960, samples=24, elevation=None):
@@ -85,11 +124,18 @@ def picture(text, out, width=960, samples=24, elevation=None):
     lay = F.FRAME.layout(sp)
     said = dict(w.split("=", 1) for w in text.split() if "=" in w and w[0] not in "@!")
     rgb = lambda s: tuple(float(c) for c in s.split(","))                        # noqa: E731
-    paint = rgb(said["paint"]) if "paint" in said else SUIT.get(body, ("", (.5, .1, .02)))[1]
+    paint = rgb(said["paint"]) if "," in said.get("paint", "") else SUIT.get(body, ("", (.5, .1, .02)))[1]
     cab_paint = rgb(said["cabpaint"]) if "cabpaint" in said else paint
+    zones = {}
+    if "ready" in said:                                                   # a ready paint of the body: each part in its own colour (task 0894f)
+        from fresing_render.core.vehicles import paint as PA
+        r = next(r for r in F.module("body", body).ready if r.id == said["ready"])
+        got = {k: tuple(PA.linear(c)) for k, c in r.paint.items() if str(c).startswith("RAL")}
+        cab_paint, paint = got["c1"], got["c2"]
+        zones = {4: got.get("vessel", paint), 5: got.get("second", paint), 6: got.get("works", paint)}
     by = {}
     for p in m.parts if not row else ():
-        by.setdefault((p.mat, p.lamp if look == "dusk" and p.lamp else "", paint if p.zone else cab_paint), []).append(p)
+        by.setdefault((p.mat, p.lamp if look == "dusk" and p.lamp else "", zones.get(p.zone, paint) if p.zone else cab_paint), []).append(p)
     if row:
         everyone = []
         for k, i in enumerate(SUIT):
@@ -218,11 +264,20 @@ def main():
     if o.jobs > 1 and len(o.texts) > 1:
         got = [subprocess.Popen([sys.executable, __file__, "--out", o.out, "--width", str(o.width), "--samples", str(o.samples), *o.texts[k::o.jobs]]) for k in range(o.jobs)]
         return max(p.wait() for p in got)
+    if len(o.texts) > 1:
+        import bpy  # noqa: F401  (brings mathutils)
+        sys.path[:0] = [p for p in (ROOT,) if p not in sys.path]
+        keep()
+    bad = 0
     for t in o.texts:
         t0 = time.time()
-        picture(t, os.path.join(o.out, name_of(t)), o.width, o.samples)
+        try:
+            picture(t, os.path.join(o.out, name_of(t)), o.width, o.samples)
+        except ValueError as e:                                                        # the truck refuses it: the others go on
+            bad += 1
+            print(f"  refused: {t}: {e}", flush=True)
         print(f"  {time.time() - t0:.0f} s", flush=True)
-    return 0
+    return int(bad > 0)
 
 
 if __name__ == "__main__":

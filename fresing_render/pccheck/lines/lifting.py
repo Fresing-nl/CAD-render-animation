@@ -1837,6 +1837,52 @@ def lifting_sling_table(ctx):
         lifting.library(force=True)
 
 
+@line("lifting.steel_table", "A company's own chains and wire ropes: a table saved to a folder, the legs given its sizes, "
+      "hung on the hook", "0.2.736",
+      what="Task 0657e: the invented table 'Example Lifting Ltd chains' saved as the table window saves it into a temporary "
+           "Lifting equipment folder and read from there; the pump skid of test_loads.step on four of its 13 mm grade 10 "
+           "chains, hung on the AT-40 with the blue tag drawn, the IBC on two of its 10 mm wire ropes; a set of two legs is "
+           "rated at the tag's number, never above it; a small picture (processor, draft)", order=2601)
+def lifting_steel_table(ctx):
+    import bpy
+
+    from ...blender import cameras, lifting, sling_tables
+    from ...blender.tour_sets import lifting_steel as TS
+    from ...core import lifting_set as LS
+    from ...core import sling_draft as SD
+    from ..checks import _cpu_still, _small_output
+    lib = os.path.join(ctx.work, "Company chains", "Lifting equipment")
+    os.makedirs(lib, exist_ok=True)
+    SD.from_standard(TS.steel_table()).save(lib)
+    old = lifting.user_folders, sling_tables.chosen
+    try:
+        lifting.user_folders = lambda: [lib]
+        sling_tables.chosen = lambda: ""
+        lifting.library(force=True)
+        table = sling_tables.table_for("chain")
+        _check(table.name == TS.STEEL_TABLE["name"], f"the table in use is '{table.name}'")
+        _check(sling_tables.table_for("round_sling").builtin, "a table without round slings offers no EN 1492 sizes")
+        scene = ctx.fresh(LOADS)
+        c = lifting.place(bpy.context, os.path.join(DATA, "lifting", TS.STEEL_CRANE), (*TS.STEEL_CRANE_AT, 0.0), math.pi)
+        lifting.apply_pose(scene, c, "Set up")
+        lifting._update()
+        TS.set_up_example(scene, c, table)
+        msg = TS._check_steel(scene)
+        two = LS.template("2 legs", diameter=13, grade=10)
+        two.nodes = [sling_tables.stamped(n, "chain", std=table, grade=10, diameter=13) if n["kind"] == "chain" else n
+                     for n in two.nodes]
+        two.touch()
+        got = LS.rate(two, 30).rating
+        _check(got <= TS.CHAIN["wll2"] * 1000.0 + 1e-6, f"two chains are rated {got:.0f} kg, above the tag's 9.4 t")
+        _small_output(scene.fresing)
+        scene.camera = cameras.add_camera(scene, "ISO_LEFT", 35.0, "PC check chains", points=TS._points(scene))
+        _cpu_still(ctx, scene, "lifting_steel", "A pump skid on a company's 13 mm chains, an IBC on its wire ropes (processor, draft)")
+        return msg
+    finally:
+        lifting.user_folders, sling_tables.chosen = old
+        lifting.library(force=True)
+
+
 @line("lifting.crawlers", "Lifting plan: a crawler crane up close", "0.2.656",
       what="Task 0807c: the CC-750 with its luffing jib placed from the library: boom and jib in pinned sections, the tracks' "
            "shoes, rollers and sprockets, the cab with its glass, both winches; steepest and flattest boom: every pendant "

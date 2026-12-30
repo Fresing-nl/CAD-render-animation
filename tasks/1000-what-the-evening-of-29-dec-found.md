@@ -153,6 +153,81 @@ From 0996a. 1. Without a tool, a joint that turns about Z is a question, not "sp
 
 ## Reports
 
+### 1000h – A film that goes on
+
+Built on main 368b3aeb7 with 0971 at 4b97b7dc8. GPT-6 Codex, exact picker name and effort
+unavailable. The requested High suited the race and the restart checks. No subagents.
+
+- Repeated the six-frame board test. Changing only the render UV map left frames 1–3 different
+  from a fresh film. The stamp now includes that choice and the restarted PNGs match all six.
+- Switching A to B during the copy brought both frames across. A bad byte raised UnicodeDecodeError
+  in both folders. The queue stages each source separately and rereads its note before any frame
+  becomes usable. A change, missing note or unreadable text discards the batch. A stop during the
+  copy publishes nothing. A damaged current note makes the job start afresh.
+- Linux, four CPUs, bpy 5.2.3. The crane with a two-million-vertex workpiece with a circular cut
+  and a 200,000-point helical cable took 3.42 s and 28,764,238 bytes including the newline.
+  Now 0.18–0.33 s and 2,534 bytes. Large arrays go into the digest in full, in order. A single
+  point edit on either shape changes it. Small rebuilt arrays keep their tolerance. Last-bit
+  differences on large arrays can now cost a rerender.
+- The CUEW warning hid an actual error. The log keeps warnings, the reason skips them. Previously
+  there was no count or combined retry. Killed a local renderer after two frames, reopened the
+  project, saw “2 pictures are there, 3 to go” and started all three with the new option. ffprobe
+  read five frames in each 96 × 54 MP4. No physical power cut. The count uses final names in the
+  local run's range. Restart checks the pictures themselves.
+- The MP4 name used the project name. Save customer copy takes a separate name after rendering,
+  keeps both files on a collision and leaves the content alone. No change to the locked Client view.
+- Two extra files were needed. ui_motion.py draws the buttons and queue_runner.py passes the
+  progress record so the count uses the actual folder and range, even after edits. No project
+  format change. Checked both panel states with the registered operators and a recording layout.
+  The standalone 5.2.3 download returned HTTP 403, so no screenshot or interactive file picker check.
+- 50 queue and film cases passed across the focused runs, including the two 0971 geometry restarts.
+  The three undo checks passed after documenting why the combined button delegates checks to Start queue.
+  Guide built, search checks passed, no missing tooltips, precheck passed. Local Chromium stalled
+  on the guide browser check. One full run requested for this branch. The lead checks the verdict.
+
+**30 Dec, after the lead's answer.** Run 52634734792 caught four errors drawing the queue
+in renderserver. The recording layout accepted SAVE_AS. A new check reads Blender's operator
+icon list and checks the icon names in the changed files, including choices and queue status
+icons. It failed on SAVE_AS alone. Save customer copy now uses FILE_TICK. Merged main at
+da0128772 with 0971 landed. All 25 recovery, stamp and undo tests passed on bpy 5.2.3.
+The separate gearnodes timing miss was outside this change. The guide browser check also
+passed with the generated HTML loaded in memory in Chromium. Requested the replacement
+full run as directed in the answer.
+
+**Run 52666417758 on 3e7db330e.** Both real-app jobs that failed before passed. 157 jobs
+passed. GitHub stopped Linux test suite 76 after 19 minutes and cancelled the run. All 460
+cases of that group passed locally across two runs, including the place tests after enabling
+their local server. GitHub refused the job retry with HTTP 403. The lead needs to retry
+[only suite 76 and its verdict](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52666417758/job/162987588549).
+
+### 1000e – 30 Dec 2026
+
+**Result:** both faults showed as the review writes them; both are mended. Branch `task/1000e-transporter-second-lot`, from `main` with 0999b's finished branch merged in first.
+
+| 0998c's number | Before | Now |
+| --- | --- | --- |
+| 2, a flat 50 × 50 m plate, its height scaled to 0.1 | 196.25 → 19.6 t, 55.3 → 11.1 t per line, warning gone | 196.25 t, 55.3 t per line against 48.8, the warning stays |
+| 3, a keyed load with Copy Location on a trailer, Remove set | jumps from (−22.4, 0, 0) to (−4, 0, 1.8), nothing said | stays at every frame, and is named: "'Cargo B' followed a vehicle that is gone: it stays where it was" |
+
+**What changed**
+1. **Weight** (`transporter_load.py`). The area of open faces is taken as they stand in the world, then gets its 10 mm. The same fault the other way round: a sheet scaled up twice as a whole counted eight times instead of four. Also
+   right for turned, mirrored and sheared copies, collection instances and copies that nodes place. Closed solids weigh what they did.
+2. **Remove** (`vehicle_loads.py`). A constraint on a vehicle is taken off only where one place says it all. With keys, a parent, a keyed strength or another constraint left, it stays and points at an empty "… stand" where the vehicle was (as 0999b
+   did for Child Of). Its brothers in the same function: Copy Rotation, Copy Transforms, Track To and the rest jumped the same way, also without keys when the load had a parent.
+   Shrinkwrap needs faces: its stand is a copy of that part, not rendered, drawn as a box.
+
+**Tested** (4-core web machine): `tests/test_transporter_second_lot_1000e.py`, 72 tests: 12 kinds of constraint × 4 reasons to stay, 80 loads by chance, a moving ship. On the old code 66 of the first 71 failed. Green too: the transporter,
+vehicle set, vehicle keep and machine load files, the guide's tests. Weighing 3,001 parts: 0.31 s, 0.26 s before (the first time 5.9 and 5.1 s).
+
+**For the lead**
+- A thing made only of sheets and scaled up or down now shows another estimate than before; a typed weight stays as typed.
+- On a moving ship a thing let loose that is no machine does not ride along any more, with keys or without. That was so before.
+- `boats._let_go` (a boat's part goes when the boat is changed) looks only at what hangs on the part, not at what follows it with a constraint. From reading the code, not tried; not this task's file.
+
+**Runs:** one `[full run]`, 52661655560 (commit 3efe7920): green on its first attempt, 21 min.
+
+**Model:** Opus · High, right for the constraints; the weight alone would have been Medium.
+
 ### 1000c – What goes to a customer
 
 - Repeated on main. Both clip paths replaced “Safe” with “Test crane” on refusal. A quick clip skipped Start altogether. Both paths now check first. Start shows the title, its file-name fallback, subtitle and contact. A waiting clip shows the current cards. Product video makes no queue entry. Turntable already checked before making the film, but marked a refused job rendered.
@@ -210,3 +285,93 @@ The equipment and troubleshooting guide pages explain the warning and the readin
 Fastener and guide checks also passed after retrying the pinned search download and serving the generated guide over loopback HTTP in headless Chromium. Managed Chromium blocked direct file URLs. No Windows, GPU or whole Stress run locally. One full run requested with the branch push. GitHub Actions verdict unverified because this environment allows Git over HTTPS and blocks the GitHub API. Only the running row went to main (`9a5cbea7f`). No queue or merge.
 
 Second AI, Codex (GPT-6). Brief assigns GPT-6.3 Astra · Medium. Exact picker and effort unavailable. Medium suited the five focused reproductions. No subagents.
+
+### 1000g – Model update keeps your work (30 Dec 2026)
+
+**What changed**
+- **Moved and renamed in one go** (0996i): the shapes are compared at their places inside the assembly
+  (`blender/own_place.py`). The app takes a pair only when it is the one best; two that fit equally well are asked.
+- **"What the update would lose"** (0996i): a window before anything changes names every joint, hidden part, step, label,
+  group, pose, saved scene, painted face and logo that would go, and offers the new part an old one may be now. Cancel
+  changes nothing; Ctrl+Z after the update brings the old model back. Nothing lost: no window. The report after an update
+  names the same (`update_losses.py`, `update_ask.py`).
+- **Speed** (0997d): the four causes were there as described. A part with a new shape keeps its object and gets the new
+  mesh, a place is written only when it differs, old meshes go in one lot, objects are made in name order, exact places
+  are paired first, the walks over nothing are gone.
+
+**Each finding on `main` first:** (1) 0996i's two rows lost every joint, hidden part, look and step without a word – so on
+today's `main`. (2) No warning before, and nothing in the report about hidden parts, groups and steps. (3) Slow as below.
+
+**Times** (4-core web machine, one at a time, `bench.py`: boxes in tiles of 100; before = `main` of 30 Dec, 2 runs each):
+
+| Parts / with a new shape | Before | After |
+| --- | --- | --- |
+| 2,000 / 20 | 1.6 – 1.7 s | 1.3 – 1.5 s |
+| 2,000 / 600 | 1.8 – 2.7 s | 1.4 – 1.7 s |
+| 10,000 / 100 | 11.0 – 11.6 s | 7.3 s |
+| 10,000 / 3,000 | 18.4 – 21.2 s | 8.2 – 8.6 s |
+| 25,000 / 250 | 26.3 – 28.0 s | 21.1 – 24.1 s |
+| 25,000 / 7,500 | 121.5 and 189.5 s | 21.7 – 24.2 s |
+
+Same result part for part in every case (names, IDs, parents, places, meshes, groups, materials compared). The look
+before an update adds 0.2 s (2,000), 1.4 – 1.9 s (10,000), 3.9 – 4.4 s (25,000). A fresh import of 10,000 takes 3.4 – 4.1 s
+here. What is left is spread out: the Structure list, looking for faces, logos and welds, the model's size.
+
+After the fixes below both 10,000 cases were timed once more: 8.8 s and 8.6 s, same result as `main` part for part.
+
+**300 random updates** (moved, renamed, resized, added, gone, against what must stay): on `main` 206 of 300 lost work that
+must stay, now 0. In 1,200 more with other seeds one (seed 609) still does; the window names it beforehand and offers the
+right part.
+
+**The independent helper** (one subagent that did not write the code, two rounds, scripts of its own) tried to lose work:
+- **Round 1, ten findings, all fixed.** The worst: in a row of equal modules, all renamed and one pitch on, the work went
+  to the neighbour without a word; a dissolved assembly's work jumped to the one around it; a joint's axis stayed behind
+  when the export wrote the move into the parts; painted faces and logos were lost without being named.
+- **Round 2, eleven findings, several of them from the fixes; ten fixed.** The worst: a deleted pump and a new ladder with the
+  same two screws were taken for one another; 61 and more equal modules went to the neighbour; the axis moved when only a
+  part's origin was put elsewhere in the CAD, or went the wrong way in a turned model. Now names, places or shapes of its
+  own have to prove a pair, else the app asks; one answer decides a whole row.
+- The eleventh: posts that are all renamed while one is deleted at the start and one added at the end look exactly like
+  posts that all moved one pitch. Nobody can tell from the file: asked. (The version before guessed.)
+- The helper did **not** try the fixes of round 2 again; its scripts, 800 random updates of rows (0 wrong parts) and a
+  test for each finding did. 34 tests in `tests/test_update_attacks_1000g.py`.
+
+**Tests:** new: `test_update_own_place_1000g` (20), `_attacks_` (34), `_random_` (300 updates), `_speed_` (15), the real app
+`updatelook` (14 checks: window, picks, Esc, Return, Ctrl+Z), PC-check line `model.update_look`. Full run 52695570303 green (168 jobs, with the Windows install).
+
+**Runs:** three full runs. The first two were red. Mine: three links of a rotor that share one origin were swapped by an
+update (`test_swashplate_tail`; fixed with a test), and three stored lists (functions, PC check, operators of the Client
+view) not written again. Not mine: the closed-rings test fails whenever the panel test runs before it in the same piece,
+because that one uses up a hint line and the rows stand higher; my new test changed the pieces. Both tests now set the hint
+themselves. `merge_train.py --red` did not name one of the failing tests (`test_pccheck_split`, run 52687184431), which
+cost the second run. The third run was red in one job, for a reason outside this change: in `ui_test_lesson_independent.py`
+the app may do step 4 (0.3 s) before the test counts the joints (`s_close_side_panel`), then it waits for a joint that is
+there already. Only that job was run again: green. The race is still in the test.
+
+**Files outside the section:** `blender/own_place.py`, `update_losses.py`, `update_ask.py` (new; the rules and the window
+would have made `reimport.py` too long), `import_settings.py` (one word: its button asks for the look),
+`pccheck/lines/importing.py`, `core/functions/import_.py`, `015-how-do-i.md`, `tools/ui_test_panel.py` and
+`ui_test_loops.py` (see above).
+
+**Left open**
+- Five equal posts one pitch on while a named plate beside them stands still, and two mirrored rows: the neighbour gets the
+  work, as on `main` (the plate says that nothing moved).
+- Only the parts in a sub-assembly moved and the joint sits on the assembly around it: the axis stays with that assembly.
+- No tour stop and no lesson: both work on a model that is there, an update needs a second file and changes it.
+- Not tried on Windows by hand and not on a real project of the owner.
+
+**Model:** Opus · effort High was right: the matching rules needed two rounds of attacks.
+
+### 1000f – CNC spindle and film length
+
+All four regression tests failed on main e7ef39b2d and again with 0984b aaae66764 merged. On the five-axis test mill, Find the axes picked C without a tool. Clearing Spindle left Motor on. The guide put Find the axes first. Fit into showed 20 s for a film of 526 pictures.
+
+- Find the axes still recognises a motor. A plain Z rotation must carry the picked tool. The guide and panel now pick Tool first. The trunnion example keeps A and C under Rotary axes.
+- Clearing or switching Spindle removes an automatic tick and restores the previous limit setting, including after a rename. The Motor callback in props.py distinguishes a hand edit, including off then on. The extra test list tests/data/compat/fields.json records the derived marker on the joint. Earlier projects lack evidence of who ticked Motor, so their ticks stay on.
+- Fit into shows the whole animation with the hold and both endpoints. Build matched 526 pictures (21.04 s) with a 1 s hold and 501 (20.04 s) without at 25 fps. A fractional final key at 30 fps gave 602 pictures (20.07 s).
+
+Linux, Blender 5.2.3 Python module. 160 G-code, rotary and compatibility tests passed. Three extra local checks passed. After save and reopen, clearing Spindle removed the automatic tick and kept the manual tick, and a 5 s start with a 2 s hold gave 676 pictures (27.04 s). Guide built and precheck passed. No local Windows or visual panel check. The standalone Blender download returned HTTP 403. The required base merge kept both reports in tasks/0982-what-the-large-reviews-found.md.
+
+Codex GPT-6. The brief requested GPT-6.3 Astra · Medium. Exact picker and effort settings unavailable. Medium suited the scope. No subagents.
+
+**30 December follow-up.** First run 52634528872 failed the stored panel comparison and a Windows Heavy job timed out. Merged main 421334144. Regenerated tests/data/steps_0585g/dump.json.gz on both checkouts. The sole difference was the first Run G-code program box in Three tools (351 pictures, 14.04 s). Four crane builds also differed locally from the stored data, identically on both checkouts. Kept main's stored crane keys and updated only that G-code box. All 43 step and G-code tests passed locally against the regenerated data. The second [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52666797539) passed on 9ab0192e6 with the committed snapshot. All three Windows Heavy jobs passed in 4.7, 9.2 and 6.7 minutes.
