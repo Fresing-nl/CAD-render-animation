@@ -100,11 +100,21 @@ def silage(d, a):
 
     def surface(x, y):
         edge = max(abs(x) ** 4 * (0.15 if clamp else 1), abs(y) ** 4 if y > 0 or not cut else 0)
-        return 0.035 + (h - 0.07) * (1 - edge) + 0.028 * sin(19 * x + 6 * y) * cos(14 * y) + 0.01 * cos(44 * y + 25 * x)
+        return 0.045 + (h - 0.08) * (1 - edge) + 0.028 * sin(19 * x + 6 * y) * cos(14 * y) + 0.01 * cos(44 * y + 25 * x)
 
     n = d.n(65, 19, 4)
     xy = np.linspace(-1, 1, n)
     P = np.array([[(w * x / 2, b * y / 2, surface(x, y)) for y in xy] for x in xy])
+    if not d.far:
+        # Folds pull down the slopes from the outer weights. Leave the crown under the tyres alone.
+        X, Y = np.meshgrid(xy, xy, indexing="ij")
+        for u, v in ((X, Y), (Y, X)):
+            skirt = np.clip((abs(v) - 0.58) * 4, 0, 1)
+            phase = 22 * u + 1.6 * np.sin(7 * u + v * 3) + 1.2 * v
+            P[:, :, 2] += skirt * (0.058 * np.cos(phase) ** 10 + 0.013 * np.sin(3 * phase + 2 * v))
+        for i in (n // 3, n * 2 // 3):
+            # The raised edge of the overlap follows the same vertices as the sheet.
+            d.tube("plastic", P[i] + [0, 0, 0.008], 0.014, n=5)
     for edge in (P[0], P[-1], P[:, 0], P[:, -1]):
         d.grid(
             "soil#99713e",
