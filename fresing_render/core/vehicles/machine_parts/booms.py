@@ -157,12 +157,20 @@ def lift_pins(v, q, h, s) -> tuple:
     return (f * q["first"], -low - h / 2 - .52 * s), (.56 * q["first"], -low - h / 2 - .06 * s)
 
 
+def on_neck(B, D, h, rr, neck, low) -> tuple:
+    """Where a cylinder that lies on top of the bent head is hung up: over its bend, clear of its edge."""
+    kn = np.array((min(.14, .36 * B), -low))
+    u = np.array((B, -D)) - kn
+    u = u / np.linalg.norm(u)
+    return tuple((kn + np.array((-u[1], u[0])) * (h * .46 * neck + rr * 1.15 + .032) + u * .08).tolist())
+
+
 def tipping(v, q, h, rr) -> tuple:
     """The tipping cylinder: (its upper pin from the end of the last section (x, z; z from the boom's pin line), its lower pin from the carriage's pin, how far the
     carriage turns against the boom, back and forward). One cylinder, never pulling straight at the pin."""
     low, where = own(v, "blow", 0.0), own(v, "btilt", 0)
     B, D = q["pin"], q["drop"]
-    A = (.05, -low + h * .5 + .035) if where == 1 else (max(rr * 1.15 + .012, .26 * B), -low + h * .22) if where == 2 else (rr * 1.15 + .012, -low - h * .10)
+    A = on_neck(B, D, h, rr, own(v, "bneck", 1.0), low) if where == 1 else (max(rr * 1.15 + .012, .26 * B), -low + h * .22) if where == 2 else (rr * 1.15 + .012, -low - h * .10)
     d = np.subtract(A, (B, -D))
     far = float(np.hypot(*d))
     r = min(.24 * far, .115 + .12 * h)
@@ -351,14 +359,14 @@ def gooseneck(m, v, mat):
     free = cross(np.array([A - u * (rr * 2.6) + q * rr * 1.5, A - u * (rr * 2.6) - q * rr * 1.7, P + u * .4 - q * rr * 1.7, P + u * .4 + q * 9, A + way_ * .24 + q * rr * 1.7]))
     core = cross(o).offset(-.010, K.m3.JoinType.Miter, 4.0)
     rest = core - cross(K.circle(*P, lever + .065, 32))              # (the carriage's lever swings there)
-    m.add(solid("BOOM NOSE", mat, prism(core if where == 1 else rest - free, SIDE, -half + .021, half - .021), 34))
+    m.add(solid("BOOM NOSE", mat, prism(rest if where == 1 else rest - free, SIDE, -half + .021, half - .021), 34))
     if where != 1:                                                     # beside the cylinder it is closed too
         m.two(solid("BOOM NOSE", mat, prism(rest ^ free, SIDE, gap, half - .021), 34)) if half - .021 - gap > .006 else None
         m.add(K.pin((A[0], -half - .012, A[1]), (A[0], half + .012, A[1]), max(.018, rr * .5)))
     else:
-        R = rr * 1.5
-        top = float(pts[1][1])
-        e = rounded([(A[0] - R * 2.2, top - .02), (A[0] - R * .8, A[1] + R * .7), (A[0], A[1] + R), (A[0] + R * .9, A[1] + R * .6), (max(A[0] + R * 1.8, pts[1][0] - .01), top - .05)], [0, .03, .03, .03, 0], n)
+        R, k = rr * 1.5, rr * 1.15 + .048
+        e = rounded([tuple(A + a * u + b * out) for a, b in ((-R * 2.0, -k), (-R * .9, R * .6), (0, R), (R * .9, R * .6), (R * 1.6, -k))], [0, .03, .03, .03, 0], n)
+        e = e if cross(e).area() > 0 else e[::-1]
         m.two(slab("BOOM EAR", mat, e, SIDE, gap, gap + .016, .003))
         m.add(K.pin((A[0], -gap - .028, A[1]), (A[0], gap + .028, A[1]), max(.018, rr * .5)))
     b = max(.085, min(.125, .30 * h))

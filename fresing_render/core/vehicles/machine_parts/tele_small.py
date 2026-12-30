@@ -61,12 +61,12 @@ def side(name, mat, o, y0, y1, r=.003, node="body", holes=(), **k):
 
 
 # --------------------------------------------------------------------------------------------- the frame
-def frame(m, v, outline, rounds, back=None, belly=(.0, -1.0, .3, .5), t=.024, tubes=(), mat="body", even=.03, right=None):
+def frame(m, v, outline, rounds, back=None, belly=(.0, -1.0, .3, .5), t=.024, tubes=(), mat="body", even=.03, right=None, gap=.052):
     """Two long plates beside the boom, welded to a belly, a boss for the boom's pin on each. ``belly`` = (x, x, z, z) of the box between them; ``tubes`` = [(x, z, r)]
     across; ``right`` = another
     outline (and rounds) for the plate on the right, where the boom stands so far beside the middle that the wheels need its place. -> how far the plates' outsides
     are from the boom's middle."""
-    (hx, hy, hz), s = v.arm, v.arm_wide / 2 + .052
+    (hx, hy, hz), s = v.arm, v.arm_wide / 2 + gap
     left = smooth(outline, rounds, even)
     for q in BOTH:
         o = smooth(*right, even) if right and q < 0 else left
@@ -83,6 +83,11 @@ def frame(m, v, outline, rounds, back=None, belly=(.0, -1.0, .3, .5), t=.024, tu
     if m.near:
         m.add(*(tube("CROSS TUBE", mat, [(x, hy - s - .002, z), (x, hy + s + .002, z)], r, 28 if m.close else 12) for x, z, r in tubes))
     lo, hi = np.min(outline, 0), np.max(outline, 0)
+    if m.near and own(v, "bfx", None) is not None:                      # what the lifting cylinder stands on
+        fx, fz, a, b = hx + own(v, "bfx", 0), hz + own(v, "bfz", 0), own(v, "br", .05) + .008, own(v, "bry", 0) if own(v, "brams", 1) > 1 else 0
+        e = 1.35 * own(v, "br", .05)
+        for c in {hy + b, hy - b}:
+            m.add(*(side("CYLINDER FOOT", mat, soft([(fx - 1.25 * e, z0 + .02), (fx + 1.25 * e, z0 + .02), (fx + e, max(fz, z1)), (fx + .7 * e, fz + e), (fx - .7 * e, fz + e), (fx - e, max(fz, z1))], .02), c + q * a, c + q * (a + .015), .003) for q in BOTH), tube("CYLINDER FOOT PIN", "zinc", [(fx, c - a - .024, fz), (fx, c + a + .024, fz)], e * .45, 20 if m.close else 8))
     m.box(lo[0], hi[0], (yb - ya) / 2, z0, max(z1, v.deck - .05), (ya + yb) / 2)
     return s + t
 
@@ -98,9 +103,9 @@ def _right_way(p):
     return p
 
 
-def fender(m, x, r, a0, a1, y0, y1, gap=.075, mat="plastic", stays=(), y_in=None, z_in=None):
-    """A black guard over the wheel at ``x``: a bent sheet with rolled edges from ``a0`` to ``a1`` degrees (0 = ahead), its ends drawn out; ``stays`` = where tubes
-    from the frame (``y_in``, ``z_in``) hold it."""
+def fender(m, x, r, a0, a1, y0, y1, gap=.075, mat="plastic", stays=()):
+    """A black guard over the wheel at ``x``: a bent sheet with rolled edges from ``a0`` to ``a1`` degrees (0 = ahead), its ends drawn out; ``stays`` = the
+    tubes that hold it: (degrees where it is held, points from the frame on)."""
     a = np.radians(np.linspace(a0, a1, 40 if m.close else 18 if m.near else 7))
     R = r + gap + .030 * K.ease((np.abs(np.degrees(a) - (a0 + a1) / 2) - abs(a1 - a0) / 2 + 30) / 60)
     P = np.stack([x + R * np.cos(a), 0 * a, r * .985 + R * np.sin(a)], 1)
@@ -114,12 +119,33 @@ def fender(m, x, r, a0, a1, y0, y1, gap=.075, mat="plastic", stays=(), y_in=None
         s = [(0, y0), (0, y1), (.015, y1), (.015, y0)]
     from ..kit import bar
     m.add(bar("FENDER", mat, P, s, out, angle=24))
-    if m.near and y_in is not None:
-        for g in stays:
-            b = math.radians(g)
-            q = (x + (r + gap) * math.cos(b), 0, r * .985 + (r + gap) * math.sin(b))
-            m.add(tube("FENDER STAY", "blackpaint", bent([(q[0], y_in, z_in), (q[0], y_in + f * .05, q[2] - .018), (q[0], f * max(abs(y0), abs(y1)) - f * .08, q[2] - .006)] if z_in < q[2] - .03 else
-                                                         [(q[0], y_in, q[2] - .016), (q[0], f * max(abs(y0), abs(y1)) - f * .08, q[2] - .006)], .05), .013, 12 if m.close else 7))
+    for g, P in stays if m.near else ():
+        b, q = math.radians(g), f * max(abs(y0), abs(y1))
+        up = r + gap - .006 + .030 * float(K.ease((abs(g - (a0 + a1) / 2) - abs(a1 - a0) / 2 + 30) / 60))
+        e = (x + up * math.cos(b), q - f * .07, r * .985 + up * math.sin(b))
+        m.add(tube("FENDER STAY", "blackpaint", bent([*P, (e[0], (P[-1][1] + e[1]) / 2 if abs(P[-1][1] - e[1]) > .2 else P[-1][1] + .4 * (e[1] - P[-1][1]), e[2]), e], .05), .013, 12 if m.close else 7))
+
+
+def axles(m, v, k=1.0):
+    """Both axles, fixed under the frame: the gear in the middle, tubes, a yoke at each end that the wheel's hub turns in, the steering cylinder."""
+    for x, y, _front, steer, _driven, _twin in four(v):
+        R, w = (v.tyre_r, v.tyre_w) if x > -.1 else (v.rear_r, v.rear_w)
+        z, e = R * .985, y - (w / 2 + .03)
+        if m.light:
+            m.add(rbox("AXLE", "castiron", (.24 * R, 2 * y, .26 * R), (x, 0, z), 0))
+            continue
+        n, r = 40 if m.close else 18, R * .155 * k
+        g = [(0, -e), (r * .82, -e), (r * .86, -e * .62), (r * 1.15, -.24), (r * 1.95, -.13), (r * 2.05, -.05), (r * 1.85, .06), (r * 1.15, .15), (r * .86, e * .55), (r * .82, e), (0, e)]
+        m.add(revolve("AXLE", "castiron", g, n, "y").moved(t=(x, 0, z)), revolve("AXLE PINION", "castiron", [(0, r * 1.5), (r * .95, r * 1.5), (r * .80, r * 3.0), (r * .95, r * 3.2), (r * .95, r * 3.4), (0, r * 3.4)], n, "x").moved(t=(x - (0 if x > -.1 else r * 5.0), 0, z)))
+        c = .4 * w - (.05 if R < .5 else .10) - .030 + .008                # how far the middle of the hub is from the wheel's own middle
+        for s in BOTH:
+            o = [(e - .06, -r * .8), (e + .02, -r * 1.25), (y, -r * 1.35), (y + .02, -r * 1.2), (y + .02, r * 1.2), (y, r * 1.35), (e + .02, r * 1.25), (e - .06, r * .8)]
+            m.add(slab("AXLE YOKE", "castiron", soft([(s * a, b + z) for a, b in o], .02), FRONT, x - r * .62, x + r * .62, .010), tube("AXLE PIN", "castiron", [(x, s * y, z - r * 1.62), (x, s * y, z + r * 1.62)], r * .5, 24 if m.close else 10),
+                  tube("AXLE HUB", "castiron", [(x, s * (y - .03), z), (x, s * (y + c), z)], r * .9, 24 if m.close else 10))
+        if steer:
+            b = x + (r * 1.75 if x < -.1 else -r * 1.75)
+            m.add(tube("STEERING CYLINDER", "blackpaint", [(b, -.5 * e, z + r * .3), (b, .5 * e, z + r * .3)], r * .42, 20 if m.close else 8), tube("STEERING CYLINDER ROD", "chrome", [(b, -.72 * e, z + r * .3), (b, .72 * e, z + r * .3)], r * .22, 14 if m.close else 6),
+                  *(rbox("STEERING CYLINDER FOOT", "castiron", (r * 1.3, .05, r * .8), ((b + x) / 2 + (b - x) * .1, q * .35 * e, z + r * .3), .008 if m.close else 0, 1 if m.close else 0) for q in BOTH))
 
 
 # --------------------------------------------------------------------------------------------- the cab
@@ -390,8 +416,8 @@ def tread(m, R, W, rim, count=20, deep=.036, text="", kind="lug"):
     half_ = [(rim, b * .78), (rim + .030, b * .865), (rim + .3 * H, b * .97), (rim + .55 * H, b), (rim + .82 * H, b * .955)] + [(R - deep - fall(y * b), y * b) for y in (.86, .45)]
     m.add(K._revolved("TYRE", "solid_rubber", [(r, -y) for r, y in half_] + half_[::-1], 32, 50))
     for o in ([lug[k] for k in (0, 2, 3, 4, 5, len(lug) - 1)], [other[k] for k in (0, 1, 2, 3, 4, len(lug) - 1)]):
-        q = slab("TYRE BLOCK", "solid_rubber", np.array(o) * [P, b], FLAT, -.012, deep, 0)
-        q.T = q.T[~(q.V[q.T][:, :, 2] < -.0119).all(1)]
+        q = slab("TYRE BLOCK", "solid_rubber", np.array(o) * [P, b * .97], FLAT, -.024, deep, 0)
+        q.T = q.T[~(q.V[q.T][:, :, 2] < -.0239).all(1)]
         one.append(K._wrapped(q, R - deep, lambda y: .10 * b * (np.abs(y) / b) ** 2.6))
     m.add(K.around([K.joined(one)], count))
 
@@ -406,6 +432,7 @@ def dish(m, rim, W, nuts=8, mat="wheelpaint", hub=.34, out=.10, cap="castiron"):
         return
     m.add(turned("RIM", mat, [(r * .84, d - .006), (r * .90, d + .012), (r * .925, b * .72), (r * .985, b * .79), (r * 1.045, b * .86), (r * 1.055, b * .835), (r * 1.03, b * .76), (r * .965, b * .68), (r * .955, -b * .8), (r * .89, -b * .8), (r * .89, d - .03), (r * .84, d - .022)], n),
           turned("HUB", cap, [(0, d + out), (r * hub * .74, d + out), (r * hub * .86, d + out * .92), (r * hub * .93, d + out * .75), (r * hub, d + .012), (r * hub * 1.10, d + .006), (r * hub * 1.10, d - .006), (0, d - .006)], 36 if m.close else 18))
+    m.add(turned("HUB CARRIER", "castiron", [(r * .30, d - .015), (r * .42, d - .02), (r * .40, -.02), (r * .30, -.05), (r * .22, -.055), (r * .22, d - .015)], 28 if m.close else 12))
     p = r * .62 if hub < .5 else r * .74
     nut = [revolve("WHEEL NUT", "zinc", [(0, .026), (.007, .026), (.0085, .023), (.0085, .018), (.015, .017), (.017, .014), (.017, 0)], 6, "y", 20)] if m.close else [revolve("WHEEL BOLT", "zinc", [(0, .022), (.017, .018), (.017, 0)], 4, "y", 20)]
     m.add(K.around([q.moved(t=(p, d + .001, 0)) for q in nut], nuts))
@@ -416,6 +443,9 @@ def dish(m, rim, W, nuts=8, mat="wheelpaint", hub=.34, out=.10, cap="castiron"):
 
 WHEELS = {                                                             # by the plan's ``look``: rim's radius, lugs round it, how deep, nuts, in the machine's colour?, hub (share of the rim), how far out, a loader's tyre?
     "tele_1_8": dict(rim=.213, lugs=18, deep=.026, nuts=4, painted=True, hub=.50, out=.045),
+    "tele_2_5": dict(rim=.222, lugs=18, deep=.028, nuts=8, painted=True, hub=.50, out=.045),
+    "tele_3": dict(rim=.240, lugs=20, deep=.032, nuts=8, painted=True, hub=.48, out=.05),
+    "tele_3_1": dict(rim=.325, lugs=22, deep=.040, nuts=8, painted=True, hub=.42, out=.07), "tele_4_2": dict(rim=.325, lugs=22, deep=.042, nuts=8, painted=True, hub=.42, out=.07), "tele_3_8": dict(rim=.325, lugs=22, deep=.040, nuts=8, painted=True, hub=.42, out=.07),
 }
 
 
@@ -446,7 +476,7 @@ K_UP = np.array([[1.0, 0, 0], [0, 0, -1.0], [0, 1.0, 0]])
 
 # --------------------------------------------------------------------------------------------- the smallest: its engine across the back
 def _box(m, name, mat, cut, r=.02, holes=(), h=.0085, **k):
-    m.add(shell(name, mat, cut, r, holes, h if m.close else h * 1.5, **k))
+    m.add(shell(name, mat, cut, r, holes, h, **k) if m.close or m.light else shell(name, mat, cut, r, holes, h * 1.8, tol=2.6, even=0, **k))
 
 
 def small_fit(v):
@@ -481,7 +511,7 @@ def small_rear(m, v):
     _box(m, "BUMPER", "body", [(shelf, SIDE, -2, 2, .012), (plan, TOP, 0, 2, 0)], .014, holes=[([(q.x(-1.0), yr - .001), (q.x(-1.0), yl + .001), (hx - .16, yl + .001), (hx - .16, yr - .001)], TOP, -1, 3)])
     # ---- the counterweight under it
     back = smooth(q([(-2.33, .81), (-2.455, .81), (-2.47, .70), (-2.44, .52), (-2.36, .47), (-2.31, .30), (-2.20, .30), (-2.20, .81)]), [.01, .02, .06, .05, .05, .04, .01, .01], .012)
-    _box(m, "COUNTERWEIGHT", "body", [(back, SIDE, -min(v.clear + .16, w - .12), min(v.clear + .16, w - .12), .020)], .02)
+    _box(m, "COUNTERWEIGHT", "body", [(back, SIDE, -min(v.clear + .08, w - .12), min(v.clear + .08, w - .12), .020)], .02)
     if m.near:
         m.add(tube("TOW PIN", "zinc", [(q.x(-2.50), 0, q.z(.40)), (q.x(-2.50), 0, q.z(.62))], .016, 14), *(slab("TOW EYE", "blackpaint", rounded([(q.x(-2.40), -.06), (q.x(-2.54), -.06), (q.x(-2.54), .06), (q.x(-2.40), .06)], .03, 4), TOP, z, z + .014, .003) for z in (q.z(.44), q.z(.56))))
         # ---- the seam of the bonnet that opens, its grille behind, handle and lock
@@ -492,13 +522,152 @@ def small_rear(m, v):
     m.add(slab("SILL", "body", soft(sill, .012), SIDE, yl - .006, w - .10, .008), slab("SILL", "body", soft(sill, .012), SIDE, -w + .10, yr + .006, .008))
     side_ = smooth(q([(-1.02, .33), (-1.262, 1.00), (-1.45, .955), (-1.40, .72), (-1.30, .33)]), [.02, .02, .05, .15, .03], .02)
     _box(m, "FLANK", "body", [(side_, SIDE, yl - .004, w - .010, .016)], .016)
-    fender(m, 0, v.tyre_r, 60, 170, w - v.tyre_w - .02, w - .004, .055, stays=(110,), y_in=yl - .01, z_in=q.z(.56))
-    fender(m, 0, v.tyre_r, 60, 170, -w + v.tyre_w + .02, -w + .004, .055, stays=(110,), y_in=yr + .01, z_in=q.z(.56))
+    fender(m, 0, v.tyre_r, 60, 170, w - v.tyre_w - .02, w - .004, .055, stays=((112, [(q.x(-.17), yl - .012, q.z(.52)), (q.x(-.17), yl - .012, q.z(.835))]),))
+    fender(m, 0, v.tyre_r, 60, 170, -w + v.tyre_w + .02, -w + .004, .055, stays=((158, [(q.x(-.50), yr - .012, q.z(.56)), (q.x(-.50), yr - .03, q.z(.58))]),))
+    axles(m, v)
     fronts(m, v, (q.x(.08), w - .10, q.z(1.37)), (q.x(.05), yl - .01, q.z(.60)), (q.x(.05), yr + .01, q.z(.60)))
     tail_lamps(m, (q.x(-2.516), w - .30, q.z(.905)), w=.19, h=.075)
     if m.near:
         badge(m, (q.x(-2.52), 0, q.z(.93)), (-1, 0, 0), .05)
         names(m, "FR 18.40", (q.x(-1.72), w - .02, q.z(1.10)), .10)
+
+
+def tail_box(m, v, o, r, yl, yr, slot, floor, end, corner=.10, mat="body", rnd=.03):
+    """The rear of the frame round the boom's pin: a tower as wide as ``yl`` … ``yr`` with round corners, open in the middle for the boom (``slot`` to each side of it, down to
+    ``floor``, back to x = ``end``)."""
+    x0, x1 = min(q[0] for q in o), max(q[0] for q in o)
+    plan = smooth([(x1 + .01, yr), (x1 + .01, yl), (x0, yl), (x0, yr)][::-1], [corner, corner, .002, .002], .025)
+    y = v.arm[1]
+    hole = ([(end, y - slot), (x1 + .5, y - slot), (x1 + .5, y + slot), (end, y + slot)], TOP, floor, 9)
+    _box(m, "TAIL", mat, [(smooth(o, r, .03), SIDE, -3, 3, 0), (plan, TOP, 0, 4, 0)], rnd, holes=[hole])
+
+
+def pod(m, v, o, r, sec, sr, plan=None, split=None, grille=None, handle=None, name="ENGINE", rnd=.03, mats=("body", "body")):
+    """The engine's box beside the boom: its side view ``o``, its section ``sec`` (y, z) and, if given, its plan. ``split`` = [(x, z), …]: above that line it is the hood that opens
+    (its own sheet over a gap), under it the tub. ``grille`` = (x, y, z, long, high, slits): slits in its flank."""
+    cut = [(smooth(o, r, .03), SIDE, -3, 3, 0), (smooth(sec, sr, .03), FRONT, -9, 3, 0)] + ([(smooth(*plan, .03), TOP, 0, 4, 0)] if plan else [])
+    if not split or m.light:
+        _box(m, name + " HOOD", mats[0], cut, rnd)
+    else:
+        a, b = [(x, z + .004) for x, z in split], [(x, z - .004) for x, z in split]
+        up = [(split[0][0], 9.0), *a, (split[-1][0], 9.0)]
+        lo = [(split[0][0], -1.0), *b, (split[-1][0], -1.0)]
+        _box(m, name + " HOOD", mats[0], [*cut, (up, SIDE, -3, 3, 0)], rnd * .8)
+        _box(m, name + " TUB", mats[1], [*cut, (lo, SIDE, -3, 3, 0)], rnd * .8)
+        if m.near:                                                       # what closes the gap, set back
+            k = [(x, z + d) for x, z, d in [(x, z, -.03) for x, z in split] + [(x, z, .03) for x, z in split[::-1]]]
+            inner = grown(np.asarray(sec, float), -.022)
+            M = prism(cross(np.asarray(k, float)), SIDE, -3, 3) ^ prism(cross(inner), FRONT, -9, 3) ^ prism(cross(grown(np.asarray(o, float), -.03)), SIDE, -3, 3)
+            m.add(solid(name + " SEAL", "seal", M, 40))
+    if grille and m.near:
+        x, y, z, long, high, n = grille
+        m.add(vents((x, y, z), (0, 1 if y > 0 else -1, .06), (1, 0, 0), long, high, n))
+    if handle and m.near:
+        x, y, z = handle
+        f = 1 if y > 0 else -1
+        m.add(rbox("HOOD HANDLE", "black", (.13, .012, .046), (x, y + f * .004, z), .010, 2 if m.close else 1), rbox("HOOD HANDLE", "blackpaint", (.085, .012, .016), (x, y + f * .012, z + .006), .004, 1))
+
+
+def weight_bar(m, v, o, r, half, corner=.12, mat="body", rnd=.024, name="COUNTERWEIGHT"):
+    """The cast weight across the back, behind the rear wheels: its side view, ``half`` its width, round corners."""
+    x0, x1 = min(q[0] for q in o), max(q[0] for q in o)
+    plan = smooth([(x1 + .01, half), (x0, half), (x0, -half), (x1 + .01, -half)], [.002, corner, corner, .002], .03)
+    _box(m, name, mat, [(smooth(o, r, .02), SIDE, -3, 3, 0), (plan, TOP, 0, 4, 0)], rnd)
+
+
+def side_fit(v):
+    return Fit(v, 2.39, .40, -2.995, 1.880)
+
+
+def side_ys(v):
+    """Where the frame's plates end beside the boom: left, right."""
+    s = v.arm_wide / 2 + .034 + .020
+    return v.arm[1] + s, v.arm[1] - s
+
+
+@drawn("body")
+def small_side(m, v):
+    """The frame with its round tail, the engine beside the boom on the right, the slanting oil tank behind the door, the weight across the back."""
+    q, W, (hx, hy, hz) = side_fit(v), v.width, v.arm
+    w, (yl, yr) = W / 2, side_ys(v)
+    frame(m, v, q([(.33, .26), (.385, .46), (.34, .64), (.10, .70), (-.55, .70), (-1.50, .80), (-2.02, 1.10), (-2.30, 1.12), (-2.30, .50), (-1.95, .30), (-1.50, .24), (-.70, .24), (-.45, .30), (.05, .27)]),
+          [.05, .08, .10, .1, .3, .4, .12, .03, .03, .2, .1, .1, .2, .2], belly=(q.x(.30), q.x(-2.60), q.z(.25), q.z(.46)), t=.020, tubes=((q.x(.33), q.z(.40), .034),), gap=.034)
+    tail = q([(-1.955, .64), (-1.967, 1.150), (-2.30, 1.185), (-2.814, 1.226), (-2.950, 1.222), (-2.985, 1.16), (-2.985, .62), (-2.915, .37), (-2.80, .335), (-2.60, .36), (-2.30, .50)])
+    tail_box(m, v, tail, [.05, .06, .6, .3, .05, .08, .12, .08, .06, .1, .1], yl + .004, yr - .004, v.arm_wide / 2 + .032, q.z(.52), hx - .20, .11)
+    # ---- the engine: a tub under a round hood, over the right rear wheel at its back
+    side_ = q([(-.47, .30), (-.44, .78), (-.50, 1.00), (-.66, 1.12), (-1.20, 1.165), (-2.10, 1.165), (-2.46, 1.10), (-2.60, .98), (-2.60, .885), (-2.08, .885), (-1.955, .68), (-1.86, .30)])
+    sec = [(yr - .002, q.z(.25)), (yr - .002, q.z(1.20)), (-w + .20, q.z(1.20)), (-w + .055, q.z(1.10)), (-w + .012, q.z(.92)), (-w + .012, q.z(.42)), (-w + .06, q.z(.25))]
+    pod(m, v, side_, [.05, .12, .14, .16, .5, .5, .16, .06, .03, .10, .14, .06], sec, [.004, .004, .12, .12, .16, .10, .06], split=q([(-.2, .735), (-1.60, .735), (-1.80, .93), (-2.9, .93)]),
+        grille=(q.x(-1.12), -w + .010, q.z(.60), .52, .19, 7), handle=(q.x(-1.15), -w + .012, q.z(.83)))
+    if m.near:
+        m.add(vents((q.x(-.478), -w + .27, q.z(.93)), (1, 0, .25), (0, 1, 0), .26, .15, 6))
+    # ---- the weight behind the wheels with the lamps
+    back = q([(-2.835, .42), (-2.84, .80), (-2.90, .845), (-3.000, .835), (-3.005, .56), (-2.955, .42)])
+    weight_bar(m, v, back, [.03, .03, .04, .05, .08, .04], w - .10, .10)
+    tail_lamps(m, (q.x(-3.003), w - .29, q.z(.755)), w=.21, h=.080)
+    # ---- left: the oil tank that slants up behind the door, its cap; the step under the door
+    tank = q([(-1.545, .300), (-2.215, 1.075), (-2.255, 1.055), (-2.20, .80), (-2.00, .54), (-1.955, .275), (-1.60, .245)])
+    _box(m, "OIL TANK", "plastic", [(smooth(tank, [.04, .03, .04, .15, .15, .06, .05], .02), SIDE, yl + .003, w - .075, .016)], .018)
+    if m.near:
+        x, z = q.x(-2.205), q.z(1.055)
+        F = np.stack([[.76, 0, .65], [-.65, 0, .76], [0, -1.0, 0]], 1)
+        m.add(turned("TANK CAP", "black", [(0, .050), (.034, .050), (.040, .044), (.042, .012), (.036, .008), (.036, -.03), (0, -.03)], 28).moved(F, (x, w - .20, z)))
+        step = q([(-.80, .240), (-1.50, .240), (-1.50, .222), (-.82, .222)])
+        m.add(slab("STEP", "blackpaint", soft(step, .006), SIDE, w - .30, w - .055, .004), *(rbox("STEP STAY", "blackpaint", (.05, .30, .012), (x, w - .44, q.z(.246)), .003, 1) for x in (q.x(-.95), q.x(-1.35))))
+    for x, rr, ww, a, b in ((0, v.tyre_r, v.tyre_w, 34, 146), (-v.wheelbase, v.rear_r, v.rear_w, 58, 168)):
+        z = q.z(.62)
+        fender(m, x, rr, a, b, w - ww - .015, w - .004, .062, stays=((98, [(x - .06, yl - .012, z), (x - .06, yl + .02, 2 * rr + .035)]),) if x > -.1 else ((70, [(q.x(-2.15), yl - .02, 2 * rr + .02), (q.x(-2.15), yl + .04, 2 * rr + .03)]),))
+        if x > -.1:
+            fender(m, x, rr, a, b, -w + ww + .015, -w + .004, .062, stays=((98, [(x - .06, yr + .012, z), (x - .06, yr - .02, 2 * rr + .035)]),))
+        else:
+            fender(m, x, rr, 100, b, -w + ww + .015, -w + .004, .062, stays=((130, [(q.x(-2.55), yr + .02, 2 * rr + .02), (q.x(-2.60), yr - .05, 2 * rr - .02)]),))
+    axles(m, v)
+    fronts(m, v, (q.x(.10), w - .13, q.z(1.115)), (q.x(.12), yl - .010, q.z(.60)), (q.x(.12), yr + .010, q.z(.60)))
+    if m.near:
+        badge(m, (q.x(-2.99), hy, q.z(1.00)), (-1, 0, 0), .06)
+        m.add(tube("TOW PIN", "zinc", [(q.x(-3.05), 0, q.z(.48)), (q.x(-3.05), 0, q.z(.70))], .018, 14), *(slab("TOW EYE", "blackpaint", rounded([(q.x(-2.96), -.07), (q.x(-3.11), -.07), (q.x(-3.11), .07), (q.x(-2.96), .07)], .035, 4), TOP, z, z + .016, .003) for z in (q.z(.51), q.z(.64))))
+        name = f"FR {int(round(v.lifts * 10))}.{int(round(own(v, 'lift', 6) * 10))}"
+        names(m, name, (q.x(-2.44), yl, q.z(1.06)), .062, sides=(1,))
+        names(m, name, (q.x(-1.55), -w + .05, q.z(1.03)), .095, sides=(-1,))
+
+
+def side_cabin(v) -> Cabin:
+    q = side_fit(v)
+    return Cabin(
+        line=q([(-.700, .252), (-.560, .60), (-.440, .905), (-.470, .985), (-.550, 1.10), (-.810, 1.780), (-.860, 1.852), (-.940, 1.878), (-1.40, 1.886), (-1.860, 1.876), (-1.905, 1.830), (-1.940, 1.60), (-1.984, 1.055), (-1.740, .64), (-1.514, .252)]),
+        r=(.06, .3, .06, .06, .12, .3, .08, .08, .8, .06, .06, .4, .10, .3, .06), y0=side_ys(v)[0] + .014, y1=v.width / 2 - .010, z0=q.z(1.0), lean=.030,
+        door=(q([(-.575, 1.090), (-.845, 1.800), (-.905, 1.832), (-1.480, 1.832), (-1.480, .300), (-.755, .300), (-.560, .820), (-.545, .960)]), [.05, .07, .05, .05, .05, .06, .2, .10]),
+        glass=((q([(-.655, 1.080), (-.895, 1.745), (-.940, 1.775), (-1.425, 1.775), (-1.425, .960), (-1.070, .945), (-.700, 1.010)]), [.05, .06, .05, .06, .06, .3, .10]),
+               (q([(-.635, .700), (-.700, .755), (-.960, .815), (-1.425, .860), (-1.425, .390), (-.790, .390), (-.700, .520)]), [.05, .1, .3, .06, .06, .06, .1])),
+        quarter=((q([(-1.545, 1.812), (-1.825, 1.812), (-1.880, 1.690), (-1.930, 1.075), (-1.60, .640), (-1.545, .640)]), [.05, .07, .3, .10, .05, .04]),),
+        wind=(q(((-.500, 1.020),))[0], q(((-.800, 1.775),))[0]), rear=(q(((-1.984, 1.18),))[0], q(((-1.932, 1.79),))[0]),
+        right=(q([(-.640, 1.245), (-.880, 1.770), (-1.790, 1.790), (-1.850, 1.690), (-1.880, 1.245)]), [.05, .07, .07, .1, .05]),
+        roof=(q.x(-.95), q.x(-1.42)), hinge=q.x(-1.515), handle=(q.x(-.72), q.z(.90)), bars=0)
+
+
+def roof_cap(m, c: Cabin, o, r, rnd=.02, over=.012):
+    """The rear half of the roof in the machine's colour, a hand's breadth over the rear window."""
+    z = max(q[1] for q in c.line)
+    _box(m, "ROOF CAP", "body", [(smooth(o, r, .02), SIDE, c.y0 - over, c.wall(z) + over, .010)], rnd)
+
+
+@drawn("cab", limits=(44000, 14000, 900))
+def side_cab(m, v):
+    """A square cab with a large door, a pane behind it down to the sill, the rear of its roof in the machine's colour."""
+    q, c = side_fit(v), side_cabin(v)
+    cab(m, v, c)
+    roof_cap(m, c, q([(-1.500, 1.868), (-1.500, 1.898), (-1.930, 1.898), (-2.010, 1.880), (-2.020, 1.800), (-1.985, 1.785), (-1.930, 1.840), (-1.880, 1.866)]), [.004, .012, .05, .03, .012, .012, .04, .05])
+    driver(m, c, (q.x(-.62), q.x(-1.55), q.z(.29)), (q.x(-1.43), q.z(.52)), (q.x(-.95), q.z(1.10)),
+           (q([(-.49, .90), (-.56, 1.02), (-.70, 1.07), (-.78, 1.03), (-.75, .94), (-.80, .84), (-.74, .80)]), [.03, .04, .06, .03, .05, .04, .03]), .88)
+    if m.near:
+        x, z, y = q.x(-.70), q.z(1.42), c.wall(q.z(1.42))
+        mirror(m, (x + .10, y + .15, z), (-1, -.25, 0), .15, .25, [(x + .05, y - .012, z - .10), (x + .10, y + .08, z - .10), (x + .12, y + .15, z - .06), (x + .12, y + .15, z)])
+        m.add(tube("GRIP", "blackpaint", bent([(q.x(-1.952), y + .004, z + .13), (q.x(-2.02), y + .004, z + .11), (q.x(-2.04), y + .004, z - .13), (q.x(-1.975), y + .004, z - .16)], .04), .012, 12 if m.close else 7))
+
+
+def side_mounts(v):
+    c = side_cabin(v)
+    return mounts_of(c.line, c.y0, c.y1, c.lean, c.z0, v.top)
 
 
 def names(m, text, at, high, sides=BOTH, mat="ink"):
@@ -516,7 +685,7 @@ def fronts(m, v, at, left, right, mirror_=True, size=(.135, .150, .065)):
         lamp(m, f"dipped.{t}", (x, s * y, z), size=size, side_=s)
         m.add(tube("LAMP ARM", "blackpaint", bent([foot, (foot[0], foot[1] + s * .02, foot[2] + .5 * (z - foot[2])), (x - size[2] - .02, s * (y - .03), z - .16), (x - size[2] - .02, s * y, z)], .07, 6) if m.near else [foot, (x - size[2], s * y, z)], .015, 14 if m.close else 8 if m.near else 4))
     if mirror_:
-        mirror(m, (x - .07, -y - .05, z + .30), (-1, .14, 0), .15, .24, [(x - size[2] - .02, -y, z), (x - size[2] - .02, -y, z + .30), (x - .10, -y - .05, z + .30)])
+        mirror(m, (x - size[2] - .055, -y - .05, z + .30), (-1, .14, 0), .15, .24, [(x - size[2] - .02, -y, z), (x - size[2] - .02, -y, z + .30), (x - size[2] - .035, -y - .05, z + .30)])
 
 
 def small_cabin(v) -> Cabin:
@@ -564,9 +733,11 @@ def small_mounts(v):
     return mounts_of(c.line, c.y0, c.y1, c.lean, c.z0, v.top)
 
 
-BODY = ("wheelbase", "width", "top", "rear", "nose", "under", "floor", "deck", "seat", "room", "arm", "arm_wide", "tyre_r", "tyre_w", "rear_r", "rear_w", "swing", "clear", "n")
+BODY = ("steer", "wheelbase", "width", "top", "rear", "nose", "under", "floor", "deck", "seat", "room", "arm", "arm_wide", "tyre_r", "tyre_w", "rear_r", "rear_w", "swing", "clear", "n")
 MODULES = (
-    Run("tele_four", "Four lugged wheels", None, weight=6, asks=ROWS, wheels=four, wheel="tele_wheel", angle={"front": 34.0, "all": 30.0, "rear": 30.0, "bent": 30.0}), Shape("tele_wheel", "Lugged wheel", wheel, asks=("tyre_r", "tyre_w", "look"), budget=(11000, 1700, 110)),
+    Run("tele_four", "Four lugged wheels", None, weight=6, asks=ROWS, wheels=four, wheel="tele_wheel", beam=False, angle={"front": 34.0, "all": 30.0, "rear": 30.0, "bent": 30.0}), Shape("tele_wheel", "Lugged wheel", wheel, asks=("tyre_r", "tyre_w", "look"), budget=(11000, 1700, 110)),
     Drive("tele_diesel", "Diesel", exhaust, weight=5, asks=("exhaust", "n"), gives=("engine",)),
-    Body("tele_small_rear", "Engine across the back", small_rear, asks=BODY),
-    Place("tele_small_cab", "Round cab", small_cab, asks=(*BODY, "doors"), budget=(44000, 14000, 900), mounts=small_mounts, gives=("roof", "door")))
+    Body("tele_small_rear", "Engine across the back", small_rear, asks=BODY, budget=(64000, 17000, 900)),
+    Place("tele_small_cab", "Round cab", small_cab, asks=(*BODY, "doors"), budget=(44000, 14000, 900), mounts=small_mounts, gives=("roof", "door")),
+    Body("tele_small_side", "Engine beside the boom", small_side, asks=(*BODY, "lifts"), budget=(64000, 17000, 900)),
+    Place("tele_side_cab", "Square cab with a pane behind the door", side_cab, asks=(*BODY, "doors"), budget=(44000, 14000, 900), mounts=side_mounts, gives=("roof", "door")))
