@@ -109,7 +109,7 @@ def hall(b, x, wide, high, deep=36.0, bays=1):
     frame = b.piece("hall frame", lambda: [*(S.beam("HALL COLUMN", "yellow", (0, q * (W - .9), 0), (0, q * (W - .9), H - .2), .8, .4, up=(0, 1, 0)) for q in (1, -1)), S.lattice("HALL GIRDER", "grey", (0, -W + .9, H - 1.6), (0, W - .9, H - 1.6), .7, 2.4, .10, .06)])
     for i in range(n):
         b.put(frame, (x + 1.5 + i * (deep - 3) / (n - 1), 0, 0), 0, "ground")
-        b.add([p for y in np.linspace(-w * .7, w * .7, 4) for p in _hall_lamp(x + 3.6 + i * (deep - 5) / (n - 1), y, H)], node="ground")
+        b.add([p for y in np.linspace(-w * .7, w * .7, 4) if i < n - 1 for p in _hall_lamp(x + 1.5 + (i + .5) * (deep - 3) / (n - 1), y, H)], node="ground")
     b.add([S.bar("CRANE BEAM", "yellow", (x + .6, q * (W - 1.9), H - 5.4), (x + deep - .6, q * (W - 1.9), H - 5.4), .4, .9) for q in (1, -1)], [S.bar("BEAM CORBEL", "yellow", (x + 1.5 + i * (deep - 3) / (n - 1), q * (W - .7), H - 5.95), (x + 1.5 + i * (deep - 3) / (n - 1), q * (W - 2.2), H - 5.95), .3, .3) for i in range(n) for q in (1, -1)], [S.box("CRANE END", "yellow", (3.0, .5, .6), (x + 8, q * (W - 1.9), H - 4.67), .03) for q in (1, -1)], S.bar("HALL CRANE", "yellow", (x + 8, -W + 1.9, H - 4.3), (x + 8, W - 1.9, H - 4.3), .9, 1.2), node="ground")
     b.add(D.text("HALL 2", min(4.0, 3.4), (x - .01, 0, high + 3.0), (-1, 0, 0), mat="gel_navy"), node="ground")
     rib = S.box("SHEET RIB", "cladding", (.08, .06, H - .1))
@@ -290,7 +290,7 @@ def bogies(b, boat, s):
     b.add(S.on("STOP BLOCK", "red", -GAP - dk + 1.0, -GAP - dk + 1.7, lines[0] - 1, lines[-1] + 1, 0, .55, .03), node="pontoon")
     # the power units run along behind them, on wheels
     for i, y in enumerate((lines[0], lines[-1])):
-        b.put(b.piece("power unit", lambda: [*S.house(3.4, 2.0, 2.0, "orange", windows=0), S.box("UNIT GRILLE", "black", (1.5, .02, 1.0), (.4, -1.015, 1.1)), S.rod("EXHAUST", "chrome", (1.2, .5, 2.0), (1.2, .5, 2.8), .05, 10), *D.text("POWER 1", .3, (-.8, -1.03, 1.2), (0, -1, 0))]), (X[-1] + lb / 2 + 3.2, y, .02), 180 if y > 0 else 0, C_)
+        b.put(b.piece("power unit", lambda: [*S.house(3.4, 2.0, 2.6, "orange", windows=0), S.box("UNIT GRILLE", "black", (1.5, .02, 1.0), (.4, -1.015, 1.1)), S.rod("EXHAUST", "chrome", (.7, .8, 2.6), (.7, .8, 3.4), .05, 10), *D.text("POWER 1", .3, (-.8, -1.03, 1.2), (0, -1, 0))]), (X[-1] + lb / 2 + 3.2, y, .02), 180 if y > 0 else 0, C_)
     if s["hall"] == "on":
         hall(b, x1 - 6, boat.wide + 8, max(boat.top - boat.bottom + zk + 4, 14))
     if not S.light():

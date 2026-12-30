@@ -450,7 +450,7 @@ def house(w, d, h, mat="cladding", door=(0, -1), windows=2, roof="roof"):
         for x in np.arange(-d / 2 + .12, d / 2 - .05, .25):
             ribs += [rib.moved(np.array([[0, 1, 0], [1, 0, 0], [0, 0, h]]), (x, s * (w / 2 + .012), h / 2)) for s in (1, -1)]
         out += [join(ribs, "SHEET RIBS"), rod("GUTTER", "grey", (-d / 2 - .27, -w / 2 - .2, h + .02), (-d / 2 - .27, w / 2 + .2, h + .02), .05, 8),
-                rod("DOWN PIPE", "grey", (-d / 2 - .055, w / 2 - .10, h), (-d / 2 - .055, w / 2 - .10, .0), .04, 8), box("DOOR LAMP", "lamp", (.10, .22, .12), (-d / 2 - .035, y0 + dw / 2, dh + .22), .02)]
+                rod("DOWN PIPE", "grey", (-d / 2 - .055, w / 2 - .10, h), (-d / 2 - .055, w / 2 - .10, .0), .04, 8), box("DOOR LAMP", "lamp", (.14, .22, .12), (-d / 2 - .035, y0 + dw / 2, dh + .22), .02)]
     return out
 
 
