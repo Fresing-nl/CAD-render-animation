@@ -148,7 +148,7 @@ def make(v):
     if S.shows(v):
         if v.rooms == "two" and v.partition == "none" and b.near:            # frozen at the front, chilled behind: a thick wall with a door, a second cold end
             two_rooms(b, I.split_at(v))
-        if v.meat == "yes" and b.near:
+        if v.meat == "yes" and v.cargo == "none" and b.near:
             meat(b, .80, b.L - .30, b.h - .069)
         I.inside(b, v, .069, .081, holes, fr[0], fr[2], cold=True)
         I.load(b, v, .70, b.L - .2, 2.42)

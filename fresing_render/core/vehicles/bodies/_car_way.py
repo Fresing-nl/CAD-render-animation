@@ -105,7 +105,7 @@ def rear(b, v, is_open: bool, at="floor", up=0.0):
         b.upright("LIFT COLUMN", "alu", [(L - .098, y1 - .001), (L - .098, y1 - .052), (L - .066, y1 - .052), (L - .066, y1 - .001)], z0 - .17, zt + .01, both=True)
         if b.near:
             b.box("LIFT COLUMN", "chassis", (L - .13, L - .03), (y1 - .10, y1 - .02), (low, z0 - .16), .006, both=True)
-            b.box("LIFT SLIDE", "dark", (L - .066, L - .056), (y1 - .046, y1 - .012), (z0 - .15, z0 + .30), .003, both=True, node="way_lift")
+            b.box("LIFT SLIDE", "dark", (L - .066, L - .056), (y1 - .046, y1 - .012), (z0 - .06, z0 + .30), .003, both=True, node="way_lift")
             b.rod("LIFT RAM", "chrome", [(L - .115, y1 - .04, z0 + .02), (L - .115, y1 - .04, zt - .06)], .016, 12, both=True)
             b.box("LIFT SWITCH", "black", (L - .30, L - .21), (b.h - R.IN - .05, b.h - R.IN + .002), (FLOOR + 1.1, FLOOR + 1.28), .008)
             for k, m in enumerate(("mark_green", "yellow_hose", "red_hose")):

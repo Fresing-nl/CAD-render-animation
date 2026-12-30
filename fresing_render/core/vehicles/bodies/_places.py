@@ -60,7 +60,8 @@ def above(sort: str) -> float:
 
 def tops(v) -> float:
     """How far what stands on the roof reaches above it (put away)."""
-    return max([0.0] + [above(i["sort"]) for i in v.places or () if i["wall"] == "roof"])
+    said = [(i["sort"], i["wall"]) if isinstance(i, dict) else (i[0], i[1].get("wall")) for i in v.places or ()]      # (worked out, or still as it was said)
+    return max([0.0] + [above(q) for q, w in said if w == "roof"])
 
 
 def shows(v) -> bool:

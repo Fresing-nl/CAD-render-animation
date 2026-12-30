@@ -679,16 +679,18 @@ def cages(b: Closed, d0, d1, high=1.70, inside=2.40):
                     b.box("CAGE WHEEL", "steel", (u - .02, u + .02), (w - .02, w + .02), (FLOOR + .055, z - .029), 0, seg=0)
             if not close:
                 b.box("CAGE WHEEL", "dark", (a + .02, e - .02), (p + .03, q - .03), (FLOOR, z - .029), 0, seg=0)
-            for u, w in ((a, p), (a, q), (e, p), (e, q)):
+            out = (p, q) if close or k > n - 3 else (q,) if s > 0 else (p,) if s < 0 else ()       # (from further off: only what the open side shows)
+            for u, w in ((u, w) for u in (a, e) for w in out):
                 b.rod("CAGE FRAME", "galv", [(u, w, z - .02), (u, w, FLOOR + high)], .013, 6 if close else 3)
             if see(k, s):
-                for w in (p, q):
+                for w in out:
                     b.rod("CAGE FRAME", "galv", [(a, w, FLOOR + high), (e, w, FLOOR + high)], .013, 6 if close else 3)
                     for h in np.arange(z + .25, FLOOR + high - .05, .25 if close else .60):
                         b.rod("CAGE WIRE", "galv", [(a, w, h), (e, w, h)], .004, 4 if close else 3)
                     for u in np.arange(a + .13, e - .05, .13) if close else ():
                         b.rod("CAGE WIRE", "galv", [(u, w, z), (u, w, FLOOR + high)], .0035, 4)
-                b.rod("CAGE FRAME", "galv", [(e, p, FLOOR + high * .60), (e, q, FLOOR + high * .60)], .010, 6 if close else 3)
+                if len(out) > 1:
+                    b.rod("CAGE FRAME", "galv", [(e, p, FLOOR + high * .60), (e, q, FLOOR + high * .60)], .010, 6 if close else 3)
             full = (.95, .70, .84, .60)[(k * 3 + s + 1) % 4] * (high - .20)
             for j in range(3 if close else 1):
                 t = full / (3 if close else 1)

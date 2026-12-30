@@ -154,6 +154,10 @@ def inside(b, v, holes):
                 b.box("TROLLEY RAIL", "alu", (a, e), (y - .012, y + .002), (FLOOR + 1.12, FLOOR + 1.18), .004, both=True)
 
 
+def wants(own) -> float:
+    return round(max(6.0, own["up"] / .82 + .92 if own.get("up") and own["open"] == "all" else 0), 2)
+
+
 def check(v, lay):
     if v.up is not None and v.open != "closed" and v.up > most(v) + 1e-6:
         yield f"The scissors of a body of {lay.bed:.2f} m lift {most(v):.2f} m at most, {v.up:.2f} m are asked for", ("body_length", "body_up", "wheelbase")
@@ -168,5 +172,5 @@ def walls(v, lay):
 FIELDS = (Field("open", "Stands", (Option("closed", "Down, closed", 12), Option("rear", "Down, open at the rear", 0), Option("all", "Lifted to the aircraft", 0))), Number("up", "Lifted by", 0, 5.6, .05, "m", True), height(2.1, 2.6),
           Field("rear", "Rear", (Option("roller", "Roller door", 3), Option("double", "Two doors", 1), S.CLOSED)), Field("cargo", "Inside", (Option("trolleys", "Trolleys", 3), Option("none", "Empty", 1))), S.PLACES,
           Field("bridge", "Platform at the front", (Option("yes", "Yes", 1), Option("no", "No", 0)), group=MORE), Number("bridge_out", "Platform slides out by", 0, 120, 10, "cm", True, MORE))
-MODULE = Body("catering", "Airport catering", make, version=1, weight=0, fields=FIELDS, length=(4.2, 7.8, .05, 6.0), high=lambda v: UNDER + SUB + high(v) + S.tops(v) + (.20 if getattr(v, "bridge", "yes") == "yes" else 0), width=lambda v: W, floor_at=FLOOR + UNDER, bearing=bearing,
+MODULE = Body("catering", "Airport catering", make, version=1, weight=0, fields=FIELDS, length=(4.2, 7.8, .05, 6.0), wants=wants, high=lambda v: UNDER + SUB + high(v) + S.tops(v) + (.20 if getattr(v, "bridge", "yes") == "yes" else 0), width=lambda v: W, floor_at=FLOOR + UNDER, bearing=bearing,
               gives=("closed",), mass=lambda v: 2.4 + .42 * v.bed, asks=("bed", "frame_z"), usual=REAR, standing=lambda v: v.open == "all", check=check, walls=walls, says=lambda v: {"bridge_out": 90})

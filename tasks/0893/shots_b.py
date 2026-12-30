@@ -100,15 +100,56 @@ def others():
 
 def bottles():
     c, out = dict(body="beverage", body_cargo="crates"), {}
-    for i, own, corner in (("bays", dict(body_open="all"), "rear right"), ("some", dict(body_bays=5, body_bay_width="rear", body_bay1=100, body_bay2=60, body_bay3=20), "front right"), ("shut", dict(body_bays=3), "rear left")):
+    for i, own, corner in (("bays", dict(body_open="all"), "rear right"), ("some", dict(body_look="shutters", body_bays=5, body_bay_width="rear", body_bay1=100, body_bay2=60, body_bay3=20), "front right"), ("shut", dict(body_look="shutters", body_bays=3), "rear left")):
         out["bv_" + i] = ({**c, **own}, *whole(corner, L=7, eye=1.8, away=1.0, up=1.7, colour=BLUE))
     c = dict(body="livestock")
-    for i, own, corner in (("ramp", dict(body_open="rear"), "rear right"), ("three", dict(body_decks="3", body_air="open"), "rear left"), ("front", dict(body_closed_front=2.0, body_air="lower"), "front right")):
+    for i, own, corner in (("ramp", dict(body_open="rear"), "rear right"), ("three", dict(body_decks=3, body_air="open"), "rear left"), ("front", dict(body_closed_front=2.0, body_air="lower"), "front right")):
         out["bv_live_" + i] = ({**c, **own}, *whole(corner, L=7.5, eye=1.8, away=1.0, up=1.7, colour=GREEN))
     return out
 
 
+BASE = {"curtain": dict(cargo="none"), "car_box": dict(cargo="cars"), "race_team": dict(cargo="cars"), "beverage": dict(cargo="crates", look="shutters"), "parcel": dict(cargo="parcels"), "catering": dict(cargo="trolleys"), "reefer": dict(cargo="none")}
+SEEN = {"reefer": ("rooms", "meat"), "box": ("cargo",)}      # of the older bodies only what is new
+STATE = {"livestock": "rear", "reefer": "rear", "box": "rear"}
+SIDE = {"curtain": "rear left", "beverage": "rear right", "horse_box": "rear right", "food_truck": "front right", "stage": "front right", "mobile_room": "front right", "parcel": "rear right", "money": "rear right", "race_team": "rear right", "catering": "front right"}
+WITH = {("curtain", "roof_to"): dict(roof="slides"), ("curtain", "roof_open"): dict(roof="slides"), ("race_team", "awning_out"): dict(awning="yes"), ("race_team", "awning_walls"): dict(awning="yes"), ("car_box", "lift_at"): dict(way="lift"), ("beverage", "swing"): dict(look="swing"),
+        ("mobile_room", "slide_out"): dict(slide="yes"), ("horse_box", "ramp_at"): {}}
+KINDS = ("curtain", "beverage", "livestock", "car_box", "race_team", "horse_box", "food_truck", "stage", "mobile_room", "parcel", "money", "catering", "reefer", "box")
+INNER = {"rooms", "meat", "cargo", "floor", "gates", "kick", "rings", "shelves", "shelf_deep", "edge", "hold", "middle", "winch", "partition"}
+
+
+def every():
+    """One small picture for every choice of every field, in the state that shows most: (body, field, choice) -> shot."""
+    from fresing_render.core.vehicles import truck_frame as F
+    out = {}
+    for k in KINDS:
+        m = F.module("body", k)
+        last = STATE.get(k) or next(f for f in m.fields if f.id == "open").ids()[-1]
+        for f in m.fields:
+            if f.id == "places" or k in SEEN and f.id not in SEEN[k]:
+                continue
+            for x in (f.ids() if f.sort == "one" else sorted({f.lo, f.hi})):
+                own = {**BASE.get(k, {}), "open": last, **WITH.get((k, f.id), {}), f.id: x}
+                corner = "rear left" if f.id in INNER and k != "food_truck" else SIDE.get(k, "rear left")
+                if (k, f.id, x) in (("beverage", "look", "swing"),):
+                    own["swing"] = 100
+                if k == "beverage" and f.id[:3] == "bay" and f.id[3:].isdigit():
+                    own.update(bays=6, length=9.0, open="closed")
+                if (k, f.id, x) == ("catering", "height", 2.6):
+                    x = own["height"] = 2.5                                  # (2.60 on this truck is over 4.00 m: refused)
+                if x == "left" and f.id in ("side", "hatch") or f.id in ("slide", "slide_out") and k == "mobile_room":
+                    corner = corner.replace("right", "left") if "right" in corner else corner
+                L = m.length[3]
+                shot = whole(corner, L=L, eye=3.2 if "roof" in f.id else 1.9, away=1.25 if k in ("stage", "race_team", "car_box", "catering") else 1.0, up=2.4 if k == "catering" else 1.7, colour=BLUE)
+                if f.id in INNER and k in ("reefer", "box", "parcel", "livestock", "horse_box", "beverage", "catering"):
+                    shot = (L + 4.6, .5, 2.6), (L * .45, 0, 1.9), 24, {"level": "near", "shape": .62, "colour": BLUE}
+                out[f"o_{k}__{f.id}__{x:g}" if f.sort != "one" else f"o_{k}__{f.id}__{x}"] = (dict(body=k, **{"body_" + n: q for n, q in own.items()}), *shot)
+    return out
+
+
 def shots() -> dict:
+    if "every" in sys.argv:
+        return every()
     return {**curtain(), **cars(), **race(), **horses(), **food(), **stage(), **room(), **others(), **bottles()}
 
 
