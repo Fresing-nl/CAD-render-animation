@@ -1104,7 +1104,7 @@ def _picture(scene, a) -> dict:
     pic = p.picture()
     if a.soil is None:
         _soil(scene, a)
-    pic["flow"] = np.stack([p._corners(p.uc), p._corners(p.vc)], -1)
+    pic.update(flow=np.stack([p._corners(p.uc), p._corners(p.vc)], -1))
     if p.awake:
         # (round a hull ``core.moving_water_hulls.white`` says where the water breaks)
         white = F(0) if p.hulls[0] else CL.edge(p, pic) * F(min(p.foam_gain, 1.0))
