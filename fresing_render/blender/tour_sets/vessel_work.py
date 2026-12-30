@@ -72,12 +72,13 @@ def _check_vessel_work(scene):
 
 stop("vessel_work", MOTION, "vessel_work", "Vessel at work: wake and jets",
      "A blue workboat (a fine bow under a raised forecastle, a white wheelhouse) sails ahead, seen from close by off "
-     "its port bow: a white wake trails behind its stern, fading and breaking up; its waves fan out "
+     "its port bow: a white wake trails behind its stern, a stream from each propeller, fading and breaking up; its waves fan out "
      "behind the bow in a wedge each side (about 20° to the track) and white water rolls off the bow. After 3 s it "
      "slows to a stop and pushes sideways: the azimuths under the stern swing round, the wake fades, and white, boiling "
-     "jets stream out from the port side – the bow thruster's and the azimuths' – while the propellers turn.",
+     "jets stream out from the port side – the bow thruster's and the azimuths' – while the propellers turn. They "
+     "spread, break up and turn milky; nothing jumps on the way.",
      where="5 Scene & Render > Vessel at work; 6 Animation: Vessel at work step", animation=VESSEL_ANIM, play=True,
-     since="0.2.127", check=_check_vessel_work, auto="clip", changed="0.2.196", order=690)
+     since="0.2.127", check=_check_vessel_work, auto="clip", changed="next", order=690)
 
 
 def _wake_page(scene):
@@ -116,8 +117,8 @@ def _check_web3d_wake(scene):
 stop("web3d_wake", OUT, "vessel_work", "The wake on the 3D page",
      "Go saves the workboat with its film as a web 3D model (a few seconds). Press Open page in 5 Scene & Render > Web 3D "
      "model: the boat sails ahead with the wake of your project behind it – white behind the stern, turquoise further back, "
-     "her waves fanning out from the bow, two thin white lines beside it. After 3 s she slows down, the white fades and the "
+     "her waves fanning out from the bow, loose white patches along a line on each side of it. After 3 s she slows down, the white fades and the "
      "trail stops growing. In the page's settings (the gear) Wake stands beside Sea: switch it off and on. In Surroundings on the page "
      "the tick Wake decides whether it goes into the file.",
-     where="5 Scene & Render > Web 3D model > Surroundings on the page", animation=VESSEL_ANIM, since="0.2.682",
+     where="5 Scene & Render > Web 3D model > Surroundings on the page", animation=VESSEL_ANIM, since="0.2.682", changed="next",
      check=_check_web3d_wake, setup=_wake_page, order=1486)

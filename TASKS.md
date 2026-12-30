@@ -868,12 +868,11 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0837c2 | **Boats: harbour tugs, multicats, pilot boats** – 4 + 3 + 2 designs | worker | Opus · High | replaced by 0892d (25 Dec) | tasks/0837-ships-lights-and-paint.md |
 | 0837c3 | **Ships: platform supply vessels, coasters** – 3 + 3 designs | worker | Opus · High | replaced by 0892e (25 Dec) | tasks/0837-ships-lights-and-paint.md |
 | 0837c4 | **Flat barges, jack-ups** – 3 + 2 designs (the car carrier: 0890b) | worker | Opus · High | replaced by 0892e (25 Dec) | tasks/0837-ships-lights-and-paint.md |
-| 0838c | **Propeller churn, thruster wash when holding place, current** – pictures for his OK | worker | Opus · Medium | **his OK (29 Dec)**: merge `main`, mend its lines, one `[full run]`, queue – pick: paler turquoise, ragged narrow foam – `tasks/answers/2026-12-29.md`, "Tenth part" – `claude/optimistic-dirac-nyyi2f` | tasks/0838-wake-round-2.md |
-| 0838d | **The fast-boat wake** – narrow V, hollow, rooster tail, spray, up to 45 knots; pictures for his OK | worker | Opus · High | **running** (30 Dec), `claude/epic-tesla-fryke3`, from 0838c's finished branch `claude/optimistic-dirac-nyyi2f` (green, queued) – `tasks/answers/2026-12-30.md`, "From a finished branch" | tasks/0838-wake-round-2.md |
+| 0838d | **The fast-boat wake** – narrow V, hollow, rooster tail, spray, up to 45 knots; pictures for his OK | worker | Opus · High | open – can start (0838c is in) | tasks/0838-wake-round-2.md |
 | 0838e | **The wake: tour, guide, lesson** | worker | Sonnet · Low | open – after 0838c, d | tasks/0838-wake-round-2.md |
 | 0839d | **Foam, wake and waves for each vessel** – pictures for his OK | worker | Opus · Medium | open – after 0838c (his pick; same files) and 0837a (`blender/surroundings.py`; 0842b, 0841 are in) | tasks/0839-vessels-that-sail.md |
 | 0839e | **Sail along a line…: the panel, the line in the view, tour, guide** | worker | Opus · Medium | open – after 0839b, d (c done) | tasks/0839-vessels-that-sail.md |
-| 0843b | **From drive to film** | worker | Opus · Medium | running (30 Dec) – `claude/stoic-knuth-5iv1sc`, from 0838c's finished branch | tasks/0843-driving-a-vessel.md |
+| 0843b | **From drive to film** | worker | Opus · Medium | open – can start (0838c, 0839b, 0843a, 0846c, d done) | tasks/0843-driving-a-vessel.md |
 | 0843c | **Ready manoeuvres** – alongside, push on at a turbine, turn, tow | worker | Opus · Medium | open – after 0843b | tasks/0843-driving-a-vessel.md |
 | 0846f | **Steering wheel and pedals** (owner's note: a Logitech G920) – a small test on his PC first | owner + worker | Opus · High | running (26 Dec) – `claude/exciting-bohr-2u50v9`: the test program for his PC is made, **waits for the owner's "Wheel result.txt"**; then the wheel · owner 26 Dec: he does not have the wheel at hand, tries it later | tasks/0846-the-drive-tool.md |
 | 0847d | **On the terrain and along a road; bumps, potholes, ruts** (V6) – pictures for his OK | worker | Opus · Medium | **waits for the owner's OK (29 Dec):** second lot done, full run green; clip in the private repository, `0847d/clip.mp4` – `claude/loving-turing-21cwm4` | tasks/0847-vehicles-on-their-wheels.md |
@@ -995,6 +994,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0838c | **The propellers' water** – every propeller leaves its own white stream; holding place and pushing sideways each thruster's water goes where it points, breaks up, turns milky and drifts off with the current; nothing jumps from one manoeuvre to the next; the milky water is a paler grey-green, the foam along a hull ragged and narrow, loose patches beside the wake (3D page too); frame change 1.01 x, render 1.02 x; tasks/0838-wake-round-2.md | train |
 | 0949b | **Examples are plain things: driving into the sea** – a plain box on two long tracks with an air pipe and a simple share; track sets under water have a test of their own; two small open points for the lead; tasks/0949-examples-are-plain-things.md | train |
 | 0971 | **A film that goes on sees what is left** (0964's own list); tasks/0970-what-came-on-29-december.md | 0.2.729 |
 | 0985 | **Joints: a stroke or a turn that cannot be is said** (0977c); tasks/0982-what-the-large-reviews-found.md | 0.2.729 |
