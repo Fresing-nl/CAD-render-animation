@@ -73,3 +73,48 @@ Coordinates in metres east,north from the invented centre. E1–6 stand 1.65 m a
 | 30·2 | 57,174 → 90,120 | **H** Uniform dark rectangles enclose the lower lawns | **F** The tall block has no windows on its exposed face |
 | 150·1 | -45,-195 → 0,70 | **A** The far road stops on a straight green lip | **L** One continuous green wash inside the loop |
 | 150·2 | 195,190 → 20,-40 | **A** The town has a visible corner in the distance | **S** Both diagonals are clear of vehicles |
+
+### Industrial area · [comparison photo](https://commons.wikimedia.org/wiki/File:Trier_Industriegebiet_ZewenH2.jpg)
+
+| View | From → towards (m) | First second | By ten seconds |
+|---|---|---|---|
+| E1 | -280,10 → -70,0 | **F** No loading doors in either hall | **Y** Aprons are empty right up to the crossing |
+| E2 | -70,0 → 120,6 | **S** A lamp and sign at the corner, then a vacant run | **F** No entrance breaks the right block |
+| E3 | 130,120 → 240,135 | **Y** No bays or cars on the black parking pad | **E** The aisle mouth has ragged, flared margins |
+| E4 | 118,-90 → 240,-116 | **Y** A street through a single empty slab | **W** Nothing marks a turning or loading route across it |
+| E5 | -64,-280 → -66,-185 | **M** The bridge deck gives no advance cue to the works entrance | **W** No wheel wear distinguishes the approach |
+| E6 | -176,-237 → -65,-233 | **M** Two motorway lanes read as one between edge lines | **G** Grass protrudes over the shoulders |
+| 30·1 | 120,6 → 205,70 | **Y** Open concrete joins car park, silos and shed | **F** The long shed has no way in |
+| 30·2 | -30,-170 → -68,-237 | **M** Parallel carriageways have no lane dividers | **L** One green surface runs under and beyond the deck |
+| 150·1 | -260,-160 → 15,32 | **Y** No stock or vehicles around the sheds | **A** The grass behind the works has a straight cutoff |
+| 150·2 | 245,200 → 30,-40 | **Y** Each shed sits on excess hardstanding | **S** Even the largest intersection has no traffic or parking |
+
+### Farmland with ditches · [comparison photo](https://commons.wikimedia.org/wiki/File:Netherlands%2C_Kaag_en_Braassem%2C_Stingsloot.JPG)
+
+| View | From → towards (m) | First second | By ten seconds |
+|---|---|---|---|
+| E1 | 60,0 → 150,-80 | **F** Sealed red boxes at the end of the drive | **G** Grass crosses the mouth of the right turn |
+| E2 | 70,140 → 165,150 | **P** The east track disappears at the bend | **G** Grass grows into the road end |
+| E3 | 46,290 → 42,347 | **B** No parapet or deck announces the canal crossing | **L** One low green band spans both banks |
+| E4 | -200,-20 → -260,60 | **F** The lane points at a closed barn wall | **G** Isolated tufts stand inside the drive |
+| E5 | -220,-200 → -220,-338 | **P** The track across the stream reads as meadow | **L** No headland or wheel direction in the grass |
+| E6 | 300,-30 → 65,0 | **G** Tufts follow the inside of both asphalt edges | **L** The long fields either side have no working direction |
+| 30·1 | 52,180 → -5,180 | **L** Only green mottling where the ditch should divide plots | **N** No linear reed or bank strip marks the cut |
+| 30·2 | 105,-63 → 150,-90 | **Y** Empty court around the silo | **F** Neither long red wall has a loading opening |
+| 150·1 | -250,210 → 60,130 | **L** Field use vanishes into one green plane | **A** Lane and canal both run off the far edge |
+| 150·2 | 300,-290 → 0,-160 | **L** Scattered brown spots replace worked strips | **Y** The farm apron has no implements or stock |
+
+### Coast with dunes · [comparison photo](https://commons.wikimedia.org/wiki/File:Zicht_over_Noordwijk_aan_Zee.jpg)
+
+| View | From → towards (m) | First second | By ten seconds |
+|---|---|---|---|
+| E1 | -260,140 → -250,70 | **P** The sand path has no readable start | **L** Identical pasture extends almost to the dune tops |
+| E2 | -250,70 → -210,-40 | **P** Looking down the mapped path shows blades instead of tread | **L** Ridge and approach carry the same growth |
+| E3 | -40,170 → 120,190 | **F** Tall blank block left, featureless tower right | **S** Nothing along the road between them |
+| E4 | 130,120 → 150,70 | **G** Vegetation bites across the slipway | **E** The right shoulder breaks into square steps |
+| E5 | 150,70 → 262,-90 | **L** Pasture-like blades stand in the dune sand | **W** No worn approach from the road end |
+| E6 | 300,170 → 330,110 | **F** The light reads as a plain upright tube | **L** Grass changes to sand in broad undifferentiated bands |
+| 30·1 | 200,100 → 245,0 | **E** Green blotches float like paint on sand | **N** Water meets an unbroken strip of dry beach |
+| 30·2 | -150,80 → -240,0 | **E** Long smooth-edged stains follow the ridge | **L** Dots of scrub with no wind-shaped belts |
+| 150·1 | -80,-210 → 65,110 | **A** The sea appears behind the inland corner | **N** No wet run-up follows the bay |
+| 150·2 | 298,250 → 134,-27 | **N** The shore is a thin line beside the breakwater | **E** Crisp isolated green islands repeat in sand |
