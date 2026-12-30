@@ -249,3 +249,37 @@ a round outline of 36 corners is now simplified (no window fits in a piece of 1.
 - Nothing was seen in Blender or at a graphics card: drawing is 1018c, looks 1018b.
 
 **Runs:** one `[full run]` (52784556159), green the first time, 21.8 min; no version, no other push before it. **Model:** Opus · High – right for the roofs and the rows; the styles alone would do with Medium.
+
+### 1018j · Windows, doors and behind the glass · 30 December 2026
+
+[Before and after](1018_page/j/index.html) · [48 findings and their sources](1018/close/REF-j.md) · `task/1018j-windows-doors` from 1018c, through `160f1957a`.
+
+**What changed at close.** Timber, plastic, aluminium and steel frames have different sections. There are seats for the glass, beads, rubber or putty, a spacer between panes, a weather bar with a groove underneath, vents and casement fittings. A sliding sash can stand a little open. Old timber and steel can have bowed single glass and renewed putty. A door can carry hinges, a lock and lever, a letter flap, a threshold and, on busy entrances, a closer and kick plates. Shutters have rods, guides, pintles and turn buttons. The slats finish inside the rails.
+
+A bay looks into one recess through all its faces. Its wall is cut at close only. Ten window dressings, a pot, books, crockery, cupboards, a lamp and a small kitchen vary by house and opening. The recess and its contents go into the house mesh. The panes use the transparent glass already used in railings. The time-dependent room material is on the far wall. There are no people.
+
+**For the other four.** After the lead's instruction I pushed the shared interface first as a separate commit `a381a0f33` based directly on c. It gives `opening()` and `single()` a number from 0 to 11, care and frame material at close. A piece that reads none of them stays shared. The optional call to `life.at_opening` requested in m's findings is a second isolated commit `4bd5dfcaa`. A shop with a test callback saw 12 calls at close and none at the three older levels. The first lines of my findings on main name both commits.
+
+**Pictures and comparison.** Six views at 3 m, six at 1 m and two streets at eye height. Each pair is 1600 × 500 with the same camera and light on both sides, full on the left and close on the right. On streets only the nearest houses change. Sun, overcast and opaque grey each have their own pair. Each view links to a real photograph. Cycles with 1018b's looks at `365d2ca72`, four samples and denoising, two samples for grey. Road and opposite houses give the windows something to reflect.
+
+An independent agent compared the renders to photographs. It first picked the shutters as closest and the bay as weakest. I softened the curtain gathers, moved the ties to slightly different heights, lit the sill, put a real opposite front in both views, improved the shutter fasteners, hung nets at the sides of bays and rounded the panel edges. The next comparison favoured the Dutch front room in sun. In the final set the reviewer picked the Dutch door hardware in view 11 as the closest match. None was judged equal to a photo. Light on the metal, the closer joints, broad reflections across the bay and the regularity of the folds still give the drawing away.
+
+**Checks and cost.** `tools/building_same.py` found all 684 drawings identical at block, light and full. A second comparison including every placed piece's key also matched all 684 against c. I ran 1023a's `build_check.inspect` at `ccce9b7a8` on seeds 0–9 in each style, British semis and rows for the other three. I grouped faces by opening slot and part name. The first check caught unsupported blind rails in bays. After fitting returns the final 80 checks (40 full, 40 close) gave zero findings. This check cannot distinguish contacts within one named part.
+
+| Across the same 40 houses | Full | Close |
+| --- | ---: | ---: |
+| Mean triangles including placed pieces | 11,482 | 39,938 |
+| Largest house mesh without shared pieces | 17,946 | 34,350 |
+| Largest shared piece | 2,856 | 4,102 |
+| Mean seconds per house to draw, empty piece cache | 0.057 | 0.179 |
+| Median seconds per 200-house picture | 6.403 | 6.196 |
+
+**Street timing.** Blender 5.2.3, CPU, Cycles, 800 × 500, four samples and denoising. From a Dutch row street 960 m long I kept the nearest 200 houses to the camera at (−12, −3.3, 1.65) m. Both runs had 160 block and 30 light. Of the 10 full houses, only the two within 8 m changed to close. Three renders of the same view took 6.875, 5.602 and 6.403 s before, 6.893, 5.919 and 6.196 s after. The median ratio was **0.97×**, within the 1.15× limit. That small difference is within the spread of the repeats. Building the scene separately took 24.59 and 26.79 s (1.09×). The extra per-house cost is why close is reserved for the nearest houses.
+
+**Limits.** The linked real examples include the Netherlands, England, France and Germany. The maker's catalogue and sections give scale checks. Much of the sizing is estimated. The first research pass was shorter than the suggested hour. The furnishings are shallow shapes for the street view. Leaves remain angular, some overcast interiors are dark, and reflections and paint still depend on the material work in 1018n. The hardware is static. No new app controls, version or queue entry. Only the findings went to main, with `[skip ci]`.
+
+**For 1018r and l.** The lead's later “Night, fourth part” arrived after the drawing was complete. The one-room bay is covered here. The doors above porch arches in the 1007i review use 1018i's grown loggia, bracket and stair records. The grow rules are absent from this c base. Recheck the recorded landing, supports and guard together with the door when those branches meet. This part does not fix those grown openings.
+
+**Tests and run.** 119 passed in 220.55 s across `test_building_draw`, `test_building_draw_break`, `test_building_gb`, `test_building_close_api` and `test_building_close_j`. There were 23 existing Blender material deprecation warnings. I tested the page at 1400 and 375 px in headless Chromium, including all 42 pairs at their native size, light switching, photo links and retained notes. House 24 used in c's sharing test now has twelve detailed openings and no unchanged pieces. I retained the real house for the slot check. For the reuse check I supplied a door that deliberately draws the same at both levels and checked both the keys and the identity of the meshes. No rendering code changed in that correction. Local precheck completed. The first `[full run]` on `87ad11fcd`, [52836880557](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52836880557), failed on the house 24 assumption in suite 38. Both new suites passed. Repeating all of suite 38 locally passed the drawing tests. Eight unrelated checks could not complete here. The site examples could not write the home cache and then could not clone Thor and CEB-Press with a writable cache. The Web3D check lacked Playwright’s own Chromium. The review page checks used the installed system Chromium. The one corrective `[full run]` on `4834f9c14`, [52849480951](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52849480951), passed in 35.3 minutes. Suite 38 passed along with both close-detail groups. GitHub recorded 163 successful jobs and 8 skipped.
+
+**Model.** Codex, GPT-6. The brief specified GPT-6.3 Astra · High. I cannot verify that picker label or effort setting here. The work benefited from detailed geometry checks and a separate visual reviewer.
