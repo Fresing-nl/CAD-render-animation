@@ -26,7 +26,7 @@ import json
 import math
 import os
 import time
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 import bpy
 import numpy as np
@@ -1222,11 +1222,15 @@ def _key(scene, crane, load):
 NO_PARTS = "Load '{name}' has no parts left: its model was removed. Remove this load or use other parts."
 
 
+if TYPE_CHECKING:
+    from .cable_lift import HookLoad
+
+
 class HookMass(NamedTuple):
     load_kg: float
     contingency: float
     rigging_kg: float
-    suspended: object
+    suspended: HookLoad
 
     def numbers(self):
         return dict(load_kg=self.load_kg, contingency=self.contingency, rigging_kg=self.rigging_kg,

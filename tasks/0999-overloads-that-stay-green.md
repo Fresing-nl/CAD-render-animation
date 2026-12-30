@@ -33,3 +33,23 @@ New functions, other sums. The words of the panel stay but where they are wrong.
 ## Report
 
 (a and b each their own)
+
+### 0999a – what the hook carries
+
+Started on 0982 and brought in its 30 December fixes. No transporter files changed. New tests in tests/test_lifting_0999a.py use the existing sample cable, spreader, box and landing scenes.
+
+1. Repeated 0998a finding 2. At frame 185 with two slings and 3,000 kg/m, the chart read 60.65 t against 12.80 t, 474% red. Check and the drawing still had 0.45 t, C1 4% green and C10 1% green. Now the rows and drawing match the chart. The line pulls 6.77 t against 4.50 t. At 10 kg/m the gross is 884.3 kg. At zero the weight is unknown. A separate 2 t box at 1.2 adds exactly 2.4 t.
+2. Repeated the 18 to 10 mm hole edit from finding 4. I could reproduce the missed change. I could not reproduce 27% green on top of 0982 because the beam's top slings already lacked a known limit. The stale hang now asks for Hang again. The new hang says 21% red because a 14 mm pin cannot pass through a 10 mm hole. The test also changes the plate, shackle size and picked mesh. Pin and jaw sizes come from the set and resolved gear. The rim comes from the picked part.
+3. Starting Check at the empty hook used to give 0.45 t even at the worst moment. The search now samples each cable picture as well as the keys and the continuous motion between them. The 489-frame example peaked at about 684% crane use near frame 206 and 150% line pull at frame 184. Compared both maxima with a frame-by-frame pass and replayed the reported moments. A separate test starts Check at the end of a lift onto a bed and finds the loaded peak before set-down.
+4. Repeated the 90 t box on the AT-500. The 85% working load check passed while the hook warning existed only in the hang notes. Hook fit now has its own red row giving the 483 × 270 mm link and the 630 × 353 mm one drawn. Verified the live and path rows and unpacked the written PDF. Raised the hang and path rules so a saved result without the new checks expires.
+
+#### Other readers checked
+
+- lifting.load_at gets the carried cable and gear from cable_lift's contacts and visibility keys. Two slings count the span once. The hook block remains the chart's responsibility. The chart, Hook to here, Load panel total, line pull, lifting_path live and path rows, use bar and film data use those numbers. lift_readout and core/lift_place use the pose checks and give the reason for an unknown weight.
+- lifting_plan uses the pictured frame for the chart, step and drawing. lifting_zones uses it for the reach rings, support footprints and HTML sheet. The sheet names the cable at C1's own moment. Updated both drawing comparisons to use the step's frame, including an independent replay in Blender.
+- lifting_ship_rows checks the ordinary lift free of its bed. Its wave calculations assume one constant mass, so they cannot give a green rating for a changing cable. winch_sea uses the box for motion. lifting_hook_choice selects a loader crane's hook before the lift. The cable step requires a rope hook. Propose clears the film before lifting_path and lifting_landing plan the next lift.
+- lifting_rig, lifting_inhook, lifting_wrap, gear_rating, gear_window, ui_gear, the gear list in lifting_plan, parts_list and the Load header describe the selected load and the gear on its own legs. lifting_multi, lifting_multi_table and lifting_multi_plan divide a different, shared lift among cranes. The lifting tour reads the rigging mass, and the deck, crane-making and two-hook examples use the chart readout. No extra cable was added to these separate gear or shared-load calculations.
+
+#### Verification
+
+The four original regression cases failed before the fixes. Five now pass including set-down. On the combined branch 25 selected cases passed, including the 0982 follow-up, two independent drawing comparisons, the seven rules fixtures and the drag test. The earlier 16-case run also covered the three cable gear choices and the plan exports. Linux, Blender 5.2.3 as a Python module. Guide built. Precheck passed with the release lookup unavailable locally. No local Windows or physical lift test. Saved the unfinished branch without CI on resuming, then requested one [full run] on the finished branch. Codex GPT-6, requested GPT-6.3 Astra · High. Exact picker and effort unavailable. High suits the risk. No subagents.

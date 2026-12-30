@@ -126,7 +126,7 @@ def at_frame(scene, crane, load, checks, frame):
     return ck
 
 
-def _load_moment(scene, crane):
+def _load_moment(scene):
     from . import cable_lift, lifting_landing
     if cable_lift.sets(scene) or lifting_landing.SPAN in scene:
         return scene.frame_current, scene.frame_subframe
@@ -137,7 +137,7 @@ def checks(scene, crane, load, clearance: bool = True, plan_key: tuple | None = 
     """The crane's checks (its rig and charts read once per key); ``clearance`` False: without the clearance row (the
     live rows add it themselves when the pose stands still). ``plan_key``: ``_plan_key`` when the caller just made it."""
     key = (crane.name, lifting.path_of(crane), lifting._mtime(lifting.item_at(lifting.path_of(crane)).path or ""),
-           lifting._key(scene, crane, load)[3:], _load_moment(scene, crane),
+           lifting._key(scene, crane, load)[3:], _load_moment(scene),
            plan_key if plan_key is not None else _plan_key(scene, crane, load),
            _which_clearance(scene, crane, load) if clearance else 0)
     got = _CHECKS.get((crane.name, clearance))
@@ -159,7 +159,7 @@ _LIVE: dict = {"key": None, "rows": None, "at": 0.0, "timer": False, "count": 0}
 def _live_key(scene, crane, load):
     from . import lifting_ship_rows as SHIP
     return (lifting._key(scene, crane, load), _plan_key(scene, crane, load), _ground_key(scene, load),
-            _load_moment(scene, crane),
+            _load_moment(scene),
             *SHIP.live_key(scene, crane), *SHIP.film_key(scene, crane, load))      # (task 0858e: on land nothing is added)
 
 
@@ -254,7 +254,7 @@ def live_rows(scene, crane=None, load=None, force: bool = False):
     if crane is None:
         return "No crane yet: place one under Equipment."
     now = time.perf_counter()
-    selected = (scene.name, crane.name, load.name if load else "", lifting._LIB.get("at"), _load_moment(scene, crane),
+    selected = (scene.name, crane.name, load.name if load else "", lifting._LIB.get("at"), _load_moment(scene),
                 tuple((p.hole, p.plate) for p in load.points) if load else (),
                 tuple(load.marker.location) if load and load.marker else None)
     if not force and _LIVE.get("selected") == selected and _LIVE["rows"] is not None and now - _LIVE["at"] < LIVE_EVERY:

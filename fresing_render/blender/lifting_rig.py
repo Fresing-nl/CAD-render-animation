@@ -924,7 +924,8 @@ def _key(scene, load) -> list:
     for pt in load.points:
         if pt.node and pt.obj and pt.obj.type == "MESH" and pt.obj.name not in edges:
             edges[pt.obj.name] = lifting_around.shape_print(pt.obj).hex()
-    key.append(["fit", [(p.node, p.hole, p.plate) for p in load.points], edges])
+    if load.points:
+        key.append(["fit", [(p.node, p.hole, p.plate) for p in load.points], edges])
     pins = _pins(load)
     if pins:                           # task 0833b: a hang from before it took these shackles as pulled straight
         key.append(["pins", pins])
