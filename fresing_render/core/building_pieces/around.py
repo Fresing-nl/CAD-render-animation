@@ -68,14 +68,14 @@ def _treads(op):
     for k in range(n):
         z, y = -op.floor * k / n, -.34 - k * .30
         back = -.004 if k == 0 else y + .30
-        depth = (.0, .003, .008, .011)[age]
+        depth = (.0, .004, .011, .012)[age]
         look = ("sill", "stone #aea89a" if age and k == 0 else "stone grey")
         previous = None
         for j in range(13):
             t = j / 12
             x = a + t * (b - a)
             loss = depth * math.exp(-((t - .48 - variant * .009) / .205) ** 2)
-            toe = y - .007 + .38 * loss
+            toe = y - .011 + .76 * loss
             profile = [(x, back, z), (x, y, z), (x, y, z - .026), (x, y - .005, z - .026),
                        (x, toe, z - .022), (x, toe, z + .009 - loss), (x, toe + .004, z + .013 - loss),
                        (x, y + .12, z + .015 - loss * .45), (x, back, z + .017)]
@@ -83,8 +83,9 @@ def _treads(op):
                 for i in range(1, len(profile) + 1):
                     r = i % len(profile)
                     p, q, u, v = previous[r - 1], profile[r - 1], profile[r], previous[r]
-                    m.face([p, q, u], look)
-                    m.face([p, u, v], look)
+                    # Keep the grain continuous along the whole nosing.
+                    for tri in ([p, q, u], [p, u, v]):
+                        m.face(tri, look, [(px, py + pz) for px, py, pz in tri])
             if j in (0, 12):
                 m.face(profile if not j else profile[::-1], look)
             previous = profile

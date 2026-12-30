@@ -32,10 +32,10 @@ def _tones(word, brick):
     # Plain, granular stone. Sampling a bond again across each cut face
     # would put a second set of joints through the middle of the stones.
     return [("sill", "stone #" + bytes(min(255, round(v * k)) for v in rgb).hex())
-            for k in (.81, .91, .96, 1., 1.04, 1.1)]
+            for k in (.74, .88, .96, 1., 1.06, 1.14)]
 
 
-def _block(sh, i, q, e, material, bevel, bed, left=False, right=False):
+def _block(sh, i, q, e, material, bevel, bed, left=False, right=False, fracture=None):
     """Facing, small bevel, then a short return to the backing. Ends at a mitre stay square."""
     n = sh.n[i]
     cx = sum(x for x, z in q) / len(q)
@@ -53,7 +53,16 @@ def _block(sh, i, q, e, material, bevel, bed, left=False, right=False):
         return [point(x, z) for x, z in q]
 
     face = ring(e, scale)
-    sh.m.face(face, material, [(sh.run[i] + x, z) for x, z in q])
+    if fracture:
+        # A shallow, ridge catches the light on a split face.
+        f = fracture.uniform(.7, 2.3)
+        peak = sh.on(i, cx, -e - fracture.uniform(.002, .013), cz)
+        uv = [(sh.run[i] + cx + f * (x - cx), cz + f * (z - cz)) for x, z in q]
+        for j in range(len(q)):
+            sh.m.face([face[j - 1], face[j], peak], material,
+                      [uv[j - 1], uv[j], (sh.run[i] + cx, cz)])
+    else:
+        sh.m.face(face, material, [(sh.run[i] + x, z) for x, z in q])
     rim = ring(e - bevel, 0)
     back = ring(bed, 0)
     for k in range(len(q)):
@@ -67,6 +76,37 @@ def _block(sh, i, q, e, material, bevel, bed, left=False, right=False):
                 sh.m.face([pts[0], *pts[2:]], material)
             else:
                 sh.m.face(pts, material)
+
+
+def _fieldstones(x, y, z0, z1, lo, hi, row, n, rng):
+    """Fill a space between quoins with one stone or two interlocking wedges.
+
+    Neighbours share the same wavy bed. Ease it down to horizontal at
+    rectangular quoins and the edges of the cell cut by a window.
+    """
+    def bed(x, z, k):
+        a = min(.029, .21 * max(0, min(z - lo, hi - z)))
+        a *= max(0, min(1., (min(x, n - x) - .42) * 2.2))
+        return z + a * math.sin(2.4 * x + 3.75 * k)
+
+    bottom = bed(x, z0, row), bed(y, z0, row)
+    top = bed(x, z1, row + 1), bed(y, z1, row + 1)
+    cuts = [bottom, top]
+    if min(t - b for b, t in zip(bottom, top)) > .148 and rng.random() < .44:
+        # A long sloping fracture leaves a smaller pinning stone.
+        t = rng.uniform(.22, .58)
+        cuts.insert(1, (bottom[0] + t * (top[0] - bottom[0]),
+                        top[1] - rng.uniform(.22, .64) * (top[1] - bottom[1])))
+    for (a, b), (c, d) in zip(cuts, cuts[1:]):
+        p = [(x, a + .006), (y, b + .006), (y, d - .006), (x, c - .006)]
+        q = []
+        for j, (u, v) in enumerate(p):
+            # Break off unequal lengths on the two sides of each corner.
+            for k, s in ((j - 1, rng.uniform(.025, .32)), ((j + 1) % 4, rng.uniform(.04, .42))):
+                dx, dz = p[k][0] - u, p[k][1] - v
+                s = min(s, .085 / math.hypot(dx, dz))
+                q.append((u + dx * s, v + dz * s))
+        yield q
 
 
 def _stone(sh, i, poly, holes, breaks, looks, rng, slot):
@@ -123,20 +163,13 @@ def _stone(sh, i, poly, holes, breaks, looks, rng, slot):
                 if x1 - x0 < .035:
                     continue
                 broken = rubble and not (L or R)
-                cuts = [z0, z1]
-                if broken and rng.random() < .39 and z1 - z0 > .15:
-                    cuts.insert(1, rng.uniform(z0 + .07, z1 - .07))
-                for za, zb in zip(cuts, cuts[1:]):
-                    g = .005 if broken else .0035
-                    x, y = x0 if L else x0 + g, x1 if R else x1 - g
-                    h, t = za + g, zb - g
-                    if broken:
-                        def chip():
-                            return min((y - x) * .32, (t - h) * .37) * rng.uniform(.12, 1)
-                        q = [(x + chip(), h), (y - chip(), h), (y, h + chip()), (y, t - chip()),
-                             (y - chip(), t), (x + chip(), t), (x, t - chip()), (x, h + chip())]
-                    else:
-                        q = [(x, h), (y, h), (y, t), (x, t)]
+                if broken:
+                    shapes = _fieldstones(x0 + .005, x1 - .005, z0, z1, lo, hi, row, n, rng)
+                else:
+                    x, y = x0 if L else x0 + .0035, x1 if R else x1 - .0035
+                    h, t = z0 + .0035, z1 - .0035
+                    shapes = [[(x, h), (y, h), (y, t), (x, t)]]
+                for q in shapes:
                     # Clip along a sloping verge. Using the cell's box alone leaves teeth in the sky.
                     for (ax, az), (bx, bz) in zip(band, band[1:] + band[:1]):
                         if ax == bx or az == bz or not q:
@@ -148,7 +181,7 @@ def _stone(sh, i, poly, holes, breaks, looks, rng, slot):
                         continue
                     e = .019 if L or R else rng.uniform(.010, .025) if broken else rng.uniform(.009, .013)
                     _block(sh, i, q, bed + e, rng.choice(tones if broken else tones[1:5]),
-                           .006 if broken else .003, bed, L, R)
+                           rng.uniform(.002, .005) if broken else .003, bed, L, R, rng if broken else None)
 
 
 def _brick(sh, i, slot, holes, rng, looks, age):
@@ -184,7 +217,7 @@ def _brick(sh, i, slot, holes, rng, looks, age):
             if n < .5 or any(x < b and y > a for x, y in blocked):
                 continue
             _block(sh, i, [(a, za), (b, za), (b, zb), (a, zb)], bed + .006,
-                   rng.choice(tones[1:5]), .0016, bed, not end, end)
+                   rng.choice(tones if age else tones[1:5]), .0016, bed, not end, end)
         if patch and not bed and repair <= row < repair + age + 1:
             a, b = patch
             u = (a + b) / 2 - .5 * PITCH * (1 + row % 2)
