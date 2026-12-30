@@ -82,12 +82,12 @@ As 0890p, for the types under c – f: per type two or three real ones of differ
 
 ## Report of 0892b (both parts)
 
-**Chat / date:** Claude Code on the web, branch `claude/focused-volta-1xodbn`, 25 – 26 Dec 2026. Opus · High: right for it (a new look, geometry, a frame of another task).
+**Chat / date:** Claude Code on the web, branch `claude/focused-volta-1xodbn`, 25 – 30 Dec 2026. Opus · High: right for it (a new look, geometry, a frame of another task).
 
 **What changed**
 - **Crew vessel** (his OK 25 Dec): modules of 0890a's frame – `ship_parts/boat_crew_foredeck.py`, `boat_work_gear.py`, type `designs/ctv_long_foredeck_2.py`; the kit `boat_kit.py`, looks in `looks.py` + `blender/boats.py`,
   people in work clothes, `tools/boat_pictures.py`. The way for the others: `tasks/0892/BOAT-WAY.md`.
-- **Steel work boat, 16.8 m (16 – 20 m)** – waits for his OK: `ship_parts/boat_steel_work.py` (hull with bulwark, wheelhouse, propellers in rings), type `designs/work_boat_2.py`, the crane of the crew vessel.
+- **Steel work boat, 16.8 m (16 – 20 m)** (his OK 29 Dec): `ship_parts/boat_steel_work.py` (hull with bulwark, wheelhouse, propellers in rings), type `designs/work_boat_2.py`, the crane of the crew vessel.
 - **The seven boats of round 1** stay in the code, no longer offered. The page: `tasks/0892_page/b/index.html`.
 - **Touched outside the boats' own files:** `ship_frame.py` (a module's own triangle limits, its far shape, a type's own limit for the whole), `ship_space.py`, `bake.py` (`CODE` 2), `tests/test_ship_frame.py` (a name may lie on
   a bulwark), `tools/ci_times.json` (the ship tests' real times).
@@ -103,7 +103,13 @@ As 0890p, for the types under c – f: per type two or three real ones of differ
 | Water she pushes away against what is said | ≤ 10 % | ≤ 10 %, 91.6 t (the real one 90 t) |
 
 - Full run of the crew vessel in the frame: 51863979346, green; one piece (r12: the crane Set-up window, 0 windows) was red once and green when run again. Nothing of this task is in it.
-- Work boat: run 51870069420 found two faults (the crane's hoses 27 cm outside its room on this smaller size; the name's check did not know her bulwark) – both repaired; her full run follows after his OK.
+- Work boat: run 51870069420 found two faults (the crane's hoses 27 cm outside its room on this smaller size; the name's check did not know her bulwark) – both repaired; both are in the full run below.
+- **After his OK, `main` merged (30 Dec):** the second AI's finding `0976/d` is mended: a letter that ran over the stem stopped the whole boat (0892f's fire boat, KORVENDAL, 22 m). `letters` now moves the text along, then makes it smaller,
+  and leaves a letter out only when there is no place at all; the log says so. Tried on 0892f's branch: KORVENDAL has all nine letters on both bows in full size, two other fire boats came out as before, and so did every name and sign
+  of the two boats here. `K.patch` had the same fault, mended too. Tests: `tests/test_boat_kit.py`, the last four.
+- Two things the merge brought: the big ships use the words `lining`, `skin` and `cloth` for other colours – the boats' own are now `boat_lining` …, turned over in `dressed`; and what moves must be there at every level (0969) – the crew
+  vessel's rescue arm was missing at Light.
+- Full run of both boats: 52655162689 (30 Dec), still going when this was written.
 - **Smooth surfaces** (`tasks/0885/SMOOTH.md`; its tool is not on `main` yet, run from a copy). Real fault found and repaired: the ends of every rubber strip on both boats were shaded wrong (up to 47°). What is left, with its
   reason: crew vessel – the mouth of the bow thruster's tunnel, the round edges of the bow fender's blocks (about 5°), the eaves under the roof, the roof's slight crown; work boat – 7 places: three bends of a round bar (≤ 4 mm), the
   neck of a ball fender. Dents between frames are drawn by the paint's look, not by the mesh: meant.
