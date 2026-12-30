@@ -463,5 +463,7 @@
  ["passive heave compensator on the hook", ["lifting-heave-unit"]],
  ["make crawler tracks for my machine", ["make-track"]],
  ["replace a block with a track", ["make-track"]],
- ["make a trencher chain with teeth", ["make-digging-chain"]]
+ ["make a trencher chain with teeth", ["make-digging-chain"]],
+ ["a ship moves the water in a harbour", ["moving-water-hulls"]],
+ ["wake of a barge in a river", ["moving-water-hulls"]]
 ]

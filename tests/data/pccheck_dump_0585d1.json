@@ -7006,6 +7006,22 @@
    "code": "21853e589e7a9873"
   },
   {
+   "id": "scene.moving_water_hulls",
+   "title": "A barge that moors moves the water",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A river with a quay and a plain barge that comes up it, turns and moors, built and worked out: her hull as one body, the window that goes along with her, the wave before her bow, how well the water meets the river at its edge, the time per picture; rendered small (processor, draft): judge her wake, and no line round the moving water",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_moving_water_hulls",
+   "code": "3a4e759b49fe3060"
+  },
+  {
    "id": "scene.vehicles",
    "title": "Vehicles: a queue in one go, one changed in place, Shuffle, saved and opened",
    "since": "0.2.705",
@@ -8892,6 +8908,7 @@
   "scene_hall_floor",
   "scene_looks",
   "scene_moving_water",
+  "scene_moving_water_hulls",
   "scene_ocean_floor",
   "scene_ocean_types",
   "scene_outdoor_look",
@@ -9427,6 +9444,7 @@
    "structure.parts",
    "structure.parts_own",
    "scene.moving_water",
+   "scene.moving_water_hulls",
    "scene.vehicles",
    "scene.vehicles_own",
    "scene.vehicles_row"
@@ -10083,6 +10101,7 @@
     "structure.parts",
     "structure.parts_own",
     "scene.moving_water",
+    "scene.moving_water_hulls",
     "scene.vehicles",
     "scene.vehicles_own",
     "scene.vehicles_row"
@@ -10190,6 +10209,7 @@
     "tour.water_edge",
     "tour.moving_water",
     "tour.outdoor_beach",
+    "tour.moving_water_harbour",
     "tour.beach_waves",
     "tour.car_parks",
     "tour.maker_workshop_inside",
@@ -10922,6 +10942,7 @@
    "structure.parts",
    "structure.parts_own",
    "scene.moving_water",
+   "scene.moving_water_hulls",
    "scene.vehicles",
    "scene.vehicles_own",
    "scene.vehicles_row"

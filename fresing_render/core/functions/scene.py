@@ -294,6 +294,11 @@ fn(id="scene.moving_water", order=1518.5, title="Moves the water: a river, pond 
    tour=("moving_water",), pccheck=("scene.moving_water",), since="0.2.674", short="Moves the water", headline=True,
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 7200, "simulate the water round the part in another program and bring its meshes in"))   # task 0862b
+fn(id="scene.moving_water_hulls", order=1518.6, title="Moves the water: a ship or barge moves a river, a harbour or a lake as one hull",
+   family="scene", panel="FRESING_PT_moving_water", button="fresing.moving_water_tick", guide="moving-water-hulls",
+   tour=("moving_water_harbour",), pccheck=("scene.moving_water_hulls",), since="next", short="Ships move water",
+   workspaces=("offshore", "education", "product"),
+   manual_estimate=("use", 7200, "simulate the water round the hull in another program and bring its meshes in"))   # task 0862e
 fn(id="scene.sea_more", short="Sea: more", order=1520, title="Sea: fetch, wave groups, crest length, swells, current, foam (More)", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", prop="fetch", guide="ocean-types", pccheck=("scene.ocean_types",),
    since="0.2.360", workspaces=("offshore", "education"))

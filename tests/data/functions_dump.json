@@ -8290,6 +8290,38 @@
 "short": "Moves the water"
 },
 {
+"id": "scene.moving_water_hulls",
+"title": "Moves the water: a ship or barge moves a river, a harbour or a lake as one hull",
+"family": "scene",
+"panel": "FRESING_PT_moving_water",
+"fold": "",
+"button": "fresing.moving_water_tick",
+"text": "",
+"prop": "",
+"guide": "moving-water-hulls",
+"tour": [
+"moving_water_harbour"
+],
+"pccheck": [
+"scene.moving_water_hulls"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"education",
+"product"
+],
+"manual_estimate": [
+"use",
+7200,
+"simulate the water round the hull in another program and bring its meshes in"
+],
+"headline": false,
+"short": "Ships move water"
+},
+{
 "id": "scene.sea_more",
 "title": "Sea: fetch, wave groups, crest length, swells, current, foam (More)",
 "family": "scene",

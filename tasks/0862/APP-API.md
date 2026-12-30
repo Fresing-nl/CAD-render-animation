@@ -58,3 +58,15 @@ ground of a frame changes: `ground_changed(scene, frame)` = the water from there
 ## 7. Undo
 Only the tick's button makes objects inside an undo step. All else goes through `live_made`; meshes are rewritten in place.
 `tests/moving_water_undo_child.py` (real Blender) and `tools/ui_test_moving_water.py` (real app) hold it.
+
+## 8. Hulls (0862e)
+Rules and numbers: `core/moving_water_hulls.py`; what is one vessel: `blender/moving_water_hulls.py`.
+- `rt.hulls` = {uid of her first part: `Whole`}, `rt.whole_of` = {ticked object's name: `Whole`}. In `rt.parts` one `Part` stands for all of her
+  (`size` set), her propellers are parts of their own (`jet` set, `thing` a `Push`): only in rivers and lakes, never in the sea.
+- `FRMovingWaterPart.body`: AUTO / PARTS / HULL. The tick chooses HULL for what floats clear of the ground (`floats`); a tick on her cargo goes
+  to her (`carrier`).
+- A window with `win.size` goes along: `a.patch` is a `Going` (`a.patch.whole` = the whole way, `corners()` = where the window lies in the
+  drawn sheet now). `a.grid()` = the corners of the whole way. Such a window asks no `BEDS`: ground that is dug (0861) does not count in it.
+- `core.moving_water_hulls.harbour` = where the app's sea moves round her and where 0838's wake stays. **0838c, d, 0839d, 0864a:** a hull in
+  `moving_water.ringed(scene)`, or one without a tick, is yours; any other gets no ring of foam and no wake from the sea.
+- 0862d: a wheel on a barge's deck is cargo, it moves no water.

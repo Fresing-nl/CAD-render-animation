@@ -1159,6 +1159,36 @@ def scene_moving_water(ctx):
     return text
 
 
+@line("scene.moving_water_hulls", "A barge that moors moves the water", "next",
+      what="A river with a quay and a plain barge that comes up it, turns and moors, built and worked out: her hull as one "
+           "body, the window that goes along with her, the wave before her bow, how well the water meets the river at its edge, the "
+           "time per picture; rendered small (processor, draft): judge her wake, and no line round the moving water", order=2646)
+def scene_moving_water_hulls(ctx):
+    import bpy
+
+    from ...blender import animation, moving_water as MW, moving_water_harbour as MH
+    scene = ctx.fresh(CRANE_A)
+    d = MH.set_up(scene)
+    info = animation.bake(scene, d["anim"])
+    _check(not info["warnings"], "; ".join(info["warnings"]))
+    text = MH.check(scene)
+    a = MW.runtime(scene).areas[0]
+    first = max(a.film.kept)                            # (what is worked out already costs nothing)
+    a.film.work(first)
+    t0 = time.perf_counter()
+    a.film.work(first + 24)
+    ms = (time.perf_counter() - t0) / 24 * 1000
+    ctx.metric("moving_water.hull", ms, "ms")
+    text += f"; {ms:.0f} ms per picture ({'graphics card' if a.patch.CARD else 'processor'})"
+    MH.camera(scene)
+    scene.frame_set(320)
+    MW.sync(scene)
+    bpy.context.view_layer.update()
+    _small_output(scene.fresing)
+    _cpu_still(ctx, scene, "moving_water_hulls", "A barge in a river", False)
+    return text
+
+
 @line("scene.hall", "Surroundings: CNC hall", "0.2.12", what="The crane in the CNC hall (Simple), rendered small", order=1450)
 def scene_hall(ctx):
     from ...blender import surroundings
