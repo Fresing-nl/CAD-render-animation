@@ -66,7 +66,7 @@ def build_linkage(b: Build):
     _studio(b)                                 # (clean: the arms are parked where the hall has its boxes)
     apart = np.array([(x, y, z) for x in (-3.2, 1.4) for y in (-0.9, 0.9) for z in (0.0, 1.9)])
     _camera(b, "ISO", "Tour lift apart", points=apart)
-    shot = _shot(b, "Tour: lift apart")
+    shot = _shot(b, "@lift_apart")
     _surround(b, "ASSEMBLY")                   # (the set itself stands in the hall again)
     a = _animation(b, LIFT_APART, shot.name)
     for start, frm, to in ((0.0, 0.0, 100.0), (5.0, 100.0, 0.0)):
@@ -151,7 +151,7 @@ stop("mechanism", MOTION, "linkage", "Mechanisms: lift, 4-bar, crank",
      "slides back and forth.", where="4 Motion > Mechanisms", animation="Lift and crank", play=True,
      check=_check_linkage, auto="clip", since="0.2.47", changed="0.2.199", order=500)
 
-stop("lift_apart", MOTION, "linkage", "Lift taken apart, never through steel",
+stop("lift_apart", MOTION, "linkage", "Lift comes apart, no collision",
      "The scissor lift comes apart piece by piece while its mechanism and its cylinder stand still: the pins leave along "
      "their axes, the piston does not go through its tube, and no piece goes through one that is already parked. The "
      "base stays (Starts with: LIFT.BASE). Then it goes together again and the lift rises as before.",

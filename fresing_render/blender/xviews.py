@@ -526,6 +526,12 @@ def _natural(ob) -> Matrix:
     return m
 
 
+def own_basis(ob) -> Matrix:
+    """``ob``'s ``matrix_basis`` without the exploded view that may show now – for whoever keeps or compares where a part or
+    a joint's axis stands (task 1000a: a try kept the axis where the view had put it and "restored" it there at a save)."""
+    return _natural(ob)
+
+
 HOME = "fr_xv_home"          # task 1000a: on a joint's holder while a view shows: (its own location, the one the view gave it)
 
 
@@ -1663,6 +1669,7 @@ def _save_pre(_dummy=None):
             else:                                  # task 0480g: a view the Client view's slider shows keeps its own
                 shown = _S.get("shown", 1.0) if other is not None else state().shown / 100.0
             _S["saved"] = (scene.name, shown, other.name if other is not None else None)
+            _S["stood"] = {uid: (m, _S["names"].get(uid, uid)) for uid, m in _S["put"].items()}
             what = other if other is not None else active_view(scene)
             if what is not None and shown > 0.0:
                 scene[SAVED_KEY] = {"view": what.name, "shown": float(shown)}
@@ -1673,6 +1680,18 @@ def _save_pre(_dummy=None):
         _S["outline_saved"] = keep
 
 
+def _as_it_stood(stood: dict) -> None:
+    """A save moves nothing (task 1000a): a joint turned while the view shows leaves the pieces where it took them – shown
+    afresh at that pose they would jump."""
+    for uid, (m, name) in stood.items():
+        put = _S["put"].get(uid)
+        if put is None or max(abs(put[i][j] - m[i][j]) for i in range(3) for j in range(4)) < 1e-7:
+            continue
+        ob = bpy.data.objects.get(name)
+        if ob is not None:
+            _set_basis(ob, m, HOME not in ob)
+
+
 @persistent
 def _save_post(_dummy=None):
     was = _S.pop("saved", None)
@@ -1680,6 +1699,8 @@ def _save_post(_dummy=None):
         scene = bpy.context.scene
         if scene is not None and scene.name == was[0]:
             show(scene, was[1], view_named(scene, was[2]))
+            _as_it_stood(_S.get("stood") or {})
+    _S.pop("stood", None)
     if _S.pop("outline_saved", None):
         outline(True)
 
