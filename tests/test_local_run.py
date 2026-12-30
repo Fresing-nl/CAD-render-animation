@@ -165,6 +165,9 @@ def test_the_sampler_counts_the_whole_process_tree(tmp_path):
         for i in range(3_000_000): n += i * i
         with open({str(tmp_path / 'f.bin')!r}, "wb") as fh:
             fh.write(os.urandom(8 * 2**20)); fh.flush(); os.fsync(fh.fileno())
+        import time                       # task 1022: until the sampler has looked once more (a short life ended between
+        end = time.time() + 30            # two looks: "4 MB written", 10 branches red for it)
+        while not os.path.exists({str(tmp_path / 'seen')!r}) and time.time() < end: time.sleep(0.02)
         '''])
         n = 0
         for i in range(2_000_000): n += i
@@ -176,8 +179,13 @@ def test_the_sampler_counts_the_whole_process_tree(tmp_path):
     done = threading.Event()
 
     def look():
+        whole = 0
         while not done.wait(0.05):
+            f = tmp_path / "f.bin"
+            whole += f.exists() and f.stat().st_size == 8 * 2**20
             s.sample_once()
+            if whole >= 3:
+                (tmp_path / "seen").touch()
     t = threading.Thread(target=look)
     t.start()
     proc.wait()

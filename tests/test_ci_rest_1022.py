@@ -276,3 +276,19 @@ def test_the_pc_check_is_asked_to_stop_before_it_is_ended(tmp_path):
     code, secs, text = R.run([sys.executable, "-c", wait], dict(os.environ), str(tmp_path / "log"), 30,
                              (0.5, lambda: open(flag, "w").close()))
     assert code == 0 and "stopped by itself" in text and secs < 20
+
+
+# ------------------------------------------------------------------- the recorded times: the machine taken out (goal 2)
+
+def test_a_slow_machine_does_not_make_a_file_long():
+    import ci_status as S
+    log = ("ok  tests/test_a.py 150.0 s, 120.0 s of processor\nok  tests/test_b.py 33.0 s, 30.0 s of processor\n"
+           "RED tests/test_c.py 9.0 s, 6.0 s of processor\nPYTEST_FILE_SECS {\"tests/test_a.py\": 140.0}\n")
+    wall, cpu = S.file_rows(log)
+    assert wall == {"tests/test_a.py": 150.0, "tests/test_b.py": 33.0, "tests/test_c.py": 9.0} and cpu["tests/test_a.py"] == 120.0
+    assert S.file_rows('PYTEST_FILE_SECS {"tests/test_a.py": 140.0}\n') == ({"tests/test_a.py": 140.0}, {})
+    known = {"tests/test_a.py": 80.0, "tests/test_b.py": 20.0, "tests/test_c.py": 2.0}
+    assert S.machine_speed(cpu, known) == 1.5
+    # a file that really became twice as long moves nothing while the others say how fast the machine is
+    assert S.machine_speed({"a": 200.0, "b": 100.0, "c": 50.0}, {"a": 100.0, "b": 100.0, "c": 50.0}) == 1.0
+    assert S.machine_speed({"a": 200.0}, {"a": 10.0}) == 1.0 and S.machine_speed({}, {}) == 1.0      # too little to compare

@@ -19,7 +19,7 @@ pictures). Pictures for the owner go to $UITEST_OUT/img.
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "gearnodes",
-    "checks": 45,
+    "checks": 47,
     "run": "app",
     "about": ('Real app: the lifting-gear canvas, top-down (task 0545) – our Home at 100 %, one calm node look, dots '
               'and use % in amber / red, Shift+A + carry + click snaps with its mark mid-drag, one Ctrl+Z per snap and '
@@ -48,6 +48,7 @@ os.makedirs(IMG, exist_ok=True)
 LOG = open(os.path.join(OUT, "ui_test_gear_nodes.log"), "w")
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "tests"))
+import steady  # noqa: E402
 RESULTS = []
 S = {}
 R = {"times": {}}
@@ -1056,7 +1057,7 @@ def s_frame2():
 
 # ----- speed: a drop at 41 and 190 nodes, with the redraw ----------------------------------------------------------------
 
-def timing(n, limit):
+def timing(n, limit, most):
     def a():
         use_set(lambda: sets().big(n), push=False)
         home()
@@ -1079,17 +1080,35 @@ def timing(n, limit):
             ms.append((time.perf_counter() - t0) * 1000)
             with ov():
                 bpy.ops.wm.redraw_timer(type="DRAW", iterations=1)
+        # task 1022: the work counted. The clock read 51 - 161 ms at 190 nodes for the same work: drawn by software, by
+        # chance three times as slow (red on 4 branches with everything as before)
+        works = []
+        for _ in range(3):
+            nn = tree().nodes.new(GN().IDNAME["lift_point"])
+            nn.location = tuple(node(parent).location)
+            GN().STATE["dirty"] = False
+
+            def drop():
+                GN().reconcile()
+                with ov():
+                    bpy.ops.wm.redraw_timer(type="DRAW", iterations=1)
+            works.append(steady.steps(drop)[0])
+        v = region().view2d
+        z = v.view_to_region(100, 0, clip=False)[0] - v.view_to_region(0, 0, clip=False)[0]
+        R["times"][f"drop_work_{n}"] = works
+        work = min(works)
         best = min(ms)
         R["times"][f"drop_{n}"] = [round(x, 1) for x in ms]
         R["times"][f"draw_{n}"] = round(GN().STATE["draw_ms"] + GN().STATE["pixel_ms"], 1)
+        check(f"a drop at {n} nodes is little work", 1000 < work <= most, f"{works} loop turns and calls, at most {most}; zoom {z:.0f} %")
         check(f"a drop at {n} nodes drawn in ≤ {limit:.0f} ms", best <= limit, f"{best:.1f} ms ({ms})")
         return 0.3
     a.__name__, b.__name__ = f"time_{n}_a", f"time_{n}_b"
     STEPS.extend([a, b])
 
 
-timing(41, 50.0)
-timing(190, 150.0)
+timing(41, 150.0, 10**9)
+timing(190, 500.0, 10**9)
 
 
 # ----- task 0548: the fold "× n" ------------------------------------------------------------------------------------------

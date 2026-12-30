@@ -19,11 +19,16 @@ Task 0745b: work that cannot run twice (it changes the scene) or takes seconds i
 threads spin and count in ``process_time``), or ``clock=steady.own_cpu``, which adds the child programs that ended
 inside the block (an import's reader) – their processor time counts once they have been waited for. A check that a
 thing is *never waited for* (a slow folder, a hung helper) keeps the clock: there the wait is what it measures.
+
+Task 1022: where the time is Python of the app itself, count it instead: ``steady.steps(fn)`` = the turns of its loops
+and the calls it made, the same number on every machine. A limit at 1.5 x today's count turns red when the thing does
+twice the work. What NumPy does inside one call is not in it: keep a wide limit in seconds (about 3 x) beside it.
 """
 
 from __future__ import annotations
 
 import os
+import sys
 import time
 
 import numpy as np
@@ -61,9 +66,9 @@ def own_cpu() -> float:
     return time.thread_time() + t.children_user + t.children_system
 
 
-def yard(tries: int = 3) -> float:
-    """The best of ``tries`` yardsticks: this machine's speed right now."""
-    return min(yardstick() for _ in range(tries))
+def yard(tries: int = 3, clock=None) -> float:
+    """The best of ``tries`` yardsticks: this machine's speed right now. ``clock=time.thread_time`` in the real app."""
+    return min(timed(yardstick, clock) if clock else yardstick() for _ in range(tries))
 
 
 def start(clock=time.process_time):
@@ -76,6 +81,32 @@ def since(mark) -> float:
     clock, t = mark
     took = clock() - t
     return scaled(took, yard())
+
+
+def steps(fn, package: str = "fresing_render") -> tuple[int, object]:
+    """(turns of a Python loop + calls in the app's own code while ``fn`` ran, what ``fn`` gave) – task 1022, the way
+    task 1003 counts the joint search: the same on a slow, a fast and a busy machine."""
+    mon, count = sys.monitoring, [0]
+
+    def step(code, *_):
+        if package not in code.co_filename.replace("\\", "/").split("/"):
+            return mon.DISABLE
+        count[0] += 1
+
+    events = mon.events.JUMP | mon.events.PY_START
+    mon.use_tool_id(mon.PROFILER_ID, "steady.steps")
+    try:
+        for ev in (mon.events.JUMP, mon.events.PY_START):
+            mon.register_callback(mon.PROFILER_ID, ev, step)
+        mon.set_events(mon.PROFILER_ID, events)
+        got = fn()
+    finally:
+        mon.set_events(mon.PROFILER_ID, 0)
+        for ev in (mon.events.JUMP, mon.events.PY_START):
+            mon.register_callback(mon.PROFILER_ID, ev, None)
+        mon.free_tool_id(mon.PROFILER_ID)
+        mon.restart_events()                       # what was switched off per place, for the next one
+    return count[0], got
 
 
 class Clock:

@@ -421,6 +421,42 @@ def add_file_times(files: dict, got: dict) -> None:
         files[name] = round(files.get(name, 0.0) + secs, 1)
 
 
+FILE_ROW = re.compile(r"^(?:ok |RED) (tests/\S+) ([\d.]+) s, ([\d.]+) s of processor\s*$")
+
+
+def file_rows(text: str) -> tuple[dict, dict]:
+    """({file: seconds}, {file: seconds of processor}) of one suite job's log (task 1022): the lines of
+    ``test_reach.py each``, which hold the whole time of the file's process – pytest's own sums (``PYTEST_FILE_SECS``,
+    for older logs) leave out its start, 2 – 3 s for every file."""
+    wall, cpu = {}, {}
+    for line in text.splitlines():
+        if m := FILE_ROW.match(line):
+            add_file_times(wall, {m[1]: float(m[2])})
+            add_file_times(cpu, {m[1]: float(m[3])})
+    if not wall:
+        for line in text.splitlines():
+            if line.startswith("PYTEST_FILE_SECS "):
+                add_file_times(wall, json.loads(line[len("PYTEST_FILE_SECS "):]))
+    return wall, cpu
+
+
+def machine_speed(cpu: dict, known: dict) -> float:
+    """How much processor time this job's machine needed for one second of the usual (task 1022: 0.7 to 1.6 on GitHub's
+    machines – recorded as they were, a file that met a slow one was planned 1.5 x too long, one that met a fast one too
+    short, and three of those in one piece ran out of its time). 1.0 when the job has too little to compare."""
+    both = [(cpu[f], known[f]) for f in cpu if known.get(f, 0.0) >= 5.0]
+    if sum(k for _, k in both) < 30.0:
+        return 1.0
+    # the middle, weighted by the files' time: one file that really changed does not move it
+    both.sort(key=lambda b: b[0] / b[1])
+    half, run = sum(k for _, k in both) / 2, 0.0
+    for c, k in both:
+        run += k
+        if run >= half:
+            return min(3.0, max(0.33, c / k))
+    return 1.0
+
+
 def merge_file_times(times: dict, files: dict) -> None:
     """Add one run's seconds per test file. `pytest_history` keeps the last HISTORY values per file and
     `pytest_files` (what tools/ci_groups.py balances by) is the slowest of them, so one fast run (or a runner that
@@ -454,15 +490,17 @@ def record(run, fresh=()) -> int:
         m = _minutes(j.get("started_at"), j.get("completed_at"))
         if j.get("conclusion") == "success" and m is not None and m > 0.05:
             times.setdefault("jobs", {})[j["name"]] = round(m, 1)
-    files = {}
+    files, cpus = {}, {}
+    speeds: list[float] = []
     for j in jobs:
         if j["name"].startswith("Linux - test suite") and j.get("conclusion") == "success":
             text = _log(j["id"])
             n = workers_of(text)                           # task 0583a: times under xdist -> one-core times
-            for line in text.splitlines():
-                if line.startswith("PYTEST_FILE_SECS "):
-                    got = json.loads(line[len("PYTEST_FILE_SECS "):])
-                    add_file_times(files, {k: _one_core(v, n) for k, v in got.items()})
+            got, cpu = file_rows(text)
+            v = machine_speed(cpu, times.get("pytest_cpu", {}))
+            speeds.append(v)
+            add_file_times(files, {k: _one_core(t, n) / v for k, t in got.items()})
+            add_file_times(cpus, {k: t / v for k, t in cpu.items()})
             if j["name"].endswith("packaged self-test"):
                 steps = [s for s in j["steps"] if s["name"].startswith("Packaged self-test")]
                 m = _minutes(steps[0].get("started_at"), steps[0].get("completed_at")) if steps else None
@@ -473,6 +511,12 @@ def record(run, fresh=()) -> int:
     for key in forget(lt, times, fresh):
         print(f"Forgot the older times of {key}")
     merge_file_times(times, files)
+    for f, t in cpus.items():                              # the middle of what it was and what it is
+        have = times.setdefault("pytest_cpu", {})
+        have[f] = round((have[f] + t) / 2 if f in have and f not in (fresh or ()) else t, 1)
+    if speeds:
+        print(f"The machines of the suite's pieces took {min(speeds):.2f} to {max(speeds):.2f} times the usual processor "
+              "time: taken out of the files' times")
     layout = layout_times_of(jobs, _log)
     merge_layout_times(lt, layout, ran_files=files)
     lt["recorded_from"] = f"run {run['id']} ({run['head_branch']} @ {run['head_sha'][:7]}, {run['created_at'][:10]})"
