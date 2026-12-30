@@ -24,6 +24,10 @@
     "rice": [5, 10], "sugar_beet": [3, 10], "potato": [4, 9], "sunflower": [4, 9],
     "soy": [5, 10], "rapeseed": [9, 7], "default": [4, 9]
   },
+  "green_share": {
+    "wheat": 0.96, "maize": 0.78, "barley": 0.92, "oats": 0.94, "rice": 0.65,
+    "sugar_beet": 0.81, "potato": 0.72, "sunflower": 0.84, "soy": 0.88, "rapeseed": 0.98
+  },
   "rows": {"orchard": [6.5, 5.5], "vineyard": [3.0, 1.4]},
   "boundary": ["hedge", "ditch", "tree_row"],
   "wood": {"fringe": 2.5, "edge": 6, "ride": 5, "fell_above": 2500},

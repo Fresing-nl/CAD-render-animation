@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import geo, real_place, real_roads, real_shapes as P, real_water
+from . import geo, real_place, real_roads, real_shapes as P, real_tables, real_water
 
 RULES = json.loads(Path(__file__).with_name("place_land_rules.json").read_text(encoding="utf-8"))
 USES = {"farmland": "field", "meadow": "meadow", "pasture": "meadow", "orchard": "orchard",
@@ -208,9 +208,10 @@ class _Ground:
             b = np.nonzero(d == -1)[1]
             ok = (a > 0) & (b < own.shape[1]) & ((b-a)*self.g.step >= 12) & ((b-a)*self.g.step <= 100)
             r, a, b = r[ok], a[ok], b[ok]
-            l, h = own[r, a-1], own[r, b]
-            ok = (l > 0) & (h > 0) & (l != h) & (groups[l] > 0) & (groups[l] == groups[h])
-            for row, i, j, k in zip(r[ok], a[ok], b[ok], groups[l[ok]]):
+            left_id, right_id = own[r, a-1], own[r, b]
+            ok = (left_id > 0) & (right_id > 0) & (left_id != right_id)
+            ok &= (groups[left_id] > 0) & (groups[left_id] == groups[right_id])
+            for row, i, j, k in zip(r[ok], a[ok], b[ok], groups[left_id[ok]]):
                 out[row, i:j] = k
         index = len(uses)
         for k in np.unique(guess):
@@ -238,16 +239,15 @@ class _Ground:
                 self.plots[index] = (f"gap/{top}/{left}/{r[0]}/{c[0]}", kinds[k], {}, ring, rs, cs)
 
 
-
 def _angle(ring, tags):
     try:
         bearing = float(tags.get("direction", ""))
         if 0 <= bearing <= 360:
-            return math.radians((90 - bearing) % 180)
+            return math.radians((90 - bearing) % 180), "sure"
     except ValueError:
         pass
     c, s, u0, v0, u1, v1 = P.box_of(ring)
-    return round(math.atan2(s, c) + (math.pi / 2 if v1 - v0 > u1 - u0 else 0), 5)
+    return round(math.atan2(s, c) + (math.pi / 2 if v1 - v0 > u1 - u0 else 0), 5), "guess"
 
 
 class _Plot:
@@ -261,7 +261,7 @@ class _Plot:
         self.rng = random.Random(zlib.crc32(f"{seed}/{key}".encode()))
         self.pieces = []
         self.free = ground.owner[self.r, self.c] == i
-        self.turn = _angle(ring, self.tags)
+        self.turn, self.direction_source = _angle(ring, self.tags)
         self.cos, self.sin = math.cos(self.turn), math.sin(self.turn)
         self.x, self.y = self.g.xy(self.r, self.c)
         x, y = self.x[None, :], self.y[:, None]
@@ -312,9 +312,11 @@ class _Plot:
         elif age < 2:
             stage, shares = "sown", {"mud": 0.65, "grass": 0.35}
         else:
-            stage, shares = "growing", {"grass": 0.95, "mud": 0.05}
+            green = RULES["green_share"].get(crop, 0.9)
+            stage, shares = "growing", {"grass": green, "mud": round(1-green, 2)}
         self.patch("field", "paint", self.free, "Mapped farmland", source="sure", crop=crop,
-                   crop_source="sure" if tagged else "guess", stage=stage, shares=shares)
+                   crop_source="sure" if tagged else "guess", stage=stage, stage_source="guess",
+                   direction_source=self.direction_source, shares=shares, replace_scatter=True)
         h = min(row["headland"], self.width / 5)
         self.patch("headland", "paint", self.free & (self.clear <= h), "Room for the tractor to turn",
                    shares={"mud": 0.45, "grass": 0.55})
@@ -330,7 +332,6 @@ class _Plot:
                     for side in (-1, 1):
                         self.add("tramline", f"{k}/{j}/{side}", "paint", (u[b-1]+u[a])/2, v + side*gap,
                                  (length, row["wheel"], 0), "Wheel track", shares={"mud": 1.0})
-
 
     def rows(self):
         between, along = RULES["rows"][self.use]
@@ -385,9 +386,10 @@ class _Plot:
         original edge for another farm, even across a narrow unmapped verge."""
         meadow = self.use == "meadow"
         inset = max(1.5 if meadow else 2.5, 1.5*self.g.step)
-        if len(self.ring) > 2000:
+        outline = P.tidy(self.ring, min(0.35, inset/4))
+        if len(outline) < 3:
             return
-        ring = P.inset(self.ring, inset)
+        ring = P.inset(outline, inset)
         if ring is None:
             return
         candidates = []
@@ -444,7 +446,6 @@ class _Plot:
             way = (left >= -1) & (left < 12) & (abs(along - 0.01*left**2) < 1.4)
             self.patch("worn_way", "paint", way & self.free, "Worn approach inside the gate",
                        shares={"mud": 0.8, "grass": 0.2})
-
 
     def trees(self, role, species, gap, height, avoid, *, ordered=False):
         radius = min(gap/3, height/3)
@@ -529,7 +530,7 @@ class _Plot:
             return
         surface = "concrete" if self.tags.get("surface") == "concrete" else "asphalt"
         self.add("car_park", 0, "car_park", u, v, (length, width, 0),
-                         "Bays and aisles with planted islands", surface=surface, seed=self.rng.randrange(10**9))
+                 "Bays and aisles with planted islands", surface=surface, seed=self.rng.randrange(10**9))
 
     def sport(self, school=False):
         sport = self.tags.get("sport", "basketball" if school else "soccer")
@@ -565,10 +566,17 @@ class _Plot:
                     mark(f"end/{sign}/{i}", [(sign*a,-w), (x,-w), (x,w), (sign*a,w)])
         return u, v, a, b
 
+    def surface(self, role, shares):
+        # The coarse 0863 layers would otherwise put trees straight back in a
+        # clearing, between ordered rows and on paths when the maker runs.
+        mapped = real_tables.SURFACES.get(self.tags.get("surface"))
+        self.patch(role, "paint", self.free, f"Mapped {self.use} area", source="sure",
+                   shares={mapped: 1.0} if mapped else dict(shares), replace_scatter=True,
+                   surface_source="sure" if mapped else "guess")
+
     def play(self):
         school = self.use == "schoolyard"
-        ground = "asphalt" if school else "sand"
-        self.patch(self.use, "paint", self.free, "Play surface", shares={ground: 1.0})
+        self.surface(self.use, {"asphalt" if school else "sand": 1.0})
         court = self.sport(True) if school else None
 
         def avoid(u, v):
@@ -588,16 +596,19 @@ def plan(pl, m, *, country="", month=6, seed=1, edits=None):
     if find_spec(__package__ + ".place_region"):
         from . import place_region
         country = place_region.for_country(country)["profile"]
-    ground = _Ground(pl, m)
+    with pl.terrain.still():
+        ground = _Ground(pl, m)
     out = []
     for i, (_, use, _, _, r, c) in ground.plots.items():
         if not (ground.owner[r, c] == i).any():
             continue
         p = _Plot(ground, i, seed)
+        if use in ("park", "orchard", "vineyard", "wood", "cemetery", "allotments", "heath", "wetland", "pitch"):
+            p.surface("ground", real_tables.LAND[use][0])
         if use == "field":
             p.field(country.upper(), month)
         elif use == "meadow":
-            p.patch("meadow", "paint", p.free, "Mapped pasture", source="sure", shares={"grass": 1.0})
+            p.surface("meadow", {"grass": 1.0})
         elif use in ("orchard", "vineyard"):
             p.rows()
         elif use == "wood":
@@ -650,4 +661,5 @@ def build(pl, *, source, **options):
             count = 1 if kind == "tennis_net" else 2
         if kind:
             requests.append(dict(kind=kind, piece=p["id"], count=count))
-    return dict(pieces=pieces, wanted=RULES["wanted"], requests=requests)
+    return dict(pieces=pieces, wanted={k: [size.copy(), why] for k, (size, why) in RULES["wanted"].items()},
+                requests=requests)

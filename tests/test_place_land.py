@@ -253,3 +253,54 @@ def test_ten_nasty_maps_go_through_the_planner():
         json.dumps(a, allow_nan=False)
         assert before == pl.to_data(), name
         assert not nasty.map_faults.faults(pl), name
+
+
+def test_moved_paint_and_original_are_independent():
+    pl, m = plot(landuse="farmland", crop="maize")
+    piece, = pieces(land.plan(pl, m), "field")
+    a = land.mask(pl.terrain, piece)
+    moved = piece | {"place": [piece["place"][0]+5, piece["place"][1]]}
+    assert np.array_equal(land.mask(pl.terrain, moved), np.roll(a, 5, axis=1))
+    turned = piece | {"turn": math.pi/2, "size": [40, 20, 0]}
+    y, x = np.where(land.mask(pl.terrain, turned))
+    assert np.ptp(x) == pytest.approx(20, abs=1) and np.ptp(y) == pytest.approx(40, abs=1)
+    assert np.array_equal(land.mask(pl.terrain, piece), a)
+
+
+def test_crop_changes_ground_and_direction_and_month_have_provenance():
+    june = []
+    for crop in ("maize", "potato", "wheat"):
+        pl, m = plot(landuse="farmland", crop=crop, direction="35")
+        field, = pieces(land.plan(pl, m, month=6), "field")
+        assert field["turn"] == pytest.approx(math.radians(55))
+        assert field["direction_source"] == "sure" and field["stage_source"] == "guess"
+        june.append(field["shares"])
+    assert len({tuple(sorted(x.items())) for x in june}) == 3
+    with pytest.raises(ValueError):
+        land.plan(pl, m, month=13)
+
+
+def test_base_masks_replace_the_coarse_plants_even_in_a_ride_or_between_trees():
+    from fresing_render.core import plant_sets, terrain
+    for use in ("forest", "orchard", "vineyard", "park", "cemetery", "allotments", "heath"):
+        pl, m = plot(landuse=use)
+        a = land.plan(pl, m)
+        patch, = [p for p in a if p.get("replace_scatter")]
+        assert land.mask(pl.terrain, patch).sum() > 6500
+        for p in a:
+            if "plant" in p:
+                assert p["plant"] in plant_sets.plants()
+            if "shares" in p:
+                assert set(p["shares"]) <= set(terrain.KINDS)
+                assert sum(p["shares"].values()) == pytest.approx(1)
+
+
+def test_mapped_play_surface_and_paths_win():
+    def draw(m):
+        m.area(m.box(0, 0, 90, 60), leisure="playground", surface="grass")
+        m.way([(-50, 0), (50, 0)], highway="footway", width=3)
+    pl, m = make(draw)
+    a = land.plan(pl, m)
+    patch, = pieces(a, "playground")
+    assert patch["shares"] == {"grass": 1.0}
+    assert not land.mask(pl.terrain, patch)[pl.terrain.shape[0]//2].any()
