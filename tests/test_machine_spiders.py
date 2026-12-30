@@ -172,3 +172,13 @@ def test_the_leg_carries_from_the_pin_the_drawing_shows(i):
     q = lay(i)
     pins, g = G.leg_pins(q.v("arm")), T.LOOKS[q.plan.look].legs
     assert len(pins) == 4 and all(abs(p[4][2] - g["z"]) < 1e-9 for p in pins)
+
+
+@pytest.mark.parametrize("start", ("spider_17m", "spider_23m", "spider_30m"))
+def test_a_spider_is_not_made_lower_than_it_is(start):
+    """Lower, the lower arm's cylinder lay in the turntable (found by the frame's random poses)."""
+    sp = F.starts()[start][1]
+    high = F.FRAME.layout(sp).top
+    assert F.FRAME.layout({**sp, "door": 2.3}).clashes == []
+    said = [c.text for c in F.FRAME.layout({**sp, "top": round(high * .95, 2)}).clashes]
+    assert any("does not get lower than" in t for t in said), said

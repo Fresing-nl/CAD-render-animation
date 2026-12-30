@@ -256,6 +256,8 @@ class Rig:
         for i, a in enumerate(names):
             for b in names[i + 1:] or ([a] if len(names) == 1 else []):
                 out += [{**out[0], a: float(x), b: float(y)} for x in own[a][::1 if len(names) < 3 else 2] for y in (own[b][::2] if b != a else own[a][:1])] if b != a else [{**out[0], a: float(x)} for x in np.linspace(own[a][0], own[a][-1], 49)]
+        if len(names) > 2:                                                # each by itself in finer steps: a cylinder can be at its shortest between two of them
+            out += [{**out[0], i: float(x)} for i in names for x in own[i][1::2]]
         rng = np.random.default_rng(1)
         out += [{n: float(own[n][-1 if u else 0]) if n in own else out[0][n] for n, u in zip(out[0], row)} for row in rng.integers(0, 2, (24, len(out[0])))]
         return out + self.tried_apart(out[0])

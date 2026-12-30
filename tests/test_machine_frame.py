@@ -127,7 +127,7 @@ def test_a_mast_s_chains_keep_their_length_and_the_forks_are_where_it_says(free,
 
 def test_a_boom_reaches_what_it_says_and_the_forks_stay_level():
     for sections, height in (("2", 6.0), ("3", 12.0), ("4", 17.0), ("5", 17.0)):
-        sp = new("telehandler", size="4" if height > 8 else "3_5", arm_height=height, arm_sections=sections, arm="boom")
+        sp = new("telehandler" if height > 8 else "telehandler_compact", size="4" if height > 8 else "2_5", arm_height=height, arm_sections=sections, arm="boom")
         q = lay(sp)
         assert q.clashes == [], q.clashes
         out = next(m for m in q.rig.moves if m.id == "extend")
@@ -203,7 +203,7 @@ def test_wheels_steer_about_one_point():
     ("forklift", {"size": "2", "run": "twin"}, "between them"),
     ("forklift", {"size": "8", "arm_stages": "4"}, "up to 5 t"),
     ("forklift", {"size": "3_5", "arm_stages": "2", "arm_height": 7.0}, "at most 5 m"),
-    ("telehandler", {"size": "2_5", "arm_height": 17.0, "arm_sections": "2"}, "do not reach 17 m"),
+    ("telehandler_compact", {"size": "2_5", "arm_height": 17.0, "arm_sections": "2"}, "do not reach 17 m"),
     ("digger", {"size": "22", "arm_stick": 1.0}, "stick of"),
     ("digger", {"size": "50", "arm_offset": "yes"}, "up to 10 t"),
     ("wheel_loader", {"size": "5", "arm_height": 6.0}, "lift the bucket's pin"),
