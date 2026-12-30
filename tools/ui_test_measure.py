@@ -354,7 +354,8 @@ def s_click_open():
     bpy.context.view_layer.objects.active = base
     sc.fresing_measure.units = "MM"
     S["size0"] = mod("blender.measure")._SIZE["count"]
-    S["click"] = ((cols[0] + cols[1]) // 2, win0().height - topbar_height() // 2 + 2)
+    # (its left end: the AI button right of it moves up when Measure is not drawn, so it is in the columns too – task 0781)
+    S["click"] = (cols[0] + round(40 * bpy.context.preferences.system.ui_scale), win0().height - topbar_height() // 2 + 2)
     click(*S["click"])
     return 1.5
 

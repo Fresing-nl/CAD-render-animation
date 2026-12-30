@@ -1295,7 +1295,8 @@
 "make.parts_list",
 "scene.ship",
 "scene.shots",
-"panel.client_pin"
+"panel.client_pin",
+"panel.ai_level"
 ],
 "always": [
 "import",

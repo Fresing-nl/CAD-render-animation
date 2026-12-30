@@ -96,7 +96,8 @@ NO_CLIENT = ("import.", "learn.", "help.tour", "help.demo", "help.start_here", "
              "make.parts_list",      # task 0711: the full list with masses is not for a customer at the PC
              "scene.ship",           # task 0837b: the ship is chosen by the maker of the project (blender/ship.draw)
              "scene.shots",          # task 0784: it makes cameras; the customer looks through the ones there are
-             "panel.client_pin")     # task 0733: the row that LOCKS the Client view is not offered inside it
+             "panel.client_pin",     # task 0733: the row that LOCKS the Client view is not offered inside it
+             "panel.ai_level")       # task 0781: the Client view says the level in words, it does not change it
 # Families the side panel always shows (no tick): without them there is nothing to work on.
 ALWAYS = ("import", "looks", "scene", "help", "panel")
 

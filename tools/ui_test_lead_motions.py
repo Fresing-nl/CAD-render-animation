@@ -175,6 +175,12 @@ def _diff_columns(a, b):
     return cols[0], cols[-1]
 
 
+def on_button(cols):
+    """A point on the button. The buttons right of it (Measure, AI) move up when it is not drawn, so they are in the
+    changed columns too: only their left end is surely this button (task 0781)."""
+    return cols[0] + round(40 * bpy.context.preferences.system.ui_scale), win0().height - topbar_height() // 2 + 2
+
+
 @step
 def s_splash():
     esc()                                                    # the splash (its own step: an Esc in the import's step
@@ -254,12 +260,9 @@ def s_click_open():
     if not cols:
         check("one click opens the drop-down", False, "the button was not found")
         return 0.5
-    win = win0()
     S["menu0"] = ui_lm.DRAWN["menu"]
-    x = (cols[0] + cols[1]) // 2
-    y = win.height - topbar_height() // 2 + 2
-    S["click"] = (x, y)
-    click(x, y)
+    S["click"] = on_button(cols)
+    click(*S["click"])
     return 1.5
 
 
@@ -557,8 +560,7 @@ def s_client_click_2():
         return "again"
     check("the Client view's top bar draws Lead motions", cols is not None, str(cols))
     if cols:
-        win = win0()
-        S["click2"] = ((cols[0] + cols[1]) // 2, win.height - topbar_height() // 2 + 2)
+        S["click2"] = on_button(cols)
         click(*S["click2"])
     S["cols2"] = cols
     return 1.5
