@@ -17,9 +17,9 @@ def trough(d, a):
         y = 0.68
     else:
         grey = a["style"] == "cast"
-        mat, t = ("concrete", 0.07) if grey else ("zinc", 0.012)
+        mat, t = ("concrete#9e9d94", 0.07) if grey else ("zinc", 0.012)
         for x in (-0.77, 0.77):
-            d.stand("concrete", (0.18, 0.73, 0.1), (x, 0, 0))
+            d.stand("concrete#9e9d94", (0.18, 0.73, 0.1), (x, 0, 0))
         d.stand(mat, (2.2, 0.8, t), (0, 0, 0.1))
         for s in BOTH:
             d.box(mat, (2.2, t, 0.50), (0, s * (0.4 - t / 2), 0.35))
@@ -61,7 +61,16 @@ def manger(d, a):
         if rack:
             d.stick_square(mat, (end, -0.4, top), (end, 0.4, top), 0.056)
     if rack:
-        d.soft(HAY, (2 * x - 0.04, 0.50, 0.65), (0, 0, 0.84), 0.13)
+        for side in BOTH:
+            d.box(mat, (2 * x, 0.055, 0.064), (0, side * 0.09, 0.43))
+        d.box(
+            "soil#b4984d",
+            (2 * x - 0.05, 0.65, 0.71),
+            (0, 0, 0.81),
+            taper=lambda v: v * np.stack([np.ones(len(v)), 0.63 + v[:, 2], np.ones(len(v))], axis=1),
+        )
+        if not d.far:
+            d.bits(HAY, [(a.rnd.uniform(-x + 0.09, x - 0.09), a.rnd.uniform(-0.24, 0.24), 1.16) for _ in range(d.n(230, 70))], 0.15)
         if d.close:
             for _ in range(270):
                 p = a.rnd.uniform(-x, x)
@@ -69,7 +78,10 @@ def manger(d, a):
                 z = a.rnd.uniform(0.79, 1.16)
                 d.stick(HAY, (p, y * 0.86, z), (p + 0.07, y * 1.6, z - 0.12), 0.002, n=4)
     else:
-        d.heap(HAY, 2 * x - 0.06, 0.69, 0.18, (0, 0, 0.28))
+        d.heap("soil#b09242", 2 * x - 0.06, 0.69, 0.18, (0, 0, 0.28))
+
+    if not rack and not d.far:
+        d.bits(HAY, [(a.rnd.uniform(-x * 0.85, x * 0.85), a.rnd.uniform(-0.24, 0.24), 0.4) for _ in range(d.n(270, 60))], 0.088)
 
 
 def lick(d, a):
@@ -115,11 +127,14 @@ def fence(d, a):
             d.grid("cloth#ece8d8", [[(x, y, h + t) for t in (-0.02, 0.02)] for x, y, h in pts], 0.001)
         else:
             d.tube("zinc", pts, 0.0016, n=5)
-    d.soft("plastic", (0.31, 0.19, 0.36), (-1.5, 0.127, 0.46), 0.023)
-    d.box("plastic#ebe6d3", (0.29, 0.012, 0.12), (-1.5, 0.029, 0.536))
+    d.soft("plastic", (0.31, 0.19, 0.36), (-1.5, -0.15, 0.46), 0.023)
+    d.box("plastic#ebe6d3", (0.29, 0.012, 0.12), (-1.5, -0.248, 0.536))
+    d.tube("rubber", [(-1.57, -0.15, 0.63), (-1.57, -0.15, 0.73), (-1.43, -0.15, 0.73), (-1.43, -0.15, 0.63)], 0.012)
+    d.stick("rubber", (-1.56, -0.25, 0.53), (-1.56, -0.28, 0.53), 0.026)
+    d.stick("plastic#bd3211", (-1.42, -0.25, 0.53), (-1.42, -0.26, 0.53), 0.011)
     for x, mat, end in [(-1.6, "plastic#a3311e", (-1.5, -0.092, levels[-1])), (-1.4, "rubber", (-1.27, 0.08, 0.02))]:
-        d.stick(mat, (x, 0.1, 0.64), (x, 0.1, 0.68), 0.018)
-        d.tube("rubber", [(x, 0.1, 0.67), (x, 0.08, 0.72), (x, -0.12, 0.54), end], 0.005, spline=3)
+        d.stick(mat, (x, -0.15, 0.64), (x, -0.15, 0.68), 0.018)
+        d.tube("rubber", [(x, -0.15, 0.67), (x, -0.2, 0.72), (x, -0.29, 0.54), end], 0.005, spline=3)
     if not d.far:
         d.stick("zinc", (-1.27, 0.08, 0), (-1.27, 0.08, 0.18), 0.012)
         for z in levels[:1]:
@@ -155,10 +170,12 @@ def gate(d, a):
             if style == "cross":
                 d.stick_square(mat, (0.05, 0.125, 1.14), (3.46, 0.125, 0.19), (0.055, 0.077))
         for z in (0.22, 1.09):
+            d.box("steel", (0.09, 0.055, 0.06), (0.027, -0.032, z + 0.02))
             d.box("steel", (0.40, 0.014, 0.055), (0.20, -0.052, z))
             d.stick("steel", (0, 0, z + 0.02), (0, 0, z + 0.079), 0.031)
             for x in (0.07, 0.32):
                 d.bolt("zinc", (x, -0.059, z), 0.012, "-y")
+        d.box("steel", (0.065, 0.067, 0.088), (3.47, -0.035, 0.96))
         d.stick("steel", (3.35, -0.061, 0.96), (3.62, -0.061, 0.96), 0.014)
         d.stick("steel", (3.42, -0.061, 0.96), (3.42, -0.061, 1.04), 0.012)
     d.box("steel", (0.06, 0.05, 0.058), (1.82, -0.06, 0.96))

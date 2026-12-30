@@ -9,24 +9,29 @@ from .base import BOTH, HAY, WOOD, access, land
 
 def bale(d, a):
     wrapped = a.id == "wrapped_bale"
-    mat = "plastic" if wrapped else "straw"
+    mat = "plastic" if wrapped else "soil"
     if a.id == "square_bale" or a["style"] == "pack":
         w, b, h = a.w, a.d, a.h
         layers = 1 if d.far or wrapped else 6
         for i in range(layers):
-            d.soft(mat, (w, b, h / layers), (0, 0, (i + 0.5) * h / layers), 0.08 if wrapped else 0.015, puff=0.009 if d.close else 0)
+            d.soft(mat, (w, b, h / layers), (0, 0, (i + 0.5) * h / layers), 0.08 if wrapped else 0.015, puff=0.004 if d.close else 0)
         if not d.far:
             for x in np.linspace(-w * 0.4, w * 0.4, 5 if not wrapped else 12):
                 d.tube(
-                    "cloth#b37934" if not wrapped else mat,
+                    "cloth#6b4722" if not wrapped else mat,
                     [
-                        (x, y * b * 0.502, z * h)
-                        for y, z in [(-1, 0.03), (-1, 0.97), (-0.95, 1), (0.95, 1), (1, 0.97), (1, 0.03), (0.95, 0), (-0.95, 0)]
+                        (x, y * (b * 0.5 + 0.005), z * (h + 0.008) - 0.004)
+                        for y, z in [(-1, 0.015), (-1, 0.985), (-0.98, 1), (0.98, 1), (1, 0.985), (1, 0.015), (0.98, 0), (-0.98, 0)]
                     ],
                     0.006,
                     closed=True,
                     n=5,
                 )
+        if d.close and not wrapped:
+            for _ in range(1400):
+                x = a.rnd.uniform(-w / 2, w / 2 - 0.08)
+                y, z = a.rnd.choice(BOTH) * b / 2, a.rnd.uniform(0.02, h - 0.02)
+                d.stick(HAY, (x, y, z), (x + 0.08, y * 1.024, z + a.rnd.uniform(-0.03, 0.03)), 0.002, n=3)
         return
     r, L = a.h / 2, a.d / 2
     upright = a["style"] == "upright"
@@ -55,13 +60,19 @@ def bale(d, a):
                 d.turned(mat, [(r - 0.002, z - 0.04), (r + 0.004, z - 0.038), (r + 0.004, z + 0.04), (r - 0.002, z + 0.042)])
         else:
             for s in BOTH:
+                if d.close:
+                    for _ in range(1700):
+                        u, t = r * 0.85 * a.rnd.random() ** 0.5, a.rnd.random() * tau
+                        d.stick(
+                            HAY, (u * cos(t), u * sin(t), s * L), (u * cos(t + 0.13), u * sin(t + 0.13), s * (L + 0.015)), 0.002, n=3
+                        )
                 for k in range(d.n(14, 6)):
                     t = np.linspace(k, k + 1, d.n(48, 22))
                     p = [
                         (cos(q * tau) * r * (0.035 + 0.82 * q / d.n(14, 6)), sin(q * tau) * r * (0.035 + 0.82 * q / d.n(14, 6)), s * L)
                         for q in t
                     ]
-                    d.tube("straw#b49046", p, 0.005, n=4)
+                    d.tube("straw#ae8a47", p, 0.003, n=4)
             if d.close:
                 for _ in range(500):
                     q, z = a.rnd.random() * tau, a.rnd.uniform(-L + 0.07, L - 0.07)
@@ -95,7 +106,16 @@ def silage(d, a):
     xy = np.linspace(-1, 1, n)
     P = np.array([[(w * x / 2, b * y / 2, surface(x, y)) for y in xy] for x in xy])
     for edge in (P[0], P[-1], P[:, 0], P[:, -1]):
-        d.grid("straw#a48a47", [[[x, y, 0], [x, y, z]] for x, y, z in edge])
+        d.grid(
+            "soil#99713e",
+            [
+                [
+                    (x, y + 0.018 * sin(19 * x + 9 * t) * sin(51 * t) * sin(t * tau / 2), z * t)
+                    for t in np.linspace(0, 1, d.n(48, 9, 2))
+                ]
+                for x, y, z in edge
+            ],
+        )
     d.grid("plastic", P, 0.008)
     for y in [-0.47, 0, 0.47] if a["style"] != "strips" else [-0.51, 0.51]:
         if a["style"] == "strips":
@@ -144,7 +164,7 @@ def pipe(d, a):
 
 
 def reel(d, a):
-    z = 1.36
+    z = 1.44
     d.box("paint", (1.74, 2, 0.14), (0, 0, 0.44))
     d.stick_square("steel", (0, 0, 0.42), (0, -1.55, 0.42), 0.095)
     d.stand("zinc", (0.08, 0.08, 0.42), (0, -1.42, 0))
@@ -168,7 +188,7 @@ def reel(d, a):
                 closed=True,
                 n=d.n(60, 22),
             )
-        d.tube("rubber", [(0.56, 0, 0.62), (0.56, -0.52, 0.62), (0.56, -1, 0.49), (0.56, -1.3, 0.14)], 0.04, spline=4)
+        d.tube("rubber", [(0.56, 0, z - 0.76), (0.56, -0.52, 0.66), (0.56, -1, 0.49), (0.56, -1.3, 0.14)], 0.04, spline=4)
         for s in BOTH:
             d.bolt("steel", (s * 0.9, 0, z), 0.052, "x" if s > 0 else "-x")
     if a["style"] == "shield":
@@ -178,6 +198,11 @@ def reel(d, a):
 
 def logs(d, a):
     rows = {"pyramid": 6, "stack": 5, "split": 4}[a["style"]]
+    if d.far:
+        for j in range(rows):
+            count = 11 - (j if rows == 6 else j % 2)
+            d.box(WOOD, (count * 0.186, 0.76, 0.17), (0, 0, 0.085 + j * 0.16))
+        return
     for j in range(rows):
         count = 11 - (j if rows == 6 else j % 2)
         for i in range(count):
@@ -205,7 +230,7 @@ THINGS = (
         bale,
         (1.4, 1.2, 1.4),
         "roll upright wide",
-        ("sand", "#cfad53"),
+        ("#ad8e46", "#b6984b"),
         on="grass",
         fits=lambda q: q | {"size": {"upright": (1.4, 1.4, 1.2), "wide": (1.6, 1.55, 1.6)}.get(q["style"], q["size"])},
     ),
@@ -214,7 +239,7 @@ THINGS = (
         bale,
         (2.74, 1.22, 0.91),
         "large small narrow",
-        ("sand", "#cfad53"),
+        ("#ad8e46", "#b6984b"),
         on="grass",
         fits=lambda q: q | {"size": {"small": (0.88, 0.46, 0.36), "narrow": (2.74, 0.91, 0.91)}.get(q["style"], q["size"])},
     ),
@@ -259,7 +284,7 @@ THINGS = (
         on="soil",
         fits=lambda q: q | {"size": (3, 0.25, {"sprinkler": 0.96, "lateral": 0.18, "tall": 1.66}[q["style"]])},
     ),
-    land("irrigation_reel", reel, (2.22, 3.2, 2.26), "tow tandem shield", group="large", free=access(2)),
+    land("irrigation_reel", reel, (2.22, 3.2, 2.34), "tow tandem shield", group="large", free=access(2)),
     land(
         "log_pile",
         logs,
