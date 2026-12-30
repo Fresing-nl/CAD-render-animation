@@ -178,6 +178,9 @@ presses **Bring one in…**. **Your logo goes along in that file**; the line aft
 that name, or "Sample (2)" when there is another logo called Sample. The app also says so when a logo could not come along, or when a newer Fresing Render
 saved the file. A vehicle you saved before this version has no logo in its file yet: take it, press **Save over**, then send it.
 
+If two files use the same name for different logos, **Save as mine…** copies the picture from the file you chose.
+Once you place the vehicle, its picture stays with it when you change the paint or body, even if the original file is gone.
+
 **Save over** changes the saved one; vehicles that already stand in a project stay as they are. After **Random** there is another vehicle on the page, so it is
 greyed; **Back** brings yours again. **Random: only mine** picks
 from what you saved, **half mine** every second time. This works for every type of vehicle.
@@ -192,12 +195,13 @@ grey; hold the mouse over it for the reason. Pick it anyway and the truck gives 
 - **Another…** swaps the trailer, **X** takes it off.
 - **Random** beside a name makes only that one anew; **Random: truck and trailer** makes both, always two that fit. The lock beside a name keeps that one as it is.
 - **Truck's paint on both** lets the truck's paint run on over the trailer. Paint the trailer, and it has its own again.
-- **The bend** is drawn from above beside it, with its size in words: the tightest circle it can drive, the road it needs for that, and whether it goes round the
-  ring that European law asks for (25 m across, 7.2 m of road).
+- **The bend** shows the tightest circle from above. The figures beside it show the road this pair needs inside a circle 25 m across.
+  If it needs more than 7.20 m, the trailer cuts into the island, even when the distance from the king pin to the axles meets the legal rule.
 - **Save as mine…** keeps both as one; **Only the one I change** saves the truck or the trailer alone. Under **Ready-made** stand ten combinations to start from.
 
 **Place it** puts both down with one click, coupled and on their wheels, ready to [drive along a path](#drive-path). To change it later, click either of them and press
-**Change…**: also another trailer, or none. While it drives along a path only its paint, dirt and lamps can be changed. The first time a design is
+**Change…**. You can swap the trailer or take it off and keep the truck's tyre settings. If a part would go that a driver or a camera
+uses, read the warning before pressing **Change** again. When you couple two vehicles already in the scene, the same fifth-wheel load limit applies as on the page. While it drives along a path only its paint, dirt and lamps can be changed. The first time a design is
 coupled on your PC its shapes are made first, up to a minute; the bar at the bottom shows it.
 
 **Change it later:** click the vehicle and press **Change…**. It keeps its place, its direction and its lamps; from here you can save it as yours too.
