@@ -243,7 +243,10 @@ step"); this task touches no lesson, and the same check was red by chance in 082
 - The village that ships with the app has no stream, so the PC check does not try the falls in a real place. One stream in its map would do it (the map belongs to 0863).
 - "Make" takes the user's falls away without a word: 1015a.
 
-**Runs on GitHub, second round:** one `[full run]`, still going when this was written.
+**Runs on GitHub, second round:** one `[full run]` (52764534788, on dc0f0feaa), green. "Test suite 43" needed a re-run: it was stopped at its time limit after all
+32 of its files had ended "ok" (none of them this task's).
+
+**Not queued yet:** 0863c was not on `main` (11th in the train's queue at 15:36). When it is: `python3 tools/merge_train.py --queue --task 0850b`.
 
 ---
 
