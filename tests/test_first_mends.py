@@ -42,6 +42,7 @@ def test_mapped_span_survives_on_both_sides_of_the_width_cutoff(width):
     pl = canal(width)
     assert [b.over for b in pl.bridges] == ["Cut"]
     assert pl.bridges[0].name == "North Lane"
+    assert pl.terrain.stamp("North Lane") in roads.roads(pl.terrain)
     assert len(roads.roads(pl.terrain)) == 2
 
 

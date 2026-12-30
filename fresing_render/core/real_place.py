@@ -737,6 +737,7 @@ class _Maker:
         for k in range(len(spans)):
             groups.setdefault(find(k), []).append(k)
         A, B, owner = [], [], []
+        streets = {w.name for _, _, _, w in under if w is not None}
         everything = under + spans
         for n, (_th, q, _k, _w) in enumerate(everything):
             A.append(q[:-1])
@@ -816,7 +817,9 @@ class _Maker:
                 lv = np.maximum(self.w.dry[j, i], need)
                 deck[len(under) + k] = float(lv.max())
                 wide = way.width if way is not None else 4.5
-                name = self.names(th.tags.get("bridge:name") or th.tags.get("name", ""), "bridge")
+                # A bridge segment often repeats the road name. Leave that id for the editable approach.
+                label = th.tags.get("bridge:name") or th.tags.get("name", "")
+                name = self.names(f"{label} bridge" if label in streets and label else label, "bridge")
                 self.place.bridges.append(PR.Bridge(name, th.tags.get("name", ""), tuple(map(tuple, q.tolist())), wide,
                                                     (float(lv[0]), float(lv[1])), ", ".join(sorted(over)), way is None))
                 self.fact(name, "height", f"{lv.max():+.1f} m", "guess", "the clear height a bridge needs over "
