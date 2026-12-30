@@ -169,3 +169,45 @@ def test_bad_limit_and_empty_place():
     with pytest.raises(ValueError):
         C.check(limits={"street": float("nan")})
     assert not C.check()
+
+
+def test_slope_and_vertical_faces_need_shared_area_and_plane():
+    def surface(name, outline):
+        return P(name, "surface", outline=outline)
+
+    slope = surface("ramp", ((0, 0, 0), (6, 0, 3), (6, 6, 3), (0, 6, 0)))
+    cover = surface("ramp top", ((1, 0, .5), (7, 0, 3.5), (7, 3, 3.5), (1, 3, .5)))
+    panel = surface("panel", ((1, 1, 1), (1, 8, 1), (1, 8, 9), (1, 1, 9)))
+    other = surface("other", ((1, 2, 2), (1, 4, 2), (1, 4, 4), (1, 2, 4)))
+    hits = C.check(pieces=[slope, cover, panel, other])
+    assert len(hits) == 2 and all(f.code == "coplanar" for f in hits)
+    for f in hits:
+        x, y, z = f.point
+        assert (z == .5*x if f.piece == "ramp" else x == 1 and 2 <= z <= 4)
+
+
+def test_step_at_side_road_uses_actual_carriageway_not_pavement():
+    from fresing_render.core import real_place, roads, scatter, terrain, workshop
+
+    t = terrain.Terrain.new(100, 100)
+    main = roads.add(t, roads.new("street", [(-50, 0), (50, 0)], id="main"))
+    roads.add(t, roads.new("street", [(0, 4), (0, 50)], id="side"))
+    roads.join(t, "side", 0, "main")
+    pl = real_place.Place(0, 0, t, scatter.Scatter(), workshop.Workshop())
+    assert "step" not in {f.code for f in C.check(pl)}
+    main.levels = tuple(z + .4 for z in main.levels)
+    assert "step" in {f.code for f in C.check(pl)}
+
+
+def test_crossing_sign_plates_and_lamp_arms_count_only_once_per_post():
+    from fresing_render.core import real_place, road_junctions, roads, scatter, terrain, workshop
+
+    t = terrain.Terrain.new(192, 192)
+    roads.add(t, roads.new("street", [(-75, 0), (0, 0), (75, 0)], id="a"), cross=True)
+    roads.add(t, roads.new("street", [(0, -75), (0, 0), (0, 75)], id="b"), cross=True)
+    road_junctions.dress(t, "NL")
+    pl = real_place.Place(0, 0, t, scatter.Scatter(), workshop.Workshop())
+    items = [p for p in C.pieces_of(pl) if p.kind in ("post", "lamp", "sign")]
+    assert len(items) >= 4
+    assert min(math.dist(a.at, b.at) for a in items for b in items if a is not b) > .1
+    assert any(v.street[1] >= 4 for v in C.inspect(pl).samples)

@@ -11,13 +11,13 @@ import math
 import random
 from collections import Counter, defaultdict
 from copy import copy
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from hashlib import blake2s
 
 import numpy as np
 
 from . import real_shapes as shapes
-from . import roads, scatter, water, workshop, workshop_site
+from . import road_junctions, roads, scatter, water, workshop, workshop_site
 
 
 @dataclass(frozen=True)
@@ -36,6 +36,7 @@ class Piece:
     roof: str = ""
     allow: tuple = ()             # rule ids the style or purpose rules out
     holes: tuple = ()
+    joins: tuple = ()             # (end index, other road name, carriageway z)
     frame: object = field(default=None, repr=False, compare=False)  # workshop roof profile
 
 
@@ -116,8 +117,10 @@ def _buildings(ws):
             continue
         z = topo.wall_level[wid]
         dx, dy = seg.dx, seg.dy
+
         def at(d, off=0.):
             return seg.ax + dx*d - dy*off, seg.ay + dy*d + dx*off
+
         start = 0.
         runs = []
         for o in sorted(openings[wid], key=lambda o: o.at):
@@ -139,6 +142,28 @@ def _buildings(ws):
                             turn=math.atan2(d.out[1], d.out[0]))
 
 
+def _junction(t, junction):
+    # A sign plate is a few centimetres in front of its pole. Count only
+    # groups with a foot at ground level, and the tallest part at that foot.
+    g = copy(junction)._try()
+    if not g or g.look is None:
+        return
+    things = g.look.things
+    heights = {}
+    for (x, y, _), vertices in zip(things.foot, things.v):
+        if vertices[:, 2].min() <= .001 or (x, y) in heights:
+            heights[x, y] = max(heights.get((x, y), 0.), float(vertices[:, 2].max()))
+    for (x, y), h in heights.items():
+        if h > 5:
+            kind = "lamp"
+        elif h > 2:
+            kind = "tree" if math.dist((x, y), junction.at) < .1 else "sign"
+        else:
+            kind = "post" if h >= 1 else "bush"
+        yield Piece(_key(kind, [(x, y)]), kind, (x, y, float(t.height(x, y))), height=h,
+                    allow=("street", "spacing"))  # the crossing has islands in the through road
+
+
 def _pieces(pl, plants):
     yield from _buildings(pl.workshop)
     for st in pl.terrain.stamps:
@@ -155,12 +180,23 @@ def _pieces(pl, plants):
                 if not any(slot.kind in ("concrete", "asphalt") and (paint[ix] > .5).mean() > .75
                            for slot, paint in zip(t.slots, t.paint)):
                     kind = "lane"
+            joins = []
+            for end, name in enumerate(r.joins):
+                main = pl.terrain.stamp(name) if name else None
+                if isinstance(main, roads.Road):
+                    main = copy(main)
+                    x, y = line[-end, :2]
+                    station, offset, _, _ = main.locate(np.array([x]), np.array([y]))
+                    level = main.section(station, np.clip(offset, -main.half, main.half))
+                    joins.append((-end, _key("road", main.points), float(level[0])))
             yield Piece(_key("road", r.points), "road", line=tuple(map(tuple, line.tolist())),
-                        width=r.width, model=kind)
+                        width=r.width, model=kind, joins=tuple(joins))
+        elif isinstance(st, road_junctions.Junction) and (st.signs or st.planting != "none"):
+            yield from _junction(pl.terrain, st)
         elif isinstance(st, workshop_site.YardStamp):
             x, y = np.mean(st.poly, axis=0).tolist()
-            yield Piece(_key("yard", st.poly), "surface", (x, y, st.z(x, y)), outline=st.poly,
-                        allow=("coplanar",) if any(st.plane[1:]) else ())
+            poly = tuple((u, v, st.z(u, v)) for u, v in st.poly) if any(st.plane[1:]) else st.poly
+            yield Piece(_key("yard", st.poly), "surface", (x, y, st.z(x, y)), outline=poly)
     if plants:
         for ly in plants.layers:
             if ly.kind not in ("broadleaf", "conifer", "bush"):
@@ -175,7 +211,15 @@ def _pieces(pl, plants):
 def pieces_of(place):
     """The checker's named pieces, also for looking up a finding after a reload."""
     pl = getattr(place, "place", place)
-    return list(_pieces(pl, place.scatter))
+    items = list(_pieces(pl, place.scatter))
+    # Coincident copies are exactly what the check needs to see. Suffix only
+    # indistinguishable copies, in the maker's own order.
+    seen = Counter()
+    for i, p in enumerate(items):
+        seen[p.name] += 1
+        if seen[p.name] > 1:
+            items[i] = replace(p, name=f"{p.name}/copy{seen[p.name]}")
+    return items
 
 
 def planned(rows, terrain=None):
@@ -331,6 +375,43 @@ def _overlap(a, b, margin):
                         return xy
 
 
+def _coplanar(a, b, tolerance):
+    """Project two faces onto a shared orthonormal basis. Touching edges have no area."""
+    if not a.outline or not b.outline:
+        return None
+    if len(a.outline[0]) == len(b.outline[0]) == 2:
+        if abs(a.at[2] - b.at[2]) <= tolerance:
+            xy = _overlap(a, b, .01)
+            if xy:
+                return (*xy, a.at[2])
+        return None
+
+    def xyz(p, ring):
+        return np.array([(*q, p.at[2]) if len(q) == 2 else q for q in ring], float)
+
+    aa, bb = xyz(a, a.outline), xyz(b, b.outline)
+    origin = aa[0]
+    normal = np.cross(aa-origin, np.roll(aa, -1, axis=0)-origin).sum(axis=0)
+    length = np.linalg.norm(normal)
+    if length < 1e-8:
+        return None
+    normal /= length
+    if np.max(np.abs((np.vstack((aa, bb))-origin) @ normal)) > tolerance + 1e-10:
+        return None
+    u = aa[np.argmax(np.linalg.norm(aa-origin, axis=1))] - origin
+    u /= np.linalg.norm(u)
+    axes = np.array([u, np.cross(normal, u)])
+
+    def flat(p, vertices):
+        poly = (vertices-origin) @ axes.T
+        holes = tuple(tuple((xyz(p, h)-origin) @ axes.T) for h in p.holes)
+        return Piece(p.name, "surface", (*poly.mean(axis=0), 0.), outline=tuple(poly), holes=holes)
+
+    q = _overlap(flat(a, aa), flat(b, bb), .01)
+    if q is not None:
+        return tuple(origin + q @ axes)
+
+
 class _Check:
     def __init__(self, place, pieces, limits):
         self.lim = DEFAULTS | (limits or {})
@@ -352,6 +433,8 @@ class _Check:
             self.wet = water.sync(t).bodies
         items.sort(key=lambda p: p.name)
         self.by_name = {p.name: p for p in items}
+        if len(self.by_name) != len(items):
+            raise ValueError("Give each world piece a different name.")
         groups = defaultdict(list)
         for p in items:
             groups[p.kind].append(p)
@@ -448,10 +531,10 @@ class _Check:
                     if b.name <= a.name:
                         continue
                     if index is self.surfaces:
-                        if abs(a.at[2] - b.at[2]) <= self.lim["coplanar"] and "coplanar" not in b.allow:
-                            xy = _overlap(a, b, .01)
-                            if xy:
-                                self.add("coplanar", a, (*xy, a.at[2]), b.name)
+                        if "coplanar" not in b.allow:
+                            point = _coplanar(a, b, self.lim["coplanar"])
+                            if point:
+                                self.add("coplanar", a, point, b.name)
                         continue
                     if a.kind in ("tree", "bush") and b.kind in ("tree", "bush") and "bush" in (a.kind, b.kind):
                         continue   # scrub can grow right up to a trunk
@@ -498,6 +581,9 @@ class _Check:
     def streets(self):
         ends = []
         for r in self.roads:
+            for end, name, z in r.joins:
+                if abs(r.line[end][2] - z) > self.lim["step"]:
+                    self.add("step", r, r.line[end], name)
             for a, b in zip(r.line, r.line[1:]):
                 length = math.dist(a[:2], b[:2])
                 if abs(a[2] - b[2]) > self.lim["step"] + .25 * length:
@@ -595,6 +681,8 @@ class _Check:
                         self.add(code, p, p.at, run[-1].name, detail=f" ({len(run)} in a row)")
 
     def edges(self):
+        # A road mouth interrupts the edge even where there are no objects.
+        ends = [(q, r) for r in self.roads if r.line for q in (r.line[0], r.line[-1])]
         for road in self.roads:
             if len(road.line) < 2 or "edge" in road.allow or RATES.get(road.model, 1) == 0:
                 continue
@@ -615,6 +703,15 @@ class _Check:
                     r = max((math.dist(q, p.at[:2]) for q in p.outline), default=p.radius)
                     if abs(off) - r < side + 8 and abs(off) + r >= side - .5:
                         spans[1 if off > 0 else -1].append((along-r, along+r))
+                for q, other in ends:
+                    if road is other:
+                        continue
+                    x, y = q[0]-a[0], q[1]-a[1]
+                    along, off = x*dx + y*dy, y*dx - x*dy
+                    mouth = other.width/2
+                    for sign in spans:
+                        if abs(off-sign*side) < mouth + 1:
+                            spans[sign].append((along-mouth, along+mouth))
                 for sign, occupied in spans.items():
                     start = 0.
                     for lo, hi in sorted(occupied) + [(length, length)]:
@@ -629,7 +726,7 @@ class _Check:
 
     def areas(self):
         for s in self.surfaces.items:
-            if not s.outline:
+            if not s.outline or len(s.outline[0]) != 2:
                 continue
             area = abs(shapes.area(np.asarray(s.outline))) - sum(abs(shapes.area(np.asarray(h))) for h in s.holes)
             if area > self.lim["bare"] and _depth(s, *s.at[:2]) > 0:
@@ -782,8 +879,21 @@ class _Views:
         ids = np.flatnonzero(d2 <= RADII[-1]**2)
         if not len(ids):
             return ({}, {}, {}), (0, 0, 0)
-        edges = self.edges[((self.lo <= (x+200, y+200)) & (self.hi >= (x-200, y-200))).all(axis=1)]
-        hidden = _blocked(eye, self.targets[ids], edges, ids)
+        # No sight line in one quadrant can hit a wall wholly in another.
+        # Keep faces crossing a dividing axis on both sides.
+        hidden = np.zeros(len(ids), bool)
+        if len(self.edges):
+            for east in (True, False):
+                for north in (True, False):
+                    mask = ((dx[ids] >= 0) == east) & ((dy[ids] >= 0) == north)
+                    group = ids[mask]
+                    if not len(group):
+                        continue
+                    a, b = dx[group], dy[group]
+                    lo = (x + min(0., a.min()), y + min(0., b.min()))
+                    hi = (x + max(0., a.max()), y + max(0., b.max()))
+                    edges = self.edges[((self.lo <= hi) & (self.hi >= lo)).all(axis=1)]
+                    hidden[mask] = _blocked(eye, self.targets[group], edges, group)
         if self.t:
             # Also reject a low target behind a hill. No view changes or Blender ray casts.
             t = np.arange(1, 17)[:, None] / 17
@@ -831,7 +941,8 @@ def _sample(c, seed, rates):
         samples.append(Sample(road.name, eye, direction, seen, street, expected, source))
         if all(n < c.lim["empty"] * want for n, want in zip(street, expected)):
             point = (x+direction[0]*5, y+direction[1]*5, z)
-            c.add("empty", road, point, eye=eye, detail=f" ({street} within 10, 50 and 200 m, {source})")
+            counts = ", ".join(map(str, street))
+            c.add("empty", road, point, eye=eye, detail=f" ({counts} within 10, 50 and 200 m, {source})")
     return samples
 
 
