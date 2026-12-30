@@ -43,3 +43,48 @@ The task lists GPT-6.3 Astra · High. High fits the risk of lost edits and wrong
 
 - **A project note can crowd out the satellite credit even with these four branches alone.** In 0863d repeat `tests/test_place_far_scene.py:154–162` with the user's own line first, as `blender/make_place.py:847–859` does. I used “Project review 2026” followed by three spaces, nine times. Render the resulting stamp at 1920 × 1080 in Blender 5.2.3, Cycles, one sample. The PNG ends at “Land cover and satellite photo: © ESA WorldCover project”. The whole Sentinel attribution and consortium are lost. I read the rendered letters. The plain 410-byte and a 506-byte control both drew to “consortium”. The 606-byte case fits the field. `note` (757–767) drops URLs once, with no second check on the combined length. Use this as a project-note case for the shared stamp fix in the 0863f review.
 - The 3D page helper (`blender/web3d.py:2701`, `core/web3d_env.py:908–928`) returned a linked map credit and all four other links under “more sources”. Quick Look passes the sources separately (`blender/quick_look.py:425–427`). The stamp failure above was seen in a Cycles still.
+
+## Six places, five ways
+
+I made all 30 in Blender 5.2.3 on Linux. Each column gives scene objects after Make, before taking out the terrain and workshop and moving on. Use `tools/make_test_places.make_place(name)` with its 1 m grid, `make_place.make_now` and the matching square. Each branch column includes 0863c. For 0863d and All I used `core.place_far.Invented()` (hills behind every map, not a reconstruction of that coast). All 30 started with an empty change list. The notes still matter.
+
+| Square, side | 0863c | +0863d | +1015a | +0820c | All | Far triangles | In the combined place |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Village 700 m | 2,087 | 2,089 | 2,361 | 2,087 | 2,363 | 125,594 | 301 houses, 273 gardens, 1 barrier |
+| Port 900 m | 431 | 435 | 438 | 431 | 442 | 127,928 | 6 quays, jetty short of wall |
+| Industrial 900 m | 529 | 531 | 533 | 529 | 535 | 127,928 | 1 bridge, 1 quay, 2 fences, path tunnel left open |
+| River 900 m | 1,554 | 1,556 | 1,732 | 1,554 | 1,734 | 128,080 | 1 bridge, 177 gardens |
+| Coast 900 m | 612 | 616 | 647 | 612 | 651 | 127,928 | 34 gardens and a jetty |
+| Farmland 1,000 m | 422 | 424 | 429 | 422 | 431 | 128,104 | 2 gardens, 5 barriers, no bridge |
+
+The new piece counts matched 1015a alone. The triangle counts matched 0863d alone. The map credit stayed after all 30 removals, including on 0863c alone. See Credits above for the empty objects.
+
+## Done when, line by line
+
+- **0863c, 1–3** — location, consent, fetching and preview are the baseline. The six runs start at the stored map. **4–5** — native editable pieces and Undo worked in the cases above. Coast used invented heights. **6** — guesses and the omitted path tunnel were named, North Lane was missed. **7** — machine placement unchanged, not exercised. **8–9** — the credit and replacement guarantees fail above.
+- **0863d, 1–2** — the stored edge joined exactly in the moved Village. Credit problems above. **3–4** — water, haze, woods, blocks and exclusion from picking are separate from the near geometry. **5** — removal and offline reload worked. **6** — triangle cap met in the six runs. The branch reports ≤2.4 MB heights and +4.9% CPU view time. **7–8** — boundary tests and pictures are covered in its report. I did not repeat the whole set or give picture approval.
+- **1015a, 1–3** — bridge and quay failures above. Industrial named the missing tunnel as allowed. **4–5** — fences present, garden guesses named and the tick worked, no gardens in Port or Industrial. **6** — edits recorded but selection can point elsewhere. **7** — the falls setting is included in `make_place.py:577–584`. **8** — see measurements. The published random checks do not cover the final span case. Eye views above.
+- **0820c, 1–4** — report has a named CPU setup, before/after table, lamp comparison and Heavy check. It covers the turn and inside-speed aims and explains its misses. The map path bypasses grouping. I found no extra feature to remove. No private customer content seen in the inspected changes or pictures.
+
+## What I could not prove
+
+- A relocated file in another Blender process tests portability of the built scene. A second physical PC, Windows paths, a different GPU, and an offline remake from a real project's source folder remain unverified.
+- No live data, tide or satellite service, owner's machine, interactive timing guarantee, full movie, exported 3D bundle or delivery archive. I checked the supplied images, measured geometry and rendered stamps. I did not render each of the 30 builds. No full test suite, CI, queue action or owner approval.
+
+## Fix rows
+
+| Where | Title | Files (with matching tests) | Size |
+| --- | --- | --- | --- |
+| 0863c | Check for new edits before replacing a running scene | `ops_real_place.py`, `make_place.py` | M |
+| 0863c + 0820c | Count hand-applied materials before Make again | `maker_workshop.py`, `make_place.py`, `place_fit.py` | M |
+| 1015a | Clear the picked piece on a new place and on Undo of a replacement | `ops_real_place.py`, `ops_extras.py` | S |
+| 1015a | Check the last span and actual clearance after pier removal and Change | `place_extras.py`, `extra_pieces.py`, `maker_extras.py` | L |
+| 1015a + 0863c | Carry marked crossings over small waterways through to the bridge check | `real_place.py`, `place_extras.py` | M |
+| 1015a | Join the jetty to the finished quay or flag the gap | `place_extras.py`, `make_test_places.py` | M |
+| 0863c + 0863d | Credit drawn children and far land, ignore empty plant meshes | `make_place.py`, `place_far.py` | S |
+| 0863d | Reserve room for sources when the user has a stamp note | `make_place.py`, `test_place_far_scene.py` | M |
+| 1015a | Keep the concrete grain continuous across the cope | `maker_extras.py`, `maker_roads.py` | S |
+| 1015a | Treat adjoining wall ends together and match the test bank to the water | `area_pieces.py`, `place_extras.py`, `make_test_places.py` | M |
+| 0820c + 0863c | Use the same building grouping on Make and Rebuild all | `make_place.py`, `maker_workshop.py`, `maker_far.py` | L |
+| 0863d + 1015a | Exercise all four Gardens × Far land choices after merging | `make_place.py`, `ui_real_place.py`, `test_make_place.py`, tours and PC checks | M |
+| 1015a | Add the two original eye views to the comparison | `tasks/1015_page/a/` | S |
