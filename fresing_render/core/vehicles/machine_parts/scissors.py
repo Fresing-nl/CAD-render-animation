@@ -11,7 +11,7 @@ import math
 
 from . import _lift as D
 from ._kit import Arm, Move, Node, Number, Put, Ram, Rig, Shape, hose
-from ._lift import FRONT, SIDE, arc, bent, bolt, drawn, few, less, rbox, revolve, rounded, slab, tube  # noqa: F401
+from ._lift import FRONT, K, SIDE, bolt, drawn, few, rbox, revolve, rounded, slab, tube
 
 MOST = 68.5                             # degrees the arms stand at when it is all the way up
 GAP = .010                              # metres between an inner and an outer arm
@@ -136,7 +136,7 @@ def rig(v, base) -> Rig:
     return Rig(moves, nodes, puts, rams, lines, ("platform", (x1 - Lp / 2, 0.0, zf)), marks, feels, look=v.look)
 
 
-def steered(v, base, nodes, puts) -> None:
+def steered(v, base, nodes, puts, guard="scissor_guard") -> None:
     """The yokes of the front wheels, which turn with them, and the plates that come down before a hole as soon as the platform goes up."""
     if v.look not in YOKES:
         return
@@ -155,10 +155,10 @@ def steered(v, base, nodes, puts) -> None:
         puts.append(Put("scissor_yoke", {"r": v.tyre_r, "wide": v.tyre_w, "high": round(dict(v.n)["yoke"] - z, 4), "look": v.look}, f"yoke_{i}", (0.0, s * y, z), "arm", (1, s)))
     if "guard" in dict(v.n):
         nodes.append(Node("pothole", "Pothole plates", base, (0.0, 0.0, 0.0), "slide", lambda p, at: dict(v.n)["guard"] * min(1.0, p["lift"] / .15), (0.0, 0.0, -1.0)))
-        puts.append(Put("scissor_guard", {"long": round(wb - 2 * v.tyre_r - .22, 4), "back": round(wb / 2 + .02, 4), "wide": round(v.width / 2 - .036, 4), "up": v.under}, "pothole", (0.0, 0.0, 0.0), "arm"))
+        puts.append(Put(guard, {"long": round(wb - 2 * v.tyre_r - .22, 4), "back": round(wb / 2 + .02, 4), "wide": round(v.width / 2 - .036, 4), "up": v.under}, "pothole", (0.0, 0.0, 0.0), "arm"))
 
 
-YOKES = ("scissor_slab", "scissor_old")
+YOKES = ("scissor_slab", "scissor_old", "mast_lift")
 CLIP = .18                              # metres before a joint at which the cable leaves an arm
 
 

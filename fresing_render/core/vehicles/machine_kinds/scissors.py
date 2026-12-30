@@ -30,6 +30,15 @@ def ro(lift, pitch, **more):
 ROUGH = (Klass("10", "0.68 t, 10 m", .68, ro(10.06, .2155), 3), Klass("13", "0.57 t, 13 m", .57, ro(13.11, .2240), 3), Klass("16", "0.45 t, 16 m", .45, ro(16.15, .2232, drive_up=9.14), 2))
 
 
+
+def ma(lift, high, width):
+    """A mast lift: ``mast`` = how high it is when it is down; the scissor's numbers do not count for it."""
+    return e(lift, 1.082, width, -1.208, .130, .125, .078, .410, .0625, 0.0, 0.0, -.83, .3, .30, .89, width - .05, slide=.51, mast=high, rim=.352, apron=.292, clear_z=.066, yoke=.352, guard=.043)
+
+
+MAST = (Klass("4", "0.23 t, 4.5 m", .227, ma(4.47, 1.78, .75), 3), Klass("6", "0.16 t, 6 m", .159, ma(6.02, 1.98, .80), 3))
+
+
 def slab(g) -> Plan:
     """The electric ones: the scissor over the whole length, all of the body under it."""
     more = g.wheelbase - g.usual[0]                                    # a longer one grows at the rear, its arms with it
@@ -49,6 +58,14 @@ def rough(g) -> Plan:
                 solids=((rear, g.nose, .65, g.clear_z, g.rim, False), (-g.wheelbase / 2 - .47, -g.wheelbase / 2 + .85, g.width / 2 - .19, g.clear_z, 1.31, False)))
 
 
+def mast(g) -> Plan:
+    """The one with a mast: a base between four small wheels, the mast and the batteries' cover on its rear end."""
+    rear = round(g.rear - g.wheelbase + g.usual[0], 4)
+    half = g.width / 2 - .030
+    return Plan(rear, g.nose, g.clear_z, g.apron, g.rim, (-g.wheelbase / 2 + .3, 0.0), (.8, g.width), (rear + .378, 0.0, .356), .30, g.nose, flap=(rear + .04, rear + .30, half, .6, 1.0), mounts={"back": Mount((rear - .012, 0.0, .75), (-1, 0, 0), .12)}, look=g.look,
+                solids=((rear, g.nose, half, .11, g.rim, False), (rear, rear + .33, half, g.rim, 1.22, False)))
+
+
 def styled(look, sizes, plan):
     """The plan of one look; ``g.usual`` = the wheelbase and width of its size class, ``g.look`` = which modules draw it."""
     usual = {k.id: (k.n["wheelbase"], k.n["width"]) for k in sizes}
@@ -66,4 +83,6 @@ MODULES = (
     Machine("scissor_old", "Scissor lift, old", None, sizes=OLD, plan=styled("scissor_old", OLD, slab), steers=("front",), tyres=("solid",), has={"body": ("scissor_old_tub",), "run": ("scissor_old_run",), "arm": ("scissor_old",)}, usual={"size": "8", "things": ()}, colour="RAL 1034",
             about="A scissor lift as they were about 1990: square boxes, square tube, chains and switches.", often=.6, starts={"scissor_old_8m": ("Scissor lift, about 1990, 8 m", {})}, **LIFT),
     Machine("scissor_rough", "Scissor lift, rough ground", None, sizes=ROUGH, plan=styled("scissor_rough", ROUGH, rough), steers=("front",), tyres=("foam",), has={"body": ("scissor_rough_frame",), "run": ("scissor_rough_run",), "arm": ("scissor_rough",), "legs": ("scissor_legs", "")}, usual={"size": "13", "things": ()}, colour="RAL 1028",
-            about="A wide scissor lift with a diesel and four legs, for building sites.", often=1.2, starts={"scissor_rough_13m": ("Scissor lift, rough ground, 13 m", {}), "scissor_rough_16m": ("Scissor lift, rough ground, 16 m", dict(size="16", paint={"scheme": "one", "c1": "RAL 5015"}))}, **LIFT))
+            about="A wide scissor lift with a diesel and four legs, for building sites.", often=1.2, starts={"scissor_rough_13m": ("Scissor lift, rough ground, 13 m", {}), "scissor_rough_16m": ("Scissor lift, rough ground, 16 m", dict(size="16", paint={"scheme": "one", "c1": "RAL 5015"}))}, **LIFT),
+    Machine("mast_lift", "Mast lift", None, sizes=MAST, plan=styled("mast_lift", MAST, mast), steers=("front",), tyres=("solid",), has={"body": ("mast_lift_base",), "run": ("mast_lift_run",), "arm": ("mast_lift",)}, usual={"size": "6", "things": ()}, colour="RAL 3020", kind=("scissor", "Scissor lift"), gives=(),
+            about="A small platform on a mast that comes out of itself, for one person in a shop or a store.", often=1.2, starts={"mast_6m": ("Mast lift, 6 m", {})}))

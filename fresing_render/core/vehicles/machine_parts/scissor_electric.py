@@ -210,7 +210,7 @@ def rear_plate(m, v, g, n, W, zu, za, zt, x0):
 def yoke(m, v):
     """What the left front wheel turns in, 0 = the wheel's middle: a post up into the chassis, a bent plate over the tyre, its cheek inside with the motor and the arm that steers it."""
     r, w, h, ins = v.r, v.wide / 2, v.high, -(v.wide / 2)
-    mat = "body" if v.look == "scissor_slab" else "greypaint"
+    mat = "greypaint" if v.look == "scissor_old" else "body"
     z = r + .020
     y0 = ins - .034
     m.add(tube("YOKE POST", mat, [(0, 0, z + .010), (0, 0, h - .034)], .036, 24 if m.close else 10))
