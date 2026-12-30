@@ -129,7 +129,7 @@ class Layout:
         w = self.has.get("weight")
         self.facts.update({"rear": p.rear, "nose": p.nose, "under": p.under, "floor": p.floor, "deck": p.deck, "seat": p.seat, "room": p.room, "arm": p.arm, "arm_wide": p.arm_wide, "face": p.face,
                            "ring": p.ring, "waist": p.waist, "legs": p.legs, "leg_z": p.leg_z, "look": p.look,
-                           "exhaust": p.exhaust, "bottle": p.bottle, "flap": p.flap})
+                           "exhaust": p.exhaust, "carriage": p.carriage, "bottle": p.bottle, "flap": p.flap})
         self.rear = p.rear - (w.back(self.v("weight")) if w else 0.0)
         self.facts["rear"] = round(self.rear, 4)
         place = self.has.get("place")

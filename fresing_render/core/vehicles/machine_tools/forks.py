@@ -15,7 +15,7 @@ from ._kit import (BOTH, Bench, Field, FRONT, Move, Node, Number, Option, Ram, R
 def fork_size(v) -> tuple:
     """(length, width of a blade, its thickness, the heel's height, between the forks' middles, the guard's width and height)."""
     s = tool_scale(v)
-    w, t, wide = .12 * s ** 1.2, .045 * s, min(v.width * .92, 2.4)
+    w, t, wide = .12 * s ** 1.2, .045 * s, getattr(v, "carriage", 0) or min(v.width * .92, 2.4)
     long = v.long if v.long is not None else 1.2 if v.lifts < 5 else 1.5 if v.lifts < 9 else 2.4
     g = goods.GOODS.get(getattr(v, "load", "none"))
     if g is not None and g.pocket:                                    # slim enough for its pockets
@@ -232,7 +232,7 @@ def turn_box(v):
     return lo, hi
 
 
-BIG = ("lifts", "width", "face")
+BIG = ("lifts", "width", "face", "carriage")
 LOADS = ("pallet", "cartons", "bags", "bricks", "blocks", "drums", "ibc", "crate", "reel", "timber", "pipes", "beams", "logs", "big_bag")
 SLEEVES = Field("sleeves", "Sleeves that make them longer", (Option("no", "No", 6), Option("yes", "Yes", 1)))
 LONG, SPREAD = Number("long", "Length of the forks", .8, 2.4, .05), Number("spread", "Between the forks' middles", .24, 2.2, .01)

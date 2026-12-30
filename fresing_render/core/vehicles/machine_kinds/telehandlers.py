@@ -18,7 +18,7 @@ def site(width, top, face, lift, front, back):
 SITE = (Klass("3_5", "3.5 t, 12 m", 3.5, site(2.35, 2.59, 1.62, 12.3, .90, -4.225), 3), Klass("4_14", "4 t, 14 m", 4.0, site(2.35, 2.59, 1.94, 13.8, 1.0, -4.30), 4), Klass("4", "4 t, 17 m", 4.0, site(2.44, 2.69, 1.94, 16.7, 1.0, -4.325), 5))
 def round_(wheelbase, width, top, face, rear, r, w, lift, feet, **more):
     """One whose upper part turns. ``feet`` = its outriggers' feet apart (their pins); the boom's numbers: ``machine_parts/booms.py``."""
-    boom = dict(bh=.48, bw=.36, bstep=.044, blow=.31, bdown=-2.0, bup=80.0, bnose=.50, bpin=.33, bpz=.70, bhx=.39, bhz=.66, brams=1, bfx=1.60, bfz=-.73, btx=4.10, btz=-.64, br=.085, bneck=.92, btone=0, bpipes=-1)
+    boom = dict(bh=.48, bw=.36, bstep=.044, blow=.31, bdown=-2.0, bup=80.0, bnose=.50, bpin=.33, bpz=.70, bhx=.39, bhz=.66, brams=1, bfx=1.60, bfz=-.73, btx=4.10, btz=-.64, br=.085, bneck=.92, btone=0, bpipes=-1, bcar=.62)
     return n(wheelbase, width, top, face, rear, r, w, (0, 0), lift, 0, feet=feet, **{**boom, **more})
 
 
