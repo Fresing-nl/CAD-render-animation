@@ -2,6 +2,7 @@
 depth with a boom that slides out, a seabed whose hole stays, a number on the depth line."""
 
 import os
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -290,15 +291,30 @@ def test_no_splash_hangs_in_the_opening(film):
     at = p.line.at(np.array([s]))
     at, side = at[0], p.line.left[p.line.piece(at)[0]]
     uv = [num["back"] + 0.5 * (1 if num["front"] > num["back"] else -1), num["back"] - 1.5 * (1 if num["front"] > num["back"] else -1)]
-    X = np.zeros((6, 3), np.float32)
+    X = np.zeros((2, 3), np.float32)
     for i, u in enumerate(uv):
         X[i, :2], X[i, 2] = at + u * side, 0.5
-    X[4:, 0] = 0.05
-    ob.data.clear_geometry()
-    ob.data.vertices.add(6)
-    ob.data.vertices.foreach_set("co", X.ravel())
+    # written by the app itself, in whatever form its drops have; asked is what is drawn (task 0862c: a mesh and points, no instances)
+    splash = SimpleNamespace(pic={"spray": (X, np.tile(np.float32((0, 0, 1)), (2, 1)), np.full(2, 0.05, np.float32))})
+    MW._write_spray(sc, SimpleNamespace(areas=[splash]))
     ob.data.update()
-    bpy.context.view_layer.update()
-    dg = bpy.context.evaluated_depsgraph_get()
-    left = [np.array(i.matrix_world.translation) for i in dg.object_instances if i.is_instance and i.parent and i.parent.original == ob]
-    assert len(left) == 1 and np.allclose(left[0][:2], X[1, :2], atol=1e-3), (left, X[:2])
+
+    def seen() -> dict:
+        """How many of the drawn drops' points lie within 0.5 m of either drop: the large ones (mesh), the fine ones (points)."""
+        bpy.context.view_layer.update()
+        geo = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).evaluated_geometry()
+        out = {}
+        for kind, got in (("large", geo.mesh and geo.mesh.vertices), ("fine", geo.pointcloud and geo.pointcloud.points)):
+            co = np.empty(len(got or ()) * 3, np.float32)
+            if len(co):
+                got.foreach_get("co", co)
+            co = co.reshape(-1, 3) @ np.array(ob.matrix_world)[:3, :3].T + np.array(ob.matrix_world)[:3, 3]
+            near = [int((np.linalg.norm(co - x, axis=1) < 0.5).sum()) for x in X]
+            assert sum(near) == len(co), (kind, near, len(co))
+            out[kind] = near
+        return out
+    cut = seen()
+    ob.modifiers[D.MOD].show_viewport = False
+    whole = seen()
+    for kind in ("large", "fine"):
+        assert whole[kind][0] > 0 and cut[kind] == [0, whole[kind][1]] and whole[kind][1] > 0, (kind, cut, whole)
