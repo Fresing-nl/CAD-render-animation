@@ -153,8 +153,8 @@ def _portal(m, s, u, way, ground):
     c = np.array([put(y, z + 0.10, 0.03) for y, z in line])
     for i in range(3):
         d = unit(c[i + 1] - c[i])
-        e0 = 0.0 if i != 1 else 0.06
-        m.bars([c[i] - d * e0], [c[i + 1] + d * e0], rect(th + 0.20, 0.22), Z, "concrete")
+        e0, big = (0.0, 0.0) if i != 1 else (0.11, 0.012)     # (the middle stone laps over the sloping ones, a hair larger: no two faces in one place)
+        m.bars([c[i] - d * e0], [c[i + 1] + d * e0], rect(th + 0.20 + big, 0.22 + big), Z, "concrete")
     m.bars([put(W - flat_to, T - 0.42, fr + 0.03)], [put(E + flat_to, T - 0.42, fr + 0.03)], rect(0.10, 0.16), Z, "concrete" if s.look == "concrete" else "wall")
     fence(m, c + Z * 0.11 + t * -0.05, bars=2)
     if s.look != "concrete":                                 # pillars beside the opening

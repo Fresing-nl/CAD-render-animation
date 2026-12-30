@@ -274,7 +274,7 @@ def port():
     K.change(sc, wid, a=20.0, b=120.0)
     light(sc, "craneway")
     for grey in (False, True):
-        shot("port_eye" + "_grey" * grey, (-56.0, -12.5, 2.2), (-42.0, -4.0, 0.0), 26, grey)
+        shot("port_eye" + "_grey" * grey, (-55.0, -13.0, 4.6), (-40.0, -2.5, 0.0), 24, grey)
     shot("port_near", (-51.6, -10.9, 0.9), (-49.0, -8.9, 0.25), 32)
 
 
