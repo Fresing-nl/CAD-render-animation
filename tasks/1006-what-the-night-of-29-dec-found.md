@@ -169,3 +169,31 @@ Built on `task/1006b-lanes-cabs-bogies` from main with 0629e (31b4e1a5) and 0905
 - **All 83 designs.** Before the fixes, the Far low point differed by over 30 mm on 82 designs. The top differed on 15 at Far and 11 at Light. Tests compare bottom, top and total height with Near at every distance, using the assembled Far geometry without textures. The extra shape files are `trains_plain/wagons.py` for stakes, tank tops, hatches and coal, `trains/roof_air.py` for lifting eyes and `trains/end_gangway.py` for the low cable of the suspended tram section. The shared distance rules in `train_frame.py` leave 0905c1's locomotive files alone. Only `bogie` changed in `gear_coach.py`. Shape revisions keep older cached pieces separate. Updated the tested limits and bend call in `tasks/0905/TRAIN-API.md`, the road guide and What's new.
 - **Local checks.** Linux, Blender 5.2.3. 393 passed across train frame, examples, looks, noses, texts, the new regressions, many vehicles and three road lane checks. Two more Blender road placement tests passed. Guide built, 23 guide checks passed directly. Chromium blocked the file URL, so the remaining browser check passed with the same page and assertions via Playwright on loopback. Windows and GPU rendering untested here. One GitHub `[full run]` for the lead to read.
 - **Model.** Codex (GPT-6). The requested setting was GPT-6.3 Astra · Medium. The exact picker label and effort were unavailable to verify. Medium seems appropriate for the logic fixes. Checking every train exposed more shape work than the coach example suggested.
+
+### 1006c – The digging film · 30 December 2026
+
+**Point 1 can land alone.** Pick `711a40e67` for the opening, tests, guide and What's new. Its parent has exactly the tree of the revised 0925 (`ad7b57975`). Points 2 and 3 follow in `1e14f59da` and `09602ad72`. The branch also keeps the checkpoint pushed before reading the lead's answer.
+
+**Repeated all three findings before changing the code.** I used the 1002b rack pickups, drive, depth slide and travelling opening, without camera cuts or captions. The automatic beach boundaries varied slightly. Cable run came from 0879b in a separate checkout only.
+
+1. At frame 304 the tool was at (−28, 9.55) m. The 12 m opening still ran from (−9.50, 39.82) to (−21.50, 39.97) m. Now it runs from (−28, 20.50) to (−28, 8.50) m. The tool stays inside from frame 277 through 314, and 214 through 266 in the shorter rehearsal. Build checks the room at full opening, so an intentional opening or closing step is quiet. A 20 cm opening used to give no warning. Now it names frame 1. Another test starts at 41 and first misses at 43.
+2. Both lifts at the 16 m turn blamed moves of 21.01 and 20.82 m. Only the height changed, by 45 mm. Both now name the bend at 16.0 m. Both lifts stay at 44 m. The tests distinguish a 5 m displacement, driving too early and a 44 cm height difference. A bend 2 m into the spare lane formerly missed by 2.83 m. The lift now leaves it on the ground and keeps room for sliding. The test checks the join and the handover.
+3. At frame 123, Cable 2 against DIGGING ARM measured 20.48 mm with Check hoses on and disappeared with it off. This still works. The tooltip test failed on the old words. The tooltip and guide now distinguish the check against parts from Build's own cable checks.
+
+**Geometry.** The old line lost a return just 25 cm beside the first leg. The new one checks the smoothed line against every picture and preserves sharp turns. The lowering swing test still passes. Two tests cover 200 seeded routes of 1–6 legs using clipped segments and Blender's evaluated opening. All 18,810 tool positions fit. The largest distance to the line was 9.99 mm. Both nearest-piece calculations also match the original sums exactly, including ties.
+
+**0925.** I opened the same 10.2 m slot test film on the revised branch and here, with a 27.5 m opening and Ahead 4 m. All 426 pictures matched byte for byte for the evaluated vertices of the cut line, body and marks and the opening, dug and bench attributes. Live soil updates were held during comparison. The clips folder has the finished movies but no source project or camera script. A pixel comparison of the original shots remains unverified.
+
+**Build.** Linux, Blender 5.2.3. Single rehearsal Builds took 142.35 → 135.38 s (44 m) and 115.58 → 91.32 s (16 m) with other work running. The test counts one read of the film including the new warning. With poses already recorded, these are the cut's main-thread CPU seconds on the same slot film with fixed parts added, middle of five alternating runs. Line points, stations, tops, lows and reached distances matched exactly every time.
+
+| Parts | Revised 0925 | 1006c |
+| ---: | ---: | ---: |
+| 2,000 | 1.099 | 0.931 |
+| 10,000 | 2.008 | 1.958 |
+| 25,000 | 3.935 | 3.678 |
+
+An earlier trial including a fresh Blender pass through all 426 frames each time gave 6.03 → 6.03, 26.43 → 29.23 and 73.41 → 69.90 CPU seconds. The 10,000-part result was slower. These timings varied under load. There is no extra pass. I make no general speed claim.
+
+**Checks.** On the revised base, 89 passed. These were 28 cut, slot, water-drop and queue checks, 37 lift and digging checks and 24 guide checks. The browser test used local Chromium through Playwright after the command-line browser timed out. The guide built. The tooltip scan found none missing and 14 unrelated weak entries. Function list, test grouping, task list and change checks passed. Before updating 0925 the broader ground and lift runs passed 71 and 154 tests respectively. A separate 0925 speed check missed its limit once after its reference calculation got faster. Reusing the distance arrays in the digging calculation restored the margin without changing the sums.
+
+**Model and effort.** Assigned GPT-6.3 Astra · High. High was appropriate for the geometry and for separating machine motion from cable error. This Codex session identifies itself as GPT-6 and exposes no more precise model or effort setting to verify.

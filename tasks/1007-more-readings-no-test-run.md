@@ -45,3 +45,25 @@ Read `docs/dev/github-runs.md`, `tools/ci_layout.py`, `ci_layout_times.json`, `c
 # 1007e – Five clips before he looks
 
 By `tasks/CLIP-REVIEW.md`. Private repository `Fresing-nl/fresing-render-clips`, in this order: **0890f** (a ship sinks and takes a load; he looks at it next) · **0847d** (road, bumps, ruts) · **0894d** (fire and rescue trucks) · **0894e** · **0894f** (what moves on the special trucks). The briefs: their rows in `TASKS.md`. One `NNNN/CLIP-2nd.md` beside each clip, pushed as soon as it is done. Start each with the four lines Meant to reach · Reached · Not part of it · Next, so that he can use them.
+
+# 1007l – The generated world, all of it together (30 Dec, night)
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · findings only, no code, no test run on GitHub · **File:** `tasks/1007/l/REVIEW-2nd.md`, `[skip ci]`, early and as it grows
+**Why:** ten branches change how a real place is made. 1020f puts them together and 1021b sets an AI on it; what does not fit is cheaper to find now.
+In a detached copy of `main`, in this order: 0863c `claude/exciting-shannon-ssw60e`, 0863d `claude/nice-bardeen-0jhuyl`, 0906c `claude/funny-archimedes-0xgkwd`, 0850b `claude/dazzling-tesla-0xmrza`, 1025 `task/1025-nothing-is-lost`, 1020j `task/1020j-first-mends`, 0863f `claude/nice-bell-ukoud4`, 1015a `claude/wizardly-hamilton-edl371`, 0906b `claude/happy-carson-hpsg2t`, 1021a `claude/compassionate-albattani-bcmlvt`, 1020a – d (`task/1020a-world-check`, `task/1020b-along-the-street`, `task/1020c-the-land-between`, `task/1020d-every-country-its-own`).
+1. **Each clash:** file and line, what to keep, what the result must do. The train merges in this order.
+2. **The six places of 1020p** and two new ones (a harbour with rails, a village in the hills) made with everything on: 1020a's world check before and after, its rows looked at one by one. What two parts draw twice, what each thinks the other draws.
+3. **Edits:** move a house, change a street, paint, take a garden away, an AI run by 1021a on top; Again, larger, moved, Undo, save and open. 1025's record and 1021a's layer: do both know the same change, and who wins?
+4. Names, numbers, heights and units: the same thing in all of them?
+5. Time and memory of 1 and 4 km², part by part; what is worked out twice.
+6. **At eye height beside photos** of the same places (links): the thirty things that give it away, in order, with file and line, and whose task it is (1018, 1020e, h, i, 1015, 1028, or new).
+Fix rows: title, files, size. "READY FOR THE LEAD: 1007l".
+
+# 1007h – k – Four more (30 Dec, evening)
+
+**Who:** second AI · GPT-6.3 Astra · High · findings only, no code, no branch, no test run on GitHub · one file each, to `main` with `[skip ci]` early and again. Rules: `tasks/SECOND-AI.md`, "Large reviews". Work in a detached copy; merge the branches there; a clash is told with what each side wants and what the merged line should be. Every finding with the shortest way to repeat it.
+
+- **h – The link for the user's own AI app, read like somebody who wants in** (`tasks/1007/h/REVIEW-2nd.md`): 0781, `claude/ecstatic-heisenberg-k2b3c2`, before it lands. A local server that another program talks to: who can reach it (other users of the PC, a web page in the browser, the office network), the one-time code (guessing, replay, how long, where it is written), what each level (No AI, Text only, Text and pictures) really lets out, also by error texts, file names, logs, pictures and names of parts; a customer's model set to No AI, opened, copied, saved under another name, appended, undone; what an AI app can make the app do, delete or overwrite; a hostile project file whose part names are orders; two windows; the link left open. Each tried where it can be.
+- **i – A street of the new houses, all of it together** (`tasks/1007/i/REVIEW-2nd.md`): 1018a, b, c, i and 1015c, d, e, f (branches in `TASKS.md`). Do they merge; do their words, frames, levels and numbers agree; does 1018i's list draw in 1018c; does 1015e find 1015c's sheds and 1015f's fences. Then three streets of 40 houses with their gardens, Dutch, British, Italian: seen at eye height beside 20 photos of such streets. **The thirty things that give it away, in order,** with file and who mends it (1018j – n, 1018e, 1020e, new).
+- **j – A truck with everything new in it** (`tasks/1007/j/REVIEW-2nd.md`): 1017a, 0896a, 0896b, 0903b (branches in `TASKS.md`), and 1019p's file. Do they merge; which of 1019p's faults are gone, which are new; 1023a's checker on 60 trucks by chance at Full; triangles and time at each level; what 1019a, 1017b, c and d must know before they start: a list for each.
+- **k – The sea, all of it together** (`tasks/1007/k/REVIEW-2nd.md`): 0838d round 2, 0862e, 0890f round 2, 0864a on `main`, with 1026p's file. Do they merge; one bow wave, one foam, one wet band where a ship sails, sinks, stands in a harbour and passes from one to the other; the order of the modifiers; Play, Build again, undo, open again, render; what 1026a must know before it starts.

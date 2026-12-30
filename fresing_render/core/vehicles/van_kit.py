@@ -1047,10 +1047,11 @@ class Stairs:
         return q
 
 
-def fewer(parts, level="near", limit=0, fine=()):
+def fewer(parts, level="near", limit=0, fine=(), quick=()):
     """The same van with at most ``limit`` triangles (0 = ``MOST``): small things left out, then every piece thinned until all are the same little bit off,
     twice as much on what is no paint, four times inside or below (but the lining keeps clear of every recess). Outline, lamps and places stay.
-    ``fine`` = names that stay as exact as paint (a bus's large panes)."""
+    ``fine`` = names that stay as exact as paint (a bus's large panes).
+    ``quick`` = (where it begins away from close, the least it grows each time): bigger strides, half the time, a few triangles fewer than it could have."""
     if level != "close":
         parts = [p for p in parts if p.lamp or not p.name.startswith(SMALL if level == "near" else SMALL + FAR) and not p.name.endswith((" RUBBER", " DOTS"))]
     limit = limit or MOST[level]
@@ -1064,9 +1065,12 @@ def fewer(parts, level="near", limit=0, fine=()):
             group.append(q)
     all_ = lambda e: [q.to(e * k) if k else q.p for q, k in zip(steps, ease)]                                   # noqa: E731
     e = {"close": 2.6e-7, "near": 6.5e-6}.get(level, 1.5e-5)                                        # begins where it is known to be too many still
+    least = 1.06 if level == "light" else 1.15
+    if quick and level != "close":
+        e, least = quick[0] * (1 if level == "near" else 4), quick[1]
     out = all_(e)
     while triangles(out) > limit and e < 1:                                                         # (what is kept whole may be more than the limit by itself)
-        e *= min(2.0, max(1.06 if level == "light" else 1.15, (triangles(out) / limit) ** (1.1 if level == "light" else 2.5)))
+        e *= min(2.0, max(least, (triangles(out) / limit) ** (1.1 if level == "light" else 2.5)))
         out = all_(e)
     return out
 

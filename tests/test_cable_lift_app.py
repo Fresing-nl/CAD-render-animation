@@ -337,6 +337,13 @@ def test_clash_between_lift_points(files):
         check = clash.check(scene, depth=0.001, near=0.0, store=False)
         found.append(sum(r.kind == "CLASH" and r.names == (cable.name, box.name) for r in check.rows))
     assert found == [1, 1]
+    # The same tick also gates the ground cable while it is being lifted (1006c).
+    c = clash.settings(scene)
+    c.check_hoses = False
+    rows = clash.check(scene, depth=0.001, near=0.0, store=False).rows
+    assert not any(r.names == (cable.name, box.name) for r in rows)
+    words = c.bl_rna.properties["check_hoses"].description
+    assert "ground" in words and "Build" in words
 
 
 def test_small_cube_along_lifted_and_laid_cable(files):
