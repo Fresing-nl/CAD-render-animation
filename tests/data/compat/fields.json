@@ -19455,6 +19455,7 @@
     "blender/ops_import.py",
     "blender/reimport.py",
     "blender/tour_sets/import.py",
+    "blender/update_losses.py",
     "pccheck/stress.py"
    ],
    "kind": "derived"
@@ -20180,6 +20181,12 @@
   "fr_dtop": {
    "files": [
     "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_edge": {
+   "files": [
+    "blender/yard_looks.py"
    ],
    "kind": "derived"
   },
@@ -21097,6 +21104,7 @@
     "blender/build.py",
     "blender/lessons/mill.py",
     "blender/props.py",
+    "blender/reimport.py",
     "blender/tour_sets/marks.py",
     "pccheck/lines/milling.py"
    ],
@@ -21126,6 +21134,7 @@
     "blender/tour_sets/finishes.py",
     "blender/tour_sets/flex_drawn.py",
     "blender/ui.py",
+    "blender/update_losses.py",
     "blender/workshop_crane.py",
     "pccheck/lines/looks.py"
    ],
@@ -21176,6 +21185,7 @@
     "blender/lessons/basics.py",
     "blender/logic.py",
     "blender/pattern.py",
+    "blender/reimport.py",
     "blender/review_proposals.py",
     "blender/soil.py",
     "blender/tree.py",
@@ -21608,7 +21618,8 @@
     "blender/lightbake.py",
     "blender/linkages.py",
     "blender/reimport.py",
-    "blender/review_things.py"
+    "blender/review_things.py",
+    "blender/update_losses.py"
    ],
    "kind": "derived",
    "why": "a late id review links go by (task 0776) and a light bake's; without it a link finds its thing by name and asks"
@@ -22279,6 +22290,7 @@
     "blender/float_hits.py",
     "blender/floaters.py",
     "blender/props_scale.py",
+    "blender/yard_things.py",
     "pccheck/assets_test_pack.py",
     "pccheck/lines/lifting.py"
    ],
@@ -22455,6 +22467,7 @@
     "blender/merged.py",
     "blender/reimport.py",
     "blender/ui_xviews.py",
+    "blender/update_losses.py",
     "blender/xviews.py"
    ],
    "kind": "derived"
@@ -24912,6 +24925,12 @@
    ],
    "kind": "derived"
   },
+  "fr_tone": {
+   "files": [
+    "blender/yard_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_tool_table_abs": {
    "files": [
     "blender/gcode.py"
@@ -25629,7 +25648,8 @@
     "blender/showroom_looks.py",
     "blender/transporter.py",
     "blender/vehicle_pieces.py",
-    "blender/vehicles.py"
+    "blender/vehicles.py",
+    "blender/yard_things.py"
    ],
    "kind": "stamp"
   },
@@ -25876,6 +25896,7 @@
   },
   "fr_wcrane_part": {
    "files": [
+    "blender/cameras.py",
     "blender/logic.py",
     "blender/web3d_drawn.py",
     "blender/workshop_crane.py"
@@ -26511,6 +26532,80 @@
    "files": [
     "blender/web3d_xview.py",
     "pccheck/lines/web3d.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_yard_ask": {
+   "files": [
+    "blender/yard_things.py"
+   ],
+   "json": true,
+   "kind": "choice"
+  },
+  "fr_yard_colour": {
+   "files": [
+    "blender/yard_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_yard_key": {
+   "files": [
+    "blender/yard_things.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_yard_level": {
+   "files": [
+    "blender/yard_things.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_yard_many": {
+   "files": [
+    "blender/yard_things.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_yard_rows": {
+   "files": [
+    "blender/yard_things.py"
+   ],
+   "json": true,
+   "kind": "choice"
+  },
+  "fr_yard_seed": {
+   "files": [
+    "blender/yard_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_yard_shape": {
+   "files": [
+    "blender/yard_things.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_yard_size": {
+   "files": [
+    "blender/yard_things.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_yard_turn": {
+   "files": [
+    "blender/yard_things.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_yard_version": {
+   "files": [
+    "blender/yard_looks.py"
+   ],
+   "kind": "stamp"
+  },
+  "fr_yard_wear": {
+   "files": [
+    "blender/yard_looks.py"
    ],
    "kind": "derived"
   },

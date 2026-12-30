@@ -217,8 +217,18 @@ def _on_the_ground(sc) -> str:
 
 
 # set -> what is added to its project before it is kept (in this order)
+def _yard_things(sc) -> str:
+    """Task 1015d: a thing of a yard by itself and two in one object, one of them always drawn far."""
+    from fresing_render.blender import yard_things as T
+    from fresing_render.core import yard_things as Y
+    T.add(sc, Y.ask("bollard", kind="double", colour="green", wear=.7), (-30, 0, 0), 20)
+    ob = T.add_many(sc, [(Y.ask("cone", wear=.5), (-31, 2, 0), 0), (Y.ask("drums", number=2), (-33, 2, 0), 45)], "Yard things")
+    T.set_level(ob, "FAR")
+    return "yard things: one by itself, two in one object"
+
+
 HAND_WORK = {
-    "crane": (_hand_edits, _own_workspace, _own_material, _lead_recording, _a_weld, _on_the_ground),
+    "crane": (_hand_edits, _own_workspace, _own_material, _lead_recording, _a_weld, _on_the_ground, _yard_things),
     "copies": (_hand_paint, _a_copy, _a_removal),
     "cylinder": (_pack_looks,),
     "maker": (_workshop_crane, _workshop_w4),
