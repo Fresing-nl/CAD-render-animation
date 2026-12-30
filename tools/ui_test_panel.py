@@ -587,6 +587,8 @@ def s_make_web_closed():
 
 @step
 def s_finish():
+    if mod("blender.prefs").get() is not None:
+        mod("blender.prefs").get().knows_ctrl_click = False              # the default again: the hint makes the panel two lines longer
     mod("blender.editors").choose(False)     # task 0221: the default again for the next test in this settings folder
     failed = [r for r in RESULTS if not r[1]]
     log(f"RESULT {len(RESULTS) - len(failed)}/{len(RESULTS)} passed")

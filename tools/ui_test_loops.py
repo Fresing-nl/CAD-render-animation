@@ -308,6 +308,9 @@ def field():
 
 @step
 def s_press():
+    p = mod("blender.prefs").get()       # the hint over the sections is two lines: another test may have learned it away in this settings folder,
+    if p is not None:                    # and FIELD would be 47 px beside the value
+        STATE["hint"], p.knows_ctrl_click = p.knows_ctrl_click, False
     redraw()
     return 1.0
 
@@ -382,6 +385,9 @@ def s_panel():
 
 @step
 def s_finish():
+    p = mod("blender.prefs").get()
+    if p is not None and "hint" in STATE:
+        p.knows_ctrl_click = STATE["hint"]
     failed = [r for r in RESULTS if not r[1]]
     log(f"RESULT {len(RESULTS) - len(failed)}/{len(RESULTS)} passed")
     LOG.close()
