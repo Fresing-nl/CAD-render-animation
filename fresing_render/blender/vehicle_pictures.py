@@ -13,7 +13,7 @@ import bpy
 import numpy as np
 
 from ..core import lifting_pictures as LP
-from ..core.vehicles import lettering, picture as P, spec as SP
+from ..core.vehicles import combination, lettering, picture as P, spec as SP
 from . import vehicle_ahead
 
 FOLDER: list = [None]                      # tests: another folder, "" = kept in memory only
@@ -21,6 +21,7 @@ _LOCK = threading.Condition()
 S: dict = {"todo": [], "mem": {}, "bad": {}, "icons": {}, "coll": None, "shapes": {}, "thread": None, "stop": False, "busy": "", "new": False,
            "warm": None, "warmed": set(), "large": [], "held": {}, "turn": 0, "logos": {}}
 LARGE = 12                                 # large pictures remembered
+BEND, BENDS = 112, "bend"                  # the small picture from above: pixels, and its places
 SHAPES = 12                                # shapes remembered: another colour of the same vehicle is there in 0.3 s
 
 
@@ -54,6 +55,13 @@ def _shape_of(sp: dict, shapes: str, level: str = "light") -> dict:
     return a
 
 
+def _row(sp: dict, shapes: str) -> list:
+    """What the picture of a whole vehicle shows: itself, or a truck and what hangs behind it (task 0884m)."""
+    those = combination.apart(sp) if isinstance(sp.get("trailer"), dict) else [(sp, 0.0)]
+    vehicle_ahead.ensure([q for q, _x in those], ("light",), shapes, stop=lambda: S["stop"])
+    return [(_shape_of(q, shapes), q, x) for q, x in those]
+
+
 def make(sp: dict, base: str, shapes: str = "", plain: dict | None = None, live: bool = False) -> np.ndarray:
     """The picture, made now or taken from the disk (any thread). ``shapes``: the folder of the vehicles' own shapes. ``plain``: the same vehicle
     without the choice the picture is about – it shows, large, what is different."""
@@ -63,7 +71,7 @@ def make(sp: dict, base: str, shapes: str = "", plain: dict | None = None, live:
     if img is not None:
         return img
     if plain is None:
-        img = P.draw(_shape_of(sp, shapes), sp, P.LIVE if live else P.SIZE)
+        img = P.draw_row(_row(sp, shapes), P.LIVE if live else P.SIZE)
     else:
         img = P.option(plain, sp, lambda q, level: _shape_of(q, shapes, level))
     if base:
@@ -82,26 +90,28 @@ def _key(sp: dict, plain: dict | None = None, live: bool = False) -> str:
     return P.option_key(plain, sp) if plain is not None else P.key(sp) + ("L" if live else "")
 
 
-def _warm(sp: dict, base: str) -> None:
-    vehicle_ahead.ensure([sp], base=base, stop=lambda: S["stop"] or bool(S["todo"]))      # (a picture that is asked for goes before)
-    if S["stop"] or S["todo"]:
-        S["warmed"].discard(SP.shape_key(sp))
-        return
+def _warm(those: list, base: str, parts: bool = False) -> None:
+    """``parts``: they will be coupled – with wheels that turn."""
     from ..core.vehicles import assembly, bake
-    d = SP.design_of(sp)
-    if d.frame is None:
-        bake.cached(sp, base)
-    else:
-        lay = d.frame.layout(sp)
-        assembly.put_together(lay.pieces(), lay.axle_list(), lay.size(), *d.frame.limits, base)
+    vehicle_ahead.ensure(those, base=base, stop=lambda: S["stop"] or bool(S["todo"]), parts=parts)      # (a picture that is asked for goes before)
+    for i, sp in enumerate(those):
+        if S["stop"] or S["todo"]:
+            S["warmed"].difference_update((SP.shape_key(q), parts) for q in those[i:])
+            return
+        d = SP.design_of(sp)
+        if d.frame is None:
+            bake.cached(sp, base, parts) if parts else bake.cached(sp, base)
+        else:
+            lay = d.frame.layout(sp)
+            assembly.put_together(d.frame.drawn(sp, parts).pieces(), lay.axle_list(), lay.size(), *d.frame.limits, base, parts)
 
 
 def _quick(sp: dict, shapes: str) -> np.ndarray | None:
     """The large picture with a quarter of the work, or None when the sharp one is as quick (only its colours are new)."""
-    a = _shape_of(sp, shapes)
-    if any(k[0] == 2 * P.LIVE for k in a.get("seen", ())):
+    parts = _row(sp, shapes)
+    if all(any(k[0] == 2 * P.LIVE for k in a.get("seen", ())) for a, _sp, _x in parts):
         return None
-    return P.draw(a, sp, P.LIVE // 2).repeat(2, 0).repeat(2, 1)
+    return P.draw_row(parts, P.LIVE // 2).repeat(2, 0).repeat(2, 1)
 
 
 def _run() -> None:
@@ -230,16 +240,20 @@ def logo(kit: str, colour: str) -> None:
     P.LOGOS[(kit, colour)] = px
 
 
+def _warm_key(sp: dict, q: dict) -> tuple:
+    return SP.shape_key(q), len(combination.row(sp)) > 1
+
+
 def warm(sp: dict) -> None:
-    """Make its shape ready on the disk while the user is still looking (when the pictures are done)."""
+    """Make its shape ready on the disk while the user is still looking (when the pictures are done); of a combination each one's."""
     from . import vehicles
-    key = SP.shape_key(sp)
     base = vehicles._folder()
-    if not base or key in S["warmed"]:
+    those = [q for q in combination.row(sp) if _warm_key(sp, q) not in S["warmed"]] if base else []
+    if not those:
         return
-    S["warmed"].add(key)
+    S["warmed"].update(_warm_key(sp, q) for q in those)
     with _LOCK:
-        S["warm"] = (dict(sp), base)
+        S["warm"] = (those, base, len(combination.row(sp)) > 1)
         _start()
         _LOCK.notify_all()
 
@@ -255,13 +269,18 @@ def icon_id(sp: dict, live: bool = False, plain: dict | None = None) -> int:
     img = S["mem"].get(k)
     if img is None:
         return 0
+    return _icon(k, img, "live" if live else "")
+
+
+def _icon(k: str, img: np.ndarray, turns: str = "") -> int:
+    """The picture as an icon. ``turns``: one of the few places of this name, taken in turn – Blender keeps every picture it was ever given."""
     try:
         if S["coll"] is None:
             import bpy.utils.previews
             S["coll"] = bpy.utils.previews.new()
-        if live:                                                 # (a few places taken in turn: Blender keeps every picture it was ever given)
+        if turns:
             S["turn"] = (S["turn"] + 1) % LARGE
-            name = f"live{S['turn']}"
+            name = f"{turns}{S['turn']}"
             for old in [o for o, n in S["held"].items() if n == name]:
                 del S["held"][old]
                 S["icons"].pop(old, None)
@@ -275,12 +294,21 @@ def icon_id(sp: dict, live: bool = False, plain: dict | None = None) -> int:
         p.icon_size = small.shape[:2]
         p.icon_pixels_float.foreach_set(small.ravel())
         S["icons"][k] = p.icon_id
-        if S["mem"].get(k) is not img:                           # (the sharp one came while this one was put in: next time)
+        if turns != BENDS and S["mem"].get(k) is not img:        # (the sharp one came while this one was put in: next time)
             S["icons"].pop(k)
             return p.icon_id
     except Exception:  # noqa: BLE001 - a Blender without a window
         S["icons"][k] = 0
     return S["icons"][k]
+
+
+def bend_id(sp: dict) -> int:
+    """The small picture of the bend a truck with its trailer needs, from above; its sums take a few ms, so it is made at once (task 0884m). 0 = none."""
+    import json
+    k = "bend " + json.dumps([SP.shape_key(q) for q in combination.row(sp)])
+    if k in S["icons"]:
+        return S["icons"][k]
+    return _icon(k, combination.bend_picture(sp, BEND), BENDS)
 
 
 def failed(sp: dict, live: bool = False, plain: dict | None = None) -> bool:

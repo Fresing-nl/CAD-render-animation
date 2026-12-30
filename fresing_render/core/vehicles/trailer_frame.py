@@ -19,7 +19,7 @@ from . import kit
 from .modular import Frame, Module, Shelf, joined
 from .spec import Design, Field, Number, Option, Several, entry
 
-GROUPS = ("Coupling and front", "Frame", "Axles", "On the frame", "Body", "Load", "Lamps", "Condition")
+GROUPS = ("Kind", "Length and bed", "Axles and steering", "Front", "Things", "Load", "Condition")      # in the page's order (task 0884m)
 
 # triangles: close, near, light. The whole trailer: 200,000, 60,000, 6,000 (tasks/0885-simple-and-detailed-vehicles.md). "wheels" = a wheel of a
 # trailer with more than four lines
@@ -280,7 +280,7 @@ def _one(design_id: str, i: str, label: str, options: tuple, group: str) -> Fiel
 
 @lru_cache(None)
 def _several(i: str, label: str, *where) -> Several:
-    return Several(i, label, _things(*where), True, "On the frame")
+    return Several(i, label, _things(*where), True, "Things")
 
 
 @lru_cache(None)
@@ -293,7 +293,7 @@ def _own(role: str, i: str, group: str, design_id: str = "") -> tuple:
     if usual_of(design_id, role) == i:
         out = [replace(f, options=tuple(sorted(f.options, key=lambda o: o.id != usual_of(design_id, f.id)))) if f.sort == "one" else f for f in out]
     if role == "body" and m.height:
-        out.insert(0, Number("body_height", "Height of the body", *m.height[:3], "m", True, "Body"))
+        out.insert(0, Number("body_height", "Height of the body", *m.height[:3], "m", True, "Length and bed"))
     return tuple(out) + tuple(replace(f, group="Condition") for f in getattr(m, "states", ()))
 
 
@@ -336,44 +336,44 @@ def pull_most(sp: dict, m: Chassis) -> float:
 
 def fields(sp: dict) -> tuple:
     d, F, C, N, B, L = sp.get("design", ""), picked(sp, "frame"), picked(sp, "coupling"), picked(sp, "front"), picked(sp, "body"), picked(sp, "load")
-    g1, g2, g3, g4, g5, g6, g7, g8 = GROUPS
+    kind, bed, axle, front, things, load, now = GROUPS
     one = lambda i, label, options, group: _one(d, i, label, tuple(options), group)                                  # noqa: E731
     num = lambda i, label, lo, hi, step, group: _of("", "", label, i, (lo, hi, step), group)                          # noqa: E731
     pin = C.how == "fifth_wheel"
-    out = [one("coupling", "Coupling", _options("coupling"), g1), num("coupling_z", "Height of the coupling", *C.height[:2], .01, g1),
-           num("ahead", "Ahead of the king pin" if pin else "Drawbar, eye to bed", *C.ahead[:2], .01, g1), one("front", "Front", _options("front"), g1), *_own("front", N.id, g1, d)]
+    out = [one("coupling", "Coupling", _options("coupling"), front), num("coupling_z", "Height of the coupling", *C.height[:2], .01, front),
+           num("ahead", "Ahead of the king pin" if pin else "Drawbar, eye to bed", *C.ahead[:2], .01, front), one("front", "Front", _options("front"), front), *_own("front", N.id, front, d)]
     if N.length:
-        out.append(num("neck", "Neck, from the king pin", *N.length[:3], g1))
+        out.append(num("neck", "Neck, from the king pin", *N.length[:3], front))
     if N.deck:
-        out.append(num("neck_z", "Height of the neck", *N.deck[:2], .01, g1))
-    out += [one("frame", "Frame", _options("frame"), g2), *_own("frame", F.id, g2, d)]
+        out.append(num("neck_z", "Height of the neck", *N.deck[:2], .01, front))
+    out += [one("frame", "Frame", _options("frame"), bed), *_own("frame", F.id, bed, d)]
     for i, label in (("length", "Length"), ("bed", "Length of the low bed"), ("floor", "Height of the bed")):
         if i in F.numbers:
-            out.append(num(i, label, *F.numbers[i][:3], g2))
-    out.append(num("width", "Width", *C.wide, .01, g2))
+            out.append(num(i, label, *F.numbers[i][:3], bed))
+    out.append(num("width", "Width", *C.wide, .01, bed))
     if F.pull:
-        out.append(num("pull", "Pulled out", 0.0, pull_most(sp, F), F.pull[2], g2))
+        out.append(num("pull", "Pulled out", 0.0, pull_most(sp, F), F.pull[2], bed))
     if F.widens:
-        out.append(num("widen", "Made wider", 0.0, F.widens, .1, g2))
-    out += [one("frame_paint", "Paint of the frame", (("dark", "Dark", 2), ("body", "As the body", 1)), g2), one("permit", "Wide or long load", (("no", "No", 1), ("yes", "Yes, with a permit", 0)), g2),
-            one("long_set", "In a long combination", (("no", "No", 1), ("yes", "Yes, up to 25.25 m", 0)), g2)]
-    out += [Number("axles", "Axles", 1, 20, 1, "", True, g3)]
+        out.append(num("widen", "Made wider", 0.0, F.widens, .1, bed))
+    out += [one("frame_paint", "Paint of the frame", (("dark", "Dark", 2), ("body", "As the body", 1)), bed), one("permit", "Wide or long load", (("no", "No", 1), ("yes", "Yes, with a permit", 0)), kind),
+            one("long_set", "In a long combination", (("no", "No", 1), ("yes", "Yes, up to 25.25 m", 0)), kind)]
+    out += [Number("axles", "Axles", 1, 20, 1, "", True, axle)]
     if F.front_lines[1] or C.turns:
-        out.append(Number("axles_front", "Axles at the front", 1 if C.turns else 0, 2 if C.turns else F.front_lines[1], 1, "", True, g3))
-    out += [num("spacing", "Between the axles", .75, 2.05, .01, g3), num("overhang", "Behind the last axle", .4, 6.0, .01, g3), one("axle", "Kind of axle", _options("axle"), g3),
-            one("tyre", "Tyres", [(i, t.label, 3 if i.startswith("385/65") else 1) for i, t in TYRES.items()], g3), one("rim", "Rims", RIMS, g3),
-            one("guards", "Mudguards", (("each", "One for each wheel", 2), ("wide", "One for the group", 2), ("none", "None", .3)), g3),
-            one("lift", "Lifted", (("none", "None", 9), ("first", "The first axle", .6), ("last", "The last axle", .2), ("first_two", "The first two", .2)), g3),
-            one("steering", "Steering", [(i, t[0], t[2]) for i, t in STEERING.items()], g3), Number("steered", "Axles that steer", 0, 20, 1, "", True, g3)]
-    out += [one("stand", "What it stands on alone", _options("stand"), g4), num("legs_at", "Legs behind the king pin", 1.1, 4.0, .01, g4)]
+        out.append(Number("axles_front", "Axles at the front", 1 if C.turns else 0, 2 if C.turns else F.front_lines[1], 1, "", True, axle))
+    out += [num("spacing", "Between the axles", .75, 2.05, .01, axle), num("overhang", "Behind the last axle", .4, 6.0, .01, axle), one("axle", "Kind of axle", _options("axle"), axle),
+            one("tyre", "Tyres", [(i, t.label, 3 if i.startswith("385/65") else 1) for i, t in TYRES.items()], axle), one("rim", "Rims", RIMS, axle),
+            one("guards", "Mudguards", (("each", "One for each wheel", 2), ("wide", "One for the group", 2), ("none", "None", .3)), axle),
+            one("lift", "Lifted", (("none", "None", 9), ("first", "The first axle", .6), ("last", "The last axle", .2), ("first_two", "The first two", .2)), axle),
+            one("steering", "Steering", [(i, t[0], t[2]) for i, t in STEERING.items()], axle), Number("steered", "Axles that steer", 0, 20, 1, "", True, axle)]
+    out += [one("stand", "What it stands on alone", _options("stand"), front), num("legs_at", "Legs behind the king pin", 1.1, 4.0, .01, front)]
     out += [_several("left", "On the left", "side"), _several("right", "On the right", "side"), _several("under", "Under the bed", "under"), _several("front_things", "At the front of the bed", "front"),
             _several("neck_things", "On the neck", "neck"), _several("rear", "At the rear", "rear"), _several("edge", "Along the bed", "edge")]
-    out += [one("body", "Body", _options("body"), g5), *_own("body", B.id, g5, d)]
-    out += [one("load", "Load", _options("load"), g6), *_own("load", L.id, g6, d), Number("weight", "Weight of the load", 0.0, 800.0, .5, "t", False, g6)]
-    out.append(one("lamps", "Lamps at the rear", _options("lamps"), g7))
-    out.append(one("legs", "Landing legs", (("down", "Down, parked alone", 1), ("up", "Up, behind a truck", 1)), g8))
+    out += [one("body", "Body", _options("body"), kind), *_own("body", B.id, kind, d)]
+    out += [one("load", "Load", _options("load"), load), *_own("load", L.id, load, d), Number("weight", "Weight of the load", 0.0, 800.0, .5, "t", False, load)]
+    out.append(one("lamps", "Lamps at the rear", _options("lamps"), things))
+    out.append(one("legs", "Landing legs", (("down", "Down, parked alone", 1), ("up", "Up, behind a truck", 1)), now))
     seen = {f.id for f in out}
-    return (*out, *(replace(f, group=g8) for f in states_of(sp) if f.id not in seen))
+    return (*out, *(replace(f, group=now) for f in states_of(sp) if f.id not in seen))
 
 
 def pose(sp: dict) -> dict:
@@ -399,6 +399,7 @@ def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
 
 # --------------------------------------------------------------------------------------------- what fits
 class TrailerFrame(Frame):
+    headings = GROUPS
     shelf, limits = SHELF, (BUDGET, FAR)
     order = ("edge", "neck_things", "front_things", "rear", "under", "right", "left", "guards", "lift", "weight", "legs_at", "overhang", "steered", "spacing", "rim", "stand", "neck_z", "neck", "ahead",
              "coupling_z", "body_height", "floor", "width", "pull", "widen", "steering", "axles", "axles_front", "tyre", "length", "bed", "lamps", "long_set", "permit", "axle", "front", "load", "body",
@@ -510,7 +511,7 @@ class TrailerFrame(Frame):
     def title(self, sp) -> str:
         lay = self.layout(sp)
         head = {"fifth_wheel": "semi-trailer", "drawbar": "drawbar trailer", "ball": "trailer behind a car"}[lay.C.how]
-        body = lay.B.label if lay.B.id != "open" else lay.F.label
+        body = lay.B.label if lay.B.id not in ("open", "bare") else lay.F.label      # ("Nothing on it" says little)
         more = [f"{len(lay.at.axles)} axles" if len(lay.at.axles) > 1 else "1 axle", *([lay.L.label] if lay.L.id != "none" else []), *(["pulled out"] if lay.pull else [])]
         return ", ".join([f"{body}, {head}", *(m if m[:1].isdigit() else _low(m) for m in more)])
 

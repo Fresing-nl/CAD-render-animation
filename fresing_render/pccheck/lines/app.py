@@ -2582,13 +2582,14 @@ def online_allow(ctx):
 
 @line("updates.safe", "Safe updates (other windows, backup, old notes)", "0.2.42",
       what="Update now finds other Fresing Render windows, can put the old version back, ignores a note left by a "
-           "stopped update (nothing is installed)", order=2410)
+           "stopped update and puts half a version right again (nothing is installed)", order=2410)
 def updates_safe(ctx):
     import json
     import shutil
     import subprocess
     import sys
     import tempfile
+    import zipfile
 
     import bpy
 
@@ -2629,9 +2630,17 @@ def updates_safe(ctx):
         with open(os.path.join(ext, "wheels", "x.whl"), "wb") as fh:
             fh.write(b"x" * 1000)
         plan = {"ext_dir": ext, "backup_dir": os.path.join(work, "backup", "fresing_render"),
-                "log_file": os.path.join(work, "log.txt")}
+                "log_file": os.path.join(work, "log.txt"), "zip": os.path.join(work, "new.zip"), "expected_version": "0.0.2"}
+        with zipfile.ZipFile(plan["zip"], "w") as zf:
+            zf.writestr("blender_manifest.toml", 'version = "0.0.2"\n')
         backup = H.make_backup(plan)
         _check(bool(backup), "no backup of the extension could be made")
+        # stopped with half of the version gone (task 0973): the next start finds the note and puts it right
+        os.remove(os.path.join(ext, "wheels", "x.whl"))
+        _check(H.standing(H.read_note(H.note_path(work)), ext, backup) == "mixed", "half a version is taken for a whole one")
+        _check(H.mend_here(work, ext) == 0 and os.path.isfile(os.path.join(ext, "wheels", "x.whl")) and
+               H.read_note(H.note_path(work)) is None, "half a version could not be put right")
+        backup = H.make_backup(plan)
         shutil.rmtree(ext)
         _check(H.restore_backup(plan, backup) and H.installed_version(ext) == "0.0.1",
                "the old version could not be put back")

@@ -6,6 +6,7 @@ import importlib.util
 import json
 import os
 import pathlib
+import shutil
 import sys
 import time
 import zipfile
@@ -769,3 +770,171 @@ def test_0944_the_panel_says_when_the_layout_stayed_old(clean_state):
     errors = []
     _draw_panel(errors)
     assert not errors
+
+
+# ---- task 0973: running work, and what a stopped update left -----------------------------------
+
+@pytest.mark.parametrize("what", ["made", "put in its folder", "library parts"])
+def test_0973_files_being_written_are_running_work(updating, tmp_path, monkeypatch, what):
+    """At both checks: before the download and after it, and once more right before the app closes."""
+    from fresing_render.blender import ops_parts_own, ops_print_model
+    task = type("T", (), {"done": False})()
+
+    def start():
+        if what == "library parts":
+            monkeypatch.setitem(ops_parts_own.STATE, "task", task)
+        else:
+            monkeypatch.setitem(ops_print_model.STATE, "running", what == "put in its folder")
+            monkeypatch.setitem(ops_print_model.STATE, "task", None if what == "put in its folder" else task)
+    updates.check_now()
+    start()
+    said = "STEP file of library parts" if what == "library parts" else "model for 3D printing"
+    for downloaded in (False, True):
+        assert said in updates.preflight(bpy.context, downloaded=downloaded)
+    with pytest.raises(RuntimeError, match=said):
+        bpy.ops.fresing.update_install()
+    zipped = tmp_path / "x.zip"
+    zipped.write_bytes(b"zip")
+    updates._dl.update(path=str(zipped), version="9.9.9", save=False)
+    assert said in updates.finish_update(bpy.context)
+    assert not updating["started"] and not updating["closed"]
+
+
+def test_0973_a_print_started_while_the_app_was_about_to_close(updating, tmp_path, monkeypatch):
+    from fresing_render.blender import ops_print_model
+    monkeypatch.setitem(ops_print_model.STATE, "running", True)
+    updates._dl.update(active=True, version="9.9.9")
+    updates._close_when_saved()
+    assert "3D printing" in updates._dl["error"] and not updating["started"]
+
+
+@pytest.fixture()
+def stopped(clean_state, monkeypatch, tmp_path):
+    """A stopped update's note beside a safety copy; the installed extension is a small folder of its own."""
+    ext = tmp_path / "ext"
+    ext.mkdir()
+    (ext / "blender_manifest.toml").write_text(f'version = "{__version__}"\n', encoding="utf-8")
+    (ext / "a.py").write_text("a", encoding="utf-8")
+    folder = pathlib.Path(updates.update_dir())
+    copy = folder / "backup" / "fresing_render"
+    shutil.copytree(ext, copy)
+    monkeypatch.setattr(updates, "PKG_DIR", str(ext))
+    monkeypatch.setattr(updates, "extension_repo", lambda: "user_default")
+    monkeypatch.setattr(updates, "template_dir", lambda: "")
+    monkeypatch.setattr(updates, "INSTALLED", __version__)
+    rec = {"ext": ext, "copy": copy, "note": pathlib.Path(update_helper.note_path(str(folder))), "cmd": [], "closed": []}
+    monkeypatch.setattr(update_helper, "_popen", lambda plan, cmd: rec["cmd"].append(cmd) or "")
+    monkeypatch.setattr(updates, "quit_app", lambda context, ask=True: rec["closed"].append(ask))
+    monkeypatch.setattr(updates, "project_dirty", lambda: False)
+
+    def note(**more):
+        new = {"blender_manifest.toml": [1, "x"]}
+        rec["note"].write_text(json.dumps({"backup": str(copy), "layout": "", "ext_dir": str(ext), "to": "9.9.9", "new": new,
+                                           "old": update_helper.listing(str(copy)), "old_version": __version__,
+                                           "new_version": "9.9.9", "restart": ["blender"], **more}), encoding="utf-8")
+    rec["write"] = note
+    note()
+    return rec
+
+
+def test_0973_the_app_finds_itself_whole_after_a_stopped_update(stopped):
+    assert updates.after_stopped_update() == "old"
+    assert not updates._status["ok"] and "stopped before it was done" in updates._status["message"]
+    assert not stopped["note"].exists() and not stopped["copy"].exists() and not stopped["cmd"]
+    assert updates.after_stopped_update() == ""
+
+
+def test_0973_the_new_version_runs_and_is_whole(stopped):
+    stopped["write"](to=__version__, old={"b.py": [1, "x"]}, old_version="0.0.1", new=update_helper.listing(str(stopped["ext"])))
+    assert updates.after_stopped_update() == "new"
+    assert updates._status["ok"] and updates._status["message"] == f"Updated to {__version__}."
+    assert not stopped["note"].exists() and not stopped["copy"].exists()
+
+
+def test_0973_half_a_version_closes_the_app_to_be_mended(stopped, monkeypatch):
+    (stopped["ext"] / "a.py").write_text("b", encoding="utf-8")
+    monkeypatch.setattr(updates, "project_dirty", lambda: True)              # never over unsaved work
+    assert updates.after_stopped_update() == "mixed" and not stopped["closed"]
+    assert updates._status["whole"] is False and "Save your project" in updates._status["message"]
+    monkeypatch.setattr(updates, "project_dirty", lambda: False)
+    updates._status.clear()
+    assert updates.after_stopped_update() == "mending" and stopped["closed"] == [False]
+    plan = json.loads(pathlib.Path(stopped["cmd"][0][-1]).read_text(encoding="utf-8"))
+    assert plan["mend"] and plan["wait_pid"] == os.getpid() and plan["old_version"] == __version__
+    assert stopped["copy"].is_dir()
+    # it came back and is not whole: it does not close again and again
+    assert updates.after_stopped_update() == "mixed" and len(stopped["closed"]) == 1
+    assert "Run Install.bat" in updates._status["message"]
+
+
+def test_0973_a_moved_install_is_mended_where_it_is_now(stopped):
+    """The note names the old place of the folder: the repair works on the version that asks for it."""
+    stopped["write"](ext_dir=str(stopped["ext"].parent / "elsewhere"), backup="/elsewhere/backup/fresing_render",
+                     status_file="/elsewhere/status.json")
+    (stopped["ext"] / "a.py").unlink()
+    assert updates.after_stopped_update() == "mending"
+    plan = json.loads(pathlib.Path(stopped["cmd"][0][-1]).read_text(encoding="utf-8"))
+    assert plan["ext_dir"] == str(stopped["ext"]) and plan["status_file"] == updates.status_path()
+
+
+def test_0973_nothing_is_deleted_while_blenders_installer_lives_on(stopped, monkeypatch):
+    """Independent check: only the helper was ended, the installer went on; the app found itself still whole and deleted
+    the only good copy, then the installer took the version away."""
+    monkeypatch.setattr(updates, "other_blenders", lambda: [4711])
+    assert updates.after_stopped_update() == "others" and updates._after_stop() == updates.AFTER_STOP_AGAIN
+    assert stopped["note"].exists() and stopped["copy"].is_dir() and not updates._status
+    (stopped["ext"] / "a.py").unlink()
+    assert updates.after_stopped_update() == "others" and not stopped["closed"]
+    assert "Close every other Fresing Render" in updates._status["message"]
+    monkeypatch.setattr(updates, "other_blenders", lambda: [])
+    lock = pathlib.Path(update_helper._lock_path(str(stopped["ext"])))           # its second program is called "python"
+    lock.parent.mkdir()
+    lock.write_text("x", encoding="utf-8")
+    assert updates.after_stopped_update() == "others"
+    lock.unlink()
+    assert updates.after_stopped_update() == "mending"
+
+
+def test_0973_a_print_that_is_dropped_by_another_project_is_no_running_work(updating, monkeypatch):
+    from fresing_render.blender import ops_print_model
+    task = type("T", (), {"done": False, "cancel": lambda self: setattr(self, "done", True)})()
+    monkeypatch.setitem(ops_print_model.STATE, "running", True)
+    monkeypatch.setitem(ops_print_model.STATE, "task", task)
+    assert updates.being_written()
+    ops_print_model.FRESING_OT_print_model.cancel(type("O", (), {"_task": task})(), bpy.context)
+    assert task.done and not updates.being_written()
+
+
+def test_0973_the_note_of_a_newer_version_is_left(stopped):
+    stopped["write"](old={"b.py": [1, "x"]}, old_version="0.0.1")
+    assert updates.after_stopped_update() == "other" and stopped["copy"].is_dir() and not updates._status
+
+
+@pytest.mark.parametrize("there", ["half", "missing", "switched on"])
+def test_0973_the_layout_mends_when_the_extension_does_not_start(clean_state, monkeypatch, there):
+    """The app template runs also when the extension is broken or gone."""
+    import addon_utils as au
+    import importlib.util
+    path = pathlib.Path(__file__).parent.parent / "app_template" / "fresing_render" / "__init__.py"
+    spec = importlib.util.spec_from_file_location("fr_template_0973", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    folder = clean_state / "fresing_update"
+    (folder / "backup").mkdir(parents=True)
+    (folder / "backup" / "not_put_back.json").write_text("{}", encoding="utf-8")
+    (folder / "update_helper.py").write_text(
+        "def busy_helper(path):\n    return None\n"
+        "def start_mend(folder, pid, running, project, **own):\n"
+        "    open(folder + '/called', 'w', encoding='utf-8').write(repr((project, sorted(own))))\n    return True\n",
+        encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["blender", "--app-template", "fresing_render", str(clean_state / "Crane é.blend"),
+                                      "--", "x.blend"])
+    fake = type("B", (), {"app": type("A", (), {"background": False, "binary_path": "/x/blender", "timers": type("T", (), {
+        "register": staticmethod(lambda f, **k: None)})})(), "utils": bpy.utils, "data": bpy.data})()
+    monkeypatch.setattr(mod, "bpy", fake)
+    monkeypatch.setattr(au, "check", lambda name: (True, there == "switched on"))
+    assert mod._mend_stopped_update("" if there == "missing" else "x.fresing_render") is (there != "switched on")
+    assert (folder / "called").exists() is (there != "switched on")
+    if there != "switched on":                                    # the project of a double-click is opened again after it
+        assert "Crane é.blend" in (folder / "called").read_text(encoding="utf-8")
+        assert not mod._mend_stopped_update("")                    # once a session: the project loads right after

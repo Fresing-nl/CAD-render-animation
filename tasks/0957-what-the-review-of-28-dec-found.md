@@ -23,7 +23,7 @@ Its other findings went to tasks that were waiting for the same files: **1 and 2
 
 # 0958 – Truck bodies: hatch, posts and lamps (the second AI builds)
 
-**Branch:** `task/0958-body-lamps-and-hatches`. **Files:** `core/vehicles/bodies/_inside.py`, `_places.py`, `core/vehicles/kit.py` (only the thinning); their tests; `changes/0958.md`. Starts from `main` with 0893d on it, which draws these bodies again: **repeat first, some may be gone.**
+**Branch:** `task/0958-body-lamps-and-hatches`. **Files:** `core/vehicles/bodies/_inside.py`, `_places.py`, `core/vehicles/kit.py` (only the thinning); their tests; `changes/0958.md`. Starts from `main` with 0893d on it (not there yet: merge its green branch `claude/keen-gauss-cwfjim` in first), which draws these bodies again: **repeat first, some may be gone.**
 **7 •, 8 •:** a lamp makes way for a hatch and for a post, or the post for the lamp, by the smallest step; no room: it is said. **9 •:** 16 doors keep the middle distance within its limit without a door losing its shape close by.
 **Done when** also: 300 random bodies with doors, hatches, lamps and lifts: no two solids meet, every distance within its limit.
 

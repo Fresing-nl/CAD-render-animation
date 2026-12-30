@@ -217,6 +217,43 @@ def test_ready_made_material_and_move_to_group(scene):
     assert lamp.get(build.PROP_GROUP).startswith("SIGNAL.LAMP")
 
 
+def test_move_and_find_group_counts_include_hidden_parts_and_copies(scene):
+    from types import SimpleNamespace
+    from fresing_render.blender import ops_panels
+
+    cover = _part(scene, "COVER.ASM")
+    plate = _part(scene, "COVER.PLATE")
+    screw, hidden_screw = [o for o in scene.objects if o.get(build.PROP_NAME) == "ISO 7380 M6x12"]
+    copy = screw.copy()
+    copy[build.PROP_UID] += ":test-copy"
+    scene.collection.objects.link(copy)
+    assert copy.data == screw.data and copy.parent == screw.parent
+    logic.set_hidden(hidden_screw, True)
+    picked = [cover, plate, screw, copy]
+    context = SimpleNamespace(scene=scene, selected_objects=picked)
+    reports = []
+    op = SimpleNamespace(group="Cover parts", report=lambda level, text: reports.append(text))
+
+    def assigned_to(group):
+        return {ob for ob in scene.objects if ob.get("fr_group_manual") == group}
+
+    # One plate and three screws, including the hidden screw and the linked copy.
+    for group in ("Cover parts", "Cover parts reversed"):
+        op.group = group
+        assert ops_panels.FRESING_OT_part_move_group.execute(op, context) == {"FINISHED"}
+        assert reports[-1] == f"4 parts in {group}"
+        assert assigned_to(group) == {plate, screw, hidden_screw, copy}
+        picked.reverse()
+
+    scene.fresing.find_text = "ISO 7380"
+    assert [(row.part_name, row.count) for row in scene.fresing.found] == [("ISO 7380 M6x12", 3)]
+    op.group = "Cover screws"
+    assert ops_panels.FRESING_OT_find_assign.execute(op, context) == {"FINISHED"}
+    assert reports[-1] == "3 parts in Cover screws"
+    assert assigned_to(op.group) == {screw, hidden_screw, copy}
+    assert hidden_screw.hide_get()
+
+
 def test_tree_row_buttons(scene):
     s = scene.fresing
     row = _row(s, "COVER.ASM")

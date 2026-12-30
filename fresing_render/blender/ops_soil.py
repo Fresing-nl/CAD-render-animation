@@ -32,8 +32,8 @@ def picked(context) -> list:
     return tops
 
 
-def tick(scene, obs, press: bool = False, on: bool = True) -> int:
-    """These parts move the ground (or no longer do). Returns how many changed."""
+def tick(scene, obs, press: bool = False, on: bool = True, slot: bool = False) -> int:
+    """These parts move the ground (or no longer do); ``slot``: they dig a narrow slot. Returns how many changed."""
     s = soil.settings(scene)
     n, first = 0, not len(s.parts) or (press and not any(it.press for it in s.parts))      # (what it stands on tells its height)
     for ob in obs:
@@ -42,6 +42,7 @@ def tick(scene, obs, press: bool = False, on: bool = True) -> int:
             it = s.parts.add()
             it.name, it.part = soil.shown_name(ob), ob
             it["press"] = bool(press)
+            it["slot"] = bool(slot)
             s["parts_index"] = len(s.parts) - 1
             n += 1
         elif not on and k is not None:
@@ -53,6 +54,26 @@ def tick(scene, obs, press: bool = False, on: bool = True) -> int:
     if n:
         soil.changed(scene)
     return n
+
+
+def chain_of(scene, ob):
+    """The track or digging chain the app made (4 Motion > Tracks and belts) that runs on the clicked part – one of its wheels,
+    the joint arrow or the block it stands for."""
+    from . import chain_make, tracks
+    if ob is None:
+        return None
+    for item in tracks.items(scene):
+        if chain_make.is_made(item) and tracks._alive(scene, item.run) and (
+                ob in (item.run, item.make.block) or any(ob == w.part for w in item.wheels)):
+            return item
+    return None
+
+
+def tick_chain(scene, item, slot: bool | None = None, on: bool = True) -> int:
+    """The chain or track the app made moves the ground (its drawn links cannot be clicked). ``slot`` None: a digging chain
+    digs a narrow slot, a track presses."""
+    chain = item.make.what == "CHAIN"
+    return tick(scene, [item.run], press=not chain, on=on, slot=chain if slot is None else slot)
 
 
 class FRESING_OT_soil_tick(bpy.types.Operator):
@@ -75,7 +96,16 @@ class FRESING_OT_soil_tick(bpy.types.Operator):
         if off:
             n = tick(scene, obs, on=False)
         else:
-            n = sum(tick(scene, [ob], press=soil.looks_pressed(ob)) for ob in obs)
+            n, why = 0, ""
+            for ob in obs:
+                press = soil.looks_pressed(ob)
+                no = "" if press or soil.row_of(scene, ob) is not None else soil.stands_in(scene, ob)
+                why = why or no
+                n += 0 if no else tick(scene, [ob], press=press)
+            if why:
+                self.report({"ERROR"}, why)
+                if not n:
+                    return {"CANCELLED"}
         self.report({"INFO"}, f"{plural(n, 'part')} {'no longer ' if off else ''}"
                               f"{'move' if n != 1 or off else 'moves'} the ground")
         return {"FINISHED"}
@@ -109,6 +139,30 @@ class FRESING_OT_soil_group(bpy.types.Operator):
             self.report({"INFO"}, f"{soil.shown_name(up)} moves the ground already")
             return {"CANCELLED"}
         self.report({"INFO"}, f"{soil.shown_name(up)} moves the ground")
+        return {"FINISHED"}
+
+
+class FRESING_OT_soil_chain(bpy.types.Operator):
+    """The digging chain or track that runs on the part you clicked moves the ground: click one of its wheels first. A digging chain digs a narrow slot, a track presses"""
+    bl_idname = "fresing.soil_chain"
+    bl_label = "The chain on it"
+    bl_options = {"UNDO", "INTERNAL"}
+
+    @classmethod
+    def poll(cls, context):
+        if chain_of(context.scene, context.object) is not None:
+            return True
+        cls.poll_message_set("Click a wheel of a digging chain or track the app made (4 Motion > Tracks and belts) first")
+        return False
+
+    def execute(self, context):
+        scene = context.scene
+        item = chain_of(scene, context.object)
+        name = soil.shown_name(item.run)
+        if not tick_chain(scene, item):
+            self.report({"INFO"}, f"{name} moves the ground already")
+            return {"CANCELLED"}
+        self.report({"INFO"}, f"{name} digs a narrow slot" if item.make.what == "CHAIN" else f"{name} moves the ground")
         return {"FINISHED"}
 
 
@@ -159,4 +213,4 @@ class FRESING_OT_soil_smooth(bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_soil_tick, FRESING_OT_soil_group, FRESING_OT_soil_remove, FRESING_OT_soil_level, FRESING_OT_soil_smooth)
+CLASSES = (FRESING_OT_soil_tick, FRESING_OT_soil_group, FRESING_OT_soil_chain, FRESING_OT_soil_remove, FRESING_OT_soil_level, FRESING_OT_soil_smooth)
