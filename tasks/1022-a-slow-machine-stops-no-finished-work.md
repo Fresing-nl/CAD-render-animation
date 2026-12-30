@@ -159,7 +159,7 @@ What held from the start: a killed process, two slow pieces at once, a red file 
    precheck blamed the branch for every file without a time, also those of tasks already landed. It now asks only what `main` has. Since then
    86 test files of the tools run green here in a copy of a GitHub job (short clone without `main`, the job's clock); the old precheck is red there.
 4. 52855804688: no piece stopped (13.8 min at most), one red, itself a slow machine: the gear window's test looked at the picture 0.1 s before it was
-   full size. Seen again here with several apps at once. It and three more too-early looks (the gear window's Close, the crane maker's window) now
+   full size. Seen again here with several apps at once. It and two more too-early looks (the gear window's Close, the crane maker's window) now
    wait for the thing itself; the app was right every time.
 5. The first of the three in a row: still going when this was written.
 
