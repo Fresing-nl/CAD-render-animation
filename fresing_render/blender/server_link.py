@@ -412,19 +412,21 @@ def _each(spans):
 def _files_of(full: str, owner) -> list[str]:
     """The files ``full`` stands for: itself, the numbered ones like it that a render shows (task 0945; and the one the
     project names), all tiles, the liquid's second file."""
-    name, want = os.path.basename(full), None
+    name, want, width = os.path.basename(full), None, 0
     if tile := next((t for t in P.TILES if t in name), ""):
         a, b = name.split(tile, 1)
         num = r"\d{4}" if tile == "<UDIM>" else r"u\d+_v\d+"
         rule = re.compile(re.escape(a) + num + re.escape(b))
     elif _many(owner) and (m := re.fullmatch(r"(.*?)(\d+)(\D*)", os.path.splitext(name)[0], re.S)):
         rule = re.compile(re.escape(m[1]) + r"(\d+)" + re.escape(m[3] + os.path.splitext(name)[1]))
+        width = len(m[2])
         want = _row_of(owner, int(m[2]))
     else:
         return [p for p in (full, full + ".beds.npz") if os.path.isfile(p)] if os.path.isfile(full) else []
     try:
         names = sorted(n for n in os.listdir(os.path.dirname(full))
-                       if (r := rule.fullmatch(n)) and (want is None or n == name or int(r[1]) in want))
+                       if (r := rule.fullmatch(n)) and (not width or r[1] == str(int(r[1])).zfill(width))
+                       and (want is None or n == name or int(r[1]) in want))
     except OSError:
         return []
     return [os.path.join(os.path.dirname(full), n) for n in names]

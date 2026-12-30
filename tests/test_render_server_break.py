@@ -457,7 +457,13 @@ def lie(tmp_path, answers, files=None, jobs=None, key="k", **more):
                 out = files[unquote(path.split("/file/")[1].split("?")[0])]
             elif self.command == "GET" and not path.endswith("/log"):
                 rows = [{"name": n, "size": len(d), "sha": hashlib.sha256(d).hexdigest()} for n, d in files.items()]
-                out = {"over": True, "epoch": "e", "jobs": answers, "files": rows if path.endswith("since=0") else []}
+                films = {n.split("/")[1]: {"folder": n.split("/")[2], "first": 1, "last": RF.N}
+                         for n in files if n.endswith("/fingerprint.txt")}
+                out = {"over": True, "epoch": "e", "jobs": answers, "films": films,
+                       "files": rows if path.endswith("since=0") else []}
+                for jid, film in films.items():
+                    if answers[jid].get("output") == f"out/{jid}/{film['folder']}":
+                        film["last"] = 1
             data = out if isinstance(out, bytes) else json.dumps(out).encode()
             self.send_response(200)
             self.send_header("Content-Length", str(len(data)))

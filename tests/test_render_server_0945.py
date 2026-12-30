@@ -154,7 +154,7 @@ def test_a_run_whose_list_cannot_be_read_now_stays(tmp_path, monkeypatch):
     assert not F2.unread and len(F2.runs[("anna", rid)].ready()) == 6
 
 
-def test_a_damaged_list_keeps_its_pictures_for_the_days_of_any_run(tmp_path):
+def test_a_damaged_list_keeps_its_pictures_even_after_the_cache_expires(tmp_path):
     F = the_farm(tmp_path)
     rid = give(F)
     run = F.runs[("anna", rid)]
@@ -166,7 +166,7 @@ def test_a_damaged_list_keeps_its_pictures_for_the_days_of_any_run(tmp_path):
     assert os.path.exists(run.path("out", "job1", "film_job1", "frame_0001.png"))
     F2.unread[("anna", rid)] -= 8 * FM.DAY
     F2.tidy()
-    assert not os.path.exists(run.dir) and not F2.unread
+    assert os.path.exists(run.path("out", "job1", "film_job1", "frame_0001.png")) and F2.unread
 
 
 def test_a_user_whose_folder_cannot_be_read_does_not_stop_the_server(tmp_path, monkeypatch):
@@ -273,19 +273,18 @@ def test_a_picture_the_server_cannot_read_is_named(place, tmp_path):
 
 
 def test_which_folder_is_the_films_cannot_be_read(place, tmp_path):
-    """Task 0952 on top of 0945: the folder of the project's older name went to the server too. It never comes back, also not
-    while the server cannot read which one the cards render into; what is made waits, and the job is not "Saved"."""
+    """0990b: keep the old film private. The new film waits until the server can read its folder again."""
     old = tmp_path / "out" / "older_job1"
     old.mkdir(parents=True)
     (old / "fingerprint.txt").write_text("another film\n")
     for f in (1, 2):
         (old / f"frame_{f:04d}.png").write_bytes(png(90 + f))
     q = made_there(place, tmp_path, [["read", "frames_job1.json"]])
-    assert any(d.endswith("older_job1") for d, _s, _n in os.walk(place.farm.runs()[0]))          # (it went along)
+    assert not any(d.endswith("older_job1") for d, _s, _n in os.walk(place.farm.runs()[0]))
     (old / "frame_0001.png").write_bytes(b"mine")
     os.remove(old / "frame_0002.png")
     p = place.send(q)
-    until(lambda: "cannot give picture" in job(q)["message"])
+    until(lambda: "cannot give" in job(q)["message"] and "picture" in job(q)["message"])
     assert job(q)["status"] == "RUNNING"
     assert sorted(x.name for x in old.iterdir()) == ["fingerprint.txt", "frame_0001.png"]
     place.faults()
@@ -348,19 +347,25 @@ def test_a_render_that_cannot_be_deleted_is_said_and_tried_again(place, tmp_path
     until(lambda: not os.listdir(base))
 
 
+def release(farm, run, forget=False):
+    """0990b: cleanup tests start with a completed transfer and a receipt for all the pictures."""
+    run.end()
+    return farm.receive(run, {f["name"]: f["sha"] for f in run.ready()}, forget)["deleted"]
+
+
 @pytest.mark.skipif(os.name == "nt" or os.geteuid() == 0, reason="rights that hold for this user")
 def test_a_folder_nobody_may_write_to_is_deleted(tmp_path):
     F = the_farm(tmp_path)
     run = F.runs[("anna", give(F))]
     film_in(run)
     os.chmod(run.path("out", "job1", "film_job1"), 0o500)
-    assert F.drop_run(run) and not os.path.exists(run.dir + ".old")
+    assert release(F, run) and not os.path.exists(run.dir + ".old")
 
 
 def test_only_the_projects_own_files_are_deleted_at_once(tmp_path):
     F = the_farm(tmp_path)
     a = give(F, more={"files/1/a.png": b"of A"}.items())
-    F.drop_run(F.runs[("anna", a)])
+    release(F, F.runs[("anna", a)])
     st = F.store("anna")
     kept = set(st.made)
     data = b"another project"
@@ -370,7 +375,7 @@ def test_only_the_projects_own_files_are_deleted_at_once(tmp_path):
                        "files": [{"to": "projects/0/b.blend", "parts": [h]}],
                        "jobs": [{"id": "jobB", "kind": "STILL", "blend": "projects/0/b.blend"}], "outside": {}})
     assert len(st.made) == len(kept) + 1
-    assert F.drop_run(F.runs[("anna", "beta1")], forget=True)
+    assert release(F, F.runs[("anna", "beta1")], forget=True)
     assert set(st.made) == kept and len(kept) == 2                             # A's stay, B's are gone
 
 
@@ -385,7 +390,7 @@ def test_a_projects_files_go_later_when_its_render_could_not_be_deleted(tmp_path
             raise PermissionError(13, "Permission denied")
         return real(path, *a, **k)
     monkeypatch.setattr(os, "unlink", unlink)
-    assert not F.drop_run(run, forget=True) and F.store("anna").made
+    assert not release(F, run, forget=True) and F.store("anna").made
     on[0] = False
     F2 = the_farm(tmp_path)                                                    # (also after a new start)
     F2.sweep()
@@ -408,7 +413,7 @@ def test_a_project_that_comes_in_and_one_that_goes_never_wait_for_each_other(tmp
     threading.Thread(target=comes_in, daemon=True).start()
     there.wait(5)
     t = time.time()
-    other = threading.Thread(target=F.sweep if what == "sweep" else lambda: F.drop_run(old, forget=True), daemon=True)
+    other = threading.Thread(target=F.sweep if what == "sweep" else lambda: release(F, old, forget=True), daemon=True)
     other.start()
     other.join(1.2 if what == "sweep" else 6)
     assert not other.is_alive() and done.wait(5), f"both wait ({time.time() - t:.1f} s)"
