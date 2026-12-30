@@ -223,11 +223,9 @@ def deck(m, v):
     P.hook_mark(m, (xm + .1062, -.175, .46), (1, 0, 0), .045)
     Q.ways_fixed(m, hw - .058 + .022, .120, .026, mat=GREY)
     Q.lock_strip(m, v.ahead, hw - .150)
-    m.add(tube("CABLE", "hose", bent([(xk, yk, zk), (xk, yk, -.036), (x0 + .05, yk, -.036), (x0 + .10, yk, -.012), (-.24, yk, -.012), (-.20, -CABLE_IN, -.012), (C.XG, -CABLE_IN, -.012), (C.XG, -CABLE_IN, .003)], .022, 4), .0055, 8 if m.close else 5),
+    m.add(tube("CABLE", "hose", bent([(xk, yk, zk), (xk, yk, -.036), (x0 + .05, yk, -.036), (x0 + .10, yk, -.012), (-.31, yk, -.012), (-.27, yk, -.034), (-.21, -CABLE_IN, -.034), (C.XG, -CABLE_IN, -.030), (C.XG, -CABLE_IN, .003)], .022, 4), .0055, 8 if m.close else 5),
           few(rbox("CABLE CLIP", "plastic", (.018, .017, .014), (x, yk, -.0105), .002, 1) for x in (x0 + .13, x0 + .34)))
     right(m, lambda: C.elbow(m, CABLE_IN))
-    for s in BOTH:
-        P.hazard(m, (-.118, s * hw, .060), (0, s, 0), .055, .040)
     signs(m, [(f"FR {v.count}", .085, (-.30, s * hw, .060), (0, s, 0)) for s in BOTH] + [("warn", .055, (-.52, s * hw, .060), (0, s, 0)) for s in BOTH] + [("load", .075, (xm + .1045, .140, zt - .14), (1, 0, 0))])
 
 
