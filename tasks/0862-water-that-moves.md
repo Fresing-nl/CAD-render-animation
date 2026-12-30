@@ -292,7 +292,7 @@ In words, from river guides for canoeists: a smooth cushion before a rock, white
 
 # 0862e – Hulls in rivers and harbours, lakes and the sea (brief 29 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – starts when 0862c is on `main` · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (30 Dec 2026) · **Branch:** `claude/admiring-clarke-1xxwan`
 **Area:** `blender/moving_water.py`, `core/moving_water_things.py`, `core/moving_water_plan.py`, new `blender/moving_water_hulls.py`; `core/wading.py` only `SeaPatch` for a hull; tests, tour, PC check, guide. **Not:** `blender/wake*.py`, `vessel_work.py` and the sea's own foam (0838c, d, 0839d, 0864a wait there), wheels and wet tyres (0862d), falls (0850)
 
 **What the owner gets:** a ship, barge or boat that lies or sails in a river, canal, harbour or lake moves the water round her: a small bow wave, water that runs faster along her side, a wake that comes back from the quay.

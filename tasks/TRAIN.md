@@ -13,7 +13,6 @@ task 0971 · task/0971-film-stamp-the-rest · 4b97b7dc83ce1f72bb02babd247b760291
 task 0985 · task/0985-joints-say-it · f354deb690d633df67fad1a4ea230fd6086fca3d · run 52598290853 · queued 29 Dec 22:08
 task 0629e · claude/zealous-lovelace-6tem3w · f5028b93297521f0a1ddee117383c07aae42161b · run 52601869098 · queued 29 Dec 22:09
 task 0893d · claude/keen-gauss-cwfjim · 302deb437681528556aeebe1a6315abe1b46dd2d · run 52602732478 · queued 29 Dec 22:23
-task 0925 · claude/eager-edison-kjqjri · a3930b78b988c52efd27e9d09c1d0564223b0948 · run 52601816421 · queued 29 Dec 22:39
 task 0905d1 · claude/hopeful-edison-hgd7n3 · 3956a8410fda272f2b6a038188534514152c91f4 · run 52604612232 · queued 29 Dec 22:41
 task 0891b · claude/blissful-goodall-75q6rt · 26c469bf878b3eaf60161ea1f36263670a8c4256 · run 52606716328 · no version · queued 29 Dec 22:52
 task 0983 · claude/pensive-bohr-htymfd · 14982f9dd5af7f44dadff791eb22e9bf0536b100 · run 52608010354 · queued 29 Dec 22:53
@@ -31,22 +30,17 @@ task 0999b · claude/affectionate-franklin-ifbdcm · 30d11f12733b75685fcf3886f4c
 task 0888d · claude/affectionate-franklin-0agikk · 8abc1dea2014fbf8d25bd4832b39c1e13f9b1696 · run 52618794759 · queued 29 Dec 23:54
 task 0990a · claude/nice-ritchie-6jqam1 · 9cee954959b5c24d96054fecee607c62ec2d9f18 · run 52627876007 · queued 29 Dec 23:55
 task 1003 · task/1003-steady-stress-test · 98bc810e4c598e1f85e80b6c479d12d1fbed91ae · run 52634248249 · no version · queued 30 Dec 01:17
-
-## On the train
-
-train 0.2.728 · train/0.2.728 · b82b986cc6997f8ab992d4509ec25df2344c6042 · tasks 0899a, 0858e, 0890d, 0884m, 0825b, 0966 · started 30 Dec 01:06
-task 0899a · claude/0899a-run · b542442ebc407741b4c52ae9642f981abc3ebb43 · run 52598005205 · no version · queued 29 Dec 21:24
-task 0858e · claude/stoic-turing-ym5rks · ba130981f2a97f9e65a76f0a5fda162d765c689b · run 52594632466 · queued 29 Dec 21:29
-task 0890d · claude/upbeat-darwin-3dnu2z · 0be0a9f31bfd0900f6777689c103aba3ea848166 · run 52600290183 · queued 29 Dec 21:34
-task 0884m · claude/quirky-volta-nyq4k4 · 7d3272dd03cd0dc22df7036f4acbac29e8e54679 · run 52595013110 · queued 29 Dec 21:34
-task 0825b · claude/bold-pasteur-xwoeet · b1370d0c5e1623ec27b4d9069c4f3481d345efe1 · run 52601176588 · queued 29 Dec 22:03
-task 0966 · task/0966-stop-per-server · 7f43d834a40316f105104a587866299b838d0679 · run 52598071237 · queued 29 Dec 22:06
+task 1000d · task/1000d-size-with-load · 875c992d9b11478800bec814bdec87f8c0929545 · run 52618717656 · queued 30 Dec 01:49
+task 1006d · task/1006d-print-no-flat-triangles · e83f3a31dc60da8ac0889984ea1654fb507881d8 · run 52634797493 · queued 30 Dec 01:50
+task 1006b · task/1006b-lanes-cabs-bogies · 03add00621484979532430a62218f3a271050827 · run 52636593989 · queued 30 Dec 01:50
+task 1008 · task/1008-red-at-random · d5c83b25ddb080cd49dee712ba43e869ff009a9c · run 52635947848 · queued 30 Dec 01:50
+task 0988 · task/0988-lessons-cost-nothing · d4193e0dfa40d92790ca4b3a64bc489bfec973d5 · run 52607017021 · queued 30 Dec 01:51
+task 1006j · task/1006j-quick-hand-out · eb1a2661c7a049ba4b7e8361a9b07bc72be53bd1 · run 52635999870 · queued 30 Dec 01:51
+task 0994a · task/0994ab-notice · d410ce883f7eafb4cbc35edb994c722ffa8d1362 · run 52613455909 · no version · queued 30 Dec 01:52
+task 1000i · task/1000i-five-small · 598b13bc61c2bbe1a19a3a957210f05fdd911d64 · run 52633727600 · queued 30 Dec 02:01
 
 ## Left the train
 
-- 29 Dec 00:55 task 0905b sent back: a conflict with main in fresing_render/blender/ui_vehicles.py – merge main into your branch, push, queue again
-- 29 Dec 02:59 train 0.2.709 landed on main: tasks 0852m, 0842c (3bc4fe7)
-- 29 Dec 04:19 train 0.2.710 landed on main: tasks 0929 (e8126dd)
 - 29 Dec 04:21 task 0905b waits for the next train: a conflict with task(s) 0936, 0931, 0890b, 0894b, 0934 in fresing_render/blender/vehicles.py, fresing_render/core/vehicles/page.py, which are not on main yet
 - 29 Dec 04:51 train 0.2.711 landed on main: tasks 0936, 0931, 0890b, 0894b, 0934 (472cfbc)
 - 29 Dec 04:53 task 0905b sent back: a conflict with main in fresing_render/blender/vehicles.py, fresing_render/core/vehicles/page.py – merge main into your branch, push, queue again
@@ -74,3 +68,6 @@ task 0966 · task/0966-stop-per-server · 7f43d834a40316f105104a587866299b838d06
 - 29 Dec 21:55 train 0.2.726 landed on main: tasks 0981, 0984a, 0973 (8ecd996)
 - 29 Dec 23:30 train 0.2.727 (tasks 0987a, 0984b, 0862c, 0899a, 0858e, 0890d) red in run 52613608700 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target), no single task named: the next train takes at most 3
 - 30 Dec 00:08 train 0.2.727 landed on main: tasks 0987a, 0984b, 0862c (e015dce)
+- 30 Dec 01:28 train 0.2.728 landed on main: tasks 0899a, 0858e, 0890d, 0884m, 0825b, 0966 (7cd19c7)
+- 30 Dec 02:09 task 0925 sent back: tests/test_ground_cut_slot.py::test_no_splash_hangs_in_the_opening fails on main with this task alone, and passes on main without it «AssertionError: ([array([0., 0., 0.], dtype=float32)], array([[-10.15148 , 86.87312 , 0.5 ],» (train 0.2.729, run 52646865151, search 52651469016) – merge main into your branch, fix, push, wait for green, queue again
+- 30 Dec 02:09 train 0.2.729: tasks 0971, 0985, 0629e, 0893d, 0905d1 wait again in front, together

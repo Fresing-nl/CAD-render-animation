@@ -31,6 +31,9 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
 
   winch_sea  8 Lifting plan > Equipment with a crane's winch at sea (task 0858d: panel_8_winch_at_sea; as "panels").
 
+  ship_checks  8 Lifting plan > Lift path & checks of that crane, checked along its path, with the ship's six rows
+      (task 0858e: panel_8_ship_checks; as "panels").
+
   deck_cranes  8 Lifting plan > Equipment with cranes on a ship's deck (task 0858b: panel_8_deck_cranes, panel_8_a_frame;
       as "panels").
 
@@ -2937,6 +2940,33 @@ elif MODE == "winch_sea":
     step(_winch_setup)
     step(lambda: (wiggle(), 2.0)[1])
     step(lambda: (shoot_sidebar("panel_8_winch_at_sea"), 0.5)[1])
+
+elif MODE == "ship_checks":
+    # task 0858e: the same three cranes, the lift of the one with the active winch checked along its path. As "panels".
+    step(_start)
+
+    def _ship_setup():
+        X, L, LP = mod("blender.winch_sea_example"), mod("blender.lifting"), mod("blender.lifting_path")
+        L.set_understood(True)
+        sc = bpy.context.scene
+        with override():
+            names = X.set_up(sc)
+            X.limits(sc)
+            a = sc.fresing.animations.add()
+            a.name, a.fps, a.tail = "Three cranes", "25", 8.0
+            X.add_lift(sc, a, names)
+        c = L.active_crane(sc)
+        L.plan(sc).load_index = next(i for i, x in enumerate(L.plan(sc).loads) if x.hung_on == c.name)
+        LP.use_animation(sc, a.name)
+        with override():
+            LP.check(sc)
+        L.plan(sc).message = ""
+        show_only([("FRESING_PT_lifting", False, True), ("FRESING_PT_lifting_path", False, True)])
+        wiggle()
+        return 4.0
+    step(_ship_setup)
+    step(lambda: (wiggle(), 2.0)[1])
+    step(lambda: (shoot_sidebar("panel_8_ship_checks"), 0.5)[1])
 
 elif MODE == "house_panel":
     # task 0114: 5 Scene & Render > House from House Planner with the made-up sample house imported and one moment

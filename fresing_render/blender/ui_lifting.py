@@ -17,7 +17,7 @@ from ..core import lifting_zones as Z
 from ..core import units_text as ut
 from ..core.words import plural
 from . import lifting
-from .ui import _Panel, big, fold, gap, header_status, hint, missing, primary, split_props, steps, wrap
+from .ui import BIG, _Panel, big, fold, gap, header_status, hint, missing, primary, split_props, steps, wrap
 
 STATUS_ICON = {core.OK: "STRIP_COLOR_04", core.AMBER: "STRIP_COLOR_02", core.RED: "STRIP_COLOR_01",
                core.NOT_CHECKED: "STRIP_COLOR_09"}
@@ -895,14 +895,21 @@ class FRESING_PT_lifting_path(_Panel, bpy.types.Panel):
         col.prop(L, "allowable_kpa", text="Allowable (kPa)")
         col.prop(L, "mat_size", text="Mat (m)")
         gap(layout)
-        big(layout, "fresing.lifting_path_check", "Check along the path", icon="VIEWZOOM")
+        if LP.RUN["on"]:                                    # task 0858e: in the button's own place
+            row = layout.row(align=True)
+            row.scale_y = BIG
+            row.label(text=f"The ship's motion … {LP.RUN['progress'] * 100:.0f} %", icon="SORTTIME")
+            row.operator("fresing.lifting_path_cancel", icon="CANCEL")
+        else:
+            big(layout, "fresing.lifting_path_check", "Check along the path", icon="VIEWZOOM")
         r = LP.result(scene)
         stale = LP.stale(scene)
         if r is None:
             state = "Not checked yet."
         elif stale:
-            state = ("Check again: the ship's motion counts now." if LP.older_words(scene) == LP.OLDER_SEA_WORDS else
-                     "Check again: ship and quay count now.") if LP.older(scene) else \
+            state = {LP.OLDER_SEA_WORDS: "Check again: the ship's motion counts now.",
+                     LP.OLDER_SHIP_WORDS: "Check again: the ship has rows of her own now."}.get(
+                         LP.older_words(scene), "Check again: ship and quay count now.") if LP.older(scene) else \
                 "Changed since the check: check again."
         else:
             words = LP.P.headline(LP.rows(scene))           # task 0852l: "Not entered: ground pressure", not "grey"
@@ -913,7 +920,13 @@ class FRESING_PT_lifting_path(_Panel, bpy.types.Panel):
         if r is not None:
             _draw_rows(layout, context, LP.rows(scene), go=True, stale=stale)
         if LP.SEA.on(scene):                                # task 0833d
-            wrap(layout, context, LP.SEA.said(scene), icon="INFO")
+            from . import lifting_ship_rows as SHIP
+            wrap(layout, context, SHIP.said(scene, c), icon="INFO")
+        else:
+            from . import lifting_ship_rows as SHIP
+        text = SHIP.line(scene, c)                          # task 0858e
+        if text:
+            hint(layout, context, text)
         gap(layout)
         live = LP.live_rows(scene)
         body = fold(layout, "fr_lifting_live", "Now (the pose shown)", icon="TIME", closed=True,
