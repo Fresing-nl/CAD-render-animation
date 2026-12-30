@@ -171,7 +171,9 @@ way; the app moves the vessel on by itself.
 **A lay as a client film** – lesson (12 steps) on the finished lay of **Lay vessel**: a lead motion that pays the cable out,
 an animation of it, a cut to the whole lay and a glide to the touch-down, the first tensioner opening, a caption, a label
 on the stern chute, the Fresing logo, Build & play, the Draft video in the render queue and the 3D page with its Film.
-Tick **Film: captions** and **Film: labels** before exporting. If you change them, export again so the page includes both.
+For this sample, untick **Hide part names** and tick **Film: captions** and **Film: labels** before exporting.
+Hiding part names also removes the Film text. **Do it for me** includes the sample names for this export and then
+restores your previous setting. If you change the options, export again to update the page.
 
 Show me and Build it yourself start a **new project** with the sample's plain model, as the import leaves it. Your open
 project is not changed – save it first. You choose when to save, except for the automatic save step in **How the app works**.

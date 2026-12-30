@@ -140,6 +140,7 @@ def test_page(practice, tmp_path):
     sc.fresing.out_folder = str(tmp_path)
     practice.run(sc, "lay_film", until=11, all_steps=True)
     w = web3d.settings(sc)
+    w.hide_names = False
     w.film_captions = w.film_labels = False
     w.light = "LIVE"
     import bpy
@@ -148,6 +149,26 @@ def test_page(practice, tmp_path):
     assert not lay_film._page_done(sc)
     w.film_labels = True
     assert not lay_film._page_done(sc)
+
+
+@pytest.mark.parametrize("hide_names", [True, False])
+def test_sample_export_restores_privacy_even_on_failure(blender, tmp_path, monkeypatch, hide_names):
+    from fresing_render.blender import web3d
+    from fresing_render.blender.lessons import lay_film
+    sc = blender.context.scene
+    w = web3d.settings(sc)
+    w.hide_names = hide_names
+    monkeypatch.setattr(web3d, "default_page_path", lambda sc: str(tmp_path / "film.html"))
+
+    def export(**kwargs):
+        assert not w.hide_names and w.film_captions and w.film_labels
+        raise RuntimeError("export failed")
+
+    ops = SimpleNamespace(web3d_export=export)
+    monkeypatch.setattr(lay_film, "bpy", SimpleNamespace(ops=SimpleNamespace(fresing=ops)))
+    with pytest.raises(RuntimeError, match="export failed"):
+        lay_film._page(sc)
+    assert w.hide_names == hide_names
 
 
 def test_lesson_export_keeps_all_companion_files(blender, tmp_path, monkeypatch):
@@ -236,6 +257,9 @@ def test_each_card_waits_for_its_own_answer(practice, lid, tmp_path):
         assert practice.do_step(sc), (st.title, practice.state()["failed"])
         practice.tick(sc, now=time.time() + practice.DONE_PAUSE + 0.1)
     assert practice.step() is None
+    if lid == "lay_film":
+        from fresing_render.blender import web3d
+        assert web3d.settings(sc).hide_names
 
 
 def test_import_cards_reject_an_empty_project(practice, blender):

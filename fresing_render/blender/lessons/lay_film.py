@@ -294,7 +294,13 @@ def _page(scene):
         if not any(os.path.lexists(p) for p in (page, base + ".zip", web3d.glb_for_page(scene, page))):
             break
         n += 1
-    res = bpy.ops.fresing.web3d_export(filepath=page, asked=True)
+    # Hide part names also strips Film text. Include names only for this sample export.
+    hide_names = w.hide_names
+    try:
+        w.hide_names = False
+        res = bpy.ops.fresing.web3d_export(filepath=page, asked=True)
+    finally:
+        w.hide_names = hide_names
     if res != {"FINISHED"}:
         raise RuntimeError(f"Export returned {res}")
 
@@ -375,8 +381,8 @@ LAY_FILM = lesson(Lesson(
              do=_queue, done=_queued,
              point={"panel": "FRESING_PT_queue", "button": "fresing.queue_add", "text": f"Animation '{ANIM}'"}),
         Step("web.film", "The 3D page with the Film",
-             "5 Scene & Render > Web 3D model: tick the Film's captions and labels, then Export…: one file the client "
-             "opens, with a Film button. Baked light: Live is the quickest.",
+             "5 Scene & Render > Web 3D model: for this sample, untick Hide part names so the Film keeps its text. "
+             "Tick Film: captions and Film: labels, then Export. Baked light: Live is the quickest.",
              do=_page, done=_page_done, view=False,
              point={"panel": "FRESING_PT_web3d", "button": "fresing.web3d_export"}),
     ], arrange=arrange))
