@@ -2,12 +2,7 @@
 
 **Hold the combined truck for integration.** In a detached worktree at main `224de922d`, merge 1017a `efa1d9dbf` then 0896a `7e86ea74f` with ordinary Git. The first merges cleanly. The second stops in 13 paths, including three deleted cabs. The [1019p reading](../../1019/REF-connections.md) is already on that main. Its two drive tips are exactly the ones under review.
 
-## First merge decisions
-
-Line numbers here refer to the unmerged worktree, paths under `fresing_render/core/vehicles/` unless stated.
-
-- **Three cab specifications would be lost.** Inspect the incoming `cabs_first/electric.py:77`, `old_bonnet.py:166`, `town.py:72`. Main replaced those cabs. Keep the deletions and carry 0896a's engine room values 0.39, 0.95 and 0.46 m and the old cab's usual `motor="old_12"` to the current cab definitions. Falling back to the common 0.61 m allowance changes the engine fit.
-- **Two kinds of rotation must survive.** At `parts.py:293` keep the incoming spin calculation before the current x/y/z test. At `kit.py:194` describe both x and spin. At `blender/vehicles.py:786` keep the current call to `_fit_parts` and take spin into the shared pose path. Restoring the old object loop would bypass the new fitting work. Retain the folded-door alternative and the spin radius check in `tests/test_vehicles_core.py`.
+**30 December 2026 · second AI · faults requiring follow-up.** 0896b also conflicts. 0903b merges but breaks measurements on both cabs it changes. The first draw fails on all 60 trucks. After the diagnostic bypasses below, two electric motor sets can occupy one axle, three axle layouts lack a correct front route, and the 6×6 differential hits the sump halfway through bump. Paths below start at `fresing_render/core/vehicles/` unless stated. A = 0896a, B = 0896b.
 
 ## Three stops after the text conflicts
 
@@ -15,24 +10,9 @@ Line numbers here refer to the unmerged worktree, paths under `fresing_render/co
 2. **The two cabs 0903b changes cannot supply Full's room.** After bypassing that cache, try seed 1 (site), or ask a long_round layout for `room` directly. 1017a `cab_room.py:147,302` and `cab_kit.py:1194–96` return a Survey for measurements. 0903b `cabs/site.py:274` and `cabs/long_round.py:263` pass it to `cab_kit.for_slots`, line 2034, which iterates its non-existent `parts`. Both files merge cleanly. Let the survey through unchanged and keep the renaming for actual meshes. This blocks b and c on their first cab.
 3. **The 1023a command cannot even prepare a rest pose with the new shafts.** With the cache bypassed, seed 0, call `build_check.joints(truck_frame.make(sp, "full", True))`. The spin door from `drivelines/shafts.py:44–49` reaches `core/build_check.py:341`. Looking up "spin" in "xyz" raises `ValueError: substring not found`. Also `tools/build_check.py:142–145` fixes the cab and level to site and Close-up. Give it a design and level, and treat spin as turns × 360° around the supplied axis, including its sign. The static check below uses the unchanged inspector on placed parts directly.
 
-## Merge record continued
+## What gets through the choices check
 
-After 0896a, 0896b `45445612d` stops in six paths. After those choices 0903b `666338e48` and 1023a `ccce9b7a8` both merge cleanly. Only the detached trial combines files. No trial merge goes to main.
-
-|Conflict|What to keep together|
-|---|---|
-|Both TASKS.md conflicts|Keep current lead status for unrelated work and merge the task rows individually on landing. The trial retained main's list.|
-|A, looks/base.py:16|Main discovers LOOKS files. A still builds a global numbered list. Register the new drive rows once, keep main's OWN, UNDER and GRAIN. Reuse existing copper, zinc and rust or give distinct looks distinct IDs. Copying A's three different values under those names trips the duplicate check in looks/__init__.py:34–38 (buses.py:6, machine_kit.py:6, loads.py:7).|
-|A, truck_frame.py:19,202,330|Keep every current cab size, outside and inside fields, body choices and both part shelves. Add Drive after Axles and length, the drivelines folder, its facts and budgets, and the condition fields at the end. Use the existing nose for rail length without the old motor selector. Compare A's 1,920 Normal rail target with main's 2,700 retained in this trial.|
-|A, tests/test_truck_frame.py, tests/test_vehicles_core.py|Union imports, engine/gearbox roles, fixture values and stand budgets with the shelf examples, keeping the slot exclusion and both rotation tests above. Trial retained current tests at conflicts.|
-|A then B, chassis/axle.py:374 then 20,186,209|A removes old shafts. B needs its driven housings, springs, hub motors, pin and shaft end data. Keep those, guard spots and B's asks. Draw A's shafts once. B's hung names still need to reach them.|
-|B, chassis/axle_sets.py:26 and rails.py:179|Give 8×4 both the 4.25 m short body option and B's 4.30 m tractor pair. Keep A's low cross tube and brackets. B's high tube and call to the old motor would occupy the drive bay again.|
-|B, truck_frame.py:195,319,356|Add B's axle facts, PULLED and ordering to A's drive fields and Full flag. Keep the two meanings of lifts apart (axle lift flag versus lifting eyes).|
-|A, truck_space.py:538,737 then B:392,631,835,856|Keep body overhang and zip the front stations with B's pulls. Count slot weights, A's engine difference at x=0 and B's suspension/drive increment at the rear once each. Keep A's drive pieces and B's per-axle facts. B reads shafts before assignment if only its conflict hunk is taken. Its original initial value −1.47 m was used for the rig trial only. Use the actual flange and each actual shaft in the build.|
-
-## New failures in a combination that passes the choices check
-
-The figures from here on describe a **diagnostic assembly**. I called the original unwrapped ports function in memory and passed a Survey straight through the exterior part renamer. Neither changes triangles. I used A's drive pieces and B's housings and suspension as in [AXLE-API](../../0896/AXLE-API.md). I left the two electric selectors independent to see what the two branches accept. No new attachment or drive logic was supplied. Line numbers below are in this combination or the cited branch. The two workarounds are needed even if Git reports a clean merge of 0903b. Direct room queries failed on all three long_round and all three site sizes, and returned a room on the other 13.
+The figures from here on describe a **diagnostic assembly**. I called the original unwrapped ports function in memory and passed a Survey straight through the exterior part renamer. Neither changes triangles. I used A's drive pieces and B's housings and suspension following the division of work in [AXLE-API](https://github.com/Fresing-nl/CAD-render-animation/blob/45445612d/tasks/0896/AXLE-API.md#L16-L17). I left the two electric selectors independent to see what the two branches accept. No new attachment or drive logic was supplied. Line numbers below are in this combination or the cited branch. The two workarounds are needed even if Git reports a clean merge of 0903b. Direct room queries failed on all three long_round and all three site sizes, and returned a room on the other 13.
 
 ### The weight changes with which of two controls means "motors on the axle"
 
@@ -45,7 +25,7 @@ Start from the electric tractor, hold 4×2, 3.60 m wheelbase, load 0. Change onl
 |electric_axle / auto|9.89|6.599|Motor pair on the body, standard pinion with no incoming shaft|
 |electric_axle / electric|10.24|6.599|Two motor pairs on one driven axle|
 
-A adds 80 kg at x=0 for the axle option. B adds 350 kg at the rear. The axle option alone thus puts all its increase on the front axle. Both together take 430 kg out of the available mass. These are inconsistent alternatives, not a measured real motor mass. See `drivelines/engines.py:22–23`, `truck_drive.py:130,148–150,217–220`, `chassis/driven.py:22,48–54`, `truck_space.py:170–173,201–207,215–223,624–660`.
+A adds 80 kg at x=0 for the axle option. B adds 350 kg at the rear. The axle option alone thus puts all its increase on the front axle. Both together take 430 kg out of the available mass. The mass increments come from separate selectors. Real motor weights remain unknown. See `drivelines/engines.py:22–23`, `truck_drive.py:130,148–150,217–220`, `chassis/driven.py:22,48–54`, `truck_space.py:170–173,201–207,215–223,624–660`.
 
 With load left automatic, `vehicles.change` took the last case to a legal 6×2, 3.0 m. In Full with the whole engine, the two E-MOTOR meshes ride **body** and both AXLE MOTOR meshes ride **axle2.beam**. They share **544 intersecting triangle pairs** at rest. The two motor centres per side differ by 55 mm along x and 20 mm vertically. A bump separates their motion. Only the fan remains in the cooling group. See `drivelines/electric.py:225–254`, `chassis/driven.py:126–141`. This is the consequence of the known overlap in B's report. The newly measured choice and weight errors remain even if one merely hides one drawing.
 
@@ -60,30 +40,7 @@ Use site, flat, each of the 15 axle IDs in turn. All 15 kept their ID and return
 
 Default long_round tractor, choose Full and inspect `pieces_at`. It includes `engine_below` and `cooling_below`. The latter omits the header tank, upper diesel hose and both charge runs. `truck_space.py:265–270` changes the cab only. `truck_drive.py:212–216` takes the outside flag independently of level and `drivelines/cooling.py:69–94` obeys it. Explicitly choosing the whole engine brings the missing runs back. Make this a Full-only choice at assembly time so the saved lower-level choice survives.
 
-## The 21 priorities in 1019p, in their original order
-
-**No row is completely retired.** One through output now meets its shaft. The known sump crossing also disappeared in the raised 6×6 control. Source comparisons below are against [1019p's table and readings](../../1019/REF-connections.md#build-priorities). A's drive folder and truck_drive are identical to the reviewed A, B's springs, driven housings and truck rig identical to B. This is a status check, not a second list of new faults.
-
-**Repeat the geometry controls.** Use Full, whole engine, split pieces. Take `modular.model_of` then `placed`, after thinning. Count pairs with `BVHTree.FromPolygons`, all triangles, zero margin. T = long_round tractor 4×2, 3.50 m. S = site tipper 8×4, 5.10 m. E = electric tractor 4×2, 3.65 m. P = site flat 6×6, 3.90 m. Counts depend on triangulation. Zero is only a negative result for the named pair and pose.
-
-|#|Status and shortest repeat|
-|---|---|
-|1|Still hits. Translate the first driven left outer TYRE and TREAD straight up against MUDGUARD. T/S/E at 0 and 30 mm give 0. At 40 mm they give 62/41/62 pairs, at 80 mm 540/396/540. P clears 50 but gives 368 at 80. `chassis/guards.py:47–58,72–79`.|
-|2|Still cuts. FAN BLADE against WATER HOSE at rest gives T 20 + 3, S 36 + 3, E 0. FAN SHROUD RING against those hoses gives T/S 22 each and E 21 + 23. `drivelines/cooling.py:49,73–86`.|
-|3|Slide, forks and face inclination remain. Inspect the single profiled shaft and end forks in `chassis/_steel.py:274–289` and the movement mismatch above.|
-|4|Partial. S axle 3 has an output face at x = −5,415, z = 541 mm matching A's next start. B's `driven.py:62–79` still ends the inputs at 115 + 195 or 90 + 220 = 310 mm, against 315 rear and 320 front. P at frame height 1,166 mm gave 0 oil pan, rib, rail or bolt pairs against the front housing and differential at rest. See the three missed front routes above.|
-|5–7|Rod eyes and rocker, bag seats, damper halves and level links remain. Repeat 1019p's loaded and crossed-wheel cases on B's unchanged `chassis/springs.py:73–108,186–218,240–306,325–504` and `core/vehicle_rig.py:649–686`. The new cab slots do not solve the joints.|
-|8|Same steering chain. At 0.1/m the first drag link still shares track_rod and the drop arm stays on the frame. Independent rack still averages the two strokes. `chassis/axle.py:133–153`, `core/vehicle_rig.py:688–778`.|
-|9|Same cab link math. Compare 0, 5%, just over 5% and full tilt as in 1019p. Full panels did not change the moving links, lock release or barrel. `cab_kit.py` link calculation and `Cab` mounts at 1591–1620.|
-|10–11|E's frame motor pair already met. H still ends 90 mm low. X still returns before the radiator, with both hose ends at one point per motor. No new pack, rack or thermal route. `drivelines/electric.py:164–166,214,247–254`, `truck_drive.py:218–219`.|
-|12–13|T and S still return an empty exhaust run. The optional right silencer still joins the bend, 209 mm from the cap. No new inlet, charge sleeve, vent or retarder circuit. `truck_drive.py:197–210`, `chassis/on_frame.py:213`, `drivelines/cooling.py:73–94`.|
-|14|Still fixed to body. Follow brake and sensor ends at bump in `chassis/axle.py:128–129`. The rail lines have no new distribution ports.|
-|15–16|Spin ratios still local to individual parts. No crank-to-road chain, lock or retarder response. The six_16 belt path and fan drive are unchanged at `drivelines/inline.py:444–479` and `_draw.py:227–290`.|
-|17–19|No complete PTO, assist, fuel, gas, urea or electrical return. Follow the old free ends in `drivelines/gears.py:246–247`, `chassis/driven.py:190–202`, `on_frame.py:76–77,114,142,315` and `at_rear.py:28`. The gas and hydrogen tags select engines only.|
-|20|B's plate motion is present as already recorded in 1019p. No new release mechanism or jumper take-up. Tail lift still rotates the platform separately from the rams and hoses. `bodies/fifth_wheel.py:50–52,100–110`, `chassis/tail_lift.py:111–131`.|
-|21|Keep the sheet comparisons as fit questions. The 620 mm tank, 700 mm preferred toolbox, 1,370 mm tandem pitch and A engine envelopes were not resized. A different engine or wheelbase can be selected. A sheet difference alone does not establish a fault.|
-
-## The cab with the new parts and the whole engine
+### The cab with the new parts and the whole engine
 
 **The water tank comes through the floor.** Start with `vehicles.new("truck", design="truck_long_round")` (high, tractor). Use `vehicles.change` once per choice, in order, then `truck_frame.make(sp, "full", True)`.
 
@@ -92,6 +49,35 @@ Default long_round tractor, choose Full and inspect `pieces_at`. It includes `en
 All ten choices held, no problems returned. Compare the same triangle trees as above against FLOOR and ENGINE TUNNEL respectively. WATER TANK gives **126 and 68** pairs, WATER HOSE 103 and 61, FAN SHROUD 26 and 10, FAN SHROUD RING 12 and 18. The tank cap also cuts the tunnel (24). Of these the checker reports only tank against tunnel. A single height above the rails cannot promise room under a shaped cab. Check the actual envelopes against `cab_kit.py:1666`, `cab_room.py:62–63` and `drivelines/cooling.py:47–49,69–86` **before** drawing the new dashboard or mounting more equipment there. This case establishes interference with the whole engine. It does not isolate a particular swapped part as the cause.
 
 The result has 408,282 triangles, 36 lamps, 12 exterior pieces, five inside, none behind. Driver and wheel are both at y = −640 mm, passenger at +640. Each mirror follows its own door. **The hatch stays on body.** Compare `cabs/long_round.py:127,243–248,263–264` with `cab_kit.py:1097–1104,1197–98` and the joined model's `doors`. The source cab has 100° hatch and 60° tilt. The joined keys include both side doors and nine spins, neither hatch nor tilt. The raw cab's hinges alone cannot expose c's parts in this path.
+
+**A shut hatch still offers a place behind the deleted grille.** Repeat on the same default high cab with only `hatch` changed to `standard`, `hatch_folded`, then `hatch_shut`. All three are accepted. Compare `cab_room.places(lay.room)`. All three share the same room object and the same `behind_grille` origin (1.5352, 0, 1.3000 m in cab coordinates). The last choice explicitly removes the upper grille opening at `cab_parts/hatches.py:69`. `truck_space.py:249–258` and `cab_room.py:294–305,529–557` see the original cuts. Once c supplies that family, it can be selected for a hole that is gone. Resolve actual exterior openings before choosing the parts behind them.
+
+### A raised 6×6 clears only at the start of travel
+
+Take 1019p's P, site tipper 6×6, 3.60 m, six_11, auto_12_retarder, whole engine. Repeat `tests/test_truck_axles.py:115–137` using the placed Full axle nodes for IDs. Send both front wheels the same lift through `core.vehicle_rig.plan` and `place`, others still. Apply the first axle matrix to DIFFERENTIAL and AXLE HOUSING. Intersect with OIL PAN, PAN RIB, PAN RAIL and PAN BOLT as below. Through 35 mm sampled at 0, 20, 30 and 35 there are zero pairs. At **40 mm** the differential gives **7**, at 60 the two together give **105**, at the allowed 80 they give **204**. See `truck_space.py:178–193`, `truck_rig.py:19–41`, `core/vehicle_rig.py:525–574`. The higher frame cures p's static example only. Checking rods against their pins misses this.
+
+## The 21 priorities in 1019p, in their original order
+
+**No row is completely retired.** One through output now meets its shaft. The sump crossing disappears at rest and returns in bump. Source comparisons below are against [1019p's table and readings](../../1019/REF-connections.md#build-priorities). A's drive folder and truck_drive are identical to the reviewed A, B's springs, driven housings and truck rig identical to B. Only the named controls were remeasured. The rest are source comparisons.
+
+**Repeat the geometry controls.** Use Full, whole engine, split pieces. Take `modular.model_of` then `placed`, after thinning. Count pairs with `BVHTree.FromPolygons`, all triangles, zero margin. T = long_round tractor 4×2, 3.50 m. S = site tipper 8×4, 5.10 m. E = electric tractor 4×2, 3.65 m. P = site tipper 6×6, 3.60 m. P-flat = site flat 6×6, 3.90 m. H = hydrogen behind long_round, X = electric axle. Counts depend on triangulation. Zero is only a negative result for the named pair and pose.
+
+|#|Status and shortest repeat|
+|---|---|
+|1|Still hits. Translate the first driven left outer TYRE and TREAD straight up against MUDGUARD. T/S/E at 0 and 30 mm give 0. At 40 mm they give 62/41/62 pairs, at 80 mm 540/396/540. P-flat clears 50 but gives 368 at 80. `chassis/guards.py:47–58,72–79`.|
+|2|Still cuts. FAN BLADE against WATER HOSE at rest gives T 20 + 3, S 36 + 3, E 0. FAN SHROUD RING against those hoses gives T/S 22 each and E 21 + 23. `drivelines/cooling.py:49,73–86`.|
+|3|Slide, forks and face inclination remain. Inspect the single profiled shaft and end forks in `chassis/_steel.py:274–289` and the movement mismatch above.|
+|4|Partial. S axle 3 has an output face at x = −5,415, z = 541 mm matching A's next start. B's `driven.py:62–79` still ends the inputs at 115 + 195 or 90 + 220 = 310 mm, against 315 rear and 320 front. P and P-flat at frame height 1,166 mm gave 0 oil pan, rib, rail or bolt pairs against the front housing and differential at rest. See the three missed front routes above.|
+|5–7|Rod eyes and rocker, bag seats, damper halves and level links remain. Repeat 1019p's loaded and crossed-wheel cases on B's unchanged `chassis/springs.py:73–108,186–218,240–306,325–504` and `core/vehicle_rig.py:649–686`. The new cab slots do not solve the joints.|
+|8|Same steering chain. At 0.1/m the first drag link still shares track_rod and the drop arm stays on the frame. Independent rack still averages the two strokes. `chassis/axle.py:133–153`, `core/vehicle_rig.py:688–778`.|
+|9|Same cab link math. Compare 0, 5%, just over 5% and full tilt as in 1019p. Full panels did not change the moving links, lock release or barrel. `cab_kit.py` link calculation at 1019–1057 and `Cab` mounts at 1591–1620.|
+|10–11|E's frame motor pair already met. H still ends 90 mm low. X still returns before the radiator, with both hose ends at one point per motor. No new pack, rack or thermal route. `drivelines/electric.py:164–166,214,247–254`, `truck_drive.py:218–219`.|
+|12–13|T and S still return an empty exhaust run. The optional right silencer still joins the bend, 209 mm from the cap. No new inlet, charge sleeve, vent or retarder circuit. `truck_drive.py:197–210`, `chassis/on_frame.py:213`, `drivelines/cooling.py:73–94`.|
+|14|Still fixed to body. Follow brake and sensor ends at bump in `chassis/axle.py:128–129`. The rail lines have no new distribution ports.|
+|15–16|Spin ratios still local to individual parts. No crank-to-road chain, lock or retarder response. The six_16 belt path and fan drive are unchanged at `drivelines/inline.py:444–479` and `_draw.py:227–290`.|
+|17–19|No complete PTO, assist, fuel, gas, urea or electrical return. Follow the old free ends in `drivelines/gears.py:246–247`, `chassis/driven.py:190–202`, `on_frame.py:76–77,114,142,315` and `at_rear.py:28`. The gas and hydrogen tags select engines only.|
+|20|B's plate motion is present as already recorded in 1019p. No new release mechanism or jumper take-up. Tail lift still rotates the platform separately from the rams and hoses. `bodies/fifth_wheel.py:50–52,100–110`, `chassis/tail_lift.py:111–131`.|
+|21|Keep the sheet comparisons as fit questions. The 620 mm tank, 700 mm preferred toolbox, 1,370 mm tandem pitch and A engine envelopes were not resized. A different engine or wheelbase can be selected. A sheet difference alone does not establish a fault.|
 
 ## 1023a on 60 Full trucks
 
@@ -153,3 +139,74 @@ Each cell is **placed triangles / CPU seconds making geometry**. From `vehicles.
 - **Elapsed seconds** including preparation of pieces and packing, in the same truck column order. Normal makes Traffic and Far with it in **133.67 / 110.03 / 128.77**. Close-up **28.67 / 34.53 / 36.94**. Full **41.43 / 29.39 / 28.75**. Whole engine warm **6.34 / 8.34 / 3.21**. These are construction times on a shared machine. They exclude app placement and rendering.
 - **Which limits.** [0885](../../0885-simple-and-detailed-vehicles.md) gives Close-up 300,000 and the older Traffic target 6,000. All three exceed that Traffic figure. The current modular test `tests/test_truck_frame.py:188–190` allows 15,000 Traffic, Far 300, Normal 60,000 + 4,000 per axle beyond three + 6,000 for a crane. All pass Traffic by that test. `TruckFrame.most` (60,000 / 8,000) is for `bake.model`, a different path. Per-piece thinning in `truck_frame.py:23–30,338–349` supplies no whole limit to `assembly.py:64` and `modular.py:277–285`. The test above never asks for Close-up.
 - **The 60** total 150,738 parts and 26,519,719 triangles, median 440,505. Seed 58 leaves the least room below 1.5 million, 877,901 triangles, before adding the missing work. Four batches of 15 sorted by design, size and body reused identical piece keys at the same level and split. Full build elapsed 0.25–98.61 s, median 5.77, mixed warm and cold. Inspection alone 0.67–10.73 s, median 2.36, sum 170.45, seven over 5 s. These Full runs do not establish the 1019a speed ratio.
+
+## Detached merge record
+
+The merge notes use the conflict locations at each step. The five tips named here matched the remote branches in TASKS.md on recheck.
+
+- **Three cab specifications would be lost.** Inspect the incoming `cabs_first/electric.py:77`, `old_bonnet.py:166`, `town.py:72`. Main replaced those cabs. Keep the deletions and carry 0896a's engine room values 0.39, 0.95 and 0.46 m and the old cab's usual `motor="old_12"` to the current cab definitions. Falling back to the common 0.61 m allowance changes the engine fit.
+- **Two kinds of rotation must survive.** At `parts.py:293` keep the incoming spin calculation before the current x/y/z test. At `kit.py:194` describe both x and spin. At `blender/vehicles.py:786` keep the current call to `_fit_parts` and take spin into the shared pose path. Restoring the old object loop would bypass the new fitting work. Retain the folded-door alternative and the spin radius check in `tests/test_vehicles_core.py`.
+
+After 0896a, 0896b `45445612d` stops in six paths. After those choices 0903b `666338e48` and 1023a `ccce9b7a8` both merge cleanly. Only the detached trial combines files. No trial merge goes to main.
+
+|Conflict|What to keep together|
+|---|---|
+|Both TASKS.md conflicts|Keep current lead status for unrelated work and merge the task rows individually on landing. The trial retained main's list.|
+|A, looks/base.py:16|Main discovers LOOKS files. A still builds a global numbered list. Register the new drive rows once, keep main's OWN, UNDER and GRAIN. Reuse existing copper, zinc and rust or give distinct looks distinct IDs. Copying A's three different values under those names trips the duplicate check in looks/__init__.py:34–38 (buses.py:6, machine_kit.py:6, loads.py:7).|
+|A, truck_frame.py:19,202,330|Keep every current cab size, outside and inside fields, body choices and both part shelves. Add Drive after Axles and length, the drivelines folder, its facts and budgets, and the condition fields at the end. Use the existing nose for rail length without the old motor selector. Compare A's 1,920 Normal rail target with main's 2,700 retained in this trial.|
+|A, tests/test_truck_frame.py:95–103, tests/test_vehicles_core.py:343 vs main:359|Union imports, engine/gearbox roles, fixture values and stand budgets with the shelf examples, keeping the slot exclusion and both rotation tests above. Trial retained current tests at conflicts.|
+|A then B, chassis/axle.py:374 then 20,186,209|A removes old shafts. B needs its driven housings, springs, hub motors, pin and shaft end data. Keep those, guard spots and B's asks. Draw A's shafts once. B's hung names still need to reach them.|
+|B, chassis/axle_sets.py:26 and rails.py:179|Give 8×4 both the 4.25 m short body option and B's 4.30 m tractor pair. Keep A's low cross tube and brackets. B's high tube and call to the old motor would occupy the drive bay again.|
+|B, truck_frame.py:195,319,356|Add B's axle facts, PULLED and ordering to A's drive fields and Full flag. Keep the two meanings of lifts apart (axle lift flag versus lifting eyes).|
+|A, truck_space.py:538,737 then B:392,631,835,856|Keep body overhang and zip the front stations with B's pulls. Count slot weights, A's engine difference at x=0 and B's suspension/drive increment at the rear once each. Keep A's drive pieces and B's per-axle facts. B reads shafts before assignment if only its conflict hunk is taken. Its original initial value −1.47 m was used for the rig trial only. Use the actual flange and each actual shaft in the build.|
+
+## Before each starts
+
+### 1019a · connections and drive
+
+1. Land A and B together in the sense of [their agreement](https://github.com/Fresing-nl/CAD-render-animation/blob/45445612d/tasks/0896/AXLE-API.md#L16-L17). Give the motor choice one owner. Derive axle internals, mass, axle loads, cooling and node from it. Check the four 4×2 combinations above before any automatic change of wheelbase or axle count.
+2. Build the route from the actual gearbox or transfer faces, carriers and driven entries. Require every driven input to be served exactly once. Make the test assert the expected shafts exist before comparing their motion. `tests/test_truck_axles.py:115–146` builds its node set from axles alone. Include 8×6, 8×8, 10×8, through drive, reverse, both sides, locks, retarder and power take-off in the turns and ratios check.
+3. Reserve moving space first. Repeat the 6×6 sump, tyre, fan, crane cylinder, lock hose, bent starter cable and electric cases. Test loaded, crossed, steered and tilted positions with real travel limits. Keep the two motor types, hub reduction, hydrogen, gas and uncommon bodies as forced examples alongside the 10,000 random builds.
+4. Publish `tasks/1019/LINES-API.md` before d draws. Give both ends a named part, node, medium, diameter and direction. Check the required circuit, ≤2 mm end error, bend, length and route through travel. Include connectors for body equipment. Use 1023a alongside those checks. Its name filters and 40/60 mm overlap thresholds (`core/build_check.py:111–135`) miss the fan against hose and thin shells. Compare like-for-like cold and warm runs for the 1.1× requirement.
+
+### 1017b · inside
+
+1. Start with [FULL-API](../../1017/FULL-API.md), the Survey case and the right-hand truck above. Exercise all three long_round sizes, both sides and all three sets. Then fit each family to all 19 sizes. Check heel, eye, hand and knee space against the seated person and the actual closed door.
+2. Agree the complete engine, wall and floor envelope with c and d. Check the tank and hose first. Include the known 130–410 mm missing front floor, low-entry rails, the 160 mm pedal space in old_bonnet and the 24 mm long_round hatch intrusion. A downward door ray cannot locate the heel.
+3. Give separately selectable screens and gauges a dashboard which leaves the slots free. `cab_inside/plain_dashboard.py:63` takes both. Check `cab_room.py:735–759,788–800` for unexpected removal or duplication when mixing sets. Keep one steering axis and the driver's controls on the chosen side. Check ignition lights, night view, window outlines, moving lids, seats and bunk. Allow 45,000 per slot and 350,000 inside.
+
+### 1017c · behind the panels
+
+1. Use the actual chosen hatch, grille, lamps, bumper and steps. Compare the three hatch cases above. Remove each panel separately and check the matching opening, fasteners, wall, air path and lamp wiring. A dark joint backing can hide a missing part.
+2. Carry the hatch hinge and cab tilt into the path used for the pictures. `cab_room.py:823–835` emits both frame and cab placements on body here. Keep the bumper and frame steps down, door parts with their own leaf, and tilt the cab equipment. Check closed, half and open with the mirrors on both sides. Test the hoses across those boundaries with 1019a.
+3. Work from actual inner surfaces, 40 mm behind front skin and 25–55 mm inside doors per FULL-API. Leave the tank and moving cooling runs clear. Check all 19 sizes with the outer swaps, 45,000 per slot and 250,000 behind. The measured truck has only the five inside pieces to build on.
+
+### 1017d · frame and underbody
+
+1. [1019's dependency](../../1019-under-the-truck-as-in-real-life.md#1019--under-the-truck-everything-is-connected-and-works-as-in-real-life) adds 1019a to the prerequisites in TASKS.md. Draw from its ports, routes, clips and moving nodes. Agree who supplies the end on a detachable body, cab or crane.
+2. Request whole engine and cooling at Full without changing the saved exterior choice. Verify both diesel legs, charge runs, electric heat rejection, exhaust and brake equipment seen through the rims. Check the floor and fan before filling the bay. Repeat the frame tests with tanks, crane, all axle sets and wheelbases, through travel.
+3. `modular.py:37,241–257` reuses Close-up unless the module opts into Full. The drive kinds have no larger allowance in `FULL_MOST`. Count the placed truck including repeated wheels, both cab budgets and accessories. Hold the 1.5 million ceiling and recheck all four lower levels, especially the two Close-up overruns and the site rails.
+
+## What remains unproved
+
+- This trial resolves overlapping branches one way. The final landing, an unmodified successful build, and the complete 1023a command with moving poses remain unproved. No code delivery, GitHub run or app render.
+- The 60 cases test static geometry. The separate rig and intersection controls cover the stated parts and positions. No continuous clearance proof, complete remeasurement of p's 1,081 rows, approval of any real component dimension, or certification of the ladder landings and beam joint.
+- No comparison to Windows, graphics hardware, saved project reopening, a game export or the 1019a speed baseline. The measured trucks precede b, c and d.
+- **Model and effort.** The brief names GPT-6.3 Astra · High. The session identifies Codex, GPT-6. The exact picker variant and effort are unavailable here. High is appropriate for the geometry, load and motion checks.
+
+## Fix rows
+
+Sizes are estimates. S is local, M spans a few files, L crosses modules, XL changes the moving system.
+
+|Title|Files|Size|
+|---|---|---|
+|Keep the merged truck buildable and preserve both rotation paths|truck_frame.py, truck_space.py, chassis/axle.py, rails.py, axle_sets.py, cabs, looks/base.py, parts.py, kit.py, blender/vehicles.py, merged tests|L|
+|Use a stable port cache key and let measurements pass|truck_drive.py, cab_kit.py, tests/test_truck_drive.py, tests/test_cab_room.py|S|
+|Accept spin, level and cab in the checker and start floor rays high enough|core/build_check.py, tools/build_check.py, checker tests|M|
+|Select and weigh one electric drive|truck_drive.py, truck_space.py, drivelines/electric.py, chassis/driven.py|L|
+|Connect every powered axle through travel and keep the differential out of the sump|drivelines/shafts.py, chassis/axle.py, driven.py, truck_rig.py, core/vehicle_rig.py, tests/test_truck_axles.py|XL|
+|Fit the whole cooling system below the cab at Full|truck_space.py, truck_drive.py, drivelines/cooling.py, cab_room.py, cab_kit.py|L|
+|Pass the chosen openings and moving hinges to the parts behind|slots.py, cab_room.py, cab_kit.py, cabs/long_round.py, cabs/site.py|L|
+|Remove cable folds and support the four signs|drivelines/inline.py, bodies/fifth_wheel.py, bodies/beavertail.py|M|
+|Join and check the named circuits and running gear in p's order|lines.py, chassis, drivelines, truck_rig.py, body and crane modules, tests|XL|
+|Enforce the complete truck limits, including Close-up|truck_frame.py, assembly.py, modular.py, tests/test_truck_frame.py|M|
