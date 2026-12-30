@@ -206,6 +206,14 @@ def _access(a, world):
     k = np.argmin(a.size[:2])
     point = a.mid.copy()
     point[2] = a.hi[2] if ladder else a.lo[2]
+    if a.name == "LADDER SIDE":
+        # Separate stiles, ladder sections that continue and top grab rails.
+        # Look at the actual upper end (the box centre fails for a slope).
+        top = a.p.V[a.p.V[:, 2] > a.hi[2] - .07]
+        point = top.mean(0)
+        if any(b is not a and b.touches(point, .42) and "RUNG" not in b.words
+               for b in world.around(point, .42)):
+            return
     for sign in (-1, 1):
         above = point.copy()
         above[k] += sign * (a.size[k] / 2 + .12)
@@ -225,7 +233,9 @@ def _loose(a, world, ground, detailed):
         if fault:
             yield fault
         return
-    if _LINE.search(a.name) and "EXHAUST" not in a.words:
+    if a.name == "STAIR RAIL" or "EXHAUST" in a.words:
+        return  # free returns and an open exhaust outlet
+    if _LINE.search(a.name):
         lines = list(tubes(a.p))
         if lines:
             for path, radius in lines:
@@ -260,7 +270,7 @@ def _loose(a, world, ground, detailed):
         yield _fault("unsupported", (a,), a.mid)
 
 
-def inspect(parts, *, allowed=None, ground=0., detailed=False):
+def inspect(parts, *, allowed=None, ground=0., detailed=False, ropes=()):
     """One state. allowed maps an unordered pair of maker names to a reason."""
     ignore = set()
     for names, reason in (allowed or {}).items():
@@ -277,6 +287,7 @@ def inspect(parts, *, allowed=None, ground=0., detailed=False):
             if f:
                 out.append(f)
     world = _World(placed)
+    out.extend(_routing(world, ropes))
     for a in placed:
         out.extend(_loose(a, world, ground, detailed))
     return sorted((replace(f, visible=world.seen(f)) for f in out), key=Fault.rank)
@@ -339,3 +350,149 @@ def posed(parts, moves, values):
     for name in moves:
         matrix(name)
     return [p.moved(motions[p.node][:3, :3], motions[p.node][:3, 3]) if p.node in motions else p for p in parts]
+
+
+@dataclass(frozen=True)
+class Wheel:
+    """Pitch circle, axis in positive wrap direction, or an anchor point (r=0)."""
+    name: str
+    centre: tuple
+    axis: tuple
+    r: float
+    role: str = "guide"
+    part: int | None = None
+
+
+@dataclass(frozen=True)
+class Rope:
+    """An actual drawn centreline. Each contact is (wheel, first, last), inclusive.
+    The maker's order and fall count are independent of the drawing.
+    """
+    part: int
+    path: np.ndarray
+    diameter: float
+    contacts: tuple
+    order: tuple
+    falls: int
+    fleet_limit: float = 2.
+
+
+def _unit(v):
+    return v / max(np.linalg.norm(v), 1e-12)
+
+
+def _rope_checks(rope, parts):
+    from .flex_kinds import ROPE_DRUM_RATIO, ROPE_SHEAVE_RATIO
+    path, d, contacts = rope.path, rope.diameter, rope.contacts
+    line = parts[rope.part]
+
+    def error(kind, point, wheel=None, detail="", depth=0.):
+        pair = (line,) if wheel is None or wheel.part is None else (line, parts[wheel.part])
+        return _fault(kind, pair, point, depth, detail=(wheel.name + " " if wheel else "") + detail)
+
+    names = tuple(q.name for q, _, _ in contacts)
+    if (names != rope.order or len(contacts) < 2 or contacts[0][0].role != "drum"
+            or contacts[-1][0].role not in ("anchor", "hook") or contacts[0][1] != 0
+            or contacts[-1][2] != len(path)-1 or any(not 0 <= i <= j < len(path) for _, i, j in contacts)
+            or any(b[1] <= a[2] for a, b in zip(contacts, contacts[1:]))):
+        yield error("rope order", path[0], detail=" → ".join(names))
+        return
+    falls = 0
+    for (a, _, i), (b, j, _) in zip(contacts, contacts[1:]):
+        if {a.role, b.role} == {"head", "block"} or a.role in ("head", "block") and b.role in ("anchor", "hook"):
+            falls += 1
+        direction = _unit(path[j] - path[i])
+        span = path[i:j+1] - path[i]
+        along = span @ direction
+        dev = np.linalg.norm(span - along[:, None] * direction, axis=1)
+        if dev.max() > d / 4 or np.any(np.diff(along) < -1e-6):
+            yield error("bent span", path[i + dev.argmax()], a, "to " + b.name, dev.max())
+        for q, index in ((a, i), (b, j)):
+            if not q.r:
+                continue
+            axis = _unit(np.asarray(q.axis))
+            tangent = _unit(np.cross(axis, path[index] - q.centre))
+            angle = math.degrees(math.acos(np.clip(direction @ tangent, -1, 1)))
+            if angle > 10:
+                yield error("wrong side" if angle > 90 else "not tangent", path[index], q, f"{angle:.1f}°")
+            if q.role == "drum":
+                fleet = math.degrees(math.asin(min(1., abs(direction @ axis))))
+                if fleet > rope.fleet_limit:
+                    yield error("fleet angle", path[index], q, f"{fleet:.1f}° > {rope.fleet_limit:g}°")
+    if falls != rope.falls:
+        yield error("fall count", path[-1], detail=f"{falls} drawn, {rope.falls} specified")
+    for q, i, j in contacts:
+        delta = path[i:j+1] - q.centre
+        if not q.r:
+            gap = np.linalg.norm(delta[0])
+            if gap > d:
+                yield error("off anchor", path[i], q, depth=gap)
+            continue
+        axis = _unit(np.asarray(q.axis))
+        lateral = delta @ axis
+        radial = delta - lateral[:, None] * axis
+        dev = np.hypot(np.linalg.norm(radial, axis=1) - q.r, lateral)
+        if dev.max() > d / 2:
+            yield error("off groove", path[i + dev.argmax()], q, depth=dev.max())
+        if len(radial) > 1 and np.any(np.cross(radial[:-1], radial[1:]) @ axis < -1e-8):
+            yield error("reverse wrap", path[i], q)
+        ratio = ROPE_DRUM_RATIO if q.role == "drum" else ROPE_SHEAVE_RATIO
+        if 2*q.r < ratio*d - 1e-8:
+            yield error("small wheel", path[i], q, f"D/d {2*q.r/d:.2f} < {ratio:g} (M5)", ratio*d - 2*q.r)
+
+
+def _cross(a, b, c, d):
+    """Closest points on finite spans, including parallel and endpoint cases."""
+    u, v = b - a, d - c
+    x, y = u @ u, v @ v
+    if min(x, y) < 1e-14:
+        return math.inf, a
+    uv, w = u @ v, c - a
+    den = x*y - uv*uv
+    s = np.clip((y*(u @ w) - uv*(v @ w))/den, 0, 1) if den > 1e-12*x*y else 0
+    t = np.clip((s*uv - v @ w)/y, 0, 1)
+    s = np.clip((t*uv + u @ w)/x, 0, 1)
+    p, q = a + s*u, c + t*v
+    return np.linalg.norm(p - q), (p + q)/2
+
+
+def _routing(world, ropes):
+    """Also check the steel and other ropes for makers with no reeving table."""
+    by_id = {a.i: a for a in world.parts}
+    drawn = {r.part for r in ropes}
+    paths = []
+    for r in ropes:
+        yield from _rope_checks(r, by_id)
+        paths.append((by_id[r.part], r.path, r.diameter/2))
+    for a in world.parts:
+        if a.i not in drawn and a.name.endswith(("ROPE", "WIRE", "CABLE")) and "RAIL" not in a.words:
+            paths.extend((a, path, radius) for path, radius in tubes(a.p))
+    spans = []
+    for a, path, radius in paths:
+        for i, (start, end) in enumerate(zip(path, path[1:])):
+            length = np.linalg.norm(end - start)
+            if length < 1e-6:
+                continue
+            lo, hi = np.minimum(start, end)-radius, np.maximum(start, end)+radius
+            for b in a.near:
+                if not b.words & {"DECK", "BOOM", "JIB", "GIRDER", "BEAM"} or b.words & {"WIRE", "ROPE", "CABLE", "SHEAVE", "HOIST", "RING", "DRUM"}:
+                    continue
+                if np.any(b.hi < lo) or np.any(b.lo > hi):
+                    continue
+                hit, _, _, s = b.tree.ray_cast(start, end-start, length)
+                if hit is not None and 2*radius < s < length - 2*radius:
+                    yield _fault("through steel", (a, b), hit, radius*2)
+            spans.append((lo, hi, a, i, path, start, end, radius))
+    live = []
+    for lo, hi, a, i, path, start, end, radius in sorted(spans, key=lambda x: x[0][0]):
+        live = [s for s in live if s[1][0] >= lo[0]]
+        for lower, upper, b, j, other, c, d, r in live:
+            if path is other and abs(i-j) <= 1 or np.any(upper < lo) or np.any(hi < lower):
+                continue
+            dist, pt = _cross(start, end, c, d)
+            # A split line can end and start on the same joint.
+            if path is not other and min(np.linalg.norm(x-y) for x in (start, end) for y in (c, d)) < radius+r:
+                continue
+            if dist < .9*(radius+r):
+                yield _fault("crossed lines", (a, b), pt, radius+r-dist)
+        live.append((lo, hi, a, i, path, start, end, radius))

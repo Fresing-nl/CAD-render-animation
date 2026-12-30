@@ -75,3 +75,35 @@ def test_nested_turn_and_slide():
         "handle": kit.Door((0, 0, 0), "slide", (2, 0, 0), "door")})
     p, = check.posed(m.parts, check.joints(m), {"door": 90, "handle": .5})
     assert np.allclose(p.V.mean(0), (0, 2, .5))
+
+
+def test_rope_geometry_independent_of_declared_reeving():
+    from dataclasses import replace
+    path = np.array([[0., 0, 2], [1, 0, 2], [2, 0, 2], [2.2, 0, 1.8], [2.2, 0, .8]])
+    drum = check.Wheel("start", (0, 0, 1.8), (0, 1, 0), .2, "drum")
+    head = check.Wheel("top", (2, 0, 1.8), (0, 1, 0), .2, "head")
+    hook = check.Wheel("end", (2.2, 0, .8), (0, 1, 0), 0, "hook")
+    rope = check.Rope(0, path, .02, ((drum, 0, 0), (head, 2, 3), (hook, 4, 4)), ("start", "top", "end"), 1)
+    line = kit.tube("FALL", "steel", path, .01)
+
+    def errors(**kw):
+        return {f.kind for f in check.inspect([line], ropes=[replace(rope, **kw)])} - {"unsupported"}
+
+    assert not errors()
+    assert errors(falls=2) == {"fall count"}
+    assert errors(order=("top", "start", "end")) == {"rope order"}
+    assert errors(diameter=.024) == {"small wheel"}
+    for at, delta, kind in [(0, (0, .15, 0), "fleet angle"), (1, (0, .08, 0), "bent span"),
+                            (2, (0, .08, 0), "off groove"), (4, (0, 0, .08), "off anchor"),
+                            (4, (0, 0, 2), "wrong side"), (4, (.4, 0, 0), "not tangent")]:
+        p = path.copy()
+        p[at] += delta
+        assert kind in errors(path=p)
+
+
+def test_two_wires_cross_and_one_cuts_the_boom():
+    a = kit.tube("WIRE", "steel", [(-1, 0, 1), (1, 0, 1)], .01)
+    b = kit.tube("ROPE", "steel", [(0, -1, 1), (0, 1, 1)], .01)
+    boom = box("BOOM", (.5, 0, 1), (.25, .25, 2))
+    assert {"crossed lines", "through steel"} <= {f.kind for f in check.inspect([a, b, boom])}
+    assert "crossed lines" not in {f.kind for f in check.inspect([a, b.moved(t=(0, 0, .021))])}
