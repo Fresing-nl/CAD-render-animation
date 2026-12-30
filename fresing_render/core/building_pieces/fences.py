@@ -24,32 +24,33 @@ def _bolt(m, x, y, z, size=.006):
 def _posts(m, x, y, top, material):
     m.box(x - .046, x + .046, y - .046, y + .046, -.20, top, material, skip="du")
     m.box(x - .05, x + .05, y - .05, y + .05, top, top + .014, material)
+    corners = [(-.05, -.05), (.05, -.05), (.05, .05), (-.05, .05)]
     for k in range(4):
-        corners = [(-.05, -.05), (.05, -.05), (.05, .05), (-.05, .05)]
         m.face([(x + dx, y + dy, top + .014) for dx, dy in (corners[k - 1], corners[k])]
                + [(x, y, top + .039)], material)
 
 
-def _hinges(m, x, y, angle, width, slot):
+def _hinges(m, x, y, angle, width, slot, timber):
     """The pintle stays on the post. Both straps turn about its axis with the gate."""
     m.tag = slot + WHAT["hinge"]
     leaf = Mesh(m.tag)
+    face = -.043 if timber else -.023
     for z in (.22, .79):
-        m.box(x - .087, x - .012, y - .039, y - .026, z - .047, z + .047, IRON)
-        m.box(x - .03, x, y - .026, y + .012, z - .047, z - .025, IRON)
+        m.box(x - .087, x - .012, y - .054, y - .046, z - .047, z + .047, IRON)
+        m.box(x - .03, x, y - .046, y + .012, z - .047, z - .025, IRON)
         m.lathe([(.009, z - .052), (.009, z + .052), (.012, z + .052), (.012, z + .06)], PIN, (x, y), 10, caps=(True, True))
         leaf.lathe([(.014, z - .025), (.014, z + .024)], IRON, n=12, caps=(True, True))
-        leaf.box(0, .055, -.026, -.009, z - .018, z + .018, IRON)
+        leaf.box(0, .016, face, -.009, z - .018, z + .018, IRON)
         leaf.slab([(.015, z - .024), (.19, z - .009), (.21, z), (.19, z + .009), (.015, z + .024)],
-                  -.029, -.023, IRON, back=True)
+                  face - .006, face, IRON, back=True)
         for u in (.045, .12, .18):
-            _bolt(leaf, u, -.029, z)
-        _bolt(m, x - .061, y - .039, z)
+            _bolt(leaf, u, face - .006, z)
+        _bolt(m, x - .061, y - .054, z)
     leaf.tag = slot + WHAT["gate"]
-    leaf.box(width - .085, width - .014, -.032, -.023, .637, .723, IRON)
-    leaf.box(width - .08, width + .037, -.043, -.032, .664, .68, PIN)
-    leaf.tube([(width - .063, -.043, .67), (width - .063, -.07, .67)], .009, IRON, 10, caps=(False, True))
-    _bolt(leaf, width - .031, -.032, .70)
+    leaf.box(width - .085, width - .014, -.053, -.023, .637, .723, IRON)
+    leaf.box(width - .08, width + .037, -.061, -.053, .664, .68, PIN)
+    leaf.tube([(width - .063, -.061, .67), (width - .063, -.07, .67)], .009, IRON, 10, caps=(False, True))
+    _bolt(leaf, width - .031, -.053, .70)
     m.add(leaf, (x, y, 0), (math.cos(angle), math.sin(angle)))
 
 
@@ -65,10 +66,12 @@ def _gate(m, h, a, b, y, word, depth):
     width = b - .093 - x
     # The inward arc stays inside the garden and clear of the stoop.
     chance = h.number(f"gate/{a:.3f}")
-    angle = min(.65, max(0., (depth - .75) / width), max(0., (chance - .36) * 1.2))
+    angle = min(.65, max(0., (depth - .18) / width), max(0., (chance - .36) * 1.2))
     leaf = Mesh(slot + WHAT["gate"])
     for u in (.016, width - .058):
         leaf.box(u, u + .058, -.023, .023, .075, .969, look)
+    if timber:
+        leaf.box(.016, .074, -.043, -.023, .075, .969, look)
     for z in (.22, .79):
         leaf.box(.074, width - .058, -.023, .023, z - .038, z + .038, look, skip="lr")
     if timber:
@@ -81,7 +84,8 @@ def _gate(m, h, a, b, y, word, depth):
             leaf.slab([(u - .04, .091), (u + .04, .091), (u + .04, top), (u, top + .043), (u - .04, top)],
                       -.043, -.023, look, back=True)
             for z in (.22, .79):
-                _bolt(leaf, u, -.043, z)
+                if u > .21:
+                    _bolt(leaf, u, -.043, z)
     else:
         for z in (.09, .939):
             leaf.box(.074, width - .058, -.016, .016, z, z + .03, look)
@@ -91,9 +95,9 @@ def _gate(m, h, a, b, y, word, depth):
             for z0, z1 in ((.12, .182), (.258, .752), (.828, .939)):
                 leaf.box(u - .008, u + .008, -.008, .008, z0, z1, look, skip="ud")
     m.add(leaf, (x, y, 0), (math.cos(angle), math.sin(angle)))
-    m.box(b - .074, b - .025, y - .051, y - .024, .648, .661, IRON)
-    m.box(b - .074, b - .025, y - .054, y - .051, .648, .682, IRON)
-    _hinges(m, x, y, angle, width, slot)
+    m.box(b - .074, b - .025, y - .064, y - .046, .648, .661, IRON)
+    m.box(b - .074, b - .025, y - .068, y - .064, .648, .682, IRON)
+    _hinges(m, x, y, angle, width, slot, timber)
 
 
 def _wood(h):
@@ -121,19 +125,16 @@ def front(house) -> Mesh | None:
         for q in house.openings(p, i):
             if q.kind in ("door", "gate") and q.storey == 0:
                 a = p.outline[i]
-                doors.append((a[0] + d[0] * q.u0, a[0] + d[0] * q.u1, a[1], q.kind))
+                doors.append((a[0] + d[0] * q.u0, a[0] + d[0] * q.u1, a[1], q.kind, q.z0))
     gaps, walks = [], []
-    for a, c, wall, kind in doors:
+    for a, c, wall, kind, rise in doors:
         e = .12 if kind == "door" else .25
         a, c = max(x0 + .1, min(a, c) - e), min(x1 - .1, max(a, c) + e)
         gaps.append((a, c))
         foot = wall - (.45 if kind == "door" else .05)
         if house.close and kind == "door":
-            walks.append((a, c))
-            rise = max((q.z0 for i, w in enumerate(p.walls) if w.role == "front"
-                        for q in house.openings(p, i) if q.kind == "door" and q.storey == 0
-                        and a < p.outline[i][0] + q.u0 < c), default=0.)
             foot = wall - (.30 * max(1, round(rise / .18)) + .05 if rise >= .03 else .012)
+            walks.append((a, c, foot - y))
         n = max(1, round((foot - (y - .06)) / .5)) if house.full and len(doors) < 4 else 1
         for k in range(n):
             ya, yb = y - .06 + (foot - y + .06) * k / n, y - .06 + (foot - y + .06) * (k + 1) / n
@@ -151,11 +152,11 @@ def front(house) -> Mesh | None:
             fn(m, house, at + (.02 if at > x0 else 0.0), a - (.02 if a < x1 else 0.0), y, at > x0, a < x1)
         at = max(at, c)
     if house.close and word in ("timber", "low wall", "wall", "iron", "mesh"):
-        for a, c in walks:
+        for a, c, clearance in walks:
             if .93 < c - a < 1.85 and a - x0 > .3 and x1 - c > .3 and not any(
                     u < c + .32 and v > a - .32 and (u, v) != (a, c) for u, v in gaps):
                 m.tag = house.slot("plot") * STEP + WHAT["fence"]
-                _gate(m, house, a, c, y, word, deep)
+                _gate(m, house, a, c, y, word, clearance)
     return m
 
 
