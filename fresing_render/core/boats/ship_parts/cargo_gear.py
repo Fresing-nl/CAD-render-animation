@@ -81,7 +81,7 @@ def _foredeck(v):
         parts += F.vent((-4.0 * k, t * .7 * k, 0), 1.1, .16, 180, "band") + F.vent((-6.5 * k, t * 2.2 * k, 0), .9, .13, 180, "band")
         parts += S.cabinet((-6.5 * k, t * 3.6 * k, 0), (.9, .4, 1.1), 180, "white" if t > 0 else "red")
         parts += [PL.cyl("HOSE REEL", "red", (-1.4 * k, t * .75 * k + b, .62), (-1.4 * k, t * .75 * k + b + .03, .62), .45, 20) for b in (-.25, .22)] + [PL.cyl("HOSE", "rubber", (-1.4 * k, t * .75 * k - .22, .62), (-1.4 * k, t * .75 * k + .22, .62), .34, 20), PL.slab("REEL STAND", "winch", -1.4 * k - .3, -1.4 * k + .3, t * .75 * k - .26, t * .75 * k + .26, 0, .20, .01)]
-        parts += [PL.tube("DECK PIPE", ("red", "winch")[j], [(-6.6 * k, t * (.95 + .14 * j) * k, .16), (-3.4 * k, t * (.95 + .14 * j) * k, .16), (-3.4 * k, t * (3.0 + .14 * j) * k, .16), (-1.2 * k, t * (3.0 + .14 * j) * k, .16)], .045, 6) for j in range(2)]
+        parts += [PL.tube("DECK PIPE", ("red", "winch")[j], F.deck_run([(-6.6 * k, t * (.95 + .14 * j) * k, .16), (-3.4 * k, t * (.95 + .14 * j) * k, .16), (-3.4 * k, t * (3.0 + .14 * j) * k, .16), (-1.2 * k, t * (3.0 + .14 * j) * k, .16)]), .045, 6) for j in range(2)]
     parts += [PL.rbox("STORE HATCH", "band", (1.4 * k, 1.4 * k, .55 * k), (-5.3 * k, 0, .28 * k), .05, 1), PL.rbox("STORE HATCH LID", "crane", (1.5 * k, 1.5 * k, .10), (-5.3 * k, 0, .60 * k), .03, 1)]
     return PL.trimmed(Model(S._joined(parts), lamps=lamps, many=K.gather(many)))
 

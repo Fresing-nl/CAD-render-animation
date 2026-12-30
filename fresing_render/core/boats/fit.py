@@ -105,6 +105,12 @@ def _soft(P, r=.09):
     return E(out + [P[-1]])
 
 
+def deck_run(points, deck=0.):
+    """Turn a service line into its deck penetrations, with a swept elbow at each end."""
+    a, b = points[0], points[-1]
+    return _soft([(*a[:2], deck), *points, (*b[:2], deck)], .18)
+
+
 def fender(path, w=.12, h=.22, mat="rubber", out=None, name="FENDER"):
     """A D-shaped rubber along the side: ``path`` its middle on the hull, ``out`` the way it stands off (else level, square to the path)."""
     P = E(path, float)
@@ -302,6 +308,12 @@ def crane(at, k=1.0, stow=(180.0, 68.0, -148.0), mat="crane", node="crane", post
     hang = [tube("CRANE HOOK", "steel", [R, R - E([0, 0, .16 * k])], .012, 6, n3),
             tube("CRANE HOOK", "steel", [R + E([.07 * math.cos(t), 0, -.24 + .07 * math.sin(t)]) * k for t in np.linspace(math.pi / 2, -math.pi, 9)], .016 * k, 7, n3)]
     hose = [] if light() else [tube("CRANE HOSE", "rubber", [pin1 + d1 * s * L1 - nrm * .16 * k + E([0, y, 0]) for s in (.05, .35, .7, .95)], .012, 6, n2) for y in (-.05 * k, 0, .05 * k)]
+    if hose:
+        # Hose tails screw into two cross manifolds bolted to the tapered boom.
+        for s in (.05, .95):
+            centre = pin1 + d1 * s * L1 - nrm * .13 * k
+            hose.append(cyl("CRANE MANIFOLD", "steel", centre - [0, .08 * k, 0],
+                            centre + [0, .08 * k, 0], .036 * k, 10, n2))
     for p in col:
         p.node = n1
     got = turned(fixed + col + boom + jib + ram + hang + hose, z=stow[0], t=at)

@@ -429,6 +429,10 @@ def _foremast(f, many) -> list:
     z, h = f.deck(x), .034 * f.length
     out = [PL.cyl("FOREMAST", "upper", (x, 0, z), (x, 0, z + h), .19, 16, r2=.11), PL.slab("FOREMAST FOOT", "upper", x - .5, x + .5, -.5, .5, z, z + .35, .03), PL.slab("FOREMAST TABLE", "upper", x - .45, x + .55, -.45, .45, z + .80 * h, z + .80 * h + .06, .01),
            PL.slab("FOREMAST ARM", "upper", x - .05, x + .05, -1.1, 1.1, z + .92 * h, z + .92 * h + .08, .01), PL.cyl("WHISTLE", "steel", (x + .1, -.75, z + .80 * h), (x + .75, -.75, z + .80 * h), .10, 12, r2=.20)]
+    out.append(PL.slab("WHISTLE BRACKET", "upper", x + .08, x + .25, -.81, -.38,
+                       z + .80 * h - .11, z + .80 * h - .07, 0))
+    out.append(PL.slab("WHISTLE BRACKET", "upper", x + .08, x + .25, -.46, -.41,
+                       z + .80 * h - .11, z + .80 * h + .03, 0))
     out += [PL.tube("FOREMAST STAY", "steel", [(x, 0, z + .9 * h), (x - .55 * h, s * .5 * h, z)], .018, 5) for s in (-1, 1)]
     out += [PL.tube("WHIP AERIAL", "upper", [(x, s * 1.05, z + .92 * h), (x, s * 1.05, z + .92 * h + 1.9)], .015, 5) for s in (-1, 1)]
     return out + F.ladder((x - .22, 0, z + .35), (x - .22, 0, z + .78 * h))

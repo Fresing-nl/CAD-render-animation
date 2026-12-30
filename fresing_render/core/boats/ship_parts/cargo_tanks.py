@@ -172,7 +172,7 @@ def _oil(v):
             parts.append(PL.slab("DECK FRAME", "deck", X[i] - .10, X[i] + .10, *sorted((s * (yw + 1.9), s * (w - 1.6))), 0, .28, 0))
     for s in (-1, 1):
         y = s * (w - 2.4)
-        parts += [p for x0, x1 in ((a + 1, -span - .6), (span + .6, b - 1)) for p in (PL.tube("DECK PIPE", "red", [(x0, y, .32), (x1, y, .32)], .10, 8), PL.tube("DECK PIPE", "upper", [(x0, y - s * .32, .28), (x1, y - s * .32, .28)], .06, 8))]
+        parts += [p for x0, x1 in ((a + 1, -span - .6), (span + .6, b - 1)) for p in (PL.tube("DECK PIPE", "red", F.deck_run([(x0, y, .32), (x1, y, .32)]), .10, 8), PL.tube("DECK PIPE", "upper", F.deck_run([(x0, y - s * .32, .28), (x1, y - s * .32, .28)]), .06, 8))]
         for i in range(m):
             x = X[i] + .8
             if abs(x) > span + 2:
@@ -444,7 +444,7 @@ def _gas(v):
     if not K.light():
         for s in (-1, 1):
             y = s * (w - .7)
-            parts += [p for x0, x1 in ((a + 1, xm - 8 * k), (xm + 8 * k, b - 1)) for p in (PL.tube("DECK PIPE", "red", [(x0, y, .32), (x1, y, .32)], .10, 8),)]
+            parts += [p for x0, x1 in ((a + 1, xm - 8 * k), (xm + 8 * k, b - 1)) for p in (PL.tube("DECK PIPE", "red", F.deck_run([(x0, y, .32), (x1, y, .32)]), .10, 8),)]
     return PL.trimmed(Model(S._joined(parts), many=K.gather(many)))
 
 

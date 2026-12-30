@@ -61,7 +61,7 @@ def _pipe(v, q, parts, many):
         parts += [D.cyl("BOW GATE RAM", "chrome", (xv, s * .85 * r, h + .9 * r), (xv, s * .85 * r, h + 3.2 * r), .10 * k, 12) for s in (-1, 1)]
     yw = -1.35 * k
     parts += [D.tube("WASH PIPE", "workpipe", D.bend([(house[1] - .4, yw, h - .9 * k), (x1 - 5.6 * k, yw, h - .9 * k), (x1 - 4.9 * k, -.75 * r, h - .2 * k)], .5 * k, 4), .17 * k, 14), PL.rbox("WASH VALVE", "crane", (.34 * k, .5 * k, .5 * k), (x1 - 7.4 * k, yw, h - .9 * k), .04, 1), D.cyl("WASH WHEEL", "red", (x1 - 7.4 * k, yw, h - .52 * k), (x1 - 7.4 * k, yw, h - .48 * k), .24 * k, 18), D.cyl("WASH WHEEL", "steel", (x1 - 7.4 * k, yw, h - .7 * k), (x1 - 7.4 * k, yw, h - .46 * k), .04 * k, 8)]
-    parts += [D.tube("DECK PIPE", m, [(q["front"] + .2, y, .28), (q["xw"] - 1.6 * k, y, .28)], .055, 7) for y, m in ((1.25 * k, "red"), (1.45 * k, "gear"), (1.62 * k, "gear"))]
+    parts += [D.tube("DECK PIPE", m, F.deck_run([(q["front"] + .2, y, .28), (q["xw"] - 1.6 * k, y, .28)]), .055, 7) for y, m in ((1.25 * k, "red"), (1.45 * k, "gear"), (1.62 * k, "gear"))]
 
 
 def _coupling(v, q, parts, many, lamps):

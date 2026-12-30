@@ -70,7 +70,7 @@ def _make(v):
     parts.append(S.extruded("BRIDGE STEP", "upper", E([(x0 + .12, -v.beam / 2 + .3), (x1 - .85 * cut, -v.beam / 2 + .3), (x1 - .12, -hf + .3), (x1 - .12, hf - .3), (x1 - .85 * cut, v.beam / 2 - .3), (x0 + .12, v.beam / 2 - .3)]), 0, t - .02))
     parts.append(S.extruded("BRIDGE DECK EDGE", "upper", S.offset(E(P), .10), t - .16, t + .02))
     for s in (-1, 1):
-        at_ = (x1 - .85 * cut - .9, s * (b + .06), t + .55)
+        at_ = (x0 + .65, s * (b + .06), t + .55)
         lamps.append(F.nav(parts, "side.L" if s > 0 else "side.R", "side_red" if s > 0 else "side_green", (at_[0], s * (b + .22), at_[2]), d=.24, h=.30, board=True))
         parts.append(PL.slab("LAMP ARM", "upper", at_[0] - .3, at_[0] + .3, *sorted((s * (b - .05), s * (b + .40))), at_[2] - .22, at_[2] - .16, 0))
         if not K.light():
