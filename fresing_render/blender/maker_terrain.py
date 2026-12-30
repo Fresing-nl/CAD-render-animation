@@ -405,6 +405,11 @@ def _give_mats_now(me, mats: list) -> None:
 
 
 def _face_slots(me, arr: dict) -> None:
+    if (idx := _slot_indices(me, arr)) is not None:
+        me.polygons.foreach_set("material_index", idx)
+
+
+def _slot_indices(me, arr: dict):
     """Each quad's material = the slot with the largest share at its four corners (as drawn: ``w0`` / ``w1``) – its
     ground alone where all four hold no other (``one``), else the one that mixes."""
     if len(me.materials) < 2:
@@ -419,7 +424,7 @@ def _face_slots(me, arr: dict) -> None:
         one = arr["one"][f].reshape(-1, 4).all(1) & (who == who[:, :1]).all(1)
         idx[one] = who[one, 0] + T.SLOTS
     np.minimum(idx, len(me.materials) - 1, out=idx)
-    me.polygons.foreach_set("material_index", idx)
+    return idx
 
 
 def _put_meta(coll, t: T.Terrain) -> None:
@@ -535,7 +540,11 @@ def _read(scene, coll) -> T.Terrain | None:
         _REFUSED[_key(scene, coll)] = (_store_mark(store), msg)
         return None
     t.take_dirty()
-    _sync_tiles(coll, t, new=False)
+    # Undo already restored complete real-place tiles, including hand-painted
+    # faces. Giving them all the first tile's slots would erase that work.
+    from . import make_place
+    if make_place.PART not in coll or set(full) != set(t.tile_ids()) or len(have) != len(full):
+        _sync_tiles(coll, t, new=False)
     _put_meta(coll, t)
     return t
 

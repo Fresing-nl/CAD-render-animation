@@ -371,14 +371,15 @@ def make(scene, sure: bool = False, on_done=None):
     if k is None:
         st["error"] = "Get the map first"
         return None
-    if (not sure or asked is not None and asked != MP._stamp(scene)) and (rows := replaces(scene)):
-        st.update(sure=rows, asked=MP._stamp(scene))
+    now = MP._stamp(scene)
+    if (not sure or asked != now) and (rows := MP.changes(scene, now) if MP.stands(scene) else MP.own_things(scene)):
+        st.update(sure=rows, asked=now)
         return None
     st.pop("marks", None)
     try:
         level = water(scene)
         return MP.start(scene, (lambda: k.make(level)) if k.coast is not None else k.make, k.square, country(scene), None, lambda j: _made(j, on_done),
-                        k.credits(), _far(scene, k))
+                        k.credits(), _far(scene, k), approved=now)
     except MP.PlaceRefused as ex:
         st["error"] = str(ex)
         return None
@@ -757,7 +758,7 @@ class FRESING_OT_place_make(_Op, bpy.types.Operator):
     @classmethod
     def description(cls, context, properties):
         if properties.sure:
-            return "Makes the place anew: what you changed by hand in it goes (Ctrl+Z brings it back)"
+            return "Replaces the listed edits with the new place. Ctrl+Z brings your edits back"
         return " ".join(cls.__doc__.split())
 
     def execute(self, context):
@@ -844,7 +845,11 @@ class FRESING_OT_place_show_changes(_Op, bpy.types.Operator):
         from . import place_changes
         scene = context.scene
         hide_picture(scene)
-        boxes = list(place_changes.boxes(scene, MP.made(scene).get("stamp", {}), MP._stamp(scene)))
+        j = MP.job()
+        now = j.approved if j and j.waiting and j.scene_uid == scene.session_uid else state(scene).get("asked")
+        if not now:
+            return {"CANCELLED"}
+        boxes = list(place_changes.boxes(scene, MP.made(scene), now))
         if not boxes:
             return {"CANCELLED"}
         state(scene)["marks"] = boxes
@@ -853,7 +858,7 @@ class FRESING_OT_place_show_changes(_Op, bpy.types.Operator):
             lo, hi = np.min(boxes, axis=(0, 1)), np.max(boxes, axis=(0, 1))
             rv.view_perspective = "ORTHO"
             rv.view_location = (lo + hi) / 2
-            rv.view_distance = max(3.0, float(np.linalg.norm(hi - lo)))
+            rv.view_distance = max(3.0, 1.3 * float(np.linalg.norm(hi - lo)))
             area.tag_redraw()
         return {"FINISHED"}
 
@@ -883,6 +888,7 @@ class FRESING_OT_place_keep(_Op, bpy.types.Operator):
         if j and j.waiting and j.scene_uid == context.scene.session_uid:
             j.cancel()
         state(context.scene).pop("marks", None)
+        state(context.scene).pop("asked", None)
         state(context.scene)["sure"] = []
         maker_window.redraw()
         return {"FINISHED"}

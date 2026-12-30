@@ -33,6 +33,7 @@ def test_edits_between_press_and_switch_even_after_agreeing_to_the_same_count():
     sc = village()
     b = maker_site.buildings(sc)[0]
     maker_site.move(sc, b.id, 2, 0)
+    assert OP.replaces(sc) == ["1 building"]
     assert OP.make(sc) is None
     j = OP.make(sc, sure=True)
     maker_site.move(sc, b.id, 3, 0)
@@ -53,6 +54,13 @@ def test_late_deletion_cancel_and_the_old_scene_survives():
     assert finish(j) == "waiting"
     assert MP.cancel() and not MP._builders()
     assert "wall w1" not in MW.objects(sc) and OP.replaces(sc)
+    assert OP.make(sc) is None
+    assert bpy.ops.fresing.place_show_changes() == {"FINISHED"}
+    assert len(OP.state(sc)["marks"]) == 1
+    # Another deletion before the answer must not inherit the first approval.
+    bpy.data.objects.remove(MW.objects(sc)["wall w2"], do_unlink=True)
+    assert OP.make(sc, sure=True) is None
+    assert "2 changed parts" in OP.state(sc)["sure"]
 
 
 def test_replacement_drops_both_picks_and_undo_and_redo_cannot_retarget_them():
@@ -101,6 +109,9 @@ def test_one_face_or_a_slot_on_every_kind_of_piece(tmp_path):
     path = str(tmp_path / "colours.blend")
     bpy.ops.wm.save_as_mainfile(filepath=path)
     bpy.ops.wm.open_mainfile(filepath=path)
+    # The first read after Undo must not give every tile the first tile's slots.
+    maker_terrain.forget()
+    maker_terrain.current(scene())
     for name in names:
         me = scene().objects[name].data
         assert me.materials[me.polygons[0].material_index].name == "My red", name
@@ -115,8 +126,34 @@ def test_user_objects_and_copies_are_kept():
     own = bpy.data.objects.new("My own", None)
     MW.collection(sc).objects.link(own)
     prop = bpy.data.objects.new("Tree house", None)
+    prop["catalogue"] = 10
     maker_terrain.collection(sc).objects.link(prop)
     names = [ob.name for ob in (copy, own, prop)]
-    assert finish(OP.make(sc, sure=True)) == "done"
+    assert OP.replaces(sc) == []
+    assert finish(OP.make(sc)) == "done"
     assert all(name in sc.objects for name in names)
     assert MW.TAG not in copy and copy.data.polygons
+
+
+def test_a_wall_edit_while_working_and_a_second_one_while_waiting():
+    sc = village()
+    j = OP.make(sc)
+    wall = MW.objects(sc)["wall w1"]
+    wall.hide_render = True
+    assert finish(j) == "waiting"
+    wall.name = "My wall"
+    assert finish(OP.make(sc, sure=True)) == "waiting"
+    assert bpy.ops.fresing.place_keep() == {"FINISHED"}
+    assert not MP.busy() and not MP._builders() and wall.hide_render and wall.name == "My wall"
+
+
+def test_wear_is_one_edit_and_a_hand_colour_still_counts():
+    from fresing_render.blender import maker_looks
+    sc = village()
+    maker_looks.set_weather(sc, "old")
+    assert OP.replaces(sc) == ["the age of the buildings"]
+    me = MW.objects(sc)["wall w1"].data
+    me.materials[me.polygons[0].material_index] = bpy.data.materials.new("A new colour")
+    assert "1 wall colour" in OP.replaces(sc)
+    bpy.data.objects.remove(MW.objects(sc)["wall w2"], do_unlink=True)
+    assert "1 changed part" in OP.replaces(sc)

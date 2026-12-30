@@ -30,6 +30,7 @@ from bpy.app.handlers import persistent
 from ..core import place_fit as PF
 from ..core import terrain as T
 from ..core.words import plural
+from . import place_changes
 
 BUILDER = "FR place being made"
 BUILDER_TAG = "fr_place_making"
@@ -54,7 +55,7 @@ class PlaceRefused(RuntimeError):
 class Job:
     """One place being made. ``state``: running, waiting, done, failed, stopped."""
 
-    def __init__(self, scene, make, square=None, country=None, region=None, on_done=None, credit=()):
+    def __init__(self, scene, make, square=None, country=None, region=None, on_done=None, credit=(), approved=None):
         self.scene_uid = scene.session_uid
         self.make, self.square, self.country, self.region = make, square, country, region
         self.on_done, self.credit = on_done, credit
@@ -64,7 +65,7 @@ class Job:
         self.far = self.land = None             # task 0863d: what the far land is made from; it
         self.t0 = time.perf_counter()
         self.ticked = 0.0                                # when the last step ended (``tick``)
-        self.approved = _stamp(scene)
+        self.approved = _stamp(scene) if approved is None else approved
         self.waiting = []
         self._stop = False
         self._end = ""                          # what the thread ended with
@@ -131,6 +132,7 @@ class Job:
         if self.state not in ("running", "waiting"):
             return
         self.state = state
+        self.approved = None
         self.waiting = []
         if self._steps is not None:
             self._steps.close()
@@ -174,12 +176,12 @@ def _check(scene) -> None:
         raise PlaceRefused("This is the Client view: nothing in the project can be changed")
 
 
-def start(scene, make, square=None, country=None, region=None, on_done=None, credit=(), far=None) -> Job:
+def start(scene, make, square=None, country=None, region=None, on_done=None, credit=(), far=None, *, approved=None) -> Job:
     """Make a place in the background; ``make()`` gives the ``Place`` (``place_store.Kept.make``). ``PlaceRefused`` when it
     may not start. ``on_done(job)`` in the main thread when it stands. ``far`` = (``place_store.Kept``, with the photo?): the far land too."""
     _check(scene)
     TIMES.clear()
-    j = _JOB[0] = Job(scene, make, square, country, region, on_done, credit)
+    j = _JOB[0] = Job(scene, make, square, country, region, on_done, credit, approved)
     j.far = far
     j._thread.start()
     if not bpy.app.background and not bpy.app.timers.is_registered(tick):
@@ -193,6 +195,8 @@ def make_now(scene, make, square=None, country=None, region=None, credit=(), far
     j._thread.join()
     while j.running:
         step(j)
+    if j.waiting:
+        j.cancel("The place changed while it was being made. Press Make again")
     if j.state != "done":
         raise PlaceRefused(j.error or "Stopped: nothing was changed")
     return j.result
@@ -272,7 +276,9 @@ def tick():
     step(j, min(0.15, time.perf_counter() - j.ticked - TICK) if j.ticked else 0.0)
     redraw()
     j.ticked = time.perf_counter()
-    return 0.2 if j.waiting else (TICK if j.putting else 0.1) if j.running else None
+    if j.waiting:
+        return 0.2
+    return (TICK if j.putting else 0.1) if j.running else None
 
 
 def redraw() -> None:
@@ -436,7 +442,7 @@ def _put(scene, j: Job):
     # what the question described, even if another edit gives the same count.
     while (now := _stamp(scene)) != j.approved:
         rows = changes(scene, now) if stands(scene) else own_things(scene)
-        j.waiting = rows or PF.changed(j.approved, now) or ["changes to the place"]
+        j.waiting = rows or place_changes.changed(j.approved, now) or ["changes to the place"]
         j.approved = now
         j.state = "waiting"
         yield "Waiting for your choice", 0.96
@@ -538,7 +544,7 @@ def _switch(scene, tmp, j: Job) -> None:
 
 def release_picks(scene) -> None:
     mk = scene.fresing.maker
-    mk.pick = mk.site_pick = ""
+    mk.pick = mk.site_pick = mk.road_pick = mk.water_pick = ""
 
 
 def _parts(scene) -> list:
@@ -593,7 +599,7 @@ def _after(scene, j: Job):
         "square": j.square.to_data() if j.square is not None else None, "country": rd.country, "region": rd.region,
         "credit": list(j.credit),
         "words": j.result["words"], "notes": (j.result["warnings"] + j.result["notes"])[:40],
-        "stamp": _stamp(scene)})
+        "stamp": _stamp(scene, fresh=True), "bounds": place_changes.bounds(scene)})
     do("The ground round the place", surroundings.refresh_ground, scene, t.tile_ids())
     yield words, 1.0
 
@@ -608,11 +614,11 @@ def _remember(scene) -> None:
         coll[MT.TOOK] = json.dumps(took)
 
 
-def _stamp(scene) -> dict:
+def _stamp(scene, fresh=False) -> dict:
     from . import maker_scatter as MS
     from . import maker_terrain as MT
     from . import maker_workshop as MW
-    return place_changes.stamp(scene, PF.stamp(MT.current(scene), MS.layers(scene), MW.get(scene), MS.region(scene)))
+    return place_changes.stamp(scene, PF.stamp(MT.current(scene), MS.layers(scene), MW.get(scene), MS.region(scene)), fresh)
 
 
 def _put_down(scene, pl) -> None:
@@ -950,10 +956,8 @@ def _load_post(*_args) -> None:
             break
 
 
-from . import place_changes  # noqa: E402
-
 HANDLERS = (("save_pre", place_changes.before_save), ("save_post", place_changes.after_refill),
-            ("load_post", place_changes.after_refill), ("save_post_fail", place_changes.after_refill),
+            ("load_post", place_changes.after_refill), ("save_post_fail", place_changes.failed_save),
             ("undo_pre", _undo_pre), ("redo_pre", _undo_pre), ("save_pre", _save_pre), ("load_pre", _load_pre),
             ("load_post", _load_post), ("load_post_fail", _load_failed), ("undo_post", _undo_post), ("redo_post", _undo_post), ("render_init", sign))
 
