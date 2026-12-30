@@ -187,8 +187,10 @@ His words: "More details, and look at photos" (`tasks/answers/2026-12-29.md`, se
 - **With 1006b on `main`** (30 Dec, a car's height agrees at all four distances): the metro's flat cooler (its simple shape was 16 mm too low, its eyes 27 mm too high) and the foot of a tram's hanging part (25 mm) are put right; main's low cable between trams is not drawn, because a tram's wires run from roof to roof.
 - **Open:** the end of the page and the last table of `DIFF-0905d2.md`.
 - **Found by the last look at the pictures:** a train's sign and its light inside were off by day, and the trains' lamp "sign" (0905d1) replaced the buses' lamp of the same name (0888b): now `train_sign`, both burn by day (`lamps.ALL_DAY`). The passage between two tram bodies was closed by its own frame; posts ended in the air. All with a test.
-- **Tests on the 4-core web machine**, after the last changes: `test_city_looks.py` 52, the metro and tram cars of `test_train_frame.py` 19 (all 257 of it just before the last small change), coaches, locomotives, texts and notes 109, lamps 106, all passed.
-- **Runs:** lane runs only; the `[full run]` comes after his OK, then it lands after 0905d1. **Model · effort:** as in the row; one helper for the photos, one for the independent look. Right for this: the helper's look was worth it.
+- **Tests on the 4-core web machine**, with `main` merged: the metro and tram files 52, `test_train_frame.py` 257, coaches, locomotives, notes, lamps, 1006b's, texts, places of trains on the rails: all passed.
+- **Tests' time on GitHub:** `test_city_looks.py` took 10 minutes there; now three files (`test_city_sizes.py`, `test_city_fit.py`, shared `city_pieces.py`), each about 2 – 3 minutes on the 4-core web machine. `test_train_frame.py` takes 13 minutes and was recorded as 2: its real time is in `ci_times.json` now. It should be cut too, by whoever is alone in that file.
+- **Making a car the first time** (4-core web machine, one core, close-up; kept on disk afterwards): metro end car 30 s, tram end 8 s; for comparison a coach 22 s, a double-deck car 26 s. Worth a look in 0905h.
+- **Runs:** two lane runs, then the `[full run]` with `main` merged (a first one was stopped in its first minutes, to cut the slow test file). **Model · effort:** as in the row; one helper for the photos, one for the independent look. Right for this: the helper's look was worth it.
 
 ## Report 0905e, the core (26 Dec 2026) – the part in the app is still open, it waits for 0904c on `main`
 

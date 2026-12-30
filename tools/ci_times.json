@@ -1093,7 +1093,7 @@
   "tests/test_web3d_ride_cables.py": 143.8,
   "tests/test_camera_move_step.py": 35.1,
   "tests/test_lifting_two_hooks_app.py": 76.3,
-  "tests/test_train_frame.py": 131.5,
+  "tests/test_train_frame.py": 428.0,
   "tests/test_train_looks.py": 44.0,
   "tests/test_train_texts.py": 44.6,
   "tests/test_slots_shapes.py": 1297.2,
@@ -1484,7 +1484,10 @@
   "tests/test_notice_files_updates.py": 0.0,
   "tests/test_notice_files_server.py": 0.0,
   "tests/test_update_stops_0973.py": 26.9,
-  "tests/test_ground_cut_labels.py": 230.0
+  "tests/test_ground_cut_labels.py": 230.0,
+  "tests/test_city_fit.py": 200.0,
+  "tests/test_city_sizes.py": 120.0,
+  "tests/test_city_looks.py": 110.0
  },
  "jobs": {
   "Precheck (version, counts, groups; picks the mode)": 0.9,
@@ -8239,9 +8242,7 @@
    0.0
   ],
   "tests/test_train_frame.py": [
-   50.6,
-   131.5,
-   129.1
+   428.0
   ],
   "tests/test_vehicle_found.py": [
    1.3,
@@ -9148,6 +9149,15 @@
   ],
   "tests/test_ground_cut_labels.py": [
    230.0
+  ],
+  "tests/test_city_fit.py": [
+   200.0
+  ],
+  "tests/test_city_sizes.py": [
+   120.0
+  ],
+  "tests/test_city_looks.py": [
+   110.0
   ]
  }
 }
