@@ -5,7 +5,7 @@ import numpy as np
 
 from ..cab_room import loft
 from ..kit import Door, Model
-from .driver_controls import box, cluster, disc, families, knob, legend, mm, rod
+from .driver_controls import SHELF_DEPTH, box, cluster, disc, families, knob, legend, mm, rod
 
 
 def vent(ps, y, z, trim, width=104, x=0):
@@ -37,11 +37,11 @@ def make(v, style):
 
     # The rail carries the column bracket and the ducts.
     add(rod("DASH CROSS RAIL", "chassis", [(35, -half+12, -173), (35, half-12, -173)], 16, 16))
-    # Two floor feet just forward of the tunnel. Use the actual floor,
+    # Mount outboard of the footwells and the cooling pack. Use the actual floor,
     # since the rounded slot height can leave a visible gap under a foot.
     floor = v.floor*1000
     for sign in (-1, 1):
-        q = sign*216
+        q = sign*(driver+180)
         add(box("DASH SUPPORT", "chassis", (35, q, (floor-166)/2), (23, 36, -floor-178), 4))
         add(box("DASH FOOT", "chassis", (31, q, floor+4), (36, 103, 9), 2))
         for end in (-1, 1):
@@ -100,17 +100,19 @@ def make(v, style):
     # The common flange is also the hard stop for the instrument carrier.
     y = driver*h
     base = min(-66, z-86)
-    add(box("INSTRUMENT SHELF", "black", (x/2+32, y, base-5), (x+80, 410, 10), 3))
+    shelf = min(SHELF_DEPTH, x+72)
+    cheek = min(SHELF_DEPTH, x+54)
+    add(box("INSTRUMENT SHELF", "black", (shelf/2-4, y, base-5), (shelf+8, 410, 10), 3))
     add(box("COLUMN MOUNT", "interior", (23, y, (base-203)/2), (36, 407, 193+base), 6))
     for s in (-1, 1):
-        add(box("BINNACLE CHEEK", "black", (x/2+28, y+s*203, base/2-4), (x+53, 7, 8-base), 3))
+        add(box("BINNACLE CHEEK", "black", (cheek/2+1, y+s*203, base/2-4), (cheek-2, 7, 8-base), 3))
         # Rolled wing on each side of the hood. Drop to the pad via a
         # short shoulder, leaving the instrument cartridge removable.
         rise = min(178, max(10, z+56))
         rings = []
         for dy, scale in ((200, 1), (213, .97), (224, .81), (246, .24), (265, .06), (286, 0)):
             height = rise*scale
-            face = max(0, x-18)*scale
+            face = min(SHELF_DEPTH-82, max(0, x-18))*scale
             rings.append(mm([(face+u, y+s*dy, w) for u, w in
                              ((1, -22), (1, height-12), (8, height-2), (17, height),
                               (64, height-2), (78, height-12), (82, -27), (9, -27))]))

@@ -10,6 +10,10 @@ from ..bus_letters import lamps_of
 from ..cab_room import Inner
 from ..spec import Field, Option
 
+# The top return of the hatch comes back to 155 mm from the dash in the
+# shortest cab. The hood can overhang the shelf above the return.
+SHELF_DEPTH = 145
+
 STYLES = (("work", "Work truck", "grey"), ("comfort", "Comfort", "trim"), ("show", "Show truck", "box_brown"))
 COLOURS = (("grey", "Graphite"), ("trim", "Stone"), ("box_brown", "Chestnut"), ("case_blue", "Midnight blue"))
 

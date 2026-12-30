@@ -453,7 +453,13 @@ def _places(r: Room) -> dict:
     ys = np.linspace(-half, half, 13)
     lines = np.min([r.ahead(ys, z, dash - .05) for z in (top, (top + knee) / 2, knee)], 0) - dash
     column = _r((dash - wheel[0], top - wheel[2], max(knee, top - .30) - wheel[2]), 3)
-    put("in_dashboard", (dash, 0, top), 2 * half, float(lines[6]), top - fl, x=(-.03, down(lines[6])), z=(-(top - fl), .18),
+    # The front grab handle sits 55 mm inside the 30 mm door return.
+    # Leave space for the hand too where the grip crosses the dashboard end.
+    grip = r.doors["door_fl"]["front"] - .085 - dash
+    wing = half
+    if top - fl > .40 and -.03 < grip < max(.054, lines[-1] - .132) + .04:
+        wing = min(half, max(abs(hip[1]) + .39, half - .11))
+    put("in_dashboard", (dash, 0, top), 2 * wing, float(lines[6]), top - fl, x=(-.03, down(lines[6])), z=(-(top - fl), .18),
         says={"dash": column, "floor": round(fl - top, 4), "front": _line(zip(ys, np.maximum(lines, .02))), "driver_y": round(hip[1], 3), "knee": down(top - knee), "tunnel_half": s["tunnel_half"], "tunnel_high": down(s["tunnel_top"] - fl)})
     side = min(half - abs(hip[1]) - .03, .30)
     put("in_instruments", (dash, hip[1], top), 2 * side, min(.30, float(np.interp(abs(hip[1]) + side, ys, lines)) - .02), .20, x=(-.12, down(min(.30, float(np.interp(abs(hip[1]) + side, ys, lines)) - .02))), z=(-.16, .24), says={"dash": column})

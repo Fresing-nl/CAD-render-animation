@@ -4,7 +4,7 @@ import math
 import numpy as np
 
 from .. import kit
-from .driver_controls import backlight, box, cluster, disc, families, legend, mm, rod, tilt
+from .driver_controls import SHELF_DEPTH, backlight, box, cluster, disc, families, legend, mm, rod, tilt
 
 
 def dial(ps, lit, y, revs, style, on):
@@ -38,7 +38,8 @@ def dial(ps, lit, y, revs, style, on):
 def make(v, style):
     x, z = cluster(v.dash)
     base = min(-66, z-86)
-    ps = [box("CLUSTER PLINTH", "black", (x+32-min(x, 0)/2, 0, (base+z)/2), (60-min(x, 0), 314, z-base), 8, 2)]
+    start, end = x+2, min(SHELF_DEPTH, max(0, x)+62)
+    ps = [box("CLUSTER PLINTH", "black", ((start+end)/2, 0, (base+z)/2), (end-start, 314, z-base), 8, 2)]
     # The hood projects past the face. The glass sits on the return inside it.
     face = [box("INSTRUMENT CASE", "interior", (24, 0, 0), (46, 393, 141), 18, 3),
             box("MASK SURROUND", v.finish, (3, 0, 0), (12, 382, 135), 5, 2),
