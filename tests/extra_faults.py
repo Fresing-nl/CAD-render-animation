@@ -65,6 +65,8 @@ def faults(pl, extras, shapes=None) -> list:
     decks = []
     for st in X.pieces(t):
         m = (shapes or {}).get(st.id) or X.shape(t, st)
+        if m is None and isinstance(st, X.Garden) and st.style == "none" and not st.path and not st.shed:
+            continue                                         # (an open lawn: nothing to draw)
         if m is None or not len(m.co):
             out.append(f"{st.id} is not drawn")
             continue

@@ -185,8 +185,57 @@ def build(t: T.Terrain, pl, gardens: bool = True, stop=None) -> Extras | None:
             if isinstance(st, A.Quay):
                 st.reach = A._settle(t, st)
         t.refresh_areas([r for st in new for r in st.areas()])
+        _hold_water(t, pl, g, new, out)
         _mow(t, pl, new)
     return out
+
+
+def _hold_water(t, pl, g: _Ground, new: list, out: Extras) -> None:
+    """A quay, a bridge's end or a tunnel's way down whose digging lets water out over the land goes again (the bank stays)."""
+    dug = [st for st in new if isinstance(st, (A.Quay, X.TunnelMouth))
+           or isinstance(st, X.Bridge) and st.carries != "jetty"]
+    if not dug:
+        return
+    beside = np.isfinite(P.near(g.g, *P.cut_segments(*P.segments_of(
+        [np.array([*st.points, st.points[0]] if st.closed else st.points) for st in dug if isinstance(st, A.Quay)]
+        or [np.full((2, 2), 1e6) + [[0.0], [1.0]]], False), 24.0), 6.0))
+
+    def out_of_it() -> bool:
+        wet = np.zeros(g.wet.shape, bool)
+        for b in W.sync(t).bodies:
+            wet[b.win] |= b.wet
+        return float((wet & ~g.wet & ~beside).sum()) * t.step ** 2 > 60.0
+
+    def put(rows: list, there: bool) -> None:
+        with t.still():
+            t.stamps = t.stamps + rows if there else [s for s in t.stamps if not any(s is st for st in rows)]
+        t.refresh_areas([r for st in rows for r in st.areas()])
+
+    def keep(rows: list) -> None:
+        """Puts back what of ``rows`` holds the water (half by half: a few tries, not one per quay)."""
+        put(rows, True)
+        if not out_of_it():
+            return
+        put(rows, False)
+        if len(rows) == 1:
+            st = rows[0]
+            new[:] = [s for s in new if s is not st]
+            if isinstance(st, A.Quay):
+                out.quays.remove(st.id)
+                return
+            what, ids, all_ = ("tunnel", out.tunnels, pl.tunnels) if isinstance(st, X.TunnelMouth) else ("bridge", out.bridges, pl.bridges)
+            ids.remove(st.id)
+            end = np.array(st.points[-1])
+            row = min(all_, key=lambda b: min(np.hypot(*(np.array(p) - end)) for p in (b.points[0], b.points[-1])))
+            out.leave(what, row.name or f"a {what}", "water would run out through the ground it needs")
+            return
+        keep(rows[:len(rows) // 2])
+        keep(rows[len(rows) // 2:])
+    if out_of_it():
+        put(dug, False)
+        for rows in ([s for s in dug if not isinstance(s, A.Quay)], [s for s in dug if isinstance(s, A.Quay)]):
+            if rows:
+                keep(rows)
 
 
 def _mow(t, pl, new: list) -> None:
@@ -283,7 +332,8 @@ def _bridges(t, pl, g: _Ground, names, out: Extras) -> list:
             decks.append(st)
             st.on_ground(t)
         else:
-            out.leave("bridge", bs[0].name or ("a footbridge" if bs[0].path else "a bridge"), why or "its line folds")
+            for said in dict.fromkeys(b.name or ("a footbridge" if b.path else "a bridge") for b in bs):
+                out.leave("bridge", said, why or "its line folds")
     for st in decks:
         ln = st.road().line()
         g.busy |= np.isfinite(P.near(g.g, ln.xy[:-4:4], ln.xy[4::4], st.half + 0.5)) if len(ln.xy) > 8 else False
@@ -309,7 +359,11 @@ def _end(t, g: _Ground, q, e: int, path: bool, b):
         at = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
         s = np.arange(0.0, min(at[-1] * 0.45, 40.0), 0.25)
         x, y = np.interp(s, at, line[:, 0]), np.interp(s, at, line[:, 1])
-        clear = np.nonzero(g.at("street", x, y) >= 0.05)[0]
+        d = np.gradient(np.stack([x, y], 1), axis=0) if len(s) > 1 else np.zeros((len(s), 2))
+        d /= np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-9)[:, None]
+        half = b.width / 2 + 0.5                                             # (its corners too, where it comes in at a slant)
+        free = np.min([g.at("street", x - d[:, 1] * o, y + d[:, 0] * o) for o in (-half, -half / 2, 0.0, half / 2, half)], axis=0)
+        clear = np.nonzero(free >= 0.05)[0]
         if not len(clear):
             return None
         k = int(clear[0])
@@ -531,6 +585,8 @@ def _tunnels(t, pl, g: _Ground, names, out: Extras) -> list:
             out.leave("tunnel", tun.name or "a railway tunnel", "railway tunnels come later")
         elif not done.get(n):
             out.leave("tunnel", tun.name or "a tunnel", "a footpath" if tun.width < 3.0 else "no room for a way down to it")
+        elif done[n] < sum(bool(g.inside(p[0], p[1], 4.0)) for p in (tun.points[0], tun.points[-1])):
+            out.leave("tunnel", tun.name or "a tunnel", "one end has its mouth, at the other there is no room for a way down")
     return new
 
 
@@ -575,6 +631,20 @@ def _one_mouth(t, g: _Ground, r, k: int):
             if (deep & ((g.at("street", w[:, 0], w[:, 1]) < 0.15) | g.on("house", w[:, 0], w[:, 1])
                         | (g.at("rail", w[:, 0], w[:, 1]) < 0.3) | g.on("wet", w[:, 0], w[:, 1]))).any():
                 return None
+            if (deep & (g.at("path", w[:, 0], w[:, 1]) < 0.1)).any():
+                return None
+    # … and so does the block over the dark
+    a, o = np.meshgrid(np.arange(0.0, X.MOUTH + st.body + 1.0, 0.5), np.linspace(-1.0, 1.0, 15) * (st.face + st.body + 0.3))
+    w = end[None] + d[None] * a.ravel()[:, None] + np.array([-d[1], d[0]])[None] * o.ravel()[:, None]
+    x, y = w[:, 0], w[:, 1]
+    if (g.on("house", x, y) | (g.at("rail", x, y) < 0.3) | g.on("wet", x, y) | (g.at("path", x, y) < 0.1)).any():
+        return None
+    for road, box in zip(g.roads, g.boxes):
+        if road is r or box[0] > x.max() or box[2] < x.min() or box[1] > y.max() or box[3] < y.min():
+            continue
+        _s, ro, ra, near = road.locate(x, y, far=road.edge + 1.0)
+        if (near & (ra <= 0.0) & (np.abs(ro) < road.edge + 0.15)).any():
+            return None
     return st
 
 
@@ -646,7 +716,13 @@ def _quays(t, pl, g: _Ground, names, out: Extras) -> list:
             for part, side in _quay_runs(t, g, raw, q, told, done, body):
                 done.append(part)
                 runs.append((part if side == "right" else part[::-1], told))
-    for part in _chained([q for q, _told in runs]):
+    def free(line) -> bool:
+        run = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
+        if run[-1] < 0.1:
+            return True
+        x, y, nx, ny = _sides(line, np.arange(0.0, run[-1], 0.25), run)
+        return bool(_wall_room(g, x, y, -nx, -ny, body).all())
+    for part in _chained([q for q, _told in runs], free):
         made = list(_quay_pieces(t, g, part, "right", body))
         if len(made) == 1 and len(part) > 3 and math.hypot(*(part[0] - part[-1])) < 1.0:       # all round a pier
             made[0].closed, made[0].points = True, made[0].points[:-1]
@@ -658,16 +734,18 @@ def _quays(t, pl, g: _Ground, names, out: Extras) -> list:
     return new
 
 
-def _chained(runs: list, reach: float = 6.0) -> list:
+def _chained(runs: list, free=lambda line: True, reach: float = 6.0) -> list:
     """Quay runs (the water to their right) whose ends all but meet, as one: at the corner where their lines cross, or straight
-    across. (The map draws the shore and a pier each for itself; a gap between two walls would be a heap of sand.)"""
+    across, when ``free(line)`` says that nothing stands there. (The map draws the shore and a pier each for
+    itself; a gap between two walls would be a heap of sand.)"""
     runs = [np.asarray(q, float) for q in runs]
-    k = 0
+    k, no = 0, set()
     while k < len(runs):
         q = runs[k]
         best = None
         for i, p in enumerate(runs):
-            if i != k and (d := math.hypot(*(p[0] - q[-1]))) <= reach and (best is None or d < best[0]):
+            if i != k and (d := math.hypot(*(p[0] - q[-1]))) <= reach and (best is None or d < best[0]) \
+                    and (*q[-1], *p[0]) not in no:
                 best = (d, i)
         if best is None:
             k += 1
@@ -681,6 +759,9 @@ def _chained(runs: list, reach: float = 6.0) -> list:
             c = q[-1] + a * ((w[0] * b[1] - w[1] * b[0]) / den)
             if math.hypot(*(c - q[-1])) < reach and math.hypot(*(c - p[0])) < reach:
                 mid = [c]
+        if best[0] > 0.05 and not free(np.vstack([q[-1:], *[m[None] for m in mid], p[:1]])):
+            no.add((*q[-1], *p[0]))
+            continue
         one = np.vstack([q[:-1], *[m[None] for m in mid], p[1:]] if mid else [q, p[1:] if best[0] <= 0.05 else p])
         if min(best[1], k) == best[1]:
             runs[best[1]] = one
@@ -712,6 +793,7 @@ def _quay_runs(t, g, raw, q, told: bool, done, body: float):
     x, y, nx, ny = _sides(q, s, at)
     far = max(2.5, 1.6 * t.step)
     kind = {}
+    hard = {}                                                  # where something stands: such a gap is never closed
     for name, sg in (("left", 1.0), ("right", -1.0)):
         w = g.on("wet", x + sg * nx * far, y + sg * ny * far)
         lx, ly = x - sg * nx * far, y - sg * ny * far
@@ -723,9 +805,8 @@ def _quay_runs(t, g, raw, q, told: bool, done, body: float):
                 j, i = g.g.cell(x - sg * nx * k, y - sg * ny * k)
                 paved |= raw.works[j, i] | raw.quay[j, i]
             ok &= paved
-        for k in np.arange(0.5, body + 0.6, 1.0):              # the wall itself
-            a, b = x - sg * nx * k, y - sg * ny * k
-            ok &= (g.at("street", a, b) > 0.3) & (g.at("rail", a, b) > 0.2) & ~g.on("house", a, b) & ~g.on("busy", a, b)
+        hard[name] = ~_wall_room(g, x, y, sg * nx, sg * ny, body)
+        ok &= ~hard[name]
         ok &= g.inside(x, y, 1.0)
         for p in done:                                          # (a line the map has twice: once)
             lo, hi = p.min(0) - 3, p.max(0) + 3
@@ -734,7 +815,7 @@ def _quay_runs(t, g, raw, q, told: bool, done, body: float):
                 ok[near] &= X._to_line(x[near], y[near], p.tolist(), 3.0) > 2.0
         kind[name] = ok
     for name, ok in kind.items():
-        ok = _closed(ok, 3)
+        ok = _closed(ok, 3, hard[name])
         for a, b in _runs(ok):
             if s[b] - s[a] + 1.0 < QUAY_LEAST:
                 continue
@@ -747,11 +828,20 @@ def _runs(m) -> list:
     return [(int(a), int(b) - 1) for a, b in zip(np.nonzero(e == 1)[0], np.nonzero(e == -1)[0])]
 
 
-def _closed(m, n: int):
-    """Gaps of up to ``n`` samples filled (a corner, a drawing slip)."""
+def _wall_room(g, x, y, nx, ny, body: float):
+    """Per place: is the strip of the wall (the water towards ``nx, ny``) free of streets, rails, houses, other pieces?"""
+    ok = np.ones(np.shape(x), bool)
+    for k in np.arange(0.0, body + 0.6, 0.5):
+        a, b = x - nx * k, y - ny * k
+        ok &= (g.at("street", a, b) > 0.3) & (g.at("rail", a, b) > 0.2) & ~g.on("house", a, b) & ~g.on("busy", a, b)
+    return ok
+
+
+def _closed(m, n: int, never):
+    """Gaps of up to ``n`` samples filled (a corner, a drawing slip) where nothing of ``never`` lies in them."""
     m = m.copy()
     for a, b in _runs(~m):
-        if a > 0 and b < len(m) - 1 and b - a + 1 <= n:
+        if a > 0 and b < len(m) - 1 and b - a + 1 <= n and not never[a:b + 1].any():
             m[a:b + 1] = True
     return m
 
@@ -795,14 +885,21 @@ def _quay_pieces(t, g, p, side: str, body: float):
     level = float(np.nanmedian(lv))
     bed = np.where(w[2], np.asarray(t.height(x + sg * nx * out[2], y + sg * ny * out[2]), float), np.nan)
     deep = level - float(np.nanmedian(bed)) if np.isfinite(bed).any() else 1.5
-    berth = 20.0
-    for k in np.arange(4.0, 21.0, 2.0):                       # (the other bank, a pier: it does not dig there)
-        if not (g.on("wet", x + sg * nx * k, y + sg * ny * k) | ~g.inside(x + sg * nx * k, y + sg * ny * k)).mean() > 0.9:
-            berth = max(1.0, k - 4.0)
-            break
     top = max(float(np.median(land)), level + 0.6)
+    deep = min(max(deep, 1.0), 12.0)
+    room = 99.0                                               # m to the other bank or a pier: nothing is dug away there
+    for k in np.arange(3.0, 60.0, 1.0):
+        a, b = x + sg * nx * k, y + sg * ny * k
+        if (g.on("wet", a, b) | ~g.inside(a, b)).mean() <= 0.95:
+            room = float(k)
+            break
+    # the berth's far side is a slope of ``bank`` m out per metre up: all of it stays in the water
+    deep = min(deep, (room - 2.5) / A.Quay.bank - (top - level))
+    if deep < 0.4:
+        return                                                # (a ditch: today's bank)
+    berth = float(np.clip(room - 1.5 - A.Quay.bank * (top - level + deep), 1.0, 20.0))
     st = A.Quay(points=tuple(map(tuple, p.tolist())), water=side, top=round(top, 3), level=round(level, 3),
-                depth=round(top - level + min(max(deep, 1.0), 12.0), 3), berth=berth, apron=3.0,
+                depth=round(top - level + deep, 3), berth=berth, apron=3.0,
                 bollards=20.0 if top - level < 6 else 25.0, fenders=10.0 if deep > 1.8 else 0.0, ladders=30.0,
                 kerb=0.2 if deep > 1.8 else 0.0)
     try:
@@ -862,7 +959,7 @@ def _fences(t, pl, g: _Ground, names, out: Extras) -> list:
                 st = A.Fence(points=pts, style=style, height=h, gates=gates, id=names(word)) if style in A.FENCES else \
                     X.Barrier(points=pts, style=style, height=h, width=wide, gates=gates, id=names(word))
                 if _made(st, out.fences, new):
-                    g.take([part], max(thick, 0.4))
+                    g.take([part], max(thick, 0.55 + 0.45 * t.step))    # (no point of the grid may miss it)
     return new
 
 
@@ -880,7 +977,7 @@ def _open_at(g: _Ground, q, clear: float, out: Extras):
     s = np.unique(np.concatenate([np.arange(0.0, at[-1], 0.25), [at[-1]]]))
     x, y = np.interp(s, at, q[:, 0]), np.interp(s, at, q[:, 1])
     way = (g.at("street", x, y) < clear) | (g.at("path", x, y) < clear)
-    no = (g.at("rail", x, y) < clear) | g.on("house", x, y) | (g.at("wall", x, y) < min(clear, 0.35)) | g.on("wet", x, y) \
+    no = (g.at("rail", x, y) < clear) | g.on("house", x, y) | (g.at("wall", x, y) < max(clear - 0.2, 0.35)) | g.on("wet", x, y) \
         | g.on("busy", x, y)
     parts: list = []                                           # [s0, s1, [(middle, width)]]
     bad = way | no
@@ -897,19 +994,24 @@ def _open_at(g: _Ground, q, clear: float, out: Extras):
                 last[1] = s1
                 continue
         parts.append([s0, s1, []])
-    for s0, s1, gates in parts:
+    while parts:
+        s0, s1, gates = parts.pop(0)
         if s1 - s0 < 1.0:
             continue
         part = _cut(q, at, s0, s1)
         n = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(part, axis=0).T))])
         got = []
-        for m, w in gates:
-            m -= s0
-            i = int(np.clip(np.searchsorted(n, m, side="right") - 1, 0, len(n) - 2))
-            if m - w / 2 < n[i] or m + w / 2 > n[i + 1]:
-                continue
-            got.append((round(float(m), 4), round(float(w), 4), *_leaves(g, part, n, m, w, i)))
-        yield part, tuple(got)
+        for k, (m, w) in enumerate(gates):
+            v = m - s0
+            i = int(np.clip(np.searchsorted(n, v, side="right") - 1, 0, len(n) - 2))
+            fits = v - w / 2 > n[i] + 0.01 and v + w / 2 < n[i + 1] - 0.01
+            how = _leaves(g, part, n, v, w, i) if fits else None
+            if how is None:                                    # no gate can stand open there: the fence has a gap
+                parts[:0] = [[s0, m - w / 2, gates[:k]], [m + w / 2, s1, gates[k + 1:]]]
+                break
+            got.append((round(float(v), 4), round(float(w), 4), *how))
+        else:
+            yield part, tuple(got)
 
 
 def _gate_fits(at, a: float, b: float) -> bool:
@@ -917,18 +1019,24 @@ def _gate_fits(at, a: float, b: float) -> bool:
     return a - 0.2 >= at[i] and b + 0.2 <= at[i + 1]
 
 
-def _leaves(g: _Ground, p, at, m: float, w: float, i: int) -> tuple:
-    """How a gate stands open without reaching into the way through it: a leaf pushed along the fence, else swung aside."""
+def _leaves(g: _Ground, p, at, m: float, w: float, i: int) -> tuple | None:
+    """How a gate stands open without reaching into the way through it: a leaf pushed along the fence, else swung aside; None:
+    neither has room."""
     d = (p[i + 1] - p[i]) / (at[i + 1] - at[i])
-    if max(at[i + 1] - m - w / 2, m - w / 2 - at[i]) >= w:
-        return "slide", 1.0
+
+    def blocked(x, y) -> bool:
+        return bool((g.at("street", x, y) < 0.05).any() or (g.at("path", x, y) < 0.05).any() or g.on("house", x, y).any())
+    after, before = at[i + 1] - m - w / 2, m - w / 2 - at[i]
+    if max(after, before) >= w + 0.05:                         # (``area_shapes.gate`` pushes it to where the fence is longer)
+        v = m + (w if after >= before else -w) + np.linspace(-w / 2 - 0.1, w / 2 + 0.1, max(8, int(w / 0.3))) - at[i]
+        if not blocked(p[i][0] + d[0] * v + d[1] * 0.12, p[i][1] + d[1] * v - d[0] * 0.12):
+            return "slide", 1.0                                # (not into the next gate's way)
     n = 2 if w > 3.0 else 1
     long = np.linspace(0.0, w / n, 8)
     for v in (m - w / 2, m + w / 2)[:n]:
         c = p[i] + d * (v - at[i])
-        x, y = c[0] - d[1] * long, c[1] + d[0] * long
-        if (g.at("street", x, y) < 0.05).any() or (g.at("path", x, y) < 0.05).any() or g.on("house", x, y).any():
-            return "swing", 0.0
+        if blocked(c[0] - d[1] * long, c[1] + d[0] * long):
+            return None
     return "swing", 1.0
 
 
@@ -980,6 +1088,20 @@ def _gardens(t, pl, g: _Ground, names, out: Extras) -> list:
                 e = np.array(e)
                 g.edges = np.minimum(g.edges, P.near(g.g, e[:-1], e[1:], 3.0)) if len(e) > 1 else g.edges
     return new
+
+
+def _apart(g: _Ground, line) -> list:
+    """A hedge's line without the stretches where a neighbour's stands already."""
+    q = np.array(line, float)
+    if len(q) < 2:
+        return []
+    at = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(q, axis=0).T))])
+    s = np.arange(0.0, at[-1] + 0.25, 0.25).clip(0.0, at[-1])
+    free = g.at("edges", np.interp(s, at, q[:, 0]), np.interp(s, at, q[:, 1])) >= 0.85
+    if free.all():
+        return [line]
+    return [[(round(float(x), 3), round(float(y), 3)) for x, y in _cut(q, at, float(s[a]), float(s[b]))]
+            for a, b in _runs(free) if s[b] - s[a] >= 1.0]
 
 
 def _one_garden(t, g: _Ground, h, c, street):
@@ -1041,10 +1163,22 @@ def _one_garden(t, g: _Ground, h, c, street):
             rows.append([at(front, sg * (hr + 1.1)), at(front, b)])
         else:
             rows.append([at(front if wide else -hf - 0.1, b)])
-    line = [*rows[0], at(-back, L_), at(-back, R_), *rows[1][::-1]]
+    b_ = np.linspace(L_, R_, 12)
+    q = mid[None] - f[None] * back + r[None] * b_[:, None]
+    if (g.at("edges", q[:, 0], q[:, 1]) < 1.6).mean() > 0.6:         # (back to back with another garden: its hedge does for both)
+        lines = [[*row, at(-back + 0.6, b)] for row, b in ((rows[0], L_), (rows[1], R_)) if row]
+    else:
+        lines = [[*rows[0], at(-back, L_), at(-back, R_), *rows[1][::-1]]]
     style = "hedge" if block[0] < 0.5 else "wood" if block[0] < 0.8 else "none"
     if pick[1] < 0.2:
         style = "wood" if style == "hedge" else "hedge"
+    lines = [part for e in lines for part in _apart(g, e)]
+    for e in lines if style != "none" else ():
+        e = np.array(e)
+        n = np.linspace(0.0, 1.0, 12)[:, None, None]
+        e = (e[:-1][None] * (1 - n) + e[1:][None] * n).reshape(-1, 2)
+        if (g.at("street", e[:, 0], e[:, 1]) < 0.5).any():
+            return None
     high = 1.2 + 0.6 * pick[2] if style == "hedge" else 1.0 + 0.8 * round(pick[2])
     # the path: from the front door straight to the pavement
     off = float((0.0, 0.3, -0.3)[int(pick[3] * 3)]) * hr
@@ -1070,5 +1204,5 @@ def _one_garden(t, g: _Ground, h, c, street):
         sg = 1.0 if pick[7] < 0.5 else -1.0
         b = (R_ - w / 2 - 0.7) if sg > 0 else (L_ + w / 2 + 0.7)
         shed = (*at(-back + dp / 2 + 0.7, b), round(math.degrees(math.atan2(-r[1], -r[0])), 3), round(w, 2), round(dp, 2))
-    return X.Garden(outline=ring, edges=(tuple(line),) if style != "none" else (), style=style, height=round(high, 2), path=path,
+    return X.Garden(outline=ring, edges=tuple(map(tuple, lines)) if style != "none" else (), style=style, height=round(high, 2), path=path,
                     shed=shed, door=door)
