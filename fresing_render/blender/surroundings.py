@@ -731,10 +731,13 @@ def _model_box(scene) -> tuple[np.ndarray, np.ndarray]:
     memo: dict = {}
     own = [ob for ob in parts if not _is_crane(build.model_root_of(ob, memo))]
     parts = own or parts
+    from . import maker_far
+    far = maker_far.door_box(scene)                       # task 0820c: the doors of buildings that are one object count
     if not parts:
         scene.fresing.bounds_valid = False
-        return logic.cached_bounds(scene)
-    return _box_on_lowest(parts)
+        return logic.cached_bounds(scene) if far is None else far
+    mn, mx = _box_on_lowest(parts)
+    return (mn, mx) if far is None else (np.minimum(mn, far[0]), np.maximum(mx, far[1]))
 
 
 LOW_TOL = 1e-5             # m: a box this close to its part's lowest point is taken for it

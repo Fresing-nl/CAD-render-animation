@@ -53,6 +53,13 @@ bottom then says "The animation was taken off: Build & play again".
 Backspace takes the last one back. It lies on the ground with a light slope and meets the apron or wall it runs up to.
 Pick **Concrete**, **Asphalt** or **Gravel** under the list; **Fit to the ground** fits it again.
 
+<a id="many-buildings"></a>
+**Many buildings.** From eight buildings on, one that nobody stands in is a single object with its doors drawn in place, so the
+view, a change and saving stay quick with 200 halls. It looks the same, and you pick, move and change it the same way. Put a
+machine or a crane in it and it is made of single parts again, its doors on their joints. To let the doors of an empty building
+open, pick it on the **Workshop** tab and press **Open the doors**. **Rebuild all** makes empty buildings single objects again;
+one whose doors you use in a lead motion or an animation, or that has a material of your own on it, stays in parts.
+
 A picture needs no extra step: buildings and yards are in it like everything else.
 
 <a id="car-parks"></a>

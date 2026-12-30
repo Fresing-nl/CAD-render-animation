@@ -50,7 +50,7 @@ DIRT = (0.30, 0.27, 0.23)    # the shared weathering's dirt colour (maker_looks.
 
 def _seed(t):
     """0 … 1, one draw per object (each wall is an object of its own): two walls never share their panels' shades."""
-    return t.n("ShaderNodeObjectInfo").outputs["Random"]
+    return t.obj_random()
 
 
 def _cell(t, a, b):

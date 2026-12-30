@@ -302,8 +302,17 @@ class _Room:
         return (u * fr.ux + v * fr.vx, u * fr.uy + v * fr.vy, z)
 
 
+def _room(T, sh) -> _Room:
+    """The room's roof as this module sees it, worked out once per ``_Topo`` (task 0820c: every lamp of a room asked for
+    one of its own – two thirds of the time a site of 200 halls took to say which parts it has)."""
+    kept = T.__dict__.setdefault("_steel_rooms", {})
+    if id(sh) not in kept:
+        kept[id(sh)] = _Room(T, sh)
+    return kept[id(sh)]
+
+
 def _rooms(T) -> list:
-    return [_Room(T, sh) for sh in T.shapes if sh.r.roof != "open" and getattr(sh.r, "steel", "none") in
+    return [_room(T, sh) for sh in T.shapes if sh.r.roof != "open" and getattr(sh.r, "steel", "none") in
             W.STEELS[1:]]
 
 
@@ -634,7 +643,7 @@ def corner_columns(T, sh) -> list:
     at = _inner_corners(T, sh)
     if not at:
         return []
-    R, fr = _Room(T, sh), sh.frame
+    R, fr = _room(T, sh), sh.frame
     h, b, _tw, _tf = W._section(sh.r.column_section, sh.r.eaves)
     there = [(x, y) for x, y, _z in W._column_points(T, sh)] + [(c.x, c.y) for c in T.columns]
     out = []
@@ -794,7 +803,7 @@ def check(ws, T) -> list:
 
 def seat(T, sh, wide: float):
     """(x, y) -> the height a column ``wide`` across the room reaches under the room's roof beams (task 0820a)."""
-    R = _Room(T, sh)
+    R = _room(T, sh)
     fr = sh.frame
 
     def low(x, y):
@@ -807,7 +816,7 @@ def ceiling_at(T, sh, v: float, u: float | None = None) -> float | None:
     """The lowest steel under the roof at v across room ``sh``, or None when the room has no steel."""
     if sh.r.roof == "open" or getattr(sh.r, "steel", "none") not in W.STEELS[1:]:
         return None
-    return _Room(T, sh).ceiling(v, u)
+    return _room(T, sh).ceiling(v, u)
 
 
 def ceiling(ws, rid: str, x: float, y: float) -> float:
@@ -831,7 +840,7 @@ def lowest(ws, rid: str, v0: float, v1: float) -> float:
     if sh.r.roof == "open":
         return sh.r.eaves
     if getattr(sh.r, "steel", "none") in W.STEELS[1:]:
-        R = _Room(T, sh)
+        R = _room(T, sh)
         return min(R.ceiling(v) for v in vs + R.sags(lo, hi))
     u = min(fr.umin + W._wall_gap(T, sh), (fr.umin + fr.umax) / 2)            # a hipped roof: at the room's ends
     return min(fr.under_uv(u, v) for v in vs)

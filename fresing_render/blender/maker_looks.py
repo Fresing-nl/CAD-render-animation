@@ -89,6 +89,7 @@ class T:
         self.x = -1600
         self._uv = None
         self._obj = None
+        self.of_door = False          # task 0820c: a look doors wear – they had places of their own
 
     def n(self, kind, **inputs):
         node = self.nt.nodes.new(kind)
@@ -121,21 +122,41 @@ class T:
         return self._uv
 
     def obj(self):
-        self.uv()
-        return self._obj
+        """The Object coordinate; on a building that is one object (task 0820c) what each part's own object had."""
+        if getattr(self, "_own_obj", None) is None:
+            self.uv()
+            self._own_obj = self._kept("fr_ws_obj", self._obj) if self.of_door else self._obj
+        return self._own_obj
+
+    def _joined(self):
+        """(1 on a building that is one object, else 0; its part's Random) – written on its faces (``maker_far``)."""
+        if getattr(self, "_far", None) is None:
+            a = self.n("ShaderNodeAttribute", _attribute_type="GEOMETRY", _attribute_name="fr_ws_rnd").outputs["Fac"]
+            self._far = (self.m("GREATER_THAN", a, 0.5), self.m("SUBTRACT", a, 1.0))
+        return self._far
+
+    def _kept(self, name, live):
+        """The vector ``name`` where a joined building's points hold it, else ``live``."""
+        a = self.n("ShaderNodeAttribute", _attribute_type="GEOMETRY", _attribute_name=name)
+        node = self.n("ShaderNodeMix", _data_type="VECTOR")
+        for i, v in ((0, a.outputs["Alpha"]), (4, live), (5, a.outputs["Vector"])):
+            self.put(node.inputs[i], v)
+        return node.outputs[1]
 
     def generated(self):
         """(x, y, z) of the Generated coordinate: 0 … 1 across the object's own box (task 0621f: a wall's top and ends)."""
         if getattr(self, "_gen", None) is None:
             tc = self.n("ShaderNodeTexCoord")
-            sep = self.n("ShaderNodeSeparateXYZ", Vector=tc.outputs["Generated"])
+            sep = self.n("ShaderNodeSeparateXYZ", Vector=self._kept("fr_ws_gen", tc.outputs["Generated"]))
             self._gen = (sep.outputs["X"], sep.outputs["Y"], sep.outputs["Z"])
         return self._gen
 
     def obj_random(self):
         """0 … 1, one value per object (Object Info's Random; task 0621f: each wall streaks at other places)."""
         if getattr(self, "_orand", None) is None:
-            self._orand = self.n("ShaderNodeObjectInfo").outputs["Random"]
+            far, kept = self._joined()
+            live = self.n("ShaderNodeObjectInfo").outputs["Random"]
+            self._orand = self.m("ADD", self.m("MULTIPLY", live, self.m("SUBTRACT", 1.0, far)), self.m("MULTIPLY", kept, far))
         return self._orand
 
     def vec(self, x, y, z=0.0):
@@ -301,6 +322,7 @@ def material(res: "WL.Resolved", age: str = "used", plain: bool = False):
         return mat
     mat = bpy.data.materials.new(name)
     t = T(mat)
+    t.of_door = res.kind in ("leaf", "hardware")
     if plain and res.kind not in LIGHT_KINDS:
         t.out(t.bsdf(lin(W.KIND_COLOUR[res.kind]), 0.5))
     else:
@@ -438,6 +460,20 @@ def apply(ob, part_name: str, part: "W.Part", ctx: "WL.Context", age: str = "use
     return bool(new)
 
 
+def of_face(ctx: "WL.Context", part_name: str, kind: str, choice: str, age: str, door: bool = False):
+    """Task 0820c: the material a face of ``part_name`` ends up with – ``apply``'s, for a ``door`` ``dress``' – in one go."""
+    if not door and part_name.startswith(("yard ", "apron ")):
+        return material(WL.outside(kind, choice), age)
+    if kind not in W.KIND_INDEX or not ours(choice):
+        from . import maker_workshop as MW
+        return MW._look_for(kind, choice)
+    if door:
+        own = ctx.own_of(part_name)
+        return material(WL.dress(WL.resolve(kind, choice), own, choice), own.get("age") or age)
+    r = ctx.face(part_name, kind, choice)
+    return material(r, r.age or age)
+
+
 def door_pieces(scene) -> list:
     """Task 0725: the mesh objects of the workshop's doors (``maker_doors``: models of their own – leaves, frames,
     slats, curtains), found through the doors' own collection."""
@@ -543,15 +579,17 @@ def _after(scene, ws, names) -> None:
     if ws is not None:
         doors_follow(scene, ws.weather if ws.weather in AGE else "used", ctx)
     obs = MW.objects(scene)
-    names = set(names) & set(obs)
+    names = {n for n in set(names) & set(obs) if not n.startswith("building ")}    # (one object: dressed as it is written)
     if not names or ws is None:
         return
-    parts = W.parts(ws, detail=MW.detail(scene), only=names)
+    built = MW.BUILT[0] or {}                             # task 0820c: just made, not worked out a second time
+    parts = built if names <= set(built) else W.parts(ws, detail=MW.detail(scene), only=names)
     t1 = time.perf_counter()
     age = ws.weather if ws.weather in AGE else "used"
     added = 0
     for name, part in parts.items():
-        added += apply(obs[name], name, part, ctx, age)
+        if name in names:
+            added += apply(obs[name], name, part, ctx, age)
     TIMES.clear()
     TIMES.update(parts=t1 - t0, looks=time.perf_counter() - t1, objects=len(parts), slots_added=added)
 
@@ -559,8 +597,10 @@ def _after(scene, ws, names) -> None:
 def restyle(scene) -> None:
     """Every part of the workshop gets its looks again (after a change of the weather; no mesh is made again)."""
     from . import maker_workshop as MW
+    from . import maker_far
     ws = MW.get(scene)
     if ws is not None:
+        maker_far.restyled(scene, ws)
         after(scene, ws, set(MW.objects(scene)))
 
 

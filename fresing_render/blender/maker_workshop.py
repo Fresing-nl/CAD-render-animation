@@ -44,6 +44,7 @@ import numpy as np
 from bpy.app.handlers import persistent
 
 from ..core import workshop as W
+from ..core import workshop_far as F
 
 COLLECTION = "FR workshop"
 LAMP_LIGHT = "FR ws lamp light"     # the collection holding the one light the lamps instance (not in the scene)
@@ -61,7 +62,9 @@ LEAF_HOOKS: list = []               # 0622: [obj with claims / make / update / r
 AFTER: list = []                    # 0623: [fn(scene, ws, names)] – ws None: the workshop was removed
 PROBLEMS: list = []                 # 0622a: [fn(ws) -> [core.workshop.Problem]] – added to ``checked``
 
-_CACHE: dict = {"text": None, "ws": None, "error": "", "checked": None}
+_CACHE: dict = {"text": None, "ws": None, "error": "", "checked": None, "site": None, "lamps": None}
+CHANGE: list = [None]               # task 0820c: the ``core/workshop_far.Change`` under way (None: all is looked at) …
+BUILT: list = [None]                # … and the parts just made ({part name: Part}), for the hooks in ``AFTER``
 TIMES: dict = {}                    # the last build's / rebuild's times (s) and counts – tests and the PC check read them
 SLOTS_CHANGED = [0]                 # meshes whose material slots had to change (each costs a relations rebuild)
 
@@ -109,7 +112,7 @@ def get(scene) -> W.Workshop | None:
         return None
     if _CACHE["text"] != text:
         ws, why = _read(text)
-        _CACHE.update(text=text, ws=ws, error=why, checked=None)
+        _CACHE.update(text=text, ws=ws, error=why, checked=None, site=None, lamps=None)
     return _CACHE["ws"]
 
 
@@ -119,13 +122,21 @@ def error(scene) -> str:
     return _CACHE["error"] if has_workshop(scene) else ""
 
 
+def site(scene) -> F.Site:
+    """The stored workshop's pieces (``core/workshop_far``), worked out once per change."""
+    ws = get(scene)
+    if _CACHE["site"] is None or _CACHE["site"].ws is not ws:
+        _CACHE["site"] = F.Site(ws)
+    return _CACHE["site"]
+
+
 def put(scene, ws: W.Workshop) -> None:
     """Store the settings (one JSON text: the project's only saved workshop data)."""
     text = json.dumps(W.to_data(ws), separators=(",", ":"), sort_keys=True)
     st = state(scene)
     if st.workshop != text:
         st.workshop = text
-    _CACHE.update(text=text, ws=ws, error="", checked=None)
+    _CACHE.update(text=text, ws=ws, error="", checked=None, site=None, lamps=None)
 
 
 def copy(scene) -> W.Workshop:
@@ -135,12 +146,12 @@ def copy(scene) -> W.Workshop:
     if ws is None:
         raise WorkshopError(error(scene) or "There is no workshop in this project yet: draw its walls or make one "
                                             "on the Simple page first.")
-    return W.from_data(W.to_data(ws))
+    return W.from_data(W.to_data(ws)) if len(ws.rooms) < F.MANY else W.duplicate(ws)
 
 
 def forget() -> None:
     """Drop what is kept between calls (a project was opened)."""
-    _CACHE.update(text=None, ws=None, error="", checked=None)
+    _CACHE.update(text=None, ws=None, error="", checked=None, site=None, lamps=None)
 
 
 @persistent
@@ -187,14 +198,18 @@ def checked(scene) -> list:
     if ws is None:
         return []
     if _CACHE["checked"] is None:
-        found = list(W.check(ws))
-        for fn in PROBLEMS:
-            try:
-                found += list(fn(ws))
-            except Exception as e:  # noqa: BLE001 – a hook's fault never hides the workshop's own problems
-                print(f"Fresing: workshop problems of {getattr(fn, '__module__', fn)} left out: {e}")
-        _CACHE["checked"] = found
+        _CACHE["checked"] = _check(ws)
     return _CACHE["checked"]
+
+
+def _check(ws) -> list:
+    found = list(W.check(ws))
+    for fn in PROBLEMS:
+        try:
+            found += list(fn(ws))
+        except Exception as e:  # noqa: BLE001 – a hook's fault never hides the workshop's own problems
+            print(f"Fresing: workshop problems of {getattr(fn, '__module__', fn)} left out: {e}")
+    return found
 
 
 def problems(scene) -> list:
@@ -494,12 +509,12 @@ def _new_object(coll, name: str, part: W.Part):
     return ob
 
 
-def _claims(ws: W.Workshop | None) -> dict:
-    """{opening id: the hook that claims it} (0622 makes those leaves itself)."""
+def _claims(ws: W.Workshop | None, openings=None) -> dict:
+    """{opening id: the hook that claims it} (0622 makes those leaves itself). ``openings``: only these."""
     out = {}
     if ws is None or not LEAF_HOOKS:
         return out
-    for o in ws.openings:
+    for o in ws.openings if openings is None else openings:
         for h in LEAF_HOOKS:
             try:
                 if h.claims(ws, o):
@@ -577,59 +592,144 @@ def build(scene, problems: list | None = None, was_claims: dict | None = None) -
     claims = _claims(ws)
     for name in _leaf_names(claims):
         built.pop(name, None)
+    from . import maker_far                           # task 0820c: buildings nobody stands in are one object each
+    st = site(scene)
+    far = maker_far.choose(scene, st, whole=True)
+    stay = {maker_far.name_of(st.pieces[k]) for k in far} | {n for n in built if st.owner(n) not in far} if far else set(built)
+    for k in far:
+        for o in st.pieces[k].openings:
+            claims.pop(o.id, None)
     t1 = time.perf_counter()
     _copies_out(scene)
     have = objects(scene)
-    for name in set(have) - set(built):
+    for name in set(have) - stay:
         _drop(have.pop(name))
     for ob in have.values():                          # task 0700 (0666 A 8): a part moved by hand goes back
         _put_back(ob)
+    n_far = maker_far.put(scene, ws, st, far, built, have)
     made, changed = _put_parts(scene, built, have)
+    made, changed = made + n_far[0], changed + n_far[1]
     t2 = time.perf_counter()
     n_lamps = lamps(scene, ws)
     t3 = time.perf_counter()
     _hooks_after(scene, ws, was_claims or {}, claims, None)
-    for fn in AFTER:
-        fn(scene, ws, set(built))
+    _after(scene, ws, set(built) | n_far[2], built)
     TIMES.clear()
     TIMES.update(build_geometry=t1 - t0, build_meshes=t2 - t1, build_lamps=t3 - t2, parts=len(built), made=made,
                  changed=changed, lamps=n_lamps, problems=list(probs))
     return built
 
 
-def rebuild(scene, ws: W.Workshop, names: set, was_names: set | None = None) -> dict:
+def _after(scene, ws, names: set, built: dict, change=None) -> None:
+    CHANGE[0], BUILT[0] = change, built
+    try:
+        for fn in AFTER:
+            fn(scene, ws, names)
+    finally:
+        CHANGE[0] = BUILT[0] = None
+
+
+def _short(scene, now: F.Site, names) -> F.Change | None:
+    """The change from the stored workshop to ``now`` worked out on the buildings it touched (task 0820c), or None: the
+    long way (few buildings, or something the whole site shares)."""
+    if not has_workshop(scene) or get(scene) is None:
+        return None
+    was = site(scene)
+    if not was.many:
+        return None
+    ch = F.change(was, now, detail=detail(scene), extra=names)
+    if ch is None or set(names) - ch.here - ch.here_was - set(F.SHARED) - {n for n in names if n.startswith("yard ")}:
+        return None
+    ch.names |= set(names) & ch.here
+    ch.shared |= {n for n in names if n in F.SHARED}
+    return ch
+
+
+def rebuild(scene, ws: W.Workshop, names: set, was_names: set | None = None, change: F.Change | None = None,
+            apart=()) -> dict:
     """Store ``ws`` and remake only ``names`` (from ``core/workshop.changes``); parts that are new by the change are
     made, parts that are gone are taken away (``was_names`` = ``part_names`` before the change; without it the
-    objects there are compared)."""
+    objects there are compared). ``change``: what ``core/workshop_far.change`` found (a site of many buildings: only the
+    buildings touched are looked at; worked out here when the caller did not). ``apart``: rooms whose building – one object
+    until now (``maker_far``) – goes apart."""
+    from . import maker_far
     t0 = time.perf_counter()
     before = get(scene)
-    was_claims = _claims(before)
+    ch = change
+    if ch is None and not apart and before is not None and before is not ws and len(ws.rooms) >= F.MANY:
+        ch = _short(scene, F.Site(ws), names)
+    was_site = site(scene) if before is not None else None
+    was_checked = _CACHE["checked"]
+    was_lamps = _CACHE["lamps"]
+    had = maker_far.joined(scene)
+    was_still = maker_far.still(scene) if had else set()
     put(scene, ws)
+    if ch is not None:
+        _CACHE["site"] = ch.now
+    st = site(scene)
+    far = maker_far.choose(scene, st, False, was_site, apart) if had or st.many else set()
+    if ch is not None and any(st.of.get(("rooms", r)) not in far | ch.mine for r in had if ("rooms", r) in st.of):
+        ch = None                                     # another building goes apart too (a machine came into it): all of it
+    was_claims = _claims(before, _openings(ch.was, ch.mine_was) if ch else None)
     det = detail(scene)
-    claims = _claims(ws)
-    now = set(W.part_names(ws, detail=det)) - _leaf_names(claims)
+    claims = _claims(ws, _openings(ch.now, ch.mine) if ch else None)
+    leaves = _leaf_names(claims)
+    here = set(ch.here if ch else W.part_names(ws, detail=det)) - leaves
+    for k in far:
+        for o in st.pieces[k].openings:
+            claims.pop(o.id, None)
+    for oid in was_still:
+        was_claims.pop(oid, None)
     _copies_out(scene)
     have = objects(scene)
-    names = set(names) & now
-    names |= now - (set(was_names) if was_names is not None else set(have))
+    home = {n: st.owner(n) for n in here} if far else {}
+    now = {n for n in here if home.get(n) not in far} if far else here          # the parts that are objects of their own
+    names = set(ch.names | ch.new if ch else names) & here
+    names |= now - (set(was_names) if was_names is not None and not had and ch is None else set(have))
     names |= now - set(have)                          # a part whose object went (by hand): made again
+    again = {home[n] for n in names if home.get(n) in far} | {k for k in set(home.values()) & far
+                                                              if maker_far.name_of(st.pieces[k]) not in have}
+    names |= {n for n in here if home.get(n) in again}
     probs: list = []
-    built = W.parts(ws, detail=det, only=names, problems=probs)
+    if ch is None:
+        built = W.parts(ws, detail=det, only=names, problems=probs)
+    else:
+        built = W.parts(ch.after, detail=det, only=names - ch.shared, problems=probs)
+        if ch.shared:
+            built.update(W.parts(ws, detail=det, only=ch.shared, problems=probs))
+            names |= ch.shared
     t1 = time.perf_counter()
-    for name in set(have) - now:
+    stand = {maker_far.name_of(st.pieces[k]) for k in far}
+    if ch is None:
+        gone = set(have) - now - stand
+    else:
+        rooms = ch.rooms(False)
+        gone = ((ch.here_was | ch.here) - now | {n for r, n in had.items() if r in rooms}) - stand
+    for name in gone & set(have):
         _drop(have.pop(name))
+    n_far = maker_far.put(scene, ws, st, again, built, have)
     made, changed = _put_parts(scene, built, have)
+    made, changed = made + n_far[0], changed + n_far[1]
     t2 = time.perf_counter()
-    if was_names is not None and set(was_names) != now or any(n.startswith(("lamps ", "roof ", "wall "))
-                                                               for n in names):
-        lamps(scene, ws)
-    _hooks_after(scene, ws, was_claims, claims, _touched_openings(names) | _walls_openings(ws, names))
-    for fn in AFTER:
-        fn(scene, ws, set(built))
+    if (ch is not None and (ch.gone or ch.new)) or (was_names is not None and set(was_names) != here) or \
+            any(n.startswith(("lamps ", "roof ", "wall ")) for n in names):
+        lamps(scene, ws, ch, was_lamps)
+    elif ch is not None:
+        _CACHE["lamps"] = was_lamps
+    _hooks_after(scene, ch.after if ch else ws, was_claims, claims, _touched_openings(names) | _walls_openings(ws, names))
+    t3 = time.perf_counter()
+    _after(scene, ws, set(built) | n_far[2], built, ch)
+    if ch is not None and was_checked is not None:
+        _CACHE["checked"] = ch.problems(was_checked, _check)
     TIMES.clear()
-    TIMES.update(rebuild_geometry=t1 - t0, rebuild_meshes=t2 - t1, rebuilt=len(built), made=made, changed=changed,
-                 problems=probs)
+    TIMES.update(rebuild_geometry=t1 - t0, rebuild_meshes=t2 - t1, rebuild_doors=t3 - t2,
+                 rebuild_after=time.perf_counter() - t3, rebuilt=len(built) + n_far[0] + n_far[1], made=made, changed=changed,
+                 problems=probs, short=ch is not None)
     return built
+
+
+def _openings(st: F.Site, keys) -> list:
+    return [o for k in keys for o in st.pieces[k].openings]
 
 
 _IDENTITY = None
@@ -754,14 +854,8 @@ def _lamp_tree():
     g = bpy.data.node_groups.new(LAMP_TREE, "GeometryNodeTree")
     g.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
     g.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
-    n = g.nodes
-    gi, go = n.new("NodeGroupInput"), n.new("NodeGroupOutput")
-    info = n.new("GeometryNodeCollectionInfo")    # lights come along only inside an instanced collection
-    info.name = "light"
-    inst = n.new("GeometryNodeInstanceOnPoints")
-    g.links.new(gi.outputs[0], inst.inputs["Points"])
-    g.links.new(info.outputs[0], inst.inputs["Instance"])
-    g.links.new(inst.outputs[0], go.inputs[0])
+    from . import maker_lamps
+    maker_lamps.tree(g)
     return g
 
 
@@ -779,13 +873,14 @@ def _lamp_light():
 
 def lamp_positions(scene, ws: W.Workshop) -> list:
     """Where the lights hang: just under each lamp of every room (Full detail only)."""
-    pts = []
+    return [p for pts in _lamp_rooms(scene, ws).values() for p in pts]
+
+
+def _lamp_rooms(scene, ws: W.Workshop) -> dict:
+    """{room id: where its lights hang}."""
     if detail(scene) != "full":
-        return pts
-    for info in W.layout(ws):
-        if info.room.lamps != "none":
-            pts += [(p[0], p[1], p[2] - 0.05) for p in W.lamp_points(ws, info.room.id)]
-    return pts
+        return {}
+    return {rid: [(p[0], p[1], p[2] - 0.05) for p in pts] for rid, pts in W.lamps_of(ws).items()}
 
 
 def lamp_lights(scene) -> list:
@@ -871,12 +966,23 @@ def view_from(rv) -> dict:
             "hfov": round(math.degrees(2 * math.atan(t[0])), 3), "vfov": round(math.degrees(2 * math.atan(t[1])), 3)}
 
 
-def lamps(scene, ws: W.Workshop) -> int:
+def lamps(scene, ws: W.Workshop, change=None, had=None) -> int:
     """ONE object for all lamps: a mesh of points (one per lamp, from ``lamp_points``) whose Geometry Nodes put the
     light of "FR ws lamp light" on every point. A change of their number is a change of geometry, never new objects
-    (new / removed objects rebuild Blender's relations: ~1.5 s at 25,000 objects). Returns how many lights."""
+    (new / removed objects rebuild Blender's relations: ~1.5 s at 25,000 objects). Returns how many lights. ``change``
+    with ``had`` (the lamps before it, by room – task 0820c): only the rooms it touched are worked out."""
+    from . import maker_lamps
     coll = collection(scene)
-    pts = lamp_positions(scene, ws)
+    if change is not None and had is not None:
+        rooms = dict(had)
+        for rid in change.rooms(False):
+            rooms.pop(rid, None)
+        new = _lamp_rooms(scene, change.after)
+        rooms.update((rid, new[rid]) for rid in change.rooms() if rid in new)
+    else:
+        rooms = _lamp_rooms(scene, ws)
+    _CACHE["lamps"] = rooms
+    pts = [p for ps in rooms.values() for p in ps]
     ob = lamp_object(scene)
     if ob is None:
         me = bpy.data.meshes.new("FR ws lamps")
@@ -886,11 +992,13 @@ def lamps(scene, ws: W.Workshop) -> int:
         mod = ob.modifiers.new("FR lamps", "NODES")
         mod.node_group = _lamp_tree()
         mod.node_group.nodes["light"].inputs[0].default_value = _lamp_light()
+    maker_lamps.quick_light(_lamp_light())
     me = ob.data
     me.clear_geometry()
     if pts:
         me.vertices.add(len(pts))
         me.vertices.foreach_set("co", np.asarray(pts, np.float32).ravel())
+    maker_lamps.halls(ob, site(scene), rooms)
     me.update()
     return len(pts)
 
@@ -906,15 +1014,22 @@ def _change(scene, edit, extra=(), **which):
         return None
     ws = copy(scene)
     det = detail(scene)
-    was = W.topology(ws)
-    was_names = set(W.part_names(ws, detail=det))
     out = edit(ws)
     kw = dict(which)
     if isinstance(out, tuple) and len(out) == 2 and isinstance(out[1], dict):
         out, more = out
         kw.update(more)
+    levels = _settle(scene, get(scene), ws)               # task 0834c: a building that takes the machine in
+    old = site(scene)
+    ch = F.change(old, F.Site(ws), det, extra, levels, **kw) if old.many else None      # task 0820c
+    if ch is not None:
+        rebuild(scene, ws, ch.names, change=ch)
+        _plan_follows(scene)
+        return out
+    was = W.topology(old.ws)
+    was_names = set(W.part_names(old.ws, detail=det))
     names = W.changes(ws, detail=det, was=was, **kw) | set(extra)
-    for rid in _settle(scene, get(scene), ws):            # task 0834c: a building that takes the machine in
+    for rid in levels:
         names |= W.changes(ws, detail=det, was=was, level=rid)
     rebuild(scene, ws, names, was_names)
     _plan_follows(scene)

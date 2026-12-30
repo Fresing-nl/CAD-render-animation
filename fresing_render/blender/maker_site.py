@@ -39,6 +39,7 @@ TIMES: dict = {}                    # the last sync's / change's times (s) – t
 PENDING = [False]                   # a sync was skipped while a corner was dragged (``maker_cranes.HOLD``)
 _BEFORE: list = []                  # task 0834c: [the buildings a machine stood in when that drag began]
 _KEPT: dict = {"ws": None, "buildings": [], "forms": {}}      # the buildings of the workshop read last (every redraw asks)
+_NEXT: list = [None, []]            # task 0820c: (a workshop about to be stored, its buildings) – ``machine_floor.settle``
 FIT_WORDS: dict = {}                # {building's stamp id: the last Fit's words} – the page's line under the level
 
 
@@ -66,10 +67,11 @@ def buildings(scene) -> list:
         return []
     if _KEPT["ws"] is not ws:
         try:
-            bs = S.buildings(ws)
+            bs = _NEXT[1] if _NEXT[0] is ws else S.buildings(ws)
         except (W.WorkshopError, ValueError, KeyError, ZeroDivisionError):
             bs = []
         _KEPT.update(ws=ws, buildings=bs, forms={}, problems_key=None)
+        _NEXT[:] = [None, []]
     return _KEPT["buildings"]
 
 
@@ -135,13 +137,14 @@ def sync(scene, ws=None) -> dict:
     t0 = time.perf_counter()
     machine, points = set(), _machine_points(scene)
     held = set()
-    for b in S.buildings(ws):
+    kept = (buildings(scene) if ws is MW.get(scene) else None) or S.buildings(ws)     # (task 0820c: worked out once)
+    for b in kept:
         inside = [r.name for r, (x, y) in points if any(W._point_in(q, x, y) for q in b.polys)]
         if inside:
             machine.add(b.id)
             held.update(inside)
     from . import maker_terrain
-    done = S.sync(t, ws, machine, maker_terrain.on_pad(scene, held))
+    done = S.sync(t, ws, machine, maker_terrain.on_pad(scene, held), kept)
     t1 = time.perf_counter()
     if any(done.values()):
         maker_terrain._put_meta(maker_terrain.collection(scene), t)
@@ -169,7 +172,9 @@ def machine_left(scene) -> None:
     if terrain(scene) is None or not MW.has_workshop(scene) or MW.locked(scene):
         return
     try:
-        sync(scene)
+        from . import maker_far
+        if not maker_far.follow(scene):                  # task 0820c: a building that was one object goes apart (its ground
+            sync(scene)                                  # is worked out with it)
     except Exception as e:  # noqa: BLE001 – the machine stands where it was let go
         print(f"Fresing Render: the ground under the buildings was not fitted ({e})")
 
@@ -220,6 +225,8 @@ def machine_placed(scene, moved=None) -> str:
     said = []
     if not _follows_the_machine(MW.get(scene)) and not MW.locked(scene):
         bpy.context.view_layer.update()
+        from . import maker_far
+        maker_far.follow(scene)                       # task 0820c: the building it came into goes apart
         for bid in [b.id for b in buildings(scene)]:
             b = building(scene, bid)
             inside = [r for r in machines_in(scene, b) if r in MF.roots(scene)] if b is not None else []
@@ -457,8 +464,7 @@ def move(scene, bid: str, dx: float, dy: float, turn: float = 0.0, fit_it: bool 
     carried = []
 
     def edit(ws):
-        x = _find(ws, bid)
-        S.move_building(ws, x, dx, dy, turn)
+        S.move_building(ws, b, dx, dy, turn)          # (``ws`` is a copy: ``b`` is what stands in it)
         there = {q.id: q for q in S.buildings(ws)}
         x = there.get(bid)
         lost = [q for q in buildings(scene) if q.id not in there]
@@ -619,6 +625,16 @@ def yard_words(y) -> str:
     return f"slopes {g:.1f} %" if g >= 0.05 else "level"
 
 
+def _near_pairs(rings: list) -> list:
+    """For each building the earlier ones whose box lies on its own."""
+    import numpy as np
+    B = np.array([(min(x for p in r for x, _ in p), min(y for p in r for _, y in p),
+                   max(x for p in r for x, _ in p), max(y for p in r for _, y in p)) if any(r) else (np.inf,) * 2 + (-np.inf,) * 2
+                  for r in rings], float).reshape(-1, 4)
+    return [np.flatnonzero((B[:i, 0] < b[2]) & (B[:i, 2] > b[0]) & (B[:i, 1] < b[3]) & (B[:i, 3] > b[1])).tolist()
+            for i, b in enumerate(B)]
+
+
 def problems(scene) -> list:
     """What is wrong or odd on the site, in plain sentences: the workshop's own problems about its buildings' levels
     and yards, what a building stands on, buildings that stand in each other."""
@@ -639,10 +655,12 @@ def problems(scene) -> list:
                 out.append(p.sentence(MW._show))
     except Exception:  # noqa: BLE001
         pass
+    rings = [[M.outline(p, b.wall_half) for p in b.polys] for b in bs]
+    near = _near_pairs(rings)                         # task 0820c: 200 halls are 20,000 pairs, nearly all far apart
     for i, b in enumerate(bs):
-        mine = [M.outline(p, b.wall_half) for p in b.polys]
-        for o in bs[:i]:
-            if any(M.meet(p, M.outline(q, o.wall_half)) for p in mine for q in o.polys):
+        for j in near[i]:
+            o = bs[j]
+            if any(M.meet(p, q) for p in rings[i] for q in rings[j]):
                 out.append(f"The {b.name} stands on the {o.name}.")
         off = MF.off_floor(scene, b)                  # task 0834c: said, never put right by itself (an older project)
         if off:

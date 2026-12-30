@@ -243,7 +243,9 @@ def settle(scene, was, ws) -> list:
         return []
     out = []
     try:
-        now, before = S.buildings(ws), S.buildings(was) if was is not None else []
+        now = S.buildings(ws)
+        kept = maker_site.buildings(scene) if was is not None and was is maker_site.MW.get(scene) else []
+        before = kept or (S.buildings(was) if was is not None else [])
     except (W.WorkshopError, ValueError, KeyError, ZeroDivisionError):
         return []                                        # (what cannot be read is said by the workshop's own check)
     for b in now:
@@ -261,6 +263,8 @@ def settle(scene, was, ws) -> list:
             continue
         S.set_level(ws, b, max(-S.LEVEL_MOST, min(S.LEVEL_MOST, to)))
         out.append(b.rooms[0])
+    if not out:
+        maker_site._NEXT[:] = [ws, now]                  # (task 0820c: the ground asks for them next)
     return out
 
 

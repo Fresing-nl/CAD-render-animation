@@ -159,6 +159,7 @@ class Building:
 
 def _buildings(T_: W._Topo) -> list:
     out = []
+    docks = any(isinstance(o.more, dict) and o.more.get("dock") for o in T_.openings)              # task 0820a
     for key in sorted(T_.buildings):
         members = T_.buildings[key]
         walls = []
@@ -179,7 +180,7 @@ def _buildings(T_: W._Topo) -> list:
                      sorted(sh.r.id for sh in members), sorted(walls), polys, T_.blevel[key], levels, half,
                      area=sum(_area(p) for p in polys))
         b.doors = _doors(T_, set(walls))
-        if any(isinstance(o.more, dict) and o.more.get("dock") for o in T_.openings):              # task 0820a
+        if docks:
             from . import workshop_outside as O
             b.docks = O.aprons(T_, set(walls))
             mine = {o.id: o for o in T_.openings}
@@ -199,10 +200,20 @@ def building_of(ws: W.Workshop, rid: str) -> Building | None:
     return next((b for b in buildings(ws) if rid in b.rooms), None)
 
 
+def _openings_in(T_: W._Topo, walls: set) -> list:
+    """The openings of these walls, in the workshop's order (task 0820c: each of 200 buildings read the whole site's)."""
+    by = T_.__dict__.get("_by_wall")
+    if by is None:
+        by = T_.__dict__["_by_wall"] = {}
+        for i, o in enumerate(T_.openings):
+            by.setdefault(o.wall, []).append((i, o))
+    return [o for _i, o in sorted((x for w in walls for x in by.get(w, ())), key=lambda x: x[0])]
+
+
 def _doors(T_: W._Topo, walls: set) -> list:
     out = []
-    for o in T_.openings:
-        if o.wall not in walls or o.kind not in W.OPENINGS or o.kind == "window" or o.sill > 0.05:
+    for o in _openings_in(T_, walls):
+        if o.kind not in W.OPENINGS or o.kind == "window" or o.sill > 0.05:
             continue
         mine = T_.of_wall.get(o.wall, ())
         if len(mine) != 1:                            # a curved wall takes no opening (opening_spec refuses it)
@@ -842,15 +853,16 @@ def yard_stamp(y: dict) -> YardStamp:
                      slot=SURFACES.get(s, 4), slab=s in SLAB_SURFACES, id=f"yard {y['id']}")
 
 
-def site_stamps(ws: W.Workshop, step: float = 0.5, machine=(), pad=None, stands=()) -> dict:
+def site_stamps(ws: W.Workshop, step: float = 0.5, machine=(), pad=None, stands=(), known=None) -> dict:
     """{stamp id: stamp} – one ``BuildingStamp`` per building (``bld <id>``), one ``YardStamp`` per yard
     (``yard <id>``). ``machine``: the ids of the buildings the machine stands in (``over_pad``). Task 0834c: a building
     the ``pad`` (the terrain's stamp) reaches lies over it too – the ground is its own under its floor –, but for the
-    places of the machines that stand on that pad (``stands``: rects)."""
+    places of the machines that stand on that pad (``stands``: rects). ``known``: the workshop's ``buildings``, when the
+    caller has them."""
     out = {}
     paved = [(tuple(tuple(map(float, p)) for p in y["points"]), tuple(map(float, y.get("plane", (0.0, 0.0, 0.0)))))
              for y in yards(ws) if y.get("surface", "concrete") in SLAB_SURFACES]
-    for b in buildings(ws):
+    for b in buildings(ws) if known is None else known:
         if b.polys:
             st = building_stamp(b, step, b.id in machine)
             x0, y0, x1, y1 = st.bounds()
@@ -871,10 +883,10 @@ def site_stamps(ws: W.Workshop, step: float = 0.5, machine=(), pad=None, stands=
     return out
 
 
-def sync(t: T.Terrain, ws: W.Workshop, machine=(), stands=()) -> dict:
+def sync(t: T.Terrain, ws: W.Workshop, machine=(), stands=(), known=None) -> dict:
     """Put the workshop's stamps on the terrain: add the new ones, move the changed ones, remove the gone ones –
     nothing else (an unchanged building's ground is not worked out again). Returns {"added", "moved", "removed"}."""
-    want = site_stamps(ws, t.step, machine, next((s for s in t.stamps if s.KIND == "pad"), None), stands)
+    want = site_stamps(ws, t.step, machine, next((s for s in t.stamps if s.KIND == "pad"), None), stands, known)
     have = {s.id: s for s in t.stamps if s.KIND in ("building", "yard")}
     done = {"added": [], "moved": [], "removed": []}
     for sid in sorted(set(have) - set(want)):

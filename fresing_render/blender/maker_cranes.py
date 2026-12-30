@@ -540,12 +540,13 @@ def _largest_door(ws, rid: str):
     if info is None:
         return None
     walls = set(info.walls)
-    best = None
+    best, topo = None, None
     for o in ws.openings:
         if getattr(o, "kind", "") not in DOORS or getattr(o, "wall", None) not in walls:
             continue
         try:
-            spec = W.opening_spec(ws, o.id)
+            topo = topo or W._Topo(ws)
+            spec = W.opening_spec(ws, o.id, topo, o)
         except W.WorkshopError:
             continue
         (cx, cy), (dx, dy) = spec["centre"], spec["along"]

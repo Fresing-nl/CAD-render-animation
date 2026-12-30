@@ -152,7 +152,9 @@ def set_choice(scene, row: str, ident: str, value: str) -> str:
 
 def restyle(scene, ws, names) -> None:
     """Store the settings and re-point the faces of ``names`` (no mesh is made again)."""
+    from . import maker_far
     MW.put(scene, ws)
+    maker_far.restyled(scene, ws, names)                 # task 0820c: buildings that are one object
     names = set(names) & set(MW.objects(scene))
     for fn in MW.AFTER:
         fn(scene, ws, names)
@@ -192,7 +194,7 @@ def set_weather(scene, weather: str) -> None:
     if not WL.forget_ages(ws) and ws.weather == weather:       # task 0820b: a building with an age of its own follows
         return
     ws.weather = weather
-    restyle(scene, ws, set(MW.objects(scene)))
+    restyle(scene, ws, set(W.part_names(ws, detail=MW.detail(scene))))
 
 
 # ------------------------------------------------------------------------------------------------------------- drawing

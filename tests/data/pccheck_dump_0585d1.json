@@ -7788,6 +7788,24 @@
    "code": "b6829c69c29a8784"
   },
   {
+   "id": "heavy.many_buildings",
+   "title": "Big machine: 200 halls on the ground round it",
+   "since": "next",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "A 1 km ground with hills and 200 made-up halls on it (scaled down 12) round the 3,000-part machine: made, one of them changed (its height, a door, moved) three times each, the project saved, the 3D view turned round with and without the halls in a second Fresing Render with a window, and two pictures: all halls from outside, and one hall from inside",
+   "expected": 240,
+   "shows": "Whether a site of many buildings stays quick on this PC: one change (about 0.15 to 0.3 s on the 4-core test machine), how much slower the view turns with 200 halls (the aim: at most 1.2 times), and – first numbers with a graphics card – what a picture of them costs",
+   "not_shown": "Your own buildings; the pictures are plain test pictures with a fixed number of samples",
+   "limit": 0.0,
+   "fn": "heavy_many_buildings",
+   "code": "612a098a21232015"
+  },
+  {
    "id": "heavy.generate",
    "title": "Big machine: a generated workshop round it, Again ten times",
    "since": "0.2.671",
@@ -9592,6 +9610,7 @@
    "heavy.welds",
    "heavy.maker_workshop",
    "heavy.move_building",
+   "heavy.many_buildings",
    "heavy.generate",
    "heavy.float",
    "heavy.maker_crane",
@@ -9750,6 +9769,9 @@
     "heavy.import"
    ],
    "heavy.move_building": [
+    "heavy.import"
+   ],
+   "heavy.many_buildings": [
     "heavy.import"
    ],
    "heavy.generate": [
@@ -10255,6 +10277,7 @@
     "heavy.welds",
     "heavy.maker_workshop",
     "heavy.move_building",
+    "heavy.many_buildings",
     "heavy.generate",
     "heavy.float",
     "heavy.maker_crane",

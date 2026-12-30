@@ -492,7 +492,8 @@ def _missing(scene, ws) -> None:
     A door whose opening no longer opens (or is gone) goes."""
     if ws is None:
         return
-    want = {o.id for o in ws.openings if D.opens(o)}
+    from . import maker_far
+    want = {o.id for o in ws.openings if D.opens(o)} - maker_far.still(scene)      # task 0820c: drawn, not hung
     have = {door[DOOR_TAG] for door in doors(scene)}
     pending = {t[5] for t in PENDING.get(scene.name, ())}
     for oid in sorted(have - want):

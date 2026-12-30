@@ -42,7 +42,7 @@ from ..core import units
 from ..core import workshop as W
 from ..core import workshop_draw as D
 from ..core import workshop_trace as T
-from . import maker_plan, maker_window, maker_workshop
+from . import maker_far, maker_plan, maker_window, maker_workshop
 from . import maker_workshop_draw as DR
 from .ops_maker_plan import _ViewTool
 
@@ -145,12 +145,17 @@ def wall_hit(context, event, area):
     dg = context.evaluated_depsgraph_get()
     best = None
     for name, ob in maker_workshop.objects(context.scene).items():      # the walls only: a few small meshes, never
-        if not name.startswith("wall ") or ob.type != "MESH":           # the whole scene at every mouse move
+        far = name.startswith(maker_far.NAME)                           # the whole scene at every mouse move
+        if not (far or name.startswith("wall ")) or ob.type != "MESH":  # (task 0820c: a building that is one object)
             continue
         inv = ob.matrix_world.inverted_safe()
         lo = inv @ o
         ld = (inv.to_3x3() @ d).normalized()
-        ok, hit, _n, _i = ob.evaluated_get(dg).ray_cast(lo, ld)
+        if far:
+            got = maker_far.ray_to_wall(ob, lo, ld)
+            ok, hit = got is not None, got[0] if got else None
+        else:
+            ok, hit, _n, _i = ob.evaluated_get(dg).ray_cast(lo, ld)
         if ok:
             w = ob.matrix_world @ hit
             dist = (w - o).length

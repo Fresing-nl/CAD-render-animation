@@ -39,6 +39,7 @@ every scene of the project has its own doors.
 **Open the doors** (under the list of openings) makes one lead motion, "Open the doors", that opens every door one
 after the other: drag its slider under **Lead motions** in the top bar, or add it to an animation as a Lead motion step
 and press Build & play. Press it again after adding or changing doors: the same lead motion is made up to date.
+On a site of eight buildings or more, pick the building first ([Many buildings](#many-buildings)).
 A file with "Auto Run Python Scripts" off plays the doors as well.
 
 <a id="workshop-looks"></a>

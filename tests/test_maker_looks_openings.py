@@ -87,7 +87,7 @@ def test_the_sectional_ribs_count_from_each_panels_own_lower_edge():
     pp = [n.inputs[1].default_value for n in _nodes(m, "ShaderNodeMath") if n.operation == "PINGPONG"]
     assert pytest.approx(WL.LOOK["sectional_panels"].numbers["rib"] / 2) in pp
     attrs = [n.attribute_name for n in _nodes(m, "ShaderNodeAttribute") if n.attribute_type == "GEOMETRY"]
-    assert attrs == [MO.SECTION_LOW]
+    assert [a for a in attrs if not a.startswith("fr_ws_")] == [MO.SECTION_LOW]      # (fr_ws_…: a building that is one object)
     # the moving door writes that attribute on its panels' points: each panel's lower edge
     spec = W.opening_spec(W.example(), "o3")
     model = D.model(spec, D.door_of(W.example().opening("o3")))
@@ -103,8 +103,13 @@ def test_a_leafs_pattern_rides_with_the_leaf(lid):
     Only the weathering's building-wide tone (features metres across) may read them."""
     m = ML.material(WL.resolve("leaf", lid))
     for tc in _nodes(m, "ShaderNodeTexCoord"):
-        for link in tc.outputs["Object"].links:
+        links = list(tc.outputs["Object"].links)
+        for link in links:
             n = link.to_node
+            if n.bl_idname == "ShaderNodeMix":           # task 0820c: … or what a drawn door has kept of them
+                assert n.data_type == "VECTOR"
+                links += list(n.outputs[1].links)
+                continue
             assert n.bl_idname == "ShaderNodeTexNoise" and n.inputs["Scale"].default_value <= 0.1, (lid, n.name)
 
 
