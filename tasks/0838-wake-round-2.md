@@ -313,14 +313,15 @@ A first version rendered 1.17 x: the streams stood in a bump's height, which is 
 
 | | without | with |
 | --- | --- | --- |
-| Frame change while playing | 27 – 45 ms | + 8 – 15 ms |
-| … at a render's fineness | 27.6 ms | + 31 ms |
-| Render, 640 x 360, 16 samples | 12.7 – 13.7 s | 12.5 – 13.5 s |
+| Frame change while playing, RIB / crew boat | 28.6 / 37.5 ms | 37.7 / 50.4 ms (+ 9 / + 13) |
+| Render, 640 x 360, 16 samples, RIB / crew boat | 12.4 / 12.6 s | 14.4 / 13.5 s (1.16 x / 1.07 x) |
 
-- At a render's fineness it is over the brief's 20 ms, so the 3D view draws it 16 times coarser; a render always takes the fine one. That is still **more than 1.1 x per frame for a fast boat**; the brief's own limit for the hollow (20 ms) holds. A slow vessel has none of it: no modifier, no object, the same shader as before.
+- At a render's fineness the hollow alone took + 31 ms a frame (measured one step coarser than it is now), over the brief's 20 ms, so the 3D view draws it with 64 times fewer cells; a render always takes the fine one. The first pictures at 2560 px showed saw teeth along the shadow's edge in the hollow: one step finer in renders took them away. That is a fixed second or two a picture, so it weighs less in a large one. **More than 1.1 x for a fast boat**, playing and in a small render; the brief's own limit for the hollow (20 ms) holds. A slow vessel has none of it: no modifier, no object, the same shader as before.
 - Moving Speed: 0.13 – 0.18 s per change on the test boat.
 
 **Both engines:** the real Blender under xvfb draws it in Cycles and in EEVEE (software drawing).
+
+**Pictures** (`tasks/0838/img/d_*.jpg`, sent to the owner on 30 Dec): each boat by day and overcast, from the side and from behind: today at 20 knots, new at 20, new at 30 (today's field stops at 20); both close at 30 knots.
 
 **Sources – not checked.** Trim and wetted length follow Savitsky's method (1964), the hollow's length is of the kind Savitsky & Morabito (2010) give. Both were written **from memory**: the pages could not be opened from here. The results look right for such boats (3 – 5° bow up); the height of the hump, the ridges, the white and the sheets are by eye.
 
