@@ -12,7 +12,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 task 0986 · task/0986-vehicles-keep-links · defa1c788c70e58ccaa07a2de77228983b1e9948 · run 52666708140 · queued 30 Dec 12:33
 task 0958 · task/0958-body-lamps-and-hatches · 0a99d7d69e9321034aa36ca492716b9ec36e7d6c · run 52666529206 · queued 30 Dec 12:34
 task 1013b · task/1013b-round-tanks · 873bf1de2a4f87a5d2769619a393d842ccf3a8d2 · run 52679321060 · queued 30 Dec 12:35
-task 0989 · task/0989-places-three · b2603e8b1e84ebc1594b00bc3af84c693e4d6f12 · run 52667803358 · queued 30 Dec 12:52
+task 0989 · task/0989-places-three · 9d7798b5f7355aacf21d1e52ea4ad1d6cbaa8188 · run 52779227352 · queued 30 Dec 12:52
 task 0987b · task/0987b-queue-keeps-what-was-queued · 252c0848fd6d37da07529bf3d22c3beb939c8d7d · run 52669209052 · queued 30 Dec 12:53
 task 0894f · claude/dreamy-mccarthy-cx5sft · 3f2513446a20403143f2194903b2e7273e8d54ea · run 52747724241 · queued 30 Dec 14:13
 task 0888d · claude/affectionate-franklin-0agikk · b751772689147b4889e1bd15697451e3bdccf553 · run 52752632276 · queued 30 Dec 14:16
