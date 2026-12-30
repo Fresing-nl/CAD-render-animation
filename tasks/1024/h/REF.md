@@ -6,7 +6,7 @@
 2. **Lifting the legs is the wrong pull for digging.** The machine needs a reaction from the soil. Put the feet down, take some displacement off the hull by pushing it up a few decimetres and hold the legs there. Keep much of the hull immersed. A rope pulling the foot up towards the deck cannot do both jobs on its own. [B, W]
 3. **“Forward” needs an arrow.** The published work sequence advances the cut by going *astern*. The bucket on the bed guides the move. Reverse the carriage setup to show bow-first travel. Keep this move separate from a scoop, slew and dump. [B, W]
 
-No backhoe geometry yet. These are constraints for 0890e3, not faults measured on an existing ship. O = opened, S = search result only, W = worked out, G = suggested for the picture. References in brackets are opened unless marked otherwise.
+No backhoe geometry yet. These are constraints for 0890e3. All measured paths refer to the proposal below. O = opened, S = search result only, W = worked out, G = suggested for the picture. References in brackets are opened unless marked otherwise.
 
 - B · [Fleet work method, pp. 1–2](https://boskalis.com/media/mdihkx3q/backhoe_dredger_-_capability_sheet_01.pdf), including the order of transferring support.
 - T · [Vlasblom, chapter 8](https://ocw.tudelft.nl/wp-content/uploads/Reading-8.pdf), front pair, carriage or walking spud and 20–40 s cycle range.
@@ -21,7 +21,7 @@ Metres. Keep the scope of each published length and power. These are reference v
 | [Middle, DW 7](https://www.dredgingwork.com/images/Dredging_Work_-_DW_7_-_BHD_CAT_6015B_-_spec_sheet_-_rev_1.pdf) | modular 48 × 16.8 × 2.9, draught unspecified | three stabilisers | 210 t class, 566 kW net, 1.5–6 m³, survey DGPS, workshop and stores |
 | [Large, Magnor](https://boskalis.com/media/m0ygy44p/magnor.pdf) | 72 overall × 20.4 × 5.5, 3.39 | 40 m, tilting system | 4,100 kW installed, 3,356 kW excavator, max dig 22 / 27 |
 
-W · Floating freeboard at the two stated draughts is 1,100 and 2,110 mm. Changing reach changes the arm and usable bucket. Do not combine the biggest scoop with every deep setting.
+O · The large load example in M below gives 37 m³. W · Floating freeboard at the two stated draughts is 1,100 and 2,110 mm. Changing reach changes the arm and usable bucket. Do not combine the biggest scoop with every deep setting.
 
 ## What I could see (O)
 
@@ -71,7 +71,7 @@ O here means the published text was opened. Drawing references identify the figu
 - T · §8, figs 8.2–4 (inward scoop, front shovel comparison, cylinder positions), 8.5–7 (effective area, next bites, reach), 8.10–11 (general arrangement and plan), 8.18 (forces). [I · Contractor association factsheet](https://www.iadc-dredging.com/wp-content/uploads/2016/07/facts-about-backhoe-dredgers.pdf) includes a secured shore machine and an integral one. W · Pick one foundation before laying out access.
 - [N · 65 × 19 m equipment sheet](https://neptuneamericas.com/wp-content/uploads/2021/08/Backhoe-6519-spec-sheet-V.02.pdf) specifies 1,600 square × 35,000 steel legs, 600–1,000 hull lift, winch carrier travel 10,000, six electric 200 kW hydraulic drives. Push and hold are **different** ratings, 420 and 840 tons per leg. [U · Hydraulic winches](https://www.offshore-energy.biz/2015/12/08/hollandmt-delivers-spud-design-for-backhoe-dredger) describes float mode and rubber trunk buffers. G · The smaller worked example below takes the cylinder option. Do not apply N's ratings to it.
 - [J · Jack drawing and explanation](https://patents.google.com/patent/NL2002549C2/en), conventional arrangement in figs 3–4. One pin carries through the hole while the other yoke returns. G · Adapt that principle for partial lift. No evidence that this is the interior of a particular photographed guide.
-- [D · Large digger cylinders](https://wdh.nl/wdhcylinders-magnor/?lang=en) gives twelve, double acting, strokes 2–5 m. [M · Large load example](https://magazine.boskalis.com/issue04/magnificent-magnor) describes 33 + 4 m³ and 67,000 kg of material. W · Never infer the count, payload or power by scaling up the middle excavator.
+- [D · Large digger cylinders](https://wdh.nl/wdhcylinders-magnor/?lang=en) gives twelve, double acting, strokes 2–5 m. [M · Large load example](https://magazine.boskalis.com/issue04/magnificent-magnor) describes 33 + 4 m³ and 67,000 kg of material. W · Avoid inferring the count, payload or power by scaling up the middle excavator.
 - [H · Installation and calibration instructions with offset diagrams](https://www.xylem.com/siteassets/brand/hypack/resources/newsletter/2008/working-with-hypack-dredgepack-on-an-excavator.pdf) locates the three angle sensors, boom reference pin, antenna and water offsets. [K · Operation and maintenance manual, hydraulic circuit p. 6-8](https://www.manualslib.com/manual/3338988/Komatsu-Pc220lc-8.html?page=363) distinguishes one-way breaker return and double-acting attachment circuits. W · Keep optional tool ports separate from bucket curl.
 - Film frames O · [Inlet clearance](https://commons.wikimedia.org/wiki/File:Reten%C4%8Dn%C3%AD_n%C3%A1dr%C5%BE_Libu%C5%A1sk%C3%A1%2C_%C4%8Di%C5%A1t%C4%9Bn%C3%AD_vtoku.webm), first ~15 s, dark mud comes in close before the upper turns left and reaches back. [Reclamation](https://commons.wikimedia.org/wiki/File:Central_Reclamation_Phase_3_-_2008-01-12_2.ogv), first ~27 s, overhead view separates turning tail from stationary tracks at water's edge. Both are bank machines. [Cirkewwa Harbour](https://commons.wikimedia.org/wiki/File:Malta_-_Mellieha_-_Triq_il-Marfa_-_Cirkewwa_Harbour_01_%281%29_ies.ogv), ~6–24 s, water drains before release over a high-sided barge. This last machine has a rope grab. Use only the receiving scene.
 - Backhoe dredger film pages O, descriptions only · [Felixstowe](https://www.shipspotting.com/videos/35175) records completion of loading, then washing the barge deck for access. [IADC film](https://iadc-dredging.com/video/video-backhoe-dredgers/) for follow-up. S · [Dundee loading](https://www.youtube.com/watch?v=3Ffru8PJvxA). No frame timings taken from those links.
@@ -133,9 +133,10 @@ G · Put rocker foot 1.50 back from bucket pin along stick. Rocker tip and bucke
 | Bow and near coaming | During low work yaw zero. Bucket pin radius ≥11.747, less 2.4 envelope still leaves ≥5.847 beyond bow. Turning at the end of curl instead puts tooth y 9.507, 107 mm into the side strip starting at 9.4 and 7.972 m below its +1 top. Interlock on whole bucket clear. |
 | Loaded and empty turn | Pin r 13.550, z 4.884. A 2.4 radius side-profile envelope leaves 1.484 m over +1 rim even through tip. At 90° its near edge y 11.150 clears inner lip y 10.4 by 750 mm. Centre of open hold spans x ±16. Keep heap below +1.5 near landing, check trim each pass. |
 | Counterweight and walkway | Bound turning rear, cab and rail by r 6.0. Guide centred (−9, ±6.4) with half widths 1.6 has nearest corner at r 8.82, margin ~2.82. At yaw 90 the tail faces starboard with 2.4 m to the side. Keep the deck sweep empty. |
-| Front trunks | 1,200 square pole through 1,600 square clear well leaves 200 per face before pads. An uncut deck/bottom puts steel through all 2,900 of boxed hull depth. Continue openings through every floor and tank boundary. |
+| Front trunks | 1,200 square pole through 1,600 square clear well leaves 200 per face before pads. Leaving both skins uncut puts the pole through 18 of deck and 16 of bottom plate 2,900 apart. Continue openings through every floor and tank boundary. |
 | Rear travel | Full slot x −41 to −36, width 1.60, leaves 400 end clearance to pole both ends. A single 1.60 well at start would foul after 200 travel, overrun 2,800. A centreline drive eye would sit 600 inside pole. Use outboard drive at y +2.15 and tie across with carrier frame above deck. |
-| Feet and hoses | Rising the hull by 250 with feet parented to deck pulls each 250 out of its seat. Recompute from bed. Fixing both ends of a straight service hose on the sliding guide and deck without reserve demands 3,000 extra reach. Carry it in a folding chain. |
+| Springs in row 88 | If led at equal height the two 56 lines cross on the same axis at x −17.31, y 8.94. With one pair of leads 300 higher, straight spans have 244 clear there. Check sag under changing draught. |
+| Feet and hoses | Raising the hull by 250 with feet parented to deck pulls each 250 out of its seat. Recompute from bed. Fixing both ends of a straight service hose on the sliding guide and deck without reserve demands 3,000 extra reach. Carry it in a folding chain. |
 
 G · Before accepting solids check cylinder sides against fork cheeks, line bends under pressure, guard gates, underside of stick against both hopper rails, pins at intermediate positions, wave motion and alternate spud/arm lengths. The envelopes do not prove these clearances.
 
@@ -205,7 +206,7 @@ G · All counts, sizes, fixings, finish, wear and positions below are proposed d
 | 46 | Driver | Bolt grey 560 suspension seat and twin black joysticks to cab floor. 320 pedals, red stop, 450 angled screen on right post. Worn grips, clear view down past toes. | 1 station | C | P8, H |
 | 47 | Landing and climb | Bolt 650 serrated steel walk to left rear of cab, stair up riser, fold-down 450 ladder to deck at parked heading. Yellow rails, shiny treads, ladder stowed during slew. | 1 | N | P0, P5 |
 | 48 | Heel fork | Weld twin 90 triangular cheeks to floor beams, bored bosses at r 1,000 z 2,800. 280 through-pin, bronze bushes, bolted keeper, dark grease against ochre. | 1 | N | P3, W |
-| 49 | Main boom | Box 12,000 pin pitch, sides 35, width 1,100. Rise 1,300 above chord at 4,200, taper depth 1,650 to 850 at elbow. Welded yellow steel, scuffed flanks, open fork at tip. | 1 | N | P16, P24 |
+| 49 | Main boom | Box 12,000 pin pitch, sides 35, width 1,100. Rise 1,300 above chord at 4,200, fall to 450 at 7,000. Taper depth 1,650 to 1,200 there and 850 at elbow. Welded yellow steel, scuffed flanks, open fork at tip. | 1 | N | P16, P24 |
 | 50 | Lift pair | At lateral ±910, 420 ochre barrels pinned to frame, 260 chrome rods to reinforced side bosses at boom station 5,500. Grease-dark eyes 220, gland bands, stroke 2,250. | 2 | N | P0, W |
 | 51 | Elbow and stick | 250 through-pin across fork into 760 wide welded steel box with 2,250 tail above and 9,000 to wrist. Taper depth 1,100 to 640. Orange, dark tidal stain on bottom 6,000. | 1 | N | P3, P16 |
 | 52 | Crowd cylinder | Pin 430 yellow steel barrel to raised saddle at 7,000 on boom, 270 bright rod to fork in stick tail, stroke 2,300. Oily steel clips on head line. | 1 | N | T fig 8.4, W |
@@ -249,6 +250,63 @@ G · All counts, sizes, fixings, finish, wear and positions below are proposed d
 | 85 | Receiving crew end | Bolt white 4,000 × 6,000 × 2,700 steel shelter and raised glazed control box aft of hold at x −22,000. Dark scuffed doors, rail return across hold end. | 1 | N | P10, P16 |
 | 86 | Contact fenders | Suspend black cylindrical rubber units 1,100 diameter × 2,200 long horizontally on twin chains at x −5,000, −11,000, −17,000, −23,000. Flatten to 1,000 gap, grey rubbed stripe at water. | 4 | N | P116, W |
 | 87 | Spare side protection | Hang 1,200 truck tyres by two 35 ropes each along starboard outside boarding bays, green bases, dusty grey treads. Half below water, knot tails above deck edge. | 10 | N | P5, P6 |
-| 88 | Hold alongside | Lead 56 tan synthetic lines over rollers to real bitt wraps. Breast lines abreast at x −7,000 and −24,000, springs −13,000 to −21,000 and −23,500 to −12,000. Chafing sleeves, loaded spans nearly straight. | 4 | N | P6, P116, W |
+| 88 | Hold alongside | Lead 56 tan synthetic lines over rollers to real bitt wraps. Breast lines abreast at x −7,000 and −24,000, springs −13,000 to −21,000 and −23,500 to −12,000. Raise second spring leads 300 at both ends. Chafing sleeves, loaded spans nearly straight. | 4 | N | P6, P116, W |
 | 89 | Hopper access | Land 900 wide hinged aluminium brow on roller shoe aft near x −26,000. 3,200 span, chain rails, anti-slip ribs, muddy footprints. Lash aboard while loading, raise before moving apart. | 1 | N | W |
 | 90 | Wet cut | Recess actual cut in brown bed under tooth sweep, 2,500 wide passes, upper loose layer 500. Thin translucent silt plume fixed to disturbed bed, dark drip streaks on hold. | 1 per active strip | N | B, W |
+
+## Follow a service all the way (G arrangement, W consequences)
+
+- **Upper** · Its own day tank, shutoff, water separator, lift pump, engine and leak-off back to tank. Outside air through precleaner and intake, separate fan through radiator and oil cooler, silenced exhaust up behind cab. Engine drives variable pumps. Cab sticks command pilot valves, main bank meters oil to both sides of each cylinder and both slew motors. Extend either lift pair together, extend crowd to draw in, extend curl to close on the proposed pins. Reverse flow to open. Keep port reliefs, load holding at lifts and a brake on slew. Return through cooler and filter to baffled oil tank, low-pressure case drains separately home. No loose hose across rotating joint. Stop slew by decelerating hydraulically before setting the holding brake.
+- **Pontoon** · Dedicated bunkers feed gensets through day tank and filters. Alternators feed protected board, electric hydraulic pack, ventilation, bilge/ballast and wash pumps, lights and 24 V chargers. Battery supplies emergency lamps, alarm and radio. Cool engines in closed fresh loops through seawater exchangers. Air enters low in room from fan ducts, hot air leaves high away from intakes. Electric starting, hydraulic brakes and pins need no ship's air supply. Oil skid serves jack blocks, slide, stores lift and mooring motors through isolated branches with relief and return filtration. Each moving block carries its own counterbalance valves. Shut down travel on conflicting grip, gate or end signals.
+- **Water and spoil** · Sea chest to separate wash pump, ring main, hose, hooded nozzle. Rinse inboard towards grates. Shovel large lumps from lift-out baskets into hold, pump settled fines to waste collection. Contain oily machinery drainage separately for landing. Keep clean rain runoff clear of enclosed spaces. Fresh tank through pressure pump to basin, waste to holding. No imaginary suction pipe between bucket and hopper.
+- **Survey** · H gives horizontal boom, plumb stick and plumb pin-to-teeth calibration. Store signed sensor zeros, pin lengths, antenna-to-heel offsets and water reference. Combine upper position and heading, hull attitude and surveyed water level with the three vectors above. Apply slew **once** if heading is already that of the upper. At cab and bridge draw the same tooth trace in plan over coloured cut cells, a vertical slice with bed, target and actual tip, numerical depth and signed remaining cut. At the −8.988 low point, water −1.550, display 7.438 m below water and ~0.012 m above target. A rising deck changes offsets. On stale data flag the fix and stop painting completed cells. Survey coverage is an estimate until sounded again.
+- **People and overhaul** · Board starboard through gate, walk behind fixed guide, climb outside house, keep escape route to rafts clear. Protect both room exits, add a second dogged escape scuttle at opposite end. Approach cab only with upper stopped, aligned and secured, deploy ladder then close access behind operator. Keep rope bights, snap-back areas, carrier and tail sweep empty. Keep the spare bucket pinned or chained to deck chocks outside these zones (P116).
+- **Maintenance poses** · Land and support bucket on cribbing ashore or on a prepared work deck, restrain upper, isolate energy, release stored pressure and cap disconnected hoses. Support linkage before extracting keeper plates and pins sideways, provide clear space at least pin length plus puller. Change tooth pins from the cheek side. Lock leg mechanically and independently support before withdrawing slide wear pads. Withdraw long poles vertically by external crane with split head removed and overhead clearance. Small stores arm handles filters and light covers only. Lift engines through row 16 by shore crane. For tow, unload feet, raise, positively secure, lower mast if needed and check air draught with the poles up. Keep wet marks at former immersion height.
+
+## How to get different ships
+
+O · I, T, B, N and the photos establish the alternatives. **G · Percentages are suggested drawing frequencies**, with each line totalling 100. The repeated photo series cannot estimate fleet prevalence.
+
+| Pick once per ship or job | Share and consequences |
+|---|---|
+| Foundation | 70% dedicated pedestal, 30% crawler on reinforced grillage with track stops and tiedowns (P4). Replace pedestal with the crawler lower frame and its own ring. Provide wider deck clearance for tracks. |
+| Aft travel | 65% sliding well, 35% tilting leg. For tilt replace track with trunnion cradle, flared through-well and paired rams. W · A planted point 10 m below pivot with ±8.63° about vertical gives about 3 m total travel at fixed pivot height, using 2 × 10 × tan(8.63°). Let the pole slide ~115 mm axially to keep height. |
+| Leg drive | 70% wire winches (B, U, P5), 30% pin cylinders (J, worked layout). With wires remove holes and collars. Show forked crowns and separate lift and preload falls as below. |
+| Working gear | 55% general earth scoop, 25% narrower heavy toothed rock bucket with heel armour, 15% deep light long-stick scoop, 5% ripper on auxiliary ports (DW 7, K). Ripper breaks material first, change tool to load. |
+| Receiving vessel | 60% open towed scow, 40% powered hopper with aft house and propulsion. For scow omit upper control box, keep towing bitts and local door controls. Berth 60% port and 40% starboard, reverse yaw, lines and lighting together. |
+| Deck and finish | 45% blue hull, ochre machine and white house, 30% red oxide hull and pale machine, 25% dark green hull with orange machine. Independently 60% low workshop modules, 40% longer crew block. Vary mud and water marks by use. |
+
+G · **Wire alternative in detail.** For each pole put two braked hydraulic drums on its foundation. On moving foundation both move with it. For preload lead from drum via low fairlead **up** over a wheel fixed to the pole crown and **down** to a deck socket. Winding pulls two deck points up and the crown down. For leg lift lead the other drum over a fixed high guide wheel to a recessed lower leg eye in a protected chase through the pads. Winding shortens the hanging part and lifts the foot. Pay out the opposing circuit under control. Include keeper plates, actual tangent entry and exit, independent stops before eye hits guide and positive sea locks. W · With two vertical preload strands 250 hull rise takes in about 500 wire before stretch. Check required reeving and brake load separately. A cap wheel with both ends on the same moving pole cannot lift the deck.
+
+### What changes with size
+
+| Size tied to the three sheets above | G changes from the 48 m proposal, dimensions in mm |
+|---|---|
+| 35.87 m | Keep 9,800 beam. Front guides around y ±3,600 with 800 poles, reduce pedestal foot to 3,600 and rear swing to 3,900. Try 8,000 boom with 6,000 or 9,000 stick. Low single room, smaller scow, short landing. Match 16 or 21 m legs to site. |
+| 48 m | Use the 24 m illustrative legs, 3 m step, 12 + 9 m reach links and ≤6 m³ family. Keep workshop and modular seams. Size the bite for the chosen reach. |
+| 72 m | Use real 40 m towers and tilting arrangement, wider foundations, more separated hoist falls, larger HPU room, multiple drives, extra service platforms, larger receiving hold. Try 20,000 + 14,000 long reach, narrower deep tool, recompute every pin. Treat 22/27 m as separate configurations. |
+
+W · The length ratios to middle are 0.75 and 1.50, beam ratios 0.58 and 1.21. A uniformly scaled middle layout would make the small beam ~12.55 m, about 2.75 m too broad. Size pole for depth, penetration, guide spacing and reserve. Size drives by moment and cycle duty. Keep handrails, step heights, door clearance, seat, controls, lifesaving gear and people human-sized.
+
+## Limits of this reading
+
+No h model exists to verify a moving mesh, a full rig, exact below-deck arrangement or stability. No cutting loads, hydraulic ratings, hose minima, winch purchase or structural scantlings certified here. The exact vessel film streams and scaled drawing plates were unavailable. Figure descriptions, film pages, inspected comparison footage and direct photographs are distinguished above. Findings only, no application changes or test runs.
+
+Task setting requested · GPT-6.3 Astra · High. Runtime identified to me as GPT-6 Codex, with no verifiable picker suffix or effort readout. High is appropriate for the load transfer, stroke and clearance questions. Review date 30 Dec 2026.
+
+## Ten build rows that make it recognisable at once
+
+| Row | Read from across the water |
+|---|---|
+| 01 | Very low, long box with a wet dark side |
+| 26 | Three tall square legs, two forward and one aft |
+| 20 | Aft leg riding on a visible sliding bridge |
+| 24 | Broad braced feet to the slender towers at deck level |
+| 37 | Flared pedestal right at the working end |
+| 49 | High broken line of the main boom |
+| 51 | Long narrow stick reaching below water |
+| 55 | Curled scoop facing back towards its own machine |
+| 66 | White window band clear of the machinery aft |
+| 83 | Open receiving hold alongside under the lifted bucket |
+
+READY FOR THE LEAD: 1024h
