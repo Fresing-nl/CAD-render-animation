@@ -297,7 +297,7 @@ class Works(Shop):
                 u = np.array([1, 1.0]) if (i + j) % 2 else np.array([1, -1.0])
                 u = u / math.sqrt(2) * pitch * .40
                 w = np.array([-u[1], u[0]]) * .28
-                V += [(-(a + e[0]), c + e[1], z) for e in (u, w, -u, -w)] + [(-a, c, z + .0025)]
+                V += [(-(a + e[0]), c + e[1], z + .0004) for e in (u, w, -u, -w)] + [(-a, c, z + .0025)]      # (a hair above the plate: undersides in its plane come out black)
                 T += [(k + b, k + (b + 1) % 4, k + 4) for b in range(4)]
                 k += 5
         if V:
