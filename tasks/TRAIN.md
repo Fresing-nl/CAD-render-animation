@@ -9,7 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0979 · task/0979-vehicle-faults · 57405cd781353c39231163cec3e8f87d15525096 · run 52667261755 · queued 30 Dec 12:25
 task 1000e · task/1000e-transporter-second-lot · 3efe7920aebfc2bc13178411daa164c172a01244 · run 52661655560 · queued 30 Dec 12:25
 task 1000f · task/1000f-axes-tool-first · 9ab0192e61888a8fffdfe530adb12b66f134bcd2 · run 52666797539 · queued 30 Dec 12:26
 task 0986 · task/0986-vehicles-keep-links · defa1c788c70e58ccaa07a2de77228983b1e9948 · run 52666708140 · queued 30 Dec 12:33
@@ -32,7 +31,8 @@ task 0999a · task/0999a-checks-count-the-cable · 3f1f0048dec27f65f37a2f1f5178e
 
 ## On the train
 
-next train: at most 1 task (a red train named no task)
+train 0.2.738 · train/0.2.738 · fed5d3b43c9026bcfe62b24836eac571e92fa6d4 · tasks 0979 · started 30 Dec 17:25
+task 0979 · task/0979-vehicle-faults · 57405cd781353c39231163cec3e8f87d15525096 · run 52667261755 · queued 30 Dec 12:25
 
 ## Left the train
 
