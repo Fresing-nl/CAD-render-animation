@@ -32,7 +32,7 @@ from ..core import showroom as R
 KEYS = tuple(f"{k}.{st.lower()}" for k in R.STYLED for st in R.STYLES) + (
     "st_edge", "st_lamp", "st_led", "st_led_soft", "st_slat", "st_slat_back", "st_plaster", "st_band", "st_box", "st_planter",
     "st_soil", "st_top", "st_metal", "st_seat", "st_paper", "st_leaflet", "st_logo", "st_ink")
-VERSION = 1                                  # raise it when a material below changes
+VERSION = 2                                  # raise it when a material below changes
 KEPT = "fr_stand_kit"                        # on the root: the kit the stand was made with (JSON)
 SOURCE = "FR stand logo source"              # its logo's picture, packed
 PICTURE = "FR stand logo"                    # ... as light on its ground (float)
@@ -123,7 +123,7 @@ def key_of(scene) -> list:
     d = kit(scene).data()
     d.pop("path")
     d["state"] = d["state"] if d["state"] in ("none", "missing") else ""
-    return [R.VERSION, VERSION, s.env_stand_style, bool(s.env_stand_things), d]
+    return [R.VERSION, VERSION, s.env_stand_style, bool(s.env_stand_things), d] + ([True] if s.true_colours else [])
 
 
 def label(scene) -> str:
@@ -285,19 +285,22 @@ def finish(scene, lay, made: list, col, root) -> list:
     k: Kit = w["kit"]
     c1, c2 = brand.hex_to_rgb(k.color1), brand.hex_to_rgb(k.color2, brand.DEFAULT_COLOR_2)
     ground = R.panel_colour(c1, w["px"])
+    true = bool(scene.fresing.true_colours)      # task 0855a: the light that shows a colour differs per colour view
     new = []
     if st.walls:
-        new += _brand(st, w, ground, col, root)
+        new += _brand(st, w, ground, col, root, true)
         for i, (x, y, z, height, variant, turn, side) in enumerate(st.plants):
             new.append(_plant(i, x, y, z, height, variant, turn, side, scene.fresing.env_detail, col, root))
         if st.person is not None:
             new.append(_person(st, scene.fresing.env_detail, col, root))
     lin1, lin2 = [brand.rgb_linear(c) for c in (k.color1, k.color2)]
-    box = tuple(float(v) for v in R.to_scene(ground))
-    ink = tuple(float(v) for v in R.to_scene(R.ink_on(ground)))
+    box, ink, back = [tuple(float(v) for v in R.to_scene(c, true))
+                      for c in (ground, R.ink_on(ground), R.BACKDROP[scene.fresing.env_stand_style])]
     for ob in made + new:
         role = ob[sur.TAG]
         ob["fr_c1"], ob["fr_c2"], ob["fr_box"], ob["fr_ink"] = lin1, lin2, box, ink
+        if role in ("backdrop", "aisle"):
+            ob["fr_back"] = back
         vis = VISIBILITY.get(role)
         if vis is not None:
             (ob.visible_camera, ob.visible_diffuse, ob.visible_glossy, ob.visible_transmission, ob.visible_shadow) = vis
@@ -335,7 +338,7 @@ def _object(name: str, V, F, UV, key: str, role: str, col, root):
     return sur._new_object(name, me, role, col, root)
 
 
-def _brand(st, w: dict, ground, col, root) -> list:
+def _brand(st, w: dict, ground, col, root, true: bool = False) -> list:
     px, pz, pw, ph = st.panel
     y = st.y1 - 0.134                                   # 4 mm before the light box
     out = []
@@ -345,7 +348,7 @@ def _brand(st, w: dict, ground, col, root) -> list:
     tall = min((R.LOGO_FILL if contact is not None else 0.72) * ph, room_w / w["aspect"])
     wide = tall * w["aspect"]
     if w["px"] is not None:
-        img = _write_picture(R.picture_on(w["px"], ground))
+        img = _write_picture(R.picture_on(w["px"], ground, true_colours=true))
         V = [(px - wide / 2, y, mid - tall / 2), (px + wide / 2, y, mid - tall / 2), (px + wide / 2, y, mid + tall / 2),
              (px - wide / 2, y, mid + tall / 2)]
         ob = _object("FR Exhibition stand: logo", V, [(0, 1, 2, 3)], [(0, 0), (1, 0), (1, 1), (0, 1)], "st_logo", "brand",
@@ -582,7 +585,7 @@ def make(t, key: str):
     if what in ("st_led", "st_led_soft"):
         return glow((1.0, 0.97, 0.93), 7.0 if what == "st_led" else 1.6)
     if what == "st_backdrop":
-        return glow(tuple(float(v) for v in R.to_scene(R.BACKDROP[style.upper()])), 1.0)
+        return glow(attr("fr_back", "Color"), 1.0)
     if what == "st_aisle":
         return _aisle(t, b, sur, style)
     if what == "st_floor":
@@ -670,7 +673,9 @@ def _aisle(t, b, sur, style: str):
     far = t.node("ShaderNodeVectorMath", _operation="LENGTH", Vector=tc.outputs["Object"]).outputs["Value"]
     reach = t.node("ShaderNodeAttribute", _attribute_type="OBJECT", _attribute_name="fr_reach").outputs["Fac"]
     fade = b.step(b.m("DIVIDE", far, b.mx(reach, 0.001)), 0.16, 0.62)
-    back = sur._emission(t, tuple(float(v) for v in R.to_scene(R.BACKDROP[style.upper()])), 1.0)
+    back = sur._emission(t, (0.5, 0.5, 0.5), 1.0)
+    t.link(t.node("ShaderNodeAttribute", _attribute_type="OBJECT", _attribute_name="fr_back").outputs["Color"],
+           back.node.inputs["Color"])
     mix = t.node("ShaderNodeMixShader", Fac=b.mul(fade, t.node("ShaderNodeLightPath").outputs["Is Camera Ray"]))
     t.link(cloth, mix.inputs[1])
     t.link(back, mix.inputs[2])

@@ -14,6 +14,8 @@ from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from typing import Callable, Optional
 
+import numpy as np
+
 from . import kit
 from .modular import Clash, Frame, Module, Shelf, joined, small
 from .spec import Design, Field, Kind, Number, Option, Several, Text, design_of
@@ -25,8 +27,9 @@ GAUGES = ((1.435, "Normal, 1435 mm"), (1.0, "Metre, 1000 mm"), (1.067, "Cape, 10
 
 # triangles: close, near, light. More is thinned out. The whole vehicle: 300,000, 60,000, 6,000, far 300 (tasks/0885-simple-and-detailed-vehicles.md)
 BUDGET = {"body": (90000, 16000, 1700), "head": (50000, 9000, 900), "bogie": (24000, 5000, 320), "set": (5000, 900, 110), "bogies": (9000, 1300, 100), "sets": (2000, 260, 40),
-          "beam": (5000, 900, 60), "end": (9000, 1300, 120), "thing": (12000, 1800, 120), "load": (24000, 3200, 260), "stand": (3000, 500, 40)}
-FAR = {"body": 60, "head": 28, "bogie": 12, "bogies": 12, "set": 0, "sets": 0, "beam": 0, "end": 0, "thing": 12, "load": 12, "stand": 0}
+          "beam": (5000, 900, 60), "end": (9000, 1300, 120), "thing": (12000, 1800, 120), "load": (24000, 3200, 260), "stand": (3000, 500, 40),
+          "whole": (300000, 60000, 6000)}            # all of it together: a car with two cabs on four bogies came over it with every piece inside its own (``modular.fair``)
+FAR = {"body": 60, "head": 48, "bogie": 24, "bogies": 24, "set": 12, "sets": 12, "beam": 0, "end": 24, "thing": 12, "load": 12, "stand": 0}
 MANY = 4                                # with more bogies than this they take the plainer limits ``bogies`` and ``sets``
 
 # what switches a lamp of a train. Its lamps are road lamps in shape and light; their function says at which end they are and what colour, so
@@ -223,7 +226,59 @@ FACTS = {
     "loaded": "yes or no: does something stand on it", "stand_x": "body: x of the king pin's stand, 0 = none", "stand_z": "stand: the king pin's height above what it stands on",
     "arm": "how far its front end reaches into the neighbour it rests on"}
 
-SHELF = Shelf(("trains", "trains_plain"), FACTS, once=("trains_plain",))        # a module in ``trains`` replaces the plain one with its id
+
+def _wheels(v, m):
+    """Two outward-facing octagons per axle. The flange reaches below the rail."""
+    r, y = v.wheel_r + .024, v.gauge / 2 + .0975
+    t = np.arange(8) * (np.pi / 4)
+    face = kit.part("WHEEL", "wheelrust", np.column_stack((r * np.cos(t), np.full(8, y), r * np.sin(t))),
+                    [(0, i + 1, i) for i in range(1, 7)])
+    return replace(m, far=[face, face.mirrored()])
+
+
+def _distance(module):
+    """Far is baked from Near. Keep the outline of the running gear, cab and buffers at a distance."""
+    draw = module.make
+
+    def make(v):
+        m = draw(v)
+        if v.close:
+            return m
+        if module.role == "head":
+            # Use the actual aerial's bounds so both cab families keep their own roof height.
+            near = m if v.near else draw(v.at("near", v.split))
+            for a in near.parts:
+                if a.name == "AERIAL":
+                    lo, hi = a.V.min(0), a.V.max(0)
+                    box = (tuple(hi - lo), tuple((lo + hi) / 2))
+                    if v.near:
+                        return replace(m, boxes=[*m.boxes, box])
+                    return replace(m, parts=[*m.parts, kit.rbox(a.name, a.mat, *box, 0, 0)])
+        elif v.near:
+            if module.role == "shape":
+                return _wheels(v, m)
+            if module.role == "gear" and not m.boxes and not m.far:
+                return replace(m, boxes=draw(v.at("light", v.split)).boxes)
+            if module.role == "end":
+                # On low wagons the buffers are the highest part.
+                return replace(m, boxes=[((v.reach, .41, .38), (-v.reach / 2, y, v.end_z)) for y in (-.875, .875)])
+        return m
+
+    return replace(module, make=make, version=module.version + 1)
+
+
+class TrainShelf(Shelf):
+    def add(self, m):
+        if m.role == "gear" and m.id in ("coach", "fast", "regional", "shared"):
+            # Far now includes both sides of the passenger bogie.
+            m = replace(m, version=m.version + 1)
+        elif (m.role, m.id) in (("shape", "wheelset"), ("end", "screw"), ("gear", "electric")) or (
+                m.role == "head" and m.id in ("loco_cab", "cab", "cab_tall", "cab_flat", "cab_slope", "cab_fast")):
+            m = _distance(m)
+        return super().add(m)
+
+
+SHELF = TrainShelf(("trains", "trains_plain"), FACTS, once=("trains_plain",))        # a module in ``trains`` replaces the plain one with its id
 module, modules, add, drop = SHELF.get, SHELF.list, SHELF.add, SHELF.drop
 
 

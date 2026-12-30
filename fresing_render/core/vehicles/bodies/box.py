@@ -17,6 +17,7 @@ def make(v):
     b = Closed(v, high(v))
     behind, beside = v.open in ("rear", "all"), v.open in ("side", "all")
     things, holes, look = S.Things(b, v), {}, {"smooth": "plain"}.get(v.look, v.look)
+    inner = "ply_wall" if look == "posts" else "plate_white"                 # (sheets between posts: lined with plywood)
     base(b)
     front(b)
     S.cut_front(b, things)
@@ -24,9 +25,9 @@ def make(v):
         with b.only(s):
             hole = holes[name] = things.holes(name) if v.places is not None else (side_door(b, .38, min(b.top - .22, FLOOR + 2.02), share=1.0 if beside else 0.0),) if v.side_door in (name, "both") else ()
             if v.places is None and not v.posts:
-                wall(b, look, hole)
+                wall(b, look, hole, inside=inner)
             else:
-                S.side_wall(b, look, hole, int(v.posts or 0))
+                S.side_wall(b, look, hole, int(v.posts or 0), inside=inner)
     roof(b, "milk" if v.skin == "light" else "body")
     S.cut_roof(b, things)
     fr = S.rear_of(b, v, things, behind, "alu" if v.frame == "usual" else v.frame, face={"posts": .0015, "ribbed": -.0045}.get(v.look, -.0105), **({"hinges": 5 if b.top > 2.8 else 4} if v.rear != "wall" else {}))
@@ -64,5 +65,5 @@ def says(v):
     return {**I.says(v, high(v)), **({"posts": max(2, round((v.bed - .16) / .61)) - 1} if v.look == "posts" else {})}
 
 
-MODULE = Body("box", "Box", make, version=2, weight=5, fields=FIELDS, length=(3.8, 9.6, .05, 6.2), high=lambda v: SUB + high(v) + S.tops(v), width=lambda v: W, floor_at=FLOOR, bearing=bearing,
-              gives=("floor", "closed"), mass=lambda v: .45 + .22 * v.bed + I.heavier(v), asks=("bed",), usual=REAR, check=check, walls=walls, stands=stands, short=("side_door",), says=says)
+MODULE = Body("box", "Box", make, version=3, weight=5, fields=FIELDS, length=(3.8, 9.6, .05, 6.2), high=lambda v: SUB + high(v) + S.tops(v), width=lambda v: W, floor_at=FLOOR, bearing=bearing,
+              gives=("floor", "closed"), mass=lambda v: .45 + .22 * v.bed + I.heavier(v), asks=("bed", "tyres_up", "side_steps"), over_tyres=.10, usual=REAR, check=check, walls=walls, stands=stands, short=("side_door",), says=says)

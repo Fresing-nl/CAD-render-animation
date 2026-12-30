@@ -151,3 +151,101 @@ Made-up scenes of **2,000, 10,000, 25,000 and 100,000 parts** (the makers: `tool
 ---
 
 ## Reports
+
+### 0994g then 0994h · second AI · task/0994gh-notice
+
+Based on main at `f9571ae0c`. Tests only. The brief assigns GPT-6.3 Astra · Medium.
+This session identifies itself as GPT-6 Codex and does not expose the exact picker model
+or effort. Medium looks appropriate for these short calculations.
+
+| Core file | Breaks | Seen before | Seen after |
+| --- | ---: | ---: | ---: |
+| camera_path | 90 | 64 | 83 |
+| estimate | 68 | 65 | 68 |
+| render_pace | 17 | 13 | 17 |
+| shot_rules | 44 | 19 | 39 |
+| web3d_size | 37 | 11 | 37 |
+| **g Picture and film** | **256** | **172** | **244** |
+| colours | 58 | 41 | 58 |
+| condition | 25 | 1 | 25 |
+| decal_geometry | 32 | 24 | 30 |
+| finish_layout | 17 | 8 | 17 |
+| lamps | 33 | 24 | 33 |
+| look_adjust | 29 | 22 | 29 |
+| weld_symbols | 21 | 18 | 21 |
+| **h Looks** | **215** | **138** | **213** |
+
+Each break ran alone in a fresh process in a throwaway copy. Swapped + and −,
+multiply and divide, min and max, or reversed a sign. Counted a failure in the
+selected Python tests for that module, then ran the misses against the new tests.
+The counts cover the core tests, excluding Blender sections. For g they include
+the direct ramp check from camera_ride and the time checks from video_box_time_test
+and clips_cameras_0698. They do not measure the whole suite.
+
+- **g** added 17 tests in `test_notice_picture.py` (0.25 s). Examples include the
+  midpoint of a path with unequal chords, overlapping ramps, portrait framing,
+  quiet hours starting between whole hours and the fade across a texture seam.
+  Of the 12 left, seven reverse the knot scale throughout or change the sign of
+  a zero knot. Two mirror a projection whose spans and absolute reach stay the
+  same. Three reorder the same eight corners.
+- **h** added 13 tests in `test_notice_looks.py` (0.20 s). They check wear and
+  dirt, colour perception, caption and label sizes, weld spacing, indicators
+  and decals including a notched face. Of the two left, adding an axial
+  component has no effect on the two perpendicular projections. Reversing
+  all the outline offsets samples the same symmetric set.
+
+Both files passed on Linux with four cores available. No app fault found in
+these cases. The single shared
+[full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52612461804)
+passed on `45e7b83` (178 passed, 8 skipped). No queue or merge.
+
+READY FOR THE LEAD: `task/0994gh-notice`
+
+### 0994c and d – sea and ships, water and what floats
+
+Built in order on `task/0994cd-notice` from `4cef50a85`. Only new tests. The brief names GPT-6.3 Astra · Medium. The session identifies itself as GPT-6 Codex without a more specific model or effort setting. Medium looks suitable for these hand checks.
+
+| Part and core file | Breaks | Seen before | Seen with new tests |
+| --- | ---: | ---: | ---: |
+| c · sea | 80 | 62 | 80 |
+| c · vessel_motion | 62 | 50 | 62 |
+| c · wake | 51 | 39 | 51 |
+| **c total** | **193** | **151** | **193** |
+| d · weather | 40 | 35 | 36 |
+| d · underwater | 36 | 27 | 36 |
+| d · coolant | 31 | 15 | 30 |
+| d · float_body | 50 | 26 | 50 |
+| **d total** | **157** | **103** | **152** |
+
+One arithmetic operator at a time in a fresh in-memory copy, keeping the grouping. Swapped + and −, changed × to +, division to multiplication and powers to multiplication. Before counts use selected core tests from test_sea, test_sea_spec, test_vessel_motion, test_vessel_motion_spec, test_wake, test_wake_independent, test_weather_core, test_weather_independent, test_underwater, test_coolant_core and test_float_body. Twelve wake changes already rejected a valid track while collecting the independent tests. Replayed all 96 misses against the new tests.
+
+- `tests/test_notice_sea.py` catches 42 more, including the direction and energy of crossing waves, the phase at an offset hull and drift in a cross-current.
+- `tests/test_notice_water.py` catches 49 more, including light through water, the first and last frames of mist and cutting, hose directions, inertia and turns about tilted axes.
+- Five made no visible difference. In weather.py the hour angle shifted by 24 hours (215), the bearing by 360° (218), or the wrap by 360° before taking the remainder (230, 306). In coolant.py:352 the tip direction already has unit length, so multiplying by its length gives the same direction as dividing, within rounding.
+
+On the four-core Linux machine the 12 sea tests took 0.21 s and the 11 water tests 0.25 s separately, 0.39 s together. Existing area files passed (168 for c, 87 for d). No fault found on unchanged code. One [GitHub full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52612245439) for both parts at `f61e90f5c` passed (178 green, 8 skipped, 82.2 minutes).
+
+READY FOR THE LEAD: `task/0994cd-notice`
+
+### 0994e + f – The model, files, units and print
+
+On `task/0994ef-notice`, from `0256bb863`. One break at a time in a throwaway copy. Each row counts distinct edits. A failure or an exception counts as seen. The unchanged controls passed.
+
+| Part and calculation | Breaks | Seen before | Seen after |
+| --- | ---: | ---: | ---: |
+| e – measure | 152 | 106 | 152 |
+| e – section | 29 | 23 | 29 |
+| e – parts list | 9 | 8 | 9 |
+| **e total** | **190** | **137** | **190** |
+| f – units | 142 | 90 | 142 |
+| f – print plate | 32 | 0 | 32 |
+| f – output formats | 9 | 8 | 9 |
+| **f total** | **183** | **98** | **183** |
+
+- **e** – Changed arithmetic signs, the default margin and mass precision. Used the core cases in test_measure, the size check in test_export_mesh, the placement check in test_section and the core parts-list cases. New checks include a skew gap of √3, a 330° arc misread as a circle, a scaled snap and a cut on a model away from zero.
+- **f** – Changed conversion factors, operators, limits and warning paths. Used the core unit cases in test_units and test_units_0705, the lettering and logo case in test_print_model and the three Python rule and page-data checks in test_outputs_format. A closed plate could still have the wrong size. The new trench case checks both the outside dimensions and the volume remaining after the cut.
+- These counts cover the selected checks. No break left unseen, no fault found on the unchanged code. No app edits. On a four-core Linux machine, test_notice_model.py passed 6 cases in 0.13 s and test_notice_files_units.py passed 35 in 0.28 s. The two local area runs passed 33 and 152 cases.
+- Codex (GPT-6). The session did not expose a more specific model or effort setting. The brief's Medium estimate suited the work.
+- One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52612252855) on `439466867` passed in 86.3 minutes. Only the running row went to main.
+
+READY FOR THE LEAD: `task/0994ef-notice`

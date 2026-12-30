@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.726"
+__version__ = "0.2.734"
 
 _modules = []
 
@@ -128,6 +128,8 @@ def register():
     highlight.register()                     # task 0062: what a lesson points with (nothing runs until one points)
     from .blender import lesson
     lesson.register()                        # task 0230: the lessons (nothing runs until one is started)
+    from .blender import view_colours
+    view_colours.register()                  # task 0855a: a new project starts with the new colours and light
     lock.register()                          # task 0062: the Client view's lock (keys, new objects)
     from .blender import addon_guard
     addon_guard.register()                   # task 0783: the line when a code add-on is on
@@ -730,6 +732,8 @@ def unregister():
     addon_guard.unregister()
     ui_left.unregister()
     lock.unregister()
+    from .blender import view_colours
+    view_colours.unregister()
     from .blender import lesson
     lesson.unregister()
     from .blender import highlight
