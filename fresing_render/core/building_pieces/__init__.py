@@ -77,6 +77,16 @@ class Op:
         self.depth = float(words.get("depth", 0.1))
         self.f = float(words.get("frame", 0.06))
         self.arc = ARC[level]
+        self._variant = (0, "lived in", "timber")
+        self._used = False
+
+    def _value(self, index):
+        self._used = True
+        return self._variant[index]
+
+    number = property(lambda self: self._value(0))
+    care = property(lambda self: self._value(1))
+    frame = property(lambda self: self._value(2))
 
     def word(self, key, default="none"):
         return self.words.get(key, default)
@@ -120,14 +130,21 @@ def key_of(kind, w, h, level, words, room, floor, use, up) -> tuple:
     return kind, w, h, level, json.dumps(words, sort_keys=True), room, floor, use, up
 
 
-def _drawn(key_at, level: int, draw) -> tuple:
+def _drawn(key_at, level: int, draw, variant=()) -> tuple:
     """(key, Piece), kept. ``key_at(level)`` = its key, ``draw(level)`` = its Op. At CLOSE a piece that looks no different from the full
     one **is** the full one (one mesh for both); one heavier than ``SHARED_MOST`` is drawn as at FULL and says so."""
     key = key_at(level)
-    got = _kept.get(key)
+    # A piece which never asks for the variant keeps the ordinary key.
+    base = key
+    if level >= CLOSE:
+        key += (variant,)
+    got = _kept.get(base) or _kept.get(key)
     if got is not None:
         return got
-    got = key, Piece(draw(level))
+    op = draw(level)
+    if not op._used:
+        key = base
+    got = key, Piece(op)
     if level >= CLOSE:
         full, mine = _drawn(key_at, FULL, draw), got[1]
         many = mine.shared.triangles()
@@ -143,26 +160,34 @@ def _drawn(key_at, level: int, draw) -> tuple:
     return got
 
 
-def opening(kind, w, h, level, words, room=(0.3, 0.3), floor=0.0, use="home", up=1.0) -> tuple:
+def opening(kind, w, h, level, words, room=(0.3, 0.3), floor=0.0, use="home", up=1.0, *, number=0, care="lived in", frame="timber") -> tuple:
     """(key, Piece) – made once for every size and words, however many windows want it."""
+    variant = (int(number) % 12, care, frame) if level >= CLOSE else ()
+
     def draw(lv):
         op = Op(kind, w, h, lv, words, room, floor, use=use, up=up)
+        if lv >= CLOSE:
+            op._variant = variant
         op.draw("kind", kind)
         return op
-    return _drawn(lambda lv: key_of(kind, w, h, lv, words, room, floor, use, up), level, draw)
+    return _drawn(lambda lv: key_of(kind, w, h, lv, words, room, floor, use, up), level, draw, variant)
 
 
-def single(name: str, *args, level: int = FULL) -> tuple:
+def single(name: str, *args, level: int = FULL, number=0, care="lived in", frame="timber") -> tuple:
     """(key, Piece) of a piece that is no opening: a shutter's leaf, a dish, a chair. ``args`` = plain numbers and words."""
+    variant = (int(number) % 12, care, frame) if level >= CLOSE else ()
+
     def draw(lv):
         op = Op(name, 1.0, 1.0, lv, {})
+        if lv >= CLOSE:
+            op._variant = variant
         fn = pieces().get(name)
         if fn is None:
             op.said.add(f"Nobody has drawn {name!r} yet: it is left out.")
         else:
             fn(op, *args)
         return op
-    return _drawn(lambda lv: (name, lv, *args), level, draw)
+    return _drawn(lambda lv: (name, lv, *args), level, draw, variant)
 
 
 __all__ = ("BLOCK", "LIGHT", "FULL", "CLOSE", "SHARED_MOST", "ARC", "WHATS", "WHAT", "STEP", "PLAIN", "Op", "Piece", "Pack", "pieces", "find", "opening", "single")

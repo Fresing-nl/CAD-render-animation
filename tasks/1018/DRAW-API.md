@@ -86,6 +86,10 @@ level: a window about 25 triangles, no bevels; full level: a window under 1,200.
 
 ## 3a. The level "close" (1018j – n)
 
+- At close, `opening()` and `single()` accept `number=`, `care=`, `frame=`. Read `op.number` (0–11 from the slot), `op.care` and `op.frame` (material, e.g. timber). Walls have `sh.care` and `house.care`.
+- Pass `**sh.house.variant(sh.p, slot, level)` when calling them directly. A piece that reads none of the three shares one mesh across all twelve numbers.
+- Put the room and faces wearing the house’s own look in `op.body`. Block, light and full keep their keys.
+
 - **`op.close`** in an opening's piece or a piece of its own, **`sh.close`** in a wall's, roof's or chimney's, `house.close` elsewhere. `op.full` is
   true there as well: a piece that knows nothing of close draws what it draws at full. So: `if op.close: … elif op.full: … else: …`.
 - **Block, light and full stay to the triangle what they are:** `~/venv/bin/python tools/building_same.py --write` before you begin, and without
