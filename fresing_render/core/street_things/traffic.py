@@ -218,7 +218,7 @@ def light_size(a):
     arm = ARMS[a["country"]]
     reach = REACH.get(arm, 1.04)
     h = HEIGHT[a["style"]]
-    return {**a, "size": (0.55 if h < 4 else 2 * (reach + 0.5), 0.55, h)}
+    return {**a, "size": (0.55 if h < 4 else 2 * (reach + 0.5), 0.58 if arm == "pendant" and h >= 4 else 0.55, h)}
 
 
 THINGS = (
@@ -226,7 +226,14 @@ THINGS = (
     street("speed", sign, (0.65, 0.19, 2.8), "post twin band", choices={**REGION, "limit": ("30", "50", "80")}),
     street("parking", sign, (0.6, 0.19, 2.6), "post panel twin", choices=REGION),
     street("direction", sign, (1.25, 0.19, 2.6), "post twin panel", choices=REGION),
-    street("traffic_light", signals, (1.13, 0.9, 3.15), "border plain across", choices={**REGION, "signal": ("red", "amber", "green")}),
+    street(
+        "traffic_light",
+        signals,
+        (1.13, 0.9, 3.15),
+        "border plain across",
+        choices={**REGION, "signal": ("red", "amber", "green")},
+        tall=lambda a: a.h + (0.05 if a["style"] == "border" else 0),
+    ),
     street(
         "lamp",
         lamp,
@@ -234,6 +241,6 @@ THINGS = (
         "town road old path",
         choices=REGION,
         fits=light_size,
-        tall=lambda a: a.h if a["style"] in ("path", "old") else a.h - (0.034 if a["country"] == "DK" else 0.145),
+        tall=lambda a: a.h if a["style"] in ("path", "old") else a.h - {"pendant": 0.012, "cobra": 0.112}.get(ARMS[a["country"]], 0.136),
     ),
 )

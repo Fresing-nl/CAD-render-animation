@@ -109,10 +109,16 @@ def portrait(key, close):
     if close and name == "lowered_kerb":
         slope, centre.x = 16, 0.81
     az, el = map(math.radians, (9 if name in ("board", "poster", "timetable", "stop_flag") else 24, slope))
+    handlebars = close and key == "street_scooter"
+    if handlebars:
+        centre = Vector((0.26, 0, 1.04))
+        az, el = map(math.radians, (-71, 33))
     eye = centre + dist * Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)))
     span = max(w + 0.42 * depth, h + depth * 0.45, depth)
     if close:
         span = max(0.56, min(1.48, span))
+    if handlebars:
+        span = 0.63
     if close and name in ("poster", "board"):
         span = 1.99
     if not close and name in ("kiosk", "market_stall", "site_hut"):

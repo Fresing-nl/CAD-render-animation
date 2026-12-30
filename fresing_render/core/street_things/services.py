@@ -23,7 +23,7 @@ def keypad(d, y, z):
     d.box(DARK, (0.194, 0.024, 0.153), (0, y, z))
     d.box("glass", (0.174, 0.008, 0.115), (0, y - 0.016, z + 0.006))
     letters(d, "2 40", 0, y - 0.014, z, 0.041, "plastic#abe4b4")
-    button(d, "plastic#abe4b4", -0.019, y - 0.014, z - 0.015, 0.003, 0.001)
+    d.box("plastic#abe4b4", (0.01, 0.003, 0.01), (-0.019, y - 0.016, z - 0.015))
     for j in range(3):
         for i in range(-1, 2):
             d.box("alu" if i != 1 else "plastic#548456", (0.029, 0.012, 0.021), (i * 0.038, y, z - 0.11 - j * 0.03))

@@ -117,6 +117,16 @@ def test_customer_and_door_clearance():
     assert kiosk.door and len(kiosk.free) == 2 and min(y for _, y in kiosk.free[1]) > kiosk.door[1]
 
 
+def test_loading_end_starts_beyond_the_skip_rim():
+    for style in G.things()["street_skip"].choices["style"]:
+        a = G.ask("street_skip", style=style)
+        info = G.info(a)
+        start = min(x for x, _ in info.free[0])
+        assert start == pytest.approx(info.box[1][0])
+        assert start >= G.draw(a)["V"][:, 0].max()
+        assert max(x for x, _ in info.free[0]) - start == pytest.approx(2.5)
+
+
 @pytest.mark.parametrize("name", ["street_scooter", "bicycle"])
 def test_fallen_shapes_rest_on_the_ground(name):
     for style in G.things()[name].choices["style"]:

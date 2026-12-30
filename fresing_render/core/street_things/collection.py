@@ -130,7 +130,7 @@ def skip(d, a):
             d.stick_square("paint", (p[0], y, p[1]), (q[0], y, q[1]), 0.072)
         d.stand("paint", (w - 1.28, 0.151, 0.117), (0, s * 0.61, 0))
         for i in range(-2, 3):
-            d.stand("paint", (0.064, 0.062, 0.76 * h), (i * (w - 1.6) / 4, y + s * 0.031, 0.172))
+            d.stand("paint", (0.064, 0.062, 0.76 * h), (i * (x - 0.96) / 2, y + s * 0.031, 0.172))
         for t in SIDES:
             xx = t * (x - 0.714)
             d.box("paint", (0.19, 0.035, 0.194), (xx, y + s * 0.018, h * 0.682))
@@ -185,7 +185,10 @@ THINGS = (
         (3.5, 2.06, 1.5),
         "open drop mini",
         "yellow orange blue",
-        free=lambda a: [oblong(2.5, a.d, a.w / 2 + 1.25, 0)],
+        # The end channels project 40 mm beyond each side plate.
+        outline=lambda a: oblong(a.w + 0.08, a.d),
+        tall=lambda a: a.h + 0.036,
+        free=lambda a: [oblong(2.5, a.d, a.w / 2 + 0.04 + 1.25, 0)],
         group="large",
         choices={"load": ("rubble", "empty")},
         fits=lambda a: {**a, "size": (2.7, 2.06, 1.01) if a["style"] == "mini" else (3.5, 2.06, 1.5)},

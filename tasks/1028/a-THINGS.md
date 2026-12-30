@@ -47,7 +47,7 @@ First choice is the default. The counts give triangles for close-up, normal and 
 | `recycling` | 1.5 × 1.47 × 1.81 | `style` cap, round, slope<br>`waste` glass, paper, clothes | 2,952 / 1,096 / 206 | 1.24 |
 | `underground_bin` | 1.5 × 1.5 × 1.34 | `style` slope, cap, round<br>`waste` glass, paper, clothes | 3,160 / 1,128 / 232 | 0.93 |
 | `collection_bin` | 0.6 × 0.84 × 1.08 | `style` local, small, communal, cage, cart<br>profile<br>`waste` rest, paper, green, plastic | 2,240 / 1,272 / 296 | 1.44 |
-| `street_skip` | 3.5 × 2.06 × 1.5 | `style` open, drop, mini<br>`load` rubble, empty | 5,304 / 3,540 / 400 | 2.5 at end |
+| `street_skip` | 3.58 × 2.06 × 1.536 | `style` open, drop, mini<br>`load` rubble, empty | 5,304 / 3,540 / 400 | 2.5 at end |
 
 #### Cycles
 
@@ -76,19 +76,19 @@ First choice is the default. The counts give triangles for close-up, normal and 
 | `drain` | 0.5 × 0.3 × 0.025 | `style` bars, cross, grid | 780 / 660 / 120 | – |
 | `gully` | 0.5 × 0.5 × 0.035 | `style` grid, bars, cross | 1,120 / 936 / 120 | – |
 | `manhole` | 0.65 × 0.65 × 0.025 | `style` diamond, rings, square | 4,928 / 1,536 / 124 | – |
-| `lowered_kerb` | 2.4 × 0.375 × 0.15 | `style` ramp, lip, flush<br>profile | 176 / 176 / 48 | 1.2 |
+| `lowered_kerb` | 2.4 × 0.376 × 0.15 | `style` ramp, lip, flush<br>profile | 176 / 176 / 48 | 1.2 |
 
 #### Services
 
 | Id | Width × depth × height | Choices | Triangles | Clear |
 |---|---|---|---|---|
 | `parking_meter` | 0.29 × 0.23 × 1.47 | `style` dial, card, tilt | 1,932 / 1,268 / 296 | 0.72 |
-| `pay_post` | 0.46 × 0.51 × 1.72 | `style` hood, solar, beacon | 2,000 / 1,336 / 108 | 1.1 |
+| `pay_post` | 0.46 × 0.51 × 1.72 | `style` hood, solar, beacon | 1,980 / 1,356 / 108 | 1.1 |
 | `electric_cabinet` | 1.05 × 0.36 × 1.22 | `style` double, ridge, single | 2,396 / 1,628 / 60 | 1.1 |
 | `phone_cabinet` | 0.78 × 0.32 × 1.04 | `style` single, double, ridge | 1,336 / 952 / 48 | 0.84 |
 | `letter_box` | 0.55 × 0.65 × 1.26 | `style` arch, pillar, cap | 1,812 / 948 / 264 | 0.87 |
 | `hydrant` | 0.55 × 0.55 × 0.95 | `style` triple, fluted, double | 4,132 / 1,786 / 280 | 1.1 |
-| `charge_post` | 0.7 × 0.45 × 1.45 | `style` single, twin, visor | 3,188 / 1,494 / 138 | 1.2 |
+| `charge_post` | 0.7 × 0.45 × 1.45 | `style` single, twin, visor | 3,168 / 1,514 / 138 | 1.2 |
 
 #### Stops
 
@@ -110,15 +110,15 @@ First choice is the default. The counts give triangles for close-up, normal and 
 | `speed` | 0.65 × 0.19 × 2.8 | `style` post, twin, band<br>profile<br>`limit` 30, 50, 80 | 1,744 / 848 / 148 | – |
 | `parking` | 0.6 × 0.19 × 2.6 | `style` post, panel, twin<br>profile | 1,008 / 496 / 64 | – |
 | `direction` | 1.25 × 0.19 × 2.6 | `style` post, twin, panel<br>profile | 1,152 / 640 / 88 | – |
-| `traffic_light` | 1.13 × 0.9 × 3.15 | `style` border, plain, across<br>profile<br>`signal` red, amber, green | 13,888 / 2,382 / 258 | – |
-| `lamp` | 2.56 × 0.55 × 5.155 | `style` town, road, old, path<br>profile | 2,892 / 830 / 140 | – |
+| `traffic_light` | 1.13 × 0.9 × 3.2 | `style` border, plain, across<br>profile<br>`signal` red, amber, green | 13,888 / 2,382 / 258 | – |
+| `lamp` | 2.56 × 0.55 × 5.164 | `style` town, road, old, path<br>profile | 2,892 / 830 / 140 | – |
 
 #### Works
 
 | Id | Width × depth × height | Choices | Triangles | Clear |
 |---|---|---|---|---|
 | `barrier` | 2 × 0.5 × 0.98 | `style` picket, fold, mesh | 1,500 / 1,140 / 300 | – |
-| `cone` | 0.405 × 0.405 × 0.75 | `style` tall, short, motorway | 860 / 364 / 110 | – |
+| `cone` | 0.406 × 0.406 × 0.75 | `style` tall, short, motorway | 860 / 364 / 110 | – |
 | `work_lamp` | 0.22 × 0.19 × 0.43 | `style` double, dome, single | 1,776 / 1,384 / 56 | – |
 | `road_plate` | 2.4 × 1.39 × 0.024 | `style` grip, ramp, plain | 4,928 / 1,512 / 120 | – |
 | `sandbag` | 0.6 × 0.36 × 0.15 | `style` long, broad, plump | 4,704 / 2,162 / 28 | – |
