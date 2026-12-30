@@ -129,10 +129,11 @@ HOUSES = {      # name: (weather, camera, what stands there)
     "low_3a": ("low", ((-4.2, -3.0, 1.7), (-5.1, 0, 1.75), 28.0), {}), "low_3b": ("low", ((4.4, -3.0, 1.7), (5.3, 0, 1.75), 28.0), {}),
     "rain_3a": ("rain", ((-4.2, -3.0, 1.7), (-5.1, 0, 1.75), 28.0), {}), "rain_3b": ("rain", ((4.4, -3.0, 1.7), (5.3, 0, 1.75), 28.0), {}),
     "night_3a": ("night", ((-4.2, -3.0, 1.7), (-5.1, 0, 1.75), 28.0), {}), "night_3b": ("night", ((4.4, -3.0, 1.7), (5.3, 0, 1.75), 28.0), {}),
-    "day_100": ("day", ((-60, -80, 6), (0, 0, 3.0), 110.0), {}), "low_100": ("low", ((-60, -80, 6), (0, 0, 3.0), 110.0), {}),
-    "rain_100": ("rain", ((-60, -80, 6), (0, 0, 3.0), 110.0), {}), "night_100": ("night", ((-60, -80, 6), (0, 0, 3.0), 110.0), {}),
+    "day_100": ("day", ((-82, -60, 6), (0.5, 0, 4.0), 125.0), {}), "low_100": ("low", ((-82, -60, 6), (0.5, 0, 4.0), 125.0), {}),
+    "rain_100": ("rain", ((-82, -60, 6), (0.5, 0, 4.0), 125.0), {}), "night_100": ("night", ((-82, -60, 6), (0.5, 0, 4.0), 125.0), {}),
     "above": ("day", ((-14, -19, 15), (-.5, 2, 5), 30.0), {}),
-    "grey": ("low", EYE, {"grey": 1}),
+    "grey": ("low", EYE, {"grey": 1}), "relief": ("low", EYE, {"grey": 2}),
+    "relief_3a": ("low", ((-4.2, -3.0, 1.7), (-5.1, 0, 1.75), 28.0), {"grey": 2}),
     **{f"age_{a}": ("day", EYE, {"ages": (a, a)}) for a in ("new", "lived", "old", "rundown")},
     "other_1": ("day", EYE, {"a": {"wall": "brick_flemish brown", "roof": "slate", "door": "door_panel blue"},
                              "b": {"wall": "stone_rubble honey", "roof": "tiles_plain brown", "shutter": "shutter_boards blue", "door": "door_boards blue",
@@ -162,7 +163,15 @@ def do_houses(a):
             sc = scene(int(1600 * a.scale), int(900 * a.scale), a.samples)
             surroundings(sc)
             pair(what.get("ages", ("lived", "lived")), what.get("a"), what.get("b"))
-            if what.get("grey"):
+            if what.get("grey") == 2:                                 # the looks' own relief, their colours taken away
+                for m in bpy.data.materials:
+                    if m.get("fr_house_key") and not m["fr_house_key"].startswith("glass"):
+                        for nd in [n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"]:
+                            for k, v in (("Base Color", (0.6, 0.6, 0.6, 1)), ("Roughness", 0.9), ("Metallic", 0.0)):
+                                for ln in list(nd.inputs[k].links):
+                                    m.node_tree.links.remove(ln)
+                                nd.inputs[k].default_value = v
+            elif what.get("grey"):
                 g = plain("grey", (0.6, 0.6, 0.6), 0.9)
                 bpy.context.view_layer.material_override = g
             last = str(what)
