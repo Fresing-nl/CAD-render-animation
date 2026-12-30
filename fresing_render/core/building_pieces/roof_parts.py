@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 import math
+import random
 
 from .mesh import Mesh
-from .shell import free
+from .shell import cells, clip, free
 
 ZINC = ("gutter", "zinc grey")
 STEEL = ("frame", "steel dark")
@@ -133,3 +134,135 @@ def pipe(sh, i, x, o, z, look, square):
         u = .021 * j
         m.box(u - .006, u + .006, -y - .214, -y - .016, .031, .039, STEEL)
     sh.m.add(m, sh.on(i, x, 0, 0), sh.d[i])
+
+
+# Cover widths and exposed lengths agree with the style shaders. Give each
+# real tile the plain ceramic of a ridge, so the shader cannot add a second grid.
+COURSES = {"tiles_flat": (.165, .10), "tiles_pan": (.20, .30), "tiles_barrel": (.23, .36),
+           "tiles_concrete": (.30, .335), "tiles_interlock": (.30, .335), "slate": (.25, .21)}
+CLAY = ("ridge", "{roof}")
+
+
+def profile(kind):
+    if kind == "tiles_pan":
+        return [(0, .04), (.14, .034), (.35, .005), (.51, 0), (.67, .003), (.9, .036), (1, .04)]
+    if kind == "tiles_barrel":
+        return [(0, .066), (.16, .055), (.27, .031), (.33, .004), (.5, 0),
+                (.67, .004), (.73, .031), (.84, .055), (1, .066)]
+    if kind in ("tiles_concrete", "tiles_interlock"):
+        return [(0, .026), (.08, .022), (.18, 0), (.32, 0), (.44, .024), (.5, .026),
+                (.56, .024), (.68, 0), (.82, 0), (.92, .022), (1, .026)]
+    return [(0, 0), (1, 0)]
+
+
+def cut(poly, a, b, inset):
+    """Clip to the left of the directed slope edge, measured on the slope."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    threshold = inset * math.hypot(dx, dy)
+    heights = [(y - a[1]) * dx - (x - a[0]) * dy - threshold for x, y in poly]
+    out = []
+    for j, p in enumerate(poly):
+        u, v = heights[j - 1], heights[j]
+        if u * v < 0:
+            t = v / (v - u)
+            q = poly[j - 1]
+            out.append((p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))
+        if v >= 0:
+            out.append(p)
+    return out
+
+
+def _tile(m, at, shape, x, y, w, gauge, wave, look, thin):
+    """A sloping web. Its drop in one gauge equals its thickness at the lap."""
+    for (a, h), (b, k) in zip(wave, wave[1:]):
+        l, r = x + a * w, x + b * w
+        q = clip(clip(shape, 0, l, False), 0, r, True)
+        if not q:
+            continue
+        top, bottom, uv = [], [], []
+        for u, v in q:
+            t = (v - y) / gauge
+            lift = h + (k - h) * (u - l) / (r - l) + thin * (2.24 - t)
+            top.append(at(u, v, lift))
+            bottom.append(at(u, v, lift - thin))
+            uv.append((.035 + .28 * (u - x) / w, v))
+        m.face(top, look, uv)
+        m.face(bottom[::-1], look, uv[::-1])
+        for j, (u, v) in enumerate(q):
+            # Leave out the internal walls between strips of a wave.
+            if abs(u - q[j - 1][0]) < 1e-7 and (a and abs(u - l) < 1e-7 or b < 1 and abs(u - r) < 1e-7):
+                continue
+            m.face([bottom[j - 1], bottom[j], top[j], top[j - 1]], look,
+                   [uv[j - 1], uv[j], (uv[j][0], v + thin), (uv[j - 1][0], uv[j - 1][1] + thin)])
+
+
+def courses(sh, c, f, pts, uv, u, up, normal, valleys):
+    """Lay in true slope coordinates. The vertical offset preserves the plan cut at each hip."""
+    name = sh.house.look(sh.p, "roof")
+    kind = name.split()[0]
+    if kind not in COURSES or f.kind != "slope" or normal[2] < .24 or sh.p.body == "round":
+        return
+    width, gauge = COURSES[kind]
+    wave = profile(kind)
+    thin = .007 if kind == "slate" else .011 if kind == "tiles_flat" else .014
+    ux, vy = uv[0]
+    ax, ay, az = pts[0]
+    slope = 1 / normal[2]
+
+    def at(x, y, h):
+        return (ax + (x - ux) * u[0] + (y - vy) * up[0], ay + (x - ux) * u[1] + (y - vy) * up[1],
+                az + (y - vy) * up[2] + c.lift + h * slope)
+
+    shape = list(uv)
+    for j, b in enumerate(uv):
+        a = uv[j - 1]
+        if (pts[j - 1], pts[j]) in valleys:
+            shape = cut(shape, a, b, .078)
+    if len(shape) < 3:
+        return
+    # Carry the first noses beyond the fascia into the gutter.
+    if f.stage == 0 and f.edge in c.gutter_edges:
+        shape = [(x, y - .035 * slope if y < 1e-5 else y) for x, y in shape]
+    holes = []
+    for x, y, w, d, _ in sh.p.roof.chimneys:
+        corners = [(ux + (x + dx - ax) * u[0] + (y + dy - ay) * u[1],
+                    vy + ((x + dx - ax) * up[0] + (y + dy - ay) * up[1]) * slope ** 2)
+                   for dx in (-w / 2, w / 2) for dy in (-d / 2, d / 2)]
+        xs, ys = zip(*corners)
+        holes.append((min(xs) - .01, max(xs) + .01, min(ys) - .01, max(ys) + .01))
+    if f.edge >= 0 and not f.stage:
+        for d in sh.p.roof.dormers:
+            if d["wall"] == f.edge:
+                start = (c.E[f.edge] + .35 / c.tan[f.edge]) * slope
+                mid = sh.run[f.edge] + d["at"]
+                holes.append((mid - d["w"] / 2, mid + d["w"] / 2, start, start + max(.1, d["h"] - .14) / up[2]))
+    sh.tag("tiles")
+    rng = random.Random(sh.house.number(f"{sh.p.id}/course/{f.edge}/{f.stage}"))
+    worn = old(sh)
+    repair = 0 if sh.b.care == "new" else .008 if worn else .003
+    fresh = ("ridge", "tiles_flat #464447" if any(q in name for q in ("dark", "black", "grey")) else "tiles_flat #99523b")
+    x0 = min(p[0] for p in shape)
+    y0, last = min(p[1] for p in shape), max(p[1] for p in shape)
+    count = max(1, round((last - y0) / gauge))
+    gauge = (last - y0) / count
+    if gauge < .03:
+        return
+    for j in range(count):
+        y = y0 + j * gauge
+        row = clip(clip(shape, 1, y - .025, False), 1, y + gauge * 1.24, True)
+        if not row:
+            continue
+        left, right = min(a for a, _ in row), max(a for a, _ in row)
+        start = x0 - (width / 2 if len(wave) == 2 and j % 2 else 0)
+        for k in range(math.floor((left - start) / width), math.ceil((right - start) / width)):
+            x = start + k * width
+            chance = rng.random()
+            slip = .020 if worn and chance < .004 else rng.uniform(-.003, .003) if sh.b.care != "new" else 0
+            toe = y - slip
+            tile = clip(clip(clip(row, 1, toe, False), 0, x + .001, False), 0, x + width - .001, True)
+            if not tile:
+                continue
+            cross = [h for h in holes if h[0] < x + width and h[1] > x and h[2] < y + gauge * 1.24 and h[3] > toe]
+            for piece in cells(tile, cross) if cross else [tile]:
+                _tile(sh.m, at, piece, x, toe, width, gauge, wave,
+                      fresh if kind != "slate" and .004 <= chance < .004 + repair else CLAY, thin)

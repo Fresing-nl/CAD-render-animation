@@ -218,7 +218,7 @@ def eaves_course(sh, c, i) -> None:
     from .roofs import WAVES
     look = sh.house.look(sh.p, "roof")
     w = WAVES.get(look.split()[0])
-    if not w or not sh.full or c.E[i] <= 0:
+    if sh.close or not w or not sh.full or c.E[i] <= 0:
         return
     E, t = c.E[i], c.tan[i]
     n0 = sh.past(i, False, E, c.E[sh.prev[i]])

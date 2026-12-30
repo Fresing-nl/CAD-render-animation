@@ -8,7 +8,7 @@ import math
 from .. import building as B
 from .. import building_roof as BR
 from .. import building_shape as S
-from . import find, opening
+from . import find, opening, roof_parts as RP
 from .mesh import _cross, _unit, normal
 from .shell import Shell
 
@@ -300,6 +300,9 @@ def sloped(sh: Shell, faces, raised) -> Cover:
     verge = sh.det.get("verge", "flush")
     board = verge == "bargeboard" and sh.near
     smooth = p.body == "round"
+    if sh.close:
+        valleys = _edges(sh, drawn, lift)
+        c.gutter_edges = {i for i in c.tan if c.E[i] > 0 and sh.role[i] not in ("party", "joint")}
     for k, f, row in drawn:
         N = plane[k][0]
         flat = f.kind == "top" or N[2] > .9999
@@ -313,6 +316,8 @@ def sloped(sh: Shell, faces, raised) -> Cover:
         long = max(v for _u, v in uv)
         sh.tag("roof", slot)
         sh.m.face([(x, y, z + lift) for x, y, z in pts], ROOF if f.kind != "top" else ("roof", "{flat}"), uv, top=long, smooth=smooth)
+        if sh.close and not flat:
+            RP.courses(sh, c, f, pts, uv, u, up, N, valleys)
         if p.body == "posts":                                        # one looks up at it
             sh.m.face([(x, y, z) for x, y, z in reversed(pts)], FRAME)
         m = len(row)
@@ -342,7 +347,7 @@ def sloped(sh: Shell, faces, raised) -> Cover:
                       [(0, 0), (s, 0), (s + up * lift, along * lift), (up * lift, along * lift)], smooth=smooth)
             if side and sh.near and E[g] > 0 and sh.role[g] not in ("party", "joint"):
                 _verge(sh, g, a1, b1, lift, verge, N)
-    if sh.near:
+    if sh.near and not sh.close:
         _edges(sh, drawn, lift)
     return c
 
@@ -397,10 +402,11 @@ def _dot3(a, b):
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
 
-def _edges(sh, drawn, lift) -> None:
+def _edges(sh, drawn, lift) -> set:
     """Ridge, hips and valleys: where two faces of the roof meet."""
     word = sh.det.get("ridge", "tile")
     seen: dict = {}
+    valleys = set()
 
     def key(q):
         return round(q[0], 2), round(q[1], 2), round(q[2], 2)
@@ -425,6 +431,7 @@ def _edges(sh, drawn, lift) -> None:
             up = _unit((N[0] + M[0], N[1] + M[1], N[2] + M[2]))
             if turn < 0:                                             # hollow: a valley's lead
                 if sh.full:
+                    valleys.update(((a, b), (b, a)))
                     sh.tag("valley", sh.p.id)
                     e = .009
                     for s, W in ((left, N), (right, M)):
@@ -433,11 +440,15 @@ def _edges(sh, drawn, lift) -> None:
                         if _dot3(normal(f4), W) < 0:
                             f4.reverse()
                         sh.m.face(f4, LEAD)
+                        if sh.close:
+                            sh.m.tube([tuple(v[i] + s[i] * .068 + W[i] * .015 for i in range(3)) for v in (p, q)],
+                                      .008, LEAD, 8, RP.CAPS)
                 continue
             if word == "none":
                 continue
             sh.tag("ridge", sh.p.id)
             _cap(sh, p, q, left, right, up, word)
+    return valleys
 
 
 def _cap(sh, p, q, left, right, up, word) -> None:
@@ -449,7 +460,7 @@ def _cap(sh, p, q, left, right, up, word) -> None:
         p, q, left, right, d = q, p, right, left, tuple(-v for v in d)
     w = .13
     foot = [tuple(v * w for v in left), tuple(v * w for v in right)]
-    lift = .012
+    lift = .075 if sh.close else .012
     if not sh.full or word == "cap":
         h = .05
         a, b = [tuple(f[i] + up[i] * lift for i in range(3)) for f in foot]
@@ -478,6 +489,17 @@ def _cap(sh, p, q, left, right, up, word) -> None:
         g0, g1 = (1.10, 1.0) if n > 1 else (1.0, 1.0)
         A = [here(tuple(p[i] + d[i] * t0 + c[i] * g0 for i in range(3))) for c in prof]
         C = [here(tuple(p[i] + d[i] * t1 + c[i] * g1 for i in range(3))) for c in prof]
+        if sh.close:
+            if RP.old(sh):
+                for v in (0, -1):
+                    edge = [A[v], C[v]]
+                    foot = [here(tuple(a[i] - up[i] * .082 for i in range(3))) for a in edge]
+                    m.face(edge + foot[::-1] if v else foot + edge[::-1], RP.STONE)
+            elif k:
+                clamp = [here(tuple(v[i] + up[i] * .005 for i in range(3))) for v in A]
+                m.tube(clamp, .009, RP.STEEL, 6, RP.CAPS)
+                v = clamp[len(clamp) // 2]
+                m.tube([v, tuple(v[i] + up[i] * .016 for i in range(3))], .012, LEAD, 6, RP.CAPS)
         run = 0.0
         for j in range(len(prof) - 1):
             r = math.dist(prof[j], prof[j + 1])
