@@ -8833,6 +8833,46 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRMaker.interchange_follow": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.interchange_form": {
+   "default": "DIAMOND",
+   "file": "blender/props.py",
+   "items": {
+    "CLOVERLEAF": 2,
+    "DIAMOND": 0,
+    "TRUMPET": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.interchange_height": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.interchange_speed": {
+   "default": "S80",
+   "file": "blender/props.py",
+   "items": {
+    "S100": 1,
+    "S120": 2,
+    "S80": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.interchange_turn": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRMaker.junction_apron": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -8867,6 +8907,7 @@
    "default": "CROSSING",
    "file": "blender/props.py",
    "items": {
+    "BRIDGE": 2,
     "CROSSING": 0,
     "ROUNDABOUT": 1
    },
@@ -9178,6 +9219,7 @@
    "items": {
     "farm": 5,
     "lane": 1,
+    "motorway": 6,
     "road": 2,
     "street": 3,
     "track": 4,
@@ -12608,6 +12650,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRSceneSettings.exposure_auto": {
+   "default": -99.0,
+   "file": "blender/view_colours.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRSceneSettings.face_group": {
    "default": "",
    "file": "blender/props.py",
@@ -13892,6 +13940,12 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRSceneSettings.true_colours": {
+   "default": false,
+   "file": "blender/view_colours.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
   },
   "FRSceneSettings.turntable_height": {
    "default": "MIDDLE",
@@ -18802,6 +18856,12 @@
    ],
    "kind": "derived"
   },
+  "fr_back": {
+   "files": [
+    "blender/showroom_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_bake": {
    "files": [
     "blender/paths.py",
@@ -20400,6 +20460,12 @@
    "kind": "derived"
   },
   "fr_foam_th": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_foam_v": {
    "files": [
     "blender/surroundings.py"
    ],
@@ -25440,6 +25506,12 @@
    "files": [
     "blender/surroundings.py",
     "blender/wake.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wash_film": {
+   "files": [
+    "blender/vessel_work.py"
    ],
    "kind": "derived"
   },

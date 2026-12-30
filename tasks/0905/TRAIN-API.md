@@ -58,7 +58,7 @@ Metres, x to the front, y to the left. **The vehicle's x = 0 is the middle betwe
 | load | 24,000 | 3,200 | 260 | 12 |
 | stand | 3,000 | 500 | 40 | 0 |
 
-`set` = one wheelset. The whole vehicle 300,000 · 60,000 · 6,000 · 300. With more than four bogies the bogies and wheelsets take the plainer lines `bogies` and `sets` (`v.many`). `BUDGET` and `FAR` in `train_frame.py`. Shapes are shared: forty equal wagons cost one. The plain modules are `close=False`: whoever draws one in detail adds the Close-up.
+`set` = one wheelset. The whole vehicle 300,000 · 60,000 · 6,000 · 300: when all pieces together are over it (two cabs on four bogies), each gives a few hundredths of its own, by itself (`BUDGET["whole"]`, `modular.fair`); inside it nothing changes. With more than four bogies the bogies and wheelsets take the plainer lines `bogies` and `sets` (`v.many`). `BUDGET` and `FAR` in `train_frame.py`. Shapes are shared: forty equal wagons cost one. The plain modules are `close=False`: whoever draws one in detail adds the Close-up.
 
 ## A body
 
@@ -217,6 +217,7 @@ text = C.write(t)                                                    # what a pr
 | `row.lamps(forward)` | per car {lamp function: 1.0}: white at the end that goes first, red at the last |
 | `row.pull`, `row.power`, `row.driven`, `row.mass`, `row.needed(grade)` | kN, kW, tonnes on driven axles, tonnes, kN to get going on a climb |
 | `lay.swing(R)`, `row.room(R)`, `lay.off(end, R)` | room in a bend; where a coupling's middle stands beside the track's middle |
+| `lay.needs(R)` | the width of the room it takes in that bend: `fits` holds it against `Track(outline=…)`. A track that has more room in its bend says so: `Track(wider=metres on each side)` – how much real ones have was found in no source that opens |
 | `row.locks(i)` | the radius under which the buffers at coupling i (`row.joints()[i]`) can lock |
 | `row.doors()` | (metres behind the front, width, floor, car) on each side |
 

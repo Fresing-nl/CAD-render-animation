@@ -48,13 +48,13 @@ class Bench:
         return Model(self.out, None, self.lamps, boxes=self.boxes, logo=self.logo, doors=self.doors, far=self.far)
 
 
-def markers(b: Bench, xs, y, z, first=2, side=0):
+def markers(b: Bench, xs, y, z, first=2, side=0, r=.005):
     """Amber side markers at ``xs`` on both sides (``side`` 1: only on the left)."""
     for k, x in enumerate(xs):
         if side:
-            b.lamp("SIDE MARKER", f"side_{first + k}.L", "side_marker", (.11, .016, .035), (x, y, z), (0, 1, 0), .005, "reflex_amber")
+            b.lamp("SIDE MARKER", f"side_{first + k}.L", "side_marker", (.11, .016, .035), (x, y, z), (0, 1, 0), r, "reflex_amber")
         else:
-            b.lamp("SIDE MARKER", f"side_{first + k}.L", "side_marker", (.11, .016, .035), (x, y, z), (0, 1, 0), .005, "reflex_amber", both=True)
+            b.lamp("SIDE MARKER", f"side_{first + k}.L", "side_marker", (.11, .016, .035), (x, y, z), (0, 1, 0), r, "reflex_amber", both=True)
 
 
 def arc(cx, cz, r, a0, a1, n):

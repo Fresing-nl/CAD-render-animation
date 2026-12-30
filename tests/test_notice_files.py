@@ -11,7 +11,9 @@ from fresing_render.core import backups, queue_store as queue
 
 def test_a_burst_of_backups_across_midnight(tmp_path):
     when = datetime(2026, 12, 31, 23, 59, 59)
-    for stamp in ("2026-12-31 23-59", "2026-12-31 23-59-59", "2027-01-01 00-00-00"):
+    # Task 0983: the third one gets a count, not the next second – a name never says a time that has not come (in the list it
+    # would stand above a backup made after it, and here it would even carry tomorrow's date).
+    for stamp in ("2026-12-31 23-59", "2026-12-31 23-59-59", "2026-12-31 23-59-59 (2)"):
         path = Path(backups.free_name(str(tmp_path), "Block", when))
         assert path == tmp_path / f"Block backup {stamp}.blend"
         path.touch(exist_ok=False)

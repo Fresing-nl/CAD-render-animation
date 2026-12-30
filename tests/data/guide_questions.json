@@ -47,6 +47,8 @@
  ["settings", ["settings"]],
  ["keyboard shortcuts", ["keys", "keys-and-right-click"]],
  ["automatic backup", ["backups"]],
+ ["backup does not open", ["backups"]],
+ ["part could not be read", ["import-problems", "update-model"]],
  ["tutorial", ["learn", "learn-basics"]],
  ["favourites bar", ["favourites"]],
  ["install", ["install"]],
@@ -147,6 +149,10 @@
 ["two roads that cross", ["roads-crossings"]],
 ["make a roundabout", ["roads-roundabouts"]],
 ["dutch cycle path at a crossing", ["roads-country"]],
+["motorway interchange", ["roads-interchanges"]],
+["cloverleaf with slip roads", ["roads-interchanges"]],
+["draw a motorway", ["roads-motorway"]],
+["road over another road on a bridge", ["roads-bridges"]],
 ["pin the height of a road", ["roads-pin"]],
 ["dig a pond", ["water-pond"]],
 ["draw a river", ["water-river"]],
@@ -464,5 +470,7 @@
  ["passive heave compensator on the hook", ["lifting-heave-unit"]],
  ["make crawler tracks for my machine", ["make-track"]],
  ["replace a block with a track", ["make-track"]],
- ["make a trencher chain with teeth", ["make-digging-chain"]]
+ ["make a trencher chain with teeth", ["make-digging-chain"]],
+ ["the paint looks pale in the picture", ["true-colours"]],
+ ["get the old colours back", ["true-colours"]]
 ]

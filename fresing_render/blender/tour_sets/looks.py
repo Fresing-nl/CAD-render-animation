@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _camera, _check, _shot, _studio, stop, tour_set
 
 
-@tour_set("looks", "Materials", "test_crane_a.step", added="0.2.47", changed="0.2.685", order=20)
+@tour_set("looks", "Materials", "test_crane_a.step", added="0.2.47", changed="0.2.730", order=20)
 def build_materials(b: Build):
     from .. import logic
     sc, s = b.scene, b.s
@@ -161,6 +161,27 @@ stop("group_parts", LOOK, "looks", "A paint group shows its parts",
      where="3 Looks > a group (Settings > Colours > Show a row's parts: Paint & look groups)",
      check=_check_group_parts, setup=_set_up_group_parts, shot="Ready-made materials and Wear", since="0.2.416",
      order=40)
+
+
+def _check_true_colours(scene):
+    """Task 0855a: a new project's colours – and the tick there and back."""
+    from ...core import view_colours as V
+    s, vs = scene.fresing, scene.view_settings
+    _check(s.true_colours, "this new project did not start with the new colours")
+    seen = []
+    for on in (False, True):
+        s.true_colours = on
+        seen.append(vs.view_transform)
+    _check(seen == [V.AGX[0], V.NEUTRAL[0]], f"the tick shows {seen}")
+    return f"pictures go through {seen[1]}"
+
+
+stop("true_colours", LOOK, "looks", "Paint in its own colour",
+     "5 Scene & Render > Light, under Exposure: 'Use the new colours' is ticked, as in every new project. Render image: "
+     "the yellow of boom and pedestal is a strong traffic yellow, the covers a full blue. Untick it: the colours of "
+     "before, paler, as an older project keeps them. Tick it again.",
+     where="5 Scene & Render > Light > Use the new colours", check=_check_true_colours, since="0.2.730",
+     shot="Ready-made materials and Wear", order=45)
 
 
 LOOK_WORDS = "frame RAL 5010, cylinders chrome"
