@@ -386,7 +386,11 @@ wave's height. Now the same at -5, 0 and +5 m with a wave of Hs 0.6 m: 1.11 m or
 
 **Runs:** four. The first red (a guide picture was missing, a tour title one letter too long), the second red (one stored array written the wrong way),
 the third green before the clip; after the merge with `main` the one `[full run]` (its first try, 52821239366, never got a machine
-and was replaced when the sea's level was mended).
+and was replaced when the sea's level was mended). **Its result, 52826910566 on 1aa7a35e9: everything green, Windows and the
+real app too, but suite 45, stopped at its 19 minutes three times.** All its 1,286 tests passed each time; it holds 45 - 47 minutes of computing
+(train frames, a crane, halls: all from `main`, none of this task) and was planned at 9. Task 1022 mends that. **Not queued yet:** the queue asks for a green run.
+To queue once suite 45 is through: `gh api -X POST repos/Fresing-nl/CAD-render-animation/actions/runs/52826910566/rerun-failed-jobs`, green, then
+`python3 tools/merge_train.py --queue --task 0862e`; or, when 1022 is on `main` first: merge `main`, one `[full run]`, queue.
 **Model and effort:** Opus · High – right: the window that goes along, the tester's nine faults and the pit behind a fast hull needed it.
 
 # 0862d – Wheels and tracks in water, wet tyres (brief 29 Dec, lead)
