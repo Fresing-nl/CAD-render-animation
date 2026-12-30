@@ -40,3 +40,14 @@ Z-45/22 of the 1990s https://www.ritchiespecs.com/model/genie-z45-22-2wd-boom-li
 - **Not as on the real one, on purpose.** Bent 18 m: the boom goes down to −20°, not −43° (lower it would stand in its own chassis while the riser is folded). Bent 11 m: wheels turn 34°; with the boom down the turntable is refused where the boom's end would touch a wheel or a corner of the chassis (about 23 … 41° and 140 … 174°): the boom goes up first.
   In a size of one's own the resting boom's angle follows the height, so that the basket stays as near to the ground as it was.
   The loop over the controls stands .34 m over the rail, .20 m on the narrow one, and is left out on spiders and trailers (their box hangs under the rail): with it they would be higher than their sheets and not go through their doors.
+
+## Round 2 (0891d): how the parts work together
+
+Held against the photographs in the family brochure above (pages 5, 10, 11, 15, 25) and the reading in `tasks/1024/d/REF.md`; service manuals of the makers did not open from here, so numbers marked **E** are engineering estimates.
+
+- **Slides** (`lift_slides.py`): wall by the section's height; pads on the bore = the gap less 1 mm to run; two on each flat, steel shims behind them, screws in the ring round the mouth; dark shoes and two stop tabs on the inner one's heel.
+  All sections of one boom have the same cross section (before, a square one stood with its corners in the bevelled one round it on the straight 20). Bent 11 m: last section at least 112 × 86, so a pad fits.
+- **The way of the oil** (`lift_services.py`): fittings on the mast's left plate – bundle – pipes along the arm on its left – bundle over each knuckle – fittings at the boom's root, .30 before its pin – two pipes along the left in clips, over the top to the right – the
+  cable track's fixed end – the tube on the section that slides, hollow – its end plate – bundle – level head – pipes along the jib – head – rotator and a loom to the basket. More than two slides: one track over two of them, a second one on the tube of the first.
+- **What pushes the boom out**: a cylinder inside it, its rod on the boom's own pin, its barrel in a yoke at the second section's rear end; its two hoses come in through the open rear end. The later sections follow by ropes inside, not drawn.
+- **Basket** (`lift_basket.py`): over 1.5 m wide a gate that swings inward between the broken rail's posts; narrower a bar that slides up on two rods; eyes on steel saddles bolted to the floor's rear beam.

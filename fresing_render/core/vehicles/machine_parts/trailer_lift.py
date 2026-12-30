@@ -7,8 +7,9 @@ import numpy as np
 
 from ..machine_frame import Body, Run, Shape
 from . import fold_lift as F
+from . import lift_services as S
 from . import lift_turntable as T
-from ._lift import BOTH, FRONT, SIDE, TOP, Lamp, K, badge, bent, circle, drawn, rbox, rect, revolve, rounded, signs, slab, tube, turned, vents
+from ._lift import BOTH, FRONT, SIDE, TOP, Lamp, K, badge, bent, bolt, circle, cross, drawn, prism, rbox, rect, revolve, rounded, signs, slab, solid, tube, turned, vents
 from ._people import lower_controls
 from .lift_bent import hull, pins
 
@@ -72,6 +73,59 @@ def jockey(m, r, w):
     m.add(tube("JOCKEY CRANK", "zinc", bent([(0, yp, .63), (0, yp, .665), (.11, yp, .665), (.11, yp, .60)], .015, 4), .007, 9), tube("JOCKEY CRANK", "plastic", [(.11, yp, .62), (.11, yp, .56)], .012, 12))
 
 
+def hitch_gear(m, x0, x1, front, ax):
+    """Between the drawbar and the ball: the overrun tube in its boot, the lever and rod to the axle's brakes, the wire that pulls them on if the hitch lets go, the lead for the lamps with its plug
+    parked. ``x0`` … ``x1`` = the bar with its hitch, ``front`` = the frame's front end, ``ax`` = the axle."""
+    b = x1 - .30
+    m.add(tube("OVERRUN TUBE", "castiron", [(b - .02, 0, .4675), (x1 + .05, 0, .4675)], .0215, 20 if m.close else 8))
+    if m.light:
+        return
+    m.add(rbox("OVERRUN HEAD", "castiron", (.075, .145, .100), (b - .012, 0, .470), .008, 2), rbox("HITCH CLAMP", "castiron", (.13, .060, .052), (x1 - .02, 0, .4705), .008, 2))
+    n, u0, u1 = 9 if m.close else 4, b + .024, x1 - .082
+    P = [(u0, .0), (u0, .0375)]
+    for k in range(n):
+        u = u0 + .012 + (u1 - u0 - .024) * k / n
+        P += [(u, .0375), (u + (u1 - u0) / n * .5, .0285)]
+    P += [(u1 - .012, .0375), (u1, .0345), (u1, .0)]
+    m.add(tube("OVERRUN BOOT", "rubber", [(u0, 0, .4675), (u1, 0, .4675)], .036, 12) if not m.close else revolve("OVERRUN BOOT", "rubber", [(b_, a_) for a_, b_ in P], 28, "x").moved(t=(0, 0, .4675)))
+    if not m.close:
+        return
+    xl = b - .05                                                              # the lever under the head, its rod between the frame's plates back to the equaliser at the axle
+    m.add(slab("OVERRUN LEVER", "zinc", rounded([(xl - .016, .345), (xl + .016, .345), (xl + .020, .432), (xl - .020, .432)], .006, 3), SIDE, -.005, .005, .001), tube("OVERRUN LEVER", "zinc", [(xl, -.040, .412), (xl, .040, .412)], .008, 12), *(rbox("OVERRUN LEVER", "castiron", (.035, .008, .045), (xl, e * .030, .412), .002, 1) for e in BOTH),
+          tube("BRAKE ROD", "zinc", [(xl + .02, 0, .362), (ax + .10, 0, .362)], .005, 10), rbox("BRAKE ROD", "zinc", (.030, .020, .018), (xl, 0, .362), .002, 1), rbox("BRAKE EQUALISER", "zinc", (.012, .11, .030), (ax + .10, 0, .362), .002, 1),
+          rbox("BRAKE ROD GUIDE", "body", (.012, .16, .035), (front - .06, 0, .362), .002, 1), *(tube("BRAKE CABLE", "hose", [(ax + .10, e * .045, .362), (ax - .02, e * .045, .362)], .005, 8) for e in BOTH))
+    m.add(rbox("HANDBRAKE", "castiron", (.050, .030, .060), (b - .10, -.078, .490), .004, 1), tube("HANDBRAKE", "zinc", bent([(b - .10, -.078, .505), (b - .10, -.078, .56), (b - .24, -.078, .575)], .03, 8), .008, 10), tube("HANDBRAKE", "signal", [(b - .21, -.078, .5715), (b - .34, -.078, .583)], .013, 14))
+    w = bent([(b - .10, -.094, .515), (b + .02, -.100, .47), (b + .16, -.075, .40), (x1 - .02, -.052, .43), (x1 + .03, -.040, .4705)], .06, 5)      # hangs in a bow, long enough for the hitch's stroke
+    m.add(tube("BREAKAWAY WIRE", "gasred", w, .004, 8), rbox("BREAKAWAY RING", "zinc", (.022, .012, .022), (x1 + .03, -.035, .4705), .003, 1), rbox("BREAKAWAY RING", "zinc", (.020, .010, .020), (b - .10, -.094, .515), .002, 1))
+    xs, y = b - .30, .065                                                      # the lead in clips along the bar, round a bow and into the socket it is parked in
+    m.add(rbox("PARKING SOCKET", "black", (.055, .030, .055), (xs, y + .014, .478), .005, 2), revolve("PLUG", "black", [(0, 0), (.020, 0), (.022, .012), (.022, .036), (.013, .050), (.009, .066), (0, .066)], 18, "x").moved(t=(xs + .026, y + .024, .478)))
+    m.add(K.hose([(x0 - .03, y + .007, .445), (x0 + .05, y + .007, .445), (b - .16, y + .007, .445), (b - .05, y + .024, .436), (b - .055, y + .030, .478), (b - .15, y + .025, .479), (xs + .088, y + .024, .478)], .0055))
+    m.add(*(rbox("PIPE CLIP", "plastic", (.018, .016, .020), (u, y + .006, .445), .003, 1) for u in np.linspace(x0 + .10, xs - .06, 3)))
+
+
+def saddle_post(m, P):
+    """What the folded lower arm lies in on the road: a post on the drawbar between the arm's link bars, braced, a V on top lined with rubber; a pin through the arm's lug holds it down."""
+    a = P.s.arms
+    _d, x, zc, lo = F.saddle_at(P)
+    c, si, h, w = np.cos(lo), np.sin(lo), a["h"] / 2, a["w"] / 2
+    R, t = np.array([[c, 0, -si], [0, 1.0, 0], [si, 0, c]]), (x, 0, zc)                                    # leaning as the arm lies
+    b, yo = -h - .015, w + .021                                              # the V about the arm's lower edges, y and z; a cheek stands on each of its arms
+    zo = lambda y, up=0.0: b - .058 + (y - .020) * .85 + up                                              # noqa: E731
+    m.add(solid("SADDLE", "body", prism(cross([(-.020, zo(.020)), (.020, zo(.020)), (yo, zo(yo)), (yo, zo(yo, .0125)), (.014, zo(.014, .0125)), (-.014, zo(.014, .0125)), (-yo, zo(yo, .0125)), (-yo, zo(yo))]), FRONT, -.050, .050), 20).moved(R, t),
+          *(rbox("SADDLE", "body", (.100, .008, .058), (0, e * (yo - .004), b + .034), .002, 1).moved(R, t) for e in BOTH))
+    if m.near:
+        for e in BOTH:                                                       # rubber under and beside both edges
+            y0, y1 = w - .038, yo - .008
+            o = [(y0, zo(y0, .012)), (y1, zo(y1, .012)), (y1, b + .056), (w + .002, b + .056), (w + .002, b + .0145), (y0, b + .0145)]
+            m.add(slab("SADDLE LINER", "rubber", [(e * y, z) for y, z in o][::int(e)], FRONT, -.048, .048, 0).moved(R, t))
+    top = zc + (b - .050) * c
+    m.add(rbox("SADDLE POST", "body", (.060, .040, top - .505), (x, 0, (top + .505) / 2), .005, 1), rbox("SADDLE POST", "body", (.150, .120, .010), (x, 0, .5155), .002, 1))
+    g = [(x + .028, .515), (x + .072, .515), (x + .028, top - .12)]
+    m.add(slab("SADDLE POST", "body", g, SIDE, -.005, .005, .001), slab("SADDLE POST", "body", [(2 * x - p, z) for p, z in g][::-1], SIDE, -.005, .005, .001))
+    if m.close:
+        m.add(*(bolt((x + q * .058, e * .045, .5205), (0, 0, 1), .012) for q in BOTH for e in BOTH))
+
+
 @drawn("body", limits=(26000, 6500, 520))
 def chassis(m, v):
     """The trailer: hitch, drawbar, the frame that carries the ring, the axle with its mudguards, the beams its legs hang on, lamps and plates behind."""
@@ -93,9 +147,11 @@ def chassis(m, v):
     m.box(rear, front, half, zf0, .57)
     m.box(front, 0.95 * wb / PX, .07, .42, .52)
     x0, x1 = X(1.80), X(4.10)                                                # the bar slides into it, the hitch on its end
-    m.add(rbox("DRAWBAR", "galv", (x1 - x0, .13, .085), ((x0 + x1) / 2, 0, .470), .010, 2))
+    m.add(rbox("DRAWBAR", "galv", (x1 - .30 - x0, .13, .085), ((x0 + x1 - .30) / 2, 0, .470), .010, 2))
     m.add(slab("HITCH", "castiron", rounded([(x1 - .16, .515), (x1 + .10, .515), (x1 + .16, .545), (x1 + .28, .545), (x1 + .315, .52), (x1 + .315, .46), (x1 + .19, .46), (x1 + .16, .485), (x1 - .16, .515)][:-1], .015, 4), SIDE, -.036, .036, .010),
           tube("HITCH HANDLE", "blackpaint", bent([(x1 + .12, 0, .53), (x1 + .06, 0, .60), (x1 - .10, 0, .605)], .03, 4), .012, 12 if m.close else 6))
+    hitch_gear(m, x0, x1, front, -wb)
+    saddle_post(m, P)
     R = .24
     m.add(revolve("RING SEAT", "body", [(0, .56), (R + .05, .56), (R + .015, zr - .078), (0, zr - .078)], 40 if m.close else 20 if m.near else 9, "z").moved(t=(rx, 0, 0)))
     T.ring_of(m, zr - .080, zr - .004, R, rx)
@@ -130,8 +186,6 @@ def chassis(m, v):
             m.lamps.append(Lamp(f"{'indicator' if kind == 'turn' else 'tail'}.{side}", "indicator" if kind == "turn" else "tail", (xe - .060, yl + c, .43), (-1, 0, 0), .06, .08, function=("left" if q > 0 else "right") if kind == "turn" else ""))
     m.add(rbox("PLATE", "white", (.004, .30, .07), (xe - .033, 0, .43), .002, 0))
     m.two(*(rbox("REFLECTOR", "lens_amber", (.06, .006, .03), (xx, half + .001, .50), .002, 0) for xx in (rx + .10,)))
-    if m.close:                                                               # its cable, wound along the bar to the hitch
-        m.add(K.hose([(x0 - .02, .058, .47), ((x0 + x1) / 2, .064, .455), (x1 - .15, .062, .47), (x1 + .05, .080, .40), (x1 + .16, .055, .42)], .008))
     signs(m, [("hook", .05, (front - .40, .085, .43), (0, 1, 0))])
 
 
@@ -172,18 +226,24 @@ def house(m, v):
     m.add(turned("ENGINE FAN COVER", "blackpaint", [(0, .062), (.070, .062), (.085, .05), (.085, 0), (0, 0)], 32 if m.close else 14).mirrored().moved(t=(gx, -.18, zt + .115)),
           tube("ENGINE", "castiron", [(gx, .02, zt + .11), (gx, .17, zt + .11)], .065, 24 if m.close else 12), rbox("ENGINE MUFFLER", "zinc", (.09, .14, .08), (gx + .06, .09, zt + .23), .012, 2), rbox("ENGINE MUFFLER", "castiron", (.03, .04, .09), (gx + .04, .09, zt + .165), .004, 1),
           revolve("TANK CAP", "blackpaint", [(0, 0), (.026, 0), (.024, .016), (0, .016)], 20, "z").moved(t=(gx - .03, -.08, zt + .288)))
+    root = F.way_up(P)["root"]                                               # the arm's lines: from the valve block under its foot, up on the outside of its left plate
+    S.port(m, root, (0, 0, 1), tb + .010)
+    yi, xr = slot - .075, A[0] + .125
+    S.pair(m, [(x0 + .60, yi, zt + .025), (x0 + .66, yi, zt + .025), (F_[0] - .12, yi, zt + .012), (xr, yi, zt + .012), (xr, root[1], zt + .012), (root[0], root[1], zt + .05), (root[0], root[1], root[2] - .012)], bend=.03, mat="hose")
     b = z1 - z0
     for q in BOTH:
         at = lambda x, z: (x, q * T.side_at(skins[q], (x, z), half + .02, q), z)                                    # noqa: E731,B023
-        m.add(vents(at(x1 - .28, z0 + b * .46), (0, q, 0), (1, 0, 0), .26, b * .32, 6 if m.close else 4))
+        m.add(vents(*F.leaning(skins[q], x1 - .31, z0 + b * .46, half + .02, q, b * .32), (1, 0, 0), .26, b * .32, 6 if m.close else 4))
         yl = abs(at(x0 + .60, z0 + .05)[1])
         m.add(slab("HOOD LATCH", "blackpaint", rect(x0 + .55, z0 + .03, x0 + .65, z0 + .07, .010, 4), SIDE, *sorted((q * (yl - .02), q * (yl + .005))), .002))
-        signs(m, [("warn", .050, at(x0 + .36, z0 + b * .62), (0, q, 0)), (f"FR {s.name}", .070, at(x0 + .57, z0 + b * .36), (0, q, 0), (0, 0, 1), "ink")])
+        signs(m, [("warn", .050, at(x0 + .36, z0 + b * .62), (0, q, 0)), *([(f"FR {s.name}", .070, at(x0 + .635, z0 + b * .36), (0, q, 0), (0, 0, 1), "ink")] if q < 0 else [])])
     x = x0 + .36
     lower_controls(m, (x, T.side_at(skins[1], (x, z0 + b * .30), half + .02, 1) + .001, z0 + b * .30), (0, 1, 0), .20, .13)
+    F.leg_lamps(m, (x + .185, T.side_at(skins[1], (x + .185, z0 + b * .30), half + .02, 1) + .001, z0 + b * .30), (0, 1, 0))
     badge(m, (x, -T.side_at(skins[-1], (x, z0 + b * .30), half + .02, -1), z0 + b * .30), (0, -1, 0), .07)
     if m.close:
-        m.add(rbox("VALVE BLOCK", "zinc", (.18, 2 * slot - .10, .08), (x0 + .50, 0, zt + .04), .005, 1), *(K.hose([(x0 + .58, -.05 + .035 * k, zt + .04), (x0 + .78, -.06 + .04 * k, zt + .05), (F_[0] - .14, -.045 + .03 * k, zt + .012)], .008) for k in range(4)))
+        m.add(rbox("VALVE BLOCK", "zinc", (.18, 2 * slot - .10, .08), (x0 + .50, 0, zt + .04), .005, 1), revolve("SWIVEL", "castiron", [(0, 0), (.045, 0), (.045, .05), (.030, .06), (0, .06)], 24, "z").moved(t=(v.ring[0] - .02, -.03, zt)),
+              *(S.run([(x0 + .60, -.055 + .024 * k, zt + .055), (x0 + .66, -.055 + .024 * k, zt + .055), (v.ring[0] - .065, -.042 + .012 * k, zt + .034)], .007) for k in range(3)))
 
 
 MODULES = (
