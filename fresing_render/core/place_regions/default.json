@@ -1,0 +1,19 @@
+{
+  "driving_side": {"value": "right", "source": "guess"},
+  "markings": {"value": {"centre": "white", "give_way": "dashes"}, "source": "guess"},
+  "sign_family": {"value": "generic", "source": "guess"},
+  "lamp": {"value": "straight", "source": "guess"},
+  "pole": {"value": "steel", "source": "guess"},
+  "overhead_power": {"value": false, "source": "guess"},
+  "kerb": {"value": "precast", "source": "guess"},
+  "paving": {"value": "concrete", "source": "guess"},
+  "fence": {"value": "mesh", "source": "guess"},
+  "hedge": {"value": "mixed", "source": "guess"},
+  "bin": {"value": "wheelie", "source": "guess"},
+  "bus_stop": {"value": "flag", "source": "guess"},
+  "plant_region": {"value": "temperate", "source": "guess"},
+  "rail_country": {"value": "", "source": "guess"},
+  "houses": [
+    {"first": 1, "last": 9999, "style": "plain", "wanted": "", "source": "guess"}
+  ]
+}

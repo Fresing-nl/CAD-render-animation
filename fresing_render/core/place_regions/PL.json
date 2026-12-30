@@ -1,0 +1,21 @@
+{
+  "driving_side": {"value": "right", "source": "guess"},
+  "markings": {"value": {"centre": "white", "give_way": "teeth"}, "source": "guess"},
+  "sign_family": {"value": "Polish_road_signs", "source": "guess"},
+  "lamp": {"value": "curved_arm", "source": "guess"},
+  "pole": {"value": "concrete", "source": "guess"},
+  "overhead_power": {"value": true, "source": "guess"},
+  "kerb": {"value": "precast", "source": "guess"},
+  "paving": {"value": "concrete_blocks", "source": "guess"},
+  "fence": {"value": "mesh", "source": "guess"},
+  "hedge": {"value": "thuja", "source": "guess"},
+  "bin": {"value": "wheelie", "source": "guess"},
+  "bus_stop": {"value": "panel_shelter", "source": "guess"},
+  "plant_region": {"value": "temperate", "source": "guess"},
+  "rail_country": {"value": "", "source": "guess"},
+  "houses": [
+    {"first": 1, "last": 1945, "style": "plain", "wanted": "plaster gable", "source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "square house", "source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "steep roof house", "source": "guess"}
+  ]
+}

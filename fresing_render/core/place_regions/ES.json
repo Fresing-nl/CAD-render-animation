@@ -1,0 +1,22 @@
+{
+  "driving_side": {"value": "right", "source": "guess"},
+  "markings": {"value": {"centre": "white", "give_way": "blocks"}, "source": "guess"},
+  "sign_family": {"value": "Spanish_catalogue", "source": "guess"},
+  "lamp": {"value": "wall_arm", "source": "guess"},
+  "pole": {"value": "concrete", "source": "guess"},
+  "overhead_power": {"value": true, "source": "guess"},
+  "kerb": {"value": "granite", "source": "guess"},
+  "paving": {"value": "patterned_tile", "source": "guess"},
+  "fence": {"value": "iron", "source": "guess"},
+  "hedge": {"value": "cypress", "source": "guess"},
+  "bin": {"value": "communal", "source": "guess"},
+  "bus_stop": {"value": "glass_shelter", "source": "guess"},
+  "plant_region": {"value": "mediterranean", "source": "guess"},
+  "rail_country": {"value": "", "source": "guess"},
+  "main_track": {"value": "gauge_1668", "source": "rail_types.TYPES"},
+  "houses": [
+    {"first": 1, "last": 1945, "style": "plain", "wanted": "stucco balcony", "source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "brick flats", "source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "shuttered flats", "source": "guess"}
+  ]
+}

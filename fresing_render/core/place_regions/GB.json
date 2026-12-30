@@ -1,0 +1,23 @@
+{
+  "driving_side": {"value": "left", "source": "road_look.COUNTRIES.GB"},
+  "markings": {"value": {"centre": "white", "give_way": "double"}, "source": "road_look.COUNTRIES.GB"},
+  "sign_family": {"value": "TSRGD", "source": "guess"},
+  "lamp": {"value": "swept_arm", "source": "guess"},
+  "pole": {"value": "timber", "source": "guess"},
+  "overhead_power": {"value": false, "source": "guess"},
+  "kerb": {"value": "precast", "source": "guess"},
+  "paving": {"value": "concrete_flags", "source": "guess"},
+  "fence": {"value": "low wall", "source": "guess"},
+  "hedge": {"value": "privet", "source": "guess"},
+  "bin": {"value": "wheelie", "source": "guess"},
+  "bus_stop": {"value": "flag_and_case", "source": "guess"},
+  "plant_region": {"value": "temperate", "source": "guess"},
+  "rail_country": {"value": "GB", "source": "rail_types.COUNTRIES.GB"},
+  "houses": [
+    {"first": 1, "last": 1919, "style": "plain", "wanted": "brick terrace", "source": "guess"},
+    {"first": 1920, "last": 1939, "style": "gb_thirties", "wanted": "", "source": "1018a building_styles/gb_thirties.json"},
+    {"first": 1940, "last": 1945, "style": "plain", "wanted": "wartime semi", "source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "council semi", "source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "brick estate", "source": "guess"}
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "driving_side": {"value": "right", "source": "guess"},
+  "markings": {"value": {"centre": "yellow", "give_way": "teeth"}, "source": "guess"},
+  "sign_family": {"value": "Norwegian_road_signs", "source": "guess"},
+  "lamp": {"value": "pole_arm", "source": "guess"},
+  "pole": {"value": "timber", "source": "guess"},
+  "overhead_power": {"value": true, "source": "guess"},
+  "kerb": {"value": "granite", "source": "guess"},
+  "paving": {"value": "asphalt", "source": "guess"},
+  "fence": {"value": "timber", "source": "guess"},
+  "hedge": {"value": "spruce", "source": "guess"},
+  "bin": {"value": "wheelie", "source": "guess"},
+  "bus_stop": {"value": "timber_shelter", "source": "guess"},
+  "plant_region": {"value": "taiga", "source": "guess"},
+  "rail_country": {"value": "", "source": "guess"},
+  "houses": [
+    {"first": 1, "last": 1945, "style": "plain", "wanted": "timber gable", "source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "painted weatherboard", "source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "hillside timber", "source": "guess"}
+  ]
+}

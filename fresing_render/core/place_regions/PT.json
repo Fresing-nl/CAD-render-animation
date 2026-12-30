@@ -1,0 +1,22 @@
+{
+  "driving_side": {"value": "right", "source": "guess"},
+  "markings": {"value": {"centre": "white", "give_way": "dashes"}, "source": "guess"},
+  "sign_family": {"value": "RST", "source": "guess"},
+  "lamp": {"value": "pole_arm", "source": "guess"},
+  "pole": {"value": "concrete", "source": "guess"},
+  "overhead_power": {"value": true, "source": "guess"},
+  "kerb": {"value": "limestone", "source": "guess"},
+  "paving": {"value": "mosaic_stone", "source": "guess"},
+  "fence": {"value": "low wall", "source": "guess"},
+  "hedge": {"value": "oleander", "source": "guess"},
+  "bin": {"value": "communal", "source": "guess"},
+  "bus_stop": {"value": "pole_and_case", "source": "guess"},
+  "plant_region": {"value": "mediterranean", "source": "guess"},
+  "rail_country": {"value": "", "source": "guess"},
+  "main_track": {"value": "gauge_1668", "source": "rail_types.TYPES"},
+  "houses": [
+    {"first": 1, "last": 1945, "style": "plain", "wanted": "tile front", "source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "white render", "source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "tiled villa", "source": "guess"}
+  ]
+}

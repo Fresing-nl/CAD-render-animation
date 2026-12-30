@@ -1,0 +1,21 @@
+{
+  "driving_side": {"value": "right", "source": "guess"},
+  "markings": {"value": {"centre": "white", "give_way": "teeth"}, "source": "guess"},
+  "sign_family": {"value": "Danish_road_signs", "source": "guess"},
+  "lamp": {"value": "pendant", "source": "guess"},
+  "pole": {"value": "steel", "source": "guess"},
+  "overhead_power": {"value": false, "source": "guess"},
+  "kerb": {"value": "granite", "source": "guess"},
+  "paving": {"value": "concrete_flags", "source": "guess"},
+  "fence": {"value": "hedge", "source": "guess"},
+  "hedge": {"value": "beech", "source": "guess"},
+  "bin": {"value": "wheelie", "source": "guess"},
+  "bus_stop": {"value": "yellow_flag", "source": "guess"},
+  "plant_region": {"value": "temperate", "source": "guess"},
+  "rail_country": {"value": "", "source": "guess"},
+  "houses": [
+    {"first": 1, "last": 1945, "style": "plain", "wanted": "brick villa", "source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "yellow brick bungalow", "source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "flat roof brick", "source": "guess"}
+  ]
+}

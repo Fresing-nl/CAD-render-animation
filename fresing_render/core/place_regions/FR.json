@@ -1,0 +1,21 @@
+{
+  "driving_side": {"value": "right", "source": "road_look.COUNTRIES.FR"},
+  "markings": {"value": {"centre": "white", "give_way": "blocks"}, "source": "road_look.COUNTRIES.FR"},
+  "sign_family": {"value": "IISR", "source": "guess"},
+  "lamp": {"value": "bracket", "source": "guess"},
+  "pole": {"value": "concrete", "source": "guess"},
+  "overhead_power": {"value": true, "source": "guess"},
+  "kerb": {"value": "granite", "source": "guess"},
+  "paving": {"value": "asphalt", "source": "guess"},
+  "fence": {"value": "wall", "source": "guess"},
+  "hedge": {"value": "laurel", "source": "guess"},
+  "bin": {"value": "wheelie", "source": "guess"},
+  "bus_stop": {"value": "pole_and_case", "source": "guess"},
+  "plant_region": {"value": "temperate", "source": "guess"},
+  "rail_country": {"value": "FR", "source": "rail_types.COUNTRIES.FR"},
+  "houses": [
+    {"first": 1, "last": 1945, "style": "plain", "wanted": "stone shutters", "source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "rendered pavilion", "source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "tiled pavilion", "source": "guess"}
+  ]
+}

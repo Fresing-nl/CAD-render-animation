@@ -1,0 +1,23 @@
+{
+  "driving_side": {"value": "right", "source": "guess"},
+  "markings": {"value": {"centre": "white", "give_way": "teeth"}, "source": "guess"},
+  "sign_family": {"value": "Codice_della_strada", "source": "guess"},
+  "lamp": {"value": "wall_arm", "source": "guess"},
+  "pole": {"value": "concrete", "source": "guess"},
+  "overhead_power": {"value": true, "source": "guess"},
+  "kerb": {"value": "stone", "source": "guess"},
+  "paving": {"value": "stone_flags", "source": "guess"},
+  "fence": {"value": "iron", "source": "guess"},
+  "hedge": {"value": "laurel", "source": "guess"},
+  "bin": {"value": "communal", "source": "guess"},
+  "bus_stop": {"value": "tall_flag", "source": "guess"},
+  "plant_region": {"value": "mediterranean", "source": "guess"},
+  "rail_country": {"value": "", "source": "guess"},
+  "houses": [
+    {"first": 1, "last": 1649, "style": "plain", "wanted": "shuttered stone", "source": "guess"},
+    {"first": 1650, "last": 1890, "style": "it_old_town", "wanted": "", "source": "1018a building_styles/it_old_town.json"},
+    {"first": 1891, "last": 1945, "style": "plain", "wanted": "late town house", "source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "balcony flats", "source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "rendered villa", "source": "guess"}
+  ]
+}

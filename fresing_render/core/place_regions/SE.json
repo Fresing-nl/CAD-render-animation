@@ -1,0 +1,21 @@
+{
+  "driving_side": {"value": "right", "source": "guess"},
+  "markings": {"value": {"centre": "white", "give_way": "teeth"}, "source": "guess"},
+  "sign_family": {"value": "Swedish_road_signs", "source": "guess"},
+  "lamp": {"value": "long_arm", "source": "guess"},
+  "pole": {"value": "timber", "source": "guess"},
+  "overhead_power": {"value": false, "source": "guess"},
+  "kerb": {"value": "granite", "source": "guess"},
+  "paving": {"value": "asphalt", "source": "guess"},
+  "fence": {"value": "timber", "source": "guess"},
+  "hedge": {"value": "lilac", "source": "guess"},
+  "bin": {"value": "wheelie", "source": "guess"},
+  "bus_stop": {"value": "glass_shelter", "source": "guess"},
+  "plant_region": {"value": "taiga", "source": "guess"},
+  "rail_country": {"value": "", "source": "guess"},
+  "houses": [
+    {"first": 1, "last": 1945, "style": "plain", "wanted": "red timber", "source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "timber bungalow", "source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "timber villa", "source": "guess"}
+  ]
+}

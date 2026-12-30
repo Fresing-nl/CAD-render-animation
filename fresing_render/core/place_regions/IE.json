@@ -1,0 +1,22 @@
+{
+  "driving_side": {"value": "left", "source": "guess"},
+  "markings": {"value": {"centre": "white", "give_way": "dashes"}, "source": "guess"},
+  "sign_family": {"value": "Irish_TSM", "source": "guess"},
+  "lamp": {"value": "swept_arm", "source": "guess"},
+  "pole": {"value": "timber", "source": "guess"},
+  "overhead_power": {"value": true, "source": "guess"},
+  "kerb": {"value": "precast", "source": "guess"},
+  "paving": {"value": "concrete", "source": "guess"},
+  "fence": {"value": "low wall", "source": "guess"},
+  "hedge": {"value": "hawthorn", "source": "guess"},
+  "bin": {"value": "wheelie", "source": "guess"},
+  "bus_stop": {"value": "round_flag", "source": "guess"},
+  "plant_region": {"value": "temperate", "source": "guess"},
+  "rail_country": {"value": "", "source": "guess"},
+  "main_track": {"value": "gauge_1600", "source": "rail_types.TYPES"},
+  "houses": [
+    {"first": 1, "last": 1945, "style": "plain", "wanted": "rendered cottage", "source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "rendered bungalow", "source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "rendered semi", "source": "guess"}
+  ]
+}

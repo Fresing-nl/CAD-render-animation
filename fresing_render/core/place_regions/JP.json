@@ -1,0 +1,22 @@
+{
+  "driving_side": {"value": "left", "source": "guess"},
+  "markings": {"value": {"centre": "white", "give_way": "dashes"}, "source": "guess"},
+  "sign_family": {"value": "Japanese_road_signs", "source": "guess"},
+  "lamp": {"value": "pole_arm", "source": "guess"},
+  "pole": {"value": "concrete", "source": "guess"},
+  "overhead_power": {"value": true, "source": "guess"},
+  "kerb": {"value": "channel", "source": "guess"},
+  "paving": {"value": "tactile_tile", "source": "guess"},
+  "fence": {"value": "wall", "source": "guess"},
+  "hedge": {"value": "camellia", "source": "guess"},
+  "bin": {"value": "collection_cage", "source": "guess"},
+  "bus_stop": {"value": "round_flag", "source": "guess"},
+  "plant_region": {"value": "east_asia", "source": "guess"},
+  "rail_country": {"value": "", "source": "guess"},
+  "main_track": {"value": "gauge_1067", "source": "rail_types.TYPES"},
+  "houses": [
+    {"first": 1, "last": 1945, "style": "plain", "wanted": "machiya", "source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "tiled timber", "source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "compact house", "source": "guess"}
+  ]
+}

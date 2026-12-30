@@ -1,0 +1,21 @@
+{
+  "driving_side": {"value": "right", "source": "road_look.COUNTRIES.US"},
+  "markings": {"value": {"centre": "yellow", "give_way": "teeth"}, "source": "road_look.COUNTRIES.US"},
+  "sign_family": {"value": "MUTCD", "source": "guess"},
+  "lamp": {"value": "cobra_head", "source": "guess"},
+  "pole": {"value": "timber", "source": "guess"},
+  "overhead_power": {"value": true, "source": "guess"},
+  "kerb": {"value": "rolled", "source": "guess"},
+  "paving": {"value": "concrete", "source": "guess"},
+  "fence": {"value": "timber", "source": "guess"},
+  "hedge": {"value": "boxwood", "source": "guess"},
+  "bin": {"value": "cart", "source": "guess"},
+  "bus_stop": {"value": "rectangular_flag", "source": "guess"},
+  "plant_region": {"value": "temperate", "source": "guess"},
+  "rail_country": {"value": "US", "source": "rail_types.COUNTRIES.US"},
+  "houses": [
+    {"first": 1, "last": 1945, "style": "plain", "wanted": "clapboard", "source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "ranch", "source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "vinyl gable", "source": "guess"}
+  ]
+}

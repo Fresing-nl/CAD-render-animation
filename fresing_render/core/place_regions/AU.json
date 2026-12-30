@@ -1,0 +1,21 @@
+{
+  "driving_side": {"value": "left", "source": "guess"},
+  "markings": {"value": {"centre": "white", "give_way": "dashes"}, "source": "guess"},
+  "sign_family": {"value": "AS1742", "source": "guess"},
+  "lamp": {"value": "outreach", "source": "guess"},
+  "pole": {"value": "timber", "source": "guess"},
+  "overhead_power": {"value": true, "source": "guess"},
+  "kerb": {"value": "rolled", "source": "guess"},
+  "paving": {"value": "concrete", "source": "guess"},
+  "fence": {"value": "timber", "source": "guess"},
+  "hedge": {"value": "lilly_pilly", "source": "guess"},
+  "bin": {"value": "wheelie", "source": "guess"},
+  "bus_stop": {"value": "shade_shelter", "source": "guess"},
+  "plant_region": {"value": "australia", "source": "guess"},
+  "rail_country": {"value": "", "source": "guess"},
+  "houses": [
+    {"first": 1, "last": 1945, "style": "plain", "wanted": "veranda cottage", "source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "brick veneer", "source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "rendered bungalow", "source": "guess"}
+  ]
+}

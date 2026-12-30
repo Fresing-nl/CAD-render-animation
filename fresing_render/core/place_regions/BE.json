@@ -1,0 +1,21 @@
+{
+  "driving_side": {"value": "right", "source": "guess"},
+  "markings": {"value": {"centre": "white", "give_way": "teeth"}, "source": "guess"},
+  "sign_family": {"value": "Belgian_road_code", "source": "guess"},
+  "lamp": {"value": "curved_arm", "source": "guess"},
+  "pole": {"value": "concrete", "source": "guess"},
+  "overhead_power": {"value": true, "source": "guess"},
+  "kerb": {"value": "bluestone", "source": "guess"},
+  "paving": {"value": "concrete_flags", "source": "guess"},
+  "fence": {"value": "low wall", "source": "guess"},
+  "hedge": {"value": "beech", "source": "guess"},
+  "bin": {"value": "wheelie", "source": "guess"},
+  "bus_stop": {"value": "flag_and_case", "source": "guess"},
+  "plant_region": {"value": "temperate", "source": "guess"},
+  "rail_country": {"value": "BE", "source": "rail_types.COUNTRIES.BE"},
+  "houses": [
+    {"first": 1, "last": 1945, "style": "plain", "wanted": "narrow brick", "source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "ribbon house", "source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "brick semi", "source": "guess"}
+  ]
+}

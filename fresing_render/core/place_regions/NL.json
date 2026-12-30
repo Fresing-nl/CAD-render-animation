@@ -1,0 +1,23 @@
+{
+  "driving_side": {"value": "right", "source": "road_look.COUNTRIES.NL"},
+  "markings": {"value": {"centre": "white", "give_way": "teeth"}, "source": "road_look.COUNTRIES.NL"},
+  "sign_family": {"value": "RVV", "source": "guess"},
+  "lamp": {"value": "short_arm", "source": "guess"},
+  "pole": {"value": "steel", "source": "guess"},
+  "overhead_power": {"value": false, "source": "guess"},
+  "kerb": {"value": "precast", "source": "guess"},
+  "paving": {"value": "brick", "source": "guess"},
+  "fence": {"value": "low wall", "source": "guess"},
+  "hedge": {"value": "privet", "source": "guess"},
+  "bin": {"value": "wheelie", "source": "guess"},
+  "bus_stop": {"value": "glass_shelter", "source": "guess"},
+  "plant_region": {"value": "temperate", "source": "guess"},
+  "rail_country": {"value": "NL", "source": "rail_types.COUNTRIES.NL"},
+  "houses": [
+    {"first": 1, "last": 1921, "style": "plain", "wanted": "canal brick", "source": "guess"},
+    {"first": 1922, "last": 1940, "style": "nl_thirties", "wanted": "", "source": "1018a building_styles/nl_thirties.json"},
+    {"first": 1941, "last": 1945, "style": "plain", "wanted": "wartime brick", "source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "postwar row", "source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "modern row", "source": "guess"}
+  ]
+}

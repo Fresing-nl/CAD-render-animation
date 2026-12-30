@@ -1,0 +1,21 @@
+{
+  "driving_side": {"value": "right", "source": "road_look.COUNTRIES.DE"},
+  "markings": {"value": {"centre": "white", "give_way": "blocks"}, "source": "road_look.COUNTRIES.DE"},
+  "sign_family": {"value": "StVO", "source": "guess"},
+  "lamp": {"value": "twin_arm", "source": "guess"},
+  "pole": {"value": "timber", "source": "guess"},
+  "overhead_power": {"value": false, "source": "guess"},
+  "kerb": {"value": "granite", "source": "guess"},
+  "paving": {"value": "concrete_blocks", "source": "guess"},
+  "fence": {"value": "mesh", "source": "guess"},
+  "hedge": {"value": "hornbeam", "source": "guess"},
+  "bin": {"value": "wheelie", "source": "guess"},
+  "bus_stop": {"value": "H_disc", "source": "guess"},
+  "plant_region": {"value": "temperate", "source": "guess"},
+  "rail_country": {"value": "DE", "source": "rail_types.COUNTRIES.DE"},
+  "houses": [
+    {"first": 1, "last": 1945, "style": "plain", "wanted": "plaster gable", "source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "pitched semi", "source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "rendered cube", "source": "guess"}
+  ]
+}
