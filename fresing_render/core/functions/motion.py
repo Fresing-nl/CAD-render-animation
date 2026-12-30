@@ -220,6 +220,11 @@ fn(id="motion.drive_ship", order=2329.55, task_ws=('animator', 'builder', 'video
    panel="FRESING_PT_drive", button="fresing.drive_kind", text="Drives as", guide="drive-ship",
    tour=("drive_ship", "drive_ship_live"), pccheck=("scene.drive_ship",), since="next",
    manual_estimate=("use", 5400, "key her way, how she slides through a bend, every propeller and the wake by hand"))
+fn(id="motion.ready_manoeuvres", order=2329.57, task_ws=('animator', 'builder', 'video'), short="Ready manoeuvres", headline=True,
+   title="Ready manoeuvres of a ship: come alongside, push on, turn on the spot, tow a barge, hold her place", family="motion",
+   panel="FRESING_PT_drive", button="fresing.vessel_click", text="Ready manoeuvre…", guide="ready-manoeuvres",
+   tour=("ready_manoeuvres",), pccheck=("scene.ready_manoeuvres",), since="next",
+   manual_estimate=("use", 3600, "work out where she lies against the quay, draw the way there, and key the barge behind the tug by hand"))
 fn(id="motion.drive_takes", order=2329.6, task_ws=('animator', 'builder', 'video'), short="Drive takes",
    title="Takes of a drive: keep several, pick one, drive a stretch again from any place on the line", family="motion",
    panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive again from this dot…", guide="drive-takes", tour=("drive_live",),

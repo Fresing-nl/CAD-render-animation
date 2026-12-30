@@ -242,6 +242,17 @@ def test_the_barge_is_taken_by_the_end_near_the_tug():
     assert w is None or why == ""                                        # (no step yet: nothing is towed in a film)
 
 
+def test_what_the_mouse_is_on():
+    sc, a = scene()
+    quay = block("Quay", (-60.0, -60.0, -9.0), (90.0, -30.0, 3.0))
+    p, n, ob = MV.hit(sc, a, (0.0, -45.0, 50.0), (0.0, 0.0, -1.0))
+    assert ob == quay and p[2] == pytest.approx(3.0) and n[2] == pytest.approx(1.0)
+    assert MV.hit(sc, a, (0.0, 80.0, 50.0), (0.0, 0.0, -1.0)) is None                       # (the water, not the seabed under it)
+    x, y, _z = VS.hull(sc, SEA.vessel_of(sc, a)).mid if SEA.vessel_of(sc, a) else a.matrix_world.translation
+    got = MV.hit(sc, a, (x + 10.0, y, 50.0), (0.0, 0.0, -1.0))
+    assert got is None                                                                      # (she herself is looked through)
+
+
 def test_words_when_it_cannot_be():
     sc, a = scene()
     with pytest.raises(ValueError, match="stands"):

@@ -229,6 +229,7 @@ def frames(shot: str, a) -> None:
     sc.camera = cam
     r = sc.render
     r.engine, sc.cycles.device, sc.cycles.samples, sc.cycles.use_denoising = "CYCLES", "CPU", a.samples, True
+    sc.cycles.denoising_quality, sc.cycles.denoising_prefilter = "FAST", "FAST"
     sc.cycles.max_bounces, r.use_persistent_data, r.use_motion_blur = 4, True, False
     r.resolution_x, r.resolution_y, r.resolution_percentage = a.width, a.width * 9 // 16 // 2 * 2, 100
     r.image_settings.file_format, r.image_settings.quality = "JPEG", 90
@@ -287,8 +288,8 @@ def main(argv=None):
     p.add_argument("--out")
     p.add_argument("--models")
     p.add_argument("--shot", action="append", choices=list(SHOTS))
-    p.add_argument("--width", type=int, default=832)
-    p.add_argument("--samples", type=int, default=6)
+    p.add_argument("--width", type=int, default=736)
+    p.add_argument("--samples", type=int, default=4)
     p.add_argument("--threads", type=int, default=0)
     p.add_argument("--only", type=int, default=0)
     p.add_argument("--blend", action="store_true")

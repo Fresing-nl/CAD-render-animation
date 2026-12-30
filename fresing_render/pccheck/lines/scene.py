@@ -1078,6 +1078,38 @@ def scene_float_hits(ctx):
     return said
 
 
+@line("scene.ready_manoeuvres", "A ship comes alongside a quay by herself and turns on the spot", "next",
+      what="4 Motion > Drive along a path > Ready manoeuvre…: the workboat test model comes alongside a plain quay, lies "
+      "there without touching it, goes clear and turns round. Judge a boat close along the quay", order=1441)
+def scene_ready_manoeuvres(ctx):
+    import bpy
+    from mathutils import Matrix, Vector
+
+    from ...blender import animation, build, cameras, manoeuvres
+    scene = ctx.fresh(os.path.join(DATA, "test_thrusters.step"))
+    root = build.model_roots(scene)[0]
+    _small_output(scene.fresing)
+    t0 = time.time()
+    got = manoeuvres.set_up_test(scene, root)
+    ctx.metric("plan two ready manoeuvres", time.time() - t0, "s")
+    animation.bake(scene, got["animation"])
+    r = manoeuvres.test_check(scene)
+    ctx.metric("she lies off the quay", 100.0 * r["gap"], "cm")
+    _check(0.0 < r["gap"] < 0.3, f"she lies {r['gap']:.2f} m off the quay")
+    _check(abs(r["turned"] - 180.0) < 5.0, f"she turned {r['turned']:.0f}° instead of 180°")
+    _check(not r["through"], "her line runs through " + ", ".join(r["through"]))
+    cam = cameras.add_camera(scene, "ISO", 30.0, name="PC check quay")
+    at, eye = Vector((95.0, -22.0, 6.0)), Vector((160.0, 40.0, 30.0))
+    cam.matrix_world = Matrix.LocRotScale(eye, (at - eye).to_track_quat("-Z", "Y"), None)
+    scene.camera = cam
+    berth = manoeuvres.M.berths(manoeuvres.DR.read(got["drive"]))[0]
+    tr = manoeuvres.DR.track_of(scene, got["drive"], animation.fps_of(got["animation"]))
+    scene.frame_set(int(min(range(len(tr)), key=lambda i: abs(tr.x[i] - berth.x) + abs(tr.y[i] - berth.y))) + 10)
+    bpy.context.view_layer.update()
+    _cpu_still(ctx, scene, "ready_manoeuvres", "A workboat alongside a quay (processor, draft)", model_check=False)
+    return f"{100 * r['gap']:.0f} cm off the quay, turned {r['turned']:.0f}°"
+
+
 @line("scene.drive_ship", "A ship sails the way she is driven, her propellers and wake follow", "next",
       what="A workboat (test model) sails a line in a bend with a Drive step: Build of the film; she keeps within 0.8 m of the drive, both "
            "stern propellers turn, the wake is made for her speed. Then made keys drive her and everything goes back. One small picture "

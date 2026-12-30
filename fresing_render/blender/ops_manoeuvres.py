@@ -39,6 +39,7 @@ def ship_from(context) -> tuple:
 
 
 class _Ready:
+    why = ""                                                                # why it could not be done, in words
     bl_options = {"REGISTER", "UNDO"}
 
     @classmethod
@@ -55,16 +56,19 @@ class _Ready:
         scene = context.scene
         ob, why = ship_from(context)
         if ob is None:
+            self.why = why
             self.report({"WARNING"}, why)
             return {"CANCELLED"}
+        self.why, ships = "", len(scene.fresing.vessel.ships)
         try:
             item = make(scene, ob)
             text = f"{item.name}: {DR.summary(scene, item)}"
             notes = [n for n in DR.track_of(scene, item).notes if "she" in n]
             way = MV.in_the_way(scene, item)
         except (ValueError, RuntimeError) as exc:
-            self.report({"WARNING"}, str(exc))
-            return {"CANCELLED"}
+            self.why = str(exc)
+            self.report({"WARNING"}, self.why)
+            return {"FINISHED"} if len(scene.fresing.vessel.ships) != ships else {"CANCELLED"}       # (she became a vessel: an undo step)
         from . import panels
         panels.open_to("FRESING_PT_drive")
         if way:
@@ -160,7 +164,9 @@ class FRESING_OT_vessel_click(_Ready, bpy.types.Operator):
 
     def modal(self, context, event):
         asked = hover.undo_asked(self, event)
-        if asked or V.STATE["tool"] is not self.tool:
+        if asked:
+            return self._end(context, hover.passed(asked))
+        if V.STATE["tool"] is not self.tool:
             return self._end(context, {"CANCELLED"})
         t = event.type
         if event.value == "PRESS" and t in {"ESC", "RIGHTMOUSE"}:
@@ -191,6 +197,12 @@ class FRESING_OT_vessel_click(_Ready, bpy.types.Operator):
             return {"RUNNING_MODAL"}
         self.at, self.normal, self.other = got[0], got[1], got[2].name
         how = self.execute(context)
+        if self.why:                                                        # it says why, and waits for a better place
+            if "FINISHED" in how:
+                bpy.ops.ed.undo_push(message="Kind of vehicle")
+            V.say(self.why, bad=True)
+            V.redraw()
+            return {"RUNNING_MODAL"}
         return self._end(context, how)
 
 

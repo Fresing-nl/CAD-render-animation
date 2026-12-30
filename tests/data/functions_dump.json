@@ -575,6 +575,7 @@
 "motion.ground_marks",
 "motion.lead_motions",
 "motion.proposals",
+"motion.ready_manoeuvres",
 "motion.review",
 "motion.review_try",
 "motion.soil",
@@ -960,6 +961,7 @@
 "motion.ground_marks",
 "motion.lead_motions",
 "motion.proposals",
+"motion.ready_manoeuvres",
 "motion.review",
 "motion.review_try",
 "motion.soil",
@@ -1116,6 +1118,7 @@
 "motion.ground_layers",
 "motion.ground_marks",
 "motion.lead_motions",
+"motion.ready_manoeuvres",
 "motion.soil",
 "motion.soil_kind",
 "motion.soil_look",
@@ -12188,6 +12191,34 @@
 ],
 "headline": true,
 "short": "Drive a ship"
+},
+{
+"id": "motion.ready_manoeuvres",
+"title": "Ready manoeuvres of a ship: come alongside, push on, turn on the spot, tow a barge, hold her place",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.vessel_click",
+"text": "Ready manoeuvre…",
+"prop": "",
+"guide": "ready-manoeuvres",
+"tour": [
+"ready_manoeuvres"
+],
+"pccheck": [
+"scene.ready_manoeuvres"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+3600,
+"work out where she lies against the quay, draw the way there, and key the barge behind the tug by hand"
+],
+"headline": true,
+"short": "Ready manoeuvres"
 },
 {
 "id": "motion.drive_takes",

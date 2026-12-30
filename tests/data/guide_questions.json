@@ -471,6 +471,8 @@
  ["replace a block with a track", ["make-track"]],
  ["make a trencher chain with teeth", ["make-digging-chain"]],
  ["steer a ship with the arrow keys", ["drive-ship"]],
+ ["let a ship moor at a quay", ["ready-manoeuvres"]],
+ ["tow a barge behind a tug", ["ready-manoeuvres"]],
  ["the paint looks pale in the picture", ["true-colours"]],
  ["get the old colours back", ["true-colours"]]
 ]

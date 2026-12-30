@@ -137,6 +137,7 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       (view_sea_cutaway.jpg; Cycles on the processor, as "render").
   transporter_panel  the panel 4 Motion > Heavy transporters with a transporter and its load (panel_transporters; as "panels", task 0889c).
       Its wide picture view_transporter.jpg is a frame of tools/spmt_clip.py.
+      view_ready_manoeuvres.jpg (task 0843c) is a frame of tools/manoeuvre_clip.py, shot bow1.
   vehicle_tyres  the test truck's twin tyres, round and soft (view_vehicle_tyres.jpg, task 0847e; as "render").
   vehicle  the test car on its wheels: steered, a wheel up, a wheel down (view_vehicle.jpg, task 0847a; as "render"). Its
       Set-up window's picture (setup_vehicle_wheels.png) is ``car_2.png`` of tools/ui_test_vehicle.py.

@@ -141,13 +141,15 @@ class Reach:
 
 
 def hit(scene, ob, origin, direction) -> tuple | None:
-    """What the mouse is on, she herself left out: (place, normal, object), or None."""
+    """What the mouse is on, she herself left out: (place, normal, object), or None – also where the mouse is on the water."""
     from . import ground_drag as GD
     ground = GD.Ground(scene, skip=set(SEA.goes_along(scene, ob)) if SEA.vessel_of(scene, ob) is not None else set(GD.members(scene, [ob])))
     d, N, who = cast(ground, [origin], direction)
     if who[0] < 0:
         return None
     e = np.asarray(direction, float) / np.linalg.norm(direction)
+    if origin[2] + e[2] * d[0] < SEA.Water(scene).z - 0.05:
+        return None
     return np.asarray(origin, float) + e * d[0], N[0], ground.objs[int(who[0])][0]
 
 
@@ -343,3 +345,53 @@ def in_the_way(scene, item) -> list:
             if name not in out:
                 out.append(name)
     return out
+
+
+# ---------------------------------------------------------------------------------------- the test tour's and the PC check's
+
+TEST_ANIM = "She comes alongside"
+
+
+def set_up_test(scene, root) -> dict:
+    """The thrusters test model comes alongside a plain quay, goes clear of it and turns on the spot -> her drive, the animation and
+    the quay; nothing is built."""
+    import bmesh
+
+    from . import animation, vessel_work
+    vessel_work.set_up_test_model(scene)
+    scene.fresing.vessel_work.mode = "STILL"
+    me, bm = bpy.data.meshes.new("Quay"), bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bm.to_mesh(me)
+    bm.free()
+    quay = bpy.data.objects.new("Quay", me)
+    quay["fr_prop"] = "test quay"
+    scene.collection.objects.link(quay)
+    quay.scale, quay.location = (160.0, 30.0, 14.0), (110.0, -45.0, -3.5)
+    bpy.context.view_layer.update()
+    it = alongside(scene, root, np.array((95.0, -30.0, 2.0)), np.array((0.0, 1.0, 0.0)), 8.0)
+    turn(scene, root, math.radians(180.0))
+    a = scene.fresing.animations.add()
+    a.name, a.fps, a.tail = TEST_ANIM, "25", 1.0
+    scene.fresing.animations_index = len(scene.fresing.animations) - 1
+    a, b = DR.add_step(scene, it)
+    animation.resolve_times(a)
+    return {"drive": it, "animation": a, "step": b, "quay": quay}
+
+
+def test_check(scene) -> dict:
+    """The built film: how far she lies off the quay (m) while she is alongside, and how far she has turned at its end (degrees)."""
+    from . import animation, build
+    it = DR.active(scene)
+    root, drive, tr = DR.thing_of(scene, it), DR.read(it), DR.track_of(scene, it, animation.fps_of(SEA.film(scene)))
+    f0 = animation.frame_of(SEA.film(scene), SEA.steps(scene, SEA.ship_of(scene, it))[0][0].start)
+    berth = M.berths(drive)[0]
+    lies = np.nonzero(np.hypot(tr.x - berth.x, tr.y - berth.y) < 0.05)[0]
+    keep, memo = scene.frame_current, {}
+    try:
+        scene.frame_set(f0 + int(lies[len(lies) // 2]) if len(lies) else f0)
+        low = min((o.matrix_world @ v.co).y for o in build.iter_parts(scene) if build.model_root_of(o, memo) == root for v in o.data.vertices)
+    finally:
+        scene.frame_set(keep)
+    return {"gap": low + 30.0, "turned": abs(math.degrees(D.wrap(tr.heading[-1] - berth.heading))), "seconds": tr.seconds,
+            "through": in_the_way(scene, it)}

@@ -3618,6 +3618,22 @@
    "code": "0b9e17572b316f79"
   },
   {
+   "id": "scene.ready_manoeuvres",
+   "title": "A ship comes alongside a quay by herself and turns on the spot",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "4 Motion > Drive along a path > Ready manoeuvre…: the workboat test model comes alongside a plain quay, lies there without touching it, goes clear and turns round. Judge a boat close along the quay",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_ready_manoeuvres",
+   "code": "131fdc97d5dbd111"
+  },
+  {
    "id": "scene.float",
    "title": "Let it float: weights, waves, a crate let go",
    "since": "0.2.657",
@@ -8981,6 +8997,7 @@
   "scene_ocean_types",
   "scene_outdoor_look",
   "scene_props",
+  "scene_ready_manoeuvres",
   "scene_render_view",
   "scene_render_view_window",
   "scene_sales",
@@ -9307,6 +9324,7 @@
    "web3d.sea",
    "scene.vessel_on_type",
    "scene.vessel_work",
+   "scene.ready_manoeuvres",
    "scene.float",
    "scene.float_hits",
    "scene.drive_ship",
@@ -9968,6 +9986,7 @@
     "web3d.sea",
     "scene.vessel_on_type",
     "scene.vessel_work",
+    "scene.ready_manoeuvres",
     "scene.float",
     "scene.float_hits",
     "scene.drive_ship",
@@ -10473,6 +10492,7 @@
     "tour.test_drive",
     "tour.drive_ship_live",
     "tour.deep_slot",
+    "tour.ready_manoeuvres",
     "tour.remove",
     "tour.copy",
     "tour.pattern",
@@ -10816,6 +10836,7 @@
    "web3d.sea",
    "scene.vessel_on_type",
    "scene.vessel_work",
+   "scene.ready_manoeuvres",
    "scene.float",
    "scene.float_hits",
    "scene.drive_ship",

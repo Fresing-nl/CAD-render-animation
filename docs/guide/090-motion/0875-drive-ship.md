@@ -44,4 +44,37 @@ Select her and press **Drive it yourself…** The view goes with her, and everyt
 - The sea shows **one** wake. With two ships that are driven, Build says which one has it.
 - A ship with a line of her own in Vessel motion **and** a Drive step follows the Drive step. Vessel at work steps do nothing while
   she is driven.
-- She does not feel quays or other ships. Build tells you when two ships run into each other.
+- A line you draw does not mind quays or other ships. Build tells you when two ships run into each other; a [ready manoeuvre](#ready-manoeuvres)
+  finds her place beside a quay for you.
+
+<a id="ready-manoeuvres"></a>
+#### Ready manoeuvres
+
+What ships often do, ready made. Select the ship, and in 4 Motion > **Drive along a path** press **Ready manoeuvre…**
+
+<img class="wide" src="img/view_ready_manoeuvres.jpg" alt="A blue crew boat with her bow fender against the yellow foot of a wind turbine">
+
+| Manoeuvre | What you do | What she does |
+|---|---|---|
+| **Come alongside…** | Click the quay, or another vessel's side, where her middle is to lie | Comes up to it, lies along it without touching, and waits |
+| **Push on…** | Click a turbine's foot or a quay, just above the water | Puts her bow against it and pushes on, as a crew boat does while people step over |
+| **Turn on the spot** | Say how far; more than 0 is to the left | Turns with her thrusters where she lies |
+| **Tow…** | Click the barge, any imported model | Takes it on a line; it follows her through the bends |
+| **Hold place** | Say how long | Stays where she is, whatever current and wind do |
+
+The numbers are in the small box at the lower left of the view, right after the click. **Each is added to the end of her path**, so
+one follows the other: alongside, then a turn, then on. When she lies against something, she first goes clear of it.
+
+**Change it afterwards** as any path: drag the points, use the dots. A turn has a dot at her bow: drag it round, or turn the mouse wheel
+over it. A wait has a dot too: the wheel changes how long. Then press **Add to animation** and **Build & play**.
+
+- **Another way round:** delete the points between, or drag them; she still ends at the quay.
+- **Her line runs through something:** the message at the bottom says what. Drag its points round it.
+- **She pushes with her stern:** the app took the wrong end for her bow. Undo, turn her bow in
+  [Vessel motion](#vessel-motion), and do it again.
+- **Pushing in waves:** her bow keeps its height on the turbine and her stern goes up and down. When the waves would lift her bow more than
+  about 0.75 m, it slips, as it does with a real boat.
+- **The tow:** the panel shows **Tows '…'** with the length of the line; click the length to change it, the **X** lets the barge go.
+  A tow goes at most 6 knots. The tug does not feel the barge's weight, and the barge stops when the tug stops. A barge that lies further off than
+  the line is long, gets a longer line. The 3D web page does not show the line.
+- A small open boat or a yacht has no thrusters to push her sideways: she comes alongside in a slow bend, and goes off again bow first.
