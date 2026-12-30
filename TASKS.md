@@ -973,7 +973,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1002a | **Read before it lands: the work that must never cost a file (0983, 0990a)** (findings only) | second AI | GPT-6.3 Astra · High | **running (second AI)** (started by the owner, 29 Dec 22:5x), no test run needed | tasks/1002-read-before-it-lands.md |
 | 1002b | **Read before it lands: the digging film once more, from nothing** (findings only; needed by 2 Jan) | second AI | GPT-6.3 Astra · High | **running (second AI)** (started by the owner, 29 Dec 22:5x), no test run needed | tasks/1002-read-before-it-lands.md |
 | 1002c | **Read before it lands: the eight that wait, together** (findings only) | second AI | GPT-6.3 Astra · High | **running (second AI)** (started by the owner, 29 Dec 22:5x), no test run needed | tasks/1002-read-before-it-lands.md |
-| 1003 | **One speed test turns good work red** (`test_stress_model_steady`: 0979, 0988, 0999b) | worker | Sonnet · Medium | **running** (29 Dec) | tasks/1003-a-steady-speed-test.md |
 | 1004 | **The merge train is stopped by its own size limit** (180 jobs, 178 allowed: every train with new tests goes red) | worker | Opus · High | **running** (29 Dec); claim path | tasks/1004-the-train-fits-again.md |
 | 0987b | **What is queued is rendered as it was queued** (0977f, a) | second AI | GPT-6.3 Astra · Medium | open – after 1000h, in the same chat | tasks/0982-what-the-large-reviews-found.md |
 | 0988 | **Lessons and demo never cost work** (0977h) | second AI | GPT-6.3 Astra · Medium | built, red by its own changes – `tasks/answers/2026-12-29.md`, "Twelfth part" – `task/0988-lessons-cost-nothing` | tasks/0982-what-the-large-reviews-found.md |
@@ -993,6 +992,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1003 | **A steady speed test**: `test_stress_model_steady` counts the search's work instead of seconds; tasks/1003-a-steady-speed-test.md | – |
 | 0981 | **"Move selected to group" counts each part once** (0951's report); tasks/0976-a-lot-for-the-second-ai.md | 0.2.726 |
 | 0984a | **Milling: the program that is written** – no rapid into stock, no other project's program (0977d); tasks/0982-what-the-large-reviews-found.md | 0.2.726 |
 | 0973 | **A stopped update never costs the good version** (0970b): wherever an update is stopped, the next start (the app, the next update, Install.bat) ends with one whole version and says what is true; whole is judged by content; a print being made counts as running work; a redirect asks for online access too; an independent check found ten more points, mended; tasks/0972-what-the-review-of-29-dec-found.md | 0.2.726 |
