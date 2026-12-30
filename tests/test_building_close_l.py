@@ -71,3 +71,17 @@ def test_balcony_drain_and_rail(rail):
     assert len(vertices(pack, "rail")) > 100
     assert pack.triangles() < P.SHARED_MOST
     assert np.isfinite(pack.V).all()
+
+
+@pytest.mark.parametrize("fence", ["timber", "iron", "low wall", "mesh"])
+def test_gate_has_a_pivot_and_closes_only_the_footpath(fence):
+    b = G.make("detached", 3, "plain")
+    b.plot.update(front=4.25, fence=fence)
+    pack = D.draw(b, "close").mesh
+    leaf = vertices(pack, "gate")
+    assert len(leaf) and np.ptp(leaf[:, 0]) > .70
+    assert leaf[:, 2].min() > .035
+    assert leaf[:, 1].min() > -4.25
+    assert len(vertices(pack, "hinge")) >= 48
+    b.plot["fence"] = "none"
+    assert not len(vertices(D.draw(b, "close").mesh, "gate"))
