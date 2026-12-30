@@ -80,7 +80,44 @@ def scene_of(samples, width):
         for o in [top, *top.children_recursive]:
             if V.GROUP in o.modifiers:
                 V._slot(o.modifiers[V.GROUP], "Level").value = 1
+                o.update_tag()
+    paint_marks(sc, T.cars(sc, item)[0], T)
     return sc, item, a, cam, w, on, far
+
+
+def paint_marks(sc, loco, T):
+    """A white stripe on the locomotive's wheels, for the clip only: a plain round wheel looks as if it stood still. It hangs on the wheelset Build turns."""
+    import bpy
+    import numpy as np
+    white = bpy.data.materials.new("Clip mark")
+    white.diffuse_color = (.9, .9, .85, 1.0)
+    white.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.9, .9, .85, 1.0)
+    rolls = T.ride_of(sc, T.active(sc)).on([0.0]).roll(0)
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    for node, part in T._nodes(sc, [loco])[loco.name].items():
+        if node not in rolls:
+            continue
+        inv, V = part.matrix_world.inverted(), []
+        for q in dg.object_instances:                            # (its drawn shape comes from its modifier)
+            o = q.object
+            if o.type == "MESH" and len(o.data.vertices) and (o.original == part or (q.parent is not None and q.parent.original == part)):
+                M = np.array(inv @ q.matrix_world)
+                V.append(np.array([v.co for v in o.data.vertices]) @ M[:3, :3].T + M[:3, 3])
+        V = np.concatenate(V)
+        r = np.hypot(V[:, 0], V[:, 2])
+        big = float(r.max())
+        ring = V[(r > 0.55 * big) & (r < 0.86 * big)]
+        for s in (1.0, -1.0):
+            y = float((ring[:, 1] * s).max()) + 0.006
+            x0, x1, h = 0.45 * big, 0.88 * big, 0.035
+            me = bpy.data.meshes.new("Clip mark")
+            me.from_pydata([(x0, s * y, -h), (x1, s * y, -h), (x1, s * y, h), (x0, s * y, h)], [], [(0, 1, 2, 3)])
+            me.materials.append(white)
+            ob = bpy.data.objects.new("Clip mark", me)
+            sc.collection.objects.link(ob)
+            ob.parent = part
+        print("mark", node, "wheel", round(big, 3), "face", round(y, 3), flush=True)
 
 
 def main(argv=None):
