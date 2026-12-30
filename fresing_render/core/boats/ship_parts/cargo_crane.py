@@ -58,11 +58,17 @@ def _crane(v):
         boom.append(F._box_beam("CRANE BOOM", C, on(L * .55, s * .60 * k, 0), on(L, s * .34 * k, 0), .34 * k, .86 * k, .26 * k, .55 * k, q2))
     ties = (.12, .5, .95) if K.light() else (.10, .24, .38, .52, .66, .80, .93)
     boom += [F._box_beam("CRANE BOOM TIE", C, on(L * q, -np.interp(q, (0, .55, 1), (.98, .60, .34)) * k, 0), on(L * q, np.interp(q, (0, .55, 1), (.98, .60, .34)) * k, 0), .55 * k, .30 * k, .55 * k, .30 * k, q2) for q in ties]
-    boom += [PL.cyl("CRANE SHEAVE", "gear", on(L + .05, y * k - .05, .05 * k), on(L + .05, y * k + .05, .05 * k), .42 * k, 20, q2) for y in (-.14, .14)] + [PL.cyl("CRANE PIN", "steel", pin - [0, 1.4 * k, 0], pin + [0, 1.4 * k, 0], .13 * k, 14, q2)]
-    # The upper feeds and the falls use the same two wheel planes. Pay out
-    # vertically from the forward rim, even when the boom is raised.
-    wheel = on(L + .05, 0, .05 * k)
-    hang = wheel + [.42 * k, 0, 0]
+    # Keep the original suspension point. The two sheaves share an axle
+    # between the boom legs, one pitch radius behind the vertical falls.
+    hang = on(L + .42 * k, 0, 0)
+    wheel = hang - [.42 * k, 0, 0]
+    boom += [PL.cyl("CRANE SHEAVE", "gear", wheel + [0, (y - .05) * k, 0],
+                    wheel + [0, (y + .05) * k, 0], .42 * k, 20, q2) for y in (-.14, .14)]
+    boom += [PL.cyl("CRANE PIN", "steel", wheel - [0, .45 * k, 0], wheel + [0, .45 * k, 0], .08 * k, 12, q2),
+             PL.cyl("CRANE PIN", "steel", pin - [0, 1.4 * k, 0], pin + [0, 1.4 * k, 0], .13 * k, 14, q2)]
+    for s in (-1, 1):
+        y = s * .34 * k
+        boom.append(PL.cyl("CRANE EAR", C, on(L - .22 * k, y, 0), wheel + [0, y, 0], .13 * k, 12, q2))
     drop = v.pick(1, 1, 1) * v.hang
     b0 = hang - [0, 0, drop]
     lift = (-.5, -.30, .30, .5)
