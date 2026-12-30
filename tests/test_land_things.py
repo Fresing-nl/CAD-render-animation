@@ -11,8 +11,8 @@ from fresing_render.core import garden_things as G
 
 LAND = """trough feeder salt_lick electric_fence field_gate stile round_bale square_bale wrapped_bale silage_heap
 silage_clamp water_tank irrigation_reel irrigation_pipe beehive scarecrow hay_rack log_pile hunting_stand
-wayside_sign wayside_bench picnic_table allotment_shed allotment_greenhouse compost headstone chapel_bench
-hand_pump""".split()
+wayside_sign wayside_bench picnic_table play_swing play_slide climbing_frame seesaw sand_pit spring_horse
+allotment_shed allotment_greenhouse compost headstone chapel_bench hand_pump""".split()
 
 
 @pytest.mark.parametrize("name", LAND)
