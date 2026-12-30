@@ -164,3 +164,112 @@ Paths relative to `fresing_render/core/`, checked at `1300d6393`. Marks below id
 - **Q** = 0860g `area_pieces.py` and `area_shapes.py`, [area contract](../0860/AREA-API.md). Quay wall and edge furniture, mesh/palisade and gates, pads and drained surfaces. The berth owns fitted hardware. **S** = `surroundings.py` background forms including stacks, shed, racks, bench and crane, not separate PROPS.
 - **W** = `workshop_outside.py` loading dock, ramp, guides, shelter, canopy, steps, `workshop_fittings.py` solar fields and rails, `workshop_stands.py` jib and gantry, `workshop_small.py` small cranes. **K** = placement/size rows in `workshop_kinds.py:152–156`, `workshop_gen.py:954–1025`. The 0860c/d brief alone does not establish a finished outside fitting or inside mesh. In this snapshot `workshop_things.py` is absent.
 - **V** = `vehicles/goods.py` Good entries and `vehicles/bodies/_loads.py`. Particularly useful for drums, reels, pipes and long loads. The former starts at its lower rear edge along x. Re-centre before using the garden/yard frame. **V** indicates a load, not a ready-made rack or stack. Never duplicate a load still on a vehicle.
+
+## 1015d shopping list, highest picture return first
+
+Counts in the last column are typical **individual pieces per active hectare of the matching trade** or per named parent. Apply the trade table's limits first. Alternatives share its quota. The same C/N/F priority and clean-to-worn convention as for c. Dimensions approximate the visible form, not a handling specification. No copied marks.
+
+| Rank and thing | Metres and construction | Material, colour, wear | Frequency · detail |
+|---|---|---|---|
+| 01 ISO box P V S | 6.058 or 12.192 × 2.438 × 2.591, ribs, cast corners, door bars | blue, red oxide, green steel, rust under hinges | 85–600 long units · C |
+| 02 Quay face Q | 2–6 exposed, sheet folds or slab courses with coping | brown steel or grey concrete, dark tide line | continuous · F |
+| 03 Gantry W S | shop span 6–15, legs, bridge, end trucks, trolley. Terminal version needs larger separate frame | safety yellow box steel, dark wheel paths | 0–2 · F |
+| 04 Mast | 10–30 pole with lamp crown and access panel | galvanized grey, dark foot | 2–6 · F |
+| 05 Pallet stack P V S | 1.2 × .8 × .144 each, blocks and slats, 4–14 high | straw wood, grey edges, one board missing on rejects | 4–20 stacks · C |
+| 06 Fitted fender Q | .6–2 face pad on ribs, against wall | black rubber, pale rub bands | 10/100 m · C |
+| 07 Bollard Q base family | .35–1.2 wide, bolted foot with post, T, twin, kidney or horn top | black or yellow cast iron, rope-polished top | 5/100 m shared · C |
+| 08 Coping ladder Q | .45–.6 wide, rails below water, hooked return | zinc, ochre or yellow top, algae below | 3/100 m · C |
+| 09 Mesh fence Q | 2–3 bays, tube posts and wire or palisade | green coat or silver zinc, rusty ties | perimeter · N |
+| 10 Sliding or swing gate Q | 5–10 opening, braced frame and rollers or hinges | green steel, wheel scrape | 1–3/site · C |
+| 11 Loading dock W | 1.2 rise, 2 × 2.5 leveller, pads and shelter | grey concrete, black rubber, bright scuffs | 3–9 · C |
+| 12 Ramp W | 12 long, width of door + .8, cheek walls | concrete, chipped lips | 0–2 · F |
+| 13 Site cabin S analogue | 6 × 2.45 × 2.7 corner frame with windows, stairs for second level | white sheet, blue trim, stains below sill | 1–6/site · C |
+| 14 Cable reel V | Ø1.5 × .95 flanges, barrel and wound layers on wedges | honey boards, black cable, darkened foot | 4–18 · C |
+| 15 Large reel | Ø3–8 × 2–5, radial spokes, hub in steel stand | orange or blue steel, worn rim | 5–12 · C |
+| 16 Pipe bundle V | 5.9–12 × .9 × .6, open ends, bands, chocks | zinc, dark steel or black polymer, rusty bores | 6–30 · C |
+| 17 Timber pack V | 4 × 1.1 × .8 banded boards with spacers | pale spruce, grey ends, blue bands | 50–220 · N |
+| 18 Bulk heap | 10–28 × 7–16 × 3–7, asymmetric ridge, loader cut | buff sand, black mineral or grey gravel, wet base | 3–7 · F |
+| 19 Bay block | 1.6 × .8 × .8 studded precast laid in courses | pale grey, chipped corners, dirty toe | 25–90/bay · N |
+| 20 Roll-off skip | 5–7 × 2.4 × 1.4–2.4, ribs, hook and rear doors | green or red steel, gouged lower rails | 2–10 · C |
+| 21 Steel rack K | 6 × 1.4 × 3 cantilever posts and arms on feet | blue uprights, yellow arms, polished tops | 3–24 bays · C |
+| 22 Plate stack | 3–12 × 1.5–3 × .2–1, staggered layers on timber | blue grey steel, orange edges | 8–20 · N |
+| 23 Coil V | Ø1.24 × 1.1, hollow roll in saddle with bands | bright zinc or dark hot roll, stain down face | 12–35 · C |
+| 24 Silo | Ø3–8 × 9–24 high cylinder, cone, legs and ladder | pale grey steel, dust under vent | 1–4 · F |
+| 25 Storage tank | Ø4–16 × 4–12 shell courses and roof ring | white painted steel, streaks under rim | 1–5 · F |
+| 26 Bund | tank group + 2–5 around, .6–1.5 high closed wall | grey concrete, damp corners | 1/group · F |
+| 27 IBC P V | 1.2 × 1 × 1.16 translucent bladder, cage, tap | off-white polymer, zinc, yellowing | 3–18 · C |
+| 28 Return drum V | Ø.58 × .88 rolled hoops, bung | blue or red steel, rim dents | 4–32, often 4/pallet · C |
+| 29 Big bag V | .95 square × 1.05, bulged fabric, four loops | white woven polymer, dirt at seams | 12–40 · C |
+| 30 Concrete barrier | 2–4 × .6 × .8 tapered Jersey section | grey, striped ends, chipped feet | 4–30 · N |
+| 31 Road cone | .35 square foot, .5–.9 cone with bands | orange vinyl, black foot, faded sleeve | 3–12/work zone · C |
+| 32 Lifering station | Ø.75 ring on 1.5 post with line case | orange plastic, white tapes, sun fade | 1–3/100 m · C |
+| 33 Mooring line | Ø.04–.12 swept rope with eye round post to real second end | pale fibre, darker damp strands | 1–3/active post · C |
+| 34 Rope coil | Ø.6–1.4 spiral with tucked tail | grey hemp or blue synthetic, frayed end | 2–10/100 m · C |
+| 35 Gangway | 4–12 × 1 deck, rails, rollers and rest | silver aluminium, dark nonslip treads | 0–2/berth · C |
+| 36 Shore power | .6 × .45 × 1.2 pedestal, sockets under caps | blue or grey powder coat, salt flecks | 1–5/100 m · C |
+| 37 Water post | .25 × .25 × 1 upright pipe, bent tap | blue enamel, white scale | 1–4/100 m · C |
+| 38 Fuel dispenser | .8 × .5 × 1.6 cabinet with nozzle in cradle | white paint, dark rub below hose | 1–3/fuel berth · C |
+| 39 Hose reel | Ø.6–1.2 × .5 side discs on support | red steel, black hose, shiny crank | 1–3/service group · C |
+| 40 Port sign | .6–1.5 panel on twin 2 high posts | white or yellow reflector, faded corners | 2–8/site · C |
+| 41 Rail stop | 1–3 wide, triangular frame with pads | yellow steel, polished impact faces | 1/rail end · N |
+| 42 Warping capstan | Ø.5–1 × .8 waisted drum on plinth | black steel, polished waist | 0–2/berth · C |
+| 43 Spare fender | Ø1–2.5 × 2–5 barrel with tyre net on cradle | black rubber, rusty chain | 1–4/service bay · N |
+| 44 Buoy | Ø.4–1.5 moulded float and eye | yellow or red, green stain below | 4–12 · C |
+| 45 Chain heap | 1–3 patch of interlocked oval runs, free end | dark iron, orange contact rust | 1–6 · C |
+| 46 Anchor | 1.5–4 long shank and flukes lying on bearers | dark cast steel, bare tips | 0–3 · N |
+| 47 Fish box | .8 × .45 × .24 nested tubs with hand holes | blue, yellow or white plastic, worn rim | 4–12/stack · C |
+| 48 Net | 2–5 × 1–3 × .6 loose folded lobes and float cord | green nylon, faded patches | 4–10 · C |
+| 49 Crab pot | .9 × .6 × .5 mesh over hoops with funnel | rusty wire, orange line | 3–8/stack · C |
+| 50 Reefer unit | 2.4 × .45 × 2.5 inset fans and cable loop | off-white casing, dirty grilles | 5–20% of chilled block · C |
+| 51 Tank container | 6.06 × 2.44 × 2.59 frame enclosing pressure shell | white tank, blue corners, grey runs | 2–12 · N |
+| 52 Half-height box | 3–6 × 2.44 × 1.3 open top with lifting eyes | red or yellow steel, battered lips | 4–10 · C |
+| 53 Lift basket | 2–8 × 1.3 × 1.4 mesh sides with corner posts | yellow steel, bare pockets | 10–25 · C |
+| 54 Lift skip | 1.8 × 1.4 × 1.3 sloping sides with lugs | orange steel, dented rim | 2–5 · C |
+| 55 Pipe cradle | 3–9 × 2 × 1.5 paired U frames with wedges | blue steel, worn wood pads | 1 pair/pack · N |
+| 56 Gas rack P | 1.1 × .5 × 1.5 four cylinders strapped in frame | grey bottles, varied shoulders, chipped rail | 2–6 · C |
+| 57 Cylinder cage | 2.5 × 1.5 × 2.3 mesh doors with roof and lock | zinc mesh, yellow posts, rusty latch | 1–2/site · C |
+| 58 Sea fastening | .4–1.5 triangular cheek plates on foot, stacked flat | primer red, bright cut edges | 4–20 · N |
+| 59 Spreader on stools | 3–10 beam with end eyes on paired stands | yellow, rubbed eyes | 1–5 · C |
+| 60 Grillage | 3–9 × 2–5 crossed deep beams, gusseted | grey primer, rust near welds | 2–6 · N |
+| 61 Chain stopper | .4–1 fork and pawl on thick base | black steel, polished notch | 2–8 · C |
+| 62 Dunnage | 1–4 × .15 square sawn bearers across load | brown timber, dark compression lines | 2–5/long load · N |
+| 63 Conveyor | 12–60 truss, dark belt on roller sets with skirts | pale blue steel, dusty discharge | 1–3 runs · F |
+| 64 Hopper | 3–6 square mouth, tapered chute on legs | grey steel, abraded throat | 1–2 · F |
+| 65 Grab | 2–4 wide hinged shell halves on level pad | yellow steel, polished lips | 1–2 · C |
+| 66 Log pile V | 4–12 long cylinders with irregular ends between uprights | dark bark, tan end grain, mud | 6–15 · N |
+| 67 Beam pack V related rebar | 6–12 × 1 × .7 I sections resting on stickers | mill grey, rust at cut ends | 2–5/rack · N |
+| 68 Scaffold pack | 3 × 1.2 × 1 posts in stillage, nested frames | zinc, coloured and scraped tube ends | 4–12 · N |
+| 69 Concrete pipes | Ø.4–2 × 2.5 sockets alternating on wedges | pale granular grey, chipped sockets | 3–10/bay · C |
+| 70 Formwork | 2.7 × .9 sheets with ribs, tied packs | yellow frames, dark ply, cement residue | 3–12 · N |
+| 71 Return stillage | 1.6 × 1.2 × 1.3 four posts and fork slots | blue steel, rusty socket welds | 6–24 · N |
+| 72 Generator | 2.5 × 1.1 × 1.6 louvred box on skid with exhaust | yellow or cream, soot on cap | 1–4 · C |
+| 73 Compressor | 2.8 × 1.4 × 1.5 rounded canopy, tyres and tow bar | yellow enamel, black grilles, dusty tyres | 1–3 · C |
+| 74 Transformer cabinet | 2.4 × 1.6 × 2.1 doors, vents, plinth | muted green steel, chalking | 1–2/site · N |
+| 75 Waste skip by stream | 3.4 × 1.8 × 1.5 trapezoid, side pins, varied fill | blue, green or yellow, mixed rust | 2–6 sorted · C |
+| 76 Weighbridge | 18 × 3.2 flush deck with edge beams, readout | steel and concrete, two worn paths | 1–2/site · F |
+| 77 Truck wash | 5 × 16 pad, portal, spray bars, grate | blue zinc frame, soap runs | 0–1/site · F |
+| 78 Boom arm | 3–6 horizontal bar and motor pedestal | red and white reflective strips, chipped pivot | 1/lane · C |
+| 79 Height gate | 5–9 span, 4–5 high portal with hanging warning rail | yellow and black, battered underside | 0–1/access · N |
+| 80 Panel barrier P | 2 long tubular frame and two projecting feet | red white panel, zinc, dented foot | 3–8/closure · C |
+| 81 Smoking shelter | 2.5 × 1.6 × 2.4 canopy, open front, stub bin | silver frame, smoky panels, dark lower band | 0–1/compound · N |
+| 82 Bike shelter | 4–8 × 2.3 × 2.4 curved sheet over hoops | zinc and cloudy clear sheet, rusty feet | 0–2/entrance · N |
+| 83 Picnic table | 1.8 × 1.6 × .8 A legs with attached seats | weathered brown timber, pale seat tops | 1–3/staff court · C |
+| 84 Paper roll V | Ø1.2 × 1.4 spiral end, centre hole, wrap | kraft tan, stained base, keep covered | 4–20/dispatch bay · N |
+| 85 Crate V | 1.4 × 1.2 × 1.1 slats with diagonal braces | unfinished wood, dirty skids | 4–16 · C |
+| 86 Bricks V | 1 × 1.2 × 1.1 stacked courses under bands | terracotta, white dust and torn film | 10–40 · N |
+| 87 Cement sacks V | 1.2 × .8 × .9 interlocked pillows on pallet | buff paper, powder at seams, under cover | 5–25 · N |
+| 88 Wrapped cartons V P | 1.2 × .8 × 1.2 boxes with stretched film | brown board, milky highlights, split corners | 10–45 · C |
+| 89 Round bale V | Ø1.3 × 1.2 ribbed cylinder or wrapped ends | straw or pale green plastic, muddy base | 6–40 · N |
+| 90 Square bale V | 1.2 × 1.2 × .9 tied fibre block | golden straw, rough corners | 8–50 · N |
+| 91 Feed bin | Ø2.5 × 5 cone bottom on legs, fill pipe | cream composite, brown dust | 1–4 · F |
+| 92 Scrap pile | 6–14 × 5–10 × 2–5 broken silhouettes by material | oxidised sheet, dark and bright cuts | 5–10 · F |
+| 93 Workshop trolley P | .68 × .46 × .96 six drawers on castors | red steel, oily handles | 0–2/open bay · C |
+| 94 Pallet rack K S | 2.8 × 2.3 × 6 bays, braces and cross beams | orange beams, blue uprights, rubbed feet | 4–24 bays · N |
+| 95 Jib crane W | 3–7 reach, pillar, arm, trolley and hook | safety yellow steel, dark grease | 0–2/bay · C |
+| 96 Wheel guide W | 3.2–3.8 curved rail bolted to pavement | yellow tube, tyre scuffs | pair/dock · C |
+| 97 Roller cage | .8 × .7 × 1.8 wire sides on casters, nest open | dull zinc, bent wires | 3–8/train · C |
+| 98 Ship cradle | 3–8 span, braced legs and angled pads | dark steel, wood blocks, wet feet | 2–5 · F |
+| 99 Hatch or grate Q related drain | .4–.9 cast frame with slots at lows | dark iron, polished ridges | 3–12 · C |
+| 100 Wheel stop | 1.8 × .17 × .12 chamfered and pinned | black rubber, faded yellow ends | 1/marked end bay · N |
+
+**Last pass, small cost.** Each working bay may have one oil bloom Ø.2–.8 under parked equipment, 1–3 paired rubber arcs .2–.4 wide on turns, 0–2 shallow puddles .5–4 long reflecting the sky. In a quiet corner put a .4–2 sand fan against a kerb, 2–6 olive weed tufts per 10 of neglected joint, one .6 crumpled rag on a ledge or 1–3 loose coloured webbing tails .6–2 by returns. Use flat broken masks at Normal and Far, raised fibres and curled edges at Close-up. Add 1–4 invented faded stencil blocks or peeling inspection stickers per service side, oriented to the reader. No real identifiers.
