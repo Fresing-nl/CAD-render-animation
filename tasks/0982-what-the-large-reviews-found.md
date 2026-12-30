@@ -182,6 +182,18 @@ Roughing covers the whole block. Manual 5 rpm and 2 mm/min now give S5 and F2, w
 
 Linux, Blender 5.2.3. 56 toolpath and CNC checks passed, including 100 seeded random box pairs with varied sizes and directions, all four roughers and three finishing kinds. Read-back sweeps against solid boxes, disjoint bounds then Manifold intersections, found no rapid cut or part intrusion above 1e-8 mm³. Curved CAD test within its existing 0.01 mm limit. Guide built and precheck passed. No physical cuts or Windows test locally. Codex GPT-6, requested GPT-6.3 Astra · High. Exact picker settings unavailable. High suits the risk. No subagents.
 
+## Report 0989
+
+Reproduced the first three of 0977g on 966c1120a. Nine regression cases failed before the fixes.
+
+- A 67,500,045-byte DXF replaced a readable 20 × 15 m workshop and the reader then refused it. Now the save refuses it and the old file stays byte for byte. Checked the same limits on JSON, picture and plan lines, and a plan exactly at the limit. The writer and reader also agree on valid plan names.
+- Used the warning option to keep existing road shapes. The adjacent pins gave 1.04265 m at point 2 with no warning. Now it says 1.04 m against 1.00 m requested, also after reload. The same 2 cm tolerance applies with or without a crossing.
+- The 1 m warehouse drew at 1.8 m. A changed height now counts as an estimate and gives both heights, including tanks and the upper limit. Normal rounding keeps the map source (10 ft and 3.048 m).
+
+Linux, Blender 5.2.3. 551 passed across roads, workshop presets, real place and the new cases. Guide rebuilt and checked. Precheck passed. Two [full run] pushes. Run 52602116954 caught the missing wall limit explanation for a tall house in Linux suite 101. Restored that detail alongside the total height. All 173 tests in that group and 312 Places and map tests passed locally after the change. GPT-6, actual picker variant and effort unavailable. The requested Medium fit.
+
+**0989 after 0629e (1009 point 1).** Merged main 421334144. All roads read the pins in one pass. Two tests failed first with the old advice. The warning now names the crossing or roundabout, the bridge (6.90 m drawn for 12.00 m requested), or tells you to separate the pins. Checked the last sentence again after reload. Linux with bpy 5.2.3, 673 passed across roads, workshop presets, real place and 0989. One undo test skipped for lack of the Blender 5.2.3 executable. The list tool flagged two crane sets. Both matched a fresh build of untouched main here after the tool’s rounding check, so the saved lists stay as on main. One further [full run] requested for the merge. GPT-6, picker variant and effort unavailable. Medium suited the work.
+
 ## Report 0987a
 
 Reproduced all four on 200ee0c55. Six cases failed first, including PRIVATE-42 with Labels off and on, and an unrelated zip both below and above the packing limit.
