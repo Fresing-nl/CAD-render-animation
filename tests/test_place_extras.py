@@ -17,6 +17,7 @@ import make_test_places as made  # noqa: E402
 import test_nasty_maps as N  # noqa: E402
 from fresing_render.core import area_pieces as A  # noqa: E402
 from fresing_render.core import extra_pieces as X  # noqa: E402
+from fresing_render.core import place_extras as PX  # noqa: E402
 from fresing_render.core import place_fit as PF  # noqa: E402
 from fresing_render.core import roads as R  # noqa: E402
 from fresing_render.core import terrain as T  # noqa: E402
@@ -91,6 +92,52 @@ def test_the_ground_under_a_bridge_stays_and_is_back_when_it_goes():
     t.remove_stamp(b.id)
     t.add_stamp(T.stamp_from_data(data))
     assert np.abs(t.h - h).max() < 1e-6
+
+
+def test_what_passes_below_keeps_its_height_when_piers_go_and_the_deck_grows():
+    """The second look's case: 120 m of bridge, high ground beside the road, so that its piers were taken away after the height was
+    worked out: the deck then hung 1.15 m over the road."""
+    def draw(m):
+        m.street([(-125, 0), (125, 0)], "secondary", name="Under")
+        m.street([(0, -125), (0, -60)], "tertiary", name="South")
+        m.street([(0, -60), (0, 60)], "tertiary", name="Long", bridge="yes", layer=1)
+        m.street([(0, 60), (0, 125)], "tertiary", name="North")
+    got = work(draw, lambda _x, y: np.clip((np.abs(y) - 6.0) * 0.9, 0.0, 5.4), size=260.0)
+    b = pieces(got, X.Bridge)
+    if not b:
+        assert "Long" in got.extras.left["bridge"][0][0]
+    for st in b:
+        _free(got.place.terrain, st)
+        at = [0.0, *st.piers, st.road().line().length]
+        assert max(np.diff(at)) <= PX.SPAN_MOST["road"]
+    # … and with room for piers beside the road the same bridge stands, as high as it must
+    got = work(over)
+    _free(got.place.terrain, pieces(got, X.Bridge)[0])
+
+
+def _free(t, st):
+    under = next(x for x in R.roads(t) if x.id.startswith("Under"))
+    r = st.road()
+    s = np.arange(0.0, r.line().length, 0.5)
+    for o in (-r.edge, 0.0, r.edge):
+        q = r.place(s, np.full(len(s), o))
+        rs, ro, _a, near = under.locate(q[:, 0], q[:, 1], far=under.edge)
+        k = near & (np.abs(ro) <= under.edge)
+        gap = r.section(s, np.full(len(s), o)) - st.deep(s) - under.section(rs, ro)
+        assert k.any() and gap[k].min() > PX.CLEAR["road"] - 0.06, gap[k].min()
+
+
+def test_a_deck_made_deeper_never_hangs_too_low():
+    b, = pieces(work(over), X.Bridge)
+    assert b.free
+    was = b.depth
+    b.depth = 5.0
+    with pytest.raises(A.AreaError, match="too low over"):
+        T._checked(b)
+    b.depth = was
+    T._checked(b)
+    again = T.stamp_from_data(b.to_data())                     # (a saved project knows it too)
+    assert [tuple(v) for v in again.free] == [tuple(v) for v in b.free]
 
 
 def test_two_bridges_side_by_side_stay_apart():
@@ -209,6 +256,46 @@ def test_a_narrow_pier_stands_on_piles_with_water_under_it():
     assert float(t.height(*mid)) < got.place.sea - 1.0 < j.levels[0] and not j.railing
 
 
+def test_a_jetty_meets_the_finished_quay():
+    """The map's line stops 1 m short of the shore: its planks go on to the wall and lie level with it."""
+    got = place("port")
+    j = next(s for s in pieces(got, X.Bridge) if s.carries == "jetty")
+    x, y = np.array(j.points[0])
+    d, q = min(((float(s._where(np.array([x]), np.array([y]))[0][0]), s) for s in pieces(got, A.Quay)), key=lambda v: v[0])
+    assert d < 0.05 and abs(j.levels[0] - q.top) < 0.05
+    assert "jetty" not in got.extras.left
+
+
+def test_a_jetty_that_reaches_nothing_is_named():
+    def draw(m):
+        m.area([(-100, -60), (100, -60), (100, 100), (-100, 100)], natural="water", name="Lake")
+        m.way([(0, 0), (0, 50)], man_made="jetty", name="Far out", width=3)
+    got = work(draw)
+    assert got.extras.left["jetty"][0][0] == "Far out" and any("Far out" in n for n in got.notes), got.notes
+
+
+def test_quays_that_go_on_into_each_other_have_no_bank_between_them():
+    """The port's edge rises 4 m over a few metres: two walls of two heights, once with a heap of sand where they meet."""
+    got = place("port")
+    t = got.place.terrain
+    q = pieces(got, A.Quay)
+    pairs = [(a, b) for a in q for b in q if a is not b and np.hypot(*np.subtract(a.points[-1], b.points[0])) < 0.05]
+    assert len(pairs) >= 3
+    for a, b in pairs:
+        assert a.meets[1] and b.meets[0]
+        p, back, on = np.array(a.points[-1]), np.array(a.points[-2]), np.array(b.points[1])
+        for z, w in ((back, a), (on, b)):
+            d = (z - p) / np.hypot(*(z - p))
+            along = d if w is b else -d
+            foot = p + d * np.arange(0.5, 8.0, 0.5)[:, None] + np.array([along[1], -along[0]]) * 3.0      # (water on the right)
+            assert t.height(foot[:, 0], foot[:, 1]).max() < a.level - 4.0
+    # with one of the two gone the other has an open end again
+    a, b = pairs[0]
+    assert PX._meet([s for s in q if s is not b]) and not a.meets[1]
+    PX._meet(q)
+    assert a.meets[1]
+
+
 def test_a_line_the_map_calls_a_quay_is_one_also_in_a_town():
     def draw(m):
         m.area([(-100, 20), (100, 20), (100, 80), (-100, 80)], natural="water", name="Basin")
@@ -221,7 +308,6 @@ def test_a_line_the_map_calls_a_quay_is_one_also_in_a_town():
 
 
 def test_runs_that_all_but_meet_become_one():
-    from fresing_render.core import place_extras as PX
     a, b = np.array([(0, 0), (50, 0)], float), np.array([(52, -2), (52, -40)], float)
     one, = PX._chained([b, a])
     assert np.allclose(one, [(0, 0), (52, 0), (52, -40)])

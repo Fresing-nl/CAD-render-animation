@@ -3531,7 +3531,7 @@ def maker_real_place_far(ctx):
 @line("maker.place_pieces", "Bridges, quays, fences and gardens of a real place", "next",
       what="The invented village again, 300 x 300 m: its gardens drawn, a hedge made a brick wall and one garden removed (the page "
            "must say so before a new Make), an invented bridge on piers and a quay wall with bollards put on its meadow; rendered "
-           "small (processor, draft): judge the hedges, fences, paths and sheds behind the brick houses", order=2598.5)
+           "small (processor, draft): judge the hedges, fences, paths and sheds behind the brick houses", order=2599)
 def maker_place_pieces(ctx):
     import bpy
 

@@ -433,7 +433,9 @@ class Surface(Piece):
 class Quay(Piece):
     """A quay wall along ``points`` (``closed``: a basin or a pier), the water on the ``water`` side ("left" / "right" of
     the way it is drawn). Its top is level at ``top``; in front the bed lies ``depth`` under it for ``berth`` m; ``level`` =
-    the water. The first and last (top - bed) x ``bank`` metres of an open line the bed slopes up round the wall's end."""
+    the water. The first and last (top - bed) x ``bank`` metres of an open line the bed slopes up round the wall's end.
+    ``meets`` = the next point of another quay that goes on at its start / its end, () = none: there it keeps its depth, and
+    the ground past the corner is the other one's."""
     points: tuple = ()
     closed: bool = False
     water: str = "left"
@@ -452,6 +454,7 @@ class Quay(Piece):
     ladders: float = 30.0
     slot: int = 4
     bed_slot: int = 2
+    meets: tuple = ((), ())
     id: str = "quay 1"
     order = 85
     WORDS = "quay"
@@ -497,6 +500,9 @@ class Quay(Piece):
         d = np.full(X.shape, np.inf)
         s, n, e = np.zeros(X.shape), np.zeros(X.shape), np.zeros(X.shape)
         s0 = 0.0
+        m0, m1 = (tuple(v) for v in self.meets) if not self.closed else ((), ())
+        own, other = len(segs), np.zeros(X.shape, bool)
+        segs += ([(m0, P[0])] if m0 else []) + ([(P[-1], m1)] if m1 else [])
         for i, (a, b) in enumerate(segs):
             dx, dy = b[0] - a[0], b[1] - a[1]
             L = math.sqrt(dx * dx + dy * dy)
@@ -509,19 +515,27 @@ class Quay(Piece):
             # at a corner both walls are equally near: the one that sees the point more squarely knows its side
             take = (di < d - 1e-9) | ((di <= d + 1e-9) & (np.abs(side) > np.abs(n)))
             over = np.zeros(X.shape)
-            if not self.closed and i == 0:
+            if not self.closed and i == 0 and not m0:
                 over = np.maximum(-v, 0.0)
-            if not self.closed and i == len(segs) - 1:
+            if not self.closed and i == own - 1 and not m1:
                 over = np.maximum(over, v - L)
+            other = np.where(take, i >= own, other)
+            if i >= own:
+                d, n = np.where(take, di, d), np.where(take, side, n)
+                continue
             d, s, n, e = (np.where(take, new, old) for new, old in ((di, d), (s0 + u, s), (side, n), (over, e)))
             s0 += L
         sign = np.where(n >= 0, 1.0, -1.0) if self.water == "left" else np.where(n > 0, -1.0, 1.0)
         w = np.where(e > 0, np.abs(n), d) * sign
+        if own < len(segs):                                    # nearer to the quay it meets: that one's
+            d, w, e = np.where(other, np.inf, d), np.where(other, -np.inf, w), np.where(other, 0.0, e)
         return d, s, w, e, s0
 
     def _to_end(self, s, L):
-        """Metres along the wall to its nearer end (a closed one has none)."""
-        return np.full(np.shape(s), np.inf) if self.closed else np.minimum(s, L - s)
+        """Metres along the wall to its nearer open end (a closed one has none; one that meets another quay is not open)."""
+        m0, m1 = self.meets
+        inf = np.full(np.shape(s), np.inf)
+        return inf if self.closed else np.minimum(inf if m0 else s, inf if m1 else L - s)
 
     def front(self, s):
         """The bed's height at the wall's foot, ``s`` metres along it."""
@@ -603,6 +617,9 @@ class Quay(Piece):
                 raise AreaError(f"{words} stand at least 2 m apart (0 = none)")
             setattr(self, k, v)
         self.slot, self.bed_slot = _slot(self.slot, what), _slot(self.bed_slot, "The bed")
+        if len(tuple(self.meets)) != 2 or any(len(tuple(v)) not in (0, 2) for v in self.meets):
+            raise AreaError("A quay meets another one at its start and its end, or none")
+        self.meets = tuple(tuple(_num(c, "Where it meets another quay", -1e6, 1e6) for c in v) for v in self.meets)
 
     def _need(self, X, Y, H):
         """A quay's own limit: its berth or its level ground, and a bank of ``REACH_MAX`` from there."""
@@ -1037,7 +1054,7 @@ def problems(t: T.Terrain, pid: str) -> list:
         if st.cut_short:
             out.append("The ground beside it is too high for its bank: it ends in a steep step there")
         L = along(st.points, st.closed)[-1]
-        if not st.closed and L < 2 * st.run:
+        if not st.closed and L < sum(not v for v in st.meets) * st.run:
             out.append(f"It is too short to reach its depth: the bed needs {st.run:.0f} m from each end, the quay is {L:.0f} m "
                        "long – make it longer, less deep, or its bank steeper")
         if st.level <= st.bed:

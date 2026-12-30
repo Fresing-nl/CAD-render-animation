@@ -61,11 +61,23 @@ Everything exists already and is only not used by a real place: bridges since 06
   over it (no piece near), and one of two bridges whose streets lie only 1 m apart (its end reads as a step). Not mended.
 - The tests of the area: 235 passed.
 
+**After his OK (30 Dec, "clearly better"), before it lands** – with 0863d's finished branch and `main` merged in:
+- The way under a bridge is asked again each time a pier goes and the deck gets deeper, until nothing changes, and once more on the
+  bridge as it will be drawn. The second look's case (120 m, 1.15 m over the road) now stays open and is named. A bridge keeps what
+  it found under it (`Bridge.free`): **Change…** to a deck that would hang too low is refused in one sentence, nothing changes.
+- The picked piece is let go at Make, Undo and Redo, and is known by where it lies, not by its number only.
+- A jetty is led on up to 6 m to the finished quay or the land, level with it; one that reaches neither is made and named.
+- Quay walls that go on into each other know it (`Quay.meets`): no bank between them, their corners mitred. The heap of sand is gone.
+- The coping has the concrete of its wall (no patches).
+- The four choices gardens x far land: each made once in Blender, a test.
+- The red tests of run 52779860322: a tour title, the search words, a guide picture (594 -> 188 kB), a form's lengths in the units tests.
+- On the 4-core web machine: the real app, page Real place, 34 of 34; the tests of the area green.
+- Independent tester's 66 cases again: 66 passed (its check now knows that two quays that meet share a face).
+
 **Subagents:** one, the independent tester. **Model and effort:** right; the geometry of the bridges and quays was at its upper end.
 
 **Open points / follow-up tasks:**
 - Railway bridges and tunnels are named as left open.
-- Harbour picture: a heap of sand at one end of a quay, where the invented ground makes a step of 4 m.
 - Two streets that meet at different heights right at a bridge's end (the map reader's): the bridge stays open and is named.
 
 # 1015p – What stands there (findings only)

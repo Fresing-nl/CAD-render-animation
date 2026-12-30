@@ -56,7 +56,8 @@ A place comes with the things that make it look lived in:
 
 To change one: open the fold **Bridges, quays, fences, gardens** at the bottom of the page, press **Click a piece in the view** and
 click it. **Change…** shows what that piece has: a fence's kind and height, a quay's bollards, a bridge's railing, a garden's
-hedge, path and shed. **Remove** takes it away, **Remove all gardens** takes all of them. **Ctrl+Z** brings everything back.
+hedge, path and shed. **Remove** takes it away, **Remove all gardens** takes all of them. **Ctrl+Z** brings everything back. A deck
+that would hang too low over what passes under it is refused.
 
 <img src="img/real_place_pieces.png" alt="Brick houses in a row with hedges, low fences, slab paths to the doors and a small wooden shed, seen from above the gardens">
 

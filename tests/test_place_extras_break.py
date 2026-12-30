@@ -255,6 +255,8 @@ def wrong(got, draw=None) -> list:
                     out.append(f"{st.id}: its lawn lies in {what} at {where((*st.outline[0], 0))}: {mask[c].sum() * CELL ** 2:.1f} m²")
         # what stands where, in cubes of 0.3 m
         up = q[q[:, 2] > g + 0.15]
+        if isinstance(st, A.Quay):                                 # (two quays that go on into each other share the joint's face)
+            up = up[~_at_joint(st, up)]
         solid[st.id] = np.unique(np.floor(up / 0.3).astype(np.int64) @ np.array([1, 1 << 20, 1 << 40]))
         if isinstance(st, X.Garden) and st.shed:                 # a shed in its own hedge
             out += _shed(st)
@@ -305,6 +307,17 @@ def _mouths(t, x, y) -> np.ndarray:
         if isinstance(st, (X.TunnelMouth, X.Bridge)):
             near |= line_far(x, y, st.road().line().xy[::4]) < 12
     return np.nonzero(near)[0]
+
+
+def _at_joint(st, q):
+    """Which points lie on the face an own end shares with the quay it meets."""
+    on = np.zeros(len(q), bool)
+    for m, end, back in ((st.meets[0], st.points[0], st.points[1]), (st.meets[1], st.points[-1], st.points[-2])):
+        if m:
+            a, b = np.subtract(end, back), np.subtract(m, end)
+            n = a / np.hypot(*a) + b / np.hypot(*b)
+            on |= np.abs((q[:, :2] - end) @ (n / np.hypot(*n))) < 0.31
+    return on
 
 
 def _shed(g) -> list:
