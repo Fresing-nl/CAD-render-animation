@@ -135,7 +135,7 @@ def family(s, name: str, part: int, wear: float) -> None:
     asks = groups(name, wear)[part]
     info = {id(a): Y.info(a) for a in asks}
     wide = lambda a: info[id(a)].box[1][0] - info[id(a)].box[0][0]
-    asks.sort(key=lambda a: info[id(a)].height)
+    asks.sort(key=lambda a: info[id(a)].height * (.1 if a["thing"] == "conveyor" else 1))   # (one looks through a conveyor)
     front, back = asks[: len(asks) // 2], asks[len(asks) // 2:]
     big = max(map(wide, asks))
     gap = max(.25, .16 * big)
@@ -151,16 +151,14 @@ def family(s, name: str, part: int, wear: float) -> None:
             x += hi[0] - lo[0] + room
         y += deep + max(1.0, 1.5 * max(info[id(a)].height for a in front))
     away = max(2.2, span * .75)                                       # the front row just fills the picture's width
-    lens = 36 / (span * 1.1) * away
-    if name == "traces":                                              # what lies on the ground is looked down on
-        camera(s, (0, -span * .55, 1.75), (0, y * .42, 0), 36 / (span * 1.25) * math.hypot(span * .55 + .4, 1.75))
-        s.render.resolution_y = int(s.render.resolution_x * .5)
-        return
+    lens = 36 / (span * 1.12) * away
     tall = max(info[id(a)].height for a in back)
-    aim = min(.5 * tall, 2.6)
-    camera(s, (span * .04, -away, max(1.75, .25 * tall)), (0, y * .3, aim), lens)
-    lay = max(tall * away / (away + y * .6), .3) + .35 * span * .3     # as high as they need
-    s.render.resolution_y = int(min(max(s.render.resolution_x * lay / (span * 1.1), s.render.resolution_x * .32), s.render.resolution_x * .62))
+    eye = max(1.75, .25 * tall)
+    low = math.atan2(-eye, away - .12 * span)                         # from a strip of ground before the front row ...
+    high = math.atan2(tall - eye, away + y * .7) + .05                # ... to over the tallest of the back row
+    mid, half = (low + high) / 2, (high - low) / 2
+    camera(s, (span * .04, -away, eye), (0, 0, eye + away * math.tan(mid)), lens)
+    s.render.resolution_y = int(min(max(s.render.resolution_x * 2 * math.tan(half) * lens / 36, s.render.resolution_x * .32), s.render.resolution_x * .75))
 
 
 def close(s, words: str, wear: float) -> None:
