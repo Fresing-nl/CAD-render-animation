@@ -99,7 +99,8 @@ def test_the_mesh_has_the_cores_waves(size, kn, least, render):
     lay = vessel_work.stored_layout(sc)
     hull = W.Hull(length=2 * lay["hl"], hb=lay["hb"])
     p = W.passages(W.ahead([0.0], [kn], 0.0, *lay["mid"]), hull)
-    want = W.fields(p, co[:, 0].astype(float), co[:, 1].astype(float), 0.0, hull)["kelvin"]
+    f = W.fields(p, co[:, 0].astype(float), co[:, 1].astype(float), 0.0, hull)
+    want = f["kelvin"] + f["bow"]
     whole = share > 0.9999 if render else np.abs(co[:, 2] - want) < 0.003
     assert whole.sum() > (1000 if render else 300) and np.abs(want[whole]).max() > (least if render else 0.5 * least)
     assert np.abs(co[whole, 2] - want[whole]).max() < 0.003
