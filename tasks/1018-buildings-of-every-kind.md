@@ -84,7 +84,7 @@ Read 0755's report whole, then take what is good from `tasks/0755/proto/` and wr
 
 # 1018b – Looks for houses
 
-**Who:** worker · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Status:** done, report `tasks/1018/REPORT-1018b.md` · **Branch:** `claude/modest-brahmagupta-es99dw`
 **Area:** new `core/building_looks.py`, `blender/building_looks.py`, tests, page `tasks/1018_page/b/`. Same way as `core/workshop_looks.py` (0621), whose files are not changed. Nothing in the app yet.
 
 1. **Roofs:** clay tiles of four shapes, concrete tiles, slate, reed, sheet with seams, bitumen; ridge and edge. **Walls:** brick in six colours and three bonds, smooth and rough render, limewash with patches, natural stone, half-timbering, boards upright and lying, tiles, curtain wall. **Frames** in timber, plastic, steel, aluminium; shutters; doors.
