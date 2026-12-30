@@ -122,7 +122,7 @@ only the review records stay readable (titles, part names of skipped proposals);
 `COMPANY-USE.md` was not the new one; the Client view's function list offered the AI level; the Lead motions test clicked the middle of
 columns that moved (it clicks the button's left end now, the Measure test too); one check of the lesson test (`lessoni`) missed its
 moment – not from this task (1029). The second (52821572321): one piece of 171 ran into its 19 minutes with all its tests passed. The third
-(52847199254) was green, then `main` conflicted in `COMPANY-USE.md`. The last (52856476299), after the review: still running when this was written.
+(52847199254) was green, then `main` conflicted in `COMPANY-USE.md`. The last (52856476299), after the review: green (67.9 min, 172 jobs).
 **Subagents:** one, the breaker. **Model · effort:** Opus · High – right for the link and what may leave a project; the breaker was worth it:
 the task's own 130 tests all passed before it found the 11 faults.
 **For the lead, not from this task:** `tests/test_train_frame.py` takes about 12 minutes on GitHub; its recorded time in `tools/ci_times.json`
