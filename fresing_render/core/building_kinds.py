@@ -33,7 +33,8 @@ HOME = [
     {"on": ["main", "back", "side"], "rows": "gable", "put": "W", "over": "-", "at": "middle", "chance": 0.8},
 ]
 PLANT = {"id": "plant", "side": "top", "spot": "middle", "wx": [0.3, 0.5], "dx": [0.35, 0.55], "h": [2.6, 3.2],
-         "storeys": 1, "roofs": {"flat": 1}, "parapet": [0.1, 0.1], "chance": 0.6, "only": "flat"}
+         "storeys": 1, "roofs": {"flat": 1}, "parapet": [0.1, 0.1], "chance": 0.6, "only": "flat",
+         "rows": [{"on": ["front", "back", "side"], "put": "-", "at": "every"}, {"on": "back", "put": "L", "over": "-", "at": "one"}]}
 
 # the colours of kinds that look the same everywhere, for a style that does not know them
 _MORE = {"base": "concrete grey", "trim": "concrete grey", "frame": "aluminium grey", "door": "steel grey", "gutter": "zinc grey",
@@ -51,7 +52,7 @@ KINDS = {
         "roofs": {"gable": 5, "hip": 3, "halfhip": 1, "flat": 1}, "ridge": {"along": 6, "across": 4},
         "setback": [4, 10], "gap": [3, 8], "rows": HOME, "fence": {"hedge": 3, "low wall": 1, "none": 2},
         "dormers": {"chance": 0.35}, "chimneys": {"chance": 0.5},
-        "parts": [{"id": "garage", "side": "right", "at": "back", "w": [3.2, 3.8], "d": [5.5, 7.0], "storeys": 1,
+        "parts": [{"id": "garage", "side": "right", "at": "back", "w": [3.3, 3.9], "margin": 0.15, "d": [5.5, 7.0], "storeys": 1,
                    "h": [2.5, 2.7], "roofs": {"flat": 3, "gable": 1}, "chance": 0.4,
                    "rows": [{"on": "front", "rows": "ground", "put": "G", "over": "*", "at": "middle"},
                             {"on": ["side", "back"], "put": "-", "at": "every"}]}]},
@@ -154,7 +155,7 @@ KINDS = {
                  {"on": "main", "rows": "ground", "put": "D", "over": "*", "at": "end"},
                  {"on": "main", "rows": "ground", "put": "G", "over": "W-", "at": "one"},
                  {"on": "back", "put": "-", "at": "every"}, {"on": "back", "put": "X", "over": "*", "at": "one"}],
-        "openings": {"W": {"w": [1.8, 3.0], "h": [1.0, 1.4], "sill": [1.0, 2.4]}}},
+        "openings": {"W": {"w": [1.8, 3.0], "h": [1.0, 1.4], "sill": [1.0, 2.4]}, "G": {"w": [3.2, 4.0], "h": [3.4, 4.2]}}},
     "carpark": {                                                            # ~ 16 m for two rows of cars and the lane
         "use": "store", "w": [32, 66], "d": [32, 34], "storeys": [3, 6], "h": [2.8, 3.2], "roofs": {"flat": 1},
         "parapet": [1.1, 1.2], "bay": [4.8, 5.4], "stair": "none", "light": 0, "setback": [3, 10], "gap": [10, 20],
@@ -230,7 +231,8 @@ KINDS = {
         "rows": [{"on": ["main", "back"], "put": "-", "at": "every"},
                  {"on": ["main", "back"], "put": "G", "over": "*", "at": "middle"},
                  {"on": "side", "put": {"N": 2, "-": 3}, "over": "*", "at": "every", "each": "bay"},
-                 {"on": "side", "put": "X", "over": "*", "at": "one", "chance": 0.7}]},
+                 {"on": "side", "put": "X", "over": "*", "at": "one", "chance": 0.7}],
+        "openings": {"G": {"w": [3.0, 3.9], "h": [2.9, 3.6]}}},
     "silo": {                                                               # ~ round, one or a few beside each other
         "use": "farm", "shape": "round", "w": [3.2, 9.0], "storeys": 1, "h": [9.0, 22.0], "body": "round",
         "roofs": {"spire": 1}, "pitch": [26, 32], "stair": "none", "light": 0, "setback": [10, 30], "gap": [4, 12],
@@ -284,7 +286,7 @@ def spec(kind: str, style: str = ST.BASE, version: int = 0) -> dict:
         s = ST.merge({**BASE, "openings": ST.get(ST.BASE)["openings"], "details": ST.get(ST.BASE)["details"]}, KINDS[k])
         d = ST.get(style, version)
         s = ST.merge(s, {"openings": d["openings"] if style != ST.BASE else {}, "details": d["details"]})
-        if k in ("office", "school", "industry", "station", "church", "silo") and "openings" in KINDS[k]:
+        if k in ("office", "school", "industry", "station", "church", "silo", "barn") and "openings" in KINDS[k]:
             # the sizes that make the kind what it is stay; the style's own kinds and uses may still change them
             s = ST.merge(s, {"openings": KINDS[k]["openings"]})
         own = s.get("colours")
