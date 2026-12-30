@@ -138,7 +138,7 @@ def test_mixer_turns_in_place():
 
 
 @pytest.mark.parametrize("level,n", [("near", 14), ("light", 8)])
-@pytest.mark.parametrize("axis", "xyz")
+@pytest.mark.parametrize("axis", ("x", "y", "-y", "z"))
 def test_thinning_keeps_both_ends_of_a_turned_part(level, n, axis):
     from fresing_render.core.vehicles.trains import _look
 
@@ -146,7 +146,7 @@ def test_thinning_keeps_both_ends_of_a_turned_part(level, n, axis):
     # mirrored copy so the test cannot pass by protecting world Z alone.
     profile = [(0, .105), (.030, .100), (.058, .078), (.078, .040), (.088, 0), (.088, -.05), (0, -.05)]
     rotation = np.array(Euler((.3, .7, .5)).to_matrix())
-    direction = rotation[:, "xyz".index(axis)] * [1, -1, 1]
+    direction = rotation[:, "xyz".index(axis[-1])] * [1, -1, 1]
     with kit.at_level(level):
         p = kit.revolve("DOME", "blackpaint", profile, n, axis).moved(rotation, (1, 2, 3)).mirrored()
         rail, = _look.thinned([p], 20, level)

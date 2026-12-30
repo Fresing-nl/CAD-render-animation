@@ -781,12 +781,16 @@ def revolve(name, mat, prof, n=48, axis="y", angle=30.0, node="body", closed=Fal
     T = np.concatenate(T)
     if axis == "x":
         V = V[:, [1, 0, 2]] * [1, -1, 1]
+        direction = (1, 0, 0)
     elif axis == "z":
         V = V[:, [0, 2, 1]] * [1, -1, 1]
+        direction = (0, 0, 1)
+    else:                                    # also the concrete pump’s "-y" fittings
+        direction = (0, 1, 0)
     V, T = weld(V, T, 1e-7)
     p = part(name, mat, V, T, angle, node)
     if not closed and P[0, 0] == P[-1, 0] == 0:
-        p.spin_axis = {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}[axis]
+        p.spin_axis = direction
     return p
 
 
