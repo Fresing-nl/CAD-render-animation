@@ -2,6 +2,40 @@
 
 Second AI · 30 Dec 2026 · findings only · local detached main `43b7ed3e0`. No GitHub run.
 
+**Verdict — stop for a lost edit.** Before 1020f, separate the two records both called `pieces`. Before 1021b, check the final geometry after the AI says a change was made. These are local results with the conflict choices below. File lines in findings refer to the combined copy. Paths start under `fresing_render/`.
+
+## Faults in order of harm
+
+1. **Make it again silently resets a garden height.** In Blender 5.2.3 make `ops_real_place.test_kept(160)` with gardens, NL, default plants. Change garden 1's hedge from 1.42 to 1.72 m with `maker_extras.change`. Read it back, press Make it again once. No warning, job done, **1.42 m**. Start another Make and change it to 2.02 m while building. No wait at handover, again 1.42. At `core/place_fit.py:340–345,379–382` 1015a stores the garden settings under pieces. At `blender/place_changes.py:121–132,147–165` 1025 replaces that whole entry with Blender flags and material assignments. Same name, same transform and same materials hide the changed shape. Both approval checks (`blender/ops_real_place.py:418–420`, `blender/make_place.py:464–470,682–690`) miss it. In reverse, a moved wall or painted face can count as a garden. Keep the stamp settings and object rows separately, including across save and Undo. An older settings-only entry contains integers where 1025 expects lists. Guard that read too. I did not open an older file.
+2. **An accepted removal can say done and draw the hedge again.** Make a 100 m empty map, one way from (−18,10) to (18,10), barrier=hedge. Catalogue it, accept a WorldSession world_take_away card for fence/w1, lay, write, then place_fit.work_out. Row 1 is laid, gone count 1, waits empty. The result still has the full 36 m mesh hedge 1. `core/world_draw.py:415–425` clears scrub. `core/real_place.py:1209–1211` has saved the line and `core/place_extras.py:1067–1092` builds it without the deletion. Control barrier=fence correctly reports a wait. Carry the map id through clipping, suppress all its spans and count success after fitting.
+3. **A hand marking can beat the AI but lose to the country pass.** Make a 7 m residential street from (−152,0) to (152,0) at 52.37 N, 4.90 E. From no marking set a hand row to centre. Ask world_set_street for edges. It correctly refuses. Write gives centre. After work_out the street says none. `core/world_draw.py:248–271` writes before `core/place_crossings.py:278–281` assigns the defaults at `core/road_look.py:933–945`. Two Dutch cycle lanes deliberately cancel that line below 9 m. Resolve this before accepting, or explain why the hand choice must wait. A second catalogue otherwise risks treating an automatic change as the user's.
+4. **Street furniture misses the actual pavement by up to 2.54 m.** On the hill village below, take after rows 1–19. I intersected a vertical through each base with that road's returned ribbon quads split into triangles. Signed base minus mesh height in metres, in order, was +0.719, +1.356, +0.473, +0.831, −0.554, +0.646, −1.892, −1.112, −0.445, +0.483, +0.863, −1.282, −2.541, −1.870, +0.630, +0.488, +0.487, +0.299, +0.960. All 19 are real at the supplied positions. Worst is Long Street/lamp/1/16 at (133,32). `core/place_street.py:607,679–694` uses the road section. `core/roads.py:1933–1938` draws on the final terrain including other stamps. Use the finished support under the foot. The check at `core/world_check.py:506–522` compares with ground, so its deltas differ a little.
+5. **The orchard gets two trunks 11 cm apart.** Village after 1, hill after 20. Compare land/way/343/fruit_tree/0/−8 at (231.813,299.997) with woods/231.871/300.085. Separation 0.106 m, both check radii 0.12 m. The patch from `core/real_place.py:1204–1236` survives the final scatter update at `core/place_fit.py:226–238`. The fruit row at `core/place_land.py:344–364` checks occupied ground, missing these individual trunks. Give mapped singles priority, replace the generic orchard scatter inside the detailed rows. This is a clash of planned and existing trees, before a second tree mesh is drawn.
+6. **The check's answer cannot go straight to the AI.** Pass the hill's wc.check list through WorldSession's documented check callback. JSON encoding the returned world_check answer raises “Object of type Finding is not JSON serializable”. Even after conversion, world_piece refuses both Church Lane/bollard/1/4 and the matching-roof row's building/05266bffa49452a1962f. `core/world_tools.py:198–205,276,358,402–408` passes the records through. `core/world_check.py:167–235` uses coordinate keys or planner ids. `core/world_names.py:769–789` uses map pieces. Send plain fields and a lookup to editable ids, including one-to-many cases. Keep an uneditable witness explicitly read-only.
+
+## Again, larger, moved and back
+
+Same Blender village, 57 buildings and 51 garden pieces. I compared the standing terrain and Workshop against a clean catalogue, using the same parsed map. No initial difference. Remove garden 1, move the first building 2 m east, change Long Street from none to edge lines, assign a new red material to face 0 of the first ground tile. Accept a separate 1021a card to change building/w45 from yellow to red brick. I used the actual local tools and accepted their proposals. No model or online service was called.
+
+| Edit | 1025 question | 1021a hand comparison |
+|---|---|---|
+| Remove garden | One missing piece | No row and no note |
+| Move w29 | One building, piece count now two although only one garden went | Outline note, no move row |
+| Change lines | One street, crossing or water | Hand street/w1 markings=edges |
+| Ground face | One ground colour, piece count now three | No row or note |
+| Accept card | No change to the live scene just by accepting | AI building/w45 walls=brick red, row 2 |
+
+Saved and reopened the edited blend. Same warning, 50 gardens, same one hand row and outline note. For each trial I let Make ask, explicitly agreed, then used Blender Undo. Each replacement finished clean and each Undo returned the four warning groups, 50 gardens, 57 buildings, street row and outline note.
+
+| Requested square | New gardens / buildings | Separate layer replay on fresh Place, book with known names and Layer.from_data |
+|---|---|---|
+| Again 160 m | 51 / 57 | Both rows laid and written |
+| Larger 290 m | 108 / 124 | Both laid and written |
+| 160 m, centre 40 m east | 49 / 56 | Street written, w45 absent and set aside |
+
+**Who wins today.** The live question protects detectable edits until explicit replacement. It cannot replay them. Hand rows cover AI choices in the layer. `core/world_edits.py:961–1000` compares catalogue fields and building outlines. Ground face colours and generated gardens have no such fields. The edit run and book were held separately for replay. The app does not yet save this layer into the blend or feed it to Make. At `blender/make_place.py:109` the job passes its maker straight to fitting. Preserve the old place and layer as a pair through acceptance, cancellation and Undo. Never treat a successful layer replay as permission to discard unrepresented edits.
+
+
 **Train warning.** Choosing one side wholesale loses either the caption timing for a film in pieces or the source credit for a real place. Repeat with a detached copy of that main and merge 0863c `f3de48ce5` first. The following lines refer to the first conflict marker in the unmerged file.
 
 | Incoming | File and line | Keep and check |
