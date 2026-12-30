@@ -187,7 +187,7 @@ cable-laying equipment** on any deck (CLAUDE.md section 6). Page for his OK, the
 
 ## Report 0890e2, first ship (29 Dec 2026): the hopper dredger – his OK on 29 Dec
 
-**Built:** the hopper dredger, any length from 70 to 225 m. **Not built: the cutter dredger, the backhoe dredger on a pontoon and the production ship** – the session had grown long; the brief says to stop after a finished ship. Their sizes, sources and an idea for the shared hull are in `tasks/layout/0890e2.md`. "Continue task 0890e2 from its branch `claude/relaxed-lovelace-22gc93`". Page: https://claude.ai/artifact/GANmuy7A7d38KhYTHhiCaW.
+**Built:** the hopper dredger, any length from 70 to 225 m. **Not built: the cutter dredger, the backhoe dredger on a pontoon and the production ship** – the session had grown long; the brief says to stop after a finished ship. Their sizes, sources and an idea for the shared hull are in `tasks/layout/0890e2.md`. They are task 0890e3 now. Page: https://claude.ai/artifact/GANmuy7A7d38KhYTHhiCaW.
 
 - **What can be chosen:** one or two suction pipes, their length and depth, each on deck, over the side or digging; the hold empty or full to any level, with sand or water and sand; coupling or nozzle at the bow; the crane over the hold; floors, colours, name. Ships from 82 m get the crane by themselves, from 126 m the second pipe.
 - **Sizes beside two real ones** (their owners' sheets; the heights of the large one read from photos): 201 m: beam, depth, hold right to 0.5 m; roof of the bridge 33.1 (33.7), mast 43.2 (45), front of the house 27.0 m from the stern (30.7: 3.7 m too far aft). 92.1 m: hold 47.9 (47).
@@ -199,7 +199,7 @@ cable-laying equipment** on any deck (CLAUDE.md section 6). Page for his OK, the
 - **Two shared tests changed, look at them:** `test_ship_ropes.py` asked for 15 cm of slack whatever the rope's length and now asks for 2 – 5 % of it (a 5 m rope has 14 cm); `test_ship_frame.py` counts the opening a part cuts in the hull as that part's room (the hold's walls stand in it).
 - **For all ships:** rudders and their brackets are always in underwater paint (`drives.py`).
 - **After his OK (review `0976/d`):** the sand's middle of weight was a fixed height: with 15 % in the hold it lay above the sand's own surface. It is now worked out from the sand's shape at every level (`cargo=`, 0890d's way). 192 m, 15 % sand and water: GM 4.38 -> 5.18 m, rolls in 9.7 s, not 10.6; full of sand: GM 4.41 -> 3.61 m, 10.6 s, not 9.6. Draughts and tonnes as before; no clash at 53 lengths, two kinds and three levels, lowest GM 2.27 m. Test: `test_the_sand_counts_where_it_lies` (failed before at all five lengths). A suction pipe counts at its frames on deck whatever it does, as a thing on a hook does; that it hangs a little further out over the side is left out.
-- **Runs:** its one `[full run]` is going.
+- **Runs:** one `[full run]`, green at once (52655530009: 166 jobs, 27 minutes); before it all ship tests on the 4-core web machine with `main` merged in (602, green).
 - **Model:** Opus · High, right for this: new geometry, and most of the time went into parts that move past each other. One ship of this kind fills a session.
 
 ## Report 0890d (29 Dec 2026): the cargo ships – his OK on 29 Dec
