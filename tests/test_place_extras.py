@@ -298,6 +298,10 @@ def test_a_garden_leaves_its_shape_free_of_plants():
     g = next(s for s in pieces(got, X.Garden) if s.shed)
     x, y = np.array([g.shed[0]]), np.array([g.shed[1]])
     assert g.keep(x, y, 0.5)[0] == 0.0
+    grass = next(ly for ly in got.place.scatter.layers if ly.kind == "grass")
+    X_, Y_ = t.grid(t.whole())
+    inside, tall = X._inside(X_, Y_, g.outline), t.channels[grass.channel]
+    assert inside.sum() > 50 and tall[inside].mean() < 0.1 and tall.mean() > 0.5          # the lawn is mown, the meadow is not
     assert np.allclose(g.shape(x, y, np.array([3.0])), 3.0) and t.stamp(g.id) is g
 
 

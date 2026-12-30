@@ -956,6 +956,9 @@ def _gardens(t, pl, g: _Ground, names, out: Extras) -> list:
         if _made(st, out.gardens, new):
             rs, cs, m = P.fill(g.g, [np.array(st.outline)])
             g.taken[rs, cs] |= m
+            for ly in pl.scatter.layers:                     # the lawn is mown: the meadow's tall grass stops at the hedge
+                if ly.kind == "grass" and ly.channel in t.channels:
+                    t.channels[ly.channel][rs, cs] *= ~m
             for e in st.edges:
                 e = np.array(e)
                 g.edges = np.minimum(g.edges, P.near(g.g, e[:-1], e[1:], 3.0)) if len(e) > 1 else g.edges
