@@ -1,20 +1,24 @@
 # 1007k – The sea, all of it together
 
-Second AI · 30 Dec 2026 · faults, follow-up needed. Combined scene checks in progress.
+**Verdict – faults, follow-up needed before 1026a.** Give the inside of a hull to one effect. Check the actual wake before releasing the harbour effect. Four branches can fit together and still leave a ship with no water on a submerged deck.
+
+Second AI · 30 Dec 2026 · assigned GPT-6.3 Astra · High. High suits a fault that looks like a successful Build. The session identifies GPT-6. I cannot independently verify the picker suffix or effort.
+
+Paths below start in `fresing_render/` except for repository documents, tests and tools.
 
 ## Faults
 
-### A. A harbour ship loses the water that just came aboard
+### 1. A harbour ship loses the water that just came aboard
 
 Use the 217 m Heavy transport ship on a flat 520 × 340 m terrain, grid 2 m, bed −20 m. Detailed North Sea at 0, Beaufort 2, no current. On the waves and automatic dip zero. Tick **Moves the water** on the ship. Sink 6.293 m in 5 s, wait 5 s, come up in 4 s at 25 fps. Build, prepare the water and go to 225. No warnings, a green check for the hull moving the sea, one window. The order was Horizon → Waves → Flood 1 → Moves.
 
-The deck was at −3 m. All 38,139 sea vertices in the middle 40 × 20 m had full front coverage (`fr_fl.y`), yet lay **18.834 to 19.292 m below the plates**, median 19.110 m below. That puts the surface even below the bed. The ship is being shown with dry space where water has already arrived. At frame 249 the median was still 18.924 m below the plates.
+The deck was at −3 m. All 38,139 sea vertices in the middle 40 × 20 m had full front coverage (`fr_fl.y`), yet lay **18.834 to 19.292 m below the plates**, median 19.110 m below. That puts the surface even below the bed. The evaluated sea leaves dry space where water has already arrived. At frame 249 the median was still 18.924 m below the plates.
 
 **Control.** Return to 225 on the same keys, sync, switch off only Moves in the viewport. The same 38,139 points are now at world z = −1.402 to −0.643 m, median **1.838 m above** the deck. This isolates the second lowering. The solution must keep the harbour ripples outside.
 
 `blender/ship_flood.py:313–354` finishes the front. `blender/moving_water.py:1119–1133` and `core/moving_water_hulls.py:578–592` still lower covered columns under a hull. `blender/wading.py:139–154,168–174,339–344` insists on going last and adds that offset to the finished deck. The corrected sea-level datum alone cannot arbitrate between these two cuts.
 
-### 1. The fourth sinking leaves a dry hole in the sea
+### 2. The fourth sinking leaves a dry hole in the sea
 
 Put down **Heavy transport ship** in Detailed Sea, Beaufort 2, no current, On the waves and automatic dip zero. At 25 fps repeat these Big ship steps four times, starting at 0, 18, 36 and 54 s. Sink to 6.293 m in 6 s, hold for 4 s, return to 0 in 6 s. Build. I got 1,776 frames, **no warnings**. At 9 s into each cycle the deck was 3.000 m below still water. Count the evaluated sea vertices in the middle 40 × 20 m in ship coordinates.
 
@@ -29,19 +33,19 @@ Put down **Heavy transport ship** in Detailed Sea, Beaufort 2, no current, On th
 
 I reopened the saved take in another process. A CPU Cycles render from (0, −120, 135) towards the origin showed water across the middle at 1,126 and an exposed rectangular deck at 1,576. The queue preparation path (`blender/queue.py:2932–2985`) baked all 1,776 frames again. At 1,576 the same 36,735 sea vertices came back byte for byte with zero front coverage. I rendered that frame too.
 
-### 2. Trimming by the stern can switch the whole flood off
+### 3. Trimming by the stern can switch the whole flood off
 
 Same ship, a single **Goes deeper or comes up** step, 6 s, **Bow up 3°**, **Deeper 0 m**, then 6 s tail. At frame 300 the local point (−78, 0, 3.293) on her deck is at world z = −0.794 m. Build gave no warning, no Flood modifier, no carrier and zero parts with `fr_ship_wet`. Only Horizon and Waves remained. Water went straight through the boat. For example, inside the dry forward portion at x = −30 ± 1 m, |y| < 10 m, 329 sea vertices remained near mean level, below the plates.
 
 `core/ship_moves.py:145–162` reads corners for runoff but computes the wet mark from the centre's translation alone. `blender/ship_water.py:405–410` requires that mark to reach 2 cm before it even asks which edge is under. A 1026a sill test behind that guard would never run.
 
-### 3. A partly flooded last frame breaks the wet band
+### 4. A partly flooded last frame breaks the wet band
 
-Change only **Deeper to 0.03 m** in 2. Build now returned “could not broadcast input array from shape (26,) into shape (25,)”. It left Flood 1 in place, **zero** parts with `fr_ship_wet` and 301 frames to play. The front now exists but the steel has lost its response.
+Change only **Deeper to 0.03 m** in 3. Build now returned “could not broadcast input array from shape (26,) into shape (25,)”. It left Flood 1 in place, **zero** parts with `fr_ship_wet` and 301 frames to play. The front now exists but the steel has lost its response.
 
 When a dry part remains at the end, `core/ship_flood.py:230–241` can return end = n+1. In `blender/ship_water.py:413–424` met = 302, so the slice [276:302] of 301 numbers has 25 places for 26 values. `blender/ship_moves.py:431–434` turns that failure into a warning. A never-reached plate should remain dry. Merely shortening the ramp would still darken the entire deck.
 
-### 4. A short departure loses both ends of a harbour shot
+### 5. A short departure loses both ends of a harbour shot
 
 Make a 100 × 80 m flat patch, grid 2 m, bed −3 m. Use Detailed sea, Beaufort 2, level 0 and Water's edge on. Add the public 24 × 6 m barge from `blender/moving_water_harbour.py` at the origin. Tick Moves the water, fit surroundings. Key x by hand at frames 1, 13, 25, 37 with values 0, 0, 4, 4 m at 24 fps. Prepare at 1 and sync at 1, 19, 37, 19. These are Blender location keys, no Drive or sailing rig. The guide includes moving by hand (`docs/guide/100-scene/132-moving-water.md:65–80`).
 
@@ -49,7 +53,7 @@ Make a 100 × 80 m flat patch, grid 2 m, bed −3 m. Use Detailed sea, Beaufort 
 
 `blender/moving_water_hulls.py:402–437` makes one decision per take. `blender/moving_water.py:1270–1294` can release a name without creating a wake. `blender/surroundings.py:4008–4064` needs an outline and `blender/wake.py:775–806` needs real driving data. Check those before promising the handover.
 
-### 5. The edge foam stays where the hand-keyed barge started
+### 6. The edge foam stays where the hand-keyed barge started
 
 Same two trips. Measure the x extent of sea points with length of `fr_edge.xy` below 0.45 m and `fr_edge.z` above 0.9. At 1 it spans −12.44 to 12.44 m. At 37 it spans **−12.45 to 12.41 m** with the centre of the barge at +4 m. Even in the slow case the span stays −12.45 to 12.45 m at +0.55 m. The wet material rides on the hull while the contact strip stays behind. A second check with the coast fixture in `tests/test_moving_water_hulls_app.py:215–235` places that strip at the last Fit position.
 
@@ -57,7 +61,7 @@ Same two trips. Measure the x extent of sea points with length of `fr_edge.xy` b
 
 ## Do they merge?
 
-**The release order needs two code files settled.** In a detached copy of main `224de922d`, take 0838d round 2 `0c3dd821c`, 0862e `1aa7a35e9`, 0890f round 2 `869d90880`, then 0864a `4a8c4a3db`. The last is already an ancestor of 0890f. In this order no app code needs hand editing. This hides clashes that matter when 0864a goes first.
+**Taking 0864a separately needs two code files settled.** In a detached copy of main `224de922d`, take 0838d round 2 `0c3dd821c`, 0862e `1aa7a35e9`, 0890f round 2 `869d90880`, then 0864a `4a8c4a3db`. The last is already an ancestor of 0890f. In this order no app code needs hand editing. This hides clashes that matter when 0864a goes first.
 
 **0864a first.** Repeat with `git merge-tree --write-tree 224de922d 4a8c4a3db`. Same five files if taken after 0838d and 0862e. The resolution of the three code hunks is already visible in 0890f. Use independent conditions for both settings in each hunk. Dropping either changes the lighting or adds wet edges to an old picture.
 
@@ -80,7 +84,7 @@ There is a separate local check on the generated steps. Running settle on the fi
 
 ## What meets on the sea
 
-Local Blender 5.2.3 LTS (bpy, Linux CPU). Paths below start in `fresing_render/` unless they start with `tasks/` or `tests/`.
+Local Blender 5.2.3 LTS (bpy, Linux CPU).
 
 - **Simple sea, undo works.** Use `tests/test_wake_waves.py:27–42`, quarter scale at 6, 25 and 40 kn. Push undo states, undo twice and redo. The sea has 1,441 / 3,139 / 1,503 vertices. The coordinates came back byte for byte at 25 and 6, then at 25 after redo, save/open, Fit surroundings, 26 → 25. One hull strip and one wake group. Fast boat leaves at 6 kn. Simple has no 0864a skin even with the tick on (`blender/water_edge.py:73`).
 - **1026p's height warning was taken up.** At this 0862e tip `core/moving_water_hulls.py:582–592` subtracts the drawn sea before lowering the interior. Keep the distinction between a river's world height and a sea offset. The level and harbour boundary cases in `tests/test_moving_water_hulls.py` passed locally. The thin-side exception in 0862e's report is separate.
@@ -89,6 +93,18 @@ Local Blender 5.2.3 LTS (bpy, Linux CPU). Paths below start in `fresing_render/`
 - **Detailed at 25 kn.** In that same quarter-scale scene switch to Detailed, camera at (−14, −7, 11) looking at (0, 0, 1). The 60,403 sea vertices matched exactly after 25 → 35 → 25, undo twice, redo twice and reopen. Eleven objects marked for 0864a. The 200 × 128, two-sample CPU Cycles pictures at 25 before and after reopening and after Fit matched at every RGB pixel.
 
 - **Float-on by itself.** Use `blender/ship_example.py:60–75` with sea on, four tugs. Both Builds gave 1,571 frames without warnings. Frames 145 → 146 → 147 → 180 → 300 → 500 → 180, second Build, undo, redo and reopen all returned the same 55,825 vertex coordinates at 180. Undoing the first Build removed Flood 1 and its material node. The picture after reopening matched every RGB pixel. Queue preparation baked 1,571 again with identical sea coordinates at 180. One Flood 1 then Water's edge. The 43 parts with ship wetness and the five with edge wetness (four tug bodies and the pontoon hull) were disjoint. See `blender/ship_water.py:417–424`, `ship_looks.py:45–67`, `water_edge.py:342–365`.
-- **Missing data control.** Remove only “Flood, deck” from a disposable copy of 1 after opening, call surroundings.ensure and render 1,126 directly. Horizon and Waves remained, the flood node disappeared and Cycles still finished (`blender/ship_flood.py:38–47,125–140`). This was forced damage. The normal animation queue rebuilds, so this alone does not demonstrate a broken queued video.
+- **Missing data control.** Remove only “Flood, deck” from a disposable copy of 2 after opening, call surroundings.ensure and render 1,126 directly. Horizon and Waves remained, the flood node disappeared and Cycles still finished (`blender/ship_flood.py:38–47,125–140`). This was forced damage. The normal animation queue rebuilds, so this alone does not demonstrate a broken queued video.
 
-- **Slow harbour trip in 5.** One edge material, one Moves and no hull strip. The 70,954 sea vertices at 19 matched after the reverse jump, undoing the change to 4 m and reopening with prepare. The two rendered pictures at 19 were RGB identical. This also reproduces the misplaced line.
+- **Slow harbour trip in 6.** One edge material, one Moves and no hull strip. The 70,954 sea vertices at 19 matched after the reverse jump, undoing the change to 4 m and reopening with prepare. The two rendered pictures at 19 were RGB identical. This also reproduces the misplaced line.
+
+## What 1026a needs before starting
+
+Use part 4 of `tasks/1026/REF-room.md` with these changes from the merged scene.
+
+1. **Resolve the outside per hull and time first.** For a trip with stops, record which producer can actually supply a wave and when. Blend the change without summing two bow waves. `moving_water.ringed` and `wading.names` alone are insufficient (5). `blender/moving_water.py:1914–1956` remeasures the outline on a changed decision after Build, whereas prepare just plans and syncs. Check both directions after editing a route. Keep the known Drive exclusion from 1011c point 5 in the test as a separate case.
+2. **Have one place set the order.** Horizon → Waves → Shore → external disturbances → one cut and deck replacement → Water's edge → view cut. For one hull use Wake waves then Fast boat where applicable, or the outside of Moves. Allow both for different hulls. Separate 0890f's exterior swell from its interior replacement, count it once and disable the 0862e lowering where the new cut owns the inside (1). Simply swapping Flood and Moves still lets the wrong water level into the front.
+3. **Decide which side is dry in three dimensions.** Take inside walls and sills from the maker. Preview connected spaces and uncertain gaps on selected STEP solids. Keep a wet shaft beside a dry hold, water under the keel, between hulls and above a closed roof. Split crossing faces even with all corners outside. A single lowest-skin map with small holes filled (`core/moving_water_hulls.py:105–152`) cannot decide that. Use the same air boundary on strips, spray origins, foam, tint and underwater camera.
+4. **Bake entry after pose.** Use world metres at the actual sill after parent motion, trim, heel, heave, steps, tide, shore and incident waves including wakes. Use shared boundary samples at both mesh qualities. Exclude the ship's own response from its entry test. Replace the centre guard, three-entry limit and first-front-only wet ramp (2–4). Key arrival, retained depth and drying by position. Keep the existing sheet and falls on emergence (`blender/ship_water.py:386–404`) in that same water budget. Pass the volume already taken aboard to 1026b.
+5. **Keep one white line and one wet history.** `blender/surroundings.py:2902–2924` takes the maximum of caps, surf, edge, wake and wash. The separate hull strip, the wrap reading `fr_df.y` (`blender/wading_look.py:19–35,51–67`) and the flood wrap (`blender/ship_flood.py:415`) sit outside that comparison. Clip and combine at the final contact. 0864a's `sea_rows` (86–90) reads waves and swell. 0890f's vertical white line reads the stored ship sea level. Neither measures the finished disturbed surface. Preserve the split between ship steel and tug/load materials seen on float-on.
+6. **Require the keys.** Check after the last rebuild, including `world.apply` in `blender/queue.py:2983`, and on direct render. Missing or stale helper, pose, selection, openings, level, sea, fps or duration must stop the picture with a rebuild message. Read keys in either direction. Stop and undo must restore the original materials. The live patch empties geometry on save and recreates it on demand (`blender/moving_water.py:2082–2111`). Its frame callback gets 45 ms in the view and unlimited work in background (55,1973–1987). It cannot serve as the keys-only record.
+7. **Acceptance.** Keep the four views of boat and shaft together, calm and waves at −5, 0, +5 m. Add 1–6 above, a fast boat passing a different moored ship and a stale-key render. Compare actual height, first wet frame, foam and wet line through Play, jumps, a second Build, undo, reopen, Fit and render. Time Build and a frame with and without the 11,500 parts, record peak memory. Those are gates for 1026a.
