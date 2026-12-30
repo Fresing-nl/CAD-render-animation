@@ -5,7 +5,7 @@ import pytest
 
 bpy = pytest.importorskip("bpy")
 from fresing_render.blender import backups, queue, server_link  # noqa: E402
-from fresing_render.core import queue_store as qs  # noqa: E402
+from fresing_render.core import blend_file, queue_store as qs  # noqa: E402
 from test_queue_pc_safety import addon, new_project, store  # noqa: E402,F401
 
 
@@ -53,7 +53,7 @@ def test_every_copy_is_private_in_both_directions(tmp_path, store, monkeypatch):
     for name in names:
         scene = new_project(tmp_path, name)
         paths[name] = Path(bpy.data.filepath)
-        markers[name] = (name, f"View_{name}", f"Camera_{name}")
+        markers[name] = (name, f"View{len(paths)}765", f"Camera{len(paths)}321")
         queue.add_job(scene, "STILL", shot=markers[name][1], camera=markers[name][2])
     monkeypatch.setattr(server_link, "is_set_up", lambda: True)
     leaks = []
@@ -62,9 +62,11 @@ def test_every_copy_is_private_in_both_directions(tmp_path, store, monkeypatch):
         scene = bpy.context.scene
         assert [r.camera for r in scene.fresing.queue] == [markers[n][2] for n in names]
         folder = paths[name].parent
+        assert bpy.ops.fresing.save("EXEC_DEFAULT") == {"FINISHED"}
         bpy.ops.wm.save_mainfile(compress=False)
         backups.write_copy(str(folder / "backup.blend"))
-        bpy.ops.wm.save_as_mainfile(filepath=str(folder / "colleague.blend"), copy=True, compress=False)
+        bpy.ops.wm.save_as_mainfile(filepath=str(folder / "copy.blend"), copy=True, compress=False)
+        assert bpy.ops.fresing.save_copy(filepath=str(folder / "colleague.blend"), travel="anyway") == {"FINISHED"}
         bpy.ops.wm.save_as_mainfile(filepath=str(folder / "renamed.blend"), compress=False)
         scene.name = "Changed"
         backups.write_copy(str(folder / "changed.blend"))
@@ -73,8 +75,12 @@ def test_every_copy_is_private_in_both_directions(tmp_path, store, monkeypatch):
         assert (folder / ("server.blend" + queue.OUTSIDE)).is_file()
         bpy.data.libraries.write(str(folder / "clipboard.blend"), {scene}, compress=False)
         for path in [*folder.glob("*.blend*"), snapshot, Path(str(snapshot) + queue.OUTSIDE)]:
-            data = path.read_bytes()
-            for word in markers[other]:
+            # Backups and Save Copy can be compressed. Inspect the actual blocks.
+            with path.open("rb") as file:
+                data = blend_file._stream(file).read()
+            if path.suffix != ".json":
+                assert data.startswith(b"BLENDER")
+            for word in (*markers[other], *markers[name][1:]):
                 if word.encode() in data:
                     leaks.append((name, path.name, word))
         assert len(scene.fresing.queue) == 2
@@ -163,3 +169,33 @@ def test_real_undo_of_add_and_remove_after_saving(tmp_path, store):
     assert [r["id"] for r in qs.read(store)["jobs"]] == [initial]
     assert bpy.ops.ed.undo() == {"FINISHED"}
     assert [r["shot"] for r in qs.read(store)["jobs"]] == ["First", "Second"]
+
+
+def test_undo_of_an_edit_keeps_the_waiting_shot_in_step(tmp_path, store):
+    scene = new_project(tmp_path, "Home")
+    queue.add_job(scene, "STILL", shot="First")
+    bpy.ops.ed.undo_push(message="before")
+    scene.fresing.queue[0].shot = "Renamed"
+    queue.refresh(scene)
+    bpy.ops.ed.undo_push(message="after")
+    bpy.ops.wm.save_mainfile()
+    assert qs.read(store)["jobs"][0]["shot"] == "Renamed"
+    assert bpy.ops.ed.undo() == {"FINISHED"}
+    assert qs.read(store)["jobs"][0]["shot"] == "First"
+    assert bpy.ops.ed.redo() == {"FINISHED"}
+    assert qs.read(store)["jobs"][0]["shot"] == "Renamed"
+
+
+def test_undo_of_unrelated_work_keeps_job_added_in_another_window(tmp_path, store):
+    scene = new_project(tmp_path, "Home")
+    bpy.ops.ed.undo_push(message="before")
+    scene.name = "Changed"
+    bpy.ops.ed.undo_push(message="after")
+    qs.edit(store, lambda d: qs.add(d, {"id": "second", "project": bpy.data.filepath, "shot": "Side"}))
+    queue.pull(scene, force=True)
+    assert scene.fresing.queue[0].job_id == "second"
+    bpy.ops.wm.save_mainfile()
+    assert bpy.ops.ed.undo() == {"FINISHED"}
+    queue.refresh(bpy.context.scene)
+    assert [r["id"] for r in qs.read(store)["jobs"]] == ["second"]
+    assert [r.job_id for r in bpy.context.scene.fresing.queue] == ["second"]

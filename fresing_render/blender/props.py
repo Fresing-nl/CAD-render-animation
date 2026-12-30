@@ -25,6 +25,7 @@ from ..core import weather as weather_core
 from ..core import camera_moves as _cam_moves  # task 0854b
 from ..core import place as _place_core
 from ..core import view_render as _vr  # task 0467
+from .queue import QueueRow
 from . import steps  # task 0585g: the step kinds (no bpy, no props at their import)
 
 # Blender keeps only references to enum item strings: the list lives in a module global
@@ -3022,9 +3023,6 @@ class FRAnimation(bpy.types.PropertyGroup):
                                   description="How long the music takes to fade away at the end of the video")
 
 
-from .queue import QueueRow  # noqa: E402
-
-
 class FRQueueJob(QueueRow, bpy.types.PropertyGroup):
     job_id: StringProperty()
     label: StringProperty(name="Job")
@@ -3048,8 +3046,7 @@ class FRQueueJob(QueueRow, bpy.types.PropertyGroup):
     # task 0513 (V2): the piece of the film this job renders, in frames of the animation (0 = the whole film)
     piece_first: IntProperty(default=0, min=0)
     piece_last: IntProperty(default=0, min=0)
-    # task 0515 (V9): the job's project in the PC's one queue (its file, or "<unsaved …>"); '' = a row saved by an app
-    # before the PC queue (moved into it once, at open). The list is the PC queue as shown – worked out, not a choice
+    # PC jobs have a path or an unsaved identifier in memory. A project-only row has no path.
     project: StringProperty()
 
 

@@ -82,8 +82,9 @@ _PACES: dict = {}                          # task 0567: job id -> the graphics-c
 # and recovery files bypass save_pre. A PC row in the scene is only an anonymous
 # handle for the UIList and Blender undo. Its contents live here until load.
 _ROWS: dict = {}
-_SLOTS: dict = {}            # one per job, reused across moves and list rebuilds
+_SLOTS: dict = {}            # current handle per job, reused across moves and list rebuilds
 _SAVING: dict = {}
+_LOCAL_CHANGES: set = set()  # jobs added or removed here since opening this file
 
 
 class QueueRow:
@@ -100,9 +101,20 @@ class QueueRow:
         if key in type(self).__annotations__:
             row = _ROWS.get(self.get("_queue_slot"))
             if row is not None:
+                # Blender undoes a rename or a change to the shot by restoring
+                # the previous handle. Progress updates need no undo history.
+                if key in (*qs.SPEC_KEYS, "piece_first", "piece_last") and getattr(row, key) != value:
+                    row = SimpleNamespace(**vars(row))
+                    self["_queue_slot"] = _remember(row.job_id, row)
                 setattr(row, key, value)
                 return
         super().__setattr__(key, value)
+
+
+def _remember(jid, values):
+    slot = _SLOTS[jid] = uuid.uuid4().hex
+    _ROWS[slot] = values
+    return slot
 
 
 def _new_row(s, jid):
@@ -110,8 +122,7 @@ def _new_row(s, jid):
     if not pc_mode():
         return row
     if jid not in _SLOTS:
-        slot = _SLOTS[jid] = uuid.uuid4().hex
-        _ROWS[slot] = SimpleNamespace(**{key: getattr(row, key) for key in type(row).__annotations__})
+        _remember(jid, SimpleNamespace(**{key: getattr(row, key) for key in type(row).__annotations__}))
     row["_queue_slot"] = _SLOTS[jid]
     return _ROWS[_SLOTS[jid]]
 
@@ -135,17 +146,28 @@ def before_save():
 
 def after_save():
     """Restore the same view even when Save failed or the store is busy. Never push an empty view."""
-    for scene in bpy.data.scenes:
-        if scene.session_uid not in _SAVING:
-            continue
-        slots, folder, pid = _SAVING.pop(scene.session_uid)
-        if folder:
-            scene.fresing.queue_dir = folder
-        if pid:
-            scene.fresing.queue_pid = pid
-        for slot in slots:
-            if slot in _ROWS:
-                scene.fresing.queue.add()["_queue_slot"] = slot
+    if not _SAVING:
+        return
+    try:
+        for scene in bpy.data.scenes:
+            if scene.session_uid not in _SAVING:
+                continue
+            slots, folder, pid = _SAVING[scene.session_uid]
+            s = scene.fresing
+            if folder:
+                s.queue_dir = folder
+            if pid:
+                s.queue_pid = pid
+            for slot in slots:
+                if slot in _ROWS:
+                    s.queue.add()["_queue_slot"] = slot
+    except Exception:
+        # A partial restore cannot count as Remove. Repopulate at the next poll.
+        _MIRRORED.clear()
+        _PULLED.update(stamp=None, scene="")
+        raise
+    finally:
+        _SAVING.clear()
 
 
 def _discard_foreign(scene):
@@ -155,6 +177,8 @@ def _discard_foreign(scene):
         job = jobs[i]
         if job.get("_queue_slot") or (job.project and not qs.same_project(job.project, project_ident())):
             jobs.remove(i)
+        elif job.project:
+            job.project = ""                    # an own row also belongs to this file after Save As
 
 
 def loaded():
@@ -177,6 +201,7 @@ def use_store(path: str = "", pc: bool | None = True) -> None:
     _MODE.update(pc=pc, path=path)
     _MIRRORED.clear()
     _REMOVED_HERE.clear()
+    _LOCAL_CHANGES.clear()
     _PULLED.update(stamp=None, scene="")
     _RUN["last"] = None
 
@@ -444,13 +469,14 @@ def pull(scene, force: bool = False) -> bool:
     s = scene.fresing
     sel = s.queue[s.queue_index].job_id if 0 <= s.queue_index < len(s.queue) else ""
     ids = [j["id"] for j in data["jobs"]]
-    if [r.job_id for r in s.queue] != ids:
+    if [r.job_id for r in s.queue] != ids or any(r.get("_queue_slot") not in _ROWS for r in s.queue):
         s.queue.clear()
         for j in data["jobs"]:
             _fill(_new_row(s, j["id"]), j)
     else:
         for row, j in zip(s.queue, data["jobs"]):
-            _fill(row, j)
+            slot = _SLOTS[j["id"]] = row["_queue_slot"]
+            _fill(_ROWS[slot], j)
     if sel in ids and s.queue_index != ids.index(sel):
         s.queue_index = ids.index(sel)
     elif s.queue_index >= len(ids) and ids:
@@ -476,6 +502,19 @@ def _edited(data: dict, rows: dict, own_ids: set) -> dict:
         if vals:
             out[jid] = vals
     return out
+
+
+def after_undo(scene):
+    """Undo can predate the first pull or a job arriving from another window.
+    Only a local Add or Remove can explain a missing job. Keep this true even
+    when the store is busy now and the timer has to do the next push."""
+    if scene is None or _SAVING:
+        return
+    _MIRRORED.intersection_update(_LOCAL_CHANGES | {r.job_id for r in scene.fresing.queue})
+    push(scene)
+    pull(scene, force=True)
+    if current(scene)[1]:
+        sync(scene)
 
 
 def push(scene, others: bool = False) -> list[str]:
@@ -522,6 +561,7 @@ def push(scene, others: bool = False) -> list[str]:
         qs.edit(path, change)
     except qs.Busy:
         return []
+    _LOCAL_CHANGES.update(gone)
     _REMOVED_HERE.update(gone)
     _REMOVED_HERE.difference_update(j["id"] for j in new)
     _MIRRORED.difference_update(gone)
@@ -537,7 +577,7 @@ def push(scene, others: bool = False) -> list[str]:
 
 def refresh(scene) -> None:
     """push, pull and the running renderer's progress: what the panel shows (the timer, a load, an undo)."""
-    if not pc_mode() or scene is None:
+    if not pc_mode() or scene is None or _SAVING:
         return
     push(scene)
     pull(scene)
@@ -693,6 +733,7 @@ def remove_jobs(scene, ids) -> None:
         skip(scene, jid)
     if pc_mode():
         qs.edit(store_path(), lambda d: qs.remove(d, ids))
+        _LOCAL_CHANGES.update(ids)
         _REMOVED_HERE.update(ids)
         _MIRRORED.difference_update(ids)
         pull(scene, force=True)
@@ -739,6 +780,7 @@ def on_load(scene) -> None:
         return
     _MIRRORED.clear()
     _REMOVED_HERE.clear()
+    _LOCAL_CHANGES.clear()
     _PULLED.update(stamp=None, scene="")
     _IDENT["uid"] = ""                                            # task 0551a: a new unsaved project, a new key
     note_loaded()
@@ -763,9 +805,8 @@ def films_of(scene, project: str, kit: str) -> list[dict]:
     for job in scene.fresing.queue:
         if job.status != "WAITING":
             continue
-        job.project = project
         d = _job_dict(scene, job)
-        d.update(name=qs.project_name(project, _model_stem(scene)), blend="", session="", handed=kit or "demo",
+        d.update(project=project, name=qs.project_name(project, _model_stem(scene)), blend="", session="", handed=kit or "demo",
                  status="WAITING", progress=0.0, message="Waiting", output="")
         out.append(d)
     return out
@@ -942,6 +983,7 @@ def add_job(scene, kind: str, shot: str = "", animation: str = "", quality: str 
             s.queue_index = min(s.queue_index, max(0, len(s.queue) - 1))
             raise
         _MIRRORED.add(job.job_id)
+        _LOCAL_CHANGES.add(job.job_id)
         _PULLED["stamp"] = None
         _DIRTY.add(project_ident())
         _snapshot_soon()                             # copy-on-add: the job renders the project as it is now
@@ -2179,12 +2221,10 @@ def project_saved() -> None:
         except qs.Busy:
             _IDENT["last"] = old                 # tried again at the next save
             return
-        try:
-            for j in bpy.context.scene.fresing.queue:
-                if qs.same_project(j.project, old):
-                    j.project = new
-        except AttributeError:
-            pass
+        # Save As also applies to the versions an undo can bring back.
+        for j in _ROWS.values():
+            if qs.same_project(j.project, old):
+                j.project = new
         _PULLED["stamp"] = None
     try:
         run = _RUNS.get(bpy.context.scene.fresing.queue_dir)
