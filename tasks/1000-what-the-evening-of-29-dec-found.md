@@ -91,3 +91,28 @@ From 0996a. 1. Without a tool, a joint that turns about Z is a question, not "sp
 ---
 
 ## Reports
+
+### 1000b – A parts list that counts everything
+
+Built on `task/1000b-parts-list-counts` from 70a6bcf27. GPT-6 (Codex). The brief requested GPT-6.3 Astra · Medium. The exact model variant and effort setting were unavailable to verify. The scope fit one session. No subagents.
+
+**Repeat of 0996c.** I made a disposable four-part STEP line with two rails, a Ø72 × 800 mm roller and a sealer. Against the original exporter, 400 roller placements still gave 4 parts. Three sealer placements still gave 4. With working copies it gave 405 rows for 405 parts. Now the two stages give 403 then 405 parts in four rows. Both copy types give 400 rollers (10.12836 t together) and 3 sealers, 16.59676 t overall with these test shapes at Draft quality. These are CSV checks only.
+
+**Hand count against CSV** on the public 20-part test crane in Blender 5.2.3 bpy on Linux. Each row starts fresh. The header includes hidden parts.
+
+| Model | Hand | CSV |
+| --- | ---: | ---: |
+| No copies | 20 | 20 |
+| Light, 399 more covers | 20 + 399 | 419 |
+| Working, two more covers | 20 + 2 | 22, one cover row of 3 |
+| Mixed, 399 more booms and two more covers | 20 + 399 + 2 | 421 |
+| Nested, two more trolley assemblies with two wheels each | 20 + 2 × 3 | 26 |
+| Mirrored light cover | 20 + 1 | 21 |
+| Two more covers, one hidden | 20 + 1 or 2 | 21 or 22 with hidden |
+| Two STEP files sharing part names | 20 + 20 | 40, separate cover rows |
+
+**Counts elsewhere.** The 2 Structure header (`ui.py`) reads `panel_cache.part_count`. I changed that panel line in `blender/panel_cache.py` so it counts all placements once per file state. The file window and save message distinguish hidden parts in scope from parts outside the selection. The CSV totals use the same placements. Other counts have narrower scopes. 1 Import (`ui.py`) and Add model from project (`models_listing.py`) give per-model import or tree figures. Find joints (`auto_joints.py`) says “Looked at the whole model” and counts the parts it examined. Light copies have no joints of their own. Those files are outside this change.
+
+**Source.** Pattern links lead back to the STEP file. For a detached copy without a path the original model name must still identify one root, otherwise the list keeps the copy name. Files from different folders with the same filename get numbered labels without printing folder paths.
+
+**Checks.** Before the fix eight new cases failed, including the 399 missing placements and three separate file labels. The same-filename test also caught a merged row. The parts list, panel cache, patterns and guide source tests passed locally, as did the guide build, search checks and repository precheck. Local Chromium stalled even on a blank page. The local Blender 5.2.3 installation is the Python module only. The real file window and browser checks go to GitHub in the single full run.
