@@ -3470,7 +3470,7 @@ def maker_real_place(ctx):
       what="Fresing > Surroundings maker…, Outdoor > Real place… > 6 The far land: the invented village with an invented land behind it "
            "(nothing is asked on the network), the ground raised at the square's edge (the land behind must follow without a gap), "
            "Land to the horizon taken off (it must go) and made again; rendered small (processor, draft): judge the join behind the last "
-           "houses, the lake, the town and the mountains in the haze", order=2597.5)
+           "houses, the lake, the town and the mountains in the haze", order=2598)
 def maker_real_place_far(ctx):
     import time as _time
 

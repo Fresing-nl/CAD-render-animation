@@ -864,7 +864,7 @@ def _woods(source, rays, zero, sea, rect, most: int) -> tuple:
     n = rings - first + 1
     if n < 2 or most < 100:
         return None, None
-    most -= TREES_MOST * 4
+    most -= TREES_MOST * 26
     i, j = np.meshgrid(np.arange(first, rings + 1), np.arange(RAYS), indexing="ij")
     cu, ct = (j[:-1] + 0.5) / RAYS, (i[:-1] + 0.5) / RINGS
     x, y, _ = rays.at(cu.ravel(), ct.ravel())
@@ -892,7 +892,7 @@ def _woods(source, rays, zero, sea, rect, most: int) -> tuple:
     border.reshape(i.shape)[1:-1] = ~(full[1:] & full[:-1] & left_[1:] & left_[:-1])
     top = np.where(border, 0.66 * top, top)
     close = d < TREES_REACH                             # (no humps where one could stand before them)
-    top[close] = TREE * (0.62 + 0.14 * rng.random(int(close.sum())))
+    top[close] = TREE * (0.46 + 0.12 * rng.random(int(close.sum())))
 
     def at(a, b):
         return a * RAYS + b % RAYS
@@ -920,12 +920,12 @@ def _woods(source, rays, zero, sea, rect, most: int) -> tuple:
     return woods, _single_trees(np.concatenate(stand), rng, *(np.asarray(v) for v in (x, y, u.ravel(), d, base, low)))
 
 
-TREES_REACH, TREES_MOST = 700.0, 2_600          # m from the edge; how many
+TREES_REACH, TREES_MOST = 700.0, 1_300          # m from the edge; how many
 
 
 def _single_trees(sides, rng, x, y, u, d, base, low) -> Piece | None:
-    """Trees along ``sides`` (rows of two points' numbers), each two upright crossed cards; ``colour`` = across -1 … 1, up 0 … 1, a random
-    number, its height."""
+    """Trees along ``sides`` (rows of two points' numbers): a crown of five sides, one in four a fir, and a stem. ``colour`` = 1 on the
+    stem, up 0 … 1, a random number, its height."""
     if not len(sides):
         return None
     long = np.hypot(x[sides[:, 0]] - x[sides[:, 1]], y[sides[:, 0]] - y[sides[:, 1]])
@@ -941,18 +941,33 @@ def _single_trees(sides, rng, x, y, u, d, base, low) -> Piece | None:
         return v[a] * (1 - f) + v[b] * f
     cx, cy = (mid(v) + rng.uniform(-2.5, 2.5, m) for v in (x, y))
     tall = TREE * rng.uniform(0.75, 1.3, m)
-    wide, turn = tall * rng.uniform(0.26, 0.38, m), rng.uniform(0, np.pi, m)
-    s = np.array([-1, 1, 1, -1, -1, 1, 1, -1], float)
-    v = np.array([0, 0, 1, 1, 0, 0, 1, 1], float)
-    way = turn[:, None] + np.repeat([0.0, np.pi / 2], 4)[None]
-    X, Y = cx[:, None] + np.cos(way) * wide[:, None] * s, cy[:, None] + np.sin(way) * wide[:, None] * s
+    wide, turn = tall * rng.uniform(0.24, 0.34, m), rng.uniform(0, 2 * np.pi, m)
+    who = rng.random(m)
+    fir = who < 0.25
+    round_, five = np.arange(5) * 2 * np.pi / 5, np.ones(5)
+    # points of one tree: the crown's lowest, two rings of five, its top; the stem's two rings of three
+    way = np.concatenate([[0.0], round_, round_ + np.pi / 5, [0.0], np.tile(np.arange(3) * 2 * np.pi / 3, 2)])
+
+    def points(a, b, low, one, two):
+        return np.concatenate([[0], a * five, b * five, [0], np.full(6, 0.035)]), np.concatenate([[low], one * five, two * five, [1.0], np.zeros(3), np.full(3, 0.5)])
+    (r0, v0), (r1, v1) = points(0.90, 0.88, 0.14, 0.36, 0.72), points(0.80, 0.42, 0.10, 0.17, 0.55)
+    r, v = np.where(fir[:, None], r1, r0), np.where(fir[:, None], v1, v0)
+    r = r * np.where(np.arange(18) < 12, rng.uniform(0.85, 1.15, (m, 18)), 1.0)
+    way = way[None] + turn[:, None]
+    X, Y = cx[:, None] + np.cos(way) * wide[:, None] * r, cy[:, None] + np.sin(way) * wide[:, None] * r
     up = (tall[:, None] + 0.8) * v - 0.8
+    n5 = (np.arange(5) + 1) % 5
+    k5 = np.arange(5)
+    one = np.concatenate([np.stack([0 * k5, 1 + n5, 1 + k5, 0 * k5 - 1], 1), np.stack([1 + k5, 1 + n5, 6 + k5, 0 * k5 - 1], 1),
+                          np.stack([1 + n5, 6 + n5, 6 + k5, 0 * k5 - 1], 1), np.stack([6 + k5, 6 + n5, 0 * k5 + 11, 0 * k5 - 1], 1),
+                          [[12, 13, 16, 15], [13, 14, 17, 16], [14, 12, 15, 17]]])
+    face = np.where(one[None] < 0, -1, one[None] + 18 * np.arange(m)[:, None, None]).reshape(-1, 4)
 
     def each(w, plus=0.0):
-        return (np.repeat(w[:, None], 8, 1) + plus).ravel().astype(np.float32)
-    look = np.stack([np.tile(s, m), np.tile(v, m), each(rng.random(m)), each(tall)], 1).astype(np.float32)
-    return Piece(np.stack([X.ravel(), Y.ravel()], 1), np.arange(8 * m).reshape(-1, 4), each(mid(u) % 1.0), each(np.maximum(mid(d), 0.0)),
-                 each(mid(base), up), each(mid(low), up), np.full(8 * m, 1e6, np.float32), look, None, np.ones(2 * m, bool))
+        return (np.repeat(w[:, None], 18, 1) + plus).ravel().astype(np.float32)
+    look = np.stack([np.tile(np.arange(18) > 11, m), v.ravel(), each(who), each(tall)], 1).astype(np.float32)
+    return Piece(np.stack([X.ravel(), Y.ravel()], 1), face, each(mid(u) % 1.0), each(np.maximum(mid(d), 0.0)),
+                 each(mid(base), up), each(mid(low), up), np.full(18 * m, 1e6, np.float32), look)
 
 
 WALLS = np.array([(0.52, 0.49, 0.44), (0.36, 0.20, 0.14), (0.62, 0.60, 0.56), (0.42, 0.32, 0.24)], np.float32)

@@ -6798,22 +6798,6 @@
    "code": "d333e0c4592ceb20"
   },
   {
-   "id": "maker.real_place_far",
-   "title": "The far land behind a real place: hills, woods, towns and a lake to the horizon",
-   "since": "next",
-   "modes": [
-    "full"
-   ],
-   "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor > Real place… > 6 The far land: the invented village with an invented land behind it (nothing is asked on the network), the ground raised at the square's edge (the land behind must follow without a gap), Land to the horizon taken off (it must go) and made again; rendered small (processor, draft): judge the join behind the last houses, the lake, the town and the mountains in the haze",
-   "expected": 0,
-   "shows": "",
-   "not_shown": "",
-   "limit": 0.0,
-   "fn": "maker_real_place_far",
-   "code": "1b7bfac74aa268e9"
-  },
-  {
    "id": "scene.beach_waves",
    "title": "Waves on a beach and the wet sand",
    "since": "0.2.709",
@@ -6828,6 +6812,22 @@
    "limit": 0.0,
    "fn": "scene_beach_waves",
    "code": "4370e8e50d7764fb"
+  },
+  {
+   "id": "maker.real_place_far",
+   "title": "The far land behind a real place: hills, woods, towns and a lake to the horizon",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > Real place… > 6 The far land: the invented village with an invented land behind it (nothing is asked on the network), the ground raised at the square's edge (the land behind must follow without a gap), Land to the horizon taken off (it must go) and made again; rendered small (processor, draft): judge the join behind the last houses, the lake, the town and the mountains in the haze",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_real_place_far",
+   "code": "1b7bfac74aa268e9"
   },
   {
    "id": "scene.car_parks",
@@ -9551,6 +9551,7 @@
    "maker.real_place",
    "scene.road_interchange",
    "scene.beach_waves",
+   "maker.real_place_far",
    "scene.car_parks",
    "app.client_pin",
    "lifting.sling_table",
@@ -9570,7 +9571,6 @@
    "structure.parts_own",
    "scene.moving_water",
    "scene.vehicles",
-   "maker.real_place_far",
    "scene.vehicles_own",
    "scene.vehicles_row"
   ],
@@ -10215,6 +10215,7 @@
     "maker.real_place",
     "scene.road_interchange",
     "scene.beach_waves",
+    "maker.real_place_far",
     "scene.car_parks",
     "app.client_pin",
     "lifting.sling_table",
@@ -10234,7 +10235,6 @@
     "structure.parts_own",
     "scene.moving_water",
     "scene.vehicles",
-    "maker.real_place_far",
     "scene.vehicles_own",
     "scene.vehicles_row"
    ],
@@ -11068,6 +11068,7 @@
    "maker.real_place",
    "scene.road_interchange",
    "scene.beach_waves",
+   "maker.real_place_far",
    "scene.car_parks",
    "app.client_pin",
    "lifting.sling_table",
@@ -11087,7 +11088,6 @@
    "structure.parts_own",
    "scene.moving_water",
    "scene.vehicles",
-   "maker.real_place_far",
    "scene.vehicles_own",
    "scene.vehicles_row"
   ]
