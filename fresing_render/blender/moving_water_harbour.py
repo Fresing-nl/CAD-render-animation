@@ -24,20 +24,31 @@ SPEED, TURN = 2.0, 1.4            # m/s up the river, in the turn
 
 
 def barge_mesh(long=LONG, beam=BEAM, draught=DRAUGHT, rail=RAIL, hold=True) -> tuple:
-    """(points, quads) of a barge, bow to +x, z = 0 at her water: a box whose bow is cut away under water, an open hold in her."""
+    """(points, quads) of a barge, bow to +x, z = 0 at her water: a box that narrows to her bow, its bottom cut away under bow and
+    stern, an open hold in her."""
     a, b = long / 2, beam / 2
-    side = [(-a, rail), (-a, 0.15 * draught), (-a + 0.05 * long, -draught), (a - 0.13 * long, -draught), (a, -0.05 * draught), (a, rail)]
-    V = [(x, s * b * (0.72 if x > a - 0.02 * long else 1.0), z) for s in (-1, 1) for x, z in side]
-    n = len(side)
-    Q = [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)]
-    Q += [(0, 5, 4, 1), (1, 4, 3, 2), (6, 7, 10, 11), (7, 8, 9, 10)]
-    if not hold:
-        return np.array(V), Q + [(0, n, 2 * n - 1, n - 1)]
-    x0, x1, w, z = -a + 0.24 * long, a - 0.15 * long, b - 0.35, -draught + 0.25
-    k = len(V)
-    V += [(x, y, h) for h in (rail, z) for x, y in ((x0, -w), (x1, -w), (x1, w), (x0, w))]
-    Q += [(k + i, k + (i + 1) % 4, k + 4 + (i + 1) % 4, k + 4 + i) for i in range(4)] + [(k + 4, k + 5, k + 6, k + 7)]
-    Q += [(0, k, k + 3, n), (n, k + 3, k + 2, 2 * n - 1), (2 * n - 1, k + 2, k + 1, n - 1), (n - 1, k + 1, k, 0)]      # her deck round it
+    rows = [(-a, 0.94, 0.25), (-0.44 * long, 1.0, 1.0), (-0.26 * long, 1.0, 1.0), (0.35 * long, 1.0, 1.0),       # x, half beam, depth
+            (0.42 * long, 0.92, 0.8), (0.47 * long, 0.76, 0.45), (a, 0.55, 0.1)]
+    V, Q = [], []
+    for x, w, d in rows:                                            # rail, turn of the bilge, bottom, on both sides
+        V += [(x, -w * b, rail), (x, -w * b, -0.75 * d * draught), (x, -0.9 * w * b, -d * draught),
+              (x, 0.9 * w * b, -d * draught), (x, w * b, -0.75 * d * draught), (x, w * b, rail)]
+    n = len(rows)
+    for i in range(n - 1):
+        k = 6 * i
+        Q += [(k + j, k + j + 1, k + j + 7, k + j + 6) for j in range(5)]
+    Q += [(0, 5, 4, 1), (1, 4, 3, 2)]
+    k = 6 * (n - 1)
+    Q += [(k, k + 1, k + 4, k + 5), (k + 1, k + 2, k + 3, k + 4)]
+    deck = [i for i in range(n - 1) if not hold or i != 2]
+    Q += [(6 * i, 6 * i + 6, 6 * i + 11, 6 * i + 5) for i in deck if not hold or i not in (1, 3)]
+    if hold:
+        x0, x1, w, z = rows[2][0], rows[3][0], b - 0.35, -draught + 0.25
+        k = len(V)
+        V += [(x, y, h) for h in (rail, z) for x, y in ((x0, -w), (x1, -w), (x1, w), (x0, w))]
+        Q += [(k + (i + 1) % 4, k + 4 + (i + 1) % 4, k + 4 + i, k + i) for i in range(4)] + [(k + 4, k + 5, k + 6, k + 7)]
+        Q += [(6, 12, k, k + 3, 17, 11), (18, 24, 29, 23, k + 2, k + 1)]                 # the decks before and behind it
+        Q += [(12, 18, k + 1, k), (17, k + 3, k + 2, 23)]                                # her side decks along the hold
     return np.array(V), Q
 
 

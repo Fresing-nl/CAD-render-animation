@@ -232,6 +232,22 @@ def test_the_same_barge_at_speed_keeps_the_sea_s_own_wake(coast):
     assert MW.ringed(scene) == {hull.name} and hull.name not in wading.names(scene)
 
 
+def test_the_ring_of_foam_goes_when_she_moves_the_sea_and_comes_back(coast):
+    MW, _MB, _MH = mods()
+    from fresing_render.blender import surroundings
+    scene, hull, at = coast
+    hull.animation_data_clear()
+    hull.location = at
+    MW.prepare(scene)
+    assert not MW.ringed(scene)
+    scene.fresing.moving_water.parts[0].body = "PARTS"
+    MW.prepare(scene)
+    assert not MW.ringed(scene) and not MW.runtime(scene).hulls
+    scene.fresing.moving_water.parts[0].body = "HULL"
+    MW.prepare(scene)
+    assert MW.runtime(scene).hulls and surroundings.root_object() is not None
+
+
 def test_a_vessel_on_the_open_sea_says_so():
     import sail_scenes as S
     from fresing_render.blender import moving_water as MW
@@ -283,19 +299,3 @@ def test_her_propellers_push_a_river_but_not_the_app_s_sea():
     scene.frame_set(30)
     MW.sync(scene)
     assert max(float(np.abs(a.patch.vc[q]).max()) for q in (j, k)) < 0.5 * push
-
-
-def test_the_ring_of_foam_goes_when_she_moves_the_sea_and_comes_back(coast):
-    MW, _MB, _MH = mods()
-    from fresing_render.blender import surroundings
-    scene, hull, at = coast
-    hull.animation_data_clear()
-    hull.location = at
-    MW.prepare(scene)
-    assert not MW.ringed(scene)
-    scene.fresing.moving_water.parts[0].body = "PARTS"
-    MW.prepare(scene)
-    assert not MW.ringed(scene) and not MW.runtime(scene).hulls
-    scene.fresing.moving_water.parts[0].body = "HULL"
-    MW.prepare(scene)
-    assert MW.runtime(scene).hulls and surroundings.root_object() is not None
