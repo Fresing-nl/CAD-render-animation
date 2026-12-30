@@ -18,6 +18,7 @@ task 0990b · task/0990b-server-every-picture · 7f56cbe84d9a019d066bd8f7b18986f
 task 1006c · task/1006c-opening-round-the-corner · 1c7b92bbcb697cf07653dd084aff2b7bcd214c2f · run 52666860245 · queued 30 Dec 15:52
 task 0941 · claude/great-gauss-nb802k · 9a63c2ced3ae7bea5c911aa35f715a65a5a2181d · run 52754150873 · queued 30 Dec 15:52
 task 0988 · task/0988-lessons-cost-nothing · a8b10a276c0dfbb34336e04c51ac96d584bc6a10 · run 52759434813 · queued 30 Dec 15:53
+task 1006i · task/1006i-nothing-stays-behind · 297f4ee37fdbb492e3926c3563ee8fd48add26a1 · run 52759629250 · queued 30 Dec 15:53
 
 ## On the train
 
