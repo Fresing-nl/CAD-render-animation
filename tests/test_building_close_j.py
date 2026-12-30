@@ -51,3 +51,25 @@ def test_one_room_per_bay(form):
     assert not p.said and p.shared.triangles() < P.SHARED_MOST
     plants = points(p.shared, "plants")
     assert len(plants) and np.ptp(plants[:, 0]) < .5
+
+
+def test_door_meets_threshold_and_closer_reaches_header():
+    words = {"opens": "leaf", "panel": "flush"}
+    p = P.opening("door", 1., 2.2, P.CLOSE, words, use="public")[1]
+    hinges = points(p.shared, "hinge")
+    assert len(hinges) and hinges[:, 2].max() > 2.14
+    assert np.isclose(points(p.shared, "step")[:, 2].max(), .009)
+    assert points(p.shared, "handle")[:, 2].min() < .05  # kick plate
+    front = P.opening("door", 1., 2.2, P.CLOSE, words)[1]
+    assert np.ptp(points(front.shared, "handle")[:, 0]) > .45
+
+
+@pytest.mark.parametrize('name', ['board', 'panel', 'louvred'])
+def test_shutter_has_pin_rod_and_keeper(name):
+    for side in (-1, 1):
+        p = P.single('shutters/'+name, .52, 1.65, side, level=P.CLOSE)[1]
+        hinge = points(p.shared, "hinge")[:, 0]
+        assert hinge.min() < -.01 if side > 0 else hinge.max() > .53
+        assert np.min(np.abs(hinge - (.43 if side > 0 else .09))) < .01
+        assert np.ptp(points(p.shared, "handle")[:, 2]) > 1.5
+        assert p.shared.triangles() < P.SHARED_MOST

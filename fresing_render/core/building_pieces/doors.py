@@ -220,6 +220,85 @@ def steps(op, w0=0.0, w1=None) -> None:
             m.box(w0 - left, w1 + right, -d, 0.0, z0, top, STONE, skip="bd")
 
 
+def _screw(m, x, y, z, look=METAL):
+    m.tube([(x, y, z), (x, y-.0025, z)], .0045, look, n=8, caps=(False, True))
+    m.box(x-.003, x+.003, y-.0029, y-.0025, z-.0006, z+.0006, ("dark", ""), skip="b")
+
+
+def _fittings(op, a, b, top, y, n):
+    m = op.shared
+    black = ("frame", "iron black")
+    old = op.word("care") in ("old", "run down")
+    finish = ("frame", "steel #a1834a") if old else METAL
+    op.tag("step")
+    m.box(a, b, y-.045, y+.055, 0, .006, METAL, skip="d")
+    m.box(a, b, y-.012, y+.051, .006, .009, black, skip="d")
+    for d in (.02, .029, .038):
+        m.box(a, b, y-d-.003, y-d, .006, .008, finish, skip="d")
+    if op.word("opens") in ("slide", "roll"):
+        return
+    op.tag("hinge")
+    for x, sign in ((a, 1), (b, -1))[:min(2, n)]:
+        for i, z in enumerate((.21, top*.56, top-.18)):
+            metal = METAL if i == 2 and old else finish
+            for side in (-1, 1):
+                d = side*.019
+                # One leaf returns to the deeper door face, the other rests on the jamb.
+                back = y if side == sign else y-.015
+                m.box(x+d-.011, x+d+.011, y-.021, back, z-.044, z+.044, metal, skip="b")
+                for t in (z-.027, z+.027):
+                    _screw(m, x+d, y-.021, t, black)
+            m.lathe([(.008, z-.049), (.009, z-.046), (.009, z-.002), (.007, z),
+                     (.009, z+.002), (.009, z+.046), (.007, z+.049)], metal, (x, y-.023), caps=(True, True))
+    if op.kind == "gate":
+        return
+    busy = op.use in ("public", "work", "shop") or op.kind == "shop"
+    w = (b-a)/n
+    if busy and w > .49:
+        # Pivot on the head, shoe on the leaf. The arms meet at the outside elbow.
+        x = a+.17
+        m.box(a+.052, a+.287, y-.058, y, top-.077, top-.017, METAL, skip="b")
+        m.box(a+.063, a+.276, y-.061, y-.058, top-.068, top-.026, ("frame", "steel dark"), skip="b")
+        m.box(a+.356, a+.416, y-.045, y-.018, top+.003, top+.031, METAL, skip="b")
+        m.plank((x, y-.039), (x+.11, y-.19), -.01, .01, top-.007, top+.001, METAL)
+        m.plank((x+.11, y-.19), (a+.386, y-.036), -.009, .009, top+.003, top+.011, METAL)
+        for cx, cy, low, high in ((x, y-.039, -.017, .002), (x+.11, y-.19, -.011, .015)):
+            m.lathe([(.012, top+low), (.012, top+high)], black, (cx, cy), caps=(True, True))
+    op.tag("handle")
+    if busy and op.word("panel") != "grille":
+        for i in range(n):
+            l, r = a+i*w+.018, a+(i+1)*w-.018
+            m.box(l, r, y-.003, y, .026, .176, METAL, skip="b")
+            for x in (l+.012, r-.012):
+                for z in (.039, .163):
+                    _screw(m, x, y-.003, z)
+    x, sign = (b-.065, -1) if n == 1 else (a+w*(n//2)+.05, 1)
+    m.box(x-.02, x+.02, y-.007, y, .91, 1.112, finish, skip="b")
+    for z in (.925, 1.096):
+        _screw(m, x, y-.007, z, black)
+    m.tube([(x, y-.007, 1.048), (x, y-.047, 1.048), (x+sign*.012, y-.061, 1.048),
+            (x+sign*.114, y-.061, 1.048), (x+sign*.121, y-.055, 1.048)], .010, finish, n=10, caps=(False, True))
+    m.tube([(x, y-.007, .96), (x, y-.014, .96)], .012, black, n=12, caps=(False, True))
+    m.tube([(x, y-.014, .96), (x, y-.016, .96)], .0085, METAL, n=12, caps=(False, True))
+    m.box(x-.0013, x+.0013, y-.017, y-.016, .954, .966, ("dark", ""), skip="b")
+    if n == 1 and w > .56 and op.kind == "door" and not op.words.get("back") and not busy:
+        panel = op.word("panel", "flush")
+        if panel in ("panelled", "boarded", "flush", "half_glazed", "sunburst"):
+            z = .83
+            if panel in ("half_glazed", "panelled"):
+                rows = 2 if panel == "half_glazed" else 3 if top < 2.35 else 4
+                z = .21+(top-.32)/rows-.044
+            elif panel == "sunburst":
+                z = top*.5-.16
+            c = (a+b)/2
+            m.box(c-.15, c+.15, y-.009, y, z-.039, z+.039, finish, skip="b")
+            m.box(c-.13, c+.13, y-.011, y-.009, z-.029, z+.029, ("dark", ""), skip="b")
+            m.box(c-.127, c+.127, y-.015, y-.011, z-.023, z+.025, finish, skip="b")
+            m.tube([(c-.13, y-.014, z+.026), (c+.13, y-.014, z+.026)], .004, finish, caps=(True, True))
+            for x in (c-.14, c+.14):
+                _screw(m, x, y-.009, z, black)
+
+
 def door(op) -> None:
     A.around_door(op)
     y = op.depth
@@ -237,7 +316,9 @@ def door(op) -> None:
     if op.full:
         op.tag("door")
         op.shared.face([(a, ly + .03, 0), (b, ly + .03, 0), (b, ly + .03, top), (a, ly + .03, top)], ("dark", ""))
-        if op.kind != "gate":
+        if op.close:
+            _fittings(op, a, b, top, ly, n)
+        elif op.kind != "gate":
             if n == 1:
                 handle(op, b - .065, ly, -1)
             else:
@@ -250,7 +331,7 @@ def door(op) -> None:
                 op.shared.box(op.w + .12, op.w + .14, -.028, -.022, 1.27, 1.29, ("frame", "plastic white"), skip="b")
             op.tag("handle")                                            # the letter box's flap
             c = a + w * .5
-            if op.word("panel") != "half_glazed" and n == 1:
+            if not op.close and op.word("panel") != "half_glazed" and n == 1:
                 op.shared.box(c - .13, c + .13, ly - .008, ly + .004, .80, .86, METAL, skip="b")
     if op.kind != "gate" or op.floor > .12:
         steps(op, *(op.words.get("leaf_x", (0.0, op.w)) if op.words.get("leaf_x") else (0.0, op.w)))

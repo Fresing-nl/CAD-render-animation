@@ -8,6 +8,38 @@ IRON = ("frame", "iron black")
 T = .035
 
 
+def _hardware(op, w, h, side):
+    m = op.shared
+    hinge, free = (0., w) if side > 0 else (w, 0.)
+    # Wall pintle runs behind the shutter edge. Two collars hold each strap.
+    for z in (.14*h, .86*h):
+        x = hinge-side*.009
+        m.lathe([(.009, z-.048), (.01, z-.043), (.01, z-.02), (.008, z-.018),
+                 (.011, z-.016), (.011, z+.019), (.008, z+.022), (.008, z+.028)],
+                IRON, (x, -T-.003), caps=(True, True))
+        m.tube([(x, -T-.008, z-.032), (x, .016, z-.032)], .006, IRON, caps=(True, True))
+        for d in (.024, min(.145, .55*w)):
+            a = hinge+side*d
+            m.tube([(a, -T-.006, z), (a, -T-.010, z)], .005, ("frame", "steel dark"), caps=(False, True))
+    x = free-side*min(.025, .09*w)
+    # The espagnolette turns in two guides, with its hooked grip at hand height.
+    op.tag("handle")
+    y = -T-.013
+    m.lathe([(.006, .033), (.006, h-.033)], IRON, (x, y), n=8, caps=(True, True))
+    for z in (.085, h-.085):
+        m.box(x-.015, x+.015, y-.009, -T, z-.012, z+.012, IRON, skip="b")
+        m.tube([(x, y-.009, z), (x, y-.012, z)], .004, ("frame", "steel grey"), caps=(False, True))
+    z = min(.43*h, .92)
+    m.tube([(x, y, z), (x, y-.026, z), (x-side*.016, y-.036, z),
+            (x-side*.084, y-.036, z), (x-side*.095, y-.024, z)], .006, IRON, caps=(True, True))
+    op.tag("hinge")
+    # Low turn button, with a round toe in front of the bottom rail.
+    a = free-side*min(.09, w*.26)
+    m.tube([(a, .022, .026), (a, -T-.02, .026)], .006, IRON, caps=(True, True))
+    m.lathe([(.008, .015), (.012, .023), (.009, .036), (.014, .078), (.006, .085)],
+            IRON, (a, -T-.016), n=8, caps=(True, True))
+
+
 def _irons(op, w, h, side) -> None:
     if not op.full:
         return
@@ -15,6 +47,8 @@ def _irons(op, w, h, side) -> None:
     a, b = (-.012, .17) if side > 0 else (w - .17, w + .012)
     for z in (h * .14, h * .86):
         op.shared.box(a, b, -T - .006, -T, z - .016, z + .016, IRON, skip="b")
+    if op.close:
+        _hardware(op, w, h, side)
 
 
 def louvred(op, w, h, side=1) -> None:
@@ -37,6 +71,10 @@ def louvred(op, w, h, side=1) -> None:
             dz = (z1 - z0) / n
             y0, y1 = -T + .004, -.006
             t, up = .007, dz * 1.1
+            if op.close:
+                pitch = (z1-z0)/(n+.1)
+                z = z0+k*pitch
+                up = 1.1*pitch-t
             P = ((y0, z), (y1, z + up), (y1, z + up + t), (y0, z + t))                                          # leans in upwards
             for (ya, za), (yb, zb) in zip(P, P[1:] + P[:1]):
                 m.face([(s, ya, za), (s, yb, zb), (w - s, yb, zb), (w - s, ya, za)], LOOK)
@@ -82,6 +120,19 @@ def roller(op, w, h, down) -> None:
     op.tag("shutter")
     look = ("frame", "plastic white")
     m.box(.01, w - .01, 0, .09, h - .16, h, look, skip="b")
+    if op.close:
+        for x in (.018, w-.018):
+            m.box(x-.014, x+.014, .02, .055, .004, h-.16, look, skip="u")
+        if down > .02:
+            foot = max(.022, (h-.16)*(1-down))
+            count = max(1, round((h-.16-foot)/.04))
+            step = (h-.16-foot)/count
+            for i in range(count):
+                z = foot+i*step
+                m.box(.032, w-.032, .027, .045, z, z+step-.002, look, skip="lr")
+                m.box(.032, w-.032, .031, .043, z+step-.002, z+step, ("frame", "steel grey"), skip="lrud")
+            m.box(.032, w-.032, .023, .048, foot-.02, foot, ("frame", "aluminium grey"))
+        return
     if down > .02:
         m.box(.02, w - .02, .03, .045, max(.02, h - .16 - (h - .16) * down), h - .16, ("door", "ribs plastic white"), skip="b", leaf=(w, h, 0.0))
 
