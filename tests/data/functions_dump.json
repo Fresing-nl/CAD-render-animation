@@ -8451,6 +8451,40 @@
 "short": "Real place"
 },
 {
+"id": "scene.place_pieces",
+"title": "A real place's bridges, tunnels, quays, fences, hedges and gardens, changed one by one",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.extra_change",
+"text": "",
+"prop": "",
+"guide": "real-place-pieces",
+"tour": [
+"real_place_pieces"
+],
+"pccheck": [
+"maker.place_pieces"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+14400,
+"model the bridges, quay walls, fences and gardens of a site and fit them to its ground"
+],
+"headline": false,
+"short": "Bridges and gardens"
+},
+{
 "id": "scene.sea_more",
 "title": "Sea: fetch, wave groups, crest length, swells, current, foam (More)",
 "family": "scene",

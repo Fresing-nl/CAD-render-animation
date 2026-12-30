@@ -6798,6 +6798,22 @@
    "code": "4370e8e50d7764fb"
   },
   {
+   "id": "maker.place_pieces",
+   "title": "Bridges, quays, fences and gardens of a real place",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented village again, 300 x 300 m: its gardens drawn, a hedge made a brick wall and one garden removed (the page must say so before a new Make), an invented bridge on piers and a quay wall with bollards put on its meadow; rendered small (processor, draft): judge the hedges, fences, paths and sheds behind the brick houses",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_place_pieces",
+   "code": "3fa82115fd026ee2"
+  },
+  {
    "id": "scene.car_parks",
    "title": "Car parks: bays on a deck of your own model, a car park, a multi-storey",
    "since": "0.2.686",
@@ -8835,6 +8851,7 @@
   "maker_kept",
   "maker_looks",
   "maker_mezzanine",
+  "maker_place_pieces",
   "maker_plan",
   "maker_plants",
   "maker_plants_brush",
@@ -9499,6 +9516,7 @@
    "maker.real_place",
    "scene.road_interchange",
    "scene.beach_waves",
+   "maker.place_pieces",
    "scene.car_parks",
    "app.client_pin",
    "lifting.sling_table",
@@ -10160,6 +10178,7 @@
     "maker.real_place",
     "scene.road_interchange",
     "scene.beach_waves",
+    "maker.place_pieces",
     "scene.car_parks",
     "app.client_pin",
     "lifting.sling_table",
@@ -10288,6 +10307,7 @@
     "tour.moving_water",
     "tour.outdoor_beach",
     "tour.real_place",
+    "tour.real_place_pieces",
     "tour.beach_waves",
     "tour.car_parks",
     "tour.maker_workshop_inside",
@@ -11007,6 +11027,7 @@
    "maker.real_place",
    "scene.road_interchange",
    "scene.beach_waves",
+   "maker.place_pieces",
    "scene.car_parks",
    "app.client_pin",
    "lifting.sling_table",
