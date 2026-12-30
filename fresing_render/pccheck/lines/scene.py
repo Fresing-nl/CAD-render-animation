@@ -3495,10 +3495,43 @@ def maker_real_place(ctx):
     return f"{note}; made in {MP.TIMES['all']:.1f} s, longest step {MP.TIMES['longest']:.1f} s; render {info['seconds']} s"
 
 
+@line("maker.real_place_far", "The far land behind a real place: hills, woods, towns and a lake to the horizon", "next",
+      what="Fresing > Surroundings maker…, Outdoor > Real place… > 6 The far land: the invented village with an invented land behind it "
+           "(nothing is asked on the network), the ground raised at the square's edge (the land behind must follow without a gap), "
+           "Land to the horizon taken off (it must go) and made again; rendered small (processor, draft): judge the join behind the last "
+           "houses, the lake, the town and the mountains in the haze", order=2598)
+def maker_real_place_far(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import maker_terrain as MT, ops_real_place as O, place_far as PL
+    scene = ctx.fresh(CRANE_A)
+    _check(hasattr(bpy.ops.fresing, "place_far"), "the Real place page's button Get the far land is missing")
+    O.set_up_test(scene, far=True)
+    note = O.check_far(scene)
+    for name, v in PL.TIMES.items():
+        if name in ("work", "put"):
+            ctx.metric("real_place_far." + name, v, "s")
+    t = MT.current(scene)
+    t.base[:30, 40:120] += 3.0
+    t.refresh_all()
+    MT.update(scene)
+    O.check_far(scene)
+    scene.fresing.maker.place_far = False
+    _check(not PL.stands(scene), "the far land stayed when Land to the horizon was taken off")
+    scene.fresing.maker.place_far = True
+    O.set_up_test(scene, far=True)
+    O.far_camera(scene, "PC check far land")
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "maker_real_place_far", "The far land behind the village (processor, draft)", model_check=False)
+    return f"{note}; worked out in {PL.TIMES['work']:.1f} s, put down in {PL.TIMES['put']:.1f} s; render {info['seconds']} s"
+
+
 @line("maker.place_pieces", "Bridges, quays, fences and gardens of a real place", "next",
-      what="The invented village again, 300 x 300 m: its gardens drawn, a hedge made a brick wall and one garden removed (the page "
+      what="The invented village again, 300 x 300 m: its gardens drawn, a hedge made an old dry stone wall and one garden removed (the page "
            "must say so before a new Make), an invented bridge on piers and a quay wall with bollards put on its meadow; rendered "
-           "small (processor, draft): judge the hedges, fences, paths and sheds behind the brick houses", order=2598)
+           "small (processor, draft): judge the hedges, fences, paths and sheds behind the brick houses", order=2599)
 def maker_place_pieces(ctx):
     import bpy
 
@@ -3513,7 +3546,9 @@ def maker_place_pieces(ctx):
     _small_output(scene.fresing)
     info = _cpu_still(ctx, scene, "maker_place_pieces", "Gardens behind the village's houses (processor, draft)", model_check=False)
     g = [s for s in MX.pieces(scene) if isinstance(s, X.Garden) and s.style == "hedge"]
-    MX.change(scene, g[0].id, style="brick")
+    MX.change(scene, g[0].id, style="dry_stone", age=0.8)
+    ob = next(o for o in MX.objects(scene) if o[MX.TAG] == g[0].id)
+    _check(any("bw_" in m.name for m in ob.data.materials) and "fr_barrier" in ob.data.attributes, "the dry stone wall has not its own look")
     MX.remove(scene, g[1].id)
     _check(MP.changes(scene) == ["2 bridges, quays, fences or gardens"], f"the page would say: {MP.changes(scene)}")
     x, y = O.TEST_MACHINE
@@ -3524,6 +3559,7 @@ def maker_place_pieces(ctx):
         ob = next(o for o in MX.objects(scene) if o[MX.TAG] == st.id)
         _check(len(ob.data.polygons) > 50, f"{st.id} is not drawn")
     return f"{note}; render {info['seconds']} s"
+
 
 
 @line("maker.without_model", "Surroundings maker without a model: the place first, the machine later", "0.2.577",

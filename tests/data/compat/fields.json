@@ -9196,6 +9196,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRMaker.place_far": {
+   "default": true,
+   "file": "blender/ops_real_place.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRMaker.place_gardens": {
    "default": true,
    "file": "blender/ops_extras.py",
@@ -9207,6 +9213,12 @@
    "file": "blender/ops_real_place.py",
    "kind": "choice",
    "type": "FLOAT"
+  },
+  "FRMaker.place_photo": {
+   "default": false,
+   "file": "blender/ops_real_place.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
   },
   "FRMaker.place_stand": {
    "default": "LEVEL",
@@ -19142,6 +19154,12 @@
    ],
    "kind": "derived"
   },
+  "fr_barrier": {
+   "files": [
+    "blender/barrier_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_bases_ok": {
    "files": [
     "blender/joints.py"
@@ -20484,6 +20502,67 @@
   "fr_far": {
    "files": [
     "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_": {
+   "files": [
+    "blender/place_far.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_base": {
+   "files": [
+    "blender/place_far.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_d": {
+   "files": [
+    "blender/outdoor_looks.py",
+    "blender/place_far.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_edge": {
+   "files": [
+    "blender/outdoor_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_high": {
+   "files": [
+    "blender/outdoor_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_land": {
+   "files": [
+    "blender/place_far.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_mat": {
+   "files": [
+    "blender/place_far.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_shade": {
+   "files": [
+    "blender/outdoor_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_u": {
+   "files": [
+    "blender/place_far.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_wall": {
+   "files": [
+    "blender/place_far.py"
    ],
    "kind": "derived"
   },

@@ -229,8 +229,9 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
             m = ribbon(t, r, rds)
             if m is not None:
                 out.ribbons[r.id] = m
+        fine = XP.levels(t)
         for st in XP.pieces(t):
-            m = XP.shape(t, st)
+            m = XP.shape(t, st, fine.get(st.id, "NORMAL"))
             if m is not None:
                 out.pieces[st.id] = m
     at("water", 0.88)

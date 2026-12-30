@@ -1001,7 +1001,8 @@ class Terrain:
         None. Exact for the bilinear surface: the ray is cut where it crosses the grid's lines; inside one cell the
         height along it is a quadratic, so a ridge it only grazes is found too. A ray that starts under the ground
         (or enters the area under it) counts from where it first comes above. Only the terrain: a brush under the
-        machine still lands on the ground. ``far``: metres along the ray at most."""
+        machine still lands on the ground. ``far``: metres along the ray at most, from where it comes down to the highest point (a flat view
+        starts its rays as far up as it sees: 35 km over a real place's far land, task 0863d)."""
         o = np.asarray(origin, float)
         d = np.asarray(direction, float)
         if o.shape != (3,) or d.shape != (3,):
@@ -1010,6 +1011,9 @@ class Terrain:
         if not n2 > 0 or not math.isfinite(n2) or not np.isfinite(o).all():
             raise TerrainError("A ray needs a direction")
         d = d / math.sqrt(n2)
+        top = float(self.h.max()) + 1.0
+        if o[2] > top and d[2] < 0.0:
+            o = o + d * ((top - o[2]) / d[2])
         x0, y0, x1, y1 = self.rect
         t0, t1 = 0.0, float(far)
         for k, (lo, hi) in enumerate(((x0, x1), (y0, y1))):     # the part of the ray over the area

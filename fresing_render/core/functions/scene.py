@@ -280,6 +280,11 @@ fn(id="scene.place_pieces", order=1519.5, title="A real place's bridges, tunnels
    tour=("real_place_pieces",), pccheck=("maker.place_pieces",), since="next", short="Place pieces",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 14400, "model the bridges, quay walls, fences and gardens of a site and fit them to its ground"))  # task 1015a
+fn(id="scene.far_land", order=1519.1, title="The far land: real hills, woods, fields, towns and sea behind a real place, to the horizon",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.place_far", guide="far-land",
+   tour=("real_place_far",), pccheck=("maker.real_place_far",), since="next", short="The far land",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 14400, "find heights and a photo of the land around, model hills to the horizon and join them to the ground"))  # task 0863d
 fn(id="scene.car_parks", order=1518.2, title="Car parks: bays, lanes, trees, lamps and barriers, multi-storeys with ramps, filled with vehicles",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.car_park_add", guide="car-parks",
    tour=("car_parks",), pccheck=("scene.car_parks",), since="0.2.686", short="Car parks",

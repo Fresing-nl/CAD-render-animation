@@ -6846,20 +6846,20 @@
    "code": "4370e8e50d7764fb"
   },
   {
-   "id": "maker.place_pieces",
-   "title": "Bridges, quays, fences and gardens of a real place",
+   "id": "maker.real_place_far",
+   "title": "The far land behind a real place: hills, woods, towns and a lake to the horizon",
    "since": "next",
    "modes": [
     "full"
    ],
    "requires": [],
-   "what": "The invented village again, 300 x 300 m: its gardens drawn, a hedge made a brick wall and one garden removed (the page must say so before a new Make), an invented bridge on piers and a quay wall with bollards put on its meadow; rendered small (processor, draft): judge the hedges, fences, paths and sheds behind the brick houses",
+   "what": "Fresing > Surroundings maker…, Outdoor > Real place… > 6 The far land: the invented village with an invented land behind it (nothing is asked on the network), the ground raised at the square's edge (the land behind must follow without a gap), Land to the horizon taken off (it must go) and made again; rendered small (processor, draft): judge the join behind the last houses, the lake, the town and the mountains in the haze",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
-   "fn": "maker_place_pieces",
-   "code": "3fa82115fd026ee2"
+   "fn": "maker_real_place_far",
+   "code": "1b7bfac74aa268e9"
   },
   {
    "id": "scene.car_parks",
@@ -6876,6 +6876,22 @@
    "limit": 0.0,
    "fn": "scene_car_parks",
    "code": "977e92bb08bc3782"
+  },
+  {
+   "id": "maker.place_pieces",
+   "title": "Bridges, quays, fences and gardens of a real place",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented village again, 300 x 300 m: its gardens drawn, a hedge made an old dry stone wall and one garden removed (the page must say so before a new Make), an invented bridge on piers and a quay wall with bollards put on its meadow; rendered small (processor, draft): judge the hedges, fences, paths and sheds behind the brick houses",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_place_pieces",
+   "code": "cc31d24ec7fda6a8"
   },
   {
    "id": "scene.rail_tracks",
@@ -8938,6 +8954,7 @@
   "maker_plants_brush",
   "maker_presets",
   "maker_real_place",
+  "maker_real_place_far",
   "maker_roofs",
   "maker_small_cranes",
   "maker_terrain",
@@ -9604,8 +9621,9 @@
    "maker.real_place",
    "scene.road_interchange",
    "scene.beach_waves",
-   "maker.place_pieces",
+   "maker.real_place_far",
    "scene.car_parks",
+   "maker.place_pieces",
    "scene.rail_tracks",
    "app.client_pin",
    "lifting.sling_table",
@@ -10271,8 +10289,9 @@
     "maker.real_place",
     "scene.road_interchange",
     "scene.beach_waves",
-    "maker.place_pieces",
+    "maker.real_place_far",
     "scene.car_parks",
+    "maker.place_pieces",
     "scene.rail_tracks",
     "app.client_pin",
     "lifting.sling_table",
@@ -10402,9 +10421,10 @@
     "tour.moving_water",
     "tour.outdoor_beach",
     "tour.real_place",
-    "tour.real_place_pieces",
+    "tour.real_place_far",
     "tour.beach_waves",
     "tour.car_parks",
+    "tour.real_place_pieces",
     "tour.rail_tracks",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
@@ -11130,8 +11150,9 @@
    "maker.real_place",
    "scene.road_interchange",
    "scene.beach_waves",
-   "maker.place_pieces",
+   "maker.real_place_far",
    "scene.car_parks",
+   "maker.place_pieces",
    "scene.rail_tracks",
    "app.client_pin",
    "lifting.sling_table",

@@ -1,0 +1,164 @@
+{
+ "places": {"front": "a garden towards the street", "side": "between two gardens", "back": "a garden's far end", "field": "round a meadow or a field", "farm": "a farm's yard", "works": "round a workshop, a yard or a depot", "public": "a school, a park, a cemetery", "road": "beside a road out of town", "site": "a building site"},
+ "like": {"LU": "BE", "AT": "DE", "CH": "DE", "LI": "DE", "CZ": "PL", "SK": "PL", "HU": "PL", "SI": "IT", "HR": "IT", "GR": "ES", "CY": "ES", "MT": "IT", "FI": "SE", "IS": "NO", "EE": "PL", "LV": "PL", "LT": "PL", "RO": "PL", "BG": "PL", "CA": "US", "MX": "ES", "BR": "PT", "AR": "ES", "CL": "ES", "NZ": "AU", "KR": "JP", "TW": "JP", "ZA": "AU"},
+ "words": {
+  "timber": {"wood": 5, "boards_lying": 2, "woven": 2, "picket": 1},
+  "iron": {"iron_low_wall": 3, "pales": 1},
+  "mesh": {"weld_mesh": 3, "chain_link": 2},
+  "wall": {"brick": 4, "rendered": 3, "stone": 2, "block": 1},
+  "low wall": {"brick": 4, "brick_flemish": 2, "stone": 2, "rendered": 2},
+  "hedge": {"hedge": 4, "beech": 2, "box": 1, "conifer": 2, "laurel": 1},
+  "privet": {"hedge": 1},
+  "beech": {"beech": 1},
+  "hornbeam": {"beech": 1},
+  "cypress": {"conifer": 1},
+  "spruce": {"conifer": 1},
+  "thuja": {"conifer": 1},
+  "laurel": {"laurel": 1},
+  "lilly pilly": {"laurel": 1},
+  "camellia": {"laurel": 2, "flowering": 1},
+  "hawthorn": {"hawthorn": 1},
+  "oleander": {"flowering": 1},
+  "lilac": {"flowering": 1},
+  "boxwood": {"box": 1},
+  "ivy": {"ivy": 1},
+  "mixed": {"hawthorn": 2, "flowering": 2, "beech": 1},
+  "picket": {"picket": 1},
+  "bamboo": {"bamboo": 1},
+  "dry stone": {"dry_stone": 1},
+  "gabion": {"gabion": 1},
+  "ranch": {"ranch": 1}
+ },
+ "countries": {
+  "": {
+   "front": {"hedge": 3, "box": 1, "brick": 2, "picket": 2, "iron_low_wall": 2, "beech": 1},
+   "side": {"wood": 4, "boards_lying": 1, "woven": 1, "hedge": 2, "weld_mesh": 2},
+   "back": {"wood": 4, "hedge": 2, "woven": 1, "conifer": 2, "chain_link": 1},
+   "field": {"post_wire": 5, "sheep": 3, "hawthorn": 2, "split_rail": 1},
+   "farm": {"ranch": 2, "post_wire": 3, "corrugated": 1, "block": 1},
+   "works": {"weld_mesh": 4, "chain_link": 3, "pales": 1, "concrete_panel": 1, "corrugated": 1},
+   "public": {"iron_low_wall": 3, "weld_mesh": 2, "hedge": 2, "beech": 1},
+   "road": {"wood_crash": 2, "post_wire": 3, "hawthorn": 2, "retaining": 1},
+   "site": {"site": 6, "corrugated": 1, "snow": 2}
+  },
+  "NL": {
+   "front": {"hedge": 4, "beech": 3, "box": 2, "brick": 2, "picket": 1, "ivy": 1},
+   "side": {"wood": 4, "boards_lying": 2, "woven": 2, "ivy": 2, "beech": 2, "concrete_panel": 1},
+   "back": {"wood": 4, "boards_lying": 2, "ivy": 2, "conifer": 2, "beech": 2, "reed": 1},
+   "field": {"post_wire": 5, "sheep": 3, "hawthorn": 2},
+   "farm": {"post_wire": 3, "ranch": 1, "beech": 2, "sleeper": 1},
+   "works": {"weld_mesh": 6, "pales": 2, "chain_link": 1}
+  },
+  "BE": {
+   "front": {"brick": 3, "beech": 2, "hedge": 3, "box": 2, "iron_low_wall": 1},
+   "side": {"concrete_panel": 3, "beech": 2, "weld_mesh": 2, "conifer": 2, "wood": 1},
+   "back": {"concrete_panel": 3, "beech": 2, "conifer": 2, "weld_mesh": 2, "laurel": 1},
+   "field": {"post_wire": 5, "hawthorn": 2, "sheep": 1},
+   "works": {"weld_mesh": 4, "concrete_panel": 3, "chain_link": 1}
+  },
+  "DE": {
+   "front": {"picket": 2, "hedge": 3, "weld_mesh": 2, "rendered": 1, "beech": 2, "iron_low_wall": 1, "gabion": 1},
+   "side": {"weld_mesh": 4, "chain_link": 2, "conifer": 3, "hedge": 2, "wood": 1},
+   "back": {"conifer": 3, "chain_link": 2, "hedge": 2, "weld_mesh": 2, "wood": 1},
+   "field": {"post_wire": 5, "split_rail": 1, "sheep": 1},
+   "works": {"weld_mesh": 6, "chain_link": 2},
+   "public": {"weld_mesh": 3, "beech": 2, "iron_low_wall": 1, "hedge": 1}
+  },
+  "DK": {
+   "front": {"beech": 3, "hedge": 3, "hawthorn": 1, "stone": 1, "picket": 1},
+   "side": {"beech": 2, "hedge": 2, "wood": 3, "boards_lying": 2},
+   "back": {"beech": 2, "wood": 3, "boards_lying": 2, "flowering": 1},
+   "field": {"post_wire": 5, "hawthorn": 2, "stone": 1}
+  },
+  "NO": {
+   "front": {"picket": 4, "boards_lying": 1, "stone": 1, "hedge": 1},
+   "side": {"picket": 2, "wood": 2, "boards_lying": 2, "hedge": 1},
+   "back": {"wood": 2, "boards_lying": 2, "conifer": 1, "weld_mesh": 1},
+   "field": {"split_rail": 2, "sheep": 3, "dry_stone": 1},
+   "road": {"wood_crash": 2, "stone": 1, "snow": 1}
+  },
+  "SE": {
+   "front": {"picket": 4, "hedge": 2, "beech": 1, "flowering": 2},
+   "side": {"hedge": 2, "wood": 2, "boards_lying": 1, "flowering": 1},
+   "back": {"wood": 2, "flowering": 2, "conifer": 1, "weld_mesh": 1},
+   "field": {"split_rail": 2, "post_wire": 3, "dry_stone": 2}
+  },
+  "GB": {
+   "front": {"brick_flemish": 3, "brick": 2, "hedge": 3, "iron_low_wall": 2, "picket": 1, "stone": 1},
+   "side": {"wood": 5, "woven": 2, "brick": 1, "hedge": 1, "laurel": 1},
+   "back": {"wood": 5, "woven": 2, "conifer": 2, "brick_english": 1},
+   "field": {"hawthorn": 5, "post_wire": 3, "sheep": 2, "dry_stone": 2},
+   "farm": {"dry_stone": 2, "ranch": 2, "hawthorn": 2, "block": 1},
+   "works": {"pales": 5, "weld_mesh": 2, "chain_link": 2},
+   "public": {"iron_low_wall": 4, "pales": 1, "hedge": 2},
+   "road": {"hawthorn": 4, "dry_stone": 1, "wood": 1}
+  },
+  "IE": {
+   "front": {"rendered": 3, "stone": 2, "brick": 1, "hedge": 2, "iron_low_wall": 1},
+   "side": {"block": 2, "wood": 3, "concrete_panel": 1, "hedge": 1},
+   "back": {"block": 3, "wood": 3, "conifer": 2},
+   "field": {"dry_stone": 4, "hawthorn": 4, "sheep": 2},
+   "works": {"pales": 5, "weld_mesh": 2}
+  },
+  "FR": {
+   "front": {"rendered": 4, "iron_low_wall": 3, "stone": 2, "conifer": 1, "hedge": 1},
+   "side": {"conifer": 3, "weld_mesh": 3, "rendered": 1, "laurel": 2, "concrete_panel": 1},
+   "back": {"conifer": 3, "laurel": 2, "weld_mesh": 3, "chain_link": 1},
+   "field": {"post_wire": 6, "hawthorn": 2, "dry_stone": 1}
+  },
+  "ES": {
+   "front": {"rendered": 5, "iron_low_wall": 2, "stone": 1, "conifer": 1},
+   "side": {"rendered": 3, "block": 2, "conifer": 2, "chain_link": 1, "reed": 1},
+   "back": {"rendered": 2, "block": 2, "conifer": 2, "reed": 1, "flowering": 1},
+   "field": {"dry_stone": 3, "post_wire": 4, "sheep": 1},
+   "works": {"chain_link": 4, "weld_mesh": 2, "block": 1}
+  },
+  "PT": {
+   "front": {"rendered": 5, "stone": 2, "iron_low_wall": 2},
+   "side": {"rendered": 3, "block": 2, "stone": 1, "laurel": 1},
+   "back": {"rendered": 2, "block": 3, "conifer": 1, "reed": 1},
+   "field": {"dry_stone": 4, "post_wire": 3}
+  },
+  "IT": {
+   "front": {"iron_low_wall": 4, "rendered": 3, "stone": 1, "laurel": 1, "conifer": 1},
+   "side": {"chain_link": 3, "laurel": 2, "conifer": 2, "rendered": 1, "weld_mesh": 1},
+   "back": {"laurel": 2, "conifer": 2, "chain_link": 3, "reed": 1},
+   "field": {"post_wire": 4, "dry_stone": 2, "split_rail": 2},
+   "road": {"wood_crash": 3, "dry_stone": 2, "retaining": 2}
+  },
+  "PL": {
+   "front": {"iron_low_wall": 3, "weld_mesh": 3, "picket": 1, "conifer": 2, "gabion": 1},
+   "side": {"weld_mesh": 3, "chain_link": 3, "conifer": 2, "concrete_panel": 1},
+   "back": {"chain_link": 3, "conifer": 3, "concrete_panel": 1, "weld_mesh": 1},
+   "works": {"concrete_panel": 4, "weld_mesh": 3, "chain_link": 2}
+  },
+  "US": {
+   "front": {"picket": 4, "box": 2, "hedge": 1, "iron_low_wall": 1},
+   "side": {"wood": 6, "chain_link": 2, "ranch": 1},
+   "back": {"wood": 6, "chain_link": 3, "conifer": 1},
+   "field": {"post_wire": 6, "split_rail": 2, "ranch": 2},
+   "farm": {"ranch": 5, "post_wire": 3},
+   "works": {"chain_link": 7, "pales": 1},
+   "public": {"chain_link": 3, "iron_low_wall": 2, "brick": 1},
+   "road": {"post_wire": 3, "retaining": 1, "sheep": 1},
+   "site": {"chain_link": 2, "site": 2, "snow": 3}
+  },
+  "JP": {
+   "front": {"block": 4, "rendered": 2, "weld_mesh": 2, "box": 1, "laurel": 1},
+   "side": {"block": 5, "weld_mesh": 3, "bamboo": 1},
+   "back": {"block": 4, "weld_mesh": 2, "bamboo": 2, "laurel": 1},
+   "works": {"weld_mesh": 5, "corrugated": 2},
+   "site": {"corrugated": 5, "site": 2},
+   "field": {"weld_mesh": 2, "post_wire": 2, "dry_stone": 1},
+   "road": {"retaining": 3, "weld_mesh": 2}
+  },
+  "AU": {
+   "front": {"picket": 3, "brick": 2, "rendered": 2, "laurel": 1, "box": 1},
+   "side": {"wood": 4, "corrugated": 4, "laurel": 1},
+   "back": {"wood": 4, "corrugated": 4, "laurel": 2, "reed": 1},
+   "field": {"post_wire": 7, "split_rail": 1},
+   "farm": {"post_wire": 4, "corrugated": 2, "ranch": 1},
+   "works": {"chain_link": 6, "pales": 1, "corrugated": 1}
+  }
+ }
+}
