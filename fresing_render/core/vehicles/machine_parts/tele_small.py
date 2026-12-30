@@ -20,7 +20,7 @@ from ._lift import (BOTH, FLAT, FRONT, K, SIDE, TOP, Lamp, against, armrest, bad
 from .runs import ROWS, four
 from .truck_small_hidden import skin
 
-MOST = {"body": (84000, 18000, 900), "cab": (64000, 16000, 900)}         # triangles: close up, near, light
+MOST = {"body": (82000, 18000, 900), "cab": (62000, 16000, 900)}         # triangles: close up, near, light
 
 
 def own(v, name, usual):
@@ -415,7 +415,8 @@ def lamp(m, name, at, kind="dipped", size=(.150, .125, .070), side_=1, amber=Tru
 
 def mirror(m, at, to, w=.17, h=.26, arm=()):
     """A mirror in its housing on a bent tube through ``arm``."""
-    if m.light:
+    if m.light:                                                              # a plain box, so that it is as wide from far away
+        m.add(rbox("MIRROR", "plastic", (.044, w, h), np.asarray(at, float) - .022 * np.asarray(to, float) / np.linalg.norm(to), 0, 0))
         return
     o = rounded([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], min(w, h) * .22, 10 if m.close else 3)
     Q = against(at, to)
@@ -723,9 +724,9 @@ def side_cab(m, v):
     roof_cap(m, c, q([(-1.500, 1.868), (-1.500, 1.898), (-1.930, 1.898), (-2.010, 1.880), (-2.020, 1.800), (-1.985, 1.785), (-1.930, 1.840), (-1.880, 1.866)]), [.004, .012, .05, .03, .012, .012, .04, .05])
     driver(m, c, (q.x(-.62), q.x(-1.55), q.z(.29)), (q.x(-1.43), q.z(.52)), (q.x(-.95), q.z(1.10)),
            (q([(-.49, .90), (-.56, 1.02), (-.70, 1.07), (-.78, 1.03), (-.75, .94), (-.80, .84), (-.74, .80)]), [.03, .04, .06, .03, .05, .04, .03]), .88)
+    x, z, y = q.x(-.70), q.z(1.42), c.wall(q.z(1.42))
+    mirror(m, (x + .10, y + .15, z), (-1, -.25, 0), .15, .25, [(x + .05, y - .012, z - .10), (x + .10, y + .08, z - .10), (x + .12, y + .15, z - .06), (x + .12, y + .15, z)])
     if m.near:
-        x, z, y = q.x(-.70), q.z(1.42), c.wall(q.z(1.42))
-        mirror(m, (x + .10, y + .15, z), (-1, -.25, 0), .15, .25, [(x + .05, y - .012, z - .10), (x + .10, y + .08, z - .10), (x + .12, y + .15, z - .06), (x + .12, y + .15, z)])
         m.add(tube("GRIP", "blackpaint", bent([(q.x(-1.952), y + .004, z + .13), (q.x(-2.02), y + .004, z + .11), (q.x(-2.04), y + .004, z - .13), (q.x(-1.975), y + .004, z - .16)], .04), .012, 12 if m.close else 7))
 
 
@@ -776,11 +777,11 @@ def small_cab(m, v):
     cab(m, v, c)
     driver(m, c, (q.x(-.52), q.x(-1.10), q.z(.40)), (q.x(-.93), q.z(.62)), (q.x(-.47), q.z(1.20)),
            (q([(-.06, .92), (-.10, 1.06), (-.24, 1.13), (-.33, 1.09), (-.30, 1.0), (-.34, .90), (-.30, .87)]), [.03, .04, .06, .03, .05, .04, .03]), .84)
+    yy = c.wall(q.z(1.4))
+    mirror(m, (q.x(-.08), yy + .16, q.z(1.42)), (-1, -.25, 0), .13, .24, [(q.x(-.12), yy - .012, q.z(1.30)), (q.x(-.06), yy + .10, q.z(1.30)), (q.x(-.05), yy + .16, q.z(1.34)), (q.x(-.05), yy + .16, q.z(1.42))])
     if m.near:
         y = c.wall(q.z(1.5)) - .05
         m.add(tube("GRIP", "blackpaint", bent([(q.x(-1.235), y, q.z(1.656)), (q.x(-1.335), y, q.z(1.62)), (q.x(-1.335), y, q.z(1.42)), (q.x(-1.235), y, q.z(1.382))], .05), .014, 12 if m.close else 7))
-        yy = c.wall(q.z(1.4))
-        mirror(m, (q.x(-.08), yy + .16, q.z(1.42)), (-1, -.25, 0), .13, .24, [(q.x(-.12), yy - .012, q.z(1.30)), (q.x(-.06), yy + .10, q.z(1.30)), (q.x(-.05), yy + .16, q.z(1.34)), (q.x(-.05), yy + .16, q.z(1.42))])
         visor = q([(-.40, 1.925), (-.130, 1.905), (-.125, 1.893), (-.30, 1.872), (-.40, 1.880)])
         m.add(side("SUN VISOR", "blackpaint", visor, c.y0 + .03, c.wall(q.z(1.9)) - .02, .004))
 
