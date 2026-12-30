@@ -200,8 +200,8 @@ def _fixed(m, word, path, z0, z1, deck=False, age=0, seed=0):
             panel.box(.027, n - .027, -.005, .005, lower, upper - .012, ("panel", "glass"))
             for right in (False, True):
                 for z in (lower + .09, upper - .11):
-                    x = n - .027 if right else .017
-                    panel.box(x, x + .010, -.012, .012, z - .022, z + .022, RAIL)
+                    x = n - .027 if right else .016
+                    panel.box(x, x + .011, -.012, .012, z - .022, z + .022, RAIL)
                     x = n - .064 if right else .027
                     for y in (-.012, .005):
                         panel.box(x, x + .037, y, y + .007, z - .022, z + .022, RAIL)

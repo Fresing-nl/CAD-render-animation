@@ -100,6 +100,38 @@ def _gate(m, h, a, b, y, word, depth):
     _hinges(m, x, y, angle, width, slot, timber)
 
 
+def _pier_hardware(m, h, start, end, y, left, right):
+    """British garden_wall in gb.py supplies two ajar sunrise leaves on brick piers."""
+    if end - start < .39:
+        return
+    keep = m.tag
+    m.tag = h.slot("plot") * STEP + WHAT["hinge"]
+    y += .215 / 2
+    for there, x, side in ((left, start - .02, -1), (right, end + .02, 1)):
+        if not there:
+            continue
+        angle = math.radians(24 + 20 * h.number(f"gate{side}"))
+        straps = Mesh(m.tag)
+        for z in (.16, .92):
+            # Plate on the pier's inner face and pin in the gap to the stile.
+            a, b = sorted((x - side * .02, x))
+            m.box(a, b, y - .021, y + .021, z - .048, z - .025, IRON)
+            m.lathe([(.009, z - .048), (.009, z + .036)], PIN, (x, y), 10)
+            straps.lathe([(.014, z - .025), (.014, z + .025)], IRON)
+            straps.box(-.005, .012, -.025, -.01, z - .018, z + .018, IRON)
+            straps.box(.012, .16, -.025, -.02, z - .014, z + .014, IRON)
+            for u in (.038, .132):
+                _bolt(straps, u, -.025, z)
+        straps.box(.55, .599, -.03, -.02, .44, .50, IRON)
+        if side > 0:
+            straps.box(.53, .636, -.04, -.03, .467, .48, PIN)
+            _bolt(straps, .564, -.04, .474)
+        else:
+            straps.box(.562, .582, -.046, -.03, .452, .466, IRON)
+        m.add(straps, (x, y, 0), (side * math.cos(angle), math.sin(angle)))
+    m.tag = keep
+
+
 def _wood(h):
     return ("frame", "timber white") if h.number("fence") < .6 else ("beam", "timber oak")
 
@@ -149,7 +181,10 @@ def front(house) -> Mesh | None:
     m.tag = house.slot("plot") * STEP + WHAT["fence"]
     for a, c in sorted(gaps) + [(x1, x1)]:
         if a - at > .3:
-            fn(m, house, at + (.02 if at > x0 else 0.0), a - (.02 if a < x1 else 0.0), y, at > x0, a < x1)
+            start, end = at + (.02 if at > x0 else 0.0), a - (.02 if a < x1 else 0.0)
+            fn(m, house, start, end, y, at > x0, a < x1)
+            if house.close and word == "garden wall":
+                _pier_hardware(m, house, start, end, y, at > x0, a < x1)
         at = max(at, c)
     if house.close and word in ("timber", "low wall", "wall", "iron", "mesh"):
         for a, c, clearance in walks:

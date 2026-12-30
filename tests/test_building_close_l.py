@@ -111,3 +111,22 @@ def test_close_preserves_input_and_does_not_wrap_the_party_wall():
     assert np.array_equal(d.mesh.V, other.mesh.V)
     assert np.array_equal(d.mesh.look, other.mesh.look)
     assert vertices(d.mesh, "wall")[:, 0].max() <= b.parts[0].outline[1][0] + 1e-6
+
+
+def test_british_garden_gate_has_both_pairs_of_pins():
+    b = G.make("detached", 3, "gb_thirties")
+    b.plot.update(front=4.25, fence="garden wall")
+    pins = vertices(D.draw(b, "close").mesh, "hinge")
+    for height in (.16, .92):
+        near = pins[np.abs(pins[:, 2] - height) < .06]
+        assert len(near) and np.ptp(near[:, 0]) > .9
+
+
+def test_rubble_fractures_slope_and_stay_inside_the_cell():
+    import random
+    from fresing_render.core.building_pieces.stone import _fieldstones
+
+    pieces = list(_fieldstones(.6, 1, .225, .45, .225, .45, 1, 3, random.Random(1)))
+    assert len(pieces) == 2
+    assert all(.6 <= x <= 1 and .225 < z < .45 for piece in pieces for x, z in piece)
+    assert abs(pieces[0][4][1] - pieces[0][5][1]) > .005
