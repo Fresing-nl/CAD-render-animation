@@ -352,7 +352,7 @@ def _cabin(p) -> list:
         inside = F.seat((x1 - 1.7, ym, z + .22), 0) + [PL.rbox("CRANE CONSOLE", "dark", (.6, .22, .8), (x1 - 1.45, ym + q, z + .62), .04, 1) for q in (-.45, .45)] + [PL.slab("CRANE SCREEN", "display", x1 - .75, x1 - .71, ym + q - .24, ym + q + .24, z + 1.35, z + 1.68, 0) for q in (-.95, .95)] + [PL.tube("CRANE SCREEN ARM", "dark", [(x1 - .73, ym + q, z + 1.36), (x1 - .76, ym + q, z + 1.22), (x1 - .95, ym + q * .72, z + 1.10), (x1 - 1.22, ym + q * .52, z + .98)], .02, 6) for q in (-.95, .95)] + [PL.tube("CRANE LEVER", "black", [(x1 - 1.35, ym + q, z + 1.0), (x1 - 1.3, ym + q, z + 1.25)], .025, 6) for q in (-.45, .45)]
         inside += [q.moved(t=(x0 + 1.75, ym + .75, z + .22), node=q.node) for q in person("STANDING", 1)]
         out += [q.moved(node=SLEW) for q in inside]
-    out += [_beam("CRANE CAB ARM", (x, s * .90 * R, p.floor + .1), (x, s * (.99 * R + 1.2), z), .3, .3) for x in (x0 + .5, x1 - 1.2)] + [_beam("CRANE CAB ARM", (x, s * .90 * R, p.floor + .2), (x, s * .99 * R + s * .2, z), .3, .3) for x in (x0 + .5, x1 - 1.2)]
+    out += [_beam("CRANE CAB ARM", (x, s * .87 * R, p.floor + .1), (x, s * (.99 * R + 1.2), z), .3, .3) for x in (x0 + .5, x1 - 1.2)] + [_beam("CRANE CAB ARM", (x, s * .87 * R, p.floor + .2), (x, s * .99 * R + s * .2, z), .22, .22) for x in (x0 + .5, x1 - 1.2)]
     yl = s * (.99 * R + .55)
     out += _walk((x0 - 1.9, x0 - .02, y0, y1), z + .1, holes=((x0 - 1.80, x0 - .95, yl - HATCH[0], yl + HATCH[0]),)) + _ladder((x0 - 1.70, yl, p.floor), (x0 - 1.70, yl, z + 1.1))
     return out

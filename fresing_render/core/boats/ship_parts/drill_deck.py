@@ -136,7 +136,7 @@ def _derrick(p, v, parts, lamps):
             parts += O.rails([(p.x - q - e, s * (q + e - .05), zz), (p.x + q + e, s * (q + e - .05), zz)], node="body")
         yl = .55 * half(tz) * (1 if tz == tf else -1)                   # the ladder comes up through an opening in it
         hole = (p.x - q - 1.0, p.x - q - .06, yl - O.HATCH[0], yl + O.HATCH[0])
-        parts += [PL.slab("DERRICK WALK", "gear", *c, zz - .1, zz, 0) for c in O.clear((p.x - q - e, p.x - q, -q - e, q + e), () if PL.plain() else (hole,))]
+        parts += [PL.slab("DERRICK WALK", "gear", *c, zz - .1, zz, 0) for c in O.clear((p.x - q - e, p.x - q, -q, q), () if PL.plain() else (hole,))]
         if not PL.plain():
             parts += [PL.slab("PLATFORM HATCH", "yellow", *c, zz - .12, zz + .08, 0) for c in O.clear((hole[0] - .05, hole[1] + .05, hole[2] - .05, hole[3] + .05), (hole,))]
         parts += O.rails([(p.x - q - e + .05, -q - e, zz), (p.x - q - e + .05, q + e, zz)], node="body")

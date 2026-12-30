@@ -388,7 +388,7 @@ def _side(v):
     del n
     d = E([0, off, FOOT])
     parts = [p.moved(t=d, node=p.node) for p in parts]
-    moves = {n: Move(tuple(E(m.at) + d), m.axis, m.how, m.lo, m.hi, m.on, m.free, m.title) for n, m in moves.items()}
+    moves = {n: replace(m, at=tuple(E(m.at) + d)) for n, m in moves.items()}
     lamps = [replace(m, at=tuple(E(m.at) + d)) for m in lamps]
     many = [(i, c, [(x, yy + off, z + FOOT, t) for x, yy, z, t in P]) for i, c, P in many]
     # the foot, and what carries the part that hangs over the water
