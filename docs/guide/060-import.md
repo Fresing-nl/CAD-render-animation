@@ -406,6 +406,8 @@ When it is done a second window lists the joints that work, what to buy and what
 shows the PDF, **Show in folder** the files: `… plate 1.3mf` (all pieces of one bed, laid out, with their names and
 colours), the folder `STL` (one file per piece) and `Gap test - print this first.3mf`.
 
+**Make** reads back the STL and 3MF files and checks every triangle. If a piece appears under **Did not pass the check: do not print these**, leave it out and try another scale.
+
 **Making it again.** The files go to a folder with the model's name. A new model takes the place of the last one only when
 all its files are written and checked. When you stop it, or the disk is full, the last one is still there, whole.
 
