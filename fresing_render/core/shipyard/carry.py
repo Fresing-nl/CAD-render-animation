@@ -28,7 +28,7 @@ def stack(b, boat, at, x, y, z0, lx, ly, node="body", mats=("precast", "old_timb
     """One block with a cap that fits her; False when she is not over it or there is no room for one."""
     f = over(boat, at)
     zs = [h for u in (-lx / 2, 0, lx / 2) for v in (-ly / 2, 0, ly / 2) if (h := f(x + u, y + v)) is not None]
-    if len(zs) < 5 or max(zs) - min(zs) > 1.1 * max(lx, ly):
+    if len(zs) < 5 or max(zs) - min(zs) > .6 * max(lx, ly):
         return False
     room = min(zs) - z0
     if room < least or room > max(1.9, 1.6 * ly):                                     # no room, or a tower under her flare

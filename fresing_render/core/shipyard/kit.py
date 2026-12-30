@@ -85,8 +85,8 @@ class Bench:
         self.controls[c.id] = c
         return c
 
-    def move(self, node, control, how="slide", axis=(0, 0, 1), at=(0, 0, 0), per=1.0, on="", table=()):
-        self.motions.append(Motion(node, control, how, axis, at, per, on, tuple(table)))
+    def move(self, node, control, how="slide", axis=(0, 0, 1), at=(0, 0, 0), per=1.0, on="", table=(), share=()):
+        self.motions.append(Motion(node, control, how, axis, at, per, on, tuple(table), tuple(share)))
 
     def rope(self, name, a, b, on_a="", on_b="", r=.008, mat="rope_wire", long=0.0):
         """Between two parts, straight; with ``long`` it is a hose or slack line of that length that hangs between them."""
@@ -524,7 +524,7 @@ def block_stack(lx, ly, h, mats=("precast", "old_timber")):
     if big:                                                                         # driven wedges in pairs, dogs that hold the baulks, lifting eyes, a number
         for x in (-lx * .30, 0, lx * .30):
             for q in (1, -1):
-                o = [(ly * .56, 0), (-ly * .40, 0), (-ly * .40, .018), (ly * .56, .092)]
+                o = [(ly * .56, 0), (-ly * .40, 0), (-ly * .40, .0242), (ly * .56, .0982)]          # the pair's slopes lie on each other
                 out.append(plate("OAK WEDGE", "oak", o if q > 0 else [(-y, wedge - z) for y, z in o], FRONT, x - lx * .11, x + lx * .11).moved(t=(0, 0, f)))
         for s in (1, -1):
             for x in (-lx * .22, lx * .26):

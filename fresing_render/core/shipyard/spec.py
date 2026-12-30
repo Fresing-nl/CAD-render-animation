@@ -84,14 +84,15 @@ class Motion:
     per: float = 1.0
     on: str = ""
     table: tuple = ()
+    share: tuple = ()                       # (another control, ((value, share), …)): how much of it counts – what stands on the barge goes up and down with it
 
     def amount(self, v: float) -> float:
         if self.table:
             return float(np.interp(v, [p[0] for p in self.table], [p[1] for p in self.table]))
         return self.per * v
 
-    def matrix(self, v: float) -> np.ndarray:
-        a, k = self.amount(v), np.asarray(self.axis, float)
+    def matrix(self, v: float, share: float = 1.0) -> np.ndarray:
+        a, k = self.amount(v) * share, np.asarray(self.axis, float)
         k = k / np.linalg.norm(k)
         M = np.eye(4)
         if self.how == "slide":
@@ -177,7 +178,7 @@ class Model:
         """{node: 4 x 4} of every part at these numbers; a part that is not named stands still."""
         v, out = self.values(values), {"": np.eye(4), "body": np.eye(4), "ground": np.eye(4)}
         for m in self.motions:                                                     # in order: what is ridden on comes first
-            out[m.node] = (out[m.node] if m.node in out else out[m.on]) @ m.matrix(v[m.control])
+            out[m.node] = (out[m.node] if m.node in out else out[m.on]) @ m.matrix(v[m.control], float(np.interp(v[m.share[0]], [p[0] for p in m.share[1]], [p[1] for p in m.share[1]])) if m.share else 1.0)
         for _i, node, _m in self.places:
             out.setdefault(node, np.eye(4))
         return out

@@ -22,6 +22,8 @@ def ship_lift(b, boat, s):
     keel = boat.keel[0]
     L = round(max(keel.length + 3, .80 * boat.length), 0)
     B = round(boat.wide * 1.10 + 2.0, 1)
+    xs_ = min(-L / 2 - 1.0 - (keel.x0 + keel.x1) / 2, -.8 - boat.x1)                # her stem stays clear of the shore when she goes down
+    L = max(L, math.ceil(-xs_ - keel.x0 + .4))
     need = W * 1.35 + L * B * .28                                                   # her, the uneven load, the platform's own weight
     pairs = int(s["pairs"] or 0)
     if not pairs:
@@ -36,18 +38,17 @@ def ship_lift(b, boat, s):
     hp, zr = .9 + 1.1 * k, .14
     t, zk = cradle_high(k)
     zk += zr
-    at = np.array([mid - (keel.x0 + keel.x1) / 2, 0.0, zk - boat.bottom])
+    at = np.array([xs_, 0.0, zk - boat.bottom])
     deep = boat.draught + zk + .5                                                   # the platform's deck so far under water
     pier = 3.6 + 2.2 * k
-    yh = B / 2 + 1.0 + .5 * k                                                       # the hoists' ropes
+    Rs = .20 + .12 * k                                                              # the hoists' rope wheels; four falls side by side, 2 Rs apart
+    yf = B / 2 + .25                                                                # the first of them, where the rope ends
+    yh = B / 2 + 1.0 + .8 * k
     # the platform
-    main = b.piece("lift main beam", lambda: [S.beam("MAIN BEAM", "dock_side", (0, -yh - .5, -hp / 2 - .22), (0, yh + .5, -hp / 2 - .22), hp, .42 + .2 * k, ribs=1.6),
-                                             *(S.box("SHEAVE BOX", "dock_side", (.5 + .2 * k, .9, .7 + .3 * k), (0, q * (yh + .1), -.22 - .1), .03) for q in (1, -1))])
-    sh = b.piece("lift sheaves", lambda: S.tackle(.26 + .20 * k, 3 if cap < 300 else 4, "grey"))
+    zl = -.22 + Rs + .10                                                            # the lower wheels, on the girders' ends
+    main = b.piece("lift main beam", lambda: [S.beam("MAIN BEAM", "dock_side", (0, -yf - 6 * Rs - .06, -hp / 2 - .22), (0, yf + 6 * Rs + .06, -hp / 2 - .22), hp, .42 + .2 * k, ribs=1.6), *lower_wheels(yf, Rs, zl, k)])
     for x in X:
         b.put(main, (x, 0, 0), 0, "platform")
-        for q in (1, -1):
-            b.put(sh, (x, q * yh, .28), 0, "platform")
     for y in (*gauge, -B / 2 + .3, B / 2 - .3):
         b.add(S.beam("LONG BEAM", "dock_side", (mid - L / 2, y, -.45), (mid + L / 2, y, -.45), .55, .3), node="platform")
     lay = sorted({-B / 2, *(g + d for g in gauge for d in (-.32, .32)), B / 2})
@@ -60,13 +61,15 @@ def ship_lift(b, boat, s):
             b.put(q, (mid - L / 2 + (i + .5) * L / n, (a + e) / 2, 0), 0, "platform")
     for g in gauge:
         b.add(S.on("RAIL BEAM", "dock_side", mid - L / 2, mid + L / 2, g - .30, g + .30, -.20, .0), node="platform")
-        S.rails(b, (mid - L / 2, g, 0), (mid + L / 2, g, 0), zr, "platform")
+        S.rails(b, (mid - L / 2, g, 0), (mid + L / 2 - .17, g, 0), zr, "platform")
     b.add(S.handrail([(mid - L / 2 + .1, -B / 2 + .15, 0), (mid - L / 2 + .1, B / 2 - .15, 0)], mat="yellow", foot=0), node="platform")
     # the piers with their hoists
     y0 = yh + .75
     r = .30 + .30 * k
     zt = wet - deep - hp - 3
-    pierk = b.piece("hoist", lambda: hoist(r, yh - y0 - pier * .42, cap))
+    zu = S.winch_high(r) + r * 1.10 - Rs                                            # the upper wheels: the rope runs level from the last to the drum
+    pierk = b.piece("hoist", lambda: hoist(r, y0 + pier * .42, yf, Rs, zu, y0, k))
+    upper = b.piece("hoist wheel", lambda: [p.moved(S.rotation((0, 0, 1), 90)) for p in S.sheave(Rs, .09, "grey")])
     for q in (1, -1):
         ya, ye = sorted((q * y0, q * (y0 + pier)))
         if b.ground:
@@ -82,10 +85,15 @@ def ship_lift(b, boat, s):
         for i, x in enumerate(X):
             y = q * (y0 + pier * .42)
             b.put(pierk, (x, y, 0), 0, "ground", flip=q < 0)
-            b.put(b.piece("hoist drum", lambda: [p.moved(S.rotation((0, 0, 1), 90)) for p in S.drum(r, 1.2 + .8 * k, .03 + .02 * k, "blue")]), (x, y, S.winch_high(r)), 0, f"hoist {i + 1}{'ps'[q < 0]}")
-            for j, d in enumerate((-.3, -.1, .1, .3)):
-                b.rope("lift rope", (x + d * (.8 + .5 * k), q * (yh + .02), .95 + .2 * k), (x + d * (.8 + .5 * k), q * (yh + .02), .28), "", "platform", .014 + .012 * k)
-            b.move(f"hoist {i + 1}{'ps'[q < 0]}", "platform", "turn", (1, 0, 0), (x, y, S.winch_high(r)), q * math.degrees(1 / r) * 3)
+            b.put(b.piece("hoist drum", lambda: [p.moved(S.rotation((0, 0, 1), 90)) for p in S.drum(r, 1.2 + r, .024 + .020 * k, "blue")]), (x, y, S.winch_high(r)), 0, f"hoist {i + 1}{'ps'[q < 0]}")
+            for j in range(4):                                                      # dead end, down and up, down and up, over the last wheel to the drum
+                yy = q * (yf + 2 * Rs * j)
+                b.rope("lift rope", (x, yy, zu), (x, yy, zl), "", "platform", .012 + .010 * k)
+            nm = f"{i + 1}{'ps'[q < 0]}"
+            for f, yw in ((2, yf + 3 * Rs), (4, yf + 7 * Rs)):                      # they turn as fast as the rope runs over them
+                b.put(upper, (x, q * yw, zu), 0, f"wheel {f} {nm}")
+                b.move(f"wheel {f} {nm}", "platform", "turn", (1, 0, 0), (x, q * yw, zu), q * math.degrees(f / Rs))
+            b.move(f"hoist {nm}", "platform", "turn", (1, 0, 0), (x, y, S.winch_high(r)), q * math.degrees(4 / (r * 1.05)))
         b.put(b.piece("lamp post", S.lamp_post), (mid - L / 2 - 1, q * (y0 + pier - .7), 0), 0, "ground")
     b.put(b.piece("control house", lambda: S.house(3.2, 5.0, 2.8, "white", windows=2)), (3.6, -(y0 + pier * .5), 0), 0, "ground")
     # her cradles, and the yard they roll into
@@ -94,66 +102,95 @@ def ship_lift(b, boat, s):
     blocks = 0
     Xc = C.spread(keel.x0 + 1.4 + at[0], keel.x1 - 1.4 + at[0], keel.length / nc, nc)[:nc]
     for x in Xc:
-        blocks += bogies(b, boat, at, x, zr, gauge, half, "cradle", k)[2]
+        blocks += bogies(b, boat, at, x, zr, gauge, half, "cradle", k, roll=[("cradle", 1)])[2]
     haul = L + 6 + boat.length * .1
     nf = int(s["field"])                                                            # berths beside the way ashore: she goes on sideways
     pitch_y = round(boat.wide + 7 + 3 * k, 1)
     lanes = [q * pitch_y * (i // 2 + 1) for i in range(nf) for q in ((1, -1)[i % 2],)]
+    free = [y for y in lanes if y > 0]                                              # ships stand in the others: nothing passes them
+    w_ = (1.0 + .7 * k) * 1.5 + .16                                                 # the carriers' bed; its pit is a hand wider
+    dp, half_ = .50 + .16 * k, half + .25
+    ya, ye = min([*lanes, 0]) - half_ - .4, max([*lanes, 0]) + half_ + .4
+    yc = -half_ - .4 if len(free) < len(lanes) else ya                                # up to here the pits lie open; further on under covers
+    pits = [(x + haul - w_ / 2 - .05, x + haul + w_ / 2 + .05) for x in sorted(Xc)] if nf else []
     if b.ground:
         x1, y1 = haul + 14, y0 + pier + 30
         if nf:
             x1, y1 = haul + boat.length * .5 + 20, max(y1, max(lanes) + pitch_y * .5 + 18)
-        b.add(S.land([(-.0, -y1), (x1, -y1), (x1, y1), (0, y1)], bottom=wet - 6), node="ground")
+        b.add(S.land([(-.0, -y1), (x1, -y1), (x1, y1), (0, y1)], [[(u, ya), (v, ya), (v, ye), (u, ye)] for u, v in pits], bottom=wet - 6), node="ground")
         S.quay_wall(b, 0, -y1, -(y0 + pier), wet, step=8, deep=5)
         S.quay_wall(b, 0, y0 + pier, y1, wet, step=8, deep=5)
         b.add(S.on("LIFT SILL", "precast", -.35, .5, -y0, y0, -1.4, .01), node="ground")
+        ends = [.35, *(v for pit in pits for v in pit), x1 - 4]
         for g in gauge:
             for d in (-.35, .35):
-                b.add(S.on("RAIL SLOT", "dark", .5, x1 - 4, *sorted((g + d * .3, g + d * .42)), 0, .006), node="ground")
-            S.rails(b, (0, g, .0), (x1 - 4, g, .0), zr, pad=0)
+                b.add([S.on("RAIL SLOT", "dark", u, v, *sorted((g + d * .3, g + d * .42)), 0, .006) for u, v in zip(ends[::2], ends[1::2])], node="ground")
+            for u, v in zip(ends[::2], ends[1::2]):
+                S.rails(b, (u, g, .0), (v, g, .0), zr, pad=0)
+        # a nose under every rail bridges the gap to the platform; it swings aside on its pin before the platform goes down
+        for i, g in enumerate(gauge):
+            nn, way = f"nose {i + 1}", 1 if g >= 0 else -1
+            b.add(S.box("NOSE BEAM", "yellow", (1.46, .24, .070), (-.41, g, .047), .006), S.box("NOSE RAIL", "rail_top", (1.48, .072, .058), (-.41, g, .111), .004), S.disc("NOSE PIN", "steel", (.12, g, .046), .07, .096, n=20), S.box("NOSE GRIP", "red", (.16, .02, .05), (-.80, g + way * .13, .05), .004), node=nn)
+            b.add(S.disc("NOSE SEAT", "steel", (.12, g, .011), .17, .003, n=28), S.box("NOSE STOP", "red", (.06, .10, .12), (.40, g + way * .55, .06), .008), node="ground")
+            b.move(nn, "platform", "turn", (0, 0, 1), (.12, g, 0), table=((-(deep - wet), -90 * way), (-.5, -90 * way), (0, 0)))
     b.control("platform", "Platform", -(deep - wet), 0.0, 0.0, "m", .004)
     b.control("cradle", "Cradles ashore", 0, haul, 0.0, "m", .10)
     if nf:
-        b.control("aside", "Aside to a berth", min(lanes) if nf > 1 else 0.0, max(lanes), 0.0, "m", .08)
-        e = .5 + .35 * k
-        for x in Xc:                                                                # a pair of rails across under every cradle; its bogies turn on the crossings
-            for d in (-e, e):
-                ya, ye = min([*lanes, 0]) - half - 1, max(lanes) + half + 1
-                b.add([S.on("CROSS SLOT", "dark", x + haul + d + g_ - .03, x + haul + d + g_ + .03, ya, ye, 0, .007) for g_ in (-.09, .09)], S.on("CROSS RAIL", "rail_top", x + haul + d - .05, x + haul + d + .05, ya, ye, 0, .010), node="ground")
-            for y in (*lanes, 0.0):
-                for g in gauge:
-                    b.small("turn plate", lambda: [S.disc("TURN PLATE", "rust", (0, 0, .006), .62, .012, "z", 28), S.disc("TURN PIN", "rail_top", (0, 0, .014), .12, .01, "z", 16)], (x + haul, y + g, 0))
+        b.control("aside", "Aside to a berth", 0.0, max(free), 0.0, "m", .08)
+        Rc = .15 + .04 * k
+        zc = -dp + .10 + Rc
+        carr = b.piece("carrier", lambda: carrier(w_, half_, gauge, zr, zc, Rc, k))
+        cwheel = b.piece("carrier wheel", lambda: [p.moved(S.rotation((0, 0, 1), 90)) for p in S.rail_wheel(Rc, .09)])
+        cy = C.spread(-half_ + .6, half_ - .6, 2.4)
+        for u, v in pits:                                                           # a carrier in a pit takes each cradle sideways, wheels and all
+            x = (u + v) / 2
+            b.add(S.on("PIT FLOOR", "concrete", u, v, ya, ye, -dp - .3, -dp), [S.on("PIT EDGE", "steel", e_ - .06, e_ + .06, ya, ye, -.03, .003) for e_ in (u - .06, v + .06)], [S.on("PIT RAIL", "rail_top", x + e_ * w_ * .36 - .035, x + e_ * w_ * .36 + .035, ya, ye, -dp, -dp + .10) for e_ in (1, -1)], node="ground")
+            if yc > ya:
+                n_ = max(1, round((yc - ya) / 2.0))
+                cov = b.piece("pit cover", lambda: [S.box("PIT COVER", "rust", (v - u - .01, (yc - ya) / n_ - .015, .03), (0, 0, -.015)), *(S.box("COVER RIB", "rust", (v - u - .10, .02, .10), (0, e_ * (yc - ya) / n_ * .3, -.08)) for e_ in (1, -1)), S.box("LIFT SLOT", "dark", (.14, .04, .003), (0, 0, .001))])
+                for m_ in range(n_):
+                    b.put(cov, (x, ya + (m_ + .5) * (yc - ya) / n_, 0), 0, "ground")
+            b.put(carr, (x, 0, 0), 0, "carrier")
+            for y in cy:
+                for e_ in (1, -1):
+                    b.put(cwheel, (x + e_ * w_ * .36, y, zc), 0, f"carrier axle {y:.2f}")
+        b.move("carrier", "aside", axis=(0, 1, 0))
+        for y in cy:
+            b.move(f"carrier axle {y:.2f}", "aside", "turn", (-1, 0, 0), (0, y, zc), math.degrees(1 / Rc), "carrier")
+        off = (Xc[1] - Xc[0]) / 2                                                    # a parked ship stands clear of the pits
         for i, y in enumerate(sorted(lanes)):
-            for g in gauge:                                                         # and rails along the berths
-                b.add(S.on("BERTH RAIL", "rail_top", haul + Xc[0] - 3, haul + Xc[-1] + 6, y + g - .05, y + g + .05, 0, .010), [S.on("RAIL SLOT", "dark", haul + Xc[0] - 3, haul + Xc[-1] + 6, y + g + d - .03, y + g + d + .03, 0, .007) for d in (-.09, .09)], node="ground")
+            ends = [haul + min(Xc) - 3, *(v for pit in pits for v in pit), haul + max(Xc) + off + 4]
+            for g in gauge:                                                         # rails along the berths, up to every pit
+                for u, v in zip(ends[::2], ends[1::2]):
+                    S.rails(b, (u, y + g, .0), (v, y + g, .0), zr, pad=0)
             M = np.eye(4)
-            M[:3, 3] = (at[0] + haul, y, at[2])
-            if i % 2 == 0:                                                          # another ship stands there on her own cradles
+            M[:3, 3] = (at[0] + haul + off, y, at[2])
+            if y < 0:                                                               # another ship stands there on her own cradles
                 b.berths.append(M)
                 for x in Xc:
                     F2 = np.eye(4)
-                    F2[:3, 3] = (haul, y, 0)
+                    F2[:3, 3] = (haul + off, y, 0)
                     with b.tilted(F2):
                         bogies(b, boat, at, x, zr, gauge, half, "ground", k)
             if not S.light():
-                b.add(D.text(f"BERTH {i + 1}", 1.6, (haul + Xc[-1] + 9, y, .006), (0, 0, 1), (1, 0, 0), "yellow"), node="ground")
-                D.workplace(b, haul + Xc[0], haul + Xc[-1], y - half - 2.0, 1, high=min(8.0, max(2, zk + (boat.top - boat.bottom) * .5)) if i % 2 == 0 else 0, every=17, seed=i)
+                b.add(D.text(f"BERTH {i + 1}", 1.6, (haul + Xc[-1] + off + 6, y, .006), (0, 0, 1), (1, 0, 0), "yellow"), node="ground")
+                if y < 0:
+                    D.workplace(b, haul + Xc[0], haul + Xc[-1], y - half - 2.0, 1, high=min(8.0, max(2, zk + (boat.top - boat.bottom) * .5)), every=17, seed=i)
     b.move("platform", "platform")
     b.move("cradle", "platform")
     b.move("cradle", "cradle", axis=(1, 0, 0))
     if nf:
         b.move("cradle", "aside", axis=(0, 1, 0))
         b.notes.append("Roll her all the way ashore before she goes aside.")
-    b.motions.sort(key=lambda m: m.node.startswith("hoist"))
+    b.motions.sort(key=lambda m: m.node not in ("cradle", "platform", "carrier"))       # what others ride on moves first
     if not S.light():
         for i, x in enumerate(X):
             for q in (1, -1):
                 y = q * (y0 + pier * .42)
                 b.add(D.text(f"{i + 1}{'PS'[q < 0]}", .34 + .2 * k, (x, q * (y0 + pier - .62), .008), (0, 0, 1), (0, q, 0)), node="ground")
-                b.small("hoist box", lambda: [*S.cabinet(.55, .35, 1.25, "grey"), S.tube("HOIST CABLE", "black", [(0, -.18, .3), (.1, -.5, .05), (.3, -.9, .03), (.4, -1.2, .3)], .022, 7, spline=4)], (x + pitch * .36, q * (y0 + pier - .55), 0), 0 if q > 0 else 180)
-                b.small("load cell", lambda: [S.disc("LOAD CELL", "yellow", (0, 0, 0), .10, .22, "z", 16), S.tube("CELL CABLE", "black", [(0, 0, .05), (.2, 0, .1), (.4, 0, -.1)], .008, 5)], (x + .3, q * (yh + .02), .80 + .2 * k))
+                b.small("hoist box", lambda: [*S.cabinet(.55, .35, 1.25, "grey"), S.tube("HOIST CABLE", "black", [(0, -.18, .3), (.1, -.5, .05), (.2, -.75, .025), (-pitch * .1, -.8, .025)], .022, 7, spline=4)], (x + pitch * .36, q * (y0 + pier - .55), 0), 0 if q > 0 else 180)
             if i % 2:
-                b.add(S.box("CAPACITY PLATE", "white", (.9, .02, .36), (x, -yh - .52, -hp / 2 - .2)), D.text(f"{cap} T", .24, (x, -yh - .535, -hp / 2 - .2), (0, -1, 0), mat="black"), node="platform")
+                b.add(S.box("CAPACITY PLATE", "white", (.9, .02, .36), (x, -yf - 6 * Rs - .07, -hp / 2 - .2)), D.text(f"{cap} T", .24, (x, -yf - 6 * Rs - .085, -hp / 2 - .2), (0, -1, 0), mat="black"), node="platform")
         for q in (1, -1):
             D.run_tray(b, (mid - L / 2, q * (y0 + pier - .28), 0), (-.6, q * (y0 + pier - .28), 0))
             b.put(b.piece("lifebuoy", D.lifebuoy), (mid - L * .2, q * (y0 + pier - .5), 0), 90 * q, "ground")
@@ -163,7 +200,7 @@ def ship_lift(b, boat, s):
         b.person("PANEL", (1.3, -(y0 + pier * .5), 0), 0, look=2)
         b.person("STANDING", (mid + L * .2, y0 + pier * .85, 0), -90, outfit="OFFSHORE", look=0)
         b.person("POINTING", (1.4, half + 2.0, 0), 180, look=1)
-        b.person("KNEELING", (Xc[-2] + 1.6, half + .3, 0), -90, "platform", look=3)
+        b.person("KNEELING", (1.9, -half - 1.2, 0), 140, look=3)
         D.clutter(b, [("mast", 9, y0 + pier + 9, 180), ("mast", 9, -y0 - pier - 9, 0), ("fire", 1.6, y0 + pier + 1, 180), ("skip", 8, -y0 - pier - 3, 90), ("wire", 2.2, y0 + 1, 0), ("timber", 4.4, y0 + 1.4, 10), ("puddle2", 7, half + 3, 30), ("oil", 3, -2, 0), ("weeds2", 5, -half - 4, 0), ("barrier", .9, y0 + pier + 3.4, 0), ("barrier", .9, -y0 - pier - 3.0, 0)])
         b.small("lift sign", lambda: D.sign([f"SHIP LIFT  {round(2 * pairs * cap / 100) * 100:,} T".replace(",", " "), "KEEP OFF THE PLATFORM"], 4.4, 1.1, "blue", "white", 2.6, .42), (.9, -y0 - pier - 7.5, 0))
     b.rest = Rest(tuple(at), 0.0, "cradle")
@@ -172,16 +209,54 @@ def ship_lift(b, boat, s):
     b.facts.update(transfer_berths=nf, platform=(float(L), B), hoists=2 * pairs, hoist=cap, lifts=round(2 * pairs * cap - L * B * .28), cradles=len(Xc), blocks=blocks, rails=len(gauge), depth=round(deep, 1), pitch=round(pitch, 1))
 
 
-def hoist(r, yr, cap):
-    """One hoist on the pier, its drum along x; the ropes go over a head at y = ``yr`` down to the platform."""
-    w = 1.2 + r
+def lower_wheels(yf, Rs, z, k):
+    """Two rope wheels on each end of a platform girder, between cheeks welded to its top."""
+    out = []
+    for q in (1, -1):
+        for j in (1, 5):
+            y = q * (yf + j * Rs)
+            out += [p.moved(S.rotation((0, 0, 1), 90), (0, y, z)) for p in S.sheave(Rs, .09, "grey")]
+            out += [S.disc("LOWER PIN", "steel", (0, y, z), Rs * .20, .34, "x", 18)] + [S.tube("ROPE BEND", "rope_wire", [(0, y - Rs * math.cos(a), z - Rs * math.sin(a)) for a in np.linspace(0, math.pi, 13)], .012 + .010 * k, 6)]
+        a, e = sorted((q * (yf - Rs * .15), q * (yf + 6 * Rs + .02)))
+        for d in (1, -1):
+            out += [S.sheet("LOWER CHEEK", "dock_side", [(d * .13, a, -.23), (d * .13, e, -.23), (d * .13, e - Rs * .45, z + Rs * .5), (d * .13, a + Rs * .45, z + Rs * .5)], .03)]
+            out += [S.box("KEEPER", "steel", (.012, Rs * .7, .05), (d * .152, q * (yf + j * Rs), z + Rs * .26)) for j in (1, 5)]
+        out += [S.box("CHEEK TIE", "dock_side", (.24, .04, Rs * .7), (0, q * (yf + 3 * Rs), z - Rs * .55), .004)]
+    return out
+
+
+def hoist(r, yd, yf, Rs, zu, y0, k):
+    """One hoist on the pier, its drum along x at the piece's middle. A head of two cheeks reaches out over the platform's side: the rope's dead end with its load
+    cell, a wheel that turns it round and one that leads it level to the drum."""
+    w, e, rr = 1.2 + r, .15, .012 + .010 * k
+    Y_ = lambda y: y - yd                                                           # noqa: E731
     out = [q.moved(S.rotation((0, 0, 1), 90)) for q in S.winch_frame(r, w, "blue")]
-    z = .95 + r * .6
-    out += [S.bar("HEAD BEAM", "blue", (d * w * .55, r * 1.3, .45), (d * w * .55, yr - .25, z), .12, .34) for d in (1, -1)]
-    out += [S.bar("HEAD FOOT", "blue", (d * w * .55, yr + .75, 0), (d * w * .55, yr + .15, z - .05), .14, .24) for d in (1, -1)]
-    out += [S.sheave(.22 + r * .35, .09, "grey")[0].moved(S.rotation((0, 0, 1), 90), (d * w * .5, yr, z + .05)) for d in (-.75, -.25, .25, .75)] + [S.rod("HEAD PIN", "steel", (-w * .62, yr, z + .05), (w * .62, yr, z + .05), .05, 12)]
-    out += [S.rod("ROPE", "rope_wire", (d * w * .4, 0, S.winch_high(r) + r), (d * w * .4, yr, z + .27 + r * .35), .02, 6) for d in (-.5, .5)]
-    out += [S.box("ROPE GUARD", "yellow", (w * 1.25, .04, .55), (0, r * 2.0 + .45, .45), .01), S.box("CAP PLATE", "white", (.02, .5, .22), (-w * .62 - .1, 0, r * 1.2), .004)] + S.flange_plate("BED PLATE", "grey", (0, 0, 0), w * 1.5, r * 4.2, .05, r=.03)
+    yi, yo = Y_(yf) - .22, Y_(yf + 7 * Rs) + Rs * .9                                 # the head's two ends
+    foot = max(yo, Y_(y0) + .75)
+    for d in (1, -1):
+        out += [S.sheet("HEAD CHEEK", "blue", [(d * e, yi, zu - .12), (d * e, yi, zu + .14), (d * e, yo, zu + Rs * .55), (d * e, yo, zu - Rs * .8), (d * e, Y_(y0) + .1, zu - Rs * .9)], .03),
+                S.bar("HEAD POST", "blue", (d * (e + .055), Y_(y0) + .32, .04), (d * (e + .055), Y_(y0) + .32, zu + Rs * .3), .16, .08), S.bar("HEAD STAY", "blue", (d * (e + .055), foot + .10, .05), (d * (e + .055), yo - .06, zu - Rs * .1), .14, .08),
+                S.box("HEAD BASE", "blue", (.30, foot - Y_(y0) + .14, .04), (d * (e + .10), (foot + Y_(y0) + .32) / 2 - .02, .02), .004), S.join(S.hexes("BASE BOLT", [(d * (e + .19), y, .04) for y in (Y_(y0) + .20, foot + .12)], (0, 0, 1), .028, .03), "BASE BOLTS")]
+        out += [S.box("KEEPER", "steel", (.012, Rs * .7, .05), (d * (e + .021), Y_(yf + j * Rs), zu + Rs * .26)) for j in (3, 7)]
+    out += [S.disc("HEAD PIN", "steel", (0, Y_(yf + j * Rs), zu), Rs * .14, 2 * e + .10, "x", 18) for j in (3, 7)]
+    out += [S.disc("LOAD CELL", "yellow", (0, Y_(yf), zu), .055, 2 * e + .12, "x", 20), S.revolve("ROPE SOCKET", "steel", [(0, -.26), (rr * 1.5, -.26), (rr * 2.6, -.05), (rr * 2.6, .0), (0, .0)], 18, "z").moved(t=(0, Y_(yf), zu)),
+            S.tube("CELL CABLE", "black", [(e + .055, Y_(yf), zu), (e + .06, Y_(yf) + .06, zu + .09), (e + .028, Y_(yf) + .3, zu + .10), (e + .028, yo - .2, zu + Rs * .42)], .008, 5, spline=3)]
+    out += [S.tube("ROPE BEND", "rope_wire", [(0, Y_(yf + 3 * Rs) - Rs * math.cos(a), zu + Rs * math.sin(a)) for a in np.linspace(0, math.pi, 13)], rr, 6),
+            S.tube("ROPE BEND", "rope_wire", [*((0, Y_(yf + 7 * Rs) - Rs * math.cos(a), zu + Rs * math.sin(a)) for a in np.linspace(0, math.pi / 2, 8)), (0, 0, zu + Rs)], rr, 6)]
+    out += [S.box("HEAD COVER", "blue", (2 * e + .05, Rs * 1.5, .02), (0, Y_(yf + 7 * Rs), zu + Rs + .10), .004)] + [S.bar("COVER LEG", "blue", (d * (e + .02), Y_(yf + 7 * Rs) + f * Rs * .5, zu + Rs * .3), (d * (e + .02), Y_(yf + 7 * Rs) + f * Rs * .5, zu + Rs + .10), .05, .012) for d in (1, -1) for f in (1, -1)]
+    out += S.flange_plate("BED PLATE", "grey", (0, 0, 0), w * 1.5, r * 4.2, .05, r=.03)
+    return out
+
+
+def carrier(w, half, gauge, zr, zc, R, k):
+    """A low bed that takes one cradle across: rails on its deck level with the yard's, two long side boxes on wheels in the pit."""
+    top = zc + R + .03
+    out = [S.box("CARRIER DECK", "orange", (w, 2 * half, .04), (0, 0, -.02), .006)]
+    out += [S.box("CARRIER SIDE", "orange", (.05, 2 * half, -.04 - zc + R * .5), (q * (w * .36 + f * .085), 0, (-.04 + zc - R * .5) / 2), .008) for q in (1, -1) for f in (1, -1)]
+    out += [S.box("CARRIER CROSS", "orange", (w * .72 - .22, .10, max(.05, -.04 - top)), (0, y, (-.04 + top) / 2), .006) for y in np.linspace(-half + .3, half - .3, max(3, round(half)))]
+    for g in gauge:
+        out += [S.box("CARRIER RAIL", "rail_top", (w, .072, zr), (0, g, zr / 2), .004), *(S.box("RAIL CLIP", "steel", (.10, .07, .03), (x, g + q * .07, .015)) for x in (-w * .35, 0, w * .35) for q in (1, -1))]
+    out += [S.box("CARRIER END", "yellow", (w, .04, .16), (0, q * (half + .02), -.10), .006) for q in (1, -1)] + [S.box("END BUFFER", "black", (.18, .06, .12), (x, q * (half + .07), -.10), .02) for x in (-w * .3, w * .3) for q in (1, -1)]
     return out
 
 

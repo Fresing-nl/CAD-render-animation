@@ -81,6 +81,11 @@ class Boat:
         got = self.low(x, y)
         return none if got is None else got[0]
 
+    def ahead(self, z, y=0.0):
+        """How far forward her stem stands at this height (from ahead of her), or her whole length."""
+        p, _n, _i, _d = self._bvh.ray_cast(Vector((self.x1 + 1.0, y, z)), Vector((-1, 0, 0)))
+        return self.x1 if p is None else p[0]
+
     def section(self, x, n=61):
         """[(y, z)] of her underside from starboard to port, up to her widest places."""
         ys = np.linspace(self.y0 + 1e-3 * self.beam, self.y1 - 1e-3 * self.beam, n)
