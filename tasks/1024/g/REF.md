@@ -1,0 +1,140 @@
+# 1024g · Railway bridges and tunnels beside the real ones
+
+## What cannot work as drawn
+
+Detached `claude/determined-brown-3yiers` at `a047d7872`, for 0904i. O = opened (picture, document or source), W = worked out from it, S = search only, G = guess for drawing. Dimensions below the rail top are positive depths. B = `fresing_render/core/rail_bridge_shapes.py`, R = `rail_works.py` in the same folder. Measurements, no test run.
+
+1. **Two trusses occupy the same steel at a pier.** W · Straight, level 120 m truss, span 60, clear ground well below. R378–396 puts the pier at 60. B51–54 leaves 20 mm either side, but B445–460,557 extends each bottom chord 250 mm past its node. At either truss face the two chords coincide from 59.770 to 60.230 m, **460 mm**. End floor beam flanges (340 wide along track, B463–465) also overlap by **300 mm**. Start from two bearing axes, draw the end steel inwards from the joint, keep a free gap through the full section.
+2. **The load stops above the shoes.** W · Same span, B171–183,226–227,446–464,550–579. Let the top of the bearing be zero. Lower node +420 mm. The end floor beam bottom is +100 (1,350 − 1,250). Even that beam misses the shoe in plan at the pier (ends 190 mm from centre, top plate starts at 190). At ground step 0.5 m, steel length 59.375 m gives a chord width parameter of 456.73 mm. Chord bottom +191.6 (section up points sideways), side gusset bottom +164.2. No end stool carries the chord down. Draw an end diaphragm with a full-width sole plate on each shoe. Check the end seats too.
+3. **Road clearance can read 24 mm too large.** W · Level plate girder, road at midspan. R163–174,399–406 uses the bottom flange. B307–308 adds a 24 mm thick plate centred 12 mm below it over 22–78% of beam length. Where the calculated air is exactly 4.700 m the drawing gives **4.676 m**. Take the lowest local steel including covers.
+
+4. **Open deck timbers cut into their supports.** W · B369–391, R156–162,263. Set 54E1 rail (159 mm), timber girder. Beam top −429, nominal tie bottom −445 (−159 −10 −18 −260 +2), **16 mm inside** the flange, away from bevels. On the truss, stringer top −439 (B477–480), **6 mm** inside, with 16 at floor beams where a tie crosses one. Tie top −189 leaves 2 mm to the seat plate at −187. Either detail a real housing in the timber or stack from one seat datum.
+5. **The requested pitch can conceal a much bigger unsupported span.** W · R378–396, R `problems`, B24–28,313. Take a 60 m girder, 20 m pitch. Give `supports` a no-pier interval 5–55. Trial piers 20 and 40 move to 3.399 and 56.601, both discarded by the 5 m end rule. One 60 m bay remains against the kind's 40 m maximum, still drawn with 20/11 = 1.82 m webs. Validate every actual bay after avoidance, then recalculate soffit and headroom. Even without an obstacle B197–198 omits the entire pier including bearings if ground averages less than 400 mm below its cap. At 500 mm under the beam this leaves 500 mm of air.
+6. **Access hardware ends in space.** W · Straight girder walk B404–427. Relative to grating datum, panel −34…−2 mm, bracket top −40, **6 mm gap**. Post base −120…−104 ends **64 mm below** the upright edge at −40. Posts spaced about 1,900 do not all land on 1,500 brackets. Give them a continuous outer channel. At both tunnel mouths the three cable runs and handrail end at the inside face of the portal (575 mm inside the work at 0.5 m ground step, R43–45, `rail_tunnel_shapes.py` 68–97). No return, downlead or level escape path is drawn there. The first clamp centre at 800 leaves 225 mm to the open ends.
+
+### Known wire issue, and where else to look
+
+O · [1007g](../../1007/g/REVIEW-2nd.md) first, then 0904g report, page, WORKS-API and REF-track §7 on the detached revision. The earlier 3 km line, six misplaced posts, high Dutch overlap, bank issue after dragging, deferred movable spans and crane are **prior work**, excluded from the new fault count. No `tasks/1023/FOUND-first.md` available at the first push. The checks here use the geometry directly. The branch has static works only. No moving joint exists to exercise.
+
+W · Companion 0904f `2282de379`, `core/rail_wire_types.py` 31–106, `rail_wire.py` 32,583 and `rail_wire_parts.py` 134–148,472–499. Repeat by laying a normal support section over a straight single 2.90 m half-bore, crown 6.20 (R181–192). Heights in m above level rails. Last column is **intrusion above even the crown** at the support, before wire radius, insulation or electrical margin. Negative means spare there only.
+
+|Line|Contact|Highest running wire centre|Post offset|Excess|
+|---|---:|---:|---:|---:|
+|nl_portal, nl_old|5.50 ×2|7.10|3.10|+0.90|
+|de_main|5.50|7.10|3.10|+0.90|
+|nl_fast, fr_main|5.50|6.90|3.10|+0.70|
+|be_main|5.30 ×2 + helper|6.95|3.10|+0.75|
+|uk_main|4.70|6.00|3.10|−0.20|
+|us_main|6.70|8.10|3.10|+1.90|
+|plain|5.50|7.00|3.10|+0.80|
+|tram_arm, tram_ropes|5.50|5.50|2.10 / 4.20|−0.70|
+
+W · The UK raised intermediate adds 0.50, so **+300 mm**. A UK beam where used starts at 6.42. Even the inner tram post at y = 2.10 hits the arch. The smooth upper bound at y is 2.4 + 3.8√(1 − (y/2.9)²), only 5.02 there against 6.50 post top. Check the actual 24 facets, both tracks at their own offsets, cant, curve throw, both ends of each overlap, feeder, fittings and swept pantograph. `third_open` and `third_covered` have no roof wire. On 1,435 gauge their nominal centres sit 1,122.5 and 1,417.5 mm out. A timber girder walk starts at 1,480, leaving just **62.5 mm from covered rail centre** before allowing for hood and edge. Reserve the entire section, choose the safe side for egress. With no power system omit electrical kit.
+
+**The short truss has a lower ceiling still.** The updated 1007g also reports a strike on a longer truss. Here even contact height is affected. W · B436–445,490–517, level 40 m single timber span, NL 54E1. Node −1.359 m, frame rise 7.00. The transverse I-beam underside is **5.491**, 9 mm below nominal Dutch contact centre even before the wire radius. The end frame centre is −1.359 + 0.94 × 7 = **5.221**, 279 mm below it. The 6.35 room variable cannot guarantee clearance. A roof clip alone cannot fix this. Raise the frame, use a genuinely open top with braced sides, or decline the combination.
+
+O/W · [Low-profile conductor sheet](https://furrerfrey.ch/app/uploads/2026/08/FF_Factsheet_Deckenstromschiene_DSS_CR4_e_2026.pdf) identifies tunnels and moving bridges as applications. For a fixed bore take the feed through an isolator to insulated roof supports and a continuous contact face, return via bonded running rails. Transition before the obstruction, keep tension weights and ordinary overlaps outside. Support the truss run on cross frames. Keep the vehicle's required contact range and check electrical separation independently. A higher bore or an incompatible-pair warning is preferable to silently lowering an American freight wire. No claim of electrical approval.
+
+
+### Opened evidence
+
+These are links to the individual files. P01–31 are O, separate still photographs I looked at. These details establish appearance only. P21 is a drainage analogue. The drawings and film frames below are additional.
+
+|Photo|Place or view|What survives at picture size|
+|---|---|---|
+|[P01](https://commons.wikimedia.org/wiki/File:PlateGirderBridgeUType.jpg)|Half-through railway|Low rust-red side plates, guard rails between running rails, ballast shoulders fan out before steel.|
+|[P02](https://commons.wikimedia.org/wiki/File:RRTrussBridgeSideView.jpg)|Through truss, side|End posts slope, narrow lower walkway with much lighter posts, braced bays read through to the opposite face.|
+|[P03](https://commons.wikimedia.org/wiki/File:Railroad_Truss_Drawbridge_across_Buffalo_Bayou_--_Houston.jpg)|Buffalo Bayou, approach|The wall of trees breaks exactly at the opening. A dark extra rail continues along the ballast shoulder.|
+|[P04](https://commons.wikimedia.org/wiki/File:RhB_Ge_4-4_II_614_Glacier_Express_on_Landwasser_Viaduct.jpg)|Landwasser, Switzerland|Slender tapering piers follow a bend straight into a rock face. The rail edge is a hairline above the rings.|
+|[P05](https://commons.wikimedia.org/wiki/File:Ribblehead_Viaduct_1.jpg)|Ribblehead, England|Long curved sequence with heavier pier breaks, low parapet, drainage and dark vertical marks on the face.|
+|[P06](https://commons.wikimedia.org/wiki/File:G%C3%B6ltzschtalbr%C3%BCcke_Gr%C3%B6%C3%9Fenvergleich_mit_Auto.jpg)|Göltzsch, Germany|Stacked openings of different widths and bands across piers. Cars below show the true scale.|
+|[P07](https://commons.wikimedia.org/wiki/File:Brunel%27s_railway_bridge_at_Maidenhead_from_the_Thames_Path_National_Trail%2C_geograph_5893373_by_Dave_Kelly.jpg)|Maidenhead, England|Very flat twin red rings, contrasting springing blocks, trees at the waterline and wires above.|
+|[P08](https://commons.wikimedia.org/wiki/File:Glenfinnan_-_Arches.jpg)|Glenfinnan, Scotland|Broad pale continuous concrete arches with dark streaks and green at foot, no individual wedge blocks.|
+|[P09](https://commons.wikimedia.org/wiki/File:Hell_Gate_Bridge_%28246687626%29.jpg)|Hell Gate, US|Two deep curved trussed ribs and a thin suspended deck, repeated vertical hangers, massive end towers.|
+|[P10](https://commons.wikimedia.org/wiki/File:Boxcabs_under_the_wires_%28inside_the_bridge%29_%2851282999984%29.jpg)|Hell Gate, track level|High cross framing, wires under it, strong vertical shadows and much thinner services than the main members.|
+|[P11](https://commons.wikimedia.org/wiki/File:HSL-Zuid_bij_Zoetermeer.jpg)|HSL-Zuid, Netherlands|Pale straight parapet band, thin rail, repeated supports, catenary arms, reeds and a ditch directly below.|
+|[P12](https://commons.wikimedia.org/wiki/File:Oresundsbron_jarnvag_20140515_0252_%2814379975915%29.jpg)|Øresund, DK/SE, rail level|Road deck overhead, diagonals outside two side paths, centre concrete upstand, separate ballast beds and edge rails.|
+|[P13](https://commons.wikimedia.org/wiki/File:De_Hef.jpg)|Rotterdam lift, open|Towers stay, approaches stop, shorter raised truss hangs high between. Top link distinct from moving span.|
+|[P14](https://commons.wikimedia.org/wiki/File:Sporen_Hef.jpg)|Rotterdam, along deck|Narrow strips down the middle and sides, guard rails, cross members overhead, abrupt change of deck at the joint.|
+|[P15](https://commons.wikimedia.org/wiki/File:De_Hef_below.jpg)|Rotterdam, underside|Rivet grids, gussets, underbracing, short railed ledges around masonry heads and a black-green tidal band.|
+|[P16](https://commons.wikimedia.org/wiki/File:Arthur_Kill_Lift_Bridge_by_Dave_Frieder.jpg)|Arthur Kill lift, US|Two independent tower tops and an open waterway, no top link required for this silhouette.|
+|[P17](https://commons.wikimedia.org/wiki/File:El_Ferdan_Railway_Bridge.jpg)|El Ferdan, Egypt|Two separate arms parked back along opposite banks. Each has a tall pivot region and a tapered nose.|
+|[P18](https://commons.wikimedia.org/wiki/File:BNSF_Bridge_9.6_swing_span_turned.jpg)|BNSF 9.6, US|Open swing end seen beyond the fender line. Exposed end floor beam, gap to fixed approach and corner rails.|
+|[P19](https://commons.wikimedia.org/wiki/File:Kinsol_trestle.jpg)|Kinsol, Canada|Timber forest below a slender continuous top through trees, deeper centre crossing.|
+|[P20](https://commons.wikimedia.org/wiki/File:Kinsol-Trestle-Timbers.JPG)|Kinsol, close|Paired diagonal boards pass on opposite faces of uprights, horizontal ties in storeys, silver edges and dark cores.|
+|[P21](https://commons.wikimedia.org/wiki/File:Feccia_Culvert_2011_SE.jpg)|Feccia, culvert analogy|Rows of exposed round pipe lips, eroded bed and silt. Hydraulic detail only, no railway loading inferred.|
+|[P22](https://commons.wikimedia.org/wiki/File:BoxTunnelWest.jpg)|Box west, UK|Large projecting pale stones, deep dark rings, shoulder equipment and small people against a very tall opening.|
+|[P23](https://commons.wikimedia.org/wiki/File:BoxTunnelEast.jpg)|Box east, UK|Same tunnel, dark plain ring, long retaining sides and a steep stair on the right, pale cabinets by track.|
+|[P24](https://commons.wikimedia.org/wiki/File:Seikan_Tunnel_entrance_-_dual-gauge_track.jpg)|Seikan, Japan|Broad square concrete face, round opening, beam with insulators in front, dual gauge, fence, equipment and covered strips.|
+|[P25](https://commons.wikimedia.org/wiki/File:Inside_seikan_tunnel.JPG)|Seikan, inside|Continuous side shelf with separate repeating white lamps, roof suspension silhouettes and dark longitudinal lines.|
+|[P26](https://commons.wikimedia.org/wiki/File:WAB_Allmend_Lawinengalerie_Sommer.jpg)|Wengernalp, Switzerland|Open downhill edge, narrow uprights, tilted roof, high fence above, signal at opening, wires under roof.|
+|[P27](https://commons.wikimedia.org/wiki/File:BNSF_Scenic-Sub-1700-Cascade-Tunnel.jpg)|Cascade, US, plant end|Hut joins portal, freestanding signal, two small warning groups, square concrete face with staining.|
+|[P28](https://commons.wikimedia.org/wiki/File:Cascade_Tunnel.jpg)|Cascade, same plant|Red and white door part across the bore, service building and large duct beside it.|
+|[P29](https://commons.wikimedia.org/wiki/File:CascadeTunnelWestPortal.jpg)|Cascade, other end|Curved single line, poles, graffiti on a wing, trackside barrier, gravel and thick trees.|
+|[P30](https://commons.wikimedia.org/wiki/File:Nordportal_Gotthard-Basistunnel.jpg)|Gotthard base, north|Portal sits low in a wide engineered apron with parallel approach routes, roads and planted slopes.|
+|[P31](https://commons.wikimedia.org/wiki/File:AlpTransit_NEAT_-_Gleisarbeiten_-_Baustelle_Erstfeld_UR_%2822010895298%29.jpg)|Gotthard works, Erstfeld|Trackwork beside a fenced service lane with vans, overhead supports and work areas.|
+
+**Drawings, manual, sheet and film**
+
+- O · D1 [stay seat](https://commons.wikimedia.org/wiki/File:Kabelf%C3%A4ste.jpg) and D2 [anchor pier](https://commons.wikimedia.org/wiki/File:Anchor_pier.jpg). Inclined ducts buried in a shaped block, force carried below the deck, no cables ending on the parapet. D3 [Box longitudinal drawing](https://commons.wikimedia.org/wiki/File:Network_Rail_Virtual_Archive_Box_Tunnel.jpg) shows shafts and ground profile above the grade.
+- O · M [Railroad Bridge Inspection Manual, April 2012](https://portal.ct.gov/dot/-/media/dot/publications/railroadbridgeinspectionmanualpdf.pdf) §§6.1.2, 6.2.6.2–5, 6.2.7–8. Tie plates on timber directly on steel, pivot versus rim machines, wedges, miter rails, level lift, locks, braking and inspector access. H [Half-through bridges](https://steelconstruction.info/sectors/bridges/half-through-bridges), particularly the alternating cross girders and stiffeners forming U frames to brace the top flange. E = conductor sheet above. S · [Chiltern portal design](https://learninglegacy.hs2.org.uk/document/design-of-chiltern-tunnel-south-portal), porous extension for high speed. Slot sizes below are G.
+- O · F1 [Landwasser flight](https://commons.wikimedia.org/wiki/File:Landwasserviadukt,_aerial_video.webm), sampled around 15, 45, 75 and 85 s. The train turns from open meadow to the wooded ledge, crosses the curved arches and disappears directly into rock. F2 [La Crosse swing crossing](https://commons.wikimedia.org/wiki/File:Barge_train_bridge_La_Crosse_swing_bridge.webm) at 0, 7, 14, 21 and 28 s. Tow passes beside the parked swing span and lit protection. The span is already open. F3 [Portage Lake lift](https://commons.wikimedia.org/wiki/File:Portage_Lake_Lift_Bridge_lift_video.webm) at 0, 60, 120, 180 and 240 s. Level rise between fixed towers, hold and return. Motion reference only, no claim of present rail service.
+- O · Scale anchors from the opened articles, distinct from the example sizes below. [Landwasser](https://en.wikipedia.org/wiki/Landwasser_Viaduct) six limestone arches, 1901–02. [Göltzsch](https://en.wikipedia.org/wiki/G%C3%B6ltzsch_Viaduct) 1846–51. [Glenfinnan](https://en.wikipedia.org/wiki/Glenfinnan_Viaduct) 1897–1901. [Hell Gate](https://en.wikipedia.org/wiki/Hell_Gate_Bridge) through arch 310 m. [De Hef](https://en.wikipedia.org/wiki/De_Hef) built in 1927. [El Ferdan](https://en.wikipedia.org/wiki/El_Ferdan_Railway_Bridge) 340 m opening, exceptional twin swing. [Kinsol](https://en.wikipedia.org/wiki/Kinsol_Trestle) 44 m high, 188 m long overall. [Box](https://en.wikipedia.org/wiki/Box_Tunnel) completed 1841. [Gotthard base](https://en.wikipedia.org/wiki/Gotthard_Base_Tunnel) opened 2016.
+
+
+### More opened close and approach views
+
+|Photo|Place or view|What to draw|
+|---|---|---|
+|[P32](https://commons.wikimedia.org/wiki/File:PlateGirderUnderTracks.jpg)|Deck girder underside|Dark tops of bays and timber ends, light catches lower bracing and flange edges, rail posts bolted down outside.|
+|[P33](https://commons.wikimedia.org/wiki/File:Expansion_bearing%2C_Metro_bridge%2C_Newcastle_-_geograph.org.uk_-_1584905.jpg)|Newcastle metro, expansion bearing|Deep gap at abutment, thin stack under end plate, staining just below the joint, screened upper edge.|
+|[P34](https://commons.wikimedia.org/wiki/File:Pre-cast_concrete_box_culvert.jpg)|Precast box, road analogue|Rectangular barrel, splayed side walls and a pale apron of large angular stones that continues up both slopes.|
+|[P35](https://commons.wikimedia.org/wiki/File:Clayton_Tunnel_%28north_entrance%29.jpg)|Clayton, UK|A pointed outer surround and a deep, differently shaped inner throat. Distinguish façade and bore.|
+|[P36](https://commons.wikimedia.org/wiki/File:Hoosac_Tunnel_2024.jpg)|Hoosac, US|Stone wall tight against rock, slim coping and a wet ditch along the approach.|
+|[P37](https://commons.wikimedia.org/wiki/File:Interior_view_of_Beacon_Street_subway%2C_1932.jpg)|Boston, Beacon Street, historical|Narrow cast side ledge follows curve, repeated wall recesses and bands across the soffit.|
+|[P38](https://commons.wikimedia.org/wiki/File:Boston_-_Tremont_Street_Subway_-_20200108123639.jpg)|Boston, Tremont|Arched division between tracks with repeated openings, continuous cables, individual pools of light and marked concrete.|
+|[P39](https://commons.wikimedia.org/wiki/File:S%C3%BCdportal_Blick_Norden_3.JPG)|Katzenberg south, Germany|Two raked concrete openings separated by a deep central wall, paved rescue approach and separate overhead supports.|
+|[P40](https://commons.wikimedia.org/wiki/File:Nordportal_Katzenbergtunnel_mit_ICE.JPG)|Katzenberg north|Long shallow planted cutting, masts continue to the lip, pale end frame against trees.|
+|[P41](https://commons.wikimedia.org/wiki/File:S%C3%BCdportal_Katzenbergtunnel_Blick_Basel.JPG)|Katzenberg approach|Long hard strip between tracks, gated cross access, nearby utility buildings and a road crossing above.|
+|[P42](https://commons.wikimedia.org/wiki/File:TGV_TMST_3011-2_-_Sortie_Tunnel_sous_la_Manche_%C3%A0_Coquelles.jpg)|Coquelles, France|Multiple portals along one long pale face in a deep cut, parallel road and sloping banks.|
+|[P43](https://commons.wikimedia.org/wiki/File:Image_Moffat_west2a.jpg)|Moffat, Colorado|Train fills much of the opening. Fence continues on the slope, projecting end piers and dark exhaust band.|
+
+## Which family fits
+
+**G · Visual selection ranges**, informed by the linked examples and M, not inventory statistics or structural limits. Country examples indicate a plausible setting. Use the actual longest clear bay after fitting the obstacles. In the bridge table S is clear span per opening, D is rail top down to low steel or arch soffit at crown, H is additional rise of truss, arch or tower where useful, all in metres. Choose a feasible depth within the range that grows with span. T = open timber ties, B = ballasted, F = direct fasteners on slab. Keep unpowered lines unwired. Dates describe the appearance of a build or reconstruction.
+
+|Bridge|Setting and era|S / D, other sizes|Track and overhead support|Basis|
+|---|---|---|---|---|
+|01 Deck plate girders|US, DE, NL 1880–today|6–32 / 1–3.6|T or trough B, span across from banks or piers|P32, M|
+|02 Half-through plate|UK, NL, DE 1890–today|10–38 / 0.9–1.6, side webs 1.4–3.4|B or F, independent portals clear of top flanges|P01, H|
+|03 Pratt through|US, NL 1880–1950|32–90 / 1.3–2.4, H 7–13|T, later B, hang from transverse frames|P02–03, P14|
+|04 Warren with verticals|NL, JP, DE 1920–today|35–105 / 1.5–2.6, H 8–15|B or F, under cross ties|P12, P16, M|
+|05 Curved top truss|UK, DE 1860–1930|45–120 / 1.5–3, H 9–19|T or B, short roof hangers only where deep enough|P02, M, shape G|
+|06 Stone arch|UK, CH 1840–1910|5–25 / 1.1–2.5, rise S/4–S/2|B, mast sockets in spandrel over piers|P04–05|
+|07 Brick arch|UK, DE 1840–1910|4–20 / 1–2.4, rise S/5–S/2|B, wall brackets with backplates or independent poles|P06–07|
+|08 Many-arch viaduct|CH, UK, DE 1840–1920|6–30 bays of 10–26 / 1.3–2.8|B, wider pier bays for masts, follow curve|P04–06, F1|
+|09 Steel through arch|US, AU 1910–today|75–310 / 1.8–4, H ≈ S/5|B or T, cross beam suspensions, independent end portals|P09–10|
+|10 Concrete arch|UK 1890–1920 solid, CH or ES 1950–today ribbed|12–35 solid or 45–180 rib / 1.4–4|B or F, posts on deck edge over supports|P08, open ribs G|
+|11 Precast concrete beam|NL, JP, FR 1950–today|8–35 / 1.2–2.9|B or F, socket on extended diaphragm|P11, beam layout G|
+|12 Prestressed box|NL, FR, JP 1970–today|25–70 / 2.1–5|B or F, edge base over web, barriers behind|P11, R, section G|
+|13 Cable-stayed|DK/SE, CN 1990–today|150–500 / 3–10, tower above deck ≈ S/4|F or B, inner edge posts or suspend from upper deck|P12, D1–2|
+|14 Vertical lift|NL, US 1910–today|35–150 / 1.6–3.5, lift 10–40|T or F, unwired or isolatable rigid section on span|P13–16, F3, M, E|
+|15 Centre swing|US, NL 1870–today|two arms of 15–75 / 1.4–3|T or F, normally unwired here, split supply if powered|P17–18, F2, M|
+|16 Buried box or pipe|NL, UK, US any era, precast after 1950|0.6–5 / 1–3 incl. fill|ordinary B above, earth-founded poles to sides|P21, P34|
+|17 Timber trestle|CA, US, AU 1870–1940 or heritage|3–7 per bent / 0.8–1.6|T, usually none, separate poles off timber|P19–20, M|
+
+**G · Tunnel mouths.** S = clear width, H = clear crown above rail, D = length of treated entrance along track, C = cover above roof just behind it, in m. One track unless indicated. H must grow for the complete wire and train envelope. Take the twin bore option before widening a high-speed single arch.
+
+|Mouth|Setting and era|S × H / D / C|Track and power|Basis|
+|---|---|---|---|---|
+|A Brick horseshoe|UK, BE, NL 1840–1910|5–6 × 5–6.5 / 0.8–3 / 2–15|B, steam or diesel, rigid roof retrofit if it fits|P23, P35, G material|
+|B Dressed stone|UK, CH, US 1840–1910|5–6.5 × 5.5–7 / 1–4 / 3–25|B, none or short insulated arch hanger|P22, P36|
+|C Concrete and wings|JP, DE, US 1920–today|8.5–11 × 6.5–8 twin track / 4–18 / 2–12|B or F, portal beam to roof droppers|P24–25, P27|
+|D Rock ledge|CH, NO, CA 1880–today|5–7 × 5.5–8 / 1–6 / 5–40|B, none or anchors in sound inner lining|P04, F1, exposed cut G|
+|E Sloping hood|DE, JP, UK 1990–today|7–10 × 7.5–10 per track / 15–100 / 0–10|F or B, external mast to roof-mounted registration|P39–40, Chiltern S|
+|F Cut and cover|US, NL, FR 1900–today|9–12 × 5–7.5 two tracks / 10–50 / 1–5|F or B, third rail or rigid underside conductor|P37–38, P42|
+|G Snow or rock gallery|CH, AT, JP 1900–today|5–7 × 5.8–8 / 20–200 / 0–2 cushion|B, downstands on uphill wall or soffit|P26|
+|H Metro ramp|US, DE, NL 1890–today|8–11 × 4.8–6.5 two tracks / 80–350 open / 1–4 at lid|F, covered side rail or roof bar transitioning outdoors|P37–38, P41, ramp G|
+
+W · The **two tracks need their own seat heights**. R77–116 accepts a second track 4 m away and 0.40 m higher and stores the lower level for both. R125–151 and B378–390 translate ties sideways only. On a level NL timber bridge the upper rail foot at +241 mm lies **410 mm above** its plate at −169 mm, including the nominal 10 mm pad allowance. Add separate stepped stringers with their own cross seats or reject unequal decks. Preserve lane-specific gauge and rail height too.
+
