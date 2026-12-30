@@ -1,7 +1,7 @@
 """What drives a machine and what one sees of it (task 0891a): an exhaust, a gas bottle, a battery's cover with its plug."""
 from __future__ import annotations
 
-from . import forklift_35 as F35
+from . import forklift_35 as F35, telehandler_17 as T17
 from ._kit import SIDE, Bench, Drive, bent, math, np, plate, rbox, revolve, rounded, tube  # noqa: F401
 
 
@@ -30,6 +30,8 @@ def exhaust(v, b, r=.030):
 def diesel(v):
     if v.look == F35.LOOK:
         return F35.drive(v)
+    if v.look == T17.LOOK:
+        return T17.drive(v)
     b = Bench(v)
     flap(v, b)
     exhaust(v, b, .030 * max(1.0, min(2.0, (v.lifts / 4) ** .4)))
@@ -56,6 +58,8 @@ def gas(v):
 def electric(v):
     if v.look == F35.LOOK:
         return F35.drive(v, "electric")
+    if v.look == T17.LOOK:
+        return T17.drive(v, "electric")
     b = Bench(v)
     flap(v, b, "BATTERY COVER")
     if v.flap and v.near and v.flap[1] - v.flap[0] > .32:
@@ -65,7 +69,7 @@ def electric(v):
     return b.done()
 
 
-REAL = ("look", "wheelbase", "width", "top")                          # the finished look and its measures
+REAL = ("look", "wheelbase", "width", "top", "n")                          # the finished look and its measures
 MODULES = (Drive("diesel", "Diesel", diesel, version=2, weight=5, asks=("flap", "exhaust", "lifts", *REAL), gives=("engine",)),
            Drive("gas", "Gas", gas, weight=2, asks=("flap", "bottle"), gives=("engine", "bottle"), needs=(("-place:walk", "A machine to walk behind does not run on gas"),)),
            Drive("electric", "Electric", electric, version=2, weight=4, asks=("flap", *REAL), gives=("battery",)))

@@ -707,10 +707,10 @@ def head(m, pose):
         ps = [side("HEAD", "blackpaint", neck, -.120, .120, 0, N)]
     else:
         b = ext(neck, SIDE, -.122, .122, .007)
-        b = less(b, ball_box((1.00, -.092, -1), (1.440, .092, 1.015), .02), .008)                       # open towards the back: there the ram works
+        b = less(b, ball_box((1.00, -.092, -1), (1.456, .092, 1.015), .02), .008)                       # open towards the back: there the ram works
         b = less(b, ext(soft([(-.070, .43), (.070, .43), (.070, .86), (-.070, .86)], .03), FRONT, 1.575, 1.8, .010), .020)
         for q in (-1, 1):
-            b = less(b, ext(circle(KNEE[0], KNEE[1], .185, 40), SIDE, *sorted((q * .052, q * .094)), 0), .004)
+            b = less(b, ext(circle(KNEE[0], KNEE[1], .210, 40), SIDE, *sorted((q * .052, q * .094)), 0), .004)
         ps = [cast("HEAD", "blackpaint", b, .010, N, even=3.2)]
         ps += both([side("HEAD RIB", "blackpaint", cut([(1.585, .930), (1.270, .930), (1.262, .905), (1.585, .905)], .006), .121, .134, .003, N),
                     turned("HEAD BOSS", "blackpaint", [(.036, 0), (.036, .014), (.050, .014), (.056, .009), (.056, 0)], 36).moved(t=(1.400, .121, 1.215), node=N),

@@ -5,6 +5,9 @@ others come out. Each section is smaller than the one it slides in, and enough o
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
+from . import telehandler_17 as T17
 from ._kit import back_of, hooks_at, SIDE, Arm, Bench, Field, Model, Move, Node, Number, Option, Put, Ram, Rig, Shape, angle_xz, box_tube, hose, math, np, pinned, plate, rbox, rounded, tube  # noqa: F401
 
 LOW, HIGH = -4.0, 75.0
@@ -57,6 +60,8 @@ def highest(v, n) -> float:
 
 
 def work(v):
+    if T17.finished(v):
+        return T17.work(v)
     bad, want, n = [], v.height, None if v.sections == "auto" else int(v.sections)
     usual = dict(v.n).get("lift") or 1.55 * (v.face - v.arm[0]) + 1.0
     if want is None:
@@ -92,6 +97,8 @@ def foot_at(first, h, s, least=0.0) -> float:
 
 
 def rig(v, base) -> Rig:
+    if T17.finished(v):
+        return T17.rig(v, base, MOVES)
     (n, out), (x, y, z) = settled(v), v.arm
     q, (h, w, s), (d, t) = sizes(v, n), base_size(v), step(v, n)
     each = out / (n - 1)
@@ -118,11 +125,11 @@ def rig(v, base) -> Rig:
     puts += [Put("ram_ears", {"r": round(.075 * s, 4), "high": round(.06 * s, 4), "wide": round(w, 4)}, "boom", (x + .56 * q["first"], y, z - h / 2 - .06 * s), "arm")]
     lines = [hose(f"boom_hose_{k + 1}", "Hose to the boom", base, (base, (x + .16, y - (w * .5 + .13 + .03 * k), z - h * .5 - .30 * s)), (-.6, 0, 1), ("boom", (x + .55, y - (w * .5 + .13 + .03 * k), z - h * .15)), (-1, 0, 0), .012, 1.10) for k in range(2)]
     lines += [hose(f"head_hose_{k + 1}", "Hose to the head", last, (last, (pin[0] - .05, y + max(ww / 2 + .035, ww * .4 + .085) * (1 - 2 * k), pin[2] + .34)), (.5, 0, -1), ("head", (pin[0], y + max(ww / 2 + .035, ww * .4 + .085) * (1 - 2 * k), pin[2] + .20)), (-.5, 0, 1), .010, 1.10) for k in range(2)]
-    moves = [MOVES[0], Move("extend", "Boom out", 0.0, round(out, 2), "m", .05), MOVES[2]]
+    moves = [replace(MOVES[0], lo=LOW), Move("extend", "Boom out", 0.0, round(out, 2), "m", .05), MOVES[2]]
     return Rig(moves, nodes, puts, rams, lines, ("head", (pin[0] + fx, y, pin[2] + fz)), marks)
 
 
-MOVES = (Move("raise", "Boom at", LOW, HIGH, "°", .5, LOW), Move("extend", "Boom out", 0.0, 45.0, "m", .05), Move("tip", "Forks tipped up", -75.0, 12.0, "°", 1.0))
+MOVES = (Move("raise", "Boom at", -6.0, HIGH, "°", .5, LOW), Move("extend", "Boom out", 0.0, 45.0, "m", .05), Move("tip", "Forks tipped up", -75.0, 12.0, "°", 1.0))
 
 
 # --------------------------------------------------------------------------------------------- its shapes
@@ -176,7 +183,7 @@ def ears(v):
 
 
 MODULES = (
-    Arm("boom", "Boom that slides out", None, asks=("n", "lifts", "arm", "face", "seat", "room", "ring"), work=work, rig=rig, moves=MOVES, head="coupler", gives=("lifts_forks",),
+    Arm("boom", "Boom that slides out", None, asks=("n", "lifts", "arm", "face", "seat", "room", "ring", "look"), work=work, rig=rig, moves=MOVES, head="coupler", gives=("lifts_forks",),
         stands={"half": {"raise": .45, "extend": .3}, "up": {"raise": .95, "extend": 1.0}, "out": {"raise": .35, "extend": .85}},
         fields=(Field("sections", "Sections", (Option("auto", "As many as it needs", 9), *(Option(str(k), WORDS[k], 1) for k in range(2, 8)))), Number("height", "Lifts to", 4.0, 35.0, .1))),
     Shape("boom_section", "Boom section", section, asks=("long", "high", "wide", "thick", "part", "drop", "bore")), Shape("fork_head", "Boom head", head, asks=("wide", "high", "long", "bend")),
