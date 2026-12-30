@@ -194,6 +194,9 @@ def s_window():
 def tried():
     r = ops().reading(bpy.context)
     line = ops().trial_line(bpy.context.scene, r)
+    if line != S.get("line"):
+        S["line"] = line
+        log("the line says:", line)
     return line[1] == "CHECKMARK" and "all 4 joints" in line[0]
 
 

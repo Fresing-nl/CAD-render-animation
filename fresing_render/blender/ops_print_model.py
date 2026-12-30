@@ -20,7 +20,7 @@ from ..core.words import plural
 from . import files, form_window, longjob, print_model, ui
 
 STATE: dict = {"running": False, "share": 0.0, "text": "", "task": None, "reading": None, "result": None, "folder": "",
-               "where": "", "trial": None}
+               "where": "", "trial": None, "opens": 0.0}
 SHOWN = 5                                                       # rows of a list before "… and n more"
 
 
@@ -121,6 +121,8 @@ def _trial_timer():
     try:
         if STATE["running"] or not form_window.is_open(FRESING_OT_print_model.bl_idname):
             stop_trial()
+            if not STATE["running"] and time.monotonic() < STATE["opens"]:
+                return 0.3                                      # the window is still on its way
             return None
         wm = bpy.context.window_manager
         with bpy.context.temp_override(window=next(w for w in wm.windows if w.parent is None)):
@@ -259,6 +261,7 @@ class FRESING_OT_print_model(bpy.types.Operator):
             self.report({"WARNING"}, why)
             return {"CANCELLED"}
         reading(context, again=True)
+        STATE["opens"] = time.monotonic() + 20.0
         if not bpy.app.background and not bpy.app.timers.is_registered(_trial_timer):
             bpy.app.timers.register(_trial_timer, first_interval=0.6)
         return form_window.open(self, context, width=470, height=860, title="Model for 3D printing", confirm="Make",
