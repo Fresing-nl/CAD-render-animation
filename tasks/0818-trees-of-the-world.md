@@ -233,7 +233,7 @@ in the list of saved fields: listed, it is worked out, not saved) and `test_big_
 palm and 0.4 x of a tree fern seen from above: `scatter_cells.crown` now makes such a flat, open crown wider and shallower, 0.7 x; the
 coconut palm goes from 0.5 x to 0.7 x with it); suite 69 hung in the checkout's git fetch, nothing of the task. Tests here: 873 passed.
 The terrain undo test that fails on this web machine: its Blender has no `manifold3d` (an error at the import); GitHub's has it.
-`[full run]` 52787781176: still going when this was written.
+One `[full run]`, 52787781176: green at the first try, 171 jobs, 43 minutes.
 
 **Left for follow-up tasks (lead):** a) hand the five forms to 0918's switch once it is on `main` (`plant_ways.CLOSE`; until then no picture shows them);
 b) close-up rows for the other trees of this set, his "after my OK the other kinds" – not done here, as the answer of 30 Dec asks to bring this to
