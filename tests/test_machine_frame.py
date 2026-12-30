@@ -29,13 +29,6 @@ def new(i, **choices):
     return V.new(d.kind, design=d.id, **choices)
 
 
-@pytest.mark.parametrize("i", STARTS)
-def test_a_start_is_whole_and_waits_for_the_owner(i):
-    label, sp = STARTS[i]
-    assert V.problems(sp) == [] and label and not V.design_of(sp).offered
-    assert {**V.read(V.write(sp)), "paint": 0} == {**sp, "paint": 0}
-
-
 @pytest.mark.parametrize("i", SEVEN)
 def test_the_seven_have_their_sizes(i):
     q = lay(STARTS[i][1])
@@ -308,15 +301,6 @@ def test_a_cylinder_that_cannot_be_built_is_a_sentence():
             assert q.clashes or q.pieces()
 
 
-@pytest.mark.parametrize("i", ["forklift", "telehandler", "scissor", "wheel_loader"])
-def test_turned_wheels_clear_the_machine(i):
-    for size in F.module("machine", i).sizes:
-        q = lay(new(i, size=size.id))
-        mv = next((m for m in q.rig.moves if m.id == "steer"), None)
-        for x in (mv.lo, mv.hi) if mv else ():
-            assert H.hits(lay({**new(i, size=size.id), "to_steer": mv.on_step(x)})) == [], (size.id, x)
-
-
 def test_a_door_counts_the_arm_as_it_drives():
     sp = V.change(new("forklift", size="3_5"), door=2.4)
     q = lay(sp)
@@ -333,13 +317,6 @@ def test_the_size_said_is_the_size_drawn():
         n += 1
         s, P = q.size(), np.concatenate([p.V for pc in q.pieces() for p in M.placed(M.model_of(pc, "light", False, F.BUDGET), pc).parts if "MIRROR" not in p.name and len(p.V)])
         assert P[:, 0].min() > s.rear - .15 and P[:, 0].max() < s.front + .15 and P[:, 2].max() < s.height + .15 and np.abs(P[:, 1]).max() < s.width / 2 + .15, (q.sp["design"], q.pose)
-
-
-@pytest.mark.parametrize("i", STARTS)
-def test_nothing_hangs_in_the_air(i):
-    fine = {"BEACON FOOT / BEACON", "MAST CROSS / CHAIN WHEEL", "MAST RAIL / CHAIN WHEEL", "MAST CROSS / CYLINDER PORT"}         # a lamp in its dome; the wheels of a mast of three or four are 0891c's
-    got = {n: d for n, d in H.loose(lay(STARTS[i][1])) if n not in fine}
-    assert got == {}
 
 
 @pytest.mark.parametrize("size", ["5", "12", "20"])

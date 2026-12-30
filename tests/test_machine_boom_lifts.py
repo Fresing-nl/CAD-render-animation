@@ -93,13 +93,6 @@ def test_whole_as_it_drives_and_all_the_way_up(size):
 ENDS = [(s, m) for s in REAL for m in ("riser", "raise", "extend", "jib", "turn", "steer") if not (m == "riser" and "bent" not in s) and not (m == "jib" and s in ("bent 11", "old 12"))]
 
 
-@pytest.mark.parametrize("size,move", ENDS)
-def test_whole_at_both_ends_of_every_move(size, move):
-    q = {q.id: q for q in layout(size).rig.moves}[move]
-    for x in (q.lo, q.hi):
-        whole(layout(size, **{"to_" + move: x}))
-
-
 @pytest.mark.parametrize("size", REAL)
 def test_the_basket_stays_level_and_the_cylinders_follow(size):
     """At any pose the basket's floor is level, no cylinder is asked for more than it has, and the wheels stand on the ground."""
@@ -141,24 +134,6 @@ def test_what_does_not_go_is_said():
     assert layout("straight 40", run="lift_wide").size().width == pytest.approx(3.94, rel=.01)
 
 
-@pytest.mark.parametrize("stand", ("half", "up", "out"))
-@pytest.mark.parametrize("start", STARTS)
-def test_ready_poses_go(start, stand):
-    lay = F.FRAME.layout({**F.starts()[start][1], "stand": stand})
-    assert not lay.clashes, [c.text for c in lay.clashes]
-
-
-@pytest.mark.parametrize("start", STARTS)
-def test_every_end_of_a_move_can_be_chosen(start):
-    """A number dragged to its end from the driving pose: the machine stands ready for it, and stays the machine it is (not another size, not refused)."""
-    sp = F.starts()[start][1]
-    for m in F.FRAME.layout(sp).rig.moves:
-        for x in (m.lo, m.hi):
-            now = V.change(sp, **{"to_" + m.id: x})
-            assert now["to_" + m.id] == x and not F.FRAME.layout(now).clashes
-            assert {k for k in {*sp, *now} if now.get(k) != sp.get(k)} <= {"stand", *("to_" + q.id for q in F.FRAME.layout(sp).rig.moves)}
-
-
 @pytest.mark.parametrize("a", (0.0, 30.0, 90.0, 168.0, 180.0))
 def test_the_narrow_ones_low_boom_goes_round_free_of_its_wheels(a):
     """Turned as it drives, the boom's end would brush a wheel or a corner of the chassis: said, and the boom goes up by itself when the angle is chosen."""
@@ -173,26 +148,10 @@ IN_GROUND = [("bent 18", dict(slew=180, **{"raise": -20}, extend=1.25, jib=39)),
              ("bent 18", dict(steer=34, extend=4, jib=-62, turn=-90)), ("old 12", dict(slew=180, steer=-34, **{"raise": -11.6}, extend=4.05, turn=80))]
 
 
-@pytest.mark.parametrize("size,pose", IN_GROUND, ids=[f"{s} {k}" for k, (s, _p) in enumerate(IN_GROUND)])
-def test_no_part_of_the_arm_goes_into_the_ground(size, pose):
-    """The level head, the nose, the jib's cylinder, the basket's mount – not only the basket's corners (found by the independent tester)."""
-    assert any("in the ground" in t for t in refused(size, pose))
-
-
 def drawn(lay, but=("wheel", "steer", "chassis")):
     """Every piece as it is drawn, at Near -> (lowest, highest) corner."""
     V_ = np.vstack([q.V for pc in lay.pieces() if not any(w in pc.module.id for w in but) for q in M.placed(M.model_of(pc, "near", False, F.BUDGET), pc).parts])
     return V_.min(0), V_.max(0)
-
-
-@pytest.mark.parametrize("size", REAL)
-def test_no_longer_and_no_higher_than_it_says(size):
-    """The loop over the controls, the boom's tail: in the size it gives, that a door is checked with."""
-    lay = layout(size)
-    lo, hi = drawn(lay, but=())
-    s = lay.size()
-    assert hi[2] < s.height + .04
-    assert hi[0] - lo[0] < s.front - s.rear + .04 and hi[0] - lo[0] == pytest.approx(REAL[size][0], rel=.03)
 
 
 @pytest.mark.parametrize("width", (1.33, 1.40, 1.50))

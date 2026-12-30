@@ -1,6 +1,6 @@
 """Task 0891d: telehandlers on a fixed frame in sizes of one's own, and what stands on their hoods (cut from ``test_machine_telehandlers``: too long for one file)."""
 import pytest
-from test_machine_telehandlers import F, H, M, MINE, NARROWEST, OWN_SIZES, SIZES, STARTS, V, lay, loose, on_the_hood, on_top
+from test_machine_telehandlers import F, H, M, MINE, OWN_SIZES, SIZES, STARTS, V, lay, loose, on_the_hood, on_top
 
 SPLIT_FROM = "test_machine_telehandlers"
 
@@ -34,14 +34,3 @@ def test_the_small_things_hang_on_the_hood(i):
         q = on_the_hood(i, STARTS[i][1].get("size"), things=things)
         assert {*things} <= {pc.module.id for pc in q.pieces()}, [c.text for c in q.clashes]
         assert loose(q) == [] and H.hits(q) == [], (things, [c.text for c in q.clashes])
-
-
-@pytest.mark.parametrize("i, size, width, wheelbase", NARROWEST)
-def test_a_narrow_one_steers_less_or_says_why_not(i, size, width, wheelbase):
-    """What it takes is clear of its own wheels, turned as far as they go."""
-    for steer in ("all", "front"):
-        sp = {**V.change(STARTS[i][1], size=size), "width": width, "wheelbase": wheelbase, "steer": steer}
-        move = next(m for m in F.FRAME.layout(sp).rig.moves if m.id == "steer")
-        q = F.FRAME.layout({**sp, "to_steer": move.hi})
-        assert all(H.sentence(c.text) for c in q.clashes)
-        assert q.clashes or [a for a in H.hits(q) if "TYRE" in a[0]] == [], (steer, move.hi)

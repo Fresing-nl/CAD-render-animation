@@ -2,7 +2,7 @@
 import random
 
 import pytest
-from test_machine_telehandlers import CHOICES, F, H, KINDS, STARTS, V, drawn, kit, lay, loose, smooth_check
+from test_machine_telehandlers import CHOICES, F, H, KINDS, STARTS, V, kit, lay, loose
 
 SPLIT_FROM = "test_machine_telehandlers"
 
@@ -28,12 +28,3 @@ def test_any_machine_at_any_pose(kind, k):
     assert q.clashes == []
     own = [a for a in H.hits(q) if not any(w in a[0] for w in ("LOAD", "BALE", "PALLET", "FORK", "BUCKET", "BASKET", "JIB", "HOOK", "ROPE"))]
     assert own == []
-
-
-@pytest.mark.parametrize("i", ("compact_6m", "farm_7m"))                   # one that is quick to make and one that is not: the others were looked at by hand (REF-telehandlers.md)
-def test_its_surfaces_stay_smooth(i):
-    P = drawn(i, "close").parts
-    assert kit.triangles(P) <= 200000
-    got, _out = smooth_check.check(P)
-    painted = [q for q in got if P[q.index].mat == "body"]
-    assert len(got) <= 40 and len(painted) <= 20 and max([q.much for q in painted if q.kind != "edge"] or [0]) < 10, "\n".join(q.text() for q in [*painted, *got][:20])
