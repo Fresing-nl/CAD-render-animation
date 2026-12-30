@@ -24,16 +24,8 @@ task 1013b · task/1013b-round-tanks · 873bf1de2a4f87a5d2769619a393d842ccf3a8d2
 task 0989 · task/0989-places-three · b2603e8b1e84ebc1594b00bc3af84c693e4d6f12 · run 52667803358 · queued 30 Dec 12:52
 task 0987b · task/0987b-queue-keeps-what-was-queued · 252c0848fd6d37da07529bf3d22c3beb939c8d7d · run 52669209052 · queued 30 Dec 12:53
 
-## On the train
-
-train 0.2.736 · train/0.2.736 · de9b6b9693f090b42d0fbde9cc9854df7240564c · tasks 0657e, 0850a, 0894e · started 30 Dec 13:32 · re-runs 1
-task 0657e · claude/zealous-maxwell-enivmg · 3da862a88c93ebd0d957c5f32d143cb7ebd69e0e · run 52656913430 · queued 30 Dec 03:06
-task 0850a · claude/elegant-hypatia-8rd6o6 · c8e1f4885b2433283828ae23f4579d842346c1b8 · run 52653782406 · no version · queued 30 Dec 03:10
-task 0894e · claude/funny-gates-heschy · 4b335244423619a3287ed8b5a279b36a21b36514 · run 52662985338 · queued 30 Dec 04:05
-
 ## Left the train
 
-- 29 Dec 20:03 train 0.2.724 landed on main: tasks 0972, 0974, 0980, 0978a, 0978b, 0928 (0a8cfa2)
 - 29 Dec 20:06 task 0966 sent back: a conflict with main in fresing_render/server/sender.py – merge main into your branch, push, queue again
 - 29 Dec 20:48 train 0.2.725 landed on main: tasks 0978d, 0920, 0978c (91f13c2)
 - 29 Dec 21:55 train 0.2.726 landed on main: tasks 0981, 0984a, 0973 (8ecd996)
@@ -63,3 +55,4 @@ task 0894e · claude/funny-gates-heschy · 4b335244423619a3287ed8b5a279b36a21b36
 - 30 Dec 12:28 train 0.2.735: tasks 1006j, 0994a, 1000i, 1000a, 0890e2 wait again in front, together
 - 30 Dec 12:56 train 0.2.735 landed on main: tasks 1006j, 0994a, 1000i, 1000a, 0890e2, 0892b (a212a06)
 - 30 Dec 13:30 train 0.2.736 (tasks 0657e, 0850a, 0894e, 0843b, 0925, 0855c) red in run 52745737978 (realapp:loops), no single task named: the next train takes at most 3
+- 30 Dec 14:11 train 0.2.736 landed on main: tasks 0657e, 0850a, 0894e (3c37534)
