@@ -452,13 +452,14 @@ def _places(r: Room) -> dict:
     half = around(dash + .02, knee, top) - .01
     ys = np.linspace(-half, half, 13)
     lines = np.min([r.ahead(ys, z, dash - .05) for z in (top, (top + knee) / 2, knee)], 0) - dash
+    column = _r((dash - wheel[0], top - wheel[2], max(knee, top - .30) - wheel[2]), 3)
     put("in_dashboard", (dash, 0, top), 2 * half, float(lines[6]), top - fl, x=(-.03, down(lines[6])), z=(-(top - fl), .18),
-        says={"front": _line(zip(ys, np.maximum(lines, .02))), "driver_y": round(hip[1], 3), "knee": down(top - knee), "tunnel_half": s["tunnel_half"], "tunnel_high": down(s["tunnel_top"] - fl)})
+        says={"dash": column, "floor": round(fl - top, 4), "front": _line(zip(ys, np.maximum(lines, .02))), "driver_y": round(hip[1], 3), "knee": down(top - knee), "tunnel_half": s["tunnel_half"], "tunnel_high": down(s["tunnel_top"] - fl)})
     side = min(half - abs(hip[1]) - .03, .30)
-    put("in_instruments", (dash, hip[1], top), 2 * side, min(.30, float(np.interp(abs(hip[1]) + side, ys, lines)) - .02), .20, x=(-.12, down(min(.30, float(np.interp(abs(hip[1]) + side, ys, lines)) - .02))), z=(-.16, .16))
+    put("in_instruments", (dash, hip[1], top), 2 * side, min(.30, float(np.interp(abs(hip[1]) + side, ys, lines)) - .02), .20, x=(-.12, down(min(.30, float(np.interp(abs(hip[1]) + side, ys, lines)) - .02))), z=(-.16, .24), says={"dash": column})
     put("in_screen", (dash, h * .10, top - .08), .36, .16, .24, x=(-.10, .06), z=(-.14, .10))
     # ---- where the hands and the feet are
-    put("in_wheel", wheel, .50, .30, .50, x=(-.24, down(dash - wheel[0] + .15)), z=(min(-.30, round(max(knee, top - .30) - wheel[2], 2)), .24), says={"lean": 52.0, "floor": round(fl - wheel[2], 3), "dash": _r((dash - wheel[0], top - wheel[2], max(knee, top - .30) - wheel[2]), 3)})
+    put("in_wheel", wheel, .50, .30, .50, x=(-.24, down(dash - wheel[0] + .15)), z=(min(-.30, round(max(knee, top - .30) - wheel[2], 2)), .24), says={"lean": 52.0, "floor": round(fl - wheel[2], 3), "dash": column})
     a = math.radians(52.0)                                                             # along the column, just under the wheel
     put("in_stalks", (wheel[0] + .06 * math.cos(a), wheel[1], wheel[2] - .06 * math.sin(a)), .50, .16, .20, x=(-.10, .10), z=(-.10, .10), says={"lean": 52.0})
     put("in_levers", (hip[0] + .30, h * (s["tunnel_half"] - .10), s["tunnel_top"]), .16, .30, .40, x=(-.15, .15))
