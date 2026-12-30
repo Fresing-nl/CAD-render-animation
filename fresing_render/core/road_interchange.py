@@ -1,450 +1,46 @@
-"""Motorway interchanges on the terrain (task 0629e; design in ``tasks/0629-roads.md``). No Blender.
+"""Motorway interchanges on the terrain (tasks 0629e, 0629f; design in ``tasks/0629-roads.md``). No Blender.
 
 An interchange is one **stamp** of ``core/terrain.py`` (``@T.stamp_kind("interchange")``), put down before the roads (order
-29.5). Stored are its choices only: which shape, where, which way, for which speed, how high. What it looks like is worked out
-(``Layout``, kept while the choices stay):
+29.5). Stored are its choices only: which shape, where, which way, at which angle, for which speed, how many lanes, how large, how
+high. What it looks like is worked out (``interchange_layout.Layout``, kept while the choices stay; the shapes:
+``interchange_shapes``; the numbers behind them with their sources: ``interchange_rules``):
 
-- **strips** (``road_decks.Strip``): the motorways, the diamond's side road, the slip roads – lines of straights, easing-in and
-  round pieces (``road_course``), heights over the interchange's own plane (``z``, ``gx``, ``gy``), edges that vary along them.
-  A slip road beside the motorway starts at its outer lane line; the hard shoulder comes back past the nose.
-- **decks**: where the upper road passes over the motorway; under a deck's ends the ground slopes 1 : 2 to the road below.
-- the diamond's two **roundabouts** are ``road_junctions.Junction`` on a small list of their own (``Inner``), never saved.
+- **strips** (``road_decks.Strip``): the motorways, the side road, the slip roads – lines of straights, easing-in and round
+  pieces (``road_course``), heights over the interchange's own plane (``z``, ``gx``, ``gy``), edges that vary along them.
+- **decks**: wherever a bank would lie on a lower road; under a deck's ends the ground slopes 1 : 2 to the road below.
+- a side road's **roundabouts** / crossings are ``road_junctions.Junction`` on a small list of their own (``Inner``), never saved.
 - **ports**: where roads go on (``Road.joins`` holds the interchange's name, ``Road.dirs`` the direction).
-
-Lengths of exits and entries: NOA (Rijkswaterstaat 2007) 3-5 and 3-9; steepest 6 %, smallest loop 75 m: DMRB CD 122.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import itertools
 import math
+from collections import OrderedDict
 from dataclasses import dataclass
 
 import numpy as np
 
+from . import interchange_rules as Q
 from . import roads as R
-from . import road_course as K
 from . import road_decks as D
 from . import road_junctions as J
 from . import road_look as L
 from . import terrain as T
+from .interchange_layout import (AUX, EASE, GRADE, GRADE_MAX, LEVEL, PAST, R_LOOP, RING, RR, SIDE_HALF, SPEEDS, STEP, YR,  # noqa: F401
+                                 Inner, Layout, NoRoom, Port, _smooth, laid)
+from .interchange_shapes import ABOUT, ALONE, SHAPES, SIDE_ROAD, THREE  # noqa: F401 - the names the app asks for
 
-SHAPES = {"diamond": "Diamond", "trumpet": "Trumpet", "cloverleaf": "Cloverleaf"}
-ABOUT = {"diamond": "an ordinary road over a motorway, with a roundabout on each side",
-         "trumpet": "a road that ends on a motorway",
-         "cloverleaf": "two motorways that cross"}
-SPEEDS = {120: (100.0, 150.0, 250.0, 100.0), 100: (90.0, 110.0, 200.0, 90.0), 80: (70.0, 80.0, 155.0, 80.0)}
-#         km/h: exit taper, exit lane, entry lane, entry taper (m)
 UNDER = 1.0               # m: the ground's asphalt ends this far inside a ribbon's edge (else the 1 m ground shows teeth beside it)
 ORDER = 29.5
-AUX = D.LE + D.SLIP                    # 12.6: the middle of a slip road beside the motorway
-R_LOOP, EASE = 75.0, 45.0
-GRADE = 0.04                           # the start value of a slip road's steepness
-GRADE_MAX = 0.06
 TILT = 0.02                            # the plane's steepest slope (less where a road would get too steep: ``gentle``)
-YR, RR, RING = 82.0, 20.0, 7.0         # the diamond's roundabouts: m from the motorway's middle, their size
-LEVEL = 45.0                           # m each side of a bridge the upper road stays level
-PAST = 20.0                            # m of plain motorway past the last slip road
-SIDE_HALF = 3.5                        # half the diamond's side road
-STEP = 1.0
+LEVELS = {"auto": "As the ground asks", "up": "One road goes up", "down": "One road goes down", "half": "Half up, half down"}
+LIFT = {"up": 1.0, "half": 0.5, "down": 0.0}
+TOPS = {"second": "The other road", "motorway": "The motorway"}
+NEAR = 60.0                            # m: put down this near to a place where two roads cross, it stands on both
+_LAID: OrderedDict = OrderedDict()     # the last layouts worked out: a change tried and taken back costs nothing
 
-
-def _smooth(a: float, b: float, x):
-    return T.smoothstep(a, b, x)
-
-
-class Inner:
-    """What ``road_junctions`` asks of a terrain, for the roundabouts of a diamond: the roads and junctions on it."""
-
-    def __init__(self, stamps, high):
-        self.stamps, self.height_fine = stamps, high
-
-    def stamp(self, sid):
-        return next((s for s in self.stamps if s.id == sid), None)
-
-
-@dataclass(frozen=True)
-class Port:
-    """Where a road goes on: ``at`` and ``out`` (the way out) in the world, what fits (``motorway`` or an ordinary road)."""
-    at: tuple
-    out: tuple
-    motorway: bool
-    name: str
-
-
-class Layout:
-    """The interchange worked out in the world; heights are over its plane."""
-
-    def __init__(self, iv: "Interchange"):
-        self.C = np.array(iv.at, float)
-        a = math.radians(iv.turn)
-        self.e = np.array([math.cos(a), math.sin(a)])
-        self.n = np.array([-self.e[1], self.e[0]])
-        self.hand = 1.0 if iv.drive == "right" else -1.0
-        self.up = float(iv.up)
-        self.lengths = SPEEDS[iv.speed]
-        self.iv = iv
-        self.strips: list = []
-        self.mains: list = []
-        self.slips: list = []
-        self.ports: list = []
-        self.rings: list = []                    # (x, y) of the roundabouts in the world
-        self.inner: list = []
-        getattr(self, "_" + iv.form)()
-        for m in self.mains:
-            self._edges(m)
-        self.strips = self.mains + [q for s in self.slips for q in (s.part(s.span[0], 0.5 * sum(s.span)),
-                                                                     s.part(0.5 * sum(s.span), s.span[1]))]
-        self.ground = self.strips                # (the ground runs on under a roundabout's edge: ``settle`` cuts the ribbons)
-        P = np.vstack([s.xy for s in self.mains + self.slips])
-        r = AUX + D.SLIP + D.VERGE
-        self.box = (P[:, 0].min() - r, P[:, 1].min() - r, P[:, 0].max() + r, P[:, 1].max() + r)
-        self.radius = float(np.hypot(*(P - self.C).T).max())
-
-    # ---- building ------------------------------------------------------------------------------------------------------
-    def world(self, u, v, q: int = 0) -> np.ndarray:
-        """A place in the interchange (along the motorway, to its left) after ``q`` quarter turns, in the world."""
-        for _ in range(q % 4):
-            u, v = -v, u
-        return self.C + self.e * u + self.n * (v * self.hand)
-
-    def way(self, u, v, q: int = 0) -> np.ndarray:
-        return self.world(u, v, q) - self.C
-
-    def course(self, pieces, u, v, du, dv, q: int = 0) -> K.Course:
-        x, y = self.world(u, v, q)
-        ux, uy = self.way(du, dv, q)
-        return K.Course(K.data(pieces, x, y, ux, uy, self.hand), STEP)
-
-    def main(self, name, a, b, q, h, half=None, kind="dual", decks=(), ends=(True, True), **marks):
-        """A road straight through: from ``a`` to ``b`` m along its own axis (``q`` quarter turns from the motorway's).
-        ``h`` and ``half`` ask a place along the axis."""
-        ln = self.course(K.straight(b - a), a, 0.0, 1.0, 0.0, q)
-        x = ln.s + a
-        w = D.HALF if half is None else half(x)
-        st = D.Strip(name, ln, h(x) if callable(h) else h, w, w, kind, self.hand, [(d[0] - a, d[1] - a) for d in decks],
-                     ends=ends, **marks)
-        st.a = a                                    # station 0 lies here on its axis
-        self.mains.append(st)
-        return st
-
-    def slip(self, name, pieces, start, q=0, exit=None, entry=None, h0=0.0, h1=0.0, keep0=8.0, keep1=8.0, decks=(),
-             weave=(0.0, 0.0), tapers=None):
-        """A slip road from ``start`` (u, v, du, dv). ``exit`` / ``entry`` = the main road it leaves / joins; ``h0`` / ``h1`` its
-        height at an end without one, kept for ``keep0`` / ``keep1`` m; ``weave``: m of lane beside a main road at its
-        start / end that goes on into another slip road (no taper there)."""
-        ln = self.course(pieces, *start, q=q)
-        n, tot = len(ln.s), ln.length
-        te, _la, _lb, tb = tapers or self.lengths
-        right = np.full(n, D.SLIP)
-        ls, lw = [0.0, tot], [D.SLIP_LANE, D.SLIP_LANE]
-        less = D.SLIP - D.HARD                       # its outer edge where it starts: the hard shoulder's
-        if exit is not None and not weave[0]:
-            right = np.minimum(right, -less + (D.SLIP + less) * np.clip(ln.s / te, 0, 1))
-            ls, lw = [0.0, te] + ls[1:], [0.0, D.SLIP_LANE] + lw[1:]
-        if entry is not None and not weave[1]:
-            right = np.minimum(right, -less + (D.SLIP + less) * np.clip((tot - ln.s) / tb, 0, 1))
-            ls, lw = ls[:-1] + [tot - tb, tot], lw[:-1] + [D.SLIP_LANE, 0.0]
-        st = D.Strip(name, ln, 0.0, D.SLIP, right, "slip", self.hand, decks)
-        st.marks["lane"] = (ls, lw)
-        st.on = (exit, entry)
-        P = st.place(ln.s, st.left)                  # its inner edge against the main road beside it
-        beside, h, slope, at = [], [h0, h1], [0.0, 0.0], [keep0, tot - keep1]
-        for k, m in enumerate((exit, entry)):
-            if m is None:
-                continue
-            u = (P - m.xy[0]) @ m.t[0]
-            o = np.abs((P - m.xy[0]) @ np.array([-m.t[0, 1], m.t[0, 0]]))
-            run = (o if k == 0 else o[::-1]) < D.LE + 0.5
-            i = int(np.argmin(run)) if not run.all() else n - 1
-            run2 = (o if k == 0 else o[::-1]) < D.HALF + 0.5
-            i2 = max(int(np.argmin(run2)) if not run2.all() else n - 1, i)
-            nose, free = (ln.s[i], ln.s[i2]) if k == 0 else (ln.s[n - 1 - i], ln.s[n - 1 - i2])
-            on = ln.s <= free if k == 0 else ln.s >= free
-            st.h[on] = m.of("h", u[on])
-            uu = np.interp([free - 0.5, free + 0.5], ln.s, u)
-            hh = m.of("h", uu)
-            h[k], slope[k], at[k] = float(hh.mean()), float(hh[1] - hh[0]), float(free)
-            t = 0.0 if weave[k] else (0.5 * te if k == 0 else 0.5 * tb)
-            beside.append((-1.0, nose, t, nose) if k == 0 else (nose, tot + 1.0, nose, tot - t))
-            m.side = getattr(m, "side", [])
-            m.side.append((st, k, u, o, i if k == 0 else n - 1 - i))
-        st.marks["beside"] = beside
-        if exit is None:
-            st.h[ln.s <= at[0]] = h0
-        if entry is None:
-            st.h[ln.s >= at[1]] = h1
-        d = at[1] - at[0]
-        f = np.clip((ln.s - at[0]) / d, 0, 1)
-        mid = (ln.s > at[0]) & (ln.s < at[1])
-        z = (h[0] * (1 + 2 * f) * (1 - f) ** 2 + slope[0] * d * f * (1 - f) ** 2 + h[1] * f * f * (3 - 2 * f)
-             - slope[1] * d * f * f * (1 - f))
-        st.h[mid] = z[mid]
-        self.slips.append(st)
-        return st
-
-    def _edges(self, m) -> None:
-        """Where slip roads run beside it the main road ends at its outer lane line; past the nose the hard shoulder comes
-        back between the two."""
-        for st, k, u, o, i in getattr(m, "side", ()):
-            n = len(u)
-            c = m.xy[0]
-            nl = np.array([-m.t[0, 1], m.t[0, 0]]) * m.hand
-            side = "left" if float((st.xy[0 if k == 0 else -1] - c) @ nl) > 0 else "right"
-            idx = np.arange(n) if k == 0 else np.arange(n)[::-1]
-            far = np.nonzero(o[idx] > D.HALF + 1.0)[0]
-            idx = idx[:int(far[0]) + 1] if len(far) else idx
-            uu, oo = u[idx], np.maximum(o[idx], D.LE)
-            if uu[0] > uu[-1]:
-                uu, oo = uu[::-1], oo[::-1]
-            e = getattr(m, side)
-            tip, step = float(u[0 if k == 0 else -1]), float(np.diff(m.s).max()) + 1e-6
-            on = (m.s >= uu[0]) & (m.s <= uu[-1]) & (np.abs(m.s - tip) > step)       # (full width again just before the tip)
-            e[on] = np.minimum(e[on], np.interp(m.s[on], uu, oo) + 0.005)            # (no hairline between the two)
-            a, b = sorted((float(u[0 if k == 0 else -1]), float(u[i])))
-            m.marks.setdefault("open_" + side, [])
-            m.marks["open_" + side].append((a, b))
-
-    def port(self, name, u, v, du, dv, motorway=True):
-        self.ports.append(Port(tuple(float(x) for x in self.world(u, v)), tuple(float(x) for x in self.way(du, dv)),
-                               motorway, name))
-
-    # ---- the shapes -----------------------------------------------------------------------------------------------------
-    def _diamond(self):
-        te, la, lb, tb = self.lengths
-        A, up = 0.30, self.up
-        free = [K.bend(-A, 400.0, 70.0), None, K.bend(A, 300.0, 60.0), K.straight(75.0)]
-        cut = K.connect([None, *free], (3000.0, -YR + AUX))
-        off = [(te + la, 0.0, 0.0)] + cut[1:]
-        reach = 3000.0 - cut[0][0]                             # from the bend's start to the roundabout's middle
-        on = K.back(cut[1:]) + [(lb + tb, 0.0, 0.0)]
-        end = max(reach + te + la, reach + lb + tb) + PAST
-        M = self.main("Motorway", -end, end, 0, 0.0)
-        drop = 1.5 * up / 0.05
-        top, foot = YR + 50.0, YR + 50.0 + drop
-        side = foot + 10.0
-        dh = D.half_deck(D.HALF + D.VERGE, up=up)
-        S = self.main("Side road", -side, side, 1, lambda x: up * _smooth(foot, top, np.abs(x)), lambda x: SIDE_HALF, "road",
-                      [(-dh, dh)])
-        S.lows = [(*self.C, *self.e, 0.0, D.RES)]
-        rds = []
-        for q in (0, 2):
-            a = self.slip(f"Exit {1 + q // 2}", off, (-reach - te - la, -AUX, 1.0, 0.0), q, exit=M, h1=up, keep1=62.0)
-            b = self.slip(f"Entry {1 + q // 2}", on, (0.0, -YR, 1.0, 0.0), q, entry=M, h0=up, keep0=62.0)
-            c = self.world(0.0, -YR, q)
-            self.rings.append(tuple(float(x) for x in c))
-            for st, i in ((a, 1), (b, 0)):
-                pts = [tuple(float(x) for x in st.xy[0]), tuple(float(x) for x in st.xy[-1])]
-                pts[i] = self.rings[-1]
-                rds.append(self._road(st.name, st.line, pts, 2 * D.SLIP, 1, (st.s / st.line.length, st.h)))
-        far = [tuple(float(x) for x in self.world(-side, 0.0, 1)), self.rings[0], self.rings[1],
-               tuple(float(x) for x in self.world(side, 0.0, 1))]
-        rds.append(self._road("Side road", None, far, 2 * SIDE_HALF, 2, (S.s / S.line.length, S.h)))
-        self.inner = rds
-        self.port("west", -end, 0, -1, 0)
-        self.port("east", end, 0, 1, 0)
-        self.port("south", 0, -side, 0, -1, False)
-        self.port("north", 0, side, 0, 1, False)
-
-    def _road(self, name, line, pts, width, lanes, h) -> R.Road:
-        """A road as the roundabouts know one (never on the terrain)."""
-        r = R.Road(points=tuple(pts), id=name, **{**R.kind_settings("road"), "width": width, "lanes": lanes, "camber": 0.0,
-                                                "shoulder": D.VERGE, "fill": D.BANK, "cut": D.BANK, "shoulder_slot": 0,
-                                                "drive": self.iv.drive}, country=self.iv.country)
-        if line is not None:
-            r._line, r._key = line, tuple(tuple(float(v) for v in p) for p in r.points)
-        r._over = h
-        return r
-
-    def _trumpet(self):
-        te, la, lb, tb = self.lengths
-        up = self.up
-        side = SPEEDS[80]
-        x1, dh = 0.8 + D.SLIP, D.half_deck(AUX + D.SLIP + D.VERGE, up=up)
-        turn = K.bend(-0.5 * math.pi, 200.0, 60.0)
-        far = K.place(turn)[0]                                 # its corner's length each way
-        v1 = AUX + far
-        foot = LEVEL + 1.5 * up / GRADE
-        top = max(v1 + side[2] + side[3] + PAST, foot + 10.0)
-        # the loop: down to under the bridge, beside the motorway
-        B = K.bend(-1.5 * math.pi, R_LOOP, EASE)
-        bx, by, _h = K.place(B)                                # m forward (south), to the left (east)
-        go = AUX - dh - bx                                     # … of straight before it
-        # round the loop, over the bridge
-        A = 0.6
-        out = [K.bend(-A, 300.0, 70.0), None, K.bend(0.5 * math.pi + A, 100.0, 50.0),
-               K.straight(go + 0.5 * EASE - 25.0)]             # (its round part has the loop's middle)
-        cut = K.connect([None, *out], (3000.0, -dh + AUX))
-        r0 = 3000.0 - cut[0][0] - x1                           # the nose lies this far west of the middle
-        west = max(r0 + te + la, v1 + lb + tb) + PAST
-        east = max(v1 + te + la, -x1 + by + lb + tb) + PAST
-        M = self.main("Motorway", -west, east, 0, 0.0)
-
-        def wide(x, a, b):
-            return a + (b - a) * _smooth(70.0, 190.0, x)
-        S = self.main("Motorway that ends", -dh, top, 1, lambda x: up * _smooth(foot, LEVEL, x),
-                      lambda x: wide(x, 0.8 + 2 * D.SLIP, D.HALF), "dual", [(-dh, dh)], ends=(False, True))
-        x = np.arange(60.0, 205.0, 5.0)
-        S.marks["reserve"] = (x + dh, wide(x, 0.8, D.RES))
-        S.marks["lanes"] = (x + dh, _smooth(70.0, 190.0, x))
-        S.lows = [(*self.C, *self.e, 0.0, D.RES)]
-        self.slip("Loop", K.straight(go) + B + [(lb + tb, 0.0, 0.0)], (-x1, -dh, 0.0, -1.0), entry=M, h0=up, keep0=95.0)      # (level while the two lie side by side)
-        self.slip("Round the loop", [(te + la, 0.0, 0.0)] + cut[1:], (-r0 - te - la, -AUX, 1.0, 0.0), exit=M, h1=up,
-                  keep1=95.0)
-        self.slip("Right turn 1", [(te + la, 0.0, 0.0)] + turn + [(side[2] + side[3], 0.0, 0.0)],
-                  (v1 + te + la, AUX, -1.0, 0.0), exit=M, entry=S, tapers=(te, la, side[2], side[3]))
-        self.slip("Right turn 2", [(side[0] + side[1], 0.0, 0.0)] + turn + [(lb + tb, 0.0, 0.0)],
-                  (-AUX, v1 + side[0] + side[1], 0.0, -1.0), exit=S, entry=M, tapers=(side[0], side[1], lb, tb))
-        self.port("west", -west, 0, -1, 0)
-        self.port("east", east, 0, 1, 0)
-        self.port("north", 0, top, 0, 1)
-
-    def _cloverleaf(self):
-        te, la, lb, tb = self.lengths
-        up = self.up
-        B = K.bend(-1.5 * math.pi, R_LOOP, EASE)
-        bx, by, _h = K.place(B)
-        go = AUX - bx                                          # from the crossing to the loop
-
-        def turn(mid):
-            return K.bend(-0.25 * math.pi, 200.0, 60.0) + K.straight(mid) + K.bend(-0.25 * math.pi, 200.0, 60.0)
-
-        def off(mid):                                          # how far from the crossing the right turn's middle passes
-            x, y, _h2 = K.place(turn(mid))
-            px, py, _h3 = K.place(K.bend(-0.25 * math.pi, 200.0, 60.0) + K.straight(0.5 * mid))
-            return math.hypot(-AUX - x + px, -AUX + py)
-        cx, cy, _h4 = K.place(B[:1] + [(0.5 * B[1][0], B[1][1], B[1][2])])     # the loop's furthest point
-        want = math.hypot(go + cx, -AUX + cy) + 2 * D.SLIP + 14.0
-        a, b = off(100.0), off(200.0)
-        mid = 100.0 + (want - a) * 100.0 / (b - a)
-        T_ = turn(max(mid, 10.0))
-        nose = AUX + K.place(T_)[0]
-        end = nose + max(te + la, lb + tb) + PAST
-        foot = LEVEL + 1.5 * up / GRADE
-        dh = D.half_deck(AUX + D.SLIP + D.VERGE, up=up)
-        M = self.main("Motorway", -end, end, 0, 0.0)
-        N = self.main("Second motorway", -end, end, 1, lambda x: up * _smooth(foot, LEVEL, np.abs(x)), decks=[(-dh, dh)])
-        N.lows = [(*self.C, *self.e, 0.0, D.RES)]
-        loop = K.straight(go) + B + K.straight(go)
-        total = sum(p[0] for p in loop)
-        for q in range(4):
-            m, n = (M, N) if q % 2 == 0 else (N, M)
-            st = self.slip(f"Loop {q + 1}", loop, (0.0, -AUX, 1.0, 0.0), q, m, n, weave=(go, go),
-                           decks=[(total - dh, total, True, False)] if n is N else [(0.0, dh, False, True)])
-            st.lows = N.lows
-            self.slip(f"Right turn {q + 1}", [(te + la, 0.0, 0.0)] + T_ + [(lb + tb, 0.0, 0.0)],
-                      (-nose - te - la, -AUX, 1.0, 0.0), q, m, n)
-        for q, name in enumerate(("east", "north", "west", "south")):
-            u, v = [(end, 0), (0, end), (-end, 0), (0, -end)][q]
-            self.port(name, u, v, u / end, v / end)
-
-    # ---- the roundabouts -------------------------------------------------------------------------------------------------
-    def settle(self, iv: "Interchange") -> None:
-        """The diamond's roundabouts and the roads as they know them, at the interchange's plane."""
-        key = (iv.z, iv.gx, iv.gy, iv.country)
-        if not self.rings or getattr(self, "_settled", None) == key:
-            return
-        rds = self.inner
-        inner = Inner([], lambda x, y: iv.surface(x, y))
-        inner.stamps = list(rds)
-        self.js = []
-        for r in rds:
-            r.country, r.nodes = iv.country, ()
-            ln = r.line()
-            q = np.linspace(0.0, ln.length, max(2, int(math.ceil(ln.length / R.LEVEL_STEP)) + 1))
-            P = ln.at(q)[0]
-            r.levels = tuple((iv.plane(P[:, 0], P[:, 1]) + np.interp(q / ln.length, *r._over)).tolist())
-        for i, c in enumerate(self.rings):
-            j = J.Junction(at=c, kind="roundabout", radius=RR, ring=RING, id=f"Roundabout {i + 1}",
-                           z=float(iv.plane(np.array([c[0]]), np.array([c[1]]))[0] + iv.up), gx=iv.gx, gy=iv.gy,
-                           reach=min(D.BANK * iv.up + 8.0, R.REACH_MAX), country=iv.country)
-            if iv.country:
-                for k, v in L.settings(iv.country, "roundabout", rds).items():
-                    if k in ("splitters", "apron", "signs", "zebra", "planting"):
-                        setattr(j, k, v)
-                j.cycle = False
-            j._t = inner
-            j._guard = lambda g: self._guard
-            inner.stamps.append(j)
-            self.js.append(j)
-        for r in rds:
-            r.nodes = J.nodes_of(inner, r)
-        cut = {}
-        for j in self.js:                                       # the strips stop at the roundabouts' seams
-            g = j.geo()
-            for k, r in enumerate(g.roads):
-                cut.setdefault(r.id, []).append((g.sc[k] - g.zone(k)[0], g.sc[k] + g.zone(k)[1]))
-        out = []
-        for s in self.mains + self.slips:
-            a, b = s.span
-            parts = [(a, b)]
-            s.marks["fade"] = [v for p in cut.get(s.name, ()) for v in p]
-            for x, y in cut.get(s.name, ()):
-                parts = [p for u, v in parts for p in ((u, min(v, x)), (max(u, y), v)) if p[1] - p[0] > 0.01]
-            if s.kind == "slip":
-                m = 0.5 * (a + b)
-                parts = [p for u, v in parts for p in ((u, min(v, m)), (max(u, m), v)) if p[1] - p[0] > 0.01]
-            out += [s.part(*p) if p != (a, b) else s for p in parts]
-        self.strips = out
-        self._settled = key
-
-    def _guard(self, x, y):
-        """A roundabout's banks make way for the strips."""
-        w = np.ones(x.shape)
-        for s in self.strips:
-            n, sc, o, a = s.locate(x, y, s.wide + D.VERGE + J.GUARD)
-            d = np.sqrt(np.maximum(np.abs(o) - s.edge(sc, o) - D.VERGE, 0.0) ** 2 + a * a)
-            w[n] = np.minimum(w[n], np.where(s.on_deck(sc) | (a > 0), 1.0, _smooth(0.0, J.GUARD, d)))
-        return w
-
-    # ---- asking ---------------------------------------------------------------------------------------------------------
-    def field(self, x, y, far: float = 3.0, skip=None):
-        """m outside the nearest pavement (< 0 inside, ``far`` at most) and that pavement's height over the plane; a deck
-        counts as pavement too."""
-        d, h = np.full(x.shape, float(far)), np.zeros(x.shape)
-        for s in self.strips:
-            if s is skip:
-                continue
-            n, sc, o, a = s.locate(x, y, s.wide + far)
-            q = np.abs(o) - s.edge(sc, o)
-            q = np.where(a > 0.02, np.sqrt(np.maximum(q, 0.0) ** 2 + a * a), q)
-            m = q < d[n]
-            d[n[m]], h[n[m]] = q[m], s.of("h", sc[m])
-        for j in getattr(self, "js", ()):
-            g = j._try()
-            if g is None:
-                continue
-            m = np.nonzero((x - g.C[0]) ** 2 + (y - g.C[1]) ** 2 <= (g.core + far) ** 2)[0]
-            if len(m):
-                q, _el, _loc = g.field(x[m], y[m])
-                q = np.where(np.isfinite(q), q, far)
-                m2 = q < d[m]
-                d[m[m2]], h[m[m2]] = q[m2], self.up
-        return d, h
-
-    def shapes(self) -> list:
-        """[(left edge, right edge)] of every stretch of road, as many points on both (the Map)."""
-        out = []
-        for s in self.strips:
-            q = np.linspace(*s.span, max(2, int((s.span[1] - s.span[0]) / 5.0) + 1))
-            out.append((s.place(q, s.of("left", q)), s.place(q, -s.of("right", q))))
-        return out
-
-    def outline(self) -> list:
-        """The edges of everything as lines (x, y): what is shown while it is put down or moved."""
-        out = []
-        for s in self.mains + self.slips:
-            q = np.linspace(*s.span, max(2, int((s.span[1] - s.span[0]) / (30.0 if s.kind != "slip" else 8.0)) + 1))
-            out += [s.place(q, s.of("left", q)), s.place(q, -s.of("right", q))]
-        k = np.linspace(0, 2 * math.pi, 49)
-        for c in self.rings:
-            out.append(np.array(c) + RR * np.column_stack([np.cos(k), np.sin(k)]))
-        return out
-
-
-# --------------------------------------------------------------------------------------------------------------------
-# the stamp
-# --------------------------------------------------------------------------------------------------------------------
 
 @T.stamp_kind("interchange")
 @dataclass
@@ -454,7 +50,16 @@ class Interchange(T.Stamp):
     at: tuple = (0.0, 0.0)
     turn: float = 0.0                # degrees: the motorway's direction, anticlockwise from east
     speed: int = 100                 # km/h: how long its exits and entries are
-    up: float = D.UP                 # m from the motorway to the road over it
+    angle: float = 90.0              # degrees from the motorway to the other road, anticlockwise
+    size: float = 1.0                # its bends: 1 = as large as the rules ask for its speed
+    lanes: int = 2                   # each way, on the motorway and on the second one
+    lanes2: int = 2
+    width2: float = 2 * SIDE_HALF    # m: an ordinary second road
+    top: str = "second"              # which road passes over: ``TOPS``
+    level: str = "auto"              # which one leaves the ground: ``LEVELS``
+    lift: float = 1.0                # … worked out: the upper road's share of the height
+    below: str = "road"              # what passes under its bridges: ``interchange_rules.BELOW``
+    up: float = 0.0                  # m from road to road at a bridge; 0 = the country's rule
     z: float = 0.0                   # its plane: the motorway's height at the middle and the slope
     gx: float = 0.0
     gy: float = 0.0
@@ -464,6 +69,7 @@ class Interchange(T.Stamp):
     country: str = ""
     road: str = ""                   # the motorway it was put into, and where that ended when it ended inside: (end, m along
     tails: tuple = ()                # its line from the middle) – ``remove`` gives the motorway back
+    road2: str = ""                  # … and the road that crossed it there
     id: str = "Interchange 1"
 
     order = ORDER
@@ -483,15 +89,34 @@ class Interchange(T.Stamp):
             raise T.TerrainError("An interchange's middle needs x and y")
         self.at = tuple(R._num(v, "An interchange's middle") for v in self.at)
         for name, what in (("turn", "An interchange's direction"), ("up", "A bridge's height"), ("z", "An interchange's height"),
-                           ("gx", "An interchange's slope"), ("gy", "An interchange's slope"),
+                           ("gx", "An interchange's slope"), ("gy", "An interchange's slope"), ("angle", "An interchange's angle"),
+                           ("size", "An interchange's size"), ("width2", "The other road's width"), ("lift", "A bridge's height"),
                            ("reach", "An interchange's banks")):
             setattr(self, name, R._num(getattr(self, name), what))
         self.turn = self.turn % 360.0
         if isinstance(self.speed, bool) or self.speed not in SPEEDS:
             raise T.TerrainError(f"An interchange is made for {', '.join(str(v) for v in sorted(SPEEDS))} km/h")
         self.speed = int(self.speed)
-        if not D.HEAD + D.DECK <= self.up <= 9.0:
-            raise T.TerrainError(f"The road over the motorway lies {D.HEAD + D.DECK:.1f} to 9 m above it")
+        for name, words in (("top", TOPS), ("level", LEVELS), ("below", Q.BELOW)):
+            if getattr(self, name) not in words:
+                raise T.TerrainError(f"An interchange's choice is one of: {', '.join(v.lower() for v in words.values())}")
+        for name in ("lanes", "lanes2"):
+            v = getattr(self, name)
+            if isinstance(v, bool) or v not in (2, 3, 4):
+                raise T.TerrainError("A motorway has 2, 3 or 4 lanes each way")
+            setattr(self, name, int(v))
+        if not 30.0 <= self.angle <= 150.0:
+            raise T.TerrainError("The two roads of an interchange cross at 30 to 150 degrees")
+        if not 0.5 <= self.size <= 2.5:
+            raise T.TerrainError("An interchange is 0.5 to 2.5 times as large as the rules ask")
+        if not 5.0 <= self.width2 <= 20.0:
+            raise T.TerrainError("The other road is 5 to 20 m wide")
+        if not 0.0 <= self.lift <= 1.0:
+            raise T.TerrainError("The upper road takes none to all of a bridge's height")
+        if self.level != "auto":
+            self.lift = LIFT[self.level]
+        if self.up and not 5.9 <= self.up <= Q.UP_MAX:
+            raise T.TerrainError(f"A bridge's road lies 5.9 to {Q.UP_MAX:g} m above the road below, or as the country's rule asks")
         if max(abs(self.gx), abs(self.gy)) > 0.05:
             raise T.TerrainError("An interchange's slope is at most 5 %")
         if self.gx or self.gy:                               # (worked out, never typed: laid flatter, not refused)
@@ -508,17 +133,50 @@ class Interchange(T.Stamp):
             self.tails = tuple((str(n), R._num(u, "The end of an interchange's motorway")) for n, u in self.tails)
         except (TypeError, ValueError):
             raise T.TerrainError("The ends of an interchange's motorway are a name and a length") from None
-        if not isinstance(self.road, str):
+        if not isinstance(self.road, str) or not isinstance(self.road2, str):
             raise T.TerrainError("An interchange's motorway is a name")
 
     # ---- the plane ----------------------------------------------------------------------------------------------------
     def plane(self, x, y):
         return self.z + self.gx * (np.asarray(x, float) - self.at[0]) + self.gy * (np.asarray(y, float) - self.at[1])
 
+    @property
+    def half2(self) -> float:
+        return 0.5 * self.width2
+
+    @property
+    def free(self) -> float:
+        """m free under its bridges."""
+        if not self.up:
+            return Q.clear(self.country, self.below)
+        big = self.form not in SIDE_ROAD
+        half = [D.lanes_edge(self.lanes) + D.HARD, D.lanes_edge(self.lanes2) + D.HARD if big else self.half2]
+        half = half[1] if self.top == "motorway" and not big else max(half) if big and self.top == "motorway" else half[0]
+        f = self.up - Q.JOINT - 1.2
+        for _ in range(20):                                  # (the deck gets thicker with what it spans)
+            f = self.up - Q.JOINT - Q.depth(Q.span(half, f, math.sin(math.radians(self.angle))))
+        return round(f, 3)
+
+    @property
+    def rise(self) -> float:
+        """m from road to road at a bridge."""
+        return self.layout().up
+
     def layout(self) -> Layout:
-        k = (self.form, self.at, self.turn, self.speed, self.up, self.drive, self.country)
+        k = (self.form, self.at, self.turn, self.speed, self.up, self.drive, self.country, self.angle, self.size, self.lanes,
+             self.lanes2, self.width2, self.top, self.lift, self.below)
         if self._lay is None or self._lay_key != k:
-            self._lay, self._lay_key = Layout(self), k
+            lay = _LAID.pop(k, None)
+            if lay is None:
+                try:
+                    lay = laid(self)
+                except NoRoom as why:
+                    raise T.TerrainError(f"The {SHAPES[self.form].lower()} does not fit here: {why} – turn one of them, pick "
+                                         "another shape or another size") from None
+            _LAID[k] = lay
+            while len(_LAID) > 6:
+                _LAID.popitem(last=False)
+            self._lay, self._lay_key = lay, k
         self._lay.settle(self)
         return self._lay
 
@@ -577,6 +235,7 @@ class Interchange(T.Stamp):
             return H
         P = self.plane(x, y)
         low, high = np.full(x.shape, -np.inf), np.full(x.shape, np.inf)
+        cap = np.full(x.shape, np.inf)                       # (no ground in a bridge, whatever bank reaches there)
         near, road = np.full(x.shape, np.inf), np.full(x.shape, np.nan)
         w, wz = np.zeros(x.shape), np.zeros(x.shape)
         for s in lay.ground:
@@ -600,7 +259,8 @@ class Interchange(T.Stamp):
                     q0, q1 = sc[m] - p0 if e0 else np.inf, p1 - sc[m] if e1 else np.inf
                     into = np.minimum(q0, q1)
                     ze = np.where(q0 < q1, s.of("h", p0), s.of("h", p1))
-                    low[n[m]] = np.maximum(low[n[m]], D.slope_under(ze, into, d[m], ~s.beside(sc[m], o[m])))
+                    cap[n[m]] = np.minimum(cap[n[m]], np.where(d[m] < 0.3, z[m] - s.depth, np.inf))
+                    low[n[m]] = np.maximum(low[n[m]], D.slope_under(ze, into, d[m], ~s.beside(sc[m], o[m]), s.depth))
                     near[n[m]] = np.minimum(near[n[m]], np.maximum(d[m] - D.VERGE, 0.0))
             m = ~deck
             n, z = n[m], z[m]
@@ -617,7 +277,7 @@ class Interchange(T.Stamp):
             h = H.ravel()
             z = np.minimum(np.maximum(h - P, low), high)
             z = np.where((low > high) & (w > 0), wz / np.maximum(w, 1e-9), z)
-            z = np.where(np.isfinite(road), road, z)
+            z = np.where(np.isfinite(road), road, np.minimum(z, cap))
             k = T._fall(self.reach, max(self.reach - 4.0, 0.0), np.where(on, near, 1e9))
             H = np.where(on, h + (z + P - h) * k, h).reshape(H.shape)
         for j in getattr(lay, "js", ()):
@@ -658,7 +318,7 @@ class Interchange(T.Stamp):
     def surface(self, x, y):
         """The road's own height at points on a pavement (the roundabouts' meshes read it)."""
         x, y = np.asarray(x, float), np.asarray(y, float)
-        return self.shape(x, y, self.plane(x, y) + self.up)
+        return self.shape(x, y, self.plane(x, y) + self._lay.up)
 
     def hides(self, X, Y, margin: float) -> tuple:
         """For a tile's grid: (``cover`` of its points, the cells with four covered corners that are open inside – the thin
@@ -720,8 +380,7 @@ class Interchange(T.Stamp):
         for s in lay.mains + lay.slips:
             for a, b, *ends in s.decks:
                 def beside(P, s=s):
-                    d, h = lay.field(P[:, 0], P[:, 1], 1.0, skip=s) if s.kind != "slip" else self._beside(lay, s, P)
-                    return (d < 0.3) & (h > 0.5 * self.up)
+                    return self._beside(lay, s, P) < 0.3
                 D.deck(B, s, a, b, top(s), beside, [(x, y, dx, dy, self.plane(x, y) + h, room) for x, y, dx, dy, h, room
                                                     in s.lows], ends)
         out = [M.arrays()]
@@ -733,16 +392,18 @@ class Interchange(T.Stamp):
 
     @staticmethod
     def _beside(lay, s, P):
-        """``Layout.field`` without the slip road's own two halves."""
-        d, h = np.full(len(P), 1.0), np.zeros(len(P))
+        """m from points at the edge of ``s`` to the nearest other pavement at the same height (1 at most)."""
+        d = np.full(len(P), 1.0)
+        _n, c0, _o, _a = s.locate(P[:, 0], P[:, 1], 1e4)
+        z = s.of("h", c0)
         for q in lay.strips:
             if q.name == s.name:
                 continue
             n, sc, o, a = q.locate(P[:, 0], P[:, 1], q.wide + 1.0)
             e = np.where(a > 0.02, np.hypot(np.maximum(np.abs(o) - q.edge(sc, o), 0.0), a), np.abs(o) - q.edge(sc, o))
-            m = e < d[n]
-            d[n[m]], h[n[m]] = e[m], q.of("h", sc[m])
-        return d, h
+            m = (e < d[n]) & (np.abs(q.of("h", sc) - z[n]) < 1.0)
+            d[n[m]] = e[m]
+        return d
 
     def _rails(self, M: D.Mesh, lay: Layout, s) -> None:
         """Guard rails: in the motorway's middle, and beside every stretch that lies 2 m or more above the plane."""
@@ -757,10 +418,9 @@ class Interchange(T.Stamp):
         for o, on, both, face in lines:
             P = s.place(q, o)
             if not both:
-                d, h = self._beside(lay, s, P)
-                on = on & (d > 0.45)
+                on = on & (self._beside(lay, s, P) > 0.45)
                 for c in lay.rings:
-                    on &= np.hypot(P[:, 0] - c[0], P[:, 1] - c[1]) > RR + 24.0
+                    on &= np.hypot(P[:, 0] - c[0], P[:, 1] - c[1]) > lay.rr + 24.0
             z = self.plane(P[:, 0], P[:, 1]) + s.of("h", q) - (0.0 if both else R.SHOULDER_FALL * 0.7)
             for i, k in D._runs(on):
                 D.rail(M, np.column_stack([P[i:k + 1], z[i:k + 1]]), both, face * s.hand)
@@ -818,7 +478,7 @@ def port_for(t: T.Terrain, iv: Interchange, road: R.Road, k: int, strict: bool, 
 
 def grade_max(s: D.Strip) -> float:
     """The steepest a road of the interchange may lie, of its kind."""
-    return GRADE_MAX if s.kind == "slip" else R.KINDS[R.MOTORWAY if s.kind == "dual" else "road"].max_grade
+    return GRADE_MAX if s.kind in ("slip", "park") else R.KINDS[R.MOTORWAY if s.kind == "dual" else "road"].max_grade
 
 
 def gentle(iv: Interchange, gx: float, gy: float) -> tuple:
@@ -871,7 +531,7 @@ def fit_plane(t: T.Terrain, iv: Interchange) -> dict:
     P, h, far = P[m], h[m], far[m]
     g = ground(P)
     out = {"z": iv.z, "gx": iv.gx, "gy": iv.gy}
-    low = (h < 0.5) & (far == 0)
+    low = (np.abs(h) < 0.5) & (far == 0)
     if iv.follow and low.sum() > 5:
         A = np.column_stack([np.ones(low.sum()), P[low] - np.array(iv.at)])
         M = A.T @ A
@@ -886,7 +546,7 @@ def fit_plane(t: T.Terrain, iv: Interchange) -> dict:
         out = {"z": round(z, 4), "gx": gx, "gy": gy}
     z = out["z"] + (P - np.array(iv.at)) @ np.array([out["gx"], out["gy"]]) + h
     need = D.BANK * np.abs(z - g)
-    out["reach"] = round(float(min(R.REACH_MAX, max(D.BANK * iv.up + 2.0, need[need > far].max(initial=0.0) + 4.0))), 2)
+    out["reach"] = round(float(min(R.REACH_MAX, max(D.BANK * lay.up + 2.0, need[need > far].max(initial=0.0) + 4.0))), 2)
     return out
 
 
@@ -1056,7 +716,7 @@ def move(t: T.Terrain, iid: str, **settings) -> Interchange:
     with R._change(t):
         ports, side = iv.ports(), iv.drive
         _set(iv, settings)
-        if iv.drive != side and iv.form == "trumpet" and "turn" not in settings:
+        if iv.drive != side and iv.form in THREE and "turn" not in settings:
             iv.turn = iv.turn + 180.0                        # (mirrored the other way: its road stays on the side it lies on)
         T._checked(iv)
         had = {p.name: i for i, p in enumerate(ports)}
@@ -1159,7 +819,7 @@ def dress(t: T.Terrain, cid: str, ids=None) -> None:
     drive = L.COUNTRIES[cid].drive if cid else "right"
     for iv in interchanges(t):
         if (ids is None or iv.id in ids) and (iv.country, iv.drive) != (cid, drive):
-            turn = (iv.turn + 180.0) % 360.0 if drive != iv.drive and iv.form == "trumpet" else iv.turn
+            turn = (iv.turn + 180.0) % 360.0 if drive != iv.drive and iv.form in THREE else iv.turn
             move(t, iv.id, country=cid, drive=drive, turn=turn)
 
 

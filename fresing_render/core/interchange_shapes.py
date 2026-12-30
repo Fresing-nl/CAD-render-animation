@@ -80,6 +80,11 @@ def _slip_inner(lay, st, i, ring) -> None:
     lay.road(st.name, st.line, pts, 2 * D.SLIP, 1, (st.s / st.line.length, st.h))
 
 
+def _ring(lay, c: float) -> float:
+    """A roundabout's radius: larger where its arms come in at a slant."""
+    return round(max(Y.RR, (c + 1.2 * (lay.iv.half2 - Y.SIDE_HALF)) / math.tan(0.5 * min(lay.angle, math.pi - lay.angle))), 1)
+
+
 def _to_side(lay, q, v, R0, R1, last, i, keep) -> list:
     """The exit and the entry of the way ``q`` that meet the side road on a line beside the motorway, ``v`` m out."""
     te, la, lb, tb = lay.lengths
@@ -101,6 +106,7 @@ def _to_side(lay, q, v, R0, R1, last, i, keep) -> list:
 
 def _diamond(lay, rings=(0, 2), v=Y.YR, last=75.0, keep=62.0) -> None:
     v = v * lay.k + lay.aux[0] - Y.AUX
+    lay.rr = _ring(lay, 13.0) if lay.kind == "roundabout" else Y.RR
     ways = [w for q in rings for w in _to_side(lay, q, v, 400.0 * lay.k, 300.0 * lay.k, last, 1 + q // 2, keep)]
     _side_road(lay, v, rings)
     for n, w in enumerate(ways):
@@ -127,6 +133,7 @@ def _half(lay, across: bool) -> None:
     v = lay.aux[0] + abs(by) + D.SLIP                        # the side road's roundabout: a loop's width out
     x, _y = _spot(lay, v)
     lean = max(0.0, x if across else abs(x))
+    lay.rr = _ring(lay, 14.8)
     go = 62.0 + lean                                         # from the roundabout to the loop: clear of the side road's bank
     out = go + max(-min(K.place(Y.cut(loop, 0.0, f * sum(p[0] for p in loop)))[0] for f in np.linspace(0, 1, 9)), 0.0) + Q.R_LOOP * lay.k + 34.0
     A = 0.6
@@ -232,7 +239,7 @@ def _round(lay) -> None:
         half = lay.iv.half2
         ln = lay.course(K.straight(end - split), (*(split * Y.d(a)), a))
         x = ln.s
-        st = D.Strip(("Side road south", "Side road north")[i], ln, z * T.smoothstep(40.0 + foot, 40.0, x),
+        st = D.Strip(("Side road south", "Side road north")[i], ln, z * Y._smooth(40.0 + foot, 40.0, x),
                      half + (2 * D.SLIP - half) * T.smoothstep(60.0, 0.0, x), half + (2 * D.SLIP - half) * T.smoothstep(60.0, 0.0, x),
                      "road", lay.hand, ends=(False, True))
         st.depth, st.base = lay.depth, half
@@ -305,6 +312,12 @@ def _narrow(lay, x, a, b, x0=70.0, x1=190.0):
     return a + (b - a) * T.smoothstep(x0, x1, x)
 
 
+def _end(lay, top) -> None:
+    """Where the motorway that ends goes on."""
+    u, v, h = K.place([(1e-6, 0.0, 0.0), *lay.away()], *lay.frame(1, top, 0.0))
+    lay.port("north", u, v, *Y.d(h))
+
+
 def _trumpet(lay) -> None:
     te, la, lb, tb = lay.lengths
     side = Q.LANES[80]
@@ -336,8 +349,8 @@ def _trumpet(lay) -> None:
     lay.through(h0, feet=(f0, 0.0))
     x = np.arange(60.0, 205.0, 5.0)
     st = lay.main("Motorway that ends", -dh, top, 1, h1, lambda x: _narrow(lay, x, 0.8 + 2 * D.SLIP, lay.half[1]), ends=(False, True),
-                  reserve=(x + dh, _narrow(lay, x, 0.8, D.RES)), lanes=(x + dh, T.smoothstep(70.0, 190.0, x)))
-    lay.port("north", *lay.frame(1, top, 0.0)[:2], *Y.d(lay.H[1]))
+                  reserve=(x + dh, _narrow(lay, x, 0.8, D.RES)), lanes=(x + dh, T.smoothstep(70.0, 190.0, x)), tail=lay.away())
+    _end(lay, top)
     z = float(st.h[0])
     lay.slip(Y.Way("Loop", lay.frame(3, dh, -x1), K.straight(max(go - dh, 0.0) + 1e-6) + B + K.straight(lb + tb),
                    dict(entry=0, h0=z, keep0=95.0)))         # (level while the two lie side by side)
@@ -387,9 +400,9 @@ def _y(lay) -> None:
     x = np.arange(0.0, 175.0, 5.0)
     st = lay.main("Motorway that ends", split, top, 1, lambda x: np.zeros(np.shape(x)),
                   lambda x: _narrow(lay, x - split, 0.8 + 2 * D.SLIP, lay.half[1], 40.0, 160.0), ends=(False, True),
-                  reserve=(x, _narrow(lay, x, 0.8, D.RES, 40.0, 160.0)), lanes=(x, T.smoothstep(40.0, 160.0, x)))
+                  reserve=(x, _narrow(lay, x, 0.8, D.RES, 40.0, 160.0)), lanes=(x, T.smoothstep(40.0, 160.0, x)), tail=lay.away())
     lay.N = st
-    lay.port("north", *lay.frame(1, top, 0.0)[:2], *Y.d(lay.H[1]))
+    _end(lay, top)
     for w in (b, a, *rights):
         lay.slip(w)
 
@@ -449,10 +462,29 @@ def _even(lay, q: int) -> bool:
     return (q % 2 == 0) == (lay.iv.top == "second")
 
 
+def _lefts(lay, ways, name, c) -> dict:
+    """{way: a left turn that passes ``-c`` m inside the crossing}: each with the tightest arc its speed allows that comes
+    round, times ``lay.k``."""
+    out = {}
+    for n, q in enumerate(ways):
+        for R2 in _link(lay) / lay.k + np.arange(0.0, 600.0, 10.0):
+            reach = [list(v) for v in lay.reach]
+            try:
+                lay.left(name, q, R2, c)
+                lay.reach = tuple([list(v) for v in reach])
+                out[q] = lay.left(f"{name} {1 + n}", q, R2 * lay.k, c)
+                out[q].R = R2 * lay.k
+                break
+            except Y.NoRoom:
+                lay.reach = tuple(reach)
+        else:
+            raise Y.NoRoom("the roads cross too much along each other")
+    return out
+
+
 def _stack(lay) -> None:
-    R2 = _link(lay)
-    lefts = [lay.left(f"Left turn {q + 1}", q, R2, -40.0) for q in range(4)]
-    rights = [lay.fork(f"Right turn {q + 1}", lefts[q], lefts[(q + 2) % 4], R2) for q in range(4)]
+    lefts = [*_lefts(lay, range(4), "Left turn", -40.0).values()]
+    rights = [lay.fork(f"Right turn {q + 1}", lefts[q], lefts[(q + 2) % 4], lefts[q].R) for q in range(4)]
     rank = {"Motorway": 0, "Second motorway": 1} if lay.iv.top == "second" else {"Motorway": 1, "Second motorway": 0}
     rank.update({w.name: 2 if _even(lay, q) else 3 for q, w in enumerate(lefts)})
     lay.rel = lambda a, b, fa, fb: int(np.sign(rank.get(a.name, 0) - rank.get(b.name, 0)))
@@ -495,22 +527,17 @@ def _turbine(lay) -> None:
 
 def _flyovers(lay) -> None:
     """The loops of two opposite corners give way to a bridge over both motorways, through the empty corners."""
-    for R2 in 1.1 * _link(lay) + np.arange(0.0, 400.0, 10.0):       # (wide enough to come round outside the crossing)
-        try:
-            fly = {q: lay.left(f"Flyover {1 + q // 2}", q, R2, -78.0 - lay.half[1]) for q in (0, 2)}
-            break
-        except Y.NoRoom:
-            continue
-    else:
-        raise Y.NoRoom("the roads cross too much along each other")
-    loops = {q: lay.ramp(f"Loop {1 + q // 2}", q, q + 1, K.bend(-(2 * math.pi - lay.psi(q)), Q.R_LOOP * lay.iv.size, Y.EASE))
-             for q in (1, 3)}
+    p = 0 if lay.angle > math.radians(75.0) else 1           # (the flyovers take the wide corners)
+    fly = _lefts(lay, (p, p + 2), "Flyover", -78.0 - lay.half[1])
+    loops = {q: lay.ramp(f"Loop {1 + n}", q, q + 1, K.bend(-(2 * math.pi - lay.psi(q)), Q.R_LOOP * lay.iv.size, Y.EASE))
+             for n, q in enumerate(((p + 1) % 4, (p + 3) % 4))}
     far = {}
     for q, w in loops.items():
-        p = np.array([w.state(f * w.length)[:2] for f in np.linspace(0.25, 0.75, 60)])
-        far[q] = float(np.hypot(p[:, 0], p[:, 1]).max())
-    ways = {q: lay.fork(f"Right turn {q + 1}", fly[q], fly[2 - q], R2, far[(q + 3) % 4] + 2 * D.SLIP + 14.0) for q in (0, 2)}
-    ways.update({q: _right(lay, q, 78.0 + lay.half[1] + 2 * D.SLIP + 30.0, R2) for q in (1, 3)})
+        at = np.array([w.state(f * w.length)[:2] for f in np.linspace(0.25, 0.75, 60)])
+        far[q] = float(np.hypot(at[:, 0], at[:, 1]).max())
+    ways = {q: lay.fork(f"Right turn {q + 1}", fly[q], fly[(q + 2) % 4], fly[q].R, far[(q + 3) % 4] + 2 * D.SLIP + 14.0)
+            for q in (p, p + 2)}
+    ways.update({q: _right(lay, q, 78.0 + lay.half[1] + 2 * D.SLIP + 30.0, fly[p].R) for q in loops})
     lay.rel = lambda a, b, fa, fb: 1 if a.name.startswith("Fly") else -1 if b.name.startswith("Fly") else 0
     h0, f0 = lay.hill(0, Y.LEVEL / lay.sin)
     h1, f1 = lay.hill(1, Y.LEVEL / lay.sin)

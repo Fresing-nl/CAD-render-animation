@@ -166,7 +166,11 @@ class Strip:
 
     def edge(self, s, o):
         """The pavement's edge on the side of ``o`` (m from the line, > 0)."""
-        return np.where(o >= 0, self.of("left", s), self.of("right", s))
+        l, r = self.of("left", s), self.of("right", s)
+        e = np.where(o >= 0, l, r)
+        if (np.minimum(l, r) < 0).any():                     # it starts beside its own line (a slip road out of a slip road):
+            e = np.where(np.minimum(l, r) < 0, np.abs(o) - np.maximum(o - l, -o - r), e)      # |o| - e stays the way outside it
+        return e
 
     def on_deck(self, s) -> np.ndarray:
         out = np.zeros(np.shape(s), bool)

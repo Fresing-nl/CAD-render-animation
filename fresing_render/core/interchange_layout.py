@@ -37,6 +37,7 @@ PAST = 20.0                            # m of plain motorway past the last slip 
 SIDE_HALF = 3.5                        # half the side road
 STEP = 1.0
 GOAL = 0.055                           # a slip road is laid out longer until it is no steeper (the ground's own slope comes on top)
+SQUARE = math.radians(75.0)
 SPAN = 30.0                            # m: the span the piers aim at
 FAR = 4000.0
 
@@ -46,7 +47,7 @@ class NoRoom(ValueError):
 
 
 def _smooth(a: float, b: float, x):
-    return T.smoothstep(a, b, x) if a != b else np.zeros(np.shape(x))
+    return np.zeros(np.shape(x)) if np.ndim(a) == 0 and np.ndim(b) == 0 and a == b else T.smoothstep(a, b, x)
 
 
 def d(h: float) -> np.ndarray:
@@ -206,6 +207,10 @@ class Layout:
         self.k = k                               # how much larger than the rule's bends it is laid out
         an = math.radians(iv.angle)
         self.angle = an if self.hand > 0 else math.pi - an
+        self.bent = 0.0                          # a road that ends here comes in nearly square: past the interchange it bends
+        if iv.form in THREE:
+            a = min(max(self.angle, SQUARE), math.pi - SQUARE)
+            self.angle, self.bent = a, self.angle - a
         self.sin = math.sin(self.angle)
         self.H = (0.0, self.angle, math.pi, math.pi + self.angle)
         self.lengths = SPEEDS[iv.speed]
@@ -225,6 +230,7 @@ class Layout:
         self.inner: list = []
         self.onto: dict = {}                     # an inner road's name -> [(strip, its station from the road's)]
         self.kind = "roundabout"
+        self.rr = RR                             # their radius
         self.paint: list = []                    # what is painted on a strip: (strip, quads n x 4 x (station, offset))
         self.reach: tuple = ([0.0], [0.0])       # stations on the two mains that must lie inside them
         self.rel = None
@@ -430,10 +436,10 @@ class Layout:
         return (lambda x: z * _smooth(foot, top, np.abs(x))), (foot if z else 0.0)
 
     # ---- building -------------------------------------------------------------------------------------------------------
-    def main(self, name, a, b, q, h, half=None, kind="dual", ends=(True, True), **marks):
-        """A road straight through: from ``a`` to ``b`` m along its own axis (``q`` 0 the motorway's, 1 the second road's).
+    def main(self, name, a, b, q, h, half=None, kind="dual", ends=(True, True), tail=(), **marks):
+        """A road straight through (or on along ``tail``, pieces): from ``a`` to ``b`` m along its own axis (``q`` 0 the motorway's, 1 the second road's).
         ``h`` and ``half`` ask a place along the axis."""
-        ln = self.course(K.straight(b - a), self.frame(q, a, 0.0))
+        ln = self.course(K.straight(b - a) + list(tail), self.frame(q, a, 0.0))
         x = ln.s + a
         w = self.half[q] if half is None else half(x) if callable(half) else half
         if kind == "dual":
@@ -459,6 +465,10 @@ class Layout:
             self.main(names[q], a, b, q, h, **(kw if q else {}))
             for n, x, s in zip((("west", "east"), ("south", "north"))[q], (a, b), (-1.0, 1.0)):
                 self.port(n, *self.frame(q, x, 0.0)[:2], *(d(self.H[q]) * s))
+
+    def away(self) -> list:
+        """The bend of the road that ends here towards where it comes from."""
+        return K.bend(self.bent, 750.0, 100.0) + K.straight(10.0) if abs(self.bent) > 1e-6 else []
 
     def _parent(self, what):
         if what is None:
@@ -536,33 +546,46 @@ class Layout:
     def _limits(self, st, q, h, *own):
         """What a slip road must keep over and under where it crosses the roads that are there already."""
         low, high = np.full(q.shape, -np.inf), np.full(q.shape, np.inf)
-        P = st.place(q, 0.0)
-        need = self.up
+        need = self.up + 0.03
         guess = np.interp(q, [q[0], q[-1]], h)
+        side = D.SLIP + 1.5
+        P = np.vstack([st.place(q, o) for o in (-side, 0.0, side)])
+        k = np.tile(np.arange(len(q)), 3)
         for r in self.mains + self.slips:
-            n, sc, o, a = r.locate(P[:, 0], P[:, 1], r.wide + D.SLIP + 4.5)
-            if not len(n):
+            n, sc, o, a = r.locate(P[:, 0], P[:, 1], r.wide + 2.0)
+            hit = (np.abs(o) < r.edge(sc, o) + 1.5) & (a <= 0.5)
+            if r in own and hit.any():                       # (not where it only leaves its own road)
+                there = np.zeros(len(q) + 2, bool)
+                there[k[n[hit]] + 1] = True
+                gap = np.nonzero(~there)[0]                  # the stretches that reach the start or the end
+                first, last = gap[gap > 0][0] - 1, gap[gap < len(q) + 1][-1] - 1
+                hit &= ((k[n] >= first) & (k[n] <= last)) | ((np.abs(o) < r.base - 2.0) if r.base else False)
+            if not hit.any():
                 continue
-            hit = (np.abs(o) < r.edge(sc, o) + D.SLIP + 3.5) & (a <= 0.5)
-            if r in own:                                     # (not where it only leaves its own road)
-                _c, t, _k = st.line.at(q[n])
-                _c, t2, _k = r.line.at(sc)
-                hit &= (np.abs(o) < r.base - 2.0) if r.base else False
-            n, sc, o = n[hit], sc[hit], o[hit]
-            if not len(n):
-                continue
-            z = r.of("h", sc)
-            for i in np.split(np.arange(len(n)), np.nonzero(np.diff(n) > 1)[0] + 1):       # every place where they meet
-                if o[i].min() * o[i].max() > 0 and np.abs(o[i]).min() > 2.0:
+            z, at = r.of("h", sc), k[n]
+            up, dn = np.full(q.shape, -np.inf), np.full(q.shape, np.inf)
+            np.maximum.at(up, at[hit], z[hit])
+            np.minimum.at(dn, at[hit], z[hit])
+            on = np.isfinite(up)
+            mid = np.full(q.shape, np.nan)                   # where the middle line lies on it, left (+) or right (-)
+            m = hit & (n >= len(q)) & (n < 2 * len(q))
+            mid[at[m]] = o[m]
+            run = np.nonzero(on)[0]
+            for i in np.split(run, np.nonzero(np.diff(run) > 1)[0] + 1):       # every place where they meet
+                v = mid[i][np.isfinite(mid[i])]
+                if not len(v) or (v.min() * v.max() > 0 and np.abs(v).min() > 2.0):
                     continue                                 # (side by side only)
-                way = self.rel(st, r, float(q[n[i]].mean()) / st.line.length, float(sc[i].mean()) / r.line.length) if self.rel else 0
+                m = hit & (at >= i[0]) & (at <= i[-1])
+                f = float(sc[m].mean()) / r.line.length
+                way = self.rel(st, r, float(q[i].mean()) / st.line.length, f) if self.rel else 0
                 if not way:
-                    way = 1 if guess[n[i]].mean() > z[i].mean() - 0.5 else -1
-                self.met.append((st.name, r.name, float(q[n[i]].mean()), way, float(z[i].mean())))
+                    way = 1 if guess[i].mean() > z[m].mean() - 0.5 else -1
+                self.met.append((st.name, r.name, float(q[i].mean()), way, float(z[m].mean())))
+                j = np.arange(max(i[0] - 1, 0), min(i[-1] + 2, len(q)))        # (one place more: it holds in between too)
                 if way > 0:
-                    low[n[i]] = np.maximum(low[n[i]], z[i] + need + 0.02)
+                    low[j] = np.maximum(low[j], up[i].max() + need if len(i) < 6 else np.interp(j, i, up[i]) + need)
                 else:
-                    high[n[i]] = np.minimum(high[n[i]], z[i] - need - 0.02)
+                    high[j] = np.minimum(high[j], dn[i].min() - need if len(i) < 6 else np.interp(j, i, dn[i]) - need)
         return low, high
 
     def _edges(self, m) -> None:
@@ -618,7 +641,7 @@ class Layout:
                 cos = np.abs((t[n] * t2).sum(1))
                 gap = np.hypot(np.maximum(np.abs(o) - r.edge(sc, o) - own * cos, 0.0), a)
                 need[id(s)][n] |= (dz > 2.0) & (gap - D.VERGE < D.BANK * (dz - s.depth) + 0.3)
-                m = (gap < 0.8) & (np.abs(dz) < 0.35) & (cos > 0.9) & (a <= 0.01)
+                m = (gap < 3.0) & (np.abs(dz) < 0.5) & (cos > 0.8) & (a <= 0.01)
                 if m.any():
                     touch[id(s), id(r)] = (q[n[m]], sc[m])
         runs = {}
@@ -752,7 +775,7 @@ class Layout:
                 hit &= ~((np.abs(o) < 0.3) & (res >= 1.5))
             ok[n[hit]] = False
         for c, h in zip(self.rings, self.ring_h):
-            ok &= (np.hypot(P[:, 0] - c[0], P[:, 1] - c[1]) > RR + 3.0) | (z < h + 1.0)
+            ok &= (np.hypot(P[:, 0] - c[0], P[:, 1] - c[1]) > self.rr + 3.0) | (z < h + 1.0)
         return ok
 
     # ---- the junctions on a side road ------------------------------------------------------------------------------------
@@ -788,7 +811,7 @@ class Layout:
             P = ln.at(q)[0]
             r.levels = tuple((iv.plane(P[:, 0], P[:, 1]) + np.interp(q / ln.length, *r._over)).tolist())
         for i, (c, h) in enumerate(zip(self.rings, self.ring_h)):
-            size = {"radius": RR, "ring": RING} if self.kind == "roundabout" else {"stops": "none"}
+            size = {"radius": self.rr, "ring": RING} if self.kind == "roundabout" else {"stops": "none"}
             j = J.Junction(at=c, kind=self.kind, id=f"{self.kind.capitalize()} {i + 1}", **size,
                            z=float(iv.plane(np.array([c[0]]), np.array([c[1]]))[0] + h), gx=iv.gx, gy=iv.gy,
                            reach=min(D.BANK * max(abs(h), 1.0) + 8.0, R.REACH_MAX), country=iv.country)
@@ -877,7 +900,7 @@ class Layout:
             out += [s.place(q, s.of("left", q)), s.place(q, -s.of("right", q))]
         k = np.linspace(0, 2 * math.pi, 49)
         for c in self.rings if self.kind == "roundabout" else ():
-            out.append(np.array(c) + RR * np.column_stack([np.cos(k), np.sin(k)]))
+            out.append(np.array(c) + self.rr * np.column_stack([np.cos(k), np.sin(k)]))
         return out
 
 
@@ -887,7 +910,7 @@ def laid(iv) -> Layout:
         return (iv.form, iv.speed, iv.angle, iv.drive, iv.lanes, iv.lanes2, iv.half2, iv.top, iv.lift, iv.free)
     k = _RULE.get(key())
     if k is None:
-        k, why, lay = 1.0, None, None
+        k, why, lay, no = 1.0, None, None, 0
         for _ in range(12):
             try:
                 lay = Layout(iv, k, True)
@@ -896,8 +919,10 @@ def laid(iv) -> Layout:
                     break
                 k = round(k * min(max(g / GOAL, 1.03), 1.15), 3)
             except NoRoom as e:
-                lay, why = None, e
-                k = round(k * 1.1, 3)
+                lay, why, no = None, e, no + 1
+                if no > 4:
+                    break
+                k = round(k * 1.15, 3)
         if lay is None:
             raise why
         k = lay.k
@@ -937,4 +962,4 @@ def _joined(runs, s) -> list:
     return out
 
 
-from .interchange_shapes import SHAPE, SIDE_ROAD  # noqa: E402 - the shapes build on ``Layout``
+from .interchange_shapes import SHAPE, SIDE_ROAD, THREE  # noqa: E402 - the shapes build on ``Layout``
