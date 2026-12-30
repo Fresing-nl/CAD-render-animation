@@ -244,6 +244,9 @@ _MORE = _SIX + [np.array((x, y, z)) * 0.7 for x in (-1, 1) for y in (-1, 1) for 
 def swell(m, g: float):
     """A body at least ``g`` bigger along x, y and z (up to 2.4 g over its corners): three short steps instead of
     fourteen copies at once, for bodies with many faces; what the smoothing may take is added first."""
+    m = tidy(m)                                                 # (faces left without a body between them: task 1010)
+    if m.is_empty():
+        return m
     s = 1.2 * g
     if m.num_tri() > 60:
         n = m.simplify(0.3 * g)
@@ -252,11 +255,23 @@ def swell(m, g: float):
     h = m.hull()
     if h.volume() < 1.0005 * m.volume():                       # a plain block or bar: exact, and at once
         return _mf().Manifold.batch_hull([h.translate((x * s, y * s, z * s)) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)])
+    first, most = m, max(6000, 10 * m.num_tri())
     for k in range(3):
         v = [0.0, 0.0, 0.0]
         v[k] = s
         w = [-x for x in v]
         m = union([m, m.translate(tuple(v)), m.translate(tuple(w))]).simplify(0.1 * g).as_original()
+        if m.num_tri() > most:                                  # its copies cut each other to shreds: the next step may never end
+            return _swell_each(first, s, 0.1 * g)
+    return m
+
+
+def _swell_each(m, s: float, fine: float):
+    """``swell`` face by face: every triangle with a block round it, put on one after the other."""
+    V, T = as_mesh(m)
+    block = np.array([[x, y, z] for x in (-s, s) for y in (-s, s) for z in (-s, s)])
+    for f in T:
+        m = (m + _mf().Manifold.hull_points((V[f][:, None] + block[None]).reshape(-1, 3))).simplify(fine).as_original()
     return m
 
 
@@ -668,7 +683,7 @@ def _through(sz: Sizes, on: int, turns: int, z0: float, z1: float, box, hole, g:
     (hr, hh), (nr, nh) = pf.HEAD, pf.NUT
     n = next((s for s in SCREWS if s >= W + NUT_H + 0.2), None) if sz.screw else None
     if n:
-        drill = union([disc(1.0 + g / 2, z0 - 0.5, z1 + 0.5), disc(HEAD_R, z1, top), disc(HEAD_R, low, z0)])
+        drill = union([disc(1.0 + easy(g), z0 - 0.5, z1 + 0.5), disc(HEAD_R, z1, top), disc(HEAD_R, low, z0)])
         for cut in (False, True):
             if cut and n - W - nh < 0.6:
                 break
@@ -741,13 +756,20 @@ def _mover_turn(m, p):
     return turned(moved(m, t), a)
 
 
+def easy(g: float) -> float:
+    """The room round a bought shaft or pin: a printer that is 0.15 mm off leaves it free (task 1010)."""
+    return max(g / 2, pf.LOSS + 0.02)
+
+
 def _tongue_hole(sz: Sizes, g: float, wt: float, side: float, u: float, loose: bool):
-    straight = disc(sz.d / 2 + (g if loose else g / 2), -wt / 2 - 1, wt / 2 + 1)
+    straight = disc(sz.d / 2 + (g if loose else easy(g)), -wt / 2 - 1, wt / 2 + 1)
     return union([moved(straight, _tilt(u, q)) for q in np.linspace(-side, side, 7)]) if side else straight
 
 
 def _fits(parent, child, eye: float, factor: float = 0.62, long: float = 1.6) -> None:
     """The joint may not be bigger than the parts it joins."""
+    if parent.is_empty() or child.is_empty():
+        raise TooSmall("nothing is left of one of its two sides here")
     for m, who in ((child, "the moving part"), (parent, "the fixed part")):
         lo, hi = box_of(m)
         size = np.sort(hi - lo)
@@ -876,8 +898,8 @@ def turntable(link: Link, parent, child, sz: Sizes) -> Made:
             t_dn = min(max(dn, 3.0), 20 - seat - NUT_H - HEAD_H)
             n = next((s for s in SCREWS if s >= seat + g + t_dn + NUT_H), SCREWS[-1])
             top_, low_ = h + g + seat, h - t_dn
-            hole_c = [disc(1.0 + g / 2, h - 1, h + FAR), disc(HEAD_R, top_, h + FAR)]
-            hole_p = [disc(1.0 + g / 2, h - FAR, h + 1), disc(HEAD_R, h - FAR, low_)]
+            hole_c = [disc(1.0 + easy(g), h - 1, h + FAR), disc(HEAD_R, top_, h + FAR)]
+            hole_p = [disc(1.0 + easy(g), h - FAR, h + 1), disc(HEAD_R, h - FAR, low_)]
             left = max(0.3, n - seat - g - t_dn - pf.NUT[1])
             for s, head, nut in ((1, top_, low_), (-1, low_, top_)):
                 a_, b_ = (1, 0) if s > 0 else (0, 1)
@@ -892,7 +914,9 @@ def turntable(link: Link, parent, child, sz: Sizes) -> Made:
             if near > 45 or deep < 5.0:
                 continue
             sink = min(2.6, max(1.6, near))
-            hole_near = [disc(1.0 + g / 2, *sorted((h - s, h + s * FAR))),
+            n = 8 if deep >= 8 - sink - g + 0.3 else 6          # its tip stays inside
+            tip = h + s * (sink + g) - s * n if s > 0 else h - sink + n
+            hole_near = [disc(1.0 + easy(g), *sorted((h - s, h + s * FAR))),
                          disc(HEAD_R, *sorted((h + s * (sink + g), h + s * FAR)))]
             hole_far = [disc(TAP_R, *sorted((h + s, h - s * 7.2)))]
             core = disc(TAP_R + 1.6, *sorted((h, h - s * min(8.4, deep))))
@@ -901,14 +925,15 @@ def turntable(link: Link, parent, child, sz: Sizes) -> Made:
             if s < 0:
                 hole_p = [hole_near[0], disc(HEAD_R, h - FAR, seat)]
             option("TAP" if s > 0 else "TAP TURNED", hole_c, hole_p,
-                   [part("the screw's head", *pf.HEAD, seat, s, 1 if s > 0 else 0)], [("M2 x 8 screw", 1)],
-                   f"M2 x 8 screw from {'the moving side' if s > 0 else 'the fixed side'}: it cuts its own thread; "
+                   [part("the screw's head", *pf.HEAD, seat, s, 1 if s > 0 else 0),
+                    pf.Hard("the end of the screw", disc(TAP_R - 0.05, *sorted((h - s, tip))), None, 0 if s > 0 else 1)],
+                   [(f"M2 x {n} screw", 1)], f"M2 x {n} screw from {'the moving side' if s > 0 else 'the fixed side'}: it cuts its own thread; "
                    "tighten it until it stays where you put it",
                    more_c=None if s > 0 else core.translate((0, 0, g)), more_p=core if s > 0 else None)
     rr = 1.0 if sz.screw or sz.pin == "PLACE" else sz.d / 2
     depth = min(6.0, max(3.0, min(up, dn) - 1.2))
     what = "1.75 mm filament" if rr < 1.0 else "2 mm rod"
-    option("ROD", [disc(rr + 0.05, h - 1, h + g + depth)], [disc(rr + g / 2, h - depth, h + 1)], [],
+    option("ROD", [disc(rr + 0.05, h - 1, h + g + depth)], [disc(rr + easy(g), h - depth, h + 1)], [],
            [(f"{what}, {2 * depth:.0f} mm long", 1)],
            f"a pin of {what}, {2 * depth:.0f} mm long: glue it in the moving side only",
            note="only its weight keeps it on: it lifts off when you turn the model over")
@@ -1012,7 +1037,8 @@ def slide(link: Link, parent, child, sz: Sizes) -> Made:
             hard.append(pf.Hard("the washer", rod(pf.WASHER[0], seat, -LIP - 0.02), rod(pf.WASHER[0], seat - KEY, -LIP - 0.02), 1))
         # (the head's own room while the finished parts are tried: 0.02 off the lips it lies on)
         end = "far" if way_ > 0 else "near"
-        n = 10 if washer else 8
+        n = 8                                                  # its tip: 5.9 or 6.2 mm deep, the hole 7.5, the block round it 6.6
+        hard.append(pf.Hard("the end of the screw", rod(TAP_R - 0.05, 0.7, seat + n), None, 1))
         made.options = [Option("SCREW", {link.child: union([drill, through])}, hard,
                                [(f"M2 x {n} screw", 1)] + ([("M2 washer, 5 mm across, 0.3 mm thick", 1)] if washer else []),
                                f"put it in from the {end} end of its way, then an M2 x {n} screw {'with a washer ' if washer else ''}"
@@ -1184,7 +1210,7 @@ def axle(link: Link, parent, child, sz: Sizes) -> Made:
     made.clear = {link.child: beside, link.parent: rest}
     made.add = {link.child: hub, link.parent: cheeks}
     made.options = _through(sz, link.parent, link.child, ends[-1], ends[1], box_of(parent + cheeks),
-                            disc(sz.d / 2 + g / 2 + 0.05, z0 - 1, z1 + 1), g, "snug, not tight, a drop of glue on the nut: the wheel "
+                            disc(sz.d / 2 + easy(g) + 0.05, z0 - 1, z1 + 1), g, "snug, not tight, a drop of glue on the nut: the wheel "
                             "must run", "both plates")
     if W > 45:
         raise TooSmall("the plates beside it stand too far away")
@@ -1335,7 +1361,7 @@ def _whole(link: Link, made: Made, P, C, sz: Sizes, near: list, skip) -> tuple:
             continue
         if after.is_empty() or biggest(after)[0].volume() < 0.55 * biggest(before)[0].volume() or after.volume() < 0.4 * v:
             raise TooSmall(f"making room for it would cut {who} apart")
-        if torn(before, after) > max(0.5, 0.01 * v):
+        if torn(before, after) > max(0.5, min(0.01 * v, 10.0)):
             raise TooSmall(f"making room for it would cut a piece off {who}")
     if style != "THREAD":
         made.least, where = check(link, made, p1, c1)

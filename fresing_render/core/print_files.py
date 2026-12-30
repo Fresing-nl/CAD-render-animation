@@ -318,6 +318,19 @@ def read_stl(path: str) -> tuple:
     return V.astype(float), inv.reshape(-1, 3)
 
 
+def bad_edges(V, T) -> np.ndarray:
+    """(n, 2, 3): the edges more or less than two triangles share once the corners are rounded as a file rounds them (two
+    surfaces of one body that touch along a line)."""
+    V = np.asarray(V, float)
+    low = V.min(0)
+    W, at = np.unique((V - low).astype(np.float32), axis=0, return_inverse=True)
+    q = at.ravel()[np.asarray(T, np.int64)]
+    q = q[~two_corners(q)]
+    e = np.sort(np.concatenate([q[:, [0, 1]], q[:, [1, 2]], q[:, [2, 0]]]), axis=1)
+    u, n = np.unique(e, axis=0, return_counts=True)
+    return W.astype(float)[u[n != 2]] + low
+
+
 def open_edges(T) -> int:
     """Edges without exactly one triangle in each direction."""
     T = np.asarray(T, np.int64)

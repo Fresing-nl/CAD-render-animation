@@ -459,13 +459,17 @@ def way_in(B, others: list, far: float = 2000.0) -> tuple | None:
     return None
 
 
+CRUMB = 10.0                       # mm³: a cube of 2.2 mm
+
+
 def _whole(m, share: float = 0.06) -> bool:
-    """Still one piece (bits under ``share`` of it do not count)."""
+    """Still one piece (bits under ``share`` of it do not count, as long as they are crumbs: an arm with a joint's tongue was
+    2.4 % of its body and went without a word, task 1010)."""
     c = m.decompose()
     if len(c) < 2:
         return not m.is_empty()
     v = sorted((x.volume() for x in c), reverse=True)
-    return sum(v[1:]) < share * v[0]
+    return sum(v[1:]) < min(share * v[0], CRUMB)
 
 
 def _still(q, r, pk) -> bool:
