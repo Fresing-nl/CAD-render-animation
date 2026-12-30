@@ -13,7 +13,7 @@ def wheel(v):
     r, w, solid = v.tyre_r, v.tyre_w, v.tyre == "solid"
     if solid and v.look == F35.LOOK:
         return F35.wheel(v)
-    if not solid and v.look == T17.LOOK:
+    if not solid and v.look in T17.WEARS:
         return T17.wheel(v)
     q = r * (.52 if solid else .56 if r < .5 else .50)
     if not v.near:
@@ -35,7 +35,7 @@ def twin(v):
 
 def axle(v):
     """A beam between the wheels, its middle at 0; ``track`` = where it ends on each side."""
-    if v.look == T17.LOOK:
+    if v.look in T17.WEARS:
         return T17.axle(v)
     b, r = Bench(v), v.r
     t = max(v.track, .10)
@@ -50,7 +50,7 @@ def axle(v):
 
 def spindle(v):
     """What a steered wheel turns on: from its disc, ``wide`` outside its middle (0), in to the axle's end, ``long`` further in; it turns with the wheel."""
-    if v.look == T17.LOOK:
+    if v.look in T17.WEARS:
         return T17.spindle(v)
     return Model([tube("HUB", "castiron", [(0, -v.long, 0), (0, v.wide, 0)], v.r, v.pick(18, 12, 4))])
 
