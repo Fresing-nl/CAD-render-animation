@@ -46,5 +46,23 @@ Default digger (296 parts), scissor lift (127), wheel loader (206), SPMT (1,221)
 ## Tell that task · first handoffs
 
 - 0888e – default city bus #1349 wheelchair backrest at (−3.960, 0.850, 1.220) is ≥96 mm from even the nearest pillar box. Hidden from the six directions. The maker draws a plate and a pad without a mount in `vehicles/bus_inside/plain.py:78–79`.
-- 0891f – wheel loader seed 10231, #176/177 hose ends are visible and 45 mm clear at (1.454, ±0.032, 0.871). Check the arm connections in `vehicles/machine_parts/loader_arms.py:57`.
+- 0891f – wheel loader seed 10231, #176/177 hose ends are visible and 45 mm clear at (1.454, ±0.032, 0.871). These belong to the pipe grab valve in `vehicles/machine_tools/clamps.py:266` and `machine_tools/_kit.py:134–143`.
 - 0890c, 0890e1 and 0890f – recheck platform, service crane and carrier ramp on the live drawings. 0905c1 and 0905c2 – repeat the hood lamps and wagon brake gear. 0884d – check the flap supports.
+
+## More cases from the random draws
+
+- **Telehandler.** Seeds 10231–33 stopped in the same tyre call at `designs/telehandler_site.py:99`, `telehandler_compact.py:86` and `telehandler_rotating.py:121` respectively. To get usable Close-up geometry I also checked `new("telehandler", design="machine_telehandler")` and held the two rig designs `machine_telehandler`, `machine_telehandler_turning` for the same three seeds. These gave 198, 373, 314 and 386 parts with zero flags.
+- **Transporter.** SPMT seeds 10232 and 10233, 12 END HOSE gaps per drawing, six visible in each. #1419 at (−16.910, 1.175, 1.390) is 29 mm clear on 10232. The quick couplings have stubs that stop inside the bed, `vehicles/heavy_parts/beds.py:286`.
+- **Silo.** The random picker can change the body. `semi_tank` seed 10231 selects `semi_tank_silo` with a curtain body. I repeated all 13 trailer kinds and the goods wagon with the same seeds and the selected design’s usual body held as well (42 extra checks). Set `hold["body"] = new(kind, design=first_draw["design"])["body"]`. For the silo with that body, #200 AIR PIPE misses at both ends, 129 mm at (5.630, 0.970, 1.420) and 125 mm at (−3.300, 0.800, 1.120). Both visible. Repeats on 10232. See `vehicles/trailer_bodies/tanks.py:75`.
+- **Hopper dredger.** Offshore 10231. Two FRAME ROPE ends, e.g. #1253 at (−8.307, 13.117, 6.770), ≥468 mm clear. Four HOIST ROPE ends, e.g. #1171 misses a sheave by 100 mm at (47.813, −12.496, 19.471). Fourteen frame hose ends up to ≥465 mm clear and five pump hose ends up to 203 mm clear. All visible. See `boats/dredge_gear.py:204–212,317,398` and `boats/ship_parts/dredge_pipe.py:78`.
+- **Wind installer.** Offshore 10232, the same crane as the platform. Boom #327 and glass #320 share 707 mm at (−8.207, 27.418, 30.646). Wire #399 ends 370 mm clear at (−75.799, 23.538, 44.001). Both visible.
+
+## Built-in cranes
+
+For each class run `mobile` at rest, then three poses. Start Python `random.Random(seed)` afresh per class and draw uniformly in the maker’s control order, rounded to two decimals. Leave Outriggers, Jacks and Travel at rest. Draw Hoist last from zero to the smaller of its limit and hook height minus 500 mm, redrawing the other values if the upper bound is nonpositive. This checks drawings with positive hook height. It does not assess stability, permitted lifts or charts.
+
+- **All four KB classes.** Seed 10232, visible knuckle cylinder rod penetration into the outer boom, 69, 76, 103 and 129 mm in increasing class order. On KB-20, #228/326 at (0.334, 1.478, 5.763). Main boom 39.80°, Knuckle −45.97°, Slew 77.49°, Extension 65.08, Stabilisers 12.04, Legs 114.97, Hoist 1906.81 mm. See `lifting_model/classes.py:873–885` and `knuckle.py:495,833` under `fresing_render/`.
+- **For 1023d.** All classes trigger the project’s M5 size screen. KB-20 at rest has D/d 8 on the boom tip roller and 18.20 on the lead and block against 20. AT-500 reports 4.7° fleet against 2° on both lines at rest and 21° off tangent at the drum and boom foot. These are drawing checks. The 48 states produced no fall-count or anchor flags.
+- **For 1023c.** All 393 “crossed lines” points on lifting models are within one rope diameter of the first head wheel’s pitch circle and in its lane, on the same line. Its two intentional arcs pass the 1 mm centre test in `build_check.py:428` but can fail the five-decimal comparison in `_routing`. On CC-100 at rest the centres differ by 0.0448 mm. Six crossings are reported. Do not book these as independent crossings. The pin flags also need care. The boom foot lug is bored 1 mm oversize radially by design (`lifting_model/crawler.py:447–448`).
+
+I repeated KB-20 at Main boom 39.80° with all other controls at rest except Knuckle. At −50° the rod and outer boom share 72 mm at (1.541, 0, 5.750), 561 mm from the rod pin. Hook height 3,469 mm. The grid did not flag −45.97° in this second orientation. Use the complete seeded pose to repeat the first witness.
