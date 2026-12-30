@@ -21395,6 +21395,7 @@
     "blender/shore_maps.py",
     "blender/soil_look.py",
     "blender/surroundings.py",
+    "blender/tour_sets/linkage.py",
     "blender/tour_sets/productvideo.py",
     "blender/tour_sets/stand.py",
     "blender/tour_sets/welds.py",
@@ -24814,6 +24815,7 @@
     "blender/review_things.py",
     "blender/tour.py",
     "blender/tour_sets/crane.py",
+    "blender/tour_sets/linkage.py",
     "blender/tour_sets/vessel_work.py",
     "pccheck/heavy.py",
     "pccheck/lines/animation.py",
@@ -26033,6 +26035,12 @@
     "blender/xviews.py"
    ],
    "kind": "choice"
+  },
+  "fr_xv_home": {
+   "files": [
+    "blender/xviews.py"
+   ],
+   "kind": "derived"
   },
   "fr_xview": {
    "files": [
