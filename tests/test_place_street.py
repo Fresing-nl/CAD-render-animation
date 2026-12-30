@@ -139,3 +139,43 @@ def test_no_corner_of_a_piece_in_a_drive_swept_way_or_dropped_kerb():
         x, y = p["place"][:2]
         extent = (abs(math.cos(p["turn"]))*p["size"][0] + abs(math.sin(p["turn"]))*p["size"][1])/2
         assert abs(x) > 4+extent and abs(x+90) > 4.5+extent
+
+
+def test_a_reversed_way_and_a_change_of_tags_in_one_run():
+    def draw(m):
+        m.street([(-175, 0), (0, 0)], "residential", name="Oak", parking__both="no", lit="no")
+        m.street([(175, 0), (0, 0)], "residential", name="Oak", parking__left="lane", parking__right="no", lit="yes")
+    plan = mapped(draw)
+    assert of(plan, "bay") and of(plan, "lamp")
+    for p in of(plan, "bay") + of(plan, "car"):
+        assert p["place"][0] > 0 and p["place"][1] < 0
+    assert all(p["place"][0] > 0 for p in of(plan, "lamp"))
+
+
+def test_workshop_door_is_kept_clear_even_if_the_map_wants_a_lamp():
+    from test_nasty_maps import answer
+    def draw(m):
+        m.street([(-175, 0), (175, 0)], "residential")
+        m.node((41, 3.2), highway="street_lamp")
+        m.node((-41, 3.2), highway="street_lamp")
+        m.area([(34, 10), (64, 10), (64, 22), (34, 22)], building="house")
+    data = answer(draw)
+    pl = make(data)
+    ws = pl.workshop
+    wall = min(ws.walls, key=lambda w: ws.nodes[w.a][1]+ws.nodes[w.b][1])
+    ws.openings.append(workshop.Opening("door", wall.id, abs(ws.nodes[wall.a][0]-41), width=3))
+    plan = street.build(pl, source=data)
+    lamp, = of(plan, "lamp")
+    assert lamp["place"][0] < 0 and plan["left"][0]["why"] == "doorway"
+    assert all(p["place"][1] < 0 or abs(p["place"][0]-41) > 1.5 for p in plan["pieces"])
+
+
+def test_same_edge_with_and_without_existing_fitted_controls():
+    from fresing_render.core import place_crossings
+    def draw(m):
+        m.street([(-150, 0), (0, 0), (150, 0)], "residential", name="A")
+        m.street([(0, 0), (0, 150)], "residential", name="B")
+    pl = make(draw)
+    assert of(street.build(pl), "give")
+    place_crossings.build(pl.terrain, pl.crossings, "NL")
+    assert not of(street.build(pl), "give")

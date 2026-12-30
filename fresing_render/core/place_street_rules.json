@@ -15,12 +15,14 @@
   },
   "fallback": {"street":"residential", "yard":"service", "lane":"unclassified", "farm":"track"},
   "density": {"few": 0.55, "usual": 1, "many": 1.35},
+  "parking_source": "1020p REF-judged.md, guessed weekday shares at local hours. Midnight interpolated.",
   "parking": {
-    "hours":       [0,    6,    9,    13,   17,   21,   24],
-    "residential": [0.85, 0.80, 0.42, 0.48, 0.64, 0.83, 0.85],
-    "commercial":  [0.09, 0.14, 0.68, 0.86, 0.62, 0.22, 0.09],
-    "industrial":  [0.06, 0.38, 0.78, 0.74, 0.31, 0.10, 0.06],
-    "centre":      [0.40, 0.30, 0.75, 0.88, 0.79, 0.64, 0.40]
+    "hours":       [0,    2,    8,    14,   19,   23,   24],
+    "residential": [0.90, 0.90, 0.70, 0.50, 0.80, 0.90, 0.90],
+    "commercial":  [0.28, 0.25, 0.45, 0.80, 0.55, 0.30, 0.28],
+    "industrial":  [0.10, 0.10, 0.70, 0.85, 0.20, 0.10, 0.10],
+    "centre":      [0.28, 0.25, 0.45, 0.80, 0.55, 0.30, 0.28],
+    "station":     [0.08, 0.05, 0.80, 0.90, 0.35, 0.10, 0.08]
   },
   "wanted": {
     "speed": [[0.10, 0.65, 2.8], "Show the speed limit"],

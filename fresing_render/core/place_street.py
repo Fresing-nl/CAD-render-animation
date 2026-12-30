@@ -1,6 +1,7 @@
 """Street pieces for a real_place.Place (1020b). Pure planning in local metres. See tasks/1020/STREET-API.md."""
 from __future__ import annotations
 
+import copy
 import json
 import math
 import random
@@ -10,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from . import area_pieces, car_park_cars, geo, mapdata, real_place, real_shapes, real_tables, real_water
-from . import road_junctions, roads, water, workshop_kinds
+from . import road_junctions, roads, water, workshop, workshop_kinds
 
 RULES = json.loads(Path(__file__).with_name("place_street_rules.json").read_text(encoding="utf-8"))
 
@@ -87,6 +88,7 @@ def _crossings(grid, pl, by_id):
         x, y = cross.at
         main = by_id.get(cross.through)
         if not main:
+            grid.add(_box(x, y, 0, 24, 24), "crossing")
             continue
         line = main.line()
         j = int(np.argmin((line.xy[:, 0]-x)**2 + (line.xy[:, 1]-y)**2))
@@ -116,8 +118,7 @@ def _houses(grid, ws, nearest):
         f = door.at/max(math.dist(a, b), 1e-6)
         p = (a[0]+f*(b[0]-a[0]), a[1]+f*(b[1]-a[1]))
         street = nearest(p, 40)
-        if street:
-            grid.strip([p, street[1]], max(1.6, door.width+0.6), "doorway")
+        grid.strip([p, street[1] if street else p], max(1.6, door.width+0.6), "doorway")
     # 0863a houses have no openings. Keep a way from the front of each to the street.
     for room in ws.rooms:
         if room.nodes and doors.isdisjoint(room.nodes):
@@ -220,8 +221,27 @@ def _at(r, s, offset):
     return xy, float(r.section([s], offset)[0])
 
 
+def _gap(points, at):
+    for a, b in zip(points, points[1:]):
+        length = math.dist(a, b)
+        if at <= length and length:
+            return tuple(i+(j-i)*at/length for i, j in zip(a, b))
+        at -= length
+
+
+def _directed(tags, reverse):
+    if not reverse:
+        return tags
+    # A mapped way can run counter to the fitted road it became part of.
+    out = {":".join({"left": "right", "right": "left"}.get(t, t) for t in k.split(":")): v
+           for k, v in tags.items()}
+    if out.get("oneway") in ("yes", "1", "true", "-1"):
+        out["oneway"] = "yes" if out["oneway"] == "-1" else "-1"
+    return out
+
+
 class _Plan:
-    def __init__(self, pl, seed, amount, swept, keep_clear, edits):
+    def __init__(self, pl, seed, amount, swept, keep_clear, edits, waters):
         self.t, self.seed = pl.terrain, seed
         self.factor = RULES["density"][amount.lower()]
         self.pieces, self.left = [], []
@@ -254,22 +274,30 @@ class _Plan:
         for st in self.t.stamps:
             if isinstance(st, area_pieces.Surface):
                 g.add(st.outline, "yard")
-                # Include the approach to each lowered length of kerb.
                 for at, wide in st.gaps:
-                    line = list(st.outline) + [st.outline[0]]
-                    for a, b in zip(line, line[1:]):
-                        length = math.dist(a, b)
-                        if at <= length and length:
-                            p = tuple(i+(j-i)*at/length for i, j in zip(a, b))
-                            self.access(p, wide, "lowered kerb")
-                            break
-                        at -= length
+                    p = _gap(list(st.outline)+[st.outline[0]], at)
+                    if p:
+                        self.access(p, wide, "lowered kerb")
+            if isinstance(st, area_pieces.Fence):
+                line = list(st.points) + ([st.points[0]] if st.closed else [])
+                g.strip(line, 0.5, "fence")
+                for at, wide, *_ in st.gates:
+                    p = _gap(line, at)
+                    if p:
+                        self.access(p, wide, "gate")
+        for layer in pl.scatter.layers:
+            if layer.kind in ("broadleaf", "conifer"):
+                pts = pl.scatter.layer_points(layer.id)
+                for x, y in zip(pts["x"], pts["y"]):
+                    g.add(_box(float(x), float(y), 0, 1.6, 1.6), "existing tree")
         self.wet = np.zeros(self.t.shape, bool) if pl.sea is None else self.t.h <= pl.sea
-        for body in water.sync(self.t).bodies:
+        if waters is None:
+            waters = water.sync(self.t)
+        for body in waters.bodies:
             self.wet[body.win] |= body.wet
         for key, piece in sorted(edits.items()):
             if piece is not None:
-                self.pieces.append(dict(piece, id=key))
+                self.pieces.append(dict(copy.deepcopy(piece), id=key))
                 x, y, _ = piece["place"]
                 g.add(_box(x, y, piece["turn"], *piece["size"][:2]), "edited piece")
 
@@ -294,9 +322,10 @@ class _Plan:
         if key in self.edits:
             return
         x, y = xy
-        length, width, height = size
+        length, width, _ = size
         poly = _box(x, y, angle, length+0.2, width+0.2)
-        hit = self.grid.hit(poly, ("road", r.id))
+        on_road = kind in ("car", "van", "skip", "bay", "stop_line", "give_line")
+        hit = self.grid.hit(poly, ("road", r.id) if on_road else None)
         if not hit:
             ox, oy = self.t.origin
             step = self.t.step
@@ -306,49 +335,53 @@ class _Plan:
         if hit:
             if source == "sure":
                 self.left.append(dict(id=key, why=str(hit)))
-            return
+            return False
         if kind != "bay":
             self.grid.add(poly, "street piece")
         self.pieces.append(dict(id=key, kind=kind, road=r.id, place=[float(x), float(y), float(z)],
                                 turn=float(angle), size=list(size), why=why, source=source, **more))
+        return True
 
     def read(self, pl, source, quarter, country):
         ways, nodes = _map(pl, source)
-        by_id = {}
+        by_id, self.segments = {}, {}
         self.districts, self.info, self.mapped = {}, {}, {}
         self.requests = []
         self.profiles = {}
         self.country = country
         for th, paths in ways:
             if th.kind == "road":
-                by_id[th.id] = th
+                by_id[th.id] = th, paths[0]
                 drive = real_tables.PAINTED_SERVICE.get(th.tags.get("service"))
                 row = real_tables.ROADS.get(th.what)
                 if drive or (row and not row.kind):
                     width = real_water.metres(th.tags.get("width")) or drive or row.width
                     self.grid.strip(paths[0], min(40, max(width, 1))+0.6, "drive or path")
+                elif len(paths[0]) >= 2:
+                    # A single run often spans several differently tagged ways.
+                    for q, _ in real_shapes.clip_line(paths[0], self.t.rect):
+                        points = q.tolist()
+                        for (x, y), (u, v) in zip(points, points[1:]):
+                            bounds = min(x,u)-3, min(y,v)-3, max(x,u)+3, max(y,v)+3
+                            for cell in self.grid.keys(bounds):
+                                self.segments.setdefault(cell, []).append((x, y, u-x, v-y, th))
             if th.kind in ("trees", "tree", "fence", "rail"):
                 line = paths[0]
                 self.grid.strip(line if len(line) > 1 else [line[0]]*2,
                                 {"tree": 3, "trees": 3, "fence": 0.6, "rail": 5}[th.kind], th.kind)
             if th.kind == "land" and th.what in ("retail", "commercial", "industrial", "residential", "construction"):
                 district = {"retail": "centre", "construction": "industrial"}.get(th.what, th.what)
+                rings = [ring.tolist() for ring in paths]
                 for key in self.grid.keys(_bounds(paths[0])):
-                    self.districts.setdefault(key, []).append((paths, district))
+                    self.districts.setdefault(key, []).append((rings, district))
         refs = {f.piece: f.thing for f in pl.facts if f.what == "width"}
         for r in self.roads.values():
-            th = by_id.get(refs.get(r.id))
+            th, path = by_id.get(refs.get(r.id), (None, None))
             cls = th.what if th else RULES["fallback"].get(r.kind, r.kind)
-            tags = th.tags.copy() if th else {}
+            tags = {}
             if th:
-                # The road maker can reverse the way as it joins several pieces into a run.
-                a, b = th.points[0], th.points[-1]
-                x, y = geo.Local(pl.lat, pl.lon).xy(*np.array([a, b]).T)
-                if (x[1]-x[0])*(r.points[-1][0]-r.points[0][0]) + (y[1]-y[0])*(r.points[-1][1]-r.points[0][1]) < 0:
-                    tags = {":".join({"left": "right", "right": "left"}.get(t, t) for t in k.split(":")): v
-                            for k, v in tags.items()}
-                    if tags.get("oneway") in ("yes", "1", "true", "-1"):
-                        tags["oneway"] = "yes" if tags["oneway"] == "-1" else "-1"
+                forward = np.subtract(r.points[-1], r.points[0])
+                tags = _directed(th.tags, (path[-1]-path[0]) @ forward < 0)
             code = (country or r.country).upper()
             if code not in self.profiles:
                 self.profiles[code] = _region(code)
@@ -377,6 +410,24 @@ class _Plan:
             for key, p, tags, kind in points:
                 if kind not in ("stop_flag", "shelter"):
                     self.mapped_piece(key, kind, r, p, tags)
+
+    def local(self, r, centre, tangent):
+        """Class and side tags at a station. Ignore transverse roads and the far carriageway."""
+        cls, tags = self.info[r.id][:2]
+        px, py = centre
+        tx, ty = tangent
+        best = 9
+        for x, y, dx, dy, th in self.segments.get((math.floor(px/10), math.floor(py/10)), ()):
+            dd = dx*dx+dy*dy
+            dot = tx*dx+ty*dy
+            if dd == 0 or dot*dot < 0.7*dd:
+                continue
+            t = min(1, max(0, ((px-x)*dx+(py-y)*dy)/dd))
+            d = (px-x-t*dx)**2 + (py-y-t*dy)**2
+            if d < best:
+                best = d
+                cls, tags = th.what, _directed(th.tags, dot < 0)
+        return cls, tags
 
     def want(self, key, kind, r, p, text="", source="sure"):
         self.requests.append(dict(id=key+"/"+kind, kind=kind, road=r.id, place=list(map(float, p)),
@@ -423,43 +474,49 @@ class _Plan:
         if tags.get("landuse") in RULES["parking"] and tags["landuse"] != "hours":
             return tags["landuse"]
         for paths, district in self.districts.get(tuple(math.floor(v/10) for v in xy), ()):
-            if sum(bool(real_shapes.inside(ring, *xy)) for ring in paths) % 2:
+            if sum(workshop._point_in(ring, *xy) for ring in paths) % 2:
                 return district
         return quarter or ("industrial" if cls == "service" else "residential")
 
     def parked(self, r):
         cls, tags, _, _ = self.info[r.id]
-        if r.cycle or tags.get("junction") or cls in ("motorway", "trunk", "track") or cls.endswith("_link"):
+        if r.cycle:
             return
-        sides = {}
-        for hand in (-1, 1):
-            value = _parking(tags, hand)
-            if value in ("no", "none", "separate", "no_parking", "no_stopping", "perpendicular", "diagonal"):
-                continue
-            if value or (_row(cls).get("park") and r.kind in ("street", "yard")):
-                sides[hand] = value
         if r.width < 5.35 or (r.width < 6.2 and r.markings != "none"):
             return
         rng = random.Random(f"{self.seed}/{r.id}/parking")
-        if len(sides) == 2 and r.width < 7.6:
-            # One parking strip still leaves at least three metres for traffic.
-            side = rng.choice([-1, 1]) if bool(sides[1]) == bool(sides[-1]) else (1 if sides[1] else -1)
-            sides = {side: sides[side]}
-        for hand, value in sides.items():
-            bay = value in ("lane", "street_side", "lay_by", "marked", "bay")
-            if bay:
-                self.want(r.id+f"/{hand}", "parking", r, r.points[0])
-            first = rng.uniform(4.0, 7.0)
-            stations = np.arange(first, r.line().length-3.5, 6.6)
-            offsets = hand*(r.half-1.18)
-            centres = r.place(stations, offsets)
-            heights = r.section(stations, offsets)
-            _, tg, curvature = r.line().at(stations)
-            for i, (s, p, z, (tx, ty), k) in enumerate(zip(stations, centres, heights, tg, curvature)):
-                if abs(k) <= 0.026:
-                    self.slot(r, f"{r.id}/park/{hand}/{i}", s, hand, bay, p, z, math.atan2(ty, tx))
+        preferred = rng.choice([-1, 1])
+        stations = np.arange(rng.uniform(4.0, 7.0), r.line().length-3.5, 6.6)
+        centres, tg, curvature = r.line().at(stations)
+        offset = r.half-1.18
+        heights = {hand: r.section(stations, hand*offset) for hand in (-1, 1)}
+        marked = set()
+        for i, (s, centre, (tx, ty), k) in enumerate(zip(stations, centres, tg, curvature)):
+            if abs(k) > 0.026:
+                continue
+            cls, tags = self.local(r, centre, (tx, ty))
+            if tags.get("junction") or cls in ("motorway", "trunk", "track") or cls.endswith("_link"):
+                continue
+            sides = {}
+            for hand in (-1, 1):
+                value = _parking(tags, hand)
+                if value in ("no", "none", "separate", "no_parking", "no_stopping", "perpendicular", "diagonal"):
+                    continue
+                if value or (_row(cls).get("park") and r.kind in ("street", "yard")):
+                    sides[hand] = value
+            if len(sides) == 2 and r.width < 7.6:
+                # One parking strip still leaves at least three metres for traffic.
+                side = preferred if bool(sides[1]) == bool(sides[-1]) else (1 if sides[1] else -1)
+                sides = {side: sides[side]}
+            for hand, value in sides.items():
+                bay = value in ("lane", "street_side", "lay_by", "marked", "bay")
+                p = centre[0]-hand*ty*offset, centre[1]+hand*tx*offset
+                if bay and hand not in marked:
+                    self.want(r.id+f"/{hand}", "parking", r, p, source="guess")
+                    marked.add(hand)
+                self.slot(r, f"{r.id}/park/{hand}/{i}", s, hand, bay, p, heights[hand][i], math.atan2(ty, tx), tags)
 
-    def slot(self, r, key, s, hand, bay, p, z=None, turn=None):
+    def slot(self, r, key, s, hand, bay, p, z=None, turn=None, tags=None):
         mapped = z is None
         if mapped:
             s, offset, turn = _face(r, p)
@@ -467,7 +524,8 @@ class _Plan:
             if abs(offset) < 1.1 or r.half-1.1 < abs(offset) < r.edge+1.1:
                 self.left.append(dict(id=key, why="no room for bay"))
                 return
-        _, tags, _, _ = self.info[r.id]
+        if tags is None:
+            tags = self.info[r.id][1]
         oneway = tags.get("oneway")
         backwards = oneway == "-1" if oneway in ("yes", "1", "true", "-1") else hand*self.drive(r) > 0
         if backwards:
@@ -477,9 +535,9 @@ class _Plan:
         chance = float(np.interp(self.hour, hours["hours"], hours[district]))
         rng = random.Random(f"{self.seed}/{key}")
         if bay:
-            self.put(key+"/bay", "bay", r, p, z, turn, [6.35, 2.2, 0.004], "parallel bay",
+            drawn = self.put(key+"/bay", "bay", r, p, z, turn, [6.35, 2.2, 0.004], "parallel bay",
                      "sure" if mapped else "guess")
-            if key+"/bay" not in self.edits and (not self.pieces or self.pieces[-1]["id"] != key+"/bay"):
+            if not drawn:
                 return
         if rng.random() >= min(0.98, chance*self.factor):
             return
@@ -534,7 +592,7 @@ class _Plan:
         hand = -direction*self.drive(r)
         _, (tx, ty), _ = r.line().at(s)
         a = math.atan2(-direction*ty, -direction*tx)
-        xy, z = _at(r, s, hand*(r.half+0.6))
+        xy, z = _at(r, s, hand*(r.half+0.75))
         self.put(key+"/sign", kind, r, xy, z, a, [0.12, 0.92, 3.1], "incoming traffic", source)
         xy, z = _at(r, s, hand*r.half/2)
         profile = self.info[r.id][2]
@@ -579,9 +637,6 @@ class _Plan:
         row = _row(cls)
         if any(kind == "lamp" for _, _, _, kind in self.mapped.get(r.id, ())):
             return
-        if tags.get("lit") in ("no", "disused") or (
-                not row.get("lit", r.kind in ("street", "yard")) and tags.get("lit") != "yes"):
-            return
         rng = random.Random(f"{self.seed}/{r.id}/lamp")
         side = -1 if row["side"] == "right" else rng.choice((-1, 1))
         pitch = row["lamp"]
@@ -590,6 +645,10 @@ class _Plan:
         offset = r.half + (0.45 if r.kerb_h else r.shoulder+0.4)
         heights = r.section(stations, offset)
         for i, ((x, y), (tx, ty), z) in enumerate(zip(xy, tg, heights)):
+            local, here = self.local(r, (x, y), (tx, ty))
+            if here.get("lit") in ("no", "disused") or (
+                    not _row(local).get("lit", r.kind in ("street", "yard")) and here.get("lit") != "yes"):
+                continue
             if row["side"] == "alternate":
                 side *= -1
             for hand in (-1, 1) if row["side"] == "both" else (side,):
@@ -598,10 +657,17 @@ class _Plan:
                          math.atan2(-hand*tx, hand*ty), [0.2, 0.2, row["height"]], f"{cls}, {pitch} m")
 
 
-def build(pl, *, seed=0, amount="usual", source=None, country="", quarter=None, hour=12, swept=(), keep_clear=(), edits=None):
+def build(pl, *, seed=0, amount="usual", source=None, country="", quarter=None, hour=12,
+          swept=(), keep_clear=(), edits=None, waters=None):
     """A fresh editable plan. Neither the Place nor the caller's edits are changed."""
+    if not 0 <= hour < 24:
+        raise ValueError("Give a local hour from 0 to just before 24")
+    if quarter is not None and (quarter not in RULES["parking"] or quarter == "hours"):
+        raise ValueError("Unknown quarter")
+    if amount.lower() not in RULES["density"]:
+        raise ValueError("Choose Few, Usual or Many")
     with pl.terrain.still():
-        plan = _Plan(pl, seed, amount, swept, keep_clear, edits or {})
+        plan = _Plan(pl, seed, amount, swept, keep_clear, edits or {}, waters)
         plan.hour = hour
         plan.read(pl, source, quarter, country)
         plan.controls(pl)
@@ -610,4 +676,4 @@ def build(pl, *, seed=0, amount="usual", source=None, country="", quarter=None, 
         for r in plan.roads.values():
             plan.parked(r)
             plan.furniture(r)
-    return dict(pieces=plan.pieces, left=plan.left, wanted=RULES["wanted"], requests=plan.requests)
+    return dict(pieces=plan.pieces, left=plan.left, wanted=copy.deepcopy(RULES["wanted"]), requests=plan.requests)
