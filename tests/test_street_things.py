@@ -7,22 +7,11 @@ import pytest
 
 from fresing_render.core import garden_things as G
 
-STREET = "street_bench shelter stop_flag timetable stop_bin poster board name speed parking direction traffic_light lamp".split()
-
-
-STREET += "parking_meter pay_post electric_cabinet phone_cabinet letter_box hydrant charge_post".split()
-
-
-STREET += "bollard guard_rail guard tree_grate drain gully manhole lowered_kerb".split()
-
-
-STREET += "barrier cone work_lamp road_plate sandbag site_hut".split()
-
-
-STREET += "cycle_stand cycle_rack street_scooter bicycle".split()
-
-
-STREET += "recycling underground_bin collection_bin street_skip".split()
+STREET = """street_bench shelter stop_flag timetable stop_bin cycle_stand cycle_rack name speed parking direction
+traffic_light lamp parking_meter pay_post bollard guard_rail guard tree_grate poster board letter_box
+electric_cabinet phone_cabinet hydrant charge_post drain gully manhole lowered_kerb barrier cone work_lamp
+road_plate sandbag site_hut recycling underground_bin collection_bin kiosk market_stall street_scooter
+bicycle street_skip""".split()
 
 
 def test_street_list():
