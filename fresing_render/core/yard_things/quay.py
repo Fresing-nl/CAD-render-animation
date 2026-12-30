@@ -104,6 +104,12 @@ def coil(d: Draw, look: str, r: float, big: float, turns: int, layers: int, rnd,
     d.rope(look, pts, r, 7)
 
 
+def dome(d: Draw, look: str, a) -> None:
+    """A heap from far away: one round shape."""
+    q, t = np.meshgrid((0, .5, .85, 1), np.linspace(0, 2 * PI, 9), indexing="ij")
+    d.grid(look, q * np.cos(t) * a.w / 2, q * np.sin(t) * a.d / 2, a.h * .95 * (1 - q ** 2.2))
+
+
 def _mooring_rope(d: Draw, a) -> None:
     r, big = 0.026 + 0.006 * (a.form % 3), a.w / 2
     if a["laid"] == "coil":
@@ -117,6 +123,8 @@ def _mooring_rope(d: Draw, a) -> None:
             x = w / 2 - 0.12 * a.d * (1 + .6 * a.rnd.random())
             pts += [(-s * x, y, r + .4 * r * a.rnd.random()), (0, y + a.rnd.uniform(-.04, .04), r), (s * x, y, r + .5 * r)]
         d.rope("rope", smooth_line(pts, 5 if d.fine else 2), r, 7)
+    elif d.far:
+        dome(d, "rope", a)
     else:                                                             # "heap"
         pts, k = [], 34
         for i in range(k):
@@ -124,7 +132,10 @@ def _mooring_rope(d: Draw, a) -> None:
             ang = 2.4 * i + a.rnd.uniform(-.5, .5)
             q = (0.35 + .6 * a.rnd.random()) * (1 - .45 * t)
             pts.append(((a.w / 2 - r) * q * math.cos(ang), (a.d / 2 - r) * q * math.sin(ang), r + (a.h - 2 * r) * t * (1 - .5 * q)))
-        d.rope("rope", smooth_line(pts, 6 if d.fine else 1), r, 7)
+        P = np.array(smooth_line(pts, 6))
+        for i, s in ((0, a.w), (1, a.d)):                              # (it covers what was asked for)
+            P[:, i] = (P[:, i] - P[:, i].min()) / np.ptp(P[:, i]) * (s - 2 * r) - s / 2 + r
+        d.rope("rope", P, r, 7)
 
 
 # ----------------------------------------------------------------------------------------------------------------- fenders
@@ -150,14 +161,15 @@ def tyre(d: Draw, R: float, w: float, at=(0, 0, 0), axis=None, look: str = "tyre
 def _fender(d: Draw, a) -> None:
     k = a["kind"]
     if k == "tyres":
-        z = 0.0
-        for i in range(3):
-            R, w = .5 - .03 * ((i + a.form) % 3), .26
-            tyre(d, R, w, (a.rnd.uniform(-.04, .04), a.rnd.uniform(-.04, .04), z))
-            z += w
-        tyre(d, .47, .25, (.42, -.62, .43), (0.25, -.95, .55))
-        if d.fine:
-            d.chain("steel", smooth_line([(-.5, -.3, .02), (-.75, -.5, .02), (-.6, -.85, .02), (-.2, -.8, .02)], 4), .014)
+        with d.put(scale=a.w / 1.8):
+            z = 0.0
+            for i in range(3):
+                R, w = .5 - .03 * ((i + a.form) % 3), .26
+                tyre(d, R, w, (a.rnd.uniform(-.04, .04), a.rnd.uniform(-.04, .04), z))
+                z += w
+            tyre(d, .47, .25, (.42, -.62, .553), (0.25, -.95, .55))
+            if d.fine:
+                d.chain("steel", smooth_line([(-.5, -.3, .02), (-.75, -.5, .02), (-.6, -.85, .02), (-.2, -.8, .02)], 4), .014)
     elif k == "cylinder":                                            # hollow rubber, lying on timbers
         r, L = .3, a.w
         for x in (-.32 * L, .32 * L):
@@ -205,6 +217,7 @@ def _fender(d: Draw, a) -> None:
                         d.drum("steel", .028, .003, (-w / 3 + i * w / 3 + x * w, (-.25 + .5 * j) * h * .75, .35), n=10, round_=0)
         for s in (-1, 1):
             d.box("paint", (.1, .02, .16), (s * w * .4, -h * .375 - .01, .13))
+    d.settle(0)
 
 
 def to_radius(z: float, L: float, r: float) -> float:
@@ -532,7 +545,7 @@ def _crab_pots(d: Draw, a) -> None:
 def _anchor(d: Draw, a) -> None:
     s = a.w / 1.9
     if a["kind"] == "stockless":                                      # lying on its flukes' back
-        with d.put(scale=s):
+        with d.put((0, 0, -.05 * s), scale=s):
             d.tube("paint", [(-.1, 0, .16), (.6, 0, .2), (1.02, 0, .24)], [.085, .075, .06], 10, edge=.3)
             with d.put((1.08, 0, .25), axis=(0, 1, 0)):
                 d.tube("paint", ring(.1, 16), .032, 8, closed=True)
@@ -564,24 +577,29 @@ def _anchor(d: Draw, a) -> None:
                       [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]], soft=False, edge=.2)
             with d.put((-.5, 0, 1.02), axis=(0, 1, 0)):
                 d.tube("steel", ring(.09, 14), .026, 8, closed=True)
+    d.settle(0)
 
 
 def _chain_heap(d: Draw, a) -> None:
-    bar = a.h / 6.5
-    pts, k = [], 30
-    for i in range(k):
-        t = i / k
-        ang = 2.1 * i + a.rnd.uniform(-.7, .7)
-        q = (.3 + .65 * a.rnd.random()) * (1 - .55 * t)
-        pts.append(((a.w / 2 - 2 * bar) * q * math.cos(ang), (a.d / 2 - 2 * bar) * q * math.sin(ang), 1.0 * bar + (a.h - 3.4 * bar) * t * (1 - .35 * q)))
+    bar, turns = a.h / 6.5, 4                                          # laid down in loops, each a little higher and smaller
     if d.far:
-        x, y = np.meshgrid(np.linspace(-1, 1, 6), np.linspace(-1, 1, 6))
-        return d.grid("steel", x * a.w / 2, y * a.d / 2, a.h * .85 * np.clip(1 - np.hypot(x, y), 0, 1) ** .7, floor=.002)
-    line = np.array(smooth_line(pts, 3 if d.close else 2))
-    if d.near:
-        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
-        most = 175 * 3 * bar
-        line = line[s > max(0, s[-1] - most)]
+        return dome(d, "steel", a)
+    for _ in range(9):                                                 # (thicker links where the heap is wide for its height)
+        X, Y = a.w / 2 - 1.3 * bar, a.d / 2 - 1.3 * bar
+        pts = []
+        rnd = [a.rnd.random() for _ in range(200)]
+        for i in range(turns * 14):
+            t = i / (turns * 14 - 1)
+            q = (1 - .75 * t) * (1 - .55 * (i % 14 in (3, 4, 10)) * rnd[i])
+            ang = 2 * PI * i / 14 * 1.07 + .35 * (rnd[i + 100] - .5)
+            pts.append((X * q * math.cos(ang), Y * q * math.sin(ang), .95 * bar + (a.h - 2 * bar) * t ** .8))
+        line = np.array(smooth_line(pts, 3))
+        for i, w in ((0, 2 * X), (1, 2 * Y)):
+            line[:, i] = (line[:, i] - line[:, i].min()) / np.ptp(line[:, i]) * w - w / 2
+        length = float(np.linalg.norm(np.diff(line, axis=0), axis=1).sum())
+        if length / (3 * bar) < 170:
+            break
+        bar *= 1.15
     d.chain("steel", line, bar)
 
 
@@ -693,7 +711,7 @@ def _sign(d: Draw, a) -> None:
     if d.fine:
         d.turned("plastic_black", [(.031, top), (.031, top + .012), (0, top + .016)], (0, .035, 0), n=12)
         for z in (top - .12, top - h + .1):
-            d.box("zinc", (.09, .05, .03), (0, .02, z), r=.004)
+            d.box("zinc", (.09, .04, .03), (0, .026, z), r=.004)
     z0 = top - h - .02
     if a["kind"] == "speed":
         with d.put((0, -.004, z0 + h / 2), axis=(0, -1, 0)):

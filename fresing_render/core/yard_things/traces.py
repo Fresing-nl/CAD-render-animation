@@ -88,12 +88,12 @@ def _weeds(d: Draw, a) -> None:
     """Weeds in the joints: rosettes, grass, a taller stalk; in a line or as one tuft."""
     rnd = a.rnd
     spots = [(0.0, 0.0)] if a["grown"] == "tuft" else [(x, rnd.uniform(-.02, .02) * (rnd.random() < .8) + rnd.uniform(-.5, .5) * a.d * (rnd.random() < .15)) for x in np.linspace(-a.w / 2 + .05, a.w / 2 - .05, max(3, int(a.w * 5)))]
+    if d.far:
+        spots = spots[::1 + len(spots) // 20]
     V, F = [], []
     for i, (x, y) in enumerate(spots):
         size = (a.w / 2 if a["grown"] == "tuft" else rnd.uniform(.04, .16))
-        many = 3 if d.far else (16 if a["grown"] == "tuft" else rnd.randint(4, 9)) * (2 if d.close else 1)
-        if d.far and i % 4:
-            continue
+        many = (2 if a["grown"] == "row" else 14) if d.far else (16 if a["grown"] == "tuft" else rnd.randint(4, 9)) * (2 if d.close else 1)
         for _ in range(many):
             t = rnd.random() * 2 * PI
             flat = rnd.random() < .5

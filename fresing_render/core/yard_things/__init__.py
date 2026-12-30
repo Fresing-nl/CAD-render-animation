@@ -15,6 +15,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from .looks import LOOKS  # noqa: F401
 from .base import CLOSE, COLOURS, FAR, LEVELS, LIMITS, NEAR, Args, Draw, Mesh, Thing, turn_z
 
 __all__ = ["CLOSE", "COLOURS", "FAR", "LEVELS", "LIMITS", "NEAR", "Info", "Thing", "ask", "colour_of", "draw", "families", "info", "nearest",
@@ -57,7 +58,7 @@ def nearest(name: str) -> str:
     best, most = "", -1.0
     for t in T.values():
         words = {w.rstrip("s") for w in re.split(r"[^a-z0-9]+", f"{t.id} {t.label} {t.words}".lower()) if w}
-        score = 2.0 * len(asked & words) / max(1, len(asked)) + difflib.SequenceMatcher(None, name, t.id).ratio()
+        score = 2.0 * len(asked & words) / max(1, len(asked)) + difflib.SequenceMatcher(None, name.replace("_", ""), t.id.replace("_", "")).ratio() + 2.0 * (name.replace("_", "").rstrip("s") == t.id.replace("_", "").rstrip("s"))
         if score > most:
             best, most = t.id, score
     return best

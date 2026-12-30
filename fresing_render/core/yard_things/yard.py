@@ -63,8 +63,10 @@ def _pallets(d: Draw, a) -> None:
             with d.put((a.rnd.uniform(-.25, .25), a.rnd.uniform(-.25, .25), z), turn=a.rnd.uniform(-50, 50), tip=a.rnd.uniform(-7, 7) * (i > 0), roll=a.rnd.uniform(-7, 7) * (i > 0)):
                 euro(d, 0, broken=a.rnd.choice((1, 2, 3)), rnd=a.rnd, look="wood" if a.rnd.random() < .6 else "wood_dark")
             z += .17
-        with d.put((-.75, .1, .02), turn=80, roll=-70):
+        since = len(d._v)
+        with d.put((-.75, .1, 0), turn=80, roll=-70):
             euro(d, 0, broken=2, rnd=a.rnd)
+        d.settle(since)
         for _ in range(5 if d.fine else 0):
             d.box("wood", (.5 * a.rnd.uniform(.5, 1), .1, .02), (a.rnd.uniform(-.9, .9), a.rnd.uniform(-.9, .9), 0), turn=a.rnd.uniform(0, 180), r=.002)
         return

@@ -12,7 +12,7 @@ import math
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from ..core import yard_things as Y
 from . import surroundings as sur
@@ -342,3 +342,60 @@ def set_level(ob, level: str) -> None:
         _show(ob, asked(ob))
     else:
         _fill(ob, rows(ob), level)
+
+
+def things(scene) -> list:
+    """Every object of this module in the scene: single things and objects of many."""
+    return [ob for ob in scene.objects if ASK in ob.keys() or ROWS in ob.keys()]
+
+
+def row_at(ob, matrix) -> int | None:
+    """The row a click hit: ``matrix`` as ``scene.ray_cast`` gives it for an instance."""
+    at = np.array([r[1] for r in rows(ob)], float).reshape(-1, 3)
+    if not len(at):
+        return None
+    d = np.linalg.norm(at - np.array((ob.matrix_world.inverted() @ Matrix(matrix)).translation), axis=1)
+    i = int(np.argmin(d))
+    return i if d[i] < 0.01 else None
+
+
+# ------------------------------------------------------------------------------------------------------------------ Close-up (task 0918)
+
+
+def _recipe(a: dict) -> dict:
+    """What a Close-up form is made from: no colour, wear or place, so equal shapes share one."""
+    return {**a, "colour": "", "wear": 0.0, "number": a["number"] % max(1, Y.things()[a["thing"]].forms)}
+
+
+def _make_close(recipe: dict, _have):
+    me = _mesh(recipe, Y.CLOSE)
+    out = me.copy()                                                # (the picture's own: taken out after it)
+    if not me.users:
+        bpy.data.meshes.remove(me)
+    return out
+
+
+def _one(ob, _near) -> list:
+    a = asked(ob)
+    return [_close.Thing("yard", _recipe(a), box=np.array(Y.info(a).box, float))]
+
+
+def _of_many(ob, near) -> list:
+    """The rows that come close, each a Close-up form of its own."""
+    by, out = {}, []
+    for a, at, h in rows(ob):
+        by.setdefault(json.dumps(_recipe(a), sort_keys=True), []).append(np.array(Matrix.Translation(at) @ Matrix.Rotation(math.radians(h), 4, "Z")))
+    for key, places in by.items():
+        a = json.loads(key)
+        box, M = np.array(Y.info(a).box, float), np.array(places)
+        out += [_close.Thing("yards", a, M=m, box=box, instance=True) for hit, m in zip(near(M, box), M) if hit]
+    return out
+
+
+try:
+    from . import close_up as _close
+except ImportError:                                                # task 0918 is not in this version yet
+    _close = None
+CLOSE_UP = () if _close is None else (
+    _close.Source("yard", _make_close, tag=ASK, things=_one, modifiers=(MODIFIER,)),
+    _close.Source("yards", _make_close, tag=ROWS, things=_of_many, modifiers=(MODIFIER,), many=True))

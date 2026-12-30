@@ -716,6 +716,12 @@ class Draw:
     def triangles(self) -> int:
         return sum(len(q) - 2 * len(k) for q, k in zip(self._loops, self._sizes))
 
+    def settle(self, since: int) -> None:
+        """What was drawn since ``since`` = ``len(d._v)`` is set down on the ground."""
+        if len(self._v) > since:
+            low = min(float(V[:, 2].min()) for V in self._v[since:])
+            self._v[since:] = [V - (0.0, 0.0, low) for V in self._v[since:]]
+
     def keep(self, most: int) -> None:
         """Leaves the smallest pieces away until no more than ``most`` triangles are left."""
         over = self.triangles() - most
@@ -725,8 +731,13 @@ class Draw:
         for i, V in enumerate(self._v):
             e = np.sort(np.ptp(V, axis=0))
             size.append((float(e[2] * max(e[1], 1e-4)), i))
-        gone = set()
-        for _, i in sorted(size):
+        gone, stays = set(), set()
+        lo, hi = np.array([V.min(0) for V in self._v]), np.array([V.max(0) for V in self._v])
+        near = 0.06 * (hi.max(0) - lo.min(0))
+        weight = np.array([w for w, _ in size])
+        for reach in (*(lo < lo.min(0) + near).T, *(hi > hi.max(0) - near).T):     # on each side the largest piece that makes its size
+            stays.add(int(np.argmax(np.where(reach, weight, -1.0))))
+        for _, i in sorted(size, key=lambda q: (q[1] in stays, q)):
             if over <= 0:
                 break
             over -= len(self._loops[i]) - 2 * len(self._sizes[i])
