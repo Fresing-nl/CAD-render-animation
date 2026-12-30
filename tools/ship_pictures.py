@@ -3,7 +3,7 @@ and through a camera fitted to a photo, for the comparison ``tasks/0890/SHIP-WAY
 
     ~/venv/bin/python tools/ship_pictures.py --design heavy_transport --out <folder> --shots bow,side,stern --width 1200
     … --shots all | --set '{"load": "jacket", "length": 173}' | --level near | --scheme BLUE | --samples 32 | --size 0.5 (a quick look)
-    … --cam '{"at": [180, 60, 45], "aim": [60, 0, 15], "lens": 45, "roll": 0}' --name fit
+    … --cam '{"at": [180, 60, 45], "aim": [60, 0, 15], "lens": 45, "roll": 0}' --name fit     (several at once: {"<name>": {…, "look": "dusk"}, …})
 
 A shot = (place, aim, lens in mm, look, what she carries or shows): ``SHOTS`` by the ship's own sizes. Water, foam and sky are this tool's own, not the app's sea.
 """
@@ -85,6 +85,28 @@ def car_shots(s, lay):
         "grey": ((b + .46 * L, .55 * L, .16 * L), (.14 * L, 0, .32 * top), 38, "grey"), "grey_quarter": ((a - .33 * L, -.31 * L, q + 7), (a + .08 * L, -.25 * w, .44 * top), 36, "grey"),
         "dusk": ((a - .42 * L, -.52 * L, 9), (a + .22 * L, 0, .46 * top), 40, "dusk"), "ropes": ((b + 14, -(w + 20), q + 9), (b - 12, -.55 * w, .30 * top), 38, "quay"), "ropes_stern": ((a - 19, w + 22, q + 8), (a + 4, .7 * w, .40 * top), 40, "quay"),
         "scale": ((b + 22, -(w + 42), q + 1.7), (b - 34, -w + 6, 11), 27, "quay"),
+    }
+
+
+def sand_shots(s, lay):
+    """The same for a ship that carries sand: she lies low and is all pipes and gantries, so one stands closer and higher."""
+    L, a, b, w, k = s.length, lay.form.stern, lay.form.bow, lay.beam / 2, s.length / 200
+    A = {q.id: q for q in lay.areas.values()}
+    d, fore, h = A["main"].z, A["fore"].z, lay.home
+    hx, hf, hz = h.at[0], h.at[0] + h.v.long / 2, h.at[2] + h.module.size(h.v)[2]
+    p = next((q for q in lay.puts if q.module.id == "suction_pipe"), None)
+    y, x0, x1 = (p.at[1], p.at[0] - p.v.long / 2, p.at[0] + p.v.long / 2) if p else (-w, -.2 * L, .2 * L)
+    e = 1 if y > 0 else -1
+    return {
+        "bow": ((b + .40 * L, .36 * L, 6), (.12 * L, 0, 5 * k), 48, "day"), "side": ((0, -1.62 * L, 10), (0, 0, 9 * k), 53, "day"), "stern": ((a - .34 * L, -.36 * L, 9), (-.10 * L, 0, 9 * k), 42, "day"),
+        "above": ((b + .16 * L, -.46 * L, .40 * L), (-.02 * L, 0, 0), 38, "day"), "mid": ((x1 + .10 * L, e * (w + .16 * L), d + .10 * L), (.35 * x1, .3 * e * w, d + 1), 34, "day"),
+        "pipe": ((x1 + 14 * k, e * (w + 24 * k), d + 9 * k), (x1 - 22 * k, e * w, d + 2 * k), 30, "day"), "head": ((x0 - 12 * k, e * (w + 20 * k), d + 7 * k), (x0 + 12 * k, e * w, d + 2.4 * k), 34, "day"),
+        "hopper": ((hf + 3, .1 * w, d + 15 * k + 4), (hf + 52 * k, 0, d - 1), 26, "day"), "sand": ((.05 * L, .62 * w, d + 9 * k), (-.10 * L, -.1 * w, d - 2), 28, "day"),
+        "bridge": ((hf + 26, w + 20, hz + 5), (hf - 6, 0, hz - 6), 38, "day"), "house_side": ((hx - 6, w + 48 * k + 8, hz - 2), (hx - 1, 0, hz - 13 * k), 36, "day"), "house_aft": ((a - 26 * k - 6, .5 * w + 20 * k, d + 13 * k + 3), (a + 11 * k, 0, d + 7 * k), 32, "day"), "bridge_dusk": ((hf + 28, -(w + 12), hz + 1), (hf - 7, 0, hz - 5), 38, "dusk"),
+        "anchor": ((b + 20 * k, w + 20 * k, fore - 1), (b - 15 * k, .5 * w, fore - 3 * k), 42, "day"), "foredeck": ((b + 16 * k, -(w + 8 * k), fore + 12 * k), (b - 16 * k, 0, fore + 1.5 * k), 34, "day"), "bow_pipe": ((b + 13 * k, -11 * k, fore + 7 * k), (b - 2 * k, 0, fore + 3 * k), 38, "day"),
+        "dry_bow": ((b + .34 * L, .36 * L, 2.2 - s.deep), (.18 * L, 0, 0), 38, "dry"), "dry_stern": ((a - .22 * L, .24 * L, 2.0 - s.deep), (a + .10 * L, 0, 0), 38, "dry"), "low": ((x0 - 30 * k, e * (w + 58 * k), -.55 * s.deep), (.1 * x0, e * w, -.5 * s.deep), 26, "dry"),
+        "grey": ((b + .34 * L, .40 * L, .14 * L), (.11 * L, 0, 5 * k), 40, "grey"), "grey_pipe": ((x1 + 14 * k, e * (w + 24 * k), d + 9 * k), (x1 - 22 * k, e * w, d + 2 * k), 30, "grey"), "grey_house": ((hf + 30, w + 26, hz + 3), (hf - 9, 0, hz - 10 * k), 36, "grey"),
+        "dusk": ((b + .32 * L, -.40 * L, 12), (.09 * L, 0, 6 * k), 42, "dusk"), "scale": ((b + 18, w + 30, QUAY + 1.7), (b - 30, w - 6, 8 * k + 2), 28, "quay"),
     }
 
 
@@ -452,11 +474,12 @@ def render(a):
     if lay.clashes:
         raise SystemExit(str(lay.clashes))
     s = lay.size()
-    todo = (car_shots if hasattr(lay.hull_put.v, "side_ramp") else inland_shots if lay.hull_module.id == "river" else cargo_shots if lay.hull_module.id == "cargo" else shots)(s, lay)
+    todo = (car_shots if hasattr(lay.hull_put.v, "side_ramp") else sand_shots if lay.hull_put.module.id == "dredger" else inland_shots if lay.hull_module.id == "river" else cargo_shots if lay.hull_module.id == "cargo" else shots)(s, lay)
     if a.cam:
         q = json.loads(a.cam)
-        todo["fit"] = (q["at"], q["aim"], q["lens"], a.look or "day", q.get("roll", 0))
-    names = ["fit"] if a.cam else list(todo) if a.shots == "all" else a.shots.split(",")
+        q = {a.name or "fit": q} if "at" in q else q                   # one camera, or several by name: {"left": {"at": …, "aim": …, "lens": …, "look": "dusk"}, …}
+        todo.update({n: (c["at"], c["aim"], c["lens"], c.get("look") or a.look or "day", c.get("roll", 0)) for n, c in q.items()})
+    names = list(q) if a.cam else list(todo) if a.shots == "all" else a.shots.split(",")
     names.sort(key=lambda n: todo[n][3])
     water = floor = kade = root = None
     shore = []
@@ -464,7 +487,7 @@ def render(a):
     for n in names:
         t = time.time()
         at, aim, lens, look, *roll = todo[n]
-        look = a.look or look
+        look = a.look if a.look and not a.cam else look
         scene["fr_wx_sun_el"] = -4.0 if look == "dusk" else 40.0                      # (what the lamps go by)
         if root is None or lit != (look == "dusk"):
             if root:

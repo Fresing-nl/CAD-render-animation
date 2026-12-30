@@ -293,8 +293,8 @@
   },
   "linkage": {
    "added": "0.2.47",
-   "changed": "0.2.213",
-   "fp": "53c6fafad38afcfa"
+   "changed": "0.2.735",
+   "fp": "1bd986051551d71d"
   },
   "liquid": {
    "added": "0.2.263",
@@ -513,8 +513,8 @@
   },
   "sequence": {
    "added": "0.2.79",
-   "changed": "0.2.587",
-   "fp": "a464cb765dc16fef"
+   "changed": "0.2.735",
+   "fp": "f73d955d36b268e9"
   },
   "sequenceframe": {
    "added": "0.2.102",
