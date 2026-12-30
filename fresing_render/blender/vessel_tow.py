@@ -26,7 +26,7 @@ TOW = "tow"
 TAG = "fr_tow_line"                # on the line's object: the tug's uid
 NAME = "FR tow line "
 SPEED = 6.0 * VT.KNOT              # what a tug makes with a barge (core/vessel_kinds "BARGE")
-THICK = 0.04                       # m: half of the line's thickness
+THICK = 0.06                       # m: half of the line's thickness
 DEEP = 6.0                         # m: it never hangs deeper than this under its ends' height
 
 
@@ -105,6 +105,8 @@ def way(scene, sh) -> tuple:
     """(her ``drive_sea.Way``, "") | (None, why not)."""
     from . import animation
     a = SEA.film(scene)
+    if a is None:
+        return None, ""
     fps = animation.fps_of(a)
     h = VS.hull(scene, sh)
     if h is None:
@@ -129,7 +131,7 @@ def way(scene, sh) -> tuple:
                      np.gradient(y, 1.0 / fps) if n > 1 else np.zeros(n), x, y, gone, np.full(n, math.nan), np.zeros(n))
         f0 = animation.frame_of(a, b.start)
         parts.append(SimpleNamespace(f0=f0, f1=f0 + n - 1, name=item.name, model=None, track=None, way=t, push=None))
-        notes += [f"'{sh.name}': {q}" for q in T.notes]
+        notes += T.notes
     if not parts:
         return None, why
     w = SEA.Way(parts, fps, flow)

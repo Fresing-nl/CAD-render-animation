@@ -1129,12 +1129,60 @@ def bake(scene) -> list[str]:
     out = problems(scene)
     for sh in sailing(scene):
         key_ship(scene, sh, hull(scene, sh), _roles(sh))
+    foam_follows(scene)
     QUIET[0] += 1
     try:
         VM.sync(scene)                             # (the key of the whole: hoses and cables remember it)
     finally:
         QUIET[0] -= 1
     return out
+
+
+FOAM_HOOK = "FR ship "
+
+
+def foam_follows(scene, ob=None) -> int:
+    """The ring of foam round a vessel that sails goes with her (task 0843c: it stayed where she was put). The sea draws all rings as
+    one object, made for vessels at rest: her points hang on her pivot empty, the nodes after that lay them on the water where she is.
+    -> how many vessels have theirs."""
+    if ob is None:
+        root = VM._surroundings().root_object()
+        ob = next((o for o in root.children if o.get(VM._surroundings().TAG) == "hull_foam"), None) if root is not None else None
+    if ob is None or ob.type != "MESH":
+        return 0
+    want = {}
+    if len(VM.settings(scene).ships) and VM.effective(scene):
+        for sh in sailing(scene):
+            h, end = hull(scene, sh), _target(scene, sh, "pivot")
+            if h is not None and end is not None:
+                want[FOAM_HOOK + sh.uid] = (h, end)
+    for m in [m for m in ob.modifiers if m.type == "HOOK" and m.name.startswith(FOAM_HOOK) and m.name not in want]:
+        ob.modifiers.remove(m)
+    for g in [g for g in ob.vertex_groups if g.name.startswith(FOAM_HOOK) and g.name not in want]:
+        ob.vertex_groups.remove(g)
+    if not want:
+        return 0
+    from . import logic
+    n = len(ob.data.vertices)
+    co = np.empty(3 * n, np.float32)
+    ob.data.vertices.foreach_get("co", co)
+    M = logic.world(ob)
+    p = co.reshape(-1, 3).astype(float) @ np.array(M.to_3x3()).T + np.array(M.translation)
+    slack = 1.0 + 3.0 * float(ob.get("fr_foam_w", 1.0))
+    for i, (name, (h, end)) in enumerate(want.items()):
+        c, s = math.cos(h.psi), math.sin(h.psi)
+        dx, dy = p[:, 0] - h.mid.x, p[:, 1] - h.mid.y
+        mine = np.nonzero((np.abs(dx * c + dy * s) < h.length / 2.0 + slack) & (np.abs(dy * c - dx * s) < h.beam / 2.0 + slack))[0]
+        g = ob.vertex_groups.get(name) or ob.vertex_groups.new(name=name)
+        g.remove(range(n))
+        g.add(mine.tolist(), 1.0, "REPLACE")
+        m = ob.modifiers.get(name)
+        if m is None:
+            m = ob.modifiers.new(name, "HOOK")
+            m.falloff_type = "NONE"
+        m.vertex_group, m.object, m.matrix_inverse = name, end, M     # (at rest the empty stands at 0, unturned)
+        ob.modifiers.move(ob.modifiers.find(name), i)
+    return len(want)
 
 
 def _eyes(scene, frames) -> np.ndarray | None:

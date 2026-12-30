@@ -3576,6 +3576,8 @@ def _build_hull_foam(scene, s, col, root, sea_ob, outline, bft: float, rows, nea
                           sea_ob, rows, bool(s.sea_moving), near, chop)
     if mod.node_group != ng:
         mod.node_group = ng
+    from . import vessel_sail
+    vessel_sail.foam_follows(scene, ob)                       # task 0843c: a vessel that sails takes hers along
     return ob
 
 

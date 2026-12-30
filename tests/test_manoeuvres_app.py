@@ -216,8 +216,30 @@ def test_the_barge_follows_the_tug_in_the_film():
     assert (b.matrix_world.translation - was).length > 0.5 * float(np.hypot(tr.x[-1] - tr.x[0], tr.y[-1] - tr.y[0]))
     assert max(far) < min(far) + 25.0
     assert not [w for w in SEA.said(sc) if "wake" in w]
+    from fresing_render.blender import surroundings
+    foam = next(o for o in surroundings.root_object().children if o.get(surroundings.TAG) == "hull_foam")
+    S.at(sc, end)
+    ob = foam.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    P = np.array([tuple(ob.matrix_world @ v.co) for v in ob.to_mesh().vertices])[:, :2]      # the rings of foam went along
+    ob.to_mesh_clear()
+    for r in (a, b):
+        mid = r.matrix_world @ S.Vector((20.0, 0.0, 0.0))
+        assert np.hypot(*(P - np.array(mid[:2])).T).min() < 12.0
+    assert np.hypot(*(P - np.array((-20.0, 5.0))).T).min() > 60.0
     TOW.let_go(sc, it)
     assert not TOW.lines(sc) and TOW.of(it) is None
+
+
+def test_the_barge_is_taken_by_the_end_near_the_tug():
+    sc, a = scene(x=60.0)
+    b = S.model()
+    b.matrix_world = S.Matrix.Translation((-20.0, 5.0, 0.0)) @ S.Matrix.Rotation(math.pi, 4, "Z")
+    S.update()
+    it = MV.tow(sc, a, b)
+    uid, line = TOW.of(it)
+    assert math.cos(VS.hull(sc, VS.ship(sc, uid)).psi) > 0.9 and line < 90.0          # (120 m from her far end)
+    w, why = TOW.way(sc, VS.ship(sc, uid))
+    assert w is None or why == ""                                        # (no step yet: nothing is towed in a film)
 
 
 def test_words_when_it_cannot_be():

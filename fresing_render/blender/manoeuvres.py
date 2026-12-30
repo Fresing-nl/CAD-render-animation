@@ -290,11 +290,17 @@ def tow(scene, ob, other, line: float = 0.0):
     """She takes the model ``other`` in tow on ``line`` m (0: as far as it lies behind her) -> her drive's row."""
     from . import vessel_tow
     plan = Plan(scene, ob)
+    known = SEA.vessel_of(scene, other) is not None
     barge = vessel_tow.take(scene, plan.sh, other)
     hb = VS.hull(scene, barge)
+    if hb is None:
+        raise ValueError(f"'{barge.name}' has no part at the water, so she cannot be towed")
     x, y, h = plan.here if plan.drive is None else M.places(plan.drive, plan.model)[0][0]
+    sx, sy = M.stern(plan.model, x, y, h)
+    if not known and (sx - hb.mid.x) * math.cos(hb.psi) + (sy - hb.mid.y) * math.sin(hb.psi) < 0.0:
+        barge.bow_turn = math.pi                                    # a barge has no bow of her own: the line is made fast at the end near the tug
+        hb = VS.hull(scene, barge)
     if line <= 0.0:
-        sx, sy = M.stern(plan.model, x, y, h)
         line = math.dist((sx, sy), (hb.mid.x + 0.5 * hb.length * math.cos(hb.psi), hb.mid.y + 0.5 * hb.length * math.sin(hb.psi)))
     extra = {vessel_tow.TOW: {"uid": barge.uid, "line": round(max(line, 2.0), 2)}}
     if plan.drive is None:
