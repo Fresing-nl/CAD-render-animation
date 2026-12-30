@@ -598,3 +598,14 @@ def test_the_ray_agrees_with_a_fine_march_on_random_rays():
             assert np.linalg.norm(np.array(p) - q) < 0.002
             assert p[2] == pytest.approx(float(t.height(p[0], p[1])), abs=1e-6)
     assert hits > 20
+
+
+def test_a_flat_view_that_sees_very_far_still_finds_the_ground():
+    """Task 0863d: a flat (orthographic) view starts its mouse rays as far up as it sees – 35 km over a real place with its far land."""
+    t = T.Terrain.new(200, 160)
+    for up in (100.0, 17_500.0, 40_000.0):
+        p = t.ray((12.0, -7.0, up), (0.0, 0.0, -1.0))
+        assert p is not None and np.allclose(p, (12.0, -7.0, 0.0), atol=1e-6)
+        d = np.array([0.5, 0.2, -1.0]) / np.linalg.norm([0.5, 0.2, -1.0])
+        o = np.array([20.0, 30.0, 0.0]) - d * up
+        assert np.allclose(t.ray(o, d), (20.0, 30.0, 0.0), atol=1e-6)
