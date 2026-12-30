@@ -145,14 +145,23 @@ def _big(v):
     n, L, h = 16 if K.light() else 48, v.reach, v.high
     p = [F.cyl("CRANE TUB", "house", (0, 0, 0), (0, 0, h), r, n, r2=r * 1.08), F.cyl("CRANE RING", "black", (0, 0, h), (0, 0, h + .7 * k), r * 1.12, n)]
     z = h + .7 * k
-    up = [K.slab("CRANE BED", "crane", -1.55 * r, 1.05 * r, -.85 * r, .85 * r, z, z + 1.2 * k, .1), K.slab("CRANE HOUSE", "crane", -1.7 * r, -.1 * r, -.95 * r, .95 * r, z + 1.2 * k, z + 6.2 * k, .15), K.slab("CRANE CAB", "crane", .35 * r, 1.0 * r, -1.0 * r, -.55 * r, z + 1.2 * k, z + 1.2 * k + 3.0, .1),
-          K.slab("CRANE CAB GLASS", "glass", .5 * r, 1.0 * r + .03, -1.0 * r - .02, -.56 * r, z + 1.2 * k + 1.2, z + 1.2 * k + 2.5, .05)]
+    up = [K.slab("CRANE BED", "crane", -1.55 * r, .75 * r, -.85 * r, .85 * r, z, z + 1.2 * k, .1), K.slab("CRANE HOUSE", "crane", -1.7 * r, -.1 * r, -.95 * r, .95 * r, z + 1.2 * k, z + 6.2 * k, .15), K.slab("CRANE CAB", "crane", .35 * r, 1.0 * r, -1.10 * r, -.72 * r, z + 1.2 * k, z + 1.2 * k + 3.0, .1),
+          K.slab("CRANE CAB GLASS", "glass", .5 * r, 1.0 * r + .03, -1.10 * r - .02, -.73 * r, z + 1.2 * k + 1.2, z + 1.2 * k + 2.5, .05)]
+    # Outboard shelf carries the cab beyond the heel chords through the full lift.
+    up.append(K.slab("CAB SUPPORT", "crane", .34 * r, 1.01 * r, -1.11 * r, -.84 * r,
+                     z + .8 * k, z + 1.2 * k, .025))
     H = z + .55 * L * .75
     # the two legs behind the boom that hold its wires
     for s in (-1, 1):
         up += [tube("CRANE FRAME", "crane", [(.4 * r, s * .6 * r, z + 1.2 * k), (-1.0 * r, s * .3 * r, H)], .38 * k, 6 if K.light() else 12), tube("CRANE FRAME", "crane", [(-1.5 * r, s * .6 * r, z + 6.2 * k), (-1.0 * r, s * .3 * r, H)], .30 * k, 6 if K.light() else 12)]
     up += [tube("CRANE FRAME", "crane", [(-1.0 * r, -.3 * r, H), (-1.0 * r, .3 * r, H)], .4 * k, 6 if K.light() else 12)]
     a = E([.95 * r, 0, z + 1.6 * k])
+    # Step down under the boom heel so its lower chords clear the bed at zero rise.
+    up.append(K.slab("CRANE BED", "crane", .74 * r, 1.05 * r, -.85 * r, .85 * r, z, z + .80 * k, .04))
+    up.append(F.cyl("CRANE PIN", "steel", a - [0, .69 * r, 0], a + [0, .69 * r, 0], .24 * k, 14))
+    for sign in (-1, 1):
+        up.append(F.cyl("CRANE BEARING", "crane", a + [0, sign * .53 * r, -.84 * k],
+                        a + [0, sign * .53 * r, 0], .32 * k, 12))
     rise = math.radians(v.rest)
     d = E([math.cos(rise), 0, math.sin(rise)])
     q = E([-math.sin(rise), 0, math.cos(rise)])
@@ -161,8 +170,14 @@ def _big(v):
     tip = a + d * L
     b += K.lattice("CRANE BOOM", "crane", m1, tip, (.55 * r, 2.4 * k), (.35 * r, 1.2 * k), 3, .18 * k, "crane_boom")
     b += [rbox("CRANE BOOM HEAD", "crane", (2.2 * k, .45 * r, 1.8 * k), tuple(tip), .1, 1, "crane_boom")]
+    # Transverse pins span the two chords at the change of section. The upper
+    # one takes the pendants, the lower one carries the main block.
+    for sign in (-1, 1):
+        centre = m1 + sign * q * 1.2 * k
+        b.append(F.cyl("CRANE PIN", "steel", centre - [0, .28 * r, 0], centre + [0, .28 * r, 0],
+                       .20 * k, 12, "crane_boom"))
     frame = E([-1.0 * r, 0, H])
-    b += [tube("CRANE WIRE", "steel", [frame + [0, y * r, 0], m1 + q * 1.3 * k + [0, y * r, 0]], .10 * k, 4, "crane_slew") for y in ((0,) if K.light() else (-.22, -.1, .1, .22))]
+    b += [tube("CRANE WIRE", "steel", [frame + [0, y * r, 0], m1 + q * 1.4 * k + [0, y * r, 0]], .10 * k, 4, "crane_slew") for y in ((0,) if K.light() else (-.22, -.1, .1, .22))]
     for at, w in ((m1 - q * 1.4 * k, 1.0), (tip - q * 1.0 * k, .6)):
         drop = 3.2 * k * w
         b += [tube("CRANE WIRE", "steel", [at + [0, y * k * w, 0], at + [0, y * k * w, -drop]], .07 * k, 4, "crane_boom") for y in (-.8, .8)]

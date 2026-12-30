@@ -50,7 +50,7 @@ def _crane(v):
     parts = [PL.cyl("CRANE PEDESTAL", "upper", (0, 0, 0), (0, 0, z1 - .15), r, n), PL.cyl("CRANE FLANGE", "upper", (0, 0, z1 - .16), (0, 0, z1), r + .25 * k, n), PL.cyl("CRANE RING", "gear", (0, 0, z1), (0, 0, z1 + .22), r + .12, n)]
     slew = [K.side("CRANE HOUSE", C, [(-1.95 * k, z1 + .3), (1.15 * k, z1 + .3), (1.15 * k, h + 1.3 * k), (.15 * k, z1 + 6.2 * k), (-1.35 * k, z1 + 6.2 * k), (-1.95 * k, h + 2.0 * k)], -1.15 * k, 1.15 * k, q1), PL.cyl("CRANE FLANGE", C, (0, 0, z1 + .2), (0, 0, z1 + .36), r + .10, n, q1)]
     slew += [K.side("CRANE HEAD", C, [(top[0] - .75 * k, z1 + 6.1 * k), (top[0] + .75 * k, z1 + 6.1 * k), (top[0] + .22 * k, top[2] + .30 * k), (top[0] - .22 * k, top[2] + .30 * k)], s * .72 * k - .05, s * .72 * k + .05, q1) for s in (-1, 1)]
-    slew += [PL.cyl("CRANE SHEAVE", "gear", top + [0, y * k - .05, 0], top + [0, y * k + .05, 0], .30 * k, n // 2 * 2, q1) for y in (-.5, -.2, .2, .5)] + [PL.cyl("CRANE PIN", "steel", top - [0, .8 * k, 0], top + [0, .8 * k, 0], .07 * k, 10, q1)]
+    slew += [PL.cyl("CRANE SHEAVE", "gear", top + [0, y * k - .036, 0], top + [0, y * k + .036, 0], .30 * k, n // 2 * 2, q1) for y in (-.5, -.30, -.14, .14, .30, .5)] + [PL.cyl("CRANE PIN", "steel", top - [0, .8 * k, 0], top + [0, .8 * k, 0], .07 * k, 10, q1)]
     slew += SC._ears("CRANE EAR", pin[0], pin[2], .30 * k, -1.32 * k, 1.32 * k, .16 * k, q1, (.95 * k, h - .2 * k)) if not K.light() else []
     boom = []
     for s in (-1, 1):
@@ -59,19 +59,36 @@ def _crane(v):
     ties = (.12, .5, .95) if K.light() else (.10, .24, .38, .52, .66, .80, .93)
     boom += [F._box_beam("CRANE BOOM TIE", C, on(L * q, -np.interp(q, (0, .55, 1), (.98, .60, .34)) * k, 0), on(L * q, np.interp(q, (0, .55, 1), (.98, .60, .34)) * k, 0), .55 * k, .30 * k, .55 * k, .30 * k, q2) for q in ties]
     boom += [PL.cyl("CRANE SHEAVE", "gear", on(L + .05, y * k - .05, .05 * k), on(L + .05, y * k + .05, .05 * k), .42 * k, 20, q2) for y in (-.14, .14)] + [PL.cyl("CRANE PIN", "steel", pin - [0, 1.4 * k, 0], pin + [0, 1.4 * k, 0], .13 * k, 14, q2)]
-    hang = on(L + .42 * k, 0, 0)
+    # The upper feeds and the falls use the same two wheel planes. Pay out
+    # vertically from the forward rim, even when the boom is raised.
+    wheel = on(L + .05, 0, .05 * k)
+    hang = wheel + [.42 * k, 0, 0]
     drop = v.pick(1, 1, 1) * v.hang
     b0 = hang - [0, 0, drop]
-    lift = (-.5, -.2, .2, .5)
+    lift = (-.5, -.30, .30, .5)
+    # A transverse pin in two cheeks on the boom legs takes the luff lines.
     luff = on(L - .9 * k, 0, .42 * k)
-    slew += [PL.tube("CRANE WIRE", "steel", [top + [.2 * k, y * k, .2 * k], luff + [0, y * .55 * k, .1 * k]], .03, 5, q1) for y in (lift[::3] if K.light() else lift)]
+    boom.append(PL.cyl("CRANE PIN", "steel", luff - [0, .46 * k, 0], luff + [0, .46 * k, 0], .10 * k, 12, q2))
+    for s in (-1, 1):
+        y = s * .38 * k
+        boom.append(PL.cyl("CRANE EAR", C, on(L - .9 * k, y, .20 * k), luff + [0, y, 0], .085 * k, 10, q2))
+    slew += [PL.tube("CRANE WIRE", "steel", [top + [.2 * k, y * k, .2 * k], luff + u * .10 * k + [0, y * .55 * k, 0]], .03, 5, q1) for y in (lift[::3] if K.light() else lift)]
     boom += [PL.tube("CRANE WIRE", "steel", [hang + [0, y * k, 0], b0 + [0, y * k, 0]], .024, 5, q2) for y in (-.14, .14)]
     if v.gear == "grab":
         boom += _grab(v, k, b0 - [0, 0, .2 * k], q2)
     else:
         boom += [PL.rbox("CRANE BLOCK", "yellow", (.62 * k, .52 * k, .95 * k), tuple(b0 - [0, 0, .42 * k]), .12, 2, q2), PL.tube("CRANE HOOK", "steel", [b0 - [0, 0, .85 * k], *[b0 + E([.24 * k * math.sin(a), 0, -1.30 * k + .24 * k * math.cos(a)]) for a in np.linspace(.2, 4.2, 10)]], .065 * k, 8, q2)]
     if not K.light():
-        slew += [PL.tube("CRANE WIRE", "steel", [top + [.2 * k, y * k, .25 * k], on(L - .1, y * .8 * k, .44 * k)], .024, 5, q1) for y in (-.08, .08)]
+        # Common upper tangent between the two sheaves (different radii).
+        span = wheel - top
+        run = np.linalg.norm(span)
+        along = span / run
+        slope = (.30 - .42) * k / run
+        normal = slope * along + math.sqrt(1 - slope ** 2) * E([-along[2], 0, along[0]])
+        for y in (-.14, .14):
+            lane = E([0, y * k, 0])
+            slew.append(PL.tube("CRANE WIRE", "steel", [top + lane + .30 * k * normal,
+                                                       wheel + lane + .42 * k * normal], .024, 5, q1))
         cab = [p.moved(t=(.30 * k, -(1.15 * k + 2.05), h - .55 * k)) for p in SC._cab(q1)]            # beside the boom, to starboard
         slew += cab
         z = h + .5 * k
