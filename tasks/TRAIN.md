@@ -28,7 +28,7 @@ task 0894e · claude/funny-gates-heschy · 4b335244423619a3287ed8b5a279b36a21b36
 
 ## On the train
 
-train 0.2.731 · train/0.2.731 · 065e782e9a8ad9ef3e2de62fe6a3fb8affcab05e · tasks 0994g, 1000b, 1000c, 0999b, 0888d · started 30 Dec 04:02
+train 0.2.731 · train/0.2.731 · 065e782e9a8ad9ef3e2de62fe6a3fb8affcab05e · tasks 0994g, 1000b, 1000c, 0999b, 0888d · started 30 Dec 04:02 · re-runs 1
 task 0994g · task/0994gh-notice · 45e7b83f3abd94d54f357d0018a35281689d3f93 · run 52612461804 · no version · queued 29 Dec 23:35
 task 1000b · task/1000b-parts-list-counts · 04e3a94be816dc7df0980ab430c3372a4f90fae7 · run 52618843917 · queued 29 Dec 23:48
 task 1000c · task/1000c-what-the-customer-gets · 794f883748c4200987e1e2ea334629d05bb95bec · run 52618614568 · queued 29 Dec 23:48
