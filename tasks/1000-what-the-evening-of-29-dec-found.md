@@ -133,3 +133,19 @@ Built on `task/1000b-parts-list-counts` from 70a6bcf27. GPT-6 (Codex). The brief
 - The two guide pages explain the line and when to remake the strip. Built the guide and checked its text. Added What's new. No version, queue or merge.
 - The brief assigns GPT-6.3 Astra · Medium. The session identifies GPT-6 without a picker name or effort setting. Medium looks appropriate for these two fixes with independent geometry checks.
 - 29 distinct local tests passed, including 10 tractors and 10 loaded combinations with seeded choices, each straight and turned, all 40 within 5 mm of the library vertices transformed independently. Also checked hidden body, near/light/far camera changes, Measure, export, Client view and room buttons. Local precheck passed. One `[full run]` requested on `task/1000d-size-with-load`. The Cloud environment restricts GitHub to Git over HTTPS, so the Actions verdict needs checking before queueing.
+
+### 1000i – Five small sums
+
+Built on `fee26a33e` on `task/1000i-five-small`. Repeated all five before changing the code. Each has a regression test.
+
+- With the pedestal 2.2 times as thick, M30 passed in 26 mm holes. Preview and placement now warn. With the hole stretched sideways, a single bolt chose M45. Both paths use the narrow width and choose M24 for 26 mm.
+- Re-entering 10 and 9 t lost the individual SAMPLE mark. The library now matches each set-up and its ratings in SI, including reordered charts. It keeps the mark and gives the message used by both CSV paths. No separate operator change needed. Hook block and 9.8 m/s survived.
+- The cube over the slot read zero gap. It now reads about 4 m and the same set-down pose warns. The crane’s level fills only where neither ray found support.
+- Moving the camera 32 m on frame zero left the dust behind. The block now follows it both ways.
+- Stress had only peaks. Its save and open line now records memory either side of opening an empty project and then reopens the saved project. On Linux with Blender 5.2.3 and 25,000 cubes sharing a mesh, the readings were 1,128 and 1,117 MB. All 25,000 reopened. Memory can be reused later. This does not establish a leak.
+
+The equipment and troubleshooting guide pages explain the warning and the readings. Added What’s new. Linux checks passed in overlapping batches of 599 and 327 tests. Guide built. Local checks of functions, test groups, compatibility, counts and stamps passed.
+
+Fastener and guide checks also passed after retrying the pinned search download and serving the generated guide over loopback HTTP in headless Chromium. Managed Chromium blocked direct file URLs. No Windows, GPU or whole Stress run locally. One full run requested with the branch push. GitHub Actions verdict unverified because this environment allows Git over HTTPS and blocks the GitHub API. Only the running row went to main (`9a5cbea7f`). No queue or merge.
+
+Second AI, Codex (GPT-6). Brief assigns GPT-6.3 Astra · Medium. Exact picker and effort unavailable. Medium suited the five focused reproductions. No subagents.

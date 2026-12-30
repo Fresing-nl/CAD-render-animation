@@ -8379,11 +8379,11 @@
    ],
    "what": "The project with the model, its joints and animation saved as a .blend file, then opened again",
    "expected": 5,
-   "shows": "Save and open times of a big project and how big its file gets",
+   "shows": "Save and open times, file size and memory before and after switching to a small project",
    "not_shown": "A slow network drive",
    "limit": 15,
    "fn": "stress_save",
-   "code": "70a7b520e9bde9e7"
+   "code": "492072dc49a24055"
   },
   {
    "id": "stress.backup",
