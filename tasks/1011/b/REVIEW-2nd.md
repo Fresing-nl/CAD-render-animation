@@ -4,7 +4,7 @@
 2. 0657e is already in main. Send back the conflicting-unit case below.
 3. 0986 can go first in queue order. Its only conflict here was in a report.
 4. Send 0982 once, inside 0999a. The latter already contains its whole tip.
-5. 0999a waits for the live sea row to follow the gear pick, both landing changes and a fresh run.
+5. 0999a waits for the live sea row to follow the gear pick, the deformed support check and a fresh run with both landing changes.
 
 ## The plan prints a green sea chart beside a red overload
 
@@ -14,9 +14,17 @@
 2. Include an intentionally heavy test row in that same table (grade 8 Ø60 mm, 112 t, within the accepted range). Pick that size on both legs with `fresing.gear_leg_set`. Leave the hook still. Read the live rows and export the plan before hanging again. The saved path correctly asks to Hang and Check again. C4 goes grey. **Live C11, the Now sheet and the PDF keep 728.8 kg**, even forcing the live read. The PDF warns about the old hang yet still prints green. I unpacked it and checked with `pdftotext -layout`. Clearing the two live caches alone turns C11 red at 104.11%.
 3. Radius = 10.246 m, next 11 m at 1.5 m Hs gives 1,000 kg (`blender/deck_example.py:33–38,180–187`). No extra motion multiplier on a wave chart. Old 620 + 4 × 2.2 + 100 = 728.8 kg. New 620 + 4 × round(0.0223 × 60², 2) + 100 = **1,041.12 kg**. See `core/lifting_gear.py:38`, `core/sling_standard.py:669–688`. No shackle mass was entered.
 
-`blender/lifting_path.py:95–106,272–297` sees the changed set. `blender/lifting_ship_rows.py:671–684,702–706` reuses the saved hang and a shorter key that lacks the current set and rigging mass. A forced read can return immediately on that key. The fresh calculation at lines 292–299 would use the new mass.
+`blender/lifting_path.py:95–106,272–297` sees the changed set. `blender/lifting_ship_rows.py:671–684,702–706` reuses the saved hang and a shorter key that lacks the current set and rigging mass. A forced read can return immediately on that key. The sheet falls back to those live rows at lifting_plan.py:733–744. The fresh calculation at lines 292–299 would use the new mass.
 
 **Fix · 0999a with 0982 · S.** Include current gear inputs in the sea row key too, or grey the row while the hang is stale. Test the live row and printed plan after a Size pick, before a second Hang.
+
+## A deformed support can leave the checked path current
+
+Propose `tests/test_lifting_ground_independent.py:430–433`'s beam onto BED with 0.10 m structure clearance. Check, then give BED a Basis and a relative shape key. In the latter lower its four top vertices by 0.60 m, value 1, update the view layer. Leave the object and all motion keys alone. I measured the evaluated top at 1.10 then 0.50 m. **No stale reason, no ground row, clearance still green.** Pressing Check without another edit adds a red GND row, “0.60 m above the part BED”. The user can keep a plan ending in air until someone checks again.
+
+This differs from translating BED or keying its location. `blender/lifting_zones.py:403–427` sees the original corners through `blender/lifting_around.py:80–87`. `blender/lifting_path.py:541–555,855–867` accepts that unchanged key. 0986 reads evaluated vertices for How deep at `blender/wading_machine.py:187–205`. That protection does not extend to lifting.
+
+**Fix · 0982 via 0999a · M.** Include evaluated support changes in the saved path check in lifting_zones.py. Repeat in test_lifting_0982.py alongside the sinking bed, keeping the drag speed check.
 
 ## Contradictory units silently change a company's limit
 
@@ -34,6 +42,42 @@ Use `tests/test_lifting_multi_sets.py:205–229`, two AT-100s, its 800 kg spread
 - `blender/lifting_multi_sets.py:491–493` makes the spreader a body. `core/lifting_multi.py:892–894` includes it in the shares. Then `blender/lifting_multi.py:339–351,364–370` splits **830.8** kg from `blender/lifting_rig.py:837–847` and `core/lifting_set.py:947–950` across those same hooks. The extra 400 kg per crane can wrongly rule out a lift. This predates the new cable calculation. The tandem gear itself is expressly unchecked (guide 130, step 5 under Multi-crane lift).
 
 **Fix · 0999a chat, separate tandem follow-up · M.** In lifting_multi.py and lifting_multi_sets.py exclude only spreaders already in the solved bodies from the mass shared again. Test both chart and line pull in test_lifting_multi_sets.py.
+
+## Changing the two hook assignments can leave the old rope angles
+
+In the same tandem case, swap the starts with `lifting_multi_sets.give_start` (West n2, East n1) then call `holds_from_set`. Each hook now goes to the opposite top eye. At 50%, **stale is false**, both readouts still say **0.822°**. Rebuilding the core lift from the scene and asking for the same exact moment gives both PLUMB rows red and both legs **2,957 mm short**. The tips are nearly 6 m across from the new eyes with only 3 m legs. Disregard the solver's angle for that impossible hang. The old bars were amber overall and did not warn about crossed connections.
+
+This is a Blender data test. I did not establish a window button to swap these two set starts. `blender/lifting_multi_sets.py:87–97,281–302` leaves the direct holds list empty for this shared spreader. Neither `blender/lifting_multi_table.py:359–382,419–424` nor `blender/lifting_multi_gear.py:64–73` records which crane has which start.
+
+**Fix · 0982 chat, tandem follow-up · S.** Include each crane's start in both keys. Test the swap in test_lifting_multi_sets.py.
+
+## Forty changes after green
+
+I used the same deck lift at **500 kg**. The baseline C1, C2, C4, C11 and C12 were green. This was a check of those rows. Clearance separately reported the nearby ship fittings, and no maximum line pull was entered. Restore the original input between edits. For set edits write the changed graph back to the load. For reach use deck_example.set_to on the built film. Check lifting_path.stale_reason and rows, then compare forced live rows with lifting_plan.info.
+
+**40/40 saved paths asked to check again**, with the original uses removed. In the live and sheet comparison, **eight steel changes kept the old C11 number** in the green band. The heavier case above shows why this matters. Numbers in this table are the five separate edits in each group.
+
+| Changed | Trials | Result |
+| --- | --- | --- |
+| Load | 1.2 t, 0.25 t, factor 1.9, factor 1.1, mass 0 | C1 and C11 moved together to 130.88, 35.88, 105.88, 65.88, 10.88%. |
+| Rope | Replace both chains by Ø14 wire, Ø20, Ø14 with one length 1.5 m, both 3 m, both 2 m with WLL 0.24 t | C1 60.312, 60.64, 60.273, 60.468, 60.312%. C11 stayed 60.88% five times. |
+| Chain | Both Ø6, Ø13, Ø10 at 2 t, Ø10 length 3 m, shorten both by two links | C1 60.32, 61.52, 60.88, 61.32, 60.88%. C11 stayed 60.88%. Three wrong. |
+| Reach and heading | Extension 1,800 mm, main boom 25°, knuckle −30°, slew 140°, extension 0 | Crane keys changed. At 1,800 mm the next radius step gives 608.8 / 700 = 86.97%, both amber. |
+| Crane | Pick the other crane, change range start to 0.15 rad, toggle Hold, Tilting, Use range | First reported a different selection, the others a changed setup. Switching Use range back still asked for Check. |
+| Hole and fit | A bore 10 mm, B bore 28 mm, A plate 80 mm, B plate 40 mm, B bore 9 mm | Hang again, C4 grey. |
+| Sea | Hs 2.5 m, dynamic factor 1.01, allowed motion 0.1 m, strength 10%, off-lead limit 0.01 rad | Check again. Reduced motion also withheld green at sea. |
+| Lower company limits | Restamp v2 with single / two / four limits in t of 0.35 / 0.45 / 0.6, 0.4 / 0.5 / 0.65, only two down to 3.15, only four down to 4.8, 1 / 1.4 / 2.1 | All five asked to Hang again. The leg weights stayed the same. |
+
+I also loaded the first lower table through the library. It offered v2 with the new limits. The existing stamp stayed valid until **Use the new one**. Both legs updated. C4 went grey, then after Hang and Check, **111.11% red** in the gear window, live, sheet and path. The smaller of 1.4 × 350 and the 450 kg tag is 450 kg. The individual leg check was 74.88%. See `blender/sling_tables.py:305–320,344–377` and `core/lifting_set.py:1399–1428`.
+
+**Gaps.** Removing Ø10 grade 8 from the stock list was accepted without filling it. Omitting wll2 was accepted as optional. A null wire row, missing WLL on either material, missing chain grade or diameter, missing mass unit, kN, cm, 3150 as tonnes, or relabelling the tonne table kg without scaling all failed validation. A valid kg/mm round trip passed. Diameter is always in mm. See `core/sling_standard.py:32–50,389–449`.
+
+## Independent sums
+
+- **From the deck.** The 10 mm grade 8 row gives 3.15 t straight and 4.25 t for the pair up to 45° (LINX-8 p. 4 as transcribed in task 0657e). At 2 m and 0.6 m either side, angle = asin(0.6 / 2) = 17.46°. Each leg takes 250 / cos(angle) = 262.07 kg equivalent, 2.57 kN. Uses 8.32% of chain and 8.06% of shackle. Set use 500 / 4,250 = 11.76%. Both chart rows 608.8 / 1,000 = 60.88%. Two falls at K = 1.04 give 322.78 kg pull, no winch limit to colour it. The chart already covers motion (`core/lifting.py:1154–1158,1185–1195`, HSG221 as cited there).
+- **Motion at that pose.** Using the scene's deck transforms at 0.04 s, I formed origin + rotation × (25.9870, −4.1461, 10.3570) m. The foot at (25.9870, 6.1000, 7) gives the radius above. The hanging length to the centre is 1.8 + 3.9241 m. I differenced positions twice and integrated each horizontal pendulum by the trapezoidal rule with 2% damping, 600 s to settle, 600 s measured. Turn the hanging vector back into deck coordinates. Maxima along and across the boom **2.0394° and 0.9813°**, 67.98% of 3°, matching C12. Period 2π√(5.7241 / 9.80665) = 4.80 s. Vertical movement ±0.230 m with winch Off. Peak acceleration 0.1501 m/s² gives ×1.01531, using 3.06% of the entered 0.50 extra. These match the free-hanging live results. The path withheld the pick-up check without a proposed landing. See `core/lifting_ship.py:32–37,440–457,497–506,815–830`.
+- **0999a with 0982.** No second cable or missing cable in the two-sling sample. The stored inputs decide whether a result is current. They add no mass (`blender/lifting_path.py:95–106,120–127,640–656`, `blender/lifting.py:1240–1256`). Repeat `tests/test_lifting_0999a.py:20–65`. I filtered upward contacts within 20 mm, taking the nearest outside both picks at 29.9522 and 32.3522 m. At frames 184 and 185 the supports are at 16.76752 and 36.75677 m. Span 19.98925 m once. Dry kg/m = entered wet kg/m + 1,025π × 0.06². Add 2 × 2.5 × (0.12 + 0.14 × 3) = 2.7 kg of slings and 450 kg block. At 10 kg/m I get **884.32 kg**. At frame 206 the first contact moves to 17.48408 m, giving **868.85 kg**. Frames 1 and 489 have only the block. The C10 peak at 184 was 98.65 kg on 10 falls, K = 1.0204, or 2.19% of 4.5 t.
+- At 3,000 kg/m, frame 185 gives **60,652.18 kg** against 12,800 kg at 8 m (7.733 m radius), 473.85%, line pull 6,766.34 kg. A separate 2 t box at ×1.2 adds just 2,400 kg. Zero wet weight gives unknown while held. Sources are `blender/cable_lift.py:1237–1256,1287–1340`, `core/catenary.py:97–100,487`, `core/lifting_gear.py:80–85`, `data/lifting/AT-40/AT-40.json:16,3094,3108,3205`. The two-crane exception above is a separate calculation.
 
 ## Merge in a throwaway copy
 
