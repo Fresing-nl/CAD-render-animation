@@ -17,7 +17,7 @@ Put down **Heavy transport ship** in Detailed Sea, Beaufort 2, no current, On th
 
 `core/ship_flood.py:219–241` finds each crossing. `blender/ship_flood.py:26,62,277–286` keeps three, with the last ending at 1,429 in this take. At 1,576 the inactive front sends interior points to the delete node (313–329,359–362). Rebuilding the same steps cannot put back the missing water. Even one descent with several separate dips across the sill needs a count of **entries**, independent of how many steps the user added.
 
-I reopened the saved take in another process. A CPU Cycles render from (0, −120, 135) towards the origin showed water across the middle at 1,126 and an exposed rectangular deck at 1,576.
+I reopened the saved take in another process. A CPU Cycles render from (0, −120, 135) towards the origin showed water across the middle at 1,126 and an exposed rectangular deck at 1,576. The queue preparation path (`blender/queue.py:2932–2985`) baked all 1,776 frames again. At 1,576 the same 36,735 sea vertices came back byte for byte with zero front coverage. I rendered that frame too.
 
 ### 2. Trimming by the stern can switch the whole flood off
 
@@ -33,7 +33,19 @@ When a dry part remains at the end, `core/ship_flood.py:230–241` can return en
 
 ## Do they merge?
 
-Yes for the app. In a detached copy of main `224de922d`, take 0838d round 2 `0c3dd821c`, 0862e `1aa7a35e9`, 0890f round 2 `869d90880`, then 0864a `4a8c4a3db`. The last is already an ancestor of 0890f. No hand edit to a line of app code. Two list clashes to settle.
+**The release order needs two code files settled.** In a detached copy of main `224de922d`, take 0838d round 2 `0c3dd821c`, 0862e `1aa7a35e9`, 0890f round 2 `869d90880`, then 0864a `4a8c4a3db`. The last is already an ancestor of 0890f. In this order no app code needs hand editing. This hides clashes that matter when 0864a goes first.
+
+**0864a first.** Repeat with `git merge-tree --write-tree 224de922d 4a8c4a3db`. Same five files if taken after 0838d and 0862e. The resolution of the three code hunks is already visible in 0890f. Use independent conditions for both settings in each hunk. Dropping either changes the lighting or adds wet edges to an old picture.
+
+| Clash in the 0864a merge | Keep from main and from 0864a | Combined result to check |
+|---|---|---|
+| `blender/ops_main.py:653` | On applying an older template keep main's explicit exposure fallback to OLDER. For SEA, DECK or QUAY missing water_edge also set it false. | `ops_main.py:653–656` |
+| `blender/states.py:690,740` | Save exposure_auto when exposure is requested and differs from OLDER. Also save water_edge with background only if explicitly set. On read retain the older exposure rule and default a missing sea edge to false. | `states.py:401–405,690–693,737–740` |
+| `tests/data/guide_questions.json:438` | Keep main's questions through drive-ship. Include the truck door once, add “foam and a wet band round a quay wall or pile” → sea-edge. | Combined file 442–445,487–489 |
+| `tests/data/tour_set_seconds.json:124` | Retain cablelift through vehicle_drive and add sea_edge = 6.0. | 124–132 |
+| `tests/data/tour_dump_0585d3.json:4958` | Branch wants sea_edge at 158, main already numbers a longer tour. Regenerate including sea_edge. | Final combined Motion stop 170, separate from Look stop 57 |
+
+**In the order in the question**
 
 - `TASKS.md:878` on main. Merge 0838d. The branch still says “open – can start”, main says “round 2 built (30 Dec), waits for his look”. Keep main's 0838d row.
 - `tests/data/tour_dump_0585d3.json:4934` onwards in the attempted 0890f merge. The list with the harbour stop and the list with the ship and water's edge stops both number the later stops. Keep all the stops and regenerate in their combined order (the train's settle step). For example `ship_float_on` must survive before `vessel_work`. Choosing either whole list loses coverage.
@@ -47,7 +59,7 @@ There is a separate local check on the generated steps. Running settle on the fi
 Local Blender 5.2.3 LTS (bpy, Linux CPU). Paths below start in `fresing_render/` unless they start with `tasks/` or `tests/`.
 
 - **Simple sea, undo works.** Use `tests/test_wake_waves.py:27–42`, quarter scale at 6, 25 and 40 kn. Push undo states, undo twice and redo. The sea has 1,441 / 3,139 / 1,503 vertices. The coordinates came back byte for byte at 25 and 6, then at 25 after redo, save/open, Fit surroundings, 26 → 25. One hull strip and one wake group. Fast boat leaves at 6 kn. Simple has no 0864a skin even with the tick on (`blender/water_edge.py:73`).
-- **1026p's height warning was taken up.** At this 0862e tip `core/moving_water_hulls.py:582–592` subtracts the drawn sea before lowering the interior. Keep the distinction between a river's world height and a sea offset. The thin-side exception in 0862e's report is separate.
+- **1026p's height warning was taken up.** At this 0862e tip `core/moving_water_hulls.py:582–592` subtracts the drawn sea before lowering the interior. Keep the distinction between a river's world height and a sea offset. The level and harbour boundary cases in `tests/test_moving_water_hulls.py` passed locally. The thin-side exception in 0862e's report is separate.
 - **The border is one decision for the entire take.** `blender/moving_water_hulls.py:402–437`, `core/moving_water_hulls.py:620–628`. Maximum half-second horizontal speed above 1.5 m/s rules out harbour water even during a long stop. Otherwise median depth up to 3 draughts or nearest dry ground within max(length, 10 m) admits it for the whole way. Vertical sinking alone never trips the speed limit. A tick, a saved ring name and a rendered bow wave are three different things.
 
 - **Detailed at 25 kn.** In that same quarter-scale scene switch to Detailed, camera at (−14, −7, 11) looking at (0, 0, 1). The 60,403 sea vertices matched exactly after 25 → 35 → 25, undo twice, redo twice and reopen. Eleven objects marked for 0864a. The 200 × 128, two-sample CPU Cycles pictures at 25 before and after reopening matched at every RGB pixel.
