@@ -228,7 +228,8 @@ the key on this PC; everything renders here again.
   is sent and which card has made how many frames. Every finished frame comes to this PC at once, into the usual folder.
 - **Stop after this frame**: every card finishes its frame, and those frames still come back. **Stop now**: the frames being
   made are lost. In both cases the frames that are here stay, and **Render again** goes on from there. The server does not answer? Press
-  **Stop now** a second time: this PC no longer waits, and the server stops the job at the next contact.
+  **Stop now** a second time: this PC stops waiting. The next time you connect to the same server with the same
+  user name, the app sends the stop. You can use **Test the connection** to do this.
 - **You may close the app or switch this PC off:** the server goes on. The frames come when the app is open again.
 - **"Saved" means it is on this PC:** the app compares every picture with the server's before it says so. If the server cannot give a
   picture, the job's box names it ("Not here: pictures 3, 5–7 of 1–12"). The server then keeps the render for 7 days, and

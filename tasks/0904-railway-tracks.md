@@ -138,7 +138,7 @@
 
 # 0904c – Tracks on the Outdoor tab
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note, and 0629e on `main` (same page) · **Area:** new `blender/maker_rails.py`, `ops_maker_rails.py`, `ui_maker_rails.py`, `maker_rails_view.py`
+**Who:** worker · **Model:** Opus · effort High · **Status:** can start (30 Dec), from 0629e's finished branch: `tasks/answers/2026-12-30.md` (same page) · **Area:** new `blender/maker_rails.py`, `ops_maker_rails.py`, `ui_maker_rails.py`, `maker_rails_view.py`
 
 Draw a track with clicks as a road (0629c): kind, one or more tracks side by side, points dragged, added, deleted with no button first; the bend's radius shown and typed. A track ended on another one makes a **turnout** that fits (the nearest usual angle), drawn across it a **crossing**; "Yard…" lays a ladder of n tracks. Also on a hall's floor, a quay and the user's own model. Problems of a's point 5 as words at the place. Terrain, plants, roads and buildings give way as they do for a road.
 

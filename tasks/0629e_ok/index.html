@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motorway interchanges: pictures for your OK</title>
+<meta name="claude:search" content="Pictures of the three motorway interchanges built for the Surroundings maker in Fresing Render: diamond, trumpet and cloverleaf, a road on a bridge and the Roads step in the app. The reader looks at them and copies an OK or a remark.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15181a);--ink:light-dark(#1b2023,#edf0ee);--soft:light-dark(#566065,#a9b3b0);--strip:#0b5aa5;--mark:light-dark(#0b5aa5,#8cc4ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Overpass,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+header{background:var(--strip);color:#fff;padding:28px 16px}
+main,header>div{max-width:1240px;margin:auto}main{padding:0 16px 60px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.08;margin:0 0 10px}h2{font-size:28px;line-height:1.15;margin:52px 0 6px}
+p{max-width:68ch;margin:0 0 14px}header p{margin:0}
+figure{margin:16px 0 0}img{display:block;width:100%;height:auto}figcaption{color:var(--soft);font-size:15px;padding-top:6px}
+.two{display:grid;gap:18px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+textarea{width:100%;max-width:68ch;min-height:88px;font:16px/1.5 inherit;padding:10px;border:1px solid var(--soft);background:var(--bg);color:var(--ink);display:block;margin:8px 0 14px}
+button{font:600 16px inherit;min-height:46px;padding:0 20px;border:0;background:var(--strip);color:#fff;margin:0 8px 8px 0;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700&display=swap"></head><body>
+<header><div><h1>Three motorway interchanges, ready to look at</h1>
+<p>Everything here is made with the app's own ground, roads, trees and sky, at Draft quality. No cars are placed.</p></div></header>
+<main>
+<h2>Diamond</h2><p>An ordinary road over a motorway, with a roundabout on each side of the bridge.</p>
+<figure><img src="diamond_near.jpg" alt="Diamond interchange seen from the air: motorway, bridge, two planted roundabouts, slip roads with guard rails"><figcaption>From the air</figcaption></figure>
+<figure><img src="diamond_driver.jpg" alt="The bridge over the motorway seen from the right-hand lane"><figcaption>From the driver's seat</figcaption></figure>
+<h2>Trumpet</h2><p>A motorway that ends on another one.</p>
+<div class="two"><figure><img src="trumpet_air.jpg" alt="Trumpet interchange from above with its loop"><figcaption>The whole shape</figcaption></figure>
+<figure><img src="trumpet_near.jpg" alt="The trumpet's bridge and the start of its loop"><figcaption>At the bridge</figcaption></figure></div>
+<h2>Cloverleaf</h2><p>Two motorways that cross, with a loop in each quarter.</p>
+<div class="two"><figure><img src="cloverleaf_air.jpg" alt="Cloverleaf interchange from above with four loops"><figcaption>The whole shape</figcaption></figure>
+<figure><img src="cloverleaf_near.jpg" alt="The cloverleaf's bridge with slip roads on both motorways"><figcaption>At the bridge</figcaption></figure></div>
+<h2>A road over a motorway</h2><p>Draw a road across a motorway and it goes over it on a bridge by itself.</p>
+<figure><img src="bridge_near.jpg" alt="A country road on a concrete bridge over a motorway"></figure>
+<h2>In the app</h2><p>Surroundings maker, Outdoor, step 6 Roads: press <b>Interchange</b>, pick a shape and click in the view. Drag its middle to move it. Roads you draw go on from the dots at its ends.</p>
+<figure><img src="app.jpg" alt="The app's window: the Roads step with the interchange's settings on the left, the interchange in the 3D view"><figcaption>The working view on the test machine</figcaption></figure>
+<h2>Your answer</h2>
+<p><label for="note">Anything that should be different? Leave it empty if the pictures are fine.</label></p>
+<textarea id="note"></textarea>
+<button id="ok">Copy: pictures OK</button><button id="not">Copy: change this first</button><p id="said" role="status"></p>
+<p>Paste the copied line in the chat of task 0629e.</p>
+</main>
+<script>{
+const $=i=>document.getElementById(i),n=$('note');
+try{n.value=localStorage.getItem('n0629e')||''}catch(e){}
+n.addEventListener('input',()=>{try{localStorage.setItem('n0629e',n.value)}catch(e){}});
+const go=async t=>{const v=n.value.trim(),s='0629e: '+t+(v?' – '+v:'');try{await navigator.clipboard.writeText(s);$('said').textContent='Copied: '+s}catch(e){$('said').textContent='Copy this line: '+s}};
+$('ok').onclick=()=>go('Pictures OK, queue it');
+$('not').onclick=()=>n.value.trim()?go('Change this first'):($('said').textContent='Write what should be different first.',n.focus());
+}</script></body></html>

@@ -1589,7 +1589,7 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
                 row.operator("fresing.show_in_folder", text="Show in folder", icon="FILE_FOLDER").path = job.output
                 if (job.kind == "ANIMATION" and job.status == "DONE" and job.output.lower().endswith(".mp4")
                         and not queue.client_view(scene)):
-                    box.operator("fresing.queue_customer_copy", icon="SAVE_AS").job_id = job.job_id
+                    box.operator("fresing.queue_customer_copy", icon="FILE_TICK").job_id = job.job_id
         gap(layout)
         from . import film_check
         ui_server.draw_render_on(layout, context, scene, running)   # task 0878b

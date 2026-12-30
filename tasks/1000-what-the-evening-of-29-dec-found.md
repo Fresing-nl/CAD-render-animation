@@ -10,7 +10,7 @@ No new look, so no OK of the owner needed: `changes/<task>.md`, one green `[full
 | 1000b | A parts list that counts everything | second AI · GPT-6.3 Astra · Medium | now |
 | 1000c | What goes to a customer: the e-mail clip, the brochure picture | second AI · GPT-6.3 Astra · Medium | now |
 | 1000d | Size and room of a vehicle with its load | second AI · GPT-6.3 Astra · Medium | now |
-| 1000e | Transporter and Remove set, second lot | worker (0999b's chat) · Opus · High | after 0999b on `main` |
+| 1000e | Transporter and Remove set, second lot | worker (0999b's chat) · Opus · High | now, from 0999b's finished branch (`tasks/answers/2026-12-30.md`) |
 | 1000f | CNC: the rotary table is no motor | second AI · GPT-6.3 Astra · Medium | **now, starts from 0984b's green branch** `task/0984b-milling-reading` |
 | 1000g | Model update: what moved and got a new name keeps its work, and it is quick | worker · Opus · High | after 0983 on `main` (same files) |
 | 1000h | A film that goes on: the UV map, two folders, damaged notes, restart | second AI · GPT-6.3 Astra · High | **now, starts from 0971's green branch** `task/0971-film-stamp-the-rest`; then 0987b in the same chat, on a branch of its own that starts from 1000h's |
@@ -123,3 +123,12 @@ unavailable. The requested High suited the race and the restart checks. No subag
   The three undo checks passed after documenting why the combined button delegates checks to Start queue.
   Guide built, search checks passed, no missing tooltips, precheck passed. Local Chromium stalled
   on the guide browser check. One full run requested for this branch. The lead checks the verdict.
+
+**30 Dec, after the lead's answer.** Run 52634734792 caught four errors drawing the queue
+in renderserver. The recording layout accepted SAVE_AS. A new check reads Blender's operator
+icon list and checks the icon names in the changed files, including choices and queue status
+icons. It failed on SAVE_AS alone. Save customer copy now uses FILE_TICK. Merged main at
+da0128772 with 0971 landed. All 25 recovery, stamp and undo tests passed on bpy 5.2.3.
+The separate gearnodes timing miss was outside this change. The guide browser check also
+passed with the generated HTML loaded in memory in Chromium. Requested the replacement
+full run as directed in the answer.
