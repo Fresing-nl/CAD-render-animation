@@ -9,9 +9,9 @@ import datetime
 import json
 import os
 import shutil
-import time
 import socket
 import sys
+import time
 
 import pytest
 

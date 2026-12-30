@@ -184,8 +184,9 @@ class FRESING_OT_ai_level(bpy.types.Operator):
         row = col.row()
         row.enabled = self.customer                          # the row stays: nothing under it moves
         row.prop(self, "date", placeholder="30-12-2026")
-        many = choices()[2] in core.MARKS
-        ui.hint(col, context, f"Now: {core.line(*choices())}. {core.ALL_OF_THEM}" if many else
+        said = choices()[2]
+        ui.hint(col, context, core.ALL_OF_THEM + (". Not all have answered yet" if said == core.PART else "")
+                if said in core.MARKS else
                 "A customer's model stays at No AI until the customer has answered in writing. The app itself "
                 "refuses anything above the level; Ctrl+Z does not change it")
 
