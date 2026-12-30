@@ -16,7 +16,7 @@
 
 ## Report
 
-**State:** built, `[full run]` 52413375652 green; the clip (`0886/clip.mp4` in the private repository `Fresing-nl/fresing-render-clips`) waits for the owner's OK. After it: TASKS.md row, queue.
+**State:** done, `[full run]` 52801217846 green; the owner's OK on the clip 30 Dec 2026 (`0886/clip.mp4` in the private repository `Fresing-nl/fresing-render-clips`). Queued for the merge train.
 
 **What changed**
 - The app's trucks that stand in parts have their cab as a part of its own, with doors, steering wheel, mirrors and front hatch on it. At Build it gets up, nod and lean from
@@ -59,5 +59,7 @@ idle 550–600 rpm (https://image-ppubs.uspto.gov/dirsearch-public/print/downloa
 
 **GitHub runs:** the first `[full run]` was red for two old tests (their lists did not know the cab, the front hatch and the new tour set) and two jobs that lost their machine at the start; a second one with the tests corrected.
 Second lot: run 52402153703 green but for `test_bus_note`, which was red on `main` itself then (a note of 0888b was ahead of its code; mended there since, 708510e61); run 52413375652 (c0defec20, the mended `main` and 0893a's bodies merged in) is green, all pieces.
+After his OK: `main` merged in (0968's way of fitting a new shape's parts under the old ones: the cab's springs and hoses are tied there now, a logo on the cab goes with it, a new test changes the cab under a truck). Run 52792511773 red for two reasons: `test_size_with_load` (1000d) counted a truck's parts, now five more, its sizes the same; the Windows install was on a slow machine and stopped at its 15 minutes as the self-test began. Run 52801217846 with the count put right: green.
+Found, not of this task: `test_tour.py` before `test_tour_split.py` in one process makes the second fail (the automatic run sets `auto` of four stops when it loads); GitHub has them in different pieces today.
 **Tests changed:** `test_vehicles_core.py` took every flap of a truck for a rear tailgate: cab and front hatch are checked on their own now; `test_tour.py` knows the new set has no model file. `test_truck_pieces.py` looks for a truck's parts below the cab too (doors and steering wheel hang on it now). Lists written again: function, PC check and tour dumps.
 **Subagents:** none. **Model:** Opus, effort as set by the owner.
