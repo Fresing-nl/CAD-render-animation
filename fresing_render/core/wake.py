@@ -1334,7 +1334,8 @@ def outer(d, xs, lead, age, U, hull: Hull, bend=0.0):
     q = np.minimum(np.abs(np.abs(d) - mid) / wide, 9.0)
     life = BAND_FADE[1] * np.exp(-x / (BAND_FADE[0] * hull.length)) \
         + BAND_FADE[2] * np.exp(-old / (2.0 * BAND_FADE[3] * foam_tau(U, hull)))
-    return np.exp(-q * q) * life * np.exp(-old / (2.0 * BAND_FADE[3] * foam_tau(U, hull))) * np.clip(x / (0.5 * b), 0.0, 1.0) * np.minimum(more, 1.2) * narrow(U, hull)
+    return np.exp(-q * q) * life * np.exp(-old / (2.0 * BAND_FADE[3] * foam_tau(U, hull))) * np.clip(x / (0.5 * b), 0.0, 1.0) \
+        * np.minimum(more, 1.2) * narrow(U, hull)
 
 
 def middle(d, xs, hull: Hull):

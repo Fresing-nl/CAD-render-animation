@@ -56,7 +56,7 @@ ARM_LACE = {"cell": (7.0, 2.2), "speed": 0.12, "level": (0.68, 0.45), "edge": (0
 # white it is where it is thin … closed, how fast it changes. ``bare``: how much of the wake's own foam the hollow behind the
 # transom has not got yet. ``gaps``: larger holes that tear a band as it gets older: x the cell, how much they take
 FOAM = {"cell": (0.34, 0.30, 1.8), "bend": 0.85, "fine": 3.1, "edge": 0.09, "white": (0.42, 1.0), "speed": 0.10, "bare": 0.85,
-        "gaps": (7.0, 0.55), "crest": 0.3, "level": (0.88, 0.14), "heaps": 0.62, "ship": 0.72}
+        "gaps": (7.0, 0.55), "crest": 0.12, "level": (0.88, 0.14), "heaps": 0.62, "ship": 0.72}
 ROWS = (0.72, 0.2)                   # the rows of breaking waves beside a ship: how much they cover, on which part of a crest
 # … the threads along a ship's side: their cell along, across (x half beam), how thin, how broken
 THREADS = {"cell": (1.8, 0.36), "thin": 0.10, "broken": (0.35, 0.50)}
