@@ -1,0 +1,567 @@
+"""Which old part is which new one when its assembly moved, or has a new name (task 1000g; review 0996i).
+
+``reimport.match`` pairs by names, and what has a new name by "the same shape in the same place" of the world. A row of
+blocks that moved 250 mm and whose blocks got new names fitted neither: its joint, its hidden blocks and its steps were
+gone. Here the parts are compared **inside their own assembly**:
+
+* ``assemblies`` – an assembly with a new name is found by what it holds: the same shapes in the same places inside it.
+* ``same_names`` – the parts of a paired assembly by their names; several of one name by their place inside it.
+* ``new_names`` – the parts of a paired assembly that have new names: the same shape at the same place inside it. What
+  moved with what is tried as a **motion** of the whole assembly (its own place, the place in the model, the way its
+  parts with known names went, a shift most shapes share); the motion that explains most parts wins.
+
+**Never a guess:** where two new parts fit an old one equally well nothing is paired; the choice goes on the ``ask`` list
+(``{"old": record, "new": [records]}``) and the window before the update asks the user (``update_ask.py``).
+
+Records are ``reimport.records``'; a record's ``mat`` is its place in the model. Parts whose names the mesh reader made
+have rules of their own in ``reimport`` and are left alone here.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from . import build
+
+TOL = 0.005                      # m: "the same place" (as reimport.match)
+DENSE = 2_000_000                # up to so many pairs of one shape at once with numpy, above it a k-d tree
+TRIES = 64                       # shifts tried at most
+SAMPLE = 200                     # parts a shift is judged by first
+COMMON = 60                      # a shape in more assemblies than this says little about which one it is
+ROOT = 0                         # the parent of what stands right under the model
+
+
+class Family:
+    """One side's records with their parents and children (the made names left out)."""
+
+    def __init__(self, recs):
+        by_name = {r["ob"].name: r for r in recs}
+        self.recs = recs
+        self.up: dict = {}
+        self.kids: dict = {}
+        for r in recs:
+            p = build.logical_parent(r["ob"])
+            q = by_name.get(p.name) if p is not None else None
+            self.up[id(r)] = q
+            self.kids.setdefault(id(q) if q is not None else ROOT, []).append(r)
+        self._parts: dict = {}
+
+    def of(self, asm) -> list:
+        return self.kids.get(id(asm) if asm is not None else ROOT, [])
+
+    def parts(self, asm) -> list:
+        """Every part with a shape below ``asm``, and how many assemblies: ([records], n)."""
+        key = id(asm)
+        if key not in self._parts:
+            out, n, stack = [], 0, list(self.of(asm))
+            while stack:
+                r = stack.pop()
+                if r["kind"] == "assembly":
+                    n += 1
+                    stack.extend(self.of(r))
+                elif r.get("shape"):
+                    out.append(r)
+            self._parts[key] = (out, n)
+        return self._parts[key]
+
+
+def mat(r) -> np.ndarray:
+    return np.eye(4) if r is None else np.array(r["mat"], dtype=np.float64)
+
+
+def _points(recs, at: str = "centre") -> np.ndarray:
+    return np.array([tuple(r[at]) for r in recs], dtype=np.float64).reshape(-1, 3)
+
+
+def _turns(recs) -> np.ndarray:
+    return np.array([[v for row in r["turn"] for v in row] for r in recs], dtype=np.float64).reshape(-1, 3, 3)
+
+
+def _go(m: np.ndarray, p: np.ndarray) -> np.ndarray:
+    return p @ m[:3, :3].T + m[:3, 3]
+
+
+def _near(a: np.ndarray, b: np.ndarray, tol: float):
+    """[(i, j)] of the points of ``a`` and ``b`` no further apart than ``tol``."""
+    if len(a) * len(b) <= DENSE:
+        d = a[:, None, :] - b[None, :, :]
+        return np.argwhere((d * d).sum(axis=2) <= tol * tol)
+    from mathutils.kdtree import KDTree
+    tree = KDTree(len(b))
+    for j, q in enumerate(b):
+        tree.insert(q, j)
+    tree.balance()
+    return np.array([(i, j) for i, p in enumerate(a) for _co, j, _d in tree.find_range(p, tol)],
+                    dtype=np.int64).reshape(-1, 2)
+
+
+def _groups(recs, key) -> dict:
+    out: dict = {}
+    for i, r in enumerate(recs):
+        out.setdefault(key(r), []).append(i)
+    return out
+
+
+def _shape(r):
+    return r["shape"]
+
+
+def assign(olds, news, m: np.ndarray, key=_shape, at: str = "centre", tol: float = TOL) -> dict:
+    """{index in ``olds``: index in ``news``}: each old one with the new one of the same ``key`` that stands where the
+    motion ``m`` puts it, nearest first (then the one turned the same way), each once."""
+    gn = _groups(news, key)
+    out: dict = {}
+    for k, io in _groups(olds, key).items():
+        jn = gn.get(k)
+        if not jn:
+            continue
+        a, b = [olds[i] for i in io], [news[j] for j in jn]
+        pa, pb = _go(m, _points(a, at)), _points(b, at)
+        hits = _near(pa, pb, tol)
+        if not len(hits):
+            continue
+        i, j = hits[:, 0], hits[:, 1]
+        dist = np.linalg.norm(pa[i] - pb[j], axis=1)
+        turned = np.linalg.norm((m[:3, :3] @ _turns(a))[i] - _turns(b)[j], axis=(1, 2))
+        used: set = set()
+        for n in np.lexsort((j, i, dist, np.round(turned, 3), np.round(dist, 5))):
+            if io[i[n]] not in out and int(j[n]) not in used:
+                used.add(int(j[n]))
+                out[io[i[n]]] = jn[j[n]]
+    return out
+
+
+def _shift(d) -> np.ndarray:
+    m = np.eye(4)
+    m[:3, 3] = d
+    return m
+
+
+def shifts(olds, news, base: np.ndarray, most: int = 3) -> list:
+    """The shifts (after the motion ``base``) that most same-shaped parts share: at most ``most`` motions. A shift counts
+    only when at least three parts or two different shapes share it – one block that is somewhere else says nothing."""
+    go, gn = _groups(olds, _shape), _groups(news, _shape)
+    both = sorted((k for k in go if k in gn), key=lambda k: (len(go[k]) * len(gn[k]), str(k)))
+    if not both:
+        return []
+    po, pn = _go(base, _points(olds)), _points(news)
+    tried: list = []
+    for k in both:
+        for i in go[k]:
+            for j in gn[k]:
+                d = pn[j] - po[i]
+                if not any(np.linalg.norm(d - e) <= TOL for e in tried):
+                    tried.append(d)
+                if len(tried) >= TRIES:
+                    break
+            if len(tried) >= TRIES:
+                break
+        if len(tried) >= TRIES:
+            break
+    some: list = []                                # the rarest shapes speak first
+    for k in both:
+        some += [olds[i] for i in go[k]]
+        if len(some) >= SAMPLE:
+            break
+    out = []
+    for d in tried:
+        m = _shift(d) @ base
+        hit = assign(some, news, m)
+        if len(hit) >= 3 or len({some[i]["shape"] for i in hit}) >= 2:
+            out.append((-len(hit), float(np.linalg.norm(d)), m))
+    out.sort(key=lambda t: t[:2])
+    return [m for _n, _d, m in out[:most]]
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# the assemblies
+# ---------------------------------------------------------------------------------------------------------------------
+
+def _fit(a, b, fo: Family, fn: Family, paired: dict) -> tuple | None:
+    """How well the new assembly ``b`` stands for the old one ``a``: a tuple to compare, None = not at all. First the
+    parts of the same shape at the same place inside it (or in the model), then the same shapes anywhere, the same
+    number of assemblies inside, its own name, its parent, its parts' names, its place in the model."""
+    pa, na = fo.parts(a)
+    pb, nb = fn.parts(b)
+    if not pa or not pb:
+        return None
+    ca, cb = _groups(pa, _shape), _groups(pb, _shape)
+    same = sum(min(len(v), len(cb[k])) for k, v in ca.items() if k in cb)
+    if 2 * same <= max(len(pa), len(pb)):
+        return None
+    own = len(assign(pa, pb, mat(b) @ np.linalg.inv(mat(a))))
+    here = len(assign(pa, pb, np.eye(4)))
+    inside = max(own, here)
+    if 2 * inside <= same:                         # neither: did they all go the same way inside it?
+        base = mat(b) @ np.linalg.inv(mat(a))
+        inside = max([inside] + [len(assign(pa, pb, m)) for m in shifts(pa, pb, base, 1)])
+    if 2 * inside <= max(len(pa), len(pb)):
+        return None
+    names = len({r["leaf"] for r in pa} & {r["leaf"] for r in pb})
+    ua, ub = fo.up[id(a)], fn.up[id(b)]
+    kin = (ua is None and ub is None) or (ua is not None and ub is not None and paired.get(id(ua)) == id(ub))
+    stands = here if 2 * here > same else 0
+    sure = same >= 2 or names > 0 or stands > 0 or a["leaf"] == b["leaf"]
+    return (inside, same, -abs(na - nb), int(a["leaf"] == b["leaf"]), int(kin), names, stands), sure
+
+
+def best_first(score: dict) -> tuple:
+    """``score``: {(i, j): comparable}. Pairs the best ones first, each i and j once: (pairs, open) – ``open``: the
+    (i, j) that have an equal beside them, so nobody can say which it is. An equal that is decided by the others (its
+    only other choice went elsewhere) is no equal any more."""
+    left = dict(score)
+    pairs: list = []
+    stuck: list = []
+    while left:
+        top = max(left.values())
+        level = [k for k, v in left.items() if v == top]
+        ni = _count(i for i, _j in level)
+        nj = _count(j for _i, j in level)
+        one = [(i, j) for i, j in level if ni[i] == 1 and nj[j] == 1]
+        if one:
+            pairs += one
+            gi, gj = {i for i, _j in one}, {j for _i, j in one}
+        else:
+            stuck += level
+            gi, gj = set(ni), set(nj)
+        left = {(i, j): v for (i, j), v in left.items() if i not in gi and j not in gj}
+    return pairs, stuck
+
+
+def _count(items) -> dict:
+    out: dict = {}
+    for k in items:
+        out[k] = out.get(k, 0) + 1
+    return out
+
+
+def by_content(olds, news, fo, fn, paired) -> tuple:
+    """([(old, new)], [(old, new)] that fit equally well or too weakly to say) for assemblies, by what they hold."""
+    hold: dict = {}
+    for j, b in enumerate(news):
+        for s in {r["shape"] for r in fn.parts(b)[0]}:
+            hold.setdefault(s, set()).add(j)
+    whole: dict = {}
+    for j, b in enumerate(news):
+        whole.setdefault(_signature(fn.parts(b)[0]), set()).add(j)
+    score: dict = {}
+    weak: list = []
+    for i, a in enumerate(olds):
+        mine = {r["shape"] for r in fo.parts(a)[0]}
+        there = set(whole.get(_signature(fo.parts(a)[0]), ()))
+        if len(there) > COMMON:
+            there = set()
+        for s in mine:
+            js = hold.get(s, ())
+            if len(js) <= COMMON:
+                there |= js
+        for j in there:
+            f = _fit(a, news[j], fo, fn, paired)
+            if f is None:
+                continue
+            if f[1]:
+                score[(i, j)] = f[0]
+            else:
+                weak.append((i, j))
+    pairs, stuck = best_first(score)
+    gi, gj = {i for i, _j in pairs}, {j for _i, j in pairs}
+    stuck += [(i, j) for i, j in weak if i not in gi and j not in gj]
+    return [(olds[i], news[j]) for i, j in pairs], [(olds[i], news[j]) for i, j in stuck]
+
+
+def _signature(parts) -> tuple:
+    return tuple(sorted(_count(r["shape"] for r in parts).items()))
+
+
+def _by_name(olds, news, m, fo, fn, paired, take) -> None:
+    """Assemblies of one name under the same parent: what stands where the parent's motion ``m`` puts it, then by what
+    they hold, then the nearest (as every version before)."""
+    if len(olds) == 1 and len(news) == 1:
+        take(olds[0], news[0])
+        return
+    hit = assign(olds, news, m, key=lambda r: _signature(fo.parts(r)[0] if id(r) in fo.up else fn.parts(r)[0]), at="pos")
+    for i, j in hit.items():
+        take(olds[i], news[j])
+    olds = [o for i, o in enumerate(olds) if i not in hit]
+    gone = set(hit.values())
+    news = [n for j, n in enumerate(news) if j not in gone]
+    if olds and news and len(olds) * len(news) <= 2500:
+        sure, _open = by_content(olds, news, fo, fn, paired)
+        for o, n in sure:
+            take(o, n)
+        did = {id(o) for o, _n in sure} | {id(n) for _o, n in sure}
+        olds, news = [o for o in olds if id(o) not in did], [n for n in news if id(n) not in did]
+    nearest(olds, news, m, take)
+
+
+def nearest(olds, news, m, take) -> None:
+    """Every old one with the nearest new one to where ``m`` puts it, until one side is used up."""
+    if not olds or not news:
+        return
+    from . import reimport
+    if np.allclose(m, np.eye(4), atol=1e-9):
+        moved = olds
+    else:
+        from mathutils import Matrix, Vector
+        mm = Matrix(m.tolist())
+        moved = [dict(o, pos=mm @ Vector(o["pos"]), centre=mm @ Vector(o["centre"]), turn=mm.to_3x3() @ o["turn"])
+                 for o in olds]
+    used_o: set = set()
+    used_n: set = set()
+    while len(used_o) < len(olds) and len(used_n) < len(news):
+        io = [i for i in range(len(olds)) if i not in used_o]
+        jn = [j for j in range(len(news)) if j not in used_n]
+        for _d, a, b in reimport._candidates([moved[i] for i in io], [news[j] for j in jn]):
+            i, j = io[a], jn[b]
+            if i not in used_o and j not in used_n:
+                used_o.add(i)
+                used_n.add(j)
+                take(olds[i], news[j])
+
+
+class Matcher:
+    """The rules above for one ``reimport.match`` (which calls them between its own)."""
+
+    def __init__(self, old, new, take, used_old, used_new, ask: list):
+        self.fo, self.fn = Family(old), Family(new)
+        self.old, self.new = old, new
+        self.used_old, self.used_new = used_old, used_new
+        self.ask = ask
+        self.paired: dict = {}               # id(old) -> id(new), assemblies
+        self.pair_of: dict = {}              # id(old) -> id(new), everything
+        self.asms: list = [(None, None)]     # paired assemblies, the model itself first
+        self._take = take
+        self.motion: dict = {}               # id(old assembly) -> the way its parts went
+        self.held: set = set()               # parts that must not be paired by a later rule: the user is asked
+
+    def seed(self, pairs) -> None:
+        """What earlier rules paired."""
+        for o, n in pairs:
+            self.pair_of[id(o)] = id(n)
+            if o["kind"] == n["kind"] == "assembly" and id(o) not in self.paired:
+                self.paired[id(o)] = id(n)
+                self.asms.append((o, n))
+
+    def take(self, o, n) -> None:
+        self._take(o, n)
+        self.pair_of[id(o)] = id(n)
+        if o["kind"] == "assembly":
+            self.paired[id(o)] = id(n)
+            self.asms.append((o, n))
+
+    def _free(self, recs, used, kind) -> list:
+        return [r for r in recs if r["kind"] == kind and id(r) not in used and not r.get("made")
+                and id(r) not in self.held]
+
+    def _way(self, a, b) -> np.ndarray:
+        """The way what is inside the assembly went: with it (its own place), or not at all (only its origin did)."""
+        key = id(a) if a is not None else ROOT
+        if key not in self.motion:
+            own = mat(b) @ np.linalg.inv(mat(a))
+            m = own
+            if not np.allclose(own, np.eye(4), atol=1e-6):
+                olds = [r for r in self.fo.of(a) if not r.get("made")]
+                news = [r for r in self.fn.of(b) if not r.get("made")]
+
+                def key_of(r):
+                    return r["kind"], r["shape"]
+                if len(assign(olds, news, np.eye(4), key=key_of, at="pos")) > len(
+                        assign(olds, news, own, key=key_of, at="pos")):
+                    m = np.eye(4)
+            self.motion[key] = m
+        return self.motion[key]
+
+    # ---- assemblies --------------------------------------------------------------------------------------------------
+
+    def assemblies(self) -> None:
+        """Top-down: the assemblies of one name under each pair, then the ones with a new name by what they hold."""
+        done = 0
+        while True:
+            while done < len(self.asms):
+                a, b = self.asms[done]
+                done += 1
+                olds = _groups(ko := self._free(self.fo.of(a), self.used_old, "assembly"), lambda r: r["leaf"])
+                news = _groups(kn := self._free(self.fn.of(b), self.used_new, "assembly"), lambda r: r["leaf"])
+                for leaf, io in olds.items():
+                    if leaf in news:
+                        _by_name([ko[i] for i in io], [kn[j] for j in news[leaf]], self._way(a, b), self.fo, self.fn,
+                                 self.paired, self.take)
+            olds = self._free(self.old, self.used_old, "assembly")
+            news = self._free(self.new, self.used_new, "assembly")
+            if not olds or not news:
+                return
+            hit = assign(olds, news, np.eye(4), key=lambda r: r["leaf"], at="pos")   # the same name in the same place
+            if hit:                                                                  # under another assembly now
+                for i, j in hit.items():
+                    self.take(olds[i], news[j])
+                continue
+            sure, open_ = by_content(olds, news, self.fo, self.fn, self.paired)
+            if not sure:
+                self._hold(open_)
+                return
+            top = min(self._depth(self.fo, o) for o, _n in sure)       # the outermost first: it says more of the inner
+            for o, n in sure:
+                if self._depth(self.fo, o) == top:
+                    self.take(o, n)
+                    if o["leaf"] != n["leaf"]:
+                        o["renamed"] = "asm"
+
+    @staticmethod
+    def _depth(f: Family, r) -> int:
+        n = 0
+        while r is not None:
+            n, r = n + 1, f.up[id(r)]
+        return n
+
+    def _hold(self, open_) -> None:
+        """Assemblies nobody can tell apart: asked, and nothing inside them is paired by its place meanwhile."""
+        by_old: dict = {}
+        for o, n in open_:
+            by_old.setdefault(id(o), (o, []))[1].append(n)
+        inner: set = set()
+        for o, news in by_old.values():
+            self.held.update(id(r) for r in self.fo.parts(o)[0])
+            up = self.fo.up[id(o)]
+            while up is not None and id(up) not in by_old:
+                up = self.fo.up[id(up)]
+            if up is not None:                      # its parent is asked: the answer decides this one too
+                inner.add(id(o))
+        self.ask += [{"old": o, "new": news} for k, (o, news) in by_old.items() if k not in inner]
+        self.held.update(by_old)
+
+    # ---- parts -------------------------------------------------------------------------------------------------------
+
+    def same_names(self) -> None:
+        """The parts of every paired assembly by their names."""
+        for a, b in list(self.asms):
+            ko, kn = self._free(self.fo.of(a), self.used_old, "part"), self._free(self.fn.of(b), self.used_new, "part")
+            if not ko or not kn:
+                continue
+            news = _groups(kn, lambda r: r["leaf"])
+            many = []
+            for leaf, io in _groups(ko, lambda r: r["leaf"]).items():
+                jn = news.get(leaf)
+                if not jn:
+                    continue
+                if len(io) == 1 and len(jn) == 1:
+                    self.take(ko[io[0]], kn[jn[0]])
+                else:
+                    many.append(([ko[i] for i in io], [kn[j] for j in jn]))
+            if many:
+                m = self._best_way(a, b, many)
+                for olds, new in many:
+                    nearest(olds, new, m, self.take)
+
+    def _best_way(self, a, b, many) -> np.ndarray:
+        """The motion most parts of the names in ``many`` share."""
+        olds, news = [o for os_, _n in many for o in os_], [n for _o, ns in many for n in ns]
+
+        def key(r):
+            return r["leaf"], r["shape"]
+        m = self._way(a, b)
+        if 2 * len(assign(olds, news, m, key=key, at="pos")) >= min(len(olds), len(news)):
+            return m
+        best = (len(assign(olds, news, m, key=key)), m)
+        for k in self._ways_of_kids(a, b) + shifts(olds, news, m):
+            n = len(assign(olds, news, k, key=key))
+            if n > best[0]:
+                best = (n, k)
+        return best[1]
+
+    def _ways_of_kids(self, a, b, most: int = 4) -> list:
+        """The motions of the parts of the pair that are paired already and kept their shape, the most shared first."""
+        out: list = []
+        for o, n in self._kin(a, b)[:SAMPLE]:
+            m = mat(n) @ np.linalg.inv(mat(o))
+            for t in out:
+                if np.linalg.norm(_go(m, _points([o])) - _go(t[1], _points([o]))) <= TOL \
+                        and np.linalg.norm(m[:3, :3] - t[1][:3, :3]) < 1e-2:
+                    t[0] += 1
+                    break
+            else:
+                out.append([1, m])
+        out.sort(key=lambda t: -t[0])
+        return [m for _n, m in out[:most]]
+
+    def _kin(self, a, b) -> list:
+        ids = {id(n): n for n in self.fn.of(b)}
+        return [(o, ids[self.pair_of[id(o)]]) for o in self.fo.of(a)
+                if o.get("shape") and self.pair_of.get(id(o)) in ids and ids[self.pair_of[id(o)]].get("shape") == o["shape"]]
+
+    def new_names(self) -> None:
+        """The parts of every paired assembly that no name rule paired: by their shape and place inside it."""
+        for a, b in list(self.asms):
+            olds = [r for r in self._free(self.fo.of(a), self.used_old, "part") if r.get("shape")]
+            news = [r for r in self._free(self.fn.of(b), self.used_new, "part") if r.get("shape")]
+            there = {n["shape"] for n in news}
+            olds = [o for o in olds if o["shape"] in there]
+            if olds:
+                self._new_names(a, b, olds, news)
+
+    def _new_names(self, a, b, olds, news) -> None:
+        own = mat(b) @ np.linalg.inv(mat(a))
+        ways = [own]
+        if not np.allclose(own, np.eye(4), atol=1e-6):
+            ways.append(np.eye(4))
+        ways += self._ways_of_kids(a, b)
+        kin = self._kin(a, b)
+        po, pn = _points([o for o, _n in kin]), _points([n for _o, n in kin])
+
+        def with_it(m) -> int:                      # how many parts of known names went this way
+            return int((np.linalg.norm(_go(m, po) - pn, axis=1) <= TOL).sum()) if kin else 0
+        tried = [(m, assign(olds, news, m)) for m in ways]
+        if 2 * max(len(hit) for _m, hit in tried) < min(len(olds), len(news)):
+            tried += [(m, assign(olds, news, m)) for m in shifts(olds, news, own)]
+        score: dict = {}
+        for m, hit in tried:
+            worth = len(hit) + with_it(m)
+            for i, j in hit.items():
+                score[(i, j)] = max(score.get((i, j), 0), worth)
+        # one choice only by an equally good one: the new part that stands where the old one stood is no better than the
+        # one at the same place inside the assembly – nobody can say which it is
+        sure, stuck = best_first(score)
+        for i, j in sure:
+            o, n = olds[i], news[j]
+            self.take(o, n)
+            if o["leaf"] != n["leaf"]:
+                o["renamed"] = "own" if (o["pos"] - n["pos"]).length > TOL else True
+        by_old: dict = {}
+        for i, j in stuck:
+            by_old.setdefault(i, []).append(news[j])
+        for i, ns in by_old.items():
+            self.held.add(id(olds[i]))
+            self.ask.append({"old": olds[i], "new": ns})
+
+
+def notes(pairs) -> list:
+    """The report's lines for what kept its work under a new name (``o["renamed"]``). A whole row that moved gives one
+    line, not one per part. Call it once the new records have their objects."""
+    from ..core.words import plural
+    from ..core import units_text as ut
+    out: list = []
+    moved: dict = {}
+    for o, n in pairs:
+        how = o.get("renamed")
+        if not how:
+            continue
+        was = o.get("name") or o["ob"].get(build.PROP_NAME, "")
+        now = n["ob"].get(build.PROP_NAME, "")
+        if how == "own":
+            p = build.logical_parent(n["ob"])
+            moved.setdefault(p.name if p is not None else "", (p, []))[1].append((o, n, was, now))
+        elif how == "asm":
+            out.append(f"{was} is now called {now}: it holds the same parts, it kept its work")
+        elif how == "said":
+            out.append(f"{was} is now {now}, as you picked: it kept its work")
+        else:                                            # task 0117
+            out.append(f"{was} is now called {now}: same shape and place, it kept its work")
+    for p, rows in moved.values():
+        where = p.get(build.PROP_NAME, p.name) if p is not None else "the model"
+        if len(rows) == 1:
+            _o, _n, was, now = rows[0]
+            out.append(f"{was} is now called {now}: same shape at the same place inside {where}, it kept its work")
+            continue
+        gone = sorted((n["pos"] - o["pos"]).length for o, n, _w, _c in rows)[len(rows) // 2]
+        out.append(f"{where}: {plural(len(rows), 'part')} moved about {ut.mm(gone)} and have new names. Same shapes at the "
+                   "same places inside it: they kept their work")
+    return out

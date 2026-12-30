@@ -90,6 +90,7 @@ def records(objs) -> list[dict]:
             "pos": pos,
             "centre": centre,
             "turn": cad_matrix(ob).to_3x3(),
+            "mat": cad_matrix(ob),                      # task 1000g: places inside its assembly
         })
     return out
 
@@ -198,8 +199,13 @@ def _candidates(olds: list[dict], news: list[dict], k: int = 8, at: str = "pos")
     return cand
 
 
-def match(old: list[dict], new: list[dict], move_tolerance: float = 0.005) -> list[tuple[dict, dict]]:
-    """Pair old and new records. Returns [(old, new)]."""
+def match(old: list[dict], new: list[dict], move_tolerance: float = 0.005, answers: dict | None = None,
+          ask: list | None = None) -> list[tuple[dict, dict]]:
+    """Pair old and new records. Returns [(old, new)].
+
+    Task 1000g: ``answers`` – what the user said, {old part ID: new part ID, "" = gone} (without scope) – come first and
+    so decide what hangs on them. ``ask`` gets what still fits two new ones equally well and was not paired:
+    {"old": record, "new": [records]} (``own_place``)."""
     pairs: list[tuple[dict, dict]] = []
     used_old: set[int] = set()
     used_new: set[int] = set()
@@ -208,6 +214,18 @@ def match(old: list[dict], new: list[dict], move_tolerance: float = 0.005) -> li
         pairs.append((o, n))
         used_old.add(id(o))
         used_new.add(id(n))
+
+    if answers:
+        news_of = {build.unscoped(n["uid"] or ""): n for n in new}
+        for o in old:
+            to = answers.get(build.unscoped(o["uid"] or ""))
+            if to == "":
+                used_old.add(id(o))
+            elif to is not None and to in news_of and id(news_of[to]) not in used_new \
+                    and news_of[to]["kind"] == o["kind"]:
+                take(o, news_of[to])
+                if o["leaf"] != news_of[to]["leaf"]:
+                    o["renamed"] = "said"
 
     # 1. occurrence names
     def by(key, recs):
@@ -222,7 +240,7 @@ def match(old: list[dict], new: list[dict], move_tolerance: float = 0.005) -> li
     gb = by(lambda r: (r["kind"], r["key_a"]) if r["key_a"] else None, new)
     for k, olds in ga.items():
         news = gb.get(k, [])
-        if len(olds) == 1 and len(news) == 1:
+        if len(olds) == 1 and len(news) == 1 and id(olds[0]) not in used_old and id(news[0]) not in used_new:
             take(olds[0], news[0])
 
     # 1b. names the mesh reader made (piece numbers, "Node 3") shift when a piece is added or removed: those match
@@ -239,13 +257,29 @@ def match(old: list[dict], new: list[dict], move_tolerance: float = 0.005) -> li
         # an assembly whose own name the reader made ("Node 5") says nothing by its name, and its origin is mostly
         # the model's: "the same place" paired the wrong groups once one was added or removed (0147 row 3). Those
         # pair only through their parts (``_made_assemblies``).
-        return [r for r in recs if id(r) not in used and not (r.get("made_self") and r["kind"] != "part")]
+        return [r for r in recs if id(r) not in used and not (r.get("made_self") and r["kind"] != "part")
+                and (inside is None or id(r) not in inside.held)]
     def by_leaf(r):
         return (r["kind"], r["leaf"])
     leaf_old = _leaf_counts(old)
     leaf_new = _leaf_counts(new)
-    for key, tol in ((made, move_tolerance), (lambda r: (r["kind"], r["key_b"]), None),
-                     (by_leaf, move_tolerance), (renamed, move_tolerance)):
+    # task 1000g: assemblies first, then what is in each by its name and place inside it (an assembly that moved)
+    inside = None
+    open_: list = []
+    if all("ob" in x and "mat" in x for x in old + new):
+        from . import own_place
+        inside = own_place.Matcher(old, new, take, used_old, used_new, open_)
+
+    def path(r):
+        return r["kind"], r["key_b"]
+    for key, tol in ((made, move_tolerance), (path, None), (by_leaf, move_tolerance), (renamed, move_tolerance)):
+        if inside is not None and key is path:
+            inside.seed(pairs)
+            inside.assemblies()
+            inside.same_names()
+        elif inside is not None and key is renamed:
+            inside.seed(pairs)
+            inside.new_names()
         go = by(key, free(old, used_old))
         gn = by(key, free(new, used_new))
         for k, olds in go.items():
@@ -289,6 +323,11 @@ def match(old: list[dict], new: list[dict], move_tolerance: float = 0.005) -> li
     _split_pairs(old, new, take, used_old, used_new)
     _renamed_splits(old, new, pairs, take, used_old, used_new)
     _merged_pairs(old, new, take, used_old, used_new)
+    if ask is not None:
+        for q in open_:
+            left = [n for n in q["new"] if id(n) not in used_new]
+            if id(q["old"]) not in used_old and left:
+                ask.append({"old": q["old"], "new": left})
     return pairs
 
 
@@ -1856,8 +1895,8 @@ def _carry_over(context, st) -> dict:
         lap("records")
         pairs = match(old_recs, new_recs)
         pairs += _made_root(old_recs, new_root, pairs)
-    renamed = [f"{o.get('name') or o['ob'].get(build.PROP_NAME, '')} is now called {n['ob'].get(build.PROP_NAME, '')}: same shape "
-               "and place, it kept its work" for o, n in pairs if o.get("renamed")]      # task 0117
+    from . import own_place
+    renamed = own_place.notes(pairs)                                            # tasks 0117, 1000g
     renamed += _group_notes(pairs, 0.005)                                       # task 0237
     mapping = {_uid_was(old_root, st): new_root.get(build.PROP_UID)}
     by_uid_new = joints.PartLookup({_uid_was(old_root, st): new_root})
@@ -2016,6 +2055,7 @@ def _carry_over(context, st) -> dict:
                                                      getattr(st, "cache_dir", ""))     # task 0340: before the sort
     logic.apply_rules(scene)
     import_settings.apply_picks(scene, new_root, picks)
+    mesh_import.release_materials()              # task 1000g: an object that kept its place showed the old one until now
     if kept_condition:                           # task 0807b: a worn machine stays worn, its new parts too
         from . import condition
         condition.set_machine(scene, new_root, kept_condition)
