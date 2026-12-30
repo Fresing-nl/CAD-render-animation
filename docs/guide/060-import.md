@@ -270,7 +270,8 @@ that goes back to its place at the next pose or Build, unless a pose or an anima
    seconds, not minutes, and the report says how many parts were kept. Only new and changed parts are made again, and
    only missing ones are deleted.
 2. **Before anything changes, the app looks at what would be lost.** Is there something – a joint, a hidden part, a step
-   of an animation, a label, a group you picked by hand – that has no part in the new file any more, the window
+   of an animation, a label, a group you picked by hand – that has no part in the new file any more, or painted faces
+   and logos whose face is another one there, the window
    **What the update would lose** opens and names it. Nothing lost: no window.
 
    <img class="panel" src="img/window_update_look.png" alt="What the update would lose: two parts to pick, and the joint and the group that would go">

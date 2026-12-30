@@ -252,7 +252,7 @@ def losses(scene, gone, replaced: bool, lives=()) -> tuple:
 
 def new_nodes(cache_dir: str, root) -> tuple:
     """(stand-ins for the new revision's parts (``reimport._NodeOb``), with the import settings the update will use; the
-    stored import's arrays)."""
+    stored import's arrays, the stand-in for its root)."""
     from . import hidden_check, import_settings, reimport
     hidden_check.confirm(cache_dir)
     split = import_settings.split_for(cache_dir, import_settings.stored_dict(root),
@@ -268,7 +268,7 @@ def new_nodes(cache_dir: str, root) -> tuple:
                 n.props[build.PROP_KIND], n.props["fr_merged"] = "part", True
                 n.data = _merged_outline(prep, n.index)
                 n.type = "EMPTY" if n.data is None else "MESH"
-    return nodes, prep.arrays
+    return nodes, prep.arrays, top
 
 
 def _merged_outline(prep, i: int):
@@ -390,13 +390,13 @@ def preview(scene, root, cache_dir: str, answers: dict | None = None) -> Preview
     """What a model update of ``root`` to the stored import ``cache_dir`` would lose, and what the user can decide."""
     from . import copy as copy_mod
     from . import reimport
-    nodes, arrays = new_nodes(cache_dir, root)
+    nodes, arrays, top = new_nodes(cache_dir, root)
     fresh = reimport.records(nodes)
-    first = _preview(scene, root, fresh, answers, arrays)
+    first = _preview(scene, root, fresh, answers, arrays, top)
     for other in copy_mod.others(scene, root):       # task 0293: a copied model's copies get the update too
         for r in fresh:                              # (match marks what it renames on the records)
             r.pop("renamed", None)
-        more = _preview(scene, other, fresh, answers, arrays)
+        more = _preview(scene, other, fresh, answers, arrays, top)
         name = other.get(build.PROP_NAME, other.name)
         first.lines += [f"Copy '{name}': {t}" for t in more.lines if t not in first.lines]
         have = {r.uid for r in first.rows}
@@ -404,13 +404,14 @@ def preview(scene, root, cache_dir: str, answers: dict | None = None) -> Preview
     return first
 
 
-def _preview(scene, root, fresh, answers, arrays=None) -> Preview:
+def _preview(scene, root, fresh, answers, arrays, top) -> Preview:
     from . import merged, reimport
     tree = logic.Tree(scene)
     old = reimport.records(reimport._model_objects_of(root, tree))
     new = [dict(r) for r in fresh]                   # (a rule may change a record's kind)
     ask: list = []
     pairs = reimport.match(old, new, answers=answers, ask=ask)
+    pairs += reimport._made_root(old, top, pairs)    # a group whose name the reader made, the model's root now
     done_o, done_n = {id(o) for o, _n in pairs}, {id(n) for _o, n in pairs}
     inside = {build.unscoped(u) for r in old if r.get("merged") for u in merged.member_uids(r["ob"])}
     came = [n for n in new if id(n) not in done_n and build.unscoped(n["uid"] or "") not in inside]

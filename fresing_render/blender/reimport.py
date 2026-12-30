@@ -783,7 +783,7 @@ def _made_root(old_recs, new_root, pairs) -> list[tuple[dict, dict]]:
     if 2 * count <= under:
         return []                          # the new root's parts came from many groups: none of them is it
     ro = next(r for r in old_recs if id(r) == best)
-    return [(ro, {"ob": new_root, "kind": "assembly"})]
+    return [(ro, {"ob": new_root, "kind": "assembly", "mat": Matrix.Identity(4)})]      # (the root's place in the CAD pose)
 
 
 def _model_objects_of(root, tree) -> list:

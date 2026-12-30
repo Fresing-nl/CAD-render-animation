@@ -114,11 +114,19 @@ def _say(text: str) -> None:
     panels.redraw()
 
 
+def _import(name: str, kw: dict) -> None:
+    """The same import again, as a click on its button: with its own undo step (Ctrl+Z brings the old model back)."""
+    if name == "import_mesh":
+        bpy.ops.fresing.import_mesh("EXEC_DEFAULT", True, **kw)
+    else:
+        bpy.ops.fresing.import_step("EXEC_DEFAULT", True, **kw)
+
+
 def _start(name: str, kw: dict) -> None:
     def go():
         try:
             STARTING[0] = True
-            _in_main(lambda: getattr(bpy.ops.fresing, name)("EXEC_DEFAULT", True, **kw))
+            _in_main(lambda: _import(name, kw))
         except Exception as exc:  # noqa: BLE001
             print("Fresing Render: the model update after its window did not start:", exc)
             _say(f"Model update failed: {exc}")
@@ -288,7 +296,6 @@ class FRESING_OT_update_look(bpy.types.Operator):
     def execute(self, context):
         if not STATE:
             return {"CANCELLED"}
-        again()                                     # (a choice made a moment ago)
         if bpy.data.objects.get(STATE["root"]) is None:
             self.report({"WARNING"}, "The model to update is no longer in the project")
             return {"CANCELLED"}
@@ -296,10 +303,7 @@ class FRESING_OT_update_look(bpy.types.Operator):
         SURE.update(root=STATE["root"], folder=_norm(STATE["folder"]), answers=dict(STATE["answers"]))
         name, kw = STATE["call"]
         STATE.clear()
-        if _background():
-            getattr(bpy.ops.fresing, name)("EXEC_DEFAULT", **kw)
-        else:
-            _start(name, kw)
+        _start(name, kw)
         return {"FINISHED"}
 
     def cancel(self, context):
