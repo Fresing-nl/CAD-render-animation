@@ -60,7 +60,7 @@ ARM_LACE = {"cell": (7.0, 2.2), "speed": 0.12, "level": (0.68, 0.45), "edge": (0
 # solid white a half clear film: so far below its level, how white
 FOAM = {"cell": (0.30, 0.26, 1.2), "bend": 1.15, "fine": 3.1, "edge": 0.10, "white": (0.42, 1.0), "speed": 0.10, "bare": 0.85,
         "gaps": (9.0, 0.60), "crest": 0.12, "level": (0.86, 0.14), "heaps": 0.62, "ship": 0.72,
-        "film": (0.10, 0.85, 0.62), "big": 2.9, "thin": (0.24, 0.30)}
+        "film": (0.10, 0.85, 0.62), "big": 2.9, "thin": (0.24, 0.30), "milk": 0.35}
 FILM_KNOTS = (4.0, 9.0)              # … nearly none behind a barge that is towed
 # the propellers' water never runs straight: its middle wanders in cells of so many half beams, by so many, grown in over so many; how
 # far the gap in it wanders
@@ -656,9 +656,14 @@ def wake_nodes(b, ins: dict, m: dict | None = None, plain: bool = False, fast: b
         rows = b.math("MULTIPLY", b.ramp(out["rows"], 0.0, 0.45, 0.0, ROWS[0]), b.ramp(crest(), ROWS[1], 1.0, 0.0, 1.0))
         breaks = _mul(b, bow[3], ahead, W.BOW_WHITE, _up(b, b.math("MULTIPLY", w["U"], hull["fr"]), *W.THREAD_FROM))
         white, bubbles = grain.white(b.math("MAXIMUM", b.math("MAXIMUM", out["cover"], rows), breaks)), out["bubbles"]
-        white = b.math("MAXIMUM", white, b.math("MULTIPLY", grain.film(out["cover"]), _up(b, knots, *FILM_KNOTS)))
+        # (milky water, not grey: most of it the turquoise's, a little white)
+        film = b.math("MULTIPLY", grain.film(out["cover"]), _up(b, knots, *FILM_KNOTS))
+        white = b.math("MAXIMUM", white, b.math("MULTIPLY", film, FOAM["milk"]))
         white = b.math("MAXIMUM", white, grain.threads(last, out["threads"], hull["hb"], t))
-    return {"White": white, "Turquoise": _mul(b, bubbles, patch, b.math("MULTIPLY_ADD", streak, 0.5, 0.5)),
+    turquoise = _mul(b, bubbles, patch, b.math("MULTIPLY_ADD", streak, 0.5, 0.5))
+    if not fast:
+        turquoise = b.math("MAXIMUM", turquoise, b.math("MINIMUM", b.math("MULTIPLY", film, 1.8), 1.0))
+    return {"White": white, "Turquoise": turquoise,
             "Calm": _mul(b, out["slick"], streak, far), "Slope X": slope[0], "Slope Y": slope[1]}
 
 

@@ -22,7 +22,7 @@ PARTS = [
      "Drops that fly through the air. The boat itself is a simple trial model.",
      "Your OK, then it goes into the next version."),
      [("From above", "rib_top"), ("Looking back from the stern, calm water", "rib_deck"), ("The whole wake, calm water", "rib_trail"),
-      ("In a bend", "rib_bend_0400")]),
+      ("In a bend (she set off from standstill at the right: her wake begins there)", "rib_bend_0400")]),
     ("The crew boat (24 m, 30 knots)", ("The same for a larger fast boat.", "Same bands and ridges, in her own size.",
      "A second boat in the same scene gets the hollow behind her only with 0839d.", "Goes along with the RIB."),
      [("From behind", "crew_quarter"), ("From above", "crew_top")]),
@@ -31,7 +31,7 @@ PARTS = [
      "The crosswise waves behind the stern are weak and hardly to be seen from above. No water piles up in front of the barge's flat bow.",
      "Your OK, or say which ship looks wrong."),
      [(f"{n} – {v}", f"{k}_{f}") for k, n in (("coaster", "90 m, 8 knots"), ("tanker", "150 m, 12 knots"), ("bulk", "230 m, 16 knots"), ("barge", "Towed barge, 5 knots"))
-      for v, f in (("from above", "shiptop"), ("from the side", "side"))]),
+      for v, f in (("from above", "shiptop"), ("from the side", "side"))] + [("230 m, 16 knots – from the bow", "bulk_shipbow")]),
 ]
 
 
