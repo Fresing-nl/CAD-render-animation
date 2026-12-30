@@ -108,7 +108,8 @@ def _soft(P, r=.09):
 def deck_run(points, deck=0.):
     """Turn a service line into its deck penetrations, with a swept elbow at each end."""
     a, b = points[0], points[-1]
-    return _soft([(*a[:2], deck), *points, (*b[:2], deck)], .18)
+    path = [(*a[:2], deck), *points, (*b[:2], deck)]
+    return _soft(path, .18) if LEVEL[0] == "close" else path
 
 
 def fender(path, w=.12, h=.22, mat="rubber", out=None, name="FENDER"):

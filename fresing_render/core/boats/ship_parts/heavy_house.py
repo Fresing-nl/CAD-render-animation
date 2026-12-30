@@ -72,12 +72,16 @@ def _windows(W, v, k0):
                 # Recess the landing within the house, with a guard at the open edge.
                 recess = not tidy and q > 0 and (aft or abs(o[1]) > b + .1 or
                                                    (q > 1 and q not in _galleries(v)))
-                W.door(i, at, q * FLOOR + .04, 1.05 if recess else 0.)
+                sill = q * FLOOR + .04
                 if recess and not K.light():
-                    a = o + at * u + E([0, 0, q * FLOOR + .09]) - .06 * nn
-                    for dz in (.55, 1.05):
-                        W.bits.append(PL.tube("LANDING GUARD", "upper",
-                                              [a + g * u + [0, 0, dz] for g in (-.77, .77)], .025, 6))
+                    A = W.frame(i, at, sill)
+                    W._cut(A, [(-.75, .05), (.75, .05), (.75, 2.35), (-.75, 2.35)], 1.05)
+                    W.spots.setdefault(i, []).append((at, .8, sill + 1.2, 1.3))
+                    turn = math.atan2(nn[1], nn[0])
+                    W.many.append(("door_landing", {}, [(*A[:, 3], turn)]))
+                    W.many += K.door(tuple(A[:, 3] - 1.01 * nn), turn)
+                else:
+                    W.door(i, at, sill)
             big = getattr(v, "panes", "small") == "large"
             W.row(i, z, k0 + 31 * i + 7 * q, shut, (.95, .82) if big else (), S.columns if tidy else S.rows, step=(2.7 if big else 2.5) if not aft else 3.4)
     return hung

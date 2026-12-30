@@ -180,7 +180,10 @@ def _big(v):
     b += [tube("CRANE WIRE", "steel", [frame + [0, y * r, 0], m1 + q * 1.4 * k + [0, y * r, 0]], .10 * k, 4, "crane_slew") for y in ((0,) if K.light() else (-.22, -.1, .1, .22))]
     for at, w in ((m1 - q * 1.4 * k, 1.0), (tip - q * 1.0 * k, .6)):
         drop = 3.2 * k * w
-        b += [tube("CRANE WIRE", "steel", [at + [0, y * k * w, 0], at + [0, y * k * w, -drop]], .07 * k, 4, "crane_boom") for y in (-.8, .8)]
+        # The auxiliary head stays level in the drawing. Lead from the underside
+        # directly above the original block, including at a high boom angle.
+        start = at if w == 1.0 else E([at[0], at[1], tip[2] - .9 * k])
+        b += [tube("CRANE WIRE", "steel", [start + [0, y * k * w, 0], at + [0, y * k * w, -drop]], .07 * k, 4, "crane_boom") for y in (-.8, .8)]
         b += [rbox("CRANE HOOK BLOCK", "yellow", (1.6 * k * w, 2.6 * k * w, 2.0 * k * w), tuple(at - [0, 0, drop + .9 * k * w]), .15, 2, "crane_boom")]
     for u in up:
         u.node = "crane_slew"
