@@ -5,6 +5,52 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.739 – 30 Dec 2026 – Double-deckers and two buses of thirty years ago (0888d) · Booms, recovery and road works made again, four new trucks (0894f) · The queue keeps the view you chose (0987b) · The render server waits for every picture (0990b) · Continue a film after a stop (1000h) · The opening follows the digging tool round corners (1006c)
+
+### Double-deckers and two buses of thirty years ago (task 0888d)
+
+- Four new kinds of bus: a double-decker coach and a city double-decker with stairs you see through the glass and a screen for the upper deck, and a city bus and a coach of about 1990 with panes in rubber, windows in frames with sliding tops, riveted or ribbed sides. The vehicle window offers them with one of the next versions.
+- An old bus comes with tired paint in the colours of its time: dull, with scratches along the lower edge and road dirt. You can still give it new paint.
+- A closed truck body (box, furniture, refrigerated, curtain, drinks, livestock) on a low frame keeps clear of the tyres: its lower edge is cut out over them, no step hangs in a wheel, and an axle that has no room under the floor cannot be lifted.
+- Vehicles seen from far away and in traffic stand on the road: their wheels hung 1 to 4 cm over it. That goes for vans, trucks, trailers, buses, forklifts and other machines alike. The first time you open a vehicle after this update takes longer, because its shapes are made again.
+
+### Booms, recovery and road works made again, four new trucks (task 0894f)
+
+- **5 Scene > Vehicles > Add vehicle…**: the **cherry picker**, the **sliding bed**, the **heavy recovery truck** and the **road works truck** with its **crash cushion** are made again
+  from the makers' sizes, with turrets, rams, ropes, hoses, legs, levers and lamps you can look at from close by.
+- **New:** a **tow truck with a wheel lift**, a **pothole mender** with a hot box, a **tar sprayer** and a **road marking truck** with its marking unit and sighting arm.
+- They stand on the road or at work: boom up and out, legs down, bed down to the road, underlift out, arrow board up, cushion down, spray bar out, lids open.
+- Much more to choose: baskets, a fixed or a turning boom, wheel forks or frames, two kinds of cushion, what the road works truck carries, hot box with a chute or with an arm,
+  kettles or pressure tanks, an arrow of lamps at the rear, flaps or roller shutters, doors open, stripes and lights.
+- **Ready paints**: eight for each, for cab, frame and body together.
+- **Random** draws all eight, each for its work and place: recovery on motorways and in town, road works on roads and sites, the cherry picker where there is work at height.
+- From far away a sliding bed that is slid back or tipped no longer disappears, and the raised pattern of chequer plate no longer shows black spots, on the older trucks either.
+
+### The queue keeps the view you chose (task 0987b)
+
+- **Current view** keeps the camera and paint you chose. A changed drive gets a warning on the row. Zooming makes the app measure the render time again.
+- **From – to** keeps captions visible for the right frames and works out label positions only for the piece. If the film becomes too short, the job tells you to choose the piece again.
+- A one-frame **Time test** shows the video's labels. The queue warns when PNG frames leave labels out.
+
+### The render server waits for every picture (task 0990b)
+
+- **7 Render queue** checks each picture on this PC before the server deletes a render. If a disk is full or a
+  picture cannot be checked, the job says why and the server keeps the render, even after a restart.
+- Earlier files with the same names are kept separately. A film that resumes sends only matching pictures the
+  server needs for that piece. Numbered textures follow Blender's numbering, including the leading zeros.
+
+### Continue a film after a stop (task 1000h)
+
+- **7 Render queue** shows how many pictures are there after a stop. **Retry and start waiting jobs** continues the selected job and starts the others in line.
+- A change of UV map starts the film afresh. A damaged record or a change of film in an old folder no longer mixes pictures or blocks the render.
+- **Save customer copy** gives a finished video a file name of your choice.
+
+### The opening follows the digging tool round corners (task 1006c)
+
+- **Look into the ground** follows turns on the spot and the way back. Build names the first frame where the tool would fall outside the opening.
+- **Lift a cable over** keeps a bend beyond the stretch needed for the lift. If a lift is skipped, Build tells you where to check the start, the first bend or the height.
+- **Check hoses** also checks cables on the ground against parts. The tooltip and guide explain which checks Build does on its own.
+
 ## 0.2.738 – 30 Dec 2026 – Truck lamps stay clear of openings and posts (0958) · A change of trailer keeps the truck's settings (0986) · Workshop saves, road pins and building heights (0989) · A scaled plate keeps its weight, a load with keys stays (1000e) · CNC spindle and film length (1000f) · Gas carrier stability (1013b)
 
 ### Truck lamps stay clear of openings and posts (task 0958)
