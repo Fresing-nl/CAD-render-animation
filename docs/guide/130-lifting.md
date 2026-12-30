@@ -960,7 +960,7 @@ for the pose you see and at the worst moment along the path:
 
 | Row | What it compares |
 | --- | --- |
-| **Chart at sea** | the load with the crane's chart **for the wave height of the scene**. Choosing another chain or rope size updates the weight here and on the sheet, even before you hang the load again. Without such a chart the chart for still water is read with the weight for a moment in the load |
+| **Chart at sea** | the load with the crane's chart for the higher of **Waves, Hs** and the wave height of the scene. Choosing another chain or rope size updates the weight here and on the sheet, even before you hang the load again. Without such a chart the chart for still water is read with the weight for a moment in the load |
 | **Rope lean** | how far the rope leans off the crane's own upright, in the boom's direction and across it, with the off-lead and side-lead limits |
 | **Winch speed** | the rope speed and acceleration the winch needs to follow the ship (Active, Tension), the hoist's own speed added |
 | **Left at the hook** | how far the hook still goes up and down, with **Hook may move** |
@@ -970,7 +970,10 @@ for the pose you see and at the worst moment along the path:
 - **Which sea:** the one in the scene, for **ten minutes**, however short your film is. The line above the table names it, with the
   wave height (Hs) and where the waves come from. The app looks for the worst moment itself.
 - **Grey = a number is missing.** The row's sentence names the field: **Winch and leads** and **Limits at sea** in Equipment.
-- **Waves, Hs** lower than the sea of the scene: the sea counts, and the row says so. Vessel motion on less than 100 % makes all six grey.
+- **Chart at sea** uses the matching wave height or the next higher column. For example, with columns for 1.00 m and 1.50 m,
+  a height of 1.03 m uses 1.50 m. The sheet shows both heights. If the chart already includes the hook block, the sum on
+  the sheet leaves its mass out. The block still hangs on the hook and counts when lifting off.
+- **Vessel motion** below 100 % makes all six rows grey.
 - **Crane use is not green** as long as its chart is for still water or lower waves than the sea has.
 - **What the load stands on:** at the pose shown the app looks under the load. Along the path it knows it from **Propose steps**; with an
   animation of your own *Peak weight* stays grey there. When the load stands on another deck or a quay and the winch holds against

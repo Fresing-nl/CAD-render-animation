@@ -541,6 +541,9 @@ def row_of(r: L.Result, limits: L.Limits = L.DEFAULT_LIMITS, t: float | None = N
     """``r`` as a row of the plan. ``more``: sentences behind its words; ``floor``: the least its colour may be."""
     status = r.status if floor is None or P.RANK[floor] <= P.RANK[r.status] else floor
     words = r.message
+    if r.check == "C11" and r.details.get("hs_column") is not None:
+        hs = r.inputs["hs"]
+        words = words.replace(f"in waves of {ut.dist(hs, 1)}", f"in waves of {ut.dist(hs, 2)}")
     if status != r.status:
         words = words.replace(f" – {r.words.lower()}.", ".")
     more = [str(x).strip() for x in (*r.notes, *more) if x]
@@ -559,11 +562,25 @@ def how(r: L.Result, n: K.Numbers, lift: K.Lift, frame: bool = False) -> str:
     m = lambda x: ut.dist(x, 2)                                                                          # noqa: E731
     gross = lift.load + lift.rigging + lift.hook_block
     if r.check == "C11":
-        cap = r.limit
-        applied = "" if r.details.get("hs_column") is not None or not cap else f" × {max(n.factor, lift.daf or 1.0):.2f}"
-        return (f"{P._t(lift.load)} load + {P._t(lift.rigging)} rigging + {P._t(lift.hook_block)} hook block{applied}, "
-                + ("at this tilt" if frame else f"radius {m(r.details.get('radius') or n.radius)}")
-                + (f", chart {P._t(cap)}" if cap is not None else ""))
+        column = r.details.get("hs_column")
+        factor = r.details.get("daf_applied", 1.0)
+        # Follow the actual gross on the selected chart, including the still-water fallback.
+        # The physical block still counts for pick-up (C15).
+        included = lift.hook_block and r.value == (lift.load + lift.rigging) * factor
+        mass = f"{P._t(lift.load)} load + {P._t(lift.rigging)} rigging"
+        if not included:
+            mass += f" + {P._t(lift.hook_block)} hook block"
+        if column is None and r.limit:
+            mass = f"({mass}) × {factor:.2f}"
+        where = "at this tilt" if frame else f"radius {m(r.details.get('radius') or n.radius)}"
+        chart = f", chart {P._t(r.limit)}" if r.limit is not None else ""
+        if lift.hs is not None:
+            chart += f", Hs {m(lift.hs)}"
+        if column is not None:
+            chart += f", Hs column {m(column)}"
+        if included:
+            chart += " (chart includes the hook block)"
+        return f"{mass}, {where}{chart}"
     if r.check == "C12":
         return (f"the rope's largest lean from the crane's own upright: in the boom's plane {ut.deg(n.off_lead, 1)}, across it "
                 f"{ut.deg(n.side_lead, 1)}" + (f"; rope {m(lift.rope)} from the boom's end to the load" if lift.rope else ""))

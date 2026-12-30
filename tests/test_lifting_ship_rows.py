@@ -254,7 +254,7 @@ def test_the_sheet_has_the_ship_the_winch_and_what_is_left_out(path, SR, tmp_pat
     doc = pdfium.PdfDocument(got["path"])
     text = " ".join(" ".join(p.get_textpage().get_text_range() for p in doc).split())
     for w in ("Chart at sea", "Rope lean", "Winch speed", "Left at the hook", "Peak weight", "Load's swing",
-              "10 minutes of that sea", "Hs 4.4 m", "splash zone", "Active, holds still against the seabed", "±0.30 m",
+              "10 minutes of that sea", f"Hs {SR.sea(sc).hs:.2f} m", "splash zone", "Active, holds still against the seabed", "±0.30 m",
               "Over the deckhouse", "Outside the slew range"):
         assert w in text, w
     said = " ".join([r.words for r in LP.rows(sc)] + [x for row in SR.sheet(sc, c, ld, LP.rows(sc))["rows"] for x in row])
@@ -430,3 +430,53 @@ def test_new_chain_size_counts_on_the_sea_chart_before_hanging_again(SR, steel_l
         assert rows["C11"].status == L.RED
     chart = text.split("(Chart at sea) Tj", 1)[1]
     assert "(104 %) Tj" in chart and "(73 %) Tj" not in chart
+
+
+def test_calm_uses_the_next_column_even_within_five_centimetres(SR):
+    sc = W.on_deck("CALM")
+    c, ld = W.crane(sc), box_on(sc, mass=0.9)
+    c.sea_daf = 1.5
+    assert 1.02 < SR.sea(sc).hs < 1.03
+    for hs in (1.03, 1.0, 1.5):
+        c.hs = hs
+        rows = live(sc, ld)
+        assert rows["C1"].status == (L.NOT_CHECKED if hs == 1.0 else L.RED)
+        assert rows["C11"].status == L.RED and rows["C11"].use == pytest.approx(1.03347, abs=0.0001)
+
+
+def test_the_sea_chart_includes_the_block_on_the_printed_plan(SR, tmp_path, monkeypatch):
+    from dataclasses import replace
+    from fresing_render.blender import lifting, lifting_plan as PL
+    pdfium = pytest.importorskip("pypdfium2")
+    sc = W.on_deck("CALM")
+    c, ld = W.crane(sc), box_on(sc, mass=0.9)
+    c.hs, c.sea_daf = 1.03, 1.5
+    charts = [replace(q, includes_hook_block=True) for q in lifting.charts_of(c)]
+    monkeypatch.setattr(lifting, "charts_of", lambda _c: charts)
+    rows = live(sc, ld)
+    doc = pdfium.PdfDocument(PL.write_pdf(sc, str(tmp_path / "sea.pdf"), with_picture=False)["path"])
+    text = " ".join(" ".join(p.get_textpage().get_text_range() for p in doc).split())
+    assert "0.90 t load + 0.03 t rigging" in text
+    assert "+ 0.10 t hook block" not in text
+    assert "Hs 1.03 m" in text and "Hs column 1.50 m" in text
+    assert rows["C11"].use == pytest.approx(0.93347, abs=0.0001)
+
+
+def test_typed_chart_height_and_a_fraction_over_it(SR, monkeypatch):
+    """Blender stores 1.10 just above 1.10. Only the exact entry belongs on that column."""
+    from dataclasses import replace
+    from fresing_render.blender import lifting
+    sc = W.on_deck("CALM")
+    c, ld = W.crane(sc), box_on(sc, mass=0.9)
+    charts = [replace(q, config=dict(q.config, hs=1.1)) if q.config.get("hs") == 1.0 else q
+              for q in lifting.charts_of(c) if q.config.get("hs", 0) <= 1.5]
+    monkeypatch.setattr(lifting, "charts_of", lambda _c: charts)
+    c.hs = 1.1
+    assert live(sc, ld)["C11"].status == L.OK
+    assert "Hs column 1.10 m" in SR.live_how()["C11"]
+    c.hs = 1.10001
+    assert live(sc, ld)["C11"].status == L.RED
+    assert "Hs column 1.50 m" in SR.live_how()["C11"]
+    c.hs = 1.50001
+    row = live(sc, ld)["C11"]
+    assert row.status == L.RED and row.use is None

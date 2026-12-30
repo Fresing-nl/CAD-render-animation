@@ -34,7 +34,6 @@ from . import winch_sea as WS
 
 IDS = SP.IDS
 STILL_FOR = 0.3                      # s: the pose shown is worked out once it stood this long (as the clearance)
-SAME_SEA = 0.05                      # m: a wave height typed this near the sea's is the sea's
 PLUMB = 0.1                          # degrees: more than this, and the crane does not stand upright as the ship lies still
 HANGS = 0.3                          # m: a load this near over something stands on it, or is lifted off it
 WORKING, NOT_YET = "being worked out", "not looked at yet: Check along the path again"
@@ -134,7 +133,7 @@ class Sea:
 
     @property
     def words(self) -> str:
-        return f"{self.name}, Hs {ut.dist(self.hs, 1)}, {self.waves}"
+        return f"{self.name}, Hs {ut.dist(self.hs, 2)}, {self.waves}"
 
 
 def sea(scene, ship=None) -> Sea:
@@ -303,13 +302,12 @@ class Look:
         off, side = LDK.leads_of(crane)
         r = lambda v, d=6: round(float(v), d) or None                                                    # noqa: E731
         self.daf = r(crane.sea_daf)
-        typed = r(crane.hs, 4)
-        self.typed_low = typed is not None and typed < self.sea.hs - SAME_SEA
-        self.hs = typed if typed is not None and not self.typed_low else self.sea.hs
-        near = min(LR.wave_heights(self.charts), key=lambda h: abs(h - self.hs), default=None)
-        if near is not None and abs(near - self.hs) <= SAME_SEA:     # (the sea's 1.02 m is read in the chart for 1.0 m)
-            self.hs = near
-        self.hs = round(self.hs, 2) if near == self.hs else math.ceil(self.hs * 100.0 - 1e-6) / 100.0
+        # Blender stores the field as a single precision float. Restore an exact chart entry
+        # only when it has that very representation. Never round the scene down to a column.
+        typed = float(crane.hs) or None
+        if typed is not None:
+            typed = next((h for h in LR.wave_heights(self.charts) if float(np.float32(h)) == typed), typed)
+        self.hs = max(self.sea.hs, typed or 0.0)
         with VM.at_rest(scene):
             _tip, hook, _axis = WS._pose(scene, st.joint)
             self.root = np.array(crane.root.matrix_world, float)
@@ -349,12 +347,12 @@ class Look:
         # the sea of the scene against what is looked at
         if self.sea.strength < 0.995:
             self._grey(IDS, f"Vessel motion is on {self.sea.strength * 100:.0f} % of this sea's: set its strength to 100 %.")
-        if self.typed_low:
-            self.more["C11"].append(f"Waves, Hs is entered as {ut.dist(crane.hs, 1)}, the sea of the scene has "
-                                    f"{ut.dist(self.sea.hs, 1)}: the sea's counts.")
-        elif typed is not None and typed > self.sea.hs + SAME_SEA:
-            self.more["C11"].append(f"Read for the {ut.dist(typed, 1)} entered at Waves, Hs; the sea of the scene has "
-                                    f"{ut.dist(self.sea.hs, 1)}.")
+        if typed is not None and typed < self.sea.hs:
+            self.more["C11"].append(f"Waves, Hs is entered as {ut.dist(crane.hs, 2)}, the sea of the scene has "
+                                    f"{ut.dist(self.sea.hs, 2)}: the sea's counts.")
+        elif typed is not None and typed > self.sea.hs:
+            self.more["C11"].append(f"Read for the {ut.dist(typed, 2)} entered at Waves, Hs; the sea of the scene has "
+                                    f"{ut.dist(self.sea.hs, 2)}.")
         sails = [v for v in (st.ship, self.holds.ship if self.holds is not None else None) if v is not None]
         if any(VS.has_line(v) for v in sails):
             self._grey(IDS, "She sails in the film: these numbers are for her lying where she was put; under way the waves meet "
@@ -373,7 +371,7 @@ class Look:
         self.lead = (off, side)
         self.base = dict(load=float(self.plan.load_kg) * max(float(self.plan.contingency), 0.0), rigging=float(self.plan.rigging_kg),
                          hook_block=float(self.plan.hook_block_kg), mode=self.mode, winch=self.winch, unit=self.unit,
-                         stiffness=(float(crane.sea_stiffness) * 1000.0 * K.G) or None, hs=round(self.hs, 4), off_limit=off,
+                         stiffness=(float(crane.sea_stiffness) * 1000.0 * K.G) or None, hs=self.hs, off_limit=off,
                          side_limit=side, allowed=r(crane.sea_allowed), daf=max(self.daf, 1.0) if self.daf else None)
         self.pick_ups: list = []                                # words on lifting off, for the sheet
 
@@ -517,11 +515,11 @@ class Look:
     def _frame_words(self, r, out: P.Row, more) -> None:
         """An A-frame is rated by its tilt, not by a radius."""
         if r.use is None or not r.limit:
-            head = f"No load at this tilt in waves of {ut.dist(self.hs, 1)}" if r.status == core.RED else \
+            head = f"No load at this tilt in waves of {ut.dist(self.hs, 2)}" if r.status == core.RED else \
                 "The A-frame has no load per tilt angle"
             out.limit = "no load" if r.status == core.RED else ""
         elif r.details.get("hs_column") is not None:
-            head = f"A-frame at {r.use * 100:.0f} % of its load at this tilt in waves of {ut.dist(self.hs, 1)}"
+            head = f"A-frame at {r.use * 100:.0f} % of its load at this tilt in waves of {ut.dist(self.hs, 2)}"
         else:
             head = f"A-frame at {r.use * 100:.0f} % of its load at this tilt in still water, with the weight for a moment"
         words = "" if out.status != r.status else f" – {r.words.lower()}"
@@ -628,13 +626,13 @@ def crane_use_at_sea(row: P.Row, scene, crane, st: Stand | None) -> P.Row:
     if st is None or row.id != "C1" or row.status == core.NOT_CHECKED:
         return row
     s = sea(scene, st.ship)
-    if crane.hs >= s.hs - SAME_SEA and LR.wave_heights(lifting.charts_of(crane)):
+    if round(float(crane.hs), 4) >= s.hs and LR.wave_heights(lifting.charts_of(crane)):
         return row
     if row.status == core.OK:
         row.status = core.NOT_CHECKED
         row.words = row.words.split(" – ")[0].rstrip(".") + "."
-    row.words += (f" That is {'the chart for still water' if crane.hs <= 0.0 else f'for waves of {ut.dist(crane.hs, 1)}'}: the sea "
-                  f"has {ut.dist(s.hs, 1)}, see Chart at sea.")
+    row.words += (f" That is {'the chart for still water' if crane.hs <= 0.0 else f'for waves of {ut.dist(crane.hs, 2)}'}: the sea "
+                  f"has {ut.dist(s.hs, 2)}, see Chart at sea.")
     return row
 
 
@@ -650,7 +648,7 @@ def settings_key(scene, crane) -> tuple:
     from . import lifting_deck as LDK
     w, u = WS.numbers_of(crane)
     f = lambda v: round(float(v), 6)                                                                     # noqa: E731
-    return (crane.sea_mode, crane.sea_on, repr(w), repr(u), tuple(sorted(crane.winch.modes)), LDK.leads_of(crane), f(crane.hs),
+    return (crane.sea_mode, crane.sea_on, repr(w), repr(u), tuple(sorted(crane.winch.modes)), LDK.leads_of(crane), float(crane.hs),
             f(crane.sea_allowed), f(crane.sea_daf), f(crane.sea_stiffness))
 
 
@@ -665,7 +663,8 @@ def live_key(scene, crane) -> tuple:
     if not st.why:
         other = WS.against(scene, crane, st.joint)[0]
         hulls = (_hull_key(scene, st.ship), None if other is None else _hull_key(scene, other))
-    return settings_key(scene, crane), st.uid, st.how, st.why, VM.motion_key(scene, seabed=False), hulls
+    # Older saved path results could miss a chart step. Ask for the check again on ships only.
+    return "1013a", settings_key(scene, crane), st.uid, st.how, st.why, VM.motion_key(scene, seabed=False), hulls
 
 
 def _pose_key(scene, crane, load, st: Stand) -> tuple:
