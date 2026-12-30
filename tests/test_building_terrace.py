@@ -135,3 +135,25 @@ def test_inner_chairs_clear_the_ballast():
         feet = mesh.V[np.isclose(mesh.V[:, 2], .016), :2] - [2.06, -2.80]
         assert len(feet) >= 16*8
         assert (np.abs(feet).max(axis=1) > .3).all()
+
+
+def test_shop_leaf_has_a_step_and_no_display_in_the_way():
+    leaf = P.opening("shop", 1.15, 2.4, P.CLOSE, {"opens": "leaf", "panel": "half_glazed"}, floor=.18)[1]
+    assert not leaf.said
+    p = leaf.shared
+    check(p)
+    tags = np.repeat(p.tag, p.N)
+    step = p.V[tags == P.WHAT["step"]]
+    assert step[:, 1].min() <= -.3 and step[:, 2].max() == 0
+    assert p.V[:, 1].max() < .4
+    assert ("panel", "glass") not in leaf.body.looks
+
+
+def test_variant_repeat_and_choice_of_stock():
+    def stock(number):
+        return P.opening("shop", 2.8, 2.55, P.CLOSE, {"opens": "fixed"}, number=number)
+    a, b = stock(0), stock(1)
+    assert a[0] != b[0]
+    assert not np.array_equal(a[1].shared.V, b[1].shared.V)
+    assert a[1] is stock(12)[1]
+    assert b[1] is stock(13)[1]
