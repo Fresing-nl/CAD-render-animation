@@ -249,3 +249,46 @@ a round outline of 36 corners is now simplified (no window fits in a piece of 1.
 - Nothing was seen in Blender or at a graphics card: drawing is 1018c, looks 1018b.
 
 **Runs:** one `[full run]` (52784556159), green the first time, 21.8 min; no version, no other push before it. **Model:** Opus · High – right for the roofs and the rows; the styles alone would do with Medium.
+
+### 1018l – Stone, corners, steps, balconies and fences (30 Dec 2026)
+
+[Before and after, 15 pairs](1018_page/l/index.html) · [44 findings and sources on main](https://github.com/Fresing-nl/CAD-render-animation/blob/c42b152a8/tasks/1018/close/REF-l.md) · `task/1018l-stone-and-railings` from 1018c, including its inventory fixes through `160f1957a`.
+
+The photo and catalogue pass was shorter than the suggested one to two hours. The findings were posted before the build.
+
+**At close.** Dressed and broken stone sit on a mortar bed cut at openings. Long and short ends swap at a return. Both sides of the same corner stone take one colour. Brick has returned ends, a supported soldier course, movement strips, cavity ties, repairs and open airbricks. Render has a bell edge and old corners can crack. The bands and lintels have eased edges. A groove under the sill stops water tracking back.
+
+A wearing course hollows towards the middle of the steps. Slabs or edged gravel meet the base, with splash and plants in the joint. On balconies the tiled floor falls 12 mm per metre towards a channel with an open outlet. There is a second water stop underneath. Posts have shoes, washers and nuts, with rust at older feet. Glass has clips. A pedestrian gate swings in from a pair of pins, with a latch and keeper. Timber leaves are braced. The British garden wall keeps its own paired sunrise gates and gets matching hardware.
+
+**Measured on the same 40 houses.** Ten each in plain, Italian old town, British and Dutch thirties. Each set includes a rubble and a dressed stone example. Means include the heavier stone examples. The house time is CPU time in the drawing call, before building a Blender scene.
+
+| Measure | 1018c | 1018l |
+| --- | ---: | ---: |
+| Mean triangles owned by the house | 9,600 | 77,811 |
+| Mean with placed pieces | 15,083 | 84,170 |
+| Most owned by one house, limit 400,000 | 21,351 | 335,301 |
+| Largest shared piece, limit 40,000 | 2,856 | 5,384 |
+| Mean seconds to draw | 0.126 | 0.567 |
+
+**Street picture time.** Three runs per view and checkout with no local tests running, in seconds from starting Cycles through writing the PNG. The table excludes scene assembly. Each street has 200 houses. From the Dutch pavement two are close, seven full, 39 light and 152 block. In Italy the split is 5, 4, 26 and 165. Both use a close radius of 8 m, 1600 × 1000, six samples on CPU and eye height about 1.65 m above the walking surface.
+
+| Street | Before | After | Ratio of medians | Ratio of means |
+| --- | --- | --- | ---: | ---: |
+| Dutch | 45.246, 37.045, 42.864 | 42.271, 37.010, 37.055 | 0.864× | 0.930× |
+| Italian | 47.773, 45.318, 40.779 | 56.041, 46.949, 46.339 | 1.036× | 1.115× |
+
+Both summary measures are inside 1.15×. The first Italian pair alone exceeded it at 1.173×. The other two were 1.036× and 1.136×. The spread on this shared machine is large enough that the Dutch result should not be read as a speedup.
+
+**Checks.** [The sample](1018_page/l/check.py) runs 1023a's `inspect` from `ccce9b7a8` on triangles grouped by the building's place and piece name. All 40 stayed at close with no warnings and no findings. Its first pass found unsupported washing brackets on two Italian houses. The posts now meet the arms. The drawing tests caught overlapping paving where wings meet and a different tint across a mitre. Both are fixed. The checker cannot prove clearances inside one group or every contact of thin or open surfaces.
+
+**Local tests.** 118 passed across the drawing, break, British and close-up suites. Three more cases cover the mitre, a bad colour word and a soldier lintel. Reran all 20 close-up tests and 11 drawing sample checks together on the final code, all green. The three colour inventory tests and the local CI precheck passed. All 684 full, light and block drawings matched 1018c with `tools/building_same.py`.
+
+**Picture check.** [Camera and scene settings](1018_page/l/pictures.py) and [page builder](1018_page/l/make_page.py). Both sides use the same 1018b materials from `365d2ca72` alongside 1018c (`7dc85fcc3` for the pictures before) or 1018l. Six views each at 3 m and 1 m, one extra grey and two streets. The independent reader picked out regular rubble, seams along the tread, sparse splash and black ground. The second pass fitted sloping beds, split faces and smaller wedges, carried the grain through the nosing, grouped the plants, broke up the splash and showed the foot of the steps on lighter ground in both views.
+
+**What still shows.** The independent comparison put the dressed masonry, gate hardware and grey drainage detail closest to their references for construction. None passed as a photograph. At 1 m the rubble is cleaner and rounder than the real examples, some stone grain repeats and the tread wear is subtle. The mortar lines that faded in the small preview are continuous at 1600 pixels. The first Dutch camera missed the close houses. Both frames were remade beside the low walls, where the reader could see the gate, coping, airbrick and balcony edge. The orange rust is conspicuous and the empty streets still look staged. The Italian foreground gains depth at the right-hand arches and left plinth.
+
+**Limits for the lead.** The close facing follows upright exterior walls. Tapered and party walls keep their existing treatment. The wall ties are hidden. The flexible joint is represented at the surface. New gates are for single clear footpaths, leaving driveways open. The sizes in the findings are drawing choices except for the cited dimensions. 1018n owns the final materials. No new control until 1018f. No version, merge or queue entry. The lead shows the page to the owner.
+
+**CI.** One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52837139274) on `13266e84c` passed in 70.2 minutes. 163 jobs passed and eight were skipped. The later pushes contain only the picture page, its camera adjustment and this report.
+
+**Model and effort.** The brief specifies GPT-6.3 Astra · High. The session identifies itself as GPT-6 Codex and does not expose the picker or effort setting. High was appropriate for the geometry and contact checks.
