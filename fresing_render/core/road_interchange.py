@@ -272,7 +272,7 @@ class Interchange(T.Stamp):
             z = z - R.SHOULDER_FALL * np.minimum(dd, D.VERGE)
             low[n], high[n] = np.maximum(low[n], z - away / D.BANK), np.minimum(high[n], z + away / D.BANK)
             near[n] = np.minimum(near[n], away)
-            q = 1.0 / (dd + 1e-6)
+            q = 1.0 / (away + 0.05)                          # (no room for two banks: a steep one between the verges)
             w[n] += q
             wz[n] += q * z
         on = np.isfinite(near)
@@ -341,7 +341,34 @@ class Interchange(T.Stamp):
             x = X[r, c][:, None] * (1 - u) + X[r, c + 1][:, None] * u
             y = Y[r, c][:, None] * (1 - v) + Y[r + 1, c][:, None] * v
             two[r, c] = ~self.cover(x, y, 0.004).all(1)
+            # a slit of a few cm between two roads that part: seen, not hidden – in the cells it only cuts a corner of, too
+            E = (self._slits()[:, None] + 0.06 * np.array([(0, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)])).reshape(-1, 2)
+            dx, dy = float(X[0, 1] - X[0, 0]), float(Y[1, 0] - Y[0, 0])
+            i, k = np.floor((E[:, 1] - Y[0, 0]) / dy).astype(int), np.floor((E[:, 0] - X[0, 0]) / dx).astype(int)
+            m = (i >= 0) & (k >= 0) & (i < two.shape[0]) & (k < two.shape[1])
+            slit = np.zeros(two.shape, bool)
+            slit[i[m], k[m]] = True
+            two |= slit & cells(cov)
         return cov, two
+
+    def _slits(self) -> np.ndarray:
+        """Points 1 cm outside the roads' edges, where no other road lies (n x 2), near another road only."""
+        lay = self.layout()
+        if getattr(lay, "slits", None) is None:
+            out = [np.zeros((0, 2))]
+            for s in lay.strips:
+                q = np.arange(s.span[0] + 0.1, s.span[1], 0.2)
+                for side, sg in (("left", 1.0), ("right", -1.0)):
+                    P = s.place(q, sg * (s.of(side, q) + 0.01))
+                    near = np.zeros(len(q), bool)
+                    for r in lay.strips:
+                        if r is not s:
+                            n, sc, o, a = r.locate(P[:, 0], P[:, 1], r.wide + 1.0)
+                            near[n[(np.abs(o) - r.edge(sc, o) < 0.6) & (a <= 1e-6)]] = True
+                    P = P[near]
+                    out.append(P[~self.cover(P[:, 0], P[:, 1])])
+            lay.slits = np.vstack(out)
+        return lay.slits
 
     def cover(self, X, Y, margin: float = 0.0, each: list | None = None):
         """The points under its ribbon, ``margin`` m inside its edge (a bridge does not count: the ground is far below)."""
