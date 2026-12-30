@@ -46,13 +46,13 @@ def draw(t, yard):
     add(f'<g transform="translate({x:.3f} {y:.3f}) rotate({t["turn"]:.2f})"><title>{kind.replace("_", " ")}</title>')
     if yard:
         colour = (WORK if "forgotten" in t["why"] else
-                  [SEA, "#629797", "#d18960"][t["number"] % 3] if kind == "container_40" else
+                  [SEA, "#629797", "#d18960"][t["number"] % 3] if kind == "container" else
                   PLAY if kind in ("steel_coil", "beam_rack", "hopper") else WOOD)
-        if kind in ("bulk_heap", "scrap_heap", "nets"):
+        if kind in ("bulk_heap", "scrap_heap", "fishing_net"):
             add(f'<ellipse rx="{a}" ry="{b}" fill="{colour}" stroke="{INK}" stroke-width=".14"/>')
             for n in range(-2, 3):
                 line(n*.16*a, .2*b, n*.32*a, .65*b, .09)
-        elif kind in ("steel_coil", "reel", "rope_coil"):
+        elif kind in ("steel_coil", "reel", "mooring_rope"):
             circle(0, 0, min(a, b), colour, INK, .11)
             circle(0, 0, a*.35, PAPER, INK, .08)
         else:

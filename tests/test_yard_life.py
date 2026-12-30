@@ -52,3 +52,17 @@ def test_stock_by_trade_and_occupancy():
     p = yards.yard(outside, work="containers")
     assert sum(t["size"][0]*t["size"][1] for t in p["things"]) <= 5000
     assert all(1 <= t["tiers"] <= 4 for t in p["things"] if t["id"].startswith("row/"))
+
+
+def test_yard_catalogue_ids_and_missing_stock():
+    # 1015d first catalogue, c97138750. A spelling match alone gave gas cages for log cradles.
+    available = {"gas_cage", "dunnage", "pipe_rack", "pallet_stack", "cloth", "container", "grillage",
+                 "grab", "waste_skip", "chain_heap", "shelter", "concrete_pipes", "big_bags"}
+    for work, expected in (("timber", {"dunnage", "pipe_rack"}), ("scrap", {"grab", "waste_skip"}),
+                           ("containers", {"container"}), ("builders' merchant", {"concrete_pipes", "big_bags"})):
+        p = yards.yard([(0, 0), (100, 0), (100, 100), (0, 100)], work=work, available=available)
+        kinds = {t["kind"] for t in p["things"]}
+        assert expected <= kinds
+        assert not kinds.intersection({"gas_cage", "shelter"})
+        if work == "timber":
+            assert "log_cradle" in p["wanted"]

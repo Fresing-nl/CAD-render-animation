@@ -9,45 +9,53 @@ from .garden_life import _Plot, _angle, _at, _box, _contains, _edges, _line, _po
 # 1015p picture ranges per hectare (outside land, including traffic space).
 # A 40 ft position can take two 20 ft boxes. Wall stock uses its own quota.
 WORK = {
-    "containers": (12, ("container_40", 85, 150), ("container_40", 0, 0), ("chassis", 4, 12)),
+    "containers": (12, ("container", 170, 300), ("container", 0, 0), ("chassis", 4, 12)),
     "bulk": (8, ("hopper", 1, 2), ("conveyor", 1, 1), ("bulk_heap", 3, 7)),
     "timber": (8, ("timber_bundle", 25, 55), ("log_cradle", 6, 15), ("dunnage", 5, 12)),
     "steel": (5, ("beam_rack", 12, 24), ("steel_coil", 12, 35), ("plate_rack", 8, 20)),
-    "fish": (4, ("fish_boxes", 15, 40), ("crab_pots", 5, 16), ("nets", 4, 10)),
-    "offshore base": (8, ("reel", 5, 12), ("pipe_bundle", 6, 16), ("basket", 10, 25)),
-    "shipyard": (8, ("plate_rack", 8, 16), ("scaffold", 4, 12), ("GAS_RACK", 3, 8)),
-    "scrap": (8, ("skip", 4, 10), ("handler", 1, 3), ("scrap_heap", 5, 10)),
-    "builders' merchant": (5, ("PALLET", 60, 150), ("concrete_pipe", 5, 12), ("big_bag", 12, 32)),
-    "transport firm": (30, ("trailer", 24, 45), ("tractor", 6, 16), ("PALLET", 3, 8)),
-    "factory": (5, ("PALLET", 15, 45), ("return_rack", 3, 9), ("skip", 2, 6)),
-    "workshop": (5, ("PALLET", 6, 18), ("beam_rack", 3, 8), ("skip", 2, 5)),
+    "fish": (4, ("fish_boxes", 15, 40), ("crab_pots", 5, 16), ("fishing_net", 4, 10)),
+    "offshore base": (8, ("reel", 5, 12), ("pipe_bundle", 6, 16), ("lifting_basket", 10, 25)),
+    "shipyard": (8, ("plate_rack", 8, 16), ("scaffold", 4, 12), ("gas_rack", 3, 8)),
+    "scrap": (8, ("waste_skip", 4, 10), ("handler", 1, 3), ("scrap_heap", 5, 10)),
+    "builders' merchant": (5, ("pallet_stack", 60, 150), ("concrete_pipes", 5, 12), ("big_bags", 12, 32)),
+    "transport firm": (30, ("trailer", 24, 45), ("tractor", 6, 16), ("pallet_stack", 3, 8)),
+    "factory": (5, ("pallet_stack", 15, 45), ("return_rack", 3, 9), ("waste_skip", 2, 6)),
+    "workshop": (5, ("pallet_stack", 6, 18), ("beam_rack", 3, 8), ("waste_skip", 2, 5)),
     "farm yard": (8, ("bales", 6, 18), ("feed_bin", 1, 4), ("wrapped_stack", 3, 10)),
-    "quay": (8, ("rope_coil", 8, 18), ("basket", 5, 16), ("nets", 4, 10)),
+    "quay": (8, ("mooring_rope", 8, 18), ("lifting_basket", 5, 16), ("fishing_net", 4, 10)),
 }
 SIZE = {
-    "container_40": (12.192, 2.438, 2.591), "chassis": (12.2, 2.5, 1.3),
+    "container": (6.058, 2.438, 2.591), "chassis": (12.2, 2.5, 1.3),
     "log_cradle": (5, 2.5, 1.8), "handler": (5, 2.5, 3.2), "trailer": (2.55, 13.6, 4),
     "tractor": (2.5, 6, 3.6), "scaffold": (3, 1.2, 1.3), "return_rack": (1.5, 1, 1.6),
     "feed_bin": (2.8, 2.8, 6), "bales": (2.5, 1.3, 1.3), "wrapped_stack": (2.4, 1.2, 1.2),
-    "conveyor": (8, 1.8, 3),
-    "CONTAINER": (6.058, 2.438, 2.591), "PALLET": (1.2, .8, 1.15), "IBC": (1.2, 1., 1.16),
-    "GAS_RACK": (1.1, .5, 1.8), "tank_container": (6.06, 2.44, 2.59), "bulk_heap": (7, 3.8, 2.5),
-    "big_bag": (1, 1, 1.2), "hopper": (3, 3, 4), "timber_bundle": (5, 1.3, 1.2),
+    "conveyor": (8, 1.8, 3), "pallet_stack": (1.2, .8, 1.15),
+    "gas_rack": (1.1, .5, 1.8), "bulk_heap": (7, 3.8, 2.5),
+    "big_bags": (2.1, 2.1, 1.2), "hopper": (3.4, 3.4, 5), "timber_bundle": (5, 1.3, 1.2),
     "dunnage": (2.4, .9, .8), "beam_rack": (6, 1.8, 2), "steel_coil": (1.6, 1.4, 1.6),
     "plate_rack": (4, 2, 1.5), "fish_boxes": (1.2, .8, 1.1), "crab_pots": (1.3, 1, 1),
-    "nets": (2, 1.5, 1), "reel": (3.4, 2.3, 3.4), "pipe_bundle": (6, 1.5, 1.3),
-    "basket": (2.4, 1.4, 1.4), "pipe_rack": (6, 2, 2), "chain_heap": (2, 1, .6),
-    "skip": (3.6, 1.9, 1.6), "scrap_heap": (4, 2.7, 1.8), "concrete_pipe": (2.4, 1.2, 1.2),
-    "blocks": (1.6, .8, 1.6), "tyres": (1.5, .82, .72), "ladder": (3, .48, .3),
-    "planks": (3.2, .8, .6), "rope_coil": (1.4, 1.4, .6), "broken_pallet": (1.2, .8, .15),
+    "fishing_net": (2, 1.5, 1), "reel": (3.4, 2.3, 3.4), "pipe_bundle": (6, 1.5, 1.3),
+    "lifting_basket": (2.4, 1.4, 1.4),
+    "waste_skip": (3.6, 1.9, 1.6), "scrap_heap": (4, 2.7, 1.8), "concrete_pipes": (2.4, 2.3, 1.5),
+    "cloth": (.6, .5, .07), "mooring_rope": (1.4, 1.4, .6), "broken_pallet": (1.2, .8, .15),
 }
+
+# 1015d has no vehicles or farm stock. Prefer an equivalent load or implement to a spelling match.
+SUBSTITUTES = {
+    "chassis": "grillage", "timber_bundle": "dunnage", "log_cradle": "pipe_rack",
+    "scrap_heap": "chain_heap", "handler": "grab", "trailer": "container", "tractor": "container",
+    "return_rack": "lifting_basket", "bales": "big_bags", "wrapped_stack": "big_bags", "feed_bin": "silo",
+    "broken_pallet": "pallet_stack",
+}
+CHOICES = {"broken_pallet": {"state": "broken", "count": 1}, "bulk_heap": {"walls": "bay"},
+           "bales": {"count": 1}, "wrapped_stack": {"count": 1}}
 
 
 def yard(outline, *, work="containers", number=0, amount=1, blocked=(), swept=(), rails=(),
          edits=None, available=None, gate=None):
     """Lay out storage parallel to the longest boundary. Supplied strips include clearance."""
     ring = _points(outline)
-    plot = _Plot(ring, number, blocked, (), edits, available)
+    plot = _Plot(ring, number, blocked, (), edits, available, SUBSTITUTES, CHOICES)
     for kind, ways in (("rail", rails), ("swept", swept)):
         for path, width in ways:
             plot.reserve(kind, _line(_points(path), width))
@@ -101,12 +109,13 @@ def yard(outline, *, work="containers", number=0, amount=1, blocked=(), swept=()
         plot.out["notes"].append("No continuous loading route from gate")
     used = sum(t["size"][0]*t["size"][1] for t in plot.out["things"])
 
-    def put(key, kind, p, angle, why, wear):
+    def put(key, kind, p, angle, why, wear, align=None):
         nonlocal used
         w, d, _ = SIZE[kind]
-        if used+w*d > limit or not plot.put(key, kind, p, angle, SIZE[kind], why, wear):
+        if used+w*d > limit or not plot.put(key, kind, p, angle, SIZE[kind], why, wear, align=align):
             return False
-        used += w*d
+        actual = plot.out["things"][-1]["size"]
+        used += actual[0]*actual[1]
         return True
 
     # Pick a quiet corner, then try the others if it has a track through it.
@@ -114,9 +123,9 @@ def yard(outline, *, work="containers", number=0, amount=1, blocked=(), swept=()
     rng.shuffle(corners)
     for x, y in corners:
         sx, sy = (-1 if x else 1), (1 if y == coping else -1)
-        if put("forgotten", "broken_pallet", at(x+sx*1.1, y+sy*.87), turn+rng.uniform(-22, 22),
+        if put("forgotten", "broken_pallet", at(x+sx*1.65, y+sy*1.45), turn+rng.uniform(-22, 22),
                "forgotten behind the stacks", .96):
-            put("forgotten/1", "tyres", at(x+sx*2.9, y+sy*.85), turn+7, "forgotten", .85)
+            put("forgotten/1", "cloth", at(x+sx*3.3, y+sy*.85), turn+7, "forgotten", .85)
             break
 
     w, d, _ = SIZE[wall]
@@ -130,7 +139,7 @@ def yard(outline, *, work="containers", number=0, amount=1, blocked=(), swept=()
             continue
         y = d/2+.08
         if put(f"wall/{i}", wall, at(x, y if i%2 else deep-walk-y), turn+(180 if i%2 else 0),
-               "against wall", rng.uniform(.25, .65)):
+               "against wall", rng.uniform(.25, .65), "back"):
             left -= 1
 
     rows = [(i, y, side, half) for i, y in enumerate(centres) for side in (-1, 1) for half in (-1, 1)]
@@ -139,7 +148,7 @@ def yard(outline, *, work="containers", number=0, amount=1, blocked=(), swept=()
         kind = row[0]
         left = quota(row)
         w, d, _ = SIZE[kind]
-        tiers = rng.randint(1, 4) if work == "containers" else 1
+        tiers = {(i, side): rng.randint(1, 4) if work == "containers" else 1 for i, _, side, _ in rows}
         for j in range(int(wide/(2*w))+1):
             if not left:
                 break
@@ -153,8 +162,8 @@ def yard(outline, *, work="containers", number=0, amount=1, blocked=(), swept=()
                     continue
                 key = f"row/{kind}/{i}/{side}/{half}/{j}"
                 if put(key, kind, at(x, y), turn+(180 if side < 0 else 0),
-                       f"{work} stock facing aisle", rng.uniform(.08, .42)):
-                    plot.out["things"][-1]["tiers"] = tiers
+                       f"{work} stock facing aisle", rng.uniform(.08, .42), "front"):
+                    plot.out["things"][-1]["tiers"] = tiers[i, side]
                     left -= 1
                     if not left:
                         break

@@ -112,12 +112,14 @@ def _nearest(name, available):
 class _Plot:
     """One free-space polygon for the two layouts. Never test just corners or centres."""
 
-    def __init__(self, ring, number, blocked, paths, edits, available):
+    def __init__(self, ring, number, blocked, paths, edits, available, substitutes=None, choices=None):
         self.land = _region(ring) - _union(_region(r) for r in blocked)
         self.free = self.land
         self.edits = edits or {}
         self.catalogue = available if hasattr(available, "things") else None
         self.available = self.catalogue.things() if self.catalogue else available
+        self.substitutes = substitutes or {}
+        self.choices = choices or {}
         self.clearances = []
         self.seed = _seed(number, ring)
         self.out = dict(things=[], zones=[], notes=[], wanted=[])
@@ -132,7 +134,7 @@ class _Plot:
         self.zone(kind, shape ^ self.land)
         self.free = self.free - shape
 
-    def put(self, key, kind, p, turn, size, why, wear, *, ring=None, sure=False, moved=False):
+    def put(self, key, kind, p, turn, size, why, wear, *, ring=None, sure=False, moved=False, align=None):
         if key in self.edits and not moved:
             return False
         number = self.edits[key]["number"] if moved else _seed(self.seed, key)
@@ -142,7 +144,9 @@ class _Plot:
                 self.out["wanted"].append(kind)
             if not self.available:
                 return False
-            name = self.catalogue.nearest(kind) if self.catalogue else _nearest(kind, self.available)
+            name = self.substitutes.get(kind)
+            if name not in self.available:
+                name = self.catalogue.nearest(kind) if self.catalogue else _nearest(kind, self.available)
 
         # A map ring is authoritative, even if the nearest model is rectangular.
         ask = None
@@ -150,10 +154,17 @@ class _Plot:
         if ring is not None:
             shape = _region(ring)
         elif self.catalogue:
-            ask = self.catalogue.ask(name, size=tuple(size), wear=wear, number=number)
+            allowed = getattr(self.available[name], "choices", {})
+            picks = {k: v for k, v in self.choices.get(kind, {}).items() if v in allowed.get(k, ())}
+            ask = self.catalogue.ask(name, size=tuple(size), wear=wear, number=number, **picks)
             info = self.catalogue.info(ask)
             local = _region(info.outline)
             x, y, u, v = local.bounds()
+            # Keep the contact plane, even for an asymmetric or fixed-size substitute.
+            if align == "back":
+                p = _at(p, turn, 0, size[1]/2-v)
+            elif align == "front":
+                p = _at(p, turn, 0, -size[1]/2-y)
             size = (u-x, v-y, info.height)
             shape = local.rotate(turn).translate(p)
             if info.free:
@@ -766,7 +777,8 @@ def _furnish(plot, ring, house, fences, door, gate, turn, route, lawn, terrace, 
                 continue
             if why not in ("by activity", "open ground"):
                 angle += 180
-            if plot.put(key, kind, p, angle, size, why, wear):
+            align = "back" if kind.endswith("_bike") or kind == "wheelie_bin" else None
+            if plot.put(key, kind, p, angle, size, why, wear, align=align):
                 if grouped:
                     groups.setdefault(kind, (p, angle-180))
                 if way == "neglected" and discarded is None:
