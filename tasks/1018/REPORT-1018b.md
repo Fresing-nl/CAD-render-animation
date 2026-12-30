@@ -21,7 +21,9 @@ curtain wall repeat their own strips, bays and floors, as real ones do.
 
 **Tests:** `test_building_looks.py` 5, `test_building_looks_blender.py` 7 (one keeps every noise 2D); the weather, condition, marine,
 workshop-look and CI-tool tests ran here too, all passed.
-**Runs:** one `[full run]`, 52815640619.
+**Runs:** two `[full run]`s. The first (52815640619) was red in two lists of my own files that I had not filled in: the file with its own
+colours (`tools/colour_inventory.py`) and the seven new `fr_` names (`fields.json`: all derived or a version mark, none is the
+user's choice). Everything else in it was green. The second carries both.
 **Model:** Opus · Medium, right for it. No subagents.
 
 **Open**
