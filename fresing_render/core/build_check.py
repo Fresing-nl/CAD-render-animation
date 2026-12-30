@@ -158,9 +158,9 @@ def tubes(p):
     tri = p.V[p.T]
     if len(tri) < 12:
         return
-    for faces in (tri, tri[:, ::-1]):
+    for flipped, faces in enumerate((tri, tri[:, ::-1])):
         first = faces[:, 0]
-        breaks = np.r_[0, np.flatnonzero(np.any(np.diff(first, axis=0), axis=1)) + 1, len(first)]
+        breaks = np.r_[0, np.flatnonzero(np.diff(p.T[:, -1 if flipped else 0])) + 1, len(first)]
         sizes = np.diff(breaks)
         start = 0
         for k in np.flatnonzero((sizes[:-1] >= 3) & (sizes[:-1] == sizes[1:])):
@@ -239,13 +239,15 @@ def _loose(a, world, ground, detailed):
         lines = list(tubes(a.p))
         if lines:
             for path, radius in lines:
+                if np.linalg.norm(path[-1] - path[0]) < radius:
+                    continue
                 for pt in path[[0, -1]]:
                     if pt[2] <= ground + radius:
                         continue
                     if any(b.touches(pt, radius + .025) for b in a.near):
                         continue
                     # A free handrail can overhang the last post a little.
-                    margin = .28 if "RAIL" in a.words else radius + .025
+                    margin = .40 if "RAIL" in a.words else radius + .025
                     if any(other is not path and np.linalg.norm(other - pt, axis=1).min() <= margin + r
                            for other, r in lines):
                         continue
@@ -290,7 +292,8 @@ def inspect(parts, *, allowed=None, ground=0., detailed=False, ropes=()):
     out.extend(_routing(world, ropes))
     for a in placed:
         out.extend(_loose(a, world, ground, detailed))
-    return sorted((replace(f, visible=world.seen(f)) for f in out), key=Fault.rank)
+    return sorted((replace(f, visible=world.seen(f)) for f in out
+                   if len(f.names) != 2 or frozenset(f.names) not in ignore), key=Fault.rank)
 
 
 def poses(limits):
@@ -399,6 +402,10 @@ def _rope_checks(rope, parts):
         return
     falls = 0
     for (a, _, i), (b, j, _) in zip(contacts, contacts[1:]):
+        # Two arcs on the same lead wheel (one luffs and one hangs
+        # plumb). Their overlap is intentional in lifting_reeve.path.
+        if a.role == "guide" and b.role == "head" and np.allclose(a.centre, b.centre, atol=.001):
+            continue
         if {a.role, b.role} == {"head", "block"} or a.role in ("head", "block") and b.role in ("anchor", "hook"):
             falls += 1
         direction = _unit(path[j] - path[i])
@@ -421,6 +428,7 @@ def _rope_checks(rope, parts):
                     yield error("fleet angle", path[index], q, f"{fleet:.1f}° > {rope.fleet_limit:g}°")
     if falls != rope.falls:
         yield error("fall count", path[-1], detail=f"{falls} drawn, {rope.falls} specified")
+    measured = set()
     for q, i, j in contacts:
         delta = path[i:j+1] - q.centre
         if not q.r:
@@ -432,11 +440,26 @@ def _rope_checks(rope, parts):
         lateral = delta @ axis
         radial = delta - lateral[:, None] * axis
         dev = np.hypot(np.linalg.norm(radial, axis=1) - q.r, lateral)
+        if q.part is not None:
+            # Check against the placed wheel too. A correctly drawn route
+            # can still have a roller mounted to the wrong joint.
+            wheel = parts[q.part]
+            offset = wheel.mid - q.centre
+            across = abs(offset @ axis)
+            radial_error = np.linalg.norm(offset - (offset @ axis)*axis)
+            half_width = np.ptp(wheel.p.V @ axis)/2
+            error_m = max(radial_error, across - max(0., half_width - d/2))
+            if error_m > d/2:
+                yield error("misplaced wheel", path[i], q, depth=error_m)
         if dev.max() > d / 2:
             yield error("off groove", path[i + dev.argmax()], q, depth=dev.max())
         if len(radial) > 1 and np.any(np.cross(radial[:-1], radial[1:]) @ axis < -1e-8):
             yield error("reverse wrap", path[i], q)
         ratio = ROPE_DRUM_RATIO if q.role == "drum" else ROPE_SHEAVE_RATIO
+        where = tuple(np.round(q.centre, 5))
+        if where in measured:
+            continue
+        measured.add(where)
         if 2*q.r < ratio*d - 1e-8:
             yield error("small wheel", path[i], q, f"D/d {2*q.r/d:.2f} < {ratio:g} (M5)", ratio*d - 2*q.r)
 
@@ -468,6 +491,11 @@ def _routing(world, ropes):
         if a.i not in drawn and a.name.endswith(("ROPE", "WIRE", "CABLE")) and "RAIL" not in a.words:
             paths.extend((a, path, radius) for path, radius in tubes(a.p))
     spans = []
+    wraps = {}
+    for rope in ropes:
+        for wheel, first, last in rope.contacts:
+            for index in range(first-1, last+1):
+                wraps.setdefault((id(rope.path), index), set()).add(tuple(np.round(wheel.centre, 5)))
     for a, path, radius in paths:
         for i, (start, end) in enumerate(zip(path, path[1:])):
             length = np.linalg.norm(end - start)
@@ -489,6 +517,13 @@ def _routing(world, ropes):
         for lower, upper, b, j, other, c, d, r in live:
             if path is other and abs(i-j) <= 1 or np.any(upper < lo) or np.any(hi < lower):
                 continue
+            if path is other:
+                # Neighbouring chords along a bend share the rope cross-section.
+                u, v = sorted((i, j))
+                if np.linalg.norm(np.diff(path[u+1:v+1], axis=0), axis=1).sum() < 3*radius:
+                    continue
+                if wraps.get((id(path), i), set()) & wraps.get((id(path), j), set()):
+                    continue
             dist, pt = _cross(start, end, c, d)
             # A split line can end and start on the same joint.
             if path is not other and min(np.linalg.norm(x-y) for x in (start, end) for y in (c, d)) < radius+r:

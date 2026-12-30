@@ -107,3 +107,45 @@ def test_two_wires_cross_and_one_cuts_the_boom():
     boom = box("BOOM", (.5, 0, 1), (.25, .25, 2))
     assert {"crossed lines", "through steel"} <= {f.kind for f in check.inspect([a, b, boom])}
     assert "crossed lines" not in {f.kind for f in check.inspect([a, b.moved(t=(0, 0, .021))])}
+
+
+def test_closed_handrail_has_no_ends():
+    rail = kit.tube("RAIL", "steel", [(0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1), (0, 0, 1)], .02, 6)
+    assert not check.inspect([rail])
+
+
+def test_real_hoist_path_moved_wheel_and_lifted_end():
+    from dataclasses import replace
+    from fresing_render.lifting_model import classes, equipment
+    from tools import build_check as tool
+    tool.check = check
+    layout = classes.layout("AT-40")
+    data = equipment.reeving("AT-40")
+    for pose in ({}, {"Luff": 41, "Slew": -90}, {"Luff": 82, "Slew": 135, "Telescope": 7000}):
+        M = classes.motions(layout, pose)
+        pieces = []
+        rope, = tool._reeve(layout, data, classes.CLASSES["AT-40"].hook_falls, M, pieces)
+        faults = check.inspect(pieces, ropes=[rope])
+        assert sum(f.kind == "small wheel" for f in faults) == 13
+        assert not {f.kind for f in faults} & {"fall count", "rope order", "off anchor", "off groove", "crossed lines"}
+        end = rope.path.copy()
+        end[-1, 2] += .08
+        missed = check.inspect(pieces, ropes=[replace(rope, path=end)])
+        assert any(f.kind == "off anchor" and abs(f.depth - .08) < 1e-6 for f in missed)
+        wheel, first, last = rope.contacts[1]
+        pieces.append(box("ROLLER", np.array(wheel.centre) + .08*np.array(wheel.axis), (.04, .04, .04)))
+        changed = replace(rope, contacts=(rope.contacts[0], (replace(wheel, part=1), first, last), *rope.contacts[2:]))
+        assert any(f.kind == "misplaced wheel" for f in check.inspect(pieces, ropes=[changed]))
+
+
+def test_output_keeps_names_location_and_picture(tmp_path):
+    import json
+    from tools import build_check as tool
+    pytest.importorskip("PIL")
+    parts = [box("A", (0, 0, .5)), box("B", (.92, 0, .5))]
+    f, = check.inspect(parts)
+    tool.report(tmp_path, [(f, {"angle": 45}, parts)], {})
+    item, = json.loads((tmp_path / "findings.json").read_text())["findings"]
+    assert item["names"] == ["A", "B"] and item["pose"] == {"angle": 45}
+    assert (tmp_path / item["picture"]).read_bytes().startswith(b"\x89PNG")
+    assert "80.0 mm" in (tmp_path / "findings.txt").read_text()
