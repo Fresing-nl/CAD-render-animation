@@ -138,7 +138,7 @@
 
 # 0904c – Tracks on the Outdoor tab
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** built 30 Dec, its full run going · **Area:** new `blender/maker_rails.py`, `ops_maker_rails.py`, `ui_maker_rails.py`, `maker_rails_view.py`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done 30 Dec · **Area:** new `blender/maker_rails.py`, `ops_maker_rails.py`, `ui_maker_rails.py`, `maker_rails_view.py`
 
 Draw a track with clicks as a road (0629c): kind, one or more tracks side by side, points dragged, added, deleted with no button first; the bend's radius shown and typed. A track ended on another one makes a **turnout** that fits (the nearest usual angle), drawn across it a **crossing**; "Yard…" lays a ladder of n tracks. Also on a hall's floor, a quay and the user's own model. Problems of a's point 5 as words at the place. Terrain, plants, roads and buildings give way as they do for a road.
 
@@ -161,7 +161,10 @@ each single part under More.
 - **Not there:** no level crossing (0904e), no bridge: a road over a track on a high dam climbs the dam, a track fills a pond or river in (0904g); a yard ends without buffer stops
   to see (0904f2); turnouts still show plain rails (0904d). No single part (rail, sleeper) of a kind can be changed alone.
 - **No independent tester:** the brief asked for none; the second AI's review comes after the merge.
-- **Model:** Opus, High: right. **Runs:** one full run, still going when this was written (GitHub was short of machines).
+- **Model:** Opus, High: right. **Runs:** two full runs. The first was red through this task: the PC-check line's `order=` had a decimal, which the tools that read the lists do not follow
+  (use a whole number; it had been red on the web machine too and was overlooked), and `test_idprops` took `_SHAPE["line"] = np…` for an ID property. `main` was merged for the
+  second. There two pieces were red for reasons outside the change and were run again: Blender crashed while Windows p12 installed it ("Failed to replace function free
+  in module ucrtbase.dll"), and real-app `loops` read a dragged value after a fixed second (10 / 12; 12 / 12 on the web machine).
 
 # 0904d – Turnouts and crossings, all kinds, that move
 
