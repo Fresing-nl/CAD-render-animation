@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 
-from .terrace import BLACK, CAPS, METAL, OAK
+from .terrace import BLACK, CAPS, METAL, OAK, age
 from .windows import FRAME, arched, around, glazing
 
 
@@ -87,7 +87,7 @@ def _display(op, foot):
     for i, look in enumerate(op.body.looks):
         if look == ("glass", "shop"):
             op.body.looks[i] = ("panel", "glass")
-    seed, age = op.word("shade_seed", 0), op.word("patina", 1)
+    seed, wear = op.number, age(op.care)
     op.tag("frame")
     bottom = foot+.035
     top = op.spring-.08
@@ -115,11 +115,16 @@ def _display(op, foot):
     for j, paint in enumerate(("red", "blue")):
         x = px-.045+.09*j
         m.tube([(x, py, z-.055), (x, py+.004, z-.055)], .034, ("frame", "steel "+paint), n=20, caps=CAPS)
-    if op.head == "flat" and (age == 2 or seed % 3 == 1):
+    if wear:
+        # A second, smaller notice taped to the inside of a used shop.
+        m.box(px-.21, px-.094, py, py+.003, z+.01, z+.103, ("frame", "plastic white"))
+        for x in (px-.203, px-.118):
+            m.box(x, x+.017, py-.002, py, z+.089, z+.111, OAK)
+    if op.head == "flat" and (wear == 2 or seed % 3 == 1):
         op.tag("shutter")
         for x in (.023, w-.023):
             m.box(x-.019, x+.019, -.048, 0, 0, op.h, BLACK)
-        down = .89 if seed % 5 == 0 else .17 if age == 2 else .06
+        down = .89 if seed % 5 == 0 else .17 if wear == 2 else .06
         for j in range(min(64, round(op.h*down/.052))):
             h = op.h-.052*j
             m.box(.032, w-.032, -.036, -.015, h-.051, h, METAL)

@@ -64,6 +64,7 @@ def test_shop_in_a_real_front():
     from fresing_render.core import building_draw as D, building_gen as G
     b = G.make("shop", 2, "nl_thirties")
     b.plot["front"] = 4.5
+    b.things["main/0"] = "terrace"
     def names(level):
         d = D.draw(b, level)
         assert not d.said
@@ -93,3 +94,28 @@ def test_fittings(name, args):
         assert cord[:, 2].max() > 1.05
     if name == 'aircon':
         assert close.V[:, 1].min() < -.40
+
+
+def test_three_ages_and_the_piece_cache():
+    from fresing_render.core import building_draw as D, building_gen as G
+    b = G.make("shop", 1, "nl_thirties")
+    def shop(care):
+        b.care = care
+        return next(p for p in D.draw(b, "close").puts if p.key[0] == "shop")
+    first = shop('new')
+    lived, old = shop('lived in'), shop('old')
+    assert len({p.key for p in (first, lived, old)}) == 3
+    assert not np.array_equal(first.pack.V, lived.pack.V)
+    assert not np.array_equal(lived.pack.V, old.pack.V)
+    assert np.array_equal(first.pack.V, shop('new').pack.V)
+
+
+def test_largest_pieces_have_room_for_their_fittings():
+    for seed in range(6):
+        words = dict(over="awning", shade="hood", leaves=4, opens="fixed")
+        p = P.opening('shop', 8., 3., P.CLOSE, words, number=seed, care='old')[1]
+        assert not p.said
+        check(p.shared)
+        washing = P.single('life/washing', 12., 1.2, seed, level=P.CLOSE)[1]
+        assert not washing.said
+        check(washing.shared)

@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 
 from .around import _wide
-from .terrace import BLACK, CAPS, CREAM, METAL, skin
+from .terrace import BLACK, CAPS, CREAM, METAL, age, skin
 
 
 def awning(op, look=("cloth", "{awning}"), d=None, drop=None) -> None:
@@ -101,11 +101,15 @@ def _hood(m, a, b, z, radius, out, look, seed, old):
 
 
 def _shade(op, x0, x1, z, d, fall, look):
-    seed = op.word("shade_seed", 0)
-    old = op.word("patina", 0) == 2
-    motor = op.word("patina", 0) == 0 or bool(seed % 2 and not old)
-    out = op.word("extension", (1, .82, 1, .37, 1, 0, 1)[seed % 7])
-    kind = op.word("shade", "folding")
+    seed = op.number
+    wear = age(op.care)
+    old = wear == 2
+    motor = wear == 0 or bool(seed % 2 and not old)
+    out = op.word("extension", (1, .82, 1, .37, 1, .95, 0, .68, 1, .18, 1, .44)[seed])
+    form = "drop" if op.w < 1.65 or seed % 4 == 1 else "folding"
+    if op.kind == "window" and seed % 3 == 1:
+        form = "roller"
+    kind = op.word("shade", form)
     m = op.shared
     a, b = x0+.053, x1-.053
     z += .092

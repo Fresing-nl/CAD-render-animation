@@ -42,10 +42,10 @@ def flower_box(op, w, which) -> None:
     if op.close:
         q = Mesh(m.tag)
         w0 = max(.22, w-.08)
-        T.planter(q, w0, which, .195, .204)
+        T.planter(q, w0, which, .195, .204, feet=False)
         m.add(q, (.04, -.082, -.22))
         for x in (.04+w0*.15, .04+w0*.85):
-            m.box(x-.015, x+.015, -.302, 0, -.195, -.18, GREY)
+            m.box(x-.015, x+.015, -.302, 0, -.195, -.18, GREY, skip="b")
             m.box(x-.015, x+.015, -.302, -.286, -.18, -.104, GREY)
             m.box(x-.023, x+.023, -.022, 0, -.31, -.18, GREY)
             m.tube([(x, -.014, -.277), (x, -.19, -.19)], .009, GREY)
@@ -422,6 +422,13 @@ def on_flat(sh, c, t) -> None:
 def on_front(sh, i, t, blocked) -> None:
     if not sh.near:
         return
+    if t.what == "terrace" and sh.close and not getattr(sh, "furnished", False):
+        # A front can be furnished explicitly via the existing wall things.
+        # Use the same clearances as the door, including its side lights.
+        from ..building_draw import _holes
+        for o in _holes(sh.house, sh, i):
+            at_opening(sh.house, sh, i, o, o.words, o.q.storey == 0 and not sh.p.on)
+        return
     n, m = sh.n[i], sh.m
     if t.what == "climber":                                               # leaves over a part of the wall, thinner towards its edge
         sh.tag("climber", f"{sh.p.id}/{i}")
@@ -486,21 +493,13 @@ __all__ = ("PIECES", "on_slope", "on_flat", "on_front", "single")
 
 def at_opening(h, sh, i, o, words, ground):
     """Close only. Choose before sharing the opening. Place street pieces at true grade, before grid rounding."""
-    seed = int(h.number(o.slot + "/shop") * 120)
-    care = h.b.care
-    age = 0 if care in ("new", "renovated") else 1 if care == "lived in" else 2
-    if words.get("over") == "awning" or o.q.kind == "shop":
-        words.update(shade_seed=seed, patina=age)
-        form = "folding" if o.x1-o.x0 >= 1.65 else "drop"
-        if h.b.style == "nl_thirties" and seed % 3 == 0:
-            form = "hood"
-        elif o.q.kind == "window" and seed % 3 == 1:
-            form = "roller"
-        elif seed % 4 == 2:
-            form = "drop"
-        words["shade"] = form
+    seed = h.variant(sh.p, o.slot, h.level)["number"]
+    age = T.age(h.care)
+    if h.b.style == "nl_thirties" and words.get("over") == "awning" and seed % 3 == 0:
+        words.setdefault("shade", "hood")
     if not ground or sh.role[i] != "front" or sh.lean[i]:
         return
+    sh.furnished = True
     if o.q.letter == "D" and words.get("over") != "porch":
         room = max(o.left, o.right)
         trim = float(words.get("surround_w", 0)) if words.get("surround", "none") != "none" else 0
@@ -508,12 +507,12 @@ def at_opening(h, sh, i, o, words, ground):
             wide = room > .43 + trim
             x = (o.x0 - trim - (.22 if wide else .12) if o.left >= o.right
                  else o.x1 + trim + (.22 if wide else .12))
-            h.one(sh, i, "life/address", 1+int(h.number("address")*198), wide, age, x=x, z=o.z0, slot=o.slot)
+            h.one(sh, i, "life/address", 1+int(h.number("address")*12), wide, age, x=x, z=o.z0, slot=o.slot)
     if o.q.kind != "shop" or words.get("opens") == "leaf" or sh.p is not h.b.parts[0]:
         return
     width = o.x1-o.x0
     if width >= 2.4 and h.b.plot.get("front", 0) >= 4.3 and sh.out[i][1] < -.95 and len(h.b.parts) == 1:
-        h.one(sh, i, "life/terrace", round(width, 2), seed % 10, age == 2, x=o.x0, slot=o.slot)
+        h.one(sh, i, "life/terrace", round(width, 2), (seed*7+3) % 10, age == 2, x=o.x0, slot=o.slot)
     if width > 1.6 and seed % 3 == 1:
         h.one(sh, i, "life/bin", age, x=o.x0+.28, y=-.54, slot=o.slot)
 

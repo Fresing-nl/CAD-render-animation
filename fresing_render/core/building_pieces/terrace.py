@@ -13,6 +13,10 @@ CREAM = ("cloth", "cream")
 CAPS = (True, True)
 
 
+def age(care):
+    return 0 if care in ("new", "renovated") else 1 if care == "lived in" else 2
+
+
 def skin(m, rows, look, offset=(0, 0, -.003), uv=None, sides=True):
     """Sewn sheet with a reverse and bound edges. Rows advance in v, columns in u."""
     back = [[tuple(x + t for x, t in zip(p, offset)) for p in row] for row in rows]
@@ -90,7 +94,7 @@ def canopy(m, r, top, which, cloth, count=8):
         m.tube([on_rib(.04/r), on_rib(1)], .015, pole, n=4, caps=CAPS)
         m.tube([(.049*u, .049*v, runner-.009), on_rib(.53)], .01, pole, n=6, caps=CAPS)
         x, y, z = on_rib(.53)
-        m.tube([(x-v*s, y+u*s, z) for s in (-.019, .019)], .017, BLACK, n=10, caps=CAPS)
+        m.tube([(x-v*s, y+u*s, z-.009) for s in (-.019, .019)], .014, BLACK, n=10, caps=CAPS)
         m.tube([on_rib(.965), on_rib(1.005)], .019, CREAM, n=8, caps=CAPS)
         m.tube([on_rib(.16), (.16*r*u, .16*r*v, top-.16*rise+.043)], .007, METAL)
         colour = CREAM if which % 3 and i % 2 else cloth
@@ -159,13 +163,14 @@ def plant(m, x, y, z, radius, seed):
         m.face([pts[i] for i in f], look)
 
 
-def planter(m, w, seed, high=.42, depth=.32):
+def planter(m, w, seed, high=.42, depth=.32, feet=True):
     """The back edge lies on y=0."""
     rim = .022
     wood = OAK if seed % 2 else ("frame", "timber green")
-    for x in (.035, w-.075):
-        m.box(x, x+.04, -depth+.02, -.02, 0, .04, BLACK)
-    m.box(.008, w-.008, -depth+.01, -.01, .04, high-.055, ("frame", "timber dark"))
+    if feet:
+        for x in (.035, w-.075):
+            m.box(x, x+.04, -depth+.02, -.02, 0, .04, BLACK, skip="u")
+    m.box(rim, w-rim, -depth+rim, -rim, .04, high-.055, ("frame", "timber dark"))
     n = max(2, round(high/.08))
     for j in range(n):
         low = .04 + j*(high-.04)/n
@@ -190,9 +195,13 @@ def chair(m, x, y, turn, stack=1, old=False):
                 q.tube([(u+s*.022, a+sign*.199, h-.424), (u, a+sign*.159, h-.013)],
                        .011, METAL, caps=CAPS)
             q.tube([(u, a-.185, h-.012), (u, a+.166, h-.012), (u, a+.222, h+.39)], .013, METAL, caps=CAPS)
+            for offset in (-.086, .086):
+                # Rubber stacking stops bear on the lower seat.
+                q.box(s*.165-.014, s*.165+.014, a+offset-.012, a+offset+.012, h-.054, h-.012, BLACK)
+                q.box(min(u, s*.15), max(u, s*.15), a+offset-.014, a+offset+.014, h-.012, h, METAL)
         for k in range(5):
             b = a-.195+.078*k
-            q.box(-.209, .209, b, b+.072, h, h+.019, ("frame", "timber grey") if old and k == 1 else OAK)
+            q.box(-.187, .187, b, b+.072, h, h+.019, ("frame", "timber grey") if old and k == 1 else OAK)
         for k in range(3):
             b = a+.18+.009*k
             q.box(-.208, .208, b-.016, b, h+.19+k*.066, h+.25+k*.066, OAK)
