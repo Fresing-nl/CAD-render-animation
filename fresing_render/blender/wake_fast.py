@@ -32,7 +32,7 @@ KEY = "fr_vw_fast"                   # on the sea object: {"on": what it was rea
 MOD = "Fast boat"
 GROUP = "FR fast boat"
 SHAPE = "FR fast boat shape"
-VERSION = 1                          # of the node groups
+VERSION = 3                          # of the node groups
 ATTR = "fr_fast"                    # a colour: slope along x, along y, white, smooth
 CUT = 0.0275                         # the cut finer: cells of beam x this (twice as big: the shadow's edge has saw teeth) …
 LEVELS = 7                           # … at most cut so often
@@ -44,7 +44,7 @@ _HELD = [0]
 BELT = "fr_foam_off"                 # on the hull foam: 0 … 1, how much of it a planing boat has no more
 SHEET = {"n": (110, 26), "layers": 3, "level": (0.34, 0.60), "white": 0.9}      # the sheet of water off the chines
 SPRAY = "fast_spray"                 # ``fr_env`` of the drops' object
-FIXED = ("Beam", "Vee", "Middle X", "Middle Y", "Sign", "Transom", "Side")
+FIXED = ("Beam", "Vee", "Middle X", "Middle Y", "Bow X", "Bow Y", "Transom", "Side")
 
 
 # ---------------------------------------------------------------------------
@@ -57,11 +57,39 @@ def _sea():
 
 
 def top_speed(scene) -> float:
-    """kn: the fastest she goes ahead, in the panel or in a step of any animation."""
+    """kn: the fastest she goes ahead, in the panel, in a step of any animation, or as the film drives her (task 0843b)."""
     from . import vessel_work
     v = [vessel_work.speed_now(scene)]
     v += [float(b.vw_speed) for b in vessel_work._steps(scene) if b.vw_mode == "AHEAD"]
+    sh = _driven(scene)
+    if sh is not None:
+        from . import drive_sea
+        way = (drive_sea.trip(scene, sh) or (None, ""))[0]
+        v += [float(p.track.u.max()) / core.KNOT for p in way.parts if len(p.track.u)] if way is not None else []
     return max(v)
+
+
+def _driven(scene):
+    """The vessel the film drives whose wake the sea shows, or None."""
+    from . import drive_sea
+    if not len(scene.fresing.drives):
+        return None
+    sh, _item = drive_sea.carrier(scene)
+    return sh if sh is not None and drive_sea.driven(sh) else None
+
+
+def hers(scene, sh) -> bool:
+    """Is ``sh`` the vessel that has the sea's one wake: the one that is driven, else the scene's own?"""
+    from . import drive_sea
+    who = drive_sea.carrier(scene)[0] if len(scene.fresing.drives) else None
+    return sh.uid == who.uid if who is not None else bool(sh.own)
+
+
+def bow(scene, lay: dict) -> tuple:
+    """Which way her bow points where she was put (x, y in the scene): along x, or as a driven vessel lies."""
+    from . import drive_sea
+    at = drive_sea.frame(scene) if len(scene.fresing.drives) else None
+    return (math.cos(at[2]), math.sin(at[2])) if at is not None else (float(lay["sign"]), 0.0)
 
 
 def _stored(scene) -> dict | None:
@@ -87,7 +115,7 @@ def source(scene) -> str:
 # reading the hull
 # ---------------------------------------------------------------------------
 
-def sound(scene, mid, sign: float, hl: float, hb: float, water: float):
+def sound(scene, mid, ahead: tuple, hl: float, hb: float, water: float):
     """Metres of hull under the still water on a grid over her waterline: (xs ahead of the middle, ys to port, depth
     [i, j]). ``mid``: world x, y. The model must be at rest."""
     from . import build, surroundings
@@ -96,7 +124,8 @@ def sound(scene, mid, sign: float, hl: float, hb: float, water: float):
     ys = (np.arange(ny) + 0.5) / ny * 2.0 * hb - hb
     out = np.zeros((nx, ny))
     still, memo = surroundings._still_names(scene), {}
-    X, Y = mid[0] + sign * xs, mid[1] + sign * ys
+    (c, s), (U, V) = ahead, np.meshgrid(xs, ys, indexing="ij")
+    X, Y = mid[0] + c * U - s * V, mid[1] + s * U + c * V
     for ob in build.iter_parts(scene):
         if ob.get(build.PROP_EXCLUDED) or ob.hide_render or ob.data is None or ob.type != "MESH" \
                 or ob.get(build.PROP_SCENERY):
@@ -106,40 +135,39 @@ def sound(scene, mid, sign: float, hl: float, hb: float, water: float):
         lo, hi = bb.min(axis=0), bb.max(axis=0)
         if lo[2] > water - 0.02 or hi[2] < lo[2] + 1e-6:
             continue
-        ii, jj = np.nonzero((X >= lo[0]) & (X <= hi[0]))[0], np.nonzero((Y >= lo[1]) & (Y <= hi[1]))[0]
-        if not len(ii) or not len(jj) or still and surroundings._is_still(ob, still, memo):
+        under = np.argwhere((X >= lo[0]) & (X <= hi[0]) & (Y >= lo[1]) & (Y <= hi[1]))
+        if not len(under) or still and surroundings._is_still(ob, still, memo):
             continue
         if not len(ob.data.polygons):
             continue
         inv = mw.inverted_safe()
         up = (inv.to_3x3() @ Vector((0.0, 0.0, 1.0)))
         z0 = float(lo[2]) - 1.0
-        for i in ii:
-            for j in jj:
-                hit, at, _n, _f = ob.ray_cast(inv @ Vector((X[i], Y[j], z0)), up)
-                if hit:
-                    out[i, j] = max(out[i, j], water - (mw @ at).z)
+        for i, j in under:
+            hit, at, _n, _f = ob.ray_cast(inv @ Vector((X[i, j], Y[i, j], z0)), up)
+            if hit:
+                out[i, j] = max(out[i, j], water - (mw @ at).z)
     return xs, ys, out
 
 
 def read(scene, sea_ob, lay: dict) -> core.Boat:
     """Her bottom as the model has it; a boat of a usual shape where there is nothing to sound (the Vessel deck)."""
     from . import vessel_motion
-    hl, hb, sign = float(lay["hl"]), float(lay["hb"]), float(lay["sign"])
+    hl, hb = float(lay["hl"]), float(lay["hb"])
     got = None
     if scene.fresing.background == "SEA":
         with vessel_motion.at_rest(scene):
             at = _origin(sea_ob)
             mid = (at.x + float(lay["mid"][0]), at.y + float(lay["mid"][1]))
-            got = core.from_grid(*sound(scene, mid, sign, hl, hb, at.z), hl)
+            got = core.from_grid(*sound(scene, mid, bow(scene, lay), hl, hb, at.z), hl)
     return got if got is not None else core.guess(hl, hb, 0.3 * hb)
 
 
-def _read_from(lay: dict) -> str:
+def _read_from(scene, lay: dict) -> str:
     from . import surroundings
     root = surroundings.root_object()
     return json.dumps([core.VERSION, str(root.get(surroundings.WL_KEY, "")) if root is not None else "",
-                       [lay.get(k) for k in ("mid", "sign", "hl", "hb")]])
+                       [lay.get(k) for k in ("mid", "sign", "hl", "hb")], [round(v, 4) for v in bow(scene, lay)]])
 
 
 # ---------------------------------------------------------------------------
@@ -171,7 +199,7 @@ def sync(scene, moves: bool = True) -> bool:
             return False
         take_off(ob)
     else:
-        have, on = _stored(scene), _read_from(lay)
+        have, on = _stored(scene), _read_from(scene, lay)
         if have is None or have.get("on") != on:
             have = {"on": on, "boat": core.to_dict(read(scene, ob, lay))}
         have["top"] = max(core.TOP, round(top, 3))
@@ -184,7 +212,7 @@ def sync(scene, moves: bool = True) -> bool:
     if moves and (done or ob.get(KEY) and len(vessel_motion.settings(scene).ships)):     # (theirs have no drivers for it)
         vessel_motion.sync(scene)
     if ob.modifiers.get(MOD) is not None:
-        _rig_in(ob)
+        _rig_in(scene, ob)
     return done
 
 
@@ -241,8 +269,8 @@ def put_on(scene, ob, b: core.Boat, lay: dict) -> None:
     if at != len(ob.modifiers) - 1:
         ob.modifiers.move(at, len(ob.modifiers) - 1)
     ids = _ids(ng)
-    fixed = (b.beam, math.tan(math.radians(b.deadrise)), float(lay["mid"][0]), float(lay["mid"][1]), float(lay["sign"]),
-             b.stern, b.side)
+    fixed = (b.beam, math.tan(math.radians(b.deadrise)), float(lay["mid"][0]), float(lay["mid"][1]),
+             *bow(scene, lay), b.stern, b.side)
     new = [_put(mod, ids[n], float(v)) for n, v in zip(FIXED, fixed)]
     kn = core.speeds(core.TOP, b.length)
     hs = [core.hollow(b, k) for k in kn]
@@ -286,7 +314,7 @@ def put_spray(scene, sea_ob, b: core.Boat, lay: dict, kn) -> None:
         mod.node_group = ng
     ids = _ids(ng)
     fixed = {"Beam": b.beam, "Vee": math.tan(math.radians(b.deadrise)), "Middle X": lay["mid"][0],
-             "Middle Y": lay["mid"][1], "Sign": lay["sign"], "Transom": b.stern, "Side": b.side}
+             "Middle Y": lay["mid"][1], **dict(zip(("Bow X", "Bow Y"), bow(scene, lay))), "Transom": b.stern, "Side": b.side}
     new = [_put(mod, ids[n], float(v)) for n, v in fixed.items()]
     sp = [core.spray(b, k) for k in kn]
     runs = [core.running(b, k) for k in kn]
@@ -334,10 +362,14 @@ def drive(ob, path: str, index: int, scene, kn, vals) -> bool:
     return True
 
 
-def _rig_in(ob) -> None:
-    """The hollow goes where she goes: the vessel's rig in the modifier (none: she lies where she was built)."""
+def _rig_in(scene, ob) -> None:
+    """The hollow and the spray go where she goes: the rig of the vessel with the sea's wake (none: she lies where she was
+    built)."""
     from . import vessel_motion
-    rig = vessel_motion.rig("pivot")
+    from . import vessel_sail as VS
+    sh = next((q for q in VS.ships(scene) if hers(scene, q)), None)
+    rig = VS._target(scene, sh, "pivot") if sh is not None else None
+    rig = rig or vessel_motion.rig("pivot")
     for o in [ob] + _sprays():
         mod = o.modifiers.get(MOD)
         if mod is not None and _put(mod, _ids(mod.node_group)["Vessel"], rig):
@@ -374,7 +406,8 @@ def lies(scene, ahead: float, frames=None) -> tuple:
         p = core.running(b, vessel_work.speed_now(scene))
         return core.rise_at(b, p, ahead), p.trim
     fc = wake._ahead_curve(scene)
-    at = [fc.evaluate(float(f)) for f in frames] if fc is not None else [vessel_work.speed_now(scene)] * len(frames)
+    kn = float(scene.get(VW.prop("ahead"), 0.0)) if _driven(scene) is not None else vessel_work.speed_now(scene)
+    at = [fc.evaluate(float(f)) for f in frames] if fc is not None else [kn] * len(frames)
     kn = core.speeds(core.TOP, b.length)
     ps = [core.running(b, k) for k in kn]
     return (np.interp(at, kn, [core.rise_at(b, p, ahead) for p in ps]), np.interp(at, kn, [p.trim for p in ps]))
@@ -454,12 +487,8 @@ def shape_nodes(b, x, y, h: dict) -> tuple:
                            m("MULTIPLY_ADD", s1, 0.65, 0.35)), m("LESS_THAN", s, 1.0))
     wash = m("MULTIPLY", m("MULTIPLY", b.ramp(s, 0.15, 0.8, 0.0, 1.0, smooth=True), _exp2(b, m("DIVIDE", r, 0.30))),
              m("EXPONENT", m("MULTIPLY", s, -0.45)))
-    out = m("MULTIPLY", m("MAXIMUM", m("MULTIPLY_ADD", h["wet"], 0.5, x), 0.0), C.SIDE[1])
-    side = m("DIVIDE", m("SUBTRACT", ay, m("MULTIPLY_ADD", bm, 0.5 * C.SIDE[0], out)),
-             m("MULTIPLY_ADD", bm, C.SIDE[2], m("MULTIPLY", out, C.SIDE[4])))
-    side = m("MULTIPLY", _exp2(b, side), m("EXPONENT", m("MULTIPLY", s, -C.SIDE[5])))
     white = m("MULTIPLY", m("MULTIPLY_ADD", edge, 0.9, m("MULTIPLY", wash, 1.25)), begin)
-    white = m("MINIMUM", m("MULTIPLY_ADD", m("MULTIPLY", side, beside), C.SIDE[3], white), 1.0)
+    white = m("MINIMUM", white, 1.0)
     on = m("MINIMUM", m("DIVIDE", h["depth"], 0.15), 1.0)
     return z, m("MULTIPLY", m("MULTIPLY", white, end), on), m("MULTIPLY", m("MULTIPLY", m("MULTIPLY", fill, wall), begin), on)
 
@@ -483,6 +512,14 @@ def _group(name: str, sockets_in, sockets_out, write) -> bpy.types.NodeTree:
     return ng
 
 
+def _in_her_frame(b, i: dict, x, y) -> tuple:
+    """(ahead of her middle, to port of it) of a place, with her where she was put."""
+    m = b.math
+    dx, dy = m("SUBTRACT", x, i["Middle X"]), m("SUBTRACT", y, i["Middle Y"])
+    return (m("MULTIPLY_ADD", dx, i["Bow X"], m("MULTIPLY", dy, i["Bow Y"])),
+            m("SUBTRACT", m("MULTIPLY", dy, i["Bow X"]), m("MULTIPLY", dx, i["Bow Y"])))
+
+
 def shape_group() -> bpy.types.NodeTree:
     """``shape_nodes`` as a group: X, Y (the sea's own x and y with the vessel where she was built) and her numbers."""
     names = ("X", "Y") + DRIVEN + FIXED
@@ -490,8 +527,7 @@ def shape_group() -> bpy.types.NodeTree:
     def write(b):
         g, o = b.new("NodeGroupInput").outputs, b.new("NodeGroupOutput")
         i = {n: g[k] for k, n in enumerate(names)}
-        u = b.math("MULTIPLY", b.math("SUBTRACT", i["X"], i["Middle X"]), i["Sign"])
-        v = b.math("MULTIPLY", b.math("SUBTRACT", i["Y"], i["Middle Y"]), i["Sign"])
+        u, v = _in_her_frame(b, i, i["X"], i["Y"])
         got = shape_nodes(b, b.math("SUBTRACT", i["Transom"], u), b.math("SUBTRACT", v, i["Side"]),
                                {"depth": i["Depth"], "long": b.math("MAXIMUM", i["Long"], 0.01), "tail": i["Tail"],
                                 "wet": b.math("MAXIMUM", i["Wet"], 0.01), "beam": b.math("MAXIMUM", i["Beam"], 0.01), "vee": i["Vee"]})
@@ -552,9 +588,8 @@ def group() -> bpy.types.NodeTree:
             return n.outputs[0], n.outputs[1], n.outputs[2]
         # the faces near it: the box the shape lives in, wider by their own size
         q = rest(0.0, 0.0)
-        aft = b.math("SUBTRACT", i["Transom"], b.math("MULTIPLY", b.math("SUBTRACT", q["X"], i["Middle X"]), i["Sign"]))
-        off = b.math("ABSOLUTE", b.math("SUBTRACT", b.math("MULTIPLY", b.math("SUBTRACT", q["Y"], i["Middle Y"]),
-                                                           i["Sign"]), i["Side"]))
+        u, v = _in_her_frame(b, i, q["X"], q["Y"])
+        aft, off = b.math("SUBTRACT", i["Transom"], u), b.math("ABSOLUTE", b.math("SUBTRACT", v, i["Side"]))
         size = b.math("SQRT", b.new("GeometryNodeInputMeshFaceArea").outputs[0])
         more = b.math("MULTIPLY", size, 1.6)
         back = b.math("MULTIPLY", i["Long"], core.END)
@@ -578,7 +613,13 @@ def group() -> bpy.types.NodeTree:
         b.put(stat.inputs["Selection"], mid)
         b.put(next(s for s in stat.inputs if s.name == "Attribute" and s.enabled), edge)
         mean, spread = (next(s for s in stat.outputs if s.name == k and s.enabled) for k in ("Mean", "Standard Deviation"))
-        mean = b.math("ADD", mean, spread)
+        # (no edge in it at all: the sea's faces are larger than the hollow there, those round it count)
+        alls = b.new("GeometryNodeAttributeStatistic", data_type="FLOAT", domain="EDGE")
+        b.put(alls.inputs["Geometry"], part.outputs["Selection"])
+        b.put(next(s for s in alls.inputs if s.name == "Attribute" and s.enabled), edge)
+        round_ = next(s for s in alls.outputs if s.name == "Mean" and s.enabled)
+        none = b.math("LESS_THAN", mean, 1e-6)
+        mean = b.math("MULTIPLY_ADD", none, round_, b.math("ADD", mean, spread))
         often = b.math("LOGARITHM", b.math("MAXIMUM", b.math("DIVIDE", mean, b.math("MULTIPLY", i["Beam"], CUT)), 1.0), 2.0)
         # (while playing coarser: ~30 ms a frame at the render's fineness, measured in tasks/0838)
         often = b.math("SUBTRACT", often, b.math("MULTIPLY", b.new("GeometryNodeIsViewport").outputs[0], float(VIEW_LESS)))
@@ -677,7 +718,7 @@ def spray_group() -> bpy.types.NodeTree:
             return through(me.outputs["Transform"], through(rig.outputs["Transform"], through(me.outputs["Transform"], v)),
                            True)
         mid = now(b.comb(i["Middle X"], i["Middle Y"], 0.0))
-        bow = b.vec("SUBTRACT", now(b.comb(m("ADD", i["Middle X"], i["Sign"]), i["Middle Y"], 0.0)), mid)
+        bow = b.vec("SUBTRACT", now(b.comb(m("ADD", i["Middle X"], i["Bow X"]), m("ADD", i["Middle Y"], i["Bow Y"]), 0.0)), mid)
         bow = b.sep(b.vec("NORMALIZE", b.vec("MULTIPLY", bow, (1.0, 1.0, 0.0))))
         at = b.sep(mid)
 

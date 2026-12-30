@@ -40,8 +40,6 @@ TAIL = {"high": 0.55, "at": 1.10, "front": 0.26, "back": 0.62, "wide": 0.24}    
 NARROW = 0.55                    # the hollow is this much narrower where it closes
 WALL = 0.30                      # its walls: x half beam
 RIDGE = {"high": 0.30, "at": 1.14, "out": 0.10, "wide": 0.17, "back": 1.1}        # x depth, x half beam, m per m, x beam
-SIDE = (1.15, 0.12, 0.16, 0.75, 0.3, 1.1)       # the white water beside her: x half beam, m per m, x beam, how white, … its
-#                                                 width grows with this share of the m per m, goes with the length (exp)
 UNDER = (0.55, 0.25)             # x beam ahead of the transom: the hollow begins under her
 WIDE = (1.08, 0.20)              # x beam, x how far back it goes: outside this to a side there is nothing
 END = 3.0                        # x length: all of it has gone here
@@ -174,9 +172,7 @@ def shape(x, y, h: Hollow):
     on = np.minimum(h.depth / 0.15, 1.0)                                   # (a few centimetres deep: hardly white)
     edge = np.exp(-(((ay - half) / (0.10 * b)) ** 2)) * (0.35 + 0.65 * s1) * np.where(s < 1.0, 1.0, 0.0)
     wash = smoothstep(0.15, 0.8, s) * np.exp(-(ay / (0.30 * b * (1.0 + 0.5 * s))) ** 2) * np.exp(-0.45 * s)
-    side = np.exp(-(((ay - (0.5 * SIDE[0] * b + SIDE[1] * np.maximum(x + 0.5 * h.wet, 0.0)))
-                     / (SIDE[2] * b + SIDE[4] * SIDE[1] * np.maximum(x + 0.5 * h.wet, 0.0))) ** 2)) * np.exp(-SIDE[5] * s)
-    white = np.clip((0.9 * edge + 1.25 * wash) * begin + SIDE[3] * side * beside, 0.0, 1.0) * end * on
+    white = np.clip((0.9 * edge + 1.25 * wash) * begin, 0.0, 1.0) * end * on
     glass = fill * wall * begin * on
     return z, white, glass
 

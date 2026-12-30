@@ -33,9 +33,9 @@ TABLE = 2048                         # points of the page's table over the way (
 _OF_WAKE = ("REACH", "EDGE", "WIDTH_C", "WIDTH_P", "FRONT", "ASIDE_FAINT", "SPEED_ON", "FOAM_BAND", "FOAM_TAU",
             "FOAM_LATE", "FOAM_NEAR", "BUB_BAND", "BUB_NEAR", "BUB_FAR", "SLICK_BAND", "SLICK_TAU", "LIFE",
             "SLICK_FULL", "WOBBLE", "ARM_FOAM", "ARM_WIDTH", "FAST", "FAST_TRANSVERSE", "FAST_SIGMA", "FAST_GAIN",
-            "AMP_PER_LENGTH", "FAST_MUTE", "FAST_ARMS", "KELVIN_NOW", "GUARD", "G", "KNOT", "KELVIN")
-_OF_WORK = ("KELVIN_AMP", "KELVIN_AMP_MAX", "KELVIN_NEAR", "KELVIN_FADE", "KELVIN_EDGE", "DIVERGENT",
-            "DIVERGENT_FROM", "KELVIN_SEEN", "TAN_MIN")
+            "FAST_WHITE", "FAST_ARMS", "HIGH_BOAT", "DRAUGHT", "HIGH_SHIP",
+            "BLUNT", "NEAR", "HIGH_LEAST", "WAVE_FADE", "DIVERGENT", "SHARP", "FAST_FROM", "STERN", "ONSET", "RIM", "KELVIN_NOW", "GUARD", "G", "KNOT", "KELVIN")
+_OF_WORK = ("KELVIN_EDGE", "DIVERGENT_FROM", "KELVIN_SEEN", "TAN_MIN")
 
 
 def _r(v) -> float:
@@ -69,7 +69,7 @@ def straight(hull: W.Hull, knots: float, mid=(0.0, 0.0), sign: float = 1.0, curr
     c, s = wu / speed, wv / speed
     g, beam, lead = (float(v) for v in W.seen(s, c, hull))
     sign = 1.0 if sign >= 0.0 else -1.0
-    return {"kind": W.STRAIGHT, "k": constants(), "hull": _hull(hull), "reach": _r(max(W.REACH, W.REACH_BEAMS * beam)),
+    return {"kind": W.STRAIGHT, "k": constants(), "hull": _hull(hull), "reach": _r(W.reach_of(beam, hull)),
             "at": [_r(mid[0] - sign * g * hull.length / 2.0), _r(mid[1])], "course": [_r(c * sign), _r(s * sign)],
             "speed": _r(speed), "U": _r(U), "beam": _r(beam), "lead": _r(lead)}
 

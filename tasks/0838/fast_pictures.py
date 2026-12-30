@@ -22,10 +22,17 @@ VIEWS = {
     "bow": ((4.2, -3.0, 0.9), (0.0, 0.0, 0.05), 40.0),
     "close": ((-3.3, -1.5, 1.0), (-1.3, 0.0, 0.0), 32.0),
     "high": ((-9.0, -3.0, 9.0), (-5.0, 0.0, 0.0), 30.0),
+    # round 2
+    "top": ((-5.0, -0.4, 13.0), (-5.0, 0.0, 0.0), 28.0),               # straight down: about eight lengths
+    "trail": ((5.0, -8.0, 6.0), (-11.0, 1.0, 0.0), 26.0),               # along the whole wake
+    "deck": ((-0.55, 0.0, 0.42), (-12.0, 0.0, -0.6), 26.0),             # standing at the stern, looking back
+    "shiptop": ((-1.6, -0.3, 6.4), (-1.6, 0.0, 0.0), 28.0),
+    "shipbow": ((2.6, -2.3, 1.1), (0.45, 0.0, 0.0), 40.0),
+    "shipaft": ((-6.0, -3.2, 2.4), (-1.0, 0.0, 0.0), 32.0),
 }
 
 
-def scene(work, kind, knots, light="day", sea="FJORD", frame=241):
+def scene(work, kind, knots, light="day", sea=os.environ.get("SEA", "FJORD"), frame=241):
     sc = S2.open_project(os.path.join(work, "boat", f"boat_{kind}.blend"))
     with open(os.path.join(work, "boat", f"boat_{kind}.json"), encoding="utf-8") as fh:
         sc.fresing.water_level = -float(json.load(fh)["low"])      # (the study's maker left it at 0: why its boats stood

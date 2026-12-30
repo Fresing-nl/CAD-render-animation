@@ -1,17 +1,16 @@
 """A passing ship's own waves, for what floats beside her (task 0840c). No Blender.
 
 ``ShipWaves(track, hull)`` is what ``floaters.Sea(more=…)`` takes: the waves ``core/wake.py`` draws behind a vessel, as
-water that moves. Her waves are of two kinds – transverse ones that follow her, divergent ones that run out to the sides –
-and at every place each kind is a plain wave of its own (``wake.kelvin_parts``): its height as drawn, its length
+water that moves. Her waves are of two kinds – transverse ones that follow her, divergent ones that run out to the sides –,
+from her bow and from her stern, and at every place each kind is a plain wave of its own (``wake.kelvin_parts``): its height as drawn, its length
 2 pi U^2 / g / (1 + tan^2 a), and the way it runs, ``a`` off the way she had there. A wave in deep water of that length
-moves the water at the surface with its height x sqrt(g k), along the way it runs. The two are given one after the other
+moves the water at the surface with its height x sqrt(g k), along the way it runs. They are given one after the other
 (``ship.parts``), as each fades with depth by its own length.
 
     waves = ShipWaves(wake.track(t, x, y, psi, u, v, current), wake.Hull(length, hb))
     water = floaters.Sea(drawn, wind, floor, more=waves.parts)
 
-The sea as drawn does not bend with her waves (they are shading, 0838b), so a small thing rises and falls a little against
-the water shown: 0.1 – 0.2 m beside a tug at 10 knots."""
+The sea as drawn bends with the same waves (``blender/wake_waves.py``, 0838d) where its mesh is fine enough for them."""
 
 from __future__ import annotations
 
@@ -22,6 +21,7 @@ import numpy as np
 from . import wake
 
 G = 9.81
+KINDS = 4                # transverse and divergent waves of her bow, of her stern (``wake.trains``)
 FADE_S = 2.0             # s: over so much of her new way her older waves give way to the new ones
 
 
@@ -43,29 +43,29 @@ class ShipWaves:
             self._t, self._c, self._s = t[:1], np.ones(1), np.zeros(1)
         self.flow = np.array(flow, float)
         self._kept: dict = {}
-        self.parts = () if self.p.kind == wake.STILL else (_Part(self, 0), _Part(self, 1))
+        self.parts = () if self.p.kind == wake.STILL else tuple(_Part(self, i) for i in range(KINDS))
 
     def _layer(self, r, t, way, now):
         h = self.hull
         xb = way - r.s + r.lead
         if not ((xb > 0.0) & (r.U > 0.05) & (np.abs(r.d) < self.p.reach)).any() or not np.any(now > 0.0):   # none here
             z = np.zeros(np.shape(xb))
-            return [(z, z, z, z)] * 2, xb
-        size, one, two, tt, td = wake.kelvin_parts(xb, r.d, r.U, h)
-        size = size * wake.fast_mute(r.U, h) * wake.edge(r.d, self.p.reach) * now
-        size = np.where((xb > 0.0) & (r.U > 0.05), size, 0.0)
+            return [(z, z, z, z)] * KINDS, xb
         c, s = np.interp(r.T, self._t, self._c), np.interp(r.T, self._t, self._s)
         far = np.maximum(np.hypot(c, s), 1e-9)
         c, s, side = c / far, s / far, np.where(r.d < 0.0, -1.0, 1.0)      # d > 0: to port of her way
         k0 = G / np.maximum(r.U * r.U, 1e-4)
         out = []
-        for share, tan in ((one, tt), (two, td)):
-            tan = np.minimum(tan, 1e3)
-            q = np.sqrt(1.0 + tan * tan)
-            k = k0 * q * q
-            z = size * share
-            u = z * np.sqrt(G * k) / q
-            out.append((z, u * (c - side * tan * s), u * (s + side * tan * c), k))
+        for at, part in wake.trains(xb, r.U, h):
+            size, one, two, tt, td = wake.kelvin_parts(at, r.d, r.U, h)
+            size = np.where((at > 0.0) & (r.U > 0.05), size * part * wake.edge(r.d, self.p.reach) * now, 0.0)
+            for share, tan in ((one, tt), (two, td)):
+                tan = np.minimum(tan, 1e3)
+                q = np.sqrt(1.0 + tan * tan)
+                k = k0 * q * q
+                z = size * share
+                u = z * np.sqrt(G * k) / q
+                out.append((z, u * (c - side * tan * s), u * (s + side * tan * c), k))
         return out, xb
 
     def _both(self, x, y, t):
@@ -94,8 +94,7 @@ class ShipWaves:
         return got
 
     def height(self, x, y, t):
-        a, b = self._both(np.asarray(x, float), np.asarray(y, float), t)
-        return a[0] + b[0]
+        return sum(k[0] for k in self._both(np.asarray(x, float), np.asarray(y, float), t))
 
 
 class _Part:

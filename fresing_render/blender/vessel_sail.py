@@ -692,11 +692,11 @@ def _drop_keys(ob) -> None:
 
 
 def _fast(scene, sh, h: Hull, frames=None) -> tuple:
-    """(lift in m at her pivot, trim in rad, bow up) of the scene's own vessel when she is a fast boat (``wake_fast``, task
-    0838d): now, or at ``frames`` – at the speed the sea draws her wake for (Speed, or its keyed steps), so that she lies in
+    """(lift in m at her pivot, trim in rad, bow up) of the vessel with the sea's wake when she is a fast boat (``wake_fast``,
+    task 0838d): now, or at ``frames`` – at the speed the sea draws her wake for (Speed, or its keyed steps), so that she lies in
     her own hollow. 0 for every other vessel."""
     from . import wake_fast
-    if not sh.own:
+    if not wake_fast.hers(scene, sh):
         return 0.0, 0.0
     c, s = math.cos(h.psi), math.sin(h.psi)
     return wake_fast.lies(scene, (h.pivot.x - h.mid.x) * c + (h.pivot.y - h.mid.y) * s, frames)
@@ -1182,9 +1182,8 @@ def refine(scene, only=None) -> bool:
     size = np.array(root.get("fr_max", (1.0, 1.0, 1.0)), float) - np.array(root.get("fr_min", (0.0, 0.0, 0.0)), float)
     near = max(40.0, 5.0 * float(max(size[0], size[1])))
     rows = _sea(scene)[0]
-    e = eyes - np.array(_sea_place(scene), float)
-    r = np.maximum(np.hypot(e[:, 0], e[:, 1]), 1e-6)
-    e = e * np.minimum(1.0, 0.5 * near / r)[:, None]             # (``surroundings._camera_centre``)
+    from ..core.web3d_sail import drawn_round
+    e = drawn_round(eyes - np.array(_sea_place(scene), float), near, along(scene, frames))
     done = False
     for sh in only if only is not None else ships(scene):
         h = hull(scene, sh)
@@ -1211,6 +1210,15 @@ def refine(scene, only=None) -> bool:
         finally:
             QUIET[0] -= 1
     return done
+
+
+def along(scene, frames):
+    """(frames, 2) the way (sea's x, y) of the vessel the sea's fine water goes along with (``surroundings.follow_her``), or
+    None: it stays round the machine."""
+    from . import wake_fast
+    sh = wake_fast._driven(scene)
+    h = hull(scene, sh) if sh is not None else None
+    return np.stack(_way(scene, sh, h, frames), axis=1) if h is not None else None
 
 
 def _way(scene, sh, h: Hull, frames) -> tuple:
@@ -1344,9 +1352,10 @@ def cannot(scene) -> list[str]:
         if n:
             out.append(f"The lift '{it.name}' has a crane on '{n}' and one that does not sail along: the load cannot "
                        "hang on both")
-    from . import vessel_work
+    from . import vessel_work, wake_fast
     mine = own(scene)
-    if mine is not None and mine.uid in going and vessel_work.speed_now(scene) > 0.0:
+    if mine is not None and mine.uid in going and vessel_work.speed_now(scene) > 0.0 \
+            and wake_fast._driven(scene) is None:         # (a drive's own speed counts, not the panel's: ``drive_sea.commands``)
         out.append(f"'{mine.name}' sails along its line, and Vessel at work lets the water run past it as well: set "
                    "Vessel at work to Still, or its speed to 0")
     return out

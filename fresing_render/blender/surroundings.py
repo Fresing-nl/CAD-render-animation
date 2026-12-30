@@ -2180,6 +2180,30 @@ HORIZON_GROUP = "FR_env sea horizon"
 RIM_TO_SKY = 0.97 * math.tan(math.asin(sea_core.SKY_BELOW))   # task 0702: the far edge just above where the sky ends
 
 
+HER = "fr_her"                       # the nodes that know where the driven vessel is
+
+
+def follow_her(scene, ob) -> None:
+    """The sea's rings go with ``ob`` (the empty a driven vessel moves with; None: they stay round the machine)."""
+    from . import tagged
+    for sea in tagged.objects("sea_layout"):
+        col = bpy.data.collections.get(COLLECTION)
+        for o in (col.objects if col is not None else [sea]):
+            for mod in o.modifiers:
+                todo, seen = [mod.node_group] if mod.type == "NODES" and mod.node_group is not None else [], set()
+                while todo:
+                    ng = todo.pop()
+                    if ng.name in seen:
+                        continue
+                    seen.add(ng.name)
+                    for n in ng.nodes:
+                        if n.bl_idname == "GeometryNodeGroup" and n.node_tree is not None:
+                            todo.append(n.node_tree)
+                        elif n.label == HER and n.inputs["Object"].default_value != ob:
+                            n.inputs["Object"].default_value = ob
+        return
+
+
 def _camera_centre(b: _NB, to_sea=None, near: float | None = None):
     """(x, y, eye height, has a camera, camera x, camera y) sockets: the rings' centre on the water, the camera's eye
     height and its own place in the sea's frame, x and y snapped to ``core.sea.FOLLOW_SNAP``; no scene camera:
@@ -2190,7 +2214,8 @@ def _camera_centre(b: _NB, to_sea=None, near: float | None = None):
     Task 0702 (the owner's pick, review 0666 choice 3): the centre is the camera's place kept within ``near`` / 2 of the
     machine (the sea's origin) – a camera far away (a long lens) still sees the waves round the vessel, and the water
     round the camera keeps its waves as long as it lies within the drawn waves too (up to ~1.5 x ``near`` away). Without
-    ``near``: the camera's place, as before."""
+    ``near``: the camera's place, as before. Task 0838d: a vessel that is driven takes the place of the machine – the water
+    round her keeps its waves however far she sails (the node ``HER``; empty: the sea's origin)."""
     cam = b.new("GeometryNodeInputActiveCamera")
     info = b.new("GeometryNodeObjectInfo", transform_space="ORIGINAL" if to_sea is not None else "RELATIVE")
     b.put(info.inputs["Object"], cam.outputs[0])
@@ -2206,10 +2231,21 @@ def _camera_centre(b: _NB, to_sea=None, near: float | None = None):
     camy = b.math("MULTIPLY", b.math("SNAP", p["Y"], sea_core.FOLLOW_SNAP), has)
     cx, cy = camx, camy
     if near is not None:
+        ship = b.new("GeometryNodeObjectInfo", transform_space=info.transform_space, name=HER, label=HER)
+        her = ship.outputs["Location"]
+        if to_sea is not None:                     # (no vessel: the origin of the world's matrix is not the sea's)
+            tp = b.new("FunctionNodeTransformPoint")
+            b.put(tp.inputs["Vector"], her)
+            b.put(tp.inputs["Transform"], to_sea)
+            her = b.vec("SCALE", tp.outputs[0], scale=b.math("GREATER_THAN", b.math(
+                "ABSOLUTE", b.sep(ship.outputs["Scale"])["Z"]), 1e-9))
+        q = b.sep(her)
+        dx, dy = b.math("SUBTRACT", p["X"], q["X"]), b.math("SUBTRACT", p["Y"], q["Y"])
         keep = b.math("MINIMUM", b.math("DIVIDE", 0.5 * float(near),
-                                        b.math("MAXIMUM", b.vec("LENGTH", b.comb(p["X"], p["Y"], 0.0)), 1e-6)), 1.0)
-        cx = b.math("MULTIPLY", b.math("SNAP", b.math("MULTIPLY", p["X"], keep), sea_core.FOLLOW_SNAP), has)
-        cy = b.math("MULTIPLY", b.math("SNAP", b.math("MULTIPLY", p["Y"], keep), sea_core.FOLLOW_SNAP), has)
+                                        b.math("MAXIMUM", b.vec("LENGTH", b.comb(dx, dy, 0.0)), 1e-6)), 1.0)
+        keep = b.math("MULTIPLY", keep, has)
+        cx = b.math("SNAP", b.math("MULTIPLY_ADD", dx, keep, q["X"]), sea_core.FOLLOW_SNAP)
+        cy = b.math("SNAP", b.math("MULTIPLY_ADD", dy, keep, q["Y"]), sea_core.FOLLOW_SNAP)
     return cx, cy, b.math("MAXIMUM", p["Z"], 0.0), has, camx, camy
 
 

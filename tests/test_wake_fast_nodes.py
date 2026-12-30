@@ -111,7 +111,7 @@ def test_the_spray_flies_beside_her_and_falls_back():
     mod.node_group = WF.spray_group()
     ids = WF._ids(mod.node_group)
     vals = {"Much": much, "Aft": aft, "Out": out, "Wet": 2.5, "Beam": RIB.beam, "Vee": math.tan(math.radians(20.0)),
-            "Middle X": 0.0, "Middle Y": 0.0, "Sign": 1.0, "Transom": RIB.stern, "Side": 0.0}
+            "Middle X": 0.0, "Middle Y": 0.0, "Bow X": 1.0, "Bow Y": 0.0, "Transom": RIB.stern, "Side": 0.0}
     for k, v in vals.items():
         WF._put(mod, ids[k], float(v))
 
