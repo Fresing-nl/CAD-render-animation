@@ -16,7 +16,7 @@ from ._lift import FRONT, SIDE, TOP, K, Lamp, badge, bolt, boxy, cover, cross, d
 
 LOOK = "tele_turning"
 UP, AHEAD = .36, 1.48                   # the site cab stands this much higher here; its front is this far ahead of the ring's middle
-MOST = {"upper": (32500, 4900, 1350), "lower": (34500, 4900, 1350), "beam": (2600, 1300, 80)}
+MOST = {"upper": (32500, 4900, 1350), "lower": (34500, 6400, 1350), "beam": (2600, 1300, 80)}
 END0, END1 = .685, 1.105                # the crossed legs' housing: from here to here ahead of the front axle
 PIVOT, HIGH0 = .52, .59                 # a leg's pin: this far on the other side, this high
 ROOT, BOX = -.20, 1.49                  # its box, from the pin
@@ -69,10 +69,10 @@ def shell(*args, h=.009, **kw):
 
 
 def slab(name, mat, outline, frame, w0, w1, r=.003, holes=(), **kw):
-    """``machine_kit.slab``; from some way off without the rounding of its edges, its bends in steps of 1 mm: then nothing has to be thinned, which spoils a thin plate."""
+    """``machine_kit.slab``; from some way off without the rounding of its edges, its bends in steps of 2 mm: then nothing has to be thinned, which spoils a thin plate."""
     if K.close() or K.light():
         return K.slab(name, mat, outline, frame, w0, w1, r, holes=holes, **kw)
-    plain = lambda o: max(cross(o).simplify(.0010).to_polygons(), key=len)                                                    # noqa: E731
+    plain = lambda o: max(cross(o).simplify(.0022).to_polygons(), key=len)                                                    # noqa: E731
     return K.slab(name, mat, plain(outline), frame, w0, w1, 0, holes=[plain(h)[::-1] for h in holes], **kw)
 
 
@@ -80,14 +80,27 @@ def rbox(name, mat, size, at=(0, 0, 0), r=.01, seg=2, **kw):
     return K.rbox(name, mat, size, at, *((r, seg) if K.close() or K.light() else (0, 0)), **kw)
 
 
-def leaned(fn):
-    """The drawing close up, each large piece without the triangles that neither its shape nor its shine needs."""
-    @functools.wraps(fn)
-    def draw(m, v):
-        fn(m, v)
-        if m.close:
-            m.parts = [T17.drawn().lean(p, 250, (.00028, 3.5), (.0005, 5.0)) for p in m.parts]
-    return draw
+SKINS = ("FUEL TANK", "FENDER", "SIDE BOX", "FRAME", "COUNTERWEIGHT", "HOOD", "COOLER COVER", "LETTERS", "VENT FRAME", "BADGE", "STICKER")
+
+
+def leaned(kind):
+    """The drawing close up, each large piece without the triangles that neither its shape nor its shine needs; from some way off the large skins alone give way until
+    the whole is within its limit (thinned too, a thin plate moves by more than its own thickness and what is bolted to it hangs in the air)."""
+    def wrap(fn):
+        @functools.wraps(fn)
+        def draw(m, v):
+            fn(m, v)
+            if m.close:
+                m.parts = [T17.drawn().lean(p, 250, (.00028, 3.5), (.0005, 5.0)) for p in m.parts]
+            elif m.near:
+                parts = [p for p in m.parts if p is not None]
+                skin = [p for p in parts if p.name in SKINS]
+                n, rest = K.triangles(skin), K.triangles(parts) - K.triangles(skin)
+                f = (MOST[kind][1] - rest) / max(n, 1) * .97
+                ids = {id(p) for p in skin}
+                m.parts = [K.thinned(p, max(f, .12)) if id(p) in ids and f < 1 else p for p in parts]
+        return draw
+    return wrap
 
 
 def _n(m):
@@ -147,20 +160,20 @@ def housing(m, v, s, wb):
     m.add([p for p in vents((X(END1 - .018), 0, 1.125), to, (0, 1, 0), .70, .19, 9 if m.close else 5)])
     for y, z, r in ((PIVOT, HIGH0, .072), (RAM[0], RAM[1], .042))[:2 if m.close else 1]:
         for q in (1, -1):
-            ring = turned("PIVOT BOSS", "body", [(.040 if r > .05 else .022, 0), (.040 if r > .05 else .022, .012), (r - .005, .012), (r, .007), (r, 0)], 32 if m.close else 18)
+            ring = turned("PIVOT BOSS", "body", [(.040 if r > .05 else .022, 0), (.040 if r > .05 else .022, .012), (r - .005, .012), (r, .007), (r, 0)] if m.close else [(.040, .012), (r, .012), (r, 0)], 32 if m.close else 18)
             m.add(ring.moved(np.array([[0, s, 0], [-s, 0, 0], [0, 0, 1.0]]), (xo - s * .001, q * y, z)))
     for q in (1, -1):                                                  # eyes to tie it down on a lorry, marked yellow
         e = rounded([(-.035, 0), (.035, 0), (.035, .05), (0, .085), (-.035, .05)], [.004, .004, .03, .03, .03], 4)
-        ps = slab("TIE EYE", "signal", e, SIDE, -.009, .009, .003, holes=[K.circle(0, .046, .018, 20)])
+        ps = slab("TIE EYE", "signal", e, SIDE, -.009, .009, .003, holes=[K.circle(0, .046, .018, 20 if m.close else 8)])
         m.add(ps.moved(np.array([[0, 0, s], [0, 1.0, 0], [-s, 0, 0]]), (xo - s * .002, q * .46, .93)))
     ear = rounded([(0, -.06), (.09, -.045), (.12, 0), (.09, .045), (0, .06)], .03, 4)            # the towing eye
     for z in (.76, .86):
-        m.add(slab("TOW EYE", "body", ear * [s, 1] + [xo - s * .002, 0], TOP, z - .009, z + .009, .003, holes=[K.circle(xo + s * .066, 0, .019, 20)]))
-    m.add(tube("TOW PIN", "zinc", [(xo + s * .066, 0, .725), (xo + s * .066, 0, .915)], .017, 14), tube("TOW PIN", "zinc", [(xo + s * .066, -.03, .912), (xo + s * .066, .03, .912)], .007, 8))
+        m.add(slab("TOW EYE", "body", ear * [s, 1] + [xo - s * .002, 0], TOP, z - .009, z + .009, .003, holes=[K.circle(xo + s * .066, 0, .019, 20 if m.close else 8)]))
+    m.add(tube("TOW PIN", "zinc", [(xo + s * .066, 0, .725), (xo + s * .066, 0, .915)], .017, 14 if m.close else 6), tube("TOW PIN", "zinc", [(xo + s * .066, -.03, .912), (xo + s * .066, .03, .912)], .007, 8))
 
 
 @drawn("body", limits=MOST["lower"])
-@leaned
+@leaned("lower")
 def chassis(m, v):
     """The lower part: a frame of plates between the axles, tank and tool box at its sides with the way up to the cab, covers over the wheels, the legs' housings."""
     wb, W, r = v.wheelbase, v.width / 2 - .003, v.tyre_r
@@ -222,7 +235,7 @@ def code(v) -> int:
 
 # --------------------------------------------------------------------------------------------- the upper part
 @drawn("body", limits=MOST["upper"])
-@leaned
+@leaned("upper")
 def upper(m, v):
     """Floor, the two tall plates the boom hangs between, the weight round their foot, the engine's hood on the right, a cooler's cover behind the cab."""
     c, W, n = ring_x(v), v.width / 2 - .02, _n(m)
@@ -232,7 +245,11 @@ def upper(m, v):
     y = .25                                                           # the plates' inner side
     # ---- the floor
     floor = [(xc - .16, .27), (xc - .16, W - .05), (xc - .30, W), (x0 + .74, W), (x0 + .60, .60), (x0 + .60, -.60), (x0 + .74, -W), (c + .70, -W), (c + .95, -W + .22), (c + .95, .27)]
-    m.add(slab("TURNTABLE", "chassis", rounded(floor[::-1], .05, n), TOP, z0, z1, .008, holes=[rect(px + 1.42, -.135, px + 2.75, .135, .05, n)] if m.near else ()))
+    b = dict(v.n)
+    ways = [rect(px + 1.42, -.135, px + 2.75, .135, .05, n)]           # for the lifting cylinder; under the tall boom its two hoses come up through the floor as well
+    if b.get("bh", .48) > .5:
+        ways += [K.circle(px + .36, -(b.get("bw", .36) * .5 + .13 + .03 * k), .0135, 14) for k in range(2)]
+    m.add(slab("TURNTABLE", "chassis", rounded(floor[::-1], .05, n), TOP, z0, z1, .008, holes=ways if m.near else ()))
     # ---- the tower
     R = .17
     o = rounded([(c + .92, z0 + .03), (c + .92, z1 + .07), (c - .35, z1 + .15), (px + .62, pz - .16), (px + R * .85, pz + R * .8), (px, pz + R), (px - R * .9, pz + R * .7), (x0 + .02, pz - .20), (x0 + .02, z0 + .16), (x0 + .16, z0 + .03)][::-1],
@@ -242,7 +259,6 @@ def upper(m, v):
     if m.near:
         m.two(turned("PIN BOSS", "body", [(0, 0), (0, .020), (.080, .020), (.090, .012), (.090, 0)], 36 if m.close else 18).moved(t=(px, y + .027, pz)))
         m.two(*(p for a in (30, 150, 270) for p in few(bolt((px + .060 * math.cos(math.radians(a)), y + .047, pz + .060 * math.sin(math.radians(a))), (0, 1, 0), .012))))
-    b = dict(v.n)
     xr, zr, rr = px + b.get("bfx", 1.6), pz + b.get("bfz", -.73), b.get("br", .085)                 # the lifting cylinder's foot
     ear = rounded([(xr - .16, z1 - .01), (xr + .16, z1 - .01), (xr + .055, zr + .03), (xr, zr + .062), (xr - .055, zr + .03)], [0, 0, .04, .04, .04], n)
     m.two(slab("CYLINDER EAR", "body", ear, SIDE, rr * 1.30, .150, .004), tube("TOWER PIN", "castiron", [(px, .222, pz), (px, y + .030, pz)], .046, 20 if m.close else 10))
@@ -379,7 +395,7 @@ def fits(v) -> list:
 
 
 @drawn("leg", limits=MOST["beam"])
-@leaned
+@leaned("beam")
 def leg(m, v):
     """The left leg lying to the left from its pin at 0. ``part`` 0 = the box with its cylinder's ear, 1 and 2 = what slides out."""
     n = 6 if m.close else 1
@@ -422,7 +438,7 @@ ACROSS = np.array([[0.0, 1.0, 0], [-1.0, 0, 0], [0, 0, 1.0]])
 
 
 @drawn("leg", limits=MOST["beam"])
-@leaned
+@leaned("beam")
 def foot(m, v):
     """The foot under its pin at 0: a steel shoe on a rubber sole, two slanting ears."""
     n = 3 if m.close else 1
