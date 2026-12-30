@@ -1130,7 +1130,8 @@ def scene_wake(ctx):
       what="A river with a pile and a rock in it and a wheel that drives through, all with Moves the water ticked, built "
            "and worked out: how high the water moves, how well it meets the river at its edge, the time per picture on "
            "the processor and – with a graphics card – on the card, and how far the two differ; rendered small "
-           "(processor, draft): judge foam and drops at the wheel and no line round the moving water", order=2645)
+           "(processor, draft): judge foam, drops and brown water at the wheel, the wet band on pile and rock, and no line "
+           "round the moving water", order=2645)
 def scene_moving_water(ctx):
     import bpy
 
@@ -4569,6 +4570,22 @@ def scene_vehicles_own(ctx):
     ob = B.add(scene, OW.load(path))
     _update()
     _check(ob is not None and B.spec(ob)["body"] == base["body"], "the vehicle from the file is another one")
+    return note
+
+
+@line("scene.vehicles_row", "Truck and trailer: put together, saved as one, put down coupled, the trailer changed", "0.2.728",
+      what="A truck gets a trailer on the vehicle page's rules, one paint over both; saved as one file and read back; put down coupled, with the time of the "
+           "first and the second one; another trailer behind it; rendered small (processor, draft): judge the gap between cab and trailer", order=2650.7)
+def scene_vehicles_row(ctx):
+    from ...blender import ops_vehicles as O, vehicle_trains as VT
+    scene = ctx.fresh(CRANE_A)
+    note = VT.trial(scene, ctx.work, (0.0, -40.0), lambda name, s: ctx.metric(f"vehicles.row_{name}", s, "s"))
+    _small_output(scene.fresing)
+    _update()
+    cam = O.test_camera(scene, "Truck and trailer")
+    cam.location.y, cam.data.lens = cam.location.y - 40.0, 62.0          # (they stand 40 m beside the test crane)
+    _update()
+    _cpu_still(ctx, scene, "vehicles_row", "Truck and trailer (processor, draft)", False)
     return note
 
 

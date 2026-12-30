@@ -103,6 +103,13 @@ Look through every ship and boat on `main` for both. A hull has no hole at any l
 
 ## Reports
 
+### 0981 – Move selected to group counts each part once
+
+- **Fix.** “Move selected to group…” uses the same selection walk as “Put selected in.” With a cover subassembly, its plate and three screws (one hidden and one linked copy), the old code reported seven for four. It now reports four in either selection order. “Put ticked in group” reports three for the three matching screws. The test checks which objects actually changed group, and the guide and What's new describe the count.
+- **Other counts.** The two search buttons start from a list with one entry per placed part. I found a separate visibility issue: “Select ticked” (`ops_panels.py`) and a group's “Select its parts” (`ops_main.py`) can include hidden parts in the reported count even when the view skips them.
+- **Checks.** 93 panel, group and guide tests passed locally across the initial run and a retry with the pinned MiniSearch fixture. The guide built. The headless Chromium guide test timed out after Chromium started outside the command sandbox.
+- **Build.** Codex (GPT-6, one worker). The session did not expose its effort setting. The existing helper fit the task. This Cloud environment allows Git over HTTPS for the checkout and does not expose the Actions verdict.
+
 ### 0978d – Files · `task/0978d-notice-files`
 
 **One fault on main.** After 121 occupied names, `core/backups.py:95–108` returns the last occupied path.

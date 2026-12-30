@@ -5,6 +5,103 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.728 – 30 Dec 2026 – Slings, chains and wire ropes look like the real thing (0825b) · A ship crane's checks (0858e) · Truck and trailer together (0884m) · Cargo ships: containers, bulk, oil, gas, general cargo, inland (groundwork) (0890d) · Stop now remembers the render server (0966)
+
+### Slings, chains and wire ropes look like the real thing (task 0825b)
+
+- **8 Lifting plan > Rigging**: a **wire rope** shows its strands and lies in a steel thimble with a pressed ferrule at each
+  end; a **chain** leg starts and ends with a coupling link (two forged halves on a pin), a set of two legs and more has a shortening claw on each leg and
+  a **tag** on its link with the legs and their WLL ("4 x 3.15 t"); a **round sling** shows its folds, sewn joint and label.
+- The same shapes stand in the **Lifting gear window**, under a spreader above slings round a part, and in the gear pictures (made
+  again by themselves).
+- Eyes now lie on the steel they hang on, also when the legs hang nearly straight down: wide web slings (8 t) no longer lie in
+  the link. Lengths, angles and forces stay the same.
+
+### A ship crane's checks (task 0858e)
+
+- **8 Lifting plan > Lift path & checks** has six more rows for a crane that stands on a ship: Chart at sea, Rope lean, Winch speed,
+  Left at the hook, Peak weight and Load's swing. Live for the pose you see, and at the worst moment along the path, for
+  ten minutes of the sea in your scene. For a crane on land nothing changes.
+- What is not entered stays grey, and the row says which field to fill in. New under the crane: **Limits at sea** (how far the hook may
+  move, the dynamic factor, crane and rope give). **Waves, Hs** has a button that takes the wave height of the scene.
+- **Crane use** is no longer green at sea when its chart is for still water or for lower waves.
+- The **clearance** along the path now goes with the rope a winch at sea pays out.
+- A longer check runs in the background: the button shows how far it is, with **Cancel** beside it.
+- The **plan sheet** has a part Ship and winch: the sea, the winch, your limits, how each row came about and what it leaves out. The plan
+  views (PDF and DXF) show the slew range and the no-go areas.
+
+### Truck and trailer together (task 0884m)
+
+- **5 Scene & Render > Vehicles > Add vehicle…**: with a truck on the page, **Add a trailer…** shows all twenty trailers behind it. What does not fit is grey and says why;
+  pick it anyway and the truck gives way where it can, with a line that says what changed.
+- Truck and trailer have a row each: click a name to change that one, **Another…** swaps the trailer, **X** takes it off. **Random** for one of them or for both, with a lock beside each.
+- **Truck's paint on both** lets the paint run on over the trailer.
+- The **bend it needs** is drawn from above, with the size of its tightest circle and the road it takes.
+- **Save as mine…** keeps truck and trailer as one, or only one of them. Ten combinations stand under **Ready-made** and in the Assets window.
+- **Place it** puts both down with one click, coupled. Click either of them and press **Change…** for another trailer, or none.
+- A trailer's choices stand in seven clear groups: Kind, Length and bed, Axles and steering, Front, Things, Load, Condition (and Paint).
+- Repaired: a vehicle put down after the project's first joint was made kept its wheels in the wrong place when its joints were taken off.
+
+### Cargo ships: containers, bulk, oil, gas, general cargo, inland (groundwork) (task 0890d)
+
+- Groundwork for the ships that are coming: seven **cargo ships**, drawn to be seen from close by. Not in the menus yet; the pages follow.
+- **Container ships** from 120 to 400 m: containers in stacks that hang together by owner and port, lashing bridges and rods, or empty. From 290 m the bridge stands forward and the funnel aft.
+- **Bulk carrier** and **general cargo ship**: hatch covers that are shut or open – rolled to the sides or folded up – with grain, coal or ore in the holds. The bulk carrier has cranes with a hook or a grab; they lift and turn, or are drawn at work.
+- **Tanker** and **gas ship**: pipes, valves and hose connections amidships, a walkway, a crane for the hoses, tanks under one long cover or as balls.
+- **Inland ship** from 38 to 135 m: a wheelhouse that goes down for bridges, a car on the roof with its crane, sliding covers, sand, containers or tank pipes; her lamps stand where the Rhine rules want them.
+- Any length in between: a longer ship gets more holds, plates, windows and containers, nothing is stretched. Every rope runs through the middle of its opening, and every crane can lift and turn without touching anything.
+- What a cargo ship carries counts in how she floats and rolls: with ore she is stiff and rolls quickly, with grain slowly, empty in between.
+
+### Stop now remembers the render server (task 0966)
+
+- **Render queue** – When a server is offline, testing another server or changing users keeps the stop waiting
+  for the original server and user.
+
+## 0.2.727 – 29 Dec 2026 – Moving water looks like water (0862c) · Milling checks the spindle’s travel through tool changes (0984b) · Safer 3D pages, STL folders and assembly instructions (0987a)
+
+### Moving water looks like water (task 0862c)
+
+- Water that moves round your parts (5 Scene & Render > Moving water) has a white edge where it breaks, small ripples that are drawn out where it runs fast, and much finer spray that streaks with motion blur.
+- A wheel or leg that goes through soil, sand or mud stirs it up: brown water that clears downstream.
+- A part that stood in the water stays dark and shiny up to there and dries slowly. "Mud and wet parts" under More switches both off.
+- An open pipe pile now holds the river up like a solid one.
+- The water meets rocks, wheels and overhangs where they really are: a wheel no longer lets the river through its dish, and the foam lies right at the stone.
+- "Show what the water sees" under More draws the shapes the water flows round over the 3D view.
+
+### Milling checks the spindle’s travel through tool changes (task 0984b)
+
+- **4 Motion > CNC machine** checks arc peaks, the trip to the changer and the extra height of a longer tool. Small overruns stay visible. A partial travel check says what it missed.
+- Build reads changed subroutines, keeps tool table sizes when comments repeat and handles a zero lift at the first pocket. Full circles work without an end point. Helices respect the third axis speed and inch settings keep rotary feeds in degrees.
+- **Milling > Chips** counts the material swept by the cutter rim along a ramp.
+
+### Safer 3D pages, STL folders and assembly instructions (task 0987a)
+
+- **Hide part names** also keeps part labels, custom group names and Film text out of the web page.
+- The web export leaves an unverified zip alone and tells you which file to send.
+- **One file per part** puts the STLs in a fresh folder each time and names it in the message.
+- The parts list in assembly instructions wraps long part numbers and carries them onto the next sheet when needed.
+
+## 0.2.726 – 29 Dec 2026 – Safe updates (0973) · Move selected to group counts each part once (0981) · Make toolpath checks the program before writing (0984a)
+
+### Safe updates (task 0973)
+
+- **An update that is stopped half-way** (the PC switched off, the program ended in the Task Manager) never leaves you without a working version. At the next start Fresing Render finds out by itself: when files are missing or damaged, it closes once, puts the whole old version back and opens again. Then press **Update now** again. **Install.bat** and the next update do the same first.
+- **Install.bat** works again after an update was cut off in the middle: Blender's own installer left a lock behind that made every later install fail.
+- Whether a version is whole is now judged by the content of every file, not by its size and time.
+- **Update now** waits for a model for 3D printing or a STEP file of library parts that is still being written.
+- With **Allow Online Access** switched off during an update, a redirect of the update address is not followed any more either.
+- The page for your IT department (**COMPANY-USE**) names the one case in which an update can come from another server: when your own update list says so.
+
+### Move selected to group counts each part once (task 0981)
+
+- **3 Looks** now reports the correct number of parts when you move a selection that includes both a subassembly and parts inside it to a group.
+
+### Make toolpath checks the program before writing (task 0984a)
+
+- **4 Motion > Milling** keeps rapid moves above the block, checks the selected holder and roughs across the full block. Entered speeds and feeds stay as entered. Project names can include brackets.
+- Each unsaved project gets its own program. Make asks before replacing another file. Playback and Save as… use the project's copy if the file differs.
+- Always check the program in the control's own simulation before machining.
+
 ## 0.2.725 – 29 Dec 2026 – A deep, narrow slot (task 0920)
 
 - New in **4 Motion > Live ground**: **Digs a narrow slot**, for a digging chain, a blade or a plain block. The walls stand straight and
