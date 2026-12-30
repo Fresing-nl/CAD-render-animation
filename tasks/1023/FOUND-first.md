@@ -43,3 +43,15 @@ At rest, all 15 findings checked against the pitch circles and directions. All 1
 - The straight lead leaves #216 drum 12.8° off tangent and reaches #234 roller 28.2° off tangent. The file uses fixed contact angles averaged over travel. The fleet angle across the drum is a different measurement. Ten falls are drawn as specified.
 
 **Control.** Lifted just the rope's dead end 80 mm, keeping the anchor in place. The checker reported 80 mm off anchor at (9.8341, 0.1184, 3.61).
+
+## Crane platform · claude/keen-cerf-d10wkl 682522201
+
+201.6 m, at rest. Reviewed the first 50 of 153 individually. 46 confirmed and four uncertain. The rest are outside this sample. See `boats/ship_parts/offshore_crane.py`, `semi_hull.py` and `semi_deck.py`.
+
+- #749 and #911 CRANE WIRE have eight ends 354 mm clear of the main boom braces at x = 38.990, y = ±28.536, ±28.992, ±33.232 and ±33.688, z = 75.044.
+- #986 CRANE STAY WIRE has four ends clear of the third boom at x = 66.469, y = 41.034, 41.178, 41.322 and 41.466, z = 86.458. Gaps of 238, 375, 322 and 201 mm. These could be simplified terminations. Counted all four as uncertain.
+- #46–48 UNDER PIPE stop in air beneath the deck at x = ±88.736, y = ±19.6, ±18.8, ±18.2 and ±17.7, z = 26.35. Sixteen ends, 220 mm to at least 350 mm clear.
+- #37 and #38 SUPPLY HOSE stop 130–168 mm clear. At z = 27.4 there are six at y = −45.65 near x = −30.8 and +89.2 and three at y = 45.65 near x = −86.6. Three more are at z = 37.65, y = −43.7, x = 87.898 to 88.538 within the sample.
+- #734 and #896 CRANE WIRE cross #755 and #917 CRANE STAY WIRE near (−84.871, −33.237, 99.055) and (−84.871, 28.987, 99.055), with 146 mm overlap. The same lines pass through frame beams #729 and #891 at x = −83.888, z = 94.284. Four on each crane, at y = −33.294, −32.421, −30.588, −29.715 and 28.930, 29.803, 31.636, 32.509.
+
+**Control.** Raised #371 LIFEBOAT STOCK 80 mm. The new unsupported part was reported at (45.037, 47.300, 40.700).
