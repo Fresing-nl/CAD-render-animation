@@ -151,7 +151,8 @@ shared wall goes, and which end of a fence has the way in. All three stand in DR
 house far away may show a gap (1018d).
 
 **Runs:** the branch's run before the owner's answer (52818283511) went through in full and was red in two lists this task had not filled in (what a project stores; which files hold colours): both
-filled in. The first `[full run]` (52833834420) never started, GitHub was short of machines; it was taken over by one with the two lists. **For 1018j - n:** take this branch once more before your own `[full run]`, or
+filled in. The first `[full run]` (52833834420) never started, GitHub was short of machines; it was taken over by one with the two lists. That one (52834831375) was green but for suite 45, which
+stopped at its 19 minutes twice with every test passed: `tests/test_train_frame.py` alone took 990 s (task 1027 cuts it up); only that piece was run again. **For 1018j - n:** take this branch once more before your own `[full run]`, or
 the same two are red with you.
 **Model:** Opus, effort High: right for the drawing; the pictures and the page needed less.
 
