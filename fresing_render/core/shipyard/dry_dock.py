@@ -49,6 +49,10 @@ def dry_dock(b, boat, s):
         b.add(S.handrail([(xg + .5, q * (yt + .35), .10), (xh - .3, q * (yt + .35), .10)], step=2.4), node="ground")
     b.add(S.on("DOCK FLOOR", "concrete", xg - .40 if s["gate"] == "flap" else xq, xg, -half - (1.45 if s["gate"] == "leaves" else .55), half + (1.45 if s["gate"] == "leaves" else .55), floor - 1.6, floor), S.on("DOCK FLOOR", "concrete", xg, xh, -half, half, floor - 1.6, floor), S.on("HEAD WALL", "concrete", xh, xh + 6, -out, out, floor - 1.6, 0.0), S.on("HEAD COPING", "precast", xh, xh + .7, -yt, yt, -.02, .10, .02), node=W)
     b.add(S.handrail([(xh + .35, -yt, .1), (xh + .35, yt, .1)], step=2.4), node="ground")
+    D.gutter(b, (xg + 1.2, -half + .8, floor + .004), (xg + 1.2, half - .8, floor + .004), W, .32)      # gratings one can lift lie over the gutters; they run to a sump
+    for q in (1, -1):
+        D.gutter(b, (xg + 1.7, q * (half - .5), floor + .004), (xh - .6, q * (half - .5), floor + .004), W, .32)
+    b.small("sump cover", lambda: [S.box("SUMP FRAME", "rust", (1.3, 1.3, .02), (0, 0, .008)), S.box("SUMP", "dark", (1.2, 1.2, .004), (0, 0, .019)), *(S.box("SUMP PLATE", "galvanised", (.58, 1.16, .012), (d * .30, 0, .027)) for d in (1, -1)), *(S.tube("SUMP GRIP", "rust", [(d * .30, e - .07, .03), (d * .30, e - .05, .055), (d * .30, e + .05, .055), (d * .30, e + .07, .03)], .006, 6) for d in (1, -1) for e in (.4, -.4))], (xg + 2.6, half - 1.5, floor), 0, W)
     for y in (-half + .5, half - .5):                                              # gutters along the floor
         b.add(S.on("GUTTER", "dark", xg + .5, xh - .5, y - .16, y + .16, floor, floor + .006), node=W)
     b.add([S.on("GUTTER", "dark", x - .16, x + .16, -half + .5, half - .5, floor, floor + .006) for x in (xg + 1.2,)], node=W)

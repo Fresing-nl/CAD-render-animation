@@ -15,7 +15,7 @@ from ..core.shipyard import looks
 from . import build
 from .lamps import _N
 
-VERSION = 2                         # of the materials: raise it when they change
+VERSION = 3                         # of the materials: raise it when they change
 WATER, GROWN, TAG = "fr_yard_water", "fr_yard_grown", "fr_yard"
 PAINTED = ("blue", "yellow", "red", "green", "grey", "white", "dock_wall", "dock_side", "orange")
 MURK = (.010, .034, .036)
@@ -124,7 +124,16 @@ def material(key: str):
     # the water: growth below its line, a wet band, dark and murky underneath
     w, grown = b.attr("OBJECT", WATER), b.attr("OBJECT", GROWN)
     rag = b.m("MULTIPLY", b.m("SUBTRACT", _noise(b, world, 1.3, 6.0, .7), .5), .9)
-    g = b.m("SUBTRACT", 1.0, b.step(b.m("ADD", b.m("SUBTRACT", z, grown), rag), -.12, .10))
+    line = _noise(b, b.v("MULTIPLY", world, (1.0, 1.0, .25)), .55, 5.0, .65)                 # its edge wanders by a hand or two and frays
+    over = b.m("SUBTRACT", z, grown)
+    edge = b.m("ADD", b.m("ADD", over, b.m("MULTIPLY", rag, .55)), b.m("MULTIPLY", b.m("SUBTRACT", line, .5), 1.1))
+    g = b.m("SUBTRACT", 1.0, b.step(edge, -.10, .10))
+    g = b.m("MULTIPLY", g, b.m("SUBTRACT", 1.0, b.m("MULTIPLY", b.step(_noise(b, world, 5.5, 5.0, .7), .54, .62), b.step(over, -.45, .10))), clamp=True)    # thin and patchy at its top
+    high = b.m("ADD", over, b.m("MULTIPLY", b.m("SUBTRACT", _noise(b, b.v("MULTIPLY", world, (1.0, 1.0, .3)), 1.1, 6.0, .7), .5), 1.5))
+    dries = b.m("MULTIPLY", b.m("SUBTRACT", 1.0, b.step(high, .55, .95)), b.m("SUBTRACT", 1.0, flat))    # above it the wall dries in dark patches
+    dries = b.m("MULTIPLY", dries, b.m("ADD", b.m("MULTIPLY", b.step(_noise(b, world, 2.2, 5.0, .65), .40, .60), .6), .35))
+    c = _mix(b, b.m("MULTIPLY", dries, .55), c, (.060, .056, .044) if key in ("concrete", "precast") else (.085, .050, .028))
+    r = _num(b, b.m("MULTIPLY", dries, .5), r, .45)
     slime = _mix(b, b.step(b.m("SUBTRACT", grown, z), .15, 1.5), (.050, .072, .022), (.046, .043, .026))
     slime = _mix(b, b.step(_noise(b, world, 38.0, 3.0, .6), .58, .66), slime, (.24, .23, .20))
     if key not in ("gel_white", "gel_navy", "antifoul", "antifoul_blue", "teak", "glass"):

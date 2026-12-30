@@ -91,7 +91,7 @@ def boat_ramp(b, boat, s):
     gauge = half * .86 if railed else half + .22
     gp = max(half + .12, boat.beam / 2 + .16)                                       # the guide poles
     side_ = gauge - .15 if railed else gauge * .84                                  # the cradle's long sides, inside its wheels
-    wide = max(3.4, round(2 * gauge + 1.6, 1), round(2 * gp + .9, 1))
+    wide = max(3.8, round(2 * gauge + 1.9, 1), round(2 * gp + 1.8, 1))                # room for a grated walk beside the run
     # her place at rest: the whole cradle above the water, near the top
     xs_ = C.spread(boat.x0 + .20 * boat.length - boat.mid, boat.x1 - .26 * boat.length - boat.mid, 3.0)
     x0 = -(boat.length / 2 + .8)                                                    # her middle, at rest at the top of the slope
@@ -156,6 +156,13 @@ def boat_ramp(b, boat, s):
             for z in np.arange(-.5, wet - boat.draught * .6, -.5):                   # figures on the wall: how deep it is there
                 x = z / math.tan(a)
                 b.add(D.text(f"{-(z - wet) if z < wet else 0:.1f}", .16, (x / math.cos(a) if abs(x) < down else x, wide / 2 - .16, .35), (0, -1, 0), mat="black"), node="ground") if x > -down + 2 and z < wet + .1 else None
+        zw = lambda x: x * math.tan(a)                                                  # noqa: E731  (the slope's height there)
+        xw0, xw1, yw = -.2, max((wet - .25) / math.tan(a), -down * math.cos(a) + 1.0), -wide / 2 + .10      # a grated walk beside the run, for who takes her lines
+        yw_ = -max(gp, half + .1, gauge + R) - .10
+        if yw_ - yw >= .30:
+            b.add(S.plate("RAMP WALK", "galvanised", [(xw1, zw(xw1) + .30), (xw0, zw(xw0) + .30), (xw0, zw(xw0) + .34), (xw1, zw(xw1) + .34)], S.SIDE, yw, yw_),
+                  [S.bar("WALK LEG", "galvanised", (x, y, zw(x) - .05), (x, y, zw(x) + .31), .05, .05) for x in np.linspace(xw1 + .3, xw0 - .3, max(3, round((xw0 - xw1) / 2))) for y in (yw + .05, yw_ - .05)],
+                  S.handrail([(xw1 + .1, yw + .04, zw(xw1 + .1) + .33), (xw0 - .1, yw + .04, zw(xw0 - .1) + .33)], mat="galvanised"), node="ground")
         b.small("ramp sign", lambda: D.sign(["SLIPWAY", f"MAX {math.ceil(w * 1.25)} t"], 1.0, .55, "blue", "white", 1.9), (.6, -wide / 2 - 1.1, 0), 0)
         b.person("OPERATOR", (xw + .3, 1.05 + r * 3, 0), 90, look=1)
         b.person("POINTING", (-1.6, wide / 2 + 1.0, 0), 200, look=3)

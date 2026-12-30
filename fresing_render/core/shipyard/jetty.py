@@ -182,6 +182,10 @@ def floating_lift(b, boat, s):
         b.add(out, node="lift")
         b.add([S.rod("GUIDE POST", "white", (x, q * (half + .02), zt), (x, q * (half + .02), zt + boat.draught + .95), .045, 12) for x in (-L * .42, L * .30)], node="lift")
     zc = wet + air - .16
+    if not S.light():                                                       # timber rails along her sides keep her in the middle as she comes in
+        for q in (1, -1):
+            zg = zt + max(.45, boat.draught * .5 + .30)
+            b.add(S.bar("GUIDE RAIL", "carpet", (-L * .42, q * (half - .03), zg), (L * .30, q * (half - .03), zg), .05, .14), [S.bar("RAIL KNEE", "galvanised", (x + .35, q * (half + .05), zt + .05), (x, q * (half + .05), zg - .18), .05, .05) for x in (-L * .42, L * .30 - .35)], node="lift")
     xs_ = np.linspace(-L * .34, L * .34, 2 if boat.weight < 5 else 3)
     for x in xs_:
         b.add(S.beam("CROSS BEAM", "galvanised", (x, -y, zc - .07), (x, y, zc - .07), .14, .10), [S.bar("BEAM HANGER", "galvanised", (x, q * (half - .02), zc - .14), (x, q * (half - .02), zt + .03), .08, .05, up=(1, 0, 0)) for q in (1, -1)], node="lift")

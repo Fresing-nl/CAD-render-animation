@@ -65,7 +65,13 @@ def bilge_blocks(b, boat, at, z0, step, lx, ly, node="body", mats=("precast", "o
         w = boat.flat(x)
         y = max(w * share, ly) if w > ly * 1.3 else .30 * boat.beam
         for s in sides:
-            n += stack(b, boat, at, x + at[0], K.y + s * y + at[1], z0, lx, ly, node, mats, name="BILGE BLOCK")
+            got = stack(b, boat, at, x + at[0], K.y + s * y + at[1], z0, lx, ly, node, mats, name="BILGE BLOCK")
+            n += got
+            if got and not S.light():                                             # it stands between two steel guides and is pulled in under her by a screw
+                b.put(b.piece(f"bilge slide {lx:.2f} {ly:.2f}", lambda: [*(S.bar("SLIDE GUIDE", "rust", (q * (lx / 2 + .06), -ly / 2 - .25, .05), (q * (lx / 2 + .06), ly / 2 + .95, .05), .06, .10) for q in (1, -1)),
+                                                                         S.box("SCREW PLATE", "rust", (lx + .24, .05, .26), (0, ly / 2 + .93, .13)), S.box("SCREW GUSSET", "rust", (.03, .20, .16), (.16, ly / 2 + 1.03, .08)), S.box("SCREW GUSSET", "rust", (.03, .20, .16), (-.16, ly / 2 + 1.03, .08)),
+                                                                         S.rod("PULL SCREW", "steel", (0, ly / 2 - .02, .15), (0, ly / 2 + 1.10, .15), .022, 10), S.box("SCREW NUT", "steel", (.08, .05, .08), (0, ly / 2 + .98, .15), .01), S.rod("SCREW BAR", "steel", (-.18, ly / 2 + 1.08, .15), (.18, ly / 2 + 1.08, .15), .012, 8)]),
+                      (x + at[0], K.y + s * y + at[1], z0), 0 if s > 0 else 180, node)
     return n
 
 
@@ -103,7 +109,7 @@ def stand(b, boat, at, x, side, z0, node="body", mat="blue", spread_=.0):
     k = min(.52, max(.30, high * .34))
     feet = [head * (1, 1, 0) + (math.cos(a) * k, side * math.sin(a) * k, z0) for a in (math.pi / 2, math.pi * 7 / 6, math.pi * 11 / 6)]
     b.add([S.rod("STAND LEG", mat, head + (0, 0, .05), f + (0, 0, .02), .021, 10) for f in feet], [S.rod("STAND TIE", mat, (feet[i] + head) / 2, (feet[i - 1] + head) / 2, .010, 6) for i in range(3)],
-          S.rod("CHAIN TIE", mat, feet[1] + (head - feet[1]) * (.30 / max(.31, head[2] - z0)), feet[2] + (head - feet[2]) * (.30 / max(.31, head[2] - z0)), .012, 8), [S.box("STAND FOOT", mat, (.11, .11, .012), f + (0, 0, .006)) for f in feet], S.rod("STAND SLEEVE", mat, head - (0, 0, .10), head + (0, 0, .10), .058, 14), node=node)
+          S.rod("STAND SCREW", "steel", head + (0, 0, .02), head + (0, 0, .13), .021, 12) if not S.light() else [], S.rod("CHAIN TIE", mat, feet[1] + (head - feet[1]) * (.30 / max(.31, head[2] - z0)), feet[2] + (head - feet[2]) * (.30 / max(.31, head[2] - z0)), .012, 8), [S.box("STAND FOOT", mat, (.11, .11, .012), f + (0, 0, .006)) for f in feet], S.rod("STAND SLEEVE", mat, head - (0, 0, .10), head + (0, 0, .10), .058, 14), node=node)
     t = .30 / max(.31, head[2] - z0)
     return float(x), float((feet[1] + (head - feet[1]) * t)[1])
 

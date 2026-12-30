@@ -287,7 +287,7 @@ def loose(f):
 def clutter(b, spots, node="ground"):
     """A handful of a yard's loose things at ``spots`` = [(what, x, y, turn[, z])]."""
     make = {"lifebuoy": lifebuoy, "fire": extinguisher, "power": outlet, "bottles": bottles, "welder": welder, "timber": pallet, "wire": lambda: pallet("wire"), "skip": bin_, "trestle": trestle, "barrier": barrier, "mast": mast,
-            "rope": lambda: coil(.55, .035, 5), "hose": lambda: coil(.5, .03, 5, "black"), "tower": tower, "weeds": lambda: weeds(1), "weeds2": lambda: weeds(2, 40, .9), "puddle": lambda: puddle(.8, 1), "puddle2": lambda: puddle(1.7, 5), "oil": lambda: puddle(.45, 9, "oil")}
+            "standpipe": standpipe, "rope": lambda: coil(.55, .035, 5), "hose": lambda: coil(.5, .03, 5, "black"), "tower": tower, "weeds": lambda: weeds(1), "weeds2": lambda: weeds(2, 40, .9), "puddle": lambda: puddle(.8, 1), "puddle2": lambda: puddle(1.7, 5), "oil": lambda: puddle(.45, 9, "oil")}
     for what, x, y, turn, *z in spots:
         b.small(what, make[what], (x, y, z[0] if z else 0), turn, node)
 
@@ -305,7 +305,7 @@ def workplace(b, x0, x1, y, side, node="ground", z=0.0, every=13.0, high=0.0, se
         put = lambda *spots: clutter(b, [(w, x + dx, y - side * dy, t, z) for w, dx, dy, t in spots], node)      # noqa: E731, B023
         who = lambda pose, dx, dy, t, o="WORKSHOP", k=0: people and b.person(pose, (x + dx, y - side * dy, z), t, node, o, k)     # noqa: E731, B023
         if g == 0:
-            put(("power", 0, 1.2, f + 180), ("welder", 2.2, .4, f + 200), ("puddle", -3, .3, 20), ("weeds", 4, 1.5, 0))
+            put(("power", 0, 1.2, f + 180), ("standpipe", -1.2, 1.5, f + 180), ("welder", 2.2, .4, f + 200), ("puddle", -3, .3, 20), ("weeds", 4, 1.5, 0))
             who("KNEELING", 1.2, -1.0, f, k=i % 4)
             b.small("welding screen", lambda: barrier(1.8), (x + 3.6, y + side * .5, z), f, node)
         elif g == 1:
@@ -331,6 +331,23 @@ def pedestal():
     """A jetty's own pillar: light, sockets, a tap with its hose."""
     return [S.rbox("PEDESTAL", "white", (.20, .24, .92), (0, 0, .46), .03, 2), S.box("PEDESTAL LAMP", "lamp", (.17, .21, .10), (0, 0, .97), .02), S.rbox("PEDESTAL CAP", "blue", (.22, .26, .05), (0, 0, 1.04), .02, 1),
             *(S.box("SOCKET LID", "blue", (.03, .08, .09), (-.11, y, .68), .01) for y in (-.055, .055)), S.tube("TAP", "chrome", [(-.10, 0, .42), (-.17, 0, .42), (-.18, 0, .37)], .012, 8), *(p.moved(t=(-.10, -.45, 0)) for p in coil(.18, .011, 6, "green"))]
+
+
+def standpipe():
+    """A water post on a plinth: valve, coupling, a hose laid ready."""
+    return [S.box("POST PLINTH", "precast", (.5, .5, .10), (0, 0, .05), .02), S.rod("STANDPIPE", "blue", (0, 0, .08), (0, 0, .85), .05, 16), S.disc("PIPE CAP", "blue", (0, 0, .87), .065, .05, "z", 18), S.rod("OUTLET", "chrome", (0, 0, .62), (-.20, 0, .62), .032, 14),
+            S.disc("COUPLING", "alu", (-.21, 0, .62), .052, .05, "x", 14), S.rod("VALVE STEM", "steel", (0, 0, .74), (.14, 0, .74), .012, 8), S.tube("VALVE WHEEL", "red", [(.14, .075 * math.cos(a), .74 + .075 * math.sin(a)) for a in np.arange(16) * math.pi / 8], .010, 7, closed=True), *S.hexes("PLINTH BOLT", [(x, y, .10) for x in (-.17, .17) for y in (-.17, .17)], r=.014)]
+
+
+def shore_reel():
+    """Shore power for a ship: a big reel of black feeder on a steel frame, its switch box beside it; the cable leaves to −x."""
+    R = .75
+    out = [*(S.bar("REEL SKID", "yellow", (-1.0, q * .55, .08), (1.0, q * .55, .08), .12, .16) for q in (1, -1)), *(S.bar("REEL CROSS", "yellow", (x, -.55, .08), (x, .55, .08), .10, .12) for x in (-.9, .9))]
+    out += [S.bar("REEL LEG", "yellow", (d * .55, q * .55, .15), (0, q * .55, R + .30), .08, .08) for d in (1, -1) for q in (1, -1)] + [S.disc("REEL SHAFT", "steel", (0, 0, R + .28), .05, 1.26, "y", 16)]
+    out += [S.disc("REEL FLANGE", "galvanised", (0, q * .36, R + .28), R, .02, "y", 40) for q in (1, -1)] + [S.disc("REEL CORE", "galvanised", (0, 0, R + .28), .34, .70, "y", 28)]
+    out += [S.tube("FEEDER", "black", [(.56 * math.cos(a), -.30 + i * .075, R + .28 + .56 * math.sin(a)) for a in np.arange(24) * math.pi / 12], .037, 6, closed=True) for i in range(9)] + [S.disc("FEEDER TURNS", "black", (0, 0, R + .28), .55, .67, "y", 30)]
+    return out + [S.rbox("SWITCH BOX", "grey", (.40, .34, .8), (.95, .78, .50), .02, 1), S.box("BOX FOOT", "yellow", (.34, .30, .10), (.95, .72, .06)), S.box("SWITCH", "red", (.10, .03, .14), (.95, .96, .62), .01), S.box("BOX LABEL", "amber", (.2, .004, .12), (.95, .953, .36)),
+                  S.tube("FEEDER END", "black", [(-.10, .30, R - .27), (-.55, .33, .16), (-1.1, .34, .04), (-2.0, .32, .038), (-3.1, .30, .08), (-3.75, .30, .08)], .037, 8, spline=4)]
 
 
 def hatch_grate(l=1.2, w=.5):

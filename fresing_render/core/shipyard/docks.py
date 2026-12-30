@@ -55,10 +55,10 @@ def ship_lift(b, boat, s):
     lay = [(a, e) for a, e in zip(lay, lay[1:]) if e - a > .7]
     n = max(1, round(L / 2.4))
     for a, e in lay:                                                               # timber decks between the rails
-        q = b.piece(f"lift deck {e - a:.2f}", lambda a=a, e=e: [S.box("DECK PLANK", "old_timber", (.29, e - a, .09), ((i + .5) * .30 * L / n / 2.4 - L / n / 2, 0, -.05)) for i in range(1 if S.light() else 8)] if not S.light()
-                    else S.box("DECK", "old_timber", (L / n, e - a, .09), (0, 0, -.05)))
+        q = [b.piece(f"lift deck {e - a:.2f} {v_}", lambda a=a, e=e, v_=v_: [S.box("DECK PLANK", "timber" if (i * 5 + 3 * v_) % 11 == 0 else "old_timber", (.29, e - a, .09), ((i + .5) * .30 * L / n / 2.4 - L / n / 2, 0, -.05)) for i in range(1 if S.light() else 8)] if not S.light()
+                    else S.box("DECK", "old_timber", (L / n, e - a, .09), (0, 0, -.05))) for v_ in range(1 if S.light() else 4)]
         for i in range(n):
-            b.put(q, (mid - L / 2 + (i + .5) * L / n, (a + e) / 2, 0), 0, "platform")
+            b.put(q[(i * 7 + int(a * 3)) % len(q)], (mid - L / 2 + (i + .5) * L / n, (a + e) / 2, 0), 0, "platform")
     for g in gauge:
         b.add(S.on("RAIL BEAM", "dock_side", mid - L / 2, mid + L / 2, g - .30, g + .30, -.20, .0), node="platform")
         S.rails(b, (mid - L / 2, g, 0), (mid + L / 2 - .17, g, 0), zr, "platform")
@@ -374,6 +374,13 @@ def floating_dock(b, boat, s):
             for x in () if path else np.arange(-L / 2 + 8, L / 2 - 6, 13):
                 b.small("dock vent", lambda: [S.tube("VENT", "yellow", [(0, 0, 0), (0, 0, .7), (0, .11, .86), (0, .25, .80), (0, .27, .66)], .055, 12, spline=4)], (x, q * (B / 2 - .75), top + .02), 0, W_)
         b.person("POINTING", (L * .22, -(inside / 2 + ww * .5), top + .02), 90, W_, look=1)
+        if b.ground:                                                                # power from the shore: slack enough for her lowest place
+            xp, ys, yw = -L * .20, -(B / 2 + 6), -(B / 2 + (PATH if s["crane"] == "both" else 0.0))
+            b.small("shore reel", D.shore_reel, (xp - .3, ys - 3.4, 0), -90)
+            b.add(S.box("CABLE SADDLE", "galvanised", (.36, .9, .06), (xp, ys - .10, .05), .02), node="ground")
+            b.small("shore box", lambda: [S.box("SHORE BOX", "grey", (.7, .10, .8), (0, -.05, -.62), .02), S.box("BOX DOOR", "white", (.6, .02, .7), (0, -.11, -.62), .01), S.box("SWITCH", "red", (.10, .04, .16), (.15, -.13, -.5), .01), S.rod("CABLE GLAND", "steel", (0, -.06, -1.10), (0, -.06, -1.0), .05, 12)], (xp, yw, top), 0, W_)
+            a_, e_ = (xp, ys + .35, .08), (xp, yw - .06, top - 1.10)
+            b.rope("shore feeder", a_, e_, "", W_, .037, "black", long=max(math.dist(a_, e_), math.dist(a_, (e_[0], e_[1], e_[2] - sunk - free))) + 1.2)
         b.person("STANDING", (-L * .40, inside / 2 + ww + (PATH * .5 if s["crane"] in ("one", "both") else -.8), top + .02), -90, W_, "OFFSHORE", 2)
     b.control("sink", "Sinks", -(sunk + free), 0.0, 0.0, "m", .0008)
     if b.ground:
