@@ -152,7 +152,8 @@ class Layout:
 
     def facts(self, **more) -> dict:
         return {"length": self.length, "beam": self.beam, "depth": self.depth, "draught": self.draught, "name": str(self.sp.get("name", "")), "port": str(self.sp.get("port", "")), "side": 0, "gap": 0.0,
-                "eye": (), "bed": self.length, "wide": self.beam, "place": "", "tall": 0.0, "roof": 0.0, "up": 0.0, "behind": 0, **more}
+                "eye": (), "bed": self.length, "wide": self.beam, "place": "", "tall": 0.0, "roof": 0.0, "up": 0.0, "behind": 0,
+                "cuts": getattr(getattr(self, "form", None), "cuts", ()), **more}
 
     def own(self, role: str, m, facts: dict) -> dict:
         """The module's own choices: chosen, as the type usually has them, or worked out."""

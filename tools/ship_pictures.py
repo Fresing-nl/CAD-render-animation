@@ -110,6 +110,28 @@ def sand_shots(s, lay):
     }
 
 
+def cutter_shots(s, lay):
+    """The same for a dredger with a cutter: low, short, all of it on her deck. ``k`` = her size, 1 for a hull of 50 m."""
+    L, a, b, w, k = lay.length, lay.form.stern, lay.form.bow, lay.beam / 2, (lay.length / 50) ** .75
+    p, z = lay.form.plan, lay.areas["main"].z
+    tip, h = p.ladder - p.slot, lay.home
+    m = (a - .06 * L + b + tip) / 2                                     # the middle of all of it, ladder and spuds too
+    T = tip + L
+    hx, hz = (h.at[0] + h.v.long / 2, h.at[2] + h.module.size(h.v)[2]) if h else (0, 8 * k)
+    y0 = p.head + z
+    return {
+        "bow": ((b + tip + .42 * T, .60 * T, 2.2 + 2.6 * k), (m + .06 * T, 0, .30 * y0), 50, "day"), "side": ((m, -1.55 * T, 3 + 3 * k), (m, 0, .42 * y0), 52, "day"), "stern": ((a - .48 * T, .46 * T, 3 + 3.5 * k), (m - .10 * T, 0, .36 * y0), 48, "day"),
+        "above": ((b + .20 * T, -.62 * T, .52 * T), (m, 0, 0), 46, "day"), "top": ((m - .01, 0, 1.9 * T), (m, 0, 0), 60, "day"), "aft_above": ((a - .30 * T, .42 * T, .36 * T), (m - .06 * T, 0, 0), 44, "day"),
+        "head": ((b + tip + 5.5 * k, 7.5 * k, z + 3.0 * k), (b + tip - 2.4 * k, 0, .6), 42, "day"), "frame": ((b + 12 * k, -(w + 9 * k), z + 4 * k), (b - 2 * k, 0, z + .42 * p.head), 32, "day"),
+        "winches": ((p.back + 7 * k, w + 5 * k, z + 6.5 * k), (p.back - 3 * k, 0, z + .8 * k), 34, "day"), "house": ((hx + 13 * k, w + 11 * k, hz + 1.2 * k), (hx - 3 * k, 0, hz - 3.4 * k), 42, "day"),
+        "bridge": ((hx + 6.5 * k, 4.8 * k, hz - .3), (hx - 2 * k, -.2, hz - 1.6), 34, "day"), "pumps": ((hx - 4 * k, w + 15 * k, hz + 3 * k), (hx - 13 * k, 0, z + 1.2 * k), 36, "day"), "pumps_low": ((hx - 5 * k, -(w + 9 * k), z + 4 * k), (hx - 13 * k, 0, z + 1.4 * k), 30, "day"),
+        "spuds": ((a - 9 * k, w + 9 * k, z + 5.5 * k), (a + 3 * k, 0, z + 1.8 * k), 32, "day"), "deck": ((p.back - 1.0, -(w - .5), z + 1.7), (b, .2 * w, z + 1.6 * k), 22, "day"),
+        "dry_bow": ((b + tip + .30 * T, .42 * T, 1.8 - s.deep), (m + .10 * T, 0, .16 * y0), 42, "dry"), "dig": ((m + .10 * T, -1.30 * T, -.30 * p.dig), (m + .06 * T, 0, -.22 * p.dig), 42, "dry"),
+        "grey": ((b + tip + .40 * T, .56 * T, .22 * T), (m + .05 * T, 0, .20 * y0), 48, "grey"), "grey_side": ((m, -1.55 * T, 3 + 3 * k), (m, 0, .42 * y0), 52, "grey"), "grey_aft": ((a - .40 * T, -.42 * T, .24 * T), (m - .08 * T, 0, .20 * y0), 48, "grey"),
+        "dusk": ((b + tip + .30 * T, -.52 * T, 5 + 3 * k), (m + .04 * T, 0, .30 * y0), 48, "dusk"),
+    }
+
+
 def inland_shots(s, lay):
     """The same for a ship on a river: small, low, her house aft."""
     L, a, b, w = s.length, lay.form.stern, lay.form.bow, lay.beam / 2
@@ -474,7 +496,7 @@ def render(a):
     if lay.clashes:
         raise SystemExit(str(lay.clashes))
     s = lay.size()
-    todo = (car_shots if hasattr(lay.hull_put.v, "side_ramp") else sand_shots if lay.hull_put.module.id == "dredger" else inland_shots if lay.hull_module.id == "river" else cargo_shots if lay.hull_module.id == "cargo" else shots)(s, lay)
+    todo = (cutter_shots if lay.hull_module.id == "pontoon" else car_shots if hasattr(lay.hull_put.v, "side_ramp") else sand_shots if lay.hull_put.module.id == "dredger" else inland_shots if lay.hull_module.id == "river" else cargo_shots if lay.hull_module.id == "cargo" else shots)(s, lay)
     if a.cam:
         q = json.loads(a.cam)
         q = {a.name or "fit": q} if "at" in q else q                   # one camera, or several by name: {"left": {"at": …, "aim": …, "lens": …, "look": "dusk"}, …}

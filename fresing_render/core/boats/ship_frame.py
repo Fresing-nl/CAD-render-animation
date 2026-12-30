@@ -39,7 +39,8 @@ FACTS = {
     "place": "house: aft, fore, middle or side", "tall": "how high above the water it stands", "side": "1 to port, -1 to starboard, 0 in the middle",
     "eye": "load: (x, height) of the bridge windows and x of her bow, from where the load stands: what must stay in sight; () = no bridge", "gap": "crane: metres to the next thing its boom would meet",
     "spots": "drive: (x, y, z, radius, height of the hull over it) of each", "stern": "x of her stern", "roof": "thing on the house: how wide the roof is", "up": "how high the house is",
-    "behind": "house and funnel: 1 when the funnel stands right behind the house"}
+    "behind": "house and funnel: 1 when the funnel stands right behind the house",
+    "cuts": "the openings in a working pontoon and what goes by them (``ship_pontoon.Plan``); () = her hull has none"}
 
 
 # --------------------------------------------------------------------------------------------- what a module says
