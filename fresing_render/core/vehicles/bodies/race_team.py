@@ -111,7 +111,7 @@ def office_(b, v, holes, full, s):
         a, e = SLIDE[0] + .06, m - .22
         R.desk(b, a, e, y, f, node, (a + .58,))
         b.shares.setdefault(node, 1.0 if k else 0.0)
-    R.seat(b, a + .58, -s * (y - .55 + k), f, turn=90 * s)
+    R.seat(b, a + .58, -s * (y - .82 + k), f, turn=90 * s)
     with b.only(s):
         g = [q for q in holes["left" if s > 0 else "right"] if q[0] < m]
         free = max((q[1] for q in g if q[2] < FLOOR + .3), default=GEN) + .10
@@ -154,7 +154,8 @@ def shop(b, v, holes, full, s, zu, rest):
     with b.only(-s):
         R.trunking(b, w0, end, z=z + .60, wall=b.h - R.IN)
         R.outlets(b, np.arange(w0 + 2.7, end - .1, .7), z + .20)
-        R.extinguisher(b, b.L - .34, FLOOR + .50)
+        if b.v.close:
+            R.extinguisher(b, b.L - .20, FLOOR + .50)
     R.lamps(b, 2, .95, (m + .1, b.L - .3), z=(rest if full else zu) - C.THICK - .014, first=2)
     d0 = m + .08
     C.inner_deck(b, d0, b.L - .22, zu, 1.0 if full else 0.0, far=rest - zu)

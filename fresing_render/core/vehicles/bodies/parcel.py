@@ -32,8 +32,8 @@ def make(v):
 
 def shelves(b, v, a, e, deep, n, s):
     """A rack along the wall: posts, sheets with a raised edge that lean to the wall, folded up or down, parcels on them."""
-    y, top = b.h - R.IN, b.top - .22
-    m = max(1, round((e - a) / 1.15))
+    y, top = b.h - R.IN, b.top - (.30 if v.rear == "roller" else .22)
+    m = max(1, round((e - a) / 1.05))
     w = (e - a) / m
     pitch = (top - FLOOR - .08) / n
     if not b.near:
@@ -49,19 +49,35 @@ def shelves(b, v, a, e, deep, n, s):
         b.box("SHELF EDGE", "yellow_hose" if v.edge == "yellow" else "alu", (a, e), (y - deep - .006, y - deep + .008), (z - .028, z + .030), .003, both=True)
         if v.cargo == "none":
             continue
-        at, i = a + .05, j * 5 + (0 if s > 0 else 3)
-        while at < e - .34:
-            long, d, h = SIZES[(i * 5 + j) % 6]
-            if not b.v.close:
-                long = min(1.1, e - .04 - at)
-            if at + long > e - .03:
-                break
-            d, h = min(d, deep - .06), min(h * (1.15 if i % 3 else .9), pitch - .07)
-            mat = "plate_white" if i % 4 == 1 else "carton" if i % 4 != 3 else "grey"
-            b.box("PARCELS", mat, (at, at + long), (y - deep + .03, y - deep + .03 + d), (z - .001, z + h), 0, both=True, seg=0)
-            if b.v.close:
-                b.box("PARCEL LABEL", "plate_white" if mat != "plate_white" else "grey", (at + .04, at + .15), (y - deep + .0285, y - deep + .032), (z + h * .35, z + h * .8), 0, both=True, seg=0)
-            at, i = at + long + (.03 if b.v.close else .10), i + 1
+        for k in range(m):
+            at, end, i = a + w * k + .022, a + w * (k + 1) - .022, j * 5 + k * 4 + (0 if s > 0 else 3)
+            while True:
+                kind = (i * 5 + j * 2) % 8
+                long, d, h = SIZES[(i * 5 + j) % 6]
+                if kind == 6:                                                # a tote full of mailers
+                    long, d, h = .38, .30, .20
+                if not b.v.close:
+                    long = end - at - .03
+                if at + long > end or long < .05:
+                    break
+                d, h = min(d, deep - .07), min(h * (1.15 if i % 3 else .9), pitch - .075)
+                y0 = y - deep + .030 + .010 * (i % 3)
+                if kind == 6 and b.v.close:
+                    b.box("TOTE", "case_blue", (at, at + long), (y0, y0 + d), (z, z + .18), .010, both=True)
+                    b.box("TOTE", "case_blue", (at - .008, at + long + .008), (y0 - .008, y0 + d + .008), (z + .160, z + .185), .004, both=True)
+                    b.box("TOTE", "dark", (at + .13, at + .25), (y0 - .0095, y0 - .007), (z + .115, z + .145), 0, both=True, seg=0)
+                    for q in range(6):
+                        b.box("MAILER", ("plate_white", "yellow_hose", "case_grey")[(q + i) % 3], (at + .03 + .055 * q, at + .070 + .055 * q), (y0 + .03, y0 + d - .03), (z + .10, z + .215 + .012 * (q % 3)), .004, both=True)
+                    at, i = at + long + .025, i + 1
+                    continue
+                mat = "plate_white" if i % 4 == 1 else "carton" if i % 4 != 3 else "grey"
+                b.box("PARCELS", mat, (at, at + long), (y0, y0 + d), (z, z + h), 0, both=True, seg=0)
+                if b.v.close:
+                    b.box("PARCEL LABEL", "plate_white" if mat != "plate_white" else "grey", (at + .03, at + min(.15, long - .03)), (y0 - .0015, y0 + .002), (z + h * .35, z + h * .80), 0, both=True, seg=0)
+                    b.box("PARCEL TAPE", "carton" if mat != "carton" else "tape", (at + long / 2 - .024, at + long / 2 + .024), (y0 - .0008, y0 + d), (z + h - .05, z + h + .0008), 0, both=True, seg=0) if mat != "grey" else None
+                    if h < pitch * .45 and long > .28:                       # a small one on it
+                        b.box("PARCELS", "carton" if mat != "carton" else "plate_white", (at + .03, at + .03 + long * .6), (y0 + .03, y0 + d * .8), (z + h, z + h + .09), 0, both=True, seg=0)
+                at, i = at + long + (.025 if b.v.close else .10), i + 1
 
 
 def walls(v, lay):

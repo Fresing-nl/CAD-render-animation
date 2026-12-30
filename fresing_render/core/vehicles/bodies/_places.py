@@ -184,7 +184,7 @@ def spans(a, e, holes, z0, z1, m=.06) -> list:
     for h0, h1, q0, q1 in sorted(holes):
         if q0 - m < z1 and z0 < q1 + m:
             if h0 - m > at:
-                out.append((at, h0 - m))
+                out.append((at, min(e, h0 - m)))
             at = max(at, h1 + m)
     return [(x, y) for x, y in [*out, (at, e)] if y - x > .03]
 

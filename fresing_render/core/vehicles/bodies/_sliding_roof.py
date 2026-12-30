@@ -16,7 +16,7 @@ PITCH = .62                              # … and how far the bows stand apart 
 
 def bows(L, share, to, a=.10, pitch=PITCH) -> list:
     """Where the bows stand, metres behind the front wall, opened by ``share``: [(place, how full the cloth hangs behind it: 0 tight … 1 gathered), …]."""
-    e = L - .11
+    e = L - .17
     n = max(4, round((e - a) / pitch))
     shut = np.linspace(a, e, n + 1)
     if share <= 0:
@@ -38,7 +38,7 @@ def bows(L, share, to, a=.10, pitch=PITCH) -> list:
 
 def packed(L, to) -> float:
     """Metres the gathered roof takes."""
-    return FOLD * max(4, round((L - .21) / PITCH))
+    return FOLD * max(4, round((L - .27) / PITCH))
 
 
 def folds(b, name, line, places, high=.17, node="body", inner=True) -> None:
@@ -80,17 +80,19 @@ def roof(b, share, to, up=0.0, node="body") -> None:
     f = H.Face(b, node)
     for k, (d, _full) in enumerate(P):
         b.box("ROOF BOW", "alu", (d - .016, d + .016), (-w, w), (t - .066, t - .030), .004, node=node)
-        f.box("ROOF CARRIAGE", "bar_cast" if b.v.close else "galv", (d - .034, d + .034), (w - .018, w + .010), (t - .078, t - .030), .004)
+        f.box("ROOF CARRIAGE", "bar_cast" if b.v.close else "galv", (d - .034, d + .034), (w - .030, w - .014), (t - .106, t - .034), .003)
         if b.v.close:                                                        # a roller each side of the rail's web
             for s in (-1, 1):
-                f.rod("ROOF ROLLER", "black", [(d + s * .022, w + .000, t - .086), (d + s * .022, w + .020, t - .086)], .012, 12)
+                f.rod("ROOF ROLLER", "black", [(d + s * .021, w - .016, t - .092), (d + s * .021, w + .018, t - .092)], .012, 12)
 
 
 def rails(b, up=0.0) -> None:
     """The rail the bows run in, on the cant rail's inner side."""
     w, t = b.w / 2 - .075, b.top + up
-    b.run("ROOF RUNNER", "alu", [(w + .050, t - .118), (w + .050, t - .040), (w + .040, t - .040), (w + .040, t - .074), (w - .012, t - .074), (w - .012, t - .082), (w + .024, t - .082), (w + .024, t - .100), (w - .012, t - .100), (w - .012, t - .118)] if b.v.close else
-          [(w + .050, t - .118), (w + .050, t - .040), (w + .040, t - .074), (w - .012, t - .074), (w - .012, t - .118)], .055, b.L - .108, both=True)
+    b.run("ROOF RUNNER", "alu", [(w + .050, t - .124), (w + .050, t - .046), (w + .040, t - .046), (w + .040, t - .070), (w - .012, t - .070), (w - .012, t - .078), (w + .024, t - .078), (w + .024, t - .106), (w - .012, t - .106), (w - .012, t - .124)]
+          if b.v.close else [(w + .050, t - .124), (w + .050, t - .046), (w + .040, t - .070), (w - .012, t - .070), (w - .012, t - .124)], .055, b.L - .108, both=True)
+    for d in (.058, b.L - .111) if b.v.close else ():                        # end stops
+        b.box("RUNNER STOP", "black", (d - .006, d + .006), (w - .010, w + .022), (t - .105, t - .079), 0, both=True, seg=0)
 
 
 def struts(b, up, node="roof_up") -> None:
@@ -98,8 +100,8 @@ def struts(b, up, node="roof_up") -> None:
     if not b.near or up <= 0:
         return
     for d in (.115, b.L - .150):
-        b.rod("LIFT RAM", "chrome", [(d, b.h - .060, b.top - .17), (d, b.h - .060, b.top + up - .06)], .020, 14, both=True)
-        b.box("LIFT RAM", "black", (d - .032, d + .032), (b.h - .092, b.h - .028), (b.top - .24, b.top - .14), .006, both=True)
+        b.rod("LIFT RAM", "chrome", [(d, b.h - .135, b.top - .17), (d, b.h - .135, b.top + up - .068)], .020, 14, both=True)
+        b.box("LIFT RAM", "black", (d - .032, d + .032), (b.h - .167, b.h - .103), (b.top - .24, b.top - .14), .006, both=True)
 
 
 # --------------------------------------------------------------------------------------------- sides and roof in one
@@ -113,12 +115,12 @@ def hoop_line(b, low, r=.24, n=6) -> list:
     return out
 
 
-def cover(b, share, to, low=.055) -> None:
+def cover(b, share, to, low=FLOOR + .085) -> None:
     """The whole cover: hoops on carriages that run along the bed's edge, cloth over them down to the rail; the first and the last hoop have a stiff frame and latches."""
-    half = hoop_line(b, low, n=b.v.pick(7, 4, 3))
+    half = hoop_line(b, FLOOR + .004, n=b.v.pick(7, 4, 3))
     line = [*half, *[(-y, z, -p, q) for y, z, p, q in half[-2::-1]]]
-    e, a = b.L - .03, .03
-    P = bows(e + .11, share, to, a)
+    e, a = b.L - .03, .168
+    P = bows(e + .17, share, to, a)
     folds(b, "SLIDING COVER", line, P, -.13 if share > .12 else .0)          # (gathered it folds inwards: no wider than the truck)
     if not b.near:
         return
@@ -142,7 +144,7 @@ def cover(b, share, to, low=.055) -> None:
             f.box("COVER LATCH", "black", (d - .020, d + .020), (b.h - .030, b.h + .010), (low + .10, low + .28), .006)
             if b.v.close:
                 f.heads([(d, b.h + .010, low + q) for q in (.13, .25)], .006)
-    f.along("COVER RAIL", "alu", [(b.h - .046, low - .046), (b.h - .002, low - .046), (b.h - .002, low - .030), (b.h - .046, low - .030)], .03, b.L - .03)
+    f.along("COVER RAIL", "alu", [(b.h - .046, low - .046), (b.h - .002, low - .046), (b.h - .002, low - .030), (b.h - .046, low - .030)], .127, b.L - .03)
 
 
 def end_wall(b, d, mat="tarp") -> None:

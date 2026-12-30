@@ -3,6 +3,7 @@ Without horses. Sizes: ``tasks/0893/REF-closed-more.md``."""
 from __future__ import annotations
 
 import math
+from types import SimpleNamespace
 from dataclasses import replace
 
 import numpy as np
@@ -78,14 +79,23 @@ def side_ramp(b, hole, down):
         for d in (a + .09, e - .09):
             b.box("RAMP CATCH", "galv", (d - .025, d + .025), (y - .002, y + .020), (z1 - .16, z1 - .04), .006, both=True, node=node)
     long, drop = z1 - z0, b.v.frame_z + z0
-    lean = math.asin(min(.9, (drop - .03) / long))
+    lean = livestock.slope(drop, long)
     b.hinge(node, (a, y + .012, z0), "x", -90 - math.degrees(lean), 1.0 if down else 0.0)
+    m = (a + e) / 2
+    livestock.toe(b, lambda d0, d1, z_0, z_1, name, mat, w, c=0.0: b.box(name, mat, (m + w[0], m + w[1]), (y + .006 - d1, y + .006 - d0), (z_0, z_1), c, both=True, node="side_toe_l", seg=1 if c else 0), (e - a) / 2 - .11, z1 - .02)
+    b.hinge("side_toe_l", (a, y + .006 - .078, z1 - .017), "x", -180, 1.0 if down else 0.0)
+    b.doors["side_toe_r"] = replace(b.doors["side_toe_r"], on="side_ramp_r")
     if down and b.near:
         co, si = math.cos(lean), math.sin(lean)
         at = lambda u, w: (y + .02 + u * co + w * si, z0 - u * si + w * co)                                         # noqa: E731
         for d in (a + .03, e - .03):
             for w in (.45, .90):
                 b.rod("RAMP GATE", "galv", [(d, *at(.10, w)), (d, *at(long - .35, w))], .017, 8, both=True)
+            p, q, k = at(.12, .06), at(long - .37, .06), .42
+            b.run("RAMP PANEL", "alu", [p, q, (q[0] + k * si, q[1] + k * co), (p[0] + k * si, p[1] + k * co)], d - .003, d + .003, both=True)
+            foot, w = at(long - .16, -.03), d + (.16 if d < m else -.16)
+            b.box("RAMP FOOT", "galv", (w - .022, w + .022), (foot[0] - .022, foot[0] + .022), (R.road(b) + .010, foot[1] - .012), .003, both=True)
+            b.box("RAMP FOOT", "galv", (w - .06, w + .06), (foot[0] - .06, foot[0] + .06), (R.road(b) + .001, R.road(b) + .012), .002, both=True)
             for u in (.10, long / 2 - .13, long - .35):
                 b.rod("RAMP GATE", "galv", [(d, *at(u, -.02)), (d, *at(u, .90))], .017, 8, both=True)
 
@@ -119,6 +129,10 @@ def stalls(b, v, c, side):
                 m = d + STALL * .55
                 b.rod("TIE RING", "stainless", [(m, -y - .012, FLOOR + 1.28), (m, -y + .035, FLOOR + 1.28), (m + .03, -y + .035, FLOOR + 1.23), (m, -y + .02, FLOOR + 1.19)], .006, 6)
                 b.box("MANGER", "black", (m - .22, m + .22), (-y - .002, -y + .24), (FLOOR + .85, FLOOR + 1.08), .05)
+        if b.near and k < n and b.v.close:                                   # a halter on its hook by each stall, a net with hay
+            m = d + STALL * .20
+            b.rod("HALTER", ("case_red", "case_blue", "case_green")[k % 3], [(m, -y + .020, FLOOR + 1.70), (m - .05, -y + .022, FLOOR + 1.52), (m - .02, -y + .026, FLOOR + 1.36), (m + .03, -y + .026, FLOOR + 1.36), (m + .06, -y + .022, FLOOR + 1.52), (m + .01, -y + .020, FLOOR + 1.70)], .009, 6, spline=4)
+            b.rod("HALTER", "galv", [(m, -y - .002, FLOOR + 1.70), (m, -y + .045, FLOOR + 1.70), (m, -y + .055, FLOOR + 1.73)], .005, 6)
     if v.floor == "straw":
         b.box("STRAW", "wood", (first - .05, b.L - .14), (-y, y), (FLOOR + .002, FLOOR + .050), 0, seg=0)
 
@@ -131,9 +145,9 @@ def living(b, v, holes, c):
         R.sofa(b, .12, c - .10, .58)
     with b.only(-1):
         if c - .08 - e > .55:
-            R.cupboards(b, e, c - .06, FLOOR + .06, FLOOR + .86, .50)
-            R.bench_top(b, e, c - .05, FLOOR + .90, .54)
-            R.sink(b, (e + c) / 2, FLOOR + .90, deep=.54)
+            R.counter(b, e, c - .06, FLOOR + .06, FLOOR + .90, .54, "wood", "plate_white", sinks=((e + c) / 2,))
+            b.box("PLINTH", "dark", (e, c - .06), (b.h - R.IN - .44, b.h - R.IN), (FLOOR - .001, FLOOR + .061), 0, both=True, seg=0) if b.near else None
+            R.cupboards(b, e, c - .06, b.top - .62, b.top - .15, .34, "wood")
     if c > 1.9:
         R.table(b, .50, 1.40, .02, .55)
     R.lamps(b, 1, .50, (.20, c - .15))
@@ -179,5 +193,5 @@ FIELDS = (Number("horses", "Stalls", 1, 6, 1, ""), Field("cabin", "Cabin for the
           Number("cabin_long", "Cabin, length", 1.4, 3.6, .1, "m", True, MORE), Field("floor", "Floor", (Option("rubber", "Rubber", 1), Option("straw", "With straw", 0)), group=MORE))
 MODULE = Body("horse_box", "Horse box", make, version=1, weight=0, fields=FIELDS, length=(4.8, 9.6, .05, 7.0), wants=wants, high=lambda v: SUB + high(v) + S.tops(v), width=lambda v: W, floor_at=FLOOR, bearing=bearing,
               gives=("closed",), mass=lambda v: 1.2 + .30 * v.bed, asks=("bed", "frame_z"), usual=LAMPS, standing=lambda v: v.open != "closed",
-              reach=lambda v: 2.20 * math.cos(math.asin(min(.95, (v.frame_z + FLOOR - .018) / 2.20))) + .12 if v.open != "closed" and v.ramp_at == "rear" else 0.0,
+              reach=lambda v: livestock.reach(SimpleNamespace(ramp=2.20, height=high(v), frame_z=v.frame_z)) if v.open != "closed" and v.ramp_at == "rear" else 0.0,
               check=check, walls=walls, stands=stands, fitted=True, says=lambda v: {"horses": horses(v, v.bed), "cabin_long": 2.4})

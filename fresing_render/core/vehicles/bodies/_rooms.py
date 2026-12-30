@@ -112,7 +112,7 @@ def cupboards(b, d0, d1, z0, z1, deep, mat="grey", rows=1, kind="doors", wall=No
         a, e = d0 + w * k + .006, d0 + w * (k + 1) - .006
         if kind == "drawers" and not b.v.close:                              # further off one sees the bays and the lines between the drawers
             b.box("CUPBOARD DOOR", "case_blue", (a, e), (f - .016, f + .001), (z0 + .006, z1 - .006), 0, both=True, seg=0)
-            for q in part[1:-1]:
+            for q in part[2:-2]:
                 b.box("CUPBOARD GRIP", "alu", (a + .04, e - .04), (f - .024, f - .015), (z0 + (z1 - z0) * q - .040, z0 + (z1 - z0) * q - .022), 0, both=True, seg=0)
             continue
         for q in range(len(part) - 1) if b.v.close else ():
@@ -173,7 +173,7 @@ def tools(b, d0, d1, z0, z1, wall=None):
     f, k = H.Face(b), 0
     if b.v.close:
         f.heads([(d, y - .014, z) for d in np.arange(d0 + .05, d1 - .03, .06) for z in np.arange(z0 + .05, z1 - .03, .10)], .005, "dark", "dot", out="in")
-    for d in np.arange(d0 + .09, d1 - .06, .085 if b.v.close else .45):
+    for d in np.arange(d0 + .09, d1 - .06, .085 if b.v.close else .80):
         long = .30 - .16 * ((k % 6) / 6)
         t = z1 - .06
         if k % 6 == 5:                                                       # a hammer
@@ -196,7 +196,7 @@ def wheel(b, name, d, y, z, r=.33, w=.24, rim="rim", axis="y", node="body"):
     kw = {"node": node}
     b.rod(name, "rubber", ends(w / 2), r, n, **kw)
     if b.near:
-        b.rod(name + " RIM", rim, ends(w / 2 + .006), r * .66, min(n, 20) if b.v.close else 6, **kw)
+        b.rod(name + " RIM", rim, ends(w / 2 + .006), r * .66, min(n, 20) if b.v.close else 4, **kw)
         if b.v.close:
             b.rod(name + " RIM", "black", ends(w / 2 + .010), r * .16, 10, **kw)
 
@@ -214,7 +214,8 @@ def tyre_rack(b, d0, d1, z0, rows=2, r=.33, wall=None):
         z = z0 + q * (2 * r + .10)
         for w in (r - .19, r + .19):                                          # two tubes the tyres sit in
             b.rod("TYRE RACK", "alu", [(d0, y - w, z + r + .035 - SEAT), (d1, y - w, z + r + .035 - SEAT)], .018, 10 if b.v.close else 4, both=True)
-        b.box("TYRE STRAP", "tape", (d0 + .02, d1 - .02), (y - 2 * r - .003, y - 2 * r + .001), (z + r + .02, z + r + .055), 0, both=True, seg=0)
+        if b.v.close:
+            b.box("TYRE STRAP", "tape", (d0 + .02, d1 - .02), (y - 2 * r - .003, y - 2 * r + .001), (z + r + .02, z + r + .055), 0, both=True, seg=0)
         for d in (d0 + .010, d1 - .010) if b.v.close else ():
             b.rod("TYRE STRAP EYE", "steel", [(d, y - 2 * r + .02, z + r + .0375), (d, y - 2 * r - .010, z + r + .0375)], .014, 10, both=True)
         for s in b.sides:
@@ -255,9 +256,13 @@ def desk(b, d0, d1, y, f, node="body", screens=()):
     for d in (d0 + .05, d1 - .05):
         for w in (y - .58, y - .06):
             b.box("DESK", "alu", (d - .020, d + .020), (w - .020, w + .020), (f, f + .712), .003, **put)
-        b.box("DESK", "alu", (d - .015, d + .015), (y - .561, y - .079), (f + .655, f + .700), 0, seg=0, **put)
+        if b.v.close:
+            b.box("DESK", "alu", (d - .015, d + .015), (y - .561, y - .079), (f + .655, f + .700), 0, seg=0, **put)
     if d1 - d0 > 1.1:                                                        # drawers under one end
-        b.box("DESK DRAWERS", "plate_white", (d1 - .50, d1 - .09), (y - .55, y - .08), (f + .05, f + .58), .004, **put)
+        b.box("DESK DRAWERS", "plate_white", (d1 - .50, d1 - .09), (y - .55, y - .08), (f + (.05 if b.v.close else -.012), f + (.58 if b.v.close else .712)), .004, **put)
+        for d in (d1 - .46, d1 - .13) if b.v.close else ():
+            for w in (y - .51, y - .12):
+                b.box("DRAWER CASTOR", "black", (d - .02, d + .02), (w - .02, w + .02), (f, f + .051), 0, seg=0, **put)
         for q in range(3) if b.v.close else ():
             b.box("DESK DRAWERS", "grey", (d1 - .47, d1 - .12), (y - .556, y - .549), (f + .075 + .165 * q, f + .215 + .165 * q), .002, **put)
             b.box("DESK DRAWERS", "alu", (d1 - .36, d1 - .23), (y - .566, y - .555), (f + .175 + .165 * q, f + .187 + .165 * q), .002, **put)
@@ -267,6 +272,8 @@ def desk(b, d0, d1, y, f, node="body", screens=()):
         b.box("SCREEN FACE", "gloss", (d - .278, d + .278), (y - .2025, y - .199), (t + .135, t + .448), 0, seg=0, **put)
         b.box("SCREEN FOOT", "black", (d - .11, d + .11), (y - .27, y - .10), (t - .001, t + .012), .004, **put)
         b.box("SCREEN FOOT", "black", (d - .022, d + .022), (y - .173, y - .155), (t + .010, t + .30), .003, **put)
+        if not b.v.close:
+            continue
         b.box("KEYBOARD", "dark", (d - .21, d + .21), (y - .50, y - .37), (t - .001, t + .018), .004, **put)
         if b.v.close:
             b.box("KEYBOARD", "grey", (d - .200, d + .200), (y - .490, y - .380), (t + .017, t + .0205), .001, **put)
@@ -280,14 +287,17 @@ def desk(b, d0, d1, y, f, node="body", screens=()):
                 b.box("PAPERS", "plate_white", (d - .64, d - .44), (y - .34, y - .06), (t + .008, t + .030), 0, seg=0, **put)
 
 
-def blind(b, d0, d1, z1, long, wall=None):
+def blind(b, d0, d1, z1, long, wall=None, z0=None):
     """A blind of slats before a window, drawn up most of the way."""
     y = b.h - IN if wall is None else wall
     if not b.near:
         return
+    long = min(long, z1 - z0 - .06) if z0 is not None else long
     b.box("BLIND", "plate_white", (d0, d1), (y - .050, y - .004), (z1, z1 + .045), .004, both=True)
     for z in np.arange(z1 - .018, z1 - long, -.022 if b.v.close else -.066):
         b.box("BLIND", "plate_white", (d0 + .010, d1 - .010), (y - .040, y - .016), (z - .0022, z + .0022), 0, both=True, seg=0)
+    for d in (d0 + .10, d1 - .10):
+        b.box("BLIND", "plate_white", (d - .004, d + .004), (y - .0415, y - .0385), (z1 - long - .002, z1 + .002), 0, both=True, seg=0)
     b.box("BLIND", "alu", (d0 + .008, d1 - .008), (y - .040, y - .014), (z1 - long - .018, z1 - long), .003, both=True)
 
 
@@ -360,9 +370,9 @@ def extinguisher(b, d, z=FLOOR + .55, wall=None):
     y = b.h - IN if wall is None else wall
     if not b.near:
         return
-    c, n = y - .085, b.v.pick(18, 8, 4)
+    c, n = y - .085, b.v.pick(18, 6, 4)
     b.rod("EXTINGUISHER", "red_hose", [(d, c, z), (d, c, z + .40), (d, c, z + .46)], (.0725, .0725, .028), n, both=True)
-    b.rod("EXTINGUISHER", "black", [(d, c, z + .455), (d, c, z + .51)], .020, b.v.pick(10, 5, 3), both=True)
+    b.rod("EXTINGUISHER", "black", [(d, c, z + .455), (d, c, z + .51)], .020, b.v.pick(10, 3, 3), both=True)
     if b.v.close:
         b.box("EXTINGUISHER", "black", (d - .015, d + .080), (c - .012, c + .012), (z + .505, z + .522), .004, both=True)
         b.rod("EXTINGUISHER", "black", [(d - .015, c, z + .49), (d - .080, c, z + .46), (d - .085, c, z + .34), (d - .083, c, z + .10)], .009, 8, both=True)
@@ -451,11 +461,11 @@ def stair(b, d0, d1, z=FLOOR, out=None, rail=True, y=None, low=None):
         o = [(y, top - .10), (y, top - .02), (y + land, top - .02), (e, low + rise - .02), (e, low), (e - .10, low), (y + land - .04, top - .14)]
         f.b.put(plate("STAIR SIDE", "alu", o, FRONT, -d - .014, -d + .014), both=True)
         for q, h in ((y + .03, top), (y + land, top)):
-            b.rod("STAIR POST", "alu", [(d, q, h - .08), (d, q, h + .92)], .019, b.v.pick(10, 6, 3), both=True) if rail else None
+            b.rod("STAIR POST", "alu", [(d, q, h - .08), (d, q, h + .92)], .019, b.v.pick(10, 4, 3), both=True) if rail else None
         if rail:
-            b.rod("STAIR POST", "alu", [(d, e - .10, low + rise * .6), (d, e - .10, low + rise + .92)], .019, b.v.pick(10, 6, 3), both=True)
-            b.rod("STAIR RAIL", "alu", [(d, y + .03, top + .92), (d, y + land, top + .92), (d, e - .10, low + rise + .92)], .021, b.v.pick(12, 6, 3), both=True)
-            b.rod("STAIR RAIL", "alu", [(d, y + .03, top + .46), (d, y + land, top + .46), (d, e - .10, low + rise + .46)], .013, b.v.pick(8, 5, 3), both=True)
+            b.rod("STAIR POST", "alu", [(d, e - .10, low + rise * .6), (d, e - .10, low + rise + .92)], .019, b.v.pick(10, 4, 3), both=True)
+            b.rod("STAIR RAIL", "alu", [(d, y + .03, top + .92), (d, y + land, top + .92), (d, e - .10, low + rise + .92)], .021, b.v.pick(12, 4, 3), both=True)
+            not b.v.close or b.rod("STAIR RAIL", "alu", [(d, y + .03, top + .46), (d, y + land, top + .46), (d, e - .10, low + rise + .46)], .013, b.v.pick(8, 3, 3), both=True)
     b.box("STAIR HOOK", "galv", (d0 + .05, d1 - .05), (y - .022, y + .02), (top - .06, top - .035), .003, both=True)
 
 

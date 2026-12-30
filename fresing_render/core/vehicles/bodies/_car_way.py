@@ -72,14 +72,14 @@ def rear(b, v, is_open: bool, at="floor", up=0.0):
         f, g = H.Face(b, node, rear=True), H.Face(b, "way_tip", rear=True)
         for y in (-y1 + .012, y1 - .052):
             b.box("WAY EDGE", "alu", (L - .060, L + .002), (y, y + .040), (z0 + .004, hi), .005, **put)
-        for z in np.arange(z0 + .16, hi - t - .05, .16 if b.v.close else .32):   # the grip
+        for z in np.arange(z0 + .16, hi - t - .05, .16 if b.v.close else .64):   # the grip
             b.box("WAY GRIP", "alu", (L - .060, L - .053), (-y1 + .08, y1 - .08), (z, z + .014), .002, **put)
-        for z in np.arange(hi - t + .10, hi - .05, .16 if b.v.close else .32):   # (the tip's upper face looks at the plate while it is folded)
+        for z in np.arange(hi - t + .10, hi - .05, .16 if b.v.close else .64):   # (the tip's upper face looks at the plate while it is folded)
             b.box("WAY GRIP", "alu", (L - .063, L - .057), (-y1 + .10, y1 - .10), (z, z + .014), .002, **tip)
         for y in (-.80, 0, .80):
             b.box("TIP RIB", "alu", (L - .116, L - .096), (y - .03, y + .03), (hi - t + .06, hi - .05), .004, **tip)
             b.rod("WAY HINGE", "steel", [(L - .054, y - .12, hi - .004), (L - .054, y + .12, hi - .004)], .012, b.v.pick(10, 4, 4), **tip)
-            b.rod("WAY HINGE", "steel", [(L + HINGE, y - .12, z0 - .002), (L + HINGE, y + .12, z0 - .002)], .012, b.v.pick(10, 4, 4), node="way_lift" if lift else "body")
+            b.rod("WAY HINGE", "steel", [(L + HINGE, y - .12, z0 - .002), (L + HINGE, y + .12, z0 - .002)], .021, b.v.pick(10, 4, 4), node="way_lift" if lift else "body")
         for q in np.linspace(z0 + .35, hi - .30, 4):                          # stiffeners outside
             b.box("WAY RIB", "body", (L - .008, L + .006), (-y1 + .012, y1 - .012), (q - .030, q + .030), .004, zone=2, **put)
         f.box("WAY CATCH", "galv", (y1 - .13, y1 - .07), (L - .008, L + .020), (hi - .17, hi - .05), .006)
@@ -112,14 +112,14 @@ def rear(b, v, is_open: bool, at="floor", up=0.0):
             on = dict(both=True, node="way_lift")
             b.box("LIFT SHOE", "dark", (d0 + .012, d0 + .088), (h - .066, h - .012), (z0 + .10, z0 + .46), .004, **on)
             b.box("LIFT ARM", "steel", (d0 + .034, d0 + .066), (y1 - .008, h - .060), (z0 - .035, z0 + .46), .004, **on)
-            b.rod("LIFT PIN", "steel", [(L + HINGE, y1 - .060, z0), (L + HINGE, h - .062, z0)], .016, b.v.pick(12, 6, 4), **on)
+            b.rod("LIFT PIN", "steel", [(L + HINGE, y1 - .060, z0), (L + HINGE, h - .062, z0)], .016, b.v.pick(12, 3, 3), **on)
             up_ = to if is_open and at not in ("floor", "ramp") and (at == "road" or up) else 0.0
             b.box("LIFT CHAIN", "steel", (d0 + .042, d0 + .058), (h - .050, h - .030), (z0 + .455 + up_, b.top - .16), 0, both=True, seg=0)
             b.box("LIFT HEAD", "chassis", (d0 - .001, d0 + .104), (h - .074, h + .002), (b.top - .165, b.top - .114), .006, both=True)
             b.box("LIFT GUIDE FOOT", "chassis", (d0 - .001, d0 + .104), (h - .082, h + .002), (low - .006, low + .020), .004, both=True)
             b.box("GUIDE BRACKET", "chassis", (b.L - .10, d0 + .001), (h - .070, h - .004), (z0 - .30, z0 - .175), .004, both=True)
             b.box("LIFT SWITCH", "black", (b.L - .60, b.L - .51), (b.h - R.IN - .05, b.h - R.IN + .002), (FLOOR + 1.1, FLOOR + 1.28), .008)
-            for k, m in enumerate(("mark_green", "yellow_hose", "red_hose")):
+            for k, m in enumerate(("mark_green", "yellow_hose", "red_hose")) if b.v.close else ():
                 b.rod("LIFT SWITCH", m, [(b.L - .555, b.h - R.IN - .062, FLOOR + 1.14 + .05 * k), (b.L - .555, b.h - R.IN - .048, FLOOR + 1.14 + .05 * k)], .013, 10)
     elif b.near:                                                             # springs that take its weight
         for s in (1, -1):

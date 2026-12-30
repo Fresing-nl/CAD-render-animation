@@ -107,7 +107,7 @@ def leaves(b, v, a, e, z0, m, z1):
         f.ring("STAGE SEAL", "rubber", a - .002, e + .002, z0 - .002, z1 + .002, .007, y - .030, y + .007, .01, n)
         for d in np.linspace(a + .30, e - .30, max(3, round((e - a) / 1.4))):
             for z in (z0 - .010, z1 + .008):
-                b.rod("STAGE HINGE", "steel", [(d - .08, y + .008, z), (d + .08, y + .008, z)], .012, b.v.pick(10, 6, 3), both=True)
+                b.rod("STAGE HINGE", "steel", [(d - .08, y + .008, z), (d + .08, y + .008, z)], .012, b.v.pick(10, 3, 3), both=True)
         for d in (a + .35, e - .35):
             b.box("STAGE CATCH", "galv", (d - .04, d + .04), (y, y + .014), (m - .06, m + .06), .004, both=True, node=lower)
     over, under, tipped = shares(v)
@@ -150,19 +150,19 @@ def stage_legs(b, a, e, rows, under, leaf):
             b.box("STAGE LEG", "galv", (d - .075, d + .075), (q - .075, q + .075), (top - .008, top), 0, both=True, seg=0)
             b.box("STAGE LEG", "galv", (d - .030, d + .030), (q - .030, q + .030), (m - .06, top - .007), .004, both=True)
             b.box("STAGE LEG", "alu", (d - .024, d + .024), (q - .024, q + .024), (low + .085, m + .10), .003, both=True)
-            b.rod("LEG SCREW", "steel", [(d, q, low + .014), (d, q, low + .12)], .014, b.v.pick(12, 6, 3), both=True)
-            b.rod("LEG PLATE", "galv", [(d, q, low + .001), (d, q, low + .016)], .070, b.v.pick(20, 10, 5), both=True)
-            b.rod("LEG PIN", "red_hose", [(d, q - .042, m - .02), (d, q + .042, m - .02)], .008, b.v.pick(8, 5, 3), both=True)
+            b.rod("LEG SCREW", "steel", [(d, q, low + .014), (d, q, low + .12)], .014, b.v.pick(12, 3, 3), both=True)
+            b.rod("LEG PLATE", "galv", [(d, q, low + .001), (d, q, low + .016)], .070, b.v.pick(20, 6, 4), both=True)
+            b.rod("LEG PIN", "red_hose", [(d, q - .042, m - .02), (d, q + .042, m - .02)], .008, 8, both=True) if b.v.close else None
         for k, (p, w) in enumerate(zip(ds, ds[1:])):                         # a brace from the head of one leg to the foot of the next, clamped to both
             u, o = (top - .10, low + .22) if k % 2 == 0 else (low + .22, top - .10)
-            b.rod("LEG BRACE", "galv", [(p, q - .048, u), (w, q - .048, o)], .0175, b.v.pick(10, 5, 3), both=True)
-            for d, z in ((p, u), (w, o)):
+            b.rod("LEG BRACE", "galv", [(p, q - .048, u), (w, q - .048, o)], .0175, b.v.pick(10, 3, 3), both=True)
+            for d, z in ((p, u), (w, o)) if b.v.close else ():
                 b.box("BRACE CLAMP", "black", (d - .034, d + .034), (q - .062, q - .022), (z - .030, z + .030), .004, both=True)
 
 
 def drape(b, d0, d1, y, z0, z1, deep=.030, across=False):
     """Heavy black cloth hanging in folds from a bar; ``across`` = d and y change places."""
-    n = max(4, round(abs(d1 - d0) / (.040 if b.v.close else .16)))
+    n = max(4, round(abs(d1 - d0) / (.040 if b.v.close else .30)))
     u = np.linspace(d0, d1, n + 1)
     w = y + deep * .5 * np.sin(np.arange(n + 1) * (math.pi / 2)) * (1 + .25 * np.sin(np.arange(n + 1) * 1.7))
     o = [*zip(u, w - .002), *zip(u[::-1], w[::-1] + .002)]
@@ -200,10 +200,10 @@ def show(b, v, a, e, z0, m, z1, out):
     if v.lights == "yes":
         for k, d in enumerate(np.linspace(a + .55, e - .55, max(3, round((e - a) / .8)))):
             b.rod("STAGE LAMP", "black", [(d, edge[0] + .12, under - .10), (d, edge[0] + .10, under - .25)], .010, b.v.pick(6, 4, 3), both=True)
-            b.rod("STAGE LAMP", "black", [(d, edge[0] + .11, under - .24), (d, edge[0] - .10, under - .36)], (.060, .095), b.v.pick(18, 9, 4), both=True)
-            b.rod("STAGE LAMP LENS", ("white_lamp", "lens_red", "lens_amber")[k % 3], [(d, edge[0] - .098, under - .359), (d, edge[0] - .108, under - .365)], .086, b.v.pick(18, 9, 4), both=True)
-    for d in np.linspace(a + .40, e - .40, 4):                                # clamped under the roof
-        b.rod("TRUSS CLAMP", "steel", [(d, edge[0], under + .10), (d, edge[0], under + .235)], .012, b.v.pick(8, 4, 3), both=True)
+            b.rod("STAGE LAMP", "black", [(d, edge[0] + .11, under - .24), (d, edge[0] - .10, under - .36)], (.060, .095), b.v.pick(18, 6, 4), both=True)
+            b.rod("STAGE LAMP LENS", ("white_lamp", "lens_red", "lens_amber")[k % 3], [(d, edge[0] - .098, under - .359), (d, edge[0] - .108, under - .365)], .086, b.v.pick(18, 6, 4), both=True)
+    for d in np.linspace(a + .40, e - .40, 4) if b.v.close else ():                                # clamped under the roof
+        b.rod("TRUSS CLAMP", "steel", [(d, edge[0], under + .16), (d, edge[0], under + .275)], .012, b.v.pick(8, 4, 3), both=True)
     for d in (a + .16, e - .16):                                             # the props of the roof
         b.rod("ROOF PROP", "alu", [(d, edge[0], t + .004), (d, edge[0], under + .02)], .028, 12, both=True)
         b.box("ROOF PROP", "galv", (d - .09, d + .09), (edge[0] - .09, edge[0] + .09), (t, t + .012), .003, both=True)
@@ -218,8 +218,9 @@ def show(b, v, a, e, z0, m, z1, out):
     for d in (a + (e - a) * .36, a + (e - a) * .62):                         # monitors that look at the player, a microphone before each
         q = min(far - .35, y + 1.15)
         o = [(q, t), (q + .36, t), (q + .36, t + .10), (q + .12, t + .34), (q, t + .26)]
+        o = [(q + (.36 - (u - q)), z) for u, z in o][::-1]                   # its face to the player
         b.run("MONITOR", "black", o, d - .29, d + .29, both=True)
-        b.run("MONITOR GRILLE", "dark", [(q + .345, t + .120), (q + .350, t + .125), (q + .130, t + .345), (q + .125, t + .340)] if 0 else [(q + .012, t + .275), (q + .112, t + .342), (q + .108, t + .348), (q + .008, t + .281)], d - .26, d + .26, both=True)
+        b.run("MONITOR GRILLE", "dark", [(q + .0186, t + .1214), (q + .2186, t + .3214), (q + .2130, t + .3270), (q + .0130, t + .1270)], d - .26, d + .26, both=True)
         w = q - .55
         b.rod("MICROPHONE STAND", "black", [(d, w, t), (d, w, t + .018)], .125, b.v.pick(20, 9, 4), both=True)
         b.rod("MICROPHONE STAND", "black", [(d, w, t + .015), (d, w, t + 1.42)], .010, b.v.pick(8, 5, 3), both=True)
@@ -237,22 +238,22 @@ def show(b, v, a, e, z0, m, z1, out):
     if v.rail == "yes":                                                      # rails at both ends of the floor
         for d in (a + .05, e - .05):
             for q in np.linspace(y + .12, far, 3):
-                b.rod("STAGE RAIL", "black", [(d, q, t), (d, q, t + 1.08)], .019, b.v.pick(10, 6, 3), both=True)
+                b.rod("STAGE RAIL", "black", [(d, q, t), (d, q, t + 1.08)], .019, b.v.pick(10, 3, 3), both=True)
             for h in (.55, 1.08):
-                b.rod("STAGE RAIL", "black", [(d, y + .12, t + h), (d, far, t + h)], .019, b.v.pick(10, 6, 3), both=True)
+                b.rod("STAGE RAIL", "black", [(d, y + .12, t + h), (d, far, t + h)], .019, b.v.pick(10, 3, 3), both=True)
 
 
 def truss(b, d0, d1, y, z, wide=.24):
     """A square truss along the stage."""
     k = wide / 2
     for q, h in ((-k, -k), (k, -k), (-k, k), (k, k)):
-        b.rod("TRUSS", "alu", [(d0, y + q, z + h), (d1, y + q, z + h)], .025, b.v.pick(10, 5, 3), both=True)
+        b.rod("TRUSS", "alu", [(d0, y + q, z + h), (d1, y + q, z + h)], .025, b.v.pick(10, 4, 3), both=True)
     n = max(4, round((d1 - d0) / (.42 if b.v.close else .9)))
     at = np.linspace(d0 + .03, d1 - .03, n + 1)
     for i, (p, q) in enumerate(zip(at, at[1:])):
         w = 1 if i % 2 else -1
         for o in ([(p, y - k * w, z - k), (q, y + k * w, z - k)], [(p, y - k, z - k * w), (q, y - k, z + k * w)], [(p, y + k, z - k * w), (q, y + k, z + k * w)]):
-            b.rod("TRUSS", "alu", o, .010, b.v.pick(6, 4, 3), both=True)
+            b.rod("TRUSS", "alu", o, .010, b.v.pick(6, 3, 3), both=True)
 
 
 def walls(v, lay):

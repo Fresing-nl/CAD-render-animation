@@ -178,7 +178,7 @@ def platform(b, v, up):
             for d in (a + .06, (a + e) / 2, e - .06):
                 b.rod("BRIDGE RAIL", "yellow_hose", [(d, s * (y - .01), z + .021), (d, s * (y - .89), z + .021)], .017, r, **put)
     for s in (1, -1):                                                        # the wires' drums at the head of the front posts
-        b.box("WIRE HOUSING", "galv", (-.075, -.004), (s * (w + .040) - .035, s * (w + .040) + .035), (z + 1.76, z + 1.90), .008)
+        b.box("WIRE HOUSING", "galv", (-.075, .002), (s * (w + .040) - .035, s * (w + .040) + .035), (z + 1.76, z + 1.90), .008)
 
 
 def restraint(b, a, e, y):
@@ -204,12 +204,12 @@ def trolley(b, d, y, half, k):
         return
     b.box("TROLLEY CATCH", ("red_hose", "mark_green", "red_hose")[k % 3], (d + .12, d + .20), (f - .018, f - .006), (FLOOR + .990, FLOOR + 1.015), .003, both=True)
     b.box("TROLLEY CARD", "plate_white" if k % 4 else "yellow_hose", (d + .09, d + .23), (f - .0105, f - .007), (FLOOR + .80, FLOOR + .90), 0, both=True, seg=0)
-    b.box("TROLLEY PEDAL", "red_hose", (d + .06, d + .13), (f - .030, f + .010), (FLOOR + .105, FLOOR + .120), .003, both=True)
-    b.box("TROLLEY PEDAL", "mark_green", (d + .19, d + .26), (f - .030, f + .010), (FLOOR + .105, FLOOR + .120), .003, both=True)
+    b.box("TROLLEY PEDAL", "red_hose", (d + .06, d + .13), (f - .030, f + .010), (FLOOR + .105, FLOOR + .120), 0, both=True, seg=0)
+    b.box("TROLLEY PEDAL", "mark_green", (d + .19, d + .26), (f - .030, f + .010), (FLOOR + .105, FLOOR + .120), 0, both=True, seg=0)
     for q in (d + .055, d + .267):
         for u in (f + .075, y - .095):
-            b.rod("TROLLEY WHEEL", "rubber", [(q - .012, u, FLOOR + .050), (q + .012, u, FLOOR + .050)], .050, 12, both=True)
-            b.box("TROLLEY WHEEL", "steel", (q - .016, q + .016), (u - .016, u + .016), (FLOOR + .046, FLOOR + .127), .002, both=True)
+            b.rod("TROLLEY WHEEL", "rubber", [(q - .012, u, FLOOR + .050), (q + .012, u, FLOOR + .050)], .050, 10, both=True)
+            b.box("TROLLEY WHEEL", "steel", (q - .016, q + .016), (u - .016, u + .016), (FLOOR + .046, FLOOR + .127), 0, both=True, seg=0)
 
 
 def inside(b, v, holes):
@@ -243,8 +243,6 @@ def wants(own) -> float:
 
 
 def check(v, lay):
-    if v.open == "all" and v.bridge == "yes" and not bridge_down(v, raised(v)):
-        yield f"The platform comes down only above the cab: with this cab the box must be lifted {bridge_clears(v):.2f} m, it is {raised(v):.2f} m up. Lift it further, or leave the platform off", ("body_up", "body_bridge", "roof", "cab")
     if v.up is not None and v.open != "closed" and v.up > most(v) + 1e-6:
         yield f"The scissors of a body of {lay.bed:.2f} m lift {most(v):.2f} m at most, {v.up:.2f} m are asked for", ("body_length", "body_up", "wheelbase")
 

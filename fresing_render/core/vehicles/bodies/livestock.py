@@ -71,19 +71,29 @@ def make(v):
                 for s in (.38, .68) if b.v.close else (.52,):
                     b.rod("WINDOW BAR", "stainless", [(p + .09, h - .03, lo + (hi - lo) * s), (q - .09, h - .03, lo + (hi - lo) * s)], .010, 6 if b.v.close else 4, both=True)
         if k:
-            b.box("DECK", "alu", (.06, e), (-h + .05, h - .05), (z - .05, z), .004)
+            b.box("DECK", "alu", (a if v.closed_front else .06, b.L - .130), (-h + .043, h - .043), (z - .05, z), .004)
             b.box("DECK EDGE", "alu", (a, e), (h - .012, h + .004), (z - .055, z + .012), .005, both=True)
     if v.look == "planks" and b.near:
         for d in posts[1:-1]:
             b.box("SIDE POST", "alu", (d - .032, d + .032), (h - .012, h + .001), (.212, z1), .005, both=True)
             b.rivets([(d + s, h + .001, z) for z in np.arange(.30, z1 - .05, .15) for s in (-.02, .02)], .005)
     if b.near:                                                               # gates inside, seen through the openings
-        for d in np.linspace(a, e, (max(2, round(b.L / 2.4)) - 1 if v.gates is None else int(v.gates)) + 2)[1:-1]:
+        for d in np.linspace(a, e - .12, (max(2, round(b.L / 2.4)) - 1 if v.gates is None else int(v.gates)) + 2)[1:-1]:
             for z, up in zip(levels, [*levels[1:], z1]):
-                for q in (.25, .55, .85):
-                    b.rod("GATE", "galv", [(d, -h + .056, z + (up - z) * q), (d, h - .056, z + (up - z) * q)], .014, 6)
-                for y in (h - .056, .02):                                    # its posts, two leaves that meet in the middle
-                    b.rod("GATE", "galv", [(d, y, z), (d, y, z + (up - z) * .88)], .016, 6, both=True)
+                w = h - .072                                                 # two leaves, each hung at a wall; they meet in the middle, a sheet below against hooves
+                t = z + (up - z) * .86
+                for q in (.40, .62, .86):
+                    b.rod("GATE", "galv", [(d, w, z + (up - z) * q), (d, .021, z + (up - z) * q)], .014, 6, both=True)
+                for y in (w, .021):
+                    b.rod("GATE", "galv", [(d, y, z + .02), (d, y, t)], .016, 6, both=True)
+                b.box("GATE PANEL", "alu", (d - .004, d + .004), (.030, w - .010), (z + .05, z + min(.52, (up - z) * .40)), 0, both=True, seg=0)
+                if b.v.close:
+                    b.box("GATE LATCH", "red_hose", (d - .024, d + .024), (-.045, .045), (t - .10, t - .07), .003)
+                    for q in (.12, .80):
+                        b.box("GATE HINGE", "galv", (d - .02, d + .02), (w - .02, h - .046), (z + (up - z) * q - .02, z + (up - z) * q + .02), .003, both=True)
+            if b.v.close:                                                    # a drinking bowl by each gate
+                b.box("DRINKER", "stainless", (d - .34, d - .16), (h - .20, h - .056), (FLOOR + .42, FLOOR + .53), .020, both=True)
+                b.rod("DRINKER", "blue_cap", [(d - .25, h - .068, FLOOR + .52), (d - .25, h - .068, min(FLOOR + .80, (levels + [z1])[1] - .06))], .010, 8, both=True)
         b.box("STRAW", "yellow_hose", (.10, e - .05), (-h + .07, h - .07), (FLOOR, FLOOR + .03), 0, seg=0) if v.cargo == "straw" else None
     fr = rear_frame(b, sill=.15, head=.14, buffer=False)
     ramp(b, fr, down, v.ramp or 2.05)
@@ -105,6 +115,14 @@ def closed_part(b, v, things, a, z1) -> float:
     return e
 
 
+TOE = 1.08                               # the ramp's end that folds back on it: with it the slope stays under 20 degrees
+
+
+def slope(b_z, long) -> float:
+    """How a ramp lies: radians; ``b_z`` = its hinge above the road."""
+    return math.asin(min(.95, (b_z + .050) / (long + TOE)))
+
+
 def ramp(b, fr, down, long):
     """The rear wall is the ramp: it folds down on its hinge at the floor; cross battens, and a gate on each side that swings out."""
     L, (y1, z0, zt) = b.L, fr
@@ -122,35 +140,53 @@ def ramp(b, fr, down, long):
         for z in (z0 + long * .27, z0 + long * .54, z0 + long * .81):
             b.box("RAMP RIB", "alu", (L - .010, L + .006), (-y1 + .07, y1 - .07), (z - .030, z + .030), .006, node=node)
         for y in (-.75, 0, .75):
-            b.rod("RAMP HINGE", "steel", [(L - .02, y - .10, z0 - .006), (L - .02, y + .10, z0 - .006)], .018, 10)
+            b.rod("RAMP HINGE", "steel", [(L + .008, y - .10, z0 - .004), (L + .008, y + .10, z0 - .004)], .014, 10)
         for s in (1, -1):
             b.box("RAMP CATCH", "galv", (L + .002, L + .030), (s * (y1 + .010) - .030, s * (y1 + .010) + .030), (hi - .22, hi - .06), .008)
-            b.rod("RAMP SPRING", "black", [(L - .10, s * (y1 + .012), z0 + 1.10), (L - .10, s * (y1 + .012), z0 + .45)], .022, 10)
+            b.rod("RAMP SPRING", "black", [(L - .10, s * (y1 - .003), z0 + 1.10), (L - .10, s * (y1 - .003), z0 + .45)], .022, 10)
     drop = z0 + (b.v.frame_z)                                                # how high the hinge stands above the road
-    b.hinge(node, (L - .02, 0, z0), "y", 90 + math.degrees(math.asin(min(.95, (drop - .03) / (hi - z0)))), 1.0 if down else 0.0)
+    lean = slope(drop, hi - z0)
+    b.hinge(node, (L + .008, 0, z0 - .002), "y", 90 + math.degrees(lean), 1.0 if down else 0.0)
+    toe(b, lambda d0, d1, z_0, z_1, name, mat, y_, c=0.0: b.box(name, mat, (L - d1, L - d0), y_, (z_0, z_1), c, node="ramp_toe", seg=1 if c else 0), y1 - .10, hi)
+    b.hinge("ramp_toe", (L - .078, 0, hi + .003), "y", 180, 1.0 if down else 0.0)
+    b.doors["ramp_toe"] = replace(b.doors["ramp_toe"], on=node)
     if zt - hi > .12:                                                        # above the ramp: a pair of small doors
         b.box("REAR DOOR TOP", "body", (L - .042, L - .010), (.006, y1 - .010), (hi + .02, zt - .010), .006, both=True, zone=2)
         if b.near:
             for z in (hi + .10, zt - .10):
                 b.box("BOX HINGE", "galv", (L - .010, L + .006), (y1 - .20, y1 + .03), (z - .024, z + .024), .004, both=True)
             b.rod("LOCK BAR", "galv", [(L + .010, .12, hi + .0), (L + .010, .12, zt + .02)], .0125, 8, both=True)
-    if down:                                                                 # the gates that keep them on the ramp
-        slope = math.asin(min(.95, (drop - .03) / (hi - z0)))
-        c, s = math.cos(slope), math.sin(slope)
+    if down:                                                                 # the gates that keep them on the ramp, closed below; feet under its end
+        c, s = math.cos(lean), math.sin(lean)
         at = lambda u, w: (L + u * c + w * s, z0 - u * s + w * c)            # noqa: E731
         for w in (.30, .62, .95):
             p, q = at(.10, w), at(long - .35, w)
             b.rod("RAMP GATE", "galv", [(p[0], y1 - .04, p[1]), (q[0], y1 - .04, q[1])], .017, 8, both=True)
+        p, q, k = at(.12, .10), at(long - .37, .10), .46
+        b.across("RAMP PANEL", "alu", [p, q, (q[0] + k * s, q[1] + k * c), (p[0] + k * s, p[1] + k * c)], y1 - .043, y1 - .037, both=True)
+        p = at(hi - z0 - .16, .0)
+        for w in (y1 - .16,):
+            b.box("RAMP FOOT", "galv", (p[0] - .022, p[0] + .022), (w - .022, w + .022), (-b.v.frame_z + .010, p[1] - .012), .003, both=True)
+            b.box("RAMP FOOT", "galv", (p[0] - .06, p[0] + .06), (w - .06, w + .06), (-b.v.frame_z + .001, -b.v.frame_z + .012), .002, both=True)
         for u in (.10, long / 2 - .13, long - .35):
             p, q = at(u, .02), at(u, .95)
             b.rod("RAMP GATE", "galv", [(p[0], y1 - .04, p[1]), (q[0], y1 - .04, q[1])], .017, 8, both=True)
 
 
+def toe(b, box, half, hi):
+    """The ramp's end, folded back against its inner face: a sheet with battens, a rubber lip. ``box`` = draws a piece by its distance from the outer face and its height."""
+    box(.078, .112, hi - TOE + .03, hi - .004, "RAMP TOE", "alu", (-half, half), .003)
+    box(.080, .110, hi - TOE, hi - TOE + .032, "RAMP TOE LIP", "rubber", (-half, half), .004)
+    if b.near:                                                               # (its upper side when it lies is the one towards the ramp now: the battens stand between the ramp's)
+        for z in np.arange(hi - TOE + .18, hi - .06, .20):
+            box(.066, .079, z, z + .035, "RAMP BATTEN", "alu", (-half + .03, half - .03))
+
+
 def reach(v) -> float:
     """Metres the ramp lies out behind the body."""
     long = min(v.ramp or 2.05, SUB + high(v) - .14 - FLOOR - .032)
-    down = math.asin(min(.95, (v.frame_z + FLOOR - .018) / long))
-    return max(long * math.cos(down), (long - .05) * math.cos(down) + .92 * math.sin(down)) + .12            # (the gates' upper ends lean out further than a short ramp)
+    lean = slope(v.frame_z + FLOOR + .012, long)
+    return round((long + TOE) * math.cos(lean) + .12, 3)
 
 
 def check(v, lay):
@@ -176,5 +212,5 @@ FIELDS = (Number("decks", "Decks", 1, 3, 1, ""), Field("look", "Walls", (Option(
           Field("cargo", "Inside", (Option("straw", "Straw on the floor", 2), Option("none", "Empty", 1))), S.PLACES,
           Field("air", "Openings for air", (Option("open", "Open", 1), Option("lower", "Shut on the lowest deck", 0), Option("upper", "Shut on the highest deck", 0), Option("shut", "All shut", 0)), group=MORE),
           Number("gates", "Gates inside", 0, 4, 1, "", True, MORE), Number("ramp", "Ramp's length", 1.6, 2.4, .05, "m", True, MORE), Number("closed_front", "Closed front part", 0, 2.4, .05, "m", True, MORE))
-MODULE = Body("livestock", "Livestock body", make, version=3, weight=1, fields=FIELDS, length=(4.8, 9.6, .05, 7.1), high=lambda v: SUB + high(v) + S.tops(v), width=lambda v: W, floor_at=FLOOR, bearing=bearing,
+MODULE = Body("livestock", "Livestock body", make, version=4, weight=1, fields=FIELDS, length=(4.8, 9.6, .05, 7.1), high=lambda v: SUB + high(v) + S.tops(v), width=lambda v: W, floor_at=FLOOR, bearing=bearing,
               gives=("closed",), mass=lambda v: .8 + (.20 + .10 * decks(v)) * v.bed, asks=("bed", "frame_z"), usual=LAMPS, standing=lambda v: v.open == "rear", reach=lambda v: reach(v) if v.open == "rear" else 0.0, check=check, walls=walls, says=says)

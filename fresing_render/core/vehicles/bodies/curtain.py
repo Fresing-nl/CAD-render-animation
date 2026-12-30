@@ -73,7 +73,7 @@ def make(v):
             R.rails(b, up)
         R.struts(b, up)
         for d in (.036, b.L - .085) if up else ():                           # what closes the gap at the front and the rear
-            b.box("ROOF SKIRT", "tarp", (d - .003, d + .003), (-b.h + .06, b.h - .06), (b.top - .06, t - .02), 0, seg=0)
+            b.box("ROOF SKIRT", "tarp", (d - .003, d + .003), (-b.h + .06, b.h - .06), (b.top - .008, t - .074), 0, seg=0)
             b.box("CANT RAIL", "alu", (d - .020, d + .030), (-b.h + .09, b.h - .09), (t - .075, t - .012), .008)
     if v.rear == "double":
         fr = rear(b, "double", behind, head=.18)
@@ -90,7 +90,7 @@ def make(v):
             else:
                 shut(b, v, low, up, .085, b.L - .100)
     if v.look != "smooth":
-        tape(b, b.h + (.0045 if v.look != "boards" else -.0015), .175, wall=None if sides or up else b.h + .0045)
+        tape(b, b.h + (.0045 if v.look != "boards" and len(sides) < 2 else -.0015), .175, wall=None if sides or up else b.h + .0045)
     if v.rear == "wall":
         S.tape_wall(b, things, fr[0], FLOOR + .10, fr[2] - .07)
     elif not behind and v.rear == "double":
@@ -106,6 +106,9 @@ def make(v):
 def shut(b, v, low, up, d0, d1):
     """A curtain, or what is still drawn of it, from ``d0`` to ``d1``."""
     cloth(b, d0, d1, b.h - .014, low + up, b.top + up - .13, .62 if v.look == "straps" else .74 if v.look == "boards" else 1.24, v.look != "smooth", .016 if v.look != "smooth" else .006)
+    if b.v.close and v.open != "closed" and v.look != "boards":              # the webbing sewn on its inside
+        for d in np.arange(d0 + .31, d1 - .1, .62):
+            b.box("CURTAIN WEBBING", "black", (d - .025, d + .025), (b.h - .020, b.h - .0165), (low + up + .01, b.top + up - .15), 0, both=True, seg=0)
     if v.look == "smooth" and not up:                                        # pulled tight by a rail along its foot
         b.box("CURTAIN RAIL", "alu", (d0, d1), (b.h - .020, b.h + .004), (.070, .135), .008, both=True)
 
@@ -126,15 +129,23 @@ def pushed(b, v, far, low, up):
         start = a - wide if not aft else e
     else:
         start = .10 if not aft else b.L - .115 - wide
-    bunch(b, start, b.h - .020, low + up, b.top + up - .13, wide)
+    if up:                                                                   # clear of the rams at the corners
+        start += .07 if not aft else -.07
+    bunch(b, start, b.h + .050, max(low, FLOOR + .036) + up, b.top + up - .13, wide)
     if v.post_kind == "slide" and len(at):                                   # they run in the rail too: pushed to the end, beside the curtain
         at = [(.10 + wide + .12 + .13 * k) if not aft else b.L - .115 - wide - .12 - .13 * k for k in range(len(at))]
     for d in at:
-        b.box("STANCHION", "galv", (d - .045, d + .045), (b.h - .10, b.h - .03), (FLOOR - .05, b.top - .12), .008, both=True)
+        if up or v.post_kind == "slide":                                     # two pieces, one in the other: it reaches the rail wherever the roof stands
+            m = b.top - .12 - .65
+            b.box("STANCHION", "galv", (d - .045, d + .045), (b.h - .10, b.h - .03), (FLOOR - .05, m), .008, both=True)
+            b.box("STANCHION INSERT", "alu", (d - .035, d + .035), (b.h - .090, b.h - .040), (m - .20, b.top + up - .126), .005, both=True)
+            b.rod("STANCHION PIN", "red_hose", [(d, b.h - .108, m - .06), (d, b.h - .022, m - .06)], .008, 8, both=True) if b.near else None
+        else:
+            b.box("STANCHION", "galv", (d - .045, d + .045), (b.h - .10, b.h - .03), (FLOOR - .05, b.top - .12), .008, both=True)
         if v.post_kind == "slide" and b.near:                                # its trolley above, the lever that locks it below
             b.box("POST TROLLEY", "bar_cast", (d - .055, d + .055), (b.h - .105, b.h - .025), (b.top + up - .165, b.top + up - .105), .006, both=True)
             b.box("POST LEVER", "red_hose", (d - .012, d + .012), (b.h - .032, b.h - .018), (FLOOR + .10, FLOOR + .46), .005, both=True)
-    ends = [.09, *sorted(at), b.L - .10] if v.post_kind != "slide" else [.09, b.L - .10]
+    ends = [.09 if aft else start + wide + .03, *([q for q in sorted(at) if (q > start + wide + .3 if not aft else q < start - .3)] if v.post_kind != "slide" else ()), b.L - .10 if not aft else start - .03]      # (beside the gathered curtain)
     for k in range(int(v.rows or 0)):                                        # slats in pockets on the posts
         z = FLOOR + .30 + .42 * k
         for a, e in zip(ends, ends[1:]):
@@ -211,6 +222,6 @@ FIELDS = (Field("look", "Sides", (Option("straps", "Curtain with straps", 5), Op
           Number("posts", "Posts in each side", 0, 5, 1, "", True, MORE), Field("post_kind", "Posts", (Option("fixed", "Stand fast", 1), Option("slide", "Slide away", 0)), group=MORE),
           Number("rows", "Side boards between the posts", 0, 4, 1, "", True, MORE), Number("rings", "Lashing points in the floor", 0, 24, 2, "", True, MORE),
           Number("kick", "Kick plate on the front wall", 0, 1.2, .05, "m", True, MORE))
-MODULE = Body("curtain", "Curtain side", make, version=3, weight=5, fields=FIELDS, length=(4.2, 9.6, .05, 7.3), high=lambda v: SUB + high(v) + lifted(v) + (.11 if v.roof == "slides" and roof_open(v) > .2 else 0), width=lambda v: W, floor_at=FLOOR, bearing=bearing,
+MODULE = Body("curtain", "Curtain side", make, version=4, weight=5, fields=FIELDS, length=(4.2, 9.6, .05, 7.3), high=lambda v: SUB + high(v) + lifted(v) + (.11 if v.roof == "slides" and roof_open(v) > .2 else 0), width=lambda v: W, floor_at=FLOOR, bearing=bearing,
               gives=("floor", "closed"), mass=lambda v: .55 + .20 * v.bed + {"fixed": 0, "slides": .12, "lifts": .20, "cover": .10}[v.roof], asks=("bed",), usual=REAR, check=check, walls=walls, says=says,
               standing=lambda v: lifted(v) > 0 or v.roof == "slides" and roof_open(v) > 0)

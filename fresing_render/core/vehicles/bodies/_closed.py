@@ -699,7 +699,7 @@ def cages(b: Closed, d0, d1, high=1.70, inside=2.40, bars=True):
                         b.rod("CAGE WIRE", "galv", [(u, w + .0074, low), (u, w + .0074, FLOOR + high)], .0035, 4)
                 if len(out) > 1:
                     if kind == 2:                                            # half doors, one open on its hinge above
-                        b.box("CAGE DOOR", board, (e - .004, e + .004), (p + .016, q - .016), (z + .02, low), 0, seg=0)
+                        b.box("CAGE DOOR", board, (e - .004, e + .004), (p + .004, q - .004), (z + .02, low), 0, seg=0)
                         b.rod("CAGE FRAME", "galv", [(e, p, low + .015), (e, q, low + .015)], .010, 6 if close else 3)
                     else:
                         for h in ((.36, .60, .84) if close else (.60,)):
@@ -758,9 +758,10 @@ def cartons(b, d, y, high, pick):
 CRATES = ("lens_red", "mark_green", "yellow_hose", "grey", "tape")
 
 
-def crates(b, d, y, layers, pick):
+def crates(b, d, y, layers, pick, last=True):
     """Bottle crates (0.40 x 0.30 x 0.29 m), eight to a layer."""
     z, mat = FLOOR + .144, CRATES[pick]
+    seen = (1, -1) if abs(y) < .3 else (1,) if y > 0 else (-1,)              # (two rows: the inner sides look at the wall between them)
     for q in range(layers):
         zz = z + .29 * q
         if not b.v.close:
@@ -770,13 +771,13 @@ def crates(b, d, y, layers, pick):
             for j in range(4):
                 a = y - .60 + .30 * j
                 b.box("CRATES", mat, (d + s * .20 - .197, d + s * .20 + .197), (a + .003, a + .297), (zz + .004, zz + .284), .004, seg=0)
-                if s > 0:                                                    # (the front face looks at the next pallet)
+                if s > 0 and last:                                           # (the others look at the next pallet)
                     b.box("CRATE GRIP", "dark", (d + s * .3905, d + s * .3985), (a + .09, a + .21), (zz + .205, zz + .245), 0, seg=0)
         for i in range(2):
-            for s in (1, -1):
+            for s in seen:
                 q0 = d - .40 + .40 * i
                 b.box("CRATE GRIP", "dark", (q0 + .13, q0 + .27), (y + s * .5905, y + s * .5985), (zz + .205, zz + .245), 0, seg=0)
-        for s in (1, -1):                                                    # the rim and the foot stand proud of the pierced walls, dark slots between
+        for s in seen:                                                       # the rim and the foot stand proud of the pierced walls, dark slots between
             for u, w in ((.262, .286), (.004, .030)):
                 b.box("CRATE RIM", mat, (d - .3995, d + .3995), (y + s * .5985 - .0025, y + s * .5985 + .0010), (zz + u, zz + w), 0, seg=0)
             for i in range(2):
@@ -786,7 +787,7 @@ def crates(b, d, y, layers, pick):
         if q == layers - 1:
             caps = []
             for i in range(8):
-                for j in range(12):
+                for j in range(12) if len(seen) > 1 else range(6, 12) if y > 0 else range(6):
                     caps.append((-(d - .35 + .10 * i), y - .55 + .10 * j, zz + .289))
             b.put(H.heads("BOTTLE CAP", "steel", caps, (0, 0, 1), .0135, "cap"))
 
