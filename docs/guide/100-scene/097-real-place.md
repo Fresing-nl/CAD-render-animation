@@ -45,7 +45,7 @@ servers are new the app asks for your yes once more.
   stepped building becomes two or more buildings side by side. All of them can be changed on the **Workshop** tab like any other. Under **What is not there,
   and what is a guess** you read how many it is: "812 of 1,150 roofs from data". The rest keep the app's guess. A roof steeper than 45° is
   drawn at 45°: its eaves a little higher and its ridge a little lower than the real ones.
-- **Photo from above on the ground** (box 4, off from the start): the ground wears a photo from the summer of 2025 when
+- **Photo from above on the ground** (box 2, off from the start): the ground wears a photo from the summer of 2025 when
   the camera is high up. Tick it, then press **Get what is missing** once.
 
 **From what height the photo looks good:** below 60 m above the ground you see nothing of it, from 120 m on all of it. In a photo from above the

@@ -180,3 +180,23 @@ def test_a_picture_that_is_none_leaves_the_place_standing(folder):
     few = dataclasses.replace(k.photo, pieces=k.photo.pieces[:1] * (len(k.photo.pieces) + 1))
     with pytest.raises(ValueError, match="do not fit"):
         PH.apply(scene(), few)
+
+
+def test_a_3d_page_shows_the_apps_own_ground(folder, monkeypatch):
+    """The ground's picture of a 3D page is baked without a camera's height: the same with the photo as without it."""
+    from fresing_render.blender import web3d_around as A
+    monkeypatch.setattr(A.core, "SHEET_PX", 64)
+    seen = []
+    for photo in (False, True):
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        make(folder, photo)
+        assert PH.on(scene()) == photo
+        cam = bpy.data.objects.new("c", bpy.data.cameras.new("c"))
+        scene().collection.objects.link(cam)
+        cam.location, scene().camera = (0, 0, 300), cam
+        a = A.Around.__new__(A.Around)
+        a.scene, a.ids, a.centre, a._object = scene(), [], np.zeros(3), lambda me: me
+        a._sheet(MT.tiles(scene())[:1], 4)
+        im = next(i for i in a.ids if isinstance(i, bpy.types.Image))
+        seen.append(np.array(im.pixels[:]))
+    assert seen[0].std() > 0.01 and np.abs(seen[0] - seen[1]).max() < 0.02
