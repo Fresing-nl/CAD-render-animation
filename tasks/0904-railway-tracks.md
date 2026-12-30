@@ -165,7 +165,9 @@ each single part under More.
   (use a whole number; it had been red on the web machine too and was overlooked), and `test_idprops` took `_SHAPE["line"] = np…` for an ID property. `main` merged for 2:
   there Blender crashed while Windows p12 installed it ("Failed to replace function free in module ucrtbase.dll"; green on the re-run), and real-app `loops` was red
   twice (10 / 12). Not chance: `ui_test_panel` left "knows Ctrl+click" in the user's settings, so a hint line was gone and `loops`, now packed behind it, dragged 47 px beside
-  the value. `panel` puts the setting back now (`--only panel,loops` shows it). 3: with that.
+  the value. `panel` puts the setting back now (`--only panel,loops` shows it). 3: with that, green.
+- **Queued with `--as-merged`:** the check named `fr_format` in `fields.json` as lost in the merge of `main`. Nothing was: `compat_fields.py --record` added
+  `blender/open_check_run.py` (a file of `main`'s that its list did not name yet) to the key's files. No field and no key is missing, no kind changed.
 
 # 0904d – Turnouts and crossings, all kinds, that move
 
