@@ -29,3 +29,15 @@ def test_parasol(which):
     middle = z[(abs(x - 1.024) < .01) & (abs(y - .424) < .01)]
     assert middle.min() < tips.max() - .02
     assert not P.single('life/parasol', 2.4, 2.6, which, False, level=P.FULL)[1].shared.triangles()
+
+
+def test_terrace_stays_on_its_plot():
+    for which in range(10):
+        p = P.single('life/terrace', 2.45, which, True, level=P.CLOSE)[1]
+        assert not p.said
+        check(p.shared)
+        v = p.shared.V
+        assert (v.min(0) >= [0, -4.1, 0]).all()
+        assert (v.max(0) <= [2.45, 0, 2.6]).all()
+        assert ('plant', 'leaves') in p.shared.looks
+

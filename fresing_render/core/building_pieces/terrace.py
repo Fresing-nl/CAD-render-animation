@@ -138,3 +138,114 @@ def _single(op, diameter, h, which, shut):
 
 
 PIECES = {"life/parasol": _single}
+
+
+@lru_cache(maxsize=12)
+def _sprig(kind, variant):
+    """0818's growth rules with fewer stems for a young plant in a pot."""
+    from .. import plant_sets, plant_ways
+    plant = plant_sets.plants()[kind]
+    buf = plant_ways.grow(plant.way, dict(plant.grow, stems=7, points=46, twigs=65, per=7), variant+1, "DETAILED")
+    v = buf.verts()
+    v /= max(abs(v[:, :2]).max(), .01)
+    colours = {"bark": OAK, "flower_lavender": ("cloth", "blue"), "flower_pink": ("cloth", "red")}
+    return v, [(f, colours.get(name, ("plant", "leaves"))) for f, name in zip(buf.f, buf.m)]
+
+
+def plant(m, x, y, z, radius, seed):
+    v, faces = _sprig(("azalea", "lavender")[seed % 2], seed % 5)
+    pts = (v * (radius, radius, radius*1.35) + (x, y, z)).tolist()
+    for f, look in faces:
+        m.face([pts[i] for i in f], look)
+
+
+def planter(m, w, seed, high=.42, depth=.32):
+    """The back edge lies on y=0."""
+    rim = .022
+    wood = OAK if seed % 2 else ("frame", "timber green")
+    for x in (.035, w-.075):
+        m.box(x, x+.04, -depth+.02, -.02, 0, .04, BLACK)
+    m.box(.008, w-.008, -depth+.01, -.01, .04, high-.055, ("frame", "timber dark"))
+    n = max(2, round(high/.08))
+    for j in range(n):
+        low = .04 + j*(high-.04)/n
+        z = low + (high-.04)/n-.004
+        for y in (-depth, -rim):
+            m.box(0, w, y, y+rim, low, z, wood)
+        for x in (0, w-rim):
+            m.box(x, x+rim, -depth+rim, -rim, low, z, wood)
+    for i in range(3):
+        plant(m, w*(i+.5)/3, -depth/2, high-.055, min(depth*.55, w*.21), seed+i)
+
+
+def chair(m, x, y, turn, stack=1, old=False):
+    """Stacking café chair. Each successive seat lies forward of the lower back."""
+    q = Mesh(m.tag)
+    for i in range(stack):
+        h, a = .432 + i*.073, -.06*i
+        for s in (-1, 1):
+            u = s*.199
+            for sign in (-1, 1):
+                q.lathe([(.014, h-.432), (.014, h-.416)], BLACK, (u+s*.022, a+sign*.199), 8)
+                q.tube([(u+s*.022, a+sign*.199, h-.424), (u, a+sign*.159, h-.013)],
+                       .011, METAL, caps=CAPS)
+            q.tube([(u, a-.185, h-.012), (u, a+.166, h-.012), (u, a+.222, h+.39)], .013, METAL, caps=CAPS)
+        for k in range(5):
+            b = a-.195+.078*k
+            q.box(-.209, .209, b, b+.072, h, h+.019, ("frame", "timber grey") if old and k == 1 else OAK)
+        for k in range(3):
+            b = a+.18+.009*k
+            q.box(-.208, .208, b-.016, b, h+.19+k*.066, h+.25+k*.066, OAK)
+            for u in (-.198, .198):
+                q.tube([(u, b-.019, h+.22+k*.066), (u, b+.031, h+.22+k*.066)], .006, BLACK, caps=CAPS)
+    m.add(q, (x, y, 0), (math.cos(turn), math.sin(turn)))
+
+
+def table(m, x, y):
+    m.lathe([(.245, 0), (.245, .012), (.23, .024), (.055, .045), (.035, .08), (.035, .65), (.12, .694)],
+            BLACK, (x, y), 24)
+    m.lathe([(.30, .694), (.314, .70), (.315, .726), (.309, .732)], OAK, (x, y), 36)
+
+
+def board(m, x, y):
+    for sign in (-1, 1):
+        for u in (x-.218, x+.218):
+            m.tube([(u, y+sign*.20, .006), (u, y, .87)], .025, OAK, n=4, caps=CAPS)
+        for z, r in ((.17, .16), (.822, .01)):
+            m.tube([(x-.22, y+sign*r, z), (x+.22, y+sign*r, z)], .024, OAK, n=4, caps=CAPS)
+        edge = [(y+sign*r, z) for z, r in ((.17, .16), (.822, .01))]
+        skin(m, [[(u, v, z) for u in (x-.208, x+.208)] for v, z in edge], BLACK, (0, .01, 0))
+    m.tube([(x-.245, y, .86), (x+.245, y, .86)], .008, METAL, caps=CAPS)
+    m.tube([(x-.22, y-.14, .26), (x-.22, y+.14, .26)], .006, BLACK)
+
+
+def terrace(op, width, which, old):
+    """One bay of paving, clear of the door. Keep the table clear of the parasol's base."""
+    if not op.close:
+        return
+    op.tag("chairs")
+    m = op.shared
+    cx = width/2
+    shut = which % 5 == 0
+    q = Mesh(m.tag)
+    parasol(q, min(width-.24, 2.45), 2.58, which, shut)
+    m.add(q, (cx, -2.80, 0))
+    table(m, cx, -2.08)
+    chair(m, cx-.64, -2.12, 1.53, 3 if shut else 1, old)
+    if not shut:
+        chair(m, cx+.64, -2.12, -1.42, 1, old)
+    board(m, width-.39, -3.55)
+    # Glazed windbreak, held by two shoes and channels on the left.
+    for y in (-1.68, -3.68):
+        m.box(.02, .14, y-.065, y+.065, 0, .025, BLACK)
+        m.box(.06, .1, y-.02, y+.02, .025, 1.29, BLACK)
+    for h in (.145, 1.24):
+        m.box(.065, .095, -3.66, -1.70, h, h+.032, METAL)
+    m.box(.075, .085, -3.66, -1.70, .177, 1.24, ("panel", "glass"), skip="udfb")
+    op.tag("plants")
+    q = Mesh(m.tag)
+    planter(q, min(.94, cx-.24), which)
+    m.add(q, (.19, -3.39, 0))
+
+
+PIECES["life/terrace"] = terrace
