@@ -13,9 +13,12 @@
   "bus_stop": {"value": "pole_and_case", "source": "guess"},
   "plant_region": {"value": "temperate", "source": "guess"},
   "rail_country": {"value": "FR", "source": "rail_types.COUNTRIES.FR"},
+  "outlines": {"source": "guess", "value": [
+    [[41.4, 8.5], [43.1, 8.5], [43.1, 9.6], [41.4, 9.6]]
+  ]},
   "houses": [
-    {"first": 1, "last": 1945, "style": "plain", "wanted": "stone shutters", "source": "guess"},
-    {"first": 1946, "last": 1989, "style": "plain", "wanted": "rendered pavilion", "source": "guess"},
-    {"first": 1990, "last": 9999, "style": "plain", "wanted": "tiled pavilion", "source": "guess"}
+    {"first": 1, "last": 1945, "style": "plain", "wanted": "stone shutters", "source": "guess", "fence": "iron", "fence_source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "rendered pavilion", "source": "guess", "fence": "wall", "fence_source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "tiled pavilion", "source": "guess", "fence": "mesh", "fence_source": "guess"}
   ]
 }

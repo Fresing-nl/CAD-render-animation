@@ -14,9 +14,14 @@
   "plant_region": {"value": "mediterranean", "source": "guess"},
   "rail_country": {"value": "", "source": "guess"},
   "main_track": {"value": "gauge_1668", "source": "rail_types.TYPES"},
+  "outlines": {"source": "guess", "value": [
+    [[43.1, -9.5], [43.9, -8], [43.4, -1.8], [42.8, 0.7], [42.43, 3.2], [41.3, 2.4], [39.5, -0.1], [38.8, 0.35], [37.45, -0.65], [36.65, -2], [36, -5.7], [37.2, -7.5], [42, -9.4]],
+    [[38.5, 1], [40.2, 1], [40.2, 4.5], [38.5, 4.5]],
+    [[27.5, -18.3], [29.5, -18.3], [29.5, -13.3], [27.5, -13.3]]
+  ]},
   "houses": [
-    {"first": 1, "last": 1945, "style": "plain", "wanted": "stucco balcony", "source": "guess"},
-    {"first": 1946, "last": 1989, "style": "plain", "wanted": "brick flats", "source": "guess"},
-    {"first": 1990, "last": 9999, "style": "plain", "wanted": "shuttered flats", "source": "guess"}
+    {"first": 1, "last": 1945, "style": "plain", "wanted": "stucco balcony", "source": "guess", "fence": "wall", "fence_source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "brick flats", "source": "guess", "fence": "iron", "fence_source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "shuttered flats", "source": "guess", "fence": "wall", "fence_source": "guess"}
   ]
 }

@@ -13,9 +13,13 @@
   "bus_stop": {"value": "rectangular_flag", "source": "guess"},
   "plant_region": {"value": "temperate", "source": "guess"},
   "rail_country": {"value": "US", "source": "rail_types.COUNTRIES.US"},
+  "outlines": {"source": "guess", "value": [
+    [[54, -165], [61, -167], [66, -169], [71.6, -157], [70, -141], [60, -141], [59, -136], [56, -133], [55, -130], [54.5, -132], [59, -143], [59, -153]],
+    [[18.8, -156], [22.5, -160.5], [22.5, -158], [19.5, -154.7]]
+  ]},
   "houses": [
-    {"first": 1, "last": 1945, "style": "plain", "wanted": "clapboard", "source": "guess"},
-    {"first": 1946, "last": 1989, "style": "plain", "wanted": "ranch", "source": "guess"},
-    {"first": 1990, "last": 9999, "style": "plain", "wanted": "vinyl gable", "source": "guess"}
+    {"first": 1, "last": 1945, "style": "plain", "wanted": "clapboard", "source": "guess", "fence": "timber", "fence_source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "ranch", "source": "guess", "fence": "timber", "fence_source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "vinyl gable", "source": "guess", "fence": "none", "fence_source": "guess"}
   ]
 }

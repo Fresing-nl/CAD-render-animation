@@ -13,9 +13,13 @@
   "bus_stop": {"value": "glass_shelter", "source": "guess"},
   "plant_region": {"value": "taiga", "source": "guess"},
   "rail_country": {"value": "", "source": "guess"},
+  "outlines": {"source": "guess", "value": [
+    [[55.3, 12.85], [56.8, 12.4], [59, 11.15], [59.9, 11.9], [61, 12.8], [63, 12], [64, 14], [65, 14.4], [66, 14.5], [67.9, 16], [68, 18], [69, 20], [68.5, 22], [65.8, 24.2], [63, 19.5], [61, 17.4], [60, 19], [58, 17.4], [56, 16.3], [55.3, 14.4]],
+    [[56.8, 18], [58, 18], [58, 19.5], [56.8, 18.5]]
+  ]},
   "houses": [
-    {"first": 1, "last": 1945, "style": "plain", "wanted": "red timber", "source": "guess"},
-    {"first": 1946, "last": 1989, "style": "plain", "wanted": "timber bungalow", "source": "guess"},
-    {"first": 1990, "last": 9999, "style": "plain", "wanted": "timber villa", "source": "guess"}
+    {"first": 1, "last": 1945, "style": "plain", "wanted": "red timber", "source": "guess", "fence": "timber", "fence_source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "timber bungalow", "source": "guess", "fence": "timber", "fence_source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "timber villa", "source": "guess", "fence": "hedge", "fence_source": "guess"}
   ]
 }

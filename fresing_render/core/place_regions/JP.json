@@ -14,9 +14,13 @@
   "plant_region": {"value": "east_asia", "source": "guess"},
   "rail_country": {"value": "", "source": "guess"},
   "main_track": {"value": "gauge_1067", "source": "rail_types.TYPES"},
+  "outlines": {"source": "guess", "value": [
+    [[31, 130], [33.7, 129.3], [35.7, 133], [36.1, 135.7], [37.6, 136.6], [40, 139.6], [41.6, 139.8], [42.7, 139.4], [45.6, 141.6], [44, 146], [43, 146], [41.8, 141.5], [40, 142.2], [35.1, 140.9], [34.5, 138.6], [33.3, 136], [33.6, 134.6], [32.6, 133], [30.9, 131.3]],
+    [[26, 127.5], [26.9, 127.5], [26.9, 128.4], [26, 128.4]]
+  ]},
   "houses": [
-    {"first": 1, "last": 1945, "style": "plain", "wanted": "machiya", "source": "guess"},
-    {"first": 1946, "last": 1989, "style": "plain", "wanted": "tiled timber", "source": "guess"},
-    {"first": 1990, "last": 9999, "style": "plain", "wanted": "compact house", "source": "guess"}
+    {"first": 1, "last": 1945, "style": "plain", "wanted": "machiya", "source": "guess", "fence": "timber", "fence_source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "tiled timber", "source": "guess", "fence": "wall", "fence_source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "compact house", "source": "guess", "fence": "mesh", "fence_source": "guess"}
   ]
 }

@@ -13,9 +13,13 @@
   "bus_stop": {"value": "shade_shelter", "source": "guess"},
   "plant_region": {"value": "australia", "source": "guess"},
   "rail_country": {"value": "", "source": "guess"},
+  "outlines": {"source": "guess", "value": [
+    [[-22, 113], [-14, 126], [-16, 129], [-11, 131], [-12, 137], [-17, 140], [-10, 142], [-15, 146], [-26, 153.7], [-34, 151.5], [-39.3, 146], [-38.5, 140], [-35, 135], [-32, 131], [-35.3, 116]],
+    [[-44, 144], [-40.5, 144], [-40.5, 149], [-44, 149]]
+  ]},
   "houses": [
-    {"first": 1, "last": 1945, "style": "plain", "wanted": "veranda cottage", "source": "guess"},
-    {"first": 1946, "last": 1989, "style": "plain", "wanted": "brick veneer", "source": "guess"},
-    {"first": 1990, "last": 9999, "style": "plain", "wanted": "rendered bungalow", "source": "guess"}
+    {"first": 1, "last": 1945, "style": "plain", "wanted": "veranda cottage", "source": "guess", "fence": "timber", "fence_source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "brick veneer", "source": "guess", "fence": "timber", "fence_source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "rendered bungalow", "source": "guess", "fence": "none", "fence_source": "guess"}
   ]
 }

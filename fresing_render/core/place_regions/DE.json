@@ -14,8 +14,8 @@
   "plant_region": {"value": "temperate", "source": "guess"},
   "rail_country": {"value": "DE", "source": "rail_types.COUNTRIES.DE"},
   "houses": [
-    {"first": 1, "last": 1945, "style": "plain", "wanted": "plaster gable", "source": "guess"},
-    {"first": 1946, "last": 1989, "style": "plain", "wanted": "pitched semi", "source": "guess"},
-    {"first": 1990, "last": 9999, "style": "plain", "wanted": "rendered cube", "source": "guess"}
+    {"first": 1, "last": 1945, "style": "plain", "wanted": "plaster gable", "source": "guess", "fence": "timber", "fence_source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "pitched semi", "source": "guess", "fence": "mesh", "fence_source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "rendered cube", "source": "guess", "fence": "hedge", "fence_source": "guess"}
   ]
 }

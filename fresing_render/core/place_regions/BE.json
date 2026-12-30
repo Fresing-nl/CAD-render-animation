@@ -14,8 +14,8 @@
   "plant_region": {"value": "temperate", "source": "guess"},
   "rail_country": {"value": "BE", "source": "rail_types.COUNTRIES.BE"},
   "houses": [
-    {"first": 1, "last": 1945, "style": "plain", "wanted": "narrow brick", "source": "guess"},
-    {"first": 1946, "last": 1989, "style": "plain", "wanted": "ribbon house", "source": "guess"},
-    {"first": 1990, "last": 9999, "style": "plain", "wanted": "brick semi", "source": "guess"}
+    {"first": 1, "last": 1945, "style": "plain", "wanted": "narrow brick", "source": "guess", "fence": "iron", "fence_source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "ribbon house", "source": "guess", "fence": "low wall", "fence_source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "brick semi", "source": "guess", "fence": "hedge", "fence_source": "guess"}
   ]
 }

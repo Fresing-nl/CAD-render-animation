@@ -14,10 +14,10 @@
   "plant_region": {"value": "temperate", "source": "guess"},
   "rail_country": {"value": "NL", "source": "rail_types.COUNTRIES.NL"},
   "houses": [
-    {"first": 1, "last": 1921, "style": "plain", "wanted": "canal brick", "source": "guess"},
-    {"first": 1922, "last": 1940, "style": "nl_thirties", "wanted": "", "source": "1018a building_styles/nl_thirties.json"},
-    {"first": 1941, "last": 1945, "style": "plain", "wanted": "wartime brick", "source": "guess"},
-    {"first": 1946, "last": 1989, "style": "plain", "wanted": "postwar row", "source": "guess"},
-    {"first": 1990, "last": 9999, "style": "plain", "wanted": "modern row", "source": "guess"}
+    {"first": 1, "last": 1921, "style": "plain", "wanted": "canal brick", "source": "guess", "fence": "iron", "fence_source": "guess"},
+    {"first": 1922, "last": 1940, "style": "nl_thirties", "wanted": "", "source": "1018a building_styles/nl_thirties.json", "fence": "low wall", "fence_source": "guess"},
+    {"first": 1941, "last": 1945, "style": "plain", "wanted": "wartime brick", "source": "guess", "fence": "low wall", "fence_source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "postwar row", "source": "guess", "fence": "low wall", "fence_source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "modern row", "source": "guess", "fence": "hedge", "fence_source": "guess"}
   ]
 }

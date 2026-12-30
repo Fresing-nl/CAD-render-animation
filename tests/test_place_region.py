@@ -17,11 +17,11 @@ SITES = {
 @pytest.mark.parametrize("code", SITES)
 def test_site(code):
     lat, lon = SITES[code]
-    row = regions.for_country(code)
+    row = regions.region_at(lat, lon)
     assert row["country"] == row["profile"] == code
     assert row["confidence"] == "guess"
     assert row["driving_side"] == ("left" if code in ("GB", "IE", "JP", "AU") else "right")
-    assert row["plant_region"] in plant_regions.REGIONS
+    assert row["plant_region"] == plant_regions.region_at(lat, lon).region
     assert row["rail_country"] == (code if code in rail_types.COUNTRIES else "")
     assert row["rail_kinds"].keys() == dict(rail_types.COUNTRIES[""].types).keys()
     assert set(row["rail_kinds"].values()) <= rail_types.TYPES.keys()
@@ -89,3 +89,79 @@ def test_changes_stay_local():
 def test_bad_year(year):
     with pytest.raises(ValueError, match="year"):
         regions.for_country("GB", year)
+
+
+@pytest.mark.parametrize("lat,lon,code", [
+    (54.58, -5.95, "GB"), (53.5, -8, "IE"), (41.15, -8.6, "PT"), (41.4, 2.1, "ES"),
+    (60.4, 5.3, "NO"), (55.6, 13, "SE"), (56.1, 10.2, "DK"), (38.1, 13.4, "IT"),
+    (43.1, 141.3, "JP"), (-42.9, 147.3, "AU"), (61.2, -149.9, "US"), (21.3, -157.8, "US"),
+])
+def test_islands_and_near_neighbours(lat, lon, code):
+    assert regions.region_at(lat, lon)["country"] == code
+
+
+def test_overrides_and_local_plants():
+    from types import SimpleNamespace
+    place = SimpleNamespace(lat=52.22, lon=5.42)
+    row = regions.for_place(place, "gb", 1921)
+    assert row["house_style"] == "gb_thirties"
+    assert row["driving_side"] == "left"
+    assert row["sources"]["country"] == "given"
+    assert row["plant_region"] == plant_regions.region_at(place.lat, place.lon).region
+    assert regions.region_at(35.7, -220.3) == regions.region_at(35.7, 139.7)
+
+
+def test_no_profile():
+    nearby = regions.region_at(47.3, 8.5)
+    assert nearby["profile"] == "DE" and "neighbour" in nearby["why"]
+    sea = regions.region_at(44, -30)
+    assert sea["profile"] == "default" and sea["plant_region"] == ""
+    assert regions.region_at(-90, 180)["profile"] == "default"
+    with pytest.raises(ValueError):
+        regions.region_at(float("nan"), 0)
+
+
+def test_borrowing_does_not_reverse_traffic():
+    for country, profile, side in (("KR", "JP", "right"), ("MT", "IT", "left"), ("NZ", "AU", "left"),
+                                   ("CH", "DE", "right"), ("IN", "GB", "left"), ("BR", "US", "right")):
+        row = regions.for_country(country)
+        assert row["profile"] == profile and row["driving_side"] == side
+        assert row["sources"]["driving_side"] == "guess"
+    assert regions.for_country("AQ")["profile"] == "default"
+
+
+def test_dated_fence():
+    assert regions.for_country("GB", 1900)["fence"] == "iron"
+    assert regions.for_country("GB", 1930)["fence"] == "low wall"
+    assert regions.for_country("GB", 2000)["fence"] == "none"
+
+
+def test_rail_gauges():
+    for code, gauge in (("ES", 1.668), ("PT", 1.668), ("IE", 1.6), ("JP", 1.067)):
+        tracks = regions.for_country(code)["rail_kinds"]
+        assert rail_types.TYPES[tracks["main"]].gauge == gauge
+        assert tracks["tram"] == "tram_street"
+
+
+def test_every_borrower_has_a_real_table():
+    codes = [c for group in regions._NEIGHBOURS.values() for c in group.split()]
+    assert len(codes) == len(set(codes))
+    for code in codes:
+        row = regions.for_country(code)
+        assert row["profile"] in SITES
+        assert row["profile"] in row["why"] and code in row["why"]
+        assert row["sources"]["profile"] == "guess"
+
+
+def test_plain_and_malformed_codes_cannot_choose_a_path():
+    for code in ("", " ", None, "../NL", "DE/../GB"):
+        assert regions.for_country(code)["profile"] == "default"
+
+
+def test_fences_and_style_names_fit_1018a():
+    for code in [*SITES, ""]:
+        row = regions.for_country(code)
+        for period in row["houses"]:
+            assert period["style"] in ("nl_thirties", "it_old_town", "gb_thirties", "plain")
+            assert period["fence"] in ("none", "hedge", "low wall", "wall", "iron", "timber", "mesh", "kerb")
+            assert period["fence_source"]

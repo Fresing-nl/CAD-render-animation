@@ -14,9 +14,12 @@
   "plant_region": {"value": "temperate", "source": "guess"},
   "rail_country": {"value": "", "source": "guess"},
   "main_track": {"value": "gauge_1600", "source": "rail_types.TYPES"},
+  "outlines": {"source": "guess", "value": [
+    [[51.3, -10.6], [53, -10.6], [54.4, -10.1], [55.4, -8], [55.4, -7], [55.1, -7.3], [54.6, -8.1], [54.1, -8], [54.2, -7.2], [54, -6.25], [53.3, -5.9], [52, -6.3]]
+  ]},
   "houses": [
-    {"first": 1, "last": 1945, "style": "plain", "wanted": "rendered cottage", "source": "guess"},
-    {"first": 1946, "last": 1989, "style": "plain", "wanted": "rendered bungalow", "source": "guess"},
-    {"first": 1990, "last": 9999, "style": "plain", "wanted": "rendered semi", "source": "guess"}
+    {"first": 1, "last": 1945, "style": "plain", "wanted": "rendered cottage", "source": "guess", "fence": "low wall", "fence_source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "rendered bungalow", "source": "guess", "fence": "low wall", "fence_source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "rendered semi", "source": "guess", "fence": "hedge", "fence_source": "guess"}
   ]
 }

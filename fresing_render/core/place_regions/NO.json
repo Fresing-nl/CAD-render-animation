@@ -13,9 +13,12 @@
   "bus_stop": {"value": "timber_shelter", "source": "guess"},
   "plant_region": {"value": "taiga", "source": "guess"},
   "rail_country": {"value": "", "source": "guess"},
+  "outlines": {"source": "guess", "value": [
+    [[57.9, 6.8], [58.9, 5], [62, 4.7], [64, 9], [68, 12], [71.3, 25], [70.4, 31.2], [69, 29], [70, 28], [69.7, 26], [68.6, 25], [69.3, 21], [69, 20], [68, 18], [67.9, 16], [66, 14.5], [65, 14.4], [64, 14], [63, 12], [61, 12.8], [59.9, 11.9], [59, 11.15], [59, 10], [58, 8.4]]
+  ]},
   "houses": [
-    {"first": 1, "last": 1945, "style": "plain", "wanted": "timber gable", "source": "guess"},
-    {"first": 1946, "last": 1989, "style": "plain", "wanted": "painted weatherboard", "source": "guess"},
-    {"first": 1990, "last": 9999, "style": "plain", "wanted": "hillside timber", "source": "guess"}
+    {"first": 1, "last": 1945, "style": "plain", "wanted": "timber gable", "source": "guess", "fence": "timber", "fence_source": "guess"},
+    {"first": 1946, "last": 1989, "style": "plain", "wanted": "painted weatherboard", "source": "guess", "fence": "timber", "fence_source": "guess"},
+    {"first": 1990, "last": 9999, "style": "plain", "wanted": "hillside timber", "source": "guess", "fence": "hedge", "fence_source": "guess"}
   ]
 }
