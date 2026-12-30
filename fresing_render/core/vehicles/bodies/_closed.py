@@ -659,7 +659,7 @@ def pallets(b: Closed, d0, d1, high=1.75, kind="cartons", inside=2.40, rows=2):
                 cartons(b, d, y, high * (1, .82, .93, .70, .88)[pick], pick)
 
 
-def cages(b: Closed, d0, d1, high=1.70, inside=2.40):
+def cages(b: Closed, d0, d1, high=1.70, inside=2.40, bars=True):
     """Roll cages (0.72 x 0.80 x 1.70 m) from front to rear, three beside each other: a base on four wheels, wire on three sides, cartons in them; a bar across now and then holds them."""
     n = int((d1 - d0) / .84)
     if not b.near:
@@ -695,7 +695,7 @@ def cages(b: Closed, d0, d1, high=1.70, inside=2.40):
             for j in range(3 if close else 1):
                 t = full / (3 if close else 1)
                 b.box("CAGE LOAD", "carton" if (j + k + s) % 3 or not close else "plate_white", (a + .03, e - .03 - .05 * (j % 2)), (p + .03, q - .03), (z - .001 + t * j, z - .003 + t * (j + 1)), 0, seg=0)
-        if k % 4 == 3 or k == n - 1:
+        if bars and (k % 4 == 3 or k == n - 1):
             b.rod("CARGO BAR", "alu", [(d + .425, -inside / 2 - .06, FLOOR + 1.1), (d + .425, inside / 2 + .06, FLOOR + 1.1)], .021, 10 if close else 5)
 
 
@@ -760,6 +760,6 @@ def crates(b, d, y, layers, pick):
 def loading(b: Closed, v, d0, d1, is_open, **kw):
     """The load, only where one can see it: a closed body has none, so all closed ones are one shape."""
     if is_open and v.cargo == "cages":
-        cages(b, d0, d1, inside=kw.get("inside", 2.40))
+        cages(b, d0, d1, inside=kw.get("inside", 2.40), bars=False)               # (between open sides nothing holds a bar)
     elif is_open and v.cargo != "none":
         pallets(b, d0, d1, min(1.75, b.top - FLOOR - .45), **kw)

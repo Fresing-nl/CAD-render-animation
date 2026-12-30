@@ -123,7 +123,7 @@ def tools(b, d0, d1, z0, z1, wall=None):
     f, k = H.Face(b), 0
     if b.v.close:
         f.heads([(d, y - .014, z) for d in np.arange(d0 + .05, d1 - .03, .06) for z in np.arange(z0 + .05, z1 - .03, .10)], .005, "dark", "dot", out="in")
-    for d in np.arange(d0 + .09, d1 - .06, .085 if b.v.close else .17):
+    for d in np.arange(d0 + .09, d1 - .06, .085 if b.v.close else .30):
         long = .30 - .16 * ((k % 6) / 6)
         t = z1 - .06
         if k % 6 == 5:                                                       # a hammer
@@ -158,7 +158,7 @@ def tyre_rack(b, d0, d1, z0, rows=2, r=.33, wall=None):
     for q in range(rows):
         z = z0 + q * (2 * r + .10)
         for w in (.14, 2 * r - .14):
-            b.rod("TYRE RACK", "alu", [(d0, y - w, z + .040), (d1, y - w, z + .040)], .018, 10, both=True)
+            b.rod("TYRE RACK", "alu", [(d0, y - w, z + .040), (d1, y - w, z + .040)], .018, 10 if b.v.close else 4, both=True)
         for s in b.sides:
             for k in range(n):
                 wheel(b, "RACK TYRE", d0 + .05 + step * (k + .5), s * (y - r), z + r + .035, r, .25, axis="x")

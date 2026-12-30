@@ -90,7 +90,7 @@ def make(v):
             else:
                 shut(b, v, low, up, .085, b.L - .100)
     if v.look != "smooth":
-        tape(b, b.h + .0045, .175, wall=None if sides or up else b.h + .0045)
+        tape(b, b.h + (.0045 if v.look != "boards" else -.0015), .175, wall=None if sides or up else b.h + .0045)
     if v.rear == "wall":
         S.tape_wall(b, things, fr[0], FLOOR + .10, fr[2] - .07)
     elif not behind and v.rear == "double":

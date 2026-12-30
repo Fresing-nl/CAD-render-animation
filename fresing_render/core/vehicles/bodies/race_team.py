@@ -60,7 +60,7 @@ def make(v):
         node = "roof_rail_l"
         for d0, d1 in ((.35, b.L - .35),):
             for q in np.linspace(d0, d1, max(3, round((d1 - d0) / 1.5) + 1)):
-                b.rod("ROOF RAIL", "alu", [(q, b.h - .16, top + .012), (q, b.h - 1.12, top + .012)], .016, b.v.pick(8, 4, 3), both=True, node=node)
+                b.rod("ROOF RAIL", "alu", [(q, b.h - .16, top + .012), (q, b.h - 1.12, top + .012)], .016, b.v.pick(8, 3, 3), both=True, node=node)
                 b.box("ROOF RAIL", "galv", (q - .05, q + .05), (b.h - .20, b.h - .12), (top - .010, top + .020), .003, both=True)
             for y, r in ((b.h - 1.12, .019), (b.h - .66, .013)):
                 b.rod("ROOF RAIL", "alu", [(d0, y, top + .012), (d1, y, top + .012)], r, b.v.pick(10, 5, 3), both=True, node=node)
@@ -92,7 +92,7 @@ def make(v):
 def flag(b, d, y, z, long, tall, mat):
     """A flag in a light wind."""
     from ._closed import sheet
-    n = b.v.pick(16, 5, 2)
+    n = b.v.pick(16, 4, 2)
     U, H = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, 3), indexing="ij")
     for q, way in ((.0015, 1), (-.0015, -1)):
         V = np.stack([-(d + long * U), y + .10 * U * np.sin(U * 7.5) + q, z + tall * H - .10 * U * U], 2).reshape(-1, 3)

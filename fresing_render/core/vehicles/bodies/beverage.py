@@ -160,5 +160,5 @@ FIELDS = (Field("look", "Sides", (Option("swing", "Wall that swings up", 3), Opt
           Number("bays", "Shutters in each side", 2, MOST, 1, ""), Field("bay_width", "Their widths", (Option("equal", "All the same", 1), Option("front", "A narrow one at the front", 0), Option("rear", "A narrow one at the rear", 0)), group=MORE),
           Number("swing", "Swinging wall open", 0, 100, 5, "%", True, MORE), *(Number(f"bay{k + 1}", f"Shutter {k + 1} open", 0, 100, 5, "%", True, MORE) for k in range(MOST)),
           Field("middle", "Wall along the middle", (Option("yes", "Yes", 1), Option("no", "No", 0)), group=MORE))
-MODULE = Body("beverage", "Beverage body", make, version=3, weight=1.5, fields=FIELDS, length=(4.8, 9.6, .05, 7.3), high=lambda v: SUB + high(v) + S.tops(v), width=lambda v: W, floor_at=FLOOR, bearing=bearing,
+MODULE = Body("beverage", "Beverage body", make, version=3, weight=1.5, fields=FIELDS, length=(4.8, 9.6, .05, 7.3), high=lambda v: SUB + high(v) + S.tops(v), standing=lambda v: v.open in ("side", "all") or swung(v) > 0, width=lambda v: W, floor_at=FLOOR, bearing=bearing,
               gives=("floor", "closed"), mass=lambda v: .6 + .26 * v.bed, asks=("bed",), usual=REAR, check=check, walls=walls, says=says)

@@ -149,7 +149,8 @@ def ramp(b, fr, down, long):
 def reach(v) -> float:
     """Metres the ramp lies out behind the body."""
     long = min(v.ramp or 2.05, SUB + high(v) - .14 - FLOOR - .032)
-    return long * math.cos(math.asin(min(.95, (v.frame_z + FLOOR - .018) / long))) + .12
+    down = math.asin(min(.95, (v.frame_z + FLOOR - .018) / long))
+    return max(long * math.cos(down), (long - .05) * math.cos(down) + .92 * math.sin(down)) + .12            # (the gates' upper ends lean out further than a short ramp)
 
 
 def check(v, lay):
