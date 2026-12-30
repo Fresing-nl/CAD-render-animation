@@ -144,9 +144,7 @@ def sync(scene) -> None:
         ng = _tree()
         if mod.node_group != ng:
             mod.node_group = ng
-        last = next((i for i, m in enumerate(sea.modifiers) if m.name == water_edge.MOD), None)
-        if last is not None and sea.modifiers.find(name) > last:
-            sea.modifiers.move(sea.modifiers.find(name), last)
+        water_edge.sea_order.ensure(sea.modifiers)
         socks = wading._socks(mod)
         for k, v in (("Ship", root), ("Numbers", deck), ("Swell", deck.get("fr_ship_swell"))):
             if socks[k].value != v:

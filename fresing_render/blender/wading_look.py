@@ -6,12 +6,14 @@ from __future__ import annotations
 
 import bpy
 
+from ..core import sea_order as sea_order  # used by wading.look
 from . import live_made
 
 TAG = "fr_wading"
 FOAM = "FR wading foam"
 NODE = "fr_wading_foam"
-VERSION = 1                      # raise it when the nodes change
+VERSION = 2                      # raise it when the nodes change
+CONTACT = "FR edge foam"
 
 
 # ---------------------------------------------------------------------------------------------------- the sea's foam
@@ -27,11 +29,15 @@ def _foam_group():
     ng = live_made.made("node_groups", bpy.data.node_groups.new(FOAM, "ShaderNodeTree"))
     ng[TAG], ng[WATER] = f"foam {VERSION}", "sea"
     ng.interface.new_socket("Shader", in_out="INPUT", socket_type="NodeSocketShader")
+    ng.interface.new_socket("Edge", in_out="INPUT", socket_type="NodeSocketFloat")
     ng.interface.new_socket("Shader", in_out="OUTPUT", socket_type="NodeSocketShader")
     b = S._NB(ng)
     gin, gout = b.new("NodeGroupInput").outputs, b.new("NodeGroupOutput").inputs
     foam = b.sep(L._two(b, "fr_df"))["Y"]
-    b.put(gout[0], L._foam(b, foam, gin[0]))
+    # The sea has already drawn the lace. Only the excess can feed the drifting bubbles.
+    # No edge (or away from it) gives exactly the original amount.
+    extra = b.math("MAXIMUM", 0.0, b.math("SUBTRACT", foam, gin["Edge"]))
+    b.put(gout[0], L._foam(b, extra, gin[0]))
     return ng
 
 
@@ -61,6 +67,10 @@ def attach(mat, name: str = NODE, made=None) -> None:
         here, to = ln.from_socket, ln.to_socket
         n = nt.nodes.new("ShaderNodeGroup")
         n.name, n.node_tree = name, (made or _foam_group)()
+        if name == NODE and mat.get("fr_edge"):
+            contact = next((node for node in nt.nodes if node.label == CONTACT), None)
+            if contact is not None:
+                nt.links.new(contact.outputs[0], n.inputs["Edge"])
         nt.links.new(here, n.inputs[0])
         nt.links.new(n.outputs[0], to)
     if inside:

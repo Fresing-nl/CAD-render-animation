@@ -81,7 +81,8 @@ def test_the_sea_moves_round_it_and_ends_in_nothing(film):
     rim = np.concatenate([z[0], z[-1], z[:, 0], z[:, -1]])
     assert np.abs(rim).max() < 1e-3                                              # (no step where the window ends)
     sea = wading.sea_object(scene)
-    assert sea.modifiers[-1].name == wading.MOD
+    # 1026d: contact is measured on the displaced points, including the ones added by Moves.
+    assert list(sea.modifiers.keys())[-2:] == [wading.MOD, "Water's edge"]
     names = [p.ob.name for p in rt.parts]
     assert sum("TRACK LINK" in n for n in names) <= 2                             # (a track is one body)
 

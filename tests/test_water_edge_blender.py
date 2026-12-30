@@ -445,3 +445,86 @@ def test_only_the_water_round_the_skins_is_worked_out():
     off = np.maximum(np.abs(p[:, 0] - 20.0), np.abs(p[:, 1])) - 4.0
     assert filled[off < E.NEAR].all() and not filled[off > 1.5 * E.NEAR + 1.0].any()
     assert (v[off < E.NEAR * 0.7, 2] > 0.5).all() and not filled.all()
+
+
+def test_prop_follows_hand_and_parent_keys_without_build_or_refit(tmp_path, monkeypatch):
+    """1026d: keys can be added after Fit. Read the contact itself, in both directions and after opening."""
+    scene = _new(step=False)
+    parent = bpy.data.objects.new("Tow", None)
+    scene.collection.objects.link(parent)
+    hull = _box("Barge", (24, 6, 2), (0, 0, 0))
+    hull[SU.PROP_TAG] = "Barge"
+    hull.parent = parent
+    X.sea(scene, 2.0)
+    scene.fresing.water_edge = True
+    SU.ensure(scene, scene.fresing, replace=True)
+    assert not scene.fresing.anim_baked
+
+    def check(frame):
+        scene.frame_set(frame)
+        ob = scene.objects["Barge"]
+        edge, p = _edge(scene)
+        x = p[(np.linalg.norm(edge[:, :2], axis=1) < 0.45) & (edge[:, 2] > 0.9), 0]
+        assert len(x) > 20
+        assert (x.min() + x.max()) / 2 == pytest.approx(ob.matrix_world.translation.x, abs=0.16)
+        assert ob[E.ON][0] == 1 and E.is_wrapped(ob.data.materials[0])
+
+    check(1)
+    hull.location.x = -3.0
+    check(1)
+    for f, x in ((1, 0), (13, 0), (25, 4), (37, 4)):
+        parent.location.x = x
+        parent.keyframe_insert("location", frame=f)
+    for f in (37, 1, 19, 37, 19):
+        check(f)
+    path = str(tmp_path / "barge.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    scene = bpy.context.scene
+    check(37)
+    check(1)
+
+    # A bigger stationary prop must not displace a keyed one from the last live slot.
+    monkeypatch.setattr(E, "MOVING_MOST", 1)
+    pier = _box("Pier", (30, 6, 8), (0, 15, 0))
+    pier[SU.PROP_TAG] = "Pier"
+    bpy.context.view_layer.update()
+    got = E.look(scene, _sea(scene))
+    assert got["moving"] == ["Barge"]
+    assert len(got["skins"]["", ""]) > 0
+
+
+def test_cached_edge_restores_order_and_keeps_modifier_inputs():
+    """1026d: a hit on the edge cache used to leave a newly added effect behind the contact."""
+    scene = _new(step=False)
+    _box("Pier", (6, 6, 8), (0, 0, 0))
+    X.sea(scene, 2.0)
+    scene.fresing.water_edge = True
+    E.sync(scene)
+    sea = _sea(scene)
+    mods = sea.modifiers
+    for name in (SU.VIEW_CUT, "Flood 10", "Moves", "Fast boat", "Shore", "Flood 2", "Wake waves"):
+        mods.new(name, "NODES").show_viewport = False
+    E.sync(scene)
+    key = sea[E.KEY]
+    mods.move(mods.find("Fast boat"), len(mods) - 1)
+    E.sync(scene)
+    assert sea[E.KEY] == key
+    assert list(mods.keys()) == ["Horizon", "Waves", "Shore", "Wake waves", "Fast boat", "Moves",
+                                 "Flood 2", "Flood 10", E.MOD, SU.VIEW_CUT]
+    assert all(not mods[name].show_viewport for name in ("Fast boat", "Flood 2", "Moves"))
+
+
+def test_harbour_foam_reads_the_edge_once():
+    from fresing_render.blender import wading_look as look
+    scene = _new(step=False)
+    X.sea(scene, 2.0)
+    scene.fresing.water_edge = True
+    mat = _sea(scene).data.materials[0]
+    links = _links(mat)
+    look.attach(mat)
+    look.attach(mat)
+    node = mat.node_tree.nodes[look.NODE]
+    assert node.inputs["Edge"].links[0].from_node.label == look.CONTACT
+    look.detach(mat)
+    assert _links(mat) == links

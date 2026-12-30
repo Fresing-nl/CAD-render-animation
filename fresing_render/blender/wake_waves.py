@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import bpy
 
+from ..core import sea_order
 from ..core import vessel_work as VW
 from ..core import wake as W
 from . import wake
@@ -239,10 +240,7 @@ def sync(scene) -> bool:
         mod.show_expanded = False
         mod.node_group = ng
         new.append(True)
-    want = len(ob.modifiers) - 1 - (ob.modifiers.get(wake_fast.MOD) is not None)
-    have = ob.modifiers.find(MOD)
-    if have != want:
-        ob.modifiers.move(have, want)
+    new.append(sea_order.ensure(ob.modifiers))
     ids = wake_fast._ids(ng)
     mid, cur = lay.get("mid") or (0.0, 0.0), lay.get("cur") or (0.0, 0.0)
     vals = (mid[0], mid[1], lay.get("sign", 1.0), lay.get("hl", 1.0), lay.get("hb", 1.0), cur[0], cur[1],

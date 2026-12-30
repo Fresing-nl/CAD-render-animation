@@ -150,8 +150,7 @@ def look(scene, carrier) -> None:
         mod.show_viewport = mod.show_render = False
     if mod.node_group != ng:
         mod.node_group = ng
-    if ob.modifiers[-1] != mod:
-        ob.modifiers.move(ob.modifiers.find(MOD), len(ob.modifiers) - 1)
+    wading_look.sea_order.ensure(ob.modifiers)
     sock = _socks(mod)["Numbers"]
     if sock.value != carrier:
         sock.value = carrier

@@ -173,3 +173,37 @@ def test_a_sea_made_again_by_itself_has_them_and_a_creeping_ship_costs_no_points
     sc.fresing.weather.vessel_speed = 0.4
     S.update()
     assert vessel_work.stored_layout(sc) and len(points()[0]) < n
+
+
+def test_detailed_contact_stays_after_both_wakes_on_sync_undo_and_open(tmp_path):
+    """1026d: a direct sync used to put the fast boat after an already up-to-date edge."""
+    from fresing_render.blender import moving_water_harbour, surroundings, wake_fast, wake_waves, water_edge
+    sc = scene(0.25, 25.0)
+    sc.fresing.env_detail = "DETAILED"
+    sc.fresing.water_edge = True
+    moving_water_harbour.barge(sc, (0, 9, surroundings.waterline(sc)), 0.0)
+    S.update()
+    surroundings.ensure(sc, sc.fresing, replace=True)
+    order = ["Horizon", "Waves", wake_waves.MOD, wake_fast.MOD, water_edge.MOD]
+
+    def check():
+        S.update()
+        assert list(sea().modifiers.keys()) == order
+        return points()[0]
+
+    for kn in (6.0, 25.0, 35.0, 25.0):
+        sc.fresing.weather.vessel_speed = kn
+        S.update()
+        bpy.ops.ed.undo_push(message=str(kn))
+    expected = check()
+    for module in (water_edge, wake_waves, wake_fast, water_edge):
+        module.sync(sc)
+        assert np.array_equal(check(), expected)
+    for op in (bpy.ops.ed.undo, bpy.ops.ed.redo):
+        assert op() == {"FINISHED"}
+        check()
+    assert np.array_equal(check(), expected)
+    path = str(tmp_path / "fast.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    assert np.array_equal(check(), expected)

@@ -28,11 +28,11 @@ import bpy
 import numpy as np
 from bpy.props import BoolProperty
 
-from ..core import water_edge as W
+from ..core import sea_order, water_edge as W
 
 GROUP = NODE = "FR water edge"
 TAG = "fr_water_edge_wrap"             # on a wrapped material (materials.build_nodes wraps it again after a rebuild)
-VERSION = 4                            # raise it when a node changes
+VERSION = 5                            # raise it when a node changes
 ON, ROW, LIFT, HIGH = "fr_we", "fr_we_r", "fr_we_l", "fr_we_h"
 LIFTS = (LIFT, HIGH)                   # how far each spot of a part has come up: in the last seconds, the last minute
 ATTR = "fr_edge"
@@ -348,12 +348,12 @@ def _candidates(scene) -> list:
     """Everything shown that can stand in the sea: parts, their decals and welds, props, the quay, a deck's hull."""
     from . import build, floaters
     su = _su()
-    floats, memo, built = floaters.names(scene), {}, bool(scene.fresing.anim_baked)
+    floats, memo = floaters.names(scene), {}
     out = []
     for ob in scene.objects:
         if ob.type != "MESH" or ob.data is None or ob.get(build.PROP_EXCLUDED) or ob.get(SKIN) is not None:
             continue
-        if ob.hide_render and not (built and _shows(ob)):
+        if ob.hide_render and not _shows(ob):
             continue
         if ob.get(build.PROP_KIND) not in ("part", "decal", "weld") and ob.get(su.TAG) not in ENV \
                 and not ob.get(su.PROP_TAG) and ob.get("fr_weather_target") is None and not _tug(ob):
@@ -388,7 +388,7 @@ def _curves(ob) -> list:
 
 
 def _moves(ob) -> bool:
-    """A built animation moves it by itself: keys on it or on something that carries it (a vessel's rig does not count, nor
+    """It moves by itself, with or without Build: keys on it or on something that carries it (a vessel's rig does not count, nor
     do keys that only show, hide or fade it)."""
     from . import build
     p = ob
@@ -415,19 +415,31 @@ def look(scene, sea) -> dict:
     rows = sea_rows(s)
     top, hs = W.reach(rows), 4.0 * W.sigma(rows)
     zone = 1.9 * top + 0.5
-    built = bool(s.anim_baked)
     afloat = s.background == "DECK"                                               # her own hull, also while she lies still
-    on, skins, moving = {}, {}, []
+    on, skins, moving, props = {}, {}, [], []
     lengths: dict = {}
+
+    def add_skin(ob, M, vessel, low, high):
+        co, tr = _points(ob.data)
+        co = co @ M[:3, :3].T + M[:3, 3] - level
+        P, T = W.slab(co, tr, -zone, zone)
+        at_water = P[np.abs(P[:, 2]) < 0.5] if len(P) else P
+        if not len(T) or not W.makes_foam(low, high, W.section_width(at_water if len(at_water) > 1 else P), hs):
+            return
+        skins.setdefault((vessel, ob.name if _shows(ob) else ""), []).append(P + level if vessel else P)
+
     for ob in _candidates(scene):
         M = _world(ob)
         near, ride = vessel_motion.ride(ob)
         if ride:
             M = np.array(vessel_motion.moved(ob).inverted()) @ M                  # its place in still water
-        own = built and _moves(ob)
+        # A prop can be moved by hand or given keys *after* Fit, with no further sync before a jump.
+        # Bind it to the object at Fit. A vessel carrying it still supplies the rest row for its wet band.
+        own = _moves(ob)
+        live = bool(ob.get(_su().PROP_TAG)) and len(ob.data.polygons) <= MOVING_FACES
         bb = _box(ob, M) - level
         low, high = float(bb[:, 2].min()), float(bb[:, 2].max())
-        if low > top + 0.1 and not own or high < -zone and not own:
+        if not (live or own) and (low > top + 0.1 or high < -zone):
             continue
         span = float(max(np.ptp(bb[:, 0]), np.ptp(bb[:, 1])))
         vessel = ride[0] if len(ride) == 1 and not ride[0].startswith("drive:") else ""
@@ -438,18 +450,22 @@ def look(scene, sea) -> dict:
         on[ob.name] = {"kind": kind, "k": W.wall_factor(width, rows, ship=bool(ride) or (afloat and ob.get(_su().TAG) is not None)), "ride": ride[0] if ride else "",
                        "row": (*M[2, :3], M[2, 3] - level[2]), "own": own}
         if own or (ride and not vessel):
-            if (ob.get("fr_kind") == "part" or _tug(ob)) and span >= 0.3 and len(ob.data.polygons) <= MOVING_FACES:
+            if ob.get("fr_kind") not in ("decal", "weld") and span >= 0.3 and len(ob.data.polygons) <= MOVING_FACES:
                 moving.append((span, ob.name))
             continue
-        if not W.through(low, high, hs) or ob.get("fr_kind") in ("decal", "weld"):
+        if live and span >= 0.3:
+            props.append((ob, M, vessel, low, high, span))
             continue
-        co, tr = _points(ob.data)
-        co = co @ M[:3, :3].T + M[:3, 3] - level
-        P, T = W.slab(co, tr, -zone, zone)
-        at_water = P[np.abs(P[:, 2]) < 0.5] if len(P) else P
-        if not len(T) or not W.makes_foam(low, high, W.section_width(at_water if len(at_water) > 1 else P), hs):
-            continue
-        skins.setdefault((vessel, ob.name if built and _shows(ob) else ""), []).append(P + level if vessel else P)
+        if W.through(low, high, hs) and ob.get("fr_kind") not in ("decal", "weld"):
+            add_skin(ob, M, vessel, low, high)
+    # Reserve the limited live slots for known motion first. Surplus stationary props keep their
+    # ordinary skin instead of losing their foam when a large set of props is added.
+    props.sort(key=lambda p: (W.through(p[3], p[4], hs), p[5]), reverse=True)
+    for ob, M, vessel, low, high, span in props:
+        if len(moving) < MOVING_MOST:
+            moving.append((span, ob.name))
+        elif W.through(low, high, hs):
+            add_skin(ob, M, vessel, low, high)
     for n in on.values():
         n["q"] = W.ship_factor(lengths.get(n["ride"], 0.0), rows) if n["kind"] > 1.5 else 1.0
     return {"on": on, "skins": {v: np.concatenate(p) for v, p in skins.items()},
@@ -513,7 +529,10 @@ def foam(b, text: str, x, y, time, height, sig: float):
         th = m("MULTIPLY_ADD", m("MULTIPLY", m("MAXIMUM", belt, 0.0), life), -0.36 * more, 0.74)
         one = b.ramp(n, th, m("ADD", th, 0.08), 0.0, more, smooth=True)
         loose = one if loose is None else m("MAXIMUM", loose, one)
-    return m("MULTIPLY", m("MAXIMUM", lace, loose), m("GREATER_THAN", e["Z"], 0.9))
+    from . import wading_look
+    contact = m("MULTIPLY", m("MAXIMUM", lace, loose), m("GREATER_THAN", e["Z"], 0.9))
+    contact.node.label = wading_look.CONTACT
+    return contact
 
 
 def _noise(b, P, w, scale: float, detail: float):
@@ -579,7 +598,7 @@ def _tree(skins: dict, moving: list) -> bpy.types.NodeTree:
     """The sea's modifier: every point's way from the nearest skin."""
     ng = bpy.data.node_groups.get(SEA_GROUP)
     sig = f"{VERSION} {sorted((v, o.name, o.session_uid) for v, o in skins.items())} " + str(
-        [(n, o.session_uid if o is not None else 0) for n, o in ((n, bpy.data.objects.get(n)) for n in moving)])
+        [(n, o.session_uid, _shows(o)) for n, o in ((n, bpy.data.objects.get(n)) for n in moving) if o is not None])
     if ng is not None and ng.get("fr_sig") == sig and ng.bl_idname == "GeometryNodeTree":
         return ng
     if ng is None:
@@ -625,6 +644,7 @@ def _tree(skins: dict, moving: list) -> bpy.types.NodeTree:
         b.put(tr.inputs["Geometry"], info(ob, "ORIGINAL")["Geometry"])
         b.put(tr.inputs["Transform"], info(rig)["Transform"])
         b.nt.links.new(shown(tr.outputs[0], seen), join.inputs[0])
+    live = b.new("GeometryNodeJoinGeometry") if moving else None
     for name in moving:
         ob = bpy.data.objects.get(name)
         if ob is None:
@@ -636,7 +656,14 @@ def _tree(skins: dict, moving: list) -> bpy.types.NodeTree:
         b.put(sw.inputs["Switch"], b.math("MULTIPLY", b.math("LESS_THAN", b.sep(box.outputs["Min"])["Z"], -W.THROUGH[0]),
                                           b.math("GREATER_THAN", b.sep(box.outputs["Max"])["Z"], -0.3)))
         b.put(sw.inputs["True"], geo)
-        b.nt.links.new(shown(sw.outputs[0], name if _shows(ob) else ""), join.inputs[0])
+        b.nt.links.new(shown(sw.outputs[0], name if _shows(ob) else ""), live.inputs[0])
+    if live is not None:
+        # Like W.slab, measure the sides only. A shallow bottom would otherwise draw a white rectangle.
+        normal = b.new("GeometryNodeInputNormal").outputs[0]
+        sides = b.new("GeometryNodeDeleteGeometry", domain="FACE")
+        b.put(sides.inputs["Geometry"], live.outputs[0])
+        b.put(sides.inputs["Selection"], b.math("GREATER_THAN", b.math("ABSOLUTE", b.sep(normal)["Z"]), W.SKIN_UP))
+        b.nt.links.new(sides.outputs[0], join.inputs[0])
     prox = b.new("GeometryNodeProximity", target_element="FACES")
     b.put(prox.inputs[0], join.outputs[0])
     pos = b.new("GeometryNodeInputPosition").outputs[0]
@@ -687,6 +714,7 @@ def sync(scene) -> None:
     if sea is None:
         clear(scene)
         return
+    sea_order.ensure(sea.modifiers)
     key = _key(scene, s, root, sea)
     if sea.get(KEY) == key and bpy.data.node_groups.get(GROUP) is not None:
         _wrap_all(scene, [o for o in scene.objects if o.get(ON) is not None])     # (a look picked since)
@@ -717,11 +745,7 @@ def sync(scene) -> None:
             mod = sea.modifiers.new(MOD, "NODES")
         if mod.node_group != ng:
             mod.node_group = ng
-        last = len(sea.modifiers) - 1
-        if sea.modifiers.get(_su().VIEW_CUT) is not None:        # the box opened in the 3D view cuts the finished sea
-            last -= 1
-        if sea.modifiers.find(MOD) != last:
-            sea.modifiers.move(sea.modifiers.find(MOD), last)
+        sea_order.ensure(sea.modifiers)
     elif mod is not None:
         sea.modifiers.remove(mod)
     sea[KEY] = key

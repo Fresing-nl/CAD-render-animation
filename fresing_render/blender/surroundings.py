@@ -31,6 +31,7 @@ import random
 import bpy
 import numpy as np
 
+from ..core import sea_order
 from ..core import props_detail
 from ..core import ral
 from ..core import floor_wear
@@ -2306,18 +2307,10 @@ def _horizon_group(near: float) -> bpy.types.NodeTree:
 def _horizon_modifier(ob, near: float) -> None:
     """``ob`` (the sea) has "Horizon" as its first modifier, then its others in their order."""
     ng = _horizon_group(near)
-    mods = list(ob.modifiers)
-    if mods and mods[0].name == "Horizon" and mods[0].type == "NODES":
-        if mods[0].node_group != ng:
-            mods[0].node_group = ng
-        return
-    kept = [(m.name, m.node_group) for m in mods if m.type == "NODES" and m.name != "Horizon"]
-    for m in mods:
-        if m.type == "NODES":
-            ob.modifiers.remove(m)
-    ob.modifiers.new("Horizon", "NODES").node_group = ng
-    for name, group in kept:
-        ob.modifiers.new(name, "NODES").node_group = group
+    mod = ob.modifiers.get("Horizon") or ob.modifiers.new("Horizon", "NODES")
+    if mod.node_group != ng:
+        mod.node_group = ng
+    sea_order.ensure(ob.modifiers)
 
 
 def _time_driver(owner, path: str, scene, speed: float, index: int = -1) -> None:
@@ -4042,6 +4035,7 @@ def _make_sea(s, col, root, level: float, machine_size: float, kind: str, outlin
             mod.node_group = ng
     _shore().put_on(scene, ob, col, root, {"rows": own + swell_rows, "near": near, "chop": chop, "moving": moving,
                                            "fine": fine, "detailed": detailed})      # task 0842b
+    sea_order.ensure(ob.modifiers)
     from . import wake_waves
     wake_waves.sync(scene)                         # her waves' height, after the sea's own
     wake_fast.sync(scene, moves=False)             # the hollow behind a fast boat, after the waves

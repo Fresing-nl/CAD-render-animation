@@ -55,3 +55,33 @@ Proposals B and a small D of the reading: what goes down lifts the water round i
 ---
 
 ## Reports
+
+### 1026d · The white line goes along
+
+**Branch** `task/1026d-one-order`. The two wake files are absent on 0890f alone. Started the published change at `5d1fa9611`, the shared prerequisites on 1026e before its fix. It includes 0890f `d5a802d83`, 0862e `89410063d` and 0838d `1f0f0db0a`. Land after those dependencies. No queue or merge by this worker.
+
+**One order.** Horizon → Waves → Shore → Wake waves → Fast boat → Moves → Flood 1, 2, … → Water's edge → FR view cut. The builders use `core/sea_order.py` and move existing modifiers in place. A cached edge checks too. The owner allowed the ordering calls in **`blender/wading.py`** and **`blender/ship_flood.py`**. The latter is the only overlap with 1026c, at the old “before Water's edge” block. No change to its flood calculation.
+
+**Playback check.** I kept to the one ordering change in each shared file. The existing `wading.write` check still asks for setup whenever Moves is followed by another modifier. On reopening the public beach-machine film and jumping to 155 → 154 → 156, the order stayed Horizon → Waves → Shore → Moves → Water's edge. The repeated setup cost 0.53–0.66 ms per active frame. Removing the last-position check in `write` would avoid this extra call. It is a second change in `wading.py`.
+
+**For 1026a.** In fault 1, Moves now runs before Flood. It can no longer subtract the harbour depth after the deck replacement. It can still lower the water fed into Flood. The same hull needs a single owner of the inside, keeping the harbour ripples outside. Ordering alone cannot do that.
+
+**The moving edge.** Props bind to their evaluated mesh at Fit, even before the user adds keys. Parent keys also work without Build. The existing contact search reads the sides in sea space at the requested frame. The wet material reads the shaded point there. Build still supplies drying history. Moving water uses only the foam amount above the lace already drawn. The original moving-skin limits still apply (40 moving meshes, 60,000 faces per mesh). No new Python frame handler.
+
+**1007k repeats.** Linux CPU, Blender 5.2.3 LTS as bpy, four CPU quota. Used the review revisions of 0838d (`0c3dd821c`) and 0862e (`1aa7a35e9`) with 0890f in a separate checkout. The three pairs plot evaluated sea points with length of `fr_edge.xy` below 0.45 m and `fr_edge.z` above 0.9. Orange outlines the public 24 × 6 m barge. These measure contact, including points hidden by the hull, before shading.
+
+| Shot | Before, x span in m | After, x span in m |
+| --- | --- | --- |
+| [4 m trip, frame 37](1026/d/trip.png) | −12.45 to 12.40 | −8.43 to 16.38 |
+| [0.55 m trip, frame 37](1026/d/slow.png) | −12.45 to 12.40 | −11.88 to 13.00 |
+| [Fit at 8 m, change end to 1.5 m, frame 40](1026/d/refit.png) | −4.25 to 20.25 | −10.75 to 13.75 |
+
+Both flat trips went 1 → 19 → 37 → 19. Each returned to the same span. In the slow trip at 19, 155 of 4,516 contact points also had `fr_df.y` above 0.01 before the change. The review counted 229 of 1,292. The inputs overlapped in both runs. The sampling density differed. The edited route reproduced its 489 points at mean x = 10.912 m before the fix. After it, contact is measured on the extra vertices made by Moves.
+
+At 6 → 25 → 35 → 25 kn, then edge → wake waves → fast boat → edge, the last two modifiers used to swap. Now each call and Fit leave Fast boat before Water's edge. The 25 kn sea had 60,403 vertices either way.
+
+**Time.** One public hand-keyed barge, Detailed at Beaufort 2, 57,857 sea points, no harbour solver. I alternated the old and new contact node groups in the same scene, 12 frames per pass (13–24), six passes each. On the four-core Linux machine with no other tests running, the median frame change through evaluated mesh access was **63.3 ms before and 71.3 ms after**. Individual pass medians ranged from 42 to 100 ms. With other tests sharing the machine, the same comparison pinned to one CPU gave 222.6 and 215.8 ms. No Windows or GPU timing.
+
+**Checks.** 69 distinct local tests passed across the sea order, water edge, wake, wading and flood selections. Before the fix a manual −3 m move left the measured centre at 0.002 m and a cached sync left the edge ahead of Shore. Both regression tests now pass. All 720 insertion orders passed. The 25 kn test compares the actual coordinates after each sync, undo/redo and reopening. The prop test covers a move by hand, parent keys added after Fit, jumps in both directions, reopening and a full set of moving slots. The public crate covers a built step. The harbour test now requires Moves immediately before the edge. The user guide built and the local function, compatibility, test group, stamp and task-list checks passed.
+
+**Run and effort.** One final `[full run]` push. The cloud workspace permits Git over HTTPS for selected repositories and blocks the GitHub Actions API, so the lead needs to check the verdict. Assigned GPT-6.3 Astra · High. The session identifies GPT-6 and does not expose the picker suffix or effort. High was appropriate for the interactions between independently updated node groups. No subagents.

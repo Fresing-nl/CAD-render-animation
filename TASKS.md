@@ -982,7 +982,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1025 | **Nothing is lost when a place is made again** (1007f) | second AI | GPT-6.3 Astra · High | **done, read by the lead: good**; one piece ran out of time and runs again since 21:50, then queue – `task/1025-nothing-is-lost` | tasks/1025-nothing-is-lost-when-a-place-is-made-again.md |
 | 1026p | **The sea makes room: hulls and other things displace water. The reading** (owner 30 Dec; findings only) | second AI | GPT-6.3 Astra · High | done – findings (30 Dec), its conclusions read by the lead → 1026a, b: `tasks/1026/REF-room.md` | tasks/1026-the-sea-makes-room.md |
 | 1026c | **A deck floods every time, from the corner that goes under first** (1007k 2 – 5) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1026-the-sea-makes-room.md |
-| 1026d | **One order for all that moves the sea; the white line goes along** (1007k 7, 8) | second AI | GPT-6.3 Astra · High | **open – can start** from 0890f's branch (30 Dec, night) | tasks/1026-the-sea-makes-room.md |
 | 1026e | **From harbour water to wake and back** (1007k 6) | second AI | GPT-6.3 Astra · High | **running (second AI)** `task/1026e-harbour-to-wake` from 0890f's branch with 0862e, 0838d (30 Dec, night) | tasks/1026-the-sea-makes-room.md |
 | 1026a | **… built** – clip for his OK | worker | Opus · High | waits: 0838d, 0862e, 0890f, 1026c – e on `main` (30 Dec) | tasks/1026-the-sea-makes-room.md |
 | 1026b | **The sea is pushed away and comes back: ring, dip, level, splash** (owner 30 Dec) – clip for his OK | worker | Opus · High | waits: 1026a | tasks/1026-the-sea-makes-room.md |
@@ -1074,6 +1073,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1026d | **The white line follows the hull** – one order for the sea, also after a change of speed or a jump in the film. tasks/1026-the-sea-makes-room.md | train |
 | 0987b | **What is queued is rendered as it was queued** (0977f, a); tasks/0982-what-the-large-reviews-found.md | 0.2.739 |
 | 0990b | **Render server: every picture arrives before anything is deleted** (0975b); tasks/0982-what-the-large-reviews-found.md | 0.2.739 |
 | 1006c | **The digging film: the opening goes round the corner, the right reason is said** (1002b 1 – 3; needed by 2 Jan); tasks/1006-what-the-night-of-29-dec-found.md | 0.2.739 |

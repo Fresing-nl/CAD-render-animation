@@ -405,7 +405,8 @@ the waves you see and dries slowly. In front of a long wall the waves reach high
 the surface lies a torn lace of white foam, more of it in rougher weather and on the side the waves come from; a thin pile or
 a thing that only touches the water gets none. Patches of it let go, drift off and break up, and the white caps near the
 camera are torn foam too. A part that is lowered into the sea and lifted out again comes up dripping:
-press **Build & play** for that. A ship takes its wet edge along.
+press **Build & play** for that. When you move a prop by hand, the foam and wet band follow it.
+You can jump straight to any frame of a keyed move or a step. There is no need to fit the surroundings again.
 
 It is on when you pick a sea. Untick **Wet edges and foam** for the plain edge; a project made before this keeps its picture
 until you tick it. It works on every look and needs **Detailed** and waves.
