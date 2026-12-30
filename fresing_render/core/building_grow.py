@@ -9,6 +9,7 @@ from . import building as B
 from . import building_check as C
 from . import building_gen as G
 from . import building_kinds as K
+from . import building_life as L
 from . import building_shape as S
 from . import building_styles as ST
 from .building_grow_rules import families
@@ -22,6 +23,16 @@ def items(b):
     return deepcopy(b.more.get("growth", {}).get("items", []))
 
 
+def things(b):
+    """Dress a grown building once. A hand change in life takes precedence over chance."""
+    equivalent = {"solar": "solar", "roof window": "roof_window", "antenna": "aerial",
+                  "vents": "roof_vent", "flower box": "flower_box", "awning": "awning"}
+    growth = b.more.get("growth", {})
+    fixed = growth.get("options", {}).get("fixed", {})
+    occupied = {i["id"] for i in growth.get("items", [])}
+    return [t for t in L.things(b) if t.slot in b.things or equivalent.get(t.what) not in occupied | fixed.keys()]
+
+
 def _crosses(a, b):
     """Also catch a very thin road crossing a corner and coincident rectangles."""
     x0, y0, x1, y1 = S.bbox(a)
@@ -33,7 +44,7 @@ def _crosses(a, b):
     a, b = S.ccw(a), S.ccw(b)
     for p, q in ((a, b), (b, a)):
         for edge in S.edges(p):
-            x, y = [(a + b) / 2 for a, b in zip(*edge)]
+            x, y = [(v + w) / 2 for v, w in zip(*edge)]
             nx, ny = S.outward(edge)
             if S.inside((x - nx * 1e-6, y - ny * 1e-6), q):
                 return True
@@ -153,7 +164,7 @@ class _Site:
         return place(self, rule)
 
     def allowed(self, key, rule):
-        if self.family == "volumes" and len(self.p.heights) > 5 and key != "stair_tower":
+        if self.family == "volumes" and len(self.p.heights) > 5 and key not in ("stair_tower", "basement", "plinth_storey"):
             return False
         if rule.uses and self.use not in rule.uses.split():
             return False
@@ -167,19 +178,18 @@ class _Site:
             wish = fixed[key]
             if wish is not None and not self.try_rule(key, wish):
                 self.b.left_out.append(f"The {key.replace('_', ' ')} does not fit the building, site, style or date.")
-        for family in dict.fromkeys(name for name, _, _ in families().values()):
-            for key, (name, rule, _) in families().items():
-                if key in fixed or name != family:
-                    continue
-                chance = rule.chance * PREFERENCE.get(self.country, {}).get(key, 1)
-                if self.b.care == "renovated" and key in ("solar", "roof_window", "box_dormer"):
-                    chance *= 1.8
-                if self.b.kind == "row" and name == "volumes":
-                    chance = 1 / 3 if key == "rear_extension" else 0
-                if key == "closed_porch" and self.b.kind == "row":
-                    chance = .025
-                if self.roll(key) < chance:
-                    self.try_rule(key, {})
+        for key, (name, rule, _) in families().items():
+            if key in fixed:
+                continue
+            chance = rule.chance * PREFERENCE.get(self.country, {}).get(key, 1)
+            if self.b.care == "renovated" and key in ("solar", "roof_window", "box_dormer"):
+                chance *= 1.8
+            if self.b.kind == "row" and name == "volumes":
+                chance = 1 / 3 if key == "rear_extension" else 0
+            if key == "closed_porch" and self.b.kind == "row":
+                chance = .025
+            if self.roll(key) < chance:
+                self.try_rule(key, {})
         self.items.sort(key=lambda i: i["year"])
 
 
@@ -201,9 +211,12 @@ def _validate(fixed, forbid):
             continue
         if not isinstance(wish, dict):
             raise B.BuildingError(f"Give the changes to {key} as a dictionary.")
+        mode = known[key].mount
         for k, v in wish.items():
-            good = type(v) in (float, int) and k in ("w", "d") and .02 <= v <= 40
-            good |= type(v) is int and (k == "year" and 1000 <= v <= 2100 or k == "wall" and 0 <= v < 60
+            size = k == "w" and mode not in ("bay", "line", "arcade", "pair", "infill")
+            size |= k == "d" and mode != "dormer"
+            good = type(v) in (float, int) and size and .02 <= v <= 40
+            good |= type(v) is int and (k == "year" and 1000 <= v <= 2100 or k == "wall" and 0 <= v < 60 and mode not in ("any", "flat", "pitch", "ridge")
                                         or k == "storeys" and v in (1, 2) and key in
                                         ("rear_extension", "side_extension", "l_wing", "t_wing", "bay_window"))
             if not good:
@@ -230,6 +243,15 @@ def _before_annex(b):
     return b if C.check(bare) else bare
 
 
+def _plots(values):
+    if not isinstance(values, (tuple, list)):
+        raise B.BuildingError("Give the plots as a list of outlines.")
+    plots = G._neighbours(values)
+    if len(plots) != len(values) or any(abs(S.area(q)) < 1e-8 or S.self_crossing(q) for q, h in plots):
+        raise B.BuildingError("A street or neighbour needs a simple outline with at least three corners.")
+    return plots
+
+
 def grow(b, *, country=None, until=None, neighbours=None, streets=None, fixed=None, forbid=None):
     """Work from the ungrown house, also when reapplying a saved recipe."""
     previous = b.more.get("growth", {})
@@ -251,8 +273,8 @@ def grow(b, *, country=None, until=None, neighbours=None, streets=None, fixed=No
         wishes.update(deepcopy(fixed))
     forbid = old.get("forbid", []) if forbid is None else sorted(forbid)
     _validate(wishes, forbid)
-    near = G._neighbours(old.get("neighbours") if neighbours is None else neighbours)
-    road = G._neighbours(old.get("streets") if streets is None else streets)
+    near = _plots(old.get("neighbours", []) if neighbours is None else neighbours)
+    road = _plots(old.get("streets", []) if streets is None else streets)
     options = dict(country=country.upper(), until=until, fixed=wishes, forbid=forbid,
                    neighbours=near, streets=[q for q, h in road])
     new = _before_annex(new)
@@ -273,14 +295,38 @@ def change(b, key, value):
 def again(b, number=None, design=None):
     data = b.more.get("growth", {})
     base = B.from_data(data["base"]) if data else b
-    return grow(G.again(base, number, design), **data.get("options", {}))
+    new = G.again(base, number, design)
+    options = dict(data.get("options", {}))
+    if "until" in options:
+        options["until"] = max(new.year, options["until"])
+    return grow(new, **options)
 
 
 def check(b):
-    """Check the fabric, then reconstruct the placements from their independent inputs."""
+    """Check built geometry and water paths, then compare the result to the recipe."""
     faults = C.check(b)
     try:
-        if "growth" in b.more and json.dumps(B.to_data(grow(b)), sort_keys=True) != json.dumps(B.to_data(b), sort_keys=True):
+        if not isinstance(b, B.Building) or "growth" not in b.more:
+            return faults
+        data = b.more["growth"]
+        options = data["options"]
+        plots = [q for q, h in options["neighbours"]] + options["streets"]
+        for item in data["items"]:
+            ring, key, info = item["outline"], item["id"], item["detail"]
+            if any(_crosses(ring, plot) for plot in plots):
+                faults.append(C.Fault("site", True, key, "The addition crosses a street or a neighbour."))
+            if item["part"]:
+                p = B.part(b, item["part"])
+                # Edge 2 touches the house along its full length. Edge 0 is the outside gutter.
+                joint = B.wall_edges(b.parts[0])[item["wall"]]
+                if not p or any(S.to_edge(pt, *joint)[0] > .002 for pt in p.outline[2:]):
+                    faults.append(C.Fault("joint", True, key, "The roof does not meet the house."))
+                elif p.roof.low != 0 or p.roof.type != "mono" or p.roof.pitch <= 0 or info["flashing"] <= 0:
+                    faults.append(C.Fault("water", True, key, "The roof needs a sealed joint and an outward fall."))
+            if item["family"] == "roofs" or "fall" in info or item["part"]:
+                if not (0 < info["fall"] <= 1 and S.to_ring(info["outlet"], ring) < .002):
+                    faults.append(C.Fault("water", True, key, "The water has no fall to an outlet."))
+        if json.dumps(B.to_data(grow(b)), sort_keys=True) != json.dumps(B.to_data(b), sort_keys=True):
             faults.append(C.Fault("growth", True, "main", "The additions do not match the site or the house."))
     except (ValueError, KeyError, TypeError, IndexError, AttributeError, ArithmeticError):
         faults.append(C.Fault("growth", True, "main", "The additions cannot be read."))

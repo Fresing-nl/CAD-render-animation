@@ -111,3 +111,31 @@ def test_age_country_and_style_exclusions():
     b = H.change(house(), "rear_extension", {"year": 1985, "storeys": 2})
     assert by_name(b)["rear_extension"]["detail"]["storeys"] == 2
     assert H.check(b) == []
+
+
+def test_drainage_and_a_gap_at_the_house_are_reported():
+    b = example("rear_extension")
+    p = B.part(b, "grow_rear_extension")
+    p.roof.low = 2
+    assert "water" in {f.code for f in H.check(b)}
+    p.outline = [(x, y+.2) for x, y in p.outline]
+    assert "joint" in {f.code for f in H.check(b)}
+
+
+def test_life_cannot_restore_a_removed_panel():
+    from fresing_render.core import building_life as L
+    b = next(b for b in map(house, range(150)) if any(t.what == "solar" for t in L.things(b)))
+    gone = H.change(b, "solar", None)
+    assert all(t.what != "solar" for t in H.things(saved(gone)))
+
+
+def test_changes_outlive_json_and_a_new_number():
+    b = H.change(house(), "rear_extension", {"year": 1985, "storeys": 1})
+    b = H.change(saved(b), "rear_extension", {"d": 3.2})
+    new = H.again(saved(b), number=123)
+    item = by_name(new)["rear_extension"]
+    assert item["year"] == 1985
+    assert S.length(item["outline"][1:3]) == pytest.approx(3.2)
+    assert item["detail"]["storeys"] == 1 and not H.check(new)
+    with pytest.raises(B.BuildingError):
+        H.grow(b, streets=[[(0, 0), (1, 0)]])
