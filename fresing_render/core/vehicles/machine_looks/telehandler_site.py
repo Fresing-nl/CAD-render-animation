@@ -761,7 +761,7 @@ def inside(m, pose):
     R3 = against((-.905, CAB0 + .125, 2.030), (-1, .30, -.05))
     m.parts += [laid(q, R3) for q in (slab("LOAD DISPLAY", "plastic", rect(-.045, -.110, .045, .110, .014, 4), FLAT, -.030, 0, .007), slab("LOAD DISPLAY", "gloss", rect(-.034, -.098, .034, .098, .005, 2), FLAT, 0, .0008, 0))]
     m.parts += few([laid(slab("LOAD DISPLAY", mat, rect(-.022, -.085 + .021 * k, .022, -.070 + .021 * k, .002, 1), FLAT, .0008, .0014, 0), R3) for k, mat in enumerate(("mark_green",) * 4 + ("lens_amber",) * 2 + ("lens_red",) * 2)])
-    m.parts += few([laid(q, R3) for q in [_kit.slab("LOAD DISPLAY", "tint_dark", rect(-.026, -.092, .026, .088, .003, 1), FLAT, .0018, .0024, 0), *(_kit.slab("LOAD DISPLAY", mat, circle(u, -.103, .005, 8), FLAT, 0, .0022, 0) for u, mat in ((-.018, "wear_dark"), (.018, "wear_blue"))),
+    m.parts += few([laid(q, R3) for q in [*(_kit.slab("LOAD DISPLAY", mat, circle(u, -.103, .005, 8), FLAT, 0, .0022, 0) for u, mat in ((-.018, "wear_dark"), (.018, "wear_blue"))),
                                           _kit.slab("ALARM", "black", circle(0, -.142, .019, 14), FLAT, -.022, -.002, 0), *(_kit.slab("ALARM", "dark", rect(-.012, -.142 + v - .0014, .012, -.142 + v + .0014, 0, 1), FLAT, -.002, -.0016, 0) for v in (-.007, 0, .007))]])
     m.parts += few([tube("LOAD DISPLAY LOOM", "black", [(-.880, CAB0 + .120, 1.925), (-.860, CAB0 + .080, 1.880), (-.800, CAB0 + .058, 1.780), (-.790, CAB0 + .056, 1.700)], .007, 6, spline=3)])
     m.parts += few(_chart(CAB0 + .040))
@@ -1053,12 +1053,13 @@ def _true(p, least=.72):
 
 def lean(p, least=250, body=(.0002, 2.5), rest=(.0004, 4.5)):
     """A finished piece without the triangles that neither its shape (.3 mm) nor its shine needs: they pay for what one does see."""
-    if p is None or len(p.T) < least or p.uv is not None or p.name.startswith(("FORK", "HEAD")) or p.name == "TANK":       # (black and glossy: their light shows every step)
+    if p is None or len(p.T) < least or p.uv is not None or p.name.startswith(("FORK", "HEAD", "TANK", "STEERING WHEEL")) and p.name != "TANK COVER":       # (their light shows every step)
         return p
     if p.name in ("CAB", "CAB SKIRT", "MIRROR"):
         most = {"CAB": 12600, "MIRROR": 760}.get(p.name, 2500)
         return thinned(p, most / len(p.T)) if len(p.T) > most else p
     from ..machine_parts.truck_small_hidden import sleeked
+    body = (.00015, 1.8) if p.name in ("COUNTERWEIGHT", "ENGINE COVER") and body[1] < 3 else body
     q = sleeked(p, *(body if p.mat == "body" else rest))
     return q if len(q.T) < .97 * len(p.T) else p
 
