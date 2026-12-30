@@ -5,14 +5,18 @@ merge train has landed it; the names here stay. Metres, degrees, x east, y north
 
 | File | What |
 | --- | --- |
-| `core/world_edits.py` | names that last (`catalogue`), the layer of changes (`Layer`, `Row`), laying (`lay`), onto the place (`write`), `.frworld` |
+| `core/world_edits.py` | the door to everything but the tools: the layer of changes (`Layer`, `Row`), laying (`lay`), `.frworld`; hands on the names below |
+| `core/world_names.py` | names that last: `catalogue`, `Book`, `Piece` |
+| `core/world_looks.py` | styles, kinds, looks, roofs in 1018's words, and what today's workshop has nearest to them |
+| `core/world_rules.py` | what may stand where, what a building can wear: `Rules`; `THINGS` + `add_thing(id, words, w, d, h)` for the things other tasks bring |
+| `core/world_draw.py` | `write`: the changes onto 0863c's `Place` |
 | `core/world_tools.py` | the tools an AI gets, in 0774's form (`TOOLS`, `WorldSession`) |
 
 ```python
 from fresing_render.core import world_edits as WE, world_tools as WT
 book = WE.catalogue(place, the_map, known=old_book)      # known = the book the project keeps (None the first time)
 laid = WE.lay(book, layer)                               # no change to the place: what stands, what is covered, what is aside
-WE.write(laid, place)                                    # onto 0863c's Place: right after make(), before crossings / dress
+done = WE.write(laid, place)                             # onto 0863c's Place: right after make(), before place_fit.dress
 s = WT.WorldSession(book, layer, sink=…, run=…, ai_level=…)      # s.call("world_near", {"x": 10, "y": -20, "radius": 40})
 ```
 
@@ -43,8 +47,12 @@ the map's own number (`w` way, `r` relation, `n` point). Kinds: `building street
 `Row(no, run, piece, field, to, was, why, source, sure, by, wall, at, base)` – one change of one field of one piece.
 - `source`: `photo` · `above` · `usual` · `asked` · `hand`; `sure`: `sure` · `likely` · `guess`; `by`: `ai` · `hand`. An AI's word is a guess and is
   shown as one (`WE.source_words(row)` → "seen on a photo, likely").
-- `layer.add(rows, run)`, `layer.hand(piece, field, to)` (the user's own change), `WE.hand_changes(before, now)` (rows for what the
-  user changed in the tabs), `layer.take_back(run= / kind= / piece= / nos= / field=)` → how many, `layer.put_back(nos)`.
+- `WE.make_row(book, laid, piece, field, to, why, source, sure, by, wall, run)` checks one change and notes what stood there (`EditError` = a plain
+  sentence). `layer.add(rows, run, about)` → the rows as they stand in the layer (numbered, what is put gets its name),
+  `layer.hand(book, piece, field, to, wall)` (the user's own change), `WE.hand_changes(before, now)` (rows for what the user changed in the tabs),
+  `layer.take_back(run= / kind= / piece= / nos= / field= / by=)` → the rows taken back (all that is named must hold; nothing named = nothing),
+  `layer.put_back(nos)`. For a card's button "take the run back" pass `by="ai"`.
+- `layer.hand` with another value covers the first; `Layer.from_data` leaves a row it cannot read out and says so in `layer.notes`.
 - **The user's row always wins**, whatever came later. Between AI rows the later wins; take it back and the one under it shows again.
 - To the project and back: `layer.to_data()` / `Layer.from_data` (plain lists).
 
@@ -65,21 +73,27 @@ year, care → ground → street → plants → fences → things put, moved, tu
 | ground, yard | `ground` `wear` `number` |
 | trees, ground, yard | `plants` (broadleaf · conifer · bush) `density` `height` `gone` |
 | tree | `gone` |
-| fence | `style` `height` `gone`, put: a line with gates |
+| fence | `fence` (its style) `height` `gone`, put: a line with gates |
 | thing | put, `at` `turn` `gone` |
 
-`WE.FIELDS[field]` = its words, its kinds, its check. `WE.choices(field, piece)` = what fits. Looks are 1018's words: `"brick red"`. Until 1018's files are in,
-the lists are kept in `world_edits` itself (`_styles()` asks `building_styles` first).
+`WE.FIELDS[field]` = its words, its kinds, its check. `WE.choices(field, piece, rules)` = what fits. Looks are 1018's words: `"brick red"`. Until 1018's files
+are in, the lists are kept in `world_looks` (`styles()`, `kinds()` ask 1018's modules first). A roof brings a pitch and a covering that go with it,
+storeys the height, unless a change says otherwise.
 **What `write` can draw today** (0863c's plain houses): storeys → eaves, roof flat / pitched / mono, pitch, wall and roof material, windows and
-doors in walls, a building away, a street's surface and markings, ground paint, plants away / thinner / another kind, a single
-tree away. Everything else stays in the layer and in `laid.values`; `write` returns it as `Written.waits` {field: how many}.
+doors in walls, a shop front as big windows, a building away, a street's surface and markings, ground paint, plants away / thinner /
+another kind, a single tree away, a new mesh or palisade fence (iron as palisade), a hedge as bushes. Everything else stays in the layer
+and in `laid.values`; `Written.waits` {field: how many} names it – a look or a roof drawn as the nearest one the workshop has counts there too.
+Things (`Written.things`: name, what, x, y, turn) are for b to set as props. A thing along a street is `<street>/<THING>.<metres><l|r>`: one of them alone
+cannot be moved or taken away, only the whole row changed.
 
 ## 4. The rules
 
-`WE.Rules(book, laid)`: a thing stands inside the square, not in a street, a building, water or another thing, and not in front of a
-door (1.2 m wide, from the front wall to the street); a fence does not cross a street or a house, and has a gate where it crosses
-that way. `rules.why_not(...)` → "" or a sentence, `rules.free_near(...)` → the nearest place that is free. The same rules run in
-the tools, at every laying and for a file.
+`WE.Rules(book, gone, values)` (`laid.rules` has them ready): a thing stands inside the square, not in a street, a building, water, a fence or another
+thing, and not on the way to a front door (1.2 m wide, from the front wall to the street; a thing no wider than 1 m may stand on a pavement); a
+fence does not cross a street, water or a house, and has a gate where it crosses that way. `rules.why_not_thing(what, x, y, turn)`,
+`rules.why_not_fence(points, gates)` → "" or a sentence, `rules.free_near(what, x, y, turn)` → the nearest place that is free or None,
+`rules.building_fault(piece, values)` → (field, wall, sentence) or None. The same rules run in the tools and at every laying (so for a file too).
+The user's own things are laid without asking.
 
 ## 5. The tools
 
@@ -87,18 +101,19 @@ the tools, at every laying and for a file.
 `world_look` (level Pictures). CHANGE: `world_change_building` `world_change_many` `world_set_windows` `world_set_street` `world_set_ground` `world_set_plants`
 `world_put` `world_move` `world_set_fence` `world_take_away` `world_make_again` `world_take_back`.
 - `WorldSession(book, layer, sink, run, ai_level, client_view, limits, look, check)`: `call(name, args)` → a dict or `{"refused": a sentence}`.
-  `look(at, towards, width)` → bytes of a picture (b's), `check()` → 1020a's list; without them the two tools say so.
-- One change = one card in the `sink`; its proposals carry `value = {"make": "world_edits", "rows": [...]}`. Accept: `WT.accept(layer, card)` → the rows'
-  numbers. The same change for many is one card with one proposal per piece and field.
+  `look(x, y, height, direction, angle, width)` → a dict with the picture (b's), `check()` → 1020a's list; without them the two tools say so.
+- One change = one card in the `sink`; its proposals carry `value = {"make": "world_edits", "rows": [...]}`. Accept: `WT.accept(layer, proposals, run, about)`
+  → the rows' numbers (`proposals` = the card's, or those the user picked). Rows on cards still open count for later changes of the run. The same change for many is one card with one proposal per piece and field.
 - `Limits(changes=200, calls=300, pictures=40, rounds=8)`: per run; `limits.words()` is the sentence shown before a run starts.
 - `helper_tools.family("world")` finds this module (the one line there). `helper_tools.TOOLS` does not hold them: an AI is offered them only with a
   place in the project – b adds `WT.offered(level, client_view, has_place)` where `blender/helper.py` lists the tools.
 
 ## 6. The list as a file (`.frworld`)
 
-`WE.write_file(path, book, layer, runs)` / `WE.read_file(path, book) → (rows, notes)`: JSON text, one row a line, a head with the format, the
+`WE.write_file(path, book, rows, run)` / `WE.read_file(path or bytes, book) → FileRead(rows, aside, run)`: JSON text, one row a line, a head with the format, the
 place's latitude and longitude and the run. Read as if from a stranger: at most 2 MB and 5,000 rows, no field unknown, no `hand` row, another
-place refused, a row about a piece that is not there set aside with its reason. `WorldFileError` = a plain sentence. The rows come in
+place refused, a row about a piece that is not there set aside with its reason. A row needs only `piece`, `field`, `to` (`wall` for windows and shop
+fronts) and should say `why`, `source`, `sure`; what is put is `thing/<any word>`, and later rows of the file may speak of it by that name. `WorldFileError` = a plain sentence. The rows come in
 as proposals, never straight into the layer.
 
 ## 7. What b needs in files that are not 1021a's (nobody has changed them)
@@ -108,4 +123,6 @@ as proposals, never straight into the layer.
 3. `real_place.Place` keeps no list of a street's ways (`net.ways`), its land areas or its fences: `catalogue` works them out from the map
    again. When `real_*` is free: hand over `place.ways = net.ways`.
 4. `place_fit.changed` compares stamps: rows laid by the layer must not count as the user's – take the stamp after `write`.
-5. The user's own changes in the tabs: `hand_changes(before, now)` with the two `catalogue`s of the same map.
+5. The user's own changes in the tabs: `hand_changes(before, now)` – `before` = `catalogue` of the place **after** `write` (what stands there is
+   the workshop's nearest look, not the asked one), `now` = `catalogue` of what stands in the project.
+6. Pictures for the eye (1021p's finding): give the walls as well as the house – `world_in_view` names both; a blank side is no evidence.
