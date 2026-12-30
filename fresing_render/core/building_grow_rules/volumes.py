@@ -48,9 +48,10 @@ def _fabric(site, i, ring, storeys):
     if min(heights) < 2.15:
         return
     roof = B.Roof("mono", pitch, low=0, ends=[1, 2, 3])
+    glazing = "glass clear" if site.legacy else "glass glass_home"
     q = B.Part("grow_" + key, [tuple(pt) for pt in ring], heights=heights, base=p.base, roof=roof,
                looks={"wall": looks["wall"], "frame": looks["frame"],
-                      "roof": "glass clear" if key == "conservatory" else "sheet_seam grey"},
+                      "roof": glazing if key == "conservatory" else "sheet_seam grey"},
                walls=[B.Wall(p.walls[i].role), B.Wall(), B.Wall("joint"), B.Wall()])
     if key == "carport":
         q.body = "posts"
@@ -99,6 +100,19 @@ def _fabric(site, i, ring, storeys):
     site.occupied.append(ring)
     return site.add(ring, q.base, B.eaves(q)+rise, i, part=q.id, storeys=storeys, moved=moved,
                     flashing=.12, fall=math.tan(math.radians(pitch)), outlet=ring[0], low_edge=0)
+
+
+def front_door(b, item):
+    """The actual outer threshold after moving the entrance and applying any hand edits."""
+    porch = B.part(b, item["part"])
+    edge = B.wall_edges(porch)[0]
+    dx, dy = S.direction(edge)
+    x, y = edge[0]
+    for door in B.openings(b, porch, 0):
+        if door.kind == "door" and door.storey == 0:
+            item["slot"] = door.slot(porch.id, 0)
+            item["detail"]["front_door"] = [[x + dx*u, y + dy*u] for u in (door.u0, door.u1)]
+            break
 
 
 def place(site, rule):

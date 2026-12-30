@@ -12,7 +12,7 @@ from . import building_kinds as K
 from . import building_life as L
 from . import building_shape as S
 from . import building_styles as ST
-from .building_grow_rules import families
+from .building_grow_rules import families, volumes
 
 
 def rules():
@@ -68,7 +68,8 @@ def _period(year, country):
 
 
 class _Site:
-    def __init__(self, b, options):
+    def __init__(self, b, options, legacy=False):
+        self.legacy = legacy
         self.b = b
         self.p = b.parts[0]
         self.options = options
@@ -164,6 +165,12 @@ class _Site:
         return place(self, rule)
 
     def allowed(self, key, rule):
+        # A hand-set list (including an empty one) owns the whole roof feature.
+        if not self.legacy and self.family == "roofs":
+            if key == "chimney" and "main/roof/chimneys" in self.b.edits:
+                return False
+            if rule.mount == "dormer" and "main/roof/dormers" in self.b.edits:
+                return False
         if self.family == "volumes" and len(self.p.heights) > 5 and key not in ("stair_tower", "basement", "plinth_storey"):
             return False
         if rule.uses and self.use not in rule.uses.split():
@@ -252,54 +259,115 @@ def _plots(values):
     return plots
 
 
+def _source(b):
+    """Read the one ungrown source and its growth choices. Never overwrite an unrecorded change."""
+    if "growth" not in b.more:
+        return b, {}
+    try:
+        data = b.more["growth"]
+        base = B.from_data(data["base"])
+        options = data["options"]
+        if "growth" not in base.more:
+            current = json.dumps(B.to_data(b), sort_keys=True)
+            # 1018i lacks the outer door location, uses the old glass word and
+            # can extend hand-set roof lists. Accept only an exact replay.
+            for legacy in (False, True):
+                expected = _build(base, legacy, **options)
+                if json.dumps(B.to_data(expected), sort_keys=True) == current:
+                    return base, options
+    except (ValueError, KeyError, TypeError, IndexError, AttributeError, ArithmeticError):
+        pass
+    raise B.BuildingError("The saved source does not match this house. Keep the current house and check its changes.")
+
+
+def _regrow(new, options):
+    if options:
+        options = {**options, "until": max(new.year, options["until"])}
+    return _build(new, **options)
+
+
+def _change_source(b, path, value):
+    """Apply a building edit before growth whenever its target already exists."""
+    base, options = _source(b)
+    try:
+        new = G.change(base, path, value)
+    except B.BuildingError:
+        if path in G.REMAKE:
+            raise
+        # A part made by growth has no slot on the source. Validate against the
+        # visible house and keep the wish pending until that part has been built.
+        G._set(deepcopy(b), path, value)
+        base.dropped[path] = value
+        new = base
+    return _regrow(new, options)
+
+
+def _beside(b, neighbours):
+    # The wall spans alone miss neighbours beyond window range but within a wing's reach.
+    base, options = _source(b)
+    plots = G._neighbours(neighbours)
+    return _regrow(G.beside(base, plots), {**options, "neighbours": plots})
+
+
 def grow(b, *, country=None, until=None, neighbours=None, streets=None, fixed=None, forbid=None):
-    """Work from the ungrown house, also when reapplying a saved recipe."""
-    previous = b.more.get("growth", {})
-    old = previous.get("options", {})
-    base = deepcopy(previous.get("base") or B.to_data(b))
+    """Grow a plain house or update selected choices on an existing recipe."""
+    base, old = _source(b)
+    options = dict(old)
+    if fixed is not None:
+        if not isinstance(fixed, dict):
+            raise B.BuildingError("Give additions by name.")
+        options["fixed"] = {**old.get("fixed", {}), **fixed}
+    for key, value in (("country", country), ("until", until), ("neighbours", neighbours),
+                       ("streets", streets), ("forbid", forbid)):
+        if value is not None:
+            options[key] = value
+    return _build(base, **options)
+
+
+def _build(source, legacy=False, /, *, country=None, until=None, neighbours=(), streets=(), fixed=None, forbid=()):
+    base = deepcopy(B.to_data(source))
     new = B.from_data(base)
     if not new.parts:
         raise B.BuildingError("The house needs a main part.")
     if country is None:
-        country = old.get("country", ST.get(new.style)["places"][0].split("-")[0])
+        country = ST.get(new.style)["places"][0].split("-")[0]
     if until is None:
-        until = old.get("until", max(2026, new.year))
+        until = max(2026, new.year)
     if type(until) is not int or until < new.year or until > 2100 or not isinstance(country, str):
         raise B.BuildingError("Choose a country and an end year from construction to 2100.")
-    wishes = deepcopy(old.get("fixed", {}))
-    if fixed is not None:
-        if not isinstance(fixed, dict):
-            raise B.BuildingError("Give additions by name.")
-        wishes.update(deepcopy(fixed))
-    forbid = old.get("forbid", []) if forbid is None else sorted(forbid)
+    wishes = deepcopy(fixed) if fixed is not None else {}
+    forbid = sorted(forbid)
     _validate(wishes, forbid)
-    near = _plots(old.get("neighbours", []) if neighbours is None else neighbours)
-    road = _plots(old.get("streets", []) if streets is None else streets)
+    near = _plots(neighbours)
+    road = _plots(streets)
     options = dict(country=country.upper(), until=until, fixed=wishes, forbid=forbid,
                    neighbours=near, streets=[q for q, h in road])
     new = _before_annex(new)
-    site = _Site(new, options)
+    site = _Site(new, options, legacy)
     site.build()
+    if not legacy:
+        if new.dropped:
+            G._lay_on(new, dict(new.dropped))
+        for item in site.items:
+            if item["id"] == "closed_porch":
+                volumes.front_door(new, item)
     new.more["growth"] = dict(base=base, options=options, items=site.items)
     return new
 
 
 def change(b, key, value):
     """Patch one wish. None is a persistent removal, {} requests the default build."""
-    old = b.more.get("growth", {}).get("options", {}).get("fixed", {}).get(key)
+    base, options = _source(b)
+    fixed = options.get("fixed", {})
+    old = fixed.get(key)
     if old and isinstance(value, dict):
         value = {**old, **value}
-    return grow(b, fixed={key: value})
+    return _build(base, **{**options, "fixed": {**fixed, key: value}})
 
 
 def again(b, number=None, design=None):
-    data = b.more.get("growth", {})
-    base = B.from_data(data["base"]) if data else b
-    new = G.again(base, number, design)
-    options = dict(data.get("options", {}))
-    if "until" in options:
-        options["until"] = max(new.year, options["until"])
-    return grow(new, **options)
+    base, options = _source(b)
+    return _regrow(G.again(base, number, design), options)
 
 
 def check(b):
@@ -326,8 +394,9 @@ def check(b):
             if item["family"] == "roofs" or "fall" in info or item["part"]:
                 if not (0 < info["fall"] <= 1 and S.to_ring(info["outlet"], ring) < .002):
                     faults.append(C.Fault("water", True, key, "The water has no fall to an outlet."))
-        if json.dumps(B.to_data(grow(b)), sort_keys=True) != json.dumps(B.to_data(b), sort_keys=True):
-            faults.append(C.Fault("growth", True, "main", "The additions do not match the site or the house."))
+        _source(b)
+    except B.BuildingError as exc:
+        faults.append(C.Fault("growth", True, "main", str(exc)))
     except (ValueError, KeyError, TypeError, IndexError, AttributeError, ArithmeticError):
         faults.append(C.Fault("growth", True, "main", "The additions cannot be read."))
     return faults

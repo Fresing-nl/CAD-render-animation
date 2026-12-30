@@ -198,3 +198,54 @@ Both change and again functions, grow and a JSON round trip must agree.
 The independent tester owns tests/test_building_recipe_break.py in a separate
 worktree. Track choices independently across 5,000 random sequences of 2–12
 steps over all kinds and styles. Check each result and repeatability.
+
+### 1018q – Report
+
+**Branch** `task/1018q-house-keeps-changes` from 1018i at `56f44450e`.
+[How to use it](1018/GROW-API.md#keeping-changes-together-1018q).
+
+Both edit paths and both Again calls use the same source and growth choices.
+A mismatch stops the change with a sentence and leaves the house intact.
+The source keeps a request even when its part or bay disappears. The result
+names pending edits in `dropped` and unplaced additions in `left_out`.
+Fences, names, life slots and removals survive the next change and a file
+round trip. A neighbour can block an extension even beyond window range.
+
+**For drawing (1018r).** Read the closed porch's outer door slot and
+`detail.front_door` endpoints for the path and gate. Route the conservatory's
+`glass glass_home` to the glass field. I checked the request with
+`building_looks.resolve` from 1018n at `166faf7b7`. It returned `glass_home`
+with no warning. Drawing and the rendered result remain outside 1018q.
+
+**Compatibility.** I saved 50 houses with the original 1018i code, including
+25 closed porches and 24 conservatories. All 50 opened with the same data,
+passed the growth check and accepted a name change followed by a removal.
+The 1018a file interface and format are unchanged.
+
+**Tests on Linux.** 441 passed on the final code, 338 existing building
+tests and 103 new ones. The first 22 focused checks failed before the
+fix. The independent tester wrote `tests/test_building_recipe_break.py`
+in a separate worktree. Its short sample failed on 74 of 76 combinations
+before the fix. Its separate probes also caught automatic chimneys and
+dormers returning to cleared lists, and an awning left on a blank bay.
+Both have regression tests. I ran the example in the API note as well.
+
+**Independent breaker.** Seed 101817, 5,000 sequences of 2–12 actions,
+19 kinds × 4 styles including plain. All 35,061 steps passed the hand
+choice checks and a same-number comparison of the whole house. They
+included 3,976 JSON round trips, 3,901 removals and 3,871 Again calls.
+13,783 steps had unplaced growth requests and 1,314 had pending edits.
+The long run used the first implementation. The final 441 checks include
+the 76-sequence sample and focused tests for the later roof, awning
+and neighbour fixes.
+
+**Handover.** Local precheck passed offline, with the release lookup
+disabled. One `[full run]` requested on the final push. This environment
+allows Git over HTTPS but blocks the Actions API, so the lead still needs
+the [GitHub verdict](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1018q-house-keeps-changes).
+Only the running line went to main. No version, queue or merge.
+
+**Model and effort.** The brief specified GPT-6.3 Astra · High. This
+session identifies itself as GPT-6 Codex and does not expose the exact
+picker variant or effort. High was appropriate for the risk of losing
+an edit silently across two generators and a file round trip.
