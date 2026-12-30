@@ -33,28 +33,28 @@ def look(**k):
 # pivot, stow, most: the boom's pin, its angle as it drives, its highest · r0, out: pin to level head, how far it slides · n: sections · h, w: the first one · u, c: the boom's middle and the head's pin over the boom's pin
 LOOKS = {
     "bent_11": look(wb=1.90, wide=1.50, top=1.98, zr=.63, ring=-.95, hood=[(-1.42, .70), (-.07, .70), (-.06, 1.00), (-.13, 1.08), (-.72, 1.25), (-.98, 1.355), (-1.34, 1.37), (-1.42, 1.30)], plan=[(-.05, .30), (-.26, .60), (-.62, .70), (-1.10, .70), (-1.38, .62), (-1.50, .40)],
-                    slot=(-.18, .31), skirt=(.66, .78), press=(-1.00, -.20, .84, 1.12), seams=(-1.04,), pane=(-.66, -.36, .84, 1.06), chassis=(-2.28, .28, .43, .165, .55), weight=(-1.80, -1.36, .70, 1.24), pivot=(-2.49, 1.96), stow=-24.5, most=74.0, low=-24.5, r0=3.70, out=1.90, n=2, h=.15, w=.12, q=.85, off=.24, gap=-.17, back=.12,
-                    basket=(1.16, .76), arms=dict(kind="one", y=.215, w=.07, h=.14, bar=.150, bar_w=.035, p0=.110, p1=.268, tb=.082, pins=(-.29, 1.95, -.36, 1.52), L=2.195, lo=-14.0, hi=52.0, piv=(-.07, .47), foot=(.04, -.45), s=1.25), axles="narrow", name="11 E", stripes=False),
+                    slot=(-.18, .31), skirt=(.66, .78), press=(-1.00, -.20, .84, 1.12), seams=(-1.04,), pane=(-.66, -.36, .84, 1.06), chassis=(-2.28, .28, .355, .165, .55), weight=(-1.80, -1.36, .70, 1.24), pivot=(-2.49, 1.96), stow=-24.5, most=74.0, low=-24.5, r0=3.70, out=1.90, n=2, h=.15, w=.12, q=.85, off=.24, gap=-.17, back=.12,
+                    basket=(1.16, .76), arms=dict(kind="one", y=.215, w=.07, h=.14, bar=.150, bar_w=.035, p0=.110, p1=.268, tb=.082, pins=(-.29, 1.95, -.36, 1.52), L=2.195, lo=-14.0, hi=52.0, piv=(-.07, .47), foot=(.04, -.45), s=1.25), axles="narrow", yaw=75.0, name="11 E", stripes=False),
     "bent_14": look(wb=2.03, wide=2.29, top=2.13, zr=.90, ring=-1.015, hood=[(-2.14, .96), (-.17, .96), (-.13, 1.16), (-.16, 1.78), (-.30, 1.86), (-.82, 2.01), (-2.02, 1.99), (-2.14, 1.88)], plan=[(-.14, .44), (-.34, .78), (-.76, .93), (-1.42, .93), (-1.88, .78), (-2.16, .44)],
                     slot=(-.24, .46), skirt=(.96, 1.14), press=(-1.74, -.34, 1.24, 1.80), seams=(-1.82,), pane=(-1.62, -1.24, 1.34, 1.72), chassis=(-2.36, .39, .34, .39, .82), weight=(-2.10, -1.84, .96, 1.62), pivot=(-1.50, 1.85), stow=-6.5, most=75.0, low=-12.0, r0=3.46, out=1.75, n=2, h=.21, w=.16, u=.10, c=.20, jib=1.42, jib_rest=-52.0,
                     basket=(1.83, .76), arms=dict(kind="two", y=.335, w=.10, h=.16, bar=.235, bar_w=.045, p0=.195, p1=.402, tb=.105, x0=-1.58, x1=1.48, low=(1.17, 1.34), high=(2.04, 1.86), hi=60.0, foot=(.27, -.45), s=1.40, d=(1.20, .20)), exhaust=(-1.62, -.55), name="14 J"),
     "bent_18": look(wb=2.49, wide=2.49, top=2.54, zr=1.00, ring=-1.245, hood=[(-2.46, 1.08), (-.10, 1.08), (-.07, 1.36), (-.11, 2.02), (-.28, 2.16), (-.95, 2.30), (-2.30, 2.36), (-2.46, 2.22)], plan=[(-.06, .42), (-.24, .82), (-.72, 1.10), (-1.30, 1.17), (-1.85, 1.07), (-2.26, .80), (-2.46, .42)],
                     slot=(-.27, .52), skirt=(1.08, 1.40), press=(-1.94, -.32, 1.48, 2.02), seams=(-2.02,), pane=(-1.77, -1.37, 1.55, 1.92), chassis=(-2.84, .35, .42, .41, .92), weight=(-2.42, -2.10, 1.08, 1.19), pivot=(-2.24, 2.18), stow=-5.7, most=66.5, low=-20.0, r0=6.20, out=4.00, n=2, h=.27, w=.20, u=.12, c=.25, jib=1.50, jib_rest=-56.0,
                     basket=(2.44, .91), arms=dict(kind="two", y=.375, w=.11, h=.18, bar=.268, bar_w=.05, p0=.222, p1=.448, tb=.128, x0=-2.30, x1=.70, low=(1.32, 1.51), high=(2.42, 2.22), hi=76.0, foot=(.02, -.50), s=1.50, d=(1.50, .20)), exhaust=(-1.90, -.62), name="18 J", yaw=90.0),
-    "straight_14": look(wb=2.46, wide=2.49, top=2.51, zr=.98, ring=-1.23, hood=[(-3.33, 1.02), (-.72, 1.02), (-.66, 1.20), (-.70, 1.76), (-.86, 1.85), (-1.70, 2.05), (-3.18, 2.02), (-3.33, 1.90)], plan=[(-.66, .40), (-.80, .80), (-1.20, 1.07), (-1.80, 1.10), (-2.90, 1.10), (-3.22, 1.00), (-3.34, .72)],
+    "straight_14": look(wb=2.46, wide=2.49, top=2.51, zr=.98, ring=-1.23, hood=[(-3.33, 1.02), (-.72, 1.02), (-.66, 1.20), (-.70, 1.76), (-.86, 1.85), (-1.70, 2.05), (-3.18, 2.02), (-3.33, 1.90)], plan=[(-.66, .62), (-1.00, 1.05), (-1.80, 1.10), (-3.16, 1.10), (-3.34, .88)],
                         slot=(-.30, .30), skirt=(1.02, 1.22), press=(-2.88, -.90, 1.32, 1.86), seams=(-2.96,), pane=(-2.72, -2.30, 1.43, 1.82), chassis=(-2.80, .34, .36, .42, .92), weight=(-3.30, -2.98, 1.02, 1.66), pivot=(-2.85, 2.38), stow=-17.0, most=75.0, low=-17.0, r0=6.35, out=3.45, n=2, h=.26, w=.20, jib=1.42, jib_rest=2.0,
                         basket=(2.44, .91), mast=(-3.06, -2.00), foot=(-.86, 1.30, .86), exhaust=(-2.40, -.62), name="14 S"),
-    "straight_20": look(wb=2.50, wide=2.49, top=2.81, zr=1.12, ring=-1.25, hood=[(-3.72, 1.21), (-.70, 1.21), (-.60, 1.42), (-.64, 1.90), (-.82, 1.99), (-1.90, 2.19), (-3.55, 2.24), (-3.72, 2.10)], plan=[(-.60, .44), (-.76, .82), (-1.20, 1.08), (-1.90, 1.12), (-3.20, 1.12), (-3.58, 1.02), (-3.73, .72)],
+    "straight_20": look(wb=2.50, wide=2.49, top=2.81, zr=1.12, ring=-1.25, hood=[(-3.72, 1.21), (-.70, 1.21), (-.60, 1.42), (-.64, 1.90), (-.82, 1.99), (-1.90, 2.19), (-3.55, 2.24), (-3.72, 2.10)], plan=[(-.60, .64), (-.96, 1.07), (-1.90, 1.12), (-3.50, 1.12), (-3.73, .82)],
                         slot=(-.36, .36), skirt=(1.21, 1.45), press=(-3.12, -.86, 1.52, 2.00), seams=(-3.20,), pane=(-2.95, -2.50, 1.56, 1.98), chassis=(-2.90, .40, .42, .41, 1.04), weight=(-3.70, -3.40, 1.21, 1.88), pivot=(-3.34, 2.60), stow=-7.0, most=75.0, low=-15.0, r0=7.10, out=8.75, n=3, h=.40, w=.29, jib=1.50, jib_rest=-52.0,
                         basket=(2.44, .91), mast=(-3.60, -2.40), foot=(-.40, 1.36, 1.22), exhaust=(-2.70, -.66), name="20 S"),
-    "straight_26": look(wb=2.85, wide=2.49, top=2.80, zr=1.12, ring=-1.425, hood=[(-4.20, 1.21), (-.90, 1.21), (-.80, 1.42), (-.84, 1.88), (-1.02, 1.97), (-2.20, 2.18), (-4.02, 2.24), (-4.20, 2.10)], plan=[(-.80, .46), (-.96, .84), (-1.42, 1.09), (-2.10, 1.12), (-3.66, 1.12), (-4.06, 1.02), (-4.21, .72)],
-                        slot=(-.38, .38), skirt=(1.21, 1.46), press=(-3.58, -1.06, 1.52, 2.00), seams=(-3.66, -2.05), pane=(-3.40, -2.92, 1.56, 1.98), chassis=(-3.26, .42, .42, .40, 1.04), weight=(-4.18, -3.84, 1.21, 1.90), pivot=(-3.78, 2.56), stow=-5.2, most=75.0, low=-12.0, r0=9.70, out=12.40, n=3, h=.46, w=.33, jib=1.50, jib_rest=-51.0,
+    "straight_26": look(wb=2.85, wide=2.49, top=2.80, zr=1.12, ring=-1.425, hood=[(-4.20, 1.21), (-.90, 1.21), (-.80, 1.42), (-.84, 1.88), (-1.02, 1.97), (-2.20, 2.18), (-4.02, 2.24), (-4.20, 2.10)], plan=[(-.80, .66), (-1.16, 1.07), (-2.10, 1.12), (-3.98, 1.12), (-4.21, .82)],
+                        slot=(-.38, .38), skirt=(1.21, 1.46), press=(-3.58, -1.06, 1.52, 2.00), seams=(-3.66, -1.80), pane=(-3.40, -2.92, 1.56, 1.98), chassis=(-3.26, .42, .42, .40, 1.04), weight=(-4.18, -3.84, 1.21, 1.90), pivot=(-3.78, 2.56), stow=-5.2, most=75.0, low=-12.0, r0=9.70, out=12.40, n=3, h=.46, w=.33, jib=1.50, jib_rest=-51.0,
                         basket=(2.44, .91), mast=(-4.06, -2.72), foot=(-.50, 1.36, 1.32), exhaust=(-3.10, -.68), name="26 S"),
-    "straight_40": look(wb=4.11, wide=2.49, top=3.05, zr=1.17, ring=-2.055, hood=[(-5.00, 1.24), (-1.30, 1.24), (-1.18, 1.46), (-1.22, 1.88), (-1.42, 1.99), (-2.60, 2.18), (-4.80, 2.26), (-5.00, 2.12)], plan=[(-1.18, .52), (-1.36, .88), (-1.80, 1.10), (-2.50, 1.13), (-4.40, 1.13), (-4.84, 1.03), (-5.01, .74)],
-                        slot=(-.44, .44), skirt=(1.24, 1.49), press=(-4.27, -1.46, 1.55, 2.01), seams=(-4.35, -2.28), pane=(-4.16, -3.62, 1.58, 1.96), chassis=(-2.86, -1.25, .62, .47, 1.09), weight=(-4.98, -4.56, 1.24, 1.96), pivot=(-4.45, 2.65), stow=-5.0, most=76.0, low=-12.0, r0=11.35, out=23.40, n=4, h=.66, w=.42, q=1.1, jib=1.45, jib_rest=-52.0,
+    "straight_40": look(wb=4.11, wide=2.49, top=3.05, zr=1.17, ring=-2.055, hood=[(-5.00, 1.24), (-1.30, 1.24), (-1.18, 1.46), (-1.22, 1.88), (-1.42, 1.99), (-2.60, 2.18), (-4.80, 2.26), (-5.00, 2.12)], plan=[(-1.18, .70), (-1.54, 1.08), (-2.50, 1.13), (-4.76, 1.13), (-5.01, .84)],
+                        slot=(-.44, .44), skirt=(1.24, 1.49), press=(-4.27, -1.46, 1.55, 2.01), seams=(-4.35, -2.12), pane=(-4.16, -3.62, 1.58, 1.96), chassis=(-2.86, -1.25, .62, .47, 1.09), weight=(-4.98, -4.56, 1.24, 1.96), pivot=(-4.45, 2.65), stow=-5.0, most=76.0, low=-12.0, r0=11.35, out=23.40, n=4, h=.66, w=.42, q=1.1, jib=1.45, jib_rest=-52.0,
                         basket=(2.44, .91), mast=(-4.78, -3.10), foot=(-1.10, 1.44, 1.38), out_most=24.4, axles="slide", exhaust=(-3.40, -.72), name="40 S"),
     "old_12": look(wb=2.20, wide=2.30, top=2.49, zr=1.03, ring=-1.10, hood=[(-3.00, 1.10), (-.67, 1.10), (-.67, 1.80), (-1.36, 2.00), (-3.00, 2.00)], plan=[(-.67, .62), (-.96, .915), (-2.80, .915), (-3.00, .80)],
-                   slot=(-.20, .20), skirt=(1.10, 1.14), seams=(-2.76,), pane=(-1.75, -1.34, 1.42, 1.86), chassis=(-2.46, .33, .36, .52, .92), weight=(-3.02, -2.80, 1.10, 1.70), pivot=(-2.84, 2.36), stow=-14.6, most=74.0, low=-14.6, r0=6.32, out=4.05, n=2, h=.25, w=.19, off=-.28,
+                   slot=(-.24, .24), skirt=(1.10, 1.14), seams=(-2.76,), pane=(-1.75, -1.34, 1.42, 1.86), chassis=(-2.46, .33, .36, .52, .92), weight=(-3.02, -2.80, 1.10, 1.70), pivot=(-2.84, 2.36), stow=-14.6, most=74.0, low=-14.6, r0=6.32, out=4.05, n=2, h=.25, w=.19, off=-.28,
                    basket=(1.83, .76), mast=(-3.00, -2.06), foot=(-.92, 1.30, .84), square=True, ribs=(1.24, 1.38), exhaust=(-2.20, -.60), name="12"),
 }
 
@@ -68,6 +68,10 @@ class Stood:
         self.k = (top - s.zr) / (s.top - s.zr)
         self.ky = width / s.wide
         self.wb = wheelbase
+        lean = math.degrees(math.asin(max(-.6, math.sin(math.radians(s.stow)) - (self.k - 1) * (s.pivot[1] - s.zr) / s.r0))) - s.stow     # the basket stays as near to the ground as it was
+        lean *= .6 if lean < 0 else 1.0
+        self.stow = round(s.stow + lean, 1) if abs(lean) > .05 else s.stow
+        self.low = min(self.stow, s.low + (lean if s.low == s.stow else 0.0))
 
     def x(self, x):
         return x + self.shift
@@ -114,7 +118,9 @@ def wheel(m, v):
     if m.light:
         m.add(turned("RIM", "rim", [(0, e - .05), (q, e - .02), (q, -w * .4), (0, -w * .4)], 12))
         return
-    m.add(turned("RIM", "rim", [(q + .008, e + .010), (q - .004, e + .014), (q - .012, e), (q - .020, e - .030), (q - .030, d + .050), (q - .055, d + .018), (q * .62, d + .004), (q * .52, d + .030), (q * .46, d + .034), (q * .30, d + .034), (q * .30, -.02), (q - .03, -.02), (q - .018, -w * .40), (q + .006, -w * .42)], 48))
+    dish = [(q + .008, e + .010), (q - .004, e + .014), (q - .012, e), (q - .020, e - .030), (q - .030, d + .050), (q - .055, d + .018), (q * .62, d + .004), (q * .52, d + .030), (q * .46, d + .034), (q * .30, d + .034), (q * .30, -.02), (q - .03, -.02), (q - .018, -w * .40), (q + .006, -w * .42)]
+    rs = [0, .004, .008, .015, .012, .016, .05, .03, .012, 0, 0, .004, .004, 0]
+    m.add(turned("RIM", "rim", rounded(dish, rs, 10 if m.close else 4), 64 if m.close else 40))
     hub = q * .30
     long = .5 * w - d - .012
     m.add(turned("WHEEL HUB", "blackpaint" if not smooth else "chassis", [(0, d + long), (hub * .55, d + long), (hub * .72, d + long - .012), (hub * .78, d + .040), (hub * 1.02, d + .036), (hub * 1.02, -.03), (0, -.03)], 32))
@@ -229,7 +235,7 @@ def beams(m, v, half, z0, z1, zw, free, mat):
             for q in BOTH:                                                 # the rocking cylinders beside the box
                 y = q * (half + .075)
                 m.add(slab("ROCKING EAR", mat, rounded([(q * (half - .01), top - .05), (q * (half + .13), top - .035), (q * (half + .13), top + .05), (q * (half - .01), top + .10)][::q], .02, 4), FRONT, x - .055, x - .040, .003), slab("ROCKING EAR", mat, rounded([(q * (half - .01), top - .05), (q * (half + .13), top - .035), (q * (half + .13), top + .05), (q * (half - .01), top + .10)][::q], .02, 4), FRONT, x + .040, x + .055, .003))
-                m.add(K.ram("ROCKING CYLINDER", (x, y, zw + h + .012), (x, y, top), .036, .10, across=(1, 0, 0), way=(q, 0, 0)))
+                m.add(K.ram("ROCKING CYLINDER", (x, y, zw + h + .012), (x, y, top), .032, .10, across=(1, 0, 0), way=(q, 0, 0)))
         else:
             m.add(slab("AXLE GUSSET", mat, rounded([(-half - .16, zw + h - .01), (half + .16, zw + h - .01), (half * .9, zw + h + .10), (-half * .9, zw + h + .10)], .03, 3), FRONT, x - .012, x + .012, .003))
         if m.close:
@@ -253,14 +259,13 @@ def narrow_chassis(m, v, x0, x1, half, z0, z1):
             m.add(rbox("FORK POCKET", "dark", (.24, .008, .075), ((a + b) / 2, q * (w + .001), z0 + .11), .004, 1))
     m.box(a, b, w, z0 + .05, z1 + .03)
     for x in (0.0, -wb):
-        m.add(rbox("AXLE COVER", "chassis", (.20, 2 * max(v.clear - .02, half * .8), .11), (x, 0, r * .985 + .06), .02, 2))
+        m.add(rbox("AXLE COVER", "chassis", (.20, 2 * max(v.clear - .006, half * .8), .17), (x, 0, r * .985 + .03), .02, 2))
 
 
 def slide_out(m, v, x0, x1, half, z0, z1, zw, free):
     """The big one: a deep box in the middle, a cross member at each axle whose inner beams slide out to both sides, the cylinders that push them."""
     wb, mat = v.wheelbase, "chassis"
-    o = rounded([(x0, z0 + .10), (x0 + .16, z0), (x1 - .16, z0), (x1, z0 + .10), (x1, z1 - .16), (x1 - .22, z1), (x0 + .22, z1), (x0, z1 - .16)], .05, 5)
-    m.add(shell("CHASSIS", mat, [(o, SIDE, -half, half), (rounded([(x0, -half * .6), (x0 + .3, -half), (x1 - .3, -half), (x1, -half * .6), (x1, half * .6), (x1 - .3, half), (x0 + .3, half), (x0, half * .6)], .05, 4), TOP, z0 - .1, z1 + .1)], .016, h=.013))
+    m.add(slab("CHASSIS", mat, rounded([(x0, -half * .6), (x0 + .3, -half), (x1 - .3, -half), (x1, -half * .6), (x1, half * .6), (x1 - .3, half), (x0 + .3, half), (x0, half * .6)], .06, 6), TOP, z0, z1, .020))
     for x, e in ((0.0, x1), (-wb, x0)):
         g = 1 if x > -1 else -1
         b, a = sorted((e - g * .10, x + g * .02))
@@ -286,10 +291,22 @@ def whole(half):
     return [*half, *[(x, -y) for x, y in half[::-1]]]
 
 
-def cut_x(f, a, b, r):
-    """What of a body lies between two x, the new edges round with ``r``."""
+def eased(pts, r, long, seg):
+    """An outline with its corners round: with ``r``, and a corner that hardly bends over ``long`` metres on each side – with a small radius it would be a crease in the light."""
+    P, R = np.asarray(pts, float), []
+    for a, b, c in zip(np.roll(P, 1, 0), P, np.roll(P, -1, 0)):
+        u, v = a - b, c - b
+        lu, lv = np.linalg.norm(u), np.linalg.norm(v)
+        half = (math.pi - math.acos(float(np.clip(u @ v / lu / lv, -1, 1)))) / 2          # half of how much it turns
+        t = min(max(long, r * math.tan(half)) if half < .45 else r * math.tan(half), .47 * lu, .47 * lv)
+        R.append(t / max(math.tan(half), 1e-4))
+    return rounded(P, R, seg)
+
+
+def cut_x(f, a, b, z, r):
+    """What of a body lies between two x and over ``z``, the new edges round with ``r``."""
     from .truck_big_cab import meet
-    return meet(f, ext([(a, -9), (b, -9), (b, 9), (a, 9)], SIDE, -9, 9, 0), r)
+    return meet(f, ext([(a, z), (b, z), (b, 9), (a, 9)], SIDE, -9, 9, 0), r)
 
 
 def _edge(a, ga, b, gb, r):
@@ -319,9 +336,9 @@ def _edge(a, ga, b, gb, r):
     return out, g
 
 
-def three_views(side, plan, front, r, ends, press=(), deep=.010, soft=.030):
-    """What lies inside a side view (x, z), a top view (x, y) and an end view (y, z) at once and between the ``ends`` = (y from, y to), every edge round with ``r``; ``press`` = outlines in the side view
-    the skin is pressed in by ``deep``, over ``soft`` metres. The same as three ``meet``, worked out in one go: many times quicker."""
+def three_views(side, plan, front, r, last, ends, press=(), deep=.010, soft=.030, drop=None):
+    """What lies inside a side view (x, z), a top view (x, y) and an end view (y, z) at once and between the ``ends`` = (y from, y to), every edge round with ``r``, the end view's with ``last``; ``press`` = outlines in the side view
+    the skin is pressed in by ``deep``, over ``soft`` metres; ``drop`` = (x, how much lower the end view lies there, its slope), so that a shoulder runs along with a roof that slopes. The same as three ``meet``, worked out in one go: many times quicker."""
     from .truck_big_cab import Sd
     V = [(K._Outline(np.asarray(o, float)), ax) for o, ax in ((side, (0, 2)), (plan, (0, 1)), (front, (1, 2)))]
     marks = [K._Outline(np.asarray(o, float)) for o in press]
@@ -331,25 +348,31 @@ def three_views(side, plan, front, r, ends, press=(), deep=.010, soft=.030):
     def way(o, ax, P, d):
         """Which way out of a view it is at these places."""
         q, g, e = P[:, ax], np.zeros((len(P), 3)), 2e-4
-        k = np.flatnonzero(d > -2.0 * r)
+        k = np.flatnonzero(d > -2.0 * last)
         for j in (0, 1) if len(k) else ():
             g[k, ax[j]] = (o(q[k] + np.eye(2)[j] * e) - d[k]) / e
+        if drop is not None and ax == (1, 2) and len(k):
+            g[k, 0] = g[k, 2] * np.interp(P[k, 0], drop[0], drop[2])
         g[k] /= np.maximum(np.linalg.norm(g[k], axis=1, keepdims=True), 1e-9)
         g[(g == 0).all(1), ax[0]] = 1.0
         return g
 
+    def lies(P):
+        """The places as the end view sees them."""
+        return P if drop is None else P + np.stack([0 * P[:, 0], 0 * P[:, 0], np.interp(P[:, 0], drop[0], drop[1])], 1)
+
     def f(P):
         y = P[:, 1]
-        D = [np.maximum(y - y1, y0 - y), *(o(P[:, ax]) for o, ax in V)]
+        D = [np.maximum(y - y1, y0 - y), *(o((lies(P) if ax == (1, 2) else P)[:, ax]) for o, ax in V)]
         d = np.maximum.reduce(D)
-        k = np.flatnonzero((d > -.8 * r) & (d < .5 * r + .03))                # where a rounding can be
+        k = np.flatnonzero((d > -.8 * last) & (d < .5 * r + .03))                # where a rounding can be
         if len(k):
             Q = P[k]
             g = np.zeros((len(k), 3))
             g[:, 1] = np.where(y[k] - y1 > y0 - y[k], 1.0, -1.0)
             e = D[0][k]
             for (o, ax), c in zip(V, D[1:]):
-                e, g = _edge(e, g, c[k], way(o, ax, Q, c[k]), r)
+                e, g = _edge(e, g, c[k], way(o, ax, lies(Q) if ax == (1, 2) else Q, c[k]), last if ax == (1, 2) else r)
             d[k] = e
         for o in marks:
             k = np.flatnonzero(np.abs(d) < .05)
@@ -361,6 +384,22 @@ def three_views(side, plan, front, r, ends, press=(), deep=.010, soft=.030):
     return Sd(f, np.array([S[:, 0].min(), y0, S[:, 1].min()]), np.array([S[:, 0].max(), y1, S[:, 1].max()]))
 
 
+def roof_line(side, top):
+    """(x, how far the roof lies under ``top`` there, its slope), evened: the parts of a side view that slope less than 25°, run on at both ends."""
+    P = np.asarray(side, float)
+    low = P[:, 1].min() + .5 * np.ptp(P[:, 1])
+    seg = [(a, b) for a, b in zip(P, np.roll(P, -1, 0)) if min(a[1], b[1]) > low and abs(b[1] - a[1]) < .46 * abs(b[0] - a[0])]
+    pts = sorted({tuple(q) for s in seg for q in s})
+    X, Z = np.array(pts).T
+    x = np.arange(X[0] - 1.2, X[-1] + 1.2, .01)
+    z = np.interp(x, X, Z)
+    z = np.where(x < X[0], Z[0] + (x - X[0]) * (Z[1] - Z[0]) / (X[1] - X[0]), np.where(x > X[-1], Z[-1] + (x - X[-1]) * (Z[-1] - Z[-2]) / (X[-1] - X[-2]), z))
+    w = np.hanning(41)[1:-1]
+    z = np.convolve(z, w / w.sum(), "same")[25:-25]
+    x = x[25:-25]
+    return x, top - z, -np.gradient(z, x)
+
+
 def hoods(m, v, P):
     """The two covers with the arms between them, each parted at its seams: cut from their side, top and end views; under them the dark skirt."""
     s = P.s
@@ -370,19 +409,20 @@ def hoods(m, v, P):
     a, b, top, z0 = min(xs), max(xs), max(q[1] for q in side), P.z(s.skirt[1])
     W = plan[:, 1].max()
     sr = .03 if s.square else .16
-    side = [(x, max(z, z0)) for x, z in side]                                 # the hood begins over the skirt
+    side = [(x, max(z, z0 - .12)) for x, z in side]                           # it is cut off over the skirt
     keep = []
     for q in side:
         if not keep or math.dist(q, keep[-1]) > .02:
             keep.append(q)
     side = keep if math.dist(keep[0], keep[-1]) > .02 else keep[:-1]
     cuts = [b + .1, *(P.x(x) for x in sorted(s.seams, reverse=True)), a - .1]
-    a1, b1, a2 = (.075, .035, .10) if s.square else (.13, .055, .24)            # the shoulder begins a1 under the top and b1 in, and is up where it is a2 in; below it the side leans in a little
-    k = P.k
-    half = [(W + .15, z0 - .2), (W + .15, top - (a1 + .47) * k), (W - b1, top - a1 * k), (W - a2 - .64 * (a2 - b1), top + .64 * a1 * k)]
+    a1, a2 = (.05, .05) if s.square else (.15, .23)                          # the shoulder: how far down the side it begins, how far in it meets the roof
+    a1, k = a1 * P.k, a1 * P.k / a2
+    half = [(W + .15, z0 - .2), (W + .15, top - a1 - .15 * k), (W - a2 - .10 / k, top + .10)]
     front = [*half, *[(-y, z) for y, z in half[::-1]]]
     seg = 10 if m.close else 6
-    side_o, plan_o, front_o = rounded(side, sr, seg), rounded(whole(plan), .05 if s.square else .34, seg + 6), rounded(front, .03 if s.square else .22, seg)
+    long = 0.0 if s.square else .20
+    side_o, plan_o, front_o = eased(side, sr, long, seg), eased(whole(plan), .05 if s.square else .34, long, seg + 6), front
     lo, hi = P.y(s.slot[0]), P.y(s.slot[1])
     n0 = len(m.parts)
     r = .012 if s.square else .060
@@ -391,20 +431,20 @@ def hoods(m, v, P):
         press, deep, soft = [rounded(rect(big[1] + .05, P.z(z) - .040, big[0] + .1, P.z(z) + .040, .01, 2), .035, 4) for z in s.ribs], -.012, .022
     else:                                                                    # a field pressed in, as such covers have it
         x1_, x0_ = P.x(s.press[1]), P.x(s.press[0])
-        press, deep, soft = [rounded([(x0_, P.z(s.press[2])), (x1_, P.z(s.press[2])), (x1_ - .02, P.z(s.press[3]) - .08), (x1_ - .16, P.z(s.press[3])), (x0_, P.z(s.press[3]))], .09, 8)], .012, .035
+        press, deep, soft = [rounded([(x0_, P.z(s.press[2])), (x1_, P.z(s.press[2])), (x1_ - .02, P.z(s.press[3]) - .14), (x1_ - .24, P.z(s.press[3]) - .03), (x0_, P.z(s.press[3]))], .13, 8)], .014, .050
     skins = {}
     for e in BOTH:
         y0, y1 = sorted((e * (W + .05), hi if e > 0 else lo))
-        cut = [(side_o, SIDE, y0, y1), (plan_o, TOP, z0, top + .2), (front_o, FRONT, a - .5, b + .5)]
-        f = skins[e] = None if m.light else three_views(side_o, plan_o, front_o, r, (y0, y1), press, deep, soft)
+        cut = [([(max(x, a), max(z, z0)) for x, z in side_o], SIDE, y0, y1), (plan_o, TOP, z0, top + .2), (front_o, FRONT, a - .5, b + .5)]
+        f = skins[e] = None if m.light else three_views(side_o, plan_o, front_o, r, r if s.square else .11, (y0, y1), press, deep, soft, roof_line(side, top))
         for x1, x0 in zip(cuts, cuts[1:]):
             if m.light:
                 m.add(shell("HOOD", "body", [*cut, (rect(x0, 0, x1, 9, 0, 1), SIDE, -9, 9)]))
                 continue
-            q = cut_x(f, x0 + .003, x1 - .003, .007)
+            q = cut_x(f, x0 + .003, x1 - .003, z0, .010)
             if m.close:
                 from .truck_small_hidden import skin
-                m.add(skin("HOOD", "body", q, .0085))
+                m.add(skin("HOOD", "body", q, .0085, most=.0002))
             else:
                 m.add(K.cast("HOOD", "body", q, .011, tol=1.2, even=2))
         if m.near:                                                           # dark behind the seams
@@ -451,6 +491,8 @@ def dressed(m, v, P, g):
         x, z = (x0 - .30 if s.mast else x1 + .32), (g.z0 + g.top) / 2 - .02
         if s.mast:
             x = (g.b + x1) / 2 - .05
+        if s.square:
+            x = x0 - .42
         high = min(.30, (g.top - g.z0) * .42)
         for q in BOTH:
             xx = x if q < 0 else x + (.0 if s.mast else .04)
@@ -463,11 +505,11 @@ def dressed(m, v, P, g):
     if s.exhaust:
         ex, ey = P.x(s.exhaust[0]), P.y(s.exhaust[1])
         zt = roof_at(g.skins[1 if ey > 0 else -1], ex, ey, g.top)
-        m.add(revolve("EXHAUST FLANGE", "blackpaint", [(0, zt - .02), (.062, zt - .02), (.062, zt + .010), (.040, zt + .016), (0, zt + .016)], 44 if m.close else 12, "z").moved(t=(ex, ey, 0)))
+        m.add(revolve("EXHAUST FLANGE", "blackpaint", [(0, zt - .02), (.060, zt - .02), (.060, zt + .012), (0, zt + .012)], 44 if m.close else 12, "z").moved(t=(ex, ey, 0)))
         m.add(tube("EXHAUST", "castiron", bent([(ex, ey, zt), (ex, ey, zt + .10), (ex - .09, ey, zt + .13)], .05, 5), .026, 16 if m.close else 8))
     if m.near:
         name = f"FR {s.name}"
-        z = g.z0 + (g.top - g.z0) * .20
+        z = P.z(s.press[2]) + .085 if s.press else 0.0
         x = P.x(-.62) if s.axles == "narrow" else (x0 + x1) / 2 + .02 if not s.mast else x1 + .38
         if s.axles != "narrow":
             signs(m, [*([] if s.mast else [(name, .085, (x + .42, g.W, z), (0, 1, 0), (0, 0, 1), "ink"), (name, .085, (x + .1, -g.W, z), (0, -1, 0), (0, 0, 1), "ink")]),
@@ -519,7 +561,7 @@ def house(m, v):
     wx0, wx1, wz0, wz1 = P.x(s.weight[0]), P.x(s.weight[1]), P.z(s.weight[2]) + .002, P.z(s.weight[3])
     if s.axles == "narrow":                                                  # its counterweight is a block of its own behind the hoods
         W = P.y(.70)
-        o = rounded([(wx0, -W * .86), (wx0 + .10, -W), (wx1, -W), (wx1, W), (wx0 + .10, W), (wx0, W * .86)], [.06, .06, .01, .01, .06, .06], 6)
+        o = rounded([(wx0, -W * .62), (wx0 + .16, -W), (wx1, -W), (wx1, W), (wx0 + .16, W), (wx0, W * .62)], [.20, .12, .01, .01, .12, .20], 10)
         z = rounded([(wx0, wz0), (wx1, wz0), (wx1, wz1), (wx0 + .16, wz1), (wx0, wz1 - .18)], [.03, .01, .01, .08, .08], 6)
         slot = [(rect(P.x(-3), P.y(s.slot[0]), wx1 + .1, P.y(s.slot[1]), .01, 2), TOP, wz0 + .30 * P.k, 9, .012)]
         m.add(shell("COUNTERWEIGHT", "greypaint", [(o, TOP, wz0, wz1 + .1), (z, SIDE, -9, 9, 0)], .02, slot, h=.012, even=2))
@@ -584,7 +626,7 @@ def mast(m, v, P):
 
 
 def ram_r(s):
-    return round(.17 * (s.h * s.w) ** .5 + .028, 3)
+    return round(.13 * (s.h * s.w) ** .5 + .030, 3)
 
 
 # --------------------------------------------------------------------------------------------- the boom of sections
@@ -662,8 +704,8 @@ def boom(m, v):
     if m.near:                                                               # pipes on the left, the name, warning signs
         m.add(*(tube("BOOM PIPE", "zinc", [(b + .35, w / 2 + .013, z), (L - .30, w / 2 + .013, z)], .007, 8 if m.close else 5) for z in (-h * .22, -h * .22 - .024)), *(rbox("PIPE CLIP", "plastic", (.03, .026, .062), (px, w / 2 + .010, -h * .22 - .012), .004, 1) for px in np.linspace(b + .5, L - .45, max(3, round(L / .9)))))
         name = f"FR {s.name}"
-        size = min(.13, h * .42)
-        signs(m, [(name, size, (L * .58, w / 2, h * .13), (0, 1, 0), (0, 0, 1), "white"), (name, size, (L * .58, -w / 2, h * .10), (0, -1, 0), (0, 0, 1), "white"), ("warn", min(.07, h * .3), (L * .86, w / 2, h * .12), (0, 1, 0))])
+        size, along_ = min(.13, h * .42), L * (.76 if s.arms and L > 4 else .58)
+        signs(m, [(name, size, (along_, w / 2, h * .13), (0, 1, 0), (0, 0, 1), "ink" if s.square else "white"), (name, size, (along_, -w / 2, h * .10), (0, -1, 0), (0, 0, 1), "ink" if s.square else "white"), ("warn", min(.07, h * .3), (L * .86, w / 2, h * .12), (0, 1, 0))])
 
 
 def lift_pin(s) -> tuple:
