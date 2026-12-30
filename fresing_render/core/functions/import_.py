@@ -22,7 +22,7 @@ fn(id="import.mesh", order=330, task_ws=('essentials', 'quick', 'welding', 'buil
    pccheck=("import.mesh", "import.mesh_fbx"), since="0.2.99")
 fn(id="import.update", order=340, task_ws=('essentials', 'welding', 'builder'), short="Update revision", title="Model update to a new revision", family="import", panel="FRESING_PT_import",
    button="fresing.import_step", text="Update to new revision…", guide="update-model", tour=("update",),
-   pccheck=("model.update", "model.update_keeps", "model.update_safe"), since="0.2.0", changed="0.2.341",
+   pccheck=("model.update", "model.update_keeps", "model.update_look", "model.update_safe"), since="0.2.0", changed="next",
    manual_estimate=("use", 1800, "import the new revision and set up joints, looks and the animation again"))
 fn(id="import.two_copies", order=350, task_ws=('builder',), short="STEP twice", title="The same STEP twice", family="import", panel="FRESING_PT_import",
    button="fresing.import_step", guide="import", tour=("copies",), pccheck=("model.two_copies",), since="0.2.44",

@@ -630,6 +630,52 @@ def model_update_keeps(ctx):
     return f"{len(names)} parts kept on the same file; revision B: {s.last_message}"
 
 
+@line("model.update_look", "Model update says first what would be lost, and finds what moved with new names", "next",
+      what="An invented machine: a unit that moved and whose parts have new names keeps its hidden cover, two equal clamps "
+           "are asked about, not guessed, and the picked one keeps its joint; the look before changes nothing", order=1035)
+def model_update_look(ctx):
+    import bpy
+    from mathutils import Vector
+
+    from ...blender import build, joints, logic, ops_import, update_ask, update_losses
+    from ...core.words import plural
+    from ...importer.runner import ImportJob
+    scene = ctx.fresh(os.path.join(DATA, "test_update_a.step"))
+    s = scene.fresing
+    jaw = next(o for o in build.iter_parts(scene) if o.get(build.PROP_NAME) == "CLAMP JAW"
+               and build.logical_parent(o).get(build.PROP_NAME) == "CLAMP 1")
+    logic.set_hidden(_ob(scene, "COVER"), True)
+    joints.create(scene, "SLIDE", [jaw], jaw.matrix_world.translation.copy(), Vector((0, 1, 0)), name="Clamp stroke")
+    _update()
+    root = build.model_roots(scene)[0]
+    b = os.path.join(DATA, "test_update_b.step")
+    job = ImportJob(b, "draft", ops_import.cache_root())       # reads the file, as the update does before its window
+    if not job.cached:
+        job.start()
+        while not job.poll():
+            time.sleep(0.1)
+    _check(not job.error, f"revision B was not read: {job.error}")
+    n = len(bpy.data.objects)
+    t0 = time.time()
+    p = update_losses.preview(scene, root, job.cache_dir)
+    ctx.metric("look", time.time() - t0, "s")
+    _check(len(bpy.data.objects) == n and _ob(scene, "SENSOR") is not None, "the look before the update changed the project")
+    _check(any("Clamp stroke" in t for t in p.lines), f"the joint that would go is not named: {p.lines}")
+    _check(not any("COVER" in t for t in p.lines), "the cover of the unit that moved was not found")
+    row = next((r for r in p.rows if r.name == "CLAMP 1"), None)
+    _check(row is not None and row.equal and len(row.new) == 2, "the two equal clamps are not asked about")
+    pick = next(u for u, name, _how in row.new if name.startswith("CLAMP RIGHT"))
+    update_ask.SURE.update(root=root.name, folder=update_ask._norm(job.cache_dir), answers={row.uid: pick})
+    res = bpy.ops.fresing.import_step(filepath=b, quality="draft", update_root=root.name)
+    _check(res == {"FINISHED"}, f"the model update returned {res}: {s.last_message}")
+    _update()
+    j = joints.find(scene, "Clamp stroke")
+    _check(j is not None and [build.logical_parent(o).get(build.PROP_NAME) for o in joints.members(j)] == ["CLAMP RIGHT"],
+           "the joint is not on the clamp that was picked")
+    _check(logic.is_hidden(_ob(scene, "COVER R2")), "the hidden cover shows again")
+    return f"{plural(len(p.lines), 'loss', 'losses')} named, {plural(len(p.rows), 'choice')}; {s.last_message}"
+
+
 @line("model.update_safe", "Model update across two models, labels, all or nothing", "0.2.41",
       what="The crane's boom turns on the machine's frame and has a label: updating either model keeps both; "
            "an update from a damaged file changes nothing", order=1040)
