@@ -492,6 +492,8 @@ After **Build & play**, stop on a picture where the hook holds the cable. In [Li
 The chart and line pull count the length between the supports either side of the slings or grip, including any free end.
 The app adds back the weight of the water displaced by the cable to estimate its weight in air. It adds the estimated weight
 of the slings or the grip and wire. Any separate load selected in Lifting and its rigging count too.
+**Lift path & checks** and the drawings use the same weight at each frame. On the sheet, **Crane use** and
+**Line pull** can peak at different frames. The ship's motion checks cannot follow this changing cable weight.
 
 At **0 kg/m**, both checks say **cable's weight not in it**. After reopening a film, press **Build & play** again to work out
 where the cable rests. These estimates leave out the forces from motion and do not check the strength of the slings or grip.

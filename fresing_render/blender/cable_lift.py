@@ -1265,16 +1265,43 @@ def _gear_kg(item, radius):
 MISSING = "cable's weight not in it"
 
 
-def hook_load(scene, crane):
-    """What the built picture shows on this hook. Two visible slings hold just one span."""
+def load_key(scene, crane) -> tuple:
+    """The cable inputs for this crane's built film, independent of the frame on screen."""
+    if not scene.fresing.anim_baked or not sets(scene):
+        return ()
+    from . import animation, paths
+    rows = []
+    for item in sets(scene):
+        if item.crane != crane.root:
+            continue
+        for row in item.rows:
+            if not row.until:
+                continue
+            it = paths.find(scene, row.name)
+            built = _READY.get((scene.name, row.name))
+            rows.append((item.name, item.gear, item.leg, row.name, row.until, row.lift,
+                         (it.sea_weight, it.diameter) if it else None, built is not None))
+    return (animation.is_stale(scene), tuple(rows)) if rows else ()
+
+
+def hook_load(scene, crane, frame=None):
+    """What the built picture shows on this hook. Read visibility keys without moving the scene during Check."""
     from . import animation, paths, paths_sea
     if not scene.fresing.anim_baked:
         return HookLoad()
-    frame = scene.frame_current
+
+    def visible(ob):
+        if frame is not None:
+            curve = next((f for f in paths._fcurves(ob) if f.data_path == "hide_render" and not f.mute), None)
+            if curve is not None:
+                return curve.evaluate(frame) < 0.5
+        return not ob.hide_render
+
     cable = gear = 0.0
     missing = ""
     held = {(o[TAG], o[CABLE]) for o in gear_of(scene)
-            if CABLE in o and not o.hide_render and not o.data.name.startswith("FR cable end")}
+            if CABLE in o and not o.data.name.startswith("FR cable end") and visible(o)}
+    frame = scene.frame_current if frame is None else int(frame)
     for name, label in held:
         item = get(scene, name)
         built = _READY.get((scene.name, label))

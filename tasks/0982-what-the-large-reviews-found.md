@@ -193,3 +193,31 @@ Reproduced all four on 200ee0c55. Six cases failed first, including PRIVATE-42 w
 Linux, Blender 5.2.3. 99 passed, one browser test skipped then passed with the same camera assertions in installed Chromium serving the page in memory. All 24 customer tests passed again after the last zip guard. Guide built and checked, precheck passed. Two [full run] pushes. Run 52587236877 found a stale PC check fingerprint in Linux suite 90. Regeneration changed just web3d_film and both split tests passed locally. GPT-6, actual picker variant and effort unavailable. The requested Medium fit.
 
 The stock PC check timed out starting Chromium. With a local Playwright launcher in its place the Film PC check passed (126 frames, worst 2.17 mm and 0.020°). No launcher changes committed.
+
+## Report 0982 – checks for the lift on the sheet
+
+Started from main d63cecd9d with 0858e (16ac832ad). Reproduced all seven before the fix. The table covers both missing-limit cases separately. It reads the panel rows, live checks, bar, film status, gear window and list where present, drawing moments, PDF inputs and the written HTML sheet.
+
+1. Heavy now gets its own 309% red at the pose shown. The saved 18% belongs to the other box. Changing crane, load or path greys the old rows and removes their numbers and jump targets.
+2. The hang remembers the resolved library items. A shackle changed from 8.5 to 1 t under the same name invalidates the old 29%. Hang again gives 143% red.
+3. The centre travels with the load. Moving it on the load expires the old 60% and 79%. Hang again gives 109% red. Both changes survived save and reopen.
+4. The 0.70 m slings cannot reach. The 1.6 t link still shows 125% red.
+5. The missing master link or shackle limit is named. The 45% and 29% green disappeared.
+6. Simulated older saved rows with 43% green. The panel now says older rules and shows grey. The film drops the old moments. Updated the 0962 rules fixture and 0930b test because stale amber and red also lose their colours.
+7. Landing motion keys on obstacles and parents count in the existing scene pass. The sinking bed invalidates the path even at frame 1. Checking again finds 0.60 m above the bed.
+
+Linux, Blender 5.2.3 as a Python module, AMD EPYC 9V74, four CPUs. AT-40 beside 600 parts, 80 distinct, ground drawing on, 6.98 → 4.68 ms per drag step, off 4.39 → 2.21 ms. Zero scene passes during motion in both. Single runs with differing cache warmth, no claim of a speed-up. 138 distinct local checks passed across the lifting, gear and drawing groups, including the reopen test rerun with matching code in both processes. Guide built. Precheck passed without the GitHub release lookup. One [full run] requested with the branch push. No Windows run locally or physical lift test. Codex GPT-6, requested GPT-6.3 Astra · High. Exact picker and effort unavailable. High suits the risk. No subagents.
+
+### Follow-up on 30 December
+
+I checked run 52634700901 against the lead's answers. Three failures belonged to this change. The library folder test is tracked by 1008.
+
+- Reproduced Off grey with Active green in the three-crane example. Both the example and the Equipment button now select the one load hanging from that crane. With no unique hung load the user's load choice stays. The example restores both selections even if a check fails. The PC check and a saved and reopened tour measured Off ±1.76 m, Passive ±0.32 m and Active ±0.13 m.
+- Updated the empty box test and its explanation. The key has twelve entries, including the resolved inputs and the rules. An old hang needs a fresh check.
+- Reproduced the 1.10 m false gap on the copied deck. The landing stamp was counting the crane's own motion twice, once before the film flag and swing were set. The crane's keys stay in the crane check. A second test cleared the landing cache with the beam already on the deck. A ray through the scene could skip a touching face, so lifting_landing now asks the placed meshes directly. The original 0962 test is unchanged. The new test sees the deck under the beam and then reports a real 0.40 m gap when the deck drops.
+
+On Linux with Blender 5.2.3 the 28 selected lifting, gear and reopen tests passed, as did the tour's ship_checks, the PC check and the three landing cases including the forced lookup. The guide built. After the reset I saved the work on the branch with CI skipped as requested, then requested one repair run for all three fixes together.
+
+### 0982 in the 0999a branch after 1000i
+
+The copied deck and 4 m slot passed together. A bed lowered by a shape key now expires the path. Check again gives the 0.60 m gap in red. On the final code the 600-part drag test recorded zero scene passes during motion. The combined [run 52764961049](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52764961049) passed after the Linux suite 40 timeout and retry. See [0999a and 0982 together](0999-overloads-that-stay-green.md#0999a-and-0982-together-after-1000i) for the measurements and the sea chart fix. Only the 0999a branch was pushed.
