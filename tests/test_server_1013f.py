@@ -97,9 +97,8 @@ def test_milling_and_hidden_frame(app, tmp_path):
     assert inputs(app, tmp_path, test) == set()
 
 
-def test_only_the_bakes_and_their_own_files(app, tmp_path, monkeypatch):
-    from types import SimpleNamespace
-    from fresing_render.blender import liquid, sea_detail
+def test_only_the_liquid_bake_has_a_second_file(app, tmp_path, monkeypatch):
+    from fresing_render.blender import liquid
     sc = app.bpy.context.scene
     sc[liquid.CACHE_PROP] = make(tmp_path, "flow.bin")
     make(tmp_path, "flow.bin.beds.npz")
@@ -108,15 +107,7 @@ def test_only_the_bakes_and_their_own_files(app, tmp_path, monkeypatch):
     sc.fresing["light_hdri_path"] = make(tmp_path, "sky.hdr")
     assert inputs(app, tmp_path, dict(kind="INSTRUCTIONS")) == {"sky.hdr"}
     monkeypatch.setattr(liquid, "asked", lambda sc: True)
-    folder = tmp_path / "sea" / "key"
-    folder.mkdir(parents=True)
-    for name in ("bake.json", "t0_0001.exr", "t1_0001.exr", "extra.txt"):
-        make(folder, name)
-    monkeypatch.setattr(sea_detail, "in_use", lambda sc: (SimpleNamespace(frames=1), str(folder)))
-    sh = sc.fresing.shots.add()
-    sh.name, sh.world = "Sea", '{"background": "SEA"}'
-    assert inputs(app, tmp_path, dict(kind="STILL", shot="Sea")) == {
-        "flow.bin", "flow.bin.beds.npz", "bake.json", "t0_0001.exr", "t1_0001.exr"}
+    assert inputs(app, tmp_path, dict(kind="STILL")) == {"flow.bin", "flow.bin.beds.npz", "sky.hdr"}
 
 
 def test_sender_drops_skipped_jobs_and_unrelated_missing_files(app, place, tmp_path):
@@ -157,7 +148,7 @@ def test_review_blocks_file_transfer_until_send(tmp_path, place, send):
         assert before["bytes"] == sum(before["files"].values()) + Path(old).stat().st_size
         assert place.farm.keys["anna"] not in path.read_text()
         assert not place.farm.runs() and not (q / sender.RUN).exists()
-        assert not list(Path(place.farm.root).rglob("*.part"))
+        assert not list(Path(place.farm.root).rglob("parts/*"))
         assert sender.write_json(str(path) + ".answer", send)
         assert p.wait(30) == 0
         assert not path.exists() and not Path(str(path) + ".answer").exists()
@@ -167,6 +158,25 @@ def test_review_blocks_file_transfer_until_send(tmp_path, place, send):
         if p.poll() is None:
             p.kill()
             p.wait()
+
+
+def test_changed_file_is_not_sent_under_the_old_name(tmp_path, place, monkeypatch):
+    from fresing_render.server import sender
+    image = Path(make(tmp_path, "texture.png"))
+    q = RF.make_queue(tmp_path, files=[image])
+    proc = sender.Sender(q, place.state)
+    changed = b"x" * image.stat().st_size
+
+    def replace_before_send():
+        assert proc.sizes[str(image)] == len(changed)
+        image.write_bytes(changed)
+        return True
+
+    monkeypatch.setattr(proc, "confirm", replace_before_send)
+    proc.run()
+    assert RF.job(q)["status"] == "FAILED" and "file changed" in RF.job(q)["message"]
+    assert not place.farm.runs()
+    assert all(p.read_bytes() != changed for p in Path(place.farm.root).rglob("parts/*"))
 
 
 def test_no_start_from_an_old_unfiltered_list(tmp_path, place):
@@ -279,3 +289,26 @@ def test_piece_without_cards_but_email_keeps_them(app, tmp_path):
     assert not inputs(app, tmp_path, job)
     a["fr_email"] = True
     assert inputs(app, tmp_path, job) == {"music.wav", "card.png"}
+
+
+def test_saved_sea_after_switching_back_to_low(app, tmp_path):
+    from fresing_render.blender import sea_detail, sea_settings, states
+    sc = app.bpy.context.scene
+    s = sc.fresing
+    with sea_detail.cache_in(str(tmp_path / "sea")), sea_settings.quiet():
+        sea_settings.apply_type(sc, "NORTH_SEA")
+        s.sea.quality = "MEDIUM"
+        plan = sea_detail.plan_of(sc)
+        folder = Path(sea_detail.folder(sc, plan, make=True))
+        folder.mkdir(parents=True)
+        (folder / "bake.json").write_text(json.dumps(dict(done=True, key=plan.key, frames=plan.frames)))
+        for tile in range(2):
+            make(folder, sea_detail.D.FILE.format(tile=tile, frame=plan.frames))
+        needed = {p.name for p in folder.iterdir()}
+        make(folder, "extra.txt")
+        shot = s.shots.add()
+        shot.name = "Detailed"
+        shot.world = json.dumps(dict(states.sea_data(s), background="SEA"))
+        s.sea.quality = "LOW"
+        assert not inputs(app, tmp_path, dict(kind="STILL"))
+        assert inputs(app, tmp_path, dict(kind="STILL", shot="Detailed")) == needed

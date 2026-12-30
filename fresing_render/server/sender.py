@@ -205,7 +205,7 @@ def for_jobs(rows: dict, jobs: list[dict]) -> dict:
             paths = [path for frame in stills for path in r["stills"][frame]]
         most.setdefault(r["full"], set()).update(paths)
     return dict(rows, files=[dict(r, files=sorted(most[r["full"]])) for r in files],
-                cache=[] if uses.isdisjoint(info["seas"]) else rows["cache"])
+                cache=[r for r in rows["cache"] if not uses.isdisjoint(r["uses"])])
 
 
 class Sender:
@@ -498,7 +498,7 @@ class Sender:
         try:
             if not write_json(path, data):
                 raise Refused("The list of files could not be shown. Nothing was sent")
-            while not self.asked_stop() and alive(pid):
+            while not self.asked_stop() and alive(pid) and os.path.isfile(path):
                 answer = read_json(path + ".answer", None)
                 if answer is not None:
                     return answer is True

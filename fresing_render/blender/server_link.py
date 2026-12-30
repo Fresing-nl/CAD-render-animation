@@ -209,7 +209,11 @@ class FRESING_OT_server_files(bpy.types.Operator):
         from ..server import sender
         item = _REVIEWS.pop(self.ticket, None)
         if item:
-            sender.write_json(item[0] + ".answer", ok)
+            if not sender.write_json(item[0] + ".answer", ok):
+                # If the disk is full, removing the request also cancels the wait.
+                with contextlib.suppress(OSError):
+                    os.remove(item[0])
+                self.report({"ERROR"}, "Could not save your answer. Stop the queue and check the disk space")
 
     def cancel(self, context):
         self._answer(False)
@@ -231,21 +235,30 @@ def command(qdir: str) -> list[str]:
     from ..server import sender
     ticket = os.urandom(16).hex()
     path = os.path.join(qdir, ticket + ".review")
+    window = bpy.context.window
+    start = time.monotonic()
 
     def show():
         data = sender.read_json(path, None)
         if data is None:
             status = sender.read_json(os.path.join(qdir, "status.json"), {})
-            if status.get("running") is False or sender.read_json(os.path.join(qdir, sender.RUN), {}).get("started"):
+            if sender.read_json(os.path.join(qdir, sender.RUN), {}).get("started"):
+                return None
+            if time.monotonic() - start < 10:  # an interrupted upload may still show the previous sender's PID
+                return 0.25
+            if not status or status.get("running") is False:
                 return None
             if status.get("pid") and not sender.alive(status["pid"]):
                 return None
             return 0.25
         _REVIEWS[ticket] = path, data
         try:
-            if "RUNNING_MODAL" in bpy.ops.fresing.server_files("INVOKE_DEFAULT", ticket=ticket):
-                return None
-        except RuntimeError:
+            windows = list(bpy.context.window_manager.windows)
+            if windows:
+                with bpy.context.temp_override(window=window if window in windows else windows[0]):
+                    if "RUNNING_MODAL" in bpy.ops.fresing.server_files("INVOKE_DEFAULT", ticket=ticket):
+                        return None
+        except (RuntimeError, ReferenceError):
             pass
         _REVIEWS.pop(ticket, None)
         sender.write_json(path + ".answer", False)
@@ -467,34 +480,35 @@ def _moves(*owners) -> bool:
     return False
 
 
-def _shown(im, spans) -> set[int] | None:
+def _shown(im, spans, users=None) -> set[int] | None:
     """The numbers of a picture row that this project's renders show; None: not known, so all of them."""
     out: set[int] = set()
-    for users in bpy.data.user_map(subset=[im]).values():
-        if not users:
-            return None                               # (kept without a use: nobody knows what for)
-        for idb in users:
-            if isinstance(idb, (bpy.types.Screen, bpy.types.WindowManager, bpy.types.WorkSpace, bpy.types.Camera)):
-                continue                              # an open image editor, a camera's background: never rendered
-            if isinstance(idb, bpy.types.Object) and idb.type == "EMPTY" and idb.data == im and not idb.modifiers:
-                continue
-            tree = idb if isinstance(idb, bpy.types.NodeTree) else getattr(idb, "node_tree", None)
-            if isinstance(idb, bpy.types.Texture):
-                found = [idb.image_user]
-            elif tree is not None:
-                nodes = [n for n in tree.nodes if getattr(n, "image", None) == im]
-                found = [getattr(n, "image_user", None) or n for n in nodes]
-                sockets = [k for n in tree.nodes for k in n.inputs if k.type == "IMAGE"]
-                if any(k.default_value == im for k in sockets) or any(
-                        getattr(it, "default_value", None) == im for it in tree.interface.items_tree):
-                    return None                       # Geometry Nodes work the picture's number out themselves
-            else:
-                return None
-            if not found or _moves(idb, tree) or not all(hasattr(u, "frame_duration") for u in found):
-                return None
-            for u in found:
-                out |= row_numbers(spans, u.frame_start, u.frame_duration, u.frame_offset,
-                                   "REPEAT" if u.use_cyclic else "IMAGE")
+    if users is None:
+        users = bpy.data.user_map(subset=[im]).get(im)
+    if not users:
+        return None                               # (kept without a use: nobody knows what for)
+    for idb in users:
+        if isinstance(idb, (bpy.types.Screen, bpy.types.WindowManager, bpy.types.WorkSpace, bpy.types.Camera)):
+            continue                              # an open image editor, a camera's background: never rendered
+        if isinstance(idb, bpy.types.Object) and idb.type == "EMPTY" and idb.data == im and not idb.modifiers:
+            continue
+        tree = idb if isinstance(idb, bpy.types.NodeTree) else getattr(idb, "node_tree", None)
+        if isinstance(idb, bpy.types.Texture):
+            found = [idb.image_user]
+        elif tree is not None:
+            nodes = [n for n in tree.nodes if getattr(n, "image", None) == im]
+            found = [getattr(n, "image_user", None) or n for n in nodes]
+            sockets = [k for n in tree.nodes for k in n.inputs if k.type == "IMAGE"]
+            if any(k.default_value == im for k in sockets) or any(
+                    getattr(it, "default_value", None) == im for it in tree.interface.items_tree):
+                return None                       # Geometry Nodes work the picture's number out themselves
+        else:
+            return None
+        if not found or _moves(idb, tree) or not all(hasattr(u, "frame_duration") for u in found):
+            return None
+        for u in found:
+            out |= row_numbers(spans, u.frame_start, u.frame_duration, u.frame_offset,
+                               "REPEAT" if u.use_cyclic else "IMAGE")
     return out
 
 
@@ -553,6 +567,36 @@ def _files_of(full: str, owner) -> list[str]:
 FONT, KIT = "fresing:font:", "fresing:kit:"       # rows that are no path: a font datablock's file, a brand kit by its name
 
 
+def _sea_bakes(scene, worlds):
+    """Find each saved sea's own bake without applying the shot or changing the open scene."""
+    from ..core import weather
+    from . import animation, sea_detail, sea_settings
+
+    bakes = {}
+    if not worlds or not scene.fresing.sea.bake_project:
+        return bakes
+    for name, data in worlds.items():
+        values = sea_settings.values(scene)
+        if sea := data.get("sea"):
+            values.update({k: v for k, v in {**data, **sea}.items() if k in values})
+            values["seed"] = int(values["seed"])
+            kind = sea.get("type", scene.fresing.sea.type)
+            if kind not in sea_settings.T.TYPES or values["quality"] == "LOW":
+                continue
+            bow = (data.get("weather") or {}).get("bow", "AUTO")
+            az = weather.bow_az(bow) if bow != "AUTO" else sea_settings._bow(scene)
+            spec = sea_settings._spec(kind, tuple(sorted(values.items())), az)
+        else:
+            spec = sea_settings.spec(scene)
+        rates = {"world:" + name: sea_detail.fps(scene)}
+        rates.update({"build:" + a.name: animation.fps_of(a) for a in scene.fresing.animations if a.start_shot == name})
+        for use, rate in rates.items():
+            plan = sea_detail.D.plan(spec, values["quality"], rate, values["foam_fade"])
+            if plan and sea_detail.is_ready(folder := sea_detail.folder(scene, plan), plan):
+                bakes.setdefault(folder, (plan, []))[1].append(use)
+    return bakes
+
+
 def _inputs(scene, take):
     """Record the uses of each app file while the project is open. The actual jobs (including Render again)
     are known only later, in sender.for_jobs. Never treat a file picker, import or export setting as a render input."""
@@ -560,7 +604,7 @@ def _inputs(scene, take):
     from . import callouts, gcode, ground_cut, liquid, queue, video
 
     s = scene.fresing
-    starts, frames, kits, seas = {}, {}, {}, []
+    starts, frames, kits, seas = {}, {}, {}, {}
     stills, keep_cards = {"": scene.frame_current}, []
     if liquid.asked(scene):
         take(scene.get(liquid.CACHE_PROP), "*", beds=True)
@@ -582,7 +626,7 @@ def _inputs(scene, take):
         elif bg != "SKY" and bg not in surroundings.SKY_LIT and data.get("lighting", s.lighting) == "HDRI":
             take(data.get("light_hdri_path", s.light_hdri_path), use)
         if bg in surroundings.SEA_KINDS:
-            seas.append(use)
+            seas[name] = data
             ship = data.get("ship") or {}
             if bg in ("DECK", "QUAY") and ship.get("logo", s.ship.logo):
                 take(s.brand_logo, use)
@@ -637,8 +681,8 @@ def _inputs(scene, take):
         for card in a.cards:
             if card.enabled and card.path and video.C.is_picture(card.path):
                 take(card.path, movie)
-    return {"starts": starts, "frames": frames, "baked": s.anim_baked, "seas": seas,
-            "stills": stills, "keep_cards": keep_cards}
+    return {"starts": starts, "frames": frames, "baked": s.anim_baked,
+            "stills": stills, "keep_cards": keep_cards}, _sea_bakes(scene, seas)
 
 
 def _in_scene(owner, scene, users, *, through_world=True):
@@ -681,7 +725,7 @@ def _python() -> bool:
 
 def outside(blend: str) -> dict:
     """The copy's local inventory. Only the rows needed by the selected jobs go on the wire (sender.for_jobs)."""
-    from . import screens, sea_detail
+    from . import screens, sea_detail, surroundings
     scene = bpy.context.scene
     rows, folders, cache = {}, [], []
 
@@ -704,7 +748,7 @@ def outside(blend: str) -> dict:
             files.append(extra)
         add(said or path, full, files, use)
 
-    inputs = _inputs(scene, take)
+    inputs, bakes = _inputs(scene, take)
     users = None
     packed = {im[screens.CARRIER_TAG] for im in bpy.data.images if screens.CARRIER_TAG in im and im.packed_file}
     for item in _screens():
@@ -735,18 +779,30 @@ def outside(blend: str) -> dict:
                 folders.append(owner.name)
             return
         files = _files_of(full, owner)
+        if isinstance(owner, bpy.types.Image) and owner.get(surroundings.TAG) == "sea_fine":
+            # Nodes of an already built sea can still point to the tile sequence.
+            if live and (bake := bakes.get(os.path.dirname(full))):
+                for use in bake[1]:
+                    add(path, full, files, use)
+            return
         add(path, full, files, "*" if live else "")
         if (live and len(files) > 1 and isinstance(owner, bpy.types.Image) and _many(owner)
                 and scene.render.frame_map_old == scene.render.frame_map_new):
             # A film's stamp reads the full project range. A still only needs its own frame and the named file.
-            per_frame = rows[path, full].setdefault("stills", {})
-            for frame in set(inputs["stills"].values()):
-                numbers = _shown(owner, [(frame, frame)])
-                picked = per_frame.setdefault(str(frame), set())
-                for file in files:
-                    number = re.findall(r"\d+", os.path.splitext(os.path.basename(file))[0])[-1]
-                    if numbers is None or file == full or int(number) in numbers:
-                        picked.add(file)
+            by_number = {int(re.findall(r"\d+", os.path.splitext(os.path.basename(f))[0])[-1]): f for f in files}
+            row = rows[path, full]
+            named = full in files
+            if row.get("stills", {}) is not None:
+                per_frame = row.setdefault("stills", {})
+                for frame in set(inputs["stills"].values()):
+                    numbers = _shown(owner, [(frame, frame)], users.get(owner))
+                    if numbers is None:
+                        row["stills"] = None  # an unknown use wins, also when several images share this row
+                        break
+                    picked = per_frame.setdefault(str(frame), set())
+                    if named:
+                        picked.add(full)
+                    picked.update(by_number[n] for n in numbers if n in by_number)
         if isinstance(owner, bpy.types.VectorFont) and path != "<builtin>":
             add(FONT + owner.name, full, files, "*" if live else "")
 
@@ -761,19 +817,18 @@ def outside(blend: str) -> dict:
     elif _python():
         refuse = ("This project runs Python of its own while it renders (Auto Run Python Scripts is on), and the server never "
                   "does: the pictures could look different. Render it on this PC")
-    if inputs["seas"] and (use := sea_detail.in_use(scene)):
-        plan, folder = use
+    for folder, (plan, uses) in bakes.items():
         names = [sea_detail.D.INFO] + [sea_detail.D.FILE.format(tile=i, frame=f)
                                        for i in range(2) for f in range(1, plan.frames + 1)]
         up = os.path.dirname(os.path.dirname(folder))
         for name in names:
             path = os.path.join(folder, name)
             if os.path.isfile(path):
-                cache.append({"full": path, "to": "sea/" + os.path.relpath(path, up).replace(os.sep, "/")})
+                cache.append({"full": path, "uses": uses, "to": "sea/" + os.path.relpath(path, up).replace(os.sep, "/")})
     for row in rows.values():
         row.update(files=sorted(row["files"]), uses=sorted(row["uses"]))
-        if "stills" in row:
-            row["stills"] = {k: sorted(fs) for k, fs in row["stills"].items()}
+        if per_frame := row.pop("stills", None):
+            row["stills"] = {k: sorted(fs) for k, fs in per_frame.items() if fs}
     return {"home": os.path.dirname(os.path.abspath(blend)), "files": list(rows.values()), "cache": cache,
             "refuse": refuse, "inputs": inputs}
 
