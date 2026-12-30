@@ -52,6 +52,8 @@ I followed the page in headless Blender with local invented answers at the print
 
 - Invented map, cover, general heights, AHN with holes, photo and roofs. A 68 × 68 grid at 14.4 m spacing, 10 × 7 m houses cycling through gabled, hipped, flat and mono-pitched, 34 residential streets. No sea. Four shared CPU cores on Linux with tests running. Timings are wall time and memory is process peak RSS.
 - Fetch from the local test server took **11.35 s**. 93 roof pages of up to 50 buildings (6.23 MB JSON, 0.20 MB saved) and nine 1,408 px JPEG tiles. Folder **9.05 MB**, peak through fetch **0.85 GB** including the server.
+- **Make took 25 min 35 s and peaked at 6.35 GB.** The app's timers showed 275 s working out the place, then 1,166 s just putting the house parts into Blender (`blender/make_place.py:394–408`). 28,165 scene objects. The finished scene had the photo, its credit and 4,624 of 4,624 roofs. The dense test layout also warned about 1,044 buildings reaching into streets.
+- **Cancel was unavailable for about 39 s at the end.** After switching, the job refuses Cancel and runs without yielding to the UI (`make_place.py:87–90,214,410–414,530–533`). The switch and final setup took 2.2 + 36.9 s, including 24.6 s in the view-layer update alone. This is a practical limit on “Cancel at any moment”. These stages also exist in 0863c. The full time is a load test on this machine, not a forecast for the PC or a regression measurement.
 - Separate repeat from that folder. Load took 14.1 s. `place_fit.work_out` took **221.0 s** through 27,744 prepared parts, with all 4,624 roofs fitted, 393 trees and 879 bushes. Peak **0.71 GB** before Blender objects. Repeating with only the roof input removed took 191.4 s for the same number of parts. One run each, so the 30 s difference is approximate.
 
 ## Smaller points
@@ -67,7 +69,7 @@ I followed the page in headless Blender with local invented answers at the print
 | 2. Ground, joins, filled holes | Partial. Reuses the coast reader. Crests, ditches, water and street tests passed. The village reported 26% filled and 1% on coarse heights. Sampling is coarser than advertised. |
 | 3. Editable roofs and count | Partial. All 50 simple matches and the mixed count passed. Misassigned levels, invalid heights, rejected fits and the steep count above can mislead. |
 | 4. Optional photo | Works in the normal rendered case. Off initially, fades from 60 to 120 m. Four-colour rendering at 200 m showed the correct sides and at 40 m the ground alone. Steps and recovery need work. |
-| 5. Consent, credits, storage, offline and Cancel | Partial. Yes and Cancel worked. Save, retry, packed-photo and attribution exceptions above. |
+| 5. Consent, credits, storage, offline and Cancel | Partial. Yes and early Cancel worked. Save, retry, packed-photo and attribution exceptions above. |
 | 6. Outside and border unchanged | Fails. Half Belgium, German border and large Baarle tests passed. Small enclave and ordinary road refits failed. |
 | 7. Time, storage, memory and invented tests | Partial. The report covers three of four areas without roofs. 4 km² country is missing. My town run uses invented replies only. |
 | 8. Independent broken, empty, cut-off and border tests | Present and rerun. Additional failures above include a changing page total and a damaged tile list. |
@@ -75,7 +77,7 @@ I followed the page in headless Blender with local invented answers at the print
 
 **Cross-checks for shifts.** A synthetic sloping EPSG:28992 GeoTIFF at 0.5 and 1 m spacing over 120 m gave at most 0.000002 m height error at the tested points. On ground at −3.5 m, ridge angles 0°, 25°, 90°, 116° fitted as 0°, 24.97°, 90°, 115.97°. Comparing photo mapping with the Dutch-grid conversion at 11 × 11 points on squares from 120 m to 4 km gave under 8 mm difference. These check internal alignment only.
 
-**Damaged photos.** The default Python path skipped the quarter-JPEG test. With Blender’s bundled OpenImageIO 3.1.13.1 on the path both damaged-photo cases passed.
+**Branch tests.** 527 passed, one skipped across `test_place_{0863f_independent,nl,nl_detail,nl_roofs,photo,fetch,store}.py`, `test_make_place.py` and `test_real_place.py`. The default Python path skipped the quarter-JPEG test. With Blender’s bundled OpenImageIO 3.1.13.1 on the path both damaged-photo cases passed.
 
 ## What I could not check
 
@@ -95,6 +97,7 @@ I followed the page in headless Blender with local invented answers at the print
 | Exclude enclave interiors, check half-metre sampling and keep road changes in scope | `place_nl.py`, `place_store.py`, `real_place.py`, `roads.py` | M |
 | Separate distant and local options, calls and saved choices | `ops_real_place.py`, `ui_real_place.py`, `make_place.py`, `place_store.py`, `place_fetch.py` | L |
 | Verify sale terms and fit all credits through the combined export | `place_store.py`, `make_place.py`, `web3d_env.py`, both notices, owner page | M |
+| Reduce the long house build and final period without Cancel | `make_place.py`, `maker_workshop.py` | L |
 | Complete the timing table with roofs | `REPORT.md` | S |
 
 **For the owner — wait for safe refresh, trustworthy roof heights and a checked real reply with clear retry and viewing steps.**
