@@ -130,6 +130,8 @@ update's report: press **Place again** and click a flat face of its part.
 Vans, trucks and trailers that look real from close by, with lamps that work. The app makes them itself: legal lengths and heights, no badges, and
 number plates that exist nowhere.
 
+When you frame a close view, you can see the clearance above a van’s front tyres and the gap between a diesel forklift’s front guards and the fork bars. On a container wagon, look behind the wheels for the brake rods and their levers.
+
 1. **Add vehicle…** opens a page. Pick the **type** on top, then a **design** from the pictures – or one of the **Ready-made** ones.
 2. Set its choices on the right, group by group: cab, front, axles and length, what is on the frame, the body, crane, things, wheels, paint, condition.
    Press the button of a choice and the left side shows **a picture of every option on your vehicle**; click one. The large picture follows. A greyed

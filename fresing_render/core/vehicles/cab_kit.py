@@ -1798,6 +1798,15 @@ def intake_bellows(c: Cab, x, y, z0, z1, r=.075, to=.16):
     if c.away:
         c.fixed.append(tube("AIR PIPE", "black", [(x, y, z1), (x, y, z0 + .05), (x, y - k * .05, z0 + .005), (x, y - k * to, z0)], r * .95, 4 if c.far else 6))
         return
+    # The inlet opens into a horizontal filter canister on the chassis side.
+    inlet = y - k * to
+    c.fixed.append(revolve("AIR FILTER", "black", [(0, 0), (r, 0), (1.3 * r, .03), (1.3 * r, .20), (r, .22), (0, .22)],
+                           18 if c.close else 9, "y").moved(t=(x, inlet - (.22 if k > 0 else 0), z0)))
+    # A saddle below the filter reaches the outer web of the chassis rail.
+    rail = .42
+    span = abs(inlet) - .10 - rail
+    c.fixed.append(rbox("FILTER BRACKET", "chassis", (.04, span, .15),
+                        (x - .062, k * (rail + span / 2), z0 - .125), .004, 1))
     n = 9 if c.close else 4
     zs = np.linspace(z1 - .004, z0 + .16, 2 * n + 1)
     c.fixed.append(revolve("AIR BELLOWS", "rubber", [(r * (1.0 if i % 2 else .82), float(q)) for i, q in enumerate(zs)], 20 if c.close else 10, "z").moved(t=(x, y, 0)))
