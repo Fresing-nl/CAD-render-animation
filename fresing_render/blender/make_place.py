@@ -497,6 +497,7 @@ def _switch(scene, tmp, j: Job) -> None:
     from . import maker_scatter as MS
     from . import maker_terrain as MT
     from . import maker_workshop as MW
+    place_changes.keep_own(scene)
     took = MT._took(MT.collection(scene))
     if MT.collection(scene) is not None:
         MT.remove(scene, put_back=False)
@@ -611,7 +612,7 @@ def _stamp(scene) -> dict:
     from . import maker_scatter as MS
     from . import maker_terrain as MT
     from . import maker_workshop as MW
-    return PF.stamp(MT.current(scene), MS.layers(scene), MW.get(scene), MS.region(scene))
+    return place_changes.stamp(scene, PF.stamp(MT.current(scene), MS.layers(scene), MW.get(scene), MS.region(scene)))
 
 
 def _put_down(scene, pl) -> None:
@@ -740,7 +741,7 @@ def stands(scene) -> bool:
 def changes(scene, now=None) -> list:
     """What the user changed since the place was made, in words (reads the whole ground: for a button, not for a draw)."""
     was = made(scene).get("stamp")
-    return PF.changed(was, now if now is not None else _stamp(scene)) if was else []
+    return place_changes.changed(was, now if now is not None else _stamp(scene)) if was else []
 
 
 def own_things(scene) -> list:
@@ -949,7 +950,11 @@ def _load_post(*_args) -> None:
             break
 
 
-HANDLERS = (("undo_pre", _undo_pre), ("redo_pre", _undo_pre), ("save_pre", _save_pre), ("load_pre", _load_pre),
+from . import place_changes  # noqa: E402
+
+HANDLERS = (("save_pre", place_changes.before_save), ("save_post", place_changes.after_refill),
+            ("load_post", place_changes.after_refill), ("save_post_fail", place_changes.after_refill),
+            ("undo_pre", _undo_pre), ("redo_pre", _undo_pre), ("save_pre", _save_pre), ("load_pre", _load_pre),
             ("load_post", _load_post), ("load_post_fail", _load_failed), ("undo_post", _undo_post), ("redo_post", _undo_post), ("render_init", sign))
 
 
@@ -959,7 +964,10 @@ def register():
     for name, fn in HANDLERS:
         lst = getattr(bpy.app.handlers, name)
         if fn not in lst:
-            lst.append(fn)
+            if fn == place_changes.before_save:
+                lst.insert(0, fn)
+            else:
+                lst.append(fn)
 
 
 def unregister():

@@ -361,6 +361,7 @@ def make(scene, sure: bool = False, on_done=None):
     st = state(scene)
     j = MP.job()
     if sure and j and j.waiting and j.scene_uid == scene.session_uid:
+        st.pop("marks", None)
         j.waiting = []
         j.state = "running"
         return j
@@ -373,6 +374,7 @@ def make(scene, sure: bool = False, on_done=None):
     if (not sure or asked is not None and asked != MP._stamp(scene)) and (rows := replaces(scene)):
         st.update(sure=rows, asked=MP._stamp(scene))
         return None
+    st.pop("marks", None)
     try:
         level = water(scene)
         return MP.start(scene, (lambda: k.make(level)) if k.coast is not None else k.make, k.square, country(scene), None, lambda j: _made(j, on_done),
@@ -833,6 +835,44 @@ def hold() -> None:
                 bpy.ops.fresing.place_hold("INVOKE_DEFAULT")
 
 
+class FRESING_OT_place_show_changes(_Op, bpy.types.Operator):
+    """Frames the changed pieces in the 3D view and outlines them until you answer"""
+    bl_idname = "fresing.place_show_changes"
+    bl_label = "Show changes in the view"
+
+    def execute(self, context):
+        from . import place_changes
+        scene = context.scene
+        hide_picture(scene)
+        boxes = list(place_changes.boxes(scene, MP.made(scene).get("stamp", {}), MP._stamp(scene)))
+        if not boxes:
+            return {"CANCELLED"}
+        state(scene)["marks"] = boxes
+        area, rv = _region_3d()
+        if rv is not None:
+            lo, hi = np.min(boxes, axis=(0, 1)), np.max(boxes, axis=(0, 1))
+            rv.view_perspective = "ORTHO"
+            rv.view_location = (lo + hi) / 2
+            rv.view_distance = max(3.0, float(np.linalg.norm(hi - lo)))
+            area.tag_redraw()
+        return {"FINISHED"}
+
+
+def _draw_marks(boxes):
+    import gpu
+    from gpu_extras.batch import batch_for_shader
+    vertices = []
+    for lo, hi in boxes:
+        corners = [(x, y, z) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+        for mask in (1, 2, 4):
+            for i in range(8):
+                if not i & mask:
+                    vertices.extend((corners[i], corners[i | mask]))
+    shader = gpu.shader.from_builtin("UNIFORM_COLOR")
+    shader.uniform_float("color", (1.0, 0.42, 0.03, 1.0))
+    batch_for_shader(shader, "LINES", {"pos": vertices}).draw(shader)
+
+
 class FRESING_OT_place_keep(_Op, bpy.types.Operator):
     """Leaves everything as it is: nothing is made"""
     bl_idname = "fresing.place_keep"
@@ -842,6 +882,7 @@ class FRESING_OT_place_keep(_Op, bpy.types.Operator):
         j = MP.job()
         if j and j.waiting and j.scene_uid == context.scene.session_uid:
             j.cancel()
+        state(context.scene).pop("marks", None)
         state(context.scene)["sure"] = []
         maker_window.redraw()
         return {"FINISHED"}
@@ -1001,7 +1042,12 @@ def _texture(pic):
 def draw_view() -> None:
     ctx = bpy.context
     scene = ctx.scene
-    if scene is None or not shown(scene) or not maker_window.is_view(ctx):
+    if scene is None or not maker_window.is_view(ctx):
+        return
+    st = S.get(scene.session_uid)
+    if st and st.get("marks") and (st["sure"] or MP.busy() and MP.job().waiting):
+        _draw_marks(st["marks"])
+    if not shown(scene):
         return
     import gpu
     from gpu_extras.batch import batch_for_shader
@@ -1162,7 +1208,7 @@ MAKER_PROPS = {
 
 CLASSES = (FRESING_OT_place_page, FRESING_OT_place_paste, FRESING_OT_place_choose, FRESING_OT_place_get, FRESING_OT_place_files,
            FRESING_OT_place_metres, FRESING_OT_place_cancel, FRESING_OT_place_picture, FRESING_OT_place_make, FRESING_OT_place_far,
-           FRESING_OT_place_hold, FRESING_OT_place_keep, FRESING_OT_place_put, FRMAKER_OT_place_drag)
+           FRESING_OT_place_hold, FRESING_OT_place_show_changes, FRESING_OT_place_keep, FRESING_OT_place_put, FRMAKER_OT_place_drag)
 HANDLERS = (("undo_pre", _before_undo), ("redo_pre", _before_undo),
             ("load_post", _on_load), ("undo_post", _on_undo), ("redo_post", _on_undo))
 

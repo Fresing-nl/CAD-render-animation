@@ -38,9 +38,14 @@ water; the page says how much.
 has are not made, and which building heights are guesses because the map does not say them. Houses have walls and a roof but no
 windows or doors: add them on the **Workshop** tab where the camera comes close.
 
-**Again, or another size.** If you changed something by hand since the place was made, the page names it and asks: **Replace** or
-**Keep it**. The map and the heights are kept in the folder `<project>_place` beside your project; give it along
-when you give the project to a colleague who wants to make the place again.
+**Again, another size or a different spot.** Press **Make it again**. If your edits would go, the page lists them.
+Even a colour you put on one face counts. Press **Show changes in the view** to see where they are. **Keep mine** leaves
+your work in place. **Put it down anyway** replaces it. If you change something else while the app works, the new place
+waits for your answer before the old one goes. **Esc** cancels while it waits.
+
+**Ctrl+Z** brings back the old place with your edits. Pick the building or part again after replacing, Undo or Redo.
+The map and heights stay in the folder `<project>_place` beside your project. Give that folder to a colleague who wants to
+make the place again.
 
 **How long it takes** stands under **Make this place** once the map is there. On a 4-core machine without a graphics card a
 village of 700 x 700 m took about 20 seconds, 1 km² of dense town a minute and a half and 4 km² of countryside about one minute; 4

@@ -178,6 +178,7 @@ def _check(col, context, ui, st, got, same, still) -> None:
 
 def _question(col, context, ui, rows):
     ui.wrap(col, context, _and(rows).capitalize() + " would go.", icon="ERROR", alert=True)
+    col.operator("fresing.place_show_changes", icon="VIEWZOOM")
     row = col.row(align=True)
     row.operator("fresing.place_make", text="Put it down anyway", icon="CHECKMARK").sure = True
     row.operator("fresing.place_keep", icon="CANCEL")
