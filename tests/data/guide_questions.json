@@ -483,5 +483,7 @@
  ["tram in a street", ["railway-tracks"]],
  ["railway turnout", ["railway-turnouts"]],
  ["shunting yard", ["railway-yard"]],
- ["steer a ship with the arrow keys", ["drive-ship"]]
+ ["steer a ship with the arrow keys", ["drive-ship"]],
+ ["a ship moves the water in a harbour", ["moving-water-hulls"]],
+ ["wake of a barge in a river", ["moving-water-hulls"]]
 ]

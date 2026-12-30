@@ -10857,6 +10857,17 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRMovingWaterPart.body": {
+   "default": "AUTO",
+   "file": "blender/moving_water_settings.py",
+   "items": {
+    "AUTO": 0,
+    "HULL": 2,
+    "PARTS": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRMovingWaterPart.name": {
    "default": "",
    "file": "blender/moving_water_settings.py",

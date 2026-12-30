@@ -133,6 +133,15 @@ def test_a_jump_gives_what_playing_gives(film):
     assert np.array_equal(one, picture())
 
 
+def test_a_machine_on_tracks_is_no_ship(film):
+    """Task 0862e: it stands 0.4 m clear of the bed at its start, so the tick took it for a hull that floats."""
+    from fresing_render.blender import moving_water as MW, moving_water_hulls as MH
+    scene, got, _f = film
+    rt = ready(scene, scene.frame_end)
+    assert not MH.floats(scene, got["machine"]) and not rt.hulls
+    assert all(it.body == "AUTO" for it in MW.settings(scene).parts)
+
+
 def test_the_surf_shows_with_a_machine_that_starts_in_the_water(film):
     from fresing_render.blender import shore, surroundings, wading
     scene, got, _f = film
