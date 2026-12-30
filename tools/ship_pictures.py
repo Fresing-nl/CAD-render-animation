@@ -141,6 +141,9 @@ def cutter_shots(s, lay):
     vx = dk.at[0] + dk.v.bed / 2 - .35 - 3.7 * p.pipe - .2 * p.k - 1.8 if dk else 0
     from fresing_render.core.boats.ship_parts import cutter_deck as CD
     ha = next(((dk.at[0] + (q_[1] + q_[2]) / 2, dk.at[1] + float(q_[3])) for q_ in CD.works(dk.v)["all"] if q_[0] == "hatch"), (hx - 8, 0)) if dk and CD.is_below(dk.v) else (hx - 8, 0)
+    from fresing_render.core.boats.ship_parts import cutter_house as CO
+    cq = CO.plan(h.v) if h and h.module.id == "cutter_house" else {"x1": 0, "t": 3}
+    cx, cz = (h.at[0] + cq["x1"], h.at[2] + cq["t"]) if h else (0, 3)
     near = {
         "crown": (on(p.ladder + 2.9 * R, 3.6 * R, 1.2 * R), on(p.ladder - .15 * R, 0, -.05 * R), 46, air), "mouth": (on(p.ladder + 4.4 * R, 1.0 * R, -.9 * R), on(p.ladder, 0, -.1 * R), 50, air),
         "side_block": (on(xb + 3.6 * g, 5.4 * g, 1.6 * g), on(xb - .4 * g, 1.0 * g, 0), 44, air), "pump": (on(xp + 3.4 * g, 7.2 * g, -2.6 * g), on(xp - .8 * g, 0, -.9 * g), 44, air),
@@ -150,7 +153,7 @@ def cutter_shots(s, lay):
         "rest": ((p.back - 1.5 * g, w + 6.5 * g, z + 4.4 * g), (p.back + .6 * g, w - .8 * g, z + 2.4 * g), 34, "day"), "mast": ((b + 5.5 * g, w + 6.5 * g, z + 3.2 * g), (b - 3.6 * g, w - .8 * g, z + 1.8 * g), 34, "day"),
         "boom_end": ((be[0] + 2.6 * g, be[1] + 4.6 * g, be[2] + .9 * g), (be[0] - .1 * g, be[1], be[2] - .7 * g), 48, "day"), "gate": ((CG_(lay, 0) + 3.4, w + 4.6, z + 2.1), (CG_(lay, 0), w, z + .1), 34, "day"),
         "valve": ((vx + 2.6 * k, p.pipe_at[0] - 3.4 * k, z + 4.3 * k), (vx - .1, p.pipe_at[0], z + 2.95 * k), 34, "day"), "drums": ((p.back + 3.4 * g, .6 * g, z + 3.4 * g), (p.back - 2.2 * g, -.4 * g, z + .8 * g), 28, "day"),
-        "console": ((hx - 1.24, 0, hz - .98), (hx - .40, 0, hz - 1.60), 15, "day"),
+        "console": ((cx - 1.20, .0, cz + 1.46), (cx - .35, 0, cz + 1.10), 11, "day"),
         "hatch": ((ha[0] - 2.8, ha[1] + 2.6, z + 3.0), (ha[0] + .1, ha[1], z + .2), 30, "day"),
     }
     return {
