@@ -207,3 +207,39 @@ Use the same tool's empty Map with seed 1020, nominal side 500 m and level 5 m g
 | 30·2 | -154,64 → -78,86 | **T** A clearing is edged mainly by full crowns | **L** Little change in understorey across the slope |
 | 150·1 | -30,-152 → 15,66 | **P** An opening leads uphill but has no readable track bed | **A** Woodland ends against the distant ground plane |
 | 150·2 | 130,138 → -42,-35 | **A** The road runs into a cut hillside edge | **L** The entire left slope has one cover |
+
+### River bend · [comparison photo](https://commons.wikimedia.org/wiki/File:Maas_grave.jpg)
+
+| View | From → towards (m) | First second | By ten seconds |
+|---|---|---|---|
+| E1 | 28,-60 → 44,-190 | **L** A ruler-straight approach through identical green flanks | **G** Tufts catch both white lines |
+| E2 | 34,-130 → -65,-209 | **N** An open rail gives onto grass with almost no bank detail | **L** Far bank is one flat green band |
+| E3 | 70,-330 → 44,-190 | **N** The river meets equal bare green shoulders beside the deck | **G** Grass punctures the right turn |
+| E4 | -270,-40 → -200,-85 | **N** No fringe follows the visible outer curve | **L** Unchanged green on both sides of the water |
+| E5 | -250,-170 → -140,-190 | **G** Grass rises through the white bend line | **N** A low island has no wet rim that reads |
+| E6 | 20,20 → 60,105 | **F** The nearest gable has no face | **G** Grass runs into the corner pavement |
+| 30·1 | 78,-100 → 24,-215 | **N** A smooth blue arc with no bank transition | **L** The two approaches share one surface colour |
+| 30·2 | -290,0 → -190,-60 | **N** The water cuts straight into the green island | **L** No floodplain texture separates the bend from the pasture |
+| 150·1 | 136,-369 → -38,-100 | **A** The river ends on the high square corner | **N** The full inside curve has a uniformly bare edge |
+| 150·2 | -300,190 → 20,50 | **A** The far channel ends at a straight lip | **L** Open land on both banks has the same finish |
+
+### Station · [comparison photo](https://commons.wikimedia.org/wiki/File:Station_Amersfoort_%281-2006%29.jpg)
+
+| View | From → towards (m) | First second | By ten seconds |
+|---|---|---|---|
+| E1 | -85,-38 → 0,-38 | **S** A busy crossing layout with no users | **F** The station presents a blind side to arrivals |
+| E2 | 0,-38 → 0,0 | **F** Directly ahead the crossing leads to a sealed wall | **S** No bikes or waiting activity at the entrance |
+| E3 | 0,-90 → 0,-25 | **F** No entry cue across the width of the block | **G** Long grass in both front pavements |
+| E4 | 85,-38 → 85,-8 | **Y** A black parking expanse without a single bay | **G** Tufts through the edges of the access |
+| E5 | -85,-8 → 0,15 | **Y** The lot has no stopping or turning pattern | **K** Rail corridors visible at left as flat stripes |
+| E6 | 120,-38 → 85,-38 | **S** The street beside the station is deserted | **F** Long blank residential wall opposite |
+| 30·1 | 56,-40 → 0,8 | **F** The approach runs to a long blank side | **K** Pale ground behind lacks a platform lip and rails |
+| 30·2 | -65,42 → -22,14 | **K** The station side has gravel in place of tracks | **E** The strips fray into the green in large patches |
+| 150·1 | 45,-150 → 0,15 | **Y** Two empty lots and an unoccupied pale cycle pad | **K** The pair of lines is hard to distinguish from the platform |
+| 150·2 | -150,95 → 10,5 | **Y** A solid white parking rectangle dominates the approach | **A** Tracks and road run into the far edge |
+
+The Station maker warned that one building reached into a street. The invented station approach ends only 3 m short of the building face. Treat the close approach as an input constraint. I did not score a collision from that warning. The gravel-only tracks are a known limit of this pair of revisions.
+
+## Independent checks
+
+The detached combination passed **120 tests** in `tests/test_nasty_maps.py` and `tests/test_place_extras_break.py::test_the_ten_nasty_maps` together. These test results are separate from the 120 picture judgements. No change to a test or generator. The checks do not certify visual quality.
