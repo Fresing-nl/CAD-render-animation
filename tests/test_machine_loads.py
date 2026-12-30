@@ -9,7 +9,8 @@ from mathutils import Matrix, Vector
 import fresing_render
 from fresing_render.blender import build, machine_loads as L, vehicles as B
 from fresing_render.core import vehicles as V
-from fresing_render.core.vehicles import machine_frame as F
+from fresing_render.core.vehicles import machine_frame as F, modular as M
+from fresing_render.core.vehicles.machine_tools import forks as FK
 from test_machine_tools import boxes, euro
 
 STARTS = F.starts()
@@ -97,6 +98,28 @@ def test_the_forks_go_up_with_it(scene):
     up = np.array(lay.state.at(node, np.add(at, (0, 0, 1)))) - o
     c = seen(m, root)
     assert abs(((c - o) @ up).min() - t) < 2e-3                       # it lies on the blades, leaning with them
+
+
+@pytest.mark.parametrize("i", ["diesel_3_5t", "site_17m"])
+def test_forks_drawn_in_one_piece_have_the_sizes_it_counts_with(i):
+    """Task 0891d: a finished machine's own forks are one shape, not two blades – what goes on them still finds them.
+    (The forklift's stand 4 cm further apart than the plain ones it counts with; a load sets them itself.)"""
+    sp = V.change(STARTS[i][1], tool="forks", tool_load="none")
+    lay, node, at, (long, w, t, h), apart = L._forks(sp)
+    one = [pc for pc in lay.pieces() if pc.module.id in FK.FINISHED.values()]
+    assert len(one) == 1
+    P = np.concatenate([p.V for p in M.model_of(one[0], "near", False, F.BUDGET).parts])
+    blade = P[P[:, 0] > .5 * long]
+    assert abs(P[:, 0].max() - long) < .03 and abs(blade[:, 2].min()) < .012 and abs(blade[:, 2].max() - t) < .015          # (drawn a centimetre above its own zero; with a load on them two plain blades are drawn)
+    assert abs(np.ptp(blade[:, 1]) - apart - w) < (.045 if i == "diesel_3_5t" else .012) and abs(P[:, 2].max() - h) < .25
+
+
+def test_a_pallet_goes_on_a_telehandler_s_own_forks(scene):
+    m = B.add(scene, V.change(STARTS["site_17m"][1], tool="forks", tool_load="none"), lights=False)
+    root = model(scene, *euro())
+    assert "pockets" in L.put_on(scene, m, root)
+    P, (o, _l, _w, t, _a) = seen(m, root), face(m)
+    assert abs(P[:, 0].min() - o[0] - .006) < 2e-3 and abs(P[:, 1].min() + P[:, 1].max() - 2 * o[1]) < 3e-3 and abs(P[:, 2].min() + .12 - (o[2] + t)) < 6e-3
 
 
 def test_a_part_drawn_off_its_origin_and_on_its_side_stands_as_it_stood(scene):

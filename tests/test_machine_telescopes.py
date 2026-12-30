@@ -1,0 +1,97 @@
+"""Task 0891d: the site telehandler (12, 14 and 17 m) and the ones whose upper part turns (16 to 30 m), put together from the frame's pieces: the sheets' sizes,
+nothing through each other and nothing in the air at both ends of everything that moves, the smooth look (the limits: test_machine_levels_a to _d)."""
+import functools
+import math
+import os
+import sys
+
+import bpy  # noqa: F401 – brings mathutils
+import numpy as np
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+import machine_hits as H                                                 # noqa: E402
+import smooth_check                                                      # noqa: E402
+from fresing_render.core import vehicles as V                            # noqa: E402
+from fresing_render.core.vehicles import kit, machine_frame as F         # noqa: E402
+from fresing_render.core.vehicles.machine_parts import tele_turning as TT, telehandler_17 as T17          # noqa: E402
+
+STARTS = F.starts()
+SITE, TURNING = ("site_17m", "site_14m", "site_12m"), ("rotating_16m", "rotating_21m", "rotating_25m", "rotating_30m")
+# start: rear, the forks' front face, width, roof, wheelbase, lift: the sheets' numbers (tasks/0891/REF-telehandler.md)
+SHEET = {"site_17m": (-4.42, 1.94, 2.44, 2.69, 2.75, 16.7), "site_14m": (-4.31, 1.94, 2.35, 2.59, 2.75, 13.8), "site_12m": (-4.22, 1.62, 2.35, 2.59, 2.75, 12.3),
+         "rotating_16m": (-3.715, 2.665, 2.42, 3.04, 2.43, 15.7), "rotating_21m": (-4.20, 2.67, 2.49, 3.05, 3.05, 20.9), "rotating_25m": (-4.70, 3.135, 2.49, 3.05, 3.05, 24.7), "rotating_30m": (-4.75, 3.05, 2.53, 3.12, 3.30, 29.8)}
+
+
+def lay(i, **choices):
+    """A ready machine with these choices; a pose beyond what it can do stops at its end."""
+    sp = V.change(STARTS[i][1], **{k: v for k, v in choices.items() if not k.startswith("to_")})
+    moves = {"to_" + m.id: m for m in F.FRAME.layout(sp).rig.moves}
+    return F.FRAME.layout(V.change(sp, **{k: max(moves[k].lo, min(moves[k].hi, v)) for k, v in choices.items() if k in moves}))
+
+
+@functools.lru_cache(4)
+def drawn(i, level):
+    return F.make(STARTS[i][1], level)
+
+
+@pytest.mark.parametrize("i", SHEET)
+def test_the_sheets_sizes(i):
+    q, (rear, face, width, top, wb, lift) = lay(i), SHEET[i]
+    s, n = q.size(), dict(q.facts["n"])
+    assert q.clashes == [] and abs(q.wheelbase - wb) < .001 and abs(q.width - width) < .001 and abs(q.top - top) < .001
+    assert abs(s.rear - rear) < .11 and abs(q.state.at(*q.tool_at)[0] - face) < .04 and abs(n["lift"] - lift) < .01
+    up = lay(i, to_raise=90.0, to_extend=99.0)
+    node, at = up.tool_at
+    assert abs(up.state.at(node, at)[2] - lift) < .12
+
+
+ENDS = [dict(), dict(to_steer=99.0), dict(to_steer=-99.0, to_legs=100.0), dict(to_raise=90.0), dict(to_raise=90.0, to_extend=99.0, to_tip=10.0), dict(to_extend=99.0, to_raise=20.0), dict(to_raise=30.0, to_tip=-70.0), dict(to_legs=45.0)]
+
+
+POSES = pytest.mark.parametrize("pose", ENDS, ids=lambda p: "-".join(f"{k[3:]}{v:g}" for k, v in p.items()) or "rest")
+
+
+def whole(q):
+    assert q.clashes == [] and H.hits(q) == []
+    assert [a for a in H.loose(q) if a[0] != "BEACON FOOT / BEACON"] == []
+
+
+@POSES
+@pytest.mark.parametrize("i", ("site_17m", "site_12m"))
+def test_nothing_through_each_other_and_nothing_in_the_air(i, pose):
+    """The ones whose upper part turns: ``test_machine_telescopes_turning``."""
+    whole(lay(i, **pose))
+
+
+CHOICES = [("site_17m", dict(place="canopy", drive="electric")), ("site_17m", dict(tool="bucket")), ("site_12m", dict(wheelbase=2.95, width=2.55, top=2.8)), ("site_14m", dict(coupler="quick")), ("site_14m", dict(arm_height=11.0)),
+           ("rotating_25m", dict(drive="electric", doors="open")), ("rotating_25m", dict(wheelbase=2.80, width=2.55, top=3.2)), ("rotating_21m", dict(tool="basket")), ("rotating_30m", dict(tool="winch")), ("site_12m", dict(steer="front", to_steer=-38.0)), ("rotating_16m", dict(steer="front", to_steer=38.0)), ("rotating_25m", dict(legs_out=4.2, to_legs=100.0))]
+
+
+@pytest.mark.parametrize("i, choices", CHOICES, ids=lambda c: c if isinstance(c, str) else "-".join(c))
+def test_it_keeps_its_look_with_every_other_piece(i, choices):
+    q = lay(i, **choices)
+    assert q.clashes == [] and q.plan.look in (T17.LOOK, TT.LOOK)
+    assert H.hits(q) == [] and [a for a in H.loose(q) if a[0] != "BEACON FOOT / BEACON"] == []
+    assert kit.triangles(F.make(V.change(STARTS[i][1], **choices), "near").parts) <= 60000
+
+
+def test_the_upper_part_turns_over_the_chassis():
+    for a in (45.0, 90.0, 180.0):
+        q = lay("rotating_25m", to_slew=a, to_steer=30.0)
+        assert q.clashes == [] and H.hits(q) == []
+
+
+def test_forks_are_not_put_into_the_ground():
+    """0891b2 left this open: the boom right down and right out put the forks a metre into the ground."""
+    with pytest.raises(ValueError, match="in the ground"):
+        lay("site_17m", to_raise=-5.5, to_extend=99.0)
+    assert lay("site_17m", to_raise=5.0, to_extend=99.0).clashes == []
+
+
+@pytest.mark.parametrize("i", ("site_12m", "site_14m", "site_17m"))
+def test_its_forks_tip_forward_as_far_as_their_links_can(i):
+    """The independent tester's: tipped further, the links of its carriage lay in the boom's head."""
+    at = lambda tip: F.FRAME.layout({**STARTS[i][1], "to_raise": 73.0, "to_tip": tip})                     # noqa: E731
+    assert "tip forward" in "; ".join(str(c) for c in at(-45.0).clashes)
+    assert at(-33.0).clashes == [] and H.hits(at(-33.0)) == []

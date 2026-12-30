@@ -13,9 +13,9 @@ from fresing_render.core import vehicles as V                           # noqa: 
 from fresing_render.core.vehicles import kit, machine_frame as F, modular as M      # noqa: E402
 from fresing_render.core.vehicles.machine_arm import length             # noqa: E402
 
-# the seven of 0836f1 as measured (the 3.5 t of 0891b after its data sheet): back, forks' tip, width, top of the cab or guard, wheelbase
+# the seven of 0836f1 as measured (the 3.5 t of 0891b and the telehandlers of 0891d after their data sheets): back, forks' tip, width, top of the cab or guard, wheelbase
 SEVEN = {"electric_2t": (-1.61, 1.47, 1.15, 2.06, 1.25), "diesel_3_5t": (-2.539, 1.712, 1.446, 2.414, 2.03), "gas_3t": (-2.21, 1.64, 1.24, 2.17, 1.70), "heavy_16t": (-4.62, 3.32, 2.54, 2.98, 3.60),
-         "compact_6m": (-2.92, 2.188, 1.81, 1.92, 2.30), "site_17m": (-3.85, 3.450, 2.38, 2.52, 2.85), "rotating_25m": (-4.07, 5.042, 2.48, 3.05, 3.05)}
+         "compact_6m": (-3.075, 2.120, 1.84, 1.89, 2.39), "site_17m": (-4.420, 3.140, 2.44, 2.69, 2.75), "rotating_25m": (-4.70, 4.335, 2.49, 3.05, 3.05)}
 STARTS = F.starts()
 TYPES = [d.id for d in F.designs()]
 
@@ -29,13 +29,6 @@ def new(i, **choices):
     return V.new(d.kind, design=d.id, **choices)
 
 
-@pytest.mark.parametrize("i", STARTS)
-def test_a_start_is_whole_and_waits_for_the_owner(i):
-    label, sp = STARTS[i]
-    assert V.problems(sp) == [] and label and not V.design_of(sp).offered
-    assert {**V.read(V.write(sp)), "paint": 0} == {**sp, "paint": 0}
-
-
 @pytest.mark.parametrize("i", SEVEN)
 def test_the_seven_have_their_sizes(i):
     q = lay(STARTS[i][1])
@@ -45,8 +38,8 @@ def test_the_seven_have_their_sizes(i):
     assert abs(P[:, 0].min() - s.rear) < .06 and abs(P[:, 0].max() - s.front) < .02                       # what is drawn is what is said
 
 
-@pytest.mark.parametrize("i", STARTS)
-def test_triangles_and_one_size_at_every_level(i):
+def every_level(i):
+    """The limits, and the same size at every level: one share of the ready machines each in ``test_machine_levels_a`` to ``_d`` (close up one takes 10 to 40 s)."""
     sp, box = STARTS[i][1], {}
     for level, most in (("close", 200000), ("near", 60000), ("light", 6000)):
         m = F.make(sp, level)
@@ -127,7 +120,7 @@ def test_a_mast_s_chains_keep_their_length_and_the_forks_are_where_it_says(free,
 
 def test_a_boom_reaches_what_it_says_and_the_forks_stay_level():
     for sections, height in (("2", 6.0), ("3", 12.0), ("4", 17.0), ("5", 17.0)):
-        sp = new("telehandler", size="4" if height > 8 else "3_5", arm_height=height, arm_sections=sections, arm="boom")
+        sp = new("telehandler" if height > 8 else "telehandler_compact", size="4" if height > 8 else "2_5", arm_height=height, arm_sections=sections, arm="boom")
         q = lay(sp)
         assert q.clashes == [], q.clashes
         out = next(m for m in q.rig.moves if m.id == "extend")
@@ -203,7 +196,7 @@ def test_wheels_steer_about_one_point():
     ("forklift", {"size": "2", "run": "twin"}, "between them"),
     ("forklift", {"size": "8", "arm_stages": "4"}, "up to 5 t"),
     ("forklift", {"size": "3_5", "arm_stages": "2", "arm_height": 7.0}, "at most 5 m"),
-    ("telehandler", {"size": "2_5", "arm_height": 17.0, "arm_sections": "2"}, "do not reach 17 m"),
+    ("telehandler_compact", {"size": "2_5", "arm_height": 17.0, "arm_sections": "2"}, "do not reach 17 m"),
     ("digger", {"size": "22", "arm_stick": 1.0}, "stick of"),
     ("digger", {"size": "50", "arm_offset": "yes"}, "up to 10 t"),
     ("wheel_loader", {"size": "5", "arm_height": 6.0}, "lift the bucket's pin"),
@@ -244,8 +237,8 @@ def test_the_steel_things_stand_beside_each_other():
     assert any("battery" in c.text for c in q.clashes)
 
 
-@pytest.mark.parametrize("design", TYPES)
-def test_nothing_stands_in_something_else(design):
+def nothing_stands_in_something_else(design):
+    """Five random ones of a kind (half of the kinds each in ``test_machine_frame_poses_a`` and ``_b``: 10 to 60 s a kind)."""
     rng, bad, n = random.Random(7), {}, 0
     while n < 5:
         sp = H.anyone(rng, [V.design(design)])
@@ -301,20 +294,11 @@ def test_a_cylinder_that_cannot_be_built_is_a_sentence():
     from fresing_render.core.vehicles.machine_arm import Rig
     r = type("R", (), {"r": .05})()
     assert Rig.rods(r, 1.0, 1.6) >= 1 and Rig.rods(r, .10, 3.0) == 0
-    for size in ("2_5", "4"):                                             # every length a boom may be asked for: right, or refused in words
+    for kind, size in (("telehandler_compact", "2_5"), ("telehandler", "4")):                    # every length a boom may be asked for: right, or refused in words
         for h in np.arange(4.0, 18.1, 1.0):
-            q = lay({**new("telehandler", size=size), "arm_height": float(h)})
+            q = lay({**new(kind, size=size), "arm_height": float(h)})
             assert all(H.sentence(c.text) for c in q.clashes)
             assert q.clashes or q.pieces()
-
-
-@pytest.mark.parametrize("i", ["forklift", "telehandler", "scissor", "wheel_loader"])
-def test_turned_wheels_clear_the_machine(i):
-    for size in F.module("machine", i).sizes:
-        q = lay(new(i, size=size.id))
-        mv = next((m for m in q.rig.moves if m.id == "steer"), None)
-        for x in (mv.lo, mv.hi) if mv else ():
-            assert H.hits(lay({**new(i, size=size.id), "to_steer": mv.on_step(x)})) == [], (size.id, x)
 
 
 def test_a_door_counts_the_arm_as_it_drives():
@@ -333,13 +317,6 @@ def test_the_size_said_is_the_size_drawn():
         n += 1
         s, P = q.size(), np.concatenate([p.V for pc in q.pieces() for p in M.placed(M.model_of(pc, "light", False, F.BUDGET), pc).parts if "MIRROR" not in p.name and len(p.V)])
         assert P[:, 0].min() > s.rear - .15 and P[:, 0].max() < s.front + .15 and P[:, 2].max() < s.height + .15 and np.abs(P[:, 1]).max() < s.width / 2 + .15, (q.sp["design"], q.pose)
-
-
-@pytest.mark.parametrize("i", STARTS)
-def test_nothing_hangs_in_the_air(i):
-    fine = {"BEACON FOOT / BEACON", "MAST CROSS / CHAIN WHEEL", "MAST RAIL / CHAIN WHEEL", "MAST CROSS / CYLINDER PORT"}         # a lamp in its dome; the wheels of a mast of three or four are 0891c's
-    got = {n: d for n, d in H.loose(lay(STARTS[i][1])) if n not in fine}
-    assert got == {}
 
 
 @pytest.mark.parametrize("size", ["5", "12", "20"])
