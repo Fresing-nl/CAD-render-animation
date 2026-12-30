@@ -209,6 +209,40 @@ Briefed by the lead when they can start, from 0755's B2 – B9 and a's note.
 
 ## Reports
 
+### 1018k – Roofs, gutters and chimneys (30 Dec 2026)
+
+**Branch** `task/1018k-roofs` from 1018c's `claude/sweet-einstein-tow22t`, including its fourth level. Only [the findings](1018/close/REF-k.md) went to main, in `719a7f863` with `[skip ci]`. I opened 43 photographs and two historical manufacturers' drawings. The 46 rows separate source dimensions from modelling estimates. I could not verify current factory installation manuals.
+
+**For the lead** [Fifteen comparisons](1018_page/k/index.html) with the same camera and light on both sides, a real example under each. Two streets at 1.65 m, six views at 3 m, six at 1 m and one more in grey. The overcast lane chiefly shows the pipe and its wall fixing. The tall houses hide the slope. These use 1018c's plain colours. Surface finishes are still for 1018n.
+
+**What changed at close**
+
+- Overlapping courses with thickness, profiled noses, staggered flat tiles, diagonal cuts on both banks of a valley and under a hip, and cuts round dormers, roof windows and stacks. Uncut runs of four or eight tiles share a mesh. The house number determines the colour batches, small slips and replacements. Older roofs get greater variation, mortar, dark pot rims and deposits by the drop.
+- Lead valleys with raised folds, bedded or clipped caps, turned verges and fixed bargeboards. Stepped counterflashing and aprons, the dormer brow, a framed roof light with shutter and tracks, occasional snow rails on steep slopes and feet under the existing solar panels.
+- Half-round gutters with beads, joints, end plates and hooked supports at most 600 mm apart. A timber tray with supporting blocks on the Dutch house. Both outlets have an opening through to the pipe. A socketed offset, wall plates and straps take it down to a shoe over a grate.
+- Cap, flaunching, hollow pots, soot and a supported cowl. An aerial on a sealed ridge foot with a tied cable, drip loop and entry gland. I used a roof mounting to keep the cable entry and support together even on houses without a stack.
+
+**Independent look** The reviewer judged the cut hip and the shoe over the grate closest to their photographs. The lead crossing tile crests and a high roof window were the first corrections. I also adjusted the ridge bedding, pot collars and cowl framing, shaped the outlet and timber blocks, and aimed the street cameras higher. For tile clearance I raised the close dormer sill 200 mm on these houses. That can show as a change of height at a level switch. The initial reviewer did not rate the whole set equal to the photographs. The plain masonry and metal still give away the renders.
+
+**Checks** 111 local tests passed across the roof, building drawing, independent geometry, compatibility and colour suites. The 23 warnings concern Blender’s existing use of Material.use_nodes. The local CI precheck passed. The regression cases include a central outlet, the two slopes of an L-shaped valley and a hip meeting a chimney. `tools/building_same.py` found all 684 drawings at full, light and block identical to 1018c, including their numbers.
+
+[Check script](1018_page/k/check.py) with 1023a's `build_check.py` at `ccce9b7a8`. All 40 detached houses (numbers 0–9 in each style) stayed at close. No faults reported. The highest house count was 97,037 triangles and the largest shared mesh had 684, against 400,000 and 40,000. The script groups by picking tag and retains the rest of the house as support. It cannot catch every contact between individual tiles within one group.
+
+**Measurements** [Repeat the views and timings](1018_page/k/pictures.py) against 1018c at `7dc85fcc3` and 1018k at `16740afe2`. Detached house number 6 at close. Each arrow runs from before to after. Draw seconds are the median of five warm draws.
+
+| Style | House triangles | Triangles with placed pieces | Largest shared piece | Draw seconds |
+| --- | ---: | ---: | ---: | ---: |
+| British | 22,433 → 67,431 | 27,095 → 147,501 | 616 → 616 | 0.1771 → 0.4608 |
+| Italian | 13,423 → 71,715 | 37,337 → 155,469 | 680 → 680 | 0.0776 → 0.4362 |
+| Dutch | 16,402 → 61,560 | 20,136 → 132,270 | 658 → 658 | 0.0871 → 0.3448 |
+| Plain | 8,761 → 45,268 | 13,293 → 112,632 | 680 → 680 | 0.0549 → 0.3245 |
+
+**Street picture time** 7.826 → 8.093 seconds, **1.034×** against 1.15×. Dutch row, 200 houses with two at close within 6 m, eight full, 38 light and 152 block. Median of three renders in Cycles on four CPU threads at 800 × 450 and five samples. Includes the render and file write, excludes scene assembly. I read 1.15× as the street picture limit. Individual close drawings take longer than that ratio.
+
+**Full runs** [52837091742](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52837091742) on `16740afe2` failed on the compatibility and colour inventories. I missed the last 1018c update before pushing. The same compatibility failure reproduced on the unchanged starting code. The colour check also named the new roof file. I took the two fixes from 1018c at `160f1957a` with no change to the drawing, verified both suites locally and pushed the correction as `70072f956`. The follow-up [52849506759](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52849506759) **passed** in 37 minutes, including suites 45 and 64 and the packaged self-test. No version or app controls changed. Left for the lead to show and queue.
+
+**Model and effort** The brief specifies GPT-6.3 Astra · High. This session identifies itself as Codex based on GPT-6 and does not expose the exact picker setting. High was appropriate for the geometry and measurements.
+
 ### 1018a – the core (30 Dec 2026)
 
 **What there is now.** Pure Python, nothing in the app yet (no button, no version). The note for 1018b – g: `tasks/1018/BUILDING-API.md`.
