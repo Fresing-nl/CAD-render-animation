@@ -499,17 +499,21 @@ def at_opening(h, sh, i, o, words, ground):
             wide = room > .43 + trim
             x = (o.x0 - trim - (.22 if wide else .12) if o.left >= o.right
                  else o.x1 + trim + (.22 if wide else .12))
-            h.one(sh, i, "life/address", 1+int(h.number("address")*12), wide, age, x=x, z=o.z0, slot=o.slot)
+            # doors.door already supplies a bell on a free right pier (rounded down to 5 cm).
+            leaf_bell = (o.q.kind == "door" and o.right >= .25-1e-8 and
+                         words.get("panel") in ("panelled", "half_glazed", "flush", "boarded"))
+            h.one(sh, i, "life/address", 1+int(h.number("address")*12), wide, age, leaf_bell,
+                  x=x, z=o.z0, slot=o.slot)
     if o.q.kind != "shop" or words.get("opens") == "leaf" or sh.p is not h.b.parts[0]:
         return
     width = o.x1-o.x0
-    if width >= 2.4 and h.b.plot.get("front", 0) >= 4.3 and sh.out[i][1] < -.95 and len(h.b.parts) == 1:
+    if width >= 2.4 and float(h.b.plot.get("front") or 0) >= 4.3 and sh.out[i][1] < -.95 and len(h.b.parts) == 1:
         h.one(sh, i, "life/terrace", round(width, 2), (seed*7+3) % 10, age == 2, x=o.x0, slot=o.slot)
     if width > 1.6 and seed % 3 == 1:
         h.one(sh, i, "life/bin", age, x=o.x0+.28, y=-.54, slot=o.slot)
 
 
-def address(op, number, wide, age):
+def address(op, number, wide, age, leaf_bell=False):
     """Enamel plaque with raised digits. Keep the low fittings off narrow piers."""
     from .terrace import BLACK, CAPS
     if not op.close:
@@ -534,6 +538,8 @@ def address(op, number, wide, age):
     m.box(-.13, .13, -.125, -.112, .942, .984, BLACK)
     m.tube([(-.134, -.133, .981), (.134, -.133, .981)], .013, GREY, caps=CAPS)
     m.tube([(0, -.116, .877), (0, -.125, .877)], .012, GREY, caps=CAPS)
+    if leaf_bell:
+        return
     op.tag("bell")
     m.box(-.029, .029, -.023, 0, 1.15, 1.26, paint)
     for z, r in ((1.24, .004), (1.17, .004), (1.205, .016)):

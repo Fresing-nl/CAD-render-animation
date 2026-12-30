@@ -247,7 +247,7 @@ def terrace(op, width, which, old):
     m.add(q, (cx, -2.80, 0))
     places = [cx] if shut or width < 4.12 else [cx-.94, cx+.94]
     for j, centre in enumerate(places):
-        _setting(m, centre, -2.08-.23*j, shut, old)
+        _setting(m, centre, -2.08-.12*j, shut, old)
     board(m, width-.39, -3.55)
     # Glazed windbreak, held by two shoes and channels on the left.
     for y in (-1.68, -3.68):

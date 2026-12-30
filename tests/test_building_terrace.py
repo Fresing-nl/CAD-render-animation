@@ -118,3 +118,20 @@ def test_largest_pieces_have_room_for_their_fittings():
         washing = P.single('life/washing', 12., 1.2, seed, level=P.CLOSE)[1]
         assert not washing.said
         check(washing.shared)
+
+
+def test_one_bell_for_one_door():
+    from fresing_render.core import building_draw as D, building_gen as G
+    d = D.draw(G.make("shop", 2, "nl_thirties"), "close")
+    slot = next(p.tag for p in d.puts if p.key[0] == "life/address")
+    rings = [p for p in d.puts if p.tag == slot and (p.pack.tag == P.WHAT["bell"]).any()]
+    assert len(rings) == 1
+
+
+def test_inner_chairs_clear_the_ballast():
+    for which in (1, 2):
+        mesh = P.single("life/terrace", 4.12, which, False, level=P.CLOSE)[1].shared
+        # The top rings of the eight rubber chair feet per table are 16 mm high.
+        feet = mesh.V[np.isclose(mesh.V[:, 2], .016), :2] - [2.06, -2.80]
+        assert len(feet) >= 16*8
+        assert (np.abs(feet).max(axis=1) > .3).all()
