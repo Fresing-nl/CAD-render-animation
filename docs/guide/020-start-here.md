@@ -5,8 +5,8 @@ At the top of the window, after **File, Edit, Render, Window, Help**, there is a
 own things in one place, whatever workspace you are in (also in the Client view):
 
 - **Open the Learning hub** – opens the [Learning hub](#tour) of this version; when it is not made yet, it is made first
-  (in the background: the bottom line of the window shows how far it is, and **Cancel making the Learning hub** appears
-  in the menu while it runs).
+  (in the background: the bottom line of the window shows how far it is, and the cancel icon beside **Still making it**
+  stops the build).
 - **Learn…** – the sample projects to learn on: View, Show me, Build it yourself ([Learn](#learn)).
 - **Search…** – one search over the app's functions, this guide and the lessons ([below](#app-search)).
 - **Unlock…** – the last row. It is always there so no row moves; it is greyed except in the Client view, where it

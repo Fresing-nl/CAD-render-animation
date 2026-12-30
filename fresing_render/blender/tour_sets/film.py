@@ -24,6 +24,7 @@ def build_film(b: Build):
     from ..lessons import film as F
     sc = b.scene
     _look("PRODUCT")
+    F.arrange(sc)
     lesson.run(sc, "film")
     _update()
     _check(F._queued(sc), "the film is not in the render queue")
