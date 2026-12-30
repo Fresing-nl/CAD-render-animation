@@ -28,7 +28,7 @@ task 0879b · claude/modest-edison-yx9632 · bd9b7819dca56f1bbd3ff7f36e39e79774a
 
 ## On the train
 
-train 0.2.739 · train/0.2.739 · d9142eef0f23189f697602a26834558e2258d14d · tasks 0987b, 0894f, 0888d, 0990b, 1006c · started 30 Dec 19:10
+train 0.2.739 · train/0.2.739 · d9142eef0f23189f697602a26834558e2258d14d · tasks 0987b, 0894f, 0888d, 0990b, 1006c · started 30 Dec 19:10 · re-runs 1
 task 0987b · task/0987b-queue-keeps-what-was-queued · 252c0848fd6d37da07529bf3d22c3beb939c8d7d · run 52669209052 · queued 30 Dec 12:53
 task 0894f · claude/dreamy-mccarthy-cx5sft · 3f2513446a20403143f2194903b2e7273e8d54ea · run 52747724241 · queued 30 Dec 14:13
 task 0888d · claude/affectionate-franklin-0agikk · b751772689147b4889e1bd15697451e3bdccf553 · run 52752632276 · queued 30 Dec 14:16
