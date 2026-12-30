@@ -180,6 +180,8 @@
     renderer.toneMapping = T.AgXToneMapping;     // another three.js: its own AgX
   }
   page.tone = renderer.toneMapping === T.CustomToneMapping ? 'app' : 'three';
+  // task 0855a: a project with the new colours – three's Khronos PBR Neutral is the app's (core/view_colours.neutral) // [true]
+  if (ST.sky.colours && T.NeutralToneMapping) { renderer.toneMapping = T.NeutralToneMapping; page.tone = 'app'; }       // [true]
   renderer.toneMappingExposure = Math.pow(2, ST.sky.exposure || 0) * 1.15;
   renderer.shadowMap.enabled = !!ST.shadows;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
