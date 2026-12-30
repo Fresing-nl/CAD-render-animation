@@ -3,7 +3,7 @@
 1. **Do not land all as they stand.** The printed plan can still give a green sea chart for an overload.
 2. 0657e is already in main. Send back the conflicting-unit case below.
 3. 0986 can go first in queue order. Its only conflict here was in a report.
-4. Send 0982 once, inside 0999a. The latter already contains its whole tip.
+4. Send 0982 once, inside 0999a. 1016b follows them and needs both the shared spreader and the unequal legs.
 5. 0999a waits for the live sea row to follow the gear pick, the deformed support check and a fresh run with both landing changes.
 
 ## The plan prints a green sea chart beside a red overload
@@ -17,6 +17,18 @@
 `blender/lifting_path.py:95–106,272–297` sees the changed set. `blender/lifting_ship_rows.py:671–684,702–706` reuses the saved hang and a shorter key that lacks the current set and rigging mass. A forced read can return immediately on that key. The sheet falls back to those live rows at lifting_plan.py:733–744. A fresh calculation uses the new mass at lifting_ship_rows.py:292–299,374.
 
 **Fix · 0999a with 0982 · S.** Include current gear inputs in the sea row key too, or grey the row while the hang is stale. Test the live row and printed plan after a Size pick, before a second Hang.
+
+## A heavy chain on one crane can pass a tandem limit it exceeds
+
+**Add this to 1016b.** The shared spreader below gives too much. With no spreader, the same split can also give one crane too little.
+
+1. Use `tests/test_lifting_multi_sets.py:49–61,90–115,138–152`, straight_set on the two AT-100s. Beam 4.08 t, centred. West holds A on one 4.5 m Ø20 grade 8 company chain, 12.5 t. East holds B on one 4.5 m Ø14 wire, 2.12 t. Use 0657e's stamp_row for both. Keep the fixture shackles, no entered mass. Set West's tandem limit to **16%** before Propose. Lift 1.5 m, travel 3 m in y, set down at 0.5 m. No proposal problems.
+2. At 50% read West's TANDEM row from the exact played moment. It explicitly says **green**. The share bar gives the same use, 99.66%, with an overall amber status. The load is clear, the two nearly vertical hooks share 4,080 kg within 0.35 kg of half each. West at 11.665 m takes the 12 m chart row, 19,200 × 0.16 = **3,072 kg** allowed.
+3. West's actual share in the solver is 2,039.652 kg. Add its 1,000 kg block and 4.5 × 9 = 40.50 kg chain. That gives **3,080.15 kg, 100.27%**. The wire weighs only 4.5 × round(0.004 × 14², 2) = 3.51 kg, all on East. The app charged each (40.50 + 3.51) / 2 = 22.005 kg. West therefore got 3,061.66 kg. No rounding of the displayed percent causes that missing 18.495 kg.
+
+`blender/lifting_multi.py:339–353,364–370` counts legs instead of following their individual weights. `core/lifting_multi.py:499–508` uses that allocation. Inputs at `core/lifting_gear.py:38`, `core/sling_standard.py:669–688` and the AT-100 file below. This tests the crane limit, independent of the guide's exclusion of tandem sling strength checks.
+
+**Fix · 1016b chat · M.** In lifting_multi.py and lifting_multi_sets.py charge each hook its own gear and split only genuinely shared weights. Test unequal legs both ways round at a limit in test_lifting_multi_sets.py.
 
 ## A deformed support can leave the checked path current
 
@@ -41,7 +53,7 @@ Use `tests/test_lifting_multi_sets.py:205–229`, two AT-100s, its 800 kg spread
 - Symmetry gives (4,000 + 800) / 2 = 2,400 kg per hook, as played. Each adds 3 × 3.8 + 2.5 × 1.6 = 15.4 kg of legs and its 1,000 kg block. These fixture shackles have no mass supplied. At 11.876 m use the 12 m row, 19,200 kg. Against the 75% tandem limit that is 23.72%, shown as 26.50%. Line pull should be 282.91 kg equivalent, shown as 316.05. Sources under `fresing_render/` are `core/lifting_gear.py:37–42`, `data/lifting/AT-100/AT-100.json:16,1030,1036,3294,3405–3407` and the API RP 9B formula at `core/lifting.py:1105–1136`. Pull = gross × (K − 1) / (1 − K⁻ᴺ), N = 14, K = 1.0204.
 - `blender/lifting_multi_sets.py:491–493` makes the spreader a body. `core/lifting_multi.py:892–894` includes it in the shares. Then `blender/lifting_multi.py:339–351,364–370` splits **830.8** kg from `blender/lifting_rig.py:837–847` and `core/lifting_set.py:947–950` across those same hooks. The extra 400 kg per crane can wrongly rule out a lift. This predates the new cable calculation. The tandem gear itself is expressly unchecked (guide 130, step 5 under Multi-crane lift).
 
-**Fix · 0999a chat, separate tandem follow-up · M.** In lifting_multi.py and lifting_multi_sets.py exclude only spreaders already in the solved bodies from the mass shared again. Test both chart and line pull in test_lifting_multi_sets.py.
+**Fix · 1016b chat · M.** In lifting_multi.py and lifting_multi_sets.py exclude only spreaders already in the solved bodies from the mass shared again. Test both chart and line pull in test_lifting_multi_sets.py.
 
 ## Changing the two hook assignments can leave the old rope angles
 
@@ -49,7 +61,7 @@ In the same tandem case, swap the starts with `lifting_multi_sets.give_start` (W
 
 This is a Blender data test. I did not establish a window button to swap these two set starts. `blender/lifting_multi_sets.py:87–97,281–302` leaves the direct holds list empty for this shared spreader. Neither `blender/lifting_multi_table.py:359–382,419–424` nor `blender/lifting_multi_gear.py:64–73` records which crane has which start.
 
-**Fix · 0982 chat, tandem follow-up · S.** Include each crane's start in both keys. Test the swap in test_lifting_multi_sets.py.
+**Fix · 1016b chat, tandem follow-up · S.** Include each crane's start in both keys. Test the swap in test_lifting_multi_sets.py.
 
 ## Forty changes after green
 
