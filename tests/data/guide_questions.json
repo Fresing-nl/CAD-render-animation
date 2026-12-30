@@ -469,5 +469,7 @@
  ["passive heave compensator on the hook", ["lifting-heave-unit"]],
  ["make crawler tracks for my machine", ["make-track"]],
  ["replace a block with a track", ["make-track"]],
- ["make a trencher chain with teeth", ["make-digging-chain"]]
+ ["make a trencher chain with teeth", ["make-digging-chain"]],
+ ["the paint looks pale in the picture", ["true-colours"]],
+ ["get the old colours back", ["true-colours"]]
 ]

@@ -12650,6 +12650,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRSceneSettings.exposure_auto": {
+   "default": -99.0,
+   "file": "blender/view_colours.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRSceneSettings.face_group": {
    "default": "",
    "file": "blender/props.py",
@@ -13910,6 +13916,12 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRSceneSettings.true_colours": {
+   "default": false,
+   "file": "blender/view_colours.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
   },
   "FRSceneSettings.turntable_height": {
    "default": "MIDDLE",
@@ -18817,6 +18829,12 @@
   "fr_b": {
    "files": [
     "blender/chain_make.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_back": {
+   "files": [
+    "blender/showroom_looks.py"
    ],
    "kind": "derived"
   },

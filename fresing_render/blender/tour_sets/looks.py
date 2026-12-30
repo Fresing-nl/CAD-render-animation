@@ -163,6 +163,27 @@ stop("group_parts", LOOK, "looks", "A paint group shows its parts",
      order=40)
 
 
+def _check_true_colours(scene):
+    """Task 0855a: a new project's colours – and the tick there and back."""
+    from ...core import view_colours as V
+    s, vs = scene.fresing, scene.view_settings
+    _check(s.true_colours, "this new project did not start with the new colours")
+    seen = []
+    for on in (False, True):
+        s.true_colours = on
+        seen.append(vs.view_transform)
+    _check(seen == [V.AGX[0], V.NEUTRAL[0]], f"the tick shows {seen}")
+    return f"pictures go through {seen[1]}"
+
+
+stop("true_colours", LOOK, "looks", "Paint in its own colour",
+     "5 Scene & Render > Light, under Exposure: 'Use the new colours' is ticked, as in every new project. Render image: "
+     "the yellow of boom and pedestal is a strong traffic yellow, the covers a full blue. Untick it: the colours of "
+     "before, paler, as an older project keeps them. Tick it again.",
+     where="5 Scene & Render > Light > Use the new colours", check=_check_true_colours, since="next",
+     shot="Ready-made materials and Wear", order=45)
+
+
 LOOK_WORDS = "frame RAL 5010, cylinders chrome"
 
 
