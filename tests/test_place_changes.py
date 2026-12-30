@@ -1,5 +1,7 @@
 """Task 1025. Work on the old square is still the user's until the new one is accepted."""
 
+import json
+
 import bpy
 
 from fresing_render.blender import make_place as MP, maker_roads, maker_site, maker_terrain
@@ -157,3 +159,42 @@ def test_wear_is_one_edit_and_a_hand_colour_still_counts():
     assert "1 wall colour" in OP.replaces(sc)
     bpy.data.objects.remove(MW.objects(sc)["wall w2"], do_unlink=True)
     assert "1 changed part" in OP.replaces(sc)
+
+
+def test_tagged_extra_in_a_child_collection_and_fall_choices():
+    """No dependency on the separate makers of gardens and bridges."""
+    from fresing_render.blender import maker_falls, place_changes
+    sc = scene()
+    terrain = bpy.data.collections.new("Invented place")
+    terrain[maker_terrain.COLL_TAG] = sc.name
+    sc.collection.children.link(terrain)
+    extras = bpy.data.collections.new("Other pieces")
+    terrain.children.link(extras)
+    me = bpy.data.meshes.new("Piece")
+    me.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], [], [(0, 1, 2), (0, 2, 3)])
+    ob = bpy.data.objects.new("A small extra", me)
+    extras.objects.link(ob)
+    ob["fr_test_piece"] = "piece 1"
+    me.materials.append(bpy.data.materials.new("First"))
+    me.materials.append(bpy.data.materials.new("Second"))
+    before = place_changes.stamp(sc, {}, fresh=True)
+    me.polygons[0].material_index = 1
+    assert place_changes.changed(before, place_changes.stamp(sc, {}, fresh=False)) == ["1 extra colour"]
+    me.polygons[1].material_index = 1
+    assert place_changes.changed(before, place_changes.stamp(sc, {}, fresh=False)) == ["1 extra colour"]
+    me.polygons[0].material_index = me.polygons[1].material_index = 0
+    maker_falls._put(sc, [maker_falls.F.Choice("river 1", "waterfall")])
+    fall = place_changes.stamp(sc, {}, fresh=False)
+    assert "waterfalls or rapids" in place_changes.changed(before, fall)
+    maker_falls._put(sc, [maker_falls.F.Choice("river 1", "rapid")])
+    assert "waterfalls or rapids" in place_changes.changed(fall, place_changes.stamp(sc, {}, fresh=False))
+
+    # Simulate the save handlers rebuilding a ribbon that was added after Make.
+    sc[MP.MADE] = json.dumps({"stamp": before})
+    ob[maker_roads.TAG] = "Spur"
+    me.polygons[0].material_index = 1
+    assert "1 road colour" in place_changes.changed(before, place_changes.stamp(sc, {}, fresh=False))
+    place_changes.before_save()
+    me.polygons[0].material_index = 0
+    place_changes.after_refill()
+    assert me.polygons[0].material_index == 1

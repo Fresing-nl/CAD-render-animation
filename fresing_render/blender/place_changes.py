@@ -97,6 +97,11 @@ def pieces(scene):
 def _assignment(scene, ob, original, age_changed=False):
     """Keep automatic wear and the ground following a house out of the colour counts."""
     colour = _colour(ob)
+    if not original and maker_roads.TAG in ob and colour:
+        defaults = {*maker_roads.MAT_NAMES, maker_roads.MAT_WHITE, maker_roads.MAT_CONCRETE,
+                    *(name for name, _, _ in maker_roads.LOOKS)}
+        if any(s.material and s.material.name not in defaults for s in ob.material_slots):
+            return [*colour, "hand"]
     if not original or not colour or colour == original[2] or not original[2]:
         return colour
     if maker_workshop.TAG in ob and age_changed and all(maker_workshop.ours(s.material) for s in ob.material_slots):
@@ -153,7 +158,9 @@ def changed(was, now):
     counts = Counter()
     for key in sorted(different(a, b)):
         kind = (a.get(key) or b[key])[0]
-        if key in a and key in b and a[key][2] != b[key][2]:
+        if key not in a and b[key][2] and b[key][2][-1] == "hand":
+            counts[f"{kind} colour"] += 1
+        elif key in a and key in b and a[key][2] != b[key][2]:
             if not (b[key][2] and b[key][2][-1] == "weather"):
                 counts[f"{kind} colour"] += 1
             elif a[key][1] != b[key][1]:
@@ -218,7 +225,10 @@ def before_save(*_args):
             if kind not in ("ground", "road", "extra", "water", "fall") or ob.type != "MESH":
                 continue
             original = was.get("pieces", {}).get(key)
-            if not original or original[2] == _assignment(scene, ob, original) or not ob.data.polygons:
+            # A road drawn after Make has no original entry to compare with.
+            if not ob.data.polygons or (original and original[2] == _assignment(scene, ob, original)):
+                continue
+            if not original and kind in ("water", "fall"):
                 continue
             slots = [[slot.link, slot.material.name if slot.material else ""] for slot in ob.material_slots]
             indices = faces(ob.data).astype("<i4", copy=False)
@@ -263,6 +273,8 @@ def after_refill(*_args):
                 continue
             for i, (link, name) in enumerate(slots):
                 mat = bpy.data.materials.get(name) if name else None
+                if name and mat is None:
+                    continue
                 if i >= len(me.materials):
                     me.materials.append(mat)
                 slot = ob.material_slots[i]
