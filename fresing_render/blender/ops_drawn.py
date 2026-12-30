@@ -28,7 +28,7 @@ import numpy as np
 from bpy.props import BoolProperty, EnumProperty, StringProperty
 
 from ..core.words import plural
-from . import build, drawn, flex, hover, logic, paths, round_parts
+from . import build, drawn, flex, hover, logic, paths, round_parts, route_help
 from ..core import units_text as ut
 from .ops_motion import over_panel
 
@@ -49,6 +49,10 @@ DEFAULT_KIND = {"HOSE": "HYDRAULIC", "CABLE": "MACHINE", "CHAIN": "OPEN", "ROUTE
 #: is still the newest message (runtime only, nothing saved)
 NOTICE = {"text": ""}
 
+#: task 0851e: what makes the route refused last possible – the wheel to pass on its other side (``paths.route_check``'s
+#: way out + its "key"), or {} – and "ask": the panel's button was pressed (the running pick does it at its next event)
+WAY_OUT = {"fix": None, "ask": False, "refused": False}
+
 
 def _say(context, op, text: str, level: str = "INFO") -> None:
     context.scene.fresing.last_message = text
@@ -59,6 +63,16 @@ def notice(scene) -> str:
     """The last refusal of Draw cable route, while no newer message has come (task 0715)."""
     text = NOTICE.get("text") or ""
     return text if text and scene.fresing.last_message == text else ""
+
+
+def way_out(scene) -> tuple:
+    """(the refusal shown came from a pick that still runs, the wheel its button turns to the other side or None)."""
+    on = bool(WAY_OUT["refused"]) and bool(notice(scene)) and hover.active()
+    return on, (WAY_OUT["fix"] if on else None)
+
+
+def _no_way_out() -> None:
+    WAY_OUT.update(fix=None, ask=False, refused=False)
 
 
 def _name(ob) -> str:
@@ -394,7 +408,9 @@ class FRESING_OT_flex_draw(_Picker, bpy.types.Operator):
 def click_does(scene, clicks: list, ob, index, loc, normal, budget=None) -> tuple:
     """What a click on ``ob`` does in a Draw cable route pick with ``clicks`` so far (task 0715, 0665 F1 rows 2, 3):
     ("start" | "side" | "grip" | "tensioner" | "wheel" | "end" | "refused", the words for the hover, extra: the
-    tensioner / the point on the rim). ``budget`` (seconds, task 0761): ("wait", "", None) when the part's roundness
+    tensioner / the point on the rim). Task 0851e: a flat face of a part round all the way (a sheave's side) is that
+    part – only a flat face that belongs to no round part ends the cable; right on its axis it says no side, so the
+    click is refused there (a cable that comes straight down on the middle of a round lid still ends on it). ``budget`` (seconds, task 0761): ("wait", "", None) when the part's roundness
     is not worked out within it (``round_parts``)."""
     from . import grips
     if not clicks:
@@ -418,7 +434,12 @@ def click_does(scene, clicks: list, ob, index, loc, normal, budget=None) -> tupl
     if rim is round_parts.WAIT:
         return "wait", "", None
     if rim is not None:
-        return "wheel", f"a click: the cable runs over '{name}' on this side (its end is flat)", rim
+        return "wheel", f"a click: the cable runs over '{name}' on this side of it", rim
+    if route_help.on_axis(ob, loc, budget) is True:
+        come = np.asarray(loc, dtype=float) - np.asarray(clicks[-1][2], dtype=float)
+        axis = drawn._round_about(ob, budget)[1]
+        if abs(float(come @ axis)) < 0.7 * float(np.linalg.norm(come)):
+            return "refused", "click nearer its rim, on the side where the cable passes", None
     return "end", "Flat face – a click here ENDS the cable", None
 
 
@@ -445,10 +466,13 @@ class FRESING_OT_cable_draw(_Picker, bpy.types.Operator):
         self._pending = ""                      # task 0761: a part whose roundness is worked out in steps (timer)
         self._looking = None                    # … a click that waits for it: (part, polygon, location, normal)
         self._timer = None
+        self._last_end = None                   # task 0851e: the end click of the route refused last (None: a free end)
+        _no_way_out()
         return self._begin(context, self._next_prompt(context))
 
     def _end(self, context) -> None:
         self._stop_timer(context)
+        _no_way_out()
         super()._end(context)
 
     def _stop_timer(self, context) -> None:
@@ -479,6 +503,9 @@ class FRESING_OT_cable_draw(_Picker, bpy.types.Operator):
             if not hover.active():
                 return super().modal(context, event)
             return self._tick(context) if self._pending else {"PASS_THROUGH"}
+        if hover.active() and self._looking is None and WAY_OUT["fix"] is not None and (
+                WAY_OUT["ask"] or event.type == "F" and event.value == "PRESS" and in_view(context, event)):
+            return self._take_way_out(context)
         if self._looking is not None and event.value == "PRESS":
             name = self._looking[0]
             if event.type == "ESC":             # task 0761: Esc stops the looking (the pick goes on)
@@ -521,9 +548,10 @@ class FRESING_OT_cable_draw(_Picker, bpy.types.Operator):
         n = len(getattr(self, "_clicks", []))
         if n == 0:
             return "Click where the cable starts: a drum, the top of a carousel's coil, or a point on a part"
-        return (f"{plural(n - 1, 'stop')} so far: click the next sheave, roller or chute (the same one again: its "
-                "other side; a tensioner: one click on it takes the cable rollers between its tracks), a flat face where "
-                "the cable ends, or press Enter for a free end")
+        return (f"{plural(n - 1, 'stop')} so far: click the next sheave, roller or chute where the cable passes it – its rim "
+                "or its side (wrong side? the same one again, or Flip side in the panel later); a tensioner: one click "
+                "on it takes the cable rollers between its tracks. A flat face of anything else ends the cable, Enter: a "
+                "free end")
 
     def _take_back(self) -> None:
         k = self._groups.pop() if getattr(self, "_groups", None) else 1
@@ -543,12 +571,15 @@ class FRESING_OT_cable_draw(_Picker, bpy.types.Operator):
         h = hover.current()
         if h is None or not h.part or h.refused or not getattr(self, "_clicks", None):
             return
-        key = (h.part, h.face, len(self._clicks), self._clicks[-1][0])
+        ob = context.scene.objects.get(h.part)
+        if ob is None:
+            return
+        # task 0851e: right on a wheel's axis a click says no side, beside it it does – one face, two answers
+        middle = h.kind == "flat" and bool(h.at) and ob.type == "MESH" and ob.data is not None and \
+            round_parts.ready(ob.data) and route_help.on_axis(ob, h.at, HOVER_BUDGET) is True
+        key = (h.part, h.face, len(self._clicks), self._clicks[-1][0], middle)
         words = self._words.get(key)
         if words is None:
-            ob = context.scene.objects.get(h.part)
-            if ob is None:
-                return
             what, words, _x = self._hover_what(context, ob, h)
             if what == "wait":                  # task 0761: not known yet – the hover's own words; worked out in steps
                 self._wait_for(context, ob)
@@ -563,13 +594,14 @@ class FRESING_OT_cable_draw(_Picker, bpy.types.Operator):
             _banner_redraw(context)
 
     def _hover_what(self, context, ob, h) -> tuple:
-        """``click_does`` for the face under the mouse: the face's middle stands for the click."""
+        """``click_does`` for the face under the mouse, at the place of the mouse (task 0851e: the middle of a sheave's
+        side lies on its axis – the hover said "ENDS the cable" where the click took the sheave)."""
         n, starts, tris, co = hover._mesh(ob.data)
         if h.face < 0 or h.face + 1 >= len(starts):
             return "", "", None
         pts = co[tris[int(starts[h.face]):int(starts[h.face + 1])].reshape(-1)].astype(float)
         w = np.array(ob.matrix_world, dtype=float)
-        loc = pts.mean(axis=0) @ w[:3, :3].T + w[:3, 3] if len(pts) else w[:3, 3]
+        loc = h.at or (pts.mean(axis=0) @ w[:3, :3].T + w[:3, 3] if len(pts) else w[:3, 3])
         a, b, c = (pts[:3] @ w[:3, :3].T) if len(pts) >= 3 else (np.zeros(3),) * 3
         nrm = np.cross(b - a, c - a)
         nrm = nrm / (np.linalg.norm(nrm) or 1.0)
@@ -587,8 +619,13 @@ class FRESING_OT_cable_draw(_Picker, bpy.types.Operator):
             self._status(context, self._looking_words(name))
             return {"RUNNING_MODAL"}
         if what == "refused":
-            self._status(context, words, alert=True)
+            self._status(context, f"'{name}': {words}" if name not in words else words, alert=True)
             return {"RUNNING_MODAL"}
+        if what == "wheel":                     # task 0851e: a sheave's side, hub or pin: its groove, on that side
+            ob, hit = route_help.meant_wheel(context.scene, ob, extra if extra is not None else loc)
+            loc, extra, name = tuple(float(v) for v in hit), None, _name(ob)
+            if self._clicks[-1][0] == ob.name and len(self._clicks) > 1:
+                what = "side"
         if what == "side":
             self._add([(ob.name, index, loc, normal)])          # the same part again: the other side
             self._status(context, f"'{name}': the cable passes on its other side. " + self._next_prompt(context))
@@ -632,20 +669,72 @@ class FRESING_OT_cable_draw(_Picker, bpy.types.Operator):
 
     def _try_finish(self, context):
         """Task 0715: the route is checked before the pick ends; a refusal keeps the clicks (Backspace, go on)."""
+        fix = None
         try:
             start, wheels, end = self._route(context.scene)
-            why = paths.check_route(context.scene, start, wheels, end, paths.DRAWN_DIAMETER,
-                                    replace=_replace_target(context, self.replace))
+            why, fix = paths.route_check(context.scene, start, wheels, end, paths.DRAWN_DIAMETER,
+                                         replace=_replace_target(context, self.replace))
         except (paths.PathError, drawn.DrawError) as exc:
             why = str(exc)
         if why:
+            self._last_end = self._clicks[-1] if self._ended else None
             if self._ended:                     # the end click goes: the route may go on from the last stop
                 self._take_back()
-            self._status(context, "Not drawn yet: " + why, alert=True)
-            NOTICE["text"] = "Not drawn yet: " + why
-            _say(context, self, NOTICE["text"], "WARNING")
+            text = "Not drawn yet: " + why
+            NOTICE["text"] = text
+            # task 0851e: the way out – one wheel on its other side (F, or the button), else the app finds the stations
+            self._status(context, text + (f" Press F: the other side of '{fix['name']}'." if fix else
+                                          " Or stop and press 'Lay line…' > Find stations: the app looks for what the "
+                                          "cable runs over."), alert=True)
+            _say(context, self, text, "WARNING")
+            WAY_OUT.update(fix=fix, ask=False, refused=True)
             return {"RUNNING_MODAL"}
         return self._finish(context)
+
+    def _take_way_out(self, context):
+        """Task 0851e: the wheel the refusal named goes on its other side, and the route is drawn to the end it had."""
+        fix, last = WAY_OUT["fix"], self._last_end
+        _no_way_out()
+        self._other_side(context.scene, fix["index"])
+        self._ended = last is not None
+        if last is not None:
+            self._add([last])
+        _banner_redraw(context)
+        return self._try_finish(context)
+
+    def _other_side(self, scene, index: int) -> None:
+        """Turn wheel ``index`` of ``_route``'s wheels (-1: the drum) to its other side: its second click comes or goes."""
+        at = self._clicks_of()
+        k = at[index] if index >= 0 else 0
+        if index >= 0 and k + 1 < len(self._clicks) and self._clicks[k + 1][0] == self._clicks[k][0]:
+            del self._clicks[k + 1]             # (clicked twice: one of the two goes)
+            step = -1
+        else:
+            self._clicks.insert(k + 1, self._clicks[k])
+            step = 1
+        if index < 0:
+            self._groups.insert(0, 1)
+            return
+        n = 1
+        for g, count in enumerate(self._groups):    # (the groups count the clicks after the start)
+            n += count
+            if k < n:
+                self._groups[g] += step
+                if self._groups[g] <= 0:
+                    del self._groups[g]
+                break
+
+    def _clicks_of(self) -> list:
+        """For each of ``_route``'s wheels the place of its (first) click in ``_clicks`` (without an end click)."""
+        out, last = [], ""
+        for k, c in enumerate(self._clicks[1:], start=1):
+            if out and last == c[0]:
+                continue
+            if k == 1 and c[0] == self._clicks[0][0]:
+                continue
+            out.append(k)
+            last = c[0]
+        return out
 
     def _route(self, scene) -> tuple:
         """(start spot, wheels, end spot or None) as ``paths.draw_cable`` takes them, from the clicks."""
@@ -686,7 +775,27 @@ class FRESING_OT_cable_draw(_Picker, bpy.types.Operator):
         _say(context, self, f"Cable '{item.name}' drawn over "
              f"{plural(len(item.contacts), 'sheave, roller or chute', 'sheaves, rollers or chutes')}"
              f" ({ut.m(item.length, 2)}): give it a speed with a Run motor step")
+        text, level = paths.status(scene, paths.find(scene, item.name) or item)
+        if level == "WARN" and text.startswith("does not reach"):       # task 0851e
+            _say(context, self, f"Cable '{item.name}' drawn, but it {text}", "WARNING")
         paths.ask_what_turns(context, item)
+        return {"FINISHED"}
+
+
+class FRESING_OT_cable_draw_other_side(bpy.types.Operator):
+    """Passes the wheel the message names on its other side and draws the cable: the same as key F in the 3D view. Your
+    other clicks stay as they are"""
+
+    bl_idname = "fresing.cable_draw_other_side"
+    bl_label = "Other side of this wheel"
+    bl_options = {"INTERNAL"}                   # (it only tells the running pick: the pick's own undo step has the cable)
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene is not None and hasattr(context.scene, "fresing") and way_out(context.scene)[1] is not None
+
+    def execute(self, context):
+        WAY_OUT["ask"] = True                   # (the pick takes it at its next event: the mouse moving off the button)
         return {"FINISHED"}
 
 
@@ -789,5 +898,5 @@ class FRESING_OT_flex_flip_bend(bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_flex_draw, FRESING_OT_cable_draw, FRESING_OT_drawn_replace, FRESING_OT_drawn_unreplace,
+CLASSES = (FRESING_OT_flex_draw, FRESING_OT_cable_draw, FRESING_OT_cable_draw_other_side, FRESING_OT_drawn_replace, FRESING_OT_drawn_unreplace,
            FRESING_OT_flex_flip_bend)

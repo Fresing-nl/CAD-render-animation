@@ -37,6 +37,9 @@ again empty.
 (about five times the project's saved file, as measured): when the PC has less free, it asks first – **Start
 anyway**, or **Later** to close other programs or render tonight with the app closed.
 
+**Clashes first.** A film that was not checked for clashes since you last changed it is checked before the queue
+starts; the render goes on by itself when there are none ([Clashes before the render](#clash-before-render)).
+
 **Room on the disk.** Before a long render the app looks at the room where the video goes: "The videos may not fit on D: –
 about 3 GB needed, 1.2 GB free". It is an estimate and never stops you: the queue starts all the same. When the disk
 does get full, the job stops and says so – "Stopped: the disk is full (D:)". The frames made so far are kept: make room,
@@ -47,7 +50,11 @@ again** makes it again from the frames.
 
 - **Current view** adds a picture of the model exactly as the view shows it now, from the active camera.
   In a built animation that is the frame you are on: its pose, the parts hidden at that moment and the
-  camera where it is at that frame, and the sea, vessel motion, rain and snow of that frame. **All scenes** adds one
+  camera where it is at that frame, the sea, vessel motion, rain and snow of that frame, and everything that follows the
+  parts: a cable in the ground, chains, the ground dug so far, a load that swings. Leave the animation as it is until the
+  picture is made. If you change its steps and build it again, the parts still stand as you saw them, but what follows them
+  is worked out for that pose alone; the job's message then says "'…' was changed since this picture was added".
+  **All scenes** adds one
   per saved scene; a scene that is already waiting is left out (the message says how many).
   **Animation '…'** adds the animation selected in 6 Animation without starting it – for the night, with the others.
   **Render animation** in 6 (and in Make > Animation) starts its video at once.
@@ -73,11 +80,20 @@ again** makes it again from the frames.
   rendered is lost); **Stop after this frame** finishes the frame first (the button then reads "Stopping after
   this frame…" and the panel's title "stopping…"). The queue ends there and the other jobs stay **waiting** for the
   next **Start queue**. A stopped or failed job stays so until you start it yourself: click the round arrow in its row,
-  or **Render again** in its box. It then renders at once, only that job; while another job renders it waits for the
-  next **Start queue**. **Start queue** leaves stopped and failed jobs out, and the panel says so: "2 stopped jobs are
-  left out". **Render again** continues a video where it stopped. If you changed
-  the animation or its settings in between, the video starts again from the first frame, so a video never
-  mixes old and new frames (the job's message says so).
+  or **Render again** in its box. While another job renders, the job waits for the next **Start queue**. With
+  **Start later** set, it waits with the others until the set time. Otherwise only this job starts at once.
+  **Start now** starts **all** waiting jobs. **Start queue** leaves stopped and failed jobs out, and the panel
+  says so: "2 stopped jobs are left out". **Render again** continues a video where it stopped. If you changed
+  anything the picture shows in between – a step, a look, a lamp, the camera, the water, a unit in a label, or the
+  **content of a picture file** under the same name – the video starts again from the first frame, so a video never
+  mixes old and new frames (the job's message says so). What no picture shows (music, the folder of your renders, another
+  animation, a picture file moved elsewhere) keeps the frames.
+- **A new name goes on too.** You may save the project for the first time, or under another name (**Save As**), after the
+  video was started: **Render again** makes only the frames that are missing. The frames and the video then go into a folder
+  of the new name, beside the new project. The frames made before are there as well, and the old folder stays as it is.
+- **An old frame that is open elsewhere.** When a video starts again from the first frame, its old frames are removed
+  first. If one cannot be removed – it is open in another program, or write-protected – the job stops and names the file
+  ("the older picture frame_0002.png in the folder … could not be removed"). Close it there and click **Render again**.
 - **When it is ready.** After a [Time test](#queue-time-test) of a film, every waiting row of that film says how long
   it takes ("Final 1080p · 2nd · 17 min"), and under **Start queue** stands "Ready about 05:40" – all waiting jobs
   together, with the rests of the graphics card. Before you start it says "if started now". A job whose time nobody
@@ -166,4 +182,56 @@ programs are not asked by the app: Windows' own shut-down (never forced) lets pr
 keep the PC on.
 
 The **Time test** always renders at full speed, so it measures the card itself.
+
+<a id="render-server"></a>
+### Render on a server of your own
+
+A **render server** is a second computer of your own with one or more graphics cards. It renders for this PC: your PC stays
+free, and a film is shared over all the cards of the server. Without one nothing changes: everything renders on this PC.
+
+<img class="panel" src="img/settings_render_server.png" alt="Fresing Settings, tab General: Render server with Address, Key, Test the connection, Remove and what the server answered">
+<img class="panel" src="img/panel_7_queue_server.png" alt="7 Render queue with a render server set up: Render on This PC or The server, and how much goes there">
+
+**Set it up once on each PC.** You need the server's **address** and **your own key**; whoever set up the server gives you both.
+
+1. Open Fresing > **Settings** > **General** and go down to **Render server**.
+2. Type the **Address**. Paste your **Key**.
+3. Click **Save and test the connection**. After a few seconds it says how many graphics cards the server has, how much
+   space is free and whether it has **your version of the app**. If not, it says in words what is wrong.
+
+The key is saved on this PC and **never shown again**. A new key: paste it and test again. **Remove** deletes the address and
+the key on this PC; everything renders here again.
+
+**Render there.** With a server set up, **7 Render queue** has the row **Render on: This PC · The server**. Pick
+**The server** and press **Start queue** as always. **Render animation**, **Time test** and **Render again** go there too.
+
+- **What goes there:** the projects of the waiting jobs and the files they use (textures, 360° photos, logo, music). A
+  line above **Start queue** says how much at most; what the server already has is not sent again. Of a numbered row of pictures
+  only those your films and pictures show are sent.
+- **What is deleted there:** a render as soon as everything is back on this PC, the project's files 7 days after their last
+  use. Tick **Delete it there at once when it is done** to delete those at once too; the next render then sends everything again.
+  Files of your other projects stay. Could something not be deleted? The job's box says so, and the server tries again by itself.
+- **While it renders** the list, the bar and the buttons are the same as for a render on this PC. The job's box also says how much
+  is sent and which card has made how many frames. Every finished frame comes to this PC at once, into the usual folder.
+- **Stop after this frame**: every card finishes its frame, and those frames still come back. **Stop now**: the frames being
+  made are lost. In both cases the frames that are here stay, and **Render again** goes on from there. The server does not answer? Press
+  **Stop now** a second time: this PC stops waiting. The next time you connect to the same server with the same
+  user name, the app sends the stop. You can use **Test the connection** to do this.
+- **You may close the app or switch this PC off:** the server goes on. The frames come when the app is open again.
+- **"Saved" means it is on this PC:** the app compares every picture with the server's before it says so. If the server cannot give a
+  picture, the job's box names it ("Not here: pictures 3, 5–7 of 1–12"). The server then keeps the render for 7 days, and
+  **Render again** makes only what is missing.
+- **The server is away** (switched off, no network): the job says since when it does not answer and keeps trying. It goes on by itself.
+- **When done > Sleep** or **Shut down** does not count here: this PC does not sleep or shut down by itself after a render on
+  the server. The [graphics card's limits](#render-pace) of this PC do not count on the server either.
+
+**When the server does not take a job**, the job's box says why, with the button **Render it on this PC**: it renders that one
+job here and leaves **Render on** as it is. The server refuses a project with parts linked from another Blender file, with water
+or smoke baked by Blender's own tools, or one that runs its own Python scripts.
+
+**A job you added before the server was set up** cannot go there yet, because the app does not know which files it uses. Its box says
+so: **Open its project** opens it. Then add the job again.
+
+**Is it safe?** The app sends only to an address in your own network or VPN; a public address is refused. The app does not
+encrypt the connection itself: use a VPN between the two when others can listen in on the network.
 

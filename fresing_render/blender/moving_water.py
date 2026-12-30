@@ -36,15 +36,16 @@ import numpy as np
 from bpy.app.handlers import persistent
 
 from ..core import moving_water as MW
+from ..core import moving_water_look as CL
 from ..core import moving_water_plan as P
 from ..core import water as W
 from ..core.words import plural
-from . import build, live_made, logic, maker_terrain, maker_water
+from . import build, live_made, logic, maker_terrain, maker_water, wading
 
 NAME = "FR moving water"
-TAG = "fr_moving_water"          # on each drawn mesh: its water's id; on the drops: "spray"
+TAG = "fr_moving_water"          # on each drawn mesh: its water's id; on the drops: "spray"; on the wet band: "wet"
 LOOK_FROM = "fr_moving_from"     # on a moving water's material: the river's material it was made from
-LOOK = 2                         # raise when the look changes: it is made again
+LOOK = 3                         # raise when the look changes: it is made again
 F = np.float32
 
 KEEP_MB = 400.0                  # all films together
@@ -76,14 +77,33 @@ class Area:
         self.film = None
         self.things: list = []        # numbers of ``Runtime.parts``
         self.reach = None             # the last frame up to which everything was worked out
+        self.bed = None               # who gives the ground (``BEDS``), None: it lies still
         self.pic = None               # what is drawn
         self.at = None                # its frame (None: by hand)
         self.live = False
-        self._mesh = None
+        self.wets: list = []          # per thing: what is kept for its wet band (``core.moving_water_look.Wet``), or None
+        self.soil = self.mud = None   # how much soil lies loose per cell; how dark it is per corner used for drawing
+        self._mesh = self._shore = None
 
     @property
     def rect(self):
         return self.patch.rect
+
+    @property
+    def shore(self):
+        if self._shore is None:
+            self._shore = CL.shore(self.patch)
+        return self._shore
+
+    @property
+    def live(self):
+        return self._live
+
+    @live.setter
+    def live(self, on):
+        self._live = on
+        if not on and hasattr(self.patch, "hold_time"):
+            self.patch.hold_time(None)                  # (the film's own time again: task 0874)
 
     def grid(self):
         """(corners' numbers used, their x and y, quads): only where the water can come."""
@@ -130,6 +150,7 @@ class Runtime:
         self.check, self.check_ms = None, 0.0      # when to compare it next, and what that took
         self.out: set = set()         # parts a hidden collection hides
         self.shapes: dict = {}        # ``session_uid`` -> (what the shape was made from, points, triangles)
+        self.tracks: dict = {}        # a track's first link's ``session_uid`` -> all its links
         self.varies: set = set()      # parts whose shape is another one at another frame
         self.here = 0                 # ticked objects in the scene
         self.stale = False            # the movement changed and is not read yet (it would take long)
@@ -143,6 +164,8 @@ class Runtime:
         self.failed = ""
         self.drawn: dict = {}         # water id -> (its Body, the rects drawn, what the mesh was made from)
         self.spray_n = -1
+        self.wet_of = None            # what the wet band's mesh was made from
+        self.loops: dict = {}         # water -> [the mesh's corners -> points, no mud in it?]
         self.ms = 0.0                 # one frame's reading (ms), measured
         self.card = None
 
@@ -376,7 +399,58 @@ def _meshes(scene, rt) -> list:
             rt.left.append(f"'{shown_name(node)}': its {MOST_READ} largest parts are looked at")
         seen |= {o.name for o in got}
         obs += got
-    return obs
+    return _tracks_whole(scene, rt, obs)
+
+
+def _tracks_whole(scene, rt, obs) -> list:
+    """A track moves the water as one body, not link by link (task 0874): its first link stands for it (``_track_shape``), its
+    other links and its wheels are inside."""
+    from . import tracks
+    rt.tracks = {}
+    names, gone = {o.name for o in obs}, set()
+    for it in tracks.items(scene) if any(o.get(tracks.TAG) for o in obs) else ():
+        links = [o for o in tracks.parts_of(scene, it) if o.name in names]
+        if len(links) < 3:
+            continue
+        rt.tracks[links[0].session_uid] = links
+        gone |= {o.name for o in links[1:]} | {o.name for o in tracks.wheel_parts(scene, it)}
+    return [o for o in obs if o.name not in gone] if gone else obs
+
+
+def _track_shape(links, dg) -> tuple:
+    """(points, triangles) of the hull round a track's links, in the first one's coordinates. From the links as they were
+    drawn, never as they stand now: they run round the loop, and a hull that depended on the frame shown when it was made
+    gave another water after a jump (up to 0.3 mm)."""
+    import bmesh
+    from . import tracks
+    one = len({o.parent for o in links}) == 1 and not any(len(o.constraints) for o in links)
+
+    def place(o):
+        return np.array(o.matrix_parent_inverse @ o.matrix_basis if one else o.evaluated_get(dg).matrix_world, float)
+    home = np.linalg.inv(place(links[0]))
+    X = []
+    for o in links:
+        if any(m.show_viewport and m.name != tracks.MOD for m in o.modifiers):
+            V, T = _shape(o, dg)
+        else:
+            o.data.calc_loop_triangles()
+            V, T = _raw(o.data)
+        M = home @ place(o)
+        V = V[np.unique(T)] if len(T) else V
+        lo, hi = V.min(0), V.max(0)
+        V = V[((V - lo < 1e-3) | (hi - V < 1e-3)).any(1)]                      # (what can lie on the hull of all)
+        X.append(V @ M[:3, :3].T + M[:3, 3])
+    bm = bmesh.new()
+    try:
+        for p in np.unique(np.concatenate(X).round(3), axis=0):
+            bm.verts.new(p)
+        bmesh.ops.convex_hull(bm, input=bm.verts)
+        bmesh.ops.triangulate(bm, faces=bm.faces)
+        bm.verts.index_update()
+        return (np.array([v.co for v in bm.verts], np.float32).reshape(-1, 3),
+                np.array([[v.index for v in f.verts] for f in bm.faces], np.int32).reshape(-1, 3))
+    finally:
+        bm.free()
 
 
 def _raw(me) -> tuple:
@@ -434,6 +508,12 @@ def _shapes(scene, rt, obs, made, sig: str, may_step: bool) -> None:
     dg = bpy.context.evaluated_depsgraph_get() if bpy.context.scene == scene else None
     have, todo = {}, []
     for ob in obs:
+        whole = rt.tracks.get(ob.session_uid)
+        if whole is not None and dg is not None:
+            key = (made[ob.session_uid], ("track", len(whole)))
+            got = rt.shapes.get(ob.session_uid)
+            have[ob.session_uid] = got if got is not None and got[0] == key else (key, *_track_shape(whole, dg))
+            continue
         varies = dg is not None and _changes_shape(ob)
         key = (made[ob.session_uid], sig if varies else "")
         got = rt.shapes.get(ob.session_uid)
@@ -697,7 +777,7 @@ def _look(scene, rt) -> tuple:
 
 
 def _asks(scene) -> tuple:
-    return (int(scene.frame_start), int(max(scene.frame_start, scene.frame_end)), *_choices(scene).values())
+    return (int(scene.frame_start), int(max(scene.frame_start, scene.frame_end)), *_choices(scene).values(), wading.key(scene))
 
 
 def _changed(scene, rt) -> bool:
@@ -832,15 +912,17 @@ def _choices(scene) -> dict:
 def _lay(scene, rt, win, old) -> Area | None:
     """An area for the window: the one that lies there when its water is the same, else a new one."""
     from . import moving_water_gpu as G
-    body = maker_water.water(scene).body(win.body)
+    body = wading.water(scene).body(win.body)
     kw = _choices(scene)
-    key = (win.rect, win.dx, tuple(kw.items()), bool(rt.card))
+    sea = body.kind == "sea"                            # task 0874: held to the sea's own waves, by the processor
+    key = (win.rect, win.dx, tuple(kw.items()), (rt.first, wading.key(scene)) if sea else bool(rt.card))
     for a in old:
         if a.body is body and getattr(a, "key", None) == key:
             a.win = win
             return a
-    patch = MW.lay(maker_terrain.current(scene), maker_water.water(scene), win.body, win.rect, win.dx,
-                   cls=G.CardPatch if rt.card else MW.Patch, **kw)
+    patch = wading.lay(scene, win, rt.first, **kw) if sea else \
+        MW.lay(maker_terrain.current(scene), maker_water.water(scene), win.body, win.rect, win.dx,
+               cls=G.CardPatch if rt.card else MW.Patch, **kw)
     STATS["laid"] += 1
     for a in old:                                       # the same water, read again (an undo): its film stays
         if a.win.body == win.body and a.patch.key() == patch.key():
@@ -866,16 +948,93 @@ def _film(scene, a, rt, n: int) -> None:
     steps = max((len(p.path) for p in ps), default=1)
     path = {rt.first + k: [p.at(k) for p in ps] for k in range(steps)}
     if a.film is None or len(a.film.things) != len(things) or any(x is not y for x, y in zip(a.film.things, things)):
-        bed = _bed(scene, a.patch)
-        a.film = MW.Film(a.patch, things, None, keep_mb=KEEP_MB / max(n, 1), ground=getattr(bed, "ground", None),
-                         cloud=getattr(bed, "cloud", None))
+        bed = a.bed = _bed(scene, a.patch)
+        _soil(scene, a)
+
+        def cloud(f):                                    # (asked before every picture: the one before it stands there now)
+            _wet_note(a, f - 1)
+            got = bed.cloud(f) if bed is not None else None
+            # (the live ground knows no cloud of its own; the sea's is 0861c's)
+            return CL.Stirs(a.soil).cloud(a.film, f) if got is None and a.win.body != wading.SEA else got
+        a.film = MW.Film(a.patch, things, None, keep_mb=KEEP_MB / max(n, 1), ground=getattr(bed, "ground", None), cloud=cloud)
         a.film.set_path(path)
+        _skins(a, rt, None)
         a.reach = None
         return
     a.film.keep_mb = KEEP_MB / max(n, 1)
+    if a.win.body != wading.SEA and _soil(scene, a):     # (another ground was painted under the river)
+        a.film.changed(rt.first)
+        a.reach = None
     first = a.film.set_path(path)
+    if first is not None:
+        _skins(a, rt, first)
     if first is not None and a.reach is not None:
         a.reach = None if first <= rt.first else min(a.reach, first - 1)
+
+
+def _soil(scene, a) -> bool:
+    """The loose soil under the window read from the terrain's paint; True = another one than before."""
+    t, p = maker_terrain.current(scene), a.patch
+    x, y = (np.clip(np.rint((v - v0) / t.step).astype(np.int64), 0, n - 1) for v, v0, n in
+            ((p.x0 + (np.arange(p.nx) + 0.5) * p.dx, t.rect[0], t.h.shape[1]), (p.y0 + (np.arange(p.ny) + 0.5) * p.dx, t.rect[1], t.h.shape[0])))
+    W_ = t.shares[:, y][:, :, x]
+    kinds = [q.kind for q in t.slots]
+    old, a.soil = a.soil, CL.soil_of(W_, kinds)
+    a.mud = p._corners(sum((W_[k] for k, q in enumerate(kinds) if q == "mud"), np.zeros(W_.shape[1:], F)).astype(F))
+    return old is not None and not np.array_equal(old, a.soil)
+
+
+def _skins(a, rt, first) -> None:
+    """What is kept for the wet bands, new for a new film; after a change from frame ``first`` on: what still holds.
+    **One wet look per part** (task 0862c): what stands in the sea is wetted by ``wading_machine`` ("FR wet"), never here."""
+    if first is None or len(a.wets) != len(a.film.things):
+        # (a wheel's tyre is wet all round: not a band; a track is one hull here, its links would stand inside the band)
+        a.wets = [None if a.win.body == wading.SEA or t.wheel > 0 or rt.parts[k].ob.session_uid in rt.tracks else CL.Wet(t, None)
+                  for k, t in zip(a.things, a.film.things)]
+        return
+    for w in a.wets:
+        if w is not None:
+            w.forget(first)
+            w.skin = None
+
+
+def _ways(a, f: int) -> list:
+    """The things' matrices at frame ``f`` (a film in which nothing moves has one row only)."""
+    fm = a.film
+    return fm.path.get(f) or (fm.path[min(max(f, fm.first), fm.last)] if fm.path else [])
+
+
+def _wet_note(a, f: int) -> None:
+    seen: dict = {}
+    for t, w, M in zip(a.film.things, a.wets, _ways(a, f)):
+        k = seen[id(t)] = seen.get(id(t), -1) + 1
+        if w is not None and f not in w.high:
+            w.look(a.patch, (t, k), None if M is None else t.place(M), f)
+
+
+def _picture(scene, a) -> dict:
+    """The patch's picture with what the look needs beside it (``core/moving_water_look.py``)."""
+    p = a.patch
+    pic = p.picture()
+    if a.soil is None:
+        _soil(scene, a)
+    pic.update(mud=a.mud, flow=np.stack([p._corners(p.uc), p._corners(p.vc)], -1))
+    if p.awake:
+        white = CL.edge(p, pic) * F(min(p.foam_gain, 1.0))
+        pic["foam"] = a.shore * np.maximum(pic["foam"], white)
+        pic["stir"] = pic["stir"] * a.shore
+        pic["cloud"] = pic["cloud"] * (a.shore * F(bool(settings(scene).traces)))
+    return pic
+
+
+def look_again(scene) -> None:
+    """Another choice of what is only drawn: the same water drawn again."""
+    rt = _RT.get(scene.name)
+    if rt is not None:
+        for a in rt.areas:
+            a.at = None
+        if rt.mode == "film":
+            wake(scene)
 
 
 def ground_changed(scene, frame: int) -> None:
@@ -903,7 +1062,7 @@ def plan(scene, read=None) -> None:
         _empty(scene, rt)
         return
     t = maker_terrain.current(scene)
-    w = maker_water.water(scene) if t is not None else None
+    w = wading.water(scene) if t is not None else None
     waters = P.Waters(t, w) if t is not None and w is not None else None
     obs, made, moving, sig = _look(scene, rt)
     look = (_asks(scene), [o.session_uid for o in obs], sig)
@@ -984,6 +1143,7 @@ def plan(scene, read=None) -> None:
             _write(scene, rt, a.win.body)
     if areas:
         _spray_object(scene)
+        _wet_object(scene)
     TIMES["plan"] = time.perf_counter() - t0
 
 
@@ -1003,11 +1163,12 @@ def _empty(scene, rt) -> None:
     for bid in _drawn(scene, rt):
         _write(scene, rt, bid)
     _write_spray(scene, rt)
+    _write_wet(scene, rt)
 
 
 def _drawn(scene, rt) -> set:
     """The waters whose moving mesh shows something – also one an undo brought back, which ``rt.drawn`` does not know."""
-    return set(rt.drawn) | {b for b, ob in objects(scene).items() if b != "spray" and len(ob.data.vertices)}
+    return set(rt.drawn) | {b for b, ob in objects(scene).items() if b not in ("spray", "wet") and len(ob.data.vertices)}
 
 
 def sweep(scene) -> None:
@@ -1015,6 +1176,7 @@ def sweep(scene) -> None:
     if _on(scene):
         return
     take_away(list(objects(scene).values()))
+    wading.take_away(scene)
     settings(scene).laid = ""
     for name, rt in _RT.items():                        # (a linked copy of the scene drew with the same meshes)
         sc = bpy.data.scenes.get(name)
@@ -1039,13 +1201,15 @@ def take_away(gone) -> None:
 # ---------------------------------------------------------------------------------------------------- what is drawn
 
 def objects(scene) -> dict:
-    """{water id or "spray": the object that draws it}."""
+    """{water id, "spray" or "wet": the object that draws it}."""
     c = maker_water.collection(scene)
     return {str(o[TAG]): o for o in c.objects if o.get(TAG) is not None} if c is not None else {}
 
 
 def _make(scene, key: str, name: str):
     c = maker_water.collection(scene)
+    if c is None:                                       # (no river, only the sea: task 0874)
+        c = live_made.made("collections", maker_water.collection(scene, make=True))
     me = live_made.made("meshes", bpy.data.meshes.new(name))
     ob = live_made.made("objects", bpy.data.objects.new(name, me))
     ob[TAG] = key
@@ -1058,11 +1222,15 @@ def _sheet(scene, bid: str):
     ob = objects(scene).get(bid)
     if ob is None:
         ob = _make(scene, bid, f"{NAME} {bid}")
+        ob.visible_shadow = False       # (the shadow of its cells on itself: a dark spike beside a steep wave)
     _give_look(scene, ob, bid)
     return ob
 
 
 def _give_look(scene, ob, bid: str) -> None:
+    if bid == wading.SEA:
+        wading.look(scene, ob)
+        return
     from . import moving_water_look as L
     river = maker_water.objects(scene).get(bid)
     src = river.data.materials[0] if river is not None and len(river.data.materials) else None
@@ -1092,11 +1260,21 @@ def _spray_object(scene):
     return ob
 
 
+def _wet_object(scene):
+    ob = objects(scene).get("wet")
+    if ob is None:
+        from . import moving_water_look as L
+        ob = _make(scene, "wet", f"{NAME} wet band")
+        L.wet(ob)
+    return ob
+
+
 # What a material reads, two numbers a layer, on **UV layers**: writing any other attribute makes Blender 5.2.3 go over every
 # object of the scene again (11,500 objects: +80 ms a picture; a UV layer and ``vertices`` "co": as a moved object, +12 ms).
 # Each costs ~1 ms a picture (23,000 cells), so only what the look reads is written: the two drifts that carry the foam's pattern
-# and the share of the first. 0862c adds ("fr_sc", "stir", "cloud") – ``_pair`` knows it.
-LAYERS = (("fr_df", "depth", "foam"), ("fr_c1", "c1", None), ("fr_c2", "c2", None), ("fr_mix", "mix", None))
+# and the share of the first, with how much the water differs from the river; the water's speed (ripples); stirred-up soil.
+LAYERS = (("fr_df", "depth", "foam"), ("fr_c1", "c1", None), ("fr_c2", "c2", None), ("fr_mix", "mix", "stir"),
+          ("fr_uv", "flow", None), ("fr_sc", "cloud", "mud"))
 DROPS = 128                      # the drops' points come in steps of so many: a new number of points is dear
 
 
@@ -1116,6 +1294,8 @@ def _write(scene, rt, bid: str) -> bool:
             _whole(scene, rt, bid)
             return False
         ob = _sheet(scene, bid)
+    if bid == wading.SEA:
+        return wading.write(scene, rt, ob, here)
     me = ob.data
     if not here:
         if len(me.vertices):
@@ -1135,23 +1315,39 @@ def _write(scene, rt, bid: str) -> bool:
         co[i:i + len(used), :2] = xy
         co[i:i + len(used), 2] = a.pic["z"].reshape(-1)[used]
         i += len(used)
-    if old is None or old[2] != made or len(me.vertices) != n:
+    new = old is None or old[2] != made or len(me.vertices) != n
+    if new:
         _topology(scene, me, here, n, bid)
+    if new or bid not in rt.loops:
+        at = np.cumsum([0] + [len(a.grid()[0]) for a in here])
+        rt.loops[bid] = [np.concatenate([a.grid()[2].reshape(-1).astype(np.intp) + k for a, k in zip(here, at)]), None]
+    loops, clear = rt.loops[bid]
     me.vertices.foreach_set("co", co.reshape(-1))
     for name, one, two in LAYERS:
-        A = np.concatenate([_pair(a, one, two)[a.grid()[2].reshape(-1)] for a in here])
-        me.uv_layers[name].uv.foreach_set("vector", A.reshape(-1))
+        if one == "cloud":                              # (mostly there is none: then the layer stays as it is)
+            was, clear = clear, not any(a.pic["cloud"].any() for a in here)
+            rt.loops[bid][1] = clear
+            if was and clear:
+                continue
+        A = np.concatenate([_pair(a, one, two) for a in here])
+        me.uv_layers[name].uv.foreach_set("vector", _corners(A, loops))
     rt.drawn[bid] = (body, rects, made)
     if old is None or old[0] is not body or old[1] != rects:
         maker_water.cut(scene, bid)
     return True
 
 
+def _corners(A, loops) -> np.ndarray:
+    """Two numbers a point (n, 2) on every corner, flat; both at once as one 8-byte number: a third of the time."""
+    A = np.ascontiguousarray(A, F)
+    return A.view(np.complex64).reshape(-1).take(loops).view(F)
+
+
 def _pair(a, one: str, two: str | None) -> np.ndarray:
     """Two numbers of the picture on every point used, (n, 2)."""
     used = a.grid()[0]
     if one == "mix":
-        return np.full((len(used), 2), a.pic["mix"], F)
+        return np.stack([np.full(len(used), a.pic["mix"], F), np.asarray(a.pic[two], F).reshape(-1)[used]], 1)
     X = np.asarray(a.pic[one], F)
     if two is None:
         return X.reshape(-1, 2)[used]
@@ -1203,12 +1399,78 @@ def _write_spray(scene, rt) -> None:
         room = (n // DROPS + 1) * DROPS
         me.clear_geometry()
         me.vertices.add(3 * room)
-    X = np.zeros((3 * room, 3), F)                      # three points a drop: its place, its speed, its size (0: none)
+    X = np.zeros((3 * room, 3), F)                      # three points a drop: its place, its speed, its size (0: none) …
     if n:
         X[:n] = np.concatenate([s[0] for s in sp])
         X[room:room + n] = np.concatenate([s[1] for s in sp])
         X[2 * room:2 * room + n, 0] = np.concatenate([s[2] for s in sp])
+        # … and for how long it is drawn out along its way: a still shows a short shutter, with motion blur the render does it
+        X[2 * room:2 * room + n, 1] = 0.0 if scene.render.use_motion_blur else 0.003
     me.vertices.foreach_set("co", X.reshape(-1))
+
+
+MOST_WET = 60000                 # points of all wet bands together
+
+
+def _write_wet(scene, rt) -> None:
+    """The wet band on every part that stands in the water, in one mesh in the world; nothing while a part is moved by hand."""
+    ob = objects(scene).get("wet")
+    if ob is None:
+        return
+    me = ob.data
+    from . import wading_machine
+    got, fps, room = [], _choices(scene)["fps"], MOST_WET
+    if settings(scene).traces and rt.mode == "film":
+        for a in rt.areas:
+            if a.film is None or a.at is None or a.live or not a.patch.wins and not a.patch.awake:
+                continue
+            _wet_note(a, a.at)
+            for k, (t, w) in enumerate(zip(a.film.things, a.wets)):
+                if w is None or wading_machine.wet_from_sea(rt.parts[a.things[k]].ob, a.at):
+                    continue
+                if w.skin is None:
+                    way = [None if ms[k] is None else t.place(ms[k]) for ms in a.film.path.values()]
+                    wet = a.patch.s0[a.patch.h0 > 0.02]
+                    w.skin = CL.Skin(t, way, float(wet.min()), float(wet.max())) if len(wet) else CL.Skin(t, (), 0, 0)
+                n = len(w.skin.P)
+                if not n or n > room:
+                    continue
+                room -= n
+
+                def path(f, a=a, k=k, t=t):
+                    M = _ways(a, f)[k]
+                    return None if M is None else t.place(M)
+                got.append((w.skin, w.now(path, a.at, fps)))
+    if not got:
+        if len(me.vertices):
+            me.clear_geometry()
+        rt.wet_of = None
+        return
+    K = np.concatenate([np.tile(np.array((-9, -9), F), (len(sk.P), 1)) if now is None else np.stack(now[1:], 1) for sk, now in got])
+    made = tuple(id(sk) for sk, _now in got)
+    places = tuple(None if now is None else id(now[0]) for _sk, now in got)      # (a part that stands keeps its points)
+    if rt.wet_of is None or rt.wet_of[0] != made or len(me.vertices) != len(K):
+        at = np.cumsum([0] + [len(sk.P) for sk, _now in got])
+        T = np.concatenate([sk.tri + i for (sk, _now), i in zip(got, at)]).astype(np.int32)
+        me.clear_geometry()
+        me.vertices.add(len(K))
+        me.loops.add(T.size)
+        me.attributes[".corner_vert"].data.foreach_set("value", T.reshape(-1))
+        me.polygons.add(len(T))
+        me.polygons.foreach_set("loop_start", np.arange(0, T.size, 3, dtype=np.int32))
+        me.update(calc_edges=True)
+        me.polygons.foreach_set("use_smooth", np.ones(len(T), bool))
+        for name in ("fr_wet", "fr_at", "fr_up"):
+            me.uv_layers.new(name=name, do_init=False)
+        at = np.concatenate([sk.P for sk, _now in got]).astype(F)[T.reshape(-1)]
+        me.uv_layers["fr_at"].uv.foreach_set("vector", at[:, :2].reshape(-1))
+        me.uv_layers["fr_up"].uv.foreach_set("vector", np.repeat(at[:, 2], 2))
+        rt.wet_of = [made, T.reshape(-1).astype(np.intp), None, None]
+    if rt.wet_of[2] != places:
+        V = [np.zeros((len(sk.P), 3), F) if now is None else now[0] for sk, now in got]
+        me.vertices.foreach_set("co", np.concatenate(V).astype(F).reshape(-1))
+        rt.wet_of[2:] = places, V                       # (kept, so another part's points never get the same number)
+    me.uv_layers["fr_wet"].uv.foreach_set("vector", _corners(K, rt.wet_of[1]))
 
 
 def _draw(scene, rt, which=None) -> None:
@@ -1218,6 +1480,7 @@ def _draw(scene, rt, which=None) -> None:
         for bid in sorted({a.win.body for a in rt.areas} if which is None else which):
             _write(scene, rt, bid)
         _write_spray(scene, rt)
+        _write_wet(scene, rt)
     TIMES["draw"] = time.perf_counter() - t0
 
 
@@ -1245,7 +1508,7 @@ def _show(scene, rt, seconds: float) -> bool:
             continue
         if a.reach is None or g <= a.reach + 1:
             _reached(a, g)
-        a.pic, a.at, a.live = a.patch.picture(), g, False
+        a.pic, a.at, a.live = _picture(scene, a), g, False
         here.add(a.win.body)
     if here:
         _draw(scene, rt, here)
@@ -1283,7 +1546,7 @@ def _ahead(scene, rt) -> bool:
 
 def _touching(scene, rt, mats) -> list | None:
     """The windows for the parts as they stand now, or None when the ones that lie there still hold them all."""
-    waters = P.Waters(maker_terrain.current(scene), maker_water.water(scene))
+    waters = P.Waters(maker_terrain.current(scene), wading.water(scene))
     boxes = [P.boxes_of(p.lo, p.hi, np.full((1, 4, 4), np.nan) if m is None else m[None]) for p, m in zip(rt.parts, mats)]
     for k, B in enumerate(boxes):
         for b in waters.bodies:
@@ -1306,7 +1569,7 @@ def _live(scene, rt) -> float | None:
     t0 = time.perf_counter()
     mats = now_of(rt)
     t = maker_terrain.current(scene)
-    if mats is None or t is None or maker_water.water(scene) is None:
+    if mats is None or t is None or wading.water(scene) is None:
         rt.mode = "film"                                # (the part, the ground or the water is gone: look again)
         soon(scene, 0.0)
         return 0.0
@@ -1333,6 +1596,7 @@ def _live(scene, rt) -> float | None:
             for a in areas:
                 _sheet(scene, a.win.body)
             _spray_object(scene)
+            _wet_object(scene)
     film = _film_now(scene, rt)
     here = set()
     for a in rt.areas:
@@ -1340,6 +1604,8 @@ def _live(scene, rt) -> float | None:
         if not (a.live or moved):
             continue
         things = [(rt.parts[k].thing, mats[k]) for k in a.things]
+        if hasattr(a.patch, "hold_time"):
+            a.patch.hold_time(wading.seconds(scene))    # (the sea stands still with the picture)
         if not a.live:
             f = max(int(scene.frame_current), rt.first)
             if a.film is not None and a.at == f and a.film.todo(f) == 0 and len(a.film.things) == len(things):
@@ -1352,7 +1618,7 @@ def _live(scene, rt) -> float | None:
             a.patch.frame(things)
         else:
             a.patch.frame(things, bed=bed.ground(None), cloud=bed.cloud(None))
-        a.pic, a.at = a.patch.picture(), None
+        a.pic, a.at = _picture(scene, a), None
         here.add(a.win.body)
     if here:
         _draw(scene, rt, here)
@@ -1598,7 +1864,7 @@ def _again(scene) -> None:
     if rt is None and not _on(scene):
         return
     rt = runtime(scene)
-    rt.drawn, rt.mode, rt.look = {}, "film", None
+    rt.drawn, rt.mode, rt.look, rt.wet_of, rt.loops = {}, "film", None, None, {}
     for bid in _drawn(scene, rt):                       # a mesh of another moment over a river that is whole now
         objects(scene)[bid].data.clear_geometry()
         maker_water.cut(scene, bid)
@@ -1613,6 +1879,7 @@ def _again(scene) -> None:
 def _on_undo_post(*_args):
     for rt in _RT.values():                             # (every object and mesh known here is another one now)
         rt.drawn, rt.parts, rt.now, rt.look, rt.dirty, rt.due = {}, [], None, None, True, 0.0
+        rt.wet_of, rt.loops = None, {}
         rt.mode = "film"
 
 
@@ -1623,7 +1890,7 @@ def on_water(scene, ids) -> None:
         if _on(scene):
             soon(scene)
         return
-    w = maker_water.water(scene)
+    w = wading.water(scene)
     for bid in ids:
         got = rt.drawn.get(bid)
         if got is None or (w is not None and w.body(bid) is got[0]):
@@ -1636,6 +1903,7 @@ def on_water(scene, ids) -> None:
             if a.win.body == bid:
                 a.pic = a.at = None
         _write_spray(scene, rt)
+        _write_wet(scene, rt)
     soon(scene, 0.05)
 
 
@@ -1690,9 +1958,13 @@ def register():
         maker_water.HOLES.append(holes)
     if on_water not in maker_water.CHANGED:
         maker_water.CHANGED.append(on_water)
+    from . import moving_water_seen
+    moving_water_seen.register()
 
 
 def unregister():
+    from . import moving_water_seen
+    moving_water_seen.unregister()
     for name, fn in _HANDLERS:
         lst = getattr(bpy.app.handlers, name)
         while fn in lst:
@@ -1724,7 +1996,7 @@ def _box_now(scene, ob):
 
 def in_water(scene, ob) -> str:
     """The water an object stands in now ("river 1"), or "". Kept until it moves or the water changes: a panel asks."""
-    w = maker_water.water(scene) if maker_terrain.collection(scene) is not None else None
+    w = wading.water(scene) if maker_terrain.collection(scene) is not None else None
     if w is None or not w.bodies or ob is None:
         return ""
     key = (scene.name, ob.name, tuple(round(v, 4) for r in ob.matrix_world for v in r), id(w), len(ob.children))

@@ -24,6 +24,7 @@ import bpy
 from bpy.props import BoolProperty, EnumProperty, IntProperty, PointerProperty
 
 from ..core import render_pace as RP
+from ..core import server_words
 
 STORE = "fresing_render_pace.json"
 STORE_ENV = "FRESING_RENDER_PACE_FILE"
@@ -454,7 +455,9 @@ def draw_settings(layout, context) -> None:
     sub.active = v.quiet_temp_on
     sub.prop(v, "quiet_max_temp")
     col.prop(v, "when_done")
-    from . import ui
+    from . import server_link, ui
+    if server_link.is_set_up():                # task 0878b
+        ui.hint(col, context, server_words.NO_SLEEP)
     ui.hint(col, context, RP.long_words(std) + ". The render queue and the question before a long render can choose "
             "otherwise for one render; the Time test always runs at full speed")
     if (std["max_temp"] or (std["quiet_on"] and std["quiet_max_temp"])) and not gpu_readable():
@@ -562,7 +565,10 @@ class FRESING_OT_queue_end_cancel(bpy.types.Operator):
 
 def draw_queue_job(box, context, scene, job) -> None:
     """The selected job's line in 7 Render queue: "Graphics card: 70 % · quiet 22:00–07:00" + Change."""
-    from . import queue, ui
+    from . import queue, ui, ui_server
+    if ui_server.cards_are_the_servers(scene, job):                 # task 0878b
+        box.label(text="Graphics cards: the server's", icon="MEMORY")
+        return
     pace = queue.job_pace(job)
     text = f"{device_label()}: {RP.short(pace)}"
     if job.status in ("WAITING", "STOPPED", "FAILED") and queue.may_change(scene, job):
@@ -625,7 +631,8 @@ def draw_queue_end(layout, context, scene) -> None:
     split.label(text="When done")
     split.prop(v, "queue_when_done", text="")
     if v.queue_when_done != "nothing":
-        ui.hint(layout, context, END_HINT)
+        from . import server_link              # task 0878b
+        ui.hint(layout, context, server_words.NO_SLEEP if server_link.is_on() else END_HINT)
     kept = queue.kept_on(scene)                # task 0703: the last end kept the PC on – say why, once
     if kept:
         ui.hint(layout, context, f"The PC stayed on: {kept}")

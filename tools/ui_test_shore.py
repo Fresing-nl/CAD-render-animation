@@ -9,10 +9,11 @@ ui_test_shore.log goes to $UITEST_OUT (default ~/fresing_ui_test_shore).
 
 META = {
     "key": "shore",
-    "checks": 22,
+    "checks": 28,
     "run": "app",
     "about": ("Real app: the waves on a terrain's coast – worked out in the background with a line in the view, the old ones "
-              "shown until then, a changed ground and a changed sea, Ctrl+Z x5 and Ctrl+Shift+Z x5 (ui_test_shore.py)"),
+              "shown until then, a changed ground and a changed sea, a brush stroke on dry land and one in the "
+              "water, the wet sand, Ctrl+Z x5 and Ctrl+Shift+Z x5 (ui_test_shore.py)"),
 }
 
 import os
@@ -234,6 +235,57 @@ def s_other_sea():
     return 0.1
 
 
+def wet():
+    """How many of the ground's tiles know where the waves were."""
+    MT = mod("blender.maker_terrain")
+    name = mod("blender.shore_sand").ATTR
+    return sum(ob.data.attributes.get(name) is not None for ob in MT.tiles(sc()))
+
+
+HEARD = []
+
+
+def listen(done):
+    HEARD.append(M().words(sc()))
+    return done()
+
+
+def stroke(x):
+    del HEARD[:]
+    with override():
+        mod("blender.ops_maker_terrain").brush_stroke(sc(), [(x, -6.0), (x, 6.0)], "RAISE", 5.0, 0.4)
+        for fn in mod("blender.ops_maker_terrain").STROKE_END:
+            fn(sc())
+    push("Brush")
+
+
+@step
+def s_dry():
+    check("the sand knows where the waves were", wet() > 0, wet())
+    SAID.append(S().sea_of(sc())["fr_shore"])
+    stroke(58.0)
+    check("a stroke on dry land: still to be looked at", bool(M()._ASKED) or bool(M()._JOBS))
+    return 0.05
+
+
+@step
+def s_dry_look():
+    if ui_wait.more("the dry stroke is looked at", lambda: listen(right), 60.0):
+        return "again"
+    check("a stroke on dry land says nothing", not any(HEARD), [h for h in HEARD if h][:1])
+    stroke(-20.0)
+    return 0.05
+
+
+@step
+def s_wet_look():
+    if ui_wait.more("the waves after a stroke in the water", lambda: listen(right), 120.0):
+        return "again"
+    check("a stroke in the water says so", any("being worked out" in h for h in HEARD), len(HEARD))
+    check("... and the waves are other ones", S().sea_of(sc())["fr_shore"] != SAID[-1])
+    return 0.1
+
+
 def _press(shift, n):
     def go():
         key("Z", ctrl=True, shift=shift)
@@ -275,6 +327,7 @@ def s_end_look():
     ob = S().sea_of(sc())
     me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
     check("... and drawn", "fr_shore" in me.attributes)
+    check("... and the sand is wet by it", wet() > 0)
     return 0.2
 
 

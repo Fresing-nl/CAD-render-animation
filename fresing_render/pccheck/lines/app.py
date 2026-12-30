@@ -1419,10 +1419,10 @@ def assets_update(ctx):
     with open(index, "w", encoding="utf-8") as fh:
         fh.write('{"version": "v1", "data": []}')
     saved = {k: os.environ.get(k) for k in (ap.ENV,)}
-    keep = (dict(bai.STATE), dict(bai.DL), bai.TEST["install_dir"], bai.download_dir)
+    keep = (dict(bai.STATE), dict(bai.DL), dict(bai.TEST), bai.download_dir)
     try:
         os.environ.pop(ap.ENV, None)
-        bai.TEST["install_dir"] = inst
+        bai.TEST.update(install_dir=inst, online=True)       # (the test's own folder: no network)
         bai.STATE.update(company={"folder": "", "update": True, "badge": ""}, swap={}, check={"state": "idle"})
         bai.download_dir = lambda: os.path.join(base, "download")
         offer = bai.check(index)
@@ -1449,7 +1449,7 @@ def assets_update(ctx):
         bai.STATE.update(keep[0])
         bai.DL.clear()
         bai.DL.update(keep[1])
-        bai.TEST["install_dir"] = keep[2]
+        bai.TEST.update(keep[2])
         bai.download_dir = keep[3]
         for k, v in saved.items():
             if v is not None:
@@ -1822,7 +1822,7 @@ def app_search(ctx):
 
 @line("app.lessons", "Lessons: the crane in Build it yourself to the end, Show me's first four steps", "0.2.189",
       what="Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes "
-           "on by itself once the project shows each done (15 steps: Find joints, joints, the review, camera, scene, animation, Build, "
+           "on by itself once the project shows each done (17 steps: Find joints, joints, the review, camera, scene, animation, Build, "
            "exploded view, the queue, a lead motion); Show me points, does steps 2 to 5 itself and waits for Next; a boom joint "
            "that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs "
            "after Stop", order=2210)
@@ -1834,7 +1834,7 @@ def app_lessons(ctx):
     from ...blender import highlight, lesson, ui_topbar
     _check("fresing.learn_lessons" in ui_topbar.entries(), "Learn… is not in the Fresing menu")
     les = lesson.LESSONS.get("crane")
-    _check(les is not None and len(les.steps) == 16, "the crane lesson is missing or not 16 steps")
+    _check(les is not None and len(les.steps) == 17, "the crane lesson is missing or not 17 steps")
     t0 = time.time()
     scene = ctx.fresh(CRANE_A)
     lesson.start(scene, "crane", "BUILD")
@@ -2273,6 +2273,7 @@ def assets_use_new(ctx):
         logic.refresh_group_materials(scene)
         s.lighting = "PRODUCT"
         world.apply(scene, s)
+        g = s.groups[0]
         if scene.camera is None:
             cam = bpy.data.objects.new("PC camera", bpy.data.cameras.new("PC camera"))
             cam.location = (6.0, -9.0, 5.0)
@@ -2447,7 +2448,8 @@ def updates_check(ctx):
     url, source = core.index_url_from(bpy.utils.user_resource("CONFIG"))
     if not bpy.app.online_access:
         raise Skipped("Blender's online access is off, so the app does not look for updates")
-    res = core.check(url, __version__, tuple(bpy.app.version), timeout=20)
+    res = core.check(url, __version__, tuple(bpy.app.version), timeout=20,
+                     allowed=lambda: bool(bpy.app.online_access))
     state = res.get("state")
     if state == "error":
         if source == "GitHub" and "HTTP 404" in res.get("message", ""):
@@ -2528,13 +2530,14 @@ def online_allow(ctx):
 
 @line("updates.safe", "Safe updates (other windows, backup, old notes)", "0.2.42",
       what="Update now finds other Fresing Render windows, can put the old version back, ignores a note left by a "
-           "stopped update (nothing is installed)", order=2410)
+           "stopped update and puts half a version right again (nothing is installed)", order=2410)
 def updates_safe(ctx):
     import json
     import shutil
     import subprocess
     import sys
     import tempfile
+    import zipfile
 
     import bpy
 
@@ -2575,9 +2578,17 @@ def updates_safe(ctx):
         with open(os.path.join(ext, "wheels", "x.whl"), "wb") as fh:
             fh.write(b"x" * 1000)
         plan = {"ext_dir": ext, "backup_dir": os.path.join(work, "backup", "fresing_render"),
-                "log_file": os.path.join(work, "log.txt")}
+                "log_file": os.path.join(work, "log.txt"), "zip": os.path.join(work, "new.zip"), "expected_version": "0.0.2"}
+        with zipfile.ZipFile(plan["zip"], "w") as zf:
+            zf.writestr("blender_manifest.toml", 'version = "0.0.2"\n')
         backup = H.make_backup(plan)
         _check(bool(backup), "no backup of the extension could be made")
+        # stopped with half of the version gone (task 0973): the next start finds the note and puts it right
+        os.remove(os.path.join(ext, "wheels", "x.whl"))
+        _check(H.standing(H.read_note(H.note_path(work)), ext, backup) == "mixed", "half a version is taken for a whole one")
+        _check(H.mend_here(work, ext) == 0 and os.path.isfile(os.path.join(ext, "wheels", "x.whl")) and
+               H.read_note(H.note_path(work)) is None, "half a version could not be put right")
+        backup = H.make_backup(plan)
         shutil.rmtree(ext)
         _check(H.restore_backup(plan, backup) and H.installed_version(ext) == "0.0.1",
                "the old version could not be put back")

@@ -31,8 +31,9 @@ def camera(scene):
     from . import animation
     if not animation.has_keys(scene):
         return None
-    from . import vessel_sail
-    if vessel_sail.sailing(scene):           # task 0839b: the vessels lie still on the page, the camera would sail alone
+    from . import vessel_sail, web3d_sail
+    if vessel_sail.sailing(scene) and not web3d_sail.ticked(scene):      # the vessels lie still on this page: the camera
+        #                                                                  would sail alone (tasks 0839b, 0844b)
         return None
     from . import panel_cache
     ob = panel_cache.film_camera(scene)
@@ -119,6 +120,7 @@ class Film:
         self.vfov: list = []
         self.frames: list = []
         self.labels: list = []
+        self.carry = None                 # task 0844b: fn(camera) -> what the ship it rides on adds to its place, read at rest
         size = picture_size(scene)
         self.size = size
         if labels and scene.fresing.callouts_on:
@@ -140,6 +142,8 @@ class Film:
         dg = bpy.context.evaluated_depsgraph_get()
         ev = cam.evaluated_get(dg)
         mw = np.array(ev.matrix_world, np.float64)
+        if self.carry is not None:
+            mw = self.carry(cam) @ mw
         p = np.array(ev.calc_matrix_camera(dg, x=self.size[0], y=self.size[1], scale_x=1.0, scale_y=1.0))
         if ev.data.type == "ORTHO":       # the page has only perspective: the angle that shows the frame at the model
             from . import animation

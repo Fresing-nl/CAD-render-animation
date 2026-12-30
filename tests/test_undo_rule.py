@@ -69,9 +69,18 @@ HOOK = "step hook: "
 # Each reason in words a reader understands. A line whose operator is gone, has UNDO now or no longer reaches a change
 # fails ``test_every_exception_is_still_needed``.
 EXCEPTIONS: dict[str, str] = {
+    "add_drag": "Letting go presses the row's own button at that moment (fresing.key_add, called with its undo step): one "
+                "step, as a click; the drag itself writes nothing (task 0856d)",
+    "close_ask": "Its answers save, close or open a project; for Test drive… a new project is made: Blender's undo starts anew there, "
+                 "and the test drive pushes its own first step (task 0916a)",
+    "close_go": "The question's buttons: see close_ask (task 0916a)",
     "copy": "It writes a file outside the project. With a value being tried, the old value stands in the project while "
             "the file is written and the try stands again before it ends: nothing is changed (task 0835h)",
     "copy_key": "It presses Copy: see there (task 0835h)",
+    "queue_start": "It looks at the waiting films first and hands over to fresing.film_check, which has its own step; "
+                   "the button is pressed again after it, at the top (task 0852h)",
+    "queue_start_later": "It hands the waiting films over to fresing.film_check, as queue_start (task 0852h)",
+    "queue_start_now": "It hands the waiting films over to fresing.film_check, as queue_start (task 0852h)",
     "review_notes": "It settles which folder beside the project holds the review notes; of the project only the folder's "
                     "id is stamped, and an undo keeps that on purpose (review_things._after_undo, task 0835h)",
     "proposal_accept_all": "accepts the cards one by one: each card pushes its own step (review_proposals.accept), so "
@@ -155,6 +164,11 @@ EXCEPTIONS: dict[str, str] = {
     "web3d_export":
         "Exports the web 3D model: travel_check.apply and restore unlink and link back the same objects in the same call: nothing is left changed",
 }
+EXCEPTIONS.update(dict.fromkeys(
+    ("veh_back", "veh_lock", "veh_lock_group", "veh_logo_file", "veh_over", "veh_own_bring", "veh_own_copy", "veh_own_delete", "veh_own_rename",
+     "veh_hang", "veh_hold", "veh_one_paint", "veh_row", "veh_take_off", "veh_paint", "veh_pick", "veh_put", "veh_random", "veh_save", "veh_set", "veh_show", "veh_wish", "veh_word"),
+    "Task 0883m: the vehicle page changes no project; for its pictures the letters and the brand kit's logo are read for a moment and removed again in the same "
+    "call: the project is left as its last undo step says"))
 
 
 # ── The reader ──────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -145,7 +145,7 @@ def _library(host, kind, s: dict, loc: Vector, axis, turn: float):
     return Spot("part", now, frame, host.name, port=p.name, on_port=q.name, turn=turn, note=note, words=f"on '{name}'")
 
 
-def under(scene, dg, o, d, kind_id: str, s: dict, turn: float = 0.0) -> Spot | None:
+def under(scene, dg, o, d, kind_id: str, s: dict, turn: float = 0.0, *, chosen=()) -> Spot | None:
     """Where the part goes when the mouse's ray is (``o``, ``d``); None = the mouse points at nothing it can stand on."""
     kind = get(kind_id)
     o, d = Vector(o), Vector(d).normalized()
@@ -179,12 +179,59 @@ def under(scene, dg, o, d, kind_id: str, s: dict, turn: float = 0.0) -> Spot | N
         if got is not None:
             return got
     refused = ""
+    if kind_id == "bolt_set" and h.kind == "hole" and h.part == ob.name and h.face >= 0:
+        got = _every_hole(kind, s, dg, ob, h, d, name, chosen)
+        if isinstance(got, Spot):
+            return got
+        refused = got
     if is_round:
         got = _on_round(kind, s, dg, ob, h, d, turn, name)
         if isinstance(got, Spot):
             return got
         refused = got
     return Spot("face", s, parts.frame_on(loc, normal) @ Z, ob.name, note=refused, words=f"on {name}")
+
+
+def _row_of(ob, face: int) -> int:
+    """The row of ``fr_axes`` that round face ``face`` of ``ob`` turns about, or -1."""
+    faces, starts = ob.data["fr_axis_faces"], hover._mesh(ob.data)[1]
+    for k in range(0, len(faces), 3):
+        if int(np.searchsorted(starts, faces[k], side="right") - 1) == face:
+            return int(faces[k + 2])
+    return -1
+
+
+def _every_hole(kind, s: dict, dg, ob, h, d, name, chosen):
+    """A bolt set clicked in one hole of a pattern takes all of them (task 0859j, ``FASTENERS-API.md``): a ``Spot``, or a
+    text = why not (it goes on the face then, with the size typed)."""
+    from ..core.parts import fasteners as F
+    me = ob.data
+    if "fr_axis_faces" not in me or (row := _row_of(ob, h.face)) < 0:
+        return ""
+    rows = np.asarray(me["fr_axes"], float).reshape(-1, 7)
+    M = np.array(ob.matrix_world, float)
+    size = float(np.cbrt(abs(np.linalg.det(M[:3, :3]))))
+    along = Vector(h.direction).normalized()
+    lo, hi, dia = _round(ob, h.face, h.origin, along)
+    toward = along if along.dot(d) < 0 else -along                       # out of the hole, to the eye
+    at = Vector(h.origin) + along * (hi if along.dot(d) < 0 else lo)
+    up = _mouth(ob, at, toward, dia / 2)
+    face = at + toward * up
+    holes = []
+    for i in F.same_holes(rows, row):
+        o = M[:3, :3] @ rows[i, :3] + M[:3, 3]
+        holes.append((*(o / parts.MM), 2 * abs(rows[i, 6]) * size / parts.MM))
+    bottom = at - toward * (hi - lo)
+    hit, back, *_rest = hover.ray(bpy.context.scene, dg, bottom + toward * min(2e-3, 0.1 * (hi - lo)), -toward)
+    start = kind.settle({}).s
+    more = {key: s[key] for key in ("head", "nuts", "d") if key in chosen or s[key] != start[key]}
+    if hit and (Vector(back) - bottom).length <= dia and "nuts" not in more:
+        more["nuts"] = "tapped"                                           # no room behind the hole for a nut
+    try:
+        t, frame = F.for_holes(tuple(np.array(face) / parts.MM), tuple(toward), holes, (hi - lo + up) / parts.MM, **more)
+    except ValueError as exc:
+        return str(exc)
+    return Spot("hole", t.s, parts.to_m(frame), ob.name, note=t.note, words=f"in the {t.s['n']} holes of {name}")
 
 
 def _on_round(kind, s, dg, ob, h, d, turn, name):
@@ -232,17 +279,17 @@ def line(kind_id: str, s: dict, points, on: str = "", turn: float = 0.0) -> Spot
     """Through world points (m)."""
     kind = get(kind_id)
     t, frame = kind.drawn(s, [tuple(float(c) / parts.MM for c in p) for p in points])
-    L = math.dist(points[0], points[1]) if len(points) > 1 else 0.0
-    return Spot("line", t.s, parts.to_m(frame) @ Matrix.Rotation(math.radians(turn), 4, "Z"), on, note=t.note, words=f"{num(round(L / parts.MM))} mm",
+    L = sum(math.dist(a, b) for a, b in zip(points, points[1:]))
+    return Spot("line", t.s, parts.to_m(frame) @ Matrix.Rotation(math.radians(turn), 4, "Z"), on, note=t.note, words=f"{num(round(L / parts.MM))} mm" + (f" in {len(points) - 1} pieces" if len(points) > 3 else ""),
                 points=[tuple(p) for p in points])
 
 
-def place(scene, kind_id: str, spot: Spot) -> tuple:
+def place(scene, kind_id: str, spot: Spot, name: str = "", groups: dict | None = None) -> tuple:
     """The part made at its spot, fixed to what it stands on and turned by what turns there. Returns (its root, what there is to
-    say). One change of the project: the caller's undo step."""
+    say). One change of the project: the caller's undo step. ``name``, ``groups``: an own part's (``parts.make``)."""
     on = bpy.data.objects.get(spot.on) if spot.on else None
     seat = on is not None and (spot.shaft is not None or bool(spot.on_port))
-    root = parts.make(scene, kind_id, spot.s, at=spot.frame, on=None if seat else on)
+    root = parts.make(scene, kind_id, spot.s, at=spot.frame, on=None if seat else on, name=name, groups=groups)
     note = spot.note
     if seat:
         try:

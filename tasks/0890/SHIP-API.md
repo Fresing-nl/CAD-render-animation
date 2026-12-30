@@ -38,12 +38,13 @@ Write `make(v)` once. `v.close` = Close-up · `v.near` = Close-up and Normal · 
 | unit | 3,000 | 700 | 60 |
 | **whole ship** | 400,000 | 80,000 | 8,000 |
 
-`BUDGET` in `ship_frame.py`. A module that carries more than its kind does (a boat's hull with all her deck gear) says its own: `limits=(close, near, light)`; a type its own whole: `whole=(…)`; `distant(v)` = a few boxes drawn far away instead of its rooms (task 0892b). A ship of few parts gives each of them more (a boat's house: about double). What is still over is thinned by itself; planned thinning looks better. No Close-up yet: `close=False`.
+`BUDGET` in `ship_frame.py`. A ship of few parts gives each of them more (a boat's house: about double). What is still over is thinned by itself; planned thinning looks better. A large module may say `normal=1.6`: that many times its kind's limit at Normal, `fine=1.7` the same at Close-up (the whole ship's 80,000 and 400,000 stay). No Close-up yet: `close=False`.
+A module that carries more than its kind does (a boat's hull with all her deck gear) says its own: `limits=(close, near, light)`; a type its own whole: `whole=(…)`; `distant(v)` = a few boxes drawn far away instead of its rooms (task 0892b). A ship of few parts gives each of them more (a boat's house: about double). What is still over is thinned by itself; planned thinning looks better. No Close-up yet: `close=False`.
 
 ## Repeated things: units
 
 A rail, window, door, container, car, bollard is a **unit**: one mesh, and places. It does not count in the limits, and a 300 m ship with 4,000 windows stays small.
-`Model.many = [(unit id, its choices, [(x, y, z, turn), …]), …]`. The ready ones: `rail window door container car bitts fan lash rib hoop`, best through `ship_kit.py`:
+`Model.many = [(unit id, its choices, [(x, y, z, turn), …]), …]`. The ready ones: `rail window door container car bitts fan lash rib hoop deck_cover deck_plug rope_drum side_bollard sight person fan_box side_vent deck_tube parked_car cargo_box lash_rods road_car`, best through `ship_kit.py`:
 `guard(path, h)` = a rail along a path · `windows(a, b, z, w, h, step, side, kind)` along a wall (seen from outside a is on the left) · `door(at, turn)` · `gather(many)` = equal ones together.
 **A longer ship gets more of them, never longer ones.** Doors, rails and ladders keep their size.
 
@@ -123,6 +124,10 @@ MODULE = Thing("note_store", "Store with a lid", _make, where="edge", pair=True,
 - Drawn for the **port side**; the starboard one is mirrored. `most` = how many entries in one list, `over=True` = it may stand out over the side, `spots(v, room)` = it stands in several places.
 - **What moves** is a part with `node="…"` and a `Move(at, axis, how, lo, hi, on=…, free=…, title=…)`. A second one of the same name becomes `store_lid_2` by itself. Names of 0837c1 hold: `crane_slew crane_boom crane_jib · prop_p … · door …`.
 - `mass` in tonnes, `high(v)` = its middle of weight over its foot (0 = half its height). Both count in how she floats.
+- **What it carries** is not its `mass`: `cargo=lambda v: (Cargo(tonnes, (x, y, z)), …)` (`ship_goods.Cargo`), the middle of weight in the module's own coordinates, worked out from its choices (how far a crane is lifted and turned). It counts there in her height of weight, how far she leans and how she rolls; it is turned and mirrored as the module's shape is. Never add it to `mass` as well.
+  - **On a hook:** `z` and `y` of the **boom's head**, where the rope leaves it, not of the thing below: there it pulls. An empty hook: `()`.
+  - **Loose or liquid** (grain, ore, sand, oil, spoil in a hopper): `ship_goods.fill(kind, long, wide, floor, top, x)`, or `Cargo(…, floor=z)` with a density of your own. She takes no more than she can carry at her draught, and with less in it the middle sinks towards `floor`: never at a fixed height. Reckon from the **real** floor (`ship_goods.bottom(depth)` over her bottom), not from the one that is drawn over the water.
+  - Her draught is a number one chooses; what the cargo leaves of it is ballast water. `figures()`: `own_weight` + `cargo` + `ballast` = `weight`.
 
 ## A boat's hull and house: drawn by lines
 
@@ -225,7 +230,7 @@ A fact not in `asks` is an error, on purpose: every fact more is one more reason
 | `B.value(sp, name)` · `B.listed(sp, "cranes")` | what an automatic one comes to · the entries of a list, to add one or take one out |
 | `B.options(sp, name)` · `B.why_not(sp, name, option)` | what fits beside the rest · the sentence for a grey row, "" = fits |
 | `B.change_said(sp, length=230, …)` | (the new ship, [what gave way, in sentences]); `ValueError` with a sentence when it cannot be |
-| `ship_frame.FRAME.layout(sp)` | worked out: `figures()` (weight, own weight, carries, gm, roll period, freeboard, air draught, free deck), `size()`, `free_deck()`, `floats()`, `puts`, `clashes`, `pieces()` |
+| `ship_frame.FRAME.layout(sp)` | worked out: `figures()` (weight, own weight, carries, cargo, ballast, gm, roll period, freeboard, air draught, free deck), `size()`, `free_deck()`, `floats()`, `puts`, `clashes`, `pieces()` |
 
 `gm` and `roll_period` are a plain check from the hull's own shape and the weights of the parts. It is a picture, not a stability calculation: say so once on a page. Cranes and cargo at one side are levelled with the ballast she can still carry; if she would lean more than 3 degrees even so, she is refused with the number of degrees. Whether she lies level fore and aft is **not** checked. `air_draught` = her highest point over the water.
 What gives way first: `ShipFrame.order`. What was chosen last stays.

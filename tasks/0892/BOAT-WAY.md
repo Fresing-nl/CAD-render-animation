@@ -46,6 +46,11 @@ Looks to use (`looks.py`): `plating walls floor trim lift` = paint on plate with
 - **What does not fit is left out in silence** (the frame): try the shortest and the narrowest boat and check that house, crane and drive are still there (`limits` of length and `slim` set so that they are).
 - **While building, delete the kept parts** (`<Blender's datafiles>/fresing_render/cache/boats/<module>*.npz`), else the pictures show yesterday's boat.
 
+- **Names:** `K.letters(text, h, place)` tries the place that is meant, then a little fore and aft of it, then smaller; a letter without any place is left out and the log says so (`fresing.boats`). `K.patch` draws the bit
+  that finds plate. Neither is ever an error. Look at the longest name (KORVENDAL) on the shortest boat.
+- **Three colours are a boat's own** although the big ships have the same words: write `"lining"`, `"skin"`, `"cloth"` as before, `K.dressed` turns them into `boat_lining` … (`looks.py`); a part that does not pass `dressed` gets the
+  big ships' colour.
+
 ## 5. Pictures and page
 `tools/boat_pictures.py --design … --out … --shots bow,side,stern,above,dusk,dusk_stern,wheelhouse,bowfender,crane,crane_work,deck,aft,dry_bow,dry_stern,grey,grey_house,grey_deck` (own `--cam` for what is not a crew vessel) · `--level near --suffix _near` · `--set '{…}'` for set-ups. Looking: width 900, 14 samples, ~50 s each, two at a time. For the page: 1200, 26 samples, ~2 min.
 Close-ups for a boat of another shape: `OWN` in the tool. Page: copy `tasks/0892_page/make_page.py` + `count_ctv.py`; tick, remark, Copy bar, 390 px. Tests: `tests/test_boat_kit.py` is the pattern (triangles, one size at all levels, floats, closed, set-ups, moves, people).

@@ -120,11 +120,23 @@ def test_a_set_of_lift_points_is_as_before():
     assert GP.target(g, None, {ids[0]: 0, ids[1]: 1}, {}) == (None, GP.full(2))
 
 
-def test_lift_points_and_round_parts_in_one_set_are_refused_in_words():
+def test_in_a_set_of_both_the_face_says_whose_the_click_is():
+    """Task 0656a: the selected node, else a hole goes to the next lift point, any other face to the next sling."""
     g = _mixed()
-    assert GP.refusal(g) == GP.MIXED == "Use lift points or slings round a part in one set, not both – for now"
-    assert GP.target(g, None, {}, {}) == (None, GP.MIXED)
-    assert GP.target(g, GP.round_parts(g)[0], {}, {}) == (None, GP.MIXED)
+    assert GP.refusal(g) == ""
+    [p], [r] = GP.numbered(g), GP.round_parts(g)
+    assert GP.target(g, None, {}, {}, hole=True) == (p, "")
+    assert GP.target(g, None, {}, {}, hole=False) == (r, "")
+    assert GP.target(g, r, {}, {}, hole=True) == (r, "")           # selected wins
+    assert GP.target(g, None, {p: 0}, {}, hole=True) == (r, "")    # its own kind is full: the other
+    assert GP.target(g, None, {}, {r: 0}, hole=False) == (p, "")
+    nid, why = GP.target(g, None, {p: 0}, {r: 0}, hole=True)
+    assert nid is None and why == GP.full_both(1, 1)
+
+
+def test_a_pins_hole_is_no_pipes_bore():
+    assert GP.pin_hole(0.022, 0.016) and GP.pin_hole(0.075, 0.060)
+    assert not GP.pin_hole(0.57, 3.0) and not GP.pin_hole(0.10, 2.0 * GP.PIN_PLATE)
 
 
 def test_round_parts_under_a_spreader_are_allowed():

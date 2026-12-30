@@ -105,6 +105,57 @@ def _no_blender_quick_setup(name: str) -> None:
         print("Fresing Render: the first-start set-up:", exc)
 
 
+_MEND = {"asked": False}
+
+
+def _mend_stopped_update(name: str) -> bool:
+    """Task 0973: an update that was stopped half-way (power cut, Task Manager) may have left an extension that does not
+    start, or none. A note beside its safety copy says so: the update helper – a copy of it lies there too – puts the whole
+    version back while this window is closed, and opens the app again."""
+    import addon_utils
+    import importlib.util
+    import os
+    import sys
+    if _MEND["asked"]:                          # once a session (a project from the command line loads right after this)
+        return False
+    folder = os.path.join(bpy.utils.user_resource("CONFIG"), "fresing_update")
+    helper = os.path.join(folder, "update_helper.py")
+    if (bpy.app.background or name and addon_utils.check(name)[1] or not os.path.isfile(helper)
+            or not os.path.isfile(os.path.join(folder, "backup", "not_put_back.json"))):
+        return False
+    _MEND["asked"] = True
+    spec = importlib.util.spec_from_file_location("fresing_update_helper", helper)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    words = sys.argv[1:sys.argv.index("--")] if "--" in sys.argv else sys.argv[1:]
+    project = bpy.data.filepath or next((os.path.abspath(a) for a in words if a.lower().endswith(".blend")), "")
+    wait = 0.5
+    if mod.busy_helper(os.path.join(folder, "installing.json")) is not None:       # clicked again meanwhile: it waits for
+        print("Fresing Render: its files are being put in place right now; it opens by itself")    # this window to close
+
+        def say(self, _context):
+            self.layout.label(text="Its files are being put in place right now. It opens again by itself.")
+
+        def box():
+            with bpy.context.temp_override(window=bpy.context.window_manager.windows[0]):
+                bpy.context.window_manager.popup_menu(say, title="Fresing Render", icon="INFO")
+        bpy.app.timers.register(box, first_interval=0.5, persistent=True)
+        wait = 5.0
+    elif not mod.start_mend(folder, os.getpid(), "", project, blender=bpy.app.binary_path,
+                            template_dir=os.path.dirname(os.path.abspath(__file__)),
+                            ext_dir=os.path.join(bpy.utils.user_resource("EXTENSIONS"), "user_default", "fresing_render")):
+        print("Fresing Render: a stopped update could not be mended now (see", os.path.join(folder, "update.log") + ")")
+        return False
+    else:
+        print("Fresing Render: closing to put the whole version back after a stopped update; it opens again by itself")
+
+    def close():
+        with bpy.context.temp_override(window=bpy.context.window_manager.windows[0]):
+            bpy.ops.wm.quit_blender()
+    bpy.app.timers.register(close, first_interval=wait, persistent=True)
+    return True
+
+
 @persistent
 def _after_load(_dummy=None):
     # runs once the start-up file is read and the extension system is ready
@@ -114,6 +165,11 @@ def _after_load(_dummy=None):
         name = _enable_fresing_render()
     except Exception as exc:  # never stop Blender from starting
         print("Fresing Render: could not enable the extension:", exc)
+    try:
+        if _mend_stopped_update(name):
+            return
+    except Exception as exc:
+        print("Fresing Render: could not mend a stopped update:", exc)
     _no_blender_quick_setup(name)
     if not bpy.app.background and not bpy.data.filepath:     # a new project: start on the Fresing tab
         tries = {"n": 0}

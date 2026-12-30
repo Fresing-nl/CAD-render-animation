@@ -75,6 +75,7 @@ SCREENS = {"layline": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"
            "maker": ("-screen 0 1920x1080x24", ["-p", "0", "0", "1920", "1080"]),      # task 0619: fits 1080p
            "maker_cranes": ("-screen 0 1920x1080x24", ["-p", "0", "0", "1920", "1080"]),   # task 0623d: the guide's picture
            "maker_terrain": ("-screen 0 1920x1080x24", ["-p", "0", "0", "1920", "1080"]),  # task 0627b
+           "more_rows": ("-screen 0 1920x1300x24", ["-p", "0", "0", "1920", "1300"]),      # task 0856f: a low time line
            "windowareas_small": ("-screen 0 1800x1200x24", ["-p", "0", "0", "1000", "700"])}   # task 0821
 RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 # The whole PC check / tour run by hand (--only pccheck) gets a longer box than --timeout-min; on GitHub they run in
@@ -380,6 +381,11 @@ def main(argv=None) -> int:
                 pass
         if key == "locations":                       # task 0846d: its first check is a new user's folders – what a test
             try:                                     # before it in the job chose (liftingmake: its own folder) goes
+                os.remove(os.path.join(user_res, "config", "fresing_locations.json"))
+            except OSError:
+                pass
+        if key == "locations":                       # task 0873a: a first start too – without the folders another test in
+            try:                                     # the job left ("liftingmake" stores its own temporary library)
                 os.remove(os.path.join(user_res, "config", "fresing_locations.json"))
             except OSError:
                 pass

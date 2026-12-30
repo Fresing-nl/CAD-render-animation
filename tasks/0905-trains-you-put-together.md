@@ -43,24 +43,92 @@ Per kind two or three real ones of different size and age, each number opened (l
 
 # 0905a – The frame
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (p's part 1 is on `main`) · **Starts from:** `main`, with 0883a's frame merged in when it is not on `main` (`claude/gracious-mccarthy-qlbccp`)
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (26 Dec) · **Starts from:** `main`, with 0883a's frame merged in when it is not on `main` (`claude/gracious-mccarthy-qlbccp`)
 **Area:** new `core/vehicles/trains/`, `train_frame.py`, `train_space.py`; **`tasks/0905/TRAIN-API.md` early on `main`**
 
 The way of 0883a and `TRUCK-API.md`: one short text of choices, modules found by name, levels, facts, refusals in words. **A vehicle** = body + bogies or single axles + couplings + things (pantograph, tanks, lamps, load). **A train** = vehicles in an order, each turned either way; articulated ones share a bogie. What fits: coupling heights, gauge of the track, length of a platform, bend too tight, load over the axle load. Loads: containers, trailers (0884), vehicles (0895's slots), the user's own model on a flat or well wagon. Plain shapes of the right size for all families, so e can start.
 
+## Report 0905a (26 Dec 2026)
+
+**What there is.** Any rail vehicle is one short text of choices, and any train a row of such vehicles. There are 83 real sorts at their real length and weight (locomotives, goods wagons, coaches and trainsets, metro, tram, field railway, some American) and 14 ready rows: intercity, double deck, high speed, regional, metro, tram, container wagons in two halves, a twenty-axle heavy wagon, a steam engine with its tender. Everything has a plain shape of the right size. The note for the other tasks: `TRAIN-API.md` (on `main` since 26 Dec).
+
+- **What fits is said in a sentence:** couplings, heights, track gauge, tightest bend, buffers that can lock, axle load, platform length and step, room beside and above the track, a climb too steep for the pull, no wire.
+- **Weights go to every axle**, also through shared bogies, beams and bodies that hang between two others.
+- **Loads:** containers, timber, pipes, plates, coils, machines; other vehicles, trailers with their king pin on the stand, and a model of the user's own.
+- **Nothing to see in the app yet:** no button offers rail vehicles, and a street or yard never draws one by chance.
+
+**Tested.** 265 tests of its own; the vehicle, truck and trailer tests pass. The lengths and weights of 15 whole trains lie within 1 m and 13 % of the real ones in `REF-trains.md`; room in a bend of 150 m within 9 mm of its table. A train of 50 vehicles is worked out within 0.3 s (the test's limit). A second equal wagon makes no new shape in Blender. Pictures of the plain shapes were looked at, none kept.
+
+**An independent tester** (subagent, had not written the code) found 13 faults, among them an error message in place of a sentence, loads standing in one another, and a trailer beside its stand. All are mended with a test each, except the last point below. It also worked out the weights of 700 random vehicles itself: right but for one case, now refused.
+
+**GitHub.** One `[full run]` (51863565986): every test job green but two, which GitHub stopped at their 15 minutes; one hung while fetching the repository, before any test. Both green when run once more. The first push's lane run was cancelled by the full run.
+
+**Model and effort:** Opus · High, right for it.
+
+**Left open**
+- On very low wagons tail boards and lamps stand up to 0.6 m above the wagon and are not counted in its height.
+- Two lists of a ready row put together with `+` count as one unit; the note says to use `join` or `add`.
+- The American well wagon for two containers high is still a flat one (0905b, c). Doors, couplings that open and the pantograph on its wire: 0905f.
+- Shared files touched: one line each in `spec.py`, `assembly.py`, `blender/vehicles.py`, some in `vehicles/__init__.py`. Notes on the modules: `tasks/layout/0905a.md`.
+
 # 0905b – The look, proven on two
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note · **Page** `tasks/0905_page/b/`; stops once after the locomotive for his OK
+**Who:** worker · **Model:** Opus · effort High · **Status:** done 28 Dec 2026 · **Page** `tasks/0905_page/b/`; stops once after the locomotive for his OK
 
 Modern electric or diesel **goods locomotive**, then a **container wagon** with containers. Measured against drawings as 0883b's cabs (outline, windows, steps in depth), bogies with springs, dampers, brakes and pipes; couplings with their chain; roof gear with insulators. `TRAIN-WAY.md` = what c and d work by.
+
+### Report 0905b (26 Dec 2026) – part 1, the locomotive; waits for his OK
+
+**Made:** an electric goods locomotive, four axles, two cabs, on 0905a's frame: cab, machine room with roof, bogies, buffers and screw coupling, pantographs and roof line, boxes and plough. Page: `tasks/0905_page/b/index.html`
+(pictures and tables, `tasks/0905/make_page.py`); the real sizes and where they come from: `tasks/0905/REF-looks.md`; new files: `tasks/layout/0905b.md`. Other electric sorts of the frame already use the same pieces.
+
+- **Measured** (`tests/train_measure.py`): all 26 sizes inside their limits, largest difference 16 mm (height) and 12 mm (over the handrails); 15 steps in depth, each at least as deep as asked. **The maker's drawing was not opened:** its sites are closed to
+  this session and the request to allow them was refused by the service (nothing changed). So doors, windows and boxes were measured in photographs, good to about 50 mm.
+- **Triangles:** 296,800 close by, 56,200 at Normal, 3,200 in traffic. On the 4-core web machine; no graphics card.
+- **Three rounds of comparing;** the last by a helper that did not build it. Its ten largest differences and what became of them:
+  1. pantograph too short and with a lattice arm → arms 1.90 and 2.20 m, one grey tube, the knee over the cab's roof · 2. cab black behind the glass → light walls, blinds half down · 3. daylight between the wheels → gear cases, deeper middle, sand
+  boxes and air duct before the first wheel (some light still shows just over the rail, as on the photo) · 4. two equal dampers like a toy → one thick one against swinging in an arm from the body, one upright on its foot · 5. boxes like kitchen units → four different
+  ones at different depths, one an air pump with pipes and cables · 6. thin buffers with a panel on them → thicker heads, a smear without an edge · 7. all hoses alike → two hang free, two hung up; larger taps; the coupling hung up · 8. roof line ending in the air →
+  joined to both pantographs, steps in height, horns, an aerial · 9. gutter like a zip → a deep gutter with brackets every 37 cm · 10. spotless → less copper-coloured discs, bare plough, pictures with a little dust. **Not done:** faintly wavy side sheets.
+  Its drawing faults (gap at a damper, square corner under the cab, bitten buffer sleeve, cut window corners, number missing at Normal) are mended.
+- **Shared with other vehicles:** a pantograph has a size now (`small` keeps within its place as before, `large` for this locomotive); `materials VERSION` 4.
+- **Tests:** `test_train_looks.py` (new), `test_train_frame.py`, `test_train_note.py`; the vehicle, cab and sheet tests. No full run on GitHub yet – that is after the wagon.
+- **Open:** container wagon with containers, `TRAIN-WAY.md`, full run, queue. 0905b stands on 0883b and 0905a and can only be queued once both are on `main`.
+- **Model · effort:** Opus · High: right.
+
+### Report 0905b (28 Dec 2026) – part 2: his remarks, the choices, the container wagon
+
+**His answer** (`tasks/answers/2026-12-28.md`): "Looks good. Could possibly have a little detail on the side wall … a little logo or so, a Fr decal or something else … Also some configurability, like a number change." **Made:**
+
+- **The side:** a large Fr emblem in the middle, or his own logo (brand kit), a word, nothing; joints between the sheets with a slight wave; three ready looks (covers = the standard, air grilles, plain); number, name and small print behind the cab door.
+- **To choose on the locomotive:** number (typed; counts up along a train, with the right check digit), name, twelve paint schemes with free colours (new: two halves, works), wear, dirt, round or slim lamps, screw coupling, automatic coupler or both, plough, pantographs up or
+  down, boxes on the roof and below. All of them `Field`s: the vehicle window draws them by itself. What does not fit is refused with a sentence.
+- **Typed text is new for every vehicle** (`words.py`, `spec.Text`): written by the material, not drawn in the shape, so forty numbers cost one shape.
+- **The container wagon** (60 ft; also 40, 80, 90 ft): deep frame, bogie with springs and brakes, brake gear, steps and pole, pins under every foot of every container; containers of 20, 30, 40, 45 ft, two heights, ten colours or the wagon's, each with its own number and owner's name.
+- **Measured:** 14 sizes of the wagon, all inside their limits, largest difference 5 mm; the locomotive as in part 1. Triangles close by / Normal / traffic: locomotive 298,600 / 56,300 / 3,200, wagon with two containers 118,000 / 28,000 / 1,200 (4-core web machine, no graphics card).
+- **Compared with photographs by a helper that did not build it** (ten differences on the wagon): 1 frame too shallow → 740 deep with a long bend · 2 bogie a clean box → a frame that hangs in one bend, pipe and clips · 3 too clean → a worn look to choose (dents: no) · 4 bogie in the wagon's
+  red → dark · 5 springs one looks through → tight · 6 daylight below → the deeper frame hides it · 7 pins at even distances → where containers' feet are · 8 thin door seal, flat hinges → thicker, proud · 9 wire-thin step → grating, pole, bars under the buffers · 10 jagged smear on
+  the buffer → an even dark face. Its drawing faults (print behind a rib, black squares at the doors, a handle in the buffer plate) are mended.
+- **Faults our own tests found:** the own logo stopped with an error; equal wagons in a train were written out one by one; pins that held nothing; number and mark half behind a bracket (now they look for a free place on every length of wagon; a test holds it).
+- **Open:** a train of equal wagons has equal containers (mixed ones: 0905c2). Letters on a container break up when seen along its folds, as on real ones. Trains are not in the vehicle window yet (drafts until 0905c, d): in the app one sees only the two new paint schemes, on trucks too.
+- **Runs:** the first full run (52390754225) was red in three tests, all from this task: two lists without the new texts, and a truck's wheel arch 4.5 mm into the turned wheel – a shared search for the front face had been changed for the long train and moved truck parts a little. Mended;
+  all 61 road vehicles compared with `main`: the same shapes to a thousandth of a millimetre. The second full run: 52398676474, green (67 min). Sent back once (29 Dec): 0893a's rows for doors and windows and the typed texts met in `ui_vehicles.py`; both stand
+  now. Third full run 52414855906, green on its third attempt: three jobs had only passed their time limit, no check failed (`tour.make_3` takes about 460 s, recorded 209.5; 0931 records it).
+- **Sent back a second time (29 Dec):** 0883m, 0894b and 0931 had landed in `vehicles.py`, `page.py`, `paint.py`. Settled: a train takes its emblem, word or logo first, every other vehicle the own logo in any paint; the two new
+  schemes have their colours' names on the truck page; the patterns' reach on a wide locomotive goes on in the new `colours_at`. Git could not see one thing: both sides had raised the material's version to the same number for different
+  nodes; it is 7 now, so a project of either side gets the joined material. Fourth full run 52476851023, green (27 min; one job hung in GitHub's own checkout and was run again).
+  **Model · effort:** Opus · High: right; the session became very long.
 
 # 0905c – Locomotives and wagons · 0905d – Passenger trains, metro, trams
 
 **Who:** worker each · **Model:** Opus · effort High · **Status:** wait for his OK on b. Families 1 and 2 (c) and 3 (d) of p, by `TRAIN-WAY.md`; too much for one session: c1 locomotives, c2 wagons, d1 trains, d2 metro and tram. Inside of passenger trains with seats, light and people as far as one sees through the windows (0888e's seats when they are there).
 
+**Lead, 28 Dec – four tasks, c1, c2, d1, d2, all can start:** merge `claude/great-noether-tznltb` first (and its later pushes), queue after 0905b. By `TRAIN-WAY.md`; number, name, paint schemes, own logo and swappable parts on every one (`tasks/answers/2026-12-28.md`, section 0905b: no bare side wall). **c1:** heavy electric with six axles · diesel main line ·
+diesel or battery shunter · two-way loco for a yard · an old one. **c2 waits until 0905b's container wagon is built** (same wagon frame). In the order given; when the session grows long, stop after a finished one and name the rest. Page for his OK, then "WAITING FOR YOU:".
+
 # 0905e – Trains drive on the tracks
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** core: a's note and 0904a's note · in the app: 0904c on `main`
+**Who:** worker · **Model:** Opus · effort High · **Status:** the core is built, full run green (26 Dec; report below) · the part in the app = **0905e2**: 0904c and this core on `main`
 **Area:** new `core/rail_drive.py`, `blender/rail_drive.py`, a step kind in `steps/`, rows in 4 Motion > Drive along a path. By `tasks/0846/CORE-API.md` and `APP-API.md`; the drive's own code changes only by additions
 
 1. **Every bogie stands on the rails by itself:** place, direction, slope and lean from the track at that metre; the body lies on its bogies, wheels turn by their way, the train bends in a curve and over a turnout as the real one does. Forward, backward, through turnouts.
@@ -71,6 +139,39 @@ Modern electric or diesel **goods locomotive**, then a **container wagon** with 
 6. 60 wagons over 5 km: nothing in Python while playing, Build's time measured; wheels at most 3 mm beside the rail.
 
 **Independent tester (yes, a solver). Clip for his OK:** a goods train through a yard's turnouts, close at a bogie, then from above.
+
+## Report 0905e, the core (26 Dec 2026) – the part in the app is still open, it waits for 0904c on `main`
+
+**Made** (no Blender, nothing to see in the app yet): `core/rail_pose.py` (a train's place on the rails), `core/rail_drive.py` (a trip: way,
+turnouts, speeds, sway), `core/rail_hand.py` (by hand). How the part in the app uses them: `tasks/0905/DRIVE-API.md`.
+- Every bogie and wheelset stands on the rails at its own metre; the body lies on its bogies; wheels turn by their way; couplings bend.
+- A trip = train, start, goals. The way, the turnouts' positions and the reversals come by themselves; "another way" at any turnout, both ways of a
+  three-way too. Speeds by track, branch, train and goal; it starts and brakes by its weight and climb; turntables and traversers move by themselves.
+- By hand with the drive tool's keys; left and right set the next turnout ahead. What was driven is kept as a take and played again the same.
+- The user's own model: `rail_drive.own` makes it from the wheels 0847a's finder found.
+
+**Changed in others' files:** `rail_net.py` (0904a), two faults in the way-finder: it could take a longer way than needed, and a train that turned back
+could turn off at a turnout it still stood on. `drive.py`: one property added (`Recorder.states`).
+
+**Measured** (4-core web machine, without Blender): 1 locomotive + 60 wagons over 5 km (a film of 573 s, 14,328 pictures, 61 bodies, 366 bogies and
+wheelsets): the plan 0.09 s, all places 8.6 s. Build's time in Blender is **not measured**, that belongs to the part in the app. Wheels beside the rail
+(limit 3 mm): goods and passenger trains in bends of 150 m and more at most 0.2 mm, a twenty-axle heavy wagon in 80 m 0.4 mm, a tram in 20 m 0.9 mm,
+trams in 18 – 25 m up to 1.5 mm in the tester's runs. In bends the net itself calls too tight (a locomotive in 7 – 19 m) it is 5 – 16 mm.
+
+**Independent tester** (one subagent, did not write the code): 13 faults, all mended, its 85 tests stay (`tests/test_rail_drive_breakers.py`). The worst:
+a hand-driven take jerked with a real, uneven timer; a three-way turnout never offered its right way. After mending: 202 random trips and 66 km by
+hand with an uneven timer, no jump, no turnout moving under a wheel.
+
+**Open:** the whole part in the app (three clicks, the step, Build, the clip for his OK), hoses and gangways, pantograph (0904f), level crossings (0904e).
+Two trains do not see each other. By hand not onto a turntable; a trip cannot begin on one. The sway's strength is a guess until he sees it.
+
+**Runs:** two full runs. The first stopped for a reason outside this task: `tests/test_parts_kinds.py` takes 356 s and was recorded as 44.5 s, so its job ran
+into the 15 minutes (as 0903a found); the real time is recorded here too. The second is green (51877321950, 184 jobs).
+
+**Lands after 0883a, 0905a and 0904a:** this branch stands on theirs, and the train refuses a branch without a version while 0883a's text in `changes/` is
+still there. Then: merge `main`, wait for green, `merge_train.py --queue --task 0905e --no-version`.
+
+**Model · effort:** Opus · High, right for this.
 
 # 0905f – Couple, shunt, load · 0905g – Random and the page
 

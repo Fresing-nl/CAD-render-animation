@@ -10,6 +10,7 @@ Three levels: ``close()`` (≤ 200,000 triangles a boat), Normal ("near", ≤ 80
 """
 from __future__ import annotations
 
+import logging
 import math
 from dataclasses import dataclass, field
 
@@ -747,25 +748,49 @@ def patch(place, outline, mat, off=.004, name="MARKING", cell=.30):
     return _laid(place, m3.CrossSection([ccw(E(outline, float))]), mat, off, name, cell)
 
 
-def _laid(place, cs, mat, off, name, cell):
+def _laid(place, cs, mat, off, name, cell, whole=False):
+    """What of the flat shape finds a place: where ``place`` gives none (beside the hull, over its edge) or jumps to a surface behind it, nothing is
+    drawn. ``whole``: None as soon as a bit of it has no place."""
     M = cs.extrude(.01)
     M = M.refine_to_length(cell) if not light() else M
     me = M.to_mesh64()
     V, T = np.asarray(me.vert_properties)[:, :3], np.asarray(me.tri_verts, int)
     T = T[(V[T][:, :, 2] > .009).all(1)]
     u, inv = np.unique(T, return_inverse=True)
-    got = [place(*q) for q in V[u][:, :2]]
-    P, N = E([g[0] for g in got], float), E([g[1] for g in got], float)
+    flat = V[u][:, :2]
+    got = [place(*q) for q in flat]
+    there = np.array([g is not None for g in got])
+    P, N = E([g[0] if g else (0, 0, 0) for g in got], float), E([g[1] if g else (0, 0, 1) for g in got], float)
     T = inv.reshape(-1, 3)
+    long = lambda A: np.linalg.norm(A[T] - A[T[:, (1, 2, 0)]], axis=2)                             # noqa: E731
+    keep = there[T].all(1) & (long(P) < 4 * long(flat) + .10).all(1)
+    if not keep.all():
+        if whole or not keep.any():
+            return None if whole else []
+        T = T[keep]
+        u, inv = np.unique(T, return_inverse=True)
+        P, N, T = P[u], N[u], inv.reshape(-1, 3)
     f = np.einsum("ij,ij->i", np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), N[T[:, 0]]) < 0
     T[f] = T[f][:, ::-1]
     return [Part(name, mat, P + N * off, T, N)]
 
 
 def letters(text, h, place, mat="mark", name="NAME", bold=.15, off=.004):
-    """A painted text of whole letters with round joints (``fit.letters`` lays loose strokes over one another: seen at 0.4 m high)."""
+    """A painted text of whole letters with round joints (``fit.letters`` lays loose strokes over one another: seen at 0.4 m high). A text that does
+    not fit where it is meant (a long name on a short bow) is moved along a little, then made smaller; a letter that finds no place even then is
+    left out and the log says so. Never an error."""
     if light():
         return []
+    for k in (1.0, .85, .7, .55, .4):
+        for along in (0.0, .8, -.8, 1.6, -1.6, 2.4, -2.4):
+            got = _text(text, h * k, (lambda s, t, d=along * h: place(s + d, t)) if along else place, mat, name, bold, off, True)
+            if got is not None:
+                return got
+    logging.getLogger("fresing.boats").warning("%s: not every letter of '%s' has a place here; the others are painted without them", name.capitalize(), text)
+    return _text(text, h * .4, place, mat, name, bold, off, False)
+
+
+def _text(text, h, place, mat, name, bold, off, whole):
     from ..ship_hull import _STROKES
     out, x = [], 0.0
     n = by(12, 8, 6)
@@ -787,7 +812,15 @@ def letters(text, h, place, mat="mark", name="NAME", bold=.15, off=.004):
         out.append((cs, x - x0))
         x += x1 - x0 + h * .13
     half = (x - h * .13) / 2
-    return [q for cs, dx in out for q in _laid(place, cs.translate((dx - half, 0)), mat, off, name, .30)]
+    parts = []
+    for cs, dx in out:
+        got = _laid(place, cs.translate((dx - half, 0)), mat, off, name, .30, True)
+        if got is None:
+            if whole:
+                return None
+            continue
+        parts += got
+    return parts
 
 
 def hazard(place, w, h, stripe=.14, a="signal", b="black"):
@@ -1281,9 +1314,14 @@ def blocky(parts, *names):
 DRESS = {"hull": "plating", "house": "walls", "deck": "floor"}
 
 
+#: colours of a boat's own under names the big ships have for theirs (``looks.FLAT``)
+OWN = {"lining": "boat_lining", "skin": "boat_skin", "cloth": "boat_cloth"}
+
+
 def dressed(parts):
     """The large painted surfaces in the paints that show their plates (``blender/boats.py``)."""
     for p in parts:
+        p.mat = OWN.get(p.mat, p.mat)
         if p.name.startswith(("HULL", "HOUSE", "BULWARK", "PLATFORM", "ROOF")):
             p.mat = DRESS.get(p.mat, p.mat)
     return parts

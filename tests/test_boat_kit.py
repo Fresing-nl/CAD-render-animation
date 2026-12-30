@@ -7,7 +7,7 @@ import pytest
 import bpy  # noqa: F401   (first: the vehicles' kit takes mathutils from it)
 
 from fresing_render.core import boats as C
-from fresing_render.core.boats import bake, boat_crew
+from fresing_render.core.boats import bake, boat_crew, looks
 from fresing_render.core.boats import boat_kit as K
 from fresing_render.core.hull_read import Hull
 
@@ -150,3 +150,38 @@ def test_the_name_is_painted_in_whole_letters():
     assert len(got) == 2
     a, b = (p.V[:, 0] for p in got)
     assert a.max() < b.min() and math.isclose((a.min() + b.max()) / 2, 0, abs_tol=.01)
+
+
+def _short_bow(s, t):
+    """A side that ends after 1.5 m, as a stem does."""
+    return ((-s, 1.0, t), (0.0, 1.0, 0.0)) if -4 < s < 1.5 and -.5 < t < 1.2 else None
+
+
+def test_a_letter_beside_the_hull_is_no_error():
+    """0976/d: the name of a fire boat ran over her stem and nothing of her could be drawn (TypeError)."""
+    got = K.letters("KORVENDAL", .62, _short_bow)
+    size = lambda parts: np.ptp(np.concatenate([p.V for p in parts]), 0)                          # noqa: E731
+    assert len(got) == 9 and .5 < size(got)[2] < .75, "moved along: all her letters, as high as meant"
+    tight = lambda s, t: _short_bow(s, t) if s > -1.5 else None                                    # noqa: E731
+    got = K.letters("KORVENDAL", .62, tight)
+    assert len(got) == 9 and size(got)[0] < 3.0, "smaller where moving does not help"
+
+
+def test_a_letter_without_any_place_is_left_out_and_said(caplog):
+    got = K.letters("KORVENDAL", .62, lambda s, t: _short_bow(s, t) if abs(s) < .45 else None)
+    assert 1 <= len(got) < 9 and "KORVENDAL" in caplog.text
+    assert K.letters("KORVENDAL", .62, lambda s, t: None) == [] and K.patch(lambda s, t: None, [(-1, -1), (1, -1), (1, 1), (-1, 1)], "signal") == []
+
+
+def test_a_letter_is_never_torn_to_what_lies_behind():
+    step = lambda s, t: ((-s, 1.0 if s < .8 else -3.0, t), (0.0, 1.0, 0.0))                       # noqa: E731
+    for p in K.letters("KORVENDAL", .3, step):
+        assert np.ptp(p.V[:, 1]) < .1
+
+
+def test_a_boats_own_colours_are_not_the_big_ships():
+    """Both have a lining, a skin and a cloth; the same word must not give the other's colour."""
+    for design in ("ctv_long_foredeck_2", "work_boat_2"):
+        m = bake.model(C.new("small" if design == "work_boat_2" else "ctv", design=design), "close")
+        assert not {p.mat for p in m.parts} & {"lining", "skin", "cloth"}
+    assert len(set(looks.KEYS)) == len(looks.KEYS)

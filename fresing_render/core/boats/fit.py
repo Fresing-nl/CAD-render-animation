@@ -317,7 +317,11 @@ def _box_beam(name, mat, a, b, w0, h0, w1, h1, node="body"):
     def sec(w, h):
         return E([(-w / 2, h / 2), (-w / 2, -h * .2), (-w * .26, -h / 2), (w * .26, -h / 2), (w / 2, -h * .2), (w / 2, h / 2)])
     a, b = E(a, float), E(b, float)
-    V = np.concatenate([np.column_stack([np.full(6, p[0]), s[:, 0] + p[1], s[:, 1] + p[2]]) for p, s in ((a, sec(w0, h0)), (b, sec(w1, h1)))])
+    along = (b - a) / np.linalg.norm(b - a)
+    width = np.cross([0, 0, 1], along) if abs(along[2]) < .999 else np.cross(along, [1, 0, 0])
+    width /= np.linalg.norm(width)
+    height = np.cross(along, width)
+    V = np.concatenate([p + s @ np.stack([width, height]) for p, s in ((a, sec(w0, h0)), (b, sec(w1, h1)))])
     i = np.arange(6)
     j = (i + 1) % 6
     T = np.concatenate([np.stack([i, j, 6 + j], 1), np.stack([i, 6 + j, 6 + i], 1), [(0, 2, 1), (0, 3, 2), (0, 5, 3), (5, 4, 3)], [(6, 7, 8), (6, 8, 9), (6, 9, 11), (11, 9, 10)]])
@@ -582,8 +586,10 @@ def strokes(text, h):
     from ..ship_hull import _STROKES
     out, x = [], 0.0
     for ch in text:
-        for s in _STROKES.get(ch, "").split(","):
-            P = [(x + int(a[0]) / 10 * h, int(a[1]) / 9 * h) for a in s.split()]
+        g = _STROKES.get(ch, "")
+        thin = ch in "I'." and min((int(a[0]) for q in g.split(",") for a in q.split()), default=0) - .6        # a narrow letter stands in the middle of its room, not in the next one's
+        for s in g.split(","):
+            P = [(x + (int(a[0]) - thin) / 10 * h, int(a[1]) / 9 * h) for a in s.split()]
             if len(P) > 1:
                 out.append(P)
         x += h * (.42 if ch in "I'.-1" else .55 if ch == " " else .86)

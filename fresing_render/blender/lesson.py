@@ -1404,7 +1404,7 @@ def new_project(lesson_id: str):
     from . import tour
     ts = tour.SETS[set_of(lesson_id)]
     stop()
-    scene = tour._fresh(ts.models, os.path.join(lessons_folder(), "Renders"))
+    scene = tour._fresh(ts.models, os.path.join(lessons_folder(), "Renders"), ts.quality)
     les = LESSONS.get(lesson_id)
     if les is not None and les.arrange is not None:
         les.arrange(scene)

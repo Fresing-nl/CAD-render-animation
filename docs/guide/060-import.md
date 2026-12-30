@@ -363,7 +363,8 @@ the right of the file window choose:
   model**. Below it you read how many shown parts go in. Nothing selected: the whole model is picked for you.
 - **Units**: mm or m. STL starts in mm, OBJ and glTF in m (glTF always counts in metres; other programs expect that).
 - **One file per part** (STL only): a folder named after the file, with one STL per part (`BASE.stl`, `BOLT.stl`,
-  `BOLT 2.stl` …).
+  `BOLT 2.stl` …). Each export gets a new folder. If `parts` exists, look for `parts 2`, then `parts 3` and so on.
+  The message names the folder to send, even for one part. Earlier folders keep their files.
 
 Only what the view shows goes in: hidden and left-out parts stay out, fasteners and welds go along as they show,
 hoses, cables and tracks as they are drawn, every part where it stands at the frame shown. Stickers stay out. The
@@ -376,9 +377,9 @@ On a big model the status bar shows how far it is; **Esc** stops it. In the Clie
 
 **File > Model for 3D printing…** turns the machine in your project into a scale model for a 3D printer. The model
 **moves like the machine**: every joint you made in [4 Motion](#motion) works in the print, with the joint's limits as
-its stops – track sets tilt, a digging boom goes up and down, a crane slews, lifts and bends, a hook hangs on a thread.
+its stops – a crane slews, its boom goes up and bends, a hook hangs on a thread, a track set tilts.
 
-<img src="img/print_machine.png" alt="The invented test machine as a printed model on its ground plate">
+<img src="img/print_machine.png" alt="A plain crawler crane as a printed model on its base plate">
 
 You get files for your slicer (Bambu Studio, PrusaSlicer …), one file per piece for a print service, and a **picture
 sheet** (PDF) with every piece, every joint, what to buy and how it goes together.
@@ -390,18 +391,32 @@ sheet** (PDF) with every piece, every joint, what to buy and how it goes togethe
 2. Put the machine in the pose you want to see in the window. Joints you switch off are printed in this pose.
 3. Click **File > Model for 3D printing…**. A window opens.
 4. **How big**: pick a scale (**1 : 50** … **1 : 200** or **Own**), or **By length** and type the longest side in mm. The
-   line below says both: "1 : 100 = 325 × 84 × 84 mm".
+   line below says both: "1 : 100 = 180 × 59 × 54 mm".
 5. Pick your **Printer**. The Bambu Lab H2S is ready; pick **Own numbers** to type another printer's build space.
 6. **What moves**: every joint has a tick. Leave **The app picks** as it is, or choose how a joint is made (below).
-7. Read **At this size** at the bottom: what gets thicker, what falls away, and which joint is too small – with the
-   scale at which it would work. Nothing has been made yet: change the size and read again.
-8. Press **Make**. The status bar shows how far it is; **Esc** stops it. You can keep working meanwhile.
+7. Read **At this size** at the bottom: which joint is too small – with the scale at which it would work –, which joints
+   are printed stiff, what is left out and what gets thicker. A part that is there more than once counts copy by copy:
+   "2 × PAD" means that two of them are too small. Nothing has been made yet: change the size and read again.
+8. Read **Goes into**, the line above it: the folder, and what happens to a model that is there already (below).
+9. Press **Make**. The status bar shows how far it is; **Esc** stops it. You can keep working meanwhile.
 
 <img class="panel" src="img/print_model.png" alt="The window Model for 3D printing">
 
 When it is done a second window lists the joints that work, what to buy and what was changed. **Open the picture sheet**
 shows the PDF, **Show in folder** the files: `… plate 1.3mf` (all pieces of one bed, laid out, with their names and
 colours), the folder `STL` (one file per piece) and `Gap test - print this first.3mf`.
+
+**Making it again.** The files go to a folder with the model's name. A new model takes the place of the last one only when
+all its files are written and checked. When you stop it, or the disk is full, the last one is still there, whole.
+
+- **Another scale** replaces the last one too; the window says so before you start. Type another **Name** to keep both.
+- **Another project** with the same name gets a folder of its own, "… (2)".
+- **A file of the last one is open** in your slicer: Windows may keep that folder as it is. The new model then goes into
+  "… (2)", and the app says so. The same happens when a file of the new one did not pass its check.
+- **Your own files** in that folder, such as a project of your slicer, stay: the app takes away only files it wrote itself.
+  When you saved over one of the app's files, yours stays too, with "(yours)" behind its name.
+- **A folder from an older version of the app** stays as it is, and the new model goes into "… (2)": the app cannot tell
+  there which files are yours.
 
 <a id="print-gap"></a>
 #### First print the gap test: which gap your printer needs
@@ -414,14 +429,14 @@ an hour.
 2. The **smallest gap that turns freely** is yours.
 3. In the window tick **Own gap**, type it, and press **Make** again.
 
-Then print one track set with its pivot, and the crane. When those move well, print the big pieces.
+Then print one small piece with its joint, such as a boom on its foot. When that moves well, print the big pieces.
 
 <a id="print-joints"></a>
 #### How the joints are made
 
 | In the list | What you get | For |
 | --- | --- | --- |
-| **Hinge** | a tongue between two cheeks, a pin through all three; it stays where you put it | booms, arms, cable guides |
+| **Hinge** | a tongue between two cheeks, a pin through all three; it stays where you put it | booms, arms |
 | **Loose pivot** | the same, but it swings freely and leans a little sideways | track sets that must lie flat on the ground |
 | **Turntable** | a round seat with a screw through its middle | a crane that slews |
 | **Slide** | a tongue in a slot with a stop at each end | telescopic parts |
@@ -442,7 +457,11 @@ the scale at which it works. A joint without **Limits** is made for 45° each wa
 
 Every joint is checked in numbers over its whole range with the finished pieces: the sheet shows the smallest room on its
 way. What is **not** in the print: joints that follow another joint and motors are off until you tick them; cylinders,
-hoses and cables between two parts that move against each other are left out, because a print cannot make them follow.
+hoses and cables between two parts that move against each other are left out, because a print cannot make them follow. That
+goes for a cable that runs through a moving guide as well. One that is drawn as a sub-assembly, such as a tube with its
+cap and gland, is left out with all its parts. The window names each of them before you press Make, and so do the list and
+the sheet afterwards. A joint whose parts are all
+hidden is not in the print and not on the sheet.
 
 <a id="print-pieces"></a>
 #### Pieces, thin parts and what falls away
@@ -463,8 +482,8 @@ hoses and cables between two parts that move against each other are left out, be
 #### Base plate and ground
 
 Tick **Base plate** for a plate with the model's name, the scale and your **Logo** (a PNG or JPG), raised or sunk.
-**Ground with a trench** makes the plate into ground: uneven under the track sets on one side, so you see them tilt, with a
-trench where a boom goes below the tracks. **Trench at most** keeps the plate low; a boom that goes deeper then stops on
+**Ground with a trench** makes the plate into ground: uneven on one side when the machine has track sets that tilt, with a
+trench where an arm goes below the ground. **Trench at most** keeps the plate low; a boom that goes deeper then stops on
 the trench's bottom.
 
 The app works out whether the model stands by itself in every pose of the crane. When it does not, the sheet says how many

@@ -122,6 +122,9 @@ class FRESING_PT_gear_words(bpy.types.Panel):
         if not probs and GN.STATE.get("summary"):
             text, icon, alert = GN.summary_now()
             _wrap(layout, context, text, icon=icon, alert=alert)
+            from . import lifting_sea
+            if lifting_sea.on(context.scene):               # task 0833d
+                _wrap(layout, context, lifting_sea.said(context.scene), icon="INFO")
         ids = GP.numbered(g)
         have = GW.taken(ld)
         row = layout.row()
@@ -182,7 +185,7 @@ def draw_unit(layout, context, ld, g, nid) -> None:
     r = box.row()
     r.enabled = not GN.lock_on()
     r.operator("fresing.gear_unit_numbers", text="Type own numbers…", icon="GREASEPENCIL").node = nid
-    hint(box, context, "Only a heavy link on land: how much it softens is not checked")
+    hint(box, context, "Counted as a heavy link: how the load moves under it is not checked")
 
 
 def draw_sling(layout, context, ld, g, nid) -> None:

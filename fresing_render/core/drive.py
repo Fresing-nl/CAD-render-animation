@@ -304,6 +304,11 @@ class Recorder:
         row = self._rows[k]
         return self.state, Controls(*row[COL["go"]:COL["spin"] + 1])
 
+    @property
+    def states(self) -> tuple:
+        """The state at every row (a train's take is made from these: ``rail_hand.take``)."""
+        return tuple(self._states)
+
     def array(self) -> np.ndarray:
         """The samples, rounded to what a project stores (``pack``): what is played is what was saved."""
         return packed(np.array(self._rows, float))
