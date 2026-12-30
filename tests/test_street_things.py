@@ -19,6 +19,9 @@ STREET += "bollard guard_rail guard tree_grate drain gully manhole lowered_kerb"
 STREET += "barrier cone work_lamp road_plate sandbag site_hut".split()
 
 
+STREET += "cycle_stand cycle_rack street_scooter bicycle".split()
+
+
 def test_street_list():
     assert set(STREET) == {i for i, t in G.things().items() if ".street_things." in t.draw.__module__}
 
