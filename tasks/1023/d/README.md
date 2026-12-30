@@ -115,3 +115,14 @@ Used Blender 5.2 as a Python module on four logical CPUs. Placed the AT-40 at (2
 | Hoist only | 5.53 ms | 5.61 ms |
 
 The two overall medians for combined movement were within 0.04 ms. Individual batches varied by several milliseconds. The median of the paired differences was +0.17 ms combined and +0.43 ms for hoist alone. The extra calculation still consumes CPU time. These measurements do not establish that every move is as fast as before.
+
+A repeat after restoring the original hook sizes measured 2.96 → 3.22 ms combined and 2.77 → 2.88 ms hoist only. The median paired increase was 0.16 ms for each.
+
+A separate comparison used the whole of 1023a and the finished 1023d code, with their own AT-40 files. Two Blender processes took turns on the same four CPUs, before / after / after / before six times. Both used the same grid and movement sequence, with five warm-up moves and 80 timed moves per batch.
+
+| Median time per move | 1023a | 1023d | Median of paired changes |
+| --- | ---: | ---: | ---: |
+| Combined | 3.03 ms | 3.11 ms | +0.11 ms |
+| Hoist only | 2.74 ms | 2.92 ms | +0.12 ms |
+
+The live tangent calculation adds a small measurable cost. The strict target of no extra time was missed.
