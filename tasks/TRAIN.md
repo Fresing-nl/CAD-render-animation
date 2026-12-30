@@ -35,7 +35,7 @@ task 0994a · task/0994ab-notice · d410ce883f7eafb4cbc35edb994c722ffa8d1362 · 
 
 ## On the train
 
-train 0.2.729 · train/0.2.729 · 5f8bbaf67ae97ae75f859fdb79190c1c5ca9aaee · tasks 0971, 0985, 0629e, 0893d, 0925, 0905d1 · started 30 Dec 01:30
+train 0.2.729 · train/0.2.729 · 5f8bbaf67ae97ae75f859fdb79190c1c5ca9aaee · tasks 0971, 0985, 0629e, 0893d, 0925, 0905d1 · started 30 Dec 01:30 · re-runs 1
 task 0971 · task/0971-film-stamp-the-rest · 4b97b7dc83ce1f72bb02babd247b760291e8127c · run 52588228681 · queued 29 Dec 22:07
 task 0985 · task/0985-joints-say-it · f354deb690d633df67fad1a4ea230fd6086fca3d · run 52598290853 · queued 29 Dec 22:08
 task 0629e · claude/zealous-lovelace-6tem3w · f5028b93297521f0a1ddee117383c07aae42161b · run 52601869098 · queued 29 Dec 22:09
