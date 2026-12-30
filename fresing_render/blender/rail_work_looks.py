@@ -98,7 +98,7 @@ def _steel(b):
     paint = b.col(b.times(b.up(), age, 0.55), paint, (0.075, 0.066, 0.054))                        # dust on what faces up
     edge = b.new("ShaderNodeNewGeometry").outputs["Pointiness"]
     worn = b.math("ADD", b.math("MULTIPLY", n3, 0.55), b.math("MULTIPLY", n2, 0.55))
-    k = b.ramp(b.math("ADD", worn, b.math("MULTIPLY_ADD", rusty, 0.60, b.math("MULTIPLY", b.math("SUBTRACT", edge, 0.5), 1.2))), 0.88, 0.93)
+    k = b.ramp(b.math("ADD", worn, b.math("MULTIPLY_ADD", rusty, 0.60, b.math("MULTIPLY", b.math("MINIMUM", b.math("SUBTRACT", edge, 0.5), 0.07), 1.2))), 0.88, 0.93)
     streak = b.noise(_vec(b, b.math("MULTIPLY", x, 6.0), b.math("MULTIPLY", b.xyz(p)[2], 0.5)), 1.0, 4.0)
     run = b.times(b.ramp(streak, 0.56, 0.72), b.ramp(rusty, 0.0, 0.5), b.math("EXPONENT", b.math("MULTIPLY", low, -1.3)), 0.6)
     rust = b.col(b.ramp(n1, 0.28, 0.72), (0.048, 0.024, 0.015), (0.175, 0.080, 0.036))

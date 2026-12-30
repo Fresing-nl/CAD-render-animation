@@ -53,10 +53,10 @@ def ground(scene):
     return lambda x, y: np.asarray(t.height(np.asarray(x, float), np.asarray(y, float)), float)
 
 
-def things(scene, s) -> list:
-    """What a bridge passes over: roads, water, other tracks."""
+def things(scene, s, w=None) -> list:
+    """What a bridge passes over: roads, water, other tracks (those of ``w``, else the scene's)."""
     from . import rails
-    out = RW.tracks_under(rails.worked(scene), s)
+    out = RW.tracks_under(w if w is not None else rails.worked(scene), s)
     t = MT.current(scene)
     if t is None:
         return out
@@ -103,11 +103,11 @@ def water(t, X, Y):
     return wet, z
 
 
-def busy(scene, tid: str):
+def busy(scene, tid: str, w=None):
     """``busy(x, y)`` for ``rail_works.extent``: water, a road, another track of the net at another height."""
     from . import rails
     t = MT.current(scene)
-    w = rails.worked(scene)
+    w = w if w is not None else rails.worked(scene)
 
     def at(x, y):
         x, y = np.asarray(x, float), np.asarray(y, float)
@@ -153,7 +153,7 @@ def _look_values(scene, s) -> dict:
         age = AGES[rails.look(scene, s.track.id).age]
     except (KeyError, AttributeError):
         age = 0.55
-    paint = WL.PAINTS.get(s.look, WL.PAINTS["green"])
+    paint = WL.PAINTS.get(s.look, WL.PAINTS["yellow" if s.kind.group in ("hall", "port") else "green"])
     if s.kind.id == "stands":
         age = min(age, 0.4)
     if s.look == "new":
@@ -245,8 +245,47 @@ def update(scene, coll, new: bool = True, force: bool = False) -> int:
                 ob[k] = v
     if new and have:
         MT._remove_objects(list(have.values()))
+    if new:
+        floors(scene, [s for s in rows if s.kind.id == "pit"])
     TIMES["update"] = time.perf_counter() - t0
     return n
+
+
+HOLE = "FR Rail pit"             # + the pit's number: a floor's modifier
+
+
+def floors(scene, pits) -> int:
+    """The floors a pit lies in (a hall's, the studio's, the surroundings') lose what lies over it; how many are cut. A floor of the user's own model stays
+    whole: the pit's page says so."""
+    from . import soil_draw as SD
+    want = {}
+    if pits:
+        from mathutils import Matrix, Vector
+        from ..core.rail_hall_shapes import pit_box
+        obs = [ob for ob in SD._floors(scene) if not SD._is_stones(ob)]
+        for n, s in enumerate(pits):
+            p, d, long_, half, deep = pit_box(s)
+            box = Matrix.LocRotScale(Vector(p) - Vector((0, 0, 0.5 * deep - 0.3)), Matrix(((d[0], -d[1], 0), (d[1], d[0], 0), (0, 0, 1))),
+                                     Vector((2 * long_, 2 * half, deep + 0.6)))
+            c = np.array([tuple(box @ Vector(v)) for v in ((x, y, z) for x in (-.5, .5) for y in (-.5, .5) for z in (-.5, .5))])
+            for ob in obs:
+                M = SD._stands(ob)
+                b = np.array([tuple(q) for q in ob.bound_box]) @ M[:3, :3].T + M[:3, 3]
+                if (b.min(0) < c.max(0)).all() and (b.max(0) > c.min(0)).all():
+                    want[ob.name, f"{HOLE} {n + 1}"] = (ob, Matrix(M.tolist()).inverted_safe() @ box)
+    obs = {k[0]: v[0] for k, v in want.items()}
+    obs.update({ob.name: ob for ob in SD._floors(scene) if any(m.name.startswith(HOLE) for m in ob.modifiers)})
+    for ob in obs.values():
+        for m in [m for m in ob.modifiers if m.name.startswith(HOLE) and (ob.name, m.name) not in want]:
+            ob.modifiers.remove(m)
+    for (_ob, name), (ob, own) in want.items():
+        at, turn, big = own.decompose()
+        m = ob.modifiers.get(name)
+        if m is None:
+            m = ob.modifiers.new(name, "NODES")
+            m.show_expanded = False
+        SD.give(m, SD.cut_group(), {"Middle": tuple(at), "Size": tuple(big), "Turn": tuple(turn.to_euler())})
+    return len(obs)
 
 
 def emptied(coll) -> None:

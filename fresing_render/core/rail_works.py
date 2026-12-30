@@ -290,6 +290,8 @@ def bare(w: N.Worked) -> dict:
         if s.deck == "timber":
             for i, a, b, _y in s.lanes:
                 out.setdefault(i, []).append((a + rest(s.step) - 0.22, b - rest(s.step) + 0.22))
+        elif s.kind.id == "pit":                           # the rails stand on its walls
+            out.setdefault(s.track.id, []).append((s.a, s.b))
     return out
 
 
@@ -363,7 +365,7 @@ def crossed(site: Site, things) -> list:
         u = np.mod(m - site.a, site.track.length) if site.track.closed else m - site.a
         left, right = site.edges(np.where(np.isfinite(past), u, 0.0))
         on = (past <= 0.0) & (u >= 0.0) & (u <= site.length) & (o <= left + site.beside) & (o >= right - site.beside)
-        on &= q.z < site.height(np.where(np.isfinite(past), u, 0.0)) - 1.0
+        on &= q.z < site.height(np.where(np.isfinite(past), u, 0.0)) + (-1.0 if q.what == "track" else 1.0)
         if on.any():
             u_, z_ = u[on], q.z[on]
             order = np.argsort(u_)
@@ -408,6 +410,7 @@ def headroom(site: Site, things) -> tuple:
 # a new one
 
 BRIDGE_HIGH = 3.0                # m of dam from which a bridge stands in its place
+MOST = {"bridge": 250.0, "tunnel": 1500.0, "bank": 200.0}
 USUAL = {"bridge": 30.0, "tunnel": 60.0, "bank": 50.0, "hall": 25.0, "port": 80.0}
 
 
@@ -425,15 +428,21 @@ def extent(w: N.Worked, kind: str, tid: str, m: float, ground=None, busy=None) -
     p, _d, _k = t.line.at(q)
     z, f = level(t, q), RB.section(t).down
     want = np.zeros(len(s), bool)
-    join, more = 12.0, 0.0
+    join = 12.0
     if ground is not None:
         g = np.asarray(ground(p[:, 0], p[:, 1]), float)
         if k.group == "bridge":
             want = z - f - g > BRIDGE_HIGH
             if busy is not None:
-                b = np.asarray(busy(p[:, 0], p[:, 1]), bool) & (z - g > 1.0)
-                want |= b
-                more = 4.0 if b.any() else 0.0
+                i = np.nonzero(np.asarray(busy(p[:, 0], p[:, 1]), bool))[0]
+                parts = np.split(i, np.nonzero(np.diff(s[i]) > 15.0)[0] + 1) if len(i) else []
+                near = [r for r in parts if s[r[0]] - 20.0 <= m <= s[r[-1]] + 20.0]
+                if near:                                   # over what lies there, with room for the slopes at both ends
+                    r = min(near, key=lambda r: abs(0.5 * (s[r[0]] + s[r[-1]]) - m))
+                    pad = [2.0 + SLOPE * max(float(z[j] - f - g[j]) - 1.2, 0.0) for j in (r[0], r[-1])]
+                    a, b = float(s[r[0]]) - pad[0], float(s[r[-1]]) + pad[1]
+                    more = 0.5 * max(k.least - (b - a), 0.0)
+                    return _inside(t, a - more, b + more)
         elif k.group == "tunnel":
             c = z + Site(w, N.Work("?", kind, tid, max(0.0, m - 1.0), m + 1.0)).crown
             want = g > c + 0.4 + COVER
@@ -446,11 +455,18 @@ def extent(w: N.Worked, kind: str, tid: str, m: float, ground=None, busy=None) -
         parts = np.split(i, np.nonzero(np.diff(s[i]) > join)[0] + 1)
         near = min(parts, key=lambda r: max(s[r[0]] - m, m - s[r[-1]], 0.0))
         far = max(s[near[0]] - m, m - s[near[-1]], 0.0)
-        a, b = float(s[near[0]]) - more, float(s[near[-1]]) + more
+        a, b = float(s[near[0]]), float(s[near[-1]])
         if far <= (150.0 if k.group == "tunnel" else 10.0) and b - a >= k.least:
+            most = MOST[k.group]
+            if b - a > most:                               # (one click makes no work of a kilometre: its ends are dragged on)
+                a = min(max(m - 0.5 * most, a), b - most)
+                b = a + most
             return _inside(t, a, b)
     if k.group == "tunnel":
-        raise RailError("A tunnel needs a hill over the track: nowhere near here is the ground high enough. Raise a hill over the track, or lay the track lower")
+        near = np.abs(s - m) <= 150.0
+        over = float((g - z)[near].max()) if ground is not None and near.any() else 0.0
+        need = float((c - z).max()) + 0.4 + COVER if ground is not None else 8.0
+        raise RailError(f"A tunnel needs a hill of {need:.0f} m over the rails. The most near here is {max(over, 0.0):.0f} m: raise a hill over the track, or lay the track lower")
     half = 0.5 * max(k.least, USUAL[k.group] if k.id != "truss" else k.span)
     a, b = m - half, m + half
     if not round_:
@@ -466,13 +482,19 @@ def _inside(t, a, b) -> tuple:
     return round(a, 2), round(min(b, a + t.length) if t.closed else b, 2)
 
 
-def clear(net: N.Net, work: N.Work) -> None:
+def standing(w: N.Worked, tid: str, but: str = "") -> list:
+    """[(work, from, to)] the bridges and tunnels the track ``tid`` runs over or through, its own and those of the tracks beside it."""
+    return [(s.work, a, b) for s in sites(w) if s.opens and s.id != but for i, a, b, _y in s.lanes if i == tid]
+
+
+def clear(w: N.Worked, work: N.Work) -> None:
     """Refuses, in words, a bridge or tunnel where another one of them stands."""
     if work.kind not in WK.OPEN:
         return
-    for k in net.works:
-        if k.id != work.id and k.on == work.on and k.kind in WK.OPEN and k.a < work.b - 0.05 and k.b > work.a + 0.05:
-            raise RailError(f"{k.name or 'Another one'} stands there already, from {k.a:.0f} to {k.b:.0f} m")
+    for i, a, b, _y in Site(w, work).lanes:
+        for k, c, d in standing(w, i, work.id):
+            if c < b - 0.3 and d > a + 0.3:
+                raise RailError(f"{k.name or 'Another one'} stands there already")
 
 
 def carry(old: N.Worked, net: N.Net) -> N.Net:

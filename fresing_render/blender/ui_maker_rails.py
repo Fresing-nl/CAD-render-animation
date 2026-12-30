@@ -12,6 +12,7 @@ import textwrap
 import bpy
 
 from ..core import rail_draw as D
+from ..core import rail_net as N
 from ..core import rail_offer as O
 from ..core import rail_types as T
 from ..core import units
@@ -149,6 +150,7 @@ def draw_track(col, scene, mk, t, more: bool) -> None:
         row.prop(mk, "rail_dirt", slider=True)
         if bed == "ballast":
             c.prop(mk, "rail_weeds", slider=True)
+        col.operator("fresing.rail_doors", icon="MOD_BUILD")
         c = col.column(align=True)
         c.active = False
         for what, words in parts(laid.type.id):
@@ -172,21 +174,30 @@ def draw(col, context, number, more: bool) -> None:
     n = len(w.net.tracks) if w is not None else 0
     _box_title(col, str(number), TITLE, plural(n, "track") if n else "none yet")
     draw_new(col, scene, mk, more)
+    from . import ops_rail_works, ui_rail_works
+    if w is not None:                                    # (a bridge needs a track: until there is one, the page stays short)
+        ui_rail_works.draw_new(col, scene, mk)
     at = OR.picked(scene)
     if w is not None:
-        rows = [*w.net.tracks, *(p for p in w.net.points if T.POINTS[p.row].shape != "buffer" or p.id == at)]
+        rows = [*w.net.tracks, *(p for p in w.net.points if T.POINTS[p.row].shape != "buffer" or p.id == at), *w.net.works]
         k = next((k for k, x in enumerate(rows) if x.id == at), 0)
         first = min(max(k - LIST_MOST // 2, 0), max(len(rows) - LIST_MOST, 0))
         wrong = {p.track for p in w.problems}
         c = col.column(align=True)
         for x in rows[first:first + LIST_MOST]:
-            c.operator("fresing.rail_pick", text=OR.label(w, x), icon="ERROR" if x.id in wrong else "TRACKING" if hasattr(x, "beside") else "DECORATE_DRIVER",
+            text = ops_rail_works.label(w.net, x) if isinstance(x, N.Work) else OR.label(w, x)
+            c.operator("fresing.rail_pick", text=text, icon="MOD_ARRAY" if isinstance(x, N.Work) else"ERROR" if x.id in wrong else "TRACKING" if hasattr(x, "beside") else "DECORATE_DRIVER",
                        depress=x.id == at).rid = x.id
         if len(rows) > LIST_MOST:
             r = c.row()
             r.active = False
             r.label(text=f"{len(rows) - LIST_MOST} more: click one in the view")
     t, p = OR.track(scene), OR.node(scene)
+    k = ops_rail_works.work(scene)
+    if k is not None:
+        box = col.box().column()
+        ui_rail_works.draw_work(box, scene, mk, k)
+        box.operator("fresing.rail_remove", icon="TRASH")
     if t is not None or p is not None:
         box = col.box().column()
         if t is not None:

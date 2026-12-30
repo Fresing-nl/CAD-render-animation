@@ -70,10 +70,10 @@ def say(text: str, bad: bool = False) -> None:
 
 
 def picked(scene) -> str:
-    """The picked track's, turnout's or crossing's id, "" when there is none (or it went)."""
+    """The picked track's, turnout's, crossing's or bridge's id, "" when there is none (or it went)."""
     i = scene.fresing.maker.rail_pick
     net = rails.net(scene) if i else None
-    return i if net is not None and any(x.id == i for x in (*net.tracks, *net.points)) else ""
+    return i if net is not None and any(x.id == i for x in (*net.tracks, *net.points, *net.works)) else ""
 
 
 def track(scene):
@@ -133,6 +133,12 @@ def problems(scene, i: str = "") -> list:
     w = rails.worked(scene)
     if w is None:
         return []
+    from . import maker_rail_works as K
+    if any(k.id == i for k in w.net.works):
+        key = (rails.text(scene), i)                       # (what lies under a bridge changes without the tracks: asked again with every change of them)
+        if _CACHE.get("key") != key:
+            _CACHE.update(key=key, work=K.problems(scene, i))
+        return _CACHE["work"]
     if not i:
         return w.problems
     if _CACHE.get("w") is not w:
@@ -367,7 +373,7 @@ class _OnTrack(_Do):
 
 
 class FRESING_OT_rail_pick(_Do, bpy.types.Operator):
-    """Picks this track, turnout or crossing: its settings show under the list and its points show in the view. A click on it in the view
+    """Picks this track, turnout, crossing or bridge: its settings show under the list and its points show in the view. A click on it in the view
     does the same"""
 
     bl_idname = "fresing.rail_pick"
@@ -380,7 +386,7 @@ class FRESING_OT_rail_pick(_Do, bpy.types.Operator):
 
 
 class FRESING_OT_rail_remove(_Do, bpy.types.Operator):
-    """Takes the picked track, turnout or crossing away; the ground comes back as it was under it. Tracks that branched off it stay where they
+    """Takes the picked track, turnout, crossing, bridge or tunnel away; the ground comes back as it was under it. Tracks that branched off it stay where they
     are. Ctrl+Z brings it back"""
 
     bl_idname = "fresing.rail_remove"
