@@ -187,6 +187,12 @@ an own model's wheel joints begin at 0 when it is taken; an old path drive and a
 **Open for the lead:** the kind **Crane rail** is as wide as a train's track (1,435 mm): a portal crane's own wide rails cannot be drawn. The guide says so; wider
 rails would be a setting in `rail_net` (0904's lane). A turntable or traverser the train rides on is probably not drawn turning either (0904d; not tried).
 
+**Runs:** one lane push, which ran everything (`rails.py`, `drive.py` are shared): 169 jobs, 33 min, all green but two lists that did not know the new tour set
+(mended). The real app: 28 of 28 checks. PC check: `motion.train` and `heavy.train` (scaled down) pass here. **Opus · High** was right: a solver's keys and thirteen
+faults found from outside.
+
+**Clip:** `0905e2/clip.mp4` in the private clips repository, made by `tasks/0905/clip_e2.py` (24 s: over the turnout, close at a bogie, from above).
+
 **Not in it, said to the owner with the clip:** the blades of a turnout do not move with the train (0904d). **0907a's "Get on the rails"** button for road-rail
 machines is not built; it needs `rail_drive.take` for the machine once its rail wheels are down.
 
