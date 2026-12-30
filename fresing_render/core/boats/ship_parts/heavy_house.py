@@ -87,12 +87,12 @@ def _block(v, parts, many):
     many += W.many
     if not K.light():                                                   # what hangs on the walls: pipes, trunks, boxes, a ladder, lamps
         for s in (-1, 1):
-            parts += S.pipes([(step - 1.1, s * (b + .10), .1), (step - 1.1, s * (b + .10), t - .5)], .07, 3, .22, "upper", (-1, 0, 0))
+            parts += S.pipes([(step - 1.1, s * (b + .10), 0), (step - 1.1, s * (b + .10), t - .5)], .07, 3, .22, "upper", (-1, 0, 0))
             parts += [PL.slab("PIPE CLAMP", "upper", step - 1.75, step - .95, s * (b + .05) - .05, s * (b + .05) + .05, z, z + .06, 0) for z in np.arange(1.5, t - 1, 2.4)]
             parts += S.cabinet((-l + 6.6, s * b, .9), (.8, .25, .9), 90 * s) + S.cabinet((-l + 7.9, s * b, .8), (.7, .3, 1.3), 90 * s, "white") + S.cabinet((l - 3.2, s * w, .9), (.8, .25, .9), 90 * s)
             many += [("hoop", {}, [(l - 6.2, s * w, FLOOR * .0 + 3 * i + .2, s * math.pi / 2) for i in range(int(t / 3))])]
             parts += F.lifebuoy((-l + 4.4, s * b, 1.45), (0, s, 0))
-        parts += S.pipes([(l + .08, .42 * w, .1), (l + .08, .42 * w, t - .8)], .05, 2, .2, "upper") + S.cabinet((l, -.30 * w, .9), (.8, .25, .9), 0) + S.cabinet((l, .66 * w, .9), (.7, .25, 1.1), 0, "white")
+        parts += S.pipes([(l + .08, .42 * w, 0), (l + .08, .42 * w, t - .8)], .05, 2, .2, "upper") + S.cabinet((l, -.30 * w, .9), (.8, .25, .9), 0) + S.cabinet((l, .66 * w, .9), (.7, .25, 1.1), 0, "white")
         parts += F.lifebuoy((l, -.62 * w, 1.45), (1, 0, 0))
         parts.append(PL.slab("WALL FOOT", "upper", l - .02, l + .05, -w, w, 0, .22, .01))
     if not K.light():
@@ -166,7 +166,7 @@ def _side_work(v, parts, many):
             parts += [PL.tube("LADDER CHEEK", "upper", [(xa, s * (b + .55 + g), z - FLOOR + .05), (xb, s * (b + .55 + g), z)], .05, 5) for g in (0, .7)] + [PL.slab("LADDER STEP", "gear", xa + (xb - xa) * t - .11, xa + (xb - xa) * t + .11, *sorted((s * (b + .56), s * (b + 1.24))), z - FLOOR + .05 + (FLOOR - .05) * t - .015, z - FLOOR + .05 + (FLOOR - .05) * t + .015, 0) for t in np.arange(1, 12) / 12]
             parts += [PL.tube("LADDER RAIL", "rail", [(xa, s * (b + .55 + g), z - FLOOR + .9), (xb, s * (b + .55 + g), z + .9)], .022, 5) for g in (0, .7)]
         t = top(v)
-        parts += [PL.slab("TRUNK", "upper", step - 1.95, step - 1.35 - .4, *sorted((s * (b - .02), s * (b + .42))), 4.0 + .0, t - .4, .03)] + S.pipes([(-l + 1.1, s * (b + .10), .1), (-l + 1.1, s * (b + .10), t - .4)], .055, 4, .17, "upper", (-1, 0, 0))
+        parts += [PL.slab("TRUNK", "upper", step - 1.95, step - 1.35 - .4, *sorted((s * (b - .02), s * (b + .42))), 4.0 + .0, t - .4, .03)] + S.pipes([(-l + 1.1, s * (b + .10), 0), (-l + 1.1, s * (b + .10), t - .4)], .055, 4, .17, "upper", (-1, 0, 0))
         parts += [PL.slab("CABLE TRAY", "gear", x0 + .2, x1, *sorted((s * (b + .02), s * (b + .30))), 2.42, 2.50, 0), PL.tube("CABLE", "black", [(x0 + .2, s * (b + .14), 2.53), (x1, s * (b + .14), 2.53)], .05, 5), PL.tube("FIRE MAIN", "red", [(x0 + .2, s * (b + .12), 2.20), (x1, s * (b + .12), 2.20)], .06, 8)]
 
 
@@ -176,6 +176,7 @@ def _lifeboat(v, s, at, parts, moves, many):
     got, mid = LB.on_davits(BOAT, at[0], at[1], s, 3.4, n, 2 if s > 0 else 1)
     parts += got
     moves[n] = Move(tuple(mid), (0, 0, -1), "slide", 0, 34, title="Lifeboat to port" if s > 0 else "Lifeboat to starboard")
+    moves.update(LB.falls(BOAT, at[0], at[1], 3.4, n))
 
 
 def _wings(v, parts, many, lamps):

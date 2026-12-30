@@ -310,7 +310,7 @@ def _plant(p, v, parts, many):
                         turn = math.degrees(math.atan2(n_[1], n_[0]))
                         a = o_ + u_ * (L * .5 - 1.35)
                         parts += S.cabinet(tuple(a + [0, 0, 1.0]), (.7, .26, .9), turn, "red") + ([] if PL.plain() and e % 2 else F.lifebuoy(tuple(o_ + u_ * (L * .5 + 1.35) + n_ * .06 + [0, 0, 1.45]), tuple(n_)))
-                        parts += S.pipes([o_ + u_ * .55 + n_ * .12 + [0, 0, .1], o_ + u_ * .55 + n_ * .12 + [0, 0, h - .2]], .06, 3, .17, "gear" if e % 2 else "upper", tuple(u_))
+                        parts += S.pipes([o_ + u_ * .55 + n_ * .12, o_ + u_ * .55 + n_ * .12 + [0, 0, h - .2]], .06, 3, .17, "gear" if e % 2 else "upper", tuple(u_))
                         parts.append(O._beam("CABLE TRAY", o_ + u_ * .5 + n_ * .16 + [0, 0, h - .45], o_ + u_ * (L - .5) + n_ * .16 + [0, 0, h - .45], .30, .08, "body", "gear", tuple(n_)))
                 parts += S.deck_plate(S.offset([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], .22), h + .02, .22, "deck", "upper")
                 xc, yc = (x0 + x1) / 2, (y0 + y1) / 2
@@ -342,7 +342,8 @@ def _plant(p, v, parts, many):
         if not light:                                                  # pipes along the foot of it all
             for d, (mat, q) in enumerate((("orange", .14), ("red", .11), ("upper", .17), ("steel", .10))):
                 y = s * (r0 - 1.35 + .30 * d)
-                parts.append(PL.tube("PLANT PIPE", mat, [(b0 + .5, y, .38), (p.x - p.f - 4.0, y, .38)] if d % 2 else [(p.x + p.f + 5.0, y, .38), (b1 - .5, y, .38)], q, 9))
+                X = (b0 + .5, p.x - p.f - 4.0) if d % 2 else (p.x + p.f + 5.0, b1 - .5)
+                parts.append(PL.tube("PLANT PIPE", mat, F._soft([E((x, y, z)) for x, z in ((X[0], 0), (X[0], .38), (X[1], .38), (X[1], 0))], .2), q, 9))
 
 
 def _make(v):
@@ -401,7 +402,7 @@ def _burner(v):
     parts += [PL.tube("BURNER STAY", "steel", [(0, -.1, 7.9), at(u, i, top(u))], .035, 5) for u in (.55, .96) for i in (-1, 1)]
     e = at(1, 0, .3)
     if not light:
-        parts += [PL.tube("BURNER PIPE", mat, [at(0, i, .28), at(.97, i, .28)], r, 9) for i, r, mat in ((-.45, .11, "steel"), (-.1, .08, "orange"), (.2, .08, "red"), (.5, .06, "upper"))]
+        parts += [PL.tube("BURNER PIPE", mat, [at(0, i, .0), at(.012, i, .28), at(.97, i, .28), at(.978, i, .0)], r, 9) for i, r, mat in ((-.45, .11, "steel"), (-.1, .08, "orange"), (.2, .08, "red"), (.5, .06, "upper"))]
         q = [at(u, 0, .12) for u in U]
         parts += [O._beam("BURNER WALK", q[0], q[-1], .7, .05, "body", "gear", tuple(n))]
     for i in (-1, 0, 1):

@@ -263,7 +263,7 @@ def dress(W, floors, high, seed, shut=(), first=0, least=4.0, thin=False) -> lis
         for s in np.arange(1.0 + 2.2 * pick(seed, i, 3), L - .5, 7.4):    # a pipe down for the rain, its clamps
             if all(free(s, z, .22) for z in np.arange(.5, floors * high - .3, .5)):
                 top = floors * high - .35
-                out += [PL.tube("DOWN PIPE", W.mat, [at(s, top, .0), at(s, top - .12, .085), at(s, .35, .085), at(s, .18, .10)], .045, 7)] + [PL.tube("PIPE CLAMP", W.mat, [at(s - .09, z, .02), at(s - .05, z, .13), at(s + .05, z, .13), at(s + .09, z, .02)], .013, 4) for z in np.arange(1.2, top - .4, high)]
+                out += [PL.tube("DOWN PIPE", W.mat, [at(s, top, .0), at(s, top - .12, .085), at(s, .35, .085), at(s, .18, .06)], .045, 7)] + [PL.tube("PIPE CLAMP", W.mat, [at(s - .09, z, .02), at(s - .05, z, .13), at(s + .05, z, .13), at(s + .09, z, .02)], .013, 4) for z in np.arange(1.2, top - .4, high)]
         for q in range(floors):
             for s in np.arange(1.7 + 2.0 * pick(seed, i, q, 5), L - .8, 5.2):
                 z = q * high + 2.42

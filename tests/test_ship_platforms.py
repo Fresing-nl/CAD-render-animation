@@ -143,9 +143,10 @@ def test_the_load_of_a_turned_crane_weighs_where_it_hangs():
         L = F.FRAME.layout(B.change(_new("crane_platform", length=201.6), cranes=[["offshore_crane", {"stand": "port", **own}], ["offshore_crane", {"stand": "starboard"}]]))
         return L, next(p for p in L.puts if p.module.id == "offshore_crane" and p.v.stand == "port")
     (_, ahead), (L, out), (_, bare) = heel(lifted=60, carries="module"), heel(lifted=60, turned=90, carries="module"), heel(lifted=60, turned=90)
-    far = max(q[1] for q in out.pulls)
-    assert far > L.beam / 2 + 40 and out.tonnes == ahead.tonnes
-    assert out.side - bare.side == pytest.approx(900 * far, rel=.03)
+    (load,) = out.cargo
+    far = load.at[1]
+    assert far > L.beam / 2 + 40 and load.tonnes == ahead.cargo[0].tonnes and out.tonnes == ahead.tonnes
+    assert out.side - bare.side == pytest.approx(load.tonnes * far, rel=.03)
     assert out.side - ahead.side > 60000
     assert sum(q[3] for q in out.pulls) == pytest.approx(out.tonnes)
 

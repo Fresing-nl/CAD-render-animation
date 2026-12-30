@@ -233,7 +233,7 @@ def _make(v):
         for s in (-1, 1):
             parts += F.raft((xf - 4.0, s * (wu + 1.1), t0), 0) + F.raft((xf - 6.0, s * (wu + 1.1), t0), 0)
             parts += F.lifebuoy((xf - 9.0, s * (wu + .02), t0 + 1.3), (0, s, 0)) + S.cabinet((xf - 11.0, s * wu, t0 + .7), (.8, .28, 1.1), 90 * s, "red")
-            parts += S.pipes([(-l + 1.0, s * (w + .10), .1), (-l + 1.0, s * (w + .10), t0 - .4)], .07, 4, .20, "upper", (-1, 0, 0))
+            parts += S.pipes([(-l + 1.0, s * (w + .10), 0), (-l + 1.0, s * (w + .10), t0 - .4)], .07, 4, .20, "upper", (-1, 0, 0))
         parts += [PL.slab("CABLE TRAY", "gear", -l - .22, -l - .02, yt, yt + .5, .3, t0 - .3, 0), PL.slab("TRUNK", "upper", -l - .55, -l + .02, yt + .9, yt + 2.0, 3.4, t0 - .3, .03)]
     for s in (-1, 1):
         lamps.append(F.flood(parts, f"flood.deck.{s}", (-l - .15, s * .8 * w, t0 - .7), (-1, 0, -.7), .6, .45))
@@ -403,8 +403,69 @@ HELIDECK = Thing("bow_helideck", "Helicopter deck out over the bow", _helideck, 
 BOAT = 4.4                                                             # from the middle of the strip on deck to the boats' middle: 3.1 m outside her side
 
 
+LEAN = math.radians(33.0)                                              # how steep a slide is
+
+
+def _slides(v):
+    """The other way: closed boats side by side on slides that point out over the sea and down; let go, a boat runs off and drives away. Each on two rails over a frame that reaches out from the deck's edge, a landing with
+    a ladder beside its stern."""
+    s = 1 if v.side == "port" else -1
+    light, l, n = K.light(), v.long, int(v.boats)
+    k = l / 8.2
+    parts, moves, lane = [], {}, _step(v)
+    d, up = E([0, math.cos(LEAN), -math.sin(LEAN)]), E([0, math.sin(LEAN), math.cos(LEAN)])
+    top = E([0, 1.45, 1.45 + l * math.sin(LEAN)])                      # where the rails begin
+    run = l * 1.06
+    M = np.stack([d, E([-1.0, 0, 0]), up], 1)        # the boat's own x runs down the rails
+    for i in range(n):
+        x = (i - (n - 1) / 2) * lane - .35                             # (beside each boat, forward of it, the landing)
+        node, o = f"lifeboat_{i + 1}", E([x, 0, 0])
+        at = o + top + d * (.02 * l + .5 * l) + up * (1.47 * k + .23)
+        parts += [p.moved(M, at, node=node) for p in LB.boat(l, node, number=2 * i + (2 if s > 0 else 1))]
+        moves[node] = Move(tuple(at * E([s, 1, 1])), tuple(d), "slide", 0, 1.1 * l, title=f"Lifeboat {i + 1} {'to port' if s > 0 else 'to starboard'}: down its slide")
+        for e in (-1, 1):
+            w = o + E([e * .62 * k, 0, 0])
+            a, b = w + top, w + top + d * run
+            parts += [O._beam("BOAT SLIDE", a, b, .26, .34, "body", "crane"), O._beam("BOAT SLIDE RUNNER", a + up * .19, b + up * .19, .10, .05, "body", "steel")]
+            if light:
+                continue
+            for t in (.02, .36, .70):                                  # its legs down to the beam, crossed
+                q = a + d * run * t
+                if q[2] > .5:
+                    parts.append(O._beam("BOAT SLIDE LEG", (q[0], q[1], .0), q, .20, .20, "body", "crane", (1.0, 0, 0)))
+            q0, q1 = a + d * run * .02, a + d * run * .36
+            parts.append(PL.tube("BOAT SLIDE BRACE", "crane", [(q0[0], q0[1], .1), tuple(q1 - up * .1)], .06, 7))
+        yo = float((top + d * run)[1])                                 # the frame: two beams out from the deck's edge, deep struts under them
+        for e in (-1, 1):
+            xb = x + e * .62 * k
+            parts += [PL.slab("BOAT SLIDE BEAM", "topside", xb - .16, xb + .16, 1.0, yo + .1, -.42, .02, 0), O._beam("BOAT SLIDE STRUT", (xb, 1.28, -1.95), (xb, .72 * yo, -.40), .24, .24, "body", "topside", (1.0, 0, 0))]
+        if light:
+            continue
+        cradle = [top + d * (.02 * l + .5 * l + q * l) for q in (-.30, .05, .26)]
+        for c in cradle:                                               # saddles that carry her, under the keel's two sides
+            parts += [PL.tube("BOAT SLIDE CROSS", "crane", [tuple(o + c + E([-.62 * k, 0, 0]) - up * .05), tuple(o + c + E([.62 * k, 0, 0]) - up * .05)], .08, 8)]
+            parts += [O._beam("BOAT SADDLE", o + c + E([e * .42 * k, 0, 0]) + up * .20, o + c + E([e * .72 * k, 0, 0]) + up * (.23 + .20 * k), .22, .10, node, "rubber", tuple(d)) for e in (-1, 1)]
+        h = o + top + d * -.10 + up * .38                                # the hook that holds her by the stern, its red handle
+        parts += [O._beam("BOAT HOOK POST", o + top - d * .12, o + top - d * .12 + up * .62, .20, .24, "body", "crane", (1.0, 0, 0)), PL.tube("BOAT SLIDE CROSS", "crane", [tuple(o + top + E([-.62 * k, 0, 0]) - d * .12), tuple(o + top + E([.62 * k, 0, 0]) - d * .12)], .09, 8), PL.tube("BOAT HOOK", "steel", [tuple(h), tuple(h + d * .62 * k), tuple(h + d * .74 * k + up * .14)], .05, 8), PL.tube("BOAT HOOK HANDLE", "red", [tuple(h + E([.10, 0, 0])), tuple(h + E([.18, -.35, .28]))], .03, 6)]
+        # the landing beside her stern door: a grating on four posts, its rail, a ladder up
+        zl = float(top[2]) - .35
+        xa, xb, ya, yb = x + .20 * l + .16, x + lane - .20 * l - .16, 1.15, 1.15 + 2.3
+        parts += S.deck_plate([(xa, ya), (xb, ya), (xb, yb), (xa, yb)], zl, .10, "gear", "yellow", .03) + O.rails([(xb - .06, ya + .75, zl), (xb - .06, yb - .06, zl), (xa + .06, yb - .06, zl)], 1.05, "body") if xb - xa > .6 else []
+        if xb - xa > .6:
+            parts += [PL.tube("BOAT STAGE LEG", "crane", [(q, r, 0), (q, r, zl - .08)], .06, 8) for q in (xa + .10, xb - .10) for r in (ya + .10, yb - .10)] + O._ladder(((xa + xb) / 2, ya - .02, 0), ((xa + xb) / 2, ya - .02, zl + 1.0), "body", (0, -1.0))
+    a = n * lane / 2
+    parts += S.deck_plate([(-a, 1.0), (a, 1.0), (a, 3.9), (-a, 3.9)], .03, .06, "gear", "yellow", .02)
+    if not light:
+        parts += O.rails([(-a + .05, 1.35, .03), (-a + .05, 3.85, .03)], 1.0, "body") + O.rails([(a - .05, 1.35, .03), (a - .05, 3.85, .03)], 1.0, "body")
+    if s < 0:                                                           # (the ship turns it over to her other side: so its numbers can be read there)
+        parts = [p.moved(np.diag([-1.0, 1.0, 1.0]), node=p.node) for p in parts]
+    return PL.trimmed(Model(S._joined(parts), moves=moves))
+
+
 def _row(v):
     """``boats`` closed boats one behind the other at the edge, their davits on a stage outside the deck's edge, clear of the gallery below; drawn for its own side and mirrored back, so that the numbers on them can be read."""
+    if v.way == "slides":
+        return _slides(v)
     s = 1 if v.side == "port" else -1
     parts, moves, step = [], {}, v.long + 2.3
     n = int(v.boats)
@@ -414,6 +475,7 @@ def _row(v):
         got, mid = LB.on_davits(v.long, x, s * BOAT, s, 3.4, node, 2 * i + (2 if s > 0 else 1), out=True)
         parts += got
         moves[node] = Move(tuple(mid * E([1, s, 1])), (0, 0, -1), "slide", 0, 34, title=f"Lifeboat {i + 1} {'to port' if s > 0 else 'to starboard'}")
+        moves.update(LB.falls(v.long, x, BOAT, 3.4, node))                 # (mirrored back below: as its own at)
     a, y0, y1 = n * step / 2, 1.0, BOAT - .163 * v.long - .10                          # the stage: gratings on beams from the deck's edge, struts under it, rails where no boat hangs
     parts += S.deck_plate([(-a, y0), (a, y0), (a, y1), (-a, y1)] if s > 0 else [(-a, -y1), (a, -y1), (a, -y0), (-a, -y0)], .02, .10, "gear", "yellow", .03)
     X = [(i - (n - 1) / 2) * step + q * v.long for i in range(n) for q in (-.405, .385)]
@@ -431,8 +493,21 @@ def _row(v):
     return PL.trimmed(Model(S._joined(parts), moves=moves))
 
 
+def _step(v) -> float:
+    """Metres of deck's edge for each boat."""
+    return .40 * v.long + 1.55 if v.way == "slides" else v.long + 2.3
+
+
+def _row_rooms(v):
+    a = v.boats * _step(v) / 2
+    if v.way == "slides":
+        out = 1.45 + 1.10 * v.long * math.cos(LEAN)
+        return ((-a - .3, a + .3, .9, out + .5, 0, 3.2 + v.long * math.sin(LEAN) + 2.4), (-a, a, 1.2, out, -2.05, 0))
+    return ((-a - .3, a + .3, .9, BOAT + 1.75, 0, 7.3), (-a, a, 1.2, BOAT - 1.4, -2.05, 0))
+
+
 SIDE = Field("side", "Side", (Option("port", "Port side"), Option("starboard", "Starboard side")), True, "On deck")
-ROW = Thing("boat_row", "Lifeboats in a row", _row, where="edge", likes=.93, most=2, over=True, ships=(60, 260), weight=0, fine=4.0, normal=3.4, far="orange", size=lambda v: (v.boats * (v.long + 2.3), 2.6, 6.8), rooms=lambda v: ((-v.boats * (v.long + 2.3) / 2 - .3, v.boats * (v.long + 2.3) / 2 + .3, .9, BOAT + 1.75, 0, 7.3), (-v.boats * (v.long + 2.3) / 2, v.boats * (v.long + 2.3) / 2, 1.2, BOAT - 1.4, -2.05, 0)),
-            mass=lambda v: 9.0 * v.boats, fields=(SIDE, Number("x", "From the middle of the ship", -200, 200, .1, "m", True, "On deck"), Number("boats", "Boats", 1, 6, 1, "", True, "On deck"), Number("long", "Length of a boat", 6.5, 12, .1, "m", True, "On deck")),
+ROW = Thing("boat_row", "Lifeboats in a row", _row, where="edge", likes=.93, most=2, over=True, ships=(60, 260), weight=0, fine=4.0, normal=3.4, far="orange", size=lambda v: (v.boats * _step(v), 2.6, 6.8), rooms=_row_rooms,
+            mass=lambda v: 9.0 * v.boats, fields=(SIDE, Number("x", "From the middle of the ship", -200, 200, .1, "m", True, "On deck"), Number("boats", "Boats", 1, 6, 1, "", True, "On deck"), Number("long", "Length of a boat", 6.5, 12, .1, "m", True, "On deck"), Field("way", "How they go to sea", (Option("davits", "On ropes from davits"), Option("slides", "Down slides, bow first")), True, "On deck")),
             auto={"boats": lambda f: 3 if f["length"] > 190 else 2, "long": lambda f: 9.6 if f["length"] > 150 else 8.4})
 MODULES = (MODULE, HELIDECK, ROW)

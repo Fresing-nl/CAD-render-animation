@@ -316,7 +316,7 @@ def _gear_on_bed(p, v) -> list:
     xw = -.16 * R
     out += [q for q in _ladder((xw + .22, y, z0), (xw + .22, y, z1 + 1.25), way=(1.0, 0))]
     out += [PL.slab("CRANE TRAY", "steel", xw + .02, xw + .26, -.88 * R, .88 * R, z0 + .80 * h, z0 + .80 * h + .04, 0, SLEW)] + [PL.tube("CRANE CABLE", "black", [(xw + .08 + .06 * i, -.86 * R, z0 + .80 * h + .07), (xw + .08 + .06 * i, .86 * R, z0 + .80 * h + .07)], .025, 4, SLEW, caps=False) for i in range(3)]
-    out += [PL.tube("CRANE PIPE", m, F._soft([E(q) for q in ((xw + .15, yy, z0 + .78 * h), (xw + .15, yy, z0 + .5), (xw + 1.1, yy, z0 + .5), (xw + 1.1, yy, z0 + .1))], .25), r, 8, SLEW) for yy, m, r in ((-.78 * R, "red", .09), (-.75 * R, "red", .07), (.79 * R, "gear", .11), (.44 * R, "red", .08))]
+    out += [PL.tube("CRANE PIPE", m, F._soft([E(q) for q in ((xw + .10, yy, z0 + .78 * h), (xw + .10, yy, z0 + .5), (xw + 1.1, yy, z0 + .5), (xw + 1.1, yy, z0))], .25), r, 8, SLEW) for yy, m, r in ((-.78 * R, "red", .09), (-.75 * R, "red", .07), (.79 * R, "gear", .11), (.44 * R, "red", .08))]
     s = p.side                                                         # beside the drums, on the side without the cabin
     w = SimpleNamespace(tone="red")
     out += put(U._power(w).parts, .18 * R, s * .80 * R, z0, math.radians(-4) * s) + put(U._power(SimpleNamespace(tone="box")).parts, .47 * R, s * .87 * R, z0, math.pi - math.radians(6) * s)
@@ -565,7 +565,7 @@ def _cargo(v):
 
 
 STAND = Field("stand", "Stands", (Option("starboard", "Starboard side"), Option("port", "Port side")), True, G)
-MODULE = Thing("offshore_crane", "Great offshore crane", _make, where="crane", most=2, near="aft", ways=lambda side: ((1, 1),), ships=(110, 260), over=True, weight=0, fine=2.4, normal=2.5, far="crane",
+MODULE = Thing("offshore_crane", "Great offshore crane", _make, where="crane", most=2, near="aft", ways=lambda side: ((1, 1),), ships=(110, 260), over=True, weight=0, fine=2.6, normal=3.2, far="crane",
                size=lambda v: (2.46 * radius(v), 2.46 * radius(v), v.high + v.mast), rooms=_rooms, mass=_mass, away=_away, cargo=_cargo, high=lambda v: v.high + 9 * radius(v) / 10.6,
                fields=(STAND, Number("x", "From the middle of the ship", -200, 200, .1, "m", True, G), Number("lift", "Lifts", 1500, 12000, 100, "t", True, G), Number("reach", "Boom", 60, 170, 1, "m", True, G), Number("high", "Height of the tub", 4, 25, .5, "m", True, G),
                        Number("mast", "Height of the frame that holds the boom", 20, 80, 1, "m", True, G), Number("lifted", "Boom lifted, 0 = in its rest", 0, 80, 1, "°", True, G), Number("turned", "Turned out over the side, when lifted", 0, 180, 5, "°", True, G),

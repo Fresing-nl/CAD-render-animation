@@ -66,7 +66,7 @@ def _casing(v):
             parts.append(PL.tube("LADDER CAGE", "rail", [(s * (l + .12 + .62 * math.cos(t)), y + .36 * math.sin(t), z) for t in a], .02, 4))
         parts += [PL.tube("LADDER CAGE", "rail", [(s * (l + .12 + .62 * math.cos(t)), y + .36 * math.sin(t), z) for z in (3.6, h - .5)], .014, 4) for t in (-.9, 0, .9)]
     parts += _climbing(l, w, h, foot, head, many)
-    parts += S.pipes([(-l - .12, -w + .7, .1), (-l - .12, -w + .7, h - .4)], .09, 2, .30, "casing") + S.pipes([(-l + 1.0, -w - .12, .1), (-l + 1.0, -w - .12, h - .4)], .07, 2, .26, "casing", (1, 0, 0))
+    parts += S.pipes([(-l - .12, -w + .7, 0), (-l - .12, -w + .7, h - .4)], .09, 2, .30, "casing") + S.pipes([(-l + 1.0, -w - .12, 0), (-l + 1.0, -w - .12, h - .4)], .07, 2, .26, "casing", (1, 0, 0))
     # figures: a number every metre, painted from the deck up
     for s in (-1, 1):
         for m in range(1, int(h - 1)):

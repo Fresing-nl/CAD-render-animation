@@ -14,6 +14,7 @@ from ..vehicles import kit
 from ..vehicles.kit import part, rounded
 from .cabin import ccw
 from .hull import arrays
+from .model import Move
 
 E = np.array
 GUNWALE = -.10                          # its height, m at 8.2 m of boat
@@ -219,10 +220,24 @@ def boat(l=8.2, node="body", mat="orange", number=1, people=60) -> list:
     out += [PL.slab("LIFEBOAT SKEG", mat, -.43 * l, xp + .14 * k, -.035 * k, .035 * k, zp - .06 * k, zp + .10 * k, .02, node), PL.slab("LIFEBOAT SKEG", mat, -.475 * l, -.36 * l, -.045 * k, .045 * k, zp - .42 * k, g - .55 * k, .03, node)]
     if fine:
         out += [PL.slab("LIFEBOAT RUDDER", mat, xp - .34 * k, xp - .14 * k, -.02 * k, .02 * k, zp - .30 * k, zp + .30 * k, .01, node), PL.cyl("LIFEBOAT STOCK", "steel", (xp - .05 * k, 0, zp + .33 * k), (xp - .05 * k, 0, zp + .72 * k), .035 * k, 10, node=node)]
-        out += [PL.tube("LIFEBOAT SPRAY PIPE", "steel", [B.at(x, 0.0) + [0, 0, .05 * k] for x in np.linspace(-.12 * l, .34 * l, 12)], .016 * k, 6, node=node)]
+        out += [PL.tube("LIFEBOAT SPRAY PIPE", "steel", [B.at(x, 0.0) + [0, 0, .034 * k] for x in np.linspace(-.12 * l, .34 * l, 12)], .016 * k, 6, node=node)]
         out.append(PL.cyl("LIFEBOAT EXHAUST", "steel", (-.462 * l, .30 * k, g + .10 * k), (-.492 * l, .30 * k, g + .06 * k), .045 * k, 12, node=node))
         out += [PL.tube("LIFEBOAT AERIAL", "white", [(-.30 * l, .36 * k, 1.90 * k), (-.32 * l, .36 * k, 2.55 * k)], .009, 4, node=node)]
     return out
+
+
+HEAD, HANG = 6.23, .40                                                 # the davit's wheel over the deck, the height the falls hang from under it
+
+
+def _low(l, zb) -> float:
+    """The wheel in the boat's own blocks, over the deck: the same at both ends."""
+    B = Body(l)
+    return max(float(B.at(a * l, 0.0)[2]) for a in (-.405, .385)) + zb + .5 + .60 * l / 8.2 + .12
+
+
+def falls(l, x, y, zb, node) -> dict:
+    """The boat's ropes pay out as she goes down (``core/boats/pose.py``): what else moves with a boat ``on_davits``."""
+    return {node + "_low": Move((x, y, _low(l, zb)), how="fixed", on=node, lo=0, hi=0), node + "_falls": Move((x, y, HEAD - HANG), how="reach", to=node + "_low", lo=0, hi=0)}
 
 
 def on_davits(l, x, y, s, zb, node, number=1, out=False) -> tuple:
@@ -247,13 +262,16 @@ def on_davits(l, x, y, s, zb, node, number=1, out=False) -> tuple:
         V, T = arrays((web + flange).rotate([90, 0, 90]).translate([xa, y, 0]))
         parts.append(part("DAVIT", "crane", V, T, 25))
         parts += [PL.slab("DAVIT FOOT", "crane", xa - .42, xa + .42, *sorted((y - s * (2.25 + back_), y - s * (1.5 + back_ if out else 1.25))), 0, .11, .02)] + ([] if out else [PL.slab("BOAT CRADLE", "crane", xa - .10, xa + .10, *sorted((y - s * 1.55, y - s * .55)), 1.92, 2.14, .02)])
-        parts += [PL.cyl("DAVIT SHEAVE", "gear", (xa - .10, y + s * .10, head - .02), (xa + .10, y + s * .10, head - .02), .22, 20), PL.cyl("DAVIT PIN", "steel", (xa - .20, y + s * .10, head - .02), (xa + .20, y + s * .10, head - .02), .05, 10)]
-        top = float(B.at(a, 0.0)[2]) + at[2] + .60 * k
-        parts += [PL.tube("FALL", "steel", [(xa, y + q, head - .1), (xa, y + q * .6, top + .14)], .013, 5, node=node if False else "body") for q in (-.12, .12)]
-        parts += [PL.slab("FALL BLOCK", "gear", xa - .06, xa + .06, y - .14, y + .14, top - .06, top + .26, .04), PL.cyl("FALL SHEAVE", "steel", (xa - .08, y, top + .12), (xa + .08, y, top + .12), .11, 14), PL.tube("FALL RING", "steel", [(xa, y + .07 * math.sin(q), top - .14 + .09 * math.cos(q)) for q in np.linspace(0, 2 * math.pi, 11)[:-1]], .022, 6, closed=True)]
+        yh, rh, low = y - s * .11, .22, _low(l, zb)                    # out over the wheel in the arm's head, down round the block's own wheel, up to the plate under the head
+        parts += [PL.cyl("DAVIT SHEAVE", "gear", (xa - .10, yh, HEAD), (xa + .10, yh, HEAD), rh - .01, 20), PL.cyl("DAVIT PIN", "steel", (xa - .20, yh, HEAD), (xa + .20, yh, HEAD), .05, 10)]
+        parts += [PL.slab("DAVIT BECKET", "crane", xa + e - .015, xa + e + .015, yh - .07, yh + .07, HEAD - HANG - .05, HEAD + .06, 0) for e in (-.14, .14)] + [PL.cyl("DAVIT PIN", "steel", (xa - .17, yh, HEAD - HANG), (xa + .17, yh, HEAD - HANG), .035, 8)]
+        top = low - .12
+        parts += [PL.tube("FALL", "steel", [(xa, y + q, HEAD - HANG), (xa, y + q, low)], .013, 5, node=node + "_falls", caps=False) for q in (-.11, .11)]
+        parts.append(PL.tube("FALL", "steel", [(xa, y + .11 * math.cos(q), low - .11 * math.sin(q)) for q in np.linspace(0, math.pi, 7)], .013, 5, node=node, caps=False))
+        parts += [PL.slab("FALL BLOCK", "gear", xa - .06, xa + .06, y - .14, y + .14, top - .06, top + .26, .04, node), PL.cyl("FALL SHEAVE", "steel", (xa - .08, y, top + .12), (xa + .08, y, top + .12), .10, 14, node), PL.tube("FALL RING", "steel", [(xa, y + .07 * math.sin(q), top - .14 + .09 * math.cos(q)) for q in np.linspace(0, 2 * math.pi, 11)[:-1]], .022, 6, closed=True, node=node)]
         # the wire back over the arm to the winch
-        back = [(xa, y - s * .30, 6.38), (xa, y - s * 1.42, 5.62), (xa, y - s * 1.92, 4.0), (xa, y - s * 2.06, .62), (x + i * -.55, y - s * 2.02, .72)]
-        parts += [PL.tube("FALL", "steel", back, .013, 5)] + [PL.cyl("DAVIT ROLLER", "gear", (p[0] - .07, p[1], p[2] - .03), (p[0] + .07, p[1], p[2] - .03), .09, 10) for p in back[1:4]]
+        back = [(xa, yh + s * rh, HEAD - HANG), *[(xa, yh + s * rh * math.cos(q), HEAD + rh * math.sin(q)) for q in np.linspace(0, 2.0, 5)], (xa, y - s * 1.42, 5.62), (xa, y - s * 1.92, 4.0), (xa, y - s * 2.06, .62), (x + i * -.55, y - s * 2.02, .72)]
+        parts += [PL.tube("FALL", "steel", back, .013, 5)] + [PL.cyl("DAVIT ROLLER", "gear", (p[0] - .07, p[1], p[2] - .03), (p[0] + .07, p[1], p[2] - .03), .09, 10) for p in back[-4:-1]]
         parts += [PL.cyl("DAVIT RAM", "gear", (xa + .30, y - s * 1.62, .55), (xa + .30, y - s * 1.55, 2.2), .10, 14), PL.cyl("DAVIT ROD", "chrome", (xa + .30, y - s * 1.55, 2.2), (xa + .30, y - s * 1.50, 3.5), .055, 12)]
         parts += [PL.slab("DAVIT EAR", "crane", xa + .12, xa + .36, *sorted((y - s * (1.62 + e), y - s * (1.42 + e))), z - .09, z + .09, .02) for z, e in ((.55, .10), (3.5, .0))]
         parts += [PL.tube("GRIPE", "yellow", [(xa + i * .5, y - s * 1.38, 4.4), (xa + i * .5, y - s * .2, at[2] + 1.36 * k), (xa + i * .5, y + s * 1.30 * k, at[2] - .1), (xa + i * .5, y + s * .3, at[2] - 1.34 * k), (xa + i * .5, y - s * 1.45, 2.0)], .014, 4)] if not PL.plain() and False else []

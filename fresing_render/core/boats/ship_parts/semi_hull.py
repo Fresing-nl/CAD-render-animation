@@ -211,7 +211,7 @@ def _bays(f, M, parts, many):
                 parts += [PL.rbox("DECK BOX", "yellow", (1.5, 1.0, 1.1), (x + .9, y + s * 1.0, z + .55), .04, 1)] + [PL.cyl("GAS BOTTLE", "red", (x - .5 - .3 * i, y + s * .4, z), (x - .5 - .3 * i, y + s * .4, z + 1.5), .12, 12) for i in range(3)]
             else:
                 parts += [PL.rbox("PUMP BED", "gear", (2.6, 1.3, .2), (x + .8, y + s * 1.3, z + .1), .02, 1), PL.cyl("PUMP", "winch", (x, y + s * 1.3, z + .8), (x + 1.7, y + s * 1.3, z + .8), .48, 20, bevel=.05), PL.cyl("PUMP", "band", (x + 1.7, y + s * 1.3, z + .8), (x + 2.1, y + s * 1.3, z + .8), .34, 20)]
-                parts += [PL.tube("PUMP PIPE", "red", F._soft([E((x - .2, y + s * 1.3, z + .8)), E((x - .9, y + s * 1.3, z + .8)), E((x - .9, y + s * 1.3, z + h - .1))], .3), .14, 10)]
+                parts += [PL.tube("PUMP PIPE", "red", F._soft([E((x + .1, y + s * 1.3, z + .8)), E((x - .9, y + s * 1.3, z + .8)), E((x - .9, y + s * 1.3, z + h + .02))], .3), .14, 10)]
     return M - m3.Manifold.batch_boolean(cut, m3.OpType.Add) if cut else M
 
 
@@ -275,10 +275,10 @@ def _box_side(f, v, parts, many):
             del y
         for k, (mat, r) in enumerate((("red", .11), ("upper", .16), ("gear", .09))):
             h = g - .42 - .0 * k
-            parts.append(PL.tube("SIDE PIPE", mat, [(x0 + .3, s * (w + .22 + .34 * k), h), (x1 - .3, s * (w + .22 + .34 * k), h)], r, 10))
+            parts.append(PL.tube("SIDE PIPE", mat, F._soft([E((q, s * u, h)) for q, u in ((x0 + .3 + .3 * k, w - .02), (x0 + .3 + .3 * k, w + .22 + .34 * k), (x1 - .3 - .3 * k, w + .22 + .34 * k), (x1 - .3 - .3 * k, w - .02))], .15), r, 10))
         for x in np.linspace(-b + 6, b - 6, max(5, round(n.box / 14))):  # rain from the deck; a rubbing bar where the deck begins
             if not any(abs(x - q[0]) < q[1] / 2 + .4 for q in (*B, *_named(f), *((q[0] + q[1] / 2 + 3.2, 2.2) for q in B[::2]))):
-                parts.append(PL.tube("DOWN PIPE", "topside", [(x, s * (w - .02), top - .4), (x, s * (w + .10), top - .6), (x, s * (w + .10), g + .1)], .07, 7))
+                parts.append(PL.tube("DOWN PIPE", "topside", [(x, s * (w - .02), top - .4), (x, s * (w + .06), top - .6), (x, s * (w + .06), g + .1)], .07, 7))
         parts.append(PL.slab("DECK EDGE BAR", "yellow", -b + 1.2, b - 1.2, *sorted((s * (w - .02), s * (w + .10))), top - .34, top - .16, .02))
         timbers = [(k - .32 * run, k + .5 * run) for k, run in zip(f.xs, f.runs)] if v.fenders == "timber" and n.shape == "square" else []
         timbers += [(b[0] - .4, b[1] + .4) for b in v.busy if max(s * b[2], s * b[3]) > w + .2]      # nor under a boat or an arm that goes out over the side there
@@ -290,7 +290,7 @@ def _box_side(f, v, parts, many):
             y, low = w + d + .18, max(2.5, n.wet - f.draught + 3.0)
             for i, (mat, r) in enumerate((("rubber", .10), ("orange", .075), ("rubber", .08))[:1 if PL.plain() else 3]):
                 q, e = x + .32 * i, low + .9 * i
-                parts.append(PL.tube("SUPPLY HOSE", mat, [(q, s * (w - .5), top + .35), (q, s * (w + .35), top + .45), (q, s * y, top - 1.2), (q, s * (y + .05), .5 * (top + e)), (q + .1, s * (y + .05), e + .8), (q + .6, s * (y + .06), e), (q + 1.1, s * (y + .05), e + .9), (q + 1.0, s * (y + .02), g - 1.0)], r, *((4,) if PL.plain() else (7,)), spline=1 if PL.plain() else 3))
+                parts.append(PL.tube("SUPPLY HOSE", mat, [(q, s * (w - .62), top + .02), (q, s * (w - .5), top + .30), (q, s * (w + .35), top + .45), (q, s * y, top - 1.2), (q, s * (y + .05), .5 * (top + e)), (q + .1, s * (y + .05), e + .8), (q + .6, s * (y + .06), e), (q + 1.1, s * (y + .05), e + .9), (q + 1.0, s * (y + .02), g - 1.0), (q + 1.0, s * (w + d - .08), g - .10)], r, *((4,) if PL.plain() else (7,)), spline=1 if PL.plain() else 3))
             parts.append(PL.slab("HOSE SADDLE", "yellow", x - .3, x + 1.0, *sorted((s * (w - .1), s * (w + .30))), top + .02, top + .30, .04))
         shut = [(p[0] - p[1] / 2 - 2.4, p[0] + p[1] / 2 + 2.2) for p in B] + [(p - .7, p + .7) for p in _climbs(f)]
         D.gallery(np.arange(x0 + 2.0, x1 - 2, 3.4), s * (w + .03), s, g, many, shut)
@@ -306,7 +306,7 @@ def _box_side(f, v, parts, many):
             if (abs(y) > .2 * w or e > 0) and all(abs(y - q) > 1.9 for q in wires):
                 parts += F.louvre((x + e * .02, y, z + .4), 2.4, 1.7, 0 if e > 0 else 180, 9, "topside")
         for y in (-.62 * w, .60 * w, *((.1 * w,) if e > 0 else ())):     # (her name stands in the middle of the stern)
-            parts.append(PL.tube("DOWN PIPE", "topside", [(x - e * .02, y, top - .4), (x + e * .10, y, top - .6), (x + e * .10, y, g - .6)], .07, 7))
+            parts.append(PL.tube("DOWN PIPE", "topside", [(x - e * .02, y, top - .4), (x + e * .06, y, top - .6), (x + e * .06, y, g - .6)], .07, 7))
 
 
 def _clear(x0, x1, y0, y1, holes) -> list:
@@ -343,7 +343,7 @@ def _under(f, parts, holes=()):
         parts += [PL.slab("OPENING EDGE", "yellow", *r, z - .80, z + .05, 0) for r in ((q[0] - .15, q[0], q[2] - .15, q[3] + .15), (q[1], q[1] + .15, q[2] - .15, q[3] + .15), (q[0], q[1], q[2] - .15, q[2]), (q[0], q[1], q[3], q[3] + .15))]
     y = f.yc - n.across / 2 - 2.2
     for s in (-1, 1):
-        parts += [PL.tube("UNDER PIPE", mat, [(-b + 4, s * (y - d), z - 1.05), (b - 4, s * (y - d), z - 1.05)], r, 10) for mat, r, d in (("red", .15, 0), ("upper", .24, .8), ("gear", .12, 1.4), ("upper", .16, 1.9))]
+        parts += [PL.tube("UNDER PIPE", mat, F._soft([E((q, s * (y - d), u)) for q, u in ((-b + 4, z + .02), (-b + 4, z - 1.05), (b - 4, z - 1.05), (b - 4, z + .02))], .3), r, 10) for mat, r, d in (("red", .15, 0), ("upper", .24, .8), ("gear", .12, 1.4), ("upper", .16, 1.9))]
         parts.append(PL.slab("TROLLEY RAIL", "yellow", -b + 6, b - 6, s * .28 * w - .12, s * .28 * w + .12, z - 1.15, z - .70, 0))
     parts += [PL.slab("UNDER LAMP", "tube_light", x - .8, x + .8, s * .45 * w - .12, s * .45 * w + .12, z - .90, z - .78, 0) for x in np.linspace(-b + 9, b - 9, max(4, round(n.box / 22))) for s in (-1, 1)]
 
@@ -406,15 +406,21 @@ def _columns(f, v, tree, parts, many):
         for w_ in (_wires(f, v)[:m], _wires(f, v)[m:]):
             for y in w_:
                 zf = z0 + 2.6
-                xt = e * (n.box / 2 + .55)
-                out = x + e * .85
                 zb = max(z0 + 6.6, min(14.0, n.wet - 4) - T + 3.0)
-                parts += [PL.tube("ANCHOR WIRE", "steel", [(xt - e * .55, y, f.n.depth - T - 1.15), (xt - e * .16, y, f.n.depth - T - 1.31), (xt, y, f.n.depth - T - 1.7), (xt, y, z1 - .6), (out + e * .3, y, min(z1 - 9, zb + 6.0)), (out, y, zf + .7)], .075, 6)]
-                parts += [PL.cyl("ANCHOR SHEAVE", "gear", (out - e * .55, y - .16, zf + .1), (out - e * .55, y + .16, zf + .1), .62, 20)] + [PL.slab("ANCHOR SHEAVE FRAME", "rusty", *sorted((x - e * .1, out + e * .15)), y + q - .06, y + q + .06, zf - .75, zf + .95, .02) for q in (-.32, .32)]
-                parts += [PL.cyl("WIRE GUIDE", "gear", (xt - e * .62, y - .22, z1 + .02), (xt - e * .62, y + .22, z1 + .02), .52, 18)]
+                # down over the port's own wheel, round the one at her foot – it lies along the wall – and up to the anchor on its rack beside the wire
+                g, r, xw, rope = (1 if y > 0 else -1), .80, x + e * .32, .075
+                ya, zc = y + 2 * g * (r + rope), zf + .35
+                zs = zb - .45
+                top = f.n.depth - T - 1.7
+                parts += [PL.tube("ANCHOR WIRE", "wire", [*[(e * n.box / 2 + e * (.02 + (.55 + rope) * math.sin(a)), y, top + (.55 + rope) * math.cos(a)) for a in np.linspace(-.3, 1.45, 3 if PL.plain() else 6)], (xw, y, zc + .6)], rope, 6)]
+                parts += [PL.tube("ANCHOR WIRE", "wire", [(xw, y, zc + .62), *[(xw, y + g * (r + rope) * (1 - math.cos(a)), zc - (r + rope) * math.sin(a)) for a in np.linspace(0, math.pi, 5 if PL.plain() else 11)], (xw, ya, zs - .25)], rope, 6)]
+                parts += [PL.cyl("ANCHOR SHEAVE", "gear", (xw - .13, y + g * (r + rope), zc), (xw + .13, y + g * (r + rope), zc), r, 24), PL.cyl("ANCHOR SHEAVE PIN", "winch", (x - e * .1, y + g * (r + rope), zc), (xw + e * .32, y + g * (r + rope), zc), .16, 12)]
+                ym = y + g * (r + rope)
+                parts += [PL.slab("ANCHOR SHEAVE FRAME", "rusty", *sorted((xw + e * .20, xw + e * .27)), ym - .32, ym + .32, zc - 1.15, zc + 1.15, .02)] + [PL.slab("ANCHOR SHEAVE FRAME", "rusty", *sorted((x - e * .1, xw + e * .27)), ym - .32, ym + .32, *sorted((zc + q * 1.05, zc + q * 1.15)), .01) for q in (-1, 1)]
+                parts += [PL.tube("ANCHOR SHACKLE", "rusty", [(xw, ya, zs - .32), (xw, ya, zs + .05)], .13, 8)]
                 # the rack: two bars out from the column, the anchor lies on them
-                parts += [PL.tube("ANCHOR RACK", "yellow", [(x - e * .2, y + q, zb - 3.4), (x + e * 2.0, y + q, zb - 3.4), (x + e * 1.2, y + q, zb + 1.6), (x - e * .2, y + q, zb + 1.6)], .16, 8) for q in (-1.25 * k, 1.25 * k)] + [PL.tube("ANCHOR RACK", "yellow", [(x + e * 2.0, y - 1.25 * k, zb - 3.4), (x + e * 2.0, y + 1.25 * k, zb - 3.4)], .16, 8)]
-                parts += F.turned(_laid(anchor(.82 * k), .82 * k, 20.0), z=-90 * e, t=(x + e * 1.35, y, zb - .6))
+                parts += [PL.tube("ANCHOR RACK", "yellow", [(x - e * .2, ya + q, zb - 3.4), (x + e * (.3 + 2.0 * k), ya + q, zb - 3.4), (x + e * (.3 + 1.2 * k), ya + q, zb + 1.6), (x - e * .2, ya + q, zb + 1.6)], .16, 8) for q in (-1.25 * k, 1.25 * k)] + [PL.tube("ANCHOR RACK", "yellow", [(x + e * (.3 + 2.0 * k), ya - 1.25 * k, zb - 3.4), (x + e * (.3 + 2.0 * k), ya + 1.25 * k, zb - 3.4)], .16, 8)]
+                parts += F.turned(_laid(anchor(.82 * k), .82 * k, 20.0), z=-90 * e, t=(x + e * (.3 + 1.35 * k), ya, zb - .6))
 
 
 def _climbs(f) -> list:
