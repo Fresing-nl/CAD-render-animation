@@ -9,6 +9,7 @@ import numpy as np
 from .. import body_places as P
 from ..kit import FRONT, plate, rect
 from ..truck_frame import Field, Number, Option
+from . import _fittings as H
 from ._closed import FLOOR, pallets
 from ._places import BASE, spans
 
@@ -83,9 +84,9 @@ def heavier(v) -> float:
     return (.12 if v.partition != "none" else 0) + {"none": 0, "half": .013, "full": .025}[v.deck] * v.bed * 2.4 + (v.kick or 0) * v.bed * .016
 
 
-def inside(b, v, wall, front, holes, y1, z1):
+def inside(b, v, wall, front, holes, y1, z1, cold=False):
     """``wall`` = how thick the side walls are with their lining, ``front`` the front one; ``holes`` = {side: its openings}; ``y1``, ``z1`` = half the rear
-    opening and its upper edge."""
+    opening and its upper edge. ``cold`` = a refrigerated body: a foot strip along its walls, drains instead of boards."""
     if not b.near:                                                           # (traffic: nobody sees it)
         return
     y, L = b.h - wall, b.L
@@ -96,29 +97,70 @@ def inside(b, v, wall, front, holes, y1, z1):
         deck(b, deck_at(v, b.top - .10), front + .02, L * .5 if v.deck == "half" else L - .16, y, v)
     for s, name in ((1, "left"), (-1, "right")):
         with b.only(s):
+            f = H.Face(b)
+            lining(b, y, front, e, holes[name], z1)
+            if cold and f.close and not v.kick:
+                for a, c in spans(front + .01, e, holes[name], FLOOR, FLOOR + .22, .0):
+                    f.along("KICK PLATE", "alu", [(y + .001, FLOOR + .001), (y - .022, FLOOR + .001), (y - .022, FLOOR + .005), (y - .010, FLOOR + .010), (y - .005, FLOOR + .022), (y - .004, FLOOR + .215), (y + .001, FLOOR + .222)], a, c)
             if v.kick:
-                for a, c in spans(front + .01, e, holes[name], FLOOR, FLOOR + v.kick, .0):
-                    b.across("KICK PLATE", "alu" if v.kick > .5 else "galv", rect(a, FLOOR + .002, c, FLOOR + v.kick, 0, 1), y - .006, y - .001, both=True)
+                top = FLOOR + v.kick
+                for a, c in spans(front + .01, e, holes[name], FLOOR, top, .0):
+                    f.flat("KICK PLATE", "alu" if v.kick > .5 else "galv", rect(a, FLOOR + .002, c, top, 0, 1), y - .006, y - .001)
+                    if f.close:
+                        f.along("KICK PLATE", "alu", [(y - .0005, top - .003), (y - .010, top - .003), (y - .010, top + .002), (y - .0005, top + .012)], a, c)
+                        f.heads([(u, y - .006, z) for u in np.arange(a + .06, c - .03, .20) for z in (FLOOR + .04, top - .03)], .0055, out="in")
             for z in {"none": (), "one": (FLOOR + 1.0,), "two": (FLOOR + .75, FLOOR + 1.45)}[v.rails]:
                 for a, c in spans(front + .05, e, holes[name], z - .06, z + .06, .02):
                     if c - a > .25:
-                        slots = [rect(q - .022, z - .020, q + .022, z + .020, .010, 1) for q in np.arange(a + .08, c - .05, .10)] if b.v.close else []
-                        b.across("LASHING RAIL", "galv", rect(a, z - .055, c, z + .055, 0, 1), y - .018, y - .003, both=True, holes=slots)
-                        if not b.v.close:
-                            b.box("LASHING SLOT", "dark", (a + .04, c - .04), (y - .0205, y - .0175), (z - .018, z + .018), 0, both=True, seg=0)
+                        rail(f, a, c, y, z)
     n = int(v.rings or 0) // 2
-    for d in np.linspace(front + .35, L - .40, n) if n > 1 else [L / 2] * n:
-        b.box("LASHING POINT", "galv", (d - .055, d + .055), (y - .26, y - .15), (FLOOR + .001, FLOOR + .007), .002, both=True)
-        b.box("LASHING POINT", "dark", (d - .038, d + .038), (y - .243, y - .167), (FLOOR + .006, FLOOR + .009), 0, both=True, seg=0)
-        b.rod("LASHING RING", "steel", [(d - .028, y - .205, FLOOR + .014), (d - .020, y - .180, FLOOR + .020), (d + .020, y - .180, FLOOR + .020), (d + .028, y - .205, FLOOR + .014)], .006, 6, both=True)
+    H.lashing(H.Face(b), [(d, y - .205) for d in (np.linspace(front + .35, L - .40, n) if n > 1 else [L / 2] * n)], FLOOR)
+    if b.v.close:                                                            # the floor's boards: a joint every 1.25 m, rows of sunk screws
+        for d in np.arange(1.25, L - .3, 1.25) if not cold else ():
+            b.box("FLOOR JOINT", "dark", (d - .0015, d + .0015), (-y + .01, y - .01), (FLOOR - .001, FLOOR + .0006), 0, seg=0)
+        P = [] if cold else [(-d + o, w, FLOOR - .0008) for d in np.arange(1.25, L - .3, 1.25) for o in (-.03, .03) for w in np.arange(-y + .10, y - .05, .30)]
+        if P:
+            b.put(H.heads("SCREW HEADS", "steel", P, (0, 0, 1), .0055))
+        if cold:                                                             # drains at the corners
+            b.put(H.heads("FLOOR DRAIN", "dark", [(-d, s * (y - .10), FLOOR + .0005) for d in (front + .12, L - .22) for s in (1, -1)], (0, 0, 1), .021, "dot"))
+        b.box("FLOOR SEAL", "plate_white", (front, e), (y - .012, y + .002), (FLOOR - .001, FLOOR + .010), .004, both=True)
     if v.lights == "round":                                                  # they go on with the cab light
         for k, d in enumerate(np.linspace(.7, L - .7, max(2, round(L / 2.0)))):
             b.box("INSIDE LAMP", "plate_white", (d - .075, d + .075), (-.075, .075), (b.top - .110, b.top - .085), .008)
+            if b.v.close:
+                b.put(H.heads("SCREW HEADS", "stainless", [(-d + p * .066, q * .066, b.top - .110) for p in (-1, 1) for q in (-1, 1)], (0, 0, -1), .005))
             b.lamp("INSIDE LAMP", f"inside_{k + 1}", "cab", (.11, .11, .010), (-d, 0, b.top - .113), (0, 0, -1), .004, "lens_white")
     elif v.lights == "strip":
         b.box("INSIDE LAMP", "plate_white", (front + .15, L - .25), (.76, .84), (b.top - .110, b.top - .085), .004, both=True)
+        for d in (front + .15, L - .25):
+            b.box("INSIDE LAMP", "black", (d - .020, d + .020), (.755, .845), (b.top - .116, b.top - .084), .005, both=True)
         for s, q in ((1, "L"), (-1, "R")):
             b.lamp("INSIDE LAMP", f"inside.{q}", "cab", (L - .44 - front, .05, .010), (-(front + L - .10) / 2, s * .80, b.top - .113), (0, 0, -1), .003, "lens_white")
+
+
+def lining(b, y, front, e, holes, z1):
+    """Where the lining's sheets meet: a flat strip with its screws, as far as no opening is in the way."""
+    if not b.v.close:
+        return
+    f = H.Face(b)
+    for d in np.arange(front + 1.22, e - .30, 1.22):
+        if not any(q[0] - .08 < d < q[1] + .08 for q in holes):
+            f.upright("LINING JOINT", "plate_white", [(d - .024, y - .0008), (d - .020, y - .004), (d + .020, y - .004), (d + .024, y - .0008)], FLOOR + .012, z1 - .01)
+            f.heads([(d, y - .004, z) for z in np.arange(FLOOR + .10, z1 - .05, .25)], .0045, "alu", out="in")
+
+
+def rail(f, a, c, y, z):
+    """A lashing rail: a sheet standing off the wall between two folds, a hole and a slot by turns for the hooks."""
+    us = np.arange(a + .07, c - .05, .055 if f.close else .11)
+    if not f.close:
+        f.flat("LASHING RAIL", "galv", rect(a, z - .055, c, z + .055, 0, 1), y - .016, y - .001)
+        return f.heads([(u, y - .016, z) for u in us], .016, "dark", "dot", "LASHING SLOT", "in")
+    f.flat("LASHING RAIL", "galv", rect(a, z - .040, c, z + .040, 0, 1), y - .0155, y - .001)
+    f.heads([(u, y - .0155, z) for u in us[::2]], .013, "dark", "dot", "LASHING SLOT", "in")
+    f.heads([(u, y - .0155, z) for u in us[1::2]], .0095, "dark", "dot", "LASHING SLOT", "in", long=.030)
+    for s in (1, -1):
+        f.along("LASHING RAIL", "galv", [(y - .001, z + s * .064), (y - .0055, z + s * .064), (y - .006, z + s * .046), (y - .0155, z + s * .040), (y - .001, z + s * .040)], a, c)
+    f.heads([(u, y - .0055, z + s * .055) for u in np.arange(a + .06, c - .03, .25) for s in (1, -1)], .0055, "steel", out="in")
 
 
 def partition(b, d, y, has_door):
@@ -131,8 +173,13 @@ def partition(b, d, y, has_door):
         rim = rect(-.47, BASE - .02, .47, max(z for _q, z in o) + .05, .01, 1)
         b.put(plate("PARTITION EDGE", "alu", rim, FRONT, -d - .026, -d + .026, 0, "body", (way,)))
         b.put(plate("PARTITION DOOR", "plate_white", rect(-.412, BASE + .008, .412, max(z for _q, z in o) - .008, .01, 1), FRONT, -d - .014, -d + .014))
-        for x in (-.030, .030):
-            b.box("PARTITION GRIP", "black", (d + x - .008, d + x + .008), (.30, .36), (BASE + .95, BASE + 1.09), .004)
+        for x in (-1, 1):
+            b.box("PARTITION GRIP", "stainless", tuple(sorted((d + x * .013, d + x * .018))), (.305, .355), (BASE + .92, BASE + 1.10), .002)
+            b.rod("PARTITION GRIP", "stainless", [(d + x * .014, .332, BASE + 1.03), (d + x * .055, .332, BASE + 1.03), (d + x * .060, .322, BASE + 1.03), (d + x * .060, .215, BASE + 1.03)] if b.v.close else [(d + x * .014, .332, BASE + 1.03), (d + x * .055, .215, BASE + 1.03)], .009, 8)
+        if b.v.close:
+            for z in (BASE + .20, BASE + 1.0, max(z for _q, z in o) - .20):
+                b.rod("PARTITION HINGE", "stainless", [(d + .030, -.418, z - .045), (d + .030, -.418, z + .045)], .010, 10)
+                b.box("PARTITION HINGE", "stainless", (d + .013, d + .017), (-.412, -.36), (z - .040, z + .040), .001)
 
 
 def deck(b, up, d0, d1, y, v):

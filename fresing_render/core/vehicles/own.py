@@ -150,7 +150,7 @@ class File:
             out.append("The file does not name the brand kit for Own logo. Choose the logo again")
         for n in kits_of(self.sp):
             got = self.logos.get(n)
-            if _own_mark(self.sp) and n == self.sp["paint"].get("kit") and kit_names is not None and n not in kit_names():
+            if any(_own_mark(q) and n == q["paint"].get("kit") for q in _whole(self.sp)) and kit_names is not None and n not in kit_names():
                 out.append(f"The brand kit '{n}' is missing on this PC. " + ("Its picture is in the file" if isinstance(got, bytes) else "Choose the logo again"))
             elif not isinstance(got, bytes) and got != WORDS and not has(n):
                 out.append(f"The picture of its logo '{n}' did not come along: the name stands there in letters" if got == LOST else
@@ -158,12 +158,30 @@ class File:
         return out
 
 
+def _at_rest(sp: dict) -> dict:
+    """Its lamps as usual, those behind it too."""
+    return {**sp, "state": spec.DEFAULTS["state"], **({"trailer": _at_rest(sp["trailer"])} if isinstance(sp.get("trailer"), dict) else {})}
+
+
+def _whole(sp) -> list:
+    """It and what hangs behind it, front to back."""
+    out = []
+    while isinstance(sp, dict):
+        out.append(sp)
+        sp = sp.get("trailer")
+    return out
+
+
+def _kit_named(sp: dict) -> dict:
+    """Own logo without a kit's name gets the name of the kit it shows on this PC, on what hangs behind it too."""
+    if isinstance(sp.get("trailer"), dict):
+        sp = {**sp, "trailer": _kit_named(sp["trailer"])}
+    kit = next(iter(kit_names()), "") if kit_names and sp.get("mark") == "logo" and not sp["paint"].get("kit") else ""
+    return {**sp, "paint": {**sp["paint"], "kit": kit}} if kit else sp
+
+
 def text(sp: dict, name: str, app: str = "", logos: dict | None = None) -> str:
-    if sp.get("mark") == "logo" and not sp["paint"].get("kit"):
-        name_of_kit = next(iter(kit_names()), "") if kit_names else ""
-        if name_of_kit:
-            sp = {**sp, "paint": {**sp["paint"], "kit": name_of_kit}}
-    keep = json.loads(spec.write({**sp, "state": spec.DEFAULTS["state"]}))
+    keep = json.loads(spec.write(_at_rest(_kit_named(sp))))
     return json.dumps({"fresing": TAG, "format": FORMAT, "app": app, "name": name, "type": spec.get(sp["kind"]).group, "vehicle": keep,
                        **({"logos": _logos_text(logos)} if logos else {})},
                       ensure_ascii=False, indent=1, sort_keys=True, allow_nan=False) + "\n"
@@ -208,10 +226,10 @@ def read_file(data: str, app: str = "") -> File:
     if bad:
         raise OwnError(f"This vehicle was saved by a newer Fresing Render ({str(d.get('app'))[:20]}): update the app to use it. {bad[0]}" if newer else
                        f"This vehicle cannot be made: {bad[0][:1].lower() + bad[0][1:]}")
-    unnamed = sp.get("mark") == "logo" and not sp["paint"].get("kit")
-    if unnamed:
-        sp["mark"] = "none"                           # never resolve an unnamed saved logo to another PC's first kit
-    return File({**sp, "state": spec.DEFAULTS["state"]}, _logos(d.get("logos")), str(d.get("app") or ""), newer, unnamed)
+    unnamed = [q for q in _whole(sp) if q.get("mark") == "logo" and not q["paint"].get("kit")]
+    for q in unnamed:
+        q["mark"] = "none"                            # never resolve an unnamed saved logo to another PC's first kit
+    return File(_at_rest(sp), _logos(d.get("logos")), str(d.get("app") or ""), newer, bool(unnamed))
 
 
 def _strange(sp: dict) -> list:

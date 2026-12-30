@@ -1,0 +1,37 @@
+{
+ "asked": [
+  "Ropes run through the middle of their openings, never through plate: tested on every design, at bow and stern.",
+  "Lifeboats with all their small parts: on a slide at the stern, or hanging at both sides on the large container ship.",
+  "Every crane can lift and turn through its whole range and touches nothing.",
+  "People and things in every bridge.",
+  "Large walls are not bare: windows, pipes, lamps, ladders, vents, rafts, stairs and walkways.",
+  "Everything that differs can be chosen, each with a standard."
+ ],
+ "review": {
+  "mended": [
+   "The stern was a box standing in the water: now its corners are round and its lower edge hangs just over the water.",
+   "House and funnel were two thin towers with a gap between them: now they stand on one broad foot, with walkways from one to the other.",
+   "The small ship had a funnel nearly as large as her house and no lifeboat: the funnel is lower, the boat is there, with rafts beside the house.",
+   "Doors high up opened into the air: they are gone. Windows stand in columns.",
+   "The gear at the bow was one heap in the middle: now an anchor winch on each side in line with its anchor, with the rope winches behind them.",
+   "The gas balls were small and far apart, with a pipe bridge like a portal: they are fuller, the bridge lies on their tops and runs into the house, and small houses stand between them.",
+   "The raised bow ended in a cut: a plate slopes down behind it. The name keeps clear of that edge.",
+   "Anchor collars are lower, the line's name on the bulk carrier is smaller, the stern lamp is off the name.",
+   "On the smallest ships the name stood half in the water, and on several the thruster sign was painted across it: name and signs now keep clear of the water and of each other. The sign for a bulb under the water was missing on every ship; it is there now.",
+   "Containers carry numbers and small print, and their names differ in size and place. Outer stacks are no higher than those inside.",
+   "Pipes on the tanker go down through the deck instead of ending at the house. NO SMOKING is larger, on a strip without windows.",
+   "Every ship in the pictures has her own name, a sign on her funnel and a flag of no country."
+  ],
+  "left": [
+   "The bulk carrier's booms lie level at sea, but they rest on nothing you can see.",
+   "The lifeboat has one size: on the smallest ships it looks large.",
+   "Plates are smoother than real ones; dents and patched paint are missing."
+  ]
+ },
+ "limits": [
+  "When you lift a crane's boom with its slider, the ropes that hold it stay where they were drawn. Choose \"Boom lifted\" and \"Turned\" instead: then the ropes are drawn right.",
+  "The inland ship's wheelhouse goes up in two stages, as on real ones: each has its own slider.",
+  "The letters on containers and hulls are one plain kind of lettering.",
+  "No crew on deck."
+ ]
+}

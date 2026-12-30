@@ -21,7 +21,7 @@ def test_every_kind_is_complete(k):
     assert k.function in L.FUNCTIONS
     assert k.source and re.match(r"(R48 \d|COLREG \d|R65 \d|app)", k.source), k.source
     assert k.group in ("road", "sea", "work")
-    assert k.retro or k.id == "window" or k.beam or k.glow > 0.0
+    assert k.retro or k.id in ("window", "inside", "sign") or k.beam or k.glow > 0.0
     if k.beam:
         assert k.beam.candela > 0 and 0 < k.beam.half_w < 90 and 0 < k.beam.half_h < 90
         assert 0.0 <= k.beam.edge <= 1.0 and k.rank in (1, 2, 3)
