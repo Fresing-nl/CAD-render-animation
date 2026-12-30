@@ -5,6 +5,42 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.734 – 30 Dec 2026 – No file of yours is ever lost (0990a) · Measuring a vehicle with its load (1000d) · Lorries on motorways and trains seen from a distance (1006b) · A scale model without flat triangles (1006d) · New library folders show up straight away (1008)
+
+### No file of yours is ever lost (task 0990a)
+
+- **A link is never taken for a copy.** An update of the assets pack, a repair and **Uninstall** compare every file by its content
+  before the old one goes, and never delete through a link. A folder in **Fresing Assets** that is a link back to your own
+  folder could cost you the only copy of a project.
+- **Uninstall** takes a file only when it is the app's own by its name or its checksum. A print file, a picture or a project with a
+  name that looks like the app's stays, and so does a file of the app that you saved over, also when it is as big as before.
+- **Uninstall** also leaves other add-ons in the app's Blender, shortcuts that start another install, and files of yours in the
+  Toolbox folder. The app's settings go, with the set-ups and presets saved in it; the window says so first.
+- **Install** writes over none of your files through a link, and keeps a licence text you wrote in as **(own)**.
+- **Repair** keeps your own start picture as **splash (own).png** in the same folder, also when the app's own files were damaged.
+- **3D print:** a finished set stays when the new one is damaged, a file of yours that arrives during a save is kept, and a folder
+  that cannot be cleared is named with its place. When a file of yours gets another name, the message says which.
+
+### Measuring a vehicle with its load (task 1000d)
+
+- **Measure > Size** includes the shapes shown at the current detail level, including the crate on a trailer. The line says when a load is included and whether the vehicle is turned.
+- **Show the room it needs** no longer marks fittings fixed to the truck or trailer as obstacles.
+
+### Lorries on motorways and trains seen from a distance (task 1006b)
+
+- **Along a road** puts lorries and trailers beside the hard shoulder in both directions on a motorway.
+- Coaches keep their bogies even at **Far**. Train wheels and roof fittings stay in view as the camera moves away.
+- A cab that needs a locomotive with one long box is refused on other shapes. Saved trains still open and the list tells you which vehicle has the wrong cab.
+
+### A scale model without flat triangles (task 1006d)
+
+- **File > Model for 3D printing…** repairs rows of flat triangles without leaving a hole. **Make** checks the triangles in the finished STL and 3MF files and names any piece you should leave out.
+- Pieces keep their distance on the bed even when its centre is free. A full bed may now take two plates.
+
+### New library folders show up straight away (task 1008)
+
+- **Mine** no longer leaves out a folder it just created when the PC or drive is busy.
+
 ## 0.2.733 – 30 Dec 2026 – Heavy transporters count the whole load (task 0999b)
 
 - **4 Motion > Heavy transporters**: the **Weight** you see is the weight that counts. A weight typed for a second transporter before it went along with the first was still used, out of sight, and could hide an overload. Now it does not count, and the panel and a Build say so.

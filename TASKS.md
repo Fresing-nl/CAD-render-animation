@@ -939,7 +939,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0986 | **Coupling, change, water depth, ramp, bus letters, logos** (0975c) | second AI | GPT-6.3 Astra · Medium | built, good; clashes with 0905d1, on `main` now: **its own chat brings it in** – `tasks/answers/2026-12-30.md` – `task/0986-vehicles-keep-links` | tasks/0982-what-the-large-reviews-found.md |
 | 0999a | **Overloads that stay green: the lift's checks count the cable that hangs, a hole made narrower asks for a new check** (0998a) | second AI | GPT-6.3 Astra · High | **running (second AI)** | tasks/0999-overloads-that-stay-green.md |
 | 1000a | **A take-apart never goes through steel** (0996d) | worker | Opus · High | **running** (29 Dec) – `claude/elegant-hawking-k7quiz` | tasks/1000-what-the-evening-of-29-dec-found.md |
-| 1000d | **Size and room of a vehicle with its load** (0996f) | second AI | GPT-6.3 Astra · Medium | built, read by the lead: good, green (52618717656), **queued** 30 Dec – `task/1000d-size-with-load` | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000e | **Transporter and Remove set, second lot** (0998c) | worker (0999b's chat) | Opus · High | built, full run green (52661655560, 30 Dec); **READY, waits for 0999b on `main`**, then `--queue` – `task/1000e-transporter-second-lot` | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000f | **CNC: the rotary table is no motor** (0996a) | second AI | GPT-6.3 Astra · Medium | built, one stored list and the report are missing – `tasks/answers/2026-12-30.md` – `task/1000f-axes-tool-first`; its chat goes on after the reset | tasks/1000-what-the-evening-of-29-dec-found.md |
 | 1000g | **Model update: moved and renamed keeps its work, and it is quick** (0996i, 0997d) | worker | Opus · High | **running** (30 Dec, branch `claude/wonderful-rubin-p3mzqh`) | tasks/1000-what-the-evening-of-29-dec-found.md |
@@ -954,9 +953,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1002c | **Read before it lands: the eight that wait, together** (findings only) | second AI | GPT-6.3 Astra · High | **done – findings** (29 Dec, may still grow) → 1006a, b, 0986; none of the eight is held back | tasks/1002-read-before-it-lands.md |
 | 1005 | **The guide in one piece** (0995 a – j together, both searches) | second AI | GPT-6.2 Sol · Medium | built, green (52634492321), no report; clashes with 0925: its own chat goes on when 0925 is on `main` – `tasks/answers/2026-12-30.md` – `task/1005-guide-together` | tasks/1005-the-guide-in-one-piece.md |
 | 1006a | **New vehicle shapes beside old ones** (1002c 2, 7) | second AI | GPT-6.3 Astra · Medium | built, one red of its own; waits for 0893d, 0888d, 0958, 1006b on `main` – `tasks/answers/2026-12-30.md` – `task/1006a-new-beside-old` | tasks/1006-what-the-night-of-29-dec-found.md |
-| 1006b | **Lanes, cabs, bogies: four small ones** (1002c 4 – 6) | second AI | GPT-6.3 Astra · Medium | built, read by the lead: good, green (52636593989), **queued** 30 Dec – `task/1006b-lanes-cabs-bogies`; it also gives trains new shapes and versions: 0905d2 and 1006a merge it | tasks/1006-what-the-night-of-29-dec-found.md |
 | 1006c | **The digging film: the opening goes round the corner, the right reason is said** (1002b 1 – 3; needed by 2 Jan) | second AI | GPT-6.3 Astra · High | **running (second AI)** – `task/1006c-opening-round-the-corner` | tasks/1006-what-the-night-of-29-dec-found.md |
-| 1006d | **A print file with no flat triangle** (1002b 5; needed by 2 Jan) | second AI | GPT-6.3 Astra · Medium | built, read by the lead: good, green (52634797493), **queued** 30 Dec – `task/1006d-print-no-flat-triangles` | tasks/1006-what-the-night-of-29-dec-found.md |
 | 1006e | **Nobody's save is thrown away, saving is quicker** (1002a 1, 0997a) | second AI | GPT-6.3 Astra · High | built, read by the lead: good; red only by 0983's and 1003's tests: one run after both are on `main` – `tasks/answers/2026-12-30.md` – `task/1006e-saves-by-content` | tasks/1006-what-the-night-of-29-dec-found.md |
 | 1006f | **Panels, search and clicks on a large model** (0997b, d) | second AI | GPT-6.3 Astra · High | **running (second AI)** – `task/1006f-quick-panels` | tasks/1006-what-the-night-of-29-dec-found.md |
 | 1006g | **Build on a large model** (0997c, 0955) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1006-what-the-night-of-29-dec-found.md |
@@ -969,7 +966,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1007c | **A customer's project: what stays behind, what goes out** (findings only) | second AI | GPT-6.3 Astra · High | **findings are in** (30 Dec, may still grow) → 1013e – g | tasks/1007-more-readings-no-test-run.md |
 | 1007d | **The full test run: what costs most and finds least** (findings only) | second AI | GPT-6.3 Astra · High | **running (second AI)** (30 Dec); the 60 red runs were given to the owner for it | tasks/1007-more-readings-no-test-run.md |
 | 1007e | **Five clips before he looks**: 0890f, 0847d, 0894d, e, f (findings only) | second AI | GPT-6.3 Astra · Medium | **open – can start** (29 Dec) | tasks/1007-more-readings-no-test-run.md |
-| 1008 | **Two tests that fail at random, or two faults on a slow PC** (own library folder "not there"; Esc leaves a joint turned) | second AI | GPT-6.3 Astra · Medium | built, read by the lead: good, green (52635947848), **queued** 30 Dec – `task/1008-red-at-random` | tasks/1008-two-tests-that-fail-at-random.md |
 | 1009 | **Three finished ones brought to `main`**: 0989, 0986, 1005 | worker | Sonnet · Medium | not needed any more (30 Dec): the second AI is back, the three chats do it themselves; the texts below stay their brief | tasks/1009-three-finished-ones-to-main.md |
 | 1010 | **A scale model that moves: it goes together, it holds, it prints** (1007b; needed by 4 Jan) | worker | Opus · High | **running** (30 Dec), from 0990a's and 1006d's green branches – `claude/quirky-pascal-nt81zr` | tasks/1010-a-scale-model-that-moves.md |
 | 1011 | **Read together, before it lands**: a the digging film (needed by 2 Jan) · b lifting · c sea and water · d roads and rails · e vehicles (findings only) | second AI | GPT-6.3 Astra · High; e Medium | **open – can start** (30 Dec) | tasks/1011-read-together-before-it-lands.md |
@@ -999,7 +995,11 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
-| 1003 | **A steady speed test**: `test_stress_model_steady` counts the search's work instead of seconds; tasks/1003-a-steady-speed-test.md | – |
+| 1000d | **Size and room of a vehicle with its load** (0996f); tasks/1000-what-the-evening-of-29-dec-found.md | 0.2.734 |
+| 1006d | **A print file with no flat triangle** (1002b 5; needed by 2 Jan); tasks/1006-what-the-night-of-29-dec-found.md | 0.2.734 |
+| 1006b | **Lanes, cabs, bogies: four small ones** (1002c 4 – 6); tasks/1006-what-the-night-of-29-dec-found.md | 0.2.734 |
+| 1008 | **Two tests that fail at random, or two faults on a slow PC** (own library folder "not there"; Esc leaves a joint turned); tasks/1008-two-tests-that-fail-at-random.md | 0.2.734 |
+| 1003 | **A steady speed test**: `test_stress_model_steady` counts the search's work instead of seconds; tasks/1003-a-steady-speed-test.md | 0.2.734 |
 | 0999b | **Overloads that stay green: a transporter's hidden weight and a load with a modifier; Shuffle and Remove keep what the user made** (0998a); tasks/0999-overloads-that-stay-green.md | 0.2.733 |
 | 0994g | (no row in the list) | 0.2.731 |
 | 1000b | **A parts list that counts everything**: light copies (0996c); tasks/1000-what-the-evening-of-29-dec-found.md | 0.2.731 |
@@ -1020,7 +1020,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0987a | **What one hands out: 3D page, STL, instructions** (0977e); tasks/0982-what-the-large-reviews-found.md | 0.2.727 |
 | 0984b | **Milling: reading, travel, tool change, chips** (0977d); tasks/0982-what-the-large-reviews-found.md | 0.2.727 |
 | 1000c | **What goes to a customer: e-mail clip, brochure picture** (0996e, h); tasks/1000-what-the-evening-of-29-dec-found.md | 0.2.732 |
-| 0990a | **Assets, Uninstall and a print set never cost a file** (0975b) – only what the app made is deleted, by its checksum and never through a link; what is not certain stays and is named; tasks/0982-what-the-large-reviews-found.md | train |
+| 0990a | **Assets, Uninstall and a print set never cost a file** (0975b) – only what the app made is deleted, by its checksum and never through a link; what is not certain stays and is named; tasks/0982-what-the-large-reviews-found.md | 0.2.734 |
 | 0981 | **"Move selected to group" counts each part once** (0951's report); tasks/0976-a-lot-for-the-second-ai.md | 0.2.726 |
 | 0984a | **Milling: the program that is written** – no rapid into stock, no other project's program (0977d); tasks/0982-what-the-large-reviews-found.md | 0.2.726 |
 | 0973 | **A stopped update never costs the good version** (0970b): wherever an update is stopped, the next start (the app, the next update, Install.bat) ends with one whole version and says what is true; whole is judged by content; a print being made counts as running work; a redirect asks for online access too; an independent check found ten more points, mended; tasks/0972-what-the-review-of-29-dec-found.md | 0.2.726 |
