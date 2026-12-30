@@ -1,0 +1,5 @@
+# 1023f – Findings on wheels and rails
+
+- All four legacy telehandlers add to a Blender 5.2.3 scene through `blender.vehicles.add` with lights deferred. The library bakes Near and Light. The direct Close-up call in [the scan](FOUND-all.md) alone reproduced the empty tyre join on all four.
+- After the tyre repair at `dc9e728595`, repeat the original four Close-up draws with the 1023a checker. All have five overlap flags between BOOM NOSE and the head cylinder assembly. On the site model the barrel witness is at (1.896, 0, 1.287) m, sampled depth 84 mm. See `core/vehicles/telehandlers.py` lines 60 and 75. Check the solid nose and the space between its cheeks separately from the tyre repair. The scan's four MachineFrame substitutes did not show this.
+- On the default container wagon the pull wire passes through the long beam on both sides, e.g. (0.18, 1.059, 0.851) m. See `core/vehicles/trains/body_wagon.py`. Check the passage separately from the repeated self-crossing reports at the loop.
