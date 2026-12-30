@@ -159,3 +159,27 @@ Briefed by the lead when they can start. **g** builds on `tasks/0911/GAME-EXPORT
 ---
 
 ## Reports
+
+### 1017c1 · Behind the front · 30 Dec 2026
+
+Second AI on `task/1017c1-behind-front`, from 1017a at `ff759d29f`. The brief assigned GPT-6.3 Astra · High. The session identifies itself as Codex based on GPT-6 and does not expose the picker or effort. High suited the clearance work and repeated visual checks.
+
+[Open the picture page](1017_page/c1/index.html) locally with its images beside it. [The study](1017/full/REF-c1.md) gives the 40 parts, estimated dimensions and photo links. The references mix real trucks from five makers with close views of components from several vehicles. The layout and the routes behind the panels are my own interpretation.
+
+- Full adds five separate choices under **Inside the cab**. Each takes Work truck, Comfort or Show truck and a metal finish. The wall, fittings, cooler, lamp housings and bumper supports use the existing material and wear controls.
+- The room measures the service plane, cowl, lamp pockets, intake, skid plate and old steel channel. At Full the new pressing replaces the simple wall, the service gear replaces the old filler and wiper shapes, and the hidden returns make room for the equipment. The washer line runs from pump to tee to both jets. The cooler pipes end at unions for the later frame runs.
+- The independent visual check prompted changes to the cooler, washer feed, linkage, wiring and lamp clearance. A second look confirmed the exposed fuse board, filter, horns and linkage. I added two cooler unions and included the tractor under the open hatch after that check. The pleats are thicker than in the reference. The rear of the lamp is inferred.
+
+**Checks**
+
+The first test failed on 1017a with “Truck has no choice 'behind_engine_wall'”. All 19 sizes, both driving sides and all three sets now have the five groups. The largest group was the Show truck service gear at 25,980 triangles. The five groups together peaked at 47,508 including both lamp backs. This leaves 202,492 of the 250,000 for the other panel groups.
+
+I checked 190 accepted front panel swaps one at a time across the 13 sizes with alternatives on this branch. Their geometry cleared the matching front group. A separate light check on the three fitted cabs sent 28,402 rays through sampled joints, with no gaps or back faces showing. The measured Show truck parts had no inverted volumes or reversed corner normals across the 19 sizes.
+
+I ran the 1023a checker from `ccce9b7a8` on the Show truck parts with the stock cab, doors, fixed panels and suspension for long_round high, site day and electric day. I checked the doors and hatch closed, halfway and open, and the cab tipped halfway and fully with the hatch open. No finding named a new front part. A second check on the unmodified cabs reproduced the rear beam meeting the engine tunnel and two door floor warnings on long_round, and the unsupported plug board hoop on electric. Site gave no warnings. Triangle checks also see the seating faces at the cowl, seals, hinge and joint backing.
+
+All 232 local tests passed. The front, room and Full truck suites (`test_cab_front`, `test_cab_room`, `test_cab_full_b`) passed 166, the light and cab surface suites (`test_cab_light`, `test_cab_light_b`, `test_cab_full`, including the lower-level prints) passed 52, and `test_vehicle_full` passed 14. I rebuilt the guide, checked the five labels and verified all 17 images at 1600 × 900 with a photo link per view. This last push requests the full GitHub run. The lead owns the queue and merge.
+
+**For the lead**
+
+Rebuild the pictures with `~/venv/bin/python tasks/1017_page/c1/pictures.py`. The picture script poses the cab and the hinged hatch at their measured pivots and leaves frame pieces down. The joined editor on this base still lacks the outer hatch and tilt controls. The 0903b round-nose hatch variants, 1019a moving runs and 1017d engine are outside this checkout. Repeat the fit check with them at integration, especially the shut hatch with no upper grille. I checked front swaps individually, without an exhaustive combination of accessories.
