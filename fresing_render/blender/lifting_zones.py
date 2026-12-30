@@ -386,6 +386,7 @@ def _walk(scene, crane=None) -> tuple:
     still: dict = {}                     # row number -> (its place without the ship's motion, what its constraints follow)
     rests: dict = {}
     animated = {}
+    prefix = lifting.prefix(crane) if crane is not None else None
     for ob in scene.objects:
         name, mesh = ob.name, ob.type == "MESH" or ob.type in AR.SHAPED or _is_placed(ob)
         k = ob.get(KIND_TAG)
@@ -398,8 +399,11 @@ def _walk(scene, crane=None) -> tuple:
                                          # the app's own drawn helpers (the rope on the drum) are no obstacles
         if mesh:
             while up is not None and up not in carry:
-                if up.animation_data is not None and up.name not in filmed:
-                    animated[up.name] = _motion_print(up)
+                # The film flag and hoist swing are written after the landing check. Keep the
+                # same stamp on both sides of Build. keys_print already covers the crane's joints.
+                if up.animation_data is not None and not swing.only_swings(up):
+                    if not prefix or not up.get("fr_joint", "").startswith(prefix):
+                        animated[up.name] = _motion_print(up)
                 carry.add(up)
                 up = up.parent
         by = mesh and (ob.parent is not None or len(ob.constraints)) and \
@@ -428,8 +432,9 @@ def _walk(scene, crane=None) -> tuple:
         at = (np.round(places, 5) + 0.0).tobytes()                         # (+ 0.0: -0 is 0)
         data = b"".join(n + at[i * _PLACE:(i + 1) * _PLACE] + rest + (still[i][1] if i in still else b"")
                         for i, (empty, n, rest) in enumerate(rows) if empty is None or empty in carry)
-        if animated:
-            data += repr(sorted(animated.items())).encode()
+        motion = sorted((name, curves) for name, curves in animated.items() if curves)
+        if motion:
+            data += repr(motion).encode()
         return hashlib.blake2b(data, digest_size=16).hexdigest()
     now = digest()
     if not still:
