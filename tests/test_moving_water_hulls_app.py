@@ -1,0 +1,233 @@
+"""Task 0862e in the app: a vessel ticked in a river, in a harbour of the app's sea and on the open sea – one hull, her window that
+goes along, what the panel says, no foam twice."""
+
+from __future__ import annotations
+
+import math
+import os
+
+import numpy as np
+import pytest
+
+bpy = pytest.importorskip("bpy")
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+@pytest.fixture(scope="module", autouse=True)
+def registered():
+    import fresing_render
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    fresing_render.register()
+    yield
+    from fresing_render.blender import moving_water as MW
+    MW.forget()
+    fresing_render.unregister()
+
+
+def mods():
+    from fresing_render.blender import moving_water as MW
+    from fresing_render.blender import moving_water_harbour as MB
+    from fresing_render.blender import moving_water_hulls as MH
+    return MW, MB, MH
+
+
+def fresh():
+    MW, MB, MH = mods()
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    MW.forget()
+    return bpy.context.scene, MW, MB, MH
+
+
+@pytest.fixture(scope="module")
+def film():
+    """The barge that comes up the river and moors, built. (scene, what ``set_up`` gives)"""
+    scene, MW, MB, _MH = fresh()
+    d = MB.set_up(scene)
+    assert bpy.ops.fresing.anim_build() == {"FINISHED"}
+    return scene, d
+
+
+def picture(scene, f):
+    from fresing_render.blender import moving_water as MW
+    scene.frame_set(f)
+    MW.sync(scene)
+    a = MW.runtime(scene).areas[0]
+    return {k: np.array(v) for k, v in a.pic.items() if isinstance(v, np.ndarray)}
+
+
+# ---- the barge in the river ----------------------------------------------------------------------------------------------
+
+def test_the_test_film_is_one_hull_in_one_window(film):
+    MW, MB, _MH = mods()
+    scene, d = film
+    print(MB.check(scene))
+    rt = MW.runtime(scene)
+    assert [p.size is not None for p in rt.parts] == [True]           # (never the boxes on her deck)
+    a = rt.areas[0]
+    assert a.win.size and a.patch.nx * a.patch.ny < 0.8 * len(a.grid()[0]) and not rt.left
+    assert MW.words_for(scene, d["barge"]) == ("The hull of 'Barge' moves River 1", "CHECKMARK", False)
+    assert scene.fresing.moving_water.parts[0].body == "HULL"
+
+
+def test_a_jump_gives_what_playing_gives_and_building_twice_too(film):
+    MW, _MB, _MH = mods()
+    scene, _d = film
+    a, b = picture(scene, 100), picture(scene, 260)
+    c = picture(scene, 100)
+    for k in a:
+        if a[k].size:
+            assert np.array_equal(a[k], c[k]), k
+    assert bpy.ops.fresing.anim_build() == {"FINISHED"}
+    d = picture(scene, 260)
+    MW.forget()
+    e = picture(scene, 260)
+    for k in b:
+        if b[k].size:
+            assert np.array_equal(b[k], d[k]), k
+    assert np.abs(b["z"] - e["z"]).max() < 1e-3                       # (read anew from the keys: 0.05 mm)
+
+
+def test_no_water_in_her_hold_and_her_wash_where_she_is(film):
+    MW, MB, _MH = mods()
+    scene, d = film
+    pic = picture(scene, 260)
+    a = MW.runtime(scene).areas[0]
+    M = d["barge"].matrix_world
+    x0, y0 = a.win.rect[0], a.win.rect[1]
+    j, i = (int(round((v - o) / a.patch.dx)) for v, o in ((M.translation.y, y0), (M.translation.x, x0)))
+    assert pic["z"][j, i] < MB.LEVEL - 0.9 * MB.DRAUGHT
+    foam = np.argwhere(pic["foam"] > 0.2) * a.patch.dx + (y0, x0)
+    assert len(foam) and np.hypot(foam[:, 1] - M.translation.x, foam[:, 0] - M.translation.y).max() < 2 * MB.LONG
+
+
+def test_moved_by_hand_the_water_follows():
+    scene, MW, MB, _MH = fresh()
+    MB.river(scene)
+    hull = MB.barge(scene, (10.0, 0.0, MB.LEVEL), 0.0)
+    bpy.context.view_layer.update()
+    assert MW.add(scene, [hull])
+    MW.prepare(scene)
+    rt = MW.runtime(scene)
+    assert len(rt.areas) == 1 and rt.hulls
+    scene.frame_set(1)
+    MW.sync(scene)
+    for _ in range(12):
+        hull.location.x += 0.08
+        bpy.context.view_layer.update()
+        rt.now, rt.mode = None, "live"
+        assert MW._live(scene, rt) is not None
+    a = rt.areas[0]
+    assert a.patch.hulls[1] and float(np.abs(a.patch.surface() - a.patch.s0)[a.patch.Tw < 0.02].max()) > 0.02
+
+
+def test_a_tick_on_her_cargo_ticks_her_hull():
+    scene, MW, MB, _MH = fresh()
+    MB.river(scene)
+    hull = MB.barge(scene, (10.0, 0.0, MB.LEVEL), 0.0)
+    bpy.context.view_layer.update()
+    box = bpy.data.objects["Barge box 1"]
+    pole = MB._box(scene, "Pole", (6.0, 3.1, MB.LEVEL - 2.5), (6.4, 3.5, 3.0), box.data.materials[0], None)
+    pole.parent, pole.matrix_parent_inverse = hull, hull.matrix_world.inverted()
+    bpy.context.view_layer.update()
+    assert MW.add(scene, [box, hull]) == [hull]
+    MW.prepare(scene)
+    rt = MW.runtime(scene)
+    assert len(rt.areas) == 1 and [p.name for p in rt.parts] == ["Barge"]
+    assert MW.words_for(scene, box) == ("The hull of 'Barge' moves River 1", "CHECKMARK", False)
+    MW.remove(scene, [hull])
+    assert MW.add(scene, [pole]) == [pole]                              # (a pole beside her stands in the water by itself)
+
+
+def test_two_barges_that_pass_share_their_water():
+    scene, MW, MB, _MH = fresh()
+    MB.river(scene)
+    a = MB.barge(scene, (10.0, -9.0, MB.LEVEL), 0.0, "Up")
+    b = MB.barge(scene, (14.0, 6.0, MB.LEVEL), math.pi, "Down", long=18.0, beam=5.0)
+    bpy.context.view_layer.update()
+    MW.add(scene, [a, b])
+    scene.frame_start, scene.frame_end = 1, 60
+    for ob, way in ((a, 5.0), (b, -5.0)):
+        ob.keyframe_insert("location", frame=1)
+        ob.location.x += way
+        ob.keyframe_insert("location", frame=60)
+    MW.prepare(scene)
+    scene.frame_set(60)
+    MW.sync(scene)
+    rt = MW.runtime(scene)
+    assert len(rt.areas) == 1 and len(rt.areas[0].things) == 2, (rt.left, rt.why)
+    assert float(rt.areas[0].pic["foam"].max()) > 0.05
+
+
+# ---- the app's sea -------------------------------------------------------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def coast():
+    """A beach with the app's sea and a barge that lies in 3 m of it."""
+    from fresing_render.core import coast as C
+    scene, MW, MB, _MH = fresh()
+    from fresing_render.blender import maker_coast, wading_example as X
+    s = scene.fresing
+    s.env_detail = "DETAILED"
+    maker_coast.make(scene, C.Coast(**X.SETTINGS))
+    s.sea.type = "NORTH_SEA"
+    s.sea.beaufort = 2.0
+    s.sea.swell_hs = 0.0
+    bpy.context.view_layer.update()
+    from fresing_render.blender import maker_terrain, maker_water
+    t, level = maker_terrain.current(scene), maker_water.sea_level(scene)
+    x, y = maker_coast.current(scene).place("WATER_LINE")
+    way = next(k for k in np.arange(0, 60, 0.5) if level - t.height(x, y + k) > 2.0)
+    hull = MB.barge(scene, (x, y + way, level), 0.0)
+    bpy.context.view_layer.update()
+    MW.add(scene, [hull])
+    return scene, hull, (x, y + way, level)
+
+
+def test_a_barge_in_shallow_sea_near_the_shore_moves_it(coast):
+    MW, _MB, _MH = mods()
+    from fresing_render.blender import wading
+    scene, hull, _at = coast
+    scene.frame_start, scene.frame_end = 1, 40
+    hull.keyframe_insert("location", frame=1)
+    hull.location.x += 1.5
+    hull.keyframe_insert("location", frame=40)
+    MW.prepare(scene)
+    scene.frame_set(40)
+    MW.sync(scene)
+    rt = MW.runtime(scene)
+    print(MW.words_for(scene, hull), rt.quiet, rt.why, rt.left)
+    assert [a.win.body for a in rt.areas] == [wading.SEA]
+    assert MW.words_for(scene, hull)[0] == "The hull of 'Barge' moves the sea"
+    assert hull.name in wading.names(scene) and not MW.ringed(scene)
+
+
+def test_the_same_barge_at_speed_keeps_the_sea_s_own_wake(coast):
+    MW, _MB, _MH = mods()
+    from fresing_render.blender import wading
+    scene, hull, at = coast
+    scene.frame_start, scene.frame_end = 1, 40
+    hull.animation_data_clear()
+    hull.location = at
+    hull.keyframe_insert("location", frame=1)
+    hull.location.x += 8.0
+    hull.keyframe_insert("location", frame=40)
+    MW.prepare(scene)
+    rt = MW.runtime(scene)
+    text, icon, remark = MW.words_for(scene, hull)
+    assert not rt.areas and remark and "wake" in text, (text, icon)
+    assert MW.ringed(scene) == {hull.name} and hull.name not in wading.names(scene)
+
+
+def test_a_vessel_on_the_open_sea_says_so():
+    import sail_scenes as S
+    from fresing_render.blender import moving_water as MW
+    got = S.fleet("NORTH_SEA")
+    scene, a = got[0], got[1]
+    before = {o.name for o in bpy.data.objects if o.get("fr_env") == "hull_foam"}
+    MW.add(scene, [a])
+    MW.prepare(scene)
+    text, _icon, remark = MW.words_for(scene, a)
+    assert remark and text == "Open sea: her wake is drawn there already"
+    assert not MW.runtime(scene).areas
+    assert {o.name for o in bpy.data.objects if o.get("fr_env") == "hull_foam"} == before

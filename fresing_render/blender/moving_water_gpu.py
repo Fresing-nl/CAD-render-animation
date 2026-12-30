@@ -309,9 +309,9 @@ class CardPatch(Patch):
 
     def _well_up(self, dt):
         """The processor fills the hollows; the card's own copy of the water is brought up to date with it."""
-        h = self.h
+        h, u = self.h, self.u
         super()._well_up(dt)
-        if self.h is not h and not self.trouble and getattr(self, "_cur", None) is not None:
+        if (self.h is not h or self.u is not u) and not self.trouble and getattr(self, "_cur", None) is not None:
             try:
                 self._cur = _tex(self._pad(self.h, self.u, self.v))
             except Exception as e:              # noqa: BLE001

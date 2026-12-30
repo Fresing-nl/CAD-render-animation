@@ -35,7 +35,7 @@ class Whole:
     def __init__(self, name, key, parts, rels, home, tops, ship=None):
         self.name, self.key, self.parts, self.rels, self.home, self.tops, self.ship = name, key, parts, rels, home, tops, ship
         self.rel = np.linalg.inv(rels[0]) @ home                     # hull frame -> the first part's coordinates
-        self.mark = ""
+        self.mark, self.box = "", None                               # box: her (low, high) in her own frame
 
 
 # ---------------------------------------------------------------------------------------------------- which parts
@@ -172,6 +172,7 @@ def whole(scene, node, body: str = "AUTO", who=None, made_from=None) -> Whole | 
     w = Whole(name, key, [rows[k][0] for k in deep], [rows[k][1] for k in deep], home, {t.name for t, _b in tops}, ship)
     w.top = max(float(size[k][1][2]) for k in deep)
     w.water = water
+    w.box = (np.min([size[k][0] for k in deep], 0), np.max([size[k][1] for k in deep], 0))
     h = hashlib.blake2b(digest_size=16)
     for ob, M in zip(w.parts, w.rels):
         h.update((made_from(ob) if made_from is not None else ob.data.name).encode() + np.round(inv @ M, 5).tobytes())
@@ -232,6 +233,20 @@ def same(scene, a, b) -> bool:
     return ka is not None and kb is not None and ka[1] == kb[1]
 
 
+def carrier(scene, node):
+    """The floating thing ``node`` hangs under and stands on or in (not one that reaches out of her into the water: a leg, a pole),
+    or ``node`` itself."""
+    from . import moving_water as MW
+    up = list(MW._above(node))[1:]
+    top = next((x for x in reversed(up) if MW.may(x) and floats(scene, x)), None)
+    if top is None:
+        return node
+    a, b = MW._box_now(scene, node), MW._box_now(scene, top)
+    inside = a is not None and all(a[k] > b[k] - 0.05 for k in range(3)) and all(a[k] < b[k] + 0.05 for k in (3, 4))
+    # (her own bottom is the box of all she carries: what is as deep as that may be a pole; then she has to be broader)
+    return top if inside and (a[2] > b[2] + 0.05 or (a[3] - a[0]) * (a[4] - a[1]) > 0.3 * (b[3] - b[0]) * (b[4] - b[1])) else node
+
+
 def floats(scene, node) -> bool:
     """Does this thing, as it stands now, float in a river, a lake or the sea: long, out of the water above, clear of the ground?"""
     from . import moving_water as MW, wading
@@ -252,23 +267,30 @@ def floats(scene, node) -> bool:
 
 # ---------------------------------------------------------------------------------------------------- her propellers
 
-def _rows(scene, w: Whole):
-    """[(thruster, its number)] of the vessel "Vessel at work" is about, when it is this one."""
+def _rows(scene, w: Whole) -> list:
+    """[(thruster number, its place in the hull frame, x to the bow)] of the vessel "Vessel at work" is about, when this is she: its
+    propellers stand under her."""
     from . import surroundings, vessel_work as VW
     root = surroundings.root_object()
-    if w.ship is None or not VW.rows(scene) or not w.ship.own and (root is None or root.name not in w.tops):
+    if root is None or not w.parts or not VW.rows(scene):
         return []
-    return list(enumerate(VW.thrusters(scene)))
+    lay = VW.stored_layout(scene) or VW.layout(scene)
+    inv = np.linalg.inv(_rel(w.parts[0], None) @ w.rel)              # (as she lies at rest: "Vessel at work" measures there too)
+    sign, mid, at = float(lay["sign"]), lay["mid"], root.location
+    out = []
+    for i, (_kind, u, v) in enumerate(lay["thrusters"]):
+        M = np.array(Matrix.Translation((at.x + mid[0] + sign * u, at.y + mid[1] + sign * v, 0.0))
+                     @ Matrix.Rotation(0.0 if sign > 0 else math.pi, 4, "Z"), float)
+        M = inv @ M
+        M[2, 3] = 0.0
+        if w.box is not None and np.all(np.abs(M[:2, 3] - (w.box[0] + w.box[1])[:2] / 2) < (w.box[1] - w.box[0])[:2] / 2 + 1.0):
+            out.append((i, M))
+    return out
 
 
 def pushes(scene, w: Whole) -> list:
     """[(``core Push``, thruster number, its place in the hull frame)]."""
-    out = []
-    for i, th in _rows(scene, w):
-        M = np.eye(4)
-        M[:3, 3] = (th.u, th.v, 0.0)
-        out.append((H.Push(name=f"{w.name}: thruster {i + 1}"), i, M))
-    return out
+    return [(H.Push(name=f"{w.name}: thruster {i + 1}"), i, M) for i, M in _rows(scene, w)]
 
 
 def jets(scene, i: int, frames=None) -> np.ndarray:
@@ -291,7 +313,7 @@ def jets_mark(scene, w: Whole) -> str:
     rows = _rows(scene, w)
     if not rows:
         return ""
-    h = hashlib.blake2b(repr([(i, t.kind, t.u, t.v) for i, t in rows]).encode(), digest_size=8)
+    h = hashlib.blake2b(repr([(i, np.round(M, 4).tolist()) for i, M in rows]).encode(), digest_size=8)
     h.update(repr(sorted((k, round(v, 6)) for k, v in VWC.channels(VW.command_now(scene)).items())).encode())
     for fc in VW._scene_curves(scene):
         if fc.data_path.startswith(f'["{VWC.PREFIX}'):
@@ -354,4 +376,4 @@ def open_sea(scene) -> bool:
     return getattr(scene.fresing, "background", None) == "SEA" and maker_terrain.collection(scene) is None
 
 
-__all__ = ["Whole", "whole", "find", "same", "floats", "shape", "thing", "pushes", "jets", "place", "outside", "open_sea"]
+__all__ = ["Whole", "whole", "find", "same", "floats", "carrier", "shape", "thing", "pushes", "jets", "place", "outside", "open_sea"]

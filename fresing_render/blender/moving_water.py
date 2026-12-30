@@ -273,10 +273,12 @@ def shown_name(ob) -> str:
 
 
 def add(scene, obs) -> list:
-    """Ticks ``obs`` (those whose sub-assembly is ticked already are left); returns the ones that were added."""
+    """Ticks ``obs`` (those whose sub-assembly is ticked already are left); returns the ones that were added. For what stands on or in
+    something that floats, that is ticked: the hull moves the water, not a box in her hold."""
     got = []
     for ob in obs:
-        if may(ob) and ticked(scene, ob) is None and not any(MH.same(scene, ob, x) for x in got):
+        ob = MH.carrier(scene, ob) if may(ob) else ob
+        if may(ob) and ob not in got and ticked(scene, ob) is None and not any(MH.same(scene, ob, x) for x in got):
             it = settings(scene).parts.add()
             it.part = ob
             if MH.floats(scene, ob):                    # (chosen once, at the tick: the user sees it and may change it)
@@ -1037,7 +1039,9 @@ def _film(scene, a, rt, n: int) -> None:
             got = bed.cloud(f) if bed is not None else None
             # (the live ground knows no cloud of its own; the sea's is 0861c's)
             return CL.Stirs(a.soil[CH.cells(a.patch)]).cloud(a.film, f) if got is None and a.win.body != wading.SEA else got
-        a.film = MW.Film(a.patch, things, None, keep_mb=KEEP_MB / max(n, 1), ground=getattr(bed, "ground", None), cloud=cloud)
+        come = CH.coming(things, a.patch.fps)
+        a.film = MW.Film(a.patch, things, None, keep_mb=KEEP_MB / max(n, 1), ground=getattr(bed, "ground", None), cloud=cloud,
+                         come=come, **({} if come is None else {"settle": CH.COMES}))
         a.film.set_path(path)
         _skins(a, rt, None)
         a.reach = None
@@ -1183,7 +1187,7 @@ def plan(scene, read=None) -> None:
         rt.why[ob.name] = f"'{shown_name(ob)}' is too thin to move the water"
     rt.parts = [p for p in rt.parts if p.ob not in thin]
     rt.skip = _open_sea(scene, rt)
-    boxes = [(p.name, P.boxes_of(p.lo, p.hi, p.path), p.size) for p in rt.parts if p.jet is None]
+    boxes = [(p.name, P.boxes_of(p.lo, p.hi, _whole_way(scene, p)), p.size) for p in rt.parts if p.jet is None]
     s = settings(scene)
     card = _card(scene, rt)
     fine = CELLS.get(s.cells, 0.0)
@@ -1236,6 +1240,13 @@ def plan(scene, read=None) -> None:
     TIMES["plan"] = time.perf_counter() - t0
 
 
+def _whole_way(scene, p):
+    """Her places in the film and before it: she comes from there while the water settles (``core.moving_water_hulls.run_in``)."""
+    fps = scene.render.fps / scene.render.fps_base
+    back = CH.run_in(p.path, int(round(CH.COMES * fps)), fps) if p.size is not None else None
+    return p.path if back is None else np.concatenate([back, p.path])
+
+
 def _open_sea(scene, rt) -> set:
     """{(number of a hull, "sea")} the app's sea does not move round (``core.moving_water_hulls.harbour``), with the reason in ``quiet``."""
     rt.quiet, out = {}, set()
@@ -1251,7 +1262,8 @@ def _open_sea(scene, rt) -> set:
 
 def _ringed(rt) -> set:
     """The ticked objects whose hull the sea draws itself: her ring of foam stays (``wading.names``)."""
-    return {n for n, w in rt.whole_of.items() if w.parts[0].name in rt.quiet}
+    moves = {rt.parts[k].ob.name for a in rt.areas for k in a.things if k < len(rt.parts)}
+    return {n for n, w in rt.whole_of.items() if w.parts[0].name in rt.quiet and w.parts[0].name not in moves}
 
 
 def ringed(scene) -> set:
@@ -2178,7 +2190,8 @@ def words_for(scene, ob) -> tuple:
 
 def _hull_words(scene, rt, hull) -> tuple:
     first = hull.parts[0].name
-    waters = sorted({P.title(a.win.body) for a in rt.areas for k in a.things if k < len(rt.parts) and _name(rt.parts[k].ob) == first})
+    waters = sorted({("the sea" if a.win.body == wading.SEA else P.title(a.win.body)) for a in rt.areas
+                     for k in a.things if k < len(rt.parts) and _name(rt.parts[k].ob) == first})
     if waters:
         return f"The hull of '{hull.name}' moves {' and '.join(waters)}", "CHECKMARK", False
     if first in rt.quiet or (not rt.dirty and MH.open_sea(scene)):

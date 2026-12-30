@@ -45,6 +45,7 @@ RING = 8               # cells at the border that lead back to the app's water
 PHASE = 0.4            # s: how long the surface's pattern is carried along before it starts afresh
 DD = 0.45              # m/s: damps ripples of one cell, only where water is squeezed, never swirls
 NU = 0.010             # the wake's own mixing (eddies smaller than a cell), x speed x depth
+COMES_TO_REST = 25.0   # s: what a ship set going in a basin fades in this time (a flow of upright columns has no eddies that do it)
 FULL = F(0.85)         # a cell closed all over still counts this much less water: it never becomes a hammer
 CD = 1.2               # drag of a thin round thing across the flow
 JA, JB, JC, JD, JE = 0.30, 0.7, 1.6, 0.45, 2.0     # foam: water running together, water running up a step, how fast
@@ -636,6 +637,9 @@ class Patch:
     def _well_up(self, dt):
         """The hollow behind a part is never much deeper than the speed it meets the water with allows (``DIP``): water wells up
         into it from beside and below, which a flow of upright columns cannot do by itself. It is moved, never made."""
+        if self.hulls[0]:                                        # (task 0862e) a harbour that swings to and fro comes to rest
+            keep = F(math.exp(-dt / COMES_TO_REST))
+            self.u, self.v = self.u0 + (self.u - self.u0) * keep, self.v0 + (self.v - self.v0) * keep
         if not (self.al.any() or self.pier.any()):
             return
         v2 = 0.0                                                 # (a part's mean speed: the top of a wheel runs twice as fast)
@@ -1250,9 +1254,10 @@ class Film:
     further apart the longer it is – never nothing, never more."""
 
     def __init__(self, patch: Patch, things, path=None, settle: float = 3.0, keep_mb: float = KEEP_MB, ground=None,
-                 cloud=None):
+                 cloud=None, come=None):
         self.patch, self.things = patch, list(things)
         self.settle, self.keep_mb = float(settle), float(keep_mb)
+        self.come, self.before = come, None  # (task 0862e) come(path, pictures) -> the places while it settles, or None: as at the first
         self.ground, self.cloud = ground, cloud
         self.path = {}
         self._new()
@@ -1289,6 +1294,11 @@ class Film:
         if not new:
             self._new()
             return None
+        was, self.before = self.before, self.come(new, self._settling()) if self.come is not None else None
+        if (was is None) != (self.before is None) or was is not None and not all(
+                _same(x, y) for a, b in zip(was, self.before) for x, y in zip(a, b)):
+            self._new()
+            return self.first
         if not old or min(old) != min(new):
             self._new()
             return self.first
@@ -1361,10 +1371,11 @@ class Film:
                     p.ground(p.b_ref if bed is None else bed)
                 else:
                     p.ground(p.b_ref)
-                p.start(self._things_at(self.first))
+                p.start(self._things_at(self.first) if self.before is None else list(zip(self.things, self.before[0])))
                 p.k, self.warm = -self._settling(), 0            # the first picture counts from 0
             if self.warm < self._settling() and p.awake:
-                p.frame(self._things_at(self.first), spray=False)
+                p.frame(self._things_at(self.first) if self.before is None else list(zip(self.things, self.before[self.warm])),
+                        spray=False)
                 self.warm += 1
                 self.now = (None, p.steps_done)
                 return False

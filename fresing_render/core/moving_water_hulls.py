@@ -194,6 +194,43 @@ class Push(Thing):
         return d
 
 
+# ---------------------------------------------------------------------------------------------------- before the first picture
+
+COMES = 8.0                     # s: so long the water flows round a hull before the first picture; under way then, she comes from there
+UNDER_WAY = 0.2                 # m/s
+
+
+def run_in(path, n: int, fps: float) -> np.ndarray | None:
+    """(n, 4, 4): the places before the first of ``path`` (pictures, 4, 4) of a hull that is under way in it already, straight back
+    the way she goes; None: she lies still. Without it a ship that sails in the first picture would have no wake yet."""
+    A = np.asarray(path, float)
+    k = min(len(A) - 1, 3)
+    if k < 1 or n < 1 or not np.isfinite(A[[0, k]]).all():
+        return None
+    step = (A[k, :2, 3] - A[0, :2, 3]) / k
+    if float(np.hypot(*step)) * fps < UNDER_WAY:
+        return None
+    out = np.repeat(A[:1], n, 0)
+    out[:, :2, 3] -= step * np.arange(n, 0, -1)[:, None]
+    return out
+
+
+def coming(things, fps: float):
+    """``Film(come=…)`` for these things, or None without a hull among them."""
+    ships = [getattr(t, "hull", False) for t in things]
+    if not any(ships):
+        return None
+
+    def come(path, n):
+        rows = [path[f] for f in sorted(path)[:4]]
+        got = [run_in([m if m is not None else np.full((4, 4), np.nan) for m in (r[k] for r in rows)], n, fps) if ship else None
+               for k, ship in enumerate(ships)]
+        if all(g is None for g in got):
+            return None
+        return [[rows[0][k] if g is None else g[i] for k, g in enumerate(got)] for i in range(n)]
+    return come
+
+
 # ---------------------------------------------------------------------------------------------------- how fine, how large
 
 def hull_cell(step: float, beam: float, want: float = 0.0) -> list:
@@ -533,4 +570,4 @@ def harbour(p: Place) -> tuple[bool, str]:
     return False, "Open sea: her wake is drawn there already"
 
 
-__all__ = ["Hull", "Push", "Place", "going", "harbour", "hull_cell", "window_of", "margin", "paste", "base", "corners"]
+__all__ = ["Hull", "run_in", "coming", "Push", "Place", "going", "harbour", "hull_cell", "window_of", "margin", "paste", "base", "corners"]
