@@ -39,6 +39,7 @@ Write `make(v)` once. `v.close` = Close-up · `v.near` = Close-up and Normal · 
 | **whole ship** | 400,000 | 80,000 | 8,000 |
 
 `BUDGET` in `ship_frame.py`. A ship of few parts gives each of them more (a boat's house: about double). What is still over is thinned by itself; planned thinning looks better. A large module may say `normal=1.6`: that many times its kind's limit at Normal, `fine=1.7` the same at Close-up (the whole ship's 80,000 and 400,000 stay). No Close-up yet: `close=False`.
+A module that carries more than its kind does (a boat's hull with all her deck gear) says its own: `limits=(close, near, light)`; a type its own whole: `whole=(…)`; `distant(v)` = a few boxes drawn far away instead of its rooms (task 0892b). A ship of few parts gives each of them more (a boat's house: about double). What is still over is thinned by itself; planned thinning looks better. No Close-up yet: `close=False`.
 
 ## Repeated things: units
 
