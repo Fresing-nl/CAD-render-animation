@@ -61,7 +61,7 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="glass")
     s.room("FRAME ROOM", cutter(rect(-.60, .1, .60, UNDER, .03, 3), FRONT, -1.9, 1.08))          # room for rails and engine
     front(c, B)
     for p in c.out:                                                                     # the lid's upper rear edge lies under the screen, inside: no strip of paint there
-        if p.name == "HATCH":
+        if p.name == "HATCH" and not c.full:                                        # ("Full": a panel stays whole; its edge is inside there)
             m = p.V[p.T].mean(1)
             p.T = p.T[~((m[:, 0] < 1.0) & (m[:, 2] > 1.70))]
     # ---- the screen, deep and leaning, and the windows: the sill of the door steps down at the front, so one sees who stands beside it

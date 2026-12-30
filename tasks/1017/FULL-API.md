@@ -123,6 +123,10 @@ rubber, sill, riser and handles, the door its rim, arm rest and pocket (`cab_kit
 **Light through a joint.** `tools/cab_light.py <cab> <size> <level>`: rays from 40 directions all round through every joint. "nothing" = one meets nothing at all; "only backs" = it
 meets only the back of one-sided sheets: fine in Blender, daylight in a game. At Full both are 0 for all 19 cabs (`tests/test_cab_light.py`); keep it so.
 
+**What a game asks for** (Blender hides all three): every face looks out, no normal points against its face, no sheet is drawn twice in one place. At Full the cab's own shapes are
+like that: `kit.true_sides(part)` turns what is inside out and mends the normals. The other modules of a truck (axles, frame, body, wheels) share their Close-up at Full and are
+**not** gone through yet: g calls `true_sides` on every part on the way out, and lets no step of the way over merge or drop faces ("remove doubles").
+
 **A lamp inside** (`Model.lamps`, as everywhere): the truck carries it only while it is at Full, by itself.
 
 ## 6. Tests for a part

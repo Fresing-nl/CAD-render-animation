@@ -21,7 +21,7 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 
 from . import cab_room, cabs as _cabs
-from .kit import (FRONT, LEVEL, SIDE, TOP, Door, Part, Skin, add_lips, auto_smooth, bar, both, box_cage, circle, cross, cutter, loops, m3, part, plate, prism, rbox, rect, rect_sd,
+from .kit import (FRONT, LEVEL, SIDE, TOP, Door, Part, Skin, add_lips, auto_smooth, bar, both, box_cage, circle, cross, cutter, loops, m3, part, plate, prism, rbox, rect, rect_sd, together, true_sides,
                   revolve, rounded, smooth, smoothstep, solid, tris, tube, vertex_normals, weld)
 from .parts import (Lamp, both_sides, bowl, dress, fr_badge, front_line, inset_loop, lamp_box, lamp_over, light_bar, linings, number_plate, on_line, opened, resample, round_lamp,
                     seat, side_line, split_doors, steering, tagged)
@@ -368,11 +368,27 @@ JOINTS = None                                                                   
 GLASS = ("pane", "frit", "clear", "smoke", "screen")                                    # looked through: they stay one sheet
 
 
+def _under(V, T, N, off, rounds=30):
+    """The sheet ``off`` behind another one. Over a sharp crest it lies less deep: it would fold over itself there."""
+    d, out = np.full(len(V), float(off)), np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+    for _ in range(rounds):
+        W = V - N * d[:, None]
+        bad = np.einsum("ij,ij->i", np.cross(W[T[:, 1]] - W[T[:, 0]], W[T[:, 2]] - W[T[:, 0]]), out) <= 0
+        if not bad.any():
+            break
+        d[np.unique(T[bad])] *= .7
+        for _k in range(2):                                                          # and its neighbours a little: no steps
+            low = d[T].mean(1)
+            for c in range(3):
+                np.minimum.at(d, T[:, c], low * 1.15)
+    return W
+
+
 def double(p, V0, T0, N0, r, depth, steps, share=.6, steel=.0015):
     """The other side of a panel (level "Full"): ``add_lips`` has rolled its edge down by ``r + depth``; the fold comes back up inside it, and the inner sheet closes
     it, ``share`` of that behind the outer one. ``V0, T0, N0`` = the sheet as it was before."""
     off, n, at = share * (r + depth), len(p.V), len(V0)
-    V, T, N = [p.V, V0 - N0 * off], [p.T, T0[:, ::-1] + n], [p.N, -N0]
+    V, T, N = [p.V, _under(V0, T0, N0, off)], [p.T, T0[:, ::-1] + n], [p.N, -N0]
     m = n + len(V0)
     for ring in loops(T0):
         k, ring = len(ring), np.asarray(ring)
@@ -407,17 +423,8 @@ def panels(parts, doors=None, hatch=()) -> list:
     for p in parts:
         if not p.panel:
             continue
-        W, T = weld(p.V, p.T)
-        mark = np.arange(len(W))
-        while True:                                                                  # the lowest number of what hangs together
-            low = mark[T].min(1)
-            new = mark.copy()
-            np.minimum.at(new, T.ravel(), np.repeat(low, 3))
-            new = new[new]
-            if (new == mark).all():
-                break
-            mark = new
-        of = mark[T[:, 0]]
+        key = np.unique(np.round(p.V / 2e-5).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1)
+        of = together(int(key.max()) + 1, key[p.T])
         for k in np.unique(of):
             used, f = np.unique(p.T[of == k], return_inverse=True)
             got.append(replace(p, V=p.V[used], T=f.reshape(-1, 3), N=p.N[used], uv=None))
@@ -622,6 +629,9 @@ class Shell:
         n = len(P)
         i = np.arange(n - 1)
         T = np.concatenate([np.stack([i, i + 1, i + 1 + n], 1), np.stack([i, i + 1 + n, i + n], 1)])
+        if self.cab.full:                                                            # its other side comes with a thickness (``two_sided``)
+            self.out.append(part(name, mat, V, T, 40, node))
+            return
         self.out.append(part(name, mat, np.concatenate([V, V]), np.concatenate([T, T[:, ::-1] + len(V)]), 40, node))
 
     def backing(self, off=.05, mat="dark", keep=None):
@@ -1163,7 +1173,7 @@ def cab(kind: str, size: str = "", level: str = "near", drive: str = "left", **c
     with at_level("near"), driven_from(drive):      # the kit's simple shapes know these two
         m = c.make(size, level, **choices)
     if level == FULL:
-        m.cab, m.fixed, m.ties = ([p if p.mat in GLASS or p.lamp else two_sided(p) for p in q] for q in (m.cab, m.fixed, m.ties))
+        m.cab, m.fixed, m.ties = ([p if p.mat in GLASS or p.lamp else true_sides(two_sided(p)) for p in q] for q in (m.cab, m.fixed, m.ties))
     elif level == "close":                                                              # what one only sees dark, through a gap or a pane, needs no fine skin
         m.cab, m.fixed = ([thinned(p, .35) if p.name in BEHIND and len(p.T) > 200 else p for p in q] for q in (m.cab, m.fixed))
     else:

@@ -13,7 +13,7 @@ from __future__ import annotations
 import contextlib
 import math
 import threading
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import manifold3d as m3
 import numpy as np
@@ -516,6 +516,45 @@ def weld(V, T, eps=2e-5):
     re = np.full(len(first), -1)
     re[used] = np.arange(len(used))
     return V[first[used]], re[T]
+
+
+def together(n: int, T) -> np.ndarray:
+    """Per triangle a number of the piece it belongs to: what hangs together by its points (``n`` points, welded)."""
+    mark = np.arange(n)
+    while len(T):
+        new = mark.copy()
+        np.minimum.at(new, T.ravel(), np.repeat(mark[T].min(1), 3))
+        new = new[new]
+        if (new == mark).all():
+            break
+        mark = new
+    return mark[T[:, 0]] if len(T) else np.zeros(0, int)
+
+
+def true_sides(p: "Part") -> "Part":
+    """Every face looks out and is lit from the side it looks to (task 1017a). Blender draws both sides of a face and turns a normal that points the wrong way; a game does neither: a
+    closed piece that is inside out is hollow there, and a small triangle at a rolled edge whose normals point against it is a bright dot. A closed piece that is inside out is turned;
+    a corner whose normal points against its face gets the face's own."""
+    if not len(p.T):
+        return p
+    P, T, N = p.V.astype(float), p.T.copy(), p.N.astype(float).copy()
+    f = lambda T: np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])                                              # noqa: E731
+    key = np.unique(np.round(P / 2e-5).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1)
+    W, of = key[T], together(int(key.max()) + 1, key[T])
+    v = np.einsum("ij,ij->i", P[T[:, 0]] - P.mean(0), f(T))
+    for k in np.unique(of):
+        m = of == k
+        if v[m].sum() < -1e-9 and not loops(W[m][(W[m][:, 0] != W[m][:, 1]) & (W[m][:, 1] != W[m][:, 2]) & (W[m][:, 0] != W[m][:, 2])]):
+            T[m] = T[m][:, ::-1]
+            u = np.unique(T[m])
+            if np.einsum("ij,ij->i", f(T[m]), N[T[m]].mean(1)).sum() < 0:
+                N[u] = -N[u]
+    F = f(T)
+    F /= np.maximum(np.linalg.norm(F, axis=1, keepdims=True), 1e-18)
+    i, c = np.nonzero(np.einsum("ijk,ik->ij", N[T], F) < 0)                                  # these corners get a point of their own
+    old = T[i, c]
+    T[i, c] = len(P) + np.arange(len(i))
+    return replace(p, V=np.concatenate([p.V, p.V[old]]), N=np.concatenate([N, F[i]]).astype(p.N.dtype), T=T, uv=None if p.uv is None else np.concatenate([p.uv, p.uv[old]]))
 
 
 def loops(T):

@@ -114,7 +114,7 @@ def main(argv=None):
             x, z = (r.back + r.dash) / 2 + .10, r.floor + .62
             CS.shoot(scene, cam, sun, f, (x + 2.2, 3.9, z + 2.5), (x, -.05, z), 40, .78, a.width)
             bpy.data.objects.remove(ob)
-            got.append((f, f"{c.title}: {s.title}", ", ".join(f"{st.part.label} {st.place.wide:.2f} m" for st in there)))
+            got.append((f, f"{c.title}: {s.title}", ", ".join(dict.fromkeys(f"{st.part.label.removeprefix('Plain ')} {st.place.wide:.2f} m" for st in there))))
             print(got[-1][1:], round(time.time() - t, 1), "s", flush=True)
     w, h, line = a.width, round(a.width * .78), 40
     rows = math.ceil(len(got) / a.across)
@@ -124,7 +124,7 @@ def main(argv=None):
         x, y = i % a.across * w, i // a.across * (h + line)
         sheet.paste(Image.open(f).convert("RGB").resize((w, h)), (x, y))
         d.text((x + 6, y + h + 3), title, "black", font)
-        d.text((x + 6, y + h + 20), what[:78], (90, 90, 90), font)
+        d.text((x + 6, y + h + 20), what[:max(20, w // 8)], (90, 90, 90), font)
     sheet.save(os.path.join(a.out, "sheet.jpg"), quality=88)
     print(os.path.join(a.out, "sheet.jpg"))
     return 0
