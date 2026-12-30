@@ -196,3 +196,57 @@ For `tools/make_test_prorail.py` made, pack each feature list, assemble with its
 
 
 **A concrete merge choice.** At (52.757304,5.313141), side 1,000 m, tick far land, satellite, local photo and rail. Before any fetch I compared three lists. With the photo side of the clash at `blender/ops_real_place.py:140–143,184–195` I got 11 keys, missing rail_nl. The rail helper at `blender/place_rails.py:30–33` alone gave eight, missing nl_photo, far_heights, far_cover and photo. The combined `core/place_store.py:415–431` with far, photo, air and rails true gave all 12. Use that single answer for request, consent and estimate. These alternatives describe conflict resolution. No server was contacted to fetch place data.
+
+**The final tree count is stale.** Make village with gardens, then count distinct (x,y) in the broadleaf and conifer layers before and after fitting. Repeat on hill and river. Village and hill each say 784 in Blender, each has 769 in Ready. River says 1,747 and has 1,746. Coast 932, industrial 186 and farmland 440 agree. The missing positions were removed in fitting, no new positions on these six. `core/real_place.py:1357–1361` counts early. `blender/make_place.py:363,432–442` draws rd.scatter, then lines 715–730 report pl.counts. `core/place_street.py:301–305` reserves the old trees. I found no proposed street footprint within 0.8 m of a removed centre here. Pass the same final layers to all three consumers.
+
+## Thirty things that give it away, at eye height
+
+I compared the same two views of each place in Blender with and without far land. Use Make with gardens and rails, then the Invented far source on the finished border, 70 km clip end. Eyes 1.65 m above local ground, aim down 6 m per 100 m, 25 mm on 36 mm, daylight, Cycles CPU 352 × 198, three samples, denoised, two bounces. These are checks of shapes and layout. The application draws the fitted scene here. Treat the separate 1020b/c lists as proposals. In particular the dock frame does **not** show its 169 proposed parked cars. The distant snowy ridges come from the Invented fixture (`core/place_far.py:396–426`). I excluded their geography from the ranking.
+
+**View key and photos I opened.** The maps are invented so the references show their real counterparts by kind. Numbers 1 and 2 mean E1 and E2 of `tasks/1020/REF-judged.md` at the lines below, in order. The higher photos help with the pattern of the district only.
+
+| Views | Camera reference | Comparison |
+|---|---|---|
+| V village | 114 | [Marken](https://commons.wikimedia.org/wiki/File:Calle_principal_Marken.JPG), [Noordwijk street](https://commons.wikimedia.org/wiki/File:Noordwijk%2C_straatzicht_Heilige_Geestweg-Raadhuisstraat_foto2_2014-04-13_11.59.jpg) |
+| P port | 159 | [Rotterdam ECT](https://commons.wikimedia.org/wiki/File:9-028_Rotterdam_ECT.jpg), [waterfront](https://commons.wikimedia.org/wiki/File:Port_of_Rotterdam,_2012.jpg) |
+| I industrial | 174 | [loading bays](https://commons.wikimedia.org/wiki/File:Modern_loading_dock.jpg), [Trier works from above](https://commons.wikimedia.org/wiki/File:Trier_Industriegebiet_ZewenH2.jpg) |
+| F farmland | 189 | [Stingsloot](https://commons.wikimedia.org/wiki/File:Netherlands%2C_Kaag_en_Braassem%2C_Stingsloot.JPG) |
+| R river | 204 | [Maas at Grave](https://commons.wikimedia.org/wiki/File:Maas_grave.jpg) |
+| C coast | 219 | [Zuid-Kennemerland](https://commons.wikimedia.org/wiki/File:Duinen_in_Nationaal_Park_Zuid-Kennemerland.jpg), [Noordwijk from above](https://commons.wikimedia.org/wiki/File:Zicht_over_Noordwijk_aan_Zee.jpg) |
+| D dock | (−190,154) → (120,165) and (120,97) → (103,−96) | [freight line](https://commons.wikimedia.org/wiki/File:Railion_189_075_-_Trein_Betuweroute.jpg) plus P |
+| H hill | same as V | [Vijlen](https://commons.wikimedia.org/wiki/File:Vijlen,_kerk_in_straatzicht_foto4_2010-09-04_12.57.JPG), [Eys](https://commons.wikimedia.org/wiki/File:Eys.jpg) |
+
+Ranked by what breaks the illusion first from those eyes. Each row gives the way to see it, the cue the photo supplies, the place to start looking under `core/` and the owner. This is a work list for the requested visual pass, including work already planned. It does not charge those open items as new regressions.
+
+| # | Eye and difference | File and line | Who |
+|---:|---|---|---|
+| 1 | V1, H1. Both gables and the long sides are blind. White recessed windows and front doors give the Marken houses their storeys. | real_houses.py:394–424 | 1018 |
+| 2 | H1–2. Grass climbs in wedges against the house corners. Vijlen has short level plots with retaining walls between street and slope. | real_place.py:1048–1069, place_extras.py:1238 | 1020i |
+| 3 | I1–2, D2. Blank hall walls run right down to the slab. The loading photo has deep black door reveals, dock seals and raised sills. | real_houses.py:408–422 | 1018 |
+| 4 | P2, D1. A pale apron fills half the frame with nothing to show scale. At ECT, boxes, low carriers and barriers divide working space from circulation. | real_tables.py:134–136, place_land.py:613–646 | 1015d |
+| 5 | F2. The lane ends square in grass. Its grade 4 map track actually continues east. Keep a worn thread through it, like the farm approaches at Stingsloot. | real_roads.py:648–663, real_place.py:1129–1162 | 1020e |
+| 6 | P1–2. Black scallops flank a straight road on a pale slab. The terminal has intentional paving joints and narrow changes of finish. | ground_looks.py:190–198,223–245 | 1020e |
+| 7 | D1, P1. Far land closes the horizon but still leaves a port with low green hills and no working skyline. ECT has cranes at several distances. | place_far.py:1001–1054 | 1020h |
+| 8 | V2. A path meets a blank wall, without a step or threshold. Marken has a door at the end of each access. Share the actual door location. | extra_pieces.py:725–746, place_extras.py:1238 | 1015b |
+| 9 | R2. The water reads as a slit behind grass. At Grave reeds, open water and a contrasting far bank form distinct bands. | real_water.py:379–422, place_land.py:648–656 | 1020e |
+| 10 | H1. The repeated roofs climb in lockstep. Vijlen's tower, stepped cornices and varied ridges give the street a centre. Respect mapped special buildings. | real_houses.py:256–290, place_fit.py:139–156 | 1018 |
+| 11 | D1. Detailed sleeper ends lead to an empty vanishing point. The freight photo has varied wagon bodies moving in one line. Offer a parked consist only on a usable siding. | place_rails.py:49–57 | New, siding use |
+| 12 | F1. The farm reads as sealed brown blocks of one material. Stingsloot has long, low byres with contrasting roofs and ends. | place_fit.py:144–163 | 1018 |
+| 13 | C1. A green carpet extends across the dunes. The reserve has pale exposed sand and grey scrub in connected masses. | real_tables.py:119–123, real_place.py:1204–1220 | 1028b |
+| 14 | I2. The junction lamp and sign are followed by a near-empty street. A working entrance needs a visible destination and wayfinding at the turn. | road_look.py:769–843, place_street.py:461–491 | 1028a |
+| 15 | P2. The quay lip has almost no silhouette. Rotterdam has a dark edge with upright posts against light water. Add mooring points and fenders. | area_pieces.py:433–450, place_extras.py:985 | 1015d |
+| 16 | H2. The footway passes high beside a low roof. Vijlen connects levels with steps and short walled entrances. Give the plot a walkable approach. | extra_pieces.py:731–742, place_extras.py:1238 | 1020i |
+| 17 | R1. The bridge approach reads like ordinary asphalt continuing through a field. Give the rail a visible lead-in and a joint at the deck. | place_extras.py:394–431, extra_pieces.py:285–300 | 1020i |
+| 18 | D2. The road and freight strip fade into open ground. In the rail photo the corridor remains legible to the last wagon. Carry track and verge across the edge. | place_far.py:609–640 | 1020i |
+| 19 | V1. The two nearest houses have almost the same outline, colour and eave. Marken varies trim and roof finish within a family. | place_fit.py:116–124,139–155 | 1018 |
+| 20 | F2. No field entrance reads from the fork. The low posts and wires at Stingsloot point to a crossing. Use the planned gate on an access line. | place_land.py:429–455 | 1028b |
+| 21 | I1. Clean paving meets the hall across its whole length. The loading photo has painted approaches with dirty paths between them. Place the wear from tyre paths. | ground_looks.py:305–338 | 1020e |
+| 22 | V2. The gap between homes reads as one common grassy lot. Low fences, bikes and small private edges separate neighbours in Marken. | place_extras.py:1175–1222, extra_pieces.py:725–746 | 1015c |
+| 23 | R2. The opposite tree line forms a strip of almost even height. At Grave a few single crowns stand well ahead of the woods. | place_far.py:881–949 | 1020h |
+| 24 | C2. The path climbs almost straight and broad, with a soft mottled centre. The reserve trail pinches and bends around clumps. Protect a narrow tread. | real_place.py:1133–1142,1154–1162 | 1020e |
+| 25 | D1. The shoulder goes from dark ballast straight to pale paving. The rail photo shows a second band of drainage and verge. Fit a drain or service strip to the yard. | rail_bed.py:53–68,366–390 | 1020i |
+| 26 | F1. The fork lacks wheel sweep and loose material at the turn. Farm edges wear most where access narrows beside the grass. | real_place.py:1129–1142, ground_looks.py:325–338 | 1020e |
+| 27 | I2. No line of dock numbers or small lamps gives a sense of bay width. The photo repeats a plate and a fitting above each door. | real_houses.py:408–422 | 1015b |
+| 28 | V1. A crisp crossing leads to very little street life. A single parked car and cycle at Marken give immediate human scale. Keep their door clearance. | place_street.py:515–551,589–610 | 1028a |
+| 29 | H1. The slope beside the uphill walk is a plain green cut. At Vijlen shrubs and garden planting break the top of the wall. | place_extras.py:1238, extra_pieces.py:725–746 | 1015c |
+| 30 | R1, F2. Empty middle distance makes the far land look much closer. At Grave and Stingsloot there are small intervening tree groups, roofs and field lines. | place_far.py:783–799,949–1001 | 1020h |
