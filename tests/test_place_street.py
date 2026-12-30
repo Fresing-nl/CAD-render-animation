@@ -61,7 +61,7 @@ def test_map_wins_and_unavailable_assets_stay_out():
         m.node((-90, 4.5), amenity="bench")
         m.node((-111, -4), barrier="bollard")
     plan = mapped(draw)
-    lamp, = of(plan, "lamp")
+    lamp, = [p for p in of(plan, "lamp") if p["source"] == "sure"]
     assert lamp["source"] == "sure" and lamp["size"][2] == 6
     assert lamp["place"][:2] == pytest.approx([-53, 3.25], abs=0.002)
     assert any(p["source"] == "sure" for p in of(plan, "bollard"))
@@ -165,7 +165,7 @@ def test_workshop_door_is_kept_clear_even_if_the_map_wants_a_lamp():
     wall = min(ws.walls, key=lambda w: ws.nodes[w.a][1]+ws.nodes[w.b][1])
     ws.openings.append(workshop.Opening("door", wall.id, abs(ws.nodes[wall.a][0]-41), width=3))
     plan = street.build(pl, source=data)
-    lamp, = of(plan, "lamp")
+    lamp, = [p for p in of(plan, "lamp") if p["source"] == "sure"]
     assert lamp["place"][0] < 0 and plan["left"][0]["why"] == "doorway"
     assert all(p["place"][1] < 0 or abs(p["place"][0]-41) > 1.5 for p in plan["pieces"])
 
@@ -179,3 +179,37 @@ def test_same_edge_with_and_without_existing_fitted_controls():
     assert of(street.build(pl), "give")
     place_crossings.build(pl.terrain, pl.crossings, "NL")
     assert not of(street.build(pl), "give")
+
+
+def test_patch_does_not_change_the_callers_data_and_moved_piece_reserves_space():
+    pl = straight()
+    a, b = of(street.build(pl), "lamp")[:2]
+    edits = {a["id"]: {"place": b["place"].copy(), "turn": 0.1}}
+    pieces = street.plan(pl, edits=edits)
+    moved, = [p for p in pieces if p["id"] == a["id"]]
+    assert moved["turn"] == 0.1 and moved["place"] == b["place"]
+    assert not any(p["id"] == b["id"] for p in pieces)
+    moved["place"][0] += 1
+    assert edits[a["id"]]["place"] == b["place"]
+
+
+def test_a_mapped_control_wins_and_a_stop_without_shelter_stays_that_way():
+    def draw(m):
+        m.street([(-150, 0), (0, 0), (150, 0)], "secondary", sidewalk="both")
+        m.street([(0, 0), (0, 150)], "residential")
+        m.node((0, 12), highway="stop")
+        m.node((3.2, 55), highway="bus_stop", shelter="no")
+    plan = mapped(draw, country="NL")
+    sign, = of(plan, "stop")
+    assert sign["source"] == "sure" and math.sin(sign["turn"]) > 0.99
+    assert of(plan, "stop_line") and not of(plan, "give")
+    assert not any(q["kind"] == "shelter" for q in plan["requests"])
+
+
+def test_a_flooded_verge_and_a_reserved_polygon():
+    pl = straight()
+    pl.sea = 1.0
+    assert not street.plan(pl)
+    pl.sea = None
+    pieces = street.plan(pl, keep_clear=[[(-150, -11), (20, -11), (20, 11), (-150, 11)]])
+    assert pieces and all(not -150 < p["place"][0] < 20 for p in pieces)

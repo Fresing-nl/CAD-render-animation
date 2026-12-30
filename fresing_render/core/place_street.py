@@ -258,10 +258,12 @@ class _Plan:
                     self.lines.setdefault(k, []).append((r.id, a, b))
         self.junctions = road_junctions.junctions(self.t)
         for j in self.junctions:
-            outline = road_junctions.outline(j)
-            if outline is not None:
-                g.add(outline, "junction")
+            # Geo.core includes its own lamps, splitters and signs as well as the road.
+            radius = j.geo().core
+            g.add(_box(*j.at, 0, 2*radius, 2*radius), "junction")
         _crossings(g, pl, self.roads)
+        for crossing in getattr(pl.rails, "level_crossings", ()):
+            g.add(_box(*crossing.at, 0, 20, 20), "level crossing")
         _houses(g, pl.workshop, self.nearest)
         _swept(g, swept)
         for poly in keep_clear:
@@ -295,10 +297,11 @@ class _Plan:
             waters = water.sync(self.t)
         for body in waters.bodies:
             self.wet[body.win] |= body.wet
+        # Keep the user's pieces first, even if a rule would no longer propose them.
         for key, piece in sorted(edits.items()):
             if piece is not None:
-                self.pieces.append(dict(copy.deepcopy(piece), id=key))
                 x, y, _ = piece["place"]
+                self.pieces.append(dict(copy.deepcopy(piece), id=key))
                 g.add(_box(x, y, piece["turn"], *piece["size"][:2]), "edited piece")
 
     def nearest(self, p, reach=14):
@@ -348,7 +351,7 @@ class _Plan:
         self.districts, self.info, self.mapped = {}, {}, {}
         self.requests = []
         self.profiles = {}
-        self.country = country
+        self.country = country.upper()
         for th, paths in ways:
             if th.kind == "road":
                 by_id[th.id] = th, paths[0]
@@ -407,6 +410,8 @@ class _Plan:
                     self.want(key, kind, r, p)
                     if kind == "stop_flag" and tags.get("shelter") != "no":
                         self.want(key, "shelter", r, p, source="sure" if tags.get("shelter") == "yes" else "guess")
+        for rid, points in self.mapped.items():
+            r = self.roads[rid]
             for key, p, tags, kind in points:
                 if kind not in ("stop_flag", "shelter"):
                     self.mapped_piece(key, kind, r, p, tags)
@@ -443,10 +448,13 @@ class _Plan:
             self.slot(r, key, s, hand, True, p)
             return
         if kind in ("give", "stop"):
-            self.control(r, key, s, -hand*self.drive(r), kind, "sure")
+            # A stop node on the centreline controls the approach to the nearer end.
+            direction = -hand*self.drive(r) if abs(o) > 0.25 else (1 if s > r.line().length/2 else -1)
+            direction = {"forward": 1, "backward": -1}.get(tags.get("direction"), direction)
+            self.control(r, key, s, direction, kind, "sure")
             return
         size = self.size(r, kind)
-        if abs(o) < r.half + min(size[:2])/2:
+        if abs(o) < r.half + size[1]/2:
             self.left.append(dict(id=key, why="in carriageway"))
             return
         if kind == "lamp":
@@ -460,13 +468,15 @@ class _Plan:
     def size(self, r, kind):
         if kind == "lamp":
             return [0.2, 0.2, _row(self.info[r.id][0])["height"]]
+        if kind == "bin":
+            return [0.72, 0.65, 1.05]  # refuse_more.wheeled, lid shut
         if kind == "bollard":
             return [0.20, 0.20, 0.75]
         return list(workshop_kinds.THINGS[kind])
 
     def drive(self, r):
         _, tags, profile, _ = self.info[r.id]
-        side = tags.get("driving_side") or (profile["driving_side"] if self.country else r.drive)
+        side = tags.get("driving_side") or (profile["driving_side"] if self.country or r.country else r.drive)
         return 1 if side == "right" else -1
 
     def district(self, r, xy):
@@ -479,7 +489,6 @@ class _Plan:
         return quarter or ("industrial" if cls == "service" else "residential")
 
     def parked(self, r):
-        cls, tags, _, _ = self.info[r.id]
         if r.cycle:
             return
         if r.width < 5.35 or (r.width < 6.2 and r.markings != "none"):
@@ -601,27 +610,28 @@ class _Plan:
 
     def controls(self, pl):
         for r in self.roads.values():
-            cls, tags, _, _ = self.info[r.id]
+            tags = self.info[r.id][1]
             if tags.get("maxspeed"):
                 self.want(r.id, "speed", r, r.points[0], tags["maxspeed"])
         for cross in pl.crossings:
             main = self.roads.get(cross.through)
-            if not main or cross.signals:
+            if not main:
                 continue
             # A fitted junction already supplies its own controls and approach paint.
-            if any(math.dist(j.at, cross.at) < 1 for j in self.junctions):
-                continue
+            fitted = any(math.dist(j.at, cross.at) < 1 for j in self.junctions)
             for rid, end, _ in cross.arms:
                 if end < 0 or rid not in self.roads:
                     continue
                 r = self.roads[rid]
-                cls, tags, profile, _ = self.info[rid]
+                cls, tags, _, _ = self.info[rid]
                 if r.kind not in ("street", "road") or cls in ("motorway", "trunk"):
                     continue
                 key = f"{rid}/end/{end}"
                 rng = random.Random(f"{self.seed}/{rid}/name")
                 name = rng.choice(("Ash", "Brook", "Orchard", "Willow", "Mill", "Linden", "Birch", "Meadow"))
                 self.want(key, "name", r, cross.at, name + rng.choice((" Lane", " Road", " Street")), "guess")
+                if fitted or cross.signals:
+                    continue
                 if any(kind in ("give", "stop") and math.dist(p, cross.at) < 25
                        for _, p, _, kind in self.mapped.get(rid, ())):
                     continue
@@ -629,16 +639,16 @@ class _Plan:
                 if (end == 0 and oneway in ("yes", "true", "1")) or (end == 1 and oneway == "-1"):
                     continue
                 kind = "stop" if (self.country or r.country) == "US" and cross.kind != "roundabout" else "give"
-                distance = main.edge+5.0 - math.dist(cross.at, r.points[-end])
+                distance = main.edge+5.0 - math.dist(cross.at, r.points[0 if end == 0 else -1])
                 s = distance if not end else r.line().length-distance
                 self.control(r, key, s, 1 if end else -1, kind, "guess")
 
-    def lamps(self, r, cls, tags):
+    def lamps(self, r):
+        cls = self.info[r.id][0]
         row = _row(cls)
-        if any(kind == "lamp" for _, _, _, kind in self.mapped.get(r.id, ())):
-            return
+        mapped = [p for _, p, _, kind in self.mapped.get(r.id, ()) if kind == "lamp"]
         rng = random.Random(f"{self.seed}/{r.id}/lamp")
-        side = -1 if row["side"] == "right" else rng.choice((-1, 1))
+        side = -self.drive(r) if row["side"] == "right" else rng.choice((-1, 1))
         pitch = row["lamp"]
         stations = np.arange(pitch*rng.uniform(0.35, 0.65), r.line().length-2, pitch)
         xy, tg, _ = r.line().at(stations)
@@ -653,27 +663,50 @@ class _Plan:
                 side *= -1
             for hand in (-1, 1) if row["side"] == "both" else (side,):
                 p = x-hand*ty*offset, y+hand*tx*offset
-                self.put(f"{r.id}/lamp/{hand}/{i}", "lamp", r, p, z if offset <= r.outer else self.t.height(*p),
+                if any(math.dist(p, q) < pitch*0.8 for q in mapped):
+                    continue
+                slot = hand if row["side"] == "both" else 0
+                self.put(f"{r.id}/lamp/{slot}/{i}", "lamp", r, p, z if offset <= r.outer else self.t.height(*p),
                          math.atan2(-hand*tx, hand*ty), [0.2, 0.2, row["height"]], f"{cls}, {pitch} m")
 
 
 def build(pl, *, seed=0, amount="usual", source=None, country="", quarter=None, hour=12,
           swept=(), keep_clear=(), edits=None, waters=None):
-    """A fresh editable plan. Neither the Place nor the caller's edits are changed."""
+    """An editable plan in local metres. Source can be MapData or the original map bytes (includes stops).
+
+    Supply the maker's Water as waters to share its calculation. An edit is a whole replacement,
+    a patch to a proposed piece, or None to remove it. Only the caller keeps the edits.
+    """
     if not 0 <= hour < 24:
         raise ValueError("Give a local hour from 0 to just before 24")
     if quarter is not None and (quarter not in RULES["parking"] or quarter == "hours"):
         raise ValueError("Unknown quarter")
     if amount.lower() not in RULES["density"]:
         raise ValueError("Choose Few, Usual or Many")
+    if edits:
+        patches = {key: p for key, p in edits.items() if p is not None and
+                   not {"kind", "place", "turn", "size"}.issubset(p)}
+        if patches:
+            swept, keep_clear = tuple(swept), tuple(keep_clear)
+            proposed = build(pl, seed=seed, amount=amount, source=source, country=country, quarter=quarter,
+                             hour=hour, swept=swept, keep_clear=keep_clear, waters=waters)
+            edits = {key: p for key, p in edits.items() if key not in patches}
+            for p in proposed["pieces"]:
+                if p["id"] in patches:
+                    edits[p["id"]] = p | patches[p["id"]]
     with pl.terrain.still():
         plan = _Plan(pl, seed, amount, swept, keep_clear, edits or {}, waters)
         plan.hour = hour
         plan.read(pl, source, quarter, country)
         plan.controls(pl)
         for r in plan.roads.values():
-            plan.lamps(r, *plan.info[r.id][:2])
+            plan.lamps(r)
         for r in plan.roads.values():
             plan.parked(r)
             plan.furniture(r)
     return dict(pieces=plan.pieces, left=plan.left, wanted=copy.deepcopy(RULES["wanted"]), requests=plan.requests)
+
+
+def plan(pl, m=None, **options):
+    """Just the drawable pieces, like place_land.plan."""
+    return build(pl, source=m, **options)["pieces"]
