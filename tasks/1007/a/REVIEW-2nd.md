@@ -21,6 +21,10 @@ Run `SP.run(SP.worst(...))` with the default and then most=3001. Default skips o
 
 `core/boats/ship_space.py:775–781` and `ship_goods.py:20–26` lower the weight centre as the available tonnage runs out. `core/boats/ship_parts/cargo_hatches.py:45–46,107–118,184–187` draws a separate heap near the hatch to keep water out of sight. A viewer sees nearly full hatches on a ship whose roll uses a much lower load. This compares the app's two representations, not the stability of a real vessel.
 
+**5. 0838c keeps a cross-current in the wash after it is switched off.** From `tests/test_wash_app.py:22–37,53–64` pick North Sea with current 0.5 m/s from 90°. Build Ahead 8 kn to Still (start 1 s, linear, 1 s, tail 3 s, 25 fps). Set Current to 0, scrub, save and reopen. At frames 25, 60 and 125, `fr_vw_wy` still reads −0.50, −1.20 and −2.50 m. The fourth point of stream 0 correctly moves from y = 10 to 3 m. With zero cross-flow and a straight course the transverse texture offset should stay zero. A fresh build with zero current gave 0.00 m at all three frames. In the edited film the foam pattern keeps sliding sideways inside a corrected stream.
+
+`blender/vessel_work.py:352–362,409–424` remakes the keys on a current change but skips a channel that becomes constant. Its old curve survives because only `blender/animation.py:1699–1706` removes it on write. The shader adds that offset at `vessel_work.py:853–858`. The current test at `tests/test_wash_app.py:88–99` changes the setting before Build.
+
 ## Independent sums on the same lift
 
 - **Swing and weight agree for the assumed motion.** From the 0.04 s deck transforms, form tip = origin + rotation × (25.987, 16.3461, 10.357) m. Difference twice, integrate the two horizontal pendulum equations by the trapezoidal rule with 2% damping, 600 s to settle and 600 s counted. Rotate the hanging vector back to the deck and resolve along and across the boom. Off/side 2.228°/1.202° against 2.229°/1.203° in the app. 2π√(8.10548/9.81) = 5.711 s, inside the warning band 0.75 × 7.0 to 1.25 × 14.6 s. C16 amber. Peak vertical acceleration 0.29183 m/s² gives ×1.02975 (about 1,064.2 kg equivalent), app ×1.02977. See `core/lifting_ship.py:440–462,497–506,815–830`. The entered 1.50 is the rigging allowance.
@@ -28,11 +32,25 @@ Run `SP.run(SP.worst(...))` with the default and then most=3001. Default skips o
 
 ## Water together · 0862c, 0838c and 0949b
 
-One Blender scene, 59 frames. Start with `tests/test_wash_app.py:22–37,53–64` at 8 kn. Make the detailed 120 × 90 m coast, slope 12, bars 0, plants off. Add the inland river as in `tests/test_wading_app.py:366–405`. Place the vessel at In water +27 m in y, at the new water level. Move two vertical cylinders (radius 0.4 m, height 6 m) +3 m in x from frame 1 to 26, both moving the water. Start one 22 m aft and 3 m to port of centre in the wash and one in the river. Build a starboard DP step starting 1.2 s, duration 0.6 s, thrust 80%, tail 0.5 s. Prepare the water and jump 1 → 13 → 24 → 44 → 13.
+One Blender scene, 59 frames. Start with `tests/test_wash_app.py:22–37,53–64` at 8 kn. Make the detailed 120 × 90 m coast, slope 12, bars 0, plants off. Add the inland river as in `tests/test_wading_app.py:366–405`. Place the vessel at In water +27 m in y, at the new water level. Move two vertical cylinders (radius 0.4 m, height 6 m) +3 m in x from frame 1 to 26, both moving the water. Start one at world (−2, 122.68) m, 24 m aft of the first propeller in the wash and one in the river. Build a starboard DP step starting 1.2 s, duration 0.6 s, thrust 80%, tail 0.5 s. Prepare the water and jump 1 → 13 → 24 → 44 → 13.
 
 - **Sea.** The stronger of wake and wash supplies the pale colour. Breaking water and whitecaps, wake white, then propeller white combine by maximum. Two half-white patches stay half white. Wash adds surface relief. Local moving foam mixes over that result, before the underwater and cut effects. See `blender/surroundings.py:2704–2726,2827–2873`, `blender/wading.py:137–157`, `blender/wading_look.py:20–67`. All three inputs were present on the same sea material. The hull fringe rides about 4 cm above the waves on separate geometry. Its holes show what is underneath. Spray has its own geometry too, so depth decides which covers which (`surroundings.py:2024,3474,3527`, `moving_water_look.py:229–349`).
 - **Wet surfaces.** The river gets ripples, disturbed colour and foam. The band had 1,632 vertices. The sea pile carried wetness 1.0, which suppresses a duplicate band there (`blender/moving_water_look.py:188–213`, `blender/moving_water.py:989–994,1428–1432`). Fine drops across the scene numbered 0, 1,280, 1,776, 0, 1,280. Both water grids returned to frame 13 and the first wash point returned to (2, 122.68) m at strength 0.11821.
 - **Wall seconds per picture** including writing PNG, after preparation, Cycles CPU at 384 × 216, four samples, no denoising, other checks sharing the machine. Sea close-up frames 12, 13, 14 took **11.42, 10.49, 10.76 s**. River view at 13 took **8.37 s** in that same scene. I could see the white streaks around the sea pile and the brown disturbance ahead of the river pile. These small, noisy frames only check overlap.
+
+Reopening at 13 also put the wash source at world (22, 122.68) m, the propeller's exact x and y after the sea object's translation. In a wider view the white trails run from the stern past the pile. This frame took **33.43 s** at eight samples with denoising and heavier concurrent work.
+
+## Throw-away train
+
+Repeated each merge against its actual first parent from c2c40af20, compared the application tree to the train's result, then used the recorded resolution for the next step. In order, the second parents were
+
+- 0862c e264218b3 → 0858e 16ac832ad → 0890d e9a070eeb → 0884m 2e2a1f983 → 0825b 5859fe575 → 0629e 31b4e1a5a → 0893d b3c0b25a9
+- 0905d1 afdca9fc6 → 0891b cb9ba2170 → 0949b e58da5195 → 0838c 56c0e6f6d.
+
+All seven tips had landed by 95f094048. Git needed decisions in TASKS.md, two tour dumps and tools/ci_times.json. No conflicting application file or difference under fresing_render. 0925 was sent back at .729. Its correction already contains .729, so forcing it into its earlier queue slot would bring those later changes forward. I merged ad7b57975 onto b6e93c8eb, then repeated with the newer 274e1ac83 on the same base. Both clean.
+
+- **0858e × 0825b.** In `blender/lifting_rig.py:1075,1855` the heave-unit warning and wire material both survive. `blender/lifting_wrap.py:739–749,765,778` keeps the frame under the unit and the link materials. The held lift in fault 1 still counts its rigging. I also used `tests/test_gear_slings.py:124–137` with 2.5 m legs at 0.44 rad, all 30 wire, chain, web and round sizes, near and far. Took both bar radii from line 145's test, also interchanged upper and lower. Maximum vertex intrusion against the exact cylinders was 0.157 mm (web), under 1 mm. This supplements the mesh tests.
+- **0862c × 0925.** The changed interface is the spray writer in `blender/moving_water.py`. The repaired test at `tests/test_ground_cut_slot.py:281–320` sends two drops through the real writer and inspects both the evaluated mesh and point cloud with the cut on and off. Counting instances alone would miss both.
 
 ## Fix rows
 
@@ -42,3 +60,4 @@ One Blender scene, 59 frames. Start with `tests/test_wash_app.py:22–37,53–64
 | Check every pose for chart steps and withhold green where a worst case is unproved | core/lifting_ship_path.py, blender/lifting_ship_rows.py, tests/test_lifting_ship_path.py | M |
 | Show the block as included when explaining a net chart | core/lifting_ship_path.py, tests/test_lifting_ship_rows_independent.py | S |
 | Draw open holds from the counted fill and keep the sea outside the hull | core/boats/ship_space.py, ship_parts/cargo_hatches.py, tests/test_ship_goods.py | L |
+| Clear obsolete wash curves on a current edit and compare with a fresh build after reopening | blender/vessel_work.py, tests/test_wash_app.py | S |
