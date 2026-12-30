@@ -185,7 +185,27 @@ def build(t: T.Terrain, pl, gardens: bool = True, stop=None) -> Extras | None:
             if isinstance(st, A.Quay):
                 st.reach = A._settle(t, st)
         t.refresh_areas([r for st in new for r in st.areas()])
+        _mow(t, pl, new)
     return out
+
+
+def _mow(t, pl, new: list) -> None:
+    """No blade of tall grass through a quay's paving, a garden's path or a hedge; the lawn is mown up to the hedge. (The grass
+    near the camera is made from the ground's own paint: no stamp keeps it off.)"""
+    for ly in pl.scatter.layers:
+        a = t.channels.get(ly.channel) if ly.kind == "grass" else None
+        if a is None:
+            continue
+        for st in new:
+            win = t.window(*st.bounds(), pad=1)
+            if win is None or isinstance(st, X.Bridge):
+                continue
+            x, y = t.grid(win)
+            k = st.keep(x, y, 0.0)
+            if k is not None:
+                a[win] *= (np.asarray(k) > 0.5)
+            if isinstance(st, X.Garden):
+                a[win] *= ~X._inside(x, y, st.outline)
 
 
 class _Names:
@@ -956,9 +976,6 @@ def _gardens(t, pl, g: _Ground, names, out: Extras) -> list:
         if _made(st, out.gardens, new):
             rs, cs, m = P.fill(g.g, [np.array(st.outline)])
             g.taken[rs, cs] |= m
-            for ly in pl.scatter.layers:                     # the lawn is mown: the meadow's tall grass stops at the hedge
-                if ly.kind == "grass" and ly.channel in t.channels:
-                    t.channels[ly.channel][rs, cs] *= ~m
             for e in st.edges:
                 e = np.array(e)
                 g.edges = np.minimum(g.edges, P.near(g.g, e[:-1], e[1:], 3.0)) if len(e) > 1 else g.edges
