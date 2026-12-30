@@ -24,7 +24,7 @@ task 1016a · task/1016a-lorries-on-bridges · d9c835f95834b1e33ec96d175cc5c1dbb
 
 ## On the train
 
-train 0.2.738 · train/0.2.738 · ca92d2ccbfe7e2fec8b6413e9b585ac94bc9d178 · tasks 0979, 1000e, 1000f, 0986, 0958, 1013b · started 30 Dec 15:33
+train 0.2.738 · train/0.2.738 · ca92d2ccbfe7e2fec8b6413e9b585ac94bc9d178 · tasks 0979, 1000e, 1000f, 0986, 0958, 1013b · started 30 Dec 15:33 · re-runs 1
 task 0979 · task/0979-vehicle-faults · 57405cd781353c39231163cec3e8f87d15525096 · run 52667261755 · queued 30 Dec 12:25
 task 1000e · task/1000e-transporter-second-lot · 3efe7920aebfc2bc13178411daa164c172a01244 · run 52661655560 · queued 30 Dec 12:25
 task 1000f · task/1000f-axes-tool-first · 9ab0192e61888a8fffdfe530adb12b66f134bcd2 · run 52666797539 · queued 30 Dec 12:26
