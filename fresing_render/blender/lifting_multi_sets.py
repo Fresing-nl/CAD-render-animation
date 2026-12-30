@@ -278,6 +278,47 @@ def problems(scene, it) -> list:
 # ---------------------------------------------------------------------------------------------------------------------
 # which crane holds which point
 
+def rigging_by_crane(it, load) -> dict | None:
+    """kg of set gear per crane, excluding spreaders already in the solved bodies.
+
+    Follow each named start down. With direct hold rows instead, trace each
+    held point up (there are no solved spreader bodies in that case). A node
+    may occur on several paths, but its mass belongs to the set just once.
+    """
+    g = _set(load)
+    if g is None:
+        return None
+    starts = _crane_of(it)
+    held = {h.point: h.crane for h in it.holds}
+    owners = {}
+    if starts:
+        todo = list(starts.items())
+    else:
+        todo = [(p.node, held[p.name]) for p in load.points if p.node and p.name in held]
+    while todo:
+        nid, crane = todo.pop()
+        seen = owners.setdefault(nid, set())
+        if crane in seen:
+            continue
+        seen.add(crane)
+        neighbours = g.children(nid) if starts else [lk["from"] for lk in g.ins(nid)]
+        todo.extend((other, crane) for other in neighbours)
+
+    kg = {r.crane: 0.0 for r in it.cranes}
+    for node in g.nodes:
+        kind = node["kind"]
+        if kind in LS.STARTS + LS.END_KINDS or (starts and kind == "spreader"):
+            continue
+        # A direct lift can have gear with no point assigned to it yet. Keep
+        # that weight in the total until its owner is known.
+        keys = owners.get(node["id"]) or kg.keys()
+        if keys:
+            each = LS.numbers(node, _look).mass / len(keys)
+            for k in keys:
+                kg[k] += each
+    return kg
+
+
 def holds_from_set(scene, it) -> list:
     """[(lift point name, crane)] walked from each crane's start down to the lift points: a point held from exactly
     one start (straight, or under a spreader only that crane holds) is that start's crane. Points under a spreader

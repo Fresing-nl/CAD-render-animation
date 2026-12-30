@@ -76,3 +76,135 @@ def test_swapping_shared_spreader_starts_invalidates_both_the_bars_and_the_drawi
     assert table.refresh_if_stale(sc, it)
     assert not table.stale(sc, it)
     assert {k: status for k, *_, status in table.readout(sc, it, 50)} == {"West": "red", "East": "red"}
+
+
+def _check_crane(c, m, gear, limit, capacity=19200):
+    k = c.key
+    gross = m.share[k] + 1000 + gear  # AT-100 block, no entered shackle mass
+    ro = c.readout(m.values[k], m.share[k])
+    assert ro.capacity == capacity
+    assert ro.gross == pytest.approx(gross)
+    assert m.row(k, "C1").use == pytest.approx(gross / capacity)
+    # 14 falls, K = 1.0204 (API RP 9B).
+    assert m.row(k, "C10").measure == pytest.approx(gross * 0.0204 / (1 - 1.0204 ** -14))
+    tandem = m.row(k, "TANDEM")
+    assert tandem.use == pytest.approx(gross / (capacity * limit))
+    assert tandem.status == ("red" if gross > capacity * limit else "ok")
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_heavy_leg_alone_crosses_the_tandem_limit(reverse):
+    from fresing_render.blender import lifting_multi_table as table
+    sc, _, it, lift = _played(reverse=reverse)
+    m = lift.moment(50, exact=True)
+    heavy = "East" if reverse else "West"
+    # Eyes at ±4 m. Even with the small played tilt, 2040 + 1000 + 40.50 > 3072,
+    # whereas 2040 + 1000 + 3.51 < 3072 (12 m row x 16%).
+    assert list(m.share.values()) == pytest.approx([4080 / 2] * 2, abs=0.5)
+    assert m.row(heavy, "TANDEM").status == "red", m.row(heavy, "TANDEM")
+    for c in lift.cranes:
+        _check_crane(c, m, 4.5 * (9 if c.key == heavy else 0.78), 0.16)
+    for k, share, use, _, status in table.readout(sc, it, 50):
+        assert use == pytest.approx((share + 1000 + (40.5 if k == heavy else 3.51)) / 3072)
+        if k == heavy:
+            assert status == "red"
+
+
+def test_spreader_is_already_in_the_played_shares():
+    _, _, _, lift = _played(spreader=True)
+    m = lift.moment(50, exact=True)
+    # By symmetry each carries 2400 + 1000 + 11.4 + 4 = 3415.4, not 3815.4.
+    assert list(m.share.values()) == pytest.approx([(4000 + 800) / 2] * 2, abs=0.5)
+    for c in lift.cranes:
+        _check_crane(c, m, 3 * 3.8 + 2.5 * 1.6, 0.75)
+
+
+def test_rigging_without_a_set_each_hook_gets_its_actual_leg_length():
+    from test_lifting_multi_app import _two_cranes_and_a_beam
+    _, _, ML, _ = fixtures._mods()
+    sc, _, _, ld, it = _two_cranes_and_a_beam()
+    ld.sling = "builtin:CH8-2L-16"
+    ld.points[0].length, ld.points[1].length = 4., 6.
+    lift = ML.core_lift(sc, it, with_motions=False)
+    # The legs differ by 2 m of 5.7 kg/m chain. Only the single 10.8 kg master link is shared.
+    assert [c.plan.rigging_kg for c in lift.cranes] == pytest.approx([4 * 5.7 + 5.4, 6 * 5.7 + 5.4])
+
+
+def test_assigned_points_without_named_starts_keep_their_own_legs():
+    _, _, ML, _ = fixtures._mods()
+    g, _, ends = fixtures.straight_set()
+    _company_legs(g, [("chain", 20), ("wire", 14)])
+    sc, ld, it = fixtures._scene(g, ends)
+    ML.hold(it, ld.points[0].name, "East")
+    ML.hold(it, ld.points[1].name, "West")
+    lift = ML.core_lift(sc, it, with_motions=False)
+    assert [c.plan.rigging_kg for c in lift.cranes] == pytest.approx([4.5 * 0.78, 4.5 * 9])
+
+
+@pytest.mark.parametrize("three", [False, True])
+@pytest.mark.parametrize("spreader", [False, True])
+def test_level_and_tilted_with_plumb_hooks(three, spreader):
+    """The third hook holds only C. The other two share any spreader and its drops."""
+    import os
+    import numpy as np
+
+    BL, _, ML, S = fixtures._mods()
+    if spreader:
+        g, starts, ends, _ = fixtures.spreader_set()
+        _company_legs(g, [("chain", 20), ("wire", 14)] + [("wire", 20)] * 2)
+        gear = [3 * 9 + 4, 3 * 0.78 + 4]     # two shared 2.5 m drops at 1.6 kg/m
+    else:
+        g, starts, ends = fixtures.straight_set()
+        _company_legs(g, [("chain", 20), ("wire", 14)])
+        gear = [4.5 * 9, 4.5 * 0.78]
+    y = -0.5 if three else 0
+    points = [(-4, y, 1), (4, y, 1)]
+    if three:
+        third = g.add("crane_hook", name="North hook")
+        leg = fixtures._chain(g, 4)
+        g.link(third, leg)
+        ends.append(fixtures._end(g, leg, "C"))
+        points.append((0, 1, 1))
+        starts = (*starts, third)
+        gear.append(4 * 5.7)
+    sc, ld, it = fixtures._scene(g, ends, points, width=2.5)
+    if three:
+        north = BL.place(bpy.context, os.path.join(fixtures.T.DATA, "lifting", "AT-100"), (0, 14, 0), 0., "North")
+        BL.apply_pose(sc, north, "Set up")
+        it.cranes.add().crane = north.name
+    for r, start in zip(it.cranes, starts):
+        S.give_start(it, r.crane, start)
+        r.limit = 75
+    lift = ML.core_lift(sc, it, with_motions=False)
+    for angle in (0, 5):
+        # Turn both bodies equally about y. Keep the bottom eyes vertically over
+        # the beam eyes by turning each about its own line through those eyes.
+        turn = MM.turn((0, 1, 0), angle)
+        move = MM.shift(0, 1.5, 2)
+        poses = [move @ turn]
+        if spreader:
+            link = lift.links[0]
+            dz = link.top[1][2] - link.bottom[1][2]
+            poses.append(MM.shift(dz=dz) @ poses[0] @ MM.shift(dz=-dz))
+        for h in lift.holds:
+            c = lift.by[h.crane]
+            target = (poses[h.body] @ np.r_[h.point, 1])[:3] + [0, 0, h.length]
+            lift.start_values[h.crane] = c.hook_to(target, c.start)
+        m = lift.moment(0, exact=True, start=poses)
+        assert not m.problems and m.resting == pytest.approx(0, abs=0.01)
+        assert m.tilt == pytest.approx(angle, abs=0.01)
+        assert max(m.angle.values()) < 0.01
+        # Moment about the West hook. North takes 1/3 of the 12 t by the
+        # y arms (0.5 / 1.5), none of the 800 kg spreader at y = -0.5.
+        west, east = m.hooks["West"][0], m.hooks["East"][0]
+        north_kg = 4000 if three else 0
+        moment = 12000 * ((poses[0] @ np.r_[lift.load.cog, 1])[0] - west)
+        if spreader:
+            moment += 800 * ((poses[1] @ np.r_[lift.bodies[1].cog, 1])[0] - west)
+        if three:
+            moment -= north_kg * (m.hooks["North"][0] - west)
+        east_kg = moment / (east - west)
+        west_kg = 12000 + (800 if spreader else 0) - north_kg - east_kg
+        assert list(m.share.values()) == pytest.approx([west_kg, east_kg] + ([4000] if three else []), abs=0.5)
+        for c, kg in zip(lift.cranes, gear):
+            _check_crane(c, m, kg, 0.75)

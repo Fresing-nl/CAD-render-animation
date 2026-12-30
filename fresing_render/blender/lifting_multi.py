@@ -336,21 +336,25 @@ def core_holds(scene, it, load) -> list:
     return out
 
 
-def _share_rigging(load, cranes, holds) -> None:
-    """Task 0688: each crane's plan carries its own part of the rigging – the whole rigging (slings, shackles, a
-    spreader) split by the count of the legs each crane holds (equal parts when the lift has no holds yet), never the
-    whole rigging on every crane."""
-    from . import lifting_rig as RG
-    total = float(RG.rigging_mass(load)) if load is not None else 0.0
-    if not cranes:
-        return
-    count = {c.key: 0 for c in cranes}
-    for h in holds or ():
-        if h.crane in count:
-            count[h.crane] += 1
-    n = sum(count.values())
+def _share_rigging(it, load, cranes, holds) -> None:
+    """Each hook carries its own gear. A spreader body is already in the played shares."""
+    from . import lifting_multi_sets as S, lifting_rig as RG
+    kg = S.rigging_by_crane(it, load)
+    if kg is None:
+        # Rigging without a set: a leg and shackle per point. The master link
+        # and any common spreader with its top legs belong to all the hooks.
+        kg = {c.key: 0.0 for c in cranes}
+        sling, shackle = RG.gear(load.sling), RG.gear(load.shackle)
+        per_m = sling.mass_per_m if sling and not sling.problems else 0.0
+        each = shackle.mass if shackle and not shackle.problems else 0.0
+        for h in holds:
+            if h.crane in kg:
+                kg[h.crane] += h.length * per_m + each
+        shared = RG.rigging_mass(load) - sum(kg.values())
+        for k in kg:
+            kg[k] += shared / len(kg)
     for c in cranes:
-        c.plan.rigging_kg = total * (count[c.key] / n if n else 1.0 / len(cranes))
+        c.plan.rigging_kg = kg[c.key]
 
 
 def core_lift(scene, it, with_motions: bool = True) -> MM.Lift:
@@ -365,7 +369,7 @@ def core_lift(scene, it, with_motions: bool = True) -> MM.Lift:
         holds, spreaders, links = got
     else:
         holds, spreaders, links = core_holds(scene, it, load), (), ()
-    _share_rigging(load, cranes, holds)
+    _share_rigging(it, load, cranes, holds)
     lift = MM.Lift(it.name, ld, cranes, holds, spreaders=spreaders, links=links,
                    plumb_limit=it.plumb_limit if it.plumb_limit > 0 else None, plumb_by=it.plumb_by,
                    apart_m=it.apart_m if it.apart_m > 0 else None, apart_by=it.apart_by)
