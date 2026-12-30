@@ -8,7 +8,15 @@ Review in progress on main `b6e93c8eb` (0.2.730), 30 Dec 2026. Paths below start
 
 `blender/queue.py:314–359,634–652` copies all rows into a saved collection (`blender/props.py:3048–3050,10141`). `blender/queue.py:1614–1635` saves it again for rendering. This contradicts the separation expected in task 0515, line 19. Until fixed, keep a separate app profile per customer and check outgoing copies made with an empty queue. Do not clear live work to prepare a handover.
 
+I also sent the blank scene's 428,790-byte render copy through the local server test below. A's absolute path was in the file on the server.
+
+**Even a disabled printing option can send another customer's picture.** On an empty scene set printing.logo to a distinctive PNG and printing.base to false. Save a queue copy, write its normal `.outside.json` from `server_link.outside` and send a still to the loopback farm. The server kept all 233,060 bytes of the PNG, identical to the input. The logo is only used for a printed base (`blender/print_model.py:478–485`). `blender/server_link.py:248–285,468–525` collects file fields regardless of use. `server/sender.py:274–338` transfers them. Row 13 of the company guide says files the projects use. Even a still can disclose an unrelated source image. Check external references before sending.
+
+**The design is recoverable after deleting its project and STEP.** Use the PC check's own-file import at draft and normal quality. After deletion both cache entries said “moved”. Import again by cache entry (`fresing.import_step(again=…, quality=…)`). Both finished, adding 13 parts each. On a private duplicate of that cache with film file marks, Clear import cache reported “Removed 3 stored imports”. It removed two directories. The third item, `film_files.json`, stayed with the full paths. `blender/ops_import.py:896–915` counts every item even when removal fails. A count cannot certify cleanup.
+
 **A support log can identify other projects.** Follow `docs/guide/190-troubleshooting.md:267–268` after rendering to a customer-named folder. The guide asks for the whole picture log. The success path appends the full destination (`blender/ops_main.py:1326–1327`). Calling the same logger with the marked success line left the path readable in config (`blender/last_picture.py:148–165`). Earlier customers and user profile names can go along. Send only a reviewed, redacted excerpt.
+
+**A material preview retained the project path.** Save a project, build a swatch scene and use `blender/material_pictures.py:185–226` in that session. Read the resulting 64 × 64 picture.png with a PNG metadata reader. The File field held the full .blend path after deletion. A shared materials folder could expose that path. This tests the renderer in the open project. A fresh worker with an empty file path may differ.
 
 **A print handover can name parts that are absent from the model.** Import the public `tests/data/test_sequence.step` with two distinct names substituted for HOUSING and PULLEY. Save it, print at 1:100 with the defaults and read the PDF and `print.json` in the print folder. Only one of 13 parts printed. Both omitted names appeared in both files in the explanation of what was too small. The plate alone did not contain either. Sending the folder gives the recipient a partial parts list. `core/print_model.py:851–915`, `core/print_files.py:142–152,198–205`.
 
@@ -23,10 +31,13 @@ Measured on Linux with bpy 5.2.3 LTS, the same saved assembly, distinct syntheti
 | Web page and its GLB, 512 px, live light | 13 parts, 7,178 triangles. Neither test part name. Camera name in page by default. Exploded title as above. Fresing Render generator | Both part names in GLB, also carried inside the page. A plain text search of the page misses encoded model data |
 | Draft PNG, 960 × 540 | 72 dpi, colour information, no test names, path or application version. Blender stamping off | Same |
 | Four-frame H.264 MP4 from the PNG using `blender/queue.py:3548` | Date and time, encoder Lavf62.12.100. No test names, path or Fresing version | Same |
-| One binary STL and plate | STL header “Fresing Render” plus piece name (here a group), triangles. Plate 3MF has project title, scale, application and named piece | Same |
+| Ordinary mesh export, whole and per part (`blender/ops_export_mesh.py:343–352,396–398`) | One whole and 13 individual STLs. All 80 header bytes zero, no marker in bodies. Individual filenames include CAD names | Same |
+| Print set, one binary STL and plate | STL header “Fresing Render” plus piece name (here a group), triangles. Plate 3MF has project title, scale, application and named piece | Same |
 | How to build it PDF | Project and scale in Title, author Fresing Render, omitted names above | Same |
 | Assembly instructions, seven steps | Title has project, Subject has assembly, author Fresing Render. Source CAD filename, parts, pictures and app version on sheets. View and project in output name. Eight separate PNGs. See `blender/instructions.py:514–555`, `core/instructions_sheet.py:46,143–152` | Same |
-| Uncompressed project copy for a colleague | Geometry, source path including folder, both part names, scene, camera, view, shot, project, Blender 5.2.3 and app 0.2.730 survived a neutral filename | Same |
+| Uncompressed project copy for a colleague | Geometry, source path including folder, both part names, scene, camera, view, shot, project, a string matching the login, Blender 5.2.3 and app 0.2.730 survived a neutral filename | Same |
+
+No PC name found in these handouts. No distinct login found outside the project copies in this table. The synthetic source directory did not include a login. A path under a real user profile can add one. The browser library's colour names gave a spurious substring match.
 
 **Stamp control.** Repeat with Blender output stamps enabled for file, camera, scene and a note. At 360 × 204 the app's finished PNG showed directory text and the marked note in the pixels in both modes. A byte search for the text was negative. Used `blender/render.py:391,431,650–666` with reduced resolution and samples. Turn stamps off and inspect the image itself. The three HTML models extracted by `core/web3d_env.py:935–941` matched their GLBs byte for byte.
 
@@ -66,6 +77,9 @@ In the open project call `blender/helper.py:525–541` with each level. No AI re
 | Title | Files | Size |
 |---|---|---|
 | Keep foreign PC queue rows out of all saved scenes, backups and render copies, test A then B | blender/queue.py, props.py, handlers.py | L |
+| Send only render inputs and show the actual upload list | blender/server_link.py, server/sender.py | M |
+| Count only verified removals and offer matching film path cleanup | blender/ops_import.py, core/file_marks.py | S |
+| Omit path stamps on library previews | blender/material_pictures.py | S |
 | Give support a redacted excerpt and preview, warn on full logs and attachments | blender/last_picture.py, docs/guide/190-troubleshooting.md, study 0673 | M |
 | Show stamps, note authors and outgoing text before sharing | blender/render.py, review_things.py, helper.py | M |
 | Offer a separate print handout with neutral identifiers including omission notes | core/print_model.py, print_sheet.py, print_files.py | M |
