@@ -2,6 +2,8 @@
 ``tasks/0891/REF-telehandlers.md``; the boom's numbers: the table at the top of ``machine_parts/booms.py``."""
 from __future__ import annotations
 
+import math
+
 from ..machine_frame import Klass, Machine, Mount, Plan
 
 TOOLS = ("forks", "forks_move", "forks_turn", "bucket", "clamp_bale", "bale_spikes", "pipe_grab", "jib", "hook", "winch", "basket", "broom", "plough")
@@ -9,16 +11,16 @@ TOOLS = ("forks", "forks_move", "forks_turn", "bucket", "clamp_bale", "bale_spik
 
 def numbers(wheelbase, width, top, rear, r, w, face, pin, lift, **more):
     """A size class's numbers: the machine's measures, its tyre, the forks' front face, the boom's pin (x, y, z), how high it lifts; the rest for the modules."""
-    return {"wheelbase": wheelbase, "width": width, "top": top, "rear": rear, "r1": r, "w1": w, "r2": r, "w2": w, "face": face, "hx": pin[0], "hy": pin[1], "hz": pin[2], "lift": lift, **more}
+    return {"wheelbase": wheelbase, "width": width, "top": top, "rear": rear, "r1": r, "w1": w, "r2": r, "w2": w, "face": face, "hx": pin[0], "hy": pin[1], "hz": pin[2], "lift": lift, "eye": .13, **more}
 
 
-SMALL = Klass("1_8", "1.8 t, 4 m", 1.8, numbers(1.90, 1.56, 1.97, -2.52, .383, .264, .860, (-2.02, -.30, 1.135), 4.0, under=.27, floor=.40, deck=.95, seat=-.90,
+SMALL = Klass("1_8", "1.8 t, 4 m", 1.8, numbers(1.90, 1.56, 1.97, -2.52, .383, .264, .860, (-2.02, -.30, 1.135), 4.0, eye=.08, under=.27, floor=.40, deck=.95, seat=-.90,
                                                bh=.250, bw=.200, bstep=.040, bwall=.010, bform=0, bdown=-3.0, bup=62.0, bnose=.13, bpin=.36, bpz=.400, bhx=.32, bhz=.33, bback=20, bdump=115, btilt=2, btone=1, brams=1, br=.045, bfx=.42, bfz=-.62, btx=1.20, btz=-.165, bcar=.36, bmid=1, bhoses=0, bneck=1.25,
                                                ex=-1.36, ey=.62, ez=1.33), 2)
 
-MIDDLE = Klass("2_5", "2.5 t, 6 m", 2.5, numbers(2.39, 1.84, 1.89, -2.995, .40, .305, 1.02, (-2.74, -.175, 1.055), 6.0, under=.22, floor=.29, deck=1.16, seat=-1.40, bh=.300, bw=.235, bstep=.045, bwall=.012, bform=0, bdown=-2.6, bup=67.0, bnose=.14, bpin=.24, bpz=.400,
+MIDDLE = Klass("2_5", "2.5 t, 6 m", 2.5, numbers(2.39, 1.84, 1.89, -2.995, .40, .305, 1.02, (-2.74, -.175, 1.055), 6.0, eye=.08, under=.22, floor=.29, deck=1.16, seat=-1.40, bh=.300, bw=.235, bstep=.045, bwall=.012, bform=0, bdown=-2.6, bup=67.0, bnose=.14, bpin=.24, bpz=.400,
                                                  bhx=.36, bhz=.33, bback=11, bdump=114, btilt=0, btone=1, brams=1, br=.055, bfx=.50, bfz=-.525, btx=1.55, btz=-.20, bcar=.42, bmid=1, bhoses=0, beside=1, bname=0, ex=-1.75, ey=-.70, ez=1.17), 2)
-NARROW = Klass("3", "3 t, 7 m", 3.0, numbers(2.30, 2.00, 2.10, -2.92, .48, .325, 1.07, (-2.66, -.19, 1.19), 7.0, under=.33, floor=.36, deck=1.30, seat=-1.35, bh=.330, bw=.255, bstep=.045, bwall=.013, bform=0, bdown=-2.6, bup=68.0, bnose=.14, bpin=.26, bpz=.420,
+NARROW = Klass("3", "3 t, 7 m", 3.0, numbers(2.30, 2.00, 2.10, -2.92, .48, .325, 1.07, (-2.66, -.19, 1.19), 7.0, eye=.08, under=.33, floor=.36, deck=1.30, seat=-1.35, bh=.330, bw=.255, bstep=.045, bwall=.013, bform=0, bdown=-2.6, bup=68.0, bnose=.14, bpin=.26, bpz=.420,
                                              bhx=.36, bhz=.35, bback=11, bdump=114, btilt=0, btone=1, brams=1, br=.060, bfx=.50, bfz=-.56, btx=1.55, btz=-.215, bcar=.46, bmid=1, bhoses=0, beside=1, bname=0, ex=-1.70, ey=-.77, ez=1.31), 2)
 
 
@@ -30,7 +32,7 @@ def compact(g) -> Plan:
     small = g.id == "1_8"
     y0, y1 = arm[1] + wide / 2 + (.10 if small else .07), W / 2 - (.07 if small else .01)
     top = g.top - .05
-    return Plan(rear, g.r1 + .02, g.under, g.floor, g.deck, (g.seat, (y0 + y1) / 2), (1.15 if small else 1.45, y1 - y0), arm, wide, g.face, exhaust=(g.ex + dx, g.ey * k - (.30 if small else 0), g.ez),
+    return Plan(rear - g.eye, g.r1 + .02, g.under, g.floor, g.deck, (g.seat, (y0 + y1) / 2), (1.15 if small else 1.45, y1 - y0), arm, wide, g.face, exhaust=(g.ex + dx, g.ey * k - (.30 if small else 0), g.ez),
                 mounts={"back": Mount((rear, 0.0, .93), (-1, 0, 0), W * .24), "hood": Mount((rear + .75, .25 if small else -.62 * k, g.hz + (.20 if small else .10)), (0, 0, 1), .22)}, tool_wide=(1.15 if small else 1.40) * k, carriage=2 * g.bcar, look="tele_" + g.id,
                 solids=((-g.wheelbase - g.r1, g.r1, W / 2, 0.0, 2 * g.r1, False), (g.seat - .58, g.seat + .55, W / 2, g.floor, top, False)))
 
@@ -48,11 +50,21 @@ OLD = (Klass("2_5", "2.5 t, 6.7 m", 2.5, numbers(2.54, 2.36, 2.62, -3.45, .617, 
 
 
 
+def steers(half, y, w, r, base, most=30.0) -> dict:
+    """How far it steers before a tyre comes into what stands ``half`` beside the middle: all wheels, or only the front ones. ``y`` = a wheel's middle."""
+    k, turned = max(min((y - half) / math.hypot(r, w / 2), 1.0), 0.0), math.atan2(w / 2, r)
+    inner = max(math.asin(k) - turned, math.radians(6.0))                # of the inner wheel, that turns more than the machine's middle does
+    out = {}
+    for name, far in (("all", base / 2), ("front", base)):
+        out[name] = round(min(most, math.degrees(math.atan2(far, far / math.tan(inner) + y))), 1)
+    return out
+
+
 def big(i, label, t, wheelbase, width, top, rear, r, w, face, lift, often, k, **more):
     """A heavy one: its boom's numbers grow with ``k``, the 12 t one is 1."""
     return Klass(i, label, t, numbers(wheelbase, width, top, rear, r, w, face, (rear + .275 * k, 0.0, 0.0), lift, **{**dict(
         k=k, bh=round(.44 * k, 3), bw=round(.40 * k, 3), bstep=round(.070 * k, 3), bwall=round(.018 * k, 4), bform=0, bdown=-6.5, bup=62.0, bnose=.30, bneck=1.15, bpin=round(.36 * k, 3), bhx=round(.42 * k, 3), bhz=round(.46 * k, 3), bpz=round(.53 * k, 3), bback=14, bdump=105, btilt=0,
-        btone=0, brams=1, br=round(.088 * k, 3), bfx=round(.62 * k, 3), bfz=round(-1.02 * k, 3), btx=round(2.35 * k, 3), btz=round(-.30 * k, 3), bcar=round(.75 * k, 3), bhoses=0, bname=0, pipe=round(.05 * k, 3)), **more}), often)
+        btone=0, brams=1, br=round(.088 * k, 3), bfx=round(.62 * k, 3), bfz=round(-1.02 * k, 3), btx=round(2.35 * k, 3), btz=round(-.30 * k, 3), bcar=round(.75 * k, 3), bhoses=0, bname=0, eye=round(.15 * k, 3), pipe=round(.05 * k, 3)), **more}), often)
 
 
 HEAVY = (big("12", "12 t, 9.6 m", 12.0, 3.30, 2.50, 2.90, -4.72, .745, .445, 1.22, 9.6, 3, 1.0, under=.44), big("18", "18 t, 9.7 m", 18.0, 3.65, 2.50, 2.93, -5.27, .745, .445, 1.33, 9.7, 2, 1.06, under=.44),
@@ -67,8 +79,8 @@ def heavy(g) -> Plan:
     at = lambda x: -r + (x + .745) * (g.wheelbase - 2 * r) / (3.30 - 2 * .745)                                                                  # noqa: E731 - between the wheels
     arm, wide = (g.hx + dx, 0.0, round(up(2.285), 4)), g.bw + .046
     y0, y1 = wide / 2 + .096, W / 2 - .018
-    return Plan(rear, r + .02, g.under, up(1.255), up(1.93), (at(-1.62), (y0 + y1) / 2), (1.85, y1 - y0), arm, wide, g.face, exhaust=(-g.wheelbase - .24 * r, -(wide / 2 + W / 2) / 2 - .02, up(1.665)),
-                mounts={"back": Mount((rear, 0.0, up(1.7)), (-1, 0, 0), W * .18), "hood": Mount((at(-1.8), -.33 * W, up(1.95)), (0, 0, 1), .30)}, tool_wide=W, carriage=2 * g.bcar, look="tele_h" + g.id, angle={"all": 24.0, "front": 24.0} if g.id == "30" else {},
+    return Plan(rear - g.eye, r + .02, g.under, up(1.255), up(1.93), (at(-1.62), (y0 + y1) / 2), (1.85, y1 - y0), arm, wide, g.face, exhaust=(-g.wheelbase - .24 * r, -(wide / 2 + W / 2) / 2 - .02, up(1.665)),
+                mounts={"back": Mount((rear, 0.0, up(1.7)), (-1, 0, 0), W * .18), "hood": Mount((at(-1.8), -.33 * W, up(1.95)), (0, 0, 1), .30)}, tool_wide=W, carriage=2 * g.bcar, look="tele_h" + g.id, angle=steers(wide / 2 + .083, W / 2 - g.w1 / 2, g.w1, r, g.wheelbase),
                 solids=((-g.wheelbase - r, r, W / 2, 0.0, 2 * r, False), (at(-2.4), at(-.55), W / 2, up(1.25), g.top - .05, False)))
 
 
@@ -77,7 +89,7 @@ def farm_old(g) -> Plan:
     dx, k = -(g.wheelbase - N["wheelbase"]), g.width / N["width"]
     W, rear, arm, wide = g.width, g.rear + dx, (g.hx + dx, g.hy * k, g.hz), g.bw + .034
     y0, y1 = arm[1] + wide / 2 + .09, W / 2 - .115
-    return Plan(rear, g.r1 + .02, g.under, g.floor, g.deck, (g.seat, (y0 + y1) / 2), (1.45, y1 - y0), arm, wide, g.face, exhaust=(g.ex + dx, g.ey * k, g.ez),
+    return Plan(rear - g.eye, g.r1 + .02, g.under, g.floor, g.deck, (g.seat, (y0 + y1) / 2), (1.45, y1 - y0), arm, wide, g.face, exhaust=(g.ex + dx, g.ey * k, g.ez),
                 mounts={"back": Mount((rear, 0.0, .95), (-1, 0, 0), W * .20), "hood": Mount((-1.4, -.62 * k, 1.36), (0, 0, 1), .20)}, tool_wide=2.30 * k, carriage=2 * g.bcar, look="tele_old_" + g.id,
                 solids=((-g.wheelbase - g.r1, g.r1, W / 2, 0.0, 2 * g.r1, False), (g.seat - .66, g.seat + .80, W / 2, g.floor, g.top - .05, False)))
 
@@ -87,7 +99,7 @@ def farm(g) -> Plan:
     dx, k = -(g.wheelbase - N["wheelbase"]), g.width / N["width"]
     W, rear, arm, wide = g.width, g.rear + dx, (g.hx + dx, g.hy * k, g.hz), g.bw + .034
     y0, y1 = arm[1] + wide / 2 + .085, W / 2 - .02
-    return Plan(rear, g.r1 + .02, g.under, g.floor, g.deck, (g.seat, (y0 + y1) / 2), (1.65, y1 - y0), arm, wide, g.face, exhaust=(g.ex + dx, g.ey * k, g.ez),
+    return Plan(rear - g.eye, g.r1 + .02, g.under, g.floor, g.deck, (g.seat, (y0 + y1) / 2), (1.65, y1 - y0), arm, wide, g.face, exhaust=(g.ex + dx, g.ey * k, g.ez),
                 mounts={"back": Mount((rear, 0.0, .95), (-1, 0, 0), W * .24), "hood": Mount((-1.7, -.62 * k, 1.58), (0, 0, 1), .22)}, tool_wide=2.30 * k, carriage=2 * g.bcar, look="tele_" + g.id,
                 solids=((-g.wheelbase - g.r1, g.r1, W / 2, 0.0, 2 * g.r1, False), (g.seat - .66, g.seat + 1.0, W / 2, g.floor, g.top - .05, False)))
 

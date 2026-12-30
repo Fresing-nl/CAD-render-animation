@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 from ..kit import Door
 from ._kit import Body, Drive, Mount, Place, Run, Shape, bent, math, np  # noqa: F401
-from ._lift import (BOTH, FLAT, FRONT, K, SIDE, TOP, Lamp, against, armrest, badge, ball_box, bolt, both, cast, circle, cross, drawn, ext, few, grown, hit, join, laid, less, letters, many, meet, pane_in, pedals,  # noqa: F401
+from ._lift import (BOTH, FLAT, FRONT, K, SIDE, TOP, Lamp, against, armrest, badge, ball_box, body_of, bolt, both, cast, circle, cross, drawn, ext, few, grown, hit, join, laid, less, letters, many, meet, pane_in, pedals,  # noqa: F401
                     plane, prism, rbox, rect, revolve, rod, rounded, seat, seen, shell, slab, soft, solid, tagged, tube, turned, unit, vents, wheel_column, wide)
 from .runs import ROWS, four
 from .truck_small_hidden import skin
@@ -31,8 +31,8 @@ def own(v, name, usual):
 class Fit:
     """Takes places of a drawing to this machine: the wheels keep their shape, what lies between and behind them is stretched."""
     def __init__(self, v, base, r, rear, top, r2=None):
-        R, R2, r2 = v.tyre_r, v.rear_r, r2 or r
-        self.xs = sorted([(rear, v.rear), (-base - r2, -v.wheelbase - R2), (-base + r2, -v.wheelbase + R2), (-r, -R), (r, R)])
+        R, R2, r2, back = v.tyre_r, v.rear_r, r2 or r, v.rear + own(v, "eye", 0.0)
+        self.xs = sorted([(rear, back), (-base - r2, -v.wheelbase - R2), (-base + r2, -v.wheelbase + R2), (-r, -R), (r, R)])
         if self.xs[0][0] != rear or self.xs[1][0] - self.xs[0][0] < .05:
             self.xs = [q for q in self.xs if q[0] != -base - r2]
         self.zs = [(0.0, 0.0), (2 * r, 2 * R), (top, v.top)]
@@ -116,9 +116,9 @@ def frame(m, v, outline, rounds, back=None, belly=(.0, -1.0, .3, .5), t=.024, tu
     lo, hi = np.min(outline, 0), np.max(outline, 0)
     if m.near and own(v, "bfx", None) is not None:                      # what the lifting cylinder stands on
         fx, fz, a, b = hx + own(v, "bfx", 0), hz + own(v, "bfz", 0), own(v, "br", .05) + .008, own(v, "bry", 0) if own(v, "brams", 1) > 1 else 0
-        e = 1.35 * own(v, "br", .05)
+        e, pl = 1.35 * own(v, "br", .05), .009 if own(v, "br", .05) < .05 else .015
         for c in {hy + b, hy - b}:
-            m.add(*(side("CYLINDER FOOT", mat, rounded([(fx - 1.25 * e, z0 + .02), (fx + 1.25 * e, z0 + .02), (fx + e, max(fz, z1)), (fx + .7 * e, fz + e), (fx - .7 * e, fz + e), (fx - e, max(fz, z1))], .02, 3), c + q * a, c + q * (a + .015), .003) for q in BOTH), tube("CYLINDER FOOT PIN", "zinc", [(fx, c - a - .024, fz), (fx, c + a + .024, fz)], e * .45, 20 if m.close else 8))
+            m.add(*(side("CYLINDER FOOT", mat, rounded([(fx - 1.25 * e, z0 + .02), (fx + 1.25 * e, z0 + .02), (fx + e, max(fz, z1)), (fx + .7 * e, fz + e), (fx - .7 * e, fz + e), (fx - e, max(fz, z1))], .02, 3), c + q * a, c + q * (a + pl), .003) for q in BOTH), tube("CYLINDER FOOT PIN", "zinc", [(fx, c - a - 1.5 * pl, fz), (fx, c + a + 1.5 * pl, fz)], e * .45, 20 if m.close else 8))
     m.box(lo[0], hi[0], (yb - ya) / 2, z0, max(z1, v.deck - .05), (ya + yb) / 2)
     return s + t
 
@@ -168,6 +168,13 @@ def foot(m, at):
     m.add(rbox("TUBE FOOT", "blackpaint", (.085, .046, .062), (x, y, z), .008, 2 if m.close else 1))
     if m.close:
         m.add([bolt((x + a, y + b, z), (0, 1 if b > 0 else -1, 0), .0075) for a in (-.030, .030) for b in (-.022, .022)])
+
+
+def tow(m, v, zs, half, t):
+    """The eyes and the pin a trailer hangs on, the last thing at the back (``eye`` = how far they stand behind the weight)."""
+    x0, x1, r = v.rear + own(v, "eye", .1) + .10, v.rear, .26 * half
+    m.add(tube("TOW PIN", "zinc", [(x1 + .55 * half + r, 0, zs[0] - .045), (x1 + .55 * half + r, 0, zs[1] + t + .06)], r, 14),
+          *(slab("TOW EYE", "blackpaint", rounded([(x0, -half), (x1, -half), (x1, half), (x0, half)], half * .5, 4), TOP, z, z + t, .003) for z in zs))
 
 
 def axles(m, v, k=1.0):
@@ -478,7 +485,7 @@ def dish(m, rim, W, nuts=8, mat="wheelpaint", hub=.34, out=.10, cap="castiron"):
     m.add(turned("DISC", mat, [(0, d), (r * .60, d), (r * .70, d + .010), (r * .80, d + .012), (r * .86, d - .002), (r * .86, d - .016), (0, d - .016)], n, 18))
     if m.light:
         return
-    m.add(turned("RIM", mat, [(r * .84, d - .006), (r * .90, d + .012), (r * .925, b * .72), (r * .985, b * .79), (r * 1.045, b * .86), (r * 1.055, b * .835), (r * 1.03, b * .76), (r * .965, b * .68), (r * .955, -b * .8), (r * .89, -b * .8), (r * .89, d - .03), (r * .84, d - .022)], 64 if m.close else n),
+    m.add(turned("RIM", mat, [(r * .84, d - .006), (r * .90, d + .012), (r * .925, b * .72), (r * .985, b * .79), (r * 1.045, b * .86), (r * 1.055, b * .835), (r * 1.03, b * .76), (r * .965, b * .68), (r * .955, -b * .8), (r * .89, -b * .8), (r * .89, d - .03), (r * .84, d - .022)], 56 if m.close else n, 20),
           turned("HUB", cap, [(0, d + out), (r * hub * .74, d + out), (r * hub * .86, d + out * .92), (r * hub * .93, d + out * .75), (r * hub, d + .012), (r * hub * 1.10, d + .006), (r * hub * 1.10, d - .006), (0, d - .006)], 36 if m.close else 26))
     m.add(turned("HUB CARRIER", "castiron", [(r * .30, d - .015), (r * .42, d - .02), (r * .40, -.02), (r * .30, -.05), (r * .22, -.055), (r * .22, d - .015)], 28 if m.close else 12))
     p = r * .62 if hub < .5 else r * .74
@@ -541,11 +548,17 @@ K_UP = np.array([[1.0, 0, 0], [0, 0, -1.0], [0, 1.0, 0]])
 
 # --------------------------------------------------------------------------------------------- the smallest: its engine across the back
 def _box(m, name, mat, cut, r=.02, holes=(), h=.0085, **k):
-    m.add(shell(name, mat, cut, r, holes, h, even=1, **k) if m.close or m.light else shell(name, mat, cut, r, holes, h * 1.6, tol=2.4, even=2.4, **k))
+    if m.close:                                                        # as ``shell``, on a net as wide as such large covers need
+        f = body_of(cut, r)
+        for o, frame, a, b, *own_ in holes:
+            f = less(f, ext(o, frame, a, b, .004 if len(own_) < 2 else own_[1]), own_[0] if own_ else .008)
+        m.add(skin(name, mat, f, h if r < .028 else 1.4 * h, most=.0004))
+        return
+    m.add(shell(name, mat, cut, r, holes, h, **k) if m.light else shell(name, mat, cut, r, holes, h * 1.6, tol=2.4, even=2.4, **k))
 
 
 def small_fit(v):
-    return Fit(v, 1.90, .383, -2.52, 1.964)
+    return Fit(v, 1.90, .383, -2.52, 2.001)
 
 
 SMALL_TOP = [(-1.225, .80), (-1.262, 1.322), (-1.423, 1.338), (-1.755, 1.357), (-2.136, 1.314), (-2.361, 1.206), (-2.459, 1.050), (-2.500, .960), (-2.500, .80)]
@@ -568,7 +581,7 @@ def small_rear(m, v):
     _box(m, "BONNET", "body", [(top, SIDE, -2, 2, 0), (sec, FRONT, -4, 0, 0), (plan, TOP, 0, 2, 0)], .030)
     # ---- the box on the right beside the boom: tank and valves
     low = smooth(q([(-.62, .62), (-.60, .92), (-.70, 1.16), (-.92, 1.27), (-1.55, 1.30), (-2.136, 1.27), (-2.361, 1.18), (-2.459, 1.04), (-2.500, .95), (-2.500, .80), (-1.40, .80), (-1.28, .62)]), [.03, .15, .14, .14, .5, .4, .2, .1, .04, .02, .10, .04], .045)
-    sec = smooth([(yr - .002, q.z(.55)), (yr - .002, q.z(1.38)), (-w + .13, q.z(1.38)), (-w + .040, q.z(1.18)), (-w + .012, q.z(1.0)), (-w + .012, q.z(.55))], [.004, .004, .12, .14, .12, .01], .03)
+    sec = smooth([(yr - .002, q.z(.55)), (yr - .002, q.z(1.38)), (-w + .13, q.z(1.38)), (-w + .024, q.z(1.13)), (-w + .012, q.z(.55))], [.004, .004, .12, .22, .01], .03)
     _box(m, "SIDE BOX", "body", [(low, SIDE, -2, 2, 0), (sec, FRONT, -4, 0, 0)], .028)
     # ---- the bumper: a shelf with the lamps in it, above the rear wheels and round the back
     shelf = smooth(q([(-1.27, .84), (-1.45, .93), (-1.62, .955), (-2.14, .992), (-2.525, 1.004), (-2.522, .83), (-2.45, .79), (-1.95, .835), (-1.62, .80), (-1.38, .70)]), [.02, .10, .2, .5, .03, .04, .05, .3, .2, .05], .032)
@@ -578,7 +591,7 @@ def small_rear(m, v):
     back = smooth(q([(-2.33, .81), (-2.455, .81), (-2.47, .70), (-2.44, .52), (-2.36, .47), (-2.31, .30), (-2.20, .30), (-2.20, .81)]), [.01, .02, .06, .05, .05, .04, .01, .01], .012)
     _box(m, "COUNTERWEIGHT", "body", [(back, SIDE, -min(v.clear + .08, w - .12), min(v.clear + .08, w - .12), .020)], .02)
     if m.near:
-        m.add(tube("TOW PIN", "zinc", [(q.x(-2.50), 0, q.z(.40)), (q.x(-2.50), 0, q.z(.62))], .016, 14), *(slab("TOW EYE", "blackpaint", rounded([(q.x(-2.40), -.06), (q.x(-2.54), -.06), (q.x(-2.54), .06), (q.x(-2.40), .06)], .03, 4), TOP, z, z + .014, .003) for z in (q.z(.44), q.z(.56))))
+        tow(m, v, (q.z(.44), q.z(.56)), .06, .014)
         # ---- the seam of the bonnet that opens, its grille behind, handle and lock
         z = q.z(1.05)
         m.add(vents((q.x(-2.462), (yl + w) / 2 - .02, z), (-1, 0, .10), (0, 1, 0), .42 * w, .10, 5))
@@ -641,7 +654,7 @@ def weight_bar(m, v, o, r, half, corner=.12, mat="body", rnd=.024, name="COUNTER
 
 
 def side_fit(v):
-    return Fit(v, 2.39, .40, -2.995, 1.880)
+    return Fit(v, 2.39, .40, -2.995, 1.899)
 
 
 def side_ys(v):
@@ -690,7 +703,7 @@ def small_side(m, v):
     fronts(m, v, (q.x(.10), w - .13, q.z(1.115)), (q.x(.12), yl - .010, q.z(.60)), (q.x(.12), yr + .010, q.z(.60)))
     if m.near:
         badge(m, (q.x(-2.99), hy, q.z(1.00)), (-1, 0, 0), .06)
-        m.add(tube("TOW PIN", "zinc", [(q.x(-3.05), 0, q.z(.48)), (q.x(-3.05), 0, q.z(.70))], .018, 14), *(slab("TOW EYE", "blackpaint", rounded([(q.x(-2.96), -.07), (q.x(-3.11), -.07), (q.x(-3.11), .07), (q.x(-2.96), .07)], .035, 4), TOP, z, z + .016, .003) for z in (q.z(.51), q.z(.64))))
+        tow(m, v, (q.z(.51), q.z(.64)), .07, .016)
         name = f"FR {int(round(v.lifts * 10))}.{int(round(own(v, 'lift', 6) * 10))}"
         names(m, name, (q.x(-2.44), yl, q.z(1.06)), .062, sides=(1,))
         names(m, name, (q.x(-1.55), -w + .05, q.z(1.03)), .095, sides=(-1,))
@@ -761,7 +774,7 @@ def small_cabin(v) -> Cabin:
     y0 = v.arm[1] + v.arm_wide / 2 + .052 + .020 + .022
     return Cabin(
         line=q([(-.113, 1.499), (-.289, 1.753), (-.378, 1.905), (-.460, 1.940), (-.856, 1.964), (-1.061, 1.957), (-1.250, 1.850), (-1.259, 1.323), (-1.192, .893), (-1.013, .385), (-.837, .327), (-.547, .327), (-.504, .424), (-.440, .610), (-.300, .800), (-.110, .885), (.060, .880), (.075, .905), (-.039, 1.323)]),
-        r=(.8, .8, .04, .10, 1.2, .16, .15, .6, .9, .16, .12, .05, .15, .16, .16, .14, .03, .03, .6), y0=y0, y1=y1, z0=q.z(.90), lean=.045,
+        r=(.8, .8, .04, .10, 1.2, .16, .15, 1.8, 1.4, .16, .12, .05, .15, .16, .16, .14, .03, .03, .6), y0=y0, y1=y1, z0=q.z(.90), lean=.045,
         door=(q([(-.165, 1.190), (-.416, 1.851), (-1.050, 1.868), (-1.185, 1.740), (-1.185, 1.226), (-1.110, .776), (-.983, .424), (-.856, .370), (-.580, .370), (-.500, .560), (-.330, .800), (-.110, .925), (-.090, 1.040)]), [.3, .09, .13, .12, .6, .6, .10, .10, .05, .2, .18, .06, .10]),
         glass=((q([(-.205, 1.215), (-.440, 1.788), (-1.030, 1.808), (-1.125, 1.710), (-1.125, 1.262), (-.817, 1.268), (-.500, 1.252)]), [.03, .07, .09, .08, .03, .6, .4]),
                (q([(-.160, 1.050), (-.220, 1.075), (-.920, 1.112), (-.918, .985), (-1.025, .850), (-.958, .640), (-.605, .600), (-.430, .815), (-.165, .960)]), [.03, .05, .04, .05, .06, .05, .06, .18, .04])),
