@@ -38,7 +38,8 @@ MORTAR = (0.60, 0.575, 0.53)
 class H(T):
     """The node writer with what a building knows of itself."""
 
-    def __init__(self, mat):
+    def __init__(self, mat, close=False):
+        self.close = close
         super().__init__(mat)
         self._kept: dict = {}
 
@@ -468,7 +469,36 @@ def _bond(t: H, u, v, p):
     return ci, row, t.m("MINIMUM", dx, dy), head
 
 
-def _brickwork(t: H, c, p, salt=0.0):
+def _mineral(t, col, h, depth, stretch=1.0):
+    """Sand, open pores and the occasional bright grain. Coarser than the subpixel dust."""
+    grain = t.cloud(275.0 / stretch, 310.0, 1.0, 0.6, 201.0)
+    pit = t.rng(grain, 0.36, 0.21)
+    fleck = t.m("SUBTRACT", grain, pit)
+    col = t.scale_col(col, t.rng(fleck, -0.5, 0.77, 0.45, 1.15))
+    return col, t.m("MULTIPLY_ADD", fleck, depth, h)
+
+
+def _arris(t, distance, age):
+    """Irregular clay edge and local spalls. Never move the course or sample another brick's colour."""
+    sand = t.cloud(210.0, 220.0, 1.0, 0.6, 202.0)
+    bite = t.rng(t.cloud(51.0, 67.0, 2.0, 0.65, 203.0), 0.56, 0.76)
+    chip = t.m("MULTIPLY_ADD", bite, 0.001 + 0.006 * age, t.rng(sand, 0.2, 0.8, -0.0014, 0.0014))
+    return t.m("SUBTRACT", distance, chip)
+
+
+def _deposits(t, col, d, age):
+    """Water collects in the joints. Salt dries on the shoulders, algae favour the shaded bed."""
+    v = t.uv()[1]
+    wet = t.m("MAXIMUM", t.rng(v, 0.04, 0.62, 1.0, 0.0), t.three(BL.DRIP)[2])
+    patch = t.cloud(8.0, 10.0, 3.0, 0.68, 204.0)
+    wet = t.m("MULTIPLY", wet, t.rng(patch, 0.43, 0.65))
+    chalk = t.m("MULTIPLY", t.rng(d, 0.006, 0.023, 1.0, 0.0), t.rng(t.slow(), 0.48, 0.64))
+    col = t.mix(t.m("MULTIPLY", wet, t.m("MULTIPLY", chalk, 0.58 * age)), col, lin((0.82, 0.80, 0.75)))
+    green = t.m("MULTIPLY", t.m("SUBTRACT", 1.0, t.sun_side()), t.rng(d, 0.005, 0.014, 1.0, 0.0))
+    return t.mix(t.m("MULTIPLY", wet, t.m("MULTIPLY", green, 0.78 * age)), col, lin(ALGAE))
+
+
+def _brickwork(t: H, c, p, salt=0.0, age=0.0):
     """(colour, height 0 … 1, the far fade) of clean brickwork."""
     u, v, _ = t.uv()
     ci, row, d, head = _bond(t, u, v, p)
@@ -488,20 +518,39 @@ def _brickwork(t: H, c, p, salt=0.0):
     col = t.scale_col(col, t.rng(spk, 0.3, 0.7, 0.84, 1.10))
     mortar = t.scale_col(lin(MORTAR), t.m("MULTIPLY", t.rng(t.own()[2], 0.0, 1.0, 0.62, 1.08), t.rng(spk, 0.25, 0.75, 0.8, 1.12)))
     half = p["joint"] / 2
+    if t.close:
+        d = _arris(t, d, age)
+        # A separate lip and a darker bed keep the relief readable under a diffuse sky.
+        mortar = t.scale_col(mortar, t.rng(d, 0.0, half, 0.57, 0.90))
+        col = t.scale_col(col, t.rng(d, half, half + 0.002, 0.65, 1.0))
     joint = t.rng(d, half * 0.7, half * 1.35, 1.0, 0.0)
     joint = t.m("ADD", t.m("MULTIPLY", joint, far), t.m("MULTIPLY", t.m("SUBTRACT", 1.0, far), 0.22))
     col = t.mix(joint, col, mortar)
     h = t.m("MULTIPLY_ADD", t.m("SUBTRACT", 1.0, joint), 0.006, t.m("MULTIPLY", r3, 0.0016))
+    if t.close:
+        if age > 0.3:
+            col = _deposits(t, col, d, age)
+        col, h = _mineral(t, col, h, 0.0011)
     return col, h, far
 
 
 def r_brick(t: H, lk, c, p, age):
     """Brickwork in its bond, every brick a shade of its own; repaired fields and white salt on an old wall."""
-    col, h, far = _brickwork(t, c, p)
+    col, h, far = _brickwork(t, c, p, age=age)
     if age > 0.6:                                                                   # repairs: newer bricks in stepped fields
         u, v, _ = t.uv()
         # the field's edge follows the bricks
         us, vs = t.m("SNAP", u, p["brick"] + p["joint"]), t.m("SNAP", v, p["course"] * 2)
+        if t.close:
+            # Choose the patch once per *bond cell*, including a Flemish header.
+            ci, row, _, head = _bond(t, u, v, p)
+            w = p["brick"] + p["joint"]
+            if p["bond"] == "flemish":
+                us = t.m("MULTIPLY", ci, 1.5 * w)
+            elif p["bond"] == "english":
+                us = t.m("MULTIPLY", ci, t.m("MULTIPLY_ADD", head, -w / 2, w))
+            else:
+                us = t.m("MULTIPLY", ci, w)
         i, x = t.cells(us, 2.7)
         j, y = t.cells(vs, 1.9)
         q = t.draws(i, j, 73.0)
@@ -546,6 +595,8 @@ def r_render(t: H, lk, c, p, age):
         col = t.mix(off, col, bare)
         h = t.m("ADD", t.m("MULTIPLY", h, t.m("SUBTRACT", 1.0, off)), t.m("MULTIPLY", t.m("SUBTRACT", 1.0, off), 0.014))
         h = t.m("ADD", h, t.m("MULTIPLY", bh, off))
+    if t.close:
+        col, h = _mineral(t, col, h, p["grain"] * 0.46)
     return t.bsdf(col, _rough(t, 0.80, dirt, 0.12), 0.0, t.bump(h))
 
 
@@ -567,6 +618,8 @@ def r_limewash(t: H, lk, c, p, age):
     col, dirt = wall_age(t, col, age, streak=1.2, bleach=0.2)
     grain = t.cloud(14.0, 14.0, 1.0, 0.6, 3.0)
     h = t.m("MULTIPLY", grain, 0.0035)
+    if t.close:
+        col, h = _mineral(t, col, h, 0.0007)
     return t.bsdf(col, _rough(t, 0.90, dirt, 0.08), 0.0, t.bump(h, strength=t.near(0.05)))
 
 
@@ -587,11 +640,16 @@ def r_rubble(t: H, lk, c, p, age):
     col = t.mix(t.m("MULTIPLY", t.m("GREATER_THAN", r.outputs[1], 0.78), 0.35), col, lin((0.50, 0.42, 0.35)))
     col = t.scale_col(col, t.rng(face, 0.3, 0.7, 0.78, 1.14))
     d = edge.outputs["Distance"]
+    if t.close:
+        d = t.m("MULTIPLY_ADD", t.m("SUBTRACT", face, 0.5), 0.11, d)
+        col = t.scale_col(col, t.rng(d, 0.05, 0.095, 0.42, 1.0))
     joint = t.rng(d, 0.03, 0.085, 1.0, 0.0, smooth=True)
     joint = t.m("ADD", t.m("MULTIPLY", joint, near), t.m("MULTIPLY", t.m("SUBTRACT", 1.0, near), 0.25))
     col = t.mix(joint, col, t.scale_col(lin((0.66, 0.61, 0.52)), t.rng(face, 0.3, 0.7, 0.75, 1.1)))
     col, dirt = wall_age(t, col, age, bleach=0.18)
-    h = t.m("ADD", t.m("MULTIPLY", t.rng(d, 0.02, 0.30, 0.0, 1.0, smooth=True), 0.030), t.m("MULTIPLY", face, 0.010))
+    h = t.m("ADD", t.m("MULTIPLY", t.rng(d, 0.02, 0.12 if t.close else 0.30, 0.0, 1.0, smooth=True), 0.014 if t.close else 0.030), t.m("MULTIPLY", face, 0.010))
+    if t.close:
+        col, h = _mineral(t, col, h, 0.0022, 1.6)
     return t.bsdf(col, _rough(t, 0.86, dirt, 0.1), 0.0, t.bump(h, strength=near))
 
 
@@ -612,16 +670,24 @@ def r_ashlar(t: H, lk, c, p, age):
     dx = t.m("MULTIPLY", t.m("MINIMUM", x, t.m("SUBTRACT", 1.0, x)), size)
     dx = t.m("MINIMUM", dx, t.m("ADD", t.m("MULTIPLY", t.m("ABSOLUTE", t.m("SUBTRACT", x, cut)), size),
                                 t.m("MULTIPLY", t.m("LESS_THAN", t.draws(ci, row, 95.0)[0], 0.55), 9.0)))
-    r, r2, _r3 = t.draws(t.m("ADD", ci, t.m("MULTIPLY", t.m("GREATER_THAN", x, cut), 0.5)), row, 94.0)
+    right = t.m("GREATER_THAN", x, cut)
+    if t.close:
+        right = t.m("MULTIPLY", right, t.m("GREATER_THAN", t.draws(ci, row, 95.0)[0], 0.55))
+    r, r2, _r3 = t.draws(t.m("ADD", ci, t.m("MULTIPLY", right, 0.5)), row, 94.0)
     near = t.near(0.18)
     face = t.cloud(6.0, 34.0, 2.0, 0.62, 2.0)
     col = t.scale_col(lin(c), t.m("ADD", 1.0, t.m("MULTIPLY", t.rng(r, 0.0, 1.0, -0.15, 0.10), t.m("MAXIMUM", near, 0.5))))
     col = t.scale_col(col, t.rng(face, 0.3, 0.7, 0.90, 1.06))
     j = p["joint"] / 2
-    joint = t.m("MULTIPLY", t.rng(t.m("MINIMUM", dx, dy), j, j + 0.004, 1.0, 0.0), near)
+    dist = t.m("MINIMUM", dx, dy)
+    if t.close:
+        dist = _arris(t, dist, age * 0.55)
+    joint = t.m("MULTIPLY", t.rng(dist, j, j + 0.004, 1.0, 0.0), near)
     col = t.mix(t.m("MULTIPLY", joint, 0.55), col, t.scale_col(lin(c), 0.42))
     col, dirt = wall_age(t, col, age, bleach=0.15, streak=1.2)
     h = t.m("MULTIPLY", joint, -0.005)
+    if t.close:
+        col, h = _mineral(t, col, h, 0.0013, 2.2)
     return t.bsdf(col, _rough(t, t.rng(r2, 0.0, 1.0, 0.68, 0.84), dirt, 0.1), 0.0, t.bump(h, strength=near))
 
 
@@ -716,6 +782,8 @@ def r_cast(t: H, lk, c, p, age):
     col = t.mix(t.m("MULTIPLY", t.rng(pores, 0.66, 0.74), 0.35), col, t.scale_col(lin(c), 0.4))
     col, dirt = wall_age(t, col, age, bleach=0.1, shade=0.06)
     h = t.m("MULTIPLY", t.rng(pores, 0.55, 0.74), -0.002 if p.get("concrete") else -0.001)
+    if t.close:
+        col, h = _mineral(t, col, h, 0.0011)
     return t.bsdf(col, _rough(t, 0.74, dirt, 0.12), 0.0, t.bump(h, strength=t.near(0.05)))
 
 
@@ -1176,17 +1244,18 @@ LIT_RECIPES = ("glass_room", "curtain", "glass_frosted", "glass_dark")       # t
 # materials and what a mesh carries
 # ----------------------------------------------------------------------------------------------------------------------
 
-def material(field_name: str, choice: str = "", age: str = "lived"):
+def material(field_name: str, choice: str = "", age: str = "lived", *, close=False):
     """The material of a look, made once per look, colour and age and then kept as it is."""
     res = BL.resolve(field_name, choice)
     if age not in BL.AGES:
         age = "lived"
-    name = f"{PREFIX}{res.key} {age}"
+    close = close and res.recipe in BL.CLOSE_RECIPES
+    name = f"{PREFIX}{res.key} {age}" + (" close" if close else "")
     mat = bpy.data.materials.get(name)
     if mat is not None and mat.library is None:
         return mat
     mat = bpy.data.materials.new(name)
-    t = H(mat)
+    t = H(mat, close)
     shader = RECIPES[res.recipe](t, res.look, res.colour, dict(res.look.numbers), BL.AGES[age])
     if res.recipe not in LIT_RECIPES:
         flat = t.bsdf(lin(res.colour), 0.7)
@@ -1199,6 +1268,8 @@ def material(field_name: str, choice: str = "", age: str = "lived"):
                 owner.emission_sampling = "NONE"
                 break
     mat.diffuse_color = (*(lin(res.colour) if res.colour else (0.10, 0.12, 0.14)), 1.0)
+    if close:
+        mat["fr_house_close"] = True
     mat["fr_house_key"] = res.key
     mat["fr_house_age"] = age
     mat["fr_house_version"] = VERSION

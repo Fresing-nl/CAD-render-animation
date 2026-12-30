@@ -278,3 +278,7 @@ def lit(hour: float, sun_el: float) -> tuple:
                 break
         out.append(round(share * (BY_DAY[u] + (1.0 - BY_DAY[u]) * dark), 4))
     return tuple(out)
+
+
+# Only these need another material when the drawing asks for close-up (1018n).
+CLOSE_RECIPES = frozenset({"brick", "render", "limewash", "ashlar", "rubble", "cast"})
