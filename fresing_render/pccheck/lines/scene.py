@@ -3948,7 +3948,7 @@ def road_junctions_line(ctx):
     return f"{note}; moving the roundabout {drag:.2f} s; render {info['seconds']} s"
 
 
-@line("scene.road_interchange", "Outdoor > Roads: a motorway with an interchange, and a bridge", "next",
+@line("scene.road_interchange", "Outdoor > Roads: a motorway with an interchange, and a bridge", "0.2.729",
       what="The Roads step (task 0629e) through its own functions, on the test crane's terrain, which grows for it: a diamond "
            "put down (the time), a country road drawn on from its end, a lane drawn over the motorway (a bridge), the "
            "interchange moved 15 m (the time) with its roads. No hole and no ground showing through; the free height under the "

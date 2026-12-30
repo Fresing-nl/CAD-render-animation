@@ -6736,7 +6736,7 @@
   {
    "id": "scene.road_interchange",
    "title": "Outdoor > Roads: a motorway with an interchange, and a bridge",
-   "since": "next",
+   "since": "0.2.729",
    "modes": [
     "full"
    ],
@@ -7610,7 +7610,7 @@
   {
    "id": "heavy.motorway",
    "title": "2 km of motorway with an interchange: put down, moved, opened again",
-   "since": "next",
+   "since": "0.2.729",
    "modes": [
     "heavy"
    ],

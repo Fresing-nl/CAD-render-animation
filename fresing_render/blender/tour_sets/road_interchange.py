@@ -9,7 +9,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("road_interchange", "A motorway with an interchange", "test_crane_a.step", added="next", order=497.7)
+@tour_set("road_interchange", "A motorway with an interchange", "test_crane_a.step", added="0.2.729", order=497.7)
 def build_road_interchange(b: Build):
     """Task 0629e: a motorway past the test crane, a road over it on a bridge, two roundabouts and four slip roads."""
     from .. import cameras, maker_roads, maker_terrain
@@ -30,4 +30,4 @@ stop("road_interchange", LOOK, "road_interchange", "A motorway with an interchan
      "down to the motorway and up from it. The grass banks rise to the bridge on both sides. No hole or step shows where a "
      "road leaves another. Open the Surroundings maker, 6 Roads, and click Interchange 1 in the list: pick another Shape and "
      "the whole interchange changes. Drag its middle in the view: its roads come along.",
-     where="Fresing > Surroundings maker… (Outdoor) > 6 Roads", since="next", check=_check, order=296.9)
+     where="Fresing > Surroundings maker… (Outdoor) > 6 Roads", since="0.2.729", check=_check, order=296.9)

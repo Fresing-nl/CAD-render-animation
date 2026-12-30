@@ -1691,7 +1691,7 @@ def heavy_roads(ctx):
 
 
 
-@line("heavy.motorway", "2 km of motorway with an interchange: put down, moved, opened again", "next", (H,), expected=90,
+@line("heavy.motorway", "2 km of motorway with an interchange: put down, moved, opened again", "0.2.729", (H,), expected=90,
       what="Fresing > Surroundings maker…, Outdoor, 6 Roads: a terrain of 2 x 0.9 km at 1 m (scaled down 1.7 x 0.8 km at 2 m) "
            "round the test crane, a motorway across all of it, a lane over it on a bridge, a diamond interchange put in the "
            "motorway and moved 20 m along it, the project saved and opened again",
