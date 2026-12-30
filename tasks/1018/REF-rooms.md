@@ -132,7 +132,7 @@ All dimensions here in **mm**, above finished floor unless stated. A linked figu
 | --- | --- |
 | Laminate | [Quick-Step IM1849](<https://www.quick-step.co.uk/en-gb/laminate/impressive/im1849_classic-oak-brown>) 1380 × 190 × 8 on suggested 2 underlay. Stagger ends ≥300, fine bevel 0.6, hide 10 perimeter allowance under trim. |
 | Parquet / old boards | 70 × 350 × 15 herringbone at right angles with 100 border, or 135 × 20 boards running across joists, 1–2 seams and occasional paired nail marks. |
-| Carpet / office tile | 9 pile over 7 underlay tucked under edge, seam at least conspicuous line. Office 500 square × 6, butt tight, alternate nap by 90°, expose cut edge only at threshold. |
+| Carpet / office tile | 9 pile over 7 underlay tucked under edge, seam under furniture. Office 500 square × 6, butt tight, alternate nap by 90°, expose cut edge only at threshold. |
 | Sheet vinyl / concrete | 2 sheet, 2000 rolls, 4 weld and optional 100 coved upstand in utility. Workshop slab bays about 4500 with 5 filled saw joint. Interrupt at columns and carry joints around pits. |
 | Ceramic | 298 square floor on 300 module, 98 × 198 wall on 100 × 200, 8–10 body + 4 bed. 2 pale grout recessed 0.5, 4 flexible corner seal, 10 edge profile. Align niche and taps to grid where possible. [Marazzi installation guidance](<https://www.marazziusa.com/style-and-design/resources/how-to-install>) shifts centre by half a tile to avoid narrow edge cuts. Follow product joint width for other formats. Fall shower surface toward actual gully. |
 
@@ -194,7 +194,7 @@ I opened the linked Wikimedia Commons photographs as thumbnail sheets. The note 
 - [30 · Sink faces daylight, pots on worktop](<https://commons.wikimedia.org/wiki/File:Birch-plywood_kitchen_by_Barber_Osgerby_Associates,_London_1999.jpg>)
 - [31 · Telephone at end of dividing counter](<https://commons.wikimedia.org/wiki/File:Carr-Saunders_Hall_Flats_Interior,_c1972.jpg>)
 - [32 · Narrow aisle aimed at end window](<https://commons.wikimedia.org/wiki/File:Ferens_Hall_(Upstairs_Kitchenette)_A.jpg>)
-- [33 · Knives cluster on board, plug interrupts tiles](<https://commons.wikimedia.org/wiki/File:Kitchen_051119_(65080182).jpg>)
+- [33 · Knives cluster on board, socket interrupts tiles](<https://commons.wikimedia.org/wiki/File:Kitchen_051119_(65080182).jpg>)
 - [34 · High glazed cupboards above small sink area](<https://commons.wikimedia.org/wiki/File:Kitchen,_1960s_house_(7966526224).jpg>)
 - [35 · Metal upstand behind commercial cooking line](<https://commons.wikimedia.org/wiki/File:Kitchen,_New_Inn,_Wetherby_(22nd_August_2021)_001.jpg>)
 - [36 · Tall cold storage ends run opposite dining](<https://commons.wikimedia.org/wiki/File:Newport_Student_Village_kitchen.jpg>)
@@ -246,3 +246,222 @@ I opened the linked Wikimedia Commons photographs as thumbnail sheets. The note 
 - [73 · Exposed high services run across work rows](<https://commons.wikimedia.org/wiki/File:The_Points_Guy_Headquarters.jpg>)
 - [74 · Dense small stock rises behind the counter](<https://commons.wikimedia.org/wiki/File:Boutique_du_quartier.jpg>)
 - [75 · Hanging packets fill the space above stocked shelves](<https://commons.wikimedia.org/wiki/File:Boutiquier_du_quartier.jpg>)
+
+## Who lives or works here
+
+**Suggested first draw, not survey statistics.** Pick once per unit from the first table. Restrict to a plan that sleeps the household, renormalise the remaining choices, and never infer identity from location. Choose furnishing and tidiness independently of building wear. Keep these draws stable by building number, unit, room and purpose so replacing one chair leaves the neighbours alone.
+
+| Home | One adult | Pair | Family with children | Sharing adults |
+| --- | ---: | ---: | ---: | ---: |
+| Terrace | 15% | 30% | 45% | 10% |
+| Flat | 40% | 30% | 15% | 15% |
+| Detached | 10% | 35% | 50% | 5% |
+
+- One adult gets two dining places, 55% chance of working at home. Pair gets four and 40%. Family gets one place per person plus one if it fits, 35% working at home, one play zone, 30% of families with a young child. Sharing adults get one lockable sleeping/storage group each, 65% desks per bedroom, duplicate small kitchen items at distinct cupboards. In any profile try pets 25%, cycle storage 40%. If there is no spare room, try a desk in living or bedroom.
+- Pick home states **tidy / everyday / busy** at 30 / 55 / 15%. Tidy puts loose things away (multiply visible loose-item chances by 0.4), everyday uses table as is, busy multiplies by 1.4 capped at 100%. Never multiply essentials, mounted equipment or furniture. Limit loose objects to 10 / 25 / 45% of usable support area, leaving one continuous prep area. Group in ones / twos / clusters of 3–5 at hand positions. A busy kitchen has a cutting group like photo 33, a busy office gets paper and cables. Extreme blockage in photo 10 is outside the normal draw.
+- Office choose shared desks / assigned / project team 25 / 55 / 20%, tidy / everyday / busy 45 / 45 / 10%. Shared desks clear overnight, assigned desks keep trays, project teams add drawing tables. Workshop office 15 / 55 / 30% tidy through busy, group tools on dirty side and drawings on clean side. Port 40 / 50 / 10%, watch kit stays out between shifts. Shop choose grocery / specialist / showroom 55 / 30 / 15%, tidy through busy 50 / 40 / 10%. Grocery needs refrigeration and repeated stock, specialists a counter and demonstration, showroom wider gaps. Keep staff possessions backstage.
+- Probabilities in the inventory are **percent per eligible room or parent** before fit. A bed type is conditional on the sleeper. Choose bath with overhead shower or standalone shower, never force both enclosures. A sink or WC belongs to its named function, not every utility. Sample loose things only on a supporting parent, e.g. books in an existing bookcase, one handset per radio. No chiller in a cycle shop. A missing essential sends the plan back for another fit, an optional failure just loses that item.
+
+### Inventory and reuse
+
+153 placement envelopes in **width × depth × height mm**, including loose objects and fittings. Hung items use width across wall and depth projecting. Cloth is a posed envelope. Recheck actual size, contact, opening and swept volume after choosing a variant. For a table setting or bed linen, fit the chosen parent.
+
+**—** means no matching standalone item in the three task catalogues checked. It says nothing about other picker libraries. Codes refer to source snapshots, **not** to availability in an installed release.
+
+- **G** [1015c garden catalogue at 6a6d0c7df](https://github.com/Fresing-nl/CAD-render-animation/blob/6a6d0c7df8f3f53a0c3e6defe04cd6a815ca444d/tasks/1015/THINGS-API.md). Choose indoor-compatible finishes, unlaid table for separate settings and a folding or stack chair where credible. A pallet lounge set is not a domestic sofa. The [old washer](https://github.com/Fresing-nl/CAD-render-animation/blob/6a6d0c7df8f3f53a0c3e6defe04cd6a815ca444d/fresing_render/core/garden_things/mess.py#L187-L221) stands tilted 1.2° and −1.5° with its hose trailing to the side. Its nominal 870 height leaves just 10 beneath an 880 underside. Reuse its drum and controls, give the fitted version level feet and connected hoses.
+- **U** [1028a street catalogue at 5758b2644](https://github.com/Fresing-nl/CAD-render-animation/blob/5758b264443f7e8ca1c3d49d952aafc5d60a44cd/tasks/1028/a-THINGS.md). Cycle and maintenance gear fit specific rooms. Keep street lamps, cabinets and freestanding posters outside. A cycle stand needs its 1.86 m approach.
+- **R** [1028b land catalogue at b38c2675e](https://github.com/Fresing-nl/CAD-render-animation/blob/b38c2675ee62387dae1da29f7bea48d1ac14c8a3/tasks/1028/b-THINGS.md). Picnic furniture as merchandise or outside, `wayside_bench` outside and `chapel_bench` only for a suitable specialist room. No general indoor seating set there.
+- Use the actual catalogue footprint, height and free areas. Those props face −y, stand at footprint centre, use metres and degrees. Convert once and align the support plane. Keep the reservation when a lighter mesh takes over.
+
+### Hall and common routes
+
+| # | Thing | mm | Where | % | Reuse |
+| ---: | --- | --- | --- | ---: | --- |
+| 1 | Door mat | 750×450×12 | inside threshold below sweep | 90 | — |
+| 2 | Coat rail | 800×110×130 | solid return at 1650 | 80 | — |
+| 3 | Hanging coat | 480×230×1000 | one hook, droop off wall | 65 | — |
+| 4 | Shoe cupboard | 800×240×1100 | outside passage width | 55 | — |
+| 5 | Pair of shoes | 240×300×135 | below coat, toes to wall | 65 | — |
+| 6 | Key tray | 240×140×30 | on cupboard near latch | 50 | — |
+| 7 | Umbrella stand | 240×240×500 | corner by mat | 30 | — |
+| 8 | Mirror | 500×30×1200 | near coat rail, centre 1400 | 65 | — |
+| 9 | Pram | 600×950×1080 | family only, under high stair | 35 | — |
+| 10 | Child scooter | 740×370×860 | family only, beside shoes | 35 | G scooter |
+| 11 | Bicycle | 1850×620×1080 | cycle household, lean along long store wall | 60 | G bike |
+| 12 | Meter box | 550×200×750 | inside entry cupboard, face free | 75 | — |
+
+### Living
+
+| # | Thing | mm | Where | % | Reuse |
+| ---: | --- | --- | --- | ---: | --- |
+| 13 | Sofa | 2100×930×840 | longest clear wall facing focal point | 100 | — |
+| 14 | Armchair | 830×850×910 | turn 15° toward sofa | 65 | — |
+| 15 | Coffee table | 1100×560×410 | 420 from sofa edge | 85 | — |
+| 16 | Side table | 460×420×510 | by free arm | 65 | — |
+| 17 | Reading lamp | 320×320×1520 | behind chair, cord to socket | 65 | — |
+| 18 | Table lamp | 260×260×440 | side table rear | 50 | — |
+| 19 | Rug | 2300×1600×14 | under front legs, avoid door sweep | 70 | — |
+| 20 | Media cabinet | 1600×420×510 | across from sofa | 75 | — |
+| 21 | TV | 1230×65×710 | above cabinet, mid-height 1050 | 85 | — |
+| 22 | Remote | 50×190×22 | table or arm, TV only | 75 | — |
+| 23 | Bookcase | 900×320×1950 | alcove, back against solid wall | 65 | — |
+| 24 | Book | 155×35×235 | upright row on shelf, spines out | 90 | — |
+| 25 | Framed print | 620×32×440 | above sofa, bottom 1150 | 65 | — |
+| 26 | Cushion | 450×180×440 | lean at sofa end | 90 | — |
+| 27 | Throw | 730×400×85 | drape over opposite arm | 50 | — |
+| 28 | Plant pot | 400×400×360 | beside light, clear curtains | 60 | G pot |
+| 29 | Curtain pair | 2100×140×2450 | size to actual rail | 75 | — |
+| 30 | Toy box | 620×410×390 | family, beside play rug | 55 | — |
+| 31 | Ball | 220×220×220 | family, trapped beside box | 45 | G ball |
+| 32 | Pet bed | 800×580×170 | pet household, away from door | 80 | — |
+
+### Dining and kitchen
+
+| # | Thing | mm | Where | % | Reuse |
+| ---: | --- | --- | --- | ---: | --- |
+| 33 | Dining table | 1600×900×740 | near prep, long side parallel window | 100 | G table |
+| 34 | Chair | 560×580×900 | one per place, reserve pull-back | 100 | G chair |
+| 35 | Sideboard | 1550×440×800 | long dining wall | 45 | — |
+| 36 | Pendant | 380×380×330 | centre over table, bottom 750 above | 70 | — |
+| 37 | Plate | 265×265×24 | place setting, 40 from edge | 40 | — |
+| 38 | Tumbler | 80×80×115 | above place to right | 45 | — |
+| 39 | Fruit bowl | 290×290×120 | table centre or prep corner | 45 | — |
+| 40 | High chair | 540×610×880 | young family, table end | 45 | — |
+| 41 | Fridge | 600×650×2000 | end of run, allow vent | 100 | — |
+| 42 | Oven | 595×560×595 | tall unit or below hob | 85 | — |
+| 43 | Hob | 590×520×55 | cut into worktop away from corner | 100 | — |
+| 44 | Hood | 600×480×280 | centred over hob | 90 | — |
+| 45 | Sink | 550×480×200 | cut into wet unit | 100 | — |
+| 46 | Mixer tap | 55×225×330 | sink rear, check window arc | 100 | — |
+| 47 | Dishwasher | 598×560×815 | next to sink, avoid corner | 70 | — |
+| 48 | Kettle | 220×230×260 | powered prep corner | 80 | — |
+| 49 | Coffee maker | 240×380×340 | dry end near mugs | 65 | — |
+| 50 | Toaster | 300×190×200 | beside bread space | 50 | — |
+| 51 | Microwave | 500×380×300 | open shelf with vent margin | 55 | — |
+| 52 | Chopping board | 410×290×25 | between sink and hob | 75 | — |
+| 53 | Knife block | 140×200×300 | back of prep counter | 40 | — |
+| 54 | Utensil jar | 130×130×270 | to one side of hob | 50 | — |
+| 55 | Saucepan | 220×410×150 | hob ring, handle inward | 35 | — |
+| 56 | Drying rack | 420×320×145 | drainboard | 55 | — |
+| 57 | Tea towel | 230×25×380 | rail on fixed panel | 80 | — |
+| 58 | Washing liquid | 85×65×235 | sink back corner | 75 | — |
+| 59 | Waste bin | 340×420×630 | run end or under sink if clear | 95 | — |
+
+### Sleep, study and play
+
+| # | Thing | mm | Where | % | Reuse |
+| ---: | --- | --- | --- | ---: | --- |
+| 60 | Double bed | 1700×2120×1050 | main bedroom, head to solid wall | 100 | — |
+| 61 | Single bed | 970×2080×850 | single room, one long side clear | 100 | — |
+| 62 | Bunk bed | 1030×2100×1740 | shared child room instead of singles | 30 | — |
+| 63 | Mattress | 1600×2000×230 | match frame inner size | 100 | — |
+| 64 | Pillow | 700×450×145 | head end, one per sleeper | 100 | — |
+| 65 | Duvet | 2040×2110×110 | drop over foot and sides | 90 | — |
+| 66 | Nightstand | 450×395×520 | 70 from bed side | 85 | — |
+| 67 | Bedside light | 185×185×400 | rear corner of stand | 80 | — |
+| 68 | Wardrobe | 1800×610×2240 | blank wall, reserve door zone | 95 | — |
+| 69 | Chest of drawers | 970×460×880 | short wall, 850 free | 55 | — |
+| 70 | Laundry basket | 410×370×600 | wardrobe end | 55 | — |
+| 71 | Blind | 1250×65×1500 | fit reveal clear of handle | 70 | — |
+| 72 | Study desk | 1200×650×750 | side daylight, no glare | 75 | — |
+| 73 | Desk chair | 620×630×940 | under desk centre, roll back 850 | 100 | — |
+| 74 | Task light | 200×360×470 | opposite writing hand | 70 | — |
+| 75 | Laptop | 345×245×230 | desk, open toward chair | 75 | — |
+| 76 | School bag | 335×190×440 | child room, beside desk | 70 | — |
+| 77 | Soft toy | 235×180×290 | child room, pillow end | 80 | — |
+| 78 | Building blocks | 240×190×65 | child room, grouped on rug | 40 | — |
+
+### Water, WC and utility
+
+| # | Thing | mm | Where | % | Reuse |
+| ---: | --- | --- | --- | ---: | --- |
+| 79 | WC | 370×540×430 | on stack face | 100 | — |
+| 80 | Basin cabinet | 600×480×850 | beside service chase | 100 | — |
+| 81 | Mirror cabinet | 600×130×700 | aligned to basin | 85 | — |
+| 82 | Bath | 1700×750×550 | long wall, access at tap end | 50 | — |
+| 83 | Shower | 900×900×2100 | corner on wet wall or over bath | 100 | — |
+| 84 | Towel radiator | 500×110×1200 | dry return, clear of leaf | 65 | — |
+| 85 | Towel | 430×55×690 | folded over bar | 90 | — |
+| 86 | Bath mat | 750×490×16 | on dry side of screen | 75 | — |
+| 87 | Soap pump | 75×75×175 | basin rim | 85 | — |
+| 88 | Toothbrush cup | 85×85×190 | cabinet ledge | 70 | — |
+| 89 | Shampoo bottle | 85×60×235 | shower shelf | 90 | — |
+| 90 | Paper holder | 165×145×125 | reachable from seat at 650 | 95 | — |
+| 91 | Toilet brush | 120×120×380 | floor on service side | 80 | — |
+| 92 | Washer | 600×600×870 | utility floor, hoses behind | 85 | G washing_machine (parts) |
+| 93 | Dryer | 600×640×850 | beside washer or on stacking kit | 45 | — |
+| 94 | Detergent | 180×105×290 | shelf above laundry | 75 | — |
+| 95 | Broom | 200×550×1150 | lean inside cupboard | 75 | G tool broom |
+| 96 | Vacuum | 320×510×310 | cupboard floor with hose space | 70 | — |
+| 97 | Ironing board | 390×90×1450 | folded beside tall cabinet | 45 | — |
+
+### Office and meeting
+
+| # | Thing | mm | Where | % | Reuse |
+| ---: | --- | --- | --- | ---: | --- |
+| 98 | Work desk | 1600×800×740 | repeat along window strip | 100 | — |
+| 99 | Task chair on castors | 680×680×1120 | one per occupied desk | 100 | — |
+| 100 | Pedestal | 410×570×620 | under desk off knee space | 65 | — |
+| 101 | Monitor | 620×230×465 | rear of desk, face chair | 95 | — |
+| 102 | Keyboard | 445×155×28 | centred to monitor | 90 | — |
+| 103 | Mouse | 65×115×42 | beside keyboard | 90 | — |
+| 104 | Dock | 185×85×32 | behind screen | 55 | — |
+| 105 | Desk phone | 195×210×100 | non-writing side | 45 | — |
+| 106 | Document tray | 265×350×170 | desk corner | 50 | — |
+| 107 | Mug | 115×85×105 | away from keyboard | 55 | — |
+| 108 | Cable basket | 900×130×110 | under rear edge | 75 | — |
+| 109 | Acoustic divider | 1600×45×460 | between paired desks | 55 | — |
+| 110 | File cabinet | 900×460×1320 | interior wall beside aisles | 70 | — |
+| 111 | Binder | 75×290×320 | shelf or cabinet | 85 | — |
+| 112 | Copier | 610×660×1100 | print alcove, trays toward aisle | 85 | — |
+| 113 | Meeting table | 2200×1100×740 | six-place room centre | 100 | — |
+| 114 | Meeting chair | 530×570×870 | six per table, ends clear | 100 | — |
+| 115 | Whiteboard | 1800×45×1000 | solid end wall at 900 bottom | 75 | — |
+| 116 | Display | 1450×85×840 | centred toward table | 70 | — |
+| 117 | Speakerphone | 210×210×55 | near table centre | 45 | — |
+
+### Workshop office and port
+
+| # | Thing | mm | Where | % | Reuse |
+| ---: | --- | --- | --- | ---: | --- |
+| 118 | Reception counter | 2200×760×1100 | face visitor door with lower section | 90 | — |
+| 119 | Visitor bench | 1500×620×870 | waiting wall clear of entrance | 55 | G bench |
+| 120 | Steel locker | 305×500×1800 | row against staff wall | 85 | — |
+| 121 | Safety boots | 280×330×290 | below locker seat | 65 | — |
+| 122 | Hard hat | 235×285×165 | hook above gear | 70 | — |
+| 123 | Hi-vis jacket | 510×180×840 | on locker hook | 80 | — |
+| 124 | Drawing cabinet | 1350×940×880 | back office, 1100 drawer zone | 45 | — |
+| 125 | Drawing roll | 100×100×900 | upright in corner holder | 45 | — |
+| 126 | Tool trolley | 760×480×960 | workshop side of hatch | 55 | — |
+| 127 | Parts bins | 310×380×180 | racked by store counter | 65 | — |
+| 128 | Safety cone | 406×406×750 | store by yard door | 35 | U cone |
+| 129 | Portable marker lamp | 220×190×430 | works store shelf | 30 | U work_lamp |
+| 130 | Watch console | 2100×940×850 | port only, low edge to water | 100 | — |
+| 131 | Radio base | 230×200×95 | port console near hand | 95 | — |
+| 132 | Handset | 70×55×165 | clip beside radio, coiled cord | 90 | — |
+| 133 | Binoculars | 190×175×75 | port window shelf | 65 | — |
+| 134 | Chart | 900×650×4 | chart desk, invented marks | 70 | — |
+| 135 | Clock | 320×55×320 | above shared sightline | 90 | — |
+| 136 | Weather display | 300×70×200 | watch wall beside glass | 60 | — |
+| 137 | Boot tray | 900×420×40 | inside staff lobby | 65 | — |
+
+### Shop
+
+| # | Thing | mm | Where | % | Reuse |
+| ---: | --- | --- | --- | ---: | --- |
+| 138 | Gondola | 1000×900×1350 | centre row, end aisle kept | 85 | — |
+| 139 | Wall shelving | 1000×420×2100 | solid sides only | 95 | — |
+| 140 | Display plinth | 950×600×580 | behind shop window | 70 | — |
+| 141 | Checkout | 1650×700×950 | near exit, queue along aisle | 100 | — |
+| 142 | Till screen | 340×220×370 | cashier side | 95 | — |
+| 143 | Card reader | 95×170×85 | swivel toward customer | 90 | — |
+| 144 | Receipt printer | 145×190×150 | beside till | 85 | — |
+| 145 | Shopping basket | 460×330×260 | stack just past entrance | 70 | — |
+| 146 | Chiller | 1250×800×1980 | rear wall, vent and power | 60 | — |
+| 147 | Carton | 390×300×250 | stock shelves, heaviest low | 95 | — |
+| 148 | Packet | 155×60×240 | facing row, slight gaps | 85 | — |
+| 149 | Can | 68×68×115 | grouped on mid shelf | 70 | — |
+| 150 | Price rail | 995×18×35 | shelf lip, invented labels | 90 | — |
+| 151 | Cycle stand | 900×140×855 | cycle shop service bay | 35 | U cycle_stand |
+| 152 | Display bicycle | 1950×920×1110 | cycle shop front, on stand | 90 | U bicycle |
+| 153 | Outdoor furniture sample | 1800×1900×770 | garden shop, broad display bay | 60 | R picnic_table |
