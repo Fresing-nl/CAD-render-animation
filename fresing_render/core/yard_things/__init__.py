@@ -115,9 +115,19 @@ def colour_of(a: dict) -> tuple:
 
 def draw(a: dict, level: str = NEAR) -> Mesh:
     """The thing's shape at one level."""
-    t, g = _args(a)
-    d = Draw(level, seed=g.form)
-    t.draw(d, g)
+    return _drawn(things()[a["thing"]], lambda: _args(a)[1], level)
+
+
+def _drawn(t: Thing, args, level: str) -> Mesh:
+    """Drawn as fine as the limit of its group allows: a thing with very many parts saves on their roundness first."""
+    most = LIMITS[t.group][level]
+    for thrift in range(4):
+        g = args()
+        d = Draw(level, seed=g.form, thrift=thrift)
+        t.draw(d, g)
+        if d.triangles() <= most:
+            break
+    d.keep(most)
     return d.mesh()
 
 
@@ -140,9 +150,7 @@ def _info(key: tuple) -> tuple:
     T = things()[key[0]]
     picks = dict(zip(T.choices, key[4:-1]))
     g = Args(T, key[1:4], picks, key[-1])
-    d = Draw(NEAR, seed=g.form)
-    T.draw(d, g)
-    lo, hi = d.mesh().box()
+    lo, hi = _drawn(T, lambda: Args(T, key[1:4], picks, key[-1]), NEAR).box()
     free = tuple(tuple((float(x), float(y)) for x, y in o) for o in T.free(g)) if T.free else ()
     return tuple(map(float, lo)), tuple(map(float, hi)), free
 

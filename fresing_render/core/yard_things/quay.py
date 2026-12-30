@@ -42,7 +42,7 @@ def _bollard(d: Draw, a) -> None:
             d.box("paint", (0.62, 0.5, 0.04), r=0.006)
             feet(d, 0.25, 0.19, 0.03, 0.07, 0.04, "steel")
             if k == "tee":
-                d.turned("paint", [(0.19, 0.04), (0.15, 0.08), (0.125, 0.16), (0.125, 0.29), (0.14, 0.34)], n=n)
+                d.turned("paint", [(0.19, 0.04), (0.15, 0.08), (0.12, 0.16), (0.108, 0.27), (0.078, 0.34), (0.05, 0.375)], n=n)
                 d.tube("paint", [(x, 0, 0.375) for x in np.linspace(-0.30, 0.30, 9)], [0.045, 0.066, 0.075, 0.078, 0.08, 0.078, 0.075, 0.066, 0.045], 14, edge=0.35)
             elif k == "kidney":
                 d.turned("paint", [(0.2, 0.04), (0.155, 0.1), (0.135, 0.2), (0.145, 0.27), (0.2, 0.33), (0.225, 0.37), (0.215, 0.42), (0.15, 0.447), (0, 0.452)],
@@ -250,7 +250,7 @@ def _lifebuoy_post(d: Draw, a) -> None:
     if d.fine:
         for t in (-.25, .25):
             d.box("zinc", (.03, .08, .02), (t, -.04, 1.42))
-        d.text("ink", "SOS 112", .06, (0, -.0085, .825))
+        d.text("ink", "SOS 112", .05, (0, -.0085, .80))
         with d.put((.05, .1, 1.25), axis=(0, 1, 0)):
             coil(d, "rope_orange", .005, .13, 4, 3, a.rnd, tail=False)
     d.box("zinc", (.8, .2, .012), (0, -.03, 1.73), tip=-8)
@@ -422,15 +422,14 @@ def _rail_stop(d: Draw, a) -> None:                                    # a buffe
 
 
 def _net(d: Draw, a) -> None:                                          # a heap of net with its floats
-    n = 26 if d.close else 15 if d.near else 6
-    x, y = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, n))
-    q = np.sqrt(x ** 2 + y ** 2)
     ph = [a.rnd.random() * 6 for _ in range(6)]
-    R = 1 - .1 * np.sin(3 * np.arctan2(y, x) + ph[0])
-    z = np.clip(1 - (q / R) ** 2.4, 0, 1) ** .6
+    m, k = (40, 90) if d.close else (12, 40) if d.near else (3, 9)     # from the middle out to its foot
+    q, t = np.meshgrid(np.linspace(0, 1, m) ** .8, np.linspace(0, 2 * PI, k), indexing="ij")
+    R = 1 - .06 + .05 * np.sin(3 * t + ph[0]) + .02 * np.sin(8 * t + ph[4])
+    x, y = q * R * np.cos(t), q * R * np.sin(t)
     fold = .13 * np.sin(5 * x + 3 * y + ph[1]) + .1 * np.sin(-4 * x + 7 * y + ph[2]) + .07 * np.sin(11 * x - 6 * y + ph[3])
-    z = z * (1 + fold)
-    d.grid("net_heap", x * a.w / 2, y * a.d / 2, np.maximum(0, z * a.h * .8))
+    fold = fold + .05 * np.sin(23 * x + 9 * y + ph[5]) * np.sin(17 * y)
+    d.grid("net_heap", x * a.w / 2, y * a.d / 2, np.clip(1 - q ** 2.4, 0, 1) ** .6 * (1 + fold) * a.h * .8 - .004)
     if not d.fine:
         return
     rnd = a.rnd
@@ -577,13 +576,11 @@ def _chain_heap(d: Draw, a) -> None:
         pts.append(((a.w / 2 - 2 * bar) * q * math.cos(ang), (a.d / 2 - 2 * bar) * q * math.sin(ang), 1.0 * bar + (a.h - 3.4 * bar) * t * (1 - .35 * q)))
     if d.far:
         x, y = np.meshgrid(np.linspace(-1, 1, 6), np.linspace(-1, 1, 6))
-        return d.grid("steel", x * a.w / 2, y * a.d / 2, a.h * .85 * np.clip(1 - np.hypot(x, y), 0, 1) ** .7)
+        return d.grid("steel", x * a.w / 2, y * a.d / 2, a.h * .85 * np.clip(1 - np.hypot(x, y), 0, 1) ** .7, floor=.002)
     line = np.array(smooth_line(pts, 3 if d.close else 2))
     if d.near:
-        x, y = np.meshgrid(np.linspace(-1, 1, 10), np.linspace(-1, 1, 10))
-        d.grid("steel", x * a.w / 2 * .85, y * a.d / 2 * .85, a.h * .55 * np.clip(1 - np.hypot(x, y), 0, 1) ** .7)
         s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
-        most = 95 * 3 * bar
+        most = 175 * 3 * bar
         line = line[s > max(0, s[-1] - most)]
     d.chain("steel", line, bar)
 

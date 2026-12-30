@@ -238,8 +238,9 @@ class Mesh:
 class Draw:
     """Draws one level of a thing. Every call takes a look by word first (``looks.LOOKS``)."""
 
-    def __init__(self, level: str = NEAR, seed: int = 0):
+    def __init__(self, level: str = NEAR, seed: int = 0, thrift: int = 0):
         self.level = level
+        self.thrift = thrift                 # 0 … 3: how much is saved on round and small things (one with very many parts)
         self.close, self.near, self.far = level == CLOSE, level == NEAR, level == FAR
         self.fine = not self.far
         self._M = [np.eye(4)]
@@ -268,6 +269,9 @@ class Draw:
     def n(self, near: int, close: int | None = None, far: int = 5) -> int:
         """How many sides a round thing gets at this level."""
         return far if self.far else near if self.near else close or near * 2
+
+    def _less(self, n: int, least: int) -> int:
+        return max(min(n, least), round(n * (1.0, 0.7, 0.5, 0.34)[self.thrift]))
 
     # ---- the one way in
 
@@ -327,9 +331,10 @@ class Draw:
         o = np.asarray(at, float) + (0.0, 0.0, 0.0 if mid else h[2])
         grain = int(h.argmax())
         r = min(0.004 if r is None else r, 0.45 * float(h.min()))
-        if self.far or r < 0.0008 or (self.near and float(h.max()) < 0.03):
+        save = self.thrift + (0 if self.close else 1)
+        if self.far or r < 0.0008 or save >= 3 or (save == 2 and float(h.max()) < 0.12) or (self.near and float(h.max()) < 0.03):
             return self.add(look, _CORNERS * h + o, _PLAIN, soft=False, grain=grain, tone=tone)
-        if self.near:
+        if save:
             side, flush, main, cut, tips = _cut_box()
             V = side * (h - flush * r) + o
             F = [*main, *cut, *tips]
@@ -351,9 +356,10 @@ class Draw:
         if m < 2:
             return
         R = np.broadcast_to(np.asarray(r, float), len(keep))[keep] if np.ndim(r) else np.full(m, float(r))
-        n = max(3, n if self.near else 2 * n if self.close else min(n, 5))
-        if self.far and m > 8 and not np.ndim(r):
-            pick = np.unique(np.linspace(0, m - (1 if not closed else 0), 8, endpoint=not closed).astype(int).clip(0, m - 1))
+        n = self._less(n if self.near else 2 * n if self.close else min(n, 5), 4 if self.thrift < 3 else 3)
+        most = 8 if self.thrift < 2 else 6 if closed else 4
+        if self.far and m > most and not np.ndim(r):
+            pick = np.unique(np.linspace(0, m - (1 if not closed else 0), most, endpoint=not closed).astype(int).clip(0, m - 1))
             P, R = P[pick], R[pick]
             m = len(P)
         before, after = (np.roll(P, 1, 0), np.roll(P, -1, 0)) if closed else (np.vstack([P[:1], P[:-1]]), np.vstack([P[1:], P[-1:]]))
@@ -407,7 +413,7 @@ class Draw:
     def turned(self, look: str, profile, at=(0.0, 0.0, 0.0), axis=None, n: int = 20, edge=None, part: tuple | None = None, tone=None) -> None:
         """A turned thing: ``profile`` [(radius, height) …] from the bottom up its outside (and down its inside), about z or
         ``axis``. ``part`` (from, to) in degrees: not all the way round."""
-        n = max(5, n if self.near else 2 * n if self.close else min(n, 8))
+        n = self._less(n if self.near else 2 * n if self.close else min(n, 8), 8 if self.fine else 5)
         prof = np.asarray(profile, float)
         whole = part is None
         a0, a1 = (0.0, 2 * math.pi) if whole else (math.radians(part[0]), math.radians(part[1]))
@@ -484,13 +490,16 @@ class Draw:
         finally:
             self._M.pop()
 
-    def grid(self, look: str, X, Y, Z, soft: bool = True, edge=None, tone=None) -> None:
-        """A surface over a grid of places (all (rows, columns))."""
+    def grid(self, look: str, X, Y, Z, soft: bool = True, edge=None, tone=None, floor: float | None = None) -> None:
+        """A surface over a grid of places (all (rows, columns)). ``floor``: nothing is drawn where it lies lower than that."""
         X, Y, Z = (np.asarray(q, float) for q in (X, Y, Z))
         r, c = Z.shape
         V = np.stack([X, Y, Z], -1).reshape(-1, 3)
         i, j = np.meshgrid(np.arange(r - 1), np.arange(c - 1), indexing="ij")
         F = np.stack([i * c + j, i * c + j + 1, (i + 1) * c + j + 1, (i + 1) * c + j], -1).reshape(-1, 4)
+        if floor is not None:
+            F = F[V[F][:, :, 2].max(1) > floor]
+            V = np.maximum(V, (-1e9, -1e9, -.03))
         flat = V[F]
         if np.cross(flat[:, 2] - flat[:, 0], flat[:, 3] - flat[:, 1])[:, 2].sum() < 0:
             F = F[:, ::-1]
@@ -546,7 +555,7 @@ class Draw:
         step = 3.0 * d
         n = max(1, int(s[-1] / step))
         at = np.stack([np.interp((np.arange(n + 1)) * s[-1] / n, s, P[:, k]) for k in range(3)], 1)
-        k, sides = (12, 8) if self.close else (6, 4)
+        k, sides = ((12, 8), (8, 6), (6, 4), (6, 4))[self.thrift] if self.close else (6, 4)
         half = [((0.8 * d) * math.cos(t), 0.95 * d + 0.8 * d * math.sin(t)) for t in np.linspace(0, math.pi, k // 2 + 1)]
         path = np.array([*half, *[(-x, -y) for x, y in half]])
         for i in range(n):
@@ -625,8 +634,9 @@ class Draw:
         finally:
             self.close, self.near = level
 
-    def text(self, look: str, words: str, high: float, at, normal=(0.0, -1.0, 0.0), up=(0.0, 0.0, 1.0), bold: float = 0.16) -> None:
-        """Stencilled or painted letters round ``at`` on a flat face; none where they could not be read."""
+    def text(self, look: str, words: str, high: float, at, normal=(0.0, -1.0, 0.0), up=(0.0, 0.0, 1.0), bold: float = 0.16,
+             bow: float = 0.0) -> None:
+        """Stencilled or painted letters round ``at``; none where they could not be read. ``bow``: on a tank of that radius (lying; standing: −radius)."""
         if self.far or (self.near and high < 0.035):
             return
         glyphs = _glyphs()
@@ -649,6 +659,8 @@ class Draw:
             x += wide + 0.34
         width = max(x - 0.34, 0.1)
         V, F = [], []
+        if bow:                                                    # (short pieces follow the round)
+            quads = [(tuple(np.array(a) + (np.array(b) - a) * i / 4), tuple(np.array(a) + (np.array(b) - a) * (i + 1) / 4), w) for a, b, w in quads for i in range(4)]
         for a, b, w in quads:
             a, b = np.array(a), np.array(b)
             t = b - a
@@ -661,7 +673,10 @@ class Draw:
         if not V:
             return
         Q = (np.array(V) - (width / 2, 0.5)) * high
-        self.add(look, np.asarray(at, float) + N * 0.0015 + Q[:, :1] * X + Q[:, 1:] * U, np.array(F), soft=False, uv=Q[np.array(F).ravel()])
+        lift = 0.0015 + np.repeat(np.arange(len(F)), 4)[:, None] % 7 * 0.0004 * high      # (strokes that cross never share a plane)
+        if bow:
+            lift = lift + 0.001 - abs(bow) + np.sqrt(np.maximum(bow * bow - Q[:, 1 if bow > 0 else 0][:, None] ** 2, 0.0))
+        self.add(look, np.asarray(at, float) + N * lift + Q[:, :1] * X + Q[:, 1:] * U, np.array(F), soft=False, uv=Q[np.array(F).ravel()])
 
     def shapes(self, rows, looks: dict) -> None:
         """Shapes of ``core/surroundings.py`` (Box, Beam, Tube, Sphere, Loft, Quad), their materials by ``looks``."""
@@ -698,6 +713,35 @@ class Draw:
 
     # ---- the result
 
+    def triangles(self) -> int:
+        return sum(len(q) - 2 * len(k) for q, k in zip(self._loops, self._sizes))
+
+    def keep(self, most: int) -> None:
+        """Leaves the smallest pieces away until no more than ``most`` triangles are left."""
+        over = self.triangles() - most
+        if over <= 0:
+            return
+        size = []
+        for i, V in enumerate(self._v):
+            e = np.sort(np.ptp(V, axis=0))
+            size.append((float(e[2] * max(e[1], 1e-4)), i))
+        gone = set()
+        for _, i in sorted(size):
+            if over <= 0:
+                break
+            over -= len(self._loops[i]) - 2 * len(self._sizes[i])
+            gone.add(i)
+        at, n = 0, 0
+        for i, V in enumerate(self._v):
+            if i not in gone:
+                self._loops[i] = self._loops[i] - at + n
+                n += len(V)
+            at += len(V)
+        stay = [i for i in range(len(self._v)) if i not in gone]
+        for k in ("_v", "_sizes", "_loops", "_look", "_soft", "_tone", "_uv", "_edge"):
+            setattr(self, k, [getattr(self, k)[i] for i in stay])
+        self._n = n
+
     def mesh(self) -> Mesh:
         if not self._v:
             z = np.zeros(0)
@@ -705,6 +749,12 @@ class Draw:
         cat = np.concatenate
         return Mesh(cat(self._v), cat(self._sizes), cat(self._loops), cat(self._look), cat(self._soft), cat(self._tone), cat(self._uv),
                     cat(self._edge), tuple(self._looks))
+
+
+def dished(r: float, L: float, deep: float = .3, n: int = 7) -> list:
+    """A lying tank's outline with its two round ends."""
+    e = [(r * math.sin(t), deep * r * (1 - math.cos(t))) for t in np.linspace(0, math.pi / 2, n)]
+    return e + [(q, L - z) for q, z in e[::-1]]
 
 
 def section(kind: str, size) -> list:

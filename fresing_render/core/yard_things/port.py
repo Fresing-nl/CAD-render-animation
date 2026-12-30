@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 
-from .base import Draw, Thing, ring, smooth_line, turn_x, turn_z
+from .base import Draw, Thing, dished, ring, smooth_line, turn_x, turn_z
 from .quay import feet
 
 PI = math.pi
@@ -188,7 +188,7 @@ def _cable_drum(d: Draw, a) -> None:
             if d.far:
                 d.drum("wood", core, 2 * half, (0, 0, -half), n=8)
         if d.fine:
-            d.text("ink", f"{120 + a.form * 40} M", .12 * R + .03, (0, .72 * R, -W / 2 - .0005), (0, 0, -1), (0, 1, 0))
+            d.text("ink", f"{120 + a.form * 40} M", .12 * R + .03, (0, .72 * R, -W / 2 - .0005), (0, 0, -1), (0, -1, 0))
     if up:
         for s in (-1, 1):
             d.add("wood_dark", [(s * (.3 * R + p), q, zz) for q in (-W / 2, W / 2) for p, zz in ((0, 0), (.3, 0), (.3, .1), (.24, .1))],
@@ -199,9 +199,20 @@ def _cable_drum(d: Draw, a) -> None:
 # ------------------------------------------------------------------------------------------------------------------ pipes
 
 
-def pipe(d: Draw, look: str, r: float, L: float, at, n: int = 16, wall: float = .06, caps: bool = False) -> None:
-    """A pipe along x with an open end."""
+def pipe(d: Draw, look: str, r: float, L: float, at, n: int = 16, wall: float = .06, caps: bool = False, inner: bool = False) -> None:
+    """A pipe along x with an open end. ``inner``: lies between others, only its two ends are seen."""
     w = max(.004, wall * r)
+    if inner and not d.close:
+        n = d._less(n, 6)
+        i = np.arange(n)
+        for s in (-1, 1):
+            R = np.array(ring(1.0, n, 0.0))[:, :2]
+            x = at[0] + s * L / 2
+            V = np.array([(x, at[1] + q * u, at[2] + q * v) for q in (r, r - w) for u, v in R])
+            F = np.stack([i, (i + 1) % n, n + (i + 1) % n, n + i], -1)
+            d.add(look, V, F if s > 0 else F[:, ::-1], soft=False)
+            d.add("dark", V[n:] - (s * .02, 0, 0), [list(range(n))[::s]], soft=False)
+        return
     with d.put((at[0] - L / 2, at[1], at[2]), axis=(1, 0, 0)):
         if d.far:
             return d.tube(look, ((0, 0, 0), (0, 0, L)), r, 5)
@@ -213,7 +224,7 @@ def pipe(d: Draw, look: str, r: float, L: float, at, n: int = 16, wall: float = 
 
 def _pipe_bundle(d: Draw, a) -> None:
     r, L = float(a["pipe"]) / 2, a.w
-    per = max(2, int(a.d / (2 * r)))
+    per = min(20, max(2, int(a.d / (2 * r))))                         # (thin ones come in bundles, not in walls)
     rows = max(1, min(per - 1 if a["stack"] == "heap" else 9, 1 + int((a.h - .1 - 2 * r) / (1.732 * r))))
     look = {"steel": "mill", "coated": "coated", "plastic": "plastic_blue", "zinc": "zinc", "rusty": "rusty"}[a["what"]]
     xs = np.linspace(-.36 * L, .36 * L, 2 if L < 7 else 3)
@@ -225,7 +236,7 @@ def _pipe_bundle(d: Draw, a) -> None:
         for i in range(m):
             if d.far and 0 < row < rows - 1 and 0 < i < m - 1:
                 continue
-            pipe(d, look, r, L - .1 * a.rnd.random() * (L > 3), (a.rnd.uniform(-.03, .03), (i - (m - 1) / 2) * 2 * r, z), n)
+            pipe(d, look, r, L - .1 * a.rnd.random() * (L > 3), (a.rnd.uniform(-.03, .03), (i - (m - 1) / 2) * 2 * r, z), n, inner=0 < row < rows - 1 and 0 < i < m - 1)
         z += 1.732 * r
     if a["stack"] == "heap":
         for x in xs:
@@ -260,17 +271,17 @@ def _pipe_rack(d: Draw, a) -> None:
     room = W - .32
     per = max(1, int(room / (2 * r)))
     top = .2 + (H - .25) * (.95 if a["load"] == "full" else .5)
-    z, row = .2 + r, 0
-    while z + r <= top or row == 0:
+    z = .2 + r
+    rows = min(max(1, 1 + int((top - z - r) / (1.74 * r))), max(1, 200 // per))
+    for row in range(rows):
         m = per - row % 2 if per * 2 * r + r > room else per
         off = r * (row % 2) if m == per else 0
         for i in range(max(1, m)):
-            if d.far and row and z + 2.732 * r <= top and 0 < i < m - 1:
+            if d.far and 0 < row < rows - 1 and 0 < i < m - 1:
                 continue
             look = ("mill", "rusty", "coated")[a.form % 3]
-            pipe(d, look, r, L * (1 - .06 * a.rnd.random()), (a.rnd.uniform(-.02, .02) * L, (i - (m - 1) / 2) * 2 * r + (off - r / 2 if m == per and off else 0), z), 18 if r > .08 else 10)
+            pipe(d, look, r, L * (1 - .06 * a.rnd.random()), (a.rnd.uniform(-.02, .02) * L, (i - (m - 1) / 2) * 2 * r + (off - r / 2 if m == per and off else 0), z), 18 if r > .08 else 10, inner=0 < row < rows - 1 and 0 < i < m - 1)
         z += 1.74 * r
-        row += 1
 
 
 # ------------------------------------------------------------------------------------------- baskets, skips, containers
@@ -381,7 +392,7 @@ def _tank_container(d: Draw, a) -> None:
     r, zc = 1.05, H / 2 + .06
     T = L - .55
     with d.put((-T / 2, 0, zc), axis=(1, 0, 0)):
-        d.turned("tank", [(0, 0), (.45 * r, .02), (.75 * r, .08), (.93 * r, .18), (r, .32), (r, T - .32), (.93 * r, T - .18), (.75 * r, T - .08), (.45 * r, T - .02), (0, T)], n=40)
+        d.turned("tank", dished(r, T, .34), n=40)
         if d.fine:
             for z in np.linspace(.34, T - .34, 4):
                 d.turned("alu", [(r, z - .03), (r + .008, z - .025), (r + .008, z + .025), (r, z + .03)], n=40)
@@ -406,7 +417,7 @@ def _tank_container(d: Draw, a) -> None:
             d.text("ink", "1203", .11, (0, -.0008, -.075))
             with d.put((-.65, -.002, 0), roll=45):
                 d.panel("sign_red", .25, .25, (0, 0, 0))
-        d.text("ink", f"FTKU {204518 + 7 * a.form}", .13, (-T * .18, -r * .86 - .02, zc + r * .52), (0, -.86, .5))
+        d.text("ink", f"FTKU {204518 + 7 * a.form}", .13, (0, -r * .855, zc + r * .518), (0, -.855, .518), bow=r)
 
 
 def _half_height(d: Draw, a) -> None:
@@ -429,7 +440,8 @@ def _half_height(d: Draw, a) -> None:
     d.box("ply_grey", (L - .15, W - .12, .03), (0, 0, .13), r=0)
     if d.fine:
         pockets(d, W - .02, .0, 1.0)
-        d.text("ink_white", f"HH {31 + 3 * a.form}", .22, (L * .3, -W / 2 + .025, H * .55))
+        d.box("paint", (1.15, .012, .4), (L * .3, -W / 2 + .004, H * .55 - .2), r=.002)
+        d.text("ink_white", f"HH {31 + 3 * a.form}", .22, (L * .3, -W / 2 - .0025, H * .55))
         if a["load"] == "goods":
             cargo(d, a, L - .3, W - .3, H * .95)
     if a["load"] == "cover":
@@ -668,7 +680,7 @@ def _bulk_heap(d: Draw, a) -> None:
     if walls == "bay":
         X = np.clip(X, -ix, ix)
     Z = np.maximum(Z, -.02)
-    d.grid(look, X, Y, Z)
+    d.grid(look, X, Y, Z, floor=.002)
     if d.fine and a["what"] in ("gravel", "coal", "ore"):              # lumps that rolled down
         for _ in range(60 if d.close else 26):
             t, side = a.rnd.uniform(-.48, .48), a.rnd.random()

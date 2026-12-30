@@ -64,12 +64,12 @@ def _puddle(d: Draw, a) -> None:
 
 def _sand(d: Draw, a) -> None:
     """Sand the wind blew into a corner: two walls at +x and +y."""
-    n = 26 if d.fine else 6
+    n = 64 if d.close else 34 if d.near else 6
     u, v = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, n))
     ph = a.rnd.random() * 6
     q = np.sqrt((u * 1.0) ** 2 + (v * 1.0) ** 2) * (1 + .12 * np.sin(4 * np.arctan2(v, u) + ph))
     z = a.h * np.clip(1 - q, 0, 1) ** 1.7 + .5 * a.h * np.exp(-6 * np.minimum(u, v)) * np.clip(1 - np.maximum(u, v) * 1.05, 0, 1) ** .8
-    d.grid("heap_sand", a.w / 2 - u * a.w, a.d / 2 - v * a.d, np.where(z < .0015, -.004, z))
+    d.grid("heap_sand", a.w / 2 - u * a.w, a.d / 2 - v * a.d, np.where(z < .0015, -.004, z), floor=.0005)
 
 
 def blade(d: Draw, V, F, x, y, h, lean, t, w) -> None:
@@ -117,7 +117,7 @@ def _cloth(d: Draw, a) -> None:
     ph = [a.rnd.random() * 6.3 for _ in range(8)]
     X = u * .5 + .09 * np.sin(2.1 * v + ph[0]) + .05 * np.sin(5 * u + 3 * v + ph[1])
     Y = v * .5 + .09 * np.sin(2.4 * u + ph[2]) + .05 * np.sin(4 * v - 3 * u + ph[3])
-    f = np.abs(np.sin(2.6 * u + 1.9 * v + ph[4])) * .5 + np.abs(np.sin(-2.2 * u + 3.4 * v + ph[5])) * .35 + np.abs(np.sin(6 * u + 5 * v + ph[6])) * .15
+    f = (1 - np.abs(np.sin(2.6 * u + 1.9 * v + ph[4]))) ** 2 * .6 + (1 - np.abs(np.sin(-2.2 * u + 3.4 * v + ph[5]))) ** 2 * .4 + np.abs(np.sin(6 * u + 5 * v + ph[6])) * .15
     rim = np.clip(1.15 - np.maximum(np.abs(u), np.abs(v)), .12, 1)
     d.grid("tarp", X / np.abs(X).max() * a.w / 2, Y / np.abs(Y).max() * a.d / 2, .005 + a.h * f * rim)
 
@@ -185,7 +185,7 @@ THINGS = (
     Thing("puddle", "Puddle", _puddle, (1.8, 1.1), (.3, .2), (8.0, 5.0), colours=("grey",), forms=6, group="small", flat=True, words="water pool rain"),
     Thing("sand_corner", "Sand in a corner", _sand, (1.2, 1.0, .1), (.4, .3, .03), (4.0, 4.0, .5), at_wall="back", colours=("natural",), forms=3, group="small", words="drift dirt wind"),
     Thing("weeds", "Weeds in the joints", _weeds, (1.6, .25, .2), (.15, .12, .06), (5.0, .8, .6), {"grown": ("row", "tuft")}, on="any", colours=("green",), forms=6, group="small", words="grass plants"),
-    Thing("cloth", "Cloth on the ground", _cloth, (.6, .5, .07), (.25, .2, .03), (3.5, 3.0, .35), on="any", colours=("blue", "grey", "green", "white", "orange"), forms=5, group="small", words="rag tarpaulin sheet"),
+    Thing("cloth", "Cloth on the ground", _cloth, (.6, .5, .1), (.25, .2, .03), (3.5, 3.0, .35), on="any", colours=("blue", "grey", "green", "white", "orange"), forms=5, group="small", words="rag tarpaulin sheet"),
     Thing("strap", "Loose strap", _strap, (1.6, .7), (.8, .3), (4.0, 1.5), on="any", colours=("orange", "blue", "yellow", "green"), forms=5, group="small", words="ratchet webbing lashing"),
     Thing("litter", "Bits left lying", _litter, (1.6, 1.2), (.6, .5), (4.0, 3.0), on="any", colours=("grey", "blue", "yellow"), forms=6, group="small", flat=True, words="rubbish scrap offcuts"),
 )

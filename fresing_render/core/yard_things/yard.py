@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 
-from .base import Draw, Thing, bend, ring, smooth_line
+from .base import Draw, Thing, bend, dished, ring, smooth_line
 from .port import block, padeye, pipe, pockets, sleepers, trestle
 from .quay import cabinet, feet, socket, wheel
 
@@ -289,7 +289,7 @@ def _scaffold(d: Draw, a) -> None:
     if k == "tubes":
         r = .0242
         per = int((W - .18) / (2 * r))
-        rows = max(2, int((H - .25) / (1.74 * r)))
+        rows = min(18, max(2, int((H - .25) / (1.74 * r))))
         if d.far:
             return d.box("zinc", (L, W - .18, rows * 1.74 * r), (0, 0, .125))
         for row in range(rows):
@@ -418,7 +418,6 @@ def _gas_cage(d: Draw, a) -> None:
         d.panel("mesh", L - .1, H - .32, (0, y, .2 + (H - .3) / 2), (0, s, 0))
     for x, s in ((-L / 2 + .028, -1), (L / 2 - .028, 1)):
         d.panel("mesh", W - .1, H - .32, (x, 0, .2 + (H - .3) / 2), (s, 0, 0))
-    d.waves("zinc", L + .3, W + .4, (0, -W / 2 - .2, H), 0, pitch=.12, deep=.03) if False else None
     with d.put((0, 0, H), tip=4):
         d.box("zinc_sheet", (L + .3, W + .4, .025), (0, 0, 0), r=.004)
     n, m = int((L - .2) / .27), max(1, int((W - .2) / .27))
@@ -488,8 +487,6 @@ def _silo(d: Draw, a) -> None:
         for i in range(10):
             t = 2 * PI * i / 10
             d.rod("zinc", (.88 * R * math.cos(t), .88 * R * math.sin(t), H - .45), (.88 * R * math.cos(t), .88 * R * math.sin(t), H + .55), .018, 6)
-        with d.put((0, -R - .003, z0 + (H - z0) * .55)):
-            pass
 
 
 def _tank(d: Draw, a) -> None:
@@ -504,7 +501,7 @@ def _tank(d: Draw, a) -> None:
         r = min((W - .7) / 2, (H - .75) / 2)
         T, zc = L - 1.1, H - .35 - r
         with d.put((-T / 2, 0, zc), axis=(1, 0, 0)):
-            d.turned("paint", [(0, 0), (.5 * r, .02), (.85 * r, .12 * r), (r, .3 * r), (r, T - .3 * r), (.85 * r, T - .12 * r), (.5 * r, T - .02), (0, T)], n=40)
+            d.turned("paint", dished(r, T), n=40)
             if d.fine:
                 for z in np.linspace(.3 * r, T - .3 * r, 4):
                     d.turned("paint", [(r, z - .012), (r + .005, z), (r, z + .012)], n=40)
@@ -516,7 +513,7 @@ def _tank(d: Draw, a) -> None:
             d.tube("steel", bend([(-T * .42, 0, zc - r + .05), (-T * .42, 0, .3), (-T * .42, -W / 2 + .05, .3)], .1), .04, 10)
             d.drum("paint_red", .09, .02, (-T * .42, -W / 2 + .5, .4), n=18)
             d.rod("steel", (-T * .42, -W / 2 + .5, .3), (-T * .42, -W / 2 + .5, .42), .015)
-            d.text("ink", ("DIESEL", "HEATING OIL", "WASTE OIL")[a.form % 3], .3 * r, (0, -r - .004, zc))
+            d.text("ink", ("DIESEL", "HEATING OIL", "WASTE OIL")[a.form % 3], .3 * r, (0, -r - .001, zc), bow=r)
             with d.put((L * .32, -W / 2 + .35, 0)):
                 d.rod("zinc", (-.2, 0, .06), (-.2, .3, zc + r), .02)
                 d.rod("zinc", (.2, 0, .06), (.2, .3, zc + r), .02)
@@ -538,12 +535,12 @@ def _tank(d: Draw, a) -> None:
                 for z in np.arange(1.4, h - .2, 1.4):
                     d.turned("paint", [(r, z - .01), (r + .004, z), (r, z + .01)], (x, 0, 0), n=44)
                 for z in (.5, 1.0):
-                    d.tube("zinc", ring(r, 26, h + .05 + z), .018, 6, closed=True, tone=.5) if i == 0 else d.tube("zinc", [(x + p, q, w) for p, q, w in ring(r, 26, h + .05 + z)], .018, 6, closed=True)
+                    d.tube("zinc", [(x + p, q, w) for p, q, w in ring(r, 26, h + .05 + z)], .018, 6, closed=True)
                 for k in range(12):
                     t = 2 * PI * k / 12
                     d.rod("zinc", (x + r * math.cos(t), r * math.sin(t), h), (x + r * math.cos(t), r * math.sin(t), h + 1.05), .018, 6)
                 d.tube("steel", bend([(x + .3, -r + .05, .6), (x + .3, -W / 2 + .4, .6), (x + .3, -W / 2 + .4, b + .25), (x + .3, -W / 2 - .15, b + .25)], .12), .055, 12)
-                d.text("ink", f"T{a.form * 2 + i + 1}", .3 * r, (x, -r - .004, h * .62))
+                d.text("ink", f"T{a.form * 2 + i + 1}", .3 * r, (x, -r - .001, h * .62), bow=-r)
             with d.put((x - r * .3, -r * .96 - .1, 0)):
                 ladder_cage(d, 0, .1, h + .95)
 
@@ -779,10 +776,11 @@ def _waste_skip(d: Draw, a) -> None:
             for x in (-L * .24, L * .24):
                 t = (H * .62 - .06) / (H - .06)
                 y = s * (W / 2 - .08 + .08 * t)
+                x = .72 * x
                 d.rod("steel", (x, y, H * .62), (x, y + s * .13, H * .62), .045, 12)
                 d.drum("steel", .07, .02, (x, y + s * .13, H * .62), (0, s, 0), n=14)
                 if d.fine:
-                    d.bar(look, "RHS", (.09, .05), (x * 1.45, s * (W / 2 - .07), .08), (x * 1.45, s * (W / 2 + .0), H - .05))
+                    d.bar(look, "RHS", (.09, .05), (x * 1.5, s * (W / 2 - .07), .08), (x * 1.5, s * (W / 2 + .0), H - .05))
         fill, hi = (L - 2 * e * .5, W - .25), H
         if d.fine:
             d.text("ink_white", f"{a.form + 5} M3", .22, (0, -W / 2 - .001 + .035, H * .45), (0, -1, -.05))
@@ -807,8 +805,8 @@ def _waste_skip(d: Draw, a) -> None:
         d.tube("steel", [(-L / 2 - .02, -.2, 1.15), (-L / 2 - .14, 0, 1.2), (-L / 2 - .02, .2, 1.15)], .035, 10)
         fill, hi = (L - .1, W - .2), H
         if d.fine:
-            d.text("ink_white", f"{20 + 5 * (a.form % 4)} M3", .4, (L * .1, -W / 2 + .053, H * .55)) if False else None
-            d.box("sign_white", (.5, .004, .3), (L * .31, -W / 2 - .001, H * .5), r=0) if False else None
+            d.box("sign_white", (.7, .004, .34), (L * .31, -W / 2 - .003, H * .5), r=0)
+            d.text("ink", f"{20 + 5 * (a.form % 4)} M3", .16, (L * .31, -W / 2 - .0055, H * .5 + .17))
         if k == "lid":
             n = max(2, round(L / 1.5))
             for i in range(n):
@@ -1022,7 +1020,6 @@ def _picnic(d: Draw, a) -> None:
             d.box("wood", (L, .135, .042), (0, s * (.63 + .145 * j), .42), r=.006)
     for x in (-L * .36, L * .36):
         for s in (-1, 1):
-            d.bar("wood", "FLAT", (.095, .045), (x, s * .3, .72), (x, s * .62, 0), up=(0, 0, 1)) if False else None
             with d.put((x + .025 * s, 0, 0)):
                 d.add("wood", [(q, s * p, z) for q in (-.022, .022) for p, z in ((.22, .72), (.32, .72), (.66, 0), (.56, 0))],
                       [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]] if s < 0 else [[3, 2, 1, 0], [4, 5, 6, 7], [1, 5, 4, 0], [2, 6, 5, 1], [3, 7, 6, 2], [0, 4, 7, 3]], soft=False, grain=2)
@@ -1050,7 +1047,6 @@ def _loading_ramp(d: Draw, a) -> None:
             d.box("paint", (.1, .1, .12), (x, y, 0), r=0)
         with d.put((x1 - 1.0, y - (.24 if s > 0 else .02), .27), axis=(0, 1, 0)):
             wheel(d, .27, .24)
-    from .base import turn_y
     ang = math.degrees(math.atan2(H - .06, run))
     with d.put((x0, 0, .02), roll=-ang):
         ln = math.hypot(run, H - .06)
@@ -1062,7 +1058,6 @@ def _loading_ramp(d: Draw, a) -> None:
         d.box("paint", (.06, W - .16, .1), (x, 0, H - .11), r=.002)
     d.add("tread", [(x2 - .36, -W / 2 + .1, H + .005), (x2, -W / 2 + .2, H - .06), (x2, W / 2 - .2, H - .06), (x2 - .36, W / 2 - .1, H + .005)], [[0, 1, 2, 3], [3, 2, 1, 0]], soft=False)
     d.add("tread", [(x0 + .02, -W / 2 + .06, .125), (x0 - .0, -W / 2 + .06, .0), (x0, W / 2 - .06, .0), (x0 + .02, W / 2 - .06, .125)], [[0, 1, 2, 3], [3, 2, 1, 0]], soft=False)
-    del turn_y
 
 
 def _jersey(d: Draw, a) -> None:
@@ -1074,10 +1069,9 @@ def _jersey(d: Draw, a) -> None:
         look = ("sign_red" if i % 2 else "sign_white") if plast else "concrete"
         with d.put(((i - (n - 1) / 2) * (L + .03) - L / 2, a.rnd.uniform(-.02, .02), 0), turn=a.rnd.uniform(-.6, .6)):
             with d.put(axis=(1, 0, 0), turn=0):
-                out = [(x, y) for y, x in h] if False else h
                 M = np.array(((0, 0, 1.0), (1, 0, 0), (0, 1, 0)))
-                k = len(out)
-                Q = np.array(out)
+                k = len(h)
+                Q = np.array(h)
                 V = np.concatenate([np.c_[Q, np.full(k, .01)], np.c_[Q, np.full(k, L)]]) @ M.T
             j = np.arange(k)
             F = [list(f) for f in np.stack([j, (j + 1) % k, k + (j + 1) % k, k + j], -1)]
