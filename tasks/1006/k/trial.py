@@ -84,63 +84,51 @@ def run(folder, stop, count, mode, change=None):
             engine.append(clock()-t)
 
     _cycles.render = measured
-    stem = folder / f"{stop}-{count}-{mode}"
-    t = clock()
-    swap = count >= 25000 and mode in ("blocks", "swap")
-    if mode in ("blocks", "again_blocks", "swap"):
-        removed = combine(col, parts, swap=swap)
-        if swap:
-            col = scene.collection.children["1006k blocks"]
-        assert removed == count, removed
-        assert len(col.objects) == count//100
-        bpy.context.view_layer.update()
-    elif mode in ("nodes", "collection"):
-        from alternatives import as_collection, as_nodes
-        if mode == "nodes":
-            as_nodes(col, parts)
-        else:
-            as_collection(scene, col)
-        bpy.context.view_layer.update()
-        instances = sum(1 for item in bpy.context.evaluated_depsgraph_get().object_instances
-                        if item.is_instance and item.object.name.startswith(("Grid", "Box source")))
-        assert instances == count, instances
-    else:
-        assert mode in ("plain", "again_plain")
-    prep = clock() - t
-    print("prep", prep, flush=True)
-    times = []
-    frames = range(14, 20)
-    if count == 100:
-        frames = [1 + round((setup["frames"] - 1) * k / 5) for k in range(6)]
-    for frame in frames:
+    try:
+        stem = folder / f"{stop}-{count}-{mode}"
         t = clock()
-        queue._render_frame(scene, setup, frame, f"{stem}-{frame}.png")
-        times.append(clock()-t)
-    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
-    assert len(engine) == 6 and len(times) == 6
-    assert hashlib.sha256(path.read_bytes()).digest() == digest
-    result = dict(swap=swap, frames=list(frames), stop=stop, n=count, mode=mode, prep=prep, times=times, engine=engine, rss=rss)
-    print(result, flush=True)
-    stem.with_suffix(".json").write_text(json.dumps(result))
-    _cycles.render = original
+        swap = count >= 25000 and mode in ("blocks", "swap", "again_blocks")
+        if mode in ("blocks", "again_blocks", "swap"):
+            removed = combine(col, parts, swap=swap)
+            if swap:
+                col = scene.collection.children["1006k blocks"]
+            assert removed == count, removed
+            assert len(col.objects) == count//100
+            bpy.context.view_layer.update()
+        elif mode in ("nodes", "collection"):
+            from alternatives import as_collection, as_nodes
+            if mode == "nodes":
+                as_nodes(col, parts)
+            else:
+                as_collection(scene, col)
+            bpy.context.view_layer.update()
+            instances = sum(1 for item in bpy.context.evaluated_depsgraph_get().object_instances
+                            if item.is_instance and item.object.name.startswith(("Grid", "Box source")))
+            assert instances == count, instances
+        else:
+            assert mode in ("plain", "again_plain")
+        prep = clock() - t
+        print("prep", prep, flush=True)
+        times = []
+        frames = range(14, 20)
+        if count == 100:
+            frames = [1 + round((setup["frames"] - 1) * k / 5) for k in range(6)]
+        for frame in frames:
+            t = clock()
+            queue._render_frame(scene, setup, frame, f"{stem}-{frame}.png")
+            times.append(clock()-t)
+        rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+        assert len(engine) == 6 and len(times) == 6
+        assert hashlib.sha256(path.read_bytes()).digest() == digest
+        result = dict(swap=swap, frames=list(frames), stop=stop, n=count, mode=mode, prep=prep, times=times, engine=engine, rss=rss)
+        print(result, flush=True)
+        stem.with_suffix(".json").write_text(json.dumps(result))
+    finally:
+        _cycles.render = original
 
 
 if __name__ == "__main__":
     folder = Path(sys.argv[1]).resolve()
-    if len(sys.argv) == 5:
-        import fcntl
-        key = ("blocks" if sys.argv[4] == "swap" else sys.argv[4]) if sys.argv[3] == "100000" else "-".join(sys.argv[2:])
-        # Schedule the last two controls in the second memory slot once the
-        # 100k blocks finish. At most two 100k Blender scenes in memory.
-        if key == "plain" and sys.argv[2] in ("weather_step", "productvideo"):
-            key = "blocks"
-        lock = (folder / (key + ".lock")).open("a")
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        stem = "-".join(sys.argv[2:])
-        if (folder / (stem + ".json")).exists():
-            sys.exit(0)
-        if stem.endswith("-100000-blocks") and (folder / (stem[:-6] + "swap.json")).exists():
-            sys.exit(0)
     start()
     if len(sys.argv) == 2:
         build(folder)

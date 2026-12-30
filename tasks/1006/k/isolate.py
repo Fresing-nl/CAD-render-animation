@@ -21,7 +21,8 @@ def check(folder, mode, stop="soil", count=2000, frames=range(14, 20)):
     col, parts = grid(sc, count)
     if mode.startswith("blocks"):
         swapped = count >= 25000
-        assert combine(col, parts, swap=swapped) == count
+        removed = combine(col, parts, swap=swapped)
+        assert removed == count
         if swapped:
             col = sc.collection.children["1006k blocks"]
     if mode == "reverse":

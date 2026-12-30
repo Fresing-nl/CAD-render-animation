@@ -88,3 +88,21 @@ def test_whole_collection_only():
     bpy.context.view_layer.update()
     assert len(scene.objects) == 2 and len(col.objects) == 200
     assert world_faces(scene.objects) == before
+
+
+def test_stale_list_and_unsupported_transforms():
+    scene = bpy.context.scene
+    col, parts = grid(scene, 100)
+    other, outside = grid(scene, 1)
+    with pytest.raises(ValueError):
+        combine(col, parts + outside)
+    with pytest.raises(ValueError):
+        combine(col, parts + parts)
+    parts[0].rotation_euler.z = .1
+    parts[1].scale.x = -1
+    parts[2].delta_location.y = 5
+    bpy.context.view_layer.update()
+    assert not any(eligible(ob) for ob in parts[:3])
+    with pytest.raises(ValueError):
+        combine(col, parts, swap=True)
+    assert len(scene.objects) == 101

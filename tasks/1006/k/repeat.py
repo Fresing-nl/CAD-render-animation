@@ -42,12 +42,15 @@ def verify(folder):
             for mode in ("plain", "blocks"):
                 assert len(json.loads((folder / "five-results" / f"{n}-{rep}-{mode}.json").read_text())) == 4
     print(len(pairs), "complete pairs,", sum(sum(p["changed_pixels"]) for p in pairs), "changed points")
-    print("A nonzero count means exact picture parity FAILED.")
+    if any(max(p["max_delta"]) for p in pairs):
+        print("Exact picture parity FAILED.")
+        if "--require-exact" in sys.argv:
+            raise SystemExit(1)
 
 
 if __name__ == "__main__":
     folder = Path(sys.argv[1]).resolve()
-    if sys.argv[2:] == ["--verify"]:
+    if sys.argv[2:] in (["--verify"], ["--verify", "--require-exact"]):
         verify(folder)
     else:
         folder.mkdir(parents=True, exist_ok=False)
