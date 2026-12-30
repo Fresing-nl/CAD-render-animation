@@ -72,9 +72,17 @@ checks of its own. It found nine faults that all my tests had passed, now mended
 screw longer than its hole (9 of 12 with a washer); a tapped screw coming out below; one union that ran for ever; what a joint carries
 not tried against what it stands on; an arm with its tongue thrown away as a crumb; a false reason at a gap of 0.1; missing stops and a
 single limit unsaid; open edges in two files. Its machines are a test now (`tests/test_print_random.py`, 23 tests) and a tool
-(`tasks/1010/random_joints.py`). After the mends its program was played again by me, not by the tester: RANDOM_RESULT
+(`tasks/1010/random_joints.py`). After the mends its program was played again by me, not by the tester: 263 fresh and old machines while mending, then 48 on the
+last code (87 joints, 47 made): one collision of 0.23 mm³ was not named, mended after it; nothing else, no machine over 126 s.
 
-TIMES_TABLE
+**Times** (work of the preview or Make before the files are written, one at a time on the idle 4-core machine; writing 1–5 s more):
+
+| | 1 : 60 before → now | 1 : 75 | 1 : 90 |
+| --- | --- | --- | --- |
+| slide | 0.7 → 0.8 s | 0.6 → 0.7 | 0.4 → 0.5 |
+| wheels | 0.5 → 1.7 | 0.5 → 1.8 | 0.3 → 3.5 (tries a scale for the idler) |
+| tilts | 15.1 → 18.2 | 12.2 → 16.5 | 20.2 → 18.9 |
+| upper | 16.9 → 13.3 | 15.8 → 13.6 | 12.1 → 13.8 |
 
 **Also changed:** the 0.2 mm nozzle starts at a gap of 0.2 instead of 0.15 (at 0.15 every joint was amber); the bore round a bought pin
 is at least 0.17 mm wide each side, so it does not bind when 0.15 is lost.

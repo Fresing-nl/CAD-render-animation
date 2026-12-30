@@ -498,7 +498,7 @@ def bumps(made: list, bodies: dict, most: float = 0.2) -> list:
         q_lo, q_hi = (-math.pi, math.pi) if q.lo is None or q.hi is None else (q.lo, q.hi)
         own0 = {c: (light[c] ^ light[r]).volume() for c, r in own if c in light and r in light}
         own += far
-        steps = int(min(37, max(9, math.ceil((q_hi - q_lo) / math.radians(12)) + 1))) if q.kind == "TURN" else 9
+        steps = int(min(73, max(9, math.ceil((q_hi - q_lo) / math.radians(5)) + 1))) if q.kind == "TURN" else 9
         for v in np.linspace(q_lo, q_hi, steps):
             at = places(made, {q.name: float(v)})
             hit = 0.0
