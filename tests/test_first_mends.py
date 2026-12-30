@@ -70,3 +70,17 @@ def test_a_named_crop_is_a_map_fact_even_if_the_ground_mix_is_approximate(crop):
     mixed = make(m, side=100)
     guesses = [f for f in mixed.facts if f.what == "ground" and f.source == "guess"]
     assert len(guesses) == 1 and guesses[0].words.startswith("1 field ")
+
+
+@pytest.mark.parametrize("step", terrain.STEPS)
+@pytest.mark.parametrize("offset", [0.0, 0.5])
+def test_path_centre_keeps_its_surface_between_grid_lines(step, offset):
+    m = maps.Map(1020)
+    x = offset * step
+    m.street([(x, -65), (x, 65)], "path", surface="sand")
+    t = make(m, step=step).terrain
+    sand = t.shares[next(i for i, s in enumerate(t.slots) if s.kind == "sand")]
+    assert t._bilinear(sand, x, 0) > 0.99
+    edge = t._bilinear(sand, x + max(0.6, step), 0)
+    assert 0 < edge < 1
+    assert t._bilinear(sand, x + 4 * step + 1, 0) == 0

@@ -1005,9 +1005,16 @@ class _Maker:
     def paint(self) -> None:
         g, t = self.g, self.t
         self.code[self.quay] = self.code_of("quay", {"concrete": 1.0})
-        for slot, wide, A, B in self._strip_groups():
-            d = P.near(g, A, B, max(wide / 2, 0.6 * t.step))
+        tread = None
+        for rail, slot, wide, A, B in self._strip_groups():
+            # Even a diagonal path between grid points needs the nearest vertices on its own surface.
+            half = max(wide / 2, (0.6 if rail else 0.71) * t.step)
+            d = P.near(g, A, B, half)
             self.code[np.isfinite(d)] = self.code_of(("strip", slot), {slot: 1.0})
+            if not rail:
+                if tread is None:
+                    tread = np.zeros(g.shape, bool)
+                tread |= d <= max(0.71 * t.step, half - 0.5 * t.step)
         if len(self.w.bodies):
             sandy = np.array([b.what in ("sea", "lake", "lagoon", "tidal_channel") for b in self.w.bodies])
             wet = self.w.own > 0
@@ -1025,6 +1032,8 @@ class _Maker:
                 t.paint[k] = 0.0
                 continue
             t.paint[k] = P.blur(v[self.code], 1, 1)
+            if tread is not None:
+                t.paint[k, tread] = v[self.code[tread]]
             total += t.paint[k]
         t.paint /= np.maximum(total, 1e-6)
 
@@ -1034,8 +1043,8 @@ class _Maker:
             e = groups.setdefault((rail, slot, round(wide, 1)), [[], []])
             e[0].append(q[:-1])
             e[1].append(q[1:])
-        for (_rail, slot, wide), (A, B) in sorted(groups.items()):
-            yield slot, wide, np.vstack(A), np.vstack(B)
+        for (rail, slot, wide), (A, B) in sorted(groups.items()):
+            yield rail, slot, wide, np.vstack(A), np.vstack(B)
 
     def plants(self) -> None:
         t, g, sc = self.t, self.g, self.place.scatter
