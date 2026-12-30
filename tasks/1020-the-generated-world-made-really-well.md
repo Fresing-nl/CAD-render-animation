@@ -14,7 +14,7 @@
 | **e** | The ground: edges between grounds, wear where people and cars go, wet and dry | Opus · High | j on `main`, 1018b on `main`; brief below |
 | **f** | Put together and measured: 1, 4 and 25 km², eye height to horizon | Opus · High | a – d, 0863d, f, 0820c, 1015a on `main`; brief later (lead) |
 | **g** | The far land: which techniques make it look real, tried and shown (findings and pictures) | GPT-6.3 Astra · High | **now**, from 0863d's branch |
-| **h** | The far land, round 2: built from g | Opus · High | g, his pick, 0863d on `main` |
+| **h** | The far land, round 2: built from g (brief below) | Opus · High | his pick, 0863d on `main` |
 | **i** | The seams: a bridge and its road and ground, a quay and its bank, the square and the far land | Opus · High | 0863d, 1015a on `main` |
 | **j** | The first three mends of p's list, and two wrong notes | GPT-6.3 Astra · High | **now**, from 0863d's branch |
 
@@ -84,7 +84,14 @@ End with "READY FOR THE LEAD: 1020g".
 
 # 1020h – The far land, round 2
 
-Briefed by the lead from g and the owner's pick.
+**Who:** worker · **Model:** Opus · effort High · **Starts:** 0863d on `main` and his pick of A, B or C (`tasks/1020/REF-far.md`; the lead advises B) · **Branch:** `task/1020h-far-land-2` · **Area:** `core/place_far.py`, new `core/place_far_town.py`, `core/place_far_marks.py`, `blender/outdoor_looks.py`, tests, page
+Read `tasks/1020/REF-far.md` ("Brief for h", the twenty objects, the four ways over the edge) and `tasks/layout/0863d.md`.
+1. **One list of what crosses the edge,** made first and shared with **i** (`tasks/1020/EDGE-API.md`, early on `main`): roads, tracks, water, rows of trees, field lines, each with its lasting name, middle line, width, height, surface, where its marks stand, and where it ends in truth. i makes the joint, h what goes on behind it. Corridors are kept free before anything is planted or built.
+2. **The district can be read by its horizon:** what the land is used for decides what stands there, not one number of houses for all (port and polder both stop at 2,600 houses today). Real footprints where the map has them; else roofs by street, "guess". Then the objects of the reading in its order: halls, tanks, ships, cranes, church towers, turbines; masts and pylons with wires.
+3. **Woods:** crowns on edges and in gaps, a closed roof of leaves inside. No cards that turn with the camera (the reading measured two ghosts).
+4. **Light and distance:** colour by month, wetness and height as in the square; haze by height only where it helps. Water keeps its mirror.
+5. **Limits:** 150,000 triangles, 3 MB of heights, at most 5 % more turning time (Heavy); the seam, a known road and what the user moved are never what is cut. Everything stays the same from every side and through a flight.
+6. **Page for his OK:** the two views of the reading and its three worst, before and beside after; a slow flight over the edge both ways. One `[full run]`, queue.
 
 # 1020i – The seams
 
