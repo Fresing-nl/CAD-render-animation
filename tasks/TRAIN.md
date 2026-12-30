@@ -9,9 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0979 · task/0979-vehicle-faults · 57405cd781353c39231163cec3e8f87d15525096 · run 52667261755 · queued 30 Dec 12:25
-task 1000e · task/1000e-transporter-second-lot · 3efe7920aebfc2bc13178411daa164c172a01244 · run 52661655560 · queued 30 Dec 12:25
-task 1000f · task/1000f-axes-tool-first · 9ab0192e61888a8fffdfe530adb12b66f134bcd2 · run 52666797539 · queued 30 Dec 12:26
 task 0986 · task/0986-vehicles-keep-links · defa1c788c70e58ccaa07a2de77228983b1e9948 · run 52666708140 · queued 30 Dec 12:33
 task 0958 · task/0958-body-lamps-and-hatches · 0a99d7d69e9321034aa36ca492716b9ec36e7d6c · run 52666529206 · queued 30 Dec 12:34
 task 1013b · task/1013b-round-tanks · 873bf1de2a4f87a5d2769619a393d842ccf3a8d2 · run 52679321060 · queued 30 Dec 12:35
@@ -30,7 +27,10 @@ task 1016a · task/1016a-lorries-on-bridges · d9c835f95834b1e33ec96d175cc5c1dbb
 
 ## On the train
 
-next train: at most 3 tasks (a red train named no task)
+train 0.2.738 · train/0.2.738 · 3af4c226b52b17a5ffa6b95ef314c089da2825a7 · tasks 0979, 1000e, 1000f · started 30 Dec 16:25
+task 0979 · task/0979-vehicle-faults · 57405cd781353c39231163cec3e8f87d15525096 · run 52667261755 · queued 30 Dec 12:25
+task 1000e · task/1000e-transporter-second-lot · 3efe7920aebfc2bc13178411daa164c172a01244 · run 52661655560 · queued 30 Dec 12:25
+task 1000f · task/1000f-axes-tool-first · 9ab0192e61888a8fffdfe530adb12b66f134bcd2 · run 52666797539 · queued 30 Dec 12:26
 
 ## Left the train
 
