@@ -159,7 +159,7 @@ diesel or battery shunter · two-way loco for a yard · an old one. **c2 waits u
 - **Open:** roof nearly empty (no cable from the pantograph), sides cleaner than real ones, simple people, the plain automatic coupler (0905b's), wide buffers (0905c1). Metro and tram: 0905d2.
 - **Runs:** one `[full run]`, 52604612232, started 29 Dec 20:14 UTC, done 21:41 UTC: **green at the first try**, 178 jobs passed, 8 skipped, no job run again. **Model · effort:** as in the row; right for the noses and sides, more than the lists and pictures needed.
 
-### Report 0905d2 (29 Dec 2026) – metro and trams; waits for his OK
+### Report 0905d2 (29 Dec 2026) – metro and trams, round 1
 
 - **Built:** metro (end and middle car), metro for a round tunnel, low-floor tram (end, hanging and short body), old tram. Two bodies, four fronts, four bogies, a coupling with its contacts beside it, tram bellows, seats, people, light
   inside, a lit sign, indicators, mirrors or cameras. What can be chosen: 20 rows on the page. [Page](https://claude.ai/artifact/WfRBpxVHd5MVsHW69MuNP5), its source in `tasks/0905_page/d2/`.
