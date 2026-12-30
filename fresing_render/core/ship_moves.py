@@ -139,6 +139,7 @@ class Water:
 
 
 HEAD = .45                          # m of water that stands on the deck at the most when it comes up: a film shows in seconds what takes hours
+SCUPPERS = .018                     # m/s of it that her scuppers and freeing ports take: without them the last of it would stand there for minutes
 
 
 def water(deck: float, S, free, fps: float) -> Water:
@@ -155,7 +156,7 @@ def water(deck: float, S, free, fps: float) -> Water:
         elif mid[i] < 0:
             now = max(now - .35 / fps * max(now, .02) ** 1.5 * 3, 0.0)
         else:
-            now = max(now - .35 / fps * now ** 1.5, 0.0) if now > .006 else 0.0
+            now = max(now - (.35 * now ** 1.5 + SCUPPERS) / fps, 0.0) if now > .006 else 0.0
         h[i], runs[i] = now, 1.7 * now ** 1.5
     dip = np.maximum(-S[:, 2, 3], 0.0)                                  # the still water, on the ship
     wet = np.maximum.accumulate(dip)
