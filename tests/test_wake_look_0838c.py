@@ -13,7 +13,6 @@ from fresing_render.blender import surroundings as S  # noqa: E402
 from fresing_render.blender import wake  # noqa: E402
 from fresing_render.core import sea as sea_core  # noqa: E402
 from fresing_render.core import sea_types  # noqa: E402
-from fresing_render.core import wake as W  # noqa: E402
 
 PX = 160
 
@@ -97,7 +96,8 @@ def test_a_project_with_the_old_foam_gets_the_new_one():
 
 
 def test_the_lines_beside_the_wake_are_loose_patches(tmp_path):
-    """Along a line as strong as behind a ship at 10 knots: white here, none there – the old stripe was grey all along."""
+    """Along a band of white as torn as some lengths behind a boat: white here, none there – the first look was a stripe,
+    grey all along. (Since 0838d the white is ``wake.Grain``'s, for every band and line.)"""
     mat = bpy.data.materials.new("arms")
     mat.use_nodes = True
     nt = mat.node_tree
@@ -105,18 +105,21 @@ def test_the_lines_beside_the_wake_are_loose_patches(tmp_path):
     b = S._NB(nt)
     at = b.new("ShaderNodeSeparateXYZ")
     nt.links.new(b.new("ShaderNodeTexCoord").outputs["Object"], at.inputs[0])
-    d = b.math("SUBTRACT", at.outputs[1], 30.0)
-    line = b.math("MULTIPLY", b.ramp(b.math("ABSOLUTE", d), 0.0, 3.0, 1.0, 0.0, smooth=True), 0.9 * W.ARM_FOAM)
-    white = wake.arm_patches(b, {"s": at.outputs[0], "d": d, "arms": line}, 0.0)
+    d = b.math("SUBTRACT", at.outputs[1], 10.0)
+    line = b.math("MULTIPLY", b.ramp(b.math("ABSOLUTE", d), 1.0, 3.0, 1.0, 0.0, smooth=True), 0.45)
+    white = wake.Grain(b, b.comb(at.outputs[0], at.outputs[1], 0.0), 1.4, 0.0).white(line)
     out, mix = b.new("ShaderNodeOutputMaterial"), b.new("ShaderNodeMixShader")
     b.put(mix.inputs[0], white)
     nt.links.new(b.new("ShaderNodeBsdfTransparent").outputs[0], mix.inputs[1])
     nt.links.new(b.new("ShaderNodeBsdfDiffuse").outputs[0], mix.inputs[2])
     nt.links.new(mix.outputs[0], out.inputs["Surface"])
-    a = _picture(mat, lambda x, y: {}, 60.0, tmp_path, "arms")
-    along = a[PX // 2 - 3: PX // 2 + 3].mean(axis=0)                              # the middle 2 m of the line
-    assert along.max() > 0.6 and along.min() < 0.05, (along.max(), along.min())
-    assert 0.15 < float(np.mean(along > 0.35)) < 0.85
+    a = _picture(mat, lambda x, y: {}, 20.0, tmp_path, "arms")
+    mid = a[PX // 2 - 8: PX // 2 + 8]                                             # the middle 2 m of the line
+    along = mid.mean(axis=0)
+    print("line", np.mean(mid > 0.35), np.mean(mid < 0.1), along.std() / along.mean())
+    # white and clear water side by side, thick here and thin there: a stripe has no clear water and no change along it
+    assert np.mean(mid > 0.35) > 0.12 and np.mean(mid < 0.1) > 0.3
+    assert along.std() > 0.4 * along.mean() and along.min() < 0.05
     assert a[: PX // 3].max() < 0.02                                              # nothing beside it
 
 

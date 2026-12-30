@@ -48,7 +48,7 @@ OUTPUTS = ("White", "Turquoise", "Calm", "Slope X", "Slope Y")        # (her wav
 # --- the look (study 0597; by eye)
 LACE = (0.22, 6.0, 0.65, 0.12)       # the white caps' own lace: noise scale 1/m, detail, roughness, how fast it changes
 LACE_FROM = (0.36, 0.64)
-# task 0838c: the two foam lines beside her as loose patches, never a stripe: patches so long and wide (m), how fast they
+# task 0838c, the 3D page only (here the white is ``Grain``'s): the two foam lines beside her as loose patches, never a stripe: patches so long and wide (m), how fast they
 # change, white where the noise is above a level that falls from … to … as the line grows, how sharp, how white
 ARM_LACE = {"cell": (7.0, 2.2), "speed": 0.12, "level": (0.68, 0.45), "edge": (0.03, 0.09), "white": 0.75}
 # task 0838d, round 2: the white of the wake is grain that lies on the water. Its cells: x the vessel's half beam (never less

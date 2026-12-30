@@ -187,7 +187,7 @@ var FRWake = (function () {
     '  float lace = 0.5 * wkNoise(q * 0.017 + vec2(0.003, 0.002) * uTime, ax * 0.017, ay * 0.017) +',
     '               0.5 * wkNoise(q * 0.057 - vec2(0.003, 0.005) * uTime, ax * 0.057, ay * 0.057);',
     '  wkWhite = clamp(f.x / 0.8, 0.0, 1.0) * clamp((lace - late - K_LACE_FROM.x) / (K_LACE_FROM.y - K_LACE_FROM.x), 0.0, 1.0);',
-    // the foam lines beside her as loose patches along them (blender/wake.py arm_patches)
+    // the foam lines beside her as loose patches along them (task 0838c's look: blender/wake.py ARM_LACE)
     '  if (f.w > 0.0) {',
     '    vec2 ac = vec2(0.014, 0.045), tx = vec2(dot(ax, p.c), dot(ax, vec2(-p.c.y, p.c.x))) * ac, ty = vec2(dot(ay, p.c), dot(ay, vec2(-p.c.y, p.c.x))) * ac;',
     '    float lines = 0.6 * wkNoise(vec2(p.s, p.d) * ac, tx, ty) + 0.4 * wkNoise(vec2(p.s, p.d) * ac * 3.1, tx * 3.1, ty * 3.1);',
