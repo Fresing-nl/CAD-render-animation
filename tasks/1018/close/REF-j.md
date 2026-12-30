@@ -1,5 +1,7 @@
 **Shared close handoff for 1018j–n** · `git cherry-pick a381a0f33` after fetching `origin/task/1018j-windows-doors`. See DRAW-API §3a.
 
+**For 1018m** · The requested close-only call to `life.at_opening` is in `4bd5dfcaa`, on top of the shared change.
+
 # 1018j · The view through a window
 
 From across the pavement the first difference between neighbours in one row is how much light the curtains let through. Come closer and the reflections move over the things on the sill. At arm's length the black line around a pane breaks at a joint, and the little shadows under handles, rails and beads matter.
