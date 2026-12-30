@@ -129,6 +129,7 @@ class Floor:
 class Body(Module):
     """What stands on the frame. ``length``: least, most, step, usual – None = none (a fifth wheel). x = 0 its front wall, z = 0 the frame."""
     length: Optional[tuple] = (3.0, 9.6, .05, 6.2)
+    wants: Callable = None              # wants(its own choices, a dict) -> the length it likes to have with them, while none was chosen (three cars: a longer box)
     high: Callable = lambda v: 1.0      # above the frame
     width: Callable = lambda v: 2.55
     over_tyres: Optional[float] = None  # metres its low side parts are above the frame, where that is so little that a lifted axle's wheels may touch them
@@ -152,6 +153,7 @@ class Body(Module):
     walls: Optional[Callable] = None    # walls(v, layout) -> {id: ``body_places.Wall``}: where doors, windows … can be set (its choice ``places``)
     stands: Callable = lambda v: []     # what stands on them when ``places`` is not said: from its short choices
     short: tuple = ()                   # those short choices ("side_door"): they hold only while ``places`` is not said
+    fitted: bool = False                # ``stands`` is what it has: drawn from its places too while ``places`` is not said (box and reefer draw their quick doors themselves)
     says: Callable = lambda v: {}       # what its own automatic numbers come to: {"partition_at": 2.4}
     role = "body"
 

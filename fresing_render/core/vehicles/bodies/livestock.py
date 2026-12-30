@@ -1,13 +1,19 @@
-"""Livestock body: one to three decks, long openings for air, a ramp at the rear with its side gates (task 0883g). Without animals."""
+"""Livestock body: one to three decks, long openings for air, a ramp at the rear with its side gates (task 0883g). Its gates, flaps before the openings, the
+ramp's length, a closed front part with a door or a window (0893b). Without animals."""
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import numpy as np
 
+from .. import body_places as P
+
 from ..kit import rect
 from ..truck_frame import Body, Field, Number, Option
+from . import _places as S
 from ._closed import FLOOR, SUB, W, Closed, base, bearing, front, height, rear_frame, roof, tape
+from ._inside import MORE
 
 USUAL = 2.70
 LAMPS = {"rear": ("lamps", "underrun"), "left": ("side_guard",), "right": ("side_guard",)}
@@ -23,18 +29,27 @@ def decks(v):
 
 def make(v):
     b = Closed(v, high(v))
-    n, down = decks(v), v.open in ("rear", "all")
+    n, down, things = decks(v), v.open in ("rear", "all"), S.Things(b, v)
     base(b, floor="alu")
     front(b)
+    S.cut_front(b, things)
     roof(b)
+    S.cut_roof(b, things)
     z0, z1 = FLOOR + .03, b.top - .135
     levels = [FLOOR + (z1 - FLOOR) * k / n for k in range(n)]
     a, e, h = .075, b.L - .105, b.h
-    posts = np.linspace(a, e, max(3, round(b.L / (1.05 if v.look == "planks" else 1.30))) + 1)
+    if v.closed_front:
+        a = closed_part(b, v, things, a, z1)
+    posts = np.linspace(a, e, max(3, round((b.L - (v.closed_front or 0)) / (1.05 if v.look == "planks" else 1.30))) + 1)
     for k, z in enumerate(levels):
         up = (levels + [z1])[k + 1]
         tall = up - z
         lo, hi = z + tall * .50, up - .10                                    # the open band of this deck
+        shut = v.air == "shut" or v.air == "lower" and k == 0 or v.air == "upper" and k == n - 1
+        if shut and b.near:                                                  # flaps slid over the openings from inside, a grip in each bay
+            for p, q in zip(posts, posts[1:]):
+                b.box("AIR FLAP", "alu", (p + .036, q - .036), (h - .052, h - .0445), (lo - .02, hi + .02), .002, both=True)
+                b.box("FLAP GRIP", "black", ((p + q) / 2 - .06, (p + q) / 2 + .06), (h - .046, h - .030), (lo + .03 * (hi - lo), lo + .03 * (hi - lo) + .022), .004, both=True) if v.look == "windows" else None
         if v.look == "planks" and not b.near:
             for c, d in ((z, lo), (lo + (hi - lo) * .3, lo + (hi - lo) * .7)):
                 b.box("SIDE PLANK", "body", (a, e), (h - .046, h - .010), (c, d), 0, both=True, seg=0)
@@ -63,21 +78,37 @@ def make(v):
             b.box("SIDE POST", "alu", (d - .032, d + .032), (h - .012, h + .001), (.212, z1), .005, both=True)
             b.rivets([(d + s, h + .001, z) for z in np.arange(.30, z1 - .05, .15) for s in (-.02, .02)], .005)
     if b.near:                                                               # gates inside, seen through the openings
-        for d in np.linspace(a, e, max(2, round(b.L / 2.4)) + 1)[1:-1]:
+        for d in np.linspace(a, e, (max(2, round(b.L / 2.4)) - 1 if v.gates is None else int(v.gates)) + 2)[1:-1]:
             for z, up in zip(levels, [*levels[1:], z1]):
                 for q in (.25, .55, .85):
-                    b.rod("GATE", "galv", [(d, -h + .06, z + (up - z) * q), (d, h - .06, z + (up - z) * q)], .014, 6)
+                    b.rod("GATE", "galv", [(d, -h + .056, z + (up - z) * q), (d, h - .056, z + (up - z) * q)], .014, 6)
+                for y in (h - .056, .02):                                    # its posts, two leaves that meet in the middle
+                    b.rod("GATE", "galv", [(d, y, z), (d, y, z + (up - z) * .88)], .016, 6, both=True)
         b.box("STRAW", "yellow_hose", (.10, e - .05), (-h + .07, h - .07), (FLOOR, FLOOR + .03), 0, seg=0) if v.cargo == "straw" else None
     fr = rear_frame(b, sill=.15, head=.14, buffer=False)
-    ramp(b, fr, down, levels, z1)
+    ramp(b, fr, down, v.ramp or 2.05)
+    was = len(b.out), len(b.lamps)
     tape(b, h - .008 if v.look == "planks" else h - .0105, .235, wall=h - .0085)
+    S._corners_give_way(b, things, *was)
+    things.draw()
     return b.finish(logo=False)
 
 
-def ramp(b, fr, down, levels, z1):
+def closed_part(b, v, things, a, z1) -> float:
+    """A smooth wall over the first metres on both sides, with what stands in it, and a partition behind it. -> where the planks begin."""
+    e = a + v.closed_front
+    for s, name in ((1, "left"), (-1, "right")):
+        with b.only(s):
+            b.across("BOX WALL", "body", rect(a, FLOOR - .01, e, z1 + .02, 0, 1), b.h - .044, b.h - .012, both=True, holes=[rect(p, q0, q, q1, .012, 2) for p, q, q0, q1 in things.holes(name)])
+    b.box("PARTITION", "plate_white", (e - .034, e - .004), (-b.h + .05, b.h - .05), (FLOOR, z1), 0, seg=0)
+    b.box("SIDE POST", "alu", (e - .040, e + .040), (b.h - .046, b.h + .001), (.212, z1), .005, both=True)
+    return e
+
+
+def ramp(b, fr, down, long):
     """The rear wall is the ramp: it folds down on its hinge at the floor; cross battens, and a gate on each side that swings out."""
     L, (y1, z0, zt) = b.L, fr
-    hi = min(zt - .02, z0 + 2.05)
+    hi = min(zt - .02, z0 + long)
     node = "ramp"
     b.box("RAMP", "body", (L - .046, L - .008), (-y1 + .012, y1 - .012), (z0 + .012, hi), .006, node=node, zone=2)
     for y in (-y1 + .012, y1 - .072):
@@ -88,13 +119,13 @@ def ramp(b, fr, down, levels, z1):
     if b.near:
         for z in np.arange(z0 + .22, hi - .10, .20):                         # the battens, on the inside
             b.box("RAMP BATTEN", "alu", (L - .076, L - .046), (-y1 + .09, y1 - .09), (z, z + .035), .005, node=node)
-        for z in (z0 + .55, z0 + 1.10, z0 + 1.65):
+        for z in (z0 + long * .27, z0 + long * .54, z0 + long * .81):
             b.box("RAMP RIB", "alu", (L - .010, L + .006), (-y1 + .07, y1 - .07), (z - .030, z + .030), .006, node=node)
         for y in (-.75, 0, .75):
             b.rod("RAMP HINGE", "steel", [(L - .02, y - .10, z0 - .006), (L - .02, y + .10, z0 - .006)], .018, 10)
         for s in (1, -1):
             b.box("RAMP CATCH", "galv", (L + .002, L + .030), (s * (y1 + .010) - .030, s * (y1 + .010) + .030), (hi - .22, hi - .06), .008)
-            b.rod("RAMP SPRING", "black", [(L - .16, s * (y1 - .04), z0 + 1.10), (L - .16, s * (y1 - .04), z0 + .55)], .026, 10)
+            b.rod("RAMP SPRING", "black", [(L - .10, s * (y1 + .012), z0 + 1.10), (L - .10, s * (y1 + .012), z0 + .45)], .022, 10)
     drop = z0 + (b.v.frame_z)                                                # how high the hinge stands above the road
     b.hinge(node, (L - .02, 0, z0), "y", 90 + math.degrees(math.asin(min(.95, (drop - .03) / (hi - z0)))), 1.0 if down else 0.0)
     if zt - hi > .12:                                                        # above the ramp: a pair of small doors
@@ -108,15 +139,41 @@ def ramp(b, fr, down, levels, z1):
         c, s = math.cos(slope), math.sin(slope)
         at = lambda u, w: (L + u * c + w * s, z0 - u * s + w * c)            # noqa: E731
         for w in (.30, .62, .95):
-            p, q = at(.10, w), at(1.70, w)
+            p, q = at(.10, w), at(long - .35, w)
             b.rod("RAMP GATE", "galv", [(p[0], y1 - .04, p[1]), (q[0], y1 - .04, q[1])], .017, 8, both=True)
-        for u in (.10, .90, 1.70):
+        for u in (.10, long / 2 - .13, long - .35):
             p, q = at(u, .02), at(u, .95)
             b.rod("RAMP GATE", "galv", [(p[0], y1 - .04, p[1]), (q[0], y1 - .04, q[1])], .017, 8, both=True)
 
 
+def reach(v) -> float:
+    """Metres the ramp lies out behind the body."""
+    long = min(v.ramp or 2.05, SUB + high(v) - .14 - FLOOR - .032)
+    return long * math.cos(math.asin(min(.95, (v.frame_z + FLOOR - .018) / long))) + .12
+
+
+def check(v, lay):
+    if v.closed_front and v.closed_front > lay.bed - 2.4:
+        yield f"A closed front part of {v.closed_front:.2f} m leaves {lay.bed - v.closed_front:.2f} m for the animals; 2.40 m are the least", ("body_closed_front", "body_length")
+
+
+def walls(v, lay):
+    out = S.walls(v, lay, high(v), W)
+    out["rear"] = replace(out["rear"], closed="The rear is the ramp: nothing can be set in it")
+    k = v.closed_front or 0
+    for i in ("left", "right"):
+        out[i] = replace(out[i], closed="" if k else "The side is open to the air: doors and windows go in a closed front part (More of the body)", kept=(P.Keep(.075 + k - .06, lay.bed, -1, 9, "the side is open to the air"),))
+    return out
+
+
+def says(v):
+    return {"decks": 2, "gates": max(2, round(v.bed / 2.4)) - 1, "ramp": 2.05, "closed_front": 0.0}
+
+
 FIELDS = (Number("decks", "Decks", 1, 3, 1, ""), Field("look", "Walls", (Option("planks", "Planks with long gaps", 3), Option("windows", "Smooth with windows", 2))),
           height(2.0, 3.0), Field("open", "Stands", (Option("closed", "Closed", 12), Option("rear", "Ramp down", 0))),
-          Field("cargo", "Inside", (Option("straw", "Straw on the floor", 2), Option("none", "Empty", 1))))
-MODULE = Body("livestock", "Livestock body", make, weight=1, fields=FIELDS, length=(4.8, 9.6, .05, 7.1), high=lambda v: SUB + high(v), width=lambda v: W, floor_at=FLOOR, bearing=bearing,
-              gives=("closed",), mass=lambda v: .8 + (.20 + .10 * decks(v)) * v.bed, asks=("bed", "frame_z"), usual=LAMPS)
+          Field("cargo", "Inside", (Option("straw", "Straw on the floor", 2), Option("none", "Empty", 1))), S.PLACES,
+          Field("air", "Openings for air", (Option("open", "Open", 1), Option("lower", "Shut on the lowest deck", 0), Option("upper", "Shut on the highest deck", 0), Option("shut", "All shut", 0)), group=MORE),
+          Number("gates", "Gates inside", 0, 4, 1, "", True, MORE), Number("ramp", "Ramp's length", 1.6, 2.4, .05, "m", True, MORE), Number("closed_front", "Closed front part", 0, 2.4, .05, "m", True, MORE))
+MODULE = Body("livestock", "Livestock body", make, version=3, weight=1, fields=FIELDS, length=(4.8, 9.6, .05, 7.1), high=lambda v: SUB + high(v) + S.tops(v), width=lambda v: W, floor_at=FLOOR, bearing=bearing,
+              gives=("closed",), mass=lambda v: .8 + (.20 + .10 * decks(v)) * v.bed, asks=("bed", "frame_z"), usual=LAMPS, standing=lambda v: v.open == "rear", reach=lambda v: reach(v) if v.open == "rear" else 0.0, check=check, walls=walls, says=says)

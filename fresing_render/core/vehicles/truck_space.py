@@ -229,6 +229,8 @@ class Layout:
                 self.clash(f"Behind the last axle of a tractor the frame is at most 1.45 m long, not {m2(ov)}", "overhang", "body")
         else:
             l0, l1, step, usual = self.body.length
+            if self.body.wants is not None:
+                usual = self.body.wants(self.own("body", self.body))
             over = self.body.over
             fixed = front - tail - middle + over                       # (a body that reaches ``over`` metres behind the frame)
 
@@ -593,7 +595,7 @@ class Layout:
     def body_values(self, length=None):
         L = self.bed if length is None else length
         own = self.own("body", self.body)
-        if getattr(self, "board", None) is not None and own.get("places") is not None:
+        if getattr(self, "board", None) is not None and (own.get("places") is not None or self.body.fitted):
             own["places"] = tuple(i.data() for i in self.board.items)  # every number worked out: equal ones are one shape
         facts = self.facts(load=self.num("load") or 0.0, side=1)
         v = values(self.body, own, {**facts, "bed": L})

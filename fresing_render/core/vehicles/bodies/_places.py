@@ -38,7 +38,7 @@ def walls(v, lay, high, wide, top=.22, over=False, unit=None) -> dict:
         out[i] = P.Wall(i, L, H, flip=s < 0, under=lay.beside_frame(s, .12, L - .12))
     lift = next((p for p in lay.puts if p.field == "rear" and p.thing.id == "tail_lift"), None)
     kept = (P.Keep(0, wide, -1, up(1.78 + FLOOR), "the tail lift stands there when it is put away"),) if lift is not None and lift.own.get("kind") != "under" else ()
-    out["rear"] = P.Wall("rear", wide, H, kept, "" if v.rear == "wall" else "The rear is one large door; with a closed wall there (Rear) things can be set in it", ends=(.11, .11))
+    out["rear"] = P.Wall("rear", wide, H, kept, "" if getattr(v, "rear", "wall") == "wall" else "The rear is one large door; with a closed wall there (Rear) things can be set in it", ends=(.11, .11))
     kept = [P.Keep(0, wide, -1, up(lay.top - lay.frame_z + .02), "the cab stands there")]
     if unit:
         kept.append(P.Keep(wide / 2 - unit[0] - .03, wide / 2 + unit[0] + .03, up(unit[1] - .06), up(unit[2] + .06), "the cooling unit hangs there"))

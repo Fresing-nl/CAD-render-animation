@@ -23,7 +23,7 @@ WHITE, BLUE, GREEN, SAND, RED = "#e9e9e6", "#1f4e79", "#4f7a4a", "#c9b48a", "#9b
 def truck(**choices):
     from fresing_render.core import vehicles as V
     sp = V.new("truck", design=choices.pop("design", "truck_town"), dirt=0.0, seed=3)
-    order = ("body", "body_length", "body_height", "body_rear")
+    order = ("body", "body_cars", "body_decks", "body_length", "body_height", "body_rear")
     sp = V.change(sp, **{n: choices[n] for n in order if n in choices})
     rest = {n: v for n, v in choices.items() if n not in order}
     return V.change(sp, **rest) if rest else sp
