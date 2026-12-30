@@ -73,3 +73,66 @@ def test_close_recipes_share_by_age_and_colour():
         assert all(n.noise_dimensions == "2D" for n in mat.node_tree.nodes if n.type == "TEX_NOISE")
     assert L.material("cloth", "striped red", close=True) != L.material("cloth", "red", close=True)
     assert L.material("cloth", "red", close=True) == L.material("cloth", "#a63a30", close=True)
+
+
+def _colour_sample(tmp_path, field, choice, age, columns, width, height, pitch, pixels):
+    """Render the actual camera colour into an EXR without lighting or denoising hiding a repeat."""
+    mat = L.material(field, choice, age, close=True)
+    tree = mat.node_tree
+    gate = tree.nodes[L.GATE_NODE]
+    surface = gate.inputs[2].links[0].from_node
+    colour = surface.inputs["Base Color"].links[0].from_socket
+    emission = tree.nodes.new("ShaderNodeEmission")
+    tree.links.new(colour, emission.inputs["Color"])
+    out = next(n for n in tree.nodes if n.type == "OUTPUT_MATERIAL")
+    tree.links.new(emission.outputs[0], out.inputs[0])
+    verts, faces, coords = [], [], []
+    for i in range(columns):
+        faces.append(tuple(range(len(verts), len(verts) + 4)))
+        for x, y in ((0, 0), (width, 0), (width, height), (0, height)):
+            verts.append((x + i * width, 0, y))
+            coords.extend((x + i * pitch, y))
+    sc = bpy.context.scene
+    me = bpy.data.meshes.new("samples")
+    me.from_pydata(verts, [], faces)
+    me.materials.append(mat)
+    me.uv_layers.new().uv.foreach_set("vector", np.array(coords, np.float32))
+    L.put(me, (.31, 4, .45))
+    L.close_mesh(me, age)
+    sc.collection.objects.link(bpy.data.objects.new("samples", me))
+    cam = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
+    sc.collection.objects.link(cam)
+    cam.location = (columns * width / 2, -1, height / 2)
+    cam.rotation_euler.x = np.pi / 2
+    cam.data.type = "ORTHO"
+    cam.data.ortho_scale = max(columns * width, height)
+    sc.camera = cam
+    sc.render.engine = "CYCLES"
+    sc.render.resolution_x = columns * pixels
+    sc.render.resolution_y = round(height / width * pixels)
+    sc.render.resolution_percentage = 100
+    sc.cycles.samples = 1
+    sc.cycles.use_denoising = False
+    sc.render.filter_size = 0.01
+    sc.render.image_settings.file_format = "OPEN_EXR"
+    sc.render.filepath = str(tmp_path / "surface.exr")
+    bpy.ops.render.render(write_still=True)
+    im = bpy.data.images.load(sc.render.filepath, check_existing=False)
+    return np.array(im.pixels[:]).reshape(im.size[1], columns, pixels, 4)[..., :3]
+
+
+def test_no_identical_brick_patch_over_twenty_metres(tmp_path):
+    pitch = BL.LOOK["brick"].numbers["brick"] + BL.LOOK["brick"].numbers["joint"]
+    samples = _colour_sample(tmp_path, "wall", "brick", "old", 92, .04, .05, pitch, 16)
+    patches = samples.transpose(1, 0, 2, 3).reshape(92, -1)
+    assert 91 * pitch > 20
+    assert np.isfinite(patches).all() and patches.std() > .01
+    assert np.unique(patches.round(3), axis=0).shape[0] == 92
+
+
+def test_old_paint_breaks_at_the_actual_sides(tmp_path):
+    pixels = _colour_sample(tmp_path, "frame", "frame_timber white", "old", 1, .16, .32, 0., 160)
+    grey = pixels[105:-5, 0].mean(axis=-1)
+    # 1 mm pixels. Compare above the wet foot, excluding the outside antialiasing pixel.
+    assert grey[:, 1:4].mean() < grey[:, 40:120].mean() - .02
+    assert grey[:, -4:-1].mean() < grey[:, 40:120].mean() - .02
