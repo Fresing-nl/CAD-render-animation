@@ -1226,6 +1226,34 @@ def set_up_interchange(scene, form: str = "diamond", speed: int = 80, lane: bool
     return interchanges(scene)
 
 
+# task 0629f: two motorways that cross beside the test crane, and one of the shapes "What fits here" names put on them
+CROSS_AT, CROSS = (0.0, -420.0), 78.0
+
+
+def set_up_crossing(scene, form: str = "half_across", big: bool = False, step: float = 0.0) -> tuple:
+    """The tour's / PC check's crossing on the test terrain made larger: a motorway, and over it a country road (``big``: a second
+    motorway) at 78 degrees, drawn with the page's own functions; then what fits there, and ``form`` put on the two. Returns
+    (the interchange, the rows of "What fits here")."""
+    from . import ops_maker_interchange as OI, ops_maker_roads as OR
+    MT.current(scene) or MT.set_up_test(scene)
+    OR.set_country(scene, "NL")
+    x, y = _rel(MT.current(scene), (CROSS_AT,))[0]
+    c, s = math.cos(math.radians(CROSS)), math.sin(math.radians(CROSS))
+    half = 1100.0 if big else 860.0
+    MT.make_room(scene, (x - half, y - (half if big else 520.0), x + half, y + (half if big else 520.0)),
+                 step=step or (2.0 if big else 1.0))
+    long = half - 12.0
+    OR.draw(scene, "motorway", [(x - long, y), (x + long, y)])
+    long = long if big else 500.0
+    OR.draw(scene, "motorway" if big else "road", [(x - long * c, y - long * s), (x + long * c, y + long * s)])
+    rows = OI.look(scene, (x, y))
+    d = next((d for d in rows if d["form"] == form and d["why"] is None), None)
+    if d is None:
+        raise RuntimeError(f"{I.SHAPES[form]} is not among what fits: {[(d['form'], d['why']) for d in rows]}")
+    iid, _did = OR.place_interchange(scene, form, OI.FITS["at"], OI.FITS["turn"], 80)
+    return OR.interchange(scene, iid), rows
+
+
 def interchange_view(scene, wide: float = 130.0) -> np.ndarray:
     """The points a camera frames to show the middle of the interchange (tour, PC check)."""
     iv = interchanges(scene)[0]
@@ -1248,7 +1276,7 @@ def check_interchange(scene) -> str:
     miss, up = ground_missing(scene, most=1500), ground_through(scene, 1500)
     if miss:
         raise RuntimeError(f"{miss} of 1,500 places under the roads have neither ground nor road")
-    if up >= 0.0:
+    if up >= (0.0 if t.step <= 1.0 else 15.0):                     # (a point every 2 m: its faces cut the edges' corners)
         raise RuntimeError(f"the ground comes {up:.1f} mm above a road")
     words = I.problems(t, iv)
     from ..core.words import plural

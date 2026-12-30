@@ -3937,15 +3937,57 @@ def road_junctions_line(ctx):
     scene = bpy.context.scene
     _check(OR.snapshot(scene) == want, "the roads and junctions differ after saving and opening")
     _check(MR.ground_missing(scene) == 0, "after opening the project the ground under a road has a hole")
-    cameras.add_camera(scene, "HIGH", 35.0, "PC check junctions", points=MR.junction_view(scene))
     s = scene.fresing
-    _small_output(s)
+    _small_output(s)                                              # (first: a new format frames the model again)
+    cameras.add_camera(scene, "HIGH", 35.0, "PC check junctions", points=MR.junction_view(scene))
     s.use_gpu = False
     pic_path = os.path.join(ctx.work, "scene_road_junctions.png")
     info = render.render_still(scene, s, "draft", filepath=pic_path)
     ctx.picture(pic_path, "scene_road_junctions", "A crossing and a roundabout on the ground (processor, draft)",
                 model_check=False)
     return f"{note}; moving the roundabout {drag:.2f} s; render {info['seconds']} s"
+
+
+@line("scene.road_shapes", "Outdoor > Roads: two roads that cross, what fits there, and a change of shape", "next",
+      what="The Roads step (task 0629f) through its own functions, on the test crane's terrain, which grows for it: a motorway, a "
+           "country road drawn over it at an angle, What fits here (the shapes with their size, height and metres of bridge), a half "
+           "cloverleaf put on the two roads; then larger, the motorway on top, three lanes each way (the time of each), and another "
+           "shape. No hole and no ground showing through; every sentence about a limit; rendered small (processor, draft): "
+           "judge the two loops beside the bridge, the roundabouts, the signs at the exits and the arrows on the exit lanes",
+      order=2598)
+def road_shapes_line(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import cameras, maker_roads as MR, ops_maker_interchange as OI, ops_maker_roads as OR, render
+    scene = ctx.fresh(CRANE_A)
+    t0 = _time.perf_counter()
+    iv, rows = MR.set_up_crossing(scene, "half_across", step=2.0)
+    ctx.metric("roads.crossing", _time.perf_counter() - t0, "s")
+    fits = [d for d in rows if d["why"] is None]
+    _check(len(fits) >= 4, f"only {len(fits)} shapes fit on open ground")
+    size = [d["long"] * d["wide"] for d in fits]
+    _check(size == sorted(size), "the shapes are not in order, smallest first")
+    _check(all(OI.row_words(d) for d in fits), "a row has no words")
+    first = MR.check_interchange(scene)
+    times = []
+    for change in ({"size": 1.2}, {"size": 1.0, "top": "motorway"}, {"form": "diamond", "top": "second", "lanes": 3}):
+        t0 = _time.perf_counter()
+        OR.change_interchange(scene, iv.id, **change)
+        times.append(_time.perf_counter() - t0)
+        MR.check_interchange(scene)
+    ctx.metric("roads.interchange_change", max(times), "s")
+    OR.change_interchange(scene, iv.id, form="half_across", lanes=2)
+    s = scene.fresing
+    _small_output(s, 960, 540)                                              # (first: a new format frames the model again)
+    cameras.add_camera(scene, "HIGH", 35.0, "PC check shapes", points=MR.interchange_view(scene, 200.0))
+    s.use_gpu = False
+    pic_path = os.path.join(ctx.work, "scene_road_shapes.png")
+    info = render.render_still(scene, s, "draft", filepath=pic_path)
+    ctx.picture(pic_path, "scene_road_shapes", "A half cloverleaf put on two roads (processor, draft)", model_check=False)
+    bpy.context.view_layer.update()
+    return f"{len(fits)} shapes fit; {first}; slowest change {max(times):.1f} s; render {info['seconds']} s"
 
 
 @line("scene.road_interchange", "Outdoor > Roads: a motorway with an interchange, and a bridge", "0.2.729",
@@ -4003,9 +4045,9 @@ def road_interchange_line(ctx):
     scene = bpy.context.scene
     _check(OR.snapshot(scene) == want, "the roads and the interchange differ after saving and opening")
     _check(MR.ground_missing(scene, most=1000) == 0, "after opening the project the ground under a road has a hole")
-    cameras.add_camera(scene, "HIGH", 35.0, "PC check interchange", points=MR.interchange_view(scene))
     s = scene.fresing
-    _small_output(s)
+    _small_output(s, 960, 540)                                              # (first: a new format frames the model again)
+    cameras.add_camera(scene, "HIGH", 35.0, "PC check interchange", points=MR.interchange_view(scene))
     s.use_gpu = False
     pic_path = os.path.join(ctx.work, "scene_road_interchange.png")
     info = render.render_still(scene, s, "draft", filepath=pic_path)

@@ -164,6 +164,8 @@ EXCEPTIONS: dict[str, str] = {
     "web3d_export":
         "Exports the web 3D model: travel_check.apply and restore unlink and link back the same objects in the same call: nothing is left changed",
 }
+EXCEPTIONS["interchange_fits"] = "It only looks what fits and opens the list; its rows (interchange_put) have the undo step. The path " \
+    "found is the ground read again after an undo or an opened file, which every page of the maker does (task 0629f)"
 EXCEPTIONS.update(dict.fromkeys(
     ("veh_back", "veh_lock", "veh_lock_group", "veh_logo_file", "veh_over", "veh_own_bring", "veh_own_copy", "veh_own_delete", "veh_own_rename",
      "veh_hang", "veh_hold", "veh_one_paint", "veh_row", "veh_take_off", "veh_paint", "veh_pick", "veh_put", "veh_random", "veh_save", "veh_set", "veh_show", "veh_wish", "veh_word"),

@@ -247,11 +247,21 @@ fn(id="scene.road_country", order=1516.95, title="Roads: how junctions look per 
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 5400, "look up a country's markings and signs, model and place them at every junction"))   # task 0629d
 fn(id="scene.interchange", order=1517.2, headline=True,
-   title="Roads: a motorway interchange - diamond, trumpet or cloverleaf - put down with two clicks, its bridge and slip roads with it",
+   title="Roads: a motorway interchange, one of thirteen shapes, put down with two clicks, its bridges and slip roads with it",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.interchange_draw", guide="roads-interchanges",
-   tour=("road_interchange",), pccheck=("scene.road_interchange",), since="0.2.729", short="Interchanges",
+   tour=("road_interchange", "road_shapes"), pccheck=("scene.road_interchange", "scene.road_shapes"), since="0.2.729",
+   changed="next", short="Interchanges",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 28800, "lay out the slip roads, model the bridge, rails and lines and shape the banks into the ground"))
+fn(id="scene.interchange_fits", order=1517.25, title="Roads: What fits here - the interchanges for a place or two roads that cross, smallest first",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.interchange_fits", guide="roads-fits", tour=("road_shapes",),
+   pccheck=("scene.road_shapes",), since="next", short="What fits here", workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 7200, "work out by hand which shapes fit the angle, the height and the land"))      # task 0629f
+fn(id="scene.interchange_size", order=1517.3, title="Roads: an interchange larger or smaller, its heights, lanes and which road is on top",
+   family="scene", panel="FRESING_PT_maker_window", prop="interchange_size", guide="roads-size", tour=("road_shapes",),
+   pccheck=("scene.road_shapes",), since="next", short="Size and height",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 14400, "work out the bends, lengths and heights again and move every road"))      # task 0629f
 fn(id="scene.motorway", order=1517.4, title="Roads: a motorway, two lanes each way with hard shoulders and guard rails", family="scene",
    panel="FRESING_PT_maker_window", button="fresing.road_draw", guide="roads-motorway", tour=("road_interchange",),
    pccheck=("scene.road_interchange",), since="0.2.729", short="Motorway",

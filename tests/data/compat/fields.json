@@ -8833,32 +8833,89 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRMaker.interchange_angle": {
+   "default": 0.0,
+   "file": "blender/ops_maker_roads.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.interchange_below": {
+   "default": "ROAD",
+   "file": "blender/ops_maker_roads.py",
+   "items": {
+    "RAIL": 1,
+    "ROAD": 0,
+    "WATER": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
   "FRMaker.interchange_follow": {
    "default": false,
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "kind": "derived",
    "type": "BOOLEAN"
   },
   "FRMaker.interchange_form": {
    "default": "DIAMOND",
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "items": {
     "CLOVERLEAF": 2,
     "DIAMOND": 0,
-    "TRUMPET": 1
+    "FLYOVERS": 5,
+    "HALF_ACROSS": 3,
+    "HALF_BESIDE": 4,
+    "LIGHTS": 9,
+    "ONE_SIDE": 11,
+    "ROUND": 10,
+    "SERVICE": 12,
+    "STACK": 7,
+    "TRUMPET": 1,
+    "TURBINE": 6,
+    "Y": 8
    },
    "kind": "derived",
    "type": "ENUM"
   },
   "FRMaker.interchange_height": {
    "default": 0.0,
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.interchange_lanes": {
+   "default": 0,
+   "file": "blender/ops_maker_roads.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRMaker.interchange_lanes2": {
+   "default": 0,
+   "file": "blender/ops_maker_roads.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRMaker.interchange_level": {
+   "default": "AUTO",
+   "file": "blender/ops_maker_roads.py",
+   "items": {
+    "AUTO": 0,
+    "DOWN": 2,
+    "HALF": 3,
+    "UP": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.interchange_size": {
+   "default": 0.0,
+   "file": "blender/ops_maker_roads.py",
    "kind": "derived",
    "type": "FLOAT"
   },
   "FRMaker.interchange_speed": {
    "default": "S80",
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "items": {
     "S100": 1,
     "S120": 2,
@@ -8867,9 +8924,31 @@
    "kind": "derived",
    "type": "ENUM"
   },
+  "FRMaker.interchange_top": {
+   "default": "SECOND",
+   "file": "blender/ops_maker_roads.py",
+   "items": {
+    "MOTORWAY": 1,
+    "SECOND": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
   "FRMaker.interchange_turn": {
    "default": 0.0,
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.interchange_up": {
+   "default": 0.0,
+   "file": "blender/ops_maker_roads.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.interchange_width2": {
+   "default": 0.0,
+   "file": "blender/ops_maker_roads.py",
    "kind": "derived",
    "type": "FLOAT"
   },
@@ -9074,6 +9153,12 @@
    },
    "kind": "choice",
    "type": "ENUM"
+  },
+  "FRMaker.motorway_lanes": {
+   "default": 0,
+   "file": "blender/ops_maker_roads.py",
+   "kind": "derived",
+   "type": "INT"
   },
   "FRMaker.name": {
    "default": "",
@@ -19035,7 +19120,9 @@
     "blender/joints.py",
     "blender/paths.py",
     "blender/same_setup.py",
-    "blender/setup_crane.py"
+    "blender/setup_crane.py",
+    "core/gear_slings.py",
+    "core/lifting_shapes.py"
    ],
    "kind": "derived"
   },
@@ -21456,6 +21543,7 @@
     "blender/lamps_bench.py",
     "blender/lifting_around.py",
     "blender/lifting_deck.py",
+    "blender/lifting_ship_rows.py",
     "blender/lock.py",
     "blender/models_listing.py",
     "blender/place.py",
@@ -22072,6 +22160,7 @@
   "fr_max": {
    "files": [
     "blender/bg_workshop.py",
+    "blender/lifting_ship_rows.py",
     "blender/ship.py",
     "blender/surroundings.py",
     "blender/vessel_motion.py",
@@ -22171,6 +22260,7 @@
   "fr_min": {
    "files": [
     "blender/bg_workshop.py",
+    "blender/lifting_ship_rows.py",
     "blender/ship.py",
     "blender/surroundings.py",
     "blender/vessel_motion.py",
@@ -24573,6 +24663,7 @@
   },
   "fr_toolpath": {
    "files": [
+    "blender/gcode.py",
     "blender/toolpath.py"
    ],
    "kind": "derived"

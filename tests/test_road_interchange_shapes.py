@@ -246,3 +246,61 @@ def test_every_change_after_another():
         assert np.isfinite(t.h).all() and iv.form == form
     I.remove(t, iv.id)
     assert [r.id for r in R.roads(t)] == ["A1"] and abs(t.stamp("A1").line().length - 2660.0) < 2.0
+
+
+# ---- a truck through every slip road ------------------------------------------------------------------------------------
+
+def truck_through(iv) -> list:
+    """The app's own tractor with its semi-trailer (16.5 m) driven through every slip road, as Drive along a path does it: (slip road, m,
+    least room between a tyre and the pavement's edge, did it fold). It comes off the motorway's lane and goes on to it."""
+    from fresing_render.core import drive as DR, drive_models as M, drive_plan as P, drive_trailer as TR
+    lay, out = iv.layout(), []
+    iv.meshes()                                                     # (the roundabouts stand)
+    m, q = M.make("truck", "Tractor unit"), [TR.TRAILERS["Semi-trailer"]]
+    rings = [(j._try(), np.array(j._try().C[:2])) for j in getattr(lay, "js", ())]
+    for s in lay.slips:
+        st = np.linspace(s.span[0], s.span[1], max(8, int((s.span[1] - s.span[0]) / 10.0)))
+        for g, c in rings:
+            st = st[np.hypot(*(s.place(st, 0 * st) - c).T) > g.core + 1.0]
+        r = s.of("right", st)
+        way = s.place(st, np.maximum(0.0, 2.4 - r))                  # (where it begins or ends as a point: in the lane beside it)
+        lead = 0.0
+        if r[0] < 0.0 and any(z.kind == "ring" for z in lay.strips):  # (off a roundabout as wide as the motorway: it comes round it)
+            R0, a0 = np.hypot(*way[0]), math.atan2(way[0, 1], way[0, 0])
+            a = a0 - lay.hand * np.arange(50.0, 5.0, -5.0) / R0
+            way, lead = np.r_[R0 * np.c_[np.cos(a), np.sin(a)], way], 50.0
+        track = P.plan(DR.Drive("truck", "Tractor unit", pieces=[DR.Piece(points=way)]), m, fps=4.0)
+        b = TR.behind(m, track, q)
+        W = []
+        for unit, t in [(m, track), *zip(b.units, b.tracks)]:
+            c, n = np.cos(t.heading), np.sin(t.heading)
+            for a in unit.chassis.axles:
+                for y in (0.5 * a.track + 0.2, -0.5 * a.track - 0.2):
+                    W.append(np.c_[t.x + c * a.x - n * y, t.y + n * a.x + c * y])
+        when = np.tile(track.s, len(W))
+        W = np.concatenate(W)
+        go = ((W - way[0]) @ (way[1] - way[0]) > 0.0) & (lead == 0.0) | (when > max(40.0, lead))  # (not where it stood before the slip road began)
+        W, when = W[go], when[go]
+        far = np.hypot(W[:, 0, None] - way[None, :, 0], W[:, 1, None] - way[None, :, 1])
+        far = far[:, len(way) - len(st):]
+        far[np.abs(when[:, None] - lead - (st - st[0])[None]) > 60.0] = 1e9  # (a loop passes under itself)
+        h = s.of("h", st)[far.argmin(1)]
+        room = np.full(len(W), -9.0)
+        for z in lay.strips:
+            n, sc, o, a = z.locate(W[:, 0], W[:, 1], z.wide + 0.02)
+            ok = (a <= 0.01) & (np.abs(z.of("h", sc) - h[n]) < 0.4)
+            free = z.edge(sc, o) - np.abs(o)
+            np.maximum.at(room, n[ok], np.where(z.beside(sc, o) & (free > -0.02), 9.0, free)[ok])
+        for g, c in rings:
+            room[np.hypot(*(W - c).T) < g.core + 1.0] = 9.0
+            room[g.cover(W[:, 0], W[:, 1], 0.2)] = 9.0
+        out.append((s.name, round(track.s[-1]), round(float(room.min()), 2), bool(b.folds)))
+    return out
+
+
+@pytest.mark.parametrize("form", I.SHAPES)
+def test_a_truck_drives_through_every_slip_road(form):
+    """Every tyre stays on the pavement, at least 30 cm from its edge, and nothing jams."""
+    for k in ({}, {"drive": "left", "speed": 80, "angle": 75.0}):
+        for name, _long, room, folds in truck_through(I.Interchange(form=form, **k)):
+            assert room >= 0.3 and not folds, (form, name, room, folds)

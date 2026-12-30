@@ -8059,7 +8059,7 @@
 },
 {
 "id": "scene.interchange",
-"title": "Roads: a motorway interchange - diamond, trumpet or cloverleaf - put down with two clicks, its bridge and slip roads with it",
+"title": "Roads: a motorway interchange, one of thirteen shapes, put down with two clicks, its bridges and slip roads with it",
 "family": "scene",
 "panel": "FRESING_PT_maker_window",
 "fold": "",
@@ -8068,14 +8068,16 @@
 "prop": "",
 "guide": "roads-interchanges",
 "tour": [
-"road_interchange"
+"road_interchange",
+"road_shapes"
 ],
 "pccheck": [
-"scene.road_interchange"
+"scene.road_interchange",
+"scene.road_shapes"
 ],
 "lesson": "",
 "since": "0.2.729",
-"changed": "",
+"changed": "next",
 "workspaces": [
 "cnc",
 "offshore",
@@ -8090,6 +8092,74 @@
 ],
 "headline": true,
 "short": "Interchanges"
+},
+{
+"id": "scene.interchange_fits",
+"title": "Roads: What fits here - the interchanges for a place or two roads that cross, smallest first",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.interchange_fits",
+"text": "",
+"prop": "",
+"guide": "roads-fits",
+"tour": [
+"road_shapes"
+],
+"pccheck": [
+"scene.road_shapes"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"work out by hand which shapes fit the angle, the height and the land"
+],
+"headline": false,
+"short": "What fits here"
+},
+{
+"id": "scene.interchange_size",
+"title": "Roads: an interchange larger or smaller, its heights, lanes and which road is on top",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "interchange_size",
+"guide": "roads-size",
+"tour": [
+"road_shapes"
+],
+"pccheck": [
+"scene.road_shapes"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+14400,
+"work out the bends, lengths and heights again and move every road"
+],
+"headline": false,
+"short": "Size and height"
 },
 {
 "id": "scene.water_river",

@@ -6667,7 +6667,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "road_junctions_line",
-   "code": "d7ccf5d7addb0e04"
+   "code": "5987f7a88d81d3aa"
   },
   {
    "id": "scene.screens_ready",
@@ -6747,7 +6747,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "road_interchange_line",
-   "code": "d333e0c4592ceb20"
+   "code": "592023f6fd09031f"
   },
   {
    "id": "scene.beach_waves",
@@ -6764,6 +6764,22 @@
    "limit": 0.0,
    "fn": "scene_beach_waves",
    "code": "4370e8e50d7764fb"
+  },
+  {
+   "id": "scene.road_shapes",
+   "title": "Outdoor > Roads: two roads that cross, what fits there, and a change of shape",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The Roads step (task 0629f) through its own functions, on the test crane's terrain, which grows for it: a motorway, a country road drawn over it at an angle, What fits here (the shapes with their size, height and metres of bridge), a half cloverleaf put on the two roads; then larger, the motorway on top, three lanes each way (the time of each), and another shape. No hole and no ground showing through; every sentence about a limit; rendered small (processor, draft): judge the two loops beside the bridge, the roundabouts, the signs at the exits and the arrows on the exit lanes",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "road_shapes_line",
+   "code": "856f480f014a6df1"
   },
   {
    "id": "scene.car_parks",
@@ -8910,6 +8926,7 @@
   "review",
   "road_interchange_line",
   "road_junctions_line",
+  "road_shapes_line",
   "roads_edit_line",
   "roads_line",
   "rules_switch",
@@ -9445,6 +9462,7 @@
    "maker.beach",
    "scene.road_interchange",
    "scene.beach_waves",
+   "scene.road_shapes",
    "scene.car_parks",
    "app.client_pin",
    "lifting.sling_table",
@@ -10103,6 +10121,7 @@
     "maker.beach",
     "scene.road_interchange",
     "scene.beach_waves",
+    "scene.road_shapes",
     "scene.car_parks",
     "app.client_pin",
     "lifting.sling_table",
@@ -10228,6 +10247,7 @@
     "tour.water_edge",
     "tour.moving_water",
     "tour.outdoor_beach",
+    "tour.road_shapes",
     "tour.beach_waves",
     "tour.car_parks",
     "tour.maker_workshop_inside",
@@ -10945,6 +10965,7 @@
    "maker.beach",
    "scene.road_interchange",
    "scene.beach_waves",
+   "scene.road_shapes",
    "scene.car_parks",
    "app.client_pin",
    "lifting.sling_table",
