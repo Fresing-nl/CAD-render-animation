@@ -1113,6 +1113,8 @@ def _stash(scene) -> None:
     edits, extra = {}, {}
     for key, (idb, fc) in _built_curves(scene).items():
         keys = _keys_of(fc)
+        if key in old and _print_of(keys) == old[key]:
+            continue                         # no edit: no need to find its joint or its windows
         info = {"alt": _alt(scene, key, idb)}
         win = _win_of(windows, key, idb)
         if win:
@@ -1120,7 +1122,7 @@ def _stash(scene) -> None:
         if key not in old:
             if keys["n"]:
                 extra[key] = [_label(scene, idb), _pack(keys), info]
-        elif _print_of(keys) != old[key]:
+        else:
             edits[key] = [_label(scene, idb), _pack(keys), old[key], per_key.get(key, ""), info]
     store = _read_edits(scene)
     store[name] = {"edits": edits, "extra": extra}
@@ -1696,13 +1698,14 @@ _FREE = bpy.types.Keyframe.bl_rna.properties["handle_left_type"].enum_items["FRE
 _AUTO_CLAMPED = bpy.types.Keyframe.bl_rna.properties["handle_left_type"].enum_items["AUTO_CLAMPED"].value
 
 
-def _write(cb, path: str, index: int, keys) -> None:
+def _write(cb, path: str, index: int, keys, *, refill=False) -> None:
     """keys: list of (frame, value, interpolation, easing)."""
     keys = with_ramps(keys)
     fc = cb.fcurves.find(path, index=index)
-    if fc is not None:
-        cb.fcurves.remove(fc)
-    fc = cb.fcurves.new(path, index=index)
+    if not refill or fc is None:
+        if fc is not None:
+            cb.fcurves.remove(fc)
+        fc = cb.fcurves.new(path, index=index)
     pts = fc.keyframe_points
     pts.add(len(keys))
     co = [c for k in keys for c in (float(k[0]), float(k[1]))]
@@ -1886,7 +1889,34 @@ def timing_changed(scene, b) -> None:
         scene[STALE] = True
 
 
-def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool = True, film=None) -> None:
+def _plain_value(ob) -> bool:
+    """Only reuse Build's own single joint curve. Never take over a shared or hand-made action."""
+    ad = ob.animation_data
+    act = ad.action if ad else None
+    if act is None or act.users != 1 or not act.get(TAG) or ob.get(USER_ACTION) or len(ad.nla_tracks):
+        return False
+    if act.use_frame_range or act.use_cyclic or len(act.layers) != 1 or len(act.slots) != 1 or len(act.layers[0].strips) != 1:
+        return False
+    bag = _bag(ob)
+    if bag is None or len(bag.fcurves) != 1:
+        return False
+    fc = bag.fcurves[0]
+    return (fc.data_path == f'["{joints.VALUE}"]' and fc.array_index == 0 and not fc.mute and not fc.lock
+            and not fc.group and not len(fc.modifiers) and not len(fc.sampled_points) and fc.extrapolation == "CONSTANT"
+            and fc.auto_smoothing == "CONT_ACCEL")
+
+
+def _discard_unused(spare):
+    """A step may have been skipped or the Build interrupted. Leave no old keys on those joints."""
+    for ob in spare:
+        act = ob.animation_data.action
+        _drop_action(ob)
+        if act is not None and not act.users:
+            bpy.data.actions.remove(act)
+    spare.clear()
+
+
+def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool = True, film=None, *, reuse=None) -> None:
     """Remove every key made by 'Build animation' and put the model back as it was. Keys changed and curves added by
     hand are kept for the next Build of the same animation (0380 row 2); ``forget`` (Stop animation) lets them go.
     Task 0498: only the objects in the Build's record are looked at and put back (see ``BUILT``); ``update`` False
@@ -1921,7 +1951,13 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     CLEAR_STATS.update(looked=len(tagged), record=got is not None, light=bool(rec.get("light")))
     for ob in tagged:
         if ob.get(TAG):
-            _drop_action(ob)
+            if reuse is not None and ob in reuse and _plain_value(ob):
+                # _stash has already read any hand edits. Keep the link, which costs Blender a
+                # rebuild of the entire dependency graph even if only one joint moves.
+                _bag(ob).fcurves[0].keyframe_points.clear()
+                _NOTED[-1]["spare"].add(ob)
+            else:
+                _drop_action(ob)
             del ob[TAG]
             if ob.get("fr_anim_hide"):
                 if ob.hide_viewport:
@@ -2463,20 +2499,97 @@ def _weather_note(shot: str, before: str, after: str) -> str:
     return ""                     # a start scene with weather of its own: that weather is the scene's point
 
 
+# One small read, numbers only. A second Build often writes identical curves.
+_JOINT_READ: dict = {}
+
+
+def _joint_read_key(scene, obs, basis, first, frames):
+    """Only plain object parenting and our own one-axis joint driver. All its
+    inputs, not the current frame's evaluated world matrix, identify the read."""
+    from . import moving_water
+    if scene.rigidbody_world or len(obs) > 256:
+        return None
+    r = scene.render
+    layer = bpy.context.view_layer
+    key = [scene.session_uid, layer.name, first, frames, r.frame_map_old, r.frame_map_new, sorted(obs), sorted(basis)]
+    seen = set()
+    for name in sorted(obs):
+        ob = obs[name]
+        while ob is not None and ob.name not in seen:
+            seen.add(ob.name)
+            if (ob.constraints or ob.parent_type != "OBJECT" or ob.hide_viewport or ob.library
+                    or ob.name not in layer.objects or ob.modifiers and ob.name not in basis):
+                return None
+            key.append((ob.name, ob.session_uid, ob.parent and ob.parent.session_uid, ob.rotation_mode,
+                        tuple(row[:] for row in ob.matrix_parent_inverse),
+                        tuple(tuple(getattr(ob, p)) for p in moving_water.PLACE)))
+            ad = ob.animation_data
+            if ad and ob.name not in basis:
+                if ad.nla_tracks or len(ad.drivers) != 1 or not _plain_value(ob):
+                    return None
+                fc = ad.drivers[0]
+                dr = fc.driver
+                if (fc.mute or dr.type != "AVERAGE" or fc.data_path not in ("location", "rotation_euler")
+                        or fc.array_index != 2 or len(fc.modifiers) != 1 or fc.sampled_points
+                        or len(dr.variables) != 2):
+                    return None
+                mod = fc.modifiers[0]
+                if (mod.type != "GENERATOR" or mod.mode != "POLYNOMIAL" or mod.use_restricted_range
+                        or mod.use_additive or mod.use_influence or mod.mute):
+                    return None
+                for v, prop in zip(dr.variables, (joints.VALUE, joints.BIAS_PROP)):
+                    t = v.targets[0]
+                    if v.type != "SINGLE_PROP" or t.id != ob or t.data_path != f'["{prop}"]' or prop not in ob:
+                        return None
+                key.append((fc.data_path, fc.extrapolation, _print_of(_keys_of(fc)), mod.coefficients[:],
+                            float(ob[joints.BIAS_PROP]), _print_of(_keys_of(_bag(ob).fcurves[0]))))
+            ob = ob.parent
+    return key
+
+
+def _water_motion(scene, first, frames):
+    """What moving water itself checks before using a path again, plus the unrounded
+    key numbers. Only for the duration of one synchronous Build, between followers."""
+    from . import moving_water as water
+    from . import tracks
+    rt = water.Runtime()
+    obs = water._meshes(scene, rt)
+    if not obs or len(obs) > water.MOST_READ or scene.rigidbody_world:
+        return None
+    # Water treats a track as one body. Wet sand also needs the wheels
+    # and carrier. Include their parents in the very same read.
+    if rt.tracks:
+        for it in tracks.items(scene):
+            if it.carrier is not None:
+                obs.append(it.carrier)
+            obs.extend(tracks.wheel_parts(scene, it))
+    chain = water._movers(obs)
+    if len(chain) * frames > 500_000 or not water._moves(chain):  # at most 64 MB of matrices
+        return None
+    sig = water._signature(scene, rt, [], chain, True, {})
+    keys = []
+    for ob in chain:
+        animated = water._animated(ob)
+        rest = tuple(v for p in water.PLACE for i, v in enumerate(getattr(ob, p)) if (p, i) not in animated)
+        keys.append((ob.session_uid, ob.hide_viewport, rest, tuple(row[:] for row in ob.matrix_parent_inverse),
+                     tuple(_print_of(_keys_of(fc)) for fc in water._curves(ob))))
+    return (first, frames, sig, keys), chain
+
+
 def bake(scene, anim) -> dict:
     """Turn the blocks of ``anim`` into keyframes. Returns {'frames', 'seconds', 'warnings'}."""
     from . import review_try
     review_try.gate(scene, "Build")              # task 0777: a tried value never goes into the film's keys
     _BAKING[0] += 1
-    _NOTED.append({"obs": set(), "cams": set()})
+    _NOTED.append({"obs": set(), "cams": set(), "spare": set()})
     from . import chain_make, clamps
     try:
         moved = chain_make.refresh(scene)        # task 0868b: made chains whose wheels ride on other joints now
         info = _bake(scene, anim)
         info["warnings"] += moved
         clamps.after_bake(scene, anim, info)     # task 0558: a value cut by its joint's limit, said in words
-        from . import moving_water
         info["warnings"] += chain_make.after_build(scene, info["frames"])          # task 0920: a chain that digs but stands still
+        from . import moving_water
         info["warnings"] += moving_water.after_build(scene)     # task 0862b: the parts' way through the water
         from . import sea_cut
         sea_cut.after_build(scene, info)         # task 0532d: the sea's cut-away fitted to the animation's camera
@@ -2489,6 +2602,7 @@ def bake(scene, anim) -> dict:
         clamps.drop_pending()
         _BAKING[0] -= 1
         noted = _NOTED.pop()
+        _discard_unused(noted["spare"])
         if (noted["obs"] or noted["cams"]) and BUILT not in scene:
             if CLEAN in scene:                     # (a Build that failed half way: the next clear looks everywhere)
                 del scene[CLEAN]
@@ -2572,7 +2686,7 @@ def _whole_start(scene, anim) -> bool:
     return shot is not None and bool(shot.pose or shot.visibility)
 
 
-def _joints_only(scene, anim, light: bool) -> bool:
+def _joints_only(scene, anim, light: bool, *, followers=False) -> bool:
     """Does this Build read nothing but joint values (task 0551d, 0552 F3)? A light Build without a start scene whose
     switched-on steps all move a joint, in a project with no mechanism, cable, hose, drum or trail (each of those reads
     places while it is built). Then nothing is read from the scene's evaluated places before the keys are written:
@@ -2588,8 +2702,9 @@ def _joints_only(scene, anim, light: bool) -> bool:
         return False
     if any(j.swing != "NONE" for j in s.joints):         # (task 0803a: a swinging load reads where it hangs)
         return False
-    return not any(len(c) for c in (s.mechanisms, s.cables, s.spools, s.flex, s.trails, s.tracks,
-                                    s.track_rides))
+    if len(s.ground_lays) or (not followers and (len(s.cables) or len(s.flex))):
+        return False
+    return not any(len(c) for c in (s.mechanisms, s.spools, s.trails, s.tracks, s.track_rides))
 
 
 def _capture_joints(scene, pose) -> None:
@@ -2666,7 +2781,22 @@ def _bake(scene, anim) -> dict:
     xviews.reset(scene)                  # task 0480f: a view shown in the window is no free move – a step or the start
     #                                      scene plays it (0480c open point 4)
     was = s.anim_baked
-    clear_keys(scene, update=False, film=anim)      # keeps the keys changed by hand per animation (0328 row 2, 0380 rows 2 + 3)
+    # Simple joint steps read no evaluated places until the hoses and cables sample the keyed motion.
+    # A start shot, a coupled mechanism or another kind of step keeps the original early update.
+    simple = _joints_only(scene, anim, True, followers=True)
+    reuse = None
+    if simple and was:
+        wanted = {b.joint for b in anim.blocks if b.enabled}
+        reuse = {j.motion for j in s.joints if j.motion and j.name in wanted and not j.follows}
+    # A roller's live coupling normally asks for its own update. If Clear has to
+    # move anything back, keep that update: the floor needs the restored pose.
+    if simple and s.cables and was and scene.frame_current == 1 and not scene.frame_subframe:
+        rest = {v.joint: v.value for v in s.anim_restore_pose.joints}
+        if all(joints.get_value(j) == rest.get(j.name, 0.) for j in s.joints if j.motion):
+            _NOTED[-1]["defer_rollers"] = True
+    _NOTED[-1]["simple"] = simple
+    clear_keys(scene, update=False, film=anim, reuse=reuse)
+    _NOTED[-1].pop("defer_rollers", None)
     if CLEAN in scene:                   # (the scene is updated below, after the start scene)
         del scene[CLEAN]                 # this Build tags objects again
     warnings: list[str] = []
@@ -2702,9 +2832,9 @@ def _bake(scene, anim) -> dict:
         if changes:
             warnings.append(states.start_scene_note(anim.start_shot, changes))
     states.remember_seen(scene)
-    late = _joints_only(scene, anim, light)  # task 0551d: a Build of joint steps only reads no place – its one
-    if not late:                             # update comes once its keys are written (Build again: one relations
-        bpy.context.view_layer.update()      # rebuild, not two)
+    late = _joints_only(scene, anim, light)  # task 0551d: pure joint steps update once the keys are ready
+    if not simple:                           # followers get their update on the first frame they read
+        bpy.context.view_layer.update()
     _fresh_blur(scene, anim)
 
     from . import gcode
@@ -2846,7 +2976,10 @@ def _bake(scene, anim) -> dict:
         if j is None or j.motion is None:
             continue
         cb = _channelbag(j.motion, "OBJECT")
-        _write(cb, f'["{joints.VALUE}"]', 0, keys)
+        spare = _NOTED[-1]["spare"]
+        _write(cb, f'["{joints.VALUE}"]', 0, keys, refill=j.motion in spare)
+        spare.discard(j.motion)
+    _discard_unused(_NOTED[-1]["spare"])
     if jumps:
         scene[JUMPS] = json.dumps({str(f): sorted(n) for f, n in sorted(jumps.items())})
     elif JUMPS in scene:
@@ -2982,15 +3115,19 @@ def _bake(scene, anim) -> dict:
     from . import trails
     warnings += trails.update_all(scene, anim)     # trail lines (task 0073): read along the built motion
     from . import flex
+    if s.moving_water.parts:
+        _NOTED[-1]["read_water"] = True
     warnings += flex.bake(scene, anim)             # hoses and drag chains (task 0058): every frame's shape
     from . import paths
     warnings += paths.bake(scene, anim)            # cables over sheaves that move (task 0078): every frame's shape
+    _NOTED[-1]["simple"] = False
     from . import spool
     warnings += spool.bake(scene, anim)            # drums and carousels (task 0080): empty, full, fleet angle
     warnings += people.bake(scene, anim)           # people walk and act (task 0157): keys per frame
     from . import tc_person
     warnings += tc_person.bake(scene, anim)        # the operator who changes the tools (task 0156): keys per frame
     from . import wading_machine
+    _NOTED[-1]["use_water"] = True
     warnings += wading_machine.bake(scene)         # task 0874: how wet the parts of a machine in the sea are
     _aside_curves(scene, warnings)                 # the user's own keys play along where Build keys nothing (row 3)
     _write_record(scene, light, bases, vis, set(fkeys) | set(fxray), by_name, stand)   # task 0498: what this Build tagged

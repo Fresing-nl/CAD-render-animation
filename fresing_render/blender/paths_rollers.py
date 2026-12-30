@@ -814,4 +814,8 @@ def after_clear(scene) -> None:
         J.apply_limits(j, J._model_size(scene))
         back = True
     if back:
-        J._update(scene)
+        # On an unchanged first pose Build will evaluate the new drivers with
+        # the new keys. A separate Clear always puts the live rollers back now.
+        from . import animation
+        if not animation._NOTED or not animation._NOTED[-1].get("defer_rollers"):
+            J._update(scene)

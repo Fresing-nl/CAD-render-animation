@@ -38,6 +38,7 @@ from . import build
 TOL = 2e-3                          # m: a machine this close to a floor stands on it (a floor is drawn 1 mm over its level)
 FILM_OFF = "The animation was taken off: Build & play again"
 NEAR = 1.0                          # m outside a building's walls that still count as its floor for a click
+_LAST_BUILD: dict = {}             # only plain numbers and bytes, never Blender objects
 _KEPT: dict = {}                    # {root's name: (its own matrix – a ship's motion is not in it –, its lowest point)}
 MEASURED = [0]                      # how often a machine was measured (tests)
 STAYS: set = set()                  # ids of buildings whose floor stays in the change under way (``maker_site.move``)
@@ -45,6 +46,7 @@ STAYS: set = set()                  # ids of buildings whose floor stays in the 
 
 def forget(*names) -> None:
     """The machines changed (a part moved, a model update, undo, another project): measured again when asked."""
+    _LAST_BUILD.clear()
     if names:
         for n in names:
             _KEPT.pop(n, None)
@@ -86,10 +88,38 @@ def _low(ob, M: np.ndarray) -> float:
     return float((p @ M[2, :3] + M[2, 3]).min()) if len(p) else math.inf
 
 
-def _measure(scene, wanted: list) -> dict:
+def _signature(scene, parts):
+    """Exact inputs of the minimum. Check even edits Blender does not report (e.g. exclusion).
+    Keep shared meshes once. Never guess about a modifier, a disabled parent's place or a
+    mesh too large to keep.
+    """
+    from . import surroundings
+    root = surroundings.root_object()
+    ground = scene.fresing.floor_offset, (root.session_uid, root.location.z) if root else None
+    left = 1_000_000                           # at most 12 MB of coordinates
+    shapes, places = {}, []
+    for name in sorted(parts):
+        rows = []
+        for ob in parts[name]:
+            if ob.hide_viewport or ob.modifiers:
+                return None
+            mesh = ob.data
+            uid = mesh.session_uid
+            if uid not in shapes:
+                left -= len(mesh.vertices)
+                if left < 0:
+                    return None
+                xyz = np.empty(3 * len(mesh.vertices), np.float32)
+                mesh.vertices.foreach_get("co", xyz)
+                shapes[uid] = xyz.tobytes()
+            rows.append((uid, ob.matrix_world[2][:]))
+        places.append((name, rows))
+    return scene.session_uid, ground, places, shapes
+
+
+def _measure(scene, wanted: list, *, repeat=False) -> dict:
     """{root's name: its lowest point} – boxes first, then the real points of the parts whose box can be the lowest."""
     from . import animation, ground_drag, logic
-    MEASURED[0] += 1
     film = animation.has_keys(scene)
     names = {r.name for r in wanted}
     shown: dict = {n: [] for n in names}
@@ -102,9 +132,13 @@ def _measure(scene, wanted: list) -> dict:
         r = build.model_root_of(ob, memo)
         if r is not None and r.name in names:
             (shown if ob.visible_get() else hidden)[r.name].append(ob)
+    parts = {n: shown[n] or hidden[n] for n in names}
+    signature = _signature(scene, parts) if repeat and not film else None
+    if signature is not None and _LAST_BUILD.get("key") == signature:
+        return _LAST_BUILD["zs"]
+    MEASURED[0] += 1
     out, places, boxes = {}, {}, {}
-    for name in names:
-        obs = shown[name] or hidden[name]
+    for name, obs in parts.items():
         if not obs:
             continue
         M = np.array([_cad_place(o, places) if film else logic.world(o) for o in obs], float)
@@ -127,6 +161,10 @@ def _measure(scene, wanted: list) -> dict:
             best = min(best, _low(obs[i], M[i]))
         if math.isfinite(best):
             out[name] = best
+    if repeat:
+        _LAST_BUILD.clear()
+        if signature is not None:
+            _LAST_BUILD.update(key=signature, zs=out)
     return out
 
 
@@ -172,7 +210,7 @@ def before_build(scene) -> dict:
         mine = roots(scene)
         if not mine or any(True for _ in vessel_motion._constraints(scene)):
             return {}
-        zs = _measure(scene, mine)
+        zs = _measure(scene, mine, repeat=True)
     except Exception as e:  # noqa: BLE001 – a Build never stops for it
         print(f"Fresing Render: the machine's height was not found ({e})")
         return {}
