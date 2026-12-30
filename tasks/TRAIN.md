@@ -9,8 +9,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0891b · claude/blissful-goodall-75q6rt · 26c469bf878b3eaf60161ea1f36263670a8c4256 · run 52606716328 · no version · queued 29 Dec 22:52
-task 0983 · claude/pensive-bohr-htymfd · 14982f9dd5af7f44dadff791eb22e9bf0536b100 · run 52608010354 · queued 29 Dec 22:53
+task 0983 · claude/pensive-bohr-htymfd · bc32450ecb437e72f7f12f08938bec444309d10a · run 52652818722 · queued 29 Dec 22:53
 task 0949b · claude/ecstatic-meitner-fzll8g · f2efd49a114ef9d591007cd603e69c0cc4b1be15 · run 52608124813 · queued 29 Dec 23:03
 task 0838c · claude/optimistic-dirac-nyyi2f · 9ba6ff2c20b7b2bd7bb3d9fdb75aad137e4ee57d · run 52603002780 · queued 29 Dec 23:05
 task 0855a · claude/blissful-faraday-p2qj9g · 6bcc5bc266ad54efa92b2d0e106d00fcad697b51 · run 52603921716 · queued 29 Dec 23:12
@@ -34,21 +33,8 @@ task 1006j · task/1006j-quick-hand-out · eb1a2661c7a049ba4b7e8361a9b07bc72be53
 task 0994a · task/0994ab-notice · d410ce883f7eafb4cbc35edb994c722ffa8d1362 · run 52613455909 · no version · queued 30 Dec 01:52
 task 1000i · task/1000i-five-small · 598b13bc61c2bbe1a19a3a957210f05fdd911d64 · run 52633727600 · queued 30 Dec 02:01
 
-## On the train
-
-train 0.2.729 · train/0.2.729 · 5f8bbaf67ae97ae75f859fdb79190c1c5ca9aaee · tasks 0971, 0985, 0629e, 0893d, 0925, 0905d1 · started 30 Dec 01:30 · re-runs 1
-task 0971 · task/0971-film-stamp-the-rest · 4b97b7dc83ce1f72bb02babd247b760291e8127c · run 52588228681 · queued 29 Dec 22:07
-task 0985 · task/0985-joints-say-it · f354deb690d633df67fad1a4ea230fd6086fca3d · run 52598290853 · queued 29 Dec 22:08
-task 0629e · claude/zealous-lovelace-6tem3w · f5028b93297521f0a1ddee117383c07aae42161b · run 52601869098 · queued 29 Dec 22:09
-task 0893d · claude/keen-gauss-cwfjim · 302deb437681528556aeebe1a6315abe1b46dd2d · run 52602732478 · queued 29 Dec 22:23
-task 0925 · claude/eager-edison-kjqjri · a3930b78b988c52efd27e9d09c1d0564223b0948 · run 52601816421 · queued 29 Dec 22:39
-task 0905d1 · claude/hopeful-edison-hgd7n3 · 3956a8410fda272f2b6a038188534514152c91f4 · run 52604612232 · queued 29 Dec 22:41
-
 ## Left the train
 
-- 29 Dec 02:59 train 0.2.709 landed on main: tasks 0852m, 0842c (3bc4fe7)
-- 29 Dec 04:19 train 0.2.710 landed on main: tasks 0929 (e8126dd)
-- 29 Dec 04:21 task 0905b waits for the next train: a conflict with task(s) 0936, 0931, 0890b, 0894b, 0934 in fresing_render/blender/vehicles.py, fresing_render/core/vehicles/page.py, which are not on main yet
 - 29 Dec 04:51 train 0.2.711 landed on main: tasks 0936, 0931, 0890b, 0894b, 0934 (472cfbc)
 - 29 Dec 04:53 task 0905b sent back: a conflict with main in fresing_render/blender/vehicles.py, fresing_render/core/vehicles/page.py – merge main into your branch, push, queue again
 - 29 Dec 04:53 task 0870d sent back: a conflict with main in tools/ci_layout.py – merge main into your branch, push, queue again
@@ -76,3 +62,6 @@ task 0905d1 · claude/hopeful-edison-hgd7n3 · 3956a8410fda272f2b6a0381885345141
 - 29 Dec 23:30 train 0.2.727 (tasks 0987a, 0984b, 0862c, 0899a, 0858e, 0890d) red in run 52613608700 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target), no single task named: the next train takes at most 3
 - 30 Dec 00:08 train 0.2.727 landed on main: tasks 0987a, 0984b, 0862c (e015dce)
 - 30 Dec 01:28 train 0.2.728 landed on main: tasks 0899a, 0858e, 0890d, 0884m, 0825b, 0966 (7cd19c7)
+- 30 Dec 02:09 task 0925 sent back: tests/test_ground_cut_slot.py::test_no_splash_hangs_in_the_opening fails on main with this task alone, and passes on main without it «AssertionError: ([array([0., 0., 0.], dtype=float32)], array([[-10.15148 , 86.87312 , 0.5 ],» (train 0.2.729, run 52646865151, search 52651469016) – merge main into your branch, fix, push, wait for green, queue again
+- 30 Dec 02:09 train 0.2.729: tasks 0971, 0985, 0629e, 0893d, 0905d1 wait again in front, together
+- 30 Dec 02:36 train 0.2.729 landed on main: tasks 0971, 0985, 0629e, 0893d, 0905d1, 0891b (d1b5db2)

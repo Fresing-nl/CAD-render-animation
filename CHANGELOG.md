@@ -5,6 +5,44 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.729 – 30 Dec 2026 – Motorways, bridges and interchanges (0629e) · Truck boxes with real hinges, locks and rubbers (0893d) · Passenger trains in full detail, behind the scenes (0905d1) · Picking up a film after an edit (0971) · When a joint cannot make the move (0985)
+
+### Motorways, bridges and interchanges (task 0629e)
+
+- **Surroundings maker, Outdoor, 6 Roads**: **Add road › Motorway** draws a motorway with two lanes each way, hard shoulders and
+  guard rails.
+- A road drawn over a motorway goes on a **bridge** with railings, and the banks rise to it. A crossing of two ordinary roads can be
+  made a bridge too, and back.
+- **Interchange** puts a whole motorway interchange down with two clicks: a **diamond**, a **trumpet** or a **cloverleaf**, with its
+  bridge, slip roads, lines and guard rails. The ground is made larger for it when needed.
+- Drag its middle to move it, pick another shape or speed, and draw your own roads on from its ends. **Country** changes it
+  too: driving on the left in the United Kingdom.
+
+### Truck boxes with real hinges, locks and rubbers (task 0893d)
+
+- **Closed truck bodies** (box, refrigerated, furniture) look right from close by: hinges with pins, lock bars with bearings, cams, keepers and handles, door rubbers, screws and rivets, joints between the wall sheets, cast corners, a gutter along the roof.
+- **Things in a wall** have their own fittings, open and shut: doors, sliding doors on rollers, roller shutters with guides, drum and strap, hatches and flaps with gas springs, windows, vents, lamps, ladders, awnings and steps.
+- **Inside**: a refrigerated body with a flat white roof and a ribbed aluminium floor; elsewhere plywood floor and walls with grain, lashing rails with holes, kick plates, floor rings, lamps, and a cooling unit with fans. Outside: a cooling unit with grille and pipes, a tail lift with arms, cylinders and a real platform.
+- **As wide as it says:** a closed body is 2.55 m wide (refrigerated 2.60 m) over its hinges, locks and holders. The holders of the rear doors and the grab handle beside a door fold flat for the road and come out when the door opens.
+- Trucks you saved keep every choice; only the look changes.
+
+### Passenger trains in full detail, behind the scenes (task 0905d1)
+
+- Behind the scenes: regional, intercity, double-deck and high speed trains, coaches and a sleeping car in full detail, with seats, people and light inside. You can choose them once trains are finished.
+- Behind the scenes: whether a train fits a track now counts how far a long car swings out in a bend, and a car with two cabs on four bogies no longer gets heavier than a vehicle may be.
+- Four bogies at one end of a very heavy wagon now carry the weight of that end, also when the other end stands on its neighbour's bogie.
+
+### Picking up a film after an edit (task 0971)
+
+- The render queue checks camera switches, animation timing, drivers and changes to what a part moves with. It also checks point order, vertex weights, geometry node inputs, unsaved picture edits and scenes used inside the film. If one of these changes, it renders the earlier frames again too.
+- The queue now combines image layers on the processor for CPU renders and on Linux render servers. This keeps a film with a compositor running when the server has no graphics display. The project keeps its compositor setting.
+
+### When a joint cannot make the move (task 0985)
+
+- **Move cylinder** shows the stroke the rod reaches when the joint, the arm or the cylinder stops it short. Switching between **Drives the arm** and **Follows the arm** keeps the same reading on a scaled model.
+- **Build** warns when a four-bar cannot turn through a position between two frames.
+- If the model has different scales along its axes, adding a joint stops with an explanation and leaves the parts in place.
+
 ## 0.2.728 – 30 Dec 2026 – Slings, chains and wire ropes look like the real thing (0825b) · A ship crane's checks (0858e) · Truck and trailer together (0884m) · Cargo ships: containers, bulk, oil, gas, general cargo, inland (groundwork) (0890d) · Stop now remembers the render server (0966)
 
 ### Slings, chains and wire ropes look like the real thing (task 0825b)

@@ -476,6 +476,11 @@
    "changed": "",
    "fp": "021bf698748d9a9f"
   },
+  "road_interchange": {
+   "added": "0.2.729",
+   "changed": "",
+   "fp": "b92ed3beee12c12c"
+  },
   "road_junctions": {
    "added": "0.2.653",
    "changed": "0.2.685",
