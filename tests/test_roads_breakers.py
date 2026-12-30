@@ -692,9 +692,10 @@ def test_lane_line_every_kind_and_side(kind, drive):
     if r.lanes == 1:
         assert np.allclose(one[:, 1], 0.0)
     else:
-        want = -r.width / 4 if drive == "right" else r.width / 4
+        at = r.width / 4 if kind != "motorway" else 8.0                  # (0629e: a motorway's right-hand lane)
+        want = -at if drive == "right" else at
         assert np.allclose(one[:, 1], want) and np.allclose(back[:, 1], -want)
-    for bad in (0, 2, -2, None, True, 1.0):
+    for bad in (0, 3, -3, None, True, 1.0) + ((2, -2) if r.lanes < 4 else ()):
         with pytest.raises(T.TerrainError):
             R.lane_offset(r, bad)
 
