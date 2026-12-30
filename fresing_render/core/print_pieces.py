@@ -965,9 +965,7 @@ def pack(pieces: list, bed: Bed, cell: float = 2.0) -> int:
             if k == len(beds):
                 beds.append(fresh())
             for s, (sx, sy) in zip(spin, ((w, h), (h, w))):
-                cx, cy = int(math.ceil((sx + bed.apart) / cell)), int(math.ceil((sy + bed.apart) / cell))
-                if len(beds) == k + 1 and not beds[k][nx // 2, ny // 2]:
-                    cx, cy = min(cx, int(math.ceil(sx / cell))), min(cy, int(math.ceil(sy / cell)))
+                cx, cy = math.ceil(sx / cell), math.ceil(sy / cell)
                 if cx > nx or cy > ny:
                     continue
                 I = np.zeros((nx + 1, ny + 1), int)
@@ -984,7 +982,9 @@ def pack(pieces: list, bed: Bed, cell: float = 2.0) -> int:
             p.notes.append("does not fit on the bed")
             put = (len(beds) - 1, spin[0], np.array([0, 0]), 1, 1, w, h)
         k, s, f, cx, cy, sx, sy = put
-        beds[k][f[0]:f[0] + cx, f[1]:f[1] + cy] = True
+        # Reserve the gap around a placed piece. A single piece can still fill room(bed).
+        pad = math.ceil(bed.apart / cell)
+        beds[k][max(0, f[0] - pad):f[0] + cx + pad, max(0, f[1] - pad):f[1] + cy + pad] = True
         S = s @ M
         a, _b = box_of(moved(p.solid, S))
         x = f * cell + (np.array([cx, cy]) * cell - (sx, sy)) / 2

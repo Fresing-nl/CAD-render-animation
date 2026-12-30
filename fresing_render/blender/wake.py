@@ -36,7 +36,7 @@ LESS = "less"                        # 1 - Trail: missing (a project not synced 
 FILM = "fr_wk_film"                  # scene: the built film draws a map; what it was made from (JSON)
 NODE = "fr_wake_node"                # the group node in the water's material
 GROUP = "FR wake"
-VERSION = 1                          # of the trees below: raise it when their nodes change
+VERSION = 2                          # of the trees below: raise it when their nodes change
 CACHE = "wake"
 KEEP = 20                            # maps kept in the cache folder
 
@@ -47,6 +47,9 @@ OUTPUTS = ("White", "Turquoise", "Calm", "Slope X", "Slope Y")        # (her wav
 # --- the look (study 0597; by eye)
 LACE = (0.22, 6.0, 0.65, 0.12)       # the white caps' own lace: noise scale 1/m, detail, roughness, how fast it changes
 LACE_FROM = (0.36, 0.64)
+# task 0838c: the two foam lines beside her as loose patches, never a stripe: patches so long and wide (m), how fast they
+# change, white where the noise is above a level that falls from … to … as the line grows, how sharp, how white
+ARM_LACE = {"cell": (7.0, 2.2), "speed": 0.12, "level": (0.68, 0.45), "edge": (0.03, 0.09), "white": 0.75}
 WOBBLE_CELL = 0.4                    # the edges wander in cells of half beam / this
 STREAK = (1.0 / 90.0, 1.0 / 3.5, 0.45)        # streaks along the way: 1/m along, across, how much they take away
 PATCH = (0.035, 0.55)                # patches in the turquoise: 1/m, how much they take away
@@ -55,6 +58,7 @@ CAPS_GONE = (0.08, 0.4)              # … and its white caps: gone where the la
 DAMP = (6.0, 70.0)                   # m: waves shorter than this lie down in it, longer than that pass untouched
 BANDS = 16                           # the sea's rows in this many groups, one damping number each (``damping``)
 TURQUOISE = 3.4                      # x the ocean type's light through a crest, added to its deep colour
+PALE = (0.55, (0.82, 1.05, 1.02))    # … paled this far towards a grey-green as bright (task 0838c, the owner's pick)
 LANE = 0.75                          # … the calm lane's tone
 FAR = (700.0, 3500.0, 0.45)          # m from the camera: the lane's streak on the horizon falls to this share
 
@@ -344,6 +348,16 @@ def hull_sockets(b, ins: dict) -> dict:
             "trail": b.math("MAXIMUM", b.math("SUBTRACT", 1.0, channel(b, LESS)), 1e-6)}
 
 
+def arm_patches(b, f: dict, t):
+    """The foam lines beside her as patches lying along them (``ARM_LACE``; the page's twin: web/fr_wake.js)."""
+    A = ARM_LACE
+    n = _noise(b, b.comb(b.math("DIVIDE", f["s"], A["cell"][0]), b.math("DIVIDE", f["d"], A["cell"][1]), 0.0), 1.0, 5.0,
+               0.62, b.math("MULTIPLY", t, A["speed"]))
+    level = b.ramp(f["arms"], 0.0, W.ARM_FOAM, *A["level"])
+    return b.math("MULTIPLY", b.ramp(f["arms"], 0.0, 0.5 * W.ARM_FOAM, 0.0, A["white"]),
+                  b.ramp(n, b.math("SUBTRACT", level, A["edge"][0]), b.math("ADD", level, A["edge"][1]), 0.0, 1.0))
+
+
 def wake_nodes(b, ins: dict, m: dict | None = None, plain: bool = False) -> dict:
     """The four outputs as sockets. ``m``: the map (None: the closed form). ``plain`` (the tests): the fields before the
     texture – ``core.fields``' ``foam``, ``bubbles``, ``slick``, ``arms``, ``kelvin``."""
@@ -359,9 +373,10 @@ def wake_nodes(b, ins: dict, m: dict | None = None, plain: bool = False) -> dict
     for f in layers:
         f.update(field_nodes(b, f["d"], f["age"], f["xs"], f["U"], f["beam"], f["reach"], hull, wob))
         if not plain:
-            f["white"] = _mul(b, b.ramp(b.math("MAXIMUM", f["foam"], f["arms"]), 0.0, 0.8, 0.0, 1.0),
+            f["white"] = _mul(b, b.ramp(f["foam"], 0.0, 0.8, 0.0, 1.0),
                               b.ramp(lace, b.math("ADD", f["late"], LACE_FROM[0]), b.math("ADD", f["late"], LACE_FROM[1]),
                                      0.0, 1.0))
+            f["white"] = b.math("MAXIMUM", f["white"], arm_patches(b, f, t))
     last = layers[0]
     out = {k: last[k] for k in ("foam", "bubbles", "slick", "arms", "white") if k in last}
     w = {k: last[k] for k in ("d", "xs", "s", "U", "lead", "reach", "cx", "cy")}
@@ -454,8 +469,10 @@ def damping(rows) -> list[tuple[int, float]]:
 
 def lane_colours(deep, scatter) -> tuple:
     """(turquoise, the calm lane's tone): the water's own light, more of it comes back from the bubbles – so a tropical
-    lagoon's trail is a tropical one, a grey sea's a grey-green one."""
-    return tuple(tuple(min(d + k * s, 0.6) for d, s in zip(deep, scatter)) for k in (TURQUOISE, LANE))
+    lagoon's trail is a tropical one, a grey sea's a grey-green one. The turquoise is paled (``PALE``), as bright as before."""
+    milky, lane = (tuple(min(d + k * s, 0.6) for d, s in zip(deep, scatter)) for k in (TURQUOISE, LANE))
+    light = 0.25 * milky[0] + 0.65 * milky[1] + 0.10 * milky[2]
+    return tuple((1.0 - PALE[0]) * v + PALE[0] * g * light for v, g in zip(milky, PALE[1])), lane
 
 
 # ---------------------------------------------------------------------------
@@ -570,16 +587,20 @@ def _ahead_curve(scene):
     return next((fc for fc in vessel_work._scene_curves(scene) if fc.data_path == path), None)
 
 
+def sailed(scene, frames, seconds):
+    """The track of a vessel that sails through the scene (the first of ``TRACKS`` that answers), or None."""
+    return next((tr for tr in (fn(scene, frames, seconds) for fn in TRACKS) if tr is not None), None)
+
+
 def track_of(scene, end: int, fps: float):
     """(track, moves) of the built film in the sea object's coordinates: a vessel that sails (``TRACKS``), or "Ahead" at
     the speeds keyed in the film. (None, False): one speed throughout."""
     from . import vessel_work
     frames = np.arange(1, max(int(end), 1) + 1)
     seconds = frames / float(fps)                      # (the water's own clock: ``surroundings._time_driver``)
-    for fn in TRACKS:
-        tr = fn(scene, frames, seconds)
-        if tr is not None:
-            return tr, True
+    tr = sailed(scene, frames, seconds)
+    if tr is not None:
+        return tr, True
     fc = _ahead_curve(scene)
     lay = vessel_work.stored_layout(scene)
     if fc is None or not lay:

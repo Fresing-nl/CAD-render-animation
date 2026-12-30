@@ -12,7 +12,7 @@ from fresing_render.core import boats as B  # noqa: E402
 from fresing_render.core.boats import ship_frame as F  # noqa: E402
 from fresing_render.core.vehicles import kit  # noqa: E402
 
-SHIPS = (("heavy_transport", {}), ("heavy_transport", {"length": 190}), ("heavy_transport", {"length": 288}), ("heavy_transport_open", {}))
+SHIPS = (("heavy_transport", {}), ("heavy_transport", {"length": 190}), ("heavy_transport", {"length": 288}), ("heavy_transport_open", {}), ("hopper_dredger", {}), ("hopper_dredger", {"length": 92.1}), ("hopper_dredger", {"length": 128}), ("hopper_dredger", {"length": 225, "load": "none"}))
 
 
 def about(axis, degrees):
@@ -44,7 +44,7 @@ def touched(m, root, lift, turns) -> dict:
             v = p.V if p.node == root else (p.V - boom.at) @ about(boom.axis, lift).T + boom.at
             v = (v - first.at) @ about(first.axis, a).T + first.at
             for _i, j in BVHTree.FromPolygons(v.tolist(), p.T.tolist()).overlap(tree):
-                if not str(names[j]).startswith(("CRANE RING", "CRANE FLANGE", "CRANE PEDESTAL")):          # (its own ring it turns on)
+                if not str(names[j]).startswith(("CRANE RING", "CRANE FLANGE", "CRANE PEDESTAL", "CRANE POST")):          # (its own ring it turns on)
                     got.setdefault((p.name, str(names[j])), set()).add(round(float(a)))
     return got
 
@@ -55,8 +55,8 @@ def test_the_crane_goes_up_and_turns_out_without_touching_the_ship(design, choic
     with kit.at_level("near"):
         m = F.joined(lay, "near")
     roots = [n for n, q in m.moves.items() if n.startswith("crane_slew")]
-    if design == "heavy_transport":
-        assert roots, "this ship has a crane beside her house"
+    if design in ("heavy_transport", "hopper_dredger"):
+        assert roots, "this ship has a crane"
     for root in roots:
         q = m.moves[root]
         assert q.hi - q.lo >= 90

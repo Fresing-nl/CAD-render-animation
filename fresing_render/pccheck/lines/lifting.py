@@ -937,7 +937,7 @@ def lifting_winch_sea(ctx):
     return msg
 
 
-@line("lifting.ship_checks", "Lifting plan: a ship crane's checks at sea", "next",
+@line("lifting.ship_checks", "Lifting plan: a ship crane's checks at sea", "0.2.728",
       what="The same three small cranes in a rough sea, each lift checked along its path: the ship's six rows are there, the hook "
            "with the winch Off moves too much (red), with Active it does not; Crane use on a chart for still water is not green, "
            "a dynamic factor or a hook motion that is not entered is not checked; the time of one full check", order=271)
@@ -1837,6 +1837,52 @@ def lifting_sling_table(ctx):
         lifting.library(force=True)
 
 
+@line("lifting.steel_table", "A company's own chains and wire ropes: a table saved to a folder, the legs given its sizes, "
+      "hung on the hook", "0.2.736",
+      what="Task 0657e: the invented table 'Example Lifting Ltd chains' saved as the table window saves it into a temporary "
+           "Lifting equipment folder and read from there; the pump skid of test_loads.step on four of its 13 mm grade 10 "
+           "chains, hung on the AT-40 with the blue tag drawn, the IBC on two of its 10 mm wire ropes; a set of two legs is "
+           "rated at the tag's number, never above it; a small picture (processor, draft)", order=2601)
+def lifting_steel_table(ctx):
+    import bpy
+
+    from ...blender import cameras, lifting, sling_tables
+    from ...blender.tour_sets import lifting_steel as TS
+    from ...core import lifting_set as LS
+    from ...core import sling_draft as SD
+    from ..checks import _cpu_still, _small_output
+    lib = os.path.join(ctx.work, "Company chains", "Lifting equipment")
+    os.makedirs(lib, exist_ok=True)
+    SD.from_standard(TS.steel_table()).save(lib)
+    old = lifting.user_folders, sling_tables.chosen
+    try:
+        lifting.user_folders = lambda: [lib]
+        sling_tables.chosen = lambda: ""
+        lifting.library(force=True)
+        table = sling_tables.table_for("chain")
+        _check(table.name == TS.STEEL_TABLE["name"], f"the table in use is '{table.name}'")
+        _check(sling_tables.table_for("round_sling").builtin, "a table without round slings offers no EN 1492 sizes")
+        scene = ctx.fresh(LOADS)
+        c = lifting.place(bpy.context, os.path.join(DATA, "lifting", TS.STEEL_CRANE), (*TS.STEEL_CRANE_AT, 0.0), math.pi)
+        lifting.apply_pose(scene, c, "Set up")
+        lifting._update()
+        TS.set_up_example(scene, c, table)
+        msg = TS._check_steel(scene)
+        two = LS.template("2 legs", diameter=13, grade=10)
+        two.nodes = [sling_tables.stamped(n, "chain", std=table, grade=10, diameter=13) if n["kind"] == "chain" else n
+                     for n in two.nodes]
+        two.touch()
+        got = LS.rate(two, 30).rating
+        _check(got <= TS.CHAIN["wll2"] * 1000.0 + 1e-6, f"two chains are rated {got:.0f} kg, above the tag's 9.4 t")
+        _small_output(scene.fresing)
+        scene.camera = cameras.add_camera(scene, "ISO_LEFT", 35.0, "PC check chains", points=TS._points(scene))
+        _cpu_still(ctx, scene, "lifting_steel", "A pump skid on a company's 13 mm chains, an IBC on its wire ropes (processor, draft)")
+        return msg
+    finally:
+        lifting.user_folders, sling_tables.chosen = old
+        lifting.library(force=True)
+
+
 @line("lifting.crawlers", "Lifting plan: a crawler crane up close", "0.2.656",
       what="Task 0807c: the CC-750 with its luffing jib placed from the library: boom and jib in pinned sections, the tracks' "
            "shoes, rollers and sprockets, the cab with its glass, both winches; steepest and flattest boom: every pendant "
@@ -1919,3 +1965,70 @@ def lifting_crawlers(ctx):
                 "and lattice boom, track frames with rollers between dark shoes")
     n = sum(len(o.data.polygons) for obs in by.values() for o in obs)
     return f"{sum(len(v) for v in by.values())} parts, {n:,} triangles"
+
+
+@line("lifting.slings_real", "Lifting plan: wire ropes, chains, round and web slings as they are made", "0.2.728",
+      what="Task 0825b: the smallest and the largest leg of the app's list in each material between two round bars: every eye "
+           "lies on its bar (at most 1 mm in it), few triangles far away; a box on four wire ropes: strands, thimbles, "
+           "ferrules and the set's tag on its link; a picture of the legs in the link", order=2627)
+def lifting_slings_real(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ...blender import cable_looks, cameras, lifting, render
+    from ...blender import lifting_inhook as HK
+    from ...blender import lifting_rig as RG
+    from ...core import lifting_gear as GR
+    from ...core import lifting_hook as LH
+
+    legs = [i.data for i in GR.builtins() if i.kind == "sling" and i.data["rigging"]["legs"] == 1]
+    sizes = {m: [HK.size_of(m, 1000.0 * i["wll"], i["rigging"]["diameter"] / 1000.0) for i in legs
+                 if i["rigging"]["material"] == m] for m in ("chain", "wire")}
+    sizes["round"] = [HK.size_of("round", 1000.0 * w, 0.0) for w, *_ in GR.ROUND_LAY]
+    sizes["web"] = [HK.size_of("web", 1000.0 * w, 0.0) for w, *_ in GR.WEB_SLINGS]
+    up, y, most, deep = np.array([0.0, 0.0, 1.0]), np.array([0.0, 1.0, 0.0]), 0, 0.0
+    for name, kind in sizes.items():
+        _check(len(kind) > 1, f"{name}: no sizes in the app's list")
+        for size in (kind[0], kind[-1]):
+            r = min(0.4 * size["d"], 0.075) if "kind" in size else 0.7 * size["d"]
+            a, b = LH.Bar(0 * up, up, y, r), LH.Bar(-2.5 * up, -up, y, r)
+            near, far = (sum(m.triangles for _s, m in LH.leg(name, a, b, size, lv)) for lv in (LH.NEAR, LH.FAR))
+            _check(far < 0.4 * near, f"{name} {size['d'] * 1000:g} mm: {far} triangles far, {near} near")
+            most = max(most, near)
+            for _slot, m in LH.leg(name, a, b, size, LH.NEAR):
+                for bar in (a, b):                      # the way of every point to the bar's own middle line
+                    v = m.verts - (bar.top - bar.out * r)
+                    deep = max(deep, r - float(np.hypot(v[:, 0], v[:, 2]).min()))
+    _check(deep < 0.001, f"an eye stands {1000 * deep:.1f} mm in the steel it hangs on")
+
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", "AT-40"), (0.0, 40.0, 0.0), 0.0)
+    lifting.apply_pose(scene, c, "Set up")
+    ld = lifting.new_box(scene, (3.0, 2.0, 1.2), 8.0, location=(6.0, 40.0, 0.0), name="Box on ropes")
+    lifting._update()
+    for i, j in ((-1.3, -0.8), (1.3, -0.8), (1.3, 0.8), (-1.3, 0.8)):
+        RG.add_point(scene, ld, ld.box, (6.0 + i, 40.0 + j, 1.2))
+    ld.leg_length = 3.0
+    ld.sling = next(i.path for i in GR.builtins() if i.kind == "sling" and i.data["rigging"]["material"] == "wire"
+                    and i.data["rigging"]["legs"] == 4 and i.data["wll"] >= 8.0)
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld, rigging=True, crane=c), ld)
+    _check(a.ok, a.reason)
+    h = RG.hang(scene, c, ld)
+    bpy.context.view_layer.update()
+    ropes = [r.obj for r in ld.rig_objects if r.obj is not None and cable_looks.LOOK in r.obj]
+    _check(len(ropes) == 4, f"{len(ropes)} of the 4 wire ropes have their strands")
+    at = Vector([float(x) for x in np.mean([leg.top for leg in h.legs], axis=0)])
+    bpy.ops.fresing.light_look(look="PRODUCT")
+    cam = scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check slings")
+    pos, target = at + Vector((0.45, -1.05, 0.12)), at + Vector((0.0, 0.0, -0.08))
+    M = (target - pos).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    M.translation = pos
+    cam.matrix_world = M
+    path = os.path.join(ctx.work, "lifting_slings_real.png")
+    _small_output(scene.fresing, 560, 480)
+    scene.fresing.use_gpu = False
+    render.render_still(scene, scene.fresing, "draft", filepath=path)
+    ctx.picture(path, "lifting_slings_real", "Four wire ropes with strands, each round a grooved steel thimble in a link, a bright "
+                "pressed ferrule under it; the set's tag beside the big link")
+    return f"8 sizes in 4 materials, at most {most:,} triangles a leg, eyes at most {1000 * max(deep, 0):.1f} mm in their steel"

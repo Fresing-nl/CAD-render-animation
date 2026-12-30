@@ -611,8 +611,8 @@ class Task:
             except (OSError, ValueError) as e:
                 from ..core.picture_file import words
                 self.result, self.error = None, f"its files could not be put in their folder ({words(e)})"
-        print_set.drop(self.new)
-        self.where = print_set.kept_words(self.out, self.marks)
+        stays = print_set.drop(self.new)
+        self.where = ". ".join(filter(None, [print_set.kept_words(self.out, self.marks), stays, print_set.leftovers(self.out, self.new)]))
 
 
 def summary(got: dict) -> str:

@@ -265,7 +265,12 @@ checks below it, green / amber / red against your rigging limit (amber from 90 %
   shackle's pin goes through the lug's hole. The leg ends at that hole, so the box hangs a few centimetres lower.
 
 A link or an eye too small for the hook's steel is shown in the next size that fits, and the box says that this hook needs
-a longer link or a shackle. Close to the camera you see every chain link and strand, further away a light shape.
+a longer link or a shackle. Close to the camera you see every chain link, further away a light shape.
+
+**What the slings look like.** They are drawn as they are made: a **wire rope** shows its strands and lies in a steel thimble with a
+pressed ferrule at each end (over thick steel: a soft eye, the bare rope). A **chain** leg starts and ends with a coupling link (two forged halves on a pin); a set of
+two legs and more has a shortening claw on each leg. A chain or wire rope set carries a **tag** on its link with its legs and their
+WLL, such as "4 x 3.15 t". A **round sling** shows its cover's folds, its sewn joint and its label, a **web sling** its sewn eyes.
 
 **The ground.** Before it hangs a load, the app looks straight down under it (the ground, a deck, a truck bed – the
 crane, the load and its rigging are looked through): a load that would hang **into the ground** is refused, with how
@@ -509,10 +514,10 @@ What the words may say:
 <a id="lifting-sling-table"></a>
 ### A company's own colour code and sizes
 
-<img src="img/sling_table_window.png" alt="The window Sling colours and sizes: the table's name, the choice Round slings or Web slings, a row for each size with its WLL, colour and width, the picked row's fields, the lengths and Save to">
+<img src="img/sling_table_window.png" alt="The window Sling colours and sizes: the table's name, the choice Round slings, Web slings, Chains or Wire ropes, a row for each size with its WLL, colour and width, the picked row's fields, the lengths and Save to">
 
 Out of the box, slings are drawn in the EN 1492 colour code. A company with its own colours or sizes writes them down
-once, in a table.
+once, in a table. The same table holds its **chains** and **wire ropes**.
 
 **Make the table.** Fresing Settings > General > **Sling colours and sizes** > **Edit…** (or, in the Lifting gear window,
 the last line of a sling's **Size** list).
@@ -525,6 +530,21 @@ the last line of a sling's **Size** list).
 4. Type the **Lengths** you keep, like 1, 2, 3, 4, 6.
 5. **Save to** Company (if you may write there), Department or Mine, then **Save**. A company hands the folder to its
    people with a set-up file, as the other lifting gear.
+
+**Chains and wire ropes.** Pick **Chains** or **Wire ropes** above the list. A new table has none yet; as long as that
+is so, the Lifting gear window offers the app's own sizes. To start, click **Fill with usual sizes**: grade 8 chains with
+the loads of EN 818-4, or planning sizes of wire rope. Take out what your company does not keep, and **check every WLL
+against your maker's certificates** – above all for wire rope, where it depends on the rope's build. Each row has:
+
+- **Diameter**, and for a chain its **Grade** (8 or 10). The leg is drawn in that size.
+- **WLL**: what one leg carries straight down.
+- **WLL, 2 legs** and **WLL, 3–4 legs**: what the tag says for such a sling up to 45°. The app never rates the set higher
+  than that. Leave them at 0 when you do not know them; the app then counts 1.4 and at most 2.1 times one leg.
+- **Tag colour**: the colour of the tag on the ring in the hook. No standard asks for one; empty is a plain metal tag.
+
+<img src="img/sling_table_chains.png" alt="The window Sling colours and sizes on its page Chains: three rows of grade 10 chain with the WLL of one leg, of 2 legs and of 3 to 4 legs, and the picked row's fields">
+
+An app older than this function refuses a table that holds chains or wire ropes: let everyone update first.
 
 **Nothing is lost without a question.** **Save** looks in the folder first. When another table or other lifting gear
 has that name there, or somebody saved your table after you opened it, the window says what is there, from when, and –
@@ -545,10 +565,10 @@ row that is wrong is marked in red and nothing is saved until it is right.
 **Which table is used.** The same Settings row: **Automatic** takes your company's table, then your department's, then
 your own, else EN 1492 – the first one in that list when a folder holds more than one; or choose one table.
 
-**Pick a sling.** In the Lifting gear window, click a round or web sling: its **Size** and **Length** rows list the
+**Pick a sling.** In the Lifting gear window, click a round or web sling, a chain leg or a wire rope leg: its **Size** and **Length** rows list the
 table's sizes and lengths, and the grey line under them says where its colour comes from ("From: Example Lifting Ltd
 slings v1"). The pencil beside Length takes any other length; it is then marked "not in your list". Each change is one
-Ctrl+Z.
+Ctrl+Z. Alike legs drawn as one with "× 4" all change together.
 
 <img src="img/sling_table_size.png" alt="The Lifting gear window with a sling picked: the Size row says 3.2 t, blue, 62 mm, under it the Length row and the line From: Example Lifting Ltd slings v1">
 

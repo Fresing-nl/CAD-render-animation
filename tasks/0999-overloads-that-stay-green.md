@@ -34,6 +34,46 @@ New functions, other sums. The words of the panel stay but where they are wrong.
 
 (a and b each their own)
 
+### 0999b – 29 Dec 2026
+
+**Result:** all four faults showed as the review writes them; all four are mended. Branch `claude/affectionate-franklin-ifbdcm` (a web session may push only there). **Not queued: waits for the lead's reading.**
+
+| Review's number | Before | Now |
+| --- | --- | --- |
+| 3, a hidden typed weight | 7.45 t per line, no warning | 69.0 t against 48.8, a warning for each of the two beds |
+| 5, six boxes by an Array | 31.4 t, 14.05 t per line, no warning | 188.4 t, 53.3 t per line, a warning; the drive takes as many frames as with the modifier applied |
+| 1, a shape moved by shape keys | Shuffle took the trailer away | it stays |
+| 6, a held load with its own parent | moved by 12 m | stays within 1 mm at every frame looked at, also with a parent that is keyed, driven or hangs on one that moves |
+
+**What changed**
+
+1. **Weight.** One function (`transporter_load.together`) finds who leads, as Build does; the panel, the reading and Build all take the weight typed for that one. A weight typed for another one
+   does not count. While the shared weight is 0, the panel and a Build say: "Not counted: the 10.0 t typed for 'Rear', which goes along with 'Front'. Type the weight of the whole load for 'Front'".
+   Found on the way, the same gap: with three in a row (the third goes along with the second) the panel showed another weight than Build used, and with a partner that is gone from the scene the
+   panel showed that one's weight.
+2. **Modifiers.** The shape as it stands is weighed: modifiers, shape keys, copies that nodes only place, also inside a collection instance. A Mirror of a half with its cut closed leaves one wall
+   inside; it counted as open and 62.8 t weighed 2.4 t: such walls are left out now.
+3. **Shuffle.** Shape keys on a vehicle's own part count as the user's, moving or not. No line in `vehicle_sets.py` was needed.
+4. **Remove.** The thing keeps its parent and its hold; the hold points at a small empty ("… stand") where the vehicle was. The same for a Child Of the user made himself, when the thing has a parent
+   or keys. On a moving ship a machine rides on as before.
+
+**Tested** (4-core web machine): `tests/test_hidden_weights_0999b.py`, 33 tests, among them 100 loads by chance with parents that move and 40 random ways to link three transporters. Its first 30
+tests ran on the old code: 28 failed. Green too: the transporter, vehicle set and vehicle keep files (135 tests).
+
+**For the lead**
+- A project where the weight was typed **only** for the second transporter gave that weight before. It now gives the estimate, and says so.
+- Left as it is: after a Build, **scaling** a load does not refresh the panel until the keys are cleared (moving is the film itself, so 0961 leaves these out); a modifier or a mesh edit does refresh it.
+- A load of **only** copies placed by nodes, or of a curve or text, is not seen by the bed at all (`ground_drag._shapes`, not in this task): Build says that it stands on nothing and stays.
+- `transporter._with_it` (the metres to the farthest partner, for the drive's plan) still looks one link far, not along a chain of three.
+
+**Runs:** one `[full run]`, 52611822480 (commit 30d11f12): **green on its second attempt.** The first had 2 red jobs of 186, both outside this change; "Re-run failed jobs" once, no new push:
+- `test_auto_joints.py::test_stress_model_steady`: 11.1 s of the 10 s allowed. 8.3 s on the web machine with the code this branch started from. Task 0988's run 52607017021 was red on it the same day (10.1 s).
+- real app `readyjoints`, "Esc puts it back" (27/28: the hook stayed turned). 28/28 on the web machine with this change. Run 52581990657 (`claude/brave-dirac-mvl17e`) was red with the same number the same day.
+
+Neither cause was looked for; both may want a small task. GitHub's list still shows spare copies of the job "real app r50" as "queued": the copy that ran is job 162854430827, green.
+
+**Model:** Opus · High, right for 4 and the Mirror; 1 and 3 alone would have been Medium.
+
 ### 0999a – what the hook carries
 
 Started on 0982 and brought in its 30 December fixes. No transporter files changed. New tests in tests/test_lifting_0999a.py use the existing sample cable, spreader, box and landing scenes.
