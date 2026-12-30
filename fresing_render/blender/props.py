@@ -3022,7 +3022,10 @@ class FRAnimation(bpy.types.PropertyGroup):
                                   description="How long the music takes to fade away at the end of the video")
 
 
-class FRQueueJob(bpy.types.PropertyGroup):
+from .queue import QueueRow  # noqa: E402
+
+
+class FRQueueJob(QueueRow, bpy.types.PropertyGroup):
     job_id: StringProperty()
     label: StringProperty(name="Job")
     kind: EnumProperty(items=[("STILL", "Image", "", 0), ("ANIMATION", "Animation", "", 1),

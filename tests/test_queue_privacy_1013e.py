@@ -84,3 +84,82 @@ def test_every_copy_is_private_in_both_directions(tmp_path, store, monkeypatch):
     for path in paths.values():
         bpy.ops.wm.open_mainfile(filepath=str(path.parent / "colleague.blend"))
         assert not bpy.context.scene.fresing.queue
+
+
+def test_old_mirror_in_two_scenes_busy_open_and_another_pc(tmp_path, store, monkeypatch):
+    scene = new_project(tmp_path, "Home")
+    path = Path(bpy.data.filepath)
+    # Write an old-style project with real RNA rows, including one in an inactive scene.
+    with monkeypatch.context() as m:
+        m.setattr(queue, "before_save", lambda: None)
+        for sc in (scene, bpy.data.scenes.new("Second")):
+            job = sc.fresing.queue.add()
+            job.project = str(tmp_path / "OldForeign713.blend")
+            job.shot, job.camera = "OldView194", "OldCamera918"
+            job.job_id = "old-job"
+        bpy.ops.wm.save_mainfile(compress=False)
+    markers = (b"OldForeign713", b"OldView194", b"OldCamera918")
+    assert all(word in path.read_bytes() for word in markers)
+    scene.fresing.queue.clear()
+    waiting = queue.add_job(scene, "STILL", shot="NewView428").job_id
+
+    def busy(*args):
+        raise qs.Busy("Busy")
+
+    with monkeypatch.context() as m:
+        m.setattr(qs, "view", busy)
+        bpy.ops.wm.open_mainfile(filepath=str(path))
+        assert not any(sc.fresing.queue for sc in bpy.data.scenes)
+        bpy.ops.wm.save_mainfile(compress=False)
+    queue.refresh(bpy.context.scene)
+    assert [r.job_id for r in bpy.context.scene.fresing.queue] == [waiting]
+    assert not any(word in path.read_bytes() for word in markers)
+    other = str(tmp_path / "other" / "queue.json")
+    queue.use_store(other)
+    bpy.ops.wm.open_mainfile(filepath=str(path))
+    assert not bpy.context.scene.fresing.queue and not qs.read(other)["jobs"]
+    assert [r["id"] for r in qs.read(store)["jobs"]] == [waiting]
+
+
+def test_project_only_survives_first_save_copy_and_move(tmp_path, store):
+    queue.use_store("", pc=False)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    job = queue.add_job(bpy.context.scene, "STILL", shot="OwnView134").job_id
+    bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "one.blend"))
+    copy = tmp_path / "copy.blend"
+    bpy.ops.wm.save_as_mainfile(filepath=str(copy), copy=True)
+    moved = copy.rename(tmp_path / "moved.blend")
+    bpy.ops.wm.open_mainfile(filepath=str(moved))
+    assert [(j.shot, j.job_id) for j in bpy.context.scene.fresing.queue] == [("OwnView134", job)]
+    assert not qs.read(store)["jobs"]
+
+
+def test_switch_scene_then_save_and_refresh_cannot_remove_a_waiting_job(tmp_path, store):
+    scene = new_project(tmp_path, "Home")
+    waiting = queue.add_job(scene, "STILL").job_id
+    other = bpy.data.scenes.new("Other")
+    bpy.context.window.scene = other
+    bpy.ops.wm.save_mainfile()
+    queue.refresh(other)
+    assert [j["id"] for j in qs.read(store)["jobs"]] == [waiting]
+    assert [j.job_id for j in other.fresing.queue] == [waiting]
+
+
+def test_real_undo_of_add_and_remove_after_saving(tmp_path, store):
+    scene = new_project(tmp_path, "Home")
+    initial = queue.add_job(scene, "STILL", shot="First").job_id
+    bpy.ops.ed.undo_push(message="one")
+    added = queue.add_job(scene, "STILL", shot="Second").job_id
+    bpy.ops.ed.undo_push(message="two")
+    bpy.ops.wm.save_mainfile()
+    assert bpy.ops.ed.undo() == {"FINISHED"}
+    assert [r["id"] for r in qs.read(store)["jobs"]] == [initial]
+    assert bpy.ops.ed.redo() == {"FINISHED"}
+    assert [r["id"] for r in qs.read(store)["jobs"]] == [initial, added]
+    bpy.context.scene.fresing.queue_index = 1
+    assert bpy.ops.fresing.queue_remove() == {"FINISHED"}
+    bpy.ops.ed.undo_push(message="remove")
+    backups.write_copy(str(tmp_path / "after.blend"))
+    assert [r["id"] for r in qs.read(store)["jobs"]] == [initial]
+    assert bpy.ops.ed.undo() == {"FINISHED"}
+    assert [r["shot"] for r in qs.read(store)["jobs"]] == ["First", "Second"]

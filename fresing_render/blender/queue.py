@@ -37,6 +37,7 @@ import sys
 import tempfile
 import time
 import uuid
+from types import SimpleNamespace
 
 import bpy
 
@@ -75,6 +76,100 @@ _GUESS: dict = {}                          # task 0852g: job id -> (what it was 
 _EXPECT: dict = {}                         # task 0852g: job id -> (monotonic time, s | None) as last worked out
 _EXPECT_SENT: dict = {}                    # task 0852g: job id -> what this app wrote into the PC queue
 _PACES: dict = {}                          # task 0567: job id -> the graphics-card limits it was given (this app)
+
+
+# 1013e. Blender writes even SKIP_SAVE collections, and libraries.write (Copy)
+# and recovery files bypass save_pre. A PC row in the scene is only an anonymous
+# handle for the UIList and Blender undo. Its contents live here until load.
+_ROWS: dict = {}
+_SLOTS: dict = {}            # one per job, reused across moves and list rebuilds
+_SAVING: dict = {}
+
+
+class QueueRow:
+    """The same row API for the PC panel and a background project's own saved jobs."""
+
+    def __getattribute__(self, key):
+        if key in type(self).__annotations__:
+            row = _ROWS.get(self.get("_queue_slot"))
+            if row is not None:
+                return getattr(row, key)
+        return super().__getattribute__(key)
+
+    def __setattr__(self, key, value):
+        if key in type(self).__annotations__:
+            row = _ROWS.get(self.get("_queue_slot"))
+            if row is not None:
+                setattr(row, key, value)
+                return
+        super().__setattr__(key, value)
+
+
+def _new_row(s, jid):
+    row = s.queue.add()
+    if not pc_mode():
+        return row
+    if jid not in _SLOTS:
+        slot = _SLOTS[jid] = uuid.uuid4().hex
+        _ROWS[slot] = SimpleNamespace(**{key: getattr(row, key) for key in type(row).__annotations__})
+    row["_queue_slot"] = _SLOTS[jid]
+    return _ROWS[_SLOTS[jid]]
+
+
+def before_save():
+    """Leave no panel rows in any local scene, even for an automatic backup."""
+    for scene in bpy.data.scenes:
+        if scene.library is not None:
+            continue
+        s = scene.fresing
+        if pc_mode():
+            slots = [j.get("_queue_slot") for j in s.queue]
+            if slots or s.queue_dir or s.queue_pid:
+                _SAVING[scene.session_uid] = slots, s.queue_dir, s.queue_pid
+                s.queue.clear()
+                s.property_unset("queue_dir")
+                s.property_unset("queue_pid")
+        else:
+            _discard_foreign(scene)
+
+
+def after_save():
+    """Restore the same view even when Save failed or the store is busy. Never push an empty view."""
+    for scene in bpy.data.scenes:
+        if scene.session_uid not in _SAVING:
+            continue
+        slots, folder, pid = _SAVING.pop(scene.session_uid)
+        if folder:
+            scene.fresing.queue_dir = folder
+        if pid:
+            scene.fresing.queue_pid = pid
+        for slot in slots:
+            if slot in _ROWS:
+                scene.fresing.queue.add()["_queue_slot"] = slot
+
+
+def _discard_foreign(scene):
+    """Background projects keep their own rows, including old ones without a project."""
+    jobs = scene.fresing.queue
+    for i in reversed(range(len(jobs))):
+        job = jobs[i]
+        if job.get("_queue_slot") or (job.project and not qs.same_project(job.project, project_ident())):
+            jobs.remove(i)
+
+
+def loaded():
+    """An old mirror is never a source of jobs, even if queue.json is temporarily busy."""
+    _SAVING.clear()
+    _ROWS.clear()
+    _SLOTS.clear()
+    for scene in bpy.data.scenes:
+        if scene.library is None:
+            if pc_mode():
+                scene.fresing.queue.clear()
+                scene.fresing.property_unset("queue_dir")
+                scene.fresing.property_unset("queue_pid")
+            else:
+                _discard_foreign(scene)
 
 
 def use_store(path: str = "", pc: bool | None = True) -> None:
@@ -333,11 +428,11 @@ def _fill(row, j: dict) -> None:
 
 def pull(scene, force: bool = False) -> bool:
     """The shown list = the PC queue (every project's jobs, in their order). True when it changed."""
-    if not pc_mode() or scene is None:
+    if not pc_mode() or scene is None or _SAVING:
         return False
     path = store_path()
     stamp = qs.stamp(path)
-    if not force and _PULLED["stamp"] == stamp and _PULLED["scene"] == scene.name:
+    if not force and _PULLED["stamp"] == stamp and _PULLED["scene"] == scene.session_uid:
         return False
     try:
         data = qs.view(path)                       # task 0551a: read-only, no copy; a busy file keeps the list
@@ -352,7 +447,7 @@ def pull(scene, force: bool = False) -> bool:
     if [r.job_id for r in s.queue] != ids:
         s.queue.clear()
         for j in data["jobs"]:
-            _fill(s.queue.add(), j)
+            _fill(_new_row(s, j["id"]), j)
     else:
         for row, j in zip(s.queue, data["jobs"]):
             _fill(row, j)
@@ -362,7 +457,7 @@ def pull(scene, force: bool = False) -> bool:
         s.queue_index = len(ids) - 1
     _MIRRORED.clear()
     _MIRRORED.update(ids)
-    _PULLED.update(stamp=stamp, scene=scene.name)
+    _PULLED.update(stamp=stamp, scene=scene.session_uid)
     return True
 
 
@@ -388,7 +483,11 @@ def push(scene, others: bool = False) -> list[str]:
     an undo of an Add) leave it, rows an undo of a Remove brought back return. ``others``: rows of other projects
     taken out count too (the Remove buttons; never after an undo, which can bring back a list from before another
     project's job came in). Returns the ids taken out."""
-    if not pc_mode() or scene is None:
+    if not pc_mode() or scene is None or _SAVING:
+        return []
+    # A newly active scene may never have shown the queue. An empty panel
+    # here does not mean Remove, even if the previous scene showed every job.
+    if _PULLED["scene"] and _PULLED["scene"] != scene.session_uid:
         return []
     path = store_path()
     s = scene.fresing
@@ -808,8 +907,9 @@ def add_job(scene, kind: str, shot: str = "", animation: str = "", quality: str 
     """``scheme``: a paint scheme the job renders in (task 0074); the open project keeps its colours. ``extra``: an
     INSTRUCTIONS job's plain data (task 0534: the view, the form's choices and the steps)."""
     s = scene.fresing
-    job = s.queue.add()
-    job.job_id = uuid.uuid4().hex[:8]
+    jid = uuid.uuid4().hex[:8]
+    job = _new_row(s, jid)
+    job.job_id = jid
     job.kind = kind
     job.shot = shot
     job.animation = animation
@@ -828,7 +928,8 @@ def add_job(scene, kind: str, shot: str = "", animation: str = "", quality: str 
         job.piece_first, job.piece_last = piece_of(s.animations.get(animation))
     relabel(job)
     job.status = "WAITING"
-    job.project = project_ident(create=True)     # task 0515: the job's project in the PC's one queue
+    if pc_mode():
+        job.project = project_ident(create=True)  # a project-only row travels with its file, even after a move
     from . import render_pace                    # task 0567: the graphics card's limits this job keeps
     _PACES[job.job_id] = render_pace.for_new_job()
     s.queue_index = len(s.queue) - 1
@@ -865,7 +966,7 @@ def piece_label(job) -> str:
         return ""
     from ..core import estimate
     from . import animation
-    scene = job.id_data
+    scene = getattr(job, "id_data", bpy.context.scene)
     anim = scene.fresing.animations.get(job.animation) if isinstance(scene, bpy.types.Scene) else None
     fps = animation.fps_of(anim) if anim is not None else 25
     frames = animation.frame_of(anim, animation.length_seconds(anim)) if anim is not None else job.piece_last + 1

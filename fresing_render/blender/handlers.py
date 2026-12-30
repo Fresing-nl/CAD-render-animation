@@ -205,6 +205,8 @@ def _upgrade_steps():
 
 @persistent
 def _on_load(_dummy=None):
+    from . import queue
+    queue.loaded()
     models_listing.forget()
     from . import tagged
     tagged.bump()                            # task 0555: a loaded file may hold other stamped objects
@@ -281,7 +283,14 @@ def _after_undo(_dummy=None):
 
 
 @persistent
+def _restore_queue(_dummy=None):
+    from . import queue
+    queue.after_save()
+
+
+@persistent
 def _after_save(_dummy=None):
+    _restore_queue()
     if backups.saving():                 # task 0246: an automatic backup, not the project's own save
         return
     try:
@@ -298,6 +307,8 @@ def _after_save(_dummy=None):
 
 @persistent
 def _before_save(_dummy=None):
+    from . import queue
+    queue.before_save()
     if backups.saving():
         return
     try:
@@ -359,6 +370,8 @@ def register():
         bpy.app.handlers.load_post.append(_on_load)
     if _before_load not in bpy.app.handlers.load_pre:
         bpy.app.handlers.load_pre.append(_before_load)
+    if _restore_queue not in bpy.app.handlers.save_post_fail:
+        bpy.app.handlers.save_post_fail.append(_restore_queue)
     if _after_save not in bpy.app.handlers.save_post:
         bpy.app.handlers.save_post.append(_after_save)
     if _before_save not in bpy.app.handlers.save_pre:
@@ -378,6 +391,8 @@ def unregister():
         bpy.app.handlers.load_post.remove(_on_load)
     if _before_load in bpy.app.handlers.load_pre:
         bpy.app.handlers.load_pre.remove(_before_load)
+    while _restore_queue in bpy.app.handlers.save_post_fail:
+        bpy.app.handlers.save_post_fail.remove(_restore_queue)
     while _after_save in bpy.app.handlers.save_post:
         bpy.app.handlers.save_post.remove(_after_save)
     while _before_save in bpy.app.handlers.save_pre:
