@@ -1763,6 +1763,8 @@ def bring(scene, path: str, uids=None, scene_name: str = "", beside: bool = Fals
         if why:
             raise RuntimeError(why)
         _upgrade(src)
+        from . import ai_level
+        ai = ai_level._stored(src)          # task 0781: what that project's customer allowed comes along
         roots = [o for o in src.objects if o.get(build.PROP_ROOT) and not o.get("fr_lifting")]
         if uids is None:
             objs = roots
@@ -1831,6 +1833,9 @@ def bring(scene, path: str, uids=None, scene_name: str = "", beside: bool = Fals
         raise RuntimeError(f"bringing the model failed ({exc or type(exc).__name__}); nothing was added") from exc
     got.close()                              # (a plan without copies never reached take_away)
     p["beside"] = bool(beside)
+    said = ai_level.take_over(ai)
+    if said:
+        p["notes"].append(said)
     LAST_BRING.update(p)
     NOTE[0] = " ".join(summary(p))
     return p

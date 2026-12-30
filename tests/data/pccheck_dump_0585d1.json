@@ -5784,6 +5784,22 @@
    "code": "675b385cca01e3ed"
   },
   {
+   "id": "panel.ai_link",
+   "title": "The link for your own AI app: only this PC, only with its code, only what the project allows",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The link is opened for a moment and a test program asks through it, as an AI app would. Without the right code it is turned away. At No AI every question is refused, at Text only a picture is refused, and a change waits on its card and changes nothing. Then the link is closed and nothing listens any more",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "panel_ai_link",
+   "code": "7e75290f6c241a77"
+  },
+  {
    "id": "demo.kit",
    "title": "Demo kits: add a kit, make its demo, remove it",
    "since": "0.2.178",
@@ -8983,6 +8999,7 @@
   "own_time_eevee",
   "own_time_preview",
   "panel_addon_guard",
+  "panel_ai_link",
   "panel_app_layout",
   "panel_client_unlock",
   "panel_folds",
@@ -9508,6 +9525,7 @@
    "tour.make_5",
    "tour.make_6",
    "tour.go_shows",
+   "panel.ai_link",
    "demo.kit",
    "panel.addon_guard",
    "demo.cancel",
@@ -10173,6 +10191,7 @@
     "tour.make_5",
     "tour.make_6",
     "tour.go_shows",
+    "panel.ai_link",
     "demo.kit",
     "panel.addon_guard",
     "demo.cancel",
@@ -11028,6 +11047,7 @@
    "tour.make_5",
    "tour.make_6",
    "tour.go_shows",
+   "panel.ai_link",
    "demo.kit",
    "panel.addon_guard",
    "demo.cancel",

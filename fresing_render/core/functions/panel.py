@@ -36,6 +36,13 @@ fn(id="panel.client_pin", short="Client PIN", order=65, title="Client view with 
 fn(id="panel.addon_guard", short="Add-on warning", order=66, title="A code add-on on: a warning at start, and the Client view stays off",
    family="panel", panel="FRESING_PT_workspace", button="fresing.workspace_pick", guide="client-addons",
    pccheck=("panel.addon_guard",), since="0.2.613")   # task 0783 – no tour stop: the real-app test and the PC check run it
+# task 0781 – no tour stops: a second program does the asking; the real-app test and the PC check run them
+fn(id="panel.ai_level", short="AI level", order=67, title="What AI may see of this project: No AI, Text only, Text and pictures",
+   family="panel", panel="FRESING_PT_workspace", button="fresing.ai_level", guide="ai-level",
+   pccheck=("panel.ai_link",), since="next")
+fn(id="panel.ai_apps", short="AI apps", order=68, title="Let an AI app on this PC, such as Claude Desktop, look at the project and propose changes",
+   family="panel", panel="FRESING_PT_workspace", button="fresing.settings", guide="ai-apps",
+   pccheck=("panel.ai_link",), since="next")
 # task 0294: Essentials as the start, the task workspaces, favourites on top of the drop-down
 fn(id="panel.essentials", short="Essentials", order=70, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, title="Essentials: where a new user starts – a first picture and a simple motion",
    family="panel", panel="FRESING_PT_workspace", button="fresing.workspace_pick", guide="essentials", tour=("workspace",),

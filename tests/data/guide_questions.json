@@ -479,5 +479,7 @@
  ["tram in a street", ["railway-tracks"]],
  ["railway turnout", ["railway-turnouts"]],
  ["shunting yard", ["railway-yard"]],
- ["steer a ship with the arrow keys", ["drive-ship"]]
+ ["steer a ship with the arrow keys", ["drive-ship"]],
+ ["use Claude with my project", ["ai-apps"]],
+ ["my customer does not allow AI", ["ai-level"]]
 ]

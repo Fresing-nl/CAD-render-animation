@@ -383,6 +383,9 @@ def register():
     helper.register()                        # task 0835h: a helper's conversation ends with its project
     from .blender import review_proposals
     review_proposals.register()              # task 0780: a helper's cards follow undo, saving and loading
+    from .blender import ai_level, helper_link
+    ai_level.register()                      # task 0781: Ctrl+Z leaves what AI may see of the project as it is
+    helper_link.register()                   # task 0781: the link for the user's AI app, only while its setting is on
     from .blender import ops_setup_crane
     ops_setup_crane.register()               # task 0203: Set up a crane's name cache dropped on load
     from .blender import ui_lifting_make
@@ -541,6 +544,9 @@ def unregister():
     from .blender import review_try
     review_try.unregister_handlers()         # task 0777
     from .blender import ops_review
+    from .blender import ai_level, helper_link
+    helper_link.unregister()                 # task 0781: the port closed, its file gone
+    ai_level.unregister()
     from .blender import helper
     helper.unregister()                      # task 0835h
     from .blender import review_proposals

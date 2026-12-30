@@ -115,6 +115,8 @@ def _draw_in_editor_menus(self, context):
     ui_lead_motions.draw_button(self.layout, context)
     from . import ui_measure                       # task 0322: the Measure drop-down, right of Lead motions
     ui_measure.draw_button(self.layout, context)
+    from . import ai_level                         # task 0781: what AI may see of this project, last in the row
+    ai_level.draw_button(self.layout, context)
 
 
 def _mark_kind() -> str:

@@ -80,7 +80,7 @@ FROZEN_ALLOWED = [
     "fresing.whats_new_guide", "fresing.xv_slide",
 ]
 FROZEN_WINDOWS = [
-    "fresing.about", "fresing.add_from_project", "fresing.assets_use_new", "fresing.backups_window",
+    "fresing.about", "fresing.add_from_project", "fresing.ai_level", "fresing.assets_use_new", "fresing.backups_window",
     "fresing.coast_make", "fresing.coast_water",    # task 0873a
     "fresing.curve_shape",                        # task 0857b
     "fresing.demo_make", "fresing.drum_turns",    # task 0845b

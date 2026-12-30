@@ -583,6 +583,75 @@ def tour_go_shows(ctx):
     return f"web 3D file in {time.time() - t1:.0f} s, {len(live)} look stops with Live preview, all in {time.time() - t0:.0f} s"
 
 
+@line("panel.ai_link", "The link for your own AI app: only this PC, only with its code, only what the project allows", "next",
+      what="The link is opened for a moment and a test program asks through it, as an AI app would. Without the right code "
+           "it is turned away. At No AI every question is refused, at Text only a picture is refused, and a change waits "
+           "on its card and changes nothing. Then the link is closed and nothing listens any more", order=2355)
+def panel_ai_link(ctx):
+    import tempfile
+    import threading
+
+    import bpy
+
+    from ...blender import ai_level, helper_link, workspaces
+    from ...blender import review_proposals as P
+    from ...core import helper_link as core
+    from ...core import helper_tools as H
+    scene = ctx.fresh(CRANE_A)
+    workspaces.use_all(scene)
+    _check(not helper_link.is_open(), "the link is open before this test opened it")
+    said, failed = [], []
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(folder, "ai_link.blend"))
+        scene = bpy.context.scene
+        was, helper_link.S["folder"] = helper_link.S["folder"], os.path.join(folder, "link")
+        try:
+            why = helper_link.start()
+            _check(not why, why)
+            door = helper_link.S["door"]
+            door.wait_s = 0.2
+
+            def asked(work):
+                """``work`` in a thread, as another program; the link is looked at here, as the app's timer does."""
+                def run():
+                    try:
+                        said.append(work())
+                    except Exception as exc:  # noqa: BLE001 - told below
+                        failed.append(exc)
+                t = threading.Thread(target=run, daemon=True)
+                t.start()
+                end = time.time() + 30.0
+                while t.is_alive() and time.time() < end:
+                    door.poll()
+                    time.sleep(0.002)
+                _check(not failed, f"the test program could not ask: {failed}")
+                _check(not t.is_alive(), "no answer from the link within 30 s")
+                return said.pop()
+
+            _check(asked(lambda: core.knock(door.port, b'{"hello": "a guess"}\n')) == b"",
+                   "a program without the code got an answer")
+            client = core.Client(door.folder, "PC check", alive=lambda _pid: True)
+            for level, tool, args, want in (
+                    (H.NO_AI, "model_summary", {}, "No AI"), (H.TEXT, "view_picture", {}, "Text only"),
+                    (H.TEXT, "find_parts", {"words": "boom"}, "BOOM"), (H.TEXT, "hide_parts", {"parts": ["COVER"]}, P.WAITING)):
+                ai_level.write(level, True, "2026-12-01")
+                t0 = time.perf_counter()
+                got = asked(lambda: client.call(tool, args))  # noqa: B023 - asked at once
+                if tool == "find_parts":
+                    ctx.metric("a question through the link", (time.perf_counter() - t0) * 1000.0, "ms")
+                text = " ".join(b.get("text", "") for b in got["content"])
+                _check(want in text and len(got["content"]) == 1, f"{tool} at {level}: {text[:200]}")
+            _check(len(P.waiting()) == 1 and not any(o.hide_render for o in scene.objects if o.name.startswith("COVER")),
+                   "the change did not wait on its card")
+            client.close()
+            port = door.port
+        finally:
+            helper_link.stop()
+            helper_link.S["folder"] = was
+        _check(core.knock(port, b"") is None, "the port is still open after the link was closed")
+    return "a stranger turned away, No AI and Text only refused, a change waited on its card, closed again"
+
+
 @line("panel.addon_guard", "A program that lets others in: the app warns and the Client view stays off", "0.2.613",
       what="With nothing extra on, this app must listen on no network port (else it would warn you for no reason). Then "
            "a port is opened inside the app as a code add-on would: the warning names it, Client view stays off, and "

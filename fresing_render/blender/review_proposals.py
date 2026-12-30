@@ -1057,6 +1057,24 @@ def skip(scene, cid: str) -> None:
     _redraw()
 
 
+def take_down(scene, cid: str, why: str) -> None:
+    """The one who proposed it does not wait for it any more (task 0781: the AI app cancelled the call, or was closed):
+    a card that still waits goes, the project is not touched. Also in the Client view, where the user cannot skip."""
+    card = S["cards"].get(cid)
+    if card is None or card["state"] != WAITING:
+        return
+    card.update(state=SKIPPED, why="", said=why)
+    for rec in card["records"]:
+        rec["state"] = SKIPPED
+        _set_line(scene, card, rec, "skipped")
+    run = S["runs"][card["run"]]
+    if run["stop"] and not waiting(card["run"]):
+        run["stop"] = ""
+    if S["open"] == cid:
+        close()
+    _redraw()
+
+
 def waiting(run: str = "") -> list:
     """The cards that wait for the user, in their order (of one run, or all)."""
     return [S["cards"][c] for c in S["order"] if S["cards"][c]["state"] == WAITING

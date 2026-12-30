@@ -72,7 +72,7 @@ Something not right? Try it on the card, without changing the project yet.
 <a id="review-proposed"></a>
 #### Proposed changes: accept or skip them
 
-A helper – an AI app you let work with the project, once that link is there – never changes anything by itself. What it
+A helper – an AI app you [let work with the project](#ai-apps) – never changes anything by itself. What it
 wants to change waits for you under **Proposed**, below the list in **Review**, grouped by what was asked ("by Claude
 Desktop: …"). The test tour's stop *Proposed changes on cards* shows it with an example.
 

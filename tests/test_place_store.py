@@ -53,7 +53,7 @@ def three(srv, sq):
 NETWORK = {"urllib.request", "urllib.error", "http", "socket", "ssl", "ftplib", "smtplib", "requests", "httpx", "aiohttp",
            "asyncio", "socketserver", "xmlrpc", "websockets", "urllib3", "telnetlib", "poplib", "imaplib", "webbrowser"}
 #: every file of the app that may reach the network. A new one needs a row in docs/COMPANY-USE.md – and the owner's yes.
-MAY = {"blender/assets_install.py", "blender/place_fetch.py", "core/addon_guard.py", "core/ambientcg.py", "core/libraries.py",
+MAY = {"blender/assets_install.py", "blender/place_fetch.py", "core/addon_guard.py", "core/ambientcg.py", "core/helper_link.py", "core/libraries.py",
        "core/polyhaven.py", "core/updates.py", "core/web3d_turn.py", "server/client.py", "server/receiver.py"}
 
 

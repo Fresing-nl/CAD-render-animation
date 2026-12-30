@@ -1,0 +1,201 @@
+"""What AI may see of the open project (task 0781, owner's pick 2; the rules: ``core/ai_level.py``).
+
+``of_project()`` is the one answer for the whole project: every scene's stored choices, the most closed one counts. The
+choices are set in one window (``fresing.ai_level``: the top bar's button "AI: …" and Settings > General > AI apps) and
+written to every scene. Ctrl+Z never changes them: the customer's answer is no step of the work (``_after_undo``).
+"""
+
+from __future__ import annotations
+
+import bpy
+from bpy.app.handlers import persistent
+from bpy.props import BoolProperty, EnumProperty, StringProperty
+
+from ..core import ai_level as core
+from ..core import helper_tools as H
+
+LEVELS = (
+    (H.NO_AI, H.AI_LEVEL_WORDS[H.NO_AI], "AI apps get nothing of this project: the app refuses every question about it", 0),
+    (H.TEXT, H.AI_LEVEL_WORDS[H.TEXT],
+     "AI apps get words and numbers of this project, such as part names, sizes and settings. No picture leaves the app", 1),
+    (H.PICTURES, H.AI_LEVEL_WORDS[H.PICTURES],
+     "AI apps get words, numbers and small pictures of this project's 3D view, cameras and films", 2),
+)
+CUSTOMER_TIP = ("Marks the model as a customer's. The project then stays at No AI until you set another level with the date "
+                "of the customer's written answer")
+DATE_TIP = ("The day the customer said in writing what AI may see, for example 30-12-2026. It is kept in the project with "
+            "the level")
+LEVEL_TIP = "What an AI app on this PC may get of this project. The app itself refuses anything more"
+
+SCENE_PROPS = {                                  # scene.fresing.… : the user's choices, unset in an older project
+    "ai_level": EnumProperty(name="AI may see", items=LEVELS, default=core.START, description=LEVEL_TIP),
+    "ai_customer": BoolProperty(name="Customer's model", default=False, description=CUSTOMER_TIP),
+    "ai_answer": StringProperty(name="Date of the answer", default="", maxlen=10, description=DATE_TIP),
+}
+NAMES = tuple(SCENE_PROPS)
+
+
+# ------------------------------------------------------------------------------------------------ reading
+
+def _stored(scene) -> tuple | None:
+    """(level, customer, date) as the scene stores them; None when nobody chose anything there."""
+    s = getattr(scene, "fresing", None)
+    if s is None or not any(s.is_property_set(n) for n in NAMES):
+        return None
+    return s.ai_level, bool(s.ai_customer), s.ai_answer     # (a level this app does not know reads as "")
+
+
+def choices() -> tuple:
+    """(level, customer, date) of the open project: what holds, whichever scene says it."""
+    got = [t for t in map(_stored, bpy.data.scenes) if t is not None]
+    if not got:
+        return core.START, False, ""
+    level = core.strictest(core.effective(*t) for t in got)
+    mine = [t for t in got if t[1]]
+    date = next((core.iso(t[2]) for t in mine if core.effective(*t) == level), "")
+    return level, bool(mine), date
+
+
+def of_project() -> str:
+    """The open project's AI level, asked at every call of a helper."""
+    return choices()[0]
+
+
+def write(level: str, customer: bool, date: str) -> None:
+    """Into every scene of this project."""
+    for scene in bpy.data.scenes:
+        s = getattr(scene, "fresing", None)
+        if s is None or scene.library is not None:
+            continue
+        s.ai_level, s.ai_customer, s.ai_answer = level, customer, date
+    _redraw()
+
+
+def take_over(theirs: tuple | None) -> str:
+    """A model of another project came in, and ``theirs`` is what that project stored: this one becomes as closed.
+    Returns the line that says so, "" when nothing changed."""
+    if theirs is None:
+        return ""
+    mine = choices()
+    new = core.together(mine, theirs)
+    if new == mine:
+        return ""
+    write(*new)
+    return f"{'A customer' + chr(39) + 's model came in: this' if new[1] and not mine[1] else 'This'} project is at " \
+           f"{H.AI_LEVEL_WORDS[new[0]]} now (AI, in the top bar)"
+
+
+def _redraw() -> None:
+    from . import lock, ops_setup
+    if not bpy.app.background:
+        ops_setup.redraw_all()
+        lock._topbar_redraw()
+
+
+# ------------------------------------------------------------------------------------------------ the window
+
+class FRESING_OT_ai_level(bpy.types.Operator):
+    """Opens a window with what an AI app may see of this project: nothing, words and numbers, or pictures too. Mark a
+    customer's model here; the date of the customer's written answer is kept with it"""
+
+    bl_idname = "fresing.ai_level"
+    bl_label = "AI and this project"
+    bl_options = {"UNDO", "INTERNAL"}            # (the step makes Blender ask to save; Ctrl+Z leaves the level as it is)
+    fr_form = "window"
+
+    customer: BoolProperty(name="Customer's model", default=False, description=CUSTOMER_TIP, options={"SKIP_SAVE"})
+    level: EnumProperty(name="AI may see", items=LEVELS, default=core.START, description=LEVEL_TIP,
+                        options={"SKIP_SAVE"})
+    date: StringProperty(name="Date of the answer", default="", description=DATE_TIP, options={"SKIP_SAVE"})
+
+    @classmethod
+    def description(cls, context, props):
+        return f"{core.line(*choices())}. Click to change it"
+
+    def invoke(self, context, event):
+        from . import form_window
+        self.level, self.customer, date = choices()
+        self.date = core.in_words(date)
+        return form_window.open(self, context, width=440, height=300, title="AI and this project", confirm="Set",
+                                icon="COMMUNITY")
+
+    def draw(self, context):
+        from . import ui
+        col = self.layout.column()
+        col.prop(self, "customer")
+        col.separator()
+        col.label(text="AI may see")
+        row = col.row(align=True)
+        row.scale_y = 1.2
+        row.prop(self, "level", expand=True)
+        row = col.row()
+        row.enabled = self.customer                          # the row stays: nothing under it moves
+        row.prop(self, "date", placeholder="30-12-2026")
+        ui.hint(col, context, "A customer's model stays at No AI until the customer has answered in writing. The app itself "
+                "refuses anything above the level; Ctrl+Z does not change it")
+
+    def execute(self, context):
+        was = choices()
+        level = self.level
+        if self.customer and not was[1] and not self.date.strip():
+            level = H.NO_AI                                  # just marked: closed until there is an answer
+        try:
+            new = core.choose(level, self.customer, self.date)
+        except ValueError as exc:
+            self.report({"ERROR"}, str(exc))
+            return {"CANCELLED"}
+        write(*new)
+        self.report({"INFO"}, core.line(*new))
+        return {"FINISHED"}
+
+
+CLASSES = (FRESING_OT_ai_level,)
+
+
+def draw_button(layout, context) -> None:
+    """The top bar's "AI: …" (``ui_topbar``), after the drop-downs so nothing moves for it."""
+    if getattr(getattr(context, "scene", None), "fresing", None) is None:
+        return
+    from . import workspaces
+    level = of_project()
+    row = layout.row()
+    if workspaces.locked(context.scene):                     # the Client view changes nothing: words only
+        row.label(text=core.SHORT[level], icon="COMMUNITY")
+        return
+    row.operator("fresing.ai_level", text=core.SHORT[level], icon="COMMUNITY")
+
+
+# ------------------------------------------------------------------------------------------------ undo
+
+_KEPT: list = []
+
+
+@persistent
+def _before_undo(*_args) -> None:
+    _KEPT[:] = [choices() if any(_stored(s) is not None for s in bpy.data.scenes) else None]
+
+
+@persistent
+def _after_undo(*_args) -> None:
+    """Undo and redo leave the level as it was: a Ctrl+Z too many must not open a customer's model."""
+    kept = _KEPT.pop() if _KEPT else None
+    if kept is not None and any(_stored(s) != kept for s in bpy.data.scenes if s.library is None):
+        write(*kept)
+
+
+_HANDLERS = (("undo_pre", _before_undo), ("redo_pre", _before_undo), ("undo_post", _after_undo),
+             ("redo_post", _after_undo))
+
+
+def register() -> None:
+    for name, fn in _HANDLERS:
+        lst = getattr(bpy.app.handlers, name)
+        if fn not in lst:
+            lst.append(fn)
+
+
+def unregister() -> None:
+    for name, fn in _HANDLERS:
+        lst = getattr(bpy.app.handlers, name)
+        while fn in lst:
+            lst.remove(fn)

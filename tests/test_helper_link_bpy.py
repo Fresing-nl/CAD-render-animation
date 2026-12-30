@@ -1,0 +1,319 @@
+"""Task 0781: the link and the project's AI level on the real app (Blender as a module): every level × every kind of tool
+through the door, a card accepted, skipped, taken down; the level in the project, its window, Ctrl+Z, a model brought in from
+a customer's project; off = no port. The door is worked by hand here (no window: a timer never runs); the real app, its
+timer and the mouse are in ``tools/ui_test_ai_link.py``.
+"""
+from __future__ import annotations
+
+import datetime
+import json
+import os
+import shutil
+import socket
+import sys
+
+import pytest
+
+bpy = pytest.importorskip("bpy")
+import addon_utils  # noqa: E402
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import fresing_render  # noqa: E402
+from fresing_render.blender import ai_level, helper, helper_link, tour, workspaces  # noqa: E402
+from fresing_render.blender import review_proposals as P  # noqa: E402
+from fresing_render.blender import review_things as R  # noqa: E402
+from fresing_render.core import ai_level as A  # noqa: E402
+from fresing_render.core import helper_link as L  # noqa: E402
+from fresing_render.core import helper_tools as H  # noqa: E402
+from test_helper_link import Raw, text  # noqa: E402
+
+YES = "2026-12-01"
+KINDS = {"read": ("find_parts", {"words": "boom"}), "picture": ("view_picture", {}), "try": ("set_joint", {"joint": "Trolley", "value": 1}),
+         "change": ("hide_parts", {"parts": ["COVER"]})}
+
+
+@pytest.fixture(scope="module", autouse=True)
+def addon(tmp_path_factory):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    helper_link.S["folder"] = str(tmp_path_factory.mktemp("link"))
+    fresing_render.register()
+    yield
+    helper_link.stop()
+    fresing_render.unregister()
+    helper_link.S["folder"] = ""
+
+
+@pytest.fixture(scope="module")
+def made(tmp_path_factory):
+    path = next(m for m in tour.SETS["crane"].models if m.lower().endswith((".step", ".stp")))
+    bpy.ops.wm.read_homefile(use_empty=True, load_ui=False)
+    assert bpy.ops.fresing.import_step(filepath=path, quality="draft") == {"FINISHED"}
+    workspaces.use_all(bpy.context.scene)
+    out = str(tmp_path_factory.mktemp("models") / "crane.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=out)
+    return out
+
+
+@pytest.fixture
+def crane(made, tmp_path):
+    bpy.ops.wm.open_mainfile(filepath=shutil.copy(made, str(tmp_path / "crane.blend")))
+    R.REMEMBER.clear()
+    R._WHO.clear()
+    R._WHO.update(id="w-0781abcd", name="Reviewer")
+    return bpy.context.scene
+
+
+class Clock:
+    t = 100.0
+
+    def __call__(self):
+        return self.t
+
+
+@pytest.fixture
+def link(crane, monkeypatch):
+    """The link of this project, a clock to turn, and no real render."""
+    monkeypatch.setattr(helper.Project, "picture", lambda self, *a, **k: {"picture": "iVBORw0KGgo=", "type": "image/png",
+                                                                          "of": "the 3D view"})
+    assert helper_link.start() == ""
+    door = helper_link.S["door"]
+    door.clock = Clock()
+    yield door
+    helper_link.stop()
+
+
+def ask(r, tool, **args):
+    r.n = getattr(r, "n", 0) + 1
+    r.say({"id": r.n, "call": tool, "args": args})
+    return r.get()
+
+
+# ------------------------------------------------------------------------------------------------ level x kind of tool
+
+@pytest.mark.parametrize("client_view", [False, True])
+@pytest.mark.parametrize("kind", list(KINDS))
+@pytest.mark.parametrize("level", H.AI_LEVELS)
+def test_every_level_and_every_kind_of_tool(link, crane, level, kind, client_view, monkeypatch):
+    tool, args = KINDS[kind]
+    assert (H.BY_NAME[tool].kind == H.CHANGE) == (kind == "change")
+    ai_level.write(level, True, YES)
+    if client_view:
+        workspaces.switch(crane, "client")
+    r = Raw(link, name="claude-desktop")
+    m = ask(r, tool, **args)
+    may = level != H.NO_AI and (kind != "picture" or level == H.PICTURES) and not (client_view and H.BY_NAME[tool].kind != H.READ)
+    if may:
+        assert "waiting" in m if kind == "change" else not m["error"] or "Trolley" in text(m)["refused"], m
+        assert len(P.S["cards"]) == (kind == "change")
+        return
+    said = text(m)["refused"]
+    assert m["error"] and not P.S["cards"] and "iVBOR" not in json.dumps(m)
+    assert ("No AI" if level == H.NO_AI else "Text only" if kind == "picture" and level == H.TEXT else "Client view") in said
+
+
+def test_no_ai_says_the_same_to_every_tool_and_names_no_part(link, crane):
+    ai_level.write(H.NO_AI, True, "")
+    r = Raw(link)
+    said = {text(ask(r, t))["refused"] for t in [t.name for t in H.TOOLS] + ["no_such_tool", "BOOM"]}
+    assert len(said) == 1 and "No AI" in said.pop()
+    r.say({"id": 900, "tools": True})
+    got = r.get()
+    assert got["tools"] == [] and "No AI" in got["why"]
+
+
+@pytest.mark.parametrize("level", H.AI_LEVELS)
+def test_only_what_is_allowed_is_offered(link, crane, level):
+    ai_level.write(level, False, "")
+    r = Raw(link)
+    r.say({"id": 1, "tools": True})
+    got = r.get()
+    assert [t["name"] for t in got["tools"]] == [t.name for t in H.offered(level, False)]
+    for t in got["tools"]:
+        assert t["annotations"]["readOnlyHint"] == (H.BY_NAME[t["name"]].kind != H.CHANGE)
+
+
+# ------------------------------------------------------------------------------------------------ cards
+
+def test_a_change_waits_for_accept(link, crane):
+    r = Raw(link, name="claude-desktop")
+    m = ask(r, "hide_parts", parts=["COVER"])
+    card = m["waiting"]
+    assert P.S["cards"][card]["state"] == P.WAITING and r.get(3) is None
+    P.accept(crane, card)
+    m = r.get()
+    assert not m["error"] and text(m)["state"] == P.DONE and "Claude" in P.by(P.S["runs"][P.S["cards"][card]["run"]]["helper"])
+
+
+def test_the_user_is_away(link, crane):
+    r = Raw(link)
+    card = ask(r, "hide_parts", parts=["COVER"])["waiting"]
+    link.clock.t += 61
+    assert text(r.get())["text"] == L.TOO_LATE
+    assert text(ask(r, "card_state", card=card))["state"] == P.WAITING
+    P.skip(crane, card)
+    assert text(ask(r, "card_state", card=card))["state"] == P.SKIPPED
+
+
+def test_cancel_and_leaving(link, crane):
+    r = Raw(link)
+    card = ask(r, "hide_parts", parts=["COVER"])["waiting"]
+    r.say({"cancel": 1})
+    assert r.get(3) is None and P.S["cards"][card]["state"] == P.SKIPPED
+    states = [x["state"] for x in R.store(crane, make=False).lines() if x["e"] == "record.set"]
+    assert states == ["skipped"]
+    card = ask(r, "hide_parts", parts=["BASE"])["waiting"]
+    r.s.close()
+    link.poll()
+    assert P.S["cards"][card]["state"] == P.SKIPPED and not P.waiting()
+
+
+def test_no_ai_set_while_the_card_waits(link, crane):
+    """The user marks the model while a card stands: nothing more goes out, also not what Accept did."""
+    r = Raw(link)
+    card = ask(r, "hide_parts", parts=["COVER"])["waiting"]
+    ai_level.write(H.NO_AI, True, "")
+    P.accept(crane, card)
+    m = r.get()
+    assert m["error"] and "No AI" in text(m)["refused"] and "COVER" not in json.dumps(m)
+
+
+def test_another_project_is_said_once(link, crane, made):
+    r = Raw(link)
+    assert not ask(r, "find_parts", words="boom")["error"]
+    card = ask(r, "hide_parts", parts=["COVER"])["waiting"]
+    bpy.ops.wm.open_mainfile(filepath=made)
+    assert "Another project" in text(r.get())["refused"] and card not in P.S["cards"]
+    assert "Another project is open" in text(ask(r, "find_parts", words="boom"))["refused"]
+    assert not ask(r, "find_parts", words="boom")["error"]
+
+
+def test_a_customers_project_opened_after_another(link, crane, made, tmp_path):
+    """What was open before allowed pictures; the level of the one open now holds from its first call."""
+    ai_level.write(H.PICTURES, False, "")
+    r = Raw(link)
+    assert not ask(r, "view_picture")["error"]
+    bpy.ops.wm.open_mainfile(filepath=made)
+    ai_level.write(H.NO_AI, True, "")
+    for _ in range(2):
+        assert "No AI" in text(ask(r, "find_parts", words="boom"))["refused"]
+
+
+def test_busy(link, crane, monkeypatch):
+    r = Raw(link)
+    monkeypatch.setattr(helper_link, "busy", lambda _s: "a render is running")
+    m = ask(r, "hide_parts", parts=["COVER"])
+    assert m["error"] and "a render is running" in text(m)["refused"] and not P.S["cards"]
+    assert not ask(r, "find_parts", words="boom")["error"]                  # reading goes on
+
+
+def test_a_fault_in_a_tool_is_one_sentence_without_the_inside(link, crane, monkeypatch, capsys):
+    def broken(*_a):
+        raise RuntimeError("C:/Users/somebody/secret.blend")
+    monkeypatch.setattr(helper, "call", broken)
+    r = Raw(link)
+    m = ask(r, "find_parts", words="boom")
+    assert m["error"] and "secret" not in json.dumps(m)
+    assert "secret" in capsys.readouterr().out
+
+
+# ------------------------------------------------------------------------------------------------ off
+
+def test_off_from_the_start_and_off_is_no_port(crane, tmp_path):
+    assert helper_link.PREFS["ai_apps"].keywords.get("default") is False
+    assert not helper_link.is_open() and helper_link.state_line() == ("Off: nothing can connect", False)
+    assert not [f for f in os.listdir(helper_link.folder()) if f.endswith(".json")]
+    helper_link.follow()                                                    # background: never by itself
+    assert not helper_link.is_open()
+    assert helper_link.start() == ""
+    port = helper_link.S["door"].port
+    socket.create_connection((L.HOST, port), timeout=2).close()
+    helper_link.stop()
+    assert not os.listdir(helper_link.folder())
+    with pytest.raises(OSError):
+        socket.create_connection((L.HOST, port), timeout=2).close()
+
+
+def test_a_pc_that_refuses_the_port_says_so(crane, monkeypatch):
+    def no(self):
+        raise PermissionError(13, "Permission denied")
+    monkeypatch.setattr(L.Door, "start", no)
+    assert "could not be opened" in helper_link.start()
+    assert helper_link.state_line()[1] and not helper_link.is_open()
+    helper_link.S["error"] = ""
+
+
+# ------------------------------------------------------------------------------------------------ the project's level
+
+def reopen(tmp_path, name="again.blend"):
+    path = str(tmp_path / name)
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    return bpy.context.scene
+
+
+def test_a_project_nobody_set_opens_as_no_customers_model(crane):
+    assert ai_level.choices() == (A.START, False, "") and not any(crane.fresing.is_property_set(n) for n in ai_level.NAMES)
+
+
+def test_the_window_a_customers_model_starts_closed_and_opens_with_the_date(crane, tmp_path):
+    op = bpy.ops.fresing.ai_level
+    assert op(customer=True, level=H.PICTURES, date="") == {"FINISHED"}     # just marked: No AI, whatever stood there
+    assert ai_level.of_project() == H.NO_AI
+    with pytest.raises(RuntimeError, match="answer"):
+        op(customer=True, level=H.TEXT, date="")
+    assert ai_level.of_project() == H.NO_AI
+    with pytest.raises(RuntimeError):
+        op(customer=True, level=H.TEXT, date=(datetime.date.today() + datetime.timedelta(2)).strftime("%d-%m-%Y"))
+    assert op(customer=True, level=H.TEXT, date="1-12-2026") == {"FINISHED"}
+    assert reopen(tmp_path).fresing.ai_answer == YES
+    assert ai_level.choices() == (H.TEXT, True, YES)
+    assert op(customer=False, level=H.PICTURES, date="1-12-2026") == {"FINISHED"}
+    assert ai_level.choices() == (H.PICTURES, False, "")
+
+
+def test_every_scene_holds_it_and_the_most_closed_counts(crane):
+    ai_level.write(H.TEXT, True, YES)
+    two = bpy.data.scenes.new("Two")
+    assert ai_level.of_project() == H.TEXT                                  # a scene nobody set takes nothing back
+    two.fresing.ai_level = H.PICTURES
+    assert ai_level.of_project() == H.TEXT
+    two.fresing.ai_customer = True                                          # and one marked without a date closes all
+    assert ai_level.of_project() == H.NO_AI
+    ai_level.write(H.PICTURES, True, YES)
+    assert {(s.fresing.ai_level, s.fresing.ai_answer) for s in bpy.data.scenes} == {(H.PICTURES, YES)}
+
+
+def test_ctrl_z_does_not_open_a_customers_model(crane):
+    ai_level.write(H.PICTURES, False, "")
+    ai_level.write(H.NO_AI, True, "")
+    ai_level._before_undo()
+    for s in bpy.data.scenes:                                               # what Ctrl+Z brings back
+        s.fresing.ai_level, s.fresing.ai_customer = H.PICTURES, False
+    ai_level._after_undo()
+    assert ai_level.choices() == (H.NO_AI, True, "")
+
+
+def test_a_level_of_a_newer_version_is_no_ai(crane, tmp_path):
+    ai_level.write(H.PICTURES, False, "")
+    try:                                                                    # (as a newer app's fourth level would read)
+        crane.fresing.bl_system_properties_get()["ai_level"] = 7
+    except AttributeError:
+        pytest.skip("this Blender gives no way to the stored number")
+    assert ai_level.of_project() == H.NO_AI
+
+
+def test_a_model_of_a_customers_project_brings_the_mark(crane, made, tmp_path):
+    from fresing_render.blender import copy
+    ai_level.write(H.TEXT, True, YES)
+    theirs = str(tmp_path / "theirs.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=theirs)
+    bpy.ops.wm.open_mainfile(filepath=made)
+    ai_level.write(H.PICTURES, False, "")
+    p = copy.bring(bpy.context.scene, theirs)
+    assert ai_level.choices() == (H.TEXT, True, YES)
+    assert any("customer's model came in" in n for n in p["notes"])
+    ai_level.write(H.NO_AI, True, "")
+    p = copy.bring(bpy.context.scene, theirs)                               # never opened further by it
+    assert ai_level.of_project() == H.NO_AI
