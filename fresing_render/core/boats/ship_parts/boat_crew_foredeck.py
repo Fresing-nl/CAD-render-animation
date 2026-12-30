@@ -258,7 +258,8 @@ def decks(b, parts, moves):
             parts += K.raft((X(1.25), s * Y(3.05), Z1 + .86), 90, h=.32)
             parts += [tube("RAFT RACK", "black", [(X(1.25) + u * .40, s * Y(3.05) + v * .46, Z1), (X(1.25) + u * .40, s * Y(3.05) + v * .46, Z1 + 1.15)], .024, by(8, 5, 4)) for u in (-1, 1) for v in (-1, 1)]
             parts += [tube("RAFT RACK", "black", [(X(1.25) - .40, s * Y(3.05) + v * .46, Z1 + .88), (X(1.25) + .40, s * Y(3.05) + v * .46, Z1 + .88)], .020, by(8, 5, 4)) for v in (-1, 1)]
-    if light():
+    if light():                                                                                          # what moves is there at every level, in plain shape
+        parts += [p for p in _mob(b, moves) if p.name in ("DAVIT", "DAVIT WINCH")]
         return
     parts += K.buoy((X(.12), Y(3.7), Z1 + .60), (-1, 0, 0)) + K.buoy((X(4.4), -b.on(1, 4.4)[0] + .10, Z1 + .60), (0, -1, 0)) + K.buoy((X(20.35), -Y(1.62), Z2 + .72), (-.72, -.70, 0))
     parts += _mob(b, moves)
