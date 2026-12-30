@@ -55,11 +55,12 @@ def test_pick_sample_and_only(plan):
 
 
 def test_the_commands_are_the_workflows(plan, tmp_path):
-    """The pytest flags of tests.yml (xdist only for xdist pieces, ci_shard, the junit file), the demo made first,
+    """The pytest flags of tests.yml (several files at a time only where the plan says so, ci_shard, the junit file), the demo made first,
     the real-app pieces through ci_real_app.py with their --only / --pcc."""
     wf = open(os.path.join(ROOT, ".github", "workflows", "tests.yml"), encoding="utf-8").read()
-    for flag in ("--dist loadfile", "--no-loadscope-reorder", "-p ci_shard", "--durations-min=20", "-p no:cacheprovider"):
+    for flag in ("-p ci_shard", "--durations-min=20", '-n "$WORKERS"'):
         assert flag in wf
+    assert "tools/test_reach.py each" in wf          # task 1022: GitHub starts each file by itself, the owner's PC keeps xdist
     opts = type("O", (), {"workers": 4, "real_timeout_min": 10, "gpu": False})()
     ps = LR.pieces_of(plan)
     xd = next(x for x in ps if x["kind"] == "pytest" and x["spec"]["workers"] == 4)

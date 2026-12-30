@@ -263,7 +263,7 @@ def s_making():
     gaps = [b[0] - a[0] - a[1] for a, b in zip(S["ticks"], S["ticks"][1:])]
     y = steady.yard(clock=time.thread_time)               # task 1022: 1.52 s on a slow machine, 0.7 - 1.1 s on the others
     longest = steady.scaled(max(gaps), y) if gaps else 0.0
-    check("the app keeps running while the crane is made (timer steps < 1.5 s)", gaps and longest < 1.5,
+    check("the app keeps running while the crane is made (timer steps < 1.1 s)", gaps and longest < 1.1,
           f"{len(gaps)} steps, longest {longest:.2f} s on the web machine ({max(gaps) if gaps else 0:.2f} s here), "
           f"made in {S['seconds']:.1f} s")
     check("Make finished without an error", not O().STATE.get("error"), O().STATE.get("message", ""))
