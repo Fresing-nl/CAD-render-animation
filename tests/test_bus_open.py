@@ -61,12 +61,22 @@ def test_one_text_class_knows_both_rules():
     assert bus_.shape and not train.shape
 
 
-def test_the_page_and_its_fields_take_what_is_typed(monkeypatch):
-    """The whole way: the window's field, the page, the bus, and read back."""
+@pytest.fixture
+def app():
+    """The app switched on, and off again when it was off: the next file in the same process switches it on itself."""
     import fresing_render
+    was = hasattr(bpy.types.Scene, "fresing")
+    if not was:
+        fresing_render.register()
+    yield
+    if not was:
+        fresing_render.unregister()
+
+
+def test_the_page_and_its_fields_take_what_is_typed(monkeypatch, app):
+    """The whole way: the window's field, the page, the bus, and read back."""
     from fresing_render.blender import ops_vehicles as OP
     from fresing_render.core.vehicles import page as PG
-    fresing_render.register() if not hasattr(bpy.types.Scene, "fresing") else None
     p = PG.Page(bus())
     monkeypatch.setattr(OP, "page", lambda: p)
     monkeypatch.setattr(OP, "ready", lambda: None)
