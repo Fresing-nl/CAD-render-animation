@@ -77,7 +77,12 @@ def signals(d,a):
                 for k in range(-8,9):
                     for l in range(-8,9):
                         if k*k+l*l < 80:
-                            button(d, "milk", x+k*.011,-.296,h+l*.011,.003,.001,6)
+                            button(d, "glow" if lit else "milk", x+k*.011,-.296,h+l*.011,.003,.001,6)
+            elif lit:
+                for k in range(-3,4):
+                    for l in range(-3,4):
+                        if k*k+l*l < 13:
+                            button(d, "glow", x+k*.026,-.296,h+l*.026,.005,.002,5)
     d.box(GOLD,(.164,.164,.25),(0,-.091,1.14))
     button(d,DARK,0,-.173,1.16,.045,.02)
     d.stand("paint",(.36,.26,.7),(.345,0,0))
