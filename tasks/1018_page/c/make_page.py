@@ -30,7 +30,8 @@ def street(s):
 
 
 def house(s, words):
-    return [pic(f"{s}_3m", "At 3 m"), pic(f"{s}_house", words), pic(f"{s}_house_grey", "The same house in grey"), pic(f"{s}_back", "From behind and above")]
+    return [pic(f"{s}_house", "From across the street"), pic(f"{s}_house_grey", "The same house in grey"), pic(f"{s}_3m", "The same house at 3 m"), pic(f"{s}_back", words),
+            pic(f"{s}_more1", "Another one"), pic(f"{s}_more2", "And another one")]
 
 
 def levels(s, far, near):
@@ -40,7 +41,7 @@ def levels(s, far, near):
               pic(f"{s}_120m_block", f"120 m: far ({far} triangles)"), pic(f"{s}_120m_full", "120 m: the finest")])]
 
 
-FAR, MID = "176", "1,150"
+FAR, MID = "158", "1,150"
 
 PARTS = [
     part("nl", "1. A Dutch street of the thirties", "Rows of brick houses with steep tiled roofs, wide windows, dormers and hedges. No two neighbours are alike unless they stand in one row.",
@@ -48,9 +49,10 @@ PARTS = [
     part("it", "2. An old Italian street", "Tall plastered houses with shutters, balconies, washing and shops, closed side by side.", ("", "two", street("it_old_town"))),
     part("gb", "3. A British street of the thirties", "Pairs of houses with bay windows, arched porches and tall chimneys. A helper drew this style from my notes alone, to see whether the notes are enough for the next styles.",
          ("", "two", street("gb_thirties"))),
-    part("near", "4. One house close by", "What you see from the pavement, one house of each street.",
-         ("Dutch", "two", house("nl_thirties", "From across the street")), ("Italian", "two", house("it_old_town", "From across the street")),
-         ("British", "two", house("gb_thirties", "From across the street"))),
+    part("near", "4. Houses close by", "No plain boxes: bays, dormers, balconies, porches, chimneys with pots, steps, gutters and pipes, bands, canopies and extensions at the back.",
+         ("Dutch", "two", house("nl_thirties", "Another house from behind, with its extension and garage")),
+         ("Italian", "two", house("it_old_town", "Another house from behind, with its extension")),
+         ("British", "two", house("gb_thirties", "Another house from behind, with its extension and garage"))),
     part("levels", "5. Three drawings of the same house", "A big street stays fast because houses far away are drawn with less. You should not see where one changes into the other.",
          *levels("nl_thirties", FAR, MID), ("The Italian and the British house", "two", [pic("it_old_town_levels", "Far, middle, near"), pic("gb_thirties_levels", "Far, middle, near")])),
 ]

@@ -71,6 +71,11 @@ an edge of `sh.edges` whose `sh.role` is `party`.
 **Fences** `fn(m, house, x0, x1, y, left, right)`: one run between two gaps. `left` / `right` True = there is a way in at that end (put a pier there);
 False = the plot ends, the neighbour's fence goes on. How wide the way in is, is not told.
 
+**What houses grow (1018i, `tasks/1018/GROW-API.md` when it is there):** a volume (extension, wing, garage, bay, dormer) is a part, an opening or a
+roof's item of the building and is drawn without anything new. What only hangs on a wall or stands on a roof (lamp, meter box, letter box, snow guard,
+weather vane) gets its place where `building_draw` asks `building_life.things`: `_window_things` (at an opening), `_things` (on a wall, a slope, a
+flat roof) – the same call with 1018i's list, a piece `life/<its word>` each, a word in `WHATS` where it is to be found again.
+
 **Looks:** a face's look is `(field, word)`: field = one of 1018b's (`roof ridge wall beam frame sill shutter door glass gutter plinth`) or
 `cloth plant panel dark grid`; word = a style's look word (`"timber white"`), or a slot of the building in braces: `"{frame}"`, `"{wall}"`,
 `"{trim}"`, `"louvres {shutter}"`. UV in metres.
