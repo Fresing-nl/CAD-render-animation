@@ -29,7 +29,7 @@ task 0904c · claude/practical-ride-yhx22i · 37370491d98d395d7dd2cb5068135cd80d
 
 ## On the train
 
-train 0.2.732 · train/0.2.732 · 3e6da9b0fe42ace915819f33b7ed6ff9c1f49847 · tasks 1000c, 0999b, 0888d, 0990a, 1003, 1000d · started 30 Dec 05:58
+train 0.2.732 · train/0.2.732 · 3e6da9b0fe42ace915819f33b7ed6ff9c1f49847 · tasks 1000c, 0999b, 0888d, 0990a, 1003, 1000d · started 30 Dec 05:58 · re-runs 1
 task 1000c · task/1000c-what-the-customer-gets · 794f883748c4200987e1e2ea334629d05bb95bec · run 52618614568 · queued 29 Dec 23:48
 task 0999b · claude/affectionate-franklin-ifbdcm · 30d11f12733b75685fcf3886f4c82deb9ceebe6c · run 52611822480 · queued 29 Dec 23:48
 task 0888d · claude/affectionate-franklin-0agikk · 8abc1dea2014fbf8d25bd4832b39c1e13f9b1696 · run 52618794759 · queued 29 Dec 23:54
