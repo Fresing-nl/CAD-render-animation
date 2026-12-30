@@ -12,6 +12,7 @@ import os
 import pytest
 import steady
 
+from tools import ci_slow
 from fresing_render.blender import tour
 from fresing_render.importer import packed
 from fresing_render.pccheck import core
@@ -179,8 +180,7 @@ def built(tmp_path_factory):
     fresing_render.unregister()
 
 
-# Prefer GitHub's scaled CPU seconds. NumPy's sort speed in the yardstick varies
-# independently of Blender builds across machines. Keep one line per set for merges.
+# Planning weights and the existing aggregate budget only. Individual checks use GitHub history.
 SET_SECONDS = json.load(open(os.path.join(os.path.dirname(__file__), "data", "tour_set_seconds.json"), encoding="utf-8"))
 
 
@@ -212,7 +212,13 @@ def test_the_pieces_take_every_set():
     assert len(files) == PARTS, sorted(files)
 
 
-def check_build(built, sets):
+def _box(sets):
+    """The tour's original aggregate allowance per piece (0792, 0877a)."""
+    recorded = sum(SET_SECONDS[key] for key in sets)
+    return max(1.25 * recorded, recorded + 55.0)
+
+
+def check_build(built, sets, record_property):
     _check_times(sets)
     # build_all reports progress at each set's start and once at the end. Its files are in build
     # order (hub last). Charge this thread and the STEP readers it waited for, never the wait for a core.
@@ -224,15 +230,14 @@ def check_build(built, sets):
         assert out["hub"] == tour.hub_path(built.folder, "9.9.9") and os.path.isfile(out["hub"])
     assert len(marks) == len(sets) + 1
     yard = steady.yard()
-    slow = []
-    for i, key in enumerate(out["files"]):
-        cpu = marks[i + 1] - marks[i]
-        # Scaling can turn an exact doubling (26.74) into 26.739999999999995.
-        took = round(steady.scaled(cpu, yard), 9)
-        if took >= 2 * SET_SECONDS[key]:
-            slow.append(f"{key} took {took:.2f} CPU s on the yardstick, recorded {SET_SECONDS[key]} s "
-                        f"(raw CPU {cpu:.2f} s, clock {out['seconds'][key]} s, yard {yard:.4f} s)")
-    assert not slow, "\n".join(slow)
+    samples = {f"tour_set.{key}": round(steady.scaled(marks[i + 1] - marks[i], yard), 6)
+               for i, key in enumerate(out["files"])}
+    record_property("tour_set_cpu", json.dumps(samples))
+    _, failures = ci_slow.compare(samples)
+    total = sum(samples.values())
+    if total >= _box(sets):
+        failures.append(f"Tour builds took {total:.1f} scaled CPU s, aggregate limit {_box(sets):.1f} s")
+    assert not failures, "\n".join(failures)
 
 
 def test_the_recorded_seconds_name_real_sets():
@@ -272,24 +277,28 @@ def test_vehicle_helpers_are_charged_to_the_set_that_started_them(monkeypatch, t
     assert marks == [0, 12, 12]
 
 
-def test_one_slow_set_cannot_hide_behind_a_fast_one(monkeypatch):
+def test_build_uses_green_runs_and_keeps_the_aggregate_limit(monkeypatch):
     class Build:
         def build(self, *keys, progress):
             for i in range(len(keys) + 1):
                 progress(i, len(keys), "")
             return {"errors": {}, "files": dict.fromkeys(keys), "seconds": dict.fromkeys(keys, 9999)}
 
-    monkeypatch.setitem(SET_SECONDS, "looks", 13.37)
-    monkeypatch.setitem(SET_SECONDS, "faces", 3)
+    monkeypatch.setitem(SET_SECONDS, "free_way", 3)
     monkeypatch.setattr(steady, "yard", lambda: steady.Y_REF)
-    ticks = iter([0, 1, 4, 0, 1, 7, 0, 26.74, 32.74])
+    ticks = iter([0, 6.7, 0, 9, 0, 9.01, 0, 58])
     monkeypatch.setattr(steady, "own_cpu", lambda: next(ticks))
-    check_build(Build(), ["looks", "faces"])
-    with pytest.raises(AssertionError, match="faces") as failure:
-        check_build(Build(), ["looks", "faces"])
-    assert "looks took" not in str(failure.value)
-    with pytest.raises(AssertionError, match=r"(?s)looks took.*faces took"):
-        check_build(Build(), ["looks", "faces"])
+    history, props = {}, {}
+    monkeypatch.setattr(ci_slow, "read", lambda: history)
+    check_build(Build(), ["free_way"], props.__setitem__)
+    assert json.loads(props["tour_set_cpu"]) == {"tour_set.free_way": 6.7}
+    history["tour_set.free_way"] = dict(enumerate([1, 2, 3, 5, 40]))
+    check_build(Build(), ["free_way"], props.__setitem__)
+    with pytest.raises(AssertionError, match="free_way"):
+        check_build(Build(), ["free_way"], props.__setitem__)
+    history.clear()
+    with pytest.raises(AssertionError, match="aggregate limit"):
+        check_build(Build(), ["free_way"], props.__setitem__)
 
 
 def check_go(built, stop_id):

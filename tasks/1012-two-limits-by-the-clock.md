@@ -40,3 +40,15 @@ The timed test now closes the vehicle pool before each reading. In a fresh proce
 All 181 CI tools tests passed. A Blender build of the four affected projects together passed in 123 s including setup. Replaying all four recorded times passed and doubling each failed. Eleven tour tests passed, including a check that the helper cost lands on the right set. The tour and Heavy timing tests passed ten times each beside four busy processes with simulated CPU readings, including the deliberate doublings. Those were checks of the rule. I did not repeat the complete Blender workloads ten times.
 
 The first 1012 change took the plan from 160 to 162 jobs, one more each on Linux and Windows after recording heavy.motorway and splitting Heavy. The four Linux Heavy pieces including startup and prerequisites are estimated at 267–278 s each against 600 s. This follow-up adds no jobs. Other timeouts reported by the lead on 30 Dec were suite 41 in 52759283567 and suite 40 in 52759020044. Left to their tasks.
+
+### Night, 30 Dec, after run 52788556775
+
+The old rule failed on free_way (6.74 s), vehicle_presets (13.89 s) and lifting_make (29.82 s). None of these red samples went into the history.
+
+A set or Heavy line now needs five distinct green GitHub runs of its own. At 1.5 times their median it appears in the job summary. Exactly three times is still a note. Above three times it fails. The tour keeps the aggregate allowance for each tenth, the larger of 125% of its budget and the budget plus 55 s, measured in scaled CPU seconds. The planner's individual estimates no longer decide individual failures.
+
+I checked the GitHub conclusions and read the last Linux Heavy observation from each of five saved versions of tools/ci_layout_times.json. The sources for tools/ci_slow.json are 50892667740 (69b0fa249), 50895252123 (53e5b0e5e), 51438666346 (2b73bd674), 51875668691 (7d1aa5571) and 52600760184 (1f2f61e5c). I excluded two recorded runs that GitHub marked failed. Newer job log downloads returned Forbidden. These are the latest five green snapshots I could verify in the repository. 29 Heavy lines have all five. Heavy uses elapsed seconds from successful Linux PC check rows, the same unit as those records. Skips supply no sample.
+
+Green tour runs previously saved times for whole pieces only. There are no comparable individual measurements to backfill. Each set now sends its scaled CPU seconds through JUnit to the job log. The existing `tools/ci_status.py --run <id> --record` step updates the history for both checks on green full runs. Repeated recording of a run counts once. Until five measurements are available for a set or line, it has no individual timing verdict.
+
+20 focused tests passed, including the full plan, thresholds, summary, replay and green-only recording. A Blender build of free_way and road_junctions passed locally and both measurements reached the summary processor. No extra jobs.

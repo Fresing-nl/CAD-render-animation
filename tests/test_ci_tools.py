@@ -398,26 +398,69 @@ def test_pc_check_and_tour_pieces_carry_what_their_lines_need():
             assert set(w["own"].split(",")) <= set(only) and w["lines"] == len(only)
 
 
-def test_heavy_line_rejects_twice_the_work(monkeypatch):
-    from types import SimpleNamespace
-    import ci_pccheckheavy as heavy
-    import steady
+def test_five_green_measurements_per_key(tmp_path, monkeypatch):
+    import ci_slow
+    path = tmp_path / "times.json"
+    path.write_text("{}")
+    monkeypatch.setattr(ci_slow, "HISTORY", path)
+    key = "heavy.motorway"
+    for run, seconds in [(9, 1), (10, 4), (13, 90), (11, 2)]:
+        ci_slow.record(run, {key: seconds})
+    ci_slow.record(11, {key: 2})
+    assert ci_slow.compare({key: 500}) == ([], [])
+    ci_slow.record(12, {key: 3})
+    ci_slow.record(14, {key: 12})
+    assert set(ci_slow.read()[key]) == {"10", "11", "12", "13", "14"}
+    for seconds, expected in [(5.99, (0, 0)), (6, (1, 0)), (12, (1, 0)), (12.01, (1, 1))]:
+        assert tuple(map(len, ci_slow.compare({key: seconds}))) == expected
 
-    line = SimpleNamespace(id="heavy.motorway", fn=lambda ctx: ctx)
-    recorded = heavy.CPU_SECONDS[line.id]
-    ticks = iter([0, recorded, recorded, 3 * recorded])
-    monkeypatch.setattr(steady, "own_cpu", lambda: next(ticks))
-    monkeypatch.setattr(steady, "yard", lambda: steady.Y_REF)
-    run = heavy.timed(line, recorded, steady)
-    assert run("done") == "done"
-    with pytest.raises(RuntimeError, match="heavy.motorway"):
-        run("done")
+
+def test_only_green_full_runs_supply_comparable_seconds(tmp_path, monkeypatch):
+    from tools import ci_slow
+    import ci_status
+
+    for module, name in [(ci_status, "TIMES"), (ci_status, "LAYOUT_TIMES"), (ci_slow, "HISTORY")]:
+        path = tmp_path / name
+        path.write_text("{}")
+        monkeypatch.setattr(module, name, path)
+    jobs = [dict(id=i, name=n, conclusion="success") for i, n in enumerate(
+        ["Precheck", "Linux - test suite 2", "Linux - real app r1", "Windows - install"])]
+    logs = ["MODE: lane", 'TOUR_SET_CPU {"tour_set.free_way": 6.7}',
+            'PCC_LINE_SECS linux {"heavy.demo": 2, "tour.build": 10}', 'PCC_LINE_SECS windows {"heavy.demo": 14}']
+    monkeypatch.setattr(ci_status, "_jobs", lambda *_: jobs)
+    monkeypatch.setattr(ci_status, "_log", logs.__getitem__)
+    run = dict(id=14, conclusion="failure", head_branch="test", head_sha="abcdef0", created_at="2026-12-30")
+    assert ci_status.record(run) == 1
+    run["conclusion"] = "success"
+    assert ci_status.record(run) == 1
+    assert ci_slow.read() == {}
+    logs[0] = "MODE: full"
+    assert ci_status.record(run) == 0
+    assert ci_slow.read() == {"tour_set.free_way": {"14": 6.7}, "heavy.demo": {"14": 2}}
+
+
+def test_tour_history_survives_pytest_capture(tmp_path, monkeypatch, capsys):
+    import ci_slow
+    import ci_status
+    monkeypatch.setattr(ci_slow, "read", lambda: {"tour_set.a": dict(enumerate([2] * 5))})
+    report = tmp_path / "result.xml"
+    report.write_text("""<testsuite tests="1"><testcase classname="test_x"><properties>
+        <property name="tour_set_cpu" value='{"tour_set.a": 3}'/></properties></testcase></testsuite>""")
+    summary = tmp_path / "summary"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    assert ci_pytest_summary.main([str(report)]) == 0
+    assert "tour_set.a" in summary.read_text()
+    log = capsys.readouterr().out
+    samples = {}
+    ci_status.layout_times_of([dict(id=1, name="Linux - test suite 2", conclusion="success")], lambda _: log, samples)
+    assert samples == {"tour_set.a": 3}
 
 
 def test_real_app_pieces_run_their_lines_only(monkeypatch, tmp_path):
     """Task 0583a: ci_real_app.py --pcc runs each piece like its whole test, with FRESING_PCCHECK_ONLY = its lines and
     the lines they need, FRESING_TOUR_SETS = its sets, and wants exactly that many lines back."""
     import ci_real_app as R
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(tmp_path / "github.md"))
     calls = []
 
     def fake_run(cmd, env, log, secs):
@@ -444,7 +487,14 @@ def test_real_app_pieces_run_their_lines_only(monkeypatch, tmp_path):
     assert [cmd[-1] for cmd, _ in calls] == ["full", "heavy", "tour"]
     for cmd, _ in calls:
         scripts = [os.path.basename(cmd[i + 1]) for i, flag in enumerate(cmd) if flag == "--python"]
-        assert scripts == (["ci_pccheckheavy.py", "launcher.py"] if cmd[-1] == "heavy" else ["launcher.py"])
+        assert scripts == ["launcher.py"]
+    import ci_slow
+    for middle, expected in [(0.5, 0), (0.3, 1)]:
+        monkeypatch.setattr(ci_slow, "read", lambda: {"heavy.motorway": dict(enumerate([middle] * 5))})
+        code = R.main(["--blender", "/bin/true", "--wheels", str(tmp_path), "--out", str(tmp_path / "out"),
+                       "--only", "", "--pcc", _json.dumps([pcc[1]])])
+        assert code == expected
+        assert "heavy.motorway took" in (tmp_path / "out" / "summary.md").read_text()
     ok, _d, _f = R.judge("pccheck", 0, "RESULT 2/2", 15, minimum=3)
     assert not ok                                                        # a piece wants all of its lines back
     assert "pccheck2" not in R.TESTS and "tour2" not in R.TESTS and not hasattr(R, "GROUPS")

@@ -90,6 +90,14 @@ def main(argv=None) -> int:
     else:
         text, failed, skipped = summarize(args.junit, args.title)
         print("PYTEST_FILE_SECS " + json.dumps(file_seconds(args.junit), sort_keys=True))
+        for prop in ET.parse(args.junit).iter("property"):
+            if prop.get("name") == "tour_set_cpu":
+                import ci_slow
+                samples = json.loads(prop.get("value"))
+                print("TOUR_SET_CPU " + json.dumps(samples, sort_keys=True))
+                notes, _ = ci_slow.compare(samples)
+                if notes:
+                    text += "\n" + "".join(f"- {note}\n" for note in notes)
     too_many = args.max_skipped is not None and skipped > args.max_skipped
     if too_many:
         text += (f"\n**{skipped} tests were skipped (at most {args.max_skipped} allowed)**: bpy or "

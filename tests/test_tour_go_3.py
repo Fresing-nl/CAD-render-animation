@@ -19,8 +19,8 @@ SETS_HERE = part_sets(2)
 
 
 @pytest.mark.parametrize("piece", [2])
-def test_the_tour_builds_every_project(built, piece):
-    check_build(built, SETS_HERE)
+def test_the_tour_builds_every_project(built, piece, record_property):
+    check_build(built, SETS_HERE, record_property)
 
 
 @pytest.mark.parametrize("stop_id", [s.id for s in tour.STOPS if s.set in SETS_HERE])
