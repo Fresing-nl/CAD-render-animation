@@ -150,7 +150,9 @@ shared wall goes, and which end of a fence has the way in. All three stand in DR
 **Open:** in a front of two parts in one line the feet of the walls lie on each other over 7 cm (one look, nothing shows); the far level ends at the ground, light and full go 0.3 m into it: on a slope a
 house far away may show a gap (1018d).
 
-**Runs:** one `[full run]` (52833834420); the lane runs before it were taken over by newer pushes and never finished – GitHub was short of machines the whole evening.
+**Runs:** the branch's run before the owner's answer (52818283511) went through in full and was red in two lists this task had not filled in (what a project stores; which files hold colours): both
+filled in. The first `[full run]` (52833834420) never started, GitHub was short of machines; it was taken over by one with the two lists. **For 1018j - n:** take this branch once more before your own `[full run]`, or
+the same two are red with you.
 **Model:** Opus, effort High: right for the drawing; the pictures and the page needed less.
 
 # 1018i – What houses grow
