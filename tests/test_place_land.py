@@ -150,3 +150,51 @@ def test_one_boundary_per_pair_even_when_order_reverses():
         m.things.reverse()
         assert result == land.plan(pl, m, seed=seed)
     assert seen == {"hedge", "ditch", "tree_row"}
+
+
+@pytest.mark.parametrize("tags,roles", [
+    ({"leisure": "park"}, {"path", "park_tree"}),
+    ({"leisure": "playground"}, {"playground", "shade_tree"}),
+    ({"amenity": "school"}, {"schoolyard", "shade_tree", "court_line"}),
+    ({"landuse": "allotments"}, {"bed", "garden_path"}),
+    ({"amenity": "grave_yard"}, {"grave_plot", "avenue", "cemetery_tree"}),
+])
+def test_public_spaces(tags, roles):
+    pl, m = plot(**tags)
+    a = land.plan(pl, m)
+    assert roles <= {p["role"] for p in a}
+    assert len({p["id"] for p in a}) == len(a)
+    for p in a:
+        if p["kind"] == "plant":
+            x, y = p["place"]
+            assert abs(x) < 54 and abs(y) < 33
+            if p["role"] == "park_tree":
+                assert p["size"][2] > 10
+                path, = pieces(a, "path")
+                assert not land.mask(pl.terrain, path)[land.P.Grid.of(pl.terrain).cell(x, y)]
+
+
+def test_sports_field_lines_go_through_the_existing_mark_reader():
+    from fresing_render.core import workshop_marks
+    pl, m = plot(leisure="pitch", sport="soccer")
+    records = pieces(land.plan(pl, m), "pitch_line")
+    assert len(records) >= 5
+    for p in records:
+        mark = workshop_marks.Mark(land.mark_settings(p))
+        assert mark.ok and not mark.bad and mark.look == "marking_white"
+        assert all(abs(x) < 54 and abs(y) < 33 for x, y in mark.points)
+    assert not pieces(land.plan(*plot(leisure="pitch", sport="baseball")), "pitch_line")
+
+
+def test_parking_with_a_building_has_actual_bays_aisles_trees():
+    from fresing_render.core import car_parks
+    def draw(m):
+        m.area(m.box(0, 0, 114, 78), amenity="parking")
+        m.area(m.box(-45, 0, 20, 50), building="yes")
+    pl, m = make(draw)
+    p, = pieces(land.plan(pl, m), "car_park")
+    park = car_parks.plan(land.parking_settings(p))
+    assert park.bays and park.aisles and any(q[0] == "tree" for q in park.plants)
+    assert p["place"][0] - p["size"][0]/2 > -35
+    for tags in [dict(amenity="parking", parking="underground"), dict(amenity="parking", parking="multi-storey")]:
+        assert not pieces(land.plan(*plot(**tags)), "car_park")

@@ -18,7 +18,10 @@ from . import geo, real_place, real_roads, real_shapes as P, real_water
 
 RULES = json.loads(Path(__file__).with_name("place_land_rules.json").read_text(encoding="utf-8"))
 USES = {"farmland": "field", "meadow": "meadow", "pasture": "meadow", "orchard": "orchard",
-        "vineyard": "vineyard", "forest": "wood", "wood": "wood", "heath": "heath", "wetland": "wetland"}
+        "vineyard": "vineyard", "forest": "wood", "wood": "wood", "heath": "heath", "wetland": "wetland",
+        "park": "park", "playground": "playground", "school": "schoolyard", "schoolyard": "schoolyard",
+        "allotments": "allotments", "cemetery": "cemetery", "grave_yard": "cemetery", "pitch": "pitch",
+        "parking": "parking"}
 FARMS = {"field", "meadow", "orchard", "vineyard"}
 
 
@@ -31,6 +34,23 @@ def fence_settings(piece):
                 points=[(x + c*d, y + s*d) for d in (-length/2, length/2)],
                 gates=[(length * fraction, width, style, opened)
                        for fraction, width, style, opened in piece["gates"]])
+
+
+def parking_settings(piece):
+    """The editable car_parks.plan spec. The car park makes its own islands and bays."""
+    x, y = piece["place"]
+    length, width, _ = piece["size"]
+    return dict(id=piece["id"], x=x, y=y, length=length, width=width, turn=piece["turn"],
+                trees=True, lamps=False, barriers=False, surface=piece["surface"], seed=piece["seed"])
+
+
+def mark_settings(piece):
+    """Arguments for workshop_marks.Mark in metres, relative to the terrain origin of the place."""
+    x, y = piece["place"]
+    a, b, _ = piece["size"]
+    c, s = math.cos(piece["turn"]), math.sin(piece["turn"])
+    return dict(id=piece["id"], kind="line", line=0.1, closed=piece["closed"], look="marking_white",
+                points=[[x+c*a*u-s*b*v, y+s*a*u+c*b*v] for u, v in piece["points"]])
 
 
 def _runs(a):
@@ -358,6 +378,146 @@ class _Plot:
                        shares={"mud": 0.8, "grass": 0.2})
 
 
+    def trees(self, role, species, gap, height, avoid, *, ordered=False):
+        radius = min(gap/3, height/3)
+        for k in range(-int(self.width/2/gap), int(self.width/2/gap)+1):
+            for j in range(-int(self.length/2/gap), int(self.length/2/gap)+1):
+                u, v = j*gap, k*gap
+                if not ordered:
+                    u += self.rng.uniform(-0.3, 0.3)*gap
+                    v += self.rng.uniform(-0.3, 0.3)*gap
+                if avoid(u, v) or self.at(u, v) < radius + 1:
+                    continue
+                self.add(role, f"{j}/{k}", "plant", u, v, (2*radius, 2*radius, self.rng.uniform(0.9, 1.15)*height),
+                         "Trees for shade", plant=species, variant=self.rng.randrange(4),
+                         turn=self.rng.uniform(0, 2*math.pi))
+
+    def park(self):
+        def distance(u, v):
+            return min(abs(u + 0.16*v), abs(v - bend*math.sin(u/24)))
+        bend = min(self.width/5, 6)
+        paths = (abs(self.u + 0.16*self.v) <= 1.2) | (abs(self.v - bend*np.sin(self.u/24)) <= 1.4)
+        self.patch("path", "paint", paths & self.free, "Crossing park walks", shares={"gravel": 1.0})
+        self.trees("park_tree", "old_oak", 21, 15, lambda u, v: distance(u, v) < 4)
+
+    def plots(self):
+        cemetery = self.use == "cemetery"
+        # Main avenue and secondary ways at regular intervals between blocks.
+        w, h = (2.5, 4) if cemetery else (5, 9)
+        aisle = (abs(self.v) <= 2) | (abs(self.u) <= 1.5)
+        self.patch("avenue" if cemetery else "garden_path", "paint", aisle & self.free,
+                   "Access to plots", shares={"gravel": 1.0})
+        if cemetery:
+            self.trees("cemetery_tree", "italian_cypress", 10, 9,
+                       lambda u, v: abs(u) < 5 or abs(v) != 10, ordered=True)
+        for k in range(int(self.width/h/2)):
+            for j in range(int(self.length/w/2)):
+                for sign in (-1, 1):
+                    for side in (-1, 1):
+                        u = sign * (2 + (j+0.5)*w + j//6)
+                        v = side * (2.5 + (k+0.5)*h + k//4)
+                        if cemetery and abs(abs(v)-10) < 5:
+                            continue
+                        if self.at(u, v) < math.hypot(w, h)/2 + 0.8*self.g.step:
+                            continue
+                        self.add("grave_plot" if cemetery else "bed", f"{sign*(j+1)}/{side*(k+1)}",
+                                 "paint", u, v, (w-0.8, h-1, 0),
+                                 "Gravel plot" if cemetery else "Vegetable bed",
+                                 shares={"gravel": 1.0} if cemetery else
+                                 self.rng.choice([{"mud": 1.0}, {"grass": 0.7, "mud": 0.3}]))
+
+    def rectangle(self, max_length, max_width):
+        """Largest clear rectangle on the plot axes. At each row, a stack of
+        increasing heights of clear columns gives all maximal candidates."""
+        step = max(self.g.step, self.length/400, self.width/400)
+        xs = np.arange(-self.length/2, self.length/2, step)
+        ys = np.arange(-self.width/2, self.width/2, step)
+        good = self.at(xs[None, :], ys[:, None]) > step*0.72 + self.g.step*0.71
+        heights = np.zeros(len(xs)+1, int)
+        best, rect = 0, None
+        for y, row in enumerate(good):
+            heights[:-1] = (heights[:-1]+1)*row
+            stack = []
+            for right, height in enumerate(heights):
+                left = right
+                while stack and stack[-1][1] > height:
+                    left, h = stack.pop()
+                    length, width = min(max_length, (right-left-1)*step), min(max_width, (h-1)*step)
+                    if length*width > best:
+                        best = length*width
+                        rect = ((xs[left]+xs[right-1])/2, (ys[y-h+1]+ys[y])/2, length, width)
+                if height and (not stack or stack[-1][1] < height):
+                    stack.append((left, height))
+        return rect
+
+    def parking(self):
+        if self.tags.get("parking", "surface") not in ("surface", "yes") or real_roads.is_tunnel(self.tags):
+            return
+        from . import car_parks
+        rect = self.rectangle(150, 100)
+        if rect is None:
+            return
+        u, v, length, width = rect
+        if length < 14 or width < 12:
+            return
+        surface = "concrete" if self.tags.get("surface") == "concrete" else "asphalt"
+        piece = self.add("car_park", 0, "car_park", u, v, (length, width, 0),
+                         "Bays and aisles with planted islands", surface=surface, seed=self.rng.randrange(10**9))
+        try:
+            if car_parks.plan(parking_settings(piece)).bays:
+                return
+        except car_parks.ParkError:
+            pass
+        self.pieces.pop()  # a narrow lot with no usable row keeps just its mapped surface
+
+    def sport(self, school=False):
+        sport = self.tags.get("sport", "basketball" if school else "soccer")
+        dims = RULES["sports"].get(sport)
+        if not dims:
+            return None
+        rect = self.rectangle(*dims)
+        if not rect:
+            return None
+        u, v, length, width = rect
+        scale = min(length/dims[0], width/dims[1])
+        if scale < 0.35:
+            return None
+        a, b = dims[0]*scale/2, dims[1]*scale/2
+
+        def mark(slot, points, closed=False):
+            self.add("court_line" if school else "pitch_line", slot, "mark", u, v, (2*a, 2*b, 0),
+                     f"{sport} markings", points=[[float(x/a/2), float(y/b/2)] for x, y in points],
+                     closed=closed)
+
+        mark("outside", [(-a,-b), (a,-b), (a,b), (-a,b)], True)
+        if sport == "tennis":
+            mark("net", [(0,-b), (0,b)])
+            mark("service", [(-a*0.54,-b*0.75), (a*0.54,-b*0.75), (a*0.54,b*0.75), (-a*0.54,b*0.75)], True)
+            mark("centre", [(-a*0.54,0), (a*0.54,0)])
+        else:
+            mark("half", [(0,-b), (0,b)])
+            radius = (9.15 if sport == "soccer" else 1.8)*scale
+            mark("centre", [(radius*math.cos(t), radius*math.sin(t)) for t in np.arange(32)*math.pi/16], True)
+            for sign in (-1, 1):
+                for i, (depth, span) in enumerate([(16.5, 40.32), (5.5, 18.32)] if sport == "soccer" else [(5.8, 4.9)]):
+                    x, w = sign*(a-depth*scale), span*scale/2
+                    mark(f"end/{sign}/{i}", [(sign*a,-w), (x,-w), (x,w), (sign*a,w)])
+        return u, v, a, b
+
+    def play(self):
+        school = self.use == "schoolyard"
+        ground = "asphalt" if school else "sand"
+        self.patch(self.use, "paint", self.free, "Play surface", shares={ground: 1.0})
+        court = self.sport(True) if school else None
+
+        def avoid(u, v):
+            if court:
+                x, y, a, b = court
+                return abs(u-x) < a+4 and abs(v-y) < b+4
+            return abs(v) < self.width*0.28
+        self.trees("shade_tree", "lime", 14, 11, avoid)
+
+
 def plan(pl, m, *, country="", month=6, seed=1, edits=None):
     """Return JSON-ready records. edits maps stable ids to changed fields or None for deletion."""
     if month not in range(1, 13):
@@ -386,6 +546,16 @@ def plan(pl, m, *, country="", month=6, seed=1, edits=None):
             p.patch("heath", "scatter", p.free, "Heath cover", plant="heather", spacing=0.9)
         elif use == "wetland":
             p.patch("wetland", "scatter", p.free, "Wet ground", plant="reed", spacing=0.6)
+        elif use == "park":
+            p.park()
+        elif use in ("playground", "schoolyard"):
+            p.play()
+        elif use in ("cemetery", "allotments"):
+            p.plots()
+        elif use == "parking":
+            p.parking()
+        elif use == "pitch":
+            p.sport()
         if use in FARMS:
             p.edges(ground)
         out.extend(p.pieces)

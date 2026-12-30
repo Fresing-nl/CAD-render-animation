@@ -27,5 +27,6 @@
   "rows": {"orchard": [6.5, 5.5], "vineyard": [3.0, 1.4]},
   "boundary": ["hedge", "ditch", "tree_row"],
   "wood": {"fringe": 2.5, "edge": 6, "ride": 5, "fell_above": 2500},
+  "sports": {"soccer": [105, 68], "basketball": [28, 15], "tennis": [23.77, 10.97]},
   "field": {"headland": 6, "passes": 18, "track": 1.8, "wheel": 0.4}
 }
