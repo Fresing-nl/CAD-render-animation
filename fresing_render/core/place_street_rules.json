@@ -1,0 +1,18 @@
+{
+  "source": "guess, distances and heights in metres. Side is relative to the way.",
+  "classes": {
+    "motorway":     {"lamp": 42, "height": 12, "side": "right", "lit": false},
+    "trunk":        {"lamp": 38, "height": 10, "side": "both", "lit": false},
+    "primary":      {"lamp": 35, "height": 10, "side": "both", "tree": 12},
+    "secondary":    {"lamp": 32, "height": 9, "side": "both", "tree": 11},
+    "tertiary":     {"lamp": 30, "height": 8, "side": "alternate", "tree": 10, "park": true},
+    "residential":  {"lamp": 28, "height": 7, "side": "one", "tree": 9, "park": true},
+    "living_street":{"lamp": 22, "height": 5, "side": "alternate", "tree": 8, "park": true},
+    "service":      {"lamp": 32, "height": 6, "side": "one", "park": true},
+    "unclassified": {"lamp": 30, "height": 7, "side": "one", "tree": 10, "park": true},
+    "road":         {"lamp": 35, "height": 8, "side": "one", "lit": false},
+    "track":        {"lamp": 30, "height": 5, "side": "one", "lit": false}
+  },
+  "fallback": {"street":"residential", "yard":"service", "lane":"unclassified", "farm":"track"},
+  "density": {"few": 0.55, "usual": 1, "many": 1.35}
+}
