@@ -108,13 +108,16 @@ def letters(d, word, x, y, z, height, look=WHITE):
     width = unit * 1.05
     for i, ch in enumerate(word):
         cx = x + (i - (len(word) - 1) / 2) * unit * 6.4
+        depth = 0.001
         for line in GLYPHS.get(ch, "").split():
             pts = [(cx + (int(u) - 2) * unit, y, z + (3 - int(v)) * unit) for u, v in zip(line[::2], line[1::2])]
             for p, q in pairwise(pts):
+                # Overlapping ink at stroke joins needs distinct face planes in the viewport.
+                depth += 0.00024
                 dx, dz = q[0] - p[0], q[2] - p[2]
                 d.box(
                     look,
-                    (math.hypot(dx, dz) + width * 0.65, 0.001, width),
+                    (math.hypot(dx, dz) + width * 0.65, depth, width),
                     ((p[0] + q[0]) * 0.5, y, (p[2] + q[2]) * 0.5),
                     ry=-math.degrees(math.atan2(dz, dx)),
                     r=0,

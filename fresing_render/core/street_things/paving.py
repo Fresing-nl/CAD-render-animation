@@ -147,7 +147,7 @@ def iron(d, a):
         for s in SIDES:
             d.box("rubber", (0.026, 0.052, 0.006), (s * 0.261, 0, 0.021))
         return
-    d.stand("rubber", (w - 0.03, dep - 0.03, 0.004))
+    d.stand("rubber", (w - 0.054, dep - 0.054, 0.004))
     for s in SIDES:
         d.stand("paint", (w, 0.027, 0.024), (0, s * (dep - 0.027) / 2, 0))
         d.stand("paint", (0.027, dep - 0.054, 0.024), (s * (w - 0.027) / 2, 0, 0))

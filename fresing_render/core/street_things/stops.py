@@ -172,7 +172,8 @@ def passenger(d, a):
             d.box(frame, (3.6, 0.045, 0.105), (0, y, 2.31))
         if tram:
             d.box(RED, (3.56, 0.014, 0.067), (0, -0.8, 2.31))
-        with d.at((1.57, -0.61, 0)):
+        # Stand the entire flag and its fittings clear of the roof fascia.
+        with d.at((1.57, -0.925, 0)):
             flag(d, "panel", country, tram)
         with d.at((-0.3, 0.29, 0)):
             bench(d, {"style": "slim" if tram else "slats"})
@@ -228,7 +229,7 @@ THINGS = (
         clearance=0.9,
         tall=lambda a: 0.45 if a["style"] in ("sleeper", "block") else 0.89,
     ),
-    street("shelter", passenger, (3.6, 1.64, 2.7), "arch flat open", clearance=1.5, group="large", choices=LINE),
+    street("shelter", passenger, (3.6, 2.12, 2.7), "arch flat open", clearance=1.5, group="large", choices=LINE),
     street("stop_flag", passenger, (0.44, 0.26, 2.7), "panel disc blade", clearance=0.6, choices=LINE),
     street("timetable", passenger, (0.45, 0.34, 1.8), "times map hood", clearance=0.85),
     street("stop_bin", passenger, (0.4, 0.4, 0.98), "round square cage", clearance=0.6),

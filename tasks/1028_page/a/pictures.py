@@ -58,7 +58,7 @@ def street(sun):
         ("bicycle", 4.65, 0.21, -19, {"colour": "red"}),
         ("street_scooter", 3.38, -0.77, -16, {"pose": "lie"}),
         ("bollard", -5.75, -1.32, 0, {"style": "cast"}),
-        ("bollard", -3.48, -1.32, 0, {"style": "cast"}),
+        ("bollard", -2.60, -1.32, 0, {"style": "cast"}),
         ("cycle_stand", -3.47, 0.144, 0, {}),
         ("drain", -1.64, -1.88, 0, {}),
         ("manhole", 4.18, -2.81, 0, {}),

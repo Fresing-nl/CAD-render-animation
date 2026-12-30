@@ -2,7 +2,7 @@
 
 import json
 
-import bpy  # noqa: F401
+import bpy
 import numpy as np
 import pytest
 
@@ -137,3 +137,30 @@ def test_fallen_shapes_rest_on_the_ground(name):
             assert abs(v[:, 2].max() - G.info(a).height) < 0.07
             low = v[v[:, 2] < 0.012, :2]
             assert np.linalg.matrix_rank(low - low.mean(0), tol=0.02) == 2
+
+
+def test_street_choices_survive_blender_instancing():
+    from fresing_render.blender import garden_things as GT
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    asks = [
+        G.ask("street_bench", wear=0.02),
+        G.ask("street_bench", wear=0.71),
+        G.ask("lamp", country="NL"),
+        G.ask("lamp", country="DE"),
+        G.ask("bicycle", pose="lie"),
+        G.ask("bicycle", pose="stand"),
+        G.ask("shelter", line="tram"),
+    ]
+    rows = [(a, (5 * i, 0, 0), 90) for i, a in enumerate(asks)]
+    ob = GT.add_many(bpy.context.scene, rows)
+    assert [row[:3] for row in GT.rows(ob)] == rows
+    for level in ("near", "far"):
+        GT.set_level(ob, level.upper())
+        graph = bpy.context.evaluated_depsgraph_get()
+        drawn = {
+            round(item.matrix_world.translation.x, 3): len(item.object.data.polygons)
+            for item in graph.object_instances
+            if item.object.type == "MESH" and len(item.object.data.polygons)
+        }
+        assert drawn == {at[0]: len(G.draw(a, level)["T"]) for a, at, _ in rows}

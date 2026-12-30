@@ -62,8 +62,8 @@ First choice is the default. The counts give triangles for close-up, normal and 
 
 | Id | Width × depth × height | Choices | Triangles | Clear |
 |---|---|---|---|---|
-| `kiosk` | 2.6 × 3.49 × 2.52 | `style` flat, gable, closed | 5,368 / 3,700 / 396 | 1.15 |
-| `market_stall` | 2.8 × 1.86 × 2.68 | `style` ridge, lean, flat | 50,404 / 13,388 / 400 | 1.17 |
+| `kiosk` | 2.6 × 3.49 × 2.52 | `style` flat, gable, closed | 5,696 / 3,844 / 396 | 1.15 |
+| `market_stall` | 2.8 × 1.86 × 2.68 | `style` ridge, lean, flat | 50,448 / 13,432 / 400 | 1.17 |
 
 #### Paving
 
@@ -95,7 +95,7 @@ First choice is the default. The counts give triangles for close-up, normal and 
 | Id | Width × depth × height | Choices | Triangles | Clear |
 |---|---|---|---|---|
 | `street_bench` | 1.8 × 0.66 × 0.89 | `style` slats, cast, arms, slim, slab, sleeper, block | 2,800 / 880 / 192 | 0.9 |
-| `shelter` | 3.6 × 1.64 × 2.7 | `style` arch, flat, open<br>profile<br>`line` bus, tram | 18,996 / 4,824 / 392 | 1.5 |
+| `shelter` | 3.6 × 2.12 × 2.7 | `style` arch, flat, open<br>profile<br>`line` bus, tram | 18,996 / 4,824 / 392 | 1.5 |
 | `stop_flag` | 0.44 × 0.26 × 2.7 | `style` panel, disc, blade<br>profile<br>`line` bus, tram | 752 / 360 / 28 | 0.6 |
 | `timetable` | 0.45 × 0.34 × 1.8 | `style` times, map, hood | 9,916 / 756 / 28 | 0.85 |
 | `stop_bin` | 0.4 × 0.4 × 0.98 | `style` round, square, cage | 2,004 / 708 / 176 | 0.6 |
