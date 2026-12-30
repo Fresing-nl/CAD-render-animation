@@ -666,11 +666,42 @@ def _lifts(axle: dict, y: float) -> tuple:
     return (y - r) / (l - r), (l - y) / (l - r)
 
 
+def _shaft(spec, i, h, tag, out):
+    """Two sliding halves share the change in pitch. Pivot each on its own
+    flange, carried by the frame or the corresponding rigid axle. In particular
+    the axle end must follow the actual beam roll, even on crossed wheels.
+    """
+    a, b = np.asarray(h["at"], float), np.asarray(h["to"], float)
+    d = b - a
+    axis = np.cross(d, Z)
+    if np.linalg.norm(axis) < 1e-6:
+        return
+    slope = np.linalg.norm(axis) / (d @ d)
+    axis = unit(axis)
+    other = h.get("on")
+    if other is not None and not 0 <= other < len(spec["axles"]):
+        return
+    pin, parent = (b, i) if h["socket"] else (a, other)
+    base = key(parent, "", "axle") if parent is not None else ""
+    name = f"{axle_name(spec, i)} propeller shaft"
+    if other is not None:
+        w = _lifts(spec["axles"][other], a[1])
+        out.append(Joint(tag + ".start", "ROTATE", pin, axis, [], base, key(other, "L", "travel"),
+                         ratio=-slope * w[0], second=key(other, "R", "travel"), ratio2=-slope * w[1], name=name + " start"))
+        base = tag + ".start"
+    w = _lifts(spec["axles"][i], b[1])
+    out.append(Joint(tag, "ROTATE", pin, axis, list(h["parts"]), base, key(i, "L", "travel"),
+                     ratio=slope * w[0], second=key(i, "R", "travel"), ratio2=slope * w[1], name=name))
+
+
 def _hung(spec, i, axle, out) -> None:
     """What turns on a pin while a rigid axle moves (task 0896b): leaf halves, arms, stays, rods, the last piece of propeller shaft.
     ``at`` = the pin, ``to`` = its point that goes with the axle; ``on`` = the number of the axle the pin itself rides on (a shaft from one
     axle to the next), else the frame. A straight turn by both wheels' travels – at ± 100 mm that is right to a few millimetres."""
     for n, h in enumerate((axle.get("beam") or {}).get("hung") or []):
+        if "socket" in h:
+            _shaft(spec, i, h, key(i, "", f"hung{n + 1}"), out)
+            continue
         a, b, on = np.asarray(h["at"], float), np.asarray(h["to"], float), h.get("on")
         d = b - a
         about, arm = (Y, -d[0]) if abs(d[0]) >= abs(d[1]) else (X, d[1])

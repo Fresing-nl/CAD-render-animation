@@ -271,14 +271,22 @@ def u_bolts(x, y, z0, z1, wide=.12, gauge=.10, r=.011, node="body", close=True) 
     return out
 
 
-def shaft(p0, p1, r=.055, n=16, close=True, node="body") -> list:
+def shaft(p0, p1, r=.055, n=16, close=True, node="body", socket="") -> list:
     """A propeller shaft with a universal joint at each end."""
     p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
     L, out = drawn(p1 - p0), []
-    out.append(turned("PROPSHAFT", "chassis", [(0, .10), (r * .62, .10), (r * .75, .13), (r, .17), (r, L - .30), (r * .82, L - .27), (r * .70, L - .25), (r * .70, L - .15), (r * .62, L - .10), (0, L - .10)], p0, p1, n, 30, node))
-    if not close:
-        return out + [turned("PROPSHAFT JOINT", "castiron", [(0, 0), (.075, 0), (.075, .02), (.045, .05), (.045, .11)], a, b, 8, 30, node) for a, b in ((p0, p1), (p1, p0))]
-    for a, b in ((p0, p1), (p1, p0)):
+    # Two overlapping halves slide in one another. Each carries its own joint
+    # so both flange centres can follow the suspension without stretching steel.
+    if socket:
+        middle = L * .5
+        out.append(turned("PROPSHAFT", "chassis", [(0, .10), (r * .62, .10), (r, .16), (r, middle + .055), (r * .78, middle + .07), (r * .72, middle + .07)], p0, p1, n, 30, node))
+        out.append(turned("PROPSHAFT", "chassis", [(0, .10), (r * .62, .10), (r * .70, .15), (r * .70, middle + .07), (0, middle + .07)], p1, p0, n, 30, socket))
+    else:
+        out.append(turned("PROPSHAFT", "chassis", [(0, .10), (r * .62, .10), (r * .75, .13), (r, .17), (r, L - .30), (r * .82, L - .27), (r * .70, L - .25), (r * .70, L - .15), (r * .62, L - .10), (0, L - .10)], p0, p1, n, 30, node))
+    for a, b, node in ((p0, p1, node), (p1, p0, socket or node)):
+        if not close:
+            out.append(turned("PROPSHAFT JOINT", "castiron", [(0, 0), (.075, 0), (.075, .02), (.045, .05), (.045, .11)], a, b, 8, 30, node))
+            continue
         d = (b - a) / L
         R = turn_to(d)
         out.append(turned("PROPSHAFT FLANGE", "castiron", [(0, 0), (.080, 0), (.080, .014), (.058, .022), (0, .022)], a, b, 20, 30, node))

@@ -125,7 +125,9 @@ def points(v) -> dict:
                "spring_low": [.07, .53, z + a["low"] + .045], "spring_top": [.07, WIDE + .065, zf - .05]}
         return out
     back = -1 if v.lead else 1
-    out = {"spring_low": [back * DAMP[0], DAMP[1], z + DAMP[2]], "spring_top": [back * DAMP[0] * (1.5 if v.springs != "hydraulic" else 1.0), WIDE + .055, zf - .07]}
+    # The first damper stands upright beside the exhaust bend of a short cab.
+    upright = v.springs == "hydraulic" or v.first
+    out = {"spring_low": [back * DAMP[0], DAMP[1], z + DAMP[2]], "spring_top": [back * DAMP[0] * (1.0 if upright else 1.5), WIDE + .055, zf - .07]}
     if v.steered:
         out.update(kingpin=[0.0, y, z - .10], kingpin_top=[0.0, y - .012, z + .10], tie_out=[-.20, y - .03, z - .09])
     return out
@@ -164,10 +166,12 @@ def steady(b, z, way, y, c, under, back=.36):
     b.add(tube("STABILISER", "chassis", [(px, -py, pz) for px, py, pz in q] + q[::-1], .021, 10 if c else 5))      # it twists between the frame's eyes …
     for s, side in ((1, "L"), (-1, "R")):                             # … and each end goes with its side of the axle
         b.add(tube("STABILISER", "chassis", [(x, s * (y - .03), z - .07), (x, s * (y - .01), z - .07), (x - .06 * way, s * (y + .05), z - .06), (way * .06, s * (y + .05), z - .02)], .021, 10 if c else 5, f"steady.{side}"))
+    # Leave the inside edge of the rail clear for the retarder hoses.
+    eye = .347 if b.v.first else .325
     for s in (1, -1):                                                 # a link a side, up to an eye under the rail; it stays with the frame, the bar's arms turn
         lo, up = (x, s * .37, z - .07), (x, s * .37, under - .045)
         if c:
-            b.add(*S.rod("STABILISER LINK", "chassis", lo, up, .013, "body", 10, .030, "x"), S.bracket("STABILISER EYE", "chassis", rounded([(x - .040, under), (x + .040, under), (x + .025, under - .065), (x - .025, under - .065)], .012, 2), *sorted((s * .325, s * .332))),
+            b.add(*S.rod("STABILISER LINK", "chassis", lo, up, .013, "body", 10, .030, "x"), S.bracket("STABILISER EYE", "chassis", rounded([(x - .040, under), (x + .040, under), (x + .025, under - .065), (x - .025, under - .065)], .012, 2), *sorted((s * eye, s * (eye + .007)))),
                   rbox("STABILISER EYE", "chassis", (.09, .075, .008), (x, s * .365, under - .004), .002, 1), tube("STABILISER PIN", "steel", [(x, s * .322, under - .045), (x, s * .405, under - .045)], .010, 8))
         else:
             b.add(tube("STABILISER LINK", "chassis", [lo, (up[0], up[1], under)], .016, 4))

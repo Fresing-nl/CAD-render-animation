@@ -18,8 +18,11 @@ def suspension(sp: dict, uid: dict) -> list:
     if d.frame is None or not hasattr(d.frame, "limits"):
         return []
     out, lay = [], d.frame.layout(sp)
+    if getattr(lay, "previous", False) and "shaft_1" in uid:
+        lay = d.frame.layout({**sp, "quality": "full"})
     room = [a["travel"] for a in lay.axle_facts()] if hasattr(lay, "axle_facts") else []
-    for p in lay.pieces():
+    pieces = lay.pieces()
+    for p in pieces:
         if p.kind != "axle" or "lead" not in p.module.asks:             # (a van's axle has no moving parts of its own)
             continue
         part = lambda node: [uid[p.prefix + node]] if p.prefix + node in uid else []                   # noqa: B023, E731
@@ -38,12 +41,36 @@ def suspension(sp: dict, uid: dict) -> list:
             one["rack"] = part("rack")
         if room:
             one["travel"] = [-room[n][0], room[n][1]]
-        pts = axle.points(p.v)
+        if "to_axle" in p.v._got:
+            from .chassis import _previous
+            pts = _previous.points(p.v)
+        else:
+            pts = axle.points(p.v)
         for s, w in (("L", 1), ("R", -1)):
             one[s] = {role: part(f"{node}.{s}") for role, node in ROLES.items() if part(f"{node}.{s}")}
             one[s]["points"] = {k: [round(x + p.at[0], 5), round(w * y, 5), round(z, 5)] for k, (x, y, z) in pts.items()}
         out.append(one)
+    for p in pieces:
+        if p.kind == "shafts" and out:
+            _shafts(lay, p, uid, out)
     return out
+
+
+def _shafts(lay, piece, uid, axles):
+    from .drivelines.shafts import spans
+    from .modular import on
+
+    stations = {a[0]: k for k, a in enumerate(lay.xs)}
+    for node, a, b, _, _, source, target in spans(piece.v):
+        if target is None:                                          # both ends on the frame
+            continue
+        for name, end in ((node, False), (node + ".end", True)):
+            if name not in uid:
+                continue
+            h = {"name": WORDS["shaft"], "parts": [uid[name]], "at": list(on(piece, a)), "to": list(on(piece, b)), "socket": end}
+            if source is not None:
+                h["on"] = stations[source]
+            axles[stations[target]]["beam"].setdefault("hung", []).append(h)
 
 
 def plate(sp: dict, uid: dict) -> dict:

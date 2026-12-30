@@ -42,7 +42,6 @@ FIVE = 50.0                             # tonnes of one truck in the Netherlands
 ONE, THREE = 10.0, {True: 27.0, False: 24.0}     # its axles may not carry it: tonnes on one axle not driven; on three close ones, two driven, with twin tyres or without (pages 8, 9)
 
 FRONT_ROOM = .12                        # metres a frame stands higher over a driven front axle: its differential clears the oil pan
-BOX = (-.80, .60, .305)                 # a transfer box behind a second front axle: its front from the axle's middle, how low its way out lies under the frame's edge, how long it is
 
 
 def level(kind: str) -> bool:
@@ -94,7 +93,10 @@ class Layout:
         self.tractor = "fifth" in self.body.gives
         self.wheels()
         seam = self.cab.seam(self.cab_values())
-        self.seam = self.cab.seam(self.cab_values()) if self.stands(seam) else seam
+        self.previous = sp.get("engine") is None and sp.get("quality") != "full"
+        if self.previous:
+            self.level_z = self.frame_z
+        self.seam = self.cab.seam(self.cab_values()) if not self.previous and self.stands(seam) else seam
         self.drop = self.frame_z - self.seam.frame                   # the cab stands with the frame
         self.nose = self.seam.front                                    # the frame does not get longer with another bumper
         self.parts = SL.Fits(self, self.cab, self.cab_values(), F.SHELF)       # what stands in the cab's slots
@@ -169,6 +171,8 @@ class Layout:
 
     def final(self) -> str:
         """Where the driven rear axles have their last reduction."""
+        if self.one("engine") == "electric_axle":
+            return "electric"
         f = self.one("final_drive")
         return f if f not in ("", "auto") else "hub" if self.axles.front_driven else "single"
 
@@ -184,6 +188,8 @@ class Layout:
         self.level_z = round(z, 4)                                    # … unladen
         if load and k is not None and k.sinks:
             z = min(z, max(z - k.sinks * min(1.0, load / max(1.0, self.axles.rated - sum(self.axles.kerb))), s.frame + c.lift[0]))
+        if self.axles.pulls[0]:
+            z = max(z, self.axle_z + .58)                            # loaded, before the front stop
         got, self.frame_z = self.frame_z, round(z, 4)
         return got != self.frame_z
 
@@ -198,7 +204,9 @@ class Layout:
             self.clash("Independent front wheels are steered only: a driven front axle needs its housing between the wheels" if A.front_driven else "Oil motors in the hubs need a front axle with a beam, not independent wheels", "springs_front", "axles", "front_drive")
         if front == "independent" and len(A.front) > 1:
             self.clash("Independent front wheels are made for one front axle, this truck has two", "springs_front", "axles")
-        if final == "electric":
+        if self.final() == "electric":
+            if final not in ("auto", ""):
+                self.clash("Motors on the axle have their own reduction. Set Driven axles to As usual for this truck.", "engine", "final_drive")
             if "traction" not in self.tags:
                 self.clash("Motors on the axle need traction batteries on the frame", "final_drive", "left", "right", "behind")
             if A.front_driven:
@@ -232,6 +240,10 @@ class Layout:
                 continue
             down, up = X.travel(p.v)
             up = max(.03, up - (self.level_z - self.frame_z))
+            if not self.previous and p.v.first and p.v.driven:
+                # The 16 l sump first meets the hub-reduction differential at
+                # 625 mm between axle and rail top with the ordinary mounts.
+                up = min(up, self.frame_z - p.v.axle_z + self.drive.rise - .635)
             out.append({"springs": p.v.springs, "final": p.v.final, "clear": round(X.lowest(p.v), 3), "travel": (down, round(up, 3)), "lock": p.v.lock, "hub": p.v.hub_drive})
         return out
 
@@ -264,7 +276,9 @@ class Layout:
 
     def full_pieces(self) -> list:
         """``pieces()`` for "Full": the cab without the simple things of the slots that are filled, and what stands in them instead."""
-        out = self.pieces()
+        if self.previous:
+            return F.FRAME.layout({**self.sp, "quality": "full"}).full_pieces()
+        out = self.pieces(full=True)
         i = next(k for k, p in enumerate(out) if p.kind == "cab")
         out[i], more = CR.pieces(out[i], self.room, self.inner[0], self.sp["kind"])
         return out + more
@@ -634,6 +648,13 @@ class Layout:
             on.append((self.crane.tonnes(self.crane_v), self.crane_x - .3))
         for p in self.puts:
             on.append((p.thing.tonnes(values(p.thing, p.own, self.facts(side=p.side, length=p.length))), p.at[0] - p.length / 2))
+        if self.final() == "electric":
+            from .chassis.driven import MASS
+            # A tag or pusher shifts the group's centre away from the motor.
+            for x, driven, *_ in A.rear:
+                if driven:
+                    on.append((MASS["electric"], x - self.wb))
+                    more -= MASS["electric"]
         if more:
             on.append((more, back))
         own = self.empty = sum(A.kerb) + sum(m for m, _x in on)
@@ -753,6 +774,8 @@ class Layout:
                        lash=tuple((round(a + x, 4), b, round(c + z, 4)) for a, b, c in f.lash))
 
     def value(self, name: str):
+        if name == "engine" and self.previous:
+            return "auto"
         if name in self.said and self.num(name) is None:
             return self.said[name]
         f = self.f.get(name)
@@ -816,7 +839,7 @@ class Layout:
                         "strong": tuple((round(x0 + x, 4), y) for x in got["strong_x"] for y in got["strong_y"])})
         return out
 
-    def pieces(self) -> list:
+    def pieces(self, full=False) -> list:
         """The shapes and their places, the cab first, the body last."""
         P, out = Piece, []
         r = self.tyre[0]
@@ -825,7 +848,8 @@ class Layout:
         shape = {i: F.module("shape", i) for i in ("rails", "axle", "wheel")}
         out.append(P(shape["rails"], values(shape["rails"], {}, self.facts(front=round(min(1.0, self.nose - .45), 2), length=round(-self.end, 4), axles_x=tuple(a[0] for a in self.xs[len(self.axles.front):]))),
                      (0.0, 0.0, z), kind="rails"))
-        out += self.drive.pieces()
+        if full or not self.previous:
+            out += self.drive.pieces(full)
         for p in self.puts:
             if p.field == "rear":
                 out.append(P(p.thing, values(p.thing, p.own, self.facts()), p.at, kind="thing"))
@@ -867,4 +891,7 @@ class Layout:
             out.append(P(self.body, self.body_values(b), (round(self.end + b, 4), 0.0, z), kind="body"))
         else:
             out.append(P(self.body, self.body_values(), (self.body_front, 0.0, z), kind="body"))
+        if self.previous and not full:
+            from .chassis import _previous
+            return _previous.pieces(self, out)
         return out

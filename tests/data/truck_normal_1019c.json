@@ -1,0 +1,74 @@
+{
+  "truck_electric": [
+    "{\"axles\":\"4x2\",\"body\":\"tractor\",\"body_slide\":\"fixed\",\"cab\":\"sleeper\",\"crane\":\"none\",\"design\":\"truck_electric\",\"doors\":\"closed\",\"fmt\":1,\"guards\":\"three\",\"height\":\"normal\",\"hubs\":\"plain\",\"kind\":\"truck\",\"made\":\"cab/electric.2\",\"paint\":{\"scheme\":\"white\"},\"permit\":\"no\",\"plate\":\"A9K-9A7-G\",\"rim\":\"cover\",\"springs\":\"air\",\"tread\":\"road\",\"twins\":\"twin\",\"tyre\":\"315/70R22.5\"}",
+    [
+      588,
+      50428,
+      [
+        242909.0,
+        119539.4,
+        165322.8
+      ]
+    ]
+  ],
+  "truck_long_round": [
+    "{\"axles\":\"4x2\",\"body\":\"tractor\",\"body_slide\":\"fixed\",\"cab\":\"high\",\"crane\":\"none\",\"design\":\"truck_long_round\",\"doors\":\"closed\",\"fmt\":1,\"guards\":\"three\",\"height\":\"normal\",\"hubs\":\"plain\",\"kind\":\"truck\",\"made\":\"cab/long_round.2\",\"paint\":{\"scheme\":\"white\"},\"permit\":\"no\",\"plate\":\"A9K-9A7-G\",\"rim\":\"alloy\",\"springs\":\"air\",\"tread\":\"road\",\"twins\":\"twin\",\"tyre\":\"315/70R22.5\"}",
+    [
+      627,
+      51411,
+      [
+        268202.4,
+        120725.3,
+        186625.4
+      ]
+    ]
+  ],
+  "truck_long_square": [
+    "{\"axles\":\"4x2\",\"body\":\"tractor\",\"body_slide\":\"fixed\",\"cab\":\"sleeper\",\"crane\":\"none\",\"design\":\"truck_long_square\",\"doors\":\"closed\",\"fmt\":1,\"guards\":\"three\",\"height\":\"normal\",\"hubs\":\"plain\",\"kind\":\"truck\",\"made\":\"cab/long_square.2\",\"paint\":{\"scheme\":\"white\"},\"permit\":\"no\",\"plate\":\"A9K-9A7-G\",\"rim\":\"steel\",\"springs\":\"air\",\"tread\":\"road\",\"twins\":\"twin\",\"tyre\":\"315/70R22.5\"}",
+    [
+      642,
+      50124,
+      [
+        252091.1,
+        110706.0,
+        170842.7
+      ]
+    ]
+  ],
+  "truck_old_bonnet": [
+    "{\"axles\":\"4x2\",\"body\":\"tractor\",\"body_slide\":\"fixed\",\"bonnet\":\"long\",\"cab\":\"day\",\"crane\":\"none\",\"design\":\"truck_old_bonnet\",\"doors\":\"closed\",\"fmt\":1,\"guards\":\"three\",\"height\":\"normal\",\"hubs\":\"plain\",\"kind\":\"truck\",\"made\":\"cab/old_bonnet.2\",\"paint\":{\"scheme\":\"white\"},\"permit\":\"no\",\"plate\":\"A9K-9A7-G\",\"rim\":\"old\",\"springs\":\"steel\",\"tread\":\"road\",\"twins\":\"twin\",\"tyre\":\"295/80R22.5\"}",
+    [
+      572,
+      50891,
+      [
+        270181.9,
+        107295.8,
+        176829.0
+      ]
+    ]
+  ],
+  "truck_site": [
+    "{\"axles\":\"8x4\",\"body\":\"tipper\",\"body_cargo\":\"empty\",\"body_cover\":\"none\",\"body_look\":\"ribs\",\"body_pose\":\"rest\",\"body_shape\":\"square\",\"cab\":\"day\",\"crane\":\"none\",\"design\":\"truck_site\",\"doors\":\"closed\",\"fmt\":1,\"guards\":\"three\",\"height\":\"normal\",\"hubs\":\"plain\",\"kind\":\"truck\",\"made\":\"cab/site.2\",\"paint\":{\"scheme\":\"white\"},\"permit\":\"no\",\"plate\":\"A9K-9A7-G\",\"rim\":\"site\",\"springs\":\"steel\",\"tread\":\"site\",\"twins\":\"twin\",\"tyre\":\"315/80R22.5\"}",
+    [
+      956,
+      64019,
+      [
+        514731.9,
+        162258.2,
+        198342.1
+      ]
+    ]
+  ],
+  "truck_town": [
+    "{\"axles\":\"4x2\",\"body\":\"box\",\"body_cargo\":\"none\",\"body_deck\":\"none\",\"body_frame\":\"usual\",\"body_lights\":\"none\",\"body_look\":\"smooth\",\"body_open\":\"closed\",\"body_partition\":\"none\",\"body_rails\":\"none\",\"body_rear\":\"double\",\"body_side_door\":\"none\",\"body_skin\":\"closed\",\"cab\":\"day\",\"crane\":\"none\",\"design\":\"truck_town\",\"doors\":\"closed\",\"fmt\":1,\"guards\":\"three\",\"height\":\"low\",\"hubs\":\"plain\",\"kind\":\"truck\",\"made\":\"body/box.3 cab/town.2\",\"paint\":{\"scheme\":\"white\"},\"permit\":\"no\",\"plate\":\"A9K-9A7-G\",\"rim\":\"steel\",\"springs\":\"air\",\"tread\":\"road\",\"twins\":\"twin\",\"tyre\":\"245/70R17.5\"}",
+    [
+      783,
+      51211,
+      [
+        346237.4,
+        121925.8,
+        152086.1
+      ]
+    ]
+  ]
+}

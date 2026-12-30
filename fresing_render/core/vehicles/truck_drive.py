@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from functools import lru_cache
 from typing import Callable
 
 import numpy as np
@@ -62,14 +61,23 @@ class Support(Module):
 
 
 # ------------------------------------------------------------------ what the engine's pipes and eyes are
-@lru_cache(None)
+_PORTS = {}
+
+
 def ports(engine: Module) -> tuple:
     """((name, x, y, z), …) of an engine or a gearbox in its own coordinates, upright: charge_in, charge_out, water_in, water_out, air, exhaust, fan,
     foot_1 …, eye_1 …"""
+    # Modules include mutable motion metadata. Keep the instance alongside its
+    # measurement so a replacement on the shelf cannot reuse stale ports.
+    key = engine.role, engine.id, engine.version
+    if key in _PORTS and _PORTS[key][0] is engine:
+        return _PORTS[key][1]
     from . import kit
     with kit.at_level("near"):
         engine.make(values(engine, {}, {"colour": "grey", "condition": "clean", "rail": RAIL, "lever": True}).at("near", False))
-    return tuple((k, *(round(float(q), 4) for q in p)) for k, p in sorted(getattr(engine.make, "ports", {}).items()))
+    measured = tuple((k, *(round(float(q), 4) for q in p)) for k, p in sorted(getattr(engine.make, "ports", {}).items()))
+    _PORTS[key] = engine, measured
+    return measured
 
 
 def pipes(ps: tuple) -> tuple:
@@ -105,6 +113,9 @@ def _in_order(shelf, role) -> list:
 class Drive:
     def __init__(self, lay, shelf):
         self.lay, self.shelf = lay, shelf
+        # Raise the whole power unit together over the first differential.
+        # The second front of an 8x6 is already behind the sump.
+        self.rise = .075 if lay.axles.pulls[0] else 0.
         said, box = lay.one("engine"), lay.one("gearbox")
         E = lambda i: shelf.get("engine", i)                                                           # noqa: E731
         standard = E(self.usual())
@@ -128,7 +139,9 @@ class Drive:
         if self.pump and e.unit:
             lay.clash("An electric truck drives its pumps with motors of their own", "take_off", "engine")
         self.transfer = bool(wants) and not e.unit
-        self.more = 0.0 if e is standard else e.tonnes(None) - standard.tonnes(None)
+        # A second driven front needs a separate transfer behind that axle.
+        self.remote = self.transfer and any(lay.axles.pulls[1:])
+        self.more = 0.0 if e is standard or e.unit == "axle_motors" else e.tonnes(None) - standard.tonnes(None)
 
     # ---- the rule
     def fits(self, e) -> str:
@@ -136,7 +149,7 @@ class Drive:
         lay = self.lay
         if e.tyre > lay.tyre[0]:
             return f"{e.label}: too large for a truck on {lay.one('tyre')} tyres"
-        have, need = lay.cab.engine_room, e.top + e.up + AT[2] + .035
+        have, need = lay.cab.engine_room, e.top + self.height(e) + .035
         if need > have + 1e-6 and lay.one("engine_seen") != "whole":
             return f"{e.label}: it stands {need:.2f} m above the frame, under this cab there are {have:.2f} m"
         return ""
@@ -184,15 +197,19 @@ class Drive:
             self.lay.clash(why, "engine", "tyre", "cab")
 
     # ---- where it all stands, in the frame's coordinates
+    def height(self, engine) -> float:
+        """Crankshaft at the gearbox joint, relative to the frame top."""
+        return AT[2] + engine.up + self.rise
+
     def joint(self) -> float:
         """x of the joint: the engine's housing stands higher than the frame, so it ends before the cab does."""
         return round(max(AT[0], self.lay.seam.back + .04), 4)
 
     def flange(self) -> tuple:
         """(x, z) where the propeller shaft begins."""
-        L = self.gearbox.length + (BOXED if self.transfer else 0.0)
+        L = self.gearbox.length + (BOXED if self.transfer and not self.remote else 0.0)
         a = math.radians(TILT if not self.engine.unit else 0.0)
-        return round(self.joint() - L * math.cos(a), 4), round(AT[2] + self.engine.up - L * math.sin(a) - self.gearbox.low, 4)
+        return round(self.joint() - L * math.cos(a), 4), round(self.height(self.engine) - L * math.sin(a) - self.gearbox.low, 4)
 
     def run(self) -> tuple:
         """Where the exhaust goes on to: the upright one behind the cab, the box that is the first thing on the right; () = nothing there."""
@@ -207,26 +224,27 @@ class Drive:
             to = (right[0].at[0] - .005, -.655, -.222)
         else:
             return ()
-        return tuple(round(float(q), 4) for q in (self.joint() + end[0], end[1], AT[2] + self.engine.up + end[2], *to))
+        return tuple(round(float(q), 4) for q in (self.joint() + end[0], end[1], self.height(self.engine) + end[2], *to))
 
-    def pieces(self) -> list:
+    def pieces(self, full=False) -> list:
         lay, e, g, z = self.lay, self.engine, self.gearbox, self.lay.frame_z
-        own = {"colour": lay.one("engine_colour"), "condition": lay.one("engine_state"), "rail": RAIL, "lever": False, "open": False, "under": lay.one("engine_seen") != "whole", "tilt": 0.0 if e.unit else TILT}
-        at = (self.joint(), 0.0, round(z + AT[2] + e.up, 4))
-        out = [Piece(e, values(e, {}, {**own, "transfer": self.transfer}), at, kind="engine_below" if own["under"] else "engine")]
-        driven = [(x, lay.wheel_z(k)) for k, (x, _s, d, _t, _l) in enumerate(lay.xs) if d and k >= len(lay.axles.front)]
-        if g.id == "axle_motors":
-            return out + [Piece(g, values(g, {}, own), (x, 0.0, wz), kind="gearbox", prefix=f"motor{k + 1}.") for k, (x, wz) in enumerate(driven)]
-        out.append(Piece(g, values(g, {}, {**own, "pump": self.pump, "transfer": self.transfer}), at, kind="gearbox"))
-        front = ()
-        if self.transfer:
-            from .drivelines import gears, shafts
-            c, s = math.cos(math.radians(TILT)), math.sin(math.radians(TILT))
-            x, u = -g.length + .040, -gears.DROP
-            nose = shafts.FRONT_NOSE
-            front = (at[0] + x * c - u * s, gears.ASIDE, at[2] - z + x * s + u * c, nose[0], nose[1], lay.axle_z + nose[2] - z)
-        m = self.shelf.get("shape", "shafts")
-        out.append(Piece(m, values(m, {}, {"shafts_from": self.flange(), "shafts_to": tuple((x, round(wz - z, 4)) for x, wz in driven), "shaft_front": front, "condition": own["condition"]}), (0.0, 0.0, z), kind="shafts"))
+        own = {"colour": lay.one("engine_colour"), "condition": lay.one("engine_state"), "rail": RAIL, "lever": False, "open": False, "under": not full and lay.one("engine_seen") != "whole", "tilt": 0.0 if e.unit else TILT}
+        at = (self.joint(), 0.0, round(z + self.height(e), 4))
+        out = [Piece(e, values(e, {}, {**own, "transfer": bool(lay.axles.pulls[0])}), at, kind="engine_below" if own["under"] else "engine")]
+        # An electric axle draws its own motors on the beam. The electronics
+        # and radiator still belong to the frame, as on a central drive.
+        if g.id != "axle_motors":
+            driven = [(x, lay.wheel_z(k)) for k, (x, _s, d, _t, _l) in enumerate(lay.xs) if d and k >= len(lay.axles.front)]
+            out.append(Piece(g, values(g, {}, {**own, "pump": self.pump, "transfer": self.transfer and not self.remote}), at, kind="gearbox"))
+            front = ()
+            if self.transfer:
+                from .drivelines import gears, shafts
+                c, s = math.cos(math.radians(TILT)), math.sin(math.radians(TILT))
+                x, u = -g.length + .040, -gears.DROP
+                source = (at[0] + x * c - u * s, gears.ASIDE, at[2] - z + x * s + u * c)
+                front = (source, tuple((x, round(lay.wheel_z(k) - z, 4)) for k, (x, pull) in enumerate(zip(lay.axles.front, lay.axles.pulls)) if pull))
+            m = self.shelf.get("shape", "shafts")
+            out.append(Piece(m, values(m, {}, {"shafts_from": self.flange(), "shafts_to": tuple((x, round(wz - z, 4)) for x, wz in driven), "shaft_front": front, "condition": own["condition"]}), (0.0, 0.0, z), kind="shafts"))
         run = self.run()
         if run:
             m = self.shelf.get("shape", "exhaust")
@@ -234,5 +252,5 @@ class Drive:
         if e.fan_r:
             m = self.shelf.get("shape", "cooling")
             top = min(lay.cab.engine_room - .03, 2 * e.fan_r + .10 + LOWEST) if own["under"] else 2 * e.fan_r + .12 + LOWEST
-            out.append(Piece(m, values(m, {}, {**own, "ports": pipes(ports(e)) if e.unit else leaned(pipes(ports(e))), "fan_r": e.fan_r, "cooler_w": .68, "cooler_x": round(.93 - at[0], 4), "cooler_z": (round(LOWEST - AT[2] - e.up, 4), round(top - AT[2] - e.up, 4))}), at, kind="cooling_below" if own["under"] else "cooling"))
+            out.append(Piece(m, values(m, {}, {**own, "ports": pipes(ports(e)) if e.unit else leaned(pipes(ports(e))), "fan_r": e.fan_r, "cooler_w": .68, "cooler_x": round(.93 - at[0], 4), "cooler_z": (round(LOWEST - self.height(e), 4), round(top - self.height(e), 4))}), at, kind="cooling_below" if own["under"] else "cooling"))
         return out

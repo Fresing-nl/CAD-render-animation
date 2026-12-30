@@ -49,7 +49,9 @@ def test_each_set_has_its_driven_axles():
 
 def test_the_transfer_box_and_the_front_shaft_come_with_a_driven_front_axle():
     for a, box in (("4x2", 0), ("4x4", 1), ("6x6", 1), ("8x6", 1), ("8x8", 1)):
-        assert sum("TRANSFER BOX" in names(m) for _p, m in axles(T.truck(axles=a))) == box, a
+        pieces = T.layout(T.truck(axles=a)).pieces()
+        made = [modular.model_of(p, "near", True, F.BUDGET) for p in pieces if p.kind in ("gearbox", "shafts", "axle")]
+        assert sum("TRANSFER BOX" in names(m) for m in made) == box, a
 
 
 def test_hub_reduction_has_the_small_housing_and_stands_freer():

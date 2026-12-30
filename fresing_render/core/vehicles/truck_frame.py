@@ -28,6 +28,33 @@ FAR = {"cab": 76, "wheel": 22, "body": 44, "crane": 24, "thing": 12, "axle": 0, 
 BUDGET["part"], FAR["part"] = SL.LIMIT, 0                              # a part in a slot of the cab (``slots.py``)
 
 
+def _whole(pieces, count):
+    """Count every placement, including repeat wheels. Leave cab skin, lamps
+    and shaft joints alone. Round down in tenths for reuse across trucks.
+    """
+    if any(p.kind == "rails" and "motor" in p.v._got for p in pieces):
+        return pieces                                                 # stored Normal geometry
+    axles = sum(p.kind == "axle" for p in pieces)
+    crane = any(p.kind == "crane" for p in pieces)
+    limits = {"close": 299999, "near": 60000 + 4000 * max(0, axles - 3) + 6000 * crane, "light": 15000}
+    fixed = {"cab", "shafts", "part"}
+    total, keep = dict.fromkeys(limits, 0), dict.fromkeys(limits, 0)
+    for p in pieces:
+        for level, n in count(p).items():
+            if level not in limits:
+                continue
+            total[level] += n
+            if p.kind in fixed:
+                keep[level] += n
+    share = tuple(1 if total[q] <= limit else max(.1, int(9 * (limit - keep[q]) / (total[q] - keep[q])) / 10) for q, limit in limits.items())
+    if min(share) == 1:
+        return pieces
+    return [p if p.kind in fixed else replace(p, share=share) for p in pieces]
+
+
+BUDGET["whole"] = _whole
+
+
 # --------------------------------------------------------------------------------------------- what a module says
 @dataclass(frozen=True)
 class Mount:
@@ -197,7 +224,7 @@ FACTS = {
     "guards": "the mudguards' make", "hubs": "wheel: plain, caps, pointers", "wide": "how wide the body is", "bed": "the body's length", "load": "tonnes on it", "half": "a thing on the cab: half its mount's width", "deep": "… and half its size along",
     "tilt": "drive: how far it leans, degrees", "rail": "drive: half the clear width between the rails", "under": "drive: a closed cab stands over it", "open": "drive: nothing is bolted to its joint",
     "condition": "drive: clean, used, oily", "colour": "drive: its paint", "pump": "gearbox: a power take-off with a pump", "transfer": "gearbox: a transfer box for the front axle",
-    "shafts_from": "propeller shafts: the gearbox' flange", "shafts_to": "… the driven rear axles", "shaft_front": "… the one to the front axle", "ports": "coolers: where the engine's pipes end",
+    "shafts_from": "propeller shafts: the gearbox' flange", "shafts_to": "… the driven rear axles", "shaft_front": "… transfer output and driven fronts", "ports": "coolers: where the engine's pipes end",
     "run": "exhaust pipe: from where to where",
     "fan_r": "coolers: the fan's radius", "cooler_w": "… their width", "cooler_z": "… from where to where they reach", "cooler_x": "… how far forward they stand at least", "posts": "stands: where it rests", "lift_eyes": "… its lifting eyes", "reach": "… its length and half its width", "eyes": "… rings are screwed in for the hook", "lever": "gearbox: with its lever, not hung in a frame",
     "side": "1 on the left, -1 on the right (only when the two differ in more than their side)", **SL.FACTS}
@@ -232,7 +259,7 @@ SPRINGS = (("air", "Air, four bellows an axle", 5), ("steel", "Steel, parabolic 
            ("rubber", "Rubber blocks on a walking beam", 0), ("hydraulic", "Hydraulic, with levelling", 0))
 SPRINGS_FRONT = (("auto", "As usual for the rear ones", 1), ("steel", "Steel, parabolic leaves", 0), ("leaves", "Steel, leaves in a pack", 0), ("air", "Air", 0), ("independent", "Independent wheels, double arms", 0),
                  ("hydraulic", "Hydraulic, with levelling", 0))
-FINAL = (("auto", "As usual for this truck", 1), ("single", "Single reduction, large housing", 0), ("hub", "Hub reduction, planet gears", 0), ("electric", "Electric, motors on the axle", 0))
+FINAL = (("auto", "As usual for this truck", 1), ("single", "Single reduction, large housing", 0), ("hub", "Hub reduction, planet gears", 0))
 LOCKS = (("rear", "On the rear axles", 1), ("all", "On all driven axles", 0), ("none", "None", 0))
 
 
@@ -354,9 +381,24 @@ class TruckFrame(Frame):
     def fields(self, sp) -> tuple:
         return fields(sp)
 
+    def read(self, sp):
+        # A missing engine distinguishes previously saved trucks from an
+        # explicit "auto". None stays absent on writing, including after paint.
+        out = super().read(self._motor(sp))
+        if "engine" not in sp and sp.get("final_drive", "auto") == "auto":
+            out["engine"] = None
+        return out
+
+    @staticmethod
+    def _motor(choices):
+        # 0896b called this final drive. Keep a single control, under Engine.
+        if choices.get("final_drive") == "electric" and choices.get("engine") in (None, "auto", "electric_axle"):
+            return {**choices, "engine": "electric_axle", "final_drive": "auto"}
+        return choices
+
     def work_out(self, sp):
         from .truck_space import Layout
-        return Layout(sp)
+        return Layout(self._motor(sp))
 
     def unlike(self, sp, name, a, b) -> float:
         if name in SL.SLOTS or name in CR.SLOTS:
@@ -369,6 +411,7 @@ class TruckFrame(Frame):
         return len(set(x.gives) ^ set(y.gives)) if name == "body" else 0.0
 
     def change(self, sp, choices) -> tuple:
+        choices = self._motor(choices)
         short = ["body_" + i for i in body_of({**sp, **choices}).short]
         quick = [i for i in short if choices.get(i) is not None]
         now = choices.get("body_places")
@@ -382,6 +425,8 @@ class TruckFrame(Frame):
         if had and "body_places" not in choices and quick:
             choices = {**choices, "body_places": None}                 # a short choice again
         got, said = super().change(sp, choices)
+        if sp.get("engine") is None and not set(choices) - {"paint", "dirt", "state", "seed", "plate", "made", "quality"}:
+            got["engine"] = None
         if had and got.get("body_places") is None and ("body_places" not in choices or quick) and not any("went with" in t or "does not go with" in t for t in said):
             said = [*said, f"What was set in the walls went: {', '.join(had)}"]
         return got, said
@@ -437,6 +482,8 @@ FRAME = TruckFrame()
 def _clear():
     for f in (_options, _things, _fixed, _of_body, _of_crane, _drive):
         f.cache_clear()
+    from . import truck_drive
+    truck_drive._PORTS.clear()
     SL.clear()
     FRAME.forget()
 

@@ -16,6 +16,7 @@ from ..modular import Fact
 from . import _steel as S
 from ._steel import rbox
 
+BOX_LENGTH = .318
 FRONT_OFF = -.20                                                      # a driven front axle's differential stands beside the oil pan
 NOSE = .315                                                           # the pinion's flange before the axle's middle
 LOW = {"single": .235, "hub": .165, "electric": .200, "": .080}       # the housing's lowest point under the axle's middle
@@ -62,11 +63,11 @@ def nose(b, v, z, off, f, small, n):
     at = lambda q: (f * q, off, z + .015)                                                              # noqa: E731
     if small:
         r, x0, hz, k = .148, .090, .165, 12
-        prof = [(r, 0), (r, .026), (.128, .034), (.112, .070), (.090, .12), (.074, .17), (.074, .20), (.060, .205), (.060, .220), (0, .220)]
+        prof = [(r, 0), (r, .026), (.128, .034), (.112, .070), (.090, .12), (.074, .17), (.074, .20), (.060, .205), (.060, NOSE - x0), (0, NOSE - x0)]
         lid = [(.136, 0), (.136, .018), (.118, .030), (.080, .050), (.035, .058), (0, .059)]
     else:
         r, x0, hz, k = .205, .115, .235, 16
-        prof = [(r, 0), (r, .030), (.170, .042), (.150, .075), (.105, .13), (.080, .165), (.080, .19), (.060, .195), (0, .195)]
+        prof = [(r, 0), (r, .030), (.170, .042), (.150, .075), (.105, .13), (.080, .165), (.080, .19), (.060, NOSE - x0), (0, NOSE - x0)]
         lid = [(.190, 0), (.190, .018), (.165, .030), (.12, .058), (.05, .070), (0, .072)]
     b.add(S.turned("DIFFERENTIAL", "castiron", prof, at(x0), at(1), n, 32, "beam"))
     xl = x0 + .010
@@ -144,21 +145,16 @@ def motors(b, v, z):
 
 
 # --------------------------------------------------------------------------------------------- the way to a driven front axle
-def transfer_box(b, x, zf, down, at_gearbox):
-    """Shares the drive out between the front and the rear: three shafts' height, its low way out looks to the front. ``at_gearbox`` =
-    flanged to the gearbox' side; else it hangs by itself behind the second axle, with a short shaft to it."""
+def transfer_box(b, x, top, down):
+    """The separate transfer behind a driven second front axle, relative to the rail tops."""
     c = b.v.close
     n = 20 if c else 8
-    top, y0 = -.27, FRONT_OFF
-    if at_gearbox:
-        ring = lambda k: S.ring(.150 * k, .175 * k, 3.2, n, y0 - .010, zf - down + .055)                # noqa: E731
-        b.add(S.loft("TRANSFER BOX", "alu", [(x - .115, ring(.80)), (x - .105, ring(1.0)), (x - .030, ring(1.0)), (x - .018, ring(.84))]),
-              S.turned("PROPSHAFT FLANGE", "castiron", [(0, 0), (.072, 0), (.072, .018), (0, .018)], (x - .018, y0, zf - down), (x + 1, y0, zf - down), n))
-        return
+    y0 = FRONT_OFF
+    zf = 0.
     m, h = (top - down) / 2, (down + top) / 2 + .150                  # from above the upper shaft to below the lower one
     ring = lambda k: S.ring(.190 * k, h * k, 3.0, n, y0 / 2, zf + m)                    # noqa: E731
     b.add(S.loft("TRANSFER BOX", "alu", [(x - .290, ring(.84)), (x - .278, ring(1.0)), (x - .150, ring(1.0)), (x - .146, ring(1.05)), (x - .128, ring(1.05)), (x - .124, ring(1.0)), (x - .040, ring(1.0)), (x - .028, ring(.84))]),
-          *[S.turned("PROPSHAFT FLANGE", "castiron", [(.050, -.03), (.050, 0), (.078, 0), (.078, .018), (0, .018)], (p, q, zf + h), (p + w, q, zf + h), n) for p, q, h, w in ((x - .018, y0, -down, 1), (x - .018, 0, top, 1), (x - .300, 0, top, -1))])
+          *[S.turned("PROPSHAFT FLANGE", "castiron", [(.050, -.03), (.050, 0), (.078, 0), (.078, .018), (0, .018)], (p, q, zf + h), (p + w, q, zf + h), n) for p, q, h, w in ((x - .018, y0, -down, 1), (x - .018, 0, top, 1), (x - BOX_LENGTH + .018, 0, top, -1))])
     if c:
         b.add(*[rbox("TRANSFER BOX RIB", "alu", (.20, .012, h * 1.3), (x - .155, y0 / 2 + q, zf + m), .003, 1) for q in (-.186, .186)], S.bolts("TRANSFER BOX BOLT", "steel", [(x - .126, y0 / 2 + .188 * math.cos(a), zf + m + (h - .012) * math.sin(a)) for a in np.radians(np.arange(14) * 360 / 14)], (1, 0, 0), .016, .012))
     if b.near:                                                        # it hangs from both rails

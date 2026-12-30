@@ -45,7 +45,7 @@ def body(size) -> Body:
         rows=(1.84, 1.87, 1.90, 1.925, 1.95, 1.98))
 
 
-def make(size="day", level="close", split=False, open_doors=(), mirrors="glass", beacons=True):
+def make(size="day", level="close", split=False, open_doors=(), mirrors="glass", beacons=True, previous=False):
     c = Cab(level)
     c.pivot = (1.25, 0.0, 1.085)
     c.swing = bool(split or open_doors)
@@ -96,7 +96,7 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="glass",
     s.flare([p for p in over[2:-1] if p[1] > .81], w=.105, out=.045, to=max(-.62, B.rear + .06))
     s.rear_arch(-.02, .52, ARCH, 132, 178, y=1.235, wide=.12, thick=.060)
     s.strip("ROOF GUTTER", "black", [(max(B.rear + .10, -.72), 2.752), (.2, 2.742), (.70, 2.715), (.90, 2.655)], [(0, -.010), (.018, -.008), (.022, .004), (.014, .008), (0, .004)], "side")
-    s.marker(min(-.09, B.rear / 2 - .02), 1.215 if long else 1.375)                       # (0903b: a short cab has the arch's edge where a long one has its lamp)
+    s.marker(min(-.09, B.rear / 2 - .02), 1.215 if long or previous else 1.375)                       # (0903b: a short cab has the arch's edge where a long one has its lamp)
     if mirrors == "camera":
         c.camera_wing(s, .92, 2.70)
     else:                                                                               # stout heads in a bow of tube, two feet on the pillar
@@ -271,6 +271,6 @@ SLOTS = (
          lean=((-.9, .026), (-.2, .012), (0, 0), (.3, -.015), (.8, -.06))),
     Slot("markers", (-.235, 1.206, 1.215), corners(-.066, -.021, .066, .021), look="side", drawn=("SIDE MARKER",), pair=True, open=False, room=(.03, .05), tags=_T, sized=lambda v: {"at": (min(-.09, SIZES[SIZE[v.cab_size]][0] / 2 - .02), 1.206, 1.215 if v.cab_size == "sleeper" else 1.375)}),
 )
-MODULE = Module("site", "Building site", lambda v: cab_kit.for_slots(cab_kit.as_module("site", v, SIZE[v.cab_size], beacons=False)), version=2, asks=("doors",), seam=seam, sizes=("day", "short_day", "sleeper"),
+MODULE = Module("site", "Building site", lambda v: cab_kit.for_slots(cab_kit.as_module("site", v, SIZE[v.cab_size], beacons=False, previous=v._got.get("previous", False))), version=2, asks=("doors",), seam=seam, sizes=("day", "short_day", "sleeper"),
                 tyre=(.49, .56), gives=("air_intake",), tonnes=.10, colour="RAL 1021", often=3, waist=lambda v: 1.45, about="Building-site truck, high on its wheels", offered=True, slots=SLOTS, hinges={"door_fl": Door((1.07, 1.19, 0), "z", -79)},
                 usual={"axles": "6x4", "body": "tipper", "tyre": "315/80R22.5", "tread": "site", "rim": "site", "springs": "steel", "left": ("battery", "toolbox"), "right": ("tank",), "behind": ("stack",), "roof": ("beacons",)})

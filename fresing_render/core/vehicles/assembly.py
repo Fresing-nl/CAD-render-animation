@@ -62,7 +62,18 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
         return _shape_at(*a, top)
     shapes, rows, lamps, seen, doors, pivots, steer, logo, places, placed, every, along = {}, {"body": []}, {"body": []}, set(), {}, {"body": [0.0, 0.0, 0.0]}, (), [], [], [], [], {}
     spots, first = [], {}
-    pieces = modular.fair(pieces, lambda p: counted(_shape(first, p, budget, far_budget, folder, split)[0].data), budget) if budget.get("whole") else pieces
+    if top != modular.FULL and budget.get("whole"):
+        def counts(p):
+            got = counted(_shape(first, p, budget, far_budget, folder, split)[0].data)
+            # Close-up is stored in the near arrays for display.
+            return {"close": got["near"]} if top == "close" and "near" in got else got
+
+        pieces = modular.fair(pieces, counts, budget)
+        # Reuse the measurements of unaltered pieces, particularly a whole cab.
+        for p in pieces:
+            key = p.key if modular.level_of(p.module, top) == "near" else f"{p.key} {modular.level_of(p.module, top)}"
+            if key in first:
+                shapes[key] = first[key]
     for p in pieces:
         p = p.for_instance()
         s, own = _shape(shapes, p, budget, far_budget, folder, split)

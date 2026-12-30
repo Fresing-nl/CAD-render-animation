@@ -59,8 +59,10 @@ def test_what_does_not_go_together_is_said(cab, choices, words):
 
 def test_every_engine_and_gearbox_can_be_had():
     """Each option is reached on some truck, and nothing chosen makes a truck that is not all right."""
+    # At the automatic payload the axle motors take a 4x2 over 18 t.
+    # Also try the unladen tractor, as on the choice page.
     got = set()
-    for cab, extra in (("long_square", {}), ("town", {}), ("old_bonnet", {}), ("electric", {}), ("long_round", {"left": ["gas"], "right": ["gas"]}), ("long_round", {"left": [], "right": [], "behind": ["hydrogen"]})):
+    for cab, extra in (("long_square", {}), ("town", {}), ("old_bonnet", {}), ("electric", {}), ("electric", {"load": 0.}), ("long_round", {"left": ["gas"], "right": ["gas"]}), ("long_round", {"left": [], "right": [], "behind": ["hydrogen"]})):
         sp = truck(cab, **extra)
         for name in ("engine", "gearbox", "take_off"):
             for o in V.options(sp, name):
@@ -124,17 +126,22 @@ def test_shafts_reach_every_driven_axle(axles):
     ms = {p.kind: m for p, m in model(sp, "near")}
     front = len(lay.axles.front)
     driven = [x for k, (x, _s, d, _t, _l) in enumerate(lay.xs) if d and k >= front]
-    S = [d for n, d in ms["shafts"].doors.items() if n != "shaft_front"]
-    assert len(S) >= len(driven)
+    assert len([n for n in ms["shafts"].doors if n.endswith(".end")]) == len(driven) + sum(lay.axles.pulls)
     P = {n: np.concatenate([q.V for q in ms["shafts"].parts if q.node == n]) for n in ms["shafts"].doors}
     at = np.array(ms["gearbox"].doors["flange"].pivot)
-    first = np.array(ms["shafts"].doors["shaft_1"].pivot)
-    assert np.linalg.norm(at - first) < .004 or lay.drive.transfer and np.linalg.norm(at - first) < .02       # it begins at the flange
+    first = np.array(ms["shafts"].doors["shaft_feed" if lay.drive.remote else "shaft_1"].pivot)
+    assert np.linalg.norm(at - first) <= .002
+    if lay.drive.transfer and not lay.drive.remote:
+        out = np.array(ms["gearbox"].doors["flange_front"].pivot)
+        assert np.linalg.norm(out - ms["shafts"].doors["shaft_front"].pivot) <= .002
     for x in driven:                                                 # and one ends before every driven axle
         assert min(abs(q[:, 0].min() - (x + .315)) for q in P.values()) < .03
-    assert ("shaft_front" in P) == lay.axles.front_driven == lay.drive.transfer
+    assert ("shaft_front" in P) == any(lay.axles.pulls) == lay.drive.transfer
     if "shaft_front" in P:
-        assert abs(P["shaft_front"][:, 0].max() - (lay.xs[0][0] - .32)) < .03
+        xs = [x for x, pull in zip(lay.axles.front, lay.axles.pulls) if pull]
+        for k, x in enumerate(reversed(xs)):
+            node = "shaft_front_2" if k else "shaft_front"
+            assert abs(P[node + ".end"][:, 0].max() - (x - .315)) < .03
 
 
 CUT = [("site", {"behind": ["stack"]}), ("long_square", {"right": ["silencer"], "engine": "v8_16"}), ("long_round", {}), ("site", {}), ("town", {}), ("old_bonnet", {}), ("electric", {}), ("long_square", {"engine": "v8_16", "axles": "6x4"}), ("long_square", {"axles": "8x4"}), ("long_round", {"gearbox": "automatic"})]

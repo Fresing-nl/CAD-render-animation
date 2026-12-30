@@ -162,6 +162,8 @@ def rails(v):
     if not v.near:
         for s in (1, -1):
             b.add(rbox("CHASSIS RAIL", "chassis", (v.front - end, .06, HIGH), ((v.front + end) / 2, s * .40, -h), 0, 0))
+        if "motor" in v._got:
+            b.add(rbox("UNDER THE CAB", "castiron", (1.9, .60, .50), (-.35, 0, -.25), 0, 0))
         return b.done()
     ms = members(v)
     holes, taken = [], [x for x, _s in ms] + [v.cab_back - .04, v.front - .14]
@@ -176,9 +178,14 @@ def rails(v):
     for x, sort in ms:
         cross_member(b, x, sort)
     end_member(b, end)
-    f = v.front - .06                                                 # the front cross member hangs below the rails: the coolers stand over it
-    b.add(tube("FRONT CROSS TUBE", "chassis", [(f, -.417, -.40), (f, .417, -.40)], .042, 14 if v.close else 6),
-          *[S.bracket("FRONT CROSS TUBE BRACKET", "chassis", rounded([(f - .07, -.45), (f + .05, -.45), (f + .055, -.10), (f - .09, -.10)], .02, 2), *sorted((s * WIDE, s * (WIDE + .010)))) for s in (1, -1)])
+    if "motor" in v._got:
+        from . import _previous
+        b.add(tube("FRONT CROSS TUBE", "chassis", [(v.front - .06, -.417, -.13), (v.front - .06, .417, -.13)], .05, 14 if v.close else 6))
+        (_previous.motor if v.motor == "electric" else _previous.engine)(b)
+    else:
+        f = v.front - .06                                                 # the front cross member hangs below the rails: the coolers stand over it
+        b.add(tube("FRONT CROSS TUBE", "chassis", [(f, -.417, -.40), (f, .417, -.40)], .042, 14 if v.close else 6),
+              *[S.bracket("FRONT CROSS TUBE BRACKET", "chassis", rounded([(f - .07, -.45), (f + .05, -.45), (f + .055, -.10), (f - .09, -.10)], .02, 2), *sorted((s * WIDE, s * (WIDE + .010)))) for s in (1, -1)])
     pipes(b, end)
     tanks(b)
     cab_feet(b)

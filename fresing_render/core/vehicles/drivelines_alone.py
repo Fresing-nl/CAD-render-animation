@@ -24,7 +24,7 @@ FIELDS = (
     Field("support", "Stands", (Option("stand", "On a stand", 3), Option("pallet", "On a pallet", 2), Option("hook", "In the hook", 1), Option("none", "On nothing", 0))),
     Field("engine_colour", "Colour", TD.COLOURS.options), Field("engine_state", "Condition", TD.STATES.options),
 )
-BUDGET = {**TRUCK, "gearbox": (18000, 2500, 40), "support": (12000, 1500, 200), "treatment": (15000, 900, 24)}
+BUDGET = {**{k: v for k, v in TRUCK.items() if k != "whole"}, "gearbox": (18000, 2500, 40), "support": (12000, 1500, 200), "treatment": (15000, 900, 24)}
 RULES = (Rule({"shown": OTHERS}, {"with_it": ("gearbox", "coolers", "all")}, "Only an engine takes a gearbox and coolers with it"),
          *(Rule({"shown": e.id}, {"box": tuple(i for i in GEARED if i not in e.boxes)}, f"This gearbox does not go behind this engine ({e.label})") for e in ENGINES if not e.unit and set(GEARED) - set(e.boxes)))
 

@@ -1,0 +1,177 @@
+"""1019c. Check the interfaces on a truck, including its actual moving shapes."""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+pytest.importorskip("bpy")
+from mathutils.bvhtree import BVHTree  # noqa: E402
+
+from fresing_render.core import vehicle_rig as R, vehicles as V  # noqa: E402
+from fresing_render.core.vehicles import assembly, cab_kit, cab_room, modular as M, truck_frame as F, truck_rig  # noqa: E402
+
+CABS = ["truck_" + c.id for c in F.modules("cab")]
+# Axle numbers from the front. Each route starts on the frame and passes
+# through the preceding station. The 8x6 has no shaft to station one.
+ROUTES = {"4x4": ((1,), (2,)), "6x6": ((1,), (2, 3)), "8x6": ((2,), (3, 4)),
+          "8x8": ((2, 1), (3, 4)), "10x8": ((2, 1), (3, 4)), "6x4": ((), (2, 3)), "8x4": ((), (3, 4))}
+
+
+def placed(p, level="full"):
+    return M.placed(M.model_of(p, level, True, F.BUDGET), p)
+
+
+def test_rooms_and_the_sixty_trucks():
+    for name, cab in cab_kit.cabs().items():
+        for size in cab.sizes:
+            assert cab_room.room(name, size.id)
+    for seed in range(60):
+        sp = V.random_spec(seed, {"design": CABS})
+        text = V.write(sp)
+        lay = F.FRAME.layout(sp)
+        for level in (*M.LEVELS, "full"):
+            pieces = M.pieces_at(lay, level)
+            kinds = {p.kind for p in pieces}
+            under = level != "full" and sp.get("engine_seen") != "whole"
+            assert ("engine_below" if under else "engine") in kinds, seed
+            if lay.drive.engine.fan_r:
+                assert ("cooling_below" if under else "cooling") in kinds, seed
+        assert V.write(sp) == text
+
+
+@pytest.mark.parametrize("engine", ["auto", "electric_axle"])
+@pytest.mark.parametrize("final", ["auto", "electric"])
+def test_one_electric_drive(engine, final):
+    sp = V.new("truck", design="truck_electric")
+    sp.update(axles="4x2", wheelbase=3.60, load=0, engine=engine, final_drive=final)
+    assert not V.problems(sp)
+    lay = F.FRAME.layout(sp)
+    on_axle = engine == "electric_axle" or final == "electric"
+    assert round(lay.empty, 2) == (10.16 if on_axle else 9.81)
+    assert round(lay.on_front, 3) == 6.519
+    pieces = lay.full_pieces()
+    assert any(p.kind == "shafts" for p in pieces) != on_axle
+    assert any(p.kind == "cooling" for p in pieces)
+    motors = [q.node for p in pieces if p.kind in ("gearbox", "axle") for q in placed(p).parts if q.name in ("AXLE MOTOR", "E-MOTOR")]
+    assert motors == (["axle2.beam"] * 2 if on_axle else ["body"] * 2)
+    assert (V.read(V.write(sp))["engine"] == "electric_axle") == on_axle
+
+
+def rig(sp, lay, nodes):
+    beams = [p.prefix + "beam" for p in lay.pieces() if p.kind == "axle"]
+    info = truck_rig.suspension(sp, {n: n for n in [*beams, *nodes]})
+    spec = {"axles": []}
+    for i, (x, steer, *_) in enumerate(lay.xs):
+        sides = {s: {"wheel": {"at": [x, y, lay.wheel_z(i)], "r": lay.tyre[0], "w": .30, "parts": [s + str(i)]}} for s, y in (("L", 1.025), ("R", -1.025))}
+        axle = {"sides": sides, "steered": steer}
+        truck_rig.onto(axle, info[i])
+        spec["axles"].append(axle)
+    plan = R.plan(spec)
+    links = {part: j.key for j in plan for part in j.parts}
+
+    def pose(lift, steer=.25):
+        values = {"steer": steer}
+        for i, axle in enumerate(spec["axles"]):
+            for side in "LR":
+                values[R.key(i, side, "travel")] = lift(i, side, *axle["travel"])
+        moved = R.place(plan, values)
+        return {part: moved[key] for part, key in links.items()}
+
+    return beams, pose
+
+
+@pytest.mark.parametrize("axles", ROUTES)
+@pytest.mark.parametrize("load", [0., 8.])
+def test_shaft_ends(axles, load):
+    front, rear = ROUTES[axles]
+    sp = V.new("truck", design="truck_site", body="flat", axles=axles, load=load)
+    assert sp["axles"] == axles and sp["load"] == load
+    lay = F.FRAME.layout(sp)
+    parts = lay.full_pieces()
+    shafts = placed(next(p for p in parts if p.kind == "shafts"))
+    faces = [p for p in shafts.parts if p.name == "PROPSHAFT FLANGE"]
+    beams, pose = rig(sp, lay, {p.node for p in faces})
+    ends = {}
+    for route, sign, y in ((front, -1, -.20), (rear, 1, 0.)):
+        for j, station in enumerate(route):
+            i = station - 1
+            for side in ([1, -1] if j + 1 < len(route) else [1]):
+                pin = np.array([lay.xs[i][0] + side * sign * .315, y, lay.wheel_z(i) + .015])
+                face = min(faces, key=lambda p: np.linalg.norm(p.V - pin, axis=1).min())
+                vertex = face.V[np.linalg.norm(face.V - pin, axis=1).argmin()]
+                assert np.linalg.norm(vertex - pin) <= .002
+                assert face.node not in ends
+                ends[face.node] = (beams[i], pin, vertex)
+    assert len([n for n in ends if n.endswith(".end")]) == len(front + rear)
+    for f in (0, .25, .5, .75, 1):
+        for crossed in (False, True):
+            moved = pose(lambda i, s, lo, hi: f * (lo if crossed and (i % 2 == 0) == (s == "L") else hi))
+            for node, (beam, pin, vertex) in ends.items():
+                assert np.linalg.norm(moved[node] @ np.r_[vertex, 1.] - moved[beam] @ np.r_[pin, 1.]) <= .002, node
+
+
+def tree(parts, names, matrix=np.eye(4)):
+    points, faces = [], []
+    for p in parts:
+        if p.name in names:
+            faces.extend((p.T + len(points)).tolist())
+            points.extend((p.V @ matrix[:3, :3].T + matrix[:3, 3]).tolist())
+    assert faces
+    return BVHTree.FromPolygons(points, faces, all_triangles=True)
+
+
+@pytest.mark.parametrize("load", [0., 8.])
+def test_sump_to_bump_stop(load):
+    sp = V.new("truck", design="truck_site", axles="6x6", body="tipper", wheelbase=3.6, load=load)
+    sp.update(engine="six_11", gearbox="auto_12_retarder")
+    lay = F.FRAME.layout(sp)
+    pieces = lay.full_pieces()
+    pan = tree(placed(next(p for p in pieces if p.kind == "engine")).parts, {"OIL PAN", "PAN RIB", "PAN RAIL", "PAN BOLT"})
+    front = placed(next(p for p in pieces if p.kind == "axle")).parts
+    beams, pose = rig(sp, lay, [])
+    down, up = lay.axle_facts()[0]["travel"]
+    assert up > 0
+    for z in np.linspace(-down, up, 41):
+        matrix = pose(lambda i, s, lo, hi: z if i == 0 else 0)[beams[0]]
+        assert not pan.overlap(tree(front, {"DIFFERENTIAL", "AXLE HOUSING"}, matrix)), z
+
+
+@pytest.mark.parametrize("cab", CABS)
+@pytest.mark.parametrize("level,limit", [("close", 300000), ("full", 1500000)])
+def test_detail_limits(cab, level, limit, tmp_path):
+    sp = V.new("truck", design=cab)
+    if cab == "truck_site":
+        sp = V.change(sp, axles="8x4")
+    lay = F.FRAME.layout(sp)
+    whole = assembly.put_together(M.pieces_at(lay, level), lay.axle_list(), lay.size(), F.BUDGET, F.FAR, str(tmp_path), top=level)
+    assert sum(len(whole.shapes[r.shape].data["near"]["T"]) for r in whole.rows["body"]) < limit
+
+
+@pytest.mark.parametrize("cab", CABS)
+def test_saved_truck_at_normal(cab):
+    # As in cab_prints, fix NumPy's CPU dispatch before its first import.
+    import cab_prints
+    env = {**os.environ, **cab_prints.PLAIN, "PYTHONPATH": str(Path(__file__).resolve().parents[1])}
+    subprocess.run([sys.executable, __file__, cab], env=env, check=True, timeout=900)
+
+
+def saved(cab):
+    text, (count, triangles, sums) = json.loads((Path(__file__).parent / "data/truck_normal_1019c.json").read_text())[cab]
+    sp = V.read(text)
+    assert "engine" not in json.loads(V.write(sp))
+    assert V.change(sp, engine="auto")["engine"] == "auto"
+    assert V.change(sp, quality="full")["engine"] is None
+    assert V.change(sp, dirt=.5)["engine"] is None
+    parts = [q for p in F.FRAME.layout(sp).pieces() for q in M.placed(M.model_of(p, "near", False, F.BUDGET), p).parts]
+    assert len(parts) == count
+    assert sum(len(p.T) for p in parts) == triangles
+    corners = np.concatenate([p.V[p.T].reshape(-1, 3) for p in parts])
+    np.testing.assert_allclose(np.abs(corners.astype(float)).sum(0), sums, rtol=0, atol=.2)
+
+
+if __name__ == "__main__":
+    saved(sys.argv[1])

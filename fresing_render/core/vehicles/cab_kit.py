@@ -2031,6 +2031,9 @@ def doorway(c: Cab, s: Shell, x, arm, pocket, back=.055):
 def for_slots(m, sill=1.2):
     """A cab as a type with slots wants it: the names that stand for two things are told apart. The bumper has a dark back of its own (below ``sill``), the mirror over the
     screen is none of the door's, the rubber under the hatch stays whatever hatch hangs there."""
+    from .kit import Model
+    if not isinstance(m, Model):                                    # cab_room's survey has measurements only
+        return m
     for p in m.parts:
         if p.name == "JOINT BACK" and p.V[:, 2].max() < sill:
             p.name = "BUMPER BACK"

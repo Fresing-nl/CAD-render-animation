@@ -264,8 +264,12 @@ def model_of(p: Piece, level: str, split: bool, budget: dict) -> kit.Model:
         if not m.made:
             m.parts = kit.within(kit.light_only(m.parts) if level == "light" else m.parts, most)
         if p.share and level != FULL and p.share[LEVELS.index(level)] < 1:
-            from .trains._look import thinned
-            m.parts = thinned(m.parts, int(kit.triangles(m.parts) * p.share[LEVELS.index(level)]), level)
+            limit = int(kit.triangles(m.parts) * p.share[LEVELS.index(level)])
+            if callable(budget.get("whole")):
+                m.parts = kit.within(m.parts, limit)
+            else:
+                from .trains._look import thinned
+                m.parts = thinned(m.parts, limit, level)
     return placed(m, replace(p, at=(0.0, 0.0, 0.0), turn=(1, -1), node="body", prefix="", tag="", hinge=None)) if p.mirrored else m
 
 
@@ -280,6 +284,8 @@ def fair(pieces: list, count, budget: dict) -> list:
     whole = budget.get("whole")
     if not whole:
         return pieces
+    if callable(whole):
+        return whole(pieces, count)
     total = dict.fromkeys(LEVELS, 0)
     for p in pieces:
         for level, n in count(p).items():
@@ -367,8 +373,15 @@ def renamed(have, more) -> dict:
 def joined(pieces: list, axles: list, level: str, split: bool, budget: dict) -> kit.Model:
     """The whole vehicle as one model: for tests and tools; the scene shows its pieces (``blender/vehicles.py``)."""
     out = kit.Model([], None, axles=axles)
-    for p in fair(pieces, lambda p: {level: kit.triangles(model_of(p, level, split, budget).parts)}, budget) if budget.get("whole") else pieces:
-        m = spun(model_of(p, level, split, budget), p)
+    first = {}
+
+    def counted(p):
+        if p.key not in first:
+            first[p.key] = model_of(p, level, split, budget)
+        return {level: kit.triangles(first[p.key].parts)}
+
+    for p in fair(pieces, counted, budget) if level != FULL and budget.get("whole") else pieces:
+        m = spun(first.get(p.key) or model_of(p, level, split, budget), p)
         new = renamed([q.name for q in out.lamps], [q.name for q in m.lamps])
         for q in m.parts:
             a, _, b = q.lamp.rpartition(":")
