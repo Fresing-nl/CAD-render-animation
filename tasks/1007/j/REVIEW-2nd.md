@@ -82,3 +82,54 @@ Default long_round tractor, choose Full and inspect `pieces_at`. It includes `en
 |17–19|No complete PTO, assist, fuel, gas, urea or electrical return. Follow the old free ends in `drivelines/gears.py:246–247`, `chassis/driven.py:190–202`, `on_frame.py:76–77,114,142,315` and `at_rear.py:28`. The gas and hydrogen tags select engines only.|
 |20|B's plate motion is present as already recorded in 1019p. No new release mechanism or jumper take-up. Tail lift still rotates the platform separately from the rams and hoses. `bodies/fifth_wheel.py:50–52,100–110`, `chassis/tail_lift.py:111–131`.|
 |21|Keep the sheet comparisons as fit questions. The 620 mm tank, 700 mm preferred toolbox, 1,370 mm tandem pitch and A engine envelopes were not resized. A different engine or wheelbase can be selected. A sheet difference alone does not establish a fault.|
+
+## The cab with the new parts and the whole engine
+
+**The water tank comes through the floor.** Start with `vehicles.new("truck", design="truck_long_round")` (high, tractor). Use `vehicles.change` once per choice, in order, then `truck_frame.make(sp, "full", True)`.
+
+`engine_seen=whole drive=right bumper=deep_lip headlamps=led_matrix hatch=hatch_folded grille=honeycomb visor=visor_lamps arches=arch_bolted steps=step_alu mirrors=painted_mirrors`
+
+All ten choices held, no problems returned. Compare the same triangle trees as above against FLOOR and ENGINE TUNNEL respectively. WATER TANK gives **126 and 68** pairs, WATER HOSE 103 and 61, FAN SHROUD 26 and 10, FAN SHROUD RING 12 and 18. The tank cap also cuts the tunnel (24). Of these the checker reports only tank against tunnel. A single height above the rails cannot promise room under a shaped cab. Check the actual envelopes against `cab_kit.py:1666`, `cab_room.py:62–63` and `drivelines/cooling.py:47–49,69–86` **before** drawing the new dashboard or mounting more equipment there. This case establishes interference with the whole engine. It does not isolate a particular swapped part as the cause.
+
+The result has 408,282 triangles, 36 lamps, 12 exterior pieces, five inside, none behind. Driver and wheel are both at y = −640 mm, passenger at +640. Each mirror follows its own door. **The hatch stays on body.** Compare `cabs/long_round.py:127,243–248,263–264` with `cab_kit.py:1097–1104,1197–98` and the joined model's `doors`. The source cab has 100° hatch and 60° tilt. The joined keys include both side doors and nine spins, neither hatch nor tilt. The raw cab's hinges alone cannot expose c's parts in this path.
+
+## 1023a on 60 Full trucks
+
+Use the seeds above, exactly once each, in cab order electric, long_round, long_square, old_bonnet, site, town for the choice list. No rejected choices or replacements. With the two in-memory workarounds, run `core.build_check.inspect(truck_frame.make(sp, "full", True).parts, detailed=True)` on the truck at rest, without a trailer, allowances or poses. **60 returned results, all 60 flagged.** Median 18 rows, fewest 10 (1), most 53 (31). Of 1,471 rows, 1,089 have an open sight line by the checker's six-ray rule.
+
+|Cab|Seeds|Rows|Full triangles, min–max|Median check, s|
+|---|---|---:|---:|---:|
+|electric|2,10,19,45|147|353,652–448,304|2.20|
+|long_round|7,8,9,11,21,24,29,31,32,34,41,44,46,47,54,57|588|422,804–512,088|1.81|
+|long_square|0,5,15,35,39,40,43,48,51,55,58,59|295|413,717–622,099|2.29|
+|old_bonnet|13|15|506,496|3.02|
+|site|1,6,12,16,20,23,28,37,50|122|364,420–511,310|1.95|
+|town|3,4,14,17,18,22,25,26,27,30,33,36,38,42,49,52,53,56|304|372,478–503,288|3.12|
+
+28 × 4×2, 13 × steered 6×2, 7 × 6×2, 7 × 6×4, 5 × 8×4. **All 60** chose automatic engine selection, outside only, single reduction, standard steering side and stock exterior choices. Each had 3–11 spin keys. This is why the forced combinations above matter.
+
+### What the checker counted
+
+- **742 loose ends.** Every truck has brake and lock hose flags. See the breakdown below. `core/build_check.py:246–289` accepts a nearby face within line radius + 25 mm even on the wrong part, and skips exhaust. Gaps below are to the nearest surface less radius. A pass cannot certify a 2 mm port fit.
+- **656 crossed lines, all within the same part.** 530 on 30 trailer cables across 15 tractors, 126 on 18 town starter cables. Count each bad run once. Check seed 3, `drivelines/inline.py:44–45,419`. On the 830 mm engine the 18 mm cable reverses from x = 520 to 498 then returns to 590 mm. Intersect its triangle tree with itself, keeping i < j and rejecting faces sharing any vertex. **115** pairs remain. Seed 2's two trailer cables give **360 and 344**. Even the two air hoses give **361 and 358**. They share the 11-turn path in `bodies/fifth_wheel.py:100–107` but the crossing pass selects rope, wire and cable names (`core/build_check.py:509–556`). Check the bend itself as well as end fit. These self-intersections go beyond p's endpoint readings.
+- **32 no floor**, both doors of all 16 long_round. Known false alarm, confirmed on the swapped cab. `core/build_check.py:205–231` starts down at x = 554, y = ±980, z = 1,474 mm. Raise the ray origin 1 m and it hits FLOOR at 1,635. The first ray starts below it.
+- **19 overlaps.** Seed 7 and all other long_round have the rear tunnel against the rear beam, 67 mm by the checker (`cab_kit.py:1566,1598`). The swapped cab gave 76 intersecting pairs there. Whether a welded overlap is wanted remains open. Three crane oil tanks hit the slew cylinder (seed 17, 117–147 mm, `cranes/_shape.py:277,373`).
+- **12 through steel**, two sensor cable passages per affected truck, 6 trucks, seed 17, rear axle beam, Ø9 mm (`chassis/axle.py:128–129`). The sensor, crane, floor and several loose ends are earlier observations in [FOUND-all](../../1023/FOUND-all.md) and [FOUND-first](../../1023/FOUND-first.md).
+- **6 short ladder**, 3 trucks. Seed 28, silo, `bodies/_vessel.py:526`. The test samples the middle of the bounding box at the top. Check the actual landing at the bent ends before lengthening either side.
+- **4 unsupported**, all on seed 55. Each amber board on the beavertail stands **81 mm** off the nearest ramp rung. Compare board start at hinge +71 with rung back at hinge −10 mm and check both heights on both sides. Nearest vertex to opposite face confirmed the gap in the placed body. A ramp node moves the sign with the ramp but gives it no bracket (`bodies/beavertail.py:82–98`). This is on the existing body.
+
+|Loose end|Rows / trucks|Gap mm, rounded|First seed and drawing|
+|---|---:|---:|---|
+|Brake hose|288 / 60|25–87|0 · chassis/axle.py:128|
+|Lamp cable|230 / 59|25–29|0 · chassis/at_rear.py:28|
+|Lock hose|72 / 60|32–131|0 · chassis/driven.py:99|
+|Oil pipe|24 / 24|29–63|0 · drivelines/_draw.py:414–415|
+|Fuel pipe, fuel hose|23 / 23, 18 / 18|40–41, 26|0, 3 · drivelines/inline.py:329,367–369|
+|Air conditioning pipe|21 / 21|32–55|7 · drivelines/cooling.py:65|
+|Ram hose|19 / 8|31–82|6 · bodies/_open.py:244|
+|Air pipe|17 / 13|43–265|0 · cab_kit.py:1954, bodies/silo.py:151–156, tank_milk.py:55|
+|Steering hose|15 / 15|35–39|0 · chassis/axle.py:152|
+|Reel rod, milk pipe, wash pipe|4 / 1, 1 / 1, 1 / 1|37, 145, 53|39 · bodies/tank_milk.py:54,108,208,226–228|
+|Blower pipe, mixer hose, spray pipe|2 / 2, 2 / 2, 2 / 1|53, 34, 52|28, 16, 25 · bodies/side_things.py:33, mixer.py:346–352, sweeper.py:296|
+|Pressure pipe, tank pipe|1 / 1, 1 / 1|29, 44|50 · bodies/tank_water.py:125–126|
+|Shifting rod|1 / 1|54|13 · drivelines/gears.py:219|
