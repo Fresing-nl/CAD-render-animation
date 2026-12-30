@@ -174,7 +174,7 @@ def crown(view: MeshBuf) -> tuple:
     a = np.arange(4) * (np.pi / 2)
     i, n = np.arange(4), (np.arange(4) + 1) % 4
 
-    def made(k):
+    def made(k, foot=foot):
         P = np.concatenate([np.column_stack([mid[0] + np.cos(a) * half[0] * k, mid[1] + np.sin(a) * half[1] * k,
                                              np.full(4, ring)]), [(mid[0], mid[1], top), (mid[0], mid[1], foot)]])
         b = MeshBuf()
@@ -183,7 +183,11 @@ def crown(view: MeshBuf) -> tuple:
     whole = made(1.0)
     k = np.prod([covers(view, ax) / covers(whole, ax) for ax in ((0, 2), (1, 2), (0, 1))]) ** 0.25  # (side, side, top: k, k, k2)
     k = float(np.clip(k, 0.3, 1.6))
-    return made(k), float(k * np.sqrt(half[0] * half[1]))
+    above = covers(made(k), (0, 1)) / covers(view, (0, 1))
+    if above < 0.55:                       # a palm's flat, open crown (task 0818c): wider, and as much shallower
+        wide = min(k * np.sqrt(0.70 / above), 1.6)
+        foot, k = min(top - (top - foot) * k / wide, ring - 0.02 * (top - low)), float(wide)
+    return made(k, foot), float(k * np.sqrt(half[0] * half[1]))
 
 
 # ---------------------------------------------------------------------------------------------- which squares again
