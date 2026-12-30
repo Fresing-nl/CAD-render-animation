@@ -128,6 +128,10 @@ real-app test `ui_test_manoeuvres.py`, function entry. Hand-over: `tasks/0843/MA
 | Planning one manoeuvre on the test boat | about 4 s, of which about 1 s once, for making the sea |
 | Real app, real clicks: Esc, a click on the water, the quay, Ctrl+Z, redo, turn, wheel, tow | 11 of 11 checks |
 
+**Two faults of 0843b mended here** (lead, 30 Dec), each with a test that failed before:
+- "ends while she still makes …" turned her speed into knots twice (40 knots read as 78).
+- None of the user's own vessels (Locations > Vessels) was offered in **Drives as**; a damaged file no longer hides the others.
+
 **Left open**
 - The barge follows the tug, but the tug does not feel its weight; it stops when she stops.
 - No message when the sea is too rough for the bow to hold.

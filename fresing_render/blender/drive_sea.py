@@ -58,11 +58,11 @@ def know() -> None:
     try:
         for _key, _name, path, _loc in locations.items("vessels", (VK.EXT,)):
             try:
-                k = VK.load(path)
-            except (OSError, ValueError):
-                continue
-            if V.drivable([k]):
-                OWN[k.name] = k
+                k, _notes = VK.load(path)
+                if V.drivable([k]):
+                    OWN[k.name] = k
+            except Exception as exc:  # noqa: BLE001 - one damaged file hides none of the others
+                print(f"Fresing Render: the vessel {path} could not be read:", exc)
     except Exception as exc:  # noqa: BLE001 - the app's kinds are there without them
         print("Fresing Render: your own kinds of vessel could not be read:", exc)
     V.register(tuple(OWN.values()))
@@ -362,7 +362,7 @@ class Way:
         for p, q in zip(parts, [*parts[1:], None]):
             u = math.hypot(float(p.way.ug[-1]), float(p.way.vg[-1]))
             if u > WAY_ON and (q is None or q.f0 > p.f1 + 1):
-                self.notes.append(f"'{p.name}' ends while she still makes {VT._kn(u / VT.KNOT)}: she stops there at once")
+                self.notes.append(f"'{p.name}' ends while she still makes {VT._kn(u)}: she stops there at once")
 
     @property
     def seconds(self) -> float:
