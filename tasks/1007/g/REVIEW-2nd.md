@@ -32,7 +32,7 @@ One straight NL main t1 from (0,0) to (3000,0), rail tops at zero, follow off. I
 
 **ProRail repeat, all five together.** Use `tools/make_test_prorail._Rail`, six 500 m straights east from the fixture centre minus 1500 m, lower rail and ground 5 m, Main 1500 V, posts 3.1 m right at 30, 90, …, 2970. Supply the same invented map line every 50 m, 3100 m square, 1 m grid. Run `place_prorail.read` and `real_place.make`. Use the resulting net, both buffers and all 50 mast metres via `Wire.given`. Place the same works, right branch and hall in local along/across metres. No live location. The line in local projection measures 3000.186 m. All 50 support positions were present. Start the page's six-car double-decker at 205 m, nose 218.50. Send to 850, 1850, then t2 420. The ride takes 235.98 s. With a 4.20 m door it hits the wall above. Body triangles at frames 749, 2383, 3049, 3173 and 4276 had zero intersections with the truss, tunnel, pit, stands and craneway respectively.
 
-The separate 1 km invented square retained the ProRail credit and 4.6 m zero. Its ≈40 m bridge spans on t1 and t2 remain in `drawn`, not `net.works`. These limits are already disclosed.
+The separate 1 km invented square retained the ProRail credit and 4.6 m zero. Its ≈40 m bridge spans on t1 and t2 remain in `drawn` only. These limits are already disclosed.
 
 ## Comparing the numbers
 
@@ -40,9 +40,9 @@ All lengths in metres. The track midpoint and the lower rail differ on a banked 
 
 | Source | Reference and allowance |
 | --- | --- |
-| Common track | NL main gauge 1.435 between running edges. With 0.070 heads their centres sit ±0.7525 from track centre. Height at centre = low rail + absolute cant in mm / 2000. Main lines normally 4.00 apart. Proximity warning below min(3.50, 95% of the larger usual spacing) when vertical separation is below 5.50, with turnout exceptions. `core/rail_net.py:37–39,387–400,430–445,1767–1793`, `core/rail_types.py:38–45,105,186`. |
+| Common track | NL main gauge 1.435 between running edges. With 0.070 heads their centres sit ±0.7525 from track centre. Height at centre = low rail + absolute cant in mm / 2000. Main lines normally 4.00 apart. Proximity warning below min(3.50, 95% of the larger usual spacing) when vertical separation is below 5.50, with turnout exceptions. `core/rail_net.py:37–39,387–400,430–445,1767–1793`, `core/rail_types.py:35–45,105,186`. |
 | 0906c map | Lower rail taken as NAP height minus place zero. Same cant convention. A difference over 2.50 separates crossings for routing. It proves nothing about headroom. The supply field gives no contact height. `core/real_rail_heights.py:329–334`, `core/real_rails.py:61,2614,2778–2782`. |
-| 0904g structures | Shared bridge within 6.50 across and 0.60 vertically. Wants 6.00 over a railway **under** a bridge. On this timber truss the deck runs to ±2.75 and the frame gives as little as 5.884 above the middle. Tunnel half-width at least 2.90 beyond outer track centre, crown 6.20 + 0.24 × track centre spread. The quay crane runs on its own rails 18 apart at ±9, set up 0.002. `core/rail_works.py:22–26,177–192,268,354`, `core/rail_work_kinds.py:47`, `core/rail_hall_shapes.py:220–242`. |
+| 0904g structures | Shared bridge within 6.50 across and 0.60 vertically. Wants 6.00 over a railway **under** a bridge. On this timber truss the deck runs to ±2.75 and the frame gives as little as 5.884 above the middle. Tunnel half-width at least 2.90 beyond outer track centre, crown 6.20 + 0.24 × track centre spread. The quay crane runs on its own rails 18 apart at ±9, with tops 0.002 above rail level. `core/rail_works.py:22–26,177–192,268,354`, `core/rail_work_kinds.py:47`, `core/rail_hall_shapes.py:220–242`. |
 | 0904f wire | Measured in the leaning track frame. Gates shared up to 9.50 apart, posts aim to clear each centre by 2.50, bow warning beyond ±0.55, last post 2.50 behind a buffer. `core/rail_wire.py:24–42,580–584,837–861`. |
 | 0905g placement | First car centre within 2.50, gauge 1.435 ±0.010. Adds half a car to find the nose. Yard placement reserves 3 at an end and 12 behind a turnout. `core/vehicles/rail_stand.py:18–21,70–81`. |
 | 0905e2 Motion | Uses the nose. Taking a train looks within 2.00 at centre and front. Gauge warning beyond 0.006. No corresponding door or supply check on the ride. `blender/rail_drive.py:662–677`, `core/rail_drive.py:693–712`, `core/vehicles/consist.py:466–482`. |
@@ -68,3 +68,58 @@ On the straight line with synthetic ground at −6, repeat #12 for each kind. Fi
 On the 3 km ProRail repeat, Dutch contact was present at every sample (about 0.10 apart) to both buffers, including the turnout. Height on t1 was 5.473–5.588, on t2 5.475–5.591. Largest lateral offsets were 0.370 and 0.339.
 
 The open and covered third rails have no overhead. Their contact faces are +0.076 and +0.175, their centres 0.405 and 0.700 from the nearest running edge. Both interrupted t1 at 2349.145–2361.146 around the turnout and began on t2 at 12.034. See `core/rail_wire_parts.py:590–622`.
+
+## Done when, line by line
+
+- **One line with all five** — Both lines built and reopened in Linux Blender 5.2.3 via bpy. I passed the assembled net, tunnel included, to `rails.put`, then made the hall. Five works, one Motion step and three stops survived. The map repeat kept six cars and 50 mast records.
+- **Wire over the bridge, through the tunnel and into the hall** — Continuous Dutch contact, failed physical clearance (#11–13). A gap in supplied masts makes things worse (#9).
+- **Does the train fit?** The double-decker cleared the sampled bodies of the works but struck the low hall (#6). The ride also missed a loss of power (#5). See the train comparison below.
+- **First, second, third stop** — With the three-car goods train in #3, `SendTool.click` successively showed 641 m / 89 s, 1,641 m / 200 s and 2,561 m / 314 s. After Build, `tests/test_rail_drive_app.py:66` checked wheels against rail heads on 19 frames from 1 to 7850 including the portal and turnout. Worst errors were 0.711 mm sideways and 0.766 mm vertically, both below 3 mm.
+- **Ends and turnout by hand** — From t1 2100, full throttle at 30 Hz, steer right for ten ticks and release. Repeat with left at 1 s, then again with right at 2 s. The three runs stopped at (2869,−14), (2999,0), (2869,−14), each about 1 m short. The recorded drive replayed the choice. See `core/rail_hand.py:28–33,94–104,175–185`. Send has separate click failures (#10, #17).
+- **Repeating Add and Doors** — Truss and doors refused duplicates. Pit, stands, crane rails and posts stacked (#15, #18).
+- **Undo** — Explicit Blender undo pushes and undo restored the branch, split line, train and works. Removing the pit alone filled the hole and undo opened it again. Redo restored the wagon mismatch (#3). Send's own history failed (#7).
+- **Scope and privacy** — No extra feature outside the brief stood out. Found no private equipment, personal paths or secrets in the reviewed changes and picture survey.
+
+### Ready trains and Motion
+
+From t1 metre zero, use `blender/rail_drive.py:466` to settle the train forward, then `core/rail_drive.drive` to each exact buffer in turn. All 12 routes for the six available page trains succeeded without notes. Calling `consist.fits` with `Track(outline=(4.4,4.2))` flagged height for every one. Six other catalogue entries already await designs. See `core/vehicles/train_uses.py:279–307`.
+
+| Page train | Length (m) | Widest × highest stowed outline (m) |
+| --- | ---: | ---: |
+| Long container | 410.67 | 2.90 × 4.25 |
+| Regional pair | 119.12 | 2.88 × 4.65 |
+| Double deck intercity | 162.00 | 3.02 × 4.67 |
+| Intercity with locomotive | 230.18 | 2.90 × 4.25 |
+| Night | 203.78 | 2.90 × 4.25 |
+| High speed | 200.32 | 2.95 × 4.59 |
+
+Motion has its own seven choices (`blender/rail_drive.py:43–52`). All routed from t1 300 to t2 420 with two wagons where selectable. Stowed heights were 4.25 m for both goods trains and the lone engine, 4.65 regional, 4.75 intercity, 4.67 double deck and 4.59 high speed. The 4.75 m outline even exceeds the sampled British contact minimum of 4.673 m. A physical strike there remains unproved.
+
+## What I could not check and why
+
+- **Exact future merge.** In a detached copy I combined the five heads in the order above. For conflicts I retained both unregister calls for `rail_beside` and `ui_rail_works` in `__init__.py` and both `_follow` and `_trains` hooks in `blender/rails.py`. I kept the current side of conflicting lists, guide and tour tooling. Release, compatibility lists and Windows were outside this Linux check.
+- **Whole film clearance.** The body samples, wire segments and post axes can prove a hit. They cannot certify every moving part at every frame. Synthetic ground and ProRail fixtures leave real hills and live downloads untested. The modal checks used synthetic events, with the turnout pick held fixed for #17. No physical mouse or GPU check.
+- **Test scope.** 441 passed in 613 s locally across `tests/test_{maker_rail_works,rail_works,rail_wire,rail_beside_scene,rail_drive_app,rail_drive_faults,train_page,place_prorail,nasty_prorail,real_rails}.py`. No GitHub run. Only this review was pushed.
+- **Model.** Codex GPT-6. The picker variant and actual effort were unavailable to verify. High is appropriate given the silent route changes and plausible-looking clearance failures.
+
+## Fix rows by branch
+
+Sizes estimate the change including a regression test. S is local, M touches several functions, L crosses systems. Numbers refer to findings above.
+
+| Branch | Title | Files | Size |
+| --- | --- | --- | --- |
+| 0904f · `claude/hopeful-brown-t9vzhl` | Retire wire choices on deletion and carry them across cuts (#2, #16) | `blender/rail_beside.py`, `blender/maker_rails.py`, `core/rail_net.py` | M |
+| 0904f | Refuse duplicate posts (#18) | `blender/rail_beside.py`, `core/rail_wire.py` | S |
+| 0904f | Limit unsupported spans and check vertical sag with given masts (#9) | `core/rail_wire.py`, `core/rail_wire_parts.py` | M |
+| 0904g · `claude/determined-brown-3yiers` | Preserve both parts of a work on a cut or refuse the cut (#2) | `core/rail_works.py`, `blender/maker_rails.py` | M |
+| 0904g | Refresh pit cuts on hall creation and last track removal (#8) | `blender/maker_workshop.py`, `blender/rail_works.py`, `blender/rails.py` | M |
+| 0904g | Guard repeated hall and quay works (#15) | `core/rail_works.py`, `blender/maker_rail_works.py` | S |
+| 0904g + 0904f | Fit the whole wire installation to tunnel and truss (#11–12, already assigned to 0904i point 1) | `core/rail_{works,bridge_shapes,tunnel_shapes,wire,wire_parts}.py` | L |
+| 0904g + 0904f | End or clear the installation at workshop doors (#13) | `blender/maker_rail_works.py`, `core/rail_wire.py` | M |
+| 0905e2 · `claude/gracious-clarke-k68n2l` | Preserve stop identity across cuts and track replacement or invalidate the trip (#1–2) | `core/rail_{net,make}.py`, `blender/{maker_rails,rail_drive}.py` | L |
+| 0905e2 | Check actual supply and door openings on the route and refresh cached rides (#5–6) | `core/rail_drive.py`, `core/vehicles/consist.py`, `blender/rail_drive.py` | L |
+| 0905e2 | Keep buffer picks in bounds (#10) | `blender/rail_drive_view.py` | S |
+| 0905e2 | Separate redo from undo and accept later turnout presses (#7, #17) | `blender/ops_rail_drive.py`, `blender/hover.py` | M |
+| 0905g · `claude/exciting-allen-imlyla` | Update or block Change on a train used in Motion (#3) | `blender/{ops_vehicles,vehicle_rail,rail_drive}.py` | M |
+| 0905g + 0905e2 | Use one coupling distance for Change and Take (#4) | `blender/{vehicle_rail,rail_drive}.py` | S |
+| 0906c · `claude/funny-archimedes-0xgkwd` + 0904f | Pass explicit supply through to the wire choice before using defaults (#14) | `core/real_rails.py`, `core/rail_wire.py`, `blender/rail_beside.py` | M |
