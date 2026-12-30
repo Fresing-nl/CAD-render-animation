@@ -58,9 +58,7 @@ point), and a slow jack-up was cut off by the test's own time limit.
 
 **Independent check:** no subagent (the brief names none); instead the random lines above, and the second AI's review after the merge. The
 random lines were written by the author, so they are no independent test.
-**GitHub runs:** two full runs. The first (52663686826) was red on four tests, all from this task: two frozen lists (tour stops, PC-check lines) not
-written again, and two code rules (an array put into a dictionary field, an animation read after its list may have changed). Those four are
-quick to run locally and should have been. The second: open when this was written.
+**GitHub runs:** one full run (51686896605, 178 jobs), green on its second attempt: piece 80 (crane poses, studio cameras, track sets, render queue)
 was stopped at its 15 minutes and passed in 11.5 minutes when that job was run again. The crane poses alone took about 11 of those 15
 minutes and do not touch this work; the track sets do drive with it: they pass on the web machine too (48 tests). **For the lead:** that
 piece is planned at 6.6 minutes and is close to the limit.
@@ -104,5 +102,7 @@ Steady turn, crash stop, holding in 1 m/s and the quick taps are 0843a's tests o
 **Independent check:** none by a subagent (the brief names none); the second AI's review after the merge.
 **GitHub runs:** two full runs. The first (52663686826) was red on four tests, all from this task: two frozen lists (tour stops, PC-check lines) not
 written again, and two code rules (an array put into a dictionary field, an animation read after its list may have changed). Those four are
-quick to run locally and should have been. The second: open when this was written.
+quick to run locally and should have been. The second (52666860309, on ab5fc1b2a) is green on its second attempt: one job was run again for
+`tests/test_render_server.py::test_a_bad_card_sits_out_the_other_goes_on` (FAILED instead of DONE), which this task does not touch; it passed
+in the first run and on the web machine. **For the lead:** cause not looked for.
 **Model:** Opus · Medium – right.
