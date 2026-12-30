@@ -83,7 +83,8 @@ along its own axis), then what they held, outer pieces before inner ones. What t
   round after another – at 0 % everything is together, at 100 % everything that can leave has left.
 - <a id="starts-with"></a>**Starts with** says which piece stays while the others leave: put together again, the assembly **starts with it** – it
   is step 1 of the [assembly instructions](#assembly-instructions). The app fills in the widest piece that stands on the
-  ground (or the frame above it, when the machine stands on small feet; the biggest piece when nothing stands flat).
+  ground (or the frame above it, when the machine stands on small feet; the biggest piece when nothing stands flat;
+  the cabinet, when a machine stands in one and could not get out otherwise).
   Click the button and pick another piece in the list – the clicked one is near the top – and the order is worked out
   again. Other pieces that stand on the ground leave as late as they can.
 - **Nothing goes through anything on the way.** The app tests the pieces as they move, also against the ones already
