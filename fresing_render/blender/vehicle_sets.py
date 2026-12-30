@@ -283,11 +283,54 @@ def roads(scene) -> list:
     return maker_roads.roads(scene)
 
 
+def _lane_numbers(road):
+    per = max(road.lanes // 2, 1)
+    return [1] if road.lanes == 1 else [*range(1, per + 1), *range(-1, -per - 1, -1)]
+
+
 def lanes(road) -> list:
     """[(name, line in its driving direction, is it the outer lane?)]."""
     from ..core import roads as R
-    per = max(road.lanes // 2, 1)
-    return [(f"{road.id} {k}", R.lane_line(road, k), R.outer_lane(road, k)) for k in ([1] if road.lanes == 1 else [*range(1, per + 1), *range(-1, -per - 1, -1)])]
+    return [(f"{road.id} {k}", R.lane_line(road, k), R.outer_lane(road, k)) for k in _lane_numbers(road)]
+
+
+def _lane_heights(road, k, line, metres):
+    """Lane metres differ from centre-line metres on bends. Match samples in driving order, even on a loop."""
+    from ..core import roads as R
+    stations = road.line().s[::1 if k > 0 else -1]
+    s = np.interp(metres, line.s, stations[line.keep])
+    return road.section(s, R.lane_offset(road, k))
+
+
+def _starts(scene, a, puts):
+    """Front axle heights for the wheel search. Only a queue snapped to a lane has a road profile."""
+    from ..core import roads as R
+    if not puts or a["way"] not in ("ROAD", "QUEUE"):
+        return {}
+    groups = {}
+    for p in puts:
+        groups.setdefault(p.lane, []).append(p)
+    starts = {}
+    queue = M.Line(a["line"]) if a["way"] == "QUEUE" else None
+    for road in roads(scene):
+        for k in _lane_numbers(road):
+            group = groups.get("" if queue else f"{road.id} {k}")
+            if not group:
+                continue
+            line = M.Line(R.lane_line(road, k))
+            offset = 0.0
+            if queue:
+                # The saved queue has only its clicked height and line, rounded to millimetres.
+                offset, d = line.nearest(queue.P[0])
+                if d > .002 or any(np.linalg.norm(line.at(offset + u) - queue.at(u)) > .01
+                                   for u in (queue.length / 2, queue.length)):
+                    continue
+            metres = np.array([p.metres for p in group]) + offset
+            z = _lane_heights(road, k, line, metres)
+            starts.update((p.i, float(h)) for p, h, m in zip(group, z, metres) if 0 <= m <= line.length)
+            if queue:
+                return starts
+    return starts
 
 
 def near_lane(scene, x: float, y: float, reach: float = 2.5):
@@ -406,12 +449,13 @@ def make(scene, a: dict, sid: str = "", progress=None, planned: dict | None = No
         sid = next(f"v{i}" for i in range(1, 10000) if f"v{i}" not in all_sets)
     done, new, blocked = [], [], 0
     z0 = a["z"] if a["way"] in ("QUEUE", "BAYS") else None
+    starts = _starts(scene, a, puts)
     with B.apart(scene, sid):
         for n, p in enumerate(puts):
             if progress is not None:
                 progress(n / len(puts))
-            z = start_at(ground, p.x, p.y, z0)
-            if a["way"] in ("BAYS", "QUAY") and not _free(ground, p, z):
+            z = starts.get(p.i, z0)
+            if a["way"] in ("BAYS", "QUAY") and not _free(ground, p, start_at(ground, p.x, p.y, z)):
                 blocked += 1
                 continue
             root = put(scene, p.spec, p.x, p.y, p.heading, z, ground, lights=False)

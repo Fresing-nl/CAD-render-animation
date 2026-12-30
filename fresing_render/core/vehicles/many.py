@@ -2,7 +2,7 @@
 
 ``plan(ask, ways, busy)`` answers with ``Put``s: a spec and its place on the map – the front axle's middle (x, y) and the direction it
 drives in. The same seed gives the same vehicles on the same places; every place draws its own numbers, so a longer row leaves the first
-ones as they were. How high the ground is there, and how it leans, is for ``blender/ops_vehicles.py``.
+ones as they were. How high the ground is there, and how it leans, is for ``blender/vehicle_sets.py``.
 
 **The ways:** ``ROAD`` – along lanes, by the metres between two vehicles; ``QUEUE`` – nose to tail back from a gate; ``BAYS`` – in parking
 bays beside a line. A quay is a set of ready bays (``quay_rows``). Heavy vehicles take the outer lane of a road that has more than one.
@@ -38,6 +38,8 @@ class Put:
     x: float
     y: float
     heading: float
+    lane: str = ""                  # road id and signed lane, only for this plan
+    metres: float = 0.0             # front axle along the lane or queue in driving order
 
 
 @dataclass(frozen=True)
@@ -163,6 +165,7 @@ class Line:
     def __init__(self, pts):
         P = np.asarray(pts, float).reshape(-1, 2)
         keep = np.r_[True, np.linalg.norm(np.diff(P, axis=0), axis=1) > 1e-6]
+        self.keep = keep
         self.P = P[keep]
         self.s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(self.P, axis=0), axis=1))]
 
@@ -215,7 +218,7 @@ def road(a: dict, lanes: list) -> tuple:
             size = spec.design_of(sp).size(sp)
             if s - size.length < 0:
                 break
-            out.append(Put(i, sp, *_stand_on(line, s, size)))
+            out.append(Put(i, sp, *_stand_on(line, s, size), name, s - size.front))
             s -= size.length + a["gap"] * (.45 + 1.1 * spec.draw(a["seed"], i, "gap"))
     if len(out) >= MOST:
         words.append(f"Stopped at {MOST} vehicles")
@@ -228,7 +231,7 @@ def queue(a: dict, xy) -> tuple:
     for i in range(min(MOST, int(a["number"]))):
         sp = draw(a, i, WAITING)
         size = spec.design_of(sp).size(sp)
-        out.append(Put(i, sp, *_stand_on(line, line.length - s, size)))
+        out.append(Put(i, sp, *_stand_on(line, line.length - s, size), metres=line.length - s - size.front))
         s += size.length + 1.0 + 2.0 * spec.draw(a["seed"], i, "gap") ** 2
     over = s - line.length
     return out, [f"The queue is {s:.0f} m long, {over:.0f} m longer than the line you drew"] if over > 5 and line.length > 5 else []
