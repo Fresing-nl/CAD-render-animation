@@ -12,7 +12,7 @@ ANIM = "Into the sea"
 SECONDS = 6.0
 
 
-@tour_set("wading", "Into the sea", "test_sea_box.step", added="0.2.698", order=268)
+@tour_set("wading", "Into the sea", "test_sea_box.step", added="0.2.698", changed="0.2.730", order=268)
 def build_wading(b: Build):
     from .. import wading_example as X
     got = X.set_up(b.scene, seconds=SECONDS, before=0.1)

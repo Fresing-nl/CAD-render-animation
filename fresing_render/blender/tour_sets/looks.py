@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _camera, _check, _shot, _studio, stop, tour_set
 
 
-@tour_set("looks", "Materials", "test_crane_a.step", added="0.2.47", changed="0.2.685", order=20)
+@tour_set("looks", "Materials", "test_crane_a.step", added="0.2.47", changed="0.2.730", order=20)
 def build_materials(b: Build):
     from .. import logic
     sc, s = b.scene, b.s
@@ -180,7 +180,7 @@ stop("true_colours", LOOK, "looks", "Paint in its own colour",
      "5 Scene & Render > Light, under Exposure: 'Use the new colours' is ticked, as in every new project. Render image: "
      "the yellow of boom and pedestal is a strong traffic yellow, the covers a full blue. Untick it: the colours of "
      "before, paler, as an older project keeps them. Tick it again.",
-     where="5 Scene & Render > Light > Use the new colours", check=_check_true_colours, since="next",
+     where="5 Scene & Render > Light > Use the new colours", check=_check_true_colours, since="0.2.730",
      shot="Ready-made materials and Wear", order=45)
 
 

@@ -1033,7 +1033,7 @@ def _pixels_of(scene, px, name: str):
     return np.array(out)
 
 
-@line("looks.true_colours", "True colours: a CAD yellow is that yellow in the picture", "next",
+@line("looks.true_colours", "True colours: a CAD yellow is that yellow in the picture", "0.2.730",
       what="The test crane as a new project shows it, rendered small: the middle colour of the boom's pixels lies within "
            "5 of its CAD colour #F9A800 (CIEDE2000, the eye's own measure); the colours of before are more than 8 off",
       order=2640)

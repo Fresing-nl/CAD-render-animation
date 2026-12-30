@@ -993,9 +993,11 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
-| 0855a | **Pictures that look real with no set-up: Colours, main light and sky exposure**; tasks/0855-looks-with-no-set-up.md | train |
-| 0838c | **The propellers' water** – every propeller leaves its own white stream; holding place and pushing sideways each thruster's water goes where it points, breaks up, turns milky and drifts off with the current; nothing jumps from one manoeuvre to the next; the milky water is a paler grey-green, the foam along a hull ragged and narrow, loose patches beside the wake (3D page too); frame change 1.01 x, render 1.02 x; tasks/0838-wake-round-2.md | train |
-| 0949b | **Examples are plain things: driving into the sea** – a plain box on two long tracks with an air pipe and a simple share; track sets under water have a test of their own; two small open points for the lead; tasks/0949-examples-are-plain-things.md | train |
+| 0994c | (no row in the list) | 0.2.730 |
+| 0994e | (no row in the list) | 0.2.730 |
+| 0855a | **Pictures that look real with no set-up: Colours, main light and sky exposure**; tasks/0855-looks-with-no-set-up.md | 0.2.730 |
+| 0838c | **The propellers' water** – every propeller leaves its own white stream; holding place and pushing sideways each thruster's water goes where it points, breaks up, turns milky and drifts off with the current; nothing jumps from one manoeuvre to the next; the milky water is a paler grey-green, the foam along a hull ragged and narrow, loose patches beside the wake (3D page too); frame change 1.01 x, render 1.02 x; tasks/0838-wake-round-2.md | 0.2.730 |
+| 0949b | **Examples are plain things: driving into the sea** – a plain box on two long tracks with an air pipe and a simple share; track sets under water have a test of their own; two small open points for the lead; tasks/0949-examples-are-plain-things.md | 0.2.730 |
 | 0971 | **A film that goes on sees what is left** (0964's own list); tasks/0970-what-came-on-29-december.md | 0.2.729 |
 | 0985 | **Joints: a stroke or a turn that cannot be is said** (0977c); tasks/0982-what-the-large-reviews-found.md | 0.2.729 |
 | 0905d1 | **Passenger trains** – regional, intercity, double deck, high speed, coaches behind a locomotive, night train; seats, people and light inside; a train that swings out too far for its track in a bend is said; the owner's OK on the page 29 Dec; tasks/0905-trains-you-put-together.md | 0.2.729 |
@@ -1022,7 +1024,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0978b | (no row in the list) | 0.2.724 |
 | 0928 | **"Load above the ground" says the same with and without swing** – with a winch that works at sea, and over another crane's load; the clearance row no longer names a crane whose load only swings; 100 random plans the same to 0.5 mm; tasks/0928-the-ground-check-reads-loads-that-hang-still.md | 0.2.724 |
 | 0949a | **Examples are plain things: Model for 3D printing** – a plain crawler crane; the window says what Make does (0970b, 5 and 6); two faults of Make for the lead; tasks/0949-examples-are-plain-things.md | 0.2.723 |
-| 0983 | **Work that can be lost: Restore, save lock, recover, update** (0977b, 0978d); tasks/0982-what-the-large-reviews-found.md | train |
+| 0983 | **Work that can be lost: Restore, save lock, recover, update** (0977b, 0978d); tasks/0982-what-the-large-reviews-found.md | 0.2.730 |
 | 0961 | **Transporters and two cranes: no overload without a warning** (0959); tasks/0960-what-the-night-review-found.md | 0.2.721 |
 | 0948 | **A lifted cable's clash check misses nothing thin** (large reviews of 28 Dec); tasks/0943-what-the-second-ai-found-29-dec.md | 0.2.721 |
 | 0947 | **The guide says what the app does** (large reviews of 28 Dec); tasks/0943-what-the-second-ai-found-29-dec.md | 0.2.721 |

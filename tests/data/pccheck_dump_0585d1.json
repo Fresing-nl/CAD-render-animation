@@ -4778,7 +4778,7 @@
   {
    "id": "backups.opens_first",
    "title": "Restore: a backup is opened by a second Blender first; one cut off half-way is refused and the project stays; a taken name is never written over",
-   "since": "next",
+   "since": "0.2.730",
    "modes": [
     "full"
    ],
@@ -6992,7 +6992,7 @@
   {
    "id": "looks.true_colours",
    "title": "True colours: a CAD yellow is that yellow in the picture",
-   "since": "next",
+   "since": "0.2.730",
    "modes": [
     "full"
    ],
