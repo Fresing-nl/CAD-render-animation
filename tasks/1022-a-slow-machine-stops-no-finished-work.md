@@ -153,9 +153,13 @@ What held from the start: a killed process, two slow pieces at once, a red file 
 
 1. 52815102895, the trial with five pieces cut short on purpose: 12 pieces handed over, 32 new pieces green; red by two tests of our own tools that still
    expected the old workflow (mended).
-2. 52832748169, the first of the three full runs in a row: still going when this was written.
+2. 52832748169: no piece stopped (the longest suite piece 13.4 min), one red: a tool test of ours met the job's own clock, which it has only on
+   GitHub. Mended at its root: a tool that a test starts no longer sees that clock, so it can hand nothing over in the job's name.
+3. 52848622093, with `main` merged: the first of the three in a row, still going when this was written.
 
 ### Open
+
+"Windows - install i" is planned at 6 min and takes 12 to 16; its limit is 105 min, so it cannot run out of time, but the plan's number is wrong.
 
 Not done yet: three full runs in a row without a stopped piece, the rehearsal with `--step --dry`, the queue.
 
