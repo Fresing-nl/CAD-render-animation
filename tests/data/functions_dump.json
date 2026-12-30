@@ -1821,7 +1821,7 @@
 ],
 "lesson": "",
 "since": "0.2.482",
-"changed": "",
+"changed": "0.2.735",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -4119,14 +4119,16 @@
 "guide": "realistic-take-apart",
 "tour": [
 "exploded_realistic",
-"realistic_mill"
+"realistic_mill",
+"lift_apart"
 ],
 "pccheck": [
-"motion.realistic"
+"motion.realistic",
+"motion.apart_on_the_way"
 ],
 "lesson": "mill:14",
 "since": "0.2.402",
-"changed": "",
+"changed": "0.2.735",
 "workspaces": [
 "offshore",
 "product",
@@ -4139,6 +4141,34 @@
 ],
 "headline": false,
 "short": "Take apart"
+},
+{
+"id": "poses.starts_with",
+"title": "Starts with: the piece a realistic take-apart leaves standing (step 1 of the assembly instructions)",
+"family": "motion",
+"panel": "TOPBAR_MT_fresing",
+"fold": "",
+"button": "fresing.xv_start",
+"text": "",
+"prop": "",
+"guide": "starts-with",
+"tour": [
+"lift_apart"
+],
+"pccheck": [
+"motion.apart_on_the_way"
+],
+"lesson": "",
+"since": "0.2.735",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Starts with"
 },
 {
 "id": "poses.unscrew",
@@ -9950,7 +9980,7 @@
 },
 {
 "id": "lifting.sling_table",
-"title": "A company's own sling colours and sizes: a table of round and web slings saved in the Lifting equipment folder, the Size and Length picked in the Lifting gear window",
+"title": "A company's own sling colours and sizes: a table of round and web slings, chains and wire ropes saved in the Lifting equipment folder, the Size and Length picked in the Lifting gear window",
 "family": "lifting",
 "panel": "FRESING_PT_lifting_rigging",
 "fold": "",
@@ -9959,14 +9989,16 @@
 "prop": "",
 "guide": "lifting-sling-table",
 "tour": [
-"lifting_sling_table"
+"lifting_sling_table",
+"lifting_steel"
 ],
 "pccheck": [
-"lifting.sling_table"
+"lifting.sling_table",
+"lifting.steel_table"
 ],
 "lesson": "",
 "since": "0.2.627",
-"changed": "0.2.644",
+"changed": "0.2.736",
 "workspaces": [
 "lifting"
 ],
@@ -11586,11 +11618,12 @@
 "play_view"
 ],
 "pccheck": [
-"anim.xview"
+"anim.xview",
+"motion.apart_on_the_way"
 ],
 "lesson": "",
 "since": "0.2.392",
-"changed": "",
+"changed": "0.2.735",
 "workspaces": [
 "offshore",
 "product",
