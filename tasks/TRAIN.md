@@ -20,6 +20,7 @@ task 0941 · claude/great-gauss-nb802k · 9a63c2ced3ae7bea5c911aa35f715a65a5a218
 task 0988 · task/0988-lessons-cost-nothing · a8b10a276c0dfbb34336e04c51ac96d584bc6a10 · run 52759434813 · queued 30 Dec 15:53
 task 1006i · task/1006i-nothing-stays-behind · 297f4ee37fdbb492e3926c3563ee8fd48add26a1 · run 52759629250 · queued 30 Dec 15:53
 task 1006e · task/1006e-saves-by-content · 2f761b45e11d93fcfcae3890884f999f5f3e18b5 · run 52758676741 · queued 30 Dec 15:54
+task 1016a · task/1016a-lorries-on-bridges · d9c835f95834b1e33ec96d175cc5c1dbbab1c2b2 · run 52764737639 · queued 30 Dec 15:54
 
 ## On the train
 
