@@ -811,7 +811,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1017p | **Trucks in full detail: what real ones have inside, behind the panels, on the frame** (owner 30 Dec; findings only) | second AI | GPT-6.3 Astra · High | **done – findings** (30 Dec): `tasks/1017/REF-inside.md` | tasks/1017-trucks-in-full-detail.md |
 | 1017a | **Trucks in full detail, the way:** the level Full, the cab's room as numbers, slots inside and behind (owner 30 Dec) | worker | Opus · High | **running** (30 Dec), `claude/ecstatic-maxwell-bhkjic` | tasks/1017-trucks-in-full-detail.md |
 | 1017b1 | **Inside the cab: dashboard, instruments, screens, wheel** – pictures for his OK | second AI | GPT-6.3 Astra · High | **running (second AI)** – `task/1017b1-drivers-place` | tasks/1017-trucks-in-full-detail.md |
-| 1017b2 | **Inside the cab: seats and belts** – pictures for his OK | second AI | GPT-6.3 Astra · High | **open – can start** from 1017a's branch (30 Dec, night) | tasks/1017-trucks-in-full-detail.md |
+| 1017b2 | **Inside the cab: seats and belts** – pictures for his OK | second AI | GPT-6.3 Astra · High | **running (second AI)** – `task/1017b2-seats-and-belts` | tasks/1017-trucks-in-full-detail.md |
 | 1017b3 | **Inside the cab: bunks, lockers, back wall, curtains** – pictures for his OK | second AI | GPT-6.3 Astra · High | **running (second AI)** – `task/1017b3-sleeper` | tasks/1017-trucks-in-full-detail.md |
 | 1017b4 | **Inside the cab: floor, pedals, levers, linings, lamps, small things** – pictures for his OK | second AI | GPT-6.3 Astra · High | **running (second AI)** – `task/1017b4-floor-controls` | tasks/1017-trucks-in-full-detail.md |
 | 1017c1 | **Behind the front of the cab: hatch, grille, lamps, bumper** – pictures for his OK | second AI | GPT-6.3 Astra · High | **running (second AI)** – `task/1017c1-behind-front` | tasks/1017-trucks-in-full-detail.md |
@@ -957,9 +957,8 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1021c | **… the workbench, and the proof with a real model on five places** – page for his OK | worker | Opus · High | open – after 1021b, 1020a; brief later (lead) | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
 | 1021d | **… the page "Improve with AI" in the app** | worker | Opus · High | open – after 1021c, 0781; brief later (lead) | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
 | 1022 | **A slow test machine stops no finished work** (six runs of 30 Dec) | worker | Opus · High | **running** (30 Dec) – `claude/serene-feynman-okbctn` | tasks/1022-a-slow-machine-stops-no-finished-work.md |
-| 1027 | **One test file stops the merge train: cut it up** (planned 2 minutes, takes 12 – 17) | worker | Opus · Medium | **running** (30 Dec) – claim path, branch `claude/funny-clarke-tutz47` | tasks/1027-the-train-test-that-stops-everything.md |
 | 1029 | **The lesson test that fails now and then** (`lessoni`, at least twelve times) | second AI | GPT-6.3 Astra · Medium | running (second AI) | tasks/1029-the-lesson-test-that-fails-now-and-then.md |
-| 1030 | **The private demo kit makes the same as its list says** | worker | Sonnet · Medium | **open – can start** (30 Dec, night) | tasks/1030-the-private-kit-makes-what-its-list-says.md |
+| 1030 | **The private demo kit makes the same as its list says** | worker | Sonnet · Medium | **running** (30 Dec) | tasks/1030-the-private-kit-makes-what-its-list-says.md |
 | 1028a | **Things for streets: benches, stops, lamps, signs, cabinets, drains, road works …** (wanted by 1020b) – pictures for his OK | second AI | GPT-6.3 Astra · High | **open – can start** from 1015c's branch (30 Dec) | tasks/1028-things-for-streets-and-land.md |
 | 1028b | **Things for the land: playground, sports, gates, bales, vines, crops …** (wanted by 1020c) – pictures for his OK | second AI | GPT-6.3 Astra · High | **open – can start** from 1015c's branch (30 Dec) | tasks/1028-things-for-streets-and-land.md |
 | 1023a | **A built thing checks itself: parts in each other, ends in the air, ropes beside their wheels** (owner 30 Dec; a tool, no shape changed) | second AI | GPT-6.3 Astra · High | **queued by the lead (30 Dec 21:5x), read: good** – `task/1023a-a-built-thing-checks-itself` | tasks/1023-a-built-thing-checks-itself.md |
@@ -1073,6 +1072,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1027 | **One test file stops the merge train: cut it up** (planned 2 minutes, takes 12 – 17); tasks/1027-the-train-test-that-stops-everything.md | no version |
 | 0987b | **What is queued is rendered as it was queued** (0977f, a); tasks/0982-what-the-large-reviews-found.md | 0.2.739 |
 | 0990b | **Render server: every picture arrives before anything is deleted** (0975b); tasks/0982-what-the-large-reviews-found.md | 0.2.739 |
 | 1006c | **The digging film: the opening goes round the corner, the right reason is said** (1002b 1 – 3; needed by 2 Jan); tasks/1006-what-the-night-of-29-dec-found.md | 0.2.739 |
