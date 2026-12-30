@@ -4,26 +4,32 @@ from __future__ import annotations
 import math
 import random
 
-from .garden_life import _Plot, _angle, _at, _box, _edges, _line, _points, _union
+from .garden_life import _Plot, _angle, _at, _box, _contains, _edges, _line, _points, _union
 
-# Working guesses pending 1015p. Main stock, secondary stock, along walls, aisle width, items/ha.
+# 1015p picture ranges per hectare (outside land, including traffic space).
+# A 40 ft position can take two 20 ft boxes. Wall stock uses its own quota.
 WORK = {
-    "containers": ("CONTAINER", "tank_container", "PALLET", 7, 85),
-    "bulk": ("big_bag", "hopper", "bulk_heap", 6, 90),
-    "timber": ("timber_bundle", "dunnage", "planks", 5, 180),
-    "steel": ("beam_rack", "steel_coil", "plate_rack", 5, 145),
-    "fish": ("fish_boxes", "crab_pots", "nets", 4, 420),
-    "offshore base": ("reel", "pipe_bundle", "basket", 6, 115),
-    "shipyard": ("pipe_rack", "GAS_RACK", "chain_heap", 6, 105),
-    "scrap": ("skip", "IBC", "scrap_heap", 5, 160),
-    "builders' merchant": ("PALLET", "concrete_pipe", "blocks", 4, 460),
-    "transport firm": ("CONTAINER", "PALLET", "tyres", 7, 75),
-    "factory": ("IBC", "PALLET", "skip", 4, 230),
-    "workshop": ("PALLET", "GAS_RACK", "ladder", 4, 210),
-    "farm yard": ("big_bag", "IBC", "tyres", 4, 170),
-    "quay": ("fish_boxes", "basket", "rope_coil", 5, 140),
+    "containers": (12, ("container_40", 85, 150), ("container_40", 0, 0), ("chassis", 4, 12)),
+    "bulk": (8, ("hopper", 1, 2), ("conveyor", 1, 1), ("bulk_heap", 3, 7)),
+    "timber": (8, ("timber_bundle", 25, 55), ("log_cradle", 6, 15), ("dunnage", 5, 12)),
+    "steel": (5, ("beam_rack", 12, 24), ("steel_coil", 12, 35), ("plate_rack", 8, 20)),
+    "fish": (4, ("fish_boxes", 15, 40), ("crab_pots", 5, 16), ("nets", 4, 10)),
+    "offshore base": (8, ("reel", 5, 12), ("pipe_bundle", 6, 16), ("basket", 10, 25)),
+    "shipyard": (8, ("plate_rack", 8, 16), ("scaffold", 4, 12), ("GAS_RACK", 3, 8)),
+    "scrap": (8, ("skip", 4, 10), ("handler", 1, 3), ("scrap_heap", 5, 10)),
+    "builders' merchant": (5, ("PALLET", 60, 150), ("concrete_pipe", 5, 12), ("big_bag", 12, 32)),
+    "transport firm": (30, ("trailer", 24, 45), ("tractor", 6, 16), ("PALLET", 3, 8)),
+    "factory": (5, ("PALLET", 15, 45), ("return_rack", 3, 9), ("skip", 2, 6)),
+    "workshop": (5, ("PALLET", 6, 18), ("beam_rack", 3, 8), ("skip", 2, 5)),
+    "farm yard": (8, ("bales", 6, 18), ("feed_bin", 1, 4), ("wrapped_stack", 3, 10)),
+    "quay": (8, ("rope_coil", 8, 18), ("basket", 5, 16), ("nets", 4, 10)),
 }
 SIZE = {
+    "container_40": (12.192, 2.438, 2.591), "chassis": (12.2, 2.5, 1.3),
+    "log_cradle": (5, 2.5, 1.8), "handler": (5, 2.5, 3.2), "trailer": (2.55, 13.6, 4),
+    "tractor": (2.5, 6, 3.6), "scaffold": (3, 1.2, 1.3), "return_rack": (1.5, 1, 1.6),
+    "feed_bin": (2.8, 2.8, 6), "bales": (2.5, 1.3, 1.3), "wrapped_stack": (2.4, 1.2, 1.2),
+    "conveyor": (8, 1.8, 3),
     "CONTAINER": (6.058, 2.438, 2.591), "PALLET": (1.2, .8, 1.15), "IBC": (1.2, 1., 1.16),
     "GAS_RACK": (1.1, .5, 1.8), "tank_container": (6.06, 2.44, 2.59), "bulk_heap": (7, 3.8, 2.5),
     "big_bag": (1, 1, 1.2), "hopper": (3, 3, 4), "timber_bundle": (5, 1.3, 1.2),
@@ -38,7 +44,7 @@ SIZE = {
 
 
 def yard(outline, *, work="containers", number=0, amount=1, blocked=(), swept=(), rails=(),
-         edits=None, available=None):
+         edits=None, available=None, gate=None):
     """Lay out storage parallel to the longest boundary. Supplied strips include clearance."""
     ring = _points(outline)
     plot = _Plot(ring, number, blocked, (), edits, available)
@@ -49,63 +55,107 @@ def yard(outline, *, work="containers", number=0, amount=1, blocked=(), swept=()
         plot.out["notes"].append("No working space")
         return plot.out
     rng = random.Random(plot.seed)
-    main, other, wall, aisle, density = WORK[work]
+    aisle, stock, secondary, fence = WORK[work]
     turn = _angle(*max(_edges(ring), key=lambda e: math.dist(*e)))
     x0, y0, x1, y1 = plot.land.rotate(-turn).bounds()
     wide, deep = x1-x0, y1-y0
-    target = round(plot.free.area()*density*max(0., min(1.5, amount))/10000)
+    occupancy = rng.random()
+    hectares = plot.land.area()/10000
+    scale = max(0., min(1.5, amount))*hectares
+    limit = min(plot.free.area(), plot.land.area()*(.35+.15*occupancy))
+
+    def quota(row):
+        return int((row[1]+(row[2]-row[1])*occupancy)*scale + rng.random())
 
     def at(x, y):
         return _at((0, 0), turn, x+x0, y+y0)
 
     # A through way joins double rows. Each row faces a full-width aisle.
+    main, other, wall = stock[0], secondary[0], fence[0]
     depth = max(SIZE[main][1], SIZE[other][1])
     pitch = aisle + 2*depth + .85
-    n = max(1, int((deep-2*SIZE[wall][1])/pitch))
-    centres = [deep/2 + (i-(n-1)/2)*pitch for i in range(n)]
-    ways = [_box(at(wide/2, deep/2), turn, aisle, deep)]
+    coping = 4 if work == "quay" else 0
+    walk = 1.8
+    plot.reserve("walk", _box(at(wide/2, deep-walk/2), turn, wide, walk))
+    if coping:
+        plot.reserve("coping", _box(at(wide/2, coping/2), turn, wide, coping))
+    n = max(1, int((deep-coping-walk)/pitch))
+    centres = [(deep+coping-walk)/2 + (i-(n-1)/2)*pitch for i in range(n)]
+    cross = 8 if work != "containers" else 12
+    ways = [_box(at(wide/2, deep/2), turn, cross, deep)]
     ways += [_box(at(wide/2, y), turn, wide, aisle) for y in centres]
-    plot.reserve("aisle", _union(ways))
+    if gate is not None:
+        ways.append(_line([gate, at(wide/2, centres[0])], cross))
+    lanes = _union(ways)
+    plot.reserve("aisle", lanes)
     plot.restore()
-    if not target:
+    if not scale:
         return plot.out
 
+    # A continuous route for a 3 m load. Inset the swept area so a pinched
+    # connection or a thin obstruction cannot join two otherwise separate lanes.
+    entry = gate if gate is not None else at(wide/2, 0)
+    access = (plot.land ^ lanes).offset(-1.5).decompose()
+    reachable = _union(p for p in access if not (p ^ _box(entry, turn, 3.2, 3.2)).is_empty())
+    if reachable.is_empty():
+        plot.out["notes"].append("No continuous loading route from gate")
+    used = sum(t["size"][0]*t["size"][1] for t in plot.out["things"])
+
+    def put(key, kind, p, angle, why, wear):
+        nonlocal used
+        w, d, _ = SIZE[kind]
+        if used+w*d > limit or not plot.put(key, kind, p, angle, SIZE[kind], why, wear):
+            return False
+        used += w*d
+        return True
+
     # Pick a quiet corner, then try the others if it has a track through it.
-    corners = [(x, y) for x in (0, wide) for y in (0, deep)]
+    corners = [(x, y) for x in (0, wide) for y in (coping, deep-walk)]
     rng.shuffle(corners)
     for x, y in corners:
-        sx, sy = (-1 if x else 1), (-1 if y else 1)
-        if plot.put("forgotten", "broken_pallet", at(x+sx*1.1, y+sy*.87), turn+rng.uniform(-22, 22),
-                    SIZE["broken_pallet"], "forgotten behind the stacks", .96):
-            plot.put("forgotten/1", "tyres", at(x+sx*2.9, y+sy*.85), turn+7, SIZE["tyres"], "forgotten", .85)
+        sx, sy = (-1 if x else 1), (1 if y == coping else -1)
+        if put("forgotten", "broken_pallet", at(x+sx*1.1, y+sy*.87), turn+rng.uniform(-22, 22),
+               "forgotten behind the stacks", .96):
+            put("forgotten/1", "tyres", at(x+sx*2.9, y+sy*.85), turn+7, "forgotten", .85)
             break
 
     w, d, _ = SIZE[wall]
-    for i in range(max(1, target//7)):
-        x = w/2+.18+(i//2)*(w+.35)
-        if x > wide-w/2:
+    left = quota(fence)
+    # Quay gear stays on the landward side. Heaps face out of their retaining bays.
+    for i in range(2*int(wide/w)):
+        if not left:
             break
+        x = w/2+.18+(i//2)*(w+.35)
+        if x > wide-w/2 or (coping and i%2):
+            continue
         y = d/2+.08
-        plot.put(f"wall/{i}", wall, at(x, y if i%2 else deep-y), turn+(180 if i%2 else 0),
-                 SIZE[wall], "against wall", rng.uniform(.25, .65))
+        if put(f"wall/{i}", wall, at(x, y if i%2 else deep-walk-y), turn+(180 if i%2 else 0),
+               "against wall", rng.uniform(.25, .65)):
+            left -= 1
 
-    # Visit a bay in each row before extending the next bay. Keep row ids independent of missed bays.
-    rows = []
-    for i, y in enumerate(centres):
-        for side in (-1, 1):
-            kind = other if (i*2+(side > 0)) % 3 == 1 else main
-            for half in (-1, 1):
-                rows.append((i, y, side, half, kind))
+    rows = [(i, y, side, half) for i, y in enumerate(centres) for side in (-1, 1) for half in (-1, 1)]
     rng.shuffle(rows)
-    for j in range(math.ceil(wide/min(SIZE[k][0] for k in (main, other)))):
-        for i, centre, side, half, kind in rows:
-            if len(plot.out["things"]) >= target:
-                return plot.out
-            w, d, _ = SIZE[kind]
-            x = wide/2 + half*(aisle/2 + .3 + w/2 + j*(w+.32))
-            if not w/2 < x < wide-w/2:
-                continue
-            y = centre + side*(aisle/2 + .15 + d/2)
-            plot.put(f"row/{i}/{side}/{half}/{j}", kind, at(x, y), turn+(180 if side < 0 else 0),
-                     SIZE[kind], f"{work} stock facing aisle", rng.uniform(.08, .42))
+    for row in (stock, secondary):
+        kind = row[0]
+        left = quota(row)
+        w, d, _ = SIZE[kind]
+        tiers = rng.randint(1, 4) if work == "containers" else 1
+        for j in range(int(wide/(2*w))+1):
+            if not left:
+                break
+            for i, centre, side, half in rows:
+                x = wide/2 + half*(cross/2 + .3 + w/2 + j*(w+.32))
+                if not w/2 < x < wide-w/2 or rng.random() < .08:
+                    continue
+                y = centre + side*(aisle/2 + .15 + d/2)
+                approach = _box(at(x, centre+side*(aisle/2-1.6)), turn, min(w, 3), .12)
+                if not _contains(reachable, approach):
+                    continue
+                key = f"row/{kind}/{i}/{side}/{half}/{j}"
+                if put(key, kind, at(x, y), turn+(180 if side < 0 else 0),
+                       f"{work} stock facing aisle", rng.uniform(.08, .42)):
+                    plot.out["things"][-1]["tiers"] = tiers
+                    left -= 1
+                    if not left:
+                        break
     return plot.out
