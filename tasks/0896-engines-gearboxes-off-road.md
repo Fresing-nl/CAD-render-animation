@@ -82,7 +82,7 @@ Of its smaller ones mended: clutch lining, rivets and springs; motor's connectio
 
 # 0896b – Hub reduction, all-wheel drive, kinds of springs
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start
+**Who:** worker · **Model:** Opus · effort High · **Status:** built, waits for the owner's OK on the pictures
 **Starts from:** `main` (0883e is in; not from its old branch) · **Area:** `chassis/axle.py`, `axle_sets.py`, new `chassis/springs.py`, `truck_rig.py`; facts in `truck_frame.py`, `truck_space.py`; `tasks/0896/REF-axles.md`
 
 1. **Driven axles:** single reduction (large housing) · **hub reduction** (small housing, planet gears in the hub with its bulging cover) · tandem with through drive · driven steered front axle with its joints · hydraulic front wheel motors · electric axle. Locks for the differentials as choices.
@@ -91,6 +91,26 @@ Of its smaller ones mended: clutch lining, rivets and springs; motor's connectio
 4. What each brings: height of the frame, clearance under the axle, travel for 0847's rig, weight. What does not go together is refused with a sentence.
 
 **Page for his OK:** each axle from the rear corner and from below, each kind of spring empty and loaded, one truck over a kerb with crossed axles, all options.
+
+## Report (0896b, 28 Dec 2026)
+
+**Built.** Driven axles, locks, five axle sets that were missing, the 8 x 4 with a fifth wheel, springs front and rear apart, and all of it moves on the app's own vehicle joints. Notes: `tasks/0896/AXLE-API.md`; sources: `tasks/0896/REF-axles.md`;
+page: `tasks/0896_page/b/index.html` (made by `tools/truck_axles_sheet.py`).
+
+- **Choices** (new or longer): springs (six kinds), springs in front (six), last reduction (four), locks (three), front wheels with oil motors (two). What does not go together is said in a sentence; `tests/test_truck_axles.py` tries seven of them.
+- **Measured on our shapes:** free under a driven axle 260 mm with a single reduction, 290 mm with hub reduction (then the U-bolts are the lowest, not the housing), 330 mm on all-wheel drive. Frame 1015 mm on air, 1055 mm on
+  leaves empty and about 1025 mm loaded, 1135 mm with a driven front axle.
+- **Movement:** at 80 mm of travel, both wheels up, down and crossed, every arm, leaf, rod and shaft ends within 12 mm in height of its place on the axle, and within 50 mm along (the axle goes straight up, an arm's end goes round its pin). In
+  Blender the parts stand within 2 mm of the plan. The fifth wheel's plate rocks up to 7 degrees each way (then its ramp meets the mounting plate) and follows the trailer over a crest in a film.
+- **Triangles:** every axle under 25,000 Close-up and 3,300 Normal.
+- **Estimates, not sheets:** the weights of springs, locks and oil motors, how far a loaded leaf sinks, the 120 mm a driven front axle lifts the frame. The 8 x 8's numbers are from search summaries; there is no sheet of a 10 x 8.
+- **Open:** a leaf half turns stiff at its eye, it does not bend while the truck drives (the shape does flatten with the load). A truck driven live keeps the plate as it stands; the film moves it. 0896a's shafts, transfer box and electric axle
+  overlap with this task's: whoever lands second keeps one of each (`AXLE-API.md`).
+- **Tests:** 43 new ones in `tests/test_truck_axles.py`, one for the plate in `tests/test_vehicle_combos.py`. One `[full run]`, green on 5cd886d (run 52331739179); an earlier push of the same work was replaced after two minutes, for a column of the
+  page. No independent check was made: the brief asks for none, the second AI's review comes after the merge.
+- **Sites that stayed closed** (the environment could not be changed): Mercedes, Tatra, Rheinmetall and two Australian dealers. The 8 x 8's numbers want a look at a real sheet.
+- **Model:** Opus · High; right for the springs and the rig, the page and the texts would have done with less.
+- **Found on the way:** arms pinned close under the rail pulled 60 mm at their axle: they are pinned deeper now, as the real ones are (a small change to 0883e's air springs).
 
 # 0896c – Off-road trucks
 
