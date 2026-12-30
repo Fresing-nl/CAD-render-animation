@@ -72,7 +72,7 @@ def leaves(b, v, a, e, z0, m, z1, up):
         f.ring("STAGE SEAL", "rubber", a - .002, e + .002, z0 - .002, z1 + .002, .007, y - .030, y + .007, .01, n)
         for d in np.linspace(a + .30, e - .30, max(3, round((e - a) / 1.4))):
             for z in (z0 - .010, z1 + .008):
-                b.rod("STAGE HINGE", "steel", [(d - .08, y + .008, z), (d + .08, y + .008, z)], .012, 10, both=True)
+                b.rod("STAGE HINGE", "steel", [(d - .08, y + .008, z), (d + .08, y + .008, z)], .012, b.v.pick(10, 6, 3), both=True)
         for d in (a + .35, e - .35):
             b.box("STAGE CATCH", "galv", (d - .04, d + .04), (y, y + .014), (m - .06, m + .06), .004, both=True, node=lower)
     k = 1.0 if up else 0.0
@@ -91,7 +91,7 @@ def show(b, v, a, e, z0, m, z1, out):
     far = y + out - .10
     for d in np.linspace(a + .15, e - .15, max(3, round((e - a) / 2.2) + 1) if b.near else 3):   # the floor's legs
         for q in ((far, y + (m - z0) - .12) if v.deep == "two" else (far,)):
-            b.rod("STAGE LEG", "galv", [(d, q, low + .01), (d, q, top - .02)], .024, 10, both=True)
+            b.rod("STAGE LEG", "galv", [(d, q, low + .01), (d, q, top - .02)], .024, b.v.pick(10, 6, 3), both=True)
             if b.near:
                 b.box("STAGE LEG", "galv", (d - .07, d + .07), (q - .07, q + .07), (low, low + .014), .003, both=True)
     if v.skirt == "yes":
@@ -110,9 +110,9 @@ def show(b, v, a, e, z0, m, z1, out):
     truss(b, a + .10, e - .10, edge[0], under)
     if v.lights == "yes":
         for k, d in enumerate(np.linspace(a + .55, e - .55, max(3, round((e - a) / .8)))):
-            b.rod("STAGE LAMP", "black", [(d, edge[0] + .12, under - .10), (d, edge[0] + .10, under - .25)], .010, 6, both=True)
-            b.rod("STAGE LAMP", "black", [(d, edge[0] + .11, under - .24), (d, edge[0] - .10, under - .36)], (.060, .095), b.v.pick(18, 10, 4), both=True)
-            b.rod("STAGE LAMP LENS", ("white_lamp", "lens_red", "lens_amber")[k % 3], [(d, edge[0] - .098, under - .359), (d, edge[0] - .108, under - .365)], .086, b.v.pick(18, 10, 4), both=True)
+            b.rod("STAGE LAMP", "black", [(d, edge[0] + .12, under - .10), (d, edge[0] + .10, under - .25)], .010, b.v.pick(6, 4, 3), both=True)
+            b.rod("STAGE LAMP", "black", [(d, edge[0] + .11, under - .24), (d, edge[0] - .10, under - .36)], (.060, .095), b.v.pick(18, 9, 4), both=True)
+            b.rod("STAGE LAMP LENS", ("white_lamp", "lens_red", "lens_amber")[k % 3], [(d, edge[0] - .098, under - .359), (d, edge[0] - .108, under - .365)], .086, b.v.pick(18, 9, 4), both=True)
     for d in (a + .16, e - .16):                                             # the props of the roof
         b.rod("ROOF PROP", "alu", [(d, edge[0], z0 + .01), (d, edge[0], under + .02)], .028, 12, both=True)
         b.box("ROOF PROP", "galv", (d - .09, d + .09), (edge[0] - .09, edge[0] + .09), (z0 + .008, z0 + .022), .003, both=True)
@@ -120,7 +120,7 @@ def show(b, v, a, e, z0, m, z1, out):
         for d in (a + .42, e - .42 - .62):
             for k, h in enumerate((.62, .62, .78)):
                 z = z0 + .016 + sum((.62, .62, .78)[:k])
-                b.box("LOUDSPEAKER", "black", (d, d + .62), (y + .55, y + 1.15), (z, z + h - .004), .012, both=True)
+                b.box("LOUDSPEAKER", "black", (d, d + .62), (y + .55, y + 1.15), (z, z + h - .004), b.v.pick(.012, .004, 0), both=True)
                 b.box("LOUDSPEAKER GRILLE", "dark", (d + .03, d + .59), (y + 1.148, y + 1.158), (z + .03, z + h - .034), .004, both=True)
                 r = .20 if k < 2 else .13
                 b.rod("LOUDSPEAKER GRILLE", "grey", [(d + .31, y + 1.150, z + h / 2), (d + .31, y + 1.178, z + h / 2)], r, b.v.pick(26, 12, 5), both=True)
@@ -136,9 +136,9 @@ def show(b, v, a, e, z0, m, z1, out):
     if v.rail == "yes":                                                      # rails at both ends of the floor
         for d in (a + .05, e - .05):
             for q in np.linspace(y + .12, far, 3):
-                b.rod("STAGE RAIL", "black", [(d, q, z0), (d, q, z0 + 1.08)], .019, 10, both=True)
+                b.rod("STAGE RAIL", "black", [(d, q, z0), (d, q, z0 + 1.08)], .019, b.v.pick(10, 6, 3), both=True)
             for h in (.55, 1.08):
-                b.rod("STAGE RAIL", "black", [(d, y + .12, z0 + h), (d, far, z0 + h)], .019, 10, both=True)
+                b.rod("STAGE RAIL", "black", [(d, y + .12, z0 + h), (d, far, z0 + h)], .019, b.v.pick(10, 6, 3), both=True)
 
 
 def truss(b, d0, d1, y, z, wide=.24):

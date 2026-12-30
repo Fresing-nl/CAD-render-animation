@@ -81,6 +81,7 @@ def shoot(shots, folder, wide=960, samples=20, say=print):
         C.aim(cam, p, q, lens)
         away = math.atan2(p[1] - q[1], p[0] - q[0]) + math.radians(opt.get("sun", 42))        # over the camera's shoulder
         sun.rotation_euler = (math.radians(52), 0, away + math.pi / 2)
+        scene.view_settings.exposure = .45 + opt.get("brighter", 0.0)
         r.resolution_x, r.resolution_y = opt.get("wide", wide), round(opt.get("wide", wide) * opt.get("shape", .75))
         r.filepath = os.path.join(folder, name + ".jpg")
         bpy.ops.render.render(write_still=True)

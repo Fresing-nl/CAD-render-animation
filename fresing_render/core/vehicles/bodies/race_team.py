@@ -44,7 +44,7 @@ def make(v):
     name, other = ("left", "right")[:: s]
     out = v.slide == "yes"
     a, e, z0, z1 = SLIDE[0], office(v) - .15, FLOOR + .02, b.top - .34
-    things, holes, _ = R.shell(b, v, own_items(v, b.L), rear=False, floor="grey")
+    things, holes, _ = R.shell(b, v, own_items(v, b.L), cut={other: ((a, e, z0, z1),)} if out else None, rear=False, floor="grey")
     if out:
         with b.only(-s):
             R.slid_out(b, a, e, z0, z1, SLIDE[1], "slide_l", 1.0 if full else 0.0)
@@ -59,9 +59,10 @@ def make(v):
     if v.rail == "yes" and b.near:
         node = "roof_rail_l"
         for d0, d1 in ((.35, b.L - .35),):
-            for q in np.linspace(d0, d1, max(3, round((d1 - d0) / 1.5) + 1)):
+            for q in np.linspace(d0, d1, max(3, round((d1 - d0) / (1.5 if b.v.close else 2.2)) + 1)):
                 b.rod("ROOF RAIL", "alu", [(q, b.h - .16, top + .012), (q, b.h - 1.12, top + .012)], .016, b.v.pick(8, 3, 3), both=True, node=node)
-                b.box("ROOF RAIL", "galv", (q - .05, q + .05), (b.h - .20, b.h - .12), (top - .010, top + .020), .003, both=True)
+                if b.v.close:
+                    b.box("ROOF RAIL", "galv", (q - .05, q + .05), (b.h - .20, b.h - .12), (top - .010, top + .020), .003, both=True)
             for y, r in ((b.h - 1.12, .019), (b.h - .66, .013)):
                 b.rod("ROOF RAIL", "alu", [(d0, y, top + .012), (d1, y, top + .012)], r, b.v.pick(10, 5, 3), both=True, node=node)
         b.hinge(node, (0, b.h - .16, top + .012), "x", -90, 1.0 if full else 0.0)
@@ -76,13 +77,11 @@ def make(v):
                 L0, L1 = GEN + .15, b.L - .20
                 R.tent(b, L0, L1, out_by(v), top - .10, walls=v.awning_walls == "yes")
                 if v.cargo == "cars":
-                    n = min(int(v.cars), max(1, int((L1 - L0 - .8) / 4.7)))
-                    for k in range(n):
-                        R.car(b, L1 - .55 - 4.60 * (k + 1) + .08, road + .032, s * (b.h + out_by(v) * .58), high=1.16, cover=("red_hose", "plate_white", "grey")[k % 3])
+                    R.car(b, L1 - 5.07, road + .032, s * (b.h + out_by(v) * .58), high=1.16, cover="red_hose")
         if v.flags == "yes":
             for k, d in enumerate((.22, b.L - .22)):
                 for y in (1, -1):
-                    b.rod("FLAG POLE", "alu", [(d, y * (b.h - .10), top - .02), (d, y * (b.h - .10), top + 2.60)], (.020, .012), 10)
+                    b.rod("FLAG POLE", "alu", [(d, y * (b.h - .10), top - .02), (d, y * (b.h - .10), top + 2.60)], (.020, .012), b.v.pick(10, 4, 3))
                     flag(b, d + .02, y * (b.h - .10), top + 1.45, 1.05, .62, "body" if (k + (y > 0)) % 2 else "plate_white")
     if half:
         R.stairs(b, v, things)
@@ -158,13 +157,8 @@ def shop(b, v, holes, full, s, zu, rest):
     d0 = m + .08
     C.inner_deck(b, d0, b.L - .22, zu, 1.0 if full else 0.0, far=rest - zu)
     if v.cargo == "cars" and not full:
-        for k, (d, long) in enumerate(C.lay(d0 + .05, b.L - .24, cars_on(v, b.L))):
+        for k, (d, long) in enumerate(C.lay(d0 + .05, b.L - .24, 1)):
             R.car(b, d, zu + .012, long=long, high=min(1.20, C.clear(b.top, 2)), cover=("red_hose", "plate_white")[k % 2], node="inner_deck", hold="straps")
-
-
-def cars_on(v, L) -> int:
-    """How many the deck takes behind the office."""
-    return min(int(v.cars), max(1, int((L - office(v) - .30) / 4.10)))
 
 
 def check(v, lay):
@@ -200,7 +194,7 @@ def stands(v):
 
 
 FIELDS = (Field("open", "Stands", (Option("closed", "Closed for the road", 12), Option("half", "Half open: lift down, doors open", 0), Option("set", "Fully set up", 0))),
-          Field("cars", "Cars", (Option("1", "One", 3), Option("2", "Two", 1))), Field("cargo", "The cars", (Option("cars", "With it, under covers", 3), Option("none", "Not there", 1))),
+          Field("cargo", "The car", (Option("cars", "With it, under a cover", 3), Option("none", "Not there", 1))),
           Field("side", "Awning and doors", (Option("right", "On the right", 3), Option("left", "On the left", 1))), height(2.6, 2.95), S.PLACES,
           Field("awning", "Awning", (Option("yes", "Yes", 3), Option("no", "No", 1)), group=MORE), Number("awning_out", "Awning, how far out", 3.0, 8.0, .5, "m", True, MORE),
           Field("awning_walls", "Awning's walls", (Option("no", "Open", 1), Option("yes", "Cloth at its front and rear end", 0)), group=MORE),

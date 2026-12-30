@@ -80,7 +80,7 @@ def lamps(b, n=2, y=.80, where=None, z=None, first=1):
         a, e = d0 + (d1 - d0) * k / n + .08, d0 + (d1 - d0) * (k + 1) / n - .08
         b.box("INSIDE LAMP", "plate_white", (a, e), (y - .05, y + .05), (z - .020, z + .012), .006, both=True)
         for s, q in ((1, "L"), (-1, "R")) if len(b.sides) > 1 else ((b.sides[0], "L" if b.sides[0] > 0 else "R"),):
-            b.lamp("INSIDE LAMP", f"inside_{k + first}.{q}", "cab", (e - a - .05, .06, .010), (-(a + e) / 2, s * y, z - .022), (0, 0, -1), .004, "lens_white")
+            b.lamp("INSIDE LAMP", f"inside_{k + first}.{q}", "cab", (e - a - .05, .06, .010), (-(a + e) / 2, s * y, z - .022), (0, 0, -1), b.v.pick(.004, 0, 0), "lens_white")
 
 
 # --------------------------------------------------------------------------------------------- furniture, along the wall of ``b.sides``
@@ -123,7 +123,7 @@ def tools(b, d0, d1, z0, z1, wall=None):
     f, k = H.Face(b), 0
     if b.v.close:
         f.heads([(d, y - .014, z) for d in np.arange(d0 + .05, d1 - .03, .06) for z in np.arange(z0 + .05, z1 - .03, .10)], .005, "dark", "dot", out="in")
-    for d in np.arange(d0 + .09, d1 - .06, .085 if b.v.close else .30):
+    for d in np.arange(d0 + .09, d1 - .06, .085 if b.v.close else .45):
         long = .30 - .16 * ((k % 6) / 6)
         t = z1 - .06
         if k % 6 == 5:                                                       # a hammer
@@ -131,13 +131,14 @@ def tools(b, d0, d1, z0, z1, wall=None):
             b.box("TOOL", "steel", (d - .045, d + .045), (y - .046, y - .012), (t - .04, t), .006, both=True)
         else:
             b.box("TOOL", "chrome" if k % 6 < 3 else "red_hose", (d - .009, d + .009), (y - .026, y - .012), (t - long, t), .003, both=True)
-            b.box("TOOL", "chrome", (d - .020, d + .020), (y - .028, y - .012), (t - .035, t), .008, both=True)
+            if b.v.close:
+                b.box("TOOL", "chrome", (d - .020, d + .020), (y - .028, y - .012), (t - .035, t), .008, both=True)
         k += 1
 
 
 def wheel(b, name, d, y, z, r=.33, w=.24, rim="rim", axis="y", node="body"):
     """A wheel with its tyre; ``axis`` y = as it rolls along the truck."""
-    n = 26 if b.v.close else 14
+    n = 26 if b.v.close else 9                                               # 36 triangles: below what ``kit.within`` thins (a thinned tyre comes out crumpled)
     if axis == "y":
         ends = lambda o: [(d, y - o, z), (d, y + o, z)]                                                          # noqa: E731
     else:
@@ -145,8 +146,9 @@ def wheel(b, name, d, y, z, r=.33, w=.24, rim="rim", axis="y", node="body"):
     kw = {"node": node}
     b.rod(name, "rubber", ends(w / 2), r, n, **kw)
     if b.near:
-        b.rod(name + " RIM", rim, ends(w / 2 + .006), r * .66, n, **kw)
-        b.rod(name + " RIM", "black", ends(w / 2 + .010), r * .16, 10, **kw)
+        b.rod(name + " RIM", rim, ends(w / 2 + .006), r * .66, min(n, 20) if b.v.close else 6, **kw)
+        if b.v.close:
+            b.rod(name + " RIM", "black", ends(w / 2 + .010), r * .16, 10, **kw)
 
 
 def tyre_rack(b, d0, d1, z0, rows=2, r=.33, wall=None):
@@ -194,9 +196,9 @@ def sofa(b, d0, d1, deep=.62, mat="seat", back=True, wall=None, z=FLOOR):
     if not b.near:
         return
     b.box("BENCH BOX", "wood", (d0, d1), (y - deep + .03, y + .002), (z, z + .36), .004, both=True)
-    b.box("BENCH CUSHION", mat, (d0 + .004, d1 - .004), (y - deep, y - .002), (z + .355, z + .47), .030, both=True, seg=2)
+    b.box("BENCH CUSHION", mat, (d0 + .004, d1 - .004), (y - deep, y - .002), (z + .355, z + .47), .030, both=True, seg=b.v.pick(2, 0, 0))
     if back:
-        b.box("BENCH CUSHION", mat, (d0 + .004, d1 - .004), (y - .13, y - .002), (z + .46, z + .86), .030, both=True, seg=2)
+        b.box("BENCH CUSHION", mat, (d0 + .004, d1 - .004), (y - .13, y - .002), (z + .46, z + .86), .030, both=True, seg=b.v.pick(2, 0, 0))
 
 
 def table(b, d0, d1, y0, y1, z=.74, mat="wood", foot=True):
@@ -293,11 +295,11 @@ def stair(b, d0, d1, z=FLOOR, out=None, rail=True, y=None):
         o = [(y, top - .10), (y, top - .02), (y + land, top - .02), (e, low + rise - .02), (e, low), (e - .10, low), (y + land - .04, top - .14)]
         f.b.put(plate("STAIR SIDE", "alu", o, FRONT, -d - .014, -d + .014), both=True)
         for q, h in ((y + .03, top), (y + land, top)):
-            b.rod("STAIR POST", "alu", [(d, q, h - .08), (d, q, h + .92)], .019, 10, both=True) if rail else None
+            b.rod("STAIR POST", "alu", [(d, q, h - .08), (d, q, h + .92)], .019, b.v.pick(10, 6, 3), both=True) if rail else None
         if rail:
-            b.rod("STAIR POST", "alu", [(d, e - .10, low + rise * .6), (d, e - .10, low + rise + .92)], .019, 10, both=True)
-            b.rod("STAIR RAIL", "alu", [(d, y + .03, top + .92), (d, y + land, top + .92), (d, e - .10, low + rise + .92)], .021, 12, both=True)
-            b.rod("STAIR RAIL", "alu", [(d, y + .03, top + .46), (d, y + land, top + .46), (d, e - .10, low + rise + .46)], .013, 8, both=True)
+            b.rod("STAIR POST", "alu", [(d, e - .10, low + rise * .6), (d, e - .10, low + rise + .92)], .019, b.v.pick(10, 6, 3), both=True)
+            b.rod("STAIR RAIL", "alu", [(d, y + .03, top + .92), (d, y + land, top + .92), (d, e - .10, low + rise + .92)], .021, b.v.pick(12, 6, 3), both=True)
+            b.rod("STAIR RAIL", "alu", [(d, y + .03, top + .46), (d, y + land, top + .46), (d, e - .10, low + rise + .46)], .013, b.v.pick(8, 5, 3), both=True)
     b.box("STAIR HOOK", "galv", (d0 + .05, d1 - .05), (b.h - .010, y + .02), (top - .06, top - .035), .003, both=True)
 
 
@@ -449,7 +451,7 @@ def track(b, d0, d1, z, y=.76, wide=.44, node="body", mat="alu"):
     if not b.near:
         return
     b.box("WHEEL TRACK", mat, (d0, d1), (y - wide / 2, y + wide / 2), (z - .002, z + .010), .002, both=True, node=node)
-    for w in (y - wide / 2, y + wide / 2):
+    for w in (y - wide / 2, y + wide / 2) if b.v.close else (y - wide / 2,):           # (at Normal only the edge towards the middle)
         b.box("TRACK EDGE", mat, (d0, d1), (w - .010, w + .010), (z - .002, z + .032), .003, both=True, node=node)
     if not b.v.close:
         return

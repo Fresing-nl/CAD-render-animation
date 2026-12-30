@@ -74,8 +74,8 @@ def rear(b, v, is_open: bool, at="floor", up=0.0):
             b.box("WAY GRIP", "alu", (L - .063, L - .057), (-y1 + .10, y1 - .10), (z, z + .014), .002, **tip)
         for y in (-.80, 0, .80):
             b.box("TIP RIB", "alu", (L - .116, L - .096), (y - .03, y + .03), (hi - t + .06, hi - .05), .004, **tip)
-            b.rod("WAY HINGE", "steel", [(L - .054, y - .12, hi - .004), (L - .054, y + .12, hi - .004)], .012, 10, **tip)
-            b.rod("WAY HINGE", "steel", [(L - .02, y - .12, z0 - .006), (L - .02, y + .12, z0 - .006)], .018, 10)
+            b.rod("WAY HINGE", "steel", [(L - .054, y - .12, hi - .004), (L - .054, y + .12, hi - .004)], .012, b.v.pick(10, 4, 4), **tip)
+            b.rod("WAY HINGE", "steel", [(L - .02, y - .12, z0 - .006), (L - .02, y + .12, z0 - .006)], .018, b.v.pick(10, 4, 4))
         for q in np.linspace(z0 + .35, hi - .30, 4):                          # stiffeners outside
             b.box("WAY RIB", "body", (L - .008, L + .006), (-y1 + .012, y1 - .012), (q - .030, q + .030), .004, zone=2, **put)
         f.box("WAY CATCH", "galv", (y1 - .13, y1 - .07), (L - .008, L + .020), (hi - .17, hi - .05), .006)
@@ -138,7 +138,7 @@ def inner_deck(b, d0, d1, z, down=0.0, node="inner_deck", far=None):
     if b.near:
         for s in (1, -1):
             b.box("DECK SIDE", "alu", (d0 - .004, d1 + .004), (s * y - .03, s * y + .03), (z - THICK, z + .025), .005, **put)
-        for q in np.arange(d0 + .35, d1 - .1, .55):
+        for q in np.arange(d0 + .35, d1 - .1, .55 if b.v.close else 1.10):
             b.box("DECK RIB", "alu", (q - .025, q + .025), (-y + .03, y - .03), (z - THICK, z - THICK + .024), .003, **put)
         R.track(b, d0 + .02, e, z, node=node)
         for d in (d0 + .16, d1 - .16):

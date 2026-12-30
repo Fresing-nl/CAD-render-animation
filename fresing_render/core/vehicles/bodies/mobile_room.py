@@ -28,7 +28,7 @@ def make(v):
     b = Closed(v, high(v))
     out, ready = v.slide == "yes", v.open == "set"
     a, e = pushed(v, b.L)
-    things, holes, _ = R.shell(b, v, floor="ply_floor")
+    things, holes, _ = R.shell(b, v, cut={"left": ((a, e, FLOOR + .02, b.top - .30),)} if out else None, floor="ply_floor")
     if out:
         with b.only(1):
             R.slid_out(b, a, e, FLOOR + .02, b.top - .30, v.slide_out / 100 if v.slide_out else .75, "slide_l", 1.0 if ready else 0.0)

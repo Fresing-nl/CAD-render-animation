@@ -97,6 +97,42 @@ that file hung for over 4 minutes (two merge bases), so `main`'s file was taken 
 
 **Page for his OK** with rule 3.
 
+## Report 0893b (30 Dec 2026)
+
+**What changed.** Nine new closed bodies and more settings for four that were there. Every part of the brief's list is made; nothing had to be left for a follow-up kind.
+- **Curtain:** roof that slides together (front, rear, both), lifts 0.50 m, or a whole cover that slides away; posts and where they slide, side boards 0 – 4, each opening 0 – 100 %.
+- **Beverage:** 2 – 6 bays and their widths, each open 0 – 100 %, middle wall yes / no. **Livestock:** decks, gates, air slats per row, ramp length, closed front part. **Refrigerated:** two rooms, rails with hooks. **Roll cages** as a load.
+- **New:** closed car box, race team, horse box, food truck / market stall, stage, mobile office / clinic / library, parcel body, money transport, airport catering. All take doors, windows and hatches (0893a).
+- **Saved trucks:** 90 shapes of the old choices of curtain, beverage and livestock, compared part by part with the code before: the same in size and place, but for the livestock's gates (they have posts now) and its ramp springs (they were in the air). `box`, `reefer`, `furniture`: the 168 stored prints pass unchanged.
+- Curtain, beverage and livestock are `version=3` (1006a gives them 2). The new bodies have `weight=0`: no random truck gets one yet.
+
+**Two things said plainly.**
+- A workshop of 2.05 m under cars of 1.40 m does not fit below 4 m on a rigid truck. On the road the cars' deck lies over a low workshop; set up, the empty deck goes up under the roof.
+- The car planner cannot carry a car on a deck that moves. For it, the lift lies down as a ramp.
+
+**Found on the pictures, not by the tests:**
+- The wall was still whole behind the side that slides out (race team, mobile room).
+- At normal distance the race team's tyres came out crumpled: that body asked for 12,800 of its 9,000 triangles and was thinned hard. It now asks for less itself.
+- "Two cars" did nothing on the race team truck: two never fit behind the office on 9.6 m. The choice is gone; the semi-trailer (0884e) has the room.
+
+The first two have a test now. After the third, every choice of the 14 bodies on the page was compared with its neighbours at close-up detail: no choice of a new body leaves the truck as it was.
+
+**Tested** (4-core web machine). New `tests/test_closed_more.py` (83): every choice of 13 bodies, shut and open, at three levels: within 80,000 / 9,000 / 900 triangles, inside the size it says, no loose piece, or refused with a sentence; on a truck at least, usual and greatest length; the car box's slots in five versions and one car loaded by the planner. The nine truck and body test files together: 554 passed (four parts side by side, 5 – 6 min each).
+
+**Sizes:** `tasks/0893/REF-closed-more.md`. None was read on the page itself: they come from search results or are estimates, and the list says which.
+
+**Page for his OK:** `tasks/0893_page/b/index.html`, 14 points.
+
+**Left open.**
+- A window that slides (0893d's question).
+- The new bodies are in no "What is it for?" list and come in no random truck: `truck_uses.py` was not touched.
+- No independent tester has tried to break them.
+- Horses, people and goods with a brand are left out on purpose.
+
+**Runs:** one lane run so far, green (17.8 min). The `[full run]` comes after his OK.
+
+**Model and effort:** Opus · Medium. Right for the bodies along the pattern; the car box's ramp and slots took several rounds.
+
 # 0893c – Open and tipping bodies: timber by kind and size, settings, more kinds
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note and 0883h's green run

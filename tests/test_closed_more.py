@@ -169,3 +169,23 @@ def test_two_cold_rooms_and_meat_rails():
         m = F.module("body", "reefer")
         v = modular.values(m, own, {"bed": 7.2})
         assert any(word in said for said, _f in list(m.check(v, F.FRAME.layout(truck("reefer"))))), own
+
+
+@pytest.mark.parametrize("i", ("race_team", "mobile_room"))
+def test_the_wall_is_open_where_a_room_slides_out(i):
+    """Seen on a picture from inside (0893b): the room slid out behind a wall that was still whole."""
+    with_, bare = ([p for p in body(truck(i, open="set", slide=q, places=[]), "near").parts if p.name.startswith(("BOX WALL", "BOX LINING"))] for q in ("yes", "no"))
+
+    def area(parts):
+        P = np.concatenate([p.V[p.T] for p in parts])
+        n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
+        return np.abs(n[:, 1]).sum() / 2
+    assert area(bare) - area(with_) > 4.0                                    # two faces of an opening of some 1.8 x 1.9 m at least
+
+
+def test_the_race_teams_tyres_stay_round_at_normal():
+    parts = [p for p in body(truck("race_team", open="set", length=9.0), "near").parts if p.name == "RACK TYRE"]
+    assert parts
+    for p in parts:
+        r = np.linalg.norm((p.V - (p.V.min(0) + p.V.max(0)) / 2)[:, 1:], axis=1)
+        assert len(np.unique(p.V.round(4), axis=0)) >= 16 and r[r > .1].min() > .28

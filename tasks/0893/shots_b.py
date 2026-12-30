@@ -22,7 +22,7 @@ def whole(corner="rear left", L=7.3, lens=30, eye=1.9, away=1.0, up=1.35, **opt)
     d = -5.2 * away if front else L + 6.0 * away
     if "side" in corner:
         d = L * .45
-    return (d, s * (7.4 if "side" not in corner else 12.5) * away, eye), (L * (.36 if front else .52) if "side" not in corner else L * .38, 0, up - .5), lens, {"level": "near", "shape": .62, **opt}
+    return (d, s * (7.4 if "side" not in corner else 12.5) * away, eye), (L * (.36 if front else .52) if "side" not in corner else L * .38, 0, up - .5), lens, {"shape": .62, **opt}
 
 
 def curtain():
@@ -51,7 +51,7 @@ def race():
     for i, own, eye, corner, away in (("shut", {}, 1.8, "rear right", 1.0), ("half", dict(body_open="half"), 1.8, "rear right", 1.2), ("set", dict(body_open="set"), 2.6, "rear right", 1.7), ("front", dict(body_open="set"), 2.2, "front right", 1.9),
                                       ("left", dict(body_open="set"), 2.2, "rear left", 1.25)):
         out["rt_" + i] = ({**c, **own}, *whole(corner, L=9, eye=eye, away=away, up=2.0, colour=RED))
-    out["rt_shop"] = ({**c, "body_open": "set"}, (10.3, -.35, 3.0), (3, .5, 1.9), 20, {"level": "near", "shape": .62, "colour": RED})
+    out["rt_shop"] = ({**c, "body_open": "set"}, (10.3, -.35, 3.0), (3, .5, 1.9), 20, {"shape": .62, "colour": RED})
     return out
 
 
@@ -84,7 +84,7 @@ def room():
 
 
 def others():
-    out, inside = {}, {"level": "near", "shape": .62}
+    out, inside = {}, {"shape": .62}
     P, M, C, F = dict(body="parcel", body_cargo="parcels", body_rear="roller"), dict(body="money"), dict(body="catering", body_cargo="trolleys", body_rear="roller"), dict(body="reefer", body_open="rear")
     out["ot_parcel"] = ({**P, "body_open": "all"}, *whole("front right", L=5, eye=1.8, away=.9, up=1.6, colour=SAND))
     out["ot_parcel_in"] = ({**P, "body_open": "all"}, (8.6, .25, 2.6), (2, 0, 1.9), 20, {**inside, "colour": SAND})
@@ -93,7 +93,7 @@ def others():
     out["ot_catering"] = ({**C, "body_open": "all"}, *whole("front right", L=6, eye=2.0, away=1.25, up=2.6, colour=WHITE))
     out["ot_catering_down"] = ({**C, "body_open": "rear"}, *whole("rear left", L=6, eye=2.0, away=1.0, up=1.8, colour=WHITE))
     out["ot_two_rooms"] = ({**F, "body_rooms": "two"}, (11.5, .4, 2.7), (3, 0, 2.2), 24, {**inside, "colour": WHITE})
-    out["ot_meat"] = ({**F, "body_meat": "yes"}, (11.5, .4, 2.3), (3, 0, 2.6), 24, {**inside, "colour": WHITE})
+    out["ot_meat"] = ({**F, "body_meat": "yes"}, (9.0, .5, 1.9), (3, 0, 2.6), 24, {**inside, "colour": WHITE})
     out["ot_cages"] = (dict(body="box", body_open="rear", body_cargo="cages"), (12.0, .9, 2.6), (4, 0, 2.0), 26, {**inside, "colour": BLUE})
     return out
 
@@ -120,6 +120,7 @@ INNER = {"rooms", "meat", "cargo", "floor", "gates", "kick", "rings", "shelves",
 
 def every():
     """One small picture for every choice of every field, in the state that shows most: (body, field, choice) -> shot."""
+    import bpy                                                               # noqa: F401  (first: the shapes need its mathutils)
     from fresing_render.core.vehicles import truck_frame as F
     out = {}
     for k in KINDS:
@@ -135,6 +136,8 @@ def every():
                     own["swing"] = 100
                 if k == "beverage" and f.id[:3] == "bay" and f.id[3:].isdigit():
                     own.update(bays=6, length=9.0, open="closed")
+                if (k, f.id) == ("catering", "cargo"):
+                    own.update(open="rear", rear="roller")
                 if (k, f.id, x) == ("catering", "height", 2.6):
                     x = own["height"] = 2.5                                  # (2.60 on this truck is over 4.00 m: refused)
                 if x == "left" and f.id in ("side", "hatch") or f.id in ("slide", "slide_out") and k == "mobile_room":
@@ -142,15 +145,31 @@ def every():
                 L = m.length[3]
                 shot = whole(corner, L=L, eye=3.2 if "roof" in f.id else 1.9, away=1.25 if k in ("stage", "race_team", "car_box", "catering") else 1.0, up=2.4 if k == "catering" else 1.7, colour=BLUE)
                 if f.id in INNER and k in ("reefer", "box", "parcel", "livestock", "horse_box", "beverage", "catering"):
-                    shot = (L + 4.6, .5, 2.6), (L * .45, 0, 1.9), 24, {"level": "near", "shape": .62, "colour": BLUE}
+                    shot = (L + 4.6, .5, 2.6), (L * .45, 0, 1.9), 24, {"shape": .62, "colour": BLUE}
+                if (k, f.id) == ("reefer", "meat"):
+                    shot = (L + 2.2, .5, 2.0), (L * .45, 0, 2.6), 24, shot[3]
                 out[f"o_{k}__{f.id}__{x:g}" if f.sort != "one" else f"o_{k}__{f.id}__{x}"] = (dict(body=k, **{"body_" + n: q for n, q in own.items()}), *shot)
+    return out
+
+
+def within():
+    """Seen from inside, the lamps on: (what stands at the rear wall is behind the camera)."""
+    out, opt = {}, {"shape": .62, "colour": WHITE, "brighter": 1.5}
+    dim = {**opt, "brighter": 5.0}
+    for i in ("office", "clinic", "library"):
+        out["in_" + i] = (dict(body="mobile_room", body_open="set", body_use=i, body_slide="yes", body_length=7.6), (7.35, -.35, 2.05), (2.0, .25, 1.10), 17, dim)
+    out["in_food"] = (dict(body="food_truck", body_open="all", body_length=4.8), (4.55, -.1, 2.0), (1.2, .25, 1.0), 16, opt)
+    out["in_horse"] = (dict(body="horse_box", body_open="all", body_length=7.0), (9.4, -.5, 2.3), (4.0, .1, 1.1), 26, opt)
+    out["in_race"] = (dict(body="race_team", body_open="set", body_length=9.0), (8.4, .4, 2.1), (4.0, -.3, 1.1), 17, opt)
+    out["in_money"] = (dict(body="money", body_open="all", body_length=4.8), (4.55, .0, 1.75), (1.5, 0, 1.0), 16, {**dim, "brighter": 6.0})
+    out["in_tyres"] = (dict(body="race_team", body_open="set", body_length=9.0), (8.0, .5, 1.6), (5.5, -.9, .6), 26, opt)
     return out
 
 
 def shots() -> dict:
     if "every" in sys.argv:
         return every()
-    return {**curtain(), **cars(), **race(), **horses(), **food(), **stage(), **room(), **others(), **bottles()}
+    return {**curtain(), **cars(), **race(), **horses(), **food(), **stage(), **room(), **others(), **bottles(), **within()}
 
 
 def main():
