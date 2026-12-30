@@ -530,7 +530,7 @@ def test_every_part_goes_to_work_and_back(scene):
 
 def test_folding_hatch_covers_do_not_open_through_the_booms_that_lie_over_them(scene):
     from fresing_render.blender import boats as BB
-    it = ship("bulk_carrier")
+    it = ship("heavy_lift")
     BB.change(scene, it.top, deck_cover="lift")
     W.hatches_open(scene, it)
     got = X.built(bpy.context)
