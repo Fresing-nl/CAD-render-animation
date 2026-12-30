@@ -3046,7 +3046,7 @@ class FRQueueJob(QueueRow, bpy.types.PropertyGroup):
     # task 0513 (V2): the piece of the film this job renders, in frames of the animation (0 = the whole film)
     piece_first: IntProperty(default=0, min=0)
     piece_last: IntProperty(default=0, min=0)
-    # PC jobs have a path or an unsaved identifier in memory. A project-only row has no path.
+    # PC jobs keep their project in memory. A project-only row reads it from the open file.
     project: StringProperty()
 
 

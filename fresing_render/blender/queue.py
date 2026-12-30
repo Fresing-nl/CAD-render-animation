@@ -95,7 +95,10 @@ class QueueRow:
             row = _ROWS.get(self.get("_queue_slot"))
             if row is not None:
                 return getattr(row, key)
-        return super().__getattribute__(key)
+        value = super().__getattribute__(key)
+        if key == "project" and not value and not pc_mode():
+            return project_ident()      # a project-only row follows its file through Save As and moves
+        return value
 
     def __setattr__(self, key, value):
         if key in type(self).__annotations__:
@@ -175,10 +178,13 @@ def _discard_foreign(scene):
     jobs = scene.fresing.queue
     for i in reversed(range(len(jobs))):
         job = jobs[i]
-        if job.get("_queue_slot") or (job.project and not qs.same_project(job.project, project_ident())):
+        if job.get("_queue_slot"):
             jobs.remove(i)
-        elif job.project:
-            job.project = ""                    # an own row also belongs to this file after Save As
+        elif job.is_property_set("project"):
+            if job.project and not qs.same_project(job.project, project_ident()):
+                jobs.remove(i)
+            else:
+                job.property_unset("project")
 
 
 def loaded():

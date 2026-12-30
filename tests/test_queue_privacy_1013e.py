@@ -131,12 +131,20 @@ def test_project_only_survives_first_save_copy_and_move(tmp_path, store):
     queue.use_store("", pc=False)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     job = queue.add_job(bpy.context.scene, "STILL", shot="OwnView134").job_id
+    assert bpy.context.scene.fresing.queue[0].project == queue.project_ident()
     bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "one.blend"))
+    # Older files could also have explicit project paths and another project's jobs.
+    jobs = bpy.context.scene.fresing.queue
+    jobs[0].project = bpy.data.filepath
+    foreign = jobs.add()
+    foreign.project = str(tmp_path / "Foreign392.blend")
+    foreign.shot = "ForeignView711"
     copy = tmp_path / "copy.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(copy), copy=True)
     moved = copy.rename(tmp_path / "moved.blend")
     bpy.ops.wm.open_mainfile(filepath=str(moved))
     assert [(j.shot, j.job_id) for j in bpy.context.scene.fresing.queue] == [("OwnView134", job)]
+    assert bpy.context.scene.fresing.queue[0].project == str(moved)
     assert not qs.read(store)["jobs"]
 
 
