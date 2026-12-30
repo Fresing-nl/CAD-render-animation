@@ -117,7 +117,7 @@ def body(v) -> Model:
     level, f = v.level, Fit(v)
     rest = group("weight+rest", level)
     ps = named(group("chassis", level), but=("LEG BRACKET",)) + named(group("engine", level), but=OF_DRIVE) + named(group("wheels", level), "FENDER") + named(group("shell", level), *OF_FRAME)
-    ps += [p for p in named(rest, but=("LETTERS", *OF_DRIVE)) if not _on_roof(p)] + named(group("boom", level), "RAM FOOT", "PIN", "HOSE BLOCK", "GREASE")
+    ps += [p for p in named(rest, but=("LETTERS", *OF_DRIVE)) if not _on_roof(p)] + named(group("boom", level), "RAM FOOT", "PIN", "FITTING BLOCK", "GREASE")
     out = f.model(thin(ps, level, "body"), [q for q in rest.lamps if q.kind != "work" and "beacon" not in q.name])
     x = lambda q: f.one((q, 0, 0))[0]                                                            # noqa: E731
     w = f.one((0, 1.0, 0))[1]
@@ -449,7 +449,7 @@ def pads(T, S, k) -> list:
     return out + [T.rbox("WEAR PAD", "plate_white", (.030, max(b - a, .003), .160), (s1 - .008, q * (a + b) / 2, low), 0, 0) for q in (1, -1)]
 
 
-OUTER_NOT = ("BOOM COLLAR", "WEAR PAD", "BOLT", "EXTEND RAM", "LETTERS", "CHAIN", "WHEEL", "HOSE MANIFOLD", "HOSE BRACKET", "SUPPLY HOSE", "FERRULE")
+OUTER_NOT = ("BOOM COLLAR", "WEAR PAD", "BOLT", "EXTEND RAM", "LETTERS", "CHAIN", "WHEEL", "MANIFOLD", "MANIFOLD BRACKET", "SUPPLY HOSE", "FERRULE")
 
 
 def outer(v) -> Model:

@@ -47,7 +47,7 @@ def test_chains_and_hoses_have_room_between_the_boxes(i, out):
     q = lay(i)
     most = next(m.hi for m in q.rig.moves if m.id == "extend")
     P = boom(lay(i, to_extend=most * out))
-    boxes = [p for p in P if p[0] in ("BOOM", "BOOM COLLAR", "WEAR PAD", "RAM YOKE", "HOSE PLATE", "HEEL SHOE", "HOSE MANIFOLD", "BOOM PIN TUBE", "HEEL STOP", "CHAIN STUD BLOCK")]
+    boxes = [p for p in P if p[0] in ("BOOM", "BOOM COLLAR", "WEAR PAD", "RAM YOKE", "FITTING PLATE", "HEEL SHOE", "MANIFOLD", "BOOM PIN TUBE", "HEEL STOP", "CHAIN STUD BLOCK")]
     moving = [p for p in P if p[0] in ("CHAIN", "HOSE", "CHAIN WHEEL", "CHAIN CLEVIS", "CHAIN BRIDGE", "WHEEL SHAFT", "WHEEL CHEEK", "SUPPLY HOSE", "CHAIN STUD", "CHAIN NUT", "PIPE")]
     bad = []
     for name, node, a in moving:
@@ -56,7 +56,7 @@ def test_chains_and_hoses_have_room_between_the_boxes(i, out):
             if a is b or (on == node and other != "BOOM PIN TUBE") or {name, other} == {"CHAIN", "CHAIN WHEEL"}:
                 continue
             c = a ^ b
-            if c.volume() > 1e-7 and not ({name, other} <= {"CHAIN", "CHAIN CLEVIS", "CHAIN STUD", "HOSE", "HOSE PLATE"} and c.volume() < 2e-5):
+            if c.volume() > 1e-7 and not ({name, other} <= {"CHAIN", "CHAIN CLEVIS", "CHAIN STUD", "HOSE", "FITTING PLATE"} and c.volume() < 2e-5):
                 bad.append((name, node, other, on, round(c.volume() * 1e6, 2)))
     assert bad == [], "\n" + "\n".join(map(str, bad))
 

@@ -168,7 +168,7 @@ def fold(v) -> Model:
     out.append(kit.bar("HOSE LINER", "zinc", Q - n * (r + .0015), [(-.001, -.026), (.001, -.026), (.001, .026), (-.001, .026)], n))
     for a, b in ((P[0], P[1]), (P[-1], P[-2])):                                                       # the double clamps at both ends
         d = (b - a) / np.linalg.norm(b - a)
-        out.append(kit.rbox("HOSE CLAMP", "black", (.022, .052, .024), a + d * .030, 0, 0))
+        out.append(kit.rbox("FITTING CLAMP", "black", (.022, .052, .024), a + d * .030, 0, 0))
         out += [kit.tube("HOSE END", "zinc", [a + [0, y, 0] - d * .004, a + [0, y, 0] + d * .016], r * 1.35, 6) for y in (-.0145, 0, .0145)]
     return Model(out)
 
@@ -247,7 +247,7 @@ def clamps(T, S, axis, k) -> list:
     y0, y1 = min(ys) - .026, max(ys) + .026
     edge = axis + S[k][2] - S[k][1] + WALL if low else roof(S, k, axis, True)
     q0 = (-.0145, 0, .0145)
-    ps = [T.rbox("HOSE PLATE", "zinc", (.006, y1 - y0, abs(z - edge) + .014), (x - .004, (y0 + y1) / 2, (z + edge + (.014 if low else -.014)) / 2), 0, 0)]
+    ps = [T.rbox("FITTING PLATE", "zinc", (.006, y1 - y0, abs(z - edge) + .014), (x - .004, (y0 + y1) / 2, (z + edge + (.014 if low else -.014)) / 2), 0, 0)]
     if k < n - 1:                                                                                    # over to the next lane
         return ps + [T.tube("HOSE", "hose", [(x - .008, ys[0] + q, z), (x - .026 - .012 * i, ys[0] + q, z), (x - .026 - .012 * i, ys[1] + q, z), (x - .008, ys[1] + q, z)], .0055, 5) for i, q in enumerate(q0)]
     e, f = axis + S[k][2] + S[k][1] - WALL - .012, z - (.018 if low else 0)                           # and on: up between two lanes, then under the last one's roof to the couplings on the head
@@ -280,7 +280,7 @@ def behind(T, S, axis) -> list:
     if T.light():
         return []
     y, z = lane(0), axis + .055
-    ps = [T.rbox("HOSE MANIFOLD", "zinc", (.060, .200, .100), (.012, 0, z), .003, 1), T.rbox("HOSE BRACKET", "blackpaint", (.050, 2 * (S[0][0] - WALL), .010), (.012, 0, z - .055), 0, 0)]
+    ps = [T.rbox("MANIFOLD", "zinc", (.060, .200, .100), (.012, 0, z), .003, 1), T.rbox("MANIFOLD BRACKET", "blackpaint", (.050, 2 * (S[0][0] - WALL), .010), (.012, 0, z - .055), 0, 0)]
     if T.close():
         ps += [T.tube("FERRULE", "zinc", [(.040, y + q, axis + HIGH), (.112, y + q, axis + HIGH)], .0085, 6) for q in (-.0145, 0, .0145)]
         ps += [q for u in (-.080, -.030) for q in T.bolt((-.018, u, z - .030), (-1, 0, 0), .010)]

@@ -855,13 +855,13 @@ def boom(m, pose):
     m.parts += both([side("RAM FOOT", "body", cut([(a0[0] - .10, a0[1] - .12), (a0[0] + .12, a0[1] - .12), (a0[0] + .08, a0[1] + .08), (a0[0] - .08, a0[1] + .08)], .05), .085, .235, .01)])
     # hoses over the tower into the boom: loops that give when it lifts
     if not light():
-        ps = [rbox("HOSE BLOCK", "zinc", (.185, .040, .046), (.35, w + .038, .046), .004, 1, N), rbox("HOSE BLOCK", "blackpaint", (.215, .012, .070), (.35, w + .024, .046), .003, 1, N)]
+        ps = [rbox("FITTING BLOCK", "zinc", (.185, .040, .046), (.35, w + .038, .046), .004, 1, N), rbox("FITTING BLOCK", "blackpaint", (.215, .012, .070), (.35, w + .024, .046), .003, 1, N)]
         m.parts += placed(on_boom(ps, N), pose)
         for k in range(3):
             q = placed(on_boom([rbox("X", "zinc", (.002, .002, .002), (.29 + .06 * k, w + .062, .046), 0, 0, N), rbox("X", "zinc", (.002, .002, .002), (.29 + .06 * k, w + .092, .046), 0, 0, N)], N), pose)
             end, on_ = q[0].V.mean(0), q[1].V.mean(0)
             m.parts += hose(_loop(np.array([-2.90 - .062 * k, .300 + .022 * k, 1.545]), np.array([.35, 0, 1.0]), end, on_ - end, 1.28), .0125, "hoses", spline=1)
-        m.parts += few([rbox("HOSE BLOCK", "blackpaint", (.20, .090, .020), (-2.962, .322, 1.538), .004, 1)])
+        m.parts += few([rbox("FITTING BLOCK", "blackpaint", (.20, .090, .020), (-2.962, .322, 1.538), .004, 1)])
         # the lifting ram's: one at its foot, one along a pipe from its far end
         a, b, u = (a0[0], 0, a0[1]), tuple(bw), unit(bw[0] - a0[0], 0, bw[2] - a0[1])
         p, q = (port(a, b, .076, 1.38, f, (0, 1, 0)) for f in (.10, .90))
