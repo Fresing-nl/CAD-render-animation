@@ -95,3 +95,42 @@ def test_reference_and_register():
     p = life.garden(PLOT, amount=0, frontage=PLOT[:2], buildings=[dict(id="g", kind="garage", outline=ring)])
     assert [t["outline"] for t in p["things"]] == [ring]
     assert any(z["kind"] == "drive" for z in p["zones"])
+
+
+def test_real_shed_takes_priority_over_guessed_gate():
+    shed = [(4, 16), (7, 16), (7, 18), (4, 18)]
+    p = life.garden(PLOT, buildings=[dict(id="s", kind="shed", outline=shed)])
+    assert any(t["id"] == "map/s" for t in p["things"])
+    assert not p["notes"]
+    for z in p["zones"]:
+        if z["kind"] in ("gate", "path"):
+            assert (life.Region(z["rings"]) ^ life._region(shed)).is_empty()
+
+
+def test_no_jump_through_a_thin_obstruction():
+    p = life.garden(PLOT, blocked=[[(0, .1), (12, .1), (12, .15), (0, .15)]])
+    assert not any(z["kind"] == "path" for z in p["zones"])
+    assert any("No clear path" in s for s in p["notes"])
+
+
+def test_moved_activity_keeps_clearance_and_companions():
+    p = life.garden(PLOT, way="small children", number=12, amount=1.5)
+    swing = next(t for t in p["things"] if t["kind"] == "swing")
+    table = next(t for t in p["things"] if t["kind"] == "table")
+    edits = {swing["id"]: dict(swing, place=(3, 9)), "table": dict(table, turn=5)}
+    after = life.garden(PLOT, way="small children", number=12, amount=1.5, edits=edits)
+    assert any(t["kind"] == "chair" for t in after["things"])
+    assert any(t["kind"] == "worn" for t in after["zones"])
+    for t in after["things"]:
+        if t["kind"] != "swing":
+            assert (life._region(t["outline"]) ^ life._box((3, 9), 0, 2.5, 5.7)).is_empty()
+
+
+def test_garage_faces_drive_and_trampoline_has_room_for_ball():
+    ring = [(1, 6), (4, 6), (4, 12), (1, 12)]
+    p = life.garden(PLOT, frontage=PLOT[:2], buildings=[dict(id="g", kind="garage", outline=ring)])
+    garage = p["things"][0]
+    assert garage["turn"] % 360 == 0 and garage["size"][:2] == (3, 6)
+    big = [(0, 0), (24, 0), (24, 20), (0, 20)]
+    assert any({"trampoline", "ball"} <= {t["kind"] for t in life.garden(big, way="teenagers", number=i)["things"]}
+               for i in range(30))
