@@ -79,3 +79,38 @@ It takes what a maker hands out before it is joined to one mesh (parts with name
 **Travel and tests.** The AT-40 sweep covered 406 states including all two-control grids. With Luff 61.5° and Hoist 19,359.6 mm the falls pass through the carrier deck and a front outrigger beam. The grid includes hook positions below ground, so check the operating envelope before treating a travel hit as a build fault. Also checked the telehandler at 40° and 2 m out. The five-list precision figures cover the reference poses. The final focused suite passed 17 tests. A wider run during development passed 51 tests including the then-current 12, `test_flex_kinds.py`, `test_lifting_reeve.py` and `test_lifting_rope_way.py`, with Blender deprecation warnings. Local CI precheck passed with the release lookup unavailable. One `[full run]` push at [1f2579e9b](https://github.com/Fresing-nl/CAD-render-animation/commit/1f2579e9bd2739075317a7ddf633ba12b6e123c3). The cloud permits Git over HTTPS only for this repository and blocks GitHub API calls. The Actions verdict remains unverified.
 
 **Open points.** The solid filters favour precision and can miss unrecognised names, small penetrations or already joined parts. Steering from axle flags is approximate. Full groove, order, fall and tangent checks require the reeving data available on the lifting model. Unlabelled ship and vehicle lines get geometric checks only. The D/d figures use the project's M5 rule and the angle limits are drawing checks. At 160 m the detached platform maker itself failed in `boats/ship_parts/semi_dress.py` line 154 with a reversed range for the roof fittings. Used the 201.6 m model for proof and left the maker untouched.
+
+### 1023f · Wheels and rails · 30 Dec 2026
+
+Built on `task/1023f-wheels-and-rail-mended` from main `224de922d` with 1023a `ccce9b7a8`. Only [the findings](https://github.com/Fresing-nl/CAD-render-animation/blob/c12c49e574/tasks/1023/FOUND-f.md) went to main, with `[skip ci]`. No queue entry. The brief specified GPT-6.3 Astra · Medium. The session identifies itself as Codex on GPT-6 and does not expose its picker label or effort. Medium suited the local fixes. No subagents.
+
+**First check.** All four original telehandlers added to a Blender 5.2.3 scene with `blender.vehicles.add(..., lights=False)` on Linux. That path bakes Near and Light. The separate Close-up maker stopped at the empty tyre join on all four. It now draws the specified 18 or 20 lugs per side. The newly reachable nose and head cylinder overlap is in the findings. The rig substitutions in 1023b are different drawings.
+
+**Recheck.** Same 1023a detailed check, no allowances, using the [1023b recipe](1023/FOUND-all.md). Each cell gives visible/all flags before → after. A single number means unchanged. Zero means no flags. The held column uses the three seeds in order with the chosen design's usual body.
+
+| Kind | Default | 10231 | 10232 | 10233 | Held |
+| --- | --- | --- | --- | --- | --- |
+| [telehandler](1023/f/telehandler0.jpg) | stop → 3/5 | stop → 3/5 | stop → 4/5 | stop → 3/5 | |
+| [rope_crawler](1023/f/rope_crawler0.jpg) | 2/2 → 0 | 2/2 → 0 | 2/2 → 0 | 2/2 → 0 | |
+| [forklift](1023/f/forklift0.jpg) | 1/2 → 0 | 0 | 0 | 0 | |
+| [wheel_loader](1023/f/wheel_loader1.jpg) | 0 | 2/2 → 0 | 0 | 0 | |
+| [spmt](1023/f/spmt2.jpg) | 0 | 0 | 6/12 → 0 | 6/12 → 0 | |
+| [van](1023/f/van0.jpg) | 2/3 → 0 | 2/3 → 0 | 0 | 0 | |
+| [truck](1023/f/truck1.jpg) | 44/48 | 9/16 → 9/14 | 6/10 | 8/15 → 7/12 | |
+| [bus](1023/f/bus1.jpg) | 0/1 | 2/2 → 0 | 0 | 0 | |
+| [semi_tank](1023/f/semi_tank4.jpg) | 0 | 0 | 0 | 0 | 2/2 → 0 · 2/2 → 0 · 0 |
+| [rail_wagon](1023/f/rail_wagon0.jpg) | 14/14 → 6/6 | 8/8 → 0 | 7/9 → 2/4 | 2/2 → 0 | 12/12 → 4/4 · 4/4 → 0 · 2/2 → 0 |
+| [rail_loco](1023/f/rail_loco3.jpg) | 0 | 2/2 | 0 | 4/4 → 2/2 | |
+| [rail_coach](1023/f/rail_coach0.jpg) | 4/4 → 0 | 12/14 → 0 | 0/2 | 0/1 | |
+
+**Pictures and motion.** The links show the relevant maker meshes in isolation, perspective from 3 m, orange for the part to follow. The first tyre view records the stop. Verified both pendant ends on the tapered boom's pin clear of the wheel at 49 boom angles, 30–78°. Both hoses meet the grab feed block at 76 opening angles, 0–75°, varying lift, tip and steering with the opening. The fender ends behind the sliding fork bars. Both van tyres clear the floor mesh at every degree from −30° to +30°. The handbrake equaliser clamps to the rear axle. The dual-wheel dampers hang inside the rail, the sensor lead runs forward of the beam and the intake ends in a filter on the rail. The transporter manifold sits on the deck rib clear of the turn motor. The roof pipe meets all five bottle valves. The silo air line goes from the front saddle fitting to the powder discharge. Wagon levers carry the rods, the web supports the plates and a draw pocket joins the fixed bar to the end beam. The automatic coupler pipes reach the bearing. The coach spring seats carry the roll links and the pipes turn up into the floor. No changes to limits, nominal dimensions, masses, control names or saved fields.
+
+**Other drawings.** Compared the relevant branches before editing. 0891d `9aed1755` and 0891c `1f1c75eb` draw newer machines and leave the legacy calls. 0891f `13c3ee62` retains the grab feeds. 0905c2 `746b0b36` retains the goods brake rods and container plates. 0884f `9f8e4500` retains the open silo line. The following replacements stay with their tasks. The counts above use this branch, without importing those replacements.
+
+- 0888e `a9772b41` replaces the rest with a panel between floor poles. 0905c1 `c1b78ae3` has the upper lamp housing and foot in `trains/walk.py`. 0905c2 replaces the plain tank ladder with a platform and ladder or a side climb in `trains/body_tank.py`.
+- 0884d `1f93caef` and 0884i `ab1aeddb` supply the flap rail and guard arms, including the small wheels. 0884g `851dc1fd` and 0884h `876bbe79` still use the common flap. The original scan still flags flaps on semi_flat, semi_container, semi_tipper, semi_low, trailer_drawbar, trailer_car and trailer_link pending those branches. Recheck the combined drawings after landing.
+- Truck lines remain with 1019a. The wagon loop, tank saddle and bridge beam, coach door probes and unrelated warnings remain for separate checks. No change to crane reeving, the knuckle ram or the checker. The pose samples do not certify every possible combination.
+
+**Tests.** Linux, Blender 5.2.3 Python. Reproduced the four join errors and the original contact failures before the edits. All 18 new cases passed across `test_wheels_rail_fits.py`, `test_van_wheel_fit.py` and `test_rail_fits.py`. Repeated the three affected cases after the final filter bracket and spring cap adjustments. Both app insertion checks passed for all four draws. The wider run started during development and passed 366 tests covering truck chassis, machine tools, SPMT, train and coach drawings, bus drawings and the checker. A focused selection including the trailer body limits passed 62 tests and the legacy machine selection passed 13. These runs overlap. The guide built and the local CI precheck passed.
+
+**For the lead.** One [full run requested at 33098d38b5](https://github.com/Fresing-nl/CAD-render-animation/commit/33098d38b5921e8a05f9f3eb056a252fe89179db). Git over HTTPS works here. The Cloud repository setting blocks the GitHub API (HTTP 403), so the Actions verdict and Windows results remain unverified. Please check that run before queueing.
