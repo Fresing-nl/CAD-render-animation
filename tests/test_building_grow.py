@@ -59,3 +59,39 @@ def test_too_little_space_and_edited_opening():
     assert "rear_extension" not in by_name(H.change(edited, "rear_extension", {}))
     with pytest.raises(B.BuildingError):
         H.change(b, "rear_extension", {"d": float("nan")})
+
+
+def example(key):
+    r = H.rules()[key]
+    kind = "office" if key in ("lift_housing", "air_handler") else "detached"
+    style = "nl_thirties" if key in ("closed_porch", "stair_tower", "garage", "carport") else "gb_thirties"
+    for n in range(10, 30):
+        b = G.make(kind, n, style, fixed={"roof": "flat" if r.mount in ("flat", "edge") else "gable",
+                                         "plan": "rect", "w": 12, "d": 12, "pitch": 45})
+        grown = H.grow(b, country="DE", fixed={key: {}}, forbid=set(H.rules())-{key})
+        if key in by_name(grown):
+            return grown
+    pytest.fail(f"{key} was never drawn")
+
+
+@pytest.mark.parametrize("key", list(H.rules()))
+def test_each_rule_has_a_buildable_example(key):
+    b = example(key)
+    assert not C.check(b) and not H.check(saved(b))
+    i = by_name(b)[key]
+    assert S.area(i["outline"]) > 0 and i["z1"] > i["z0"]
+    if i["family"] == "roofs" or i["part"]:
+        assert i["detail"]["fall"] > 0 and len(i["detail"]["outlet"]) == 2
+    if i["part"]:
+        assert B.part(b, i["part"]).roof.low == 0
+    if key == "dormer_row":
+        assert len(i["detail"]["dormers"]) == 3
+    assert key not in by_name(H.change(saved(b), key, None))
+
+
+def test_roof_plant_and_site_check():
+    for key in ("air_handler", "lift_housing", "roof_walk"):
+        assert key not in by_name(H.change(house(), key, {}))
+    b = example("rear_lift")
+    b.more["growth"]["items"][0]["detail"]["fall"] = -.02
+    assert any(f.code == "growth" for f in H.check(b))
