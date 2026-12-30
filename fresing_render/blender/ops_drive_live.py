@@ -278,6 +278,16 @@ class FRESING_OT_drive_live(bpy.types.Operator):
             from .ops_panels import undo_step
             undo_step("Stop animation")
             self.report({"INFO"}, "The built animation was taken off. Build & play builds it again")
+        kind = self.kind if item is None else DR.read(item).kind
+        if kind in DR.BEFORE:                                     # task 0843b: the model becomes a vessel, a step of its own
+            try:
+                made = DR.BEFORE[kind](scene, ob, self.preset)
+            except (ValueError, RuntimeError) as exc:
+                self.report({"WARNING"}, str(exc))
+                return {"CANCELLED"}
+            if made:
+                from .ops_panels import undo_step
+                undo_step("Make it a vessel")
         try:
             live = L.Live(scene, ob, DR.get(scene, name), self.kind if item is None else "", self.preset if item is None else "", again)
         except (ValueError, RuntimeError) as exc:
@@ -288,7 +298,7 @@ class FRESING_OT_drive_live(bpy.types.Operator):
     def _ask(self, context):
         def draw(menu, _ctx):
             menu.layout.operator_context = "INVOKE_DEFAULT"
-            for kind, preset, title in L.kinds():
+            for kind, preset, title in L.kinds(context.scene):
                 op = menu.layout.operator("fresing.drive_live", text=title)
                 op.kind, op.preset = kind, preset
         if len(drive_models.kinds()) < 2:

@@ -214,6 +214,12 @@ fn(id="motion.drive_live_wheels", order=2329.5, task_ws=('animator', 'builder', 
    panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive it yourself…", guide="drive-live-wheels",
    tour=("vehicle_drive_live",), pccheck=("motion.drive_live_wheels",), since="0.2.691",
    manual_estimate=("use", 600, "drive a box, build, look whether the wheels fit, and drive again"))
+# task 0843b
+fn(id="motion.drive_ship", order=2329.55, task_ws=('animator', 'builder', 'video'), short="Drive a ship", headline=True,
+   title="Drive a ship: along a line or with the arrow keys; her propellers, the white water and her wake follow", family="motion",
+   panel="FRESING_PT_drive", button="fresing.drive_kind", text="Drives as", guide="drive-ship",
+   tour=("drive_ship", "drive_ship_live"), pccheck=("scene.drive_ship",), since="next",
+   manual_estimate=("use", 5400, "key her way, how she slides through a bend, every propeller and the wake by hand"))
 fn(id="motion.drive_takes", order=2329.6, task_ws=('animator', 'builder', 'video'), short="Drive takes",
    title="Takes of a drive: keep several, pick one, drive a stretch again from any place on the line", family="motion",
    panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive again from this dot…", guide="drive-takes", tour=("drive_live",),
