@@ -97,6 +97,13 @@ high water of 2011, and where they stand) holds numbers from D. Dillingh, *Kenme
 Deltares for Rijkswaterstaat, 2013, published at https://open.rijkswaterstaat.nl (read there on 23 Dec 2026). No text or
 picture of it is used. Heights of land and sea bed are not shipped.
 
+**The Netherlands' border on land** (task 0863f): `fresing_render/data/nl_border.json` is the outline of the country from
+**Kadaster / PDOK, Bestuurlijke Gebieden** (`Landgebied`), licensed under **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/;
+read on 30 Dec 2026 at https://data.overheid.nl and in the service `service.pdok.nl/kadaster/bestuurlijkegebieden`). **Changed by
+Fresing:** only the border on land and the parts of Baarle, simplified to 60 m. It only tells the app on which side a place
+lies. Nothing of the heights, the photo from above or the roofs of a real place is shipped: they come from their makers'
+servers when the user asks for a place, with their credit.
+
 **Sizes of flanges and pipe fittings** (task 0859e): numbers in `fresing_render/core/parts/pipes.py` and `fittings.py` come from the tables of
 **Huabo Pipe Industry Co., Ltd.** (https://hbpipe.com/flcad/), © 2026, licensed under **CC BY 4.0**
 (https://creativecommons.org/licenses/by/4.0/) – https://github.com/xhwang070-lang/stainless-flange-fitting-standards-cad, commit

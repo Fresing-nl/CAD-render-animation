@@ -579,7 +579,7 @@ class FRESING_OT_place_choose(_Op, bpy.types.Operator):
 
 
 class FRESING_OT_place_get(_Op, bpy.types.Operator):
-    """Gets the map, the heights and the land cover of this square from the servers in the list. Only what is missing is asked for; the files are kept beside your project"""
+    """Gets the map, the heights and the land cover of this square, in the Netherlands also its roofs and the photo from above when it is ticked, from the servers in the list. Only what is missing is asked for; the files are kept beside your project"""
     bl_idname = "fresing.place_get"
     bl_label = "Get the map"
     agree: BoolProperty(options={"HIDDEN", "SKIP_SAVE"}, description="The list was agreed to")

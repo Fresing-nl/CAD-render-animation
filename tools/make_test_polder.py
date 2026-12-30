@@ -7,7 +7,7 @@ heights' service says of it (nan under buildings and on water), ``colour`` = the
 ``buildings`` = every house with its true roof. ``dtm(name, bbox, w, h)`` and ``photo(name, bbox, w, h)`` are the two services'
 answers (GeoTIFF, JPEG) for a box in the Dutch grid, ``square(name)`` = the place to ask for.
 
-    ~/venv/bin/python tools/make_test_polder.py            # writes the fetched places to dist/polder/<name>_place (0863f's pictures)
+    ~/venv/bin/python tools/make_test_polder.py            # both places as fetched: dist/polder/<name>_place, _before
 """
 
 from __future__ import annotations
@@ -469,3 +469,49 @@ def boxes_of(query: str) -> tuple:
     import urllib.parse as up
     q = {k.lower(): v[0] for k, v in up.parse_qs(query).items()}
     return tuple(float(v) for v in q["bbox"].split(",")), int(q["width"]), int(q["height"])
+
+
+def surface(name: str, lat, lon):
+    """What the world's 30 m heights say there: the ground with its houses, blurred – and the sea level it is counted from."""
+    from fresing_render.core import geo
+    x, y = geo.Local(*AT[name]).xy(np.asarray(lat, float), np.asarray(lon, float))
+    x, y = np.broadcast_arrays(x, y)
+    z = np.zeros(x.shape)
+    for dx in (-12.0, 0.0, 12.0):
+        for dy in (-12.0, 0.0, 12.0):
+            z += truth(name, x + dx, y + dy) / 9.0
+            for b in buildings(name):
+                z += _inside((x + dx).ravel(), (y + dy).ravel(), b.ring).reshape(x.shape) * 6.0 / 9.0
+    return z
+
+
+def write(out: str) -> None:
+    """Both places fetched from an invented server on this PC: ``<out>/<name>_place``, and ``<name>_before`` = as a place
+    was made without the Netherlands' own sources."""
+    import os
+    os.makedirs(out, exist_ok=True)
+    os.environ["FRESING_PLACE_FILE"] = str(Path(out).resolve() / "yes.json")
+    sys.path.insert(0, str(ROOT / "tests"))
+    import bpy
+    import place_server
+    from fresing_render.blender import place_fetch as F
+    from fresing_render.core import place_store as P
+    bpy.context.preferences.system.use_online_access = True
+    for name in AT:
+        srv = place_server.Server()
+        sq = srv.polder(name, SIDE[name])
+        for key, size, fn, kind in (("heights", 1, lambda la, lo: surface(name, la, lo), "f4"),
+                                    ("cover", 3, lambda la, lo: 30 + 0 * (la + lo), "u1")):
+            for _, path, (a, b) in P.files_of(sq, key):
+                srv.files[f"/{key}/{path}"] = place_server.tile(a, b, size, fn, kind, at=(sq.lat, sq.lon))
+        F.policy = lambda srv=srv: srv.policy("on")
+        for end, want in (("before", P.KEYS), ("place", P.wants(sq, F.policy(), True))):
+            folder = str(Path(out).resolve() / f"{name.split()[0]}_{end}")
+            j = F.Job(bpy.context.scene, sq, want, folder, F.policy(), "", True, True)
+            j._thread.start()
+            print(name, end, j.wait(120), j.error, j.note, j.kept and [s["key"] for s in j.kept.sources])
+        srv.close()
+
+
+if __name__ == "__main__":
+    write(sys.argv[1] if len(sys.argv) > 1 else str(ROOT / "dist" / "polder"))

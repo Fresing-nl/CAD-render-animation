@@ -33,6 +33,30 @@ water stands: **Low**, **Mean** or **High** of the nearest tide gauge, or a leve
 today's water. Press **Make it again** after a change. Land that lies lower than the sea (a polder) is lifted to just over the
 water; the page says how much.
 
+<a id="real-place-netherlands"></a>
+#### In the Netherlands: true ground, true roofs, a photo from above
+
+A square that lies in the Netherlands altogether gets more by itself. The list in box 2 names each source, and because these
+servers are new the app asks for your yes once more.
+
+- **The ground** comes from heights measured every half metre: a dyke has its crest, a ditch its depth, a farm its mound. The measuring
+  leaves holes under buildings and on water; the app fills them in from the ground round them and says how much that is.
+- **The roofs** are fitted to each building's own measured roof: flat, two slopes, hipped or one slope, as high as it is. An L-shaped or
+  stepped building becomes two or more buildings side by side. All of them can be changed on the **Workshop** tab like any other. Under **What is not there,
+  and what is a guess** you read how many it is: "812 of 1,150 roofs from data". The rest keep the app's guess. A roof steeper than 45° is
+  drawn at 45°: its eaves a little higher and its ridge a little lower than the real ones.
+- **Photo from above on the ground** (box 4, off from the start): the ground wears a photo from the summer of 2025 when
+  the camera is high up. Tick it, then press **Get what is missing** once.
+
+**From what height the photo looks good:** below 60 m above the ground you see nothing of it, from 120 m on all of it. In a photo from above the
+houses, the cars and their shadows lie flat on the ground, so close by the app's own grounds are better. Streets, houses, water and
+plants are always the app's own. Untick it and the ground is as it was, without making the place again. A 3D page always shows the app's
+own grounds.
+
+On the border with Belgium or Germany nothing of this is asked for: the whole square is made the way it is made anywhere else.
+
+<img src="img/real_place_nl.png" alt="An invented village behind a dyke from above: at the left with the app's own grounds, at the right with the photo on the ground">
+
 **What is not there, and what is a guess** at the bottom names it: bridges and tunnels are left open for now, some things the map
 has are not made, and which building heights are guesses because the map does not say them. Houses have walls and a roof but no
 windows or doors: add them on the **Workshop** tab where the camera comes close. The ground ends at the edge of the

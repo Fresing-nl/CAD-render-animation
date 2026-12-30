@@ -473,5 +473,7 @@
  ["the paint looks pale in the picture", ["true-colours"]],
  ["get the old colours back", ["true-colours"]],
  ["make my own village from a map link", ["real-place"]],
- ["small line about openstreetmap in my picture", ["real-place-credits", "real-place"]]
+ ["small line about openstreetmap in my picture", ["real-place-credits", "real-place"]],
+ ["true roofs of a dutch village", ["real-place-netherlands", "real-place"]],
+ ["photo from above on the ground", ["real-place-netherlands"]]
 ]
