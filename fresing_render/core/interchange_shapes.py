@@ -157,7 +157,7 @@ def _half(lay, across: bool) -> None:
     _side_road(lay, v, (0, 2))
     for n, w in enumerate(ways):
         i = n // 2
-        w.set.update(h0=lay.ring_h[i], h1=lay.ring_h[i], keep0=66.0, keep1=66.0)
+        w.set.update(h0=lay.ring_h[i], h1=lay.ring_h[i], keep0=go + 4.0, keep1=go + 4.0)      # (level as far as the two lie side by side)
         st = lay.slip(w)
         st.marks["open_left"] = [(st.line.length - go - 4.0, st.line.length)] if n % 2 == 0 else [(0.0, go + 4.0)]
         if n % 2:
@@ -542,6 +542,8 @@ def _flyovers(lay) -> None:
     h0, f0 = lay.hill(0, Y.LEVEL / lay.sin)
     h1, f1 = lay.hill(1, Y.LEVEL / lay.sin)
     lay.through(h0, h1, feet=(f0, f1))
+    for w in loops.values():
+        w.set["beside"] = True                               # (its bridge is a strip of the motorway's own)
     for w in (*fly.values(), *loops.values(), *ways.values()):
         lay.slip(w)
 

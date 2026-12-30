@@ -147,7 +147,7 @@ class Strip:
         self.marks = marks
         self.lows = []                 # what its decks pass over: (x, y, dir x, dir y, height, room in the middle)
         self.depth = DECK              # m from its road to a deck's underside
-        self.piers = None              # [(station, columns N x 2, foot, way (dx, dy))] worked out already, instead of ``lows``
+        self.piers = None              # [(station, columns N x 2, foot, way (dx, dy))] worked out already (``foot`` over its plane), instead of ``lows``
         self._boxes = None
 
     # ---- reading ------------------------------------------------------------------------------------------------------
@@ -498,7 +498,7 @@ def slope_under(ze, into, d, free=1.0, depth=DECK):
 
 
 def deck(M: Mesh, st: Strip, s0: float, s1: float, z, beside=None, lows=(), ends=(True, True)) -> None:
-    """The bridge under ``st`` from ``s0`` to ``s1``: ``z(s, o, P)`` = the road's surface; ``beside(P)`` = points where another
+    """The bridge under ``st`` from ``s0`` to ``s1``: ``z(s, o, P)`` = the road's surface; ``beside(P, s)`` = points (at stations ``s``) where another
     pavement goes on (no beam, no railing there); ``lows`` = [(x, y, dir x, dir y, height, half the room in the middle)] roads
     below; ``ends``: does the bridge end there, on an abutment."""
     deep = st.depth
@@ -508,7 +508,7 @@ def deck(M: Mesh, st: Strip, s0: float, s1: float, z, beside=None, lows=(), ends
     free = {}
     for sg in (1.0, -1.0):
         P = st.place(s, sg * (E[sg] + 0.8))
-        free[sg] = np.ones(n, bool) if beside is None else ~beside(P)
+        free[sg] = np.ones(n, bool) if beside is None else ~beside(P, s)
     w = {sg: np.where(free[sg], BEAM, 0.0) for sg in E}
     u = {sg: np.where(free[sg], BEAM_UP, -0.02) for sg in E}
     d = {sg: np.where(free[sg], BEAM_DOWN, deep) for sg in E}
@@ -549,7 +549,8 @@ def deck(M: Mesh, st: Strip, s0: float, s1: float, z, beside=None, lows=(), ends
             if s0 < at < s1:
                 _nq, cs, co, _a = st.locate(C[:, 0], C[:, 1], 60.0)
                 if len(cs) == len(C):
-                    _pier(M, C, z(cs, co, C) - deep, np.full(len(C), float(foot)), way)
+                    top = z(np.full(len(C), at), co, C)     # (``foot``: over the plane the road lies on)
+                    _pier(M, C, top - deep, top - st.of("h", at) + foot, way)
         return
     for x, y, dx, dy, zl, room in lows:                      # piers beside or between the carriageways below
         if room < 0.9:

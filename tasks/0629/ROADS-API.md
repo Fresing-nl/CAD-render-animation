@@ -331,7 +331,7 @@ One stamp per junction, `J.Junction` (`@T.stamp_kind("junction")`, order 35: aft
   roads that cross it takes their angle, widths and which is on top. **`I.fits_instead(t, iv)`** the same for one that stands.
   `I.trial(iv, **settings)` = how it would be, without the ground.
 - **`I.add` on two crossing roads** (one over the other by `Road.over`, or a crossing): both are cut and end on it; `I.remove` makes both
-  whole again. `I.lanes(t, road, n)` = a motorway's lanes, through its interchanges.
+  whole again (with the points that lay inside, `inside`; side roads and junctions further out stay on their piece). `I.lanes(t, road, n)` = a motorway's lanes, through its interchanges.
 - **To drive on**: every slip road is a `Strip` in `lay.slips`; its lane's middle is `strip.place(s, max(0, 2.4 - strip.of("right", s)))`
   (it comes out of the lane beside it), the height `iv.plane(x, y) + strip.of("h", s)`. `tests/test_road_interchange_shapes.py`
   `truck_through` drives a tractor with a semi-trailer so.

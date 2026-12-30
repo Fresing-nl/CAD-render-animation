@@ -18,6 +18,7 @@ import dataclasses
 import itertools
 import math
 from collections import OrderedDict
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 import numpy as np
@@ -73,6 +74,7 @@ class Interchange(T.Stamp):
     road: str = ""                   # the motorway it was put into, and where that ended when it ended inside: (end, m along
     tails: tuple = ()                # its line from the middle) – ``remove`` gives the motorway back
     road2: str = ""                  # … and the road that crossed it there
+    inside: tuple = ()               # those two roads' points that lay inside it: (0 / 1, m along it from the middle, m beside it)
     id: str = "Interchange 1"
 
     order = ORDER
@@ -136,6 +138,10 @@ class Interchange(T.Stamp):
             self.tails = tuple((str(n), R._num(u, "The end of an interchange's motorway")) for n, u in self.tails)
         except (TypeError, ValueError):
             raise T.TerrainError("The ends of an interchange's motorway are a name and a length") from None
+        try:
+            self.inside = tuple((int(q), R._num(u, "A point of a road"), R._num(v, "A point of a road")) for q, u, v in self.inside)
+        except (TypeError, ValueError):
+            raise T.TerrainError("The points inside an interchange are a road, a length and a distance") from None
         if not isinstance(self.road, str) or not isinstance(self.road2, str):
             raise T.TerrainError("An interchange's motorway is a name")
 
@@ -174,14 +180,20 @@ class Interchange(T.Stamp):
                 try:
                     lay = laid(self)
                 except NoRoom as why:
-                    raise T.TerrainError(f"The {SHAPES[self.form].lower()} does not fit here: {why} – turn one of them, pick "
-                                         "another shape or another size") from None
+                    raise self._no(why) from None
             _LAID[k] = lay
             while len(_LAID) > 20:
                 _LAID.popitem(last=False)
             self._lay, self._lay_key = lay, k
-        self._lay.settle(self)
+        try:
+            self._lay.settle(self)
+        except NoRoom as why:
+            raise self._no(why) from None
         return self._lay
+
+    def _no(self, why) -> T.TerrainError:
+        return T.TerrainError(f"The {SHAPES[self.form].lower()} does not fit here: {why} – turn one of them, pick another shape or "
+                              "another size")
 
     def key(self) -> tuple:
         return tuple(self.settings()) + tuple(getattr(self, k) for k in self.settings())
@@ -267,6 +279,10 @@ class Interchange(T.Stamp):
                     cap[n[m]] = np.minimum(cap[n[m]], np.where(d[m] < 0.3, z[m] - s.depth, np.inf))
                     low[n[m]] = np.maximum(low[n[m]], D.slope_under(ze, into, d[m], ~s.beside(sc[m], o[m]), s.depth))
                     near[n[m]] = np.minimum(near[n[m]], np.maximum(d[m] - D.VERGE, 0.0))
+                    q = 1.0 / (into + np.maximum(d[m] - D.VERGE, 0.0) + 0.05)      # (the slope under its end counts among two banks)
+                    q = np.where(np.isfinite(q), q, 0.0)
+                    w[n[m]] += q
+                    wz[n[m]] += q * (ze - s.depth)
             m = ~deck
             n, z = n[m], z[m]
             dd = np.sqrt(np.maximum(d[m], 0.0) ** 2 + a[m] ** 2)
@@ -414,8 +430,8 @@ class Interchange(T.Stamp):
         marks.draw(self, lay, M)
         for s in lay.mains + lay.slips:
             for a, b, *ends in s.decks:
-                def beside(P, s=s):
-                    return self._beside(lay, s, P) < 0.3
+                def beside(P, at, s=s):
+                    return self._beside(lay, s, P, at) < 0.3
                 D.deck(B, s, a, b, top(s), beside, [(x, y, dx, dy, self.plane(x, y) + h, room) for x, y, dx, dy, h, room
                                                     in s.lows], ends)
         out = [M.arrays()]
@@ -426,11 +442,10 @@ class Interchange(T.Stamp):
         return D.merged(out), B.arrays()
 
     @staticmethod
-    def _beside(lay, s, P):
-        """m from points at the edge of ``s`` to the nearest other pavement at the same height (1 at most)."""
+    def _beside(lay, s, P, at):
+        """m from points at the edge of ``s`` (at its stations ``at``) to the nearest other pavement at the same height (1 at most)."""
         d = np.full(len(P), 1.0)
-        _n, c0, _o, _a = s.locate(P[:, 0], P[:, 1], 1e4)
-        z = s.of("h", c0)
+        z = s.of("h", at)                                    # (never looked up by place: a loop passes one twice)
         for q in lay.strips:
             if q.name == s.name:
                 continue
@@ -453,7 +468,7 @@ class Interchange(T.Stamp):
         for o, on, both, face in lines:
             P = s.place(q, o)
             if not both:
-                on = on & (self._beside(lay, s, P) > 0.45)
+                on = on & (self._beside(lay, s, P, q) > 0.45)
                 for c in lay.rings:
                     on &= np.hypot(P[:, 0] - c[0], P[:, 1] - c[1]) > lay.rr + 24.0
             z = self.plane(P[:, 0], P[:, 1]) + s.of("h", q) - (0.0 if both else R.SHOULDER_FALL * 0.7)
@@ -596,6 +611,7 @@ def fit_plane(t: T.Terrain, iv: Interchange) -> dict:
     P, h, far = [], [], []
     for s in lay.mains + lay.slips:
         q = np.arange(s.span[0], s.span[1], 10.0)
+        q = q[~s.on_deck(q)]                                     # (a bridge has no banks)
         for d in (0.0, 8.0, 16.0, 26.0, 38.0):                   # … and beside them: where the banks meet the ground
             for sg in ((1.0, -1.0) if d else (0.0,)):
                 P.append(s.place(q, sg * (s.of("left" if sg > 0 else "right", q) + D.VERGE + d)))
@@ -691,6 +707,18 @@ def across(t: T.Terrain, x: float, y: float, far: float = NEAR):
     return best and best[1:]
 
 
+def _near(r: R.Road, end: int) -> str:
+    return (f"'{r.joins[end]}' is too near: leave 30 m of {'motorway' if r.kind == R.MOTORWAY else 'road'} between the two")
+
+
+def _inside(iv: Interchange, axis: int) -> tuple:
+    """(a point, the way along it, the way to its left) of the interchange's motorway (0) or the road across (1)."""
+    lay = iv.layout()
+    c, e = (np.array(lay.world(*lay.frame(axis, u, 0.0)[:2])) for u in (0.0, 1.0))
+    e = e - c
+    return c, e, np.array([-e[1], e[0]])
+
+
 def _cut(t: T.Terrain, iv: Interchange, r: R.Road, s: float, axis: int = 0, other: str = "") -> list:
     """The road ``r`` makes room for ``iv`` put on it at station ``s`` (``axis`` 0: as its motorway, 1: as the road across; then
     ``other`` = the road the two cross): what is left before and after it, as settings with the end that goes on from the
@@ -709,6 +737,9 @@ def _cut(t: T.Terrain, iv: Interchange, r: R.Road, s: float, axis: int = 0, othe
         raise T.TerrainError(f"'{r.id}' bends here: this interchange needs {a + b:.0f} m of straight "
                              f"{'motorway' if r.kind == R.MOTORWAY else 'road'}")
     for k, z in r.pins:
+        end = {0: 0, len(r.points) - 1: 1}.get(k)
+        if end is not None and r.joins[end] and s - a < ln.knot_s[k] < s + b:        # (pinned by what it ends on)
+            raise T.TerrainError(_near(r, end))
         if s - a < ln.knot_s[k] < s + b:
             raise T.TerrainError(f"A height of '{r.id}' is pinned where the interchange would lie: let go of it first")
     if any(d[0] < s + b and d[1] > s - a for d in r.decks) and set(r.over) - {other}:
@@ -719,8 +750,7 @@ def _cut(t: T.Terrain, iv: Interchange, r: R.Road, s: float, axis: int = 0, othe
             raise T.TerrainError(f"'{o.id}' passes over '{r.id}' where the interchange would lie: move or remove '{o.id}' first")
     for end, d in ((0, s - a), (1, ln.length - s - b)):
         if d <= 30.0 and r.joins[end]:
-            raise T.TerrainError(f"'{r.joins[end]}' is too near: leave 30 m of {'motorway' if r.kind == R.MOTORWAY else 'road'} "
-                                 "between the two")
+            raise T.TerrainError(_near(r, end))
     gone = [m.id for m in R.roads(t) for k in (0, 1) if m.joins[k] == r.id and
             s - a < float(r.locate(*(np.array([v]) for v in m.points[0 if k == 0 else -1]), far=1e9)[0][0]) < s + b]
     for j in J.junctions(t):
@@ -736,6 +766,11 @@ def _cut(t: T.Terrain, iv: Interchange, r: R.Road, s: float, axis: int = 0, othe
     iv.tails = (*(v for v in iv.tails if v[0] not in names), *(((west.name, -way * s),) if s - a <= 30.0 else ()),
                                *(((east.name, way * (ln.length - s)),) if s + b >= ln.length - 30.0 else ()))
     ks = ln.knot_s
+    c, e, n = _inside(iv, axis)
+    left = [i for i in range(len(r.points)) if not (s - a > 30.0 and ks[i] < s - a - 10.0) and
+            not (s + b < ln.length - 30.0 and ks[i] > s + b + 10.0) and 0 < i < len(r.points) - 1]
+    iv.inside = (*(v for v in iv.inside if v[0] != axis), *sorted(
+        (axis, round(float((np.array(r.points[i]) - c) @ e), 6), round(float((np.array(r.points[i]) - c) @ n), 6)) for i in left))
     if s - a > 30.0:
         keep = [i for i in range(len(r.points)) if ks[i] < s - a - 10.0]
         out.append(({**base, "points": (*(r.points[i] for i in keep), west.at), "joins": (r.joins[0], iv.id),
@@ -758,7 +793,9 @@ def add(t: T.Terrain, form: str, at, id: str | None = None, **settings) -> Inter
     _room(t, iv)
     with R._change(t):
         cut = [(r, _cut(t, iv, r, s, q, on[1 - q][0].id if len(on) > 1 else "")) for q, (r, s) in enumerate(on)]
-        ids, above = {r.id for r, _p in cut}, []
+        ids, above, order = {r.id for r, _p in cut}, [], list(t.stamps)
+        side = [(m, k, r, float(r.locate(*(np.array([v]) for v in m.points[0 if k == 0 else -1]), far=1e9)[0][0]) > on[q][1])
+                for q, (r, _p) in enumerate(cut) for m in R.roads(t) for k in (0, 1) if m.joins[k] == r.id]
         for r, _p in cut:
             t.stamps.remove(r)
         for r, parts in cut:
@@ -768,6 +805,10 @@ def add(t: T.Terrain, form: str, at, id: str | None = None, **settings) -> Inter
                     while t.stamp(f"{r.id} ({m})") is not None:
                         m += 1
                     s["id"] = f"{r.id} ({m})"
+        for m, k, r, after in side:                          # a side road stays on the piece it is on
+            parts = next(p for v, p in cut if v is r)
+            if after and len(parts) > 1:
+                m.joins = tuple(parts[-1][0]["id"] if q == k else v for q, v in enumerate(m.joins))
         for o in R.roads(t):
             if ids & set(o.over):
                 above.append((o, R._thin(o)))
@@ -775,15 +816,32 @@ def add(t: T.Terrain, form: str, at, id: str | None = None, **settings) -> Inter
         for k, v in fit_plane(t, iv).items():
             setattr(iv, k, v)
         t.stamps.append(iv)
-        for s, _end in (p for _r, parts in cut for p in parts):      # a bridge over the old road stands over the part it crosses
-            new = R.Road(**s)
-            for o, P in above:
-                if len(R._segments_cross(P, R._thin(new))):
-                    o.over = (*o.over, new.id)
-            R._commit(t, None, R._settings(new), refit=True, obj=new)
+        made: dict = {}
+        with _wait(t):
+            for r, s in ((r, p[0]) for r, parts in cut for p in parts):  # a bridge over the old road stands over the part it crosses
+                new = R.Road(**s)
+                for o, P in above:
+                    if len(R._segments_cross(P, R._thin(new))):
+                        o.over = (*o.over, new.id)
+                R._commit(t, None, R._settings(new), refit=True, obj=new)
+                made.setdefault(r.id, []).append(new)
+        if cut:                                              # in the order they had: where two banks meet it counts
+            first = min(i for i, st in enumerate(order) if any(st is r for r, _p in cut))
+            t.stamps[:] = [q for i, st in enumerate(order) for q in (*((iv,) if i == first else ()),
+                                                                     *(made.get(st.id, ()) if st.id in ids else (st,)))]
         _checks(t, iv)
         J.settle(t)
     return iv
+
+
+@contextmanager
+def _wait(t: T.Terrain):
+    """Inside: the junctions are not looked at – a road they lie on is in pieces, and more of it follows."""
+    was, t._road_wait = getattr(t, "_road_wait", False), True
+    try:
+        yield
+    finally:
+        t._road_wait = was
 
 
 def planned(t: T.Terrain, form: str, at, id: str | None = None, **settings) -> tuple:
@@ -995,44 +1053,62 @@ def remove(t: T.Terrain, iid: str) -> None:
     if not isinstance(iv, Interchange):
         return
     with R._change(t):
-        ports = iv.ports()
+        ports, at = iv.ports(), next(i for i, st in enumerate(t.stamps) if st is iv)
         on = {ports[int(r.dirs[k][2])].name: (r, k) for r in R.roads(t) for k in (0, 1) if r.joins[k] == iid and r.dirs[k]}
         t.stamps.remove(iv)
-        for r, k in on.values():
-            R._unjoin(t, r, [k])
+        with _wait(t):
+            for r, k in on.values():
+                R._unjoin(t, r, [k])
         ends = {n: tuple(float(v) for v in iv.layout().world(*iv.layout().frame(int(n in AXES[1]), u, 0.0)[:2]))
                 for n, u in iv.tails if n not in on}                             # it ended inside
         whole = {}
-        for q in (0, 1) if iv.top == "second" else (1, 0):       # (the lower road first: the other one passes over it again)
-            whole[q] = _whole(t, iv, [on[n] for n in AXES[q] if n in on], [ends[n] for n in AXES[q] if n in ends],
-                              iv.road2 if q else iv.road, whole.get(1 - q) if iv.road2 else None)
+        with _wait(t):
+            for q in (0, 1) if iv.top == "second" else (1, 0):   # (the lower road first: the other one passes over it again)
+                n = len(t.stamps)
+                whole[q] = _whole(t, iv, [on[n] for n in AXES[q] if n in on], [ends[n] for n in AXES[q] if n in ends],
+                                  iv.road2 if q else iv.road, whole.get(1 - q) if iv.road2 else None, _kept(iv, q, on))
+                if len(t.stamps) > n:                            # (made again: where it was among the others)
+                    t.stamps.insert(at, t.stamps.pop())
+                    at += 1
         J.settle(t)
 
 
-def _whole(t: T.Terrain, iv: Interchange, through: list, ends: list, name: str, under_: str | None):
+def _kept(iv: Interchange, axis: int, on: dict) -> list:
+    """The points of the road along ``axis`` that lay inside, in the order of the road that goes on there."""
+    c, e, n = _inside(iv, axis)
+    at = {p.name: float((np.array(p.at) - c) @ e) for p in iv.ports()}
+    lo, hi = (at.get(v, 0.0) for v in AXES[axis])
+    P = [tuple(float(x) for x in c + u * e + v * n) for q, u, v in sorted(iv.inside) if q == axis and lo + 5.0 < u < hi - 5.0]
+    first, last = (on.get(v) for v in AXES[axis])            # (it comes in from the first side, unless it was drawn the other way)
+    return P[::-1] if (first is not None and first[1] == 0) or (first is None and last is not None and last[1] == 1) else P
+
+
+def _whole(t: T.Terrain, iv: Interchange, through: list, ends: list, name: str, under_: str | None, kept=()):
     """The road that went on through ``iv`` is one again (``under_`` = the road it passes over there); its name, or None."""
     over_ = (under_,) if under_ else ()
     if len(through) == 2 and through[0][0] is not through[1][0] and through[0][1] != through[1][1]:
         (a, ka), (b, _kb) = through if through[0][1] == 1 else through[::-1]
-        pts = (*a.points[:-1], *b.points[1:])
+        pts = (*a.points[:-1], *kept, *b.points[1:])
         if len(pts) >= 2:
-            n = len(a.points) - 2
-            pins = (*(p for p in a.pins if p[0] <= n), *((i + n, z) for i, z in b.pins if i > 0))
+            n = len(a.points) - 2 + len(kept)
+            pins = (*(p for p in a.pins if p[0] <= len(a.points) - 2), *((i + n, z) for i, z in b.pins if i > 0))
             t.stamps.remove(b)
             for o in R.roads(t):
                 if b.id in o.over:
                     o.over = tuple(dict.fromkeys(a.id if v == b.id else v for v in o.over))
+                if b.id in o.joins:
+                    o.joins = tuple(a.id if v == b.id else v for v in o.joins)
             R.move(t, a.id, points=pts, pins=pins, joins=(a.joins[0], b.joins[1]), ends=(a.ends[0], b.ends[1]),
                    dirs=(a.dirs[0], b.dirs[1]), over=tuple(dict.fromkeys((*a.over, *b.over, *over_))), refit=True)
             return a.id
     if len(through) == 1 and len(ends) == 1:
         r, k = through[0]
-        R.move(t, r.id, points=(*r.points[:-1], ends[0]) if k else (ends[0], *r.points[1:]), over=(*r.over, *over_), refit=True)
+        R.move(t, r.id, points=(*r.points[:-1], *kept, ends[0]) if k else (ends[0], *kept, *r.points[1:]), over=(*r.over, *over_), refit=True)
         return r.id
     if not through and len(ends) == 2 and math.dist(*ends) >= 20.0:
         big = name == iv.road or iv.form not in SIDE_ROAD
         n = iv.lanes if name == iv.road else iv.lanes2
-        old = R.new(R.MOTORWAY if big else "road", ends, drive=iv.drive, country=iv.country, over=over_,
+        old = R.new(R.MOTORWAY if big else "road", (ends[0], *kept, ends[1]), drive=iv.drive, country=iv.country, over=over_,
                     id=name if name and t.stamp(name) is None else _road_name(t),
                     **({"lanes": 2 * n, "width": D.motorway_width(n)} if big else {"width": iv.width2}))
         R._commit(t, None, R._settings(old), refit=True, obj=old)

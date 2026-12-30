@@ -28,12 +28,14 @@ def _headings(pieces: np.ndarray, h0: float) -> np.ndarray:
     return h0 + np.concatenate([[0.0], np.cumsum(turn)])
 
 
-def _run(pieces, x: float, y: float, h0: float, step: float):
-    """(xy, s, heading, k, index of every piece's end) at points about ``step`` m apart."""
+def _run(pieces, x: float, y: float, h0: float, step: float, lean: bool = False):
+    """(xy, s, heading, k, index of every piece's end) at points about ``step`` m apart (``lean``: a straight's two ends only)."""
     P = np.asarray(pieces, float).reshape(-1, 3)
     H = _headings(P, h0)
     L = np.maximum(P[:, 0], 0.0)
     n = np.where(L > 0, np.maximum(1, np.ceil(L / step - 1e-9)), 0).astype(np.int64)
+    if lean:
+        n = np.where((P[:, 1] == 0.0) & (P[:, 2] == 0.0), np.minimum(n, 1), n)
     ends = np.concatenate([[0], np.cumsum(n)])
     p = np.repeat(np.arange(len(P)), n)                       # every point's piece: all pieces in one go
     if not len(p):
@@ -123,7 +125,7 @@ def shift(across: float, length: float) -> list:
 
 def place(pieces, x: float = 0.0, y: float = 0.0, h: float = 0.0) -> tuple:
     """(x, y, heading) at the end of ``pieces`` started at (x, y) in direction ``h``."""
-    xy, _s, hh, _k, _e = _run(pieces, x, y, h, 2.0)
+    xy, _s, hh, _k, _e = _run(pieces, x, y, h, 2.0, True)
     return float(xy[-1, 0]), float(xy[-1, 1]), float(hh[-1])
 
 

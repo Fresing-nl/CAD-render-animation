@@ -39,11 +39,14 @@ print(form, "roads", round(time.time() - t0, 1), "s", OR.problems(sc, iv), flush
 P = lambda u, v, h: (u, v, iv.z + h)                                    # noqa: E731
 
 # the driver: on the longest slip road, a little before it goes over or under the most
-s = max((s for s in lay.slips), key=lambda s: s.line.length) if form != "service" else lay.slips[0]
-near = np.hypot(*(s.xy).T)
-i = int(np.argmin(near + 1e3 * (s.s < 120.0)))
-at = max(float(s.s[i]) - 130.0, 60.0) if form not in ("diamond", "lights", "one_side", "half_across", "half_beside", "round") else \
-    float(s.span[1]) - 190.0
+near = {"diamond": 260.0, "lights": 230.0, "one_side": 260.0, "half_across": 330.0, "half_beside": 330.0, "round": 230.0}   # m before its end
+if form in near:                                                        # (off the motorway, on the way to the junction)
+    s = lay.slips[0]
+    at = float(s.span[1]) - near[form]
+else:
+    s = max((s for s in lay.slips), key=lambda s: s.line.length) if form != "service" else lay.slips[0]
+    i = int(np.argmin(np.hypot(*s.xy.T) + 1e3 * (s.s < 120.0)))
+    at = max(float(s.s[i]) - 130.0, 60.0)
 q = np.array([at, at + 70.0])
 o = np.maximum(0.0, 2.4 - s.of("right", q))
 D0, D1 = s.place(q, o)

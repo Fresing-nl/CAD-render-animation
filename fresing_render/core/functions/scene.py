@@ -257,7 +257,7 @@ fn(id="scene.interchange_fits", order=1517.25, title="Roads: What fits here - th
    family="scene", panel="FRESING_PT_maker_window", button="fresing.interchange_fits", guide="roads-fits", tour=("road_shapes",),
    pccheck=("scene.road_shapes",), since="next", short="What fits here", workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 7200, "work out by hand which shapes fit the angle, the height and the land"))      # task 0629f
-fn(id="scene.interchange_size", order=1517.3, title="Roads: an interchange larger or smaller, its heights, lanes and which road is on top",
+fn(id="scene.interchange_size", order=1517.35, title="Roads: an interchange larger or smaller, its heights, lanes and which road is on top",
    family="scene", panel="FRESING_PT_maker_window", prop="interchange_size", guide="roads-size", tour=("road_shapes",),
    pccheck=("scene.road_shapes",), since="next", short="Size and height",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),

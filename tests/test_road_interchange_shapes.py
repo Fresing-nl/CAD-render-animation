@@ -304,3 +304,19 @@ def test_a_truck_drives_through_every_slip_road(form):
     for k in ({}, {"drive": "left", "speed": 80, "angle": 75.0}):
         for name, _long, room, folds in truck_through(I.Interchange(form=form, **k)):
             assert room >= 0.3 and not folds, (form, name, room, folds)
+
+
+@pytest.mark.parametrize("form", list(I.SHAPES))
+def test_no_ditch_in_a_bank(form):
+    """No narrow trench or wall of ground: a point is never 2.5 m under (or over) what lies 4 m from it on both sides, away
+    from the roads (a bank beside a bridge's end took the height of a road 20 m off)."""
+    iv = I.Interchange(form=form, speed=80)
+    b = iv.layout().box
+    x, y = np.arange(b[0], b[2], 2.0), np.arange(b[1], b[3], 2.0)
+    X, Y = np.meshgrid(x, y)
+    H = iv.shape(X, Y, np.zeros(X.shape))
+    far = iv.layout().field(X.ravel(), Y.ravel(), 8.0)[0].reshape(X.shape) > D.VERGE + 0.5
+    for A, F in ((H, far), (H.T, far.T)):
+        mid, lo, hi = A[2:-2], np.minimum(A[4:], A[:-4]), np.maximum(A[4:], A[:-4])
+        bad = F[2:-2] & ((mid < lo - 2.5) | (mid > hi + 2.5))
+        assert bad.sum() == 0, (int(bad.sum()), np.argwhere(bad)[:3])

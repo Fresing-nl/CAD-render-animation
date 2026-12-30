@@ -139,7 +139,15 @@ def aside(c: float, aux: float, R2: float, rho: float) -> tuple:
 
 def meets(P, Q_) -> bool:
     """Do two lines of points cross?"""
-    p, r, q, s = P[:-1, None], np.diff(P, axis=0)[:, None], Q_[None, :-1], np.diff(Q_, axis=0)[None]
+    ends = []
+    for a, b in ((P, Q_), (Q_, P)):                          # only the pieces that reach the other one's box
+        lo, hi = b.min(0), b.max(0)
+        m = ((np.maximum(a[:-1], a[1:]) >= lo) & (np.minimum(a[:-1], a[1:]) <= hi)).all(1)
+        ends.append((a[:-1][m], a[1:][m]))
+    (p, p1), (q, q1) = ends
+    if not len(p) or not len(q):
+        return False
+    r, s, p, q = (p1 - p)[:, None], (q1 - q)[None], p[:, None], q[None]
     x = r[..., 0] * s[..., 1] - r[..., 1] * s[..., 0]
     w = q - p
     with np.errstate(divide="ignore", invalid="ignore"):
@@ -238,11 +246,20 @@ class Layout:
         self.met: list = []                      # (slip road, what it crosses, where, over 1 / under -1, that one's height)
         self.M = self.N = None
         SHAPE[iv.form](self)
-        if draft:                                # (how steep it gets is known)
-            return
+        if not draft:                            # (else: how steep it gets is known, no more is asked)
+            self.finish()
+
+    def finish(self) -> None:
+        """The edges, the bridges and their piers."""
         for m in (*self.mains, *self.slips):
             self._edges(m)
         self._decks()
+        if self.rings and self.N is not None:                # a roundabout or a crossing needs firm ground
+            _n, at, _o, _a = self.N.locate(*np.array(self.rings, float).T, 30.0)
+            least = self.rr + 6.0 if self.kind == "roundabout" else 15.0
+            if any(abs(x - e) < least for x in at for d in self.N.decks for e in d[:2]):
+                raise NoRoom("it is too small: its roundabouts would lie on the bridge" if self.kind == "roundabout" else
+                             "it is too small: its traffic lights would stand on the bridge")
         self._piers()
         self.strips = self.mains + [q for s in self.slips for q in (s.part(s.span[0], 0.5 * sum(s.span)),
                                                                      s.part(0.5 * sum(s.span), s.span[1]))]
@@ -347,7 +364,9 @@ class Layout:
         """A right turn that leaves ``a`` and joins ``b``: each a way of driving 0-3 (its own lanes there) or a slip road,
         which it leaves where that one's first bend ends and joins where its last one starts, or earlier and later where there is
         no room. ``clear``: it stays this far from the crossing."""
-        key = (_key(self.iv), self.iv.size, round(self.k, 6), name)        # (what was found for the same choices: the same again, looked for once)
+        key = (*(round(v, 6) for v in (R_, clear, self.more, *self.aux, *self.lengths, self.angle)), self._from(a), self._from(b),
+               round((b.start[2] - a.start[2]) % (2 * math.pi), 6) % 6.283185 if isinstance(a, Way) and isinstance(b, Way) else
+               (b - a) % 4 if not isinstance(a, Way) and not isinstance(b, Way) else None)   # (the same corner, or its twin across)
         if key in _FORKS:
             sa, sb, out = _FORKS[key]
             return self._fork(name, a, b, sa, sb, R_, clear + out, kw)
@@ -355,7 +374,7 @@ class Layout:
         for w in (a, b):                                     # (their right edges: it stays outside)
             if isinstance(w, Way):
                 r = right(w.start[2]) * (2.0 * D.SLIP - 0.5)
-                lines.append(K._run(beside(w.pieces, 0.5 - 2.0 * D.SLIP), w.start[0] + r[0], w.start[1] + r[1], w.start[2], 6.0)[0])
+                lines.append(K._run(beside(w.pieces, 0.5 - 2.0 * D.SLIP), w.start[0] + r[0], w.start[1] + r[1], w.start[2], 6.0, True)[0])
         for f in (0.0, 0.2, 0.4, 0.6, 0.8, 1.0, *(1.0 + v for v in (30, 60, 90, 120, 150) if v <= self.more)):
             back = max(f - 1.0, 0.0)                         # (m along the lane beside the motorway)
             sa = a.fork[0] - min(f, 1.0) * a.bends[0] - back if isinstance(a, Way) else 0.0
@@ -364,13 +383,22 @@ class Layout:
                 w = self._fork(name, a, b, sa, sb, R_, clear + out, kw)
                 if w is None:
                     break
-                P = K._run(w.pieces, *w.start, 6.0)[0]
+                P = K._run(w.pieces, *w.start, 6.0, True)[0]
                 if not any(meets(P, q) for q in lines):
                     if len(_FORKS) > 400:
                         _FORKS.clear()
                     _FORKS[key] = sa, sb, out
                     return w
         raise NoRoom("there is no room for its right turns at this angle")
+
+    @staticmethod
+    def _from(w) -> tuple:
+        """What a slip road that leaves or joins ``w`` sees of it, whichever way it points."""
+        if not isinstance(w, Way):
+            return (w % 2,)
+        u, v, h = w.start
+        c, s = math.cos(h), math.sin(h)
+        return tuple(round(float(x), 6) for x in (u * c + v * s, v * c - u * s, *w.fork, *w.bends, *(x for p in w.pieces for x in p)))
 
     def _fork(self, name, a, b, sa, sb, R_, clear, kw):
         te, la, lb, tb = self.lengths
@@ -508,7 +536,7 @@ class Layout:
             ls, lw = ls[:-1] + [tot - tb, tot], lw[:-1] + [D.SLIP_LANE, 0.0]
         st = D.Strip(w.name, ln, 0.0, kw.get("left", D.SLIP), kw.get("right", side), kind, self.hand)
         st.marks["lane"] = (ls, lw)
-        st.on, st.depth, st.base = (exit, entry), self.deep, D.SLIP
+        st.on, st.depth, st.base = (exit, entry), self.depth if kw.get("beside") else self.deep, D.SLIP
         P = st.place(ln.s, st.left)                         # its inner edge against the road beside it
         h, slope, at = [kw.get("h0", 0.0), kw.get("h1", 0.0)], [0.0, 0.0], [kw.get("keep0", 8.0), tot - kw.get("keep1", 8.0)]
         near = []
@@ -700,7 +728,7 @@ class Layout:
         """Where the piers stand: spans near ``SPAN`` m, never on a road below nor within 1.5 m of one – between the
         carriageways of a motorway there is room."""
         S = self.mains + self.slips
-        foot = min(0.0, *self.level) - 6.0
+        foot = min(0.0, *self.level) - 12.0
         self.spans = {}
         for s in S:
             s.piers = [] if s.decks else None
@@ -715,7 +743,7 @@ class Layout:
                     else:
                         off = [lo + 0.9 + f * (hi - lo - 1.8) for f in (np.linspace(0, 1, m + 1) if m > 1 else (0.2, 0.8))]
                     C = np.stack([s.place(st, o) for o in off], 1)
-                    ok = self._clear(s, C.reshape(-1, 2), s.of("h", np.repeat(st, len(off)))).reshape(len(st), -1).all(1)
+                    ok = self._clear(s, C.reshape(-1, 2), s.of("h", np.repeat(st, len(off))), False).reshape(len(st), -1).all(1)
                     _c, t, _k = s.line.at(st)
                     cand += [(float(st[i]), C[i], np.array([-t[i, 1], t[i, 0]]) * s.hand) for i in np.nonzero(ok)[0]]
                 for r in self.mains:                         # … in the reserve of a motorway below, along it
@@ -769,17 +797,19 @@ class Layout:
         C = c[0] + w[None, :] * (off / abs(x))[:, None]
         return (float(at), C, w) if self._clear(s, C, np.full(len(C), float(s.of("h", at)))).all() else None
 
-    def _clear(self, s, P, z) -> np.ndarray:
-        """Is there no road within 1.5 m of a pier at P, but over it?"""
+    def _clear(self, s, P, z, middle: bool = True) -> np.ndarray:
+        """Is there no road within 1.5 m of a pier at P, but over it? (``middle``: in a motorway's middle it may stand – there
+        its crossbeam lies along that motorway: ``_reserve``.)"""
         ok = np.ones(len(P), bool)
-        for r in self.mains + self.slips:
-            if r is s:
-                continue
+        if not hasattr(self, "halves"):                      # (a loop passes one place twice: each half answers for itself)
+            self.halves = self.mains + [q for r in self.slips for q in (r.part(r.span[0], 0.5 * sum(r.span)),
+                                                                        r.part(0.5 * sum(r.span), r.span[1]))]
+        for r in self.halves:
             n, sc, o, a = r.locate(P[:, 0], P[:, 1], r.wide + 3.0)
             if not len(n):
                 continue
-            hit = (np.hypot(np.maximum(np.abs(o) - r.edge(sc, o), 0.0), a) < 1.5 + D.PIER) & (r.of("h", sc) < z[n] - 1.0)
-            if r.kind == "dual":
+            hit = (np.hypot(np.maximum(np.abs(o) - r.edge(sc, o), 0.0), a) < 2.2) & (r.of("h", sc) < z[n] - 1.0)
+            if r.kind == "dual" and middle:
                 res = np.interp(sc, *r.marks["reserve"]) if "reserve" in r.marks else np.full(len(n), D.RES)
                 hit &= ~((np.abs(o) < 0.3) & (res >= 1.5))
             ok[n[hit]] = False
@@ -835,8 +865,14 @@ class Layout:
             j._guard = lambda g: self._guard
             inner.stamps.append(j)
             self.js.append(j)
-        for r in rds:
-            r.nodes = J.nodes_of(inner, r)
+        try:
+            for r in rds:
+                r.nodes = J.nodes_of(inner, r)
+            for j in self.js:
+                j.geo()
+        except T.TerrainError:                                  # (in the junction's own words: about roads nobody drew)
+            raise NoRoom(f"there is no room for its {'roundabouts' if self.kind == 'roundabout' else 'crossings'} at this angle and "
+                         "width of the other road") from None
         S = self.mains + self.slips
         cuts: dict = {}
         for j in self.js:                                       # the strips stop at the junctions' seams
@@ -925,15 +961,16 @@ def laid(iv) -> Layout:
     if key not in _RULE:
         if len(_RULE) > 200:
             _RULE.clear()
-        k, deep = _grown(iv, 1.0, 0.0), 0.0
-        lay = Layout(iv, k)
+        (k, lay), deep = _grown(iv, 1.0, 0.0), 0.0
+        lay.finish()
         most = max((v for (name, _a), v in lay.spans.items() if name in {s.name for s in lay.slips}), default=0.0)
         if Q.depth(most, True) > lay.depth + 0.1:
             deep = round(Q.depth(most, True), 1)
-            k = _grown(iv, k, deep)
-            lay = None
+            k, lay = _grown(iv, k, deep)
+            if iv.size == 1.0:
+                lay.finish()
         _RULE[key] = k, deep
-        if lay is not None and iv.size == 1.0:
+        if iv.size == 1.0:
             lay.rule = k
             return lay
     k, deep = _RULE[key]
@@ -942,28 +979,29 @@ def laid(iv) -> Layout:
     return lay
 
 
-def _grown(iv, k: float, deep: float) -> float:
-    """How much larger than the tightest bends it must be."""
-    good, why, no = 0.0, None, 0
+def _grown(iv, k: float, deep: float) -> tuple:
+    """(How much larger than the tightest bends it must be, its layout as far as a draft goes)."""
+    good, why, no = None, None, 0
     for _ in range(14):
         try:
-            g = Layout(iv, k, True, deep).steep()
+            lay = Layout(iv, k, True, deep)
+            g = lay.steep()
         except NoRoom as e:
             why, no = e, no + 1
             if no > 4:
                 break
             k = round(k * 1.15, 3)
             continue
-        good = k
+        good = k, lay
         if g <= GOAL:
             break
         k = round(k * min(max((g / GOAL) ** 0.9, 1.02), 1.4), 3)
-    if not good:
+    if good is None:
         raise why
     return good
 
 
-_FORKS: dict = {}                                # choices, size and slip road -> where it leaves and joins, how far out
+_FORKS: dict = {}                                # what a slip road runs between -> where it leaves and joins, how far out
 _RULE: dict = {}                                 # choices -> (how much larger than the tightest bends, the decks' depth)
 
 
