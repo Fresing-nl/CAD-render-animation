@@ -33,3 +33,13 @@ The `compact_6m` start, at rest. All three findings inspected, three confirmed. 
 - Both #330 JIB ROPE falls run through #329 JIB at x = −9.459, y = 4.437 and 4.537, z = 9.374. #338 HOOK floats below #337 HOOK BLOCK at (−9.459, 4.487, 7.376). The top of the hook is more than 60 mm below the block.
 
 **Control.** Moved #95 by +80 mm along y. Its previously attached end at (7.252, 3.548, 1.25) now misses #96 PIPE CLIP by 58 mm.
+
+## AT-40 mobile crane · main b45f854f6
+
+At rest, all 15 findings checked against the pitch circles and directions. All 15 are real departures from the stated drawing rules. The 13 size flags use the project's M5 wire-rope assumption, not a safety verdict for a particular crane. See `core/flex_kinds.py` (ISO 4308-1 / FEM 1.001, M5), `lifting_model/classes.py`, `equipment.py` and `rope_way.py`.
+
+- #234, #236, #244 guide rollers at the boom foot, mouth and head have 128 mm pitch diameter for 16 mm rope. D/d = 8 against 20. The 128 mm is measured to the rope centre, not the flange. The drum clears its own minimum of 18.
+- The five head sheaves #250–254 and five block sheaves #266–270 have 311.8 mm pitch diameter, D/d = 19.49 against 20. At rest their centres are at x = 9.99, y = −0.0704, −0.0352, 0, 0.0352, 0.0704, z = 3.53 and 2.40. The two arcs at the lead share #250.
+- The straight lead leaves #216 drum 12.8° off tangent and reaches #234 roller 28.2° off tangent. The file uses fixed contact angles averaged over travel. The fleet angle across the drum is a different measurement. Ten falls are drawn as specified.
+
+**Control.** Lifted just the rope's dead end 80 mm, keeping the anchor in place. The checker reported 80 mm off anchor at (9.8341, 0.1184, 3.61).
