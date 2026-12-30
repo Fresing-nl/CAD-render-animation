@@ -1,10 +1,10 @@
 # 1011a – The digging film together · 30 Dec 2026
 
-**No, do not land all five tips as they stand.**  
-0925 first, then 1006c once 0925 lands.  
-0879b waits for 0925 and its single clean commit and green run.  
-1006g and 1006h must take only their own work onto that clean base.  
-1006g has just changed. Wait for its green run. Film checks in progress.
+**No. Faults need follow-up before the owner uses this film.**  
+0925 first through the train, then 1006c once 0925 lands.  
+0879b needs the clean single commit on that base, checks and fixes below.  
+Then 1006g, then 1006h. Each needs its own clean commit and fresh green full run.  
+Keep the old tips off main. The new 1006g passed the local clash checks.
 
 ## Findings
 
@@ -13,7 +13,7 @@
    `git log --oneline 979f138ee..8ac139fb6 -- '*.step'` includes `cb27f2a88` before the replacement in `713e020e6`.
    See `tasks/0949-examples-are-plain-things.md`, general rule 3. Even after 0879b lands as one clean commit,
    merging that new main into either existing branch still leaves the earlier files reachable by the public release.
-   Check the outgoing history of **both** descendants before queueing. The current example is the plain one.
+   Check the outgoing history of **both** descendants before queueing. The current example is the plain one. The lead has since confirmed this and held both in `tasks/answers/2026-12-30.md` under 1006g and 1006h.
 
 2. **The whole video can keep a depth from a piece that ended.** In the rehearsal change only the second piece's From to 90 m. No warning. The first shot ends at frame 595. The next starts at 653. The run inserts 57 travel frames (596–652), even though **From** and **To** say the intervening way is not shown. In the first twelve of those frames the last shot's depth is still on screen. At 607 the caption says **1.1 m** and the drive is already at 75.24 m, lowering to **2.03 m**. The client sees both a fast move and an old number. This happens even with a correct last sample in a shot.
 
@@ -30,7 +30,7 @@
 ## Snapshot
 
 Fetched main `979f138ee`. Only 0925 queued here, at `274e1ac83`. Its tip `d87114033` adds only the report.
-Unqueued in numerical order, 0879b `8ac139fb6`, 1006c `1c7b92bbc`, 1006g `5066eeeef` → `3d2109563` (updated during review, still running at last check), 1006h `8a63eda12`.
+Unqueued in numerical order, 0879b `8ac139fb6`, 1006c `1c7b92bbc`, 1006g `5066eeeef` → `3d2109563` (updated during review, full result unverified), 1006h `8a63eda12`.
 
 On the first combined tree the step-change check in `test_film_check_0852h.py` and the saved check in `test_clash.py` both failed. On the second tree both passed. The three new clash checks in `test_build_many_parts.py` and all six tests in `test_digging_film.py` also passed (11/11 total). No GitHub run requested.
 
@@ -60,8 +60,13 @@ Linux, Blender Python 5.2.3, background, two concurrent processes pinned to disj
 | Stage | Before | After |
 | --- | ---: | ---: |
 | First Build | 275.1 s / 1,953 MiB | 282.5 s / 1,918 MiB |
+| Change 596–835, Build again | 234.1 s / 2,689 MiB | 243.4 s / 2,668 MiB |
 
-Both returned 1,440 frames (60 s at 24 fps). Lift steps end at 169 and 322. The run starts at 356. All 1,085 rows of positions, headings, times, distances, depths and shot indices agree exactly, also after reopening the first combined save.
+Both returned 1,440 frames (60 s at 24 fps). Lift steps end at 169 and 322. The run starts at 356. All 1,085 rows of positions, headings, times, distances, depths and shot indices agree exactly, also after reopening the first combined save and both edited saves. The camera field reopened as Behind it. Read the box and camera curves backwards over all 1,440 frames after the edit. The values agree exactly between the two versions.
+
+## Checks underway
+
+Measured the box's displacement along its heading and its yaw between neighbouring frames. Split the turn between the tracks at ±1.90 m. Divide by the run's elapsed seconds, since the film compresses the travel. No track caption during the five rack samples. Of the 25 drive samples, 21 speed pairs agree at one decimal. The caption holds 3.0/3.0 at 356 (measured 0.34/0.34), +49.7/−49.7 at 503 and 523 (about ±22.94 and ±24.87) and 2.5/2.5 at 1440 (0.22/0.22). At 513 the box does turn at ±49.74. This is the one-second sampling in 1002b #4, separate from the gap in finding 2.
 
 ## Fix rows
 
