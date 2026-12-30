@@ -32,25 +32,25 @@ def look(**k):
 # skirt: from, to (the dark band under the hood) · seams: x where the hood is parted · pane: the ground controls' window · chassis: x from, to, half width, z from, to · weight: x from, to, z from, to
 # pivot, stow, most: the boom's pin, its angle as it drives, its highest · r0, out: pin to level head, how far it slides · n: sections · h, w: the first one · u, c: the boom's middle and the head's pin over the boom's pin
 LOOKS = {
-    "bent_11": look(wb=1.90, wide=1.50, top=1.98, zr=.63, ring=-.95, hood=[(-1.42, .70), (-.07, .70), (-.06, 1.00), (-.13, 1.08), (-.72, 1.25), (-.98, 1.355), (-1.34, 1.37), (-1.42, 1.30)], plan=[(-.05, .30), (-.26, .60), (-.62, .70), (-1.10, .70), (-1.38, .62), (-1.50, .40)],
+    "bent_11": look(wb=1.90, wide=1.50, top=1.98, zr=.63, ring=-.95, hood=[(-1.42, .70), (-.06, .70), (-.07, .99), (-.13, 1.08), (-.72, 1.25), (-.98, 1.355), (-1.34, 1.37), (-1.42, 1.30)], plan=[(-.05, .30), (-.26, .60), (-.62, .70), (-1.10, .70), (-1.38, .62), (-1.50, .40)],
                     slot=(-.18, .31), skirt=(.66, .78), press=(-1.00, -.20, .84, 1.12), seams=(-1.04,), pane=(-.66, -.36, .84, 1.06), chassis=(-2.28, .28, .355, .165, .55), weight=(-1.80, -1.36, .70, 1.24), pivot=(-2.49, 1.96), stow=-24.5, most=74.0, low=-24.5, r0=3.70, out=1.90, n=2, h=.15, w=.12, q=.85, off=.24, gap=-.17, back=.12,
                     basket=(1.16, .76), arms=dict(kind="one", y=.215, w=.07, h=.14, bar=.150, bar_w=.035, p0=.110, p1=.268, tb=.082, pins=(-.29, 1.95, -.36, 1.52), L=2.195, lo=-14.0, hi=52.0, piv=(-.07, .47), foot=(.04, -.45), s=1.25), axles="narrow", yaw=75.0, name="11 E", stripes=False),
-    "bent_14": look(wb=2.03, wide=2.29, top=2.13, zr=.90, ring=-1.015, hood=[(-2.14, .96), (-.17, .96), (-.13, 1.16), (-.16, 1.78), (-.30, 1.86), (-.82, 2.01), (-2.02, 1.99), (-2.14, 1.88)], plan=[(-.14, .44), (-.34, .78), (-.76, .93), (-1.42, .93), (-1.88, .78), (-2.16, .44)],
+    "bent_14": look(wb=2.03, wide=2.29, top=2.13, zr=.90, ring=-1.015, hood=[(-2.14, .96), (-.13, .96), (-.16, 1.78), (-.30, 1.86), (-.82, 2.01), (-2.02, 1.99), (-2.14, 1.88)], plan=[(-.14, .44), (-.34, .78), (-.76, .93), (-1.42, .93), (-1.88, .78), (-2.16, .44)],
                     slot=(-.24, .46), skirt=(.96, 1.14), press=(-1.74, -.34, 1.24, 1.80), seams=(-1.82,), pane=(-1.62, -1.24, 1.34, 1.72), chassis=(-2.36, .39, .34, .39, .82), weight=(-2.10, -1.84, .96, 1.62), pivot=(-1.50, 1.85), stow=-6.5, most=75.0, low=-12.0, r0=3.46, out=1.75, n=2, h=.21, w=.16, u=.10, c=.20, jib=1.42, jib_rest=-52.0,
                     basket=(1.83, .76), arms=dict(kind="two", y=.335, w=.10, h=.16, bar=.235, bar_w=.045, p0=.195, p1=.402, tb=.105, x0=-1.58, x1=1.48, low=(1.17, 1.34), high=(2.04, 1.86), hi=60.0, foot=(.27, -.45), s=1.40, d=(1.20, .20)), exhaust=(-1.62, -.55), name="14 J"),
-    "bent_18": look(wb=2.49, wide=2.49, top=2.54, zr=1.00, ring=-1.245, hood=[(-2.46, 1.08), (-.10, 1.08), (-.07, 1.36), (-.11, 2.02), (-.28, 2.16), (-.95, 2.30), (-2.30, 2.36), (-2.46, 2.22)], plan=[(-.06, .42), (-.24, .82), (-.72, 1.10), (-1.30, 1.17), (-1.85, 1.07), (-2.26, .80), (-2.46, .42)],
+    "bent_18": look(wb=2.49, wide=2.49, top=2.54, zr=1.00, ring=-1.245, hood=[(-2.46, 1.08), (-.07, 1.08), (-.11, 2.02), (-.28, 2.16), (-.95, 2.30), (-2.30, 2.36), (-2.46, 2.22)], plan=[(-.06, .42), (-.24, .82), (-.72, 1.10), (-1.30, 1.17), (-1.85, 1.07), (-2.26, .80), (-2.46, .42)],
                     slot=(-.27, .52), skirt=(1.08, 1.40), press=(-1.94, -.32, 1.48, 2.02), seams=(-2.02,), pane=(-1.77, -1.37, 1.55, 1.92), chassis=(-2.84, .35, .42, .41, .92), weight=(-2.42, -2.10, 1.08, 1.19), pivot=(-2.24, 2.18), stow=-5.7, most=66.5, low=-20.0, r0=6.20, out=4.00, n=2, h=.27, w=.20, u=.12, c=.25, jib=1.50, jib_rest=-56.0,
                     basket=(2.44, .91), arms=dict(kind="two", y=.375, w=.11, h=.18, bar=.268, bar_w=.05, p0=.222, p1=.448, tb=.128, x0=-2.30, x1=.70, low=(1.32, 1.51), high=(2.42, 2.22), hi=76.0, foot=(.02, -.50), s=1.50, d=(1.50, .20)), exhaust=(-1.90, -.62), name="18 J", yaw=90.0),
-    "straight_14": look(wb=2.46, wide=2.49, top=2.51, zr=.98, ring=-1.23, hood=[(-3.33, 1.02), (-.72, 1.02), (-.66, 1.20), (-.70, 1.76), (-.86, 1.85), (-1.70, 2.05), (-3.18, 2.02), (-3.33, 1.90)], plan=[(-.66, .62), (-1.00, 1.05), (-1.80, 1.10), (-3.16, 1.10), (-3.34, .88)],
+    "straight_14": look(wb=2.46, wide=2.49, top=2.51, zr=.98, ring=-1.23, hood=[(-3.33, 1.02), (-.66, 1.02), (-.70, 1.76), (-.86, 1.85), (-1.70, 2.05), (-3.18, 2.02), (-3.33, 1.90)], plan=[(-.66, .62), (-1.00, 1.05), (-1.80, 1.10), (-3.16, 1.10), (-3.34, .88)],
                         slot=(-.30, .30), skirt=(1.02, 1.22), press=(-2.88, -.90, 1.32, 1.86), seams=(-2.96,), pane=(-2.72, -2.30, 1.43, 1.82), chassis=(-2.80, .34, .36, .42, .92), weight=(-3.30, -2.98, 1.02, 1.66), pivot=(-2.85, 2.38), stow=-17.0, most=75.0, low=-17.0, r0=6.35, out=3.45, n=2, h=.26, w=.20, jib=1.42, jib_rest=2.0,
                         basket=(2.44, .91), mast=(-3.06, -2.00), foot=(-.86, 1.30, .86), exhaust=(-2.40, -.62), name="14 S"),
-    "straight_20": look(wb=2.50, wide=2.49, top=2.81, zr=1.12, ring=-1.25, hood=[(-3.72, 1.21), (-.70, 1.21), (-.60, 1.42), (-.64, 1.90), (-.82, 1.99), (-1.90, 2.19), (-3.55, 2.24), (-3.72, 2.10)], plan=[(-.60, .64), (-.96, 1.07), (-1.90, 1.12), (-3.50, 1.12), (-3.73, .82)],
+    "straight_20": look(wb=2.50, wide=2.49, top=2.81, zr=1.12, ring=-1.25, hood=[(-3.72, 1.21), (-.60, 1.21), (-.64, 1.90), (-.82, 1.99), (-1.90, 2.19), (-3.55, 2.24), (-3.72, 2.10)], plan=[(-.60, .64), (-.96, 1.07), (-1.90, 1.12), (-3.50, 1.12), (-3.73, .82)],
                         slot=(-.36, .36), skirt=(1.21, 1.45), press=(-3.12, -.86, 1.52, 2.00), seams=(-3.20,), pane=(-2.95, -2.50, 1.56, 1.98), chassis=(-2.90, .40, .42, .41, 1.04), weight=(-3.70, -3.40, 1.21, 1.88), pivot=(-3.34, 2.60), stow=-7.0, most=75.0, low=-15.0, r0=7.10, out=8.75, n=3, h=.40, w=.29, jib=1.50, jib_rest=-52.0,
                         basket=(2.44, .91), mast=(-3.60, -2.40), foot=(-.40, 1.36, 1.22), exhaust=(-2.70, -.66), name="20 S"),
-    "straight_26": look(wb=2.85, wide=2.49, top=2.80, zr=1.12, ring=-1.425, hood=[(-4.20, 1.21), (-.90, 1.21), (-.80, 1.42), (-.84, 1.88), (-1.02, 1.97), (-2.20, 2.18), (-4.02, 2.24), (-4.20, 2.10)], plan=[(-.80, .66), (-1.16, 1.07), (-2.10, 1.12), (-3.98, 1.12), (-4.21, .82)],
+    "straight_26": look(wb=2.85, wide=2.49, top=2.80, zr=1.12, ring=-1.425, hood=[(-4.20, 1.21), (-.80, 1.21), (-.84, 1.88), (-1.02, 1.97), (-2.20, 2.18), (-4.02, 2.24), (-4.20, 2.10)], plan=[(-.80, .66), (-1.16, 1.07), (-2.10, 1.12), (-3.98, 1.12), (-4.21, .82)],
                         slot=(-.38, .38), skirt=(1.21, 1.46), press=(-3.58, -1.06, 1.52, 2.00), seams=(-3.66, -1.80), pane=(-3.40, -2.92, 1.56, 1.98), chassis=(-3.26, .42, .42, .40, 1.04), weight=(-4.18, -3.84, 1.21, 1.90), pivot=(-3.78, 2.56), stow=-5.2, most=75.0, low=-12.0, r0=9.70, out=12.40, n=3, h=.46, w=.33, jib=1.50, jib_rest=-51.0,
                         basket=(2.44, .91), mast=(-4.06, -2.72), foot=(-.50, 1.36, 1.32), exhaust=(-3.10, -.68), name="26 S"),
-    "straight_40": look(wb=4.11, wide=2.49, top=3.05, zr=1.17, ring=-2.055, hood=[(-5.00, 1.24), (-1.30, 1.24), (-1.18, 1.46), (-1.22, 1.88), (-1.42, 1.99), (-2.60, 2.18), (-4.80, 2.26), (-5.00, 2.12)], plan=[(-1.18, .70), (-1.54, 1.08), (-2.50, 1.13), (-4.76, 1.13), (-5.01, .84)],
+    "straight_40": look(wb=4.11, wide=2.49, top=3.05, zr=1.17, ring=-2.055, hood=[(-5.00, 1.24), (-1.18, 1.24), (-1.22, 1.88), (-1.42, 1.99), (-2.60, 2.18), (-4.80, 2.26), (-5.00, 2.12)], plan=[(-1.18, .70), (-1.54, 1.08), (-2.50, 1.13), (-4.76, 1.13), (-5.01, .84)],
                         slot=(-.44, .44), skirt=(1.24, 1.49), press=(-4.27, -1.46, 1.55, 2.01), seams=(-4.35, -2.12), pane=(-4.16, -3.62, 1.58, 1.96), chassis=(-2.86, -1.25, .62, .47, 1.09), weight=(-4.98, -4.56, 1.24, 1.96), pivot=(-4.45, 2.65), stow=-5.0, most=76.0, low=-12.0, r0=11.35, out=23.40, n=4, h=.66, w=.42, q=1.1, jib=1.45, jib_rest=-52.0,
                         basket=(2.44, .91), mast=(-4.78, -3.10), foot=(-1.10, 1.44, 1.38), out_most=24.4, axles="slide", exhaust=(-3.40, -.72), name="40 S"),
     "old_12": look(wb=2.20, wide=2.30, top=2.49, zr=1.03, ring=-1.10, hood=[(-3.00, 1.10), (-.67, 1.10), (-.67, 1.80), (-1.36, 2.00), (-3.00, 2.00)], plan=[(-.67, .62), (-.96, .915), (-2.80, .915), (-3.00, .80)],
@@ -139,6 +139,14 @@ def steer_arm(m, v):
         m.add(slab("STEERING ARM EAR", "chassis", o, TOP, z, z + .010, .002))
     m.add(rbox("STEERING ARM EAR", "chassis", (.075, .045, h + .029), (0, .005, (h + .029) / 2), .006, 1), rbox("STEERING ARM EAR WEB", "chassis", (.050, .012, .05), (g * .005, -.012, h - .005), .002, 1))
     m.add(tube("STEERING ARM PIN", "zinc", [(b, -y, h - .040), (b, -y, h + .040)], .011, 12 if m.close else 7))
+
+
+@drawn("axle")
+def steer_plate(m, v):
+    """A round plate that turns with a wheel, ``long`` from the wheel's middle (0): whichever way that is turned, its edge is in the chassis."""
+    a = np.radians(np.linspace(-138, -42, 15 if m.close else 7))
+    o = [(.07, -v.wide / 2 - .006), (-.07, -v.wide / 2 - .006), *zip(v.long * np.cos(a), v.long * np.sin(a))]
+    m.add(slab("STEERING ARM", "chassis", o, TOP, .034, .046, .002), rbox("STEERING ARM EAR", "chassis", (.09, .05, .05), (0, -v.wide / 2 - .025, .012), .004, 1))
 
 
 OUT = .725                                                             # how far each wheel of the big one goes out with its axles
@@ -252,14 +260,14 @@ def narrow_chassis(m, v, x0, x1, half, z0, z1):
     o = rounded([(a, half - .05), (b, half - .05), (b, w - .03), (b - .03, w), (a + .03, w), (a, w - .03)], .03, 4)
     for q in BOTH:
         p = o * [1, q]
-        m.add(shell("BATTERY CASE", "chassis", [(p if q > 0 else p[::-1], TOP, z0 + .05, z1 + .03), (rounded([(a, z0 + .05), (b, z0 + .05), (b, z1 + .01), (b - .02, z1 + .03), (a + .02, z1 + .03), (a, z1 + .01)], .02, 3), SIDE, -2, 2)], .016, h=.010))
+        m.add(slab("BATTERY CASE", "chassis", p if q > 0 else p[::-1], TOP, z0 + .05, z1 + .03, .016))
         if m.near:
             for x in (a + .22, b - .22):
                 m.add(rbox("BATTERY LATCH", "blackpaint", (.09, .012, .035), (x, q * (w + .004), z1 - .05), .004, 1))
             m.add(rbox("FORK POCKET", "dark", (.24, .008, .075), ((a + b) / 2, q * (w + .001), z0 + .11), .004, 1))
     m.box(a, b, w, z0 + .05, z1 + .03)
     for x in (0.0, -wb):
-        m.add(rbox("AXLE COVER", "chassis", (.20, 2 * max(v.clear - .006, half * .8), .17), (x, 0, r * .985 + .03), .02, 2))
+        m.add(rbox("AXLE COVER", "chassis", (.20, 2 * half - .01, .11), (x, 0, r * .985 + .06), .02, 2))
 
 
 def slide_out(m, v, x0, x1, half, z0, z1, zw, free):
@@ -420,9 +428,9 @@ def hoods(m, v, P):
     a1, k = a1 * P.k, a1 * P.k / a2
     half = [(W + .15, z0 - .2), (W + .15, top - a1 - .15 * k), (W - a2 - .10 / k, top + .10)]
     front = [*half, *[(-y, z) for y, z in half[::-1]]]
-    seg = 10 if m.close else 6
+    seg = 24 if m.close else 14
     long = 0.0 if s.square else .20
-    side_o, plan_o, front_o = eased(side, sr, long, seg), eased(whole(plan), .05 if s.square else .34, long, seg + 6), front
+    side_o, plan_o, front_o = eased(side, sr, long, seg), eased(whole(plan), .05 if s.square else .34, long, seg), front
     lo, hi = P.y(s.slot[0]), P.y(s.slot[1])
     n0 = len(m.parts)
     r = .012 if s.square else .060
@@ -509,7 +517,7 @@ def dressed(m, v, P, g):
         m.add(tube("EXHAUST", "castiron", bent([(ex, ey, zt), (ex, ey, zt + .10), (ex - .09, ey, zt + .13)], .05, 5), .026, 16 if m.close else 8))
     if m.near:
         name = f"FR {s.name}"
-        z = P.z(s.press[2]) + .085 if s.press else 0.0
+        z = P.z(s.press[2]) + .098 if s.press else 0.0
         x = P.x(-.62) if s.axles == "narrow" else (x0 + x1) / 2 + .02 if not s.mast else x1 + .38
         if s.axles != "narrow":
             signs(m, [*([] if s.mast else [(name, .085, (x + .42, g.W, z), (0, 1, 0), (0, 0, 1), "ink"), (name, .085, (x + .1, -g.W, z), (0, -1, 0), (0, 0, 1), "ink")]),
@@ -560,11 +568,16 @@ def house(m, v):
     m.add(slab("TURNTABLE", "body", plate, TOP, zr, max(k0 + .004, zr + .04), .006))
     wx0, wx1, wz0, wz1 = P.x(s.weight[0]), P.x(s.weight[1]), P.z(s.weight[2]) + .002, P.z(s.weight[3])
     if s.axles == "narrow":                                                  # its counterweight is a block of its own behind the hoods
-        W = P.y(.70)
-        o = rounded([(wx0, -W * .62), (wx0 + .16, -W), (wx1, -W), (wx1, W), (wx0 + .16, W), (wx0, W * .62)], [.20, .12, .01, .01, .12, .20], 10)
-        z = rounded([(wx0, wz0), (wx1, wz0), (wx1, wz1), (wx0 + .16, wz1), (wx0, wz1 - .18)], [.03, .01, .01, .08, .08], 6)
-        slot = [(rect(P.x(-3), P.y(s.slot[0]), wx1 + .1, P.y(s.slot[1]), .01, 2), TOP, wz0 + .30 * P.k, 9, .012)]
-        m.add(shell("COUNTERWEIGHT", "greypaint", [(o, TOP, wz0, wz1 + .1), (z, SIDE, -9, 9, 0)], .02, slot, h=.012, even=2))
+        W, lo, hi, zs = P.y(.70), P.y(s.slot[0]), P.y(s.slot[1]), wz0 + .30 * P.k
+        side = [(wx0, wz0), (wx1, wz0), (wx1, wz1), (wx0 + .16, wz1), (wx0, wz1 - .18)]
+        plan = [(wx0, -W * .62), (wx0 + .16, -W), (wx1 + .2, -W), (wx1 + .2, W), (wx0 + .16, W), (wx0, W * .62)]
+        if m.light:
+            m.add(*(slab("COUNTERWEIGHT", "greypaint", side, SIDE, y0, y1, 0) for y0, y1 in ((-W, lo), (hi, W))))
+        else:                                                                # two halves, the arms between them, joined below
+            from .truck_small_hidden import skin
+            so, po, far_ = rounded(side, [.03, .01, .02, .08, .08], 16), rounded(plan, [.20, .12, 0, 0, .12, .20], 20), [(-9, -9), (9, -9), (9, 9), (-9, 9)]
+            m.add(*(skin("COUNTERWEIGHT", "greypaint", three_views(so, po, far_, .022, .022, e), .009) for e in ((-W - .05, lo), (hi, W + .05))))
+            m.add(slab("COUNTERWEIGHT", "greypaint", rounded([(wx0 + .004, wz0), (wx1, wz0), (wx1, zs), (wx0 + .004, zs)], .014, 4), SIDE, lo - .03, hi + .03, 0))
         m.box(wx0, wx1, W, wz0, wz1)
     else:
         lo, hi = g.lo + .006, g.hi - .006
@@ -983,7 +996,10 @@ def steering(v) -> tuple:
     """The cylinders that turn the steered wheels, between the axle's beam and an arm on each wheel. -> (puts, rams)."""
     P = LOOKS[v.look]
     puts, rams = [], []
-    if P.axles == "narrow":                                                  # (its one sits inside)
+    if P.axles == "narrow":                                                  # its cylinder sits inside: a round plate on each wheel's pin goes in there
+        d = round(half_track(v) - P.chassis[2] * v.width / P.wide + .015, 3)
+        for x, mark, on in ((0.0, "f", steered(v)[0]), (-v.wheelbase, "r", steered(v)[1])):
+            puts += [Put("lift_steer_plate", {"long": d, "wide": v.tyre_w}, f"wheel_{mark}{e}", (x, s * half_track(v), round(v.tyre_r * .985, 4)), "axle", (1, s)) for s, e in ((1, "l"), (-1, "r")) if on]
         return puts, rams
     r = v.tyre_r
     y, wide = half_track(v) + (OUT if v.run == "lift_wide" else 0), P.axles == "slide"
@@ -997,7 +1013,7 @@ def steering(v) -> tuple:
 
 
 RUN_ASKS = ("wheelbase", "width", "tyre_r", "tyre_w", "rear_r", "rear_w", "steer")
-TURNS = {"rear": 38.0, "front": 38.0, "all": 32.0, "crab": 28.0}
+TURNS = {"rear": 34.0, "front": 34.0, "all": 32.0, "crab": 28.0}
 MODULES = (
     Body("lift_house", "Turntable with its hoods", house, asks=("look", "ring", "arm", "wheelbase", "width", "top"), base="lift_chassis", budget=(90000, 20000, 1000)),
     Shape("lift_chassis", "Chassis", chassis, asks=("look", "ring", "wheelbase", "width", "top", "tyre_r", "tyre_w", "clear", "steer", "run"), budget=(26000, 7000, 420)),
@@ -1005,6 +1021,7 @@ MODULES = (
     Run("lift_wide", "Four wheels, axles slid out", None, asks=RUN_ASKS, wheels=lambda v: rows(v, OUT), wheel="lift_wheel", steers=("rear", "front", "all", "crab"), angle=TURNS),
     Shape("lift_wheel", "Wheel", wheel, asks=("tyre_r", "tyre_w", "tyre", "driven", "look")),
     Shape("lift_steer_arm", "Steering arm", steer_arm, asks=("ahead", "long", "high")),
+    Shape("lift_steer_plate", "Steering plate", steer_plate, asks=("long", "wide")),
     Shape("lift_boom", "Boom section", boom, asks=("long", "high", "wide", "thick", "part", "back", "drop", "sizes", "ahead", "up", "scale", "look"), budget=(16000, 2600, 420)),
     Shape("lift_track", "Cable track", links, asks=("points", "wide", "thick")), Shape("lift_track_tray", "Cable track's tray", tray, asks=("long", "wide", "side", "count"), budget=(3000, 500, 60)),
     Shape("lift_level", "Level head", level, asks=("long", "high", "drop", "scale", "back", "up")), Shape("lift_jib", "Jib", jib, asks=("long", "scale")), Shape("lift_jib_links", "Jib's link bars", jib_links, asks=("long", "scale"), budget=(4000, 700, 90)),
