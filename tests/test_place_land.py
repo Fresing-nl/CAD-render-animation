@@ -198,3 +198,58 @@ def test_parking_with_a_building_has_actual_bays_aisles_trees():
     assert p["place"][0] - p["size"][0]/2 > -35
     for tags in [dict(amenity="parking", parking="underground"), dict(amenity="parking", parking="multi-storey")]:
         assert not pieces(land.plan(*plot(**tags)), "car_park")
+
+
+def test_unmarked_ground_depends_on_neighbours_and_never_overrides_an_explicit_use():
+    def between(neighbour, centre):
+        def draw(m):
+            for x in (-52, 52):
+                m.area(m.box(x, 0, 60, 90), landuse=neighbour)
+            if centre:
+                m.area(m.box(0, 0, 44, 90), landuse=centre)
+        pl, m = make(draw)
+        plan = land.plan(pl, m)
+        return [p for p in plan if p["id"].startswith("land/gap/")]
+    for what, role in (("farmland", "field"), ("forest", "wood")):
+        gap = between(what, None)
+        assert pieces(gap, role)
+        assert all(p["source"] == "guess" and "neighbou" in p["why"] for p in gap)
+        assert not between(what, "construction")
+
+
+def test_no_land_in_holes_and_no_reeds_in_a_paved_yard():
+    def draw(m):
+        outer = m.area(m.box(0, 0, 150, 100))
+        hole = m.area(m.box(-40, 0, 38, 60))
+        m.rel([(outer, "outer"), (hole, "inner")], landuse="farmland")
+        m.area(m.box(35, 0, 60, 80), landuse="industrial")
+        m.area(m.box(35, 0, 30, 48), natural="water")
+    a = land.plan(*make(draw))
+    assert not any(p["id"].startswith("land/gap/") for p in a)
+    assert not pieces(a, "reed")
+
+
+@pytest.mark.parametrize("tags,wanted", [
+    ({"leisure": "park"}, "bench"), ({"leisure": "pitch"}, "goal"),
+    ({"landuse": "meadow"}, "trough"), ({"leisure": "playground"}, "swing")
+])
+def test_wanted_is_separate_from_pieces(tags, wanted):
+    pl, m = plot(**tags)
+    a = land.build(pl, source=m)
+    dims, reason = a["wanted"][wanted]
+    assert len(dims) == 3 and min(dims) > 0 and reason
+    assert wanted in {q["kind"] for q in a["requests"]}
+    assert not {p["kind"] for p in a["pieces"]}.intersection(a["wanted"])
+
+
+def test_ten_nasty_maps_go_through_the_planner():
+    import test_nasty_maps as nasty
+    for name, (draw, _) in nasty.MAPS.items():
+        pl = nasty.place(name)
+        m = mapdata.read(nasty.answer(draw))
+        before = pl.to_data()
+        a = land.plan(pl, m)
+        assert len({p["id"] for p in a}) == len(a), name
+        json.dumps(a, allow_nan=False)
+        assert before == pl.to_data(), name
+        assert not nasty.map_faults.faults(pl), name

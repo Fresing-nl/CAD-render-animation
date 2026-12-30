@@ -6,6 +6,7 @@ or where two parcels overlap. Never cut the input terrain or change its plants h
 """
 from __future__ import annotations
 
+from importlib.util import find_spec
 import json
 import math
 import random
@@ -146,29 +147,96 @@ class _Ground:
         for (wet, half), paths in lines.items():
             target = self.wet if wet else busy
             target |= np.isfinite(P.near(g, *P.segments_of(paths, False), half + 0.71 * g.step))
+        self.plots = {}
+        uses = {}
+        green = [0]
+        for i, (_, key, th, rings) in enumerate(sorted(land, key=lambda a: a[:2]), 1):
+            use = USES.get(th.what, th.what)
+            uses[i] = use
+            if use in FARMS or use in ("park", "wood", "heath", "grass", "grassland", "wetland", "scrub"):
+                green.append(i)
+            r, c, k = P.fill(g, rings)
+            if not k.any():
+                continue
+            if len(rings) > 1:
+                for ring in rings:
+                    rr, cc, inside = P.fill(g, [ring])
+                    part = self.owner[rr, cc]
+                    part[inside & (part == 0)] = -1
+            self.owner[r, c][k] = i
+            if th.what in USES:
+                self.plots[i] = (key, USES[th.what], th.tags, max(rings, key=lambda q: abs(P.area(q))), r, c)
+        eligible = np.isin(self.owner, green)
+        needed = eligible | np.isin(self.owner, list(self.plots))
         # Made roads can curve away from their map line. Also honour yards, crossings
         # and anything put down by the maker between reading the map and this call.
         for st in t.stamps:
             win = t.window(*st.bounds(), pad=1)
+            if not needed[win].any():
+                continue
             X, Y = t.grid(win)
             if X.size:
                 k = st.keep(X, Y)
                 if k is not None:
                     busy[win] |= k < 0.5
-        self.plots = {}
-        for i, (_, key, th, rings) in enumerate(sorted(land, key=lambda a: a[:2]), 1):
-            r, c, k = P.fill(g, rings)
-            if not k.any():
-                continue
-            self.owner[r, c][k] = i
-            if th.what in USES:
-                self.plots[i] = (key, USES[th.what], th.tags, max(rings, key=lambda q: abs(P.area(q))), r, c)
         self.owner[busy | self.wet] = -1
         self.bank = None
         if self.wet.any():
             d = P.distance_in(~self.wet, g.step, 6)
-            self.bank = (d > g.step * 0.75) & (d <= 4) & ~busy
+            self.bank = (d > g.step * 0.75) & (d <= 4) & ~busy & eligible
             self.owner[self.bank] = -1
+        self._gaps(uses)
+
+    def _gaps(self, uses):
+        """Fill only modest gaps between two different parcels of similar use.
+        Never extrapolate out to the edge of the requested square."""
+        kinds = ("", "field", "wood", "park", "heath")
+        groups = np.zeros(len(uses)+1, np.int8)
+        for i, use in uses.items():
+            if use in FARMS:
+                groups[i] = 1
+            elif use in kinds:
+                groups[i] = kinds.index(use)
+        if not groups.any():
+            return
+        guess = np.zeros(self.g.shape, np.int8)
+        # Work with runs, not every pair of farms. Both ends must see an actual
+        # parcel, so no guessing across a building, street or multipolygon hole.
+        for own, out in ((self.owner, guess), (self.owner.T, guess.T)):
+            d = np.diff((own == 0).astype(np.int8), axis=1, prepend=np.int8(0), append=np.int8(0))
+            r, a = np.nonzero(d == 1)
+            b = np.nonzero(d == -1)[1]
+            ok = (a > 0) & (b < own.shape[1]) & ((b-a)*self.g.step >= 12) & ((b-a)*self.g.step <= 100)
+            r, a, b = r[ok], a[ok], b[ok]
+            l, h = own[r, a-1], own[r, b]
+            ok = (l > 0) & (h > 0) & (l != h) & (groups[l] > 0) & (groups[l] == groups[h])
+            for row, i, j, k in zip(r[ok], a[ok], b[ok], groups[l[ok]]):
+                out[row, i:j] = k
+        index = len(uses)
+        for k in np.unique(guess):
+            if not k:
+                continue
+            labels, n = P.label(guess == k)
+            rows, cols = np.nonzero(labels)
+            order = np.argsort(labels[rows, cols], kind="stable")
+            counts = np.bincount(labels[rows, cols], minlength=n+1)
+            offset = 0
+            for count in counts[1:]:
+                take = order[offset:offset+count]
+                offset += count
+                if count*self.g.step**2 < 250:
+                    continue
+                r, c = rows[take], cols[take]
+                top, bottom, left, right = r.min(), r.max(), c.min(), c.max()
+                if min(bottom-top, right-left)*self.g.step < 10:
+                    continue
+                rs, cs = slice(top, bottom+1), slice(left, right+1)
+                x, y = self.g.xy(rs, cs)
+                ring = np.array([(x[0], y[0]), (x[-1], y[0]), (x[-1], y[-1]), (x[0], y[-1])])
+                index += 1
+                self.owner[r, c] = index
+                self.plots[index] = (f"gap/{top}/{left}/{r[0]}/{c[0]}", kinds[k], {}, ring, rs, cs)
+
 
 
 def _angle(ring, tags):
@@ -453,22 +521,15 @@ class _Plot:
     def parking(self):
         if self.tags.get("parking", "surface") not in ("surface", "yes") or real_roads.is_tunnel(self.tags):
             return
-        from . import car_parks
         rect = self.rectangle(150, 100)
         if rect is None:
             return
         u, v, length, width = rect
-        if length < 14 or width < 12:
+        if length < 22 or width < 12:
             return
         surface = "concrete" if self.tags.get("surface") == "concrete" else "asphalt"
-        piece = self.add("car_park", 0, "car_park", u, v, (length, width, 0),
+        self.add("car_park", 0, "car_park", u, v, (length, width, 0),
                          "Bays and aisles with planted islands", surface=surface, seed=self.rng.randrange(10**9))
-        try:
-            if car_parks.plan(parking_settings(piece)).bays:
-                return
-        except car_parks.ParkError:
-            pass
-        self.pieces.pop()  # a narrow lot with no usable row keeps just its mapped surface
 
     def sport(self, school=False):
         sport = self.tags.get("sport", "basketball" if school else "soccer")
@@ -486,7 +547,7 @@ class _Plot:
 
         def mark(slot, points, closed=False):
             self.add("court_line" if school else "pitch_line", slot, "mark", u, v, (2*a, 2*b, 0),
-                     f"{sport} markings", points=[[float(x/a/2), float(y/b/2)] for x, y in points],
+                     f"{sport} markings", sport=sport, points=[[float(x/a/2), float(y/b/2)] for x, y in points],
                      closed=closed)
 
         mark("outside", [(-a,-b), (a,-b), (a,b), (-a,b)], True)
@@ -524,7 +585,6 @@ def plan(pl, m, *, country="", month=6, seed=1, edits=None):
         raise ValueError("Choose a month from 1 to 12")
     if pl.lat < 0:
         month = (month + 5) % 12 + 1
-    from importlib.util import find_spec
     if find_spec(__package__ + ".place_region"):
         from . import place_region
         country = place_region.for_country(country)["profile"]
@@ -558,6 +618,10 @@ def plan(pl, m, *, country="", month=6, seed=1, edits=None):
             p.sport()
         if use in FARMS:
             p.edges(ground)
+        if p.key.startswith("land/gap/"):
+            for piece in p.pieces:
+                piece["source"] = "guess"
+                piece["why"] = f"Like neighbouring {use} plots"
         out.extend(p.pieces)
     if ground.bank is not None and ground.bank.any():
         g = ground.g
@@ -570,3 +634,20 @@ def plan(pl, m, *, country="", month=6, seed=1, edits=None):
     if edits:
         out = [p | edits.get(p["id"], {}) for p in out if edits.get(p["id"], {}) is not None]
     return out
+
+
+def build(pl, *, source, **options):
+    """Like place_street.build. Requests name absent assets separately, never drawable pieces."""
+    pieces = plan(pl, source, **options)
+    requests = []
+    missing = {"path": "bench", "worn_way": "trough", "playground": "swing",
+               "field": "crop", "vine_row": "vine", "grave_plot": "headstone"}
+    for p in pieces:
+        kind = missing.get(p["role"])
+        count = 1
+        if p["role"] in ("pitch_line", "court_line") and p["id"].endswith("/outside"):
+            kind = {"soccer": "goal", "basketball": "basket", "tennis": "tennis_net"}[p["sport"]]
+            count = 1 if kind == "tennis_net" else 2
+        if kind:
+            requests.append(dict(kind=kind, piece=p["id"], count=count))
+    return dict(pieces=pieces, wanted=RULES["wanted"], requests=requests)

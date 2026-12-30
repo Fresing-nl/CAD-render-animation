@@ -28,5 +28,16 @@
   "boundary": ["hedge", "ditch", "tree_row"],
   "wood": {"fringe": 2.5, "edge": 6, "ride": 5, "fell_above": 2500},
   "sports": {"soccer": [105, 68], "basketball": [28, 15], "tennis": [23.77, 10.97]},
+  "wanted": {
+    "bench": [[1.8, 0.65, 0.9], "Seating beside a park walk"],
+    "trough": [[2.2, 0.8, 0.65], "Drinking water beside the meadow gate"],
+    "goal": [[2.0, 7.32, 2.44], "Football goal and net at each end"],
+    "basket": [[1.8, 1.8, 3.95], "Basketball hoop and backboard"],
+    "tennis_net": [[0.08, 12.8, 1.07], "Net between the tennis posts"],
+    "swing": [[3.5, 2.2, 2.5], "Swing frame on a playground"],
+    "headstone": [[0.25, 0.7, 0.9], "Marker at the head of a grave"],
+    "vine": [[1.4, 0.7, 1.6], "Trained grapevine on wire in place of low shrubs"],
+    "crop": [[1, 1, 1], "A repeatable square metre of the named crop at its seasonal height"]
+  },
   "field": {"headland": 6, "passes": 18, "track": 1.8, "wheel": 0.4}
 }
