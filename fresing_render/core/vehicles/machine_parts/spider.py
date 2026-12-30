@@ -159,7 +159,7 @@ def house(m, v):
         at = lambda x, z: (x, q * T.side_at(skins[q], (x, z), half + .02, q), z)                                    # noqa: E731,B023
         z = z0 + b * .46
         xv = x0 + .26 if q < 0 else x0 + .22
-        m.add(vents(at(xv, z), (0, q, 0), (1, 0, 0), .22, b * .42, 6 if m.close else 4))
+        m.add(vents(*F.leaning(skins[q], xv, z, half + .02, q, b * .42), (1, 0, 0), .22, b * .42, 6 if m.close else 4))
         m.add(slab("HOOD LATCH", "blackpaint", rect(x1 - .26, z0 + .035, x1 - .18, z0 + .065, .010, 4), SIDE, *sorted((q * (abs(at(x1 - .22, z0 + .05)[1]) - .02), q * (abs(at(x1 - .22, z0 + .05)[1]) + .005))), .002))
         signs(m, [("warn", .055, at(x1 - .14, z), (0, q, 0))])
     p = T.side_at(skins[1], (x1 - .30, z0 + b * .5), half + .02, 1)

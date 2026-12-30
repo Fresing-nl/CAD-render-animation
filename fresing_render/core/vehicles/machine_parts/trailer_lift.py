@@ -233,10 +233,10 @@ def house(m, v):
     b = z1 - z0
     for q in BOTH:
         at = lambda x, z: (x, q * T.side_at(skins[q], (x, z), half + .02, q), z)                                    # noqa: E731,B023
-        m.add(vents(at(x1 - .28, z0 + b * .46), (0, q, 0), (1, 0, 0), .26, b * .32, 6 if m.close else 4))
+        m.add(vents(*F.leaning(skins[q], x1 - .31, z0 + b * .46, half + .02, q, b * .32), (1, 0, 0), .26, b * .32, 6 if m.close else 4))
         yl = abs(at(x0 + .60, z0 + .05)[1])
         m.add(slab("HOOD LATCH", "blackpaint", rect(x0 + .55, z0 + .03, x0 + .65, z0 + .07, .010, 4), SIDE, *sorted((q * (yl - .02), q * (yl + .005))), .002))
-        signs(m, [("warn", .050, at(x0 + .36, z0 + b * .62), (0, q, 0)), *([(f"FR {s.name}", .070, at(x0 + .57, z0 + b * .36), (0, q, 0), (0, 0, 1), "ink")] if q < 0 else [])])
+        signs(m, [("warn", .050, at(x0 + .36, z0 + b * .62), (0, q, 0)), *([(f"FR {s.name}", .070, at(x0 + .635, z0 + b * .36), (0, q, 0), (0, 0, 1), "ink")] if q < 0 else [])])
     x = x0 + .36
     lower_controls(m, (x, T.side_at(skins[1], (x, z0 + b * .30), half + .02, 1) + .001, z0 + b * .30), (0, 1, 0), .20, .13)
     F.leg_lamps(m, (x + .185, T.side_at(skins[1], (x + .185, z0 + b * .30), half + .02, 1) + .001, z0 + b * .30), (0, 1, 0))

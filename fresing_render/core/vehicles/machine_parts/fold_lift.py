@@ -518,6 +518,12 @@ def leg_switch(m, g, y):
     m.add(S.run([(x, yy, z) for x, z, yy in c], .0045, bend=.02, ends=(True, False)), rbox("PIPE CLIP", "plastic", (.024, .016, .016), (c[-1][0], y + .015, c[-1][1]), .002, 1))
 
 
+def leaning(skin, x, z, W, g, high) -> tuple:
+    """A cover's side at (``x``, ``z``) and the way it looks there: it leans, and what is ``high`` and laid on it leans with it, or one of its edges sinks in."""
+    y, up, low = (T.side_at(skin, (x, q), W, g) for q in (z, z + high / 2, z - high / 2))
+    return (x, g * (y + .005), z), (0.0, g * high, low - up)                    # (its middle stands out most)
+
+
 def leg_lamps(m, at, to):
     """Four small lamps on the lower panel, laid out as the feet are: which leg stands. ``at`` on the skin, ``to`` = the way it looks."""
     if not m.close:
