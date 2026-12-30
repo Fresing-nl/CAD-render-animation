@@ -237,8 +237,7 @@ def _fetched(j, then=None) -> None:
     st = state(scene)
     st.update(kept=j.kept, looked=True)
     show_picture(scene)
-    if not MP.busy():
-        lay_photo(scene)                               # (only the photo was missing: the place stands already)
+    photo_changed(scene.fresing.maker, None)           # (only the photo was missing: the place stands already; never raises)
     if not bpy.app.background:
         from . import ops_panels
         ops_panels.undo_step("Real place fetched")
