@@ -104,6 +104,8 @@ class Block:
     body: object
     fixed: bool
     cuts: list = field(default_factory=list)
+    vent: tuple = (0., 0., 0.)
+    boards: tuple = ()
 
 
 def survey_classes():
@@ -137,6 +139,7 @@ def survey_classes():
         def steps(self, outline, treads, *a, **kw):
             self._cut("STEPS", "side", outline)
             self.note.treads = tuple(treads)
+            self.note.well_depth = kw.get("deep", .26)
 
         def ring(self, outline, look="side", n=64, side=0):
             return super().ring(outline, look, 28, side)
@@ -158,6 +161,13 @@ def survey_classes():
             super().door(s, outline, hinge, degrees, mat)
             self.lines.append(("door_fl", np.asarray(outline, float)))
 
+        def hatch(self, s, x, y=0., size=(.62, .72)):
+            s.note.vent = (x, *size)
+
+        def pair(self, parts, lamps=(), fixed=False):
+            if fixed and any(p.name == "STEP" for p in parts):
+                self.blocks[0].boards = tuple((p.V.min(0), p.V.max(0)) for p in parts if p.name == "STEP")
+
         def inside(self, s, *a, **kw):
             self.given, self.shut = Given(*a, **kw), s
 
@@ -170,7 +180,7 @@ def survey_classes():
                 self.lines.append(("door_rl", o[n:-1]))
             self.under, self.more = under, more
             return self
-    for n in ("mirror_head", "mirrors", "front_mirror", "camera_wing", "visor", "roof_deflector", "hatch", "antenna", "beacons", "deflectors", "back_fields", "back_wall", "usual_mounts", "pair"):
+    for n in ("mirror_head", "mirrors", "front_mirror", "camera_wing", "visor", "roof_deflector", "antenna", "beacons", "deflectors", "back_fields", "back_wall", "usual_mounts"):
         setattr(Survey, n, lambda self, *a, **k: None)
     return Survey
 
@@ -374,7 +384,8 @@ SLOTS = {**INSIDE, **BEHIND}
 DRAWN = {"in_dashboard": ("DASHBOARD",), "in_instruments": ("INSTRUMENTS@own",), "in_screen": ("INSTRUMENTS@beside",), "in_wheel": ("STEERING WHEEL", "STEERING COLUMN"), "in_driver_seat": ("SEAT@driver",), "in_passenger_seat": ("SEAT@passenger",),
          "in_rear_seats": ("SEAT@second",), "in_floor": ("FLOOR",), "in_tunnel": ("ENGINE TUNNEL@inside",), "in_linings": ("INNER SHELL@low",), "in_roof": ("INNER SHELL@high",),
          "in_lockers_front": ("ROOF SHELF",), "in_bunk_low": ("BUNK@low", "PILLOW"), "in_bunk_high": ("BUNK@high",), "in_under_bunk": ("BUNK BASE@low",), "in_curtains": ("CURTAIN",),
-         "behind_engine_wall": ("FRONT WALL",)}
+         "behind_engine_wall": ("FRONT WALL",),
+         "behind_door": (), "behind_roof": (), "behind_steps": ("STEP LIGHT",)}
 HALF = {"driver": lambda r, c, _p: c[1] * r.hand > .10 and not _second(r, c), "passenger": lambda r, c, _p: c[1] * r.hand <= .10 and not _second(r, c), "second": lambda r, c, _p: _second(r, c),
         "own": lambda r, c, _p: abs(c[1] - r.hip[1]) < .20, "beside": lambda r, c, _p: abs(c[1] - r.hip[1]) >= .20,
         "low": lambda r, c, p: p.mat != "headliner" if p.name == "INNER SHELL" else c[2] < r.says.get("bunk_z", 9) + .30,
@@ -414,7 +425,9 @@ class Place:
 
 
 # what a part can ask for besides ``wide``, ``deep`` and ``high``
-ASKS = {"wide": "the room across, metres", "deep": "the room along the cab", "high": "the room upwards", "hand": "1 = the driver sits on the left, -1 = on the right",
+ASKS = {"door_skin": "x, z and the y of the outer door sheet", "crown": "x, absolute y and the z of the roof lining",
+        "vent": "centre x, length and width of the roof hatch", "treads": "each tread’s height, depth and thickness", "open_steps": "exposed running boards",
+        "wide": "the room across, metres", "deep": "the room along the cab", "high": "the room upwards", "hand": "1 = the driver sits on the left, -1 = on the right",
         "driver_y": "y of the driver's middle from the zero", "front": "((y, x), …): the inside of the front from the zero, at the slot's height", "floor": "z of the floor from the zero",
         "tunnel_half": "half the engine tunnel's width", "tunnel_high": "its height above the floor", "knee": "how far down a dashboard may come before a knee, from the zero",
         "hip_high": "the hip above the floor", "back": "metres free behind the hip, up to the bunk, the second row or the wall",
@@ -523,6 +536,11 @@ def _places(r: Room) -> dict:
         says={"roof": _line((x, r.above(hip[0] + .15 + x) - r.above(hip[0] + .15)) for x in np.linspace(-.30, .30, 5)), "fall": round(float(r.above(s["mid"]) - r.above(s["mid"], .8)) / .64, 3)})
     put("in_things", (dash, 0, top), 2 * around(dash + .1, top - .02, top + .1) - .10, float(lines.min()) if lines.min() > .1 else .10, .25, says={"driver_y": round(hip[1], 3)})
     _behind(r, put)
+    from .cab_behind import _mounts
+    out["behind_door"] = _mounts.door(r, "door_fl")
+    _mounts.roof(r, put)
+    if "behind_steps" not in out and r.blocks[0].boards:
+        _mounts.boards(r.blocks[0], put)
     return out
 
 
@@ -554,7 +572,8 @@ def _behind(r: Room, put) -> None:
         (a0, z0), (a1, z1) = o.min(0), o.max(0)
         if look == "side":                                                             # the steps: seen from the left
             y = float(b.body.side_at((a0 + a1) / 2, (z0 + z1) / 2))
-            put(slot, ((a0 + a1) / 2, y, z0), .40, a1 - a0, z1 - z0, x=((a0 - a1) / 2, (a1 - a0) / 2), y=(-.40, 0), says={"outline": _line((p - (a0 + a1) / 2, q - z0) for p, q in o)}, pair=True, on="frame")
+            put(slot, ((a0 + a1) / 2, y, z0), .40, a1 - a0, z1 - z0, x=((a0 - a1) / 2, (a1 - a0) / 2), y=(-.40, 0), says={"outline": _line((p - (a0 + a1) / 2, q - z0) for p, q in o),
+                "treads": tuple(_r((z - z0, b.well_depth, .028)) for z in b.treads), "open_steps": False}, pair=True, on="frame")
             continue
         yc = (a0 + a1) / 2 if pair else 0.0
         nose = float(b.body.nose_at(max(abs(a0), abs(a1)) if pair else 0.0, (z0 + z1) / 2))
@@ -566,17 +585,6 @@ def _behind(r: Room, put) -> None:
         ys = np.linspace(-1.1, 1.1, 9)
         nose = float(b.nose_at(0.0, (z0 + z1) / 2))
         put("behind_bumper", (nose, 0, z0), 2 * b.wide - .10, .30, z1 - z0, x=(-.36, -.06), says={"front": _line(zip(ys, b.front_at(ys, (z0 + z1) / 2) - nose))}, on="frame")
-    d = r.doors["door_fl"]
-    y, (hx, hy, _z) = float(r.across((d["front"] + d["rear"]) / 2, max(d["low"] + .2, s["floor"]))) + WALL, d["hinge"]
-    zs = np.linspace(d["low"], d["high"], 9)
-    skin = np.min([_reach(main.body.field, np.stack([0 * zs + x, 0 * zs, zs], 1), (0, 1, 0)) for x in np.linspace(d["rear"] + .05, d["front"] - .05, 5)], 0) - y       # at each height where the door is narrowest
-    put("behind_door", (hx, y, d["low"]), WALL - .01, d["front"] - d["rear"], d["high"] - d["low"], x=(d["rear"] - hx, d["front"] - hx), y=(float(skin.min()) - WALL + .005, float(skin.max()) - .025),
-        says={"wall": _line(zip(zs - d["low"], skin)), "outline": _line((a - hx, z - d["low"]) for a, z in d["outline"]), "hinge": _r((0.0, hy - y), 3), "openings": tuple((n, _line((a - hx, z - d["low"]) for a, z in o)) for n, look, o in s["windows"] if n.startswith("DOOR") and look == "side")},
-        pair=True, on="door_fl")
-    xs = np.linspace(s["back"] + .1, s["dash"] - .05, 9)
-    line = r.above(xs)
-    put("behind_roof", (s["back"], 0, float(line.min())), 2 * float(r.across(s["mid"], float(line.min()) - .05)), s["dash"] - s["back"], WALL - .01, z=(0, float(np.ptp(line)) + WALL),
-        says={"roof": _line((a - s["back"], z - line.min()) for a, z in zip(xs, line))})
 
 
 def places(r: Room) -> dict:
@@ -707,7 +715,7 @@ def misplaced(m: Inner, p: Place, r: Room, v: Optional[Values] = None, slack=.00
         if P[:, k].min() < lo - slack or P[:, k].max() > hi + slack:
             out.append(f"{m.label}: {word} it goes from {P[:, k].min():.3f} to {P[:, k].max():.3f}, its place from {lo:.3f} to {hi:.3f}")
     Q = P + p.at
-    if p.slot in BEHIND and p.slot != "behind_engine_wall":                            # (that one stands before the wall, in the open)
+    if p.slot in BEHIND and p.slot != "behind_engine_wall" and not p.says.get("open_steps"):                            # (that one stands before the wall, in the open)
         off = np.min([b.body.field(Q) for b in r.blocks], 0)
         if off.max() > slack:
             q = Q[int(off.argmax())]
@@ -757,6 +765,12 @@ def filled(r: Room, want: Optional[dict] = None, own: Callable = lambda slot, m:
             if n in want and n in out:
                 no.append((n, f"{out[n].part.label}: that place is taken ({small(st.part.label)})"))
             out.pop(n, None)
+    # The second pair shares the choice, but has its own opening and hinges.
+    if "behind_door" in out and "door_rl" in r.doors:
+        from .cab_behind import _mounts
+        p = _mounts.door(r, "door_rl")
+        m = out["behind_door"].part
+        out["door_rl"] = Stand(p, m, values_at(m, p, r, own(p.slot, m)))
     return list(out.values()), no
 
 
@@ -785,7 +799,7 @@ AS_USUAL.add("drive")
 DRIVE = Field("drive", "Steering wheel", (Option(STANDARD, "On the left", 1.0), Option("right", "On the right", 0.0)), True, "Cab")
 
 
-def _emptied(core: Piece, r: Room, gone: tuple) -> Piece:
+def _emptied(core: Piece, r: Room, gone: tuple, stands=()) -> Piece:
     """The cab without the simple pieces of these slots."""
     from . import slots as SL
     t = core.module
@@ -794,6 +808,12 @@ def _emptied(core: Piece, r: Room, gone: tuple) -> Piece:
         w = Values(t, v._got, v.level, v.split)
         m = t.make(w) if t.id.endswith("-core") else SL._whole(t, w, v.level)
         parts = [p for p in m.parts if owner(r, p) not in gone]
+        if "behind_door" in gone or "behind_roof" in gone:
+            from .cab_behind import _mounts
+            active = {st.place.slot for st in stands if st.part.moving}
+            parts = list(_mounts.attach(parts, active))
+            if v.split:
+                m = replace(m, doors={**m.doors, **dict(_mounts.shared_joints(stands))})
         return replace(m, parts=parts, seen=m.seen or m.parts, steer=() if "in_wheel" in gone else m.steer)
     mod = replace(t, id=f"{t.id}-without-{'-'.join(sorted(gone))}", make=make)
     return replace(core, module=mod, v=Values(mod, core.v._got))
@@ -830,6 +850,8 @@ def pieces(cab: Piece, r: Room, stands: list, of: str) -> tuple:
         kind = "inside" if p.slot in INSIDE else "behind"
         for side in (1, -1) if p.pair else (1,):
             called = "" if p.slot == "in_wheel" else p.slot + ("_r." if side < 0 else ".")          # before the names of its own moving parts
+            if p.on == "door_rl":
+                called = "behind_rear_door" + ("_r." if side < 0 else ".")
             at = _r((p.at[0] + cab.at[0], side * p.at[1] + cab.at[1], p.at[2] + cab.at[2]))
             node = p.on if side > 0 else SL.right(p.on)
             if node in ("cab", "frame"):
@@ -841,4 +863,4 @@ def pieces(cab: Piece, r: Room, stands: list, of: str) -> tuple:
             hung = replace(m, id=f"{m.id}-{node}", make=_on_door)
             out.append(Piece(hung, Values(hung, {**st.v._got, "_part": f"{of}.{m.id}", "_doors": ((node, hinge, d["how"], d["far"] * side, "", float(stand)),), "_right": side < 0, "_called": called}), at, kind=kind, shelf=of))
             SL._HUNG[f"{of}.{m.id}.{m.version}"] = m
-    return (_emptied(cab, r, tuple(sorted(gone))) if gone else cab), out
+    return (_emptied(cab, r, tuple(sorted(gone)), stands) if gone else cab), out

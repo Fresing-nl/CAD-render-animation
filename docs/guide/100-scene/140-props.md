@@ -163,6 +163,11 @@ a few minutes. The pictures of a van's choices also take a while the first time.
 film is about press **Full detail**. Then everything stands inside the cab – floor, seats, dashboard, bunk –, the panels have both their sides, and an open door shows the real cab
 behind it. What it costs stands beside the button. Vehicles that share parts share that cost, and **Automatic** takes it away again. So far only trucks have it. Under **Condition**, **Driver's door open** opens the door; under **Cab**, **Steering wheel** puts it on the right.
 
+**Behind the panels.** At **Full detail**, open **Inside the cab** and choose **Inside the doors**, **Inside the roof** and **Under the steps** separately.
+**Standard** gives you the work truck. Pick **Work truck**, **Comfort** or **Show truck** to choose a **Metal finish** for that assembly.
+**Cab colour** follows the cab paint. The door carries its window lift and lock, the roof has ribs around the vent and the step supports stay on the frame.
+Opening the door leaves its trim in place.
+
 <a id="truck-doors"></a>
 **Doors and windows in a truck's body.** On a box, a refrigerated or a furniture body open **Body** and press **Add…** beside **Doors and windows**: a
 hinged, double or sliding door, a roller shutter, a hatch, a flap, a window, a vent, a lamp, a ladder, an awning or a step. It takes a free place by itself. Then set
