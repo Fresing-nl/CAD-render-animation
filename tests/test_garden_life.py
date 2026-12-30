@@ -228,3 +228,10 @@ def benchmark():
     elapsed = perf_counter()-start
     print(f'{len(plans)} gardens, {sum(len(p["things"]) for p in plans)} objects, {elapsed:.3f} s')
     assert elapsed < 5
+
+
+def test_corner_sliver_does_not_count_as_contact():
+    # A rotated boundary can cut a deep but tiny triangle from a rolling ball's box.
+    diamond = life._region([(0, -2), (2, 0), (0, 2), (-2, 0)])
+    assert life._contains(diamond, life._box((.89, .89), 0, .22, .22))
+    assert not life._contains(diamond, life._box((.8901, .8901), 0, .22, .22))

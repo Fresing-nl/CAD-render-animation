@@ -83,7 +83,10 @@ def _inward(ring, edge):
 
 
 def _contains(space, shape):
-    return (shape - space).area() < 1e-7
+    # Tolerate rounding at coincident edges in metres. An area tolerance alone
+    # admits a triangular overhang at the corner of a rotated footprint.
+    outside = shape - space
+    return outside.is_empty() or (outside.area() < 1e-6 and outside.offset(-1e-7).is_empty())
 
 
 _FAMILIES = [
