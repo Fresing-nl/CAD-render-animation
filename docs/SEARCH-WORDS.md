@@ -23,6 +23,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | too thin to print, wall thickness, glue the pieces | #print-pieces |
 | name plate, logo on the plate, ground plate | #print-base |
 | lay a cable, cable-lay lesson, cable laying lesson, lay from a carousel | #learn-lay |
+| lesson sea cable, cable lesson, lesson cable into the sea, learn to lay a cable into the sea, sea cable lesson, cable into the sea lesson | #learn-into-sea |
 | monitor, tv, television, hmi, touch panel, pendant, tablet, control desk, console, video wall, display | #screens-ready |
 | play the video on the screen, pause the video on the screen, stop the video, switch the screen off, screen off, standby, go on, play from, video starts at, screen step, control the screen in the film | #screen-step |
 | render without the check, render anyway, clashes in my video, collision in the film, check before the render | #clash-before-render |
@@ -39,6 +40,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | no-go area, no-go sector, slew limit, slewing range, boom over the house, forbidden sector | #deck-crane-areas |
 | winch speed, rope speed, off-lead, side-lead, sidelead, wave height chart, Hs chart, sea state chart, significant wave height | #deck-crane-winch |
 | heave compensation, active heave, AHC, passive heave, PHC, constant tension, hook moves with the waves, load goes up and down | #winch-at-sea |
+| offshore lift check, dynamic amplification factor, DAF, off-lead check, resonance of the load, pendulum period, splash zone, winch too slow for the waves | #ship-crane-checks |
 | two cranes of one ship lift together | #multi-crane-sea |
 | A-frame, stern frame, gantry over the stern, tilting frame, launch frame, load per tilt | #a-frame |
 | fixed hook, boom hook, hook without rope, second hook, two hooks on one crane, which hook | #lifting-two-hooks |
@@ -54,10 +56,13 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | beach, coast, dunes, sandbank, sand bar, tide, low tide, high tide, shoreline, seaside, strand, duin, duinen, eb, vloed, küste, landfall | #outdoor-beach |
 | road, street, kerb, pavement, sidewalk, path, lane, track, driveway, junction | #outdoor-roads, #roads-join, #roads-pin |
 | crossroads, intersection, stop line, roads cross | #roads-crossings |
+| highway, freeway, autobahn, autoroute, snelweg, dual carriageway, guard rail, crash barrier, hard shoulder | #roads-motorway |
+| overpass, flyover, viaduct, underpass, road over a road, brug, viaduct, brücke | #roads-bridges |
+| junction of motorways, slip road, on-ramp, off-ramp, exit, cloverleaf, trumpet, diamond, knooppunt, klaverblad, autobahnkreuz | #roads-interchanges |
 | rotary, traffic circle, ring road, splitter island, give way, rotonde, kreisverkehr | #roads-roundabouts |
 | cycle path, cycle lane, bike lane, fietspad, zebra, crosswalk, shark teeth, haaientanden, road signs, drive on the left, left-hand traffic, Netherlands, Germany, United Kingdom, France, United States | #roads-country |
 | pond, pool, river, stream, canal, lake, reservoir, shore, wet edge, water on the ground | #water-pond, #water-river, #water-lake, #water-shore |
-| moving water, water round a part, splash, spray, bow wave, water follows, water simulation, fluid, foam behind a part | #moving-water |
+| moving water, water round a part, splash, spray, bow wave, water follows, water simulation, fluid, foam behind a part, muddy water, wet parts, spray drops | #moving-water |
 | shed, store, office, warehouse, buildings, yard, apron, levelling, move a building, place a building | #outdoor-buildings |
 | open the garage door in the animation, garage door | #maker-doors |
 | concrete mixer, mixer truck, cement mixer, truck mixer, refuse collector, garbage truck, bin lorry, dustcart, own logo on a truck, company name on a truck, livery, paint scheme, vuilniswagen, betonmixer, Fahrmischer, Müllwagen | #vehicle-paint |
@@ -120,7 +125,6 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | output, output folder, saved pictures, saved videos | #renders-folder, #export-places |
 | upgrade, new version, newer version | #updates |
 | tutorial, tutorials, lesson, course, training, exercises, which lessons first, learn in order, where to start | #learn, #learn-basics, #learn-practice-path |
-| lesson sea cable, cable lesson, lesson cable into the sea, learn to lay a cable into the sea, sea cable lesson, cable into the sea lesson | #learn-into-sea |
 | collision, collide, interference, overlap, crash into | #clash |
 | ship, boat, vessel, rolling, pitching | #vessel-motion, #vessel-work |
 | float, floating, buoy, bob, sink, sinks, afloat, buoyancy, thrown overboard, let go in the water, drijven, schwimmen | #let-it-float |
@@ -226,6 +230,26 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | ball joint, ball and socket, spherical joint, tow hook, universal joint, cardan, Hooke's joint, propeller shaft, screw, spindle, lead screw, nut, thread, pitch, jack, vice, cylindrical joint, quill, planar joint, slides on a table, pin in a slot, slotted link, latch | #ready-joints |
 | cam, camshaft, follower, tappet, valve, dwell, Geneva wheel, Maltese cross, indexing, latch, planetary gear, epicyclic, planet carrier, sun gear, ring gear, differential, end stop, two inputs | #follow-curve |
 | a joint that stops at its limit | #follow-curve |
+| sun position, sun path, real sun, coordinates, latitude, longitude, map link, google maps, time zone, summer time, daylight saving, north, compass, shadow study, sunrise time, sunset time | #real-sun |
+| underwater, under the sea, below the surface, thrusters from below, hull from below, diving, submerged camera, god rays, sun beams in the water, caustics, murky water, half in half out, split shot, look under water, underwater style, deep blue, turquoise water, clear water, harbour water | #under-water |
+| under water sliders, more sunbeams, water colour greener or bluer, make the water bluer, make the water greener, less murky, brighter water, floating particles, reset the look under water | #under-water-sliders |
+| light theme | #look |
+| length on the reel | #lay-window |
+| how do I make a lifting plan | #how-lifting-plan |
+| a joint that stops at its limit while the other goes on | #follow-curve |
+| wire rope drum | #drums |
+| crane in the hall | #overhead-crane |
+| type the colours, colours in words | #looks-words |
+| label arrow | #labels |
+| free hdri | #poly-haven |
+| render the place before the machine is imported | #surroundings-first |
+| make hills | #terrain-brushes |
+| drive into the water | #drive-into-sea |
+| how deep can the machine go | #drive-into-sea |
+| wet tracks | #drive-into-sea |
+| dig, digging, trench, trencher, excavate, excavator, bucket, sand, soil, earth, mud, clay, gravel, plough, plow, dredge, dredging, furrow, tracks in the sand, ruts | #live-ground |
+| wet sand, kind of soil, hard ground, rock below, trench fills up again, backfill, soil falls back | #live-ground-soil |
+| add to the animation, film without typing numbers, make a film with clicks, pose on the time line, Add here | #add-to-the-animation |
 | bury a cable, burial, trench, slot, cable into the ground, underground cable, lay cables on land, land cable, data cable, fibre, plough, cable guide | #ground-cables |
 | not all my steps show on the time line, make the time line higher, time line too low, time line is too small | #more-rows |
 | saved scene in a film, visibility set in a film, label during one step, move the music, picture on the time line, title card on the time line | #scenes-and-music-on-the-time-line |
@@ -248,23 +272,3 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | traffic, cars on the road, traffic jam, parked cars, car park, parking bays | #many-vehicles |
 | why is the sand wet, wet sand, surf, breaking waves, breakers, swash, wash, waves on the shore, waves run up, branding, nat zand, golven op het strand | #beach-waves |
 | lift cables, hoist a cable, cable rack, cable over the machine, quadrant, crane lays a cable, slings on a cable, cable grip, load the machine | #cable-lift |
-| sun position, sun path, real sun, coordinates, latitude, longitude, map link, google maps, time zone, summer time, daylight saving, north, compass, shadow study, sunrise time, sunset time | #real-sun |
-| underwater, under the sea, below the surface, thrusters from below, hull from below, diving, submerged camera, god rays, sun beams in the water, caustics, murky water, half in half out, split shot, look under water, underwater style, deep blue, turquoise water, clear water, harbour water | #under-water |
-| under water sliders, more sunbeams, water colour greener or bluer, make the water bluer, make the water greener, less murky, brighter water, floating particles, reset the look under water | #under-water-sliders |
-| light theme | #look |
-| length on the reel | #lay-window |
-| how do I make a lifting plan | #how-lifting-plan |
-| a joint that stops at its limit while the other goes on | #follow-curve |
-| wire rope drum | #drums |
-| crane in the hall | #overhead-crane |
-| type the colours, colours in words | #looks-words |
-| label arrow | #labels |
-| free hdri | #poly-haven |
-| render the place before the machine is imported | #surroundings-first |
-| make hills | #terrain-brushes |
-| drive into the water | #drive-into-sea |
-| how deep can the machine go | #drive-into-sea |
-| wet tracks | #drive-into-sea |
-| dig, digging, trench, trencher, excavate, excavator, bucket, sand, soil, earth, mud, clay, gravel, plough, plow, dredge, dredging, furrow, tracks in the sand, ruts | #live-ground |
-| wet sand, kind of soil, hard ground, rock below, trench fills up again, backfill, soil falls back | #live-ground-soil |
-| add to the animation, film without typing numbers, make a film with clicks, pose on the time line, Add here | #add-to-the-animation |

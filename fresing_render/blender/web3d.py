@@ -27,6 +27,7 @@ import importlib
 import json
 import math
 import os
+import re
 import tempfile
 import time
 
@@ -1547,7 +1548,8 @@ class Job:
         self._sail = None                      # task 0844b: the vessels that sail on the page (web3d_sail.Sail)
         self._times = np.zeros(1)
         # task 0252: the Film's extras on the page (the export's tick boxes), and the film read with the motion
-        self.film_want = {"captions": bool(film_captions), "labels": bool(film_labels), "cards": bool(film_cards)}
+        self.film_want = {} if self.hide_names else {
+            "captions": bool(film_captions), "labels": bool(film_labels), "cards": bool(film_cards)}
         self._film = None
         self._film_block = None
         self.lead_motions = bool(lead_motions)  # task 0310: one clip per lead motion, sliders on the page
@@ -1567,14 +1569,15 @@ class Job:
         return str(ob.get(build.PROP_NAME) or ob.name)
 
     def _card(self, ob, labels: dict) -> str:
-        """Task 0135: what the page's card says about a clicked part – its label's text (task 0025: the owner's own
-        words for showing), else its name; with Hide part names its material group's name, never a part name."""
-        text = labels.get(ob.name, "")
-        if text:
-            return text
+        """Only built-in groups are safe. A custom group can itself be a part name."""
         if not self.hide_names:
-            return shown_name(ob)
-        return str(ob.get(build.PROP_GROUP) or "")
+            return labels.get(ob.name) or shown_name(ob)
+        from ..core import part_types, rules
+        group = str(ob.get(build.PROP_GROUP) or "")
+        if (group in rules.DEFAULT_GROUP_MATERIAL or part_types.look_for_group(group)
+                or re.fullmatch(r"Colour #[0-9A-Fa-f]{6}", group)):
+            return group
+        return ""
 
     def steps(self):
         from . import web3d_sail
@@ -1960,7 +1963,7 @@ class Job:
         from . import condition
         worn: dict = {}
         from . import animation as _an
-        labels = part_labels(scene, animated=bool(self.animation and _an.has_keys(scene)))
+        labels = {} if self.hide_names else part_labels(scene, animated=bool(self.animation and _an.has_keys(scene)))
         for k, (ob, is_decal) in enumerate(everything):
             me = self._drawn.mesh(ob)
             own = self._own.get(ob.name) if not is_decal else None
@@ -2651,7 +2654,7 @@ class Job:
             # task 0134: every page is the three.js player (0106/0107's page); Surroundings None gives its plain form
             from ..core import web3d_env as env
             from . import web3d_env
-            title = os.path.splitext(os.path.basename(self.path))[0]
+            title = "3D model" if self.hide_names else os.path.splitext(os.path.basename(self.path))[0]
             animated = bool(self.result.get("animated"))
             ch = self.surroundings if self.surroundings is not None else web3d_env.plain_choice(self.scene)
             from . import web3d_sail
@@ -2700,17 +2703,22 @@ class Job:
                                    env_pictures=sum(len(b) for _m, b in pictures.values()))
             self.result["views"] = len(st["views"])
             os.makedirs(os.path.dirname(page), exist_ok=True)
-            write_whole(page, text.replace("\n", os.linesep).encode("utf-8"))
-            from ..core import customer as outputs   # task 0516 (S2): one file; a big page also as a .zip
-            page_bytes = os.path.getsize(page)
+            from ..core import customer as outputs
             zipped = os.path.splitext(page)[0] + ".zip"
-            if outputs.needs_zip(page_bytes):
-                outputs.zip_page(page, zipped)
-            else:
+            previous = outputs.page_archive(page, zipped)
+            write_whole(page, text.replace("\n", os.linesep).encode("utf-8"))
+            page_bytes = os.path.getsize(page)
+            if os.path.lexists(zipped) and (not previous or previous != outputs.archive_stamp(zipped)):
+                self.result["kept_zip"] = os.path.basename(zipped)
                 zipped = ""
-                old = os.path.splitext(page)[0] + ".zip"
-                if os.path.isfile(old):                    # an earlier, bigger export's zip would be sent instead
-                    os.remove(old)
+            elif outputs.needs_zip(page_bytes):
+                if not outputs.zip_page(page, zipped, previous):
+                    self.result["kept_zip"] = os.path.basename(zipped)
+                    zipped = ""
+            else:
+                if previous and os.path.exists(zipped):
+                    os.remove(zipped)
+                zipped = ""
             self.result.update(page_bytes=page_bytes, zip=zipped, send=zipped or page,
                                send_text=outputs.page_words(page, zipped, page_bytes))
         seconds = time.perf_counter() - self.t0
@@ -2776,6 +2784,8 @@ class Job:
             from ..core.words import plural
             self.result["text"] += (f" · {plural(len(self.result['drawn_still']), 'part')} whose modifier changes "
                                     "its shape stay as at the frame shown")
+        if self.result.get("kept_zip"):
+            self.result["text"] += f" · Left {self.result['kept_zip']} untouched. Send the HTML page."
         return self.result
 
     def run(self) -> dict:
@@ -2972,7 +2982,8 @@ def send_file(w) -> str:
     if not page:
         return ""
     z = os.path.splitext(page)[0] + ".zip"
-    return z if os.path.isfile(z) else page
+    from ..core import customer
+    return z if customer.page_archive(page, z) else page
 
 
 def include_animation(scene) -> bool:

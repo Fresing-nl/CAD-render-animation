@@ -552,6 +552,19 @@ def clear(scene) -> None:
                 del o[k]
 
 
+def wet_from_sea(ob, frame: float) -> bool:
+    """Is the part wet from the sea at ``frame``? (Read from its keys, so a render and a jump get what playing gets.) A river's
+    band (``moving_water._write_wet``) is not drawn over it then: a part shows one wet look."""
+    if FILM not in ob:
+        return False
+    from . import machining as M
+    if ob.animation_data is not None and ob.animation_data.action is not None:
+        for fc in M._fcurves(ob):
+            if fc.data_path == f'["{FILM}"]':
+                return fc.evaluate(frame) > 0.02
+    return float(ob[FILM]) > 0.02
+
+
 def _bag(ob):
     """The channel bag of a part's keys, made when it has none (one that parts share – Show and Hide – becomes its own)."""
     from . import animation

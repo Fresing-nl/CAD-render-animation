@@ -122,13 +122,27 @@ def test_an_end_that_rests_on_nothing_is_said():
 def test_the_track():
     row = C.Row(C.new("electric", ("open", 30), "coach"))
     assert row.faults() == []
-    assert C.fits(row, C.Track(gauge=1.435, radius=300, axle=22.5, platform=700, outline=(3.15, 4.65), grade=3, wire=True)) == []
+    assert C.fits(row, C.Track(gauge=1.435, radius=300, axle=22.5, platform=700, outline=(3.15, 4.65), wider=.05, grade=3, wire=True)) == []
     said = {n: [s.text for s in C.fits(row, C.Track(**{n: v}))] for n, v in dict(gauge=1.0, radius=80, axle=18, edge=.3, outline=(2.6, 4.0), grade=25, wire=False).items()}
     for n, word in dict(gauge="1435 mm track, this one is 1000 mm", radius="takes a bend of 150 m, this one is 80 m", axle="this track carries 18 t", edge="above the platform", outline="wide, this track has room", grade="Too heavy for this climb",
                         wire="needs a wire").items():
         assert any(word in t for t in said[n]), (n, said[n])
     long = C.Row(C.new(("unit", "double_deck")))
     assert any("not every door" in s.text for s in C.fits(long, C.Track(platform=120))) and not C.fits(long, C.Track(platform=170))
+
+
+def test_how_far_a_car_swings_out_counts_in_a_bend():
+    """[tasks/0976/e]: a coach of 2.83 m with 25 mm on each side was let into a bend of 150 m, where its middle goes 306 mm inwards."""
+    def said(i, **k):
+        return [s.text for s in C.fits(C.Row(C.new(i)), C.Track(**k))]
+    text, = said("coach", radius=150, outline=(2.88, 6))
+    assert "2.83 m wide" in text and "bend of 150 m" in text and "needs 3.44 m" in text and "room for 2.88 m" in text
+    assert said("coach", outline=(2.88, 6)) == said("coach", radius=3000, outline=(2.88, 6)) == said("coach", radius=150, outline=(3.45, 6)) == said("coach", radius=150, outline=(2.88, 6), wider=.29) == []
+    assert len(said("coach", radius=150, outline=(2.7, 6))) == 1, "too wide is said once"
+    # the ends count too, without the coupling: the locomotive's nose swings out further than its middle goes in
+    q = lay(new("electric"))
+    inside, _out = q.swing(150)
+    assert q.outline(False)[0] + 2 * inside < q.needs(150) < q.outline(False)[0] + 2 * q.swing(150)[1]
 
 
 def test_room_in_a_bend_is_the_known_one():
@@ -168,6 +182,13 @@ def test_a_wagon_takes_vehicles_and_models():
 def test_the_loads_axle_weights_add_up():
     q = lay(new("container_60", loads=(["c20", {"tonnes": 30}], "c40")))
     assert sum(q.axle_t.values()) == pytest.approx(q.gross) and max(q.axle_t.values()) > min(q.axle_t.values())
+
+
+def test_four_bogies_at_one_end_carry_what_stands_on_that_end():
+    """Task 0905d1: the last of them stood nearer to the shared bogie at the other end and was given that one's share."""
+    q = lay(V.change(new("container_80_half"), gear="narrow_goods", gauge="1000", under="four", rear="shared"))
+    axles, push = q.forces(more={})
+    assert sum(axles.values()) + sum(push.values()) == pytest.approx(q.gross, abs=1e-6)
 
 
 def test_any_number_or_choice_gives_a_whole_vehicle_or_a_sentence():

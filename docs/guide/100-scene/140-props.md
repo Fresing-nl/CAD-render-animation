@@ -175,6 +175,7 @@ that name, or "Sample (2)" when there is another logo called Sample. The app als
 saved the file. A vehicle you saved before this version has no logo in its file yet: take it, press **Save over**, then send it.
 
 If two files use the same name for different logos, **Save as mine…** copies the picture from the file you chose.
+Once you place the vehicle, its picture stays with it when you change the paint or body, even if the original file is gone.
 
 **Save over** changes the saved one; vehicles that already stand in a project stay as they are. After **Random** there is another vehicle on the page, so it is
 greyed; **Back** brings yours again. **Random: only mine** picks

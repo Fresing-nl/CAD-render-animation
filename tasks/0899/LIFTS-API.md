@@ -22,7 +22,7 @@ assert L.fits(sp, length=5.9, width=2.05, height=2.5, weight=3500) == ""       #
 | Call | What |
 | --- | --- |
 | `L.kinds("lift")`, `L.kinds("beside")` | the kinds: `id`, `title`, `sizes` {id: {`label`, `load` …}}, `choices`, `numbers`, `lists`, `colour` |
-| `L.new(kind, **choices)` · `L.change(sp, …)` · `L.problems(sp)` · `L.title(sp)` | what does not go together is a `ValueError` with a sentence. Every lift has `size`, `colour` (RAL), `wear` (new / used / worn) |
+| `L.new(kind, **choices)` · `L.change(sp, …)` · `L.problems(sp)` · `L.title(sp)` | what does not go together is a `ValueError` with a sentence, also a wrong number of `axles` or `points`: **another size = `L.change(sp, size=…, axles=None)`**, its own places again. Every lift has `size`, `colour` (RAL), `wear` (new / used / worn) |
 | `it.low`, `it.high`, `it.load`, `it.clamp(h)` | axle stands `clamp` to the next tooth |
 | `it.nodes(h)`, `it.lines(h)` | see above. `Line`: `name`, `look` (hose, rope, chain, spiral), `r`, `P`, `length`; `winds` = it rolls up (only the exhaust hose's balancer rope) |
 | `b.posed(h)` | every part where it stands, lines drawn: for a picture. In the app: one mesh per node, moved; the lines rewritten in place (`_kit.draw(line, level)` gives the same triangles at every height) |
@@ -41,8 +41,8 @@ driven over), `ramp`, `slope` in degrees.
 | `pads` | two posts | `pads`: per arm `pivot`, `reach` (from, to), `swing` in degrees. **Four lifting points under its arms: `L.change(sp, points=[(x, y) × 4])`** (the vehicle's middle at 0); `it.aim(points)` is None when one cannot be reached |
 | `tracks` | four posts, scissor with tracks, rams with tracks, platform, motorcycle | `tracks`: `y`, `width`, `x0`, `x1` |
 | `blocks` | scissor, rams for cars | `blocks` (x, y, height of the rubber); `between` = the wheels stand outside this width |
-| `axles` | rams for trucks | per ram `x`, `from`, `to`: `L.change(sp, axles=[…])` moves the rams along their slots |
-| `wheels` | mobile columns | `wheels`: middles on the floor; `L.new("columns", size="6x7.5", axles=[…], outside=2.5)` puts a pair at each axle. The tyre rises `h − it.low` |
+| `axles` | rams for trucks | per ram `x`, `from`, `to` (the lift's middle at 0). `L.change(sp, axles=[…])` moves the rams along their slots: metres **from the first ram, which stands still**, one number for each of the others (`truck2` 1, `truck3` 2) |
+| `wheels` | mobile columns | `wheels`: middles on the floor; `L.new("columns", size="6x7.5", axles=[…], outside=2.5)` puts a pair at each axle: as many axles as pairs (4 columns 2, 6 columns 3, 8 columns 4). The tyre rises `h − it.low` |
 | `stand` | pit, ramps | `stand` = where the wheels stand; a pit's `jack`: `x`, `from`, `to` |
 | `park` | parking lift, car lift between floors | `places`: `on`, `z` when up, `x0`, `x1`, `width`; `under` = room below |
 | `point` | trolley jack, bottle jack, stands, gearbox jack, engine hoist and stand | `at` (x, y) of the saddle or hook; `hang` for the hoist |

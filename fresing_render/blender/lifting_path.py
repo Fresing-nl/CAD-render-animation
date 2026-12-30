@@ -135,11 +135,14 @@ def checks(scene, crane, load, clearance: bool = True, plan_key: tuple | None = 
 # ---------------------------------------------------------------------------------------------------------------------
 # live: the pose shown now
 
+RUN = {"on": False, "cancel": False, "progress": 0.0}      # Check along the path, while its button works at the sea (task 0858e)
 _LIVE: dict = {"key": None, "rows": None, "at": 0.0, "timer": False, "count": 0}
 
 
 def _live_key(scene, crane, load):
-    return (lifting._key(scene, crane, load), _plan_key(scene, crane, load), _ground_key(scene, load))
+    from . import lifting_ship_rows as SHIP
+    return (lifting._key(scene, crane, load), _plan_key(scene, crane, load), _ground_key(scene, load),
+            *SHIP.live_key(scene, crane), *SHIP.film_key(scene, crane, load))      # (task 0858e: on land nothing is added)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -257,6 +260,11 @@ def _live_rows(scene, crane, load, force, now):
         rows = checks(scene, crane, load, clearance=False, plan_key=key[1]).at(lifting_landing.values(scene, crane))
         from . import lifting_zones                  # task 0349: once the pose stands still
         rows.append(lifting_zones.live_row(scene, crane, load, key, force=force))
+        from . import lifting_ship_rows as SHIP      # task 0858e: a crane on a vessel, the ship's six rows
+        st = SHIP.stand(scene, crane)
+        if st is not None:
+            rows = [SHIP.crane_use_at_sea(r, scene, crane, st) for r in rows]
+            rows += SHIP.live_rows(scene, crane, load, force=force)
         gnd = ground_row(scene, load, force=force, around=key[1][-1])     # task 0490: only when red
         if gnd is not None:
             rows.append(gnd)
@@ -292,6 +300,8 @@ def _redraw() -> None:
 def forget() -> None:
     _LIVE.update(key=None, rows=None, at=0.0)
     _CHECKS.clear()
+    from . import lifting_ship_rows
+    lifting_ship_rows.forget()
     _GROUND.update(key=None, row=None, around=None, base_key=None, base=None)
 
 
@@ -509,11 +519,12 @@ def _key_now(scene, crane, load, anim) -> str:
     try:
         if SEA.on(scene):                    # task 0833d: another frame moves the ship, not the plan
             from . import vessel_motion
+            from . import lifting_ship_rows as SHIP
             place, *own = lifting._key(scene, crane, load)[2:]
             return json.dumps((crane.name, _fp(anim), anim.fps, repr(own),
                                repr(_plan_key(scene, crane, load, rest=True)), vessel_motion.motion_key(scene, seabed=False),
                                scene.render.fps / scene.render.fps_base,
-                               *([crane.sea_mode] if crane.sea_mode != "OFF" else [])), default=str)     # (0858d)
+                               *SHIP.live_key(scene, crane), *SHIP.load_key(scene, crane, load)), default=str)   # (0858e: winch, limits, CoG)
         k = (crane.name, _fp(anim), anim.fps, repr(lifting._key(scene, crane, load)[2:]),
              repr(_plan_key(scene, crane, load)))
     except Exception:  # noqa: BLE001
@@ -553,7 +564,32 @@ def reader(scene, crane):
 
 def check(scene, crane=None, load=None, build: bool = True, reference: bool = False) -> dict:
     """Build the path's animation and work out every check along it: the result (also kept on the plan)."""
+    from ..core.lifting_ship_path import run
+    return run(check_steps(scene, crane, load, build, reference))
+
+
+def check_steps(scene, crane=None, load=None, build: bool = True, reference: bool = False):
+    """``_check_steps``, every part of it written in the units of its start: the user may pick others while it works."""
+    from ..core import units as U
+    said, gen = U.current(), _check_steps(scene, crane, load, build, reference)
+    try:
+        while True:
+            with U.using(said):
+                try:
+                    share = next(gen)
+                except StopIteration as stop:
+                    return stop.value
+            yield share
+    finally:
+        gen.close()
+
+
+def _check_steps(scene, crane, load, build: bool, reference: bool):
+    """``check`` in parts: a generator that gives the share done (0 … 1) and returns the result. On land it comes to its end
+    without a stop. At sea (task 0858e) everything but the waves after the film and the ship's rows is kept first – those say they
+    are not looked at yet –, then it works at them, with numbers only; closed before its end (Cancel) that stays."""
     from . import animation
+    from . import lifting_ship_rows as SHIP
     crane, load = _crane_and_load(scene, crane, load)
     L = lifting.plan(scene)
     a = path_anim(scene)
@@ -598,8 +634,6 @@ def check(scene, crane=None, load=None, build: bool = True, reference: bool = Fa
     t0 = time.perf_counter()
     found = P.search(rows_at, f0, f1, keys=keys, step=0.01, inner=1,
                      spacing=max(float(a.fps) / 5.0, 1.0))          # the grid at least every 0.2 s
-    if sea is not None and "CLR" in found.worst:
-        SEA.after_film(found.worst["CLR"], sea.stretch(at_vals, found))
     free = lifting_landing.clipped(scene, crane)     # task 0962: the frame at which the crane stands as it was judged
     for cid, row in found.worst.items():
         if row.t is not None and not (sea is not None and cid == "CLR"):         # (the ship moves on while the load stands)
@@ -628,13 +662,65 @@ def check(scene, crane=None, load=None, build: bool = True, reference: bool = Fa
                         "rows": [r.to_dict() for r in P.ordered(ref.worst)]}
     from ..core import units as U
     out["units"] = U.current().as_units()         # task 0536k: the rows' words are in these (the plan sheet rewrites them)
+    st = SHIP.stand(scene, crane)                 # task 0858e: the ship's own rows, in slices
+    clr, scene_name = found.worst.get("CLR") if sea is not None else None, scene.name
+    if st is not None or clr is not None:
+        base = [P.Row.from_dict(r) for r in out["rows"]]
+        base = [(SHIP.crane_use_at_sea(r, scene, crane, st) if st is not None else r).to_dict() for r in base]
+        ship = SHIP.along(scene, crane, load, a, at_vals, f0, f1) if st is not None else iter(())
+        waves = sea.steps(at_vals, found) if clr is not None else iter(())
+
+        def keep(clearance, six, more=()):
+            out["rows"] = _in_order([clearance.to_dict() if clearance is not None and r["id"] == "CLR" else r for r in base], six)
+            _keep(scene_name, out, found, t_search, [*wrong, *more])
+        later, six, got = "The sea is not looked at yet", [], None
+        first, begun = next(ship, None), False    # (what it needs of the scene is read here …)
+        if first is not None:
+            six = SHIP.greys(SHIP.NOT_YET)
+        if clr is not None:                       # the waves after the film (task 0833d)
+            try:
+                share, begun = next(waves), True  # (… and here)
+                keep(SHIP.cut_short(clr), six, [later])
+                yield 0.0
+                got = yield from SHIP.SP._share(waves, 0.0, 0.3 if first is not None else 1.0)
+            except StopIteration as stop:
+                got = stop.value
+            clr = SEA.after_film(clr, got)
+        if first is not None:
+            keep(clr, six, [later])
+            yield 0.3 if begun else 0.0
+            try:
+                more = yield from SHIP.SP._share(ship, 0.3 if begun else 0.0, 1.0)
+            except (ValueError, lifting.LR.ReachError) as exc:
+                more = {"rows": SHIP.greys(str(exc).rstrip(".")), "how": {}}
+            six = more["rows"]
+            out["ship"] = {k: more[k] for k in ("how", "poses", "seconds") if k in more}
+            out["moments"] = sorted(out["moments"] + [[r.t, r.status] for r in six if r.t is not None])
+        keep(clr, six)
+        return out
+    _keep(scene_name, out, found, t_search, wrong)
+    return out
+
+
+def _in_order(rows: list, more: list) -> list:
+    """The rows (dicts) with ``more`` ([P.Row]) where the table's order has them; the ground's row stays last."""
+    own = {r["id"]: P.Row.from_dict(r) for r in rows if r["id"] != GROUND}
+    own.update({r.id: r for r in more})
+    return [r.to_dict() for r in P.ordered(own)] + [r for r in rows if r["id"] == GROUND]
+
+
+def _keep(scene_name: str, out: dict, found, t_search: float, wrong) -> None:
+    """The result of a check, kept on the plan, with its sentence."""
+    scene = bpy.data.scenes.get(scene_name)
+    if scene is None:                             # (removed while the check ran)
+        return
+    L = lifting.plan(scene)
     L.path_result = json.dumps(out, default=float)
     drawn = [P.Row.from_dict(r) for r in out["rows"]]
     worst = P.worst_of(drawn)
     words = "" if worst == core.NOT_CHECKED else f" ({core.STATUS_WORDS[worst].lower()})"
-    L.message = (f"Checked along '{a.name}': {P.headline(drawn)}{words}, "
+    L.message = (f"Checked along '{out['anim']}': {P.headline(drawn)}{words}, "
                  f"{found.evaluations} moments worked out in {t_search * 1000:.0f} ms." + "".join(f" {w}." for w in wrong))
-    return out
 
 
 def result(scene) -> dict | None:
@@ -668,10 +754,12 @@ def keys_print(scene, crane) -> str:
     return json.dumps(rows, default=str)
 
 
-SEES = 2                               # what the clearance looks at: 1 = the ship, the quay, halls, trees too (task 0852l),
-                                       # 2 = at sea the ship's motion between them (task 0833d)
+SEES = 3                               # what the clearance looks at: 1 = the ship, the quay, halls, trees too (task 0852l),
+                                       # 2 = at sea the ship's motion between them (task 0833d), 3 = a crane on a vessel: her
+                                       # own rows C11 – C16, the rope the winch pays out in the clearance (task 0858e)
 OLDER_WORDS = ("checked before the clearance counted the quay, the ship and her deck cargo, halls, fences and trees – "
                "Check along the path again")
+OLDER_SHIP_WORDS = "checked before the ship's own rows (chart at sea, rope lean, winch) were there – Check along the path again"
 OLDER_SEA_WORDS = "checked before the clearance followed the ship's motion – Check along the path again"
 
 RULES = 1                              # task 0962: the rules the rows along a path are worked out by. Raise it when a row would
@@ -680,7 +768,13 @@ OLDER_RULES_WORDS = "checked by the rules of an older version – Check along th
 
 
 def _saw_less(scene) -> bool:
-    return int((result(scene) or {}).get("sees", 0)) < (SEES if SEA.on(scene) else 1)
+    r = result(scene) or {}
+    need = 1
+    if SEA.on(scene):
+        from . import lifting_ship_rows as SHIP
+        crane = next((c for c in lifting.plan(scene).cranes if c.name == r.get("crane")), None)
+        need = 3 if SHIP.stand(scene, crane) is not None else 2
+    return int(r.get("sees", 0)) < need
 
 
 def older(scene) -> bool:
@@ -693,7 +787,7 @@ def older(scene) -> bool:
 def older_words(scene) -> str:
     if not _saw_less(scene):
         return OLDER_RULES_WORDS
-    return OLDER_SEA_WORDS if int((result(scene) or {}).get("sees", 0)) == 1 else OLDER_WORDS
+    return {1: OLDER_SEA_WORDS, 2: OLDER_SHIP_WORDS}.get(int((result(scene) or {}).get("sees", 0)), OLDER_WORDS)
 
 
 def stale(scene) -> bool:
@@ -841,7 +935,8 @@ def bar_numbers(scene):
 
 TITLE_SHORT = {"C5": "outriggers", "C6": "tracks", "SETUP": "set-up", "BACK": "backward stability", "C10": "line pull",
                "CLR": "clearance",
-               "C2": "sling legs", "C3": "sling legs", "C4": "gear"}
+               "C2": "sling legs", "C3": "sling legs", "C4": "gear", "C11": "chart at sea", "C12": "rope lean",
+               "C13": "winch speed", "C14": "hook motion", "C15": "peak weight", "C16": "swing"}
 
 
 MARK_R = 0.6                         # m: the set-down marker's ring (task 0490, 0483 B7 row 4)

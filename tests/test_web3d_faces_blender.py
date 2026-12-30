@@ -101,9 +101,9 @@ def test_cards_with_names_and_labels_and_no_face_data(crane, tmp_path):
         other = parts[1]
         name = str(other.get(build.PROP_NAME) or other.name)
         assert cards.get(name) == name
-        # Hide part names: the label still shows (the owner's own words for showing)
+        # Hide part names also hides the label.
         _out, hidden = export(crane, tmp_path / "hidden.glb")
-        assert b"Slew drive" in hidden
+        assert b"Slew drive" not in hidden
     finally:
         crane.fresing.callouts.remove(len(crane.fresing.callouts) - 1)
     out_on, with_faces = export(crane, tmp_path / "on.glb")
@@ -131,3 +131,29 @@ def test_live_label_fields_are_left_out_of_an_animated_page(crane):
         crane.fresing.callouts.remove(len(crane.fresing.callouts) - 1)
         crane.fresing.callouts.remove(len(crane.fresing.callouts) - 1)
     assert a is not None and b is not None
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_private_page(crane, tmp_path, enabled):
+    from fresing_render.core import web3d_env as env
+    ob = next(o for o in build.iter_parts(crane) if o.type == "MESH" and o.visible_get())
+    s = crane.fresing
+    old = s.callouts_on
+    group = ob[build.PROP_GROUP]
+    ob[build.PROP_GROUP] = "PRIVATE-group"
+    callouts.add(crane, ob, ob.matrix_world.translation, text="PRIVATE-42")
+    try:
+        s.callouts_on = enabled
+        out = web3d.export(crane, str(tmp_path / "PRIVATE-file.glb"), size=256, light="LIVE",
+                           hide_names=True, animation=enabled, faces=enabled, lead_motions=enabled,
+                           film_labels=enabled, film_cards=enabled, film_captions=enabled,
+                           view_names="CAMERA" if enabled else "NUMBERED")
+        with open(out["html"], encoding="utf-8") as file:
+            page = file.read()
+        whole = page.encode() + env.page_glb(page)
+        for word in ("PRIVATE-42", "PRIVATE-file", "PRIVATE-group", ob[build.PROP_UID], ob[build.PROP_NAME]):
+            assert word.encode() not in whole, word
+    finally:
+        s.callouts.remove(len(s.callouts) - 1)
+        s.callouts_on = old
+        ob[build.PROP_GROUP] = group

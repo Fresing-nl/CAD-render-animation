@@ -6675,7 +6675,7 @@
 "scene.vehicles_row"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.728",
 "changed": "",
 "workspaces": [
 "offshore",
@@ -8058,6 +8058,40 @@
 "short": "Draw a pond"
 },
 {
+"id": "scene.interchange",
+"title": "Roads: a motorway interchange - diamond, trumpet or cloverleaf - put down with two clicks, its bridge and slip roads with it",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.interchange_draw",
+"text": "",
+"prop": "",
+"guide": "roads-interchanges",
+"tour": [
+"road_interchange"
+],
+"pccheck": [
+"scene.road_interchange"
+],
+"lesson": "",
+"since": "0.2.729",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+28800,
+"lay out the slip roads, model the bridge, rails and lines and shape the banks into the ground"
+],
+"headline": true,
+"short": "Interchanges"
+},
+{
 "id": "scene.water_river",
 "title": "Water: draw a river along its way, never running uphill",
 "family": "scene",
@@ -8090,6 +8124,74 @@
 ],
 "headline": false,
 "short": "Draw a river"
+},
+{
+"id": "scene.motorway",
+"title": "Roads: a motorway, two lanes each way with hard shoulders and guard rails",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.road_draw",
+"text": "",
+"prop": "",
+"guide": "roads-motorway",
+"tour": [
+"road_interchange"
+],
+"pccheck": [
+"scene.road_interchange"
+],
+"lesson": "",
+"since": "0.2.729",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+5400,
+"model the carriageways, rails and lines and shape the ground to them"
+],
+"headline": false,
+"short": "Motorway"
+},
+{
+"id": "scene.road_bridge",
+"title": "Roads: one road over another on a bridge, or a crossing made a bridge and back",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.road_bridge",
+"text": "",
+"prop": "",
+"guide": "roads-bridges",
+"tour": [
+"road_interchange"
+],
+"pccheck": [
+"scene.road_interchange"
+],
+"lesson": "",
+"since": "0.2.729",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"model a bridge with piers and railings and build the banks up to it"
+],
+"headline": false,
+"short": "Bridges"
 },
 {
 "id": "scene.water_lake",
@@ -9294,11 +9396,12 @@
 "lifting.hang",
 "lifting.ground",
 "lifting.in_hook",
-"lifting.gear_real"
+"lifting.gear_real",
+"lifting.slings_real"
 ],
 "lesson": "",
 "since": "0.2.192",
-"changed": "0.2.665",
+"changed": "0.2.728",
 "workspaces": [
 "lifting"
 ],
@@ -9541,6 +9644,32 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Cranes at sea"
+},
+{
+"id": "lifting.ship_checks",
+"title": "A ship crane's checks along the path: chart at sea, rope lean, winch speed, left at the hook, peak weight, load's swing",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_path",
+"fold": "",
+"button": "fresing.lifting_path_check",
+"text": "",
+"prop": "",
+"guide": "ship-crane-checks",
+"tour": [
+"ship_checks"
+],
+"pccheck": [
+"lifting.ship_checks"
+],
+"lesson": "",
+"since": "0.2.728",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Checks at sea"
 },
 {
 "id": "lifting.gear",

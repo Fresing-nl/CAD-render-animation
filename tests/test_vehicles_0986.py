@@ -121,7 +121,26 @@ def test_logos(scene, pc, tmp_path):
     sp = P.load(paths[1])
     P.load(paths[0])
     assert P.look(P.keep(sp, "Copy B")).logos["Sample"] == data
-    assert shown(S.put(scene, sp, 0, 0)) == {(60, 33)}
+    root = S.put(scene, sp, 0, 0)
+    assert shown(root) == {(60, 33)}
+    # Change opens from the project's text, with no reference to the department file.
+    P.LIST["files"].clear()
+    name, project = root.name, str(tmp_path / "placed.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=project)
+    bpy.ops.wm.open_mainfile(filepath=project)
+    scene = bpy.context.scene
+    root = scene.objects[name]
+    old = B.spec(root)
+    repaint = {**old, "paint": {**old["paint"], "scheme": "one", "c1": "RAL 3020"}}
+    assert S.change_all(scene, [(root, repaint)]) == (1, [])
+    assert shown(root) == {(60, 33)}
+    assert S.change_all(scene, [(root, SP.change(B.spec(root), axles="6x4"))]) == (1, [])
+    assert shown(root) == {(60, 33)}
+    # Another file may explicitly supply a new picture under the same name.
+    assert S.change_all(scene, [(root, P.load(paths[0]))]) == (1, [])
+    assert shown(root) == {(101, 33)}
+    assert S.change_all(scene, [(root, P.load(paths[1]))]) == (1, [])
+    assert shown(root) == {(60, 33)}
 
 
 @pytest.mark.parametrize("kind", ["city", "coach"])

@@ -944,8 +944,13 @@ def become(scene, root, sp: dict, last: bool = True) -> dict:
     # Finish every mesh (including the last logo) and resolve the choices before touching the old objects.
     lib = _library(sp, split)
     text, vals = SP.write(sp), numbers(sp, lib)
-    marks = not same or any(sp.get(k) != old.get(k) for k in ("paint", "mark", "word"))
-    logos = list(_logo_shapes(sp, lib)) if marks else []
+    kit = sp["paint"].get("kit")
+    sent = getattr(kit, "picture", None) is not None
+    marks = sent or not same or any(sp.get(k) != old.get(k) for k in ("paint", "mark", "word"))
+    kept = None
+    if marks and kit and not sent and kit == old["paint"].get("kit") and vehicle_marks.choice(old) in (None, "logo"):
+        kept = _packed_logo(root)
+    logos = list(_logo_shapes(sp, lib, kept)) if marks else []
     if not same and split:
         _other_parts(scene, root, old, sp, lib)
     elif not same:
@@ -1039,17 +1044,35 @@ def _put_logos(scene, root, logos, new=False):
             ob.parent, ob.location = by[node], at
 
 
-def _logo_shapes(sp, lib):
+def _packed_logo(root):
+    """The actual picture on this vehicle, even after its department file is gone.
+    A generated name has no file and must be drawn again in the new paint colour."""
+    from . import vehicle_loads
+    for ob in vehicle_loads.split(root)[0]:
+        if LOGO not in ob:
+            continue
+        for mat in ob.data.materials:
+            if mat and mat.node_tree:
+                for node in mat.node_tree.nodes:
+                    if node.type == "TEX_IMAGE" and node.image and node.image.filepath and node.image.packed_file:
+                        return node.image
+    return None
+
+
+def _logo_shapes(sp, lib, kept=None):
     """The parts that will carry the logos, their meshes and positions, even before those parts stand in the scene."""
     pt = sp.get("paint") or {}
-    if vehicle_marks.choice(sp) is not None:                          # a train: the Fr emblem, a word, the own logo with any paint
+    mark = vehicle_marks.choice(sp)
+    if mark is not None:                                             # a train: the Fr emblem, a word, the own logo with any paint
         places = meta_of(lib)["logo"]
-        img = vehicle_marks.picture(sp, places[0]) if places else None
+        if not places:
+            return
+        img = kept if mark == "logo" and kept else vehicle_marks.picture(sp, places[0])
         pt = {**pt, "logo_at": "side"}
     elif not pt.get("kit"):
         return
     else:
-        img = _company_picture(pt["kit"], paint.name_colour(sp))
+        img = kept or _company_picture(pt["kit"], paint.name_colour(sp))
     if img is None:
         return
     aspect, size = img.size[0] / max(1, img.size[1]), min(2.0, max(.2, float(pt.get("logo_size", 1.0))))

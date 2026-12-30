@@ -48,6 +48,7 @@ class Module:
     mass: object = 0.0                  # tonnes, or mass(v)
     moving: dict = field(default_factory=dict)      # {node: plain name} of what moves in it: {"ramps": "Ramps"}
     spots: Optional[Callable] = None    # spots(v) -> [spots.Spot]: where the user's own logo goes besides the flat sides
+    budget: tuple = ()                  # triangles (close, near, light) when it needs others than its kind's: a large smooth casting; () = its kind's
     close: bool = True                  # False: it has no Close-up yet, the level above ``light`` is then ``near``
     role = "thing"
 
@@ -210,6 +211,7 @@ class Piece:
     hinge: Optional[kit.Door] = None    # ``node`` is a body of its own that turns about this (the rear half of a bus that bends)
     on: str = ""                        # what ``node`` goes along with (a wheel of that half)
     says: tuple = ()                    # the texts of this one thing, for the material (``words.piece``): no part of its shape
+    share: tuple = ()                   # (close, near, light): how much of its triangles it keeps, 1 = all, so that the whole vehicle stays inside its limit (``fair``)
 
     def for_instance(self):
         """Bake reflected lettering through placed() before instancing it in the scene or on the page."""
@@ -220,7 +222,7 @@ class Piece:
     @property
     def key(self) -> str:
         zone = getattr(self.module, "zone", 0)
-        return f"{self.kind}{'@' if self.shelf else ''}{self.shelf}/{self.module.id}.{self.module.version}{'m' if self.mirrored else ''}{f'z{zone}' if zone else ''} {self.v.key()}"
+        return f"{self.kind}{'@' if self.shelf else ''}{self.shelf}/{self.module.id}.{self.module.version}{'m' if self.mirrored else ''}{f'z{zone}' if zone else ''} {self.v.key()}{f' share {self.share}' if self.share else ''}"
 
     @property
     def matrix(self) -> np.ndarray:
@@ -240,10 +242,27 @@ def model_of(p: Piece, level: str, split: bool, budget: dict) -> kit.Model:
                 q.zone = 3
         for q in m.parts if getattr(p.module, "zone", 0) else ():     # (a train's body has a colour of its own beside its cabs')
             q.zone = q.zone or p.module.zone
-        most = budget[p.kind][LEVELS.index(level)]
+        most = (p.module.budget or budget[p.kind])[LEVELS.index(level)]
         if not m.made:
             m.parts = kit.within(kit.light_only(m.parts) if level == "light" else m.parts, most)
+        if p.share and p.share[LEVELS.index(level)] < 1:
+            from .trains._look import thinned
+            m.parts = thinned(m.parts, int(kit.triangles(m.parts) * p.share[LEVELS.index(level)]), level)
     return placed(m, replace(p, at=(0.0, 0.0, 0.0), turn=(1, -1), node="body", prefix="", tag="", hinge=None)) if p.mirrored else m
+
+
+def fair(pieces: list, count, budget: dict) -> list:
+    """The same pieces, each with a little less when all of them together are over ``budget["whole"]`` (close, near, light). ``count(piece)`` = its
+    triangles as {level: number}, only the levels that are made. What is inside the limit stays as it is, to the last corner."""
+    whole = budget.get("whole")
+    if not whole:
+        return pieces
+    total = dict.fromkeys(LEVELS, 0)
+    for p in pieces:
+        for level, n in count(p).items():
+            total[level] += n
+    share = tuple(1 if total[k] <= most else int(98 * most / total[k]) / 100 for k, most in zip(LEVELS, whole))
+    return pieces if min(share) == 1 else [replace(p, share=share) for p in pieces]
 
 
 def swapped(name: str) -> str:
@@ -320,7 +339,7 @@ def renamed(have, more) -> dict:
 def joined(pieces: list, axles: list, level: str, split: bool, budget: dict) -> kit.Model:
     """The whole vehicle as one model: for tests and tools; the scene shows its pieces (``blender/vehicles.py``)."""
     out = kit.Model([], None, axles=axles)
-    for p in pieces:
+    for p in fair(pieces, lambda p: {level: kit.triangles(model_of(p, level, split, budget).parts)}, budget) if budget.get("whole") else pieces:
         m = spun(model_of(p, level, split, budget), p)
         new = renamed([q.name for q in out.lamps], [q.name for q in m.lamps])
         for q in m.parts:
