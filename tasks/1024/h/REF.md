@@ -221,3 +221,34 @@ G · All counts, sizes, fixings, finish, wear and positions below are proposed d
 | 62 | Angle sensing | Bolt 140 sealed grey cases near heel, elbow and wrist on their moving links. Guard with 8 steel hoods. Loop 18 armoured cable through clips clear of rod. Worn lower guard. | 3 | C | H |
 | 63 | Position and heading | Bolt white 250 antenna discs to upper crossbar, 2,400 baseline, and separate fixed reference on house. Black cable through glands, salt-faded tops. | 3 | N | H |
 | 64 | Power and data crossing | Bolt 350 sealed electrical slip ring concentrically inside slew race, fixed lower conduit to switchboard, turning leads to cab gateway. Grey cast housing, black glands with rubbed labels omitted. | 1 | C | W |
+
+### Set the house, fit out the deck and bring the barge alongside
+
+| # | Part and place | Shape, attachment, material and finish | How many | Level | Basis |
+|---|---|---|---|---|---|
+| 65 | House | At x −28,000 bolt 5,400 × 9,000 × 2,600 welded white steel block across bulkheads, outside after slot. Radiused corners, 600 ports, dogged doors, rusty sill drains. | 1 | N | P1, P25 |
+| 66 | Wheelhouse | Weld 4,400 × 6,600 × 2,500 upper room, 350 projecting roof and forward sloped band of six 950 × 1,350 dark panes. White mullions, salt arcs and black wipers. | 1 | N | P8, P23 |
+| 67 | Dig display | Bolt 750 × 440 charcoal screen under black hood on forward 900 steel desk. Blue plan, amber tooth, white grade line below in section. Echo cab display, worn black trackball. | 1 | C | H, cutter console |
+| 68 | Barge controls | On adjacent 1,500 sloping grey steel panel fit three 80 pressure gauges, six pin lamps, carrier position strip and guarded red stop. Rubber keys worn pale. | 1 | C | J, W |
+| 69 | Wheelhouse access | Bolt 800 open steel stair on side of house to 900 wrap landing, 180 rises with intermediate platform, yellow pipe rails, bright galvanised edges. | 1 | N | P23 |
+| 70 | Roof mast | Bolt 180 white steel tube 4,500 high, two 2,200 yards, aerials and dark light cages through roof stool. Salt at stays, cable glands down mast. | 1 | N | P27 |
+| 71 | Workshop | Bolt 6,000 × 2,440 × 2,590 blue corrugated steel cabin on aft starboard wing y −5,400 clear of slide. Twin doors, battered lower corners, steel vice and parts rack inside. | 1 | N | P13, DW 7 |
+| 72 | Repair lift | Pin double folding steel stores arm, two 3,500 links, on 900 bolted post aft of house to port. White chipped elbows, hydraulic ram, 14 wire over head wheel to parked hook. | 1 | N | P24, P28 |
+| 73 | Edge protection | Socket 48 galvanised posts at 1,500 along access routes, 1,100 top rail, 550 midrail, 100 toe plate. Yellow chipped paint, return ends at fairleads. Gate off slew area. | 2 runs | N | P116 |
+| 74 | Boarding | Weld recessed 480 wide ladders into starboard side and transom, 25 galvanised rungs at 280 to 900 below floating water, gate and grab horns. Weed on bottom steps. | 2 | N | P5, W |
+| 75 | Night work | Clamp paired 300 × 180 silver floodlights on 3,500 steel poles near guides and house corners, smaller pair on elbow. Black cable loops, muddy lenses low down. Aim away from glass. | 5 pairs | N | P8, P116 |
+| 76 | Rescue gear | Hang orange 760 life rings with white reflective bands and bagged line on stair and boarding rails. Two white 1,600 raft cans in strapped steel cradles by house. Sun-faded tops. | 4 rings, 2 cans | N | P5, P8 |
+| 77 | Wash and fire points | Bolt red 650 cabinets by exits, bronze 50 hydrants on ring main, black 45 hose on galvanised reel and adjustable nozzle, wet fan below. | 2 sets | C | Felixstowe, W |
+| 78 | Bow runoff | Weld 220 × 100 open steel gutters outside pedestal pad to grated 450 square catch pockets. Removable 25 bars, caked dark silt at corners, lifted lids for cleaning. | 2 runs | N | W |
+| 79 | Deck drainage | Lead 100 scuppers from pockets to settling box, separate 75 drains from bunds to oily holding. Flanged grey steel, rust trails at bends. Clear-water channels to freeing ports. | 2 + 2 | C | W |
+| 80 | Mooring winches | Bolt horizontal drums 900 core × 1,100 face, 1,450 red steel flanges to bedplates at port x −13,000 and −23,500. Hydraulic motor, gearbox, brake band, dark wound rope. | 2 | N | P24, P28, W |
+| 81 | Fairleads and bitts | At port edge weld 300 twin steel bitts on 1,000 pads and 350 captive rollers on through-deck stools, more pairs on hopper. Black with silver rope grooves. | 4 per hull | N | P6, P116 |
+| 82 | Receiving hull | At y 15,400 centre, x −28,000 to +28,000, weld 12,000 wide × 3,600 deep wall-sided steel hopper with raked ends. Dark red bottom, black rubbing strake, scuff grey sides. Deck z +200 in example. | 1 | N | P10, P26 |
+| 83 | Open hold | Leave 32,000 × 10,000 clear centred on x 0. Weld inward sloping hopper plates to double sides, coaming to z +1,000, transverse knees at 1,600. Green rim, worn brown inside. | 1 | N | P4, P8 |
+| 84 | Hopper floor and load | Set recessed steel bottom-door pairs on longitudinal pins above keel, 4,000 × 3,000 each. Closed under load. Dark seams, irregular wet heaps growing from impact point. | 8 pairs | N | G |
+| 85 | Receiving crew end | Bolt white 4,000 × 6,000 × 2,700 steel shelter and raised glazed control box aft of hold at x −22,000. Dark scuffed doors, rail return across hold end. | 1 | N | P10, P16 |
+| 86 | Contact fenders | Suspend black cylindrical rubber units 1,100 diameter × 2,200 long horizontally on twin chains at x −5,000, −11,000, −17,000, −23,000. Flatten to 1,000 gap, grey rubbed stripe at water. | 4 | N | P116, W |
+| 87 | Spare side protection | Hang 1,200 truck tyres by two 35 ropes each along starboard outside boarding bays, green bases, dusty grey treads. Half below water, knot tails above deck edge. | 10 | N | P5, P6 |
+| 88 | Hold alongside | Lead 56 tan synthetic lines over rollers to real bitt wraps. Breast lines abreast at x −7,000 and −24,000, springs −13,000 to −21,000 and −23,500 to −12,000. Chafing sleeves, loaded spans nearly straight. | 4 | N | P6, P116, W |
+| 89 | Hopper access | Land 900 wide hinged aluminium brow on roller shoe aft near x −26,000. 3,200 span, chain rails, anti-slip ribs, muddy footprints. Lash aboard while loading, raise before moving apart. | 1 | N | W |
+| 90 | Wet cut | Recess actual cut in brown bed under tooth sweep, 2,500 wide passes, upper loose layer 500. Thin translucent silt plume fixed to disturbed bed, dark drip streaks on hold. | 1 per active strip | N | B, W |
