@@ -193,6 +193,10 @@ faults found from outside.
 
 **Clip:** `0905e2/clip.mp4` in the private clips repository, made by `tasks/0905/clip_e2.py` (24 s: over the turnout, close at a bogie, from above).
 
+**Seen in the clip, for 0904g (tracks, not this task's files):** inside a yard's turnout, between the two inner rails, the gravel between the sleepers is pitch black
+while it is fine outside them (clip second 8.5 to 9.5, camera 1 m over the rail): it looks as if the ballast has a hole there. Not looked into here. A plain wheel shows no turning, so
+the clip's maker paints a stripe on the locomotive's wheels (the clip only; measured 21.5 degrees in 3 frames on all four wheelsets).
+
 **Not in it, said to the owner with the clip:** the blades of a turnout do not move with the train (0904d). **0907a's "Get on the rails"** button for road-rail
 machines is not built; it needs `rail_drive.take` for the machine once its rail wheels are down.
 
