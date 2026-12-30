@@ -2,11 +2,13 @@
 
 Second AI · GPT-6 Codex · 30 Dec 2026 · main at `b6e93c8eb`
 
-**Verdict — follow-up needed.** The short lifting examples miss a bad decimal-comma reading. The last-frame PC check can accept a missing movie after a job says DONE. A single-passenger catch-up can omit Heavy. Do not use any of those checks as a full substitute. See the [fault comparisons](#which-breaks-a-cheaper-check-sees), [train decision](#what-a-task-can-leave-for-the-train) and [costs and order](#costs-and-order).
+**Verdict — follow-up needed.** The short lifting examples miss a point-label fault when the decimal separator is a comma. The last-frame PC check can accept a missing movie after a job says DONE. A single-passenger catch-up can omit Heavy. Do not use any of those checks as a full substitute. See the [fault comparisons](#which-breaks-a-cheaper-check-sees), [train decision](#what-a-task-can-leave-for-the-train) and [costs and order](#costs-and-order).
 
 **Limits on the review.** This report distinguishes live local tests, replays at the result boundary and cheaper peers run alone. It does not claim 500 full end-to-end reruns or a verified chronological list from Actions. The brief requested GPT-6.3 Astra · High. Only the GPT-6 Codex identity is available here. High is appropriate for the lifting and clash risks. I cannot verify the exact picker label or effort used.
 
-**Keep the tests.** Start by separating repeated set-up from the checks. The current plan is **159 jobs, 1,351 machine minutes** (1,227 Linux and 124 Windows), 10.0 minutes with machines free. The earlier 180-job figure predates 1004. These are estimates, excluding queue time, the optional trial job and release work.
+**Keep the tests.** Start with the lifting drawing loop. All 473,300 points took 1.50 thread CPU seconds in batches. The largest conditional saving, 188.1 machine minutes per task, requires changing how the train proves the final tree.
+
+The current plan is **159 jobs, 1,351 machine minutes** (1,227 Linux and 124 Windows), 10.0 minutes with machines free. The earlier 180-job figure predates 1004. These are estimates, excluding queue time, the optional trial job and release work.
 
 ## Set-up already in the plan
 
@@ -303,10 +305,10 @@ Two discarded exploratory runs matter for replication. A vehicle registration fa
 ## What I could not prove
 
 1. **Set-up** — measured local checkout, imports, zip, enable and background start, and counted what the planner charges. Network checkout, hosted machines, Windows, GUI startup at the pinned version, real cache misses and transfers are unmeasured. Several local experiments shared four cores. The plan is the fairer basis for comparing jobs.
-2. **Fifty checks** — cost and coverage map complete. Ten probes per rank are documented, including shared fault sets. **The requested full comparison is partial.** Fifteen app cases have peer-only probes (1, 3, 5, 7–9, 13, 21, 24–25, 28, 30, 34, 39–40). The nine PC lines have single-stop or returned-job probes. All 26 pytest cases have local evidence, including limited-stage tests and result replays. In particular, the seven Thor windows and kit used substitutes because the external source in `tools/site_projects/fetch.py:17` was unavailable. No claim that 500 independent installed tests ran, that every injected fault would reach the expensive assertion or that all other tests were searched by execution. No removal follows from these counts.
+2. **Fifty checks** — cost and coverage map complete. Ten probes per rank are documented, including shared fault sets. **Part of the requested comparison remains unverified.** Fifteen app cases have peer-only probes (1, 3, 5, 7–9, 13, 21, 24–25, 28, 30, 34, 39–40). The nine PC lines have single-stop or returned-job probes. All 26 pytest cases have local evidence, including limited-stage tests and result replays. In particular, the seven Thor windows and kit used substitutes because the external source in `tools/site_projects/fetch.py:17` was unavailable. These probes cannot establish that every injected fault reaches the expensive assertion or identify every other test that might fail. No removal follows from these counts.
 3. **Repetition** — verified duplicate build inputs, fixed waits, resolution checks and the long van walk. No timed CI experiment established the benefit of a shared build, faster waits or smaller path-test frames. No deletion of seeds, geometry or views is justified.
 4. **Train** — verified the local selection and proof rules. Sixty distinct failed attempts traced. The authenticated run list and job logs were unavailable, so their order and completeness as the *latest* sixty are unverified. For a strict repeat, take the latest 60 failed Tests run ids by creation time at the cutoff, include failed attempts of subsequently successful runs, match each job to its own plan and record the failing node or step. Keep cancellations and infrastructure failures separate. Without that and an enforced final-tree check there is no evidence for a new skip rule.
-5. Findings only. All fault injections were transient in local processes or disposable test results. No test, code, timing, workflow, branch or release change proposed here was applied. No Actions test run requested. The report contains public test names and results only.
+5. Findings only. All fault injections were transient in local processes or disposable test results. Only this findings file was pushed to main. No code, tests, timings, workflows or releases were changed. No Actions test run requested. The report contains public test names and results only.
 
 ## Costs and order
 
@@ -332,4 +334,3 @@ Two discarded exploratory runs matter for replication. A vehicle registration fa
 2. Try the drawing calculation first. Then test the two-start delay, bounded undo waits and smaller path animation separately. Repack after each, checking the longest piece and the slower runners.
 3. Measure one complete Go/clash pair and one Thor setup. Trial local sharing before any cross-runner transfer. Benchmark the Linux zip transfer and reject a slower path. Repack prerequisites only with headroom.
 4. Last, compare provisional selection with full results in parallel on historical plans and live equivalent trees before enabling it. Exercise one-passenger, split, retry, docs, reuse and release paths. Count extra train work and time to first fault. Keep full proof if any required id can disappear.
-
