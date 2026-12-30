@@ -72,3 +72,70 @@ or inside the wall line. Rear growth frequency comes from the owner's brief.
 Use [0755's measured and reported sizes](../0755/SOURCES.md) and the existing
 1018a floor, bay and opening sizes as scale references. Proposed depths and
 chances are modelling choices, never measurements made from these pictures.
+
+## Drawing the result
+
+[Two streets of forty](growth.svg) · redraw with `python3 tasks/1018/grow_sheet.py`.
+Green rectangles in plan are the space reserved for new pieces. Street 1023 has
+13 new rear rooms, street 1024 has 12. The plans show what is hidden in elevation.
+
+1. Draw the main house and the parts from 1018a. A room with an item `part` is
+   already there, including its own windows, wall finish and roof. The wall shared
+   with the house is edge 2. `moved` names former external slots at the join.
+   Keep the outer roof continuous up to that edge with the given flashing in metres.
+   Edge 0 drains away from the join. A carport uses the posts body. Only one
+   new ground wing is tried successfully per house. Existing parts remain obstacles.
+2. On shallow projections, `outline` gives the envelope. `detail.u` gives the span
+   along the wall. `slots` names the openings incorporated into a piece. Keep them
+   open. For example, shutters occupy the two leaves outside the clear width,
+   a porch has posts at the ends, an arcade has open arches. Use the actual balcony
+   door in the new row. Use the item for its support and railing. An infill replaces
+   one opening and retains its previous bounds. On a slope, expose the basement
+   outline between `floor` and `ceiling`, using the two grade levels. At a light well
+   the external rectangle is the excavation with a grate. Its window is given as
+   left, right, bottom, top relative to the well's left edge and building zero.
+3. Draw the main roof beneath all raised work. A dormer group already occurs in
+   `roof.dormers`. `detail.dormers` identifies the same entries. The rear lift is
+   a near-full-width shed dormer on the back slope. Its roof falls to the low lip,
+   the high edge meets the existing slope. The chimney is already in
+   `roof.chimneys`. Add the cap, pots and flashing from its item. Roof equipment
+   has contact levels in outline order in `feet`. For a gutter, `run` is the
+   span along the eaves and `head` gives the pipe position along the wall and
+   its height. The outline reserves the downpipe. Match the eaves projection
+   already drawn by 1018a. `fall` is rise per horizontal metre and `outlet` is XY.
+4. Use `H.things(house)` for the life layer. It filters automatic duplicates
+   of panels, aerials, roof windows, vents, awnings and flower boxes, including
+   hand removals. Explicit edits to life still win.
+
+## Rules and changes
+
+`H.rules()` lists the ids and the default sizes, mounts, dates and chances.
+The files [volumes](../../fresing_render/core/building_grow_rules/volumes.py),
+[walls](../../fresing_render/core/building_grow_rules/walls.py) and
+[roofs](../../fresing_render/core/building_grow_rules/roofs.py) define them.
+A new family exports `RULES` and `place(site, rule)`. The package discovers it
+by filename. Use `forbid=["solar", "aerial"]` for further exclusions. The style
+exclusions and the country weights are in `building_grow.FORBID` and
+`PREFERENCE`. Country defaults to the first place of the style.
+
+Give an item a `year`, a `wall` where wall-mounted, or `w` and `d` in metres
+where the width and depth are free. The bay, bands, arcade, infill and shutters
+follow their opening or wall width. The slope sets a dormer's depth. Use
+`storeys` 1 or 2 for a rear or side extension, L or T wing or bay. An impossible
+choice remains in the recipe. A hand request reserves its space ahead of chance.
+The original design comes first. The dated list records additions, including
+their period's frames and opening pattern. The four periods change at 1920,
+1960 and 1995. Dates and finishes are illustrative.
+
+`H.grow` retains the source drawing and choices in the building's existing
+`more` dictionary. To change the original design, work on the source first.
+`H.again` applies the stored choices to the next 1018a design. A row's automatic
+1018a annex is resolved per house here, so one household in three requests a
+rear room. A hand-edited annex stays. A footprint, protected opening or an
+earlier reservation may rule a room out.
+
+`H.check` returns the usual list of faults, including a changed recipe or a
+bad joint, fall or outlet. Supply road and neighbour polygons in the house's
+frame. Without them the available site information is just the setback and
+1018a's nearby wall spans. The checks concern the modelled additions. They do
+not certify a drainage system, planning permission or structural compliance.
