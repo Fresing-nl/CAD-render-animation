@@ -1,0 +1,44 @@
+{
+ "lines": [
+  [
+   "Meant to reach",
+   "Three work ships beside the hopper dredger, close enough to real ones to stand in a picture: a cutter dredger, a backhoe dredger on legs and a production ship. You put them together yourself."
+  ],
+  [
+   "Reached",
+   "ONE of the three: the cutter dredger, in any length from 16.5 to 62 m. Her ladder is up or digs at the depth you choose, she stands on one spud or on both, and in a film the ladder, cutter, spuds, booms and crane move."
+  ],
+  [
+   "Not part of it",
+   "The backhoe dredger and the production ship: each comes in a session of its own (0890e3 again). The very large cutter dredgers that sail by themselves, about 150 m, are another ship. She is not in the menu yet (0890g)."
+  ],
+  [
+   "Next",
+   "After your OK she goes through the full test and into the app, then the backhoe dredger. If something still gives her away, that is mended first."
+  ]
+ ],
+ "about": "A pontoon that stands on a spud and swings a cutter over the ground from side to side. The cutter loosens the soil, a pump sucks it up, a pipe carries it away. She has no engine to sail with: she is towed.",
+ "choose": "Length, breadth, how deep she digs · ladder up or digging, and at which depth · a pump in the ladder · which spud she stands on, and how far its carriage has moved · side anchors and their booms, along her side or out · one or more cranes, their height and reach · the control house: floors, length, breadth, place · engine in a housing or under the deck · the pipe that floats behind her · colours, name, and whether she shows her day signs.",
+ "differ": "The real numbers come from the makers’ sheets of six real ones, linked below. The largest of ours is about a seventh lighter than the maker says; every other size is close.",
+ "checked": "A helper that did not build her compared pictures of her with photos of real ones, and tried 18 lengths with 15 different choices each. It found 24 points.",
+ "changed": [
+  "The engine and the pump stood in the open. They now lie under the deck; on it are the air boxes, the hatch and a generator, and a straight pipe to the stern.",
+  "The cutter had a few loose spikes. It now has rows of teeth on every blade, and a blue body.",
+  "The spuds hung in short blocks. They now hang from tall slim rams with a wheel and a wire.",
+  "The large pipe folded at its corners. All its bends are wide now.",
+  "The suction pipe came off when the ladder moved in a film. It now turns with it, and so do the side wires.",
+  "The large ladder was open with too much machinery in it. It is now a closed box with a sloping head.",
+  "Side anchors hung above the ground; spuds and anchors now stand at the depth the ladder digs.",
+  "Rails were missing at the opening in the bow and round the spud. They are there now, slim and blue.",
+  "Her name had black specks and was small. It is clean and larger.",
+  "Doors, windows and people were in the way of lifebuoys, pipes and furniture. All are free now.",
+  "From far away she was a pile of yellow boxes; one now sees frame, booms and spuds."
+ ],
+ "simpler": [
+  "The largest real ones have a second crane before the winches; there is no room for it here yet.",
+  "The thick black hose that some large ones have in an arch over the bow is missing.",
+  "Nobody sits: whoever works her stands at the desk. In the small cabin there is no chair.",
+  "The way into her engine room is a door and a hatch; under the deck there is nothing.",
+  "In a film each part moves when you move it: ladder and wires go together, but the winches do not turn."
+ ]
+}

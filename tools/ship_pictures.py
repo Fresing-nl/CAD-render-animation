@@ -126,7 +126,7 @@ def cutter_shots(s, lay):
         "winches": ((p.back + 7 * k, w + 5 * k, z + 6.5 * k), (p.back - 3 * k, 0, z + .8 * k), 34, "day"), "house": ((hx + 13 * k, w + 11 * k, hz + 1.2 * k), (hx - 3 * k, 0, hz - 3.4 * k), 42, "day"),
         "bridge": ((hx + 6.5 * k, 4.8 * k, hz - .3), (hx - 2 * k, -.2, hz - 1.6), 34, "day"), "pumps": ((hx - 4 * k, w + 15 * k, hz + 3 * k), (hx - 13 * k, 0, z + 1.2 * k), 36, "day"), "pumps_low": ((hx - 5 * k, -(w + 9 * k), z + 4 * k), (hx - 13 * k, 0, z + 1.4 * k), 30, "day"),
         "spuds": ((a - 9 * k, w + 9 * k, z + 5.5 * k), (a + 3 * k, 0, z + 1.8 * k), 32, "day"), "deck": ((p.back - 1.0, -(w - .5), z + 1.7), (b, .2 * w, z + 1.6 * k), 22, "day"),
-        "dry_bow": ((b + tip + .30 * T, .42 * T, 1.8 - s.deep), (m + .10 * T, 0, .16 * y0), 42, "dry"), "dig": ((m + .10 * T, -1.30 * T, -.30 * p.dig), (m + .06 * T, 0, -.22 * p.dig), 42, "dry"),
+        "dry_bow": ((b + tip + .30 * T, .42 * T, 1.8 - s.deep), (m + .10 * T, 0, .16 * y0), 42, "dry"), "dig": ((m + .16 * T, -1.52 * T, -.10 * p.dig), (m + .02 * T, 0, -.10 * p.dig), 42, "dry"),
         "grey": ((b + tip + .40 * T, .56 * T, .22 * T), (m + .05 * T, 0, .20 * y0), 48, "grey"), "grey_side": ((m, -1.55 * T, 3 + 3 * k), (m, 0, .42 * y0), 52, "grey"), "grey_aft": ((a - .40 * T, -.42 * T, .24 * T), (m - .08 * T, 0, .20 * y0), 48, "grey"),
         "dusk": ((b + tip + .30 * T, -.52 * T, 5 + 3 * k), (m + .04 * T, 0, .30 * y0), 48, "dusk"),
     }

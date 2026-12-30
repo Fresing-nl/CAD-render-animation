@@ -12,6 +12,7 @@ from ..ship_pontoon import plan_of
 
 E = np.array
 GROUP = "Bow and stern"
+C = D.C
 ROOM = 3.55                                                             # the winches' strip of deck behind the opening, by the size of her gear
 
 
@@ -58,13 +59,17 @@ def _make(v):
     top = head + [-.40 * k, .0, .20 * k]
     parts += [D.tube("HOIST ROPE", "steel", [(xw + .3 * kw, .25 * kw, 1.12 * kw + .72 * kw), top], .022, 5)]
     if v.wires == "yes":
-        for s, (x, y, z) in zip((-1, 1), wires):
+        for s, (x, y, z) in zip((-1, 1), wires):                        # over a wheel on her deck's edge, under a wheel in the line of the hinge, so it stays on them however the ladder hangs
             w = W3[0] if s < 0 else W3[2]
             y_in = s * (p.gap - .16 * k)
-            foot = E([-p.slot + .25 * k, y_in, .02 * k])
+            x1, z1, r = -p.slot - .05 * k, .24 * k, .19 * k
+            hx, _y, hz = q["hinge"]
             e = at((x - .30 * k, y - s * .20 * k + s * .29 * k, z + .02))
-            guide = at((1.1 * k, y_in, .30 * k))
-            parts += [D.tube("SIDE WIRE", "steel", [(xw + .75 * w[1], w[0] - s * .4 * w[1], 1.12 * w[1] - .3 * w[1]), foot], .020, 5), D.tube("SIDE WIRE", "steel", [foot, guide, e], .020, 5, "ladder")]
+            down = [(hx - .27 * k * math.sin(t), y_in, hz - .27 * k * math.cos(t)) for t in np.radians((62, 40, 20, 0))]
+            parts += [D.tube("SIDE WIRE", "steel", [(xw + .75 * w[1], w[0] - s * .4 * w[1], 1.12 * w[1] - .3 * w[1]), (x1 - .06 * k, y_in, z1 + r), (x1 + .7 * r, y_in, z1 + .7 * r), *down], .020, 5), D.tube("SIDE WIRE", "steel", [at((0, y_in, -.27 * k)), e], .020, 5, "ladder")]
+            if not K.light():
+                parts += [*D.wheel(x1, y_in, z1, r - .02, .04 * k, along="y"), *D.wheel(hx, y_in, hz, .27 * k - .02, .04 * k, along="y")]
+                parts += [K.side("WIRE BLOCK", C, [(x1 - .24 * k, 0), (x1 + .10 * k, 0), (x1 + .12 * k, z1 + .08 * k), (x1 - .10 * k, z1 + .10 * k)], y_in + e_ * .09 * k - .015, y_in + e_ * .09 * k + .015) for e_ in (-1, 1)]
     if not K.light():
         parts += _fixed(v, q, W3)
     if q["dig"] and v.wires == "yes":
@@ -77,15 +82,20 @@ def _far(p):
     return 1.35 * p.beam
 
 
+def _ground(v, p) -> float:
+    """The height of the ground she has dug down to, from her deck."""
+    return -(p.tall + min(v.depth, p.dig))
+
+
 def _side(v, q, wires) -> list:
     """Digging: the side wires go out to their anchors in the ground on both sides."""
     p, at, out = q["p"], q["at"], []
     for s, w in zip((-1, 1), wires):
         a = at((w[0] + .1 * p.k, w[1] - s * .05, 0))
-        b = E([a[0] + .25 * p.beam, a[1] + s * _far(p), a[2] - .4])
+        b = E([a[0] + .25 * p.beam, a[1] + s * _far(p), _ground(v, p) + .16 * p.k])
         out.append(D.tube("SIDE WIRE", "steel", [a, b], .020, 5))
         if not K.light():
-            out += [m.moved(D.about((0, 0, 1), 90 * s) @ D.about((0, 1, 0), 14), b) for m in anchor(.62 * p.k)]
+            out += [m.moved(D.about((0, 0, 1), 90 * s) @ D.about((0, 1, 0), 4), b) for m in anchor(.62 * p.k)]
     return out
 
 
@@ -106,10 +116,8 @@ def _fixed(v, q, W3) -> list:
     p, k, xw, out = q["p"], q["p"].k, q["xw"], []
     hx, _y, hz = q["hinge"]
     rp = p.pipe + .02
-    x, low = G.pipe_start(p)
-    a, b = q["at"]((x, 0, low)), q["at"]((x - .55 * k, 0, low + .12 * k))
-    z = max(-(p.tall + .85 * v.draught) + rp, min(a[2] - .15 * k, -.35 * k))
-    out.append(D.tube("SUCTION HOSE", "rubber", [a, b, (-p.slot - .3, 0, z)], rp * 1.16, 26, spline=4))
+    wall = -p.slot                                                      # a short piece of rubber from the end of the slot; its mouth holds the ball at the ladder's pipe, in the line of the hinge
+    out += [D.cyl("SUCTION HOSE", "rubber", (wall - .1, 0, hz), (hx - .55 * rp, 0, hz), rp * 1.16, 26), D.cyl("HOSE FLANGE", C, (wall, 0, hz), (wall + .04, 0, hz), rp * 1.45, 26), D.cyl("PIPE SOCKET", C, (hx - .62 * rp, 0, hz), (hx - .30 * rp, 0, hz), min(rp * 1.42, .52 * k) if p.length < G.TUBE else rp * 1.42, 26)]
     y1 = W3[2][0] + 1.45 * W3[2][1]
     x0 = xw - .5 * ROOM * k + .15
     if _spare(p):
@@ -119,7 +127,23 @@ def _fixed(v, q, W3) -> list:
         out += [D.tube("OIL PIPE", "steel", [(x0 + .09 * i, -y1, .10), (x0 + .09 * i, y1, .10)], .028, 6) for i in range(3)]
         out += [PL.slab("PIPE CLIP", "steel", x0 - .05, x0 + .25, y - .03, y + .03, 0, .14, 0) for y in np.arange(-y1 + .3, y1, 1.1)]
         out += [D.tube("OIL HOSE", "rubber", [(x0 + .09, y - .3, .10), (x0 + .22, y - .3, .30), (xw - 1.0 * s, y - .2 * s, .85 * s)], .024, 5, spline=4) for y, s in W3]
+        for s_ in (-1, 1):                                              # oil hoses from her deck to the pipes on the ladder's arms, slack, their ends in the line of the hinge
+            for j in range(2):
+                y = s_ * (min(.70 * k, p.gap - .10 * k - .18) + .20 + .06 * j) if p.length >= G.TUBE else s_ * (.52 * k + .25 + .06 * j)
+                out.append(D.tube("OIL HOSE", "rubber", [(wall - .45, y, .06), (wall - .05, y, .10), (wall + .30 * k, y, hz + .28 * k), (hx - .02, y, hz)], .030, 6, spline=4))
+        y1 = p.gap - .55 * k                                            # a low rail before the edge, between the ropes
+        out += [D.cyl("RAIL POST", "funnel", (wall - .12, y, 0), (wall - .12, y, 1.05), .022, 8) for y in np.linspace(-y1, y1, max(2, round(2 * y1 / 1.1) + 1))] + [D.tube("RAIL WIRE", "steel", [(wall - .12, -y1, z), (wall - .12, y1, z)], .009, 5) for z in (.55, 1.03)]
     return out
+
+
+def _distant(v) -> list:
+    q = sizes(v)
+    p, k, at = q["p"], q["p"].k, q["at"]
+    y0, yh, lean, H, r, x0, _back = G.frame_line(p)
+    w = 1.25 * k
+    out = [D.beam("FAR", C, (x0, s * y0, 0), (lean, s * yh, H), 1.8 * r, 1.8 * r, (0, 1, 0)) for s in (-1, 1)] + [D.beam("FAR", C, (lean, -yh - .8 * k, H), (lean, yh + .8 * k, H), 2 * r, 2 * r)]
+    out += [D.beam("FAR", "workpipe", at((0, 0, 0)), at((p.ladder - .8 * p.cutter, 0, 0)), w, w, (0, 1, 0)), D.beam("FAR", "funnel", at((p.ladder - .7 * p.cutter, 0, 0)), at((p.ladder + .6 * p.cutter, 0, 0)), 1.7 * p.cutter, 1.7 * p.cutter, (0, 1, 0), "body", .8 * p.cutter, .8 * p.cutter)]
+    return out + [PL.slab("FAR", C, q["xw"] - .9 * k, q["xw"] + .9 * k, -3.6 * _winches(p)[1][1], 3.6 * _winches(p)[1][1], 0, 1.8 * k, 0)]
 
 
 def _rooms(v):
@@ -139,7 +163,7 @@ def _rooms(v):
     out.append((lean - .6 * k, lean + .65 * k, -yh - 1.0 * k, yh + 1.0 * k, H - 1.15 * k, H + .75 * k))
     if _spare(p):
         x, y = _spare(p)
-        out += [(x - .3 * k, x + 2.1 * k, *sorted((g * (y - .95 * k), g * (y + .95 * k))), 0, .5 * k) for g in (-1, 1)]
+        out += [(x - .3 * k, x + 2.1 * k, *sorted((g * (y - .95 * k), g * (y + .95 * k))), 0, max(.36, .5 * k)) for g in (-1, 1)]
     m = 2 if not q["dig"] else 7
     g, R = p.gap, p.cutter
     L0, L1 = -.6 * k, p.ladder + .85 * R
@@ -149,14 +173,14 @@ def _rooms(v):
         P = E([at((L0 + (L1 - L0) * t, 0, h)) for t in (i / m, (i + 1) / m) for h in ((lo, hi) if i < m - 1 else (min(lo, -1.25 * R), max(hi, 1.25 * R)))])
         w = max(g, 1.26 * R) if i == m - 1 else g
         out.append((P[:, 0].min(), P[:, 0].max(), -w - .03, w + .03, P[:, 2].min(), P[:, 2].max()))
-    z = max(-(p.tall + .85 * v.draught) + p.pipe + .02, min(at((0, 0, G.pipe_start(p)[1]))[2] - .15 * k, -.35 * k))
-    out.append((-p.slot - .35, L0 + p.hinge[0] + .1, -1.3 * p.pipe - .05, 1.3 * p.pipe + .05, z - 1.3 * p.pipe - .05, z + 1.3 * p.pipe + .05))      # the hose, into the end of the slot
+    r, z = 1.55 * p.pipe + .05, p.hinge[2]
+    out.append((-p.slot - .1, L0 + p.hinge[0] + .1, -r, r, z - r, z + r))                                              # the hose, out of the end of the slot
     if q["dig"]:
         a = at((p.ladder - 2.4 * R, 0, 0))
         far = g + _far(p) + 2.4 * k
         for s in (-1, 1):
             ys = sorted((s * g, s * far))
-            out.append((a[0] - 1.5 * k, a[0] + .25 * p.beam + 2.4 * k, *ys, a[2] - 2.2 * k, a[2] + 1.4 * k))
+            out.append((a[0] - 1.5 * k, a[0] + .25 * p.beam + 2.4 * k, *ys, min(_ground(v, p), a[2] - .6 * k), max(a[2], _ground(v, p)) + .9 * k))
     return tuple(tuple(float(c) for c in b) for b in out)
 
 
@@ -174,7 +198,7 @@ def _cargo(v) -> tuple:
 
 
 MODULE = Thing("cutter_ladder", "Ladder with a cutter, its frame and winches", _make, normal=5.0, fine=5.0, where="bow", ships=(14, 75), weight=0, needs=(("cuts", "A ladder with a cutter needs a hull with an opening at the bow"),),
-               asks=("length", "beam", "tall", "draught", "cuts"), size=lambda v: (2 * plan_of(v).slot, plan_of(v).beam, plan_of(v).head + .4), rooms=_rooms, mass=_mass, high=lambda v: .9, cargo=_cargo, far="crane",
+               asks=("length", "beam", "tall", "draught", "cuts"), size=lambda v: (2 * plan_of(v).slot, plan_of(v).beam, plan_of(v).head + .4), rooms=_rooms, mass=_mass, digs=lambda v: min(v.depth, plan_of(v).dig), high=lambda v: .9, cargo=_cargo, far="crane", distant=_distant,
                moving={"ladder": "Ladder", "cutter": "Cutter"},
                fields=(Field("state", "Where it is", (Option("up", "Lifted out of the water"), Option("dig", "Digging")), True, GROUP), Number("depth", "Digs to, below the water (as far as it reaches)", 2, 32, .5, "m", True, GROUP),
                        Field("pump", "Pump in the ladder", (Option("no", "None"), Option("yes", "One, low in the ladder: for great depths")), True, GROUP), Field("wires", "Its ropes", (Option("yes", "Shown: it hangs still"), Option("no", "None: to move it in a film")), True, GROUP)),

@@ -40,7 +40,8 @@ FACTS = {
     "eye": "load: (x, height) of the bridge windows and x of her bow, from where the load stands: what must stay in sight; () = no bridge", "gap": "crane: metres to the next thing its boom would meet",
     "spots": "drive: (x, y, z, radius, height of the hull over it) of each", "stern": "x of her stern", "roof": "thing on the house: how wide the roof is", "up": "how high the house is",
     "behind": "house and funnel: 1 when the funnel stands right behind the house",
-    "cuts": "the openings in a working pontoon and what goes by them (``ship_pontoon.Plan``); () = her hull has none"}
+    "cuts": "the openings in a working pontoon and what goes by them (``ship_pontoon.Plan``); () = her hull has none",
+    "digs": "how deep below the water what hangs from her bow digs; 0 = nothing does"}
 
 
 # --------------------------------------------------------------------------------------------- what a module says
@@ -52,9 +53,11 @@ class Part(Module):
     size: Callable = lambda v: (1.0, 1.0, 1.0)  # length, breadth, height
     rooms: Optional[Callable] = None    # rooms(v) -> ((x0, x1, y0, y1, z0, z1), …): what it takes, when that is not one box
     far: str = "house"                  # the paint of its box from far away
+    distant: Optional[Callable] = None  # distant(v) -> a few parts: its shape from far away, when boxes over its rooms say nothing (a frame, a boom, a post)
     high: Callable = lambda v: 0.0      # its middle of weight above its foot; 0 = half its height
     cargo: Callable = lambda v: ()      # what lies in it or hangs from it, beside its own ``mass``: (ship_goods.Cargo, …)
     holes: Callable = lambda v: ()      # what it needs cut out of the hull, boxes as ``rooms``
+    why: Callable = lambda v: ()        # why its own choices do not go together on this ship: sentences
     fine: float = 1.0                   # the same at Close-up
     normal: float = 1.0                 # how many times its kind's limit it may have at Normal, when it is large or full of things; the whole ship's limit stays
 
@@ -100,6 +103,7 @@ class Deck(Part):
 class Thing(Part):
     """Something of which there can be several. ``where``: ``fore`` / ``aft`` (on the deck's ends, in the middle), ``edge`` (at the side), ``crane``, ``top`` (the house's roof),
     ``beside`` (at the house's sides), ``stern`` (over the transom), ``bow`` (over the bow), ``through`` (its foot goes through the hull)."""
+    digs: Optional[Callable] = None     # digs(v): how deep below the water it digs; what stands at her stern reads it (fact ``digs``)
     where: str = "edge"
     pair: bool = False                  # one on each side
     most: int = 1
@@ -515,8 +519,13 @@ def far(lay) -> Model:
         if kit.triangles(parts) <= WHOLE[3] - 48:
             break
         parts = _plating(f.skin(solid.simplify(f.length * fraction), 40.0), FAR_HULL)
+    for q in lay.puts:
+        if q.module.distant is not None:
+            got = placed(Model(list(q.module.distant(q.v))), q, set(), set()).parts
+            if kit.triangles(parts) + kit.triangles(got) <= WHOLE[3]:
+                parts += got
     room = max(0, (WHOLE[3] - kit.triangles(parts)) // 12)
-    boxes = sorted(((b, q.module.far) for q in lay.puts for b in q.boxes if q.module.role not in ("hull", "drive")), key=lambda q: -(q[0][1] - q[0][0] + q[0][3] - q[0][2]) * (q[0][5] - q[0][4]))
+    boxes = sorted(((b, q.module.far) for q in lay.puts for b in q.boxes if q.module.role not in ("hull", "drive") and q.module.distant is None), key=lambda q: -(q[0][1] - q[0][0] + q[0][3] - q[0][2]) * (q[0][5] - q[0][4]))
     for b, mat in boxes[:room]:
         parts.append(kit.rbox("FAR", mat, (b[1] - b[0], b[3] - b[2], b[5] - b[4]), ((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2), 0, 0))
     return Model(parts, (), [], {}, [], lay.free_deck())

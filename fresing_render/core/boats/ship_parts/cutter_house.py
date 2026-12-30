@@ -8,6 +8,7 @@ from .. import fit as F, plain as PL, ship_bridge as SB, ship_kit as K, steel_ho
 from ..cabin import Cabin, Ring
 from ..model import Model
 from ..ship_frame import Field, House, Number, Option
+from . import heavy_hull as H
 from .dredge_house import _flight, _walk
 
 E = np.array
@@ -35,7 +36,7 @@ def _box(x0, x1, w):
 def _make(v):
     q = plan(v)
     parts, many, lamps, moves = [], [], [], {}
-    lamps.append(S.rooms_lit(parts, ((q["x0"] + q["x1"]) / 2, 0, q["t"] + .5)))
+    lamps.append(S.rooms_lit(parts, ((q["x0"] + q["x1"]) / 2, 0, q["t"] + .5) if q["w"] > 1.75 else (q["x0"] + .35, 0, q["t"] + .5)))
     _cabin(v, q, parts, many, lamps, moves)
     if q["n"] > 1:
         _tower(v, q, parts, many, lamps)
@@ -44,6 +45,11 @@ def _make(v):
     _roof(v, q, parts, many, lamps, moves)
     logo = [(((q["x0"] + q["x1"]) / 2, s * q["w"], .5 * q["t"]), (0, s, 0), 1.6 * q["w"], .4 * q["t"]) for s in (1, -1)]
     return PL.trimmed(Model(S._joined(parts), (), lamps, moves, logo, (), K.gather([a for a in many if len(a[2])])))
+
+
+def _crew(q) -> tuple:
+    """Where the one who works her stands: (x, y, z, which way) – in a large room beside the desks with the hands on the console, in a small one (no room for a chair) between them."""
+    return q["x1"] - 1.17, -.98 if q["w"] > 1.75 else 0.0, q["t"] + .10, 0.0
 
 
 def _cabin(v, q, parts, many, lamps, moves):
@@ -84,7 +90,7 @@ def _cabin(v, q, parts, many, lamps, moves):
     parts += [PL.slab("CEILING LAMP", SB.LAMP, c - .10, c + .10, s * .45 * w - .35, s * .45 * w + .35, z1 - .13, z1 - .10, 0) for s in (-1, 1)]
     h = min(.62 * w, 1.15)
     seat = x1 - (1.55 if q["n"] > 1 else 1.35)
-    parts += SB.console(x1 - .12, -h, h, z) + SB.chair(seat, 0, z)
+    parts += SB.console(x1 - .12, -h, h, z) + (SB.chair(seat, 0, z) if w > 1.75 else [])
     for s in (-1, 1):                                                  # a desk at each hand with the levers of ladder, winches and spuds
         y = s * .58
         parts += [PL.slab("LEVER DESK", "upper", seat - .32, seat + .42, y - .13, y + .13, z + .52, z + .86, .03), PL.slab("LEVER DESK TOP", "dark", seat - .28, seat + .38, y - .10, y + .10, z + .86, z + .875, 0), PL.cyl("LEVER DESK FOOT", "steel", (seat, y, z), (seat, y, z + .52), .05, 10)]
@@ -93,9 +99,7 @@ def _cabin(v, q, parts, many, lamps, moves):
     if q["n"] > 1:
         parts += [PL.slab("CUPBOARD", "timber", x0 + .12, x0 + .55, -w + .35, w - 1.5, z, z + .60, .01), PL.slab("COUCH", "seat", c - .7, c + .5, w - .72, w - .14, z + .1, z + .46, .05)]
     if not PL.plain():
-        many += [("person", {"pose": "PANEL", "look": 0}, [(x1 - 1.46, .72 * w if q["n"] > 1 else -.68 * w, z, 0.0)])]
-        if q["n"] > 1:
-            many += [("person", {"pose": "STANDING", "look": 1}, [(c - .2, -.55 * w, z, -.4)])]
+        many += [("person", {"pose": "PANEL", "look": 0}, [_crew(q)])]
         parts += [PL.tube("WIPER", "black", [(x1 + .30 * lean + .06, y, t + sill + .25), (x1 + .72 * lean + .07, y + .30, t + sill + .95)], .013, 4) for y in np.linspace(-w * .75, w * .6, max(2, round(w / .75)))]
     for s in (-1, 1):
         lamps.append(F.flood(parts, f"flood.fore.{s}", (x1 + lean + .48, s * .8 * w, z1 - .10), (1, 0, -.75), .34, .26))
@@ -107,8 +111,8 @@ def _words(name, h, x0, x1, w, z):
     c = (x0 + x1) / 2
     out = []
     for s in (-1, 1):
-        out += F.letters(name, h, lambda a, b, s=s: (E([c - s * a, s * (w + .012), z + b]), E([0, s, 0])), name="NAME", mat="white")
-    return out + F.letters(name, h, lambda a, b: (E([x1 + .012, a, z + b]), E([1.0, 0, 0])), name="NAME", mat="white")
+        out += H.decal(lambda a, b, s=s: (E([c - s * a, s * w, z + b]), E([0, s, 0])), H.word(name, h)[0], "white", "NAME", .010)
+    return out + H.decal(lambda a, b: (E([x1, a, z + b]), E([1.0, 0, 0])), H.word(name, h)[0], "white", "NAME", .010)
 
 
 def _tower(v, q, parts, many, lamps):
@@ -150,11 +154,12 @@ def _tower(v, q, parts, many, lamps):
     if K.light():
         return
     parts += [PL.tube("GALLERY POST", "upper", [(x0 - WALK + .05, s * (w - .06), 0), (x0 - WALK + .05, s * (w - .06), t - .09)], .045, 8) for s in (-1, 1)]
-    parts += F.lifebuoy((x0 + .9, w, 1.35), (0, 1, 0)) + F.lifebuoy((x0 + .9, -w, 1.35), (0, -1, 0)) + S.cabinet((x0 + 1.6 if x1 - x0 > 4 else x0 + 1.5, -w, .7), (.5, .2, .7), -90, "red")
-    parts += S.cabinet((x1, .0, .35), (.62, .26, .85), 0, "white")
+    xb = (x0 + x1) / 2 if x1 - x0 > 3.2 else x0 + .43                    # (on the wall between the windows, the boxes under them)
+    parts += [m for s in (-1, 1) for m in F.lifebuoy((xb, s * w, 1.42), (0, s, 0), .24)] + S.cabinet((x0 + .30 * (x1 - x0), -w, .22), (.5, .2, .68), -90, "red")
+    parts += S.cabinet((x1, .0, .15), (.62, .26, .78), 0, "white")
     if not PL.plain():
-        parts += S.pipes([(x1 - .35, w + .06, .1), (x1 - .35, w + .06, t - .85)], .035, 3, .10, "upper", (-1, 0, 0))
-        parts += [PL.slab("PIPE CLIP", "steel", x1 - .60, x1 - .30, w, w + .10, z, z + .03, 0) for z in np.arange(.6, t - .9, .9)]
+        parts += S.pipes([(x1 - .13, w + .05, .1), (x1 - .13, w + .05, t - .85)], .028, 3, .075, "upper", (-1, 0, 0))
+        parts += [PL.slab("PIPE CLIP", "steel", x1 - .33, x1 - .08, w, w + .09, z, z + .03, 0) for z in np.arange(.6, t - .9, .9)]
         parts += [m for z in np.arange(1, n) * FLOOR - .02 for m in (PL.slab("RAIN STRIP", "upper", x0, x1 + .03, -w - .03, w + .03, z - .03, z, 0),)]
     lamps.append(F.flood(parts, "flood.stairs", (x0 - .10, -w + .5, FLOOR - .25), (-1, 0, -1), .22, .18))
 
@@ -178,12 +183,12 @@ def _roof(v, q, parts, many, lamps, moves):
     x0, x1, w, z = q["x0"], q["x1"], q["w"], q["z1"] + .21
     H = q["mast"]
     c = (x0 + .30 * (x1 - x0), 0.0)
-    parts += [PL.tube("HOUSE MAST", "workgear", [(*c, z), (*c, z + H)], .06, 10), PL.tube("MAST YARD", "workgear", [(c[0], -min(w, 1.25), z + .62 * H), (c[0], min(w, 1.25), z + .62 * H)], .032, 8)]
+    parts += [PL.tube("HOUSE MAST", "white", [(*c, z), (*c, z + H)], .06, 10), PL.tube("MAST YARD", "white", [(c[0], -min(w, 1.25), z + .62 * H), (c[0], min(w, 1.25), z + .62 * H)], .032, 8), PL.tube("MAST YARD", "white", [(c[0], -.62, z + .90 * H), (c[0], .62, z + .90 * H)], .026, 8)]
     lamps.append(F.nav(parts, "anchor", "round_white", (*c, z + H + .16), d=.13, h=.17))
     for i, (kind, n) in enumerate((("round_red", "ram.low"), ("round_white", "ram.mid"), ("round_red", "ram.high"))):
         zz = z + H * (.70 + .11 * i)
         lamps.append(F.nav(parts, n, kind, (c[0] + .20, 0, zz), d=.12, h=.16, function="ram"))
-        parts.append(PL.tube("LAMP ARM", "workgear", [(c[0], 0, zz - .11), (c[0] + .20, 0, zz - .11)], .016, 5))
+        parts.append(PL.tube("LAMP ARM", "white", [(c[0], 0, zz - .11), (c[0] + .20, 0, zz - .11)], .016, 5))
     if q["n"] > 1:                                                      # (it turns, so it is there at every level)
         lp, mv = F.search(parts, "search", (x1 + .1, -.55 * w, z), .16, "search")
         lamps.append(lp)
@@ -197,6 +202,13 @@ def _roof(v, q, parts, many, lamps, moves):
         y = b - .12
         for i in range(3):
             zz = yard - .12 - r * (1.1 + 2.35 * i) * .86
+            if not PL.plain():                                          # signs of net over hoops, as they are made to fold away
+                q_ = (lambda t: (math.cos(t), math.sin(t))) if i != 1 else (lambda t: (max(0, 1 - abs(t) / (math.pi / 2)), t / (math.pi / 2)))
+                T_ = np.linspace(-math.pi / 2, math.pi / 2, 9 if i != 1 else 3)
+                g = r * (.86 if i != 1 else 1.0)
+                parts += [PL.tube("DAY SIGN", "black", [(c[0] + g * q_(t)[0] * math.cos(a), y + g * q_(t)[0] * math.sin(a), zz + g * q_(t)[1]) for t in T_], .009, 4) for a in np.arange(10) * math.pi / 5]
+                parts += [PL.tube("DAY SIGN", "black", [(c[0] + g * q_(t)[0] * math.cos(a), y + g * q_(t)[0] * math.sin(a), zz + g * q_(t)[1]) for a in np.arange(14) * math.pi / 7], .008, 4, closed=True) for t in np.linspace(-1.15, 1.15, 6)]
+                continue
             if i == 1:
                 parts += [F.outward(F.revolve("DAY SIGN", "black", [(0, -r), (r * .8, 0), (0, r)], 4, "z", 5)).moved(t=(c[0], y, zz))]
             else:
@@ -206,7 +218,7 @@ def _roof(v, q, parts, many, lamps, moves):
     got = [F.whip((c[0], -b * f, yard), h_) for f, h_ in ((.95, 1.6), (.60, .9))]
     parts += [m for g in got for m in g]
     parts += [PL.cyl("WIND VANE", "white", (c[0], .45 * b, yard), (c[0], .45 * b, yard + .28), .035, 6), PL.tube("MAST STAY", "steel", [(*c, z + .85 * H), (x1 - .1, w * .8, z)], .008, 4), PL.tube("MAST STAY", "steel", [(*c, z + .85 * H), (x1 - .1, -w * .8, z)], .008, 4)]
-    parts += [PL.cyl("RADAR FOOT", "white", (c[0] + .16, 0, z + .46 * H), (c[0] + .16, 0, z + .46 * H + .20), .11, 14), PL.slab("RADAR ARM", "white", c[0] + .10, c[0] + .22, -.62, .62, z + .46 * H + .20, z + .46 * H + .30, .02), PL.slab("RADAR SHELF", "workgear", c[0], c[0] + .30, -.14, .14, z + .46 * H - .03, z + .46 * H, 0)]
+    parts += [PL.cyl("RADAR FOOT", "white", (c[0] + .16, 0, z + .46 * H), (c[0] + .16, 0, z + .46 * H + .20), .11, 14), PL.slab("RADAR ARM", "white", c[0] + .10, c[0] + .22, -.62, .62, z + .46 * H + .20, z + .46 * H + .30, .02), PL.slab("RADAR SHELF", "white", c[0], c[0] + .30, -.14, .14, z + .46 * H - .03, z + .46 * H, 0)]
     parts += S.cabinet((x1 - .9, -.3 * w, z), (.9, .7, .45), 0, "white") + F.horn((x1 - .2, .5 * w, z + .22)) + [PL.cyl("HORN POST", "upper", (x1 - .3, .5 * w, z), (x1 - .3, .5 * w, z + .22), .03, 6)]
     if q["n"] > 1:
         many += K.guard([(x0 - .40, -w - .45, z), (x1 + .70, -w - .45, z), (x1 + .70, w + .45, z), (x0 - .40, w + .45, z), (x0 - .40, -w - .45, z)], .95)
@@ -229,7 +241,12 @@ def _floors(f):
     return 1 if f["length"] < 30 else 2 if f["length"] < 45 else 3
 
 
+def _why(v) -> tuple:
+    most = 2 if v.length < 30 else 4
+    return (f"A control house of {int(v.floors)} floors is too tall for a pontoon of {v.length:g} m; it takes {most}",) if v.floors > most else ()
+
+
 MODULE = House("cutter_house", "Control house behind the winches", _make, normal=2.0, fine=1.0, places=("fore", "aft", "middle"), ships=(14, 90), share=.5, weight=0, asks=("beam", "length", "name"), rooms=_rooms, size=lambda v: (2 * plan(v)["l"], v.wide, total(v)),
-               roof=lambda v: (plan(v)["x0"] + 1.6, plan(v)["x1"] - .3, plan(v)["w"] - .3, total(v) - .10), eye=lambda v: (plan(v)["x1"], plan(v)["t"] + 1.6), high=lambda v: .45 * total(v), mass=lambda v: .13 * v.long * v.wide * total(v) + 1.5,
+               roof=lambda v: (plan(v)["x0"] + 1.6, plan(v)["x1"] - .3, plan(v)["w"] - .3, total(v) - .10), eye=lambda v: (plan(v)["x1"], plan(v)["t"] + 1.6), high=lambda v: .45 * total(v), mass=lambda v: .13 * v.long * v.wide * total(v) + 1.5, why=_why,
                fields=(Number("floors", "Floors with the control room", 1, 4, 1, "", True, G), Number("wide", "Breadth", 2.0, 9, .1, "m", True, G), Number("long", "Length", 2.0, 11, .1, "m", True, G), Field("signs", "Day signs on its mast", (Option("yes", "Ball, diamond, ball: she works"), Option("no", "None")), True, G)),
                auto={"floors": _floors, "wide": lambda f: round(min(float(np.interp(f["length"], (16, 30, 45, 60), (2.1, 2.7, 4.4, 5.2))), f["beam"] - 2.4), 1), "long": lambda f: round(float(np.interp(f["length"], (16, 29.9, 30, 45, 60), (2.1, 2.7, 2.9, 4.5, 5.4))), 1)})

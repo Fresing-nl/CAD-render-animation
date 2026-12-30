@@ -5,7 +5,7 @@ import math
 import manifold3d as m3
 import numpy as np
 
-from .. import fit as F, plain as PL, ship_kit as K, steel_house as S
+from .. import cutter_gear as G, fit as F, plain as PL, ship_kit as K, steel_house as S
 from ..hull import arrays
 from ..model import Model
 from ..mooring import Lead
@@ -19,21 +19,16 @@ RAIL = .16                                                              # its ra
 
 
 def _edges(f) -> list:
-    """The edges of her deck as pieces (from, to, outwards), the openings' too."""
+    """The edges of her deck as pieces (from, to, outwards), that of the opening at the bow too (round the spud's slot its carriage has a rail of its own)."""
     P = [E(p, float) for p in f.outline()]
     out = []
     for a, b in zip(P, P[1:] + P[:1]):
         d = (b - a) / np.linalg.norm(b - a)
         out.append((a, b, E([-d[1], d[0]])))                            # (the outline runs with the clock: outside is to its left)
-    for x0, x1, h in f.slots():
-        Q = [E(q, float) for q in ((x0, -h), (x0, h), (x1, h), (x1, -h))]
-        for a, b in zip(Q, Q[1:] + Q[:1]):
-            m = (a + b) / 2 - [(x0 + x1) / 2, 0]
-            out.append((a, b, -m / np.linalg.norm(m)))
     return out
 
 
-def _runs(a, b, busy, z, out, wide=.30) -> list:
+def _runs(a, b, busy, z, wide=.10) -> list:
     """The parts of the line from a to b where nothing stands on or beside it."""
     L = float(np.linalg.norm(b - a))
     u = (b - a) / L
@@ -52,20 +47,20 @@ def _runs(a, b, busy, z, out, wide=.30) -> list:
                 s = sorted(((p0 - a[k]) / u[k], (p1 - a[k]) / u[k]))
                 lo, hi = max(lo, s[0]), min(hi, s[1])
         if hi > lo:
-            runs = [w for r0, r1 in runs for w in ((r0, min(r1, lo)), (max(r0, hi), r1)) if w[1] - w[0] > .9]
+            runs = [w for r0, r1 in runs for w in ((r0, min(r1, lo)), (max(r0, hi), r1)) if w[1] - w[0] > .6]
     return [(a + u * r0, a + u * r1) for r0, r1 in runs]
 
 
 def _rails(f, v, z) -> list:
     """Round every edge, a hand's breadth inside it, open where something stands."""
-    many = []
+    out = []
     for a, b, n in _edges(f):
         u = (b - a) / np.linalg.norm(b - a)
         if np.linalg.norm(b - a) < 1.3:
             continue
-        for p, q in _runs(a - n * RAIL + u * RAIL, b - n * RAIL - u * RAIL, v.busy, z, n):
-            many += K.guard([(*p, z), (*q, z)], 1.05)
-    return many
+        for p, q in _runs(a - n * RAIL + u * RAIL, b - n * RAIL - u * RAIL, v.busy, z):
+            out += G.rail([(*p, z), (*q, z)])
+    return out
 
 
 def _leads(f, v) -> list:
@@ -100,24 +95,30 @@ def _bollards(f, v, z) -> list:
 
 
 def _letters(z) -> float:
-    return float(np.clip(.52 * z, .36, .62))
+    return float(np.clip(.62 * z, .42, .72))
 
 
 def _name_at(f, v) -> tuple:
     """x of her name on her side, and how long it is."""
-    return .24 * f.length, F.strokes(v.name, _letters(f.deck(0)))[1]
+    return .14 * f.length, F.strokes(v.name, _letters(f.deck(0)))[1]
 
 
 def _tyres(f, v, z) -> list:
     """Tyres on chains along her sides: what comes alongside lies against them."""
-    out, a, b = [], f.stern + f.plan.step, f.bow
+    out, a, b = [], f.stern + f.plan.step + (1.2 * f.plan.k + .5 if f.plan.step else 0), f.bow
     r = float(np.clip(.34 * z + .18, .36, .62))
-    n = max(3, round((b - a) / (2.6 * f.plan.k + 1.5)))
     y = f.beam / 2
     at, long = _name_at(f, v)
-    for i, x in enumerate(np.linspace(a + .9, b - .9, n)):
-        if abs(x - at) < long / 2 + r + .45 and not K.light():
-            x = at + math.copysign(long / 2 + r + .45, x - at)          # (none over her name)
+    xs, x, i = [], a + .9, 0
+    while x < a + .70 * (b - a):                                        # by twos and threes, some way apart, on the sides' aft two thirds; one more at the bow's corner
+        for _ in range((2, 3, 1, 2)[i % 4]):
+            xs.append(x)
+            x += 2.25 * r
+        x += (2.6, 1.7, 3.4, 2.2)[i % 4] * r + .5
+        i += 1
+    for i, x in enumerate([x for x in xs if x < b - 2.5] + [b - 1.5]):
+        if abs(x - at) < long / 2 + r + .15 and not K.light():
+            continue                                                    # (none over her name)
         h = z - .22 - r * (.9 + .16 * ((i * 7) % 3 - 1))
         out += F.tyre((x, y + .13, h), (0, 1, 0), r, .25)
         if not PL.plain():
@@ -172,15 +173,14 @@ def _signs(f, v, whole, z) -> list:
     out, tree, T = [], F.tree_of(*whole), f.draught
     h = _letters(z)
     for s in (1, -1):
-        out += H._name(v.name, [(h * g, F.on_side(tree, x, .52 * z - .5 * h * g, s)) for g in (1, .85, .7) for x in (.24 * f.length, .20 * f.length)], lay=H.word)
+        out += H._name(v.name, [(h * g, F.on_side(tree, x, .52 * z - .5 * h * g, s)) for g in (1, .85, .7) for x in (.14 * f.length, .11 * f.length)], lay=H.word)
         for x in (f.bow - .7, f.stern + f.plan.step + .7):
             out += H.metres(tree, lambda q, x=x: x, -T + .6, z - .12, s, .17, T)
         out += H.decal(F.on_side(tree, .02 * f.length, .02, s), (m3.CrossSection.circle(.15, 28) - m3.CrossSection.circle(.12, 28)) + H._box2(-.25, -.015, .25, .015), name="LOAD LINE")
-    for g in (1.0, .8, .6):
-        q = F.letters(v.name, .8 * h * g, F.on_stern(tree, 0, .40 * z), name="NAME")
-        if q:
-            out += q
-            break
+    y = p_y = f.plan.pipe_at[0]                                          # on her stern beside the pipe; where that goes over the middle of it there is no room for a name
+    if y:
+        lo, hi = p_y + f.plan.pipe * 1.5, f.plan.narrow
+        out += H._name(v.name, [(.8 * h * g, F.on_stern(tree, (lo + hi) / 2, .36 * z)) for g in (1.0, .8, .6) if F.strokes(v.name, .8 * h * g)[1] < hi - lo - .5], lay=H.word)
     return out
 
 
@@ -212,10 +212,10 @@ def _make(v):
             q = a + n * .02, b + n * .02
             parts.append(PL.tube("DECK EDGE BAR", "topside", [(*q[0], z - .10), (*q[1], z - .10)], .075, 8))
         parts += _joints(f, v) + _tyres(f, v, z) + _bollards(f, v, z) + _deck(f, v, z, many) + _signs(f, v, whole, z)
-    many += _rails(f, v, z)
+    parts += _rails(f, v, z)
     lamps = [F.nav(parts, "stern", "stern", (f.stern + .10, f.plan.narrow - .5, z + 1.28), (-1, 0, 0), d=.13, h=.17)]
     parts.append(PL.tube("LAMP POST", "workgear", [(f.stern + .16, f.plan.narrow - .5, z), (f.stern + .16, f.plan.narrow - .5, z + 1.2)], .035, 6))
-    logo = [((.02 * f.length, s * f.beam / 2, .5 * z), (0, s, 0), .10 * f.length, .6 * z) for s in (1, -1)]
+    logo = [((-.12 * f.length, s * f.beam / 2, .5 * z), (0, s, 0), .10 * f.length, .6 * z) for s in (1, -1)]
     return PL.trimmed(Model(S._joined(parts), whole, lamps, {}, logo, (), K.gather(many)))
 
 

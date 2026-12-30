@@ -153,7 +153,7 @@ class Layout:
     def facts(self, **more) -> dict:
         return {"length": self.length, "beam": self.beam, "depth": self.depth, "draught": self.draught, "name": str(self.sp.get("name", "")), "port": str(self.sp.get("port", "")), "side": 0, "gap": 0.0,
                 "eye": (), "bed": self.length, "wide": self.beam, "place": "", "tall": 0.0, "roof": 0.0, "up": 0.0, "behind": 0,
-                "cuts": getattr(getattr(self, "form", None), "cuts", ()), **more}
+                "cuts": getattr(getattr(self, "form", None), "cuts", ()), "digs": getattr(self, "digs", 0.0), **more}
 
     def own(self, role: str, m, facts: dict) -> dict:
         """The module's own choices: chosen, as the type usually has them, or worked out."""
@@ -271,8 +271,9 @@ class Layout:
     def ends(self) -> None:
         """What stands at bow and stern."""
         got, own = self.many("ends")
+        self.digs = 0.0
         out = []
-        for k, (i, mine) in sorted(enumerate(got), key=lambda q: F.module("thing", q[1][0]).where not in ("stern", "bow")):
+        for k, (i, mine) in sorted(enumerate(got), key=lambda q: {"bow": 0, "stern": 1}.get(F.module("thing", q[1][0]).where, 2)):
             m = F.module("thing", i)
             if sum(q[0] == i for q in got[:k]) >= m.most:
                 if own:
@@ -290,6 +291,7 @@ class Layout:
                 x = self.form.stern if m.where == "stern" else max(a.x1 for a in self.areas.values())
                 z = self.form.deck(x + (.05 if m.where == "stern" else -.05))
                 self.put(m, v, (x, 0, z), field="ends", entry=("ends", k))
+                self.digs = m.digs(v) if m.digs is not None else self.digs
                 lim[0 if end == "aft" else 1] = x + r1 + self.gap if end == "aft" else x + r0 - self.gap
             else:
                 x = self.seat((r0, r1), w / 2, lim, end)
@@ -729,6 +731,8 @@ class Layout:
     def needs(self) -> None:
         there = {t for p in (*self.puts, self.hull_put) for t in p.module.gives} | {self.form.family}
         for p in (*self.puts, self.hull_put):
+            for text in p.module.why(p.v):
+                self.clash(text, *self.about(p), entry=p.entry)
             for tag, why in p.module.needs:
                 if (tag[1:] in there) if tag[0] == "-" else tag not in there:
                     self.clash(why, *self.about(p), entry=p.entry)

@@ -22,7 +22,7 @@ REAL = np.array([(16.5, 9, 8.2, 1.15, .406, .35, 0, 4.4, .56), (19.8, 12, 10.0, 
                  (49.3, 18, 10.0, 2.10, .914, .65, 6, 13.2, 1.02), (58.8, 25, 9.4, 2.10, .914, .65, 6, 14.6, 1.08)], float)
 SLOPE = 50.0                                                            # degrees her ladder hangs down at her greatest depth
 CARRY = 30.0                                                            # from this length on her spud stands in a carriage
-TOWER = 45.0                                                            # … her control house is a tower, pump and engines stand in the open
+TOWER = 45.0                                                            # … her control house is a tower, pump and engine lie under her deck
 STEP = 40.0                                                             # … and her stern is narrower
 
 

@@ -1,12 +1,14 @@
 """The dredger with a cutter (task 0890e3): whole at every length, up and digging; her ladder reaches the depth asked for; ladder, cutter, spuds, carriage, booms and crane move free.
 
 Her files: ship_pontoon.py, cutter_gear.py, pontoon_hull.py, cutter_ladder.py, cutter_spuds.py, cutter_booms.py, cutter_house.py, cutter_deck.py, cutter_dredger.py (a lane run reads the names here)."""
+import math
+
 import bpy  # noqa: F401  (mathutils)
 import numpy as np
 import pytest
 
 from fresing_render.core import boats as B
-from fresing_render.core.boats import ship_frame as F, ship_space
+from fresing_render.core.boats import dredge_gear as D, ship_frame as F, ship_space
 from fresing_render.core.boats.ship_parts import cutter_ladder as CL
 from fresing_render.core.vehicles import kit
 from test_ship_dredge import _drawn, _lay, _made, _meet, _pieces, _where
@@ -83,7 +85,7 @@ def test_the_ladder_swings_down_through_the_opening_without_touching(length):
     m = moves["ladder"]
     for f in (0, .1, .25, .5, .75, 1):
         Q = _where(parts, moves, {"ladder": m.lo + f * (m.hi - m.lo)})
-        got = {g for g in _meet([q for q in Q if q[2] in mine], [q for q in Q if q[2] not in mine]) if not ("HINGE" in g[0] + g[1] or g[1] == "SUCTION HOSE")}
+        got = {g for g in _meet([q for q in Q if q[2] in mine], [q for q in Q if q[2] not in mine]) if not ("HINGE" in g[0] + g[1] or g[1] in ("SUCTION HOSE", "PIPE SOCKET") and g[0] in ("SUCTION PIPE", "PIPE BALL") or g == ("OIL PIPE", "OIL HOSE"))}
         assert not got, (length, f, got)
     for a in (0, 25, 50):                                               # the cutter goes round: only its shaft is held
         Q = _where(parts, moves, {"cutter": a})
@@ -147,3 +149,91 @@ def test_a_ladder_needs_an_opening():
     p = _lay(ME, length=25.5).form.plan
     q = CL.sizes(_pieces(_lay(ME, length=25.5), "cutter_ladder")[0].v)["p"]
     assert q.cuts() == p.cuts() and abs(q.tall - p.tall) < 1e-6, "hull and ladder read the same plan"
+
+
+# ------------------------------------------------------------------------------- what someone who did not build her found
+@pytest.mark.parametrize("length", (16.5, 25.5, 33, 41, 58.8))
+def test_no_pipe_is_bent_sharper_than_a_pipe_can_be(length, monkeypatch):
+    got = []
+    real = D.tube
+
+    def tube(name, mat, P, r, *own, **more):
+        if name in ("DISCHARGE PIPE", "SUCTION PIPE"):
+            got.append((name, np.asarray(P, float), r))
+        return real(name, mat, P, r, *own, **more)
+    monkeypatch.setattr(D, "tube", tube)
+    for own in ({}, {"deck_kind": "housed"}, {"deck_kind": "below"}):
+        for p in _lay(ME, length=length, **own).puts:
+            p.module.make(p.v)
+    assert {g[0] for g in got} == {"DISCHARGE PIPE", "SUCTION PIPE"}
+    for name, P, r in got:
+        for a, b, c in zip(P, P[1:], P[2:]):
+            area = np.linalg.norm(np.cross(b - a, c - a))
+            if area > 1e-6:
+                R = np.linalg.norm(b - a) * np.linalg.norm(c - b) * np.linalg.norm(c - a) / (2 * area)
+                assert R > 1.4 * r, (length, name, round(float(R), 2), r)
+
+
+@pytest.mark.parametrize("length", TRY)
+def test_the_pipe_stays_on_when_the_ladder_swings(length):
+    """The ball at the end of the ladder's pipe lies in the line of its hinge, in the mouth of the pipe that is fast to her."""
+    parts, moves = _drawn(ME, length, ends=[["cutter_ladder", {"wires": "no"}], ["spuds", {}]])
+    m = moves["ladder"]
+    for a in (m.lo, m.hi):
+        Q = _where(parts, moves, {"ladder": a})
+        ball, mouth = (np.concatenate([q[3] for q in Q if q[1] == n]) for n in ("PIPE BALL", "PIPE SOCKET"))
+        c = (ball.min(0) + ball.max(0)) / 2
+        assert np.linalg.norm(c - np.array(m.at)) < .06 and 0 < c[0] - mouth[:, 0].max() < .5 and abs(c[2] - mouth[:, 2].mean()) < .06, (length, a)
+
+
+@pytest.mark.parametrize("length", (16.5, 38, 58.8))
+def test_everything_stands_on_the_same_ground(length):
+    for d in (4, 8):
+        L = _lay(ME, length=length, ends=[["cutter_ladder", {"state": "dig", "depth": d}], ["spuds", {"down": "work"}]])
+        ladder, spuds = _pieces(L, "cutter_ladder")[0], _pieces(L, "spuds")[0]
+        assert abs(spuds.v.ground - d) < 1e-6, "her spuds stand on the ground the ladder digs at"
+        z = [float(q.V[:, 2].min()) + ladder.at[2] for q in _made(ladder).parts if q.name == "SIDE ANCHOR"]
+        assert z and all(-d - 1.0 < q for q in z) and min(z) < -d + .1, (length, d, min(z))
+
+
+@pytest.mark.parametrize("length", (16.5, 25.5, 31, 38, 45, 58.8))
+def test_doors_open_and_the_crew_stands_in_nothing(length):
+    for own in ({}, {"deck_kind": "housed"}):
+        for i in ("cutter_house", "cutter_deck"):
+            p = _pieces(_lay(ME, length=length, **own), i)[0]
+            m = _made(p)
+            rest = [q for q in m.parts if q.name not in ("WALL", "STEP", "STAIR", "STAIR RAIL", "HOUSING BAND")]
+            for kind, _own, P in m.many:
+                for x, y, z, a in np.asarray(P).reshape(-1, 4) if kind in ("door", "person") else ():
+                    c, s = math.cos(a), math.sin(a)
+                    box = (.06, .55, -.33, .33, .30, 1.85) if kind == "door" else (-.10, .10, -.17, .17, .20, 1.70)
+                    for q in rest:
+                        V = np.concatenate([q.V, q.V[q.T].mean(1)]) - (x, y, z)
+                        V = np.column_stack([c * V[:, 0] + s * V[:, 1], -s * V[:, 0] + c * V[:, 1], V[:, 2]])
+                        hit = np.all([V[:, k // 2] > box[k] if k % 2 == 0 else V[:, k // 2] < box[k] for k in range(6)], 0)
+                        assert not hit.any(), (length, own, i, kind, q.name, (x, y, z), V[hit][0].round(2))
+
+
+def test_a_house_too_tall_for_her_is_refused():
+    with pytest.raises(ValueError, match="too tall"):
+        B.new("offshore", design=ME, length=20, house_floors=3)
+    assert not _lay(ME, length=33, house_floors=3).clashes
+
+
+@pytest.mark.parametrize("length", (16.5, 41, 58.8))
+def test_from_far_away_her_frame_is_a_frame(length):
+    m = F.make(B.new("offshore", design=ME, length=length), "far")
+    top = max(q.V[:, 2].max() for q in m.parts)
+    assert kit.triangles(m.parts) <= 400 and {"workgear", "workpipe", "white"} <= {q.mat for q in m.parts}
+    assert abs(top - max(q.V[:, 2].max() for q in F.make(B.new("offshore", design=ME, length=length), "near").parts)) < 1.0
+
+
+def test_rails_stand_at_the_opening():
+    parts, _m = _drawn(ME, 58.8)
+    p = _lay(ME, length=58.8).form.plan
+    P = np.concatenate([q[3] for q in parts if q[1] == "RAIL POST"])
+    for y in (p.gap + .16, -p.gap - .16):
+        near = P[np.abs(P[:, 1] - y) < .05]
+        assert np.ptp(near[:, 0]) > .6 * p.slot, "along the opening for the ladder"
+    a = p.carriage[0] - p.length / 2
+    assert (np.abs(P[:, 0] - (a - .35)) < .05).any(), "round the spud's slot"

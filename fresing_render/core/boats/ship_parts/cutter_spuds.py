@@ -12,6 +12,7 @@ from ..ship_pontoon import plan_of
 E = np.array
 GROUP = "Bow and stern"
 C = D.C
+RAMS = 4.55                                                             # how high her spuds' rams reach, by the size of her gear
 
 
 def places(v) -> list:
@@ -29,29 +30,38 @@ def foot(v, down) -> float:
 
 
 def _guide(x, y, p, node, wall) -> list:
-    """What holds a spud: a strong collar low, two rams that carry a second collar, which grips it and lifts it a stroke at a time. ``wall`` = x of the plate it hangs on (None: a carriage)."""
+    """What holds and lifts a spud: a collar low on her that guides it, two tall slim rams that lean to it, a wheel in the fork of each, a wire from its foot over that wheel down to a clamp round
+    the spud: so a ram of one length lifts it twice as far. ``wall`` = x of the plate it hangs on (None: a carriage)."""
     r, k = p.spud, p.k
-    q, h = r + .10 * k + .03, 2.35 * k
+    q = r + .10 * k + .03
     base = 0.0 if wall is not None else .54 * k                         # (on a carriage the rams stand on its frame)
     out = []
     n = 12 if K.light() else 32
-    for z, t in ((-.05 * k, .60 * k), (h, .46 * k)):                   # collars: a ring in a frame of plates
-        ring = F_ring(q, r + .025, z, z + t, x, y, node, n)
-        out.append(ring)
-        if not K.light():
-            out += [PL.slab("SPUD COLLAR", C, x - q - .08 * k, x + q + .08 * k, y + s * (q + .02) - .07 * k, y + s * (q + .02) + .07 * k, z, z + t, .02, node) for s in (-1, 1)]
-            out += [PL.slab("SPUD PAD", "rubber", x + s * (r + .035) - .02, x + s * (r + .035) + .02, y - .12 * k, y + .12 * k, z + t, z + t + .05, 0, node) for s in (-1, 1)]
+    z0, z1, zc = -.05 * k, .62 * k, 1.05 * k
+    out.append(F_ring(q, r + .025, z0, z1, x, y, node, n))
+    top = RAMS * k
     for s in (-1, 1):                                                  # the rams beside it
-        yy = y + s * (q + .34 * k)
-        out += [D.cyl("SPUD RAM", C, (x, yy, base + .10 * k), (x, yy, 1.62 * k), .145 * k, 22, node), D.cyl("SPUD ROD", "chrome", (x, yy, 1.6 * k), (x, yy, h + .10 * k), .085 * k, 16, node)]
-        if not K.light():
-            out += [D.cyl("SPUD RAM", C, (x, yy, 1.52 * k), (x, yy, 1.66 * k), .175 * k, 22, node), PL.slab("SPUD ARM", C, x - .14 * k, x + .14 * k, *sorted((y + s * q, yy + s * .22 * k)), h + .06 * k, h + .32 * k, .02, node), D.cyl("SPUD PIN", "steel", (x - .20 * k, yy, h + .19 * k), (x + .20 * k, yy, h + .19 * k), .06 * k, 12, node)]
-            out += [PL.slab("SPUD RAM FOOT", C, x - .22 * k, x + .22 * k, yy - .22 * k, yy + .22 * k, base, base + .16 * k, .02, node)]
-            out += [] if PL.plain() else [D.tube("OIL HOSE", "rubber", [(x + .15 * k, yy, base + .30 * k), (x + .42 * k, yy, base + .34 * k), (x + .50 * k, yy - s * .1 * k, base + .06)], .022, 5, node, spline=4), D.tube("OIL PIPE", "steel", [(x + .15 * k, yy, base + .30 * k), (x + .19 * k, yy, base + .36 * k), (x + .19 * k, yy, 1.45 * k), (x + .13 * k, yy, 1.5 * k)], .018, 5, node)]
+        a, b = E([x, y + s * (q + .52 * k), base + .10 * k]), E([x, y + s * (q + .22 * k), top - .30 * k])
+        u = (b - a) / np.linalg.norm(b - a)
+        m = a + u * .60 * np.linalg.norm(b - a)
+        out += [D.cyl("SPUD RAM", C, a, m, .125 * k, 22, node), D.cyl("SPUD ROD", "chrome", m - u * .1 * k, b, .075 * k, 16, node)]
+        if K.light():
+            continue
+        out += [D.cyl("SPUD RAM", C, m - u * .12 * k, m, .155 * k, 22, node), PL.slab("SPUD RAM FOOT", C, x - .20 * k, x + .20 * k, a[1] - .20 * k, a[1] + .20 * k, base, base + .14 * k, .02, node)]
+        h = b + [0, 0, .12 * k]                                          # the fork with its wheel, across the ship
+        out += [PL.slab("RAM FORK", C, x + g * .10 * k - .015, x + g * .10 * k + .015, h[1] - .13 * k, h[1] + .13 * k, b[2] - .10 * k, h[2] + .10 * k, .005, node) for g in (-1, 1)] + D.wheel(x, h[1], h[2], .17 * k, .04 * k, node, "x", "gear")
+        w = .165 * k
+        yi, yo = h[1] - s * w, h[1] + s * w
+        arc = [(x, h[1] + s * w * math.cos(t), h[2] + w * math.sin(t)) for t in np.linspace(0, math.pi, 7)]
+        out.append(D.tube("SPUD SLING", "steel", [(x, a[1] + s * .17 * k, base + .14 * k), (x, yo, h[2]), *arc[1:-1], (x, yi, h[2]), (x, y + s * (r + .06 * k), zc + .12 * k)], .018, 5, node))
+        out += [] if PL.plain() else [D.tube("OIL HOSE", "rubber", [(x + .12 * k, a[1], base + .30 * k), (x + .36 * k, a[1], base + .34 * k), (x + .44 * k, a[1] - s * .1 * k, base + .06)], .022, 5, node, spline=4)]
+    if not K.light():                                                   # the clamp it hangs in
+        out.append(F_ring(r + .07 * k, r + .026, zc, zc + .14 * k, x, y, node, n))
+        out += [PL.slab("SPUD COLLAR", C, x - q - .06 * k, x + q + .06 * k, y + s * (q + .02) - .05 * k, y + s * (q + .02) + .05 * k, z0, z1 - .1 * k, .02, node) for s in (-1, 1)]
     if wall is None:
         return out
     # hung on a stern: plates down the wall, beams over the deck that keep it upright
-    w = q + .55 * k
+    w = q + .74 * k
     for s in (-1, 1):
         yy = y + s * (q + .10 * k)
         out.append(K.side("SPUD BRACKET", C, [(wall + 1.0 * k, .02), (wall + 1.0 * k, .16 * k), (wall + .1 * k, .55 * k), (x - .2 * k, .55 * k), (x - .2 * k, -.30 * k), (wall, -min(.95 * k, p.tall + .3)), (wall, .02)], yy - .04, yy + .04, node))
@@ -89,24 +99,33 @@ def _carriage(p, x, node) -> list:
     return out
 
 
+def _slot_rail(p) -> list:
+    """Round the slot her spud moves in, outside the carriage's wires and wheels."""
+    a, b = p.carriage
+    y = p.car + .80 * p.k
+    return G.rail([(b - .75 * p.k, -y, 0), (a - .35, -y, 0), (a - .35, y, 0), (b + .35 * p.k, y, 0), (b + .35 * p.k, -p.car, 0)])
+
+
 def _pipe(v, p, r1) -> list:
-    """The pipe over her deck on goal posts, down over her stern, a joint that lets what floats behind her move."""
+    """The pipe over her deck on its stands, down over her stern in a wide bend, a joint that lets what floats behind her move."""
     y, z = p.pipe_at
     ox, _y, oz = p.outlet
     r, k = p.pipe, p.k
-    q = -.95 * k - 1.1 * r
-    line = D.bend([(r1, y, z), (q + 1.5 * k, y, z), (q, y, z - 1.1 * k), (q, y, oz + .55 * k), (q - .25 * k, y, oz), (ox + .45 * k, y, oz)], .85 * k + r, 5)
+    q = -.35 * k - 1.25 * r
+    line = D.bend([(r1, y, z), (q, y, z), (q, y, oz), (ox + .45 * k, y, oz)], 1.75 * r + .2 * k, 7)
     out = [D.tube("DISCHARGE PIPE", "funnel", line, r, 30)]
     if K.light():
         return out
-    out += [D.ring("PIPE FLANGE", "funnel", x, y, z, r * 1.28, .05, "body", 28) for x in np.arange(r1 - .06, q + 1.6 * k, -(4.2 if not PL.plain() else 8.4))]
+    out += [D.ring("PIPE FLANGE", "funnel", x, y, z, r * 1.28, .05, "body", 28) for x in np.arange(r1 - .06, q + 3.2 * r + .4 * k, -(4.2 if not PL.plain() else 8.4))]
     # the ball joint at its end
     out += [D.ring("PIPE FLANGE", C, ox + .55 * k, y, oz, r * 1.35, .05, "body", 28), D.F.outward(D.F.revolve("PIPE JOINT", C, [(0, -.42 * k), (r * 1.12, -.40 * k), (r * 1.55, -.10 * k), (r * 1.55, .12 * k), (r * 1.15, .42 * k), (0, .42 * k)], D.few(30), "x", 40)).moved(t=(ox + .10 * k, y, oz))]
-    out += [D.tube("PIPE CHAIN", "steel", [(q - .3 * k, y + s * r * 1.5, oz + .4 * k), (-.05, y + s * (r + .5 * k), .05)], .022, 5) for s in (-1, 1)]
-    for x in np.arange(min(r1 - .9, 2.8 * k + 6), .3 * k, -3.4 * k - .4) if y else np.arange(r1 - .5, .1, -9):
-        out += [D.tube("PIPE POST", C, [(x, y + s * (r + .10), 0), (x, y + s * (r + .10), z - .1)], .055 * k + .015, 12) for s in (-1, 1)] + [PL.slab("PIPE SADDLE", C, x - .07, x + .07, y - r - .20, y + r + .20, z - r - .14, z - r - .01, .01)]
-        out += [PL.slab("PIPE POST FOOT", C, x - .16, x + .16, y + s * (r + .10) - .16, y + s * (r + .10) + .16, 0, .03, 0) for s in (-1, 1)]
-    return out
+    e = ox + .55 * k
+    for s in (-1, 1):                                                   # chains hold it: from an ear on its flange up to an eye on her deck
+        y0, y1 = y + s * r * 1.30, y + s * (r + .5 * k)
+        out += [PL.slab("PIPE EAR", C, e - .05, e + .05, *sorted((y + s * r * .9, y0 + s * .12)), oz - .06, oz + .12, .01), PL.slab("CHAIN EYE", C, .02, .20, y1 - .03, y1 + .03, 0, .16, .01)]
+        out.append(D.tube("PIPE CHAIN", "steel", [(e, y0 + s * .07, oz + .08), (.55 * e, .5 * (y0 + y1) + s * .05, .45 * oz - .12 * k), (.08, y1, .10)], .022, 5, spline=6))
+    xs = np.arange(min(r1 - .9, 2.8 * k + 6), .3 * k, -3.4 * k - .4) if y else np.arange(r1 - .5, .1, -9)
+    return out + [m for x in xs for m in G.stand(x, y, z, r, k)]
 
 
 def _front(v) -> float:
@@ -129,7 +148,7 @@ def _make(v):
         rides = i == "spud_work" and p.stroke > 0
         node = "spud_carriage" if rides else "body"
         if rides:
-            parts += _carriage(p, x, node)
+            parts += _carriage(p, x, node) + _slot_rail(p)
             moves[node] = Move((x, 0, 0), (-1, 0, 0), "slide", -back, p.stroke - back, title="Spud carriage")
             wall = None
         else:
@@ -143,17 +162,27 @@ def _make(v):
     return PL.trimmed(Model(S._joined(parts), moves=moves))
 
 
+def _distant(v) -> list:
+    p = plan_of(v)
+    out, a = [], 1.75 * p.spud
+    for _i, _n, x, y, _b, down in places(v):
+        z, h = foot(v, down), p.spud_long
+        out += [D.beam("FAR", t, (x, y, z + a0 * h), (x, y, z + a1 * h), a, a) for t, a0, a1 in (("workpipe", 0, .94), ("white", .94, 1))] + [PL.slab("FAR", C, x - .3 * p.k, x + .3 * p.k, y - p.spud - .5 * p.k, y + p.spud + .5 * p.k, 0, RAMS * p.k * .9, 0)]
+    y, z = p.pipe_at
+    return out + [D.beam("FAR", "funnel", (_front(v), y, z), (-.7 * p.k, y, z), 1.8 * p.pipe, 1.8 * p.pipe, (0, 1, 0))]
+
+
 def _rooms(v):
     p, k = plan_of(v), plan_of(v).k
-    r, w = p.spud, p.spud + .85 * p.k
-    out, top = [], 2.95 * k
+    r, w = p.spud, p.spud + 1.0 * p.k
+    out, top = [], (RAMS + .15) * k
     y, z = p.pipe_at
     for i, _n, x, yy, _b, down in places(v):
         z0 = foot(v, down)
         out.append((x - r - .06, x + r + .06, yy - r - .06, yy + r + .06, z0, z0 + p.spud_long + .05))
         if i == "spud_work" and p.stroke:
             a, b = p.carriage
-            out += [(a - .3, b + .45 * k, -p.car - .85 * k, p.car + .75 * k, 0, .8 * k), (b - .1 - .2 * k, b - .1 + .2 * k, -p.car - 1.16 * k, -p.car, 0, .5 * k), (x - 1.2 * k, x + 1.2 * k, -w - .1, w + .1, 0, top)]
+            out += [(a - .45, b + .45 * k, -p.car - .88 * k, p.car + .88 * k, 0, 1.1), (b - .1 - .2 * k, b - .1 + .2 * k, -p.car - 1.16 * k, -p.car, 0, .5 * k), (x - 1.2 * k, x + 1.2 * k, -w - .1, w + .1, 0, top)]
         else:
             wall = x + r + .30 * k
             out.append((x - r - .3 * k, wall + 1.15 * k, yy - w - .1, yy + w + .1, -1.05 * k - .3, top))
@@ -174,7 +203,7 @@ def _mass(v) -> float:
 
 
 MODULE = Thing("spuds", "Two spuds", _make, normal=2.2, fine=1.6, where="stern", ships=(14, 75), weight=0, needs=(("cuts", "These spuds need a pontoon made for them"),), asks=("length", "beam", "tall", "draught", "cuts"),
-               size=lambda v: (2 * _front(v), plan_of(v).beam, plan_of(v).spud_long), rooms=_rooms, mass=_mass, high=lambda v: .30 * plan_of(v).spud_long, far="crane", moving={"spud_carriage": "Spud carriage", "spud_work": "Spud she works with", "spud_step": "Spud she steps with"},
+               size=lambda v: (2 * _front(v), plan_of(v).beam, plan_of(v).spud_long), rooms=_rooms, mass=_mass, high=lambda v: .30 * plan_of(v).spud_long, far="crane", distant=_distant, moving={"spud_carriage": "Spud carriage", "spud_work": "Spud she works with", "spud_step": "Spud she steps with"},
                fields=(Field("down", "She stands on", (Option("none", "Neither: she is towed"), Option("work", "The one she works with"), Option("step", "The one she steps with"), Option("both", "Both")), True, GROUP),
                        Number("ground", "The ground lies below the water", 2, 32, .5, "m", True, GROUP), Number("moved", "Its carriage has moved aft", 0, 9, .1, "m", True, GROUP)),
-               auto={"ground": lambda f: round(2 * .8 * (f["cuts"][0] if f["cuts"] else 14)) / 2, "moved": lambda f: .35 * (f["cuts"][6] if f["cuts"] else 0)})
+               auto={"ground": lambda f: f["digs"] or round(2 * .8 * (f["cuts"][0] if f["cuts"] else 14)) / 2, "moved": lambda f: .35 * (f["cuts"][6] if f["cuts"] else 0)})

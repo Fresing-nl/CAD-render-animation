@@ -50,8 +50,10 @@ def _boom(v):
         got += [D.cyl("BOOM RING", C, foot + (tip - foot) * (f - .006), foot + (tip - foot) * (f + .006), r * 1.22, 24, n) for f in t]
         d = (tip - foot) / np.linalg.norm(tip - foot)
         got += [D.tube("BOOM ROPE", "steel", [foot + d * .8 * k + [0, 0, r + .07], tip - d * .1 * k + [0, 0, r + .05]], .018, 5, n)]
-    ak = .66 * k                                                        # the anchor hangs under the block, its flukes down
-    got += [m.moved(D.about((0, 1, 0), 90), block + [0, 0, -.35 * k], node=n) for m in anchor(ak)]
+    if v.state == "out":                                                # an anchor hangs under the block, its flukes down
+        got += [m.moved(D.about((0, 1, 0), 90), block + [0, 0, -.35 * k], node=n) for m in anchor(.66 * k)]
+    else:                                                               # nothing on the hook: they lie on the ground, or in the row on her deck
+        got.append(D.tube("BOOM HOOK", "steel", [tuple(block + [math.sin(t) * .13 * k, 0, -.48 * k - math.cos(t) * .13 * k]) for t in np.linspace(-2.6, 1.6, 8)], .035 * k, 8, n))
     parts += D.turned_about(got, (0, 0, 0), (0, 0, -1), q["turn"])
     rest = foot + (tip - foot) * .52                                    # the post it lies on when it is in
     parts += [D.cyl("BOOM REST", C, (rest[0], 0, 0), (rest[0], 0, rest[2] - r - .36 * k), .27 * k, 24)]
@@ -63,6 +65,13 @@ def _boom(v):
         parts += [m.moved(t=(1.75 * k, -.1 * k, 0)) for m in F.winch((0, 0, 0), 0, 1.05 * k, "workgear", "steel")]
     moves = {n: Move((0, 0, 0), (0, 0, -1), "turn", -q["turn"], 115 - q["turn"], title="Anchor boom")}
     return PL.trimmed(Model(S._joined(parts), moves=moves))
+
+
+def _boom_distant(v) -> list:
+    q = boom(v)
+    k, a, t = q["k"], math.radians(q["up"]), math.radians(q["turn"])
+    L = q["long"]
+    return [D.beam("FAR", C, (0, 0, 0), (0, 0, q["high"]), .95 * k, .95 * k), D.beam("FAR", C, (0, 0, q["pin"]), (-L * math.cos(a) * math.cos(t), L * math.cos(a) * math.sin(t), q["pin"] + L * math.sin(a)), .5 * k, .5 * k, (.1, 1, 0))]
 
 
 def _boom_rooms(v):
@@ -77,7 +86,7 @@ def _boom_rooms(v):
         z = z0 + s * math.tan(a)
         g = .2 * k if i == n - 1 else 0.0                               # (the anchor under its end)
         top = H + .1 + (z0 + L * math.sin(a) - H) * s[0] / (L * math.cos(a))
-        out.append((x.min() - .5 * k - g, x.max() + .5 * k + g, y.min() - .75 * k - g, y.max() + .75 * k + g, z[0] - (2.75 * k if i == n - 1 else .5 * k), max(top, z[1] + .4 * k)))
+        out.append((x.min() - .5 * k - g, x.max() + .5 * k + g, y.min() - .75 * k - g, y.max() + .75 * k + g, z[0] - ((2.75 if v.state == "out" else 1.6) * k if i == n - 1 else .5 * k), max(top, z[1] + .4 * k)))
     c = -1.02 * k - (L * math.cos(a) - 1.02 * k) * .52
     out.append((c - .45 * k, c + .45 * k, -.55 * k, .55 * k, 0, z0 + .55 * L * math.sin(a) + .3 * k))
     return tuple(tuple(float(g) for g in b) for b in out)
@@ -90,7 +99,7 @@ def _corners(v, room):
 
 
 BOOMS = Thing("anchor_booms", "Pair of anchor booms", _boom, normal=1.6, where="edge", ships=(42, 75), weight=0, over=True, spots=_corners, needs=(("cuts", "Anchor booms stand beside the opening for a cutter's ladder"),), asks=("length", "beam", "tall", "cuts"),
-              size=lambda v: (2.0, 2.0, boom(v)["high"]), rooms=_boom_rooms, mass=lambda v: 5.5 * plan_of(v).k ** 3, high=lambda v: 3.2 * plan_of(v).k, far="crane", moving={"anchor_boom": "Anchor boom"},
+              size=lambda v: (2.0, 2.0, boom(v)["high"]), rooms=_boom_rooms, mass=lambda v: 5.5 * plan_of(v).k ** 3, high=lambda v: 3.2 * plan_of(v).k, far="crane", distant=_boom_distant, moving={"anchor_boom": "Anchor boom"},
               fields=(Field("state", "Where they are", (Option("in", "Along her sides"), Option("out", "Out, over the anchors")), True, "On deck"),))
 
 
@@ -121,11 +130,16 @@ def _jib(v):
     return PL.trimmed(Model(S._joined(parts + got), moves={q1: Move((0, 0, H), (0, 0, 1), "turn", -95, 95, title="Pillar crane")}))
 
 
+def _jib_distant(v) -> list:
+    k, z = v.big, v.high + .8 * v.big
+    return [D.beam("FAR", C, (0, 0, 0), (0, 0, z), .9 * k, .9 * k), D.beam("FAR", C, (-.4 * k, 0, z), (v.reach, 0, z + .07 * v.reach), .45 * k, .8 * k, (0, 1, 0))]
+
+
 def _stand(first):
     return Field("stand", "Stands", (Option(first, first.capitalize()), Option("port" if first == "starboard" else "starboard", "Port" if first == "starboard" else "Starboard")), True, "Cranes")
 
 
-JIB = Thing("pillar_jib", "Crane on a pillar", _jib, where="crane", most=4, ships=(24, 90), weight=0, size=lambda v: (1.5 * v.big, 1.34 * v.big, v.high + 2 * v.big), mass=lambda v: 3.4 * v.big ** 2, high=lambda v: .7 * v.high, far="crane", moving={"pillar_jib": "Pillar crane"},
+JIB = Thing("pillar_jib", "Crane on a pillar", _jib, where="crane", most=4, ships=(24, 90), weight=0, size=lambda v: (1.5 * v.big, 1.34 * v.big, v.high + 2 * v.big), mass=lambda v: 3.4 * v.big ** 2, high=lambda v: .7 * v.high, far="crane", distant=_jib_distant, moving={"pillar_jib": "Pillar crane"},
             rooms=lambda v: ((-.55 * v.big - .85, .66 * v.big, -.66 * v.big, .66 * v.big, 0, v.high), (-1.35 * v.big, v.reach + .3 * v.big, -.45 * v.big, .45 * v.big, v.high - 1.9 * v.big + min(0, .14 * v.reach - .6), v.high + 1.5 * v.big + .15 * v.reach)),
             asks=("length",), fields=(_stand("port"), Number("high", "Height of its pillar", 2.5, 9, .1, "m", True, "Cranes"), Number("reach", "Reach", 3, 11, .1, "m", True, "Cranes"), Number("big", "Size", .6, 1.6, .02, "", True, "Cranes"), X),
             auto={"high": lambda f: float(np.clip(2.2 + .10 * f["length"], 4.4, 8.2)), "reach": lambda f: float(np.clip(.13 * f["length"], 4, 8)), "big": lambda f: float(np.clip(.62 + .009 * f["length"], .75, 1.2))})
