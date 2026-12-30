@@ -922,7 +922,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0942a | **Large review: the digging film's branches before they land** (findings only) | second AI | GPT-6 | done (28 Dec): `tasks/0942/a/REVIEW-2nd.md`; points for 0920 and 0925 in `tasks/answers/2026-12-29.md`, 0948 | tasks/0942-reviews-before-landing.md |
 | 0942b | **Large review: installer, update, render server** (findings only) | second AI | GPT-6 | done (28 Dec): `tasks/0942/b/REVIEW-2nd.md` → 0943, 0944, 0945 | tasks/0942-reviews-before-landing.md |
 | 0942c | **Large review: the guide against the app** (findings only) | second AI | GPT-6 | done (28 Dec): `tasks/0942/c/REVIEW-2nd.md` → 0946, 0947 | tasks/0942-reviews-before-landing.md |
-| 0949b | **Examples are plain things: driving into the sea** (owner 29 Dec) | worker | Opus · Medium | **running** (29 Dec) | tasks/0949-examples-are-plain-things.md |
 | 0949c | **Two more examples leave the app: the look into the ground, cables into the ground** (owner 29 Dec) | worker | Opus · Medium | open – after 0941 and 0879b are on `main`; not urgent | tasks/0949-examples-are-plain-things.md |
 | 0950a | **Large review: a film from nothing, by the guide alone** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0950/a/REVIEW-2nd.md` → 0951, 0952, 0953 | tasks/0950-reviews-that-use-the-whole-app.md |
 | 0950b | **Large review: speed on a very large project** (findings only) | second AI | GPT-6 | **done** (29 Dec): `tasks/0950/b/REVIEW-2nd.md` → 0951, 0955 | tasks/0950-reviews-that-use-the-whole-app.md |
@@ -996,6 +995,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0949b | **Examples are plain things: driving into the sea** – a plain box on two long tracks with an air pipe and a simple share; track sets under water have a test of their own; two small open points for the lead; tasks/0949-examples-are-plain-things.md | train |
 | 0971 | **A film that goes on sees what is left** (0964's own list); tasks/0970-what-came-on-29-december.md | 0.2.729 |
 | 0985 | **Joints: a stroke or a turn that cannot be is said** (0977c); tasks/0982-what-the-large-reviews-found.md | 0.2.729 |
 | 0905d1 | **Passenger trains** – regional, intercity, double deck, high speed, coaches behind a locomotive, night train; seats, people and light inside; a train that swings out too far for its track in a bend is said; the owner's OK on the page 29 Dec; tasks/0905-trains-you-put-together.md | 0.2.729 |

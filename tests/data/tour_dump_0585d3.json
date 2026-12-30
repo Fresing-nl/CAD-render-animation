@@ -518,7 +518,7 @@
    "id": "wading",
    "title": "Into the sea",
    "models": [
-    "test_wading.step"
+    "test_sea_box.step"
    ],
    "build": "build_wading",
    "added": "0.2.698",
@@ -4395,7 +4395,7 @@
    "group": "Motion",
    "set": "wading",
    "title": "From the beach into the sea",
-   "see": "Press Build & play and wait until the bars are full. The machine drives from the wet sand into the sea and lowers its tool. The tracks stay on the ground under water, small waves and foam run round them, the tool leaves a trench on the sea bed. What came under water is dark and shines, the tracks carry sand. In 4 Motion > Drive along a path, In the sea: the line says how deep the water gets and how much room is left under the deck. Cut the sea open here shows the tracks and the tool under water.",
+   "see": "Press Build & play and wait until the bars are full. A plain box on two tracks drives from the wet sand into the sea and lowers the share behind it. The tracks stay on the ground under water, small waves and foam run round them, the share leaves a trench on the sea bed. What came under water is dark and shines, the tracks carry sand. In 4 Motion > Drive along a path, In the sea: the line says how deep the water gets and how much room is left under the box's lid. Cut the sea open here shows the tracks and the share under water.",
    "where": "4 Motion > Drive along a path",
    "since": "0.2.698",
    "changed": "",
@@ -10654,18 +10654,18 @@
    }
   },
   "wading": {
-   "fp": "43ece4b625c20aa5",
+   "fp": "69bbca4b158e16de",
    "added": "0.2.698",
    "changed": "",
    "models": [
-    "test_wading.step"
+    "test_sea_box.step"
    ],
    "helpers": [
     "_check_wading"
    ],
    "stops": {
     "into_the_sea": {
-     "fp": "eac4797acdee5346",
+     "fp": "762d548717563b32",
      "since": "0.2.698",
      "changed": ""
     }
