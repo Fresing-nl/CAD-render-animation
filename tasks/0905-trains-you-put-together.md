@@ -167,9 +167,10 @@ diesel or battery shunter · two-way loco for a yard · an old one. **c2 waits u
 - **Line-up of the twelve:** `tasks/0905_page/g/lineup.jpg` (made with `lineup.py` and `sheet.py` beside it).
 - **What `main` shows today:** 6 of the 12 ready trains (container 90/60 ft, regional, double deck, intercity, night, high speed) and 5 of the 10 uses. The other six trains need the vehicles of 0905c1, 0905c2 and 0905d2, which wait for his
   OK. They come on the page by themselves when those land (tried in a throw-away copy with all three branches: 12 trains, all 10 uses). A use that has no vehicles yet is grey and says so.
-- **Tested on the 4-core web machine:** 60 random trains for each use, no fault, none too heavy, 15 to 551 m long, 4 to 15 ms each. Two new test files (29 + 15 tests); the vehicle, train, list and guide tests green.
+- **Tested on the 4-core web machine:** 60 random trains for each use, no fault, none too heavy, 15 to 551 m long, 4 to 15 ms each. Two new test files (29 + 15 tests); the vehicle, train, list and guide tests green; the new real-app test (`ui_test_train_page.py`) 13 of 13.
 - **Measured in the real app there (no graphics card):** a train of 4 put down in 5.3 s, 23 wagons on three yard tracks in 23.8 s, both with shapes made for the first time.
 - **For others:** `tasks/layout/0905g.md` (what 0905e2 and 0905f call). The lists of functions, check lines and stops were written again (`--write`).
+- **Found on the way:** `test_bus_open.py` and `test_train_texts.py` left the app switched on for the next test file in the same process (red in the lane run); both switch it off again now.
 - **Open:** trains do not drive in the app yet (0905e2). Nobody independent has tried it.
 
 ## Report 0905e, the core (26 Dec 2026) – the part in the app is still open, it waits for 0904c on `main`
