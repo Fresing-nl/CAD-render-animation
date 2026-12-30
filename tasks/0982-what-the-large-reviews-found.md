@@ -123,3 +123,18 @@ All nine findings and both smaller points reproduced on 4251defe6. Checked code 
 - Ramp chips went from 1,437.06 to 1,788.18 mm³ against 1,785.40 by geometry at 0.25 mm cells. A ball ramp also matched independent imprints. The cut-face test bounds the combined area of top slivers to one square micron and still checks their height.
 
 Linux, Blender 5.2.3. 305 area tests passed, including queued renders. All 18 public program examples checked played the same over 5,729 frame intervals at 24 fps, comparing XYZ and ABC at each frame. The owner's private demo program was unavailable. No Windows, physical controller or machine test. Local precheck passed. Codex GPT-6, requested GPT-6.3 Astra · High. Exact picker settings unavailable. High suits the risk. No subagents.
+
+## Report 0985 – Joints
+
+Built on `10b8b6e6e` in `task/0985-joints-say-it`. Codex (GPT-6). The brief calls for GPT-6.3 Astra · High. The exact picker and effort are unavailable here. High was appropriate for the geometry.
+
+- Repeated all four of 0977c before editing. Ten checks failed and the slower film warned as expected.
+- The 2.4 s turn now warns between frames 31 and 32. The solver tests the closest and furthest positions of directly driven pin and track loops once, then checks whether the drive crosses a gap. It keeps the original steps and assembly history. This does not prove continuous closure for arbitrary chains solved by Newton.
+- On the doubled model Follow now agrees with Drive at 570 mm. Both ends of the ±3° move are reported (85.49 and 274.25 mm), as is the 2861.12 mm reached out of 4000 mm. The step check, Build and the built step and joint show the cut.
+- The first joint used to shift the wheel 524.52 mm. Unequal scales are refused before changing the parents. Uniform scales and mirrors keep the pose. Updated the three 4 Motion guide sections for these visible changes.
+- Linux, bpy 5.2.3. 300 random loops and 300 random stacks against independent geometry (0.01 mm for the stacks). Four-bar, slider-crank, scissor, luffer and stacked slides at 25 fps, 51 frames each. All 255 sets of mesh transforms and all pixels matched the original (Cycles CPU, 160 × 120, one sample).
+- Build on the test four-bar with 3000 extra moving parts, 3085 objects, 301 frames. Separate batches varied (611 vs 681 ms). Alternating the two builds on the same three Linux CPUs, four warm-ups and 40 timed runs each, median 700 ms before and 687 ms after. Within 5%.
+- 333 related tests passed, plus 15 new tests and 24 guide checks across runs. The guide built. The browser check used Playwright to load the generated HTML into Chromium in memory because this machine blocks file URLs. The original browser assertions ran unchanged.
+- First full run 52588736653 passed Windows but found two Linux failures. The workshop crane's hook accumulated 0.00000125 of scale rounding. The guard now uses the joint module's existing tolerance. All 30 workshop crane light and reach tests passed together.
+- Updated only the four changed warning lists in the 0585g test fixture. On this machine two crane sets also differ from the saved key counts on untouched main. Compared all 4007 curves across those two and the four changed sets with a fresh build of the base commit here. They match exactly. All 16 sets match the expected warnings and frame ranges.
+- Second `[full run]` requested for both fixes. No queue or merge.
