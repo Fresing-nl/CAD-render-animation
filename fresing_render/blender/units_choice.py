@@ -202,17 +202,23 @@ def commit(write: bool = True) -> str:
         except OSError as exc:
             why = f"Your units could not be saved ({exc.strerror or exc}): they hold until Blender closes"
     refresh()
-    _tell_marks()
     return why
 
 
-def _tell_marks() -> None:
-    """What stands written in the picture in the user's unit follows at once (task 0941)."""
-    from . import ground_cut_marks, live_made
-    with live_made.updating():
-        for scene in bpy.data.scenes:
-            if scene.library is None and hasattr(scene, "fresing"):
-                ground_cut_marks.unit_changed(scene)
+def chosen(write: bool = True) -> str:
+    """``commit`` for the user's own click: what stands written in the picture in the user's unit follows at once, as an
+    undo step of its own (task 0941). Not for ``org_sync``, which may run while the queue saves the project."""
+    why = commit(write)
+    if _tell_marks():
+        _undo_step("Units in the picture")
+    return why
+
+
+def _tell_marks() -> bool:
+    """True when marks were written again."""
+    from . import ground_cut_marks
+    return any([ground_cut_marks.unit_changed(scene) for scene in bpy.data.scenes
+                if scene.library is None and hasattr(scene, "fresing")])
 
 
 def refresh() -> None:
@@ -355,7 +361,7 @@ def _unit_set(kind):
 
     def f(self, i):
         S.set_unit(store(), kind, keys[i])
-        commit()
+        chosen()
     return f
 
 
@@ -366,7 +372,7 @@ def _dec_get(kind):
 def _dec_set(kind):
     def f(self, n):
         S.set_decimals(store(), kind, n)
-        commit()
+        chosen()
     return f
 
 
@@ -381,7 +387,7 @@ def _sign_get(self):
 
 def _sign_set(self, i):
     store().decimal = _SIGN[SIGN_ITEMS[i][0]]
-    commit()
+    chosen()
 
 
 KNOT_ITEMS = [("kn", "kn", "Knots written kn (ISO 80000-3, ships and offshore). kn = knots · kN = kilonewton"),
@@ -394,7 +400,7 @@ def _knot_get(self):
 
 def _knot_set(self, i):
     store().knot = U.KNOTS[i]
-    commit()
+    chosen()
 
 
 FRACTION_ITEMS = [(str(n), f"1/{n}″", f"Feet + inches to the nearest 1/{n} inch") for n in U.FRACTIONS]
@@ -406,7 +412,7 @@ def _fraction_get(self):
 
 def _fraction_set(self, i):
     S.set_fraction(store(), U.FRACTIONS[i])
-    commit()
+    chosen()
 
 
 def _output_items(self, context):
@@ -510,7 +516,7 @@ class FRESING_OT_units_use(bpy.types.Operator):
         if why:
             self.report({"WARNING"}, why)
             return {"CANCELLED"}
-        why = commit()
+        why = chosen()
         if why:
             self.report({"WARNING"}, why)
         return {"FINISHED"}
@@ -530,7 +536,7 @@ class FRESING_OT_units_save(bpy.types.Operator):
         return src is not None and src.level == "mine" and st.changed()
 
     def execute(self, context):
-        why = S.save(store()) or commit()
+        why = S.save(store()) or chosen()
         if why:
             self.report({"WARNING"}, why)
             return {"CANCELLED"}
@@ -557,7 +563,7 @@ class FRESING_OT_units_save_as(bpy.types.Operator):
             self.layout.label(text=bad, icon="ERROR")
 
     def execute(self, context):
-        why = S.save_as(store(), self.name) or commit()
+        why = S.save_as(store(), self.name) or chosen()
         if why:
             self.report({"WARNING"}, why)
             return {"CANCELLED"}
@@ -588,7 +594,7 @@ class FRESING_OT_units_rename(bpy.types.Operator):
     def execute(self, context):
         if S.clean_name(self.new_name) == self.name:
             return {"CANCELLED"}
-        why = S.rename(store(), self.name, self.new_name) or commit()
+        why = S.rename(store(), self.name, self.new_name) or chosen()
         if why:
             self.report({"WARNING"}, why)
             return {"CANCELLED"}
@@ -609,7 +615,7 @@ class FRESING_OT_units_delete(bpy.types.Operator):
                                                      confirm_text="Delete")
 
     def execute(self, context):
-        why = S.delete(store(), self.name) or commit()
+        why = S.delete(store(), self.name) or chosen()
         if why:
             self.report({"WARNING"}, why)
             return {"CANCELLED"}
@@ -631,7 +637,7 @@ class FRESING_OT_units_copy(bpy.types.Operator):
         why = S.copy_to_mine(st, key)
         if not why:
             st.chosen = True
-            why = commit()
+            why = chosen()
         if why:
             self.report({"WARNING"}, why)
             return {"CANCELLED"}
@@ -648,7 +654,7 @@ class FRESING_OT_units_tip(bpy.types.Operator):
 
     def execute(self, context):
         store().tip = "shown"
-        commit()
+        chosen()
         return {"FINISHED"}
 
 

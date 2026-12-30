@@ -96,11 +96,11 @@ def test_every_cable_in_a_bend_is_read_at_its_top(tmp_path):
     keep = U.current()
     try:
         units_choice.S.set_unit(units_choice.store(), "distance", "ft")
-        units_choice.commit(write=False)
+        units_choice.chosen(write=False)
         assert written() == (pytest.approx(0.3048), " ft")
     finally:
         units_choice.S.set_unit(units_choice.store(), "distance", "m")
-        units_choice.commit(write=False)
+        units_choice.chosen(write=False)
         U.set_current(keep)
     assert written() == (1.0, " m")
 
