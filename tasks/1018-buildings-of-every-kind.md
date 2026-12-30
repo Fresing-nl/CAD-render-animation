@@ -177,8 +177,11 @@ The brief specified GPT-6.3 Astra · High. High suits the geometry and the
 independent test. This Codex session identifies itself as GPT-6 and does
 not expose the exact picker name or effort.
 
-**CI.** The local precheck passed. One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52818124869)
-on `832256fc9`. At the last successful read 125 jobs had passed. Windows
-install p8 timed out waiting 45 s for Edge in `web3d.sail`, outside the
-building changes. GitHub then returned HTTP 401 while the remaining jobs
-were running. Final verdict and retry of the failed job still to verify.
+**CI.** Local precheck passed. One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52818124869)
+on `832256fc9` finished red after 97.7 minutes. 160 jobs passed, including
+Linux test suites 33 and 34 containing the two new test files. Linux suite
+45 with the packaged self-test hit its 19-minute limit. It contains no
+building tests. Windows install p8 reported no answer from Edge after 45 s
+in `web3d.sail`. GitHub denied the failed-job retry with HTTP 403.
+**For the lead**, open the run and choose **Re-run jobs → Re-run failed jobs**
+before queueing. The two timeouts still need a green result.
