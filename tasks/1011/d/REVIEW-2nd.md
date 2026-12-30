@@ -1,10 +1,16 @@
-**1011d · Roads and rails · 30 Dec 2026 · faults, hold the combined sign-off.**  
-1006b landed in 0.2.734. Keep it and follow up on lorries placed under bridges.  
-0904c goes first in the queue. Require a joint rail and road check before relying on mixed scenes.  
-0989 can follow 0904c with the guide resolution below.  
-0629f goes last. Hold for pier and headroom checks, the owner's picture approval and the full run.
+**1011d · Roads and rails · 30 Dec 2026 · No, hold the combined release.**  
+Keep 1006b (already in 0.2.734). Follow up on wrong-level lorries and missing lanes.  
+0904c is first, now on train 0.2.737. Hold for the cut through an existing bridge and the exposed ground.  
+0989 follows 0904c. Require the final road height check when a railway bank reaches a pin.  
+0629f goes last. Wait for pier and headroom checks, the owner's picture approval and the full run.
 
 ## Findings
+
+Numbers stay fixed for the follow-ups in `tasks/answers/2026-12-30.md` and 1016a.
+
+**7. Adding rails cuts a hole across an existing motorway bridge.** This is the most serious result. On flat 1 m ground put a GB left-hand Diamond at (0, 0), 80 km/h, 90°, “The motorway on top”, “Half up, half down”, “A railway below”. Draw a side track from (9, −330) to (9, 330), rail tops at +0.60 m. At y = 8 the asphalt is at +4.405 m at x = 6 and 12. At x = 6.1, 9 and 11.9, **both asphalt and concrete are gone**. Neither page warns. In the full scene the lorry travelling from (−50, 8) to (50, 8) gets “the ground makes a step of 4.51 m at 56 m”. At (3.4, 25) the same track's bank rises 2.15 m through the lower road.
+
+`core/road_decks.py:683–692` combines road and bridge. `blender/maker_roads.py:656–659` passes the whole mesh into `core/rail_ways.py:93–98,118–140`. A 3.805 m difference still qualifies for the same cut as a level crossing. It should report inadequate clearance and preserve the deck. Lowering the middle stretch's rail tops to −4.40 m restored the bridge, with 7.602 m measured above both rails. The step warning disappeared.
 
 **1. A pier passes through both rails with no warning.** On flat 1 m ground put a GB left-hand Stack at (0, 0), speed 80, 90°, “A railway below”. Add a straight side line from (−107.98, −38.905) to (72.02, −38.905), rail height 0.60 m. The single column of Left turn 1 at station 1045 is centred at (−17.980, −38.905). Its radius is 0.80 m. The rail centres are 0.7524 m either side. All 16 concrete sides survive `rail_ways.clip`, from −12.00 to +15.878 m. Both problem lists are empty. A train would run through concrete.
 
@@ -34,9 +40,10 @@
 
 | Finding | Chat | Change | Files | Size |
 | --- | --- | --- | --- | --- |
+| 7 | 0904c with 0629f | Exclude bridge spans and supports from level cuts. Warn before an overlapping track breaks a crossing. | `rail_ways.py`, `road_decks.py`, `maker_roads.py` | L |
 | 1 | 0629f with 0904c | Reserve space for tracks when placing piers. Check again after rail edits and flag an impossible span. | `interchange_layout.py`, `road_interchange.py`, `maker_rails.py` | L |
 | 2 | 0629f | Check the lowest concrete above each rail against its actual top. Name the shortfall at that span. | `road_interchange.py`, `road_decks.py`, `rail_ways.py` | M |
-| 3 | 1006b follow-up | Carry road identity and station to placement and start on that lane's surface. Test both levels at one XY. | `vehicle_sets.py`, `vehicles/many.py` | M |
+| 3 | 1016a (1006b) | Carry road identity and station to placement and start on that lane's surface. Test both levels at one XY. | `vehicle_sets.py`, `vehicles/many.py` | M |
 | 4 | 0989 with 0904c | Compare pins with the final surface, keeping bridge exceptions. Say when a railway bank moved it. | `roads.py`, `ops_maker_roads.py` | M |
 | 5 | 0904c | Match exposed ground to the actual cut edge. Test tile and asphalt heights on both sides. | `rail_ways.py`, `maker_roads.py` | M |
 | 6 | 1006b with 0629f | Include through and slip lanes in All roads. Keep the correct level, direction and shoulder through each join. | `vehicle_sets.py`, `road_interchange.py`, `road_decks.py` | L |
@@ -50,3 +57,32 @@ Fetched main `979f138ee`, 1006b `03add0062` (already an ancestor), 0904c `b26779
 - 0989 merges into that copy with two text conflicts. In `docs/guide/100-scene/090-outdoor-terrain.md` replace the two old **Height** lines with 0989's three lines including the 2 cm warning. Keep everything from `<a id="railway-tracks">` through the end of Yard from 0904c. In `tasks/0982-what-the-large-reviews-found.md` retain Report 0984a and append Report 0989. The source change in `roads.py` merges cleanly.
 - 0629f conflicts only in two generated lists. In `tests/data/compat/fields.json` take the two insertions after the file lines of `FRMaker.interchange_height` and `interchange_turn` from 0629f, preserving the rail fields elsewhere. In the tour dump regenerate from the combined sets with `tests/test_tour_split.py --write`. Keep both the track hooks and the new lane and interchange functions in `maker_roads.py` as Git did.
 - Plain Git conflicts in a scratch copy are not predictions of train failures. The list helper also flagged an unrelated crane animation during 0904c settlement. Neither task edits those curves. Kept main's original `tests/data/steps_0585g/dump.json.gz`.
+
+## Checks and limits
+
+**Slopes, lorries and concrete.** All thirteen shapes, GB left, 80 km/h, 90°, “A railway below”, x rising 6% on a 2 m grid. Allowed the app to fit the roads to the slope. It warned about bank reach and detail. These are road-to-concrete measurements without the track. The mixed-scene rail measurements above use actual rail heads.
+
+| Shape | Highest slip grade | Truck routes | Sampled clear metres over lower asphalt, by deck |
+| --- | ---: | ---: | --- |
+| Diamond | 5.97% | 4 | 7.595 |
+| Trumpet | 4.98% | 4 | 7.595 |
+| Cloverleaf | 4.68% | 8 | 7.595 on all 5 |
+| Half across | 5.99% | 4 | 7.595 |
+| Half beside | 5.99% | 4 | 7.595 |
+| Two flyovers | 5.17% | 8 | Main 7.595, flyovers 7.775 each, loops 7.595 each |
+| Turbine | 5.81% | 8 | Main 7.688 / 7.595 / 7.688. Turn 1 7.804 / 7.702 / 7.753. Turn 3 7.806 / 7.703 / 7.795. Turn 2 13.137 / 7.711. Turn 4 13.123 / 7.710 |
+| Stack | 5.99% | 8 | Main 7.595, turns 1 and 3 each 7.632, turns 2 and 4 each 7.716 |
+| Three-way | 5.41% | 4 | Turn 2 7.674, turn 1 7.718 |
+| Lights | 5.99% | 4 | 7.595 |
+| Roundabout | 5.98% | 8 | Both 7.595 |
+| One side | 5.97% | 2 | 7.595 |
+| Service area | 2.00% | 3 | No deck |
+
+- Used `Faces.at` and `triangles` from `tests/test_road_interchange_shapes_tester.py`. Sampled 13 points across each deck at roughly 0.45 m intervals along it, in station order. Read the concrete below the upper surface and the road below that. Also sampled concrete edges at 0.28 m spacing (up to 40 divisions per edge). No concrete 0.2–4 m above a traffic surface in this sweep. These are sampled minima, not a continuous clearance guarantee.
+- Read grades over 10 m every 2 m on the drawn slips. The steepest was 5.9894% on Stack turn 2. The same file's `ground_faults` returned empty for all 13 before rail edits. `truck_through` from `tests/test_road_interchange_shapes.py` took the tractor and semi-trailer through 69 slip paths without folding. Least lateral tyre margin was 0.33 m on Roundabout. This checks plan widths and omits the inside of roundabouts.
+
+**One continuous line.** Linux, Blender 5.2.3 Python module, 1 m terrain, same A1 and Diamond as 2 but motorway on top. Auto chose half up and half down. Side line through (−950, −690), (−950, 720), (9, 720), (9, −720), (950, −720), (950, 690). Length 5,466.39 m. Four yard tracks to its left at 100 m, reach 380 m. Pinned road as in 4. Using the three intersections at stations 690 / 2742.19 / 4776.39 m, hold the lower rail at 0.20 m through station 990, at 0.60 m for 300 m either side of the middle crossing, and at 8 m from station 4426.39. No rail problems reported.
+
+- At y = 8, downward rays on the rail heads read 0.199 m at the level cut, 0.598 m under the broken deck (7) and 8.001 m at the high crossing. The last sits on a dam. A real track bridge and level panels remain 0904g and 0904e work. After lowering the middle stretch, upward rays gave +3.200 m on concrete over −4.402 m rails.
+- Used `drive_plan.plan`, `drive.Underfoot` and `drive.places` at 4 fps with the tractor preset and the placed truck's measured footprint. Drove the two outer lanes in opposite directions and the pinned road. The high crossing takes the truck up the dam. In the first scene drove the Diamond bridge, its four slip paths and B. Approaching B on its own road works (6.875 m near midspan). A truck put straight there fails (3). At y = ±8 and ±4.4 the underside of B at x = 1051.75 is 5.6425 m, lower asphalt 0.005 m, clear 5.6375 m.
+- The first mixed scene kept all eight track records and the measured pin error after save and reopen. Used only generic scenes. No private model or equipment found in the changes reviewed.
