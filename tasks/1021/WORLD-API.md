@@ -30,10 +30,11 @@ the map's own number (`w` way, `r` relation, `n` point). Kinds: `building street
 - One number, several pieces (a relation of three houses): the biggest has the bare name, the others `building/r7@35,-120` (their place).
 - A street is a chain of ways: its name is the lowest number in it (a way that is cut keeps its number in the map; the new half
   gets a higher one).
-- What the user or an AI put there: `thing/<run>.<n>` (n = the row's number in the layer), `fence/<run>.<n>`.
+- What the user or an AI put there: `thing/<run>.<n>`, `fence/<run>.<n>`. The tools give the name when the card is made and the thing keeps it
+  when the card is accepted, so cards may be accepted in any order; a name already taken gets the next free number.
 - One plant of a painted layer: `tree/woods:12,-7` (layer and cell of the plant grid; not listed in the book, `book.piece` finds it).
-- `known`: a piece whose number is new but which lies where an old one lay keeps the old name (a house drawn again, a way cut in
-  two, a courtyard added). `book.renamed` = {the name it would have: the name it keeps}.
+- `known`: **where a piece lies counts more than its number**: two neighbours that got each other's numbers keep their names, so does a house drawn
+  again with a new number, a way cut in two, a courtyard added. A house split in two: the bigger half keeps the name. `book.renamed` = {the name it would have: the name it keeps}.
 - Two alike and near that `known` cannot tell apart: `piece.alike` names the other one, and `book.notes` says it.
 - **The project keeps the book:** `book.to_text()` → a compact text, `WE.Book.from_text`. Without it the names still stand as long as
   the map's numbers do.
@@ -45,6 +46,8 @@ the map's own number (`w` way, `r` relation, `n` point). Kinds: `building street
 ## 2. The layer
 
 `Row(no, run, piece, field, to, was, why, source, sure, by, wall, at, base)` – one change of one field of one piece.
+- `at` = where the piece lay (x, y, size; for a wall also where its middle lay and its length: two walls that look the same way are told apart by
+  it). A piece that lies elsewhere now, or is another kind of thing now, keeps its row aside.
 - `source`: `photo` · `above` · `usual` · `asked` · `hand`; `sure`: `sure` · `likely` · `guess`; `by`: `ai` · `hand`. An AI's word is a guess and is
   shown as one (`WE.source_words(row)` → "seen on a photo, likely").
 - `WE.make_row(book, laid, piece, field, to, why, source, sure, by, wall, run)` checks one change and notes what stood there (`EditError` = a plain
@@ -53,7 +56,8 @@ the map's own number (`w` way, `r` relation, `n` point). Kinds: `building street
   `layer.take_back(run= / kind= / piece= / nos= / field= / by=)` → the rows taken back (all that is named must hold; nothing named = nothing),
   `layer.put_back(nos)`. For a card's button "take the run back" pass `by="ai"`.
 - `layer.hand` with another value covers the first; `Layer.from_data` leaves a row it cannot read out and says so in `layer.notes`.
-- **The user's row always wins**, whatever came later. Between AI rows the later wins; take it back and the one under it shows again.
+- **The user's row always wins**, whatever came later. No AI's row moves, changes or takes away what the user put; the user's things along a street
+  are set before an AI's things are put. Between AI rows the later wins; take it back and the one under it shows again.
 - To the project and back: `layer.to_data()` / `Layer.from_data` (plain lists).
 
 `lay(book, layer) → Laid`: `laid.values(name)` (what the piece is with the changes: what 1018's generator is given), `laid.states[no]` =
@@ -68,7 +72,7 @@ year, care → ground → street → plants → fences → things put, moved, tu
 
 | Kind | Fields |
 | --- | --- |
-| building | `kind` `style` (1018's ids) `storeys` `roof` `pitch` `walls` `roof_look` `windows` (one wall: `wall` = compass degrees, rows of 1018's letters, ground floor first) `shop` (a wall) `year` `care` `number` `gone` |
+| building | `eaves` (the height up to the roof: only the user's; an AI's `storeys` give way to it) `kind` `style` (1018's ids) `storeys` `roof` `pitch` `walls` `roof_look` `windows` (one wall: `wall` = compass degrees, rows of 1018's letters, ground floor first) `shop` (a wall) `year` `care` `number` `gone` |
 | street | `surface` `markings` `along` ({thing, every, side}) |
 | ground, yard | `ground` `wear` `number` |
 | trees, ground, yard | `plants` (broadleaf · conifer · bush) `density` `height` `gone` |
@@ -89,11 +93,12 @@ cannot be moved or taken away, only the whole row changed.
 ## 4. The rules
 
 `WE.Rules(book, gone, values)` (`laid.rules` has them ready): a thing stands inside the square, not in a street, a building, water, a fence or another
-thing, and not on the way to a front door (1.2 m wide, from the front wall to the street; a thing no wider than 1 m may stand on a pavement); a
+thing, and not on the way to a front door (1.2 m wide, from every front door that is known, shop doors too, to the street, and 1.5 m before a door on another side; a thing no wider than 1 m may stand on a pavement); a
 fence does not cross a street, water or a house, and has a gate where it crosses that way. `rules.why_not_thing(what, x, y, turn)`,
 `rules.why_not_fence(points, gates)` → "" or a sentence, `rules.free_near(what, x, y, turn)` → the nearest place that is free or None,
 `rules.building_fault(piece, values)` → (field, wall, sentence) or None. The same rules run in the tools and at every laying (so for a file too).
-The user's own things are laid without asking.
+The user's own things are laid without asking. `layer.hand` refuses only what the app cannot build (a gable of 60°, gravel on a slope).
+Things along streets: 2 m apart or more, at most 6,000 places looked at in all; `states` says when the rest was left out.
 
 ## 5. The tools
 
@@ -104,6 +109,7 @@ The user's own things are laid without asking.
   `look(x, y, height, direction, angle, width)` → a dict with the picture (b's), `check()` → 1020a's list; without them the two tools say so.
 - One change = one card in the `sink`; its proposals carry `value = {"make": "world_edits", "rows": [...]}`. Accept: `WT.accept(layer, proposals, run, about)`
   → the rows' numbers (`proposals` = the card's, or those the user picked). Rows on cards still open count for later changes of the run. The same change for many is one card with one proposal per piece and field.
+- The same card accepted twice is one. An area made again counts one change for every house in it.
 - `Limits(changes=200, calls=300, pictures=40, rounds=8)`: per run; `limits.words()` is the sentence shown before a run starts.
 - `helper_tools.family("world")` finds this module (the one line there). `helper_tools.TOOLS` does not hold them: an AI is offered them only with a
   place in the project – b adds `WT.offered(level, client_view, has_place)` where `blender/helper.py` lists the tools.
@@ -124,5 +130,6 @@ as proposals, never straight into the layer.
    again. When `real_*` is free: hand over `place.ways = net.ways`.
 4. `place_fit.changed` compares stamps: rows laid by the layer must not count as the user's – take the stamp after `write`.
 5. The user's own changes in the tabs: `hand_changes(before, now)` – `before` = `catalogue` of the place **after** `write` (what stands there is
-   the workshop's nearest look, not the asked one), `now` = `catalogue` of what stands in the project.
+   the workshop's nearest look, not the asked one), `now` = `catalogue` of what stands in the project. **What it has no row for** – windows and doors the
+   user made, another outline, a new house – `WE.hand_notes(before, now)` names, house by house: b must ask before it makes those again.
 6. Pictures for the eye (1021p's finding): give the walls as well as the house – `world_in_view` names both; a blank side is no evidence.

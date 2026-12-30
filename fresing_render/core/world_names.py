@@ -87,7 +87,7 @@ class Piece:
             return (self.at[0], self.at[1], self.at[0], self.at[1])
         lo = np.min([s.min(0) for s in self.shape], 0)
         hi = np.max([s.max(0) for s in self.shape], 0)
-        w = 0.5 * float(self.refs.get("wide", 0.0))
+        w = 0.5 * float(self.refs.get("outer", self.refs.get("wide", 0.0)))       # a street with its pavements
         return float(lo[0]) - w, float(lo[1]) - w, float(hi[0]) + w, float(hi[1]) + w
 
     def segments(self) -> tuple:
@@ -163,6 +163,8 @@ class Book:
         self._cells = None
         self._box: dict = {}
         self._segs: dict = {}
+        self._ways: dict | None = None                     # world_rules: the ways to the front doors, and what stands where
+        self._stood: dict = {}
 
     def __len__(self):
         return len(self.pieces)
@@ -324,10 +326,12 @@ class Book:
             b.gone = {p.name: p for p in map(_piece, d.get("gone", ()))}
             if d.get("wet"):
                 r, c, raw = d["wet"]
+                if not (0 < r <= 20_000 and 0 < c <= 20_000 and r * c <= 8 * len(raw)):
+                    raise ValueError("wet")
                 b.wet = np.unpackbits(np.frombuffer(base64.b64decode(raw), np.uint8), count=r * c).reshape(r, c).astype(bool)
         except NameError_:
             raise
-        except (KeyError, TypeError, ValueError, AttributeError, IndexError) as e:
+        except (KeyError, TypeError, ValueError, AttributeError, IndexError, OverflowError, MemoryError) as e:
             raise NameError_("The list of this place's names is damaged") from e
         return b
 
@@ -408,7 +412,7 @@ def _faces(rings: list) -> list:
                 out.append([bearing(dy, -dx), (_r(p[0], 2), _r(p[1], 2)), (_r(q[0], 2), _r(q[1], 2)), L])
     if len(out) > 14 and len(rings) == 1 and max(e[3] for e in out) < 2.2 * min(e[3] for e in out):
         return []
-    out.sort(key=lambda e: -e[3])
+    out.sort(key=lambda e: (-round(e[3]), e[1]))           # (as long to the metre: by where they lie, so a redrawn outline keeps them)
     used: dict = {}
     got = []
     for f, a, b, _L in out:
@@ -446,6 +450,10 @@ def _houses(place, things: dict) -> list:
     walls_at: dict = {}
     for w in ws.walls:
         walls_at.setdefault(frozenset((w.a, w.b)), w.id)
+    openings: dict = {}
+    for o in ws.openings:
+        openings.setdefault(o.wall, []).append(o)
+    openings = {k: v for k, v in ((frozenset((w.a, w.b)), openings.get(w.id)) for w in ws.walls) if v}
     out = []
     for rooms in groups.values():
         name = rooms[0].name
@@ -471,7 +479,10 @@ def _houses(place, things: dict) -> list:
         floor = row.floor if row is not None else 4.0 if size > TB.BIG_AREA else 2.9
         levels = _number(tags.get("building:levels"))
         kind = HOUSE_KINDS.get(what) or ("industry" if size > TB.BIG_AREA else "detached")
-        storeys = int(min(max(round(levels or (r.eaves - 0.3) / floor), 1), 60))
+        by_height = (r.eaves - 0.3) / floor
+        if levels and round(by_height) != round(levels) and (h is None or h.source != "map"):
+            levels = None                                  # (what stands there is not what the map says: somebody changed it)
+        storeys = int(min(max(round(levels or by_height), 1), 60))
         box = P.box_of(np.vstack(outer))
         v = {"kind": kind, "storeys": storeys, "roof": ROOF_OF.get(r.roof, "flat"), "eaves": _r(r.eaves, 2)}
         s = {"kind": "map" if what in HOUSE_KINDS else "guess", "storeys": "map" if levels else
@@ -488,10 +499,19 @@ def _houses(place, things: dict) -> list:
         c = np.vstack(outer)
         out.append(Piece("", "building", name, h.thing if h is not None else "", ((box_mid := _middle(outer, c))[0], box_mid[1]),
                          (box[4] - box[2], box[5] - box[3]), size, outer, values=v, sources=s,
-                         refs={"rooms": [q.id for q in rooms], "floor": floor, **({"round": True} if not faces else {}),
+                         refs={"rooms": [q.id for q in rooms], "floor": floor, **({"round": True} if not faces else {}), **_doors_of(ws, rooms, openings),
                                **({"yard": True} if len(rooms) > 1 else {}),
                                "fill": _r(size / max((box[4] - box[2]) * (box[5] - box[3]), 1e-6), 2)}, walls=faces))
     return out
+
+
+def _doors_of(ws, rooms, openings: dict) -> dict:
+    """{"open": a number that changes with any window or door of the building} – {} without one."""
+    if not openings:
+        return {}
+    got = sorted((o.kind, *(round(float(v), 2) for v in (o.at, o.width, o.height, o.sill, *ws.nodes[r.nodes[k]])))
+                 for r in rooms for k in range(len(r.nodes)) for o in openings.get(frozenset((r.nodes[k], r.nodes[(k + 1) % len(r.nodes)])), ()))
+    return {"open": zlib.crc32(repr(got).encode())} if got else {}
 
 
 def _middle(rings, c) -> tuple:
@@ -808,54 +828,47 @@ def _family(kind: str) -> str:
 
 
 def _name(b: Book, each: list, known: Book | None) -> None:
-    left = {id(p): p for p in each}
     given: dict = {}
     old = {} if known is None else {**known.gone, **known.pieces}
     taken: set = set()
     if old:
-        # 1: the same number of the map
+        # the same number of the map, or where it lies an old one lay: the place counts more than the number (task 1021a: two
+        # neighbours that got each other's numbers are still where they were), the number decides between equals
         by_thing: dict = {}
+        cells = Cells()
         for q in old.values():
             for w in (q.ways or (q.thing,)):
                 if w:
                     by_thing.setdefault((_family(q.kind), w), []).append(q)
-        pairs, near = [], {}
+            cells.add(q.name, q.bounds())
+        pairs = []
         for p in each:
-            cand = {q.name: q for w in (p.ways or (p.thing,)) for q in by_thing.get((_family(p.kind), w), ())}
-            near[id(p)] = cand
-        mine: dict = {}
-        for p in each:
-            for n in near[id(p)]:
-                mine[n] = mine.get(n, 0) + 1
-        for p in each:
-            cand = near[id(p)]
-            if len(cand) == 1 and mine[next(iter(cand))] == 1:       # one and one: the same thing, wherever it lies now
-                q = next(iter(cand.values()))
-                given[id(p)] = q.name
-                taken.add(q.name)
-                left.pop(id(p))
-            else:
-                pairs += [(_overlap(p, q) + 1e-3, p, q) for q in cand.values()]
-        # 2: another number, but where it lies an old one lay
-        pairs = [(s + 1.0, p, q) for s, p, q in pairs]
-        cells = Cells()
-        for q in old.values():
-            if q.name not in taken:
-                cells.add(q.name, q.bounds())
-        for p in left.values():
+            same = {q.name: q for w in (p.ways or (p.thing,)) for q in by_thing.get((_family(p.kind), w), ())}
+            still = next((q for q in same.values() if len(same) == 1 and q.name not in taken and len(q.shape) == len(p.shape)
+                          and math.dist(p.at, q.at) < 0.03 and abs(p.area - q.area) < 0.2 and q.name in known.pieces), None)
+            if still is not None:                          # nothing changed: most of a place, most of the time
+                given[id(p)] = still.name
+                taken.add(still.name)
+                continue
             x0, y0, x1, y1 = p.bounds()
-            for n in cells.near(x0 - 3, y0 - 3, x1 + 3, y1 + 3):
+            for n in {*cells.near(x0 - 3, y0 - 3, x1 + 3, y1 + 3), *same}:
                 q = old[n]
-                if _family(q.kind) == _family(p.kind) and n not in near[id(p)]:
-                    s = _overlap(p, q)
-                    if s >= SAME:
-                        pairs.append((s - (0.5 if n in known.gone else 0.0), p, q))
+                if _family(q.kind) != _family(p.kind):
+                    continue
+                s = _overlap(p, q)
+                if s >= SAME:
+                    s += (0.3 if n in same else 0.0) - (0.5 if n not in known.pieces else 0.0)
+                elif n in same:
+                    s -= 2.0                               # it moved, or is another thing: only when nobody else is meant
+                else:
+                    continue
+                pairs.append((s, p, q))
         pairs.sort(key=lambda e: (-round(e[0], 3), -e[1].area, e[2].name, e[1].at))
         best: dict = {}
         for s, p, q in pairs:
             if id(p) in given or q.name in taken:
                 first = best.get(q.name)
-                if first is not None and first[1] is not p and id(p) not in given and s <= 1.0 and first[0] - s < 0.1:
+                if first is not None and first[1] is not p and id(p) not in given and s > 0.0 and first[0] - s < 0.1:
                     first[1].alike = first[1].alike or "?"
                     b.notes.append(f"Two pieces lie where {q.name} ({q.words}) lay and cannot be told apart for sure: the bigger one keeps its name")
                 continue
@@ -884,6 +897,7 @@ def _name(b: Book, each: list, known: Book | None) -> None:
         given[id(p)] = name
     for p in each:
         p.name = given[id(p)]
+        p.shape = [np.round(q, 2) for q in p.shape]        # (as the text keeps them: a reloaded book judges the same)
         p.at, p.size, p.area = tuple(_r(v, 2) for v in p.at), tuple(_r(v) for v in p.size), _r(p.area)
         if p.alike == "?":
             p.alike = ""

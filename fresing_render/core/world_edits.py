@@ -21,7 +21,7 @@ import numpy as np
 from . import world_looks as WLK
 from .words import plural
 from .world_names import (COMPASS, KIND_WORDS, KINDS, NAME, SLOT_KINDS, Book, NameError_, Piece, catalogue, compass, say)  # noqa: F401
-from .world_rules import (FENCE_POINTS, FENCE_STYLES, LETTERS, SMALL, THINGS, Rules, add_thing, pitch_range, walls_words)  # noqa: F401
+from .world_rules import (FENCE_POINTS, FENCE_STYLES, LETTERS, SMALL, THINGS, Rules, add_thing, front_doors, pitch_range, walls_words)  # noqa: F401
 
 SOURCES = {"photo": "seen on a photo", "above": "seen from above", "usual": "usual here", "asked": "asked for", "hand": "your own"}
 SURE = ("sure", "likely", "guess")
@@ -31,14 +31,16 @@ FILE_MOST = 2_000_000      # bytes of one file
 LAYER_MOST = 20_000        # rows a project keeps
 WHY_MOST = 300
 STOREYS_MOST = 40
-ALONG_MOST = 20_000        # things set along streets, in all
+ALONG_MOST = 6_000         # places tried along streets, in all
+HAND_ONLY = ("eaves",)     # fields no AI's row can have
+ALONG_LEAST = 2.0          # m between two things along a street
 MARKINGS = ("none", "centre", "edges", "edges_centre")
 SURFACES = ("asphalt", "concrete", "gravel", "sand", "mud", "grass")
 PLANTS = ("broadleaf", "conifer", "bush")
 FORMAT = 1
 KNOWN = ("map", "floors", "lanes", "heights")
 
-_BAD = re.compile("[\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff\ud800-\udfff]")
+_BAD = re.compile("[\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2060-\u2069\xad\u061c\u180e\ufff9-\ufffb\U000e0000-\U000e007f\ufeff\ud800-\udfff]")
 _RUN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,39}")
 
 
@@ -163,8 +165,9 @@ def _along(v):
     _only(v, ("thing", "every"), ("side",))
     thing = _one_of("thing", tuple(THINGS))(v["thing"])
     every = _EVERY(v["every"]) if v["every"] != 0 else 0.0
-    if every and every < THINGS[thing].w + 0.3:
-        raise EditError(f"A {THINGS[thing].words} every {every:g} m: they would stand in each other")
+    least = max(ALONG_LEAST, round(THINGS[thing].w + 0.3, 1))
+    if every and every < least:
+        raise EditError(f"A {THINGS[thing].words} every {every:g} m is too close: every {least:g} m or more (0 = none)")
     return {"thing": thing, "every": every, "side": _one_of("side", ("both", "left", "right"))(v.get("side", "both"))}
 
 
@@ -176,6 +179,7 @@ FIELDS = {   # in the order they are laid
     "kind": Field("kind", ("building",), _one_of("kind of building", WLK.kinds)),
     "style": Field("style", ("building",), _one_of("style", WLK.styles)),
     "storeys": Field("storeys", ("building",), _num("The number of storeys", 1, STOREYS_MOST, whole=True)),
+    "eaves": Field("height up to the roof", ("building",), _num("The height up to the roof", 1.8, 60, " m")),
     "roof": Field("roof", ("building",), _one_of("roof", WLK.ROOF_SHAPES)),
     "pitch": Field("roof pitch", ("building",), _num("A roof's pitch", 1, 60, "°")),
     "walls": Field("walls", ("building",), _look("walls")),
@@ -201,14 +205,15 @@ FIELD_ORDER = tuple(FIELDS)
 _NO = {f: k for k, f in enumerate(FIELD_ORDER)}
 
 
-def clean(kind: str, field_: str, to):
-    """The value as it is kept, or ``EditError``."""
+def clean(kind, field_: str, to):
+    """The value as it is kept, or ``EditError``. ``kind``: of the piece, or several it may be."""
+    kinds = (kind,) if isinstance(kind, str) else tuple(kind)
     f = FIELDS.get(field_) if isinstance(field_, str) else None
     if f is None:
-        raise EditError(f"There is no '{str(field_)[:40]}' to change: {', '.join(FIELDS)}")
-    if kind not in f.kinds:
-        can = [k for k, q in FIELDS.items() if kind in q.kinds and k != "put"]
-        raise EditError(f"A {KIND_WORDS.get(kind, kind)} has no '{f.words}' to change" + (f": it has {', '.join(can)}" if can else
+        raise EditError(f"There is no '{text(field_, 40)}' to change: {', '.join(FIELDS)}")
+    if not set(kinds) & set(f.kinds):
+        can = [k for k, q in FIELDS.items() if kinds[0] in q.kinds and k != "put" and k not in HAND_ONLY]
+        raise EditError(f"A {KIND_WORDS.get(kinds[0], kinds[0])} has no '{f.words}' to change" + (f": it has {', '.join(can)}" if can else
                         " (its way and the heights of the ground come later)"))
     return f.clean(to)
 
@@ -239,7 +244,14 @@ def choices(field_: str, piece: Piece | None = None, rules: Rules | None = None,
 
 
 def value_words(field_: str, to) -> str:
-    """A value as a card says it."""
+    """A value as a card says it; one that is none (an old list, a stranger's) as plain text."""
+    try:
+        return _value_words(field_, to)
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError, OverflowError):
+        return text(to, 80)
+
+
+def _value_words(field_: str, to) -> str:
     if field_ in ("walls", "roof_look"):
         return WLK.words(to)
     if field_ == "kind":
@@ -250,7 +262,7 @@ def value_words(field_: str, to) -> str:
         return plural(int(to), "storey", "storeys")
     if field_ == "pitch":
         return f"{to:g}°"
-    if field_ == "height":
+    if field_ in ("height", "eaves"):
         return f"{to:g} m"
     if field_ == "gone":
         return "taken away" if to else "left standing"
@@ -278,7 +290,8 @@ def value_words(field_: str, to) -> str:
 
 @dataclass
 class Row:
-    """One change: ``field`` of ``piece`` goes ``was`` -> ``to``. ``at`` = where the piece lay (x, y, its size in m²), ``base`` = what
+    """One change: ``field`` of ``piece`` goes ``was`` -> ``to``. ``at`` = where the piece lay (x, y, its size in m² – for a
+    wall also where its middle lay from there and its length), ``base`` = what
     the place showed by itself then and where that came from – to notice later that the map knows better now."""
     no: int
     run: str
@@ -382,7 +395,8 @@ def read_row(d, stranger: bool = False) -> Row:
     m = NAME.fullmatch(piece) if isinstance(piece, str) else None
     if m is None:
         raise EditError(f"'{text(piece, 60)}' is no name of a piece (such as building/w12)")
-    to = clean(m[1], field_, _plain(d["to"]))
+    # (a wood that became a field keeps its name: its kind is looked up when it is laid)
+    to = clean(_AREA if m[1] in _AREA else m[1], field_, _plain(d["to"]))
     if field_ == "put" and ("points" in to) != (m[1] == "fence"):
         raise EditError("What is put does not go with its name")
     wall = d.get("wall", "")
@@ -396,16 +410,18 @@ def read_row(d, stranger: bool = False) -> Row:
         raise EditError("Only the user makes changes of their own hand: a list from outside cannot")
     if (by == "hand") != (source == "hand"):
         raise EditError("A change of the user's own hand says so in both places")
+    if field_ in HAND_ONLY and by != "hand":
+        raise EditError("The height up to the roof is the user's own to set: change the storeys instead")
     run = d.get("run", "run")
-    if not isinstance(run, str) or not _RUN.fullmatch(run):
-        raise EditError("A run's name is letters, digits, - and _")
+    if not isinstance(run, str) or not _RUN.fullmatch(run) or by == "ai" and run == "hand":
+        raise EditError("A run's name is letters, digits, - and _ (at most 40), and not 'hand'")
     no = d.get("no", 0)
     if isinstance(no, bool) or not isinstance(no, int) or not 0 <= no < 2 ** 31:
         raise EditError("A row's number is a whole number")
     if not isinstance(d.get("why", ""), str) or not isinstance(d.get("off", False), bool):
         raise EditError("A row's reason is a text")
     at, base = d.get("at", ()), d.get("base", ())
-    if not isinstance(at, (list, tuple)) or len(at) not in (0, 3) or any(isinstance(q, bool) or not isinstance(q, (int, float)) or not abs(q) < 1e12 for q in at):
+    if not isinstance(at, (list, tuple)) or len(at) not in (0, 3, 6) or any(isinstance(q, bool) or not isinstance(q, (int, float)) or not abs(q) < 1e12 for q in at):
         raise EditError("Where a piece lay is three numbers")
     if not isinstance(base, (list, tuple)) or len(base) not in (0, 2) or base and not isinstance(base[1], str):
         raise EditError("What the place showed is a value and where it came from")
@@ -437,13 +453,22 @@ class Layer:
         """Takes rows in, each with a number of its own; what is put gets its name here (``thing/<run>.<number>``), and rows
         that speak of it follow. Returns the rows as they stand in the layer."""
         rows = list(rows)
+        if run and not _RUN.fullmatch(str(run)):
+            raise EditError("A run's name is letters, digits, - and _ (at most 40)")
         if len(self.rows) + len(rows) > LAYER_MOST:
             raise EditError(f"A place keeps at most {LAYER_MOST:,} changes: take back what is no longer needed first")
         n, names, out = self.next, {}, []
+        taken = {r.piece for r in self.rows if r.field == "put"}
         for r in rows:
             q = Row(n, run or r.run, r.piece, r.field, r.to, r.was, r.why, r.source, r.sure, r.by, r.wall, r.at, r.base, r.off)
             if r.field == "put":
-                q.piece = names[r.piece] = f"{r.piece.partition('/')[0]}/{q.run}.{n}"
+                kind, _s, own = r.piece.partition("/")
+                if not own.startswith(f"{r.run}.") or not own[len(r.run) + 1:].isdigit() or r.piece in taken:
+                    k = n                                  # (a name a card gave it stays: other cards speak of it)
+                    while f"{kind}/{q.run}.{k}" in taken:
+                        k += 1
+                    q.piece = names[r.piece] = f"{kind}/{q.run}.{k}"
+                taken.add(q.piece)
             out.append(q)
             n += 1
         for q in out:
@@ -454,7 +479,15 @@ class Layer:
         return out
 
     def hand(self, book: Book, piece: str, field_: str, to, wall: str = "") -> Row:
-        """The user's own change."""
+        """The user's own change; ``EditError`` when the piece cannot be that at all (a roof steeper than the app makes one)."""
+        p = book.piece(piece)
+        if p is not None and p.kind == "building" and field_ in ("roof", "pitch", "roof_look", "windows", "shop"):
+            v = clean(p.kind, field_, to)
+            now = _follow(p, {**lay(book, self).changed.get(piece, {}), field_: {wall: v} if FIELDS[field_].wall else v})
+            now = {k: q for k, q in now.items() if q is not None}
+            bad = next((q for q in Rules(book)._faults(p, now) if q[0] == field_), None)
+            if bad is not None:
+                raise EditError(bad[2])
         return self.add([make_row(book, None, piece, field_, to, "", "hand", "sure", "hand", wall)], "hand")[0]
 
     def _some(self, run, kind, piece, nos, field_, by=None) -> list:
@@ -490,7 +523,7 @@ class Layer:
         if isinstance(d.get("v"), (int, float)) and d["v"] > FORMAT:
             raise EditError("The changes in this project were made with a newer version of the app")
         out = cls(runs={text(k, 40): v for k, v in d.get("runs", {}).items() if isinstance(v, dict)})
-        seen = set()
+        seen, puts = set(), set()
         for q in d.get("rows", []):
             try:
                 r = read_row(q)
@@ -499,6 +532,11 @@ class Layer:
                 continue
             if r.no in seen or r.no == 0:
                 r.no = max(seen, default=0) + 1
+            if r.field == "put" and r.piece in puts:
+                out.notes.append(f"{r.piece} was put twice: the second is left out")
+                continue
+            if r.field == "put":
+                puts.add(r.piece)
             seen.add(r.no)
             out.rows.append(r)
         return out
@@ -517,13 +555,21 @@ def make_row(book: Book, laid, piece: str, field_: str, to, why: str = "", sourc
         raise EditError(f"There is no {piece} here")
     if FIELDS[field_].wall and wall not in [w[0] for w in p.walls]:
         raise EditError(f"{p.words} ({piece}) has no wall {wall}: {walls_words(p)}")
+    clean(p.kind, field_, to)
     now = laid.values(piece) if laid is not None else p.values
     r.was = _now(now, r)
     r.at = (*p.at, round(p.area, 1))
+    if wall:
+        w = next(q for q in p.walls if q[0] == wall)
+        r.at += _wall_at(p, w)
     own = "style" if field_ == "fence" else field_
     if own in p.values and own not in ("windows", "along"):
         r.base = (p.values[own], p.sources.get(own, "guess"))
     return r
+
+
+def _wall_at(p: Piece, w) -> tuple:
+    return round((w[2][0] + w[3][0]) / 2 - p.at[0], 2), round((w[2][1] + w[3][1]) / 2 - p.at[1], 2), round(math.dist(w[2], w[3]), 2)
 
 
 def _now(values: dict, r: Row):
@@ -603,7 +649,9 @@ class Laid:
 
 def _elsewhere(r: Row, p: Piece) -> str:
     """Why a row no longer fits the piece of its name; "" = it does."""
-    if p.kind in ("building", "tree") and len(r.at) == 3:
+    if p.kind not in FIELDS[r.field].kinds:
+        return f"{p.words} ({p.name}) is a {KIND_WORDS[p.kind]} now: it has no '{FIELDS[r.field].words}'"
+    if p.kind != "thing" and r.at:
         far = math.dist(r.at[:2], p.at)
         if far > max(10.0, 0.6 * max(p.size or (0.0,))):
             return f"{p.words} ({p.name}) stands {far:.0f} m from where it stood when this was changed"
@@ -619,35 +667,40 @@ def _elsewhere(r: Row, p: Piece) -> str:
 
 
 def _wall_now(r: Row, p: Piece) -> str:
-    """The wall a row means, by the way it looks; "" = there is none any more."""
-    names = {w[0]: w for w in p.walls}
-    if r.wall in names:
+    """The wall a row means: the one that looks the same way and lies where it lay; "" = there is none, or it cannot be told."""
+    f = int(r.wall.rstrip("abcdefghijklmnopqrstuvwxyz"))
+    near = [w for w in p.walls if abs((w[1] - f + 180) % 360 - 180) <= 20]
+    if len(r.at) == 6:
+        x, y, L = r.at[3:]
+        got = sorted((math.dist((x, y), (q := _wall_at(p, w))[:2]) + 0.5 * abs(L - q[2]), w[0]) for w in near)
+        if len(got) == 1 and got[0][0] < max(3.0, 0.6 * L) or got and got[0][0] < max(1.5, 0.25 * L) and (len(got) == 1 or got[1][0] - got[0][0] > 0.5):
+            return got[0][1]
+        return ""
+    if r.wall in [w[0] for w in p.walls]:
         return r.wall
-    f = float(re.match(r"[0-9]+", r.wall)[0])
-    near = [(abs((w[1] - f + 180) % 360 - 180), w[0]) for w in p.walls]
-    near = sorted(q for q in near if q[0] <= 20.0)
-    return near[0][1] if near and (len(near) == 1 or near[1][0] - near[0][0] > 5.0 or not r.wall[-1].isalpha()) else ""
+    return near[0][0] if len(near) == 1 else ""
 
 
-def lay(book: Book, layer: Layer, extra=(), only=None) -> Laid:
-    """The layer over the place, nothing written. ``extra`` = rows on trial, after all others; ``only`` = look at the changes of these
-    pieces alone (what is put is always looked at)."""
+def lay(book: Book, layer: Layer, extra=()) -> Laid:
+    """The layer over the place, nothing written. ``extra`` = rows on trial, after all others, with numbers of their own."""
     out = Laid(book)
     rows = [*layer.rows, *extra]
     out.rows = {r.no: r for r in rows}
     states = out.states
     pieces: dict = {}
     keys: dict = {}
-    put: dict = {}
     hands: set = set()
+    put: dict = {}
+    for r in rows:
+        if r.field == "put" and not r.off:
+            put.setdefault(r.piece, r)
     for r in rows:
         if r.off:
             states[r.no] = State("off", "taken back")
             continue
         if r.field == "put":
-            put[r.piece] = r
-            continue
-        if only is not None and r.piece not in only and r.piece.partition("/")[0] not in ("thing", "fence", *_AREA):
+            if put[r.piece] is not r:
+                states[r.no] = State("aside", f"{r.piece} is put already")
             continue
         key = r.key
         if r.piece not in pieces:
@@ -658,14 +711,17 @@ def lay(book: Book, layer: Layer, extra=(), only=None) -> Laid:
             if not no and r.wall:
                 wall = _wall_now(r, p)
                 key = (r.piece, r.field, wall)
-                no = "" if wall else f"{p.words} ({p.name}) has no wall that looks {compass(float(re.match('[0-9]+', r.wall)[0]))} any more"
+                no = "" if wall else (f"the wall of {p.words} ({p.name}) that looked {compass(int(r.wall.rstrip('abcdefghijklmnopqrstuvwxyz')))} "
+                                      f"is no longer there, or cannot be told from another")
             if no:
                 states[r.no] = State("aside", no)
                 continue
-        elif r.piece not in put and not any(q.piece == r.piece and q.field == "put" and not q.off for q in extra):
+        elif r.piece not in put:
             old = book.gone.get(r.piece)
-            states[r.no] = State("aside", f"{old.words if old is not None else r.piece} ({r.piece}) is no longer there" if old is not None
-                                 else f"there is no {r.piece} here")
+            states[r.no] = State("aside", f"{old.words} ({r.piece}) is no longer there" if old is not None else f"there is no {r.piece} here")
+            continue
+        elif r.by != "hand" and put[r.piece].by == "hand":
+            states[r.no] = State("covered", "you put it there yourself: it stays as you made it")
             continue
         keys.setdefault(key, []).append(r)
         if r.by == "hand":
@@ -696,6 +752,17 @@ def lay(book: Book, layer: Layer, extra=(), only=None) -> Laid:
                 del win[key]
         if key in win and win[key].to:
             out.gone.add(key[0])
+    # ---- the height up to the roof is only ever the user's: an AI's storeys give way to it, the user's own later ones replace it
+    for key in [k for k in win if k[1] == "eaves"]:
+        other = (key[0], "storeys", "")
+        while other in win and win[other].by == "ai":
+            no = win[other].no
+            lose(other, "")
+            states[no] = State("covered", "you set the height of this building yourself: it stays")
+        if other in win and win[other].no > win[key].no:
+            no = win[key].no
+            lose(key, "")
+            states[no] = State("covered", "you changed the storeys after it")
     changed = out.changed
     by_piece: dict = {}
     for key in win:
@@ -706,6 +773,7 @@ def lay(book: Book, layer: Layer, extra=(), only=None) -> Laid:
         p = pieces.get(name)
         if p is None:
             continue
+        own: set = set()                                   # what the user, or the place itself, made against a rule: as it is
         while True:
             v: dict = {}
             for key in sorted((k for k in mine if k in win), key=lambda k: win[k].order):
@@ -719,14 +787,14 @@ def lay(book: Book, layer: Layer, extra=(), only=None) -> Laid:
             if p.kind != "building" or name in out.gone:
                 break
             now = _follow(p, v)
-            bad = rules.building_fault(p, now)
+            bad = rules.building_fault(p, now, own)
             if bad is None:
                 v = _differs(p, now, v)
                 break
             key = _guilty(win, name, p, bad, v)
-            if key is None:                                # the user's own, or the place itself: as it is
-                v = _differs(p, now, v)
-                break
+            if key is None:
+                own.add(bad[:2])
+                continue
             lose(key, bad[2])
         changed[name] = v
     for name, n in areas:
@@ -736,8 +804,15 @@ def lay(book: Book, layer: Layer, extra=(), only=None) -> Laid:
         for p in book.in_box(*a.bounds(), ("building",)):
             if p.name not in out.gone and "number" not in changed.get(p.name, {}) and _covers(a, p.at):
                 changed.setdefault(p.name, {})["number"] = zlib.crc32(f"{n} {p.name}".encode()) % 1_000_000
-    # ---- what is put, the user's first; then things along the streets
-    for r in sorted(put.values(), key=lambda r: (r.by != "hand", "points" not in r.to, r.no)):
+    # ---- what is put and what stands along the streets, the user's first
+    along = [win[k] for k in win if k[1] == "along" and win[k].to["every"] and pieces.get(k[0]) is not None]
+    left = ALONG_MOST
+    for r in sorted([*put.values(), *along], key=lambda r: (r.by != "hand", r.field == "along", r.field == "put" and "points" not in r.to, r.no)):
+        if r.field == "along":
+            n, skipped, left = _set_along(out, rules, pieces[r.piece], r, left)
+            states[r.no] = State("laid", plural(n, "place") + (f", {skipped} left out at doors, crossings and other things" if skipped else "")
+                                 + ("" if left > 0 else f"; the rest is left out: at most {ALONG_MOST:,} places along all streets are looked at"))
+            continue
         n = r.piece
         here = {k[1]: win[k] for k in by_piece.get(n, ()) if k in win}
         if n in out.gone:
@@ -779,13 +854,6 @@ def lay(book: Book, layer: Layer, extra=(), only=None) -> Laid:
             out.things.append(q)
         out._put[n] = q
         states[r.no] = State("laid")
-    left = ALONG_MOST
-    for key in sorted((k for k in win if k[1] == "along"), key=lambda k: win[k].no):
-        r = win[key]
-        if r.to["every"] and pieces.get(r.piece) is not None:
-            n, skipped = _set_along(out, rules, pieces[r.piece], r, left)
-            left -= n
-            states[r.no] = State("laid", f"{plural(n, 'place')}" + (f", {skipped} left out at doors, crossings and other things" if skipped else ""))
     # ---- what became of every row
     for key, q in keys.items():
         name = key[0]
@@ -828,7 +896,7 @@ def _follow(p: Piece, v: dict) -> dict:
             now["pitch"] = min(max({"mono": 8.0, "barrel": 25.0}.get(now["roof"], 38.0 if min(p.size) <= 16.0 else 15.0), lo), hi)
         if "roof_look" not in v and p.values.get("roof") == "flat" and now["pitch"] >= 20.0:
             now["roof_look"] = "tiles_pan red"
-    if "storeys" in v:
+    if "storeys" in v and "eaves" not in v:
         now["eaves"] = round(v["storeys"] * float(p.refs.get("floor", 2.9)) + 0.3, 2)
         if p.values.get("storeys") == v["storeys"]:
             now["eaves"] = p.values.get("eaves", now["eaves"])
@@ -854,8 +922,8 @@ def _guilty(win: dict, name: str, p: Piece, bad: tuple, v: dict):
     return None
 
 
-def _set_along(out: Laid, rules: Rules, p: Piece, r: Row, most: int) -> tuple:
-    """Things every so many metres along a street, beside it; where a rule says no, one is left out."""
+def _set_along(out: Laid, rules: Rules, p: Piece, r: Row, left: int) -> tuple:
+    """Things every so many metres along a street, beside it; where a rule says no, one is left out. ``left`` = places it may still try."""
     t = THINGS[r.to["thing"]]
     q = p.shape[0]
     d = np.hypot(*np.diff(q, axis=0).T)
@@ -863,7 +931,7 @@ def _set_along(out: Laid, rules: Rules, p: Piece, r: Row, most: int) -> tuple:
     walk = p.refs.get("outer", p.refs["wide"]) - p.refs["wide"] > 1.0
     off = 0.5 * p.refs["wide"] + 0.35 + t.d / 2 if walk and min(t.w, t.d) <= SMALL else 0.5 * p.refs.get("outer", p.refs["wide"]) + 0.3 + t.d / 2
     n = skipped = 0
-    every = max(r.to["every"], 1.0)
+    every = max(r.to["every"], ALONG_LEAST)
     at = every / 2
     while at < s[-1]:
         i = min(int(np.searchsorted(s, at, side="right")) - 1, len(d) - 1)
@@ -872,8 +940,9 @@ def _set_along(out: Laid, rules: Rules, p: Piece, r: Row, most: int) -> tuple:
         for side in (1, -1):
             if r.to["side"] == ("right" if side > 0 else "left"):
                 continue
-            if n >= most:
-                return n, skipped + 1
+            if left <= 0:
+                return n, skipped, 0
+            left -= 1
             a, b = round(float(x - side * dy * off), 2), round(float(y + side * dx * off), 2)
             turn = round(math.degrees(math.atan2(dy, dx)) + (0.0 if side > 0 else 180.0), 1)
             if rules.why_not_thing(r.to["thing"], a, b, turn):
@@ -884,7 +953,7 @@ def _set_along(out: Laid, rules: Rules, p: Piece, r: Row, most: int) -> tuple:
             out.things.append(Put(name, r.to["thing"], a, b, turn, r.no))
             n += 1
         at += every
-    return n, skipped
+    return n, skipped, left
 
 
 # ------------------------------------------------------------------------------------------------- the user's own changes
@@ -906,6 +975,23 @@ def hand_changes(before: Book, now: Book) -> list:
                     out.append(make_row(before, None, name, g, v, "", "hand", "sure", "hand"))
                 except EditError:
                     continue                               # (what the tab can do and this list has no word for stays the tab's)
+    return out
+
+
+def hand_notes(before: Book, now: Book) -> list:
+    """[(piece, sentence)] of what the user changed in the tabs that has no row here: windows and doors, the outline, a new house. Whoever
+    makes the place again must ask first, or keep those houses as they are."""
+    out = []
+    for n, q in now.pieces.items():
+        if q.kind != "building":
+            continue
+        p = before.pieces.get(n)
+        if p is None:
+            out.append((n, f"{q.words} ({n}) is new"))
+        elif p.refs.get("open") != q.refs.get("open"):
+            out.append((n, f"{q.words} ({n}) has other windows or doors"))
+        elif math.dist(p.at, q.at) > 0.05 or abs(p.area - q.area) > 0.3 or len(p.walls) != len(q.walls):
+            out.append((n, f"{q.words} ({n}) has another outline"))
     return out
 
 
@@ -959,7 +1045,7 @@ def read_file(source, book: Book) -> FileRead:
         try:
             with open(source, "rb") as f:
                 raw = f.read(FILE_MOST + 1)
-        except OSError as e:
+        except (OSError, ValueError, TypeError) as e:
             raise WorldFileError("The list cannot be opened") from e
     if len(raw) > FILE_MOST:
         raise WorldFileError(f"This list is bigger than {FILE_MOST // 1_000_000} MB: no list of changes is")
@@ -1003,12 +1089,20 @@ def read_file(source, book: Book) -> FileRead:
             if p_ is None:
                 out.aside.append((f"row {k + 1}", f"there is no {r.piece} here"))
                 continue
-            if FIELDS[r.field].wall and not _wall_now(r, p_):
+            wall = _wall_now(r, p_) if r.wall else ""
+            if r.wall and not wall:
                 out.aside.append((f"row {k + 1}", f"{p_.words} ({r.piece}) has no wall {r.wall}: {walls_words(p_)}"))
                 continue
-            if not r.at or not r.base:                     # an AI's list need not say what was there: the place does
-                q_ = make_row(book, None, r.piece, r.field, r.to, wall=_wall_now(r, p_) if r.wall else "")
-                r.at, r.base, r.was = r.at or q_.at, r.base or q_.base, r.was if r.was is not None else q_.was
+            try:                                           # what stands there now the place says, not the list
+                q_ = make_row(book, None, r.piece, r.field, r.to, wall=wall)
+            except EditError as e:
+                out.aside.append((f"row {k + 1}", str(e)))
+                continue
+            r.at, r.base, r.was = r.at or q_.at, r.base or q_.base, q_.was
+        else:
+            r.was = None
+        if r.field == "put":
+            r.was = None
         out.rows.append(r)
     return out
 

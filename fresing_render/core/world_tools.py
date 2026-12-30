@@ -86,7 +86,7 @@ TOOLS = (
        "one faces the street), its neighbours, the changes made to it.", {"piece": _PIECE}, ["piece"]),
     _t("world_choices", READ,
        "Which styles, kinds, roofs, looks, plants, things … there are for a field, and which fit a piece. Use only these.",
-       {"field": {"type": "string", "enum": list(WE.FIELDS)}, "piece": _PIECE}, ["field"]),
+       {"field": {"type": "string", "enum": [f for f in WE.FIELDS if f not in WE.HAND_ONLY]}, "piece": _PIECE}, ["field"]),
     _t("world_look", READ,
        "A picture of the place as it stands now, from a point (x, y, height over the ground) towards a compass direction.",
        {"x": _N, "y": _N, "height": _N, "direction": _N, "angle": _N, "width": {"type": "integer", "description": "pixels, 256 … 1600"}},
@@ -167,15 +167,25 @@ def accept(layer: WE.Layer, proposals, run: str = "", about: dict | None = None)
     """The user said yes to a card: its rows go into the layer (or are taken back). ``proposals`` = the card's records, or those of them
     that were picked. Returns the numbers of the rows."""
     rows, back = [], []
+    if not isinstance(proposals, (list, tuple)):
+        raise WE.EditError("This card holds no changes to a place")
     for p in proposals:
         v = p.get("value") if isinstance(p, dict) else None
-        if not isinstance(v, dict) or v.get("make") not in ("world_edits", "world_take_back"):
-            raise WE.EditError("This card holds no changes to a place")
-        if v["make"] == "world_take_back":
-            back += [int(n) for n in v["numbers"]]
-        else:
+        make = v.get("make") if isinstance(v, dict) else None
+        if make == "world_take_back" and isinstance(v.get("numbers"), list) and all(type(n) is int for n in v["numbers"]):
+            back += v["numbers"]
+        elif make == "world_edits" and isinstance(v.get("rows"), list):
             rows += [WE.read_row(r, stranger=True) for r in v["rows"]]
-    out = [r.no for r in layer.add(rows, run, about)] if rows else []
+        else:
+            raise WE.EditError("This card holds no changes to a place")
+    # a card taken twice (two clicks, a repeated message) is one card
+    same = lambda r: (run or r.run, r.piece, r.field, r.wall, repr(r.to), r.why)                # noqa: E731
+    last = {r.key: r for r in layer.rows if not r.off} if rows else {}
+    have = {(r.run, r.piece, r.field, r.wall, repr(r.to), r.why): r.no for r in last.values()}
+    out = [have[same(r)] for r in rows if same(r) in have]
+    rows = [r for r in rows if same(r) not in have]
+    if rows:
+        out += [r.no for r in layer.add(rows, run, about)]
     if back:
         out += [r.no for r in layer.take_back(nos=back, by="ai")]
     return out
@@ -198,6 +208,7 @@ class WorldSession(Session):
         self._same: dict = {}
         self._flips: dict = {}
         self._looked = True
+        self._puts = 0                                     # things put so far, also on cards that were skipped
 
     # ---------------------------------------------------------------- the door
     def _call(self, name, args) -> dict:
@@ -213,25 +224,29 @@ class WorldSession(Session):
         self.used["calls"] += 1
         if self.used["calls"] > self.limits.calls:
             raise Refused(f"This run has asked {plural(self.limits.calls, 'question')}, its limit: stop here and tell the user what is left.")
-        err = check_args(tool.schema, args)
+        try:
+            err = check_args(tool.schema, args)
+        except OverflowError:
+            err = "a number is far too big"
         if err:
             raise Refused(f"{name}: {err}.")
-        key = name + json.dumps(args, sort_keys=True)
+        key = name + json.dumps(args, sort_keys=True, default=str)
         if tool.kind == CHANGE or name in ("world_near", "world_piece", "world_choices"):
             self._same[key] = self._same.get(key, 0) + 1
             if self._same[key] > SAME_CALLS:
                 raise Refused(f"{name} was called {SAME_CALLS} times with exactly this already: the answer stays the same. Do something else, or stop.")
-        if name in ("world_look", "world_check"):
-            self._looked = True
-        elif tool.kind == CHANGE and name != "world_take_back" and self._looked:
+        if tool.kind == CHANGE and name != "world_take_back" and self._looked:
             if self.used["rounds"] >= self.limits.rounds:
                 raise Refused(f"This run has looked and changed {plural(self.limits.rounds, 'time')}, its limit: stop here and tell the user what is left.")
             self._looked = False
             self.used["rounds"] += 1                       # looking again (a picture, the check) after changes starts a new round
         try:
-            return getattr(self, "t_" + name)(**args)
+            out = getattr(self, "t_" + name)(**args)
         except WE.EditError as e:
             raise Refused(f"{name}: {e}.") from None
+        if name in ("world_look", "world_check"):
+            self._looked = True
+        return out
 
     # ---------------------------------------------------------------- what stands now
     def _waiting(self) -> list:
@@ -243,13 +258,25 @@ class WorldSession(Session):
         self.rows_waiting = keep
         return [r for _c, r in keep]
 
-    def _laid(self, extra=(), only=None) -> WE.Laid:
-        return WE.lay(self.book, self.layer, [*self._waiting(), *extra], only)
+    def _laid(self, extra=()) -> WE.Laid:
+        """The layer with the cards still open and ``extra`` over it. Rows not accepted yet get their numbers here, after the layer's."""
+        more = [*self._waiting(), *extra]
+        for k, r in enumerate(more, self.layer.next):
+            r.no = k
+        return WE.lay(self.book, self.layer, more)
+
+    def _put_name(self, kind: str) -> str:
+        """A name for something new that no other card or row has: it keeps it when the card is accepted, in whatever order."""
+        start = f"{kind}/{self._run}."
+        used = [int(r.piece[len(start):]) for r in (*self.layer.rows, *(r for _c, r in self.rows_waiting))
+                if r.field == "put" and r.piece.startswith(start) and r.piece[len(start):].isdigit()]
+        self._puts = max([self._puts, *used]) + 1
+        return f"{start}{self._puts}"
 
     def _piece(self, laid, name: str, kinds=None) -> WE.Piece:
         p = laid.piece(name) if isinstance(name, str) and len(name) < 100 else None
         if p is None:
-            old = self.book.gone.get(name)
+            old = self.book.gone.get(name) if isinstance(name, str) else None
             raise Refused(f"There is no piece '{WE.text(name, 60)}'" + (": it is no longer in the map" if old else "") +
                           ": use the names world_near, world_along or world_in_view give – never guess one.")
         if kinds and p.kind not in kinds:
@@ -402,7 +429,7 @@ class WorldSession(Session):
         why = WE.text(why)
         if not why:
             raise Refused("Say in 'why' what you saw, or why it is usual here.")
-        rows, no, same = [], laid.next_no, 0
+        rows, same = [], 0
         for piece, f, to, wall in wants:
             if f == "put":
                 r = WE.make_row(self.book, laid, piece, f, to, why, source, sure, run=self._run)
@@ -411,21 +438,20 @@ class WorldSession(Session):
                 if r.was == r.to or f == "gone" and piece in laid.gone:
                     same += 1
                     continue
-            r.no = no
-            no += 1
             rows.append(r)
         if not rows:
             raise Refused("That is how it is already: nothing to change.")
         if len(rows) > WE.CALL_MOST:
             raise Refused(f"These are {len(rows):,} changes: at most {WE.CALL_MOST} in one call. Take a smaller part (one street, a radius).")
-        if self.used["changes"] + len(rows) > self.limits.changes:
+        many = sum(self._cost(laid, r) for r in rows)
+        if self.used["changes"] + many > self.limits.changes:
             raise Refused(f"This run may still make {plural(max(self.limits.changes - self.used['changes'], 0), 'change')} of {self.limits.changes}, and these are "
-                          f"{len(rows)}: take the most important ones, or stop and tell the user.")
+                          f"{many}{' (every house of an area counts)' if many > len(rows) else ''}: take the most important ones, or stop and tell the user.")
         for r in rows:
             k = (r.piece, r.field, r.wall)
             if self._flips.get(k, 0) >= FLIPS and r.field != "put":
                 raise Refused(f"The {WE.FIELDS[r.field].words} of {r.piece} was changed {FLIPS} times in this run already: leave it as it is.")
-        trial = self._laid(rows, {r.piece for r in rows})
+        trial = self._laid(rows)
         good, bad, hand = [], [], []
         for r in rows:
             s = trial.states[r.no]
@@ -443,7 +469,7 @@ class WorldSession(Session):
             self._flips[k] = self._flips.get(k, 0) + 1
         props = [proposal(WE.title(r, trial.piece(r.piece)), r.piece, r.field, {"make": "world_edits", "rows": [r.to_data()]},
                           f"{WE.source_words(r)}: {r.why}") for r in good]
-        self.used["changes"] += len(good)
+        self.used["changes"] += sum(self._cost(laid, r) for r in good)
         notes = [f"left out: {w}" for _r, w in bad[:6]] + ([f"… and {len(bad) - 6} more"] if len(bad) > 6 else [])
         if hand:
             notes.append(f"left out: {plural(len(hand), 'change')} to what the user set by hand")
@@ -455,14 +481,19 @@ class WorldSession(Session):
         out["left_in_this_run"] = self.limits.changes - self.used["changes"]
         return out
 
+    def _cost(self, laid, r) -> int:
+        """How many changes a row is: an area made again changes its houses too."""
+        p = self.book.pieces.get(r.piece)
+        if r.field != "number" or p is None or p.kind == "building":
+            return 1
+        return 1 + sum(WE._covers(p, q.at) for q in self.book.in_box(*p.bounds(), ("building",)))
+
     @property
     def _run(self) -> str:
-        return self.run.id if WE._RUN.fullmatch(self.run.id) else "run"
+        return self.run.id if WE._RUN.fullmatch(self.run.id) and self.run.id != "hand" else "run"
 
     def _now(self) -> WE.Laid:
-        laid = self._laid()
-        laid.next_no = max((r.no for r in laid.rows.values()), default=0) + 1
-        return laid
+        return self._laid()
 
     @staticmethod
     def _fields(v: dict) -> dict:
@@ -539,7 +570,7 @@ class WorldSession(Session):
 
     def t_world_put(self, what, x, y, why, source, sure, turn=0.0) -> dict:
         laid = self._now()
-        return self._offer(laid, [(f"thing/{self._run}.{laid.next_no}", "put", {"what": what, "x": x, "y": y, "turn": turn % 360}, "")],
+        return self._offer(laid, [(self._put_name("thing"), "put", {"what": what, "x": x, "y": y, "turn": turn % 360}, "")],
                            (why, source, sure), lambda r: self._free(laid, r.to["what"], x, y, turn))
 
     @staticmethod
@@ -570,7 +601,7 @@ class WorldSession(Session):
         if style is None:
             raise Refused(f"A new fence needs a style: {', '.join(WE.FENCE_STYLES)}.")
         to = {"style": style, "points": points, "gates": gates or [], **({"height": height} if height is not None else {})}
-        return self._offer(laid, [(f"fence/{self._run}.{laid.next_no}", "put", to, "")], (why, source, sure))
+        return self._offer(laid, [(self._put_name("fence"), "put", to, "")], (why, source, sure))
 
     def t_world_take_away(self, pieces, why, source, sure) -> dict:
         laid = self._now()

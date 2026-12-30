@@ -144,7 +144,7 @@ def test_taken_away_covers_the_rest_but_never_what_the_user_made(book):
 def test_things_and_fences_stand_only_where_they_may(book):
     p = H.houses(book)[0]
     rules = WE.Rules(book)
-    door, edge = rules.ways[0][p.name]
+    door, edge = rules.ways[0][p.name][0]
     mid = (np_ := (door + edge) / 2).tolist()
     on_road = (edge + (edge - door) / math.dist(edge, door) * 2.5).tolist()
     free = rules.free_near("PALLET", *p.at)

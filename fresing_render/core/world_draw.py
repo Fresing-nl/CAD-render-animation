@@ -19,11 +19,10 @@ from . import real_shapes as P
 from . import real_tables as TB
 from . import world_looks as WLK
 from .world_names import SLOT_KINDS, WET_CELL, Piece
-from .world_rules import front_door
+from .world_rules import EDGE, bay_at, wall_rows
 
 LAYERS = {"broadleaf": ("woods", 1, "Trees"), "conifer": ("conifers", 2, "Conifers"), "bush": ("scrub", 3, "Bushes")}
 FENCED = {"mesh": "mesh", "palisade": "palisade", "iron": "palisade"}          # what ``area_pieces.Fence`` can draw
-EDGE = 0.35                # m of wall kept free at its ends
 
 
 @dataclass
@@ -114,7 +113,9 @@ def _buildings(laid, place, out: Written, rects: list) -> None:
         if "eaves" in v:
             for r in mine:
                 r.eaves = float(min(max(v["eaves"], W.EAVES_RANGE[0]), W.EAVES_RANGE[1]))
-            out.did("storeys")
+            for f in ("storeys", "eaves"):
+                if f in v and (f == "storeys" or "storeys" not in v):
+                    out.did(f)
         if "roof" in v:
             shape, same = WLK.ROOF_AS[v["roof"]]
             for r in built:
@@ -122,7 +123,8 @@ def _buildings(laid, place, out: Written, rects: list) -> None:
             out.did("roof", same)
         if v.get("pitch") is not None:
             for r in built:
-                r.pitch = float(v["pitch"])
+                lo, hi = W.PITCH_RANGE.get(r.roof, (0.0, 60.0))
+                r.pitch = float(min(max(v["pitch"], lo), hi))
             out.did("pitch")
         number = v.get("number")
         looks = {k: v[k] for k in ("walls", "roof_look") if k in v}
@@ -144,11 +146,9 @@ def _buildings(laid, place, out: Written, rects: list) -> None:
                 r.roof_material = m
             if "roof_look" in v:
                 out.did("roof_look", same)
-        rows = dict(v.get("windows") or {})
-        for wall, on in (v.get("shop") or {}).items():
-            if on:
-                rows[wall] = _shop(p, wall, rows.get(wall))
+        for _w, on in (v.get("shop") or {}).items():
             out.did("shop", bool(on))
+        rows = wall_rows(p, v)
         if rows:
             _windows(ws, walls, mine, p, now, rows, free)
             doors = True
@@ -183,13 +183,6 @@ def _another(p: Piece, now: dict, number: int) -> dict:
     if p.area < 45.0 or p.refs.get("round") or p.area >= 1200.0:
         return {}
     return {"walls": WLK.from_workshop("walls", F.FLATS[pick % len(F.FLATS)])}
-
-
-def _shop(p: Piece, wall: str, rows) -> list:
-    w = next(q for q in p.walls if q[0] == wall)
-    n = max(int(math.dist(w[2], w[3]) / 2.8), 1)
-    ground = "S" if n == 1 else "S" * (n // 2) + "D" + "S" * (n - n // 2 - 1)
-    return [ground, *(rows[1:] if rows else ())]
 
 
 def _opening(c: str, bay: float, h: float) -> tuple | None:
@@ -238,7 +231,7 @@ def _windows(ws, walls: dict, rooms: list, p: Piece, now: dict, rows: dict, free
                 if o is None:
                     continue
                 kind, w_, high, sill = o
-                u = EDGE + (k + 0.5) * bay
+                u = bay_at(k, len(row), L)
                 z = s * h + sill
                 high = min(high, eaves - 0.25 - z)
                 if high < 0.4 or w_ < 0.4:
@@ -454,4 +447,4 @@ def _fences(laid, place, out: Written, rects: list) -> None:
             out.did("put", False)
 
 
-__all__ = ["Written", "write", "front_door"]
+__all__ = ["Written", "write"]
