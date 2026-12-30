@@ -119,7 +119,7 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   soil          the trencher's trench rendered (render_soil.jpg, task 0861b; as "render"); soil_look = its look in clay (0861c).
   slot          the deep, narrow slot of the plain box on two tracks, its cable going in (render_deep_slot.jpg, task 0920; as "render").
   wading_panel  4 Motion > Drive along a path on the machine that goes into the sea, the fold In the sea open (panel_wading; as
-      "panels", on test_wading.step, task 0874).
+      "panels", on test_sea_box.step, task 0874).
   ground_cut_panel  the panel 4 Motion > Look into the ground (panel_ground_cut; as "panels", on the invented cable
                 trencher, task 0869b).
   ground_cut    the ground cut open beside it, rendered (render_ground_cut.jpg, task 0869b; as "render").
@@ -306,7 +306,7 @@ def grab_screen():
 
 
 # task 0730: pictures cut from another one (name -> [(new name, top in px, height)]); look at the result after a layout change
-DERIVED = {"panel_5_scene": [("brochure_picture", 190, 265), ("light_panel", 725, 310)],
+DERIVED = {"panel_5_scene": [("brochure_picture", 190, 265), ("light_panel", 575, 345)],
            "panel_5_ship": [("panel_5_ship", 1034, 1042)]}           # (task 0837b: the ship's row and fold only)
 
 
@@ -1597,7 +1597,7 @@ elif MODE in ("cable_lift_panel", "moving_water_panel", "vehicle_presets_panel",
                 "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE, "trailer_panel": CRANE, "parts_panel": CRANE,
                 "vehicle_panel": os.path.join(DATA, "test_truck.step"), "transporter_panel": CRANE,
                 "vehicle_presets_panel": os.path.join(DATA, "test_truck.step"),
-                "wading_panel": os.path.join(DATA, "test_wading.step"),
+                "wading_panel": os.path.join(DATA, "test_sea_box.step"),
                 "ground_cut_panel": os.path.join(DATA, "test_ground_cut.step"),
                 "float_panel": os.path.join(DATA, "test_float.step"),
                 "vessel_work_panel": os.path.join(DATA, "test_thrusters.step")}[MODE]

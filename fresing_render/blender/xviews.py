@@ -18,7 +18,7 @@
   selection is off in the main window's 3D views (put back when it closes, and round a save).
 
 A piece's place: ``T(offset x shown) @ rest`` in its CAD parent's frame (``core/xviews.local_at``). A part a joint
-carries sits under the joint's empties: its offset is turned into the frame of its Blender parent (``_conj``).
+carries sits under the joint's empties: where it goes, and why the joint does not move it, is ``xview_places`` (1000a).
 """
 
 from __future__ import annotations
@@ -52,6 +52,8 @@ _S: dict = {
     "draw": None,            # draw handler
     "batch": {"key": None, "batch": None, "axis": None},
     "saved": None,           # round a save: what was shown
+    "lost": {},              # {uid: (name, touched, put)} – what an undo took out of the view (a redo brings it back)
+    "held": set(),           # names of the joints' holders a view held away in this project (HOME says which still are)
     "windows": {},           # {uid: (start, end)} – each piece's part of the slider (task 0480i: Realistic)
     "spins": {},             # {uid: Spin} – the fasteners that turn out along their thread (task 0480j)
 }
@@ -235,12 +237,15 @@ class Model:
         self.pieces: set = set()               # the model's parts and sub-assemblies not left out (node's walk)
         self.branches: dict = {}               # (uid, depth-free) -> a branch's walk and CAD places (``_branch``)
         self.scene = scene
+        self._carried: list = []               # the model's parts a joint, cylinder or mechanism carries (task 1000a)
         self._rec: list = []                   # (name, uid, left out, merged) of each – what ``sig`` hashes
         for i, ob in enumerate(scene.objects):
             if ob.get(build.PROP_KIND) in build.MODEL_KINDS:
                 name, uid, out = ob.name, ob.get(build.PROP_UID), bool(ob.get(build.PROP_EXCLUDED))
                 self.by_uid.setdefault(uid or name, ob)
                 self.row[name] = i
+                if build.PROP_CAD_PARENT in ob:
+                    self._carried.append(ob)
                 if not out:
                     self.pieces.add(ob)
                 self._rec.append((name, uid, out, int(ob.get("fr_merged", 0) or 0)))
@@ -277,6 +282,10 @@ class Model:
             self._sig = hash((tuple(self._rec),
                               tuple((p, tuple(c.name for c in cs)) for p, cs in self.tree.kids.items() if p in row)))
         return self._sig
+
+    def carried(self) -> list:
+        """The model's parts that hang on a joint's, cylinder's or mechanism's empties (``xview_places``)."""
+        return [ob for ob in self._carried if isinstance(ob.get(build.PROP_CAD_PARENT), bpy.types.Object)]
 
     def ok(self, scene) -> bool:
         return self.tree is logic.cached_tree(scene)
@@ -358,21 +367,33 @@ def rest_local(ob) -> Matrix:
     return c @ m if c is not None else m
 
 
-def basis_at(ob, offset, shown: float) -> Matrix:
-    """The ``matrix_basis`` that puts ``ob`` at ``offset`` (its CAD parent's frame) x ``shown``."""
-    v = Vector(offset) * shown
-    c = _conj(ob)
-    if c is not None:
-        v = c.to_3x3().inverted_safe() @ v
-    pi = ob.matrix_parent_inverse
-    return pi.inverted_safe() @ Matrix.Translation(v) @ pi @ _rest_basis(ob)
+def _kind(view=None) -> str:
+    """The kind of ``view`` (default: the view shown, else the active one)."""
+    if view is None:
+        scene = bpy.context.scene
+        view = view_named(scene, _S.get("view")) if _S["touched"] else None
+        view = view or active_view(scene)
+    return view.kind if view is not None else ""
+
+
+def turn_of(ob, view=None) -> Matrix:
+    """Task 1000a: the 3 x 3 matrix that turns an offset of ``ob`` (its CAD parent's frame) into the world as the piece
+    goes now (``xview_places.turn_of``)."""
+    from . import xview_places
+    return xview_places.turn_of(_kind(view), ob)
+
+
+def _own_frame(ob, view=None) -> Matrix:
+    """The turn of ``ob`` itself in the frame its offsets are in: as it stands under its CAD parent, in a Realistic view
+    as the CAD file has it (``xview_places.turn_of``)."""
+    return (cad_local(ob) if _kind(view) == "REALISTIC" else rest_local(ob)).to_3x3()
 
 
 def world_at(ob, offset, shown: float) -> Matrix:
     """Where ``ob`` is (world) at ``offset`` x ``shown`` – what the drag's overlay draws, before Blender moves it."""
     lp = build.logical_parent(ob)
     base = logic.world(lp) if lp is not None else Matrix.Identity(4)
-    return base @ Matrix.Translation(Vector(offset) * shown) @ rest_local(ob)
+    return Matrix.Translation(turn_of(ob) @ (Vector(offset) * shown)) @ base @ rest_local(ob)
 
 
 # ---------------------------------------------------------------------------
@@ -438,7 +459,7 @@ def spin_for(ob, off, view=None):
     a = axis_of(ob)
     if a is None:
         return None
-    d_par = np.array(rest_local(ob).to_3x3() @ Vector(a[1].tolist()))
+    d_par = np.array(_own_frame(ob, view) @ Vector(a[1].tolist()))
     sign = unscrew.along(np.asarray(off, float), d_par)
     if not sign:
         return None
@@ -459,7 +480,7 @@ def spins_of(plan: dict, view, by_uid) -> dict:
         if ob is None:
             continue
         try:
-            sp = spin_for(ob, off)
+            sp = spin_for(ob, off, view)
         except ReferenceError:
             continue
         if sp is not None:
@@ -487,16 +508,76 @@ def unscrew_words(scene, view) -> str:
     return unscrew.words(len(sp), sum(1 for v in sp.values() if v[2].capped), sum(1 for v in sp.values() if v[2].nut))
 
 
-def placed(ob, offset, share: float, sp=None) -> Matrix:
-    """``basis_at`` and, for a fastener that unscrews, its turn about its own axis (task 0480j)."""
-    m = basis_at(ob, offset, share)
-    return m @ spun(sp, share) if sp is not None else m
+def _items(scene, p: dict, view, only: str | None = None) -> list:
+    """The ``xview_places.Item``s of the kept plan ``p`` (what moves, and the joints' holders that must not)."""
+    from . import xview_places
+    return xview_places.items(model(scene), view.kind if view is not None else "", p, _S["spins"], _natural, only)
 
 
-def _at(ob, uid: str, off, shown: float) -> Matrix:
-    """The active plan's piece ``uid`` at the slider's ``shown``: its window's share, its turn."""
-    s = X.share_at(_S["windows"].get(uid), shown)
-    return placed(ob, off, s, _S["spins"].get(uid))
+def _natural(ob) -> Matrix:
+    """``ob``'s matrix_basis without the view: what it had before the view moved it, else what it has."""
+    uid = uid_of(ob)
+    if uid in _S["touched"] and _ours(ob, uid):
+        return _S["touched"][uid].copy()
+    m = ob.matrix_basis.copy()
+    was = _held(ob)
+    if was is not None:
+        m.translation = was
+    return m
+
+
+def own_basis(ob) -> Matrix:
+    """``ob``'s ``matrix_basis`` without the exploded view that may show now – for whoever keeps or compares where a part or
+    a joint's axis stands (task 1000a: a try kept the axis where the view had put it and "restored" it there at a save)."""
+    return _natural(ob)
+
+
+HOME = "fr_xv_home"          # task 1000a: on a joint's holder while a view shows: (its own location, the one the view gave it)
+
+
+def _held(ob):
+    """The own location of a joint's holder a view still holds away (None: no view does). Kept on the object, so Ctrl+Z
+    and redo bring it back together with the place itself (a redo left the holders off: 1.4 m on a luffing arm)."""
+    v = ob.get(HOME)
+    if v is None or len(v) != 6 or any(abs(ob.location[i] - v[3 + i]) > 1e-6 * (1.0 + abs(v[3 + i])) for i in range(3)):
+        return None
+    return Vector(v[:3])
+
+
+def _let_go(ob, back: bool = False) -> None:
+    """The view holds ``ob`` no more; ``back``: and it goes home."""
+    if HOME in ob:
+        was = _held(ob) if back else None
+        if was is not None:
+            ob.location = was
+        del ob[HOME]
+
+
+def hold(ob) -> None:
+    """``ob``'s ``HOME`` as the kept records say (after another view was shown for a moment)."""
+    uid = uid_of(ob)
+    if HOME not in ob:
+        return
+    if uid in _S["touched"] and _ours(ob, uid):
+        from . import idprops
+        idprops.store_array(ob, HOME, list(_S["touched"][uid].translation) + list(ob.location))
+    else:
+        del ob[HOME]
+
+
+def _let_all_go() -> None:
+    """Holders a view still holds away though nothing is known to be shown (a redo of a view that is not there now)."""
+    for name in list(_S["held"]):
+        ob = bpy.data.objects.get(name)
+        if ob is not None:
+            _let_go(ob, back=True)
+    _S["held"].clear()
+
+
+def _shares(shown: float):
+    """uid -> how far that piece is along its way at the slider's ``shown`` (its window counted)."""
+    wins = _S["windows"]
+    return lambda uid: X.share_at(wins.get(uid), shown)
 
 
 def axis_of(ob):
@@ -519,7 +600,7 @@ def way_of(ob):
     a = axis_of(ob)
     if a is None:
         return "", None
-    d = rest_local(ob).to_3x3() @ Vector(a[1].tolist())
+    d = _own_frame(ob) @ Vector(a[1].tolist())
     if d.length < 1e-9:
         return "", None
     d.normalize()
@@ -665,7 +746,7 @@ def row_of(view, uid: str, make: bool = False):
 
 def _view_key(view) -> tuple:
     """What a view's plan depends on of the view itself: its name, target, kind, spread and rows."""
-    return (view.name, view.target, view.kind, round(view.spread, 6), unscrew_on(view),
+    return (view.name, view.target, view.kind, view.start, round(view.spread, 6), unscrew_on(view),
             tuple((r.uid, tuple(round(v, 7) for v in r.offset), round(r.spread_at, 6), r.keep, r.order_only,
                    r.together, r.win_set, round(r.win_start, 4), round(r.win_end, 4)) for r in view.parts))
 
@@ -842,12 +923,32 @@ def _ours(ob, uid: str) -> bool:
     return all(abs(m[i][j] - put[i][j]) <= 1e-7 * (1.0 + abs(put[i][j])) for i in range(3) for j in range(4))
 
 
-def _set_basis(ob, m: Matrix) -> None:
+def _put_basis(ob, m: Matrix) -> None:
+    """``matrix_basis``; a joint's holder (task 1000a) only its location: its turn and size are the joint's own."""
+    if ob.get(build.PROP_KIND) in build.MODEL_KINDS:
+        ob.matrix_basis = m
+    else:
+        ob.location = m.translation
+
+
+def _object(mdl, uid: str):
+    """The object of a record of ``touched``: a piece of the model by its uid, a joint's holder by its name."""
+    ob = mdl.by_uid.get(uid)
+    return ob if ob is not None else mdl.scene.objects.get(_S["names"].get(uid, uid))
+
+
+def _set_basis(ob, m: Matrix, piece: bool = True) -> None:
+    """``piece``: a piece of the plan (its own place is the CAD file's); else a joint's holder or what goes along with
+    its sub-assembly: its own place is kept on it (``HOME``)."""
     uid = uid_of(ob)
     if uid not in _S["touched"] or not _ours(ob, uid):
-        _S["touched"][uid] = ob.matrix_basis.copy()      # where it stood before (CAD, or what moved it since)
-        _S["names"][uid] = ob.name
-    ob.matrix_basis = m
+        _S["touched"][uid] = _natural(ob) if not piece else ob.matrix_basis.copy()   # where it stood before (CAD, or
+        _S["names"][uid] = ob.name                                                   # what moved it since)
+    _put_basis(ob, m)
+    if not piece:
+        from . import idprops
+        idprops.store_array(ob, HOME, list(_S["touched"][uid].translation) + list(ob.location))
+        _S["held"].add(ob.name)
     _S["put"][uid] = ob.matrix_basis.copy()                # as Blender keeps it (32-bit)
 
 
@@ -864,35 +965,22 @@ def show(scene, shown: float | None = None, view=None) -> int:
     p = plan(scene, v)
     mdl = model(scene)
     now = set()
-    hung = []
-    for uid, (off, _why) in p.items():
-        ob = mdl.by_uid.get(uid)
-        if ob is None:
-            continue
+    at = _shares(shown)
+    # task 1000a: all worked out first, then placed – a joint's holders stand still, so nothing turns on the way
+    for it, m in [(it, it.at(at)) for it in _items(scene, p, v)]:
         try:
-            _set_basis(ob, _at(ob, uid, off, shown))
-            if _conj(ob) is not None:
-                hung.append((uid, ob, off))
+            _set_basis(it.ob, m, it.piece)
         except ReferenceError:
             continue
-        now.add(uid)
-    if hung:
-        # task 0480g: a piece that hangs on another frame than its CAD parent's (a cylinder's rod and barrel, which aim
-        # at pins the view moves) takes that frame's turn from where it stands now: once the others stand, again –
-        # else it lagged one show behind (the 3D page's clips found 0.35 m on the crane's luffing cylinder)
-        bpy.context.view_layer.update()
-        for uid, ob, off in hung:
-            try:
-                _set_basis(ob, _at(ob, uid, off, shown))
-            except ReferenceError:
-                pass
+        now.add(it.uid)
     for uid in [u for u in _S["touched"] if u not in now]:
-        ob = mdl.by_uid.get(uid)
+        ob = _object(mdl, uid)
         m = _S["touched"].pop(uid)
         if ob is not None:
             try:
                 if _ours(ob, uid):
-                    ob.matrix_basis = m
+                    _put_basis(ob, m)
+                _let_go(ob)
             except ReferenceError:
                 pass
         _S["put"].pop(uid, None)
@@ -913,18 +1001,21 @@ def reset(scene) -> int:
         _S["names"].clear()
         _S["stand"] = None
         _S["batch"]["key"] = None
+        _let_all_go()
         return 0
     mdl = model(scene)
     n = 0
     for uid, m in list(_S["touched"].items()):
-        ob = mdl.by_uid.get(uid)
+        ob = _object(mdl, uid)
         if ob is not None:
             try:
                 if _ours(ob, uid):                     # moved by something else since: that place stays
-                    ob.matrix_basis = m
+                    _put_basis(ob, m)
                     n += 1
+                _let_go(ob)
             except ReferenceError:
                 pass
+    _let_all_go()
     _S["touched"].clear()
     _S["put"].clear()
     _S["names"].clear()
@@ -961,10 +1052,10 @@ def shown_now(scene=None) -> bool:
     if not _S["touched"]:
         return False
     try:
-        by = model(scene or bpy.context.scene).by_uid
+        mdl = model(scene or bpy.context.scene)
     except (AttributeError, ReferenceError):
         return False
-    return any(ob is not None and _ours(ob, uid) for uid, ob in ((u, by.get(u)) for u in _S["touched"]))
+    return any(ob is not None and _ours(ob, uid) for uid, ob in ((u, _object(mdl, u)) for u in _S["touched"]))
 
 
 def big(scene) -> bool:
@@ -1069,8 +1160,6 @@ def move_piece(scene, uid: str, offset, store: bool = True, shown: float | None 
     ob = mdl.by_uid.get(uid)
     if view is None or ob is None:
         return 0.0
-    s = state().shown / 100.0 if shown is None else shown
-    s = X.share_at(_S["windows"].get(uid), s)
     off = Vector(offset)
     sp = spin_for(ob, off, view)                     # task 0480j: a screw dragged along its axis turns too
     if sp is not None:
@@ -1083,9 +1172,12 @@ def move_piece(scene, uid: str, offset, store: bool = True, shown: float | None 
         r.order_only = False
         r.offset = off
         r.spread_at = view.spread                    # (#9: the move grows with Spread from here)
-    _set_basis(ob, placed(ob, off, s, sp))
+    p = _S["plan"] if _S["plan"] is not None else {}
+    p[uid] = (off.copy(), "moved")
+    at = _shares(state().shown / 100.0 if shown is None else shown)
+    for it, m in [(it, it.at(at)) for it in _items(scene, p, view, only=uid)]:
+        _set_basis(it.ob, m, it.piece)                # (task 1000a: the piece, and what a joint hangs on it)
     if _S["plan"] is not None:
-        _S["plan"][uid] = (off.copy(), "moved")
         if store:
             _S["key"] = _key(view, mdl, scene)
     if store and _S.get("view") == view.name:
@@ -1379,6 +1471,8 @@ def _on_load(_dummy=None):
     _S["touched"].clear()
     _S["put"].clear()
     _S["names"].clear()
+    _S["held"].clear()
+    _S["lost"] = {}
     _S["stand"] = None
     _S["drag"] = None
     _S["outline"].clear()
@@ -1447,7 +1541,7 @@ def _on_undo(_dummy=None):
     _S["batch"]["key"] = None
     _S["drag"] = None
     _S["stand"] = None
-    if not _S["touched"]:
+    if not _S["touched"] and not _back_again():
         forget()
         STATS["undo"] = "nothing shown"
         return
@@ -1471,10 +1565,33 @@ def _on_undo(_dummy=None):
         STATS["undo_s"] = time.perf_counter() - t
 
 
+def _lose(uids) -> None:
+    """An undo took these pieces out of the view: a redo may bring them back (``_back_again``)."""
+    _S["lost"] = {uid: (_S["names"].get(uid, uid), _S["touched"][uid], _S["put"][uid]) for uid in uids
+                  if uid in _S["touched"] and uid in _S["put"]}
+
+
+def _back_again() -> bool:
+    """A redo put back what an undo had taken out of the view: the pieces are the view's again, each with its own place
+    (task 1000a: without this the exploded place was then taken for the piece's own)."""
+    lost = _S["lost"]
+    moved = [(name, put) for name, was, put in lost.values() if (was.translation - put.translation).length > 1e-6][:16]
+    if not any((o := bpy.data.objects.get(name)) is not None and _stands(o, put) for name, put in moved):
+        return False
+    obs = {o.name: o for o in bpy.data.objects} if len(lost) > 16 else bpy.data.objects
+    for uid, (name, was, put) in lost.items():
+        ob = obs.get(name)
+        if ob is not None and _stands(ob, put):
+            _S["touched"][uid], _S["put"][uid], _S["names"][uid] = was, put, name
+    _S["lost"] = {}
+    return True
+
+
 def _undo_relaid(scene, view) -> None:
     """The undo changed the view's rows or moved its pieces: which pieces stand where that moment's plan puts them."""
     forget()
     if view is None:                                       # the view is gone at that moment: nothing is the view's
+        _lose(_S["touched"])
         _S["touched"].clear()
         _S["put"].clear()
         _S["names"].clear()
@@ -1487,33 +1604,34 @@ def _undo_relaid(scene, view) -> None:
         win = state().shown / 100.0
     except AttributeError:
         win = 1.0
-    best, best_n = None, 0
+    from . import xview_places
+    kept = _S["touched"]
+
+    def own(ob):
+        return kept[uid_of(ob)].copy() if uid_of(ob) in kept else _natural(ob)
+    its = xview_places.items(mdl, view.kind, p, _S["spins"], own)
+    best, best_n, wi = None, 0, None
     for share in dict.fromkeys((win, _S.get("shown", 1.0), 1.0)):
         if share <= 0.0:
             continue
-        n = 0
-        for uid, (off, _why) in p.items():
-            ob = mdl.by_uid.get(uid)
-            if ob is not None and _stands(ob, placed(ob, off, X.share_at(wins.get(uid), share),
-                                                 _S["spins"].get(uid))):
-                n += 1
+        at = _shares(share)
+        n = sum(1 for it in its if it.piece and _stands(it.ob, it.at(at)))
         if n > best_n:
-            best, best_n = share, n
+            best, best_n, wi = share, n, at
     keep = set()
     if best is not None:
-        for uid, (off, _why) in p.items():
-            ob = mdl.by_uid.get(uid)
-            if ob is None:
+        for it in its:
+            if not _stands(it.ob, it.at(wi)):
                 continue
-            hung = uid in _S["touched"] and _conj(ob) is not None     # (a cylinder's rod: its frame turned too)
-            if not hung and not _stands(ob, placed(ob, off, X.share_at(wins.get(uid), best), _S["spins"].get(uid))):
-                continue
-            keep.add(uid)
-            if uid not in _S["touched"]:                     # (redo of a move that placed it first)
-                _S["touched"][uid] = basis_at(ob, Vector(), 0.0)
-            _S["names"][uid] = ob.name
-            _S["put"][uid] = ob.matrix_basis.copy()
-    for uid in [u for u in _S["touched"] if u not in keep]:
+            if it.uid not in kept:                           # (redo of a move that placed it first)
+                kept[it.uid] = it.base.copy()
+            keep.add(it.uid)
+            _S["names"][it.uid] = it.ob.name
+            _S["put"][it.uid] = it.ob.matrix_basis.copy()
+    gone = [u for u in _S["touched"] if u not in keep]
+    if gone:                                               # (looked at only once nothing of the view stands)
+        _lose(gone)
+    for uid in gone:
         _S["touched"].pop(uid, None)
         _S["put"].pop(uid, None)
         _S["names"].pop(uid, None)
@@ -1551,6 +1669,7 @@ def _save_pre(_dummy=None):
             else:                                  # task 0480g: a view the Client view's slider shows keeps its own
                 shown = _S.get("shown", 1.0) if other is not None else state().shown / 100.0
             _S["saved"] = (scene.name, shown, other.name if other is not None else None)
+            _S["stood"] = {uid: (m, _S["names"].get(uid, uid)) for uid, m in _S["put"].items()}
             what = other if other is not None else active_view(scene)
             if what is not None and shown > 0.0:
                 scene[SAVED_KEY] = {"view": what.name, "shown": float(shown)}
@@ -1561,6 +1680,18 @@ def _save_pre(_dummy=None):
         _S["outline_saved"] = keep
 
 
+def _as_it_stood(stood: dict) -> None:
+    """A save moves nothing (task 1000a): a joint turned while the view shows leaves the pieces where it took them – shown
+    afresh at that pose they would jump."""
+    for uid, (m, name) in stood.items():
+        put = _S["put"].get(uid)
+        if put is None or max(abs(put[i][j] - m[i][j]) for i in range(3) for j in range(4)) < 1e-7:
+            continue
+        ob = bpy.data.objects.get(name)
+        if ob is not None:
+            _set_basis(ob, m, HOME not in ob)
+
+
 @persistent
 def _save_post(_dummy=None):
     was = _S.pop("saved", None)
@@ -1568,6 +1699,8 @@ def _save_post(_dummy=None):
         scene = bpy.context.scene
         if scene is not None and scene.name == was[0]:
             show(scene, was[1], view_named(scene, was[2]))
+            _as_it_stood(_S.get("stood") or {})
+    _S.pop("stood", None)
     if _S.pop("outline_saved", None):
         outline(True)
 

@@ -14,7 +14,7 @@ from ..tour import (
 )
 
 
-@tour_set("vessel_work", "Vessel at work", "test_thrusters.step", added="0.2.127", changed="0.2.682", order=230)
+@tour_set("vessel_work", "Vessel at work", "test_thrusters.step", added="0.2.127", changed="0.2.730", order=230)
 def build_vessel_work(b: Build):
     """Task 0154: a workboat with two azimuths and a bow thruster sails ahead at 8 knots, then pushes sideways."""
     from mathutils import Matrix, Vector
@@ -78,7 +78,7 @@ stop("vessel_work", MOTION, "vessel_work", "Vessel at work: wake and jets",
      "jets stream out from the port side – the bow thruster's and the azimuths' – while the propellers turn. They "
      "spread, break up and turn milky; nothing jumps on the way.",
      where="5 Scene & Render > Vessel at work; 6 Animation: Vessel at work step", animation=VESSEL_ANIM, play=True,
-     since="0.2.127", check=_check_vessel_work, auto="clip", changed="next", order=690)
+     since="0.2.127", check=_check_vessel_work, auto="clip", changed="0.2.730", order=690)
 
 
 def _wake_page(scene):
@@ -120,5 +120,5 @@ stop("web3d_wake", OUT, "vessel_work", "The wake on the 3D page",
      "her waves fanning out from the bow, loose white patches along a line on each side of it. After 3 s she slows down, the white fades and the "
      "trail stops growing. In the page's settings (the gear) Wake stands beside Sea: switch it off and on. In Surroundings on the page "
      "the tick Wake decides whether it goes into the file.",
-     where="5 Scene & Render > Web 3D model > Surroundings on the page", animation=VESSEL_ANIM, since="0.2.682", changed="next",
+     where="5 Scene & Render > Web 3D model > Surroundings on the page", animation=VESSEL_ANIM, since="0.2.682", changed="0.2.730",
      check=_check_web3d_wake, setup=_wake_page, order=1486)

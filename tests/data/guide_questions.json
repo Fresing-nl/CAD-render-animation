@@ -47,6 +47,8 @@
  ["settings", ["settings"]],
  ["keyboard shortcuts", ["keys", "keys-and-right-click"]],
  ["automatic backup", ["backups"]],
+ ["backup does not open", ["backups"]],
+ ["part could not be read", ["import-problems", "update-model"]],
  ["tutorial", ["learn", "learn-basics"]],
  ["favourites bar", ["favourites"]],
  ["install", ["install"]],
@@ -187,6 +189,7 @@
  ["one sling under a beam with its ends on two padeyes", ["lifting-wrap-across"]],
 ["a chain on a padeye and a strap round the pipe at the other end", ["lifting-wrap-mixed"]],
  ["set our company's own sling colour code", ["lifting-sling-table"]],
+ ["our own chain sizes and grade with the wll on the tag", ["lifting-sling-table"]],
  ["dark mode", ["look"]],
  ["light theme", ["look"]],
  ["change the wall cladding to brick", ["workshop-looks"]],
@@ -219,6 +222,7 @@
  ["make the camera fly through the scene", ["how-camera-move"]],
  ["fade a cover away to show what moves inside", ["how-fade-cover"]],
  ["show a machine being taken apart in a video", ["how-take-apart-video"]],
+ ["which part does the take-apart start with", ["starts-with", "realistic-take-apart"]],
  ["title card logo and music", ["how-title-card-music"]],
  ["change the weather during a video", ["how-weather-change"]],
  ["render videos overnight", ["how-render-overnight"]],
@@ -468,5 +472,7 @@
  ["make crawler tracks for my machine", ["make-track"]],
  ["replace a block with a track", ["make-track"]],
  ["make a trencher chain with teeth", ["make-digging-chain"]],
+ ["the paint looks pale in the picture", ["true-colours"]],
+ ["get the old colours back", ["true-colours"]],
  ["steer a ship with the arrow keys", ["drive-ship"]]
 ]
