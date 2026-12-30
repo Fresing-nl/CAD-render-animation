@@ -25,7 +25,8 @@ GAUGES = ((1.435, "Normal, 1435 mm"), (1.0, "Metre, 1000 mm"), (1.067, "Cape, 10
 
 # triangles: close, near, light. More is thinned out. The whole vehicle: 300,000, 60,000, 6,000, far 300 (tasks/0885-simple-and-detailed-vehicles.md)
 BUDGET = {"body": (90000, 16000, 1700), "head": (50000, 9000, 900), "bogie": (24000, 5000, 320), "set": (5000, 900, 110), "bogies": (9000, 1300, 100), "sets": (2000, 260, 40),
-          "beam": (5000, 900, 60), "end": (9000, 1300, 120), "thing": (12000, 1800, 120), "load": (24000, 3200, 260), "stand": (3000, 500, 40)}
+          "beam": (5000, 900, 60), "end": (9000, 1300, 120), "thing": (12000, 1800, 120), "load": (24000, 3200, 260), "stand": (3000, 500, 40),
+          "whole": (300000, 60000, 6000)}            # all of it together: a car with two cabs on four bogies came over it with every piece inside its own (``modular.fair``)
 FAR = {"body": 60, "head": 28, "bogie": 12, "bogies": 12, "set": 0, "sets": 0, "beam": 0, "end": 0, "thing": 12, "load": 12, "stand": 0}
 MANY = 4                                # with more bogies than this they take the plainer limits ``bogies`` and ``sets``
 
