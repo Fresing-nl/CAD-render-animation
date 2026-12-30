@@ -3,6 +3,7 @@
     python tools/ci_layout.py                 # the full run's jobs, longest first, with their planned minutes
     python tools/ci_layout.py --target 6      # the same with another target (what 0583d will do)
     python tools/ci_layout.py --table         # several targets side by side: jobs, wall time, runner minutes
+    python tools/ci_layout.py --fits          # room for how many more jobs (exit 3 = too many, task 1004)
     python tools/ci_layout.py --json          # the matrices as the precheck hands them to tests.yml
 
 Since GitHub Enterprise (10 Dec 2026, 500 jobs at once) the run lasts as long as its longest job, not as long as the
@@ -12,7 +13,8 @@ the lightest job, ties by name, so the plan is the same on every machine):
 - **pytest** (``Linux - test suite <n>``): the test files by their recorded seconds (``tools/ci_times.json``), run with
   pytest-xdist (``-n 4 --dist loadfile``: a file's tests stay in one worker) – a job does ~``XDIST_SPEEDUP`` minutes of
   work per minute; a file longer than the target is cut by test (``tools/ci_shard.py``: its slow tests – recorded in
-  ``pytest_big`` – each in a piece of its own first). Files that fail under xdist run plain: ``XDIST_PLAIN``. The
+  ``pytest_big`` – each in a piece of its own first). Files too long for four at a time run two at a
+  time, filled up with short ones (``DUO_WORKERS``, task 1004). Files that fail under xdist run plain: ``XDIST_PLAIN``. The
   packaged self-test is one more item (it runs after the job's pytest).
 - **the demo** (``Linux - test suite demo 1``): one job as before (makes the demo, then its files).
 - **real app** (``Linux - real app r<n>``): every test of ``ci_real_app.TESTS`` by its recorded seconds; the PC check
@@ -30,8 +32,8 @@ Lane and catch-up runs (``ci_groups.lane_plan``) are pieces of the same planner:
 tests and lines.
 
 Times: ``tools/ci_layout_times.json`` (real-app tests, PC-check lines on Linux and Windows, single slow pytest tests;
-the slowest of the last 3 recorded runs) and ``tools/ci_times.json`` (pytest files). Both are written by
-``python3 tools/ci_status.py --run <green full run> --record``.
+the slowest of the last 3 recorded runs) and ``tools/ci_times.json`` (pytest files). For pytest the planner takes the
+middle of the 3 (``usual``, task 1004). Both are written by ``python3 tools/ci_status.py --run <green full run> --record``.
 """
 
 from __future__ import annotations
@@ -75,6 +77,15 @@ XDIST_SPEEDUP = 2.1                # minutes of recorded (one-core) work a job d
 XDIST_SLOWDOWN = 2.4               # one long item under xdist takes this x its one-core time (the four workers share the
                                    # four cores: test_video_labels' queued animation 304 s -> 725 s, a crane made in the
                                    # app 97 s -> 278 s). An item that would not fit the target this way runs plain.
+# Two files at a time (task 1004): a file too long for a piece of four (over ~3.5 min alone) ran alone on the four cores,
+# though it uses ~1.35 of them (median of 190 such files in runs 52587710915, 52600760184 and 52608010354). Measured in pairs
+# on a 4-core web machine, six such files: four took 0.7 – 1.06 x their time alone; the two that compute on several cores,
+# paired, 1.2 x and 1.8 x. 1.6 / 1.3 leave room for that.
+DUO_WORKERS = 2
+DUO_SPEEDUP = 1.6
+DUO_SLOWDOWN = 1.3
+SPEEDUP = {XDIST_WORKERS: XDIST_SPEEDUP, DUO_WORKERS: DUO_SPEEDUP, 1: 1.0}
+SLOWDOWN = {XDIST_WORKERS: XDIST_SLOWDOWN, DUO_WORKERS: DUO_SLOWDOWN, 1: 1.0}
 # Files that fail under xdist and pass without it: {file: why}. They go into pieces that run plain.
 XDIST_PLAIN: dict[str, str] = {        # found by run 48521767983 (task 0583a), each green on its own before
     "tests/test_moving_lowering.py": "a time box (< 60 s) for the lowering; 66 s with 4 workers on 4 cores",
@@ -237,29 +248,56 @@ def pack(items: list[tuple[str, float]], cap: float, floor_jobs: int = 1,
 
 # ---------------------------------------------------------------------------------------------- the plan
 
-def one_core(secs: float) -> float:
-    """A time measured in an xdist piece (four workers sharing four cores) as one-core time, as the planner counts."""
-    return secs * XDIST_SPEEDUP / XDIST_WORKERS
+def usual(slowest: dict, history: dict) -> dict:
+    """{test: its seconds} for the pytest pieces: the middle of its last three recorded runs (of two the slower), else the
+    number in ``slowest``. Task 1004: a piece holds many files and never meets the slowest run of all of them at once – on
+    29 Dec 2026 the slowest-of-3 added up to 1322 one-core minutes, the last three runs took 1044, 1077 and 1088, the
+    middle ones add up to 1086. A piece on a slow machine (1.5 x) still ends within its job's 15 minutes. The real app and
+    the PC check keep the slowest: few long items in a piece, and a stop of their own after 10 minutes."""
+    return {**slowest, **{k: sorted(v)[len(v) // 2] for k, v in history.items() if v and k in slowest}}
 
 
-def _xdist_span(raw: list[float]) -> float:
-    """Minutes of a piece's files on XDIST_WORKERS workers as tests.yml runs them: listed longest first with
+def one_core(secs: float, workers: int = XDIST_WORKERS) -> float:
+    """A time measured in a piece of ``workers`` files at a time (four or two sharing the four cores) as the time the file
+    takes alone, as the planner counts."""
+    return secs * SPEEDUP[workers] / workers
+
+
+def _xdist_span(raw: list[float], workers: int = XDIST_WORKERS) -> float:
+    """Minutes of a piece's files on ``workers`` workers as tests.yml runs them: listed longest first with
     --no-loadscope-reorder, xdist gives each free worker the next file (greedy, longest first); a file takes
-    XDIST_WORKERS / XDIST_SPEEDUP x its one-core time, a long one alone no less than XDIST_SLOWDOWN x."""
-    f = XDIST_WORKERS / XDIST_SPEEDUP
-    load = [0.0] * XDIST_WORKERS
+    workers / SPEEDUP x its one-core time, a long one alone no less than SLOWDOWN x."""
+    f = workers / SPEEDUP[workers]
+    load = [0.0] * workers
     for m in sorted(raw, reverse=True):
-        k = min(range(XDIST_WORKERS), key=lambda i: (load[i], i))
+        k = min(range(workers), key=lambda i: (load[i], i))
         load[k] += m * f
-    return max(max(load), max(raw) * XDIST_SLOWDOWN)
+    return max(max(load), max(raw) * SLOWDOWN[workers])
 
 
-def _pytest_minutes(raw: list[float], xdist: bool, selftest_min: float = 0.0) -> float:
-    """A pytest job's minutes of work: with xdist the files share 4 workers (never shorter than the longest item)."""
+def _pytest_minutes(raw: list[float], workers: int, selftest_min: float = 0.0) -> float:
+    """A pytest job's minutes of work: ``workers`` files at a time (never shorter than the longest item)."""
     if not raw:
         return selftest_min
-    work = _xdist_span(raw) if xdist else sum(raw)
+    work = _xdist_span(raw, workers)
     return PYTEST_START + work + selftest_min
+
+
+def _fill(bins: list[list], items: list, workers: int, most: float) -> list:
+    """Put short ``items`` into the pieces ``bins`` where they still end within ``most`` minutes, longest first into the
+    piece with the most room; what fits nowhere comes back. Task 1004: two long files leave ~a third of their piece free."""
+    sums = [sum(m for _, m in b) for b in bins]
+    left = []
+    for it in sorted(items, key=lambda x: (-x[1], x[0])):
+        room = [k for k in range(len(bins)) if sums[k] + it[1] <= most * SPEEDUP[workers]]
+        for k in sorted(room, key=lambda k: (sums[k], k)):
+            if _xdist_span([m for _, m in bins[k]] + [it[1]], workers) <= most + 1e-9:
+                bins[k].append(it)
+                sums[k] += it[1]
+                break
+        else:
+            left.append(it)
+    return left
 
 
 def _pytest_items(files: list[str], secs: dict, big: dict, target: float):
@@ -297,8 +335,8 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
     win_target = target if win_target is None else win_target
     if WIN_TARGET_MIN and win_target == target:
         win_target = WIN_TARGET_MIN
-    secs = times.get("pytest_files", {})
-    big = lt.get("pytest_big", {})
+    secs = usual(times.get("pytest_files", {}), times.get("pytest_history", {}))
+    big = usual(lt.get("pytest_big", {}), lt.get("_history", {}).get("pytest_big", {}))
     all_files = ci_groups.test_files(root)
     demo_all = set(ci_groups.demo_files(all_files, root))
     files = all_files if pick is None else [f for f in all_files if f in set(pick.get("pytest", ()))]
@@ -313,31 +351,31 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
     # pytest: xdist pieces and plain pieces (XDIST_PLAIN) packed apart; the self-test rides in the lightest xdist piece
     pytest = []
     plain = {f: plain_reason(f, root) for f in files}
-    moved: list = []                                  # xdist items too long for a piece under xdist: run plain
-    for xd in (True, False):
-        mine = [f for f in files if f not in demo_all and (bool(plain[f]) != xd)]
-        items, alone_of = _pytest_items(mine, secs, big, target)
-        if xd:
-            longest = target - PYTEST_START
-            moved = [(n, m) for n, m in items if m * XDIST_SLOWDOWN > longest]
-            items = [(n, m) for n, m in items if m * XDIST_SLOWDOWN <= longest]
-            moved_alone = alone_of
-        else:
-            items += moved
-            for n, _m in moved:
-                f = n.split("@")[0]
-                if f in moved_alone:
-                    alone_of[f] = moved_alone[f]
+    longest_item = target - PYTEST_START
+    free, free_alone = _pytest_items([f for f in files if f not in demo_all and not plain[f]], secs, big, target)
+    timed, timed_alone = _pytest_items([f for f in files if f not in demo_all and plain[f]], secs, big, target)
+    alone_of = {**free_alone, **timed_alone}
+    by_workers: dict[int, list] = {XDIST_WORKERS: [], DUO_WORKERS: [], 1: list(timed)}
+    for n, m in free:                                 # as many at a time as leave the longest one time enough
+        by_workers[next((w for w in (XDIST_WORKERS, DUO_WORKERS) if m * SLOWDOWN[w] <= longest_item), 1)].append((n, m))
+    packed: dict[int, list] = {}
+    for workers in (DUO_WORKERS, XDIST_WORKERS, 1):   # the pairs first: they take the short files that fill them up
+        items = by_workers[workers]
+        xd = workers == XDIST_WORKERS
         if xd and selftest and items:                 # the self-test packed as an item of its own (it runs after pytest)
             items.append((ST_ITEM, st_min * XDIST_SPEEDUP))
         if not items:
             continue
-        cap = max(0.5, (target - PYTEST_START) * (XDIST_SPEEDUP if xd else 1.0))
+        cap = max(0.5, longest_item * SPEEDUP[workers])
         bins = pack(items, cap)
-        while xd and len(bins) < len(items) and any(            # a worker's share must fit too, not only the sum
-                _xdist_span([m for n, m in b if n != ST_ITEM]) > target - PYTEST_START for b in bins):
+        while workers > 1 and len(bins) < len(items) and any(   # a worker's share must fit too, not only the sum
+                _xdist_span([m for n, m in b if n != ST_ITEM] or [0.0], workers) > longest_item + 1e-9 for b in bins):
             bins = pack(items, cap, floor_jobs=len(bins) + 1)
-        for b in bins:
+        if workers == DUO_WORKERS:
+            by_workers[XDIST_WORKERS] = _fill(bins, by_workers[XDIST_WORKERS], workers, longest_item)
+        packed[workers] = bins
+    for workers in (XDIST_WORKERS, DUO_WORKERS, 1):
+        for b in packed.get(workers, []):
             has_st = any(n == ST_ITEM for n, _ in b)
             b = [(n, m) for n, m in b if n != ST_ITEM]
             names = [n for n, _ in b]
@@ -354,15 +392,16 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
                 longest[f] = longest.get(f, 0.0) + m
             fs = sorted(longest, key=lambda f: (-longest[f], f))   # longest first: xdist hands them out in this order
             pytest.append({"files": " ".join(fs), "shards": json.dumps(shards, sort_keys=True) if shards else "",
-                           "selftest": has_st, "xdist": xd, "raw": [m for _, m in b],
+                           "selftest": has_st, "xdist": workers > 1, "workers": workers, "raw": [m for _, m in b],
                            "skips": max(1, len(set(fs) & ci_groups.SKIPS_ON_GITHUB))})
     if selftest and not any(g["selftest"] for g in pytest):
         if not pytest:
-            pytest.append({"files": "", "shards": "", "selftest": False, "xdist": False, "raw": [], "skips": 1})
-        light = min(pytest, key=lambda g: (_pytest_minutes(g["raw"], g["xdist"]), g["files"]))
+            pytest.append({"files": "", "shards": "", "selftest": False, "xdist": False, "workers": 1, "raw": [],
+                           "skips": 1})
+        light = min(pytest, key=lambda g: (_pytest_minutes(g["raw"], g["workers"]), g["files"]))
         light["selftest"] = True
     for g in pytest:
-        g["minutes"] = round(_pytest_minutes(g["raw"], g["xdist"], st_min if g["selftest"] else 0.0), 1)
+        g["minutes"] = round(_pytest_minutes(g["raw"], g["workers"], st_min if g["selftest"] else 0.0), 1)
         del g["raw"]
     pytest = ci_groups.slowest_first(pytest)
     for n, g in enumerate(pytest, 1):
@@ -376,7 +415,7 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
     if demo:
         m = DEMO_MAKE + sum(float(secs.get(f, 60)) for f in demo) / 60
         demo_g = [{"name": "demo 1", "label": "demo 1", "files": " ".join(demo), "selftest": False,
-                   "minutes": round(m, 1), "timeout": timeout(SETUP["demo"] + m), "shards": "", "xdist": False,
+                   "minutes": round(m, 1), "timeout": timeout(SETUP["demo"] + m), "shards": "", "xdist": False, "workers": 1,
                    "skips": max(1, len(set(demo) & ci_groups.SKIPS_ON_GITHUB))}]
         jobs.append({"kind": "demo", "name": "Linux - test suite demo 1", "minutes": SETUP["demo"] + m})
 
@@ -608,7 +647,13 @@ def main(argv=None) -> int:
     ap.add_argument("--target", type=float, default=TARGET_MIN, help="minutes of work per job")
     ap.add_argument("--table", action="store_true", help="several targets side by side")
     ap.add_argument("--json", action="store_true", help="the matrices as JSON (one line)")
+    ap.add_argument("--fits", action="store_true", help="only: has a full run of this tree too many jobs? exit 3 = yes")
     a = ap.parse_args(argv)
+    if a.fits:                                        # task 1004: the merge train asks this of its merged tree
+        import ci_precheck
+        n = summary(plan(a.target))["jobs"]
+        print(ci_precheck.room_line(n))
+        return 3 if ci_precheck.layout_too_big(n) else 0
     if a.table:
         print(f"{'target':>6} {'jobs':>5} {'linux':>5} {'win':>4} {'longest L':>9} {'longest W':>9} {'wall':>6} "
               f"{'Linux min':>9} {'Win min':>7}  longest job")

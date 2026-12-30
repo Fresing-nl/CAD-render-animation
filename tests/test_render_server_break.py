@@ -449,7 +449,9 @@ def lie(tmp_path, answers, files=None, jobs=None, key="k", **more):
         def any(self):
             self.rfile.read(int(self.headers.get("Content-Length") or 0))
             path, out = self.path, {}
-            if path == "/missing":
+            if path == "/hello":
+                out = {"user": "anna"}
+            elif path == "/missing":
                 out = []
             elif "/file/" in path:
                 out = files[unquote(path.split("/file/")[1].split("?")[0])]

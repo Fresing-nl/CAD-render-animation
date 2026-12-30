@@ -49,6 +49,8 @@ def gangway(v):
         half, z0, z1 = v.wide / 2 - .10, v.floor - .14, min(v.floor + 2.44, v.high - .30)
     if v.wide > 2.6 and v.high > 3.6:                                                # wide open passages of today reach nearly from wall to wall
         half = min(1.16, v.wide / 2 - .26)
+    if tram and not v.near:
+        z0 -= .045                                                                   # the frame's foot is the lowest of a car that hangs between two others
     o = ring(half, z0, z1, .16, v.pick(7, 4, 2))
     mid = np.array([0, (z0 + z1) / 2])
     n = max(3, round(d / v.pick(.052, .085, .3)))
@@ -65,7 +67,14 @@ def gangway(v):
             s.box("PASSAGE FLOOR", "rail_floor", (-.02, d), (-half + .12, half - .12), (v.floor - .03, v.floor), 0, 0)
         else:
             door(s, v, z0 + .12, min(z1 - .13, z0 + .12 + 2.0))
-    s.boxes.append(((d, 2 * half, z1 - z0), (d / 2, 0, (z0 + z1) / 2)))
+    foot = z0 - (.045 if tram and v.near else 0)
+    s.boxes.append(((d, 2 * half, z1 - foot), (d / 2, 0, (foot + z1) / 2)))
+    if low and not tram:                                                             # a tram's wires go from roof to roof (below)
+        # A suspended tram section has no wheels. Its lowest cable stays visible at every distance.
+        y, bottom = (1.06, z0 - .17) if half < .95 else (.66, z0 - .31)
+        s.boxes.append(((d, .032, .032), (d / 2, y, bottom + .016)))
+        if not v.near:
+            s.put(tube("CABLE", "blackpaint", [(0, y, bottom + .26), (d, y, bottom + .016)], .016, 4))
     if not v.near:
         return s.ready()
     e = .045
@@ -93,4 +102,4 @@ def gangway(v):
     return s.ready()
 
 
-MODULES = (Head("gangway", "Gangway to the next car", gangway, version=2, weight=5, kinds=("rail_coach", "rail_metro", "rail_tram"), asks=("wide", "floor", "high", "reach"), mass=.2),)
+MODULES = (Head("gangway", "Gangway to the next car", gangway, version=4, weight=5, kinds=("rail_coach", "rail_metro", "rail_tram"), asks=("wide", "floor", "high", "reach"), mass=.2),)

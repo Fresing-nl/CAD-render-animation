@@ -30,6 +30,8 @@ def _screws(v):
                 p.V = (p.V - [x - 1.25 * r, y, top]) * [max(1, 2.5 * r), max(1, 2.5 * r), 2.0] + [x - 1.25 * r, y, top]
         parts += got
         moves.update(mv)
+    for p in parts:                                                    # always in the paint for under water, also where a ship without cargo shows them
+        p.mat = "belly" if p.mat == "hull" else p.mat
     return Model(parts, moves=moves)
 
 

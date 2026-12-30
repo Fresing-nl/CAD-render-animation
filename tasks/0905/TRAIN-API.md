@@ -47,13 +47,13 @@ Metres, x to the front, y to the left. **The vehicle's x = 0 is the middle betwe
 | Triangles | Close-up | Normal | Traffic | Far |
 | --- | --- | --- | --- | --- |
 | body | 90,000 | 16,000 | 1,700 | 60 |
-| head | 50,000 | 9,000 | 900 | 28 |
-| bogie | 24,000 | 5,000 | 320 | 12 |
-| set | 5,000 | 900 | 110 | 0 |
-| bogies | 9,000 | 1,300 | 100 | 12 |
-| sets | 2,000 | 260 | 40 | 0 |
+| head | 50,000 | 9,000 | 900 | 48 |
+| bogie | 24,000 | 5,000 | 320 | 24 |
+| set | 5,000 | 900 | 110 | 12 |
+| bogies | 9,000 | 1,300 | 100 | 24 |
+| sets | 2,000 | 260 | 40 | 12 |
 | beam | 5,000 | 900 | 60 | 0 |
-| end | 9,000 | 1,300 | 120 | 0 |
+| end | 9,000 | 1,300 | 120 | 24 |
 | thing | 12,000 | 1,800 | 120 | 12 |
 | load | 24,000 | 3,200 | 260 | 12 |
 | stand | 3,000 | 500 | 40 | 0 |
@@ -217,7 +217,7 @@ text = C.write(t)                                                    # what a pr
 | `row.lamps(forward)` | per car {lamp function: 1.0}: white at the end that goes first, red at the last |
 | `row.pull`, `row.power`, `row.driven`, `row.mass`, `row.needed(grade)` | kN, kW, tonnes on driven axles, tonnes, kN to get going on a climb |
 | `lay.swing(R)`, `row.room(R)`, `lay.off(end, R)` | room in a bend; where a coupling's middle stands beside the track's middle |
-| `lay.needs(R)` | the width of the room it takes in that bend: `fits` holds it against `Track(outline=…)`. A track that has more room in its bend says so: `Track(wider=metres on each side)` – how much real ones have was found in no source that opens |
+| `lay.required_width(R)` | the width of the room it takes in that bend: `fits` holds it against `Track(outline=…)`. A track that has more room in its bend says so: `Track(wider=metres on each side)` – how much real ones have was found in no source that opens |
 | `row.locks(i)` | the radius under which the buffers at coupling i (`row.joints()[i]`) can lock |
 | `row.doors()` | (metres behind the front, width, floor, car) on each side |
 

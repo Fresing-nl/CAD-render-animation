@@ -226,3 +226,16 @@ still there. Then: merge `main`, wait for green, `merge_train.py --queue --task 
 
 **f** (Opus · Medium, after b, e): ready moves as 0884j: couple and uncouple, shunt a wagon to a siding, doors, pantograph up and down, tipping and hopper wagons with 0898's material, containers by crane or reach stacker, lamps that change with the direction. Clip.
 **g** (Opus · Medium, after c or d; 0883m on `main`): put together on the vehicle page, Random by use (container, bulk, mixed, regional, intercity, work train), save as mine, twelve ready ones, standing wagons in a yard.
+
+# 0905h – Metro and trams: an inside to render in, and what drives them
+
+**Started by:** owner, 30 Dec 2026, on 0905d2: "Looks ok, but want more realistic interior to be able to use for realistic renders, and want more detailed/realistic drivetrain."
+**Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0905d2 on `main` and for `tasks/1024/f/REF.md` · **Area:** `core/vehicles/trains/inside_city.py`, `desk_city.py`, new `core/vehicles/trains/saloon/`, the bogies of metro and tram, looks for them, tests, page `tasks/0905_page/h/`
+
+1. **A camera stands inside.** A fourth level, "Inside", loaded only when a camera is in the car or the user asks: the saloon and the cab from the reading, piece by piece, with gaps, edges, thickness and fixings; floor, seats, poles, doors, lamps, screens, signs, bellows. From the seat, from the door, from the end, day and night, with the tunnel or street outside.
+2. **Materials that hold at 0.5 m:** cloth with its weave and wear, rubber, laminate, brushed steel with hand marks, scratched windows, dirt in corners. New to worn by the known sliders.
+3. **People** as the app has them, sitting and standing where people do, or none.
+4. **What drives them:** bogies as the reading says, motor to gearbox to wheel with their mounts, both spring stages, brakes, cables and hoses to the body with both ends in a real place; low-floor bogies without an axle. Wheels, motors' couplings and springs move with 0905e's drive. The third rail shoe and the pantograph with their cables.
+5. **It also serves the other trains:** the pieces lie in files that 0905d1's cars can use; which of them would gain is a list, not done here.
+6. The other levels keep their limits; "Inside" has one of its own in the report, with memory and a picture's time.
+**Page for his OK** (`tasks/OWNER-PAGES.md`): eight pictures inside, four of the bogies from the pit, a grey one of each, photos as links. Then "WAITING FOR YOU:"; one `[full run]`, report, queue.

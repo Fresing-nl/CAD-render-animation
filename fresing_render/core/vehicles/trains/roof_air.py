@@ -18,8 +18,8 @@ def air(v):
     s, L, h, w = Look(v, LIMITS["thing"], 1), v.long, HIGH, min(HALF, v.wide / 2 - .42)                      # a tram's stands in the trough of its roof
     if not v.near:
         s.put(M.slab("ROOF UNIT", "roofgrey", [(-w, -.10), (w, -.10), (w, h * .62), (w - .22, h), (-w + .22, h), (-w, h * .62)], FRONT, -L, 0, 0))
-        s.box("ROOF FAN", "dark", (-L * .72, -L * .28), (-.30, .30), (h, h + .006), 0, 0)
-        s.boxes.append(((L, 2 * w, h), (-L / 2, 0, h / 2)))
+        s.box("ROOF FAN", "dark", (-L * .72, -L * .28), (-.30, .30), (h, h + .03), 0, 0)
+        s.boxes.append(((L, 2 * w, h + .03), (-L / 2, 0, (h + .03) / 2)))
         return s.ready()
     n = v.pick(5, 3, 1)
     out = [(-w, .02), (w, .02), (w, h * .60), (w - .22, h - .012), (0, h), (-w + .22, h - .012), (-w, h * .60)]
@@ -49,14 +49,14 @@ def air(v):
         else:
             s.both(M.slab("UNIT COVER", "roofgrey", M.rect(x - a, .05, x + a, h * .52, .015, 2), SIDE, w, w + .006, v.pick(.002, 0, 0), seg=1))
             s.close(*[revolve("UNIT LOCK", "zinc", [(0, .012), (.010, .011), (.014, .006), (.014, 0)], 10, "y").moved(t=(x + b, w, h * .44)) for b in (-a * .7, a * .7)], both=True)
+    for x in (-.25, -L + .25):
+        for y in (.62, -.62):
+            s.put(tube("LIFTING EYE", "roofgrey", [(x - .03, y, h - .03), (x - .03, y, h + .02), (x, y, h + .045), (x + .03, y, h + .02), (x + .03, y, h - .03)], .008, v.pick(8, 4, 3), spline=v.pick(3, 1, 1)))
     if v.close:
-        for x in (-.25, -L + .25):
-            for y in (.62, -.62):
-                s.put(tube("LIFTING EYE", "roofgrey", [(x - .03, y, h - .03), (x - .03, y, h + .02), (x, y, h + .045), (x + .03, y, h + .02), (x + .03, y, h - .03)], .008, 8, spline=3))
         for x in np.linspace(-L, 0, max(2, round(L / 1.1)) + 1)[1:-1]:
             s.put(M.slab("UNIT SEAM", "dark", M.grown(o, .0012), FRONT, x - .002, x + .002, 0))
-    s.boxes.append(((L, 2 * w, h), (-L / 2, 0, h / 2)))
+    s.boxes.append(((L, 2 * w, h + .03), (-L / 2, 0, (h + .03) / 2)))
     return s.ready()
 
 
-MODULES = (Thing("air", "Air conditioning", air, version=2, asks=("wide",), weight=5, kinds=SEATED, room=lambda v: v.long, grow="long", likes=3.0, fields=(LONG,), high=lambda v: HIGH, most=6, mass=.5),)
+MODULES = (Thing("air", "Air conditioning", air, version=4, asks=("wide",), weight=5, kinds=SEATED, room=lambda v: v.long, grow="long", likes=3.0, fields=(LONG,), high=lambda v: HIGH, most=6, mass=.5),)

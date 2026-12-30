@@ -331,7 +331,7 @@ function Check-StoppedRepair {
     $files = My-Files
     foreach ($k in $files.Keys) { Put-File (Join-Path $InstallDir $k) $files[$k] }
     $blender = @(Get-ChildItem -LiteralPath $InstallDir -Directory -Filter "blender-*-windows-x64")[0].FullName
-    $setting = "portable\config\fresing_ci\setting.json"        # stands for every setting: nothing writes it again
+    $setting = "portable\config\fresing_ci.json"        # stands for every setting: nothing writes it again
     Put-File (Join-Path $blender $setting) "a setting of mine"
     $pack = Join-Path $InstallDir "Fresing Assets"
     $withPack = Test-Path -LiteralPath (Join-Path $pack "pack.json")
@@ -385,31 +385,33 @@ function Check-StoppedRepair {
     $script:Summary += "| A repair stopped after each of $($stops.Count) moves, then finished; an older installer's stop: $($texts.Count) files and the settings, by their SHA-256 | $(if (-not $bad) { '✅' } else { '❌ ' + ($bad -join '; ') }) | $([math]::Round($watch.Elapsed.TotalSeconds)) s |"
 }
 
-# Task 0960: the five hardest cases of tests/test_keeps_files_findings.py - the installer's and the uninstaller's own text on
-# small made-up installs, a folder unreadable for a moment, a list in use, a file saved after its copy, a pack folder that is
-# a junction - in Windows PowerShell 5.1, what Install.bat and Settings start (the Linux jobs run them in PowerShell 7)
+# Task 0960: the hardest cases of tests/test_keeps_files_findings.py and (0990a) test_no_file_lost.py - the installer's and the
+# uninstaller's own text on small made-up installs, a folder unreadable for a moment, a list in use, a file saved after its copy,
+# a pack folder that is a junction, a junction back to the original, a file saved over with as many bytes - in Windows PowerShell 5.1, what Install.bat and Settings start (the Linux jobs run them in PowerShell 7)
 function Check-KeepsFiles {
     $watch = [System.Diagnostics.Stopwatch]::StartNew()
     $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-    $cases = @("test_1_the_uninstaller[2-2]", "test_2_the_repair_with_the_list_held", "test_3_the_repair[/portable$]",
-               "test_4_the_uninstaller", "test_link_the_installer")
+    $cases = @(@("test_1_the_uninstaller[2-2]", "test_2_the_repair_with_the_list_held", "test_3_the_repair[/portable$]",
+                 "test_4_the_uninstaller", "test_link_the_installer") | ForEach-Object { "tests/test_keeps_files_findings.py::$_" }) +
+             @(@("test_1_the_installer[folder]", "test_2_the_uninstaller", "test_6_the_uninstaller[True]",
+                 "test_7_the_repair[splash.png-extension]") | ForEach-Object { "tests/test_no_file_lost.py::$_" })
     $log = Join-Path $OutDir "keeps_files.txt"
-    Note "The five hardest cases of files of the user's own, in Windows PowerShell 5.1"
+    Note "The hardest cases of files of the user's own, in Windows PowerShell 5.1"
     $pin = @(Select-String -LiteralPath (Join-Path $root "tools\requirements-dev.txt") -Pattern '^pytest==\S+')[0].Matches[0].Value
     & python -m pip install -q --disable-pip-version-check $pin
     $env:FRESING_PWSH = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
     Push-Location $root
     try {
         & python -m pytest -q --tb=short -p no:cacheprovider --basetemp (Join-Path $WorkDir "keeps") `
-            @($cases | ForEach-Object { "tests/test_keeps_files_findings.py::$_" }) *>&1 | Tee-Object -FilePath $log | ForEach-Object { Write-Host "   $_" }
+            $cases *>&1 | Tee-Object -FilePath $log | ForEach-Object { Write-Host "   $_" }
         $code = $LASTEXITCODE
     } finally {
         Pop-Location
         Remove-Item Env:FRESING_PWSH -ErrorAction SilentlyContinue
     }
     $ok = $code -eq 0 -and (Get-Content -LiteralPath $log -Raw) -match "(?m)^$($cases.Count) passed"
-    if (-not $ok) { Problem "Files of the user's own, the five hardest cases in Windows PowerShell 5.1: failed (keeps_files.txt)" }
-    $script:Summary += "| Files of the user's own: the $($cases.Count) hardest cases in Windows PowerShell 5.1 (task 0960) | $(if ($ok) { '✅' } else { '❌' }) | $([math]::Round($watch.Elapsed.TotalSeconds)) s |"
+    if (-not $ok) { Problem "Files of the user's own, the hardest cases in Windows PowerShell 5.1: failed (keeps_files.txt)" }
+    $script:Summary += "| Files of the user's own: the $($cases.Count) hardest cases in Windows PowerShell 5.1 (tasks 0960, 0990a) | $(if ($ok) { '✅' } else { '❌' }) | $([math]::Round($watch.Elapsed.TotalSeconds)) s |"
 }
 
 $env:LOCALAPPDATA = $LocalAppData
@@ -496,8 +498,8 @@ if ($Uninstall) {
     # task 0437: a job in the app's Toolbox inbox (format 0.2: its job.json is deleted first, then the folder)
     $tbJob = Join-Path $ToolboxHome "tools\nl.fresing.render\inbox\20261130-120000-uninst"
     New-Item -ItemType Directory -Force -Path $tbJob | Out-Null
-    Set-Content -LiteralPath (Join-Path $tbJob "job.json") -Value "{}"
-    Set-Content -LiteralPath (Join-Path $tbJob "house.hpscene") -Value "x"
+    Set-Content -LiteralPath (Join-Path $tbJob "house.hpscene") -Value "x" -NoNewline
+    Set-Content -LiteralPath (Join-Path $tbJob "job.json") -Value '{"files": [{"name": "house.hpscene", "size": 1}]}'
     Note "Uninstall Fresing Render in the install folder, answered N: `"$($l.TargetPath)`" $($l.Arguments) (in $($l.WorkingDirectory))"
     $no = Run-Bat $l.TargetPath "uninstall-no" 2 $l.Arguments "n"
     $kept = @()
@@ -727,6 +729,29 @@ if ($Uninstall) {
             $Summary += "| Update: old app start -> new app checked | | $secs s |"
             Check-OneShortcut "after the old build updated itself in the app"
             Check-AppsEntry "after the old build updated itself in the app" $Expect
+            # task 0973: an update stopped at the four hardest places, then the next update or Install.bat (real Blender installs)
+            if ($bat -and $zipExt -and $ver -eq $Expect) {
+                Note "An update that is stopped half-way, four times"
+                $py = Get-ChildItem -Path (Join-Path $exe.DirectoryName "*\python\bin\python.exe") | Select-Object -First 1
+                $stopArgs = @("-X", "utf8", (Join-Path $repoRoot "tools\ci_update_stops.py"), "--blender", $exe.FullName, "--user", $portable,
+                              "--older", $oldZipExt.FullName, "--this", $zipExt.FullName, "--work", (Join-Path $WorkDir "stops"))
+                $t0 = Get-Date
+                & $py.FullName @stopArgs --out (Join-Path $OutDir "update_stops.json") --leave-last | Out-Host
+                $r = Run-Bat $bat.FullName "install-after-stop" 10
+                if ($r.Code -ne 0 -or $r.Text -notmatch "Done\. Start 'Fresing Render' from the Desktop\.") { Problem "Install.bat after a stopped update failed (exit code $($r.Code)) - see install-after-stop.log" }
+                if ($r.Text -notmatch "A whole version stands again") { Problem "Install.bat did not first put right what the stopped update left" }
+                & $py.FullName @stopArgs --out (Join-Path $OutDir "update_stops_install.json") --installed | Out-Host
+                foreach ($f in "update_stops.json", "update_stops_install.json") {
+                    $f = Join-Path $OutDir $f
+                    if (-not (Test-Path -LiteralPath $f)) { Problem "the stopped updates wrote no results ($(Split-Path -Leaf $f))"; continue }
+                    foreach ($c in (Get-Content -LiteralPath $f -Raw -Encoding utf8 | ConvertFrom-Json).checks) {
+                        $Summary += "| Stopped update: $($c[0]) | $(if ($c[1]) { '✅' } else { '❌ ' + $c[2] }) | |"
+                        if (-not $c[1]) { Problem "stopped update: $($c[0]) - $($c[2])" }
+                    }
+                }
+                if (Test-Path -LiteralPath $updLog) { Get-Content -LiteralPath $updLog -Encoding utf8 | Select-Object -Last 60 | Out-Host }
+                $Summary += "| Stopped updates: four stops, the next starts and Install.bat | | $([math]::Round(((Get-Date) - $t0).TotalSeconds)) s |"
+            }
             foreach ($v in "UPDATE_TEST_EXPECT", "UPDATE_TEST_OLD", "UPDATE_TEST_URL", "UPDATE_TEST_PROJECT", "FRESING_UPDATE_RESTART") {
                 Remove-Item "Env:$v" -ErrorAction SilentlyContinue
             }

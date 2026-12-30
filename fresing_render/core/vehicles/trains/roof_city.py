@@ -122,7 +122,8 @@ def flat(v):
     o = [(-w, -.16), (w, -.16), (w, -.04), (w - .26, h - .02), (w - .42, h), (-w + .42, h), (-w + .26, h - .02), (-w, -.04)]
     if not v.near:
         s.put(M.slab("ROOF UNIT", "roofgrey", [o[0], o[1], o[2], o[4], o[5], o[7]], FRONT, -L, 0, 0))
-        s.boxes.append(((L, 2 * w - .5, h), (-L / 2, 0, h / 2)))
+        s.box("ROOF FAN", "dark", (-L * .72, -L * .28), (-.30, .30), (h, h + .016), 0, 0)
+        s.boxes.append(((L, 2 * w - .5, h + .016), (-L / 2, 0, (h + .016) / 2)))
         return s.ready()
     n = v.pick(3, 1, 0)
     r = rounded(o, [0, 0, .02, .10, .06, .06, .10, .02], n)
@@ -151,8 +152,8 @@ def flat(v):
                 s.put(M.bolt((x + .03, y, h), (0, 0, 1), .009, washer=False))
         for x in (-.32, -L + .32):
             for y in (.58, -.58):
-                s.put(tube("LIFTING EYE", "roofgrey", [(x - .03, y, h - .02), (x - .03, y, h + .015), (x, y, h + .035), (x + .03, y, h + .015), (x + .03, y, h - .02)], .008, 7, spline=3))
-    s.boxes.append(((L, 2 * w - .5, h), (-L / 2, 0, h / 2)))
+                s.put(tube("LIFTING EYE", "roofgrey", [(x - .03, y, h - .02), (x - .03, y, h + .012), (x, y, h + .030), (x + .03, y, h + .012), (x + .03, y, h - .02)], .008, 7, spline=3))
+    s.boxes.append(((L, 2 * w - .5, h + .016), (-L / 2, 0, (h + .016) / 2)))
     return s.ready()
 
 
@@ -236,6 +237,6 @@ def lead(s, v, x0, wy, base):
     s.put(insulator((x0 - .10, -.24, 0), .30, .052, 7, .030, "greypaint"), tube("ARRESTER LEAD", "copper", [(x0 - .10, -.24, .305), (x0 - .06, -.27, .37), (x0 + .02, -.30, base + .055)], .008, v.pick(7, 5, 3), spline=v.pick(3, 0, 0)))
 
 
-MODULES = (Thing("air_flat", "Air conditioning, flat", flat, version=2, asks=("wide",), weight=2, kinds=("rail_metro",), room=lambda v: v.long, grow="long", likes=3.6, fields=(LONG,), high=lambda v: .24, most=4, mass=.5),
+MODULES = (Thing("air_flat", "Air conditioning, flat", flat, version=3, asks=("wide",), weight=2, kinds=("rail_metro",), room=lambda v: v.long, grow="long", likes=3.6, fields=(LONG,), high=lambda v: .24, most=4, mass=.5),
            Thing("cabinet", "Electric cabinets", cabinet, version=2, asks=("wide",), weight=3, kinds=CITY, room=lambda v: v.long, grow="long", likes=2.2, fields=(LONG,), high=lambda v: HIGH, most=4, mass=.5),
            Thing("resistor", "Brake resistors in a cage", resistor, version=2, asks=("wide",), weight=3, kinds=CITY, room=lambda v: v.long, grow="long", likes=1.6, fields=(LONG,), high=lambda v: HIGH, most=3, mass=.25))
