@@ -952,7 +952,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1002a | **Read before it lands: the work that must never cost a file (0983, 0990a)** (findings only) | second AI | GPT-6.3 Astra · High | **running (second AI)** (started by the owner, 29 Dec 22:5x), no test run needed | tasks/1002-read-before-it-lands.md |
 | 1002b | **Read before it lands: the digging film once more, from nothing** (findings only; needed by 2 Jan) | second AI | GPT-6.3 Astra · High | **done – findings** (29 Dec, may still grow) → 1006c, d, 0879b | tasks/1002-read-before-it-lands.md |
 | 1002c | **Read before it lands: the eight that wait, together** (findings only) | second AI | GPT-6.3 Astra · High | **done – findings** (29 Dec, may still grow) → 1006a, b, 0986; none of the eight is held back | tasks/1002-read-before-it-lands.md |
-| 1003 | **One speed test turns good work red** (`test_stress_model_steady`: 0979, 0988, 0999b) | worker | Sonnet · Medium | **running** (29 Dec) | tasks/1003-a-steady-speed-test.md |
 | 1005 | **The guide in one piece** (0995 a – j together, both searches) | second AI | GPT-6.2 Sol · Medium | built, green (52634492321), no report; clashes with 0925: its own chat goes on when 0925 is on `main` – `tasks/answers/2026-12-30.md` – `task/1005-guide-together` | tasks/1005-the-guide-in-one-piece.md |
 | 1006a | **New vehicle shapes beside old ones** (1002c 2, 7) | second AI | GPT-6.3 Astra · Medium | built, one red of its own; waits for 0893d, 0888d, 0958, 1006b on `main` – `tasks/answers/2026-12-30.md` – `task/1006a-new-beside-old` | tasks/1006-what-the-night-of-29-dec-found.md |
 | 1006b | **Lanes, cabs, bogies: four small ones** (1002c 4 – 6) | second AI | GPT-6.3 Astra · Medium | built, read by the lead: good, green (52636593989), **queued** 30 Dec – `task/1006b-lanes-cabs-bogies`; it also gives trains new shapes and versions: 0905d2 and 1006a merge it | tasks/1006-what-the-night-of-29-dec-found.md |
@@ -1000,6 +999,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1003 | **A steady speed test**: `test_stress_model_steady` counts the search's work instead of seconds; tasks/1003-a-steady-speed-test.md | – |
 | 0999b | **Overloads that stay green: a transporter's hidden weight and a load with a modifier; Shuffle and Remove keep what the user made** (0998a); tasks/0999-overloads-that-stay-green.md | 0.2.733 |
 | 0994g | (no row in the list) | 0.2.731 |
 | 1000b | **A parts list that counts everything**: light copies (0996c); tasks/1000-what-the-evening-of-29-dec-found.md | 0.2.731 |
