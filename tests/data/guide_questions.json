@@ -467,5 +467,9 @@
  ["passive heave compensator on the hook", ["lifting-heave-unit"]],
  ["make crawler tracks for my machine", ["make-track"]],
  ["replace a block with a track", ["make-track"]],
- ["make a trencher chain with teeth", ["make-digging-chain"]]
+ ["make a trencher chain with teeth", ["make-digging-chain"]],
+ ["railway track", ["railway-tracks"]],
+ ["tram in a street", ["railway-tracks"]],
+ ["railway turnout", ["railway-turnouts"]],
+ ["shunting yard", ["railway-yard"]]
 ]

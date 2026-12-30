@@ -293,6 +293,50 @@ def set_look(scene, tid: str, **settings) -> None:
 
 
 # --------------------------------------------------------------------------------------------------------------------
+# the tour's and the PC check's example
+
+def example(scene) -> dict:
+    """Beside the test crane, on its terrain made larger: two tracks of a main line, a yard of four that ends at buffer stops, a street across
+    the main line. The page's own functions. {name: ids}"""
+    from . import ops_maker_roads as OR
+    MT.set_up_test(scene)
+    cx, cy = MT._middle(MT.current(scene))
+    MT.make_room(scene, (cx - 190.0, cy - 60.0, cx + 190.0, cy + 130.0))
+    street = OR.draw(scene, "street", [(cx + 135.0, cy + 8.0), (cx + 140.0, cy + 60.0), (cx + 150.0, cy + 118.0)])
+    line = draw(scene, [(cx - 185.0, cy + 48.0), (cx + 185.0, cy + 48.0)], D.Want("main", count=2))
+    t = worked(scene).tracks["t1"]
+    z = float(t.height(t.length / 2)[0])                           # (level: a yard may hardly slope; the second track goes along)
+    net = kept(scene)
+    apply(scene, net.put(D.replace(net.track("t1"), heights=((0.0, z), (t.length, z)), follow=False)), line)
+    ladder = yard(scene, line[1] if worked(scene).tracks[line[1]].line.at(10.0)[0][1] > cy + 48.0 else line[0], 20.0, 4, 285.0, "left", 1, False, D.Want("yard"))
+    return {"street": (street,), "line": line, "yard": ladder}
+
+
+def example_view(scene) -> np.ndarray:
+    """The points a camera frames to show the example's yard with the crossing."""
+    w = worked(scene)
+    p = w.tracks["t1"].line.at(300.0)[0]
+    x, y = float(p[0]), float(p[1])
+    z = float(w.tracks["t1"].height(300.0)[0])
+    return np.array([(x + u, y + v, z + h) for u in (-75.0, 45.0) for v in (-10.0, 35.0) for h in (0.0, 4.0)])
+
+
+def check_example(scene) -> str:
+    """What the example must be, in words; raises in words when something is wrong."""
+    from ..core.words import plural
+    w = worked(scene)
+    if len(w.net.tracks) != 6:
+        raise RuntimeError(f"{len(w.net.tracks)} tracks lie there instead of 6")
+    if w.problems:
+        raise RuntimeError(w.problems[0].words)
+    n = sum(1 for p in w.net.points if not p.other and RT.POINTS[p.row].shape != "buffer")
+    faces = sum(len(o.data.polygons) for o in rails._objects(rails.collection(scene)).values() if o.type == "MESH")
+    if n < 4 or not faces:
+        raise RuntimeError(f"{plural(n, 'turnout')} and {plural(faces, 'face')} are too few")
+    return f"{plural(len(w.net.tracks), 'track')} of {sum(t.length for t in w.tracks.values()):.0f} m in all, {plural(n, 'turnout')}"
+
+
+# --------------------------------------------------------------------------------------------------------------------
 # hooks
 
 def stroke_end(scene) -> None:

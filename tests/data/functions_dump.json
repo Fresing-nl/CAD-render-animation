@@ -8358,6 +8358,74 @@
 "short": "Slots here"
 },
 {
+"id": "scene.rail_tracks",
+"title": "Railway tracks: drawn with clicks, 34 kinds, turnouts and crossings that fit, trams in a street",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.rail_draw",
+"text": "",
+"prop": "",
+"guide": "railway-tracks",
+"tour": [
+"rail_tracks"
+],
+"pccheck": [
+"scene.rail_tracks"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+14400,
+"look up rails, sleepers and turnouts, model them and lay them along a curve on the ground"
+],
+"headline": false,
+"short": "Railway tracks"
+},
+{
+"id": "scene.rail_yard",
+"title": "Yard…: a ladder of railway tracks from one track, in two clicks",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.rail_yard",
+"text": "",
+"prop": "",
+"guide": "railway-yard",
+"tour": [
+"rail_tracks"
+],
+"pccheck": [
+"scene.rail_tracks"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"work out where each turnout of the ladder lies and lay every track"
+],
+"headline": false,
+"short": "Railway yard"
+},
+{
 "id": "scene.moving_water",
 "title": "Moves the water: a river, pond or lake moves round a part, also while it moves",
 "family": "scene",

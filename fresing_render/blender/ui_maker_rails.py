@@ -7,6 +7,7 @@ and every part) or the picked turnout's; two message rows that are always drawn,
 from __future__ import annotations
 
 import os
+import textwrap
 
 import bpy
 
@@ -66,9 +67,9 @@ def parts(kind: str) -> list:
     """What a kind is made of, for More: (what, its words)."""
     t = T.TYPES[kind]
     s = T.SLEEPERS[t.sleeper]
-    bed = {"ballast": f"{units.show(t.ballast, 'size')} of stones under the sleepers", "slab": "Concrete slab", "street": "Paving, level with the rails"}[t.bed]
-    return [("Kind", t.words), ("Gauge", units.show(t.gauge, "size") + (f" and {units.show(t.gauge2, 'size')}" if t.gauge2 else "")),
-            ("Rail", T.RAILS[t.rail].words), ("Sleepers", s.words + (f", every {units.show(t.spacing, 'size')}" if s.long else "")),
+    bed = {"ballast": f"{units.show(t.ballast, 'size', mdec=0)} of stones under the sleepers", "slab": "Concrete slab", "street": "Paving, level with the rails"}[t.bed]
+    return [("Kind", t.words), ("Gauge", units.show(t.gauge, "size", mdec=0) + (f" and {units.show(t.gauge2, 'size', mdec=0)}" if t.gauge2 else "")),
+            ("Rail", T.RAILS[t.rail].words), ("Sleepers", s.words + (f", every {units.show(t.spacing, 'size', mdec=0)}" if s.long else "")),
             ("Fastening", FASTENING[t.fastening]), ("Bed", bed)]
 
 
@@ -81,8 +82,7 @@ def _kind(col, owner, group: str, kind: str, now: str) -> None:
     c = row.column(align=True)
     c.prop(owner, kind, text="")
     name, words = words_of(now)
-    a, b = two_rows(words, 34)
-    for line in (a, b):
+    for line in (textwrap.wrap(words, 36) + [""] * 4)[:4]:          # (always four rows: the page stays still)
         r = c.row()
         r.active = False
         r.label(text=line)

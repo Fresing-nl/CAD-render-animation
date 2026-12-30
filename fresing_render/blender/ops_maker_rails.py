@@ -22,6 +22,7 @@ from ..core import rail_net as N
 from ..core import rail_offer as O
 from ..core import rail_types as T
 from ..core import terrain as TT
+from ..core import units
 from ..core.rail_line import RailError
 from ..core.words import plural
 from . import maker_rails as W
@@ -54,7 +55,11 @@ GROUP_IDS = [g.id for g in O.GROUPS.values()]
 KIND_IDS = list(T.TYPES)                             # (an enum's number = its place here)
 COUNTRY_IDS = list(T.COUNTRIES)
 ROW_IDS = list(T.POINTS)
-_show = OW._show
+
+
+def _show(v: float) -> str:
+    """A length in the user's unit, whole metres (feet) from 20 on."""
+    return units.show(v, "distance", mdec=0 if abs(v) >= 20.0 else 1)
 
 
 # --------------------------------------------------------------------------------------------------------------------
