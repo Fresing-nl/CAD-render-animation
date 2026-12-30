@@ -275,7 +275,7 @@ fn(id="scene.real_place", order=1519, title="Real place: a spot on the map made 
    tour=("real_place",), pccheck=("maker.real_place",), since="next", short="Real place",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 28800, "find heights and a map of the site, model the ground, streets and buildings from them"))  # task 0863c
-fn(id="scene.real_rails", order=1519.1, title="Railways in a real place: the map's tracks, turnouts, trams and level crossings as real tracks",
+fn(id="scene.real_rails", order=1519.1, title="Railways in a real place: the map's tracks, turnouts and trams as real tracks",
    family="scene", panel="FRESING_PT_maker_window", prop="place_rails", guide="real-place-railways",
    tour=("real_rails",), pccheck=("maker.real_rails",), since="next", short="Real railways",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),

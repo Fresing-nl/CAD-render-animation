@@ -21,7 +21,7 @@ def _check(scene):
     return place_rails.check_example(scene)
 
 
-stop("real_rails", LOOK, "real_rails", "The railway of a real place, made from a map",
+stop("real_rails", LOOK, "real_rails", "The railway of a real place",
      "A main line of two tracks that opens out into a station: tracks leave to the left and right through turnouts, rows of houses far "
      "to both sides, the test crane on the bare ground beside the line. The station is invented; it was made from a map file the way "
      "Real place makes one from a link. Open Fresing > Surroundings maker…, Outdoor, step 10 Railway tracks and click a track in the "

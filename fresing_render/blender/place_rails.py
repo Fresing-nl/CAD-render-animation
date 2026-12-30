@@ -128,7 +128,7 @@ def said(scene, got) -> str:
         return f"Made: {words}"
     f = _FOUND.get(scene.session_uid)
     if got is None or f is None or f["kept"] is not got:
-        return "The map's railways as real tracks: every track, turnout and level crossing."
+        return "The map's railways as real tracks: every track, turnout and tram line."
     return "Looking at the map's railway…" if f["words"] is None else f["words"]
 
 
@@ -184,7 +184,7 @@ def check_example(scene) -> str:
 MAKER_PROPS = {
     "place_rails": BoolProperty(
         name="Railways", default=True,
-        description="Lays the railways and trams of the map as real tracks, with their turnouts, bends and level crossings, on dams and in "
+        description="Lays the railways and trams of the map as real tracks, with their turnouts and bends, on dams and in "
                     "cuttings. Which sleepers and rails lie there is a guess: the usual ones of the country. Afterwards every track can be "
                     "changed in step Railway tracks"),
 }

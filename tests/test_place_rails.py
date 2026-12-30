@@ -101,7 +101,8 @@ def test_the_country_is_named_and_what_is_open_is_said():
     pl = C.ready(k.make(rails=True), rails.SUNK)
     said = PF.missing(pl)
     assert any(x.startswith("2 railway bridges left open") for x in said) and "The overhead line is not drawn yet" in said
-    assert not any("street stops" in x for x in said)           # (a railway's bridge is not one of the street's)
+    assert any(x.startswith("2 level crossings left open: the street stops at the tracks") for x in said)
+    assert not any("stops at both ends" in x for x in said)           # (a railway's bridge is not one of the street's)
 
 
 def test_a_map_without_a_railway():

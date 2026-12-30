@@ -8589,7 +8589,7 @@
 },
 {
 "id": "scene.real_rails",
-"title": "Railways in a real place: the map's tracks, turnouts, trams and level crossings as real tracks",
+"title": "Railways in a real place: the map's tracks, turnouts and trams as real tracks",
 "family": "scene",
 "panel": "FRESING_PT_maker_window",
 "fold": "",

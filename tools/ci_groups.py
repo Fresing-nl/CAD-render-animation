@@ -57,6 +57,7 @@ SKIPS_ON_GITHUB = {"tests/test_web3d_keys.py", "tests/test_lifting_reach_indepen
                    "tests/test_web3d_lead_blender.py",       # task 0310: no browser on GitHub's Linux (found by 0322)
                    "tests/test_web_tools.py",                # no node on GitHub's Linux (task 0368 met it beside 0298's)
                    "tests/test_compat_projects.py",          # task 0352: no kept test project yet (found by 0354)
+                   "tests/test_print_files.py",               # task 0906b: no trimesh in requirements-dev.txt (met test_web3d_keys)
                    "tests/test_weld_symbols_independent.py"}  # task 0766: one skip ("bounds is not called late"), always
 
 

@@ -2758,7 +2758,7 @@
    "id": "real_rails",
    "group": "Look",
    "set": "real_rails",
-   "title": "The railway of a real place, made from a map",
+   "title": "The railway of a real place",
    "see": "A main line of two tracks that opens out into a station: tracks leave to the left and right through turnouts, rows of houses far to both sides, the test crane on the bare ground beside the line. The station is invented; it was made from a map file the way Real place makes one from a link. Open Fresing > Surroundings maker…, Outdoor, step 10 Railway tracks and click a track in the view: its points show, and it can be changed like one you drew yourself. In step 1 press Real place…: box 4 has the tick Railways with what was made under it.",
    "where": "Fresing > Surroundings maker… (Outdoor > 1 > Real place…)",
    "since": "next",
@@ -11905,7 +11905,7 @@
    }
   },
   "real_rails": {
-   "fp": "45dc090aef68c504",
+   "fp": "c17c4dba2ec5b6dc",
    "added": "next",
    "changed": "",
    "models": [
@@ -11914,7 +11914,7 @@
    "helpers": [],
    "stops": {
     "real_rails": {
-     "fp": "b9fd4a13e365d7b9",
+     "fp": "0c60a70e86545bb0",
      "since": "next",
      "changed": ""
     }

@@ -126,6 +126,9 @@ def missing(pl) -> list:
     if tunnels:
         out.append(f"{plural(tunnels, 'railway tunnel')} left out")
     r = getattr(pl, "rails", None)
+    n = len(r.level_crossings) if r is not None else 0
+    if n:
+        out.append(f"{plural(n, 'level crossing')} left open: the street stops at the tracks (boards and barriers come later)")
     if r is not None and "overhead line" in r.summary:
         out.append("The overhead line is not drawn yet")
     return out
