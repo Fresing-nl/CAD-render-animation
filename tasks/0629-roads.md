@@ -502,7 +502,7 @@ the owner's OK before the claim, the Heavy PC-check line on a 2 km motorway with
 
 # 0629f – More interchanges, in sizes and heights as in real life (brief 29 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – starts when 0629e is on `main` · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** can start (30 Dec), from 0629e's finished branch: `tasks/answers/2026-12-30.md` · **Branch:** the session's
 **Owner, 29 Dec, on 0629e's pictures:** "More shapes should also be made, now or later. Maybe adaptive sizes and shapes, to be accurate to real-life height and shapes."
 **Area:** `core/road_interchange.py`, `road_decks.py`, `road_course.py`, the Interchange part of `blender/maker_roads.py` and `ui_maker_outdoor.py`; tests, tour, PC check, guide. **Not:** railway tracks (0904c), the map's bridges (0863d, e)
 **Read first:** 0629e's findings, section 6 (sizes and grades of the shapes) and its report, `tasks/0629/ROADS-API.md`
