@@ -22,7 +22,7 @@ def hive(d, a):
             d.box(DARK, (0.12, 0.014, 0.028), (0, s * 0.255, z + 0.1))
             d.box(WOOD, (0.14, 0.026, 0.014), (0, s * 0.26, z + 0.115))
             for x in (-0.177, 0.177):
-                d.bolt("zinc", (x, -0.255, z + 0.12), out="-y")
+                d.bolt("zinc", (x, s * 0.255, z + 0.12), out="y" if s > 0 else "-y")
     z = 0.21 + 0.17 * n
     d.stand("zinc", (0.45, 0.55, 0.055), (0, 0, z))
     if n == 2:
@@ -108,8 +108,15 @@ def sign(d, a):
                 "front",
                 0.004,
             )
-            for x in (0.12, 0.44, 0.55):
-                d.box("painted#f1e4be", (0.20 if x == 0.12 else 0.044, 0.005, 0.056), (x + 0.055, -0.093, 0))
+            if not d.far:
+                from ..boats.fit import strokes
+
+                lines, width = strokes(("VELLOR", "KELNU", "ARVOX")[i], 0.091)
+                for side in BOTH:
+                    with d.at((0.342, -0.075 + side * 0.017, -0.045), rz=180 if side > 0 else 0):
+                        for line in lines:
+                            for (x, z), (u, v) in zip(line, line[1:]):
+                                d.stick_square("painted#f1e4be", (x - width / 2, 0, z), (u - width / 2, 0, v), (0.0018, 0.013), r=0)
             for z in (-0.048, 0.048):
                 d.bolt("steel", (0, -0.092, z), 0.01, "-y")
 
@@ -118,7 +125,7 @@ def bench(d, a):
     pew = a.id == "chapel_bench"
     w = a.w
     for s in BOTH:
-        x = s * (w / 2 - 0.18)
+        x = s * (w / 2 - (0.034 if pew else 0.18))
         if pew:
             h = 0.87 if a["style"] == "high" else 0.62
             d.plate(
@@ -135,6 +142,8 @@ def bench(d, a):
         if a["style"] in ("arms", "high"):
             d.stand(WOOD, (0.046, 0.048, 0.215), (x, -0.174, 0.46))
             d.box(WOOD, (0.08, 0.46, 0.042), (x, 0.015, 0.68))
+    if pew:
+        w -= 0.113
     slats(d, "wood", w, 0.44, 0.45, 4)
     if a["style"] != "plain":
         for z in (0.61, 0.775):
@@ -221,7 +230,14 @@ def compost(d, a):
         x = (i - (n - 1) / 2) * w
         for y in (-0.55, 0.55):
             d.boards(WOOD, w - 0.03, 0.46 if y < 0 else 1, (x, y, 0), gap=0.021)
-        d.heap("soil#46321e", 1.08, 1.07, 0.91 - i * 0.13, (x, 0, 0))
+        d.stand("soil#46321e", (1.076, 1.04, 0.38), (x, 0, 0))
+        d.heap("soil#46321e", 1.08, 1.02, 0.285 - i * 0.064, (x, 0, 0.365), steep=0.41, rough=0.37)
+        if not d.far:
+            d.bits(
+                "soil#574630",
+                [(x + a.rnd.uniform(-0.32, 0.32), a.rnd.uniform(-0.28, 0.28), 0.57 - i * 0.055) for _ in range(d.n(132, 39))],
+                0.11,
+            )
         if d.close:
             d.leaves("leaf#867142", [(x + a.rnd.uniform(-0.48, 0.48), -0.62, 0.01) for _ in range(17)], 0.12)
 
