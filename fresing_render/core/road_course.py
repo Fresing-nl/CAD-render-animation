@@ -32,26 +32,23 @@ def _run(pieces, x: float, y: float, h0: float, step: float):
     """(xy, s, heading, k, index of every piece's end) at points about ``step`` m apart."""
     P = np.asarray(pieces, float).reshape(-1, 3)
     H = _headings(P, h0)
-    xs, ss, hs, ks, ends = [np.array([[x, y]])], [np.zeros(1)], [np.array([h0])], [P[:1, 1]], [0]
-    at, s0 = np.array([x, y], float), 0.0
-    for (L, k0, k1), h in zip(P, H):
-        if L <= 0:
-            ends.append(ends[-1])
-            continue
-        n = max(1, int(math.ceil(L / step - 1e-9)))
-        d = L / n
-        u = np.arange(1, n + 1) * d
-        q = (np.arange(n)[:, None] + 0.5 + 0.5 * _GX[None, :]) * d          # inside every step
-        hq = h + k0 * q + (k1 - k0) * q * q / (2.0 * L)
-        go = np.column_stack([(np.cos(hq) * _GW).sum(1), (np.sin(hq) * _GW).sum(1)]) * d
-        xy = at + np.cumsum(go, axis=0)
-        xs.append(xy)
-        ss.append(s0 + u)
-        hs.append(h + k0 * u + (k1 - k0) * u * u / (2.0 * L))
-        ks.append(k0 + (k1 - k0) * u / L)
-        at, s0 = xy[-1], s0 + L
-        ends.append(ends[-1] + n)
-    return np.vstack(xs), np.concatenate(ss), np.concatenate(hs), np.concatenate(ks), np.array(ends)
+    L = np.maximum(P[:, 0], 0.0)
+    n = np.where(L > 0, np.maximum(1, np.ceil(L / step - 1e-9)), 0).astype(np.int64)
+    ends = np.concatenate([[0], np.cumsum(n)])
+    p = np.repeat(np.arange(len(P)), n)                       # every point's piece: all pieces in one go
+    if not len(p):
+        return np.array([[x, y]], float), np.zeros(1), np.array([h0], float), P[:1, 1].copy(), ends
+    i = np.arange(len(p)) - ends[p]
+    L_, k0, h = L[p], P[p, 1], H[p]
+    dk, d = P[p, 2] - k0, L_ / n[p]
+    q = (i[:, None] + 0.5 + 0.5 * _GX[None, :]) * d[:, None]           # inside every step
+    hq = h[:, None] + k0[:, None] * q + dk[:, None] * q * q / (2.0 * L_[:, None])
+    go = np.stack([np.cos(hq) @ _GW, np.sin(hq) @ _GW], 1) * d[:, None]
+    u = (i + 1) * d
+    xy = np.cumsum(np.concatenate([[[x, y]], go]), axis=0)
+    s0 = np.concatenate([[0.0], np.cumsum(L)])[p]
+    return (xy, np.concatenate([[0.0], s0 + u]), np.concatenate([[h0], h + k0 * u + dk * u * u / (2.0 * L_)]),
+            np.concatenate([P[:1, 1], k0 + dk * u / L_]), ends)
 
 
 class Course:
@@ -74,6 +71,8 @@ class Course:
         self.t = np.column_stack([np.cos(h), np.sin(h)])
         self.length = float(self.s[-1])
         self.knot_s = np.array([0.0, self.length])
+        self._all = np.column_stack([self.xy, self.t, self.k])
+        self._per = 1.0 / np.maximum(np.diff(self.s), 1e-12)
 
     def turns_back(self) -> bool:
         return False
@@ -81,9 +80,11 @@ class Course:
     def at(self, s):
         """Place, unit tangent and curvature at stations ``s`` (m; clipped to the line)."""
         s = np.clip(np.asarray(s, float), 0.0, self.length)
-        x, y, tx, ty = (np.interp(s, self.s, v) for v in (self.xy[:, 0], self.xy[:, 1], self.t[:, 0], self.t[:, 1]))
-        n = np.sqrt(tx * tx + ty * ty)
-        return np.stack([x, y], -1), np.stack([tx / n, ty / n], -1), np.interp(s, self.s, self.k)
+        i = np.clip(np.searchsorted(self.s, s, side="right") - 1, 0, len(self.s) - 2)      # (looked up once for all five)
+        a = self._all[i]
+        q = a + (self._all[i + 1] - a) * ((s - self.s[i]) * self._per[i])[..., None]
+        t = q[..., 2:4]
+        return q[..., :2], t / np.sqrt((t * t).sum(-1, keepdims=True)), q[..., 4]
 
     def offset(self, o: float) -> np.ndarray:
         return self.xy + np.column_stack([-self.t[:, 1], self.t[:, 0]]) * o

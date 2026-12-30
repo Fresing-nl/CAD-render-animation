@@ -230,7 +230,7 @@ class Interchange(T.Stamp):
 
     def shape(self, X, Y, H):
         """The ground, from every strip at once: pavement, verge, banks 1 : 2, the slopes under the bridges' ends."""
-        lay = self.layout()
+        lay, X_, Y_ = self.layout(), X, Y
         H = np.array(H, float)
         X, Y = np.broadcast_to(np.asarray(X, float), H.shape), np.broadcast_to(np.asarray(Y, float), H.shape)
         x, y = X.ravel(), Y.ravel()
@@ -241,8 +241,10 @@ class Interchange(T.Stamp):
         cap = np.full(x.shape, np.inf)                       # (no ground in a bridge, whatever bank reaches there)
         near, road = np.full(x.shape, np.inf), np.full(x.shape, np.nan)
         w, wz = np.zeros(x.shape), np.zeros(x.shape)
+        found = {}
+        self._found = X_, Y_, lay, found                     # (``paint`` asks for the same points next)
         for s in lay.ground:
-            n, sc, o, a = s.locate(x, y, s.wide + D.VERGE + self.reach)
+            n, sc, o, a = found[id(s)] = s.locate(x, y, s.wide + D.VERGE + self.reach)
             if not len(n):
                 continue
             past = a > 1e-6
@@ -292,12 +294,14 @@ class Interchange(T.Stamp):
         return X, Y, self.layout().field(X.ravel(), Y.ravel(), far)[0].reshape(X.shape)
 
     def paint(self, X, Y, W):
+        lay = self.layout()
+        seen = self.__dict__.pop("_found", (None,) * 4)
+        found = seen[3] if seen[0] is X and seen[1] is Y and seen[2] is lay else {}
         X, Y = np.broadcast_arrays(np.asarray(X, float), np.asarray(Y, float))
         x, y = X.ravel(), Y.ravel()
         carr, side = np.zeros(x.shape), np.zeros(x.shape)
-        lay = self.layout()
         for s in lay.strips:
-            n, sc, o, a = s.locate(x, y, s.wide + D.VERGE + 0.5)
+            n, sc, o, a = found.get(id(s)) or s.locate(x, y, s.wide + D.VERGE + 0.5)
             d = np.sqrt(np.maximum(np.abs(o) - s.edge(sc, o), 0.0) ** 2 + a * a)
             inner = np.abs(o) - s.edge(sc, o)
             q = np.where(s.on_deck(sc) | (a > 0.0), 0.0, _smooth(-UNDER, -UNDER - 0.5, inner))

@@ -295,7 +295,7 @@ bottom says how large.
 
 **Add road › Motorway** draws a motorway like any other road: two lanes each way of 3.6 m, a hard shoulder on each side, and a
 grass strip in the middle with a guard rail. Where the ground falls away beside it, guard rails stand along the edge too.
-Its width and lines are fixed. Its bends should be wide: the line at the bottom says so when one is too tight.
+It has 2, 3 or 4 **Lanes each way**. Its bends should be wide: the line at the bottom says so when one is too tight.
 
 No road ends on a motorway and none crosses it at the same level. A road drawn over it goes on a **bridge**. To let traffic on
 and off, use an **interchange**.
@@ -320,35 +320,67 @@ the line at the bottom says so and nothing changes.
 <a id="roads-interchanges"></a>
 #### Interchanges
 
-1. Press **Interchange** beside Add road and pick the shape.
-2. Click its middle in the view. Blue lines show its shape under the mouse. On a motorway you drew, a diamond or a cloverleaf takes
-   that place in it straight away.
-3. Anywhere else, and for a trumpet: move the mouse to turn it and click again.
+1. Press **Interchange** under Add road and pick the shape – or **What fits here …** when you do not know which one.
+2. Click its middle in the view. Blue lines show its shape under the mouse. Where two roads you drew cross, it takes their direction,
+   their angle, their width and which of them is on top. On one motorway it goes into it.
+3. Anywhere else, and for a motorway that ends: move the mouse to turn it and click again.
 
-| Shape | For | Land it needs |
+| Shape | For | Land it needs, 80–120 km/h |
 | --- | --- | --- |
-| **Diamond** | An ordinary road over a motorway, a roundabout on each side of the bridge | 1.5–1.7 x 0.75 km |
-| **Trumpet** | A motorway that ends on another one | 1.1–1.3 x 0.75 km |
-| **Cloverleaf** | Two motorways that cross | 1.4–1.6 x 1.4–1.6 km |
+| **Cloverleaf** | Two motorways that cross | 1.4–1.6 km square |
+| **Cloverleaf with two flyovers** | The same, a bridge instead of a loop for the two busiest left turns | 1.5–1.9 x 1.7–2.0 km |
+| **Turbine** | The same, left turns round the middle on two levels | 1.7–2.5 km square |
+| **Stack on four levels** | The same, no loops: the left turns pass over and under on long bridges | 1.9–2.2 km square |
+| **Trumpet** | A motorway that ends on another one, one loop | 1.1–1.3 x 0.7 km |
+| **Three-way with direct slip roads** | The same without a loop | 1.5–1.9 x 0.8–0.9 km |
+| **Diamond** | An ordinary road over a motorway, a roundabout on each side | 1.5–1.7 x 0.7 km |
+| **Diamond with traffic lights** | The same with little room | 1.3–1.6 x 0.7 km |
+| **Half cloverleaf, across** or **beside** | Loops in two corners – beside: all on one side of the road, next to a river or a railway | 1.1–1.8 x 0.9 km |
+| **Large roundabout with two bridges** | One roundabout over or under the motorway | 1.3–1.5 x 0.8 km |
+| **Slip roads on one side** | One direction only | 1.4–1.6 x 0.7 km |
+| **Service area** | A car park beside the motorway with its own exit and entry | 1.2–1.4 x 0.1 km |
 
-The bridge, the slip roads with their exits and entries, the guard rails, the lines and the banks all come with it. When the ground
-is too small it is made larger, and the line at the bottom says so: from then on the ground has points every 1 m, so small shapes
-you made with the brushes lose a little of their detail. Putting one down takes some seconds.
+The bridges with their columns, the slip roads, the guard rails, the lines, the arrows, the signs and the banks all come with it. No
+column stands on a road. When the ground is too small it is made larger, and the line at the bottom says so: from then on the ground
+has points every 1 m, so small shapes you made with the brushes lose a little of their detail. Putting one down takes some seconds.
 
 <img src="img/maker_roads_interchange.png" alt="A diamond interchange in the Surroundings maker's Outdoor tab: the motorway, a road on a bridge, two roundabouts and four slip roads, and its settings on the page">
 
 Click its middle, or its row in the list, for its settings:
 
 - **Shape** – another shape in the same place.
-- **Made for** – 80, 100 or 120 km/h on the motorway. Faster means longer exits and entries, so more land.
-- **Direction**, **Height** and **Follow the ground**.
+- **Made for** – 80, 100 or 120 km/h on the motorway. Faster means wider bends and longer exits and entries, so more land.
+- **Direction**, **Angle** (between the two roads, 30 to 150 degrees), **Height** and **Follow the ground**.
+- **Lanes each way**, and **Lanes on the other** motorway or how wide the **Other road** is. The roads on its ends get as many.
 - **Drag its middle** to move it; its roads come along when you let go.
-- **Remove the interchange** takes it away. The motorway it lay in is one road again.
+- **Remove the interchange** takes it away. The roads it lay in are whole again.
+
+<a id="roads-fits"></a>
+##### What fits here
+
+**Interchange › What fits here …**, then click a place: a crossing of two roads, a motorway, or open ground. A list opens with the
+shapes that can stand there, smallest first, each with its length and width, its height and how many metres of bridge it has.
+Click one: it is made. The shapes that do not fit are at the end; hold the mouse over one to read why. For an interchange that stands
+already, its own button **What fits here** does the same, and the shape you click takes its place.
+
+<img src="img/maker_roads_fits.png" alt="The list What fits here over a crossing of a motorway and a country road: the shapes that fit, smallest first, with their size, height and metres of bridge">
+
+<a id="roads-size"></a>
+##### Size and height
+
+The bends, the exits, the slopes and the heights follow from rules: the design speed, the angle, the lanes, the height that must stay
+free and how thick a bridge of that length is. You can move away from them:
+
+- **Size** – 1 is what the rules ask for. **Drag the dot on its slip road** in the view, or type it. When a bend or a slope is no
+  longer allowed, the line at the bottom says so.
+- Under **More**: which road leaves the ground (**As the ground asks**, **One road goes up**, **One road goes down**, **Half up, half
+  down**), which road is **on top**, what passes below (**A road**, **A railway** with its overhead line, **A waterway**), and the
+  **Bridge height**. At 0 it is worked out.
 
 To connect a road, give its first or last click to one of the interchange's ends (the dots): a motorway to a motorway's end, any
 other road to a side road's end. **Country** changes it too: in the United Kingdom traffic keeps left, so the whole shape is mirrored.
 
-<img src="img/maker_roads_shapes.jpg" alt="The three shapes from the air: a diamond, a trumpet and a cloverleaf">
+<img src="img/maker_roads_shapes.jpg" alt="Shapes of interchange from the air">
 
 They are made to look right in a picture, with sizes from the British and Dutch road design guides. They are no road design.
 

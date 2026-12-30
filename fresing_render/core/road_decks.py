@@ -220,7 +220,7 @@ class Strip:
     def locate(self, x, y, far: float):
         """(the points within ``far`` m as indices, station, offset in driving terms, m past an end) for flat arrays."""
         best = np.full(x.shape, far * far)
-        at = np.full(x.shape, -1, np.int64)
+        s = np.full(x.shape, np.nan)
         if not x.size:
             return np.zeros(0, np.int64), *(np.zeros(0),) * 3
         x0, x1, y0, y1 = x.min(), x.max(), y.min(), y.max()
@@ -230,23 +230,30 @@ class Strip:
             n = np.nonzero((x >= q[0] - far) & (x <= q[2] + far) & (y >= q[1] - far) & (y <= q[3] + far))[0]
             if not len(n):
                 continue
-            P, D = self.xy[a:b], self.xy[a + 1:b + 1] - self.xy[a:b]
+            c = np.arange(a, b, max(1, (b - a) // 8))          # (chords of about 4 m: onto the bend itself below)
+            e = np.append(c[1:], b)
+            P, D = self.xy[c], self.xy[e] - self.xy[c]
             px, py = x[n][:, None] - P[None, :, 0], y[n][:, None] - P[None, :, 1]
-            u = np.clip((px * D[:, 0] + py * D[:, 1]) / (D * D).sum(1), 0.0, 1.0)
-            d2 = (px - u * D[:, 0]) ** 2 + (py - u * D[:, 1]) ** 2
+            u = np.minimum(np.maximum((px * D[:, 0] + py * D[:, 1]) / (D * D).sum(1), 0.0), 1.0)
+            px, py = px - u * D[:, 0], py - u * D[:, 1]
+            d2 = px * px + py * py
             j = d2.argmin(1)
-            d2 = d2[np.arange(len(n)), j]
+            i = np.arange(len(n))
+            d2, u = d2[i, j], u[i, j]
             m = d2 < best[n]
-            best[n[m]], at[n[m]] = d2[m], a + j[m]
-        n = np.nonzero(at >= 0)[0]
-        i = at[n]
+            j = j[m]
+            best[n[m]], s[n[m]] = d2[m], self.s[c[j]] + u[m] * (self.s[e[j]] - self.s[c[j]])
+        n = np.nonzero(np.isfinite(s))[0]
+        s = s[n]
         X, Y = x[n], y[n]
-        s = self.s[i] + ((X - self.xy[i, 0]) * self.t[i, 0] + (Y - self.xy[i, 1]) * self.t[i, 1])
         for _ in range(3):                                # onto the bend itself
             c, t, k = self.line.at(s)
             vx, vy = X - c[:, 0], Y - c[:, 1]
             o = t[:, 0] * vy - t[:, 1] * vx
-            s = s + (vx * t[:, 0] + vy * t[:, 1]) / np.maximum(1.0 - k * o, 0.2) * ((s >= 0) & (s <= self.line.length))
+            ds = (vx * t[:, 0] + vy * t[:, 1]) / np.maximum(1.0 - k * o, 0.2) * ((s >= 0) & (s <= self.line.length))
+            s = s + ds
+            if not len(ds) or np.abs(ds).max() < 1e-4:
+                break
         a, b = self.span
         sc = np.clip(s, a, b)
         c, t, _k = self.line.at(sc)

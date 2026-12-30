@@ -59,6 +59,9 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | highway, freeway, autobahn, autoroute, snelweg, dual carriageway, guard rail, crash barrier, hard shoulder | #roads-motorway |
 | overpass, flyover, viaduct, underpass, road over a road, brug, viaduct, brücke | #roads-bridges |
 | junction of motorways, slip road, on-ramp, off-ramp, exit, cloverleaf, trumpet, diamond, knooppunt, klaverblad, autobahnkreuz | #roads-interchanges |
+| which interchange fits here, what fits here, how big is an interchange, smallest interchange, room for an interchange | #roads-fits |
+| turbine interchange, stack interchange, whirlpool, four-level, spaghetti junction, service area, rest area, motorway services, verkeersplein, Raststätte, verzorgingsplaats | #roads-interchanges |
+| slope of a slip road, clearance under a bridge, headroom, how high is a flyover, doorrijhoogte | #roads-size |
 | rotary, traffic circle, ring road, splitter island, give way, rotonde, kreisverkehr | #roads-roundabouts |
 | cycle path, cycle lane, bike lane, fietspad, zebra, crosswalk, shark teeth, haaientanden, road signs, drive on the left, left-hand traffic, Netherlands, Germany, United Kingdom, France, United States | #roads-country |
 | pond, pool, river, stream, canal, lake, reservoir, shore, wet edge, water on the ground | #water-pond, #water-river, #water-lake, #water-shore |

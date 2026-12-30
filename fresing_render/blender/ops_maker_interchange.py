@@ -4,6 +4,8 @@ one makes it. The numbers: ``core/road_interchange.fits`` / ``fits_instead``."""
 
 from __future__ import annotations
 
+import re
+
 import bpy
 from bpy.props import BoolProperty, FloatProperty, StringProperty
 
@@ -16,11 +18,16 @@ from . import ops_maker_water as OW
 FITS: dict = {"rows": [], "at": None, "turn": 0.0, "iid": "", "forms": 0}       # what the open menu shows
 
 
+def whole(metres: float) -> str:
+    """A length in the user's unit without decimals: it is a rough size."""
+    return re.sub(r"(?<=\d)[.,]\d+(?=\s*\D*$)", "", OR._show(metres))
+
+
 def row_words(d: dict) -> str:
-    """"Diamond · 1,590 x 730 m · 6.9 m high · 52 m of bridge"."""
-    words = f"{I.SHAPES[d['form']]} · {OR._show(round(d['long'], -1))} x {OR._show(round(d['wide'], -1))}"
+    """"Diamond · 1590 m x 730 m · 6.97 m high · 52 m of bridge"."""
+    words = f"{I.SHAPES[d['form']]} · {whole(round(d['long'], -1))} x {whole(round(d['wide'], -1))}"
     return words + (f" · {OR._show(d['height'])} high" if d["height"] > 0.5 else "") + \
-        (f" · {OR._show(round(d['bridge']))} of bridge" if d["bridge"] > 0.5 else "")
+        (f" · {whole(round(float(d['bridge'])))} of bridge" if d["bridge"] > 0.5 else "")
 
 
 def look(scene, xy=None) -> list:
@@ -157,7 +164,9 @@ class FRESING_OT_interchange_fits(OW._WaterTool, bpy.types.Operator):
         g = self.ground(event)
         if g is None:
             return {"PASS_THROUGH"}
-        if event.value != "PRESS":
+        if event.value == "PRESS":                      # (the list opens when the button comes up: else letting go picks its first row)
+            self.pressed = True
+        if event.value != "RELEASE" or not getattr(self, "pressed", False):
             return {"RUNNING_MODAL"}
         try:
             look(scene, (g[0], g[1]))

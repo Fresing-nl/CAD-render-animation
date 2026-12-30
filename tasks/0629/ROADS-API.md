@@ -317,3 +317,22 @@ One stamp per junction, `J.Junction` (`@T.stamp_kind("junction")`, order 35: aft
   and `OR.change_interchange` call it. On a ground with a point every 2 m a ground face may stand a few mm over a road's edge.
 - **For maps of a real place (0863):** use bridges for what crosses at another height (`over`), not the interchanges: a real one has its
   own shape. **For 0834i:** `MR.set_up_interchange(scene, form)` is the tour's scene.
+
+## 11. Task 0629f: thirteen shapes, sizes from rules, what fits
+
+`I` = `core/road_interchange.py`, `Y` = `core/interchange_layout.py`, `Q` = `core/interchange_rules.py`.
+
+- **Shapes**: `I.SHAPES` (id → name), `I.ABOUT` (what for), `I.SIDE_ROAD` / `I.THREE` / `I.ALONE` = with an ordinary road / a motorway that
+  ends / beside one motorway; the rest join two motorways.
+- **Settings of `Interchange`** beside 0629e's: `size` (1 = the rules), `angle` (30–150), `level` (auto, up, down, half), `top` (second,
+  motorway), `below` (road, rail, water), `up` (0 = worked out), `lanes`, `lanes2`, `width2`. All are choices and saved with the stamp;
+  `lift` (0 … 1: how much of the difference the upper road climbs) is worked out again.
+- **`I.fits(t, at, speed, turn)`** = rows `{form, long, wide, height, bridge, why}`, smallest first, `why` = None or a sentence; at two
+  roads that cross it takes their angle, widths and which is on top. **`I.fits_instead(t, iv)`** the same for one that stands.
+  `I.trial(iv, **settings)` = how it would be, without the ground.
+- **`I.add` on two crossing roads** (one over the other by `Road.over`, or a crossing): both are cut and end on it; `I.remove` makes both
+  whole again. `I.lanes(t, road, n)` = a motorway's lanes, through its interchanges.
+- **To drive on**: every slip road is a `Strip` in `lay.slips`; its lane's middle is `strip.place(s, max(0, 2.4 - strip.of("right", s)))`
+  (it comes out of the lane beside it), the height `iv.plane(x, y) + strip.of("h", s)`. `tests/test_road_interchange_shapes.py`
+  `truck_through` drives a tractor with a semi-trailer so.
+- **Not made**: tracks (0904c), bridges of a real place's map (0863d, e). The whole shape lies on ONE plane fitted to the ground.

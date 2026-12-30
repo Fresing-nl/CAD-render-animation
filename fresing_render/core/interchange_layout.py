@@ -347,6 +347,10 @@ class Layout:
         """A right turn that leaves ``a`` and joins ``b``: each a way of driving 0-3 (its own lanes there) or a slip road,
         which it leaves where that one's first bend ends and joins where its last one starts, or earlier and later where there is
         no room. ``clear``: it stays this far from the crossing."""
+        key = (_key(self.iv), self.iv.size, round(self.k, 6), name)        # (what was found for the same choices: the same again, looked for once)
+        if key in _FORKS:
+            sa, sb, out = _FORKS[key]
+            return self._fork(name, a, b, sa, sb, R_, clear + out, kw)
         lines = []
         for w in (a, b):                                     # (their right edges: it stays outside)
             if isinstance(w, Way):
@@ -362,6 +366,9 @@ class Layout:
                     break
                 P = K._run(w.pieces, *w.start, 6.0)[0]
                 if not any(meets(P, q) for q in lines):
+                    if len(_FORKS) > 400:
+                        _FORKS.clear()
+                    _FORKS[key] = sa, sb, out
                     return w
         raise NoRoom("there is no room for its right turns at this angle")
 
@@ -906,10 +913,15 @@ class Layout:
         return out
 
 
+def _key(iv) -> tuple:
+    """The choices a layout depends on, besides its place, direction and size."""
+    return iv.form, iv.speed, iv.angle, iv.drive, iv.lanes, iv.lanes2, iv.half2, iv.top, iv.lift, iv.free
+
+
 def laid(iv) -> Layout:
     """The layout at the user's size: 1 = as large as the rules ask – larger bends until no slip road is steeper than ``GOAL``;
     its slip roads' decks as thick as their longest span asks."""
-    key = (iv.form, iv.speed, iv.angle, iv.drive, iv.lanes, iv.lanes2, iv.half2, iv.top, iv.lift, iv.free)
+    key = _key(iv)
     if key not in _RULE:
         if len(_RULE) > 200:
             _RULE.clear()
@@ -951,6 +963,7 @@ def _grown(iv, k: float, deep: float) -> float:
     return good
 
 
+_FORKS: dict = {}                                # choices, size and slip road -> where it leaves and joins, how far out
 _RULE: dict = {}                                 # choices -> (how much larger than the tightest bends, the decks' depth)
 
 

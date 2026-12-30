@@ -477,14 +477,17 @@ def outline_of(iv) -> dict:
 
 
 def size_spot(iv) -> tuple:
-    """Where the picked interchange's size is held in the view: the point of its slip roads furthest out between its roads."""
+    """Where the picked interchange's size is held in the view: on a slip road, where it stands furthest from both roads – near
+    the middle, not out at the end of an entry, where the motorway's own dot is."""
     lay = iv.layout()
-    d = lay.e + lay.n if abs(lay.e + lay.n).max() > 0.3 else lay.e
+    a = [math.radians(iv.turn), math.radians(iv.turn + (90.0 if iv.form in I.ALONE else iv.angle))]
     best = None
     for s in lay.slips:
-        k = (s.xy - lay.C) @ d
+        x, y = s.xy[:, 0] - iv.at[0], s.xy[:, 1] - iv.at[1]
+        off = [np.abs(x * math.sin(w) - y * math.cos(w)) for w in (a[:1] if iv.form in I.ALONE else a)]
+        k = np.min(off, axis=0) - 0.05 * np.hypot(x, y)
         i = int(np.argmax(k))
-        if best is None or k[i] > best[0]:
+        if best is None or k[i] > best[0] + 1e-6:
             best = k[i], float(s.xy[i, 0]), float(s.xy[i, 1]), float(s.h[i])
     _k, x, y, h = best
     return x, y, float(iv.plane(x, y)) + h
