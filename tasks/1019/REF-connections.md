@@ -1808,3 +1808,86 @@ For each engine take upright Close-up whole engine vertices, tilt 0, rail 417, l
 
 **Search only**, as identified in the engine record, excluded from the sheet ranking. Allison 3000 about 720–740 vs A automatic 760. The 1242 × 842 × 1119 nine-litre is a five. A's 1215 × 991 × 1013 is a six. No comparable outline there for the four, older six, gas engine, fuel cell, electric drives, manual, transfer or PTO. No sheet stroke for the cab ram, dampers or propeller shaft. [Cab reference](https://github.com/Fresing-nl/CAD-render-animation/blob/497ed1621/tasks/0883/REF-cabs.md) also flags the assumed cab travel and tilt angles.
 
+
+## Cab supports and other frame connections
+
+**Worked out** on M `cab_kit.py` 1430–1473 at rest, same three standalone cab models as the tilt table. These are **cab drawing coordinates** before fitting the cab to a chassis. For each of the two declared link ends, the nearest fixed and moving support skins respectively, excluding the link. Looked among the cab, frame, floor, beams, brackets, mounts, lugs, springs, hinge and clip parts in the cab module. Where no lug exists the nearest panel is a distance reference only. The 0/0 for the cylinder in the tilt calculation means following the defined points. **A defined point can lack a mounting bracket.** The 201 below is to the nearest fixed support in the cab module alone, not clearance to a complete truck's rail.
+
+|Cab|Part|Frame end|Cab end|Fixed surface, mm|Moving surface, mm|Real path and finding|
+|---|---|---|---|---|---|---|
+|long_round|cab rear spring|-735,600,835|-735,600,1100|cab spring beam 0|cab spring arm 0.5|rear beam → cradle, seated|
+|long_round|cab rear damper|-835,655,725|-835,655,1195|damper lug 5|cab 7.9|lower → upper lug, check release|
+|long_round|cab lock|-820,315,1000|-820,315,1095|cab spring bracket 111.4|cab 6.5|frame catch → cab latch, no fixed catch at datum|
+|long_round|cab rear spring|-735,-600,835|-735,-600,1100|cab spring beam 0|cab spring arm 0.5|rear beam → cradle, seated|
+|long_round|cab rear damper|-835,-655,725|-835,-655,1195|damper lug 5|cab 7.9|lower → upper lug, check release|
+|long_round|cab lock|-820,-315,1000|-820,-315,1095|cab spring bracket 111.4|cab 6.5|frame catch → cab latch, no fixed catch at datum|
+|long_round|cab front spring|940,535,860|940,535,1165|cab front spring seat 3|cab front spring head 0|seat → head, near|
+|long_round|cab front damper|750,525,850|730,525,1245|cab front spring seat 7|cab hinge arm 61.2|bracket → hinge carrier, no clear top eye|
+|long_round|cab front spring|940,-535,860|940,-535,1165|cab front spring seat 3|cab front spring head 0|seat → head, near|
+|long_round|cab front damper|750,-525,850|730,-525,1245|cab front spring seat 7|cab hinge arm 61.2|bracket → hinge carrier, no clear top eye|
+|long_round|cab tilt cylinder|500,-495,820|940,-495,1235|cab front spring seat 200.6|cab hinge arm 13.2|frame clevis → cab arm, foot unsupported here|
+|long_round|cab loom|-535,100,900|-755,120,1165|loom clip 5|loom clip 5|clip → clip, stretches|
+|long_round|cab loom|-535,145,900|-755,165,1165|loom clip 5|loom clip 5|clip → clip, stretches|
+|long_round|cab loom|-535,180,900|-755,200,1165|loom clip 5|loom clip 5|clip → clip, stretches|
+|long_round|cab loom|-535,210,900|-755,230,1165|loom clip 5|loom clip 5|clip → clip, stretches|
+|long_round|cab loom|-535,235,900|-755,255,1165|loom clip 5|loom clip 5|clip → clip, stretches|
+|site|cab rear spring|-530,495,879|-530,495,1140|cab spring beam 0|cab spring arm 0.5|rear beam → cradle, seated|
+|site|cab rear damper|-630,495,769|-630,495,1235|damper lug 5|damper lug 10|lower → upper lug, check release|
+|site|cab lock|-615,315,1044|-615,315,1135|cab spring bracket 111.4|cab rear beam 20|frame catch → cab latch, no fixed catch at datum|
+|site|cab rear spring|-530,-495,879|-530,-495,1140|cab spring beam 0|cab spring arm 0.5|rear beam → cradle, seated|
+|site|cab rear damper|-630,-495,769|-630,-495,1235|damper lug 5|damper lug 10|lower → upper lug, check release|
+|site|cab lock|-615,-315,1044|-615,-315,1135|cab spring bracket 111.4|cab rear beam 20|frame catch → cab latch, no fixed catch at datum|
+|site|cab front spring|880,535,904|880,535,1205|cab front spring seat 3|cab front spring head 0|seat → head, near|
+|site|cab front damper|690,525,894|670,525,1285|cab front spring seat 7|floor 25|bracket → hinge carrier, no clear top eye|
+|site|cab front spring|880,-535,904|880,-535,1205|cab front spring seat 3|cab front spring head 0|seat → head, near|
+|site|cab front damper|690,-525,894|670,-525,1285|cab front spring seat 7|floor 25|bracket → hinge carrier, no clear top eye|
+|site|cab tilt cylinder|440,-495,864|880,-495,1275|cab front spring seat 200.6|cab hinge arm 14.1|frame clevis → cab arm, foot unsupported here|
+|site|cab loom|-330,100,944|-550,120,1205|loom clip 5|loom clip 5|clip → clip, stretches|
+|site|cab loom|-330,145,944|-550,165,1205|loom clip 5|loom clip 5|clip → clip, stretches|
+|site|cab loom|-330,180,944|-550,200,1205|loom clip 5|loom clip 5|clip → clip, stretches|
+|site|cab loom|-330,210,944|-550,230,1205|loom clip 5|loom clip 5|clip → clip, stretches|
+|site|cab loom|-330,235,944|-550,255,1205|loom clip 5|loom clip 5|clip → clip, stretches|
+|electric|cab rear spring|-520,495,800|-520,495,1065|cab spring beam 0|cab spring arm 0.5|rear beam → cradle, seated|
+|electric|cab rear damper|-620,495,690|-620,495,1160|damper lug 5|damper lug 10|lower → upper lug, check release|
+|electric|cab lock|-605,315,965|-605,315,1060|cab spring bracket 111.4|cab rear beam 20|frame catch → cab latch, no fixed catch at datum|
+|electric|cab rear spring|-520,-495,800|-520,-495,1065|cab spring beam 0|cab spring arm 0.5|rear beam → cradle, seated|
+|electric|cab rear damper|-620,-495,690|-620,-495,1160|damper lug 5|damper lug 10|lower → upper lug, check release|
+|electric|cab lock|-605,-315,965|-605,-315,1060|cab spring bracket 111.4|cab rear beam 20|frame catch → cab latch, no fixed catch at datum|
+|electric|cab front spring|820,535,825|820,535,1130|cab front spring seat 3|cab front spring head 0|seat → head, near|
+|electric|cab front damper|630,525,815|610,525,1210|cab front spring seat 7|floor 5|bracket → hinge carrier, no clear top eye|
+|electric|cab front spring|820,-535,825|820,-535,1130|cab front spring seat 3|cab front spring head 0|seat → head, near|
+|electric|cab front damper|630,-525,815|610,-525,1210|cab front spring seat 7|floor 5|bracket → hinge carrier, no clear top eye|
+|electric|cab tilt cylinder|380,-495,785|820,-495,1200|cab front spring seat 200.6|floor 5|frame clevis → cab arm, foot unsupported here|
+|electric|cab loom|-320,100,865|-540,120,1130|loom clip 5|loom clip 5|clip → clip, stretches|
+|electric|cab loom|-320,145,865|-540,165,1130|loom clip 5|loom clip 5|clip → clip, stretches|
+|electric|cab loom|-320,180,865|-540,200,1130|loom clip 5|loom clip 5|clip → clip, stretches|
+|electric|cab loom|-320,210,865|-540,230,1130|loom clip 5|loom clip 5|clip → clip, stretches|
+|electric|cab loom|-320,235,865|-540,255,1130|loom clip 5|loom clip 5|clip → clip, stretches|
+
+**Worked out** M long_round flat with each coupling in turn, `chassis/at_rear.py` 89–108. Road xyz. Lever sits in the head and grip, but there is no pin lift animation.
+
+|Rod|From|To|Head / grip skin, mm|Real path|
+|---|---|---|---|---|
+|High drawbar release|−7480,30,1005|−7465,240,1100|16 / 14|spring head → handle, seated|
+|Low drawbar release|−7480,30,730|−7465,240,825|16 / 14|spring head → handle, seated|
+
+M `bodies/fifth_wheel.py` 50–52, 100–110 and B `truck_rig.py` 49–59. The fifth-wheel plate rocks ±0.122 rad (about 7°). Its release and grease line go with it. The release root is 83 from the jaw skin on J. No sliding lock linkage. The four parked lines each have 11 turns at Close-up, no mechanism to take up articulation with a trailer. The panel correctly stays on the frame as the cab tips. M `chassis/tail_lift.py` 106–134 builds the four rams for the chosen pose. The platform alone gets the −88.5° door rotation. Its tipping rams and two hoses do not follow that rotation. A real tilt ram needs a moving off-axis eye and a pressure feed to its control block.
+
+### Side connections that look finished
+
+**Worked out.** On A 5, 9, 11 and 16, compare `exhaust_run.py` 19–21 with `chassis/on_frame.py` 213. The incoming pipe finishes only √(5²+2²) = 5.4 from the **second bend** of the silencer stub. It misses the free cap by √(95²+185²+22²) = **209**. V ends **85.5** from the upright stub's open cap (`behind_cab.py` 44). The tube ends in the side of another tube. X's front phases finish **1.1, 1.4 and 1.8** from REDUCTION GEAR while their inverter is 299–314 away. Both water legs on each X motor end at the exact same point, zero separation between supply and return (`electric.py` 247–254). B `driven.py` 138–141 similarly sends both motors' leads to the same three points. Terminals ride the beam, cables ride the frame. The same issue affects the three front assist hoses per side (193–197) whenever the hub steers or rises.
+
+**Separate A treatment unit** `drivelines/cooling.py` 104–128. Worked out at Close-up in module coordinates. The two drums almost meet, with a 15 vertical gap between nominal diameters (305 centre spacing less 150 and 140 radii). Inlet, crossover, outlet and controls below. A negative distance here indicates the cap centre lies inside a drum or box.
+
+|Line|From|To|First / last target and distance|Real path and finding|
+|---|---|---|---|---|
+|114|400,−160,250|330,80,150|feed ∅ / upper drum −20|engine → first can, inlet open off truck|
+|115|−330,100,150|−330,110,−155|upper drum −20 / lower drum −20|treated gas via doser → next can, seated|
+|116|330,90,−160|420,120,−400|lower drum −20 / atmosphere|outlet, open as expected|
+|123 left in file|170,95,345|51,−275,235|probe 3.8 / control case 10, plug 66.8|probe → controller, misses plug|
+|123 second|−100,95,345|−30,−275,235|probe 3.8 / control case 10, plug 67.4|probe → controller, misses plug|
+|124 loom|−450,−30,70|−120,−285,140|doser −5 / control case 25, plug 57.2|metering control → ECU, open|
+|124 urea|−470,−30,40|−360,−270,−200|doser −5 / pump ∅|dosing supply, open|
+
+The lower two probes at z −18 have no leads. Do not count this unit and the simple truck silencer as successive treatment stages. The installed model has the latter. The former shows the missing connections a truck installation would need.
+
