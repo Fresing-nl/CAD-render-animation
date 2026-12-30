@@ -594,6 +594,11 @@ def _chimneys(p: Part, s: dict, r: Rng, party: set, faces) -> None:
     ridge = [(x, y) for f in faces for x, y, z in f.points if z > top - 0.02] if p.roof.type != "flat" else []
     if ridge:
         lo, hi = min(ridge), max(ridge)
+        shared = [B.wall_edges(p)[i] for i in party]
+        if q["at"] == "party" and shared:                       # at the end of the ridge where the neighbour is
+            a_, b_ = (min(S.to_edge(e, *w)[0] for w in shared) for e in (lo, hi))
+            if abs(a_ - b_) > 0.5:
+                u = 0.0 if a_ < b_ else 0.9
     else:
         x0, y0, x1, y1 = S.bbox(p.outline)
         lo, hi = (x0, (y0 + y1) / 2), (x1, (y0 + y1) / 2)
@@ -816,6 +821,8 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
                 o = _beside(rp, q, box, main_box[2] - main_box[0], side)
             pid = q["id"] + ("" if q["side"] != "both" else f"_{side}")
             hs, _p, kn = _heights(rp, t, {}, False)
+            if q["side"] != "top" and "h" not in q and "ground_h" not in q and len(hs) <= len(heights):
+                hs = heights[:len(hs)]                          # its floors lie level with the main part's
             if "more" in q:
                 hs = heights + [heights[-1] if len(heights) > 1 else t_low(heights)] * _whole(rp, q["more"])
             if any(S.overlap(o, x.outline) for x in b.parts):
@@ -904,6 +911,7 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
         _fit(b, p, f, t)
         laid.append((p, f, t))
     _light(b, laid, left)
+    _front_door(b, laid, s)
     _ways_in(b, laid, fronts, left)
     for p, f, t in laid:
         for i, w in enumerate(p.walls):
@@ -934,6 +942,10 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
     # ---- the looks
     _colours(b, s, _rng(design, "looks"), _rng(n, "own looks"), avoid)
     _details(b, s, _rng(design, "details"))
+    for p in b.parts:
+        for slot, v in sorted(specs[p.id].get("looks", {}).items()):
+            x = _rng(design, f"looks {_family(p.id)} {slot}")
+            p.looks[slot] = _share(x, v) if isinstance(v, dict) else v
     rg = _rng(design, "plot")
     b.plot = {"front": _between(rg, s["setback"], 0.25), "fence": _share(rg, s["fence"])}
     if b.plot["front"] < 0.5:
@@ -1000,6 +1012,28 @@ def _light(b: Building, laid: list, left: list) -> None:
                     break
             if not done:
                 left.append(f"{p.id.capitalize()}, {storey_name(st)}: no wall is free for a window.")
+
+
+def _front_door(b: Building, laid: list, s: dict) -> None:
+    """A part that stands before the front door sends it to the next bay, or into its own front."""
+    if not any("D" in (q["put"] if isinstance(q["put"], (str, dict)) else "") and q.get("on") in ("main", "front") for q in s["rows"]):
+        return
+    ground = [x for x in laid if not x[0].on and x[0].body != "posts"]
+    if any(b.openings[c].kind in ("door", "gate", "shop") for p, f, _t in ground for i, w in enumerate(p.walls) if w.role == "front"
+           for c in f.rows[i][0] if c in b.openings):
+        return
+    o = b.openings["D"]
+    for p, f, t in ground:
+        i = t["main_wall"]
+        if p.walls[i].role != "front":
+            continue
+        row, z = f.rows[i][0], f.floors[0]
+        n = len(row)
+        bay = (S.length(f.edges[i]) - 2 * t["margin"]) / max(1, n)
+        for k in sorted(range(n), key=lambda k: (row[k] not in "W-", k)):
+            if o.w + PIER <= bay + 1e-9 and f.free(i, 0, k, n, o.w, z, z + min(o.h, p.heights[0] - 0.2)):
+                row[k] = "D"
+                return
 
 
 def _ways_in(b: Building, laid: list, fronts: list, left: list) -> None:

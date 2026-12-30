@@ -51,11 +51,13 @@ OPENING_WORDS = {
     "shutters": ("none", "louvred", "panel", "board", "roller"),
     "rail": ("none", "bars", "ornate", "glass", "parapet"),
     "over": ("none", "fanlight", "canopy", "porch", "pediment", "cornice", "awning", "hood"), "over_d": (0.1, 4.0),
+    "recess": (0.0, 2.0),                                                   # m: a door this deep behind an arch or a frame
     "beside": ("none", "light", "lights"),                                  # a narrow window beside a door: one, two
     "panel": ("none", "flush", "panelled", "glazed", "half_glazed", "boarded", "sheet", "grille"),    # a door's leaf
     "balcony": {"d": (0.2, 3.0), "form": ("slab", "brackets", "posts", "loggia", "gallery"),
                 "rail": ("bars", "ornate", "glass", "parapet"), "over": (0.0, 2.0)},      # over = m past the opening
-    "box": {"d": (0.2, 2.0), "form": ("square", "slant", "round"), "roof": ("flat", "pitched", "balcony", "goes on")},
+    "box": {"d": (0.2, 2.0), "form": ("square", "slant", "round"), "roof": ("flat", "pitched", "balcony", "goes on", "gable"),
+            "look": ("wall", "ground", "gable", "trim", "base", "frame")},      # of its wall under the windows
 }
 DETAIL_WORDS = {
     "eaves": ("none", "gutter", "box_gutter", "cornice", "brackets", "rafters"),
@@ -83,7 +85,7 @@ WORDS = ("use", "stair", "fronts", "body", "shape", "side", "spot", "id", "like"
 TRUE = ("alike", "mirror")
 DEEP = ("openings", "details", "dormers", "chimneys", "life")       # taken over key by key; everything else as a whole
 ADDED = ("rows", "parts")                                           # put behind what is there
-SPEC = (*SIZES, *WHOLE, *SHARES, *ONE, *WORDS, *TRUE, *DEEP, *ADDED, "without", "colours", "own")
+SPEC = (*SIZES, *WHOLE, *SHARES, *ONE, *WORDS, *TRUE, *DEEP, *ADDED, "without", "colours", "own", "looks")
 ROOF_WORDS = ("flat", "gable", "hip", "halfhip", "mansard", "gambrel", "mono", "spire", "barrel")
 RULE = ("on", "part", "rows", "put", "at", "over", "chance", "each", "storeys", "min", "step")
 AT = ("every", "first", "last", "end", "ends", "middle", "one", "odd", "even", "door", "beside door")
@@ -423,6 +425,8 @@ def spec_problems(v, what, letters, colours_needed=False) -> list:
                         out.append(f"{w} {p['id']}, {a}: {p[a]!r} is unknown (there are {', '.join(ok)}).")
         elif k == "colours":
             _colours(x, w, out)
+        elif k == "looks":
+            _colours([{"share": 1, **x}] if isinstance(x, dict) else x, w, out)
         elif k in ("without", "own"):
             if not isinstance(x, list) or not all(isinstance(n, str) for n in x):
                 out.append(f"{w} is {x!r} – a list of names is needed.")

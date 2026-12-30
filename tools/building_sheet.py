@@ -163,6 +163,8 @@ def draw(v: View, b: B.Building, move=(0.0, 0.0)) -> None:
             for lo, hi in zip(low, high):
                 for (a, c), (d, e) in zip(S.edges(lo), S.edges(hi)):
                     me.face([(*a, 0.0 if not p.on else p.base), (*c, 0.0 if not p.on else p.base), (*e, top), (*d, top)], look(p, "wall"))
+                    if b.looks.get("ground") and p.taper == 1 and len(p.heights) > 1 and not p.on:
+                        me.face([(*a, 0.0), (*c, 0.0), (*c, p.base + p.heights[0]), (*a, p.base + p.heights[0])], look(p, "ground"), lift=0.005)
                     if foot and p.taper == 1:
                         me.face([(*a, 0.0), (*c, 0.0), (*c, p.base + foot), (*a, p.base + foot)], look(p, "base"), lift=0.01)
                     i += 1
@@ -212,9 +214,12 @@ def _front(v, b, p, i, e, look, det) -> None:
             d, inset = box.get("d", 0.6), box.get("d", 0.6) * 0.6 if box.get("form") == "slant" else 0.0
             ring = [at(u0, 0, 0)[:2], at(u0 + inset, 0, d)[:2], at(u1 - inset, 0, d)[:2], at(u1, 0, 0)[:2]]
             foot = 0.0 if o.storey == 0 else z0 - 0.4
+            below = box.get("look") or ("ground" if o.storey == 0 and b.looks.get("ground") else "wall")
             for r, s in S.edges(ring)[:3]:
                 r, s = s, r
-                v.face([(*r, foot), (*s, foot), (*s, z0), (*r, z0)], look(p, "wall"))
+                v.face([(*r, foot), (*s, foot), (*s, z0), (*r, z0)], look(p, below))
+                if box.get("roof") == "goes on":
+                    v.face([(*r, z1), (*s, z1), (*s, B.floors(p)[o.storey + 1] + 0.4), (*r, B.floors(p)[o.storey + 1] + 0.4)], look(p, "wall"))
                 v.face([(*r, z0), (*s, z0), (*s, z1), (*r, z1)], look(p, "frame"))
                 m = math.dist(r, s)
                 if m > 0.4:

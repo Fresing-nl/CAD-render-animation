@@ -209,3 +209,43 @@ def test_a_house_of_a_row_made_again_keeps_its_place():
     assert (c.at, c.turn) == (b.at, b.turn) and c.parts[0].outline == b.parts[0].outline
     assert [w.role for w in c.parts[0].walls] == [w.role for w in b.parts[0].walls]
     assert json.dumps(B.to_data(c))
+
+
+# ---- what the third style, written from the note alone, brought to light (task 1018a)
+
+def test_a_pair_is_two_houses_turned_to_each_other():
+    for n in range(30):
+        bs = R.row(n, "semi", "gb_thirties", count=6)
+        assert len(bs) == 2
+        doors = [next(o for p in b.parts for i, w in enumerate(p.walls) if w.role == "front" for o in B.openings(b, p, i) if o.kind == "door") for b in bs]
+        assert doors                                                       # every house has its door to the street
+        for b in bs:                                                       # the floors of the gabled part lie level with the house's
+            for p in b.parts:
+                if p.id == "front_gable":
+                    assert B.floors(p)[:2] == pytest.approx(B.floors(b.parts[0])[:2])
+
+
+def test_a_shop_keeps_its_window_when_it_has_no_other_door():
+    for style in STYLES:
+        for n in range(30):
+            for b in R.row(n, "shop", style):
+                assert any(b.openings[c].kind == "shop" for c in b.parts[0].walls[0].rows[0] if c in b.openings), (style, n)
+
+
+def test_a_part_with_looks_of_its_own_and_styles_as_a_list(monkeypatch):
+    d = copy.deepcopy(ST.raw("gb_thirties"))
+    d["version"] = 2
+    part = d["kinds"]["detached"]["parts"][0]
+    part["chance"], part["looks"] = 1, {"wall": "half_timber white black"}
+    d["openings"]["e"]["box"].update(look="gable", roof="gable")
+    d["openings"]["D"]["recess"] = 0.8
+    assert ST.problems(d) == []
+    monkeypatch.setattr(ST, "_raw", {**ST._files(), ("gb_thirties", 2): d})
+    monkeypatch.setattr(ST, "_got", {})
+    monkeypatch.setattr(K, "_got", {})
+    b = G.make("detached", 1, "gb_thirties")
+    assert next(p for p in b.parts if p.id == "front_gable").looks["wall"] == "half_timber white black"
+    assert C.check(b) == [] and B.to_data(B.from_data(B.to_data(b))) == B.to_data(b)
+    part["looks"] = {"wall": "half_timbre white"}
+    assert ST.problems(d)
+    assert R.street([(0, 0), (60, 0)], 2, styles=["nl_thirties"]).buildings

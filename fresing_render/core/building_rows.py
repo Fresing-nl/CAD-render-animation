@@ -62,6 +62,8 @@ def row(number: int, kind: str = "row", style: str = "", count: int = 0, fixed: 
     r = Rng(number, "building/row")
     most = G._whole(r, s["group"])
     count = (count or most) if s["party"] else 1
+    if s["party"] == 1:                                         # pairs: never more than one in a row
+        count = min(count, G._pair(s["group"])[1])
     alike = bool(s["alike"])
     first: list = []
     x = 0.0
@@ -101,6 +103,8 @@ def row(number: int, kind: str = "row", style: str = "", count: int = 0, fixed: 
 def _weights(v, what: str) -> dict:
     if isinstance(v, str):
         v = {v: 1}
+    elif isinstance(v, (list, tuple)) and v and all(isinstance(x, str) for x in v):
+        v = dict.fromkeys(v, 1)
     if not isinstance(v, dict) or not v or not all(isinstance(x, (int, float)) and x >= 0 for x in v.values()) or sum(v.values()) <= 0:
         raise BuildingError(f"{what}: names with their shares are needed, not {v!r}.")
     return v

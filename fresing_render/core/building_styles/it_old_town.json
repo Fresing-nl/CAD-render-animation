@@ -61,7 +61,7 @@
   "rows": [{"on": "main", "rows": "ground", "put": "a", "at": "every", "chance": 0.35},
            {"on": "main", "rows": "top", "put": "q", "at": "every", "chance": 0.45, "storeys": [3, 9]},
            {"on": "main", "rows": 1, "put": "B", "at": {"middle": 2, "every": 1}, "chance": 0.35}]},
- "shop": {"w": [5.0, 11.0], "d": [10, 13], "storeys": [3, 5], "roofs": {"gable": 6, "hip": 1}, "ground_bay": [2.7, 3.4],
+ "shop": {"w": [5.0, 11.0], "d": [10, 13], "storeys": [3, 5], "roofs": {"gable": 6, "hip": 1}, "ground_bay": [2.7, 3.4], "openings": {"a": {"else": "S"}},
   "chimneys": {"chance": 0.6},
   "rows": [{"on": "front", "rows": "ground", "put": "a", "over": "S", "at": "every", "chance": 0.5},
            {"on": "main", "rows": "top", "put": "q", "at": "every", "chance": 0.45, "storeys": [3, 9]},
