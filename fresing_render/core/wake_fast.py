@@ -255,9 +255,10 @@ def usual_top(boat: Boat) -> tuple[float, str]:
     """(kn, name) the nearest of the app's kinds of vessel reaches; a small hull with a V under her stern is one of the two
     that plane."""
     from . import vessel_kinds as VK
-    keys = VK.nearest(boat.length, boat.beam, boat.draught, boat.hulls)
     if boat.length < 40.0 and (boat.deadrise >= 8.0 or boat.hulls == 2):
-        keys = [k for k in keys if k in ("RIB", "CTV")]
+        keys = sorted(("RIB", "CTV"), key=lambda k: abs(math.log(boat.length / VK.BY_KEY[k].lwl)))
+    else:
+        keys = VK.nearest(boat.length, boat.beam, boat.draught, boat.hulls)
     k = VK.BY_KEY[keys[0]]
     return float(k.top), k.name
 

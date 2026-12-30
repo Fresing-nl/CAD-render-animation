@@ -289,6 +289,51 @@ A first version rendered 1.17 x: the streams stood in a bump's height, which is 
 
 ---
 
+## Report 0838d (30 Dec 2026; Opus · High)
+
+**What changed**
+- **How she lies** (`core/wake_fast.py`): the app reads her hull from below (length, beam, draught, weight, the V of her bottom, where her weight sits; an outboard's leg or a rudder is no hull) and works out trim, rise and how deep her transom runs. The rig of vessel motion carries it, with Vessel motion on or off; Still and Level parts have it taken out again. A boat on a line (0839b) lies the same way.
+- **The water behind her** is real shape in the sea's mesh, cut finer only there: the hollow behind the transom, its closing, the hump (rooster tail), ridges and white beside her. The nodes and the core are the same shape within 2 cm (test).
+- **Spray:** three thin torn sheets on each side off her chines, in closed form. Loose drops were tried first and looked like confetti; they are gone. Nothing is thrown up at the bow itself: a planing bow is out of the water.
+- **The narrow V** was in 0838a/b already; tested now: 19.47° when slow, no step larger than 0.5° for 0.1 knot, 6.6° for the RIB at 30 knots.
+- **Speed up to 45 knots** (was 20), in the panel and in the step. The lines under the buttons say how she lies, how deep the hollow is, and when a hull like hers does not usually go that fast.
+- **Why the study's boat stood too high, on its outboards:** its maker left the water level at 0. The lift was not the cause.
+
+**Numbers of the two example boats** (as the app reads them)
+
+| | RIB, 8.1 m on the water, 3.7 t | Crew boat, 21.7 m, 89 t |
+| --- | --- | --- |
+| 10 knots: bow up / rise / hollow | 2.9° / 0 / 0.2 m | as at rest |
+| 20 knots | 4.9° / 0.1 m / 0.7 m | 4.6° / 0.2 m / 1.4 m |
+| 30 knots | 4.1° / 0.2 m / 0.5 m | 5.4° / 0.2 m / 1.9 m |
+| 45 knots | 2.6° / 0.3 m / 0.3 m | 4.6° / 0.6 m / 1.4 m |
+| the panel says "faster than usual" above | 38 knots | 26 knots |
+
+**Measured** (web machine, 4 cores, processor; the same scene with and without the new parts; other work ran beside it, so ± 5 ms)
+
+| | without | with |
+| --- | --- | --- |
+| Frame change while playing | 27 – 45 ms | + 8 – 15 ms |
+| … at a render's fineness | 27.6 ms | + 31 ms |
+| Render, 640 x 360, 16 samples | 12.7 – 13.7 s | 12.5 – 13.5 s |
+
+- At a render's fineness it is over the brief's 20 ms, so the 3D view draws it 16 times coarser; a render always takes the fine one. That is still **more than 1.1 x per frame for a fast boat**; the brief's own limit for the hollow (20 ms) holds. A slow vessel has none of it: no modifier, no object, the same shader as before.
+- Moving Speed: 0.13 – 0.18 s per change on the test boat.
+
+**Both engines:** the real Blender under xvfb draws it in Cycles and in EEVEE (software drawing).
+
+**Sources – not checked.** Trim and wetted length follow Savitsky's method (1964), the hollow's length is of the kind Savitsky & Morabito (2010) give. Both were written **from memory**: the pages could not be opened from here. The results look right for such boats (3 – 5° bow up); the height of the hump, the ridges, the white and the sheets are by eye.
+
+**Tests:** `test_wake_fast.py`, `test_wake_fast_nodes.py`, `test_wake_fast_app.py`, `test_wake_fast_undo.py` (undo and redo in the real Blender). They found that a boat put on a line lost her trim, and that the foam beside her stopped at a hard edge; both mended. PC check line `scene.fast_boat`.
+
+**Open points**
+- One fast boat a sea (the scene's own vessel); other vessels on lines neither lift nor leave a hollow: for 0839d. Her speed on a line is still the one of Vessel at work, as for the wake.
+- A catamaran gets one hollow, not two.
+- The 3D page shows the narrow V, not the hollow.
+- For 0838e: the tour stop, the lesson and the panel's picture at a fast speed. The guide's text is in.
+
+---
+
 # 0838e – Tour, guide, lesson
 
 **Who:** worker · **Model:** Sonnet · effort Low · **Status:** open – waits: 0838c, 0838d

@@ -117,6 +117,7 @@ def test_the_panel_says_when_she_is_faster_than_such_a_hull_goes():
     assert "Faster than" not in slow and "She planes" in slow
     assert "Faster than a hull like this usually goes" in fast and "all the same" in fast
     assert F.words(SHIP, 8.0) == []
+    assert F.usual_top(CREW)[1] == "Crew transfer vessel" and F.usual_top(RIB)[1] == "RIB"
 
 
 def test_the_kept_speeds_begin_where_the_hollow_does():
