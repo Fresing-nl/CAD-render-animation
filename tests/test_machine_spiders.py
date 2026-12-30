@@ -1,5 +1,5 @@
 """Task 0891d: spider lifts on tracks and lifts on a trailer: the sheets' sizes, legs that carry the machine, nothing through each other and nothing in the air at both ends of
-everything that moves, what a real one refuses, the limits, the smooth look. The numbers: tasks/0891/REF-spiders.md."""
+everything that moves, what a real one refuses, the smooth look (the limits: test_machine_levels_a to _d). The numbers: tasks/0891/REF-spiders.md."""
 import functools
 import os
 import random
@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 import machine_hits as H                                                 # noqa: E402
 import smooth_check                                                      # noqa: E402
 from fresing_render.core import vehicles as V                            # noqa: E402
-from fresing_render.core.vehicles import kit, machine_frame as F         # noqa: E402
+from fresing_render.core.vehicles import machine_frame as F              # noqa: E402
 from fresing_render.core.vehicles.machine_parts import fold_lift as G, lift_turntable as T                # noqa: E402
 
 STARTS = F.starts()
@@ -134,17 +134,6 @@ def test_random_ones():
         sp = H.anyone(rng, mine)
         q = F.FRAME.layout(sp)
         assert q.clashes or H.hits(q) == [] and H.loose(q) == [], sp           # (what it refuses in words may stand anyhow)
-
-
-@pytest.mark.parametrize("i", SHEET)
-def test_the_limits(i):
-    for level, most in (("near", 60000), ("light", 6000)):
-        assert kit.triangles(F.make(STARTS[i][1], level).parts) <= most
-
-
-@pytest.mark.parametrize("i", ("spider_30m", "trailer_15m"))
-def test_the_limit_close_up(i):
-    assert kit.triangles(drawn(i, "close").parts) <= 200000
 
 
 @pytest.mark.parametrize("i", ("spider_23m", "trailer_15m"))
