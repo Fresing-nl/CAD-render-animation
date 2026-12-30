@@ -15,8 +15,12 @@ the box under the list says which project a job belongs to. A job of another pro
 Each job takes a copy of its project at the moment you add it, so it renders the project as it was then, also when
 you close the project or keep working on it (the project you have open when the queue starts renders as it is at
 that moment, as before). A project moved or deleted before its job's turn: that job shows **Failed** with one line
-("The project 'crane' was moved or deleted before its turn …") and the other jobs go on. A project made with an older
-version brings its own queue into the PC's queue once, when you open it (one line says so).
+("The project 'crane' was moved or deleted before its turn …") and the other jobs go on.
+
+**Sharing a project.** The list stays on this PC. On another PC you see that PC's queue. To share a project
+saved with an older version, use **Save Copy** here and send the new copy. You can leave every job waiting.
+Earlier files and backups still hold whatever the old version saved.
+
 <a id="kit-films"></a>
 **A demo kit's films.** A [demo kit](#demo-kits) may end with its films for the queue. When **Make it** is done they
 wait in this PC's queue like jobs you added ("1 film of the demo is waiting in the render queue …"): **Start queue**
