@@ -34,3 +34,48 @@ def test_buildings():
     assert shed["turn"] == pytest.approx(math.degrees(math.atan2(1, 2)))
     assert shed["confidence"] == "sure" and "register" in shed["why"]
     assert {"terrace", "lawn", "bed", "path"} <= {z["kind"] for z in p["zones"]}
+
+
+def test_dining_and_play():
+    p = life.garden(PLOT, way="small children", height=lambda x, y: -.01*x, number=12, amount=1.5)
+    things = {t["kind"]: t for t in p["things"]}
+    assert "worn" in {z["kind"] for z in p["zones"]}
+    assert things["ball"]["place"][0] > things["ball"]["start"][0]
+    table = things["table"]
+    chairs = [t for t in p["things"] if t["kind"] == "chair"]
+    assert len(chairs) >= 2
+    for chair in chairs:
+        a = math.radians(chair["turn"])
+        dx, dy = (b-a for a, b in zip(chair["place"], table["place"]))
+        assert dx*math.sin(a)-dy*math.cos(a) > .6
+    for t in p["things"]:
+        if t["kind"].endswith("_bike"):
+            x, y = t["place"]
+            a = math.radians(t["turn"])
+            x, y = x-math.sin(a)*t["size"][1]/2, y+math.cos(a)*t["size"][1]/2
+            assert min(abs(x), abs(y), abs(12-x), abs(18-y)) < .001
+            assert 6 <= t["lean"] <= 12
+
+
+def test_rebuild_after_json_round_trip():
+    original = life.garden(PLOT, way="very tidy")
+    obj = next(t for t in original["things"] if t["kind"] == "pot")
+    edits = {obj["id"]: dict(obj, place=(9, 8), turn=24), "table": None}
+    p = life.garden(PLOT, way="very tidy", edits=json.loads(json.dumps(edits)))
+    assert not any(t["kind"] in {"table", "chair"} for t in p["things"])
+    moved, = [t for t in p["things"] if t["id"] == obj["id"]]
+    assert moved["place"] == (9, 8) and moved["turn"] == 24 and moved["number"] == obj["number"]
+
+
+def test_fallback_and_drive():
+    p = life.garden(PLOT, available={"chair", "bench"}, way="very tidy")
+    assert set(p["wanted"]) >= {"table", "pot"}
+    assert all(t["kind"] in {"chair", "bench"} for t in p["things"])
+    for n in range(25):
+        assert not any(t["kind"] == "garage" for t in life.garden(PLOT, number=n)["things"])
+        p = life.garden(PLOT, frontage=PLOT[:2], number=n)
+        if any(t["kind"] == "garage" for t in p["things"]):
+            assert any(z["kind"] == "drive" and min(y for r in z["rings"] for x, y in r) == 0 for z in p["zones"])
+            break
+    else:
+        pytest.fail("No drives")

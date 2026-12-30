@@ -136,7 +136,7 @@ class _Plot:
         if shape.is_empty() or not _contains(self.free, shape):
             return False
         name = _nearest(kind, self.available)
-        if name != kind or self.available == set():
+        if name != kind or (self.available is not None and not self.available):
             if kind not in self.out["wanted"]:
                 self.out["wanted"].append(kind)
         thing = dict(id=key, kind=name, requested=kind, place=p, turn=turn, size=tuple(size),
@@ -283,7 +283,7 @@ def _walk(space, door, gate):
 def _shed(plot, ring, door, rng, wealth):
     scale = .68 + .46*wealth
     w, d, h = SIZE["shed"]
-    w, d = w*scale, d*scale
+    w, d = round(w*scale*5)/5, round(d*scale*5)/5
     # Try both edges at each far corner, then the sides.
     corners = []
     for edge in _edges(ring):
@@ -298,14 +298,14 @@ def _shed(plot, ring, door, rng, wealth):
         if math.dist(p, door) < 3:
             continue
         apron = _box(_at(p, turn, 0, d/2+.45), turn, 1.1, .9)
-        if _contains(plot.free, apron) and plot.put("shed", "shed", p, turn, (w, d, h), "far corner", rng.random()*.6):
+        if _contains(plot.free, apron) and plot.put("shed", "shed", p, turn+180, (w, d, h), "far corner", rng.random()*.6):
             plot.reserve("apron", apron)
             return
 
 
 def garden(outline, *, door=None, gate=None, house=(), home="house", country="NL", street="", number=0,
            tidy="Usual", amount=1, way=None, buildings=(), frontage=(), blocked=(), paths=(), height=None,
-           edits=None, available=None, fences=None):
+           edits=None, available=None, fences=None, tap=None, collection=False):
     """Plan a garden. The caller supplies known outlines, access and prior user edits."""
     ring, house, frontage = map(_points, (outline, house, frontage))
     plot = _Plot(ring, number, [house, *blocked], paths, edits, available)
@@ -349,6 +349,8 @@ def garden(outline, *, door=None, gate=None, house=(), home="house", country="NL
     plot.zone("terrace", terrace)
     plot.zone("bed", beds)
     plot.zone("lawn", lawn)
+    _furnish(plot, ring, house, fences, door, gate, turn, route, lawn, terrace, rng, family, local,
+             amount, height, tap, collection)
     return plot.out
 
 
@@ -375,3 +377,193 @@ def from_piece(piece, house, **options):
     if piece.path:
         options["paths"] = [*options.get("paths", ()), (piece.path, piece.path_wide)]
     return garden(ring, house=walls, **options)
+
+
+def _dining(plot, terrace, door, turn, rng, family, amount):
+    """Fit the group as a whole. Facing is local −Y."""
+    if amount < .4 or "table" in plot.edits or family["way"] == "paved and empty":
+        return
+    w, d, _ = SIZE["table"]
+    sides = [-1, 1]
+    rng.shuffle(sides)
+    for side in sides:
+        for dy in (1.65, 1.35, 1.95):
+            p = _at(door, turn, side*1.95, dy)
+            angle = turn+rng.uniform(-6, 6)
+            if not _contains(terrace, _box(p, angle, w, d)):
+                continue
+            chairs = []
+            for i, (x, y, a) in enumerate(((0, .84, 180), (0, -.84, 0), (1.14, 0, 90), (-1.14, 0, -90))):
+                q = _at(p, angle, x, y)
+                face = angle+a+rng.uniform(-10, 10)
+                if i == 2 and rng.random() < .5*(1-family["tidy"]):
+                    q = _at(q, face, 0, -rng.uniform(.8, 1.2))
+                    face += rng.uniform(25, 50)
+                if _contains(terrace, _box(q, face, *SIZE["chair"][:2])):
+                    chairs.append((i, q, face+180))
+            if len(chairs) >= 2 and plot.put("table", "table", p, angle, SIZE["table"], "terrace by back door", .15):
+                for i, q, face in chairs[:max(2, round(4*amount))]:
+                    plot.put(f"chair/{i}", "chair", q, face, SIZE["chair"], "faces terrace table", .17)
+                return
+
+
+def _along(edges, width, depth, gap, rng, near=None):
+    """Centres at exact depth from a supporting edge, never beyond its ends."""
+    choices = []
+    for a, b, turn in edges:
+        length = math.dist(a, b)
+        if length < width:
+            continue
+        for frac in (.02, .98, rng.random(), rng.random()):
+            t = (width/2 + (length-width)*frac)/length
+            p = _at((a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t), turn, 0, depth/2+gap)
+            choices.append(((math.dist(near, p) if near else 0)+rng.random(), p, turn))
+    for _, p, turn in sorted(choices):
+        yield p, turn
+
+
+def _roll(space, start, height, rng):
+    """Follow a local grade. Test every swept step, including the ball's radius."""
+    r = SIZE["ball"][0]/2
+    step = .2
+    p = start
+    if not _contains(space, _box(p, 0, 2*r, 2*r)):
+        return None
+    bearing = rng.randrange(360)
+    for _ in range(rng.randint(3, 25)):
+        if height is not None:
+            before = float(height(*p))
+            a = min(range(0, 360, 45), key=lambda v: float(height(*_at(p, v, step, 0))))
+            if float(height(*_at(p, a, step, 0))) >= before - .00001:
+                break
+            bearing = a
+        q = _at(p, bearing, step, 0)
+        if not _contains(space, _box(_mid(p, q), 0, abs(p[0]-q[0])+2*r, abs(p[1]-q[1])+2*r)):
+            break
+        p = q
+    return p
+
+
+def _play(plot, lawn, kind, key, rng, wear, turn, height, route):
+    swing = kind == "swing"
+    w, d, h = SIZE[kind]
+    x, y, u, v = lawn.bounds()
+    for _ in range(24):
+        p = (rng.uniform(x, u), rng.uniform(y, v))
+        angle = turn
+        if not swing and route:
+            angle = _angle(p, _closest(p, _near_edge(p, route)))+90
+        clear = (_box(p, angle, w, 2*1.5*1.9) if swing else Region.circle(w/2+1.5, 24).translate(p))
+        if not _contains(lawn, clear) or not _contains(plot.free, clear):
+            continue
+        if height is not None:
+            levels = [float(height(*q)) for q in clear.to_polygons()[0]]
+            if max(levels)-min(levels) > .22:
+                continue
+        if not plot.put(key, kind, p, angle, (w, d, h), "open lawn", wear):
+            return None
+        plot.reserve("play clearance", clear)
+        if swing:
+            for x0 in (-.54, .54):
+                plot.zone("worn", Region.circle(1, 16).scale((.28, 1.16)).rotate(angle).translate(_at(p, angle, x0, 0)))
+        else:
+            rim = Region.circle(w/2+.32, 24).translate(p) - Region.circle(w/2, 24).translate(_at(p, angle, .09, 0))
+            plot.zone("worn", rim + _box(_at(p, angle, 0, -w/2-.45), angle, .75, .7))
+        return p
+    return None
+
+
+def _furnish(plot, ring, house, fences, door, gate, turn, route, lawn, terrace, rng, family, local, amount, height, tap, collection):
+    if amount <= 0:
+        return
+    _dining(plot, terrace, door, turn, rng, family, amount)
+    boundary = [(a, b, _inward(ring, (a, b))) for a, b in _edges(ring)]
+    walls = [(a, b, _inward(house, (a, b))+180) for a, b in _edges(house)]
+    if not walls:
+        walls = [(*_near_edge(door, ring), turn)]
+    supports = walls.copy()
+    if fences is None:
+        supports.extend(boundary)
+    else:
+        for line in fences:
+            for a, b in zip(line, line[1:]):
+                angle = _angle(a, b)
+                for side in (angle, angle+180):
+                    if _contains(plot.land, _box(_at(_mid(a, b), side, 0, .05), side, .04, .04)):
+                        supports.append((a, b, side))
+    way, tidy = family["way"], family["tidy"]
+    primary = RULES["ways"][way]["things"]
+    secondary = RULES["ways"][family["mix"]]["things"]
+    kinds = primary[:max(1, round(len(primary)*amount*(1.12-.45*tidy)))]
+    if way != "paved and empty":
+        kinds += secondary[:round(len(secondary)*family["share"]*amount)]
+        if amount > 1:
+            kinds += ["pot", "lamp", "bench", "pot"][:round((amount-1)*4)]
+        if tidy < .38:
+            kinds += ["leaves", "broken_chair", "tyres"][:round((.4-tidy)*8)]
+    if rng.random() < local["bike"]*amount:
+        kinds += ["town_bike"] * rng.randint(1, 2)
+    kinds += ["wheelie_bin"] * min(3, round(amount*rng.uniform(1, 3)))
+    if tap is not None:
+        kinds.insert(0, "hose_reel")
+    count = {}
+    anchor = None
+    x, y, u, v = plot.land.bounds()
+    for kind in kinds:
+        index = count.get(kind, 0)
+        count[kind] = index+1
+        key = f"{kind}/{index}"
+        if key in plot.edits or index and kind in ("trampoline", "swing", "hose_reel", "greenhouse"):
+            continue
+        size = SIZE[kind]
+        w, d, _ = size
+        wear = min(1., family["age"]*.009 + (1-tidy)*rng.uniform(.38, .8) + rng.random()*.1)
+        if kind in ("swing", "trampoline"):
+            if not lawn.is_empty():
+                anchor = _play(plot, lawn, kind, key, rng, wear, turn, height, route) or anchor
+            continue
+        if kind == "ball":
+            if anchor:
+                for a in range(0, 360, 45):
+                    start = _at(anchor, a, 1.4, 0)
+                    p = _roll(plot.free, start, height, rng)
+                    if p and plot.put(key, kind, p, 0, size, "rolled from play", wear):
+                        plot.out["things"][-1].update(start=start, seam=rng.randrange(360))
+                        break
+            continue
+        if kind.endswith("_bike"):
+            choices = _along(supports, w, d, 0, rng, gate)
+            why = "leaning on wall or fence"
+        elif kind == "wheelie_bin":
+            due = collection and index == 0
+            choices = _along(boundary if due else supports, w, d, .12, rng, gate if due else door)
+            why = "collection at gate" if due else "side return"
+        elif kind in ("hose_reel", "water_butt"):
+            if kind == "hose_reel" and tap is None:
+                continue
+            choices = _along(walls, w, d, .05, rng, tap or door)
+            why = "service wall"
+        elif kind in ("sandpit", "slide", "tricycle", "bucket", "scooter", "bowl", "tools", "leaves", "fire_bowl"):
+            near = anchor or ((x+u)/2, (y+v)/2)
+            choices = [(_at(near, rng.randrange(360), rng.uniform(.7, 3.4), 0),
+                        turn+rng.uniform(-90, 90)*(1-tidy)) for _ in range(16)]
+            why = "by activity" if anchor else "open ground"
+        else:
+            gap = .09 + (1-tidy)*rng.uniform(0, .75)
+            choices = _along(boundary, w, d, gap, rng, door if kind in ("pot", "barbecue", "deck_chair") else None)
+            why = "along boundary"
+        for p, angle in choices:
+            if kind == "hose_reel" and math.dist(tap, p) > .6:
+                continue
+            if kind == "wheelie_bin" and due and math.dist(gate, p) > 2.5:
+                continue
+            if kind == "sandpit" and not _contains(lawn, _box(p, angle, w, d)):
+                continue
+            if why not in ("by activity", "open ground"):
+                angle += 180
+            if plot.put(key, kind, p, angle, size, why, wear):
+                if kind.endswith("_bike"):
+                    plot.out["things"][-1]["lean"] = rng.uniform(6, 12)
+                if kind in ("sandpit", "football_goal", "dog_house", "workbench", "tricycle", "slide"):
+                    anchor = p
+                break
