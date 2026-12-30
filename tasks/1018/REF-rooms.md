@@ -2,6 +2,10 @@
 
 **Start at the openings.** A door seen open in the street shot must lead to the same floor, stair and first pool of light as the inside camera sees. For a product film reserve the product, its working space and the shot before spending space on optional furniture.
 
+**For the lead.** Start with a two-storey terrace and a detached house. Prove a continuous walk and sightline from the street to one furnished room before expanding the catalogue. The main risk is drawing two different interiors for the same window.
+
+[35 plans](#seven-plans-to-generate) · [Construction in mm](#what-the-camera-sees-at-one-metre) · [75 photos](#room-photographs) · [Households and 153 items](#who-lives-or-works-here) · [Light](#lighting-for-a-street-and-for-a-camera-in-the-room) · [1018h proposal](#1018h-proposal)
+
 ## From the outside in
 
 1. Use [the building form](BUILDING-API.md) in metres. Take the part's actual outline minus yards, wall thickness and shafts. Floor level is its base plus the preceding storey heights. Keep the building frame through planning and transform once at the end. On a rear wall the along-wall direction can run right to left.
@@ -17,6 +21,8 @@
 **Evidence key.** Each numbered link is a different project PDF opened through Exa. I read the extracted drawing text, dimensions, plan descriptions where available and accompanying particulars. I could not inspect the original PDF pixels independently. A label establishes a room, not necessarily its exact position. Treat uncertain OCR, scale, hinge arcs and concealed services accordingly. These are real project drawings, including sales types, fit-outs and planning proposals, with no assertion that each was built as drawn. A date by a terrace is its reported vintage. Current extensions are part of the evidence.
 
 **Rules below each set are proposals.** Sizes in metres are starting clear dimensions, adjustable independently, never a set to add up as a surveyed building. Sizes on a source line are reported unless marked converted. All shares, clearances, defaults and budgets in this reading are design choices unless attributed. Use for images only. Check local access, fire, structure, ventilation and service requirements separately for any real project.
+
+**Worked split for a terrace.** Suppose the finished interior spans 5.30 m and the front has a window ending at x = 3.10 and a door beginning at 3.85. With a 0.10 partition and 0.10 of solid return on both sides, its centre may lie from 3.25 to 3.70. A centre at 3.40 leaves 3.35 for sitting and 1.85 for a 0.90 passage plus a 0.95 stair envelope. Check clear width inside strings and rail. If a garden slider spans x = 0.40 to 4.70, that partition must stop short of the slider. Let the rear room run across the house. Mirror the whole decision for the opposite hand.
 
 ### T · 1930s terrace
 
@@ -76,7 +82,7 @@
 | Plan opened | Reading |
 | --- | --- |
 | W1 [ESB, drawing 0037](<https://www.pleanala.ie/publicaccess/Case%20Documentation/502686/Applicant%20Documents/Application/Drawings/11.%20Planning%20Drawings/P000471-CE21-01-0037-001-000.pdf>) | Double-height workshop/store. Office between reception and workshop, workshop-side door opens into workshop. Corridor, WC, lift and stair stay in support strip. |
-| W2 [Workspace Interiors, as built 221415](<https://cdn.novaloca.com/docs/12702_389295_8a000a51-1554-426b-b2ce-c7f82e69e132.pdf>) | Workshop with spray booth and crane, separate admin, accounts, MD, sales and aftersales, tea point and toilets. Enough programme for a second office row. |
+| W2 [Sussex EFW, ground floor, P02, 2018](<https://westsussex.planning-register.co.uk/Document/Download?fileName=CD+011+Office+%26+Workshop+Ground+Floor.pdf&imageId=11&isPlan=False&module=APP&planId=0&recordNumber=13>) | Open office, conference room, reception and front desk alongside a programme of changing, accessible shower/WC, first aid, plant and lay-down. Allow a clean visitor route and a separate staff route. |
 | W3 [Cyrus Way, Mukilteo, 400 C](<https://img-resized-cache.catylist.com/o/OG/media/user_uploads/68d2da67b174696f81afee7c_12130_cyrus_way_mukilteo_flyer.pdf>) | Entry beside office, office beside restroom, open work bay, up stair. Upper 500 C is L-shaped mezzanine. Preserve the void. |
 | W4 [Newhall, Naas, 17032](<https://kildarecoco.ie/AllServices/Planning/Part8Schemes/RoadsandTransportation/ProposedNewMachineryYardandRegionalSaltBarnatNewhallNaasPlRefP8201901/17032200PL1%20%20ADMIN%20BUILDING%20%20WORKSHOP%20GROUND%20FLOOR%20GA.pdf>) | Four bays, office/store, store counter, yard, main and workshop entrances, accessible WC/shower. Roller doors have a different job from the people doors. |
 | W5 [Copland Way unit 1, existing plan](<https://assets.savills.com/properties/GB0404L360403/35f182f82a78d034155b4fc2f963aaa8-unit1-coplandway-03-001-asbuiltdrawings-clean.pdf>) | Office and factory entrances, two mezzanine stair labels, engineers' workshop, changing, medical and server rooms. A visitor need not cross production. |
@@ -465,3 +471,80 @@ I opened the linked Wikimedia Commons photographs as thumbnail sheets. The note 
 | 151 | Cycle stand | 900×140×855 | cycle shop service bay | 35 | U cycle_stand |
 | 152 | Display bicycle | 1950×920×1110 | cycle shop front, on stand | 90 | U bicycle |
 | 153 | Outdoor furniture sample | 1800×1900×770 | garden shop, broad display bay | 60 | R picnic_table |
+
+## Lighting for a street and for a camera in the room
+
+**Two anchors.** [Signify A60 E27](<https://www.signify.com/api/assets/v1/file/Signify/content/929003774055_EU.en_AA.PROF.FP/ESS_LEDBulb_8_60W_E27_2700K_1PF_12_TR.pdf>) gives 806 lm at 2700 K. [CoreLine 600 square](<https://www.signify.com/global/prof/indoor-luminaires/recessed/led-panels/philips-coreline-panel-gen6/911401890885_EU/product>) gives 3600 lm at 4000 K and 26 electrical W, with a 90° beam. They establish scale. Other rows are suggested output **per source** before room losses. A shaded bulb gives less useful light. Keep electrical watts, lumens and renderer power distinct. Calibrate a known fixture at a fixed exposure and size, then scale flux ratios within that family. Use the same colour transform for the whole shot.
+
+| Zone | Fixture and aim | K | lm each |
+| --- | --- | ---: | ---: |
+| Entrance, landing, stair | Diffuse flush at each end, optional low step marker | 3000 / 2700 | 850 / 40 |
+| Living | Ceiling shade plus two low pools on chair and wall | 2700 | 1500 + 2 × 600 |
+| Dining | Shielded pendant centred over table | 2700 | 1200 |
+| Kitchen | Two wide ceiling sources, continuous diffuser forward under cabinets | 3000 / 3500 | 1600 / 700 per m |
+| Main bedroom | Diffuse centre, separately switched bedside pair | 2700 | 1200 / 400 |
+| Child room, home desk | Ceiling shade, shielded desk arm | 3000 / 3500 | 1600 / 600 |
+| Bath, separate WC | Diffuse ceiling, two vertical mirror lights at face height, small WC ceiling | 3500 / 3500 / 3000 | 1600 / 500 / 800 |
+| Utility, store | Batten across aisle, away from tall door | 4000 | 2200 |
+| Open office, meeting | Gridded panels between desk rows, dim row nearest display | 4000 | 3600 |
+| Reception, break area | Counter wash plus pendant at seating | 3500 / 3000 | 1800 / 1000 |
+| Workshop office | Two panels per small office plus bench strip outside partition | 4000 | 3600 / 1500 per m |
+| Shop | Linear aisles, adjustable 30° spots aimed back at goods | 3500 / 3000 | 2300 per m / 1200 |
+| Port | Admin panels, individually dimmed console task lights below window line | 4000 / 3000 | 3600 / 300–600 full, dim at night |
+
+**Sanity check.** [HSE HSG38, task table](<https://www.hse.gov.uk/pubns/priced/hsg38.pdf>) distinguishes general offices (200 lx average example) and drawing offices (500). These are reference examples for visualisation. For 6 × 4 m with six 3600 lm panels, assumed utilisation 0.60 and maintenance 0.80, estimate 6 × 3600 × 0.60 × 0.80 / 24 = **432 lx** on average. A drawing desk may need local light. Do not equate this estimate to a measured render or the light at a specific point.
+
+**Day.** Use the actual sky, sun direction, reveal, glass transmission, opposite buildings, overhangs and balcony slab. For a vertical window, direct sun perpendicular to the façade at altitude 30° reaches the floor about 2.2 / tan(30°) = 3.81 m from a 2.2 m head, starting at 1.39 m for an 0.8 m sill. At 60° the far edge moves to 1.27 m. Oblique sun moves the patch sideways and reduces the depth normal to the wall by the cosine of its azimuth offset. Clip to frame and external shadows. This is a geometric check on **direct** sun. Diffuse sky and reflected light continue elsewhere, with coloured floor bounce at the ceiling. Test the desk at desk height. Photo 18 shows how pale window light and a warm lamp coexist.
+
+**Hour.** Choose occupancy once per unit, then light rooms on that schedule. Example probabilities for a home after dark at 19:00 / 23:00 / 03:00 are living 75 / 25 / 3%, kitchen 55 / 10 / 2%, bedroom 20 / 60 / 3%. In daytime with adequate sky leave these off. Offices concentrate light on workdays 08–18, a cleaner may light one zone later. Keep shop display after sales lights go out, shift office on at changeover and watch desk occupied overnight with dim panels. Hold a state for a shot, stagger changes by room, couple adjacent panes, never flicker by frame.
+
+| False cue | Correction to try first |
+| --- | --- |
+| Glowing flat windows in daylight | Reflect the street over darker depth. Preserve reveals, mullion shadows and sheer fabric transmission. Remove any fake background when real rooms are active. |
+| Every surface equally bright | Stop ambient fill, seal light leaks at corners and slab edges, check shadow under feet and bounced colour. Give lamps real emitting area and avoid doubling a shade emitter with an identical hidden source. |
+| White hole outdoors or grey product | Set exposure on the product in context, retain highlight roll-off, change bounce or flag reflections before lifting the whole room. 0755's +1.3 stops is one example. Lock exposure and white balance across a cut. |
+| Plastic edges, floating furniture | Use tiny bevels at grazing edges, actual support points, material-scale grain and contact. Keep grout, caulk and seams lighter than open gaps. |
+| Tiled dirt and identical blinds | Concentrate marks at handles, chair paths and wet corners. Vary repair age separately from house age. Share a curtain track within a window, vary draw and hem between homes. |
+| Wide-angle dolls' house, mirrored empty wall | Start near 1.5 m eye height, keep verticals straight. Back through a cut wall if needed. Retain the reflected room and off-camera shadow casters, especially behind a glossy product. |
+
+## 1018h proposal
+
+### One room, three views
+
+Keep [1018j's curtains and sill groups](close/REF-j.md), [1018m's display treatment](close/REF-m.md), 1018b's room look and 1018c's outside budgets. Decide which layer owns each visible object by opening slot **and** room. Two windows into one room must agree about floor, curtain height, horizon, lights and furniture. Never put an opaque room card in an open doorway. Resolve a moved porch entrance to its current part first, then connect it to the inner entrance.
+
+**Proposed triangle ceilings**, no measurements. Count visible instances at their drawn triangle count as well as recording unique mesh cost separately. These are alternatives for the same space. Do not spend all three. Record the outside and imported product separately. Charge the through-glass allowance to the exterior total.
+
+| View | What it gets | First budget |
+| --- | --- | --- |
+| Through glass | Block has no inside. At street distance use existing room look, no extra geometry or point lights. At nearer closed glass use a shallow five-face recess, offset curtain, sill and one lamp or cupboard silhouette. | 0 extra at block/light. At full, 10 for recess + 48 cloth + 36 silhouettes + 26 trim = 120 per visible bay, up to 12 **inside** the existing 60k house limit. Use look only if no headroom. |
+| From open door | Keep real threshold, jamb, leaf, entrance floor, first cross-wall and any visible stair. Continue through aligned doors to a physical return, even in a mirror. Draw only the visible side rooms simply. | 20k per open house including repeated pieces, e.g. 4k enclosure and doors + 6k stair + 8k furniture + 2k lamps and dressing. Aim for two such houses near camera, 40k extra in a 200-house street. |
+| Camera inside | Detailed occupied room and a simpler connected view. Include back faces in reflections, opening reveals, joints, textiles and all real light sources that affect the shot. Use door level for adjoining rooms. | 180k visible for principal room (30k shell/trim + 30k stair and joinery + 75k furniture + 30k loose items + 15k light fittings and cloth), plus two 20k neighbours = 220k. Within that, aim ≤80k unique unshared room geometry, ≤40k per shared piece. |
+
+- Keep 1018c/j–n limits for the outside (block <200, light <4000, full <60,000, close 400,000 excluding shared pieces). For an appliance close-up, spend more triangles on its visible face and fewer behind the camera. A normal G table plus four G chairs costs 748 + 4 × 1356 = **6172** triangles already. Far versions cost 108 + 4 × 126 = **612**. Use those at the far end of the hall. A single U bicycle at close is 13,580, too much for a doorway background.
+- Share meshes by real dimensions, profile, hinge hand and physical variant. Instance pulls, hinges, tread sections, cupboard fronts, tile fields, lights, book groups, chairs, shelf runs and stock. Vary colour, wear, turn and active light separately. Cut the perimeter, returns, stairwell and service holes for each shell. Batch untouched distant pieces, extract a picked one for editing. No shared edit should rotate every chair.
+- Camera and door state decide detail. For a game preload the next room before the leaf opens or the eye crosses the threshold. Unload only after the adjoining openings leave sight, with a wider exit distance than entry. For film take the union of visible rooms over the shot, including reflections and open leaves, then pin levels through the shot. If the sightline needs more than two adjacent rooms or more open fronts, keep the geometry that closes the view, simplify stock and cloth first and report excess. No sudden switch to a solid wall.
+- Respect 1018q's hand choices, including removals and picker replacements. Refit around pinned pieces after Again and after a changed outline. Keep a displaced choice named and recoverable. Suppress 1018j's faux cupboard, lamp, curtains and 1018m's display anywhere the corresponding real objects take over. Keep glass and exterior trim once. An open door must not reveal a second door painted behind it.
+
+### The two shots to settle first
+
+1. **Customer product.** Use actual dimensions, origin, support face and operating envelope, including moving parts, drawers, cables and service space. Never scale to fit. A floor product 600 × 400 with 300 either side and 800 in front needs 1200 × 1200 clear before extra operating space. Those margins come from 0755's example, superseded by the product's needs. Place on a lit wall near a suitable outlet and outside door/curtain sweeps, or verify support depth and load intent for a tabletop item. Reserve a clear view of controls and the camera path before placing optional furniture. On failure try another wall then another eligible room and name the obstruction.
+2. **From the pavement.** Pick the same home at eye level, door shut then ajar then open. Follow the line from outside through inner hall to a bright rear patch or a real partition. Look back from the hall. The same shoes, curtain opening, stair hand, lights and weather must agree. Check the oblique view past a bay and through a neighbouring pane. At night the shop/office across the street should reflect differently from a lit room behind the glass.
+
+For the product start with a 28–35 mm full-frame equivalent from the far corner at 1.5 m, then a 45–60 mm detail with the camera about 1 m from the wall if it fits. With a 36 mm sensor and 50 mm lens at 1 m, horizontal coverage is only about 720 mm at the wall and 432 mm on a face 400 mm proud. A 600 mm wide face clips. Back up or widen the lens deliberately. Keep a clean edge around the product and frame the working action at its widest. Keep 0755's cut-away facing the product and 55° overhead as secondary views. Hide near-wall attachments with the wall, retain needed bounce and shadows, restore visibility after the shot.
+
+### Build order and evidence for the lead
+
+| Order | Deliverable for a later build | What would expose a bad result |
+| --- | --- | --- |
+| 1 · B7 | One- and two-storey terrace and detached first. Derive wall intervals, hall, stair and vertical service reservations, then rooms and shared doors. | Mirror T3, try a shallow terrace requiring a turn and a bay beside a moved porch. Reject floating top steps, divided panes, bedrooms without light and inaccessible wet rooms. |
+| 2 · B7 | Product reservation, essential furnishing groups, optional dressing and picker substitutions. | [0755 walking check](../0755/proto/inside.py#L392-L403) returns true with fewer than two doors. Put a wardrobe across the only approach to a one-door bedroom's bed, well away from the swing. Require a path from entry to bed side, handle, window control and product operating spot as applicable. Expand obstacles by half chosen body width on the 100 mm grid, check tight turns continuously and do not let an open leaf cut the return. |
+| 3 · B8 | One street house open, same room from within. Add trims, working joints, lights and substitutions before multiplying variants. | Compare 200 houses closed versus two open. Record build time, resident memory, unique and visible triangles and picture time on the same machine and camera path. Include sun, overcast, dusk and a grey view, then a 1 m crop at sill, latch, floor and product. |
+| 4 · B9 | Save the chosen product placement, lens and shot intent with the user's choices. | Reopen and repeat Again, replace a chair with a larger one, remove a lamp, compare viewport and film through a door movement. No duplicate furniture, reappearing lamp, lost manual edit or changed product scale. |
+| 5 · More kinds | Flat around a common core, shop under homes, office, workshop annex, then port with independent water direction. | Try single-aspect flat, shop without rear access, two tenants, workshop void and watch desk behind a high sill. Refuse impossible views and routes explicitly. |
+
+First owner sheet for 1018h should pair the street and product shots at eye height, day and dusk, with grey counterparts and a small overhead key. Use made-up rooms, products, maps and labels. These are proposed checks for the build. No app changes, renders or test runs in this reading.
+
+**Review record.** Second AI, 30 December 2026. Brief setting GPT-6.3 Astra · High. High suits the cross-checks between plan, section, catalogue and camera. The runtime exposes GPT-6 to me, without a verifiable picker variant or effort. Measurements quoted from documents are examples. Placement shares, geometry budgets and proposed checks have not been benchmarked.
+
+READY FOR THE LEAD: 1018s
