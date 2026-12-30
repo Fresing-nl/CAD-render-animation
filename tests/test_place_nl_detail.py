@@ -78,7 +78,8 @@ def test_the_photo_is_asked_for_only_when_it_is_wanted_and_never_past_the_organi
     assert P.wants(sq, P.Policy("on", own), True) == P.KEYS and not P.has_photo(sq, P.Policy("on", own))
     assert P.wants(sq, P.Policy("on", {**own, "nl_land": "https://maps.example/"}), True) == P.KEYS + ("nl_land",)
     rows = P.table(None, P.wants(sq, None, True))
-    assert [r["key"] for r in rows][-1] == P.PHOTO and all(r["host"] == "service.pdok.nl" for r in rows if r["key"] in P.NL)
+    assert [r["key"] for r in rows][-1] == P.PHOTO and \
+        [r["host"] for r in rows if r["key"] in P.NL] == ["service.pdok.nl", "api.3dbag.nl", "service.pdok.nl"]
     plan = P.coast_plan(sq)
     assert all(P.allowed(a, "nl_land") for a in plan.land_addresses())
     assert all(P.allowed(N.PHOTO_SOURCE.address + q, P.PHOTO) for q in N.photo_plan(plan).queries())
@@ -175,7 +176,7 @@ def test_kept_and_read_again_without_a_network(tmp_path):
     assert k.credits(photo=True)[-1] == "Photo from above: Beeldmateriaal Nederland (pdok.nl)"
     text = (tmp_path / "x_place" / "CREDITS.txt").read_text("utf-8-sig")
     assert "CC BY 4.0" in text and "AHN" in text and "summer 2025" in text
-    assert k.missing(P.wants(sq, None, True)) == ("heights", "cover") and k.missing(("map", "nl_land")) == ()
+    assert k.missing(P.wants(sq, None, True)) == ("heights", "cover", "nl_roofs") and k.missing(("map", "nl_land")) == ()
     P.write(folder, sq, gots[:2], "1.0")                          # the photo is not wanted any more: its files go
     assert not list((tmp_path / "x_place").glob("*.jpg")) and P.load(folder).photo is None
     P.remove(folder)

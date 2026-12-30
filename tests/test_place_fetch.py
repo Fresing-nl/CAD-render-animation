@@ -732,6 +732,7 @@ def test_old_temp_folders_go(srv, tmp_path):
 # ------------------------------------------------------------------------------------------------ the Dutch shore (0863c)
 
 SHORE = P.KEYS + P.COAST
+NLG = ("nl_land", "nl_roofs")
 
 def test_a_dutch_shore_comes_in_by_itself(srv):
     sq = srv.shore()
@@ -776,7 +777,7 @@ def test_a_dutch_server_that_is_down_does_not_stop_the_place(srv):
 
 def test_only_near_the_shore_and_never_past_the_organisations_own_servers():
     near, inland = P.Square.of(52.10, 4.26, 800), P.Square.of(52.09, 5.12, 800)
-    assert P.wants(near) == SHORE + ("nl_land",) and P.wants(inland) == P.KEYS + ("nl_land",) and P.wants(SQ) == P.KEYS
+    assert P.wants(near) == SHORE + NLG and P.wants(inland) == P.KEYS + NLG and P.wants(SQ) == P.KEYS
     own = {k: "https://maps.example/" for k in P.KEYS}
     assert P.wants(near, P.Policy("on", own)) == P.KEYS
     assert P.wants(near, P.Policy("on", {**own, **{k: "https://maps.example/" for k in P.COAST}})) == SHORE
@@ -826,7 +827,7 @@ def test_a_new_row_wants_a_new_yes(srv):
 XML = b"<?xml version='1.0'?><ServiceExceptionReport><ServiceException>Layer not defined</ServiceException></ServiceExceptionReport>"
 
 
-@pytest.mark.parametrize("key", ["nl_land", "nl_photo"])
+@pytest.mark.parametrize("key", ["nl_land", "nl_roofs", "nl_photo"])
 @pytest.mark.parametrize("how", [("code", 500), ("code", 404), "html", "half", ("raw", b""), ("raw", XML), "drop", ("big", 10 ** 12)],
                          ids=str)
 def test_an_answer_that_cannot_be_used_leaves_the_place_as_it_was_before(srv, key, how):
@@ -834,19 +835,19 @@ def test_an_answer_that_cannot_be_used_leaves_the_place_as_it_was_before(srv, ke
     srv.play[key] = [how]
     j = fetch(P.wants(sq, F.policy(), photo=True), sq)
     assert j.state == "done", j.error
-    said = {"nl_land": "30 m heights", "nl_photo": "without the photo"}[key]
+    said = {"nl_land": "30 m heights", "nl_roofs": "roofs are a guess", "nl_photo": "without the photo"}[key]
     assert said in j.note and "Get it again" in j.note and key not in {s["key"] for s in j.kept.sources}
     if key == "nl_land":
         assert not j.kept.fine and float(j.kept.heights.min()) == 40.0
         assert any("WorldDEM" in c for c in j.kept.credits()) and not any("AHN" in c for c in j.kept.credits())
     else:
-        assert j.kept.fine and j.kept.photo is None
+        assert j.kept.fine and (j.kept.photo is None) == (key == "nl_photo") and (j.kept.roofs is None) == (key == "nl_roofs")
     assert j.kept.make().counts["buildings"] > 3
     j = fetch(P.wants(sq, F.policy(), photo=True), sq)                       # the next time only that one is asked for
     assert j.state == "done" and not j.note and key in {s["key"] for s in j.kept.sources}
 
 
-@pytest.mark.parametrize("key", ["nl_land", "nl_photo"])
+@pytest.mark.parametrize("key", ["nl_land", "nl_roofs", "nl_photo"])
 def test_cancel_while_the_dutch_servers_answer(srv, key):
     sq = srv.polder()
     srv.play[key] = ["hang"]
@@ -860,7 +861,7 @@ def test_cancel_while_the_dutch_servers_answer(srv, key):
 def test_the_shores_heights_are_not_fetched_twice(srv):
     sq = srv.shore()
     srv.dutch = "dyke village"
-    j = fetch(SHORE + ("nl_land",), sq)
+    j = fetch(SHORE + NLG, sq)
     assert j.state == "done" and j.kept.coast is not None and srv.paths("coast_land") and not srv.paths("nl_land")
     assert sum("AHN" in c for c in j.kept.credits()) == 1
 
@@ -873,3 +874,16 @@ def test_half_in_belgium_asks_nothing_more(srv):
         sq = P.Square.of(*at, 800.0)
         assert not set(P.NL) & set(P.wants(sq, F.policy(), photo=True)), at
         assert not set(P.NL) & {r["key"] for r in F.question(sq, P.wants(sq, F.policy(), photo=True))["rows"]}
+
+
+def test_the_true_roofs_come_page_after_page(srv, monkeypatch):
+    monkeypatch.setattr(F.place_nl_houses, "PAGE", 3)
+    sq = srv.polder()
+    j = fetch(P.wants(sq, F.policy()), sq)
+    assert j.state == "done" and not j.note, j.error or j.note
+    asked = srv.paths("nl_roofs")
+    assert len(asked) >= 3 and all("bbox=" in a and "limit=3" in a for a in asked) and "offset=6" in asked[2]
+    pl = j.kept.make()
+    assert pl.counts["roofs"] == pl.counts["buildings"] > 5 and any("roofs from data" in n for n in pl.notes)
+    assert any("3DBAG" in c for c in j.kept.credits())
+    assert P.load(j.kept.folder).make().counts == pl.counts

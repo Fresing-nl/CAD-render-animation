@@ -34,7 +34,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from . import geo, geotiff, mapdata, place_nl, real_place, real_shapes
+from . import geo, geotiff, mapdata, place_nl, place_nl_houses, real_place, real_shapes
 
 FORMAT = "fresing-place"
 FORMAT_VERSION = 1
@@ -115,6 +115,11 @@ SOURCES = (
            "the corners of the square in metres of the Dutch grid", "dykes, ditches and mounds as they are",
            "the Dutch government's map service (PDOK, service.pdok.nl)",
            "https://service.pdok.nl/rws/ahn/wcs/", "Land heights: AHN", "ahn.nl", "CC0 1.0", "", "2020 to 2022"),
+    Source("nl_roofs", "Netherlands: true roofs of the buildings",
+           "the corners of the square in metres of the Dutch grid", "each building's own roof shape and height",
+           "3DBAG, TU Delft and 3DGI (api.3dbag.nl)", "https://api.3dbag.nl/", place_nl_houses.CREDIT,
+           "docs.3dbag.nl/en/copyright", "Creative Commons Attribution 4.0 (CC BY 4.0)",
+           "changed: only the roof faces are kept, and a roof of the app is fitted to each building's"),
     Source("nl_photo", "Netherlands: photo from above, 25 cm",
            "the corners of the square in metres of the Dutch grid", "how the ground looks from the air",
            "the Dutch government's map service (PDOK, service.pdok.nl)",
@@ -123,7 +128,8 @@ SOURCES = (
 )
 COAST = ("coast_land", "coast_bed")
 PHOTO = "nl_photo"
-NL = ("nl_land", PHOTO)
+ROOFS = "nl_roofs"
+NL = ("nl_land", ROOFS, PHOTO)
 ALL_KEYS = tuple(s.key for s in SOURCES)
 KEYS = tuple(k for k in ALL_KEYS if k not in COAST + NL)   # what every place needs
 MAYBE = COAST + NL                      # a place can be made without these: one that fails is said, never in the way
@@ -301,6 +307,9 @@ class Expect:
     words: str
 
 
+ROOFS_MB = 12.0                         # a square kilometre of roofs, about
+
+
 def expect(sq: Square, want=KEYS) -> Expect:
     """The line under the size before anything is asked: how much comes in and how long it takes. The heights and the
     land cover were measured (task 0863b, four squares of 1 to 100 km²: 3.5 to 7 MB, 4 to 11 s together), the map's share
@@ -313,6 +322,7 @@ def expect(sq: Square, want=KEYS) -> Expect:
         mb += (p.land_mb + p.bed_mb if COAST[0] in want else 0) + (0.75 * p.land_mb if "nl_land" in want and COAST[0] not in want
                                                                    else 0)
         mb += place_nl.photo_plan(p).mb if PHOTO in want else 0
+        mb += ROOFS_MB * sq.km2 if ROOFS in want else 0
     seconds = (10 + 2.0 * sq.km2 if "map" in want else 0) + 5 * sum(k in want for k in want if k != "map")
     level, size = real_place.size_words(sq.width, sq.depth)
     long = "half a minute" if seconds <= 40 else "a minute" if seconds <= 80 else f"{math.ceil(seconds / 60)} minutes"
@@ -840,12 +850,15 @@ class Kept:
     folder: str = ""
     coast: tuple | None = None                  # the Dutch shore: (land, bed), either None when it was not to be had
     fine: bool = False                          # the heights are the Netherlands' own fine ones (task 0863f)
+    roofs: "place_nl_houses.Roofs | None" = None        # the buildings' true roofs, when they were fetched
     photo: "place_nl.Photo | None" = None       # the photo from above, when it was fetched
 
     def make(self, water="mean", **more) -> "real_place.Place":
         """The place in the Outdoor tab's own data (``real_place.make``). ``water``: on a Dutch shore where the sea stands –
         "mean" / "low" / "high" of the nearest gauge, or metres above NAP."""
         q = self.square
+        if self.roofs is not None:
+            more = {"roofs": self.roofs, **more}
         if self.coast is not None:
             pl = place_nl.make(self.map, coast_plan(q), *self.coast, water, cover=self.cover, **more)
             return pl
@@ -895,6 +908,12 @@ def assemble(sq: Square, gots, folder: str = "", known_map: mapdata.MapData | No
                 sheets.add(Pieces.from_bytes(g.files[f["name"]], whole or 0).answer(ask))
             both.append(sheets if g is not None and g.files else None)
         k.coast = tuple(both)
+    if ROOFS in by and by[ROOFS].files:
+        try:
+            k.roofs = place_nl_houses.Roofs([r for b in by[ROOFS].files.values() for r in place_nl_houses.unpack(b)],
+                                            sq.lat, sq.lon)
+        except place_nl_houses.RoofError as ex:
+            raise PlaceStoreError(f"{ex}: get the place again") from None
     if PHOTO in by and by[PHOTO].files:
         plan = place_nl.photo_plan(coast_plan(sq))
         if len(by[PHOTO].files) == len(plan.boxes):

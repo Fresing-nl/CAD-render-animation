@@ -417,6 +417,48 @@ def tiff(a: np.ndarray, bbox) -> bytes:
     return struct.pack("<2sHI", b"II", 42, head + len(raw)) + raw + struct.pack("<H", len(tags)) + entries + b"\0" * 4
 
 
+def roofs(name: str, bbox=None, first: int = 0, most: int = 100, address: str = "") -> bytes:
+    """The roofs' answer for a box: CityJSON features in the form of the 3DBAG's service – walls, a ground face and the roof's
+    faces of a solid in whole millimetres, the coarse form beside it, ``most`` buildings a page."""
+    near, some = geo.Local(*AT[name]), []
+    for b in buildings(name):
+        lat, lon = near.ll(b.x, b.y)
+        x, y = (float(np.ravel(v)[0]) for v in N.to_rd(lat, lon))
+        if bbox is None or bbox[0] <= x <= bbox[2] and bbox[1] <= y <= bbox[3]:
+            some.append((b, x, y))
+    feats = []
+    for b, x, y in some[first:first + most]:
+        base = float(truth(name, b.x, b.y))
+        verts, index = [], {}
+
+        def corner(p, z):
+            lat, lon = near.ll(p[0], p[1])
+            X, Y = (float(np.ravel(v)[0]) for v in N.to_rd(lat, lon))
+            k = (round((X - x) * 1000), round((Y - y) * 1000), round(z * 1000))
+            if k not in index:
+                index[k] = len(verts)
+                verts.append(list(k))
+            return index[k]
+        faces = [[corner(q[:2], base + q[2]) for q in f] for f in b.planes()]
+        floor = [corner(q, base) for q in b.ring][::-1]
+        top = max(q[2] for f in b.planes() for q in f)
+        low = [corner(q, base + 0.7 * top) for q in b.ring]
+        i = f"NL.IMBAG.Pand.{b.bag}"
+
+        def solid(lod, roof):
+            return {"type": "Solid", "lod": lod, "boundaries": [[[floor]] + [[f] for f in roof]],
+                    "semantics": {"surfaces": [{"type": "GroundSurface"}, {"type": "RoofSurface"}, {"type": "WallSurface"}],
+                                  "values": [[0] + [1] * len(roof)]}}
+        feats.append({"type": "CityJSONFeature", "id": i, "vertices": verts, "transform": {
+            "scale": [0.001] * 3, "translate": [x, y, 0.0]}, "CityObjects": {
+            i: {"type": "Building", "attributes": {"identificatie": i, "b3_h_maaiveld": round(base, 3), "b3_dak_type": "slanted"},
+                "children": [i + "-0"], "geometry": [{"type": "MultiSurface", "lod": "0", "boundaries": [[floor[::-1]]]}]},
+            i + "-0": {"type": "BuildingPart", "parents": [i], "geometry": [solid("1.2", [low]), solid("2.2", faces)]}}})
+    links = [{"rel": "next", "href": f"{address}&offset={first + most}"}] if first + most < len(some) else []
+    return json.dumps({"type": "FeatureCollection", "features": feats, "links": links, "numberMatched": len(some),
+                       "numberReturned": len(feats)}).encode()
+
+
 def square(name: str, side: float | None = None):
     from fresing_render.core import place_store as P
     return P.Square.of(*AT[name], side or SIDE[name])

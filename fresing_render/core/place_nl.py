@@ -930,9 +930,10 @@ def _told(co: Coast, land_date: str, bed_date: str, water, detail: float, spacin
 # ------------------------------------------------------------------------------------------------------------ the place
 
 def make(m: M.MapData, p: Plan, land, bed, water="mean", tide: Tide | None = None, *, detail: float = 0.0,
-         land_date: str = "", bed_date: str = "", cover=None, grass: bool | None = None) -> RP.Place:
+         land_date: str = "", bed_date: str = "", cover=None, grass: bool | None = None,
+         roofs=None) -> RP.Place:
     """The place of ``plan``: the map's streets, houses and plants on the joined ground, as the Outdoor tab's own data. The
     joined ground is ``Place.coast``."""
     tide = tide or tide_at(p.lat, p.lon)
     co = join(p.area, land, bed, water, tide, detail=detail, land_date=land_date, bed_date=bed_date, grid=p.to_file)
-    return RP.make(m, p.lat, p.lon, p.width, p.depth, p.terrain.step, cover=cover, grass=grass, coast=co)
+    return RP.make(m, p.lat, p.lon, p.width, p.depth, p.terrain.step, cover=cover, grass=grass, coast=co, roofs=roofs)
