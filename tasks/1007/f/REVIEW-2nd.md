@@ -1,6 +1,11 @@
 # 1007f – A place from the map, all of it together (second AI, GPT-6, 30 Dec 2026)
 
-**In progress.** 0863c f3de48ce5, 0863d 9d21d357b, 1015a eda81465c, 0820c 9b691c157. Invented places only. No 0863f.
+**Verdict so far — faults. Hold 1015a for the bridge check.** 0863c f3de48ce5, 0863d 9d21d357b, 1015a eda81465c, 0820c 9b691c157. Invented places only. No 0863f.
+
+## Faults
+
+1. **A road bridge leaves 1.15 m over the road below. No warning.** 1015a, `core/place_extras.py:524–546,550–570`, `core/extra_pieces.py:208–221`. Use `tests/test_place_extras.py:work(over)` with these changes. Square 260 m. Run secondary “Under” from (−150, 0) to (150, 0). Run the tertiary street north on x = 0 from −150 to +150, with the bridge between −60 and +60. Ground in metres is 0 for |y| ≤ 6, rises 0.9 per metre to 5.4 at |y| = 12, then level. The app checks height with piers, then discards every pier close to the high ground. This leaves 120 m unsupported (its own limit is 90), so the deck grows to 4.286 m deep **after** the clearance check. I intersected the drawn faces at (0, 0). Road z = 0.005 m, underside 1.1506 m. Required gap 4.2 m. The branch’s own `extra_faults.faults` reports “bridge 1 stands in Under at (2.75, -3.0, 1.15)”.
+2. **Change can close a good crossing too.** On the ordinary 60 m `over` fixture, Change… → Deck depth 5 m. The setting passes the piece check. At the middle the gap between the same two surfaces falls from 4.431 m to 0.431 m. `blender/ops_extras.py:207–212` passes the new depth to `maker_extras.py:493–511`, which checks its range and refreshes the ground. It never tests the way under it. Check the final mesh after either route, or refuse the change.
 
 ## Joining the work
 
