@@ -39,20 +39,19 @@ def keep(wall: P.Wall, *items, why="", pad=.05) -> P.Wall:
     return replace(wall, kept=(*wall.kept, *more))
 
 
-def shell(b, v, own=(), look="plain", inner="plate_white", floor="ply_floor", lit=False, rear=True, gone=(), over=True, **kw):
-    """Floor, walls with their openings, roof, the rear as it was chosen. ``own`` = the body's own items; ``gone`` = sides without a wall (they open as a whole); -> (things, holes, the rear frame)."""
+def shell(b, v, own=(), cut=None, look="plain", inner="plate_white", floor="ply_floor", lit=False, rear=True, gone=(), over=True, **kw):
+    """Floor, walls with their openings, roof, the rear as it was chosen. ``own`` = the body's own items; ``cut`` = more openings, {"left": ((d0, d1, z0, z1), …)}; ``gone`` = sides without a wall (they open as a whole); -> (things, holes, the rear frame)."""
     things = S.Things(b, v)
     k = max([i.number for i in things.items], default=-1)
     for q, i in enumerate(own):
         i.number = k + 1 + q
         things.items.append(i)
-    b.busy, b.few = v.close and len(things.items) > 7, not v.close and len(things.items) > 5
     base(b, floor=floor)
     front(b)
     S.cut_front(b, things)
     holes = {}
     for s, name in ((1, "left"), (-1, "right")):
-        holes[name] = things.holes(name)
+        holes[name] = (*things.holes(name), *(cut or {}).get(name, ()))
         if name not in gone:
             with b.only(s):
                 S.side_wall(b, look, holes[name], inside=inner)
@@ -71,7 +70,7 @@ def finish(b, v, things, boxes=(), logo=-.0115):
     return m
 
 
-def lamps(b, n=2, y=.80, where=None, z=None):
+def lamps(b, n=2, y=.80, where=None, z=None, first=1):
     """Light strips under the roof, on with the cab light."""
     if not b.near:
         return
@@ -81,7 +80,7 @@ def lamps(b, n=2, y=.80, where=None, z=None):
         a, e = d0 + (d1 - d0) * k / n + .08, d0 + (d1 - d0) * (k + 1) / n - .08
         b.box("INSIDE LAMP", "plate_white", (a, e), (y - .05, y + .05), (z - .020, z + .012), .006, both=True)
         for s, q in ((1, "L"), (-1, "R")) if len(b.sides) > 1 else ((b.sides[0], "L" if b.sides[0] > 0 else "R"),):
-            b.lamp("INSIDE LAMP", f"inside_{k + 1}.{q}", "cab", (e - a - .05, .06, .010), (-(a + e) / 2, s * y, z - .022), (0, 0, -1), .004, "lens_white")
+            b.lamp("INSIDE LAMP", f"inside_{k + first}.{q}", "cab", (e - a - .05, .06, .010), (-(a + e) / 2, s * y, z - .022), (0, 0, -1), .004, "lens_white")
 
 
 # --------------------------------------------------------------------------------------------- furniture, along the wall of ``b.sides``
@@ -96,7 +95,7 @@ def cupboards(b, d0, d1, z0, z1, deep, mat="grey", rows=1, kind="doors", wall=No
     f = y - deep
     for k in range(n):
         a, e = d0 + w * k + .006, d0 + w * (k + 1) - .006
-        for q in range(rows):
+        for q in range(rows if b.v.close else 0):
             u, o = z0 + h * q + .006, z0 + h * (q + 1) - .006
             b.box("CUPBOARD DOOR", "plate_white" if mat == "grey" else mat, (a, e), (f - .016, f + .001), (u, o), .003, both=True)
             if kind == "drawers":
@@ -124,7 +123,7 @@ def tools(b, d0, d1, z0, z1, wall=None):
     f, k = H.Face(b), 0
     if b.v.close:
         f.heads([(d, y - .014, z) for d in np.arange(d0 + .05, d1 - .03, .06) for z in np.arange(z0 + .05, z1 - .03, .10)], .005, "dark", "dot", out="in")
-    for d in np.arange(d0 + .09, d1 - .06, .085):
+    for d in np.arange(d0 + .09, d1 - .06, .085 if b.v.close else .17):
         long = .30 - .16 * ((k % 6) / 6)
         t = z1 - .06
         if k % 6 == 5:                                                       # a hammer
@@ -178,7 +177,7 @@ def seat(b, d, y, z=FLOOR, turn=0.0, mat="seat"):
         return
     c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
     at = lambda u, w: (d + u * c - w * s, y + u * s + w * c)                                                       # noqa: E731
-    for k in range(5):
+    for k in range(5 if b.v.close else 0):
         a = math.radians(72 * k)
         b.rod("CHAIR FOOT", "black", [(d, y, z + .075), (d + .27 * math.cos(a), y + .27 * math.sin(a), z + .045)], .016, 6)
         b.rod("CHAIR FOOT", "black", [(d + .27 * math.cos(a), y + .27 * math.sin(a), z), (d + .27 * math.cos(a), y + .27 * math.sin(a), z + .060)], .024, 8)
@@ -302,6 +301,15 @@ def stair(b, d0, d1, z=FLOOR, out=None, rail=True, y=None):
     b.box("STAIR HOOK", "galv", (d0 + .05, d1 - .05), (b.h - .010, y + .02), (top - .06, top - .035), .003, both=True)
 
 
+def stairs(b, v, things, rail=True):
+    """One before every open door in a side."""
+    for w in ("left", "right"):
+        with b.only(1 if w == "left" else -1):
+            for i in things.on(w):
+                if i.sort in ("door", "double", "sliding") and i.up < .3 and S.share(v, i) > 0:
+                    stair(b, i.at + .04, i.end - .04, rail=rail)
+
+
 def tent(b, d0, d1, out, z, walls=False, floor=True, mat="tarp", bays=None):
     """A large awning beside the body: a roof of cloth on beams from the roof's edge to posts, its floor laid on the road; ``walls`` = cloth round it, open at the front end."""
     y, e, low, top = b.h + .012, b.h + out, road(b), z - .55
@@ -337,9 +345,9 @@ def tent(b, d0, d1, out, z, walls=False, floor=True, mat="tarp", bays=None):
     if floor:
         y0 = b.h - .30
         b.box("TENT FLOOR", "grey", (d0, d1), (y0, e - .16), (low - .002, low + .030), .004, both=True)
-        for d in np.arange(d0 + 1.0, d1 - .3, 1.0):
+        for d in np.arange(d0 + 1.0, d1 - .3, 1.0) if b.v.close else ():
             b.box("FLOOR JOINT", "dark", (d - .003, d + .003), (y0 + .01, e - .17), (low + .029, low + .0306), 0, both=True, seg=0)
-        for q in np.arange(y0 + 1.0, e - .4, 1.0):
+        for q in np.arange(y0 + 1.0, e - .4, 1.0) if b.v.close else ():
             b.box("FLOOR JOINT", "dark", (d0 + .01, d1 - .01), (q - .003, q + .003), (low + .029, low + .0306), 0, both=True, seg=0)
 
 
@@ -355,7 +363,7 @@ def slid_out(b, d0, d1, z0, z1, out, node, share, mat="body", inner="plate_white
     if share or b.v.close:
         b.box("SLIDE FLOOR", "ply_floor", (d0 + .01, d1 - .01), (y - deep, y - t + .001), (z0 + .004, z0 + .055), 0, seg=0, **put)
         b.box("SLIDE ROOF", mat, (d0 + .01, d1 - .01), (y - deep, y - t + .001), (z1 - .050, z1 - .004), 0, seg=0, **put)
-        for a, e in ((d0 + .004, d0 + .040), (d1 - .040, d1 - .004)):
+        for a, e in ((d0 + .004, d0 + .040), (d1 - .040, d1 - .004)) if b.near else ():
             b.box("SLIDE END", mat, (a, e), (y - deep, y - t + .001), (z0 + .05, z1 - .045), 0, seg=0, **put)
     if b.near:
         f = H.Face(b)
@@ -443,7 +451,9 @@ def track(b, d0, d1, z, y=.76, wide=.44, node="body", mat="alu"):
     b.box("WHEEL TRACK", mat, (d0, d1), (y - wide / 2, y + wide / 2), (z - .002, z + .010), .002, both=True, node=node)
     for w in (y - wide / 2, y + wide / 2):
         b.box("TRACK EDGE", mat, (d0, d1), (w - .010, w + .010), (z - .002, z + .032), .003, both=True, node=node)
-    step = .085 if b.v.close else .34
+    if not b.v.close:
+        return
+    step = .085
     f = H.Face(b, node)
     f.heads([(d, w, z + .010) for j, w in enumerate(np.arange(y - wide / 2 + .07, y + wide / 2 - .03, .10)) for d in np.arange(d0 + .06 + step / 2 * (j % 2), d1 - .04, step)], .021, "dark", "dot", "TRACK HOLE", "z")
 

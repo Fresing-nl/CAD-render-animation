@@ -28,7 +28,7 @@ def tip_long(v, top) -> float:
 
 def whole(v, top) -> float:
     """The way from the hinge to the road: long enough that a car does not touch with its belly at the top – an ordinary one into a box, a low one onto two decks."""
-    return v.way_long or (6.6 if top > 2.75 else 5.6)
+    return getattr(v, "way_long", None) or (6.6 if top > 2.75 else 5.6)
 
 
 def boards(v, top) -> float:
@@ -50,14 +50,14 @@ def slope(v, top) -> float:
 def reach(v, top) -> float:
     """Metres behind the body."""
     n = plate_long(top) + tip_long(v, top)
-    return (n if v.way == "lift" and v.lift_at != "ramp" else (n + boards(v, top)) * math.cos(slope(v, top))) + .06
+    return (n if getattr(v, "way", "lift") == "lift" and v.lift_at != "ramp" else (n + boards(v, top)) * math.cos(slope(v, top))) + .06
 
 
 def rear(b, v, is_open: bool, at="floor", up=0.0):
     """The rear frame with its wall that comes down. ``way`` ramp: it lies on the road; lift: it lies level and goes up and down in two columns, ``at`` road / floor / deck (``up`` = that deck's
     height above the floor). -> the frame's opening."""
     fr = y1, z0, zt = rear_frame(b, "alu", buffer=False, head=HEAD)
-    L, lift, p, t = b.L, v.way == "lift", plate_long(b.top), tip_long(v, b.top)
+    L, lift, p, t = b.L, getattr(v, "way", "lift") == "lift", plate_long(b.top), tip_long(v, b.top)
     hi, node = z0 + p, "way"
     put = dict(node=node)
     b.box("WAY PLATE", "body", (L - .046, L - .006), (-y1 + .010, y1 - .010), (z0 + .004, hi), .004, zone=2, **put)

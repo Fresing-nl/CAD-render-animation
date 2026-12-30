@@ -1,0 +1,183 @@
+"""Horse box (task 0893b): stalls at a slant with padded partitions, a ramp at the rear or in the side, windows for the horses, a cabin for the riders at the front.
+Without horses. Sizes: ``tasks/0893/REF-closed-more.md``."""
+from __future__ import annotations
+
+import math
+from dataclasses import replace
+
+import numpy as np
+
+from ..kit import rect
+from ..truck_frame import Body, Field, Number, Option
+from . import _places as S, _rooms as R, livestock
+from ._closed import FLOOR, SUB, W, Closed, bearing, height, rear_frame, tape
+from ._inside import MORE
+
+LAMPS = {"rear": ("lamps", "underrun"), "left": ("side_guard",), "right": ("side_guard",)}
+STALL, SLANT, RAMP = .92, 32, 1.90       # along the body per horse; how the stalls stand, degrees; the side ramp's opening along the body
+
+
+def high(v) -> float:
+    return v.height or 2.45
+
+
+def horses(v, L=None) -> int:
+    L = v.length if L is None else L
+    return int(v.horses) if v.horses else max(1, min(6, int((L - cabin(v) - need(0, v.ramp_at)) / STALL + 1e-6)))
+
+
+def cabin(v) -> float:
+    return 0.0 if v.cabin == "no" else v.cabin_long or 2.4
+
+
+def need(n, at) -> float:
+    """Metres for so many stalls: they stand at a slant; by a side ramp the room to walk in as well."""
+    return n * STALL + .85 + (RAMP + .15 if at == "side" else .10)
+
+
+def make(v):
+    b = Closed(v, high(v))
+    down = v.open in ("ramp", "all")
+    c, side = cabin(v), v.ramp_at == "side"
+    d0 = c + .16
+    hole = (d0, d0 + RAMP, FLOOR + .02, min(b.top - .20, FLOOR + 2.10))
+    things, holes, _ = R.shell(b, v, cut={"right": (hole,)} if side else None, rear=False, floor="rubber", inner="plywood")
+    if side:
+        with b.only(-1):
+            side_ramp(b, hole, down)
+        fr = S.rear_wall(b, things, "alu")
+        tape(b, b.h - .009, .188, None, b.h - .0105)
+        S.tape_wall(b, things, fr[0], FLOOR + .10, fr[2] - .07)
+    else:
+        fr = rear_frame(b)
+        livestock.ramp(b, fr, down, 2.20)
+        tape(b, b.h - .009, .188, None, b.h - .0105)
+    if down or S.shows(v):
+        if c:
+            R.wall_across(b, c, "plywood", door=.62, window=True)
+            living(b, v, holes, c)
+        if down:
+            stalls(b, v, c, side)
+    if v.open == "all":
+        R.stairs(b, v, things, rail=False)
+    return R.finish(b, v, things)
+
+
+def side_ramp(b, hole, down):
+    """The ramp in the side, hinged at the floor, with a gate at each end when it is down."""
+    a, e, z0, z1 = hole
+    y, node, f = b.h - .012, "side_ramp_l", R.H.Face(b)
+    b.across("RAMP", "body", rect(a + .006, z0 + .006, e - .006, z1 - .006, .02, b.v.pick(4, 2, 1)), y - .040, y + .002, both=True, node=node)
+    b.across("RAMP FLOOR", "rubber", rect(a + .03, z0 + .03, e - .03, z1 - .03, .02, 1), y - .046, y - .039, both=True, node=node)
+    if b.near:
+        f.ring("RAMP FRAME", "alu", a - .045, e + .045, z0 - .045, z1 + .045, .046, y - .036, y + .006, .02, f.n(4, 2))
+        for z in np.arange(z0 + .20, z1 - .10, .22):
+            b.box("RAMP BATTEN", "alu", (a + .08, e - .08), (y - .070, y - .044), (z, z + .030), .005, both=True, node=node)
+        for d in (a + .30, (a + e) / 2, e - .30):
+            b.rod("RAMP HINGE", "steel", [(d - .07, y + .012, z0 - .008), (d + .07, y + .012, z0 - .008)], .013, 10, both=True)
+        for d in (a + .09, e - .09):
+            b.box("RAMP CATCH", "galv", (d - .025, d + .025), (y - .002, y + .020), (z1 - .16, z1 - .04), .006, both=True, node=node)
+    long, drop = z1 - z0, b.v.frame_z + z0
+    lean = math.asin(min(.9, (drop - .03) / long))
+    b.hinge(node, (a, y + .012, z0), "x", -90 - math.degrees(lean), 1.0 if down else 0.0)
+    if down and b.near:
+        co, si = math.cos(lean), math.sin(lean)
+        at = lambda u, w: (y + .02 + u * co + w * si, z0 - u * si + w * co)                                         # noqa: E731
+        for d in (a + .03, e - .03):
+            for w in (.45, .90):
+                b.rod("RAMP GATE", "galv", [(d, *at(.10, w)), (d, *at(long - .35, w))], .017, 8, both=True)
+            for u in (.10, long / 2 - .13, long - .35):
+                b.rod("RAMP GATE", "galv", [(d, *at(u, -.02)), (d, *at(u, .90))], .017, 8, both=True)
+
+
+def stalls(b, v, c, side):
+    """Padded partitions at a slant, a chest and a head bar, hay nets, mangers."""
+    n, y = horses(v), b.h - R.IN
+    w = 2 * y / math.cos(math.radians(SLANT))
+    lean = 2 * y * math.tan(math.radians(SLANT))
+    first = c + (RAMP + .15 if side else .10)
+    t = math.radians(SLANT)
+    for k in range(n + 1):
+        d = first + STALL * k
+        if d + lean * .62 > b.L - .12:
+            break
+        at = lambda u, o=0: (d + u * math.sin(t) + o * math.cos(t), -y + .06 + u * math.cos(t) - o * math.sin(t))              # noqa: E731,B023
+        long = w * .66
+        o = lambda u0, u1, q: [at(u0, -q), at(u1, -q), at(u1, q), at(u0, q)]                                                     # noqa: E731
+        lift = .55
+        b.upright("STALL PARTITION", "rubber", o(.0, long, .022), FLOOR + lift, FLOOR + 1.42)
+        if b.near:
+            for z in (FLOOR + lift, FLOOR + 1.42):
+                b.rod("STALL FRAME", "galv", [(*at(0), z), (*at(long), z)], .021, 10)
+            for u in (0, long):
+                b.rod("STALL FRAME", "galv", [(*at(u), FLOOR + (.0 if u else lift)), (*at(u), FLOOR + (1.92 if u else 1.42))], .024, 10)
+            b.upright("HEAD GRILLE", "galv", o(.0, .06, .012), FLOOR + 1.40, FLOOR + 1.95)
+            for u in np.linspace(.12, .85, 6 if b.v.close else 3):
+                b.rod("HEAD GRILLE", "galv", [(*at(u), FLOOR + 1.41), (*at(u), FLOOR + 1.93)], .008, 6)
+            b.rod("HEAD GRILLE", "galv", [(*at(0), FLOOR + 1.94), (*at(long), FLOOR + 1.94)], .016, 8)
+            if k < n:
+                m = d + STALL * .55
+                b.rod("TIE RING", "stainless", [(m, -y - .012, FLOOR + 1.28), (m, -y + .035, FLOOR + 1.28), (m + .03, -y + .035, FLOOR + 1.23), (m, -y + .02, FLOOR + 1.19)], .006, 6)
+                b.box("MANGER", "black", (m - .22, m + .22), (-y - .002, -y + .24), (FLOOR + .85, FLOOR + 1.08), .05)
+    if v.floor == "straw":
+        b.box("STRAW", "wood", (first - .05, b.L - .14), (-y, y), (FLOOR + .002, FLOOR + .050), 0, seg=0)
+
+
+def living(b, v, holes, c):
+    """A bench, a table, a small kitchen."""
+    g = [q for q in holes["right"] if q[1] < c + .1 and q[2] < FLOOR + .3]
+    e = max((q[1] for q in g), default=.10) + .08
+    with b.only(1):
+        R.sofa(b, .12, c - .10, .58)
+    with b.only(-1):
+        if c - .08 - e > .55:
+            R.cupboards(b, e, c - .06, FLOOR + .06, FLOOR + .86, .50)
+            R.bench_top(b, e, c - .05, FLOOR + .90, .54)
+            R.sink(b, (e + c) / 2, FLOOR + .90, deep=.54)
+    if c > 1.9:
+        R.table(b, .50, 1.40, .02, .55)
+    R.lamps(b, 1, .50, (.20, c - .15))
+
+
+def wants(own) -> float:
+    n = own["horses"] or 3
+    return max(5.6, (0 if own["cabin"] == "no" else own["cabin_long"] or 2.4) + need(n, own["ramp_at"]) + .10)
+
+
+def check(v, lay):
+    n = horses(v, lay.bed)
+    least = cabin(v) + need(n, v.ramp_at)
+    if lay.bed < least - 1e-6:
+        yield f"{n} stalls" + (f" behind a cabin of {cabin(v):.2f} m" if cabin(v) else "") + f" need a body of {least:.2f} m, this one is {lay.bed:.2f} m long", ("axles", "body_length", "body_horses", "body_cabin_long", "body_cabin", "wheelbase")
+
+
+def walls(v, lay):
+    out = S.walls(v, lay, high(v), W)
+    if v.ramp_at == "side":
+        out["right"] = replace(out["right"], kept=(*out["right"].kept, R.P.Keep(cabin(v) + .10, cabin(v) + RAMP + .22, -1, 9, "the ramp is there")))
+        out["rear"] = replace(out["rear"], closed="")
+    else:
+        out["rear"] = replace(out["rear"], closed="The rear is the ramp: nothing can be set in it")
+    return out
+
+
+def stands(v):
+    c, out = cabin(v), []
+    if c > 1.2:
+        out += [["door", {"wall": "right", "at": .30, "wide": .70, "high": round(min(1.90, SUB + high(v) - .23 - S.BASE), 2)}], ["window", {"wall": "left", "at": round(max(.24, c / 2 - .55), 2), "up": .95, "wide": 1.10, "high": .55}]]
+    first = c + (RAMP + .15 if v.ramp_at == "side" else .10)
+    for k in range(horses(v, v.bed)):
+        d = round(first + STALL * k + .42, 2)
+        if k % 2 == 0 and d + .70 < v.bed - .25 and (v.ramp_at != "side" or d > c + RAMP + .25):
+            out.append(["window", {"wall": "right", "at": d, "up": 1.40, "wide": .60, "high": .40}])
+    return out
+
+
+FIELDS = (Number("horses", "Stalls", 1, 6, 1, ""), Field("cabin", "Cabin for the riders", (Option("yes", "Yes", 3), Option("no", "No", 1))),
+          Field("ramp_at", "Ramp", (Option("rear", "At the rear", 2), Option("side", "In the right side", 2))),
+          Field("open", "Stands", (Option("closed", "Closed", 12), Option("ramp", "Ramp down", 0), Option("all", "Ramp down, doors open", 0))), height(2.2, 2.9), S.PLACES,
+          Number("cabin_long", "Cabin, length", 1.4, 3.6, .1, "m", True, MORE), Field("floor", "Floor", (Option("rubber", "Rubber", 1), Option("straw", "With straw", 0)), group=MORE))
+MODULE = Body("horse_box", "Horse box", make, version=1, weight=0, fields=FIELDS, length=(4.8, 9.6, .05, 7.0), wants=wants, high=lambda v: SUB + high(v) + S.tops(v), width=lambda v: W, floor_at=FLOOR, bearing=bearing,
+              gives=("closed",), mass=lambda v: 1.2 + .30 * v.bed, asks=("bed", "frame_z"), usual=LAMPS, standing=lambda v: v.open != "closed",
+              reach=lambda v: 2.20 * math.cos(math.asin(min(.95, (v.frame_z + FLOOR - .018) / 2.20))) + .12 if v.open != "closed" and v.ramp_at == "rear" else 0.0,
+              check=check, walls=walls, stands=stands, fitted=True, says=lambda v: {"horses": horses(v, v.bed), "cabin_long": 2.4})

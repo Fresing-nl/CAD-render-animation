@@ -46,8 +46,45 @@ def cars():
     return out
 
 
+def race():
+    c, out = dict(body="race_team", body_cargo="cars", body_length=9.0), {}
+    for i, own, eye, corner, away in (("shut", {}, 1.8, "rear right", 1.0), ("half", dict(body_open="half"), 1.8, "rear right", 1.2), ("set", dict(body_open="set"), 2.6, "rear right", 1.7), ("front", dict(body_open="set"), 2.2, "front right", 1.9),
+                                      ("left", dict(body_open="set"), 2.2, "rear left", 1.25)):
+        out["rt_" + i] = ({**c, **own}, *whole(corner, L=9, eye=eye, away=away, up=2.0, colour=RED))
+    out["rt_shop"] = ({**c, "body_open": "set"}, (10.3, -.35, 3.0), (3, .5, 1.9), 20, {"level": "near", "shape": .62, "colour": RED})
+    return out
+
+
+def horses():
+    c, out = dict(body="horse_box"), {}
+    for i, own, eye, corner in (("rear", dict(body_open="all"), 1.8, "rear right"), ("side", dict(body_ramp_at="side", body_open="all"), 2.0, "front right"), ("shut", {}, 1.8, "rear left")):
+        out["hb_" + i] = ({**c, **own}, *whole(corner, L=7, eye=eye, away=1.1, up=1.7, colour=SAND))
+    return out
+
+
+def food():
+    c, out = dict(body="food_truck", body_open="all"), {}
+    for i, own, corner in (("food", {}, "front right"), ("market", dict(body_kind="market"), "front right"), ("rear", dict(body_flaps="two", body_length=7.0), "rear right"), ("shut", dict(body_open="closed"), "front right")):
+        out["ft_" + i] = ({**c, **own}, *whole(corner, L=5, eye=1.7, away=.85, up=1.5, colour=BLUE if i == "market" else RED))
+    return out
+
+
+def stage():
+    c, out = dict(body="stage"), {}
+    for i, own, corner in (("set", dict(body_open="set"), "front right"), ("other", dict(body_open="set", body_side="left", body_deep="one"), "rear left"), ("shut", {}, "rear right")):
+        out["st_" + i] = ({**c, **own}, *whole(corner, L=8, eye=2.0, away=1.25 if own else 1, up=2.0, colour=WHITE if i != "shut" else BLUE))
+    return out
+
+
+def room():
+    c, out = dict(body="mobile_room"), {}
+    for i, own, corner in (("office", dict(body_open="set"), "front right"), ("slide", dict(body_open="set", body_use="clinic"), "rear left"), ("library", dict(body_open="set", body_use="library", body_awning="no"), "rear right"), ("shut", {}, "front right")):
+        out["mr_" + i] = ({**c, **own}, *whole(corner, L=7.6, eye=1.9, away=1.1, up=1.7, colour=WHITE if i != "library" else GREEN))
+    return out
+
+
 def shots() -> dict:
-    return {**curtain(), **cars()}
+    return {**curtain(), **cars(), **race(), **horses(), **food(), **stage(), **room()}
 
 
 def main():
