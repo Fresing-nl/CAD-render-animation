@@ -44,3 +44,98 @@ def test_user_changes_have_lasting_names():
         assert moved in plan["pieces"]
         assert b["id"] not in {p["id"] for p in plan["pieces"]}
         assert sum(p["id"] == a["id"] for p in plan["pieces"]) == 1
+
+
+def mapped(draw, **options):
+    from test_nasty_maps import answer
+    data = answer(draw)
+    return street.build(make(data), source=data, **options)
+
+
+def test_map_wins_and_unavailable_assets_stay_out():
+    def draw(m):
+        m.street([(-150, 0), (150, 0)], "residential", lit="no", parking__both="no", maxspeed="30")
+        m.node((-53, 3.25), highway="street_lamp", height="6")
+        m.node((51, -3.1), highway="bus_stop", shelter="yes")
+        m.node((-80, -4.5), amenity="bicycle_parking")
+        m.node((-90, 4.5), amenity="bench")
+        m.node((-111, -4), barrier="bollard")
+    plan = mapped(draw)
+    lamp, = of(plan, "lamp")
+    assert lamp["source"] == "sure" and lamp["size"][2] == 6
+    assert lamp["place"][:2] == pytest.approx([-53, 3.25], abs=0.002)
+    assert any(p["source"] == "sure" for p in of(plan, "bollard"))
+    assert not of(plan, "car")
+    assert not set(plan["wanted"]).intersection(p["kind"] for p in plan["pieces"])
+    assert {q["kind"] for q in plan["requests"]} >= {"shelter", "stop_flag", "speed", "cycle_stand", "bench"}
+    assert all(not (43 < p["place"][0] < 59 and -6 < p["place"][1] < 0) for p in plan["pieces"])
+
+
+def test_sides_by_class_and_light_tags():
+    def draw(m):
+        m.street([(-170, 0), (170, 0)], "primary", sidewalk="both")
+        m.street([(-170, 45), (170, 45)], "residential", lit="no")
+        m.street([(-170, -45), (170, -45)], "motorway")
+    lamps = of(mapped(draw), "lamp")
+    assert len(lamps) >= 16
+    assert all(abs(q["place"][1]) < 6 and q["size"][2] == 10 for q in lamps)
+    assert sum(q["place"][1] > 0 for q in lamps) == len(lamps)/2
+
+
+def test_time_quarter_density_and_no_parking_on_a_narrow_street():
+    pl = straight()
+    def cars(hour, quarter, amount="usual"):
+        return len(of(street.build(pl, hour=hour, quarter=quarter, amount=amount), "car"))
+    assert cars(2, "residential") > cars(12, "residential") > cars(2, "industrial")
+    assert cars(9, "industrial") > cars(2, "industrial")
+    assert cars(12, "centre", "few") < cars(12, "centre", "many")
+    assert not of(street.build(straight(width="4.3")), "car")
+
+
+def test_marked_bays_are_on_the_legal_side_and_follow_the_local_direction():
+    def draw(m):
+        m.street([(-170, 0), (170, 0)], "residential", parking__left="lane", parking__right="no")
+    for country, sign in [("GB", 1), ("NL", -1)]:
+        plan = mapped(draw, country=country)
+        bays = of(plan, "bay")
+        assert len(bays) > len(of(plan, "car")) > 2
+        for p in bays + of(plan, "car"):
+            assert p["place"][1] > 0 and math.cos(p["turn"])*sign > 0.99
+            assert p["place"][1] + p["size"][1]/2 < 2.75
+            if p["kind"] == "car":
+                assert any(p["place"] == b["place"] for b in bays)
+
+
+@pytest.mark.parametrize("country,kind", [("US", "stop"), ("NL", "give")])
+def test_control_faces_incoming_driver_and_triangle_has_no_pieces(country, kind):
+    def draw(m):
+        m.street([(-150, 0), (0, 0), (150, 0)], "secondary", sidewalk="both")
+        m.street([(0, 0), (0, 150)], "residential")
+    plan = mapped(draw, country=country)
+    sign, = of(plan, kind)
+    mark, = of(plan, kind+"_line")
+    assert math.sin(sign["turn"]) > 0.99 and sign["place"][0] < -2.75
+    assert -2.75 < mark["place"][0] < 0
+    assert any(q["kind"] == "name" and q["source"] == "guess" for q in plan["requests"])
+    for p in plan["pieces"]:
+        x, y, z = p["place"]
+        assert y < 0 or abs(x)/35 + y/9.7 > 1
+
+
+def test_no_corner_of_a_piece_in_a_drive_swept_way_or_dropped_kerb():
+    def draw(m):
+        m.street([(-175, 0), (175, 0)], "residential")
+        m.street([(-90, -15), (-90, 15)], "service", service="driveway", width="9")
+        m.node((90, 2.75), kerb="lowered")
+        for x in (-90, 0, 90):
+            m.node((x, 3.4), highway="street_lamp")
+    hi = np.array([4.0, 4.0])
+    leg = drive_swept.Leg(False, 0, 1, 26, np.array([0, 26]), np.array([[0, -13], [0, 13]]),
+                          np.full(2, math.pi/2), hi, -hi, hi/2, -hi/2)
+    plan = mapped(draw, swept=[drive_swept.Swept([leg])])
+    assert {q["why"] for q in plan["left"]} >= {"drive or path", "lowered kerb", "swept way"}
+    assert plan["pieces"]
+    for p in plan["pieces"]:
+        x, y = p["place"][:2]
+        extent = (abs(math.cos(p["turn"]))*p["size"][0] + abs(math.sin(p["turn"]))*p["size"][1])/2
+        assert abs(x) > 4+extent and abs(x+90) > 4.5+extent

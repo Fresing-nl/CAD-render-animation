@@ -14,5 +14,26 @@
     "track":        {"lamp": 30, "height": 5, "side": "one", "lit": false}
   },
   "fallback": {"street":"residential", "yard":"service", "lane":"unclassified", "farm":"track"},
-  "density": {"few": 0.55, "usual": 1, "many": 1.35}
+  "density": {"few": 0.55, "usual": 1, "many": 1.35},
+  "parking": {
+    "hours":       [0,    6,    9,    13,   17,   21,   24],
+    "residential": [0.85, 0.80, 0.42, 0.48, 0.64, 0.83, 0.85],
+    "commercial":  [0.09, 0.14, 0.68, 0.86, 0.62, 0.22, 0.09],
+    "industrial":  [0.06, 0.38, 0.78, 0.74, 0.31, 0.10, 0.06],
+    "centre":      [0.40, 0.30, 0.75, 0.88, 0.79, 0.64, 0.40]
+  },
+  "wanted": {
+    "speed": [[0.10, 0.65, 2.8], "Show the speed limit"],
+    "parking": [[0.10, 0.6, 2.6], "Mark ordinary parking"],
+    "name": [[0.10, 1.2, 2.6], "Name a street at a corner"],
+    "cycle_stand": [[2, 1.8, 0.85], "Stand bicycles near shops and stops"],
+    "bicycle": [[1.8, 0.6, 1.15], "A bicycle at a stand"],
+    "bench": [[1.8, 0.65, 0.9], "Seating at a stop or on a wide pavement"],
+    "stop_flag": [[0.4, 0.15, 2.7], "Mark a public transport stop"],
+    "shelter": [[3.6, 1.6, 2.5], "Keep waiting passengers dry"],
+    "guard": [[1.1, 1.1, 1.6], "Protect a young street tree"],
+    "poster": [[1.2, 0.18, 2.2], "A poster case beside shops or a shelter"],
+    "drain": [[0.5, 0.3, 0.02], "A flush gully grate at the kerb"],
+    "manhole": [[0.65, 0.65, 0.02], "A flush round road inspection cover"]
+  }
 }
