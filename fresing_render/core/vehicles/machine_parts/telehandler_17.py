@@ -199,7 +199,7 @@ def axle(v) -> Model:
         V[:, 1] += np.sign(V[:, 1]) * (y - PIVOT_IN - end) * np.clip((a - .20) / .30, 0, 1)
         out.append(replace(p, V=V))
     if v.near:
-        stub = kit.revolve("STEERING PIN", "castiron", [(0, y - PIVOT_IN - .05), (.070, y - PIVOT_IN - .05), (.060, y - .11), (0, y - .09)], v.pick(20, 12, 5), "y")
+        stub = kit.revolve("STEERING PIN", "castiron", [(0, y - PIVOT_IN - .05), (.024, y - PIVOT_IN - .05), (.024, y - .395), (.060, y - .33), (.060, y - .11), (0, y - .09)], v.pick(20, 12, 5), "y")
         out += [stub, stub.mirrored()]
     return Model(out)
 
@@ -376,7 +376,7 @@ def outer(v) -> Model:
         out = _tube(T, v, S, 0, v.count, "body")
         if v.near:
             text, w = f"FR {v.part}", T.SECTION[0][0]
-            out += [T.rbox("CHAIN BAR", "body", (.020, 2 * w - .010, .050), (.110, 0, T.AXIS - .100), .002, 1), T.rbox("HOSE BLOCK", "zinc", (.060, .190, .100), (.080, 0, T.AXIS - .050), .002, 1)]
+            out += [T.rbox("CHAIN BAR", "body", (.020, 2 * w - .010, .050), (.110, 0, T.AXIS - .100), .002, 1), T.rbox("HOSE BLOCK", "zinc", (.060, .220, .130), (.080, 0, T.AXIS - .050), .002, 1)]
             for s in (1, -1):
                 U = T.plane(((3.47 if s < 0 else 4.33) + v.long, s * (w + .0005), T.AXIS + .030), (-s, 0, 0), (0, 0, 1))
                 out += [T.laid(p, U) for p in T.letters(text, .128, "white", .19, .0014, .16)]
