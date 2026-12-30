@@ -136,8 +136,10 @@ def e_box(sh, c, i, E, ze, left, right) -> None:
     if sh.full:
         prof = [(0.0, zb), (o - .03, zb), (o - .03, zb + .05), (o - .012, zb + .065), (o - .012, zt - .05), (o, zt - .035), (o, zt), (o - .035, zt), (o - .05, zt - .09), (E, zt - .09)]
         sh.tag("eaves", sh.p.id)
-        sh.sweep(i, prof[:7], BOARD, left=left, right=right, closed=False)
-        sh.sweep(i, prof[6:], LEAD, left=left, right=right, closed=False)
+        if sh.close:
+            RP.tray(sh, i, prof, BOARD, left, right)
+        sh.sweep(i, prof[1:7] if sh.close else prof[:7], BOARD, left=left, right=right, closed=False)
+        sh.sweep(i, prof[6:-1] if sh.close else prof[6:], LEAD, left=left, right=right, closed=False)
     else:
         prof = [(0.0, zb), (o - .012, zb), (o - .012, zt - .045), (o, zt - .035), (o, zt), (E, zt)]
         sh.tag("eaves", sh.p.id)

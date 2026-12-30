@@ -70,7 +70,7 @@ def gutter(sh, i, E, o, z, left, right, look):
             u = end * sh.n[i] + sh.past(i, end, o, way)
             band(sh, i, u - .005 * end, u + .005 * (1 - end), arc(.064), look)
     sh.tag("eaves")
-    sh.sweep(i, [(E - .023, z - .084), (E, z - .084), (E, z + .036), (E - .023, z + .036), (E - .023, z - .084)],
+    sh.sweep(i, [(E - .023, z - .084), (E + .003, z - .084), (E + .003, z + .036), (E - .023, z + .036), (E - .023, z - .084)],
              ("frame", "{trim}"), left=left, right=right)
     sh.tag("gutter")
     # Collars bridge the lengths, hooks return behind the fascia.
@@ -92,6 +92,28 @@ def gutter(sh, i, E, o, z, left, right, look):
         band(sh, i, u - .013, u + .013, arc(.069) + arc(.062)[::-1], colour)
         band(sh, i, u - .015, u + .015, [(E, z - .078), (E + .009, z - .078), (E + .009, z + .02), (E, z + .02)], colour)
         sh.m.tube([sh.on(i, u, -v, z - .065) for v in (E + .008, E + .015)], .006, STEEL, 6, CAPS)
+
+
+def tray(sh, i, prof, board, left, right):
+    """Cut through the lining and soffit together. Turn the lining down into the socket."""
+    x = outlet(sh, i)
+    centre = (prof[-1][0] + prof[-2][0]) / 2
+    for a, b, look in ((prof[0], prof[1], board), (prof[-2], prof[-1], ZINC)):
+        if x is None:
+            sh.sweep(i, [a, b], look, left=left, right=right)
+            continue
+        r = .032
+        h = a[1]
+        sh.sweep(i, [a, b], look, u1=x-r, left=left)
+        sh.sweep(i, [a, b], look, u0=x+r, right=right)
+        for v in (a, b):
+            p = (centre + math.copysign(r, v[0] - centre), h)
+            sh.sweep(i, [a, p] if v == a else [p, b], look, x-r, x+r)
+    if x is not None:
+        corners = [(x-r, centre-r), (x+r, centre-r), (x+r, centre+r), (x-r, centre+r)]
+        for a, b in zip(corners, corners[1:] + corners[:1]):
+            sh.m.face([sh.on(i, u, -v, z) for (u, v), z in ((a, prof[0][1]), (b, prof[0][1]),
+                       (b, prof[-1][1]), (a, prof[-1][1]))], ZINC)
 
 
 def box_details(sh, c, i, E, o, z, zb):
@@ -302,6 +324,8 @@ def courses(sh, c, f, pts, uv, u, up, normal, valleys):
     repair = 0 if sh.b.care == "new" else .008 if worn else .003
     batch, fresh = _palette(name, kind, sh.b.care)
     x0 = min(p[0] for p in shape)
+    if f.stage == 0 and f.edge >= 0:
+        c.first_tile[f.edge] = x0 - sh.run[f.edge]
     y0, last = min(p[1] for p in shape), max(p[1] for p in shape)
     count = max(1, round((last - y0) / gauge))
     gauge = (last - y0) / count
@@ -357,6 +381,26 @@ def courses(sh, c, f, pts, uv, u, up, normal, valleys):
                       tone, thin)
 
 
+def ridge_spans(sh, p, q):
+    """Clip the ridge centreline to the exposed runs between chimney aprons."""
+    gaps = []
+    for x, y, w, d, _ in sh.p.roof.chimneys:
+        lo, hi = 0., 1.
+        for a, b, mid, half in ((p[0], q[0], x, w / 2), (p[1], q[1], y, d / 2)):
+            half += .13 if p[2] != q[2] else .045  # allow for the width of a diagonal hip
+            if abs(a - b) < 1e-8:
+                if abs(a - mid) > half:
+                    hi = -1.
+                continue
+            t0, t1 = sorted(((mid - half - a) / (b - a), (mid + half - a) / (b - a)))
+            lo, hi = max(lo, t0), min(hi, t1)
+        if hi > lo:
+            gaps.append((lo, hi))
+    for a, b in free(0, 1, gaps):
+        if (b - a) * math.dist(p, q) > .05:
+            yield [tuple(x + t * (y - x) for x, y in zip(p, q)) for t in (a, b)]
+
+
 def flashing(sh, c, corners, slot):
     """Fold into horizontal bed joints. Sample along each side so a stack straddling a ridge has two aprons."""
     sh.tag("flashing", slot)
@@ -380,6 +424,12 @@ def flashing(sh, c, corners, slot):
             hi = sh.eaves + .075 * math.ceil((max(za, zb) - sh.eaves + .17) / .075)
             offset = .007 + (j % 2) * .002
             first, last = l - .010, r + .010
+            # Close the cut ends of each stepped return. The lead runs back
+            # into the joint even where the next step finishes lower.
+            for u, z, flip in ((first, za, False), (last, zb, True)):
+                side = [point(u, offset, z + .015), point(u, offset, hi),
+                        point(u, -.002, hi), point(u, -.002, z + .015)]
+                m.face(side if flip else side[::-1], ZINC)
             m.face([point(first, offset, za + .015), point(last, offset, zb + .015),
                     point(last, offset, hi), point(first, offset, hi)], ZINC)
             m.face([point(first, offset, hi), point(last, offset, hi), point(last, -.015, hi), point(first, -.015, hi)], ZINC)
@@ -442,23 +492,27 @@ def dormer(sh, c, i, x0, x1, y, top, front, over, slot):
     kind = sh.house.look(sh.p, "roof").split()[0]
     width = COURSES.get(kind, (.2, .3))[0]
     wave = profile(kind)
-    crest = (max(h for _, h in wave) + .039) * slope
+    crest = (max(h for _, h in wave) + .052) * slope
     f = y - .155
     left, right = x0 - .09, x1 + .09
     rows = []
-    for j in range(math.floor((left + c.E[sh.prev[i]]) / width), math.ceil((right + c.E[sh.prev[i]]) / width)):
+    origin = c.first_tile.get(i, 0)
+    for j in range(math.floor((left - origin) / width), math.ceil((right - origin) / width)):
         for u, h in wave[:-1]:
-            x = (j + u) * width - c.E[sh.prev[i]]
+            x = origin + (j + u) * width
             if left < x < right:
                 rows.append((x, h))
     lip = []
     for x, h in [(left, wave[0][1]), *rows, (right, wave[-1][1])]:
-        z = a - .155 * t + (h + .037) * slope
+        z = a - .155 * t + (h + .048) * slope
         lip.append([sh.on(i, x, f, z - .04 * slope), sh.on(i, x, f, z),
                     sh.on(i, x, y - .045, a - .045 * t + crest), sh.on(i, x, y, a + crest)])
     for p, q in zip(lip, lip[1:]):
         for k in range(3):
             m.face([p[k], q[k], q[k+1], p[k+1]], ZINC)
+    # Fold the lead into the sill, including the two outside corners.
+    m.face([sh.on(i, x, v, h) for x, v, h in ((left, y, a + crest), (right, y, a + crest),
+            (right, y + .009, a + crest + .024), (left, y + .009, a + crest + .024))], ZINC)
     for x, sign in ((x0, -1), (x1, 1)):
         far = max(y + .01, y + (top - a - .04) / t)
         strip = [(x, crest + .024), (x + .012 * sign, crest + .024), (x + .012 * sign, crest),
@@ -514,7 +568,8 @@ def roof_light(sh, c, i, x, seed):
     panel(.048, .732, .048, 1.132, .098, .011, DARK)
     q = _spot(sh, c, i, x + .07, x + .71, 1.17, 2.21, .113)
     uv = [(0, 0), (.64, 0), (.64, 1.04), (0, 1.04)]
-    m.face(q, ("glass", sh.house.use), uv, pane=uv, window=(.64, 1.04, seed))
+    if q:
+        m.face(q, ("glass", sh.house.use), uv, pane=uv, window=(.64, 1.04, seed))
     for a in (0, .715):
         panel(a, a + .065, .002, 1.178, .098, .049, STEEL)
         panel(a + .014, a + .051, .012, 1.17, .147, .009, ZINC)
@@ -596,14 +651,17 @@ def fittings(sh, c):
             aerial(sh, c, t.number)
         elif t.what == "solar":
             # Lift the existing array clear of the crowns and support each panel at four corners.
-            start = len(sh.m.V)
-            life.on_slope(sh, c, t)
-            for j in range(start, len(sh.m.V), 20):
-                for k in range(j, j + 20):
-                    x, y, z = sh.m.V[k]
-                    sh.m.V[k] = (x, y, z + .117)
-                for x, y, z in sh.m.V[j:j + 4]:
-                    sh.m.tube([(x, y, z - .19), (x, y, z - .017)], .016, STEEL, 6, CAPS)
+            from copy import copy
+            stand = copy(c)
+            stand.lift += .117
+            start, face = len(sh.m.V), len(sh.m.N)
+            life.on_slope(sh, stand, t)
+            for k in range(face, len(sh.m.N)):
+                end = start + sh.m.N[k]
+                if sh.m.looks[sh.m.look[k]] == ("panel", "solar"):
+                    for x, y, z in sh.m.V[start:end]:
+                        sh.m.tube([(x, y, z - .19), (x, y, z - .017)], .016, STEEL, 6, CAPS)
+                start = end
         else:
             remaining.append(t)
     sh.house.things[sh.p.id] = remaining

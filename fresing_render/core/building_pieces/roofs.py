@@ -303,6 +303,7 @@ def sloped(sh: Shell, faces, raised) -> Cover:
     if sh.close:
         c.lights = [light for t in sh.house.things.get(p.id, ()) if t.what == "roof window"
                     for light in RP.roof_lights(sh, c, t.number)]
+        c.first_tile = {}
         c.hips = set()
         valleys = _edges(sh, drawn, lift, c.hips)
         c.gutter_edges = {i for i in c.tan if c.E[i] > 0 and sh.role[i] not in ("party", "joint")}
@@ -423,9 +424,10 @@ def _edges(sh, drawn, lift, hips=None) -> set:
                 continue
             back = seen.pop((key(b), key(a)), None)
             if back is None:
-                seen[key(a), key(b)] = (N, f)
+                seen[key(a), key(b)] = (N, f, a, b)
                 continue
-            M, g = back
+            # Keep each face’s original endpoints. Their heights can differ by roundoff.
+            M, g, other_a, other_b = back
             turn = _dot3(_cross(N, M), _unit(tuple(b[i] - a[i] for i in range(3))))
             angle = math.degrees(math.acos(max(-1, min(1, _dot3(N, M)))))
             if angle < 14 or f.edge == g.edge:                      # the bend of a mansard: no ridge tiles
@@ -436,7 +438,7 @@ def _edges(sh, drawn, lift, hips=None) -> set:
             up = _unit((N[0] + M[0], N[1] + M[1], N[2] + M[2]))
             if turn < 0:                                             # hollow: a valley's lead
                 if sh.full:
-                    valleys.update(((a, b), (b, a)))
+                    valleys.update(((a, b), (other_a, other_b)))
                     sh.tag("valley", sh.p.id)
                     e = .009
                     for s, W in ((left, N), (right, M)):
@@ -452,9 +454,11 @@ def _edges(sh, drawn, lift, hips=None) -> set:
             if word == "none":
                 continue
             if sh.close:
-                hips.update(((a, b), (b, a)))
+                hips.update(((a, b), (other_a, other_b)))
             sh.tag("ridge", sh.p.id)
-            _cap(sh, p, q, left, right, up, word)
+            spans = RP.ridge_spans(sh, p, q) if sh.close else [(p, q)]
+            for start, end in spans:
+                _cap(sh, start, end, left, right, up, word)
     return valleys
 
 
@@ -503,7 +507,10 @@ def _cap(sh, p, q, left, right, up, word) -> None:
             for v in (0, -1):
                 edge = [A[v], C[v]]
                 foot = [here(tuple(a[i] - up[i] * (lift + .012) for i in range(3))) for a in edge]
-                m.face(edge + foot[::-1] if v else foot + edge[::-1], RP.STONE if RP.old(sh) else RP.STEEL)
+                bed = edge + foot[::-1]
+                if _dot3(normal(bed), left if v == 0 else right) < 0:
+                    bed.reverse()
+                m.face(bed, RP.STONE if RP.old(sh) else RP.STEEL)
             if k and RP.old(sh):
                 m.tube(A, .009, RP.STONE, 7, RP.CAPS)
             elif k:

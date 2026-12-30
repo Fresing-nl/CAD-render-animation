@@ -68,3 +68,31 @@ def test_lights_and_aerial_stay_with_their_places():
     assert len({p.key for p in runs}) < len(runs)
     assert max(p.pack.triangles() for p in runs) < D.SHARED_MOST
     assert d.mesh.triangles() <= D.MOST[D.CLOSE]
+
+
+def test_ridge_stops_before_stack_and_flashing_steps():
+    b = G.make("detached", 6, style="gb_thirties")
+    d = D.draw(b, "close")
+    x, y, w, depth, _ = b.parts[0].roof.chimneys[0]
+    ridge = points(d, "ridge")
+    assert not np.any((abs(ridge[:, 0] - x) < w / 2) & (abs(ridge[:, 1] - y) < depth / 2))
+    folded = points(d, "flashing")
+    assert np.any(abs(folded[:, 0] - x) < w / 2 - .01)
+    assert len(np.unique(np.round(folded[:, 2], 3))) > 10
+
+
+def test_valley_has_a_clear_channel_between_the_cut_tiles():
+    from fresing_render.core import building as B
+    b = G.make("detached", 6, style="plain")
+    p = b.parts[0]
+    b.parts = [p]
+    p.outline = [(0, 0), (10, 0), (10, 5), (5, 5), (5, 10), (0, 10)]
+    p.walls = [B.Wall() for _ in p.outline]
+    p.roof = B.Roof("hip", pitch=40, overhang=.3)
+    b.looks["roof"] = "tiles_pan red"
+    d = D.draw(b, "close")
+    assert len(points(d, "valley")) > 16
+    tiles = points(d, "tiles")
+    band = tiles[(tiles[:, 0] > 3) & (tiles[:, 0] < 4.8) & (tiles[:, 1] > 3) & (tiles[:, 1] < 4.8)]
+    assert len(band) > 0
+    assert np.min(np.abs(band[:, 0] - band[:, 1])) > .07
