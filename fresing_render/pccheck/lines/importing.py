@@ -630,7 +630,7 @@ def model_update_keeps(ctx):
     return f"{len(names)} parts kept on the same file; revision B: {s.last_message}"
 
 
-@line("model.update_look", "Model update says first what would be lost, and finds what moved with new names", "next",
+@line("model.update_look", "Model update says first what would be lost, and finds what moved with new names", "0.2.737",
       what="An invented machine: a unit that moved and whose parts have new names keeps its hidden cover, two equal clamps "
            "are asked about, not guessed, and the picked one keeps its joint; the look before changes nothing", order=1035)
 def model_update_look(ctx):

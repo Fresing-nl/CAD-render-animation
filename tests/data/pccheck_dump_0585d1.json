@@ -2788,7 +2788,7 @@
   {
    "id": "model.update_look",
    "title": "Model update says first what would be lost, and finds what moved with new names",
-   "since": "next",
+   "since": "0.2.737",
    "modes": [
     "full"
    ],
@@ -3684,7 +3684,7 @@
   {
    "id": "scene.drive_ship",
    "title": "A ship sails the way she is driven, her propellers and wake follow",
-   "since": "next",
+   "since": "0.2.737",
    "modes": [
     "full"
    ],
@@ -6848,7 +6848,7 @@
   {
    "id": "scene.rail_tracks",
    "title": "Railway tracks: a main line, a yard, a street across, one more point dragged",
-   "since": "next",
+   "since": "0.2.737",
    "modes": [
     "full"
    ],

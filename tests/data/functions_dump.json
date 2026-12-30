@@ -2314,7 +2314,7 @@
 ],
 "lesson": "",
 "since": "0.2.0",
-"changed": "next",
+"changed": "0.2.737",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -8433,7 +8433,7 @@
 "scene.rail_tracks"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.737",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -8467,7 +8467,7 @@
 "scene.rail_tracks"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.737",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -8501,7 +8501,7 @@
 "scene.rail_tracks"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.737",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -12315,7 +12315,7 @@
 "scene.drive_ship"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.737",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -12725,7 +12725,7 @@
 ],
 "lesson": "",
 "since": "0.2.666",
-"changed": "next",
+"changed": "0.2.737",
 "workspaces": [
 "cnc",
 "offshore",

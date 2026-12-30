@@ -6,7 +6,7 @@ from ...core import places
 from ..tour import Build, MOTION, _camera, _check, _look, _shot, _update, stop, tour_set
 
 
-@tour_set("drive_sea", "Drive a ship", "test_thrusters.step", added="next", order=618)
+@tour_set("drive_sea", "Drive a ship", "test_thrusters.step", added="0.2.737", order=618)
 def build_drive_sea(b: Build):
     """Task 0843b: the workboat test model sails a line in a bend; her propellers and her wake follow."""
     from mathutils import Matrix, Vector
@@ -47,10 +47,10 @@ def _check_live(scene) -> str:
 stop("drive_ship", MOTION, "drive_sea", "Drive a ship along a line",
      "Press Build & play. The workboat gathers way, sails along the line in a wide bend and stops at its end. Her two propellers under the "
      "stern turn and steer, white water comes off them, and her wake lies in the bend behind her.",
-     where=places.where("FRESING_PT_drive"), animation="She sails round", play=True, since="next", check=check_film, auto="clip", order=989.7)
+     where=places.where("FRESING_PT_drive"), animation="She sails round", play=True, since="0.2.737", check=check_film, auto="clip", order=989.7)
 
 stop("drive_ship_live", MOTION, "drive_sea", "Drive a ship yourself",
      "Press Drive it yourself… Hold the Up arrow: the lever goes ahead and stays there, she gathers way slowly. Left and right steer, "
      "Q and E push her sideways, A and D turn her where she lies, Space stops her and keeps her there. Enter keeps the drive, Esc "
      "throws it away.",
-     where=places.where("FRESING_PT_drive"), shot="Tour: drive a ship", since="next", check=_check_live, order=989.8)
+     where=places.where("FRESING_PT_drive"), shot="Tour: drive a ship", since="0.2.737", check=_check_live, order=989.8)

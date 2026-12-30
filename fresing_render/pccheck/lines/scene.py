@@ -1082,7 +1082,7 @@ def scene_float_hits(ctx):
     return said
 
 
-@line("scene.drive_ship", "A ship sails the way she is driven, her propellers and wake follow", "next",
+@line("scene.drive_ship", "A ship sails the way she is driven, her propellers and wake follow", "0.2.737",
       what="A workboat (test model) sails a line in a bend with a Drive step: Build of the film; she keeps within 0.8 m of the drive, both "
            "stern propellers turn, the wake is made for her speed. Then made keys drive her and everything goes back. One small picture "
            "(processor, draft): judge a curved white trail behind the boat", order=1444)
@@ -4642,7 +4642,7 @@ def scene_vehicles(ctx):
     return f"{all_} vehicles; saved and opened again all there"
 
 
-@line("scene.rail_tracks", "Railway tracks: a main line, a yard, a street across, one more point dragged", "next",
+@line("scene.rail_tracks", "Railway tracks: a main line, a yard, a street across, one more point dragged", "0.2.737",
       what="Fresing > Surroundings maker…, Outdoor > 10 Railway tracks through its own functions, beside the test crane on its terrain: two tracks of a main "
            "line, a yard of four, a street that gives way; a bend put into the line and dragged (the time); saved and opened again; rendered small (processor, "
            "draft): judge the rails and turnouts, no ground over the sleepers, the street stopping at the stones", order=2599)
