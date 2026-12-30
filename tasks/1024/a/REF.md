@@ -14,6 +14,15 @@ Read the 0890e3 report, layout note and the changed/simpler lists in `tasks/0890
 
 **5. Wheels run through the rails.** Worked out on the 6,000 carriage stroke in `cutter_spuds.py::_carriage`. Four CARRIAGE WHEEL meshes, two per side despite the description of eight. Each underside stays at 86.4 above deck across a 108 high rail. **21.6 overlap** for the whole run. Each end beam stops **72 short** of the rubber at its limit (forward face 9,746 against 9,818, aft 1,262 against 1,190 from stern). If these are normal limits, add the limit trips and leave the buffers as overrun protection. Add side and uplift restraint, especially with the pole planted.
 
+**6. The floating line rides much too high for a working line.** W · Add floating_pipe at default length to each hull. In `cutter_booms.py::_float` the level run has its axis 216 above water on the large hull, 148 small, regardless of contents. Join the exterior volumes of FLOATING PIPE, FLOAT, FLOAT BAND and its PIPE FLANGE parts, place at the module origin in the ship and clip at water z = 0. With A and B bores, even **water alone** needs much more displacement at equal inside and outside density.
+
+| Hull | Actual path, floats | Displaced at drawn level | Water volume = length × π × bore² / 4 | Extra uniform sinkage for water only |
+|---|---|---|---|---|
+| 58.8 | 65.181 m, 9 | 13.02 m³ | 21.63 m³ at 650 | about 152 mm |
+| 25.5 | 28.266 m, 5 | 3.08 m³ | 5.55 m³ at 500 | about 136 mm |
+
+These are checks on freely floating hose, ignoring end support, hose and float mass, waves and line tension. Even adding the big submerged solids separately with all overlaps gives only 14.81 m³. Solving by moving the clipping plane through the joined mesh gives roughly 261 and 223 mm extra immersion for an illustrative mixture at 1.3 times water density (G), still without hardware weight. The actual first end is restrained. Hold that ball, let the first spool dip and set the remaining hose height by load and buoyancy. The high pose might suit an empty line.
+
 ## Other measured interfaces
 
 Opened the named source and measured the generated parts before joining, separately from the assembly's space reservations. Worked out below for Close-up unless marked. Main example 58.8 × 10.5 m, deck 1.15 m over water, k = 1.08. Repeat on 25.5 × 7.95 m, k = 0.74 for the tube. Source paths relative to `fresing_render/core/boats`. Used raw vertex extrema, rigid transforms and mesh intersections with coincident vertices merged for measurement. Dimensions in mm unless shown. No shared `tasks/1023/FOUND-first.md` available at measurement time.
@@ -22,14 +31,16 @@ Opened the named source and measured the generated parts before joining, separat
 * **Missing wrap.** At the hinge the fixed wire ends straight below the axis, the ladder wire begins at the same radius rotated by ladder angle a. Centreline break = 2 × 291.6 × |sin(a/2)|, continuously through the lift. Up, level, 14 m and 25 m give 10, 0, 124 and 246. This is the chord of the missing arc. Small hull maximum 169. At the big outer wheel the incoming wire ends 325 radially from centre in a cheek of radius 907, **582 inside**. The outgoing end is described in 2. Both ends need tangencies and the connecting arc. On the small horizontal block the outgoing start relative to its centre is (+44.4, ±84), radius 95 against 222, so it too starts about 127 inside.
 * **Hoist.** `cutter_gear.py::frame, ladder`, `cutter_ladder.py::_make`. With wires yes, four spans at y ±216, ends at x offsets ±356.4 from the upper and lower pins. Even at their endpoints the wire centres are 97.2 inside the 453.6 upper wheel and 32.4 inside the 388.8 lower wheel on every pose. Separate drum lead at y 0 ends between the two wheel planes. No cross-over, return wraps or becket. Pin-to-pin span goes 11.241 → 22.652 → 32.591 m (up, 14, 25), about 85.4 m change over four straight parts. Small hull 4.251 → 13.521 m. Wires yes is for stills. With wires off for motion these falls disappear, so a moving shot needs live reeving or an explicit omission. Do not count those fixed still spans as a new animation fault.
 * **Cutter envelope.** In ladder coordinates take the least of 324 − x sin(a) − √(y²+z²) cos(a) over PICK vertices, giving the lowest point through a full revolution at any angle (222 instead of 324 on the small hull). At −1.965°, 24.550° and 50° the large head reaches +252, −14,006 and −25,105 relative to water. At 50° the CUTTER-prefixed parts alone reach −25,031. Normal picks reach −25,107. Small Close-up lifted +157, full cut −14,081. Contact with soil is intended. Use the complete swept tip for clearance or explain the depth datum. A check by CUTTER prefix alone skips it.
-* **Hangers.** In ladder coordinates the flat end of each big PIPE HANGER is at −1,114.6 while SUCTION PIPE centre is −1,094.6, radius 365. The block fills the upper 385 of the pipe silhouette, 120 along x. Ten on Close-up, five Normal, relative position invariant. The small hull has six Close-up blocks reaching 310 into its 580 tube. A saddle cutout fixes this without moving the line. Distinguish such simplified solids from a collision between moving assemblies.
+* **Hangers.** In ladder coordinates the flat end of each big PIPE HANGER is at −1,114.6 while SUCTION PIPE centre is −1,094.6, radius 365. The block fills the upper 385 of the pipe silhouette, 120 along x. Ten on Close-up, five Normal, relative position invariant. The 25.5 hull has six Close-up blocks reaching 310 into its 580 tube. A saddle cutout fixes this without moving the line. Distinguish such simplified solids from a collision between moving assemblies.
 * **Service hook.** In `cutter_booms.py::_jib`, default big = 1.149, HOOK top 7,284, HOOK BLOCK bottom 7,361 from pillar base, **77 air** throughout −95° to +95°. On the deployed anchor boom the block underside is 0.33k below the drop point and the shank starts at 0.35k, **22 air** through slew. Both need positive connections.
 * **Floating line.** Add floating_pipe, either bend, 10–120 m. In `cutter_spuds.py::_pipe` PIPE JOINT ends 0.32k aft of outlet datum. `cutter_booms.py::FLOAT` starts the hose 0.36k aft on the same axis height. **43.2 centreline shortfall** before the first inclined segment (29.6 small). Measured assembled meshes with the default floating length. The inclined rim actually overlaps the end in x by 40.0 (14.2 small), with a solid intersection of 317 cm³ (0.61 small) on one side. It cannot seat squarely. At each paired inline PIPE FLANGE the discs are 60 thick on 100 centres, with 40 of plain tube between. Their axes borrow the direction at the preceding float 3,524 away. Seat the terminal, take the local tangent at each joint and distinguish bolted spools from articulated sockets.
 
 
+**Clearances also checked.** W · The frame tie clears the ladder. Project the tie centre relative to hinge onto the ladder normal, subtract its radius and the highest ladder-local z. This conservative plane gap is at least 3.74 m on the box and 1.38 m on the tube. It increases over the specified tilt intervals. Sweeping the service jib against its own ladder and cage every 0.5° from −95° to +95° gave no solid hit. The hook gap above stays fixed throughout. The carriage motor top is 486 above deck against 2,515 under the large straight discharge run. The apparent overlap in plan there is harmless.
+
 ## What I opened
 
-**Evidence key.** P, A, B, E, I, V are opened references. O means opened model source or rendered here. W means worked out, including the measurements above. G means a guess for drawing, including proposed dimensions, finishes, counts and frequency weights unless a reference gives that value explicitly. Source tags identify the feature, not a dimension inferred from pixels. S means search result only. No S-only fact sets a dimension. All photographs remain outside the repository.
+**Evidence key.** P, A, B, E, I, V are opened references. O means opened model source or rendered here. W means worked out, including the measurements above. G means a guess for drawing, including proposed dimensions, finishes, counts and frequency weights unless a reference gives that value explicitly. V followed by a number abbreviates a figure in chapter 3, E1 means the first page of E, and M numbers are sections. Source tags identify the feature, not a dimension inferred from pixels. S means search result only. No S-only fact sets a dimension. All photographs remain outside the repository.
 
 ### Seventeen individual photographs inspected
 
@@ -72,7 +83,7 @@ O · Ran `tools/ship_pictures.py` on the detached source, design cutter_dredger,
 | Port beam, 100 m, (3,100,6) → (3,0,6), 43 | P02, E1 | Our two black poles leave the top of frame and the paired booms read as one clean diagonal. Give the poles contrasting caps and show the stays, low discharge return and floating line. Frame to the actual air height for a full profile. |
 | Elevated starboard, about 100 m, (−17,−94,32) → (0,0,2), 44 | A1, P12 | The long blue pipe and white house already read. Our mast, poles and two near-solid yellow triangles dominate the bare centre. Break the triangles up with actual tackle, work gear and service runs. |
 | Low port bow, 15 m to head, (50.8,9,1.43) → (38.8,0,1.43), 20, then (47.8,12,1.43) to same, 43 | P03, P04, B1 | At the first framing the tall uprights crowd the head. In the tighter view the yellow side disc has no outgoing lead over its rim. The box end hides the drive, suction eye and bearing. |
-| Astern, 15 m to transom, (−44.4,0,2.2) → (−29.4,0,2.2), 23, floating pipe on | P05, P10, E1 | The fore-shortened float looks like a solid sleeve without a seam. The amber end cap reads as a plug. From (−50,57,15) looking at (−21,0,3), 42, its uniform pitch and free curve are clear. Give the first spool a collar and a believable dip. |
+| Astern, 15 m to transom, (−44.4,0,2.2) → (−29.4,0,2.2), 23, floating pipe on | P05, P10, E1 | The foreshortened float looks like a solid sleeve without a seam. The amber end cap reads as a plug. From (−50,57,15) looking at (−21,0,3), 42, its uniform pitch and free curve are clear. Give the first spool a collar and a believable dip. |
 | Port side of raised head, 3 m, (38.8,3,1.43) → (38.8,0,1.43), 22 | P07–09, P11 | Our flat gold keys merge into a comb. Real teeth stand clear of individual sockets. Dark gaps, varying bright facets and the thick heel ring matter more than extra blades. P06 shows what should be seen through them. |
 | Port ram, 3 m, (−22.996,4.14,4.4) → (−22.996,1.14,4.4), 22. Also deck eye (−19.65,1.64,2.77) → same, 18 | A2, P10 | The pole, chrome rods and discharge pipe are there. The second view exposes the very bare fork, unconnected oil feed and lack of a moving keeper. Put the heavy hardware at hand height. |
 | From ahead of the winches, (10,4,10) → (1,0,5), 27 | A4 | Wound drums and raked glass work. The tall bare wall behind the drums, plain drum ends and empty stretch between them need a door route, brakes and manifolds. |
@@ -124,7 +135,7 @@ G · Draw one generic large machine. Sizes in mm are starting envelopes, not sca
 | ID | Location and difference | Pieces, size, fixing, material, finish and wear | Count | Level | Basis |
 |---|---|---|---|---|---|
 | 01 | Stern discharge loses its flexible link | End the painted pipe in a flared Ø1,060 split steel socket enclosing a spherical neck, bored to 650. Bolt the halves to a 70 flange, add two hanging chain bridles to deck eyes. Blue shell, bright rubbing arc, wet black seal. Start the hose tangent to the neck. | 1 joint, 2 bridles | Normal | O W V86 A1 |
-| 02 | Solid alternating floats | Split the Ø1,470 × 2,270 sleeves lengthwise into paired rotomoulded shells with 95 wide ears and four cross bolts per seam. Clamp to hose, yellowed orange, algae and a wet lower band. Keep about 7,050 pitch on this option. | 9 pairs on default 64.7 m setting | Normal | O P05 P10 E1 |
+| 02 | Solid alternating floats | Split the Ø1,470 × 2,270 sleeves lengthwise into paired rotomoulded shells with 95 wide ears and four cross bolts per seam. Clamp to hose, yellowed orange, algae and a wet lower band. Keep about 7,050 pitch on this option and lower the loaded run per finding 6. | 9 pairs on default 64.7 m setting | Normal | O P05 P10 E1 |
 | 03 | No distinction between pipe and hinge | On rigid-line option use 6,000 steel spools with paired Ø900 flanges, 12 gasket and studs. Interrupt every second spool with a short rubber neck or swivel on a twin float cradle. Dark coating, worn silver bolt rims. | 10 spools, 4 intermediate flexible links for a short run | Normal | O V86 P05 G |
 | 04 | Featureless pole ends | Fit 900 high contrasting painted top bands and a welded 45 projecting steel rim, with paired eyes 120 across. White and dark red bands, scuffed rim and two longitudinal polished guide tracks. | 2 poles | Normal | O P10 P12 |
 | 05 | Bare frame peak | Replace the narrow crosshead centre by a welded 1,550 wide box, two hanging 35 cheek pairs, bored bosses on Ø160 pins and a separate lead roller. Yellow oxide primer showing at corners, dark grease streaks. | 1 head, 2 upper wheels, 1 lead | Normal | O W P03 P16 |
@@ -137,8 +148,8 @@ G · Draw one generic large machine. Sizes in mm are starting envelopes, not sca
 | 12 | Working side wires vanish into side discs | Hang 1,800 OD grooved wheel in an open steel yoke on a longitudinal swivel, cheeks 45, pivot boss Ø380. Tilt with actual anchor lead. Bolt box through two ladder frames. Yellow outside, dark worn groove. | 2 handed sets | Normal | O W V77–79 |
 | 13 | Bare ladder shoulders | Carry Ø40 steel wire along each outside face on flared Ø260 rollers in 18 thick welded saddles. Keep out of the web openings. Add two lift-off keepers per guide and polished rope tracks on black steel. | 2 runs, 4 guides each | Normal | O P03 P04 V79 |
 | 14 | Unbroken brown box at sectional joint | Keep webs and three openings per face. Replace solid crossing plates with perimeter splice flanges 60 thick round an open centre. Fit internal ring diaphragm and exterior bolt rows, 8 per side. Red-brown steel, pale edge chips and runs under bolts. | 1 splice, 2 flanges, 16 side bolts | Normal | O P03 G |
-| 15 | Plain through-drum ladder pump | Open the bay at x ≈6,435 from heel. Fit a scroll casing about Ø2,200 × 800 wide on welded transverse beds, curved suction elbow into axial eye and tangential neck aft to long pipe. Dark cast steel, replaceable grey liner and rusty lid seam. | 1 when fitted | Normal | O W A V85–86 |
-| 16 | No power into submerged casing | Mount sealed finned motor roughly Ø1,050 × 1,900 fore-and-aft with flanged coupling to an inline-axis pump arrangement. Turn the scroll to suit this axis. Bolt to twin skids, blue-grey enamel, staining below gland. Reserve the full bay before inserting hangers. | 1 motor, 2 skids | Normal | O A G |
+| 15 | Plain through-drum ladder pump | Open the bay at x ≈6,435 from heel. Fit a scroll casing about Ø2,200 × 800 long on welded transverse beds, curved suction elbow into axial eye and tangential neck aft to long pipe. Dark cast steel, replaceable grey liner and rusty lid seam. | 1 when fitted | Normal | O W A V85–86 |
+| 16 | No power into submerged casing | Mount sealed finned motor roughly Ø1,050 × 1,900 fore-and-aft with flanged coupling to an inline-axis pump arrangement. Align the scroll eye with this axis and take the tangential outlet past the motor. Bolt to twin skids, blue-grey enamel, staining below gland. Reserve the full bay before inserting hangers. | 1 motor, 2 skids | Normal | O A G |
 | 17 | Blank end behind crown | Recess a flared wear shoe approximately 850 wide × 520 high under shaft, blend to round suction behind. Bolt to curved stationary shield inside rotating ring. Grey wear plate, bright bottom lip, dark recessed throat. | 1 shoe and shield | Normal | O W V66 V85 P06 |
 | 18 | Uniform comb at all scales | Keep five twisted arms, taper them into a heavy heel ring with triangular root fillets. Weld individual 150 long adapter bosses to leading edges, stagger tips between arms. Cast dark brown steel with freshly rubbed teeth. Preserve open spaces even on Normal. | 5 arms, 13 stations each on Close-up | Normal | O P07–09 P11 V67–76 |
 | 19 | Drive missing at cutter end | Under the sloping cover mount a Ø1,050 × 950 planetary case in a diaphragm with paired Ø400 × 680 hydraulic motors on the rear flange above suction. Bolt torque feet to webs, ochre steel, oily lower seam. | 1 reducer, 2 motors | Normal | O V65–66 A G |
@@ -211,3 +222,59 @@ G · Draw one generic large machine. Sizes in mm are starting envelopes, not sca
 | 70 | Seat and glare control | Fix seat on 250 travel slide and height bellows. Align occupied eye with clear lower pane and centre screen below sightline. Screw roller blinds and demist slots above and below front glass. Charcoal fabric polished at bolsters, light dust at vents. | 1 seat, 3 blinds, 3 slots | Close-up | O A3 B3 G |
 | 71 | Bare operator surroundings | Clip VHF handset with coiled lead at left pillar, clamp two gooseneck task lamps beneath visor, fit slim logbook pocket and extinguisher bracket by exit. Black plastic, faded red bottle, pencil wear on chart ledge. Keep glass and exit clear. | 1 radio, 2 lamps, 1 pocket, 1 bottle | Close-up | O A3 F3 G |
 
+
+## Choices that make different machines
+
+G · Suggested shares per 100 generated hulls **within each class**. No fleet survey was available. For perspective, A, B and I list the carriage as standard equipment on one sheet and optional on two. A and B show the contrast between a two-pump and a one-pump circuit. The photos include repeat views and museum exhibits, so counting photographs would bias the mix. Honour explicit choices first, then select compatible groups. An option missing from the current branch is a round-two idea.
+
+| Choose in this order | Usual mix to try (G) | What must change together | Basis |
+|---|---|---|---|
+| Hull, if unspecified | 25 compact 16.5–24 m, 45 medium above 24 to below 40, 30 large 40–62 | Keep the working range of 0890e3. Smaller machines can still have different ladder lengths on the same pontoon. | E H B A O |
+| Ladder fabrication | Below 40, 80 tube / 20 light plated. Larger, 85 box / 15 built-up open web | O currently changes at 40. Recalculate width, hinge, clips, pipe drop and hoist arms as a unit. | P03 P04 B1 A O |
+| Pump train | Compact 100 inboard only, medium 90 inboard / 10 purpose-built deep option, large 25 inboard / 75 with submerged stage | Keep medium deep option out until there is room for it. For two pumps add power supply, mass, neck and pressure instrumentation. Limit depth to the selected arrangement. | A B I E W |
+| Prime movers | Compact and medium 55 single engine with power take-off / 45 separate auxiliary. Large 80 main plus hydraulic auxiliary / 20 distributed electric services | Match exhausts, ventilators, tanks and pump sets. Electric submerged drive still needs its high-voltage supply. | H I A B |
+| Cutter torque | 70 near-head hydraulic / 20 heel drive via supported shaft / 10 direct low-speed drive | Long version replaces the fore motor lump with a heel gearbox, intermediate bearing stools and a guard. Leave space above the pump line. | V65–66 A B |
+| Soil and crown | 45 replaceable chisels for compact material / 30 pointed picks for harder beds / 25 smooth or serrated lips on softer beds | Change sockets, exposed steel, shield clearance and spares. On toothed versions try 5 or 6 arms in 60/40 mix. Keep openings for mixture. | P06–09 P11 V67–76 |
+| Spud arrangement at stern | Fixed pair / work carriage plus auxiliary, compact 95/5, medium 70/30, large 20/80 | Change the stern well, guard, discharge offset and advance cycle. On carriages try ram 70 / endless cable 30. | A B I V83–84 |
+| Spud lift | 65 travelling hydraulic grip / 20 single top wire / 15 bottom return sheave | Show tall mast only for high lead, access to rethread submerged return if used, mechanical stow keeper on all. | V84 A2 M |
+| Anchor moving | Boat / pair of booms, below 42 m 100/0 per current fit, 42 m and above 75/25 for general work or 35/65 for isolated jobs | Move working anchors between deck, transfer and bed. Remove empty rests with booms. Boat-handled case gets buoy pendants and a clear side. | F1 A B O |
+| Discharge | 55 flexible with split floats / 30 steel on twin cradles with articulated links / 15 self-floating hose | Keep low continuous sag for flexible line, straight bays with angle breaks for steel, thicker jacket and sparse end bands for buoyant hose. Rebalance each. | P05 P10 E1 V86 W |
+| House and deck | Compact 80 low single / 20 raised, larger 25 low / 75 raised. 60 pale console / 40 dark with pale insert panels | Maintain sightline to cutter and both bow quarters. Move stair, wiper pivots and panel supports together. Select port or starboard boarding from free passage. | A3 A4 B3 P13–15 |
+| Condition | 20 recently painted / 55 in service / 25 hard-used | Tie wear to actual contact. Clean bright sliding steel, oxide under fasteners, wet lower edge and localized mud. Keep grease off treads and cabin glass. Use independent house, hull and gear colours. | P04 P08 P11 P12 P15 P17 |
+
+## Handoff for 0890e3
+
+**Verdict.** Follow-up needed. The overall outline, two ladder families, basic wheelhouse, discharge stands, deck appliances and rig positions are useful. Prioritize a continuous load and fluid path and actual clearances before detailing the skin. Use generic shapes and colour families. Suppress the existing lettering on review views. Add no names, maker marks or badges.
+
+**Likely scope, findings only.** G · L means a new mechanism or layout, M a local assembly, S a local detail. Paths under `fresing_render/core/boats/`.
+
+| Size | Follow-up | Where |
+|---|---|---|
+| L | Head, drive, pump, service routes, four-part lift and side leads | `cutter_gear.py`, `dredge_gear.py`, `ship_parts/cutter_ladder.py`, `ship_pontoon.py` |
+| L | Pole grip cycle, guide carriage, guards, travel limits | `ship_parts/cutter_spuds.py`, `ship_pontoon.py` |
+| M | Folding boom rest, hoist continuity, hook bearings | `ship_parts/cutter_booms.py` |
+| M | Terminal articulation, float joints and immersion | `ship_parts/cutter_booms.py`, `ship_parts/cutter_spuds.py` |
+| L | Access first, visible machinery and power connections when opened | `ship_parts/cutter_deck.py` and matching hull openings |
+| M | Console sightline and working instruments | `ship_parts/cutter_house.py` |
+| S | Include PICK envelope in picture-page depth comparison | `tasks/0890_page/measure_e3.py` |
+
+**Limits.** Detached reading, geometry measurements and picture-tool renders only. No tests run, no code changes. Checked named interfaces across travel using invariant relative positions, analytic envelopes and the stated sampled sweeps. This is not an exhaustive all-pairs search across every hull length, simultaneous move and option. Did not verify structural capacity, hydraulic sizing, line ratings, live controls, stability, onboard access against a particular flag's current rules or a running film in the app. No proprietary yard dimensions inferred from photographs. F1 was available as transcript, F2 as description. The two newsreels were inspected visually for related operations. No maker service manual for the exact build was verified.
+
+**Review record.** 30 Dec 2026. Brief specifies GPT-6.3 Astra · High. Session identifies Codex, GPT-6 family. Exact picker version and effort were not independently visible. High effort is appropriate here because static views hid the intermediate boom collision and the incomplete lift path.
+
+## Ten rows that change the picture most
+
+| Priority | Row | What the next comparison should show |
+|---|---|---|
+| 1 | 12 | Side ropes emerge tangentially from pivoting blocks and continue to bed anchors. |
+| 2 | 15 | The ladder pump interrupts the line, with a real eye and discharge scroll. |
+| 3 | 06 | One traceable four-part purchase carries the ladder. |
+| 4 | 18 | Open spiral crown with separate teeth and working edges, even at Normal. |
+| 5 | 17 | A worn intake shoe is visible through the rotating crown. |
+| 6 | 09 | The boom sits on its saddle and clears the folded keeper on the way out. |
+| 7 | 45 | A working grip and holding slips visibly alternate beneath the spud forks. |
+| 8 | 02 | Split floats support a loaded, dipping line at a credible waterline. |
+| 9 | 20 | A clear machinery hatch gives a view and lift route to the pump train. |
+| 10 | 67 | From the seat the operator sees the cut, depth and pumping state at once. |
+
+READY FOR THE LEAD: 1024a
