@@ -5,6 +5,11 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.732 – 30 Dec 2026 – Check the clip and the brochure picture before sending them (task 1000c)
+
+- **Short clip for e-mail** shows the title and contact line before Start and flags a title taken from the project file name. Asking again while the clip waits or renders leaves your edits alone.
+- **Brochure picture** frames your selection or the machines in the workshop. It makes room for people at the edges and warns you if a wall or roof still blocks the camera.
+
 ## 0.2.731 – 30 Dec 2026 – The parts list counts pattern copies (task 1000b)
 
 - **Make > Parts list (CSV)…** counts light copies and their mass. Working copies share a row with the original part from the same file. Before and after saving you can see how many parts went in and how many were hidden or outside your selection.

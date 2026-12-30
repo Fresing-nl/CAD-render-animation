@@ -1019,7 +1019,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1004 | **The merge train is stopped by its own size limit** (180 jobs, 178 allowed: every train with new tests goes red); tasks/1004-the-train-fits-again.md | no version |
 | 0987a | **What one hands out: 3D page, STL, instructions** (0977e); tasks/0982-what-the-large-reviews-found.md | 0.2.727 |
 | 0984b | **Milling: reading, travel, tool change, chips** (0977d); tasks/0982-what-the-large-reviews-found.md | 0.2.727 |
-| 1000c | **What goes to a customer: e-mail clip, brochure picture** (0996e, h); tasks/1000-what-the-evening-of-29-dec-found.md | train |
+| 1000c | **What goes to a customer: e-mail clip, brochure picture** (0996e, h); tasks/1000-what-the-evening-of-29-dec-found.md | 0.2.732 |
 | 0981 | **"Move selected to group" counts each part once** (0951's report); tasks/0976-a-lot-for-the-second-ai.md | 0.2.726 |
 | 0984a | **Milling: the program that is written** – no rapid into stock, no other project's program (0977d); tasks/0982-what-the-large-reviews-found.md | 0.2.726 |
 | 0973 | **A stopped update never costs the good version** (0970b): wherever an update is stopped, the next start (the app, the next update, Install.bat) ends with one whole version and says what is true; whole is judged by content; a print being made counts as running work; a redirect asks for online access too; an independent check found ten more points, mended; tasks/0972-what-the-review-of-29-dec-found.md | 0.2.726 |
