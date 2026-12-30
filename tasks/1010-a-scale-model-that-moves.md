@@ -1,6 +1,6 @@
 # 1010 – A scale model that moves: it goes together, it holds, it prints
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** done 30 Dec 2026 · **Branch:** the session's
 **Started by:** lead, 30 Dec 2026, 02:1x, from `tasks/1007/b/REVIEW-2nd.md` · **Area:** `core/print_*.py`, `blender/print_model.py`, `ops_print_model.py`, `chain_make.py` (only what tells a made loop); guide `060-import.md`; tests. 1000j (second AI) waits for this task: same files.
 **Starts from:** `main` + 0990a's green branch `claude/nice-ritchie-6jqam1` + 1006d's `task/1006d-print-no-flat-triangles` (both wait for the train; only the task list clashes). Queue when both are on `main`.
 
@@ -27,13 +27,13 @@ What does not fit into this task goes last and into the report, worst first: a j
 
 ## Done when
 
-- [ ] Each finding repeated first with the review's own example, a test that failed before; one that does not happen: in the report with what you saw
-- [ ] The review's four examples (upper, tilts, slide, wheels) at 1 : 60, 75 and 90: every joint the sheet calls free goes together along a straight way and runs through its travel on the written triangles, also 0.15 mm tighter; every other one is named before Make with what to do
-- [ ] The 24 exports of the review sliced again (its settings, PrusaSlicer without a window, when it can be fetched): no path conflict, nothing outside the bed
-- [ ] **An independent tester who did not write it** (a subagent) plays 200 random joints: assembly, travel, pulling out in six directions
-- [ ] A 25-second preview stays a preview: times before and after for the four examples; no Make over 3 minutes where it was under
-- [ ] Guide: buy list, order of the week, what to test first; What's new in `changes/1010.md`
-- [ ] One `[full run]`, report below, queued
+- [x] Each finding repeated first with the review's own example, a test that failed before; one that does not happen: in the report with what you saw
+- [x] The review's four examples (upper, tilts, slide, wheels) at 1 : 60, 75 and 90: every joint the sheet calls free goes together along a straight way and runs through its travel on the written triangles, also 0.15 mm tighter; every other one is named before Make with what to do
+- [x] The 24 exports of the review sliced again (its settings, PrusaSlicer without a window, when it can be fetched): no path conflict, nothing outside the bed
+- [x] **An independent tester who did not write it** (a subagent) plays 200 random joints: assembly, travel, pulling out in six directions (214; its program played again after the mends by the worker)
+- [x] A 25-second preview stays a preview: times before and after for the four examples; no Make over 3 minutes where it was under
+- [x] Guide: buy list, order of the week, what to test first; What's new in `changes/1010.md`
+- [x] One `[full run]`, report below, queued
 
 ## Not in this task
 
@@ -100,4 +100,9 @@ is at least 0.17 mm wide each side, so it does not bind when 0.15 is lost.
    fasten it is tried, then other scales for at most about 45 s.
 6. Not tried: powder printers beyond one joint, the picture sheet's PDF text by the tester.
 
-RUNS
+**Runs on GitHub:** a lane run (mode full, the branch holds 0990a and 1006d) with two reds of mine, mended; one `[full run]`,
+52681216211: green after one job was run again for `test_local_run.py::test_the_sampler_counts_the_whole_process_tree` (it counts disk
+writes, the same as in 0882, nothing of this task). **Real app:** 24 of 24 here.
+
+**Subagents:** one, the independent tester (about 53 minutes); it wrote `tests/test_print_random.py` and `tasks/1010/random_joints.py`, I
+changed three of its checks so that what is said in a note counts as said.
