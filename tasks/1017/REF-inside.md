@@ -2,13 +2,17 @@
 
 **Choose the floor and rear wall before choosing the furniture.** A taller roof buys headroom. It cannot make a short day cab take a transverse bed. A low entrance changes the relation of the driver, steps and wheel arch. A crew extension needs its own floor, doors and seat mounts.
 
+[Cab sizes](#what-changes-with-size) · [Interior and hip point](#inside-measured-from-the-drivers-hip) · [Behind panels](#behind-the-panels) · [Chassis](#on-and-under-the-frame-front-to-rear) · [Movement](#movement-and-stops) · [BeamNG](#beamngdrive)
+
+**How to use the evidence.** The linked sources were opened unless marked as earlier project readings. The tables distinguish manufacturer specifications, figures read or calculated from the project, proportions from photographs and guesses for missing dimensions. The last group gives layout examples, never guaranteed fits. A source's figures apply only to its named vehicle and options.
+
 ## What changes with size
 
 ### Real choices side by side
 
 **Manufacturer sheets opened.** Links in this table go directly to the Volvo fact sheets. Heights are clear interior height / height over the raised middle, converted from cm to mm. Bed sizes are fore-aft width × length across cab × thickness in mm from the specification tables. These are examples by cab code. They take precedence over illustrative furniture guesses below for that model. Outside roof lines alone do not measure floor height.
 
-| Example | Heights | What changes and what stays |
+| Example | Interior heights or access | What changes and what stays |
 | --- | --- | --- |
 | FH Aero [sleeper](https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/FH-ASLP_Eng_03_339822581.pdf) | 1710 / 1620 | Maximum lower bed 815 × 2000 × 160. Fixed or reclining. No upper dimension listed. Door 75°. |
 | FH Aero [high](https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/FH-AHSLP_Eng_03_339811878.pdf) | 2050 / 1960 | Same lower maximum, optional upper 700 × 1900 × 100. Door still 75°. |
@@ -39,7 +43,7 @@
 
 ### Which pieces change
 
-Read across for the **same family**. These are fit judgements for the project, based on the examples below. Choose according to actual clearances, even within a row. A missing option still leaves its blanking plate, lining or floor finish.
+Read across for the **same family**. These are fit judgements for the project, based on the examples below. Choose according to actual clearances, even within a row. A missing option can leave a blanking plate, lining or floor finish.
 
 | Room or use | Keep at part size | Grow by straight lengths or repeats | Swap | Leave out when short of space |
 | --- | --- | --- | --- | --- |
@@ -73,7 +77,7 @@ Read across for the **same family**. These are fit judgements for the project, b
 
 ### Driver and passenger stations
 
-**Every unmarked dimension and coordinate in the following two tables is a guess.** Positions are centres (forward, left, up) from example H unless a surface is named. Sizes are width × height on a face or length × width × height for a box. For right drive reverse the side offsets of whole modules, then lay the controls out in their proper order. Numbers describe a starting pose, not verified clearances.
+**Every unmarked dimension and coordinate in the driver and living-space tables is a guess.** Positions are centres (forward, left, up) from example H unless a surface is named. Sizes are width × height on a face or length × width × height for a box. For right drive reverse the side offsets of whole modules, then lay the controls out in their proper order. Numbers describe a starting pose, not verified clearances.
 
 | Piece | Size and place | What one sees at its joints |
 | --- | --- | --- |
@@ -110,8 +114,8 @@ Same datum and **guess** convention. Across the truck the centreline is y −640
 | Piece | Size and place | Edges, fittings and alternatives |
 | --- | --- | --- |
 | Floor | Top z −330, centre y −640. Project slab thickness 40, tunnel 740 wide × 220 high overall | Pressed foot pans, removable tunnel cap and fasteners, insulation, shaped vinyl with upturned edges. On a flat floor continue the aisle between seat plinths. Separate clipped mat with bound edge and heel patch. Stop clear of pedal sweep. |
-| Lower bed | 650 fore-aft × 2000 across × 120 thick near (−530,−640,100) | Relieve front corners behind reclined seats. Separate foam, piping, split extension, pillow, hinged board and safety strap. Reading light, fan vent, sockets, alarm and parked-heater controls by pillow. |
-| Upper bed | 590 × 1940 × 100 near (−535,−640,995) | Wall brackets, stays, stowage catches, roll-off net, ladder sockets. Clear the curtain rail, lamp and roof opening when raised. |
+| Lower bed | Compact example 650 fore-aft × 2000 across × 120 thick near (−530,−640,100) | Relieve front corners behind reclined seats. Separate foam, piping, split extension, pillow, hinged board and safety strap. Reading light, fan vent, sockets, alarm and parked-heater controls by pillow. |
+| Upper bed | Compact example 590 × 1940 × 100 near (−535,−640,995) | Wall brackets, stays, stowage catches, roll-off net, ladder sockets. Clear the curtain rail, lamp and roof opening when raised. |
 | Under bed | Fridge 470 × 440 × 295 at (−520,−640,−105), adjacent drawers 430 × 360 × 280 near y −1150 and −130 | Slide channels, latch, gasket, compressor vent to clear space, loom loop. With a tunnel rising into this box, move the deep unit outboard, raise the bed or use shallow trays. Side access doors need their own dry bin. |
 | Front lockers | Bottom z 1010 over screen, near x 725. Shallow tray 260 deep × 160 high or 350 deep × 320 high doors | Moulded lower shelf with anti-slip lip, tachograph or radio recess, end cupboards, hinge pins, latches, stays and lining. Drop the depth before blocking forward sight. |
 | Rear lockers | 270 deep × 300 high near (−650,−640,1050) on sleeper without raised bed | Rear bow brackets, partitions, lift lids or elastic nets. Keep outside head and backrest sweeps. |
@@ -119,7 +123,7 @@ Same datum and **guess** convention. Across the truck the centreline is y −640
 | Roof | Project roof hatch nominal 620 × 720, x offset from H about 280 on sleeper or 0 on higher versions, y −640 | Ring in headlining with pull grips and sliding mesh or shade. Keep roof bow and aerial cables outside clear opening. |
 | Soft trim | Side rails near y 425 and −1705, z 1030. Bed divider near x −215. Curtain drop 1280, gather 120, pillar trim about 45 deep | Track bends round front corners, runners and stops, overlapping edges, ties behind seats. Separate blind cassette over glass. Headliner seams follow bows, pillar covers finish under seals, panels behind seats have clips, vents and a service cut-out. |
 
-**Space check, calculated from project geometry.** The current lower mattress centre is at 2020 above road and its top at 2095. High versions put the upper centre at 3000 and its top at 3055 ([inside](../../fresing_render/core/vehicles/cab_kit.py#L1536)). Even using the roof peak, clearance above that upper mattress would be at most 310 in the sleeper, 635 in high and 805 in extra high, before crown, insulation and liner. The current sleeper omits it. The straight middle of the bed can fit while the two ends hit trim.
+**Space check, calculated from project geometry.** The current lower mattress centre is at 2020 above road and its top at 2095. High versions put the upper centre at 3000 and its top at 3055 ([inside](../../fresing_render/core/vehicles/cab_kit.py#L1536)). Even using the roof peak, clearance above that upper mattress would be at most 310 in the sleeper, 635 in high and 805 in extra high, before crown, insulation and liner. The current standard sleeper omits the upper bed. The straight middle of the bed can fit while the two ends hit trim.
 
 **Photos opened.** [Longline](https://commons.wikimedia.org/wiki/File:Scania_28_Longline_Innen.jpg) shows a tied curtain, a near-vertical armrest, the large door pocket, open entry and space behind the seat in an unusually long cab. [Show R530](https://commons.wikimedia.org/wiki/File:Scania_Nextgen_R530_V8_-_Pennings_Transport_-_Trailer_Trucking_Festival_2025_(2).jpg) shows a tufted ceiling with inset lights, fringe, separate grab rail, wrapped wheel, leather bolsters and seat-base switches. Keep such trim optional. In a working cab leave washable plastic and rubber exposed. A comfort set can add cloth curtains, adjustable arms, storage and reading lamps without changing the steel underneath.
 
@@ -133,6 +137,8 @@ Same datum and **guess** convention. Across the truck the centreline is y −640
 | Around 1990, [Volvo F12 Globetrotter](https://en.wikipedia.org/wiki/Volvo_F10,_F12,_and_F16) | Opened account dates the family to 1977–93, with higher Globetrotter from 1979 and changes in 1983 including a larger screen. [Period cab photos](https://commons.wikimedia.org/wiki/Category:Volvo_F12) | Upright modular dash, round speed and rev dials, small air and temperature gauges, telltale strip, chart tachograph, projecting rockers, radio slot, heater sliders, large plain wheel, manual range shift, clutch, pneumatic park lever, fabric and vinyl. No touch navigation as standard. |
 | Bonnet, [1978 Scania LS111](https://commons.wikimedia.org/wiki/File:1978_Scania_LS111.jpg) | Photo shows separate high bonnet, side catches, round wing lamps, external mirror stays and a step behind the wing. [L111 gallery](https://commons.wikimedia.org/wiki/Category:Scania_L111) | Low narrow metal dash insert, individual instruments, long lever through floor, manual window crank, simple door pull, painted metal returns. The engine is ahead of the feet, with a bulkhead and transmission hump. The longer sleeper is a project choice. |
 | Battery electric, [Scania electric and hybrid options](https://en.wikipedia.org/wiki/Scania_PRT-range) and [Volvo FM Electric drawing list](../0883/REF-cabs.md) | Battery propulsion can live with a conventional high cab. Hybrid retains a combustion engine. | Charge lid and interlock, charge state, power and recuperation display, electric auxiliaries. Preserve cab heating, brake air equipment and low-voltage supply. |
+
+**Bonnet identification.** The [French L111 guide](https://guide-automobiles-anciennes.com/VOITURE/scania-l111-lb111-5068.htm) distinguishes L111, LS111 and LT111 from the cab-over LB family. The [Brazilian L111 S test retrospective](https://ocarreteiro.com.br/exclusivo/scania-l111) describes a synchronised gearbox, optional power steering and accessible pushbuttons. This last source is a market comparison only. The European bonnet reference remains the LS111 photograph above. Do not transfer a cab-over dashboard or tilt mechanism on the strength of the shared number.
 
 **A period exception worth drawing.** The [Commercial Motor F12.360 road test, 19 September 1991, Cab Comfort](https://archive.commercialmotor.com/article/19th-september-1991/26/arc-with-added-dash) describes the revised wraparound dash. Tachograph on the right, big rev counter ahead, fuel, coolant, brake pressure and auxiliary dials to the left. Both stalks are on the left. Intermittent wipe has a dash rocker. The handbrake is on the driver's side of the shift lever. The standard gearbox had nine speeds. The test truck had the optional 14-speed range and splitter. A heated air seat with inflatable lumbar and side supports and adjustable column already belonged in this period. Date, positions and equipment from the opened road test.
 
@@ -182,6 +188,11 @@ The [Nufam Scania side view](https://commons.wikimedia.org/wiki/File:Scania,_Nuf
 | Rear bogie | Final drive nose, axle housing and breather, inter-axle shaft on tandem drive. Trailing arms, air springs or leaves, dampers, anti-roll links, bump stops. Height valve on frame has short lever and link down to axle. Electronic alternative uses height sensor linkage, controller and fill/exhaust valve block. Lift axle adds lift bag or actuator, valve and extra flexible loops. |
 | Rear overhang | Loom divides at junction box for tail lamps, work lamp, plate and reversing sensor. End crossmember carries tow gear and trailer outlets where fitted. Check spare carrier, underrun supports, tail lift, tip pivot and any body subframe before placing tanks. Tractor has fifth-wheel rails, plate pivots, lock handle and coupling services up behind cab. |
 
+### Two axle examples, opened
+
+* [Volvo RAPDD-GR, p. 2](https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/RAPDD-GR_Eng_06_332558986.pdf) gives a steered lift pusher ahead of tandem drive on an 8×4. From the pusher centre go back 1320 mm to the first drive and another 1370 mm to the second. The pusher turns up to 17° electro-hydraulically. Disc brakes, two air bellows on the pusher and four on each drive, six dampers in the bogie, rubber-bushed V-stays and reaction rods. Both drive anti-roll bars face forward. The short tail stays clear behind the tyres.
+* [Volvo RTH2610F tandem](https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/RTH2610F_Eng_02_1875362.pdf) gives a different useful view. The distribution gear feeds both the forward final drive and the short shaft to the rear one. Planetary reduction is in each hub. A two-stage dash switch operates the inter-axle lock and then the two axle locks. The sheet lists both drum and disc builds. Its 295 mm crown-wheel diameter and 45 mm drive-shaft diameter describe internal parts, not the outside of the axle case or the propeller tube.
+
 ### Which brake hardware belongs together
 
 * **Air supply** — compressor → cooling pipe → dryer/regulator and purge → protection valve and reservoirs for independent circuits. Foot valve demands service braking. Local relay valve or electronic modulator draws air from a nearby reservoir to actuate chambers and vents on release. Spring parking section is held off by air. A combined spring and service can is longer and has separate connections. [Air circuit, reservoirs and relay diagram](https://en.wikipedia.org/wiki/Air_brake_(road_vehicle)), opened.
@@ -222,7 +233,7 @@ The [Nufam Scania side view](https://commons.wikimedia.org/wiki/File:Scania,_Nuf
 
 All the preceding sources were opened. Use these ranges on matching equipment. Adjustment travel is distinct from suspension stroke.
 
-**Other travel, guesses unless marked** for a visual sweep. Distances in mm. Angles from rest unless marked ± about neutral. Select the matching mechanism. A physical stop or the end of the guide takes precedence. [Wiper drive](https://en.wikipedia.org/wiki/Windscreen_wiper) supports the crank mechanism, not the angles below.
+**Other travel for a visual sweep.** All values are guesses unless marked. Distances in mm. Angles from rest unless marked ± about neutral. Select the matching mechanism. A physical stop or the end of the guide takes precedence. [Wiper drive](https://en.wikipedia.org/wiki/Windscreen_wiper) supports the crank mechanism, not the angles below.
 
 | Part | Axis, travel and what follows |
 | --- | --- |
@@ -248,7 +259,7 @@ All the preceding sources were opened. Use these ranges on matching equipment. A
 
 That note gives only 30–70 mm between closed service flap and wall on a cab-over (project, converted from cm). This suits a filler face or linkage. Put reservoir volume behind a recess or off to the side with a neck through, leaving space for the hinge and release. A full bottle squeezed uniformly to that depth would tell the wrong story.
 
-## BeamNG.drive — what the public vehicle documentation says
+## BeamNG.drive
 
 **All BeamNG links below opened. No game run.** The key distinction for a tilting cab is between a mesh deformed by the vehicle's nodes and a rigid animated prop. A hinge in the drawing does not make every object a prop.
 
@@ -265,3 +276,9 @@ That note gives only 30–70 mm between closed service flap and wall on a cab-ov
 [Poly Density Optimization](https://documentation.beamng.com/modding/vehicle/vehicle-art/optimization/poly-density/) explains why small triangles matter and gives the check in the World Editor. Open F11 → View → Visualization Settings and search for **Triangle size**. The page leaves the acceptable amount of red to minimum-spec testing. [JBeam overview in the splitting guide](https://documentation.beamng.com/modding/vehicle/vehicle-art/final-mesh-splitting/) and [JBeam syntax](https://documentation.beamng.com/modding/vehicle/intro_jbeam/jbeamsyntax/) describe the separate physical structure. A render triangle count does not describe that structure.
 
 **Implications for 1017g, our deductions.** Map project (forward, left, up) to node (left, −forward, up) after agreeing a common origin. A left headlamp must be on the positive-X side and ahead of the rear lamp in negative Y. Keep the drawing's hinge data separately when baking a flexbody into shared space. Preserve a list matching plain piece names to exported names and node groups. The [0911 proposal](../0911/GAME-EXPORT.md) for GLB plus machine JSON is an interchange proposal. It still needs a game-side conversion and physics definition. The 1,500,000 triangles in [the Full brief](../1017-trucks-in-full-detail.md) are the project's budget alone.
+
+## Limits of this study
+
+No factory drawing located ties all cabin furniture to a measured H-point. No universal end stops found for the service flaps, wipers, pedals or mirrors. The period descriptions and photographs establish equipment and arrangement, not manufacturing dimensions. A layout still needs inspection with the chosen doors, driver, accessories and moving parts. Findings only, no code, tests, game export or maker assets.
+
+The brief assigns GPT-6.3 Astra · High. The exact runtime picker label and effort were not independently visible. The cross-checks were useful, particularly for the contradictory unit on low entry and the two forward-axis conventions.
