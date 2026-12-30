@@ -25,6 +25,7 @@ from . import build
 
 TOL = 0.005                      # m: "the same place" (as reimport.match)
 DENSE = 2_000_000                # up to so many pairs of one shape at once with numpy, above it a k-d tree
+KNOWN = 3                        # parts that are one of a kind, at their old places: that says which assembly it is
 TRIES = 64                       # shifts tried at most
 SAMPLE = 200                     # parts a shift is judged by first
 COMMON = 60                      # a shape in more assemblies than this says little about which one it is
@@ -45,6 +46,8 @@ class Family:
             self.up[id(r)] = q
             self.kids.setdefault(id(q) if q is not None else ROOT, []).append(r)
         self._parts: dict = {}
+        self._single: dict = {}
+        self._often = None
 
     def of(self, asm) -> list:
         return self.kids.get(id(asm) if asm is not None else ROOT, [])
@@ -63,6 +66,17 @@ class Family:
                     out.append(r)
             self._parts[key] = (out, n)
         return self._parts[key]
+
+    def single(self, asm) -> list:
+        """The parts below ``asm`` that are the only ones of their shape and of their name in the whole model."""
+        if self._often is None:
+            every = [r for r in self.recs if r["kind"] == "part" and r.get("shape")]
+            self._often = _count(r["shape"] for r in every), _count(r["leaf"] for r in every)
+        shapes, names = self._often
+        key = id(asm)
+        if key not in self._single:
+            self._single[key] = [r for r in self.parts(asm)[0] if shapes[r["shape"]] == 1 and names[r["leaf"]] == 1]
+        return self._single[key]
 
 
 def mat(r) -> np.ndarray:
@@ -177,6 +191,32 @@ def shifts(olds, news, base: np.ndarray, most: int = 3) -> list:
 # the assemblies
 # ---------------------------------------------------------------------------------------------------------------------
 
+def _leaf(r):
+    return r["leaf"]
+
+
+def _shared(ca: dict, cb: dict) -> int:
+    return sum(min(len(v), len(cb[k])) for k, v in ca.items() if k in cb)
+
+
+def _in_place(pa, pb, m) -> int:
+    """How many parts stand where ``m`` puts them: of the same shape, then – a changed shape – of the same name."""
+    hit = assign(pa, pb, m)
+    if len(hit) == min(len(pa), len(pb)):
+        return len(hit)
+    got = set(hit.values())
+    ra, rb = [o for i, o in enumerate(pa) if i not in hit], [n for j, n in enumerate(pb) if j not in got]
+    return len(hit) + len(assign(ra, rb, m, key=_leaf, at="pos"))
+
+
+def _known(a, b, fo: Family, fn: Family) -> bool:
+    """Three parts or more that are the only ones of their shape or name in both models, at their old places inside it:
+    enough, however much else in the assembly changed."""
+    pa, pb = fo.single(a), fn.single(b)
+    return min(len(pa), len(pb)) >= KNOWN and max(
+        _in_place(pa, pb, mat(b) @ np.linalg.inv(mat(a))), _in_place(pa, pb, np.eye(4))) >= KNOWN
+
+
 def _fit(a, b, fo: Family, fn: Family, paired: dict) -> tuple | None:
     """How well the new assembly ``b`` stands for the old one ``a``: a tuple to compare, None = not at all. First the
     parts of the same shape at the same place inside it (or in the model), then the same shapes anywhere, the same
@@ -186,16 +226,18 @@ def _fit(a, b, fo: Family, fn: Family, paired: dict) -> tuple | None:
     if not pa or not pb:
         return None
     ca, cb = _groups(pa, _shape), _groups(pb, _shape)
-    same = sum(min(len(v), len(cb[k])) for k, v in ca.items() if k in cb)
-    if 2 * same <= max(len(pa), len(pb)):
-        return None
-    own = len(assign(pa, pb, mat(b) @ np.linalg.inv(mat(a))))
-    here = len(assign(pa, pb, np.eye(4)))
+    same = _shared(ca, cb)
+    if 2 * same <= max(len(pa), len(pb)):          # many changed shapes: the names say as much
+        if 2 * max(same, _shared(_groups(pa, _leaf), _groups(pb, _leaf))) <= max(len(pa), len(pb)) \
+                and not _known(a, b, fo, fn):
+            return None
+    own = _in_place(pa, pb, mat(b) @ np.linalg.inv(mat(a)))
+    here = _in_place(pa, pb, np.eye(4))
     inside = max(own, here)
     if 2 * inside <= same:                         # neither: did they all go the same way inside it?
         base = mat(b) @ np.linalg.inv(mat(a))
-        inside = max([inside] + [len(assign(pa, pb, m)) for m in shifts(pa, pb, base, 1)])
-    if 2 * inside <= max(len(pa), len(pb)):
+        inside = max([inside] + [_in_place(pa, pb, m) for m in shifts(pa, pb, base, 1)])
+    if 2 * inside <= max(len(pa), len(pb)) and not _known(a, b, fo, fn):
         return None
     names = len({r["leaf"] for r in pa} & {r["leaf"] for r in pb})
     ua, ub = fo.up[id(a)], fn.up[id(b)]
@@ -239,7 +281,7 @@ def by_content(olds, news, fo, fn, paired) -> tuple:
     """([(old, new)], [(old, new)] that fit equally well or too weakly to say) for assemblies, by what they hold."""
     hold: dict = {}
     for j, b in enumerate(news):
-        for s in {r["shape"] for r in fn.parts(b)[0]}:
+        for s in _marks(fn.parts(b)[0]):
             hold.setdefault(s, set()).add(j)
     whole: dict = {}
     for j, b in enumerate(news):
@@ -247,13 +289,13 @@ def by_content(olds, news, fo, fn, paired) -> tuple:
     score: dict = {}
     weak: list = []
     for i, a in enumerate(olds):
-        mine = {r["shape"] for r in fo.parts(a)[0]}
+        mine = _marks(fo.parts(a)[0])
         there = set(whole.get(_signature(fo.parts(a)[0]), ()))
         if len(there) > COMMON:
             there = set()
         for s in mine:
-            js = hold.get(s, ())
-            if len(js) <= COMMON:
+            js = hold.get(s)
+            if js and len(js) <= COMMON:
                 there |= js
         for j in there:
             f = _fit(a, news[j], fo, fn, paired)
@@ -267,6 +309,10 @@ def by_content(olds, news, fo, fn, paired) -> tuple:
     gi, gj = {i for i, _j in pairs}, {j for _i, j in pairs}
     stuck += [(i, j) for i, j in weak if i not in gi and j not in gj]
     return [(olds[i], news[j]) for i, j in pairs], [(olds[i], news[j]) for i, j in stuck]
+
+
+def _marks(parts) -> set:
+    return {("shape", r["shape"]) for r in parts} | {("name", r["leaf"]) for r in parts}
 
 
 def _signature(parts) -> tuple:

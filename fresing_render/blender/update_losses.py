@@ -335,4 +335,6 @@ def _where(n, fn) -> str:
 
 
 def counted(p: Preview) -> str:
-    return f"{plural(p.gone, 'part')} of the model not found in the new file, {plural(p.new, 'part')} new"
+    found = f"{plural(p.gone, 'part')} of the model not found in the new file" if p.gone else \
+        "Every part of the model is found in the new file"
+    return f"{found}, {plural(p.new, 'part')} new" if p.new else found
