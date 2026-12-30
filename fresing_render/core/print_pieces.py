@@ -73,6 +73,8 @@ class Piece:
     plate: int = 0
     order: int = 0
     loose: bool = False                               # touches nothing of its body
+    sides: list = field(default_factory=list)         # printed in place: [(body, solid)] that turn in each other
+    also: list = field(default_factory=list)          # … [(another piece it is glued onto, "with which side")]
 
 
 # ---- who touches whom ----------------------------------------------------------------------------------------------
@@ -1046,14 +1048,20 @@ def clean(pieces: list, crumb: float = 0.6) -> list:
     """Each piece one body: crumbs a cut left go, a bigger bit becomes a piece of its own."""
     out = []
     for p in pieces:
-        cs = sorted((c for c in p.solid.decompose() if c.volume() > 0), key=lambda c: -c.volume())
-        if len(cs) > 1:
-            p.solid = cs[0]
+        kept = []
+        for body, m in p.sides or [(p.body, p.solid)]:
+            every = m.decompose()
+            cs = sorted((c for c in every if c.volume() > 0), key=lambda c: -c.volume())
+            if len(every) > 1 and cs:                          # (a hollow nobody can reach is a body turned inside out: filled)
+                m = cs[0]
             for c in cs[1:]:
                 a, b = box_of(c)
                 if c.volume() > crumb and np.sort(b - a)[1] > 0.8:
-                    q = Piece(p.name, c, p.body, p.key, p.colour, [], goal=p, loose=True)
-                    out.append(q)
+                    out.append(Piece(p.name, c, body, p.key, p.colour, [], goal=p, loose=True))
+            kept.append((body, m))
+        if p.sides:
+            p.sides = kept
+        p.solid = kept[0][1] if len(kept) == 1 else _mf().Manifold.compose([m for _b, m in kept])
         out.append(p)
     return out
 
@@ -1063,9 +1071,12 @@ def number(pieces: list) -> None:
     for i, p in enumerate(pieces, 1):
         p.order = i
     for p in pieces:
-        g = p.goal
-        while g is not None and g.became:
-            a, b = box_of(p.solid)
-            mid = (a + b) / 2
-            g = min(g.became, key=lambda q: np.linalg.norm(np.clip(mid, *box_of(q.solid)) - mid))
-        p.into = f"{g.order}. {g.name}" if g is not None and g is not p else ""
+        names = []
+        for g, side in [(p.goal, "the side that stays" if p.also else "")] + p.also:
+            while g is not None and g.became:
+                a, b = box_of(p.solid)
+                mid = (a + b) / 2
+                g = min(g.became, key=lambda q: np.linalg.norm(np.clip(mid, *box_of(q.solid)) - mid))
+            if g is not None and g is not p:
+                names.append(f"{g.order}. {g.name}" + (f" ({side})" if side else ""))
+        p.into = " and ".join(names)
