@@ -137,7 +137,6 @@ def street(path, number: int, kinds=None, styles=None, width: float = 9.0, sides
     """Buildings along a road: ``path`` = its middle line, ``width`` = from one plot to the other (road and pavements).
     ``sides`` 1 = left of the path, -1 = right. ``kinds`` and ``styles`` = names with their shares (no styles: what fits the
     place, year and setting). ``clear`` = outlines nothing may stand on. ``levels(x, y)`` = the ground's height."""
-    pts = S.clean([(float(x), float(y)) for x, y in path]) if len(path) > 3 else [(float(x), float(y)) for x, y in path]
     pts = _open_clean([(float(x), float(y)) for x, y in path])
     if len(pts) < 2:
         raise BuildingError("A street needs at least two different points.")
@@ -178,7 +177,7 @@ def street(path, number: int, kinds=None, styles=None, width: float = 9.0, sides
                 if kind not in back:
                     back[kind] = group[0].plot["front"]
                 off = width / 2 + back[kind]
-                got = _put(group, a, d, n, s, off, side, long, taken, legs, m, width)
+                got = _put(group, a, d, n, s, off, side, taken, legs, m, width, min(gap, G.NEAR + 0.1))
                 if got is None:
                     s += 2.5
                     continue
@@ -193,11 +192,29 @@ def street(path, number: int, kinds=None, styles=None, width: float = 9.0, sides
                     count += 1
                 avoid = {group[-1].looks["wall"], group[0].looks["wall"]}
                 s += sum(_width(b) for b in group) + max(gap, 0.0)
+    _settle(out.buildings)
     if not out.buildings:
         out.left_out.append("The street is too short for a building.")
     if count >= MOST:
         out.left_out.append(f"The street is longer than {MOST} buildings – the rest is empty.")
     return out
+
+
+def _settle(bs: list) -> None:
+    """Two groups may touch, or come near each other at a bend: the walls there get no windows."""
+    boxes = []
+    for b in bs:
+        for p in b.parts:
+            if not p.on and p.body != "posts":
+                q = B.to_world(b, p.outline)
+                boxes.append((id(b), q, S.bbox(q), B.eaves(p) + b.level))
+    for i, b in enumerate(bs):
+        x0, y0, x1, y1 = S.bbox([q for o in B.outline(b) for q in o])
+        m = G.NEAR
+        near = [(S.in_frame(q, b.at, b.turn), h - b.level) for k, q, c, h in boxes
+                if k != id(b) and c[0] < x1 + m and c[2] > x0 - m and c[1] < y1 + m and c[3] > y0 - m]
+        if near:
+            bs[i] = G.beside(b, near)
 
 
 def _open_clean(pts: list) -> list:
@@ -210,7 +227,7 @@ def _open_clean(pts: list) -> list:
     return out
 
 
-def _put(group, a, d, n, s, off, side, long, taken, legs, m, width):
+def _put(group, a, d, n, s, off, side, taken, legs, m, width, clear):
     """The group at its place along the road, or None: something stands there. [(building, [outline in the world])]"""
     turn = math.degrees(math.atan2(-n[0], n[1])) % 360.0           # x along the front, y away from the road
     total = sum(_width(b) for b in group)
@@ -226,7 +243,7 @@ def _put(group, a, d, n, s, off, side, long, taken, legs, m, width):
         for q in shape:
             box = S.bbox(q)
             for p, c in taken:
-                if c[0] < box[2] + 1 and c[2] > box[0] - 1 and c[1] < box[3] + 1 and c[3] > box[1] - 1 and _near(q, p, 0.8):
+                if c[0] < box[2] + 3 and c[2] > box[0] - 3 and c[1] < box[3] + 3 and c[3] > box[1] - 3 and _near(q, p, clear - 0.02):
                     return None
             for j, (e, f) in enumerate(legs):                  # no house on another piece of the road
                 if j == m:
@@ -270,11 +287,22 @@ def block(outline, number: int, kinds=None, style: str = "", corner: str = "shop
     for i in range(n):
         d0, d1 = S.direction(es[i - 1]), S.direction(es[i])
         turns.append(math.atan2(d0[0] * d1[1] - d0[1] * d1[0], d0[0] * d1[0] + d0[1] * d1[1]))
-    legs = []
+    legs: list = []
+    need: list = []
     for t in turns:
         inner = math.pi - t                                   # the angle inside the block
         u = r.u()
-        legs.append(3.0 + 4.0 * u if inner > math.pi else deep / math.tan(max(0.3, inner / 2)) + 2.2 + 2.5 * u)
+        need.append(2.5 if inner > math.pi else deep / math.tan(max(0.3, inner / 2)))
+        legs.append(need[-1] + 2.2 + 2.5 * u)
+    for i in range(n):                                        # a short side: its corner houses are shorter there
+        k, long = (i + 1) % n, S.length(es[i])
+        over = legs[i] + legs[k] - long
+        if over > 0:
+            spare = legs[i] - need[i] + legs[k] - need[k]
+            f = max(0.0, 1 - over / spare) if spare > 0 else 0.0
+            for j in (i, k):
+                x = (legs[j] - need[j]) * f
+                legs[j] = need[j] + (x if x > 1.0 else 0.0)
     shapes = []                                               # (kind, world outline, number of fronts)
     middles = []
     for i in range(n):

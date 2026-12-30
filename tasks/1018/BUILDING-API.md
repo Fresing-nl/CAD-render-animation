@@ -157,6 +157,7 @@ everything laid together (never change what comes back). `ST.fitting(kind, place
 - `G.change(b, path, value)`: a wish, `kind` or `style` → made again; `"main/0/1/2"` → a letter; `"things/main/0/1/2"` → a thing, "" = nothing;
   `looks/wall`, `openings/W/w`, `openings/W/head`, `details/eaves`, `main/roof/overhang`, `main/heights/0`, `plot/fence` … Gives a new building; a wrong path or value raises.
 - `G.again(b)` → the next number on the same ground with every change; what no longer fits stands in `b.dropped`. `G.said(b)` → all changes in words.
+- `G.beside(b, neighbours)` → the same building with other neighbours (a house was put next to it): shared walls and windows follow.
 - **Save** `to_data(b)`. `b.made` holds number, rules' and style's version: the same number gives the same building in every version that keeps them
   (`tests/data/building_golden.json`). Rules change only as a new version beside the old one – from the first release that shows buildings.
 - For thousands: a building is worked out in about 0.7 ms; keep kind, style, number, outline and `made`, not the whole data, where nothing was changed by hand.

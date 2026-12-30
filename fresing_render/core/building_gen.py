@@ -898,7 +898,7 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
         own = _between(rf, t["bay"]) if p is not main else bay
         f = _Fronts(b, p, t, design, t["main_wall"], own, ground_bay if p is main else own,
                     side_bay if p is main else own, blocked, 0.0 if p.body == "round" else pier)
-        if p.id == "wing" and any(w.role == "joint" for w in p.walls):          # it has lost a wall to the main part
+        if _deep(p, t) or p.id == "wing" and any(w.role == "joint" for w in p.walls):    # front and back alone light too little
             t = {**t, "rows": [*t["rows"], {"on": "side", "put": "W", "over": "-", "at": "every"}]}
         f.lay(t["rows"])
         _fit(b, p, f, t)
@@ -949,6 +949,17 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
                 p.yards = [[(round(x - x0, 3) + 0.0, round(y - y0, 3) + 0.0) for x, y in r] for r in p.yards]
                 p.roof.chimneys = [[round(c[0] - x0, 3), round(c[1] - y0, 3), *c[2:]] for c in p.roof.chimneys]
     return b
+
+
+def _deep(p: Part, t: dict) -> bool:
+    if not t.get("light") or p.body != "walls" or p.on:
+        return False
+    if len(p.outline) > 4 and not p.yards:
+        return True
+    e = S.edges(p.outline)[t["main_wall"]]
+    x, y = S.outward(e)
+    far = [a * x + b * y for a, b in p.outline]
+    return max(far) - min(far) > 2 * t["light"] and not p.yards
 
 
 def _family(pid: str) -> str:
@@ -1143,6 +1154,8 @@ def make(kind: str = "detached", number: int = 1, style: str = "", outline=None,
         m["mirror"] = True
     if fixed:
         m["fixed"] = fixed
+    if avoid:
+        m["avoid"] = sorted(avoid)
     if given:
         m["given"] = True
         m["fronts"] = [int(i) for i in (fronts or [])]
@@ -1197,14 +1210,15 @@ def _same_walls(before, after, fronts) -> list:
     return out
 
 
-def _of(b: Building, number: int, design, style: str, kind: str, fixed: dict, version: int, rules: int) -> Building:
+def _of(b: Building, number: int, design, style: str, kind: str, fixed: dict, version: int, rules: int,
+        walls_near=None) -> Building:
     m = b.made
     given = m.get("given", False)
     o = m.get("outline") or (b.parts[0].outline if given else None)
     ys = m.get("yards") or (b.parts[0].yards if given else ())
     new = make(kind, number, style, outline=o if given else None, yards=ys if given else (),
-               fronts=m.get("fronts") or None, fixed=fixed, design=design, walls_near=m.get("near", []) if given or m.get("near")
-               else [], rules=rules, style_version=version, mirror=m.get("mirror", False))
+               fronts=m.get("fronts") or None, fixed=fixed, design=design, avoid=m.get("avoid", ()),
+               walls_near=m.get("near", []) if walls_near is None else walls_near, rules=rules, style_version=version, mirror=m.get("mirror", False))
     new.at, new.turn, new.level = list(b.at), b.turn, b.level
     new.plot = {**new.plot, **{k: v for k, v in b.plot.items() if k not in ("front", "fence")}}
     new.more = dict(b.more)
@@ -1220,6 +1234,21 @@ def again(b: Building, number: int | None = None, design: int | None = None) -> 
     number = m["number"] + 1 if number is None else number
     new = _of(b, number, design if design is not None else m.get("design"), b.style, b.kind, m.get("fixed", {}),
               m["style_version"], m["rules"])
+    return _lay_on(new, {**b.dropped, **b.edits})
+
+
+def beside(b: Building, neighbours) -> Building:
+    """The same building with other neighbours: ``neighbours`` = outlines, each alone or as (outline, height), in the
+    building's own frame. Walls that touch one become shared walls, windows that would look at one go."""
+    if not b.made:
+        return b
+    m = b.made
+    main = m.get("outline") or b.parts[0].outline
+    found = [list(x) for x in near(main, m.get("yards") or b.parts[0].yards, neighbours)]
+    if found == m.get("near", []):
+        return b
+    new = _of(b, m["number"], m.get("design"), b.style, b.kind, m.get("fixed", {}), m["style_version"], m["rules"], found)
+    new.plot = dict(b.plot)
     return _lay_on(new, {**b.dropped, **b.edits})
 
 
