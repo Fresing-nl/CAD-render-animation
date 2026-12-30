@@ -1,6 +1,6 @@
 # 0863f – A real place from map data: the Netherlands in detail
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** the session's
 **Started by:** lead, 30 Dec 2026, 14:4x · **Area:** `core/place_nl.py` (adds), new `core/place_nl_houses.py`; rows in `core/place_store.py` `SOURCES`, functions in `blender/place_fetch.py` through `_asked`; what `real_place.make` takes in (heights, roofs), `docs/COMPANY-USE.md`, tests, guide. **Not:** beyond the square (0863d), fronts of houses (1015b), bridges, quays and fences (1015a), halls (0820c)
 
 **Starts from 0863c's finished branch** `claude/exciting-shannon-ssw60e` (green, queued): merge it in first when it is not on `main` yet. Queue only when it **is** on `main`.
@@ -57,7 +57,7 @@ Roofs (invented): 50 of 50 from data, 19 of them steeper than 45° and drawn at 
   off on average).
 - Seen in the pictures: with six sources Blender cut the last credit off (511 letters is all it writes): addresses go first now, never a name.
 
-## After the review (`test_place_0863f_mends.py`, 37 tests)
+## After the review (`test_place_0863f_mends.py`, 39 tests)
 - **Lost work.** "Get it again" keeps the old heights, roofs or photo when the new ones do not come whole. Another square fetched leaves the first place's
   photo on it. A photo taken off stays in the project: the tick brings it back, tried in the real Blender and with the folder deleted.
 - **Wrong, and it read as right.** The ground under a house is that of the roof over it, not of the first box round it (a house moved by 4 m). A roof below its
@@ -73,6 +73,14 @@ Roofs (invented): 50 of 50 from data, 19 of them steeper than 45° and drawn at 
   go short last, because their makers wrote them out themselves. What is drawn in a collection inside another counts, plants that were all taken away do not.
 - **The first real answer of the roof service** is one line under "What is not there, and what is a guess": address, buildings, roofs, the first thing not as expected.
 - The page's steps 3 and 5 name the true buttons and the Rendered view.
+- **How often the roof service is asked** (the lead's question, 30 Dec): once for each 50 buildings, one request at a time; only a server that says it is busy
+  is asked again by itself, three times in all; not again for the page, the photo's tick or another source that failed. One request was not needed: in a
+  square where the map has no building. It is gone.
+
+## Runs
+- 52777349582 red (the functions' list, an undo step), 52781128467 green, before the owner's page. 52818421704 red: one test without its invented
+  server, which passed here only because the real name cannot be looked up here; name look-ups are stopped in the tests now.
+- 52856108913: the one `[full run]` after the review, on `main` with 0.2.739 (going).
 
 ## Open
 - The roof service with a real answer (the owner's five steps). Roofs steeper than 45° (the Workshop tab's own limit).
