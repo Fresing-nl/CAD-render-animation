@@ -48,3 +48,53 @@
 ## Reports
 
 (a and b in their folders; c here)
+
+### 1001c (30 Dec 2026)
+
+**Page for the owner:** https://claude.ai/artifact/S4jjur4MADz53zJnYChGQ7 (private to him; its source: `tasks/1001_page/`). Waits for his picks.
+**Which is which (closed on the page until he opens it): A = ChatGPT (1001b), B = our own code (0891g), C = Claude 3D Builds (1001a).**
+Branch `claude/hopeful-franklin-bxac6n` (the session may push only there, not to `task/1001c-rig-compare`). Never merged, nothing in the app.
+
+Measured on the 4-core web machine, with the app as on our rig's branch (26 Dec).
+
+| | A | B | C |
+| --- | --- | --- | --- |
+| Import (Normal) / drawing | 22.2 s | 7–9 s | 25.1 s |
+| Parts | 217 | 53 pieces | 139 |
+| Triangles | 445,158 (191,100 in one drum's rope) | ~187,000 | 950,554 (588,000 in 12 hoses) |
+| Joints + cylinders made | 8 + 4 | built in | 8 + 4 |
+| Find joints…: found / ticked / useful | 6 / 3 / none | – | 24 / 19 / drums and rope wheels only |
+| Ten differences: there / half / missing | 10 / 0 / 0 | 2 / 6 / 2 | 8 / 2 / 0 |
+| Width; mast top; height without mast (mm) | 3,490; 19,500; 3,400 | 3,490; 19,440; 3,542 | 3,490; 19,500; 3,423 |
+| Drop weight | 6.0 t | ~4 t (estimated from its block) | 6.1 t |
+| Second size | lower mast: 15 s; narrower tracks: stopped at its own check | one choice, 7 s | not tried |
+| Making time | ~8 min | not known for the rig alone | 24 min |
+
+- **Moves.** On A and C every joint moved the right parts and came back exactly. They were made by a script with the
+  buttons' own calls; the owner's time by hand was not measured. Hoses and ropes stay behind on both.
+- **Cylinders.** C right from 18° back to 18° forward. A's rods start where the barrels end, so they are too short: 951 mm
+  at 18° forward, 103 mm at 12° sideways, 256 mm when the boom rises 20°.
+- **On ours** the lean, the hammer and an open door were tried, the other moves were not. No machine's tracks run.
+- **The comparison is not even.** Ours had more rounds before and serves a family of machines; a and b knew the ten
+  differences, ours did not. The differences were counted by eye. Ours has no own colour for hammer and mast yet: for the
+  pictures it was drawn in three pieces. In the upright pictures each hammer stands on its own pile, so at another height.
+
+**Findings per kind of model** (one machine, one try each):
+- **Vehicles with many choices, lifting gear:** our own code. Give it the differences from photos at the start, and A's and
+  C's shapes as the example for its next round.
+- **A ship or a machine that exists once:** CAD by code (ChatGPT or Claude); ask for rods that reach into their barrels and
+  for hoses grouped with the part they hang on.
+- **A customer's tool:** the customer's own STEP, else CAD by code from the drawing.
+- **Background:** either way, once; check the triangles first (hoses and drum rope were ~60 % in A and C).
+- **3D Builds:** good for trying something in the chat; here three times as long as A and twice the triangles.
+
+**For the app (lead: follow-up tasks?):**
+1. The look rule reads the group name "Upper carriage" as a linear guide (`core/part_types_data.py`, word CARRIAGE):
+   45 parts of A and 4 of C came in as bare metal.
+2. Find joints… does not read names like Hammer, Mast, Winch drum.
+3. Hoses from a STEP should be easy to swap for the app's hoses, which follow.
+
+**Checked:** the page in a browser at 1400 and 390 px (no script errors, nothing sticks out, the picks line copies); loaded again
+at both widths after the last changes of wording. No tests and no GitHub run: no app code changed. Model: Opus, as planned.
+**Open:** the owner's picks.
+

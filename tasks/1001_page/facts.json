@@ -1,0 +1,306 @@
+{
+ "lines": [
+  [
+   "Meant to reach",
+   "Show which way of making a machine looks best to you, before you know which is which: our own code, Claude 3D Builds or ChatGPT."
+  ],
+  [
+   "Reached",
+   "All three stand in the app, with the same light, ground, camera and paint. SIX of the six pictures are there for each. All three can lean their mast and lower their hammer."
+  ],
+  [
+   "Not part of it",
+   "Nothing of this goes into the app. Known to be wrong: on two of the three, hoses or ropes stay behind when the mast leans or the hammer goes down (picture 6). No machine's tracks run."
+  ],
+  [
+   "Next",
+   "Your picks and the findings go to the lead, who proposes which way to use for which kind of model."
+  ],
+  [
+   "You pick",
+   "The best one per picture, then one as a whole. Press Copy my picks and paste the line in the chat."
+  ]
+ ],
+ "how": "A, B and C are the same machine in every picture. Click a picture to see it large; on a phone, swipe sideways. Please pick first and open the last box after that. To be fair: ours had more rounds before this and serves many machines of its kind, while the other two knew the ten differences from photos that ours was made without.",
+ "fold": [
+  {
+   "title": "Who made which",
+   "table": [
+    [
+     "",
+     "A",
+     "B",
+     "C"
+    ],
+    [
+     "Made with",
+     "ChatGPT, CAD by code",
+     "Our own code, as it was on 26 Dec",
+     "Claude 3D Builds"
+    ],
+    [
+     "Time",
+     "8 minutes, two rounds",
+     "Not known for this rig alone: made in one night with the other building-site machines",
+     "24 minutes, of which 18 for two rounds"
+    ],
+    [
+     "Tokens",
+     "Not readable there",
+     "Not known",
+     "133,760 written, 20 million re-read"
+    ]
+   ]
+  },
+  {
+   "title": "In the app",
+   "table": [
+    [
+     "",
+     "A",
+     "B",
+     "C"
+    ],
+    [
+     "Import, on the 4-core test machine",
+     "22 s",
+     "None: drawn by the app in about 7 s",
+     "25 s"
+    ],
+    [
+     "Parts",
+     "217",
+     "53 pieces",
+     "139"
+    ],
+    [
+     "Triangles",
+     "445,000",
+     "187,000",
+     "951,000"
+    ],
+    [
+     "Where they go",
+     "191,000 in the rope on one drum",
+     "Spread evenly",
+     "588,000 in 12 hoses"
+    ],
+    [
+     "Names and tree",
+     "Clear, left and right named",
+     "Its own",
+     "Clear, but 16 parts are called Bottom roller"
+    ],
+    [
+     "Colours",
+     "All came over; 45 parts got a bare metal look",
+     "Its own",
+     "All came over; 4 parts got a bare metal look"
+    ]
+   ],
+   "text": [
+    "The metal look is a fault of our app, not of the files: it read the name of the group, Upper carriage, as a linear guide. In the pictures above it is painted over."
+   ]
+  },
+  {
+   "title": "What moves",
+   "table": [
+    [
+     "",
+     "A",
+     "B",
+     "C"
+    ],
+    [
+     "To set up",
+     "8 joints and 4 cylinders by hand",
+     "Nothing: moves are built in",
+     "8 joints and 4 cylinders by hand"
+    ],
+    [
+     "Upper part, mast, hammer, drop weight, drum, door",
+     "All work",
+     "Built in; the lean, the hammer and an open door were tried",
+     "All work"
+    ],
+    [
+     "Mast sideways",
+     "Yes, 12° tried",
+     "Yes, 12°",
+     "Not made for it"
+    ],
+    [
+     "Cylinders",
+     "Rods end where the barrels begin: they come loose when the mast leans forward",
+     "Right",
+     "Right, three stages"
+    ],
+    [
+     "Hoses and ropes",
+     "Stay behind",
+     "Follow",
+     "Stay behind"
+    ],
+    [
+     "Tracks",
+     "Do not run",
+     "Do not run; they slide out",
+     "Do not run"
+    ]
+   ],
+   "text": [
+    "Find joints… was no help here: 24 proposals on C, of which the drums and rope wheels were useful, and 6 on A, of which none were. The joints were set by a script that does what the buttons do. How long it takes you by hand was not measured."
+   ]
+  },
+  {
+   "title": "Sizes in mm",
+   "table": [
+    [
+     "",
+     "Real",
+     "A",
+     "B",
+     "C"
+    ],
+    [
+     "Width on the road",
+     "3,490",
+     "3,490",
+     "3,490 (4,390 with tracks out, as pictured)",
+     "3,490"
+    ],
+    [
+     "Mast up to",
+     "19,500",
+     "19,500",
+     "19,440",
+     "19,500"
+    ],
+    [
+     "Height without the mast",
+     "3,400",
+     "3,400",
+     "3,542",
+     "3,423"
+    ],
+    [
+     "Drop weight",
+     "6 t",
+     "6.0 t",
+     "about 4 t",
+     "6.1 t"
+    ]
+   ]
+  },
+  {
+   "title": "The ten differences from photos",
+   "table": [
+    [
+     "",
+     "A",
+     "B",
+     "C"
+    ],
+    [
+     "A pile beside the guide",
+     "there",
+     "there",
+     "there"
+    ],
+    [
+     "A long hammer casing in its own colour",
+     "there",
+     "half",
+     "there"
+    ],
+    [
+     "A slanting tip that sticks out",
+     "there",
+     "missing",
+     "half"
+    ],
+    [
+     "A wide triangular brace behind the mast",
+     "there",
+     "half",
+     "there"
+    ],
+    [
+     "A broad loop of hoses to the hammer",
+     "there",
+     "half",
+     "there"
+    ],
+    [
+     "Hoses hanging beside the upper mast",
+     "there",
+     "missing",
+     "half"
+    ],
+    [
+     "Brackets at regular distances on the guide",
+     "there",
+     "half",
+     "there"
+    ],
+    [
+     "A heavy collar under the hammer",
+     "there",
+     "half",
+     "there"
+    ],
+    [
+     "Rope wheels one sees apart",
+     "there",
+     "there",
+     "there"
+    ],
+    [
+     "A line hanging from the tip",
+     "there",
+     "half",
+     "there"
+    ],
+    [
+     "Together",
+     "10 there, 0 half, 0 missing",
+     "2 there, 6 half, 2 missing",
+     "8 there, 2 half, 0 missing"
+    ]
+   ],
+   "text": [
+    "Counted by eye on these pictures. The app cannot give our hammer or mast a colour of their own yet; that was done for the pictures only."
+   ]
+  },
+  {
+   "title": "One more size of the same machine",
+   "table": [
+    [
+     "",
+     "A",
+     "B",
+     "C"
+    ],
+    [
+     "What it takes",
+     "Two numbers for a lower mast: 15 s, tried. Narrower tracks: stopped at its own check, so parts need changing by hand",
+     "One choice in a list: 7 s. 45 t, lattice mast and three kinds of pile are there",
+     "Few sizes can be turned; most parts are changed one by one. Not tried"
+    ]
+   ]
+  },
+  {
+   "title": "What we think of it",
+   "list": [
+    "Vehicles with many choices: our own code. A second size costs seconds and everything moves by itself. What to take from this test: give our code the differences from photos at the start too, and use the shapes of A and C as the example for its next round.",
+    "One ship, or another machine that exists once: CAD by code, by ChatGPT or Claude. It came quickest here, left and right have names, and its script can be changed later. Ask for cylinder rods that reach into their barrels, and hoses grouped with the part they hang on.",
+    "A customer's tool: the customer's own STEP file. If there is none, CAD by code from the drawing.",
+    "Lifting gear: our own code. It comes in many sizes, and its loads have to be right.",
+    "A thing in the background: either of the other two, once, if it never moves. Check the triangles first: hoses and rope on a drum made up about 60 % of them in both.",
+    "3D Builds is worth it when you want to see and try something yourself in the chat. Its cylinders were better than A's here, but it took three times as long, gave twice the triangles, and a second size is more work.",
+    "To build in the app for it: a group name such as Upper carriage must not decide the look of a cab; Find joints… should read names like Hammer, Mast and Winch drum; and hoses from a STEP file should be easy to swap for hoses of the app, which follow.",
+    "This is one machine and one try each. Another machine may come out differently."
+   ]
+  }
+ ]
+}
