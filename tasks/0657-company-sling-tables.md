@@ -358,7 +358,7 @@ company table for them, and the tag was always plain metal.
   included, as with the code before.
 - A stamped 20 mm chain is drawn 2.0 × as wide as the 10 mm one; a 32 mm rope 2 × the 16 mm one; the tag has the table's colour.
 - Real app `slingtable`: 21 of 21 (16 before): one pick changes all four chains, one Ctrl+Z takes them back.
-- GitHub: the full run on 3da862a88 was still going when this was written; its result follows here.
+- GitHub: one full run, 52656913430 on 3da862a88, green at the first try (22 min, 167 jobs); no lane runs.
 - No subagent tried to break it (the brief asks for none): the second AI's review after the merge is the independent check.
 
 **Left open**
