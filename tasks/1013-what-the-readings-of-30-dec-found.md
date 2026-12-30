@@ -111,3 +111,14 @@ checks.
   workspace allows Git over HTTPS and blocks the GitHub API. The lead still needs to check that verdict, including the updated
   real-window test and Windows. No desktop Blender 5.2.3, Windows or GPU check here. Pushed only to this branch. No task-list push
   or queue entry.
+
+#### 1013f follow-up · Late evening, 30 Dec
+
+- Reproduced [run 52808632238](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52808632238) locally.
+  The independent Client view test counted 206 allowed operators and required fewer than 206.
+- The only addition from 1013f is `fresing.server_files`. Client view already allows Start queue and Render again.
+  `queue.own_only` limits the start to this project's jobs. The dialog answers a pending request for those files.
+  It cannot add files or edit the model. Blocking the dialog would prevent the user from confirming the render.
+- Raised the test limit to fewer than 207 with the reason beside it. The exact allow-list and application code are unchanged.
+  All 28 targeted tests passed locally, including the lock, project isolation, frozen lists and all 16 server-file tests.
+  Requested one replacement full run with this fix. The GitHub API is unavailable here. The lead checks the verdict and queues it.
