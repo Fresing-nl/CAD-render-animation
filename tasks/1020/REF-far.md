@@ -26,3 +26,30 @@ One call to `work_out` each, Linux CPU (4 core quota), no files fetched, no suit
 | Mountains | 5.02 | 15.00 | 85,728 | 7,048 | 19,240 | 5,390 | 117,406 |
 
 Here the **town** runs out first. The port and polder both reach the same 2,600-house ceiling. Swapping the models without first distinguishing the use of the land would still leave houses along a working quay. An empty sea and a port need different skylines even when the water material is identical.
+
+## Where to look in the 72 views
+
+**Meant to reach** a believable view beyond the square, from the ground and from a flight.
+
+**Reached** six invented places at all three heights in all four lights. The same lines ending together are particularly easy to spot from 30 m.
+
+**Not part of it** are finished app renders. The simple foreground, lighting and water in these study views are stand-ins.
+
+**Next** use the two matching views below to choose what h should add. Give the actual join to i.
+
+Each row below links to **12 views** and a real photograph for comparison. Read the cells left to right as clear / haze / low sun / overcast. Each letter gives my first **far** giveaway in that frame. The first letter is not a score for the photo. Look beyond the deliberately simple foreground.
+
+| Study and reference | Eye 1.7 m | 30 m | 150 m | What to compare in the photo |
+|---|---|---|---|---|
+| [Hills](g/land0.jpg) · [Val d’Orcia](<https://commons.wikimedia.org/wiki/File:Panorama_della_Val_d%27Orcia_da_Via_del_Casello%2C_Pienza.jpg>) | W W W W | J J W J | T W T W | Crowns make an uneven, broken line. Roads run up to groups of houses. |
+| [Polder](g/land1.jpg) · [Piestpolders](<https://commons.wikimedia.org/wiki/File:Netherlands,_Kaag_en_Braassem,_Hoogmade,_Piestpolders_(4).jpg>) | S S S S | J J J J | P J P P | Following one water line explains the next field and the row beyond. |
+| [Coast](g/land2.jpg) · [Dishoek](<https://commons.wikimedia.org/wiki/File:Strand_Westduin_bij_Dishoek,_Zeeland.jpg>) | B B B B | P P P P | B P B B | A wet strand, a dry one and dune relief give three different edges. |
+| [Town edge](g/land3.jpg) · [Louth](<https://commons.wikimedia.org/wiki/File:New_housing_on_the_east_side_of_Louth,_aerial_2025_-_geograph.org.uk_-_8194816.jpg>) | T T T T | J J J J | T T T T | Roof ridges turn in groups, following routes, leaving usable spaces. |
+| [Port](g/land4.jpg) · [Waalhaven](<https://commons.wikimedia.org/wiki/File:Waalhaven_basin_1_-_Port_of_Rotterdam_-_north_quay_-_Westerstuw_-_port_cranes.jpg>) | S S S S | T J T T | T T T T | Long sheds, a straight apron, gaps under booms, several heights above the water. |
+| [Mountains](g/land5.jpg) · [Surenen](<https://commons.wikimedia.org/wiki/File:Surenenpass_(West_side)_-_Surenen_(Stierenbach_valley)_-_mountain_Schlossberg_(Urner_Alps)_-_Titlis_top_panoramic_view_01_(cropped).jpg>) | R W R R | R W R R | W W T W | Look for secondary ridges, gullies and breaks in the tree line. |
+
+**Rank by first impression count.** T town pattern or wrong building type 18, J simultaneous ends 13, W solid wood edge 12, P abrupt change of ground pattern 8, S missing skyline cues 8, B bare shore 7, R angular relief 6. One observer, one direction per place, no claim of prevalence elsewhere. In a moving shot put J first because the viewer can follow the same stripe through the join.
+
+**How made.** A separate CPU triangle rasterizer projected the returned ground, canopy, trees and town, with the maker’s 2048 × 1024 colour and water data. A simple near plane and invented approach, approximate edge tint, contact shadows, analytic shoreline masks, grazing sky reflection and depth haze isolate the cues. The coast deliberately has grass in the supplied border colour where the near surface shows sand. This demonstrates a mismatch, not a bug report against the app. No Blender materials, atmospheric passes or real map data were captured. Ignore any clipped shadows, faceted near trees, unlit windows and the absence of reflected buildings in these baseline views.
+
+Square centred on zero, north edge at y = 500 m. Look north from y = 220 m, x = 0 (polder −5, port −33), horizontal field 60°. Pitch down about 2°, 7°, 15° respectively, mountains −9°, −4°, 11° to include the peaks. Visibility 40 / 4.4 / 24 / 17.5 km, low sun about 6.5°. The 150 m mountain frame looks down into the valley. In haze the distant rock largely disappears while the nearer wood stays obvious. Count the break you can still see.
