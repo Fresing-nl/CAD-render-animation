@@ -1,5 +1,17 @@
 # 1019p – Under the truck
 
+**Second AI · 30 December 2026 · Findings only.** The 4×2 tractor, 8×4 site truck and electric tractor all have connections that fail at rest or during travel. Start with the space needed by the moving parts. On B all three tyres sampled at the first driven axle cross their guards by 40 mm of bump. On A the fan already cuts hoses on the tractor and site truck. A route can also appear joined and still be open. The pipe to the low exhaust box misses the free end by 209 mm.
+
+|For the build|Where to find the evidence|
+|---|---|
+|Choose the work|[21 faults by visibility and effort](#build-priorities) · [missing circuits in viewing order](#where-to-look-first) · [limits of the reading](#evidence-and-limits)|
+|Trace one run|[1,081 pipe, wire and related component rows](#pipe-hose-wiring-and-arm-measurements) · [rods and spring units](#rods-and-spring-units-at-rest) · [earlier mounts](#earlier-axle-and-frame-connections) · [treatment unit](#side-connections-that-look-finished)|
+|Check clearance|[Fan and frame crossings](#actual-crossings-before-anything-turns) · [tyres at 30, 40, 50 and full bump](#tyre-clearance-under-bump) · [20 dimensions against sheets](#twenty-largest-dimensional-differences)|
+|Follow power|[Shaft ends and slide](#shaft-ends-and-plunge) · [15 axle sets](#all-b-axle-sets) · [ratios and signs](#drive-direction-and-belt-contact) · [belts](#belts)|
+|Follow movement|[Springs and load](#suspension-from-empty-to-loaded) · [steering and brakes](#steering-and-braking-on-the-road) · [steering angles by axle set](#steering-across-the-axle-sets) · [tilt](#cab-tilt-and-hose-length) · [cab supports](#cab-supports-and-other-frame-connections)|
+
+A, B and M are separate revisions. The 1,081 rows include repeated sides, cylinders and installations, not 1,081 distinct faults. Within a section, search for the filename stem, space and line number. For example, `cooling 73#1` is the expansion hose. Findings below give the actual support or the first missing connection. Proposed onward destinations need a matching port before a distance can be treated as a fit.
+
 ## Electric drive – the frame motor fits E, misses H
 
 **Correction after measuring placed parts.** The motor is lowered by 115 mm at the very end of drawing it. The earlier reading missed this transform. Follow the orange pair to x = −620, y = 285 mm. On E the power and motor ends both land at z = 940.2 and 905.2, **0 and 0 mm** apart. On H the fuel cell leads land at 850.2 and 815.2. Both miss their corresponding motor leads by **90 mm**. Even the nearest cross-pair misses by 55 mm. The cable radius is only 13.5 mm. There is no jumper. No polarity markings establish which is positive. The separate battery pack feeds still stop by the rails.
@@ -40,7 +52,6 @@ Opened in detached checkout M = main `497ed1621`, with A = 0896a `7e86ea74f` and
 6. **Fuel and dosing.** Pickup → water separator/filter → lift and high-pressure stages → rail → injectors, leak-off/return to tank. Gas bottles need isolation and pressure reduction before the gas rail. Urea tank → heated pump/filter → dosing valve, purge/return as fitted. The loose treatment exhibit in A `drivelines/cooling.py` 114–124 is separate from the truck's M `chassis/on_frame.py` 76–77, 142, 196–218, 315.
 7. **Low voltage.** Battery positive via isolation/distribution to starter, alternator B+ and fused consumers, battery negative to frame and engine bond. Include start control, engine/gearbox data and sensors, lamps, trailer sockets and cab connections. The five cab loops stop at clips. Tilt ram also needs pump, valve and hoses. M `chassis/on_frame.py` 114, `at_rear.py` 28, `cab_kit.py` 1464–1473.
 
-
 ## Actual crossings, before anything turns
 
 **Worked out.** On A, take each piece's Close-up parts in place (`module.make`, `modular.placed`), compare the two named meshes with triangle trees (`BVHTree.FromPolygons`, all triangles, `overlap`, zero added clearance). Numbers below are intersecting triangle pairs against an individual part, not penetration depths or a count of blades. A contact at rest is enough to reject fan clearance. No rotating sweep assumed.
@@ -55,7 +66,7 @@ Opened in detached checkout M = main `497ed1621`, with A = 0896a `7e86ea74f` and
 
 A `chassis/rails.py` 109 (M 167), all eight straight runs cut a cross member in T, S and E. Lines 2, 3, 5–8 also cross a transverse tube. At T's left front wheel A `chassis/axle.py` 135, 136 and 329 have **6, 22 and 34** triangle pairs respectively against the rail for brake, sensor and first steering hose. Both sides and the rear show rail crossings too. Look for an actual hole or bulkhead fitting before allowing such a crossing. P reproduces the already documented A sump/front housing interference (140 pairs). B changes the ride height and housing. P alone cannot prove clearance after combining them.
 
-## The cab moves the clips but creates hose
+## Cab tilt and hose length
 
 **Opened** M `cab_kit.py` 881–937, 980–1006, 1430–1473. There is no separate `cab_springs` file at M. This is the link model behind the cab. **Worked out** with `cab_kit.cab`, first size, Close-up, no nod/lean/lift. The hinge turns about +y. For each link, rotate the head about the pivot as in `posed`. Sum the line through the five points with the same five spline steps per interval as `kit.tube`. Each cell lists rest / half / full length. The two clip centres in x and z are offset from the line ends by 10 mm along x at the frame and 10 mm vertically at the cab. Each endpoint lies **inside** its 30 mm thick clip, 5 mm from its nearest face in those directions, also after tilt. The clips have no onward connections.
 
@@ -67,13 +78,13 @@ A `chassis/rails.py` 109 (M 167), all eight straight runs cut a cross member in 
 |Red Ø18, 210 → 230|665 / 1389 / 2288|661 / 1169 / 1828|665 / 1028 / 1513|air supply → cab valve|stretches|
 |Yellow Ø18, 235 → 255|694 / 1397 / 2290|690 / 1181 / 1830|694 / 1043 / 1518|control line → frame|stretches|
 
-**Worked out.** At long_round's 60° tilt the first hose would need another **1703 mm**. The sag point simply follows half the displacement. A real loom needs a fixed developed length, clamps near the hinge and room for the bend. The cylinder eyes stay on their prescribed pins (0/0 by construction). Pin spacing goes **605 → 1112**, site **602 → 984**, electric **605 → 892**. A fixed barrel at 62% of rest length is only 375 mm on long_round, yet stroke is 507 mm. The chrome part grows. Show a suitable telescopic ram or move the mounts. Its hydraulic lines are missing.
+**Worked out.** At long_round's 60° tilt the first hose would need another **1703 mm**. The sag point simply follows half the displacement. A real loom needs a fixed developed length, clamps near the hinge and room for the bend. The cylinder eyes follow their declared points (0/0 by construction). See the separate support measurements below for the missing mounts. Pin spacing goes **605 → 1112**, site **602 → 984**, electric **605 → 892**. A fixed barrel at 62% of rest length is only 375 mm on long_round, yet stroke is 507 mm. The chrome part grows. Show a suitable telescopic ram or move the mounts. Its hydraulic lines are missing.
 
 Both rear locks release on any tilt. Above 5% tilt all spring links and rear dampers revert to rest. At exactly 5% on long_round, rear spring length is 376 and rear damper 587, then they snap to 265 and 470. The front spring goes 329 → 305 at the same threshold. Front damper stays connected and grows **396 → 998** over full tilt. Keep suspension on its cradle and release the cab at the locks. For ordinary heave the vertical springs follow both anchors, e.g. long_round rear 265 becomes 245–315 over −20/+50. The 3D cab link function and the separate workshop picture are different paths. A `tools/driveline_sheet.py` 45–56 rotates selected pieces as a whole about a different pivot.
 
 ## Steering and braking on the road
 
-**Worked out** on B with the same axle positions as T/S/E. Reproduce from `truck_space.py` 718–729 axle centres and tyre radii, `truck_rig.py` 14–46, 62–71 points and parts, `core/vehicle_rig.py` 153–244, 463–486, 758–778, 801–836. Set a left curve of 0.1/m at the turning line, then use `steer_of`, `wheel_turn`, `plan`, `place` and `roll_step` for one metre. L/R = inside/outside. Error is distance between the same tie point carried once by its knuckle and once by the track rod. It should stay zero.
+**Worked out** on B with the same axle positions as T/S/E. Here E is explicitly 4×2 with wheelbase 3650. The separate B electric 6×2 with a tag in the rod table has a turning line at −4335 and gives 25.31° / 21.81° at the front on that curve. Reproduce from `truck_space.py` 718–729 axle centres and tyre radii, `truck_rig.py` 14–46, 62–71 points and parts, `core/vehicle_rig.py` 153–244, 463–486, 758–778, 801–836. Set a left curve of 0.1/m at the turning line, then use `steer_of`, `wheel_turn`, `plan`, `place` and `roll_step` for one metre. L/R = inside/outside. Error is distance between the same tie point carried once by its knuckle and once by the track rod. It should stay zero.
 
 |Axle|Road headings L/R °|Wheel radians L/R per metre|Rod error L/R mm|
 |---|---|---|---|
@@ -87,12 +98,11 @@ Both rear locks release on any tilt. Above 5% tilt all spring links and rear dam
 |E driven|0 / 0|1.7954 / 2.1548|no rod|
 |long_round 6x2_steered tag, x −4370, turning line −3000|−8.52 / −7.19|1.7815 / 2.2059|3.1 / 3.0|
 
-The different angles and reversed trailing steer make sense for rolling about one centre. The rig imposes them independently. A real fixed rod constrains the pair. The rig follows their midpoint and yaw only. S's two fixed rear axles each scrub sideways by 68.5 mm per metre in opposite senses (685 mm from turning line × 0.1/m). Wheel spin covers only the longitudinal component.
+The different angles and reversed trailing steer make sense for rolling about one centre. The rig imposes them independently. A real fixed rod constrains the pair. The cross rod follows their midpoint and yaw only. S's two fixed rear axles each scrub sideways by 68.5 mm per metre in opposite senses (685 mm from turning line × 0.1/m). Wheel spin covers only the longitudinal component.
 
 **Opened and worked out** B `chassis/axle.py` 133–152. The first drag link shares `track_rod`, the drop arm stays on the frame. Track the link datum (505,675,frame−385). It moves (+22,−76,0) on T, (+43,−116,0) on S and (+23,−79,0) on E while the drop arm moves zero. The second steer axle has no relay link. A real box swings the drop arm, its ball drives a separate drag link, then a knuckle and cross rod. Give the second axle a relay or separate controlled actuator. A driven steering joint must accommodate both steer and roll.
 
 B `chassis/wheel.py` 258–265, `axle.py` 95–129 and `vehicle_rig.py` 547–593 give the disc the wheel's rotation, the caliper and chamber zero wheel spin and the correct carrier. There is no pressure, pad stroke or wheel lock response. The flexible lines are body parts. On a nominal 80 mm bump they still move **0** with the chamber. They also miss the steering sweep. A wheel speed lead belongs on a fixed pickup beside a rotating tone ring.
-
 
 ## Pipe, hose, wiring and arm measurements
 
@@ -102,7 +112,7 @@ The two xyz triples are **actual cap centres**, road coordinates rounded to mm, 
 
 **Real paths are worked out** from the part functions. Where ports or service names are absent, matching to a particular loom, gallery, stud, return, rail line or control box is a **guess**. The named part is the nearest candidate in that family, sometimes the next visible component beyond a missing valve or connector. ∅ means that target is absent in the pieces measured, so no finite gap exists. A cap, hand grip or atmospheric outlet can end freely. Straight rail lines have no service identities. Distances to valves there give scale only.
 
-**Result key.** Right = plausible local joint. Near = plausible overlap or fitting within 12 mm, still unproved. Air = end left loose on that route. Air? = suspected, over 12 mm to a proposed mate, inspect the fitting. Wrong = wrong neighbour or branch. Ring, blade, rail and cross member name intersections. Missing names the absent link. The 12 mm screen is a judgement for triage, never a manufacturing tolerance. See the crossing table even for a properly seated end. Each charge cooler sleeve at line 94 ends 54 mm outboard of the added tank boss centre in y, 11.5 beyond its nominal half-width before rounding. Its radius can overlap the corner. It needs a centred neck.
+**Result key.** Right = plausible local joint. Near = plausible overlap or fitting within 12 mm, still unproved. Air = end left loose on that route. Air? = suspected, over 12 mm to a proposed mate, inspect the fitting. Wrong = wrong neighbour or branch. Ring, blade, rail and cross member name intersections. Missing names the absent link. The 12 mm screen is a judgement for triage, never a manufacturing tolerance. A known missing connector can still leave a smaller gap marked air. See the crossing table even for a properly seated end. On the diesel examples each charge cooler sleeve at line 94 ends 54 mm outboard of the added tank boss centre in y, 11.5 beyond its nominal half-width before rounding. Its radius can overlap the corner. It needs a centred neck.
 
 T, S, E include the chassis runs. The other A tables repeat the complete drive and fitted service boxes, leaving unchanged chassis patterns to those three. B shows its own axle alternatives. M shows the earlier rail engine and frame extras. These are independent snapshots. Within a table references to other runs use their line and occurrence.
 
@@ -491,7 +501,6 @@ T, S, E include the chassis runs. The other A tables repeat the complete drive a
 |behind_cab 147#3 gas pipe|-1230,1140,2210 → -960,1165,2180|gas bottle valve −15 → behind_cab 157#1 −6|bottle valve to manifold|right|
 |behind_cab 147#4 gas pipe|-1230,1140,2655 → -960,1165,2625|gas bottle valve −15 → behind_cab 157#1 −6|bottle valve to manifold|right|
 |behind_cab 157#1 gas pipe|-960,1165,1155 → -960,1165,2865|cap → cap|common header, lateral outlet to regulator|missing outlet|
-
 
 ### A · G · gas tractor
 
@@ -1054,7 +1063,7 @@ T, S, E include the chassis runs. The other A tables repeat the complete drive a
 |on_frame 76#1 fuel hose|-1775,-760,988 → -1887,-440,946|level sender −2 → filter head 1877|pickup to filtration|air|
 |on_frame 77#1 fuel hose|-1799,-760,988 → -1947,-440,926|level sender −2 → inline 270#1 1762|tank return to spill circuit|air|
 
-### B · B · site 8×4
+### B · site 8×4
 
 |Source and run|Drawn start → end|Targets and distances|Real path|Result|
 |---|---|---|---|---|
@@ -1285,14 +1294,13 @@ T, S, E include the chassis runs. The other A tables repeat the complete drive a
 |fifth_wheel 107#3 trailer cable|-1135,10,1735 → -2150,17,1615|socket 2 → hose end −8|socket to parked plug|near|
 |fifth_wheel 107#4 trailer cable|-1135,170,1735 → -2150,177,1615|socket 2 → hose end −8|socket to parked plug|near|
 
-### M · M · default electric rail motor
+### M · default electric rail motor
 
 |Source and run|Drawn start → end|Targets and distances|Real path|Result|
 |---|---|---|---|---|
 |rails 152#1 high-voltage cable|-200,-100,1045 → -950,-60,980|inverter −10 → e-motor 24|inverter to motor terminals|air|
 |rails 152#2 high-voltage cable|-200,0,1045 → -950,0,980|inverter −10 → e-motor 15|inverter to motor terminals|air|
 |rails 152#3 high-voltage cable|-200,100,1045 → -950,60,980|inverter −10 → e-motor 24|inverter to motor terminals|air|
-
 
 ## Suspension from empty to loaded
 
@@ -1323,7 +1331,6 @@ B uses the **rear** kind and the fraction of rated payload (rated mass less kerb
 
 - **Air.** B `chassis/axle.py` 67–78 puts the front seat top at axle −67.5. The bag foot is at −10, leaving **57.5** clear on T (`springs.py` 240). Behind, the four feet meet their seats. In `chassis/_steel.py` 166–181 the rigid piston reaches 0.80 of rest height, the bag comes down to 0.30. Front / rear four / rear two stand 270 / 262 / 282 high. Even at full droop their vertical overlaps are 35 / 31 / 31. At full bump the piston passes the nominal bag top by **26 / 27.6 / 23.6**. The rubber should roll and change shape. On independent suspension the foot follows the lower arm while the upper plate stays level. The drawn inboard wishbone eye is 15 outboard of the nominal pivot along its axis (`springs.py` 509–536).
 - **Dampers.** Eyes stay at the designated low and high pivots on the beam example. The two axes separate because the rotation about x ignores the 100 fore/aft offset. T rear rest length √(100² + 10² + 470²) = 480.6. Lower reach 0.60 and upper reach 0.58 give at most 567.2 together. Droop needs 578.8, leaving at least **11.6** daylight even if aligned. Nominal radial room at the lip is just 0.12 × 34 = 4.1. B `_steel.py` 207–215. Hydraulic struts have more overlap (rod begins at 0.20, barrel ends at 0.60 plus 28). Their hoses and levelling lever do not solve the stroke with them (`springs.py` 471–504).
-
 
 ## Rods and spring units at rest
 
@@ -1510,7 +1517,6 @@ B-T is the 3500 tractor. B-S is site steel. B-E here is B's electric **6×2**, d
 
 B `axle.py` 139–149 puts the cross tube 45 below the arm ends and stops 30 inside each ball centre. Its two sockets rise from axle −156 to −86, reaching the arms. The drag link has no corresponding pair of articulated sockets. Its Ø48 cap is 31 from the drop arm. Independent ties stop 20 inside both nominal centres and use a boot and outer end (`springs.py` 545–552). The V's two inner eyes are at x +30, y ±35 relative to the axle centre. Their distance to the central boss axis is 46.1 against a 62 outer radius. The missing frame-side support matters even where the axle end overlaps the boss. The Panhard needs an axle ear too, e.g. B-E 56 to beam skin versus a 36 eye radius. These are geometry checks, not proof of load-bearing joints.
 
-
 ## Shaft ends and plunge
 
 **Opened and worked out** from the placed layouts and the axial profiles. Coordinates here are **frame relative**, z = 0 at rail top, x = 0 at first axle, y = 0 unless shown. The two distances are from joint centre to the mating face at its axis, before inclination of the two faces. At a carrier they are to the other shaft end. A zero there says nothing about alignment or fork phasing. Length is centre to centre. All values rounded to mm.
@@ -1598,7 +1604,6 @@ All have steer at 0. The two-front sets (8x2, 8x4, 10x4, 8x6, 8x8, 10x8) steer a
 
 With both sides of each axle moved together B's placed last end on S misses by **33** in that opposite-travel pose. On paired leaves +90/−110 it needs 767 and misses by 27. On rubber +80/−100 it needs 762 and misses by 22. Same calculation and rig as the suspension table. In B `chassis/_steel.py` 267–282 and A 270 onward the narrow 100 long section, forks and crosses belong to one rigid piece. **Available animated slide is zero.** There is no rated spline stroke, engagement, stop or permitted joint angle to compare with the demand. A visible neck length cannot establish a safe stroke. The faces also tilt with the tube. Even with coincident centres a 9° angle across an 80 radius gives about 12.5 of rim mismatch. The flange should remain square to its own stub, the crosses articulate, and a sliding member take the change in span.
 
-
 ## Drive, direction and belt contact
 
 **Opened** A [what turns](https://github.com/Fresing-nl/CAD-render-animation/blob/7e86ea74f/tasks/0896/DRIVE-API.md#what-turns-0847s-rig-0884j), `parts.py` 292–297, `drivelines/shafts.py` 44–53, `gears.py` 19–21, 52–59, 137–147, 231–290. The part helper applies requested turns × the stored multiplier about each declared axis. It does not derive engine rpm from road speed. A's shaft axes point generally toward +x, even for shafts drawn toward the rear. B has suspension motion for the last piece, no corresponding spin chain. M's rail engine, belt and axle shafts are static.
@@ -1632,7 +1637,6 @@ With both sides of each axle moved together B's placed last end on S misses by *
 |M T · 597 from axle|four fixed pulleys, all 0|44,76,48,28 in file order|M `chassis/rails.py` 119, 132–134, also cuts charge pipe (32 pairs)|
 
 Intersect the non-neighbouring segments of the closed `belt_path` centre line in y,z at Close-up (14° steps). Only 16 has a proper crossing, **(−171, 87)** from crank, by p5. None of the loops has a moving belt surface. The fan bearing is absent from the six-wheel path. It needs a drive and clutch or an independent motor. The four and V8 use 108/100, so the drive note's general 1.28 does not apply to them. E/X/H have no such belt, electric fan multiplier 1 per **fan motor** turn (`electric.py` 131–139).
-
 
 ## Earlier axle and frame connections
 
@@ -1753,7 +1757,7 @@ Intersect the non-neighbouring segments of the closed `belt_path` centre line in
 |A-E|238 damper|-3450,490,475|-3350,480,945|damper bracket 10|damper pin 12|axle → tower, eyes follow|
 |A-E|238 damper|-3450,-490,475|-3350,-480,945|damper bracket 10|damper pin 12|axle → tower, eyes follow|
 
-### The tyres reach the guards before half spring travel is used up on S
+### Tyre clearance under bump
 
 **Worked out** B `chassis/guards.py` 15–45, 59–65. The three-piece plastic guard stays on the body. The top path clamps at tyre radius +22, then the middle piece adds 12 and the moulding adds 10. That gives a nominal 44 above the tyre on the outside of its crown, about 40 inside the raised section and less at the shoulders. B Close-up, straight wheels, outermost left tyre at each listed station. Translate TYRE and TREAD up together against MUDGUARD, same triangle method as the fan. These are counts of touching or crossing triangle pairs. No extra roll or steering was needed.
 
@@ -1767,7 +1771,6 @@ Intersect the non-neighbouring segments of the closed `belt_path` centre line in
 |B electric tag 5020|0|0|66|348|512 at 80|
 
 Allow for the rolling and steered tyre envelope before placing the guard, its stays and the body floor. Simply moving a guard with the wheel would tear its frame stays loose.
-
 
 ## Twenty largest dimensional differences
 
@@ -1807,7 +1810,6 @@ Allow for the rolling and steered tyre envelope before placing the guard, its st
 For each engine take upright Close-up whole engine vertices, tilt 0, rail 417, lever off. Exclude names beginning FAN, CHARGE, AIR INTAKE, ENGINE FOOT, ENGINE MOUNT. Measure max minus min on each axis. T and 11 run from timing cover to water pipe, exhaust pipe to plug and drain plug to filler grip. V runs from exhaust bellows to water pipe, across to exhaust joint, drain plug to hose clamp. V's length 1392 vs 1405 (−0.9%) is below the cut. The narrower measurements in the engine record use other landmarks. The Range sheet's other 13 l package is 1397 × 920 × 1157. Against that one T differs by −42, +90, −9. Check supplier equipment and include clearance for the removable pipes before changing a block.
 
 **Search only**, as identified in the engine record, excluded from the sheet ranking. Allison 3000 about 720–740 vs A automatic 760. The 1242 × 842 × 1119 nine-litre is a five. A's 1215 × 991 × 1013 is a six. No comparable outline there for the four, older six, gas engine, fuel cell, electric drives, manual, transfer or PTO. No sheet stroke for the cab ram, dampers or propeller shaft. [Cab reference](https://github.com/Fresing-nl/CAD-render-animation/blob/497ed1621/tasks/0883/REF-cabs.md) also flags the assumed cab travel and tilt angles.
-
 
 ## Cab supports and other frame connections
 
@@ -1877,20 +1879,19 @@ M `bodies/fifth_wheel.py` 50–52, 100–110 and B `truck_rig.py` 49–59. The f
 
 **Worked out.** On A 5, 9, 11 and 16, compare `exhaust_run.py` 19–21 with `chassis/on_frame.py` 213. The incoming pipe finishes only √(5²+2²) = 5.4 from the **second bend** of the silencer stub. It misses the free cap by √(95²+185²+22²) = **209**. V ends **85.5** from the upright stub's open cap (`behind_cab.py` 44). The tube ends in the side of another tube. X's front phases finish **1.1, 1.4 and 1.8** from REDUCTION GEAR while their inverter is 299–314 away. Both water legs on each X motor end at the exact same point, zero separation between supply and return (`electric.py` 247–254). B `driven.py` 138–141 similarly sends both motors' leads to the same three points. Terminals ride the beam, cables ride the frame. The same issue affects the three front assist hoses per side (193–197) whenever the hub steers or rises.
 
-**Separate A treatment unit** `drivelines/cooling.py` 104–128. Worked out at Close-up in module coordinates. The two drums almost meet, with a 15 vertical gap between nominal diameters (305 centre spacing less 150 and 140 radii). Inlet, crossover, outlet and controls below. A negative distance here indicates the cap centre lies inside a drum or box.
+**Separate A treatment unit** `drivelines/cooling.py` 104–128. Worked out at Close-up in module coordinates. The nominal drum skins are 15 apart vertically (305 centre spacing less 150 and 140 radii). Their raised 8 mm bands at the same stations use 16 of that space, a nominal 1 mm overlap. Inlet, crossover, outlet and controls below. A negative distance here indicates the cap centre lies inside a drum or box.
 
 |Line|From|To|First / last target and distance|Real path and finding|
 |---|---|---|---|---|
 |114|400,−160,250|330,80,150|feed ∅ / upper drum −20|engine → first can, inlet open off truck|
 |115|−330,100,150|−330,110,−155|upper drum −20 / lower drum −20|treated gas via doser → next can, seated|
 |116|330,90,−160|420,120,−400|lower drum −20 / atmosphere|outlet, open as expected|
-|123 left in file|170,95,345|51,−275,235|probe 3.8 / control case 10, plug 66.8|probe → controller, misses plug|
+|123 first|170,95,345|51,−275,235|probe 3.8 / control case 10, plug 66.8|probe → controller, misses plug|
 |123 second|−100,95,345|−30,−275,235|probe 3.8 / control case 10, plug 67.4|probe → controller, misses plug|
 |124 loom|−450,−30,70|−120,−285,140|doser −5 / control case 25, plug 57.2|metering control → ECU, open|
 |124 urea|−470,−30,40|−360,−270,−200|doser −5 / pump ∅|dosing supply, open|
 
 The lower two probes at z −18 have no leads. Do not count this unit and the simple truck silencer as successive treatment stages. The installed model has the latter. The former shows the missing connections a truck installation would need.
-
 
 ## Steering across the axle sets
 
