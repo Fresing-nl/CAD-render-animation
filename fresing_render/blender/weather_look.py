@@ -322,6 +322,8 @@ def porous(mat) -> float:
     """How much darker this material gets when wet (the group's Porous input)."""
     if mat.get(TERRAIN_MAT):
         return 0.55
+    if "fr_porous" in mat:                           # task 1018b: a building's look says it itself
+        return float(mat["fr_porous"])
     env = mat.get("fr_env")
     if isinstance(env, str):
         from . import outdoor_looks                  # task 0638: the ground, the quay
