@@ -164,3 +164,15 @@ settings are unavailable. Medium suited the brief. No subagents.
 - Other files needed were quick_look.py, which shared the caption and label calculations,
   and the queue and Time test guides (120-queue.md and 150-queue-time-test.md) for what the
   user sees. The compatibility inventory records the derived drive check. No version change.
+
+**30 Dec.** The 12 new regression cases failed before their fixes. The wider queue, film,
+Quick look, label and video checks passed locally (114 in the largest group). Run 52665946870
+also exercised the original 1000h panel and failed in renderserver. Merged the corrected
+1000h at 3e7db330e. The other failure was in the simulated PNG renderer for pacing. Repeated
+all four failures locally. The fixture has no add-on settings and now supplies the answer
+that there are no labels. The nine pacing checks and both label cases then passed.
+
+Linux, bpy 5.2.3 CPU. After the merge, 33 queue, ground, compatibility and panel checks passed.
+Precheck and all 24 guide checks passed, including Chromium with the HTML loaded in memory.
+No missing tooltips. No local Windows or GPU check. One replacement full run authorized after
+the failed checkpoint.
