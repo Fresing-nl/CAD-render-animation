@@ -52,7 +52,7 @@ def _make(v):
     W3 = _winches(p)
     kw = W3[1][1]
     for y, size in W3:
-        parts += D.hoist_winch(xw, y, size, 1)
+        parts += D.hoist_winch(xw, y, size, 1) + ([] if PL.plain() else G.laps(xw, y, size))
     if v.wires == "yes":
         parts += [D.tube("HOIST ROPE", "steel", [h + [dx * k, y * k, 0], head + [dx * k, y * k, 0]], .022, 5) for y in (-.20, .20) for dx in (-.33, .33)]
     top = head + [-.40 * k, .0, .20 * k]
@@ -96,17 +96,25 @@ def anchor(k) -> list:
     return out + [PL.slab("SIDE ANCHOR", "workpipe", 1.72 * k, 2.2 * k, -.36 * k, .36 * k, -.12 * k, .12 * k, .02)]
 
 
+def _spare(p):
+    """(x, y) of the spare side anchors that lie on her arms; None: no room to walk past them."""
+    return (G.frame_line(p)[5] - (3.7 if p.length >= G.TUBE else 3.4) * p.k, p.gap + max(1.0 * p.k, .32 * p.arm)) if p.arm > 2.5 * p.k + .5 else None
+
+
 def _fixed(v, q, W3) -> list:
     """The flexible pipe from the ladder into her, oil lines to the winches, a box with levers, lamps on the frame's feet."""
     p, k, xw, out = q["p"], q["p"].k, q["xw"], []
     hx, _y, hz = q["hinge"]
     rp = p.pipe + .02
-    low = -(.62 * k + rp + .06) if p.length >= G.TUBE else -(.52 * k + .05 + rp + .05)
-    a = q["at"]((-.05, 0, low))
-    z = min(max(a[2] - .15 * k, -(p.tall + .9 * v.draught) + rp), -.35 * k)
-    out.append(D.tube("SUCTION HOSE", "rubber", [a, a + [-.16 * k, 0, 0], (-p.slot - .3, 0, z)], rp * 1.16, 26, spline=4))
+    x, low = G.pipe_start(p)
+    a, b = q["at"]((x, 0, low)), q["at"]((x - .55 * k, 0, low + .12 * k))
+    z = max(-(p.tall + .85 * v.draught) + rp, min(a[2] - .15 * k, -.35 * k))
+    out.append(D.tube("SUCTION HOSE", "rubber", [a, b, (-p.slot - .3, 0, z)], rp * 1.16, 26, spline=4))
     y1 = W3[2][0] + 1.45 * W3[2][1]
     x0 = xw - .5 * ROOM * k + .15
+    if _spare(p):
+        x_, y_ = _spare(p)
+        out += [m.moved(t=(x_, s * y_, .13 * k)) for s in (-1, 1) for m in anchor(.85 * k)] + [PL.slab("ANCHOR BLOCK", "timber", x_ + e * k - .1, x_ + e * k + .1, s * y_ - .5 * k, s * y_ + .5 * k, 0, .06, 0) for s in (-1, 1) for e in (.4, 1.4)]
     if not PL.plain():
         out += [D.tube("OIL PIPE", "steel", [(x0 + .09 * i, -y1, .10), (x0 + .09 * i, y1, .10)], .028, 6) for i in range(3)]
         out += [PL.slab("PIPE CLIP", "steel", x0 - .05, x0 + .25, y - .03, y + .03, 0, .14, 0) for y in np.arange(-y1 + .3, y1, 1.1)]
@@ -121,17 +129,17 @@ def _rooms(v):
     out = [(-p.slot - .35 - ROOM * k, -p.slot + .02, -y1, y1, 0, 2.5 * k)]
     big = p.length >= G.TUBE
     y0, yh, lean, H, r, x0, back = G.frame_line(p)
-    for g in (-1, 1):                                                  # legs, stays, their feet, a ladder up the leg
-        for x in (x0, back):
-            out += G.strut((x, g * y0, .1), (lean, g * yh, H), r + .12, 7)
-            out.append((x - .46 * k, x + .46 * k, g * y0 - .42 * k, g * y0 + .42 * k, 0, .45 * k))
-        out += G.strut((x0 + r + .34, g * y0, .1), (lean + r + .30, g * yh, H), .25, 7)
-        if big:
-            out += [(a - .3, b + .3, *sorted((g * y - .3, g * y + .3)), z - .3, z + .3) for t in (.34, .5, .66) for a, b, y, z in ((min(back, x0) + (lean - min(back, x0)) * t, x0 + (lean - x0) * t, y0 + (yh - y0) * t, H * t),)]
-    for t in ((.46, .80) if big else (.62,)):
-        x, y, z = x0 + (lean - x0) * t, y0 + (yh - y0) * t, .1 + (H - .1) * t
-        out.append((x - r, x + r, -y, y, z - r, z + r))
-    out.append((lean - .5 * k, lean + .65 * k, -yh - .2 * k, yh + .2 * k, H - 1.1 * k, H + r * 1.3))
+    for g in (-1, 1):                                                  # legs with their ladders, feet, where the stays are fast
+        d = math.atan2(H, lean - x0)
+        o = (r + .20) * np.array([-math.sin(d), math.cos(d)])
+        out += G.strut((x0, g * y0, .42 * k), (lean, g * yh, H), r + .04, 8) + G.strut((x0 + 1.0 * k + o[0], g * y0, .42 * k + 1.0 * k + o[1]), (lean + o[0], g * yh, H + o[1]), .24, 8)
+        out += [(x0 - .8 * k, x0 + .8 * k, *sorted((g * (y0 - 1.7 * r), g * (y0 + 1.7 * r))), 0, .8 * k), (back - .45 * k, back + .45 * k, *sorted((g * y0, g * (y0 + .56 * k))), 0, .6 * k)]
+    x, y, z = x0 + (lean - x0) * .42, y0 + (yh - y0) * .42, .42 * k + (H - .42 * k) * .42
+    out.append((x - r, x + r, -y, y, z - r, z + r))
+    out.append((lean - .6 * k, lean + .65 * k, -yh - 1.0 * k, yh + 1.0 * k, H - 1.15 * k, H + .75 * k))
+    if _spare(p):
+        x, y = _spare(p)
+        out += [(x - .3 * k, x + 2.1 * k, *sorted((g * (y - .95 * k), g * (y + .95 * k))), 0, .5 * k) for g in (-1, 1)]
     m = 2 if not q["dig"] else 7
     g, R = p.gap, p.cutter
     L0, L1 = -.6 * k, p.ladder + .85 * R

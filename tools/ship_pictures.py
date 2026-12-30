@@ -120,7 +120,7 @@ def cutter_shots(s, lay):
     hx, hz = (h.at[0] + h.v.long / 2, h.at[2] + h.module.size(h.v)[2]) if h else (0, 8 * k)
     y0 = p.head + z
     return {
-        "bow": ((b + tip + .42 * T, .60 * T, 2.2 + 2.6 * k), (m + .06 * T, 0, .30 * y0), 50, "day"), "side": ((m, -1.55 * T, 3 + 3 * k), (m, 0, .42 * y0), 52, "day"), "stern": ((a - .48 * T, .46 * T, 3 + 3.5 * k), (m - .10 * T, 0, .36 * y0), 48, "day"),
+        "bow": ((b + tip + .40 * T, .66 * T, 2.2 + 2.6 * k), (m + .13 * T, 0, .52 * y0), 44, "day"), "side": ((m, -1.55 * T, 3 + 3 * k), (m, 0, .42 * y0), 52, "day"), "stern": ((a - .48 * T, .46 * T, 3 + 3.5 * k), (m - .10 * T, 0, .36 * y0), 48, "day"),
         "above": ((b + .20 * T, -.62 * T, .52 * T), (m, 0, 0), 46, "day"), "top": ((m - .01, 0, 1.9 * T), (m, 0, 0), 60, "day"), "aft_above": ((a - .30 * T, .42 * T, .36 * T), (m - .06 * T, 0, 0), 44, "day"),
         "head": ((b + tip + 5.5 * k, 7.5 * k, z + 3.0 * k), (b + tip - 2.4 * k, 0, .6), 42, "day"), "frame": ((b + 12 * k, -(w + 9 * k), z + 4 * k), (b - 2 * k, 0, z + .42 * p.head), 32, "day"),
         "winches": ((p.back + 7 * k, w + 5 * k, z + 6.5 * k), (p.back - 3 * k, 0, z + .8 * k), 34, "day"), "house": ((hx + 13 * k, w + 11 * k, hz + 1.2 * k), (hx - 3 * k, 0, hz - 3.4 * k), 42, "day"),

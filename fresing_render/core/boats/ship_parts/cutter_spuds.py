@@ -32,6 +32,7 @@ def _guide(x, y, p, node, wall) -> list:
     """What holds a spud: a strong collar low, two rams that carry a second collar, which grips it and lifts it a stroke at a time. ``wall`` = x of the plate it hangs on (None: a carriage)."""
     r, k = p.spud, p.k
     q, h = r + .10 * k + .03, 2.35 * k
+    base = 0.0 if wall is not None else .54 * k                         # (on a carriage the rams stand on its frame)
     out = []
     n = 12 if K.light() else 32
     for z, t in ((-.05 * k, .60 * k), (h, .46 * k)):                   # collars: a ring in a frame of plates
@@ -42,11 +43,11 @@ def _guide(x, y, p, node, wall) -> list:
             out += [PL.slab("SPUD PAD", "rubber", x + s * (r + .035) - .02, x + s * (r + .035) + .02, y - .12 * k, y + .12 * k, z + t, z + t + .05, 0, node) for s in (-1, 1)]
     for s in (-1, 1):                                                  # the rams beside it
         yy = y + s * (q + .34 * k)
-        out += [D.cyl("SPUD RAM", C, (x, yy, .10 * k), (x, yy, 1.62 * k), .145 * k, 22, node), D.cyl("SPUD ROD", "chrome", (x, yy, 1.6 * k), (x, yy, h + .10 * k), .085 * k, 16, node)]
+        out += [D.cyl("SPUD RAM", C, (x, yy, base + .10 * k), (x, yy, 1.62 * k), .145 * k, 22, node), D.cyl("SPUD ROD", "chrome", (x, yy, 1.6 * k), (x, yy, h + .10 * k), .085 * k, 16, node)]
         if not K.light():
             out += [D.cyl("SPUD RAM", C, (x, yy, 1.52 * k), (x, yy, 1.66 * k), .175 * k, 22, node), PL.slab("SPUD ARM", C, x - .14 * k, x + .14 * k, *sorted((y + s * q, yy + s * .22 * k)), h + .06 * k, h + .32 * k, .02, node), D.cyl("SPUD PIN", "steel", (x - .20 * k, yy, h + .19 * k), (x + .20 * k, yy, h + .19 * k), .06 * k, 12, node)]
-            out += [PL.slab("SPUD RAM FOOT", C, x - .22 * k, x + .22 * k, yy - .22 * k, yy + .22 * k, -.02, .16 * k, .02, node)]
-            out += [] if PL.plain() else [D.tube("OIL HOSE", "rubber", [(x + .15 * k, yy, .30 * k), (x + .42 * k, yy, .34 * k), (x + .50 * k, yy - s * .1 * k, .06)], .022, 5, node, spline=4), D.tube("OIL PIPE", "steel", [(x + .15 * k, yy, .30 * k), (x + .19 * k, yy, .36 * k), (x + .19 * k, yy, 1.45 * k), (x + .13 * k, yy, 1.5 * k)], .018, 5, node)]
+            out += [PL.slab("SPUD RAM FOOT", C, x - .22 * k, x + .22 * k, yy - .22 * k, yy + .22 * k, base, base + .16 * k, .02, node)]
+            out += [] if PL.plain() else [D.tube("OIL HOSE", "rubber", [(x + .15 * k, yy, base + .30 * k), (x + .42 * k, yy, base + .34 * k), (x + .50 * k, yy - s * .1 * k, base + .06)], .022, 5, node, spline=4), D.tube("OIL PIPE", "steel", [(x + .15 * k, yy, base + .30 * k), (x + .19 * k, yy, base + .36 * k), (x + .19 * k, yy, 1.45 * k), (x + .13 * k, yy, 1.5 * k)], .018, 5, node)]
     if wall is None:
         return out
     # hung on a stern: plates down the wall, beams over the deck that keep it upright
@@ -95,10 +96,10 @@ def _pipe(v, p, r1) -> list:
     r, k = p.pipe, p.k
     q = -.95 * k - 1.1 * r
     line = D.bend([(r1, y, z), (q + 1.5 * k, y, z), (q, y, z - 1.1 * k), (q, y, oz + .55 * k), (q - .25 * k, y, oz), (ox + .45 * k, y, oz)], .85 * k + r, 5)
-    out = [D.tube("DISCHARGE PIPE", "casing", line, r, 30)]
+    out = [D.tube("DISCHARGE PIPE", "funnel", line, r, 30)]
     if K.light():
         return out
-    out += [D.ring("PIPE FLANGE", "casing", x, y, z, r * 1.28, .05, "body", 28) for x in np.arange(r1 - .06, q + 1.6 * k, -(4.2 if not PL.plain() else 8.4))]
+    out += [D.ring("PIPE FLANGE", "funnel", x, y, z, r * 1.28, .05, "body", 28) for x in np.arange(r1 - .06, q + 1.6 * k, -(4.2 if not PL.plain() else 8.4))]
     # the ball joint at its end
     out += [D.ring("PIPE FLANGE", C, ox + .55 * k, y, oz, r * 1.35, .05, "body", 28), D.F.outward(D.F.revolve("PIPE JOINT", C, [(0, -.42 * k), (r * 1.12, -.40 * k), (r * 1.55, -.10 * k), (r * 1.55, .12 * k), (r * 1.15, .42 * k), (0, .42 * k)], D.few(30), "x", 40)).moved(t=(ox + .10 * k, y, oz))]
     out += [D.tube("PIPE CHAIN", "steel", [(q - .3 * k, y + s * r * 1.5, oz + .4 * k), (-.05, y + s * (r + .5 * k), .05)], .022, 5) for s in (-1, 1)]
@@ -158,7 +159,7 @@ def _rooms(v):
             out.append((x - r - .3 * k, wall + 1.15 * k, yy - w - .1, yy + w + .1, -1.05 * k - .3, top))
     r1 = _front(v)
     q = p.pipe * 1.62 + .22
-    out.append((p.outlet[0] - .5 * k, .1, y - q, y + q, p.outlet[2] - q, z + q))
+    out.append((p.outlet[0] - .34 * k, .1, y - q, y + q, p.outlet[2] - q, z + q))
     out.append((.1, r1, y - q, y + q, 0, z + q))
     out.append((0, r1 + _gap(v), y - q, y + q, max(2.21, z - p.pipe * 1.4), z + q))
     if p.step:                                                         # (what it does not reach to starboard stays free deck, too small for anything)

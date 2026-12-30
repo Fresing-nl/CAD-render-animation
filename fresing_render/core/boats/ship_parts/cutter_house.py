@@ -19,7 +19,7 @@ WALK = 1.62                                                             # the wa
 def plan(v) -> dict:
     n = int(v.floors)
     aft = WALK if n > 1 else .0
-    l, w = v.long / 2, v.wide / 2
+    l, w = (v.long + aft) / 2, v.wide / 2                               # (its length is that of its walls)
     base = (n - 1) * FLOOR if n > 1 else .82
     return {"n": n, "x0": -l + aft, "x1": l, "w": w, "t": base, "z1": base + ROOM, "l": l, "mast": 2.9 if v.length < 30 else 3.6}
 
@@ -74,7 +74,7 @@ def _cabin(v, q, parts, many, lamps, moves):
     moves.update(C.moves)
     # the roof: a plate that shades the panes, its edge in a colour one knows her by
     R = _box(x0 - .55, x1 + lean + .55, w + .65)
-    parts += [S.extruded("HOUSE ROOF", "upper", R, z1 - .01, z1 + .20), S.extruded("ROOF EDGE", "band", S.offset(R, .035), z1 + .03, z1 + .17)]
+    parts += [S.extruded("HOUSE ROOF", "upper", R, z1 - .01, z1 + .20), S.extruded("ROOF EDGE", "orange", S.offset(R, .035), z1 + .03, z1 + .17)]
     parts.append(S.extruded("HOUSE ROOF", "deck", S.offset(R, -.10), z1 + .19, z1 + .22))
     if K.light():
         return
@@ -161,7 +161,7 @@ def _tower(v, q, parts, many, lamps):
 
 def _plinth(v, q, parts, many):
     x0, x1, w, t = (q[a] for a in ("x0", "x1", "w", "t"))
-    parts += [PL.slab("PLINTH", "casing", x0 + .04, x1 - .04, -w + .04, w - .04, 0, t - .06, .03), PL.slab("PLINTH EDGE", "band", x0 - .04, x1 + .04, -w - .04, w + .04, t - .07, t + .01, .01)]
+    parts += [PL.slab("PLINTH", "upper", x0 + .04, x1 - .04, -w + .04, w - .04, 0, t - .06, .03), PL.slab("PLINTH EDGE", "band", x0 - .04, x1 + .04, -w - .04, w + .04, t - .07, t + .01, .01)]
     if K.light():
         return
     # a landing on the port side with steps down, the door behind it
@@ -169,7 +169,7 @@ def _plinth(v, q, parts, many):
     parts += [PL.slab("LANDING", "gear", x0 + .10, x0 + 1.10, y, y + .72, t - .06, t, .01)] + [PL.slab("LANDING BRACKET", "workgear", x0 + g - .025, x0 + g + .025, y, y + .60, t - .30, t - .05, 0) for g in (.2, 1.0)]
     parts += K.stair((x0 + 1.95, y + .36, 0), (x0 + 1.10, y + .36, t), .62)
     many += K.guard([(x0 + .12, y + .05, t), (x0 + .12, y + .69, t), (x0 + 1.06, y + .69, t)], .95)
-    parts += F.louvre((x1 - .03, 0, .16), 1.1, .46, 0, 5, "casing") + F.louvre((x0 + .7, -w + .03, .16), .8, .46, -90, 5, "casing")
+    parts += F.louvre((x1 - .03, 0, .16), 1.1, .46, 0, 5, "upper") + F.louvre((x0 + .7, -w + .03, .16), .8, .46, -90, 5, "upper")
     parts += S.cabinet((x0 + 1.75, -w + .04, .10), (.5, .18, .60), -90, "red")
 
 
@@ -228,7 +228,7 @@ def _floors(f):
     return 1 if f["length"] < 30 else 2 if f["length"] < 45 else 3
 
 
-MODULE = House("cutter_house", "Control house behind the winches", _make, normal=2.0, fine=1.0, places=("fore", "aft", "middle"), ships=(14, 90), share=.5, weight=0, asks=("beam", "length", "name"), rooms=_rooms, size=lambda v: (v.long, v.wide, total(v)),
-               roof=lambda v: (plan(v)["x0"] + 1.6, plan(v)["x1"] - .3, plan(v)["w"] - .3, total(v) - .10), eye=lambda v: (plan(v)["x1"], plan(v)["t"] + 1.6), high=lambda v: .45 * total(v), mass=lambda v: .11 * v.long * v.wide * total(v) + 1.5,
+MODULE = House("cutter_house", "Control house behind the winches", _make, normal=2.0, fine=1.0, places=("fore", "aft", "middle"), ships=(14, 90), share=.5, weight=0, asks=("beam", "length", "name"), rooms=_rooms, size=lambda v: (2 * plan(v)["l"], v.wide, total(v)),
+               roof=lambda v: (plan(v)["x0"] + 1.6, plan(v)["x1"] - .3, plan(v)["w"] - .3, total(v) - .10), eye=lambda v: (plan(v)["x1"], plan(v)["t"] + 1.6), high=lambda v: .45 * total(v), mass=lambda v: .13 * v.long * v.wide * total(v) + 1.5,
                fields=(Number("floors", "Floors with the control room", 1, 4, 1, "", True, G), Number("wide", "Breadth", 2.0, 9, .1, "m", True, G), Number("long", "Length", 2.0, 11, .1, "m", True, G), Field("signs", "Day signs on its mast", (Option("yes", "Ball, diamond, ball: she works"), Option("no", "None")), True, G)),
-               auto={"floors": _floors, "wide": lambda f: round(min(float(np.interp(f["length"], (16, 30, 45, 60), (2.1, 2.7, 4.4, 5.2))), f["beam"] - 2.4), 1), "long": lambda f: round(float(np.interp(f["length"], (16, 29.9, 30, 45, 60), (2.1, 2.7, 4.5, 5.9, 6.7))), 1)})
+               auto={"floors": _floors, "wide": lambda f: round(min(float(np.interp(f["length"], (16, 30, 45, 60), (2.1, 2.7, 4.4, 5.2))), f["beam"] - 2.4), 1), "long": lambda f: round(float(np.interp(f["length"], (16, 29.9, 30, 45, 60), (2.1, 2.7, 2.9, 4.5, 5.4))), 1)})

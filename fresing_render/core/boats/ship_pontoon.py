@@ -92,7 +92,7 @@ class Plan:
     @property
     def pipe_at(self) -> tuple:
         """(y, z over the deck) of the pipe where it leaves her."""
-        return (0.0 if not self.stroke else -(self.car + .55 + self.pipe) if self.step else -(self.beam / 2 - .75 - self.pipe)), 2.32 + .5 * self.k
+        return (0.0 if not self.stroke else -(self.car + .66 * self.k + .32 + self.pipe) if self.step else -(self.beam / 2 - .75 - self.pipe)), 2.32 + .5 * self.k
 
     @property
     def outlet(self) -> tuple:
@@ -110,7 +110,7 @@ class Plan:
 
     @property
     def spud_long(self) -> float:
-        return self.dig + 4.5 * self.k
+        return self.dig + self.tall + 4.7 * self.k
 
     @property
     def arm(self) -> float:
@@ -229,8 +229,8 @@ class Barge(Form):
         return painted(self, M, angle)
 
     def body(self) -> float:
-        """Tonnes of her steel: .18 t for every cubic metre of her box (from the weights the makers give, less her gear)."""
-        return .18 * abs(self.solid((8, 20)).volume())
+        """Tonnes of her steel: .17 t for every cubic metre of a small one, .27 t of a large one (from the weights the makers give, less her gear)."""
+        return float(np.interp(self.length, (25, 50), (.17, .27))) * abs(self.solid((8, 20)).volume())
 
 
 __all__ = ["Barge", "Plan", "arrays", "plan_of", "planned", "real"]

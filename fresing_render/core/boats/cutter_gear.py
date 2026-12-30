@@ -81,16 +81,24 @@ def _upright(cs, y0, y1, name, mat, node):
     return part(name, mat, V, T, 30, node)
 
 
+def pipe_start(p) -> tuple:
+    """(x, z) from the hinge where the suction pipe under the ladder begins: so far ahead that it stays clear of the opening's end when the ladder hangs steepest."""
+    k, r = p.k, p.pipe + .02
+    low = -(.62 * k + r + .06) if p.length >= TUBE else -(.52 * k + r + .10)
+    a = math.radians(p.slope(p.dig))
+    return max(.05, ((r * 1.35 - low) * math.sin(a) - .46 * k) / math.cos(a)), low
+
+
 def ladder(p, node, spin, pumped) -> tuple:
     """(parts, where the hoist's ropes hold it from the hinge, the wheels of its side wires [(x, y, z)]) – ``p`` = the ``Plan``; ``pumped``: a pump stands in it."""
     L, R, k, rp = p.ladder, p.cutter, p.k, p.pipe + .02
-    big = p.length >= TUBE
+    big, start = p.length >= TUBE, pipe_start(p)[0]
     g = p.gap - .10 * k - .06                                           # it has so much room to each side
     out = [across("LADDER HINGE", "steel", 0, -p.gap - .12, p.gap + .12, 0, .13 * k, node)]
     head = L - .72 * R                                                   # where the shaft comes out of it
     out += [q.moved(t=(L, 0, 0), node=spin) for q in cutter(R, spin)]
     out.append(D.cyl("CUTTER SHAFT", "steel", (head - .5, 0, 0), (L + .1 * R, 0, 0), .20 * R, 18, spin))
-    hold = .60 * L
+    hold = float(np.clip((frame_line(p)[2] + .9 * k - p.hinge[0]) / L, .45, .80)) * L       # under the frame's head, a little ahead
     if K.light():
         h = .62 * k if big else .46 * k
         out += [PL.slab("LADDER", W, 0, head, -.6 * h, .6 * h, -h, h, 0, node), D.cyl("SUCTION PIPE", W, (0, 0, -h - rp), (head - .4, 0, -h - rp), rp, 6, node)]
@@ -98,16 +106,18 @@ def ladder(p, node, spin, pumped) -> tuple:
     if big:
         wide, h0, zb = min(.70 * k, g - .12), 1.42 * k, -.62 * k
         n = max(5, round(L / 2.6))
-        web = _web(-.5 * k, head - .9 * R, h0, 1.0 * k, zb, n)
+        a = head - 1.9 * R
+        web = _web(.10 * k, a + .30 * k, h0, 1.0 * k, zb, n)
         for s in (-1, 1):
             out.append(_upright(web, s * wide - .035, s * wide + .035, "LADDER PLATE", W, node))
-        xs = np.linspace(-.5 * k, head - .9 * R, 2)
+        xs = np.linspace(.10 * k, a + .30 * k, 2)
+        out += [across("LADDER BOSS", W, 0, s * wide - .035, s * wide + .035, 0, .45 * k, node, 30) for s in (-1, 1)] + [across("LADDER BOSS", C, 0, s * wide - .14, s * wide + .14, 0, .25 * k, node, 24) for s in (-1, 1)]
+        out += [PL.slab("LADDER BOSS", W, 0, .3 * k, s * wide - .035, s * wide + .035, -.44 * k, .44 * k, 0, node) for s in (-1, 1)]
         for z in (zb + .03, zb + h0 - .03):                              # flanges on the plates' edges, four of them, stand out a little
             out += [PL.slab("LADDER FLANGE", W, xs[0], xs[0] + .82 * (xs[1] - xs[0]), s * wide - .14, s * wide + .14, z - .03, z + .03, .005, node) for s in (-1, 1)]
-        for x in np.linspace(-.1 * k + .9, .80 * (head - .9 * R), n + 1):     # frames between them
+        for x in np.linspace(-.1 * k + .9, .80 * a, n + 1):     # frames between them
             out += [PL.slab("LADDER FRAME", W, x - .09, x + .09, -wide, wide, zb + .02, zb + .22, .01, node), PL.slab("LADDER FRAME", W, x - .09, x + .09, -wide, wide, zb + h0 - .22, zb + h0 - .02, .01, node)]
         # its head: a casting that narrows to the shaft's bearing
-        a = head - 1.9 * R
         out.append(D.beam("LADDER HEAD", W, (a, 0, zb + .5 * h0), (head, 0, 0), 2 * wide - .02, h0 * .96, (0, 1, 0), node, 1.05 * R, .92 * R))
         out += [D.ring("LADDER BEARING", C, head - .04, 0, 0, .50 * R, .10, node, 30)]
         # what turns the cutter: motors high on it, a gear case, the long shaft
@@ -116,7 +126,7 @@ def ladder(p, node, spin, pumped) -> tuple:
         out += [D.cyl("CUTTER MOTOR", "gear", (xm - .9 * k, y, .10 * k), (xm - 2.1 * k, y, .10 * k), .24 * k, 20, node) for y in (-.27 * k, .27 * k)]
         out += [D.ring("SHAFT BEARING", C, x, 0, .10 * k, .27 * k, .12, node, 20) for x in np.arange(xm + 2.4, a - .4, 3.6)]
         low, top = zb - rp - .06, zb + h0
-        out += [PL.slab("PIPE HANGER", W, x - .06, x + .06, -.42 * k, .42 * k, low - .02, zb + .04, .01, node) for x in np.arange(1.6, a, 2.9 if not PL.plain() else 5.8)]
+        out += [PL.slab("PIPE HANGER", W, x - .06, x + .06, -.42 * k, .42 * k, low - .02, zb + .04, .01, node) for x in np.arange(start + .6, a, 2.9 if not PL.plain() else 5.8)]
         x_p = .20 * L
         if pumped:                                                      # the pump low in it: its house stands out below, its motor behind it
             out += [across("LADDER PUMP", W, x_p, -.34 * k, .34 * k, low + .10, 1.02 * k, node, 36), across("LADDER PUMP LID", C, x_p, .32 * k, .46 * k, low + .10, .66 * k, node, 30), D.cyl("PUMP MOTOR", "gear", (x_p - 1.2 * k, 0, .12 * k), (x_p - 3.0 * k, 0, .12 * k), .44 * k, 26, node)]
@@ -141,12 +151,12 @@ def ladder(p, node, spin, pumped) -> tuple:
         # its hinge: two arms from the tube to the shaft
         out += [PL.slab("LADDER ARM", W, -.24 * k, 1.5 * k, s * wide * .98 - .05, s * wide * .98 + .05, -.26 * k, .26 * k, .03, node) for s in (-1, 1)] + [across("LADDER BOSS", C, 0, s * wide - .12, s * wide + .12, 0, .25 * k, node, 24) for s in (-1, 1)]
         low, top = -wide - rp - .05, wide
-        out += [PL.slab("PIPE HANGER", W, x - .05, x + .05, -.36 * k, .36 * k, low - .02, -wide * .8, .01, node) for x in np.arange(1.4, a, 2.6 if not PL.plain() else 5.2)]
+        out += [PL.slab("PIPE HANGER", W, x - .05, x + .05, -.36 * k, .36 * k, low - .02, -wide * .8, .01, node) for x in np.arange(start + .5, a, 2.6 if not PL.plain() else 5.2)]
     # ---- the suction pipe below: from the mouth behind the cutter's ring to a hose at the hinge
     mouth = E([head - .10 * R, 0, -.58 * R])
-    line = D.bend([(-.05, 0, low), (a - .3, 0, low), (a + .75 * R, 0, max(low, mouth[2] - .02)), tuple(mouth)], 1.2 * k, 4)
+    line = D.bend([(start, 0, low), (a - .3, 0, low), (a + .75 * R, 0, max(low, mouth[2] - .02)), tuple(mouth)], 1.2 * k, 4)
     out.append(D.tube("SUCTION PIPE", W, line, rp, 28, node))
-    out += [D.ring("PIPE FLANGE", W, x, 0, low, rp * 1.32, .05, node, 24) for x in np.linspace(.15, a - .9, max(2, round(a / 5)) + 1)]
+    out += [D.ring("PIPE FLANGE", W, x, 0, low, rp * 1.32, .05, node, 24) for x in np.linspace(start + .06, a - .9, max(2, round(a / 5)) + 1)]
     # ---- on its back: a walk of grating, lines of oil and water, the block of its hoist
     out += [PL.slab("LADDER WALK", "gear", .9 * k, a - .1, -.30 * k, .30 * k, top + .10, top + .14, 0, node)] + [PL.slab("LADDER WALK FOOT", W, x - .03, x + .03, -.28 * k, .28 * k, top - .16, top + .10, 0, node) for x in np.arange(1.2 * k, a - .1, 2.0 if not PL.plain() else 4.0)]
     if not PL.plain():
@@ -159,6 +169,12 @@ def ladder(p, node, spin, pumped) -> tuple:
     wires = []
     xw = a - .35 * R
     for s in (-1, 1):
+        if big:                                                         # a large wheel upright on its side, a guard round half of it
+            y = s * (wide + .34 * k)
+            out += [across("SIDE WHEEL", C, xw, y - .06 * k, y + .06 * k, 0, .74 * k, node, 34), *[across("SIDE WHEEL", C, xw, y + e * .06 * k, y + e * .12 * k, 0, .84 * k, node, 34) for e in (-1, 1)], across("SIDE WHEEL PIN", "steel", xw, *sorted((s * wide, y + s * .26 * k)), 0, .16 * k, node, 18)]
+            out += [across("SIDE WHEEL HOLE", "dark", xw + .46 * k * math.cos(t), *sorted((y, y + s * .125 * k)), .46 * k * math.sin(t), .13 * k, node, 14) for t in np.arange(0 if PL.plain() else 6) * math.pi / 3]
+            wires.append((xw, y, 0.0))
+            continue
         y = s * (g - .20 * k)
         out += [PL.slab("SIDE WIRE BOX", C, xw - .46 * k, xw + .46 * k, *sorted((s * wide * .80, s * g)), z - .035, z + .035, .01, node) for z in (-.17 * k, .17 * k)]
         out += [PL.slab("SIDE WIRE BOX", C, xw - .46 * k, xw - .38 * k, *sorted((s * wide * .80, s * g)), -.17 * k, .17 * k, .01, node), D.cyl("SHEAVE", "gear", (xw + .04 * k, y, -.09 * k), (xw + .04 * k, y, .09 * k), .30 * k, 26, node), D.cyl("SHEAVE PIN", "steel", (xw + .04 * k, y, -.24 * k), (xw + .04 * k, y, .24 * k), .07 * k, 12, node)]
@@ -167,47 +183,48 @@ def ladder(p, node, spin, pumped) -> tuple:
 
 
 def frame_line(p) -> tuple:
-    """(y of its feet, y of its head, how far it leans out over the bow, its height, its legs' radius, x of the legs' feet, x of the stays' feet)"""
+    """(y of its feet, y of its legs at the head, how far it leans out over the bow, its height, its legs' radius, x of its feet, x where its stays are fast)"""
     k, big = p.k, p.length >= TUBE
-    r = (.17 if not big else .24) * k + .02
-    y0 = p.gap + (.5 if p.arm < 2.4 else .42) * p.arm
-    x0 = -(1.7 if not big else 4.6) * k
-    return y0, min(y0, max(.62 * p.gap, .85 * k)), (1.55 if not big else 2.6) * k, p.head, r, x0, max(-p.slot + .6, x0 - (4.2 if big else 4.6) * k)
+    r = (.27 if not big else .37) * k
+    y0 = p.gap + (.5 if p.arm < 2.4 else .37) * p.arm
+    return y0, min(y0, max(.80 * p.gap, 1.05 * k)), (5.6 if big else 5.4) * k, p.head, r, -(1.0 if not big else 4.9) * k, max(-p.slot + .5, -(13.0 if big else 10.5) * k)
 
 
 def frame(p, node="body") -> tuple:
-    """The frame over the ladder: (parts, where the hoist's ropes leave its head). Feet on both arms of her deck, legs that lean out over the bow and in to a cross tube
-    with the hoist's wheels; stays from its head back to the deck; on a large one twice as many, tied together."""
+    """The frame over the ladder: (parts, where the hoist's ropes leave its head). Two tubes on hinges on the arms of her deck lean far out over the bow to a cross tube with the hoist's wheels,
+    one tie between them; wires from its head back to her deck keep it up."""
     k = p.k
-    big = p.length >= TUBE
     y0, yh, lean, H, r, x0, back = frame_line(p)
     head = E([lean, 0, H])
     out = []
-    for s in (-1, 1):
-        a, b, c = E([x0, s * y0, .10]), E([lean, s * yh, H]), E([back, s * y0, .10])
-        out += [D.tube("FRAME LEG", C, [a, b], r, 22, node), D.tube("FRAME STAY", C, [c, b + (c - b) * .03], r * (.62 if not big else .85), 18, node)]
-        for q in (a, c):                                               # a foot: a plate with two ears and a pin
-            f = r / (.17 * k + .02) if q is a else .8
-            out += [PL.slab("FRAME FOOT", C, q[0] - .42 * k * f, q[0] + .42 * k * f, q[1] - .34 * k * f, q[1] + .34 * k * f, 0, .05, .01), D.cyl("FRAME PIN", "steel", (q[0], q[1] - r * 1.9, .26 * k), (q[0], q[1] + r * 1.9, .26 * k), .08 * k, 12)]
-            out += [K.side("FRAME EAR", C, [(q[0] - .30 * k, .03), (q[0] + .30 * k, .03), (q[0] + .12 * k, .42 * k), (q[0] - .12 * k, .42 * k)], q[1] + g * r * 1.35 - .025, q[1] + g * r * 1.35 + .025) for g in (-1, 1)]
-        if big and not K.light():                                      # ties between leg and stay, a ladder up the leg
-            for t in (.34, .66):
-                out.append(D.tube("FRAME TIE", C, [a + (b - a) * t, c + (b - c) * t], r * .55, 12, node))
-            out.append(D.tube("FRAME TIE", C, [c + (b - c) * .34, a + (b - a) * .66], r * .45, 10, node))
-        if not K.light() and not PL.plain():
-            u = (b - a) / np.linalg.norm(b - a)
-            o = E([-u[2], 0, u[0]]) * -(r + .16)
-            out += [q.moved(node=node) for q in F.ladder(a + u * .5 + o, b - u * .7 + o, .34, "workgear")]
     n = 10 if K.light() else 24
-    out += [D.cyl("FRAME HEAD", C, (lean, -yh - .16 * k, H), (lean, yh + .16 * k, H), r * 1.15, n, node)]
-    if not K.light():
-        ties = (.46, .80) if big else (.62,)
-        for t in ties:                                                 # tubes across, between the legs
-            q = E([x0 + (lean - x0) * t, y0 + (yh - y0) * t, .1 + (H - .1) * t])
-            out.append(D.tube("FRAME TIE", C, [q * [1, -1, 1], q], r * .62, 14, node))
-        out += [q for y in (-.20 * k, .20 * k) for q in D.wheel(lean + .10 * k, y, H - .62 * k, .36 * k, .05 * k, node, "y", "gear")]
-        out += [K.side("SHEAVE CHEEK", C, [(lean - .30 * k, H), (lean + .34 * k, H), (lean + .26 * k, H - .80 * k), (lean - .06 * k, H - .80 * k)], y - .03, y + .03, node) for y in (-.40 * k, 0.0, .40 * k)]
-        out += [across("SHEAVE PIN", "steel", lean + .10 * k, -.46 * k, .46 * k, H - .62 * k, .07 * k, node, 12)]
+    for s in (-1, 1):
+        a, b = E([x0, s * y0, .42 * k]), E([lean, s * yh, H])
+        u = (b - a) / np.linalg.norm(b - a)
+        out.append(D.tube("FRAME LEG", C, [a, b], r, 24, node))
+        out += [PL.slab("FRAME FOOT", C, x0 - .75 * k, x0 + .75 * k, s * y0 - 1.65 * r, s * y0 + 1.65 * r, 0, .06, .01), D.cyl("FRAME PIN", "steel", (x0, s * y0 - 1.6 * r, .42 * k), (x0, s * y0 + 1.6 * r, .42 * k), .11 * k, 14)]
+        if K.light():
+            continue
+        out += [K.side("FRAME EAR", C, [(x0 - .55 * k, .04), (x0 + .55 * k, .04), (x0 + .22 * k, .68 * k), (x0 - .22 * k, .68 * k)], s * y0 + g * 1.38 * r - .035, s * y0 + g * 1.38 * r + .035) for g in (-1, 1)]
+        out += [D.cyl("FRAME COLLAR", C, a + u * t, a + u * (t + .10), r * 1.16, 24, node) for t in (.95 * k, np.linalg.norm(b - a) - 1.5 * k)]
+        w = E([back, s * (y0 + .25 * k), .28 * k])
+        top = head + [-.15 * k, s * (yh + .55 * k), .30 * k]
+        out += [D.tube("FRAME WIRE", "black", [w + [0, g * .10 * k, 0], top + [0, g * .10 * k, 0]], .028 * k + .008, 6, node) for g in ((-1, 1) if p.length >= TUBE else (0,))]
+        out += [PL.slab("STAY FOOT", C, back - .40 * k, back + .40 * k, w[1] - .26 * k, w[1] + .26 * k, 0, .05, .01), K.side("STAY EAR", C, [(back - .30 * k, .03), (back + .30 * k, .03), (back + .14 * k, .42 * k), (back - .06 * k, .42 * k)], w[1] - .04, w[1] + .04), PL.slab("STAY LUG", C, top[0] - .16 * k, top[0] + .16 * k, top[1] - .16 * k, top[1] + .16 * k, H + .05 * k, H + .40 * k, .02, node)]
+        if not PL.plain():
+            o = E([-u[2], 0, u[0]]) * (r + .16)                         # a ladder on the back of each leg
+            out += [q.moved(node=node) for q in F.ladder(a + u * 1.2 * k + o, b - u * 1.6 * k + o, .34, "workgear")]
+    over = yh + .85 * k
+    out.append(D.cyl("FRAME HEAD", C, (lean, -over, H), (lean, over, H), r * 1.22, n, node))
+    if K.light():
+        return out, head + [.10 * k, 0, -.62 * k]
+    out += [D.cyl("FRAME HEAD", C, (lean, s * over, H), (lean, s * (over + .05), H), r * 1.32, n, node) for s in (-1, 1)]
+    t = .42
+    q = E([x0 + (lean - x0) * t, y0 + (yh - y0) * t, .42 * k + (H - .42 * k) * t])
+    out += [D.tube("FRAME TIE", C, [q * [1, -1, 1], q], r * .80, 20, node)] + [D.cyl("FRAME COLLAR", C, q * [1, s, 1] - [0, s * (r + .02), 0], q * [1, s, 1] - [0, s * (r + .14), 0], r * 1.05, 20, node) for s in (-1, 1)]
+    out += [m for y in (-.20 * k, .20 * k) for m in D.wheel(lean + .10 * k, y, H - .62 * k, .42 * k, .05 * k, node, "y", "gear")]
+    out += [K.side("SHEAVE CHEEK", C, [(lean - .34 * k, H), (lean + .46 * k, H), (lean + .30 * k, H - .84 * k), (lean - .10 * k, H - .84 * k)], y - .03, y + .03, node) for y in (-.40 * k, 0.0, .40 * k)]
+    out += [across("SHEAVE PIN", "steel", lean + .10 * k, -.46 * k, .46 * k, H - .62 * k, .07 * k, node, 12)]
     return out, head + [.10 * k, 0, -.62 * k]
 
 
@@ -216,8 +233,17 @@ def spud(r, long, node) -> list:
     n = 10 if K.light() else 32
     tip = 1.5 * r
     out = [F.outward(F.revolve("SPUD", W, [(0, 0), (.24 * r, .04), (r, tip), (r, long - 2.4 * r), (0, long - 2.4 * r)], D.few(n), "z", 30)).moved(node=node)]
+    out += [D.cyl("SPUD PAINT", "black", (0, 0, .52 * long), (0, 0, long - 2.4 * r - .01), r + .003, n, node)]       # (the ground never gets there: her paint is still on it)
     out += [D.cyl("SPUD TOP", "white", (0, 0, long - 2.4 * r - .02), (0, 0, long), r * 1.002, n, node)]
     if not K.light():
         out += [across("SPUD HOLE", "dark", 0, -r - .006, r + .006, z, .16 * r + .02, node, 16) for z in np.arange(long - 4.0 * r, long * .55, -5.0 * r)]
         out += [D.cyl("SPUD EDGE", "steel", (0, 0, long - .04), (0, 0, long + .03), r * 1.06, n, node)]
     return out
+
+
+def laps(x, y, k, laps_=15) -> list:
+    """The rope on a winch of ``dredge_gear.hoist_winch``, lap beside lap."""
+    r, half, z = .76 * k, .90 * k, 1.12 * k
+    q = half / laps_
+    prof = [p for i in range(laps_) for p in ((r + .004, -half + 2 * i * q), (r + q * .8, -half + (2 * i + .5) * q), (r + q * .8, -half + (2 * i + 1.5) * q))]
+    return [F.outward(F.revolve("WINCH ROPE", "rusty", [(r - .06, -half), *prof, (r - .06, half)], 34, "y", 25)).moved(t=(x, y, z))]

@@ -74,6 +74,8 @@ SCHEMES = (
     ("SKY_BLUE", 7, "Light blue, cream", _scheme(hull=_c("2F7FB5"), boot=_c("E3E5E4"), under=_c("6E2723"), house=_CREAM, band=_c("E3E5E4"),
                                                        deck=_GREEN_DECK, funnel=_c("2F7FB5"), crane=_c("F2B705")),
      "A light blue hull, a cream house, a green deck, yellow cranes"),
+    ("BLACK_BLUE", 10, "Black, white, blue", _scheme(hull=_c("1C1E21"), boot=_c("D9D6CC"), under=_c("5B2A27"), house=_WHITE, band=_c("2C5C94"), deck=_GREY_DECK, funnel=_c("2C5C94"), crane=_c("F2B705")),
+     "A black hull, a white house with blue bands, blue pipes, yellow gear: a dredger at work"),             # (8 and 9 are the company's and one's own colours)
 )
 COMPANY, OWN = "COMPANY", "OWN"                # the brand kit's colours; colours changed by hand
 SCHEME = {s[0]: s for s in SCHEMES}

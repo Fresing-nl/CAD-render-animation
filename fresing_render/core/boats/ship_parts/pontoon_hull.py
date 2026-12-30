@@ -1,5 +1,7 @@
 """A working pontoon's hull (task 0890e3): floats bolted together, an opening at the bow for what works through it, a slot for a spud, tyres along its sides, hatches, vents, rails round all of
 its deck. Where the openings lie: ``ship_pontoon.Plan``."""
+import math
+
 import manifold3d as m3
 import numpy as np
 
@@ -97,13 +99,25 @@ def _bollards(f, v, z) -> list:
     return F.both(out)
 
 
+def _letters(z) -> float:
+    return float(np.clip(.52 * z, .36, .62))
+
+
+def _name_at(f, v) -> tuple:
+    """x of her name on her side, and how long it is."""
+    return .24 * f.length, F.strokes(v.name, _letters(f.deck(0)))[1]
+
+
 def _tyres(f, v, z) -> list:
     """Tyres on chains along her sides: what comes alongside lies against them."""
     out, a, b = [], f.stern + f.plan.step, f.bow
-    r = float(np.clip(.30 * z + .16, .34, .58))
-    n = max(3, round((b - a) / (5.2 * f.plan.k + 1.4)))
+    r = float(np.clip(.34 * z + .18, .36, .62))
+    n = max(3, round((b - a) / (2.6 * f.plan.k + 1.5)))
     y = f.beam / 2
+    at, long = _name_at(f, v)
     for i, x in enumerate(np.linspace(a + .9, b - .9, n)):
+        if abs(x - at) < long / 2 + r and not K.light():
+            x = at + math.copysign(long / 2 + r + .1, x - at)           # (none over her name)
         h = z - .22 - r * (.9 + .16 * ((i * 7) % 3 - 1))
         out += F.tyre((x, y + .13, h), (0, 1, 0), r, .25)
         if not PL.plain():
@@ -117,7 +131,10 @@ def _joints(f, v) -> list:
     xs = [p.back - .02, *([f.stern + p.step + .02] if p.step else [])]
     n = max(1, round((p.back - f.stern - p.step) / 9.5))
     xs += list(np.linspace(f.stern + p.step, p.back, n + 1)[1:-1])
+    at, wide = _name_at(f, v)
     for x in xs:
+        if abs(x - at) < wide / 2 + .3:                                 # (her name stands on whole plates)
+            x = at + math.copysign(wide / 2 + .35, x - at)
         for s in (-1, 1):
             y = s * f.beam / 2
             out.append(PL.slab("FLOAT JOINT", "dark", x - .025, x + .025, min(y, y + s * .006), max(y, y + s * .006), -f.draught + .1, z - .02, 0))
@@ -153,9 +170,9 @@ def _signs(f, v, whole, z) -> list:
     if K.light():
         return []
     out, tree, T = [], F.tree_of(*whole), f.draught
-    h = float(np.clip(.52 * z, .36, .62))
+    h = _letters(z)
     for s in (1, -1):
-        out += H._name(v.name, [(h * g, F.on_side(tree, x, .52 * z - .5 * h * g, s)) for g in (1, .85, .7) for x in (.30 * f.length, .24 * f.length, .16 * f.length)], lay=H.word)
+        out += H._name(v.name, [(h * g, F.on_side(tree, x, .52 * z - .5 * h * g, s)) for g in (1, .85, .7) for x in (.24 * f.length, .20 * f.length)], lay=H.word)
         for x in (f.bow - .7, f.stern + f.plan.step + .7):
             out += H.metres(tree, lambda q, x=x: x, -T + .6, z - .12, s, .17, T)
         out += H.decal(F.on_side(tree, .02 * f.length, .02, s), (m3.CrossSection.circle(.15, 28) - m3.CrossSection.circle(.12, 28)) + H._box2(-.25, -.015, .25, .015), name="LOAD LINE")
