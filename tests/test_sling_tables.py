@@ -196,7 +196,7 @@ def test_a_size_the_table_does_not_keep_is_refused_in_words(library):
     assert bpy.ops.fresing.gear_leg_set(node=sid, wll="4") == {"FINISHED"}
     n = _node(ld, sid)
     assert (n["colour"], n["width"]) == ("grey", 100.0) and "stripes" not in n
-    with pytest.raises(ValueError, match="round sling or a web sling"):
+    with pytest.raises(ValueError, match="Select a sling, a chain leg or a wire rope leg"):
         ST.stamp_node(ld, GN.graph(ld).nodes[0]["id"], wll=2)
 
 
@@ -220,8 +220,8 @@ def test_the_buttons_have_tooltips_an_undo_step_and_are_refused_in_the_client_vi
         assert "UNDO" in cls.bl_options, cls.bl_idname
         rna = getattr(bpy.ops.fresing, cls.bl_idname.split(".")[1]).get_rna_type()
         assert rna.description and len(rna.description) > 40, cls.bl_idname
-    for p in ({"wll": "3.2"}, {"length": "4"}, {}):
-        d = ops.FRESING_OT_gear_leg_set.description(None, type("P", (), {"wll": "", "length": ""} | p)())
+    for p in ({"wll": "3.2"}, {"length": "4"}, {"diameter": "10", "grade": "8"}, {"diameter": "16"}, {}):
+        d = ops.FRESING_OT_gear_leg_set.description(None, type("P", (), {"wll": "", "length": "", "diameter": "", "grade": ""} | p)())
         assert d and "{" not in d and not d.endswith("."), d
     was, text = GN.lock_on, ld[GN.KEY]
     GN.lock_on = lambda: True

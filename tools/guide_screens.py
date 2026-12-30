@@ -115,10 +115,11 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   vessel_work_panel   5 Scene & Render > Vessel at work (panel_5_vessel_work; as "panels", on test_thrusters.step, task
       0154: Sideways, the Thrusters fold open; then Ahead with Speed and Trail: panel_5_vessel_trail).
   soil_panel    the panel 4 Motion > Live ground (panel_soil; as "panels", on the invented trencher, task 0861b).
+  drive_ship    a ship in the bend she is driven through (render_drive_ship.jpg, task 0843b; as "render").
   soil          the trencher's trench rendered (render_soil.jpg, task 0861b; as "render"); soil_look = its look in clay (0861c).
   slot          the deep, narrow slot of the plain box on two tracks, its cable going in (render_deep_slot.jpg, task 0920; as "render").
   wading_panel  4 Motion > Drive along a path on the machine that goes into the sea, the fold In the sea open (panel_wading; as
-      "panels", on test_wading.step, task 0874).
+      "panels", on test_sea_box.step, task 0874).
   ground_cut_panel  the panel 4 Motion > Look into the ground (panel_ground_cut; as "panels", on the invented cable
                 trencher, task 0869b).
   ground_cut    the ground cut open beside it, rendered (render_ground_cut.jpg, task 0869b; as "render").
@@ -305,7 +306,7 @@ def grab_screen():
 
 
 # task 0730: pictures cut from another one (name -> [(new name, top in px, height)]); look at the result after a layout change
-DERIVED = {"panel_5_scene": [("brochure_picture", 190, 265), ("light_panel", 725, 310)],
+DERIVED = {"panel_5_scene": [("brochure_picture", 190, 265), ("light_panel", 575, 345)],
            "panel_5_ship": [("panel_5_ship", 1034, 1042)]}           # (task 0837b: the ship's row and fold only)
 
 
@@ -1596,7 +1597,7 @@ elif MODE in ("cable_lift_panel", "moving_water_panel", "vehicle_presets_panel",
                 "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE, "trailer_panel": CRANE, "parts_panel": CRANE,
                 "vehicle_panel": os.path.join(DATA, "test_truck.step"), "transporter_panel": CRANE,
                 "vehicle_presets_panel": os.path.join(DATA, "test_truck.step"),
-                "wading_panel": os.path.join(DATA, "test_wading.step"),
+                "wading_panel": os.path.join(DATA, "test_sea_box.step"),
                 "ground_cut_panel": os.path.join(DATA, "test_ground_cut.step"),
                 "float_panel": os.path.join(DATA, "test_float.step"),
                 "vessel_work_panel": os.path.join(DATA, "test_thrusters.step")}[MODE]
@@ -3222,6 +3223,34 @@ def render_soil(look: bool = False):
     log("saved", os.path.basename(path), f"{os.path.getsize(path) // 1024} KB")
 
 
+def render_drive_ship():
+    """Task 0843b: the workboat test model in the bend she is driven through, her wake behind her (processor)."""
+    import addon_utils
+    addon_utils.enable(pkg(), default_set=True)
+    X = mod("blender.drive_sea")
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(DATA, "test_thrusters.step"), quality="normal") == {"FINISHED"}
+    sc = bpy.context.scene
+    s = sc.fresing
+    root = mod("blender.build").model_roots(sc)[0]
+    a = X.set_up_test(sc, root)["animation"]
+    mod("blender.animation").bake(sc, a)
+    sc.frame_set(1000)
+    x, y, _z = root.matrix_world.translation
+    cam = mod("blender.cameras").add_camera(sc, "ISO", 32.0, name="Beside her")
+    at, eye = Vector((x - 5.0, y + 2.0, 0.0)), Vector((x - 45.0, y - 75.0, 55.0))
+    cam.matrix_world = Matrix.LocRotScale(eye, (at - eye).to_track_quat("-Z", "Y"), None)
+    cam.data.clip_end = 5000.0
+    sc.camera = cam
+    s.out_format, s.out_resolution, s.use_gpu, s.out_folder = "presentation", "preview", False, SCRATCH
+    mod("blender.render").apply_output(sc, s)
+    sc.render.resolution_percentage = 100
+    sc.render.resolution_x, sc.render.resolution_y = 1100, 619
+    assert bpy.ops.fresing.render(quality="draft") == {"FINISHED"}
+    path = os.path.join(OUT, "render_drive_ship.jpg")
+    subprocess.run(["convert", s.last_render, "-strip", "-resize", "1100x", "-quality", "86", path], check=True)
+    log("saved", os.path.basename(path), f"{os.path.getsize(path) // 1024} KB")
+
+
 def render_ground_cut():
     """Task 0869b: the ground cut open beside the invented cable trencher, live sand on a grassy terrain (processor)."""
     import addon_utils
@@ -3955,6 +3984,12 @@ elif MODE == "ground_cut":
 elif MODE in ("soil", "soil_look"):
     try:
         render_soil(MODE == "soil_look")
+    except Exception:
+        log("ERROR", traceback.format_exc())
+        sys.exit(1)
+elif MODE == "drive_ship":
+    try:
+        render_drive_ship()
     except Exception:
         log("ERROR", traceback.format_exc())
         sys.exit(1)

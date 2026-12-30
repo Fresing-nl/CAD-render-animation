@@ -44,8 +44,8 @@ KINDS = (
     ("Z", "Along Z", "Like Along the stack, along the model's Z (up and down)", 5),
     ("REALISTIC", "Realistic take-apart",
      "Each piece leaves along its own free way, in an order that works: fasteners first, then what they held, outer "
-     "pieces before inner ones, each in its own part of the Shown slider; the biggest piece stays. A piece with no way "
-     "out stays where it is", 6),
+     "pieces before inner ones, each in its own part of the Shown slider; what the machine stands on stays (Starts with). A "
+     "piece with no way out stays where it is", 6),
 )
 KIND_IDS = tuple(k[0] for k in KINDS)
 LABELS = {k[0]: k[1] for k in KINDS}

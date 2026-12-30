@@ -223,7 +223,7 @@ Render, ms a sample at 400 x 225, mean of two runs each: film sailing 318 / 316 
 
 # 0838c – Propeller churn, holding place, current
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (lead, 24 Dec) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done, for the merge train (29 Dec) · **Branch:** the session's
 **Area:** `core/vessel_work.py`, `blender/vessel_work.py`, tests
 
 1. **Churn when sailing ahead:** one stream per propeller, from the thruster list (place, size, load), running together behind the stern. At full load they still read as separate streams close to the transom (the study's ran into one field).
@@ -233,6 +233,43 @@ Render, ms a sample at 400 x 225, mean of two runs each: film sailing 318 / 316 
 5. **The foam belt of a turned hull** (added 23 Dec, review 0865a, finding 7; also `blender/surroundings.py` `_hull_foam_arrays`): length and beam are taken along the world's axes, so at 45° a RIB's belt grows from 0.60 to 0.86 m, a barge's from 2.6 to 4.0 m. Take them along the hull. `tasks/0865/a/places/s1_foam_turned.txt` becomes a test.
 
 **Pictures:** stern close at half and full load, holding place in 0.5 m/s, pushing sideways from above.
+
+## Report 0838c (24 – 29 Dec 2026; Opus · Medium, the right choice; no subagent, so the second AI's review after the merge is the independent check)
+
+**What changed**
+- **One stream per propeller, whatever she does** (`core/wash.py`): the water is followed in parcels, each from where, whither and how hard it was blown out. Ahead they are separate streams at the transom that run together further back; holding place and turning they go where each thruster points, slow down, spread, break into patches, turn milky and drift off with the current. Place, size and depth of each propeller are read from the model.
+- **No jump:** a thruster that stops leaves its water to fade; one that swings round starts anew beside the old stream. Live from the sliders without a Build; a film's streams are keyed at Build (thinned), nothing runs in Python.
+- **The wake's own white right behind the stern** starts lower (`FOAM_NEAR` 0.45 → 0.30), so the streams show.
+- **The foam belt** takes length and beam along the hull. RIB 0.62 m, barge 2.69 m, ship 4.07 m at every angle; at 0° the arrays are `main`'s bit for bit. (The brief's 0.60 / 2.59 / 4.03 m are the review's; `main` gives 0.62 / 2.69 / 4.07 at 0° today, so the test holds those.)
+- "Trail from" keeps its meaning: it is about the wake of a still vessel; the propellers' water drifts in any current.
+
+**Measured** (web machine, 4 cores, processor; public demo ship, `main` against this branch)
+
+| | `main` | new |
+| --- | --- | --- |
+| Frame change in a film with four manoeuvres, median | 48.8 ms | 49.7 ms (1.02 x) |
+| Render, stern close, 480 x 270, 16 samples, median of 4 | 7.15 s | 7.4 s (1.04 x) |
+| Build of that film (1,851 frames) | 1.0 s | 1.1 s |
+
+A first version rendered 1.17 x: the streams stood in a bump's height, which is worked out three times. Now they are its strength.
+
+**Pictures** (`tasks/0838/img/c_*.jpg`; today above, new below; sent to the owner at 2560 px; by day and overcast): `stern_half` (4.5 kn = half load), `stern_full` (12 kn), `holding_place` (0.5 m/s current from 50° off the bow, half thrust), `sideways` (from above, 80 % thrust, no current). **His answer (24 Dec):** change the turquoise and the foam along the hull. **His pick (29 Dec), "We'll do your pick":** the paler turquoise and the ragged, narrow foam – built in for good (section "The pick").
+
+**The pick (29 Dec)** (`tasks/0838/img/c_pick.jpg`)
+- **Milky water:** pulled 55 % towards a grey-green, as bright as before (`wake.PALE`). The older wake and the 3D page take it too.
+- **Foam along the hull:** solid white with holes that open towards its edge, in a belt 1.7 x narrower than its strip (`surroundings.HULL_FOAM`). Half see-through pixels in the belt: 75 % before, 33 % now (`tests/test_wake_look_0838c.py`, red on `main`). For every vessel at sea; an older project gets it when its sea is next made.
+- **The two lines beside the wake:** loose patches about 7 m long, no stripe; the 3D page's shader draws them too.
+- **Held against photos** (looked at only, nothing copied; Wikimedia Commons): [wake on the Außenweser](https://commons.wikimedia.org/wiki/File:2017-06-06_Wartende_Schiffe_auf_Reede_Au%C3%9Fenweser_(612).jpg), [Conmar Gulf's wake](https://commons.wikimedia.org/wiki/File:2017-03-19_Hecksee_der_CONMAR_GULF_02.jpg), [Viking Grace's two streams](https://commons.wikimedia.org/wiki/File:2019-06-15_Viking_Grace_from_Stockholm_21.jpg): the water between the white is a pale grey-green, the foam ragged pieces with holes. **A hull lying in a current:** only a small [river ferry on its cable](https://commons.wikimedia.org/wiki/File:Uperis,_2018-08-26.jpg) was found, no ship at sea: hardly any foam at its hull. Neither B nor C is worse than the other choice there, so both stay.
+- **Measured again** against `main` of 29 Dec: frame change 49.1 → 49.7 ms (1.01 x), render 7.85 → 8.0 s (1.02 x).
+- `bake` in `vessel_work.py` has `main`'s arguments. 0864a adapts to it when it merges.
+
+**Both engines:** the real Blender under xvfb draws the same streams in Cycles and EEVEE (software drawing), ahead and sideways. **GitHub:** one lane run (51654311989), green at the first go, 14 min. One `[full run]` (52603002780, 79 min, much of it waiting for machines) with one red piece: `test_auto_joints.py::test_stress_model_steady`, 10.2 s of the 10.0 s allowed, no wrong joint; this task touches no joint code. That one job run again was green. The limit leaves that test little room (for the lead).
+
+**Sources:** the jet slows down as V = V0 x 2.8 D / x (Blaauw & van de Kaa 1978, quoted in the [PIANC World Congress 2018 paper 163](https://coms.events/pianc-panama/data/full_papers/full_paper_163.pdf)); V0 = 1.6 n D √KT ([Froehlich, riprap sizing](https://www.researchgate.net/profile/David-Froehlich-3/publication/268594055_Screwed-up_Riprap_Sizing_Rock_Linings_to_Resist_Ship_Propeller-jets)). How wide it spreads and how fast the white fades are by eye.
+
+**Open points**
+- All thrusters get the same load from Sideways and Turning (one Thrust slider), as before; the streams take a load of their own where one is keyed.
+- A vessel that sails along a line (0839b): her streams follow her bends, but her propellers' loads still come from Vessel at work, not from her speed (for 0843b).
 
 ---
 
@@ -258,3 +295,33 @@ Render, ms a sample at 400 x 225, mean of two runs each: film sailing 318 / 316 
 **Area:** tour set `vessel`, guide section Vessel at work, `docs/SEARCH-WORDS.md`, guide questions, pictures in `docs/img/`
 
 One stop for a ship at 10 knots with a stop in the film, one for the fast boat, one for holding place. The guide says in five lines what the water shows and why, what Trail does, and that a third passage over one place is not drawn.
+
+
+---
+
+# 0838d, round 2 – the wave runs out to the sides, and it holds for large slow ships
+
+**Who:** the chat of 0838d · **Model:** Opus · effort High · **Status:** open – can start (30 Dec 2026)
+**Starts from:** its own branch `claude/epic-tesla-fryke3`, `main` merged in (0843b is there now)
+
+The owner, 30 Dec: "Looks much better but not yet too realistic. The waves need to spread out for a while, and also for larger slower ships this should be tested." He sent four photos of others; they stay out of this repository. What the lead sees in them, beside our pictures:
+
+| | In the photos | Ours today |
+| --- | --- | --- |
+| **A fast RIB from above** | Three separate bands of white: a wide one on each side that begins **at the front third of the hull**, where the spray lands, and the propellers' band between them. Dark smooth water between the bands. After two to three boat lengths the outer bands tear into lace with dark holes, drift apart and are still there far behind | Outer bands begin at the stern, are cut off hard where they begin, and hardly spread |
+| **Looking back from the stern on calm water** | **Two steep, smooth ridges run out to both sides as far as one can see.** Glassy inner faces with fine ripples along them, foam only on the outer crests; one narrow white tail in the middle that forks | Flat: white paint on the sea. No ridge is seen at all |
+| **Large ships from above, four kinds** | Little white. Thin threads of foam peel off the bow and run along the hull, curl up beside it, break, start again further aft; a separate field of churned water behind the stern. One with a broad bow wave and feathered rows of small waves outside it | Not looked at yet |
+| **A motor cruiser in a bend** | The whole wake follows the bend, the outer side is thicker | to be shown |
+
+And in our own pictures: the middle band looks **smeared along the way**, like motion blur; no grain, no lace, no edges.
+
+**What to do**
+1. **The ridges.** The arms are real height in the sea's mesh, run outward behind the boat at their own angle and speed, and get lower slowly: seen for at least 20 boat lengths for a fast boat, 5 ship lengths for a large ship, and to the edge of the picture on calm water. Their height by a formula with its source. They go on over the ordinary sea, and a glassy sea must be possible for the picture.
+2. **The bands of white** begin where the spray lands on this hull at this speed, thin out into lace, drift apart, die by age and not by a straight line. White is made of grain that stays where it lies on the water; nothing is drawn out along the way.
+3. **Large slow ships:** 90 m at 8 knots, 150 m at 12, 230 m at 16, and a barge under tow at 5. Bow wave, threads of foam along the hull, the shoulder and stern waves, the churned field, the calm lane. What `wake.py` gives today first, as pictures; then what is missing.
+4. **In a bend and after a stop.** The outer side of a bend thicker.
+5. **1011c, findings 8 and 9** (`tasks/1011/c/REVIEW-2nd.md`): spray and hollow go with a **driven** boat, at the speed the drive has, and "Still" does not take them away.
+6. Stays: rule 2 of this page (1.1 x), nothing in Python while playing. Where the ridges cost more, a coarser mesh for the view and a word in the report.
+
+**An independent look before the pictures go to him:** an agent that did not write it gets the table above and the pictures and says for each row whether it is there now.
+**Pictures for his OK,** today beside new, 2560 px: the RIB from above, from the stern on calm water and in a bend; the crew boat; the four large ships from above and from the side; one short clip in which the ridges are seen running out. By `tasks/OWNER-PAGES.md`. Then "WAITING FOR YOU:".

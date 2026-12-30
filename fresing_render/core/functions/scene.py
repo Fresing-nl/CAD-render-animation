@@ -44,7 +44,10 @@ fn(id="scene.ship", order=1454, title="Ship: her paint and set-up, a company sch
    family="scene", panel="FRESING_PT_scene", button="fresing.ship_random", guide="ship-setup", tour=("ship_setup",),
    pccheck=("scene.ship_setup",), since="0.2.661")             # task 0837b
 fn(id="scene.light", order=1460, task_ws=('essentials', 'sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Light", family="scene", panel="FRESING_PT_scene", prop="lighting", guide="light",
-   lesson="ws_quick:2", since="0.2.12")
+   lesson="ws_quick:2", since="0.2.12", changed="0.2.730")
+fn(id="scene.true_colours", order=1461, title="Use the new colours: paint comes out in its own CAD colour", short="True colours",
+   family="scene", panel="FRESING_PT_scene", prop="true_colours", guide="true-colours", tour=("true_colours",),
+   pccheck=("looks.true_colours",), since="0.2.730")             # task 0855a
 fn(id="scene.props", order=1470, task_ws=('sales', 'houses'), title="Props for scale", family="scene", panel="FRESING_PT_props", button="fresing.prop_add",
    guide="props", tour=("props", "vessel"), pccheck=("scene.props",), since="0.2.17", changed="0.2.344",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
@@ -277,6 +280,21 @@ fn(id="scene.slots_here", order=1518.3, title="Slots here: parking bays and lane
    tour=("car_parks",), pccheck=("scene.car_parks",), since="0.2.686", short="Slots here",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "draw bays and lanes on the surface round everything that stands on it"))  # task 0895c
+fn(id="scene.rail_tracks", order=1518.35, title="Railway tracks: drawn with clicks, 34 kinds, turnouts and crossings that fit, trams in a street",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.rail_draw", guide="railway-tracks",
+   tour=("rail_tracks",), pccheck=("scene.rail_tracks",), since="0.2.737", short="Railway tracks",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 14400, "look up rails, sleepers and turnouts, model them and lay them along a curve on the ground"))  # task 0904c
+fn(id="scene.rail_turnouts", order=1518.355, title="Railway turnouts and crossings: made where a track ends on another one or lies across it, changed with one pick",
+   family="scene", panel="FRESING_PT_maker_window", prop="rail_row", guide="railway-turnouts",
+   tour=("rail_tracks",), pccheck=("scene.rail_tracks",), since="0.2.737", short="Railway turnouts",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 7200, "work out a turnout's bend, frog and long sleepers and model them where the tracks part"))  # task 0904c
+fn(id="scene.rail_yard", order=1518.36, title="Yard…: a ladder of railway tracks from one track, in two clicks",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.rail_yard", guide="railway-yard",
+   tour=("rail_tracks",), pccheck=("scene.rail_tracks",), since="0.2.737", short="Railway yard",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 7200, "work out where each turnout of the ladder lies and lay every track"))  # task 0904c
 fn(id="scene.plants", order=1515, title="Plants on the ground: trees, conifers, bushes, boulders, stones and grass, painted",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.plants_add", guide="terrain-plants",
    tour=("outdoor_plants",), pccheck=("scene.plants",), since="0.2.569", changed="0.2.667", short="Plants and rocks",

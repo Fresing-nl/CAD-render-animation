@@ -3416,6 +3416,8 @@ def _scene_settings(s):
             yield key, states._plain(getattr(s, key))
     if s.background in S.SEA_KINDS:              # task 0866d: the ocean type, the floor, the cut-away
         yield "sea", json.dumps(states.sea_data(s), sort_keys=True)
+    if s.true_colours:                           # task 0855a (an older project adds nothing)
+        yield "colours", (s.true_colours, s.exposure_auto)
     if s.env_look == "REAL":                     # task 0638 (a plain one adds nothing: older jobs keep their stamp)
         yield "env_look", s.env_look
         if s.background == "QUAY":               # task 0815
