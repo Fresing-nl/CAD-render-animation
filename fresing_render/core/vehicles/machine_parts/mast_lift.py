@@ -15,7 +15,7 @@ from . import _people as P
 from . import runs
 from ._kit import Arm, Body, Line, Move, Node, Put, Ram, Rig, Run, Shape
 from ._lift import FRONT, K, SIDE, TOP, badge, bent, bolt, circle, drawn, few, rbox, revolve, rounded, signs, slab, tube
-from .scissor_electric import BODY, BOTH, OUTR, loop
+from .scissor_electric import BODY, BOTH, OUTR, loop, rails_far
 from .scissors import DECK, FIELDS, steered
 
 STEP, FRONT_Z, FOOT, OVERLAP = .0625, .0585, .356, .36                 # from section to section; a section's front; what they stand on; how far two stay in each other
@@ -75,7 +75,7 @@ def rig(v, base) -> Rig:
     rams = [Ram("lift", "Lifting cylinder", (base, (xc, 0.0, FOOT + .040)), ("mast_2", (xc, 0.0, top - .050)), .021)]
     puts.append(Put("mast_head", {"long": round(back(1) - xc, 4)}, "mast_2", (xc, 0.0, top - .050), "arm"))
     steered(v, base, nodes, puts, "mast_guard")
-    marks = [("mast_2", (back(1), 0.0, top + .016)), (name(n - 1), (back(n - 1), 0.0, top + .004)), ("platform", (g.x1, 0.0, g.zf + P.HIGH)), ("deck_out", (g.x1 + .042, g.half * .9, g.zf + P.HIGH))]
+    marks = [("mast_2", (back(1), 0.0, top + .016)), (name(n - 1), (back(n - 1), 0.0, top + .004)), ("platform", (g.x1, 0.0, g.zf + P.HIGH)), ("platform", (g.xm, 0.0, g.zf + 1.256)), ("deck_out", (g.x1 + .042, g.half * .9, g.zf + P.HIGH))]
     feels = [("platform", (g.x1 - e * plain["long"], g.half * q, g.zf - .03)) for e in (0, 1) for q in (1, -1)]
     return Rig([Move("lift", "Platform up", 0.0, most, "m", .05), Move("deck", "End slid out", 0.0, slide, "m", .01)], nodes, puts, rams, lines, ("platform", (g.x1 - plain["long"] / 2, 0.0, g.zf)), marks, feels, look=v.look)
 
@@ -203,6 +203,7 @@ def deck_out(m, v):
     face = [(-hw + .012, -.022), (hw - .012, -.022), (hw - .012, .155), (hw - .070, .155), (hw - .080, .085), (-hw + .080, .085), (-hw + .070, .155), (-hw + .012, .155)]
     m.add(slab("FRONT TOE PLATE", GREY, rounded(face, [.012, .012, .015, .015, .03, .03, .015, .015], 5) if m.near else face, FRONT, .028, .034, .0015))
     m.box(-.02, .034, hw - .012, -.022, .155)
+    rails_far(m, back, 0, hw - .05)
     # the way in: two bars that lift together, a gas spring, a knob
     for z in (top - .045, mid):
         m.add(rbox("GATE", GREY, (.010, 2 * y + .040, .042), (.036, 0, z), .002, near))
@@ -264,10 +265,10 @@ def cover(m, v, g, x0, hw, xm):
     """The batteries' and the pump's cover round the mast's foot: two lobes and a back, a belt where its upper half lifts off."""
     a, c, s0, mat = xm - .040, x0 - .012, .172, "greypaint"
     z0, zb, z1 = dict(v.n)["rim"], .555, 1.225
+    m.box(c, a, (hw - s0) / 2, z0, z1, (hw + s0) / 2)
+    m.box(c, a, (hw - s0) / 2, z0, z1, -(hw + s0) / 2)
     if m.light:
         m.two(rbox("COVER", mat, (a - c, hw - s0, z1 - z0), ((a + c) / 2, (hw + s0) / 2, (z0 + z1) / 2), 0, 0))
-        m.box(c, a, (hw - s0) / 2, z0, z1, (hw + s0) / 2)
-        m.box(c, a, (hw - s0) / 2, z0, z1, -(hw + s0) / 2)
         return
 
     def outline(d):
@@ -275,9 +276,6 @@ def cover(m, v, g, x0, hw, xm):
         k = [(a - d, -s0), (c + .024, -s0), (c + .024, s0), (a - d, s0)]
         return [*map(tuple, q), *k]
     m.add(slab("COVER", mat, outline(.0), TOP, zb + .004, z1, .022, seg=5 if m.close else 2, both=False), slab("COVER", mat, outline(.010), TOP, z0, zb - .035, .003), slab("COVER BELT", mat, outline(.005), TOP, zb - .036, zb + .005, 0))
-    m.box(c, a, (hw - s0) / 2, z0, z1, (hw + s0) / 2)
-    m.box(c, a, (hw - s0) / 2, z0, z1, -(hw + s0) / 2)
-    m.box(c, c + .02, s0, z0, z1)
     back = [[0, 0, -1], [0, 1, 0], [1, 0, 0]]
     m.add(revolve("KNOB", "black", [(0, .030), (.016, .030), (.020, .026), (.020, .014), (.008, .010), (.006, 0), (0, 0)], 18 if m.close else 9, "z").moved(back, (c, y, z)) for y in (-.235, .235) for z in (1.10,))
     m.add(revolve("KNOB", "black", [(0, .030), (.016, .030), (.020, .026), (.020, .014), (.008, .010), (.006, 0), (0, 0)], 18 if m.close else 9, "z").moved(back, (c + .010, y, .43)) for y in (-.235, .235))

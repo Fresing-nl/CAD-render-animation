@@ -103,6 +103,14 @@ def test_the_rollers_stay_on_their_rails(name):
 
 
 @pytest.mark.parametrize("name", STARTS)
+def test_the_height_said_is_the_height_drawn(name):
+    sp = start(name)
+    for share in (0.0, .5, 1.0):
+        q = lay(sp, lift=share * most(lay(sp), "lift"))
+        assert abs(max(p.V[:, 2].max() for pc, ps in drawn(q) for p in ps) - q.size().height) < .08, share
+
+
+@pytest.mark.parametrize("name", STARTS)
 def test_the_cylinders_can_be_built(name):
     """Every cylinder is longer closed than one of its tubes, and no longer open than they reach together."""
     q = lay(start(name))
