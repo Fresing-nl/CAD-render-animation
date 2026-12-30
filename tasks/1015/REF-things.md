@@ -88,3 +88,44 @@ Use the same T and age. Percentages are independent chances per eligible surface
 | Balcony | Keep exit and door sweep open, everything supported inside slab. 45% 1–4 planters along inside rail, 30% table Ø0.55 and 1–2 seats facing out or in, 15% folding dryer along wall, 10% cushion box at blind end. Below 1.2 deep use wall pots only. Repeat railing across stack, vary occupancy by flat |
 
 **Season switch** by local warmth, leaf state and weather, reverse hemispheres, use wet/dry where appropriate. Permanent posts and bare pads stay. In spring show pots, open soil, tools, covers half off. In warm dry weather open 60% of available parasols, fill 40% of eligible paddling pools, hang laundry on 35% of lines. In autumn close shades, stack chairs, trap leaves on leeward edges. In frost remove small pools, loose toys and laundry, cover grill, coil hose, leave 20% of movable chairs visible. Long wet periods darken wood at feet, collect puddles at lows. Use one weather state across the street.
+
+## 1015c shopping list, highest picture return first
+
+Read with [THINGS-API](THINGS-API.md). Front −y, back +y. Rotate outline **and** reserved space. Keep the larger of that space and the visual allowance above. Dimensions are typical width × depth × height or diameter Ø. Frequencies here are suggested per 100 **eligible** gardens in season before the pattern, space and exclusion rules. Pick one version within a family unless stated. A pattern's named items take precedence. **C** deserves Close-up geometry as well as Normal and Far. **F** reads mainly by outline from afar, use simple forms even near. **N** reads at Normal, detailed variant only when featured. Follow the actual 0918 screen rule (≤2 mm per pixel and ≥100 pixels long) for switching. Wear goes from clean to the listed trace, independently of colour.
+
+| Thing | Size and construction | Material, colour, wear | /100 · detail |
+|---|---|---|---|
+| Shed | 1.2–6 × 1.2–4 × 2–3.2, board courses or rib panels, flat, lean-to, mono or gable, hinged leaf, shelf and cans behind | honey wood greys at foot, green steel rusts at corners, pale plastic chalks, red brick salts | 55–75 · C |
+| Single or double garage | 3.2 or 5.8 × 6 × 2.6, attached or separate, lintel and reveals, sectional slats, up-and-over or paired swing leaves | sand brick, grey precast, painted sheet or timber, dark sill tracks | drive rule · C |
+| Dining table and seats | 1.4–2 × .8 × .75, .5 × .55 × .9 each, slats, tubular legs or moulded stackable shells | teak, anthracite alloy, white resin, worn arm ends | 55 · C |
+| Planter group | Ø.18–.65 × .18–.7, turned lip, inset soil and saucer, or .8 trough | fired orange clay, dark cement, glaze, lime tide line | 65 · C |
+| Bins | .48–.62 × .55–.8 × .94–1.1, tapered body, hinged lip, axle and wheels. Small food caddy .3 high | charcoal or green plastic, lighter scuffed corners, coloured lid | 75 with individual collection · C |
+| Carport | 3.3–6 × 5.5 × 2.6, posts, beams, fall, gutter | zinc or brown wood, milky sheet with leaf stains | drive rule · F |
+| Bikes and rack | adult 1.8 × .6 × 1.1, child 1.25, cargo 2.5 long. Step-through and guard, diamond frame and drops, battery, box or rusty roadster. Hoops .8 high at .9 pitch, roof 2.2 | dark enamel, silver rims, brown grips, rusty chain | 35 bikes, 8 shelter · C |
+| Parasol or awning | Ø2–3 pole, radial ribs on weighted foot, or 3 × 2.2 folding arms fixed over doors | cream, striped or muted red fabric with pale folds | 35 with terrace · C |
+| Bench or lounge | 1.5 × .6 × .85 slats, or 2.1 × .85 × .75 L modules with seams | weathered grey wood, brown weave, faded cushions | 30 · C |
+| Trampoline | Ø2.4–4.3 × 2.6, U feet, rim pad, fine net on 6–8 poles | black mat, dull blue or green foam, sagging skirt | 12 large lawns · C |
+| Playhouse, raised tree platform | 1.4 × 1.4 × 1.6 hut or 2 × 2 deck on legs, guard and ladder | pastel plastic bleached on top or rough stained wood | 6 · F |
+| Swing, slide, see-saw | frame 2.5 × 2 × 2.2, suspended seats, chute 2.2 long, pivot plank 2.5 | treated pine, blue steel, yellow chute polished down middle | 16 play plots · C |
+| Scooter, balance bike, tricycle, pedal car | .65–1.1 long, bars, fork, 2–4 thick wheels, moulded seat | red or mint plastic and black rubber, scraped grips | 45 C-pattern · C |
+| Goal and ball | 1.8 × .8 × 1.2 hollow tube and slack net, ball Ø.18–.23 with seams | white paint, muddy hem, faded patches | 30 D-pattern · C |
+| Sandpit, bucket, spade, chalk | 1.3 square low rim with uneven fill, Ø.18 pail and .35 blade, .4–1.5 broken strokes | grey wood, tan sand, bright worn plastic, pale washable marks | 35 C-pattern · N |
+| Greenhouse | 1.8–3 × 2.4–5 × 2.3, narrow pitched panes, vent and sliding door | aluminium, greenish clear glass, algae low down | 14 B-pattern · C |
+| Beds, compost | 1 × 2.4 × .3 boards and soil, .9 cube slats or tapered lidded cone | dark damp boards, black plastic, spilling leaf litter | 65 and 45 B-pattern · N |
+| Butt and reel | Ø.6 × 1 ribbed barrel with tap, Ø.4 bobbin, .018 hose | green resin, yellow hose, mineral streak | 30 and 25 · C |
+| Pergola, summer house | 3 × 3 × 2.5 posts and spaced rafters or glazed panel hut | bleached beams or painted cream, damp joints | 9 · F |
+| Grill, fire bowl | Ø.55 kettle on legs or 1.3 trolley and hinged hood, .7 shallow dish | black enamel or stainless, soot and rust inside | 32 and 8 · C |
+| Spa, frame pool, sunken pool | 2 square raised shell, Ø3.6 × .9 braced liner or 3 × 7 coping and inset water | dark skirt, blue vinyl, pale stone, water line | 3, 5, 2 large plots · F |
+| Paddling pool | Ø1.2–2 × .3, two soft torus rings | blue, yellow, deflated crease | 25 C-pattern in heat · N |
+| Hammock, lounger | 3.5 between valid supports with bowed fabric, 1.85 × .65 recliner | tan canvas, green straps, sun bleaching | 5 and 20 · N |
+| Laundry | 1.8 posts or rotary folded arms, pegged cloth rectangles with gravity folds | zinc, white and muted cotton, rusty pin | 25 · N |
+| Barrow, mower, tools, ladder | 1.4 tub with fork and wheel, .55 deck with bent handle, 1.4 shafts, 2.5–4 rails with rungs | green sheet, black tyres, red deck, silver rails, caked soil | 35, 18, 45, 28 E-pattern · C |
+| Run, hutch, kennel | 2 × 3 × 1.8 wire panels, 1.2 × .6 box on legs or .9 × 1.1 gabled shell, Ø.25 bowl | zinc mesh and tan planks, chewed edges | 15, 25, 45 F-pattern · N |
+| Log store | 2 × .7 × 1.6 open slatted lean-to, split rounds end out | brown bark, pale cuts greying under eaves | 20 rural · N |
+| Lights, nest box, gnome | .5 stake cap, .18 box with round entry, .3 painted figure | black alloy, pine, chipped red ceramic | 25, 12, 4 · C |
+| Works and leftovers | 1–3 sand mound, 1.2 pallet, 1 cube soft bag, 2–4 boards, 3.5 skip | ochre grit, grey stone, white woven sack, blue tarp, battered yellow steel | 70 I-pattern pick 2–3 · N |
+| Discards | .6 × .6 × .85 washer with dark porthole, Ø.65 tyres, .5 seat missing leg | yellowing white enamel, cracked rubber, dirty plastic | 30 H-pattern pick one · N |
+| Covered boat or caravan | 4–7 × 2.2 × 2.5 hull or round box, taut sheet over ridges, wheels below | grey blue vinyl, faded folds | 4 deep drives · F |
+| Moss and leaves | .1–1 ragged ground patches with occasional curled blades | olive at wet joints, ochre at wind stops, darken wet | 55 shaded edges · N |
+
+**Bin colours are municipal.** Keep a common set per collection area. Suggested three-stream palettes (residual / paper / organics), lid over dark body, for visual fallback only. NL grey / blue / green, DE grey / blue / brown, BE dark / yellow / green, GB black / blue / brown, FR grey / yellow mixed recycling / brown, DK and SE dark bodies with small coloured panels, US and CA black / blue / green, AU red / yellow mixed / green. Leave uncertain streams unlabelled. A local scheme wins, including bags or communal collection with no wheelie bins.
