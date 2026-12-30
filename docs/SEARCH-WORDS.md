@@ -55,6 +55,9 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | beach, coast, dunes, sandbank, sand bar, tide, low tide, high tide, shoreline, seaside, strand, duin, duinen, eb, vloed, küste, landfall | #outdoor-beach |
 | road, street, kerb, pavement, sidewalk, path, lane, track, driveway, junction | #outdoor-roads, #roads-join, #roads-pin |
 | crossroads, intersection, stop line, roads cross | #roads-crossings |
+| highway, freeway, autobahn, autoroute, snelweg, dual carriageway, guard rail, crash barrier, hard shoulder | #roads-motorway |
+| overpass, flyover, viaduct, underpass, road over a road, brug, viaduct, brücke | #roads-bridges |
+| junction of motorways, slip road, on-ramp, off-ramp, exit, cloverleaf, trumpet, diamond, knooppunt, klaverblad, autobahnkreuz | #roads-interchanges |
 | rotary, traffic circle, ring road, splitter island, give way, rotonde, kreisverkehr | #roads-roundabouts |
 | cycle path, cycle lane, bike lane, fietspad, zebra, crosswalk, shark teeth, haaientanden, road signs, drive on the left, left-hand traffic, Netherlands, Germany, United Kingdom, France, United States | #roads-country |
 | pond, pool, river, stream, canal, lake, reservoir, shore, wet edge, water on the ground | #water-pond, #water-river, #water-lake, #water-shore |

@@ -42,7 +42,8 @@ not fit (for example: an arm that is pinned to the base twice cannot move).
 - **A cylinder**: add the cylinder (Cylinders, above) with its pins on the base and on an arm, or between
   two arms. It follows the mechanism; with **Drives the arm** its stroke moves the mechanism.
 - When a position cannot be reached (a link too short, a roller beyond its line) the mechanism stays at
-  the last position it can reach and says why in red.
+  the last position it can reach and says why in red. **Build** also warns when a four-bar cannot
+  close between two frames. Shorten the turn to stay within reach.
 
 In 6 Animation, the step **Lift height** raises or lowers a scissor lift's platform from one height to
 another. When the animation is built, every link gets its place on every frame, so videos and the render
