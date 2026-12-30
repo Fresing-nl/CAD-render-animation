@@ -210,3 +210,79 @@ The equipment and troubleshooting guide pages explain the warning and the readin
 Fastener and guide checks also passed after retrying the pinned search download and serving the generated guide over loopback HTTP in headless Chromium. Managed Chromium blocked direct file URLs. No Windows, GPU or whole Stress run locally. One full run requested with the branch push. GitHub Actions verdict unverified because this environment allows Git over HTTPS and blocks the GitHub API. Only the running row went to main (`9a5cbea7f`). No queue or merge.
 
 Second AI, Codex (GPT-6). Brief assigns GPT-6.3 Astra · Medium. Exact picker and effort unavailable. Medium suited the five focused reproductions. No subagents.
+
+### 1000g – Model update keeps your work (30 Dec 2026)
+
+**What changed**
+- **Moved and renamed in one go** (0996i): the shapes are compared at their places inside the assembly
+  (`blender/own_place.py`). The app takes a pair only when it is the one best; two that fit equally well are asked.
+- **"What the update would lose"** (0996i): a window before anything changes names every joint, hidden part, step, label,
+  group, pose, saved scene, painted face and logo that would go, and offers the new part an old one may be now. Cancel
+  changes nothing; Ctrl+Z after the update brings the old model back. Nothing lost: no window. The report after an update
+  names the same (`update_losses.py`, `update_ask.py`).
+- **Speed** (0997d): the four causes were there as described. A part with a new shape keeps its object and gets the new
+  mesh, a place is written only when it differs, old meshes go in one lot, objects are made in name order, exact places
+  are paired first, the walks over nothing are gone.
+
+**Each finding on `main` first:** (1) 0996i's two rows lost every joint, hidden part, look and step without a word – so on
+today's `main`. (2) No warning before, and nothing in the report about hidden parts, groups and steps. (3) Slow as below.
+
+**Times** (4-core web machine, one at a time, `bench.py`: boxes in tiles of 100; before = `main` of 30 Dec, 2 runs each):
+
+| Parts / with a new shape | Before | After |
+| --- | --- | --- |
+| 2,000 / 20 | 1.6 – 1.7 s | 1.3 – 1.5 s |
+| 2,000 / 600 | 1.8 – 2.7 s | 1.4 – 1.7 s |
+| 10,000 / 100 | 11.0 – 11.6 s | 7.3 s |
+| 10,000 / 3,000 | 18.4 – 21.2 s | 8.2 – 8.6 s |
+| 25,000 / 250 | 26.3 – 28.0 s | 21.1 – 24.1 s |
+| 25,000 / 7,500 | 121.5 and 189.5 s | 21.7 – 24.2 s |
+
+Same result part for part in every case (names, IDs, parents, places, meshes, groups, materials compared). The look
+before an update adds 0.2 s (2,000), 1.4 – 1.9 s (10,000), 3.9 – 4.4 s (25,000). A fresh import of 10,000 takes 3.4 – 4.1 s
+here. What is left is spread out: the Structure list, looking for faces, logos and welds, the model's size.
+
+After the fixes below both 10,000 cases were timed once more: 8.8 s and 8.6 s, same result as `main` part for part.
+
+**300 random updates** (moved, renamed, resized, added, gone, against what must stay): on `main` 206 of 300 lost work that
+must stay, now 0. In 1,200 more with other seeds one (seed 609) still does; the window names it beforehand and offers the
+right part.
+
+**The independent helper** (one subagent that did not write the code, two rounds, scripts of its own) tried to lose work:
+- **Round 1, ten findings, all fixed.** The worst: in a row of equal modules, all renamed and one pitch on, the work went
+  to the neighbour without a word; a dissolved assembly's work jumped to the one around it; a joint's axis stayed behind
+  when the export wrote the move into the parts; painted faces and logos were lost without being named.
+- **Round 2, eleven findings, several of them from the fixes; ten fixed.** The worst: a deleted pump and a new ladder with the
+  same two screws were taken for one another; 61 and more equal modules went to the neighbour; the axis moved when only a
+  part's origin was put elsewhere in the CAD, or went the wrong way in a turned model. Now names, places or shapes of its
+  own have to prove a pair, else the app asks; one answer decides a whole row.
+- The eleventh: posts that are all renamed while one is deleted at the start and one added at the end look exactly like
+  posts that all moved one pitch. Nobody can tell from the file: asked. (The version before guessed.)
+- The helper did **not** try the fixes of round 2 again; its scripts, 800 random updates of rows (0 wrong parts) and a
+  test for each finding did. 34 tests in `tests/test_update_attacks_1000g.py`.
+
+**Tests:** new: `test_update_own_place_1000g` (20), `_attacks_` (34), `_random_` (300 updates), `_speed_` (15), the real app
+`updatelook` (14 checks: window, picks, Esc, Return, Ctrl+Z), PC-check line `model.update_look`. Full run 52695570303 green (168 jobs, with the Windows install).
+
+**Runs:** three full runs. The first two were red. Mine: three links of a rotor that share one origin were swapped by an
+update (`test_swashplate_tail`; fixed with a test), and three stored lists (functions, PC check, operators of the Client
+view) not written again. Not mine: the closed-rings test fails whenever the panel test runs before it in the same piece,
+because that one uses up a hint line and the rows stand higher; my new test changed the pieces. Both tests now set the hint
+themselves. `merge_train.py --red` did not name one of the failing tests (`test_pccheck_split`, run 52687184431), which
+cost the second run. The third run was red in one job, for a reason outside this change: in `ui_test_lesson_independent.py`
+the app may do step 4 (0.3 s) before the test counts the joints (`s_close_side_panel`), then it waits for a joint that is
+there already. Only that job was run again: green. The race is still in the test.
+
+**Files outside the section:** `blender/own_place.py`, `update_losses.py`, `update_ask.py` (new; the rules and the window
+would have made `reimport.py` too long), `import_settings.py` (one word: its button asks for the look),
+`pccheck/lines/importing.py`, `core/functions/import_.py`, `015-how-do-i.md`, `tools/ui_test_panel.py` and
+`ui_test_loops.py` (see above).
+
+**Left open**
+- Five equal posts one pitch on while a named plate beside them stands still, and two mirrored rows: the neighbour gets the
+  work, as on `main` (the plate says that nothing moved).
+- Only the parts in a sub-assembly moved and the joint sits on the assembly around it: the axis stays with that assembly.
+- No tour stop and no lesson: both work on a model that is there, an update needs a second file and changes it.
+- Not tried on Windows by hand and not on a real project of the owner.
+
+**Model:** Opus · effort High was right: the matching rules needed two rounds of attacks.

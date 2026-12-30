@@ -5,6 +5,72 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.737 – 30 Dec 2026 – Drive a ship (0843b) · Railway tracks on the Outdoor tab (0904c) · The ground cut open beside a deep slot (0925) · Model update keeps your work (1000g) · A scale model that goes together, moves and stays together (1010)
+
+### Drive a ship (task 0843b)
+
+- **4 Motion > Drive along a path**: a ship can be driven. Draw a line over the water, or press **Drive it yourself…** and sail her with
+  the arrow keys. Pick what she drives as: tug, crew transfer vessel, supply vessel, cable-layer and more, at the length of your ship.
+- She moves like a ship: she gathers way slowly, slides through a bend, and wind and current carry her.
+- One **Drive** step in the animation is enough: her propellers turn and steer, the white water and her wake follow, and everything on
+  board comes along on the waves.
+
+### Railway tracks on the Outdoor tab (task 0904c)
+
+- **Fresing > Surroundings maker…, Outdoor, step 10 Railway tracks**: draw a track with clicks, on the ground, a quay, a deck or a hall's floor.
+  Pick what it is for (main line, yard, port, tram, crane rail …); every kind has a picture and one plain sentence.
+- End a track on another one: the turnout that fits is put in. Draw across one: a crossing.
+- **Yard…** lays many tracks with two clicks.
+- No button first: drag a point, press on the line for a new one, X deletes it. The radius of a bend stands beside it and can be typed.
+- What does not fit is said in words at the place. The ground, plants, buildings and roads give way; a tram lies in the street's paving.
+
+### The ground cut open beside a deep slot (task 0925)
+
+- **4 Motion > Look into the ground** now goes along with the machine that drives, also when the part that digs hangs on a boom. Before,
+  the opening could swing about with the boom.
+- A boom that slides out is read at its real length: a slot 10 m deep is cut open 10 m deep, not 6.
+- The hole in the flat seabed stays open in every picture, while the film plays and in rendered pictures.
+- The depth line shows its number in rendered pictures, also in a project that never had a text in it.
+- The words and numbers in the cut ground no longer lie over one another while it slides open: the depth line moves aside, or comes when
+  there is room.
+- In a bend the scale, its words and the depth line follow the ground's face. Before, "5", "6 m" or "Gravel" could be gone behind it.
+- No splash hangs in the opening where the water was cut away.
+- In a bend the opening keeps straight, whole sides. Before, a hole in a side let you look through under the ground, and a piece of the
+  water's face could be missing in rendered pictures.
+- **Cut the ground open** and **Build** are ready much sooner on a long film with a digging chain.
+- Dust too thin to see is no longer worked out.
+- The number of the depth line never lies over the scale's names, also when both are set to the same place.
+- Clicking the part the depth line goes down to works again; it could stop with an error.
+- A digging part that goes down slowly takes the cut and the depth line down with it. Before, they stood at the final depth from the first picture.
+
+### Model update keeps your work (task 1000g)
+
+- **Update to new revision…** now looks first. When a joint, a hidden part, an animation step, a label or a group you picked
+  by hand would be lost, the window **What the update would lose** names it before anything changes. Pick which new part an
+  old one is now and its work goes along; **Cancel** leaves the project as it is. Nothing lost: no window.
+- An assembly that **moved and whose parts have new names** keeps its joints, hidden parts, looks and steps: the app
+  compares the shapes at their places inside the assembly. Before, all of it was gone without a word.
+- Two new parts that fit equally well: the app asks, it does not guess.
+- A **joint's axis goes along** when a new export wrote a move into the parts and left the assembly where it was, or when
+  the part the joint sat on is gone. Before, it stayed behind and the part turned about the wrong point.
+- The window also names painted faces and logos whose face is another one in the new file. The report after an update names
+  hidden parts that show again, groups, labels, poses, saved scenes and steps that went with a part.
+- Updates of big models are quicker, with the same result: 10,000 parts with 3,000 new shapes in 8 seconds instead of 20,
+  25,000 parts with 7,500 new shapes in 23 seconds instead of 2 to 3 minutes (measured on the test machine). With only a
+  few new shapes the gain is smaller.
+
+### A scale model that goes together, moves and stays together (task 1010)
+
+- **File > Model for 3D printing…** tries the joints before you press **Make**: can the two sides be put together by hand, does the screwdriver reach the screw, does the joint run its whole way. A joint that cannot move is named with the reason, a scale at which it did move when tried, and what to buy instead.
+- **Screws and nuts have their room.** Head, nut and screwdriver are checked against the finished pieces over the joint's whole way; where they do not fit, the app takes another length, sinks the head or turns the screw round.
+- **A slide goes in and stays in**: its way in is open for the whole tongue, and the screw's head has enough to lie on. The sheet says how much.
+- **A wheel between two plates** turns all the way round on an axle.
+- **What a joint carries** is tried too: an arm on a turning table that would run into a wall is named with the angle. So are a joint that nothing stops at one end and one with only one limit.
+- **A chain that would hold a joint** is named before Make: tick **Leave these chains out** and the joint moves.
+- **The gap test** now has the holes of your real screws and a short slide beside the discs. The guide says what to buy, what to print first and what never to file.
+- **Printed in place** stays one piece, on the bed and on the sheet.
+- **On the bed**: room for skirt and supports round every piece, a piece that hardly touches the bed is turned or named, and **Two colours at a time** gives light, dark and solid pieces beds of their own.
+
 ## 0.2.736 – 30 Dec 2026 – A company's own chains and wire ropes (0657e) · Tanks, cleaning and waste trucks (0894e)
 
 ### A company's own chains and wire ropes (task 0657e)

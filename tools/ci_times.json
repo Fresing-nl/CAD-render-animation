@@ -1474,15 +1474,17 @@
   "tests/test_render_server_0945.py": 117.9,
   "tests/test_quick_joints_0951.py": 4.7,
   "tests/test_lifting_today_0962.py": 158.9,
-  "tests/test_slot_app.py": 22.5,
+  "tests/test_slot_app.py": 23.2,
   "tests/test_notice_files_print.py": 0.0,
   "tests/test_notice_files.py": 0.0,
   "tests/test_notice_files_marks.py": 0.0,
+  "tests/test_ground_cut_slot.py": 290.0,
   "tests/test_slot_film.py": 122.9,
   "tests/test_notice_joints.py": 0.8,
   "tests/test_notice_files_updates.py": 0.0,
   "tests/test_notice_files_server.py": 0.0,
-  "tests/test_update_stops_0973.py": 26.9
+  "tests/test_update_stops_0973.py": 26.9,
+  "tests/test_ground_cut_labels.py": 230.0
  },
  "jobs": {
   "Precheck (version, counts, groups; picks the mode)": 0.9,
@@ -9113,6 +9115,7 @@
    158.9
   ],
   "tests/test_slot_app.py": [
+   23.2,
    22.5
   ],
   "tests/test_notice_files_print.py": [
@@ -9124,7 +9127,11 @@
   "tests/test_notice_files_marks.py": [
    0.0
   ],
+  "tests/test_ground_cut_slot.py": [
+   290.0
+  ],
   "tests/test_slot_film.py": [
+   85.2,
    122.9
   ],
   "tests/test_notice_joints.py": [
@@ -9138,6 +9145,9 @@
   ],
   "tests/test_update_stops_0973.py": [
    26.9
+  ],
+  "tests/test_ground_cut_labels.py": [
+   230.0
   ]
  }
 }
