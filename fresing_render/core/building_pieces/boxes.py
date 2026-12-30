@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import math
 
-from . import Op
+from . import Op, behind_glass
 from .around import FRAME, _little_roof
 from .mesh import normal
 from .windows import PANE, glazing
@@ -107,6 +107,8 @@ def box(op) -> None:
         s = math.dist(p, q)
         if s > .12:
             sub = Op("window", s, op.h, op.level, {**{k: v for k, v in op.words.items() if k not in ("box", "over")}, "leaves": n, "head": "flat"}, use=op.use, said=op.said)
+            if op.close:
+                sub.words["bay_side"] = True
             glazing(sub, y=.012 if op.full else .004)
             t = ((q[0] - p[0]) / s, (q[1] - p[1]) / s)
             for f in list(sub.body.P):                                   # one room behind all its sides
@@ -115,6 +117,15 @@ def box(op) -> None:
             m.add(sub.shared, (*p, 0.0), t)
             own.add(sub.body, (*p, 0.0), t)
         run += s
+    if op.close:
+        # Keep a single horizon behind the returns, with the sill spanning the bay.
+        _lid(m, pts, .003, FRAME)
+        _lid(m, pts, op.h-.003, FRAME, up=False)
+        behind_glass.room(op, 0, op.w, 0, .003, op.h-.003, bay=True)
+        op.tag("box")
+        for p in pts[1:-1]:
+            for z in (0, op.h-.025):
+                m.lathe([(.048, z), (.048, z+.018), (.042, z+.025)], FRAME, p, n=10)
     op.tag("box")
     if op.full:                                                          # corner posts close the joints of the frames
         for p in pts[1:-1]:

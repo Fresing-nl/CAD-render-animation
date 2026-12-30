@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import math
 
+from . import behind_glass as inside
 from .mesh import outline, rise, top_at
 
 FRAME = ("frame", "{frame}")
@@ -81,6 +82,174 @@ def _bar(m, x0, x1, z0, z1, y) -> None:
     m.face([(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], FRAME)
 
 
+# Visible sections of the moving frame. Face, glazing bead, depth and slope of the bead.
+SECTIONS = {"timber": (.047, .014, .068, .010), "plastic": (.054, .016, .070, .006),
+            "aluminium": (.034, .009, .060, .003), "steel": (.025, .010, .045, .009)}
+METAL = ("frame", "steel grey")
+RUBBER = ("dark", "")
+
+
+def _rect(a, b, lo, hi, inset=0):
+    return [(a+inset, lo+inset), (b-inset, lo+inset), (b-inset, hi-inset), (a+inset, hi-inset)]
+
+
+def _old(op):
+    return op.word("care") in ("old", "run down") and op.word("frame_material", "timber") in ("timber", "steel")
+
+
+def _unit(op, pts, y, old=False):
+    """The spacer sits just inside the sight line. Hold old uneven glass flat at the perimeter."""
+    op.tag("glass")
+    glass = ("panel", "glass")
+    if op.word("glass") in ("stained", "frosted", "mirror"):
+        pane(op, pts, y)
+        return
+    if old and len(pts) == 4:
+        a, lo = pts[0]
+        b, hi = pts[2]
+        rows = []
+        for j in range(6):
+            row = []
+            for i in range(5):
+                bow = .0022*math.sin(3*i+5*j+inside.number(op)) if 0 < i < 4 and 0 < j < 5 else 0
+                row.append((a+(b-a)*i/4, y+bow, lo+(hi-lo)*j/5))
+            rows.append(row)
+        for low, high in zip(rows, rows[1:]):
+            for a, b, c, d in zip(low, low[1:], high[1:], high):
+                op.body.face([a, b, c], glass, smooth=True)
+                op.body.face([a, c, d], glass, smooth=True)
+        return
+    pane(op, pts, y, glass)
+    if not old:
+        pane(op, pts, y+.020, glass)
+        op.tag("frame")
+        for (x, z), (u, t) in zip(pts, pts[1:] + pts[:1]):
+            op.shared.face([(x, y, z), (u, y, t), (u, y+.020, t), (x, y+.020, z)], METAL)
+
+
+def _ironwork(op, a, b, lo, hi, y, depth, right):
+    """Barrels on the hinge stile. Handle and stay on the inside."""
+    m = op.shared
+    op.tag("hinge")
+    x, sign = (b, -1) if right else (a, 1)
+    for z in (lo+.105, hi-.105):
+        m.box(x-.011, x+.011, y-.004, y+.004, z-.036, z+.036, METAL)
+        m.lathe([(.007, z-.04), (.007, z-.002), (.005, z), (.007, z+.002), (.007, z+.04)],
+                METAL, (x, y-.009), n=8, caps=(True, True))
+    op.tag("handle")
+    k = (a if right else b) - sign*.017
+    z = lo+min(.53, .48*(hi-lo))
+    back = y+depth
+    m.box(k-.013, k+.013, back, back+.009, z-.031, z+.031, METAL)
+    m.tube([(k, back+.009, z), (k, back+.037, z), (k-sign*.012, back+.047, z),
+            (k-sign*.108, back+.047, z)], .009, METAL, caps=(False, True))
+    if op.word("opens") == "casement":
+        x0, x1 = x+.034*sign, x+min(.204, (b-a)*.64)*sign
+        m.plank((x0, back), (x1, back+.032), -.005, .005, lo+.014, lo+.019, METAL)
+        for xx, yy in ((x0, back), (x1, back+.032)):
+            m.lathe([(.007, lo+.005), (.007, lo+.022)], METAL, (xx, yy), n=6, caps=(True, True))
+        m.box(x1-.014, x1+.014, back+.021, back+.043, lo-.002, lo+.005, METAL)
+
+
+def _casement(op, a, b, lo, hi, y, bars, across, leaded, moving=False, right=False):
+    m = op.shared
+    material = op.word("frame_material", "timber")
+    s, bead, depth, slope = SECTIONS.get(material, SECTIONS["timber"])
+    old = _old(op)
+    if old:
+        bead, slope = .012, .012
+    s = min(s, .22*min(b-a, hi-lo))
+    bead = min(bead, .46*s)
+    if s < .009:
+        return
+    op.tag("frame")
+    edge = _rect(a, b, lo, hi)
+    lip = _rect(a, b, lo, hi, .003)
+    seat = _rect(a, b, lo, hi, s-bead-.003)
+    inner = _rect(a, b, lo, hi, s-.003)
+    aperture = _rect(a, b, lo, hi, s)
+    g = y+.019+slope
+    # The outer edge rolls into the face. The bead steps back to the gasket.
+    m.ring(edge, lip, y+.003, y+depth, FRAME, out=True, y_front_in=y, y_in=y)
+    m.ring(lip, seat, y, y+.014, FRAME, y_front_in=y+.002)
+    repair = old and inside.number(op)%5 == 2
+    putty = ("frame", "paint #cbc3a9") if old else FRAME
+    m.ring(seat, inner, y+.014, g-.003, inside.MILK if repair else putty, y_front_in=y+.014+slope)
+    m.ring(inner, aperture, g-.003, g, putty if old else RUBBER, y_front_in=g)
+    m.ring(edge, aperture, y+depth, y+depth, FRAME)
+    end = g if old else g+.020
+    for (x, z), (u, t) in zip(aperture, aperture[1:]+aperture[:1]):
+        m.face([(x, end, z), (u, end, t), (u, y+depth, t), (x, y+depth, z)], FRAME)
+    for k in range(1, bars+1):
+        x = a+s+(b-a-2*s)*k/(bars+1)
+        m.box(x-.009, x+.009, y+.004, g-.002, lo+s, hi-s, FRAME, skip="ud")
+    for k in range(1, across+1):
+        z = lo+s+(hi-lo-2*s)*k/(across+1)
+        m.box(a+s, b-s, y+.007, g-.003, z-.009, z+.009, FRAME, skip="lr")
+    if leaded:
+        leads(op, a+s, b-s, lo+s, hi-s, g-.003)
+    _unit(op, aperture, g, old)
+    if moving and hi-lo > .46 and b-a > .23:
+        _ironwork(op, a, b, lo, hi, y, depth, right)
+
+
+def _rain(op, x0, x1, z0, z1, y, f):
+    """Extrude a sloping nose with a real underside drip kerf, closed at each end."""
+    op.tag("frame")
+    m = op.shared
+    a, b = x0+.009, x1-.009
+    z = z0+min(f*.78, .039)
+    if z < z0+.022 or b-a < .12:
+        return
+    section = [(0, 0), (-.032, -.009), (-.032, -.021), (-.026, -.021), (-.026, -.016),
+               (-.020, -.016), (-.020, -.021), (0, -.021)]
+    for p, q in zip(section, section[1:]):
+        look = RUBBER if p[1] == q[1] == -.016 else FRAME
+        m.face([(a, y+p[0], z+p[1]), (b, y+p[0], z+p[1]), (b, y+q[0], z+q[1]), (a, y+q[0], z+q[1])][::-1], look)
+    for x, shape in ((a, section[::-1]), (b, section)):
+        m.face([(x, y+u, z+v) for u, v in shape], FRAME)
+    if _old(op):
+        for i in range(1+inside.number(op)%3):
+            x = a+(b-a)*(.09+.33*i)
+            m.face([(x, y-.0323, z-.021), (x+.006, y-.0323, z-.021), (x+.003, y-.0323, z-.012)],
+                   ("frame", "paint #716854"))
+    elif f >= .041 and b-a > .49 and inside.number(op)%3 != 1:
+        op.tag("vent")
+        c, z = (a+b)/2, z1-.5*f
+        m.box(c-.16, c+.16, y-.012, y, z-.012, z+.012, RUBBER, skip="b")
+        m.box(c-.164, c+.164, y-.024, y, z+.004, z+.016, FRAME, skip="b")
+        for x in (c-.16, c+.16):
+            m.box(x-.004, x+.004, y-.021, y, z-.013, z+.004, FRAME, skip="b")
+
+
+def _close(op, x0, x1, z0, z1, y, frame, f, cols, mull, zt, sash, bars, across, leaded):
+    m = op.shared
+    op.tag("frame")
+    if frame:
+        edge, inn = _rect(x0, x1, z0, z1), _rect(x0, x1, z0, z1, f)
+        m.ring(edge, inn, y, y+.127, FRAME, y_front_in=y+.004)
+        _rain(op, x0, x1, z0, z1, y, f)
+    for k, (a, end) in enumerate(zip(cols, cols[1:])):
+        b = end-mull
+        lo, hi = z0+f, zt-mull/2 if zt else z1-f
+        op.tag("frame")
+        if k:
+            m.box(a-mull, a, y+.003, y+.127, lo, z1-f, FRAME, skip="ud")
+        if zt:
+            m.box(a, b, y-.006, y+.127, hi, zt+mull/2, FRAME, skip="lr")
+            _casement(op, a, b, zt+mull/2, z1-f, y+SASH, bars, 0, leaded)
+        if sash:
+            half = (lo+hi)/2
+            lift = .035 if inside.number(op)%4 == 1 and hi-lo > .55 else 0
+            _casement(op, a, b, half-.017, hi, y+SASH, bars, across, leaded and not zt)
+            _casement(op, a, b, lo+lift, half+.017+lift, y+.085, bars, across, leaded and not zt)
+        else:
+            _casement(op, a, b, lo, hi, y+SASH, bars, across, leaded and not zt,
+                      op.word("opens") in ("casement", "tilt"), k%2 == 1)
+    if not op.words.get("bay_side") and op.word("glass") not in ("frosted", "stained", "mirror"):
+        inside.room(op, x0, x1-x0, y+(.16 if sash else .09), z0, z1)
+
+
 def glazing(op, x0=0.0, x1=None, z0=0.0, z1=None, y=None, frame=True) -> None:
     """The window itself in a right-angled hole: frame, mullions, the upper lights' rail, casements, bars, glass."""
     m, f = op.shared, op.f
@@ -97,6 +266,8 @@ def glazing(op, x0=0.0, x1=None, z0=0.0, z1=None, y=None, frame=True) -> None:
     mull = f * 0.75
     cols = [x0 + f + (x1 - x0 - 2 * f + mull) * k / n for k in range(n + 1)]              # each leaf from cols[k] to cols[k+1] - mull
     zt = z0 + f + (z1 - z0 - 2 * f) * (1 - top) if top > 0.05 else None
+    if op.close and op.kind != "shop":
+        return _close(op, x0, x1, z0, z1, y, frame, f, cols, mull, zt, sash, bars, across, leaded)
     if not op.full:                                                # what shows from the street: the frame's face, the thick bars
         if frame:
             m.ring(out, inn, y, y, FRAME)
@@ -165,6 +336,13 @@ def arched(op, z0=0.0, y=None) -> None:
                 m.box(x - .011, x + .011, y + .021, deep, foot, top_at(inn, x) + .01, FRAME, skip="bud")
         if op.word("glass", "clear") in ("leaded", "stained"):
             leads(op, inn[0][0], inn[1][0], foot, max(p[1] for p in inn), y + PANE - .004, inn)
+    if op.close and op.kind != "shop":
+        bead = op.shape(f+.012, z0+f+.012)
+        m.ring(inn, bead, y+.034, y+.046, FRAME, y_front_in=y+.044)
+        _unit(op, bead, y+.046, _old(op))
+        _rain(op, 0, op.w, z0, op.h, y, f)
+        inside.room(op, 0, op.w, y+.09, z0, op.h)
+        return
     pane(op, inn if not op.full else op.shape(f / 2, z0 + f / 2), y + (PANE if op.full else 0.0))
 
 
