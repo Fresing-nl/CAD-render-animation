@@ -248,6 +248,66 @@ def heading_at(drive: D.Drive, i: int, at: float) -> float:
     return 0.0 if p.heading_keys is None else _value(p, HEADING, at)
 
 
+# ---------------------------------------------------------------- a turn on the spot, a wait beside no path (task 0843c)
+
+def turn_by(p: D.Piece, angle: float) -> D.Piece:
+    """The same turn on the spot by another angle, as fast as before."""
+    k = p.heading_keys
+    was, t = (abs(float(k[-1, 1])), float(k[-1, 0])) if k is not None and len(k) else (0.0, 0.0)
+    angle = D.number(angle, "That is not a number.")
+    if abs(angle) < math.radians(1.0):
+        raise ValueError("A turn of 0° is none: delete it instead.")
+    last = t * abs(angle) / was if was > 0.0 else max(t, 10.0)
+    return replace(p, heading_keys=np.array([(0.0, 0.0), (last, angle)]), seconds=round(last + max(p.seconds - t, 0.0), 2), samples=None)
+
+
+def turned_by(p: D.Piece) -> float:
+    """rad a turn on the spot turns (+ = to the left)."""
+    k = p.heading_keys
+    return float(k[-1, 1]) if k is not None and len(k) else 0.0
+
+
+def set_own(drive: D.Drive, i: int, value: float) -> D.Drive:
+    """Piece ``i``: a turn on the spot turns ``value`` rad, a wait takes ``value`` s."""
+    p = D.piece_of(drive, i)
+    if p.kind == "spin":
+        q = turn_by(p, value)
+    elif p.kind == "wait":
+        q = replace(p, seconds=D.number(value, "A waiting time is a number of seconds, 0 or more.", 0.0), samples=None)
+    else:
+        raise ValueError("That place is on a path.")
+    out = replace(drive, pieces=[*drive.pieces[:i], q, *drive.pieces[i + 1:]])
+    D.check(out)
+    return out
+
+
+def own_waits(drive: D.Drive) -> list:
+    """The waits that no point of a path stands for: beside a turn on the spot, or all alone."""
+    kinds = [p.kind for p in drive.pieces]
+    out = []
+    for i, k in enumerate(kinds):
+        if k != "wait":
+            continue
+        a = next((q for q in reversed(kinds[:i]) if q != "wait"), None)
+        b = next((q for q in kinds[i + 1:] if q != "wait"), None)
+        if a != "drive" and b != "drive":
+            out.append(i)
+    return out
+
+
+def drop_own(drive: D.Drive, i: int) -> D.Drive:
+    """A turn on the spot or a wait taken out."""
+    p = D.piece_of(drive, i)
+    left = [*drive.pieces[:i], *drive.pieces[i + 1:]]
+    if not left:
+        raise ValueError("That is all she does – remove the drive instead.")
+    if len(p.points) and left[0].kind != "drive" and not len(left[0].points):          # (the first piece says where she lies)
+        left[0] = replace(left[0], points=p.points)
+    out = replace(drive, pieces=left)
+    D.check(out)
+    return out
+
+
 # ----------------------------------------------------------------------------------------------------- more path
 
 def extend(drive: D.Drive, points) -> D.Drive:

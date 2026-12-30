@@ -431,7 +431,7 @@ class FRESING_OT_path_grab(_Held, bpy.types.Operator):
                 src.pick(context, line, None)
                 redraw()
                 return {"FINISHED"}
-            h = Hold(context, src, line, dot, row, "line" if dot is not None and dot.kind in ("speed", "heading") else "point")
+            h = Hold(context, src, line, dot, row, "line" if dot is not None and dot.id[0] in ("speed", "heading") else "point")
             h.pressed = (event.mouse_x, event.mouse_y)
         except ValueError as exc:
             self.report({"WARNING"}, str(exc))

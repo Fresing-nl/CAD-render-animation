@@ -908,12 +908,19 @@ def _values(scene, sh, h: Hull, frames, eye=None, near=None) -> dict:
     else:
         way = _still_track(scene, h, t)
         rd = core.ride(rows, way, resp, None, eye, near)
+    up, tilt = rd.heave, rd.pitch
+    push = tr.pushing(t) if hasattr(tr, "pushing") else None
+    if push is not None:                           # task 0843c: her bow stays where it pushes, up to what the fender's grip takes
+        from ..core import manoeuvres
+        more, _slip = manoeuvres.held_bow(up + tilt * h.length / 2.0, push)
+        dz, dp = manoeuvres.bow_to_motion(more, h.length)
+        up, tilt = up + dz, tilt + dp
     ox, oy = _sea_place(scene)
     off = h.pivot - h.mid                          # (a pivot picked beside her middle goes round with her)
     a = way.psi - h.psi
     c, s = np.cos(a), np.sin(a)
     return {"x": way.x + ox + c * off.x - s * off.y, "y": way.y + oy + s * off.x + c * off.y,
-            "z": h.pivot.z + rd.heave, "r": rd.roll, "p": rd.pitch, "q": way.psi - math.pi}
+            "z": h.pivot.z + up, "r": rd.roll, "p": tilt, "q": way.psi - math.pi}
 
 
 def _thinned(frames, v: dict) -> dict:

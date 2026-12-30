@@ -25,6 +25,7 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 
 from . import drive as D
+from . import drive_edit as E
 from . import drive_plan as P
 from .drive import Drive, Piece, State
 from .drive_controls import Controls
@@ -130,8 +131,9 @@ def _against(how: str, b: Berth, seconds: float) -> Piece:
                  extra={AGAINST: how, "at": [round(b.x, 4), round(b.y, 4)], "heading": round(D.wrap(b.heading), 6)})
 
 
-def away(drive: Drive | None, model) -> list:
-    """The pieces that take her clear of what the last wait holds her against, before she goes on ([]: she is free)."""
+def away(drive: Drive | None, model, room: float = 0.0) -> list:
+    """The pieces that take her clear of what the last wait holds her against, before she goes on ([]: she is free), ``room`` m to
+    the side at least (she is about to turn there)."""
     p = drive.pieces[-1] if drive is not None and drive.pieces else None
     t = touches(p) if p is not None else None
     if t is None:
@@ -147,7 +149,7 @@ def away(drive: Drive | None, model) -> list:
         at = lambda a, o: (b.off(o)[0] + a * math.cos(h), b.off(o)[1] + a * math.sin(h))              # noqa: E731
         return [_against("off", b, 0.0), _way([(b.x, b.y), at(1.5 * L, 0.12 * L), at(3.5 * L, 1.1 * L)], start_dir=_dir(h),
                                               speed_keys=np.array([(0.5, min(1.5, model.cruise_speed))]))]
-    d, turn = max(0.75 * model.vessel.beam, 5.0), D.wrap(h - out)
+    d, turn = max(0.75 * model.vessel.beam, 5.0, room), D.wrap(h - out)
     return [_way([(x, y), (x + d * math.cos(out), y + d * math.sin(out))], heading_keys=np.array([(0.0, turn), (1.0, turn)]),
                  speed_keys=np.array([(0.5, _aside(model))]))]
 
@@ -357,15 +359,7 @@ def turned(model, angle: float) -> Piece:
 
 def set_turn(p: Piece, angle: float) -> Piece:
     """The same turn by another angle, as fast as before."""
-    k = p.heading_keys
-    was, t = (abs(float(k[-1, 1])), float(k[-1, 0])) if k is not None and len(k) else (0.0, 0.0)
-    if abs(angle) < math.radians(1.0):
-        raise ValueError("A turn of 0° is none: delete it instead.")
-    if was <= 0.0:
-        return replace(p, heading_keys=np.array([(0.0, 0.0), (max(t, 10.0), angle)]), samples=None)
-    f = abs(angle) / was
-    last = t * f
-    return replace(p, heading_keys=np.array([(0.0, 0.0), (last, angle)]), seconds=round(last + max(p.seconds - t, 0.0), 2), samples=None)
+    return E.turn_by(p, angle)
 
 
 def held(seconds: float) -> Piece:
@@ -396,6 +390,22 @@ def add(drive: Drive | None, pieces: list, start: tuple, kind: str = "", preset:
             if math.dist(end, q.points[0]) < 3.0:
                 q.points = np.vstack([end, q.points[1:]])
         out = replace(drive, pieces=[*drive.pieces, *pieces], extra=dict(drive.extra))
+    D.check(out)
+    return out
+
+
+def go_on(drive: Drive, points, model) -> Drive:
+    """More path drawn after the end (``drive_edit.extend``): first clear of what she lies against, and after a turn on the spot – or
+    when she only turned or held her place so far – from where she lies, the way she looks then."""
+    clear = away(drive, model)
+    if clear:
+        drive = add(drive, clear, end_of(drive, model))
+    k = next((i for i in range(len(drive.pieces) - 1, -1, -1) if drive.pieces[i].kind != "wait"), None)
+    if k is not None and drive.pieces[k].kind == "drive":
+        return E.extend(drive, points)
+    x, y, h = end_of(drive, model)
+    P = D.clean_points(np.vstack([(x, y), np.asarray(points, float).reshape(-1, 2)]))
+    out = replace(drive, pieces=[*drive.pieces, _way(P, start_dir=_dir(h))])
     D.check(out)
     return out
 
