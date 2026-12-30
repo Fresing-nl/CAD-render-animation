@@ -3773,6 +3773,51 @@ def maker_water_line(ctx):
     return f"{pond} and {river} drawn and back after reopening; render {info['seconds']} s"
 
 
+@line("scene.falling_water", "Surroundings maker: a waterfall and a weir on a stream, made as the Water step makes them", "next",
+      what="Fresing > Surroundings maker…, Outdoor, 7 Water: a stream down a slope behind the test crane, two drops made in it "
+           "(2 m and 1 m, the function the click calls), a waterfall at the first and a weir with a gate at the second (the "
+           "time), one setting changed, saved and opened again with the same falls; rendered small (processor, draft): judge "
+           "white water falling over dark rock with foam below it, a concrete weir further down, no gap in the river",
+      order=2597)
+def falling_water_line(ctx):
+    import time as _time
+
+    import bpy
+    import numpy as np
+
+    from ...blender import cameras, maker_falls as MF, ops_maker_falls as OF, render
+    scene = ctx.fresh(CRANE_A)
+    t0 = _time.perf_counter()
+    first, second = OF.set_up_test(scene)
+    ctx.metric("falls.make2", _time.perf_counter() - t0, "s")
+    scene.fresing.maker.fall_gate = "HALF"               # the second one is picked: the last that was made
+    t0 = _time.perf_counter()
+    scene.fresing.maker.fall_water = "MUCH"
+    ctx.metric("falls.change", _time.perf_counter() - t0, "s")
+    want = MF.choices(scene)
+    _check([(c.kind, c.water, c.gate) for c in want] == [("waterfall", 1.0, -1.0), ("weir", 1.5, 0.5)],
+           f"the choices are {[(c.kind, c.water, c.gate) for c in want]}")
+    OF.check_text(scene)
+    sizes = {k: len(ob.data.vertices) for k, ob in MF.objects(scene).items()}
+    blend = os.path.join(ctx.work, "falling_water.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(MF.choices(scene) == want, "the falls' settings differ after saving and opening the project")
+    _check({k: len(ob.data.vertices) for k, ob in MF.objects(scene).items()} == sizes, "the falls differ after opening")
+    f = first.fall
+    pts = np.array([(f.x + 8.0, f.y - 4.0, f.bottom), (f.x - 2.0, f.y + 4.0, f.top + 1.0), (f.x + 24.0, f.y + 3.0, f.bottom - 1.0)])
+    cam = cameras.add_camera(scene, "HIGH", 35.0, "PC check falling water", points=pts)
+    OF.look_up_the_stream(cam, first)
+    _small_output(scene.fresing)
+    scene.fresing.use_gpu = False
+    scene.frame_set(40)
+    pic_path = os.path.join(ctx.work, "falling_water.png")
+    info = render.render_still(scene, scene.fresing, "draft", filepath=pic_path)
+    ctx.picture(pic_path, "falling_water", "A waterfall and a weir on a stream (processor, draft)", model_check=False)
+    return f"{OF.check_text(scene)}; back after reopening; render {info['seconds']} s"
+
+
 @line("scene.roads", "Roads on the ground: a street, a side street joined to it, a country road", "0.2.570",
       what="The roads of the Surroundings maker's Outdoor ground (task 0629b): on the test crane's terrain a street with "
            "kerbs and pavements, a side street joined to it at a slant and a country road with edge lines, each drawn "

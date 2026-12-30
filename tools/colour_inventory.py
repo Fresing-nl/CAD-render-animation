@@ -486,6 +486,9 @@ PLACES = {
     B + "maker_roads_view.py": row("A road's points in the 3D view: middle line and light form blue (red where it cannot be), "
         "points blue / yellow (pinned) / orange (under the mouse), each over a dark one", "on the 3D view", "no", FINE,
         "Every line and point carries its own dark under-line: readable on a light 3D view too."),
+    B + "maker_falls_view.py": row("The marks where a river drops: blue (the picked one orange, its height white with a dark "
+        "shadow), each over a dark edge; maker_site_view's own colours", "on the 3D view", "no", FINE,
+        "Task 0850b: every mark carries its own dark edge: readable on a light 3D view too."),
     B + "maker_roads.py": row("The lines, cycle paths, setts, verges of roads and junctions (materials' colours)", "n/a", "no", OUT_,
         "Task 0629d: render content."),
     K + "road_look.py": row("Road signs, bollards, lamps and flower beds of a junction (their colours in the render)", "n/a", "no",

@@ -58,6 +58,8 @@ ABOVE_WARN = 0.5        # m: … and more than this above the ground: a levee ho
 CLIMB_WARN = 0.5        # m: a path whose smoothed ground climbs more than this "climbs a hill"
 FALL_SLOPE = 0.15       # a river reach steeper than 1 : 6.7 …
 FALL_MIN = 0.3          # … that drops at least this much is a fall (0631e builds a waterfall or a weir on it)
+DROP_HEIGHT = (0.3, 10.0)  # m: the drops "Make a drop" puts in a river (what a waterfall, weir or rapid is made for)
+DROP_POOL = 6.0        # m: … the river's own rise over this far up may be used to raise the water above the step
 POND_GAP = 1.0          # m: two ponds' outlines must stay this far apart (overlapping ponds are refused – L3)
 POND_UNDER = 0.2        # m: a new pond's level under the lowest ground of its outline (``pond_level``)
 FAR = 99.0              # ``bank_height`` far from any water (and on dry ground below a water's level)
@@ -1096,6 +1098,67 @@ def falls(t: T.Terrain, r: River) -> list:
         out.append(Fall(r.id, float(L[-1]), float(P[-1, 0]), float(P[-1, 1]), float(lv[-1]), float(r.meets),
                         float(lv[-1] - r.meets), float(r.width), 0.0, math.degrees(math.atan2(d[1], d[0]))))
     return out
+
+
+def nearest(r: River, x: float, y: float) -> tuple[float, float]:
+    """(m along the river, m beside its middle line) of a point on the ground."""
+    d, s, _n = _seg_dist(np.array([float(x)]), np.array([float(y)]), r._P(), closed=False)
+    return float(s[0]), float(d[0])
+
+
+def with_drop(r: River, s: float, height: float, near: float = DROP_POOL) -> dict:
+    """The river's ``points`` and ``levels`` with a step of ``height`` m at ``s`` m along it (task 0850b: "Make a drop
+    here"), for ``move_body``. Above the step the water stands level (a pool, raised by at most half the height, and only
+    as far as the river itself rises within ``near`` m up); below it the bed is dug level until the river's own water is
+    as low. A river that ends in a lake or pond is never dug under that water: its upper part is raised instead."""
+    height, s = _num(height, "A drop's height"), _num(s, "A drop's place")
+    if not DROP_HEIGHT[0] - 1e-6 <= height <= DROP_HEIGHT[1] + 1e-6:
+        raise WaterError(f"A drop is {DROP_HEIGHT[0]:g} to {DROP_HEIGHT[1]:g} m high")
+    height = max(height, FALL_MIN + 0.001)              # (rounded levels never make the lowest one too low to count)
+    P = r._P()
+    L = _arc(P)
+    room = max(1.0, r.width / 2)
+    if s < room or s > L[-1] - room:
+        raise WaterError(f"That is too near the river's end: click at least {room:.1f} m from it")
+    lv = np.asarray(r.levels, float)
+    own = float(np.interp(s, L, r.water_levels()))
+    top = min(own + height / 2, max(float(np.interp(s - near, L, r.water_levels())), own))
+    bottom = top - height
+    if r.meets is not None and bottom < float(r.meets):
+        bottom = float(r.meets)
+        top = bottom + height
+
+    def meets_level(level, a, b):                        # where between a and b m the river's own line passes ``level``
+        at = []
+        for i in range(len(L) - 1):
+            hi, lo = lv[i], lv[i + 1]
+            if L[i + 1] > L[i] and hi > level > lo:
+                q = L[i] + (hi - level) / (hi - lo) * (L[i + 1] - L[i])
+                if a + 0.01 < q < b - 0.01:
+                    at.append(q)
+        return at
+
+    ups = sorted({*(float(v) for v in L[L < s - 1e-6]), *meets_level(top, 0.0, s)})
+    downs = sorted({*(float(v) for v in L[L > s + 1e-6]), *meets_level(bottom, s, L[-1])})
+    points, levels = [], []
+
+    def put(at, level):
+        points.append((float(np.interp(at, L, P[:, 0])), float(np.interp(at, L, P[:, 1]))))
+        levels.append(round(float(level), 4))
+
+    # a step the river already has (two points on one spot) keeps both of its levels
+    def own_levels(q):
+        on = np.nonzero(np.abs(L - q) < 1e-9)[0]
+        return [float(lv[i]) for i in on] if len(on) else [float(np.interp(q, L, lv))]
+    for q in ups:
+        for v in own_levels(q):
+            put(q, max(v, top))
+    put(s, top)
+    put(s, bottom)
+    for q in downs:
+        for v in own_levels(q):
+            put(q, min(v, bottom))
+    return {"points": tuple(points), "levels": tuple(levels)}
 
 
 def _between(t: T.Terrain, out: list) -> list:

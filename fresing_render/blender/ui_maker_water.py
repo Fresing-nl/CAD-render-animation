@@ -3,7 +3,7 @@
 Top to bottom: the three tools in one row (Draw a pond · Draw a river · Fill a lake), the line that says where the sea
 is with a button that opens 5 Scene & Render > Background & surroundings (lead item L6 – one sea, set there), the list
 of the terrain's ponds, lakes and rivers (a click picks one), the picked one's settings (a lake: its level and Drag the
-level; a pond: level, depth, More: banks, berm, dig; a river: level, width, depth, More: banks) and Remove, and **one
+level; a pond: level, depth, More: banks, berm, dig; a river: level, width, depth, More: banks, then its drops, ``ui_maker_falls``) and Remove, and **one
 message row that is always drawn** – the last change's words, else the picked body's first warning, else "No problems"
 (the panel stays still, CLAUDE.md 6). More shows every warning at the bottom of the box.
 """
@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from ..core import water as W
 from . import ops_maker_water as OW
+from . import ui_maker_falls
 from . import units_fields as UF
 
 TITLE = "Water"
@@ -57,6 +58,7 @@ def draw_settings(col, context, st, more: bool) -> None:
         UF.prop(c, mk, "water_depth")
         if more:
             c.prop(mk, "water_bank")
+        ui_maker_falls.draw(col, context, st, more)          # task 0850b: where it drops, what stands there
 
 
 def message(scene, st) -> tuple[str, bool]:
@@ -67,6 +69,8 @@ def message(scene, st) -> tuple[str, bool]:
     words = OW.problems(scene, st) if st is not None else OW.problems(scene)
     if words:
         return words[0], True
+    if isinstance(st, W.River) and (text := ui_maker_falls.message(scene, st)):
+        return text, False
     return "No problems", False
 
 

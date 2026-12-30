@@ -304,6 +304,16 @@ fn(id="scene.water_lake", order=1517.6, title="Water: fill a hollow with a lake 
    panel="FRESING_PT_maker_window", button="fresing.water_draw", guide="water-lake", tour=("water_bodies",),
    since="0.2.619", short="Fill a lake", workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 600, "fit a water surface into a hollow and trim its shore"))                # task 0631d
+fn(id="scene.falling_water", order=1517.7, title="Falling water: a waterfall, a weir or a rapid where a river drops",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.fall_kind", guide="water-falls", tour=("falling_water",),
+   pccheck=("scene.falling_water",), since="next", short="Waterfall, weir", headline=True,
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 14400, "model a rock ledge or a weir and simulate the water that falls over it"))   # task 0850b
+fn(id="scene.water_drop", order=1517.8, title="Water: make a drop in a river, as high as you like", family="scene",
+   panel="FRESING_PT_maker_window", button="fresing.fall_drop", guide="water-drop", tour=("falling_water",),
+   pccheck=("scene.falling_water",), since="next", short="Make a drop",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 900, "cut a step into the river's bed and level the water on both sides"))      # task 0850b
 fn(id="scene.water_shore", order=1517.9, title="Water: a wet edge on the ground round it, up the beach with a sea",
    family="scene", panel="FRESING_PT_maker_window", prop="water_level", guide="water-shore", tour=("water_edge",),
    pccheck=("scene.water",), since="0.2.619", short="Wet shore",

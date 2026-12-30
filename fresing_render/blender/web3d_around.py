@@ -77,9 +77,9 @@ def quay(scene, ch: dict | None) -> list:
 
 
 def sources(scene) -> dict:
-    """{"ground": {"objects", "terrain", "roads", "water", "plants"}, "hall": [...], "people": [...]} as the project has
+    """{"ground": {"objects", "terrain", "roads", "water", "falls", "plants"}, "hall": [...], "people": [...]} as the project has
     them shown now. Plants: [(layer, object)]."""
-    from . import maker_roads, maker_scatter, maker_terrain, maker_water
+    from . import maker_falls, maker_roads, maker_scatter, maker_terrain, maker_water
     kind = _root_kind()
     back = _background(scene) if kind else []
     have = _on_page(scene) if back else set()
@@ -87,6 +87,8 @@ def sources(scene) -> dict:
               "terrain": [ob for ob in maker_terrain.tiles(scene) if _shown(ob)],
               "roads": [ob for ob in maker_roads.ribbons(scene) if _shown(ob) and len(ob.data.polygons)],
               "water": [ob for ob in maker_water.objects(scene).values() if _shown(ob) and len(ob.data.polygons)],
+              "falls": [ob for (_c, part), ob in maker_falls.objects(scene).items()              # task 0850b
+                        if part not in maker_falls.PLAYED and _shown(ob) and len(ob.data.polygons)],
               "plants": []}
     obs = maker_scatter.layer_objects(scene)
     if obs and maker_scatter.live(scene) is not None:
@@ -139,9 +141,9 @@ def cost_of(scene, src: dict, tick: str) -> dict:
         floors = sum(1 for ob in obs if _is_floor(ob))
         return core.cost(sum(_tris(ob.data) for ob in obs), _looks([ob for ob in obs if not _is_floor(ob)]), floors, size)
     g = src["ground"]
-    plain = [ob for ob in g["objects"] if not _is_floor(ob)] + g["water"]
+    plain = [ob for ob in g["objects"] if not _is_floor(ob)] + g["water"] + g["falls"]
     tiles = len(g["terrain"])
-    tris = sum(_tris(ob.data) for ob in g["objects"] + g["water"] + g["roads"]) + _tile_step(tiles)[1] * tiles
+    tris = sum(_tris(ob.data) for ob in g["objects"] + g["water"] + g["falls"] + g["roads"]) + _tile_step(tiles)[1] * tiles
     sheets = sum(1 for ob in g["objects"] if _is_floor(ob)) + bool(tiles) + bool(g["roads"])
     plants = _plant_count(scene, g["plants"])
     return core.cost(tris + plants, _looks(plain) + (6 if plants else 0), sheets, size)
@@ -185,7 +187,14 @@ def left_out(scene) -> list:
         out.append("the quay and the ship (tick Sea)")
     if "ground" in on and _has_grass(scene):
         out.append("the grass")
+    if "ground" in on and _has_falls(scene):
+        out.append("the falling drops and mist of the river's drops (their water stands still)")
     return out
+
+
+def _has_falls(scene) -> bool:
+    from . import maker_falls
+    return any(part == "water" and _shown(ob) for (_c, part), ob in maker_falls.objects(scene).items())
 
 
 def _has_grass(scene) -> bool:
@@ -329,6 +338,9 @@ class Around:
             for ob in g["objects"]:
                 (floors if _is_floor(ob) else plain).append(ob)
             plain += g["water"]
+            if g["falls"]:
+                yield "Taking a still of the falling water"
+                plain += self._falls(g["falls"])
             terrain, roads = g["terrain"], g["roads"]
         role = _sur().TAG
         self.room = core.LIMIT_TRIANGLES - sum(_tris(ob.data) for ob in [*floors, *roads, *self.people]) \
@@ -361,6 +373,40 @@ class Around:
         if self.src and "ground" in self.on and self.src["ground"]["plants"]:
             yield "Placing the plants"
             self.items += [(ob, "still") for ob in self._plants(self.src["ground"]["plants"])]
+
+    def _falls(self, obs: list) -> list:
+        """Waterfalls, weirs and rapids as they are at the project's frame (task 0850b): rock, wall and gate as they stand,
+        the water's shape at that moment in three looks – the river's own, water with air in it, foam. Its drops and mist
+        are left out: they only are something while they move."""
+        from . import maker_falls, maker_water
+        rivers = maker_water.objects(self.scene)
+        of = {p.choice.id: rivers.get(p.fall.river) for p in maker_falls.places(self.scene) if p.choice is not None}
+        dg = bpy.context.evaluated_depsgraph_get()
+        out, air, foam = [], None, None
+        for ob in obs:
+            cid, part = str(ob[maker_falls.TAG]).rsplit("/", 1)
+            river = of.get(cid)
+            if part != "water" or river is None or not len(river.data.materials):
+                out.append(ob)
+                continue
+            if air is None:
+                air, foam = self._plain_material((0.30, 0.40, 0.38)), self._plain_material((0.78, 0.81, 0.82))
+            me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg), depsgraph=dg)
+            new = self._object(me)
+            new.matrix_world = ob.matrix_world
+            n = np.zeros(len(me.vertices) * 3, np.float32)
+            at = me.attributes.get("fr_fall_a")
+            if at is not None:
+                at.data.foreach_get("vector", n)
+            f, corner = np.empty(len(me.polygons), np.int32), np.empty(len(me.loops), np.int32)
+            me.polygons.foreach_get("loop_start", f)
+            me.loops.foreach_get("vertex_index", corner)
+            white = np.add.reduceat(n[1::3][corner], f) / np.diff(np.append(f, len(corner))) if len(f) else np.empty(0)
+            _set_materials(me, [river.data.materials[0], air, foam])
+            me.polygons.foreach_set("material_index", ((white > 0.18).astype(np.int32) + (white > 0.45)))
+            me.update()
+            out.append(new)
+        return out
 
     def _near(self, obs: list, budget: int) -> list:
         """The things of ``obs`` the page has room for, the nearest first."""
