@@ -140,7 +140,7 @@ number plates that exist nowhere.
    other way); beside a road of the terrain it turns with the lane. Click puts it down, Esc stops.
 
 <a id="vehicle-paint"></a>
-**Ready paints, your own name or logo.** A concrete mixer and a refuse collector have more under **Paint**:
+**Ready paints, your own name or logo.** A concrete mixer, the refuse trucks, tanks, sweeper, gritter and the like have more under **Paint**:
 
 - **Ready paints** – cab, frame and body in colours that go together, each shown as a picture of your vehicle. Every colour can be changed after that.
 - Colours of their own for parts of the body: the drum, its second colour, the hopper and chute; the container, its frames, the tail. The mixer's
@@ -148,6 +148,10 @@ number plates that exist nowhere.
 - **Your logo or name** – type a name, or press **Logos…** and click the logo of a brand kit. **Stands on** says where: the sides, the doors, the rear, the
   drum (it turns with it), the water tank, the mud flaps. Only places this vehicle has are shown: a water tank that stands upright at the side has none. When a
   change takes the last place away, the logo goes to the drum or the sides, and the line under the picture says so.
+
+**Special trucks at work.** Many bodies – refuse, vacuum, sweeper, suction excavator, feed, gas – have **Stands** under **Body**: on the road, at work or emptied. Doors and lids open with
+their own choices. Two bodies work with the truck's own crane: **Glass and bottle banks** and **Refuse, with crane for underground containers**. Set **Crane** to a loader crane first, with
+its boom at work and turned to 0°, then **Stands** to emptying. When the hook hangs too low or beside the hopper, the line under the picture says which height or reach it needs.
 
 **The first time takes longer.** A truck's cab or a van's body that this PC has not made yet takes about 10 to 60 seconds, a long row of different vans
 a few minutes. The pictures of a van's choices also take a while the first time. The app does this beside your work: the bar at the bottom shows how far it is, **Esc** stops it. The next time the shape is there at once.
@@ -159,7 +163,8 @@ a few minutes. The pictures of a van's choices also take a while the first time.
 hinged, double or sliding door, a roller shutter, a hatch, a flap, a window, a vent, a lamp, a ladder, an awning or a step. It takes a free place by itself. Then set
 its **Wall**, how far **From the front** it stands (in the rear and front wall: from the left), its size and how far it is **Open**; the X takes it out. Up to 16 in one body. What cannot stand there is refused, and the line
 under the picture says why. For things in the rear choose **Closed wall** at **Rear** first; for a window above the cab the body must be higher than the cab. **More of the body** has the lashing
-rails, lamps inside, a partition, a second floor and a roof that lets light in.
+rails, lamps inside, a partition, a second floor and a roof that lets light in. Inside lamps move clear of roof openings.
+With **Sheets between posts**, posts move clear of work lamps. If there is too little room, move a fitting or choose fewer posts.
 
 **Paint.** The button beside **Scheme** shows your vehicle in every scheme: one colour, stripes, a swoosh to the rear, two colours that fade … Each
 colour can be typed as a RAL number or picked. Give it a **company name** that exists nowhere, or **your logo**: the logo of a brand kit, or a picture file,
@@ -173,6 +178,9 @@ mouse. The arrow beside a name copies, renames or deletes it, or shows its file:
 presses **Bring one in…**. **Your logo goes along in that file**; the line after saving says how large it is. At your colleague's it becomes a brand kit of
 that name, or "Sample (2)" when there is another logo called Sample. The app also says so when a logo could not come along, or when a newer Fresing Render
 saved the file. A vehicle you saved before this version has no logo in its file yet: take it, press **Save over**, then send it.
+
+If two files use the same name for different logos, **Save as mine…** copies the picture from the file you chose.
+Once you place the vehicle, its picture stays with it when you change the paint or body, even if the original file is gone.
 
 **Save over** changes the saved one; vehicles that already stand in a project stay as they are. After **Random** there is another vehicle on the page, so it is
 greyed; **Back** brings yours again. **Random: only mine** picks
@@ -188,12 +196,13 @@ grey; hold the mouse over it for the reason. Pick it anyway and the truck gives 
 - **Another…** swaps the trailer, **X** takes it off.
 - **Random** beside a name makes only that one anew; **Random: truck and trailer** makes both, always two that fit. The lock beside a name keeps that one as it is.
 - **Truck's paint on both** lets the truck's paint run on over the trailer. Paint the trailer, and it has its own again.
-- **The bend** is drawn from above beside it, with its size in words: the tightest circle it can drive, the road it needs for that, and whether it goes round the
-  ring that European law asks for (25 m across, 7.2 m of road).
+- **The bend** shows the tightest circle from above. The figures beside it show the road this pair needs inside a circle 25 m across.
+  If it needs more than 7.20 m, the trailer cuts into the island, even when the distance from the king pin to the axles meets the legal rule.
 - **Save as mine…** keeps both as one; **Only the one I change** saves the truck or the trailer alone. Under **Ready-made** stand ten combinations to start from.
 
 **Place it** puts both down with one click, coupled and on their wheels, ready to [drive along a path](#drive-path). To change it later, click either of them and press
-**Change…**: also another trailer, or none. While it drives along a path only its paint, dirt and lamps can be changed. The first time a design is
+**Change…**. You can swap the trailer or take it off and keep the truck's tyre settings. If a part would go that a driver or a camera
+uses, read the warning before pressing **Change** again. When you couple two vehicles already in the scene, the same fifth-wheel load limit applies as on the page. While it drives along a path only its paint, dirt and lamps can be changed. The first time a design is
 coupled on your PC its shapes are made first, up to a minute; the bar at the bottom shows it.
 
 **Change it later:** click the vehicle and press **Change…**. It keeps its place, its direction and its lamps; from here you can save it as yours too.
@@ -210,7 +219,7 @@ Vehicles in a project stay as they were made. When a newer version of the app ha
 **Many at once…** puts a whole row of them down:
 
 - **Along a road** – on the lanes of the terrain's roads (Outdoor tab), driving the right way with their lamps on. You choose the distance between
-  them; heavy vehicles keep to the outer lane.
+  them. Heavy vehicles keep to the outer lane. On a motorway that’s the lane beside the hard shoulder in each direction, whether traffic drives on the left or the right.
 - **Queue at a gate** – choose how many, then click the gate and where the tail goes. On a road the queue follows its lane.
 - **In parking bays** – click both ends of a line; the bays lie beside it, square or slanting. Lamps off. What is wider than a bay stays out.
 - **On the quay** – along the back of the real quay (Background & surroundings > The real quay).
@@ -226,6 +235,8 @@ something of yours – a load, a machine, a lamp, a camera – stays as well. **
 it with another paint or shape. Has the new vehicle no such part, the app says so first and changes nothing; press **Change** again to go on.
 Remove the vehicle or its whole set and what you put on it stays where it stood; one line tells you what was let loose.
 A thing that also has a parent of its own keeps it and still follows it: the app then leaves a small empty, "… stand", where the vehicle held it. Keep that empty.
+The same goes for a thing with keys, or a camera, that follows a vehicle by one of Blender's own constraints (Copy Location, Track To …): the constraint stays and points
+at such a stand, so nothing jumps at any frame.
 
 **Change the quay's plain vehicles** appears when the real quay has its simple vans and flat-beds: it makes them vehicles of this page, on the same
 places. Tick **Plain vehicles** to have the simple ones back.

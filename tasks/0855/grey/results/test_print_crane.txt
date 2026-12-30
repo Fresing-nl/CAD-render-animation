@@ -1,0 +1,35 @@
+Fresing Render - grey CAD colours check
+
+What is in this file: numbers about the grey parts of one model, and nothing else.
+No part name, no file name, no folder, no person, no picture.
+A grey colour is written as its code (#B0B0B0 is a light grey). The other words are fixed words
+of this check: the kind of shape, the material family, and the app's own looks.
+
+Grey means: red, green and blue differ by at most 14 of 255.
+How light: very dark up to 59, dark up to 109, middle up to 175, light up to 215, very light above.
+The idea being checked: grey satin paint on plates and blocks becomes bare metal (110 to 215;
+aluminium from 176, steel below). This check changes nothing in your model.
+
+Read from: a STEP file, imported with the app's sorting
+Parts placed: 55
+  with no CAD colour: 0
+  grey: 45
+  nearly grey (differ by 15 to 30): 0
+Sub-assemblies merged into one object (not looked at): 0
+Grey parts that would become bare metal: 2 (different parts: 2)
+
+Grey parts, per colour, shape, material, look now and look with the idea:
+colour | how light | shape | CAD material | look now | would become | parts | different parts
+#737880 | middle | fastener | none | zinc_plated | no change | 20 | 1
+#4C5259 | dark | turned | none | steel_machined | no change | 8 | 1
+#4C5259 | dark | turned | none | plastic_matte | no change | 4 | 1
+#1A1A1C | very dark | profile | none | plastic_matte | no change | 2 | 1
+#737880 | middle | turned | none | galvanized | no change | 2 | 2
+#737880 | middle | turned | none | steel_ground | no change | 2 | 2
+#1A1A1C | very dark | block | none | paint_satin | no change | 1 | 1
+#1A1A1C | very dark | turned | none | plastic_matte | no change | 1 | 1
+#4C5259 | dark | block | none | paint_satin | no change | 1 | 1
+#4C5259 | dark | plate | none | paint_satin | no change | 1 | 1
+#737880 | middle | block | none | paint_satin | steel_machined | 1 | 1
+#737880 | middle | tube | none | paint_satin | steel_machined | 1 | 1
+#DBDEE0 | very light | other shape | none | paint_satin | no change | 1 | 1
