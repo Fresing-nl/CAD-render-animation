@@ -458,7 +458,7 @@ def test_the_servers_disk_is_full(tmp_path):
         farm.off()
 
 
-def test_what_nobody_fetches_goes_after_its_days(tmp_path):
+def test_unconfirmed_pictures_outlive_the_project_cache(tmp_path):
     farm = RF.Farm(tmp_path, extra=("--keep-days", str(2.0 / 86400)))
     try:
         q = make_queue(tmp_path)
@@ -467,10 +467,12 @@ def test_what_nobody_fetches_goes_after_its_days(tmp_path):
               and json.load(open(os.path.join(q, "server_run.json")))["started"])
         p.kill()
         p.wait()
-        files = os.path.join(farm.root, "users", "anna", "files")
-        until(lambda: farm.runs() == [] and os.listdir(files) == [])
+        run = farm.runs()[0]
+        until(lambda: os.path.exists(os.path.join(run, "over.json")))
+        time.sleep(3)
+        assert farm.runs() == [run]
         send(farm.state_file(tmp_path), q, wait=True)
-        assert job(q)["status"] == "FAILED" and "Render again" in job(q)["message"]
+        assert job(q)["status"] == "DONE" and frames(tmp_path) == ALL and not farm.runs()
     finally:
         farm.off()
 

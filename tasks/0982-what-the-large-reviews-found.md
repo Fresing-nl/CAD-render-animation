@@ -273,3 +273,45 @@ locally in separate processes. 595 cases passed. Two undo tests for loops and de
 skipped because the local standalone Blender is 4.3.2 and only the Python module is 5.2.3.
 GitHub refused the job retry with HTTP 403. The lead needs to retry
 [only suite 49 and its verdict](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52669209052/job/163001856799).
+
+## Report 0990b – every picture before deletion
+
+**Repeated before the fix.** Started at d63cecd9d with 0966 (7f43d834a) merged as directed. The regression
+tests failed there. With the range note gone, the queue said Saved with no frames (0975b 9). With frame 1
+unreadable on the server and frame 6 in its place here, the six-frame Blender crane also said Saved (10).
+A directory in place of a PNG and an edit of the same size both fooled the old checks. Restart after a full
+disk lost the first job's remaining frames when the second finished (11). Receiving a stamp removed 9876
+even through a folder link (3). Both extra spellings of img0002.png went along (12), as did frame 765 from
+the superseded folder for a request for 1–2 (0998b 1).
+
+**What changed.** The PC reads the results back and returns their names and SHA-256 checksums together.
+The server checks the settled run against them, saves the receipt before deletion and checks any leftovers
+again after a restart. A bare delete, age, a missing list and a newer run cannot authorize deletion.
+The PC remembers a failed delivery across restarts. A late mismatch also clears the Saved fallback the panel
+reads. The old random test exposed a timing gap between listing a film and listing its files. We now take
+one snapshot and test the exact ordering that failed.
+
+Only the rendering card knows the built film's range. It asks for missing numbers after checking the film.
+The PC checks the stamp and any previous receipt, skips links and sends each matching frame once. If the PC
+is away the card goes on rendering after eight seconds without a delivery. Conflicting pictures stay under
+Earlier files, with the path in the job. A numbered texture now keeps Blender's padding.
+
+**Use together.** Update both PC and server. An unconfirmed run can now use space beyond seven days.
+The guide and both copies of COMPANY-USE.md needed the new retention and transfer rules. No other app files
+outside the brief changed. No subagents. Codex GPT-6. The requested GPT-6.3 Astra · High fits the risk of
+losing pictures across two processes. The exact picker variant and effort were unavailable.
+
+**Checks.** All 261 render server, panel and notice cases passed across the area run and focused reruns,
+including the six-frame crane, the original 100 random faults and the new 100 interrupted films. In the new
+test each film loses the sender or receiver at a seeded instant. Fifty get a full PC disk and fifty an unreadable
+server picture. On the last run 42 arrived complete with the expected bytes and video. The server kept the
+other 58 with the reason in the job (33 full disks, 25 unreadable pictures). The test now waits for the
+published run, since the server renames its temporary folder. A separate failing test caught a change of
+project while sending earlier frames. The PC now checks the stamp again before each upload.
+
+The guide, About and library tests passed (74). Built the guide and checked it in headless Chromium using
+the generated HTML in memory because this computer blocks local file URLs. The guide still warns about its
+size and one search ranking. Tested on Linux with Blender 5.2.3 on CPU. Windows and GPU were not tried here.
+The stamp check and local full precheck passed. This environment permits Git access to the repository but
+blocks the GitHub API, including the release list and Actions results. One `[full run]` requested on
+`task/0990b-server-every-picture`. Lead to check that run is green before queueing.

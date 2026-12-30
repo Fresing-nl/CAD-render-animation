@@ -249,6 +249,44 @@ def test_only_what_is_needed_went_there(both):
     assert {"sky photo.hdr", "logo.png", "music.wav", "board.png", "no_001.png", f"no_{FRAMES:03d}.png"} <= set(names)
 
 
+def test_unreadable_first_picture_is_not_the_last(both, tmp_path):
+    """0990b, 0975b #10. Use a fresh receiver and a copy of the real six-frame queue."""
+    from pathlib import Path
+    from fresing_render.server import sender
+    tmp, jid, _, _, qdir = both
+    data = json.loads(Path(qdir, "queue.json").read_text(encoding="utf-8"))
+    data.pop("store", None)
+    data["jobs"] = [dict(j, out_dir=str(tmp_path / "out"), dirs=[]) for j in data["jobs"] if j["id"] == jid]
+    here = tmp_path / "out" / next((tmp / "there").glob(f"*_{jid}")).name
+    shutil.copytree(tmp / "there" / here.name, here)
+    farm = server(tmp_path)
+    state = farm.state_file(tmp_path)
+    q = tmp_path / "send"
+    q.mkdir()
+    (q / "queue.json").write_text(json.dumps(data), encoding="utf-8")
+    try:
+        s = sender.Sender(str(q), state)
+        assert s.send(sender.destination(s.server, s.server.ask("GET", "/hello")))
+        s.server.close()
+        run = Path(farm.runs()[0])
+        RF.until(lambda: (run / "over.json").exists(), most=120)
+        farm.off()
+        one = run / "out" / jid / here.name / "frame_0001.png"
+        assert one.read_bytes() != (here / "frame_0006.png").read_bytes()
+        if os.name == "nt" or os.geteuid() == 0:
+            one.rename(one.with_suffix(".held"))
+            one.mkdir()
+        else:
+            one.chmod(0)
+        shutil.copyfile(here / "frame_0006.png", here / one.name)
+        farm.on()
+        RF.send(state, str(q), wait=True, FRESING_SENDER_LACK="0.2")
+        result = RF.job(str(q), jid)
+        assert result["status"] == "FAILED" and "picture 1" in result["message"] and run.is_dir(), result
+    finally:
+        farm.off()
+
+
 def test_the_pc_finishes_what_the_server_began(both, project, monkeypatch):
     """The server's frames lie where this PC's would, with the same stamp: only the missing one is rendered here."""
     tmp, job, _rows, _left, _qdir = both

@@ -16,17 +16,19 @@ import json
 import os
 import shutil
 import signal
+import stat
 import subprocess
+import tempfile
 import threading
 import time
 
 if __package__:
     from . import parts as P
-    from .share import FALLS, TRIES, put_json, read_json, read_sure
+    from .share import FALLS, TRIES, direct, put_json, read_json, read_sure
     from .store import Missing, Store, link
 else:
     import parts as P
-    from share import FALLS, TRIES, put_json, read_json, read_sure
+    from share import FALLS, TRIES, direct, put_json, read_json, read_sure
     from store import Missing, Store, link
 
 DAY = 24 * 3600.0
@@ -54,6 +56,36 @@ def write_json(path: str, data) -> None:
         raise
 
 
+def _raise(exc):
+    raise exc
+
+
+def _checked_outputs(folder, sums, partial=False):
+    """Names whose bytes still match the PC receipt. Recheck leftovers before retrying an interrupted deletion."""
+    actual = set()
+    for top in ("out", "fin"):
+        root = os.path.join(folder, top)
+        if not direct(root):
+            return None
+        if partial and not os.path.lexists(root):
+            continue
+        for d, dirs, names in os.walk(root, onerror=_raise):
+            if any(not direct(os.path.join(d, name)) for name in dirs):
+                return None
+            dirs[:] = [n for n in dirs if n not in ("_labels", "_video")]
+            for name in names:
+                path = os.path.join(d, name)
+                if not direct(path) or not os.path.isfile(path):
+                    return None
+                if name.endswith((".tmp.png", ".part.png")):
+                    continue
+                rel = os.path.relpath(path, folder).replace(os.sep, "/")
+                if rel not in sums or P.file_sha(path) != sums[rel]:
+                    return None
+                actual.add(rel)
+    return actual
+
+
 def left_words(seconds: float) -> str:
     return f"about {seconds:.0f} s left" if seconds < 90 else f"about {seconds / 60:.0f} min left" if seconds < 5400 \
         else f"about {seconds / 3600:.1f} h left"
@@ -75,10 +107,11 @@ class Run:
         self.again = False                        # a card's work came free since the others looked
         self.faults = 0                           # how often the server itself could not go on with it
         self.asleep = 0.0                         # its folder could not be made ready after a start: tried again then
+        self.films: dict[str, dict] = {}         # range belonging to the list, including its earlier entries
         self.held: dict[str, list[str]] = {}      # job -> its files that are there but cannot be read now
         self.why = ""                             # why its Blender could not be started
         self.heard = 0.0                          # when a PC asked for it last
-        self.lock = threading.Lock()
+        self.lock = threading.RLock()
         self._over = read_json(self.path("over.json"))
 
     def path(self, *names) -> str:
@@ -217,7 +250,7 @@ class Run:
             if self.asked() or self.asked("stop_" + jid):
                 return end("STOPPED", _text(self.path("stop_" + jid)))
             return end("FAILED", over.get("words") or "The server stopped before this job was done")
-        frames = read_json(self.path("claims", f"frames_{jid}.json"))
+        frames = self.film(job)
         if frames:
             total, n = frames["last"] - frames["first"] + 1, self.frames_there(jid, frames)
             pct = round(95.0 * n / total, 1)
@@ -242,7 +275,45 @@ class Run:
     def film(self, job: dict) -> dict | None:
         """Which pictures a film has: {"folder", "first", "last"} once a card has looked at it. The PC compares what came."""
         f = read_json(self.path("claims", f"frames_{job['id']}.json")) if job.get("kind") == "ANIMATION" else None
-        return f if isinstance(f, dict) else None
+        if isinstance(f, dict) and P.is_safe(f.get("folder"), 255) and f["folder"].endswith("_" + job["id"]) \
+                and type(f.get("first")) is type(f.get("last")) is int and 1 <= f["first"] <= f["last"] < 10**7:
+            return f
+        return None
+
+    def wants(self) -> dict:
+        return {j["id"]: request for j in self.m["jobs"]
+                if (request := read_json(self.path("claims", "want_" + j["id"] + ".json")))}
+
+    def confirmed(self, sums: dict, exact=True) -> bool:
+        """Rebuild the list from disk, even after restart. Never rely on the incremental list, file times,
+        or a client saying only that the job is finished. A repeat can cover an older run too."""
+        if not self.over() or not direct(self.path("claims")):
+            return False
+        try:
+            actual = _checked_outputs(self.dir, sums)
+            if actual is None:
+                return False
+            for job in self.m["jobs"]:
+                jid = job["id"]
+                done = read_sure(self.path("claims", f"done_{jid}.json"))
+                if not done:
+                    continue
+                if not isinstance(done, dict):
+                    return False
+                rel = done.get("output")
+                if rel and rel not in actual and not any(n.startswith(rel + "/") for n in actual):
+                    return False
+                if job["kind"] == "ANIMATION":
+                    film = self.film(job)
+                    if not film:
+                        return False
+                    base = f"out/{jid}/{film['folder']}/"
+                    if base + P.FINGERPRINT not in actual or any(
+                            base + f"frame_{n:04d}.png" not in actual for n in range(film["first"], film["last"] + 1)):
+                        return False
+            return not exact or actual == sums.keys()
+        except (OSError, ValueError):
+            return False
 
     def frames_there(self, jid: str, frames: dict) -> int:
         try:
@@ -251,20 +322,34 @@ class Run:
             return 0
         return sum(f"frame_{f:04d}.png" in have for f in range(frames["first"], frames["last"] + 1))
 
+    def delivery(self, since):
+        """One snapshot. A card publishing its range halfway through a poll cannot give files without it."""
+        with self.lock:
+            files = self.ready()[since:]
+            return {"files": files, "films": dict(self.films), "held": self.held}
+
     def ready(self) -> list[dict]:
         """The finished files, only ever growing: a film's frames once a card has looked at them (an older film's are
         gone then), its fingerprint before them; everything else of a job once the job is done. Only the folder the cards
         render into (task 0952): one of an older name was sent along, and the PC has it."""
         with self.lock:
-            new, held, into, ids = [], {}, {}, [j["id"] for j in self.m["jobs"]]
+            new, held, ids = [], {}, [j["id"] for j in self.m["jobs"]]
+            current = {j["id"]: f for j in self.m["jobs"] if (f := self.film(j))}
+            self.films.update(current)
 
             def hold(path):
                 bits = os.path.relpath(path, self.dir).replace(os.sep, "/").split("/")
                 for jid in bits[1:2] if len(bits) > 1 else ids:
                     held.setdefault(jid, []).append("/".join(bits))
             for top in ("out", "fin"):
-                for d, dirs, names in os.walk(self.path(top), onerror=lambda exc: os.path.exists(exc.filename)
-                                              and hold(exc.filename)):
+                if not direct(self.path(top)):
+                    hold(self.path(top))
+                    continue
+                for d, dirs, names in os.walk(self.path(top), onerror=lambda exc: hold(exc.filename)):
+                    for name in list(dirs):
+                        if not direct(os.path.join(d, name)) or P.FRAME.fullmatch(name):
+                            dirs.remove(name)
+                            hold(os.path.join(d, name))
                     dirs[:] = [x for x in dirs if x not in ("_video", "_labels")]
                     for name in names:
                         rel = os.path.relpath(os.path.join(d, name), self.dir).replace(os.sep, "/")
@@ -273,19 +358,19 @@ class Run:
                         gate = "frames_" if film and rel.count("/") == 3 and top == "out" else "done_"
                         if os.path.splitext(name)[1].lower() not in P.COMES_BACK or name.startswith(".") \
                                 or name.endswith((".tmp.png", ".part.png")) \
-                                or os.path.islink(os.path.join(d, name)) \
-                                or not os.path.exists(self.path("claims", f"{gate}{jid}.json")):
+                                or gate == "done_" and not os.path.exists(self.path("claims", f"{gate}{jid}.json")):
                             continue
                         if gate == "frames_":
-                            if jid not in into:
-                                into[jid] = (read_json(self.path("claims", f"frames_{jid}.json"), {}) or {}).get("folder")
-                            if not into[jid]:         # which folder it is cannot be read now: said, and tried again
+                            if jid not in current:         # which folder it is cannot be read now: said, and tried again
                                 hold(os.path.join(d, name))
                                 continue
-                            if rel.split("/")[2] != into[jid]:
+                            if rel.split("/")[2] != current[jid]["folder"]:
                                 continue
                         try:
-                            st = os.stat(os.path.join(d, name))
+                            st = os.lstat(os.path.join(d, name))
+                            if not stat.S_ISREG(st.st_mode) or getattr(st, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                                hold(os.path.join(d, name))
+                                continue
                         except FileNotFoundError:
                             continue
                         except OSError:
@@ -371,32 +456,30 @@ class Farm:
             if not P.is_id(rid):                            # half of one (.new), or half deleted (.old)
                 if late and rid.endswith(".new"):           # (that one may be coming in right now)
                     continue
-                self.trash[os.path.join(base, rid)] = user
+                marker = os.path.join(base, rid, "building")
+                if rid.endswith(".old") and P.is_id(rid[:-4]) or (
+                        rid.endswith(".new") and direct(marker) and _text(marker) == rid):
+                    self.trash[os.path.join(base, rid)] = user
             elif (user, rid) not in self.runs:
                 self._read_in(user, rid)
 
     def _read_in(self, user: str, rid: str) -> None:
-        """One run from its folder. What cannot be read now is no broken run (task 0945): it stays and is tried again. One
-        whose list is damaged brings nothing back, but its pictures stay for the days any other run has."""
+        """Only a committed deletion can be resumed. Missing metadata never authorizes one."""
         folder, key = os.path.join(self.root, "users", user, "runs", rid), (user, rid)
         late = key in self.unread
         try:
-            os.stat(folder)
-            if os.path.exists(os.path.join(folder, DROPPED)):
-                m = None
-            else:
-                m = read_sure(os.path.join(folder, "manifest.json"))
-                os.stat(os.path.join(folder, "claims"))
-        except FileNotFoundError:
-            m = None
+            if not direct(os.path.join(folder, "claims")) or not direct(os.path.join(folder, "manifest.json")):
+                raise PermissionError
+            if os.path.lexists(os.path.join(folder, DROPPED)):
+                self.unread.pop(key, None)
+                self.trash[folder] = user
+                return
+            m = read_sure(os.path.join(folder, "manifest.json"))
+            os.stat(os.path.join(folder, "claims"))
         except (OSError, ValueError) as exc:
             if not late:
                 print("a run cannot be read now:", type(exc).__name__, flush=True)
             self.unread.setdefault(key, time.time())
-            return
-        if m is None:                                       # half deleted
-            self.unread.pop(key, None)
-            self.trash[folder] = user
             return
         if P.check_manifest(m):
             self.unread.setdefault(key, time.time())
@@ -409,6 +492,10 @@ class Farm:
             if same:
                 self._stop_for_newer(run, same)
         self.runs[key] = run
+        if _text(run.path("stop")) == NEWER:
+            self.gone.add(key)
+            if not run.over():
+                run.end(NEWER)
         try:
             self._wake(run)
         except OSError as exc:                              # one run never keeps the others waiting
@@ -454,6 +541,19 @@ class Farm:
     def _delete(self, folder: str, user: str, later: bool = True) -> bool:
         """A run's folder goes, its project's files too where that was asked. False: not all of it could be deleted; it is
         said and tried again (task 0945)."""
+        if not direct(folder):
+            return False
+        if later and not folder.endswith(".new"):
+            note = os.path.join(folder, DROPPED)
+            receipt = read_json(note) if direct(note) else None
+            if not isinstance(receipt, dict) or receipt.get("id") != os.path.basename(folder).removesuffix(".old") \
+                    or not isinstance(receipt.get("sums"), dict):
+                return False
+            try:
+                if _checked_outputs(folder, receipt["sums"], partial=True) is None:
+                    return False
+            except OSError:
+                return False
         for name in _rest(folder):                          # what says that it is to go, and which files: last
             if name not in ("manifest.json", FORGET, DROPPED):
                 _remove(os.path.join(folder, name))
@@ -482,7 +582,7 @@ class Farm:
                 os.remove(run.path("claims", f"done_{job['id']}.json"))
         for name in os.listdir(run.path("claims")):
             jid = name[7:-5] if name.startswith("frames_") else ""
-            if name.endswith(".claim") or jid and not run.over() \
+            if name.endswith(".claim") or name.startswith("want_") or jid and not run.over() \
                     and not os.path.exists(run.path("claims", f"done_{jid}.json")):
                 os.remove(run.path("claims", name))
         for job in run.m["jobs"]:
@@ -622,16 +722,9 @@ class Farm:
         return None
 
     def tidy(self) -> None:
-        """Runs that ended and nobody fetched, and files nobody used, go after ``keep_days``."""
+        """Only unused project files expire. A run awaits the PC's checksums, however long it takes."""
         old = time.time() - self.keep
         with self.lock:
-            for run in list(self.runs.values()):
-                if run.over() and max(run.over().get("at", 0), run.heard) < old:
-                    self.drop_run(run)
-            for (user, rid), since in list(self.unread.items()):
-                if since < old:
-                    del self.unread[(user, rid)]
-                    self._delete(os.path.join(self.root, "users", user, "runs", rid), user)
             stores = list(self.stores.values())
         for s in stores:
             s.tidy(old)
@@ -682,9 +775,12 @@ class Farm:
             if store.missing(h for f in m["files"] for h in f["parts"]):
                 raise Missing()
             base = os.path.join(self.root, "users", user, "runs")
-            tmp = os.path.join(base, m["id"] + ".new")
-            shutil.rmtree(tmp, ignore_errors=True)
+            if not direct(base):
+                raise ValueError("the server cannot build a run through a link")
+            tmp = tempfile.mkdtemp(suffix=".new", dir=base)
             try:
+                with open(os.path.join(tmp, "building"), "x", encoding="utf-8") as fh:
+                    fh.write(os.path.basename(tmp))
                 again: dict = {}                               # (two frames of a film can be the same picture)
                 for f in m["files"]:
                     again[tuple(f["parts"])] = again.get(tuple(f["parts"]), 0) + 1
@@ -697,16 +793,22 @@ class Farm:
                         link(store.file(f["parts"]), to)
                 for d in ("out", "fin", "claims", "cache"):
                     os.makedirs(os.path.join(tmp, d), exist_ok=True)
+                for j in m["jobs"]:
+                    if j.get("offer") and j["kind"] == "ANIMATION":
+                        open(os.path.join(tmp, "claims", "offer_" + j["id"]), "x").close()
                 with self.lock:
                     m = dict(m, created=time.time())
                     older = self._take_over(user, m, tmp)
                     write_json(os.path.join(tmp, "manifest.json"), m)
                     folder = os.path.join(base, m["id"])
+                    if os.path.lexists(folder):
+                        raise ValueError("the server already has a folder for this render")
                     os.replace(tmp, folder)
                     self.runs[(user, m["id"])] = Run(folder, user, m)
                     for run in older:
                         self.gone.add((user, run.id))
-                        self.drop_run(run)
+                        if not run.over():
+                            run.end(NEWER)
             except BaseException:
                 shutil.rmtree(tmp, ignore_errors=True)
                 raise
@@ -718,10 +820,12 @@ class Farm:
         for run in [r for (u, _i), r in list(self.runs.items()) if u == user]:
             for jid in ids & {j["id"] for j in run.m["jobs"]}:
                 base = run.path("out", jid)
+                if not direct(base):
+                    continue
                 for d, _dirs, names in os.walk(base):
                     folder = os.path.relpath(d, base)
                     for name in names:
-                        if P.FRAME.fullmatch(name) and os.sep not in folder:
+                        if P.FRAME.fullmatch(name) and os.sep not in folder and direct(os.path.join(d, name)):
                             try:
                                 out.setdefault(jid, {})[f"{folder}/{name}"] = P.file_sha(os.path.join(d, name))
                             except OSError:
@@ -730,10 +834,11 @@ class Farm:
 
     def _take_over(self, user: str, m: dict, tmp: str) -> list[Run]:
         """The same job again while an older run of it is still here (the PC was off, its disk was full, it was stopped
-        while the server did not answer): that run stops and its finished frames go into the new one. Returns the runs that
-        are of no use any more."""
+        while the server did not answer): that run stops and its finished frames go into the new one. Keep the originals
+        until the PC confirms their contents too."""
         ids, out = {j["id"] for j in m["jobs"]}, []
-        for run in [r for (u, _i), r in self.runs.items() if u == user]:
+        for run in sorted([r for (u, _i), r in self.runs.items() if u == user and (u, r.id) not in self.gone],
+                          key=lambda r: -r.created):
             same = ids & {j["id"] for j in run.m["jobs"]}
             if not same:
                 continue
@@ -746,30 +851,55 @@ class Farm:
                     run.settle(card)
             for jid in same:
                 base = run.path("out", jid)
-                for name in os.listdir(base) if os.path.isdir(base) else ():
+                for name in os.listdir(base) if direct(base) and os.path.isdir(base) else ():
                     old, new = os.path.join(base, name), os.path.join(tmp, "out", jid, name)
+                    if not direct(old) or not direct(os.path.join(old, P.FINGERPRINT)):
+                        continue
                     a, b = _text(os.path.join(old, P.FINGERPRINT)), _text(os.path.join(new, P.FINGERPRINT))
                     if not a or b and a != b:
                         continue
                     os.makedirs(new, exist_ok=True)
                     for f in os.listdir(old):
-                        if (P.FRAME.fullmatch(f) or f == P.FINGERPRINT) and not os.path.exists(os.path.join(new, f)):
-                            link(os.path.join(old, f), os.path.join(new, f))     # (it stays there until the new run stands)
+                        src, dst = os.path.join(old, f), os.path.join(new, f)
+                        if (P.FRAME.fullmatch(f) or f == P.FINGERPRINT) and not os.path.lexists(dst) \
+                                and direct(src) and os.path.isfile(src):
+                            # A new film can rewrite its stamp. Never share that inode with the original.
+                            if f == P.FINGERPRINT:
+                                shutil.copyfile(src, dst)
+                            else:
+                                link(src, dst)
             if whole:
                 out.append(run)
         return out
 
-    def drop_run(self, run: Run, forget: bool = False) -> bool:
-        """The run goes, with ``forget`` also its project's files. False: not all of it could be deleted yet."""
+    def receive(self, run: Run, sums: dict, forget: bool) -> dict:
+        """Only the final, settled run can be released. Hash outside the scheduler lock."""
+        if not isinstance(sums, dict) or not all(P.is_sha(h) for h in sums.values()) or not run.confirmed(sums):
+            return {"deleted": False, "reason": "The server kept the render because it could not match every picture"}
         with self.lock:
-            for card in [c for c, (r, _p, _t) in self.procs.items() if r is run]:
-                self.kill_card(card)
-            self.runs.pop((run.user, run.id), None)
-            for name in [DROPPED] + [FORGET] * forget:
-                try:
-                    open(run.path(name), "w").close()
-                except OSError:
-                    pass
+            older = [r for key, r in self.runs.items() if key in self.gone and r.user == run.user
+                     and r.created < run.created and {j["id"] for j in r.m["jobs"]} <= {j["id"] for j in run.m["jobs"]}]
+        kept = False
+        for old in older:
+            if old.confirmed(sums, exact=False):
+                kept |= not self._drop_confirmed(old, sums, forget)
+            else:
+                kept = True
+        deleted = self._drop_confirmed(run, sums, forget)
+        return {"deleted": deleted, "older": kept}
+
+    def _drop_confirmed(self, run: Run, sums: dict, forget: bool) -> bool:
+        """Commit the receipt before the first removal. Failure leaves the original available for another try."""
+        with self.lock:
+            if self.runs.get((run.user, run.id)) is not run or not direct(run.dir) or not run.over():
+                return False
+            try:
+                if forget and not os.path.exists(run.path(FORGET)):
+                    open(run.path(FORGET), "x").close()
+                write_json(run.path(DROPPED), {"id": run.id, "sums": sums})
+            except OSError:
+                return False
+            self.runs.pop((run.user, run.id))
             old = run.dir + ".old"                # (ended in the middle: the next start takes the rest away)
             try:
                 os.replace(run.dir, old)
