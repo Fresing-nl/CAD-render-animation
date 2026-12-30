@@ -64,7 +64,6 @@ def test_shop_in_a_real_front():
     from fresing_render.core import building_draw as D, building_gen as G
     b = G.make("shop", 2, "nl_thirties")
     b.plot["front"] = 4.5
-    b.things["main/0"] = "terrace"
     def names(level):
         d = D.draw(b, level)
         assert not d.said

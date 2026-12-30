@@ -422,13 +422,6 @@ def on_flat(sh, c, t) -> None:
 def on_front(sh, i, t, blocked) -> None:
     if not sh.near:
         return
-    if t.what == "terrace" and sh.close and not getattr(sh, "furnished", False):
-        # A front can be furnished explicitly via the existing wall things.
-        # Use the same clearances as the door, including its side lights.
-        from ..building_draw import _holes
-        for o in _holes(sh.house, sh, i):
-            at_opening(sh.house, sh, i, o, o.words, o.q.storey == 0 and not sh.p.on)
-        return
     n, m = sh.n[i], sh.m
     if t.what == "climber":                                               # leaves over a part of the wall, thinner towards its edge
         sh.tag("climber", f"{sh.p.id}/{i}")
@@ -499,7 +492,6 @@ def at_opening(h, sh, i, o, words, ground):
         words.setdefault("shade", "hood")
     if not ground or sh.role[i] != "front" or sh.lean[i]:
         return
-    sh.furnished = True
     if o.q.letter == "D" and words.get("over") != "porch":
         room = max(o.left, o.right)
         trim = float(words.get("surround_w", 0)) if words.get("surround", "none") != "none" else 0
@@ -644,16 +636,17 @@ def _laundry(m, w, d, seed):
             height = (.57,.71,.36,.63)[(seed+j) % 4]
             colour = ("cloth", ("white","blue","cream","red","white","green","yellow")[j % 7])
             rows = []
-            for t in (1, .84, .52, .26, .12, .035, 0):
+            for t in (1, .977, .76, .52, .26, .12, .035, 0):
                 row = []
                 for i in range(25):
                     u = i/24
                     x = left+u*span
-                    fold = math.sin(7*math.pi*u+j+t*.6)+.33*math.sin(13*math.pi*u-j)
-                    z = cord(x)+.015-height*t-(.029+.012*t)*abs(math.sin((u-.08333)*math.pi*1.2))
-                    row.append((x+.014*t*math.sin(j+t), y+(.003+.026*t**.5)*fold, z+.012*t*fold))
+                    fold = math.sin((6+j%3)*math.pi*u+j+t*(.9+1.25*math.sin(4*math.pi*u+j)))+.33*math.sin(13*math.pi*u-j)
+                    z = cord(x)+.015-height*t-(.058+.016*t)*abs(math.sin((u-.08333)*math.pi*1.2))
+                    row.append((x+.012*t*math.sin(j+t)+.008*(1-t)*math.sin(12*math.pi*u), y+(.003+.026*t**.5)*fold, z+.012*t*fold))
                 rows.append(row)
             T.skin(m, rows, colour, (0,.003,0))
+            m.tube(rows[1], .002, colour, n=4)
             m.tube(rows[0], .004, colour, n=5, caps=T.CAPS)
             for x in (left+span/12, left+span*11/12):
                 z = cord(x)

@@ -88,15 +88,16 @@ def _hood(m, a, b, z, radius, out, look, seed, old):
         row = [(a+(b-a)*i/16, y, h-.026*math.sin(i*math.pi/16)*math.sin(j*math.pi/4)**2) for i in range(17)]
         rows.append(row)
         if j % 4 == 0:
-            m.tube([(a, -.07, hinge), (a, y, h-.01), (b, y, h-.01), (b, -.07, hinge)], .013, WHITE, n=6, caps=CAPS)
+            m.tube([(a, -.07, hinge), (a, y, h-.01), (b, y, h-.01), (b, -.07, hinge)], .009, WHITE, n=6, caps=CAPS)
     skin(m, rows[::-1], look, (0, .002, -.002), [[(x*1.35, j*.08) for x, _, _ in row] for j, row in enumerate(rows)])
     for x, sign in ((a, -1), (b, 1)):
         m.box(x-.023, x+.023, -.07, 0, hinge-.05, hinge+.05, METAL)
         _rail(m, x-.032, x+.032, -.07, hinge, .028, BLACK)
         for j in range(16):
             p = [(x+sign*.014, -.07, hinge)] + [(x+sign*.014, rows[k][0][1], rows[k][0][2]) for k in (j, j+1)]
-            m.face(p[::sign], look)
-            m.face([(u+sign*.003, v, w) for u, v, w in p[::-sign]], look)
+            uv = [(0, 0), (j*.078, radius), ((j+1)*.078, radius)]
+            m.face(p[::sign], look, uv[::sign])
+            m.face([(u+sign*.003, v, w) for u, v, w in p[::-sign]], look, uv[::-sign])
     _skirt(m, a, b, y, h, look, seed+1, old, 1.35)
 
 
@@ -124,7 +125,9 @@ def _shade(op, x0, x1, z, d, fall, look):
     _rail(m, a-.012, b+.012, -.10, z, .042 if out < .5 else .036, look)
     for x in (x0, x1-.012):
         _rail(m, x, x+.012, -.097, z-.006, .066, WHITE)
-        _rail(m, x-.002, x+.014, -.097, z-.006, .038, METAL)
+        _rail(m, x-.002, x+.014, -.097, z-.006, .052, METAL)
+        _rail(m, x-.005, x+.017, -.097, z-.006, .046, WHITE)
+        _rail(m, x-.007, x+.019, -.097, z-.006, .031, WHITE)
     _drive(m, x0+.014, z, motor)
     if kind == "hood":
         _hood(m, a, b, z+.04, min(.82, d*.67, max(.38, op.h*.46)), out, look, seed, old)

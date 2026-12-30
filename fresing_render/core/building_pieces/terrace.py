@@ -63,7 +63,7 @@ def _cover(m, r, h, cloth):
         row = []
         for i in range(65):
             a = math.tau*i/64
-            d = radius * (1 + (.045 if .42 < t < .49 else .24)*math.cos(8*a + 1.4*t))
+            d = radius * (1 + (.045 if .42 < t < .49 else .31)*math.cos(8*a + 2.7*t))
             row.append((d*math.cos(a), d*math.sin(a), low + (h-.05-low)*t + .009*(1-t)*math.sin(5*a)))
         rings.append(row)
     for j, (a, b) in enumerate(zip(rings, rings[1:])):
@@ -90,12 +90,12 @@ def canopy(m, r, top, which, cloth, count=8):
         du, dv = math.cos(b)-u, math.sin(b)-v
 
         def on_rib(t):
-            return r*t*u, r*t*v, top - rise*t - .016
+            return r*t*u, r*t*v, top - rise*t - .024
         m.tube([on_rib(.04/r), on_rib(1)], .015, pole, n=4, caps=CAPS)
         m.tube([(.049*u, .049*v, runner-.009), on_rib(.53)], .01, pole, n=6, caps=CAPS)
         x, y, z = on_rib(.53)
         m.tube([(x-v*s, y+u*s, z-.009) for s in (-.019, .019)], .014, BLACK, n=10, caps=CAPS)
-        m.tube([on_rib(.965), on_rib(1.005)], .019, CREAM, n=8, caps=CAPS)
+        m.tube([on_rib(.965), (r*u, r*v, top-rise-.013)], .019, CREAM, n=8, caps=CAPS)
         m.tube([on_rib(.16), (.16*r*u, .16*r*v, top-.16*rise+.043)], .007, METAL)
         colour = CREAM if which % 3 and i % 2 else cloth
         for vent in (False, True):
@@ -245,18 +245,9 @@ def terrace(op, width, which, old):
     q = Mesh(m.tag)
     parasol(q, min(width-.24, 2.45), 2.58, which, shut)
     m.add(q, (cx, -2.80, 0))
-    table(m, cx, -2.08)
-    if not shut:
-        for side in (-1, 1):
-            x = cx+.157*side
-            m.lathe([(.065, .732), (.079, .741), (.076, .746)], ("frame", "plastic white"), (x, -2.08), 20)
-            m.lathe([(.032, .746), (.045, .811), (.041, .811), (.039, .796)], ("frame", "plastic cream"), (x, -2.08), 20)
-            m.lathe([(.039, .797), (.039, .798)], BLACK, (x, -2.08), 20)
-            m.tube([(x+.04*side+.022*side*math.sin(math.pi*i/8), -2.08, .781+.019*math.cos(math.pi*i/8)) for i in range(9)],
-                   .004, ("frame", "plastic white"), n=6)
-    chair(m, cx-.64, -2.12, 1.79 if shut else 1.53, 4 if shut else 1, old)
-    if not shut:
-        chair(m, cx+.64, -2.12, -1.42, 1, old)
+    places = [cx] if shut or width < 4.12 else [cx-.94, cx+.94]
+    for j, centre in enumerate(places):
+        _setting(m, centre, -2.08-.23*j, shut, old)
     board(m, width-.39, -3.55)
     # Glazed windbreak, held by two shoes and channels on the left.
     for y in (-1.68, -3.68):
@@ -274,3 +265,18 @@ def terrace(op, width, which, old):
 
 
 PIECES["life/terrace"] = terrace
+
+
+def _setting(m, cx, y, shut, old):
+    table(m, cx, y)
+    chair(m, cx-.64, y-.04, 1.79 if shut else 1.53, 4 if shut else 1, old)
+    if shut:
+        return
+    chair(m, cx+.64, y+.035, -1.42, 1, old)
+    for side in (-1, 1):
+        x = cx+.157*side
+        m.lathe([(.065, .732), (.079, .741), (.076, .746)], ("frame", "plastic white"), (x, y), 20)
+        m.lathe([(.032, .746), (.045, .811), (.041, .811), (.039, .796)], ("frame", "plastic cream"), (x, y), 20)
+        m.lathe([(.039, .797), (.039, .798)], BLACK, (x, y), 20)
+        m.tube([(x+.04*side+.022*side*math.sin(math.pi*i/8), y, .781+.019*math.cos(math.pi*i/8)) for i in range(9)],
+               .004, ("frame", "plastic white"), n=6)

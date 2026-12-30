@@ -53,8 +53,13 @@ def _books(m, x, end, y, z, seed):
         for t in (h-.04, .026):
             m.box(x+.004, x+w-.004, y-.003, y, z+t, z+t+.009, ("frame", "timber cream"))
         if w > .1:
-            m.box(x+.021, x+w-.021, y-.006, y, z+.061, z+h-.056, ("frame", "timber cream"))
-            m.box(x+.031, x+w-.031, y-.009, y-.006, z+.079, z+.097, ("frame", "timber red"))
+            if k % 4:
+                m.box(x+.021, x+w-.021, y-.006, y, z+.061, z+h-.056, ("frame", "timber cream"))
+                m.box(x+.031, x+w-.031, y-.009, y-.006, z+.079, z+.097, ("frame", "timber red"))
+            else:
+                m.tube([(x+w/2, y, z+h*.56), (x+w/2, y-.004, z+h*.56)], .036,
+                       ("frame", "timber yellow"), n=12, caps=CAPS)
+            m.box(x-.006, x+w+.006, y-.016, y-.009, z, z+.022, OAK)
         x += w+.003
 
 
@@ -64,20 +69,29 @@ def _breads(m, x, end, y, z, seed):
     if seed % 2:
         for j in range(3):
             u = x+.046+j*.078
-            m.tube([(u, y+t, z+.053) for t in (0, .026, .18, .208)], [.013, .036, .036, .013],
+            start = y+.014*((j+seed) % 3)
+            m.tube([(u, start+t, z+.053) for t in (0, .026, .18, .208)], [.013, .036, .036, .013],
                    ("frame", "timber yellow"), n=10, caps=CAPS)
             for k in range(4):
-                t = y+.038+k*.041
+                t = start+.038+k*.041
                 m.tube([(u-.022, t, z+.08), (u, t+.006, z+.086), (u+.022, t+.012, z+.08)], .006,
                        ("frame", "timber brown"), n=5)
         x += .245
     for k in range(min(6, int((end-x)/.226))):
-        u, v = x+.113+.226*k, y+.092
-        m.lathe([(.066, z+.018), (.09, z+.042), (.085, z+.078), (.061, z+.098), (.022, z+.11)],
-                ("frame", "timber yellow" if (k+seed) % 3 else "timber oak"), (u, v), 14)
+        n = k+seed
+        u, v = x+.113+.226*k, y+.077+.008*(n % 3)
+        scale = .83+.045*(n % 5)
+        height = .93+.081*(n % 4)
+        profile = [(r*scale, z+.018+h*height) for r, h in ((.066, 0), (.09, .024), (.085, .06), (.061, .08), (.022, .092))]
+        m.lathe(profile, ("frame", "timber yellow" if n % 3 else "timber oak"), (u, v), 12)
+        a = n*1.17
         for s in (-.024, .024):
-            m.tube([(u+t, v+s, z+.108-.017*(t/.06)**2) for t in (-.06, -.03, 0, .03, .06)], .005,
+            m.tube([(u+scale*(t*math.cos(a)-s*math.sin(a)), v+scale*(t*math.sin(a)+s*math.cos(a)),
+                     z+.018+height*(.09-.017*(t/.06)**2)) for t in (-.06, -.03, 0, .03, .06)], .005,
                    ("frame", "timber brown"), n=5, caps=CAPS)
+        if k % 2:
+            m.lathe([(.034, z+.018), (.044, z+.041), (.029, z+.066), (.014, z+.069)],
+                    ("frame", "timber oak"), (u-.105, y+.187), 8)
 
 
 def _display(op, foot):
@@ -124,7 +138,7 @@ def _display(op, foot):
         op.tag("shutter")
         for x in (.023, w-.023):
             m.box(x-.019, x+.019, -.048, 0, 0, op.h, BLACK)
-        down = .89 if seed % 5 == 0 else .17 if wear == 2 else .06
+        down = .89 if seed == 6 else .17 if wear == 2 else .06
         for j in range(min(64, round(op.h*down/.052))):
             h = op.h-.052*j
             m.box(.032, w-.032, -.036, -.015, h-.051, h, METAL)
