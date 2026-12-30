@@ -74,3 +74,40 @@ After 1010, 1000a, 1006j and 1006e: names of left-out parts in the print folder 
 - Updated the picture-log paragraph and both identical company pages. Network rows 1–14 cover both probes, pack checks, browser links, share writes, redirects, loopback and server reconnection.
 - Linux, bpy 5.2.3. The new tests failed before the fix. All 12 now pass, including a real worker failure, a refused start, a preserved earlier image, menu registration and clipboard checks. Also passed 339 material and render checks, 63 form and menu checks and 84 guide, package, location, library and undo checks. Guide built. Local Chromium blocked file URLs so Playwright loaded the generated test HTML in memory for the same browser assertions. No desktop Blender 5.2.3 click test (download refused), Windows or GPU check here.
 - The first push returned HTTP 401. The retry published the same commit, `c44dc076b`. Its only [full run on GitHub](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52756086532) passed in 20.3 minutes. GitHub reported 160 successful jobs including the verdict, 8 skipped and no failures. No fixes or reruns needed. Left for the lead without queuing or merging.
+
+### 1013f – The server gets what it needs
+
+**Branch** `task/1013f-server-files` from `main` at `ad97091f6`, with 0990b at `7f56cbe84` and 1013g at `67e912a13` merged first.
+Both earlier reports and both sets of company guidance are retained. The brief requested GPT-6.3 Astra · High. The session
+identifies itself as Codex based on GPT-6 and exposes neither the picker name nor the effort. High suited the privacy and resume
+checks.
+
+- Repeated 1007c finding 2 with a still and a switched-off print base. Before the fix the loopback receiver had a byte-for-byte copy
+  of the test logo. Now neither its bytes as a separate file nor its name in the upload manifest reaches the receiver.
+- A queue copy records the uses of its outside files locally. The sender selects the inputs of the jobs starting together, including
+  Render again, before hashing. It ignores skipped jobs. Old lists without usage information ask for the job to be added again. A
+  new render setting that reads a file needs an explicit rule in `server_link._inputs`.
+- **Files for the render server** shows the destination, full paths, byte counts and potential earlier frames. Send allows the
+  upload. Cancel leaves the jobs waiting. The connection and version checks happen first. An approved run can resume. Reuse is
+  limited to the previously listed frame paths and sizes, with the film and receipt checks from 0990b. Direct scripts and background
+  Blender run without the desktop dialog. If a delayed start is handed off on exit, this PC renders it because the window is gone.
+- The full project copy still includes packed files, settings and local paths. For uncertain dependencies such as animated picture
+  numbers the list can include extra files. The guide and the two identical company pages explain the limits. No change to the
+  saved-project format or the separate queue privacy task.
+- Linux, bpy 5.2.3. All 16 new tests passed. Coverage includes shots, shared copies, enabled and disabled finishing, time tests,
+  pieces, logos and fonts, brand kits, sky and light photos, picture cards and music, textures, tiles, sequences, packed files,
+  screen video, G-code and tool tables, liquid and saved sea bakes, changed files, dialog answers and cancellation. The panel, form,
+  client view and undo checks passed.
+- The server suite passed 237 of 238 together, including 100 random faults and 100 interrupted films. Under load the older run
+  finished before the second PC took over. The unchanged test passed alone. The real app suite passed 13 of 14 together, including
+  pixel comparisons, video, sound and the renamed project resuming at its missing frame. The unreadable-first-frame test exceeded
+  120 seconds. It and the three comparison tests passed on a fresh six-frame run with the wait extended to 360 seconds locally. No
+  repository timeout or assertion changed.
+- Local precheck passed offline against main. The guide built. All 35 guide and network-table checks passed across runs, using a
+  writable cache for MiniSearch and loading the generated HTML into Chromium in memory because the default browser profile could not
+  be created.
+- One full run requested at `5c19b721e`. See
+  [branch runs](https://github.com/Fresing-nl/CAD-render-animation/actions?query=branch%3Atask%2F1013f-server-files). This
+  workspace allows Git over HTTPS and blocks the GitHub API. The lead still needs to check that verdict, including the updated
+  real-window test and Windows. No desktop Blender 5.2.3, Windows or GPU check here. Pushed only to this branch. No task-list push
+  or queue entry.
