@@ -109,6 +109,7 @@ def box(op) -> None:
             sub = Op("window", s, op.h, op.level, {**{k: v for k, v in op.words.items() if k not in ("box", "over")}, "leaves": n, "head": "flat"}, use=op.use, said=op.said)
             if op.close:
                 sub.words["bay_side"] = True
+                sub._variant = (op.number, op.care, op.frame)
             glazing(sub, y=.012 if op.full else .004)
             t = ((q[0] - p[0]) / s, (q[1] - p[1]) / s)
             for f in list(sub.body.P):                                   # one room behind all its sides

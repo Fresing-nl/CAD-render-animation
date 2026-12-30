@@ -15,10 +15,6 @@ CLAY = ("frame", "paint #a34f35")
 DRESSINGS = ("pair", "tied", "single", "cafe", "net", "roller", "venetian", "roman", "vertical", "pleated")
 
 
-def number(op):
-    return int(op.word("room_number", 0))
-
-
 def _drape(m, x, w, y, z, h, cloth, side, tied, pitch, lean):
     """Pleats narrow towards the tie. Each panel falls from a straight rod."""
     count = max(3, round(w / pitch)) * 6
@@ -39,14 +35,14 @@ def _drape(m, x, w, y, z, h, cloth, side, tied, pitch, lean):
 
 
 def dressing(op, x, w, y, z, top):
-    m, n = op.shared, number(op)
+    m, n = op.body, op.number
     kind = DRESSINGS[n % len(DRESSINGS)]
     if op.use in ("work", "public"):
         kind = ("vertical", "venetian", "roller")[n % 3]
     cloth = ("cloth", ("cream", "white", "blue", "cream", "green", "red")[n // 3 % 6])
     h = top - z
     drop = .26 + .055 * (n % 9)
-    lean = 0 if op.word("care") == "new" else .003 * (n % 5 - 2)
+    lean = 0 if op.care == "new" else .003 * (n % 5 - 2)
     op.tag("blind")
     if kind == "cafe":
         top = z + h * .48
@@ -111,7 +107,7 @@ def plant(m, x, y, z, n):
 
 def furniture(op, x, w, y, z, h):
     """Use a shelf as the base of a lamp, cupboard or a short kitchen run."""
-    m, n = op.shared, number(op)
+    m, n = op.body, op.number
     op.tag("box")
     a, b = x + .08*w, x + .92*w
     top = z + min(.34, h*.29)
@@ -137,7 +133,7 @@ def room(op, x, w, y, z, top):
     """y is the front of the inner sill. The returns carry the blind even in a bay."""
     if w < .31 or top-z < .32 or op.use == "store":
         return
-    m, n = op.shared, number(op)
+    m, n = op.body, op.number
     op.tag("ledge")
     m.box(x, x+w, y, y+.27, z, z+.024, MILK)
     op.tag("box")

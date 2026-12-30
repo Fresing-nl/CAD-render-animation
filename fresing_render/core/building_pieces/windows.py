@@ -94,7 +94,7 @@ def _rect(a, b, lo, hi, inset=0):
 
 
 def _old(op):
-    return op.word("care") in ("old", "run down") and op.word("frame_material", "timber") in ("timber", "steel")
+    return op.care in ("old", "run down") and op.frame in ("timber", "steel")
 
 
 def _unit(op, pts, y, old=False):
@@ -111,7 +111,7 @@ def _unit(op, pts, y, old=False):
         for j in range(6):
             row = []
             for i in range(5):
-                bow = .0022*math.sin(3*i+5*j+inside.number(op)) if 0 < i < 4 and 0 < j < 5 else 0
+                bow = .0022*math.sin(3*i+5*j+op.number) if 0 < i < 4 and 0 < j < 5 else 0
                 row.append((a+(b-a)*i/4, y+bow, lo+(hi-lo)*j/5))
             rows.append(row)
         for low, high in zip(rows, rows[1:]):
@@ -153,7 +153,7 @@ def _ironwork(op, a, b, lo, hi, y, depth, right):
 
 def _casement(op, a, b, lo, hi, y, bars, across, leaded, moving=False, right=False):
     m = op.shared
-    material = op.word("frame_material", "timber")
+    material = op.frame
     s, bead, depth, slope = SECTIONS.get(material, SECTIONS["timber"])
     old = _old(op)
     if old:
@@ -172,7 +172,7 @@ def _casement(op, a, b, lo, hi, y, bars, across, leaded, moving=False, right=Fal
     # The outer edge rolls into the face. The bead steps back to the gasket.
     m.ring(edge, lip, y+.003, y+depth, FRAME, out=True, y_front_in=y, y_in=y)
     m.ring(lip, seat, y, y+.014, FRAME, y_front_in=y+.002)
-    repair = old and inside.number(op)%5 == 2
+    repair = old and op.number%5 == 2
     putty = ("frame", "paint #cbc3a9") if old else FRAME
     m.ring(seat, inner, y+.014, g-.003, inside.MILK if repair else putty, y_front_in=y+.014+slope)
     m.ring(inner, aperture, g-.003, g, putty if old else RUBBER, y_front_in=g)
@@ -209,11 +209,11 @@ def _rain(op, x0, x1, z0, z1, y, f):
     for x, shape in ((a, section[::-1]), (b, section)):
         m.face([(x, y+u, z+v) for u, v in shape], FRAME)
     if _old(op):
-        for i in range(1+inside.number(op)%3):
+        for i in range(1+op.number%3):
             x = a+(b-a)*(.09+.33*i)
             m.face([(x, y-.0323, z-.021), (x+.006, y-.0323, z-.021), (x+.003, y-.0323, z-.012)],
                    ("frame", "paint #716854"))
-    elif f >= .041 and b-a > .49 and inside.number(op)%3 != 1:
+    elif f >= .041 and b-a > .49 and op.number%3 != 1:
         op.tag("vent")
         c, z = (a+b)/2, z1-.5*f
         m.box(c-.16, c+.16, y-.012, y, z-.012, z+.012, RUBBER, skip="b")
@@ -240,7 +240,7 @@ def _close(op, x0, x1, z0, z1, y, frame, f, cols, mull, zt, sash, bars, across, 
             _casement(op, a, b, zt+mull/2, z1-f, y+SASH, bars, 0, leaded)
         if sash:
             half = (lo+hi)/2
-            lift = .035 if inside.number(op)%4 == 1 and hi-lo > .55 else 0
+            lift = .035 if op.number%4 == 1 and hi-lo > .55 else 0
             _casement(op, a, b, half-.017, hi, y+SASH, bars, across, leaded and not zt)
             _casement(op, a, b, lo+lift, half+.017+lift, y+.085, bars, across, leaded and not zt)
         else:

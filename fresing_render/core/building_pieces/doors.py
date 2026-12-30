@@ -228,7 +228,7 @@ def _screw(m, x, y, z, look=METAL):
 def _fittings(op, a, b, top, y, n):
     m = op.shared
     black = ("frame", "iron black")
-    old = op.word("care") in ("old", "run down")
+    old = op.care in ("old", "run down")
     finish = ("frame", "steel #a1834a") if old else METAL
     op.tag("step")
     m.box(a, b, y-.045, y+.055, 0, .006, METAL, skip="d")

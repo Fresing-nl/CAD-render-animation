@@ -5,8 +5,8 @@ import pytest
 from fresing_render.core import building_pieces as P
 
 
-def piece(level=P.CLOSE, **words):
-    return P.opening("window", 1.36, 1.55, level, {"opens": "casement", **words})[1]
+def piece(level=P.CLOSE, number=0, frame="timber", care="lived in", **words):
+    return P.opening("window", 1.36, 1.55, level, {"opens": "casement", **words}, number=number, frame=frame, care=care)[1]
 
 
 def points(pack, tag):
@@ -18,8 +18,8 @@ def test_inside_is_behind_both_panes_only_close():
     assert ("panel", "glass") in p.body.looks
     ys = points(p.body, 'glass')[:, 1]
     assert np.unique(ys).size == 2 and np.isclose(np.ptp(ys), .020)
-    assert points(p.shared, 'blind')[:, 1].min() > ys.max()
-    assert points(p.shared, 'plants')[:, 1].min() > ys.max()
+    assert points(p.body, 'blind')[:, 1].min() > ys.max()
+    assert points(p.body, 'plants')[:, 1].min() > ys.max()
     for level in (P.FULL, P.LIGHT):
         assert ("panel", "glass") not in piece(level).body.looks
         assert not len(points(piece(level).shared, 'blind'))
@@ -27,7 +27,7 @@ def test_inside_is_behind_both_panes_only_close():
 
 def test_ten_dressings_are_different_and_repeatable():
     def curtain(i):
-        return points(piece(room_number=i).shared, "blind").tobytes()
+        return points(piece(number=i).body, "blind").tobytes()
     variants = [curtain(i) for i in range(10)]
     assert all(variants) and len(set(variants)) == 10
     assert variants == [curtain(i) for i in range(10)]
@@ -36,7 +36,7 @@ def test_ten_dressings_are_different_and_repeatable():
 def test_profiles_and_old_glass():
     spans = []
     for material in ("timber", "plastic", "aluminium", "steel"):
-        p = piece(frame_material=material)
+        p = piece(frame=material)
         spans.append(np.ptp(points(p.body, "glass")[:, 0]))
         assert len(points(p.shared, "hinge"))
     assert len(set(spans)) == 4
@@ -49,7 +49,7 @@ def test_profiles_and_old_glass():
 def test_one_room_per_bay(form):
     p = piece(box={"form": form, "d": .58}, leaves=5)
     assert not p.said and p.shared.triangles() < P.SHARED_MOST
-    plants = points(p.shared, "plants")
+    plants = points(p.body, "plants")
     assert len(plants) and np.ptp(plants[:, 0]) < .5
 
 
@@ -76,16 +76,15 @@ def test_shutter_has_pin_rod_and_keeper(name):
 
 
 def test_house_chooses_room_and_frame_before_sharing():
-    import json
     from fresing_render.core import building_draw as D, building_gen as G
 
     b = G.make("row", 11, style="plain")
     d = D.draw(b, "close")
     windows = [p for p in d.puts if p.key[0] == "window"]
-    words = [json.loads(p.key[4]) for p in windows]
-    assert len({w["room_number"] for w in words}) > 1
-    assert all(w["care"] == b.care for w in words)
-    assert words[0]["frame_material"] == b.looks["frame"].split()[0]
+    variants = [p.key[-1] for p in windows]
+    assert 1 < len({v[0] for v in variants}) <= 12
+    assert all(v[1] == b.care for v in variants)
+    assert variants[0][2] == b.looks["frame"].split()[0]
     assert [p.key for p in D.draw(b, "close").puts] == [p.key for p in d.puts]
     assert not any("room_number" in str(p.key) for p in D.draw(b, "full").puts)
 

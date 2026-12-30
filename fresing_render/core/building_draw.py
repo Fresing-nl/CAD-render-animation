@@ -759,10 +759,6 @@ def _opening(h: _House, sh, i, o: Hole, all_: list, here, top) -> None:
             words["over"] = "none"
         if b:
             words["balcony"] = {**b, "rail": b["rail"] if b.get("rail") in ("parapet", "glass") else "sheet"}
-    if level == CLOSE and q.kind in ("window", "door", "balcony"):
-        # 1018j: a bounded choice in the shared opening key, including bays.
-        words.update(room_number=int(h.number(o.slot + "/room") * 60),
-                     frame_material=h.look(p, "frame").split()[0], care=h.b.care)
     if q.kind == "door" and (sh.role[i] == "back" or q.letter == "X"):
         words["back"] = 1
     looks = {"wall": here[1][0]} if here[1][0] not in ("wall", "base") else {}
