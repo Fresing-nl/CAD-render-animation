@@ -97,6 +97,9 @@ def stall(d, a):
         ],
         thick=0.003,
     )
+    if not d.far:
+        # The front rims rest on the counter. This batten supports the 9° slope at the back.
+        d.box("wood#926637", (2.38, 0.045, 0.062), (0, -0.216, 0.929))
     for i in range(4):
         produce(d, (i - 1.5) * 0.599, -0.405, 0.94, i)
 
@@ -140,6 +143,10 @@ def kiosk(d, a):
     if a["style"] != "closed":
         d.box("paint", (1.603, 0.805, 0.045), (0, -1.323, 1.893), rx=-8)
         for s in SIDES:
+            if not d.far:
+                d.box("zinc", (0.056, 0.062, 0.096), (0.784 * s, -0.925, 1.305))
+                d.stick("steel", (0.722 * s, -0.93, 1.305), (0.784 * s, -0.93, 1.305), 0.013)
+                d.bolt("steel", (0.786 * s, -0.956, 1.336), 0.007, out="-y")
             d.stick("steel", (0.744 * s, -0.93, 1.305), (0.744 * s, -1.637, 1.931), 0.014)
             d.stick("zinc", (0.604 * s, -0.933, 1.844), (0.767 * s, -0.933, 1.844), 0.026)
             d.box("zinc", (0.082, 0.038, 0.11), (0.69 * s, -0.933, 1.898))
