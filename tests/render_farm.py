@@ -184,8 +184,11 @@ def make_queue(tmp, name="q", app="1.0", tell=None, content=b"project " * 100000
     if tell:
         (q / "tell.json").write_text(json.dumps(tell))
         rows.append({"said": "//tell.json", "full": str(q / "tell.json"), "files": [str(q / "tell.json")]})
-    (q / "p é.blend.outside.json").write_text(json.dumps({"home": str(q), "files": rows, "cache": [], "refuse": ""}),
-                                              encoding="utf-8")
+    for row in rows:
+        row["uses"] = ["*"]
+    inputs = {"starts": {}, "frames": {}, "baked": "", "seas": []}
+    (q / "p é.blend.outside.json").write_text(json.dumps({"home": str(q), "files": rows, "cache": [], "refuse": "",
+                                                         "inputs": inputs}), encoding="utf-8")
     base = {"id": "job1", "kind": "ANIMATION", "animation": "A", "shot": "", "camera": "", "quality": "draft",
             "blend": str(blend), "name": "p", "label": "A", "out_dir": str(tmp / "out"), "finished_dir": "",
             "also_dir": "", "watermark": False, "scheme": "", "piece": [], "pace": None, "instructions": None}

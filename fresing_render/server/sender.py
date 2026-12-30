@@ -171,6 +171,34 @@ def stop_left(server, path: str, target: str) -> None:
         edit_left(path, lambda rows: [r for r in rows if r not in done])
 
 
+def for_jobs(rows: dict, jobs: list[dict]) -> dict:
+    """One shared copy, only the uses of jobs actually starting. Never send the local selection rules."""
+    info = rows["inputs"]
+    uses = {"*"}
+    for job in jobs:
+        kind = job["kind"]
+        film = job.get("animation", "")
+        if kind in ("ANIMATION", "TEST"):
+            uses.update(("build:" + film, "finish:" + film, "world:" + info["starts"].get(film, "")))
+            if kind == "ANIMATION":
+                uses.add("movie:" + film)
+        else:
+            shot = job.get("shot", "") if kind == "STILL" else ""
+            uses.update(("still", "world:" + shot))
+            film = info["frames"].get(shot, info["baked"])
+            if film:
+                uses.update(("build:" + film, "world:" + info["starts"].get(film, "")))
+        if job.get("watermark"):
+            uses.add("watermark")
+    files = [r for r in rows["files"] if not uses.isdisjoint(r["uses"])]
+    # One path may be used both as a still and as the first of a sequence, with different relative spellings.
+    most = {}
+    for r in files:
+        most.setdefault(r["full"], set()).update(r["files"])
+    return dict(rows, files=[dict(r, files=sorted(most[r["full"]])) for r in files],
+                cache=[] if uses.isdisjoint(info["seas"]) else rows["cache"])
+
+
 class Sender:
     def __init__(self, qdir: str, state: str):
         self.qdir, self.left_file = qdir, left_file(state)
@@ -308,11 +336,16 @@ class Sender:
             return to
         jobs, k = [], 0
         self.folders = {}
+        selected = {}
         for jid in self.open_jobs():
             j = self.jobs[jid]
             if self.there("skip_" + jid):
                 self.end(jid, "STOPPED", "Removed from the queue")
                 continue
+            blend = j.get("blend") or self.q.get("blend") or ""
+            selected.setdefault(blend, []).append(j)
+        for jid in self.open_jobs():
+            j = self.jobs[jid]
             blend = j.get("blend") or self.q.get("blend") or ""
             name = j.get("name") or "the project"
             if blend in bad:
@@ -327,6 +360,10 @@ class Sender:
                 if rows.get("refuse"):
                     self.end(jid, "FAILED", rows["refuse"])
                     continue
+                if not isinstance(rows.get("inputs"), dict):
+                    self.end(jid, "FAILED", f"Open '{name}' and add the job again to check which files it needs")
+                    continue
+                rows = for_jobs(rows, selected[blend])
                 # (a file that went away since: this project's jobs end here, the others go on)
                 gone = [f for f in (*(f for row in rows["files"] for f in row["files"]),
                                     *(row["full"] for row in rows["cache"])) if not os.path.isfile(f)]
