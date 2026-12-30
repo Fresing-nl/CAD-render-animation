@@ -58,6 +58,18 @@ def points():
     return co.reshape(-1, 3), share
 
 
+def as_a_render(sc):
+    """The modifier as a render works it out (Blender as a module only has the 3D view's way)."""
+    from fresing_render.blender import wake_waves
+    ng = sea().modifiers[wake_waves.MOD].node_group
+    (n,) = [n for n in ng.nodes if n.bl_idname == "GeometryNodeIsViewport"]
+    for lk in list(n.outputs[0].links):
+        to = lk.to_socket
+        ng.links.remove(lk)
+        to.default_value = False if to.type == "BOOLEAN" else 0.0
+    S.update()
+
+
 def flat(sc, on):
     """Only her waves: the sea's own and the hollow switched off."""
     from fresing_render.blender import wake_fast, wake_waves
@@ -67,8 +79,9 @@ def flat(sc, on):
     S.update()
 
 
+@pytest.mark.parametrize("render", [False, True])
 @pytest.mark.parametrize("size, kn, least", [(1.0, 8.0, 0.03), (1.0, 14.0, 0.15), (0.25, 30.0, 0.1)])
-def test_the_mesh_has_the_cores_waves(size, kn, least):
+def test_the_mesh_has_the_cores_waves(size, kn, least, render):
     from fresing_render.blender import vessel_work, wake_waves
     sc = scene(size, 6.0)
     mod = sea().modifiers[wake_waves.MOD]
@@ -76,14 +89,19 @@ def test_the_mesh_has_the_cores_waves(size, kn, least):
     sc.fresing.weather.vessel_speed = kn                       # the slider: no build, no new nodes
     S.update()
     assert sea().modifiers[wake_waves.MOD].node_group == ng
+    flat(sc, False)
+    n = len(points()[0])
     flat(sc, True)
+    if render:
+        as_a_render(sc)
     co, share = points()
+    assert len(co) > 2 * n if render else len(co) == n              # (the view cuts nothing: it plays as fast as before)
     lay = vessel_work.stored_layout(sc)
     hull = W.Hull(length=2 * lay["hl"], hb=lay["hb"])
     p = W.passages(W.ahead([0.0], [kn], 0.0, *lay["mid"]), hull)
     want = W.fields(p, co[:, 0].astype(float), co[:, 1].astype(float), 0.0, hull)["kelvin"]
-    whole = share > 0.9999
-    assert whole.sum() > 1000 and np.abs(want[whole]).max() > least
+    whole = share > 0.9999 if render else np.abs(co[:, 2] - want) < 0.003
+    assert whole.sum() > (1000 if render else 300) and np.abs(want[whole]).max() > (least if render else 0.5 * least)
     assert np.abs(co[whole, 2] - want[whole]).max() < 0.003
     near = np.hypot(co[:, 0], co[:, 1]) < 400.0               # (farther out the sea curves down with the earth)
     off = np.where(near, np.abs(co[:, 2]) - np.abs(want), 0.0)
@@ -114,6 +132,7 @@ def test_its_edge_leaves_no_crack():
     """The faces that are cut finer lie beside others: along their edge the water has its old height."""
     sc = scene(1.0, 12.0)
     flat(sc, True)
+    as_a_render(sc)
     ob = sea()
     me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
     import bmesh
@@ -131,9 +150,11 @@ def test_its_edge_leaves_no_crack():
 def test_a_sea_made_again_by_itself_has_them_and_a_creeping_ship_costs_no_points():
     from fresing_render.blender import surroundings, vessel_work, wake_waves
     sc = scene(1.0, 12.0)
+    as_a_render(sc)
     n = len(points()[0])
     surroundings._rebuild_sea(sc, sc.fresing, sc.fresing.background, surroundings._root(sc))        # (another ocean type, the fine sea)
     assert sea().modifiers.get(wake_waves.MOD) is not None
+    as_a_render(sc)
     assert len(points()[0]) == n
     sc.fresing.weather.vessel_speed = 0.4
     S.update()

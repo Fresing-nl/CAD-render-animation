@@ -19,8 +19,9 @@ from ..core import wake as W
 from . import wake
 
 MOD = "Wake waves"
-VERSION = 2
-CUT = (2, 1)                         # how often a face is cut in two each way: in a render, in the 3D view
+VERSION = 3
+CUT = 2                              # how often a face is cut in two each way, in a render. In the 3D view none is: the cutting
+#                                      alone took 100 ms a frame while playing, and the shading draws the waves' fine shape
 FACES = 6.0                          # so many faces a wave at least; half as many: no height at all
 SLOW = 0.8                           # m/s: below it her waves are ripples of some cm; the sea stays as it is
 FIXED = ("Middle X", "Middle Y", "Sign", "Half length", "Half beam", "Current ahead", "Current to port", "Still trail")
@@ -86,10 +87,10 @@ def _write(ng, names, m) -> None:
                  b.math("MULTIPLY_ADD", b.math("MULTIPLY", td, td), wake._lerp(b, 0.5, 1.0, narrow), 1.0))
     # the faces to lift: small enough to carry a wave once they are cut, near her way
     view = b.new("GeometryNodeIsViewport").outputs[0]
-    level = b.math("MULTIPLY_ADD", view, float(CUT[1] - CUT[0]), float(CUT[0]))
     size = b.math("SQRT", b.new("GeometryNodeInputMeshFaceArea").outputs[0])
-    can = b.math("MULTIPLY", lam, b.math("MULTIPLY_ADD", view, (2 ** CUT[1] - 2 ** CUT[0]) / FACES, 2 ** CUT[0] / FACES))
+    can = b.math("MULTIPLY", lam, b.math("MULTIPLY_ADD", view, (1 - 2 ** CUT) / FACES, 2 ** CUT / FACES))
     share = b.math("DIVIDE", size, can)
+    carries = b.ramp(share, 1.0, 1.8, 1.0, 0.0, smooth=True)
     ad = b.math("ABSOLUTE", w["d"])
     more = b.math("MULTIPLY", size, 2.0)
     open_ = b.math("MINIMUM", 0.36, b.math("MULTIPLY_ADD", b.math("SUBTRACT", 1.0, narrow), 1.0, b.math("MULTIPLY", tp, 2.4)))
@@ -101,26 +102,33 @@ def _write(ng, names, m) -> None:
     mark = b.new("GeometryNodeStoreNamedAttribute", data_type="FLOAT", domain="POINT")
     b.put(mark.inputs["Geometry"], g[0])
     mark.inputs["Name"].default_value = "fr_ww"
-    b.put(next(s for s in mark.inputs if s.name == "Value" and s.enabled), b.ramp(share, 1.0, 1.8, 1.0, 0.0, smooth=True))
+    b.put(next(s for s in mark.inputs if s.name == "Value" and s.enabled), carries)
     part = b.new("GeometryNodeSeparateGeometry", domain="FACE")
     b.put(part.inputs["Geometry"], mark.outputs[0])
     b.put(part.inputs["Selection"], there)
     cut = b.new("GeometryNodeSubdivideMesh")
     b.put(cut.inputs["Mesh"], part.outputs["Selection"])
-    whole = b.new("FunctionNodeFloatToInt")
-    b.put(whole.inputs[0], level)
-    b.put(cut.inputs["Level"], whole.outputs[0])
+    cut.inputs["Level"].default_value = CUT
     _aft, _off, height, _crest = wake.kelvin_nodes(b, xb, w["d"], w["U"], hull, w["reach"], knots, None)
     have = b.new("GeometryNodeInputNamedAttribute", data_type="FLOAT")
     have.inputs["Name"].default_value = "fr_ww"
-    z = b.math("MULTIPLY", height(), next(s for s in have.outputs if s.name == "Attribute" and s.enabled))
+    high = height()
+    z = b.math("MULTIPLY", high, next(s for s in have.outputs if s.name == "Attribute" and s.enabled))
     move = b.new("GeometryNodeSetPosition")
     b.put(move.inputs["Geometry"], cut.outputs[0])
     b.put(move.inputs["Offset"], b.comb(0.0, 0.0, z))
     join = b.new("GeometryNodeJoinGeometry")
     b.put(join.inputs[0], move.outputs[0])
     b.put(join.inputs[0], part.outputs["Inverted"])
-    b.put(o.inputs[0], join.outputs[0])
+    plain = b.new("GeometryNodeSetPosition")                 # the 3D view: the points as they are, lifted
+    b.put(plain.inputs["Geometry"], g[0])
+    b.put(plain.inputs["Selection"], there)
+    b.put(plain.inputs["Offset"], b.comb(0.0, 0.0, b.math("MULTIPLY", high, carries)))
+    pick = b.new("GeometryNodeSwitch", input_type="GEOMETRY")
+    b.put(pick.inputs["Switch"], view)
+    b.put(pick.inputs["False"], join.outputs[0])
+    b.put(pick.inputs["True"], plain.outputs[0])
+    b.put(o.inputs[0], pick.outputs[0])
 
 
 def install(m: dict) -> None:
