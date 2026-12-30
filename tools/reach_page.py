@@ -89,6 +89,14 @@ KINDS = [
 LEFT_OUT = ("Telehandlers over 35 t", "Boom lifts over 45 m", "Scissor lifts on tracks", "Platforms that climb a wall or a mast on a building", "Platforms for glass panes", "Lifts on a van or truck (road vehicles, not these machines)")
 
 
+def within(start: str, choices: dict) -> dict:
+    """The choices with every pose held to what this machine can do (99 = as far as it goes), its legs first."""
+    from fresing_render.core.vehicles import machine_frame as F
+    moves = {"to_" + m.id: m for m in F.FRAME.layout(F.starts()[start][1]).rig.moves}
+    out = {k: moves[k].on_step(max(moves[k].lo, min(moves[k].hi, v))) if k in moves else v for k, v in choices.items()}
+    return dict(sorted(out.items(), key=lambda q: q[0] != "to_legs"))
+
+
 def page() -> str:
     import vehicle_sheet as VS
     e = html.escape
@@ -129,7 +137,7 @@ def main(argv=None) -> int:
         only, (k, n) = [q for q in a.only.split(",") if q], (int(q) for q in a.part.split("/"))
         for i, _t, _a, shots, _s, _l in [q for q in KINDS if not only or q[0] in only][k - 1::n]:
             for grey in (False, True):
-                todo = [(f"{i}_{m}", q[1], q[2], q[3]) for m, q in enumerate(shots, 1) if q[4] == grey and not (a.missing and os.path.exists(os.path.join(img, f"{i}_{m}.jpg")))]
+                todo = [(f"{i}_{m}", q[1], within(q[1], q[2]), q[3]) for m, q in enumerate(shots, 1) if q[4] == grey and not (a.missing and os.path.exists(os.path.join(img, f"{i}_{m}.jpg")))]
                 if todo:
                     T.shoot(todo, img, a.width, a.samples, grey)
     with open(os.path.join(a.out, "index.html"), "w", encoding="utf-8") as f:

@@ -125,5 +125,5 @@ def test_its_forks_tip_forward_as_far_as_their_links_can(i):
 
 @pytest.mark.parametrize("i", ("site_17m", "rotating_30m"))
 def test_a_road_broom_in_front_stays_within_the_limit(i):
-    sp = V.change(STARTS[i][1], tool="road")
+    sp = V.change(STARTS[i][1], tool="broom")
     assert kit.triangles(F.make(sp, "near").parts) <= 60000
