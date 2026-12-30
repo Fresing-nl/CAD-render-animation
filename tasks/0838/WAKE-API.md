@@ -161,3 +161,18 @@ the propeller where it was *then*, the way it pointed and as hard as it turned *
   themselves. **Her propellers' loads do not come from her line yet**: they are what Vessel at work says (panel, steps). Whoever wants
   them to follow the line's speed keys `fr_vw_t<i>` / `fr_vw_a<i>` before `key_streams` runs.
 - A tunnel that pushes to both sides somewhere in the project has two streams, one per opening (`layout["both"]`).
+
+## 0838d, round 2: what came to it
+
+| In `core/wake.py` | |
+| --- | --- |
+| ``wave_high(U, hull)`` | crest to trough, 1 m off her way; ``kelvin`` carries it on (÷ cube root of the distance, x ``WAVE_FADE``) |
+| ``trains(xb, U, hull)`` | where her waves start: the bow, for a slow vessel the stern too |
+| ``ridge(xb, y, U, hull)`` | a fast boat's straight ridges at ``RIDGE`` x the V's angle: (share of ``kelvin_parts``' size, tan of the way they run) |
+| ``bow(xb, d, U, hull)`` | a ship's bow wave: (height, shape 0 … 1); field ``"bow"`` |
+| ``outer`` / ``middle`` | a fast boat's bands of white; ``bend`` = how much longer the way is there than hers |
+| ``threads`` / ``rows`` | a ship's thin foam along her side / the short breaking rows of her bow waves |
+
+All are 0 … 1 or metres, at places like every other field (``fields``). The sea's mesh takes ``kelvin`` + ``bow``
+(`blender/wake_waves.py`), the shader their exact slope. ``wash.Moves.seen``: how much of the propellers' streams is drawn – a
+planing boat's are her middle band.
