@@ -244,11 +244,12 @@ def _reeve(scene, crane) -> dict:
     made = []
     # the rope – or two, task 0833e
     tube = _tube_tree("FR rope tube " + crane.name, rv.rope_d / 2.0 * s)
+    drums = _drum(scene, crane, rig, rv, D, s, targets["drum"], coll)
     n_pts = 0
     for k in range(rv.ropes):
-        pts = RV.path(rv, local(H, D[:3, 3]), local(D, H[:3, 3]), rope=k)
+        pts = RV.path(rv, local(H, D[:3, 3]), local(D, H[:3, 3]), rope=k, frames={key: m for key, (m, _) in fr.items()})
         n_pts += len(pts)
-        made.append(_draw_rope(ROPE + crane.name + (f" {k + 1}" if k else ""), pts, fr, targets, s, tube, coll))
+        made.append(_draw_rope(ROPE + crane.name + (f" {k + 1}" if k else ""), pts, fr, targets, s, tube, coll, rv, k, drums[-1]))
     # the sheaves: one disc per sheave, a little bigger than the rope's middle
     smat = _material("sheave")
     for key, M, prefix_ in (("head", H, HEAD), ("block", B, BLOCK)):
@@ -265,7 +266,7 @@ def _reeve(scene, crane) -> dict:
             _keep_on(ob, targets[key])
             made.append(ob)
     # the drum: a joint that turns with the hoist by a table, the barrel and the rope on it
-    made += _drum(scene, crane, rig, rv, D, s, targets["drum"], coll)
+    made += drums
     for ob in made:
         ob[TAG] = crane.name
         ob.hide_select = True
@@ -284,7 +285,134 @@ def _reeve(scene, crane) -> dict:
             "guessed": bool(sp.get("guessed"))}
 
 
-def _draw_rope(name: str, pts, fr: dict, targets: dict, s: float, tube, coll):
+def _tangents(rope, pts, fr, targets, rv, which, coil, s):
+    """Solve the common tangents after the hooks, before sweeping the tube.
+
+    Object transforms and winding radius are single values. Only the choice
+    of wheel and the interpolation along its arc are fields. No Python
+    handlers, driver expressions or per-frame mesh rebuilds are needed.
+    """
+    from . import flex
+    wheels = list(RV.lead_wheels(rv, which, rv.drum_r))
+    end = next(i for i, (k, _) in enumerate(pts) if k == "block")
+    slots = {key: i for i, (key, *_) in enumerate(wheels)}
+    ids = [slots[k] for k, _ in pts[:end]]
+    # Keep a fixed topology. First and last points are always the two contacts.
+    times = np.zeros(len(pts))
+    for k in range(1, len(wheels)):
+        first, count = ids.index(k), ids.count(k)
+        times[first:first+count] = np.linspace(0., 1., count)
+    for name, kind, values in (("fr_wheel", "INT", ids + [0] * (len(pts) - end)),
+                               ("fr_arc", "FLOAT", times)):
+        attr = rope.data.attributes.new(name, kind, "POINT")
+        attr.data.foreach_set("value", np.asarray(values, np.int32 if kind == "INT" else np.float32))
+
+    ng = bpy.data.node_groups.new("FR tangents " + rope.name, "GeometryNodeTree")
+    for io in ("INPUT", "OUTPUT"):
+        ng.interface.new_socket("Geometry", in_out=io, socket_type="NodeSocketGeometry")
+    b = flex._Nodes(ng)
+
+    def wire(value, socket):
+        if isinstance(value, bpy.types.NodeSocket):
+            b.link(value, socket)
+        else:
+            socket.default_value = value
+
+    def math_node(op, *args):
+        node = b.new("ShaderNodeMath", operation=op)
+        for arg, socket in zip(args, node.inputs):
+            wire(arg, socket)
+        return node.outputs[0]
+
+    def vec(op, a, other=None):
+        node = b.new("ShaderNodeVectorMath", operation=op)
+        wire(a, node.inputs[0])
+        if other is not None:
+            wire(other, node.inputs["Scale" if op == "SCALE" else 1])
+        return node.outputs["Value" if op in ("LENGTH", "DOT_PRODUCT") else "Vector"]
+
+    info = {}
+    for ob in set(targets.values()) | {coil}:
+        node = b.new("GeometryNodeObjectInfo", transform_space="RELATIVE")
+        node.inputs["Object"].default_value = ob
+        info[ob] = node.outputs
+
+    def transform(key, direction=None):
+        ob = targets[key]
+        kind = "Direction" if direction is not None else "Point"
+        node = b.new("FunctionNodeTransform" + kind)
+        M = np.linalg.inv(np.array(ob.matrix_world)) @ fr[key][0]
+        node.inputs[0].default_value = M[:3, 3 if direction is None else direction]
+        b.link(info[ob]["Transform"], node.inputs["Transform"])
+        return node.outputs[0]
+
+    axis = vec("NORMALIZE", transform("head", 1))
+    plumb = vec("NORMALIZE", transform("head", 0))
+
+    def rotate(v, angle):
+        node = b.new("ShaderNodeVectorRotate", rotation_type="AXIS_ANGLE")
+        b.link(v, node.inputs["Vector"])
+        b.link(axis, node.inputs["Axis"])
+        b.link(angle, node.inputs["Angle"])
+        return node.outputs[0]
+
+    # The winding frame (X, Z, Y) is reflected. Blender decomposes the
+    # transform with signed scales. Its X magnitude is the outside radius.
+    split = b.new("ShaderNodeSeparateXYZ")
+    b.link(info[coil]["Scale"], split.inputs[0])
+    rd = math_node("MAXIMUM", (rv.drum_r + rv.rope_d/2) * s,
+                   math_node("SUBTRACT", math_node("ABSOLUTE", split.outputs[0]), rv.rope_d/2 * s))
+    centres = [transform(key) for key, *_ in wheels]
+    radii = [rd] + [r*s for _, r, _, _ in wheels[1:]]
+    normals = []
+    for i, (a, z) in enumerate(zip(centres, centres[1:])):
+        delta = vec("SUBTRACT", z, a)
+        if i and radii[i] == radii[i+1]:
+            normal = vec("NORMALIZE", vec("CROSS_PRODUCT", delta, axis))
+        else:
+            # In the wheel plane rotate the line of centres by acos((r1-r2)/distance).
+            diff = math_node("SUBTRACT", radii[i+1], radii[i])
+            angle = math_node("ARCCOSINE", math_node("DIVIDE", diff, vec("LENGTH", delta)))
+            normal = vec("SCALE", rotate(vec("NORMALIZE", delta), angle), -1.)
+        normals.append(normal)
+    # Interpolate by angle, taking the short arc across the atan2 seam.
+    normals.append(plumb)
+    start = [normals[0], *normals[:-1]]
+    sweep = [0.]
+    for a, z in zip(normals, normals[1:]):
+        sine = vec("DOT_PRODUCT", axis, vec("CROSS_PRODUCT", a, z))
+        sweep.append(math_node("ARCTAN2", sine, vec("DOT_PRODUCT", a, z)))
+
+    def field(name, kind):
+        node = b.new("GeometryNodeInputNamedAttribute", data_type=kind)
+        node.inputs["Name"].default_value = name
+        return node.outputs["Attribute"]
+
+    wheel = field("fr_wheel", "INT")
+
+    def select(values, kind="VECTOR"):
+        node = b.new("GeometryNodeIndexSwitch", data_type=kind)
+        while len(node.index_switch_items) < len(values):
+            node.index_switch_items.new()
+        b.link(wheel, node.inputs[0])
+        for arg, socket in zip(values, list(node.inputs)[1:]):
+            wire(arg, socket)
+        return node.outputs[0]
+
+    angle = math_node("MULTIPLY", field("fr_arc", "FLOAT"), select(sweep, "FLOAT"))
+    offset = vec("SCALE", rotate(select(start), angle), select(radii, "FLOAT"))
+    lane = vec("SCALE", axis, select([y*s for _, _, y, _ in wheels], "FLOAT"))
+    pos = vec("ADD", select(centres), vec("ADD", offset, lane))
+    move = b.new("GeometryNodeSetPosition")
+    b.link(b.new("NodeGroupInput").outputs[0], move.inputs["Geometry"])
+    b.link(math_node("LESS_THAN", b.new("GeometryNodeInputIndex").outputs[0], end), move.inputs["Selection"])
+    b.link(pos, move.inputs["Position"])
+    b.link(move.outputs[0], b.new("NodeGroupOutput").inputs[0])
+    mod = rope.modifiers.new("FR rope tangents", "NODES")
+    mod.node_group = ng
+
+
+def _draw_rope(name: str, pts, fr: dict, targets: dict, s: float, tube, coll, rv, which, coil):
     """One rope's object: its line (``core/lifting_reeve.path``), a hook on every joint that carries points of it, the tube."""
     world = [fr[f][0] @ np.r_[p * s, 1.0] for f, p in pts]
     me = bpy.data.meshes.new(name)
@@ -312,6 +440,8 @@ def _draw_rope(name: str, pts, fr: dict, targets: dict, s: float, tube, coll):
         m.vertex_group = key
         m.falloff_type = "NONE"
         m.matrix_inverse = targets[key].matrix_world.inverted() @ rope.matrix_world
+    if rv.head_centre and rv.guides:
+        _tangents(rope, pts, fr, targets, rv, which, coil, s)
     gn = rope.modifiers.new("FR rope tube", "NODES")
     gn.node_group = tube
     return rope
