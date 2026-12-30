@@ -48,7 +48,7 @@ def cereal(d, a, x, y, h):
     high = a["stage"] == "high"
     grain = wheat and high
     top = 0.87 * h if grain else h
-    lean = h * a.rnd.uniform(0.025, 0.072)
+    lean = h * a.rnd.uniform(0.019, 0.048 if grain else 0.072)
     r = 0.0027 if wheat else 0.002
     x1, y1 = x + cos(t) * lean, y + sin(t) * lean
     d.stick("leaf", (x, y, 0), (x1, y1, top), r, n=d.n(6, 3))
@@ -58,14 +58,22 @@ def cereal(d, a, x, y, h):
         f = 0.07 + i * 0.17
         blade(d, "leaf", (x + f * (x1 - x), y + f * (y1 - y), top * f), t + i * 2.7, 0.079, 0.25 * h, 0.013 if wheat else 0.009, 0.058)
     if grain:
-        d.stick("straw#bd8a38", (x1, y1, top), (x1 + 0.038, y1, h), 0.013, 0.005, n=d.n(7, 4))
+        lean = a.rnd.uniform(0.009, 0.039)
+        dx, dy = lean * cos(t), lean * sin(t)
+        d.stick("straw#bd8a38", (x1, y1, top), (x1 + dx, y1 + dy, h), d.n(0.004, 0.011), 0.003, n=d.n(7, 4))
         if d.close:
-            for j in range(13):
-                z = top + (h - top) * j / 13
-                u = x1 + 0.038 * j / 13
-                p = (u + 0.008, y1 + (-1) ** j * 0.009, z + 0.014)
-                d.stick(HAY, (u, y1, z), p, 0.004, 0.002, n=5)
-                d.stick(HAY, p, (p[0] + 0.014, p[1], p[2] + 0.025), 0.00065, n=3)
+            for j in range(10):
+                f = j / 11
+                base = (x1 + dx * f, y1 + dy * f, top + (h - top) * f)
+                for side in BOTH:
+                    angle = t + side * 1.5 + 0.4 * (-1) ** j
+                    p = (base[0] + 0.008 * cos(angle) + dx / 10, base[1] + 0.008 * sin(angle) + dy / 10, base[2] + 0.013)
+                    mid = tuple((q + r) / 2 for q, r in zip(base, p))
+                    d.stick(HAY, base, mid, 0.002, 0.005, n=5)
+                    d.stick(HAY, mid, p, 0.005, 0.0015, n=5)
+                    d.stick(
+                        HAY, p, (p[0] + dx / 4 + 0.006 * cos(angle), p[1] + dy / 4 + 0.006 * sin(angle), p[2] + 0.021), 0.00055, n=3
+                    )
     elif high and d.close:
         for i in range(5):
             d.stick("grass#b1aa62", (x1, y1, top - i * 0.009), (x1 + 0.035 * cos(i * 2), y1 + 0.035 * sin(i * 2), h), 0.0014, n=3)
@@ -100,8 +108,10 @@ def broadleaf(d, a, x, y, h):
             blade(d, "straw", (x, y, 0.015), angle + 2 * k, 0.053, h * 0.47, 0.019)
         return
     if root and high:
-        d.stick("stone#d4c591", (x, y, 0), (x, y, 0.083), 0.067, 0.044)
+        d.turned("soil#b4a57b", [(0, 0), (0.057, 0), (0.051, 0.012), (0.035, 0.023), (0, 0.027)], (x, y, 0), n=d.n(18, 9))
     tip = h - (0.125 if high and crop == "sunflower" else 0)
+    if high and crop in ("rapeseed", "potato"):
+        tip = h * 0.71
     if not root:
         d.stick("leaf", (x, y, 0), (x, y, tip), r, 0.005)
     n = 10 if high else 5
@@ -112,7 +122,7 @@ def broadleaf(d, a, x, y, h):
             blade(
                 d,
                 "leaf",
-                (x, y, 0.063 if high else 0),
+                (x, y, 0.021 if high else 0),
                 t,
                 0.159 - 0.106 * fraction,
                 (0.19 + 0.65 * fraction) * h,
@@ -120,7 +130,7 @@ def broadleaf(d, a, x, y, h):
                 0.064 if high else 0.022,
             )
         elif crop == "potato" and high:
-            z = 0.06 + 0.35 * fraction
+            z = tip * (0.14 + 0.83 * fraction)
             end = (x + 0.126 * cos(t), y + 0.126 * sin(t), z + 0.083)
             d.stick("leaf", (x, y, z), end, 0.003, n=4)
             for s in BOTH:
@@ -234,6 +244,20 @@ def field(name):
     )
 
 
+def foliage(d, pts, size):
+    """Paired, folded leaves, with shorter blades at the growing tip."""
+    if d.far:
+        d.leaves("leaf", pts, size)
+        return
+    for i, p in enumerate(pts):
+        reach = size * (0.68 + 0.18 * cos(4 * i) - 0.21 * i / len(pts))
+        for side in BOTH:
+            angle = i * 2.39 + side * 1.28 + p[0] * 9
+            blade(
+                d, "leaf", p, angle, reach, max(-p[2] * 0.89, reach * (0.56 * sin(3.5 * i + side) - 0.25)), reach * 0.68, reach * 0.28
+            )
+
+
 def trellis(d, a):
     hop = a.id == "hop_poles"
     tree = a.id == "orchard_row"
@@ -251,7 +275,7 @@ def trellis(d, a):
             ts = np.linspace(0, 1, d.n(84, 26, 5))
             pts = [(u + 0.045 * cos(t * tau * 9), 0.045 * sin(t * tau * 9), t * (a.h - 0.08)) for t in ts]
             d.tube("leaf", pts, 0.012, n=5)
-            d.leaves("leaf", pts[1:], 0.24)
+            foliage(d, pts[1:], 0.235)
         return
     d.tube(
         DARK,
@@ -269,9 +293,18 @@ def trellis(d, a):
             )
             for u in np.linspace(0.13, 0.9 * x, 5 if tree else n):
                 h = a.rnd.uniform(0.12, 0.22) if tree else a.rnd.uniform(0.69, 0.94)
-                pts = [(s * u, 0.08 * sin(t * 8 + u * 5) * t, z + t * h) for t in np.linspace(0, 1, d.n(11, 7, 3))]
+                # Follow the dip at the spur and the slight rise along the wire.
+                start = z + (0.023 * (u - 0.34) / (0.94 * x - 0.34) if u >= 0.34 else -0.035 * min(u / 0.15, (0.34 - u) / 0.19))
+                pts = [
+                    (
+                        s * u + 0.046 * sin(7 * t + u) * t,
+                        (min(0, start - z) * 0.57) * (1 - t) + 0.08 * sin(t * 8 + u * 5) * t,
+                        start + t * h,
+                    )
+                    for t in np.linspace(0, 1, d.n(11, 7, 3))
+                ]
                 d.tube("leaf#596639", pts, 0.007, n=4)
-                d.leaves("leaf", pts, 0.144)
+                foliage(d, pts, 0.15 if tree else 0.197)
                 if d.close:
                     d.tube(
                         "cloth#bb9971",
@@ -280,9 +313,15 @@ def trellis(d, a):
                         closed=True,
                     )
                 if not d.far:
+                    spur = pts[a.rnd.randrange(2, len(pts) - 1) if tree else 2]
                     if tree:
-                        d.ball("leaf#b13622", 0.039, (s * u, -0.05, z + 0.053), n=7)
+                        if a.rnd.random() < 0.72:
+                            r = a.rnd.uniform(0.031, 0.044)
+                            fruit = (spur[0] + a.rnd.uniform(-0.035, 0.035), spur[1] - 0.038, spur[2] - r - 0.028)
+                            d.stick(DARK, spur, fruit, 0.002, n=4)
+                            d.ball("leaf#b13622", r, fruit, n=d.n(12, 7))
                     else:
+                        d.stick(DARK, spur, (s * u, -0.035, z + 0.03), 0.004, n=4)
                         for k in range(d.n(13, 3)):
                             d.ball(
                                 "leaf#54425b",
@@ -303,7 +342,7 @@ def beans(d, a):
                 for t in np.linspace(0, 0.92, d.n(52, 17, 3))
             ]
             d.tube("leaf", pts, 0.005, n=3)
-            d.leaves("leaf", pts[1:], 0.137)
+            foliage(d, pts[1:], 0.154)
         d.stick("cloth#ba9c67", (x, 0, 2.045), (x, 0, 2.128), 0.046)
 
 

@@ -123,15 +123,18 @@ def silage(d, a):
         for x in np.linspace(-0.54, 0.54, 4 if a["style"] != "strips" else 3):
             slope = (surface(x + 0.01, y) - surface(x - 0.01, y)) / (w * 0.01)
             tilt = (surface(x, y + 0.01) - surface(x, y - 0.01)) / (b * 0.01)
-            d.turned(
-                "rubber",
-                [(0.16, 0), (0.28, 0), (0.31, 0.035), (0.31, 0.132), (0.28, 0.164), (0.16, 0.164), (0.15, 0.14), (0.15, 0.02)],
-                (x * w / 2, y * b / 2, surface(x, y) - 0.01),
-                rx=np.degrees(np.arctan(tilt)),
-                ry=-np.degrees(np.arctan(slope)),
-                closed=True,
-                n=d.n(40, 12, 6),
-            )
+            with d.at((x * w / 2, y * b / 2, surface(x, y) - 0.01), rx=np.degrees(np.arctan(tilt)), ry=-np.degrees(np.arctan(slope))):
+                d.turned(
+                    "rubber",
+                    [(0.16, 0), (0.28, 0), (0.31, 0.035), (0.31, 0.132), (0.28, 0.164), (0.16, 0.164), (0.15, 0.14), (0.15, 0.02)],
+                    closed=True,
+                    n=d.n(40, 12, 6),
+                )
+                if d.close:
+                    for angle in range(0, 360, 12):
+                        with d.at(rz=angle):
+                            d.box("rubber", (0.012, 0.046, 0.092), (0.312, 0, 0.082), rx=12, r=0)
+                    d.turned("rubber", [(0.19, 0.162), (0.19, 0.168), (0.194, 0.168), (0.194, 0.162)], closed=True)
 
 
 def tank(d, a):
