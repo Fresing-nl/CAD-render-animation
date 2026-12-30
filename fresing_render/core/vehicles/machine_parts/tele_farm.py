@@ -21,6 +21,25 @@ def ys(v):
 TAIL = [(-2.39, 1.02), (-2.412, 1.600), (-2.70, 1.665), (-3.20, 1.728), (-3.56, 1.768), (-3.690, 1.660), (-3.735, 1.377), (-3.745, 1.201), (-3.710, .892), (-3.722, .826), (-3.650, .583), (-3.373, .561), (-2.90, .64), (-2.50, .80)]
 
 
+def steps(m, q, y0, y1, xs, zs, treads, deep=.20, mat="plastic"):
+    """The box under a cab with the way up in it: a tank before and behind, between them ``treads`` (heights) in a niche ``deep`` deep. ``xs`` = its front below and above, the
+    niche's front and rear, its rear above and below; ``zs`` = its lower and upper side."""
+    a0, a1, n0, n1, b1, b0 = xs
+    z0, z1 = zs
+    if m.light:
+        m.add(slab("TANK", mat, np.array(q([(a0, z0), (a1, z1), (b1, z1), (b0, z0)])), SIDE, y0, y1, 0))
+        return
+    for o in ([(a0, z0), (a1, z1), (n0, z1), (n0, z0)], [(n1, z0), (n1, z1), (b1, z1), (b0, z0)]):
+        S._box(m, "TANK", mat, [(smooth(q(o), [.05, .02, .02, .05], .02), SIDE, y0, y1, .016)], .018)
+    m.add(slab("STEP WALL", mat, np.array(q([(n0 + .01, z0 + .03), (n0 + .01, z1 - .01), (n1 - .01, z1 - .01), (n1 - .01, z0 + .03)])), SIDE, y0, y1 - deep, .004))
+    for k, z in enumerate(treads):
+        x0, x1 = q.x(n0) - .012, q.x(n1) + .012
+        y = y1 - (.012 if k == 0 else .045)
+        m.add(rbox("STEP", "steel", (x0 - x1, y - y1 + deep + .01, .022), ((x0 + x1) / 2, (y + y1 - deep - .01) / 2, q.z(z)), .004, 1))
+        if m.close:
+            m.add([rbox("STEP TREAD", "steel", (x0 - x1 - .06, .010, .006), ((x0 + x1) / 2, y - .025 - .034 * i, q.z(z) + .013), .002, 1) for i in range(4)])
+
+
 @drawn("body")
 def farm(m, v):
     """The frame with its tail, the engine under its long hood, tank and steps under the cab, the weight, four guards."""
@@ -43,13 +62,8 @@ def farm(m, v):
     S.weight_bar(m, v, back, [.04, .03, .05, .05, .10, .05], w - .30, .13, rnd=.030)
     S.tail_lamps(m, (q.x(-3.768), w - .50, q.z(.955)), w=.25, h=.095)
     # ---- left: the tank with two steps in it, under the cab
-    tank = q([(-.93, .435), (-.895, .60), (-.905, .922), (-1.99, .922), (-1.935, .60), (-1.90, .435)])
-    rec = q([(-1.18, .505), (-1.18, .700), (-1.61, .700), (-1.61, .505)])
-    rec2 = q([(-1.16, .730), (-1.16, .915), (-1.63, .915), (-1.63, .730)])
-    S._box(m, "TANK", "plastic", [(smooth(tank, [.05, .1, .03, .03, .1, .05], .02), SIDE, yl + .004, w - .050, .020)], .020, holes=[(soft(rec, .03), SIDE, w - .24, w + 1), (soft(rec2, .03), SIDE, w - .36, w + 1)] if m.near else [])
+    steps(m, q, yl + .004, w - .050, (-.93, -.900, -1.17, -1.62, -1.99, -1.905), (.435, .922), (.510, .735))
     if m.near:
-        for z in (.512, .737):
-            m.add(rbox("STEP", "steel", (abs(q.x(-1.60) - q.x(-1.19)), .15, .014), ((q.x(-1.18) + q.x(-1.61)) / 2, w - .140 - (.03 if z > .6 else 0), q.z(z)), .003, 1))
         F = np.stack([[0, 0, 1.0], [1.0, 0, 0], [0, 1.0, 0]], 0).T
         m.add(turned("TANK CAP", "black", [(0, .034), (.040, .034), (.047, .028), (.049, .004), (.049, -.02), (0, -.02)], 28).moved(F @ np.diag([1, 1, 1.0]), (q.x(-1.78), w - .052, q.z(.79))))
     for x, a, b in ((0, 50, 160), (-v.wheelbase, 62, 166)):

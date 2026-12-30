@@ -17,9 +17,9 @@ SMALL = Klass("1_8", "1.8 t, 4 m", 1.8, numbers(1.90, 1.56, 1.97, -2.52, .383, .
                                                ex=-1.36, ey=.62, ez=1.33), 2)
 
 MIDDLE = Klass("2_5", "2.5 t, 6 m", 2.5, numbers(2.39, 1.84, 1.89, -2.995, .40, .305, 1.02, (-2.74, -.175, 1.055), 6.0, under=.22, floor=.29, deck=1.16, seat=-1.40, bh=.300, bw=.235, bstep=.045, bwall=.012, bform=0, bdown=-2.6, bup=67.0, bnose=.14, bpin=.24, bpz=.400,
-                                                 bhx=.36, bhz=.33, bback=11, bdump=114, btilt=0, btone=1, brams=1, br=.055, bfx=.62, bfz=-.525, btx=1.55, btz=-.20, bcar=.42, bmid=1, bhoses=0, bname=1, ex=-1.75, ey=-.70, ez=1.17), 2)
+                                                 bhx=.36, bhz=.33, bback=11, bdump=114, btilt=0, btone=1, brams=1, br=.055, bfx=.62, bfz=-.525, btx=1.55, btz=-.20, bcar=.42, bmid=1, bhoses=0, bname=0, ex=-1.75, ey=-.70, ez=1.17), 2)
 NARROW = Klass("3", "3 t, 7 m", 3.0, numbers(2.30, 2.00, 2.10, -2.92, .48, .325, 1.07, (-2.66, -.19, 1.19), 7.0, under=.33, floor=.36, deck=1.30, seat=-1.35, bh=.330, bw=.255, bstep=.045, bwall=.013, bform=0, bdown=-2.6, bup=68.0, bnose=.14, bpin=.26, bpz=.420,
-                                             bhx=.36, bhz=.35, bback=11, bdump=114, btilt=0, btone=1, brams=1, br=.060, bfx=.62, bfz=-.56, btx=1.55, btz=-.215, bcar=.46, bmid=1, bhoses=0, bname=1, ex=-1.70, ey=-.77, ez=1.31), 2)
+                                             bhx=.36, bhz=.35, bback=11, bdump=114, btilt=0, btone=1, brams=1, br=.060, bfx=.62, bfz=-.56, btx=1.55, btz=-.215, bcar=.46, bmid=1, bhoses=0, bname=0, ex=-1.70, ey=-.77, ez=1.31), 2)
 
 
 def compact(g) -> Plan:
@@ -35,11 +35,51 @@ def compact(g) -> Plan:
                 solids=((-g.wheelbase - g.r1, g.r1, W / 2, 0.0, 2 * g.r1, False), (g.seat - .58, g.seat + .55, W / 2, g.floor, top, False)))
 
 FARM = (Klass("3_1", "3.1 t, 7 m", 3.1, numbers(2.75, 2.23, 2.49, -3.762, .617, .394, 1.228, (-3.42, -.055, 1.555), 7.0, under=.40, floor=1.00, deck=1.60, seat=-1.80, bh=.320, bw=.290, bstep=.050, bwall=.014, bform=0, bdown=-3.2, bup=70.0, bnose=.30, bpin=.56, bpz=.350,
-                                               bhx=.24, bhz=.30, bback=15, bdump=120, btilt=1, btone=1, brams=1, br=.065, bfx=.80, bfz=-.74, btx=2.05, btz=-.21, bcar=.46, bmid=1, bhoses=0, bname=1, ex=-3.12, ey=-.42, ez=1.62), 3),
+                                               bhx=.24, bhz=.30, bback=12, bdump=120, btilt=1, btone=1, brams=1, br=.065, bfx=.80, bfz=-.74, btx=2.05, btz=-.21, bcar=.46, bmid=1, bhoses=0, bname=0, ex=-3.12, ey=-.42, ez=1.62), 3),
         Klass("4_2", "4.2 t, 7 m", 4.2, numbers(2.75, 2.34, 2.49, -3.762, .626, .460, 1.228, (-3.42, -.055, 1.555), 7.0, under=.40, floor=1.00, deck=1.60, seat=-1.80, bh=.350, bw=.310, bstep=.052, bwall=.016, bform=0, bdown=-3.2, bup=70.0, bnose=.30, bpin=.56, bpz=.350,
-                                               bhx=.24, bhz=.30, bback=15, bdump=120, btilt=1, btone=1, brams=1, br=.075, bfx=.80, bfz=-.74, btx=2.05, btz=-.23, bcar=.50, bmid=1, bhoses=0, bname=1, ex=-3.12, ey=-.42, ez=1.62), 3),
+                                               bhx=.24, bhz=.30, bback=12, bdump=120, btilt=1, btone=1, brams=1, br=.075, bfx=.80, bfz=-.74, btx=2.05, btz=-.23, bcar=.50, bmid=1, bhoses=0, bname=0, ex=-3.12, ey=-.42, ez=1.62), 3),
         Klass("3_8", "3.8 t, 9.5 m", 3.8, numbers(2.75, 2.36, 2.49, -3.762, .626, .400, 1.45, (-3.42, -.055, 1.555), 9.5, under=.40, floor=1.00, deck=1.60, seat=-1.80, bh=.360, bw=.320, bstep=.052, bwall=.015, bform=0, bdown=-3.2, bup=70.0, bnose=.30, bpin=.56, bpz=.350,
-                                                 bhx=.24, bhz=.30, bback=15, bdump=120, btilt=1, btone=1, brams=1, br=.075, bfx=.80, bfz=-.74, btx=2.05, btz=-.235, bcar=.50, bmid=1, bhoses=0, bname=1, ex=-3.12, ey=-.42, ez=1.62), 2))
+                                                 bhx=.24, bhz=.30, bback=12, bdump=120, btilt=1, btone=1, brams=1, br=.075, bfx=.80, bfz=-.74, btx=2.05, btz=-.235, bcar=.50, bmid=1, bhoses=0, bname=0, ex=-3.12, ey=-.42, ez=1.62), 2))
+
+OLD = (Klass("2_5", "2.5 t, 6.7 m", 2.5, numbers(2.54, 2.36, 2.62, -3.45, .617, .394, 1.20, (-2.985, -.075, 2.045), 6.7, under=.42, floor=1.03, deck=1.45, seat=-1.45, bh=.310, bw=.290, bstep=.050, bwall=.014, bform=0, bdown=-11.0, bup=68.0, bnose=.22, bpin=.30, bpz=.400,
+                                                 bhx=.36, bhz=.34, bback=18, bdump=105, btilt=0, btone=1, brams=1, br=.062, bfx=.32, bfz=-1.13, btx=1.90, btz=-.205, bcar=.46, bmid=1, bhoses=1, bname=0, ex=-1.72, ey=-.52, ez=1.42, pipe=.036), 3),
+       Klass("3", "3 t, 7 m", 3.0, numbers(2.54, 2.36, 2.62, -3.45, .617, .394, 1.24, (-2.985, -.075, 2.045), 7.0, under=.42, floor=1.03, deck=1.45, seat=-1.45, bh=.330, bw=.305, bstep=.050, bwall=.015, bform=0, bdown=-11.0, bup=68.0, bnose=.26, bpin=.30, bpz=.400,
+                                           bhx=.36, bhz=.34, bback=18, bdump=105, btilt=0, btone=1, brams=1, br=.068, bfx=.32, bfz=-1.13, btx=1.90, btz=-.215, bcar=.48, bmid=1, bhoses=1, bname=0, ex=-1.72, ey=-.52, ez=1.42, pipe=.036), 2))
+
+
+
+def big(i, label, t, wheelbase, width, top, rear, r, w, face, lift, often, k, **more):
+    """A heavy one: its boom's numbers grow with ``k``, the 12 t one is 1."""
+    return Klass(i, label, t, numbers(wheelbase, width, top, rear, r, w, face, (rear + .275 * k, 0.0, 0.0), lift, **{**dict(
+        k=k, bh=round(.44 * k, 3), bw=round(.40 * k, 3), bstep=round(.070 * k, 3), bwall=round(.018 * k, 4), bform=0, bdown=-6.5, bup=62.0, bnose=.30, bneck=1.15, bpin=round(.36 * k, 3), bhx=round(.42 * k, 3), bhz=round(.46 * k, 3), bpz=round(.53 * k, 3), bback=14, bdump=105, btilt=0,
+        btone=0, brams=1, br=round(.088 * k, 3), bfx=round(.62 * k, 3), bfz=round(-1.02 * k, 3), btx=round(2.35 * k, 3), btz=round(-.30 * k, 3), bcar=round(.75 * k, 3), bhoses=0, bname=0, pipe=round(.05 * k, 3)), **more}), often)
+
+
+HEAVY = (big("12", "12 t, 9.6 m", 12.0, 3.30, 2.50, 2.90, -4.72, .745, .445, 1.22, 9.6, 3, 1.0, under=.44), big("18", "18 t, 9.7 m", 18.0, 3.65, 2.50, 2.93, -5.27, .745, .445, 1.33, 9.7, 2, 1.06, under=.44),
+         big("23", "23 t, 9.7 m", 23.0, 3.65, 2.66, 2.96, -5.51, .780, .498, 1.35, 9.7, 2, 1.12, under=.47), big("30", "30 t, 11.4 m", 30.0, 4.80, 3.00, 3.61, -6.50, .940, .740, 1.45, 11.4, 1, 1.30, under=.56))
+
+
+def heavy(g) -> Plan:
+    N = {k.id: k.n for k in HEAVY}[g.id]
+    dx, W, r = -(g.wheelbase - N["wheelbase"]), g.width, g.r1
+    rear = g.rear + dx
+    up = lambda z: 2 * r + (z - 1.49) * (g.top - 2 * r) / (3.015 - 1.49) if z > 1.49 else z * r / .745                                          # noqa: E731
+    at = lambda x: -r + (x + .745) * (g.wheelbase - 2 * r) / (3.30 - 2 * .745)                                                                  # noqa: E731 - between the wheels
+    arm, wide = (g.hx + dx, 0.0, round(up(2.285), 4)), g.bw + .046
+    y0, y1 = wide / 2 + .096, W / 2 - .018
+    return Plan(rear, r + .02, g.under, up(1.255), up(1.93), (at(-1.62), (y0 + y1) / 2), (1.85, y1 - y0), arm, wide, g.face, exhaust=(-g.wheelbase - .24 * r, -(wide / 2 + W / 2) / 2 - .02, up(1.665)),
+                mounts={"back": Mount((rear, 0.0, up(1.7)), (-1, 0, 0), W * .18), "hood": Mount((at(-1.8), -.33 * W, up(1.95)), (0, 0, 1), .30)}, tool_wide=W, look="tele_h" + g.id,
+                solids=((-g.wheelbase - r, r, W / 2, 0.0, 2 * r, False), (at(-2.4), at(-.55), W / 2, up(1.25), g.top - .05, False)))
+
+
+def farm_old(g) -> Plan:
+    N = {k.id: k.n for k in OLD}[g.id]
+    dx, k = -(g.wheelbase - N["wheelbase"]), g.width / N["width"]
+    W, rear, arm, wide = g.width, g.rear + dx, (g.hx + dx, g.hy * k, g.hz), g.bw + .034
+    y0, y1 = arm[1] + wide / 2 + .09, W / 2 - .115
+    return Plan(rear, g.r1 + .02, g.under, g.floor, g.deck, (g.seat, (y0 + y1) / 2), (1.45, y1 - y0), arm, wide, g.face, exhaust=(g.ex + dx, g.ey * k, g.ez),
+                mounts={"back": Mount((rear, 0.0, .95), (-1, 0, 0), W * .20), "hood": Mount((-1.4, -.62 * k, 1.36), (0, 0, 1), .20)}, tool_wide=2.30 * k, look="tele_old_" + g.id,
+                solids=((-g.wheelbase - g.r1, g.r1, W / 2, 0.0, 2 * g.r1, False), (g.seat - .66, g.seat + .80, W / 2, g.floor, g.top - .05, False)))
 
 
 def farm(g) -> Plan:
@@ -64,4 +104,13 @@ MODULES = (
             usual={"size": "3_1", "things": ("beacon", "work_front")}, colour="RAL 6018", about="Quick and strong, for bales, muck and grain.", often=2.0,
             starts={"farm_7m": ("Farm, 3.1 t, 7 m", dict(size="3_1", arm_height=7.0, tool_long=1.20, things=["beacon", "work_front"])),
                     "farm_9m": ("Farm, 3.8 t, 9.5 m", dict(size="3_8", arm_height=9.5, tool_long=1.20, things=["beacon", "work_front"]))}),
+    Machine("telehandler_farm_old", "Farm telehandler, old", None, kind=("telehandler", "Telehandler"), sizes=OLD, plan=farm_old, steers=("front", "all"), tyres=("air", "foam"),
+            has={"body": ("tele_farm_old",), "drive": ("tele_stack",), "run": ("tele_four",), "place": ("tele_old_cab",), "arm": ("boom",), "coupler": ("", "quick"), "tool": TOOLS},
+            usual={"size": "2_5", "things": ("beacon",)}, colour="RAL 1007", about="From about 1985 to 1995: square, simple, still on many farms.", often=.8,
+            starts={"farm_old_6m": ("Farm, old, 2.5 t, 6.7 m", dict(size="2_5", arm_height=6.7, tool_long=1.10, things=["beacon"]))}),
+    Machine("telehandler_heavy", "Heavy telehandler", None, kind=("telehandler", "Telehandler"), sizes=HEAVY, plan=heavy, steers=("all", "front"), tyres=("air", "foam"),
+            has={"body": ("tele_heavy",), "drive": ("tele_stack",), "run": ("tele_four",), "place": ("tele_heavy_cab",), "arm": ("boom",), "coupler": ("", "quick"), "tool": TOOLS},
+            usual={"size": "12", "things": ("beacon", "work_front")}, colour="RAL 3020", about="For mines, ports and yards: tyres, containers, machine parts.", often=1.0,
+            starts={"heavy_12t": ("Heavy, 12 t, 10 m", dict(size="12", arm_height=9.6, tool_long=1.80, things=["beacon", "work_front"])),
+                    "heavy_23t": ("Heavy, 23 t, 10 m", dict(size="23", arm_height=9.7, tool_long=1.80, things=["beacon", "work_front"]))}),
 )

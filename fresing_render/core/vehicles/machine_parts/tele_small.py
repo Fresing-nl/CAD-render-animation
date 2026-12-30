@@ -118,12 +118,21 @@ def fender(m, x, r, a0, a1, y0, y1, gap=.075, mat="plastic", stays=()):
     if m.light:
         s = [(0, y0), (0, y1), (.015, y1), (.015, y0)]
     from ..kit import bar
-    m.add(bar("FENDER", mat, P, s, out, angle=24))
+    m.add(bar("FENDER", mat, P, [(q, -y) for q, y in s][::-1], out, angle=24))         # (a bar's section lies with y to the right, seen along the way)
     for g, P in stays if m.near else ():
+        foot(m, P[0])
         b, q = math.radians(g), f * max(abs(y0), abs(y1))
         up = r + gap - .006 + .030 * float(K.ease((abs(g - (a0 + a1) / 2) - abs(a1 - a0) / 2 + 30) / 60))
         e = (x + up * math.cos(b), q - f * .07, r * .985 + up * math.sin(b))
         m.add(tube("FENDER STAY", "blackpaint", bent([*P, (e[0], (P[-1][1] + e[1]) / 2 if abs(P[-1][1] - e[1]) > .2 else P[-1][1] + .4 * (e[1] - P[-1][1]), e[2]), e], .05), .013, 12 if m.close else 7))
+
+
+def foot(m, at):
+    """The pad a tube is bolted to the frame with."""
+    x, y, z = at
+    m.add(rbox("TUBE FOOT", "blackpaint", (.085, .046, .062), (x, y, z), .008, 2 if m.close else 1))
+    if m.close:
+        m.add([bolt((x + a, y + b, z), (0, 1 if b > 0 else -1, 0), .0075) for a in (-.030, .030) for b in (-.022, .022)])
 
 
 def axles(m, v, k=1.0):
@@ -144,7 +153,7 @@ def axles(m, v, k=1.0):
                   tube("AXLE HUB", "castiron", [(x, s * (y - .03), z), (x, s * (y + c), z)], r * .9, 24 if m.close else 10))
         if steer:
             b = x + (r * 1.75 if x < -.1 else -r * 1.75)
-            m.add(tube("STEERING CYLINDER", "blackpaint", [(b, -.5 * e, z + r * .3), (b, .5 * e, z + r * .3)], r * .42, 20 if m.close else 8), tube("STEERING CYLINDER ROD", "chrome", [(b, -.72 * e, z + r * .3), (b, .72 * e, z + r * .3)], r * .22, 14 if m.close else 6),
+            m.add(tube("STEERING CYLINDER", "blackpaint", [(b, -.5 * e, z + r * .3), (b, .5 * e, z + r * .3)], r * .42, 20 if m.close else 8), tube("STEERING CYLINDER ROD", "chrome", [(b, -.66 * e, z + r * .3), (b, .66 * e, z + r * .3)], r * .22, 14 if m.close else 6),
                   *(rbox("STEERING CYLINDER FOOT", "castiron", (r * 1.3, .05, r * .8), ((b + x) / 2 + (b - x) * .1, q * .35 * e, z + r * .3), .008 if m.close else 0, 1 if m.close else 0) for q in BOTH))
 
 
@@ -173,6 +182,7 @@ class Cabin:
     door_mat: str = "blackpaint"
     even: float = .024
     bars: int = 0                                                     # bars over the roof's pane
+    band: tuple = ()                                                  # a band across the door in the machine's colour
 
     @property
     def mid(self):
@@ -275,6 +285,8 @@ def cab(m, v, c: Cabin):
     V = c.left(-.006)
     for o in panes:
         left += pane_in("DOOR PANE", c.on_left(o), V, rubber=.012, deep=.020)
+    if len(c.band):
+        left.append(laid(slab("DOOR BAND", "body", c.on_left(soft(c.band, .02)), FLAT, .004, .012, .004), P))
     hx, hz = c.handle
     s = 1 if c.hinge < hx else -1                                       # the way from the hinge to the handle: forwards
     left += [laid(slab("DOOR HANDLE", "black", c.on_left(soft([(hx - .062, hz - .032), (hx + .062, hz - .032), (hx + .062, hz + .032), (hx - .062, hz + .032)], .026)), FLAT, .002, .013, .005), P),
@@ -425,13 +437,13 @@ def tread(m, R, W, rim, count=20, deep=.036, text="", kind="lug"):
 def dish(m, rim, W, nuts=8, mat="wheelpaint", hub=.34, out=.10, cap="castiron"):
     """A dished steel rim, its disc with ``nuts`` nuts, the hub's round cap ``out`` before the disc."""
     b, r = W / 2, rim
-    n = 48 if m.close else 24 if m.near else 9
+    n = 48 if m.close else 32 if m.near else 9
     d = b * .30                                                        # the disc's face
     m.add(turned("DISC", mat, [(0, d), (r * .60, d), (r * .70, d + .010), (r * .80, d + .012), (r * .86, d - .002), (r * .86, d - .016), (0, d - .016)], n, 18))
     if m.light:
         return
     m.add(turned("RIM", mat, [(r * .84, d - .006), (r * .90, d + .012), (r * .925, b * .72), (r * .985, b * .79), (r * 1.045, b * .86), (r * 1.055, b * .835), (r * 1.03, b * .76), (r * .965, b * .68), (r * .955, -b * .8), (r * .89, -b * .8), (r * .89, d - .03), (r * .84, d - .022)], n),
-          turned("HUB", cap, [(0, d + out), (r * hub * .74, d + out), (r * hub * .86, d + out * .92), (r * hub * .93, d + out * .75), (r * hub, d + .012), (r * hub * 1.10, d + .006), (r * hub * 1.10, d - .006), (0, d - .006)], 36 if m.close else 18))
+          turned("HUB", cap, [(0, d + out), (r * hub * .74, d + out), (r * hub * .86, d + out * .92), (r * hub * .93, d + out * .75), (r * hub, d + .012), (r * hub * 1.10, d + .006), (r * hub * 1.10, d - .006), (0, d - .006)], 36 if m.close else 26))
     m.add(turned("HUB CARRIER", "castiron", [(r * .30, d - .015), (r * .42, d - .02), (r * .40, -.02), (r * .30, -.05), (r * .22, -.055), (r * .22, d - .015)], 28 if m.close else 12))
     p = r * .62 if hub < .5 else r * .74
     nut = [revolve("WHEEL NUT", "zinc", [(0, .026), (.007, .026), (.0085, .023), (.0085, .018), (.015, .017), (.017, .014), (.017, 0)], 6, "y", 20)] if m.close else [revolve("WHEEL BOLT", "zinc", [(0, .022), (.017, .018), (.017, 0)], 4, "y", 20)]
@@ -445,6 +457,9 @@ WHEELS = {                                                             # by the 
     "tele_1_8": dict(rim=.213, lugs=18, deep=.026, nuts=4, painted=True, hub=.50, out=.045),
     "tele_2_5": dict(rim=.222, lugs=18, deep=.028, nuts=8, painted=True, hub=.50, out=.045),
     "tele_3": dict(rim=.240, lugs=20, deep=.032, nuts=8, painted=True, hub=.48, out=.05),
+    "tele_old_2_5": dict(rim=.320, lugs=22, deep=.040, nuts=10, hub=.46, out=.10), "tele_old_3": dict(rim=.320, lugs=22, deep=.040, nuts=10, hub=.46, out=.10),
+    "tele_h12": dict(rim=.345, lugs=18, deep=.045, nuts=10, hub=.46, out=.10, rock=True), "tele_h18": dict(rim=.345, lugs=18, deep=.045, nuts=10, hub=.46, out=.10, rock=True), "tele_h23": dict(rim=.350, lugs=18, deep=.048, nuts=12, hub=.48, out=.10, rock=True),
+    "tele_h30": dict(rim=.380, lugs=18, deep=.055, nuts=12, hub=.50, out=.12, rock=True),
     "tele_3_1": dict(rim=.325, lugs=22, deep=.040, nuts=8, painted=True, hub=.42, out=.07), "tele_4_2": dict(rim=.325, lugs=22, deep=.042, nuts=8, painted=True, hub=.42, out=.07), "tele_3_8": dict(rim=.325, lugs=22, deep=.040, nuts=8, painted=True, hub=.42, out=.07),
 }
 
@@ -469,6 +484,20 @@ def exhaust(m, v):
     m.add(tube("EXHAUST", "blackpaint", bent([(x, y, z - .10), (x, y, z + 3.2 * r), (x - 1.6 * r, y, z + 5.4 * r)], .06, 6) if m.near else [(x, y, z - .1), (x - r, y, z + 4.8 * r)], r, 20 if m.close else 10 if m.near else 5))
     if m.near:
         m.add(turned("EXHAUST COLLAR", "blackpaint", [(r, 0), (r * 1.7, 0), (r * 1.6, .012), (r * 1.1, .018), (r, .018)], 24).moved(K_UP, (x, y, z - .004)))
+
+
+@drawn("drive")
+def stack(m, v):
+    """A tall exhaust with its silencer upright behind a shield, a flap on its end."""
+    if not v.exhaust:
+        return
+    x, y, z = v.exhaust
+    r = own(v, "pipe", .034)
+    n = 24 if m.close else 12 if m.near else 5
+    m.add(tube("EXHAUST", "blackpaint", bent([(x, y, z - .10), (x, y, z + .86), (x - .10, y, z + .97)], .07, 6) if m.near else [(x, y, z - .1), (x, y, z + .95)], r, n))
+    if m.near:
+        m.add(revolve("SILENCER", "castiron", [(0, .12), (r * 1.05, .12), (r * 2.05, .15), (r * 2.15, .17), (r * 2.15, .53), (r * 2.05, .55), (r * 1.05, .58), (0, .58)], 36 if m.close else 14, "z").moved(t=(x, y, z)),
+              turned("EXHAUST COLLAR", "blackpaint", [(r, 0), (r * 1.8, 0), (r * 1.7, .012), (r * 1.1, .018), (r, .018)], 24).moved(K_UP, (x, y, z - .004)))
 
 
 K_UP = np.array([[1.0, 0, 0], [0, 0, -1.0], [0, 1.0, 0]])
@@ -671,19 +700,21 @@ def side_mounts(v):
 
 
 def names(m, text, at, high, sides=BOTH, mat="ink"):
-    """Its name on both flanks, laid onto the skin."""
+    """Its name on both flanks (or on the one side of ``sides``), laid onto the skin."""
     if m.light:
         return
     from ._lift import signs
-    signs(m, [(text, high, (at[0], s * at[1], at[2]), (0, s, .15), (0, 0, 1), mat) for s in sides])
+    signs(m, [(text, high, (at[0], s * abs(at[1]) if len(sides) > 1 else at[1], at[2]), (0, s, .15), (0, 0, 1), mat) for s in sides])
 
 
 def fronts(m, v, at, left, right, mirror_=True, size=(.135, .150, .065)):
     """The head lamps on bent arms, the right one with a mirror over it. ``at`` = the left lamp's middle; ``left`` / ``right`` = where the arms stand on the frame."""
     x, y, z = at
-    for s, t, foot in ((1, "L", left), (-1, "R", right)):
+    for s, t, at_ in ((1, "L", left), (-1, "R", right)):
+        if m.near:
+            foot(m, at_)
         lamp(m, f"dipped.{t}", (x, s * y, z), size=size, side_=s)
-        m.add(tube("LAMP ARM", "blackpaint", bent([foot, (foot[0], foot[1] + s * .02, foot[2] + .5 * (z - foot[2])), (x - size[2] - .02, s * (y - .03), z - .16), (x - size[2] - .02, s * y, z)], .07, 6) if m.near else [foot, (x - size[2], s * y, z)], .015, 14 if m.close else 8 if m.near else 4))
+        m.add(tube("LAMP ARM", "blackpaint", bent([at_, (at_[0], at_[1] + s * .02, at_[2] + .5 * (z - at_[2])), (x - size[2] - .02, s * (y - .03), z - .16), (x - size[2] - .02, s * y, z)], .07, 6) if m.near else [at_, (x - size[2], s * y, z)], .015, 14 if m.close else 8 if m.near else 4))
     if mirror_:
         mirror(m, (x - size[2] - .055, -y - .05, z + .30), (-1, .14, 0), .15, .24, [(x - size[2] - .02, -y, z), (x - size[2] - .02, -y, z + .30), (x - size[2] - .035, -y - .05, z + .30)])
 
@@ -736,7 +767,7 @@ def small_mounts(v):
 BODY = ("steer", "wheelbase", "width", "top", "rear", "nose", "under", "floor", "deck", "seat", "room", "arm", "arm_wide", "tyre_r", "tyre_w", "rear_r", "rear_w", "swing", "clear", "n")
 MODULES = (
     Run("tele_four", "Four lugged wheels", None, weight=6, asks=ROWS, wheels=four, wheel="tele_wheel", beam=False, angle={"front": 34.0, "all": 30.0, "rear": 30.0, "bent": 30.0}), Shape("tele_wheel", "Lugged wheel", wheel, asks=("tyre_r", "tyre_w", "look"), budget=(11000, 1700, 110)),
-    Drive("tele_diesel", "Diesel", exhaust, weight=5, asks=("exhaust", "n"), gives=("engine",)),
+    Drive("tele_diesel", "Diesel", exhaust, weight=5, asks=("exhaust", "n"), gives=("engine",)), Drive("tele_stack", "Diesel, tall exhaust", stack, weight=3, asks=("exhaust", "n"), gives=("engine",)),
     Body("tele_small_rear", "Engine across the back", small_rear, asks=BODY, budget=(64000, 17000, 900)),
     Place("tele_small_cab", "Round cab", small_cab, asks=(*BODY, "doors"), budget=(44000, 14000, 900), mounts=small_mounts, gives=("roof", "door")),
     Body("tele_small_side", "Engine beside the boom", small_side, asks=(*BODY, "lifts"), budget=(64000, 17000, 900)),

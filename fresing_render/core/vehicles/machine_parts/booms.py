@@ -173,7 +173,7 @@ def tipping(v, q, h, rr) -> tuple:
     A = on_neck(B, D, h, rr, own(v, "bneck", 1.0), low) if where == 1 else (max(rr * 1.15 + .012, .26 * B), -low + h * .22) if where == 2 else (rr * 1.15 + .012, -low - h * .10)
     d = np.subtract(A, (B, -D))
     far = float(np.hypot(*d))
-    r = min(.24 * far, .115 + .12 * h)
+    r = min(.24 * far, .115 + .12 * h) * (1.18 if where == 1 else 1.0)
     back = 12.0 - down(v) if own(v, "bback", None) is None else own(v, "bback", 12.0) - down(v)
     front = min(TURNS + 2 - back, own(v, "bdump", 999.0) + down(v))
     a, free = math.degrees(math.atan2(d[1], d[0])), max(DEAD, (180 - back - front) * .45)
