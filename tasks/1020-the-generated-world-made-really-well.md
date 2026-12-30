@@ -59,3 +59,27 @@ A place on the earth gives: driving side, road markings, sign family, lamp and p
 ---
 
 ## Reports
+
+### 1020d – Every country its own
+
+Built on `task/1020d-every-country-its-own` from main `01bd38bc7`. [API and wanted list](1020/REGION-API.md).
+Sixteen country tables and one plain table. A country code or site gives the street and plot choices, local 0818
+plants, 0904 rail kinds and 1018a house styles and fences by building year. Each choice carries a source or guess.
+The reader says which table it borrowed. The caller keeps map facts and edits. Tables only, no panel or saved fields.
+
+**Limits.** The outlines are rough guesses, especially on borders and islands. Give the country when known.
+Where no neighbour has a file the stand-in may be distant. Street choices describe today. Only three named
+house styles exist in 1018a alongside plain. Other periods return plain and name the wanted style.
+No new assets. No changes to the shared maker, task list or queue.
+
+**Checks.** The first test failed on the missing module. Linux, Python 3.13, 305 passed across
+`test_place_region`, `test_plant_regions_0818`, `test_nasty_maps` and `test_nasty_coasts`.
+In a temporary copy, all 35 street and land tests passed with 1020b `ee4251769` and 1020c `c0ad2ee7a`.
+1018a `69c1c62a5` made four row houses with the four returned style IDs, retained their years and reported no faults.
+
+**Model.** The brief assigned GPT-6.3 Astra · Medium. The session identifies itself as GPT-6 Codex and
+does not expose the exact picker or effort. Medium suited the tables. No subagents.
+
+**GitHub.** Two successful runs, no retries. [First working tables](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52802522439)
+on `332b755fc` and the [final full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52806501210)
+on `24821e1b5` (163 passed, 8 skipped). Ready for the lead to queue.
