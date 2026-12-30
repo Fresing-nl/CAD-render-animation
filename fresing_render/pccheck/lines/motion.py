@@ -2893,6 +2893,69 @@ def motion_realistic(ctx):
             f"{res.stats.get('helpers', 0)} helpers; render {info['seconds']} s")
 
 
+@line("motion.apart_on_the_way", "Take-apart: joints stand still, nothing goes through anything on the way", "0.2.735",
+      what="A scissor lift on its mechanism (test model), a Realistic take-apart played 0 -> 100 % and back: no joint moves "
+           "while the view plays, every piece comes home, Build names no pair; a pin pushed sideways through its bracket is "
+           "named with the frame by Build and in the window; Starts with: the app fills in the base, another piece picked "
+           "is the one that stays", order=1015)
+def motion_apart_on_the_way(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, freeways, joints, linkages, xview_touch, xviews
+    scene = ctx.fresh(LINKAGES)
+    arms = [_ob(scene, f"LIFT.ARM.{s}.{i}") for i in (1, 2, 3) for s in ("IN", "OUT")]
+    linkages.create(scene, "SCISSOR", [[a] for a in arms] + [[_ob(scene, "LIFT.PLATFORM.ASM")]],
+                    base=_ob(scene, "LIFT.BASE.ASM"), name="Scissor lift")
+    _update()
+
+    def places():
+        _update()
+        return {o.get("fr_uid"): np.array(o.matrix_world) for o in scene.objects if o.get("fr_kind") == "part"}
+
+    def off(a, b):
+        return max(float(np.abs(a[k] - b[k]).max()) for k in a)
+
+    cad = places()
+    _check(bpy.ops.fresing.xv_new() == {"FINISHED"}, "a new exploded view could not be made")
+    v = xviews.active_view(scene)
+    v.target, v.kind = _ob(scene, "LIFT.ASM").get("fr_uid"), "REALISTIC"
+    freeways.result(scene, v)
+    _check(freeways.start_text(scene, v) == "Starts with: LIFT.BASE", freeways.start_text(scene, v))
+    a = scene.fresing.animations.add()
+    a.name, a.tail = "Take apart", 0.0
+    for start, frm, to in ((0.0, 0.0, 100.0), (2.0, 100.0, 0.0)):
+        b = a.blocks.add()
+        b.kind, b.xview, b.start, b.duration, b.xview_from, b.xview_to = "XVIEW", v.name, start, 2.0, frm, to
+    t = time.perf_counter()
+    res = animation.bake(scene, a)
+    ctx.metric("build_ms", (time.perf_counter() - t) * 1000.0, "ms")
+    _check(not res["warnings"], "Build warns: " + "; ".join(res["warnings"]))
+    rest = None
+    for f in np.linspace(scene.frame_start, scene.frame_end, 9).round().astype(int):
+        scene.frame_set(int(f))
+        now = [round(joints.get_value(j), 5) for j in scene.fresing.joints]
+        rest = rest or now
+        _check(now == rest, f"a joint moves while the view plays (frame {f})")
+    _check(off(places(), cad) < 1e-4, "together again a piece is not in its place")
+    # a pin pushed sideways: named, with the frame and in the window
+    pin = xviews.uid_of(_ob(scene, "LIFT.PLATFORM.PIN"))
+    r = xviews.row_of(v, pin, make=True)
+    r.offset, r.spread_at = (0.5, 0.0, 0.0), v.spread
+    said = [w for w in animation.bake(scene, a)["warnings"] if "through each other" in w]
+    _check(said and "LIFT.PLATFORM.PIN" in said[0] and "at frame" in said[0], f"Build does not name the pin: {said}")
+    animation.clear_keys(scene)
+    xview_touch.of_view(scene, v)
+    line_now, _icon = freeways.touch_line(scene, v)
+    _check("LIFT.PLATFORM.PIN" in line_now, f"the window says '{line_now}'")
+    # another piece to start with
+    arm = _ob(scene, "LIFT.ARM.IN")
+    _check(bpy.ops.fresing.xv_start(pick=xviews.uid_of(arm)) == {"FINISHED"}, "Starts with did not take the arm")
+    freeways.result(scene, v)
+    _check(freeways.start_text(scene, v) == "Starts with: LIFT.ARM.IN", freeways.start_text(scene, v))
+    return "no joint moves, every piece home, the pushed pin named with its frame, Starts with picks the base"
+
+
 @line("motion.fade", "Fade to X-ray and a trail line", "0.2.59",
       what="The crane's cover fades to X-ray while the boom turns up and the trolley runs out; a line draws the "
            "trolley's path. A frame half way is rendered small (processor, draft), and its time compared with the "
@@ -3720,9 +3783,9 @@ def motion_soil_look(ctx):
 
 
 @line("motion.wading", "Into the sea: a machine drives from the beach into the water and digs there", "0.2.698", (F,),
-      what="The invented machine on its tracks drives from the app's beach into the sea: the tracks stay on the ground under water, "
-           "the sea moves round them, the tool leaves a trench on the sea bed, what came under water is wet, and the line says how "
-           "deep it gets and how much room is left under the deck; a jump shows what playing shows; the cut-away is put round "
+      what="A plain box on two tracks drives from the app's beach into the sea: the tracks stay on the ground under water, "
+           "the sea moves round them, the share leaves a trench on the sea bed, what came under water is wet, and the line says how "
+           "deep it gets and how much room is left under its lid; a jump shows what playing shows; the cut-away is put round "
            "the machine; rendered small (processor, draft): judge that the water shows no edge round the machine", order=935)
 def motion_wading(ctx):
     import bpy

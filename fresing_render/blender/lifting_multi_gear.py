@@ -125,7 +125,8 @@ def before(scene, it, lift, load) -> dict | None:
         holds, links, nodes, eyes = _gear(scene, it, load, lift)
     except (ValueError, ML.MM.LiftError):
         return None
-    out = {"holds": holds, "links": links, "nodes": nodes, "eyes": [None, *eyes], "cranes": {}, "axes": {}, "lugs": {}}
+    out = {"holds": holds, "links": links, "nodes": nodes, "eyes": [None, *eyes], "cranes": {}, "axes": {}, "lugs": {},
+           "tag": HK.tag_colour(load)}
     for c in lift.cranes:
         mine = [i for i, h in enumerate(lift.holds) if h.crane == c.key]
         crane = ML._crane(scene, c.key)
@@ -282,7 +283,7 @@ def draw(scene, it, lift, got: dict | None, start: dict) -> list:
             if n is not None:
                 axes[k] = gear_lug.axis(R.T @ n, bars[k].top - pins[k])
         if links:
-            _object(scene, it, name + c.key, "link", links, sm if h.plan.how == "hole" else HK.link_mats(),
+            _object(scene, it, name + c.key, "link", links, sm if h.plan.how == "hole" else HK.link_mats(got.get("tag", "")),
                     q["motion"], q["F"])
         shs = [LH.shackle_at(p, b.top, z, x) for p, b, z, x in zip(pins, bars, sizes, axes)]
         own = LH.own_sizes([got["holds"][i][0] for i in mine], [got["holds"][i][1] for i in mine], bars, [x.crown() for x in shs])

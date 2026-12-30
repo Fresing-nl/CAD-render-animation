@@ -183,6 +183,9 @@ class Hull(Thing):
 
 # ---------------------------------------------------------------------------------------------------- a propeller
 
+JET_SPEED = 6.0                 # m/s: a propeller's water at full load where it reaches the river (the sea's own streams: ``core/wash.py``)
+
+
 class Push(Thing):
     """Water thrown by a propeller. Its place is a matrix: where the propeller is, x = the way the water goes, and in the last row
     first the speed it leaves with (m/s) – so its place at every picture says everything (a film compares and keeps places)."""

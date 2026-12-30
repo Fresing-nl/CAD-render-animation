@@ -111,6 +111,8 @@ class Patch:
     ``closed`` = a box with walls (tests). ``foam`` / ``spray`` = how much of each (1 = as it comes, 0 = none)."""
 
     CARD = False            # the twin on the graphics card says True
+    pieces: tuple = ()      # where a fall draws the water (``leave``)
+    cut = False             # does one of them lie in this window's water
 
     def __init__(self, x0, y0, dx, bed, surf, u0=None, v0=None, fps=24.0, manning=0.035, psi=None, vmax=4.0, edge=None,
                  waves=True, seed=1, closed=False, foam=1.0, spray=1.0, fades=None):
@@ -223,11 +225,28 @@ class Patch:
         a = np.clip((a - F(0.2)) / F(0.3), 0, 1).astype(F)
         self.lead = np.maximum(self.ring, a * a * (3 - 2 * a))
 
+    def leave(self, pieces) -> None:
+        """``pieces`` (four corners each, world x, y, anticlockwise): there a waterfall, weir or rapid draws the water
+        (task 0850a). At their border and inside this water is the app's own, as at the window's border: no step, no foam."""
+        self.pieces = tuple(tuple((float(x), float(y)) for x, y in q) for q in pieces)
+        if not self.pieces:
+            return
+        x, y = self.x0 + (self.X + F(.5)) * F(self.dx), self.y0 + (self.Y + F(.5)) * F(self.dx)
+        near = np.full(x.shape, np.inf)
+        for q in self.pieces:
+            near = np.minimum(near, outside(q, x, y) / self.dx)
+        self.cut = bool(((near <= 0) & (self.h0 > 0)).any())
+        self.lead = np.maximum(self.lead, (np.clip(1 - near / RING, 0, 1) ** 2).astype(F))
+        show = np.clip((near - 1) / (RING * 1.5), 0, 1).astype(F)
+        self.show = self.show * (show * show * (3 - 2 * show))
+
     def key(self) -> str:
         """The water this patch lies in, as text: another one when the river, its bed or the window changed."""
         m = hashlib.sha1(repr((self.x0, self.y0, self.dx, self.fps, float(self.n2), self.closed, self.seed,
                                self.foam_gain, self.spray_gain, self.waves is not None, self.CARD,
                                *(() if self.fades == FADE else (self.fades,)))).encode())
+        if self.pieces:
+            m.update(repr(self.pieces).encode())
         for a in (self.b_ref, self.app, self.u0, self.v0, self.edge_app):
             if a is not None:
                 m.update(str(a.shape).encode() + a.tobytes())
@@ -1222,6 +1241,44 @@ def lay(t, water, water_id: str, rect, dx: float, cls=Patch, **kw) -> Patch:
     p.water_id = water_id
     p.rect = (x0, y0, x1, y1)
     return p
+
+
+def outside(piece, x, y) -> np.ndarray:
+    """How far (m) the points lie outside a four-cornered piece (anticlockwise, no corner standing in); inside it: below 0."""
+    q = np.asarray(piece, np.float64)
+    e = np.roll(q, -1, 0) - q
+    size = np.maximum(np.linalg.norm(e, axis=1), 1e-9)
+    side = np.stack([(e[k, 1] * (x - q[k, 0]) - e[k, 0] * (y - q[k, 1])) / size[k] for k in range(4)])
+    far = np.full(np.shape(x), np.inf)
+    for k in range(4):                                           # (beside a corner: as far as the nearest edge's end)
+        u = np.clip(((x - q[k, 0]) * e[k, 0] + (y - q[k, 1]) * e[k, 1]) / size[k] ** 2, 0, 1)
+        far = np.minimum(far, np.hypot(x - q[k, 0] - u * e[k, 0], y - q[k, 1] - u * e[k, 1]))
+    return np.where(side.max(0) > 0, far, side.max(0))
+
+
+def beside(pieces, xy, quads):
+    """The window's drawn cells without the ``pieces`` a fall draws: (xy, quads). A cell across an edge stays, its corners
+    inside put onto that edge, so the two waters meet without a gap and without lying on each other."""
+    xy, quads = np.array(xy, np.float64), np.asarray(quads)
+    for piece in pieces:
+        d = outside(piece, xy[:, 0], xy[:, 1])
+        quads = quads[(d[quads] > 1e-6).any(1)]
+        at = np.zeros(len(xy), bool)
+        at[quads.reshape(-1)] = True
+        at &= d < 0
+        if not at.any():
+            continue
+        q = np.asarray(piece, np.float64)
+        e = np.roll(q, -1, 0) - q
+        p, best, to = xy[at], np.full(int(at.sum()), np.inf), xy[at].copy()
+        for k in range(4):
+            u = np.clip(((p - q[k]) @ e[k]) / max(float(e[k] @ e[k]), 1e-18), 0, 1)
+            on = q[k] + u[:, None] * e[k]
+            r = np.linalg.norm(p - on, axis=1)
+            nearer = r < best
+            best[nearer], to[nearer] = r[nearer], on[nearer]
+        xy[at] = to
+    return xy, quads
 
 
 def without(points, triangles, rects):

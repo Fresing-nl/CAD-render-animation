@@ -1056,6 +1056,10 @@ def _joint_motor_changed(self, context):
         return
     _BUSY.add(key)
     try:
+        # A manual edit takes ownership, even if Motor is turned off and on again.
+        # The spindle's automatic tick uses joints.set_motor without this callback.
+        if "fr_auto_spindle_limits" in self:
+            del self["fr_auto_spindle_limits"]
         if self.is_motor and self.kind != "ROTATE":
             self.is_motor = False
         joints.set_motor(context.scene, self, self.is_motor)
@@ -7332,8 +7336,9 @@ class FRPrint(bpy.types.PropertyGroup):
     inside: BoolProperty(name="Leave out what is hidden inside", default=True,
                          description="Parts nobody sees from outside (an engine in its house) are not printed")
     strip: BoolProperty(name="Gap test strip", default=True,
-                        description="Adds a small file with five discs and holes, gaps 0.1 to 0.5 mm: about half an hour of "
-                                    "printing that tells which gap your printer needs")
+                        description="Adds a small file with discs, a peg, your screws' own holes and a short slide, for gaps of "
+                                    "0.1 to 0.5 mm: one to one and a half hours of printing that tell which gap your "
+                                    "printer needs")
     base: BoolProperty(name="Base plate", default=False,
                        description="A plate under the model with its name, the scale and your logo")
     letters: EnumProperty(name="Letters", default="RAISED", items=[
@@ -7601,6 +7606,8 @@ class FRExplodedView(bpy.types.PropertyGroup):
                                       "twice as far). Press Explode to see it – pieces you moved stay where you put "
                                       "them")
     parts: CollectionProperty(type=FRExplodedPart)
+    start: StringProperty(name="Starts with", default="",      # task 1000a (Realistic; '' = filled in by the app)
+                          description="The ID of the piece the assembly starts with ('' = what the machine stands on)")
     # task 0480h: trail lines (additions only)
     trail: BoolProperty(name="Trail lines", default=False, update=_xv_trail_changed,
                         description="Draws a thin line from where each piece stands in its parent to where this view "
@@ -9077,7 +9084,8 @@ class FRMaker(bpy.types.PropertyGroup):
                ("road", "Country road", "7 m wide with lines and gravel shoulders", 2),
                ("street", "Street with kerbs and pavements", "6.5 m wide with kerbs and pavements", 3),
                ("track", "Gravel track", "5 m wide, painted into the ground", 4),
-               ("farm", "Farm track", "Two gravel wheel tracks with grass between them", 5)])
+               ("farm", "Farm track", "Two gravel wheel tracks with grass between them", 5),
+               ("motorway", "Motorway", "Two lanes and a hard shoulder each way, a green strip between them", 6)])
     road_country: EnumProperty(
         name="Country", get=_rd_get("country", 1), set=_rd_set("country"),
         description="Which country the roads look like: the side driven on, lines, zebras, cycle paths, islands and signs. "
@@ -9127,7 +9135,9 @@ class FRMaker(bpy.types.PropertyGroup):
         name="Kind", **_jn("kind", 0),
         description="A crossing, or a roundabout in its place. The roads stay as they are",
         items=[("CROSSING", "Crossing", "The roads cross, with rounded kerbs and stop lines", "ADD", 0),
-               ("ROUNDABOUT", "Roundabout", "A ring round an island; traffic coming in gives way", "MESH_CIRCLE", 1)])
+               ("ROUNDABOUT", "Roundabout", "A ring round an island; traffic coming in gives way", "MESH_CIRCLE", 1),
+               ("BRIDGE", "Bridge", "One road passes over the other on a bridge; swap them on the road's own settings",
+                "MOD_ARRAY", 2)])
     junction_size: FloatProperty(
         name="Diameter", min=16.0, max=120.0, subtype="DISTANCE", unit="LENGTH", precision=1, **_jn("size", 28.0),
         description="How large the roundabout is across, from outer kerb to outer kerb (16–120 m; cycle paths lie "

@@ -334,17 +334,19 @@ def floats(scene, node) -> bool:
 def _rows(scene, w: Whole) -> list:
     """[(thruster number, its place in the hull frame, x to the bow)] of the vessel "Vessel at work" is about, when this is she: its
     propellers stand under her."""
-    from . import surroundings, vessel_work as VW
+    from . import drive_sea, surroundings, vessel_work as VW
     root = surroundings.root_object()
     if root is None or not w.parts or not VW.rows(scene):
         return []
     lay = VW.stored_layout(scene) or VW.layout(scene)
     inv = np.linalg.inv(_rel(w.parts[0], None) @ w.rel)              # (as she lies at rest: "Vessel at work" measures there too)
-    sign, mid, at = float(lay["sign"]), lay["mid"], root.location
+    mid, at, hers = lay["mid"], root.location, drive_sea.frame(scene)
+    psi = hers[2] if hers is not None else 0.0 if float(lay["sign"]) > 0 else math.pi     # (one that is driven lies as she was put)
+    c, s = math.cos(psi), math.sin(psi)
     out = []
-    for i, (_kind, u, v) in enumerate(lay["thrusters"]):
-        M = np.array(Matrix.Translation((at.x + mid[0] + sign * u, at.y + mid[1] + sign * v, 0.0))
-                     @ Matrix.Rotation(0.0 if sign > 0 else math.pi, 4, "Z"), float)
+    for i, t in enumerate(VW.thrusters(scene, lay)):
+        M = np.array(Matrix.Translation((at.x + mid[0] + c * t.u - s * t.v, at.y + mid[1] + s * t.u + c * t.v, 0.0))
+                     @ Matrix.Rotation(psi, 4, "Z"), float)
         M = inv @ M
         M[2, 3] = 0.0
         if w.box is not None and np.all(np.abs(M[:2, 3] - (w.box[0] + w.box[1])[:2] / 2) < (w.box[1] - w.box[0])[:2] / 2 + 1.0):
@@ -362,11 +364,11 @@ def jets(scene, i: int, frames=None) -> np.ndarray:
     from . import vessel_work as VW
     if frames is None:
         c = VWC.channels(VW.command_now(scene))
-        return np.array([[c[f"t{i}"] * VWC.JET_SPEED, c[f"a{i}"]]])
+        return np.array([[c[f"t{i}"] * H.JET_SPEED, c[f"a{i}"]]])
     have = {fc.data_path: fc for fc in VW._scene_curves(scene) if not fc.mute}
     now = VWC.channels(VW.command_now(scene))
     out = np.empty((len(frames), 2))
-    for k, (name, by) in enumerate(((f"t{i}", VWC.JET_SPEED), (f"a{i}", 1.0))):
+    for k, (name, by) in enumerate(((f"t{i}", H.JET_SPEED), (f"a{i}", 1.0))):
         fc = have.get(f'["{VWC.prop(name)}"]')
         out[:, k] = [fc.evaluate(f) * by for f in frames] if fc is not None else now[name] * by
     return out

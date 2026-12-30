@@ -365,8 +365,19 @@ def _put(scene, sig) -> bool:
     return False
 
 
+_AT_IT: list = []               # the scenes ``sync`` is busy with: what asks for the shore on the way gets it as it is
+
+
 def sync(scene) -> bool:
     """The maps as they must be, now (waits for them). True when the sea has its shore."""
+    _AT_IT.append(scene.name)
+    try:
+        return _sync(scene)
+    finally:
+        _AT_IT.pop()
+
+
+def _sync(scene) -> bool:
     sig, t, sh, level, spec = _signature(scene)
     name = scene.name
     if not sig:
@@ -395,7 +406,8 @@ def sync(scene) -> bool:
 def sync_for_render(scene) -> None:
     """``sync`` that never stops a render. Whoever starts a render calls it first (as ``ground_pieces``')."""
     try:
-        if scene is not None and hasattr(scene, "fresing"):
+        # (putting the maps on measures the ships' waterlines, that asks which water a hull lies in, and that comes here: 0862e)
+        if scene is not None and hasattr(scene, "fresing") and scene.name not in _AT_IT:
             sync(scene)
     except Exception as e:  # noqa: BLE001
         print("Fresing Render: the waves on the shore are left out of this render:", e)

@@ -4,8 +4,12 @@ A backup is a copy of the open project saved every few minutes while something c
 ``Backups`` next to the project file; a project that was never saved gets its backups in one app folder
 (``Documents\\Fresing Render\\Backups\\Unsaved projects``). File names::
 
-    <project name> backup YYYY-MM-DD HH-MM.blend          (seconds added when that minute's name is taken)
+    <project name> backup YYYY-MM-DD HH-MM.blend          (seconds added when that minute is taken, then " (2)" …)
     <project name> backup YYYY-MM-DD HH-MM [label].blend  (task 0525: why this backup was made, ``LABELS``)
+
+Task 0983: a minute counts as taken when any backup of the project carries it, whatever its label; the order is the real
+time (``real_time``: the file's own time where it fits its name, else the name's), and the backup just made is never the
+one cleaned up.
 
 The cleaning deletes only files of exactly that pattern for that project in that folder: never anything else, never
 the project itself. What is kept: the newest ``keep_last`` backups, plus the newest backup of each of the last
@@ -21,6 +25,8 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
+import time
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
@@ -51,9 +57,11 @@ BEFORE_MODEL_UPDATE = "before model update"
 BEFORE_LOOKS = "before new looks"
 BEFORE_APP_UPDATE = "before app update"
 AUTOMATIC = "automatic"
-LABELS = (SAVED, BEFORE_RESTORE, BEFORE_MODEL_UPDATE, BEFORE_LOOKS, BEFORE_APP_UPDATE)
+BEFORE_SAVE = "before Save"                # task 0983: the project's file, changed by somebody else since it was opened here
+LABELS = (SAVED, BEFORE_RESTORE, BEFORE_MODEL_UPDATE, BEFORE_LOOKS, BEFORE_APP_UPDATE, BEFORE_SAVE)
 
-_STAMP = re.compile(r"(\d{4})-(\d{2})-(\d{2}) (\d{2})-(\d{2})(?:-(\d{2}))?(?: \[([^\]\\/]{1,40})\])?")
+_STAMP = re.compile(r"(\d{4})-(\d{2})-(\d{2}) (\d{2})-(\d{2})(?:-(\d{2}))?(?: \((\d{1,6})\))?"
+                    r"(?: \[([^\]\\/]{1,40})\])?")
 
 
 @dataclass(frozen=True)
@@ -63,10 +71,36 @@ class Backup:
     size: int                            # bytes
     mtime: float                         # the file's own time (seconds since the epoch)
     label: str = ""                      # task 0525: why it was made ("" = the timer, shown as "automatic")
+    count: int = 1                       # task 0983: the " (2)" of a second backup within one second
+    seconds: bool = True                 # does the name say the second?
 
     @property
     def name(self) -> str:
         return os.path.basename(self.path)
+
+    @property
+    def order(self) -> tuple:
+        """The key backups are put in order with: the real time, then what the name says."""
+        return real_time(self.when, self.mtime, self.seconds), self.when, self.count, self.mtime
+
+
+LONGEST_SAVE = 900.0                     # seconds a backup may take to write and still have a file time that fits
+
+
+def real_time(when: datetime, mtime: float, seconds: bool = True) -> float:
+    """Task 0983: when a backup was really made, in seconds since the epoch. Its file's own time where that fits the name
+    (from the name's time up to a long save later – so the hour the clocks go back counts right), else the name's: a
+    copied folder, or a file server whose clock is off, has other times."""
+    first = None
+    for fold in (0, 1):
+        try:
+            at = when.replace(fold=fold).timestamp()
+        except (OSError, OverflowError, ValueError):     # (a year no clock has)
+            continue
+        first = at if first is None else first
+        if -NEWER_MARGIN <= mtime - at <= LONGEST_SAVE + (0.0 if seconds else 60.0):
+            return mtime
+    return mtime if first is None else first
 
 
 # ---------------------------------------------------------------------------
@@ -86,26 +120,141 @@ def label_text(label: str) -> str:
     return label or AUTOMATIC
 
 
-def backup_name(name: str, when: datetime, seconds: bool = False, label: str = "") -> str:
-    stamp = when.strftime("%Y-%m-%d %H-%M-%S" if seconds else "%Y-%m-%d %H-%M")
+def backup_name(name: str, when: datetime, seconds: bool = False, label: str = "", count: int = 1) -> str:
+    stamp = when.strftime("%Y-%m-%d %H-%M-%S" if seconds or count > 1 else "%Y-%m-%d %H-%M")
+    if count > 1:
+        stamp += f" ({count})"
     tag = f" [{label}]" if label in LABELS else ""
     return f"{name}{WORD}{stamp}{tag}{EXT}"
 
 
 def free_name(folder: str, name: str, when: datetime, label: str = "") -> str:
-    """A file name in ``folder`` that is not taken yet: the minute, else the second, else the second and a count."""
-    path = os.path.join(folder, backup_name(name, when, label=label))
-    if not os.path.exists(path):
-        return path
-    path = os.path.join(folder, backup_name(name, when, seconds=True, label=label))
-    n = 2
-    while os.path.exists(path):          # (the count is not part of the pattern: only a burst within a second)
-        when = when + timedelta(seconds=1)
-        path = os.path.join(folder, backup_name(name, when, seconds=True, label=label))
+    """A file name in ``folder`` that is not taken yet: the minute, else the second, else the second and a count (task
+    0983: always free, and never a time that has not come). Taken = by any backup of this project, whatever its label,
+    so names alone give the order too."""
+    try:
+        there = os.listdir(folder)
+    except OSError:
+        there = []
+    stamps, files = set(), {f.casefold() for f in there}
+    for f in there:
+        got = _match(f, name)
+        if got is not None:
+            stamps.add(got[:3])
+    minute = when.replace(second=0, microsecond=0, fold=0)
+    second = when.replace(microsecond=0, fold=0)
+    if not any(w.replace(second=0) == minute for w, _said, _n in stamps):
+        file = backup_name(name, when, label=label)
+        if file.casefold() not in files and not os.path.lexists(os.path.join(folder, file)):
+            return os.path.join(folder, file)
+    n = max((k for w, said, k in stamps if said and w == second), default=0) + 1
+    while True:
+        path = os.path.join(folder, backup_name(name, when, seconds=True, label=label, count=n))
+        if os.path.basename(path).casefold() not in files and not os.path.lexists(path):
+            return path
         n += 1
-        if n > 120:
-            break
-    return path
+
+
+def copy_new(src: str, dst: str) -> str:
+    """Task 0983: copy a file to a name that is not there yet, whole or not at all: under another name first (a backup's
+    name never stands on half a file), its size checked, its time kept. ``FileExistsError`` when ``dst`` is there."""
+    if os.path.lexists(dst):
+        raise FileExistsError(f"{os.path.basename(dst)} is already there")
+    part = part_file(os.path.dirname(dst))
+    try:
+        shutil.copyfile(src, part)
+        if os.path.getsize(part) != os.path.getsize(src):
+            raise OSError(f"{os.path.basename(src)} could not be copied whole")
+        try:
+            shutil.copystat(src, part)
+            os.chmod(part, os.stat(part).st_mode | 0o200)        # (a read-only copy could never be cleaned up)
+        except OSError:                                          # a share that keeps no times: the name says it
+            pass
+        place_new(part, dst)
+    finally:
+        if os.path.lexists(part):
+            try:
+                os.remove(part)
+            except OSError:
+                pass
+    return dst
+
+
+_PART = re.compile(r"\.fresing-[0-9a-f-]+\.part\.blend")
+_ME = f"{os.getpid():x}-{os.urandom(3).hex()}"              # (two PCs may give two apps one process number)
+PART_DAYS = 1                            # an unfinished copy older than this is from an app that stopped
+
+
+def part_file(folder: str) -> str:
+    """The name this app writes a copy under until it is whole (short: a long project name still fits; one per app)."""
+    return os.path.join(folder, f".fresing-{_ME}.part.blend")
+
+
+def sweep_parts(folder: str, now: float | None = None) -> list:
+    """Remove unfinished copies (``part_file``) an app left when it was stopped, once they are a day old."""
+    gone, now = [], time.time() if now is None else now
+    try:
+        entries = [e for e in os.scandir(folder) if _PART.fullmatch(e.name)]
+    except OSError:
+        return gone
+    for e in entries:
+        try:
+            if e.is_file(follow_symlinks=False) and now - e.stat().st_mtime > PART_DAYS * 86400:
+                os.remove(e.path)
+                gone.append(e.path)
+        except OSError:
+            pass
+    return gone
+
+
+def place_new(src: str, dst: str, seconds: float = 3.0) -> None:
+    """Give a finished file its name, never over a file that is there – also when two windows ask for one name at the same
+    moment (``FileExistsError``). A name Windows still holds for a moment is tried again for ``seconds``."""
+    tries = int(seconds / 0.1)
+    for i in range(tries + 1):
+        try:
+            if os.name == "nt":
+                os.rename(src, dst)                              # (refuses a name that is there)
+                return
+            try:
+                os.link(src, dst)
+            except FileExistsError:
+                raise
+            except OSError:                                      # a disk without hard links
+                if os.path.lexists(dst):
+                    raise FileExistsError(f"{os.path.basename(dst)} is already there") from None
+                os.rename(src, dst)
+                return
+            try:
+                os.remove(src)
+            except OSError:                                      # (it has its name; the first one goes with ``sweep_parts``)
+                pass
+            return
+        except PermissionError:
+            if i == tries:
+                raise
+            time.sleep(0.1)
+
+
+def when_of(t: float) -> datetime:
+    """A file's time as local time; now for a time no clock shows (some file servers give years before 1970)."""
+    try:
+        return datetime.fromtimestamp(t)
+    except (OSError, OverflowError, ValueError):
+        return datetime.now()
+
+
+def rename_soon(src: str, dst: str, seconds: float = 3.0) -> None:
+    """``os.replace``; a name Windows still holds for a moment (a virus scan) is tried again for ``seconds``."""
+    tries = int(seconds / 0.1)
+    for i in range(tries + 1):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if i == tries:
+                raise
+            time.sleep(0.1)
 
 
 def unsaved_name(model_name: str) -> str:
@@ -135,6 +284,12 @@ def parse(file_name: str, name: str) -> datetime | None:
 
 def parse_full(file_name: str, name: str):
     """(time, label) of a backup's file name ("" = no label), or None when it is not a backup of ``name``."""
+    got = _match(file_name, name)
+    return (got[0], got[3]) if got else None
+
+
+def _match(file_name: str, name: str):
+    """(time, does it say the second, count, label) of a backup's file name, or None."""
     prefix = f"{name}{WORD}"
     if not (file_name.startswith(prefix) and file_name.endswith(EXT)):
         return None
@@ -142,9 +297,10 @@ def parse_full(file_name: str, name: str):
     if m is None:
         return None
     y, mo, d, h, mi, s = (int(g) if g is not None else 0 for g in m.groups()[:6])
-    label = m.group(7) or ""
+    label = m.group(8) or ""
     try:
-        return datetime(y, mo, d, h, mi, s), (label if label in LABELS else "")
+        return (datetime(y, mo, d, h, mi, s), m.group(6) is not None, int(m.group(7) or 1),
+                label if label in LABELS else "")
     except ValueError:
         return None
 
@@ -223,22 +379,22 @@ def listing(folder: str, name: str | None) -> list[Backup]:
     except OSError:
         return out
     for e in entries:
-        if name is None:
+        whose = name
+        if whose is None:
             got = parse_any(e.name)
-            when = got[1] if got else None
-        else:
-            when = parse(e.name, name)
-        if when is None:
+            whose = got[0] if got else None
+        got = _match(e.name, whose) if whose is not None else None
+        if got is None:
             continue
-        label = label_of(e.name)
+        when, seconds, count, label = got
         try:
             if not e.is_file():
                 continue
             st = e.stat()
         except OSError:
             continue
-        out.append(Backup(e.path, when, st.st_size, st.st_mtime, label))
-    out.sort(key=lambda b: (b.when, b.mtime), reverse=True)
+        out.append(Backup(e.path, when, st.st_size, st.st_mtime, label, count, seconds))
+    out.sort(key=lambda b: b.order, reverse=True)
     return out
 
 
@@ -247,7 +403,7 @@ def all_backups(project_path: str, documents: str, custom: str = "") -> list[Bac
     name = project_name(project_path) if project_path else None      # unsaved: whatever name they carry
     for f in folders(project_path, documents, custom):
         out += listing(f, name)
-    out.sort(key=lambda b: (b.when, b.mtime), reverse=True)
+    out.sort(key=lambda b: b.order, reverse=True)
     return out
 
 
@@ -348,9 +504,29 @@ def is_stand_in(project_path: str, documents: str, tempdir: str) -> bool:
     here = os.path.normcase(os.path.dirname(os.path.abspath(project_path)))
     if documents and here == os.path.normcase(os.path.abspath(recovered_folder(documents))):
         return True
-    if autosave_pid(name) is not None:
+    if autosave_pid(name) is not None or is_own_backup(project_path):
         return True
     return name.lower() == QUIT and bool(tempdir) and here == os.path.normcase(os.path.abspath(tempdir))
+
+
+def project_of(backup: str) -> tuple:
+    """(folder, name) of the project a backup beside it (in ``Backups``) belongs to, ("", "") for any other file."""
+    folder, name = os.path.split(os.path.abspath(backup or ""))
+    if not is_own_backup(backup) or os.path.basename(folder).casefold() != FOLDER.casefold():
+        return "", ""
+    return os.path.dirname(folder), name[:name.rfind(WORD)]
+
+
+def is_own_backup(path: str) -> bool:
+    """Task 0983: a backup opened straight from its folder (``Backups``, or a project's folder in the picked one). Work
+    saved into it would be cleaned up with it: its first Save asks where."""
+    name, folder = os.path.basename(path or ""), os.path.dirname(os.path.abspath(path or ""))
+    at = name.rfind(WORD)
+    if at < 0 or not name.lower().endswith(EXT) or not _STAMP.fullmatch(name[at + len(WORD):-len(EXT)]):
+        return False
+    here, above = os.path.basename(folder).casefold(), os.path.basename(os.path.dirname(folder)).casefold()
+    return (here == FOLDER.casefold() or (here, above) == (UNSAVED.casefold(), FOLDER.casefold())
+            or re.fullmatch(re.escape(name[:at].casefold()) + r" [0-9a-f]{8}", here) is not None)
 
 
 def hm(t: float) -> str:
@@ -381,7 +557,7 @@ def autosave_key(path: str, mtime: float) -> str:
 def keep(backups, keep_last: int, days: int, today: date) -> set:
     """Paths kept: the newest ``keep_last`` backups, plus the newest backup of each of the ``days`` calendar days
     up to ``today`` (``days`` = 0: none for the days). Backups dated after ``today`` (a clock put back) are kept."""
-    items = sorted(backups, key=lambda b: (b.when, b.mtime), reverse=True)
+    items = sorted(backups, key=lambda b: b.order, reverse=True)
     kept = {b.path for b in items[:max(0, keep_last)]}
     first_day = today - timedelta(days=max(0, days) - 1)
     seen_days = set()
@@ -401,11 +577,44 @@ def to_delete(backups, keep_last: int, days: int, today: date) -> list:
     return [b for b in backups if b.path not in kept]
 
 
-def clean(folder: str, name: str, keep_last: int, days: int, today: date, remove=os.remove) -> list[str]:
+KEPT_LABELS = (BEFORE_SAVE, BEFORE_RESTORE)
+
+
+def _put_aside(b) -> float:
+    """When this copy was made: its own times are its project's. (Windows: when it was created; elsewhere: last changed.)"""
+    try:
+        return max(b.mtime, os.stat(b.path).st_ctime)
+    except OSError:
+        return b.mtime
+
+
+def clean(folder: str, name: str, keep_last: int, days: int, today: date, remove=os.remove, just_made: str = "",
+          own=None) -> list:
     """Delete the backups of ``name`` in ``folder`` the keep rule lets go. Returns the deleted paths. Only files whose
-    name is a backup of this project are ever deleted (``listing``)."""
+    name is a backup of this project are ever deleted (``listing``), never ``just_made`` (task 0983: also when the PC's
+    clock was put back and older files look newer). ``own`` (never-saved work: every such project's backups lie in one
+    folder, often under one name): the backups of the work that is open. The rule then counts these alone; others go only
+    once they are older than the kept days (a week by default, a day at least).
+
+    What a Save or a Restore put aside (``KEPT_LABELS``) does not count among the last ones: the newest ``keep_last`` of
+    each kind stay for the kept days after they were put aside, whatever time their work is from."""
     gone = []
-    for b in to_delete(listing(folder, name), keep_last, days, today):
+    spare = file_key(just_made) if just_made else ""
+    found = listing(folder, name)
+    aside = set()
+    for label in KEPT_LABELS:
+        kept = sorted(((_put_aside(b), b.path) for b in found if b.label == label), reverse=True)[:max(1, keep_last)]
+        aside |= {path for t, path in kept if when_of(t).date() >= today - timedelta(days=max(1, days))}
+    found = [b for b in found if b.path not in aside]
+    drop = to_delete(found, keep_last, days, today)
+    if own is not None:
+        own = {file_key(p) for p in own}
+        old = today - timedelta(days=max(1, days))
+        drop = (to_delete([b for b in found if file_key(b.path) in own], keep_last, days, today)
+                + [b for b in drop if file_key(b.path) not in own and b.when.date() < old])
+    for b in drop:
+        if spare and file_key(b.path) == spare:
+            continue
         if parse(os.path.basename(b.path), name) is None or os.path.dirname(b.path) != folder:
             continue                                   # (never: listing gives only these)
         try:
@@ -436,23 +645,21 @@ def newer_than_saved(backup: Backup | None, saved_mtime: float) -> bool:
 
 
 def newest_newer(backups, saved_mtime: float, handled=()) -> Backup | None:
-    """The newest backup newer than the saved project that was not dealt with (``handled``: file names – task 0316:
+    """The newest backup newer than the saved project that was not dealt with (``handled``: ``is_handled`` – task 0316:
     the copy kept by "Update without saving", whose changes the user chose not to keep)."""
     handled = set(handled or ())
     for b in backups:                                  # newest first
-        if newer_than_saved(b, saved_mtime) and b.name not in handled:
+        if newer_than_saved(b, saved_mtime) and not is_handled(b, handled):
             return b
     return None
 
 
 def unsaved_offer(backups, now: float, handled) -> Backup | None:
     """At the start: the newest backup of an unsaved project from the last ``UNSAVED_HOURS`` that was never opened,
-    turned down or saved as a project (``handled``: file names)."""
+    turned down or saved as a project (``is_handled``)."""
     handled = set(handled or ())
     for b in backups:
-        if now - b.mtime > UNSAVED_HOURS * 3600:
-            return None
-        if b.name not in handled:
+        if now - b.mtime <= UNSAVED_HOURS * 3600 and not is_handled(b, handled):
             return b
     return None
 
@@ -482,16 +689,36 @@ def save_state(path: str, data: dict) -> None:
     data = dict(data)
     data["handled"] = list(dict.fromkeys(data.get("handled", [])))[-500:]
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
+    tmp = f"{path}.{os.getpid()}.tmp"         # (one per window)
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=1)
     os.replace(tmp, path)
 
 
+def file_key(path: str) -> str:
+    """One file's name for the state file: its whole path (case ignored on Windows)."""
+    return os.path.normcase(os.path.abspath(path))
+
+
+def is_handled(backup: Backup, handled) -> bool:
+    """Was the question about this backup dealt with? Task 0983: by its whole path – two projects of one name in two
+    folders have backups of the same file name. A name alone was written by an older app: it still counts."""
+    return file_key(backup.path) in handled or backup.name in handled
+
+
 def mark_handled(path: str, names) -> None:
+    """Note these backups (paths) and autosaves (``autosave_key``) as dealt with."""
     data = load_state(path)
-    data["handled"] = data["handled"] + [os.path.basename(n) for n in names]
+    data["handled"] = data["handled"] + [file_key(n) if os.path.dirname(n) else n for n in names]
     save_state(path, data)
+
+
+def forget_handled(path: str, backup_path: str) -> None:
+    """Task 0983: a new backup under a name that was dealt with before (cleaned up since) is not dealt with."""
+    data = load_state(path)
+    left = [x for x in data["handled"] if x not in (file_key(backup_path), os.path.basename(backup_path))]
+    if len(left) != len(data["handled"]):
+        save_state(path, dict(data, handled=left))
 
 
 def note_session(path: str, project: str | None = None, ended: bool | None = None) -> dict:
@@ -500,7 +727,11 @@ def note_session(path: str, project: str | None = None, ended: bool | None = Non
     data = load_state(path)
     before = last_session_of(data)
     now = dict(before, pid=os.getpid())
-    if project is not None:
+    if before["pid"] != now["pid"]:
+        now.pop("since", None)                   # (another app's)
+    if project is not None:                      # task 0983: since when this app has had just this project open
+        if str(project) != before["project"] or not now.get("since"):
+            now["since"] = time.time()
         now["project"] = str(project)
     if ended is not None:
         now["ended"] = bool(ended)
@@ -512,19 +743,35 @@ def note_session(path: str, project: str | None = None, ended: bool | None = Non
 def put_session(path: str, session: dict) -> None:
     """Task 0821: the session as it was, word for word (a start that only passes on to the next one)."""
     data = load_state(path)
-    data["session"] = {k: session[k] for k in ("project", "ended", "pid") if k in session}
+    data["session"] = {k: session[k] for k in ("project", "ended", "pid", "since") if k in session}
     save_state(path, data)
 
 
 def last_session_of(data: dict) -> dict:
-    """{"project": str, "ended": bool} from the state (a file without one: ended, no project)."""
+    """{"project": str, "ended": bool, "pid": int} from the state (a file without one: ended, no project), and "since"
+    (task 0983: when that app opened the project, or saved under this name) when it is there."""
     s = data.get("session") if isinstance(data, dict) else None
     if not isinstance(s, dict):
         return {"project": "", "ended": True, "pid": 0}
     project = s.get("project")
-    pid = s.get("pid")
-    return {"project": project if isinstance(project, str) else "", "ended": s.get("ended") is not False,
-            "pid": pid if isinstance(pid, int) and not isinstance(pid, bool) else 0}
+    pid, since = s.get("pid"), s.get("since")
+    out = {"project": project if isinstance(project, str) else "", "ended": s.get("ended") is not False,
+           "pid": pid if isinstance(pid, int) and not isinstance(pid, bool) else 0}
+    if isinstance(since, (int, float)) and not isinstance(since, bool):
+        out["since"] = float(since)
+    return out
+
+
+def autosave_project(session: dict, path: str, mtime: float) -> str:
+    """Task 0983: the saved project this Blender autosave certainly holds: the session's own – its app wrote it (process
+    number), under that project's name, after it opened the project. '' = not certain: a copy written before another
+    project was opened, or by an older app that did not note when. It then opens as a new file."""
+    project = session.get("project", "") if session else ""
+    m = _AUTOSAVE.fullmatch(os.path.basename(path or ""))
+    if not project or m is None or not session.get("since") or int(m.group(2)) != session.get("pid", 0):
+        return ""
+    sure = (m.group(1) or "") == project_name(project) and mtime > session["since"]
+    return project if sure else ""
 
 
 def crash_offer(session: dict, backups, saved_mtime: float | None, handled=()) -> Backup | None:
@@ -551,7 +798,6 @@ def age_text(seconds: float) -> str:
 
 def offer_text(backup: Backup, saved_mtime: float | None, now: float | None = None) -> str:
     """The start question's first line – with how old the backup is (task 0525)."""
-    import time
     at = datetime.fromtimestamp(backup.mtime)
     t = at.strftime("%H:%M") if at.date() == date.today() else at.strftime("%d %b %H:%M")
     old = age_text((time.time() if now is None else now) - backup.mtime)

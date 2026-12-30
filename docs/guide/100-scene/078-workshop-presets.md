@@ -14,7 +14,8 @@ changed on the **More** page afterwards.
 
 - **Save as my workshop…** – give it a name and pick where it goes (**Save in**: your own folder, or a department or
   company folder you may write to). The floor plan goes into the file with it, unless you untick **Keep the floor plan in
-  it**. It stays a workshop: whoever uses it can change its walls, doors and cranes.
+  it**. A plan above 64 MiB stops the save and leaves the previous file intact. Untick **Keep the floor plan in it**
+  to save without the plan. It stays a workshop: whoever uses it can change its walls, doors and cranes.
 - **Save as environment…** – a finished hall for your asset library: it shows in the **Environments** list, and others put
   it round their machine without using the Surroundings maker. It is saved as it stands (doors, cranes, lamps) and can
   not be changed there.

@@ -68,11 +68,14 @@ def collection(scene):
 
 
 def _make_coll(scene):
-    c = collection(scene)
+    c, home = collection(scene), MT.collection(scene) or scene.collection
     if c is None:
         c = bpy.data.collections.new(COLL)
         c[COLL_TAG] = 1
-        (MT.collection(scene) or scene.collection).children.link(c)
+        home.children.link(c)
+    elif c.name not in home.children:                  # task 0904c: a terrain was made after the tracks: they go with it
+        scene.collection.children.unlink(c)
+        home.children.link(c)
     return c
 
 

@@ -275,7 +275,7 @@ def _print_set_changes(folder: str) -> None:
 
 
 @line("view.print_model", "File > Model for 3D printing: the crane made as a model that moves", "0.2.666",
-      what="A plain crawler crane at 1 : 150: the window's words, then Make in a program of its "
+      what="A plain crawler crane at 1 : 150: the window's words, the joints tried before Make, then Make in a program of its "
            "own – every piece closed and read back, it slews, lifts and bends with room on its whole way, the hook on a "
            "thread, 3MF, STL and the picture sheet written; a new set takes the place of the last one, and leaves it whole while a "
            "file of it is open", order=915)
@@ -291,6 +291,10 @@ def view_print_model(ctx):
     words = ops_print_model.before_words(scene, ops_print_model.reading(bpy.context, again=True))
     _check(any("DECK PLATE" in t for t in words["thick"]), "the window does not say that the deck gets thicker")
     _check(words["gone"] == ["20 × BOLT M24x80"], f"the window does not say that the bolts are left out: {words['gone']}")
+    trial = print_model.Trial(*print_model.collect_joints(bpy.context))
+    while not trial.poll():
+        time.sleep(0.1)
+    _check(trial.result and not trial.result["stiff"], f"the joints tried before Make: {trial.error or trial.result['stiff']}")
     res = bpy.ops.fresing.print_model()
     _check(res == {"FINISHED"}, scene.fresing.last_message)
     got, folder = ops_print_model.STATE["result"], ops_print_model.STATE["folder"]
@@ -1076,6 +1080,31 @@ def scene_float_hits(ctx):
     _cpu_still(ctx, scene, "float_hits", "Let it float: a boat pushes containers aside (processor, draft)", model_check=False)
     animation.clear_keys(scene)
     return said
+
+
+@line("scene.drive_ship", "A ship sails the way she is driven, her propellers and wake follow", "0.2.737",
+      what="A workboat (test model) sails a line in a bend with a Drive step: Build of the film; she keeps within 0.8 m of the drive, both "
+           "stern propellers turn, the wake is made for her speed. Then made keys drive her and everything goes back. One small picture "
+           "(processor, draft): judge a curved white trail behind the boat", order=1444)
+def scene_drive_ship(ctx):
+    from ...blender import animation, build, drive_sea
+    from ...blender.tour_sets import drive_sea as T
+    scene = ctx.fresh(os.path.join(DATA, "test_thrusters.step"))
+    root = build.model_roots(scene)[0]
+    a = drive_sea.set_up_test(scene, root)["animation"]
+    _small_output(scene.fresing)
+    from ...blender import float_example
+    float_example.camera(scene, "PC check ship", eye=(-20.0, -45.0, 45.0), at=(85.0, 35.0, 0.0), lens=28.0)
+    _update()
+    t0 = time.time()
+    r = animation.bake(scene, a)
+    ctx.metric("build", time.time() - t0, "s")
+    said = T.check_film(scene)
+    scene.frame_set(max(int(r["frames"] * 0.75), 1))
+    _cpu_still(ctx, scene, "drive_ship", "A ship in the bend she was driven through (processor, draft)", model_check=False)
+    animation.clear_keys(scene)
+    _update()
+    return f"{said}; {T._check_live(scene)}"
 
 
 @line("scene.wake", "The wake: live, through a stop, the Trail slider", "0.2.659",
@@ -3978,6 +4007,72 @@ def road_junctions_line(ctx):
     return f"{note}; moving the roundabout {drag:.2f} s; render {info['seconds']} s"
 
 
+@line("scene.road_interchange", "Outdoor > Roads: a motorway with an interchange, and a bridge", "0.2.729",
+      what="The Roads step (task 0629e) through its own functions, on the test crane's terrain, which grows for it: a diamond "
+           "put down (the time), a country road drawn on from its end, a lane drawn over the motorway (a bridge), the "
+           "interchange moved 15 m (the time) with its roads. No hole and no ground showing through; the free height under the "
+           "bridges; saved and opened again; rendered small (processor, draft): judge the motorway with its guard rails, the "
+           "concrete bridge, the two roundabouts and the slip roads, no green showing through a road", order=2597)
+def road_interchange_line(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import cameras, maker_roads as MR, maker_terrain as M, ops_maker_roads as OR, render
+    scene = ctx.fresh(CRANE_A)
+    M.set_up_test(scene)
+    t0 = _time.perf_counter()
+    iv = MR.set_up_interchange(scene)[0]
+    ctx.metric("roads.interchange", _time.perf_counter() - t0, "s")
+    lay = iv.layout()
+    ends = [p for p in lay.ports if p.motorway]
+    along = ends[1]
+    out = lambda a, b: (along.at[0] + along.out[0] * a - along.out[1] * b, along.at[1] + along.out[1] * a + along.out[0] * b)  # noqa: E731
+    t = M.current(scene)
+    room = min(max(0.0, t.rect[2] - along.at[0]) if along.out[0] > 0 else along.at[0] - t.rect[0], 400.0)
+    if room < 130.0:                                             # (the ground a little further that way)
+        M.make_room(scene, (along.at[0] - 10.0, along.at[1] - 140.0, along.at[0] + along.out[0] * 160.0, along.at[1] + 140.0)
+                    if along.out[0] > 0 else (along.at[0] - 160.0, along.at[1] - 140.0, along.at[0] + 10.0, along.at[1] + 140.0))
+    m = OR.draw(scene, "motorway", [along.at, out(150.0, 0.0)], iv.id)
+    lane = OR.draw(scene, "lane", [out(80.0, -125.0), out(80.0, 125.0)])
+    over = OR.road(scene, lane)
+    _check(over is not None and over.over == (m,), "the lane drawn over the motorway is no bridge")
+
+    def sound(when):
+        miss, up = MR.ground_missing(scene, most=2000), MR.ground_through(scene, 1500)
+        _check(miss == 0, f"{when} {miss} places have neither ground nor road (a hole)")
+        _check(up < 0.0, f"{when} the ground comes {up:.1f} mm above a road somewhere: it shows through")
+    sound("after drawing")
+    note = MR.check_interchange(scene)
+    under = OR.road(scene, m)
+    a, b, z = over.decks[0]
+    p = over.line().at([0.5 * (a + b)])[0]
+    free = z - float(under.z_centre(under.locate(p[:, 0], p[:, 1])[0])[0]) - 1.2
+    _check(free > 5.4, f"only {free:.2f} m are free under the lane's bridge")
+    x, y = iv.at
+    t0 = _time.perf_counter()
+    OR.change_interchange(scene, iv.id, at=(x + 9.0, y - 12.0))
+    drag = _time.perf_counter() - t0
+    ctx.metric("roads.interchange_move", drag, "s")
+    sound("after moving the interchange")
+    want = OR.snapshot(scene)
+    blend = os.path.join(ctx.work, "scene_road_interchange.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(OR.snapshot(scene) == want, "the roads and the interchange differ after saving and opening")
+    _check(MR.ground_missing(scene, most=1000) == 0, "after opening the project the ground under a road has a hole")
+    cameras.add_camera(scene, "HIGH", 35.0, "PC check interchange", points=MR.interchange_view(scene))
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic_path = os.path.join(ctx.work, "scene_road_interchange.png")
+    info = render.render_still(scene, s, "draft", filepath=pic_path)
+    ctx.picture(pic_path, "scene_road_interchange", "A motorway with a diamond interchange (processor, draft)",
+                model_check=False)
+    return f"{note}; {free:.1f} m free under the lane's bridge; moving it {drag:.1f} s; render {info['seconds']} s"
+
+
 @line("scene.screens", "Screens: a video plays on the control panel's screen face", "0.2.515",
       what="Fresing > 5 Scene & Render > Screens: a screen on the test mill's control panel (the recessed 340 x 270 mm "
            "face) playing the shipped test video, a made-up machine display with its frame number as 12 black and "
@@ -4575,6 +4670,40 @@ def scene_vehicles(ctx):
     bpy.ops.wm.open_mainfile(filepath=blend)
     _check(len(B.vehicles(bpy.context.scene)) == all_, "vehicles were lost on saving")
     return f"{all_} vehicles; saved and opened again all there"
+
+
+@line("scene.rail_tracks", "Railway tracks: a main line, a yard, a street across, one more point dragged", "0.2.737",
+      what="Fresing > Surroundings maker…, Outdoor > 10 Railway tracks through its own functions, beside the test crane on its terrain: two tracks of a main "
+           "line, a yard of four, a street that gives way; a bend put into the line and dragged (the time); saved and opened again; rendered small (processor, "
+           "draft): judge the rails and turnouts, no ground over the sleepers, the street stopping at the stones", order=2599)
+def scene_rail_tracks(ctx):
+    import bpy
+
+    from ...blender import cameras, maker_rails as M
+    from ...core import rail_draw as D
+    scene = ctx.fresh(CRANE_A)
+    _check(hasattr(bpy.ops.fresing, "rail_draw"), "Draw a track is missing on the Outdoor tab")
+    t0 = time.perf_counter()
+    M.example(scene)
+    ctx.metric("rail_tracks.make", time.perf_counter() - t0, "s")
+    note = M.check_example(scene)
+    _update()
+    blend = os.path.join(ctx.work, "tracks.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(M.check_example(scene) == note, "the tracks are other ones after opening the project again")
+    scene.camera = cameras.add_camera(scene, "HIGH", 35.0, "PC check tracks", points=M.example_view(scene))
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "rail_tracks", "A main line, a yard, a street across (processor, draft)", model_check=False)
+    t = M.worked(scene).tracks["t6"]                                    # (the yard's outermost: its far end pulled 6 m aside)
+    h = next(h for h in reversed(D.handles(M.worked(scene), "t6")) if h.what in ("point", "end"))
+    t0 = time.perf_counter()
+    M.move(scene, "t6", h, (h.x, h.y + 6.0))
+    drag = time.perf_counter() - t0
+    ctx.metric("rail_tracks.move", drag, "s")
+    _check(abs(M.worked(scene).tracks["t6"].line.at(t.length)[0][1] - h.y) > 3.0, "a dragged point did not move the track")
+    return f"{note}; a point moved in {drag:.2f} s; render {info['seconds']} s"
 
 
 @line("scene.vehicles_own", "Own vehicles: one of every type saved as a file, read back and put down; the page's picture timed", "0.2.713",

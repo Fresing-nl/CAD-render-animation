@@ -83,7 +83,7 @@ def test_the_sea_moves_round_it_and_ends_in_nothing(film):
     sea = wading.sea_object(scene)
     assert sea.modifiers[-1].name == wading.MOD
     names = [p.ob.name for p in rt.parts]
-    assert sum("TRACK LINK" in n for n in names) <= 8                             # (a track is one body)
+    assert sum("TRACK LINK" in n for n in names) <= 2                             # (a track is one body)
 
 
 def test_it_digs_under_water_and_the_water_stands_in_the_trench(film):
@@ -105,13 +105,13 @@ def test_wet_up_to_the_water_and_dry_above(film):
     from fresing_render.blender import wading_machine as WM
     scene, got, _f = film
     scene.frame_set(scene.frame_end)
-    leg, deck = part(scene, "MAIN FRAME"), part(scene, "HIGH DECK")
+    box, deck, pipe = part(scene, "BOX"), part(scene, "BOX LID"), part(scene, "AIR PIPE")
     share = part(scene, "SHARE")
     assert share[WM.FILM] > 0.9
-    assert WM.FILM not in deck
+    assert box[WM.FILM] > 0.0
+    assert WM.FILM not in deck and WM.FILM not in pipe
     link = part(scene, "TRACK LINK")
     assert abs(link[WM.SAND] - 0.5) < 1e-6
-    assert leg is not None and got["machine"] is not None
 
 
 def test_a_jump_gives_what_playing_gives(film):
@@ -183,7 +183,7 @@ def test_how_deep_it_can_go(film, deep):
     scene, got, _f = film
     waves = W.waves(scene)
     top = got["machine"]
-    under = WM._underside(top, part(scene, "HIGH DECK"))
+    under = WM._underside(top, part(scene, "BOX LID"))
     n = 6
     places = np.repeat(np.eye(4)[None], n, 0)
     x, y = top.matrix_world.translation.x, top.matrix_world.translation.y
@@ -207,7 +207,35 @@ def test_the_line_of_the_drive(film):
     text = WM.words(scene, got["drive"])
     assert text.startswith("Deepest water") and "from the water to the deck" in text
     deck, picked = WM.deck_of(scene, got["machine"])
-    assert deck == part(scene, "HIGH DECK") and not picked
+    assert deck == part(scene, "BOX LID") and not picked
+
+
+def test_which_part_it_takes_as_the_deck(film):
+    """The largest flat part clear of the ground: a smaller plate and one that lies on the ground change nothing, a larger one does."""
+    import bpy
+
+    from fresing_render.blender import wading_machine as WM
+    scene, got, _f = film
+    scene.frame_set(scene.frame_start)                                            # (the share is up: the tracks are its lowest parts)
+    top, lid = got["machine"], part(scene, "BOX LID")
+    ground = WM._underside(top, lid)[:, 2].min() - 3.0                            # (the lid lies 3 m over it, as drawn)
+
+    def plate(x, y, over):
+        me = bpy.data.meshes.new("plate")
+        v = [(a * x / 2, b * y / 2, ground + over + c * 0.1) for a in (-1, 1) for b in (-1, 1) for c in (0, 1)]
+        me.from_pydata(v, [], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+        ob = bpy.data.objects.new("plate", me)
+        scene.collection.objects.link(ob)
+        ob.parent = top
+        bpy.context.view_layer.update()
+        return ob
+    for size, taken in (((8.0, 2.8, 1.9), False), ((10.4, 6.8, 0.1), False), ((10.4, 6.8, 1.9), True)):
+        ob = plate(*size)
+        try:
+            assert WM.deck_of(scene, top) == ((ob if taken else lid), False), size
+        finally:
+            bpy.data.objects.remove(ob)
+            bpy.context.view_layer.update()
 
 
 def test_the_whole_underside_of_a_pitched_deck(film):
@@ -217,7 +245,7 @@ def test_the_whole_underside_of_a_pitched_deck(film):
 
     from fresing_render.blender import wading_machine as WM
     scene, got, _f = film
-    top, deck = got["machine"], part(scene, "HIGH DECK")
+    top, deck = got["machine"], part(scene, "BOX LID")
     level = WM._underside(top, deck)
     assert np.ptp(level[:, 0]) > 1 and np.ptp(level[:, 1]) > 1 and np.ptp(level[:, 2]) < 1e-4
     was = top.matrix_world.copy()
@@ -249,7 +277,8 @@ def test_another_ground_another_clearance(film):
 
 
 def test_a_link_keeps_its_own_wet_side(film):
-    """The mark of a track's link is asked in the link's own places as it runs round; what the nodes draw is what was read."""
+    """The mark of a track's link is asked in the link's own places as it runs round; what the nodes draw is what was read – but
+    for the upper run of a long track: drawn it hangs in bows, up to 0.21 m under the straight line it is asked on (task 0949b)."""
     import bpy
 
     from fresing_render.blender import tracks, wading_machine as WM
@@ -261,12 +290,19 @@ def test_a_link_keeps_its_own_wet_side(film):
     f = scene.frame_end - 7
     scene.frame_set(f)
     dg = bpy.context.evaluated_depsgraph_get()
+    axle, near = part(scene, "TRACK DRIVE WHEEL").matrix_world.translation.z, 0
     for o in links[::9]:
         e, c = o.evaluated_get(dg), where[o][0]
         a, b = (np.array([v.co[:] for v in m.vertices]) for m in (o.data, e.data))
         W, M = np.array(e.matrix_world), np.array(c.matrix_world) @ where[o][1][f - scene.frame_start]
-        assert np.abs((b @ W[:3, :3].T + W[:3, 3]) - (a @ M[:3, :3].T + M[:3, 3])).max() < 0.06    # (the ground under it: cm)
+        drawn, asked = b @ W[:3, :3].T + W[:3, 3], a @ M[:3, :3].T + M[:3, 3]
+        off = np.abs(drawn - asked).max()
+        if off < 0.06:                                                                             # (the ground under it: cm)
+            near += 1
+        else:
+            assert off < 0.25 and drawn[:, 2].mean() < asked[:, 2].mean() and asked[:, 2].mean() > axle, (o.name, off)
         assert o.data.attributes.get("fr_wet_rest") is not None and WM.WAY in o
+    assert near >= 0.5 * len(links[::9])
     ways = [np.array(o[WM.WAY][:]) for o in links]
     assert min(w[2] for w in ways) < -0.5 or max(np.ptp([w[i] for w in ways]) for i in range(3)) > 1.0
 

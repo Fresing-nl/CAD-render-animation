@@ -67,13 +67,13 @@ class _Under:
         self._boxes, self._at = None, {}
         self._edges: dict = {}
 
-    def one(self, x, y, z_from: float):
+    def one(self, x, y, z_from: float, *, fallback=True):
         """(height, object or None) of the first thing below."""
         from . import lifting_rig
         got = lifting_rig.hit_below(self.scene, (x, y), z_from, self.ignore, self.hanging)
         if got is not None:
             return got
-        return (self.ground if self.ground <= z_from else -math.inf), None
+        return (self.ground if fallback and self.ground <= z_from else -math.inf), None
 
     def what(self, at, z: float):
         """The object whose surface lies at the height ``z`` under or over the place ``at``; None: the ground, nothing drawn."""
@@ -97,18 +97,20 @@ class _Under:
                 k = np.unique(np.linspace(0, len(xy) - 1, min(len(xy), 40)).astype(int))
                 a, b = self._parts(xy[k], z_from), self._scene(xy[k], z_from)
                 off = None if a is None else np.maximum(b, -1e5) - np.maximum(a, -1e5)
-                far = 1.0 if off is None else ((off if there else np.abs(off)) > 1e-3).mean()
+                far = 1.0 if off is None else (np.abs(off) > 1e-3).mean()
                 both = there and a is not None
                 way.append(self._parts if far <= 0.1 else (lambda p, z: np.maximum(self._higher(p, z), self._scene(p, z)))
                            if both else self._scene)                       # (one right on an edge may go either way)
             z = way[0](xy, z_from)
             if z is None:
                 z = self._scene(xy, z_from)
-            return np.where(np.isfinite(z), z, z_from - 1e4)
+            # The crane's level fills empty space only. A real hit can be below it.
+            fallback = self.ground if -math.inf < self.ground <= z_from else z_from - 1e4
+            return np.where(np.isfinite(z), z, fallback)
         return surface
 
     def _scene(self, xy, z_from: float) -> np.ndarray:
-        return np.array([self.one(x, y, z_from)[0] for x, y in xy])
+        return np.array([self.one(x, y, z_from, fallback=False)[0] for x, y in xy])
 
     def _higher(self, xy, z_from: float) -> np.ndarray:
         z = self._parts(xy, z_from)
@@ -116,7 +118,7 @@ class _Under:
 
     def _parts(self, xy, z_from: float, found: list | None = None):
         """The same from the parts whose boxes lie under the places; None: too many of them."""
-        z = np.full(len(xy), self.ground if self.ground <= z_from else -math.inf)
+        z = np.full(len(xy), -math.inf)
         found = found if found is not None else self.near(np.r_[xy.min(axis=0), -math.inf], np.r_[xy.max(axis=0), z_from], 201)
         if len(found) > 200:
             return None

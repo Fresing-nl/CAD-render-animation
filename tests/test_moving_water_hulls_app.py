@@ -171,6 +171,24 @@ def test_a_tick_on_her_cargo_ticks_her_hull():
     assert MW.add(scene, [pole]) == [pole]                              # (a pole beside her stands in the water by itself)
 
 
+@pytest.mark.parametrize("body", ["PARTS", "HULL", "AUTO"])
+def test_a_copy_counts_as_what_its_original_counts_as(body):
+    """Found in reading 1011c: Paste ticked the copy anew and lost the user's own choice."""
+    scene, MW, MB, _MH = fresh()
+    from fresing_render.blender import copy
+    MB.river(scene)
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(HERE, "data", "test_thrusters.step"), quality="draft") == {"FINISHED"}
+    top = next(o for o in scene.objects if o.get("fr_name") == "HULL")
+    while top.parent is not None:
+        top = top.parent
+    bpy.context.view_layer.update()
+    MW.add(scene, [top])
+    ps = scene.fresing.moving_water.parts
+    ps[0].body = body
+    copy.paste(scene, [top])
+    assert [p.body for p in ps] == [body, body] and ps[1].part != ps[0].part
+
+
 def test_two_barges_that_pass_share_their_water():
     scene, MW, MB, _MH = fresh()
     MB.river(scene)
@@ -232,6 +250,26 @@ def test_a_barge_in_shallow_sea_near_the_shore_moves_it(coast):
     assert [a.win.body for a in rt.areas] == [wading.SEA]
     assert MW.words_for(scene, hull)[0] == "The hull of 'Barge' moves the sea"
     assert hull.name in wading.names(scene) and not MW.ringed(scene)
+
+
+def test_the_shore_is_put_on_once_with_a_ship_in_its_water(coast, capsys):
+    """Found in reading 1011c: the shore asks for the ships' waterlines, those for the water a hull lies in, and that for the shore."""
+    MW, _MB, _MH = mods()
+    from fresing_render.blender import shore_maps
+    scene, hull, _at = coast
+    MW.prepare(scene)
+    calls = []
+    real = shore_maps._sync
+    shore_maps._sync = lambda sc: calls.append(1) or real(sc)
+    try:
+        for detail in ("SIMPLE", "DETAILED"):
+            scene.fresing.env_detail = detail
+        capsys.readouterr()
+        calls.clear()
+        assert shore_maps.sync(scene)
+    finally:
+        shore_maps._sync = real
+    assert "left out" not in capsys.readouterr().out and len(calls) == 1
 
 
 def test_the_same_barge_at_speed_keeps_the_sea_s_own_wake(coast):
@@ -318,3 +356,28 @@ def test_her_propellers_push_a_river_but_not_the_app_s_sea():
     scene.frame_set(30)
     MW.sync(scene)
     assert max(float(np.abs(a.patch.vc[q]).max()) for q in (j, k)) < 0.5 * push
+
+
+@pytest.mark.parametrize("turned", [0.0, 1.1])
+def test_her_propellers_push_where_they_are(turned, monkeypatch):
+    """A vessel that is driven lies as she was put (0843b), not only along x."""
+    from fresing_render.blender import build, drive_sea, joints, vessel_work as VW
+    scene, MW, _MB, MH = fresh()
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(HERE, "data", "test_thrusters.step"), quality="draft") == {"FINISHED"}
+    VW.set_up_test_model(scene)
+    bpy.context.view_layer.update()
+    hull = next(o for o in scene.objects if o.get(build.PROP_NAME) == "HULL")
+    MW.add(scene, [hull])
+    if turned:
+        lay = VW.layout(scene)
+        monkeypatch.setattr(drive_sea, "frame", lambda _s: (2.0, 1.0, turned, lay["hl"], lay["hb"]))
+        monkeypatch.setattr(VW, "stored_layout", lambda _s: None)
+    scene.fresing.moving_water.parts[0].body = "HULL"
+    w = next(iter(MH.find(scene, None, MW.nodes(scene), None)[0].values()))
+    home = MH._rel(w.parts[0], None) @ w.rel
+    want = [joints.axis_world(VW._joint(scene, r.joint))[0] for r in VW.rows(scene)]
+    got = MH._rows(scene, w)
+    assert len(got) == 3
+    for i, M in got:
+        assert np.allclose((home @ M)[:2, 3], np.array(want[i])[:2], atol=0.01)
+        assert np.allclose((home @ M)[:2, 0], (np.cos(turned), np.sin(turned)), atol=1e-6)

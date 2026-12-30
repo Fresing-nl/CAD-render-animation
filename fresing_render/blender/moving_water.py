@@ -122,8 +122,15 @@ class Area:
             used = np.unique(q)
             to = np.full(k.size, -1, np.int64)
             to[used] = np.arange(len(used))
-            xy = np.stack([p.x0 + (used % (nx + 1)) * p.dx, p.y0 + (used // (nx + 1)) * p.dx], 1)
-            self._mesh = (used, xy, to[q].astype(np.int32))
+            xy, q = np.stack([p.x0 + (used % (nx + 1)) * p.dx, p.y0 + (used // (nx + 1)) * p.dx], 1), to[q]
+            if p.pieces:                                # (a fall draws its own water: task 0850a)
+                xy, q = MW.beside(p.pieces, xy, q)
+                if len(q):
+                    left, inv = np.unique(q, return_inverse=True)
+                    used, xy, q = used[left], xy[left], inv.reshape(-1, 4)
+                else:
+                    used, xy, q = used[:0], xy[:0], q[:0]
+            self._mesh = (used, xy, q.astype(np.int32))
         return self._mesh
 
 
@@ -291,6 +298,15 @@ def add(scene, obs) -> list:
     if got:
         soon(scene)
     return [ob for ob in got if ticked(scene, ob) is not None]
+
+
+def add_copies(scene, src, copies) -> None:
+    """``copies`` ({name in ``src``: its copy in ``scene``}) move the water as what they were made from, and count as the same."""
+    was = [(copies[it.part.name], it.body) for it in settings(src).parts if it.part is not None and it.part.name in copies]
+    for ob in add(scene, [ob for ob, _body in was]):
+        body = next((b for o, b in was if o == ob), None)       # (None: what carries it was ticked in its place)
+        if body is not None:
+            next(it for it in settings(scene).parts if it.part == ob).body = body
 
 
 def _drop(scene, names) -> None:
@@ -993,9 +1009,10 @@ def _lay(scene, rt, win, old) -> Area | None:
     body = wading.water(scene).body(win.body)
     kw = _choices(scene)
     sea = body.kind == "sea"                            # task 0874: held to the sea's own waves, by the processor
+    pieces = () if sea else maker_water.cut_out(scene, win.body)
     if win.hull:
         kw["fades"] = CH.STAYS
-    key = (win.rect, win.dx, win.size, win.free, tuple(kw.items()), (rt.first, wading.key(scene)) if sea else bool(rt.card))
+    key = (win.rect, win.dx, win.size, win.free, tuple(kw.items()), (rt.first, wading.key(scene)) if sea else bool(rt.card), pieces)
     for a in old:
         if a.body is body and getattr(a, "key", None) == key:
             a.win = win
@@ -1004,6 +1021,7 @@ def _lay(scene, rt, win, old) -> Area | None:
     patch = wading.lay(scene, win, rt.first, **kw) if sea else \
         MW.lay(maker_terrain.current(scene), maker_water.water(scene), win.body, win.rect, win.dx,
                cls=MW.Patch if win.size is not None else cls, **kw)
+    patch.leave(pieces)                                 # (on the whole sheet: it is what the drawn mesh reads)
     if win.size is not None:                            # her way is long: a window goes along with her (task 0862e)
         patch = CH.going(cls)(patch, win.size, win.free)
     STATS["laid"] += 1
@@ -1211,6 +1229,8 @@ def plan(scene, read=None) -> None:
             rt.left.append(f"{P.title(win.body)}: only the {MOST_THINGS} largest of {len(win.parts)} parts move the water")
         a.things = ks + _propellers(rt, win.body, ks)
         areas.append(a)
+        if CH.base(a.patch).cut:                        # (her whole way, not the window that goes along with her)
+            rt.left.append(f"{P.title(win.body)}: at a waterfall, weir or rapid the water is its own and does not move round parts")
         rt.left += win.left
     for a in areas:
         _film(scene, a, rt, len(areas))
@@ -1396,8 +1416,11 @@ def _spray_object(scene):
     ob = objects(scene).get("spray")
     if ob is None:
         from . import moving_water_look as L
+        from . import soil_draw
         ob = _make(scene, "spray", f"{NAME} drops")
         L.drops(ob)
+        for fn in soil_draw.DRESS:                  # (the look into the ground takes them out of its opening: task 0925)
+            fn(scene, [ob])
     return ob
 
 

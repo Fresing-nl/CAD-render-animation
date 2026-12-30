@@ -13,6 +13,7 @@ from bpy_extras.io_utils import ExportHelper, ImportHelper
 from ..core import render_time
 from ..core import rules as R
 from ..core.template import GroupLook, Scheme, Template
+from ..core.view_colours import OLDER
 from ..core.words import plural, verb
 from . import build, cameras, last_picture, logic, render, ui_header, world
 from ..core import units_text as ut
@@ -584,6 +585,7 @@ def _template_from_scene(scene) -> Template:
         "env_detail", "env_floor", "sea_state", "sea_foam", "sea_moving", "water_level", "photo_ground", "photo_height",
         "sea_under_look", *(u.prop for u in under.SLIDERS),
         "sky_weather") + (("env_look",) if s.is_property_set("env_look") else ())
+        + (("exposure_auto",) if s.exposure_auto != OLDER else ())
         + (("env_things",) if s.is_property_set("env_things") else ())
         + (states.STAND_KEYS if s.background == "SHOWROOM" else ())}
     from . import ship
@@ -647,6 +649,8 @@ def apply_template(scene, t: Template) -> None:
     level, props.QUIET_LEVEL[0] = props.QUIET_LEVEL[0], True
     if t.background.get("background") in states.OUTDOOR and "env_look" not in t.background:
         s.env_look = "PLAIN"                 # a template made before the real grounds, ship and quay (task 0638)
+    if "exposure" in t.background and "exposure_auto" not in t.background and s.exposure_auto != OLDER:
+        s.exposure_auto = OLDER              # a template from an older project (task 0855a): as it was seen there
     if t.background and "sky_weather" not in t.background:
         s.sky_weather = "SUN"                # a template made before the weather existed: a sunny sky
     if t.background.get("ship"):                 # task 0837b
