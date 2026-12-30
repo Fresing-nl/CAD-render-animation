@@ -645,3 +645,55 @@ test's folders; the second replaced; the third green), one after it.
 **Measured:** grade and clear height along every slip road on sloping ground, read back from what is drawn · one change of the largest shape at most 1 s in the core on the web machine.
 **Done when:** each shape from above and from a driver's eye beside a real one of the same kind (links only) · a truck of the library drives through every slip road · pictures **for the owner's OK** · then `[full run]`, report, queued.
 
+
+## Report (0629f, 30 Dec 2026) – pictures wait for the owner's OK
+
+**State:** built and tested on the branch `claude/fervent-dirac-y9p7j6` (`main` merged in). Open: the owner's OK on
+`tasks/0629f/README.md` (overview: `tasks/0629f/overview.jpg`), then `[full run]`, this report closed, queue.
+
+**What is there**
+- **Thirteen shapes** instead of three: diamond (roundabouts or traffic lights), half cloverleaf across / beside, one side only, a large
+  roundabout, cloverleaf, cloverleaf with two flyovers, turbine, stack on four levels, trumpet, three-way with direct slip roads, service area.
+- **Sizes from rules** (sources in `core/interchange_rules.py`): bends from the speed, exits, room between slip roads, slopes; angle
+  30–150°, 2–4 lanes each way. A dot on a slip road makes the whole larger or smaller; below what the rules or its own bridge allow it
+  says so.
+- **Heights**: free height by country and by what passes below, deck thickness from its span; one road up, down, or half and half.
+- **What fits here**: a click on a place or on two roads that cross lists the shapes, smallest first, with size, height, metres of bridge.
+- Barriers, lamps, arrows, nose paint and panels at the exits on every shape; piers never on a road.
+- Guide, function list, tour set "Two motorways that cross", PC-check line, `changes/0629f.md`.
+
+**Tested**
+- `test_road_interchange.py` 145, `_shapes.py` 76 (13 of them: a tractor with semi-trailer through every slip road), `_tester.py` 26,
+  `_shapes_tester.py` 164, the other road tests 266, maker + junctions 67; real app (`ui_test_maker_motorway.py`) 18 of 18.
+- **Independent tester** (a subagent that did not write the code): 155 tests, **14 causes found**, all fixed or named below. The worst:
+  any junction further out on the side road refused the interchange; a curved side road came back straight; a pier stood 1 m in the
+  ground of a slope; a pier could stand on a slip road of its own shape. Found later while making it faster: a deep narrow trench in the bank
+  beside some bridge ends (ten of thirteen shapes; also in 0629e's three) – fixed, `test_no_ditch_in_a_bank`.
+
+**Measured** (web machine, 4 cores, no graphics card; `tasks/0629/motorway/measure_shapes.py`, 100 km/h, NL, read back from what is drawn)
+
+| Shape | Steepest slip road, flat / 5 % ground | Least free height | One change in the core, flat / 5 % |
+| --- | --- | --- | --- |
+| Diamond | 3.13 / 4.95 % | no slip road over or under | 0.39 / 0.66 s |
+| Trumpet | 3.97 / 4.96 % | 5.70 m | 0.17 / 0.26 s |
+| Cloverleaf | 3.95 / 5.13 % | 5.70 m | 0.44 / 0.59 s |
+| Half cloverleaf, across | 4.43 / 5.34 % | 5.70 m | 0.54 / 0.60 s |
+| Half cloverleaf, beside | 4.43 / 5.96 % | 5.70 m | 0.57 / 0.74 s |
+| Two flyovers | 4.98 / 5.98 % | 5.70 m | 0.46 / 0.67 s |
+| Turbine | 5.47 / 5.60 % | 5.85 m | 0.71 / 0.94 s |
+| Stack | 5.42 / 5.99 % | 5.91 m | 0.85 / 0.76 s |
+| Three-way | 5.26 / 5.07 % | 5.82 m | 0.26 / 0.31 s |
+| Traffic lights | 3.90 / 5.70 % | no slip road over or under | 0.28 / 0.34 s |
+| Roundabout | 4.25 / 5.96 % | no slip road over or under | 0.41 / 0.35 s |
+| One side | 3.13 / 4.37 % | no slip road over or under | 0.36 / 0.34 s |
+| Service area | 0.00 / 1.87 % | – | 0.09 / 0.13 s |
+
+"One change" = moving it. **The first change to a new speed, height, angle or number of lanes takes longer than 1 s on the two largest**
+(stack, turbine: 1.0–2.5 s), because the size that keeps the rules is searched once; after that it is kept. Before the speed-up every change took 2–3 s.
+
+**Limits, left as they are**
+- The whole shape lies on one plane that leans 2 % at most: on ground steeper than about 6 % its banks reach their limit and it says so.
+- Small angles leave no room for some shapes (turbine at 60°): it says so and What fits here leaves the shape grey with the reason.
+- At a ground detail of 2 m a bank can stand up to 15 mm over a road's edge; 1 m is better (it says so).
+- Trumpet away from 90°: a guard rail cuts a corner slightly (since 0629e).
+- `core/roads.py` (not touched here): two motorways that cross exactly at a drawn point can miss being seen as crossing.
