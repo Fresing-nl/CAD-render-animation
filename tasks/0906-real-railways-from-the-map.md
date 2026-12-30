@@ -92,6 +92,7 @@ invented: `tasks/0906_page/b/sheet.jpg` (the page: `page.jpg`). Modules: `tasks/
   hand or on a graphics card.
 - **Runs:** two full runs: the first had a tour title that was too long and, by chance, two files that each always skip a test in one piece
   (`test_print_files.py` is on the list for that now); the texts on level crossings were corrected in between.
+  In the second (52822330604) suite 45 with the packaged self-test ran out of its 19 minutes, no test failed: only that job was run again.
 - **Model:** Opus, Medium - right.
 
 # 0906c – The Netherlands
