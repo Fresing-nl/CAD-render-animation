@@ -36,7 +36,7 @@ def _bars(m, p, q, z0, z1, level, on=False, fancy=False) -> None:
         w = .016 if thick else r
         a = (p[0] + d[0] * (t - w), p[1] + d[1] * (t - w))
         b = (p[0] + d[0] * (t + w), p[1] + d[1] * (t + w))
-        m.plank(a, b, -w, w, z0 if thick else z0 + .085, z1 - .035, RAIL, skip="u" if thick else "ud" if level > 1 else "udb")
+        m.plank(a, b, -w, w, z0 if thick else z0 + .085, z1 - .035, RAIL, skip="u" if thick else "ud" if level > 1 else "udlr")
     if fancy and level > 1:
         for i in range(k):                                               # a ring under the rail, a curl in every second gap below
             t = n * (i + .5) / k
@@ -46,6 +46,14 @@ def _bars(m, p, q, z0, z1, level, on=False, fancy=False) -> None:
             if i % 2 == 0:
                 _ring(m, c, d, z0 + .085 + rr + .006, rr)
         m.plank(p, q, -.007, .007, z1 - .035 - n / k + .004, z1 - .035 - n / k + .016, RAIL)
+
+
+def sheet(m, p, q, z0, z1, level, on=False) -> None:
+    """Bars from across the street: a rail over a sheet with the bars drawn on it (the look ``panel bars``)."""
+    n = math.dist(p, q)
+    m.plank(p, q, -.022, .022, z1 - .035, z1, RAIL, skip="lrd")
+    for a, b in ((p, q), (q, p)):
+        m.face([(*a, z0 + .06), (*b, z0 + .06), (*b, z1 - .035), (*a, z1 - .035)], ("panel", "bars {rail}"), [(0, 0), (n, 0), (n, 1), (0, 1)])
 
 
 def _ring(m, c, d, z, r) -> None:
@@ -65,6 +73,11 @@ def ornate(m, p, q, z0, z1, level, on=False) -> None:
 def glass(m, p, q, z0, z1, level, on=False) -> None:
     n = math.dist(p, q)
     d = ((q[0] - p[0]) / n, (q[1] - p[1]) / n)
+    if level < 2:
+        m.plank(p, q, -.02, .02, z1 - .03, z1, RAIL, skip="lrd")
+        for a, b in ((p, q), (q, p)):
+            m.face([(*a, z0 + .05), (*b, z0 + .05), (*b, z1 - .03), (*a, z1 - .03)], ("panel", "glass"))
+        return
     k = max(1, round(n / 1.1))
     m.plank(p, q, -.02, .02, z1 - .03, z1, RAIL)
     for i in range(k):
@@ -171,7 +184,7 @@ def loggia(op) -> None:
     railing(op.shared, b.get("rail", "bars"), [(.02, .06), (op.w - .02, .06)], 0.0, 1.02, op.level, op.said)
 
 
-PIECES = {"rail/bars": bars, "rail/ornate": ornate, "rail/glass": glass, "rail/parapet": parapet, "balcony/slab": slab, "balcony/brackets": brackets,
+PIECES = {"rail/bars": bars, "rail/sheet": sheet, "rail/ornate": ornate, "rail/glass": glass, "rail/parapet": parapet, "balcony/slab": slab, "balcony/brackets": brackets,
           "balcony/posts": posts, "balcony/gallery": slab, "gallery": gallery_run}
 
 __all__ = ("PIECES", "railing", "loggia", "single")

@@ -211,7 +211,7 @@ def _front(v, b, p, i, e, look, det) -> None:
             quad(u0 - k, u1 + k, z0 - (k if z0 > p.base + 0.3 else 0), z1 + k, look(p, "trim"), 0.015)
         box = w.get("box")
         if box and o.kind == "window":
-            d, inset = box.get("d", 0.6), box.get("d", 0.6) * 0.6 if box.get("form") == "slant" else 0.0
+            d, inset = box.get("d", 0.6), box.get("d", 0.6) * 0.6 if box.get("form") in ("slant", "cant") else 0.0
             ring = [at(u0, 0, 0)[:2], at(u0 + inset, 0, d)[:2], at(u1 - inset, 0, d)[:2], at(u1, 0, 0)[:2]]
             foot = 0.0 if o.storey == 0 else z0 - 0.4
             below = box.get("look") or ("ground" if o.storey == 0 and b.looks.get("ground") else "wall")

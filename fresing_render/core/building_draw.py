@@ -25,6 +25,7 @@ from . import building_life as L
 from . import building_shape as S
 from . import building_styles as ST
 from .building_pieces import BLOCK, FULL, LIGHT, STEP, WHAT, WHATS, Pack, opening, single
+from .building_pieces import boxes as PB
 from .building_pieces import edges as ED
 from .building_pieces import fences as FE
 from .building_pieces import life as LI
@@ -34,7 +35,7 @@ from .building_pieces import shell as SH
 from .building_pieces.mesh import Mesh, outline, rise
 
 MOST = {BLOCK: 200, LIGHT: 4000, FULL: 60000}            # triangles
-WINDOW = 18                                              # … at the light level a front of hundreds of windows may take this many for each
+WINDOW = 75                                              # … at the light level a building of more than 53 openings may take this many for each
 LEVELS = {"block": BLOCK, "light": LIGHT, "full": FULL}
 FALLBACK = {"ground": "wall", "gable": "wall", "base": "wall", "chimney": "wall", "flat": "bitumen dark", "roof": "tiles_concrete dark", "wall": "render_smooth white",
             "frame": "timber white", "door": "timber oak", "shutter": "timber green", "gutter": "zinc grey", "rail": "steel black", "trim": "stone grey"}
@@ -216,7 +217,8 @@ class _House:
 
     # ------------------------------------------------------------------------------------------------ the whole
     def draw(self) -> Drawn:
-        shells = [SH.Shell(self, p) for p in self.b.parts]
+        parts = self.b.parts if self.level > BLOCK or self.thin < 2 else [_fewer(p, min(3, self.thin)) for p in self.b.parts]
+        shells = [SH.Shell(self, p) for p in parts]
         self.drop = _shared_walls(self.b, shells) if len(shells) > 1 else {}
         for sh in shells:
             _part(self, sh)
@@ -240,20 +242,20 @@ def draw(b: B.Building, level=FULL) -> Drawn:
     level = LEVELS.get(level, level)
     most = MOST[level]
     if level == FULL:
-        for near in (1e9, 13.0, 9.0, 6.0, 3.0, 0.0):
-            d = _House(b, level, near=near).draw()
+        for near, thin in ((1e9, 0), (13.0, 0), (9.0, 0), (6.0, 0), (3.0, 0), (0.0, 0), (0.0, 1), (0.0, 2)):
+            d = _House(b, level, thin, near).draw()
             if d.triangles() <= most:
                 break
         return d
     if level == LIGHT:
         n = sum(len(r) - r.count("-") for p in b.parts for w in p.walls for r in w.rows)
         most = max(most, WINDOW * n)
-        for thin in range(0 if n < 110 else 1 if n < 230 else 2, 4):
+        for thin in (0, 1, 2, 2.5, 3)[0 if n < 110 else 1 if n < 230 else 2:]:       # 2.5: without what people added
             d = _House(b, level, thin=thin).draw()
             if d.triangles() <= most:
                 break
         return d
-    for thin in (2, 3, 4):
+    for thin in (1, 2, 3, 4):
         d = _House(b, level, thin=thin).draw()
         if d.triangles() <= most:
             break
@@ -324,7 +326,8 @@ def _part(h: _House, sh) -> None:
     def gaps_of(i):
         return lambda z0, z1: [(g[0], g[1]) for g in blocked[i] if g[2] < z1 and g[3] > z0]
     if p.body == "posts":
-        _posts(sh)
+        if h.level > BLOCK or h.thin < 3:
+            _posts(sh)
     else:
         for i in range(len(sh.edges)):
             _wall(h, sh, i, holes[i], up.get(i), crowns.get(i), gone[i], gaps_of(i))
@@ -337,7 +340,7 @@ def _part(h: _House, sh) -> None:
         for i, line in crowns.items():
             RO.raise_gable(sh, i, line, f"{p.id}/{i}")
         ED.eaves(sh, c)
-        if h.full:
+        if h.full and h.thin == 0 and sh.eaves < h.near:
             for i in c.tan:
                 if sh.role[i] not in ("party", "joint") and p.body == "walls" and p.roof.type != "spire":
                     ED.eaves_course(sh, c, i)
@@ -345,6 +348,17 @@ def _part(h: _House, sh) -> None:
     RO.chimneys(sh, c)
     ED.downpipes(sh, c, dict(enumerate(blocked)))
     _things(h, sh, c, holes)
+
+
+def _fewer(p, k: int):
+    """A round part with every k-th corner, for far away."""
+    n = len(p.outline)
+    if p.body != "round" or n < 4 * k or p.yards:
+        return p
+    import copy
+    q = copy.copy(p)
+    q.outline, q.walls = p.outline[::k], p.walls[::k]
+    return q
 
 
 def _flat_part(p):
@@ -601,26 +615,63 @@ def _flat_openings(h: _House, sh, i, holes, grid) -> None:
             _sheet(h, sh, i, row, 0.0, 1, y)
         return
     for o in holes:
+        use = "shop" if o.q.kind == "shop" else "office" if h.use == "work" else h.use
+        box = o.words.get("box")
+        if box and h.thin <= 2 and p.taper == 1.0:
+            sh.tag("box", o.slot)
+            low = 0.0 if o.q.storey == 0 else o.z0 - .3
+            high = next((r.z0 - .3 for r in holes if box.get("roof") == "goes on" and r.words.get("box") and r.q.storey == o.q.storey + 1
+                         and abs(r.x0 + r.x1 - o.x0 - o.x1) < .3), o.z1 + .2)
+            _far_bay(h, sh, i, o, box, low, high, use)
+            continue
         sh.tag("glass" if o.q.kind not in ("door", "gate", "blind") else "door", o.slot)
         q = [(o.x0, o.z0), (o.x1, o.z0), (o.x1, o.z1), (o.x0, o.z1)]
         w, t = o.x1 - o.x0, o.z1 - o.z0
-        use = "shop" if o.q.kind == "shop" else "office" if h.use == "work" else h.use
         look = ("door", "{door}") if o.q.kind in ("door", "gate") else ("dark", "") if o.q.kind in ("open", "louvre", "blind") else ("glass", use)
-        m.face([_out(sh, i, x, y, z) for x, z in q], look, [(x - o.x0, z - o.z0) for x, z in q], pane=[(x - o.x0, z - o.z0) for x, z in q], window=(w, t, h.number(o.slot)))
+        if h.thin < 2 and look[0] == "glass":                                      # its frame round it, its shutters beside it
+            m.face([_out(sh, i, x, y, z) for x, z in q], ("frame", "{frame}"))
+            f = min(.09, w * .12)
+            q = [(o.x0 + f, o.z0 + f), (o.x1 - f, o.z0 + f), (o.x1 - f, o.z1 - f), (o.x0 + f, o.z1 - f)]
+            if o.words.get("shutters", "none") not in ("none", "roller"):
+                sh.tag("shutter", o.slot)
+                for a, c, room in ((o.x0 - w / 2, o.x0, o.left), (o.x1, o.x1 + w / 2, o.right)):
+                    if room > w * .4:
+                        m.face([_out(sh, i, x, y * 1.5, z) for x, z in ((a, o.z0), (c, o.z0), (c, o.z1), (a, o.z1))], ("shutter", "louvres {shutter}"),
+                               pane=[(0, 0), (w / 2, 0), (w / 2, t), (0, t)], window=(w / 2, t, 0.0))
+                sh.tag("glass", o.slot)
+        m.face([_out(sh, i, x, y * 2 if h.thin < 2 else y, z) for x, z in q], look, [(x - o.x0, z - o.z0) for x, z in q], pane=[(x - o.x0, z - o.z0) for x, z in q],
+               window=(w, t, h.number(o.slot)))
         b = o.words.get("balcony")
         if b and h.thin <= 2 and b.get("form") not in ("loggia", "gallery") and p.taper == 1.0:
             sh.tag("balcony", o.slot)
             e, d = min(float(b.get("over", .4)), o.left), float(b.get("d", 1.2))
             a, c = o.x0 - e, o.x1 + min(float(b.get("over", .4)), o.right)
             _block(sh, i, a, c, -d, o.z0 - .15, o.z0 + (1.0 if b.get("rail") == "parapet" else 0.0), ("plinth", "concrete grey"))
-        box = o.words.get("box")
-        if box and h.thin <= 2 and p.taper == 1.0:
-            sh.tag("box", o.slot)
-            d = float(box.get("d", .7))
-            low = 0.0 if o.q.storey == 0 else o.z0 - .3
-            _block(sh, i, o.x0 - .02, o.x1 + .02, -d, low, o.z1 + .2, ("wall", "{wall}"))
-            m.face([sh.on(i, x, -d - .015, z) for x, z in q], ("glass", use), [(x - o.x0, z - o.z0) for x, z in q], pane=[(x - o.x0, z - o.z0) for x, z in q],
-                   window=(w, t, h.number(o.slot)))
+
+
+def _far_bay(h, sh, i, o, box, low, high, use) -> None:
+    """A bay window from far away: its own outline, a band of windows round it."""
+    m = sh.m
+    form = {"cant": "slant", "bow": "round"}.get(box.get("form"), box.get("form", "square"))
+    c = [(o.x0 - .02 + x, y) for x, y in PB.plan(form, o.x1 - o.x0 + .04, float(box.get("d", .7)), False, 3)]
+    out = PB._out(c, .015)
+    total = sum(math.dist(a, b) for a, b in zip(c, c[1:]))
+    run = 0.0
+    for (a, b), (e, g) in zip(zip(c, c[1:]), zip(out, out[1:])):
+        s = math.dist(a, b)
+        m.face([sh.on(i, *a, low), sh.on(i, *b, low), sh.on(i, *b, high), sh.on(i, *a, high)], ("wall", "{wall}"), [(run, low), (run + s, low), (run + s, high), (run, high)])
+        for look, f, k in ((("frame", "{frame}"), .02, 1.0), (("glass", use), .1, 1.6))[0 if h.thin < 2 else 1:]:
+            if s < .3:
+                continue
+            u = f / s
+            p, q = ([e[j] * (1 - t) + g[j] * t + (e[j] - a[j] + g[j] - b[j]) / 2 * (k - 1.0) for j in (0, 1)] for t in (u, 1 - u))
+            z0, z1 = o.z0 + f, o.z1 - f
+            m.face([sh.on(i, *p, z0), sh.on(i, *q, z0), sh.on(i, *q, z1), sh.on(i, *p, z1)], look, pane=[(run + f, f), (run + s - f, f), (run + s - f, z1 - o.z0), (run + f, z1 - o.z0)],
+                   window=(total, o.z1 - o.z0, h.number(o.slot)))
+        run += s
+    m.face([sh.on(i, x, y, high) for x, y in c[1:] + c[:1]], ("roof", "{flat}"))
+    if low > .1:
+        m.face([sh.on(i, x, y, low) for x, y in reversed(c[1:] + c[:1])], ("wall", "{wall}"))
 
 
 def _out(sh, i, x, y, z) -> tuple:
@@ -682,14 +733,14 @@ def _opening(h: _House, sh, i, o: Hole, all_: list, here, top) -> None:
         if q.storey == 0 and ground and o.z0 < .7:
             words["no_balcony"] = 1
     if h.thin >= 1:
-        for k in ("lintel", "ledge", "surround", "rail"):
+        for k in ("lintel", "ledge", "rail", "surround")[:3 if h.thin < 2 else 4]:
             words[k] = "none"
         words["leaves"] = 1
         words.pop("top", None)
         if words.get("over") not in ("canopy", "porch", "awning"):
             words["over"] = "none"
         if b:
-            words["balcony"] = {**b, "rail": "parapet" if b.get("rail") == "parapet" else "glass"}
+            words["balcony"] = {**b, "rail": b["rail"] if b.get("rail") in ("parapet", "glass") else "sheet"}
     if q.kind == "door" and (sh.role[i] == "back" or q.letter == "X"):
         words["back"] = 1
     looks = {"wall": here[1][0]} if here[1][0] not in ("wall", "base") else {}
@@ -698,7 +749,7 @@ def _opening(h: _House, sh, i, o: Hole, all_: list, here, top) -> None:
         _bay(h, sh, i, o, all_, words, left, right, up, level, looks, top)
         return
     things = [t.what for t in h.things.get(o.slot, ())]
-    if "awning" in things and words.get("over", "none") == "none" and h.thin < 2:
+    if "awning" in things and words.get("over", "none") == "none" and h.thin <= 2:
         words["over"], words["over_d"] = "awning", .9
     W, H = max(GRID, round(ww / GRID) * GRID), max(GRID, round(hh / GRID) * GRID)
     scale = (ww / W, 1.0, hh / H)
@@ -720,13 +771,13 @@ def _opening(h: _House, sh, i, o: Hole, all_: list, here, top) -> None:
         row = [r for r in all_ if r.q.storey == q.storey and (r.words.get("balcony") or {}).get("form") == "gallery"]
         if row and row[0] is o:
             a, c = max(.05, o.x0 - .7), min(sh.n[i] - .05, row[-1].x1 + .7)
-            h.one(sh, i, "gallery", round(c - a, 2), float(b.get("d", 1.3)), b.get("rail", "bars") if h.thin < 1 else "glass", 1.05, x=a, z=o.z0, slot=f"{p.id}/{i}/{q.storey}", level=level)
+            h.one(sh, i, "gallery", round(c - a, 2), float(b.get("d", 1.3)), b.get("rail", "bars") if h.thin < 1 or b.get("rail") in ("parapet", "glass") else "sheet", 1.05, x=a, z=o.z0, slot=f"{p.id}/{i}/{q.storey}", level=level)
     _window_things(h, sh, i, o, things, floor, level)
 
 
 def _shutters(h, sh, i, o, W, H, scale, head, level, things) -> None:
     word = o.words.get("shutters", "none")
-    if word == "none" or o.q.kind not in ("window", "balcony") or h.thin >= 2:
+    if word == "none" or o.q.kind not in ("window", "balcony") or h.thin > 2:
         return
     x = h.number(o.slot + "/shutter")
     if word == "roller":
@@ -788,7 +839,7 @@ def _bay(h, sh, i, o, all_, words, left, right, up, level, looks, top) -> None:
 # ----------------------------------------------------------------------------------------------------------------------
 
 def _window_things(h, sh, i, o, things, floor, level) -> None:
-    if not things or h.thin >= 2:
+    if not things or h.thin > 2:
         return
     slot, n = o.slot, h.number(o.slot + "/kind")
     which = int(n * 8)
@@ -799,13 +850,15 @@ def _window_things(h, sh, i, o, things, floor, level) -> None:
         e = float(b.get("over", .4))
         a, c = o.x0 - min(e, max(0.0, o.left - .04)), o.x1 + min(e, max(0.0, o.right - .04))
         lane = {"x": a, "w": round(c - a, 2), "d": float(b.get("d", 1.2))}
-        if b.get("form") == "loggia":
-            lane = {}
+        if b.get("form") == "loggia":                                          # inside the wall: everything stands that much further in
+            lane = {"x": o.x0 + .04, "w": round(o.x1 - o.x0 - .08, 2), "d": float(b.get("d", 1.2)) - .1, "y": float(b.get("d", 1.2)) - .02}
     for what in things:
         if what == "flower box" and o.words.get("rail", "none") == "none":
             h.one(sh, i, "life/flower box", w, which % 2, x=o.x0, z=o.z0 + .1, slot=slot, level=level)
-        elif what == "aircon" and o.q.storey > 0:
-            low = o.z0 - .85
+        elif what == "aircon":
+            low = o.z0 - .85 if o.q.storey > 0 else max(o.z0 - .85, .32)
+            if low > o.z0 - .58:
+                continue
             under = [r for r in sh.blocked[i] if r[0] < o.x0 + .95 and r[1] > o.x0 and r[2] < o.z0 - .3 and r[3] > low - .3]
             if not under:
                 h.one(sh, i, "life/aircon", which % 2, x=o.x0 + .05, z=low, slot=slot, level=level)
@@ -815,9 +868,9 @@ def _window_things(h, sh, i, o, things, floor, level) -> None:
             h.one(sh, i, "life/broken pane", w, t, which % 2, x=o.x0, z=o.z0, y=float(o.words.get("depth", .1)) - .003, slot=slot, level=level)
         elif what in ("washing", "plants", "chairs") and lane and (o.z0 > 1.5 or what != "washing"):
             if lane["w"] > .7 and not (o.q.storey == 0 and o.z0 < .7):
-                h.one(sh, i, f"life/{what}", lane["w"], lane["d"], which, x=lane["x"], z=o.z0, slot=slot, level=level)
+                h.one(sh, i, f"life/{what}", lane["w"], lane["d"], which, x=lane["x"], z=o.z0, y=lane.get("y", 0.0), slot=slot, level=level)
         elif what == "dish" and lane and o.q.storey > 0:
-            h.one(sh, i, "life/dish", which % 2, x=lane["x"] + .08, z=o.z0 + 1.0, y=-lane["d"] + .05, slot=slot, level=level)
+            h.one(sh, i, "life/dish", which % 2, x=lane["x"] + .08, z=o.z0 + 1.0, y=lane.get("y", 0.0) - lane["d"] + .05, slot=slot, level=level)
         elif what == "sign" and o.up > .62 and o.words.get("over", "none") in ("none", "fanlight", "awning"):
             z = o.z1 + (.24 if o.words.get("over") == "awning" else .12) + (float(o.words.get("surround_w", .12)) if o.words.get("surround", "none") != "none" else 0.0)
             if z + .45 < o.z1 + o.up:

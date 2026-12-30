@@ -39,9 +39,9 @@ def flower_box(op, w, which) -> None:
     m = op.shared
     op.tag("flowers")
     m.box(.04, w - .04, -.24, -.06, -.20, -.02, BOARD if which else CLAY)
-    n = int((130 if op.full else 14) * w)
-    _leaves(m, .06, w - .06, -.27, -.05, -.05, .14, n, 3 + which, .045 if op.full else .11)
-    _leaves(m, .06, w - .06, -.29, -.06, .02, .17, n // 3, 9 + which, .035 if op.full else .07, ("cloth", "red" if which else "white"))
+    n = int((130 if op.full else 6) * w)
+    _leaves(m, .06, w - .06, -.27, -.05, -.05, .14, n, 3 + which, .045 if op.full else .17)
+    _leaves(m, .06, w - .06, -.29, -.06, .02, .17, max(2, n // 3), 9 + which, .035 if op.full else .1, ("cloth", "red" if which else "white"))
     if op.full:
         for x in (.15, w - .15):
             m.box(x - .01, x + .01, -.26, 0, -.215, -.20, GREY, skip="b")
@@ -126,9 +126,9 @@ def plants(op, w, d, which) -> None:
         x = .2 + (w - .4) * k / max(1, n - 1)
         y, r = -d + .22, .10 + .03 * ((k + which) % 3)
         h = .2 + .04 * (k % 2)
-        m.lathe([(r * .7, 0), (r, h), (r, h + .02)], CLAY, (x, y), 10 if op.full else 5)
+        m.lathe([(r * .7, 0), (r, h), (r, h + .02)], CLAY, (x, y), 10 if op.full else 4)
         s = .22 + .1 * ((k * 3 + which) % 4)
-        _leaves(m, x - r * 1.3, x + r * 1.3, y - r * 1.3, y + r * 1.3, h, h + s, 70 if op.full else 9, k + which + 2, .06 if op.full else .13)
+        _leaves(m, x - r * 1.3, x + r * 1.3, y - r * 1.3, y + r * 1.3, h, h + s, 70 if op.full else 4, k + which + 2, .06 if op.full else .2)
 
 
 def chairs(op, w, d, which) -> None:
@@ -137,6 +137,17 @@ def chairs(op, w, d, which) -> None:
     op.tag("chairs")
     look = ("frame", ("timber green", "timber white", "steel black", "timber oak")[which % 4])
     y = -d * .55
+
+    if not op.full:                                                      # from across the street: a seat, a back, a table top
+        for x in (.15, w - .55) if w > 1.7 else (.15,) if w > 1.1 else ():
+            m.box(x, x + .4, y - .2, y + .2, .40, .45, look, skip="db")
+            m.box(x, x + .4, y + .17, y + .2, .45, .85, look, skip="d")
+            for a in (x + .02, x + .36):
+                m.box(a, a + .02, y - .2, y + .2, 0, .4, look, skip="udb")
+        if w > 1.7:
+            m.box(w / 2 - .24, w / 2 + .24, y - .24, y + .24, .68, .71, look)
+            m.box(w / 2 - .02, w / 2 + .02, y - .02, y + .02, 0, .68, look, skip="udb")
+        return
 
     def chair(x, s):
         r = .012

@@ -1155,7 +1155,7 @@ def _front_door(b: Building, laid: list, s: dict) -> None:
     if not any("D" in (q["put"] if isinstance(q["put"], (str, dict)) else "") and q.get("on") in ("main", "front") for q in s["rows"]):
         return
     ground = [x for x in laid if not x[0].on and x[0].body != "posts"]
-    if any(b.openings[c].kind in ("door", "gate", "shop") for p, f, _t in ground for i, w in enumerate(p.walls) if w.role == "front"
+    if any(b.openings[c].kind in ("door", "shop") for p, f, _t in ground for i, w in enumerate(p.walls) if w.role == "front"
            for c in f.rows[i][0] if c in b.openings):
         return
     o = b.openings["D"]

@@ -19,9 +19,10 @@ BL.place(ob, face_index)                 # as d.place, for a face of the object 
 ```
 
 - **The three levels have the same outline and the same places.** Most triangles: `MOST` (200 / 4,000 / 60,000). Too many? The
-  drawing leaves out by itself: at *full* the upper storeys get the *light* windows, at *light* frames, then recesses go, at
-  *block* the windows of a front become one sheet with the windows drawn on it (look field `grid`). A front of hundreds of
-  windows may take `WINDOW` triangles for each at *light*.
+  drawing leaves out by itself: at *full* the upper storeys get the *light* windows, at *light* lintels, sills and the bars of railings
+  go first (the bars become a look on a sheet, `panel bars`), then stone round the windows, then what people added; at *block* frames and
+  shutters, then the windows of a front become one sheet with the windows drawn on it (look field `grid`). A building of more than 53
+  openings may take `WINDOW` triangles for each at *light* – a block of flats is many houses.
 - **A place's name:** `main` a part · `main/0` its wall · `main/0/2/1` wall / storey / bay as `Placed.slot` · `main/0/-1/0` in the gable ·
   `main/dormer/0`, `main/chimney/0` · `main/solar`, `main/antenna` · `plot` the fence and the path. `WHATS` says what a face is.
 - **Same input, same drawing.** Whatever is by chance hangs on `B.place_number(number_of(b), place)`.
@@ -38,6 +39,7 @@ BL.place(ob, face_index)                 # as d.place, for a face of the object 
 | `…/shell.py` | a part's walls: corners, runs round a corner (`sweep`, `strip`), walls with holes |
 | `…/roofs.py`, `edges.py` | roofs, gables, dormers, chimneys · eaves, gutters, bands, corners, timber |
 | `…/windows.py doors.py around.py balconies.py boxes.py shutters.py` | the openings, one file a family |
+| `…/gb.py` | what only the British thirties have – the example of a style's own file (written from this note alone) |
 | `…/life.py fences.py` | what people add · what stands along the street |
 | `…/looks.py` | the styles' look words as 1018b's look and colour |
 | `blender/buildings.py` | meshes, attributes, shared pieces, the few materials 1018b has not |
@@ -57,9 +59,17 @@ The word goes into those tables first (`building_check` knows them), its piece h
 - `op.shape(inset)` = the hole's outline, arch and all. The hole itself, its sides and the wall round it are drawn already.
 - `op.draw("lintel", "stone")` calls another piece.
 
-**A door's leaf** `"leaf/<panel word>"`: `fn(op, x0, x1, z1, y)` – the six plain ones are in `doors.leaf_of`.
+**A door's leaf** `"leaf/<panel word>"`: `fn(op, x0, x1, z1, y)` – the six plain ones are in `doors.leaf_of`. The piece draws its own dark slit of 1 cm
+over the step (look `dark`); the letter flap comes at z 0.80 – 0.86 and the bell beside it only for the plain words.
+**A bay** (`box/…`) gets words of its own beside the style's: `from` / `to` = how far its masonry goes down and up from the opening, `ground_storey`,
+`hangs` (does not reach the ground), `goes on` as its roof = the next storey's bay stands on it. What it wears between the storeys: the word `apron`
+(`gb.py`: `hung_tiles`, `timbered`).
 **A piece of its own** (`single(name, *args)`): `def piece(op, *args)`, drawn into `op.shared`.
-**Chimney tops** `fn(sh, m, look, x0, x1, y0, y1, z, w, d)`, **eaves** `fn(sh, c, i, E, ze, left, right)`, **fences** `fn(m, house, x0, x1, y, …)`: see their files.
+**Chimney tops** `fn(sh, m, look, x0, x1, y0, y1, z, w, d)`, **eaves** `fn(sh, c, i, E, ze, left, right)`, see their files. A stack on a
+shared wall is **half of one**: the core draws it up to the line between the houses and cuts off what a top piece puts over it; the shared wall's line =
+an edge of `sh.edges` whose `sh.role` is `party`.
+**Fences** `fn(m, house, x0, x1, y, left, right)`: one run between two gaps. `left` / `right` True = there is a way in at that end (put a pier there);
+False = the plot ends, the neighbour's fence goes on. How wide the way in is, is not told.
 
 **Looks:** a face's look is `(field, word)`: field = one of 1018b's (`roof ridge wall beam frame sill shutter door glass gutter plinth`) or
 `cloth plant panel dark grid`; word = a style's look word (`"timber white"`), or a slot of the building in braces: `"{frame}"`, `"{wall}"`,
@@ -69,6 +79,10 @@ The word goes into those tables first (`building_check` knows them), its piece h
 level: a window about 25 triangles, no bevels; full level: a window under 1,200.
 
 ## 4. Traps
+
+- An arched head takes its rise off the leaf: a round door of 1.0 m needs 2.45 m of height, or its leaf ends at 1.6 m.
+- A style's words are drawn by chance one by one: "round, so no canopy over it" cannot be said; make two letters or leave one out.
+- The front door is letter `D`: `at: door` and `beside door` look for it.
 
 - A face of the wall itself in an opening's piece carries `top=0.0`: the drawing then lets the wall's pattern run on over it.
 - Corners: `sh.past`, `sh.goes_on` and `_round` decide whether a band turns the corner; one that ends there needs its end drawn.

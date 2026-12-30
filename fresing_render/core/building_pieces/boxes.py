@@ -61,7 +61,7 @@ def _lid(m, pts, z, look, up=True) -> None:
 
 def _ledge(m, pts, z0, z1, e, look) -> None:
     """A band round the bay that stands ``e`` proud."""
-    o = _out(pts, e)
+    o, pts = _out(pts, e), _out(pts, -.02)                               # in behind the frames, which stand a little back
     _skirt(m, o, z0, z1, look)
     for z, up in ((z1, True), (z0, False)):
         for (a, b, c, d) in zip(o, o[1:], pts[1:], pts):

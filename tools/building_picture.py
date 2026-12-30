@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 import bpy  # noqa: E402
 import mathutils  # noqa: E402
 
-WEATHER = {"day": dict(hour=11.0, clouds=0.25, north=50.0), "low": dict(hour=17.2, clouds=0.15, north=101.0), "dusk": dict(hour=18.15, clouds=0.2)}
+WEATHER = {"day": dict(hour=11.0, clouds=0.25, north=50.0), "low": dict(hour=17.2, clouds=0.15, north=101.0), "alley": dict(hour=12.0, clouds=0.25, north=-15.0), "dusk": dict(hour=18.15, clouds=0.2)}
 
 
 def scene(w=1600, h=900, samples=48):
@@ -94,14 +94,14 @@ def ground(sc, wide, pave, soft=True):
     else:
         slab("grass", -1500, 1500, -1500, 1500, -.03, plain("paving far", (.47, .44, .40), .9, .15, 1.2))
     h = wide / 2
-    slab("street", -400, 400, -h, h, .0, plain("asphalt", (.29, .29, .29), .9, .14, 2.0) if soft else plain("sets", (.40, .37, .33), .85, .2, 7.0))
+    slab("street", -400, 400, -h, h, .02, plain("asphalt", (.29, .29, .29), .9, .14, 2.0) if soft else plain("sets", (.40, .37, .33), .85, .2, 7.0))
     m, k = plain("slabs", (.52, .50, .47), .9, .12, 2.0), plain("kerb", (.62, .61, .58), .85, .06, 3.0)
     for s in (-1, 1):
         a, b = sorted((s * h, s * (h + pave)))
-        slab("pavement", -400, 400, a, b, .10 if soft else .02, m)
+        slab("pavement", -400, 400, a, b, .10 if soft else .04, m)
         a, b = sorted((s * h, s * (h + .14)))
         for x0 in (-400,):
-            me = slab("kerb", x0, 400, a, b, .115 if soft else .024, k)
+            me = slab("kerb", x0, 400, a, b, .115 if soft else .045, k)
             if soft:
                 f = slab("kerb face", x0, 400, 0, .12, 0, k)
                 f.rotation_euler = (math.pi / 2 if s > 0 else -math.pi / 2, 0, 0)
@@ -109,7 +109,7 @@ def ground(sc, wide, pave, soft=True):
         del me
     for i in range(-3, 4):
         li = bpy.data.lights.new("lantern", "POINT")
-        li.energy, li.color, li.shadow_soft_size = 75.0, (1.0, .74, .46), .15
+        li.energy, li.color, li.shadow_soft_size = 160.0, (1.0, .74, .46), .15
         ob = bpy.data.objects.new(f"lantern {i}", li)
         ob.location = (i * 24.0 + 5, -(h + .5), 5.2)
         sc.collection.objects.link(ob)
@@ -155,7 +155,17 @@ def do_street(sc, style, eye, near=16.0, far=90.0):
     bs, wide, pave, soft = homes(style)
     ground(sc, wide, pave, soft)
     BL.street(bs, lambda b: level_of(b, eye, near, far))
+    from fresing_render.core import building_gen as G                  # a house across the end closes the view
+    e = G.make(next(iter(kinds_of(style))), 41, style=style)
+    from fresing_render.core import building as B
+    ys = [q[0] for o in B.outline(e) for q in o]
+    e.at, e.turn = [76.0, (min(ys) + max(ys)) / 2], -90.0
+    BL.add(e, "light", "Building end")
     return bs
+
+
+def kinds_of(style):
+    return STREETS[style][0]
 
 
 def one(kind, number, style, level="full", at=(0, 0), turn=0.0, **fixed):
@@ -170,8 +180,8 @@ def one(kind, number, style, level="full", at=(0, 0), turn=0.0, **fixed):
 PICTURES = {}
 for _s, _eye, _look in (("nl_thirties", (-14.0, -3.6, 1.65), (6.0, 5.5, 3.2)), ("it_old_town", (-13.0, -2.4, 1.65), (3.0, 4.0, 4.4)), ("gb_thirties", (-15.0, -3.6, 1.65), (5.0, 8.0, 3.0))):
     for _k in ("day", "dusk"):
-        PICTURES[f"{_s}_{_k}"] = (_s, _k, (_eye, _look, 24.0), {})
-    PICTURES[f"{_s}_grey"] = (_s, "low", (_eye, _look, 24.0), {"grey": 1})
+        PICTURES[f"{_s}_{_k}"] = (_s, "alley" if _s == "it_old_town" and _k == "day" else _k, (_eye, _look, 24.0), {})
+    PICTURES[f"{_s}_grey"] = (_s, "alley" if _s == "it_old_town" else "day", (_eye, _look, 24.0), {"grey": 1})
     PICTURES[f"{_s}_above"] = (_s, "day", ((-26.0, -24.0, 22.0), (2.0, 4.0, 2.0), 32.0), {"near": 30.0})
 
 
@@ -188,13 +198,80 @@ def near_house(style, kind, number, **fixed):
 for _s, _k, _n in (("nl_thirties", "row", 3), ("it_old_town", "row", 3), ("gb_thirties", "semi", 3)):
     PICTURES[f"{_s}_3m"] = (near_house(_s, _k, _n), "day", ((-1.2, -3.0, 1.65), (.6, 0, 1.7), 24.0), {})
     PICTURES[f"{_s}_house"] = (near_house(_s, _k, _n), "day", ((-6.0, -12.0, 1.65), (0, 0, 4.0), 28.0), {})
-    PICTURES[f"{_s}_house_grey"] = (near_house(_s, _k, _n), "low", ((-6.0, -12.0, 1.65), (0, 0, 4.0), 28.0), {"grey": 1})
+    PICTURES[f"{_s}_house_grey"] = (near_house(_s, _k, _n), "day", ((-6.0, -12.0, 1.65), (0, 0, 4.0), 28.0), {"grey": 1})
     PICTURES[f"{_s}_back"] = (near_house(_s, _k, _n), "day", ((7.0, 24.0, 7.0), (0, 8, 3.0), 28.0), {})
+
+
+def three(style, kind, number, levels=("block", "light", "full")):
+    """The same house at its levels side by side."""
+    def make(sc):
+        ground(sc, 6.0, 2.0, STREETS[style][6])
+        for ob in [o for o in sc.objects if o.type in ("MESH", "LIGHT")]:
+            ob.location.y -= 9.0
+        from fresing_render.core import building as B
+        from fresing_render.core import building_gen as G
+        q = [p for o in B.outline(G.make(kind, number, style=style)) for p in o]
+        w = max(p[0] for p in q) - min(p[0] for p in q) + 4.0
+        for k, lv in enumerate(levels):
+            one(kind, number, style, lv, at=((k - (len(levels) - 1) / 2) * w - 3, 0))
+    return make
+
+
+for _s, _k, _n in (("nl_thirties", "row", 3), ("it_old_town", "row", 3), ("gb_thirties", "semi", 3)):
+    PICTURES[f"{_s}_levels"] = (three(_s, _k, _n), "day", ((-3.0, -24.0, 2.2), (0, 0, 4.6), 30.0), {})
+    for _d, _lv in ((25, "light"), (120, "block")):
+        for _l in (_lv, "full"):
+            PICTURES[f"{_s}_{_d}m_{_l}"] = (three(_s, _k, _n, (_l,)), "day", ((-_d * .45, -_d * .89, 1.7 if _d < 50 else 9.0), (0, 0, 4.5), 1.15 * _d + 6), {"size": .5})
+
+
+def measure(a):
+    """200 buildings of a street plan at the light level, 1,000 at block: time, triangles, memory, a picture's time."""
+    from fresing_render.blender import buildings as BL
+    from fresing_render.core import building_draw as D
+    from fresing_render.core import building_gen as G
+    from fresing_render.core import building_kinds as K
+
+    def memory():
+        for line in open("/proc/self/status"):
+            if line.startswith("VmRSS"):
+                return int(line.split()[1]) / 1024
+    for many, level, joined in ((200, "light", False), (1000, "block", True)):
+        sc = scene(int(1600 * a.scale), int(900 * a.scale), a.samples)
+        slab("grass", -1500, 1500, -1500, 1500, .02, plain("grass", (.27, .33, .15), .95, .4, .9))
+        styles, kinds = ("nl_thirties", "it_old_town", "gb_thirties"), [k for k in K.KINDS if k not in ("tower", "carpark")]
+        across = 14 if many == 200 else 32
+        homes_ = ["row", "detached", "semi", "shop", "flats", "row", "detached", "farm"]
+        t = time.perf_counter()
+        bs = []
+        for n in range(many):
+            b = G.make(homes_[n % 8] if n % 5 else kinds[n // 5 % len(kinds)], n, style=styles[n % 3])
+            b.at, b.turn = [(n % across - across / 2) * 34.0, (n // across) * 34.0], 0.0
+            bs.append(b)
+        t1 = time.perf_counter()
+        ds = [D.draw(b, level) for b in bs]
+        t2 = time.perf_counter()
+        m0 = memory()
+        obs = BL.street(bs, level, joined=joined)
+        t3 = time.perf_counter()
+        bpy.context.view_layer.update()
+        tri = sum(d.triangles() for d in ds)
+        print(f"{many} at {level}: made up {t1 - t:.1f} s, drawn {t2 - t1:.1f} s, objects (with every material new) {t3 - t2:.1f} s, {len(obs)} objects, "
+              f"{len(BL.library().objects) if not joined else 0} shared pieces, {tri:,} triangles ({tri // many} each), memory +{memory() - m0:.0f} MB", flush=True)
+        print(f"   {len(bpy.data.materials)} materials", flush=True)
+        bpy.data.batch_remove([o for o in sc.objects if o.name.startswith("Building")])
+        t4 = time.perf_counter()
+        obs = BL.street(bs, level, joined=joined)
+        print(f"   the same again, materials and pieces there: {time.perf_counter() - t4:.1f} s", flush=True)
+        sky(sc, "day")
+        d = across * 34.0
+        camera(sc, (-d * .55, -d * .5, d * .28), (0, d * .2, 0), 30.0)
+        print(f"   picture {sc.render.resolution_x} x {sc.render.resolution_y}, {a.samples} samples: {render(sc, os.path.join(a.out, f'measure_{level}.png')):.1f} s, memory {memory():.0f} MB", flush=True)
 
 
 def do(a, name):
     style, kind, cam, more = PICTURES[name]
-    sc = scene(int(1600 * a.scale), int(900 * a.scale), a.samples)
+    k = a.scale * PICTURES[name][3].get("size", 1.0)
+    sc = scene(int(1600 * k), int(900 * k), a.samples)
     t0 = time.perf_counter()
     if callable(style):
         style(sc)
@@ -204,6 +281,7 @@ def do(a, name):
         grey(sc)
     sky(sc, kind)
     camera(sc, *cam)
+    sc.fresing.exposure = {"alley": 1.5, "dusk": 1.6}.get(kind, 0.6)
     t1 = time.perf_counter()
     print(name, f"made {t1 - t0:.1f} s, picture {render(sc, os.path.join(a.out, name + '.png')):.1f} s", flush=True)
 
@@ -216,5 +294,8 @@ if __name__ == "__main__":
     ap.add_argument("--samples", type=int, default=64)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
+    if a.names == ["measure"]:
+        measure(a)
+        sys.exit()
     for n in (list(PICTURES) if a.names == ["all"] else a.names):
         do(a, n)

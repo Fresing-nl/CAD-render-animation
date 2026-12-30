@@ -461,7 +461,7 @@ def _cap(sh, p, q, left, right, up, word) -> None:
     n = 1 if not sh.full or word == "cap" else max(1, round(s / .36))
     side = _dot3(normal([p, q, tuple(q[i] + prof[-1][i] for i in range(3))]), up)
     for k in range(n):
-        t0, t1 = s * k / n - (.02 if k else 0.0), s * (k + 1) / n
+        t0, t1 = s * k / n - (.02 if k else -.004), s * (k + 1) / n - (.004 if k == n - 1 else 0.0)       # not in one plane with the verge
         g0, g1 = (1.10, 1.0) if n > 1 else (1.0, 1.0)
         A = [tuple(p[i] + d[i] * t0 + c[i] * g0 for i in range(3)) for c in prof]
         C = [tuple(p[i] + d[i] * t1 + c[i] * g1 for i in range(3)) for c in prof]
@@ -729,12 +729,20 @@ def _dormer(sh, c, k, d, i, tan) -> None:
 # ----------------------------------------------------------------------------------------------------------------------
 
 def chimneys(sh: Shell, c: Cover) -> None:
+    line = [e[0][0] for i, e in enumerate(sh.edges) if sh.role[i] == "party" and abs(e[0][0] - e[1][0]) < 1e-6]
     for k, (x, y, w, d, above) in enumerate(sh.p.roof.chimneys):
         low = [c.z(x + a * w / 2 * .98, y + b * d / 2 * .98) for a in (-1, 1) for b in (-1, 1)]
         low = [z for z in low if z is not None]
         z0 = (min(low) if low else sh.eaves) - .15
         z1 = c.top + (c.lift if sh.p.roof.type != "flat" else 0.0) + above
-        _chimney(sh, c, k, x - w / 2, x + w / 2, y - d / 2, y + d / 2, z0, z1)
+        x0, x1 = x - w / 2, x + w / 2
+        a = next((v for v in line if -.001 < x0 - v < .1), None)              # half of a stack on a shared wall reaches the line …
+        e = next((v for v in line if -.001 < v - x1 < .1), None)
+        first = len(sh.m.V)
+        _chimney(sh, c, k, x0 if a is None else a, x1 if e is None else e, y - d / 2, y + d / 2, z0, z1)
+        if a is not None or e is not None:                                     # … and nothing of it goes over it
+            lo, hi = -1e9 if a is None else a, 1e9 if e is None else e
+            sh.m.V[first:] = [(min(max(v[0], lo), hi), v[1], v[2]) for v in sh.m.V[first:]]
 
 
 def _chimney(sh, c, k, x0, x1, y0, y1, z0, z1) -> None:
