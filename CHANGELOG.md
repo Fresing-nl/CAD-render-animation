@@ -5,6 +5,769 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.737 – 30 Dec 2026 – Drive a ship (0843b) · Railway tracks on the Outdoor tab (0904c) · The ground cut open beside a deep slot (0925) · Model update keeps your work (1000g) · A scale model that goes together, moves and stays together (1010)
+
+### Drive a ship (task 0843b)
+
+- **4 Motion > Drive along a path**: a ship can be driven. Draw a line over the water, or press **Drive it yourself…** and sail her with
+  the arrow keys. Pick what she drives as: tug, crew transfer vessel, supply vessel, cable-layer and more, at the length of your ship.
+- She moves like a ship: she gathers way slowly, slides through a bend, and wind and current carry her.
+- One **Drive** step in the animation is enough: her propellers turn and steer, the white water and her wake follow, and everything on
+  board comes along on the waves.
+
+### Railway tracks on the Outdoor tab (task 0904c)
+
+- **Fresing > Surroundings maker…, Outdoor, step 10 Railway tracks**: draw a track with clicks, on the ground, a quay, a deck or a hall's floor.
+  Pick what it is for (main line, yard, port, tram, crane rail …); every kind has a picture and one plain sentence.
+- End a track on another one: the turnout that fits is put in. Draw across one: a crossing.
+- **Yard…** lays many tracks with two clicks.
+- No button first: drag a point, press on the line for a new one, X deletes it. The radius of a bend stands beside it and can be typed.
+- What does not fit is said in words at the place. The ground, plants, buildings and roads give way; a tram lies in the street's paving.
+
+### The ground cut open beside a deep slot (task 0925)
+
+- **4 Motion > Look into the ground** now goes along with the machine that drives, also when the part that digs hangs on a boom. Before,
+  the opening could swing about with the boom.
+- A boom that slides out is read at its real length: a slot 10 m deep is cut open 10 m deep, not 6.
+- The hole in the flat seabed stays open in every picture, while the film plays and in rendered pictures.
+- The depth line shows its number in rendered pictures, also in a project that never had a text in it.
+- The words and numbers in the cut ground no longer lie over one another while it slides open: the depth line moves aside, or comes when
+  there is room.
+- In a bend the scale, its words and the depth line follow the ground's face. Before, "5", "6 m" or "Gravel" could be gone behind it.
+- No splash hangs in the opening where the water was cut away.
+- In a bend the opening keeps straight, whole sides. Before, a hole in a side let you look through under the ground, and a piece of the
+  water's face could be missing in rendered pictures.
+- **Cut the ground open** and **Build** are ready much sooner on a long film with a digging chain.
+- Dust too thin to see is no longer worked out.
+- The number of the depth line never lies over the scale's names, also when both are set to the same place.
+- Clicking the part the depth line goes down to works again; it could stop with an error.
+- A digging part that goes down slowly takes the cut and the depth line down with it. Before, they stood at the final depth from the first picture.
+
+### Model update keeps your work (task 1000g)
+
+- **Update to new revision…** now looks first. When a joint, a hidden part, an animation step, a label or a group you picked
+  by hand would be lost, the window **What the update would lose** names it before anything changes. Pick which new part an
+  old one is now and its work goes along; **Cancel** leaves the project as it is. Nothing lost: no window.
+- An assembly that **moved and whose parts have new names** keeps its joints, hidden parts, looks and steps: the app
+  compares the shapes at their places inside the assembly. Before, all of it was gone without a word.
+- Two new parts that fit equally well: the app asks, it does not guess.
+- A **joint's axis goes along** when a new export wrote a move into the parts and left the assembly where it was, or when
+  the part the joint sat on is gone. Before, it stayed behind and the part turned about the wrong point.
+- The window also names painted faces and logos whose face is another one in the new file. The report after an update names
+  hidden parts that show again, groups, labels, poses, saved scenes and steps that went with a part.
+- Updates of big models are quicker, with the same result: 10,000 parts with 3,000 new shapes in 8 seconds instead of 20,
+  25,000 parts with 7,500 new shapes in 23 seconds instead of 2 to 3 minutes (measured on the test machine). With only a
+  few new shapes the gain is smaller.
+
+### A scale model that goes together, moves and stays together (task 1010)
+
+- **File > Model for 3D printing…** tries the joints before you press **Make**: can the two sides be put together by hand, does the screwdriver reach the screw, does the joint run its whole way. A joint that cannot move is named with the reason, a scale at which it did move when tried, and what to buy instead.
+- **Screws and nuts have their room.** Head, nut and screwdriver are checked against the finished pieces over the joint's whole way; where they do not fit, the app takes another length, sinks the head or turns the screw round.
+- **A slide goes in and stays in**: its way in is open for the whole tongue, and the screw's head has enough to lie on. The sheet says how much.
+- **A wheel between two plates** turns all the way round on an axle.
+- **What a joint carries** is tried too: an arm on a turning table that would run into a wall is named with the angle. So are a joint that nothing stops at one end and one with only one limit.
+- **A chain that would hold a joint** is named before Make: tick **Leave these chains out** and the joint moves.
+- **The gap test** now has the holes of your real screws and a short slide beside the discs. The guide says what to buy, what to print first and what never to file.
+- **Printed in place** stays one piece, on the bed and on the sheet.
+- **On the bed**: room for skirt and supports round every piece, a piece that hardly touches the bed is turned or named, and **Two colours at a time** gives light, dark and solid pieces beds of their own.
+
+## 0.2.736 – 30 Dec 2026 – A company's own chains and wire ropes (0657e) · Tanks, cleaning and waste trucks (0894e)
+
+### A company's own chains and wire ropes (task 0657e)
+
+- **Sling colours and sizes** (Fresing Settings > General) now also holds your **chains** and **wire ropes**: the size, a chain's grade, the WLL of one leg, what the tag says for 2 and for 3–4 legs, the tag's colour, the lengths and a Default. **Fill with usual sizes** gives you a list to start from: EN 818-4 for grade 8 chain, planning sizes for wire rope – check each WLL against your maker's certificates.
+- **Lifting gear window**: a chain or wire rope leg has the same **Size** and **Length** lists as a sling. The leg is drawn in the size you pick, and the tag on the ring in the hook gets your colour.
+- A set is never rated above what your table says is on its tag. Sets that use no company table are rated as before.
+- **Fixed:** with alike legs drawn as one ("× 4"), a new Size or Length from the list changed only the first leg. Now it changes all of them, as the window says.
+- An older app refuses a table that holds chains or wire ropes: let everyone who shares the folder update first.
+
+### Tanks, cleaning and waste trucks (task 0894e)
+
+- **Trucks: fuel, milk, water, silo, vacuum and sewer truck, road sweeper, gritter with plough** are made again after real ones: welds, valves, hoses, cabinets with what is in them, brushes, dirt where it runs. More to choose on each (sides, paint, doors and lids open, at work, new to dirty) and at least six ready paints.
+- **Five new bodies:** suction excavator, glass and bottle banks (the truck's own crane empties a bell or an underground container), food waste (7.5 t), animal feed with auger or blower, gas in bulk (propane or cold liquid gas).
+- **Four more waste trucks:** side loader whose arm takes a bin from the kerb (left or right), front loader that swings a steel container over the cab, a rear loader with a crane for underground containers, and the turning drum.
+- A container under the crane that would not reach its hopper is refused in one sentence that says which height or reach it needs.
+- **Random draws all sixteen now**, each for its own work and place: milk, feed and heating gas on farm roads, sweepers, sewer and refuse trucks in town, water and suction excavators on building sites. Trucks drawn before by their number stay the same.
+- **Mended:** the refuse truck with crane keeps its body far away in the picture; the suction excavator's feet and the levers of the rear loaders stay within the truck's width on the road.
+
+## 0.2.735 – 30 Dec 2026 – Hopper dredger, drawn to be seen from close by (groundwork) (0890e2) · A crew vessel and a steel work boat as they really look (groundwork) (0892b) · A take-apart never goes through steel (1000a) · Bolt sizes, SAMPLE charts, set-down checks, dust and memory (1000i) · Faster exports of large models (1006j)
+
+### Hopper dredger, drawn to be seen from close by (groundwork) (task 0890e2)
+
+- Groundwork for the ships that are coming: the ship that sucks sand from the seabed, in any length from 70 to 225 m. Not in the menus yet; the pages follow.
+- One or two **suction pipes**, each on deck, over the side or digging at the depth you choose; the frames, the slide and the ropes follow.
+- Her **hold** is empty or full to any level, with sand or with water and sand. She lies as deep in the water as her load makes her, and how she rolls follows from how high the sand lies.
+- A crane over the hold, a coupling or a nozzle at the bow for pumping ashore, a manned bridge, a lifeboat that can slide free.
+- All ships: rudders and what holds them are always in the underwater paint.
+
+### A crew vessel and a steel work boat as they really look (groundwork) (task 0892b)
+
+- Groundwork for the boats that are coming: the first boat in the new look, a crew transfer vessel of 20 to 28 m, measured from a maker's drawing. Bow fender, mast, seats, rafts, cranes, load, paint and people can be chosen. Not in the menus yet; the pages follow.
+- The second one: a steel work boat of 16 to 20 m, also measured from a maker's drawing – wheelhouse forward, bulwark all round, towing hook, winches and a folding crane on the deck aft, two propellers in rings. Crane, winches, old tyres, people, paint and wear can be chosen.
+
+### A take-apart never goes through steel (task 1000a)
+
+- **Exploded view in a video**: joints, cylinders and mechanisms stand still while an Explode to view step plays. Before,
+  a cylinder's pins kept following the mechanism, and the piston slid sideways through its tube.
+- **Realistic take-apart**: the pieces no longer go through pieces that are already parked in the air. One in the way is
+  parked further out, or the next one waits its turn or takes another way.
+- **Build** names two pieces that go through each other on the way, with the frame. The Exploded views window names them
+  with the place on the slider, the Assembly instructions form with the step.
+- **Starts with** in the Exploded views window: which piece the assembly starts with. The app fills in what the machine
+  stands on, and you can pick another. It is step 1 of the assembly instructions.
+- A piece without a clear way out stays where it is and its row says what blocks it. A machine in a cabinet starts with the
+  cabinet.
+- **Undo and redo** with an exploded view shown, then **Shown** at 0 %: every part is home again, the cylinder too.
+
+### Bolt sizes, SAMPLE charts, set-down checks, dust and memory (task 1000i)
+
+- **Bolts for a hole pattern** checks the narrowest width of each hole. Making a plate thicker leaves the bolt size alone.
+- **Lifting plan** keeps the SAMPLE warning when you enter the same chart again. It also warns when digging a slot below the crane’s ground level leaves the load hanging at set-down.
+- **Dust** follows the camera when you move it without changing frames.
+- **PC check > Stress** shows how much memory the app uses before and after switching from the big project to an empty one.
+
+### Faster exports of large models (task 1006j)
+
+- Saving a large model as one STL takes less time. A 3D page can also use the size it already measured to aim the saved views.
+
+## 0.2.734 – 30 Dec 2026 – No file of yours is ever lost (0990a) · Measuring a vehicle with its load (1000d) · Lorries on motorways and trains seen from a distance (1006b) · A scale model without flat triangles (1006d) · New library folders show up straight away (1008)
+
+### No file of yours is ever lost (task 0990a)
+
+- **A link is never taken for a copy.** An update of the assets pack, a repair and **Uninstall** compare every file by its content
+  before the old one goes, and never delete through a link. A folder in **Fresing Assets** that is a link back to your own
+  folder could cost you the only copy of a project.
+- **Uninstall** takes a file only when it is the app's own by its name or its checksum. A print file, a picture or a project with a
+  name that looks like the app's stays, and so does a file of the app that you saved over, also when it is as big as before.
+- **Uninstall** also leaves other add-ons in the app's Blender, shortcuts that start another install, and files of yours in the
+  Toolbox folder. The app's settings go, with the set-ups and presets saved in it; the window says so first.
+- **Install** writes over none of your files through a link, and keeps a licence text you wrote in as **(own)**.
+- **Repair** keeps your own start picture as **splash (own).png** in the same folder, also when the app's own files were damaged.
+- **3D print:** a finished set stays when the new one is damaged, a file of yours that arrives during a save is kept, and a folder
+  that cannot be cleared is named with its place. When a file of yours gets another name, the message says which.
+
+### Measuring a vehicle with its load (task 1000d)
+
+- **Measure > Size** includes the shapes shown at the current detail level, including the crate on a trailer. The line says when a load is included and whether the vehicle is turned.
+- **Show the room it needs** no longer marks fittings fixed to the truck or trailer as obstacles.
+
+### Lorries on motorways and trains seen from a distance (task 1006b)
+
+- **Along a road** puts lorries and trailers beside the hard shoulder in both directions on a motorway.
+- Coaches keep their bogies even at **Far**. Train wheels and roof fittings stay in view as the camera moves away.
+- A cab that needs a locomotive with one long box is refused on other shapes. Saved trains still open and the list tells you which vehicle has the wrong cab.
+
+### A scale model without flat triangles (task 1006d)
+
+- **File > Model for 3D printing…** repairs rows of flat triangles without leaving a hole. **Make** checks the triangles in the finished STL and 3MF files and names any piece you should leave out.
+- Pieces keep their distance on the bed even when its centre is free. A full bed may now take two plates.
+
+### New library folders show up straight away (task 1008)
+
+- **Mine** no longer leaves out a folder it just created when the PC or drive is busy.
+
+## 0.2.733 – 30 Dec 2026 – Heavy transporters count the whole load (task 0999b)
+
+- **4 Motion > Heavy transporters**: the **Weight** you see is the weight that counts. A weight typed for a second transporter before it went along with the first was still used, out of sight, and could hide an overload. Now it does not count, and the panel and a Build say so.
+- Three or more transporters in a row, each going along with the next, show the same load and the same weight in the panel as in a Build.
+- A load made larger by a modifier (Array, Mirror, Solidify …) or a shape key is weighed as it stands there: six boxes made by an Array weigh six times one.
+- **Shuffle** keeps a vehicle whose shape you animate with shape keys.
+- **Remove**: a thing held by a vehicle that also has a parent of its own really stays where it was, at every frame, and still follows that parent.
+
+## 0.2.732 – 30 Dec 2026 – Check the clip and the brochure picture before sending them (task 1000c)
+
+- **Short clip for e-mail** shows the title and contact line before Start and flags a title taken from the project file name. Asking again while the clip waits or renders leaves your edits alone.
+- **Brochure picture** frames your selection or the machines in the workshop. It makes room for people at the edges and warns you if a wall or roof still blocks the camera.
+
+## 0.2.731 – 30 Dec 2026 – The parts list counts pattern copies (task 1000b)
+
+- **Make > Parts list (CSV)…** counts light copies and their mass. Working copies share a row with the original part from the same file. Before and after saving you can see how many parts went in and how many were hidden or outside your selection.
+- **2 Structure** includes light copies in the total at the top.
+
+## 0.2.730 – 30 Dec 2026 – The propellers' water (0838c) · True paint colours, and a better light to start with (0855a) · Driving into the sea: a plainer example (0949b) · Work that can no longer be lost (0983)
+
+### The propellers' water (task 0838c)
+
+- **5 Scene & Render > Vessel at work > Ahead**: every propeller leaves its own stream of white water behind the stern, whiter and longer the harder it pushes. Further back they run together into the wake.
+- **Sideways and Turning**: each thruster's water goes where the thruster points. It slows down, spreads, breaks up into patches and turns milky and fades, no longer one straight band. A current bends it over and carries it away.
+- In a video nothing jumps: a thruster that stops leaves its white water to fade, one that swings round starts a new stream beside the old one. It is right at any frame, without a Build too.
+- The milky water behind a vessel is paler, a grey-green like the North Sea's, no longer a bright turquoise.
+- The foam along a hull is ragged white with holes in it and lies closer to the hull, where it was a smooth grey haze. The two straight white lines beside the wake are loose patches now, on the web 3D page too.
+- The belt of foam round a hull is as wide on a vessel that lies at an angle as on one that lies straight. A boat turned by 45 degrees had a belt up to half as wide again.
+
+### True paint colours, and a better light to start with (task 0855a)
+
+- **Paint comes out in its own colour.** A new project shows the yellow of your CAD file as that yellow; strong colours used to come out pale. It holds for Render image, the Live preview, the render queue, videos, Quick look in Material preview and the 3D page.
+- **Your older projects look exactly as they did.** To change one: **5 Scene & Render > Light > Use the new colours**. Untick it and the old colours are back.
+- A new project starts with the **Product studio**: its main light comes from the camera's side.
+- In a new project, sky, sea, deck and quay in the sun start with **Exposure** at −1, so the sun does not wash the paint out. An Exposure you set yourself stays.
+- The small pictures of the ready-made materials are made again in the new colours.
+
+### Driving into the sea: a plainer example (task 0949b)
+
+- The example of **Into the sea** (test tour, PC check, user guide) is now a plain box on two long tracks with an air pipe that stays above the water and a simple share behind it. The functions are the same.
+
+### Work that can no longer be lost (task 0983)
+
+- **Restore a backup** opens the chosen backup as a check first: one that does not open is refused and your project stays as it was. It is also refused wherever Save is off (read-only, a colleague has the project open, a project from a newer app).
+- **Recover Last Session** and the question after a crash never write work into a project it does not certainly belong to: it opens as a new file and Save asks where. Work that is open and not saved is kept as a backup first, and the message names it.
+- **A colleague saved your project while you had it open?** Your next Save first keeps their version as a backup, marked "before Save". What a Save or a Restore puts aside stays for the kept days and no longer goes after five newer backups.
+- **A full disk**: a save or a backup that could not be written whole is now noticed. The app says NOT SAVED, the project file stays as you saved it last, and "Save changes before closing?" no longer goes on as if it had worked. Your work is kept as a backup in Documents meanwhile.
+- **Work never saved**: another new project's backups no longer push it out, and saving in one window no longer hides the other window's work.
+- **A backup you open straight from its folder** asks where to keep it at its first Save, so it is never cleaned up with your work in it.
+- **A colleague's project** stays safe when Blender left an unfinished save beside it: that file is moved aside and named in the message.
+- **Backups** made in quick succession each get their own name, and the one just made is never the one cleaned up.
+- **Update to new revision…**: a part that could not be read from the new file is named, and the old one stays. The report also says what each copy of the model lost.
+- **Add model from project…** shows what was left out for every scene you bring, not only the last one.
+
+## 0.2.729 – 30 Dec 2026 – Motorways, bridges and interchanges (0629e) · Truck boxes with real hinges, locks and rubbers (0893d) · Passenger trains in full detail, behind the scenes (0905d1) · Picking up a film after an edit (0971) · When a joint cannot make the move (0985)
+
+### Motorways, bridges and interchanges (task 0629e)
+
+- **Surroundings maker, Outdoor, 6 Roads**: **Add road › Motorway** draws a motorway with two lanes each way, hard shoulders and
+  guard rails.
+- A road drawn over a motorway goes on a **bridge** with railings, and the banks rise to it. A crossing of two ordinary roads can be
+  made a bridge too, and back.
+- **Interchange** puts a whole motorway interchange down with two clicks: a **diamond**, a **trumpet** or a **cloverleaf**, with its
+  bridge, slip roads, lines and guard rails. The ground is made larger for it when needed.
+- Drag its middle to move it, pick another shape or speed, and draw your own roads on from its ends. **Country** changes it
+  too: driving on the left in the United Kingdom.
+
+### Truck boxes with real hinges, locks and rubbers (task 0893d)
+
+- **Closed truck bodies** (box, refrigerated, furniture) look right from close by: hinges with pins, lock bars with bearings, cams, keepers and handles, door rubbers, screws and rivets, joints between the wall sheets, cast corners, a gutter along the roof.
+- **Things in a wall** have their own fittings, open and shut: doors, sliding doors on rollers, roller shutters with guides, drum and strap, hatches and flaps with gas springs, windows, vents, lamps, ladders, awnings and steps.
+- **Inside**: a refrigerated body with a flat white roof and a ribbed aluminium floor; elsewhere plywood floor and walls with grain, lashing rails with holes, kick plates, floor rings, lamps, and a cooling unit with fans. Outside: a cooling unit with grille and pipes, a tail lift with arms, cylinders and a real platform.
+- **As wide as it says:** a closed body is 2.55 m wide (refrigerated 2.60 m) over its hinges, locks and holders. The holders of the rear doors and the grab handle beside a door fold flat for the road and come out when the door opens.
+- Trucks you saved keep every choice; only the look changes.
+
+### Passenger trains in full detail, behind the scenes (task 0905d1)
+
+- Behind the scenes: regional, intercity, double-deck and high speed trains, coaches and a sleeping car in full detail, with seats, people and light inside. You can choose them once trains are finished.
+- Behind the scenes: whether a train fits a track now counts how far a long car swings out in a bend, and a car with two cabs on four bogies no longer gets heavier than a vehicle may be.
+- Four bogies at one end of a very heavy wagon now carry the weight of that end, also when the other end stands on its neighbour's bogie.
+
+### Picking up a film after an edit (task 0971)
+
+- The render queue checks camera switches, animation timing, drivers and changes to what a part moves with. It also checks point order, vertex weights, geometry node inputs, unsaved picture edits and scenes used inside the film. If one of these changes, it renders the earlier frames again too.
+- The queue now combines image layers on the processor for CPU renders and on Linux render servers. This keeps a film with a compositor running when the server has no graphics display. The project keeps its compositor setting.
+
+### When a joint cannot make the move (task 0985)
+
+- **Move cylinder** shows the stroke the rod reaches when the joint, the arm or the cylinder stops it short. Switching between **Drives the arm** and **Follows the arm** keeps the same reading on a scaled model.
+- **Build** warns when a four-bar cannot turn through a position between two frames.
+- If the model has different scales along its axes, adding a joint stops with an explanation and leaves the parts in place.
+
+## 0.2.728 – 30 Dec 2026 – Slings, chains and wire ropes look like the real thing (0825b) · A ship crane's checks (0858e) · Truck and trailer together (0884m) · Cargo ships: containers, bulk, oil, gas, general cargo, inland (groundwork) (0890d) · Stop now remembers the render server (0966)
+
+### Slings, chains and wire ropes look like the real thing (task 0825b)
+
+- **8 Lifting plan > Rigging**: a **wire rope** shows its strands and lies in a steel thimble with a pressed ferrule at each
+  end; a **chain** leg starts and ends with a coupling link (two forged halves on a pin), a set of two legs and more has a shortening claw on each leg and
+  a **tag** on its link with the legs and their WLL ("4 x 3.15 t"); a **round sling** shows its folds, sewn joint and label.
+- The same shapes stand in the **Lifting gear window**, under a spreader above slings round a part, and in the gear pictures (made
+  again by themselves).
+- Eyes now lie on the steel they hang on, also when the legs hang nearly straight down: wide web slings (8 t) no longer lie in
+  the link. Lengths, angles and forces stay the same.
+
+### A ship crane's checks (task 0858e)
+
+- **8 Lifting plan > Lift path & checks** has six more rows for a crane that stands on a ship: Chart at sea, Rope lean, Winch speed,
+  Left at the hook, Peak weight and Load's swing. Live for the pose you see, and at the worst moment along the path, for
+  ten minutes of the sea in your scene. For a crane on land nothing changes.
+- What is not entered stays grey, and the row says which field to fill in. New under the crane: **Limits at sea** (how far the hook may
+  move, the dynamic factor, crane and rope give). **Waves, Hs** has a button that takes the wave height of the scene.
+- **Crane use** is no longer green at sea when its chart is for still water or for lower waves.
+- The **clearance** along the path now goes with the rope a winch at sea pays out.
+- A longer check runs in the background: the button shows how far it is, with **Cancel** beside it.
+- The **plan sheet** has a part Ship and winch: the sea, the winch, your limits, how each row came about and what it leaves out. The plan
+  views (PDF and DXF) show the slew range and the no-go areas.
+
+### Truck and trailer together (task 0884m)
+
+- **5 Scene & Render > Vehicles > Add vehicle…**: with a truck on the page, **Add a trailer…** shows all twenty trailers behind it. What does not fit is grey and says why;
+  pick it anyway and the truck gives way where it can, with a line that says what changed.
+- Truck and trailer have a row each: click a name to change that one, **Another…** swaps the trailer, **X** takes it off. **Random** for one of them or for both, with a lock beside each.
+- **Truck's paint on both** lets the paint run on over the trailer.
+- The **bend it needs** is drawn from above, with the size of its tightest circle and the road it takes.
+- **Save as mine…** keeps truck and trailer as one, or only one of them. Ten combinations stand under **Ready-made** and in the Assets window.
+- **Place it** puts both down with one click, coupled. Click either of them and press **Change…** for another trailer, or none.
+- A trailer's choices stand in seven clear groups: Kind, Length and bed, Axles and steering, Front, Things, Load, Condition (and Paint).
+- Repaired: a vehicle put down after the project's first joint was made kept its wheels in the wrong place when its joints were taken off.
+
+### Cargo ships: containers, bulk, oil, gas, general cargo, inland (groundwork) (task 0890d)
+
+- Groundwork for the ships that are coming: seven **cargo ships**, drawn to be seen from close by. Not in the menus yet; the pages follow.
+- **Container ships** from 120 to 400 m: containers in stacks that hang together by owner and port, lashing bridges and rods, or empty. From 290 m the bridge stands forward and the funnel aft.
+- **Bulk carrier** and **general cargo ship**: hatch covers that are shut or open – rolled to the sides or folded up – with grain, coal or ore in the holds. The bulk carrier has cranes with a hook or a grab; they lift and turn, or are drawn at work.
+- **Tanker** and **gas ship**: pipes, valves and hose connections amidships, a walkway, a crane for the hoses, tanks under one long cover or as balls.
+- **Inland ship** from 38 to 135 m: a wheelhouse that goes down for bridges, a car on the roof with its crane, sliding covers, sand, containers or tank pipes; her lamps stand where the Rhine rules want them.
+- Any length in between: a longer ship gets more holds, plates, windows and containers, nothing is stretched. Every rope runs through the middle of its opening, and every crane can lift and turn without touching anything.
+- What a cargo ship carries counts in how she floats and rolls: with ore she is stiff and rolls quickly, with grain slowly, empty in between.
+
+### Stop now remembers the render server (task 0966)
+
+- **Render queue** – When a server is offline, testing another server or changing users keeps the stop waiting
+  for the original server and user.
+
+## 0.2.727 – 29 Dec 2026 – Moving water looks like water (0862c) · Milling checks the spindle’s travel through tool changes (0984b) · Safer 3D pages, STL folders and assembly instructions (0987a)
+
+### Moving water looks like water (task 0862c)
+
+- Water that moves round your parts (5 Scene & Render > Moving water) has a white edge where it breaks, small ripples that are drawn out where it runs fast, and much finer spray that streaks with motion blur.
+- A wheel or leg that goes through soil, sand or mud stirs it up: brown water that clears downstream.
+- A part that stood in the water stays dark and shiny up to there and dries slowly. "Mud and wet parts" under More switches both off.
+- An open pipe pile now holds the river up like a solid one.
+- The water meets rocks, wheels and overhangs where they really are: a wheel no longer lets the river through its dish, and the foam lies right at the stone.
+- "Show what the water sees" under More draws the shapes the water flows round over the 3D view.
+
+### Milling checks the spindle’s travel through tool changes (task 0984b)
+
+- **4 Motion > CNC machine** checks arc peaks, the trip to the changer and the extra height of a longer tool. Small overruns stay visible. A partial travel check says what it missed.
+- Build reads changed subroutines, keeps tool table sizes when comments repeat and handles a zero lift at the first pocket. Full circles work without an end point. Helices respect the third axis speed and inch settings keep rotary feeds in degrees.
+- **Milling > Chips** counts the material swept by the cutter rim along a ramp.
+
+### Safer 3D pages, STL folders and assembly instructions (task 0987a)
+
+- **Hide part names** also keeps part labels, custom group names and Film text out of the web page.
+- The web export leaves an unverified zip alone and tells you which file to send.
+- **One file per part** puts the STLs in a fresh folder each time and names it in the message.
+- The parts list in assembly instructions wraps long part numbers and carries them onto the next sheet when needed.
+
+## 0.2.726 – 29 Dec 2026 – Safe updates (0973) · Move selected to group counts each part once (0981) · Make toolpath checks the program before writing (0984a)
+
+### Safe updates (task 0973)
+
+- **An update that is stopped half-way** (the PC switched off, the program ended in the Task Manager) never leaves you without a working version. At the next start Fresing Render finds out by itself: when files are missing or damaged, it closes once, puts the whole old version back and opens again. Then press **Update now** again. **Install.bat** and the next update do the same first.
+- **Install.bat** works again after an update was cut off in the middle: Blender's own installer left a lock behind that made every later install fail.
+- Whether a version is whole is now judged by the content of every file, not by its size and time.
+- **Update now** waits for a model for 3D printing or a STEP file of library parts that is still being written.
+- With **Allow Online Access** switched off during an update, a redirect of the update address is not followed any more either.
+- The page for your IT department (**COMPANY-USE**) names the one case in which an update can come from another server: when your own update list says so.
+
+### Move selected to group counts each part once (task 0981)
+
+- **3 Looks** now reports the correct number of parts when you move a selection that includes both a subassembly and parts inside it to a group.
+
+### Make toolpath checks the program before writing (task 0984a)
+
+- **4 Motion > Milling** keeps rapid moves above the block, checks the selected holder and roughs across the full block. Entered speeds and feeds stay as entered. Project names can include brackets.
+- Each unsaved project gets its own program. Make asks before replacing another file. Playback and Save as… use the project's copy if the file differs.
+- Always check the program in the control's own simulation before machining.
+
+## 0.2.725 – 29 Dec 2026 – A deep, narrow slot (task 0920)
+
+- New in **4 Motion > Live ground**: **Digs a narrow slot**, for a digging chain, a blade or a plain block. The walls stand straight and
+  upright, 0.3 to 3 m wide and up to 10 m deep, and behind the part the slot falls shut.
+- You choose the width, how long it stays open for a cable guide, how much falls shut and where the soil goes. The settings are good as they are.
+- **The chain on it** ticks a digging chain the app made with one click. The slot follows it while the boom tilts or slides out.
+- The panel tells you when a part digs so deep and narrow that it should have the tick.
+- Cables from **Cables from the ground into the ground** lie on the slot's bottom and are covered when it shuts, also under water.
+- **Build & play** says when a digging chain the app made digs but stands still because no step runs it, and when a track or chain runs so
+  fast that it seems to stand still in the film, with a speed at which you see it run.
+- The cloud a digging part stirs up out of a deep slot under water no longer changes in single pictures.
+- The dust and the stirred-up water of Live ground take about half the time per picture; they look the same.
+
+## 0.2.724 – 29 Dec 2026 – The lifting plan says the same with and without swing (0928) · Lift a cable over keeps your picks (0972) · A refused change keeps the vehicle whole (0974) · Closed ship hulls and solid crane beams (0980)
+
+### The lifting plan says the same with and without swing (task 0928)
+
+- **8 Lifting plan > Load above the ground** no longer changes when you pick another **Load swings**. At sea, with a winch
+  that works against the waves, a red row could disappear with Calm or Lively; now it stays.
+- **Two cranes in one film:** a load that swings on one crane no longer gives a red row to a load on the other. Every load
+  counts where it hangs still.
+- **Clearance at sea:** a crane that stands still while only its load swings is no longer named as a machine that moves.
+- A film built with an older version needs **Build & play** once more for this.
+
+### Lift a cable over keeps your picks (task 0972)
+
+- **6 Animation** keeps the list and guide settings if new picks fail. Each rack cable and quadrant goes to one lift. Moving a row updates the times, and a missing cable is named.
+- **Lifting** counts the hanging cable and gear in the chart and line pull. Enter each cable's weight in water in the lift step. With no weight, both checks say what is missing.
+- After scaling, the app reads the wheel grooves again or asks you to pick them again. A disabled lift can no longer hide a clash with its rack.
+
+### A refused change keeps the vehicle whole (task 0974)
+
+- A failed change leaves the vehicle, its movements and its load in place. The upright locomotive cab now fits widths from 1.80 to 3.40 m.
+- **Save as mine** remembers which brand kit supplied **Own logo**. If the kit is missing, the page says so. A logo saved in the file can still be shown.
+- Repeating a wagon with a twelve-digit number works out the next check digit even without a dash. The page warns when the capitals of a name or the next number would be too long.
+
+### Closed ship hulls and solid crane beams (task 0980)
+
+- The car carrier and other boats keep a continuous hull from a distance. At Light the car carrier leaves off small lettering and draught marks to keep the shape of the hull.
+- The folding crane's upright column and sloping jib now have their full thickness.
+
+## 0.2.723 – 29 Dec 2026 – Model for 3D printing: the window says what Make does (task 0949a)
+
+- **File > Model for 3D printing…**: every copy of a part counts by its own size. Before, one small copy made the window say
+  that all copies are left out.
+- The window now names cylinders, hoses, chains and cables that cannot follow, and joints that are printed stiff, **before**
+  you press Make.
+- The size in the window is the size Make works with, also when a turned part sticks out the furthest.
+- The example in the test tour is a plain crawler crane.
+
+## 0.2.722 – 29 Dec 2026 – The queue renders what the view shows (task 0952)
+
+- **Current view is the picture you see.** In a built animation the queue took the film apart and worked out from the pose alone what follows the parts. A cable in the ground then lay metres elsewhere, dug ground and a swinging load stood differently, and a car or truck on a path stood somewhere else. Now it renders that very frame of the film. The same for "Every weather".
+- **A video goes on after the first save.** If you save the project for the first time, or under another name, after a video was started, Render again makes only the missing frames – on this PC and on the render server. The finished ones come along into the folder of the new name; the old folder stays as it is.
+- **An old frame never stays among new ones.** When a video starts again and an old frame cannot be removed (open in another program), the job tries for two seconds, then stops and names the file.
+- The guide now says which parts to select for a machine that slides along over its cables in the ground.
+
+## 0.2.721 – 29 Dec 2026 – When a render waits and where the sea moves (0947) · Thin parts in a cable’s path (0948) · Clearer overload warnings for heavy transporters and tandem lifts (0961)
+
+### When a render waits and where the sea moves (task 0947)
+
+- **Render again** now says when the job waits. **Moves the water** says what you need for the sea.
+- The guide explains how to find poses missing from the time line menus, when to press **Build & play** and when the boom's speed warning appears. It also covers large terrains on a Web 3D page, the wet band on floating parts and the sample lessons.
+
+### Thin parts in a cable’s path (task 0948)
+
+- **6 Animation > Clash check** with **Check hoses** on now finds thin parts between points along a cable, both while the cable is lifted and as it runs over the machine.
+
+### Clearer overload warnings for heavy transporters and tandem lifts (task 0961)
+
+- **Heavy transporters** counts each load once on the beds carrying it. The panel names the transporter with the most tonnes per line. Build warns when a bed is overloaded and names loads left behind, even if nothing went along.
+- Resizing a load updates its estimated weight and drive time. A weight you entered stays as typed. The panel shows **Checking the load…** while it updates the figures after an edit.
+- **Multi-crane lift** keeps the worse warning colour between two calculated positions on the slider.
+
+## 0.2.720 – 29 Dec 2026 – Shuffle and Remove keep what moves (task 0967)
+
+- **Shuffle** keeps a vehicle if you added a driver to it or one of its parts. It also keeps a trailer you moved just 1 mm sideways or up, even far along a queue.
+- **Remove** keeps an animated load on the same path after you remove the vehicle it was fixed to. The load stays in place when you go to another frame and back.
+
+## 0.2.719 – 29 Dec 2026 – A saved lift is checked by today's rules (task 0962)
+
+- **8 Lifting plan > Rigging**: a load hung with an older version, whatever it hangs in, asks once for **Hang on the hook** again
+  and is not green until then. Before, a saved lift could stay green at 76 % where today's rule says 104 %, red. A path checked
+  with an older version asks once for **Check along the path** again.
+- **What the load stands on is looked at again** at every Build and Check. When the bed, deck or ground went down, up or aside
+  after Propose, a red row says by how much ("ends 0.40 m above the part BED") and **Go there** shows it. Before, the beam stood in the
+  air without a word.
+- A set-down point with nothing under it is said at Propose and is red at Check.
+- **The plan sheet's Pick** names the frame at which the film shows the hook where it is drawn; so does the table.
+- **Line pull** without a maximum shows the largest pull of the lift, not the empty hook's.
+- **One film length**: Propose, the line under Film length and the film say the same.
+- Also seen: a bed that sinks by keys or a driver of its own while the lift runs, and a load whose holding machine was taken away.
+
+## 0.2.718 – 29 Dec 2026 – The first real buses: an electric city bus and a touring coach (0888b) · The render server loses no picture and sends no other (0945) · Uninstall and repair never lose a project (0960) · A 3D print never deletes your files (0965) · Your vehicles keep their logo, their movement and their file (0968)
+
+### The first real buses: an electric city bus and a touring coach (task 0888b)
+
+- The electric city bus and the touring coach now look like real ones: one black band of glass, seats and poles behind it, doors with frames, real lamps. The vehicle window offers them with one of the next versions.
+- You choose what you see: mirrors on arms, on the pillars, from the roof's edge or cameras; the destination sign and the bus number are typed by you; bumpers, wheel covers, doors, side windows, roof units with or without covers, a bicycle rack, an advertising frame.
+- Flaps and covers open from 0 to 100 %: motor cover, flaps along the sill, luggage flaps, roof covers, charging lid, front flap, driver's window. Behind each there is something to see: motor, batteries, suitcases.
+- Paint schemes, company names and your logo work on buses too: they find the free paint on the sides and the rear.
+
+### The render server loses no picture and sends no other (task 0945)
+
+Only for renders on a server of your own.
+
+- **"Saved" now means it is on this PC.** The app compares every picture and video with the server's before it says so. Until then the server keeps the render.
+- **A picture that is missing is named** in the job's box ("Not here: pictures 3, 5–7 of 1–12"). **Render again** makes only what is missing.
+- A disk that cannot be read for a moment no longer makes the server throw a render away: it waits and tries again.
+- **Less is sent:** of a numbered row of pictures (a film on a screen, for example) only those your films and pictures show. When the app cannot know which, it still sends all of them.
+- **Delete it there at once when it is done** deletes this project's files only; those of your other projects stay. If something could not be deleted, the job says so and the server tries again.
+
+### Uninstall and repair never lose a project (task 0960)
+
+- **Uninstall, repair and a new assets pack** remove only what stands on a list of the app's own files. A project you saved
+  anywhere in the install folder stays, also in the folders the app uses itself and inside the extension's folder.
+- A folder that cannot be read for a moment stays whole and is named; run Uninstall or Install.bat again and it goes on.
+- **Remove them too? Y** takes only the files Uninstall counted before it asked, as they were then.
+- A Blender zip you keep beside Install.bat is never deleted.
+- A repair goes on when a list of the app was damaged by a power cut (it stopped every time before), and a start picture of
+  your own in the app's layout is kept as "splash (own).png".
+- A file you save again while Uninstall is running stays too, and Uninstall lists what it left (up to 20 names).
+
+### A 3D print never deletes your files (task 0965)
+
+- **File > Model for 3D printing…** now takes away only files it wrote itself. Anything else in the folder stays when you make
+  the model again: your slicer's projects whatever they are called, empty folders, and also a file you saved over one of the
+  app's (it gets "(yours)" behind its name).
+- A folder that only looks like a set of the app's, or that an older version of the app made, is left as it is. The new model
+  goes into "… (2)".
+- When the disk turns out to be full at the very last moment, the last good model now stays.
+- After a power cut in the middle of a change the last model is put back in its folder before a new one begins.
+
+### Your vehicles keep their logo, their movement and their file (task 0968)
+
+- **Add vehicle…**: a vehicle you save takes **your logo** along in its file. A colleague who brings it in sees your logo, not its name in letters. The line after saving says how large it is. Vehicles saved before: take them and press **Save over** once.
+- **Bring one in…** says when a logo did not come along, and when a newer Fresing Render saved the file.
+- **Save over** is off after **Random**: it could write the new vehicle over another one of yours. **Back** brings yours again.
+- A mixer's drum that turns **keeps turning** when you change its paint or shape, and so does every other part with movement or something on it. When the new vehicle has no such part, the app says so before it changes anything.
+- **Stands on** offers the water tank only when it has room for a logo. When a change takes the logo's place away, it goes to the drum or the sides instead of vanishing.
+
+## 0.2.717 – 29 Dec 2026 – Mixed lifting sets: no false green (0930b) · Coupling and changing vehicles loses nothing (0938) · Parts library sizes and shortcuts (0957) · A machine in the sea and a wire's load are looked at again when they move (0963) · Picking up a stopped film (0964) · Ships keep what moves (0969)
+
+### Mixed lifting sets: no false green (task 0930b)
+
+- **8 Lifting plan > Check and the plan sheet**: every piece of a Lifting gear set that has a WLL now counts – the master
+  link, shackles, hooks, slings, a spreader's top slings – and so does the set's own rating. Before, an overloaded link (125 %)
+  stood in the gear list while Check said 43 %, green. Check and the gear list now give the same worst number.
+- **A padeye's hole turned by 90°** after hanging marks the hang and the checked path out of date. Before, a shackle pulled
+  sideways could stay green at 54 % where it is red.
+- **A hang that is out of date is never green**: it reads "not checked" until you press **Hang on the hook** again. Loads hung on
+  a gear set, or on shackles in padeyes, with an earlier version ask for this once.
+- **The reason in the sentence**: a slack sling "carries nothing"; an eye of 21 mm "does not go through the hole (18 mm)".
+- **A hook between a sling and a lift point** is drawn when slings round a part and lift points share one set.
+- **Hold at end** changed: the checked path is out of date, and **Go there** never jumps past the film's end.
+- The plan sheet calls a set by its card's name only while it is made of the same pieces.
+
+### Coupling and changing vehicles loses nothing (task 0938)
+
+- **Couple a trailer:** its keys go along to the trailer on its wheels, and so does everything that looks at it, follows it or is tied to it: a camera's aim, a Track To, a path.
+- **A coupling that is refused** (a scaled trailer, a truck that pulls one already) leaves everything as it was, a built film too.
+- **Another number of lines or another type for a transporter:** what hangs on its bed stays there. When a joint of yours sits on the bed, the app says so and changes nothing.
+- **Drive it yourself:** Backspace over the moment of coupling and drive on: the truck couples again. End the drive instead, and no half-coupled trailer is left. A trailer that cannot be coupled no longer stops the drive: the view says why.
+- **Test drive > Another vehicle…** asks whether to save whenever something is not saved, also when you kept no drive.
+
+### Parts library sizes and shortcuts (task 0957)
+
+- **Bolts for a hole pattern** keeps the thread you type, including M16. If a bolt needs a larger hole, the preview shows both sizes in mm. You can still click to place the bolts.
+- Star and ball knobs measure their stated diameter. A clamping lever’s length runs to the outside of its tip.
+- **Parts you can resize** checks that the bolts fit and shows how to draw a DN 100 bend with legs of 2000 and 1000 mm.
+- Type `RHS 200 x 100 x 8`, `L 100 x 10 x 2000` or `right` without turning the part or starting a line. To use the letter alone as a shortcut, press Enter after it.
+
+### A machine in the sea and a wire's load are looked at again when they move (task 0963)
+
+- **4 Motion > Drive along a path > In the sea**: move the deck on its machine, or change its shape, and the line about the water
+  and the deck follows at once. Before, it kept the old metres until you opened the project again. The same when a ramp or a
+  plate on the machine's way moved.
+- **Waves that run up the beach count for the deck.** A low deck over sand just above the still water no longer reads "Stays on
+  dry ground" while a wave reaches it. Low ground behind a dune stays dry.
+- **4 Motion > Cables and paths**: a wire that does not reach its load says so as soon as the load, its hook or its joint was moved.
+
+### Picking up a stopped film (task 0964)
+
+- The render queue starts the film again if you move a part into a collection hidden from the render, change a shape key’s points or replace a picture even when its size and saved date stay the same.
+- Changing **Stage** or **Overlap** keeps the finished frames. After **Order by stages**, the queue checks the new timing.
+- A film stopped before this update starts again once.
+
+### Ships keep what moves (task 0969)
+
+- The large ships that are being built (not in the menus yet) keep their ramps, cranes, radars and propellers at every level of detail. Your keys and whatever you hung on them stay as they were.
+- A car carrier's ramp that is down really lies on the quay, and no leaf is steeper than 10 degrees. Where the car deck and the quay do not go together, the ramp stays folded and the ship says why, with the heights it can reach.
+
+## 0.2.716 – 29 Dec 2026 – A crane lifts cables from a rack over a machine (0870d) · Two more ways to paint a truck (0905b) · Updates that end well (0944) · A scale model leaves out what it says (0953)
+
+### A crane lifts cables from a rack over a machine (task 0870d)
+
+- **6 Animation > + > Lift a cable over:** a crane takes a cable from its rack, lifts it over the machine and lays it over its quadrant, then the next one, up to eight. When the hook lets go it is the machine's own cable: it goes into the ground when the machine drives off.
+- The first cable takes four clicks (cable, rack, hook, quadrant). **Next cable…** takes one click each. The app proposes the way, the heights and the times; you can change them.
+- The cable hangs from **two slings**, **one sling** or a **cable grip**, bends as a thick cable does and comes off the rack and over the rims by itself. On the rack it lies straight, its end closed with a cap, and slides off along the supports; in the air the loose end hangs and swings a little. Works with the app's own cranes and with yours from Lifting.
+- What cannot be is said in words: a crane that does not reach, a cable that bends too tight, two cables that cross, a machine that already moves, a cable that another step lifts.
+- It looks right; it is no calculation of forces.
+
+### Two more ways to paint a truck (task 0905b)
+
+- **Vehicles → Paint**: two new schemes. **Two halves, slanting line**: the front in one colour, the rear in another, with a slanting line between them. **Works: one colour, warning strip, worn**: a machine that has worked for years, with chipped paint and a black-and-yellow strip along its lower edge.
+- Behind the scenes: the first two train vehicles in full detail (an electric goods locomotive and a container wagon). You can choose them once trains are finished.
+
+### Updates that end well (task 0944)
+
+- **Update now** ends with the new version or with the one you had, never with something in between. Before it starts it
+  makes a safety copy; when there is no room for that on the disk, nothing is changed and the message says so. If another
+  version than the offered one comes out, the old one goes back, with its layout.
+- A new version that does not start on your PC is no longer reported as "Updated": the old one goes back and the message
+  says why.
+- An installer that hangs is stopped after 15 minutes and never blocks the next update.
+- Only one update runs at a time: a Fresing Render opened while one is being installed does not start a second.
+- When the new version's layout files cannot be written, the app says so instead of "Updated".
+- A second Fresing Render that is opened while the update waits for the first one is waited for too.
+- **Online access off** now also stops an update that was found before: **Update now** asks again when you press it, and
+  a download that is under way stops.
+- An update address set by your company that cannot be read stops the check with one line. The app never asks GitHub
+  instead.
+- The company guide says what "Check for updates at start-up" off leaves on, and names both places in the registry.
+
+### A scale model leaves out what it says (task 0953)
+
+- **File > Model for 3D printing…** now leaves out a cylinder, hose, drag chain or cable that is drawn as a sub-assembly
+  with all its parts. Before, only its name was left out: the tube and the rod were printed, fixed to the base, and the
+  arm could not move. The list has one line for each, with how many parts it has.
+- The files have no flat triangles any more, which some slicers want to repair, and the check of every written file now
+  looks for them, also in the gap test.
+- A joint whose parts are all hidden no longer gets a line in the list and on the picture sheet. A joint that is printed
+  stiff is no longer also said to be "made for 45° each way".
+
+## 0.2.715 – 29 Dec 2026 – Mixed lifting sets respect the spreader's padeyes and find sling lengths in kilometres (0930a) · Six fixes for parts and films (0939) · Restore and crane load charts (0946)
+
+### Mixed lifting sets respect the spreader's padeyes and find sling lengths in kilometres (task 0930a)
+
+- **Lifting gear** now counts the bottom padeyes on a spreader kept in the project or in your own library. With both padeyes of an SB-10 in use, the canvas refuses a third leg.
+- With **Distances** set to whole kilometres, the suggested sling lengths can now show six decimal places when it takes a millimetre to level the load. The app checks the lengths as written before offering them.
+
+### Six fixes for parts and films (task 0939)
+
+- **Save as STEP** with **Where it stands** keeps the size you see. A mirrored part or one scaled differently along its axes stops the export before anything is written.
+- Replace a pose and the time line shows how long the next move takes **At real speed**. If it cannot fit, the old pose stays.
+- **Describe the looks** uses the exact spelling of a part name, including accents. If two names could fit, it asks which one you mean before painting.
+- Drag the music and its bar shows only what will play, up to the end of the video.
+- Two **Follow** steps for the same part each say whether it moves during that step.
+- Drop a saved scene on the time line at the quay or on deck and the app tells you when the film keeps its original water settings.
+
+### Restore and crane load charts (task 0946)
+
+- **Restore** keeps a copy of your latest edits even if you have never saved the project. If the copy fails, your work stays open.
+- For an **A-frame**, Equipment points you to **Load per tilt**. A chart by radius can no longer remove the SAMPLE warning.
+- **Enter your chart…** keeps the hook block setting and wind limit for each matching set-up. Check them before replacing charts if the settings differ or a set-up is new.
+- The lifting guide shows how to work out line pull with two winches, which files you can place and how to put a crane on deck. It lists all the equipment kinds added in format 1.1.
+
+## 0.2.714 – 29 Dec 2026 – Quicker joints and clicks on large models (task 0951)
+
+- **4 Motion** checks the parents of many selected parts in one pass when you make a joint or add parts to it. Picking another part and finding the centre of selected parts also take less work.
+- **3 Looks** counts each part once in **Put selected in**, even when you pick the assembly and its parts together. With no part active, **Condition** remembers the only model between redraws.
+- **Make the video** in the guide now lists **Very small (480 × 270)** as the smallest size.
+
+## 0.2.713 – 29 Dec 2026 – The truck page: pictures of every choice, and vehicles of your own (task 0883m)
+
+- **Surroundings > Vehicles > Add vehicle…**: every choice shows as pictures of your own vehicle – bodies, grilles, bumpers, cranes, wheels, paint
+  schemes. What does not fit is grey and says why.
+- **Random** for the whole vehicle or for one group (only the paint, only the wheels …), with locks, **What is it for?** and **Where?**; **Back** takes up to ten steps back.
+- **Paint**: 21 schemes in your colours (RAL), a company name or **your logo** on the sides, the cab or the rear, and frame, wheels, crane or curtain in a
+  colour of their own. For trucks, trailers and vans.
+- **Save as mine…**: keep a vehicle for every project, for your department or your company. It stands under **Mine** on the page and first in the Assets window's
+  new tab **Vehicles**; copy, rename, delete it or send its file to a colleague. Works for every type of vehicle.
+- **Ready-made**: twelve trucks to start from.
+- Several vehicles selected: give all of them one group, for example the same paint, in one go.
+
+## 0.2.712 – 29 Dec 2026 – A 3D print never spoils the last good one (0935) · What changed is seen (0937) · Uninstall and repair keep your files (0943)
+
+### A 3D print never spoils the last good one (task 0935)
+
+- **File > Model for 3D printing…**: the last model's files stay whole until the new ones are all written and checked. Stop it with Esc, or run out of disk space: the last model is untouched. Before, new pieces could lie beside the old picture sheet.
+- The window says before you start which folder the files go to, and what is replaced there, also when that was another scale.
+- Another project with the same name gets a folder of its own. So does a new model while a file of the last one is open in your slicer.
+- Your own files in that folder, such as a project of your slicer, stay.
+- A cable that runs through a moving guide or boom is left out of the print and named in the list. Before, it was printed stiff with its whole length.
+
+### What changed is seen (task 0937)
+
+- **Render again** on a stopped film sees every change that shows in the picture: a picture file with other content under the same name, a lamp, glass, the camera, a unit in a label, every setting and mark of **Cut the ground open**. Before, some of these left you a film with half old, half new pictures. The render server does the same.
+- What no picture shows – music, another animation, a picture file that moved to another folder – keeps the frames you have.
+- A film that was half rendered with an older version of the app starts again from the first frame once.
+- **Clash check**: a model update that makes a part longer or shorter is noticed also when the part has as many points as before. The old "No clashes" no longer counts.
+- **Cables**: the note that a wire does not reach its load is worked out again when you turn the axis of the load's joint.
+- **Stop now** pressed twice while the render server does not answer: the server stops the job at the next contact, as the button says.
+- Render server: two pictures with very long names no longer become one file on the server.
+
+### Uninstall and repair keep your files (task 0943)
+
+- **Uninstall** removes only what the installer and the app put into the install folder. A project, a render or a folder
+  you saved there stays where it is, and one line says how many files stayed.
+- **Repair (Install.bat again)**: when the PC switches off in the middle, your settings and your own files are still
+  there, and the next Install.bat finishes the repair. Before, a repair stopped at the wrong moment lost the settings.
+- **Fresing assets pack**: files of your own in its folder always come along to a new pack, also when the pack's list is
+  damaged or a name is already taken (they become "name (own)", "name (own 2)").
+- **A new pack is checked file by file** before the old one is replaced, at every start that does it. A damaged one is
+  thrown away and the old one stays. Cancel also works while the files are checked, and two open copies of the app no
+  longer disturb each other's download.
+- **Get the pack** asks again whether online access is on, when you press the button and before the first byte.
+
+## 0.2.711 – 29 Dec 2026 – Heavy transport ship and car carrier, drawn to be seen from close by (groundwork) (0890b) · Concrete mixer and refuse collector made again, with more to choose (0894b) · Shuffle keeps what is yours (0931) · A machine in water, mud and dust says and shows the truth (0934) · Two cranes at sea: the same number everywhere (0936)
+
+### Heavy transport ship and car carrier, drawn to be seen from close by (groundwork) (task 0890b)
+
+- Groundwork for the ships that are coming: the **heavy transport ship** and the **car carrier** are drawn with plates and weld lines, rails, ladders, doors, lamps and wear. A longer ship gets more plates and windows, nothing is stretched. Not in the menus yet; the pages follow.
+- The heavy transport ship has her house at the bow, or at the side with a deck open from end to end. Her deck can carry a platform's steel jacket, and her folding crane can be lifted and turned.
+- The car carrier's ramps, over the quarter and in her side, are folded up or lie on the quay. When one is down you look onto a lit deck with cars.
+- Both have a bridge with desks, screens and people behind the glass, a lifeboat on its davits or slide, and ropes to a quay that run through her openings.
+
+### Concrete mixer and refuse collector made again, with more to choose (task 0894b)
+
+- **5 Scene > Vehicles > Add vehicle…**: the **concrete mixer** and the **refuse collector** are made again from the makers' sizes: real drums from 6 to 12 m³
+  with hopper, folded hood, chutes, water tank and gearbox; a container with its tail, slide wall, blade and bin lifter. Drum, chute, tail, lifter, footboards
+  and doors stand on the road or at work.
+- Much more to choose: seven looks for the drum, chute short or long, water tank, ladder and lights; sides smooth or with ribs, three heights, two widths, two
+  tails, three bin lifters, two kinds of bins, footboards, cameras and dirt.
+- **Ready paints**: eight for each of the two, for cab, frame and body together. The drum, the hopper, the container, its frames and the tail have colours
+  of their own as well.
+- **Logo or name**: type a name or take a brand kit's logo, and choose where it stands: the sides, the doors, the rear, the drum (it turns with it), the
+  water tank, the mud flaps.
+
+### Shuffle keeps what is yours (task 0931)
+
+- **Vehicles, Shuffle:** a vehicle that carries something of yours – a load, a machine, a lamp, a camera – stays, with everything on it. Before, Shuffle
+  deleted the load with the vehicle.
+- **Small changes count:** lamps switched, a few millimetres aside or a slight turn make a vehicle yours; Shuffle and Settings… leave it alone.
+- **Change…, Another at random** and making a transporter ready to drive keep what stands on the vehicle, in the same place.
+- **Remove** on a vehicle or a whole set lets what stood on it loose: it stays where it was, and one line names it.
+
+### A machine in water, mud and dust says and shows the truth (task 0934)
+
+- **Through water**: the panel looks at every moment of the drive for a wave that reaches the deck; a short dip is no longer missed. "A wave reaches the deck after X m" also stays when the deck goes under later on.
+- **Through water**: the height of the deck is measured over its whole underside, also when the machine pitches; another ground gives another height at once.
+- **Digging on the live ground**: only the tracks you ticked as pressing sink in; the others stand on the ground as it is.
+- **Wet and dry**: the wet mark stays on the part where the water touched it, also when the part turns over in the air. Every link of a track keeps its own mark. A film you built before shows it after **Build**.
+- **Dust and clouds**: dust on land and a cloud deep in the water are both seen in one picture, also when they lie far apart or the camera is far away.
+- **Clouds under water** stay under the water, waves too; dust that drifts over the sea stays above it.
+
+### Two cranes at sea: the same number everywhere (task 0936)
+
+- **8 Lifting plan, plan sheet:** the row "The load at sea" prints the chart use at sea (103 %, for example), no longer the one of a still sea (97 %) beside it. A sentence says that the curves, events and drawings show a still sea.
+- **Two cranes that move against each other:** panel, Check and sheet say the same ± metres, always with the load half way.
+- **Check** names the wave column of the chart that was read (1.5 m), not the wave height you typed (1.2 m).
+- **The share bars** are worked out again when you change the wave height, the counterweight, the outriggers, the hook, the load's mass or its slings.
+- **Winch at sea:** with two cranes on one load the line says what this crane's own hook does, in the film while the load hangs.
+- **Vessel motion switched on after Build:** the film of a lift between a ship and a quay asks for Build & play again.
+- **A slew step** that starts "From where it is" names every no-go area on its way, from where the steps before it leave the crane.
+- **An A-frame** you place shows its capacity and use beside the mouse, no longer "no chart for this set-up".
+
+## 0.2.710 – 29 Dec 2026 – Two transporters under one long load (task 0929)
+
+- **4 Motion > Heavy transporters**: two under one load can now drive back: the rear one leads, the front one follows. They keep their distance ahead, back, sideways and round a point, and the load turns only when they turn.
+- Both beds now make one plane under the load, also on a ramp and on rough ground. When the stroke is not enough, a Build and the panel say which line hangs, where, and by how many millimetres.
+- A bed that leans while it takes a load no longer goes into it: the load turns with the bed, and a Build says at which end it is touched first.
+- Only what stands on the bed goes along, and what stands on that. The other things you picked stay where they are, and a Build names them.
+- New: **Weight**. The panel shows the tonnes on each line beside what a line may carry; without a typed weight it is an estimate from the shapes. A loaded transporter now drives slower.
+- A wheel pair that has driven back no longer finds the ground of another place, and it stands still for a moment before it goes back.
+
+## 0.2.709 – 29 Dec 2026 – The beach is wet where the last waves were (0842c) · The lift starts on the ground and ends level (0852m)
+
+### The beach is wet where the last waves were (task 0842c)
+
+- **Wet sand**: where the waves run up your ground the sand goes dark, shines while the water still stands on it and dries again. Gravel and rock do it in their own way: gravel drains at once, rock stays wet and shines longest.
+- The waves and the wet sand now go on past the sides of a **Beach…** without a line, and the water's edge has no more corners in it.
+- **A changed coast**: a brush stroke in the water or on the beach says "Waves on the shore are being worked out" and does it; a stroke on dry land says nothing.
+- The waves drawn at a coast now run on the ground that is there: with a machine whose middle is not the world's zero they ran on a beach a few metres beside it. A machine driven into the sea meets the waves you see.
+- You need a sea **type** (not Custom) and Detail on Detailed. New: test tour stop **A beach**, guide section "Waves on your beach, and the wet sand".
+
+### The lift starts on the ground and ends level (task 0852m)
+
+- **8 Lifting plan > Lift path & checks**: a proposed lift now starts with the load standing on the ground, a deck or a truck bed, its slings slack. The hook goes up, the slings go tight, the load comes off, then the crane hoists. At the end the load is set down and the slings are slack again.
+- **Hang it level** (Rigging, and Lift path & checks): one click works out the leg lengths with which the load hangs level, and hangs it again.
+- **Film length** (Lift path & checks): one number for the whole lift. The app spreads it over the steps and never drives the crane faster than it can; a length that is too short says the shortest that goes.
+- A lift you proposed before keeps its film until you press **Propose again**.
+- **Rigging**: three or more slings round a part with "Equal share" or "Share x 1.25" now show the same use as the Lifting gear window. Before, Rigging could show a lower one.
+
+## 0.2.708 – 28 Dec 2026 – Truck bodies: doors, windows and hatches where you want them (task 0893a)
+
+- The box, refrigerated and furniture bodies now take up to 16 things in their walls and roof, each with its own place and size: hinged, double and sliding doors, roller shutters, hatches, flaps, windows, vents, lamps, ladders, awnings and steps.
+- A thing finds a free place by itself, can be moved, spread evenly or set on the other side too. What cannot be is refused with a sentence. A step under a door comes by itself where no wheel is in the way.
+- Closed bodies also have a closed rear wall, a roof that lets light in, lashing rails and points, a kick plate, lamps inside, a partition wall and a second floor.
+- An open side door of a box now swings outwards. It turned into the body before.
+- You set it in the vehicle window: choose a truck, open Body, press Add… beside Doors and windows.
+
+## 0.2.707 – 28 Dec 2026 – Parts library: lesson, guide and test tour (task 0859j)
+
+- New lesson **Parts you can resize** (**Fresing > Learn…**, under Sample projects; 13 steps): a beam by its size, made longer, a bolt in every hole, a pipe with a bend, a motor with a gearbox, gears that turn, a part of your own, STEP out.
+- **A bolt in every hole:** pick **Bolts for a hole pattern** and click inside one hole of a flange or foot – every hole that belongs to it now gets a bolt of the right thread and length.
+- The user guide has a table of **all the library's parts** with a picture of each group, and short how-tos.
+- The test tour set **Parts** has a stop for each group of parts.
+
+## 0.2.706 – 28 Dec 2026 – Lift points and slings in one set say the truth (task 0926)
+
+- **8 Lifting plan > Rigging, a set with lift points and slings round a part**: a sling that hangs slack is amber ("slack – it
+  carries nothing") in Rigging and at Check, as the Lifting gear window already said. Both showed it green. A project saved
+  before says it right when you open it.
+- **"… would level it"**: the length it names now levels the load when you type it as it reads, in every unit. It says
+  more decimals when your own are too coarse for that.
+- **A sling put straight on a lift point, without a shackle**: Hang on the hook no longer draws a shackle that is not in the
+  set. Put on the load and Hang on the hook draw the same: the sling's end through the hole. An end too thick for the hole
+  is said in red.
+- **A spreader kept in the project** (Make lifting gear > Use once) works for slings round a part: Put on the load refused it
+  with "The spreader has no bottom padeye 1".
+- **Clash check**: a load made with **Box…** is checked too.
+
 ## 0.2.705 – 28 Dec 2026 – Vehicles: choose from pictures, random, many at once (task 0836g)
 
 - **5 Scene & Render > Vehicles**: **Add vehicle…** opens a page with a picture of every design. Pick one, set its length, paint and what is on it – or

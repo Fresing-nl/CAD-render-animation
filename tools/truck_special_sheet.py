@@ -3,7 +3,8 @@
     ~/venv/bin/python tools/truck_special_sheet.py --out /tmp/p "mixer pose=work @rear !grey" "tank_fuel length=8.8 @front !colour level=close"
 
 One picture per text: the body, its choices (``length`` = its length, ``cab=``, ``axles=`` … = the truck's own), ``@view`` (front, rear, side, right, top, close=<x,y,z> of the body looked at from
-2.5 m), ``!grey`` | ``!colour`` | ``!dusk``, ``level=near|close|light``. ``--jobs 2`` renders in two programs side by side.
+2.5 m; ``@cam=x,y,z,to x,y,z`` = from there to there, ``,lens``), ``!grey`` | ``!colour`` | ``!dusk``, ``level=near|close|light``, ``paint=r,g,b`` the body's colour,
+``cabpaint=`` the cab's, ``as=`` the picture's name. ``--jobs 2`` renders in two programs side by side.
 """
 from __future__ import annotations
 
@@ -26,7 +27,9 @@ SUIT = {  # body: the truck it stands on, the paint
     "refuse": ("cab=day axles=6x2", (.62, .64, .63)), "vacuum": ("cab=day axles=6x2", (.03, .13, .30)), "sweeper": ("cab=day axles=4x2", (.70, .28, .01)),
     "road_works": ("cab=day axles=4x2", (.75, .30, .01)), "gritter": ("cab=day axles=4x4", (.75, .27, .01)), "slide_bed": ("cab=day axles=4x2", (.70, .50, .02)),
     "heavy_recovery": ("cab=day axles=8x4", (.70, .45, .01)), "car_transporter": ("design=truck_town cab=day axles=4x2", (.05, .16, .36)), "cherry_picker": ("cab=day axles=4x2", (.68, .69, .68)),
-    "workshop": ("cab=day axles=4x2", (.60, .06, .03)), "cable_drums": ("cab=day axles=6x4", (.02, .16, .09)), "winch": ("cab=day axles=4x4", (.62, .36, .02))}
+    "glass_bank": ("cab=day axles=6x2 crane=loader", (.02, .16, .36)), "refuse_side": ("cab=day axles=6x2", (.72, .73, .72)), "refuse_front": ("cab=day axles=6x4", (.02, .16, .09)), "refuse_crane": ("cab=day axles=6x2 crane=loader", (.72, .73, .72)),
+    "refuse_drum": ("cab=day axles=6x2", (.72, .73, .72)), "food_waste": ("design=truck_town cab=day axles=4x2", (.62, .64, .63)), "feed": ("cab=day axles=6x2", (.70, .70, .68)),
+    "tank_gas": ("cab=day axles=4x2", (.70, .71, .71)), "suction_dig": ("cab=day axles=6x4", (.80, .55, .02)), "workshop": ("cab=day axles=4x2", (.60, .06, .03)), "cable_drums": ("cab=day axles=6x4", (.02, .16, .09)), "winch": ("cab=day axles=4x4", (.62, .36, .02))}
 
 THING = {"fuel_cabinet": "doors", "side_locker": "doors"}                  # which of its choices a word after ":" is
 
@@ -36,15 +39,21 @@ def spec(text):
     words = text.split()
     body, rest = words[0], [w for w in words[1:] if "=" in w and w[0] not in "@!"]
     truck = dict(w.split("=", 1) for w in SUIT.get(body, ("axles=6x2",))[0].split())
-    level, own = "near", {}
+    level, own, hang = "near", {}, {}
     for w in rest:
         k, x = w.split("=", 1)
         if k == "level":
             level = x
-        elif k in ("cab", "axles", "height", "design", "permit", "crane", "front"):
+        elif k in ("paint", "cabpaint", "as"):
+            continue
+        elif k in ("cab", "axles", "height", "design", "permit", "crane", "guards", "hubs", "rim", "tyre", "twins"):
             truck[k] = x
-        elif k in ("left", "right", "rear"):                               # a thing in its state: rear=crash_cushion:down
+        elif k == "wheelbase":
+            truck[k] = float(x)
+        elif k in ("left", "right", "rear", "front"):                               # a thing in its state: rear=crash_cushion:down
             truck[k] = [[q.split(":")[0], {f"{THING.get(q.split(':')[0], 'pose')}": q.split(":")[1]}] if ":" in q else q for q in x.split(",")]
+        elif k.startswith("crane_"):
+            hang[k] = float(x) if re.fullmatch(r"-?[\d.]+", x) else x
         else:
             own["body_" + k] = float(x) if re.fullmatch(r"-?[\d.]+", x) else x
     ids = [d.id for d in V.designs_of("truck", offered=False)]
@@ -53,8 +62,10 @@ def spec(text):
     sizes = V.field_of(sp, "cab").ids()
     if truck.get("cab") not in sizes:
         truck["cab"] = next((s for s in ("day", "short_day", *sizes) if s in sizes))
-    sp, said = V.change_said(sp, body=body, **truck)
+    sp, said = V.change_said(sp, body=body, **truck, **hang)
     if own:
+        ids = {f.id: f.ids() for f in V.fields(sp) if f.sort == "one"}                 # ("rooms=3" is a choice, not a number)
+        own = {k: next((i for i in ids.get(k, ()) if isinstance(x, float) and i == f"{x:g}"), x) for k, x in own.items()}
         sp, more = V.change_said(sp, **own)
         said = [*said, *more]
     for k, x in {"body": body, **own}.items():
@@ -80,10 +91,13 @@ def picture(text, out, width=960, samples=24, elevation=None):
     body = text.split()[0]
     m, size = F.make(sp, level), V.design_of(sp).size(sp)
     lay = F.FRAME.layout(sp)
-    paint = SUIT.get(body, ("", (.5, .1, .02)))[1]
+    said = dict(w.split("=", 1) for w in text.split() if "=" in w and w[0] not in "@!")
+    rgb = lambda s: tuple(float(c) for c in s.split(","))                        # noqa: E731
+    paint = rgb(said["paint"]) if "paint" in said else SUIT.get(body, ("", (.5, .1, .02)))[1]
+    cab_paint = rgb(said["cabpaint"]) if "cabpaint" in said else paint
     by = {}
     for p in m.parts if not row else ():
-        by.setdefault((p.mat, p.lamp if look == "dusk" and p.lamp else "", paint), []).append(p)
+        by.setdefault((p.mat, p.lamp if look == "dusk" and p.lamp else "", paint if p.zone else cab_paint), []).append(p)
     if row:
         everyone = []
         for k, i in enumerate(SUIT):
@@ -159,6 +173,9 @@ def picture(text, out, width=960, samples=24, elevation=None):
         aim = Vector((lay.body_front - x, y, z + lay.frame_z))
         d = Vector((-.55 if x > lay.bed / 2 else .55, 1.0 if y >= 0 else -1.0, .28)).normalized()
         at = aim + d * far
+    elif view.startswith("cam="):
+        q = [float(c) for c in view[4:].split(",")]
+        at, aim = (Vector((lay.body_front - x, y, z + lay.frame_z)) for x, y, z in (q[:3], q[3:6]))
     else:
         turn_ = {"front": 38, "side": 90, "rear": 142, "right": -40, "rightside": -90, "rearright": -142, "top": 128}[view]
         a = math.radians(turn_)
@@ -167,6 +184,8 @@ def picture(text, out, width=960, samples=24, elevation=None):
         away = max(across / 2, high / 2 / shape * (1.16 if high > 4.2 else 1)) * 1.06 / .36 + deep * .7
         aim = Vector((mid[0], mid[1], (lo[2] + hi[2]) * .48))
         at = Vector((mid[0] + away * math.cos(a), mid[1] + away * math.sin(a), 6.5 if view == "top" else 1.75))
+    if view.startswith("cam=") and view.count(",") > 5:
+        cam.data.lens = float(view.split(",")[6])
     if row:
         aim = Vector((mid[0] - 3.0, mid[1], 0))
         at = aim + Vector((-.70, .52, .40)).normalized() * 62
@@ -189,6 +208,9 @@ def picture(text, out, width=960, samples=24, elevation=None):
 
 
 def name_of(text):
+    own = re.search(r"\bas=(\S+)", text)
+    if own:
+        return own.group(1) + ".jpg"
     return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")[:90] + ".jpg"
 
 
@@ -204,11 +226,16 @@ def main():
     if o.jobs > 1 and len(o.texts) > 1:
         got = [subprocess.Popen([sys.executable, __file__, "--out", o.out, "--width", str(o.width), "--samples", str(o.samples), *o.texts[k::o.jobs]]) for k in range(o.jobs)]
         return max(p.wait() for p in got)
+    bad = 0
     for t in o.texts:
         t0 = time.time()
-        picture(t, os.path.join(o.out, name_of(t)), o.width, o.samples)
+        try:
+            picture(t, os.path.join(o.out, name_of(t)), o.width, o.samples)
+        except ValueError as e:                                                        # the truck refuses it: the others go on
+            bad += 1
+            print(f"  refused: {t}: {e}", flush=True)
         print(f"  {time.time() - t0:.0f} s", flush=True)
-    return 0
+    return int(bad > 0)
 
 
 if __name__ == "__main__":

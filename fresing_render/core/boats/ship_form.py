@@ -232,10 +232,20 @@ class One(Form):
         if n.stern in ("slope", "pods"):
             hs = self.lift
             return self.stern + self.rake_a * clip(1 - h / hs, 0, 1) ** (1.0 if n.stern == "slope" else 1.35)
-        h1, h2 = .74 * T, 1.06 * T
+        h1, h2 = self.tuck
         c = clip((h - h1) / (h2 - h1), 0, 1)
         post = self.post
         return post - (post - self.stern) * np.power(c, .62)
+
+    @property
+    def tuck(self) -> tuple:
+        """Between which two heights the hull comes out to its full overhang at a "transom" or "cruiser" stern."""
+        return .74 * self.draught, 1.06 * self.draught
+
+    @property
+    def corner(self) -> float:
+        """How round the two corners of a square stern are, seen from above; 0: sharp."""
+        return 0.0
 
     @property
     def post(self):
@@ -279,7 +289,7 @@ class One(Form):
             lr, yr = np.full_like(h, .10 * L if n.stern == "slope" else .20 * L), np.full_like(h, w)
             aa, ba = np.full_like(h, .72), np.ones_like(h)
         else:
-            c = clip((h - .74 * T) / (.32 * T), 0, 1)
+            c = clip((h - self.tuck[0]) / (self.tuck[1] - self.tuck[0]), 0, 1)
             wide = .84 if n.stern == "transom" else .0
             yr = .014 + (wide - .014) * ease(c) ** .8 + (.08 * ease(up) if wide else 0) if wide else .014 * (1 - c)
             lr = .54 * rest * (1 - .45 * ease(up)) - (xa - float(self.back(T)))
@@ -306,6 +316,11 @@ class One(Form):
         y = np.where(ta > 0, yr + (1 - yr) * fall(ta, aa, ba), y)
         y = np.minimum(y, np.where(tf > 0, ye + (1 - ye) * fall(tf, af, bf), 1.0))
         y = np.where((x < xa - 1e-6) | (x > xf + 1e-6), 0.0, y) * self.bilge(h) * self.beam / 2
+        r = self.corner
+        if r > 0:
+            h1, h2 = self.tuck
+            share = clip(r / np.maximum(yr * self.beam / 2, 1e-6), 0, .5) * clip((h - h1) / (h2 - h1), 0, 1)
+            y = y * (1 - share * (1 - np.sqrt(1 - clip(1 - (x - xa) / r, 0, 1) ** 2)))
         if self.n.bow == "bulb":
             xc, hc, a, rh, w = self._bulb()
             q = 1 - ((h - hc) / rh) ** 2 - (np.maximum(0, x - xc) / a) ** 2
@@ -390,6 +405,8 @@ class One(Form):
             a, f = self._steps()
             cut = sorted({self.stern, a, f, self.bow})
             xs = np.concatenate([np.linspace(p + 1e-6, q - 1e-6, max(9, int(400 * (q - p) / self.length))) for p, q in zip(cut, cut[1:])])
+            if self.corner > 0:
+                xs = np.unique(np.concatenate([xs, self.stern + 1e-6 + self.corner * np.linspace(0, 1, 13) ** 2]))
             got = self._water["edge"] = xs, self.half(xs, np.array([self.deck(x) for x in xs]) + self.draught)
         return float(np.interp(x, *got))
 

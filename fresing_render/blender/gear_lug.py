@@ -50,6 +50,12 @@ def rise(load, p) -> np.ndarray:
     return np.zeros(3) if n is None else n * HW.lug_height(_shackle(load)[0])
 
 
+def bore(load) -> tuple:
+    """(the hole's Ø, the plate) of the lugs on this load, m (``core/gear_hardware.lug``)."""
+    pin, jaw = _shackle(load)[:2]
+    return pin + 2 * min(0.003, max(0.001, 0.015 * pin)), 0.78 * jaw
+
+
 def any_on(load) -> bool:
     return any(normal(load, p) is not None for p in load.points)
 

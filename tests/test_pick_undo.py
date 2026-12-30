@@ -75,10 +75,11 @@ def test_check_rotary_axes_has_its_own_undo_step():
     assert "UNDO" in ops_doublearm.FRESING_OT_cnc_arm_check.bl_options
 
 
-# The modals of 0668's list (row 2) and the CNC picks: every ``modal`` asks before it does anything else.
+# The modals of 0668's list (row 2) and the CNC picks: every ``modal`` asks before it does anything else. (A long job in a timer
+# keeps the undo away while it runs: ``longjob.swallow_undo``, task 0858e.)
 AREA = ("ops_gcode.py", "ops_coolant.py", "ops_lifting.py", "ops_camera_path.py", "ops_cylinders.py", "ops_decals.py",
         "ops_doublearm.py", "ops_lifting_rig.py", "ops_people.py", "ops_route.py")
-ASKS = re.compile(r"hover\.undo_asked\(|_undo_end\(|self\._undone\(")
+ASKS = re.compile(r"hover\.undo_asked\(|_undo_end\(|self\._undone\(|longjob\.swallow_undo\(")
 
 
 def _modals(path):

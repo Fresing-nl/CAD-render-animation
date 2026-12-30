@@ -306,20 +306,26 @@ def readout(scene, it, pct: float) -> list:
     """[(crane, share kg, use of its tandem limit (or chart), rope degrees, worst status)] at ``pct`` from the table
     (no hang worked out while the drop-down draws). [] when the table is not there yet (after a reopen: a job makes
     it)."""
+    from ..core import lifting as core
     got = _BARS.get(it.uid)
     if got is None:
         return []
     xs, bars = got[0], got[1]
-    if len(xs) < 2:
-        return [(k, *v) for k, v in bars[0].items()] if bars else []
-    i = int(np.clip(np.searchsorted(xs, pct), 1, len(xs) - 1))
-    a, b = xs[i - 1], xs[i]
-    u = 0.0 if b - a < 1e-12 else min(max((pct - a) / (b - a), 0.0), 1.0)
+    if not bars:
+        return []
+    i = min(int(np.searchsorted(xs, pct)), len(xs) - 1)
+    if i == 0 or pct >= xs[i]:
+        return [(k, *v) for k, v in bars[i].items()]
+    u = (pct - xs[i - 1]) / (xs[i] - xs[i - 1])
     out = []
     for k in bars[0]:
         sa, ua, ga, st_a = bars[i - 1][k]
         sb, ub, gb, st_b = bars[i][k]
-        out.append((k, sa + (sb - sa) * u, ua + (ub - ua) * u, ga + (gb - ga) * u, st_a if u < 0.5 else st_b))
+        # Other checks (e.g. rope angle) can also turn a bar red. Keep the worse
+        # neighbour between samples, even if the nearer one was not checked.
+        use = ua + (ub - ua) * u
+        status = core.RED if use > 1.0 else core.worst_status((st_a, st_b))
+        out.append((k, sa + (sb - sa) * u, use, ga + (gb - ga) * u, status))
     return out
 
 
@@ -352,22 +358,62 @@ def ready(it) -> bool:
 
 def key(scene, it, fp: str | None = None) -> str:
     """What the table is made from: the lift's generated lead motions (``lifting_multi._fingerprint``), its saved
-    poses, holds and limits, the cranes' places and the load's parts at rest. A different key = a stale table."""
-    from . import lifting_multi as ML
+    poses, holds and limits, the cranes' places and the load's parts at rest – and (task 0936) all that decides a crane's use:
+    its set-up, waves and hook, the joints the lift leaves alone, the load's mass and its gear. A different key = a stale table."""
+    from . import lifting_multi as ML, lifting_multi_gear, lifting_rig
     d = [fp if fp is not None else ML._fingerprint(scene, it), it.poses, it.lowered, it.load, it.stands_on, float(it.give),
          float(it.plumb_limit), float(it.apart_m), sorted((h.point, h.crane) for h in it.holds)]
     for r in it.cranes:
         c = ML._crane(scene, r.crane)
         root = getattr(c, "root", None) if c is not None else None
+        if root is not None:
+            d.append(_crane_key(scene, it, c, float(r.drop)))
         d.append((r.crane, float(r.limit), np.round(np.array(lifting._rest_matrix(root)), 4).tolist()
                   if root is not None else None))
     try:
         bodies = ML.body_objects(scene, it)
+        load = ML._load(scene, it)
+        mk = load.marker
+        d.append([round(lifting.load_mass(scene, load)[0], 4), round(float(load.contingency), 6), load.spreader,
+                  round(lifting_rig.rigging_mass(load), 4), lifting_multi_gear.made_for(it, load),
+                  np.round(np.array(mk.matrix_basis if mk is not None else load.cog_local), 4).tolist()])
     except Exception:  # noqa: BLE001 - a lift whose load is gone: its problem says so
         bodies = []
+    pl = lifting.plan(scene)
+    d.append([round(float(pl.allowable_kpa), 4), [round(float(x), 4) for x in pl.mat_size]])
     for objs in bodies:
         d.append(sorted((o.name, np.round(np.array(o.matrix_basis), 4).tolist()) for o in objs))
     return hashlib.sha1(json.dumps(d, sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+
+def _crane_key(scene, it, c, drop: float) -> list:
+    """What of a crane decides its bar besides where it stands and what the lift moves."""
+    from . import lifting_deck
+    path = lifting.path_of(c)
+    out = [round(drop, 4), path, lifting._mtime(path), round(float(c.counterweight), 4), bool(c.spread_from_pose),
+           round(float(c.outriggers), 4), bool(c.hook_fixed), lifting_deck.key(c)]
+    try:
+        out += [lifting.item_at(path).path and lifting._mtime(lifting.item_at(path).path), round(lifting.hook_block_kg(c), 4)]
+    except Exception:  # noqa: BLE001 - its file is gone: the lift's problem says so
+        pass
+    out.append(sorted((k, round(v, 4)) for k, v in _left_alone(scene, it, c).items()))
+    return out
+
+
+def _left_alone(scene, it, c) -> dict:
+    """{the file's joint: value (degrees, mm)} of the crane's joints no lead motion of the lift moves: they stand there all along
+    the slider. In a built film, where they may be anywhere at the frame shown: where the film's Build started from."""
+    from . import lifting_multi as ML
+    pre = lifting.prefix(c)
+    moved = {r.joint for m in ML.generated(scene, it) if not ML._is_master(m) for r in m.rows}
+    s = scene.fresing
+    was = {v.joint: float(v.value) for v in s.anim_restore_pose.joints} if s.anim_baked and s.anim_restore_saved else {}
+    out = {}
+    for j in s.joints:
+        if j.name.startswith(pre) and not j.follows and j.name not in moved:
+            v = was.get(j.name, joints.get_value(j))
+            out[j.name[len(pre):]] = math.degrees(v) if j.kind == "ROTATE" else v * 1000.0
+    return out
 
 
 def stale(scene, it, fp: str | None = None) -> bool:
@@ -611,7 +657,14 @@ def _lift_of(scene, it):
         lift = ML.core_lift(scene, it)
     except MM.LiftError:
         return None
-    return lift if lift.plan is not None else None
+    if lift.plan is None:
+        return None
+    if scene.fresing.anim_baked:                         # task 0936: never the places of the frame shown (``key``)
+        for r in it.cranes:
+            c = ML._crane(scene, r.crane)
+            if c is not None and r.crane in lift.start_values:
+                lift.start_values[r.crane].update(_left_alone(scene, it, c))
+    return lift
 
 
 def remake(scene, it) -> bool:

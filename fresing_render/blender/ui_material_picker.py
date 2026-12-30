@@ -101,7 +101,8 @@ class FRMatPickState(bpy.types.PropertyGroup):
         "360° photos as background and light: the Fresing assets pack's, your libraries' and your own",
         "Things everyone knows the size of, put beside the machine at their real size",
         "Beams, bolts, pipes, wheels, gears, drives: parts you put on the machine and resize by typing or pulling an "
-        "arrow")))],
+        "arrow",
+        "Vehicles you put together and saved, first, then ready ones that come with the app: pick one, click where it goes")))],
         default="MATERIALS", update=_redraw, description="What the window lists")
     asset_search: StringProperty(name="Search", options={"TEXTEDIT_UPDATE"}, update=_redraw,
                                  description="Words in the name, description, tags or source, for example \"hall\" "
@@ -460,7 +461,7 @@ def draw_window(layout, context) -> None:
     from . import lock
     if lock.scene_locked(context):              # task 0859b: a part changes the model: no Parts tab in the Client view
         for t in AP.TABS:
-            if t[1] != "part":
+            if t[1] not in ("part", "vehicle"):
                 tabs.prop_enum(st, "tab", t[0])
     else:
         tabs.prop(st, "tab", expand=True)
@@ -469,8 +470,8 @@ def draw_window(layout, context) -> None:
     right.operator("fresing.materials_close", text="", icon="X", emboss=False)
     region = getattr(context, "region", None)
     width = getattr(region, "width", 900) or 900
-    if st.tab == "PARTS" and lock.scene_locked(context):
-        layout.label(text="Client view: parts cannot be added here", icon="LOCKED")
+    if st.tab in ("PARTS", "VEHICLES") and lock.scene_locked(context):
+        layout.label(text=f"Client view: {st.tab.lower()} cannot be added here", icon="LOCKED")
         return
     if st.tab != "MATERIALS":
         from . import ui_asset_picker

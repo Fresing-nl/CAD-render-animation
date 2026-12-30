@@ -14,18 +14,22 @@ from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from typing import Callable, Optional
 
+import numpy as np
+
 from . import kit
 from .modular import Clash, Frame, Module, Shelf, joined, small
-from .spec import Design, Field, Kind, Number, Option, Several, design_of
+from .spec import Design, Field, Kind, Number, Option, Several, Text, design_of
+from .words import SIGNS
 
 KINDS_OF_RAIL = (("rail_loco", "Locomotive", 1), ("rail_wagon", "Goods wagon", 2), ("rail_coach", "Coach or train car", 3), ("rail_metro", "Metro car", 4), ("rail_tram", "Tram", 5))
-GROUPS = ("Body", "Running gear", "Ends", "On it", "Load", "Driving")
+GROUPS = ("Body", "Lettering", "Running gear", "Ends", "On it", "Load", "Driving")
 GAUGES = ((1.435, "Normal, 1435 mm"), (1.0, "Metre, 1000 mm"), (1.067, "Cape, 1067 mm"), (1.52, "Russian, 1520 mm"), (1.668, "Iberian, 1668 mm"), (.75, "Narrow, 750 mm"), (.6, "Field railway, 600 mm"))
 
 # triangles: close, near, light. More is thinned out. The whole vehicle: 300,000, 60,000, 6,000, far 300 (tasks/0885-simple-and-detailed-vehicles.md)
 BUDGET = {"body": (90000, 16000, 1700), "head": (50000, 9000, 900), "bogie": (24000, 5000, 320), "set": (5000, 900, 110), "bogies": (9000, 1300, 100), "sets": (2000, 260, 40),
-          "beam": (5000, 900, 60), "end": (9000, 1300, 120), "thing": (12000, 1800, 120), "load": (24000, 3200, 260), "stand": (3000, 500, 40)}
-FAR = {"body": 60, "head": 28, "bogie": 12, "bogies": 12, "set": 0, "sets": 0, "beam": 0, "end": 0, "thing": 12, "load": 12, "stand": 0}
+          "beam": (5000, 900, 60), "end": (9000, 1300, 120), "thing": (12000, 1800, 120), "load": (24000, 3200, 260), "stand": (3000, 500, 40),
+          "whole": (300000, 60000, 6000)}            # all of it together: a car with two cabs on four bogies came over it with every piece inside its own (``modular.fair``)
+FAR = {"body": 60, "head": 48, "bogie": 24, "bogies": 24, "set": 12, "sets": 12, "beam": 0, "end": 24, "thing": 12, "load": 12, "stand": 0}
 MANY = 4                                # with more bogies than this they take the plainer limits ``bogies`` and ``sets``
 
 # what switches a lamp of a train. Its lamps are road lamps in shape and light; their function says at which end they are and what colour, so
@@ -76,11 +80,14 @@ class Body(Module):
     low: Callable = lambda v: 0.0       # metres in its middle that hang lower than the wheels are high
     belly: Callable = lambda v: 0.0     # metres of height free under the floor between the bogies
     roof: Callable = lambda v: ()       # where something can stand on the roof: ((from, to), …) front to back
+    stand: Optional[Callable] = None    # the height at which those things stand; None = at the highest point (task 0905b)
     holds: Optional[Callable] = None    # tonnes it holds (ore, oil, grain); None = its load stands in ``bays`` or it has none
     bays: Callable = lambda v: ()
     doors: Callable = lambda v: ()      # ((x, width, the floor's height there), …): the same on both sides
     waist: Callable = lambda v: 1.2     # the height of a two-colour line
     usual: dict = field(default_factory=dict)   # {"gear": "goods", "head": "wall", …}: with this body when the start does not say
+    says: tuple = ()                    # what it has a place for: "number", "name" (strips: ``words.strip``), "mark" (the middle of its side: ``Model.logo``)
+    zone: int = 1                       # its paint can have a colour beside the cabs' (they are zone 0)
     role = "body"
 
 
@@ -89,6 +96,7 @@ class Head(Module):
     """What a body ends in: a cab, a gangway, a nose. x = 0 where it meets the body, it stands out to +x; the rear one is turned."""
     kinds: tuple = ("rail_coach",)
     long: Callable = lambda v: 0.0      # metres it adds
+    says: tuple = ()                    # as ``Body.says``
     role = "head"
 
 
@@ -218,7 +226,59 @@ FACTS = {
     "loaded": "yes or no: does something stand on it", "stand_x": "body: x of the king pin's stand, 0 = none", "stand_z": "stand: the king pin's height above what it stands on",
     "arm": "how far its front end reaches into the neighbour it rests on"}
 
-SHELF = Shelf(("trains", "trains_plain"), FACTS, once=("trains_plain",))        # a module in ``trains`` replaces the plain one with its id
+
+def _wheels(v, m):
+    """Two outward-facing octagons per axle. The flange reaches below the rail."""
+    r, y = v.wheel_r + .024, v.gauge / 2 + .0975
+    t = np.arange(8) * (np.pi / 4)
+    face = kit.part("WHEEL", "wheelrust", np.column_stack((r * np.cos(t), np.full(8, y), r * np.sin(t))),
+                    [(0, i + 1, i) for i in range(1, 7)])
+    return replace(m, far=[face, face.mirrored()])
+
+
+def _distance(module):
+    """Far is baked from Near. Keep the outline of the running gear, cab and buffers at a distance."""
+    draw = module.make
+
+    def make(v):
+        m = draw(v)
+        if v.close:
+            return m
+        if module.role == "head":
+            # Use the actual aerial's bounds so both cab families keep their own roof height.
+            near = m if v.near else draw(v.at("near", v.split))
+            for a in near.parts:
+                if a.name == "AERIAL":
+                    lo, hi = a.V.min(0), a.V.max(0)
+                    box = (tuple(hi - lo), tuple((lo + hi) / 2))
+                    if v.near:
+                        return replace(m, boxes=[*m.boxes, box])
+                    return replace(m, parts=[*m.parts, kit.rbox(a.name, a.mat, *box, 0, 0)])
+        elif v.near:
+            if module.role == "shape":
+                return _wheels(v, m)
+            if module.role == "gear" and not m.boxes and not m.far:
+                return replace(m, boxes=draw(v.at("light", v.split)).boxes)
+            if module.role == "end":
+                # On low wagons the buffers are the highest part.
+                return replace(m, boxes=[((v.reach, .41, .38), (-v.reach / 2, y, v.end_z)) for y in (-.875, .875)])
+        return m
+
+    return replace(module, make=make, version=module.version + 1)
+
+
+class TrainShelf(Shelf):
+    def add(self, m):
+        if m.role == "gear" and m.id in ("coach", "fast", "regional", "shared"):
+            # Far now includes both sides of the passenger bogie.
+            m = replace(m, version=m.version + 1)
+        elif (m.role, m.id) in (("shape", "wheelset"), ("end", "screw"), ("gear", "electric")) or (
+                m.role == "head" and m.id in ("loco_cab", "cab", "cab_tall", "cab_flat", "cab_slope", "cab_fast")):
+            m = _distance(m)
+        return super().add(m)
+
+
+SHELF = TrainShelf(("trains", "trains_plain"), FACTS, once=("trains_plain",))        # a module in ``trains`` replaces the plain one with its id
 module, modules, add, drop = SHELF.get, SHELF.list, SHELF.add, SHELF.drop
 
 
@@ -240,7 +300,7 @@ def designs() -> list:
     out = []
     for s in sorted(modules("start"), key=lambda s: s.id):
         out.append(Design("rail_" + s.id, s.label, s.kind, lambda sp: FRAME.layout(sp).size(), make, version=s.version, weight=s.weight, offered=s.offered, colour=s.colour, about=s.about,
-                          zones=lambda sp: False, waist=lambda sp: FRAME.layout(sp).waist(), couplings=lambda sp: {}, fields=(), frame=FRAME))
+                          zones=lambda sp: sp["kind"] != "rail_wagon" or bool(body_of(sp).gives), waist=lambda sp: FRAME.layout(sp).waist(), couplings=lambda sp: {}, fields=(), frame=FRAME))
     return out
 
 
@@ -325,7 +385,15 @@ def _fields(design, kind, body, head, tail, gear) -> tuple:
     g = module("gear", gear)
     if any(f.id == "motor" for f in g.fields) or any(True for _k in g.driven(_Any())):
         out += [Number("power", "Power", 0.0, 12000.0, 10.0, "kW", False, "Driving"), Number("pull", "Pull at the start", 0.0, 900.0, 1.0, "kN", False, "Driving")]
+    says = {q for m in (b, module("head", head), module("head", tail)) for q in m.says}
+    out[1:1] = [replace(f, options=tuple(sorted(f.options, key=lambda o: o.id != usual(sp, f.id)))) if usual(sp, f.id) in f.ids() else f for f in LETTERING if f.id in says or f.id == "word" and "mark" in says]
     return (*out, Number("speed", "Fastest", 5.0, 400.0, 5.0, "km/h", False, "Driving"))
+
+
+# what stands on it (0905b): a module that draws a place for one names it in ``says``; how it is drawn: ``words.py``, ``blender/vehicle_marks.py``
+LETTERING = (Text("number", "Number", 20, "Lettering", SIGNS), Text("name", "Name", 20, "Lettering", SIGNS),
+             Field("mark", "On the side", (Option("fr", "Fr emblem"), Option("logo", "Own logo"), Option("word", "A word"), Option("none", "Nothing")), False, "Lettering"),
+             Text("word", "The word", 24, "Lettering"))
 
 
 class _Any:

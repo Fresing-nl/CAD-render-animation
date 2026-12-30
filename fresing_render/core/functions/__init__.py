@@ -127,13 +127,15 @@ READING = {
     "chain-cad-links",    # task 0376: what the panel says of a chain of CAD links (reading, part of flex.chain_types)
     "cable-cad-rope",     # task 0376: a CAD rope's measured Ø and the bend warning (reading, part of paths.cable_kinds)
     "make-a-library",     # task 0506: how a company makes a library by address (reading, part of settings.libraries)
-    "print-window", "print-gap", "print-joints", "print-pieces", "print-base",   # task 0871: parts of import.print_model
+    "print-window", "print-gap", "print-week", "print-joints", "print-pieces", "print-base",   # task 0871: parts of import.print_model
     "setup-assets",       # task 0507: the set-up file's "assets" block (reading, part of settings.locations)
     "setup-units",        # task 0536c: the set-up file's "units" block (reading, part of settings.locations)
     "sea-horizon",        # task 0405: the sea follows the camera, the curved horizon (reading: nothing to set)
     "own-gear-use",       # task 0607: own gear used in a plan (reading, part of lifting.own_gear)
     "learn-lay",          # task 0535: the Lay vessel sample's lesson (reading; its functions have their own sections)
     "learn-winch", "learn-film",   # task 0766: the Winch and A short film lessons (reading, as learn-lay)
+    "learn-parts",           # task 0859j: the Parts you can resize lesson (reading, as learn-lay)
+    "parts-kinds", "parts-holes", "parts-drive",   # task 0859j: all kinds, bolts in holes, a motor (structure.parts)
     "learn-drums", "learn-tensioner", "learn-into-sea", "learn-ship-at-sea",   # task 0771: the Cable lay lessons
     "learn-second-end", "learn-lay-film",                                        # task 0772
     # task 0537d: the "How do I …" chapter – every answer links to the reference sections (reading, no function of its own)

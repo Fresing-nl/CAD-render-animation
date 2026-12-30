@@ -15,9 +15,9 @@ from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from typing import Callable
 
-from . import kit, spec as SP, truck_frame as TF
+from . import bus_open as O, kit, spec as SP, truck_frame as TF
 from .modular import Frame, Module, Shelf, first, joined, shown, small
-from .spec import entry, Design, Field, Number, Option, Several
+from .spec import entry, Design, Field, Number, Option, Several, Text
 
 SLOTS = ("front", "middle", "second", "rear")           # where a door can be: before the first axle, between the axles, in the rear half before its axle, behind the last axle
 DOORS = (("front", "Front only", ("front",)), ("front_middle", "Front and middle", ("front", "middle")), ("front_rear", "Front and behind the rear axle", ("front", "rear")),
@@ -32,14 +32,19 @@ THIRD = (("steered", "Steered"), ("fixed", "Not steered"))
 DRIVEN = (("rear", "The third axle"), ("both", "The second and the third axle"))
 PERMIT = (("any", "Any road"), ("own", "Its own route, with a permit"))
 RIMS = (("steel", "Steel"), ("cover", "Wheel covers"), ("alloy", "Aluminium"), ("old", "Steel, old"))
+BUMPERS = (("parts", "In parts, painted"), ("dark", "Dark"), ("body", "In the colour of the bus"), ("strips", "Painted, with rubber strips"))
+SHELLS = (("black", "Black"), ("body", "In the colour of the bus"))
+SIGNS = (("amber", "Amber"), ("white", "White"), ("green", "Green"))
+LETTERS = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,-'!?/+&():ßäëïöüáéíóúàèìòùâêîôûåãõñçčšžøÄËÏÖÜÁÉÓÀÈÂÊÔÅÇØ"      # there are lamps for these (``bus_letters.py``)
+PAINTED = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789- "
 OPEN = (("closed", "Closed"), ("front", "Front door open"), ("all", "All doors open"))
 ARCH = .14                              # metres a wheel arch takes beyond the tyre
-GROUPS = ("Bus", "Doors", "Windows", "Drive", "On the roof", "Inside", "Outside", "Wheels", "Condition")
+GROUPS = ("Bus", "Doors", "Windows", "Drive", "On the roof", "Inside", "Outside", "Signs", "Wheels", "Condition", "What stands open")
 
 # triangles: close, near, light. The whole bus: 300,000, 60,000, 6,000; one that bends or has two decks: 400,000 at Close-up (tasks/0888-…)
-BUDGET = {"front": (50000, 8000, 700), "rear": (25000, 4000, 550), "side": (5000, 420, 60), "door": (12000, 900, 70), "roof": (2500, 160, 16), "floor": (1200, 90, 16), "seat": (2600, 420, 36),
-          "wheel": (10000, 1800, 120), "axle": (8000, 700, 24), "thing": (16000, 900, 90), "inside": (8000, 900, 60), "joint": (20000, 2200, 160), "hull": (0, 0, 0)}
-FAR = {"hull": 12, "wheel": 24, "thing": 12, "front": 0, "rear": 0, "side": 0, "door": 0, "roof": 0, "floor": 0, "seat": 0, "axle": 0, "inside": 0, "joint": 12}
+BUDGET = {"front": (50000, 11000, 700), "rear": (25000, 9500, 700), "side": (5000, 560, 86), "door": (12000, 2400, 70), "roof": (2500, 160, 16), "floor": (1200, 90, 16), "seat": (2600, 420, 36),
+          "sign": (4000, 4000, 2), "room": (14000, 2600, 60), "wheel": (10000, 1800, 120), "axle": (8000, 700, 24), "thing": (16000, 900, 90), "inside": (8000, 900, 60), "joint": (20000, 2200, 160), "hull": (0, 0, 0)}
+FAR = {"hull": 12, "wheel": 24, "thing": 12, "front": 0, "rear": 0, "side": 0, "door": 0, "roof": 0, "floor": 0, "seat": 0, "axle": 0, "inside": 0, "sign": 0, "room": 0, "joint": 12}
 
 
 # --------------------------------------------------------------------------------------------- a bus type
@@ -62,6 +67,8 @@ class Band:
     widths: tuple
     glass: tuple = ()                   # the pane in it: from, to (metres above the road); () = a panel
     between: str = ""                   # another panel between the first and the last axle ("flap" = a luggage flap)
+    fill: bool = False                  # its bays follow doors and wheels, as on a city bus: every stretch in bays of ``widths[0]``, the last one takes what is over; the lowest band's joints lie under the windows' (half to one and a half as long), no post is left
+    arches: bool = False                # windows of a coach: they also meet over the edges of the wheel arches (the front edge of the first arch excepted: one long pane runs over it)
 
 
 @dataclass(frozen=True)
@@ -82,6 +89,7 @@ class Level:
     upper: float = 0.0                  # the floor of the upper deck; 0 = one deck
     standing: float = 0.0               # people standing for every metre inside
     tags: tuple = ()                    # "low" | "entry" | "high", "decks"
+    fairing: float = 0.0                # the painted edge along both sides stands this much above the roof: what stands on the roof lies between them
 
     @property
     def skirt(self) -> float:
@@ -107,6 +115,7 @@ class Bus(Module):
     near_axle: float = .40              # the second door ends this far before the next wheel arch …
     slack: float = .40                  # … or up to this much elsewhere, so that no bay is cut
     tyre: tuple = (.480, .275, .2858)   # outer radius, width, rim radius
+    arch: float = ARCH                  # metres a wheel arch takes beyond the tyre
     track: tuple = (1.05, .925, 1.055)  # the middle of the left wheel: front, driven (between the twin ones), third
     rims: tuple = ("steel", "cover")
     pitch: float = .75                  # from seat row to seat row
@@ -132,19 +141,27 @@ class Bus(Module):
 class _Part(Module):
     fits: tuple = ()                    # words of ``Bus.kin``: one of them must be there; () = every type
     not_for: tuple = ()                 # … none of these
+    opens: tuple = ()                   # what opens on it: ``bus_open.Opens``
 
 
 @dataclass(frozen=True)
 class Front(_Part):
-    """Screen, front panel, lamps, corners. x = 0 where the sides begin, z = 0 the road; it reaches ``deep`` forward."""
+    """Screen, front panel, lamps, corners. x = 0 where the sides begin, z = 0 the road; it reaches ``deep`` forward. ``sign`` = where its destination is
+    written: ((the middle, where it looks, up), metres wide, metres from lamp to lamp); ``number`` = the bus's number: ((as the sign), metres high). ``arm`` = where a mirror's
+    arm is bolted on, on the left: (x, y, z); () = near the upper corner. Each of the three may be a function of the ``Level``."""
     deep: float = .45
+    arm: tuple = ()
+    sign: tuple = ()
+    number: tuple = ()
     role = "front"
 
 
 @dataclass(frozen=True)
 class Rear(_Part):
-    """Rear wall with its lamps. x = 0 where the sides end; it reaches ``deep`` back."""
+    """Rear wall with its lamps. x = 0 where the sides end; it reaches ``deep`` back. ``sign`` (the line's number only) and ``number`` as on a front."""
     deep: float = .40
+    sign: tuple = ()
+    number: tuple = ()
     role = "rear"
 
 
@@ -200,23 +217,29 @@ class Thing(TF.Thing):
     fits: tuple = ()
     not_for: tuple = ()
     each: bool = False                  # on the roof: every body may have ``most`` of it
+    opens: tuple = ()                   # ``bus_open.Opens``
 
 
 @dataclass(frozen=True)
 class Shape(Module):
-    """What every bus has: roof, floor, arch, post, driver_side, driver, aisle, axle, wheel, bellows, turntable, hull. There is one of each."""
+    """What every bus has: roof, floor, arch, post, driver_side, driver, aisle, axle, wheel, bellows, turntable, hull, sign, number, and the rooms behind what
+    opens. There is one of each."""
+    opens: tuple = ()
     role = "shape"
 
 
 # what a module may ask for beside its own choices: name -> what it is
 FACTS = {
     "length": "metres along the bus: a bay, a door, a section of roof or floor, a bellows; front and rear: how deep they are", "z0": "a bay's lower edge above the road", "z1": "… its upper edge",
-    "glass": "the pane's lower and upper edge, () = none", "pane": "glazed, closed, emergency", "place": "front (before the first axle), middle (between the axles), rear (behind the last)",
-    "half": "half the bus's width", "skirt": "the side's lower edge", "edge": "the side's upper edge: here the roof begins", "roof_z": "the roof above the road", "bands": "((from, to, glass from, glass to), …) of the side it meets",
+    "glass": "the pane's lower and upper edge, () = none", "pane": "glazed, closed, emergency, sign (a sign behind it says where the bus goes)", "place": "front (before the first axle), middle (between the axles), rear (behind the last)",
+    "half": "half the bus's width", "skirt": "the side's lower edge", "edge": "the side's upper edge: here the roof begins", "roof_z": "the roof above the road", "fairing": "the edge along both sides stands this much above the roof", "bands": "((from, to, glass from, glass to), …) of the side it meets",
     "leaves": "a door's leaves: 1 or 2", "step": "the first step above the road", "clear": "a door's upper edge", "open": "is this door open", "floor_z": "the floor under it", "box": "a wheel arch: the box over the wheel inside begins this far from the middle, 0 = the floor lies above it", "stand": "a seat: how far below its platform the floor is, -1 = the bench sits on the box over a wheel", "ceiling": "the ceiling above that floor", "under": "the lower edge of the floor's box",
     "decks": "1 or 2", "upper_z": "the upper deck's floor, 0 = none", "driver_z": "the driver's floor", "power": "diesel, gas, hybrid, battery, hydrogen", "energy_at": "roof, rear, floor, \"\" = in a tank", "side": "1 left, -1 right",
     "tyre_r": "the tyre's outer radius", "tyre_w": "its width", "rim_r": "the rim's radius", "rim": "the rim's style", "tread": "the tyre's tread", "twin": "two tyres on each side", "driven": "is this axle driven",
-    "steered": "… steered", "track": "the middle of the wheel", "axle_z": "the wheels' middle above the road", "arch_r": "the wheel arch's radius", "outline": "hull: ((from x, to x, from z, to z, material), …) of the door side", "wheels": "hull: ((x, tyre's radius, rim's radius), …)", "ends": "hull: has it the bus's front, has it a rear window"}
+    "steered": "… steered", "track": "the middle of the wheel", "axle_z": "the wheels' middle above the road", "arch_r": "the wheel arch's radius", "outline": "hull: ((from x, to x, from z, to z, material), …) of the door side", "wheels": "hull: ((x, tyre's radius, rim's radius), …)", "ends": "hull: has it the bus's front, has it a rear window",
+    "bumper": "how the bumpers look: parts, dark, body, strips", "shell": "mirrors: black, body", "sweep": "a coach's side: how high the black of its front ends at the front of this bay, 0 = none here", "vent": "the engine breathes through this bay", "last": "the last window of a coach's side: its black ends in a slant", "foot": "mirrors: where an arm is bolted on, x from the front face", "room": "a room behind a cover: from x, to x, from y, to y, from z, to z", "nth": "… the how manieth of its kind (batteries: how many packs)",
+    "words": "what is written there", "plane": "where: its middle, where it looks, up", "wide": "metres at most", "high": "metres of a capital", "pitch": "metres from lamp to lamp", "sign_colour": "amber, white, green",
+    "lamp": "the sign's name among the lamps", **O.FACTS}
 
 SHELF = Shelf(("buses", "bus_parts", "bus_inside"), FACTS)
 module, modules, add, drop = SHELF.get, SHELF.list, SHELF.add, SHELF.drop
@@ -234,7 +257,7 @@ def suits(m, t: Bus) -> bool:
 def designs() -> list:
     """The bus types as designs of the kind "bus"."""
     return [Design("bus_" + t.id, t.label, "bus", lambda sp: FRAME.layout(sp).size(), make, version=t.version, weight=t.often, offered=t.offered, colour=t.colour, about=t.about, zones=lambda sp: False,
-                   waist=lambda sp: FRAME.layout(sp).waist(), couplings=lambda sp: FRAME.layout(sp).coupling(), fields=(), frame=FRAME) for t in sorted(modules("bus"), key=lambda t: t.id)]
+                   waist=lambda sp: FRAME.layout(sp).waist(), couplings=lambda sp: FRAME.layout(sp).coupling(), fields=(), frame=FRAME, pose=lambda sp: FRAME.layout(sp).shares()) for t in sorted(modules("bus"), key=lambda t: t.id)]
 
 
 # --------------------------------------------------------------------------------------------- the choices of a bus
@@ -270,8 +293,8 @@ def _pick(t: Bus, n: str, label: str, names, ids, group: str, shape=True, weight
 
 
 @lru_cache(None)
-def _fields(i: str, step: str, power: str, *parts) -> tuple:
-    """The choices there are: they depend on the type, how many axles and joints this length has, and the parts with choices of their own."""
+def _fields(i: str, step: str, power: str, *parts, floor: str = "") -> tuple:
+    """The choices there are: they depend on the type, its floor (flaps for luggage only where there is room below), how many axles and joints this length has, and the parts with choices of their own."""
     t = module("bus", i)
     s = next(q for q in t.steps if q.id == step)
 
@@ -286,7 +309,7 @@ def _fields(i: str, step: str, power: str, *parts) -> tuple:
     def some(n, label, where, group):
         return Several(n, label, _things(i, where), True, group)
     patterns = [q for q in DOORS if q[0] in t.doors]
-    p, arch = module("power", power), t.tyre[0] + ARCH
+    p, arch = module("power", power), t.tyre[0] + t.arch
     lo = math.ceil(arch * 20 - 1e-6) / 20                             # between the wheel arches, for the narrowest door
     hi = round(lo + math.floor((s.axles[0] - arch - t.widths["single"] - lo) * 20 + 1e-6) / 20, 2)
     out = [_pick(t, "length", "Length", [(q.id, step_label(q)) for q in t.steps], [q.id for q in t.steps], "Bus"), _pick(t, "floor", "Floor", [(n, q.label) for n, q in t.levels.items()], list(t.levels), "Bus"),
@@ -305,10 +328,24 @@ def _fields(i: str, step: str, power: str, *parts) -> tuple:
         out.append(_pick(t, "driven", "Driven", DRIVEN, [q[0] for q in DRIVEN], "Drive", False))
     elif len(s.axles) > 1:
         out.append(_pick(t, "third", "Third axle", THIRD, [q[0] for q in THIRD], "Drive", False))
+    ends = [module(r, parts[k]) for r, k in (("front", 0), ("rear", 1))]
+    drawn = [*ends, *modules("shape"), *(panel_of(i, b.between) for n, q in t.levels.items() if n == floor or floor not in t.levels for b in q.bands[:1]), *(module("thing", o.id) for o in _things(i, "roof"))]
+    more = [Text("sign", "Destination sign", 24, "Signs", letters=LETTERS, shape=True, blank=True), _pick(t, "sign_colour", "Its lamps", SIGNS, [q[0] for q in SIGNS], "Signs", True, {"amber": 1.0, "white": .3, "green": .1}),
+            Text("number", "Number of the bus", 8, "Signs", letters=PAINTED + PAINTED.lower().strip(" -0123456789"), shape=True, blank=True)]
+    if any("bumper" in m.asks for m in ends if m is not None):
+        more.insert(0, _pick(t, "bumper", "Bumpers", BUMPERS, [q[0] for q in BUMPERS], "Outside", True, {"parts": 5.0, "dark": 1.0, "body": 1.0, "strips": .5}))
+    stands = {o.id for m in drawn if m is not None for o in m.opens}
+    wide = [Number(O.fact(n), label, 0, 100, 5, "%", True, "What stands open") for n, label in O.WHAT.items() if n in stands]
     out += [some("on_roof", "On the roof", "roof", "On the roof"), part("seat", "Seats", "Inside", (Option("none", "None", .02),)), *own("seat", "Inside"), Number("pitch", "From seat to seat", .68, 1.00, .01, "m", True, "Inside"),
-            some("inside", "Inside", "inside", "Inside"), part("mirror", "Mirrors", "Outside"), some("at_rear", "At the rear", "rear", "Outside"), some("at_front", "At the front", "front", "Outside"),
-            some("at_side", "Along the sides", "side", "Outside"), _pick(t, "rim", "Rims", RIMS, t.rims, "Wheels"), _pick(t, "open", "Doors now", OPEN, [q[0] for q in OPEN], "Condition", weights={"closed": 1.0, "front": 0.0, "all": 0.0})]
-    return tuple(f for f in out if f.sort == "number" or f.options)
+            some("inside", "Inside", "inside", "Inside"), part("mirror", "Mirrors", "Outside"), _pick(t, "mirror_shell", "Their housings", SHELLS, [q[0] for q in SHELLS], "Outside", True, {"black": 4.0, "body": 1.0}), some("at_rear", "At the rear", "rear", "Outside"), some("at_front", "At the front", "front", "Outside"),
+            some("at_side", "Along the sides", "side", "Outside"), *more, _pick(t, "rim", "Rims", RIMS, t.rims, "Wheels"), _pick(t, "open", "Doors now", OPEN, [q[0] for q in OPEN], "Condition", weights={"closed": 1.0, "front": 0.0, "all": 0.0}), *wide]
+    return tuple(f for f in out if f.sort in ("number", "text") or f.options)
+
+
+def panel_of(i: str, what: str):
+    """The panel below a type's windows: a luggage flap where it has them, else its own."""
+    ms = _choices(i, "panel")
+    return next((m for m in ms if m.id == what), None) or next(m for m in ms if m.id != "flap")
 
 
 def _named(f, role, group):
@@ -327,15 +364,27 @@ def part_of(sp: dict, role: str):
 def fields(sp: dict) -> tuple:
     i = lambda m: m.id if m is not None else ""                                                     # noqa: E731
     p = i(part_of(sp, "power"))
-    return _fields(sp["design"][len("bus_"):], step_of(sp).id, p, i(part_of(sp, "front")), i(part_of(sp, "rear")), p, i(part_of(sp, "seat")))
+    return _fields(sp["design"][len("bus_"):], step_of(sp).id, p, i(part_of(sp, "front")), i(part_of(sp, "rear")), p, i(part_of(sp, "seat")), floor=v if (v := sp.get("floor")) and isinstance(v, str) else next(iter(bus_of(sp).levels)))
 
 
 def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
     """The whole bus as one model."""
-    lay = FRAME.layout(sp)
+    lay = FRAME.drawn(sp, split)
     m = joined([p for p in lay.pieces() if p.kind != "hull"], lay.axle_list(), level, split, BUDGET)
     m.boxes = [q for p in lay.pieces() if p.kind == "hull" for q in p.module.make(p.v.at("near", False)).boxes]
     return m
+
+
+class _Parts:
+    """A bus in parts: its covers are shut (``Layout.shares`` says how far each one goes), and what is behind them is there."""
+    def __init__(self, lay):
+        self.lay = lay
+
+    def __getattr__(self, name):
+        return getattr(self.lay, name)
+
+    def pieces(self) -> list:
+        return self.lay.pieces(True)
 
 
 class BusFrame(Frame):
@@ -353,6 +402,9 @@ class BusFrame(Frame):
     def work_out(self, sp):
         from .bus_space import Layout
         return Layout(sp)
+
+    def drawn(self, sp, split=False):
+        return _Parts(self.layout(sp)) if split else self.layout(sp)
 
     def unlike(self, sp, name, a, b) -> float:
         if name == "length":                                          # the nearest length first; one that bends is another bus
@@ -467,7 +519,7 @@ class BusFrame(Frame):
 @lru_cache(None)
 def _every() -> frozenset:
     """Every choice any bus has: one that this one does not have is dropped; a word of a newer app is kept."""
-    out = {"permit", "energy_at", "driven", "third", "length", "floor", "traffic", "doors", "door_1", "door_more", "door_2_at", "panes", "way_out", "pitch", "on_roof", "inside", "at_rear", "at_front", "at_side", "rim", "open"}
+    out = {"permit", "energy_at", "driven", "third", "length", "floor", "traffic", "doors", "door_1", "door_more", "door_2_at", "panes", "way_out", "pitch", "on_roof", "inside", "at_rear", "at_front", "at_side", "rim", "open", "sign", "sign_colour", "number", "bumper", "mirror_shell", *O.FACTS}
     for role in ("front", "rear", "power", "seat", "door", "window", "mirror"):
         out |= {role, *(f"{role}_{f.id}" for m in modules(role) for f in m.fields)}
     return frozenset(out)

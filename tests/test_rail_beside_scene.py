@@ -17,12 +17,14 @@ import pytest
 bpy = pytest.importorskip("bpy")
 
 import fresing_render  # noqa: E402
+from fresing_render.blender import maker_rails as MR  # noqa: E402
 from fresing_render.blender import maker_terrain as MT  # noqa: E402
 from fresing_render.blender import rail_beside as B  # noqa: E402
 from fresing_render.blender import rail_beside_looks as BL  # noqa: E402
 from fresing_render.blender import rails  # noqa: E402
 from fresing_render.blender import web3d  # noqa: E402
 from fresing_render.core import rail_beside_shapes as BS  # noqa: E402
+from fresing_render.core import rail_draw as D  # noqa: E402
 from fresing_render.core import rail_net as N  # noqa: E402
 from fresing_render.core import rail_wire as W  # noqa: E402
 
@@ -76,7 +78,8 @@ def picture(scene, tmp_path, name, at, to, lens=35.0) -> np.ndarray:
         scene.collection.objects.link(c)
         scene.camera = c
         scene.world = bpy.data.worlds.new("w")
-        scene.world.color = (0.8, 0.8, 0.8)
+        scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.6, 0.6, 0.6, 1.0)   # (a world's ``color`` is not drawn)
+        scene.view_settings.view_transform = "Standard"    # whatever look a new project starts with
     c.location, c.data.lens = at, lens
     c.rotation_euler = (Vector(to) - Vector(at)).to_track_quat("-Z", "Y").to_euler()
     r = scene.render
@@ -150,6 +153,31 @@ def test_it_follows_the_tracks(scene):
     assert not objects(scene) and B.choices(scene) == W.Wire() and not [c for c in bpy.data.collections if c.get(B.SHAPES)]
     rails.put(scene, net())
     assert len(B.overhead(scene).frames) == n and objects(scene)
+
+
+def test_it_goes_with_tracks_drawn_on_the_page(scene):
+    """Task 0904c's own functions: drawn, dragged, a yard, a terrain made after them, taken away."""
+    MR.draw(scene, [(-150.0, 0.0), (0.0, 0.0), (150.0, 0.0)], D.Want("main", count=2))
+    B.put(scene)
+    y = lambda: max(f.p[1] for f in B.overhead(scene).frames)  # noqa: E731
+    was, frames = y(), len(B.overhead(scene).frames)
+    assert frames >= 5 and objects(scene, "wires")
+    h = next(h for h in D.handles(MR.worked(scene), "t1") if h.what == "point" and h.i == 1)
+    MR.move(scene, "t1", h, (0.0, 12.0))
+    assert y() > was + 6.0
+    MR.yard(scene, "t1", 30.0, 3, 180.0, "left", 1, False, D.Want("yard"))
+    assert len(rails.worked(scene).tracks) > 2 and len(B.overhead(scene).frames) >= frames
+    MT.set_up_test(scene)
+    MR.into_ground(scene)
+    home = MT.collection(scene)
+    assert rails.collection(scene).name in home.children
+    c = B.collection(scene)
+    assert c.name in home.children and c.name not in scene.collection.children
+    assert objects(scene, "parts") and objects(scene, "wires")
+    for t in [t.id for t in rails.net(scene).tracks]:
+        if rails.net(scene) and any(k.id == t for k in rails.net(scene).tracks):
+            MR.remove(scene, t)
+    assert not objects(scene)
 
 
 def test_a_picture_shows_wires_and_posts(scene, tmp_path):

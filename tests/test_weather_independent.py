@@ -687,7 +687,7 @@ def test_build_twice_gives_the_same_keys_and_clear_gives_the_panel_back():
     assert len([x for x in bpy.data.actions if x.users]) == n_actions
     animation.clear_keys(sc)
     assert not weather.keyed(sc)
-    want = core.derive(weather.state(sc))
+    want = weather.channels(sc)                 # (a new project: the glare taken off, task 0855a)
     for n in core.CHANNEL_NAMES:
         assert chan(sc, n) == pytest.approx(want[n], abs=1e-6), n
     # snow and its look follow the panel again (no snow there)
@@ -785,7 +785,7 @@ def test_queue_fingerprint_is_stable_and_follows_the_weather():
     assert rows == list(queue._scene_settings(sc.fresing))
     a, b = step_anim(sc, hour=16.0, rain=0.3)
     animation.bake(sc, a)
-    setup = {"frames": 10, "quality": "draft"}
+    setup = {"anim": a, "frames": 10, "quality": "draft"}
     f1 = queue.fingerprint(sc, setup)
     assert f1 == queue.fingerprint(sc, setup)
     w.wind = 9.0

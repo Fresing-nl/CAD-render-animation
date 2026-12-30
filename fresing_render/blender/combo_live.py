@@ -133,6 +133,9 @@ class Towed:
         self.free = "side" not in live.model.axes                  # Q and E are the truck's own otherwise
         self.said = ""
         self.lost = False
+        self.alone = False                                         # it let one go: it does not catch that one again
+        self.made: list = []                                       # the pairs this drive coupled on the way, taken back or not
+        self.wheeled: list = []                                    # the trailers it put on their wheels for that (``VR`` uids)
         self.near: dict = {}
         st, angles = live.rec.state, None
         if self.pairs:
@@ -190,7 +193,7 @@ class Towed:
 
     def _state(self) -> tuple:
         return (self.f.state() if self.f is not None else None, tuple(self.names), self.steer, len(self.events),
-                {k: len(v) for k, v in self.rows.items()})
+                {k: len(v) for k, v in self.rows.items()}, self.alone)
 
     def step(self, held, pressed, device, dt: float) -> None:
         st = self.live.rec.state
@@ -230,13 +233,25 @@ class Towed:
     def _catch(self, t: float) -> None:
         p = self._pin()
         h0 = self.live.rec.state.heading
-        for ob, F, h in self.waits:
+        for i, (ob, F, h) in enumerate(self.waits if not self.alone else ()):
             q = (F @ np.r_[np.array(h["at"], float), 1.0])[:3]
             a = C.wrap(math.atan2(F[1, 0], F[0, 0]) - h0)
             d = math.hypot(*(p - q)[:2])
             was, self.near[ob.name] = self.near.get(ob.name, math.inf), d
             if d < C.CATCH and (d < 0.01 or d > was - 1e-5) and abs(a) < math.radians(80.0) and abs(p[2] - q[2]) < C.HIGH:      # as near as it comes
-                c = VC.pair_for(self.scene, self.live.ob, VC.ready(self.scene, ob).top)
+                had = VC.rig_of(self.scene, ob) is not None
+                try:
+                    rig = VC._both(self.scene, self.live.ob, ob)[1]
+                except RuntimeError as exc:                        # (it cannot be coupled: said, and the drive goes on)
+                    self.waits.pop(i)
+                    self._found()
+                    self.said = str(exc)
+                    return
+                if not had:
+                    self.wheeled.append(rig.uid)
+                self.waits[i] = (rig.top, F, h)                    # (one mesh before: it is another object on its wheels, task 0938)
+                c = VC.pair_for(self.scene, self.live.ob, rig.top)
+                self.made.append(c.name)
                 self._found()                                      # (a set-up moved the lists)
                 self.pairs = [c]
                 self.names = [c.name]
@@ -277,7 +292,7 @@ class Towed:
         self.pairs = self.pairs[:-1]
         self.names = self.names[:-1]
         self._train(self.live.rec.state, angles)
-        self.waits = []                                            # (it does not catch what it just let go)
+        self.alone = True
         self.history.append((self.live.rec.seconds, self._state()))
         return f"{c.name} stands by itself"
 
@@ -314,7 +329,8 @@ class Towed:
             sh.rolls.at = self.live.t0 + self.marks[-1][0] if m is not None else None
             if m is not None:
                 sh.rolls.roll.back_to(m)
-        f, names, self.steer, n, rows = self.history[-1][1]
+        f, names, self.steer, n, rows, self.alone = self.history[-1][1]
+        self.near = {}                                             # (how near it came is measured anew: it couples again)
         self.events = self.events[:n]
         self.rows = {k: v[:rows.get(k, 0)] for k, v in self.rows.items()}
         if list(names) != self.names:
@@ -322,7 +338,13 @@ class Towed:
             self.names = list(names)
             self.pairs = [VC.get(self.scene, x) for x in names]
             for c in gone:
-                self._home(self.shown[c.name])
+                sh = self.shown[c.name]
+                if sh.move.drawn:                                  # (the trailer itself stays out of sight: its picture stands there again)
+                    sh.rolls.put_back()
+                    sh.move.rolled = {}
+                    sh.move.show(np.eye(4), sh.basis)
+                else:
+                    self._home(sh)
             self._train(self.live.rec.state, None)
         if self.f is not None and f is not None:
             self.f.restore(f)
@@ -384,12 +406,20 @@ class Towed:
         ACTIVE[0] = None
         for sh in self.shown.values():
             sh.move.close()
-        if not kept:                                               # pairs only this drive made
-            names = {n for it in drive.items(self.scene) for _t, _w, n in VC.events(it)}
-            for name in {n for _t, w, n in self.events if w == C.PICK} - names:
-                c = VC.get(self.scene, name)
-                if c is not None and not c.on:
-                    VC.remove(self.scene, c, legs=False)
+        if not self.made:
+            return
+        used = {n for it in drive.items(self.scene) for _t, _w, n in VC.events(it)} | ({n for _t, _w, n in self.events} if kept else set())
+        for name in dict.fromkeys(self.made):                      # what only this drive made – also what Backspace took back – goes with it
+            c = VC.get(self.scene, name)
+            if name not in used and c is not None and not c.on:
+                VC.remove(self.scene, c, legs=False)
+        for uid in self.wheeled:
+            rig = VR.by_uid(self.scene, uid)
+            if rig is not None and rig.top is not None and VC.of_trailer(self.scene, rig.top) is None and VC.behind(self.scene, rig.top) is None:
+                VR.take_off(self.scene, rig)
+        if not kept:
+            from .ops_panels import undo_step
+            undo_step("Drive it yourself")                         # (the trailer is in parts now: Blender's undo has to know)
 
 
 def _few(ws: list) -> list:

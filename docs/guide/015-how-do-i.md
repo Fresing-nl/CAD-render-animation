@@ -75,11 +75,12 @@ More: [Web 3D model](#web3d).
 <a id="how-brochure-picture"></a>
 #### How do I make a brochure picture with a nice sky?
 
-1. Under the **Light look** buttons, click one of the four **Brochure picture** buttons: **Morning mist**, **Night in
-   the park**, **Clear noon** or **Overcast studio**. They set weather, light and a camera together.
-2. Choose where the machine stands under **Background & surroundings** – **Open sea**, **Quayside**, a hall … (the
-   sky shows outdoors).
-3. Render with **Make > Picture** (or F12). For print, choose **Brochure A4** under **Format** first.
+1. Choose **Background & surroundings** first. For print, choose **Brochure A4** under **Format**.
+2. Select the machine you want, or clear the selection to show all machines. Under **Light look**, choose
+   **Morning mist**, **Night in the park**, **Clear noon** or **Overcast studio**.
+3. Check the camera view. A workshop you built stays in place. If a wall or roof blocks the view, select a smaller
+   subject and press the brochure button again, or move the camera inside.
+4. When the view is clear, render with **Make > Picture** (or F12).
 
 More: [Brochure picture](#brochure), [Background & surroundings](#surroundings), [Image size & render](#image-size).
 
@@ -88,8 +89,12 @@ More: [Brochure picture](#brochure), [Background & surroundings](#surroundings),
 
 1. Open **Make > Animation** and click **Short clip for e-mail**.
 2. When the project has a film, answer the one question: **Turn round the model** or **Start of my film**.
-3. The line under the button says the time and the size (about 4 MB) before anything is made; say Start.
-4. It renders in the background (7 Render queue). The MP4 is in the Renders folder.
+3. Read the title and contact line above **Start**. The title can come from the project file name. If the words
+   are private, cancel. You can set a film title in **6 Animation** and choose **Start of my film**. Change the
+   contact line in **Brand kit & logo**.
+4. Press **Start** to render in the background. If a clip is waiting, select its row in **7 Render queue** to
+   check the words. Pressing **Short clip for e-mail** again leaves the waiting clip and your edits alone.
+5. Check the MP4 in the Renders folder, including its file name, before sending it.
 
 More: [Short clip for e-mail](#email-clip).
 
@@ -203,10 +208,12 @@ plan](#lifting), [Equipment](#lifting-place), [Load](#lifting-load), [Plan and d
 #### How do I update the model to a new CAD revision and keep my work?
 
 1. In **1 Import**, click **Update to new revision…** under the model's name and pick the new STEP file.
-2. Wait for the report: only the changed parts are read again.
-3. Your joints, looks, labels, saved scenes and animations stay. The report lists parts that are **New** or
+2. If the window **What the update would lose** opens: pick which new part each old one is now, then **Update** (or
+   **Cancel**: nothing changes).
+3. Wait for the report: only the changed parts are read again.
+4. Your joints, looks, labels, saved scenes and animations stay. The report lists parts that are **New** or
    **Missing**.
-4. **Select new parts** selects the new ones, so you can give them a material.
+5. **Select new parts** selects the new ones, so you can give them a material.
 
 More: [Update to a new revision](#update-model).
 

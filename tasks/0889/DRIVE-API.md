@@ -10,7 +10,13 @@ Metres, radians, seconds. World ground plan; `x` forward, `y` left. "Pair" = one
 - `heavy_ride.ride(m, x, y, h, height, lean, most, ground, z0, fps, afloat=)` = steering, bed, wheels and linkage of a whole way at once.
 - `heavy_bed.Barge(long, wide, gives, slow)` = a deck that goes down and leans as the load comes on (0890f: put your ship's own numbers in, or use its `settle`).
 
+- **Two under one load** (task 0929): `core/heavy_pair.py` `follow(x, y, h, other)` → where the second one goes (`.place(x, y, apart)`, `.heading`, `.off` = metres it comes beside
+  the way); going back it leads. `plane(parts, angle, height, lean, most, fps)` = all pairs of all of them as one bed; give each its `(z, a, b)` with `ride(…, plane=)`.
+- `Transporter(…, apart=, top=)`: `apart` = metres to the farthest partner (slower turns, longer waits); `top` = `heavy_drive.top_with(share of what it may carry)`.
+
 ## In the app
+- `blender/transporter_load.py` (task 0929): `carry` = what lies on it goes along (`stands_on`, `piles`, the touch at every picture of a leaning bed); `weigh` = the estimate in
+  tonnes, `on_lines(scene, item)` = tonnes on a line, what it may carry, the share. Supports between bed and load (0889d) are things of the pile: list them as loads.
 - `blender/transporter.py`: `add(scene, spec or choices, at, heading)`, `let_drive(scene, root)`, `change`, `remove`, `of(scene, any object of it)`, `machine(root)`.
   Object tree: root (its place on the ground) > bed (part `body`: hang a load, beams or stools here) > wheels (one object).
 - The list `scene.fresing.transporters` (`transporter_settings.py`): `loads`, `with_` (acts as one with another), `ship`, `ramp`, `ship_gives`, `height`, `may_lean`.
@@ -18,8 +24,7 @@ Metres, radians, seconds. World ground plan; `x` forward, `y` left. "Pair" = one
 - Taking a load = what lies over the bed is lifted from the frame the bed touches it. Beams and stools (0889d): give them as loads too, or parent them to the bed.
 - Hooks: `drive.NEW[kind](scene, thing, drive)`, `drive.NOT_GROUND` (what a drive must not take for ground). `drive.MADE_FROM` (fn(item) → what
   else a drive's plan hangs on: here how the drives before it left the wheels, `transporter.before(item)`).
-- `heavy_bed.between(want, least, top, fps)` = a calm height that keeps every pair's stroke, also over an edge. `heavy_bed.together(...)` = two beds under
-  one load. `transporter.outline / lies / span` = how a thing lies seen from above (any heading; never use its box in the world's directions).
+- `heavy_bed.between(want, least, top, fps)` = a calm height that keeps every pair's stroke, also over an edge. `transporter.outline / lies / span` = how a thing lies seen from above (any heading; never use its box in the world's directions).
 - Wheel angles in `Ride.left / right` are seen from the arm: the world's rolling less what the arm turned.
 
 ## Another carrier with the same wheels (0889b)

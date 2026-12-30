@@ -47,3 +47,8 @@ and stays are not read: what goes across comes from the kind.
 - **Choices:** the text `fr_rail_beside_set` on the collection is `{"wire": {…}}`: add your own key beside it; unknown keys are kept.
 - A signal that changes needs a material that reads a number per place (as `fr_rb_colour`), never one object per lamp.
 - Long things (platform edge, fence) go best as 1 m parts stretched along x, as the third rail does.
+
+## With the tracks drawn on the Outdoor tab (0904c)
+
+Nothing to call: every change through `maker_rails` ends in `rails.put`, and the line follows (`rails.FOLLOW`). A terrain made after the tracks takes the
+line along with them. The tracks on the page get no line by themselves: `rail_beside.put(scene)` is the button's work.

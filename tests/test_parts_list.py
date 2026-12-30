@@ -270,3 +270,111 @@ def test_a_look_not_in_the_density_table_says_steel_was_assumed():
     assert "steel assumed" in PL.ASSUMED_STEEL
     r = PL.rows([PL.Part("Cover", "f.step", "G", "Odd look", 5.0, PL.ASSUMED_STEEL)])[0]
     assert r.source == PL.ASSUMED_STEEL
+
+
+def _row(scene, name, count, kind="LIGHT"):
+    from fresing_render.blender import pattern
+    source = next(o for o in scene.objects if o.get(build.PROP_NAME) == name)
+    return pattern.make(scene, source, {"count": count, "dist": 20.0}, kind)
+
+
+@pytest.mark.parametrize("case,total,covers", [
+    ("none", 20, 1), ("light", 419, 400), ("working", 22, 3), ("mixed", 421, 3),
+    ("nested", 26, 1), ("mirrored", 21, 2), ("hidden", 21, 2), ("two files", 40, 1),
+])
+def test_pattern_csv(crane, tmp_path, case, total, covers):
+    from fresing_render.blender import panel_cache
+    if case in {"light", "mixed"}:
+        _row(crane, "COVER" if case == "light" else "BOOM", 400)
+    if case in {"working", "mixed"}:
+        _row(crane, "COVER", 3, "WORKING")
+    if case == "nested":
+        _row(crane, "TROLLEY.ASM", 3)  # trolley and two wheels per place
+    if case in {"mirrored", "hidden"}:
+        p = _row(crane, "COVER", 2 if case == "mirrored" else 3)
+        if case == "hidden":
+            p.copies[0].ob.hide_set(True)
+        else:
+            p.copies[0].ob.scale.x = -1
+            bpy.context.view_layer.update()
+    if case == "two files":
+        import shutil
+        path = shutil.copy(CRANE, tmp_path / "other.step")
+        assert bpy.ops.fresing.import_step(filepath=str(path), quality="draft") == {"FINISHED"}
+    path = str(tmp_path / "list.csv")
+    assert bpy.ops.fresing.parts_list(filepath=path) == {"FINISHED"}
+    rows = _read(path)
+    assert int(rows[-1][2]) == total
+    cover = [r for r in rows[2:-2] if r[0] == "COVER"]
+    assert {r[1]: int(r[2]) for r in cover} == (
+        {"test_crane_a.step": 1, "other.step": 1} if case == "two files" else {"test_crane_a.step": covers})
+    each, mass = [float(v.replace(",", ".")) for v in cover[0][5:7]]
+    assert mass == pytest.approx(each * covers, abs=0.00001 * covers)
+    if case == "nested":
+        assert next(r[2] for r in rows if r[0] == "WHEEL") == "6"
+    assert panel_cache.part_count(crane) == total + (case == "hidden")
+    if case == "hidden":
+        assert BPL.LAST["left_out"] == 1
+        assert len(BPL.read(crane, hidden=True)[0]) == 22
+
+
+def test_selected_light_and_hidden_source(crane):
+    p = _row(crane, "TROLLEY.ASM", 3)
+    wheel = next(o for o in build.iter_parts(crane) if o.get(build.PROP_NAME) == "WHEEL")
+    logic.set_hidden(wheel, True)
+    nodes = [p.copies[0].ob]
+    parts, info = BPL.read(crane, BPL.SELECTED, nodes=nodes)
+    assert sorted(a.name for a in parts) == ["TROLLEY", "WHEEL"]
+    assert info["left_out"] == 24
+    assert BPL.omissions(info) == "24 left out (1 hidden, 23 outside selection)"
+    assert len(BPL.read(crane, hidden=True)[0]) == 26
+    assert len(BPL.read(crane)[0]) == 23
+
+
+def test_partial_list_message(crane):
+    logic.set_hidden(next(build.iter_parts(crane)), True)
+    _, info = BPL.read(crane)
+    assert BPL.omissions(info) == "1 left out (1 hidden)"
+
+
+def test_different_folders_same_filename(crane, tmp_path):
+    import shutil
+    path = shutil.copy(CRANE, tmp_path / "test_crane_a.step")
+    assert bpy.ops.fresing.import_step(filepath=str(path), quality="draft") == {"FINISHED"}
+    parts, _ = BPL.read(crane)
+    covers = [r for r in PL.rows(parts) if r.name == "COVER"]
+    assert sorted(r.count for r in covers) == [1, 1]
+    assert all(r.file.startswith("test_crane_a.step") and "/" not in r.file for r in covers)
+
+
+def test_scaled_light_of_working_copy(crane):
+    from fresing_render.blender import pattern
+    p = _row(crane, "COVER", 2, "WORKING")
+    root = p.copies[0].ob
+    pattern.take_out(crane, p, p.copies[0].key)
+    light = pattern.make(crane, root, {"count": 2, "dist": 20.0}, "LIGHT")
+    light.copies[0].ob.scale.x = -2
+    bpy.context.view_layer.update()
+    parts, _ = BPL.read(crane)
+    covers = [r for r in PL.rows(parts) if r.name == "COVER"]
+    assert len(covers) == 1 and covers[0].count == 3
+    assert covers[0].mass_total == pytest.approx(4 * min(covers[0].masses))
+
+
+def test_browser_counts_match_saved_selection(crane, tmp_path):
+    from types import SimpleNamespace
+    p = _row(crane, "TROLLEY.ASM", 3)
+    p.copies[1].ob.hide_render = True
+    nodes = [p.source, p.copies[0].ob, p.copies[1].ob]
+    op = SimpleNamespace(filepath=str(tmp_path / "selected.csv"))
+    context = SimpleNamespace(scene=crane, selected_objects=nodes,
+                              window_manager=SimpleNamespace(fileselect_add=lambda operator: None))
+    BPL.FRESING_OT_parts_list.invoke(op, context, None)
+    for scope, hidden, expected in [(BPL.WHOLE, False, 23), (BPL.WHOLE, True, 26),
+                                    (BPL.SELECTED, False, 6), (BPL.SELECTED, True, 9)]:
+        n, info = op.preview[scope, hidden]
+        assert n == expected
+        with bpy.context.temp_override(selected_objects=nodes):
+            assert bpy.ops.fresing.parts_list(filepath=op.filepath, scope=scope, hidden=hidden) == {"FINISHED"}
+        assert BPL.LAST["totals"].parts == n
+        assert BPL.LAST["omissions"] == BPL.omissions(info)

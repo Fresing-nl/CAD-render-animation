@@ -55,11 +55,14 @@ def collection(scene):
 
 
 def _make_coll(scene):
-    c = collection(scene)
+    c, home = collection(scene), MT.collection(scene) or scene.collection
     if c is None:
         c = bpy.data.collections.new(COLL)
         c[COLL_TAG] = 1
-        (MT.collection(scene) or scene.collection).children.link(c)
+        home.children.link(c)
+    elif c.name not in home.children:                      # a terrain was made after the tracks: they went into it, so does this
+        scene.collection.children.unlink(c)
+        home.children.link(c)
     return c
 
 
@@ -439,6 +442,8 @@ def follow(scene, new: bool) -> None:
         if gone:
             _drop_shapes()
     if collection(scene) is not None:
+        if new:
+            _make_coll(scene)
         update(scene, new=new)
 
 
