@@ -713,7 +713,7 @@
   {
    "id": "lifting.ship_checks",
    "title": "Lifting plan: a ship crane's checks at sea",
-   "since": "next",
+   "since": "0.2.728",
    "modes": [
     "full"
    ],
@@ -6880,7 +6880,7 @@
   {
    "id": "lifting.slings_real",
    "title": "Lifting plan: wire ropes, chains, round and web slings as they are made",
-   "since": "next",
+   "since": "0.2.728",
    "modes": [
     "full"
    ],
@@ -7040,7 +7040,7 @@
   {
    "id": "scene.vehicles_row",
    "title": "Truck and trailer: put together, saved as one, put down coupled, the trailer changed",
-   "since": "next",
+   "since": "0.2.728",
    "modes": [
     "full"
    ],

@@ -483,8 +483,8 @@
   },
   "road_vehicles": {
    "added": "0.2.705",
-   "changed": "0.2.713",
-   "fp": "a3f98d82fb996bac"
+   "changed": "0.2.728",
+   "fp": "1303eb4d1de0a052"
   },
   "rotary4": {
    "added": "0.2.52",
@@ -703,8 +703,8 @@
   },
   "winch_sea": {
    "added": "0.2.694",
-   "changed": "",
-   "fp": "2af6dd4e7485d9dd"
+   "changed": "0.2.728",
+   "fp": "80720e060a22ea36"
   },
   "workshop_crane": {
    "added": "0.2.465",

@@ -937,7 +937,7 @@ def lifting_winch_sea(ctx):
     return msg
 
 
-@line("lifting.ship_checks", "Lifting plan: a ship crane's checks at sea", "next",
+@line("lifting.ship_checks", "Lifting plan: a ship crane's checks at sea", "0.2.728",
       what="The same three small cranes in a rough sea, each lift checked along its path: the ship's six rows are there, the hook "
            "with the winch Off moves too much (red), with Active it does not; Crane use on a chart for still water is not green, "
            "a dynamic factor or a hook motion that is not entered is not checked; the time of one full check", order=271)
@@ -1921,7 +1921,7 @@ def lifting_crawlers(ctx):
     return f"{sum(len(v) for v in by.values())} parts, {n:,} triangles"
 
 
-@line("lifting.slings_real", "Lifting plan: wire ropes, chains, round and web slings as they are made", "next",
+@line("lifting.slings_real", "Lifting plan: wire ropes, chains, round and web slings as they are made", "0.2.728",
       what="Task 0825b: the smallest and the largest leg of the app's list in each material between two round bars: every eye "
            "lies on its bar (at most 1 mm in it), few triangles far away; a box on four wire ropes: strands, thimbles, "
            "ferrules and the set's tag on its link; a picture of the legs in the link", order=2627)

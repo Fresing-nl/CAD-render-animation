@@ -6675,7 +6675,7 @@
 "scene.vehicles_row"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.728",
 "changed": "",
 "workspaces": [
 "offshore",
@@ -9299,7 +9299,7 @@
 ],
 "lesson": "",
 "since": "0.2.192",
-"changed": "next",
+"changed": "0.2.728",
 "workspaces": [
 "lifting"
 ],
@@ -9560,7 +9560,7 @@
 "lifting.ship_checks"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.728",
 "changed": "",
 "workspaces": [
 "lifting"

@@ -4573,7 +4573,7 @@ def scene_vehicles_own(ctx):
     return note
 
 
-@line("scene.vehicles_row", "Truck and trailer: put together, saved as one, put down coupled, the trailer changed", "next",
+@line("scene.vehicles_row", "Truck and trailer: put together, saved as one, put down coupled, the trailer changed", "0.2.728",
       what="A truck gets a trailer on the vehicle page's rules, one paint over both; saved as one file and read back; put down coupled, with the time of the "
            "first and the second one; another trailer behind it; rendered small (processor, draft): judge the gap between cab and trailer", order=2650.7)
 def scene_vehicles_row(ctx):
