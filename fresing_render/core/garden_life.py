@@ -5,12 +5,23 @@ import json
 import math
 import random
 import zlib
+from functools import lru_cache
 from pathlib import Path
 
 from manifold3d import CrossSection as Region, FillRule, JoinType, OpType
 
 RULES = json.loads(Path(__file__).with_name("garden_life_rules.json").read_text(encoding="utf-8"))
 SIZE = RULES["size"]
+
+# Families in 1015c with more than one recipe name. These are exact choices,
+# unlike a substitute for something that the catalogue does not yet have.
+_ALIASES = {
+    "town_bike": "bike", "sport_bike": "bike", "old_bike": "bike",
+    "lamp": "garden_lamp", "bucket": "bucket_spade", "planks": "planks_sheet",
+    "tools": "tool", "sand_heap": "heap", "stones": "stone_pallet",
+}
+_CHOICES = {k: {"kind": k.split("_")[0], "pose": "lean"} for k in _ALIASES if k.endswith("_bike")}
+_CHOICES.update(tools={"pose": "lie"}, ladder={"pose": "lie"}, bowl={"style": "bowl"})
 
 
 def _seed(*values):
@@ -112,6 +123,16 @@ def _nearest(name, available):
     return min(available, key=distance, default=name)
 
 
+@lru_cache(maxsize=2048)
+def _model(catalogue, name, size, picks, form):
+    """THINGS-API shares a mesh across wear, colour and numbers of the same form."""
+    ask = catalogue.ask(name, size=size, number=form, wear=0., **dict(picks))
+    info = catalogue.info(ask)
+    local = _region(info.outline)
+    keep = _union(_region(r) for r in info.free) if info.free else None
+    return ask, info.height, local, local.bounds(), keep
+
+
 class _Plot:
     """One free-space polygon for the two layouts. Never test just corners or centres."""
 
@@ -123,6 +144,7 @@ class _Plot:
         self.available = self.catalogue.things() if self.catalogue else available
         self.substitutes = substitutes or {}
         self.choices = choices or {}
+        self.models = {}
         self.clearances = []
         self.seed = _seed(number, ring)
         self.out = dict(things=[], zones=[], notes=[], wanted=[])
@@ -140,15 +162,18 @@ class _Plot:
     def put(self, key, kind, p, turn, size, why, wear, *, ring=None, sure=False, moved=False, align=None):
         if key in self.edits and not moved:
             return False
-        number = self.edits[key]["number"] if moved else _seed(self.seed, key)
+        number = self.edits[key]["number"] if moved else zlib.crc32(key.encode(), self.seed)
         name = kind
-        if self.available is not None and kind not in self.available:
+        if self.available is None or kind not in self.available:
+            name = _ALIASES.get(kind, kind)
+        if (self.available is None and kind in self.substitutes) or (
+                self.available is not None and name not in self.available):
             if kind not in self.out["wanted"]:
                 self.out["wanted"].append(kind)
-            if not self.available:
+            if self.available is not None and not self.available:
                 return False
             name = self.substitutes.get(kind)
-            if name not in self.available:
+            if self.available is not None and name not in self.available:
                 name = self.catalogue.nearest(kind) if self.catalogue else _nearest(kind, self.available)
 
         # A map ring is authoritative, even if the nearest model is rectangular.
@@ -157,21 +182,25 @@ class _Plot:
         if ring is not None:
             shape = _region(ring)
         elif self.catalogue:
-            allowed = getattr(self.available[name], "choices", {})
-            picks = {k: v for k, v in self.choices.get(kind, {}).items() if v in allowed.get(k, ())}
-            ask = self.catalogue.ask(name, size=tuple(size), wear=wear, number=number, **picks)
-            info = self.catalogue.info(ask)
-            local = _region(info.outline)
-            x, y, u, v = local.bounds()
+            # A failed fit tries several positions of exactly the same item.
+            # Resolve its dimensions and its free side just once on this plot.
+            cache_key = (key, tuple(size))
+            if cache_key not in self.models:
+                spec = self.available[name]
+                allowed = getattr(spec, "choices", {})
+                picks = tuple((k, v) for k, v in self.choices.get(kind, {}).items() if v in allowed.get(k, ()))
+                form = number % max(1, getattr(spec, "forms", 1))
+                self.models[cache_key] = _model(self.catalogue, name, tuple(size), picks, form)
+            ask, height, local, (x, y, u, v), keep = self.models[cache_key]
             # Keep the contact plane, even for an asymmetric or fixed-size substitute.
             if align == "back":
                 p = _at(p, turn, 0, size[1]/2-v)
             elif align == "front":
                 p = _at(p, turn, 0, -size[1]/2-y)
-            size = (u-x, v-y, info.height)
+            size = (u-x, v-y, height)
             shape = local.rotate(turn).translate(p)
-            if info.free:
-                clearance = _union(_region(r) for r in info.free).rotate(turn).translate(p)
+            if keep is not None:
+                clearance = keep.rotate(turn).translate(p)
                 if not _contains(self.free, clearance):
                     return False
         else:
@@ -180,11 +209,13 @@ class _Plot:
             return False
         thing = dict(id=key, kind=name, requested=kind, place=p, turn=turn, size=tuple(size),
                      number=number, wear=wear, why=why, confidence="sure" if sure else "guess",
-                     outline=ring if ring is not None else _points(shape.to_polygons()[0]))
+                     outline=ring if ring is not None else shape.to_polygons()[0].tolist())
         if ring is not None:
             thing["original_pose"] = (*p, turn)
         if ask is not None:
-            thing["ask"] = ask
+            thing["ask"] = dict(ask, number=number, wear=round(wear, 3), size=list(ask["size"]))
+        elif kind in self.choices:
+            thing["choices"] = self.choices[kind].copy()
         if clearance is not None:
             self.reserve("clearance", clearance)
             self.clearances.append(clearance)
@@ -200,7 +231,8 @@ class _Plot:
             if "original_pose" in t:
                 x, y, turn = t["original_pose"]
                 ring = [_at(t["place"], t["turn"]-turn, a-x, b-y) for a, b in t["outline"]]
-            if not self.put(key, t["requested"], tuple(t["place"]), t["turn"], t["size"], "moved by user",
+            size = t.get("ask", {}).get("size", t["size"]) if self.catalogue else t["size"]
+            if not self.put(key, t["requested"], tuple(t["place"]), t["turn"], size, "moved by user",
                             t["wear"], ring=ring, sure=True, moved=True):
                 self.out["notes"].append(f"{key} no longer fits at the user's position")
             else:
@@ -416,7 +448,8 @@ def garden(outline, *, door=None, gate=None, house=(), home="house", country="NL
            covered=(), downpipe=None, day=None):
     """Plan a garden. The caller supplies known outlines, access and prior user edits."""
     ring, house, frontage = map(_points, (outline, house, frontage))
-    plot = _Plot(ring, number, [house, *blocked], paths, edits, available)
+    plot = _Plot(ring, number, [house, *blocked], paths, edits, available,
+                 {"workbench": "bench", "bowl": "pot"}, _CHOICES)
     seed = _seed(plot.seed, country, home, street, house)
     family, local = _household(seed, country, home, street, tidy, way, previous, holiday)
     plot.out["household"] = family

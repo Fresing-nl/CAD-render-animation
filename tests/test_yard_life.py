@@ -48,7 +48,7 @@ def test_blocked_access_and_quay():
 def test_stock_by_trade_and_occupancy():
     outside = [(0, 0), (100, 0), (100, 100), (0, 100)]
     p = yards.yard(outside, work="timber")
-    assert 25 <= sum(t["kind"] == "timber_bundle" for t in p["things"]) <= 55
+    assert 25 <= sum(t["requested"] == "timber_bundle" for t in p["things"]) <= 55
     p = yards.yard(outside, work="containers")
     assert sum(t["size"][0]*t["size"][1] for t in p["things"]) <= 5000
     assert all(1 <= t["tiers"] <= 4 for t in p["things"] if t["id"].startswith("row/"))

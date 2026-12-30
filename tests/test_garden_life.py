@@ -49,7 +49,7 @@ def test_dining_and_play():
         dx, dy = (b-a for a, b in zip(chair["place"], table["place"]))
         assert dx*math.sin(a)-dy*math.cos(a) > .6
     for t in p["things"]:
-        if t["kind"].endswith("_bike"):
+        if t["kind"] == "bike":
             x, y = t["place"]
             a = math.radians(t["turn"])
             x, y = x-math.sin(a)*t["size"][1]/2, y+math.cos(a)*t["size"][1]/2
@@ -212,7 +212,7 @@ def test_collection_and_access():
                 assert (life._region(t["outline"]) ^ reserved).area() < 1e-7
 
 
-def benchmark():
+def benchmark(available=None):
     """Run separately from pytest so the speed check has the machine to itself."""
     from time import perf_counter
     start = perf_counter()
@@ -221,7 +221,7 @@ def benchmark():
     for i in range(1000):
         x = i*13
         ring = [(x, 0), (x+12, 0), (x+12, 18), (x, 16+i%3)]
-        p = life.garden(ring, number=i, street="Oak", previous=ways, frontage=ring[:2],
+        p = life.garden(ring, number=i, street="Oak", previous=ways, frontage=ring[:2], available=available,
                         door=(x+4, 0), gate=(x+12, 14))
         ways.append(p["household"]["way"])
         plans.append(p)
@@ -235,3 +235,31 @@ def test_corner_sliver_does_not_count_as_contact():
     diamond = life._region([(0, -2), (2, 0), (0, 2), (-2, 0)])
     assert life._contains(diamond, life._box((.89, .89), 0, .22, .22))
     assert not life._contains(diamond, life._box((.8901, .8901), 0, .22, .22))
+
+
+def test_real_catalogue_aliases_and_bike_choices():
+    from types import SimpleNamespace
+
+    class Catalogue:
+        @staticmethod
+        def things():
+            return {"bike": SimpleNamespace(choices={"pose": ["lean", "stand"], "kind": ["town", "sport", "old"]}),
+                    "bucket_spade": object(), "pot": object()}
+
+        @staticmethod
+        def nearest(name):
+            return "pot"
+
+        @staticmethod
+        def ask(name, **options):
+            return dict(thing=name, **options)
+
+        @staticmethod
+        def info(ask):
+            return SimpleNamespace(outline=[(-.3, -.2), (.3, -.2), (.3, .2), (-.3, .2)], height=.4, free=[])
+
+    p = life.garden(PLOT, way="teenagers", available=Catalogue)
+    sport = next(t for t in p["things"] if t["requested"] == "sport_bike")
+    assert sport["kind"] == "bike"
+    assert sport["ask"]["kind"] == "sport" and sport["ask"]["pose"] == "lean"
+    assert "sport_bike" not in p["wanted"]
