@@ -106,6 +106,8 @@ def poses(v, pose):
     P = T.stood(v)
     if T.in_itself(kept(v), pose, T.boxes(P)):
         return [("The basket would stand in the machine's own hoods: raise the boom or slide it out", ("to_raise", "to_extend", "to_jib", "to_turn"))]
+    if T.on_its_chassis(kept(v), v, pose):
+        return [("The boom's end would stand in the chassis or a wheel: raise the boom before it turns", ("to_raise", "to_slew", "to_riser"))]
     return []
 
 

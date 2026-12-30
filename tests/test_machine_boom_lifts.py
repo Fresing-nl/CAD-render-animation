@@ -159,6 +159,15 @@ def test_every_end_of_a_move_can_be_chosen(start):
             assert {k for k in {*sp, *now} if now.get(k) != sp.get(k)} <= {"stand", *("to_" + q.id for q in F.FRAME.layout(sp).rig.moves)}
 
 
+@pytest.mark.parametrize("a", (0.0, 30.0, 90.0, 168.0, 180.0))
+def test_the_narrow_ones_low_boom_goes_round_free_of_its_wheels(a):
+    """Turned as it drives, the boom's end would brush a wheel or a corner of the chassis: said, and the boom goes up by itself when the angle is chosen."""
+    sp = F.starts()["bent_11m"][1]
+    lay = F.FRAME.layout({**sp, "to_slew": a})
+    assert bool(lay.clashes) == (a in (30.0, 168.0))
+    whole(F.FRAME.layout(V.change(sp, to_slew=a)))
+
+
 @pytest.mark.parametrize("size,change", [(s, c) for s in ("bent 11", "bent 14", "straight 20", "old 12") for c in (.90, 1.10)])
 def test_whole_in_a_size_of_its_own(size, change):
     n = layout(size)
