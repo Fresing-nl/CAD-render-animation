@@ -1,12 +1,16 @@
 # 1007d – Where a full run spends its time
 
-Second AI · 30 Dec 2026 · main at `b6e93c8eb` · findings in progress
+Second AI · GPT-6 Codex · 30 Dec 2026 · main at `b6e93c8eb`
+
+**Verdict — follow-up needed.** The short lifting examples miss a bad decimal-comma reading. The last-frame PC check can accept a missing movie after a job says DONE. A single-passenger catch-up can omit Heavy. Do not use any of those checks as a full substitute. See the [fault comparisons](#which-breaks-a-cheaper-check-sees), [train decision](#what-a-task-can-leave-for-the-train) and [costs and order](#costs-and-order).
+
+**Limits on the review.** This report distinguishes live local tests, replays at the result boundary and cheaper peers run alone. It does not claim 500 full end-to-end reruns or a verified chronological list from Actions. The brief requested GPT-6.3 Astra · High. Only the GPT-6 Codex identity is available here. High is appropriate for the lifting and clash risks. I cannot verify the exact picker label or effort used.
 
 **Keep the tests.** Start by separating repeated set-up from the checks. The current plan is **159 jobs, 1,351 machine minutes** (1,227 Linux and 124 Windows), 10.0 minutes with machines free. The earlier 180-job figure predates 1004. These are estimates, excluding queue time, the optional trial job and release work.
 
 ## Set-up already in the plan
 
-Run `python3 tools/ci_layout.py`, then count groups in its `--json` output. The cover check returned no problems. The 81 pytest jobs split 19 single, 31 double and 31 four-worker. Add one demo, 56 real-app jobs and 18 Windows, then precheck, build and verdict. At the rates in `tools/ci_layout.py:119–131,278–283`, the 156 matrix jobs budget **99.6 min** just to get ready (82 × 0.4 + 56 × 1 + 18 × 0.6). Add 16 Windows PC installs × 1.1, 81 pytest starts × 0.3 and 33 Linux + 16 Windows PC launches × 0.25. That makes **153.75 min** before counting starts inside individual scripts. It is a cost ceiling for these items. No change can recover all of it.
+Run `python3 tools/ci_layout.py`, then count groups in its `--json` output. The cover check returned no problems. The 81 pytest jobs split 19 single, 31 double and 31 four-worker. Add one demo, 56 real-app jobs and 18 Windows, then precheck, build and verdict. At the rates in `tools/ci_layout.py:119–131,278–283`, the 156 matrix jobs budget **99.6 min** just to get ready (82 × 0.4 + 56 × 1 + 18 × 0.6). Add 16 Windows PC installs × 1.1, 81 pytest starts × 0.3 and 33 Linux + 16 Windows PC launches × 0.25. That makes **153.75 min** before counting starts inside individual scripts. This is the allowance at planner rates. No change can recover all of it.
 
 One difference to measure separately is the trial. A full run with recording on goes through `tools/test_reach.py each` (`.github/workflows/tests.yml:270–282`). A single start per pytest job does not describe that route.
 
@@ -59,7 +63,7 @@ Read `test_…` under tests/, UI scripts under tools/, PC paths under fresing_re
 | 2 | 456.3 | tour.make_3 · lines/workspaces.py:527 | Installed hub build, open, apply and check, including copies. test_tour:217,236 tests the source build and more Go state. |
 | 3 | 430.9 | undo0683 · ui_test_undo_0683.py:147,228,313,429 | Quick look, crane Save, Check, cancel and undo. test_crane_check_job_0683:64 checks cancellation, misses dangling Blender pointers after repeated keys. |
 | 4 | 302.9 | tour.make_5 · workspaces.py:539 | Same installed path, includes sitting on a moving part. test_tour:249 also checks selection. |
-| 5 | 295.5 | truckpage · ui_test_truck_page.py:165–404 | Vehicle page, body choices, paint, own library, mouse placement, undo. test_truck_chassis:217 checks page data only. |
+| 5 | 295.5 | truckpage · ui_test_truck_page.py:165–404 | Vehicle page, body choices, paint, own library, mouse placement, undo. test_vehicles_core:74–83 checks design and saved data only. |
 | 6 | 255.0 | tour.make_4 · workspaces.py:533 | Includes product video. test_tour:244 checks baked animation, index and frame. |
 | 7 | 252.9 | surroundings · ui_test_surroundings.py:191,351 | Click through scenery, props, deck queue, reopen. test_surroundings misses the live pick. The hall script renders a different job. |
 | 8 | 250.1 | lessoni · ui_test_lesson_independent.py:284,432,549 | Lesson timers, undo, client lock, automatic steps. test_lessons_independent:146,317 misses whether the actual button appeared before each step. |
@@ -199,7 +203,7 @@ Short controls passed before and after. km, off, feet and metres are `test_lifti
 
 **No whole class of jobs is safe to drop from a proven task today.** The most promising duplication is Linux Full and Tour. They can fail first on the train instead, if the task result is provisional and the train must pass both on the actual merge before anyone may use it. A bug on one task could be masked by a second task. If the requirement includes proving every task in isolation, the saving here is zero.
 
-1. With `PYTHONPATH=tools`, call `ci_groups.catchup_plan([], ["fresing_render/core/lifting_mixed.py"])`. I got 0 pytest pieces, 0 Windows, 18 Linux Full (436 line memberships) and 12 Tour (358 stops). **No Heavy.** Compare `ci_groups.py:124–128,430–464` with the last lines of catchup in `docs/dev/github-runs.md:65–70`. A versioned single-passenger train is deliberately shaped for catch-up (`merge_train.py:971–976,1049–1053`). A no-version train explicitly requests full. Never infer all combinations are full.
+1. With `PYTHONPATH=tools`, call `ci_groups.catchup_plan([], ["fresing_render/core/lifting_mixed.py"])`. I got 0 pytest pieces, 0 Windows, 18 Linux Full (436 line memberships) and 12 Tour (358 stops). **No Heavy.** Compare `ci_groups.py:124–128,430–484` with the last lines of catchup in `docs/dev/github-runs.md:65–70`. A versioned single-passenger train is deliberately shaped for catch-up (`merge_train.py:971–976,1049–1053`). A no-version train explicitly requests full. Never infer all combinations are full.
 2. Keep Windows, Heavy, changed-file checks, all ordinary real-app and pytest coverage, demo, build and verdict. 52482995997 depended on Windows Heavy, 52390754225 crossed vehicle families, and 52184754498 shows an installed PC line can be the first alarm. The red sample includes startup stalls and timing failures. Deleting a check would make those rows disappear without fixing the stall.
 3. In `ci_layout.plan(pick={"real": set(ci_real_app.TESTS) - omit})`, sum job minutes and count realapp entries. Empty omit gives 56 / 486.5 min. Omit pccheck alone → 44 / 370.7, tour alone → 49 / 416.5, both → 35 / 298.4. **21 jobs and 188.1 machine minutes per eligible task** before retries. Repack by id. 32 of 33 Linux PC pieces share a job with other checks. Skipping those job numbers would silently lose work. Leaving out Heavy too would gain a further 18.0 but fails step 1. Windows is another 124.3 with no general guarantee.
 4. `ci_precheck.py:539–564,929–970` and `merge_train.py:2822–2829` require proof. Give any new provisional run a distinct verdict accepted only for queuing, never for a green ancestor, docs, reuse, catch-up proof, installer or release. Bind the omitted ids and full plan to the task tree. On **every** landing route, including a one-task retry, recompute on the final tree, run the union, require all expected results, fail closed on missing/cancelled/stale results or changed plan. If the task cannot be separated from a failing train, rerun it in full. Keep today's full path whenever that guarantee is unavailable.
@@ -235,4 +239,26 @@ Repeat locally with bpy, the draft crane from `test_video_labels._scene`, and a 
 ¹ Real `runner.py:427–450` records picture problems and can waive them for an expected missing GPU. Do not equate that flag to a CI failure on every host. The one-frame tolerance in Heavy and the 0.15 s audio tolerance in labels both matter. Inspect the final file and compare the actual count with the animation, never infer movie health from a PNG. Keep the sound test and the motion test.
 
 For 35, substitute a TEST result with the same good PNG, a valid rough-time log and “Time 3.2 s per frame” as the control. Compare `render_eevee` and `queue_time_test` (:885,1178). Empty message, “no data”, comma decimal and “3.2 ms per frame” all failed both. **Zero, −1, nan and inf** followed by “ s per frame” all passed both. Bare “3.2” passed only EEVEE. Removing the PNG failed only EEVEE. `pccheck/checks.py:164–168` accepts whatever float parses before the separator, even when the separator is absent. Check the unit and a finite positive measurement before reporting it.
+
+
+## Repacking changes the answer
+
+For sensitivity only, run `ci_layout.plan` on in-memory copies of both timing files. Compare the sum of `jobs[*].minutes` with 1,349.39 before the extra summary allowances. Change one item at a time. For a pytest file take the larger of its usual time and its big-case total, subtract the specified seconds (floor one), use that as its one-entry history and scale big-case histories by the same ratio. This keeps the file lower bound in `ci_layout.py:303–314`. No timing file was saved.
+
+| Assumption | New jobs | Machine minutes lower | Free-run wall |
+|---|---:|---:|---:|
+| Avoid one build per timed tour set, take its recorded weight off Go | 158 | 8.1 | 10.0 |
+| Same saving charged to clash **instead**, not in addition | 157 | 18.7 | 10.0 |
+| Each Linux real-app setup 18.27 s faster, before adding shared build or transfer | 157 | 18.3 | 10.0 |
+| Each of eleven Thor window files 20 s quicker (illustration only) | 158 | 5.2 | 10.0 |
+| Half of 26's 190.6 s saved by batching point checks (illustration only) | 158 | 4.7 | 10.0 |
+| Take 128.7 and 19.5 s off modalundo and undo0683 | 159 | 2.1 | 10.0 |
+
+The same 868 seconds gave very different answers because the longest file, worker count and rounding to whole jobs change. The Thor case assumes a shared build available to all windows. Sharing per job alone can eliminate only two of those eleven builds. A task should record actual per-stage deltas **and** repack, then compare queue-to-verdict times on similar days.
+
+## Other checks on model and output data
+
+* **31.** Build the real `test_demo_vessel.ves` once. In `demo_model/geom.py:573 resolve_joints` output, replace the parts list by a stale path on one of the nine motors at a time. Visit that joint first to stop at the first error. `test_demo_vessel.py:147` rejected all nine. Its :69 joint test saw only the four azimuth changes. Tenth change, clear the motor flags. The rotation test then checked nothing and passed, while :69 failed. Keep the two checks together.
+* **36.** In `test_site_turbine_standin.py:750` replay the child RESULT with the kit's public offshore sheet, matching counts, zero errors and the correct remaining animations. Add one to joints, poses, axis error in degrees, axis error in mm, decals, cameras or water level. Both project checks at :20 and :34 of `test_site_turbine_standin_project.py` failed all seven. A check clash or a leftover check shot failed only :34. An extra animation failed both. The controls passed. This exercises the summary contract without rebuilding the offshore project.
+* **46.** Substitute the output of the kit render subprocess and call the real `site/render_kit/make_site_pictures.py:1161 make_zip` in a temporary directory. In `test_render_kit.py:135–181` remove the joint-count log text, still, MP4 or poster, change the video file field, kind, loop flag or poster field, clear app, or make all three media files empty. With a matching manifest and log the last one passed. The other nine failed. The settings test :34 saw none. This is a zip and manifest replay, with placeholder media in the control. It does not show the renderer produces empty files. The archive test should at least read media headers before relying on file names.
 
