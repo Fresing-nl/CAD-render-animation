@@ -213,7 +213,8 @@ does not know the names: a plain name, one sentence and a picture for each, for 
 - **Changed in 0904b's `rails.py`:** it tells who follows the tracks (`FOLLOW`, `READY`), and gives its weathering per key.
 - **Not done:** no real photo was laid beside the pictures; he judges by eye. Many sizes are estimates, marked in the rows. The 3D web page says the line
   stays behind. No independent tester: the brief asked for none.
-- **Model:** Opus, High: right for the solver. **Runs:** two full runs: 1a70e586e, green at once; 1e7968953 (after the merge of `main`), still going when this was written.
+- **Model:** Opus, High: right for the solver. **Runs:** two full runs: 1a70e586e, green at once; 1e7968953 (after the merge of `main`): one red
+  piece, `lessoni` ("side panel closed: Show me still does the step", the known random one; 40/40 on the web machine), green on the re-run of that piece.
 - **Merged with `main` on 30 Dec** (0904c, the tracks' page, was new): the line now goes along into a terrain made after the tracks; tested with the page's own
   drawing, dragging, yard and removing, and looked at on its example. The picture test had leaned on the start look (0855a changed it) and has its own sky now.
 - **The second AI on the clip** (`tasks/0904f/CLIP-2nd.md`): the contact holds; the wires jump where the clip starts again. That is the loop of a
