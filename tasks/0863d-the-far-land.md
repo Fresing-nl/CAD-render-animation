@@ -37,19 +37,19 @@ a note, the place is made without them. Heights: the files' own 1/8 copies (~250
 where those end close to the square, one 1/4 copy more – never over 3 MB.
 
 **`core/place_far.py`** (no Blender): `files`, `request` (what is asked), `Source` (what was kept → height, land cover and photo at
-any point), `work_out(source, border, sea, budget, stop)` → `Land`:
+any point), `work_out(source, border, sea, photo, say)` → `Land`:
 - `Border` = every point of the terrain's edge, in turn, with its height and its colour.
 - The ground: 384 rays x 108 rings from the edge to a circle of 30 km, rings further apart outwards, sewn to **every** point of the edge.
-  `lifted(st, base, border)`: near the edge the ground takes the edge's own height; the difference fades out over a width that
+  `lifted`: near the edge the ground takes the edge's own height; the difference fades out over a width that
   grows with it. `base` is kept on the mesh, so an edge changed by hand only needs this one function again.
 - The earth's curve; with the app's sea the land stays above it, sea cells lie under it. The last ring stands up inside the haze.
-- Woods up to ~5 km as one canopy (`woods`), towns as blocks (`town`); together never more than 150,000 triangles.
+- Woods as one canopy (`woods`), its borders a curtain of tree tops (up to 700 m: single trees, two crossed cards each, `trees`), towns as blocks (`town`); together never more than 150,000 triangles.
 - The colour: one picture in ray / ring coordinates (fine near, coarse far), alpha = water.
 
 **`blender/place_far.py`**: `put(scene, land)`, `refresh(scene)` (hooks: `AFTER_UPDATE`, `STROKE_END`), `remove(scene)`
 (`BEFORE_REMOVE`), a job of its own (`start` / `make_now`) for a place that stands already. Objects "FR far …" in the collection
-"FR far land" inside the terrain's: not selectable, no shadow, no part, no `fr_env`. Material by `outdoor_looks` (keys `far_land`,
-`far_woods`, `far_town`), haze = clear air (sight 40 km); less sight is the weather's own fog over the picture.
+"FR far land" inside the terrain's: not selectable, no shadow, no part, no `fr_env`. Material by `outdoor_looks` (`far_ground`,
+`far_woods`, `far_trees`, `far_town`), haze = clear air (sight 40 km); less sight is the weather's own fog over the picture.
 `surroundings._own_ground` says yes while it stands (no second open ground).
 
 **The page:** box 6 "The far land": the tick "Land to the horizon", the tick "Satellite photo on it", one button.

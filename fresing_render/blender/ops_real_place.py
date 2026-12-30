@@ -528,12 +528,12 @@ def test_camera(scene, name: str):
 
 def far_camera(scene, name: str):
     """From above the village, over its last houses to the lake, the town and the mountains."""
-    from mathutils import Vector
+    from mathutils import Matrix, Vector
     from . import cameras, maker_terrain, surroundings
     x0, y0, x1, y1 = maker_terrain.current(scene).rect
     cam = cameras.add_camera(scene, "HIGH", 26.0, name)
     at, to = Vector((0.62 * x1, 1.1 * y0, 95.0)), Vector((-0.35 * x1, 1.5 * y1, 22.0))
-    cam.matrix_world = (to - at).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.matrix_world = Matrix.Translation(at) @ (to - at).to_track_quat("-Z", "Y").to_matrix().to_4x4()
     scene.camera = cam
     surroundings.fix_clip(scene)
     return cam
