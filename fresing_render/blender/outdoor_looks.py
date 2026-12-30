@@ -146,6 +146,7 @@ def _far_haze_group(eevee: bool = False) -> bpy.types.ShaderNodeTree:
 
 FAR_SAND, FAR_WET_SAND = (0.36, 0.27, 0.16), (0.17, 0.13, 0.085)
 FAR_AWAY = "fr_far_d"                  # on the far land's points: metres from the terrain's edge
+FAR_SEA = "FR far sea"                 # the node with the sea's level
 FAR_EDGE = "fr_far_edge"               # … the edge's colour and how much of it
 FAR_SHADE = "fr_far_shade"             # the woods' points, the houses' faces
 
@@ -180,9 +181,11 @@ def far_ground(t, image, sea=None):
     wet = b.step(tex.outputs["Alpha"], 0.35, 0.65)
     if sea is not None:
         shore = t.node("ShaderNodeAttribute", _attribute_name="fr_far_high").outputs["Fac"]
-        z = b.xyz(p)[2]
-        dry = b.mul(b.m("LESS_THAN", shore, 9.99e5), b.step(z, sea - 0.05, sea + 0.05))
-        sand = _diffuse(t, b, F_scaled(b, b.mix(b.step(b.xyz(p)[2], sea, sea + 0.6), FAR_WET_SAND, FAR_SAND), grain))
+        level = t.node("ShaderNodeValue", _name=FAR_SEA)          # (place_far moves it with the sea)
+        level.outputs[0].default_value = sea
+        z = b.sub(b.xyz(p)[2], level.outputs[0])
+        dry = b.mul(b.m("LESS_THAN", shore, 9.99e5), b.step(z, -0.05, 0.05))
+        sand = _diffuse(t, b, F_scaled(b, b.mix(b.step(z, 0.0, 0.6), FAR_WET_SAND, FAR_SAND), grain))
         n = t.node("ShaderNodeMixShader")
         t.link(b.mul(dry, wet), n.inputs[0])
         t.link(land, n.inputs[1])

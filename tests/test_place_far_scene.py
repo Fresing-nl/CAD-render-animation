@@ -1,6 +1,7 @@
 """Task 0863d in Blender: the far land put down behind a real place (blender/place_far.py), its edge followed, taken away, fetched
 later for a place that stands. Everything is invented; no network."""
 
+import os
 import socket
 
 import bpy
@@ -293,3 +294,39 @@ def test_what_may_not_start_says_why(world):
     with pytest.raises(L.FarError):
         PL.start(sc)                                           # (nothing was fetched for it)
     assert not PL.stands(sc)
+
+
+def test_a_kept_file_that_broke_is_asked_for_again(srv, world):
+    sc = old_place(world[1])
+    OP.far_land(sc)
+    assert finish_far().state == "done"
+    folder = F.folder(sc)
+    name = next(f for f in os.listdir(folder) if f.startswith("far_heights"))
+    path = os.path.join(folder, name)
+    data = open(path, "rb").read()
+    with open(path, "wb") as fh:
+        fh.write(data[:len(data) // 2] + bytes([data[len(data) // 2] ^ 255]) + data[len(data) // 2 + 1:])
+    n = len(srv.seen)
+    PL.start(sc)._thread.join()
+    PL.job().finish()
+    assert PL.job().state == "failed" and "damaged" in PL.job().error and PL.stands(sc)      # (the old one is still there)
+    assert not OP.far_there(sc, world[1]) and "MB" in OP.far_size(sc, world[1])
+    assert OP.far_land(sc) is not None
+    j = finish_far()
+    assert j.state == "done", j.error
+    have = {s["key"] for s in P.read(F.folder(sc))["sources"]}
+    assert srv.seen[n:] and OP.far_there(sc, world[1]) and {"map", "heights", "cover", "far_heights", "far_cover"} <= have
+
+
+def test_snow_and_rain_lie_on_it_too():
+    from fresing_render.blender import weather, weather_look
+    make()
+    sc = scene()
+    mats = [m for o in PL.objects(sc).values() for m in o.data.materials]
+    assert not any(weather_look.is_wrapped(m) for m in mats)
+    sc.fresing.weather.enabled = True
+    weather.use_preset(sc, "SNOW_QUAY")
+    weather_look.apply(sc, True)
+    assert mats and all(weather_look.is_wrapped(m) for m in mats)
+    PL.put(sc, PL._work(L.Invented(), False, PL.border(sc), None, lambda: False))              # (one made later has it at once)
+    assert all(weather_look.is_wrapped(m) for o in PL.objects(sc).values() for m in o.data.materials)

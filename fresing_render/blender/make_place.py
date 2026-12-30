@@ -558,6 +558,9 @@ def _after(scene, j: Job):
     do("The plants in the picture", maker_scatter.update_picture, scene)
     do("The machine on the ground", _put_down, scene, pl)
     yield words, 0.995
+    if j.land is not None:
+        from . import place_far
+        do("The far land", place_far.put, scene, j.land, j.far[0].far_credits(j.land.photo))
     j.result = {"notes": list(rd.notes) + list(pl.notes), "warnings": faults + list(pl.warnings), "counts": dict(pl.counts),
                 "words": result_words(pl, rd)}
     scene[MADE] = json.dumps({
@@ -565,9 +568,6 @@ def _after(scene, j: Job):
         "credit": list(j.credit),
         "words": j.result["words"], "notes": (j.result["warnings"] + j.result["notes"])[:40],
         "stamp": _stamp(scene)})
-    if j.land is not None:
-        from . import place_far
-        do("The far land", place_far.put, scene, j.land, j.far[0].far_credits(j.land.photo))
     do("The ground round the place", surroundings.refresh_ground, scene, t.tile_ids())
     yield words, 1.0
 

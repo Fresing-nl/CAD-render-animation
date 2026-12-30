@@ -399,6 +399,11 @@ def far_clip(scene) -> float:
 # =============================================================================
 
 
+def _far():
+    from . import place_far
+    return place_far
+
+
 def ensure(scene, s, replace: bool = False) -> None:
     """Make the surroundings match the settings. Cheap when nothing changed.
 
@@ -410,6 +415,7 @@ def ensure(scene, s, replace: bool = False) -> None:
         if root is not None and root.get("fr_kind"):
             clear(scene)
         _vessel().after_surroundings(scene)          # task 0085: no sea, no vessel motion
+        _far().after_surroundings(scene)
         return
     key = json.dumps(_settings_key(s, kind), sort_keys=True)
     models = json.dumps(_models_key(scene))
@@ -436,6 +442,7 @@ def ensure(scene, s, replace: bool = False) -> None:
     marine_looks.sync(scene)                         # task 0136: marine growth follows the sea (water level, deck)
     from . import shore_maps
     shore_maps.after_surroundings(scene)             # task 0842b: a sea that meets the terrain's ground
+    _far().after_surroundings(scene)                 # task 0863d: the far shore stands at the sea's level
 
 
 SEA_ONLY_KEYS = ("belt", "sea", "spec", "wind", "foam", "moving", "depth", "cut",      # what the sea's own build reads
@@ -997,7 +1004,8 @@ def scene_reach(scene) -> float:
     """How far what is drawn reaches from the origin (m): the surroundings' ``fr_far`` and the farthest object (the
     wind park too; task 0193). Not the cameras' clip ends (task 0216, bug hunt 7 row 31): the demo's cameras see 52 km
     while the farthest thing drawn is at 28 km, and the views' near clip came out 0.29 m – a close look was cut."""
-    return max(far_clip(scene), _objects_reach(scene))
+    from . import place_far
+    return max(far_clip(scene), _objects_reach(scene), place_far.reach(scene) / 2.0)      # task 0863d: to the far hills
 
 
 def _objects_reach(scene) -> float:

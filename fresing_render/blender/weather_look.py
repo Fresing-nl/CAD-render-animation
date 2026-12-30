@@ -554,7 +554,8 @@ def target_materials(scene) -> list:
                 continue
             _give_material(ob)
         elif not (kind in ("part", "decal", "spool", "weld", "weld_heat") or env in ENV_ROLES or ob.get(surroundings.PROP_TAG)
-                  or ob.get(TERRAIN_TILE) is not None):       # task 0627b: the Outdoor tab's terrain
+                  or ob.get(TERRAIN_TILE) is not None         # task 0627b: the Outdoor tab's terrain
+                  or ob.get("fr_far_land") is not None):      # task 0863d: the far land behind it
             continue
         for m in _materials(ob):
             if m.name not in seen and wanted(m):

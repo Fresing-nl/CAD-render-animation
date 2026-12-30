@@ -258,7 +258,8 @@ def _far(col, context, ui, mk, st, sq, got, same, still) -> None:
     if not mk.place_far or not MP.stands(scene) or not same:
         ui.hint(col, context, "It is made with the place." if mk.place_far else "The ground ends at the square.")
         return
-    photo = bool(PL.about(scene).get("photo"))
+    made = PL.about(scene)
+    photo = bool(made.get("asked", made.get("photo")))
     q = F.question(sq, OP.far_wants(scene, sq))
     if not OP.far_there(scene, sq):
         if q["off"]:
@@ -269,13 +270,17 @@ def _far(col, context, ui, mk, st, sq, got, same, still) -> None:
                 b = col.box().column(align=True)
                 ui.wrap(b, context, r["title"], icon="URL")
                 ui.hint(b, context, f"Sends {r['sends']} to {r['to']}. Gets {r['why']}.")
+            ui.hint(col, context, OP.far_size(scene, sq))
             ui.primary(col, "fresing.place_far", "Yes, fetch it", "IMPORT").agree = True
             return
+        ui.hint(col, context, OP.far_size(scene, sq))
         ui.primary(col, "fresing.place_far", "Get the photo" if there else "Get the far land", "IMPORT")
         return
     if there and photo == mk.place_photo:
         col.operator("fresing.place_far", text="Make it again", icon="FILE_REFRESH")
         ui.hint(col, context, "It follows the square's edge by itself.")
+        for text in made.get("notes") or ():
+            ui.wrap(col, context, text[:1].upper() + text[1:], icon="INFO")
     else:
         ui.primary(col, "fresing.place_far", "Make it with the photo" if there and mk.place_photo else "Make the far land", "WORLD")
 

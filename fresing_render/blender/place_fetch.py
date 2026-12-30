@@ -132,10 +132,10 @@ def question(sq: Square, want=KEYS) -> dict:
     """What the page shows before anything is sent: ``ask`` = the yes is still needed, ``rows`` = what goes where
     (``place_store.table``), ``never``, ``expect`` = the size line, ``off`` = the sentence when it may not be fetched."""
     pol = policy()
-    known, want = agreed(), tuple(dict.fromkeys(ROW.get(k, k) for k in want))
+    known, all_, want = agreed(), want, tuple(dict.fromkeys(ROW.get(k, k) for k in want))
     return {"ask": pol.use == "ask" and any((k, pol.base(k)) not in known for k in want),
             "rows": place_store.table(pol, want), "never": place_store.NEVER_SENT,
-            "expect": place_store.expect(sq, want), "off": _off(pol)}
+            "expect": place_store.expect(sq, all_), "off": _off(pol)}
 
 
 def agree(want=KEYS) -> None:
@@ -405,7 +405,7 @@ class Job:
                 self.have = ""
             else:
                 before = {s["key"]: place_store.Got(s["key"], {f["name"]: d["bytes"][f["name"]] for f in s["files"]}, s)
-                          for s in d["sources"] if not (self.again and s["key"] in self.want)}
+                          for s in d["sources"] if not self._anew(s["key"])}
         gots, known, new = [], None, False
         weight = {"map": 0.6, "heights": 0.25, "cover": 0.1, "coast_land": 0.15, "coast_bed": 0.1, "far_heights": 0.12,
                   "far_cover": 0.05, "photo": 0.4}
@@ -427,7 +427,7 @@ class Job:
                     new = True
                     continue
             part = (sq.key, key, self.policy.base(key))
-            if part in _PARTS and not self.again:   # came whole before another server failed
+            if part in _PARTS and not self._anew(key):   # came whole before another server failed
                 g = _PARTS[part]
             else:
                 share = (at, at + weight[key] / whole * 0.93)
@@ -460,6 +460,10 @@ class Job:
             raise _Stopped
         kept.folder = self.folder
         self.kept = kept
+
+    def _anew(self, key: str) -> bool:
+        """Asked again although it is there: all that is wanted, or the ``again`` keys."""
+        return key in (self.want if self.again is True else self.again or ())
 
     def _keep(self, sq, gots) -> None:
         from .. import __version__
@@ -966,7 +970,7 @@ def busy() -> bool:
 
 def start(scene, sq: Square, want=KEYS, again: bool = False, on_done=None) -> Job:
     """Fetch what is not there yet of a square, in the background. ``Refused`` (one sentence) when it may not: no yes yet
-    (``question``), switched off, one runs already. ``again`` = ask the servers although it is there. ``on_done(job)`` is
+    (``question``), switched off, one runs already. ``again`` = ask the servers although it is there (True, or the sources to ask again). ``on_done(job)`` is
     called in the main thread when the place is kept."""
     if busy():
         raise Refused("A place is being fetched already: wait for it or press Cancel")

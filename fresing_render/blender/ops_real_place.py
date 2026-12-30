@@ -385,13 +385,29 @@ def _far(scene, k):
 # ----------------------------------------------------------------------------------------- the far land (task 0863d)
 
 def far_wants(scene, sq) -> tuple:
-    """What the far land needs, and no more: the place's own files stay as they are."""
+    """What the far land needs, and no more: the place's own files stay as they are – unless its folder cannot be read any more."""
+    if far_broken(scene):
+        return wants(scene, sq)
     return ("map", *(k for k in wants(scene, sq) if k in place_store.FAR))
+
+
+def far_broken(scene) -> bool:
+    """A kept file could not be read when the far land was last made: it is asked for again."""
+    j = PL.job()
+    return j is not None and j.damaged and j.scene_uid == scene.session_uid
+
+
+def far_size(scene, sq) -> str:
+    """How much the button brings in."""
+    want = far_wants(scene, sq)
+    if not far_broken(scene):
+        want = [k for k in want if k in PL.L.MB and not place_store.look(F.folder(scene), sq, (k,))]
+    return f"To fetch: about {max(1, round(place_store.expect(sq, want).mb))} MB."
 
 
 def far_there(scene, sq) -> bool:
     """All of that is kept already."""
-    return bool(F.folder(scene)) and place_store.look(F.folder(scene), sq, far_wants(scene, sq))
+    return not far_broken(scene) and bool(F.folder(scene)) and place_store.look(F.folder(scene), sq, far_wants(scene, sq))
 
 
 def far_land(scene, agree: bool = False, on_done=None):
@@ -405,7 +421,7 @@ def far_land(scene, agree: bool = False, on_done=None):
         want = far_wants(scene, sq)
         if agree:
             F.agree(want)
-        return F.start(scene, sq, want, on_done=lambda j: _fetched(j, lambda _j: _far_fetched(j, on_done)))
+        return F.start(scene, sq, want, again=place_store.FAR if far_broken(scene) else False, on_done=lambda j: _fetched(j, lambda _j: _far_fetched(j, on_done)))
     except (F.Refused, place_store.PlaceStoreError, PL.L.FarError) as ex:
         st["far_error"] = str(ex)
         return None
@@ -430,7 +446,9 @@ def _far_fetched(j, on_done) -> None:
 def far_changed(self, context) -> None:
     """The tick taken off takes the far land away."""
     scene = self.id_data
-    if not self.place_far and PL.stands(scene) and not PL.busy():
+    if not self.place_far:
+        if PL.busy() and PL.job().scene_uid == scene.session_uid:
+            PL.cancel()
         PL.remove(scene)
     maker_window.redraw()
 

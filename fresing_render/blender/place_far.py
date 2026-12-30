@@ -36,6 +36,7 @@ SHOWN_COLOURS = {"land": (0.11, 0.15, 0.05), "woods": (0.03, 0.055, 0.017), "wat
 WORDS = {"read": "Reading the far land", "ground": "The far hills", "picture": "Their colours", "woods": "Far woods and houses"}
 TIMES: dict = {}
 _JOB: list = [None]
+_TRIED: dict = {}                  # scene uid -> what could not be made again by itself (not tried twice)
 
 
 # ----------------------------------------------------------------------------------------------------- what stands
@@ -108,6 +109,7 @@ def _work(kept, photo, edge, sea, stop, say=None):
     source = kept if isinstance(kept, L.Source) else L.Source(kept, photo, stop)
     t1 = time.perf_counter()
     land = L.work_out(source, edge, sea, photo, say)
+    land.asked = photo
     TIMES.update(read=round(t1 - t0, 2), work=round(time.perf_counter() - t1, 2), triangles=land.triangles)
     if photo and not land.photo:
         land.notes.append("the satellite photo has nothing here: the far land has the land cover's colours")
@@ -189,24 +191,13 @@ def _uv(land) -> np.ndarray:
     return uv
 
 
-def put(scene, land, credit=()) -> None:
-    """``land`` in the scene, in place of the one that stands. Main thread; the caller makes the undo step."""
+def _pieces(land, edge, made: list) -> None:
+    """Its meshes with their materials, into ``made`` as (key, mesh)."""
     from . import outdoor_looks as O
-    from . import surroundings
-    top = MT.collection(scene)
-    if top is None:
-        raise L.FarError("There is no ground the far land could join")
-    edge = border(scene)
-    if any(abs(a - b) > 0.01 for a, b in zip(edge.rect, land_rect(land))):
-        raise L.FarError("The ground was made larger or smaller meanwhile: press the button once more")
-    t0 = time.perf_counter()
-    _drop(scene)
-    L.heights_of(land, edge)
-    coll = bpy.data.collections.new(COLL)
-    top.children.link(coll)
     # ---- the ground
     g, n = land.ground, land.edge
     me = _mesh(KEYS["land"], g, _uv(land))
+    made.append(("land", me))
     _put(me, "fr_far_wall", "BOOLEAN", "POINT", np.concatenate([np.zeros(n, bool), land.wall, np.zeros(len(g.xy) - 2 * n, bool)]))
     _put(me, O.FAR_EDGE, "FLOAT_COLOR", "POINT", L.edge_colours(edge, g.u[:n], g.u, g.d))
     img = _image(land.picture)
@@ -215,31 +206,59 @@ def put(scene, land, credit=()) -> None:
         name = L.SHOWN[int(k)]
         me.materials.append(_material(O.far_ground, f"FR far {name}", SHOWN_COLOURS[name], img, land.sea))
     me.polygons.foreach_set("material_index", np.searchsorted(used, land.kinds).astype(np.int32))
-    made = [("land", me)]
     if land.woods is not None:
         me = _mesh(KEYS["woods"], land.woods)
+        made.append(("woods", me))
         _put(me, O.FAR_SHADE, "FLOAT", "POINT", land.woods.colour)
         me.materials.append(_material(O.far_woods, "FR far woods", SHOWN_COLOURS["woods"]))
-        made.append(("woods", me))
     if land.trees is not None:
         me = _mesh(KEYS["trees"], land.trees)
+        made.append(("trees", me))
         _put(me, O.FAR_SHADE, "FLOAT_COLOR", "POINT", land.trees.colour)
         me.materials.append(_material(O.far_trees, "FR far trees", SHOWN_COLOURS["woods"]))
-        made.append(("trees", me))
     if land.town is not None:
         me = _mesh(KEYS["houses"], land.town)
+        made.append(("houses", me))
         c = land.town.colour
         _put(me, O.FAR_SHADE, "FLOAT_COLOR", "FACE", np.column_stack([c, np.ones(len(c))]))
         me.materials.append(_material(O.far_town, "FR far houses", SHOWN_COLOURS["town"]))
-        made.append(("houses", me))
+
+
+def put(scene, land, credit=()) -> None:
+    """``land`` in the scene, in place of the one that stands. Main thread; the caller makes the undo step."""
+    from . import surroundings
+    top = MT.collection(scene)
+    if top is None:
+        raise L.FarError("There is no ground the far land could join")
+    edge = border(scene)
+    if any(abs(a - b) > 0.01 for a, b in zip(edge.rect, land_rect(land))):
+        raise L.FarError("The ground was made larger or smaller meanwhile: press the button once more")
+    t0 = time.perf_counter()
+    L.heights_of(land, edge)
+    made = []
+    try:
+        _pieces(land, edge, made)
+    except Exception:                                        # (the old one stands as it was)
+        _clear([me for _key, me in made])
+        for lst in (bpy.data.materials, bpy.data.images):
+            for x in [x for x in lst if x.name.startswith("FR far ") and not x.users]:
+                lst.remove(x)
+        raise
+    _drop(scene)
+    coll = bpy.data.collections.new(COLL)
+    top.children.link(coll)
+    for key, me in made:                                     # (the old one had the names until now)
+        me.name = KEYS[key]
+        for m in me.materials:
+            m.name = m.name.split(".")[0]
     for key, me in made:
         ob = bpy.data.objects.new(KEYS[key], me)
         ob[TAG] = key
         ob.hide_select = True
         ob.visible_shadow = False
         coll.objects.link(ob)
-    coll[TAG] = json.dumps({"v": VERSION, "photo": land.photo, "zero": round(land.zero, 3), "sea": land.sea, "around": land.around,
-                            "edge": n, "rect": [round(v, 3) for v in edge.rect], "key": _key(edge), "credit": [str(v) for v in credit],
+    coll[TAG] = json.dumps({"v": VERSION, "photo": land.photo, "zero": round(land.zero, 3), "sea": land.sea, "asked": bool(land.asked), "around": land.around,
+                            "edge": land.edge, "rect": [round(v, 3) for v in edge.rect], "key": _key(edge), "credit": [str(v) for v in credit],
                             "triangles": land.triangles, "notes": list(land.notes)})
     s = scene.fresing
     if s.live_update:
@@ -278,17 +297,22 @@ def _drop(scene) -> bool:
         return False
     obs = list(c.objects)
     meshes = [o.data for o in obs if o.data is not None]
+    if obs:
+        bpy.data.batch_remove(obs)
+    _clear(meshes)
+    bpy.data.collections.remove(c)
+    return True
+
+
+def _clear(meshes) -> None:
+    """Meshes nothing uses any more, with their materials and pictures."""
     mats = {m for me in meshes for m in me.materials if m is not None and m.get(MAT) is not None}
     pics = {n.image for m in mats if m.node_tree is not None for n in m.node_tree.nodes
             if n.bl_idname == "ShaderNodeTexImage" and n.image is not None}
-    if obs:
-        bpy.data.batch_remove(obs)
     for group in (meshes, mats, pics):
         gone = [x for x in group if not x.users]
         if gone:
             bpy.data.batch_remove(gone)
-    bpy.data.collections.remove(c)
-    return True
 
 
 def remove(scene) -> bool:
@@ -315,15 +339,21 @@ def refresh(scene, _ids=None) -> bool:
     obs, d = objects(scene), about(scene)
     if t is None or "land" not in obs or not d:
         return False
-    if any(abs(a - b) > 0.01 for a, b in zip(t.rect, d["rect"])):
-        _again(scene)
+    sea = maker_water.sea_level(scene)
+    if any(abs(a - b) > 0.01 for a, b in zip(t.rect, d["rect"])) or (sea is None) != (d.get("sea") is None):
+        _again(scene, [*t.rect, sea is None])
         return False
     edge = border(scene, t)
     key = _key(edge)
-    if key == d.get("key"):
+    if key == d.get("key") and sea == d.get("sea"):
         return False
     n = int(d["edge"])
     me = obs["land"].data
+    if (np.isfinite(edge.water) & (edge.water > edge.z) & ~_get(me, "fr_far_wall")[n:2 * n]).any():
+        _again(scene, key)                                     # (water where a long edge has no wall yet)
+    if sea != d.get("sea"):
+        _sea_moved(obs, sea, sea - d["sea"])
+        d["sea"] = sea
     u, dist = _get(me, "fr_far_u"), _get(me, "fr_far_d")
     if n != len(edge.z) or len(u) < 2 * n:
         return False
@@ -344,19 +374,45 @@ def refresh(scene, _ids=None) -> bool:
     return True
 
 
-def _again(scene) -> None:
-    """The terrain has another size: made again from what was kept (a moment later: this may be inside another change)."""
-    if bpy.app.background or busy():
+def _sea_moved(obs, sea: float, by: float) -> None:
+    """The far shores and the ground under the far sea stand to the new level as they did to the old one."""
+    from . import outdoor_looks as O
+    for ob in obs.values():
+        for k in ("low", "high"):
+            a = _get(ob.data, "fr_far_" + k)
+            _put(ob.data, "fr_far_" + k, "FLOAT", "POINT", np.where(np.abs(a) < 9e5, a + by, a))
+        for m in ob.data.materials:
+            node = m.node_tree.nodes.get(O.FAR_SEA) if m is not None and m.node_tree is not None else None
+            if node is not None:
+                node.outputs[0].default_value = sea
+
+
+def after_surroundings(scene) -> None:
+    """``surroundings.ensure``: another level of the sea, a sea that came or went. Nothing while a place is made."""
+    from . import maker_water, make_place
+    if collection(scene) is None or busy() or make_place.busy():
         return
+    d = about(scene)
+    if d and maker_water.sea_level(scene) != d.get("sea"):
+        refresh(scene)
+
+
+def _again(scene, why) -> None:
+    """The terrain has another size: made again from what was kept (a moment later: this may be inside another change)."""
+    from . import make_place
     uid = scene.session_uid
+    if bpy.app.background or busy() or make_place.busy() or _TRIED.get(uid) == why:
+        return
 
     def go():
         sc = next((s for s in bpy.data.scenes if s.session_uid == uid), None)
         if sc is not None and stands(sc) and not busy():
+            from . import ops_real_place
             try:
-                start(sc, bool(about(sc).get("photo")))
+                start(sc, bool(about(sc).get("asked")))
             except L.FarError as ex:
-                print("Fresing Render: the far land was not made again:", ex)
+                _TRIED[uid] = why
+                ops_real_place.state(sc)["far_error"] = f"The far land does not fit the ground any more. {ex}"
         return None
     if not bpy.app.timers.is_registered(go):
         bpy.app.timers.register(go, first_interval=0.3)
@@ -379,7 +435,7 @@ class Job:
         from . import maker_water
         self.scene_uid, self.photo, self.on_done = scene.session_uid, photo, on_done
         self.state, self.words, self.share, self.error = "running", WORDS["read"], 0.0, ""
-        self.land, self.credit = None, []
+        self.land, self.credit, self.damaged = None, [], False
         self._folder, self._square = folder, square
         self._edge, self._sea = border(scene), maker_water.sea_level(scene)
         self._stop, self._end = False, ""
@@ -411,7 +467,7 @@ class Job:
         except MemoryError:
             self.error = "There is not enough memory for the far land"
         except Exception as ex:  # noqa: BLE001 – said in words, the console has the rest
-            self.error = sentence(ex)
+            self.error, self.damaged = sentence(ex), isinstance(ex, (L.DamagedError, place_store.PlaceStoreError))
         self._end = end
 
     def finish(self) -> None:
@@ -421,6 +477,10 @@ class Job:
         scene = next((s for s in bpy.data.scenes if s.session_uid == self.scene_uid), None)
         if self._end != "ready" or scene is None:
             self.state = self._end if self._end != "ready" else "stopped"
+            return
+        from . import compat, maker_workshop
+        if maker_workshop.locked(scene) or compat.blocked(scene):
+            self.state, self.error = "failed", "Stopped: nothing in this project can be changed now"
             return
         try:
             put(scene, self.land, self.credit)
@@ -508,6 +568,7 @@ def _hooks():
 @bpy.app.handlers.persistent
 def _on_load(*_args) -> None:
     cancel()
+    _TRIED.clear()
     _JOB[0] = None
 
 

@@ -89,11 +89,12 @@ def test_heights_cover_and_photo_are_the_worlds_own(hills):
 def test_the_land_joins_every_point_of_the_edge_without_a_slit(made):
     _s, t, b, land = made
     g, n = land.ground, land.edge
+    assert n <= L.WALLS_ALL and land.wall.all()              # (walls for a river that may come, flat now)
     assert n == 2 * (sum(t.h.shape) - 2) and np.array_equal(g.xy[:n], b.xy)
     assert np.array_equal(g.z[n:2 * n], b.z) and np.array_equal(g.z[:n], b.z)
     e, times = edges(g)
     once = e[times == 1]
-    assert times.max() == 2 and set(np.unique(once)) == set(range(n, 2 * n)) | set(range(len(g.xy) - L.RAYS, len(g.xy)))
+    assert times.max() == 2 and set(np.unique(once)) == set(range(n)) | set(range(len(g.xy) - L.RAYS, len(g.xy)))
     # no step just outside either: the first ring follows the ground's own slope
     first = np.arange(2 * n, 2 * n + L.RAYS)
     assert np.abs(g.z[first] - (W.hills(*g.xy[first].T) - land.zero)).max() < 6.0

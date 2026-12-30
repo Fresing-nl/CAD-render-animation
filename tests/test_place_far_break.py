@@ -1,7 +1,7 @@
 """Task 0863d, written from the brief by someone who did not write the far land: tries to break it. Steep ground, odd squares, borders
 of files, islands, missing and damaged files, an edge changed by hand, jobs that are stopped, what must not count it. No network.
 
-A test marked ``xfail(strict)`` shows a fault that is really there: it turns red when the fault is mended, then the mark goes."""
+"""
 
 import copy
 import json
@@ -125,7 +125,6 @@ def test_nine_square_kilometres_beside_a_lake_all_round():
     assert land.triangles <= 150_000 and np.array_equal(land.ground.z[land.edge:2 * land.edge], b.water)
 
 
-@pytest.mark.xfail(strict=True, reason="156,288 triangles: the walls under water at a 12 km square's edge are not in the budget")
 def test_the_largest_square_in_a_lake_stays_inside_the_budget():
     b = edge(ground(12_000, 50, rolling, 100.0))
     b.water = b.z + 1.0
@@ -188,7 +187,6 @@ def test_no_land_is_drowned_and_no_water_lies_on_gentle_shores(radius, top, y):
     assert over[~dry].max() < 0.7
 
 
-@pytest.mark.xfail(strict=True, reason="beside a steep shore the ground stands up to 65 m over the sea, up to 140 m out in the water")
 def test_a_steep_shore_starts_where_the_land_does():
     """A fjord 1.4 km wide between slopes of 45 degrees, from files as the servers have them; the square lies in its middle."""
     def height(x, y):
@@ -287,7 +285,6 @@ def test_a_damaged_file_is_said_in_words(plain, key):
             L.Source(k, True)
 
 
-@pytest.mark.xfail(strict=True, reason="the photo is credited as soon as its files are there, also when not one of its points is used")
 @pytest.mark.parametrize("why", ["empty photo", "only sea"])
 def test_the_photo_is_named_only_when_it_is_really_used(plain, why):
     if why == "empty photo":
@@ -383,7 +380,6 @@ def web_names(src):
     return {(o[1] if isinstance(o, tuple) else o).name for o in flat}
 
 
-@pytest.mark.xfail(strict=True, reason="fix_clip gives the far land's reach to the cameras only: the 3D views (and Render this view) end after some km")
 def test_the_3d_views_see_as_far_as_the_cameras(sc):
     from fresing_render.blender import cameras
     cam = cameras.add_camera(sc, "HIGH", 28.0, "new")
@@ -471,7 +467,6 @@ def test_a_job_whose_scene_or_place_is_gone_puts_nothing_down(sc):
     assert j.state == "stopped" and not far_objects()
 
 
-@pytest.mark.xfail(strict=True, reason="the job of the far land does not look at the Client view when it puts it down (the place's own job does)")
 def test_the_client_view_switched_on_meanwhile_stops_it(sc, monkeypatch):
     PL.remove(sc)
     j = PL.start(sc)
@@ -481,7 +476,6 @@ def test_the_client_view_switched_on_meanwhile_stops_it(sc, monkeypatch):
     assert not PL.stands(sc)
 
 
-@pytest.mark.xfail(strict=True, reason="the tick taken off while the job runs: the far land is put down all the same, with the tick off")
 def test_the_tick_taken_off_meanwhile_counts(sc):
     PL.remove(sc)
     j = PL.start(sc)
@@ -491,7 +485,6 @@ def test_the_tick_taken_off_meanwhile_counts(sc):
     assert not PL.stands(sc)
 
 
-@pytest.mark.xfail(strict=True, reason="put() takes the old far land away first: a fault after that loses it, while the words say nothing changed")
 def test_a_fault_while_it_is_put_down_leaves_the_old_one(sc, monkeypatch):
     monkeypatch.setattr(PL, "_material", lambda *_a, **_k: 1 / 0)
     j = PL.start(sc)
@@ -501,7 +494,6 @@ def test_a_fault_while_it_is_put_down_leaves_the_old_one(sc, monkeypatch):
     assert PL.stands(sc)
 
 
-@pytest.mark.xfail(strict=True, reason="the place's notes are written before the far land is put down: that it failed is said nowhere")
 def test_a_far_land_that_could_not_be_put_down_with_the_place_is_said(sc, monkeypatch):
     monkeypatch.setattr(PL, "put", lambda *_a, **_k: 1 / 0)
     got = OP.set_up_test(sc, 100.0, True)
@@ -509,7 +501,6 @@ def test_a_far_land_that_could_not_be_put_down_with_the_place_is_said(sc, monkey
     assert any("far land" in v.lower() for v in got["notes"] + got["warnings"] + MP.made(sc)["notes"])
 
 
-@pytest.mark.xfail(strict=True, reason="a river led to the edge later: its open end stands 2 m over the far land, no wall is made there")
 def test_a_river_led_to_the_edge_later_has_no_open_end(sc):
     t = MT.current(sc)
     x0, _y0, x1, _y1 = t.rect
@@ -522,7 +513,6 @@ def test_a_river_led_to_the_edge_later_has_no_open_end(sc):
     assert np.abs(top[wet] - b.water[wet]).max() < 0.05
 
 
-@pytest.mark.xfail(strict=True, reason="nothing follows the scene's own sea: 6 m lower, the far sea's bed (4 m under the old level) stands dry")
 def test_a_sea_that_is_lowered_is_still_sea_far_out(sc, monkeypatch):
     sc.fresing.background = "SEA"
     bpy.context.view_layer.update()
@@ -571,7 +561,6 @@ def test_nothing_is_asked_without_a_yes(sc, monkeypatch, small_picture_and_no_ne
     assert refused()
 
 
-@pytest.mark.xfail(strict=True, reason="question() turns far_heights / far_cover into heights / cover before it adds up: their 2.5 MB are not in the line")
 def test_the_size_the_page_names_holds_the_far_land(sc):
     sq = P.Square.of(*AT, 500)
     want = P.wants(sq, P.Policy("ask"), far=True)

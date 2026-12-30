@@ -39,6 +39,7 @@ TRIANGLES = 150_000         # all of it together, at most
 
 RAYS, RINGS = 384, 108
 FIRST = 300.0               # m: the rings' distances grow from this scale (the first is some 13 m out)
+WALLS_ALL = 3_200             # edge points: up to so many the walls under water stand ready all round (a river may come later)
 RIM = 2_600.0               # m: the last ring stands up this much, inside the haze: no gap under the horizon from high up
 EARTH = 6_371_000.0
 FLAT = 1_000.0              # m: no curve this near
@@ -64,6 +65,14 @@ PHOTO_GAIN = 1.15           # the photo's numbers are how much light the ground 
 
 class FarError(ValueError):
     """The far land cannot be made; the message says why in plain words."""
+
+
+class DamagedError(FarError):
+    """A kept file that cannot be read: ``key`` = whose. It has to be asked for again."""
+
+    def __init__(self, text: str, key: str = "far_heights"):
+        super().__init__(text)
+        self.key = key
 
 
 class Stopped(Exception):
@@ -218,6 +227,7 @@ class Source:
         self._check()
         self._cover()
         self._check()
+        self.photo_used = False
         self.photo = self._photo() if photo and self.far.get("photo", (None, None))[1] else None
         self._check()
 
@@ -236,7 +246,7 @@ class Source:
             try:
                 out.append(Pieces.from_bytes(files[f["name"]], whole).answer(make(about, corner, whole or None)))
             except (geotiff.HeightFileError, PlaceStoreError, KeyError) as ex:
-                raise FarError(f"What was kept of the far land cannot be read ({str(ex).rstrip('.')}): get it again") from None
+                raise DamagedError(f"What was kept of the far land cannot be read ({str(ex).rstrip('.')}): get it again", key) from None
             self._check()
         return out
 
@@ -577,7 +587,8 @@ class Land:
     sea: float | None
     around: float                                # the edge's length
     kinds: np.ndarray                            # per face of the ground: ``SHOWN``'s number (the plain view's colours)
-    photo: bool = False
+    photo: bool = False                          # really seen in it (then its owners are named)
+    asked: bool = False                          # … asked for
     notes: list = field(default_factory=list)
 
     @property
@@ -642,9 +653,10 @@ def work_out(source: Source, border: Border, sea: float | None = None, photo: bo
     source._check()
     water = (kind == WATER) | (kind == 0)
     at_sea = water & (h < 1.0)
-    side = water & ~at_sea & (h < 60.0)                     # (beside a steep shore a height is half water, half cliff)
+    side = water & ~at_sea & (h < 200.0)                    # (beside a steep shore a height is half water, half cliff)
     if side.any():
-        q = 90.0 * np.array([(1, 0), (-1, 0), (0, 1), (0, -1), (0.7, 0.7), (-0.7, 0.7), (0.7, -0.7), (-0.7, -0.7)])
+        q = np.array([(1, 0), (-1, 0), (0, 1), (0, -1), (0.7, 0.7), (-0.7, 0.7), (0.7, -0.7), (-0.7, -0.7)])
+        q = np.concatenate([r * q for r in (90.0, 180.0, 270.0)])
         a, b_ = X[side], Y[side]
         at_sea[side] = np.any([(source.height(a + i, b_ + j) < 0.5) & np.isin(source.kind(a + i, b_ + j), (0, WATER)) for i, j in q], axis=0)
     zero = _zero(h[:n], border.z, at_sea[:n] | (kind[:n] == 0) & (np.abs(h[:n]) < 0.05), wood[:n], sea)
@@ -663,6 +675,8 @@ def work_out(source: Source, border: Border, sea: float | None = None, photo: bo
     wall = np.zeros(n, bool)
     if border.water is not None:                 # (some metres more than now: the user may widen the river)
         wall = _round(np.isfinite(border.water).astype(np.float64), 8) > 1e-6
+    if n <= WALLS_ALL:                           # (where it is dry they have no height: nothing is seen of them)
+        wall[:] = True
     face, corner_u, corner_t = _faces(ub, n, RINGS + 1, wall)
     g = Piece(np.stack([X, Y], 1), face, U.astype(np.float32), D.astype(np.float32), base.astype(np.float32),
               low.astype(np.float32), high.astype(np.float32))
@@ -681,7 +695,7 @@ def work_out(source: Source, border: Border, sea: float | None = None, photo: bo
     source._check()
     town = _town(source, rays, zero, sea, border.rect, left)
     land = Land(g, woods, trees, town, pic, n, wall, np.stack([corner_u, corner_t], -1).astype(np.float32), float(zero), sea, float(rays.round),
-                table[kd[face[:, 0]]], bool(photo and source.photo))
+                table[kd[face[:, 0]]], bool(photo and source.photo and source.photo_used))
     heights_of(land, border)
     return land
 
@@ -716,9 +730,14 @@ def _faces(ub, n: int, rings: int, wall) -> tuple:
     then ring to ring."""
     first = np.arange(RAYS) / RAYS
     a = np.flatnonzero(wall | np.roll(wall, -1))
-    b = (a + 1) % n
+    b = a + 1
+    if n > WALLS_ALL:                            # (a long edge: two steps in one face where both are wet, the water is flat)
+        two = np.isin(a, a[(a % 2 == 0) & (a + 2 <= n) & wall[a] & wall[(a + 1) % n] & wall[(a + 2) % n]])
+        a, b = a[~np.isin(a, a[two] + 1)], np.where(two, a + 2, b)[~np.isin(a, a[two] + 1)]
+    end = np.append(ub, 1.0)[b]
+    b = b % n
     walls = np.stack([a, b, n + b, n + a], 1)
-    wu = np.stack([ub[a], np.append(ub, 1.0)[a + 1], np.append(ub, 1.0)[a + 1], ub[a]], 1)
+    wu = np.stack([ub[a], end, end, ub[a]], 1)
     # the sewing: both rows walked once round, always the one that is behind
     ua, ur = np.append(ub, 1.0), np.append(first, 1.0)
     order = np.argsort(np.concatenate([ua[1:], ur[1:]]), kind="stable")
@@ -834,6 +853,7 @@ def _colours(source: Source, x, y, d, photo: bool) -> tuple:
     wet = (kind == WATER).astype(np.float32)
     if photo and source.photo:
         c, seen = source.colour(x, y)
+        source.photo_used = source.photo_used or bool((seen * (1.0 - wet) > 0.01).any())
         s = (seen * (1.0 - wet))[:, None]                          # (water keeps its own: the photo ends some way out at sea)
         c = c * (0.90 + 0.20 * (0.6 * n1 + 0.4 * n2))[:, None]       # (its points are 40 m and more: a little life between them)
         rgb = rgb * (1 - s) + c * s
@@ -864,7 +884,8 @@ def _woods(source, rays, zero, sea, rect, most: int) -> tuple:
     n = rings - first + 1
     if n < 2 or most < 100:
         return None, None
-    most -= TREES_MOST * 26
+    single = min(TREES_MOST, int(most * 0.45) // 26)
+    most -= single * 26
     i, j = np.meshgrid(np.arange(first, rings + 1), np.arange(RAYS), indexing="ij")
     cu, ct = (j[:-1] + 0.5) / RAYS, (i[:-1] + 0.5) / RINGS
     x, y, _ = rays.at(cu.ravel(), ct.ravel())
@@ -917,21 +938,21 @@ def _woods(source, rays, zero, sea, rect, most: int) -> tuple:
     woods = Piece(np.stack([X, Y], 1)[used], new[face], UU[used].astype(np.float32), DD[used].astype(np.float32),
                   B[used].astype(np.float32), L[used].astype(np.float32), np.full(len(used), 1e6, np.float32),
                   shade[used].astype(np.float32), None, side)
-    return woods, _single_trees(np.concatenate(stand), rng, *(np.asarray(v) for v in (x, y, u.ravel(), d, base, low)))
+    return woods, _single_trees(np.concatenate(stand), rng, *(np.asarray(v) for v in (x, y, u.ravel(), d, base, low)), single)
 
 
 TREES_REACH, TREES_MOST = 700.0, 1_300          # m from the edge; how many
 
 
-def _single_trees(sides, rng, x, y, u, d, base, low) -> Piece | None:
+def _single_trees(sides, rng, x, y, u, d, base, low, most: int) -> Piece | None:
     """Trees along ``sides`` (rows of two points' numbers): a crown of five sides, one in four a fir, and a stem. ``colour`` = 1 on the
     stem, up 0 … 1, a random number, its height."""
     if not len(sides):
         return None
     long = np.hypot(x[sides[:, 0]] - x[sides[:, 1]], y[sides[:, 0]] - y[sides[:, 1]])
     want = long / np.maximum(4.0, d[sides[:, 0]] / 70.0)
-    n = np.floor(want * min(1.0, TREES_MOST / max(want.sum(), 1.0)) + rng.random(len(want))).astype(int)
-    at = np.repeat(np.arange(len(n)), n)[:TREES_MOST]
+    n = np.floor(want * min(1.0, most / max(want.sum(), 1.0)) + rng.random(len(want))).astype(int)
+    at = np.repeat(np.arange(len(n)), n)[:most]
     if not len(at):
         return None
     m, (a, b), f = len(at), sides[at].T, rng.random(len(at))
