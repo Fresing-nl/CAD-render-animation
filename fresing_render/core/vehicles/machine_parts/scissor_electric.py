@@ -11,12 +11,15 @@ import numpy as np
 
 from . import _lift as D
 from . import _people as P
+from . import _scissor_fit as Q
 from . import runs
+from . import scissor_cable as C
 from ._kit import Body, Run, Shape
-from ._lift import FRONT, K, SIDE, TOP, arc, badge, bent, bolt, circle, drawn, few, rbox, revolve, rounded, signs, slab, tube
+from ._lift import FRONT, K, SIDE, TOP, arc, badge, bent, bolt, circle, drawn, few, rbox, rounded, signs, slab, tube
+from ._people import revolve
 from .scissors import geo
 
-DECK_MOST = (15000, 3000, 300)
+DECK_MOST, OUT_MOST = (19000, 4200, 300), (21000, 4200, 260)
 BODY_MOST = (62000, 15500, 850)
 BOTH = (1, -1)
 OUTR = [[1, 0, 0], [0, 0, 1], [0, -1, 0]]                              # what is turned about z now looks to the left
@@ -100,7 +103,7 @@ def tub(m, v):
         m.add(slab("CHASSIS EAR", "body", rounded([(g.xf - .07, g.z0 - g.deep / 2 - .02), (g.xf + .040, g.z0 - g.deep / 2 - .02), (g.xf + .034, g.z0 + .034), (g.xf - .034, g.z0 + .034)], [.004, .004, .030, .030], 5), SIDE, *sorted((s * (g.yo - .016), s * (g.yo + .016))), .003))
         y = s * (W / 2 - .001)
         m.add(few(revolve("CHASSIS PIN", "zinc", [(0, .004), (.017, .004), (.019, .002), (.019, -.004), (0, -.004)], 20, "z").moved(OUTR if s > 0 else [[1, 0, 0], [0, 0, -1], [0, 1, 0]], (g.xf, y, g.z0))))
-    m.add(rbox("CABLE BRACKET", "blackpaint", (.05, .028, .024), (g.xf - .30 * g.L - .012, g.room - .008, g.z0 - .5 * g.deep - .035), .004, 1), rbox("CABLE BRACKET", "blackpaint", (.05, .010, g.z0 - .5 * g.deep - .04 - deep), (g.xf - .30 * g.L - .012, g.room - .003, (g.z0 - .5 * g.deep - .04 + deep) / 2), .002, 1))
+    chassis_fit(m, g, "blackpaint", deep)
     # the trays between the wheels
     xa, xb = xf - lean - .075, xr + ra + (.075 if not wide else .30)
     zd0, zd1 = zu + .018, za - (.060 if not wide else .075)
@@ -116,21 +119,35 @@ def tub(m, v):
         t = f"FR {round(n['lift'] * 3.2808)}"
         xm = (xa + xb) / 2
         for s in (1, -1):
-            signs(m, [(t, .105, (xm + .04, s * (y + .0005), zd1 - .105), (0, s, 0)), ("warn", .055, (xm + .30 if not wide else xm + .44, s * (y + .0005), zd1 - .07), (0, s, 0)), ("round", .05, (xr + ra + .04 if not wide else xb - .20, s * (W / 2 - .005), za - .10), (0, s, 0)),
+            P.fleet_plate(m, (xm + .06, s * (y + .0010), zd1 - .100), (0, s, 0), t)
+            for x in (x0 + .045, x1 - .045):
+                P.hazard(m, (x, s * W / 2, (za + zt) / 2), (0, s, 0))
+            signs(m, [("warn", .055, (xm + .30 if not wide else xm + .44, s * (y + .0005), zd1 - .07), (0, s, 0)), ("round", .05, (xr + ra + .04 if not wide else xb - .20, s * (W / 2 - .005), za - .10), (0, s, 0)),
                       ("hook", .042, (g.xf - .30, s * W / 2, za + .035), (0, s, 0)), ("hook", .042, (x0 + .16, s * W / 2, za + .035), (0, s, 0)), ("load", .05, (xm + (.05 if not wide else -.22), s * (y + .0005), zd0 + .06), (0, s, 0))])
         # controls for the ground on the right, the charger's plug and the air of its box on the left
         xc = xb + .02 if wide else xr + ra + .02
         if wide:
-            P.lower_controls(m, (xb - .115, -(W / 2 - .005), za - .15), (0, -1, 0), .20, .15)
+            P.service_panel(m, (xb - .130, -(W / 2 - .005), za - .15), (0, -1, 0))
             m.add(D.vents((xb - .115, W / 2 - .005, za - .16), (0, 1, 0), (1, 0, 0), .17, .16, 7))
         else:
-            P.lower_controls(m, (xm - .33, -(y + .0005), zd1 - .085), (0, -1, 0), .17, .12)
+            P.service_panel(m, (xm - .245, -(y + .0010), zd1 - .092), (0, -1, 0))
             m.add(D.vents((xm - .20, y + .0005, zd0 + .055), (0, 1, 0), (1, 0, 0), .16, .055, 4))
         m.add(few(revolve("CHARGER PLUG", "plastic", [(0, .034), (.020, .034), (.024, .026), (.030, .020), (.030, 0), (0, 0)], 24, "z").moved(OUTR, (xc - .02, W / 2 - .005, zu + .15 if not wide else zd0 + .05))))
     m.two(tube("REAR AXLE", "forged", [(xr, W / 2 - v.tyre_w - .040, r * .985), (xr, W / 2 - v.tyre_w * .45, r * .985)], .030, 20 if m.close else 8), few(revolve("REAR AXLE", "body", [(0, 0), (.062, 0), (.062, .012), (.044, .016), (0, .016)], 28, "z").moved(OUTR, (xr, W / 2 - v.tyre_w - .030, r * .985))))
     # what the front wheels hang on: the cylinder that steers and its rod across, the bushes of the yokes
     trk = (W - v.tyre_w) / 2
     m.two(tube("YOKE BUSH", "body", [(0, trk, za - .034), (0, trk, za + .004)], .047, 24 if m.close else 12))
+
+
+def chassis_fit(m, g, mat, deep):
+    """In the trough: the brackets the cable and the oil leave the chassis at, the bright line the low rollers leave on their ledge and the stop at its front end."""
+    (x, z), y = C.leaves(g), C.inside(g.room, g.t)
+    m.two(rbox("CABLE BRACKET", mat, (.034, .034, .016), (x, y, z - .008), .003, 1), rbox("CABLE BRACKET", mat, (.006, .034, z - deep + .010), (x + .014, y, (z + deep) / 2 - .008), .001, 0))
+    if m.light:
+        return
+    zr = g.z0 - g.rr
+    m.two(few(rbox("ROLLER TRACK", "worn", (g.L * .66, .020, .0012), (g.xf - g.L * .67, g.y_low, zr + .0002), 0, 0)))
+    Q.buffer(m, (g.xf - .3665 * g.L + g.rr + .023, g.y_low, zr), -1)
 
 
 def front_plate(m, v, g, n, W, zu, za, zt, x1):
@@ -179,6 +196,7 @@ def rear_plate(m, v, g, n, W, zu, za, zt, x0):
                 m.add(slab("STEP HOLE", "dark", K.grown(f, .003), FRONT, x0 - .0015, x0 + .0004, 0), rbox("STEP", "galv", (.030, 2 * w - .01, .006), (x0 - .012, 0, z - .001), .001, 1))
             m.two(few(bolt((x0 - .008, e - .16 * k, z), (-1, 0, 0), .010) for z in (zu + .05, zu + .30)))
             badge(m, (x0 - .0082, -.23 * k, za + .0), (-1, 0, 0), .05)
+            Q.lower_pull(m, (x0 - .0080, -.235 * k, zu + .235), (-1, 0, 0))
             signs(m, [("warn", .05, (x0 - .0082, .235 * k, za - .005), (-1, 0, 0))])
         return
     m.add(slab("REAR PLATE", "body", o, FRONT, x0 - .008, x0, .002, holes=hole if m.near else []))
@@ -196,6 +214,7 @@ def rear_plate(m, v, g, n, W, zu, za, zt, x0):
         for s in (1, -1):
             signs(m, [("warn", .055, (x0 - .0082, s * .38, za - .02), (-1, 0, 0))])
         badge(m, (x0 - .0082, .0, zt - .10), (-1, 0, 0), .05)
+        Q.lower_pull(m, (x0 - .0080, -.40, za - .09), (-1, 0, 0))
 
 
 # --------------------------------------------------------------------------------------------- the front wheels
@@ -269,22 +288,39 @@ def rails_far(m, x0, x1, hw):
 
 def under_floor(m, v, hw, x0, x1):
     """What carries the platform: a beam along each side, the rails of the scissor's upper rollers, the ears of its fixed ends with their pin, ribs across."""
-    over, yo, yi, rr, L, ahead, yt = v.sizes
+    over, yo, yi, rr, L, ahead, yt, t, back = v.sizes
     deep = over + .040
-    t = .060
     xf = -ahead
     inn = yo + t / 2 + .010
-    o = [(hw - .004, -deep), (hw, -deep + .004), (hw, -.002), (inn, -.002), (inn, -.012), (hw - .010, -.012), (hw - .010, -deep + .010), (inn + .004, -deep + .010), (inn + .004, -deep)]
+    low = max(inn + .004, C.lane(yo, t) + C.thick(t) + .004)           # the cable to the box comes up past its lower edge
+    o = [(hw - .004, -deep), (hw, -deep + .004), (hw, -.002), (inn, -.002), (inn, -.012), (hw - .010, -.012), (hw - .010, -deep + .010), (low, -deep + .010), (low, -deep)]
     m.two(slab("DECK BEAM", "body", o, FRONT, x0, x1, .0015))
     if m.light:
         return
     zr = -over + rr
-    m.two(rbox("ROLLER RAIL", "worn", (L * .68, inn - yt + .024, .008), (xf - L * .68, (inn + yt - .024) / 2, zr + .0045), .001, 1), rbox("DECK BEAM", "body", (L * .68, .010, -zr - .010), (xf - L * .68, inn + .004, (zr - .004) / 2), .001, 0))
+    m.two(rbox("ROLLER RAIL", "worn", (L * .74, inn - yt + .024, .008), (xf - L * .65, (inn + yt - .024) / 2, zr + .0045), .001, 1), rbox("DECK BEAM", "body", (L * .74, .010, -zr - .010), (xf - L * .65, inn + .004, (zr - .004) / 2), .001, 0))
     for s in (1, -1):
         m.add(slab("DECK EAR", "body", rounded([(xf - .075, -.006), (xf - .034, -over - .026), (xf + .034, -over - .026), (xf + .038, -.006)], [.002, .022, .022, .002], 5), SIDE, *sorted((s * (yi - .018), s * (yi + .018))), .003))
         m.add(tube("DECK PIN", "zinc", [(xf, s * (yi - .030), -over), (xf, s * (yo + t / 2 + .006), -over)], .0155, 18 if m.close else 10))
     for x in np.linspace(x0 + .10, x1 - .16, 7 if m.close else 5):
         m.add(rbox("DECK RIB", "body", (.040, 2 * (yi - .040), .014), (x, 0, -.011), .002, 1))
+    C.box_under(m, C.lane(yo, t), hw - .010, C.thick(t))
+    Q.lock_strip(m, v.ahead, -lock_y(hw - .078))
+    if back:
+        Q.lock_strip(m, back, -lock_y(hw - .078), -v.long)
+
+
+def lock_y(y) -> float:
+    """How far from the middle the lock of the end that slides sits; ``y`` = its railing."""
+    return y - .064
+
+
+def eyes(m, at, ribs=True):
+    """Harness eyes on a floor at [(x, y), …], where the end that slides never covers them, each bolted through to a rail across under the floor."""
+    for x, y in at:
+        P.anchor(m, (x, y, .001), (1, 0, 0), back=.004, under=.0)
+        if ribs and m.near:
+            m.add(rbox("EYE RAIL", "body", (.040, 2 * abs(y) + .10, .004), (x, 0, -.0064), .001, 0))
 
 
 @drawn("arm", limits=DECK_MOST)
@@ -325,15 +361,18 @@ def deck(m, v):
         for x in [a, b, xr] if not wide else [a, -.52, (xr - .52) / 2, xr]:
             m.add(rbox("RAIL SOCKET", "body", (.050, .046, .165), (x, y - .001, .075), .004, 1))
             m.add(few([*bolt((x, y + .022, .045), (0, 1, 0), .008), *bolt((x, y + .022, .120), (0, 1, 0), .008)]))
+        P.diagonal(m, (xr + .020 + .340, y, mid + .012), (xr + .040, y, top - .040))
     m.parts += [p.mirrored() for p in m.parts[n0:]]
     gate(m, xr, y, r, top, mid)
     if m.light:
         return
     # the sockets at the front left corner, the foot lever that frees the end that slides out
     m.add(rbox("SOCKET BOX", "body", (.110, .030, .185), (-.155, hw - .012, .236), .006, 2), few(revolve("SOCKET", "plastic", [(0, .024), (.021, .024), (.026, .018), (.026, 0), (0, 0)], 20, "z").moved(OUTR, (-.155, hw + .002, .272))), few(rbox("SOCKET PLATE", "zinc", (.060, .002, .060), (-.155, hw + .0036, .190), .004, 1)))
-    m.add(tube("DECK LEVER", "signal", bent([(b - .06, hw - .010, .140), (b - .06, hw - .012, .190), (b - .06, y - .085, .190), (b - .16, y - .085, .215)], .02, 4), .009, 10 if m.close else 6))
-    for x in (b - .28, xr + .32):
-        P.eye(m, (x, y - .034, .085), (1, 0, 0))
+    Q.ways_fixed(m, hw - .078 + .026, P.TOE - .012, .026)
+    at = [(-1.160, -(y - .105)), (-1.522, y - .105)] if not wide else [(-1.250, q * (y - .130)) for q in BOTH] + [(xr + .36, q * (y - .130)) for q in BOTH]
+    eyes(m, at)
+    for x, q in at:                                                    # the mark over each, on the plate along the foot
+        P.hook_mark(m, (x, math.copysign(hw - .0062, q), .085), (0, -math.copysign(1, q), 0))
     m.two(few(rbox("TOE SLOT", "dark", (.10, .0012, .005), (x, hw - .0016, .012), 0, 0) for x in np.linspace(x0 + .25, -.35, 6)))
     m.two(few(bolt((x, hw, -.030), (0, 1, 0), .010) for x in (x0 + .05, x0 + L * .5, x0 + L * .5 + .06)))
     signs(m, [(f"FR {v.count}", .060 if not wide else .070, (x0 + L * (.46 if not wide else .22), s * (hw - .002), .076), (0, s, 0)) for s in (1, -1)])
@@ -361,15 +400,14 @@ def bow(m, x, y, w, z1, mat="body"):
     m.add(rbox("BOX BOW", mat, (.20, w - .012, .006), (x - .030, y, z1 - .222), .001, 1))
 
 
-@drawn("arm", limits=(13000, 2600, 220))
+@drawn("arm", limits=OUT_MOST)
 def deck_out(m, v):
     """The end that slides out over the floor, its railing inside the platform's: 0 = the middle of the platform's front edge at the floor."""
     hw, wide = v.wide / 2, v.wide > 1.0
-    L = v.ahead + .09
+    L = v.ahead + C.TAIL
     x1, y, r, top, mid, zf = .008, hw - .078, .0165, P.HIGH - .004, P.MID, .030
     P.tread(m, -L, -.004, -y - .022, y + .022, zf)
-    for s in (1, -1):
-        m.add(slab("DECK SLIDE", "body", [(s * (y + .026), .004), (s * (y + .026), P.TOE - .012), (s * (y + .023), P.TOE - .012), (s * (y + .023), .004)][::s], FRONT, -L, 0.0, .0008))
+    Q.sheets(m, y + .026, v.ahead, .0235, P.TOE - .012)
     panel = rounded([(-hw + .012, .055), (-hw + .040, .022), (hw - .040, .022), (hw - .012, .055), (hw - .012, .175), (-hw + .012, .175)], .008, 3)
     m.add(slab("FRONT TOE PLATE", "body", panel, FRONT, .001, x1, .002))
     m.box(-.01, x1, hw, .02, .17)
@@ -388,17 +426,29 @@ def deck_out(m, v):
     by = -y + .165
     bow(m, -.150, by, .235, top)
     P.control_box(m, (-.175, by, top - .216), 0.0, .185, .185, .105, 1, guard="", feet=False)
-    m.add(tube("CABLE", "hose", bent([(-.10, by + .06, top - .205), (-.03, by + .13, top - .30), (-.038, by + .135, .40), (-.10, by + .14, .05)], .05, 5), .008, 8 if m.close else 5))
+    lead(m, v, (-.066, by - .030), (-.0825, top - .185), top - .195, zf, .026)
     # the papers' box, the plate with the load, on the front railing
     m.add(rbox("PAPER BOX BRACKET", "body", (.005, 2 * ups[1] + .05, .030), (xp - .017, 0, z), .001, 1) for z in (.70, .86))
     m.add(rbox("PAPER BOX", "trim", (.046, .250, .295), (-.055, .02, .7675), .010, 3), rbox("PAPER BOX LID", "trim", (.052, .262, .028), (-.056, .02, .925), .006, 2), few(rbox("PAPER BOX CLIP", "plastic", (.006, .030, .036), (-.083, .02, .905), .002, 1)))
     signs(m, [("load", .085, (x1 + .0002, .0, .100), (1, 0, 0)), ("warn", .055, (x1 + .0002, -.16 if not wide else -.32, .100), (1, 0, 0))])
     badge(m, (x1 + .0002, .165 if not wide else .32, .100), (1, 0, 0), .055)
-    P.eye(m, (-.30, y - .004, .085), (1, 0, 0))
+    for q in (-1,) if not wide else BOTH:
+        P.anchor(m, (-.42, q * (y - .070), zf + .001), (1, 0, 0), back=.0045)
+        P.hook_mark(m, (-.42, q * (y + .0228), .085), (0, -q, 0))
+    Q.lock(m, v.ahead, -lock_y(y), zf)
+
+
+def lead(m, v, at, box, z, zf, sheet):
+    """The cable at the end that slides: out of the box's front (``box`` = x, z), curled down to the floor at ``at`` (x, y), under the floor in its tray to where the loop hangs on."""
+    _over, yo, _yi, _rr, _L, _ahead, _yt, t, _back = v.sizes
+    x, y = at
+    m.add(tube("CABLE GLAND", "black", [(box[0] - .002, y, box[1]), (box[0] + .010, y, box[1])], .008, 12 if m.close else 7), tube("CABLE", "hose", bent([(box[0], y, box[1]), (x, y, box[1]), (x, y, z - .006)], .012, 4), .0042, 7))
+    C.coil(m, (x, y, z), (x, y, zf + .024))
+    C.tray_under(m, C.lane(yo, t), v.ahead, zf, sheet=zf - sheet, to=(x, y))
 
 
 BODY = ("wheelbase", "width", "tyre_r", "tyre_w", "rear", "nose", "under", "arm", "arm_wide", "face", "clear", "n", "look")
 MODULES = (Body("scissor_tub", "Tub with a tray at each side", tub, budget=BODY_MOST, asks=BODY),
            Run("scissor_run", "Four solid wheels, the front ones on yokes", None, asks=runs.ROWS, wheels=runs.four, steers=("front",), angle={"front": 76.0}, wheel="scissor_wheel", beam=False),
            Shape("scissor_wheel", "Solid wheel", wheel, budget=(7600, 1500, 100), asks=("tyre_r", "tyre_w")), Shape("scissor_yoke", "Front wheel's yoke", yoke, budget=(5200, 900, 60), asks=("r", "wide", "high", "look")), Shape("scissor_guard", "Pothole plates", guard, budget=(1400, 500, 24), asks=("long", "back", "wide", "up")),
-           Shape("scissor_deck", "Platform", deck, budget=DECK_MOST, asks=("long", "wide", "sizes", "count")), Shape("scissor_deck_out", "Platform's end", deck_out, budget=(13000, 2600, 220), asks=("wide", "ahead")))
+           Shape("scissor_deck", "Platform", deck, version=2, budget=DECK_MOST, asks=("long", "wide", "sizes", "count", "ahead")), Shape("scissor_deck_out", "Platform's end", deck_out, version=2, budget=OUT_MOST, asks=("wide", "ahead", "sizes")))

@@ -9,7 +9,15 @@ import math
 import numpy as np
 
 from . import _lift as L
-from ._lift import FLAT, K, SIDE, TOP, against, bent, bolt, circle, cross, few, laid, rbox, revolve, rounded, slab, tube, unit  # noqa: F401
+from ._lift import FLAT, K, SIDE, TOP, against, bent, bolt, circle, cross, few, laid, rbox, rounded, slab, tube, unit  # noqa: F401
+
+
+def revolve(name, mat, prof, n=48, axis="y", **kw):
+    """``_lift.revolve``, whichever way round the outline is given: its skin always looks outwards."""
+    r, w = np.asarray(prof, float).T
+    turn_ = float(np.sum(r * np.roll(w, -1) - np.roll(r, -1) * w))
+    return L.revolve(name, mat, prof if turn_ > 0 else prof[::-1], n, axis, **kw)
+
 
 HIGH, MID, TOE = 1.10, .56, .15
 R_TOP, R_MID = .0195, .0165
@@ -127,6 +135,89 @@ def eye(m, at, along=(1, 0, 0), mat="signal", node="body"):
     a = unit(*along)
     P = [np.asarray(at, float) + .024 * (math.cos(t) * a + math.sin(t) * np.array([0, 0, 1.0])) for t in np.linspace(0, 2 * math.pi, 17)[:-1]]
     m.add(tube("HARNESS EYE", mat, P, .0055, 8, node, closed=True), rbox("EYE PLATE", mat, (.05, .05, .006), np.asarray(at, float) - [0, 0, .027], .001, 1, node))
+
+
+def anchor(m, at, along=(1, 0, 0), under=.0, back=.012, mat="signal", node="body", deep=.055, up=(0, 0, 1)):
+    """Where a harness hooks on, on a floor or a plate whose outer face is at ``at``: a strap 6 mm thick bent up like a saddle, its eye rubbed bright, on two feet with a bolt
+    each; the bolts go through (``back`` = how thick what it stands on is) into a strip behind, ``under`` = how deep that strip sits, against the bar it is to hold on.
+    ``along`` = the way it runs, in the plate; ``up`` = the way the plate looks."""
+    if m.light:
+        return
+    n0 = len(m.parts)
+    o = [(-.052, 0), (-.052, .006), (-.030, .006), (-.018, deep * .72), (-.010, deep - .004), (0, deep), (.010, deep - .004), (.018, deep * .72), (.030, .006), (.052, .006), (.052, 0)]
+    o = K.soft(o, [0, .002, .006, .012, .008, .010, .008, .012, .006, .002, 0], 8.0 if m.close else 24.0)
+    m.add(slab("HARNESS EYE", mat, o, SIDE, -.003, .003, .001, holes=[circle(0, deep - .0245, .0155, 20 if m.close else 10)]), *(rbox("HARNESS EYE", mat, (.030, .044, .006), (q * .040, 0, .003), .0015, 1) for q in (1, -1)))
+    m.add(few(revolve("EYE WEAR", "worn", [(.0148, -.0035), (.0172, -.0035), (.0172, .0035), (.0148, .0035)], 20, "z", closed=True).moved([[1, 0, 0], [0, 0, 1], [0, -1, 0]], (0, 0, deep - .0245))))
+    m.add(few([bolt((q * .043, 0, .006), (0, 0, 1), .010) for q in (1, -1)]), rbox("EYE STRIP", "zinc", (.110, .040, .005), (0, 0, -back - under - .0025), .001, 1), *(tube("EYE BOLT", "zinc", [(q * .043, 0, 0), (q * .043, 0, -back - under - .0055)], .005, 8 if m.close else 5) for q in (1, -1)))
+    a, w = unit(*along), unit(*up)
+    m.parts[n0:] = [p.moved(np.stack([a, np.cross(w, a), w], 1), at, node=node) for p in m.parts[n0:]]
+
+
+def hook_mark(m, at, to, size=.050):
+    """The small dark film with a white hook that says where to hook on."""
+    if not m.close:
+        return
+    F = against(at, to)
+    t = lambda o, mat, a, b: laid(slab("STICKER", mat, np.asarray(o) * size, FLAT, a, b, 0), F)                          # noqa: E731
+    m.add(t(rounded([(-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5)], .08, 3), "ink", 0, .0006), t(K.arc(0, -.08, .27, -200, 60, 16).tolist() + K.arc(0, -.08, .17, 60, -200, 16).tolist(), "white", .0006, .0009),
+          t([(-.05, .12), (.05, .12), (.05, .40), (-.05, .40)], "white", .0006, .0009))
+
+
+def hazard(m, at, to, w=.065, h=.045, up=(0, 0, 1)):
+    """A small block of slanting yellow and black stripes, where something could be pinched."""
+    if m.light:
+        return
+    F = against(at, to, up)
+    k, d = h * .5, (w - h * .5) / 5
+    m.add(laid(slab("HAZARD BLOCK", "signal", [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], FLAT, 0, .0007, 0), F),
+          *(laid(slab("HAZARD BLOCK", "ink", [(x, -h / 2), (x + d, -h / 2), (x + d + k, h / 2), (x + k, h / 2)], FLAT, .0006, .0010, 0), F) for x in (-w / 2 + 2 * d * q for q in range(3))))
+
+
+def fleet_plate(m, at, to, text, w=.180, h=.110):
+    """The hirer's own plain number plate: white, a thin dark frame, the machine's name small in dark letters."""
+    if m.light:
+        return
+    F = against(at, to)
+    o = rounded([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], .010, 3)
+    m.add(laid(slab("FLEET PLATE", "white", o, FLAT, -.001, .0009, .0004), F), few(laid(slab("FLEET PLATE", "ink", K.grown(o, -.005), FLAT, .0009, .0011, 0, holes=[K.grown(o, -.0072)]), F)))
+    s = min(.046, (w - .040) / K.wide(text, 1.0))
+    m.add(few([laid(p.moved(t=(-K.wide(text, s) / 2, -s / 2 + .012, .0009)), F) for p in K.letters(text, s, "ink", .16, .0004)]), few(laid(slab("FLEET PLATE", "ink", [(-w * .30, -h * .32), (w * .30, -h * .32), (w * .30, -h * .28), (-w * .30, -h * .28)], FLAT, .0009, .0011, 0), F)))
+
+
+def service_panel(m, at, to, w=.245, h=.145, node="body"):
+    """The controls for the ground on a compact lift: a black panel sunk under a steel eyebrow, the key that says who drives, a red mushroom, a round meter, two rockers."""
+    if m.light:
+        return
+    F = against(at, to)
+    o = lambda a, b, r=.008: rounded([(-a / 2, -b / 2), (a / 2, -b / 2), (a / 2, b / 2), (-a / 2, b / 2)], r, 3)                  # noqa: E731
+    ps = [slab("GROUND CONTROLS", "ink", o(w - .012, h - .012), FLAT, -.004, .0012, 0), slab("GROUND CONTROLS", "blackpaint", o(w, h, .012), FLAT, -.004, .010, .002, holes=[o(w - .016, h - .016, .006)]),
+          slab("PANEL EYEBROW", "blackpaint", [(h / 2 - .004, .0), (h / 2 + .004, .0), (h / 2 - .004, .036), (h / 2 - .008, .036)], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], -w / 2, w / 2, .0008)]
+    put = lambda p, u, v, z=.0012: p.moved(t=(u, v, z))                                                                       # noqa: E731
+    ps += [put(revolve("STOP BUTTON", "gasred", [(0, .032), (.015, .031), (.021, .025), (.021, .019), (.013, .015), (.012, 0), (0, 0)], 26 if m.close else 12, "z"), w * .33, -h * .06), put(revolve("STOP RING", "signal", [(.012, .002), (.030, .002), (.030, 0), (.012, 0)], 26 if m.close else 12, "z", closed=True), w * .33, -h * .06),
+           put(revolve("PANEL METER", "blackpaint", [(0, .003), (.029, .003), (.030, .008), (.034, .008), (.035, .004), (.035, 0), (0, 0)], 28 if m.close else 14, "z"), 0, h * .04), put(slab("PANEL METER", "white", circle(0, 0, .0285, 26), FLAT, .003, .0036, 0), 0, h * .04)]
+    ps += few([put(slab("PANEL METER", "ink", [(-.014, -.010), (.014, -.010), (.014, -.002), (-.014, -.002)], FLAT, .0036, .0040, 0), 0, h * .04), put(slab("PANEL METER", "gasred", [(-.0008, -.004), (.0008, -.004), (.011, .020), (.0095, .021)], FLAT, .0036, .0042, 0), 0, h * .04),
+               put(revolve("KEY SWITCH", "zinc", [(0, .008), (.010, .008), (.013, .006), (.013, 0), (0, 0)], 18, "z"), -w * .33, h * .14), put(slab("KEY PLATE", "worn", circle(0, 0, .021, 20), FLAT, 0, .0008, 0), -w * .33, h * .14),
+               put(rbox("KEY", "zinc", (.0025, .016, .022), (0, 0, .018), .001, 1), -w * .33, h * .14), put(rbox("KEY", "black", (.006, .022, .018), (0, 0, .036), .002, 1), -w * .33, h * .14),
+               *(put(slab("KEY MARK", "white", circle(x, y, .0022, 8), FLAT, 0, .0005, 0), -w * .33, h * .14) for x, y in ((-.022, .016), (.022, .016), (0, .027))),
+               *(put(rbox("SWITCH", "plastic", (.018, .028, .009), (0, 0, .004), .003, 1), x * w, -h * .29) for x in (-.40, -.27)), *(put(slab("SWITCH MARK", "white", [(-.004, .020 * q), (.004, .020 * q), (0, .027 * q)][::q], FLAT, 0, .0005, 0), -.27 * w, -h * .29) for q in (1,)),
+               *(bolt((a * (w / 2 - .007), b * (h / 2 - .007), .010), (0, 0, 1), .005, washer=False) for a in (1, -1) for b in (1, -1))])
+    flat = []
+    for p in ps:
+        flat += p if isinstance(p, list) else [p]
+    m.add(*(laid(p, F).moved(node=node) for p in flat))
+
+
+def diagonal(m, a, b, mat="body", w=.030, t=.020):
+    """A brace of flat tube between two rails, a sleeve with a bolt at each end where the railing folds."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    u = unit(*(b - a))
+    s = [(-w / 2, -t / 2), (w / 2, -t / 2), (w / 2, t / 2), (-w / 2, t / 2)]
+    side = np.array([0, 1.0, 0])
+    R = np.stack([np.cross(side, u), side, u], 1)
+    n = float(np.linalg.norm(b - a))
+    m.add(rbox("RAIL DIAGONAL", mat, (w, t, n), (0, 0, n / 2), .003, 1 if m.near else 0).moved(R, a))
+    if m.near:
+        m.add(*(rbox("DIAGONAL SLEEVE", mat, (w + .008, t + .008, .050), (0, 0, z), .003, 1).moved(R, a) for z in (.034, n - .034)), few([bolt(a + u * z + side * q * (t / 2 + .004), side * q, .008, washer=False) for z in (.034, n - .034) for q in (1, -1)]))
 
 
 def basket(m, W, D, node="body", mat="body", floor="galv", gate="side", box=True, sticks=2, high=HIGH, x0=0.0, z0=0.0):

@@ -11,10 +11,13 @@ import numpy as np
 
 from . import _lift as D
 from . import _people as P
+from . import _scissor_fit as Q
 from . import runs
+from . import scissor_cable as C
 from ._kit import Arm, Body, Run, Shape
-from ._lift import FRONT, K, SIDE, bolt, circle, drawn, few, rbox, revolve, rounded, signs, slab, tube
-from .scissor_electric import BODY, BOTH, OUTR, pocket, rails_far, under_floor
+from ._lift import FRONT, K, SIDE, bolt, circle, drawn, few, rbox, rounded, signs, slab, tube
+from ._people import revolve
+from .scissor_electric import BODY, BOTH, OUTR, chassis_fit, eyes, lead, lock_y, pocket, rails_far, under_floor
 from .scissors import DECK, HOW, LIFT, STANDS, geo
 
 BODY_MOST = (30000, 9000, 850)
@@ -52,7 +55,7 @@ def tub(m, v):
     m.box(x0, x1, .26, zu, za)
     for s in BOTH:                                                     # the arms' fixed ears
         m.add(slab("CHASSIS EAR", "body", [(g.xf - .06, g.z0 - g.deep / 2 - .02), (g.xf + .045, g.z0 - g.deep / 2 - .02), (g.xf + .045, g.z0 + .036), (g.xf - .06, g.z0 + .036)], SIDE, *sorted((s * (g.yo - .016), s * (g.yo + .016))), .002))
-    m.add(rbox("CABLE BRACKET", "body", (.05, .028, .024), (g.xf - .30 * g.L - .012, g.room - .008, g.z0 - .5 * g.deep - .035), .002, 1), rbox("CABLE BRACKET", "body", (.05, .008, g.z0 - .5 * g.deep - .04 - deep), (g.xf - .30 * g.L - .012, g.room - .003, (g.z0 - .5 * g.deep - .04 + deep) / 2), .001, 1))
+    chassis_fit(m, g, "body", deep)
     # the boxes: batteries on the left, tank and pump on the right, a lid with louvres on each
     c = math.hypot(r, v.tyre_w / 2) + .035
     xa, xb = -c, xr + r + .045
@@ -93,7 +96,10 @@ def tub(m, v):
     switches(m, (xb + .20, -(yo + .006), za - .085), (0, -1, 0), .20, .11, 3)
     m.add(few(tube("STEER LINK", "forged", [(.0, -trk + .15, r + .035), (.0, trk - .15, r + .035)], .012, 10)))
     t = f"FR {round(n['lift'] * 3.2808)}"
+    Q.lower_pull(m, (x0 - .012, .38, zu + .085), (-1, 0, 0))
     for s in BOTH:
+        for x in (x0 + .050, x1 - .050):
+            P.hazard(m, (x, s * (w + .004), (za + zt) / 2), (0, s, 0))
         signs(m, [(t, .115, ((xm + xa) / 2, s * (yo + .0055), za - .155), (0, s, 0)), ("warn", .06, (xa - .11, s * (yo + .0055), z0 + .075), (0, s, 0)), ("load", .045, (xa - .20, s * (yo + .0055), z0 + .070), (0, s, 0))])
     signs(m, [(t, .070, (x1 + .012, 0, zu + .125), (1, 0, 0)), ("warn", .06, (x0 - .012, -.38, zu + .22), (-1, 0, 0))])
 
@@ -151,7 +157,7 @@ def chain(m, x, y, z, sag=.055):
         m.add(rbox("GATE CHAIN", "zinc", (.016 if k % 2 else .005, .020, .005 if k % 2 else .016), p, .002, 0) for k, p in enumerate(P_[1:-1]))
 
 
-@drawn("arm", limits=(13000, 2800, 300))
+@drawn("arm", limits=(15000, 3600, 300))
 def deck(m, v):
     """The platform, 0 = the middle of its front edge at the floor: a floor of plywood in a steel frame, the railing of square tube, chains at the rear."""
     L, hw = v.long, v.wide / 2
@@ -179,19 +185,21 @@ def deck(m, v):
         chain(m, x0 + .025, y - SQ / 2, z)
         m.two(few(rbox("CHAIN HOOK", "zinc", (.012, .024, .030), (x0 + .025, y - SQ / 2 - .008, z), .003, 1)))
     m.add(rbox("SOCKET BOX", "greypaint", (.09, .050, .12), (x0 * .33 + .058, y - .010, .32), .003, 1), few(revolve("SOCKET", "plastic", [(0, .020), (.020, .020), (.024, .014), (.024, 0), (0, 0)], 18, "z").moved(OUTR, (x0 * .33 + .058, y + .012, .32))))
-    m.add(tube("DECK LEVER", "signal", [(-.10, hw - .006, .095), (-.10, hw - .12, .095 + .06)], .009, 10 if m.close else 6))
-    for x in (x0 * .5, x0 + .30):
-        P.eye(m, (x, hw - .030, .075), (1, 0, 0))
+    Q.ways_fixed(m, hw - .078 + .014, .095, .028)
+    at = [(-1.250, -(y - .105)), (x0 + .36, y - .105)]
+    eyes(m, at)
+    for x, q in at:
+        P.hook_mark(m, (x, math.copysign(hw - .0042, q), .058), (0, -math.copysign(1, q), 0), .044)
     signs(m, [("load", .075, (x0 * .47, s * hw, .045), (0, s, 0)) for s in BOTH] + [(f"FR {v.count}", .065, (x0 * .80, s * hw, .050), (0, s, 0)) for s in BOTH])
 
 
-@drawn("arm", limits=(9000, 2000, 220))
+@drawn("arm", limits=(17000, 3400, 240))
 def deck_out(m, v):
     """The end that rolls out over the floor, 0 = the middle of the platform's front edge at the floor."""
-    hw, L, zf = v.wide / 2, v.ahead + .10, .026
+    hw, L, zf = v.wide / 2, v.ahead + C.TAIL, .040
     top, mid, y = P.HIGH - SQ - .008, P.MID - SQ, hw - .078
     m.add(rbox("FLOOR", "plywood", (L - .006, 2 * y + .02, .012), (-L / 2, 0, zf - .006), .001, 0))
-    m.two(slab("DECK SLIDE", "body", [(y + .010, .004), (y + .010, .095), (y + .014, .095), (y + .014, .004)][::-1], FRONT, -L, 0.0, 0))
+    Q.sheets(m, y + .014, v.ahead, .0255, .095, .004)
     m.add(rbox("FRONT TOE PLATE", "body", (.006, 2 * hw - .02, .125), (.004, 0, .042), .001, 1 if m.near else 0))
     m.box(-.01, .01, hw - .02, -.02, .11)
     n0 = len(m.parts)
@@ -209,11 +217,16 @@ def deck_out(m, v):
           rbox("BOX HOOK", "greypaint", (.006, .180, .05), (-.106, by, top - .020), .001, 0))
     switches(m, (-.1475, by, .960), (-1, 0, 0), .20, .13, 4)
     m.add(tube("LEVER", "plastic", [(-.148, by - .06, .915), (-.185, by - .06, .930)], .009, 10), K.few(revolve("LEVER", "plastic", [(0, -.014), (.012, -.008), (.014, 0), (.012, .008), (0, .014)], 14, "z").moved(np.eye(3), (-.188, by - .06, .931))))
-    m.add(tube("CABLE", "hose", D.bent([(-.095, by, .873), (-.095, by + .02, .60), (-.12, by - .02, .20), (-.20, by - .03, .032)], .06, 5), .009, 8 if m.close else 5))
+    m.add(tube("CABLE GLAND", "zinc", [(-.095, by - .04, .875), (-.095, by - .04, .855)], .010, 6))
+    C.coil(m, (-.095, by - .04, .860), (-.095, by - .04, zf + .024))
+    C.tray_under(m, C.lane(v.sizes[1], v.sizes[7]), v.ahead, zf, sheet=.012, to=(-.095, by - .04))
+    P.anchor(m, (-.42, -(y - .080), zf + .001), (1, 0, 0), back=.012 + .0005)
+    P.hook_mark(m, (-.42, -(y + .0095), .072), (0, 1, 0), .036)
+    Q.lock(m, v.ahead, -lock_y(y), zf)
     signs(m, [("load", .080, (.0071, .12, .046), (1, 0, 0)), ("warn", .060, (.0071, -.12, .046), (1, 0, 0))])
 
 
 MODULES = (Arm("scissor_old", "Scissor, about 1990", None, moves=(LIFT, DECK), stands=STANDS, **{**HOW, "version": 1}), Body("scissor_old_tub", "Square boxes between the wheels", tub, budget=BODY_MOST, asks=BODY),
            Run("scissor_old_run", "Four solid wheels on painted discs", None, asks=runs.ROWS, wheels=runs.four, steers=("front",), angle={"front": 58.0}, wheel="scissor_old_wheel", beam=False),
-           Shape("scissor_old_wheel", "Solid wheel, painted disc", wheel, budget=(6200, 1300, 100), asks=("tyre_r", "tyre_w")), Shape("scissor_old_deck", "Platform", deck, budget=(13000, 2800, 300), asks=("long", "wide", "sizes", "count")),
-           Shape("scissor_old_out", "Platform's end", deck_out, budget=(9000, 2000, 220), asks=("wide", "ahead")))
+           Shape("scissor_old_wheel", "Solid wheel, painted disc", wheel, budget=(6200, 1300, 100), asks=("tyre_r", "tyre_w")), Shape("scissor_old_deck", "Platform", deck, version=2, budget=(15000, 3600, 300), asks=("long", "wide", "sizes", "count", "ahead")),
+           Shape("scissor_old_out", "Platform's end", deck_out, version=2, budget=(17000, 3400, 240), asks=("wide", "ahead", "sizes")))

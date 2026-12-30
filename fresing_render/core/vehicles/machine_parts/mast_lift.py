@@ -14,7 +14,8 @@ from . import _lift as D
 from . import _people as P
 from . import runs
 from ._kit import Arm, Body, Line, Move, Node, Put, Ram, Rig, Run, Shape
-from ._lift import FRONT, K, SIDE, TOP, badge, bent, bolt, circle, drawn, few, rbox, revolve, rounded, signs, slab, tube
+from ._lift import FRONT, K, SIDE, TOP, badge, bent, bolt, circle, drawn, few, rbox, rounded, signs, slab, tube
+from ._people import revolve
 from .scissor_electric import BODY, BOTH, OUTR, loop, rails_far
 from .scissors import DECK, FIELDS, steered
 
