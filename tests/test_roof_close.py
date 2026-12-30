@@ -37,7 +37,7 @@ def test_close_tiles_reach_ridge_and_respond_to_care():
 
 def test_hook_spacing_either_side_of_drop():
     from fresing_render.core.building_pieces.roof_parts import supports
-    for x in [None, .18, 8.82]:
+    for x in [None, .18, 4.5, 8.82]:
         hooks = list(supports(.035, 8.965, x))
         assert np.diff([0, *hooks, 9]).max() <= .60001
         assert x is None or min(abs(h - x) for h in hooks) >= .09

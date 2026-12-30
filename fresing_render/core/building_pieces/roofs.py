@@ -369,6 +369,13 @@ def _verge(sh, g, a, b, lift, word, N) -> None:
         q = [(p[0], p[1], p[2]) for p in (a, b)]
         out = [(p[0] + o[0] * t, p[1] + o[1] * t, p[2]) for p in q]
         z0, z1 = lift - h, lift + .02
+        if sh.close:
+            z1 += .06
+            # Recessed screw heads on the weather face of the bargeboard.
+            n = math.ceil(s / .55)
+            for k in range(n):
+                x, y, z = (r + (t - r) * (k + .5) / n for r, t in zip(*out))
+                sh.m.tube([(x + o[0] * e, y + o[1] * e, z + lift - .05) for e in (-.003, .004)], .007, LEAD, 8, RP.CAPS)
         m = sh.m
         m.face([(*out[0][:2], out[0][2] + z0), (*out[1][:2], out[1][2] + z0), (*out[1][:2], out[1][2] + z1), (*out[0][:2], out[0][2] + z1)], FRAME)
         m.face([(*out[0][:2], out[0][2] + z1), (*out[1][:2], out[1][2] + z1), (*q[1][:2], q[1][2] + z1), (*q[0][:2], q[0][2] + z1)], FRAME)
@@ -390,6 +397,10 @@ def _verge(sh, g, a, b, lift, word, N) -> None:
     for k in range(n):
         t0, t1 = s * k / n - (.0 if k == 0 else .02), s * (k + 1) / n
         rise0, rise1 = .034, .016
+        if sh.close:
+            kind = sh.house.look(sh.p, "roof").split()[0]
+            clearance = max(h for _, h in RP.profile(kind)) + .014
+            rise0, rise1 = rise0 + clearance, rise1 + clearance
         p = [tuple(lo[i] + d[i] * t for i in range(3)) for t in (t0, t1)]
         rows = []
         for q, r, w in zip(p, (rise0, rise1), (.028, .016)):
@@ -400,6 +411,10 @@ def _verge(sh, g, a, b, lift, word, N) -> None:
         for i in (0, 1):
             f = [rows[0][i], rows[1][i], rows[1][i + 1], rows[0][i + 1]]
             m.face(f if not flip else f[::-1], RIDGE)
+        if sh.close:
+            a0, b0 = rows[0][2], rows[1][2]
+            lip = [a0, b0] + [tuple(v - .013 * u for v, u in zip(q, N)) for q in (b0, a0)]
+            m.face(lip if not flip else lip[::-1], RIDGE)
         f = [rows[0][0], rows[0][1], rows[0][2], (p[0][0] + inn[0] * .15, p[0][1] + inn[1] * .15, p[0][2] + inn[2] * .15 + lift - .01)]
         m.face(f if not flip else f[::-1], ("ridge", "{roof}"))
 

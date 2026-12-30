@@ -36,12 +36,16 @@ def outlet(sh, i):
 
 def supports(a, b, x):
     """Allow room for the drop outlet, itself clamped to the fascia."""
-    for lo, hi in ([(a, b)] if x is None else [(a, x - .09), (x + .09, b)]):
+    for lo, hi in ([(a, b)] if x is None else [(a, x - .11), (x + .11, b)]):
         if hi <= lo:
             continue
         n = math.ceil((hi - lo) / .60)
+        step = (hi - lo) / n
+        # The two nearest hooks must be within 300 mm of the outlet,
+        # even when the pipe is halfway along the wall.
+        shift = 0 if x is None else math.copysign(max(0, .5 * step - .19), x - hi)
         for k in range(n):
-            yield lo + (hi - lo) * (k + .5) / n
+            yield lo + step * (k + .5) + shift
 
 
 def band(sh, i, a, b, profile, look):
@@ -50,6 +54,7 @@ def band(sh, i, a, b, profile, look):
 
 def gutter(sh, i, E, o, z, left, right, look):
     """Rolled bead, open drop, stopped or mitred ends. Work outwards from the fascia."""
+    sh.tag("gutter", sh.p.id)
     x = outlet(sh, i)
     n = 12
 
@@ -73,10 +78,22 @@ def gutter(sh, i, E, o, z, left, right, look):
     sh.sweep(i, [(E - .023, z - .084), (E + .003, z - .084), (E + .003, z + .036), (E - .023, z + .036), (E - .023, z - .084)],
              ("frame", "{trim}"), left=left, right=right)
     sh.tag("gutter")
+    # Fold the drip over the back lip. Water running under the first
+    # course falls inside the trough, clear of the board.
+    drip = [(E - .005, z + .04), (E + .023, z + .01), (E + .023, z - .012),
+            (E + .026, z - .012), (E + .026, z + .011), (E - .005, z + .044)]
+    sh.sweep(i, drip + drip[:1], ZINC, left=left, right=right)
     # Collars bridge the lengths, hooks return behind the fascia.
     a = max(.035, sh.past(i, False, o, o if left == "mitre" else left) + .04)
     b = sh.n[i] + min(-.035, sh.past(i, True, o, o if right == "mitre" else right) - .04)
     if x is not None:
+        # Sediment collects along the invert up to the drop. Keep the bore open.
+        if old(sh):
+            for sign in (-1, 1):
+                reach = min(.38, x if sign < 0 else sh.n[i] - x)
+                if reach > .065:
+                    lo, hi = sorted((x + sign * .036, x + sign * reach))
+                    band(sh, i, lo, hi, arc(.059)[5:8] + arc(.056)[5:8][::-1], ("gutter", "iron #56473b"))
         # Split the saddle round the open neck. Neither lip closes the slot.
         for sign in (-1, 1):
             u = x + sign * .081
@@ -91,26 +108,27 @@ def gutter(sh, i, E, o, z, left, right, look):
         colour = RUST if old(sh) and sh.house.number(f"{sh.p.id}/{i}/hook{j}") < .18 else look
         band(sh, i, u - .013, u + .013, arc(.069) + arc(.062)[::-1], colour)
         band(sh, i, u - .015, u + .015, [(E, z - .078), (E + .009, z - .078), (E + .009, z + .02), (E, z + .02)], colour)
-        sh.m.tube([sh.on(i, u, -v, z - .065) for v in (E + .008, E + .015)], .006, STEEL, 6, CAPS)
+        for h in (.009, -.065):
+            sh.m.tube([sh.on(i, u, -v, z + h) for v in (E + .008, E + .015)], .006, STEEL, 6, CAPS)
 
 
 def tray(sh, i, prof, board, left, right):
     """Cut through the lining and soffit together. Turn the lining down into the socket."""
     x = outlet(sh, i)
     centre = (prof[-1][0] + prof[-2][0]) / 2
+    r = .032
     for a, b, look in ((prof[0], prof[1], board), (prof[-2], prof[-1], ZINC)):
         if x is None:
             sh.sweep(i, [a, b], look, left=left, right=right)
             continue
-        r = .032
         h = a[1]
-        sh.sweep(i, [a, b], look, u1=x-r, left=left)
-        sh.sweep(i, [a, b], look, u0=x+r, right=right)
+        sh.sweep(i, [a, b], look, u1=x - r, left=left)
+        sh.sweep(i, [a, b], look, u0=x + r, right=right)
         for v in (a, b):
             p = (centre + math.copysign(r, v[0] - centre), h)
-            sh.sweep(i, [a, p] if v == a else [p, b], look, x-r, x+r)
+            sh.sweep(i, [a, p] if v == a else [p, b], look, x - r, x + r)
     if x is not None:
-        corners = [(x-r, centre-r), (x+r, centre-r), (x+r, centre+r), (x-r, centre+r)]
+        corners = [(x - r, centre - r), (x + r, centre - r), (x + r, centre + r), (x - r, centre + r)]
         for a, b in zip(corners, corners[1:] + corners[:1]):
             sh.m.face([sh.on(i, u, -v, z) for (u, v), z in ((a, prof[0][1]), (b, prof[0][1]),
                        (b, prof[-1][1]), (a, prof[-1][1]))], ZINC)
