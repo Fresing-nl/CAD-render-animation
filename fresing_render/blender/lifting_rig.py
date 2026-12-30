@@ -155,7 +155,41 @@ def lookup(scene=None):
     """The lookup of every set in a plan: project copies → the user's library → built-ins and catalogue."""
     from ..core import lifting_set as LS
     sc = _scene(scene)
-    return LS.chain_lookup(lambda ref: project_data(ref, sc), library_data, LS.default_lookup)
+    look = LS.chain_lookup(lambda ref: project_data(ref, sc), library_data, LS.default_lookup)
+    look.stamp_conflict = _stamp_conflict
+    return look
+
+
+_CONFLICTS: dict = {}
+
+
+def _conflicting_tables():
+    """Only rescan the library on refresh, even for a set with many identical legs."""
+    items = lifting.library()
+    if _CONFLICTS.get("items") is not items:
+        _CONFLICTS.update(items=items, tables=[i for i in items if getattr(i, "unit_conflict", "")])
+    return _CONFLICTS["tables"]
+
+
+def _stamp_conflict(stamp):
+    from ..core import sling_standard as SS
+    return SS.stamp_conflict(stamp, _conflicting_tables())
+
+
+def unit_problem(load) -> str:
+    """A stored hang must not show the old use of a leg from a table with conflicting units."""
+    from ..core import lifting_set as LS, sling_standard as SS
+    if '"std"' not in load.get(SET_KEY, ""):
+        return ""
+    tables = _conflicting_tables()
+    if tables:
+        g = set_of(load)
+        if g is not None:
+            for node in LS.flatten(g).nodes:
+                why = SS.stamp_conflict(node.get("std"), tables)
+                if why:
+                    return why
+    return ""
 
 
 def gear(path: str, scene=None):
@@ -1361,9 +1395,15 @@ def wrap_rows(scene, load) -> list:
 def result(load) -> dict | None:
     from ..core import lifting_mixed as MX
     try:
-        return MX.read_row(json.loads(load.rig_result) if load.rig_result else None)
+        r = MX.read_row(json.loads(load.rig_result) if load.rig_result else None)
     except ValueError:
         return None
+    why = unit_problem(load) if r else ""
+    if why:
+        for row in r.get("checks", []):
+            if row.get("check") in ("C2", "C3", "C4"):
+                row.update(status=core.NOT_CHECKED, use=None, words=why, message=why, parts=[])
+    return r
 
 
 def stale(scene, load) -> bool:

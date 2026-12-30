@@ -57,6 +57,48 @@ def _pick(nid, **kw):
     return bpy.ops.fresing.gear_leg_set(node=nid, **kw)
 
 
+@pytest.mark.parametrize("kind,units", [("chain", "kg lb m"), ("wire", "lb kg m"),
+                                        ("chain", "kg m ft"), ("wire", "kg ft m")])
+def test_conflicting_units_leave_the_leg_in_place_but_unrated(library, kind, units):
+    from fresing_render.blender import gear_rating as RT, lifting_path as LP
+    from fresing_render.core import lifting
+    from test_sling_steel import _steel_file
+
+    GN, BL, _o, ST = T._m()
+    table = {**_steel_file("kg m"), "name": NAME}
+    T._write(library, table)
+    std = ST.in_use(force=True)
+    g = LS.Graph()
+    hook = g.add("crane_hook")
+    leg = g.add(kind, length=3.0)
+    node = g.node(leg)
+    node.update(SS.stamp_row(node, kind, std.rows[SS.table_kind(kind)][0], std))
+    g.link(hook, leg)
+    g.link(leg, g.add("lift_point"))
+    sc, crane, ld = B._box(1.0, g, ((0.0, 0.0),))
+    B._hang(sc, crane, ld)
+    saved = ld[GN.KEY], ld.rig_result
+    assert B._window(ld)[0] > 0 and RT.fresh()
+    assert any(r.id == "C4" and r.use for r in LP.live_rows(sc, crane, ld, force=True))
+
+    T._write(library, {**table, "units": units})
+    assert not ST.tables(force=True) and ST.table_for(kind).builtin
+    why, = next(it for it in BL.library() if it.name == NAME).problems
+    assert not RT.fresh()
+    RT.again()
+    assert why in GN.STATE["summary"] and not GN.STATE["res"]
+    use, gear = B._list(ld)
+    assert not use and why in gear.problem
+    rows = [r for r in LP.live_rows(sc, crane, ld, force=True) if r.id in ("C2", "C3", "C4")]
+    assert rows and all(r.status == lifting.NOT_CHECKED and r.use is None and why in r.words for r in rows)
+    assert (ld[GN.KEY], ld.rig_result) == saved and ld.rig_state == "HUNG"
+
+    # An unrelated revision cannot invalidate a leg that carries its own size and WLL.
+    T._write(library, {**table, "units": units, "version": 2})
+    BL.library(force=True)
+    assert B._window(ld)[0] > 0
+
+
 def test_a_chain_size_is_picked_and_stamped(library):
     _sc, ld = T._load()
     nid = T._set_with_sling(ld, "chain", grade=8, diameter=10, length=2.5)

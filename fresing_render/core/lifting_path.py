@@ -132,9 +132,12 @@ class Supports:
 
     def __init__(self, rig: LR.Rig, data: dict):
         self.rig, self.data = rig, data
-        units = data.get("units") or {}
-        self.fm = lifting.MASS_UNITS.get(str(units.get("mass", "t")), 1000.0)
-        fl = lifting.LENGTH_UNITS.get(str(units.get("length", "m")), 1.0)
+        from . import lifting_library as LL
+        try:
+            mass, length = LL.units_of(data)
+        except LL.LibraryError as exc:
+            raise LR.ReachError(str(exc)) from None
+        self.fm, fl = lifting.MASS_UNITS[mass], lifting.LENGTH_UNITS[length]
         ru = lifting.LENGTH_UNITS.get(str((data.get("rig") or {}).get("units") or "mm"), 0.001)
         self.to_rig = fl / ru                                       # the file's length unit -> the rig's (mm)
         self.rig_m = ru                                             # the rig's length unit -> m

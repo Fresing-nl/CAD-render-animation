@@ -67,6 +67,60 @@ def test_a_table_in_kg_reads_the_same():
     assert SS.read(d).rows == std().rows and SS.read(d).lengths == std().lengths
 
 
+def _steel_file(units):
+    d = data(chain={"rows": [{"grade": 8, "diameter": 10, "wll": 3150}], "lengths": [3]},
+             wire_rope={"rows": [{"diameter": 20, "wll": 4350}], "lengths": [3]})
+    return {**d, "units": units}
+
+
+@pytest.mark.parametrize("kind", ["chain", "wire_rope"])
+@pytest.mark.parametrize("units, first, second", [
+    ("kg lb m", "kg", "lb"), ("lb kg m", "lb", "kg"),
+    ("kg m ft", "m", "ft"), ("kg ft m", "ft", "m"),
+    (["t", "kg", "m"], "t", "kg"), ("kg / mm; m", "mm", "m")])
+def test_conflicting_units_refuse_the_table_once(tmp_path, kind, units, first, second):
+    d = _steel_file(units)
+    d["slings"] = {kind: d["slings"][kind]}
+    with pytest.raises(SS.StandardError) as err:
+        SS.read(d)
+    why = str(err.value)
+    assert first in why.split() and second in why.split() and "write only one" in why.lower()
+    assert LL.validate(d).problems == [why]
+    path = tmp_path / "table.json"
+    path.write_text(json.dumps(d), encoding="utf-8")
+    assert LL.read_item(str(path)).problems == [why]
+
+
+@pytest.mark.parametrize("units", ["kg kg m m", ["kg", "m", "kg"], "lb/lb,ft;ft"])
+def test_repeated_units_keep_the_declared_scale(units):
+    d = _steel_file(units)
+    assert LL.validate(d).ok
+    std = SS.read(d)
+    imperial = isinstance(units, str) and "lb" in units
+    assert [std.rows[k][0].wll for k in ("chain", "wire_rope")] == (
+        [1.428816, 1.973127] if imperial else [3.15, 4.35])
+    assert std.lengths["chain"] == [0.9144 if imperial else 3.0]
+
+
+def test_only_the_conflicting_source_version_blocks_a_saved_rating():
+    from fresing_render.core import lifting_own
+    d = _steel_file("kg m")
+    std = SS.read(d)
+    stamp = SS.stamp_row({}, "chain", std.rows["chain"][0], std)["std"]
+    copy = lifting_own.project_copy(d)
+    copy["item"]["units"] = ["lb", "kg", "m"]
+    bad = LL.from_data(copy["item"])
+    with pytest.raises(lifting_own.OwnError, match="lb and kg"):
+        lifting_own.read_copy(copy)
+    assert SS.stamp_conflict(stamp, [bad]) == bad.problems[0]
+    assert not SS.stamp_conflict(stamp, [])
+    for change in ({"id": "other"}, {"name": "Other"}, {"version": 2}):
+        assert not SS.stamp_conflict({**stamp, **change}, [bad])
+    # Old list declarations must be checked before the upgrade turns them into a dictionary.
+    del copy["item"]["format_version"]
+    assert LL.from_data(copy["item"]).problems == bad.problems
+
+
 CH = {"grade": 8, "diameter": 10, "wll": 3.15}
 
 

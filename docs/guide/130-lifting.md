@@ -552,9 +552,13 @@ file holds the name of the Windows user who saved it last, so that a colleague c
 **A separate table:** change the **name** and save. The old table stays as it is, and slings made from it are never
 offered the new one as a newer version.
 
-**A table made outside the app** (the .json file) must say its units: `"units": {"mass": "t", "length": "m"}`, with t, kg or lb
-and m, mm or ft. The app shows and saves tonnes and metres. A table without units is refused, and so is a load that
-cannot be right for the sling's size (500 t on a strap of 40 × 6 mm: that was kg).
+**A table made outside the app** must give one mass unit (t, kg or lb) and one length unit (m, mm or ft) in the .json file,
+for example `"units": {"mass": "kg", "length": "m"}`. Repeating a unit is fine. If two units disagree, the app names both
+and leaves the table out of the picker. Slings from that version stay in place with grey checks. Correct the file, click
+**Refresh** under **8 Lifting plan > Equipment** and pick the size again to update the saved load limit.
+
+The app shows and saves tonnes and metres. It also refuses missing units and loads that cannot be right for the sling's
+size, such as 500 t on a strap of 40 × 6 mm.
 
 A warning under the list (a WLL in another colour than EN's) is there to check that everyone on site knows your code; a
 row that is wrong is marked in red and nothing is saved until it is right.

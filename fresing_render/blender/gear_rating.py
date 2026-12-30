@@ -128,8 +128,10 @@ def _text(g, ld) -> str:
     g = LS.as_graph(g)
     nodes = [{k: v for k, v in n.items() if k != "pos"} for n in g.nodes]
     look = RG.lookup(ld.id_data)
-    items = [look(r) for r in sorted({str(n["ref"]) for n in _flat(g).nodes if n.get("ref")})]
-    return repr((nodes, g.links, g.method, items))
+    flat = _flat(g).nodes
+    items = [look(r) for r in sorted({str(n["ref"]) for n in flat if n.get("ref")})]
+    conflicts = [look.stamp_conflict(n["std"]) for n in flat if n.get("std")]
+    return repr((nodes, g.links, g.method, items, conflicts))
 
 
 def key(ld, g=None) -> tuple:

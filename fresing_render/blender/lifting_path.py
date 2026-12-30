@@ -97,6 +97,8 @@ def _plan_key(scene, crane, load, rest: bool = False) -> tuple:
     if load is not None:
         from . import lifting_rig as RG
         rk = (load.rig_state, load.hung_on, load.rig_result)
+        if load.rig_state == "HUNG" and (why := RG.unit_problem(load)):
+            rk += (why,)
         if load.rig_state == "HUNG" and RG.stale(scene, load):     # task 0930b: a hole, the gear … changed since it was hung
             rk += ("changed since",)
     from . import lifting_zones

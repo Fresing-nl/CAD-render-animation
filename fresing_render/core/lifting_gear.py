@@ -200,7 +200,11 @@ def gear_of(item) -> Gear:
     if g.kind not in KINDS and not is_own_tool(d):          # task 0605: a lifting tool made from an own model
         g.problems.append(f"'{g.name}' is not rigging gear (kind '{g.kind}').")
         return g
-    fm = lifting.MASS_UNITS[LL.units_of(d)[0]]
+    try:
+        fm = lifting.MASS_UNITS[LL.units_of(d)[0]]
+    except LL.LibraryError as exc:
+        g.problems.append(str(exc))
+        return g
     g.sample = LL.is_sample(d)
     try:
         g.wll = LL.wll_of(item)
