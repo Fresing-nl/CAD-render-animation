@@ -152,8 +152,8 @@ KINDS = {
         "pitch": [6, 12], "ridge": {"across": 1}, "bay": [4.5, 6.0], "stair": "none", "light": 0, "setback": [6, 15],
         "gap": [6, 20], "overhang": [0.1, 0.2], "colours": SHEET,
         "rows": [{"on": "front", "put": {"W": 1, "-": 1}, "at": "every"},
-                 {"on": "main", "rows": "ground", "put": "D", "over": "*", "at": "end"},
-                 {"on": "main", "rows": "ground", "put": "G", "over": "W-", "at": "one"},
+                 {"on": "main", "rows": "ground", "put": "D", "over": "*", "at": "last"},
+                 {"on": "main", "rows": "ground", "put": "G", "over": "W-", "at": {"first": 2, "middle": 1}},
                  {"on": "back", "put": "-", "at": "every"}, {"on": "back", "put": "X", "over": "*", "at": "one"}],
         "openings": {"W": {"w": [1.8, 3.0], "h": [1.0, 1.4], "sill": [1.0, 2.4]}, "G": {"w": [3.2, 4.0], "h": [3.4, 4.2]}}},
     "carpark": {                                                            # ~ 16 m for two rows of cars and the lane
