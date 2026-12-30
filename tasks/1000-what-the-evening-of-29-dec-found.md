@@ -153,6 +153,34 @@ From 0996a. 1. Without a tool, a joint that turns about Z is a question, not "sp
 
 ## Reports
 
+### 1000e – 30 Dec 2026
+
+**Result:** both faults showed as the review writes them; both are mended. Branch `task/1000e-transporter-second-lot`, from `main` with 0999b's finished branch merged in first.
+
+| 0998c's number | Before | Now |
+| --- | --- | --- |
+| 2, a flat 50 × 50 m plate, its height scaled to 0.1 | 196.25 → 19.6 t, 55.3 → 11.1 t per line, warning gone | 196.25 t, 55.3 t per line against 48.8, the warning stays |
+| 3, a keyed load with Copy Location on a trailer, Remove set | jumps from (−22.4, 0, 0) to (−4, 0, 1.8), nothing said | stays at every frame, and is named: "'Cargo B' followed a vehicle that is gone: it stays where it was" |
+
+**What changed**
+1. **Weight** (`transporter_load.py`). The area of open faces is taken as they stand in the world, then gets its 10 mm. The same fault the other way round: a sheet scaled up twice as a whole counted eight times instead of four. Also
+   right for turned, mirrored and sheared copies, collection instances and copies that nodes place. Closed solids weigh what they did.
+2. **Remove** (`vehicle_loads.py`). A constraint on a vehicle is taken off only where one place says it all. With keys, a parent, a keyed strength or another constraint left, it stays and points at an empty "… stand" where the vehicle was (as 0999b
+   did for Child Of). Its brothers in the same function: Copy Rotation, Copy Transforms, Track To and the rest jumped the same way, also without keys when the load had a parent.
+   Shrinkwrap needs faces: its stand is a copy of that part, not rendered, drawn as a box.
+
+**Tested** (4-core web machine): `tests/test_transporter_second_lot_1000e.py`, 72 tests: 12 kinds of constraint × 4 reasons to stay, 80 loads by chance, a moving ship. On the old code 66 of the first 71 failed. Green too: the transporter,
+vehicle set, vehicle keep and machine load files, the guide's tests. Weighing 3,001 parts: 0.31 s, 0.26 s before (the first time 5.9 and 5.1 s).
+
+**For the lead**
+- A thing made only of sheets and scaled up or down now shows another estimate than before; a typed weight stays as typed.
+- On a moving ship a thing let loose that is no machine does not ride along any more, with keys or without. That was so before.
+- `boats._let_go` (a boat's part goes when the boat is changed) looks only at what hangs on the part, not at what follows it with a constraint. From reading the code, not tried; not this task's file.
+
+**Runs:** one `[full run]`, 52661655560 (commit 3efe7920): green on its first attempt, 21 min.
+
+**Model:** Opus · High, right for the constraints; the weight alone would have been Medium.
+
 ### 1000c – What goes to a customer
 
 - Repeated on main. Both clip paths replaced “Safe” with “Test crane” on refusal. A quick clip skipped Start altogether. Both paths now check first. Start shows the title, its file-name fallback, subtitle and contact. A waiting clip shows the current cards. Product video makes no queue entry. Turntable already checked before making the film, but marked a refused job rendered.
@@ -286,3 +314,17 @@ would have made `reimport.py` too long), `import_settings.py` (one word: its but
 - Not tried on Windows by hand and not on a real project of the owner.
 
 **Model:** Opus · effort High was right: the matching rules needed two rounds of attacks.
+
+### 1000f – CNC spindle and film length
+
+All four regression tests failed on main e7ef39b2d and again with 0984b aaae66764 merged. On the five-axis test mill, Find the axes picked C without a tool. Clearing Spindle left Motor on. The guide put Find the axes first. Fit into showed 20 s for a film of 526 pictures.
+
+- Find the axes still recognises a motor. A plain Z rotation must carry the picked tool. The guide and panel now pick Tool first. The trunnion example keeps A and C under Rotary axes.
+- Clearing or switching Spindle removes an automatic tick and restores the previous limit setting, including after a rename. The Motor callback in props.py distinguishes a hand edit, including off then on. The extra test list tests/data/compat/fields.json records the derived marker on the joint. Earlier projects lack evidence of who ticked Motor, so their ticks stay on.
+- Fit into shows the whole animation with the hold and both endpoints. Build matched 526 pictures (21.04 s) with a 1 s hold and 501 (20.04 s) without at 25 fps. A fractional final key at 30 fps gave 602 pictures (20.07 s).
+
+Linux, Blender 5.2.3 Python module. 160 G-code, rotary and compatibility tests passed. Three extra local checks passed. After save and reopen, clearing Spindle removed the automatic tick and kept the manual tick, and a 5 s start with a 2 s hold gave 676 pictures (27.04 s). Guide built and precheck passed. No local Windows or visual panel check. The standalone Blender download returned HTTP 403. The required base merge kept both reports in tasks/0982-what-the-large-reviews-found.md.
+
+Codex GPT-6. The brief requested GPT-6.3 Astra · Medium. Exact picker and effort settings unavailable. Medium suited the scope. No subagents.
+
+**30 December follow-up.** First run 52634528872 failed the stored panel comparison and a Windows Heavy job timed out. Merged main 421334144. Regenerated tests/data/steps_0585g/dump.json.gz on both checkouts. The sole difference was the first Run G-code program box in Three tools (351 pictures, 14.04 s). Four crane builds also differed locally from the stored data, identically on both checkouts. Kept main's stored crane keys and updated only that G-code box. All 43 step and G-code tests passed locally against the regenerated data. The second [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52666797539) passed on 9ab0192e6 with the committed snapshot. All three Windows Heavy jobs passed in 4.7, 9.2 and 6.7 minutes.

@@ -16,6 +16,7 @@ from fresing_render.core.vehicles import assembly, consist as C, far, modular, t
 STARTS = sorted(s.id for s in F.modules("start"))
 UNITS = sorted(u.id for u in F.modules("unit"))
 ALONE = ("own", "carries", "shared")
+PIECES = 4                                                             # files test_train_drawn_<n>.py: each sort is drawn in one of them
 
 
 def new(i, **own):
@@ -43,8 +44,7 @@ def test_a_sort_is_whole_as_it_is(i):
     assert sp.get("under") == (s.usual.get("under") or F.body_of(sp).usual.get("under") or "one"), "it was given other bogies to carry its weight"
 
 
-@pytest.mark.parametrize("i", STARTS)
-def test_a_sort_is_drawn_inside_its_size_and_its_limits(i):
+def check_drawn(i):                                                    # (test_train_drawn_1 … 4: it takes the longest, task 0904d)
     q, total = lay(new(i)), [0, 0, 0]
     wide, high = q.outline()
     heights = {level: [] for level in ("close", "near", "light")}

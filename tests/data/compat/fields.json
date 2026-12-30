@@ -18918,6 +18918,13 @@
    ],
    "kind": "derived"
   },
+  "fr_auto_spindle_limits": {
+   "files": [
+    "blender/gcode.py",
+    "blender/props.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ax_centre": {
    "files": [
     "blender/lightbake.py",

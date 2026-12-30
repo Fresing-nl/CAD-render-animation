@@ -1093,7 +1093,11 @@
   "tests/test_web3d_ride_cables.py": 143.8,
   "tests/test_camera_move_step.py": 35.1,
   "tests/test_lifting_two_hooks_app.py": 76.3,
-  "tests/test_train_frame.py": 131.5,
+  "tests/test_train_frame.py": 60.0,
+  "tests/test_train_drawn_1.py": 173.1,
+  "tests/test_train_drawn_2.py": 140.8,
+  "tests/test_train_drawn_3.py": 126.9,
+  "tests/test_train_drawn_4.py": 156.5,
   "tests/test_train_looks.py": 44.0,
   "tests/test_train_texts.py": 44.6,
   "tests/test_slots_shapes.py": 1297.2,
@@ -8239,9 +8243,7 @@
    0.0
   ],
   "tests/test_train_frame.py": [
-   50.6,
-   131.5,
-   129.1
+   60.0
   ],
   "tests/test_vehicle_found.py": [
    1.3,

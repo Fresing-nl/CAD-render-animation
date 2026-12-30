@@ -213,8 +213,9 @@ the step's core with a scene of 0904a's; the button comes with 0904c. Hand-over 
 - **Tested here:** the rail tests, the page's 23 clicks in the real app, the PC-check line, guide and function list. The app's example picture in the guide is new.
 - **For 0904h's page** (second AI, 0992m, on the pictures): the four slips and crossovers from straight above at one scale; light on the drive-side blade; hand lever and rod in one picture;
   the grooves of a square crossing and a tram turnout from close by; buffer stops also from behind.
-- **Runs:** three full runs in all; the third (52791880474) is this merge with the mends: 170 of 171 jobs green at once, no test red. Piece 45 ran into its 19 minutes twice: `test_train_frame.py`
-  alone took 17 of them, on machines about 30 % slower than in two other runs of the day; it takes as long without this task's changes. Only that piece was run again. See TASKS.md, "Problems found".
+- **Runs:** four full runs in all. The third (52791880474), the merge with the mends: 170 of 171 jobs green at once, no test red. Piece 45 ran into its 19 minutes three times:
+  `test_train_frame.py` alone takes 12 – 17 of them and was recorded as 2; it takes as long without this task's changes, and it stopped a train the same day. So it is cut into five files
+  under 3 minutes each (`test_train_drawn_1 … 4`; all 83 sorts still checked) with their times recorded: hence the fourth, together with `main` at 0.2.738.
 
 # 0904e – Level crossings
 
