@@ -367,6 +367,21 @@ a 4 m boat, no deck, loose plates, undo and redo in the real Blender, a line cha
 - A hull hidden and shown again in the film pushes the water away at once: a wave of up to 0.65 m runs off.
 - A wall of the terrain narrower than its own grid is no wall for the water (the guide says how thick it must be).
 - Not tried: the graphics card, the model update with a ticked hull, a lock with gates.
+- In the app's own sea a thin side of an open hold may still let a strip of water through (the river's sheet: mended after the clip).
+- **Reading 1011c, finding 5** (a driven ship on the open sea loses her wake as soon as a terrain lies under it: `wading.names` leaves every drive
+  out) comes from 0843b, stands under no task in the lead's answers, and is not mended here: for the lead.
+
+**The clip** (private clips repository, `0862e/clip.mp4`): the owner's OK on 30 Dec 2026.
+
+**After his OK, with `main`** (0862c, 0850a, 0843b, 0925): the three decisions for the merge as in `tasks/1011/c/REVIEW-2nd.md`, and its four points for
+this task, each with a test that failed on the old code: the propellers' rows have two more numbers (preparing a river stopped with an error) – and
+`JET_SPEED` was gone from `main` too, which the reading had not reached · a copy keeps "Counts as" · a hull that sails to a waterfall says that the water
+there is its own · the shore is put on once with a ship in its water (it went round in a circle). Also: a driven ship's propellers push where she
+lies, not only along x.
+
+**Runs:** four. The first red (a guide picture was missing, a tour title one letter too long), the second red (one stored array written the wrong way),
+the third green before the clip; after the merge with `main` the one `[full run]`: 52821239366 (its result: below, once it is there).
+**Model and effort:** Opus · High – right: the window that goes along, the tester's nine faults and the pit behind a fast hull needed it.
 
 # 0862d – Wheels and tracks in water, wet tyres (brief 29 Dec, lead)
 

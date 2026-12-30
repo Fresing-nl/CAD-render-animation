@@ -896,8 +896,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0860h | **A generator for workshops and yards: Generated yards, quays and fields** | worker | Opus · Medium | **round 2 running** (his answer 30 Dec: not yet) – "0860h, round 2" at the end of its file: more detail, more variety – `claude/cool-cray-35l3tm` | tasks/0860-workshop-generator.md |
 | 0861d | **Sand and soil that move: Helper program and single grains** | worker | Opus · High | open – after 0861b, the owner's test; brief later (lead) | tasks/0861-sand-that-moves.md |
 | 0861e | **Sand and soil that move: Final level (the bucket: 0898a)** | worker | Opus · High | open – after 0861d; brief later (lead). **Owner, 24 Dec: the bucket that scoops, carries and tips soil as a task of its own** – a simple heap may not need 0861d (lead to check) | tasks/0861-sand-that-moves.md |
-| 0862d | **Water that moves round things: Wheels and tracks, wet tyres** | worker | Opus · Medium | open – after 0862e is on `main` (same file); brief 29 Dec | tasks/0862-water-that-moves.md |
-| 0862e | **Water that moves round things: Hulls in rivers and harbours, lakes and sea** | worker | Opus · High | running (30 Dec) – **built, waits for the owner's OK on the clip** (private clips `0862e/clip.mp4`) – `claude/admiring-clarke-1xxwan` | tasks/0862-water-that-moves.md |
+| 0862d | **Water that moves round things: Wheels and tracks, wet tyres** | worker | Opus · Medium | open – can start; brief 29 Dec | tasks/0862-water-that-moves.md |
 | 0862f | **Water that moves round things: Hook, pipe, cable; dripping** | worker | Opus · Medium | open – after 0862b, 0850a; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0862g | **Water that moves round things: Real 3D water near the part** | worker | Opus · High | open – after 0861d, the owner's test; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0863c | **A real place from map data: "Real place" in the Outdoor tab** | worker | Opus · High | **his OK, green, queued** (30 Dec) – `claude/exciting-shannon-ssw60e` | tasks/0863-a-real-place.md |
@@ -1039,6 +1038,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0862e | **Ships move the water in rivers, harbours and lakes** – a ship, barge or boat with "Moves the water" counts as one hull: bow wave, wake that bends with her turn, walls that throw waves back, no water in an open hold; the open sea stays as it is; private clip OK 30 Dec; tasks/0862-water-that-moves.md | train |
 | 1000f | **CNC: the rotary table is no motor** (0996a); tasks/1000-what-the-evening-of-29-dec-found.md | 0.2.738 |
 | 0986 | **Coupling, change, water depth, ramp, bus letters, logos** (0975c); tasks/0982-what-the-large-reviews-found.md | 0.2.738 |
 | 0958 | **Truck bodies: no lamp in a hatch, no post through a lamp, 16 doors within the limit** (0954); tasks/0957-what-the-review-of-28-dec-found.md | 0.2.738 |
