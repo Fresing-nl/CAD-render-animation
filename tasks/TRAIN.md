@@ -24,7 +24,7 @@ task 0990b · task/0990b-server-every-picture · 7f56cbe84d9a019d066bd8f7b18986f
 
 ## On the train
 
-train 0.2.737 · train/0.2.737 · a5e5bc5b69d629ae7d7083ea46ab301284d993af · tasks 0843b, 0925, 0855c, 0904c, 1000g, 1010 · started 30 Dec 14:13
+train 0.2.737 · train/0.2.737 · a5e5bc5b69d629ae7d7083ea46ab301284d993af · tasks 0843b, 0925, 0855c, 0904c, 1000g, 1010 · started 30 Dec 14:13 · re-runs 1
 task 0843b · claude/stoic-knuth-5iv1sc · ab5fc1b2a951ef96e679b928a07ee3424953a4bb · run 52666860309 · queued 30 Dec 05:14
 task 0925 · claude/eager-edison-kjqjri · 274e1ac83c290afdf1f071272f0bddbd441517cd · run 52668794552 · queued 30 Dec 05:22
 task 0855c · claude/optimistic-gates-46l12j · a1261fe88a4ad6340c7ccc986c7bea4202c50c06 · run 52670506603 · no version · queued 30 Dec 05:26
