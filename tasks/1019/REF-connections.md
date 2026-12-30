@@ -492,3 +492,804 @@ T, S, E include the chassis runs. The other A tables repeat the complete drive a
 |behind_cab 147#4 gas pipe|-1230,1140,2655 → -960,1165,2625|gas bottle valve −15 → behind_cab 157#1 −6|bottle valve to manifold|right|
 |behind_cab 157#1 gas pipe|-960,1165,1155 → -960,1165,2865|cap → cap|common header, lateral outlet to regulator|missing outlet|
 
+
+### A · G · gas tractor
+
+|Source and run|Drawn start → end|Targets and distances|Real path|Result|
+|---|---|---|---|---|
+|inline 183#1 coil lead|370,34,1528 → 370,80,1518|ignition coil −6 → coil lead channel 0|coil to harness|right|
+|inline 183#2 coil lead|215,34,1520 → 215,80,1510|ignition coil −6 → coil lead channel 0|coil to harness|right|
+|inline 183#3 coil lead|60,34,1512 → 61,80,1502|ignition coil −6 → coil lead channel 0|coil to harness|right|
+|inline 183#4 coil lead|-95,34,1504 → -94,80,1494|ignition coil −6 → coil lead channel 0|coil to harness|right|
+|inline 183#5 coil lead|-249,34,1496 → -249,80,1486|ignition coil −6 → coil lead channel 0|coil to harness|right|
+|inline 183#6 coil lead|-404,34,1487 → -404,80,1477|ignition coil −6 → coil lead channel 0|coil to harness|right|
+|inline 252#1 charge air pipe|426,259,1307 → 582,271,1495|intake manifold −20 → cooling 92#1 −15|manifold to cold sleeve|right|
+|inline 281#1 gas rail|-436,222,1354 → 415,222,1398|gas regulator 2 → cap|regulator to capped rail|missing|
+|inline 284#1 gas pipe|-492,254,1275 → -485,284,847|gas regulator −5 → gas valve box 672|regulator to bottle manifold|air|
+|inline 287#1 loom|417,284,1362 → -449,284,1217|gas valve 38 → control unit 545|gas valves to ECU|air|
+|inline 329#1 fuel pipe|-272,209,1019 → 393,209,933|filter head 83 → fuel pump 806|filter to pump|wrong|
+|inline 330#1 water pipe|-260,240,784 → 534,178,931|water gallery 309 → water pump 243|block waterway to pump|air|
+|inline 316#1 compressor pipe|-340,264,1178 → -586,299,902|compressor head 3 → air tank 1321|compressor to dryer then tank|missing dryer|
+|inline 319#1 steering pipe|-227,274,929 → -314,224,666|steering pump −48 → steering gear 739|pump to steering gear|air|
+|inline 348#1 loom|245,271,842 → 285,219,1218|plug 0 → inline 349#1 3|ECU plugs to common loom|near|
+|inline 348#2 loom|242,271,893 → 285,219,1218|plug 0 → inline 349#1 3|ECU plugs to common loom|near|
+|inline 348#3 loom|240,271,945 → 285,219,1218|plug 0 → inline 349#1 3|ECU plugs to common loom|near|
+|inline 349#1 loom|284,221,1208 → -245,271,1261|inline 348#1 −7 → inline 287#1 66|loom junction to injector harness|air|
+|inline 350#1 loom|255,212,1182 → -196,217,1088|inline 348#1 23 → plug 189|ECU loom to side sensors|air|
+|inline 352#1 loom|298,223,928 → 571,191,793|control unit 43 → alternator post 230|ECU to front accessory harness|air|
+|inline 367#1 fuel hose|-86,260,998 → -198,230,1223|filter head 0 → fuel pump 175|filter to fuel pump|wrong|
+|inline 369#1 fuel pipe|-404,249,1246 → -414,224,1377|fuel pump 5 → inline 281#1 −1|pilot fuel only if specified|wrong fuel system|
+|inline 382#1 exhaust manifold|-415,-250,1245 → 406,-250,1288|inline 384#6 8 → inline 384#1 8|outer branches to common exhaust log|capped log|
+|inline 384#1 exhaust branch|382,-180,1297 → 362,-250,1286|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#2 exhaust branch|227,-180,1289 → 208,-250,1278|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#3 exhaust branch|72,-180,1281 → 53,-250,1270|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#4 exhaust branch|-83,-180,1273 → -62,-250,1264|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#5 exhaust branch|-237,-180,1264 → -217,-250,1255|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#6 exhaust branch|-392,-180,1256 → -372,-250,1247|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|_draw 414#1 oil pipe|3,-372,1198 → 29,-242,1343|turbo bearing 0 → cylinder head 58|bearing to oil gallery|air|
+|_draw 415#1 oil pipe|8,-372,1104 → 23,-242,886|turbo bearing −2 → engine block 61|bearing drain to crankcase|air?|
+|_draw 417#1 wastegate|-6,-492,1251 → -114,-480,1203|wastegate 0 → turbo turbine 25|actuator to wastegate lever|missing lever|
+|inline 394#1 exhaust manifold|-17,-250,1266 → -89,-301,1075|inline 382#1 −35 → turbo turbine 0|manifold to turbine|right|
+|inline 400#1 exhaust pipe|-158,-372,1141 → -535,-560,885|turbo turbine 38 (bore) → exhaust bellows −56|turbine bore to flex|right|
+|inline 409#1 air intake pipe|179,-372,1159 → 266,-352,1414|turbo compressor 54 (bore) → behind_cab85 ∅|turbo bore to air cleaner via duct|air|
+|inline 410#1 charge air pipe|88,-411,1244 → 592,-413,1356|turbo compressor 0 → cooling 92#2 −15|compressor to hot sleeve|right|
+|inline 413#1 water pipe|-337,-192,1105 → 575,-188,1103|water gallery 336 → inline 471#1 4|water gallery to pump elbow|air?|
+|inline 418#1 loom|-383,-252,853 → 482,-184,958|starter solenoid 35 → plug 491|starter control to engine harness|air|
+|inline 419#1 starter cable|-285,-297,893 → 424,-232,925|starter post 43 → alternator post 464|starter to charging stud|air|
+|inline 422#1 loom|-395,-196,1067 → 374,-192,1108|control unit 604 → plug 479|engine harness to sensors|air|
+|inline 423#1 exhaust gas pipe|-439,-268,965 → 199,-199,1013|inline 382#1 248 → intake manifold 484|exhaust via EGR cooler to intake|wrong route|
+|inline 433#1 oil dipstick|60,-232,616 → 44,-230,1105|engine block 0 → oil dipstick grip 0|sump guide to handle|check guide|
+|inline 435#1 starter cable|-288,-268,938 → -217,-242,741|starter post 0 → on_frame 114#1 ∅|starter to battery feed|air|
+|inline 438#1 breather hose|455,-225,1089 → 398,-164,1409|oil separator −3 → valve cover −14|separator to top cover|right|
+|inline 471#1 water pipe|593,-165,1129 → 699,-285,1025|water pump −12 → cooling 86#1 0|water pump to radiator return|right|
+|gears 133#1 loom|-794,-55,945 → -1222,-170,809|plug 0 → range gears 14|controller to range sensor|air|
+|gears 134#1 loom|-794,55,945 → -983,196,833|plug 0 → plug 0|controller to side plug|right|
+|cooling 65#1 air conditioning pipe|1070,255,1283 → 742,350,1485|condenser −2 → cooling compressor 357|condenser to refrigerant circuit|air|
+|cooling 73#1 water hose|880,-270,1565 → 663,-217,1438|water tank −10 → cooling 83#1 43|header to hot branch|air + blade|
+|cooling 83#1 water hose|613,-157,1418 → 900,-310,1415|thermostat 22 → radiator tank −7|thermostat to radiator top|short|
+|cooling 86#1 water hose|699,-285,1025 → 900,-310,825|inline 471#1 0 → radiator tank −7|pump elbow to radiator bottom|ring + blade|
+|cooling 92#1 charge air hose|567,271,1495 → 632,271,1495|inline 252#1 −14 → cooling 93#1 −2|engine pipe to charge pipe|right|
+|cooling 93#1 charge air pipe|627,271,1495 → 960,390,1367|cooling 92#1 −5 → cooling 94#1 −20|between sleeves|right|
+|cooling 94#1 charge air hose|940,390,1367 → 990,384,1367|cooling 93#1 −20 → charge air cooler tank 13|pipe to charge cooler|offset sleeve*|
+|cooling 92#2 charge air hose|577,-413,1356 → 642,-413,1356|inline 410#1 −15 → cooling 93#2 −5|engine pipe to charge pipe|right|
+|cooling 93#2 charge air pipe|636,-413,1356 → 960,-390,1367|cooling 92#2 −5 → cooling 94#2 −20|between sleeves|ring|
+|cooling 94#2 charge air hose|940,-390,1367 → 990,-384,1367|cooling 93#2 −20 → charge air cooler tank 13|pipe to charge cooler|offset sleeve*|
+|on_frame 315#1 gas pipe|-962,685,830 → -946,840,673|gas bottle valve −17 → gas valve box −6|bottle to valve box|right|
+|on_frame 315#2 gas pipe|-962,685,515 → -946,840,673|gas bottle valve −17 → gas valve box −6|bottle to valve box|right|
+|on_frame 315#3 gas pipe|-962,1000,830 → -946,840,673|gas bottle valve −17 → gas valve box −6|bottle to valve box|right|
+|on_frame 315#4 gas pipe|-962,1000,515 → -946,840,673|gas bottle valve −17 → gas valve box −6|bottle to valve box|right|
+|on_frame 315#5 gas pipe|-962,-685,830 → -946,-840,673|gas bottle valve −17 → gas valve box −6|bottle to valve box|right|
+|on_frame 315#6 gas pipe|-962,-685,515 → -946,-840,673|gas bottle valve −17 → gas valve box −6|bottle to valve box|right|
+|on_frame 315#7 gas pipe|-962,-1000,830 → -946,-840,673|gas bottle valve −17 → gas valve box −6|bottle to valve box|right|
+|on_frame 315#8 gas pipe|-962,-1000,515 → -946,-840,673|gas bottle valve −17 → gas valve box −6|bottle to valve box|right|
+
+### A · 5 · four and automatic
+
+|Source and run|Drawn start → end|Targets and distances|Real path|Result|
+|---|---|---|---|---|
+|inline 252#1 charge air pipe|53,229,1199 → 208,241,1388|intake manifold −20 → cooling 92#1 −15|manifold to cold sleeve|right|
+|inline 270#1 fuel rail|-435,194,1243 → 46,194,1268|rail sensor 0 → cap|rail sensor to blind end|right|
+|inline 274#1 fuel pipe|36,194,1279 → 12,148,1262|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 274#2 fuel pipe|-102,194,1272 → -125,148,1255|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 274#3 fuel pipe|-239,194,1265 → -263,148,1248|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 274#4 fuel pipe|-376,194,1258 → -400,148,1240|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 277#1 loom|63,160,1334 → -431,229,1074|plug 38 → control unit 118|injector plugs to ECU|air|
+|inline 329#1 fuel pipe|-272,180,1019 → 14,180,914|filter head 173 → fuel pump 429|filter to pump|wrong|
+|inline 330#1 water pipe|-260,203,784 → 154,148,911|water gallery 232 → water pump 183|block waterway to pump|air|
+|inline 316#1 compressor pipe|-339,237,1151 → -586,272,902|compressor head 3 → air tank 1320|compressor to dryer then tank|missing dryer|
+|inline 319#1 steering pipe|-226,247,902 → -314,197,666|steering pump −48 → steering gear 748|pump to steering gear|air|
+|inline 348#1 loom|-208,242,818 → -164,190,1120|plug 0 → inline 349#1 3|ECU plugs to common loom|near|
+|inline 348#2 loom|-211,242,870 → -164,190,1120|plug 0 → inline 349#1 3|ECU plugs to common loom|near|
+|inline 348#3 loom|-214,242,922 → -164,190,1120|plug 0 → inline 349#1 3|ECU plugs to common loom|near|
+|inline 349#1 loom|-165,192,1109 → -241,242,1186|inline 348#1 −7 → inline 277#1 153|loom junction to injector harness|air|
+|inline 350#1 loom|-194,193,1083 → -192,198,1013|inline 348#1 22 → plug 81|ECU loom to side sensors|air|
+|inline 352#1 loom|-155,194,905 → 192,162,773|control unit 43 → alternator post 208|ECU to front accessory harness|air|
+|inline 367#1 fuel hose|-449,232,979 → -557,202,1129|filter head 0 → fuel pump 69|filter to fuel pump|wrong|
+|inline 369#1 fuel pipe|-400,220,1162 → -415,194,1272|fuel pump 4 → inline 270#1 12|high pressure pump to rail|air|
+|inline 382#1 exhaust manifold|-417,-220,1161 → 37,-220,1185|inline 384#4 6 → inline 384#1 6|outer branches to common exhaust log|capped log|
+|inline 384#1 exhaust branch|15,-150,1194 → -4,-220,1182|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#2 exhaust branch|-122,-150,1186 → -141,-220,1175|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#3 exhaust branch|-259,-150,1179 → -239,-220,1170|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#4 exhaust branch|-396,-150,1172 → -376,-220,1163|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|_draw 414#1 oil pipe|-207,-310,1157 → -179,-180,1279|turbo bearing 0 → cylinder head 40|bearing to oil gallery|air|
+|_draw 415#1 oil pipe|-203,-310,1079 → -189,-180,898|turbo bearing −2 → engine block 37|bearing drain to crankcase|air?|
+|_draw 417#1 wastegate|-215,-410,1202 → -303,-400,1162|wastegate 0 → turbo turbine 21|actuator to wastegate lever|missing lever|
+|inline 394#1 exhaust manifold|-224,-220,1171 → -283,-251,1055|inline 382#1 −35 → turbo turbine 0|manifold to turbine|right|
+|inline 400#1 exhaust pipe|-339,-310,1110 → -535,-560,885|turbo turbine 30 (bore) → exhaust bellows −51|turbine bore to flex|right|
+|inline 409#1 air intake pipe|-59,-310,1125 → 28,-290,1380|turbo compressor 45 (bore) → behind_cab85 ∅|turbo bore to air cleaner via duct|air|
+|inline 410#1 charge air pipe|-135,-342,1196 → 214,-344,1300|turbo compressor 0 → cooling 92#2 −15|compressor to hot sleeve|right|
+|inline 413#1 water pipe|-333,-173,1031 → 199,-169,1008|water gallery 298 → inline 471#1 33|water gallery to pump elbow|air?|
+|inline 418#1 loom|-383,-215,853 → 103,-157,938|starter solenoid 35 → plug 473|starter control to engine harness|air|
+|inline 419#1 starter cable|-285,-260,893 → 44,-195,905|starter post 43 → alternator post 387|starter to charging stud|air|
+|inline 422#1 loom|-391,-176,992 → -1,-172,1013|control unit 359 → plug 422|engine harness to sensors|air|
+|inline 423#1 exhaust gas pipe|-435,-231,890 → -177,-170,919|inline 382#1 238 → intake manifold 427|exhaust via EGR cooler to intake|wrong route|
+|inline 433#1 oil dipstick|-322,-195,629 → -332,-211,1011|engine block 0 → oil dipstick grip 0|sump guide to handle|check guide|
+|inline 435#1 starter cable|-288,-231,938 → -217,-205,741|starter post 0 → on_frame 114#1 ∅|starter to battery feed|air|
+|inline 438#1 breather hose|76,-196,1069 → 24,-134,1285|oil separator −3 → valve cover −15|separator to top cover|right|
+|inline 471#1 water pipe|216,-144,1066 → 322,-264,962|water pump −12 → cooling 86#1 0|water pump to radiator return|ring|
+|gears 186#1 oil filler|-911,-150,595 → -834,-235,1049|gearbox 9 → oil filler cap 0|oil fill port to cap|near|
+|gears 187#1 loom|-1107,150,905 → -712,160,1016|gear control 107 → control unit 306|gear controller to network|air|
+|gears 190#1 oil hose|-1138,186,723 → -650,305,779|gearbox −3 → radiator 1553|AT oil to heat exchanger|missing exchanger|
+|gears 190#2 oil hose|-1134,186,653 → -646,305,709|gearbox 3 → radiator 1549|AT oil to heat exchanger|missing exchanger|
+|exhaust_run 21#1 exhaust pipe|-530,-560,795 → -955,-655,793|exhaust bellows −52 → on_frame 213#1 −46|flex to treatment inlet|wrong join|
+|cooling 65#1 air conditioning pipe|1070,255,1185 → 366,350,1345|condenser −2 → cooling compressor 323|condenser to refrigerant circuit|air|
+|cooling 73#1 water hose|880,-270,1425 → 288,-196,1343|water tank −10 → cooling 83#1 27|header to hot branch|air|
+|cooling 83#1 water hose|238,-136,1323 → 900,-310,1275|thermostat 22 → radiator tank −7|thermostat to radiator top|short|
+|cooling 86#1 water hose|322,-264,962 → 900,-310,825|inline 471#1 0 → radiator tank −7|pump elbow to radiator bottom|ring|
+|cooling 92#1 charge air hose|193,241,1388 → 258,241,1388|inline 252#1 −14 → cooling 93#1 −2|engine pipe to charge pipe|right|
+|cooling 93#1 charge air pipe|253,241,1388 → 960,390,1255|cooling 92#1 −5 → cooling 94#1 −20|between sleeves|right|
+|cooling 94#1 charge air hose|940,390,1255 → 990,384,1255|cooling 93#1 −20 → charge air cooler tank 13|pipe to charge cooler|offset sleeve*|
+|cooling 92#2 charge air hose|199,-344,1300 → 264,-344,1300|inline 410#1 −15 → cooling 93#2 −4|engine pipe to charge pipe|right|
+|cooling 93#2 charge air pipe|259,-344,1300 → 960,-390,1255|cooling 92#2 −5 → cooling 94#2 −20|between sleeves|right|
+|cooling 94#2 charge air hose|940,-390,1255 → 990,-384,1255|cooling 93#2 −20 → charge air cooler tank 13|pipe to charge cooler|offset sleeve*|
+|on_frame 32#1 tank cap chain|-1242,994,973 → -1317,974,955|tank cap −3 → fuel tank 14|cap tether to neck anchor|air|
+|on_frame 76#1 fuel hose|-1795,760,957 → -1907,440,915|level sender −2 → filter head 1364|pickup to filtration|air|
+|on_frame 77#1 fuel hose|-1819,760,957 → -1967,440,895|level sender −2 → inline 270#1 1587|tank return to spill circuit|air|
+|on_frame 142#1 adblue hose|-2728,730,1005 → -2808,450,935|level sender −2 → silencer 1617|urea tank to dosing system|missing doser|
+|on_frame 142#2 adblue hose|-2758,730,1005 → -2828,450,915|level sender −2 → silencer 1632|urea tank to dosing system|missing doser|
+|on_frame 212#1 exhaust|-1250,-1020,455 → -1410,-1200,270|silencer −35 → exhaust end 1|treatment to atmosphere|right|
+|on_frame 213#1 exhaust|-980,-720,775 → -1050,-470,815|silencer 2 → exhaust_run 21#1 161|treatment inlet to flex line|wrong join|
+|on_frame 218#1 probe cable|-1130,-800,1015 → -1230,-440,925|probe −3 → control unit 1029|exhaust sensor to controller|air|
+|on_frame 218#2 probe cable|-1260,-800,1015 → -1360,-440,925|probe −3 → control unit 1135|exhaust sensor to controller|air|
+|on_frame 218#3 probe cable|-1400,-800,1015 → -1500,-440,925|probe −3 → control unit 1254|exhaust sensor to controller|air|
+
+### A · 9 · small six and automatic
+
+|Source and run|Drawn start → end|Targets and distances|Real path|Result|
+|---|---|---|---|---|
+|inline 252#1 charge air pipe|291,241,1246 → 447,253,1434|intake manifold −20 → cooling 92#1 −15|manifold to cold sleeve|right|
+|inline 270#1 fuel rail|-438,206,1282 → 285,206,1320|rail sensor 0 → cap|rail sensor to blind end|right|
+|inline 274#1 fuel pipe|275,206,1332 → 252,160,1315|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 274#2 fuel pipe|144,206,1325 → 121,160,1308|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 274#3 fuel pipe|12,206,1318 → -11,160,1301|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 274#4 fuel pipe|-119,206,1311 → -142,160,1294|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 274#5 fuel pipe|-251,206,1304 → -274,160,1287|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 274#6 fuel pipe|-382,206,1297 → -405,160,1280|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 277#1 loom|302,172,1386 → -434,241,1108|plug 36 → control unit 388|injector plugs to ECU|air|
+|inline 329#1 fuel pipe|-272,192,1019 → 254,192,926|filter head 85 → fuel pump 658|filter to pump|wrong|
+|inline 330#1 water pipe|-260,218,784 → 394,160,923|water gallery 263 → water pump 206|block waterway to pump|air|
+|inline 316#1 compressor pipe|-340,248,1162 → -586,283,902|compressor head 3 → air tank 1320|compressor to dryer then tank|missing dryer|
+|inline 319#1 steering pipe|-226,258,912 → -314,208,666|steering pump −48 → steering gear 744|pump to steering gear|air|
+|inline 348#1 loom|135,254,836 → 178,202,1167|plug 0 → inline 349#1 3|ECU plugs to common loom|near|
+|inline 348#2 loom|132,254,888 → 178,202,1167|plug 0 → inline 349#1 3|ECU plugs to common loom|near|
+|inline 348#3 loom|130,254,940 → 178,202,1167|plug 0 → inline 349#1 3|ECU plugs to common loom|near|
+|inline 349#1 loom|176,204,1157 → -242,254,1216|inline 348#1 −7 → inline 277#1 163|loom junction to injector harness|air|
+|inline 350#1 loom|148,201,1131 → -193,206,1043|inline 348#1 22 → plug 287|ECU loom to side sensors|air|
+|inline 352#1 loom|189,206,923 → 431,174,785|control unit 43 → alternator post 217|ECU to front accessory harness|air|
+|inline 367#1 fuel hose|-86,244,998 → -195,214,1178|filter head 0 → fuel pump 175|filter to fuel pump|wrong|
+|inline 369#1 fuel pipe|-401,232,1195 → -420,206,1311|fuel pump 4 → inline 270#1 12|high pressure pump to rail|air|
+|inline 382#1 exhaust manifold|-420,-232,1194 → 277,-232,1230|inline 384#6 5 → inline 384#1 5|outer branches to common exhaust log|capped log|
+|inline 384#1 exhaust branch|256,-162,1239 → 237,-232,1228|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#2 exhaust branch|125,-162,1232 → 105,-232,1221|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#3 exhaust branch|-7,-162,1225 → -26,-232,1214|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#4 exhaust branch|-138,-162,1219 → -118,-232,1210|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#5 exhaust branch|-270,-162,1212 → -249,-232,1203|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#6 exhaust branch|-401,-162,1205 → -381,-232,1196|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|_draw 414#1 oil pipe|-68,-344,1182 → -41,-214,1321|turbo bearing 0 → cylinder head 55|bearing to oil gallery|air|
+|_draw 415#1 oil pipe|-63,-344,1092 → -48,-214,884|turbo bearing −2 → engine block 52|bearing drain to crankcase|air?|
+|_draw 417#1 wastegate|-76,-459,1233 → -179,-447,1188|wastegate 0 → turbo turbine 24|actuator to wastegate lever|missing lever|
+|inline 394#1 exhaust manifold|-85,-232,1211 → -155,-276,1065|inline 382#1 −35 → turbo turbine 0|manifold to turbine|right|
+|inline 400#1 exhaust pipe|-221,-344,1128 → -535,-560,885|turbo turbine 36 (bore) → exhaust bellows −55|turbine bore to flex|right|
+|inline 409#1 air intake pipe|102,-344,1145 → 189,-324,1400|turbo compressor 52 (bore) → behind_cab85 ∅|turbo bore to air cleaner via duct|air|
+|inline 410#1 charge air pipe|15,-381,1227 → 452,-383,1335|turbo compressor 0 → cooling 92#2 −15|compressor to hot sleeve|right|
+|inline 413#1 water pipe|-334,-180,1061 → 437,-176,1051|water gallery 314 → inline 471#1 21|water gallery to pump elbow|air?|
+|inline 418#1 loom|-383,-230,853 → 342,-168,951|starter solenoid 35 → plug 447|starter control to engine harness|air|
+|inline 419#1 starter cable|-285,-275,893 → 284,-210,918|starter post 43 → alternator post 418|starter to charging stud|air|
+|inline 422#1 loom|-392,-183,1022 → 237,-179,1055|control unit 501 → plug 430|engine harness to sensors|air|
+|inline 423#1 exhaust gas pipe|-437,-246,920 → 61,-182,961|inline 382#1 240 → intake manifold 450|exhaust via EGR cooler to intake|wrong route|
+|inline 433#1 oil dipstick|-81,-210,628 → -94,-218,1053|engine block 0 → oil dipstick grip 0|sump guide to handle|check guide|
+|inline 435#1 starter cable|-288,-246,938 → -217,-220,741|starter post 0 → on_frame 114#1 ∅|starter to battery feed|air|
+|inline 438#1 breather hose|316,-208,1082 → 262,-146,1337|oil separator −3 → valve cover −15|separator to top cover|right|
+|inline 471#1 water pipe|455,-152,1096 → 561,-272,991|water pump −12 → cooling 86#1 0|water pump to radiator return|right|
+|gears 186#1 oil filler|-911,-150,595 → -834,-235,1049|gearbox 9 → oil filler cap 0|oil fill port to cap|near|
+|gears 187#1 loom|-1107,150,905 → -712,160,1016|gear control 107 → control unit 644|gear controller to network|air|
+|gears 190#1 oil hose|-1138,186,723 → -650,305,779|gearbox −3 → radiator 1553|AT oil to heat exchanger|missing exchanger|
+|gears 190#2 oil hose|-1134,186,653 → -646,305,709|gearbox 3 → radiator 1549|AT oil to heat exchanger|missing exchanger|
+|exhaust_run 21#1 exhaust pipe|-530,-560,795 → -955,-655,793|exhaust bellows −55 → on_frame 213#1 −46|flex to treatment inlet|wrong join|
+|cooling 65#1 air conditioning pipe|1070,255,1241 → 604,350,1425|condenser −2 → cooling compressor 350|condenser to refrigerant circuit|air|
+|cooling 73#1 water hose|880,-270,1505 → 526,-204,1385|water tank −10 → cooling 83#1 39|header to hot branch|air|
+|cooling 83#1 water hose|476,-144,1365 → 900,-310,1355|thermostat 22 → radiator tank −7|thermostat to radiator top|short|
+|cooling 86#1 water hose|561,-272,992 → 900,-310,825|inline 471#1 0 → radiator tank −7|pump elbow to radiator bottom|ring|
+|cooling 92#1 charge air hose|432,253,1434 → 497,253,1434|inline 252#1 −14 → cooling 93#1 −2|engine pipe to charge pipe|right|
+|cooling 93#1 charge air pipe|492,253,1434 → 960,390,1319|cooling 92#1 −5 → cooling 94#1 −20|between sleeves|right|
+|cooling 94#1 charge air hose|940,390,1319 → 990,384,1319|cooling 93#1 −20 → charge air cooler tank 13|pipe to charge cooler|offset sleeve*|
+|cooling 92#2 charge air hose|438,-383,1335 → 503,-383,1335|inline 410#1 −15 → cooling 93#2 −5|engine pipe to charge pipe|right|
+|cooling 93#2 charge air pipe|497,-383,1335 → 960,-390,1319|cooling 92#2 −5 → cooling 94#2 −20|between sleeves|right|
+|cooling 94#2 charge air hose|940,-390,1319 → 990,-384,1319|cooling 93#2 −20 → charge air cooler tank 13|pipe to charge cooler|offset sleeve*|
+|on_frame 32#1 tank cap chain|-1242,994,973 → -1317,974,955|tank cap −3 → fuel tank 14|cap tether to neck anchor|air|
+|on_frame 76#1 fuel hose|-1795,760,957 → -1907,440,915|level sender −2 → filter head 1723|pickup to filtration|air|
+|on_frame 77#1 fuel hose|-1819,760,957 → -1967,440,895|level sender −2 → inline 270#1 1590|tank return to spill circuit|air|
+|on_frame 212#1 exhaust|-1250,-1020,455 → -1410,-1200,270|silencer −35 → exhaust end 1|treatment to atmosphere|right|
+|on_frame 213#1 exhaust|-980,-720,775 → -1050,-470,815|silencer 2 → exhaust_run 21#1 161|treatment inlet to flex line|wrong join|
+|on_frame 218#1 probe cable|-1130,-800,1015 → -1230,-440,925|probe −3 → control unit 1324|exhaust sensor to controller|air|
+|on_frame 218#2 probe cable|-1260,-800,1015 → -1360,-440,925|probe −3 → control unit 1439|exhaust sensor to controller|air|
+|on_frame 218#3 probe cable|-1400,-800,1015 → -1500,-440,925|probe −3 → control unit 1566|exhaust sensor to controller|air|
+
+### A · 11 · medium six and retarder
+
+|Source and run|Drawn start → end|Targets and distances|Real path|Result|
+|---|---|---|---|---|
+|inline 252#1 charge air pipe|349,249,1273 → 505,261,1462|intake manifold −20 → cooling 92#1 −15|manifold to cold sleeve|right|
+|inline 270#1 fuel rail|-437,214,1312 → 341,214,1353|rail sensor 0 → cap|rail sensor to blind end|right|
+|inline 274#1 fuel pipe|330,214,1365 → 306,168,1347|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 274#2 fuel pipe|189,214,1357 → 164,168,1340|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 274#3 fuel pipe|47,214,1350 → 23,168,1333|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 274#4 fuel pipe|-94,214,1342 → -119,168,1325|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 274#5 fuel pipe|-236,214,1335 → -260,168,1318|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 274#6 fuel pipe|-377,214,1328 → -402,168,1310|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 277#1 loom|357,180,1419 → -433,249,1132|plug 38 → control unit 396|injector plugs to ECU|air|
+|inline 329#1 fuel pipe|-272,199,1019 → 313,199,929|filter head 85 → fuel pump 722|filter to pump|wrong|
+|inline 330#1 water pipe|-260,228,784 → 454,168,927|water gallery 283 → water pump 222|block waterway to pump|air|
+|inline 316#1 compressor pipe|-340,255,1169 → -586,290,902|compressor head 3 → air tank 1321|compressor to dryer then tank|missing dryer|
+|inline 319#1 steering pipe|-227,265,920 → -314,215,666|steering pump −48 → steering gear 742|pump to steering gear|air|
+|inline 348#1 loom|135,261,836 → 177,209,1187|plug 0 → inline 349#1 3|ECU plugs to common loom|near|
+|inline 348#2 loom|132,261,888 → 177,209,1187|plug 0 → inline 349#1 3|ECU plugs to common loom|near|
+|inline 348#3 loom|130,261,940 → 177,209,1187|plug 0 → inline 349#1 3|ECU plugs to common loom|near|
+|inline 349#1 loom|175,211,1177 → -243,261,1236|inline 348#1 −7 → inline 277#1 172|loom junction to injector harness|air|
+|inline 350#1 loom|147,206,1151 → -194,211,1063|inline 348#2 22 → plug 295|ECU loom to side sensors|air|
+|inline 352#1 loom|189,213,923 → 491,181,788|control unit 43 → alternator post 223|ECU to front accessory harness|air|
+|inline 367#1 fuel hose|-86,251,998 → -196,221,1198|filter head 0 → fuel pump 175|filter to fuel pump|wrong|
+|inline 369#1 fuel pipe|-403,239,1218 → -417,214,1342|fuel pump 4 → inline 270#1 12|high pressure pump to rail|air|
+|inline 382#1 exhaust manifold|-418,-240,1217 → 332,-240,1256|inline 384#6 7 → inline 384#1 7|outer branches to common exhaust log|capped log|
+|inline 384#1 exhaust branch|310,-170,1265 → 291,-240,1254|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#2 exhaust branch|169,-170,1258 → 149,-240,1247|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#3 exhaust branch|27,-170,1250 → 8,-240,1239|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#4 exhaust branch|-114,-170,1243 → -94,-240,1234|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#5 exhaust branch|-256,-170,1235 → -235,-240,1226|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#6 exhaust branch|-397,-170,1228 → -377,-240,1219|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|_draw 414#1 oil pipe|-38,-366,1195 → -12,-236,1347|turbo bearing 0 → cylinder head 67|bearing to oil gallery|air|
+|_draw 415#1 oil pipe|-33,-366,1098 → -17,-236,871|turbo bearing −2 → engine block 60|bearing drain to crankcase|air?|
+|_draw 417#1 wastegate|-47,-491,1251 → -159,-479,1201|wastegate 0 → turbo turbine 26|actuator to wastegate lever|missing lever|
+|inline 394#1 exhaust manifold|-56,-240,1236 → -134,-292,1067|inline 382#1 −35 → turbo turbine 0|manifold to turbine|right|
+|inline 400#1 exhaust pipe|-206,-366,1136 → -535,-560,885|turbo turbine 40 (bore) → exhaust bellows −57|turbine bore to flex|right|
+|inline 409#1 air intake pipe|146,-366,1155 → 233,-346,1409|turbo compressor 57 (bore) → behind_cab85 ∅|turbo bore to air cleaner via duct|air|
+|inline 410#1 charge air pipe|51,-407,1244 → 512,-409,1353|turbo compressor 0 → cooling 92#2 −15|compressor to hot sleeve|right|
+|inline 413#1 water pipe|-335,-185,1081 → 496,-181,1074|water gallery 324 → inline 471#1 13|water gallery to pump elbow|air?|
+|inline 418#1 loom|-383,-240,853 → 402,-175,954|starter solenoid 35 → plug 492|starter control to engine harness|air|
+|inline 419#1 starter cable|-285,-285,893 → 344,-220,921|starter post 43 → alternator post 439|starter to charging stud|air|
+|inline 422#1 loom|-393,-189,1042 → 296,-185,1079|control unit 514 → plug 459|engine harness to sensors|air|
+|inline 423#1 exhaust gas pipe|-438,-256,940 → 120,-189,984|inline 382#1 244 → intake manifold 465|exhaust via EGR cooler to intake|wrong route|
+|inline 433#1 oil dipstick|-21,-220,622 → -35,-223,1076|engine block 0 → oil dipstick grip 0|sump guide to handle|check guide|
+|inline 435#1 starter cable|-288,-256,938 → -217,-230,741|starter post 0 → on_frame 114#1 ∅|starter to battery feed|air|
+|inline 438#1 breather hose|375,-215,1085 → 320,-154,1370|oil separator −3 → valve cover −13|separator to top cover|right|
+|inline 471#1 water pipe|514,-158,1111 → 620,-278,1006|water pump −12 → cooling 86#1 0|water pump to radiator return|right|
+|gears 133#1 loom|-794,-55,945 → -1222,-170,809|plug 0 → range gears 14|controller to range sensor|air|
+|gears 134#1 loom|-794,55,945 → -983,196,833|plug 0 → plug 0|controller to side plug|right|
+|gears 144#1 water hose|-1225,215,759 → -664,315,848|retarder cooler −8 → radiator tank 1556|retarder to coolant circuit|air|
+|gears 144#2 water hose|-1220,215,664 → -659,315,753|retarder cooler −7 → radiator tank 1551|retarder to coolant circuit|air|
+|exhaust_run 21#1 exhaust pipe|-530,-560,795 → -955,-655,793|exhaust bellows −58 → on_frame 213#1 −46|flex to treatment inlet|wrong join|
+|cooling 65#1 air conditioning pipe|1070,255,1255 → 663,350,1445|condenser −2 → cooling compressor 348|condenser to refrigerant circuit|air|
+|cooling 73#1 water hose|880,-270,1525 → 585,-210,1408|water tank −10 → cooling 83#1 41|header to hot branch|air + blade|
+|cooling 83#1 water hose|535,-150,1388 → 900,-310,1375|thermostat 22 → radiator tank −7|thermostat to radiator top|short|
+|cooling 86#1 water hose|620,-278,1006 → 900,-310,825|inline 471#1 0 → radiator tank −7|pump elbow to radiator bottom|ring|
+|cooling 92#1 charge air hose|490,261,1462 → 555,261,1462|inline 252#1 −14 → cooling 93#1 −2|engine pipe to charge pipe|right|
+|cooling 93#1 charge air pipe|550,261,1462 → 960,390,1335|cooling 92#1 −5 → cooling 94#1 −20|between sleeves|right|
+|cooling 94#1 charge air hose|940,390,1335 → 990,384,1335|cooling 93#1 −20 → charge air cooler tank 13|pipe to charge cooler|offset sleeve*|
+|cooling 92#2 charge air hose|497,-409,1353 → 562,-409,1353|inline 410#1 −15 → cooling 93#2 −5|engine pipe to charge pipe|right|
+|cooling 93#2 charge air pipe|557,-409,1353 → 960,-390,1335|cooling 92#2 −5 → cooling 94#2 −20|between sleeves|right|
+|cooling 94#2 charge air hose|940,-390,1335 → 990,-384,1335|cooling 93#2 −20 → charge air cooler tank 13|pipe to charge cooler|offset sleeve*|
+|on_frame 32#1 tank cap chain|-1242,994,973 → -1317,974,955|tank cap −3 → fuel tank 14|cap tether to neck anchor|air|
+|on_frame 76#1 fuel hose|-1795,760,957 → -1907,440,915|level sender −2 → filter head 1722|pickup to filtration|air|
+|on_frame 77#1 fuel hose|-1819,760,957 → -1967,440,895|level sender −2 → inline 270#1 1598|tank return to spill circuit|air|
+|on_frame 212#1 exhaust|-1250,-1020,455 → -1410,-1200,270|silencer −35 → exhaust end 1|treatment to atmosphere|right|
+|on_frame 213#1 exhaust|-980,-720,775 → -1050,-470,815|silencer 2 → exhaust_run 21#1 161|treatment inlet to flex line|wrong join|
+|on_frame 218#1 probe cable|-1130,-800,1015 → -1230,-440,925|probe −3 → control unit 1328|exhaust sensor to controller|air|
+|on_frame 218#2 probe cable|-1260,-800,1015 → -1360,-440,925|probe −3 → control unit 1443|exhaust sensor to controller|air|
+|on_frame 218#3 probe cable|-1400,-800,1015 → -1500,-440,925|probe −3 → control unit 1570|exhaust sensor to controller|air|
+
+### A · 16 · large six
+
+|Source and run|Drawn start → end|Targets and distances|Real path|Result|
+|---|---|---|---|---|
+|inline 252#1 charge air pipe|523,269,1346 → 679,281,1534|intake manifold −20 → cooling 92#1 −15|manifold to cold sleeve|right|
+|inline 270#1 fuel rail|-434,234,1388 → 509,234,1437|rail sensor 0 → cap|rail sensor to blind end|right|
+|inline 274#1 fuel pipe|497,234,1449 → 467,188,1431|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 274#2 fuel pipe|325,234,1440 → 295,188,1422|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 274#3 fuel pipe|154,234,1431 → 124,188,1413|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 274#4 fuel pipe|-18,234,1422 → -48,188,1404|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 274#5 fuel pipe|-189,234,1413 → -219,188,1395|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 274#6 fuel pipe|-361,234,1404 → -391,188,1386|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 277#1 loom|526,200,1503 → -429,269,1196|plug 44 → control unit 516|injector plugs to ECU|air|
+|inline 329#1 fuel pipe|-272,218,1019 → 493,218,939|filter head 83 → fuel pump 910|filter to pump|wrong|
+|inline 330#1 water pipe|-260,253,784 → 634,188,936|water gallery 340 → water pump 266|block waterway to pump|air|
+|inline 316#1 compressor pipe|-341,274,1189 → -586,309,902|compressor head 3 → air tank 1322|compressor to dryer then tank|missing dryer|
+|inline 319#1 steering pipe|-228,284,939 → -314,234,666|steering pump −48 → steering gear 736|pump to steering gear|air|
+|inline 348#1 loom|245,281,842 → 284,229,1248|plug 0 → inline 349#1 3|ECU plugs to common loom|near|
+|inline 348#2 loom|242,281,893 → 284,229,1248|plug 0 → inline 349#1 3|ECU plugs to common loom|near|
+|inline 348#3 loom|240,281,945 → 284,229,1248|plug 0 → inline 349#1 3|ECU plugs to common loom|near|
+|inline 349#1 loom|282,231,1238 → -246,281,1290|inline 348#1 −7 → inline 277#1 184|loom junction to injector harness|air|
+|inline 350#1 loom|254,218,1212 → -197,223,1118|inline 348#1 24 → plug 311|ECU loom to side sensors|air|
+|inline 352#1 loom|298,233,928 → 671,201,798|control unit 42 → alternator post 239|ECU to front accessory harness|air|
+|inline 367#1 fuel hose|-86,270,998 → -199,240,1253|filter head 0 → fuel pump 175|filter to fuel pump|wrong|
+|inline 369#1 fuel pipe|-406,258,1279 → -409,234,1417|fuel pump 5 → inline 270#1 12|high pressure pump to rail|air|
+|inline 382#1 exhaust manifold|-411,-260,1278 → 498,-260,1326|inline 384#6 11 → inline 384#1 11|outer branches to common exhaust log|capped log|
+|inline 384#1 exhaust branch|472,-190,1335 → 452,-260,1324|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#2 exhaust branch|300,-190,1326 → 281,-260,1315|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#3 exhaust branch|129,-190,1317 → 109,-260,1306|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#4 exhaust branch|-43,-190,1308 → -22,-260,1299|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#5 exhaust branch|-214,-190,1299 → -194,-260,1290|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#6 exhaust branch|-386,-190,1290 → -365,-260,1281|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|_draw 414#1 oil pipe|52,-416,1235 → 77,-286,1410|turbo bearing 0 → cylinder head 93|bearing to oil gallery|air|
+|_draw 415#1 oil pipe|58,-416,1122 → 75,-286,859|turbo bearing −3 → engine block 79|bearing drain to crankcase|air?|
+|_draw 417#1 wastegate|42,-561,1300 → -90,-547,1242|wastegate 0 → turbo turbine 30|actuator to wastegate lever|missing lever|
+|inline 394#1 exhaust manifold|32,-260,1302 → -60,-331,1087|inline 382#1 −35 → turbo turbine 0|manifold to turbine|right|
+|inline 400#1 exhaust pipe|-146,-416,1166 → -535,-560,885|turbo turbine 48 (bore) → exhaust bellows −62|turbine bore to flex|right|
+|inline 409#1 air intake pipe|264,-416,1188 → 351,-396,1443|turbo compressor 66 (bore) → behind_cab85 ∅|turbo bore to air cleaner via duct|air|
+|inline 410#1 charge air pipe|154,-463,1291 → 689,-465,1404|turbo compressor 0 → cooling 92#2 −15|compressor to hot sleeve|right|
+|inline 413#1 water pipe|-338,-199,1135 → 673,-195,1138|water gallery 350 → inline 471#1 −5|water gallery to pump elbow|air?|
+|inline 418#1 loom|-383,-265,853 → 582,-194,963|starter solenoid 35 → plug 564|starter control to engine harness|air|
+|inline 419#1 starter cable|-285,-310,893 → 524,-245,930|starter post 43 → alternator post 493|starter to charging stud|air|
+|inline 422#1 loom|-396,-206,1097 → 473,-202,1143|control unit 625 → plug 500|engine harness to sensors|air|
+|inline 423#1 exhaust gas pipe|-441,-281,995 → 297,-208,1049|inline 382#1 252 → intake manifold 503|exhaust via EGR cooler to intake|wrong route|
+|inline 433#1 oil dipstick|160,-245,609 → 142,-237,1141|engine block 0 → oil dipstick grip 0|sump guide to handle|check guide|
+|inline 435#1 starter cable|-288,-281,938 → -217,-255,741|starter post 0 → on_frame 114#1 ∅|starter to battery feed|air|
+|inline 438#1 breather hose|555,-234,1094 → 496,-174,1455|oil separator −3 → valve cover −12|separator to top cover|right|
+|inline 471#1 water pipe|692,-173,1152 → 798,-293,1047|water pump −12 → cooling 86#1 0|water pump to radiator return|ring|
+|gears 133#1 loom|-794,-55,945 → -1222,-170,809|plug 0 → range gears 14|controller to range sensor|air|
+|gears 134#1 loom|-794,55,945 → -983,196,833|plug 0 → plug 0|controller to side plug|right|
+|exhaust_run 21#1 exhaust pipe|-530,-560,795 → -955,-655,793|exhaust bellows −62 → on_frame 213#1 −46|flex to treatment inlet|wrong join|
+|cooling 65#1 air conditioning pipe|1145,255,1262 → 840,350,1455|condenser −2 → cooling compressor 306|condenser to refrigerant circuit|air|
+|cooling 73#1 water hose|955,-270,1535 → 762,-225,1473|water tank −10 → cooling 83#1 42|header to hot branch|air + blade|
+|cooling 83#1 water hose|712,-165,1453 → 975,-310,1385|thermostat 22 → radiator tank −7|thermostat to radiator top|short + blade|
+|cooling 86#1 water hose|798,-293,1047 → 975,-310,825|inline 471#1 0 → radiator tank −7|pump elbow to radiator bottom|ring|
+|cooling 92#1 charge air hose|664,281,1534 → 729,281,1534|inline 252#1 −14 → cooling 93#1 −3|engine pipe to charge pipe|right|
+|cooling 93#1 charge air pipe|724,281,1534 → 1035,390,1343|cooling 92#1 −5 → cooling 94#1 −20|between sleeves|right|
+|cooling 94#1 charge air hose|1015,390,1343 → 1066,384,1343|cooling 93#1 −20 → charge air cooler tank 13|pipe to charge cooler|offset sleeve*|
+|cooling 92#2 charge air hose|674,-465,1404 → 739,-465,1404|inline 410#1 −15 → cooling 93#2 −3|engine pipe to charge pipe|right|
+|cooling 93#2 charge air pipe|734,-465,1404 → 1035,-390,1343|cooling 92#2 −5 → cooling 94#2 −20|between sleeves|ring|
+|cooling 94#2 charge air hose|1015,-390,1343 → 1066,-384,1343|cooling 93#2 −20 → charge air cooler tank 13|pipe to charge cooler|offset sleeve*|
+|on_frame 32#1 tank cap chain|-1242,994,973 → -1317,974,955|tank cap −3 → fuel tank 14|cap tether to neck anchor|air|
+|on_frame 76#1 fuel hose|-1795,760,957 → -1907,440,915|level sender −2 → filter head 1718|pickup to filtration|air|
+|on_frame 77#1 fuel hose|-1819,760,957 → -1967,440,895|level sender −2 → inline 270#1 1619|tank return to spill circuit|air|
+|on_frame 212#1 exhaust|-1250,-1020,455 → -1410,-1200,270|silencer −35 → exhaust end 1|treatment to atmosphere|right|
+|on_frame 213#1 exhaust|-980,-720,775 → -1050,-470,815|silencer 2 → exhaust_run 21#1 161|treatment inlet to flex line|wrong join|
+|on_frame 218#1 probe cable|-1130,-800,1015 → -1230,-440,925|probe −3 → control unit 1434|exhaust sensor to controller|air|
+|on_frame 218#2 probe cable|-1260,-800,1015 → -1360,-440,925|probe −3 → control unit 1551|exhaust sensor to controller|air|
+|on_frame 218#3 probe cable|-1400,-800,1015 → -1500,-440,925|probe −3 → control unit 1678|exhaust sensor to controller|air|
+
+### A · V · V8 and stack
+
+|Source and run|Drawn start → end|Targets and distances|Real path|Result|
+|---|---|---|---|---|
+|vee 51#1 exhaust manifold|-371,474,1100 → 338,474,1137|vee 117#1 −7 → vee 52#1 58|collector to outer branch, capped end|air?|
+|vee 52#1 exhaust branch|273,327,1070 → 250,468,1130|cylinder head −8 → vee 51#1 −28|bank to manifold|right|
+|vee 52#2 exhaust branch|86,327,1060 → 63,468,1120|cylinder head −8 → vee 51#1 −28|bank to manifold|right|
+|vee 52#3 exhaust branch|-102,327,1050 → -125,468,1110|cylinder head −8 → vee 51#1 −28|bank to manifold|right|
+|vee 52#4 exhaust branch|-290,327,1040 → -313,468,1100|cylinder head −8 → vee 51#1 −28|bank to manifold|right|
+|vee 60#1 fuel pipe|296,189,1215 → 288,81,1167|cylinder head 8 → fuel rail ∅|injector to bank rail|missing rail|
+|vee 60#2 fuel pipe|108,189,1205 → 101,81,1157|cylinder head 8 → fuel rail ∅|injector to bank rail|missing rail|
+|vee 60#3 fuel pipe|-80,189,1196 → -87,81,1147|cylinder head 8 → fuel rail ∅|injector to bank rail|missing rail|
+|vee 60#4 fuel pipe|-267,189,1186 → -275,81,1137|cylinder head 8 → fuel rail ∅|injector to bank rail|missing rail|
+|vee 51#2 exhaust manifold|-405,-474,1098 → 304,-474,1136|vee 117#2 −31 → vee 52#5 58|collector to outer branch, capped end|air?|
+|vee 52#5 exhaust branch|239,-327,1068 → 216,-468,1128|cylinder head −8 → vee 51#2 −28|bank to manifold|right|
+|vee 52#6 exhaust branch|52,-327,1058 → 29,-468,1118|cylinder head −8 → vee 51#2 −28|bank to manifold|right|
+|vee 52#7 exhaust branch|-136,-327,1048 → -159,-468,1109|cylinder head −8 → vee 51#2 −28|bank to manifold|right|
+|vee 52#8 exhaust branch|-324,-327,1038 → -347,-468,1099|cylinder head −8 → vee 51#2 −28|bank to manifold|right|
+|vee 60#5 fuel pipe|262,-189,1213 → 254,-81,1165|cylinder head 8 → fuel rail ∅|injector to bank rail|missing rail|
+|vee 60#6 fuel pipe|74,-189,1204 → 67,-81,1155|cylinder head 8 → fuel rail ∅|injector to bank rail|missing rail|
+|vee 60#7 fuel pipe|-114,-189,1194 → -121,-81,1145|cylinder head 8 → fuel rail ∅|injector to bank rail|missing rail|
+|vee 60#8 fuel pipe|-301,-189,1184 → -309,-81,1135|cylinder head 8 → fuel rail ∅|injector to bank rail|missing rail|
+|inline 311#1 compressor pipe|-456,285,937 → -591,296,837|compressor head 12 → air tank 1655|compressor to dryer then tank|missing dryer|
+|vee 117#1 exhaust pipe|-364,470,1097 → -526,140,1231|vee 51#1 −7 → vee 156#1 −10|bank collector to turbo Y|right|
+|vee 117#2 exhaust pipe|-364,-470,1097 → -526,-140,1231|vee 51#2 −29 → vee 156#2 −9|bank collector to turbo Y|right|
+|vee 123#1 water pipe|187,-274,805 → 415,165,804|oil cooler −10 → water pump 257|cooler to water circuit|air?|
+|vee 130#1 loom|9,304,864 → 337,256,905|plug 0 → vee 148#1 421|ECU to bank harness|air|
+|vee 130#2 loom|7,304,904 → 337,256,905|plug 0 → vee 148#1 421|ECU to bank harness|air|
+|vee 130#3 loom|5,304,944 → 337,256,905|plug 0 → vee 148#1 421|ECU to bank harness|air|
+|vee 131#1 starter cable|-285,-298,925 → 257,-248,911|starter post 19 → alternator post 427|starter to charging stud|air|
+|vee 132#1 oil dipstick|-140,-248,650 → -161,-288,899|engine block 10 → oil dipstick grip 0|sump guide to handle|check guide|
+|vee 148#1 loom|-364,165,1284 → 236,150,1311|vee 151#4 15 → control unit 420|branch harness to ECU|air|
+|vee 151#1 loom|190,172,1330 → 214,218,1294|vee 148#1 −6 → plug 72|harness to injector plug|air|
+|vee 151#2 loom|2,172,1320 → 26,218,1285|vee 148#1 −9 → plug 72|harness to injector plug|air|
+|vee 151#3 loom|-186,172,1311 → -162,218,1275|vee 148#1 −9 → plug 72|harness to injector plug|air|
+|vee 151#4 loom|-374,172,1301 → -350,218,1265|vee 148#1 11 → plug 72|harness to injector plug|air|
+|vee 148#2 loom|-364,-165,1284 → 236,-150,1311|vee 151#8 15 → control unit 572|branch harness to ECU|air|
+|vee 151#5 loom|190,-172,1330 → 214,-218,1294|vee 148#2 −6 → plug 72|harness to injector plug|air|
+|vee 151#6 loom|2,-172,1320 → 26,-218,1285|vee 148#2 −9 → plug 72|harness to injector plug|air|
+|vee 151#7 loom|-186,-172,1311 → -162,-218,1275|vee 148#2 −9 → plug 72|harness to injector plug|air|
+|vee 151#8 loom|-374,-172,1301 → -350,-218,1265|vee 148#2 11 → plug 72|harness to injector plug|air|
+|_draw 415#1 oil pipe|-506,0,1240 → -490,-130,1019|turbo bearing −2 → engine block 28|bearing drain to crankcase|air?|
+|_draw 417#1 wastegate|-519,122,1390 → -629,110,1341|wastegate 0 → turbo turbine 37|actuator to wastegate lever|missing lever|
+|vee 156#1 exhaust manifold|-526,150,1226 → -603,72,1201|vee 117#1 −11 → turbo turbine −1|Y to turbine|near|
+|vee 156#2 exhaust manifold|-526,-150,1226 → -603,42,1196|vee 117#2 −11 → turbo turbine 5|Y to turbine|near|
+|vee 158#1 exhaust pipe|-684,0,1277 → -786,-500,917|turbo turbine 49 (bore) → exhaust bellows −57|turbine bore to flex|right|
+|vee 165#1 charge air pipe|209,0,1254 → 426,240,1210|intake manifold −10 → cooling 92#1 −15|manifold to cold sleeve|right|
+|vee 166#1 air intake pipe|-331,0,1296 → -368,180,1429|turbo compressor 55 (bore) → behind_cab85 ∅|turbo bore to cleaner|air|
+|vee 167#1 charge air pipe|-424,-40,1383 → 482,-365,1203|turbo compressor 0 → cooling 92#2 −15|compressor to hot sleeve|ring|
+|inline 471#1 water pipe|407,-134,1101 → 513,-254,997|water pump −12 → cooling 86#1 0|water pump to radiator return|right|
+|gears 133#1 loom|-794,-55,990 → -1222,-170,854|plug 0 → range gears 14|controller to range sensor|air|
+|gears 134#1 loom|-794,55,990 → -983,196,878|plug 0 → plug 0|controller to side plug|right|
+|exhaust_run 21#1 exhaust pipe|-780,-500,827 → -1027,-535,844|exhaust bellows −58 → behind_cab 44#1 −51|flex to treatment inlet|wrong join|
+|cooling 65#1 air conditioning pipe|1070,255,1248 → 556,350,1435|condenser −2 → cooling compressor 375|condenser to refrigerant circuit|air|
+|cooling 73#1 water hose|880,-270,1515 → 479,-186,1363|water tank −10 → cooling 83#1 42|header to hot branch|air + blade|
+|cooling 83#1 water hose|429,-126,1343 → 900,-310,1365|thermostat 21 → radiator tank −7|thermostat to radiator top|short|
+|cooling 86#1 water hose|513,-254,997 → 900,-310,825|inline 471#1 0 → radiator tank −7|pump elbow to radiator bottom|ring + blade|
+|cooling 92#1 charge air hose|411,240,1211 → 476,240,1211|vee 165#1 −2 → cooling 93#1 −2|engine pipe to charge pipe|right|
+|cooling 93#1 charge air pipe|471,240,1211 → 960,390,1327|cooling 92#1 −5 → cooling 94#1 −20|between sleeves|ring|
+|cooling 94#1 charge air hose|940,390,1327 → 990,384,1327|cooling 93#1 −20 → charge air cooler tank 13|pipe to charge cooler|offset sleeve*|
+|cooling 92#2 charge air hose|467,-365,1203 → 532,-365,1203|vee 167#1 −7 → cooling 93#2 −5|engine pipe to charge pipe|ring|
+|cooling 93#2 charge air pipe|527,-365,1203 → 960,-390,1327|cooling 92#2 −5 → cooling 94#2 −20|between sleeves|ring + blade|
+|cooling 94#2 charge air hose|940,-390,1327 → 990,-384,1327|cooling 93#2 −20 → charge air cooler tank 13|pipe to charge cooler|offset sleeve*|
+|on_frame 114#1 battery cable|-1090,580,675 → -1150,450,855|battery box −15 → starter post 1112|battery to starter|air|
+|on_frame 114#2 battery cable|-1150,580,675 → -1230,450,835|battery box −15 → engine block 777|negative to earth via frame|missing bond|
+|on_frame 32#1 tank cap chain|-1832,999,953 → -1907,979,935|tank cap −3 → fuel tank 4|cap tether to neck anchor|air|
+|on_frame 76#1 fuel hose|-2370,760,970 → -2482,440,915|level sender −2 → filter head 2838|pickup to filtration|air|
+|on_frame 77#1 fuel hose|-2394,760,970 → -2542,440,895|level sender −2 → inline270 ∅|tank return to spill circuit|air|
+|on_frame 114#3 battery cable|-1090,-580,675 → -1150,-450,855|battery box −15 → starter post 867|battery to starter|air|
+|on_frame 114#4 battery cable|-1150,-580,675 → -1230,-450,835|battery box −15 → engine block 777|negative to earth via frame|missing bond|
+|on_frame 32#2 tank cap chain|-1832,-994,973 → -1907,-974,955|tank cap −3 → fuel tank 14|cap tether to neck anchor|air|
+|on_frame 76#2 fuel hose|-2385,-760,957 → -2497,-440,915|level sender −2 → filter head 2922|pickup to filtration|air|
+|on_frame 77#2 fuel hose|-2409,-760,957 → -2557,-440,895|level sender −2 → inline270 ∅|tank return to spill circuit|air|
+|behind_cab 44#1 exhaust|-1045,-860,1115 → -1025,-450,835|silencer −40 → exhaust_run 21#1 30|upright can to exhaust run|wrong join|
+|behind_cab 45#1 exhaust|-1045,-860,1755 → -1205,-860,3245|silencer −20 → exhaust end 1|can to outlet|right|
+
+### A · O · old diesel and manual
+
+|Source and run|Drawn start → end|Targets and distances|Real path|Result|
+|---|---|---|---|---|
+|inline 259#1 charge air pipe|448,253,1282 → 603,265,1471|intake manifold −20 → cooling 92#1 −15|manifold to cold sleeve|right|
+|inline 297#1 fuel pipe|228,255,1105 → 398,174,1345|pump outlet −5 → cylinder head −2|pump to injector in head|right|
+|inline 297#2 fuel pipe|164,255,1102 → 240,174,1337|pump outlet −5 → cylinder head −2|pump to injector in head|right|
+|inline 297#3 fuel pipe|101,255,1098 → 81,174,1329|pump outlet −5 → cylinder head −2|pump to injector in head|right|
+|inline 297#4 fuel pipe|37,255,1095 → -77,174,1320|pump outlet −5 → cylinder head −2|pump to injector in head|right|
+|inline 297#5 fuel pipe|-27,255,1092 → -235,174,1312|pump outlet −5 → cylinder head −2|pump to injector in head|right|
+|inline 297#6 fuel pipe|-91,255,1088 → -393,174,1304|pump outlet −5 → cylinder head −2|pump to injector in head|right|
+|inline 329#1 fuel pipe|-272,203,1019 → 413,203,934|filter head 101 → injection pump 122|filter to pump|wrong|
+|inline 330#1 water pipe|-260,233,784 → 554,172,932|water gallery 294 → water pump 231|block waterway to pump|air|
+|inline 316#1 compressor pipe|-340,259,1173 → -586,294,902|compressor head 3 → air tank 1617|compressor to dryer then tank|missing dryer|
+|inline 319#1 steering pipe|-227,269,923 → -314,219,666|steering pump −48 → steering gear 741|pump to steering gear|air|
+|inline 382#1 exhaust manifold|-412,-244,1223 → 426,-244,1267|inline 384#6 9 → inline 384#1 9|outer branches to common exhaust log|capped log|
+|inline 384#1 exhaust branch|401,-174,1275 → 382,-244,1264|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#2 exhaust branch|243,-174,1267 → 224,-244,1256|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#3 exhaust branch|85,-174,1259 → 66,-244,1248|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#4 exhaust branch|-73,-174,1250 → -53,-244,1242|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#5 exhaust branch|-231,-174,1242 → -211,-244,1233|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#6 exhaust branch|-389,-174,1234 → -369,-244,1225|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|_draw 414#1 oil pipe|13,-365,1192 → 40,-235,1337|turbo bearing 0 → cylinder head 59|bearing to oil gallery|air|
+|_draw 415#1 oil pipe|18,-365,1098 → 34,-235,881|turbo bearing −2 → engine block 57|bearing drain to crankcase|air?|
+|_draw 417#1 wastegate|4,-485,1246 → -103,-473,1198|wastegate 0 → turbo turbine 25|actuator to wastegate lever|missing lever|
+|inline 394#1 exhaust manifold|-6,-244,1244 → -78,-294,1070|inline 382#1 −35 → turbo turbine 0|manifold to turbine|right|
+|inline 400#1 exhaust pipe|-148,-365,1135 → -535,-560,885|turbo turbine 38 (bore) → exhaust bellows −56|turbine bore to flex|right|
+|inline 409#1 air intake pipe|190,-365,1153 → 277,-345,1408|turbo compressor 54 (bore) → behind_cab 85#1 1352|turbo bore to air cleaner via duct|air|
+|inline 410#1 charge air pipe|99,-404,1238 → 612,-406,1350|turbo compressor 0 → cooling 92#2 −15|compressor to hot sleeve|right|
+|inline 413#1 water pipe|-336,-188,1090 → 595,-184,1089|water gallery 329 → inline 471#1 10|water gallery to pump elbow|air?|
+|inline 418#1 loom|-383,-245,853 → 502,-179,959|starter solenoid 35 → plug ∅|starter control to engine harness|air|
+|inline 419#1 starter cable|-285,-290,893 → 444,-225,926|starter post 43 → alternator post 449|starter to charging stud|air|
+|inline 422#1 loom|-394,-191,1052 → 395,-187,1094|control unit ∅ → plug ∅|engine harness to sensors|air|
+|inline 423#1 exhaust gas pipe|-439,-261,950 → 220,-193,999|inline 382#1 241 → intake manifold 469|exhaust via EGR cooler to intake|wrong route|
+|inline 433#1 oil dipstick|79,-225,623 → 65,-226,1091|engine block 0 → oil dipstick grip 0|sump guide to handle|check guide|
+|inline 435#1 starter cable|-288,-261,938 → -217,-235,741|starter post 0 → on_frame 114#1 2471|starter to battery feed|air|
+|inline 438#1 breather hose|475,-219,1090 → 421,-158,1370|oil separator −3 → valve cover 15|separator to top cover|check|
+|inline 471#1 water pipe|614,-161,1122 → 719,-281,1017|water pump −12 → cooling 86#1 0|water pump to radiator return|ring|
+|gears 219#1 shifting rod|-960,0,970 → -730,-300,962|shifting tower −19 → gear lever ∅|selector to cab linkage|missing linkage|
+|gears 228#1 air pipe|-1293,-185,820 → -1010,-90,965|range valve 0 → shifting housing 14|range valve to pilot control|air|
+|gears 228#2 air pipe|-1333,-185,818 → -991,-90,976|range valve 0 → shifting housing 24|range valve to pilot control|air|
+|cooling 65#1 air conditioning pipe|1070,255,1241 → 763,350,1425|condenser −2 → cooling compressor 321|condenser to refrigerant circuit|air|
+|cooling 73#1 water hose|880,-270,1505 → 684,-213,1424|water tank −10 → cooling 83#1 39|header to hot branch|air + blade|
+|cooling 83#1 water hose|634,-153,1404 → 900,-310,1355|thermostat 22 → radiator tank −7|thermostat to radiator top|short + blade|
+|cooling 86#1 water hose|719,-281,1017 → 900,-310,825|inline 471#1 0 → radiator tank −7|pump elbow to radiator bottom|ring|
+|cooling 92#1 charge air hose|588,265,1470 → 653,265,1470|inline 259#1 −7 → cooling 93#1 −2|engine pipe to charge pipe|right|
+|cooling 93#1 charge air pipe|648,265,1470 → 960,390,1319|cooling 92#1 −5 → cooling 94#1 −20|between sleeves|right|
+|cooling 94#1 charge air hose|940,390,1319 → 990,384,1319|cooling 93#1 −20 → charge air cooler tank 13|pipe to charge cooler|offset sleeve*|
+|cooling 92#2 charge air hose|597,-406,1350 → 662,-406,1350|inline 410#1 −15 → cooling 93#2 −5|engine pipe to charge pipe|right|
+|cooling 93#2 charge air pipe|657,-406,1350 → 960,-390,1319|cooling 92#2 −5 → cooling 94#2 −20|between sleeves|right|
+|cooling 94#2 charge air hose|940,-390,1319 → 990,-384,1319|cooling 93#2 −20 → charge air cooler tank 13|pipe to charge cooler|offset sleeve*|
+|on_frame 32#1 tank cap chain|-1242,994,973 → -1317,974,955|tank cap −3 → fuel tank 14|cap tether to neck anchor|air|
+|on_frame 76#1 fuel hose|-1795,760,957 → -1907,440,915|level sender −2 → filter head 1727|pickup to filtration|air|
+|on_frame 77#1 fuel hose|-1819,760,957 → -1967,440,895|level sender −2 → injection pump 1803|tank return to spill circuit|air|
+|on_frame 32#2 tank cap chain|-1242,-994,973 → -1317,-974,955|tank cap −3 → fuel tank 14|cap tether to neck anchor|air|
+|on_frame 76#2 fuel hose|-1795,-760,957 → -1907,-440,915|level sender −2 → filter head 1835|pickup to filtration|air|
+|on_frame 77#2 fuel hose|-1819,-760,957 → -1967,-440,895|level sender −2 → injection pump 1916|tank return to spill circuit|air|
+|on_frame 114#1 battery cable|-2688,-580,675 → -2748,-450,855|battery box −15 → starter post 2451|battery to starter|air|
+|on_frame 114#2 battery cable|-2748,-580,675 → -2828,-450,835|battery box −15 → engine block 2370|negative to earth via frame|missing bond|
+|behind_cab 85#1 intake hose|-995,820,1115 → -910,300,1015|air intake −50 → inline 409#1 1260|snorkel to turbo via cleaner|air|
+
+### A · P · 6×6 with transfer
+
+|Source and run|Drawn start → end|Targets and distances|Real path|Result|
+|---|---|---|---|---|
+|inline 252#1 charge air pipe|429,249,1304 → 585,261,1492|intake manifold −20 → cooling 92#1 −15|manifold to cold sleeve|right|
+|inline 270#1 fuel rail|-357,214,1343 → 421,214,1384|rail sensor 0 → cap|rail sensor to blind end|right|
+|inline 274#1 fuel pipe|410,214,1396 → 386,168,1378|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 274#2 fuel pipe|269,214,1388 → 244,168,1371|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 274#3 fuel pipe|127,214,1381 → 103,168,1363|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 274#4 fuel pipe|-14,214,1373 → -39,168,1356|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 274#5 fuel pipe|-156,214,1366 → -180,168,1349|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 274#6 fuel pipe|-297,214,1358 → -322,168,1341|inline 270#1 −4 → cylinder head −1|rail to injector in head|right|
+|inline 277#1 loom|437,180,1450 → -353,249,1163|plug 38 → control unit 396|injector plugs to ECU|air|
+|inline 329#1 fuel pipe|-192,199,1050 → 393,199,960|filter head 85 → fuel pump 722|filter to pump|wrong|
+|inline 330#1 water pipe|-180,228,815 → 534,168,957|water gallery 283 → water pump 222|block waterway to pump|air|
+|inline 316#1 compressor pipe|-260,255,1200 → -506,290,933|compressor head 3 → air tank 1498|compressor to dryer then tank|missing dryer|
+|inline 319#1 steering pipe|-147,265,950 → -234,215,697|steering pump −48 → steering gear 668|pump to steering gear|air|
+|inline 348#1 loom|215,261,867 → 257,209,1218|plug 0 → inline 349#1 3|ECU plugs to common loom|near|
+|inline 348#2 loom|212,261,919 → 257,209,1218|plug 0 → inline 349#1 3|ECU plugs to common loom|near|
+|inline 348#3 loom|210,261,970 → 257,209,1218|plug 0 → inline 349#1 3|ECU plugs to common loom|near|
+|inline 349#1 loom|255,211,1208 → -163,261,1266|inline 348#1 −7 → inline 277#1 172|loom junction to injector harness|air|
+|inline 350#1 loom|227,206,1182 → -114,211,1094|inline 348#2 22 → plug 295|ECU loom to side sensors|air|
+|inline 352#1 loom|269,213,954 → 571,181,819|control unit 43 → alternator post 223|ECU to front accessory harness|air|
+|inline 367#1 fuel hose|-6,251,1029 → -116,221,1229|filter head 0 → fuel pump 175|filter to fuel pump|wrong|
+|inline 369#1 fuel pipe|-323,239,1248 → -337,214,1372|fuel pump 4 → inline 270#1 12|high pressure pump to rail|air|
+|inline 382#1 exhaust manifold|-338,-240,1248 → 412,-240,1287|inline 384#6 7 → inline 384#1 7|outer branches to common exhaust log|capped log|
+|inline 384#1 exhaust branch|390,-170,1296 → 371,-240,1285|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#2 exhaust branch|249,-170,1288 → 229,-240,1277|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#3 exhaust branch|107,-170,1281 → 88,-240,1270|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#4 exhaust branch|-34,-170,1274 → -14,-240,1265|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#5 exhaust branch|-176,-170,1266 → -155,-240,1257|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|inline 384#6 exhaust branch|-317,-170,1259 → -297,-240,1250|cylinder head −4 → inline 382#1 −35|head to manifold|right|
+|_draw 414#1 oil pipe|42,-366,1226 → 68,-236,1377|turbo bearing 0 → cylinder head 67|bearing to oil gallery|air|
+|_draw 415#1 oil pipe|47,-366,1128 → 63,-236,901|turbo bearing −2 → engine block 60|bearing drain to crankcase|air?|
+|_draw 417#1 wastegate|33,-491,1282 → -79,-479,1232|wastegate 0 → turbo turbine 26|actuator to wastegate lever|missing lever|
+|inline 394#1 exhaust manifold|24,-240,1267 → -54,-292,1098|inline 382#1 −35 → turbo turbine 0|manifold to turbine|right|
+|inline 400#1 exhaust pipe|-126,-366,1167 → -455,-560,916|turbo turbine 40 (bore) → exhaust bellows −57|turbine bore to flex|right|
+|inline 409#1 air intake pipe|226,-366,1185 → 313,-346,1440|turbo compressor 57 (bore) → behind_cab85 ∅|turbo bore to air cleaner via duct|air|
+|inline 410#1 charge air pipe|131,-407,1274 → 592,-409,1384|turbo compressor 0 → cooling 92#2 −15|compressor to hot sleeve|right|
+|inline 413#1 water pipe|-255,-185,1111 → 576,-181,1105|water gallery 324 → inline 471#1 13|water gallery to pump elbow|air?|
+|inline 418#1 loom|-303,-240,883 → 482,-175,985|starter solenoid 35 → plug 492|starter control to engine harness|air|
+|inline 419#1 starter cable|-205,-285,924 → 424,-220,952|starter post 43 → alternator post 439|starter to charging stud|air|
+|inline 422#1 loom|-313,-189,1073 → 376,-185,1109|control unit 514 → plug 459|engine harness to sensors|air|
+|inline 423#1 exhaust gas pipe|-358,-256,971 → 200,-189,1015|inline 382#1 244 → intake manifold 465|exhaust via EGR cooler to intake|wrong route|
+|inline 433#1 oil dipstick|59,-220,653 → 45,-223,1107|engine block 0 → oil dipstick grip 0|sump guide to handle|check guide|
+|inline 435#1 starter cable|-208,-256,969 → -137,-230,772|starter post 0 → on_frame 114#1 1174|starter to battery feed|air|
+|inline 438#1 breather hose|455,-215,1116 → 400,-154,1401|oil separator −3 → valve cover −13|separator to top cover|right|
+|inline 471#1 water pipe|594,-158,1141 → 700,-278,1037|water pump −12 → cooling 86#1 0|water pump to radiator return|right|
+|gears 133#1 loom|-714,-55,976 → -1142,-170,840|plug 0 → range gears 14|controller to range sensor|air|
+|gears 134#1 loom|-714,55,976 → -903,196,864|plug 0 → plug 0|controller to side plug|right|
+|gears 144#1 water hose|-1145,215,789 → -584,315,879|retarder cooler −8 → radiator tank 1476|retarder to coolant circuit|air|
+|gears 144#2 water hose|-1140,215,694 → -579,315,784|retarder cooler −8 → radiator tank 1471|retarder to coolant circuit|air|
+|gears 246#1 hydraulic hose|-1356,235,613 → -1719,345,664|hydraulic pump −6 → hydraulic tank ∅|large suction to tank|missing tank|
+|gears 247#1 hydraulic hose|-1411,185,610 → -1719,290,674|hydraulic pump −4 → tip valve ∅|pressure to tip valve|missing valve|
+|cooling 65#1 air conditioning pipe|1070,255,1286 → 743,350,1476|condenser −2 → cooling compressor 348|condenser to refrigerant circuit|air|
+|cooling 73#1 water hose|880,-270,1556 → 665,-210,1439|water tank −10 → cooling 83#1 41|header to hot branch|air + blade|
+|cooling 83#1 water hose|615,-150,1419 → 900,-310,1406|thermostat 22 → radiator tank −7|thermostat to radiator top|short|
+|cooling 86#1 water hose|700,-278,1037 → 900,-310,856|inline 471#1 0 → radiator tank −7|pump elbow to radiator bottom|ring|
+|cooling 92#1 charge air hose|570,261,1493 → 635,261,1493|inline 252#1 −14 → cooling 93#1 −2|engine pipe to charge pipe|right|
+|cooling 93#1 charge air pipe|630,261,1493 → 960,390,1366|cooling 92#1 −5 → cooling 94#1 −20|between sleeves|right|
+|cooling 94#1 charge air hose|940,390,1366 → 990,384,1366|cooling 93#1 −20 → charge air cooler tank 13|pipe to charge cooler|offset sleeve*|
+|cooling 92#2 charge air hose|577,-409,1384 → 642,-409,1384|inline 410#1 −15 → cooling 93#2 −5|engine pipe to charge pipe|right|
+|cooling 93#2 charge air pipe|637,-409,1384 → 960,-390,1366|cooling 92#2 −5 → cooling 94#2 −20|between sleeves|right|
+|cooling 94#2 charge air hose|940,-390,1366 → 990,-384,1366|cooling 93#2 −20 → charge air cooler tank 13|pipe to charge cooler|offset sleeve*|
+|on_frame 114#1 battery cable|-1070,580,706 → -1130,450,886|battery box −15 → starter post 1146|battery to starter|air|
+|on_frame 114#2 battery cable|-1130,580,706 → -1210,450,866|battery box −15 → engine block 860|negative to earth via frame|missing bond|
+|on_frame 32#1 tank cap chain|-1222,-994,1004 → -1297,-974,986|tank cap −3 → fuel tank 14|cap tether to neck anchor|air|
+|on_frame 76#1 fuel hose|-1775,-760,988 → -1887,-440,946|level sender −2 → filter head 1877|pickup to filtration|air|
+|on_frame 77#1 fuel hose|-1799,-760,988 → -1947,-440,926|level sender −2 → inline 270#1 1762|tank return to spill circuit|air|
+
+### B · B · site 8×4
+
+|Source and run|Drawn start → end|Targets and distances|Real path|Result|
+|---|---|---|---|---|
+|rails 167#1 pipe|-950,402,986 → -7040,402,986|brake valve 3806.5 → brake valve 792.1|header → valve or harness → loads|open|
+|rails 167#2 pipe|-950,402,968 → -7040,402,968|brake valve 3806.2 → brake valve 790.6|header → valve or harness → loads|open|
+|rails 167#3 pipe|-950,402,950 → -7040,402,950|brake valve 3806 → brake valve 789.6|header → valve or harness → loads|open|
+|rails 167#4 pipe|-950,387,977 → -7040,387,977|brake valve 3806 → brake valve 790|header → valve or harness → loads|open|
+|rails 167#5 pipe|-950,385,954 → -7040,385,954|brake valve 3805.7 → brake valve 788.3|header → valve or harness → loads|open|
+|rails 167#6 pipe|-950,-398,976 → -7040,-398,976|brake valve 3861.1 → brake valve 1019.7|header → valve or harness → loads|open|
+|rails 167#7 pipe|-950,-402,946 → -7040,-402,946|brake valve 3861.4 → brake valve 1020.8|header → valve or harness → loads|open|
+|rails 167#8 pipe|-950,-383,952 → -7040,-383,952|brake valve 3858.3 → brake valve 1009.1|header → valve or harness → loads|open|
+|rails 173#1 brake hose|-4820,240,876 → -5120,220,686|brake valve 0 → axle 128#5 178|valve to paired brake feeds|air|
+|rails 173#2 brake hose|-6190,240,876 → -6490,220,686|brake valve 0 → axle 128#7 178|valve to paired brake feeds|air|
+|axle 114#1 steering arm|-30,891,441 → -200,810,436|knuckle 8 → track rod end −4|knuckle to cross rod|near|
+|axle 128#1 brake hose|-115,730,672 → -220,360,846|brake cylinder 0.9 → front valve ∅|chamber to valve|missing valve|
+|axle 129#1 sensor cable|-40,825,496 → -130,360,806|hub carrier 5 → rails 167#5 831.7|hub pickup to ABS loom|missing pickup|
+|axle 114#2 steering arm|-30,-891,441 → -200,-810,436|knuckle 8 → track rod end −4|knuckle to cross rod|near|
+|axle 128#2 brake hose|-115,-730,672 → -220,-360,846|brake cylinder 0.9 → front valve ∅|chamber to valve|missing valve|
+|axle 129#2 sensor cable|-40,-825,496 → -130,-360,806|hub carrier 5 → rails 167#7 831.4|hub pickup to ABS loom|missing pickup|
+|axle 152#1 steering hose|600,485,946 → 0,300,946|steering gear 22.4 → steering pump ∅|box to pressure and return|air|
+|axle 152#2 steering hose|600,525,946 → -50,300,906|steering gear 19.8 → steering pump ∅|box to pressure and return|air|
+|springs 164#1 stabiliser|-420,-455,456 → -420,455,456|springs 166#2 −10 → springs 166#1 −10|torsion bar to arms|right|
+|springs 166#1 stabiliser|-420,445,456 → -60,525,506|springs 164#1 −10 → front axle 38.9|arm to axle clamp|check anchor|
+|springs 166#2 stabiliser|-420,-445,456 → -60,-525,506|springs 164#1 −10 → front axle 38.9|arm to axle clamp|check anchor|
+|axle 114#3 steering arm|-2025,891,441 → -2195,810,436|knuckle 8 → track rod end −4|knuckle to cross rod|near|
+|axle 128#3 brake hose|-2110,730,672 → -2215,360,846|brake cylinder 0.9 → front valve ∅|chamber to valve|missing valve|
+|axle 129#3 sensor cable|-2035,825,496 → -2125,360,806|hub carrier 5 → rails 167#5 138.9|hub pickup to ABS loom|missing pickup|
+|axle 114#4 steering arm|-2025,-891,441 → -2195,-810,436|knuckle 8 → track rod end −4|knuckle to cross rod|near|
+|axle 128#4 brake hose|-2110,-730,672 → -2215,-360,846|brake cylinder 0.9 → front valve ∅|chamber to valve|missing valve|
+|axle 129#4 sensor cable|-2035,-825,496 → -2125,-360,806|hub carrier 5 → rails 167#7 137.4|hub pickup to ABS loom|missing pickup|
+|springs 164#2 stabiliser|-2415,-455,456 → -2415,455,456|springs 166#4 −10 → springs 166#3 −10|torsion bar to arms|right|
+|springs 166#3 stabiliser|-2415,445,456 → -2055,525,506|springs 164#2 −10 → axle housing 2933.1|arm to axle clamp|check anchor|
+|springs 166#4 stabiliser|-2415,-445,456 → -2055,-525,506|springs 164#2 −10 → axle housing 2933.1|arm to axle clamp|check anchor|
+|guards 53#1 mudguard stay|-1662,425,856 → -1662,1183,985|mudguard stay foot 0 → mudguard 25|foot to clamped stay, free tip|free tip|
+|guards 53#2 mudguard stay|-2328,425,856 → -2328,1183,985|mudguard stay foot 0 → mudguard 24.8|foot to clamped stay, free tip|free tip|
+|guards 53#3 mudguard stay|-1662,-425,856 → -1662,-1183,985|mudguard stay foot 0 → mudguard 25|foot to clamped stay, free tip|free tip|
+|guards 53#4 mudguard stay|-2328,-425,856 → -2328,-1183,985|mudguard stay foot 0 → mudguard 24.8|foot to clamped stay, free tip|free tip|
+|driven 99#1 lock hose|-4967,165,678 → -5100,215,843|lock cylinder −8.6 → lock valve ∅|lock actuator to solenoid|air|
+|driven 99#2 lock hose|-4802,102,711 → -5100,152,876|lock cylinder −8.7 → lock valve ∅|lock actuator to solenoid|air|
+|axle 128#5 brake hose|-5215,768,672 → -5320,360,846|brake cylinder 0.9 → brake valve 436.6|chamber to valve|air|
+|axle 129#5 sensor cable|-5140,862,496 → -5230,360,806|hub carrier −35.8 → rails 167#5 138.9|hub pickup to ABS loom|missing pickup|
+|axle 128#6 brake hose|-5215,-768,672 → -5320,-360,846|brake cylinder 0.9 → brake valve 747.3|chamber to valve|air|
+|axle 129#6 sensor cable|-5140,-862,496 → -5230,-360,806|hub carrier −35.8 → rails 167#7 137.4|hub pickup to ABS loom|missing pickup|
+|guards 53#5 mudguard stay|-4767,425,856 → -4767,1205,985|mudguard stay foot 0 → mudguard 25|foot to clamped stay, free tip|free tip|
+|guards 53#6 mudguard stay|-5433,425,856 → -5433,1205,985|mudguard stay foot 0 → mudguard 24.8|foot to clamped stay, free tip|free tip|
+|guards 53#7 mudguard stay|-4767,-425,856 → -4767,-1205,985|mudguard stay foot 0 → mudguard 25|foot to clamped stay, free tip|free tip|
+|guards 53#8 mudguard stay|-5433,-425,856 → -5433,-1205,985|mudguard stay foot 0 → mudguard 24.8|foot to clamped stay, free tip|free tip|
+|driven 99#3 lock hose|-6337,165,678 → -6470,215,843|lock cylinder −8.6 → lock valve ∅|lock actuator to solenoid|air|
+|axle 128#7 brake hose|-6585,768,672 → -6690,360,846|brake cylinder 0.9 → brake valve 436.6|chamber to valve|air|
+|axle 129#7 sensor cable|-6510,862,496 → -6600,360,806|hub carrier −35.8 → rails 167#5 138.9|hub pickup to ABS loom|missing pickup|
+|axle 128#8 brake hose|-6585,-768,672 → -6690,-360,846|brake cylinder 0.9 → brake valve 747.3|chamber to valve|air|
+|axle 129#8 sensor cable|-6510,-862,496 → -6600,-360,806|hub carrier −35.8 → rails 167#7 137.4|hub pickup to ABS loom|missing pickup|
+|guards 53#9 mudguard stay|-6137,425,856 → -6137,1205,985|mudguard stay foot 0 → mudguard 25|foot to clamped stay, free tip|free tip|
+|guards 53#10 mudguard stay|-6803,425,856 → -6803,1205,985|mudguard stay foot 0 → mudguard 24.8|foot to clamped stay, free tip|free tip|
+|guards 53#11 mudguard stay|-6137,-425,856 → -6137,-1205,985|mudguard stay foot 0 → mudguard 25|foot to clamped stay, free tip|free tip|
+|guards 53#12 mudguard stay|-6803,-425,856 → -6803,-1205,985|mudguard stay foot 0 → mudguard 24.8|foot to clamped stay, free tip|free tip|
+
+### B · Z · electric with final_drive electric
+
+|Source and run|Drawn start → end|Targets and distances|Real path|Result|
+|---|---|---|---|---|
+|axle 114#1 steering arm|-30,891,410 → -200,810,405|knuckle 8 → track rod end −4|knuckle to cross rod|near|
+|axle 128#1 brake hose|-115,730,641 → -220,360,815|brake cylinder 0.9 → front valve ∅|chamber to valve|missing valve|
+|axle 129#1 sensor cable|-40,825,465 → -130,360,775|hub carrier 5 → rails 167#5 831.7|hub pickup to ABS loom|missing pickup|
+|axle 114#2 steering arm|-30,-891,410 → -200,-810,405|knuckle 8 → track rod end −4|knuckle to cross rod|near|
+|axle 128#2 brake hose|-115,-730,641 → -220,-360,815|brake cylinder 0.9 → front valve ∅|chamber to valve|missing valve|
+|axle 129#2 sensor cable|-40,-825,465 → -130,-360,775|hub carrier 5 → rails 167#7 831.4|hub pickup to ABS loom|missing pickup|
+|axle 152#1 steering hose|600,485,915 → 0,300,915|steering gear 22.4 → steering pump ∅|box to pressure and return|air|
+|axle 152#2 steering hose|600,525,915 → -50,300,875|steering gear 19.8 → steering pump ∅|box to pressure and return|air|
+|springs 164#1 stabiliser|-360,-450,425 → -360,450,425|springs 166#2 −10 → springs 166#1 −10|torsion bar to arms|right|
+|springs 166#1 stabiliser|-360,440,425 → -60,520,475|springs 164#1 −10 → front axle 41.4|arm to axle clamp|check anchor|
+|springs 166#2 stabiliser|-360,-440,425 → -60,-520,475|springs 164#1 −10 → front axle 41.4|arm to axle clamp|check anchor|
+|driven 141#1 high-voltage cable|-2775,-100,675 → -2400,-335,815|motor terminal 5 → inverter ∅|motor phases to inverter|missing inverter|
+|driven 141#2 high-voltage cable|-2775,-145,675 → -2400,-351,815|motor terminal 50 → inverter ∅|motor phases to inverter|missing inverter|
+|driven 141#3 high-voltage cable|-2775,-190,675 → -2400,-367,815|motor terminal 95 → inverter ∅|motor phases to inverter|missing inverter|
+|driven 141#4 high-voltage cable|-3225,-100,675 → -2400,-335,815|motor terminal 5 → inverter ∅|motor phases to inverter|missing inverter|
+|driven 141#5 high-voltage cable|-3225,-145,675 → -2400,-351,815|motor terminal 50 → inverter ∅|motor phases to inverter|missing inverter|
+|driven 141#6 high-voltage cable|-3225,-190,675 → -2400,-367,815|motor terminal 95 → inverter ∅|motor phases to inverter|missing inverter|
+|axle 128#3 brake hose|-3115,768,641 → -3220,360,815|brake cylinder 0.9 → brake valve 436.6|chamber to valve|air|
+|axle 129#3 sensor cable|-3040,862,465 → -3130,360,775|hub carrier −35.8 → rails 167#5 138.9|hub pickup to ABS loom|missing pickup|
+|axle 128#4 brake hose|-3115,-768,641 → -3220,-360,815|brake cylinder 0.9 → brake valve 747.3|chamber to valve|air|
+|axle 129#4 sensor cable|-3040,-862,465 → -3130,-360,775|hub carrier −35.8 → rails 167#7 137.4|hub pickup to ABS loom|missing pickup|
+|springs 164#2 stabiliser|-3640,-465,425 → -3640,465,425|springs 166#4 −10 → springs 166#3 −10|torsion bar to arms|right|
+|springs 166#3 stabiliser|-3640,455,425 → -3060,535,475|springs 164#2 −10 → axle housing −11.1|arm to axle clamp|check anchor|
+|springs 166#4 stabiliser|-3640,-455,425 → -3060,-535,475|springs 164#2 −10 → axle housing −11.1|arm to axle clamp|check anchor|
+|axle 128#5 brake hose|-4485,772,641 → -4590,360,815|brake cylinder 0.9 → brake valve 436.6|chamber to valve|air|
+|axle 129#5 sensor cable|-4410,867,465 → -4500,360,775|hub carrier −35.8 → rails 167#5 138.9|hub pickup to ABS loom|missing pickup|
+|axle 128#6 brake hose|-4485,-772,641 → -4590,-360,815|brake cylinder 0.9 → brake valve 747.3|chamber to valve|air|
+|axle 129#6 sensor cable|-4410,-867,465 → -4500,-360,775|hub carrier −35.8 → rails 167#7 137.4|hub pickup to ABS loom|missing pickup|
+|springs 164#3 stabiliser|-5010,-465,425 → -5010,465,425|springs 166#6 −10 → springs 166#5 −10|torsion bar to arms|right|
+|springs 166#5 stabiliser|-5010,455,425 → -4430,535,475|springs 164#3 −10 → spring beam 133.6|arm to axle clamp|check anchor|
+|springs 166#6 stabiliser|-5010,-455,425 → -4430,-535,475|springs 164#3 −10 → spring beam 133.6|arm to axle clamp|check anchor|
+
+### B · D · long_round hydraulic front assist and hydraulic suspension both ends
+
+|Source and run|Drawn start → end|Targets and distances|Real path|Result|
+|---|---|---|---|---|
+|axle 114#1 steering arm|-30,891,410 → -200,810,405|knuckle 8 → track rod end −4|knuckle to cross rod|near|
+|axle 128#1 brake hose|-115,730,641 → -220,360,815|brake cylinder 0.9 → front valve ∅|chamber to valve|missing valve|
+|axle 129#1 sensor cable|-40,825,465 → -130,360,775|hub carrier 5 → rails 167#5 831.7|hub pickup to ABS loom|missing pickup|
+|axle 114#2 steering arm|-30,-891,410 → -200,-810,405|knuckle 8 → track rod end −4|knuckle to cross rod|near|
+|axle 128#2 brake hose|-115,-730,641 → -220,-360,815|brake cylinder 0.9 → front valve ∅|chamber to valve|missing valve|
+|axle 129#2 sensor cable|-40,-825,465 → -130,-360,775|hub carrier 5 → rails 167#7 831.4|hub pickup to ABS loom|missing pickup|
+|axle 152#1 steering hose|600,485,915 → 0,300,915|steering gear 22.4 → steering pump ∅|box to pressure and return|air|
+|axle 152#2 steering hose|600,525,915 → -50,300,875|steering gear 19.8 → steering pump ∅|box to pressure and return|air|
+|driven 197#1 drive hose|-55,958,640 → -868,335,885|hub motor port −0.5 → drive valve block 2|hub to valve block|near|
+|driven 197#2 drive hose|-10,958,640 → -868,335,850|hub motor port −0.5 → drive valve block 2|hub to valve block|near|
+|driven 197#3 drive hose|35,958,640 → -868,335,815|hub motor port 7.5 → drive valve block 2|hub to valve block|near|
+|driven 202#1 drive pipe|-1150,340,820 → -1420,60,715|drive valve block 0 → gearbox 20|valve block to gearbox pump|missing pump|
+|driven 202#2 drive pipe|-1150,340,880 → -1420,60,775|drive valve block 0 → gearbox 20|valve block to gearbox pump|missing pump|
+|driven 197#4 drive hose|-55,-958,640 → -868,-335,885|hub motor port −0.5 → drive valve block 2|hub to valve block|near|
+|driven 197#5 drive hose|-10,-958,640 → -868,-335,850|hub motor port −0.5 → drive valve block 2|hub to valve block|near|
+|driven 197#6 drive hose|35,-958,640 → -868,-335,815|hub motor port 7.5 → drive valve block 2|hub to valve block|near|
+|driven 202#3 drive pipe|-1150,-340,820 → -1420,-60,715|drive valve block 0 → gearbox 20|valve block to gearbox pump|missing pump|
+|driven 202#4 drive pipe|-1150,-340,880 → -1420,-60,775|drive valve block 0 → gearbox 20|valve block to gearbox pump|missing pump|
+|springs 485#1 suspension hose|10,510,819 → -200,538,550|accumulator 2 → suspension cylinder −4.9|sphere to strut|near|
+|springs 486#1 suspension pipe|30,510,949 → 110,410,935|accumulator 0 → level valve 512.4|sphere to levelling circuit|air|
+|springs 485#2 suspension hose|10,-510,819 → -200,-538,550|accumulator 2 → suspension cylinder −4.9|sphere to strut|near|
+|springs 486#2 suspension pipe|30,-510,949 → 110,-410,935|accumulator 0 → level valve 854.8|sphere to levelling circuit|air|
+|springs 164#1 stabiliser|-360,-450,425 → -360,450,425|springs 166#2 −10 → springs 166#1 −10|torsion bar to arms|right|
+|springs 166#1 stabiliser|-360,440,425 → -60,520,475|springs 164#1 −10 → front axle 41.4|arm to axle clamp|check anchor|
+|springs 166#2 stabiliser|-360,-440,425 → -60,-520,475|springs 164#1 −10 → front axle 41.4|arm to axle clamp|check anchor|
+|springs 503#1 level lever|-420,330,800 → -290,330,780|level valve 7.5 → springs 504#1 0|valve to height rod|air|
+|springs 504#1 level rod|-290,330,780 → -260,330,555|springs 503#1 0 → cylinder bracket 71.7|height lever to axle tab|missing tab|
+|driven 99#1 lock hose|-3567,165,648 → -3700,215,813|lock cylinder −8.6 → lock valve ∅|lock actuator to solenoid|air|
+|axle 128#3 brake hose|-3815,768,641 → -3920,360,815|brake cylinder 0.9 → brake valve 436.6|chamber to valve|air|
+|axle 129#3 sensor cable|-3740,862,465 → -3830,360,775|hub carrier −35.8 → rails 167#5 138.9|hub pickup to ABS loom|missing pickup|
+|axle 128#4 brake hose|-3815,-768,641 → -3920,-360,815|brake cylinder 0.9 → brake valve 747.3|chamber to valve|air|
+|axle 129#4 sensor cable|-3740,-862,465 → -3830,-360,775|hub carrier −35.8 → rails 167#7 137.4|hub pickup to ABS loom|missing pickup|
+|springs 485#3 suspension hose|-3720,510,819 → -3500,538,550|accumulator 2 → suspension cylinder −4.9|sphere to strut|near|
+|springs 486#3 suspension pipe|-3700,510,949 → -3620,410,935|accumulator 0 → level valve 238.5|sphere to levelling circuit|air|
+|springs 485#4 suspension hose|-3720,-510,819 → -3500,-538,550|accumulator 2 → suspension cylinder −4.9|sphere to strut|near|
+|springs 486#4 suspension pipe|-3700,-510,949 → -3620,-410,935|accumulator 0 → level valve 701.7|sphere to levelling circuit|air|
+|springs 164#2 stabiliser|-4340,-465,425 → -4340,465,425|springs 166#4 −10 → springs 166#3 −10|torsion bar to arms|right|
+|springs 166#3 stabiliser|-4340,455,425 → -3760,535,475|springs 164#2 −10 → axle housing −11.1|arm to axle clamp|check anchor|
+|springs 166#4 stabiliser|-4340,-455,425 → -3760,-535,475|springs 164#2 −10 → axle housing −11.1|arm to axle clamp|check anchor|
+|springs 503#2 level lever|-3400,310,800 → -3530,310,780|level valve 7.5 → springs 504#2 0|valve to height rod|air|
+|springs 504#2 level rod|-3530,310,780 → -3560,310,555|springs 503#2 0 → axle housing 57.6|height lever to axle tab|missing tab|
+
+### B · I · long_round independent front
+
+|Source and run|Drawn start → end|Targets and distances|Real path|Result|
+|---|---|---|---|---|
+|springs 568#1 steering arm|70,851,460 → 335,795,350|knuckle −18 → track rod end 17|upright to tie rod|air?|
+|axle 128#1 brake hose|-115,730,641 → -220,360,815|brake cylinder 0.9 → front valve ∅|chamber to valve|missing valve|
+|axle 129#1 sensor cable|-40,825,465 → -130,360,775|hub carrier 5 → rails 167#5 831.7|hub pickup to ABS loom|missing pickup|
+|springs 568#2 steering arm|70,-851,460 → 335,-795,350|knuckle −18 → track rod end 17|upright to tie rod|air?|
+|axle 128#2 brake hose|-115,-730,641 → -220,-360,815|brake cylinder 0.9 → front valve ∅|chamber to valve|missing valve|
+|axle 129#2 sensor cable|-40,-825,465 → -130,-360,775|hub carrier 5 → rails 167#7 831.4|hub pickup to ABS loom|missing pickup|
+|springs 524#1 lower arm|250,340,330 → 12,780,330|lower arm eye pin −4.4 → ball joint −6.1|wishbone pin to ball|near|
+|springs 524#2 lower arm|-250,340,330 → -12,780,330|lower arm eye pin −4.4 → ball joint −6.1|wishbone pin to ball|near|
+|springs 524#3 upper arm|170,420,665 → 12,780,665|upper arm eye pin 1.5 → ball joint −17.4|wishbone pin to ball|near|
+|springs 524#4 upper arm|-170,420,665 → -12,780,665|upper arm eye pin 1.5 → ball joint −17.4|wishbone pin to ball|near|
+|springs 524#5 lower arm|250,-340,330 → 12,-780,330|lower arm eye pin −4.4 → ball joint −6.1|wishbone pin to ball|near|
+|springs 524#6 lower arm|-250,-340,330 → -12,-780,330|lower arm eye pin −4.4 → ball joint −6.1|wishbone pin to ball|near|
+|springs 524#7 upper arm|170,-420,665 → 12,-780,665|upper arm eye pin 1.5 → ball joint −17.4|wishbone pin to ball|near|
+|springs 524#8 upper arm|-170,-420,665 → -12,-780,665|upper arm eye pin 1.5 → ball joint −17.4|wishbone pin to ball|near|
+|springs 555#1 steering shaft|355,200,440 → 600,330,955|steering rack −10.5 → steering column ∅|rack to steering shaft|missing column joint|
+|driven 99#1 lock hose|-3567,165,648 → -3700,215,813|lock cylinder −8.6 → lock valve ∅|lock actuator to solenoid|air|
+|axle 128#3 brake hose|-3815,768,641 → -3920,360,815|brake cylinder 0.9 → brake valve 436.6|chamber to valve|air|
+|axle 129#3 sensor cable|-3740,862,465 → -3830,360,775|hub carrier −35.8 → rails 167#5 138.9|hub pickup to ABS loom|missing pickup|
+|axle 128#4 brake hose|-3815,-768,641 → -3920,-360,815|brake cylinder 0.9 → brake valve 747.3|chamber to valve|air|
+|axle 129#4 sensor cable|-3740,-862,465 → -3830,-360,775|hub carrier −35.8 → rails 167#7 137.4|hub pickup to ABS loom|missing pickup|
+|springs 164#1 stabiliser|-4340,-465,425 → -4340,465,425|springs 166#2 −10 → springs 166#1 −10|torsion bar to arms|right|
+|springs 166#1 stabiliser|-4340,455,425 → -3760,535,475|springs 164#1 −10 → axle housing −11.1|arm to axle clamp|check anchor|
+|springs 166#2 stabiliser|-4340,-455,425 → -3760,-535,475|springs 164#1 −10 → axle housing −11.1|arm to axle clamp|check anchor|
+
+### B · L · site 6×6 all locks
+
+|Source and run|Drawn start → end|Targets and distances|Real path|Result|
+|---|---|---|---|---|
+|driven 99#1 lock hose|-133,-35,644 → 0,-85,808|lock cylinder −8.6 → lock valve ∅|lock actuator to solenoid|air|
+|axle 114#1 steering arm|-30,891,441 → -200,810,436|knuckle 8 → track rod end −4|knuckle to cross rod|near|
+|axle 128#1 brake hose|-115,730,672 → -220,360,966|brake cylinder 0.9 → front valve ∅|chamber to valve|missing valve|
+|axle 129#1 sensor cable|-40,825,496 → -130,360,926|hub carrier 5 → rails 167#5 831.7|hub pickup to ABS loom|missing pickup|
+|axle 114#2 steering arm|-30,-891,441 → -200,-810,436|knuckle 8 → track rod end −4|knuckle to cross rod|near|
+|axle 128#2 brake hose|-115,-730,672 → -220,-360,966|brake cylinder 0.9 → front valve ∅|chamber to valve|missing valve|
+|axle 129#2 sensor cable|-40,-825,496 → -130,-360,926|hub carrier 5 → rails 167#7 831.4|hub pickup to ABS loom|missing pickup|
+|axle 152#1 steering hose|600,485,1066 → 0,300,1066|steering gear 22.4 → steering pump ∅|box to pressure and return|air|
+|axle 152#2 steering hose|600,525,1066 → -50,300,1026|steering gear 19.8 → steering pump ∅|box to pressure and return|air|
+|springs 164#1 stabiliser|-420,-455,456 → -420,455,456|springs 166#2 −10 → springs 166#1 −10|torsion bar to arms|right|
+|springs 166#1 stabiliser|-420,445,456 → -60,525,506|springs 164#1 −10 → front axle ∅|arm to axle clamp|check anchor|
+|springs 166#2 stabiliser|-420,-445,456 → -60,-525,506|springs 164#1 −10 → front axle ∅|arm to axle clamp|check anchor|
+|driven 99#2 lock hose|-3467,165,644 → -3600,215,808|lock cylinder −8.6 → lock valve ∅|lock actuator to solenoid|air|
+|driven 99#3 lock hose|-3327,74,711 → -3600,124,876|lock cylinder −8.7 → lock valve ∅|lock actuator to solenoid|air|
+|axle 128#3 brake hose|-3715,768,672 → -3820,360,966|brake cylinder 0.9 → brake valve 436.6|chamber to valve|air|
+|axle 129#3 sensor cable|-3640,862,496 → -3730,360,926|hub carrier −35.8 → rails 167#5 138.9|hub pickup to ABS loom|missing pickup|
+|axle 128#4 brake hose|-3715,-768,672 → -3820,-360,966|brake cylinder 0.9 → brake valve 747.3|chamber to valve|air|
+|axle 129#4 sensor cable|-3640,-862,496 → -3730,-360,926|hub carrier −35.8 → rails 167#7 137.4|hub pickup to ABS loom|missing pickup|
+|driven 99#4 lock hose|-4837,165,644 → -4970,215,808|lock cylinder −8.6 → lock valve ∅|lock actuator to solenoid|air|
+|axle 128#5 brake hose|-5085,768,672 → -5190,360,966|brake cylinder 0.9 → brake valve 436.6|chamber to valve|air|
+|axle 129#5 sensor cable|-5010,862,496 → -5100,360,926|hub carrier −35.8 → rails 167#5 138.9|hub pickup to ABS loom|missing pickup|
+|axle 128#6 brake hose|-5085,-768,672 → -5190,-360,966|brake cylinder 0.9 → brake valve 747.3|chamber to valve|air|
+|axle 129#6 sensor cable|-5010,-862,496 → -5100,-360,926|hub carrier −35.8 → rails 167#7 137.4|hub pickup to ABS loom|missing pickup|
+
+### M · F · long_round reefer, side cooler, air tanks and tail lift
+
+|Source and run|Drawn start → end|Targets and distances|Real path|Result|
+|---|---|---|---|---|
+|tail_lift 71#1 lift ram|-7717,475,434 → -7964,475,697|tail_lift 75#1 4 → tail_lift 71#2 −7|base eye to rod|near|
+|tail_lift 71#2 lift ram|-7960,475,693 → -8126,475,870|tail_lift 71#1 −7 → tail_lift 75#2 −2|barrel to outer eye|near|
+|tail_lift 71#3 lift ram|-7757,375,482 → -8106,375,782|tail_lift 75#3 10 → tail_lift 71#4 −8|base eye to rod|near|
+|tail_lift 71#4 lift ram|-8100,375,776 → -8335,375,978|tail_lift 71#3 −8 → tail_lift 75#4 2|barrel to outer eye|near|
+|tail_lift 71#5 lift ram|-7717,-475,434 → -7964,-475,697|tail_lift 75#5 4 → tail_lift 71#6 −7|base eye to rod|near|
+|tail_lift 71#6 lift ram|-7960,-475,693 → -8126,-475,870|tail_lift 71#5 −7 → tail_lift 75#6 −2|barrel to outer eye|near|
+|tail_lift 71#7 lift ram|-7757,-375,482 → -8106,-375,782|tail_lift 75#7 10 → tail_lift 71#8 −8|base eye to rod|near|
+|tail_lift 71#8 lift ram|-8100,-375,776 → -8335,-375,978|tail_lift 71#7 −8 → tail_lift 75#8 2|barrel to outer eye|near|
+|tail_lift 131#1 lift hose|-7575,550,615 → -7705,-420,515|lift pump 0 → tail_lift 71#7 41|pump to lifting ram|air|
+|tail_lift 131#2 lift hose|-7575,526,615 → -7705,-396,515|lift pump 0 → tail_lift 71#7 30|pump to lifting ram|air|
+|tail_lift 134#1 lift switch|-8310,-1100,995 → -8310,-1080,775|lift switch 67 → lift switch 83|switch guard to mounts|air|
+|cooling 29#1 cooler pipe|-1150,720,855 → -1150,620,1135|cooler −60 → body floor 30|cooling unit to evaporator via floor|missing evaporator|
+|cooling 29#2 cooler pipe|-1150,760,855 → -1150,660,1135|cooler −60 → body floor 30|cooling unit to evaporator via floor|missing evaporator|
+|on_frame 287#1 air hose|-1048,-545,993 → -1126,-444,1010|air fitting −7 → brake valve 4437|reservoir to air distribution|air|
+|on_frame 287#2 air hose|-1048,-545,733 → -1126,-444,750|air fitting −7 → brake valve 4435|reservoir to air distribution|air|
+
+### M · J · default long_round tractor
+
+|Source and run|Drawn start → end|Targets and distances|Real path|Result|
+|---|---|---|---|---|
+|rails 119#1 charge air pipe|400,262,1075 → 640,200,915|intake −35 → charge air cooler ∅|intake to cooler|missing cooler|
+|rails 124#1 engine loom|450,150,1130 → -340,235,965|engine head 23 → control unit 10|head harness to ECU|air|
+|rails 126#1 exhaust manifold|400,-235,1035 → -360,-235,1035|engine head 108 → turbo 235|head branches to turbo|air|
+|fifth_wheel 50#1 release lever|-3220,100,1140 → -3180,660,1127|fifth wheel jaw 83 → hand|jaw release to handle|missing linkage|
+|fifth_wheel 52#1 lock spring|-3140,110,1125 → -3255,225,1117|fifth wheel jaw 29 → fifth_wheel 50#1 26|jaw return spring to lever|air|
+|fifth_wheel 52#2 grease line|-2760,50,1127 → -2670,300,1045|fifth wheel 48 → grease nipple ∅|plate drillway to grease point|missing nipple|
+|fifth_wheel 107#1 air hose|-1135,-300,1735 → -2150,-293,1615|coupling head 6 → hose end −8|air coupling to parked head|near|
+|fifth_wheel 107#2 air hose|-1135,-150,1735 → -2150,-143,1615|coupling head 6 → hose end −8|air coupling to parked head|near|
+|fifth_wheel 107#3 trailer cable|-1135,10,1735 → -2150,17,1615|socket 2 → hose end −8|socket to parked plug|near|
+|fifth_wheel 107#4 trailer cable|-1135,170,1735 → -2150,177,1615|socket 2 → hose end −8|socket to parked plug|near|
+
+### M · M · default electric rail motor
+
+|Source and run|Drawn start → end|Targets and distances|Real path|Result|
+|---|---|---|---|---|
+|rails 152#1 high-voltage cable|-200,-100,1045 → -950,-60,980|inverter −10 → e-motor 24|inverter to motor terminals|air|
+|rails 152#2 high-voltage cable|-200,0,1045 → -950,0,980|inverter −10 → e-motor 15|inverter to motor terminals|air|
+|rails 152#3 high-voltage cable|-200,100,1045 → -950,60,980|inverter −10 → e-motor 24|inverter to motor terminals|air|
+
