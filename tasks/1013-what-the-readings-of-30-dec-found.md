@@ -64,3 +64,13 @@ After 1010, 1000a, 1006j and 1006e: names of left-out parts in the print folder 
 ---
 
 ## Reports
+
+### 1013g – Left-over files and logs
+
+**Branch** `task/1013g-left-over-files` from `ba96033c9`. Requested GPT-6.3 Astra · Medium. The session identifies itself as Codex based on GPT-6 and does not expose the exact picker name or effort. Medium suited this work.
+
+- Repeated 1007c with a missing material file. The invented customer name survived in all three temporary files. The app now discards worker output, gets a short reason by exit code and removes its job folder after completion, failed start or normal shutdown. The watcher survives opening another project. A forced app crash or a locked folder can still leave files. No older folders are swept.
+- Logged two customers' saves and found both paths in the local log. **Help > Last picture for support…** previews only the newest entry. It keeps the time, timings and known reasons, replaces paths and omits free text. Copy takes exactly the preview, even if another render finishes meanwhile. An unreadable last line offers nothing. The full log stays private on the PC.
+- Updated the picture-log paragraph and both identical company pages. Network rows 1–14 cover both probes, pack checks, browser links, share writes, redirects, loopback and server reconnection.
+- Linux, bpy 5.2.3. The new tests failed before the fix. All 12 now pass, including a real worker failure, a refused start, a preserved earlier image, menu registration and clipboard checks. Also passed 339 material and render checks, 63 form and menu checks and 84 guide, package, location, library and undo checks. Guide built. Local Chromium blocked file URLs so Playwright loaded the generated test HTML in memory for the same browser assertions. No desktop Blender 5.2.3 click test (download refused), Windows or GPU check here.
+- The first push returned HTTP 401. The retry published the same commit, `c44dc076b`. Its only [full run on GitHub](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52756086532) passed in 20.3 minutes. GitHub reported 160 successful jobs including the verdict, 8 skipped and no failures. No fixes or reruns needed. Left for the lead without queuing or merging.
