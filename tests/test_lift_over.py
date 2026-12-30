@@ -373,3 +373,50 @@ def test_a_loose_end_goes_over_an_edge():
     assert np.allclose(d, 0.1) and n[0, 2] > 0.8 and n[0, 0] > 0.4 and np.allclose(n[1], (0, 0, 1)) and np.allclose(n[2], (0, 0, -1))
     turned = np.array([[1.0, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1]])              # (a part that lies on its side)
     assert LO.Chamfered(Box((-1.0, -1.0, -1.0), (1.0, 1.0, 1.0)), turned).distance(np.array([[1.1, 0.0, 0.0]]))[1][0, 1] > 0.8
+
+
+def _corner(x):
+    """Same metres. Beyond x the cable lies along Y instead of X."""
+    pack = made_pack()
+    p = pack.co
+    p[:, 1] = np.maximum(0, p[:, 0] - x)
+    p[:, 0] = np.minimum(x, p[:, 0])
+    return pack
+
+
+def test_a_corner_in_the_spare_lane_stays_in_the_ground(lifted):
+    one = lifted[-1]
+    x = one.start.over[0, 0] - 2
+    pack = _corner(x)
+    match = LO.handover(pack, one, one.until)
+    assert match.off < 0.01 and match.trim > 0
+    out = LO.splice(pack, one, 0, match.shift, match.trim)
+    for f in (0, one.first, one.until // 2, one.until - 1):
+        p, s = out.at(f)
+        assert np.diff(s).min() > 0
+        # The corner stays where it was, even as the cable slides round it.
+        assert np.abs(p[p[:, 1] > 0.2, 0] - x).max() < 0.01
+        assert np.linalg.norm(np.diff(p, axis=0), axis=1).max() < 0.25
+    a, sa = out.at(one.until - 1)
+    b, sb = pack.at(one.until)
+    assert np.abs(LO.at(a, sa, sb) - b).max() < 0.05
+
+
+def test_the_reason_for_a_refused_lift(lifted):
+    one = lifted[-1]
+    still = np.zeros(3)
+    drive = np.array([[0, 0], [8, 0], [16, 0], [16, 7], [16, 9]])
+    pack = _corner(16)
+    assert LO.fit(pack, one, one.until)[1] > 1
+    why = LO.mismatch(LO.handover(pack, one, one.until), still, drive)
+    assert "bends" in why and "16.0 m" in why and "straight" in why and "stands" not in why
+    why = LO.mismatch(LO.handover(made_pack(extra=0.44), one, one.until), still, drive)
+    assert "height" in why and "0.44 m" in why and "bends" not in why
+    why = LO.mismatch(LO.handover(pack, one, one.until), np.array([3, 4, 0]), drive)
+    assert "5.00 m" in why and "put this step before" in why
+
+
+def test_a_slow_drive_also_names_the_bend():
+    drive = np.vstack([np.zeros((20, 2)), np.linspace((0, 0), (16, 0), 801), np.linspace((16, 0), (16, 5), 251)])
+    assert LO._first_turn(drive) == pytest.approx(16)
+    assert LO._first_turn(drive[:810]) is None

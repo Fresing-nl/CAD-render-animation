@@ -43,7 +43,6 @@ SLIDES = 0.1                             # friction on the rack and the machine:
 RESTS = 0.02                            # m: a support this near a cable on the rack bears it
 SKIN = 0.012                            # m: a lifted cable keeps this far off the machine's parts beside its quadrant
 STILL = 0.003                           # m: the machine stands still when its cable moves less than this
-NEAR = 0.08                             # m: … and where the cable is laid is where the machine has it
 _READY: dict = {}                       # (scene, cable) -> _Built, from this Build
 _FILMS: dict = {}                       # a set's name -> (what it was made from, the films): the same Build again costs nothing
 _BUSY = [0]
@@ -999,6 +998,7 @@ class _Built(NamedTuple):
     start: int
     crane: str
     lengths: dict                       # frame -> hanging metres, only for pictures visited in Lifting
+    machine: np.ndarray                 # its position when the lift was planned
 
 
 def prepare(scene, anim, b, warnings) -> None:
@@ -1008,7 +1008,7 @@ def prepare(scene, anim, b, warnings) -> None:
 
 def bake(k, b, f0: int, _f1: int) -> None:
     """The crane's joints, the slings and the cables' pictures; a sentence instead when it cannot be done."""
-    from . import animation, lifting
+    from . import animation, lifting, paths, paths_ground
     scene, label = k.scene, animation.block_label(b)
     item = get(scene, b.cable_lift)
     wm = bpy.context.window_manager
@@ -1036,7 +1036,9 @@ def bake(k, b, f0: int, _f1: int) -> None:
         words = LO.said(one, work.bends[i], work.names[i], f0)
         said += words
         r.until, r.problem = f0 + one.until, " ".join(w.split(": ", 1)[-1] + "." for w in words)
-        _READY[scene.name, r.name] = _Built(one, f0, item.crane.name, {})
+        lay = paths_ground.lay_of(scene, paths.find(scene, r.name))
+        machine = paths_ground.mover(scene, lay)
+        _READY[scene.name, r.name] = _Built(one, f0, item.crane.name, {}, paths._world(machine)[:3, 3].copy())
         if _alive(scene, r.part):                           # the CAD cable gives way to the one that is lifted
             k.vkeys[r.part.name] = [(1, True, "CONSTANT", "AUTO")]
     k.last_key = max(k.last_key, f0 + p.pictures - 1)
@@ -1180,14 +1182,20 @@ def drawn(scene, item, pack, first: int, said: list):
         out, why = None, "the machine does not stand still until it is laid in: start its drive after this step"
         end = min(until, len(pack.table) - 1)
         if end > 0:
-            shift, off = LO.fit(pack, lifted, end)
-            if off > NEAR:
-                why = (f"the machine stands {ut.m(off, 2)} elsewhere in the film than now: put this step before the steps that move it, "
-                       "and start its path where it stands") if off > 0.5 else \
-                    (f"its drive sets the machine down {ut.m(off, 2)} from where it stands now: move it there first, or start its path "
-                     "where it stands")
-            elif _still(pack, end, shift, lifted):
-                out = LO.splice(pack, lifted, f0 - int(first), shift)
+            match = LO.handover(pack, lifted, end)
+            if match.off > LO.NEAR:
+                # The drive already recorded every pose. A distant bend in
+                # the cable says nothing about where the machine started.
+                lay = paths_ground.lay_of(scene, item)
+                poses = paths_ground._stored(scene, lay, paths_ground._usable(scene, lay))
+                if poses is not None:
+                    machine = paths_ground.mover(scene, lay)
+                    xyz = poses[0][machine.name][:, :3, 3]
+                    why = LO.mismatch(match, xyz[end] - got.machine, xyz[end:, :2])
+                else:
+                    why = "its starting position is missing. Press Build & play again"
+            elif _still(pack, end, match.shift, lifted):
+                out = LO.splice(pack, lifted, f0 - int(first), match.shift, match.trim)
     if out is not None:
         return out
     _not_lifted(scene, r)

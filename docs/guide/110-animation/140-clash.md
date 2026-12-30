@@ -70,10 +70,16 @@ What counts:
   (5 mm) without touching, when they were further apart at the first frame.
 
 <a id="clash-hoses"></a>
-#### Hoses in the clash check
+#### Hoses and ground cables in the clash check
 
-With **Check hoses** ticked (on at first) every hose and cable of 4 Motion > **Hoses and
-drag chains** is checked too, with the shape it has in the built animation at every frame. A hose that goes further
+Leave **Check hoses** ticked (on at first) to check **cables on the ground** from 4 Motion >
+[**Cables and paths**](#ground-cables) against machine parts, including while lifting a cable from a rack.
+The check skips the cable’s own wheels and guide and, for a lifted cable, its rack.
+**Build & play** separately warns about tight bends and checks cables in the same guide against each other.
+To find a cable hitting a part, press **Check for clashes**.
+
+The same tick checks every hose and cable of 4 Motion > **Hoses and drag chains** with the shape it has
+in the built animation at every frame. A hose that goes further
 into a part than the clash depth gets a row – "Hydraulic hose × BLOCK", the frames and how deep – like two parts do;
 click it to see both red.
 
@@ -84,8 +90,8 @@ click it to see both red.
   the places the check reads anyway tell which parts those are.
 - A hose with **Avoid other parts** on keeps out of parts by itself; a row for it shows where its fittings, clips or
   via points force it in.
-- Drag chains, tracks and the cables of **Cables and paths** are not checked as hoses.
-- Untick **Check hoses** to leave every hose out, then press **Check for clashes** again.
+- Drag chains, tracks and other cable paths are left out of this check.
+- Unticking **Check hoses** leaves out both hoses and ground cables. After changing it, press **Check for clashes** again.
 
 <a id="clash-model"></a>
 #### In the model itself

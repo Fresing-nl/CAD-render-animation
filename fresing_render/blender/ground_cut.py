@@ -113,6 +113,8 @@ class Plan:
     nose = 0.0                        # m the digging part's front leaves the ground ahead of its lowest point
     kind = "FLOOR"
     words: tuple = ()
+    travel = None                     # (tool relative to follow point along the cut, tool across it), per picture
+    outside = ()
     about = middle = whole = low = 0.0   # m along the line: where it digs deepest, its middle, its length; z of the deepest
     top = lows = height = None        # per station: z of the ground and of the slot; height(x, y)
     found: tuple = ()                 # what is under the ground: (least u, most u, lowest z, name)
@@ -371,6 +373,17 @@ def solve(scene) -> Plan:
         k = len(x) - 1 - int(np.argmax(up[::-1])) if up.any() else 0      # (where its front comes out of the ground)
         g = float(np.interp(about, at, top))
         p.nose = (x[k] + (x[k + 1] - x[k]) * (g - z[k]) / (z[k + 1] - z[k]) if k + 1 < len(x) else x[k]) - about
+        if whole and mac is not None and s.where == "WAY":
+            # Use the same two points as the drawing, including a sliding boom.
+            # The foot may swing as the tool goes down. It does not steer the cut.
+            tip = foot + (body[:, one] - hull[one])
+            xy = np.einsum("nij,nj->ni", W[:, :2, :3], tip) + W[:, :2, 3]
+            along, across = line.to_su(xy).T
+            p.travel = along - line.to_su(path)[:, 0], across
+            # At a hairpin another leg can be nearer a corner of the tool.
+            # Its station is not a measure of how far the nose sticks out.
+            reach = float(np.max(np.linalg.norm(w[:, :2] - path[deepest], axis=1)))
+            p.nose = min(max(p.nose, 0.0), reach)
     elif s.slot != "NONE" and typed > 0.0:
         low = top - typed
         p.near, p.far = 0.5 * float(s.slot_wide), -0.5 * float(s.slot_wide)
@@ -540,6 +553,20 @@ def layer_names(scene) -> list:
         or [G.BY_ID[k].name for k, _t in first_layers(scene)]
 
 
+def _outside(p: Plan, ahead, length, back, front) -> tuple:
+    """First picture that misses even with the opening fully open. No second pass through Blender."""
+    along, across = p.travel
+    behind = along < ahead - length / 2
+    beyond = along > ahead + length / 2
+    side = (across < back) | (across > front)
+    missed = np.flatnonzero(behind | beyond | side)
+    if not len(missed):
+        return ()
+    k = int(missed[0])
+    action = "increase Length" if behind[k] else "increase Ahead" if beyond[k] else "check Cut and In front"
+    return (f"The digging part is outside the opening from frame {p.first + k}. Under More, {action}",)
+
+
 def _show(scene, p: Plan) -> None:
     """Writes the plan onto the objects."""
     s = settings(scene)
@@ -567,7 +594,12 @@ def _show(scene, p: Plan) -> None:
     grid = p.line.at(np.repeat(at, len(us)), np.tile(us, len(at)))
     ref = p.height(grid[:, 0], grid[:, 1]).reshape(len(at), len(us))
     line = part(scene, LINE)
-    D.line_mesh(line.data, p.line, at, rows, us, ref, {"back": back, "front": front, "bench": ledge, "away": float(front >= AWAY)})
+    travels = s.window == "TRAVELS" and p.follow is not None and s.where != "LINE"
+    # On a return leg the straight end planes of a wide cut can cross
+    # behind the tool. Use metres along the line for its ends there too.
+    turns_back = travels and np.ptp(np.unwrap(np.arctan2(p.line.dir[:, 1], p.line.dir[:, 0]))) >= math.pi / 2 - 1e-4
+    D.line_mesh(line.data, p.line, at, rows, us, ref, {"back": back, "front": front, "bench": ledge,
+                                                       "away": float(front >= AWAY and not turns_back)})
     shape = part(scene, SHAPE)
     if p.shape is not None:
         v, t, share = p.shape
@@ -577,8 +609,8 @@ def _show(scene, p: Plan) -> None:
     slide = p.slide
     window = part(scene, WINDOW)
     whole = s.window == "WHOLE"
-    travels = s.window == "TRAVELS" and p.follow is not None and s.where != "LINE"
     ahead = float(s.shift) + (p.nose - 0.5 * float(s.length) if p.tool is not None else 0.0)
+    p.outside = _outside(p, ahead, float(s.length), back, front) if travels and p.travel is not None else ()
     middle = p.middle + float(s.shift) if s.where == "LINE" else p.middle if whole else p.about + ahead
     _mod(line, D.now_group(), {
         "Follow": p.follow, "Follow Point": p.follow_point, "Tool": p.tool, "Tool Point": p.tool_point,
@@ -771,7 +803,7 @@ def _open_mod(ob, how: str, line, face) -> None:
 def said(scene) -> tuple:
     """What the user should know, as last worked out."""
     p = _PLANS.get(scene.session_uid)
-    return p.words if p is not None and wanted(scene) else ()
+    return p.words + p.outside if p is not None and wanted(scene) else ()
 
 
 # ---------------------------------------------------------------------------------------------------- when
@@ -788,7 +820,7 @@ def refresh(scene, solved: bool = False) -> tuple:
         p = solve(scene)
         _PLANS[scene.session_uid] = p
     _show(scene, p)
-    return p.words
+    return p.words + p.outside
 
 
 def remove(scene) -> None:
