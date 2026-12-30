@@ -460,18 +460,22 @@ def panel_side_look(ctx):
 
 
 # Task 0583d: the Learning hub's check was one line of 7.4 min on GitHub (the longest of the PC check). It is six lines
-# now – each makes the projects of a sixth of the stops (in the tour's order) and does Go and the number check of
+# now – each makes the projects of a share of the stops (in the tour's order) and does Go and the number check of
 # those stops; together they make every project and try every stop, as the one line did.
 TOUR_MAKE_PARTS = 6           # four parts took 50–290 s on a web machine (the sets differ a lot): six
+# where each part ends, as a share of the stops. Task 0890f: with equal shares part 2 (cranes, hoses) took ~90 s on GitHub
+# and part 3 (the sea, vehicles, ships) ~450 s, past its 10 minutes on a slow machine: part 2 has some of them now
+TOUR_MAKE_ENDS = (1 / 6, .41, 3 / 6, 4 / 6, 5 / 6, 1)
 
 
 def _tour_make_part(k: int):
-    """(stops, sets) of part ``k`` (1 … TOUR_MAKE_PARTS) of the Learning hub's check: a sixth of the stops in the
-    tour's order and the sets they live in; the last part also makes any set no stop lives in."""
+    """(stops, sets) of part ``k`` (1 … TOUR_MAKE_PARTS) of the Learning hub's check: its share of the stops
+    (``TOUR_MAKE_ENDS``) in the tour's order and the sets they live in; the last part also makes any set no stop lives in."""
     from ...blender import tour
     stops = list(tour.STOPS)
     n = TOUR_MAKE_PARTS
-    mine = stops[(k - 1) * len(stops) // n: k * len(stops) // n]
+    ends = [0, *(round(e * len(stops)) for e in TOUR_MAKE_ENDS)]
+    mine = stops[ends[k - 1]: ends[k]]
     sets = {st.set for st in mine}
     if k == n:
         sets |= set(tour.SETS) - {st.set for st in stops}
@@ -507,7 +511,7 @@ def _tour_make(ctx, k: int):
             if stops else f"{len(out['files'])} projects in {time.time() - t0:.0f} s")
 
 
-_TOUR_MAKE_WHAT = ("Makes the Learning hub's projects of a sixth of the stops (a small project per test model) and does "
+_TOUR_MAKE_WHAT = ("Makes the Learning hub's projects of a share of the stops (a small project per test model) and does "
                    "Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub "
                    "renders them). The six parts together make every project and try every stop")
 

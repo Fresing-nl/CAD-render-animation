@@ -5711,7 +5711,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Makes the Learning hub's projects of a sixth of the stops (a small project per test model) and does Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub renders them). The six parts together make every project and try every stop",
+   "what": "Makes the Learning hub's projects of a share of the stops (a small project per test model) and does Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub renders them). The six parts together make every project and try every stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -5727,7 +5727,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Makes the Learning hub's projects of a sixth of the stops (a small project per test model) and does Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub renders them). The six parts together make every project and try every stop",
+   "what": "Makes the Learning hub's projects of a share of the stops (a small project per test model) and does Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub renders them). The six parts together make every project and try every stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -5743,7 +5743,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Makes the Learning hub's projects of a sixth of the stops (a small project per test model) and does Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub renders them). The six parts together make every project and try every stop",
+   "what": "Makes the Learning hub's projects of a share of the stops (a small project per test model) and does Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub renders them). The six parts together make every project and try every stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -5759,7 +5759,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Makes the Learning hub's projects of a sixth of the stops (a small project per test model) and does Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub renders them). The six parts together make every project and try every stop",
+   "what": "Makes the Learning hub's projects of a share of the stops (a small project per test model) and does Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub renders them). The six parts together make every project and try every stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -5775,7 +5775,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Makes the Learning hub's projects of a sixth of the stops (a small project per test model) and does Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub renders them). The six parts together make every project and try every stop",
+   "what": "Makes the Learning hub's projects of a share of the stops (a small project per test model) and does Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub renders them). The six parts together make every project and try every stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -5791,7 +5791,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Makes the Learning hub's projects of a sixth of the stops (a small project per test model) and does Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub renders them). The six parts together make every project and try every stop",
+   "what": "Makes the Learning hub's projects of a share of the stops (a small project per test model) and does Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub renders them). The six parts together make every project and try every stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -8672,6 +8672,7 @@
   "TOOLCHANGE_TEST",
   "TOOLPATH",
   "TOOLS_PROGRAM",
+  "TOUR_MAKE_ENDS",
   "TOUR_MAKE_PARTS",
   "TRACKS",
   "WAYCOVER",
