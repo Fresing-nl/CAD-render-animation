@@ -26,6 +26,7 @@ task 0988 · task/0988-lessons-cost-nothing · d4193e0dfa40d92790ca4b3a64bc489bf
 task 1006j · task/1006j-quick-hand-out · eb1a2661c7a049ba4b7e8361a9b07bc72be53bd1 · run 52635999870 · queued 30 Dec 01:51
 task 0994a · task/0994ab-notice · d410ce883f7eafb4cbc35edb994c722ffa8d1362 · run 52613455909 · no version · queued 30 Dec 01:52
 task 1000i · task/1000i-five-small · 598b13bc61c2bbe1a19a3a957210f05fdd911d64 · run 52633727600 · queued 30 Dec 02:01
+task 1000a · claude/elegant-hawking-k7quiz · 6fa26185c4e180ffd56e3c54f3981f0c4d3359a6 · run 52653475177 · queued 30 Dec 02:44
 
 ## On the train
 
