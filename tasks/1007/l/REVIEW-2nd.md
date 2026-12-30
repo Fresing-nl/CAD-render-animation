@@ -102,3 +102,34 @@ All 800 pairs of sample eyes and directions matched. Sightings sum street counts
 **How I would act on those rows.** Fix the 21 physical rows first, including the orchard repeated on both terrains. For the other 96, the matching cars and van pairs are visible repeats by model, colour, size and turn, 6.6–39.6 m apart. Change the mix before moving a single parked car. All 26 spacing runs are cars, typically at a 6.6 m pitch. A proper marked row should be straight. Keep where bays demand it. Check the roof and colour runs against the terrace as a whole. Edge rows measure the longest uninterrupted strip on each road. Bare points mark a free patch of at least 625 m², sometimes a different patch after adding objects. Keep turning space open. See `core/world_check.py:619–745`. A higher A count alone is no reason to switch the planners off.
 
 **Who expects whom.** Dock's 5 tracks and 6 quays leave the same 31 base pieces as port. `core/world_check.py:167–270` reads workshop, streets, equipped junctions, yards and selected plants. It never walks the rail network or the list of garden, quay and bridge meshes. The street planner leaves space for existing work including rail and access (`core/place_street.py:245–293`). Land takes masks (`core/place_land.py:179–190`). Neither reservation makes a solid in the check. Conversely a gate can split a single request into several solids. Paint, marks, scatter, car parks, ditches, bays and give/stop lines are skipped. The bare asphalt is therefore still a prompt even with a car park plan. The two positive double claims were the orchard trunks and the hedge restored by extras. No evidence that every coincident plan is drawn twice. 1020f still has to apply the plans and check the result, including the access to a door after drawing the fence.
+
+## Names, counts, heights and units for the join
+
+**No direct name matches.** Across the eight runs above I tried every one of 22,927 base names and 4,100 added solid names as keys in its own 1021a book. Zero hits in each set. All terrain stamp ids were unique within each run. One street can have several ways and one way several fitted streets. Industrial even has both street/w8 and street/w8@-295,10. Keep the map way plus span, fitted stamp, checker witness and layer id linked at build time (`core/world_names.py:567–627,830–913`). An object label, room id, counter or rounded coordinate alone won't follow a moved square.
+
+**The number depends on the stage.** Village had 12 crossing candidates, Blender named 10 crossings. Its 273 fitted extras include 272 gardens. Never report that there are 273 gardens or use 6,628 checked pieces as a count of things a user can edit. Even with an empty layer the original book said centre where the finished road said none on four streets each in village and hill, two each in port and dock and three in industrial. Recompare after automatic fitting before recording any hand changes.
+
+**Road and railway disagree with the profile.** Repeat with the 304 m street above at each centre, parallel untagged main rail at y = 40, no country override. Read place_region.for_place, the worked track and the fitted Road.drive. Each street stayed 7.00 m with a 0.12 m kerb.
+
+| Centre, degrees | 1020d side and main type | Fitted side and gauge |
+|---|---|---|
+| Dublin 53.35, −6.26 | left, gauge_1600 | right, 1.435 m |
+| Tokyo 35.68, 139.76 | left, gauge_1067 | right, 1.435 m |
+| Madrid 40.42, −3.70 and Lisbon 38.72, −9.13 | right, gauge_1668 | right, 1.435 m in each |
+| London 51.50, −0.13 | left, uk_main | right, 1.435 m |
+| Sydney −33.87, 151.21 | left, plain | right, 1.435 m |
+| Amsterdam 52.37, 4.90 | right, nl_main | right, 1.435 m |
+
+Tokyo with gauge=1067 gives 1.067 m. The conversion works. The fallback differs. At `core/place_region.py:51–66,135–155` the local choice is available. `core/real_rails.py:338–347` falls back to 1435 mm for these ways. `core/place_fit.py:63–66` picks only NL automatically. `core/place_crossings.py:268–281` rejects unsupported country keys, so passing every country code through is unsafe. `core/place_street.py:501–504` can pick a different side again when given a country. Before joining, make explicit measurements and tags win, translate the regional defaults separately for each maker, retain a visible guess. The centre is only a way to choose the rules, no claim about a real line there.
+
+| Quantity | How to pass it |
+|---|---|
+| Height | Subtract the centre elevation once. Hill's 60 m centre becomes local 0. `core/real_place.py:391–405,528–531` also shifts water. The 0.15 m at `core/place_rails.py:49–57` lowers support under rail. It is no correction to the whole map. Check against the final face, as for the lamps. |
+| Width | Keep carriageway and outer width separate. `core/world_names.py:619–627` carries both. Adding a lamp at half of each puts it in different places. |
+| Rotation | Street and land pieces and checker turns are radians. The shed tuple takes degrees and the edit geometry converts degrees (`core/extra_pieces.py:649`, `core/world_rules.py:62,123`). A compass face uses sine for east. Keep a test facing north and another east. |
+| Gate | In `core/place_land.py:30–38` a fraction becomes metres from the start. In `core/world_check.py:242–258` it becomes metres from the centre. Both put a 0.25 gate on a 12 m span 3 m from its start. The opening width is already metres. |
+| Change threshold | `core/place_fit.py:327–363` rounds base and room coordinates to mm, paint shares to hundredths and plain floats to four decimals. A clean warning list cannot certify bit-for-bit identity. |
+
+**Optional data controls, all invented.** Feed `tests/test_place_nl_detail.py:23` answers and the packed roofs from `tests/test_place_nl_roofs.py:20–26` through place_store.assemble, Kept.make, ready and fitting. Fine ground and near photo present on both. Dyke village had 40/40 roofs from data, local zero −1.399 m above datum. Dutch port had 10/10 and +3.600 m. This checks reading, separate from the six Atlantic recipes.
+
+For `tools/make_test_prorail.py` made, pack each feature list, assemble with its map, run the same Kept with rails off then on. 14 source tracks, 0 then 8 network tracks, one book piece, one base check piece and two check rows both times. Those counts refer to different things. ProRail remained in Kept.credits even with the tracks off (`core/place_store.py:947–963,971–980`, `blender/ops_real_place.py:425`). Distinguish sources kept from those shown when adding the photo and rail choices to the credit line.
