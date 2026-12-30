@@ -143,3 +143,18 @@ def test_same_shutter_different_slats(tmp_path):
     pixels = _colour_sample(tmp_path, "frame", "frame_timber green", "old", 12, .12, .048, 0., 120)
     edges = pixels[1:5].transpose(1, 0, 2, 3).reshape(12, -1)
     assert np.unique(edges.round(2), axis=0).shape[0] >= 7
+
+
+def test_member_calculation_skips_triangles_and_other_materials():
+    me = bpy.data.meshes.new("rail and wall")
+    me.from_pydata([(0, 0, 0), (1, 0, 0), (1, 0, .1), (0, 0, .1),
+                    (2, 0, 0), (2, 0, .1), (0, 0, .2)],
+                   [], [(3, 2, 6), (0, 1, 2, 3), (1, 4, 5, 2)])
+    me.materials.append(bpy.data.materials.new("wall"))
+    me.materials.append(L.material("frame", "frame_timber green", "old"))
+    me.polygons.foreach_set("material_index", np.array([1, 1, 0], np.int32))
+    L.close_mesh(me)
+    sections = np.empty((3, 3), np.float32)
+    me.attributes[BL.SECTION].data.foreach_get("vector", sections.ravel())
+    assert np.allclose(sections, [[0, 0, 0], [1, .1, 0], [0, 0, 0]])
+    assert np.allclose(me.attributes[BL.LOCAL].data[5].vector, [1, .1, 1])

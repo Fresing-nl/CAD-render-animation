@@ -486,22 +486,25 @@ def _mineral(t, col, h, depth, stretch=1.0):
     return col, t.m("MULTIPLY_ADD", fleck, patch, h)
 
 
-def _arris(t, distance, age):
+def _arris(t, distance, age, sand=None, clay=None):
     """Irregular clay edge and local spalls. Never move the course or sample another brick's colour."""
-    sand = t.cloud(210.0, 220.0, 1.0, 0.6, 202.0)
-    bite = t.rng(t.cloud(51.0, 67.0, 2.0, 0.65, 203.0), 0.56, 0.76)
+    if sand is None:
+        sand = t.cloud(210.0, 220.0, 1.0, 0.6, 202.0)
+    if clay is None:
+        clay = t.cloud(51.0, 67.0, 2.0, 0.65, 203.0)
+    bite = t.rng(clay, 0.56, 0.76)
     chip = t.m("MULTIPLY_ADD", bite, 0.001 + 0.006 * age, t.rng(sand, 0.2, 0.8, -0.0014, 0.0014))
     return t.m("SUBTRACT", distance, chip)
 
 
-def _deposits(t, col, d, age):
+def _deposits(t, col, d, age, sand):
     """Water collects in the joints. Salt dries on the shoulders, algae favour the shaded bed."""
     v = t.uv()[1]
     wet = t.m("MAXIMUM", t.rng(v, 0.04, 0.62, 1.0, 0.0), t.three(BL.DRIP)[2])
     patch = t.cloud(8.0, 10.0, 3.0, 0.68, 204.0)
     wet = t.m("MULTIPLY", wet, t.rng(patch, 0.43, 0.65))
     chalk = t.m("MULTIPLY", t.rng(d, 0.006, 0.023, 1.0, 0.0), t.rng(t.slow(), 0.48, 0.64))
-    chalk = t.m("MULTIPLY", chalk, t.rng(t.cloud(142, 172, 1, 0.65, 205), 0.39, 0.65))
+    chalk = t.m("MULTIPLY", chalk, t.rng(sand, 0.39, 0.65))
     col = t.mix(t.m("MULTIPLY", wet, t.m("MULTIPLY", chalk, 0.85 * age)), col, lin((0.82, 0.80, 0.75)))
     green = t.m("MULTIPLY", t.m("SUBTRACT", 1.0, t.sun_side()), t.rng(d, 0.005, 0.014, 1.0, 0.0))
     return t.mix(t.m("MULTIPLY", wet, t.m("MULTIPLY", green, 0.78 * age)), col, lin(ALGAE))
@@ -528,20 +531,24 @@ def _brickwork(t: H, c, p, salt=0.0, age=0.0):
     mortar = t.scale_col(lin(MORTAR), t.m("MULTIPLY", t.rng(t.own()[2], 0.0, 1.0, 0.62, 1.08), t.rng(spk, 0.25, 0.75, 0.8, 1.12)))
     half = p["joint"] / 2
     if t.close:
-        d = _arris(t, d, age)
+        # The same grains show in the face, broken lip and salt. Cycles evaluates every
+        # input to the bump twice more for the derivatives, so keep that path short.
+        sand = t.cloud(240, 260, 1, 0.6, 202)
+        d = _arris(t, d, age, sand, spk)
         # A separate lip and a darker bed keep the relief readable under a diffuse sky.
         mortar = t.scale_col(mortar, t.rng(d, 0.0, half, 0.57, 0.90))
         col = t.scale_col(col, t.rng(d, half, half + 0.002, 0.65, 1.0))
     joint = t.rng(d, half * 0.7, half * 1.35, 1.0, 0.0)
     joint = t.m("ADD", t.m("MULTIPLY", joint, far), t.m("MULTIPLY", t.m("SUBTRACT", 1.0, far), 0.22))
     col = t.mix(joint, col, mortar)
-    h = t.m("MULTIPLY_ADD", t.m("SUBTRACT", 1.0, joint), 0.006, t.m("MULTIPLY", r3, 0.0016))
     if t.close:
         if age > 0.3:
-            col = _deposits(t, col, d, age)
-        grain = t.cloud(31, 69, 2, 0.61, 206)
-        col = t.scale_col(col, t.rng(grain, 0.26, 0.71, 0.76, 1.16))
-        col, h = _mineral(t, col, h, 0.0011)
+            col = _deposits(t, col, d, age, sand)
+        col = t.scale_col(col, t.rng(sand, 0.26, 0.71, 0.74, 1.18))
+        lip = t.rng(d, half * 0.42, half * 1.61)
+        h = t.m("MULTIPLY_ADD", lip, t.rng(r3, 0, 1, 0.0018, 0.0039), t.m("MULTIPLY", sand, 0.00052))
+    else:
+        h = t.m("MULTIPLY_ADD", t.m("SUBTRACT", 1.0, joint), 0.006, t.m("MULTIPLY", r3, 0.0016))
     return col, h, far
 
 
@@ -653,15 +660,21 @@ def r_rubble(t: H, lk, c, p, age):
     col = t.scale_col(col, t.rng(face, 0.3, 0.7, 0.78, 1.14))
     d = edge.outputs["Distance"]
     if t.close:
-        d = t.m("MULTIPLY_ADD", t.m("SUBTRACT", face, 0.5), 0.11, d)
-        col = t.scale_col(col, t.rng(d, 0.05, 0.095, 0.42, 1.0))
+        # Separate warm and cool blocks. Keep a light bed visible between their shoulders.
+        cool = t.rng(r.outputs[2], 0.25, 0.85, 0.0, 0.62)
+        col = t.mix(cool, col, t.tint(col, (0.62, 0.75, 0.97)))
+        d = t.m("MULTIPLY_ADD", t.m("SUBTRACT", face, 0.5), 0.068, d)
+        col = t.scale_col(col, t.rng(d, 0.05, 0.095, 0.78, 1.0))
     joint = t.rng(d, 0.03, 0.085, 1.0, 0.0, smooth=True)
     joint = t.m("ADD", t.m("MULTIPLY", joint, near), t.m("MULTIPLY", t.m("SUBTRACT", 1.0, near), 0.25))
     col = t.mix(joint, col, t.scale_col(lin((0.66, 0.61, 0.52)), t.rng(face, 0.3, 0.7, 0.75, 1.1)))
     col, dirt = wall_age(t, col, age, bleach=0.18)
-    h = t.m("ADD", t.m("MULTIPLY", t.rng(d, 0.02, 0.12 if t.close else 0.30, 0.0, 1.0, smooth=True), 0.014 if t.close else 0.030), t.m("MULTIPLY", face, 0.010))
     if t.close:
-        col, h = _mineral(t, col, h, 0.0022, 1.6)
+        shoulder = t.rng(d, 0.03, 0.14, 0.0, 1.0, smooth=True)
+        h = t.m("MULTIPLY_ADD", shoulder, 0.0058, t.m("MULTIPLY", face, 0.005))
+        col, h = _mineral(t, col, h, 0.0016, 1.6)
+    else:
+        h = t.m("ADD", t.m("MULTIPLY", t.rng(d, 0.02, 0.30, 0.0, 1.0, smooth=True), 0.030), t.m("MULTIPLY", face, 0.010))
     return t.bsdf(col, _rough(t, 0.86, dirt, 0.1), 0.0, t.bump(h, strength=near))
 
 
@@ -839,7 +852,9 @@ def _rings(t, end, grain):
     # Slow and fast years. Perturb the radius once across an entire growth band.
     growth = t.flat_noise(t.m("MULTIPLY", r, 46), a, 1, 0.45)
     phase = t.m("MULTIPLY_ADD", r, t.rng(c, 0, 1, 185, 285), grain)
-    phase = t.m("MULTIPLY_ADD", growth, 2.2, phase)
+    drift = t.flat_noise(t.m("MULTIPLY", dx, 9), t.m("MULTIPLY", dy, 13), 1.0, 0.48)
+    phase = t.m("MULTIPLY_ADD", growth, 2.7, phase)
+    phase = t.m("MULTIPLY_ADD", drift, 3.1, phase)
     rings = t.m("SINE", t.m("MULTIPLY", phase, 6.283185))
     return t.m("MULTIPLY", end, t.rng(rings, -0.3, 0.92, 0.10, 0.55))
 
@@ -1384,7 +1399,7 @@ def _brushed(t, col, rough, metallic, zinc=False, age=0.0, height=0.0):
     # Narrow scratches parallel to the rolling direction, wider bands on oxidised zinc.
     brush = t.cloud(9, 570, 1, 0.58, 232.0)
     col = t.scale_col(col, t.rng(brush, 0.25, 0.75, 0.94, 1.05))
-    rough = t.m("ADD", rough, t.rng(brush, 0.25, 0.75, -0.04, 0.04), clamp=True)
+    rough = t.m("ADD", rough, t.rng(brush, 0.25, 0.75, -0.023, 0.023), clamp=True)
     if zinc and age > 0.3:
         u, v, _ = t.uv()
         xy = t.vec(t.m("ADD", u, t.shift(234)), v)
@@ -1395,7 +1410,7 @@ def _brushed(t, col, rough, metallic, zinc=False, age=0.0, height=0.0):
         bloom = t.m("MULTIPLY", t.rng(cloud, 0.62, 0.81), _worn(t, age), clamp=True)
         col = t.mix(bloom, col, lin((0.71, 0.75, 0.76)))
         rough = t.m("MULTIPLY_ADD", bloom, 0.26, rough, clamp=True)
-    height = t.m("MULTIPLY_ADD", brush, 0.000035, height)
+    height = t.m("MULTIPLY_ADD", brush, 0.000018, height)
     return t.bsdf(col, rough, metallic, t.bump(height), Anisotropic=0.46)
 
 
@@ -1480,15 +1495,22 @@ def _sections(me, members):
     n = len(me.loops)
     if not n:
         return
-    xyz = np.empty((len(me.vertices), 3), np.float32)
-    me.vertices.foreach_get("co", xyz.ravel())
-    vi, ei = np.empty(n, np.int32), np.empty(n, np.int32)
-    me.loops.foreach_get("vertex_index", vi)
-    me.loops.foreach_get("edge_index", ei)
+    # Reading MeshLoop.edge_index through RNA visits each loop. Blender also exposes
+    # these same values as contiguous attribute arrays, including on joined meshes.
+    def read(name, data, field, out):
+        attr = me.attributes.get(name)
+        if attr is None:
+            data.foreach_get(field, out.ravel())
+        else:
+            attr.data.foreach_get("vector" if field == "co" else "value", out.ravel())
+        return out
+
+    xyz = read("position", me.vertices, "co", np.empty((len(me.vertices), 3), np.float32))
+    vi = read(".corner_vert", me.loops, "vertex_index", np.empty(n, np.int32))
+    ei = read(".corner_edge", me.loops, "edge_index", np.empty(n, np.int32))
     counts = np.empty(len(me.polygons), np.int32)
     me.polygons.foreach_get("loop_total", counts)
-    slots = np.empty_like(counts)
-    me.polygons.foreach_get("material_index", slots)
+    slots = read("material_index", me.polygons, "material_index", np.empty_like(counts))
     quad = (counts == 4) & members[slots]
     idx = (counts.cumsum() - counts)[quad, None] + np.arange(4)
     q = xyz[vi[idx]]

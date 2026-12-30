@@ -56,7 +56,8 @@ The original three-argument material call and the ordinary shared library stay u
 
 For an existing close copy use `building_looks.close_mesh(me, age)` after the drawing has written its
 attributes. This replaces only the relevant material slots, including 1018c's cloth. It writes local
-distances and section sizes from quadrilaterals, with a cut end inferred from at least two much longer
+distances and section sizes from quadrilaterals. A face attribute based on its local position separates
+slats that share identical UVs and a single shutter number. A cut end is inferred from at least two much longer
 adjacent faces. On a non-rectangular profile this is approximate. Isolated faces cannot identify
 end grain. Give the piece UVs along its length, in metres. A custom maker can call
 `material(field, choice, age, close=True)` directly and supply the same attributes.
