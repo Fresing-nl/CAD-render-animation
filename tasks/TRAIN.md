@@ -33,7 +33,7 @@ task 0850a · claude/elegant-hypatia-8rd6o6 · c8e1f4885b2433283828ae23f4579d842
 
 ## On the train
 
-train 0.2.730 · train/0.2.730 · b45187a9b910dbc039d01f83090fe0c6bc446d31 · tasks 0983, 0949b, 0838c, 0855a, 0994c, 0994e · started 30 Dec 03:19
+train 0.2.730 · train/0.2.730 · b45187a9b910dbc039d01f83090fe0c6bc446d31 · tasks 0983, 0949b, 0838c, 0855a, 0994c, 0994e · started 30 Dec 03:19 · re-runs 1
 task 0983 · claude/pensive-bohr-htymfd · bc32450ecb437e72f7f12f08938bec444309d10a · run 52652818722 · queued 29 Dec 22:53
 task 0949b · claude/ecstatic-meitner-fzll8g · f2efd49a114ef9d591007cd603e69c0cc4b1be15 · run 52608124813 · queued 29 Dec 23:03
 task 0838c · claude/optimistic-dirac-nyyi2f · 9ba6ff2c20b7b2bd7bb3d9fdb75aad137e4ee57d · run 52603002780 · queued 29 Dec 23:05
