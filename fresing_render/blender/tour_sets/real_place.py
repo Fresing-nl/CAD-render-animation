@@ -1,0 +1,32 @@
+"""Test tour set "real_place": a real place made from a map – its build and its stop.
+
+Task 0863c (one file per set, task 0585d3): the invented village that ships with the app, made as the page "Real place" makes
+it (``ops_real_place.set_up_test``, shared with the PC check's maker.real_place), the test crane on its meadow. No network."""
+
+from __future__ import annotations
+
+from ..tour import ALL, Build, LOOK, _shot, stop, tour_set
+
+
+@tour_set("real_place", "A real place from a map", "test_crane_a.step", added="next", order=498.5)
+def build_real_place(b: Build):
+    from .. import ops_real_place
+    ops_real_place.set_up_test(b.scene)
+    b.scene.camera = ops_real_place.test_camera(b.scene, "Tour real place")
+    _shot(b, "@real_place")
+
+
+def _check_place(scene):
+    from .. import ops_real_place
+    return ops_real_place.check_test(scene)
+
+
+stop("real_place", LOOK, "real_place", "A real place, made from a map",
+     "From the end of a meadow: the test crane on the grass, brick houses with tiled roofs along a street behind it, more "
+     "streets with crossings further on, bushes and trees. The village is invented; it was made from a map file the way "
+     "Real place makes one from a link. At the top left of the picture a small line names OpenStreetMap: the app writes it "
+     "into every picture of such a place. Open Fresing > Surroundings maker…, Outdoor, and press Real place… in step 1: "
+     "Show the map draws the village from above with the green square on it; drag a side of the square. Back to 3D shows "
+     "the village again. Click where the machine goes puts the crane anywhere on the ground.",
+     where="Fresing > Surroundings maker… (Outdoor > 1 > Real place…)", since="next", check=_check_place, models=ALL,
+     order=296.95)
