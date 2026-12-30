@@ -481,7 +481,10 @@ class Pieces:
             raise PlaceStoreError("This file is damaged") from None
 
     def answer(self, ask: geotiff.Request) -> "geotiff.Raster":
-        """A ``geotiff.Request`` answered from what was kept."""
+        """A ``geotiff.Request`` answered from what was kept (``held``: it is given all there is, it does not say what it lacks)."""
+        if ask.held:
+            for start in sorted(self.parts):
+                ask.feed(start, self.parts[start])
         while todo := ask.needs():
             for start, n in todo:
                 ask.feed(start, self.get(start, n))

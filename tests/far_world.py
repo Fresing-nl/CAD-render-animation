@@ -233,10 +233,10 @@ def coast(x, y):
     k = place_far._smooth(600, 1500, np.abs(x))
     s = np.interp(x, [-600, -430, -300, -180, -60, 60, 150, 260, 400, 600], [-60, -90, -40, -70, -10, 30, -30, -20, 60, 70])
     s = y - s * (1 - k) + k * (500 * np.sin(x / 2100.0) + 5_500 * np.exp(-((x - 7_500) / 2_300.0) ** 2) + 160 * waves(x, y, 700, 41))
-    land = 4.0 * place_far._smooth(0, 180, s) + (35 + 110 * waves(x, y, 2600, 42)) * place_far._smooth(500, 5_000, s) \
-        + 20 * waves(x, y, 700, 43) * place_far._smooth(500, 1500, s)
-    h = np.where(s > 0, np.maximum(land, 0.4), 0.0)
-    return np.where(np.maximum(np.abs(x), np.abs(y)) < 480, TP.ground("coast", x, y), h)
+    land = np.minimum(s * 0.045, 4) + 6 * np.exp(-((s - 85) / 30) ** 2) + np.clip((s - 150) * 0.02, 0, 9) \
+        + (30 + 110 * waves(x, y, 2600, 42)) * place_far._smooth(600, 5_000, s) + 20 * waves(x, y, 700, 43) * place_far._smooth(600, 1500, s)
+    h = np.where(s > 0, np.maximum(land, 0.1), 0.0)
+    return np.where(np.maximum(np.abs(x), np.abs(y)) < 480, np.maximum(h, TP.ground("coast", x, y) * (s <= 0)), h)       # (its island)
 
 
 def coast_kind(x, y):
@@ -244,7 +244,7 @@ def coast_kind(x, y):
     k = np.where(waves(x, y, 1100, 44) > 0.05, 40, 30)
     k = np.where(waves(x, y, 800, 45) + 0.4 * waves(x, y, 220, 46) > 0.17, 10, k)
     k = np.where((waves(x, y, 1700, 47) > 0.20) & (h > 2), 50, k)
-    k = np.where(h < 3.0, 60, k)
+    k = np.where(h < 3.6, 60, k)
     return np.where(h <= 0.0, 80, k)
 
 

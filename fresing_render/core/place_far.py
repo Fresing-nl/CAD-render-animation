@@ -51,12 +51,13 @@ BINS = 2048                 # the edge's differences, once round
 TREES, SHRUBS, GRASS, CROPS, TOWN, BARE, SNOW, WATER, WET, MANGROVE, MOSS = 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100
 # linear colours; two each, mixed by patches (the app's own grounds near the machine: ``ground_looks``)
 COLOURS = {TREES: ((0.020, 0.036, 0.011), (0.040, 0.062, 0.020)), SHRUBS: ((0.070, 0.085, 0.034), (0.105, 0.110, 0.050)),
-           GRASS: ((0.085, 0.130, 0.036), (0.135, 0.165, 0.055)), TOWN: ((0.115, 0.112, 0.100), (0.235, 0.215, 0.195)),
+           GRASS: ((0.098, 0.148, 0.030), (0.142, 0.182, 0.042)), TOWN: ((0.115, 0.112, 0.100), (0.235, 0.215, 0.195)),
            BARE: ((0.200, 0.175, 0.135), (0.310, 0.270, 0.205)), SNOW: ((0.780, 0.810, 0.850), (0.840, 0.860, 0.890)),
            WATER: ((0.010, 0.020, 0.024), (0.014, 0.026, 0.028)), WET: ((0.070, 0.085, 0.036), (0.110, 0.105, 0.055)),
            MANGROVE: ((0.024, 0.044, 0.016), (0.040, 0.062, 0.022)), MOSS: ((0.100, 0.105, 0.060), (0.140, 0.135, 0.085))}
-FIELDS = np.array([(0.105, 0.150, 0.040), (0.062, 0.105, 0.026), (0.200, 0.170, 0.078), (0.130, 0.160, 0.052),
-                   (0.098, 0.070, 0.046), (0.080, 0.125, 0.032), (0.165, 0.160, 0.070)], np.float32)
+FIELDS = np.array([(0.108, 0.158, 0.030), (0.066, 0.112, 0.022), (0.215, 0.178, 0.072), (0.142, 0.170, 0.042),
+                   (0.098, 0.070, 0.046), (0.088, 0.138, 0.026), (0.178, 0.168, 0.062)], np.float32)
+SAND = (0.36, 0.265, 0.155)                         # bare ground just above the sea
 ROCK = ((0.120, 0.112, 0.100), (0.205, 0.190, 0.165))
 PHOTO_GAIN = 1.15           # the photo's numbers are how much light the ground gives back, at noon in clear air
 
@@ -125,6 +126,10 @@ class Asks:
 
     def __init__(self, asks):
         self.asks = list(asks)
+
+    @property
+    def held(self) -> bool:
+        return any(a.held for a in self.asks)
 
     def needs(self) -> list:
         return geotiff._joined([r for a in self.asks for r in a.needs()], geotiff.GAP)
@@ -603,6 +608,11 @@ def work_out(source: Source, border: Border, sea: float | None = None, photo: bo
     source._check()
     water = (kind == WATER) | (kind == 0)
     at_sea = water & (h < 1.0)
+    side = water & ~at_sea & (h < 60.0)                     # (beside a steep shore a height is half water, half cliff)
+    if side.any():
+        q = 90.0 * np.array([(1, 0), (-1, 0), (0, 1), (0, -1), (0.7, 0.7), (-0.7, 0.7), (0.7, -0.7), (-0.7, -0.7)])
+        a, b_ = X[side], Y[side]
+        at_sea[side] = np.any([(source.height(a + i, b_ + j) < 0.5) & np.isin(source.kind(a + i, b_ + j), (0, WATER)) for i, j in q], axis=0)
     zero = _zero(h[:n], border.z, at_sea[:n] | (kind[:n] == 0) & (np.abs(h[:n]) < 0.05), wood[:n], sea)
     h = h - 0.8 * TREE * _smooth(0.2, 0.9, wood) * (1.0 - _smooth(0.8 * WOOD_REACH, WOOD_REACH, D))     # (its tree tops are in the heights)
     base = h - zero - curve(X, Y)
@@ -643,8 +653,12 @@ def work_out(source: Source, border: Border, sea: float | None = None, photo: bo
 
 
 def _zero(h, z, wet, wood, sea) -> float:
-    """Metres above the world's sea of the scene's z = 0: what the terrain's own edge says where it is open land; with too little of that,
-    the scene's sea, else what there is."""
+    """Metres above the world's sea of the scene's z = 0: what the scene's own sea says, unless the land is far off it; without one what
+    the terrain's edge says where it is open land, with too little of that what there is."""
+    if sea is not None:
+        ok = ~wet
+        if not ok.any() or abs(float(np.median(h[ok] - z[ok])) + sea) < 12.0:
+            return -float(sea)
     dry = ~wet
     for ok in (dry & (wood < 0.1), dry):
         if ok.sum() >= max(20, 0.03 * len(h)):
@@ -769,8 +783,11 @@ def _colours(source: Source, x, y, d, photo: bool) -> tuple:
         pick = np.where(crop, (who * 97.0 % 1.0 * len(FIELDS)).astype(int), np.where(who < 0.5, 0, 3))
         c = FIELDS[pick] * (0.82 + 0.36 * mix[land])
         rgb[land] = np.where(crop[:, None], c, rgb[land] * 0.55 + c * 0.45)
-        hedge = (edge < 4.0 + 5.0 * n2[land]) & (who * 13.0 % 1.0 < 0.55)
-        rgb[land] = np.where(hedge[:, None], np.float32((0.030, 0.048, 0.016)), rgb[land])
+        # a hedge here and there, with gaps, else only a rougher strip of grass
+        hedge = _smooth(9.0, 4.0, edge) * _smooth(0.40, 0.60, _noise(x[land], y[land], 90.0, 9)) * np.where(who * 13.0 % 1.0 < 0.35, 0.8, 0.25)
+        rgb[land] += (np.float32((0.040, 0.062, 0.018)) - rgb[land]) * hedge[:, None]
+    low = (kind == BARE) & (h < 7.0)
+    rgb[low] += (np.float32(SAND) - rgb[low]) * (0.8 * _smooth(7.0, 4.0, h[low]))[:, None]
     at = kind == TOWN
     if at.any():                                                 # roofs and gardens
         g = _noise(x[at], y[at], 17.0, 6)[:, None]

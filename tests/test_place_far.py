@@ -251,7 +251,7 @@ def test_a_colour_picture_is_read_and_wrong_ones_are_refused(hills):
 def test_only_what_was_kept_is_read_when_nothing_more_can_be_asked(hills):
     w, sq, k = hills
     about, files = k.far["heights"]
-    f = about["files"][0]
+    f = next(f for f in about["files"] if "N44W030" in f["name"])
     parts = P.Pieces.from_bytes(files[f["name"]], int(f["whole"]))
     a = geotiff.Area((-5000, -5000, 5000, 5000), 32.0)
     r = parts.answer(geotiff.Request(a, geotiff.file_xy(sq.ll, 4326), 4326, size=int(f["whole"]), held=True))
@@ -259,4 +259,4 @@ def test_only_what_was_kept_is_read_when_nothing_more_can_be_asked(hills):
     z.add(r)
     ok = np.isfinite(z.known())
     x, y = np.meshgrid(a.x0 + np.arange(a.nx) * a.step, a.y0 + np.arange(a.ny) * a.step)
-    assert ok[a.ny // 2 - 12, a.nx // 2 - 12] and np.abs(z.known() - W.hills(x, y))[ok].max() < 40 and 0 < ok.mean()
+    assert ok[a.ny // 2 + 8, a.nx // 2 + 8] and np.abs(z.known() - W.hills(x, y))[ok].max() < 40 and 0 < ok.mean()

@@ -156,7 +156,7 @@ def _image(pic: np.ndarray):
     return img
 
 
-def _material(make, name: str, colour, image=None):
+def _material(make, name: str, colour, *how):
     from . import outdoor_looks
     from .surroundings import _NT
     mat = bpy.data.materials.new(name)
@@ -166,7 +166,7 @@ def _material(make, name: str, colour, image=None):
         pass
     t = _NT(mat)
     out = t.node("ShaderNodeOutputMaterial")
-    t.link(make(t, image), out.inputs["Surface"])
+    t.link(make(t, *how), out.inputs["Surface"])
     outdoor_looks.second_output(t)
     mat[MAT] = VERSION
     mat.diffuse_color = (*colour, 1.0)
@@ -205,7 +205,7 @@ def put(scene, land, credit=()) -> None:
     used = np.unique(land.kinds)
     for k in used:
         name = L.SHOWN[int(k)]
-        me.materials.append(_material(O.far_ground, f"FR far {name}", SHOWN_COLOURS[name], img))
+        me.materials.append(_material(O.far_ground, f"FR far {name}", SHOWN_COLOURS[name], img, land.sea))
     me.polygons.foreach_set("material_index", np.searchsorted(used, land.kinds).astype(np.int32))
     made = [("land", me)]
     if land.woods is not None:

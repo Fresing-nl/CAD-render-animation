@@ -140,6 +140,7 @@ def _far_haze_group(eevee: bool = False) -> bpy.types.ShaderNodeTree:
     return ng
 
 
+FAR_SAND, FAR_WET_SAND = (0.36, 0.27, 0.16), (0.17, 0.13, 0.085)
 FAR_AWAY = "fr_far_d"                  # on the far land's points: metres from the terrain's edge
 FAR_EDGE = "fr_far_edge"               # … the edge's colour and how much of it
 FAR_SHADE = "fr_far_shade"             # the woods' points, the houses' faces
@@ -157,8 +158,9 @@ def _far_hazed(t, b, shader, land=1.0):
     return out[0]
 
 
-def far_ground(t, image):
-    """The far land (task 0863d): its picture, near the edge the terrain's own colour, a grain where the camera is close; water."""
+def far_ground(t, image, sea=None):
+    """The far land (task 0863d): its picture, near the edge the terrain's own colour, a grain where the camera is close; water. Beside
+    the scene's own ``sea`` (its z) ground that stands dry is sand, whatever the land cover calls it."""
     b = F._B(t)
     p = t.node("ShaderNodeNewGeometry").outputs["Position"]
     d = t.node("ShaderNodeCameraData").outputs["View Distance"]
@@ -171,6 +173,16 @@ def far_ground(t, image):
     grain = b.m("MULTIPLY_ADD", b.sub(b.m("MULTIPLY_ADD", n_mid, 0.6, b.mul(n_fine, 0.4)), 0.5), b.step(d, 150.0, 2500.0, 1.5, 0.0), 1.0)
     land = _diffuse(t, b, F_scaled(b, col, grain))
     wet = b.step(tex.outputs["Alpha"], 0.35, 0.65)
+    if sea is not None:
+        shore = t.node("ShaderNodeAttribute", _attribute_name="fr_far_high").outputs["Fac"]
+        z = b.xyz(p)[2]
+        dry = b.mul(b.m("LESS_THAN", shore, 9.99e5), b.step(z, sea - 0.05, sea + 0.05))
+        sand = _diffuse(t, b, F_scaled(b, b.mix(b.step(b.xyz(p)[2], sea, sea + 0.6), FAR_WET_SAND, FAR_SAND), grain))
+        n = t.node("ShaderNodeMixShader")
+        t.link(b.mul(dry, wet), n.inputs[0])
+        t.link(land, n.inputs[1])
+        t.link(sand, n.inputs[2])
+        land, wet = n.outputs[0], b.mul(wet, b.sub(1.0, dry))
     gloss = t.node("ShaderNodeBsdfGlossy")
     b.put(gloss.inputs["Roughness"], 0.16)
     t.link(_bumped(t, b, b.noise(p, 1 / 3.5, 3.0), 0.12), gloss.inputs["Normal"])

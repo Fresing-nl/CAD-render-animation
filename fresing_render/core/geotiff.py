@@ -380,8 +380,9 @@ class Request:
                 try:
                     got[r] = self._numbers(tag, r * lev.across + a, b - a)
                 except _Missing as m:
-                    got[r] = np.zeros(b - a, np.int64)             # (``held``: as if left out by the writer)
                     miss += m.ranges
+                    if self.held:
+                        got[r] = self._there(tag, r * lev.across + a, b - a)
             lists.append(got)
         if miss and not self.held:
             raise _Missing(miss)
@@ -414,6 +415,16 @@ class Request:
         if first < 0 or first + n > tag.count:
             raise HeightFileError("This file is damaged: its list of tiles is too short")
         return np.frombuffer(self._b.get(tag.at + first * size, n * size, 0), self._order + code)
+
+    def _there(self, tag: _Tag, first: int, n: int) -> np.ndarray:
+        """The part of a list that was brought, 0 (as if left out by the writer) for the rest (``held``)."""
+        out = np.zeros(n, np.int64)
+        for k in range(n):
+            try:
+                out[k] = self._numbers(tag, first + k, 1)[0]
+            except _Missing:
+                pass
+        return out
 
     def _whole(self, tags: dict, number: int, kinds: str):
         """All values of a tag, None when the file has none. ``kinds``: the letters its number type may have."""
