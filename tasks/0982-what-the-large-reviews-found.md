@@ -198,6 +198,14 @@ The automatic tour builds the hub only. Its Linux test driver now makes a small 
 
 Linux, headless Blender 5.2.3. The demo build followed by the hub build and tour.demo passed with 33 joints and 59 seconds. 37 focused tests passed, including both lists, kit films, queue storage and missing-demo handling. Local precheck passed. The graphical tests and Windows still need the full run. No merge or queue.
 
+### 0988 – Midday follow-up after the train returned the branch
+
+Continued from d4193e0df and merged main 13a2fd9ab. Reproduced the step 12 failure in lay_film. In 0987a (d715284cd), Hide part names began stripping Film captions and labels too. Do it for me now includes names for this sample export and restores the setting even on failure. The card and guide explain the manual choice. The exporter is unchanged. The lesson still checks both items in the actual page.
+
+Linux, headless Blender 5.2.3. Five focused tests passed, including the returned case and failures with either privacy setting. The first PC check could not write to the read-only home. With a writable home, app.lesson_lay_film passed all 12 steps in 30.5 s and ticked the practice path. Ten guide source tests and local precheck passed.
+
+One new [full run] requested at a8b10a276. This workspace allows Git but blocks the Actions API, so the remote verdict is unverified. Only the task branch was pushed. Codex GPT-6, exact picker and effort unavailable. The assigned Medium level was adequate. No subagents.
+
 ## Report 0984a – the program that is written
 
 Reproduced all six on 200ee0c55. Both approaches reached Z11 at rapid, including the 2 mm allowance case. The new programs approach at feed and keep every rapid above even the raw block. The reader checks the rounded moves before writing. A selected holder is checked at its widest radius against a conservative stock grid across tools. Only fully swept cells count as cleared. A short T2 holder failed on intact stock and passed after T1 cleared it. This can refuse a tight but possible cut. Start with the tip clear. Check the actual machine, spindle, clamps, changer and program in the control’s simulation first.
