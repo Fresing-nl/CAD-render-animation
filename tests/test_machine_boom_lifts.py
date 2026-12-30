@@ -148,6 +148,17 @@ def test_ready_poses_go(start, stand):
     assert not lay.clashes, [c.text for c in lay.clashes]
 
 
+@pytest.mark.parametrize("start", STARTS)
+def test_every_end_of_a_move_can_be_chosen(start):
+    """A number dragged to its end from the driving pose: the machine stands ready for it, and stays the machine it is (not another size, not refused)."""
+    sp = F.starts()[start][1]
+    for m in F.FRAME.layout(sp).rig.moves:
+        for x in (m.lo, m.hi):
+            now = V.change(sp, **{"to_" + m.id: x})
+            assert now["to_" + m.id] == x and not F.FRAME.layout(now).clashes
+            assert {k for k in {*sp, *now} if now.get(k) != sp.get(k)} <= {"stand", *("to_" + q.id for q in F.FRAME.layout(sp).rig.moves)}
+
+
 @pytest.mark.parametrize("size,change", [(s, c) for s in ("bent 11", "bent 14", "straight 20", "old 12") for c in (.90, 1.10)])
 def test_whole_in_a_size_of_its_own(size, change):
     n = layout(size)
