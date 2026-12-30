@@ -1,6 +1,6 @@
 # 0863d – A real place from map data: the far land
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** built, waits for the owner's OK on the pictures · **Branch:** the session's
 **Started by:** lead, 30 Dec 2026, 14:4x · **Area:** new `core/place_far.py`, `blender/place_far.py`; one row in `core/place_store.py` `SOURCES`, one function in `blender/place_fetch.py` through `_asked`; one call in `make_place.py`, one tick in `ui_real_place.py`; `docs/COMPANY-USE.md`, tests, tour, PC check, guide. **Not:** the ground inside the square, houses and their roofs (0863f), bridges, quays and fences (1015a), halls (0820c)
 
 **Starts from 0863c's finished branch** `claude/exciting-shannon-ssw60e` (green, queued): merge it in first when it is not on `main` yet. Queue only when it **is** on `main`.
@@ -54,3 +54,31 @@ any point), `work_out(source, border, sea, photo, say)` → `Land`:
 
 **The page:** box 6 "The far land": the tick "Land to the horizon", the tick "Satellite photo on it", one button.
 
+
+## Report (30 Dec 2026)
+
+**What is there.** Box 6 "The far land" on the Real place page: behind the square the real hills, woods, fields, towns, lakes and the sea for 30 km; land cover colours, or a satellite
+photo with a tick (a new row in the table: asked once more; credit by itself). An older place gets it with one button, only what is missing is fetched. It follows the edge when that
+changes by hand and the sea's level, goes with the place or the tick, works later without a network, stops at Cancel.
+
+**Measured** (the 4-core test machine without a graphics card; invented places from files shaped like the servers'):
+
+| | |
+| --- | --- |
+| Triangles | hills 148,988 · polder 148,516 · coast 149,990 (limit 150,000) |
+| Heights fetched | at most 2.4 MB (limit 3) · photo 9 to 31 MB |
+| Worked out / put down | 3.4 to 6.4 s beside the user's work / 0.4 to 0.7 s |
+| Turning the view, 3,000-part Heavy machine, village and far land, drawn by the processor | 651 → 683 ms, +4.9 % (4 rounds, −3 … +12 %); a first set +3.5 %. On the owner's graphics card not measured |
+
+**The independent tester** (a subagent that did not write it): mountains, a cliff, a needle, squares of 50 m to 12 km, the date line, file corners, islands, missing and damaged files, edges
+changed by hand, jobs stopped at every stage. 12 faults, all mended: the 3D views ended after some km; ground stood out of the sea beside steep shores; a river led to the edge later had an open
+end; the photo was named though not seen; the size line left the far land out; the Client view and the tick did not stop a running job; two failures were silent or lost the old far land; the sea's
+level was not followed; the budget of a 12 km square in a lake; a damaged file could not be fetched again. Its 48 checks are `tests/test_place_far_break.py`.
+
+**Found on the way and mended:** snow and rain did not lie on it; in fog and snowfall the far mountains stayed as a speckled shape; in a flat view that sees far no click and no brush found the
+ground; Blender cuts a long credit line in a picture (0863c's too).
+
+**Open:** no picture of a real place was made (only invented ones; the real servers' files were read and measured by hand). The far land is not in the 3D web page. Looks and speed on a
+graphics card: the owner's PC. Far houses are blocks and far trees simple crowns, for the background only.
+
+**Model:** Opus · High, right for the geometry, the haze and the files. One subagent (the tester).
