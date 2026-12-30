@@ -15,7 +15,7 @@ from ._lift import FRONT, SIDE, TOP, K, Lamp, badge, bolt, boxy, cover, cross, d
 
 LOOK = "tele_turning"
 UP, AHEAD = .36, 1.48                   # the site cab stands this much higher here; its front is this far ahead of the ring's middle
-MOST = {"upper": (40000, 7000, 1400), "lower": (40000, 7000, 1400), "beam": (4200, 1300, 90)}
+MOST = {"upper": (34500, 7000, 1350), "lower": (34500, 7000, 1350), "beam": (2600, 1300, 90)}
 END0, END1 = .685, 1.105                # the crossed legs' housing: from here to here ahead of the front axle
 PIVOT, HIGH0 = .52, .59                 # a leg's pin: this far on the other side, this high
 ROOT, BOX = -.20, 1.49                  # its box, from the pin
@@ -36,7 +36,7 @@ def plan(g) -> Plan:
     x0, x1 = f.one((-2.33, 0, 0))[0], f.one((-.62, 0, 0))[0]
     mounts = {"back": Mount((g.rear - .002, 0.0, 1.86), (-1, 0, 0), .62), "hood": Mount((c - 1.60, -.74, 2.225), (0, 0, 1), .30), "side_l": Mount((c, g.width / 2 - .002, 1.24), (0, 1, 0), .30)}
     return Plan(g.rear, e, .375, 1.165 + UP, 1.60, X[:2], (x1 - x0, .92), (g.rear + b.get("pin", .26), 0.0, b.get("pinz", 2.40)), .45, g.face, ring=(c, 0.0, 1.44), legs=((END0, END1), (-g.wheelbase - END1, -g.wheelbase - END0)), leg_z=HIGH0,
-                mounts=mounts, look=LOOK, angle={"all": 30.0, "crab": 30.0}, exhaust=(g.rear + 1.22, -.63, 2.215), solids=((-g.wheelbase - e, e, g.width / 2, 0.0, 1.42, False), (g.rear, c + .9, g.width / 2 - .05, 1.47, 2.1, True), (x0, x1, g.width / 2, 1.47, g.top, True)))
+                mounts=mounts, look=LOOK, carriage=1.24, angle={"all": 30.0, "crab": 30.0}, exhaust=(g.rear + 1.22, -.63, 2.215), solids=((-g.wheelbase - e, e, g.width / 2, 0.0, 1.42, False), (g.rear, c + .9, g.width / 2 - .05, 1.47, 2.1, True), (x0, x1, g.width / 2, 1.47, g.top, True)))
 
 
 class Fit(T17.Fit):
