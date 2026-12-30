@@ -582,13 +582,15 @@ def sink(patch, pic: dict, moves: bool = False) -> None:
         pic["move"] = np.zeros((*pic["z"].shape, 2), F)
     for win in patch.hulls[1]:
         q = (slice(win[0].start, win[0].stop + 1), slice(win[1].start, win[1].stop + 1))
-        T, app = np.pad(patch.T[win], 1), np.pad(patch.app[win], 1, mode="edge")
+        # (the sea's picture counts from the sea as it is drawn, a river's from the world's 0: ``core/wading.SeaPatch.picture``)
+        app = patch.app[win] - patch.drawn[win] if hasattr(patch, "drawn") else patch.app[win]
+        T, app = np.pad(patch.T[win], 1), np.pad(app, 1, mode="edge")
         deep = np.maximum.reduce([T[:-1, :-1], T[1:, :-1], T[:-1, 1:], T[1:, 1:]])
         z = pic["z"][q]
         if not moves:
             a = np.pad(patch.cover[win] > 0.97, 1)
             inside = a[:-1, :-1] & a[1:, :-1] & a[:-1, 1:] & a[1:, 1:]
-            pic["z"][q] = np.where(inside, np.minimum(z, app[1:, 1:] - deep - F(0.05)), z)
+            pic["z"][q] = np.where(inside, np.minimum(z, app[1:, 1:] - F(1.3) * deep - F(0.05)), z)
             continue
         c = np.pad(np.clip(patch.cover[win], 0, 1), 1)                       # how far a corner lies inside her, from the shares of
         a, b, d, e = c[:-1, :-1], c[:-1, 1:], c[1:, :-1], c[1:, 1:]          # the four cells round it that she covers

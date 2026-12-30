@@ -379,8 +379,14 @@ this task, each with a test that failed on the old code: the propellers' rows ha
 there is its own · the shore is put on once with a ship in its water (it went round in a circle). Also: a driven ship's propellers push where she
 lies, not only along x.
 
+**Found in reading 1026p, real, mended before landing:** in the app's sea the water in a hull's hold was cut at a height in the world, while the
+sea's picture counts from the sea as it is drawn. A sea at +5 m: the water stood in the hold; at -5 m: cut 4.6 - 5.3 m too deep; at 0 m: off by the
+wave's height. Now the same at -5, 0 and +5 m with a wave of Hs 0.6 m: 1.11 m or more under the still level, the test barge's hold floor lies at 0.85
+(`tests/test_moving_water_hulls.py::test_the_sea_is_under_her_hold_whatever_its_level`, red on the old code at all three). A river was never touched by it.
+
 **Runs:** four. The first red (a guide picture was missing, a tour title one letter too long), the second red (one stored array written the wrong way),
-the third green before the clip; after the merge with `main` the one `[full run]`: 52821239366 (its result: below, once it is there).
+the third green before the clip; after the merge with `main` the one `[full run]` (its first try, 52821239366, never got a machine
+and was replaced when the sea's level was mended).
 **Model and effort:** Opus · High – right: the window that goes along, the tester's nine faults and the pit behind a fast hull needed it.
 
 # 0862d – Wheels and tracks in water, wet tyres (brief 29 Dec, lead)

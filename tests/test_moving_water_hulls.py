@@ -59,6 +59,35 @@ def test_no_water_is_drawn_in_her_hold():
 
 # ---- the wave before her, the wake behind her --------------------------------------------------------------------------
 
+@pytest.mark.parametrize("level", [-5.0, 0.0, 5.0])
+def test_the_sea_is_under_her_hold_whatever_its_level(level):
+    """Found in reading 1026p: the sea's picture counts from the sea as it is drawn, and was cut at a height in the world."""
+    from fresing_render.core import sea as S, terrain as T, wading as A, water as W
+    t = T.Terrain.new(96, 64, step=1.0)
+    ny, nx = t.shape
+    X = np.meshgrid(t.origin[0] + np.arange(nx) * t.step, t.origin[1] + np.arange(ny) * t.step)[0]
+    t.base[:] = level + np.clip((X - 30.0) / 8.0, -4.0, 2.0)
+    t.refresh_all()
+    spec = S.Spec(hs=0.6, tp=4.0, gamma=3.3, wind_bft=3.0, toward=0.0)
+    p = A.lay(t, W.shore(t, level, spec), A.Waves(S.drawn(spec), level), (-40, -10, 10, 10), 0.25, fps=25)
+    h = barge(deck=False)
+    M = np.eye(4)
+    M[:3, 3] = -15.0, 0.0, level
+    heights = []
+    p.start([(h, M)])
+    for _ in range(25):
+        p.frame([(h, M)])
+        pic = p.picture()
+        H.sink(p, pic)
+        j, i = int((0 - p.y0) / p.dx), int((-15.0 - p.x0) / p.dx)
+        q = slice(j - 6, j + 7), slice(i - 20, i + 21)
+        sea = p._corners(p.drawn)
+        heights.append(float(sea[q].mean()) - level)
+        seen = sea[q] + pic["z"][q] - level
+        assert seen.max() < -1.0 and seen.min() > -2.2                     # (under the floor of her hold, and no pit down to the bed)
+    assert max(heights) - min(heights) > 0.1                               # (a wave went through)
+
+
 @pytest.mark.parametrize("v", (1.0, 2.0, 3.0))
 def test_the_wave_before_her_bow_is_no_higher_than_her_speed_makes_it(v):
     dx, long = 0.5, 24.0
