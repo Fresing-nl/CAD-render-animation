@@ -125,7 +125,7 @@ def _post_rooms(v):
         out += [(p.foot - .95 * k, p.foot + .95 * k, -.95 * k, .95 * k, 0, p.pin[2]), (p.foot - .3 * k, p.foot + .3 * k, -w, w, p.pin[2] - 2.4 * k, p.pin[2] + .9 * k)]
     c, s = math.cos(math.radians(p.turn)), math.sin(math.radians(p.turn))
     for i in range(6):
-        P = E([(x * c - y * s, x * s + y * c, z) for u in (i / 6, (i + 1) / 6) for w in (-1.25 * k, 1.25 * k) for h in (-1.1 * k, 1.1 * k) for x, y, z in (p.at(u, w, h),)])
+        P = E([(x * c - y * s, x * s + y * c, z) for u in (i / 6, (i + 1) / 6) for w in (-1.25 * k, 1.25 * k) for h in (-1.1 * k, 1.65 * k) for x, y, z in (p.at(u, w, h),)])
         lo, hi = P.min(0) - .1, P.max(0) + .1
         if i == 5:
             lo, hi = lo - [.3 * k, .3 * k, p.drop + 3.0 * k], hi + [.9 * k, .9 * k, 0]
