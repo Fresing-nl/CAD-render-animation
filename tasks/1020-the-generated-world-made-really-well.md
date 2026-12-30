@@ -59,3 +59,14 @@ A place on the earth gives: driving side, road markings, sign family, lamp and p
 ---
 
 ## Reports
+
+### 1020b – Along the street · core ready for the lead
+
+Built on `task/1020b-along-the-street` from 0863c `f3de48ce5`, bringing in the brief from main. Last code commit `f469757b6`. Pushed only to this branch. No queue or change to the live task list.
+
+- [Street API and wanted list](1020/STREET-API.md). Seeded rows of lamps and trees, bins, cabinets, bollards, signs and approach marks, bays, parked cars, work vans and skips. The planner uses fitted road geometry, local way tags and 1020p's weekday estimates. It reserves access, sight triangles, dropped kerbs, bus stops and supplied 0884b swept paths. Edits and deletions use lasting IDs. The caller retains the edits. No new models or looks.
+- **Map limits.** Use the original map answers for tagged nodes. 0863c's parsed map drops stop and furniture nodes and its online query does not request all of them. A house with no door gets a guessed way out. Missing assets, including bus shelters, bicycle stands, road covers and street-name plates, have sizes and uses in the wanted list. A marked need is never drawn as another object.
+- **Linux, four cores, Python 3.13.** The new test first failed at import. All 16 street tests passed. All 110 tests in `test_nasty_maps.py` passed with a local wrapper also planning each of the 60 places made, checking finite JSON and unique piece IDs. Task list and test group checks passed. In a separate copy with 1015a `eda81465c` and 1020d `332b755fc`, ran the planner after `place_fit.work_out` on all six invented maps. Village 474, port 703, industrial 671, river 194, coast 99 and farmland 17 pieces. Checked the data, no rendered views.
+- **1 km² town.** Three fresh builds of `make_test_places.big("town", 1000)` with 1,150 buildings and 15.19 km of streets. Compared `real_place.make` from parsed data with that same build plus both planners. Street read the original bytes, land used the parsed map. Tested with separate copies of 1020c `bea4f2120` and 1020d `332b755fc`. Median times were 20.32 s for the base, 1.59 s for streets and 1.01 s for land. Combined ratios 1.128, 1.142 and 1.149, under 1.20. The town gave 2,882 street pieces but only one land piece. This measures planning on that town, not Blender or land-heavy scenes. All 16 tests passed again with 1020d present.
+- **Next dependency.** 1015a is still awaiting approval on main at `4f2c449bb`. The maker call, Street things tick and Few · Usual · Many controls, guide, lane check of the app and one `[full run]` remain for that step. No full run requested. GitHub Actions results could not be read here under the Git-only repository connection. No Windows or GPU check.
+- **Model.** Codex, GPT-6. The brief specified GPT-6.3 Astra · High. The session does not expose the exact picker variant or effort. High was appropriate for the geometry and the map exceptions. No subagents.
