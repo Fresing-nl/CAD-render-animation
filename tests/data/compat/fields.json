@@ -20864,6 +20864,44 @@
    ],
    "kind": "derived"
   },
+  "fr_g_c": {
+   "files": [
+    "blender/garden_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_g_w": {
+   "files": [
+    "blender/garden_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_garden": {
+   "files": [
+    "blender/garden_things.py"
+   ],
+   "json": true,
+   "kind": "choice"
+  },
+  "fr_garden_level": {
+   "files": [
+    "blender/garden_things.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_garden_shape": {
+   "files": [
+    "blender/garden_things.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_gardens": {
+   "files": [
+    "blender/garden_things.py"
+   ],
+   "json": true,
+   "kind": "choice"
+  },
   "fr_gc_from": {
    "files": [
     "blender/gcode.py"

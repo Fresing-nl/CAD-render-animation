@@ -216,12 +216,23 @@ def _on_the_ground(sc) -> str:
     return f"Follow the ground on '{root.name}'"
 
 
+def _field_edge(sc) -> str:
+    """Keep both forms of the garden request, one object and a repeated patch (1015c, 1028b)."""
+    from fresing_render.blender import garden_things
+    from fresing_render.core import garden_things as things
+    garden_things.add(sc, things.ask("field_gate", style="rails"), (4, 4, 0))
+    patch = things.ask("grass", stage="stubble")
+    garden_things.add_many(sc, [(patch, (x, 5, 0), 0) for x in (3, 4)])
+    return "a field gate and two patches of cut grass"
+
+
 # set -> what is added to its project before it is kept (in this order)
 HAND_WORK = {
     "crane": (_hand_edits, _own_workspace, _own_material, _lead_recording, _a_weld, _on_the_ground),
     "copies": (_hand_paint, _a_copy, _a_removal),
     "cylinder": (_pack_looks,),
     "maker": (_workshop_crane, _workshop_w4),
+    "house": (_field_edge,),
 }
 
 
