@@ -9,6 +9,12 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 1000c · task/1000c-what-the-customer-gets · 794f883748c4200987e1e2ea334629d05bb95bec · run 52618614568 · queued 29 Dec 23:48
+task 0999b · claude/affectionate-franklin-ifbdcm · 30d11f12733b75685fcf3886f4c82deb9ceebe6c · run 52611822480 · queued 29 Dec 23:48
+task 0888d · claude/affectionate-franklin-0agikk · 8abc1dea2014fbf8d25bd4832b39c1e13f9b1696 · run 52618794759 · queued 29 Dec 23:54
+task 0990a · claude/nice-ritchie-6jqam1 · 9cee954959b5c24d96054fecee607c62ec2d9f18 · run 52627876007 · queued 29 Dec 23:55
+task 1003 · task/1003-steady-stress-test · 98bc810e4c598e1f85e80b6c479d12d1fbed91ae · run 52634248249 · no version · queued 30 Dec 01:17
+task 1000d · task/1000d-size-with-load · 875c992d9b11478800bec814bdec87f8c0929545 · run 52618717656 · queued 30 Dec 01:49
 task 1006d · task/1006d-print-no-flat-triangles · e83f3a31dc60da8ac0889984ea1654fb507881d8 · run 52634797493 · queued 30 Dec 01:50
 task 1006b · task/1006b-lanes-cabs-bogies · 03add00621484979532430a62218f3a271050827 · run 52636593989 · queued 30 Dec 01:50
 task 1008 · task/1008-red-at-random · d5c83b25ddb080cd49dee712ba43e869ff009a9c · run 52635947848 · queued 30 Dec 01:50
@@ -29,17 +35,10 @@ task 0904c · claude/practical-ride-yhx22i · 37370491d98d395d7dd2cb5068135cd80d
 
 ## On the train
 
-train 0.2.732 · train/0.2.732 · 3e6da9b0fe42ace915819f33b7ed6ff9c1f49847 · tasks 1000c, 0999b, 0888d, 0990a, 1003, 1000d · started 30 Dec 05:58 · re-runs 1
-task 1000c · task/1000c-what-the-customer-gets · 794f883748c4200987e1e2ea334629d05bb95bec · run 52618614568 · queued 29 Dec 23:48
-task 0999b · claude/affectionate-franklin-ifbdcm · 30d11f12733b75685fcf3886f4c82deb9ceebe6c · run 52611822480 · queued 29 Dec 23:48
-task 0888d · claude/affectionate-franklin-0agikk · 8abc1dea2014fbf8d25bd4832b39c1e13f9b1696 · run 52618794759 · queued 29 Dec 23:54
-task 0990a · claude/nice-ritchie-6jqam1 · 9cee954959b5c24d96054fecee607c62ec2d9f18 · run 52627876007 · queued 29 Dec 23:55
-task 1003 · task/1003-steady-stress-test · 98bc810e4c598e1f85e80b6c479d12d1fbed91ae · run 52634248249 · no version · queued 30 Dec 01:17
-task 1000d · task/1000d-size-with-load · 875c992d9b11478800bec814bdec87f8c0929545 · run 52618717656 · queued 30 Dec 01:49
+next train: at most 3 tasks (a red train named no task)
 
 ## Left the train
 
-- 29 Dec 05:47 train 0.2.713 landed on main: tasks 0883m (4a96629)
 - 29 Dec 08:55 train 0.2.714 landed on main: tasks 0951 (93b79fe)
 - 29 Dec 09:59 train 0.2.715 landed on main: tasks 0939, 0930a, 0946 (cd1876a)
 - 29 Dec 10:38 train 0.2.716 landed on main: tasks 0944, 0870d, 0905b, 0953 (5afa91c)
@@ -69,3 +68,4 @@ task 1000d · task/1000d-size-with-load · 875c992d9b11478800bec814bdec87f8c0929
 - 30 Dec 04:02 task 0989 sent back: a conflict with main in fresing_render/core/roads.py – merge main into your branch, push, queue again
 - 30 Dec 05:11 train 0.2.731 (tasks 0994g, 1000b, 1000c, 0999b, 0888d) red in run 52668103535 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target, tests/test_truck_frame.py::test_no_two_things_stand_in_one_place): looks like main or the test, not the tasks (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target failed with task(s) 0858e, 0862c, 0890d, 0899a, 0984b, 0987a on board too) – tasks 0994g, 1000b, 1000c, 0999b, 0888d wait again in front, at most 2 on the next train
 - 30 Dec 05:56 train 0.2.731 landed on main: tasks 0994g, 1000b (89e1af0)
+- 30 Dec 06:34 train 0.2.732 (tasks 1000c, 0999b, 0888d, 0990a, 1003, 1000d) red in run 52683550505 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target, tests/test_truck_frame.py::test_no_two_things_stand_in_one_place), no single task named: the next train takes at most 3
