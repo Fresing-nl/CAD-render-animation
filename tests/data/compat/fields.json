@@ -19354,7 +19354,8 @@
   },
   "fr_boat_part": {
    "files": [
-    "blender/boats.py"
+    "blender/boats.py",
+    "blender/water_edge.py"
    ],
    "kind": "derived"
   },
@@ -19627,6 +19628,7 @@
     "blender/ops_import.py",
     "blender/reimport.py",
     "blender/tour_sets/import.py",
+    "blender/update_losses.py",
     "pccheck/stress.py"
    ],
    "kind": "derived"
@@ -20660,6 +20662,24 @@
    ],
    "kind": "derived"
   },
+  "fr_fl": {
+   "files": [
+    "blender/ship_flood.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_fl1": {
+   "files": [
+    "blender/ship_flood.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_fl2": {
+   "files": [
+    "blender/ship_flood.py"
+   ],
+   "kind": "derived"
+  },
   "fr_fl_a": {
    "files": [
     "blender/floor_looks.py"
@@ -20780,6 +20800,12 @@
   "fr_flex_shapes": {
    "files": [
     "blender/flex.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_flm": {
+   "files": [
+    "blender/ship_flood.py"
    ],
    "kind": "derived"
   },
@@ -21282,6 +21308,7 @@
     "blender/build.py",
     "blender/lessons/mill.py",
     "blender/props.py",
+    "blender/reimport.py",
     "blender/tour_sets/marks.py",
     "pccheck/lines/milling.py"
    ],
@@ -21311,6 +21338,7 @@
     "blender/tour_sets/finishes.py",
     "blender/tour_sets/flex_drawn.py",
     "blender/ui.py",
+    "blender/update_losses.py",
     "blender/workshop_crane.py",
     "pccheck/lines/looks.py"
    ],
@@ -21361,6 +21389,7 @@
     "blender/lessons/basics.py",
     "blender/logic.py",
     "blender/pattern.py",
+    "blender/reimport.py",
     "blender/review_proposals.py",
     "blender/soil.py",
     "blender/tree.py",
@@ -21799,7 +21828,8 @@
     "blender/lightbake.py",
     "blender/linkages.py",
     "blender/reimport.py",
-    "blender/review_things.py"
+    "blender/review_things.py",
+    "blender/update_losses.py"
    ],
    "kind": "derived",
    "why": "a late id review links go by (task 0776) and a light bake's; without it a link finds its thing by name and asks"
@@ -22651,6 +22681,7 @@
     "blender/merged.py",
     "blender/reimport.py",
     "blender/ui_xviews.py",
+    "blender/update_losses.py",
     "blender/xviews.py"
    ],
    "kind": "derived"
@@ -22959,6 +22990,7 @@
   },
   "fr_odd": {
    "files": [
+    "blender/ship_flood.py",
     "blender/shore.py",
     "blender/wading.py"
    ],
@@ -24485,9 +24517,35 @@
    ],
    "kind": "derived"
   },
+  "fr_ship_film": {
+   "files": [
+    "blender/ship_water.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ship_flat": {
+   "files": [
+    "blender/ship_looks.py",
+    "blender/ship_water.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ship_flood": {
+   "files": [
+    "blender/ship_flood.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ship_flood_numbers": {
+   "files": [
+    "blender/ship_flood.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ship_help": {
    "files": [
-    "blender/ship_moves.py"
+    "blender/ship_moves.py",
+    "blender/water_edge.py"
    ],
    "kind": "name"
   },
@@ -24552,6 +24610,12 @@
   "fr_ship_shine": {
    "files": [
     "blender/ship_water.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ship_swell": {
+   "files": [
+    "blender/ship_flood.py"
    ],
    "kind": "derived"
   },
@@ -26145,6 +26209,7 @@
   },
   "fr_wcrane_part": {
    "files": [
+    "blender/cameras.py",
     "blender/logic.py",
     "blender/web3d_drawn.py",
     "blender/workshop_crane.py"
