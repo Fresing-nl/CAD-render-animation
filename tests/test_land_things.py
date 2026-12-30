@@ -9,7 +9,8 @@ import pytest
 
 from fresing_render.core import garden_things as G
 
-LAND = """trough feeder salt_lick electric_fence field_gate stile hay_rack""".split()
+LAND = """trough feeder salt_lick electric_fence field_gate stile round_bale square_bale wrapped_bale silage_heap
+silage_clamp water_tank irrigation_reel irrigation_pipe hay_rack log_pile""".split()
 
 
 @pytest.mark.parametrize("name", LAND)
