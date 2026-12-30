@@ -282,7 +282,9 @@ def on_cheek(B, D) -> tuple:
 def parked_at(x, half, zu) -> tuple:
     """Where the hoses for the tool end on the carriage, from its pin: on a block on the outside of each arm (``x`` = the frame, ``half`` = the boom's cheek, ``zu`` = the
     upper hook)."""
-    return x - .125, half + .081, zu + .040
+    a = max(x - .125, .06)
+    t = min(1.0, max(0.0, (a - .075) / max(x - .145, .01)))
+    return a, half + .081, .055 + t * (zu - .035) + .004                # just under the arm's upper edge there (``head``)
 
 
 def neck_line(L, h, B, D, neck=1.0) -> list:
@@ -431,9 +433,9 @@ def head(m, v):
     if m.near:
         a, b, c_ = parked_at(x, half, zu)
         for q in (1, -1):
-            m.add(rbox("TOOL BLOCK", "zinc", (.055, .064, .060), (a, q * (y + .012 + .032), c_ - .048), .003 if m.close else 0, 1), tube("COUPLING", "steel", [(a, q * b, c_ - .020), (a, q * b, c_ + .004)], .015, 14 if m.close else 7))
+            m.add(rbox("TOOL BLOCK", "zinc", (.055, .064, .060), (a, q * (y + .0137 + .032), c_ - .048), .003 if m.close else 0, 1), tube("COUPLING", "steel", [(a, q * b, c_ - .020), (a, q * b, c_ + .004)], .015, 14 if m.close else 7))
             if m.close:
-                m.add(*(K.bolt((a + d, q * (y + .076), c_ - .048), (0, q, 0), .008) for d in (-.015, .015)))
+                m.add(*(K.bolt((a + d, q * (y + .0775), c_ - .048), (0, q, 0), .008) for d in (-.015, .015)))
     # ---- the frame: two bars where the hooks grip, a plate at each end, a sheet between the arms
     R = .034
     m.add(tube("COUPLER BAR", "worn", [(x - R, mid - W, zu), (x - R, mid + W, zu)], R, 24 if m.close else 12 if m.near else 6), rbox("COUPLER FOOT", mat, (.045, 2 * W, .085), (x - .0225, mid, zl), .006, 2 if m.close else 1))

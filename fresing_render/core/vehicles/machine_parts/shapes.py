@@ -73,9 +73,9 @@ def ram_tube(v):
         return Model([revolve("CYLINDER", "steel", [(0, 0), (r, 0), (r, L - .004), (r * .98, L), (b, L), (b, g), (i, g), (i, r * .4), (0, r * .4)], n, "x", 35)])
     e = L - r * .45
     if not v.close:
-        return Model([revolve("CYLINDER", "chassis", [(0, s), (r, s), (r, e), (0, e)], n, "x", 35), revolve("CYLINDER GLAND", "steel", [(0, e), (r * 1.06, e), (r * 1.06, L), (0, L)], n, "x", 35),
+        return Model([revolve("CYLINDER", "chassis", [(0, s), (r, s), (r, e), (0, e)], n, "x", 35), revolve("CYLINDER GLAND", "steel", [(0, e), (r * 1.01, e), (r * 1.01, L), (0, L)], n, "x", 35),
                       pinned(v, "CYLINDER EYE", (0, 0, 0), r * .9, r * 1.0), rbox("CYLINDER PORT", "steel", (r * .8, r * .9, r * .62), (s + r * .75, 0, r * 1.18), 0, 1)])
-    out = [revolve("CYLINDER", "chassis", [(0, s), (r, s), (r, e - r * .18), (r * 1.10, e - r * .16), (r * 1.10, e), (i, e), (i, s + r * .4), (0, s + r * .4)], n, "x", 35),
+    out = [revolve("CYLINDER", "chassis", [(0, s), (r, s), (r, e - r * .18), (r * 1.05, e - r * .16), (r * 1.05, e), (i, e), (i, s + r * .4), (0, s + r * .4)], n, "x", 35),
            revolve("CYLINDER GLAND", "steel", [(i, g), (i, e), (r * 1.0, e), (r * 1.0, L - .006), (r * .96, L - .002), (b * 1.16, L - .002), (b * 1.10, L), (b, L), (b, g)], n, "x", 35, closed=True),
            pinned(v, "CYLINDER EYE", (0, 0, 0), r * .9, r * 1.0), rbox("CYLINDER PORT", "steel", (r * .8, r * .9, r * .62), (s + r * .75, 0, r * 1.18), .003, 1)]
     if v.close and r >= .045:                                          # the valve block that holds the load when a hose bursts, on two screws; its two inserts look out to the side
