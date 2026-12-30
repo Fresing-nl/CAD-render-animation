@@ -86,7 +86,7 @@ that file hung for over 4 minutes (two merge bases), so `main`'s file was taken 
 
 # 0893b – Closed bodies: the roof that opens, the car box, the race team, more kinds
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** can start (30 Dec), from 0893d's finished branch: `tasks/answers/2026-12-30.md`
 **Area:** `bodies/curtain.py`, `beverage.py`, `livestock.py`, new files in `bodies/`, sizes in `tasks/0893/REF-closed-more.md` (links; opened / from a search / estimate)
 
 1. **Curtain on top:** roof fixed · **tarpaulin roof that slides together** to the front, the rear or both · roof that lifts for loading · the **whole cover (sides and roof on hoops) that slides together** over a flat bed. Bows, side rails, rollers, tensioners, folds of the cloth that bunch up; open 0 – 100 %. Together with straps, smooth and drop-side curtains.
