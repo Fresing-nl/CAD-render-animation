@@ -893,7 +893,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0862f | **Water that moves round things: Hook, pipe, cable; dripping** | worker | Opus · Medium | open – after 0862b, 0850a; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0862g | **Water that moves round things: Real 3D water near the part** | worker | Opus · High | open – after 0861d, the owner's test; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0863c | **A real place from map data: "Real place" in the Outdoor tab** | worker | Opus · High | **his OK, green, queued** (30 Dec) – `claude/exciting-shannon-ssw60e` | tasks/0863-a-real-place.md |
-| 0863d | **A real place from map data: The far land** | worker | Opus · High | **open – can start** (30 Dec), from `claude/exciting-shannon-ssw60e` (0863c, queued) | tasks/0863d-the-far-land.md |
+| 0863d | **A real place from map data: The far land** | worker | Opus · High | **running** (30 Dec), from `claude/exciting-shannon-ssw60e` (0863c, queued) – `claude/nice-bardeen-0jhuyl` | tasks/0863d-the-far-land.md |
 | 0863f | **A real place from map data: The Netherlands in detail** | worker | Opus · High | **running** (30 Dec) – `claude/nice-bell-ukoud4`, from 0863c's `claude/exciting-shannon-ssw60e` (queued) | tasks/0863f-the-netherlands-in-detail.md |
 | 0863g | **A real place from map data: The map page in the browser** | worker | Sonnet · Medium | open – after after the new website is decided; brief later (lead) | tasks/0863-a-real-place.md |
 | 0863h | **A real place from map data: Real weather for a day** | worker | Opus · Medium | open – after 0863d and 0863f (same table of sources); brief 24 Dec | tasks/0863-a-real-place.md |
