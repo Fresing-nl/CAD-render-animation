@@ -45,19 +45,20 @@ OPENING_WORDS = {
     "opens": ("fixed", "casement", "sash", "tilt", "slide", "pivot", "fold", "roll", "leaf"),
     "head": ("flat", "segment", "round", "pointed"),
     "depth": (0.0, 0.8), "frame": (0.02, 0.3),                              # m: how deep it lies, the frame's width
-    "lintel": ("none", "soldier", "stone", "concrete", "timber", "arch", "keystone"),
+    "lintel": ("none", "soldier", "stone", "concrete", "timber", "arch", "keystone", "porch_arch"),
     "ledge": ("none", "stone", "tile", "brick", "concrete", "timber", "metal"),
     "surround": ("none", "band", "moulded", "quoins", "timber"), "surround_w": (0.04, 0.5),
     "shutters": ("none", "louvred", "panel", "board", "roller"),
     "rail": ("none", "bars", "ornate", "glass", "parapet"),
-    "over": ("none", "fanlight", "canopy", "porch", "pediment", "cornice", "awning", "hood"), "over_d": (0.1, 4.0),
+    "over": ("none", "fanlight", "canopy", "porch", "pediment", "cornice", "awning", "hood", "gabled_hood"), "over_d": (0.1, 4.0),
     "recess": (0.0, 2.0),                                                   # m: a door this deep behind an arch or a frame
     "beside": ("none", "light", "lights"),                                  # a narrow window beside a door: one, two
-    "panel": ("none", "flush", "panelled", "glazed", "half_glazed", "boarded", "sheet", "grille"),    # a door's leaf
+    "panel": ("none", "flush", "panelled", "glazed", "half_glazed", "boarded", "sheet", "grille", "sunburst"),    # a door's leaf
     "balcony": {"d": (0.2, 3.0), "form": ("slab", "brackets", "posts", "loggia", "gallery"),
                 "rail": ("bars", "ornate", "glass", "parapet"), "over": (0.0, 2.0)},      # over = m past the opening
-    "box": {"d": (0.2, 2.0), "form": ("square", "slant", "round"), "roof": ("flat", "pitched", "balcony", "goes on", "gable"),
+    "box": {"d": (0.2, 2.0), "form": ("square", "slant", "round", "cant", "bow"), "roof": ("flat", "pitched", "balcony", "goes on", "gable"),
             "look": ("wall", "ground", "gable", "trim", "base", "frame")},      # of its wall under the windows
+    "apron": ("none", "hung_tiles", "timbered"),                            # a cant or a bow bay: what it wears between two storeys
 }
 DETAIL_WORDS = {
     "eaves": ("none", "gutter", "box_gutter", "cornice", "brackets", "rafters"),
@@ -71,9 +72,9 @@ DETAIL_WORDS = {
     "ground": ("plain", "rusticated", "tiled", "arcade", "columns"),
     "form": ("masonry", "panels", "frame", "curtain", "ribbon"),            # how the wall is built up
     "downpipes": ("none", "round", "square"),
-    "chimney_top": ("plain", "band", "pots", "hood"),
+    "chimney_top": ("plain", "band", "pots", "hood", "tall_pots"),
 }
-FENCES = ("none", "hedge", "low wall", "wall", "iron", "timber", "mesh", "kerb")
+FENCES = ("none", "hedge", "low wall", "wall", "iron", "timber", "mesh", "kerb", "garden wall")
 SETTINGS = ("city", "town", "suburb", "village", "country", "port", "industrial", "mountain", "coast")
 
 SIZES = ("w", "d", "h", "ground_h", "plinth", "knee", "wing", "bay", "ground_bay", "side_bay", "pitch", "pitch2", "cut",
