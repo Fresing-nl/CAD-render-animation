@@ -8,8 +8,9 @@ import numpy as np
 
 from ..machine_frame import Body, Run, Shape
 from . import fold_lift as F
+from . import lift_services as S
 from . import lift_turntable as T
-from ._lift import BOTH, SIDE, TOP, K, badge, circle, drawn, rbox, rect, revolve, rounded, signs, slab, tube, vents
+from ._lift import BOTH, SIDE, TOP, badge, circle, drawn, rbox, rect, revolve, rounded, signs, slab, tube, vents
 from ._people import lower_controls
 from .lift_bent import hull, pins
 
@@ -163,12 +164,18 @@ def house(m, v):
         signs(m, [("warn", .055, at(x1 - .14, z), (0, q, 0))])
     p = T.side_at(skins[1], (x1 - .30, z0 + b * .5), half + .02, 1)
     lower_controls(m, (x1 - .32, p + .001, z0 + b * .52), (0, 1, 0), .20, .15)
+    zl = z0 + b * .52 - .120                                                  # under it which leg stands
+    F.leg_lamps(m, (x1 - .32, T.side_at(skins[1], (x1 - .32, zl), half + .02, 1) + .001, zl), (0, 1, 0))
     badge(m, (x1 - .33, -T.side_at(skins[-1], (x1 - .33, z0 + b * .5), half + .02, -1), z0 + b * .5), (0, -1, 0), .07)
     x = v.ring[0] - .34                                                      # between the covers, under the arm: the valve block with its hoses
     zt = zr + .045
     m.add(rbox("VALVE BLOCK", "zinc", (.20, 2 * slot - .10, .08), (x, 0, zt + .04), .005, 1), *(revolve("VALVE COIL", "blackpaint", [(0, 0), (.018, 0), (.018, .045), (0, .045)], 14, "z").moved(t=(x - .07 + .045 * k, 0, zt + .08)) for k in range(4 if m.close else 2)))
-    if m.close:
-        m.add(*(K.hose([(x + .09, -.05 + .035 * k, zt + .04), (x + .20, -.06 + .04 * k, zt + .05), (F_[0] - .02, -.045 + .03 * k, zt + .012)], .008) for k in range(4)))
+    root = F.way_up(P)["root"]                                               # its lines to the arm: under the arm's foot, up on the outside of its left plate
+    S.port(m, root, (0, 0, 1), tb + .010)
+    yi = tb - .035
+    S.pair(m, [(x + .112, yi - .02, zt + .04), (x + .16, yi - .02, zt + .04), (F_[0] - .10, yi, zt + .012), (A[0] + .16, yi, zt + .012), (A[0] + .16, root[1], zt + .02), (root[0], root[1], zt + .06), (root[0], root[1], root[2] - .012)], bend=.03, mat="hose")
+    if m.close:                                                              # and down through the ring to tracks and legs
+        m.add(revolve("SWIVEL", "castiron", [(0, 0), (.045, 0), (.045, .05), (.030, .06), (0, .06)], 24, "z").moved(t=(v.ring[0], -.03, zt)), *(S.run([(x + .10, -.055 + .024 * k, zt + .055), (v.ring[0] - .12, -.055 + .024 * k, zt + .055), (v.ring[0] - .045, -.042 + .012 * k, zt + .034)], .007) for k in range(3)))
 
 
 MODULES = (
