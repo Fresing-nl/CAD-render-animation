@@ -298,9 +298,12 @@ Water over the deck looks right (0862's or the sea's own means; say what was use
 
 **Not done / not tested:** nobody else has tried this round (no independent tester); real app window; Windows; a graphics card. 0890d's new bulk carrier has hatches that the **Hatches open** step cannot open (it does not name them the way `MOVES-API.md` asks), so What's new says heavy-lift ships only.
 
-**Clip:** being rendered (37 s, 800 × 450); goes to `0890f/clip.mp4` in the private clips repository.
+**Clip:** `0890f/clip.mp4` in the private clips repository (30 Dec, 37.5 s, 800 × 450, 16 MB): the front from the side, on her deck and from above, then the load, the lift, the water that runs off. Looked through as stills, not as a running film.
 
-**Runs:** one, 52825884864 (commit ac1f620), still running when this was written.
+**Runs:** two.
+- 52825884864 (`[full run]`, ac1f620), red. One fault of this task: nine new hidden values were not marked in `tests/data/compat/fields.json` (mended, 7f852e0). Three pieces ran out of time; after one re-run the tour's piece 1 and the Windows install were green, `test_tour_clash_7[vehicle_ride]` was red again (179 and 170 s of 150).
+- `vehicle_ride` is not slower through this task: 155 s here and 155 s on `main`, side by side on the web machine; 149 s with its whole file. On GitHub it took 249 and 277 s here, 102 to 147 s in three other tasks' runs. Probably the neighbour: this task's tour set moves it to another file, whose times are recorded under the old file's name, and in that piece it ran beside `test_video_labels.py`, which uses about 2.7 cores. Not proved. **For the lead:** its box of 150 s has no room left.
+- 52847784751 (7f852e0) chose the full mode by itself, without the word in the message: still running at 22:12 UTC on 30 Dec.
 **Model and effort:** Opus · High was right (the front, the waves, the sea's own nodes).
 
 # 0890g – Random by use, on the page
