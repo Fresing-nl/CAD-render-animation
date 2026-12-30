@@ -61,16 +61,18 @@ The lead read the code lines of the ones marked •; the others are the second A
 - Measured on the 4-core test machine: the check of a written file 0.25 s for 74 MB; the check that a backup opens 0.7 s for a small project.
 - **Not tried:** Windows. By reading only: a save held back where the unfinished file cannot be moved (`project_lock._hold`), names taken by two windows (`place_new`).
 
+**After merging `main` (30 Dec):** two tests mended, no app code. `test_notice_files::test_a_burst_of_backups_across_midnight` now wants `2026-12-31 23-59-59 (2)` for the third backup of a second: a name never says a time that has not come. `test_backups_0706::test_a_newer_autosave_…` reads the time with its day, as the app says it in the first minutes after midnight.
+
 **Files outside the list, and why:** `importer/runner.py` (says which parts could not be read), `blender/ops_import.py` (its report), `blender/project_name.py` ("Save changes before closing?" went on after a save that failed), new `core/blend_file.py`, `blender/open_check.py`, `open_check_run.py`; `pccheck/lines/app.py`, `core/functions/help.py` for the new line. No running task has them.
 
 **Left open – for the lead**
-1. `blender/updates.py` (0973 has it): `save_project` goes on with "Save and update" when the save failed – ask `backups.save_failed()` after it; `keep_unsaved_work` returning "" should stop the close. The same call in `app_layout.py`. The work is in Documents meanwhile, unless that disk is full too.
+1. `blender/updates.py` (0973, on `main` since 0.2.726; outside this task's files, so not touched): `save_project` goes on with "Save and update" when the save failed – ask `backups.save_failed()` after it; `keep_unsaved_work` returning "" should stop the close. The same call in `app_layout.py`. The work is in Documents meanwhile, unless that disk is full too.
 2. Clocks: with the backups on this PC and the project on a share whose clock differs, "newer than your saved project" can be wrong both ways. Nothing is deleted by it.
 3. A part both renamed and unreadable in the new file is removed, and named in the report; the guide says so.
 4. Two saves refused by two windows in the same moment: one could pass. Only seen when forced.
 5. Backups are not found again after the project's folder or the picked backup folder is renamed, or when the same project is opened by another path (drive letter or server name); they are still on the disk.
 
-**Runs:** one full run (52608010354), green at the first try · **Subagents:** one (the helper; it changed no app code). · **Model and effort:** Opus · High, right: the later rounds needed it.
+**Runs:** two full runs: 52608010354, green at the first try; and 52652818722 after `main` was merged (30 Dec), which must be green before this is queued again · **Subagents:** one (the helper; it changed no app code). · **Model and effort:** Opus · High, right: the later rounds needed it.
 
 # 0984 – Milling: a program that can be trusted (the second AI builds)
 
