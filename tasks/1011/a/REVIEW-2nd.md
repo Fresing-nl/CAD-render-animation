@@ -4,12 +4,12 @@
 0925 first, then 1006c once 0925 lands.  
 0879b waits for 0925 and its single clean commit and green run.  
 1006g and 1006h must take only their own work onto that clean base.  
-1006g also waits for the clash check fix and green run. Film checks in progress.
+1006g has just changed. Wait for its green run. Film checks in progress.
 
 ## Findings
 
 1. **Landing either speed branch as it stands brings back the history 0949 excludes.** Run
-   `git merge-base --is-ancestor 8ac139fb6 5066eeeef` and repeat with `8a63eda12`. Both return 0.
+   `git merge-base --is-ancestor 8ac139fb6 5066eeeef` and repeat with `8a63eda12`. Both return 0. So does the new 1006g tip `3d2109563`.
    `git log --oneline 979f138ee..8ac139fb6 -- '*.step'` includes `cb27f2a88` before the replacement in `713e020e6`.
    See `tasks/0949-examples-are-plain-things.md`, general rule 3. Even after 0879b lands as one clean commit,
    merging that new main into either existing branch still leaves the earlier files reachable by the public release.
@@ -18,16 +18,26 @@
 ## Snapshot
 
 Fetched main `979f138ee`. Only 0925 queued here, at `274e1ac83`. Its tip `d87114033` adds only the report.
-Unqueued in numerical order, 0879b `8ac139fb6`, 1006c `1c7b92bbc`, 1006g `5066eeeef` (still being repaired per
-`tasks/answers/2026-12-30.md`, Midday), 1006h `8a63eda12`.
+Unqueued in numerical order, 0879b `8ac139fb6`, 1006c `1c7b92bbc`, 1006g `5066eeeef` → `3d2109563` (updated during review, still running at last check), 1006h `8a63eda12`.
 
 ## Merge decisions in the disposable copy
 
 - 0925 conflicts only in `TASKS.md`. Keep the current table for this review. The lead can move the finished row when it lands.
 - 0879b against that tree, paths below `fresing_render/`. In `blender/paths_ground.py:375–385` take the resolution already in both performance branches. Rename the second result from ENDS to `run_behind`. Use that value or the typed length only if the caller supplied None. The lift asks for zero. Keep 0879b's ahead calculation and both calls with `runs_out=out`. Taking either conflict hunk alone loses information.
 - In `blender/soil.py:376–424` take the incoming tracked direction after checking the slide, including both descriptions. For `blender/tour_sets/slot.py`, `core/functions/motion.py`, `pccheck/heavy.py` and the first conflict of `pccheck/lines/motion.py` keep the landed slot. Take the new Cable run PC check at the second conflict. Keep all three added function entries.
-- In `tools/guide_screens.py:121,1605` keep main's wading example in both places and append the run panel with `test_run_box.step` to both. Keep main's 0920 brief and layout, `tests/test_slot_app.py`, `tests/test_soil_look.py` and both `tools/ci*_times.json` files in conflict.
+- In `tools/guide_screens.py:121,1605` keep main's wading example in both places and append the run panel with `test_run_box.step` to both. Keep main's 0920 brief and layout, `tests/test_slot_app.py`, `tests/test_soil_look.py` and the existing timings. Add the three cable run tests and their history to `tools/ci_times.json`, plus `cablerun`, `motion.cable_run` and `tour.cable_run` in `tools/ci_layout_times.json`. Keeping only main lost all six timing entries in `--settle`.
 - **Also check the clean additions.** At this merge `git diff --cached --name-status` adds `changes/0920.md` again. The release is already in `CHANGELOG.md:292` (0.2.725). Keep only 0879b's new entry from that branch when preparing the single commit. Both performance tips already omit the old entry.
+
+- Under `tests/data/` combine `compat/fields.json` (keep cable lifts and run), `guide_questions.json` and `tour_set_seconds.json` (add Cable run once). Regenerate `functions_dump.json`, `pccheck_dump_0585d1.json` and `tour_dump_0585d3.json` on the combined tree. I used the train's local settlement tool. It also reported the previously known crane key differences. I kept main's `steps_0585g/dump.json.gz`.
+- 1006c conflicts only at the end of the 1006 brief. Keep both sets of reports. Repeat for 1006g then 1006h. Both also conflict on the guide questions, PC check and tour dumps, tour times and both CI timing lists. Keep the just-combined versions at those six conflicts. No further app conflicts. Repeated from 1006c with the updated 1006g and then 1006h. Same decisions.
+
+## Rehearsal
+
+Guide sections **Beach**, **Cables and paths**, **Lift a cable over**, **Cable run**, **Look into the ground** and **Pieces of the film**. Plain Cable run example, rack and AT-40, 472 parts. The example's pick helpers supplied the clicks. I added both kinds of turn to one line.
+
+- Detailed beach, 240 m along, 70 wide, 110 sea, 170 land, slope 1 in 25, high tide, no bars, gap, North Sea force 2. Level start 50 m seaward of the waterline and 44 m left of the gap. Pad at −3 m, margin 30 m, slope 12 m. Lower the box 45 mm. Start the rack at the same pad offset, crane 3 m ahead and 11 m to the side. Up before 10 m. First two rack picks, two slings, 2 s to each and 3 s over, 14.8 s with the hook's stops and return. Rehearsal times only.
+- Drive east 44 m, **Lift, turn, lower** 90° towards land. Straight through the gap into the example's wide bend (42°, radius 95 m, 25 m transitions, starts 12 m before the back of the dunes). Total 325.15 m. Sections start at 0, 94.8, 125.8, 187.6 m. Depths 2.4, 2.4, 2.4, 2.2 m. Wet sand, **Moves the water**, pit on. Travelling opening 16 m, Beach, Bold for film, **Depth line to** Cable 1.
+- 24 fps, no tail, track captions and the run's camera on. Five consecutive pieces end at 65, 145, 315.4485, 318.4485 and 325.1485 m. From above 10 s, Beside it 10 s, Beside it 17.2 s, Where the cables end 4 s, Into the pit 4 s. Change only the second piece to Behind it for the rebuild.
 
 ## Fix rows
 
