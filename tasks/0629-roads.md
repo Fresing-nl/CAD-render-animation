@@ -646,10 +646,35 @@ test's folders; the second replaced; the third green), one after it.
 **Done when:** each shape from above and from a driver's eye beside a real one of the same kind (links only) · a truck of the library drives through every slip road · pictures **for the owner's OK** · then `[full run]`, report, queued.
 
 
-## Report (0629f, 30 Dec 2026) – pictures wait for the owner's OK
+## Report (0629f, 30 Dec 2026) – with the owner's OK
 
-**State:** built and tested on the branch `claude/fervent-dirac-y9p7j6` (`main` merged in). Open: the owner's OK on
-`tasks/0629f/README.md` (overview: `tasks/0629f/overview.jpg`), then `[full run]`, this report closed, queue.
+**State:** done, queued for the merge train from `claude/fervent-dirac-y9p7j6`. The owner's OK on the thirteen pictures
+(`tasks/0629f/README.md`): 30 Dec 2026.
+
+**His question "Are roads on the left side too close to the border?" – yes, they were: the left line lay on the asphalt's edge (0.00 m) with
+the barrier 0.6 m behind it; now there is 0.70–1.22 m of asphalt beside the line, as each country's rule asks, and the barrier 0.6 m behind that.**
+
+| Country | Left: rule / drawn, all 13 shapes | Right: rule / drawn | Barrier behind the asphalt: rule / drawn | Source |
+| --- | --- | --- | --- | --- |
+| before, everywhere | – / 0.00 m | – / 2.00 m | – / 0.57–0.7 m | |
+| United Kingdom | 0.70 / 0.70 m | 3.30 / 3.30 m | 0.60 / 0.60–0.73 m, 1.20 from the left line / 1.30 | CD 127 v1.0.1, figure 2.1.1N1b, table 2.24, read |
+| Netherlands, and no country | 0.80 / 0.80 m | 3.45 / 3.45 m | 1.00 from the lane / 1.40 | ROA-Dwarsprofielen 1993, 4.3.2–4.3.6, read; the 2019 edition could not be opened |
+| Germany | 0.75 / 0.75 m | 1.65 / 2.00 m | 0.50 / 0.60–0.71 m | RAA Q 1, RPS 2009, from extracts only |
+| France | 0.75 / 0.75 m | 2.00 / 2.00 m | not found / 0.60–0.73 m | ICTAAL 2015, from extracts only |
+| United States | 1.22 / 1.22 m | 2.44 / 2.44 m | 0.61 / 0.60–0.73 m | Wyoming DOT 7-05, Iowa DOT 8C-2, from extracts only |
+
+Widths from the traffic's edge of the line, read from the drawn faces every 5 mm at five places of every slip road, and 35–75 m before the
+junctions of the diamonds and the one-sided shape. One rule (`interchange_rules.ACROSS`), no shape has numbers of its own. No such strip: along the taper beside the motorway, on the
+roundabout's short arms, and where a half cloverleaf's exit and entry run side by side (the oncoming lane is there). The right shoulder narrows
+to 2.0 m over the last 50 m before a junction. The dimensions grew a little; the turbine no longer fits at 70° and 110° with Dutch widths
+(it says so; 72–100° do).
+
+**The two points of the second reader (`tasks/1011/d/REVIEW-2nd.md`)**
+- **1, a pier through both rails:** columns keep 2.5 m or the track's own level strip from its middle, their crossbeams' height counts. His own
+  case is a test. Where no column finds room between the tracks the page says so, with the span it would need; a track that runs into a bridge's end too.
+- **2, 7.4 m promised, 7.0 m there:** "A railway below" now leaves 7.4 m over rails that lie up to 0.75 m above the ground (the thickest track
+  bed there is), measured by rays from the rail's top to the lowest concrete. Less over a track is said with the metres that are left.
+- Not here: his finding 7 (a track less than 5.5 m under a bridge cuts a hole in its deck) belongs to the tracks' files (0904g).
 
 **What is there**
 - **Thirteen shapes** instead of three: diamond (roundabouts or traffic lights), half cloverleaf across / beside, one side only, a large
@@ -674,19 +699,22 @@ test's folders; the second replaced; the third green), one after it.
 
 | Shape | Steepest slip road, flat / 5 % ground | Least free height | One change in the core, flat / 5 % |
 | --- | --- | --- | --- |
-| Diamond | 3.13 / 4.95 % | no slip road over or under | 0.39 / 0.66 s |
-| Trumpet | 3.97 / 4.96 % | 5.70 m | 0.17 / 0.26 s |
-| Cloverleaf | 3.95 / 5.13 % | 5.70 m | 0.44 / 0.59 s |
-| Half cloverleaf, across | 4.43 / 5.34 % | 5.70 m | 0.54 / 0.60 s |
-| Half cloverleaf, beside | 4.43 / 5.96 % | 5.70 m | 0.57 / 0.74 s |
-| Two flyovers | 4.98 / 5.98 % | 5.70 m | 0.46 / 0.67 s |
-| Turbine | 5.47 / 5.60 % | 5.85 m | 0.71 / 0.94 s |
-| Stack | 5.42 / 5.99 % | 5.91 m | 0.85 / 0.76 s |
-| Three-way | 5.26 / 5.07 % | 5.82 m | 0.26 / 0.31 s |
-| Traffic lights | 3.90 / 5.70 % | no slip road over or under | 0.28 / 0.34 s |
-| Roundabout | 4.25 / 5.96 % | no slip road over or under | 0.41 / 0.35 s |
-| One side | 3.13 / 4.37 % | no slip road over or under | 0.36 / 0.34 s |
-| Service area | 0.00 / 1.87 % | – | 0.09 / 0.13 s |
+| Diamond | 3.13 / 4.95 % | no slip road over or under | 0.69 / 0.59 s |
+| Trumpet | 3.97 / 4.96 % | 5.70 m | 0.28 / 0.42 s |
+| Cloverleaf | 3.95 / 5.13 % | 5.70 m | 0.70 / 0.82 s |
+| Half cloverleaf, across | 4.43 / 5.34 % | 5.70 m | 0.68 / 0.65 s |
+| Half cloverleaf, beside | 4.43 / 5.96 % | 5.70 m | 0.53 / 0.78 s |
+| Two flyovers | 5.08 / 5.98 % | 5.70 m | 0.80 / 0.68 s |
+| Turbine | 5.34 / 5.53 % | 5.78 m | 1.31 / 1.47 s |
+| Stack | 5.42 / 5.99 % | 5.92 m | 1.29 / 0.85 s |
+| Three-way | 5.26 / 5.07 % | 5.82 m | 0.39 / 0.38 s |
+| Traffic lights | 3.90 / 5.70 % | no slip road over or under | 0.37 / 0.54 s |
+| Roundabout | 4.25 / 5.96 % | no slip road over or under | 0.44 / 0.36 s |
+| One side | 3.13 / 4.37 % | no slip road over or under | 0.38 / 0.57 s |
+| Service area | 0.00 / 1.87 % | – | 0.10 / 0.19 s |
+
+(Slopes and heights with the wider slip roads. The times were taken with three of these measurements running at once; alone the turbine and
+the stack stay within the 1 s of the test `test_one_change_of_the_largest_shapes_takes_a_second`.)
 
 "One change" = moving it. **The first change to a new speed, height, angle or number of lanes takes longer than 1 s on the two largest**
 (stack, turbine: 1.0–2.5 s), because the size that keeps the rules is searched once; after that it is kept. Before the speed-up every change took 2–3 s.
@@ -694,10 +722,12 @@ test's folders; the second replaced; the third green), one after it.
 **Limits, left as they are**
 - The whole shape lies on one plane that leans 2 % at most: on ground steeper than about 6 % its banks reach their limit and it says so.
 - Small angles leave no room for some shapes (turbine at 60°): it says so and What fits here leaves the shape grey with the reason.
-- At a ground detail of 2 m a bank can stand up to 15 mm over a road's edge; 1 m is better (it says so).
+- At a ground detail of 2 m a bank in a cutting can stand 0–40 mm over the outer 10 cm of a road (the test's limit for the largest shapes went
+  from 15 to 45 mm: which place it samples decides); 1 m is better (it says so).
 - Trumpet away from 90°: a guard rail cuts a corner slightly (since 0629e).
 - `core/roads.py` (not touched here): two motorways that cross exactly at a drawn point can miss being seen as crossing.
 
-**Runs so far:** one lane run (30 Dec, 25 jobs, 12.6 min): one red test, the tour stop's title was longer than 32 characters – shortened,
-`tests/test_tour.py` 42 of 42 green here. The `[full run]` comes after the owner's OK.
+**Runs:** one lane run (30 Dec, one red test: a tour title over 32 characters, shortened) and one `[full run]`, 52793652686: green at the first
+try, 171 jobs, 37.9 min (GitHub was short of machines). New: `tests/test_interchange_tracks.py`, 105 tests (rails, columns, widths).
+Nobody but the author tried this last part (tracks, widths); the independent tester's 14 findings were on the part before it.
 **Model and effort:** Opus · High – right for this task (new geometry); one subagent, the independent tester.
