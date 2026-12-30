@@ -6,9 +6,13 @@ before the next work on a cab: ``~/venv/bin/python tests/cab_prints.py --record`
 """
 import json
 import os
+import subprocess
 import sys
 
 FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "cab_prints_1017a.json")
+# numpy's way for processors with AVX-512 gives other last digits, and a thinned shape then loses other triangles (seen on GitHub: some machines have it, some not).
+# Prints are taken without it, on every machine.
+PLAIN = {"NPY_DISABLE_CPU_FEATURES": "X86_V4 AVX512_ICL AVX512_SPR"}
 LEVELS = ("close", "near", "light", "distant")
 
 
@@ -35,6 +39,14 @@ def of(kind, size, level) -> dict:
     return prints(cab_kit.cab(kind, size, level))
 
 
+def now(kind: str, sizes=(), levels=LEVELS) -> dict:
+    """{"kind/size/level": print} of the code as it is, by a program of its own (``PLAIN`` holds only from numpy's start)."""
+    r = subprocess.run([sys.executable, os.path.abspath(__file__), "--now", kind, ",".join(sizes), ",".join(levels)], env={**os.environ, **PLAIN}, capture_output=True, text=True, timeout=900)
+    if r.returncode:
+        raise RuntimeError(r.stderr[-2000:])
+    return json.loads(r.stdout.rpartition("PRINTS ")[2])
+
+
 def differs(a: dict, b: dict) -> list:
     """What is not the same, in words. (A sum may be off by a hair: another machine's last digit.)"""
     out = [f"{n}: only {'before' if n in a else 'now'}" for n in sorted(set(a) ^ set(b))]
@@ -49,13 +61,16 @@ if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     import bpy                                                       # noqa: F401 (it brings Fresing Render's libraries)
     from fresing_render.core.vehicles import cab_kit
-    kinds = [a for a in sys.argv[1:] if not a.startswith("-")] or list(cab_kit.cabs())
-    got = {f"{k}/{s.id}/{level}": of(k, s.id, level) for k in kinds for s in cab_kit.cabs()[k].sizes for level in LEVELS}
-    if "--part" in sys.argv:                                          # one kind on its own, for several at a time: put together by hand
-        json.dump(got, open(f"{FILE}.{'_'.join(kinds)}", "w"))
+    if "--now" in sys.argv:
+        kind, sizes, levels = sys.argv[2:5]
+        print("PRINTS " + json.dumps({f"{kind}/{s.id}/{q}": of(kind, s.id, q) for s in cab_kit.cabs()[kind].sizes if not sizes or s.id in sizes.split(",") for q in levels.split(",")}))
     elif "--record" in sys.argv:
+        from concurrent.futures import ThreadPoolExecutor
         from fresing_render.core.vehicles import bake
         have = stored()
-        got["code"] = str(bake.CODE)
-        with open(FILE, "w") as f:
-            f.write("{\n" + ",\n".join(f"{json.dumps(k)}: {json.dumps(v, separators=(',', ':'))}" for k, v in sorted({**have, **got}.items())) + "\n}\n")
+        with ThreadPoolExecutor(3) as pool:
+            for got in pool.map(now, [a for a in sys.argv[1:] if not a.startswith("-")] or list(cab_kit.cabs())):
+                have.update(got)
+        have["code"] = str(bake.CODE)
+        with open(FILE, "w", encoding="utf-8") as f:
+            f.write("{\n" + ",\n".join(f"{json.dumps(k)}: {json.dumps(v, separators=(',', ':'))}" for k, v in sorted(have.items())) + "\n}\n")
