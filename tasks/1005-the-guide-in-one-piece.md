@@ -66,3 +66,14 @@ separate check on a blank page. The branch's single GitHub full run is the remai
 
 The list settlement tool also regenerated the animation fixture and reported different key counts. The merge
 keeps the fixture recorded on `main`, since the app code in the merged tree matches `main`.
+
+### Late evening
+
+[Run 52788683957](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52788683957) passed on its second
+attempt after the Linux virtual-screen setup failure. Merged `main` through `06a006d3c` for the newer CNC machine
+guide. The cutter is picked before **Find the axes**, the trunnion joints are picked under **Rotary axes**, and
+the updated instructions explain when **Spindle** can stay empty and which **Motor** tick is cleared. Kept the
+confirmed panel wording for checking the picked Tool and Workpiece and turning on material removal.
+
+All 985 questions again reached an expected answer in the top three of both searches. The guide built and the
+internal links and function anchors resolved. All 54 local guide and search checks passed.

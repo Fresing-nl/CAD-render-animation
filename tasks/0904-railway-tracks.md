@@ -212,3 +212,16 @@ Track over roads and water: steel girder, truss, concrete, with a lifting or tur
 
 Owner, 30 Dec, on 0904d: "now or later more variations for different areas of the world to make them fit in." The country on the page (0904c) decides what a turnout looks like: sleepers, rail foot and fastening, blades and their drive (box beside the track, lever with weight, hand wheel, in the sleeper), heating, signs and lamps at the blades, frog, guard rails, the stones, crossing surfaces. **Start:** Netherlands, Germany, France, United Kingdom, Scandinavia, North America, Japan, plus desert and heavy-haul lines; tram and port track where they differ. A country without its own takes its neighbour's and says so. Each row with its source; a guess says so. Angles and lengths of 0904d stay where no source says otherwise.
 **Page for his OK** (`tasks/OWNER-PAGES.md`): the same turnout and the same crossing in all of them side by side, from 2 m and from 15 m. Then "WAITING FOR YOU:".
+
+# 0904i – Railway bridges and tunnels of many kinds, with what stands on and round them
+
+**Started by:** owner, 30 Dec 2026, on 0904g: "Looks ok, but these should also have a lot of different variations and objects that can spawn and look more realistic."
+**Who:** worker · **Model:** Opus · effort High (new shapes) · **Status:** waits for 0904f and 0904g on `main` and for `tasks/1024/g/REF.md` · **Area:** `core/rail_works.py`, `core/rail_tunnel_shapes.py`, new `core/rail_bridge_kinds/`, `core/rail_works_things.py`, `core/rail_wire*.py` only for point 1, tests, page `tasks/0904_page/i/`. Read `tasks/0904/WORKS-API.md`
+
+1. **First what is wrong today** (`tasks/1007/g/REVIEW-2nd.md`): the overhead line goes through the tunnel's roof and its posts stand in the walls. In a tunnel the wire hangs low from the roof, or the tunnel is as high as its wire needs; on a truss it hangs from the truss. With the numbers of all kinds of wire, tested on a line of 3 km.
+2. **At least 12 kinds of bridge and 8 of tunnel mouth** of the reading, each a file of its own that says for which spans, ages and countries it fits. One is proposed by itself from what it crosses; every one can be chosen.
+3. **Built as they are built:** bearings, joints, stiffeners, rivets or welds by age, arch rings, wing walls, parapets, drains, inspection walks; what cannot carry its span is refused with a sentence.
+4. **What stands there by itself, by number, Few · Usual · Many:** the list of the reading. Nothing in the train's way (the clearance of 0904a) and nothing in a road or river below.
+5. **Age and care:** rust runs, soot at old mouths, moss, streaks, graffiti (invented, can be switched off), patched concrete, fresh paint.
+6. The levels and limits of 0904g; a bridge of 200 m at Normal stays under them.
+**Page for his OK** (`tasks/OWNER-PAGES.md`): each kind from eye height, the same track, and four put together with everything round them; from a passing train; a grey picture. Then "WAITING FOR YOU:"; one `[full run]`, report, queue.

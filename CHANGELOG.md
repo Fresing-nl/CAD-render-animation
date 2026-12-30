@@ -5,6 +5,40 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.738 – 30 Dec 2026 – Truck lamps stay clear of openings and posts (0958) · A change of trailer keeps the truck's settings (0986) · Workshop saves, road pins and building heights (0989) · A scaled plate keeps its weight, a load with keys stays (1000e) · CNC spindle and film length (1000f) · Gas carrier stability (1013b)
+
+### Truck lamps stay clear of openings and posts (task 0958)
+
+- Round lamps and light strips move out of the way of roof hatches, windows and vents. Wall posts leave room for work lamps and their brackets. A message tells you when there is too little room.
+- A box with 16 doors stays within the drawing limit at middle distance. Up close the doors keep their recessed handles, seals and hinges.
+
+### A change of trailer keeps the truck's settings (task 0986)
+
+- **Vehicles** – Coupling keeps animated visibility, strip keys and drivers. It checks the load on the fifth wheel just as the vehicle page does. The bend now shows how much road this pair needs inside the 25 m circle.
+- **Change** warns before a part used by a driver or camera goes. A refused change keeps the lamps and what hangs on them. Bus signs and numbers read from outside. **Save as mine** keeps the chosen vehicle's logo even if another file uses the same name. The logo stays on the vehicle when you repaint it or change its body.
+- **How deep** checks a reshaped surface again. A keyed ramp follows the new height of the car deck throughout playback.
+
+### Workshop saves, road pins and building heights (task 0989)
+
+- Saving a workshop checks the sizes of the plan, its lines, the picture and the workshop data before replacing an earlier save.
+- A road warns when the surface misses a pinned height by more than 2 cm, even away from a crossing.
+- When a building or tank cannot match the map height, its note gives both the map height and the height drawn.
+
+### A scaled plate keeps its weight, a load with keys stays (task 1000e)
+
+- **4 Motion > Heavy transporters**: a thing drawn as open faces (a plate without thickness, a box without a lid) counts as 10 mm steel or what its group is made of, however you scale it. Before, a flat plate scaled to a tenth of its height lost nine tenths of its weight, and the overload warning with it.
+- **Remove** and **Remove set**: a load with keys, a parent or a second constraint that follows a vehicle by one of Blender's own constraints (Copy Location, Track To …) stays where it was at every frame. Before, it could jump without a word. The app leaves a small empty, "… stand", where the vehicle was, and one line names the load.
+
+### CNC spindle and film length (task 1000f)
+
+- In **CNC machine**, pick **Tool** before **Find the axes** so the app can tell the spindle from the rotary table. Clearing **Spindle** removes only the **Motor** tick the app added.
+- **Fit into** now shows how many pictures the whole film will have and how long it will play, including **Hold at end**.
+
+### Gas carrier stability (task 1013b)
+
+- A partly filled round tank can carry its liquid higher than the ship calculation allowed. The stability check now catches a gas carrier that would fall below the limit for that reason.
+- The cargo weight and height also account for the sloping sides and ends of raised tanks on gas carriers and the sloping ends on inland tankers.
+
 ## 0.2.737 – 30 Dec 2026 – Drive a ship (0843b) · Railway tracks on the Outdoor tab (0904c) · The ground cut open beside a deep slot (0925) · Model update keeps your work (1000g) · A scale model that goes together, moves and stays together (1010)
 
 ### Drive a ship (task 0843b)

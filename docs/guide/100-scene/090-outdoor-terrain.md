@@ -360,8 +360,9 @@ A road finds its own heights: it follows the ground, smoothed so that it is neve
 does so again after each brush stroke beside it.
 
 To set a height yourself, **right click** a point in the view, or pick the point on the page (**Point**) and type its
-**Height**. The point turns yellow and keeps that height; **Follow the ground** goes off. Right click it again, or press the
-pin, to let it go. A joined end is yellow too: its height is the other road's.
+**Height**. The point turns yellow and **Follow the ground** goes off. If the surface misses a pin by more than
+2 cm, the warning gives the point number and both heights. Try moving nearby pins further apart or changing their heights.
+Right click the point again, or press its pin, to let it go. A joined end is yellow too: its height is the other road's.
 
 <a id="railway-tracks"></a>
 #### Railway tracks
