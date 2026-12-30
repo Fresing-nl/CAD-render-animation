@@ -62,3 +62,40 @@ Briefed by the lead when they can start. **c's proof:** a real model improves fi
 ---
 
 ## Reports
+
+### 1021a – the base (30 Dec 2026)
+
+**What there is now.** Pure Python, no button in the app yet (that is 1021b); no version.
+- **Names that last** (`core/world_names.py`): every house, street, wood, fence, yard and tree has a name; where it lies counts more than the map's
+  number, so neighbours that get each other's numbers keep their names.
+- **The layer** (`core/world_edits.py`): one row per change – what, from, to, why, how sure, which run. What the user did always wins. Taken back by run,
+  by kind or one by one; a row that no longer fits is kept aside with its reason.
+- **On the place** (`core/world_draw.py`): what 0863c's plain houses can show is written into them; the rest waits in the layer and is counted (styles, year,
+  care: for 1018c).
+- **Rules** (`core/world_rules.py`) and **21 tools** for an AI (`core/world_tools.py`), limits per run, and the list as a file (`.frworld`), read as if from a
+  stranger.
+- For b: `tasks/1021/WORLD-API.md` (section 7: what it needs in files that were not this task's).
+
+**Measured on the 4-core test machine.**
+- Names: 0863a's six places, 200 small changes of the map each: every house, wood, fence and tree kept its name; of the streets at most 2 may be lost by
+  the test's own limit.
+- 1,000 changes over 1 km² of invented town (1,060 houses left standing, 1,837 things set along the streets): laid in 0.72 s the first time, 0.06 s
+  again. Written into the place in about 3.5 s.
+- Things along all 71 streets, all kinds at once (over 700 rows): 3.4 s; it was 51 s before the limits.
+
+**The independent tester** (a Claude subagent that did not write the code) found 16 faults while all 76 of my own tests passed. The worst: an AI could move or
+take away what the user had put; cards accepted in another order moved the wrong thing; changes went to the neighbour when map numbers were swapped; one
+bad value in a list stopped the tools for good. All 16 are mended, with tests in `tests/test_world_breaker.py`; its own scripts were run again afterwards.
+
+**Left open.**
+- The names 1021p was to give: only its first finding was on `main`, and it is in the note (section 7, 6).
+- "What the world check says" answers that there is none yet, until 1020a.
+- Windows, outlines and new houses the user makes in the tabs have no row; `hand_notes` names them and b must ask before it makes those houses again.
+- A thing of an AI that the user turned or moved stays where the user left it, also inside a house: the user's word stands.
+- Not tried: a file with 10,000 real rows (it is refused above 5,000), anything in Blender.
+
+**Runs.** One `[full run]` (52812797892), **not green yet** when this was written: no test failed, but "Linux - test suite 45 + packaged self-test" was
+stopped at its 19-minute limit after all its 1,301 tests had passed. None of this task's tests are in it; `test_train_frame.py` took 958 s of processor
+time there, 132 s are recorded. That job is to be run again when the run has closed. Not queued: 0863c is not on `main` yet.
+
+**Model.** Opus · High was right: the names and the order of the layer took most of the thinking.
