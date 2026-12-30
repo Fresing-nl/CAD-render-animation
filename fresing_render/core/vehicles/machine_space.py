@@ -212,7 +212,7 @@ class Layout:
         rig = Rig()
         if self.under == "raised":
             most, share = self.has["legs"].raises(self.v("legs"))
-            rig = rig.add(Rig([], [Node("raised", "Machine on its legs", "body", (0.0, 0.0, 0.0), "slide", lambda q, at: most * share(q), (0.0, 0.0, 1.0))]))
+            rig = rig.add(Rig([], [Node("raised", "Machine on its legs", "body", (0.0, 0.0, 0.0), "slide", lambda q, at, high=most, share=share: high * share(q), (0.0, 0.0, 1.0))]))
         if self.turns:
             rig = rig.add(Rig([F.SLEW], [Node("upper", "Upper part", self.under, p.ring, "z", lambda q, at: q["slew"])]))
         self.steer_move = None
