@@ -58,6 +58,13 @@ def poses(v, pose):
     return []
 
 
+def work(v):
+    """Only the big one's axles slide out."""
+    if v.run == "lift_wide" and T.LOOKS[v.look].axles != "slide":
+        return {}, [("Only the 40 m one has axles that slide out: take four wheels", ("run", "size"))]
+    return {}, []
+
+
 MOVES = (Move("raise", "Boom at", -18.0, 76.0, "°", .5), Move("extend", "Boom out", 0.0, 24.0, "m", .05), T.JIB, T.TURN)
-MODULE = Arm("lift_straight", "Straight boom", None, asks=ASKS, rig=rig, moves=MOVES, head="deck", gives=("lifts_people",), high=lambda v: v.top, poses=poses,
+MODULE = Arm("lift_straight", "Straight boom", None, asks=ASKS, work=work, rig=rig, moves=MOVES, head="deck", gives=("lifts_people",), high=lambda v: v.top, poses=poses,
              stands={"half": {"raise": .45, "extend": .3, "jib": .45}, "up": {"raise": 1.0, "extend": 1.0, "jib": 1.0}, "out": {"raise": .68, "extend": 1.0, "jib": .42}})

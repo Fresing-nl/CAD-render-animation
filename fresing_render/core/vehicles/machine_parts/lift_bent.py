@@ -7,7 +7,7 @@ from ..machine_frame import Arm, Shape
 from . import lift_turntable as T
 from ._lift import BOTH, K, SIDE, drawn, rbox, rounded, slab, tube
 
-ASKS = ("look", "ring", "arm", "wheelbase", "width", "top", "steer", "clear", "tyre_r", "tyre_w")
+ASKS = ("look", "ring", "arm", "wheelbase", "width", "top", "steer", "clear", "tyre_r", "tyre_w", "run")
 
 
 def hull(rows, n=16):
@@ -93,8 +93,8 @@ def rig(v, base) -> Rig:
     rams.append(Ram("raise", "Lifting cylinder of the boom", ("lift_tower", (q["foot"][0], 0.0, q["foot"][1])), ("boom", (pin[0] + along, 0.0, pin[2] - down)), T.ram_r(s)))
     p3, lines = T.track(s, pin)
     a = s.arms
-    y = -s.w / 2 - .030
-    lines += [hose(f"boom_hose_{k + 1}", "Hoses to the boom", "lift_tower", ("lift_tower", (pin[0] - .02, y - .026 * k, pin[2] - .16)), (0, 0, -1) if s.axles != "narrow" else (.3, 0, -1), ("boom", (pin[0] + .42, y - .026 * k, pin[2] + s.u - .02)), (-1, 0, 0), .011, 1.10) for k in range(2)]
+    y = -a["tb"] - .028
+    lines += [hose(f"boom_hose_{k + 1}", "Hoses to the boom", "lift_tower", ("lift_tower", (pin[0] - .02, y - .026 * k, pin[2] - .16)), (0, 0, -1) if s.axles != "narrow" else (.3, 0, -1), ("boom", (pin[0] + .32, y - .026 * k, pin[2] + s.u - .02)), (-1, 0, 0), .011, 1.10) for k in range(2)]
     lo = a.get("lo", 0.0)
     moves = [Move("riser", "Lower arm at" if a["kind"] == "one" else "Lower arms at", lo, a["hi"], "°", .5, lo), Move("raise", "Boom at", s.low, s.most, "°", .5, s.stow), Move("extend", "Boom out", 0.0, s.out, "m", .05)]
     steer, more = T.steering(v)
@@ -184,7 +184,7 @@ def tower(m, v):
     o2 = hull([(*piv, .085 * k), (*foot, .060 * k), (-.075 * k, min(0.0, piv[1]), .045), (foot[0] - .12 * k, foot[1] + .03, .045)], n)
     for g in BOTH:
         m.add(slab("RISER HEAD EAR", "body", o2, SIDE, g * tb - .008, g * tb + .008, .003))
-    x = -.108 * k
+    x = -.120 * k
     lo, hi = min(b[1], foot[1] * .5 + b[1] * .5), max(-.01, 0.0)
     m.add(rbox("RISER HEAD WEB", "body", (.014, y1 - tb, hi - lo + .06), (x, (y1 + tb) / 2, (hi + lo) / 2), .003, 1))
     m.add(rbox("RISER HEAD WEB", "body", (.014, 2 * tb, max(.07, abs(foot[1] - piv[1]) * .22)), (foot[0] - .13 * k, 0, foot[1] + .02), .003, 1))
