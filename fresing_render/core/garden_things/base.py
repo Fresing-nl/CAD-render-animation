@@ -222,7 +222,7 @@ class Draw:
     def __init__(self, level: str, a: Asked):
         self.level, self.a = level, a
         self.close, self.far = level == "close", level == "far"
-        self.rows = []
+        self.rows, self.boxes = [], 0
         self.R, self.t = np.eye(3), np.zeros(3)
         self.rnd = random.Random(zlib.crc32(f"{a.id} draw {a.form}".encode()))
         self.tint = ""
@@ -309,6 +309,8 @@ class Draw:
         s = np.asarray(size, float) / 2
         if (s <= 0).any():
             return
+        self.boxes += 1                    # no two boards in exactly one plane: where they cross, a picture would show a black patch
+        s = s - min(.0004, float(s.min()) * .08) * (self.boxes * .618034 % 1.0)
         if r is None:
             r = min(.003, float(s.min()) * .35)
         r = 0.0 if self.far else min(r, float(s.min()) * .95)

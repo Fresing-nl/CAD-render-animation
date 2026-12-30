@@ -2,6 +2,7 @@
 pedal car, balls, bucket and spade, chalk, see-saw, tree house."""
 from __future__ import annotations
 
+import itertools
 import math
 
 import numpy as np
@@ -372,6 +373,7 @@ def _chalk(d: Draw, a):
     """Drawings on the paving: a hopscotch, or a sun, a house and a flower."""
     r, w, dep = a.rnd, a.w, a.d
     c = ("#f1efe8", "#eaa7bd", "#f2dc7c", "#9fd0ea", "#b6dc9c")
+    lines = itertools.count()
 
     def line(pts, colour, t=.022):
         P = np.array([(x + r.uniform(-.006, .006), y + r.uniform(-.006, .006)) for x, y in pts], float)
@@ -380,7 +382,8 @@ def _chalk(d: Draw, a):
         q = np.gradient(P, axis=0)
         q /= np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-9)
         n = np.stack([-q[:, 1], q[:, 0]], 1) * t / 2
-        V = np.stack([np.concatenate([P + n, np.full((len(P), 1), .0015)], 1), np.concatenate([P - n, np.full((len(P), 1), .0015)], 1)])
+        z = (.0015 + next(lines) * .00006 + np.linspace(0, .00003, len(P)))[:, None]    # one over the other where they cross
+        V = np.stack([np.concatenate([P + n, z], 1), np.concatenate([P - n, z], 1)])
         d.grid("chalk" + colour, V)
 
     def seg(a0, b0, colour):

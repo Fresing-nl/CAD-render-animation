@@ -126,3 +126,29 @@ def test_far_is_as_large_as_near(tid):
             continue                                                 # its rod, its hose, its wheel, a spade in a hand, a pool's ladder
         near, far = (np.ptp(G.draw(a, k)["V"], axis=0) for k in ("near", "far"))
         assert (np.abs(near - far) < np.maximum(.16, near * .22)).all(), (a, near.round(2), far.round(2))
+
+
+def _same_plane(d, n=1200) -> float:
+    """The share of a shape's surface that lies in exactly one plane with another piece of it, both facing out: a picture shows black there."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    V, T = np.asarray(d["V"], float), np.asarray(d["T"])
+    P = V[T]
+    c = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
+    A = np.linalg.norm(c, axis=1)
+    N = c / np.maximum(A, 1e-12)[:, None]
+    r = np.random.default_rng(1)
+    i, u = r.choice(len(T), n, p=A / A.sum()), r.random((n, 2))
+    u[u.sum(1) > 1] = 1 - u[u.sum(1) > 1]
+    Q = P[i, 0] + u[:, :1] * (P[i, 1] - P[i, 0]) + u[:, 1:] * (P[i, 2] - P[i, 0])
+    tree, own, bad = BVHTree.FromPolygons(V.tolist(), T.tolist()), [set(map(tuple, p.round(6))) for p in P], 0
+    for q, k in zip(Q, i):
+        bad += (any(j != k and N[j] @ N[k] > .9999 and not own[j] & own[k] for _h, _n, j, _d in tree.find_nearest_range(Vector(q), 2e-5))
+                and tree.ray_cast(Vector(q + N[k] * 1e-4), Vector(N[k]), .05)[0] is None)
+    return bad / n
+
+
+@pytest.mark.parametrize("tid", BRIEF)
+def test_no_two_pieces_in_one_plane(tid):
+    """Boards that cross in one plane gave black corners at the shed's door."""
+    assert _same_plane(G.draw(G.ask(tid))) < .004

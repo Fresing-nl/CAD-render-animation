@@ -532,7 +532,7 @@ def _greenhouse(d: Draw, a):
     for y in (-dep / 2, dep / 2):
         top = lambda x: h - z0 + (ridge - h) * (1 - abs(x) / hw)  # noqa: E731
         front = y < 0
-        for x in (-hw, *([-dw / 2, dw / 2] if front else [-hw / 3, hw / 3]), hw) if not d.far else ():
+        for x in ([-dw / 2, dw / 2] if front else [-hw / 3, hw / 3]) if not d.far else ():
             d.stick_square(look, (x, y, z0), (x, y, z0 + top(x)), b)
         d.stick_square(look, (-hw, y, h), (hw, y, h), b)
         d.wall("glass", w, 1, .004, (0, y, z0), [(-dw / 2, 0, dw / 2, h - z0 + .25)] if front and a["door"] == "open" and not d.far else [], 0, top)

@@ -254,7 +254,7 @@ def _compost(d: Draw, a):
     for i in range(bays):
         x, k = -w / 2 + (i + .5) * w / bays, h * (.80 if i % 2 else .58)
         bw = w / bays - .14
-        d.box("soil", (bw + .02, dep - .10, k * .72), (x, 0, k * .36), r=0)
+        d.box("soil", (bw + .035, dep - .07, k * .72), (x, 0, k * .36), r=0)
         d.heap("soil", bw * 1.05, (dep - .1) * 1.05, k * .40, (x, 0, k * .68), rough=.35, steep=.7)
         if not d.far:
             d.leaves("leaf#7a6a35", [(x + q.uniform(-.5, .5) * bw * .8, q.uniform(-.36, .36) * dep, k * .72 + q.uniform(.03, .2) * k) for _ in range(d.n(150, 60))], .075, .8)
