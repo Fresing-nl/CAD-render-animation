@@ -44,3 +44,23 @@ The same review, "Contradictory units": a table whose `units` say `kg lb m` is r
 ---
 
 ## Reports
+
+### 1016b – Each hook carries its own gear
+
+Built on `task/1016b-each-hook-its-own-gear` from `main` at `81467f07e`, with 0999a including 0982 at `6760b4199` merged first. Only this branch was pushed. Queue left to the lead.
+
+Repeated all three findings before changing the calculations. Linux, Blender 5.2.3 as a Python module, two AT-100s at 50% of the played lift.
+
+- The hook with the 40.50 kg chain changed from **99.66% green to 100.27% red** on either side. Its share was 2,039.65 kg plus the chain and the 1,000 kg block against 3,072 kg allowed. The 3.51 kg wire stays on the other hook. At the limit itself the check passes and one gram above it fails.
+- With the 800 kg spreader each hook went from 3,815.4 to **3,415.4 kg**. Each carries 2,400 kg of beam and spreader, 15.4 kg of legs and its block. That gives 17.79% of the chart, 23.72% of the tandem limit and 282.91 kg line pull.
+- Swapping starts with no direct holds used to leave both keys unchanged. Both now change, the drawing asks for Propose again and the refreshed checks flag both crossed ropes red. An incomplete assignment clears the old bars until repaired.
+
+Each set item counts once. Gear shared by several hooks is divided equally among just those hooks. The hang solver distributes the spreader bodies. Direct holds use the assigned points and their own leg lengths. Propose includes the gear when comparing boom positions. Changing the point connections also changes the keys.
+
+Local checks passed on Linux. 12 new tests, 154 in multi-crane core, independent and break tests, 33 in app, 0688, table, sets and plan sheets. The new tests cover two and three cranes, level and 5° tilted, with and without a spreader, including a third crane outside the shared pair. Hand calculations check chart, line pull and tandem use. The original cases failed with the full table. For speed the new tests sample 0%, 50% and 100% and skip weld detection. The existing table tests run unchanged. Local precheck passed.
+
+One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52805288587) for `9cf7fcb4d` passed on the first attempt. 163 jobs passed including the verdict, 8 skipped. No rerun.
+
+No new sling strength checks. The user still checks sling and shackle ratings separately. Starts were swapped through the Blender data functions. No manual Windows session. The user instructions are in `changes/1016b.md` within the assigned area. No subagents.
+
+Codex GPT-6. The brief requested GPT-6.3 Astra · High. The exact picker label and effort are unavailable here. High was appropriate given the false green and the need to verify the load paths independently.
