@@ -959,7 +959,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1021d | **… the page "Improve with AI" in the app** | worker | Opus · High | open – after 1021c, 0781; brief later (lead) | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
 | 1022 | **A slow test machine stops no finished work** (six runs of 30 Dec) | worker | Opus · High | **running** (30 Dec) – `claude/serene-feynman-okbctn` | tasks/1022-a-slow-machine-stops-no-finished-work.md |
 | 1029 | **The lesson test that fails now and then** (`lessoni`, at least twelve times) | second AI | GPT-6.3 Astra · Medium | running (second AI) | tasks/1029-the-lesson-test-that-fails-now-and-then.md |
-| 1030 | **The private demo kit makes the same as its list says** | worker | Sonnet · Medium | **running** (30 Dec) | tasks/1030-the-private-kit-makes-what-its-list-says.md |
 | 1028a | **Things for streets: benches, stops, lamps, signs, cabinets, drains, road works …** (wanted by 1020b) – pictures for his OK | second AI | GPT-6.3 Astra · High | **open – can start** from 1015c's branch (30 Dec) | tasks/1028-things-for-streets-and-land.md |
 | 1028b | **Things for the land: playground, sports, gates, bales, vines, crops …** (wanted by 1020c) – pictures for his OK | second AI | GPT-6.3 Astra · High | **open – can start** from 1015c's branch (30 Dec) | tasks/1028-things-for-streets-and-land.md |
 | 1023a | **A built thing checks itself: parts in each other, ends in the air, ropes beside their wheels** (owner 30 Dec; a tool, no shape changed) | second AI | GPT-6.3 Astra · High | **queued by the lead (30 Dec 21:5x), read: good** – `task/1023a-a-built-thing-checks-itself` | tasks/1023-a-built-thing-checks-itself.md |
@@ -1073,6 +1072,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1030 | **The private demo kit makes the same as its list says** (the list counts the sea's underwater look, 0841; green run); tasks/1030-the-private-kit-makes-what-its-list-says.md | no version |
 | 1027 | **One test file stops the merge train: cut it up** (planned 2 minutes, takes 12 – 17); tasks/1027-the-train-test-that-stops-everything.md | no version |
 | 0987b | **What is queued is rendered as it was queued** (0977f, a); tasks/0982-what-the-large-reviews-found.md | 0.2.739 |
 | 0990b | **Render server: every picture arrives before anything is deleted** (0975b); tasks/0982-what-the-large-reviews-found.md | 0.2.739 |
