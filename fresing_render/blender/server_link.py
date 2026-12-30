@@ -353,11 +353,11 @@ NOT_READ = {"step_file", "source", "last_bake"}   # the model's own files: a ren
 
 
 def _walk(visit) -> None:
-    """``visit(path, owner)`` for every file a render can read; what it returns (not None) takes the path's place – as a
-    plain property, so nothing is worked out again."""
+    """On the server remap even inactive settings to prevent a path resolving to a local file.
+    This broad walk must never be used to select uploads."""
     bpy.data.file_path_foreach(lambda owner, path, _meta: visit(path, owner) if path else None,
                                flags={"SKIP_PACKED", "SKIP_WEAK_REFERENCES"})
-    from . import gcode, liquid
+    from . import gcode, liquid, screens
 
     def put(group, key):
         val = group.get(key)
@@ -387,6 +387,19 @@ def _walk(visit) -> None:
             if new:
                 shot["world"] = json.dumps({**data, **new})
         put(sc, liquid.CACHE_PROP)
+    # A screen checks the path on its mesh or object before using the movie image.
+    for item in _screens():
+        if item.video is None:
+            put(item, "video_beside")
+    screens.relink()
+    screens.check_videos()
+
+
+def _screens():
+    for blocks in (bpy.data.meshes, bpy.data.objects):
+        for block in blocks:
+            if block.is_property_set("fresing_screens"):
+                yield from block.fresing_screens
 
 
 def _many(owner) -> bool:
@@ -548,12 +561,11 @@ def _inputs(scene, take):
 
     s = scene.fresing
     starts, frames, kits, seas = {}, {}, {}, []
+    stills, keep_cards = {"": scene.frame_current}, []
     if liquid.asked(scene):
         take(scene.get(liquid.CACHE_PROP), "*", beds=True)
     if ground_cut.wanted(scene) and ground_cut.settings(scene).brand:
         take(s.brand_font, "*")
-    if s.ship.logo:
-        take(s.brand_logo, "*")
     if s.still_logo in brand.CORNERS:
         take(s.brand_logo, "still")
     if s.still_logo in brand.CORNERS or callouts.any_labels(scene):
@@ -571,6 +583,9 @@ def _inputs(scene, take):
             take(data.get("light_hdri_path", s.light_hdri_path), use)
         if bg in surroundings.SEA_KINDS:
             seas.append(use)
+            ship = data.get("ship") or {}
+            if bg in ("DECK", "QUAY") and ship.get("logo", s.ship.logo):
+                take(s.brand_logo, use)
         if bg == "SHOWROOM":
             kit = data.get("env_stand_kit", s.env_stand_kit).strip().lower()
             if kit:
@@ -586,6 +601,7 @@ def _inputs(scene, take):
         except ValueError:
             data = {}
         world(shot.name, data if isinstance(data, dict) else {})
+        stills[shot.name] = int(shot.get(queue.SHOT_FRAME, scene.frame_current))
         if film := shot.get(queue.SHOT_FILM):
             frames[shot.name] = film
     if kits:
@@ -609,6 +625,8 @@ def _inputs(scene, take):
         if a.video != "MP4":
             continue
         finish, movie = "finish:" + a.name, "movie:" + a.name
+        if a.get("fr_email"):
+            keep_cards.append(a.name)
         take(s.brand_font, finish)
         if a.fin_logo in brand.CORNERS:
             take(s.brand_logo, finish)
@@ -619,16 +637,23 @@ def _inputs(scene, take):
         for card in a.cards:
             if card.enabled and card.path and video.C.is_picture(card.path):
                 take(card.path, movie)
-    return {"starts": starts, "frames": frames, "baked": s.anim_baked, "seas": seas}
+    return {"starts": starts, "frames": frames, "baked": s.anim_baked, "seas": seas,
+            "stills": stills, "keep_cards": keep_cards}
 
 
-def _in_scene(owner, scene, users):
+def _in_scene(owner, scene, users, *, through_world=True):
     """Walk Blender's own references back to the rendering scene, ignoring editor-only uses."""
     seen, todo = set(), [owner]
     while todo:
         item = todo.pop()
         if item == scene:
             return True
+        if not through_world and item == scene.world:
+            continue
+        if isinstance(owner, bpy.types.Image):
+            if isinstance(item, bpy.types.Camera) or (isinstance(item, bpy.types.Object) and item.type == "EMPTY"
+                                                      and item.data == owner and not item.modifiers):
+                continue
         if item in seen or isinstance(item, (bpy.types.Screen, bpy.types.WindowManager, bpy.types.WorkSpace)):
             continue
         seen.add(item)
@@ -656,7 +681,7 @@ def _python() -> bool:
 
 def outside(blend: str) -> dict:
     """The copy's local inventory. Only the rows needed by the selected jobs go on the wire (sender.for_jobs)."""
-    from . import sea_detail
+    from . import screens, sea_detail
     scene = bpy.context.scene
     rows, folders, cache = {}, [], []
 
@@ -681,6 +706,13 @@ def outside(blend: str) -> dict:
 
     inputs = _inputs(scene, take)
     users = None
+    packed = {im[screens.CARRIER_TAG] for im in bpy.data.images if screens.CARRIER_TAG in im and im.packed_file}
+    for item in _screens():
+        if item.video_beside and item.video is None and not item.hidden and not item.lost:
+            if users is None:
+                users = bpy.data.user_map()
+            if _in_scene(item.id_data, scene, users):
+                take(item.video_beside, "*")
 
     def visit(owner, path, _meta):
         nonlocal users
@@ -689,7 +721,13 @@ def outside(blend: str) -> dict:
         full = os.path.normpath(bpy.path.abspath(path))
         if users is None:
             users = bpy.data.user_map()
+        if isinstance(owner, bpy.types.Image) and owner.get(screens.MOVIE_TAG) in packed:
+            return  # the movie is regenerated from the packed carrier
         live = _in_scene(owner, scene, users)
+        if live and isinstance(owner, bpy.types.Image) and not _in_scene(owner, scene, users, through_world=False):
+            # The current sky is rebuilt from the selected shot. A shared texture still counts on its own.
+            if any(row["full"] == full and "world:" in row["uses"] for row in rows.values()):
+                return
         if not live and not (_many(owner) or any(t in path for t in P.TILES) or owner.use_fake_user):
             return
         if isinstance(owner, bpy.types.Object) and os.path.isdir(full):
@@ -698,6 +736,17 @@ def outside(blend: str) -> dict:
             return
         files = _files_of(full, owner)
         add(path, full, files, "*" if live else "")
+        if (live and len(files) > 1 and isinstance(owner, bpy.types.Image) and _many(owner)
+                and scene.render.frame_map_old == scene.render.frame_map_new):
+            # A film's stamp reads the full project range. A still only needs its own frame and the named file.
+            per_frame = rows[path, full].setdefault("stills", {})
+            for frame in set(inputs["stills"].values()):
+                numbers = _shown(owner, [(frame, frame)])
+                picked = per_frame.setdefault(str(frame), set())
+                for file in files:
+                    number = re.findall(r"\d+", os.path.splitext(os.path.basename(file))[0])[-1]
+                    if numbers is None or file == full or int(number) in numbers:
+                        picked.add(file)
         if isinstance(owner, bpy.types.VectorFont) and path != "<builtin>":
             add(FONT + owner.name, full, files, "*" if live else "")
 
@@ -723,6 +772,8 @@ def outside(blend: str) -> dict:
                 cache.append({"full": path, "to": "sea/" + os.path.relpath(path, up).replace(os.sep, "/")})
     for row in rows.values():
         row.update(files=sorted(row["files"]), uses=sorted(row["uses"]))
+        if "stills" in row:
+            row["stills"] = {k: sorted(fs) for k, fs in row["stills"].items()}
     return {"home": os.path.dirname(os.path.abspath(blend)), "files": list(rows.values()), "cache": cache,
             "refuse": refuse, "inputs": inputs}
 

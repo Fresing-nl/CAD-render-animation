@@ -194,3 +194,88 @@ def test_review_pages_keep_the_end_of_each_name_and_size(app):
     assert shown == [["Send", n, f"{s:,} bytes"] for n, s in names.items()] + [["If needed", "early.png", "12,345 bytes"]]
     props = app.bpy.ops.fresing.server_files.get_rna_type().properties
     assert props["ticket"].is_skip_save and props["page"].default == 1
+
+
+def test_blender_inputs_are_for_this_scene_and_frame(app, tmp_path):
+    from test_render_server_0945 import row, shown
+    bpy = app.bpy
+    sc = bpy.context.scene
+    sc.frame_end = 3
+    sc.frame_set(2)
+    bpy.ops.mesh.primitive_cube_add()
+    obj = bpy.context.object
+    image = row(app, tmp_path, (1, 2, 3, 4))
+    node = shown(app, image)
+    mat = next(m for m in bpy.data.materials if m.node_tree == node.id_data)
+    obj.data.materials.append(mat)
+    for name in ("unused", "packed", "texture", "other-scene", "tiles.1001", "sky"):
+        im = bpy.data.images.load(make(tmp_path, name + ".png"))
+        if name == "unused":
+            im.use_fake_user = True
+            continue
+        if name == "packed":
+            im.pack()
+        if name == "tiles.1001":
+            make(tmp_path, "tiles.1002.png")
+            im.source = "TILED"
+            im.filepath_raw = str(tmp_path / "tiles.<UDIM>.png")
+        tree = mat.node_tree
+        if name == "other-scene":
+            other = bpy.data.scenes.new("Other")
+            other.world = bpy.data.worlds.new("Other sky")
+            tree = other.world.node_tree
+        if name == "sky":
+            sc.world = bpy.data.worlds.new("Sky")
+            tree = sc.world.node_tree
+            sc.fresing.background = "HDRI"
+            sc.fresing["hdri_path"] = im.filepath
+            tree = sc.world.node_tree
+        tree.nodes.new("ShaderNodeTexImage").image = im
+    shot = sc.fresing.shots.add()
+    shot.name, shot.world = "White", '{"background":"COLOR","lighting":"PRODUCT"}'
+    shot[app.queue.SHOT_FRAME] = 3
+    common = {"img0001.png", "tiles.1001.png", "tiles.1002.png", "texture.png"}
+    assert inputs(app, tmp_path, dict(kind="STILL")) == common | {"img0002.png", "sky.png"}
+    assert inputs(app, tmp_path, dict(kind="STILL", shot="White")) == common | {"img0003.png"}
+    assert inputs(app, tmp_path, dict(kind="STILL"), dict(kind="STILL", shot="White")) == common | {
+        "img0002.png", "img0003.png", "sky.png"}
+
+
+def test_screen_beside_project_is_remapped(app, tmp_path, monkeypatch):
+    from fresing_render.blender import screens
+    bpy = app.bpy
+    bpy.ops.mesh.primitive_cube_add()
+    item = bpy.context.object.data.fresing_screens.add()
+    item.video_beside = make(tmp_path, "screen.mp4")
+    (tmp_path / "run").mkdir()
+    dest = make(tmp_path / "run", "movie.mp4")
+    assert inputs(app, tmp_path, dict(kind="STILL")) == {"screen.mp4"}
+    monkeypatch.setenv("FRESING_BRAND_KITS_DIR", str(tmp_path / "kit"))
+    app.link.put_paths({"home": str(tmp_path), "said": {item.video_beside: "movie.mp4"}, "full": {}},
+                       str(tmp_path / "run"))
+    assert screens.video_path(item) == dest
+
+
+def test_stand_kit_files_only_for_the_saved_stand(app, tmp_path, monkeypatch):
+    from fresing_render.core import brand
+    folder = str(tmp_path / "kits")
+    monkeypatch.setenv("FRESING_BRAND_KITS_DIR", folder)
+    kit = brand.BrandKit(name="Acme", font=make(tmp_path, "letters.ttf"))
+    brand.save_kit(folder, kit, make(tmp_path, "sign.png"))
+    sc = app.bpy.context.scene
+    sh = sc.fresing.shots.add()
+    sh.name, sh.world = "Stand", '{"background":"SHOWROOM","env_stand_kit":"Acme"}'
+    assert not inputs(app, tmp_path, dict(kind="STILL"))
+    got = inputs(app, tmp_path, dict(kind="STILL", shot="Stand"))
+    assert len(got) == 3 and {Path(n).suffix for n in got} == {".ttf", ".json", ".png"}
+
+
+def test_piece_without_cards_but_email_keeps_them(app, tmp_path):
+    a = app.bpy.context.scene.fresing.animations.add()
+    a.name = "A"
+    a.music_on, a.music_file = True, make(tmp_path, "music.wav")
+    a.cards.add().path = make(tmp_path, "card.png")
+    job = dict(kind="ANIMATION", animation="A", piece=[5, 6])
+    assert not inputs(app, tmp_path, job)
+    a["fr_email"] = True
+    assert inputs(app, tmp_path, job) == {"music.wav", "card.png"}

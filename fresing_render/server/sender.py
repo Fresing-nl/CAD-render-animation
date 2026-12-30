@@ -174,27 +174,36 @@ def stop_left(server, path: str, target: str) -> None:
 def for_jobs(rows: dict, jobs: list[dict]) -> dict:
     """One shared copy, only the uses of jobs actually starting. Never send the local selection rules."""
     info = rows["inputs"]
-    uses = {"*"}
+    uses, stills = {"*"}, set()
     for job in jobs:
         kind = job["kind"]
         film = job.get("animation", "")
         if kind in ("ANIMATION", "TEST"):
             uses.update(("build:" + film, "finish:" + film, "world:" + info["starts"].get(film, "")))
-            if kind == "ANIMATION":
+            piece = job.get("piece")
+            if kind == "ANIMATION" and (not piece or piece[0] <= 1 or film in info.get("keep_cards", ())):
                 uses.add("movie:" + film)
         else:
             shot = job.get("shot", "") if kind == "STILL" else ""
-            uses.update(("still", "world:" + shot))
-            film = info["frames"].get(shot, info["baked"])
-            if film:
+            uses.add("world:" + shot)
+            if kind == "STILL":
+                uses.add("still")
+                stills.add(str(info.get("stills", {}).get(shot)))
+            if film := info["frames"].get(shot):
                 uses.update(("build:" + film, "world:" + info["starts"].get(film, "")))
+            elif info["baked"]:
+                uses.add("build:" + info["baked"])
         if job.get("watermark"):
             uses.add("watermark")
     files = [r for r in rows["files"] if not uses.isdisjoint(r["uses"])]
     # One path may be used both as a still and as the first of a sequence, with different relative spellings.
     most = {}
+    just_stills = all(j["kind"] == "STILL" for j in jobs)
     for r in files:
-        most.setdefault(r["full"], set()).update(r["files"])
+        paths = r["files"]
+        if just_stills and stills <= r.get("stills", {}).keys():
+            paths = [path for frame in stills for path in r["stills"][frame]]
+        most.setdefault(r["full"], set()).update(paths)
     return dict(rows, files=[dict(r, files=sorted(most[r["full"]])) for r in files],
                 cache=[] if uses.isdisjoint(info["seas"]) else rows["cache"])
 
