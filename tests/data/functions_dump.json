@@ -8128,40 +8128,6 @@
 "short": "What fits here"
 },
 {
-"id": "scene.interchange_size",
-"title": "Roads: an interchange larger or smaller, its heights, lanes and which road is on top",
-"family": "scene",
-"panel": "FRESING_PT_maker_window",
-"fold": "",
-"button": "",
-"text": "",
-"prop": "interchange_size",
-"guide": "roads-size",
-"tour": [
-"road_shapes"
-],
-"pccheck": [
-"scene.road_shapes"
-],
-"lesson": "",
-"since": "next",
-"changed": "",
-"workspaces": [
-"cnc",
-"offshore",
-"product",
-"education",
-"lifting"
-],
-"manual_estimate": [
-"use",
-14400,
-"work out the bends, lengths and heights again and move every road"
-],
-"headline": false,
-"short": "Size and height"
-},
-{
 "id": "scene.water_river",
 "title": "Water: draw a river along its way, never running uphill",
 "family": "scene",
@@ -8194,6 +8160,40 @@
 ],
 "headline": false,
 "short": "Draw a river"
+},
+{
+"id": "scene.interchange_size",
+"title": "Roads: an interchange larger or smaller, its heights, lanes and which road is on top",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "interchange_size",
+"guide": "roads-size",
+"tour": [
+"road_shapes"
+],
+"pccheck": [
+"scene.road_shapes"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+14400,
+"work out the bends, lengths and heights again and move every road"
+],
+"headline": false,
+"short": "Size and height"
 },
 {
 "id": "scene.motorway",

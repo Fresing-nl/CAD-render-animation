@@ -39,15 +39,17 @@ print(form, "roads", round(time.time() - t0, 1), "s", OR.problems(sc, iv), flush
 P = lambda u, v, h: (u, v, iv.z + h)                                    # noqa: E731
 
 # the driver: on the longest slip road, a little before it goes over or under the most
-near = {"diamond": 260.0, "lights": 230.0, "one_side": 260.0, "half_across": 330.0, "half_beside": 330.0, "round": 230.0}   # m before its end
+near = {"diamond": 75.0, "lights": 70.0, "one_side": 75.0, "half_across": 75.0, "half_beside": 75.0, "round": 75.0}   # m before its end
 if form in near:                                                        # (off the motorway, on the way to the junction)
     s = lay.slips[0]
     at = float(s.span[1]) - near[form]
+elif form == "cloverleaf":                                               # (round a loop, towards the bridge)
+    s, at = lay.slips[0], 300.0
 else:
     s = max((s for s in lay.slips), key=lambda s: s.line.length) if form != "service" else lay.slips[0]
     i = int(np.argmin(np.hypot(*s.xy.T) + 1e3 * (s.s < 120.0)))
     at = max(float(s.s[i]) - 130.0, 60.0)
-q = np.array([at, at + 70.0])
+q = np.array([at, at + (45.0 if form in near or form == "cloverleaf" else 70.0)])
 o = np.maximum(0.0, 2.4 - s.of("right", q))
 D0, D1 = s.place(q, o)
 z0, z1 = (float(iv.plane(*p)) + float(s.of("h", a)) for p, a in zip((D0, D1), q))
@@ -73,7 +75,7 @@ s_.background = "SKY"
 if hasattr(world, "apply"):
     world.apply(sc, s_)
 s_.use_gpu = False
-s_.out_format, s_.out_custom_w, s_.out_custom_h, s_.lighting = "custom", 1920, 1080, "SKY"
+s_.out_format, s_.out_custom_w, s_.out_custom_h, s_.lighting = "custom", 3200, 1800, "SKY"      # (a draft is half of it)
 cam = bpy.data.objects.new("Picture", bpy.data.cameras.new("Picture"))
 sc.collection.objects.link(cam)
 cam.data.clip_end = 20000.0
