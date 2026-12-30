@@ -159,3 +159,42 @@ The [Nufam Scania side view](https://commons.wikimedia.org/wiki/File:Scania,_Nuf
 **Electrical tree.** Battery → disconnect and main protection → starter and power distribution with separate alternator charge path on diesel. Fused branches reach cab via pivot loop, engine controller, gearbox, brake electronics, axle sensors, air controls, body interface and rear junction. Braided earth straps bridge isolated mounts. With a relocated tank or toolbox, move the branch and its fixing clips, keep the trunk inside the rails and leave the lid, straps and filters accessible.
 
 **Battery electric alternative.** [Scania powertrain variants](https://en.wikipedia.org/wiki/Scania_PRT-range) and [electric truck overview](https://en.wikipedia.org/wiki/Electric_truck), opened. Plausible route is charge inlet → charging equipment and distribution → protected traction packs on bolted cradles → inverter and motor. AC charging uses an onboard charger, DC charging can bypass it. A central motor and reduction gearbox may still drive a propeller shaft. An electric axle can dispense with that shaft. Include pack guards, interlocked connectors, DC converter to low voltage, coolant manifolds, pumps, expansion tank, chiller and radiator, electric brake compressor and steering assist. Remove diesel tank, combustion intake, turbo, exhaust treatment and fuel plumbing on a pure battery version without an auxiliary burner. Regeneration leaves friction brakes in place.
+
+## Movement and stops
+
+**Project values only**, read in [each cab's door and final assembly call](../../fresing_render/core/vehicles/cabs/) and [default door](../../fresing_render/core/vehicles/cab_kit.py#L1249). Angles in degrees from shut. The cab rows describe today's geometry and the project's assumptions, not dimensions issued by a manufacturer. Positive travel is up. A door swings outward about the line through its forward hinge pins. A service flap lifts about its top transverse pin, a bonnet about its rear transverse pin. The cab tips nose down about the transverse front mounts.
+
+| Family | Door | Service flap or bonnet | Cab tilt | Cab bounce in mm, down / up |
+| --- | --- | --- | --- | --- |
+| long_round | 70 | 100 | 60 | 20 / 50 |
+| long_square | 74 | 100 | 60 | 20 / 45 |
+| site | 79 | 100 | 55 | 22 / 40 |
+| town | 78 front, 72 crew rear | 95 | 55, crew 40 | 18 / 38 |
+| electric | 79, low entry 82 | 100 | 45, low entry 50 | 20 / 45 |
+| old_bonnet | 70 | 52 | fixed | 8 / 12 |
+
+**Other travel, all guesses** for a visual sweep. Distances in mm. Angles from rest unless marked ± about neutral. Select the matching mechanism. A physical stop or the end of the guide takes precedence. [Wiper drive](https://en.wikipedia.org/wiki/Windscreen_wiper) supports the crank mechanism, not the angles below.
+
+| Part | Axis, travel and what follows |
+| --- | --- |
+| Door fittings | Release paddle pivots about local vertical 25°, cable pulls 15. Check strap slides about 100 through detents. Glass descends 520 along tilted channels or stops above intrusions. Mirror base, card and switch pack ride on door. |
+| Access lids and flaps | Side bin top hinge along truck 105°, fuel or charge door vertical 95°, corner service wing vertical 65°, folding lowest step along truck 80°. Lid strut extends between moving socket and fixed socket. |
+| Roof | Vent tilts 12° about forward cross edge, or pane slides aft 420. Roof spoiler pivots at front through 15° as rear stays change hole. Sun visor rotates down 95° about header rod. |
+| Seat | Lower slide fore/aft ±100, static lift 100 total, sprung heave ±35 about chosen height. Cushion tilts ±5° about lateral axis, nose slides 45. Back reclines 25° aft from driving pose, head pad slides 80 up, armrests raise 95° about cross pins. Web feeds from reel as shoulder moves. |
+| Passenger | Back tips 85° forward about cross hinge, cushion tips 80° up about rear edge, or swivel turns inward 90° about vertical pedestal after sliding clear. Check door pull and belt before turning. |
+| Steering | Rim and spoke buttons rotate about inclined shaft ±2.25 turns. Column telescopes 70 along shaft, tilts 20° about cross pin for entry. Shroud follows tilt, lower shaft articulates. Road wheels pivot at kingpins with unequal inside and outside angles. |
+| Pedals | Suspended brake and clutch pivot about top cross pins, pad arcs 65 and 125 respectively. Floor accelerator pivots 18° about lower transverse pin. Alternative hanging throttle swings about top pin. |
+| Stalks and keys | Indicator tip up/down 12° each way about local fore-aft pivot, flash pull 8° about upright pivot. Wiper collar twists 60° about stalk, washer button pushes 4. Retarder lever steps through 30°. Rocker ±8°, push key 3 inwards. |
+| Levers | Manual lever about ball at gaiter, ±12° fore/aft and ±9° across, range tab 8 vertical. Seat-side selector 25° about lateral pivot. Parking valve lever 60° into catch, release collar pulls 10 along stem. Electric park paddle rocks 12° and returns. |
+| Sun and privacy | Windshield roller about cross axis, bottom rail drops 500. Side roller along roof edge drops 420. Curtain carriers slide along track about 900 per rear half or 1750 per wraparound half. Cloth stacks at tiebacks. |
+| Berths and storage | Upper bunk lifts 80° about long rear edge across cab, lower base 45° for storage. Ladder swings 90° from clip or lifts off. Fridge travels 410 forward, drawer 350. Locker door turns 100° up at top pin, glove lid 65° down at bottom. |
+| Wipers | Motor crank spins 360° per cycle, linkage rocks spindles through about 85° in plane of glass. Arm lifts away 55° about pin at foot for service. Follow actual inclination of spindle, blade pivots to follow screen. |
+| Mirrors and cameras | Arm folds rearward 75° at upright mounting pin. Main glass yaws ±12° and pitches ±9° about backing plate centre, convex glass adjusts separately. Camera stalk may fold at base, has no moving glass. |
+
+**Interactions worth preserving.** A door mirror sweeps with its door, then folds locally. The cab carries the door, seats, roof and upper service flap into tilt. The cooler and underrun beam stay on the frame. Check the flap against the parked wipers and visor, the open door against the corner and step, the seat against a lowered bunk, the extended fridge against the tunnel, and the rear cab corner against a crane. A half-open pose can cross a neighbouring part even when both ends clear. These are inspection points, not test results.
+
+### Relation to the Full handover
+
+[1017a's room note](FULL-API.md) appeared during this study. It uses hip above heel 430, eye above hip 655 and reach 640 mm (project, converted from metres). **Keep those as the shared reference pending measured driver data.** The estimated pose above illustrates how to subtract H in the existing simpler cab. Its hip-to-heel separation is 330, a difference of 100 mm, and the estimated eye is 75 higher relative to H. Neither a seat mesh nor the overhead photograph establishes a better anthropometric value. Compare the driver's points in the same pose before transferring any offsets. Use the actual floor for rails, the actual wall for bunks and the actual screen edge for the header.
+
+That note gives only 30–70 mm between closed service flap and wall on a cab-over (project, converted from cm). This suits a filler face or linkage. Put reservoir volume behind a recess or off to the side with a neck through, leaving space for the hinge and release. A full bottle squeezed uniformly to that depth would tell the wrong story.
