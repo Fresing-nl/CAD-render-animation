@@ -15,7 +15,7 @@ from fresing_render.core.vehicles.machine_arm import length             # noqa: 
 
 # the seven of 0836f1 as measured (the 3.5 t of 0891b and the telehandlers of 0891d after their data sheets): back, forks' tip, width, top of the cab or guard, wheelbase
 SEVEN = {"electric_2t": (-1.61, 1.47, 1.15, 2.06, 1.25), "diesel_3_5t": (-2.539, 1.712, 1.446, 2.414, 2.03), "gas_3t": (-2.21, 1.64, 1.24, 2.17, 1.70), "heavy_16t": (-4.62, 3.32, 2.54, 2.98, 3.60),
-         "compact_6m": (-2.995, 2.120, 1.84, 1.89, 2.39), "site_17m": (-4.325, 3.140, 2.44, 2.69, 2.75), "rotating_25m": (-4.70, 4.335, 2.49, 3.05, 3.05)}
+         "compact_6m": (-3.075, 2.120, 1.84, 1.89, 2.39), "site_17m": (-4.420, 3.140, 2.44, 2.69, 2.75), "rotating_25m": (-4.70, 4.335, 2.49, 3.05, 3.05)}
 STARTS = F.starts()
 TYPES = [d.id for d in F.designs()]
 
