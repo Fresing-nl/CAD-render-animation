@@ -142,7 +142,7 @@ def make(size="day", level="close", split=False, open_doors=(), length="long", m
 def seats(c, x):
     """A seat for the driver and a bench for two beside it, low in the back as they were: cushions on a plinth. ``x`` = the back's rear side."""
     L = []
-    for y, w in ((.46, .50), (-.30, .96)):
+    for y, w in ((.46 * c.hand, .50), (-.30 * c.hand, .96)):
         L += [rbox("SEAT", "seat", (.50, w, .15), (x + .36, y, 1.560), .05, 2), rbox("SEAT", "seat", (.13, w, .56), (0, 0, 0), .055, 2).moved([[.978, 0, -.208], [0, 1, 0], [.208, 0, .978]], (x + .115, y, 1.86)),
               rbox("SEAT", "dark", (.40, w - .06, .30), (x + .34, y, 1.345), .02, 1)]
     return L

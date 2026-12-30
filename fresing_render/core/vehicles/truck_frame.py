@@ -10,10 +10,10 @@ from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from typing import Callable, Optional
 
-from . import kit, slots as SL
+from . import cab_room as CR, kit, slots as SL
 from . import spec as SP
 from .body_places import wrong
-from .modular import Frame, Module, Shelf, joined, small
+from .modular import Frame, Module, Shelf, joined, pieces_at, small
 from .spec import Design, Field, Number, Option, Several
 
 SIZES = (("short_day", "Short day cab"), ("day", "Day cab"), ("long_day", "Long day cab"), ("sleeper", "Sleeper cab"), ("high", "High-roof sleeper cab"),
@@ -71,6 +71,7 @@ class Cab(Module):
     slots: tuple = ()                   # ``slots.Slot``: what of it can be changed for another part (tasks/0903/PARTS-API.md)
     hinges: object = field(default_factory=dict)    # {"door_fl": kit.Door(…), "cab": …}: what parts can hang on; a right door follows from the left one
     stands: Callable = None             # stands(v) -> {"door_fl": 1.0}: what is open; None = as ``v.doors`` says
+    full: bool = True                   # at "Full" its panels have both their sides
     role = "cab"
 
 
@@ -239,7 +240,7 @@ def _fixed(cab_id: str) -> tuple:
     head = [one("cab", "Cab", [(s, names[s]) for s in c.sizes], "Cab")]
     if c.bonnets:
         head.append(one("bonnet", "Bonnet", [(b, {"short": "Short", "long": "Long"}[b]) for b in c.bonnets], "Cab"))
-    head += [replace(f, id="cab_" + f.id, group="Cab") for f in c.fields]
+    head += [replace(f, id="cab_" + f.id, group="Cab") for f in c.fields] + [CR.DRIVE]
     frame = [one("axles", "Axles", _options("axles"), "Axles and length"),
              Number("wheelbase", "Wheelbase", 2.8, 7.0, .05, "m", True, "Axles and length"),
              Number("overhang", "Frame behind the last axle", .7, 4.0, .05, "m", True, "Axles and length"),
@@ -294,13 +295,13 @@ def fields(sp: dict) -> tuple:
         own = tuple(f for f in own if f.id[5:] not in b.short)
     A = module("axles", sp.get("axles") or next(f for f in frame if f.id == "axles").options[0].id)
     frame = (*frame, LIFTED) if A is not None and any(a[4] for a in A.rear) else frame
-    return (*head, *SL.fields(SHELF, cab_of(sp), sp), *frame, *on, *body, *own, *crane, *(_of_crane(c.id) if c else ()), *things, *wheels, *last)
+    return (*head, *SL.fields(SHELF, cab_of(sp), sp), *CR.fields(sp), *frame, *on, *body, *own, *crane, *(_of_crane(c.id) if c else ()), *things, *wheels, *last)
 
 
 def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
     """The whole truck as one model."""
     lay = FRAME.layout(sp)
-    return joined(lay.pieces(), lay.axle_list(), level, split, BUDGET)
+    return joined(pieces_at(lay, level), lay.axle_list(), level, split, BUDGET)
 
 
 class TruckFrame(Frame):
@@ -311,7 +312,7 @@ class TruckFrame(Frame):
              "axles", "crane", "bonnet", "cab", "body", "permit")
     size_fields = ("body_places", "body_length", "body_height", "wheelbase", "overhang", "body_width", "roof", "crane", "cab", "body", "rear", "crane_at", "behind", "axles", "front", "bumper", "deflectors")
     lead = ("body", "crane", "cab", "axles")
-    prefixes = ("body", "crane", *SL.SLOTS)
+    prefixes = ("body", "crane", *SL.SLOTS, *CR.SLOTS)
 
     def fields(self, sp) -> tuple:
         return fields(sp)
@@ -321,8 +322,8 @@ class TruckFrame(Frame):
         return Layout(sp)
 
     def unlike(self, sp, name, a, b) -> float:
-        if name in SL.SLOTS:
-            return SL.unlike(name, b)
+        if name in SL.SLOTS or name in CR.SLOTS:
+            return SL.unlike(name, b) if name in SL.SLOTS else float(b != SL.STANDARD)
         x, y = module(name, a), module(name, b)
         if x is None or y is None:
             return 9.0 if name == "crane" else 0.0                    # no crane at all comes last
@@ -404,3 +405,4 @@ def _clear():
 
 
 SHELF.changed.append(_clear)
+CR.SHELF.changed.append(_clear)

@@ -14,11 +14,12 @@ tyres or springs as the 26 t on three; for a truck without them it has no number
 """
 from __future__ import annotations
 
+import functools
 import math
 from dataclasses import dataclass, replace
 from typing import Optional
 
-from . import slots as SL, spec as SP, truck_frame as F
+from . import cab_room as CR, slots as SL, spec as SP, truck_frame as F
 from .body_places import Board
 from .kit import Axle
 from .modular import Clash, Piece, Values, first, pack, small, strange, values
@@ -88,6 +89,8 @@ class Layout:
         self.nose = self.seam.front                                    # the frame does not get longer with another bumper
         self.parts = SL.Fits(self, self.cab, self.cab_values(), F.SHELF)       # what stands in the cab's slots
         self.seam = self.parts.seam(self.seam)
+        for i, why in self.inner[1] if CR.wanted(self) else ():        # (only what was chosen needs the room now)
+            self.clash(why, i, "cab")
         self.lengthwise()
         self.sides()
         self.cab_things()
@@ -157,7 +160,25 @@ class Layout:
     def cab_values(self):
         own = {**self.own("cab", self.cab), }
         v = values(self.cab, own, self.facts(**({"free": self.room_behind()} if hasattr(self, "gap") else {})))
-        return Values(self.cab, {**v._got, "cab_size": self.one("cab"), "bonnet": self.one("bonnet") if self.cab.bonnets else "", "doors": self.one("doors")})
+        return Values(self.cab, {**v._got, "cab_size": self.one("cab"), "bonnet": self.one("bonnet") if self.cab.bonnets else "", "doors": self.one("doors"), **({"drive": "right"} if self.one("drive") == "right" else {})})
+
+    # ------------------------------------------------------------------ inside the cab, at the level "Full" (task 1017a)
+    @functools.cached_property
+    def room(self):
+        """The room of this cab (``cab_room.Room``)."""
+        return CR.room_of(self.cab, self.cab_values())
+
+    @functools.cached_property
+    def inner(self) -> tuple:
+        """([what stands in the cab], [(slot, why what was chosen does not go there)])."""
+        return CR.filled(self.room, CR.wanted(self), self.own)
+
+    def full_pieces(self) -> list:
+        """``pieces()`` for "Full": the cab without the simple things of the slots that are filled, and what stands in them instead."""
+        out = self.pieces()
+        i = next(k for k, p in enumerate(out) if p.kind == "cab")
+        out[i], more = CR.pieces(out[i], self.room, self.inner[0], self.sp["kind"])
+        return out + more
 
     def room_behind(self) -> float:
         """Metres behind the cab's back wall up to the crane, the body or the trailer's coupling, in steps: few different cabs."""
