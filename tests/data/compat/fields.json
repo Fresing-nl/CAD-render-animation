@@ -13469,6 +13469,30 @@
    "kind": "derived",
    "type": "INT"
   },
+  "FRSceneSettings.print_loops_out": {
+   "default": false,
+   "file": "blender/print_model.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSceneSettings.print_room": {
+   "default": 13.0,
+   "file": "blender/print_model.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.print_swap": {
+   "default": "",
+   "file": "blender/print_model.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRSceneSettings.print_two": {
+   "default": false,
+   "file": "blender/print_model.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRSceneSettings.printing": {
    "file": "blender/props.py",
    "kind": "choice",

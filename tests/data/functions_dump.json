@@ -1388,6 +1388,7 @@
 "print-gap",
 "print-joints",
 "print-pieces",
+"print-week",
 "print-window",
 "remove",
 "render-problems",
@@ -12724,7 +12725,7 @@
 ],
 "lesson": "",
 "since": "0.2.666",
-"changed": "0.2.716",
+"changed": "next",
 "workspaces": [
 "cnc",
 "offshore",

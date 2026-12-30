@@ -415,7 +415,12 @@ sheet** (PDF) with every piece, every joint, what to buy and how it goes togethe
    line below says both: "1 : 100 = 180 × 59 × 54 mm".
 5. Pick your **Printer**. The Bambu Lab H2S is ready; pick **Own numbers** to type another printer's build space.
 6. **What moves**: every joint has a tick. Leave **The app picks** as it is, or choose how a joint is made (below).
-7. Read **At this size** at the bottom: which joint is too small – with the scale at which it would work –, which joints
+   The line under **Own gap** says whether the joints work: a moment after your last change the app **tries them**, with
+   the same work as Make – can the two sides be put together by hand, does the screwdriver reach the screw, does the joint
+   run its whole way. **Tried: all 4 joints move freely** is what you want to read. On a big machine (more than 400
+   parts) press **Try the joints** yourself.
+7. Read **At this size** at the bottom: which joint **cannot move**, why, at which scale it did move when the app tried it and
+   what you can buy instead; which one moves but needs your eye; which joints
    are printed stiff, what is left out and what gets thicker. A part that is there more than once counts copy by copy:
    "2 × PAD" means that two of them are too small. Nothing has been made yet: change the size and read again.
 8. Read **Goes into**, the line above it: the folder, and what happens to a model that is there already (below).
@@ -444,15 +449,39 @@ all its files are written and checked. When you stop it, or the disk is full, th
 <a id="print-gap"></a>
 #### First print the gap test: which gap your printer needs
 
-Every printer leaves a slightly different gap. Print `Gap test - print this first.3mf` before the model: a small bar
-with five discs that sit loose in it, five holes and a peg, for gaps of 0.1, 0.2, 0.3, 0.4 and 0.5 mm. It takes about half
-an hour.
+Every printer leaves a slightly different gap. Print `Gap test - print this first.3mf` before the model. It takes one to one
+and a half hours and has, for gaps of 0.1, 0.2, 0.3, 0.4 and 0.5 mm:
 
-1. Turn each disc with a small screwdriver. Try the peg in each hole.
-2. The **smallest gap that turns freely** is yours.
-3. In the window tick **Own gap**, type it, and press **Make** again.
+- a bar with five discs that sit loose in it, five holes and a peg;
+- a bar with the holes your **screws or pins** go through, printed the way the model's eyes are; the last hole, without a
+  number, is the one a screw cuts its own thread in;
+- when the model has a slide, a short **slide** as the model gets it.
 
-Then print one small piece with its joint, such as a boom on its foot. When that moves well, print the big pieces.
+1. Take the pieces off the bed. **Free the discs**: turn each with a small screwdriver, both ways. That is what a joint
+   printed in place needs too.
+2. Try the peg in each hole and your real M2 screw (or the filament, or the rod) in each hole of the second bar.
+3. The **smallest gap where all of them move freely** is yours. In the window tick **Own gap**, type it, and press **Make**
+   again.
+4. Drive a screw into the last hole. It must hold when you pull. Put the slide in from its open end and its screw in.
+
+**What you may open, and what never.** Take supports and strings out of a slot, and run a 2 mm drill by hand through the hole
+a screw goes *through*. Never drill or file the hole a screw *holds in*, and never file a slide's slot wider: the screw's head
+lies on its two lips, and the sheet says on how many mm². A slide that sticks needs a bigger gap, not a file.
+
+<a id="print-week"></a>
+#### What to buy, and the order of the week
+
+The second window and the sheet's first page list what the model needs: **To buy**, with the length of every screw. Buy a
+few more than it says, and have ready: M2 screws of 6, 8, 10, 12 and 16 mm with nuts and washers, a small screwdriver, a 2 mm
+drill, sewing thread, plastic glue, small nuts or steel balls as weight.
+
+1. **First day:** the gap test. Type your gap, press Make again.
+2. **Then one joint**, the smallest one: only its two pieces. Put it together, move it fifty times. If it is loose, tight or
+   breaks, change the gap or the scale now, before the long prints.
+3. **The small pieces and the arms**, printed solid with four walls.
+4. **The big pieces** overnight.
+5. **Put it together without glue**, every joint once, in the order on the sheet; then glue. No glue near faces that move.
+6. Keep a day free for the piece that has to be printed again.
 
 <a id="print-joints"></a>
 #### How the joints are made
@@ -462,7 +491,8 @@ Then print one small piece with its joint, such as a boom on its foot. When that
 | **Hinge** | a tongue between two cheeks, a pin through all three; it stays where you put it | booms, arms |
 | **Loose pivot** | the same, but it swings freely and leans a little sideways | track sets that must lie flat on the ground |
 | **Turntable** | a round seat with a screw through its middle | a crane that slews |
-| **Slide** | a tongue in a slot with a stop at each end | telescopic parts |
+| **Slide** | a tongue in a slot with a stop at each end; it goes in from one end, the screw's head keeps it in | telescopic parts |
+| *(by itself)* | a wheel between two plates turns all the way round on an axle | wheels, rollers |
 | **On a thread** | an eye on both sides, a thread between them | a hook |
 
 **Pins** says what holds them:
@@ -471,15 +501,27 @@ Then print one small piece with its joint, such as a boom on its foot. When that
   drop of glue on the nut.
 - **1.75 mm filament**: a piece of printing filament pushed through. Nothing to buy.
 - **2 mm rod**: steel or brass rod.
-- **Printed in place**: both sides come off the printer as one, with a gap between them. No pins, but loose, and it needs a
-  printer that keeps the gap open.
+- **Printed in place**: both sides come off the printer as one piece, with a gap between them. No pins, but loose, and it needs
+  a gap of 0.3 mm or more. Free it by turning; there is nothing to glue.
+
+Which screw goes where, and from which side, is worked out with the finished pieces: head, nut and screwdriver need room on
+the joint's whole way. Where they have none, the app takes another length, sinks the head or turns the screw round, and when
+nothing fits it says so and names what to buy.
 
 An eye has to be about 5 mm to hold a 2 mm pin. Where the scale gives less, the app makes the eye bigger and the sheet
 says how much ("1.3 × what the scale gives"). Where even that does not fit, the joint is printed stiff and the list names
-the scale at which it works. A joint without **Limits** is made for 45° each way – tick Limits on the joint for its own range.
+a scale at which it moved when the app **tried** it, or says that it stayed stiff there too. A joint without **Limits** is made
+for 45° each way – tick Limits on the joint for its own range; one with a single limit gets 45° (a slide 20 mm) on the open
+side, and the list says so. When nothing on the print stops a joint at one end, the sheet says that too. A wheel without limits turns all the way round.
 
-Every joint is checked in numbers over its whole range with the finished pieces: the sheet shows the smallest room on its
-way. What is **not** in the print: joints that follow another joint and motors are off until you tick them; cylinders,
+**A chain or belt over wheels that move apart** (a chain on a boom that slides out) is printed as one stiff piece, so it would
+hold that joint. The window names the joint; tick **Leave these chains out** and the joint moves – buy a small chain or a
+rubber belt for it. A chain whose wheels stay together is printed with its machine.
+
+Every joint is checked in numbers over its whole range, on the files as they were written: the sheet shows the smallest room
+on its way, and how much is left when the printer makes its gaps 0.15 mm tighter. A joint that would touch then gets an orange
+line with what to change. A gap under 0.15 mm is too small to put anything together by hand. The list also names where a
+joint, or what sits on it, runs into another part of the machine. What is **not** in the print: joints that follow another joint and motors are off until you tick them; cylinders,
 hoses and cables between two parts that move against each other are left out, because a print cannot make them follow. That
 goes for a cable that runs through a moving guide as well. One that is drawn as a sub-assembly, such as a tube with its
 cap and gland, is left out with all its parts. The window names each of them before you press Make, and so do the list and
@@ -497,6 +539,13 @@ hidden is not in the print and not on the sheet.
   under "Look at this": glue a pin or a wire to it, or hide the part and make the model again.
 - **Thin parts are made thicker**: with a 0.4 mm nozzle nothing thinner than 0.8 mm prints well, so a railing or a deck
   plate becomes 0.8 mm. Small holes close, open or inside-out faces are mended, surfaces without thickness get one.
+- **On the bed** pieces lie **13 mm** apart and as far from the edge, so the skirt and the supports your slicer adds do not
+  run into each other; with a wide brim type more under **More > Room between pieces**. A piece that would hardly touch the bed
+  is laid on a broader side, or the sheet says: print it with a brim. Long undersides and slots that may get supports are
+  named with their piece.
+- **Two colours at a time** (under **More**): for a printer with two spools. Every colour of the machine is **Light** or
+  **Dark** – press the button beside it to change that –, each on beds of its own. Small arms and eyes get beds of their own as
+  well, because they are printed solid. The file's name says how: `… plate 2 - light, solid.3mf`.
 - **What falls away**: bolts and loose parts under 2 mm on the print and parts nobody sees from outside. Change both under
   **More**.
 - Everything that was changed or left out is on the sheet's last page.

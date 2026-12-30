@@ -275,7 +275,7 @@ def _print_set_changes(folder: str) -> None:
 
 
 @line("view.print_model", "File > Model for 3D printing: the crane made as a model that moves", "0.2.666",
-      what="A plain crawler crane at 1 : 150: the window's words, then Make in a program of its "
+      what="A plain crawler crane at 1 : 150: the window's words, the joints tried before Make, then Make in a program of its "
            "own – every piece closed and read back, it slews, lifts and bends with room on its whole way, the hook on a "
            "thread, 3MF, STL and the picture sheet written; a new set takes the place of the last one, and leaves it whole while a "
            "file of it is open", order=915)
@@ -291,6 +291,10 @@ def view_print_model(ctx):
     words = ops_print_model.before_words(scene, ops_print_model.reading(bpy.context, again=True))
     _check(any("DECK PLATE" in t for t in words["thick"]), "the window does not say that the deck gets thicker")
     _check(words["gone"] == ["20 × BOLT M24x80"], f"the window does not say that the bolts are left out: {words['gone']}")
+    trial = print_model.Trial(*print_model.collect_joints(bpy.context))
+    while not trial.poll():
+        time.sleep(0.1)
+    _check(trial.result and not trial.result["stiff"], f"the joints tried before Make: {trial.error or trial.result['stiff']}")
     res = bpy.ops.fresing.print_model()
     _check(res == {"FINISHED"}, scene.fresing.last_message)
     got, folder = ops_print_model.STATE["result"], ops_print_model.STATE["folder"]
