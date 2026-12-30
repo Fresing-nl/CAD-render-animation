@@ -1,7 +1,7 @@
 # 1011e – Vehicles together · interim review
 **Hold the combined landing.** 1000d (875c992d9) and 0894e (4b3352444, report 3e977e443) are already in main 979f138ee.
 Keep the queue order 0979 → 1000e → 0958. Keep the newer 0888d after these.
-0891d waits for wheel contact and picture approval. 0893b still running, waits for pictures and its full run.
+0891d waits for wheel contact and picture approval. 0893b still running, waits for 7, pictures and its full run.
 Keep 1006a last. Wait for 0958 and 0888d, fix 1–3 and rebuild after the final shapes and versions are in.
 
 ## Merge decisions
@@ -36,3 +36,5 @@ The separate 0888d check passed all 500 test_truck_frame.wild cases, including 6
    - **Van chat 0887 · M** — distinguish nominal body width and clearance in van_space.py and page.py, check the handles at both sides in tests/test_van_frame.py.
 6. **Same stamp, different finished shape.** After retaining triangle counts in the local measurement, compare 1006a's saved row with each measured row via tests/test_vehicle_shapes.py:99. For example truck_long_round keeps design.2 cab/long_round.2 wheels.2 but Close, Near and Light all differ. The recorder correctly refuses to overwrite these. This is separate from Random. A fresh default spec alone shows it. The disk stamp does not change the first project lookup.
    - **1006a with 0979 · M** — date the changes to shared geometry as well (kit.py:744–760, chassis/wheel.py:216). Keep the old table for comparison. Check the first affected piece before deciding which version should rise.
+7. **Inside lamps cut through the cooling units.** From tests/test_closed_more.py use truck("reefer", rooms="two", open="rear", lights="strip"), then body(sp, "near"). Both strips cross both EVAPORATOR housings. Their centres are 800 mm off centre and the units reach 820 mm. Compare each INSIDE LAMP against each EVAPORATOR using mathutils.bvhtree.BVHTree.FromPolygons(V,T,all_triangles=True).overlap. I counted 214 intersecting triangle pairs Near and 400 Close. Switch to "round" and the first lamp still hits the front unit (38 and 58). Neither choice reports a problem. The fittings and lenses disappear into the equipment when looking inside.
+   - **0893b with 0958 · S** — reefer.py:146–153 puts in the coolers, _inside.py:54–78,164–175 clears roof holes and other lamps only. Reserve both units before laying out the lamps. Extend tests/test_closed_more.py:164 to cover both light types. 139 targeted lamp, sixteen-door, new body, special truck and refuse checks passed without this combination.
