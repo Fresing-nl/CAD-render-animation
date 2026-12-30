@@ -134,3 +134,46 @@ These are counts in the linked frames, with no assumed street length, time or sc
 - Rotterdam has a loaded trailer and an empty one with room to move. Trier has planted strips between the large roofs. In Cologne the route loops round the stack of materials and the crane. The bare curve carries as much information as the stock.
 - At Stingsloot a low fence leads to a small white bridge. At Grave there are two separate bands of vegetation between camera and river. [Zuid-Kennemerland dunes](https://commons.wikimedia.org/wiki/File:Duinen_in_Nationaal_Park_Zuid-Kennemerland.jpg) have scrub masses, open slopes and a narrow pale trail. Noordwijk shows how a dense roof line sits inland.
 - In the Kleinpolderplein photo look at the long hatched split. In Amersfoort the clock, projecting canopy, tree and bollards lead to one opening. On the Veluwe a single pale trunk and a darker low tree stand well ahead of the distant treeline.
+
+## Repeating the six additional maps
+
+Use the same tool's empty Map with seed 1020, nominal side 500 m and level 5 m ground except on the hills. Enter coordinates in metres. Rectangles below give centre then east–west × north–south size. Continue through the same maker as the six originals. Street vertices at the named intersections are shared. Extend through streets to ±260 m unless stated. All roof and material choices left to the maker unless named.
+
+- **Junction.** Meadow 510 × 510. Two east–west one-way two-lane motorways at y=−10 (eastbound) and +10 (westbound), x=±270, ±180. Secondary road x=0, y=±270, ±110, ±48 with a layer 1 bridge between ±48. One-way motorway links (0,−110) → (35,−104) → (70,−76) → (125,−22) → (180,−10) and (180,10) → (125,22) → (70,76) → (35,104) → (0,110). Rotate both 180° for the other half. The maker reports four joins too tight for full junctions. The hand-drawn short ramps are a stress case. The missing divider also appears on the independent straight-road control.
+- **Terrace.** Residential 510 × 510. For y=−64,0,64 lay a residential street through x=−104,0,104. On each side at y±12 put touching 6 × 10 two-storey terraces, twelve each starting at x=−85 and 19 in 6 m steps. North–south residential streets at x=±104, tertiary at 0. Park (148,35) 60 × 44.
+- **Old centre.** Retail 510 × 510. Living streets in paving stones at y=±42, tertiary streets at x=±52. At y=±56 use 7.9 × 14 gabled buildings at x=8i, i=−18…18, skipping 42<|x|<63. Levels 2 plus the nonnegative remainder of i divided by 3. Every third is retail, others houses. At x=±66 use 14 × 6.9 three-storey houses at y=7i for i=−4…4. Church (−18,0) 21 × 45, 25 m high. Paved marketplace (19,0) 54 × 74. Footway x=18 from −42 to 42.
+- **Station.** Residential (0,−120) 510 × 250. Rail lines x=±270 at y=18,30, platform (0,24) 198 × 6, station node (0,18), station building (0,0) 55 × 18. Secondary y=−38 through x=−85,0,85. Residential approach x=0 from −260 through −38 to −12. At x=±85 a service road from −38 to −8, car park centred at y=−10, 86 × 40 and five 12 × 16 apartment blocks centred at y=−59, 14 m pitch. Bicycle parking (0,64) 150 × 42. The default gravel-only rail option is intentional.
+- **Hills.** Height 60 + 0.1y + 14 sin(x/65) cos(y/80) m. Upper half broadleaf forest, lower meadow, each 510 × 250. Unclassified road (−265,−70), (−140,−40), (−70,−15), (0,−16), (70,−35), (180,−25), (265,−20). Track from (0,−16) via (−20,60), (−70,120), (−20,210) to (10,265). Service road from (−140,−40) via (−170,50) to (−170,265).
+- **Site.** Residential (−125,0) 250 × 510, construction (102,88) 176 × 148, meadow (122,−110) 230 × 190. Secondary y=0 through x=−75,0,90, residential streets x=−75,0. Houses 10 × 14 at x=−90,−60,−15 and y=±21,42,63,84,105,126 on both sides. Gravel service road (90,0) → (90,105). Fence the construction rectangle. Shed (40,38) 12 × 6. Crane node (120,100).
+
+## More views
+
+### Motorway junction · [comparison photo](https://commons.wikimedia.org/wiki/File:Kleinpolderplein.jpeg)
+
+| View | From → towards (m) | First second | By ten seconds |
+|---|---|---|---|
+| E1 | -211,-10 → -115,-10 | **M** No lane division or advance cue at the split | **G** Blades overlap the near edge lines |
+| E2 | -95,-10 → 0,-10 | **M** A single undivided strip leads under the deck | **L** Grass sweeps across both embankments without a change of use |
+| E3 | 150,10 → 0,10 | **M** The curving ramp joins without readable lane guidance | **G** Tufts project across the right stripe |
+| E4 | 0,-146 → 0,-48 | **M** One priority sign for a choice of ramps, no destinations | **G** Grass comes through the narrow shoulders |
+| E5 | 0,130 → 0,45 | **M** The arm across the bridge has no directional cues | **L** A single low green band surrounds the crossing |
+| E6 | 70,-76 → 126,-22 | **M** No visual lead into the merge | **G** The taper runs straight into rough grass |
+| 30·1 | 68,-60 → 0,0 | **M** Both carriageways look single-lane from the deck side | **L** No change of cover at the abutments |
+| 30·2 | -135,64 → -155,10 | **M** The wedge at the join lacks hatching | **E** A sharp dark spear occupies the taper |
+| 150·1 | 0,-170 → 0,0 | **L** Both ramp interiors are one continuous sward | **A** Corners of the terrain show at the top |
+| 150·2 | 185,30 → 0,0 | **A** The highway exits over a ruler-straight edge | **L** Same grass inside and outside the ramps |
+
+### Port with quay · [comparison photo](https://commons.wikimedia.org/wiki/File:9-028_Rotterdam_ECT.jpg)
+
+| View | From → towards (m) | First second | By ten seconds |
+|---|---|---|---|
+| E1 | -196,90 → -190,-80 | **E** Black scallops flank a straight service road | **F** Neither warehouse opens onto the apron |
+| E2 | -190,-80 → -250,-130 | **Y** Empty slab to the water's edge | **E** A sharp black patch spills from the lane |
+| E3 | 124,20 → 40,20 | **Y** Apron stretches empty to the facing shed | **K** Siding reads as a faint ground stripe |
+| E4 | 126,-90 → 210,-120 | **Y** No equipment breaks the working edge | **F** The long wall to the left gives no access |
+| E5 | 389,-63 → 418,-56 | **G** Green tufts stand in hardstanding at the tank | **E** A jagged black tongue cuts the corner |
+| E6 | -200,226 → 70,230 | **S** Cycle lanes run to the horizon without users or service traffic | **Y** No staged loads flank the spine road |
+| 30·1 | 124,40 → 224,0 | **Y** Empty turning area between the tanks and basin | **F** Blank shed end faces the berth |
+| 30·2 | -132,-68 → -210,-134 | **E** Road margin comes to repeated points along the quay | **W** No service wear at either pier approach |
+| 150·1 | 280,-216 → 135,90 | **Y** The two water cuts have acres of idle concrete | **A** Inland road grid stops at water on a straight line |
+| 150·2 | -310,220 → -55,0 | **Y** The centre finger has one shed and almost nothing else | **R** Twin broad white boxes repeat beside the basin |
