@@ -30,7 +30,7 @@ def spot(v):
     return S.spot(fit(v), HOOD, -1.60, (.40 / 2.50 - .5) * v.width, ys(v)[1] - .03)
 
 
-MOST = {"body": (68000, 18000, 900), "cab": (56000, 16000, 900)}         # triangles: close up, near, light
+MOST = {"body": (65500, 18000, 900), "cab": (61500, 16000, 900)}         # triangles: close up, near, light
 
 
 @drawn("body", limits=MOST["body"])
