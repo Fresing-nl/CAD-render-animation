@@ -139,11 +139,8 @@ def apply_quality(scene, quality: str, use_gpu: bool = True) -> str:
     _set(c, "caustics_reflective", True)
     _set(c, "caustics_refractive", True)
     _set(scene.render, "resolution_percentage", pct)
-    _set(scene.view_settings, "view_transform", "AgX")
-    try:
-        _set(scene.view_settings, "look", "AgX - Medium High Contrast")
-    except TypeError:
-        pass
+    from . import view_colours
+    view_colours.apply(scene)                    # task 0855a: the project's own colour view
     return device
 
 
@@ -633,6 +630,23 @@ def save_picture(scene, rcp: dict, final: str) -> tuple[str, str]:
     return path, why
 
 
+def write_frame(scene) -> None:
+    """Render a still or film frame without requiring a graphics context for CPU jobs."""
+    r = scene.render
+    # Cycles and the compositor pick devices independently. Even a compute card on a
+    # Linux server need not have EGL. Blender can abort before returning to Python.
+    cpu = r.engine == "CYCLES" and scene.cycles.device == "CPU"
+    fallback = (cpu or (bpy.app.background and sys.platform == "linux")) and (
+        scene.compositing_node_group is not None and r.use_compositing and r.compositor_device == "GPU")
+    if fallback:
+        r.compositor_device = "CPU"
+    try:
+        bpy.ops.render.render(write_still=True, scene=scene.name)
+    finally:
+        if fallback:
+            r.compositor_device = "GPU"
+
+
 def render_still(scene, s, quality: str = "final", filepath: str | None = None,
                  watermark: bool | None = None) -> dict:
     """Render the active camera to a file and wait for it (scripts, self-test, background mode)."""
@@ -644,7 +658,7 @@ def render_still(scene, s, quality: str = "final", filepath: str | None = None,
     t0 = time.time()
     r.filepath = target
     os.makedirs(os.path.dirname(os.path.abspath(final)), exist_ok=True)
-    bpy.ops.render.render(write_still=True, scene=scene.name)
+    write_frame(scene)
     final = finish_still(scene, s, target, final, watermark)
     from . import last_picture
     last_picture.ended(scene, "saved", saved_note(final), path=final)

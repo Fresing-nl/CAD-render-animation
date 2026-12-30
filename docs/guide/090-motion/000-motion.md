@@ -157,6 +157,9 @@ and then 500 mm in X ends up at X +500 / Y +1000; a crane jib slews and then luf
 3. **Swap order** lets the other joint ride on this one instead. With two slides nothing changes; with
    a rotation it does (turn then slide, or slide then turn).
 
+If the model has a different scale along one axis, adding a joint could move the parts. The app leaves
+them in place and asks you to use the same scale on all three axes.
+
 Removing a joint from such a stack gives what it moved back to the joint under it. In **Set-up** of
 the lower joint, "Moves:" lists everything it moves and "Carries:" names the joints riding on it.
 

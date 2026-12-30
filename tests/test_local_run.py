@@ -62,12 +62,14 @@ def test_the_commands_are_the_workflows(plan, tmp_path):
         assert flag in wf
     opts = type("O", (), {"workers": 4, "real_timeout_min": 10, "gpu": False})()
     ps = LR.pieces_of(plan)
-    xd = next(x for x in ps if x["kind"] == "pytest" and x["spec"]["xdist"])
+    xd = next(x for x in ps if x["kind"] == "pytest" and x["spec"]["workers"] == 4)
+    duo = next(x for x in ps if x["kind"] == "pytest" and x["spec"]["workers"] == 2)       # task 1004: long files
     plain = next(x for x in ps if x["kind"] == "pytest" and not x["spec"]["xdist"])
     st = next(x for x in ps if x["kind"] == "pytest" and x["spec"]["selftest"])
     steps = LR.steps_of(xd, str(tmp_path), opts)
     cmd = " ".join(steps[0][1])
     assert "-n 4 --dist loadfile --no-loadscope-reorder" in cmd and "-p ci_shard" in cmd and "--junitxml=" in cmd
+    assert "-n 2 --dist loadfile" in " ".join(LR.steps_of(duo, str(tmp_path), opts)[0][1])
     assert steps[0][2]["PYTHONPATH"] == "tools" and steps[0][2]["FR_SHARDS"] == xd["spec"]["shards"]
     assert steps[1][0] == "verdict" and str(xd["spec"]["skips"]) in steps[1][1]
     assert "-n" not in LR.steps_of(plain, str(tmp_path), opts)[0][1]

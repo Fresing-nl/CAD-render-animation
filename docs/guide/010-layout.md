@@ -427,15 +427,20 @@ materials or a check.
 
 1. Select a sub-assembly first (in the 3D view or in 2 Structure) if you want only its parts.
 2. Press **Parts list (CSV)…**. A file window opens in the project's folder with the name *project* parts list.csv.
-3. On its right: **Whole model** or **Selected sub-assembly** (greyed when nothing is selected), and **Hidden parts
-   too** (off: parts you hid are left out).
-4. Press **Save the parts list**. A small box says "Saved: 412 rows, 2180 parts" with **Open it** and **Show in
-   folder**.
+3. Choose **Whole model** or **Selected sub-assembly**. The window counts the parts going in, the hidden ones
+   left out and those outside your selection. Tick **Hidden parts too** to include hidden placements in that scope.
+4. Press **Save the parts list**. The box shows how many rows and parts went in and why any were left out.
+   Choose **Open it** or **Show in folder**.
+
+**Patterns count too.** A roller and 399 light copies give 400 rollers and 400 times the roller's mass.
+Working copies also count under the original file and part name. A place left empty in a pattern has no part to
+count. For a partial list, select the copies you want as well as the original. To check the total against the
+**2 Structure** heading, choose **Whole model** and tick **Hidden parts too**.
 
 | Column | What it holds |
 | --- | --- |
 | **Name** | The part's name in the CAD file (in Inventor usually the part file's name) |
-| **File** | The STEP file the part came from |
+| **File** | The STEP file the part came from. Files with the same name in different folders get separate rows with a number after the second file name and each later one |
 | **Count** | How many times the part is placed. The same file + the same name is one row – never only the same shape |
 | **Group** | The paint / material group the part is in (3 Looks); copies in different groups list them all |
 | **Material** | The look of that group, as 3 Looks shows it |

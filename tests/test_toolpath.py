@@ -93,7 +93,8 @@ def test_again_replaces_its_step(made):
         fh.write("(changed by hand)\n")
     assert toolpath.edited_by_hand(sc) == os.path.normpath(path)
     t.angle = 0.0
-    assert bpy.ops.fresing.toolpath_make() == {"FINISHED"}
+    assert bpy.ops.fresing.toolpath_make() == {"CANCELLED"}  # scripts cannot silently confirm
+    toolpath.Job(sc, approved=toolpath.conflict(sc)).run()
     assert toolpath.edited_by_hand(sc) == ""
     assert open(path).read() == before                              # the same settings give the same program
 
@@ -249,3 +250,50 @@ def test_a_project_without_it_is_unchanged():
     assert toolpath.problem(sc)                     # says what to set up first
     assert bpy.ops.fresing.toolpath_make() == {"CANCELLED"}
     assert len(sc.fresing.animations) == 0
+
+
+def test_new_destination_protected(tmp_path):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    toolpath.write(sc, tp.Result(text="G0 X1\nM30\n"))
+    bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "A.blend"))
+    dest = tmp_path / "A toolpath.ngc"
+    dest.write_text("G0 X99\nM30\n")
+    assert toolpath.edited_by_hand(sc) == str(dest)
+    with pytest.raises(tp.ToolpathError):
+        toolpath.write(sc, tp.Result(text="G0 X3\nM30\n"))
+    assert "X99" in dest.read_text()
+
+
+def test_unsaved_programs_isolated(tmp_path):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    _, _, path = toolpath.write(bpy.context.scene, tp.Result(text="G0 X1\nM30\n"))
+    project = str(tmp_path / "A.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=project)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    _, _, other = toolpath.write(bpy.context.scene, tp.Result(text="G0 X2\nM30\n"))
+    bpy.ops.wm.open_mainfile(filepath=project)
+    out = toolpath.save_copy(bpy.context.scene, str(tmp_path / "export.ngc"))
+    assert "X1" in open(out).read()
+    assert path != other
+    with open(path, "w") as fh:
+        fh.write("G0 X9\nM30\n")
+    toolpath.save_copy(bpy.context.scene, out)
+    assert "X1" in open(out).read()
+
+
+def test_first_make_and_edit_after_confirmation(tmp_path):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    dest = str(tmp_path / "existing.ngc")
+    with open(dest, "w") as fh:
+        fh.write("G0 X9\nM30\n")
+    res = tp.Result(text="G0 X3\nM30\n")
+    with pytest.raises(tp.ToolpathError):
+        toolpath.write(sc, res, dest)
+    approved = toolpath.conflict(sc, dest)
+    with open(dest, "a") as fh:
+        fh.write("(later edit)\n")
+    with pytest.raises(tp.ToolpathError):
+        toolpath.write(sc, res, dest, approved=approved)
+    assert "later edit" in open(dest).read()
