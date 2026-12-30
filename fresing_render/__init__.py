@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.730"
+__version__ = "0.2.738"
 
 _modules = []
 
@@ -336,6 +336,8 @@ def register():
     maker_scatter.register()                 # task 0628b: the plants' save / load / undo handlers, after the terrain's
     from .blender import rails
     rails.register()                         # task 0904b: railway tracks, after the terrain's own handlers
+    from .blender import maker_rails
+    maker_rails.register()                   # task 0904c: tracks laid over changed ground again, after the roads
     from .blender import soil
     soil.register()                          # task 0861b: the live ground's timer and handlers, after the terrain's
     from .blender import ground_cut
@@ -349,6 +351,8 @@ def register():
     maker_site_view.register()               # task 0630b: a building taken hold of in the view (hover, drag, drawing)
     from .blender import maker_roads_view
     maker_roads_view.register()              # task 0629c: a road's points taken hold of in the view
+    from .blender import maker_rails_view
+    maker_rails_view.register()              # task 0904c: … and a railway track's
     from .blender import maker_looks
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
     from .blender import maker_simple
@@ -369,6 +373,8 @@ def register():
     track_ride.register()                    # task 0868a: machines on track sets hook into drives along a path
     from .blender import transporter
     transporter.register()                   # task 0889c: modular transporters do too
+    from .blender import drive_sea
+    drive_sea.register()                     # task 0843b: vessels drive over the sea
     from .blender import review_things
     review_things.register()                 # task 0776: lasting ids given at save, put back after an undo
     from .blender import review_try
@@ -528,6 +534,8 @@ def unregister():
     track_ride.unregister()                  # task 0868a
     from .blender import transporter
     transporter.unregister()                 # task 0889c
+    from .blender import drive_sea
+    drive_sea.unregister()                   # task 0843b
     from .blender import place_fetch
     place_fetch.unregister()                 # task 0863b: a fetch under way ends
     from .blender import vehicle_rig
@@ -550,7 +558,9 @@ def unregister():
     maker_extras.unregister()                # task 1015a
     from .blender import maker_roads
     maker_roads.unregister()
-    from .blender import rails
+    from .blender import maker_rails, rails, ui_maker_rails
+    ui_maker_rails.unregister()
+    maker_rails.unregister()
     rails.unregister()
     from .blender import ocean_floor
     ocean_floor.unregister()
@@ -565,6 +575,8 @@ def unregister():
     ops_real_place.unregister()              # task 0863c
     from .blender import maker_roads_view
     maker_roads_view.unregister()
+    from .blender import maker_rails_view
+    maker_rails_view.unregister()
     maker_site.unregister()
     from .blender import maker_looks
     maker_looks.unregister()

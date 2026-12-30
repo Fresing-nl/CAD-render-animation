@@ -775,7 +775,7 @@ def in_hook(scene, ld, res, held, coll=None, hook_ob=None, bars_out: list | None
     out: dict = {}
     links += _lie(rows, ends, bars, [held.plan] * len(rows), np.linalg.inv(to_hook), out)
     if links and hook_ob is not None:
-        mat = [RG._mat("chain"), *(HK.shackle_mats() if held.plan.how == "hole" else HK.link_mats())[1:]]
+        mat = [RG._mat("chain"), *(HK.shackle_mats() if held.plan.how == "hole" else HK.link_mats(HK.tag_colour(ld)))[1:]]
         HK.piece(scene, f"{RG.LINK}{ld.name}", links, mat, held.G, coll, hook_ob, ld)
     return out
 

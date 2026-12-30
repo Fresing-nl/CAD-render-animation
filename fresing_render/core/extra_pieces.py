@@ -174,7 +174,9 @@ class Bridge(_OnRoad):
     """A bridge along ``points`` with its road's surface at ``levels`` (evenly along it), ``depth`` m deep, piers at ``piers``
     (metres along it). ``carries`` "road" (a ribbon with ``look`` = the settings of the street it carries on), "path" (a
     footbridge) or "jetty" (planks on piles over the water, no railing). ``side`` m between the road's edge and the beam.
-    The ground is only taken away where it would come through the deck; what passes under it (order 30 on) keeps its own."""
+    The ground is only taken away where it would come through the deck; what passes under it (order 30 on) keeps its own.
+    ``free`` = ((metres along it, how high its underside must stay there), …): what the place found under it. A change that
+    hangs the deck lower is refused."""
     points: tuple = ()
     levels: tuple = ()
     carries: str = "road"
@@ -186,6 +188,7 @@ class Bridge(_OnRoad):
     railing: bool = True
     name: str = ""
     over: str = ""
+    free: tuple = ()
     id: str = "bridge 1"
     order = 25
     WORDS = "bridge"
@@ -208,6 +211,19 @@ class Bridge(_OnRoad):
         self._check_line("A bridge")
         L = self.road().line().length
         self.piers = tuple(sorted(A._num(v, "A pier's place", 0.0, L) for v in self.piers))
+        self.free = _tuples(self.free, "The way under a bridge", 2)
+        if self.free:
+            s, z = np.array(self.free).T
+            low = float((self.underside(s) - z).min())
+            if low < -0.05:
+                raise A.AreaError(f"The deck would hang {-low:.1f} m too low over {self.over or 'what passes under it'}: "
+                                  "make it less deep")
+
+    def underside(self, s):
+        """The height of the deck's underside at metres ``s``, at the lowest place across it."""
+        r, s = self.road(), np.asarray(s, float)
+        top = np.min([r.section(s, np.full(s.shape, o)) for o in (-r.edge, 0.0, r.edge)], axis=0)
+        return top - self.deep(s)
 
     def deep(self, s):
         """How deep the deck is at metres ``s``: a long span is deeper over its piers."""

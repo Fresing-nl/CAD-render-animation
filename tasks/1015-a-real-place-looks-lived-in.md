@@ -5,7 +5,14 @@
 | Part | What | Model · effort | Waits for |
 | --- | --- | --- | --- |
 | **a** | Bridges, quays, fences and gardens | Opus · Medium | – (from 0863c's finished branch) |
-| **b** | Fronts of houses: windows, doors, chimneys | Opus · High | 0820c and 0863f on `main` (same buildings) |
+| **b** | Fronts of houses: windows, doors, chimneys | – | **closed, goes on as 1018** |
+| **p** | What stands in gardens, on quays and in industrial yards, how tidy or messy, and where sheds and garages can be read from (findings only) | GPT-6.3 Astra · High | **now** |
+| **c** | Things for gardens: the objects | Opus · Medium | **now** |
+| **d** | Things for quays, ports and industrial yards: the objects | Opus · Medium | **now** |
+| **e** | Who lives here: the placing, from very tidy to children playing to a mess; sheds and garages where they really are | GPT-6.3 Astra · High | **now**, core only, from a's branch; its line in the app after a and c are on `main` |
+| **f** | Fences, walls and hedges of many kinds | Opus · Medium | **now**, from a's branch; queue after a |
+
+**His answer on a (30 Dec, evening):** "clearly better than the last version" – a goes in after its mends. And: "gardens and sheds and all kinds of objects should exist to place in gardens. Sheds and garages from satellite data. Toys and bikes and other items in the garden, and the placement should be realistic: some have it very messy or kids playing, some are very tidy. Different types of fence and walls and hedges to generate. More item types for the quay and industrial area to be placed and generated. There should be a clean transfer between a bridge and the ground/road around it." The last one is **1020i**.
 
 # 1015a – Bridges, quays, fences and gardens
 
@@ -54,12 +61,89 @@ Everything exists already and is only not used by a real place: bridges since 06
   over it (no piece near), and one of two bridges whose streets lie only 1 m apart (its end reads as a step). Not mended.
 - The tests of the area: 235 passed.
 
+**After his OK (30 Dec, "clearly better"), before it lands** – with 0863d's finished branch and `main` merged in:
+- The way under a bridge is asked again each time a pier goes and the deck gets deeper, until nothing changes, and once more on the
+  bridge as it will be drawn. The second look's case (120 m, 1.15 m over the road) now stays open and is named. A bridge keeps what
+  it found under it (`Bridge.free`): **Change…** to a deck that would hang too low is refused in one sentence, nothing changes.
+- The picked piece is let go at Make, Undo and Redo, and is known by where it lies, not by its number only.
+- A jetty is led on up to 6 m to the finished quay or the land, level with it; one that reaches neither is made and named.
+- Quay walls that go on into each other know it (`Quay.meets`): no bank between them, their corners mitred. The heap of sand is gone.
+- The coping has the concrete of its wall (no patches).
+- The four choices gardens x far land: each made once in Blender, a test.
+- The red tests of run 52779860322: a tour title, the search words, a guide picture (594 -> 188 kB), a form's lengths in the units tests.
+- On the 4-core web machine: the real app, page Real place, 34 of 34; the tests of the area green.
+- Independent tester's 66 cases again: 66 passed (its check now knows that two quays that meet share a face).
+
 **Subagents:** one, the independent tester. **Model and effort:** right; the geometry of the bridges and quays was at its upper end.
 
 **Open points / follow-up tasks:**
 - Railway bridges and tunnels are named as left open.
-- Harbour picture: a heap of sand at one end of a quay, where the invented ground makes a step of 4 m.
 - Two streets that meet at different heights right at a bridge's end (the map reader's): the bridge stays open and is named.
+
+# 1015p – What stands there (findings only)
+
+**Who:** second AI · no code, no branch, no test run · **File:** `tasks/1015/REF-things.md`, to `main` with `[skip ci]` early and again as it grows
+
+1. **Gardens.** From at least 60 photos over ten countries (links only; gardens as seen from the street, a bridge, the air; no person, no name or number in the file): what stands in them, how often, how large, where (against the house, at the fence, on the lawn), in which season. **At least eight ways people keep a garden,** each with its own things, numbers and order: very tidy, garden lover, small children, teenagers, handyman, animals, paved and empty, neglected, half finished, holiday home. Their shares by country and kind of house, and how neighbours differ.
+2. **What belongs together:** a trampoline with worn grass round it, a bike against a wall and not in the middle of the lawn, a ball where it rolled, wheelie bins at the gate on one day, a hose from its tap, chairs round a table and one a metre off. As rules that can be built: thing · next to what · how far · how turned · how many.
+3. **Front gardens, drives, carports, balconies** the same way.
+4. **Quays, ports and industrial yards:** by kind of work (containers, bulk, timber, steel, fish, offshore base, shipyard, scrap, builders' merchant, transport firm, factory, workshop, farm yard): which things, how many a hectare, in rows or heaps, what lies along the fence, where people walk, park, smoke. At least 80 things, those the app has marked (`core/props_detail.py`, `core/surroundings.py` PROPS, 0860's pieces, `core/workshop_*`).
+5. **Sheds and garages where they really are.** Which open data holds them, how completely, how old, and under which terms (may a sold picture show what was made from it?): the map's own `building=` words, national building registers (the Netherlands' BAG and 3DBAG: from which size?), Overture, Microsoft's and Google's open footprints, open aerial pictures by country (the Netherlands: PDOK). Read each licence at its source; the maps and pictures of Google, Bing and Esri only if their terms allow reading things off them. Then: **can they be found in an open aerial picture by a program on the user's PC,** without a cloud and without a trained model of others whose licence forbids it? What it would find, what it would get wrong, how much work. Say what you would do.
+6. The list for c and d: thing · sizes · how it is made · materials and colours · worn or new · how often · Close-up or only from afar. In the order of how much each adds to a picture.
+
+# 1015c – Things for gardens
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** the session's, from `main`
+**Area:** new `core/garden_things/` (one file a family, found by itself), `blender/garden_things.py`, tests, `tasks/1015/THINGS-API.md`, page `tasks/1015_page/c/`. Read `tasks/0918/CLOSE-API.md` (the rule for close-up), `core/props_detail.py`, `python3 tools/notes.py --area looks`. **Not:** `core/place_extras.py`, `extra_pieces.py`; the vehicles; plants (0818)
+
+1. **First the note** (`THINGS-API.md`, to `main` with `[skip ci]` in the first hour): how a thing is asked for (kind, size, colour, wear, number), its outline and height, what it stands on, which side goes to a wall, its levels. 1015d uses the same way, 1015e places by it.
+2. **Buildings of a garden:** sheds in wood, metal, plastic and brick with lean-to, gable, mono and flat roof, 1.2 to 6 m, door open or shut, things to be seen inside when open; garages of one and two cars in brick, concrete, sheet and wood, joined or alone, door kinds; carports; greenhouse; summer house; pergola; playhouse; chicken run; rabbit hutch; log store.
+3. **Children:** trampoline with net, swing, slide, sandpit, paddling pool, football goal, scooter, balance bike, tricycle, pedal car, balls, bucket and spade, chalk on the paving, see-saw, tree house as a frame.
+4. **Bikes** of six kinds (town, child's, sport, cargo, electric, old), standing, leaning, lying; racks and a bike shelter.
+5. **To live in:** tables, chairs and benches of several styles, lounge set, parasol, awning, barbecue, fire bowl, hammock, deck chair, hot tub, pool above and in the ground, washing lines with washing, pots, raised beds, compost bin, water butt, hose reel, wheelbarrow, mower, tools, ladder, garden lamps, bird house, gnomes and an ornament or two, dog house.
+6. **What nobody shows:** heap of sand, stones on a pallet, rubble bag, old washing machine, tyres, planks under a sheet, broken chair, skip, boat or caravan under a cover, moss, leaves; wheelie bins (three kinds, by country's colours).
+7. Close-up, Normal and Far; new to old by 0921a's sliders; each thing one mesh used many times; 2,000 of them in a place cost next to nothing. The limits per level in the note.
+**Page for his OK** (`tasks/OWNER-PAGES.md`): each family together at eye height, one garden put together by hand as proof (a tidy one and one with children), a grey picture, 3 m close. Then "WAITING FOR YOU:". After it one `[full run]`, report, queue.
+
+# 1015d – Things for quays, ports and industrial yards
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** the session's, from `main`
+**Area:** new `core/yard_things/`, `blender/yard_things.py`, tests, page `tasks/1015_page/d/`. The way of asking is 1015c's `THINGS-API.md`: when it is not on `main` yet, write yours the same as `core/props_detail.py` does and move over when it is. **Not:** 0860's files, `core/surroundings.py` beyond adding rows
+
+What the app has already (containers, pallets, drums, crane, reels, …) is looked up first and not made twice; what looks poor from 3 m is made again under the same name.
+1. **Quay:** bollards of five forms, mooring ropes in loops and coils, fenders waiting, ladders, life ring posts, shore power boxes, water and fuel posts, gangway on wheels, rail stops, hose reels, nets, fish boxes, crab pots, anchors, chains in a heap, buoys, warping capstan, lamp masts, a small office box, warning signs.
+2. **Port and offshore base:** reels large and small, pipe racks and pipe bundles, baskets and skips for lifting, gas racks, tank containers, half-height containers, sea fastening pieces, spreader beams on stands, grillages, chain stoppers, big bags, bulk heaps with walls of blocks, conveyor, hopper, grabs, dunnage.
+3. **Industrial yard:** racks with beams and plate, steel coils, scaffold in stacks, concrete pipes and blocks, formwork, cable drums, IBCs, gas cage, silos, tanks in a bund, generator, compressor, transformer box, site huts one on two, waste skips by kind, pallets in stacks and broken ones, weighbridge, truck wash, barriers and height gate, smoking shelter, bike shed, picnic table, loading ramp, jersey barriers, cones.
+4. **What makes it real:** marks of oil and tyres, weeds in the joints, a pool, sand in the corner, a cloth, loose straps, stickers and stencilled numbers (invented).
+5. The same levels, wear, limits and page as 1015c: a quay, a base and a yard put together by hand.
+
+# 1015e – Who lives here: the placing
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1015e-who-lives-here`, from 1015a's finished branch `claude/wizardly-hamilton-edl371` · **Area:** new `core/garden_life.py`, `core/garden_life_rules.json`, new `core/yard_life.py`, tests, `tasks/1015/LIFE-API.md`. **Core only,** no Blender. 1015p runs beside you and fills `tasks/1015/REF-things.md` on `main`: build on your own first numbers, marked guess, and take its ways, rules and shares over before you finish; the files of others get one line each at the very end, when 1015a and 1015c are on `main`
+
+1. **Every household is somebody:** from house, plot, country and number: who (p's eight ways and their mixes), how tidy (0 to 1), how much money, how old the garden; neighbours differ, one street has its own spread. One slider for the whole place: Tidy · Usual · Messy, one for how much stands there.
+2. **The garden is laid out** from its real outline: terrace at the back door, path to the gate, lawn, beds along the fence, shed in a far corner or at the side, drive and garage at the street. No garden in the shape of another one beside it.
+3. **Sheds and garages:** where the map or a register has one, that one, with its true outline and turned as it is; else by share. Garages at a drive that leads to a street.
+4. **Things by p's rules** (next to what, how far, how turned): bikes lean on something, toys lie where children were, chairs stand round their table, worn grass under a swing. Things may touch, never stand in each other, never block door, gate or path; round things roll to the low side.
+5. **Quays and yards** (`yard_life.py`) the same way by kind of work: rows with aisles a forklift can drive, heaps against walls, a place where things have been forgotten; swept ways and the crane's rails stay free.
+6. It hands over plain data (thing by 1015c's and d's names, place, turn, size, wear, number, why, `sure` or `guess`); a name that is not there yet gets the nearest one and stands on the list "wanted".
+7. Same number, same garden; what the user moved or deleted stays so when the place is made again. 1,000 gardens in under 5 s.
+**An independent tester** with 0863a's nasty maps and plots of 20 m² to 5,000 m². **A drawn sheet from above** (lines, no Blender): 40 gardens of one street, and three yards: a person must be able to say who lives where.
+When it is done: report, "READY FOR THE LEAD: 1015e".
+
+# 1015f – Fences, walls and hedges of many kinds
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** the session's, **merge 1015a's branch in first** (`claude/wizardly-hamilton-edl371`), queue when that is on `main`
+**Area:** new `core/barrier_kinds/` (one file a kind, found by itself), `core/extra_pieces.py` only where `Barrier` asks for a kind, tests, page `tasks/1015_page/f/`. 1015a's chat mends wall ends in `area_pieces.py`: keep off that file
+
+Today there are five: hedge, brick, stone, concrete, wood, each one swept shape. "One swept profile with small offsets" is what 1020p sees first on them.
+1. **Fences, at least 16:** close boards upright and lying, woven panels between posts, picket, ranch rails, split rails, post and wire, sheep mesh, welded mesh panels, chain link, palisade, wrought iron on a low wall, bamboo and reed, corrugated sheet, site fence on feet, snow fence, crash barrier in wood.
+2. **Walls, at least 10:** brick in three bonds with piers and copings, dry stone, rubble in mortar, rendered, concrete panels between posts, gabions, blocks, sleepers, a retaining wall with a step in the ground.
+3. **Hedges, at least 8:** clipped box, privet, beech (brown in winter), conifer, laurel, hawthorn in the field, loose flowering, ivy on wire; with a top that is not level, thin places, a hole at the foot, new shoots, leaves on the ground.
+4. **Gates and ends** of each, posts at corners and slopes (stepped or following), gaps, a leaning post, a board off, repairs in another colour, moss, plants growing through. New to neglected by one number.
+5. **By country and place:** a table "which kinds where" that 1020d and 1015e read.
+6. Close-up, Normal and Far; a kilometre of each at Normal measured.
+**Page for his OK:** every kind at eye height and close, new and old, a street with six different neighbours; a grey picture. Then "WAITING FOR YOU:". After it one `[full run]`, report, queue.
 
 # 1015b – Fronts of houses (when 0820c and 0863f are on `main`)
 

@@ -78,6 +78,8 @@ EXCEPTIONS: dict[str, str] = {
     "close_go": "The question's buttons: see close_ask (task 0916a)",
     "place_make": "starts the job of make_place.py; ops_real_place._made pushes the one step when the place stands, and a "
                   "stopped job leaves nothing (task 0863c)",
+    "place_far": "starts the job of place_far.py, which pushes the one step when the far land stands; a stopped job leaves nothing "
+                 "(task 0863d)",
     "copy": "It writes a file outside the project. With a value being tried, the old value stands in the project while "
             "the file is written and the try stands again before it ends: nothing is changed (task 0835h)",
     "copy_key": "It presses Copy: see there (task 0835h)",

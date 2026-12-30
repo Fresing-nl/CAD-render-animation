@@ -42,14 +42,14 @@ def app(tmp_path_factory):
 
 
 def test_no_shown_field_names_a_fixed_unit(app):
+    from test_units_fields import rna_properties
     bpy, F = app
     bad = []
     for full in F.TWINS:
         if full in ALLOWED:
             continue
         cls_name, twin = full.split(".")
-        cls = bpy.types.PropertyGroup.bl_rna_get_subclass_py(cls_name)
-        text = cls.bl_rna.properties[twin].description
+        text = rna_properties(cls_name)[twin].description
         m = FIXED.search(text)
         if m:
             bad.append(f"{full}: '{m.group(0)}' in {text!r}")

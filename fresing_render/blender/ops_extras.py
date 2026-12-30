@@ -44,11 +44,18 @@ def picked(scene):
     pid = OP.state(scene).get("piece")
     t = MT.current(scene) if pid else None
     st = t.stamp(pid) if t is not None else None
-    return st if isinstance(st, X.DRAWN) else None
+    return st if isinstance(st, X.DRAWN) and _line_of(st) == OP.state(scene).get("piece_at") else None
+
+
+def _line_of(st) -> tuple:
+    """Where a piece lies: the numbers start again with every place, so its name alone may be another piece."""
+    return tuple(getattr(st, "outline", None) or st.points)
 
 
 def select(scene, pid: str) -> None:
-    OP.state(scene)["piece"] = pid
+    t = MT.current(scene)
+    st = t.stamp(pid) if t is not None and pid else None
+    OP.state(scene).update(piece=pid, piece_at=_line_of(st) if st is not None else None)
 
 
 def pick(scene, origin, way) -> str:

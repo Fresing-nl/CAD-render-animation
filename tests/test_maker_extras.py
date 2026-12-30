@@ -129,6 +129,51 @@ def test_a_waterfall_or_rapid_of_the_users_own_is_named_before_the_place_is_made
 
 
 @pytest.mark.skipif(not os.path.exists(BLENDER), reason="no real Blender here")
+def test_a_picked_piece_is_let_go_when_another_place_stands_there():
+    """The numbers start again with every place: "garden 1" of the new one is another garden, and Remove must not take it."""
+    sc = scene()
+    make(side=300.0)
+    g = next(s for s in MX.pieces(sc) if isinstance(s, X.Garden))
+    OX.select(sc, g.id)
+    assert OX.picked(sc) is g
+    OP._on_undo()
+    assert OX.picked(sc) is None and not bpy.ops.fresing.extra_remove.poll()
+    OX.select(sc, g.id)
+    make(name="port", side=300.0)
+    MX.remove(sc, g.id)
+    MX.add(sc, A.Fence(points=((-20, 0), (20, 0)), style="mesh", id=g.id))        # another piece of that name
+    assert OX.picked(sc) is None and not bpy.ops.fresing.extra_remove.poll()
+
+
+def test_a_deeper_deck_that_hangs_too_low_is_refused_and_nothing_changes():
+    sc = scene()
+    MT.make(sc, 120.0, 60.0, 0.5, centre=(0.0, 0.0))
+    MX.add(sc, X.Bridge(points=((-30, 0), (30, 0)), levels=(6.0, 6.0), piers=(20.0, 40.0), free=((30.0, 4.4),), over="Under",
+                        id="bridge 1"))
+    OX.select(sc, "bridge 1")
+    n = faces(sc, "bridge 1")[1]
+    assert bpy.ops.fresing.extra_change("EXEC_DEFAULT", depth=5.0, railing=False) == {"CANCELLED"}
+    st = OX.picked(sc)
+    assert st.depth == 1.0 and st.railing and faces(sc, "bridge 1")[1] == n
+    assert bpy.ops.fresing.extra_change("EXEC_DEFAULT", depth=1.2, railing=False) == {"FINISHED"}
+    assert round(OX.picked(sc).depth, 3) == 1.2 and not OX.picked(sc).railing
+
+
+@pytest.mark.parametrize("gardens", (True, False))
+@pytest.mark.parametrize("far", (True, False))
+def test_every_choice_of_gardens_and_far_land(gardens, far):
+    from fresing_render.blender import place_far as PL
+    sc = scene()
+    sc.fresing.maker.place_gardens = gardens
+    OP.set_up_test(sc, side=300.0, far=far)
+    st = MX.pieces(sc)
+    assert bool([s for s in st if isinstance(s, X.Garden)]) == gardens
+    assert {o[MX.TAG] for o in MX.objects(sc)} == {s.id for s in st} and MP.changes(sc) == []
+    assert bool(PL.stands(sc)) == far
+    if far:
+        OP.check_far(sc)
+
+
 def test_undo_redo_save_and_open_in_a_real_blender(tmp_path):
     packages = os.path.dirname(np.__path__[0])          # a bare Blender has no manifold3d
     r = subprocess.run([BLENDER, "-b", "--factory-startup", "--python-exit-code", "7", "--python", str(ROOT / "tests" / "extras_undo_child.py"),

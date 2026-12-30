@@ -24,6 +24,7 @@ from ..core import area_pieces as A
 from ..core import area_shapes as AS
 from ..core import barrier_kinds as BK
 from ..core import extra_pieces as X
+from ..core import place_extras as PX
 from ..core import road_look as RL
 from ..core import terrain as T
 from . import barrier_looks as BL
@@ -219,12 +220,12 @@ def _look(kind: str, new: bool = True):
     """The material of a look (made when missing)."""
     if kind in ("road", "road_kerb", "road_walk"):
         return MR.materials(new)[("road", "road_kerb", "road_walk").index(kind)]
-    if kind in ("deck", "cement", "concrete", "quay_wall", "slab_edge"):
+    if kind in ("deck", "cement", "concrete", "quay_wall", "cope", "slab_edge"):     # (the coping: one casting with its wall)
         return MR.concrete_material(new)
     colour = _COLOURS[kind]
     build = _BUILD.get(kind) or BL.builder(kind)
     if build is None:
-        build = MR._stone(colour, 0.85) if kind in ("coping", "cope", "kerb") else _metal(colour, 0.6 if kind != "fender" else 0.9)
+        build = MR._stone(colour, 0.85) if kind in ("coping", "kerb") else _metal(colour, 0.6 if kind != "fender" else 0.9)
     m = MR._mat(f"FR piece {kind}", build, new)
     if m is not None and any(abs(a - b) > 1e-6 for a, b in zip(m.diffuse_color, colour)):
         m.diffuse_color = (*colour, 0.35 if kind in AS.SEE_THROUGH else 1.0)
@@ -482,7 +483,8 @@ def remove(scene, ids) -> int:
         out = [st for st in t.stamps if st.id in ids and isinstance(st, X.DRAWN)]
         rects = [r for st in out for r in st.areas()]
         t.stamps[:] = [st for st in t.stamps if not any(st is o for o in out)]
-        t.refresh_areas(rects)
+        apart = PX._meet([st for st in t.stamps if isinstance(st, A.Quay)]) if any(isinstance(st, A.Quay) for st in out) else []
+        t.refresh_areas([*rects, *(r for st in apart for r in st.areas())])
         return len(out)
     return _change(scene, gone)
 

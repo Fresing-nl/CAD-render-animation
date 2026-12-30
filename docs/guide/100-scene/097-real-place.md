@@ -5,7 +5,7 @@
 in your browser. Everything it makes are the **Outdoor** tab's own pieces: you can move a building, change a street or paint
 the ground afterwards, one by one.
 
-1. **Fresing > Surroundings maker…**, tab **Outdoor**. In step **1** press **Real place…**. The page has five boxes, from top
+1. **Fresing > Surroundings maker…**, tab **Outdoor**. In step **1** press **Real place…**. The page has six boxes, from top
    to bottom.
 2. **1 Where.** In your browser: open OpenStreetMap, Google Maps, Bing or Apple Maps, click the spot, copy the page's address and
    press the paste button at the end of the row. Coordinates work too ("53.5373 N 9.918 E"). If the numbers can mean two
@@ -23,6 +23,7 @@ the ground afterwards, one by one.
 6. **5 The machine.** Press **Click where the machine goes** and click on the ground. **Level** keeps it upright, **With the
    slope** lets it lean with the ground. Making the place puts the machine on its ground too (over water: on the nearest dry
    ground). An animation you built is taken off by that: press **Build & play** again.
+7. **6 The far land.** What lies behind the square: see [below](#far-land). It is fetched and made with the place.
 
 <img src="img/real_place_map.png" alt="The Real place page beside the map drawn from above, with streets, buildings, water and woods and a green square with handles">
 
@@ -35,8 +36,7 @@ water; the page says how much.
 
 **What is not there, and what is a guess** at the bottom names it: a bridge or tunnel that could not be built and why, some things the
 map has that are not made, and which building heights are guesses because the map does not say them. Houses have walls and a roof but no
-windows or doors: add them on the **Workshop** tab where the camera comes close. The ground ends at the edge of the
-square.
+windows or doors: add them on the **Workshop** tab where the camera comes close.
 
 <a id="real-place-pieces"></a>
 #### Bridges, quays, fences and gardens
@@ -56,7 +56,8 @@ A place comes with the things that make it look lived in:
 
 To change one: open the fold **Bridges, quays, fences, gardens** at the bottom of the page, press **Click a piece in the view** and
 click it. **Change…** shows what that piece has: a fence's kind, height, age and season, a quay's bollards, a bridge's railing, a garden's
-hedge, path and shed. **Remove** takes it away, **Remove all gardens** takes all of them. **Ctrl+Z** brings everything back.
+hedge, path and shed. **Remove** takes it away, **Remove all gardens** takes all of them. **Ctrl+Z** brings everything back. A deck
+that would hang too low over what passes under it is refused.
 
 <img src="img/real_place_pieces.png" alt="Brick houses in a row with hedges, low fences, slab paths to the doors and a small wooden shed, seen from above the gardens">
 
@@ -80,6 +81,28 @@ when you give the project to a colleague who wants to make the place again.
 village of 700 x 700 m took about 20 seconds, 1 km² of dense town a minute and a half and 4 km² of countryside about one minute; 4
 km² of dense town takes nearly a quarter of an hour and over 10 GB of memory. Most of that is worked out while you go on
 working. At the very end the window stands still for some seconds while Blender takes in all the new pieces.
+
+<a id="far-land"></a>
+#### The far land: hills, woods and towns to the horizon
+
+Behind the square the real land goes on for 30 km: hills and mountains at their real heights, woods, fields, towns, lakes and
+the sea. It is there to be looked at, not to work on: you cannot click it, it makes no shadows, and the clash check and **Fit** pass over it.
+
+- **Land to the horizon** (box 6, on from the start): the far land is fetched and made with the place. Take the tick off and it goes
+  away; the place stays.
+- **Satellite photo on it**: the far land takes its colours from a satellite photo of 2021 in place of the app's own colours for
+  woods, fields and towns. The photo comes from a server of its own, so the page asks you once more first; it is 10 to 30 MB. The
+  ground close by never shows it. One point of the photo is 40 m wide or more: it is right from the air and for what is far away.
+- **A place you made earlier** gets its far land with one button: **Get the far land**. Only what is missing is fetched, the place itself is not
+  made again. With the photo's tick changed the button makes it anew.
+- It joins your ground by itself: raise, lower or paint the ground at the square's edge and the land behind follows when you let go.
+- The haze follows the project's weather: with fog or rain on **Weather** you see less far, and snow lies on the far land too. Beside
+  the sea its shores follow the **Water level**.
+
+<img src="img/real_place_far.png" alt="The invented village from above with the far land behind it: fields, a lake, a town and mountains in the haze">
+
+Woods and towns out there are simple shapes: tree tops, single trees along the nearest woods, houses as blocks. Put the camera inside the
+square, or make the square larger where it comes closer. The far land adds at most 150,000 triangles to the project.
 
 <a id="real-place-credits"></a>
 #### Whose map it is: the line in your pictures

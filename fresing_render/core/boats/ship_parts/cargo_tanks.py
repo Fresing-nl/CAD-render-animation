@@ -11,7 +11,7 @@ from ...vehicles.kit import part, revolve
 from ..hull import arrays
 from ..model import Model
 from ..ship_frame import Deck, Field, Number, Option
-from ..ship_goods import ball, bottom, fill
+from ..ship_goods import ball, bottom, fill, trunk
 
 E = np.array
 G = "Deck"
@@ -215,13 +215,17 @@ OIL = Deck("ship_tanks", "Tank deck: pipes, crossing, raised walk", _oil, asks=(
 
 
 # --------------------------------------------------------------------------------------------- gas
+# As fractions of the trunk height, shared by the cover and the space for liquid inside.
+UPRIGHT, END_INSET, SIDE_INSET = .28, .8, .95
+
+
 def _trunk_high(v) -> float:
     return v.across * .125 + .9 if v.kind == "trunk" else 0.0
 
 
 def _trunk_top(v) -> float:
     """Half the breadth of its flat top."""
-    return .5 * v.across - .95 * _trunk_high(v)
+    return .5 * v.across - SIDE_INSET * _trunk_high(v)
 
 
 def _cells(v) -> list:
@@ -291,19 +295,20 @@ def _gas(v):
     a, b = _ends(v)
     parts, many = [], []
     h, xm, r = _trunk_high(v), _mid(v), _radius(v)
+    top_a, top_b = a + END_INSET * h, b - END_INSET * h
     C = _cells(v)
     zp = h + .75 * k
     if v.kind == "trunk":
         y1, y0 = .5 * v.across, _trunk_top(v)                    # the trunk: slanting sides, sloping ends
-        z1 = .28 * h                                                       # upright at its foot, then slanting
-        P = [(x, y, z) for x in (a, b) for y in (-y1, y1) for z in (0, z1)] + [(x, y, h) for x in (a + .8 * h, b - .8 * h) for y in (-y0, y0)]
+        z1 = UPRIGHT * h
+        P = [(x, y, z) for x in (a, b) for y in (-y1, y1) for z in (0, z1)] + [(x, y, h) for x in (top_a, top_b) for y in (-y0, y0)]
         V, T = arrays(m3.Manifold.hull_points(P))
         parts.append(part("TRUNK", "gas_white", V, T, 25))
-        parts.append(PL.slab("TRUNK DECK", "deck", a + .8 * h + .1, b - .8 * h - .1, -y0 + .1, y0 - .1, h, h + .02, 0))
+        parts.append(PL.slab("TRUNK DECK", "deck", top_a + .1, top_b - .1, -y0 + .1, y0 - .1, h, h + .02, 0))
         if not K.light():                                                  # its sides: seams, a rim at the foot, stairs up, holes to look in
-            z1, n_ = .28 * h, max(6, round((b - a) / 5.0))
+            n_ = max(6, round((b - a) / 5.0))
             for x in np.linspace(a + 1, b - 1, n_ + 1):
-                parts += [PL.tube("TRUNK SEAM", "gas_white", [(x, s * (y1 + .02), .05), (x, s * (y1 + .02), z1), (min(max(x, a + .8 * h), b - .8 * h), s * (y0 + .02), h + .01)], .055, 4) for s in (-1, 1)]
+                parts += [PL.tube("TRUNK SEAM", "gas_white", [(x, s * (y1 + .02), .05), (x, s * (y1 + .02), z1), (min(max(x, top_a), top_b), s * (y0 + .02), h + .01)], .055, 4) for s in (-1, 1)]
             parts += [PL.tube("TRUNK SEAM", "gas_white", [(a, s * (y1 + .02), z1), (b, s * (y1 + .02), z1)], .06, 5) for s in (-1, 1)]
             for i, (c0, c1) in enumerate(C):
                 for s in (-1, 1):
@@ -313,10 +318,10 @@ def _gas(v):
                     f0, f1 = E([x, s * (y1 + .75), .1]), E([x, s * (y0 - .1), h + .35])
                     parts += [PL.tube("STAIR CHEEK", "gear", [f0 + [q, 0, 0], f1 + [q, 0, 0]], .06, 5) for q in (-.45, .45)] + [PL.slab("STAIR STEP", "steel", x - .43, x + .43, *sorted((f0[1] + (f1[1] - f0[1]) * t - .13, f0[1] + (f1[1] - f0[1]) * t + .13)), f0[2] + (f1[2] - f0[2]) * t - .02, f0[2] + (f1[2] - f0[2]) * t + .02, 0) for t in np.linspace(.05, .97, max(5, round(h / .30)))]
                     parts += [PL.tube("STAIR RAIL", "rail", [f0 + [q, 0, 0], f0 + [q, 0, 1.0], f1 + [q, 0, 1.0], f1 + [q, 0, 0]], .022, 6) for q in (-.47, .47)]
-        many += K.guard([(a + .8 * h + .2, s * (y0 - .15), h) for s in (-1, 1)]) + [g for s in (-1, 1) for g in K.guard([(a + .8 * h + .2, s * (y0 - .15), h), (xm - 9 * k, s * (y0 - .15), h)]) + K.guard([(xm + 9 * k, s * (y0 - .15), h), (b - .8 * h - .2, s * (y0 - .15), h)])]
+        many += K.guard([(top_a + .2, s * (y0 - .15), h) for s in (-1, 1)]) + [g for s in (-1, 1) for g in K.guard([(top_a + .2, s * (y0 - .15), h), (xm - 9 * k, s * (y0 - .15), h)]) + K.guard([(xm + 9 * k, s * (y0 - .15), h), (top_b - .2, s * (y0 - .15), h)])]
         ys = [(i - 2) * .85 * k for i in range(5)]
         zw, yw = h + 2.6 * k + .3, 4.6 * k
-        parts += _lines(ys, a + .8 * h + 1.8, b - .8 * h - 1.8, zp, .26 * k) + _bends(ys, a + .8 * h + 1.8, b - .8 * h - 1.8, zp, .26 * k, h)
+        parts += _lines(ys, top_a + 1.8, top_b - 1.8, zp, .26 * k) + _bends(ys, top_a + 1.8, top_b - 1.8, zp, .26 * k, h)
         if not K.light():
             for x0, x1 in C[1:]:                                            # where one tank ends
                 parts.append(PL.slab("DECK SEAM", "gear", x0 - .06, x0 + .06, -y0 + .3, y0 - .3, h, h + .06, 0))
@@ -397,9 +402,9 @@ def _gas(v):
                 parts += [PL.tube("GAS PIPE", "silver", F._soft([(x + q, y - s * wide * .5, 1.2), (x + q, y - s * (wide * .5 + .9), 1.2), (x + q, y - s * (wide * .5 + .9), .02)], .2), .16, 10) for q in (-1.1, -.5, .6)]
                 parts += _foam(x + (long / 2 + 1.6) * (1 if i % 2 else -1), s * (w - 2.6), 0, 40) + S.cabinet((x - (long / 2 + 1.4) * (1 if i % 2 else -1), s * (w - 1.7), 0), (.75, .38, 1.05), 90 * s, "red")
         wc, tray = w - .3, 2.4 * k
-    _walk(yw, a + (.8 * h + 1 if h else .1), b - .8 * h - 1 if h else x1, zw, parts, many, 1.2, legs=False)
+    _walk(yw, top_a + 1 if h else a + .1, top_b - 1 if h else x1, zw, parts, many, 1.2, legs=False)
     if v.kind == "trunk" and not K.light():
-        parts += [PL.slab("WALKWAY POST", "gear", x - .09, x + .09, y - .07, y + .07, h, zw - .1, 0) for x in np.arange(a + .8 * h + 2, b - .8 * h - 1, 6.0) for y in (yw - .42, yw + .42)]
+        parts += [PL.slab("WALKWAY POST", "gear", x - .09, x + .09, y - .07, y + .07, h, zw - .1, 0) for x in np.arange(top_a + 2, top_b - 1, 6.0) for y in (yw - .42, yw + .42)]
     zc = tray + 1.35
     n = 5
     G0 = []
@@ -466,7 +471,9 @@ def _gas_rooms(v):
 def _gas_cargo(v):
     if v.kind == "trunk":
         a, b = _ends(v)
-        return fill(v.inside, b - a, .84 * v.wide, -(v.depth - bottom(v.depth) - .8), _trunk_high(v) - 1.0, (a + b) / 2)
+        h = _trunk_high(v)
+        return trunk(v.inside, b - a, .84 * v.wide, -(v.depth - bottom(v.depth) - .8), h - 1., (a + b) / 2,
+                     shoulder=UPRIGHT * h, end_slope=END_INSET / (1 - UPRIGHT), across=v.across, side_slope=SIDE_INSET / (1 - UPRIGHT))
     r = _radius(v) - .8                                                  # (the tank in its thick coat)
     return tuple(c for a, b in _cells(v) for c in ball(v.inside, (a + b) / 2, max(_ball(v)[0], r + bottom(v.depth) - v.depth), r))
 

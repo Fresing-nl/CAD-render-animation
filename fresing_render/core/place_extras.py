@@ -33,6 +33,7 @@ GRADE = {"road": 0.07, "path": 0.10}                     # what a deck may rise 
 APART = 0.3               # m between two bridges side by side
 # quays
 QUAY_LEAST = 10.0         # m
+JETTY_REACH = 6.0         # m a jetty is led on past the map's line to meet the land or a quay
 QUAY_STEP = 0.6           # m the land's height may change along one quay
 # gardens
 HOMES = {"house", "detached", "semidetached_house", "terrace", "bungalow", "residential", "yes", "farm", "cabin", "semi"}
@@ -171,7 +172,8 @@ def build(t: T.Terrain, pl, gardens: bool = True, stop=None) -> Extras | None:
     for step in (_tunnels, _bridges, _quays, _jetties, _fences):
         if stop is not None and stop():
             return None
-        new += step(t, pl, g, names, out)
+        new += step(t, pl, g, names, out, [st for st in new if isinstance(st, A.Quay)]) if step is _jetties else \
+            step(t, pl, g, names, out)
     if gardens:
         if stop is not None and stop():
             return None
@@ -187,6 +189,8 @@ def build(t: T.Terrain, pl, gardens: bool = True, stop=None) -> Extras | None:
         t.refresh_areas([r for st in new for r in st.areas()])
         _hold_water(t, pl, g, new, out)
         _look_again(t, pl, new, out)
+        apart = _meet([st for st in new if isinstance(st, A.Quay)])    # (one that went leaves its neighbour's end open)
+        t.refresh_areas([r for st in apart for r in st.areas()])
         _mow(t, pl, new)
     return out
 
@@ -527,22 +531,34 @@ def _one_bridge(t, g: _Ground, q, bs, decks, names):
     st.piers = tuple(piers)
     z0, z1 = ends[0][1], ends[1][1]
     line = z0 + (z1 - z0) * u
-    miss = need + st.deep(s) - line
-    crest = 0.0
-    k = miss > 0.0
-    if k.any():
-        if (hump[k] < 0.05).any() and float(miss[k & (hump < 0.05)].max()) > 0.25:
-            return None, "its ramps do not reach over what passes below"
-        k &= hump >= 0.05
-        crest = float((miss[k] / hump[k]).max()) if k.any() else 0.0
-    if 4.0 * crest / L + abs(z1 - z0) / L > max(GRADE[kind], abs(z1 - z0) / L + 0.005) and crest > 0.25:
-        return None, "its ramps do not reach over what passes below"
+    camber = r.z_centre(s) - np.minimum(r.section(s, np.full(len(s), r.edge)), r.section(s, np.full(len(s), -r.edge)))
     if abs(z1 - z0) / L > 0.16:
         return None, "its two ends lie too far apart in height"
+    while True:                                            # a pier that would be no more than a step goes, and the deck over it
+        at = [0.0, *st.piers, L]                           # gets deeper: then all of it is asked again
+        if max(b - a for a, b in zip(at, at[1:])) > SPAN_MOST[kind]:
+            return None, "too wide for a bridge without piers in the way below"
+        miss = need + st.deep(s) + np.maximum(camber, 0.0) - line
+        crest = 0.0
+        k = miss > 0.0
+        if k.any():
+            if (hump[k] < 0.05).any() and float(miss[k & (hump < 0.05)].max()) > 0.25:
+                return None, "its ramps do not reach over what passes below"
+            k &= hump >= 0.05
+            crest = float((miss[k] / hump[k]).max()) if k.any() else 0.0
+        if 4.0 * crest / L + abs(z1 - z0) / L > max(GRADE[kind], abs(z1 - z0) / L + 0.005) and crest > 0.25:
+            return None, "its ramps do not reach over what passes below"
+        stand = tuple(p for p in st.piers if float(np.interp(p, s, line + crest * hump - ground.min(1))) > 1.2)
+        if len(stand) == len(st.piers):
+            break
+        st.piers = stand
     n = max(3, int(math.ceil(L / 4.0)) + 1)
     v = np.linspace(0.0, 1.0, n)
     st.levels = tuple(float(a) for a in z0 + (z1 - z0) * v + crest * 4.0 * v * (1.0 - v))
-    st.piers = tuple(p for p in st.piers if float(np.interp(p, s, line + crest * hump - ground.min(1))) > 1.2)
+    gap = st.underside(s) - need                           # as it will be drawn
+    if gap[hump >= 0.05].min(initial=0.0) < -0.05:
+        return None, "its ramps do not reach over what passes below"
+    st.free = tuple((round(float(a), 2), round(float(z), 3)) for a, z, w in zip(s, need, gap) if np.isfinite(z) and w >= -0.05)
     st.id = names("footbridge" if path else "bridge")
     return st, ""
 
@@ -701,34 +717,78 @@ def _one_mouth(t, g: _Ground, r, k: int):
 
 # ------------------------------------------------------------------------------------------------------------ on the water
 
-def _jetties(t, pl, g: _Ground, names, out: Extras) -> list:
+def _jetty_line(t, g: _Ground, q, wide: float, quays: list):
+    """(points, the height at each end or None = open water, the water's level, does it reach land or a quay) of a jetty along a
+    line of the map: its feet stand on the land, or its end meets the face of a finished quay, also when the map's line stops up
+    to ``JETTY_REACH`` m short of either. None: no jetty."""
+    a, b = q[0] - q[1], q[-1] - q[-2]
+    q = np.vstack([q[0] + a / max(np.hypot(*a), 1e-9) * JETTY_REACH, q, q[-1] + b / max(np.hypot(*b), 1e-9) * JETTY_REACH])
+    run = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(q, axis=0).T))])
+    s = np.arange(0.0, run[-1] + 1e-6, 0.1)
+    x, y = np.interp(s, run, q[:, 0]), np.interp(s, run, q[:, 1])
+    own = (s >= JETTY_REACH - 1e-6) & (s <= run[-1] - JETTY_REACH + 1e-6)
+    wet = g.on("wet", x, y) & g.inside(x, y)
+    face = np.full(len(s), np.inf)                             # m to the nearest quay's face, < 0 on its wall and behind it
+    head = np.zeros(len(s))
+    for st in quays:
+        _d, _s, w, e, _l = st._where(x, y)
+        near = (e <= 0.0) & (w > -st.body) & (w < face)
+        face, head = np.where(near, w, face), np.where(near, st.top, head)
+    free = wet & (face > 0.0)
+    if (free & own).sum() < 25:
+        return None
+    k0, k1 = (int(v) for v in np.nonzero(free & own)[0][[0, -1]])
+    lv = float(g.on("level", x[free], y[free]).max())
+    room = (g.at("street", x, y) >= wide / 2 + 0.3) & (g.at("wall", x, y) >= wide / 2)
+    ends, at = [], []
+    for k, way, first in ((k0, -1, int(np.nonzero(own)[0][0])), (k1, 1, int(np.nonzero(own)[0][-1]))):
+        stop = k
+        while 0 <= stop + way < len(s) and free[stop + way] and room[stop + way]:
+            stop += way
+        i = stop + way
+        if not 0 <= i < len(s) or not room[i] or not g.inside(x[i], y[i]):
+            at.append(first if free[first] else k)             # its head in open water
+            ends.append(None)
+        elif face[i] <= 0.0:
+            f = face[stop] / max(face[stop] - face[i], 1e-9)
+            at.append(stop + way * min(max(f - 0.1, 0.0), 1.0))
+            ends.append(float(head[i]) + 0.02)
+        else:                                                  # its feet stand on the land
+            far = 30 if (first - i) * way > 0 else 10
+            while far > 0 and 0 <= i + way < len(s) and room[i + way] and not wet[i + way] and g.inside(x[i + way], y[i + way]):
+                i, far = i + way, far - 1
+            at.append(i)
+            ends.append(float(t.height(x[i], y[i])) + 0.08)
+    s0, s1 = (0.1 * float(v) for v in at)
+    i0, i1 = int(math.ceil(s0 * 10)), int(s1 * 10)
+    if s1 - s0 < 3.0 or (g.at("street", x[i0:i1 + 1], y[i0:i1 + 1]) < wide / 2 + 0.2).any():
+        return None
+    joined = any(z is not None for z in ends)
+    ends = [None if z is None else z if z <= lv + 3.5 or face[int(round(v))] < 0.2 else lv + 3.5 for z, v in zip(ends, at)]
+    k = (run > s0 + 0.5) & (run < s1 - 0.5)
+    pts = np.array([[np.interp(v, run, q[:, 0]), np.interp(v, run, q[:, 1])] for v in (s0, s1)])
+    return np.vstack([pts[:1], q[k], pts[1:]]), ends, lv, joined
+
+
+def _jetties(t, pl, g: _Ground, names, out: Extras, quays: list = ()) -> list:
     new: list = []
     for tags, p, wide in pl.raw.jetties:
         for q, _own in P.clip_line(np.asarray(p, float), t.rect):
             if len(q) < 2 or P.length(q) < 3.0:
                 continue
-            run = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(q, axis=0).T))])
-            s = np.arange(0.0, run[-1] + 1e-6, 0.5)
-            x, y = np.interp(s, run, q[:, 0]), np.interp(s, run, q[:, 1])
-            wet = g.on("wet", x, y)
-            if wet.sum() < 6:
+            got = _jetty_line(t, g, q, wide, quays)
+            if got is None:
                 continue
-            a, b = int(np.nonzero(wet)[0][0]), int(np.nonzero(wet)[0][-1])
-            a, b = max(a - 6, 0), min(b + 6, len(s) - 1)           # its feet stand on the land
-            while a < b and (g.at("street", x[a], y[a]) < wide / 2 + 0.3 or g.at("wall", x[a], y[a]) < wide / 2):
-                a += 1
-            while b > a and (g.at("street", x[b], y[b]) < wide / 2 + 0.3 or g.at("wall", x[b], y[b]) < wide / 2):
-                b -= 1
-            if s[b] - s[a] < 3.0 or (g.at("street", x[a:b + 1], y[a:b + 1]) < wide / 2 + 0.2).any():
+            pts, ends, lv, joined = got
+            L = P.length(pts)
+            high = [z for z in ends if z is not None]
+            low = max(lv + 0.7, min(max(high, default=lv + 1.0), lv + 3.5))
+            tops = tuple(float(z) if z is not None else float(max(low, max(high, default=low) - 0.08 * L)) for z in ends)
+            if abs(tops[0] - tops[1]) > 0.16 * L or min(tops) < lv + 0.3:
+                out.leave("jetty", tags.get("name") or "a jetty", "its ends lie too far apart in height")
                 continue
-            inner = q[(run > s[a] + 0.5) & (run < s[b] - 0.5)]
-            pts = np.vstack([[x[a], y[a]], inner, [x[b], y[b]]])
-            lv = float(g.on("level", x[wet], y[wet]).max())
-            land = [float(t.height(x[i], y[i])) for i in (a, b) if not wet[i]]
-            top = max(lv + 0.7, min(max(land, default=lv + 1.0) + 0.08, lv + 3.5))
-            L = float(s[b] - s[a])
             n = max(1, int(round(L / 5.0)))
-            st = X.Bridge(points=tuple(map(tuple, pts.tolist())), levels=(top, top), carries="jetty", railing=False, side=0.0,
+            st = X.Bridge(points=tuple(map(tuple, pts.tolist())), levels=tops, carries="jetty", railing=False, side=0.0,
                           look=(("kind", "lane"), ("width", round(max(wide - 0.2, 1.0), 2)), ("shoulder", 0.0), ("camber", 0.0)),
                           depth=0.22, name=tags.get("name", ""), id=names("jetty"))
             try:
@@ -740,6 +800,8 @@ def _jetties(t, pl, g: _Ground, names, out: Extras) -> list:
             long = st.road().line().length
             st.piers = tuple(float(v) for v in np.linspace(min(0.6, long / 4), long - min(0.6, long / 4), n + 1))
             if _made(st, out.jetties, new):
+                if not joined:
+                    out.leave("jetty", st.name or st.id, "made, but its ends reach no land and no quay in the map")
                 st.on_ground(t)
                 g.take([pts], wide / 2 + 0.5)
     return new
@@ -777,12 +839,29 @@ def _quays(t, pl, g: _Ground, names, out: Extras) -> list:
         made = list(_quay_pieces(t, g, part, "right", body))
         if len(made) == 1 and len(part) > 3 and math.hypot(*(part[0] - part[-1])) < 1.0:       # all round a pier
             made[0].closed, made[0].points = True, made[0].points[:-1]
+        _meet(made)
         for st in made:
             st.id = names("quay")
             if _made(st, out.quays, new):
                 st.on_ground(t)
                 g.take([np.array(st.points)], body + 0.5)
     return new
+
+
+def _meet(quays: list) -> list:
+    """Tells every quay which other one goes on at its ends (``Quay.meets``): there its bed does not rise to a bank. The ones
+    whose ends changed."""
+    out = []
+    rows = [st for st in quays if not st.closed]
+    for st in rows:
+        ends = []
+        for p, k in ((st.points[0], -1), (st.points[-1], 0)):
+            o = next((o for o in rows if o is not st and o.water == st.water and math.dist(o.points[k], p) < 0.05), None)
+            ends.append(() if o is None else tuple(float(v) for v in o.points[-2 if k else 1]))
+        if tuple(ends) != tuple(map(tuple, st.meets)):
+            st.meets = tuple(ends)
+            out.append(st)
+    return out
 
 
 def _chained(runs: list, free=lambda line: True, reach: float = 6.0) -> list:
