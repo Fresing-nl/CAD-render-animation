@@ -26,13 +26,19 @@ def wear(b):
 def _tones(word, brick):
     table = BRICK if brick else STONE
     base = choice("wall", word)[1].split()[-1]
-    if not base.startswith("#") or len(base) != 7:
+    if not base.startswith("#") or len(base) != 7 or any(c not in "0123456789abcdefABCDEF" for c in base[1:]):
         base = table["red" if brick else "cream"]
     rgb = bytes.fromhex(base[1:])
     # Plain, granular stone. Sampling a bond again across each cut face
     # would put a second set of joints through the middle of the stones.
     return [("sill", "stone #" + bytes(min(255, round(v * k)) for v in rgb).hex())
             for k in (.74, .88, .96, 1., 1.06, 1.14)]
+
+
+def _corner(sh, i, right, row, tones):
+    """The two sides of one quoin share a colour, including round the last turn."""
+    corner = sh.next[i] if right else i
+    return random.Random(sh.house.number(f"{sh.p.id}/corner/{corner}/{row}")).choice(tones)
 
 
 def _block(sh, i, q, e, material, bevel, bed, left=False, right=False, fracture=None):
@@ -180,7 +186,10 @@ def _stone(sh, i, poly, holes, breaks, looks, rng, slot):
                     if len(q) < 3 or abs(sum(x * q[j - 1][1] - z * q[j - 1][0] for j, (x, z) in enumerate(q))) < .00015:
                         continue
                     e = .019 if L or R else rng.uniform(.010, .025) if broken else rng.uniform(.009, .013)
-                    _block(sh, i, q, bed + e, rng.choice(tones if broken else tones[1:5]),
+                    material = rng.choice(tones if broken else tones[1:5])
+                    if L or R:
+                        material = _corner(sh, i, R, row, tones[1:5])
+                    _block(sh, i, q, bed + e, material,
                            rng.uniform(.002, .005) if broken else .003, bed, L, R, rng if broken else None)
 
 
@@ -217,7 +226,7 @@ def _brick(sh, i, slot, holes, rng, looks, age):
             if n < .5 or any(x < b and y > a for x, y in blocked):
                 continue
             _block(sh, i, [(a, za), (b, za), (b, zb), (a, zb)], bed + .006,
-                   rng.choice(tones if age else tones[1:5]), .0016, bed, not end, end)
+                   _corner(sh, i, end, row, tones if age else tones[1:5]), .0016, bed, not end, end)
         if patch and not bed and repair <= row < repair + age + 1:
             a, b = patch
             u = (a + b) / 2 - .5 * PITCH * (1 + row % 2)

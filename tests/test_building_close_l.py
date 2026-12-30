@@ -130,3 +130,31 @@ def test_rubble_fractures_slope_and_stay_inside_the_cell():
     assert len(pieces) == 2
     assert all(.6 <= x <= 1 and .225 < z < .45 for piece in pieces for x, z in piece)
     assert abs(pieces[0][4][1] - pieces[0][5][1]) > .005
+
+
+def test_mitre_is_one_stone_on_both_walls():
+    b = G.make("detached", 3, "plain")
+    b.looks["wall"] = "stone_rubble cream"
+    mesh = D.draw(b, "close").mesh
+    corner = np.all(np.isclose(mesh.V[:, :2], -.019), axis=1)
+    heights = mesh.V[corner, 2].round(5)
+    looks = np.repeat(mesh.look, mesh.N)[corner]
+    assert len(set(heights)) > 8
+    for z in set(heights):
+        assert len(set(looks[heights == z])) == 1
+
+
+def test_bad_colour_word_still_draws_the_facing():
+    from fresing_render.core.building_pieces.stone import _tones
+    assert _tones("stone_rubble #zzzzzz", False) == _tones("stone_rubble cream", False)
+
+
+def test_soldier_bearing_support_and_mortar_depth():
+    from fresing_render.core.building_pieces import around
+    op = P.Op("window", 1.2, 1.6, D.CLOSE, {})
+    around.soldier(op)
+    v = vertices(op.body.pack(), "lintel")
+    assert v[:, 0].min() <= -.10 and v[:, 0].max() >= 1.30
+    assert np.isclose(v[:, 1], -.006).any()
+    assert np.isclose(v[:, 1], -.017).any()
+    assert np.isclose(v[:, 2], op.h + .004).any()
