@@ -41,3 +41,20 @@ def test_terrace_stays_on_its_plot():
         assert (v.max(0) <= [2.45, 0, 2.6]).all()
         assert ('plant', 'leaves') in p.shared.looks
 
+
+@pytest.mark.parametrize('kind', ['folding', 'roller', 'hood', 'drop'])
+def test_shade_retracts(kind):
+    def make(extension):
+        op = P.Op("shop", 2.8, 2.7, P.CLOSE, {"shade": kind, "extension": extension})
+        op.draw("over", "awning")
+        pack = op.shared.pack()
+        check(pack)
+        assert pack.V[:, 1].max() <= .001
+        cloth = [f == "cloth" for f, _ in pack.looks]
+        return pack.V[np.repeat(np.array(cloth)[pack.look], pack.N)].min(0)
+    a, b = make(0), make(1)
+    assert a[1] > -.35
+    if kind == 'roller':
+        assert b[2] < a[2] - 1
+    else:
+        assert b[1] < a[1] - .44
