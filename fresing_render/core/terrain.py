@@ -27,6 +27,7 @@ Units: metres, x / y on the floor, z up. Nothing here formats a number (``core/u
 from __future__ import annotations
 
 import base64
+import contextlib
 import importlib
 import json
 import math
@@ -38,6 +39,7 @@ from functools import lru_cache
 import numpy as np
 
 FORMAT = 1                      # to_data's format number; from_data refuses a higher one in words
+MANY_TILES = 12                 # a change of more tiles than this asks each stamp only for the tiles it reaches
 TILE = 64                       # cells per tile side: 32 m at the default step
 STEPS = (0.25, 0.5, 1.0, 2.0)   # the choices of "Detail" (m between points); fixed when the terrain is made
 STEP = 0.5
@@ -638,6 +640,9 @@ class Terrain:
             win = self.window(*r, pad=1)
             if win is not None:
                 tiles |= self._tiles_of(win)
+        if len(tiles) > MANY_TILES:                            # task 0863c: a whole place's crossings at once
+            self._work_out(sorted(tiles))
+            return
         for tx, ty in sorted(tiles):
             self._refresh(self.tile_window(tx, ty))
 
@@ -645,11 +650,26 @@ class Terrain:
         """Work h / shares out again everywhere (after ``take_tile`` filled the work in); every tile is dirty."""
         self._work_out(self.tile_ids())
 
+    @contextlib.contextmanager
+    def still(self):
+        """While this runs no stamp is added, moved or taken off: what is asked again and again (which streets meet at a
+        crossing, its shape) may be answered from the first answer without looking whether something changed (task 0863c:
+        4 km² of town looked through its 5,000 stamps for 6 of its 15 minutes)."""
+        was = getattr(self, "_still", None)
+        self._still = was or object()
+        try:
+            yield
+        finally:
+            self._still = was
+
     def _work_out(self, tiles) -> None:
         """h / shares of whole ``tiles`` from base / paint + the stamps, tile by tile, each stamp only on the tiles its
         ``areas`` meet – what ``add_stamp`` did when it was put down. One pass over everything asked every stamp for
         every point: a terrain with hundreds of roads and buildings took minutes to open (task 0863a; study 0756)."""
-        tiles = [tuple(k) for k in tiles]
+        with self.still():
+            self._work_out_still([tuple(k) for k in tiles])
+
+    def _work_out_still(self, tiles) -> None:
         on = {k: [] for k in tiles}
         for st in sorted(self.stamps, key=lambda s: s.order):
             mine = set()

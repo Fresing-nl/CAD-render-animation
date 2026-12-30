@@ -56,6 +56,7 @@ def _stub_terrain():
 
     m.take_the_floor = lambda scene: ""
     m.problem = lambda scene: ""
+    m.collection = lambda scene: None                        # (the Real place line asks it: task 0863c)
 
     def current(scene):
         return m.live.get(key(scene))

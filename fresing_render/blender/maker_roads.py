@@ -623,9 +623,14 @@ def _tracks(road, uv: np.ndarray) -> np.ndarray:
     return out
 
 
-def _write_one(ob, t, road, rds) -> bool:
+def worked_out(t, road, rds):
+    """A ribbon's numbers (``_write_one`` takes them as ``m``) – no Blender, so a thread may work them out (task 0863c)."""
+    return J.mesh(t, road) if isinstance(road, J.Junction) else D.drawn(t, road, rds)
+
+
+def _write_one(ob, t, road, rds, m=None) -> bool:
     junction, big = isinstance(road, J.Junction), whole(road)
-    m = J.mesh(t, road) if junction else D.drawn(t, road, rds)
+    m = worked_out(t, road, rds) if m is None else m
     if m is None:
         return False
     loc = _origin(road)

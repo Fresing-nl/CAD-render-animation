@@ -8841,13 +8841,13 @@
   },
   "FRMaker.interchange_follow": {
    "default": false,
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "kind": "derived",
    "type": "BOOLEAN"
   },
   "FRMaker.interchange_form": {
    "default": "DIAMOND",
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "items": {
     "CLOVERLEAF": 2,
     "DIAMOND": 0,
@@ -8858,13 +8858,13 @@
   },
   "FRMaker.interchange_height": {
    "default": 0.0,
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "kind": "derived",
    "type": "FLOAT"
   },
   "FRMaker.interchange_speed": {
    "default": "S80",
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "items": {
     "S100": 1,
     "S120": 2,
@@ -8875,7 +8875,7 @@
   },
   "FRMaker.interchange_turn": {
    "default": 0.0,
-   "file": "blender/props.py",
+   "file": "blender/ops_maker_roads.py",
    "kind": "derived",
    "type": "FLOAT"
   },
@@ -9168,6 +9168,85 @@
    "file": "blender/props.py",
    "kind": "derived",
    "type": "STRING"
+  },
+  "FRMaker.place_at": {
+   "default": "",
+   "file": "blender/ops_real_place.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMaker.place_country": {
+   "default": "AUTO",
+   "file": "blender/ops_real_place.py",
+   "items": {
+    "AUTO": 0,
+    "DE": 3,
+    "FR": 5,
+    "GB": 4,
+    "NL": 2,
+    "PLAIN": 1,
+    "US": 6
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMaker.place_depth": {
+   "default": 500.0,
+   "file": "blender/ops_real_place.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.place_far": {
+   "default": true,
+   "file": "blender/ops_real_place.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.place_level": {
+   "default": 0.0,
+   "file": "blender/ops_real_place.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.place_photo": {
+   "default": false,
+   "file": "blender/ops_real_place.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.place_stand": {
+   "default": "LEVEL",
+   "file": "blender/ops_real_place.py",
+   "items": {
+    "LEVEL": 0,
+    "SLOPE": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMaker.place_text": {
+   "default": "",
+   "file": "blender/ops_real_place.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMaker.place_water": {
+   "default": "MEAN",
+   "file": "blender/ops_real_place.py",
+   "items": {
+    "HIGH": 2,
+    "LOW": 0,
+    "MEAN": 1,
+    "OWN": 3
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMaker.place_width": {
+   "default": 500.0,
+   "file": "blender/ops_real_place.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRMaker.plan": {
    "file": "blender/props.py",
@@ -20162,6 +20241,67 @@
    ],
    "kind": "derived"
   },
+  "fr_far_": {
+   "files": [
+    "blender/place_far.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_base": {
+   "files": [
+    "blender/place_far.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_d": {
+   "files": [
+    "blender/outdoor_looks.py",
+    "blender/place_far.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_edge": {
+   "files": [
+    "blender/outdoor_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_high": {
+   "files": [
+    "blender/outdoor_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_land": {
+   "files": [
+    "blender/place_far.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_mat": {
+   "files": [
+    "blender/place_far.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_shade": {
+   "files": [
+    "blender/outdoor_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_u": {
+   "files": [
+    "blender/place_far.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_far_wall": {
+   "files": [
+    "blender/place_far.py"
+   ],
+   "kind": "derived"
+  },
   "fr_feeds": {
    "files": [
     "blender/gcode.py",
@@ -20558,6 +20698,7 @@
    "files": [
     "blender/anim_bars.py",
     "blender/models_listing.py",
+    "blender/open_check_run.py",
     "blender/sea_settings.py",
     "core/compat.py",
     "core/compat_fields.py"
@@ -22853,6 +22994,12 @@
    ],
    "kind": "derived"
   },
+  "fr_place_credits": {
+   "files": [
+    "blender/ui_real_place.py"
+   ],
+   "kind": "name"
+  },
   "fr_place_frame": {
    "files": [
     "blender/copy.py",
@@ -22860,6 +23007,24 @@
     "blender/place.py"
    ],
    "kind": "derived"
+  },
+  "fr_place_making": {
+   "files": [
+    "blender/make_place.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_place_notes": {
+   "files": [
+    "blender/ui_real_place.py"
+   ],
+   "kind": "name"
+  },
+  "fr_place_signed": {
+   "files": [
+    "blender/make_place.py"
+   ],
+   "kind": "choice"
   },
   "fr_places": {
    "files": [
@@ -23205,6 +23370,18 @@
     "blender/ground_looks.py"
    ],
    "kind": "derived"
+  },
+  "fr_real_made": {
+   "files": [
+    "blender/make_place.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_real_part": {
+   "files": [
+    "blender/make_place.py"
+   ],
+   "kind": "stamp"
   },
   "fr_real_place": {
    "files": [
@@ -25639,6 +25816,7 @@
   },
   "fr_wcrane_part": {
    "files": [
+    "blender/cameras.py",
     "blender/logic.py",
     "blender/web3d_drawn.py",
     "blender/workshop_crane.py"

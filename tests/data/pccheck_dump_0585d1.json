@@ -6766,6 +6766,22 @@
    "code": "2a1bc86e0f470d45"
   },
   {
+   "id": "maker.real_place",
+   "title": "Real place: a village made from a map file, the machine on its meadow",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > Real place…: the invented village that ships with the app read from its map file (nothing is asked on the network), 300 x 300 m made in steps – ground, streets, crossings, plants, houses –, stopped halfway first (the project must be as it was), made, the test crane put on the meadow; rendered small (processor, draft): judge the houses along the street, the crane on the grass, the small line that names OpenStreetMap at the top left",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_real_place",
+   "code": "f27ab425159036d1"
+  },
+  {
    "id": "scene.road_interchange",
    "title": "Outdoor > Roads: a motorway with an interchange, and a bridge",
    "since": "0.2.729",
@@ -6780,6 +6796,22 @@
    "limit": 0.0,
    "fn": "road_interchange_line",
    "code": "d333e0c4592ceb20"
+  },
+  {
+   "id": "maker.real_place_far",
+   "title": "The far land behind a real place: hills, woods, towns and a lake to the horizon",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > Real place… > 6 The far land: the invented village with an invented land behind it (nothing is asked on the network), the ground raised at the square's edge (the land behind must follow without a gap), Land to the horizon taken off (it must go) and made again; rendered small (processor, draft): judge the join behind the last houses, the lake, the town and the mountains in the haze",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_real_place_far",
+   "code": "1b7bfac74aa268e9"
   },
   {
    "id": "scene.beach_waves",
@@ -8856,6 +8888,8 @@
   "maker_plants",
   "maker_plants_brush",
   "maker_presets",
+  "maker_real_place",
+  "maker_real_place_far",
   "maker_roofs",
   "maker_small_cranes",
   "maker_terrain",
@@ -9514,6 +9548,7 @@
    "scene.water",
    "maker.generate",
    "maker.beach",
+   "maker.real_place",
    "scene.road_interchange",
    "scene.beach_waves",
    "scene.car_parks",
@@ -9535,6 +9570,7 @@
    "structure.parts_own",
    "scene.moving_water",
    "scene.vehicles",
+   "maker.real_place_far",
    "scene.vehicles_own",
    "scene.vehicles_row"
   ],
@@ -10176,6 +10212,7 @@
     "scene.water",
     "maker.generate",
     "maker.beach",
+    "maker.real_place",
     "scene.road_interchange",
     "scene.beach_waves",
     "scene.car_parks",
@@ -10197,6 +10234,7 @@
     "structure.parts_own",
     "scene.moving_water",
     "scene.vehicles",
+    "maker.real_place_far",
     "scene.vehicles_own",
     "scene.vehicles_row"
    ],
@@ -10306,6 +10344,8 @@
     "tour.water_edge",
     "tour.moving_water",
     "tour.outdoor_beach",
+    "tour.real_place",
+    "tour.real_place_far",
     "tour.beach_waves",
     "tour.car_parks",
     "tour.maker_workshop_inside",
@@ -11025,6 +11065,7 @@
    "scene.water",
    "maker.generate",
    "maker.beach",
+   "maker.real_place",
    "scene.road_interchange",
    "scene.beach_waves",
    "scene.car_parks",
@@ -11046,6 +11087,7 @@
    "structure.parts_own",
    "scene.moving_water",
    "scene.vehicles",
+   "maker.real_place_far",
    "scene.vehicles_own",
    "scene.vehicles_row"
   ]

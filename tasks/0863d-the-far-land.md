@@ -26,3 +26,31 @@ A real place no longer ends at the edge of its square. Behind it lie the hills, 
 - [ ] **Cost:** at most 150,000 triangles and 3 MB of heights; turning the view at most 5 % slower beside the Heavy machine; numbers in the report with the machine named.
 - [ ] No test reaches the network (`tests/place_server.py`); an independent tester: a square on a mountain, at the date line, on an island, with no heights file, 9 km².
 - [ ] **For the owner's OK** ("WAITING FOR YOU:"): hills, a flat polder and a coast, invented, each at eye height and from above, before beside after, by `tasks/OWNER-PAGES.md`. Then the usual end: one `[full run]`, report, queue.
+
+## Design (24–30 Dec 2026, the worker; the independent tester's brief)
+
+**Where the numbers come from.** Three more things are kept beside the project: `far_heights`, `far_cover` (the servers and rows
+"heights" and "cover" the user said yes to already: no new question) and `photo` (a **new row**: ESA WorldCover's cloud-free
+Sentinel-2 yearly picture of 2021, CC BY 4.0; asked for only with the tick, so the question comes once more then).
+`core/place_store.py` keeps them (`FAR`, `ROW`), `blender/place_fetch.py` fetches them in its own loop; a fault there is only
+a note, the place is made without them. Heights: the files' own 1/8 copies (~250 m) to 30 km, the square's own 30 m parts near it;
+where those end close to the square, one 1/4 copy more – never over 3 MB.
+
+**`core/place_far.py`** (no Blender): `files`, `request` (what is asked), `Source` (what was kept → height, land cover and photo at
+any point), `work_out(source, border, sea, budget, stop)` → `Land`:
+- `Border` = every point of the terrain's edge, in turn, with its height and its colour.
+- The ground: 384 rays x 108 rings from the edge to a circle of 30 km, rings further apart outwards, sewn to **every** point of the edge.
+  `lifted(st, base, border)`: near the edge the ground takes the edge's own height; the difference fades out over a width that
+  grows with it. `base` is kept on the mesh, so an edge changed by hand only needs this one function again.
+- The earth's curve; with the app's sea the land stays above it, sea cells lie under it. The last ring stands up inside the haze.
+- Woods up to ~5 km as one canopy (`woods`), towns as blocks (`town`); together never more than 150,000 triangles.
+- The colour: one picture in ray / ring coordinates (fine near, coarse far), alpha = water.
+
+**`blender/place_far.py`**: `put(scene, land)`, `refresh(scene)` (hooks: `AFTER_UPDATE`, `STROKE_END`), `remove(scene)`
+(`BEFORE_REMOVE`), a job of its own (`start` / `make_now`) for a place that stands already. Objects "FR far …" in the collection
+"FR far land" inside the terrain's: not selectable, no shadow, no part, no `fr_env`. Material by `outdoor_looks` (keys `far_land`,
+`far_woods`, `far_town`), haze = clear air (sight 40 km); less sight is the weather's own fog over the picture.
+`surroundings._own_ground` says yes while it stands (no second open ground).
+
+**The page:** box 6 "The far land": the tick "Land to the horizon", the tick "Satellite photo on it", one button.
+

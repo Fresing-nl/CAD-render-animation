@@ -270,6 +270,16 @@ fn(id="scene.maker_buildings", order=1518, title="Buildings outdoors: sheds, sto
    tour=("outdoor_buildings",), pccheck=("maker.buildings",), since="0.2.626", short="Buildings",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "level the ground for each building, model it with its door aprons and place it"))  # task 0630b
+fn(id="scene.real_place", order=1519, title="Real place: a spot on the map made as ground, streets, water, plants and buildings",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.place_make", guide="real-place",
+   tour=("real_place",), pccheck=("maker.real_place",), since="next", short="Real place",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 28800, "find heights and a map of the site, model the ground, streets and buildings from them"))  # task 0863c
+fn(id="scene.far_land", order=1519.1, title="The far land: real hills, woods, fields, towns and sea behind a real place, to the horizon",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.place_far", guide="far-land",
+   tour=("real_place_far",), pccheck=("maker.real_place_far",), since="next", short="The far land",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 14400, "find heights and a photo of the land around, model hills to the horizon and join them to the ground"))  # task 0863d
 fn(id="scene.car_parks", order=1518.2, title="Car parks: bays, lanes, trees, lamps and barriers, multi-storeys with ramps, filled with vehicles",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.car_park_add", guide="car-parks",
    tour=("car_parks",), pccheck=("scene.car_parks",), since="0.2.686", short="Car parks",

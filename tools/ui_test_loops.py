@@ -308,6 +308,7 @@ def field():
 
 @step
 def s_press():
+    mod("blender.prefs").get().knows_ctrl_click = False      # (its hint is above the field: a test before this one may have ended it)
     redraw()
     return 1.0
 

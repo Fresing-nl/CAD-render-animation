@@ -1386,6 +1386,7 @@
 "print-joints",
 "print-pieces",
 "print-window",
+"real-place-credits",
 "remove",
 "render-problems",
 "renders-folder",
@@ -8444,6 +8445,74 @@
 ],
 "headline": true,
 "short": "Moves the water"
+},
+{
+"id": "scene.real_place",
+"title": "Real place: a spot on the map made as ground, streets, water, plants and buildings",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.place_make",
+"text": "",
+"prop": "",
+"guide": "real-place",
+"tour": [
+"real_place"
+],
+"pccheck": [
+"maker.real_place"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+28800,
+"find heights and a map of the site, model the ground, streets and buildings from them"
+],
+"headline": false,
+"short": "Real place"
+},
+{
+"id": "scene.far_land",
+"title": "The far land: real hills, woods, fields, towns and sea behind a real place, to the horizon",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.place_far",
+"text": "",
+"prop": "",
+"guide": "far-land",
+"tour": [
+"real_place_far"
+],
+"pccheck": [
+"maker.real_place_far"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+14400,
+"find heights and a photo of the land around, model hills to the horizon and join them to the ground"
+],
+"headline": false,
+"short": "The far land"
 },
 {
 "id": "scene.sea_more",
