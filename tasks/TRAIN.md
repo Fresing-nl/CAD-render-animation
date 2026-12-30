@@ -30,6 +30,7 @@ task 1006d · task/1006d-print-no-flat-triangles · e83f3a31dc60da8ac0889984ea16
 task 1006b · task/1006b-lanes-cabs-bogies · 03add00621484979532430a62218f3a271050827 · run 52636593989 · queued 30 Dec 01:50
 task 1008 · task/1008-red-at-random · d5c83b25ddb080cd49dee712ba43e869ff009a9c · run 52635947848 · queued 30 Dec 01:50
 task 0988 · task/0988-lessons-cost-nothing · d4193e0dfa40d92790ca4b3a64bc489bfec973d5 · run 52607017021 · queued 30 Dec 01:51
+task 1006j · task/1006j-quick-hand-out · eb1a2661c7a049ba4b7e8361a9b07bc72be53bd1 · run 52635999870 · queued 30 Dec 01:51
 
 ## On the train
 
