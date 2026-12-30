@@ -132,8 +132,6 @@ def _checked(lat, lon, width, depth, step):
         loc = geo.Local(lat, lon)
     except (TypeError, ValueError) as e:
         raise PlaceError(str(e) or "This is no place on the earth") from None
-    if abs(loc.lat0) > LAT_MOST:
-        raise PlaceError(f"This is too near the {'North' if loc.lat0 > 0 else 'South'} Pole: the maps end at {LAT_MOST:g} degrees")
     return loc, width, depth, step
 
 
@@ -150,6 +148,8 @@ def box_of(lat, lon, width: float, depth: float, step: float | None = None, marg
     """(south, west, north, east) in degrees to ask the map for: the terrain's rectangle and a little round it. Across the
     date line west is bigger than east, as the map service wants it."""
     loc, width, depth, step = _checked(lat, lon, width, depth, step)
+    if abs(loc.lat0) > LAT_MOST:
+        raise PlaceError(f"This is too near the {'North' if loc.lat0 > 0 else 'South'} Pole: the maps end at {LAT_MOST:g} degrees")
     x0, y0, x1, y1 = rect_of(width, depth, step)
     # its corners and the middle of its sides: far north a parallel bends, and the top's middle lies further north than its ends
     x, y = (g.ravel() for g in np.meshgrid([x0 - margin, 0.0, x1 + margin], [y0 - margin, 0.0, y1 + margin]))
