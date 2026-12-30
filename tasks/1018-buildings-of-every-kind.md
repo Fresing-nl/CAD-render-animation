@@ -140,3 +140,45 @@ a round outline of 36 corners is now simplified (no window fits in a piece of 1.
 - Nothing was seen in Blender or at a graphics card: drawing is 1018c, looks 1018b.
 
 **Runs:** one `[full run]` (52784556159), green the first time, 21.8 min; no version, no other push before it. **Model:** Opus · High – right for the roofs and the rows; the styles alone would do with Medium.
+
+### 1018i – What houses grow (30 Dec 2026)
+
+**Branch** `task/1018i-what-houses-grow`, from finished 1018a `dfe877cd8`.
+[Drawing note and 60 photo links](1018/GROW-API.md) · [two streets of 40](1018/growth.svg).
+The Dutch street has 13 new rear rooms, the Italian one 12. Neither has a plain
+box or identical neighbours. Only the links to the source pictures are here.
+
+**For 1018c.** Call `building_grow.grow` after 1018a, draw the resulting
+building and its dated items, then use `building_grow.things` for life.
+69 rules in three families cover rooms, wall pieces and roof work. The core
+keeps hand changes and removals through save, reload and Again. It accepts a
+single new ground wing per drawing. Shallow projections, a basement or exposed
+plinth and small fittings are drawing data. A rear lift uses a broad shed
+dormer. Water checks cover the modelled fall, joint, flashing and outlet.
+Pass the actual street and neighbour polygons when known. Otherwise only
+setback and nearby wall spans are available. Dates, sizes and shares are
+estimates. No Blender drawing, app change, version or change to 1018a or 1018c.
+
+**Tests on Linux.** 338 passed in `tests/test_building*.py`. The independent
+tester wrote `tests/test_building_grow_break.py` from the interface in a
+separate worktree. Its first run found three L wings too close to windows
+on a return wall. I added clearance checks along the other walls and a
+regression test. The same 20,000 random buildings then passed across all
+19 kinds in both styles, including 6,662 restricted sites, 4,440 new parts
+and 1,543 removal checks. Seed 101801, four processes. To repeat, run
+`python tests/test_building_grow_break.py --count 20000 --workers 4`.
+Two more streets of 200 each (number 1018) had no check faults, empty lists
+of additions or identical adjacent lists. Rear rooms fitted 60 Dutch and
+52 Italian houses. One in three is the chance before space checks.
+
+**Handover.** All pushes including the early note went only to this branch
+as requested. No running line or note pushed to main. The lead queues it.
+The brief specified GPT-6.3 Astra · High. High suits the geometry and the
+independent test. This Codex session identifies itself as GPT-6 and does
+not expose the exact picker name or effort.
+
+**CI.** The local precheck passed. One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52818124869)
+on `832256fc9`. At the last successful read 125 jobs had passed. Windows
+install p8 timed out waiting 45 s for Edge in `web3d.sail`, outside the
+building changes. GitHub then returned HTTP 401 while the remaining jobs
+were running. Final verdict and retry of the failed job still to verify.
