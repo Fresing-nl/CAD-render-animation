@@ -1,0 +1,79 @@
+"""1020a – pairs of small invented places, one change between good and bad."""
+
+import math
+from dataclasses import replace
+
+import pytest
+
+from fresing_render.core import world_check as C
+
+P = C.Piece
+box = ((-3, -3), (3, -3), (3, 3), (-3, 3))
+house = P("home", "building", (0, 0, 0), height=6, outline=box)
+road = P("lane", "road", line=((-30, 0, 0), (30, 0, 0)), width=6)
+tree = P("oak", "tree", (0, 0, 0), height=10)
+wall = P("wall", "wall", (0, 0, 0), outline=((-1, -3), (1, -3), (1, 3), (-1, 3)), height=3)
+door = P("door", "door", (-1.6, 0, 0))
+gate = P("gate", "gate", (-2, 0, 0))
+sheet = P("slab", "surface", outline=box)
+pole = P("pole", "pole", (0, 0, 0), radius=0.15)
+wire = P("line", "wire", line=((-100, 0, 4), (100, 0, 4)))
+
+
+def pair(code, fixed, bad, good, relaxed):
+    found = C.check(pieces=[*fixed, bad])
+    hit = next(f for f in found if f.code == code)
+    assert hit.piece and hit.mend and hit.what and hit.severity
+    assert math.dist(hit.eye, hit.point) > 0
+    assert math.isclose(math.hypot(*hit.direction), 1)
+    assert not any(f.code == code for f in C.check(pieces=[*fixed, good]))
+    assert not any(f.code == code for f in C.check(pieces=[*fixed, bad], limits={code: relaxed}))
+
+
+@pytest.mark.parametrize("code,fixed,bad,good,relaxed", [
+    ("street", [road], pole, replace(pole, at=(0, 3.5, 0)), 4),
+    ("water", [replace(sheet, kind="water")], replace(pole, at=(0, 0, -1)), pole, 1.1),
+    ("overlap", [house], pole, replace(pole, at=(4, 0, 0)), 5),
+    ("floating", [], replace(pole, at=(0, 0, 1)), pole, 1.1),
+    ("buried", [], replace(pole, at=(0, 0, -1)), pole, 1.1),
+    ("door", [wall], door, replace(door, turn=math.pi), 0.4),
+    ("gate", [wall], gate, replace(gate, turn=math.pi), 0.5),
+    ("dead_end", [wall], replace(road, line=((-9, 0, 0), (-1, 0, 0))), road, 0),
+    ("step", [], replace(road, line=((-1, 0, 0), (0, 0, 1))), road, 1.1),
+    ("roof", [house], tree, replace(tree, at=(4, 0, 0)), 5),
+    ("wire", [house], wire, replace(wire, line=((-100, 0, 7), (100, 0, 7))), 4),
+    ("coplanar", [sheet], replace(sheet, name="overlay", at=(0, 0, .0002)),
+     replace(sheet, name="overlay", at=(0, 0, .01)), .0001),
+])
+def test_wrong(code, fixed, bad, good, relaxed):
+    pair(code, fixed, bad, good, relaxed)
+
+
+def test_maker_data_and_names_survive_reload():
+    from fresing_render.core import real_place, roads, scatter, terrain, water, workshop
+
+    t = terrain.Terrain.new(100, 100)
+    t.add_stamp(roads.Road(points=((-30., -10.), (30., -10.))))
+    t.add_stamp(water.Pond(outline=((-20, 10), (-5, 10), (-5, 20), (-20, 20))))
+    ws = workshop.rectangle(10, 10, eaves=3)
+    pl = real_place.Place(0, 0, t, scatter.Scatter(), ws)
+    before = pl.to_data()
+    keep = getattr(t.stamps[-1], "_keep", None)
+    extras = [replace(tree, at=(5, 5, 0)), replace(pole, at=(5, -1, 0)),
+              P("bin", "bin", (2, -10, 0)), P("box", "box", (-12, 15, -1))]
+    a = C.check(pl, pieces=extras)
+    assert {"roof", "door", "street", "water"} <= {f.code for f in a}
+    assert getattr(t.stamps[-1], "_keep", None) is keep
+    assert pl.to_data() == before
+    pl.terrain = terrain.from_store(before["terrain"])
+    pl.workshop = workshop.from_data(before["workshop"])
+    pl.workshop.rooms[0].id = "r427"
+    assert C.check(pl, pieces=extras[::-1]) == a
+
+
+def test_touching_edges_courtyard_and_join():
+    other = replace(sheet, name="next", at=(6, 0, 0), outline=tuple((x+6, y) for x, y in box))
+    court = replace(house, holes=(((-1, -1), (1, -1), (1, 1), (-1, 1)),))
+    assert not C.check(pieces=[sheet, other, court, tree])
+    second = replace(road, name="other", line=((30, 0, .3), (40, 0, .3)))
+    assert any(f.code == "step" for f in C.check(pieces=[road, second]))
