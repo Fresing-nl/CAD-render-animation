@@ -246,7 +246,9 @@ def upper(m, v):
     # ---- the floor
     floor = [(xc - .16, .27), (xc - .16, W - .05), (xc - .30, W), (x0 + .74, W), (x0 + .60, .60), (x0 + .60, -.60), (x0 + .74, -W), (c + .70, -W), (c + .95, -W + .22), (c + .95, .27)]
     b = dict(v.n)
-    ways = [rect(px + 1.42, -.135, px + 2.75, .135, .05, n)]           # for the lifting cylinder; under the tall boom its two hoses come up through the floor as well
+    if m.near:                                                        # the lifting cylinder lies in a slot that runs out through the front edge
+        floor[-1:] = [(c + .95, -.105), (px + 1.42, -.105), (px + 1.42, .105), (c + .95, .105), (c + .95, .27)]
+    ways = []                                                         # under the tall boom its two hoses come up through the floor
     if b.get("bh", .48) > .5:
         ways += [K.circle(px + .36, -(b.get("bw", .36) * .5 + .13 + .03 * k), .0135, 14) for k in range(2)]
     m.add(slab("TURNTABLE", "chassis", rounded(floor[::-1], .05, n), TOP, z0, z1, .008, holes=ways if m.near else ()))

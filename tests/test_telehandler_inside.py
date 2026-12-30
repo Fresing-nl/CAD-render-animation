@@ -158,3 +158,18 @@ def test_the_stabilisers_stand_on_their_soles(i):
     assert len(sole) == 2 and all(abs(a) < .001 and b < .03 for a, b in sole)
     assert min(a for a, _b in at["LEG PLATE"]) > max(b for _a, b in sole) + .002           # the plates' round ends clear of it
     assert min(b for _a, b in at["LEG FOOT EAR"]) > .12                                         # the ears reach up over the pin
+
+
+@pytest.mark.parametrize("i", ["rotating_16m", "rotating_25m", "rotating_30m"])
+def test_the_lifting_cylinder_lies_under_the_boom(i):
+    """Boom down: the cylinder with its pipe, ports and holding valve stood up to 54 mm in the boom's floor."""
+    up = np.array([math.sin(math.radians(2)), 0, math.cos(math.radians(2))])                    # square to a boom that hangs 2 degrees
+    floor, top = [], []
+    for pc in lay(i).pieces():
+        if pc.node in ("boom", "ram_raise", "ram_raise_2"):
+            for p in M.placed(M.model_of(pc, "close", False, F.BUDGET), pc).parts:
+                if pc.node != "boom":
+                    top.append((float((p.V @ up).max()), p.name))
+                elif p.name == "BOOM":
+                    floor.append(float((p.V @ up).min()))
+    assert max(top)[0] < min(floor) - .004, max(top)

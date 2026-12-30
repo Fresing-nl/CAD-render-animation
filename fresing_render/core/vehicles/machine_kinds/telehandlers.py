@@ -18,14 +18,14 @@ def site(width, top, face, lift, front, back):
 SITE = (Klass("3_5", "3.5 t, 12 m", 3.5, site(2.35, 2.59, 1.62, 12.3, .90, -4.225), 3), Klass("4_14", "4 t, 14 m", 4.0, site(2.35, 2.59, 1.94, 13.8, 1.0, -4.30), 4), Klass("4", "4 t, 17 m", 4.0, site(2.44, 2.69, 1.94, 16.7, 1.0, -4.325), 5))
 def round_(wheelbase, width, top, face, rear, r, w, lift, feet, **more):
     """One whose upper part turns. ``feet`` = its outriggers' feet apart (their pins); the boom's numbers: ``machine_parts/booms.py``."""
-    boom = dict(bh=.48, bw=.36, bstep=.044, blow=.31, bdown=-2.0, bup=80.0, bnose=.50, bpin=.33, bpz=.70, bhx=.39, bhz=.66, brams=1, bfx=1.60, bfz=-.73, btx=4.10, btz=-.64, br=.085, bneck=.92, btone=0, bpipes=-1, bcar=.62)
+    boom = dict(bh=.48, bw=.36, bstep=.044, blow=.31, bdown=-2.0, bup=80.0, bnose=.50, bpin=.33, bpz=.70, bhx=.39, bhz=.66, brams=1, bfx=1.60, bfz=-.775, btx=4.10, btz=-.68, br=.085, bneck=.92, btone=0, bpipes=-1, bcar=.62)
     return n(wheelbase, width, top, face, rear, r, w, (0, 0), lift, 0, feet=feet, **{**boom, **more})
 
 
 TURNING = (Klass("4", "4.5 t, 16 m", 4.5, round_(2.43, 2.42, 3.04, 2.665, -3.715, .575, .445, 15.7, 3.70, bh=.46, bw=.35, btx=3.70), 2),
            Klass("5_21", "5 t, 21 m", 5.0, round_(3.05, 2.49, 3.05, 2.67, -4.20, .575, .445, 20.9, 5.14), 3),
            Klass("5", "5 t, 25 m", 5.0, round_(3.05, 2.49, 3.05, 3.135, -4.70, .575, .445, 24.7, 5.14), 4),
-           Klass("6", "6 t, 30 m", 6.0, round_(3.30, 2.53, 3.12, 3.05, -4.75, .575, .445, 29.8, 5.50, bh=.54, bw=.40, bstep=.046, bfz=-.765), 3))
+           Klass("6", "6 t, 30 m", 6.0, round_(3.30, 2.53, 3.12, 3.05, -4.75, .575, .445, 29.8, 5.50, bh=.54, bw=.40, bstep=.046, bfz=-.815, btz=-.71), 3))
 TOOLS = ("forks", "forks_move", "forks_turn", "bucket", "clamp_bale", "bale_spikes", "pipe_grab", "jib", "hook", "winch", "basket", "broom", "plough")
 MODULES = (
     Machine("telehandler", "Telehandler", None, version=2, kind=("telehandler", "Telehandler"), sizes=SITE, plan=telehandler_17.plan, steers=("all", "front", "crab"), tyres=("air", "foam"),
