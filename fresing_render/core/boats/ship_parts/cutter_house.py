@@ -184,6 +184,10 @@ def _roof(v, q, parts, many, lamps, moves):
         zz = z + H * (.70 + .11 * i)
         lamps.append(F.nav(parts, n, kind, (c[0] + .20, 0, zz), d=.12, h=.16, function="ram"))
         parts.append(PL.tube("LAMP ARM", "workgear", [(c[0], 0, zz - .11), (c[0] + .20, 0, zz - .11)], .016, 5))
+    if q["n"] > 1:                                                      # (it turns, so it is there at every level)
+        lp, mv = F.search(parts, "search", (x1 + .1, -.55 * w, z), .16, "search")
+        lamps.append(lp)
+        moves.update(mv)
     if K.light():
         return
     b = min(w, 1.25)
@@ -207,9 +211,6 @@ def _roof(v, q, parts, many, lamps, moves):
     if q["n"] > 1:
         many += K.guard([(x0 - .40, -w - .45, z), (x1 + .70, -w - .45, z), (x1 + .70, w + .45, z), (x0 - .40, w + .45, z), (x0 - .40, -w - .45, z)], .95)
         parts += F.ladder((x0 - .62, .30 * w - .4 if w > 2 else 0, q["t"] + .1), (x0 - .62, .30 * w - .4 if w > 2 else 0, z + .9), .40, "rail")
-        lp, mv = F.search(parts, "search", (x1 + .1, -.55 * w, z), .16, "search")
-        lamps.append(lp)
-        moves.update(mv)
 
 
 def _rooms(v):

@@ -75,8 +75,9 @@ def _boom_rooms(v):
         s = E([i / n, (i + 1) / n]) * L * math.cos(a)
         x, y = -s * math.cos(t), s * math.sin(t)
         z = z0 + s * math.tan(a)
+        g = .2 * k if i == n - 1 else 0.0                               # (the anchor under its end)
         top = H + .1 + (z0 + L * math.sin(a) - H) * s[0] / (L * math.cos(a))
-        out.append((x.min() - .5 * k, x.max() + .5 * k, y.min() - .75 * k, y.max() + .75 * k, z[0] - (2.7 * k if i == n - 1 else .5 * k), max(top, z[1] + .4 * k)))
+        out.append((x.min() - .5 * k - g, x.max() + .5 * k + g, y.min() - .75 * k - g, y.max() + .75 * k + g, z[0] - (2.75 * k if i == n - 1 else .5 * k), max(top, z[1] + .4 * k)))
     c = -1.02 * k - (L * math.cos(a) - 1.02 * k) * .52
     out.append((c - .45 * k, c + .45 * k, -.55 * k, .55 * k, 0, z0 + .55 * L * math.sin(a) + .3 * k))
     return tuple(tuple(float(g) for g in b) for b in out)

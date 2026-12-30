@@ -1,4 +1,6 @@
-"""The dredger with a cutter (task 0890e3): whole at every length, up and digging; her ladder reaches the depth asked for; ladder, cutter, spuds, carriage, booms and crane move free."""
+"""The dredger with a cutter (task 0890e3): whole at every length, up and digging; her ladder reaches the depth asked for; ladder, cutter, spuds, carriage, booms and crane move free.
+
+Her files: ship_pontoon.py, cutter_gear.py, pontoon_hull.py, cutter_ladder.py, cutter_spuds.py, cutter_booms.py, cutter_house.py, cutter_deck.py, cutter_dredger.py (a lane run reads the names here)."""
 import bpy  # noqa: F401  (mathutils)
 import numpy as np
 import pytest
@@ -37,7 +39,7 @@ def test_every_piece_stays_in_its_room_close_by(length):
                     continue
                 V = q.V
                 out = np.min([np.max([a - V[:, 0], V[:, 0] - b, c - V[:, 1], V[:, 1] - d, e - .25 - V[:, 2], V[:, 2] - f], 0) for a, b, c, d, e, f in ship_space.boxes_of(p.module, p.v)], 0)
-                assert out.max() < .35, (length, p.module.id, q.name, round(float(out.max()), 2), V[out.argmax()].round(1).tolist())
+                assert out.max() < .2, (length, p.module.id, q.name, round(float(out.max()), 2), V[out.argmax()].round(1).tolist())
 
 
 @pytest.mark.parametrize("length", (16.5, 25.5, 45, 58.8, 62))

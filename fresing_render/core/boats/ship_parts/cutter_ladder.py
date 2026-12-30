@@ -149,6 +149,8 @@ def _rooms(v):
         P = E([at((L0 + (L1 - L0) * t, 0, h)) for t in (i / m, (i + 1) / m) for h in ((lo, hi) if i < m - 1 else (min(lo, -1.25 * R), max(hi, 1.25 * R)))])
         w = max(g, 1.26 * R) if i == m - 1 else g
         out.append((P[:, 0].min(), P[:, 0].max(), -w - .03, w + .03, P[:, 2].min(), P[:, 2].max()))
+    z = max(-(p.tall + .85 * v.draught) + p.pipe + .02, min(at((0, 0, G.pipe_start(p)[1]))[2] - .15 * k, -.35 * k))
+    out.append((-p.slot - .35, L0 + p.hinge[0] + .1, -1.3 * p.pipe - .05, 1.3 * p.pipe + .05, z - 1.3 * p.pipe - .05, z + 1.3 * p.pipe + .05))      # the hose, into the end of the slot
     if q["dig"]:
         a = at((p.ladder - 2.4 * R, 0, 0))
         far = g + _far(p) + 2.4 * k

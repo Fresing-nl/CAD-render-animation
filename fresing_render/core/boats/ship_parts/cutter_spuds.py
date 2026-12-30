@@ -153,7 +153,7 @@ def _rooms(v):
         out.append((x - r - .06, x + r + .06, yy - r - .06, yy + r + .06, z0, z0 + p.spud_long + .05))
         if i == "spud_work" and p.stroke:
             a, b = p.carriage
-            out += [(a - .3, b + .45 * k, -p.car - .85 * k, p.car + .75 * k, 0, .8 * k), (x - 1.2 * k, x + 1.2 * k, -w - .1, w + .1, 0, top)]
+            out += [(a - .3, b + .45 * k, -p.car - .85 * k, p.car + .75 * k, 0, .8 * k), (b - .1 - .2 * k, b - .1 + .2 * k, -p.car - 1.16 * k, -p.car, 0, .5 * k), (x - 1.2 * k, x + 1.2 * k, -w - .1, w + .1, 0, top)]
         else:
             wall = x + r + .30 * k
             out.append((x - r - .3 * k, wall + 1.15 * k, yy - w - .1, yy + w + .1, -1.05 * k - .3, top))

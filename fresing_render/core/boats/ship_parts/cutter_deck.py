@@ -133,7 +133,7 @@ def _engine(x1, x0, y, k, z0=.0) -> list:
     L = x1 - x0
     w, c = .62 * k, z0 + 1.02 * k
     side = [(-w, z0 + .34 * k), (w, z0 + .34 * k), (w, c), (.80 * w, c + .30 * k), (-.80 * w, c + .30 * k), (-w, c)]
-    cool = x0 + .16 * L
+    cool = x0 + max(.16 * L, .57 * k)
     out = [PL.slab("ENGINE BED", C, x0, x1, y + s * .46 * k - .10 * k, y + s * .46 * k + .10 * k, z0, z0 + .30 * k, .01) for s in (-1, 1)]
     V, T = arrays(m3.CrossSection([ccw(side)]).extrude(x1 - .12 * k - cool - .25 * k).transform(E([[0, 0, 1.0, cool + .25 * k], [1.0, 0, 0, y], [0, 1.0, 0, 0]])))
     out.append(part("ENGINE", "orange", V, T, 25))
