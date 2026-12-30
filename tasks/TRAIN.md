@@ -9,12 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 1000c · task/1000c-what-the-customer-gets · 794f883748c4200987e1e2ea334629d05bb95bec · run 52618614568 · queued 29 Dec 23:48
-task 0999b · claude/affectionate-franklin-ifbdcm · 30d11f12733b75685fcf3886f4c82deb9ceebe6c · run 52611822480 · queued 29 Dec 23:48
-task 0888d · claude/affectionate-franklin-0agikk · 8abc1dea2014fbf8d25bd4832b39c1e13f9b1696 · run 52618794759 · queued 29 Dec 23:54
-task 0990a · claude/nice-ritchie-6jqam1 · 9cee954959b5c24d96054fecee607c62ec2d9f18 · run 52627876007 · queued 29 Dec 23:55
-task 1003 · task/1003-steady-stress-test · 98bc810e4c598e1f85e80b6c479d12d1fbed91ae · run 52634248249 · no version · queued 30 Dec 01:17
-task 1000d · task/1000d-size-with-load · 875c992d9b11478800bec814bdec87f8c0929545 · run 52618717656 · queued 30 Dec 01:49
 task 1006d · task/1006d-print-no-flat-triangles · e83f3a31dc60da8ac0889984ea1654fb507881d8 · run 52634797493 · queued 30 Dec 01:50
 task 1006b · task/1006b-lanes-cabs-bogies · 03add00621484979532430a62218f3a271050827 · run 52636593989 · queued 30 Dec 01:50
 task 1008 · task/1008-red-at-random · d5c83b25ddb080cd49dee712ba43e869ff009a9c · run 52635947848 · queued 30 Dec 01:50
@@ -31,6 +25,16 @@ task 0894e · claude/funny-gates-heschy · 4b335244423619a3287ed8b5a279b36a21b36
 task 0843b · claude/stoic-knuth-5iv1sc · ab5fc1b2a951ef96e679b928a07ee3424953a4bb · run 52666860309 · queued 30 Dec 05:14
 task 0925 · claude/eager-edison-kjqjri · 274e1ac83c290afdf1f071272f0bddbd441517cd · run 52668794552 · queued 30 Dec 05:22
 task 0855c · claude/optimistic-gates-46l12j · a1261fe88a4ad6340c7ccc986c7bea4202c50c06 · run 52670506603 · no version · queued 30 Dec 05:26
+
+## On the train
+
+train 0.2.732 · train/0.2.732 · 3e6da9b0fe42ace915819f33b7ed6ff9c1f49847 · tasks 1000c, 0999b, 0888d, 0990a, 1003, 1000d · started 30 Dec 05:58
+task 1000c · task/1000c-what-the-customer-gets · 794f883748c4200987e1e2ea334629d05bb95bec · run 52618614568 · queued 29 Dec 23:48
+task 0999b · claude/affectionate-franklin-ifbdcm · 30d11f12733b75685fcf3886f4c82deb9ceebe6c · run 52611822480 · queued 29 Dec 23:48
+task 0888d · claude/affectionate-franklin-0agikk · 8abc1dea2014fbf8d25bd4832b39c1e13f9b1696 · run 52618794759 · queued 29 Dec 23:54
+task 0990a · claude/nice-ritchie-6jqam1 · 9cee954959b5c24d96054fecee607c62ec2d9f18 · run 52627876007 · queued 29 Dec 23:55
+task 1003 · task/1003-steady-stress-test · 98bc810e4c598e1f85e80b6c479d12d1fbed91ae · run 52634248249 · no version · queued 30 Dec 01:17
+task 1000d · task/1000d-size-with-load · 875c992d9b11478800bec814bdec87f8c0929545 · run 52618717656 · queued 30 Dec 01:49
 
 ## Left the train
 
