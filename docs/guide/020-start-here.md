@@ -976,7 +976,8 @@ mark and Ctrl+Z stay as they were. The bottom line of the Fresing tab says **Bac
   update** (Update without saving), **before Save** (a colleague's version: next point). The label is in the file's name, in brackets.
 - **Someone else saved the project while you had it open** (they opened it, saved and closed it, or your PC slept): your
   next **Save** first keeps their version as a backup marked **before Save** and says so. When it cannot be kept, nothing
-  is saved and **Save As…** is offered.
+  is saved and **Save As…** is offered. **Save** and **Restore** check the contents even when the file size and
+  time match. If the file server changes only the time, the next **Save** makes no extra backup.
 - **NOT SAVED … is the disk full?** – the project could not be written whole. The message says whether the
   file is as it was before, and where your work was kept instead: as a backup in Documents (**Restore a backup…** lists it); make room and save again, or use **Save As…**. After **Save changes before closing?** the
   app then stays open with your work. A backup that cannot be written whole is not kept, and the older ones stay.
