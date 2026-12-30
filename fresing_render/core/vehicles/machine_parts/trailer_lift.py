@@ -24,12 +24,12 @@ def row(wb, wide, top, zr, ring, A, L, arm, boom, jib, basket, legs, name, reach
     return T.look(wb=wb, wide=wide, top=top, zr=zr, ring=x, hood=[(x + a, z0), (x + b, z0), (x + b - .03, z1 - .10), (x + b - .16, z1), (x + a + .22, z1 - .05), (x + a, z1 - .22)], plan=[(x + b, half), (x + a, half)], slot=(-slot, slot), skirt=(z0, z0),
                   pivot=(A[0] - L - .11, A[1] + rise), stow=boom[5], most=78.0, low=boom[5] - 6.0, r0=boom[0], out=boom[1], n=boom[2], h=boom[3], w=boom[4], q=q, jib=jib[0], jib_rest=jib[1], jib_down=-84.0, jib_up=56.0, off=jib[2], gap=.17,
                   basket=basket, yaw=80.0, name=name, axles="track", out_most=reach, slew=180.0, legs=dict(legs, swings=False), under=[(-wb - 1.30 * wb / PX, -wb + .75 * wb / PX, wide / 2, legs["z"] + .42), (-wb, .40 * wb, .16, .66)],
-                  arms=dict(A=A, L=L, out=0.0, lo=lo, hi=hi, h=h, w=w, piv=(-.11, rise), foot=(.19, .31), s=1.52 if L > 4 else 1.25, ram=(-.30, -(A[1] - zr - .12), 1.55 if L > 4 else 1.20, h / 2 + .055), bar=bar))
+                  arms=dict(A=A, L=L, out=0.0, lo=lo, hi=hi, h=h, w=w, piv=(-.11, rise), foot=(.19, .31), s=1.52 if L > 4 else 1.25, ram=(-.30, -(A[1] - zr - .135), 1.55 if L > 4 else 1.20, h / 2 + .055), bar=bar))
 
 
 T.LOOKS.update({
     "trailer_15": row(3.08, 1.68, 2.08, .74, .73, (.26, 1.55), 4.34, (.19, .14, .93, -7.5, 74.0, (-.193, -.295)), (4.75, 2.75, 2, .245, .16, 0.0), (1.25, -76.0, -.20), (1.12, .68), dict(x=(-2.32, -4.67), y=.68, z=.36, yaw=(57.0, 57.0), long=1.60, out=0.0, parts=1, h=.15, w=.10, foot=.07, lift=.09, pad=.14), "15 T", 8.9, (.44, .155, .777, 1.24, -1.43, -.02), .85),
-    "trailer_12": row(2.50, 1.48, 1.98, .70, .55, (.22, 1.34), 3.00, (.17, .13, .86, -7.0, 76.0, (-.18, -.27)), (3.45, 2.40, 2, .21, .15, -4.0), (0.0, 0.0, -.76), (1.12, .68), dict(x=(-1.88, -3.85), y=.60, z=.36, yaw=(57.0, 57.0), long=1.33, out=0.0, parts=1, h=.13, w=.09, foot=.07, lift=.09, pad=.13), "12 T", 6.4, (.42, .150, .737, 1.13, -1.15, -.02), .78),
+    "trailer_12": row(2.40, 1.45, 1.94, .68, .47, (.22, 1.295), 3.00, (.17, .13, .86, -7.0, 76.0, (-.18, -.27)), (3.45, 2.40, 2, .21, .15, -4.0), (0.0, 0.0, -.76), (1.12, .68), dict(x=(-1.86, -3.375), y=.60, z=.36, yaw=(55.0, 55.0), long=1.33, out=0.0, parts=1, h=.13, w=.09, foot=.07, lift=.09, pad=.13), "12 T", 5.6, (.42, .150, .717, 1.10, -1.15, -.02), .78),
 })
 
 

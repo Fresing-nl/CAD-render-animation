@@ -390,7 +390,7 @@ def covers(m, side, half, slot, r=.035, front=None, lean=.10, name="HOOD", mat="
             from ._lift import shell
             m.add(shell(name, mat, [(so, SIDE, y0, y1), (po, TOP, z0, top + .1)]))
             continue
-        f = skins[q] = T.three_views(so, po, fo, r, (y0, y1))
+        f = skins[q] = T.three_views(so, po, fo, r, .06, (y0, y1))
         if m.close:
             from .truck_small_hidden import skin
             m.add(skin(name, mat, f, .0075))
