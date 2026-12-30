@@ -116,8 +116,8 @@ def _tyres(f, v, z) -> list:
     y = f.beam / 2
     at, long = _name_at(f, v)
     for i, x in enumerate(np.linspace(a + .9, b - .9, n)):
-        if abs(x - at) < long / 2 + r and not K.light():
-            x = at + math.copysign(long / 2 + r + .1, x - at)           # (none over her name)
+        if abs(x - at) < long / 2 + r + .45 and not K.light():
+            x = at + math.copysign(long / 2 + r + .45, x - at)          # (none over her name)
         h = z - .22 - r * (.9 + .16 * ((i * 7) % 3 - 1))
         out += F.tyre((x, y + .13, h), (0, 1, 0), r, .25)
         if not PL.plain():

@@ -1,0 +1,128 @@
+{
+ "large": [
+  [
+   "Over all, ladder up",
+   70.0,
+   71.73
+  ],
+  [
+   "Beam",
+   10.5,
+   10.5
+  ],
+  [
+   "Depth of the hull",
+   2.8,
+   2.8
+  ],
+  [
+   "Deepest digging",
+   25,
+   25.03
+  ],
+  [
+   "Cutter, across",
+   2.1,
+   2.1
+  ],
+  [
+   "Spud, across",
+   0.914,
+   0.91
+  ],
+  [
+   "Pipe, across",
+   0.65,
+   0.64
+  ],
+  [
+   "Weight",
+   645,
+   549.71
+  ]
+ ],
+ "small": [
+  [
+   "Over all, ladder up",
+   38.5,
+   39.85
+  ],
+  [
+   "Beam",
+   7.95,
+   7.95
+  ],
+  [
+   "Depth of the hull",
+   2.0,
+   2.0
+  ],
+  [
+   "Deepest digging",
+   14,
+   14.02
+  ],
+  [
+   "Cutter, across",
+   1.625,
+   1.62
+  ],
+  [
+   "Spud, across",
+   0.61,
+   0.61
+  ],
+  [
+   "Pipe, across",
+   0.5,
+   0.49
+  ],
+  [
+   "Weight",
+   140,
+   138.12
+  ]
+ ],
+ "smallest": [
+  [
+   "Over all, ladder up",
+   26.0,
+   26.58
+  ],
+  [
+   "Beam",
+   6.0,
+   6.0
+  ],
+  [
+   "Depth of the hull",
+   1.5,
+   1.5
+  ],
+  [
+   "Deepest digging",
+   9,
+   9.02
+  ],
+  [
+   "Cutter, across",
+   1.15,
+   1.15
+  ],
+  [
+   "Spud, across",
+   0.406,
+   0.41
+  ],
+  [
+   "Pipe, across",
+   0.35,
+   0.34
+  ],
+  [
+   "Weight",
+   55,
+   54.69
+  ]
+ ]
+}

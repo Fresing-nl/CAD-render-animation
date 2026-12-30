@@ -15108,6 +15108,7 @@
    "file": "blender/props.py",
    "items": {
     "BLACK": 5,
+    "BLACK_BLUE": 10,
     "BLUE": 0,
     "COMPANY": 8,
     "GREEN": 4,
