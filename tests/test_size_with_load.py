@@ -54,7 +54,7 @@ def test_size(scene):
     select(a, b)
     ctx = bpy.context
     obs = measure.size_parts(ctx)
-    assert len(obs) == 39
+    assert len(obs) == 44                     # 39 + the cab on its springs: cab, what stands under it, front hatch, two mirrors (0886)
     assert measure.selection_size(ctx) == pytest.approx((20.22, 3.114, 4.288), abs=.005)
     assert measure.selection_size(ctx) == pytest.approx(corners(obs), abs=.005)
     assert "with load, straight" in measure.size_line(ctx)
