@@ -60,15 +60,20 @@ class Tool:
         self.line = None
         self.status = None
         from . import ground_drag as GD, vessel_motion
+        from . import drive_sea
         with vessel_motion.at_rest(self.scene):
+            water = drive_sea.drawn_on(self.scene, ob, item)       # task 0843b: a vessel's way lies on the water
             if item is not None:
-                self.below = DR._ground(self.scene, item)
+                self.below = DR._ground(self.scene, item) if water is None else water[0]
                 self.old = DR.read(item)
                 p = next(q for q in reversed(self.old.pieces) if q.kind == "drive")
                 x, y = p.points[0] if p.closed else p.points[-1]
                 ln = DD.line_of(self.scene, item, True)
                 self.start = (float(x), float(y), float(ln.way[-1, 2]) if ln is not None else 0.0)
                 self.climb = DR._climb(DR.measured(item)["size"][2])
+            elif water is not None:
+                self.below, self.start = water
+                self.climb = 1.0
             else:
                 self.below = GD.Ground(self.scene, DR.moving(self.scene) | set(GD.members(self.scene, [ob])))
                 th = GD.Thing(self.scene, [ob])

@@ -1,8 +1,7 @@
 """Make > Parts list (CSV)… (task 0568): every different part with its file, count, group, material and mass.
 
-``read(scene, scope, hidden)`` walks the parts ONCE (``build.iter_parts`` for the whole model; the kept part tree's
-descendants of the selection for a sub-assembly) and gives ``core.parts_list.Part`` records; nothing walks a tree per
-part. The volume of a shape is worked out once per mesh (copies share their mesh) and multiplied by the copy's scale.
+``read(scene, scope, hidden)`` gives one ``core.parts_list.Part`` per placement, including the parts in each light
+instance. Working copies are already in the model tree. Volume is worked out once per mesh and scaled per placement.
 Hidden parts (the app's Hide, "left out", the eye closed in Blender) are left out unless ``hidden`` is on.
 
 Mass: an entered mass of a lifting load that is exactly this one part, else volume x the look's density
@@ -12,6 +11,7 @@ closed solid gets no mass. Nothing is stored in the project.
 
 from __future__ import annotations
 
+import ntpath
 import os
 import time
 
@@ -20,7 +20,9 @@ import bpy
 from ..core import lifting_load as LD
 from ..core import parts_list as core
 from ..core import picture_file
-from . import build, logic
+from ..core.project_name import labels
+from ..core.words import plural
+from . import build, logic, pattern
 
 WHOLE, SELECTED = "WHOLE", "SELECTED"
 
@@ -28,7 +30,7 @@ WHOLE, SELECTED = "WHOLE", "SELECTED"
 def selected_nodes(context) -> list:
     """The selected parts and sub-assemblies of the model (empty: nothing of the model is selected)."""
     objs = getattr(context, "selected_objects", None) or []
-    return [o for o in objs if o.get(build.PROP_KIND) in build.MODEL_KINDS]
+    return [o for o in objs if o.get(build.PROP_KIND) in build.MODEL_KINDS or o.get(pattern.TAG)]
 
 
 def _scope_parts(scene, nodes) -> list:
@@ -46,12 +48,106 @@ def _scope_parts(scene, nodes) -> list:
 
 def is_hidden(ob) -> bool:
     """Hidden by the app (Hide, left out for good) or by Blender's eye."""
-    if ob.get(build.PROP_EXCLUDED) or ob.hide_render:
+    if ob.get(build.PROP_EXCLUDED) or ob.hide_render or ob.hide_viewport:
         return True
     try:
         return bool(ob.hide_get())
     except RuntimeError:                 # not in the view layer
         return True
+
+
+def _lights(scene):
+    """The actual instances and their CAD parts. A pattern collection also holds decals and other extras."""
+    members = {}
+    for ob in pattern.light_objects(scene):
+        coll = ob.instance_collection
+        if coll is None or ob.instance_type != "COLLECTION":
+            continue
+        if coll not in members:
+            members[coll] = [o for o in coll.objects if o.type == "MESH" and o.get(build.PROP_KIND) == "part"]
+        yield ob, members[coll]
+
+
+def placement_count(scene):
+    """Whole model with hidden parts, without expanding repeated assemblies."""
+    return sum(1 for _ in build.iter_parts(scene)) + sum(len(parts) for _, parts in _lights(scene))
+
+
+def _placements(scene, nodes, hidden, info):
+    """Yield (source part, light instance or None). Count outside selection first to avoid double exclusions."""
+    selected = None if nodes is None else set(nodes)
+    outside = skipped = 0
+    if selected is None:
+        objs = build.iter_parts(scene)
+    else:
+        objs = _scope_parts(scene, nodes)
+        outside = sum(1 for _ in build.iter_parts(scene)) - len(objs)
+    for ob in objs:
+        if not hidden and is_hidden(ob):
+            skipped += 1
+        else:
+            yield ob, None
+    for instance, parts in _lights(scene):
+        if selected is not None and instance not in selected:
+            outside += len(parts)
+            continue
+        if not hidden and is_hidden(instance):
+            skipped += len(parts)
+            continue
+        for ob in parts:
+            if not hidden and is_hidden(ob):
+                skipped += 1
+            else:
+                yield ob, instance
+    info.update(left_out=outside + skipped, outside=outside, hidden=skipped)
+
+
+def omissions(info):
+    reasons = []
+    if info["hidden"]:
+        reasons.append(f"{info['hidden']} hidden")
+    if info["outside"]:
+        reasons.append(f"{info['outside']} outside selection")
+    return f"{info['left_out']} left out" + (" (" + ", ".join(reasons) + ")" if reasons else "")
+
+
+def _source_files(scene, memo):
+    """Working copies of subtrees have their own root without a path. Follow the pattern back to its source."""
+    roots = build.model_roots(scene)
+    parents = {}
+    for p in pattern.patterns(scene):
+        if p.source is not None:
+            original = build.model_root_of(p.source, memo)
+            if original is not None:
+                for c in p.copies:
+                    if c.kind == pattern.WORKING and c.ob is not None:
+                        parents[c.ob] = original
+
+    # A copy taken out of its pattern keeps the original model name. Only use an unambiguous match.
+    from . import copy
+    named = {}
+    for root in roots:
+        name = root.get(build.PROP_NAME) or root.name
+        named[name] = root if name not in named else None
+    paths = {}
+    names = {}
+    for root in roots:
+        current, seen = root, set()
+        while not current.get(build.PROP_SOURCE) and current not in seen:
+            seen.add(current)
+            parent = parents.get(current) or named.get(current.get(copy.COPY_OF))
+            if parent is None:
+                break
+            current = parent
+        src = current.get(build.PROP_SOURCE)
+        path = bpy.path.abspath(src) if src else current.name
+        key = ntpath.normcase(ntpath.normpath(path))
+        paths[root] = key
+        names.setdefault(key, ntpath.basename(path) if src else current.name)
+    # Distinguish files in different folders without exporting directory names.
+    keys = sorted(names)
+    files = dict(zip(keys, labels(names[k] for k in keys)))
+    return {root: files[key] for root, key in paths.items()}
 
 
 def _entered_masses(scene) -> dict:
@@ -103,7 +199,8 @@ class _Volumes:
 def read(scene, scope: str = WHOLE, hidden: bool = False, nodes=None) -> tuple[list, dict]:
     """The placed parts as ``core.Part`` records, and numbers of the read (``seconds``, ``meshes``, ``left_out``)."""
     t0 = time.perf_counter()
-    objs = _scope_parts(scene, nodes or []) if scope == SELECTED else list(build.iter_parts(scene))
+    info = {}
+    selection = (nodes or []) if scope == SELECTED else None
     groups = scene.fresing.groups
     looks: dict = {}
 
@@ -123,26 +220,12 @@ def read(scene, scope: str = WHOLE, hidden: bool = False, nodes=None) -> tuple[l
             looks[g] = got
         return got
 
-    files: dict = {}
-    memo: dict = {}
-
-    def file_of(ob) -> str:
-        root = build.model_root_of(ob, memo)
-        if root is None:
-            return ""
-        f = files.get(root.name)
-        if f is None:
-            src = str(root.get(build.PROP_SOURCE, "") or "")
-            f = files[root.name] = os.path.basename(bpy.path.abspath(src)) if src else root.name
-        return f
-
+    memo = {}
+    files = _source_files(scene, memo)
     entered = _entered_masses(scene)
     vols = _Volumes()
-    out, left = [], 0
-    for ob in objs:
-        if not hidden and is_hidden(ob):
-            left += 1
-            continue
+    out = []
+    for ob, instance in _placements(scene, selection, hidden, info):
         g = str(ob.get(build.PROP_GROUP, "") or "")
         mat_id, mat_title = look(g)
         name = str(ob.get(build.PROP_NAME, "") or ob.name)
@@ -153,11 +236,15 @@ def read(scene, scope: str = WHOLE, hidden: bool = False, nodes=None) -> tuple[l
             if v is None:
                 mass, src = None, core.NOT_CLOSED
             else:
-                det = abs(ob.matrix_world.to_3x3().determinant())
+                det = abs(logic.world(ob).to_3x3().determinant())
+                if instance is not None:
+                    det *= abs(logic.world(instance).to_3x3().determinant())
                 mass = v * det * LD.density_of(mat_id)
                 src = core.ESTIMATE if (mat_id or "") in LD.DENSITY else core.ASSUMED_STEEL
-        out.append(core.Part(name, file_of(ob), g, mat_title, mass, src))
-    return out, {"seconds": time.perf_counter() - t0, "meshes": len(vols.by), "left_out": left}
+        file = files.get(build.model_root_of(ob, memo), "")
+        out.append(core.Part(name, file, g, mat_title, mass, src))
+    info.update(seconds=time.perf_counter() - t0, meshes=len(vols.by))
+    return out, info
 
 
 def project_name() -> str:
@@ -196,7 +283,7 @@ def export(scene, path: str, scope: str = WHOLE, hidden: bool = False, nodes=Non
     core.write(path, rs, project_name(), scope=words, sep=sep)
     t = core.totals(rs)
     return {"path": path, "totals": t, "read": info["seconds"], "seconds": time.perf_counter() - t0,
-            "meshes": info["meshes"], "left_out": info["left_out"]}
+            "meshes": info["meshes"], "left_out": info["left_out"], "omissions": omissions(info)}
 
 
 # ---------------------------------------------------------------------------
@@ -233,7 +320,18 @@ class FRESING_OT_parts_list(bpy.types.Operator):
     def invoke(self, context, event):
         if not self.filepath:
             self.filepath = default_path(context.scene)
-        if not selected_nodes(context):
+        nodes = selected_nodes(context)
+        self.preview = {}
+        for scope, selection in ((WHOLE, None), (SELECTED, nodes)):
+            if scope == SELECTED and not nodes:
+                continue
+            info = {}
+            n = sum(1 for _ in _placements(context.scene, selection, False, info))
+            self.preview[scope, False] = (n, info.copy())
+            n += info["hidden"]
+            info.update(hidden=0, left_out=info["outside"])
+            self.preview[scope, True] = (n, info)
+        if not nodes:
             self.scope = WHOLE
         context.window_manager.fileselect_add(self)
         return {"RUNNING_MODAL"}
@@ -249,6 +347,12 @@ class FRESING_OT_parts_list(bpy.types.Operator):
         if not has_sel:
             col.label(text="Nothing selected", icon="INFO")
         col.prop(self, "hidden")
+        preview = getattr(self, "preview", {}).get((self.scope, self.hidden))
+        if preview:
+            n, info = preview
+            col.label(text=plural(n, "part") + " included")
+            col.label(text=plural(info["hidden"], "hidden part") + " left out")
+            col.label(text=f"{info['outside']} outside selection")
 
     def execute(self, context):
         nodes = selected_nodes(context)
@@ -264,11 +368,12 @@ class FRESING_OT_parts_list(bpy.types.Operator):
         LAST.clear()
         LAST.update(r)
         line = core.saved_line(r["totals"])
-        self.report({"INFO"}, f"{line} – {r['path']}")
+        self.report({"INFO"}, f"{line} – {r['omissions']} – {r['path']}")
         if not bpy.app.background:
             p = r["path"]
 
             def draw(menu, _context):
+                menu.layout.label(text=r["omissions"])
                 menu.layout.operator("fresing.open_file", text="Open it", icon="FILE").path = p
                 menu.layout.operator("fresing.show_in_folder", text="Show in folder", icon="FILE_FOLDER").path = p
 

@@ -56,7 +56,7 @@ def flat(v):
         n = max(2, round(L / (2.1 if v.near else 5)))
         for k in range(n + 1):
             x = -L / 2 + .1 + (L - .2) * k / n
-            s.box("STAKE", "steel", (x - .05, x + .05), (v.wide / 2 - .06, v.wide / 2 + .02), (z - .1, z + v.stake_high), .01, 1, both=True)
+            s.box("STAKE", "steel", (x - .05, x + .05), (v.wide / 2 - .06, v.wide / 2 + .02), (z - .1, z + v.stake_high), .01, 1, both=True, far=k in (0, n))
     if v.ends == "yes":
         for k in (1, -1):
             s.box("END WALL", "body", (k * (L / 2 - .06) - .04, k * (L / 2 - .06) + .04), (-v.wide / 2 + .08, v.wide / 2 - .08), (z, z + .5), .01, 1)
@@ -135,10 +135,9 @@ def hopper(v):
     else:
         s.side("HOPPER SHELL", "body", side, -w, w)
         s.side("HOPPER ROOF", "body", [(-a, h - .32), (a, h - .32), (a - .1, h - .05), (.1 - a, h - .05)], -w + .1, w - .1)
-        if v.near:
-            for k in range(4):
-                x = -a + 2 * a * (k + .5) / 4
-                s.drum("ROOF HATCH", "alu", [(0, h - .07), (.3, h - .07), (.3, h), (0, h)], (x, 0, 0), "z", (28, 16, 6))
+        for k in range(4):
+            x = -a + 2 * a * (k + .5) / 4
+            s.drum("ROOF HATCH", "alu", [(0, h - .07), (.3, h - .07), (.3, h), (0, h)], (x, 0, 0), "z", (28, 16, 6))
     if v.near:
         n = max(4, round(2 * a / 1.2))
         for k in range(n + 1):
@@ -147,7 +146,8 @@ def hopper(v):
     for k in (1, -1):
         s.box("END POST", "body", (k * (L / 2 - .1) - .06, k * (L / 2 - .1) + .06), (.8, .95), (z, knee + .4), .01, 1, both=True)
         s.box("END STAIR", "steel", (k * (L / 2 - .35) - .3, k * (L / 2 - .35) + .3), (-w + .1, w - .1), (z, z + .04), .01, 1)
-    s.boxes.append(((2 * a, 2 * w, h - .3 - knee), (0, 0, (h - .3 + knee) / 2)))
+    top = h - .28 if v.cover == "open" else h
+    s.boxes.append(((2 * a, 2 * w, top - knee), (0, 0, (top + knee) / 2)))
     return s.ready()
 
 
@@ -183,6 +183,10 @@ def tank(v):
         if abs(x) < a - .2:
             s.box("TANK SADDLE", "body", (x - .25, x + .25), (-1.1, 1.1), (v.floor - .05, z - r * .8), .02, 1)
     s.drum("DOME", "body", [(0, h - .35), (.32, h - .35), (.32, h - .05), (0, h - .05)], (0, 0, 0), "z", (36, 20, 8))
+    s.boxes.append(((.64, .64, .35), (0, 0, h - .175)))
+    if not v.near:
+        for y in (-.95, .95):
+            s.box("HAND RAIL", "steel", (-1.2, 1.2), (y - .018, y + .018), (h - .04, h), 0, 0)
     if v.band == "yes":
         s.drum("TANK BAND", "lens_amber", [(r + .004, -.15), (r + .008, -.15), (r + .008, .15), (r + .004, .15)], (0, 0, z), n=(72, 40, 14))
     if v.near:
@@ -206,7 +210,8 @@ def silo(v):
     for k in range(n):
         x = (v.front_x + v.rear_x) / 2 + v.low * ((k + .5) / n - .5)
         s.drum("SILO CONE", "body", [(0, .55), (.15, .55), (min(r * .9, v.low / n / 2), z - r * .5), (0, z - r * .5)], (x, 0, 0), "z", (40, 24, 8))
-    for k in range(3 if v.near else 0):
+    for k in range(3):
+        s.boxes.append(((.54, .54, .35), (-a + 2 * a * (k + .5) / 3, 0, h - .225)))
         s.drum("ROOF HATCH", "steel", [(0, h - .25), (.27, h - .25), (.27, h - .05), (0, h - .05)], (-a + 2 * a * (k + .5) / 3, 0, 0), "z", (28, 16, 6))
     return s.ready()
 
@@ -303,7 +308,9 @@ def tender(v):
     beams(s, v, z)
     s.box("TENDER SHELL", "body", (-L / 2 + .1, L / 2 - .1), (-v.wide / 2 + .05, v.wide / 2 - .05), (z, h - .45), .12, 2, far=True)
     if v.fill > 0:
-        s.heap(-L / 6, L / 2 - .3, v.wide / 2 - .35, h - .5, h - .5 + .5 * v.fill)
+        x0, x1, w = -L / 6, L / 2 - .3, v.wide / 2 - .35
+        s.heap(x0, x1, w, h - .5, h - .5 + .5 * v.fill)
+        s.boxes.append(((x1 - x0, 2 * w, .5 * v.fill), ((x0 + x1) / 2, 0, h - .5 + .25 * v.fill)))
     return s.ready()
 
 
@@ -336,7 +343,7 @@ MODULES = (
     Body("pocket", "Pocket for trailers", pocket, weight=2, length=(12.0, 22.0, .01, 17.1), over=2.9, low=lambda v: v.sunk, bays=bays_of_pocket, gives=("bays",), mass=lambda v: .7 * v.length,
          usual={**W, "body_across": 2.86, "body_bed": 1.155, "body_top": 1.155, "body_sunk": 9.6}, **OVER,
          **sized(ASKS, top=(.5, 1.6), bed=(1.0, 1.4), fields=(Number("sunk", "Pocket's length", 6.0, 13.0, .05), Field("set", "Set for", (Option("trailer", "A trailer"), Option("containers", "Containers")))))),
-    Body("flat", "Flat", flat, weight=4, length=(5.0, 27.0, .01, 22.35), over=2.7, belly=lambda v: v.bed - .8, bays=lambda v: bed(v, takes=(*OPEN, "coil")), gives=("bays",), mass=lambda v: .7 * v.length,
+    Body("flat", "Flat", flat, version=2, weight=4, length=(5.0, 27.0, .01, 22.35), over=2.7, belly=lambda v: v.bed - .8, bays=lambda v: bed(v, takes=(*OPEN, "coil")), gives=("bays",), mass=lambda v: .7 * v.length,
          usual={**W, "body_across": 2.8, "body_bed": 1.25, "body_top": 1.25, "body_stake_high": 1.3}, **OVER,
          **sized(ASKS, top=(.3, 1.8), bed=(.4, 1.6), fields=(Field("stakes", "Stakes", (Option("none", "Down"), Option("up", "Up"))), Number("stake_high", "Stakes' height", .4, 3.0, .05), Field("ends", "End walls", (Option("no", "Down"), Option("yes", "Up"))))) | {"high": lambda v: max(v.top, v.bed + (v.stake_high if v.stakes != "none" else 0), v.bed + (.5 if v.ends == "yes" else 0))}),
     Body("closed", "Closed", closed, weight=4, length=(7.0, 25.0, .01, 23.9), over=2.6, belly=lambda v: v.bed - .8, holds=dense(.35), mass=lambda v: .8 * v.length,
@@ -344,13 +351,13 @@ MODULES = (
          **sized(FULL[:-1], fields=(Field("door", "Doors", (Option("walls", "Sliding walls"), Option("one", "One door a side"), Option("none", "None"))), ROOF))),
     Body("open", "Open box", opened, weight=5, length=(6.0, 20.0, .01, 14.04), over=2.52, belly=lambda v: v.bed - .8, holds=dense(.8), mass=lambda v: .85 * v.length, usual={**W, "body_across": 3.0, "body_bed": 1.235, "body_top": 3.25}, **OVER,
          **sized(FULL)),
-    Body("hopper", "Hopper", hopper, weight=4, length=(8.0, 21.0, .01, 12.54), over=2.52, holds=dense(.85), mass=lambda v: 1.1 * v.length, usual={**W, "body_across": 3.0, "body_bed": 1.25, "body_top": 4.0}, **OVER,
+    Body("hopper", "Hopper", hopper, version=2, weight=4, length=(8.0, 21.0, .01, 12.54), over=2.52, holds=dense(.85), mass=lambda v: 1.1 * v.length, usual={**W, "body_across": 3.0, "body_bed": 1.25, "body_top": 4.0}, **OVER,
          **sized(FULL, fields=(Field("cover", "Top", (Option("open", "Open"), Option("roof", "Roof with hatches"))),))),
     Body("tipping", "Tipping tubs", tipping, weight=2, length=(9.0, 16.0, .01, 12.54), over=2.52, holds=dense(.8), mass=lambda v: 1.3 * v.length, usual={**W, "body_across": 3.05, "body_bed": 1.5, "body_top": 3.45}, clear=lambda v: v.bed - .42,
          **sized(FULL, fields=(Field("tubs", "Tubs", (Option("2", "Two"), Option("1", "One"), Option("3", "Three"))),))),
-    Body("tank", "Tank", tank, weight=5, length=(8.0, 20.0, .01, 17.0), over=2.77, holds=lambda v: round((v.length - 1.6) * .785 * (v.tank - .02) ** 2 * .85, 1), mass=lambda v: .9 * v.length,
+    Body("tank", "Tank", tank, version=2, weight=5, length=(8.0, 20.0, .01, 17.0), over=2.77, holds=lambda v: round((v.length - 1.6) * .785 * (v.tank - .02) ** 2 * .85, 1), mass=lambda v: .9 * v.length,
          usual={**W, "body_across": 2.7, "body_bed": 1.2, "body_top": 4.28, "body_tank": 2.75}, **sized(FULL[:-1], fields=(TANK, Field("band", "Orange band", (Option("no", "No"), Option("yes", "Yes"))))) | {"width": lambda v: max(v.across, v.tank), "clear": lambda v: min(v.bed - .22, v.top - v.tank - .25)}),
-    Body("silo", "Silo for powder", silo, weight=2, length=(8.0, 20.0, .01, 16.24), over=2.52, low=lambda v: 0.0, holds=lambda v: round((v.length - 1.8) * .785 * v.tank ** 2 * 1.0, 1), mass=lambda v: .7 * v.length,
+    Body("silo", "Silo for powder", silo, version=2, weight=2, length=(8.0, 20.0, .01, 16.24), over=2.52, low=lambda v: 0.0, holds=lambda v: round((v.length - 1.8) * .785 * v.tank ** 2 * 1.0, 1), mass=lambda v: .7 * v.length,
          usual={**W, "body_across": 2.9, "body_bed": 1.2, "body_top": 4.28, "body_tank": 2.8}, clear=lambda v: min(v.bed - .22, v.top - v.tank - .2), **sized(FULL[:-1], fields=(TANK,))),
     Body("cars", "Two decks for cars", cars, weight=2, length=(12.0, 20.0, .01, 15.5), over=2.6, mass=lambda v: .75 * v.length, gives=("bays",),
          bays=lambda v: (Bay(v.length / 2 - .1, -v.length / 2 + .1, v.bed, 2.9, ("vehicle", "model"), high=v.upper - .05), Bay(v.length / 2 - .1, -v.length / 2 + .1, v.bed + v.upper, 2.9, ("vehicle", "model"))),
@@ -367,5 +374,5 @@ MODULES = (
     Body("coils", "Coils under hoods", coil_hood, weight=2, length=(9.0, 16.0, .01, 12.04), over=2.52, holds=lambda v: 6.2 * v.length, mass=lambda v: 1.05 * v.length, usual={**W, "body_across": 2.9, "body_bed": 1.17, "body_top": 3.95}, **OVER, **sized(FULL[:-1])),
     Body("tub", "Tipping tub, field railway", tub, weight=.1, length=(1.2, 4.0, .01, 1.9), over=.95, holds=lambda v: round(.45 * v.length * v.across * max(.1, v.top - v.bed) * 1.6, 1), mass=lambda v: .15 * v.length, clear=lambda v: v.bed - .05,
          usual={"body_across": 1.3, "body_bed": .55, "body_top": 1.25, "gear": "tipcart", "under": "middle", "gauge": "600", "front": "link", "rear": "link", "head": "wall", "tail": "wall"}, **sized(FULL, across=(.7, 1.9), bed=(.35, .9), top=(.6, 2.0))),
-    Body("tender", "Tender: water and coal", tender, weight=.2, length=(5.0, 11.0, .01, 9.0), over=2.4, holds=lambda v: 3.8 * v.length, mass=lambda v: 1.5 * v.length, usual={**W, "body_across": 2.95, "body_bed": 1.3, "body_top": 3.3, "front": "bar"}, **OVER, **sized(FULL)),
+    Body("tender", "Tender: water and coal", tender, version=2, weight=.2, length=(5.0, 11.0, .01, 9.0), over=2.4, holds=lambda v: 3.8 * v.length, mass=lambda v: 1.5 * v.length, usual={**W, "body_across": 2.95, "body_bed": 1.3, "body_top": 3.3, "front": "bar"}, **OVER, **sized(FULL)),
 )

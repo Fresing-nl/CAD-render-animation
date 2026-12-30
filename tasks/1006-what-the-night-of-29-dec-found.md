@@ -116,3 +116,56 @@ Then: what the maker made for something goes with it, when nothing else uses it 
 ---
 
 ## Reports
+
+### 1006j – STL and 3D page of a large model
+
+Built on `main` plus 0987a. Kept both reports at the merge conflict in the 0982 task file. Reproduced both findings before changing code. The regression tests first counted eight temporary meshes for eight assemblies and three bounds calls for a page with two cameras. Now both counts are one on an unchanged model.
+
+- Single STL above 1,000 parts keeps assembly order and reuses one mesh. Each batch stops at 32,000 vertices plus triangles, finishing the current part. Blender still writes the normals. Check the counts and lengths, join the binary records and replace the destination only on success. A large individual part must still fit. Disk needs room for the new file and a batch alongside any old file. The operator also collected shown parts twice. It now uses the checked list.
+- Plain static pages reuse the centre only for the same parts, frame and unchanged scene. A picked sharp spot keeps its own target. `cameras.focus_distance` takes no centre, so the page uses the same projection and behind-camera rule locally. Animation, surroundings and changes during export keep the original camera calculation. This includes some first exports and releases of temporary evaluated meshes.
+
+Linux AMD EPYC 9V74, four CPU quota, 16 GiB, bpy 5.2.3. Review 0997e's shared 70 mm cube grid, 100 parts per assembly, three heights, ISO camera. Median wall seconds of five, before → after. Page times alternate old and new after warming each once. Peak process RSS in MiB from separate fresh processes per size and export, five runs each, including setup. Machine load varied.
+
+| Export | 2,000 | 10,000 | 25,000 |
+| --- | ---: | ---: | ---: |
+| STL seconds | 0.539 → 0.444 | 3.677 → 2.418 | 13.257 → 7.528 |
+| STL peak MiB | 527.3 → 502.3 | 761.5 → 756.8 | 1230.1 → 1225.7 |
+| 3D page seconds | 0.533 → 0.502 | 1.444 → 1.504 | 3.268 → 2.856 |
+| 3D page peak MiB | 735.4 → 732.5 | 986.9 → 990.4 | 1465.1 → 1466.8 |
+
+Page wall time rose about 0.06 s at 10,000 despite halving the bounds calls. Times above are with no other test running for the page pairs. With tests alongside, 2,000 and 10,000 took 1.216 → 1.281 and 2.095 → 2.540 s. Peak page memory varied by up to 4 MiB. No claim for 100,000 or out-of-memory conditions.
+
+Compared STL, GLB and HTML byte for byte at all three sizes. Checked 12 triangles per cube and no GLB problems. Tests also compare hidden, shared, mirrored, rotated and modified parts, separate files, sharp spots, a camera facing away and a house excluded from the camera bounds. Cancel and truncated output keep the prior file. Export offers mm and m. Tested with measurements set to inches and a test-only 1000/25.4 file scale. No controls or steps changed.
+
+Local mesh, page, faces, film and regression tests gave 49 passes and one browser skip. Final regression file alone gave 10 passes including the added modifier case. Extra Chromium check over loopback with software rendering was inconsistent. At 250 ms the camera could still be at the start. With 2.5 s waits one run missed frame 110 by 0.087° against 0.05°. The original and new film GLB and HTML matched the failing run byte for byte. Replaying both against the fixture passed position, angle and field of view at frames 13, 75 and 110 with identical results (0.00030° at 110). No browser or tolerance change committed.
+
+Assigned GPT-6.3 Astra · Medium. The scope fit Medium. The session identifies itself as GPT-6 Codex without a verifiable picker label or effort. One full run requested on `task/1006j-quick-hand-out` for the lead to read.
+
+### 1006d – A print file with no flat triangle
+
+- Repeated 1002b #5 with the Draft box and slide from 0879b (8ac139fb6) in a scratch copy, then ran the print job on main and this branch. At 1 ∶ 100 each format had 17 flat triangles by colour group (including STL 1756) and nine by sub-assembly. At 1 ∶ 150 by colour group both had zero.
+- Two flat neighbours could swap an edge back and forth for all 20 rounds. Now only a neighbour with area gives up the long edge. Both new triangles must have area before the next pair is tried. The checks use the corners in the finished files, count each edge once each way and check shells separately. A failed piece is named. Two touching or overlapping plate objects stop Make with both names.
+- Two more cases found by the print tests. Four decimal places joined the edges of a belt, so 3MF retries with seven when rounded corners leave bad edges. Two blocks touched even though the bed calls for 3 mm between them. The extra file `core/print_pieces.py` is needed because only packing knows the bed limits and the areas to keep free. It now reserves the gap around each footprint, even with the centre free. On the 2 mm grid that allows 4 mm and can cost another bed. The guide addition in `060-import.md` explains the warning.
+- The new tests failed before the fixes. For the independent test install trimesh, lxml and networkx alongside the test dependencies and run `python -m pytest tests/test_print_files.py`. It skips that one test without them. Locally trimesh 5.2.6 read 300 seeded models (flat fans, convex hulls and bored hulls) at 1 ∶ 10, 25, 50, 100 and 150 in both formats. All 3,000 closed, consistent winding, every triangle above zero area and volume within 0.1% of the source. No reader repair, only joining STL corners.
+- Box after the fix, including the gap tests, independently read as above. All 50 objects closed, none flat, largest volume difference 0.00077% or less. One bed per job, one slide, 48.50 / 32.33 mm travel at 1 ∶ 100 / 150, 0.20 mm clearance. No physical print.
+- Same four-core Linux worker. Median of five alternating writes, reads and checks of all STLs, plate and gap test, same source solids packed by each version. Sizes in bytes for those files. Excludes making the solids and PDF. Other tests shared the worker so times are indicative.
+
+| Box | Pieces | Flat per format before → after | Seconds before → after | Bytes before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Colour group 1 ∶ 100 | 11 | 17 → 0 | 3.504 → 1.681 | 3,313,196 → 3,313,133 |
+| Colour group 1 ∶ 150 | 7 | 0 → 0 | 0.825 → 0.646 | 1,672,090 → 1,672,086 |
+| Sub-assembly 1 ∶ 100 | 4 | 9 → 0 | 3.543 → 1.138 | 3,446,493 → 3,446,327 |
+
+- 108 print tests passed locally. Guide built, 23 guide tests passed directly. The browser test timed out because Chromium blocks file URLs here. Its unchanged checks passed with Playwright loading the generated HTML into Chromium in memory. Opening the guide from disk remains for CI.
+- Codex GPT-6. The brief names GPT-6.3 Astra · Medium. The exact picker label and effort are unavailable here. The allocation was enough. No subagents. One full run requested for the lead to read.
+
+### 1006b – Lanes, cabs and bogies
+
+Built on `task/1006b-lanes-cabs-bogies` from main with 0629e (31b4e1a5) and 0905d1 (afdca9fc). No queue or merge to main.
+
+- **1002c 4.** On the 400 m motorway, seed 5, gap 30 m, both traffic sides, all 21 lorries and all 19 trailers stood at ±4.4 m. Now all 21 lorries and 20 trailers stand at ±8 m. The draw depends on the lane. Only `vehicle_sets.lanes` interpreted the number for placement. It now asks `roads.outer_lane`. Checked every road kind, both traffic sides and ordinary roads with four and six lanes.
+- **1002c 5 and saved trains.** The hood, three-axle shunter and middle cab all accepted the upright cab. The second `needs` hid the check. Bend width is now `required_width`. Choosing the cab or adding that locomotive fails with “This cab needs a locomotive with one long box”. A saved three-car row gave no warning before. It opens with the same choices and names vehicle 2 in the faults list. No change to the saved format. A source test catches repeated methods in any app `Layout`.
+- **1002c 6.** In Blender 5.2.3 the Far coach went from 144 vertices, lowest +1.090 m, to 432, lowest −0.024 m (wheel flange). Both sides of both bogies are present. Far reads Near, so the bogie now supplies its side frames there. The electric bogie had the same problem. Far wheelsets have two eight-sided faces. The whole stays within 300 triangles.
+- **All 83 designs.** Before the fixes, the Far low point differed by over 30 mm on 82 designs. The top differed on 15 at Far and 11 at Light. Tests compare bottom, top and total height with Near at every distance, using the assembled Far geometry without textures. The extra shape files are `trains_plain/wagons.py` for stakes, tank tops, hatches and coal, `trains/roof_air.py` for lifting eyes and `trains/end_gangway.py` for the low cable of the suspended tram section. The shared distance rules in `train_frame.py` leave 0905c1's locomotive files alone. Only `bogie` changed in `gear_coach.py`. Shape revisions keep older cached pieces separate. Updated the tested limits and bend call in `tasks/0905/TRAIN-API.md`, the road guide and What's new.
+- **Local checks.** Linux, Blender 5.2.3. 393 passed across train frame, examples, looks, noses, texts, the new regressions, many vehicles and three road lane checks. Two more Blender road placement tests passed. Guide built, 23 guide checks passed directly. Chromium blocked the file URL, so the remaining browser check passed with the same page and assertions via Playwright on loopback. Windows and GPU rendering untested here. One GitHub `[full run]` for the lead to read.
+- **Model.** Codex (GPT-6). The requested setting was GPT-6.3 Astra · Medium. The exact picker label and effort were unavailable to verify. Medium seems appropriate for the logic fixes. Checking every train exposed more shape work than the coach example suggested.

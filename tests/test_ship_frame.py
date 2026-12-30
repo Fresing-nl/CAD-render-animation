@@ -129,13 +129,13 @@ def test_a_ship_keeps_its_triangles(level, part):
 
 
 def _outside(p, level):
-    """How far a module's shape stands out of the rooms it declares: (metres, part)."""
+    """How far a module's shape stands out of the rooms it declares and the openings it has cut out of the hull: (metres, part)."""
     with kit.at_level(level):
         parts = [q for q in p.module.make(p.v.at(level, False)).parts if "RAIL" not in q.name or "COVER" in q.name]
     if not parts:
         return 0.0, ""
     V = np.concatenate([q.V for q in parts])
-    out = np.min([np.max([a - V[:, 0], V[:, 0] - b, c - V[:, 1], V[:, 1] - d, e - .12 - V[:, 2], V[:, 2] - f], 0) for a, b, c, d, e, f in ship_space.boxes_of(p.module, p.v)], 0)
+    out = np.min([np.max([a - V[:, 0], V[:, 0] - b, c - V[:, 1], V[:, 1] - d, e - .12 - V[:, 2], V[:, 2] - f], 0) for a, b, c, d, e, f in (*ship_space.boxes_of(p.module, p.v), *p.module.holes(p.v))], 0)
     k = int(out.argmax())
     return float(out[k]), np.concatenate([[q.name] * len(q.V) for q in parts])[k]
 
