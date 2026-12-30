@@ -176,3 +176,10 @@ Linux, bpy 5.2.3 CPU. After the merge, 33 queue, ground, compatibility and panel
 Precheck and all 24 guide checks passed, including Chromium with the HTML loaded in memory.
 No missing tooltips. No local Windows or GPU check. One replacement full run authorized after
 the failed checkpoint.
+
+**Run 52669209052 on 252c0848f.** The panel and pacing checks passed. 157 jobs passed.
+GitHub stopped Linux test suite 49 after 19 minutes and cancelled the run. Ran all 32 files
+locally in separate processes. 595 cases passed. Two undo tests for loops and deck cranes
+skipped because the local standalone Blender is 4.3.2 and only the Python module is 5.2.3.
+GitHub refused the job retry with HTTP 403. The lead needs to retry
+[only suite 49 and its verdict](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52669209052/job/163001856799).
