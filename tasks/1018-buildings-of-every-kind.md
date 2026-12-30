@@ -185,3 +185,16 @@ building tests. Windows install p8 reported no answer from Edge after 45 s
 in `web3d.sail`. GitHub denied the failed-job retry with HTTP 403.
 **For the lead**, open the run and choose **Re-run jobs → Re-run failed jobs**
 before queueing. The two timeouts still need a green result.
+
+### 1018q – Design
+
+The builder owns building_gen.py, building_grow.py, growth volumes.py,
+tests/test_building_recipe.py and GROW-API.md. Use the existing Building and
+file interface. Check the source against the current house before using it.
+Apply building changes to that source, grow from its saved options and retry
+hand edits to added parts. Keep unplaced choices in dropped or left_out.
+Both change and again functions, grow and a JSON round trip must agree.
+
+The independent tester owns tests/test_building_recipe_break.py in a separate
+worktree. Track choices independently across 5,000 random sequences of 2–12
+steps over all kinds and styles. Check each result and repeatability.
