@@ -1,6 +1,7 @@
-"""Task 0838d: what the fast boat costs – a frame change and a small render with and without her shape and her spray.
+"""Task 0838d: what a vessel's raised water costs – a frame change and a small render without and with her waves in the mesh, her
+hollow and her spray (a ship has only the waves).
 
-    ~/venv/bin/python tasks/0838/fast_cost.py <work> <rib|crew> <knots> [levels fewer in the view] [renders]   (one JSON line; about a minute)
+    ~/venv/bin/python tasks/0838/fast_cost.py <work> <rib|crew|coaster|tanker|bulk|barge> <knots> [levels fewer in the view] [renders]   (one JSON line; about a minute)
 """
 import json
 import os
@@ -32,17 +33,21 @@ def main(work, kind, knots, less="", renders="2"):
         WF.VIEW_LESS = int(less)
     sc = FP.scene(work, kind, knots)
     FP.look(sc, "behind")
-    sea, sprays = WF._sea(), WF._sprays()
+    from fresing_render.blender import wake_waves as WW
+    sprays = WF._sprays()
+    sea = next(o for o in bpy.data.objects if o.type == "MESH" and o.modifiers.get("Horizon"))
     S2.cycles(sc, 640, 360, 16)
 
-    def show(shape, spray):
-        sea.modifiers[WF.MOD].show_viewport = sea.modifiers[WF.MOD].show_render = shape
+    def show(waves, shape):
+        for name, on in ((WW.MOD, waves), (WF.MOD, shape)):
+            if sea.modifiers.get(name) is not None:
+                sea.modifiers[name].show_viewport = sea.modifiers[name].show_render = on
         for o in sprays:
-            o.hide_viewport = o.hide_render = not spray
+            o.hide_viewport = o.hide_render = not shape
         bpy.context.view_layer.update()
     out = {"kind": kind, "knots": float(knots), "less": WF.VIEW_LESS}
     for _round in range(3):
-        for name, on in (("none", (False, False)), ("shape", (True, False)), ("all", (True, True))):
+        for name, on in (("none", (False, False)), ("waves", (True, False)), ("all", (True, True))):
             show(*on)
             out.setdefault("frame_ms_" + name, []).append(frames(sc))
     for _round in range(int(renders)):
