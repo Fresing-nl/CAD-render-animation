@@ -22,14 +22,20 @@ def tyres_up(lay) -> tuple:
 
 
 def side_steps(lay) -> tuple:
-    """The steps under a closed body's usual side doors: ((wall, "deep" or "slim", from, to), …). None where a wheel stands."""
+    """The steps under a closed body's usual side doors: ((wall, "usual" / "deep" / "slim", from, to), …): the usual one where no wheel is below it, else what room there is beside the wheel, or none."""
     if lay.board is None or lay.own("body", lay.body).get("places") is not None:          # (doors set by hand carry their own)
         return ()
-    return tuple((i.wall, *i.step) for i in lay.board.items if i.step)
+    out = []
+    for i in lay.board.items:
+        if i.sort == "door" and i.wall in ("left", "right"):
+            free = any(a <= i.at + .10 and i.end - .10 <= e for a, e, _deep in lay.board.walls[i.wall].under)
+            if free or i.step:
+                out.append((i.wall, "usual", round(i.at, 3), round(i.end, 3)) if free else (i.wall, *i.step))
+    return tuple(out)
 
 
 FACTS = {
     "tyres_up": Fact("a closed body: where a tyre reaches up beside its low edge: ((from, to, clear up to), …)", tyres_up, ()),
-    "side_steps": Fact("a closed body: the steps under its usual side doors", side_steps, ()),
+    "side_steps": Fact("a closed body: the steps under its usual side doors: ((wall, kind, from, to), …)", side_steps, ()),
     "floor": Fact("the body's loading floor above the frame", lambda lay: lay.floor_at, .18),
     "rear_open": Fact("does the body stand open at the rear (its own choice ``open`` is \"rear\" or \"all\")", lambda lay: lay.own("body", lay.body).get("open") in ("rear", "all"), False)}

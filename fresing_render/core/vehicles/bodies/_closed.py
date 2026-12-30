@@ -408,8 +408,8 @@ def side_door(b: Closed, d, z1, mat="body", node="side_door_l", share=0.0, wide=
         H.grab(H.Face(b), d - .09, y + .001, z0 + .35, z0 + .90, share)
     b.hinge(node, (e + .006, y + .014, 0), "z", 168, share)
     wall, usual = "left" if b.sides[0] > 0 else "right", ("deep", d + .10, e - .10)       # out when the door is open, else pushed in under the floor; none over a wheel
-    for kind, a, c in [usual] if b.steps is None else [q for w, *q in b.steps if w == wall and d < (q[1] + q[2]) / 2 < e]:
-        treads(b, *(usual if kind == "deep" and c - a > min(.85, e - d - .20) - .002 else (kind, a, c)), 1.0 if share else 0.0)
+    for kind, a, c in [("usual", d, e)] if b.steps is None else [q for w, *q in b.steps if w == wall and d < (q[1] + q[2]) / 2 < e]:
+        treads(b, *(usual if kind == "usual" else (kind, a, c)), 1.0 if share else 0.0)
     return d, e, z0, z1
 
 
