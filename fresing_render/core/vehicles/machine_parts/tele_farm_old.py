@@ -34,7 +34,7 @@ def farm_old(m, v):
     # ---- the weight: a plain casting with sloped corners
     back = q([(-3.150, .56), (-3.150, 1.10), (-3.360, 1.10), (-3.450, 1.00), (-3.450, .68), (-3.360, .56)])
     plan = [(q.x(-3.1), w - .22), (q.x(-3.30), w - .22), (q.x(-3.46), w - .40), (q.x(-3.46), -w + .40), (q.x(-3.30), -w + .22), (q.x(-3.1), -w + .22)]
-    S._box(m, "COUNTERWEIGHT", "body", [(smooth(back, [.01, .03, .05, .05, .05, .05], .02), SIDE, -3, 3, 0), (smooth(plan, [.01, .05, .05, .05, .05, .01], .03), TOP, 0, 4, 0)], .022)
+    S._box(m, "COUNTERWEIGHT", "body", [(smooth(back, [.01, .03, .08, .08, .08, .05], .035), SIDE, -3, 3, 0), (smooth(plan, [.01, .10, .10, .10, .10, .01], .04), TOP, 0, 4, 0)], .022)
     S.tail_lamps(m, (q.x(-3.452), w - .56, q.z(.90)), w=.24, h=.10)
     # ---- the engine: a folded box, higher at the back, a tub in grey under it
     hood = q([(-.74, .76), (-.70, 1.20), (-.77, 1.26), (-1.78, 1.455), (-1.90, 1.40), (-1.90, .76)])
@@ -56,7 +56,7 @@ def farm_old(m, v):
     tank = q([(-.86, .50), (-.86, .985), (-1.16, .985), (-1.16, .50)])
     tank2 = q([(-1.62, .50), (-1.62, .985), (-1.96, .985), (-1.90, .50)])
     for o in (tank, tank2):
-        S._box(m, "TANK", "greypaint", [(smooth(o, [.04, .01, .01, .04], .02), SIDE, yl + .003, w - .12, .014)], .014)
+        S._box(m, "TANK", "greypaint", [(smooth(o, [.04, .01, .01, .04], .035), SIDE, yl + .003, w - .12, .014)], .014)
     if m.near:
         for z, d in ((.44, .02), (.74, .05)):
             m.add(rbox("STEP", "steel", (abs(q.x(-1.62) - q.x(-1.16)) + (.0 if z < .5 else .02), .15, .026), ((q.x(-1.16) + q.x(-1.62)) / 2, w - .125 - d, q.z(z)), .005, 1))

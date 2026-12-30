@@ -33,6 +33,9 @@ Links and numbers only; no picture or drawing of a maker is in this repository. 
 
 The boom, where the sheet says it: 525-60E −2° to 67°, carriage 11° back and 114° down; HTH −1° to 58°, forks 11° back; MHT carriage 20° / 115° (12 t), 12° / 105° (18 and 23 t); 520-40 carriage 140° in all.
 
+Drawn, rear face to where the forks hang × width × height without beacon: 1.8 t 3.38 × 1.56 × 1.97 · 2.5 t 4.02 × 1.84 × 1.89 · 3 t 3.99 × 2.00 × 2.10 · farm 3.1 t 4.99 × 2.23 × 2.49 · 4.2 t 4.99 × 2.34 × 2.49 ·
+3.8 t 5.21 × 2.36 × 2.49 (between the two sheets) · old 4.65 × 2.36 × 2.62 · heavy 12 t 5.94 × 2.50 × 2.90 · 18 t 6.60 × 2.50 × 2.93 · 23 t 6.86 × 2.66 × 2.96 · 30 t 7.95 × 3.00 × 3.61 (`tests/test_machine_telehandlers.py`).
+
 ## What was read from the side and front views
 
 The outlines of cab, doors, panes, bonnet, tail, mudguards and boom were read point by point from the sheets' own views, scaled with their wheelbase, overhangs, height and width (about ± 10 mm), and stand as
@@ -44,6 +47,7 @@ points (x, z) in `machine_parts/tele_small.py`, `tele_farm.py`, `tele_heavy.py`.
 * **Heavy:** the tail curls up to 2.50 m round the boom's pin; a drop-shaped cab under a hood of steel that comes up from behind; three steps in a box under the door; slits of the cooler in the rear.
 * **Old:** drawn from the numbers above and from how such machines were built then (the pin at about 2.05 m on a tower of plates, square cab, plain engine box, tall exhaust); no side view of a 525-67 with sizes was found.
 
+**The lifting cylinder's pins** no sheet gives. Ours are placed so that one rod can do the whole way: at most 1.9 times as long when out as when in.
 **Where ours differs on purpose:** colours, names, badge, lamps; no maker's lettering anywhere.
 **Where ours differs and it is known:** the heights are without beacon and roof lamps; the steps under the 30 t one's cab and its body follow the 23 t one's, stretched to the HTH's sizes (the real one has its cab further forward and a black tail);
 the 3 t compact is the 2.5 t one's body on the 527-55's measures; the 18 t one's boom starts at −6.5° as the drawing shows it, the table does not say.
