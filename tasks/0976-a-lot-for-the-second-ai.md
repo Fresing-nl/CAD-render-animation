@@ -138,6 +138,20 @@ Precheck passed. Locally 27 vehicle fault checks and the 0891b open-door case pa
 
 One [full run 52667261755](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52667261755) after the return, green on 57405cd78. READY FOR THE LEAD: 0979 on `task/0979-vehicle-faults`.
 
+#### After train 0.2.738
+
+Merged main through 49d75141f. Repeated the failure in `diesel_fast` with 4.005 m at Close and 3.95827 m at Near, a difference of 46.7 mm. The locomotive uses the aerial in `trains/cab_box.py`. The passenger cab drawing in `trains/cab_rail.py` also lost height on some builds.
+
+`trains/_look.within` uses `coarse.ladder` to remove points in stages. It could fold the top onto the slope. Capped profiles now carry their axis through moves and mirrors. The train and vehicle kit thinners can remove points around each end ring but cannot move them onto another ring. The original outward winding, 30 mm limit and triangle budgets stay in place.
+
+[Heights before and after](0979/heights.md) for 13 train cab builds and 62 individual profiles. The diesel aerial now reaches 3.977 m at both Near and Light, up from 3.950 m. Under fixed thinning targets, 16 profiles lost height at Near and 22 at Light before the fix. All kept their height afterward.
+
+Local checks passed. 275 in `test_train_frame.py` and `test_trains*.py`, 18 in `test_train_looks.py`, 149 in the two 0979 files with the same 30 expected clearance failures, and precheck. All six new axis and level cases failed with end protection disabled. Codex (GPT-6, exact variant and effort unavailable). Medium fit this follow-up.
+
+[Run 52805799656](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52805799656) passed the train tests but my axis lookup rejected the concrete pump’s `-y` in five truck tests. Reproduced locally, then made the axis follow the same branches as the mesh and added Near and Light coverage for `-y`. No change to how the pump places its fittings. After the fix, all 151 truck frame tests passed, plus 133 in the special truck bodies, vehicle faults and diesel train case together.
+
+[Corrected run 52814158542](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52814158542) on cb4cac560 passed the pytest suites, including both truck suites, but the overall verdict is red. [Linux 44](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52814158542/job/163485156233) passed its pytest verdict and timed out at 19 minutes during the packaged self-test. [Windows update](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52814158542/job/163486631703) failed at stop d with `(77, False)`, the missing lock also reported in task 1003. GitHub refused both the failed-jobs rerun and individual job reruns (HTTP 403). Please rerun failed jobs on this run before queueing. No installer or CI changes.
+
 ### 0981 – Move selected to group counts each part once
 
 - **Fix.** “Move selected to group…” uses the same selection walk as “Put selected in.” With a cover subassembly, its plate and three screws (one hidden and one linked copy), the old code reported seven for four. It now reports four in either selection order. “Put ticked in group” reports three for the three matching screws. The test checks which objects actually changed group, and the guide and What's new describe the count.
