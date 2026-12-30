@@ -171,6 +171,60 @@ def test_whole_at_any_pose(kind, seed):
     pytest.fail("no pose of forty goes")
 
 
+IN_GROUND = [("bent 18", dict(slew=180, **{"raise": -20}, extend=1.25, jib=39)), ("straight 14", dict(**{"raise": -17}, extend=2.2, jib=38)), ("straight 14", dict(**{"raise": -17}, extend=1.85, jib=0)),
+             ("straight 20", dict(slew=-180, **{"raise": -15}, extend=2.65, jib=32, turn=-80)), ("straight 26", dict(**{"raise": -12}, extend=2.65, jib=76)), ("bent 11", dict(**{"raise": -24.5}, extend=.9)),
+             ("bent 18", dict(steer=34, extend=4, jib=-62, turn=-90)), ("old 12", dict(slew=180, steer=-34, **{"raise": -11.6}, extend=4.05, turn=80))]
+
+
+@pytest.mark.parametrize("size,pose", IN_GROUND, ids=[f"{s} {k}" for k, (s, _p) in enumerate(IN_GROUND)])
+def test_no_part_of_the_arm_goes_into_the_ground(size, pose):
+    """The level head, the nose, the jib's cylinder, the basket's mount – not only the basket's corners (found by the independent tester)."""
+    assert any("in the ground" in t for t in refused(size, pose))
+
+
+def drawn(lay, but=("wheel", "steer", "chassis")):
+    """Every piece as it is drawn, at Near -> (lowest, highest) corner."""
+    V_ = np.vstack([q.V for pc in lay.pieces() if not any(w in pc.module.id for w in but) for q in M.placed(M.model_of(pc, "near", False, F.BUDGET), pc).parts])
+    return V_.min(0), V_.max(0)
+
+
+@pytest.mark.parametrize("size", ("bent 11", "bent 18", "straight 14", "straight 40", "old 12"))
+def test_what_it_lets_one_do_is_over_the_ground(size):
+    """Low poses at random: what is not refused is drawn over the ground, and no higher than it says."""
+    r, went = random.Random(size), 0
+    moves = {m.id: m for m in layout(size).rig.moves}
+    for _k in range(60):
+        pose = {k: r.uniform(m.lo, m.hi) for k, m in moves.items() if k != "riser"}
+        pose["raise"] = r.uniform(moves["raise"].lo, moves["raise"].lo + 15)
+        lay = layout(size, **{"to_" + k: round(v, 2) for k, v in pose.items()})
+        if lay.clashes:
+            continue
+        lo, hi = drawn(lay)
+        assert lo[2] > -.045 and hi[2] < lay.size().height + .12, pose
+        went += 1
+        if went == 6:
+            return
+    assert went
+
+
+@pytest.mark.parametrize("size", REAL)
+def test_no_longer_and_no_higher_than_it_says(size):
+    """The loop over the controls, the boom's tail: in the size it gives, that a door is checked with."""
+    lay = layout(size)
+    lo, hi = drawn(lay, but=())
+    s = lay.size()
+    assert hi[2] < s.height + .04
+    assert hi[0] - lo[0] < s.front - s.rear + .04 and hi[0] - lo[0] == pytest.approx(REAL[size][0], rel=.03)
+
+
+@pytest.mark.parametrize("width", (1.33, 1.40, 1.50))
+@pytest.mark.parametrize("a", (-32.0, 32.0))
+def test_the_narrow_ones_wheels_turn_free_of_its_box(width, a):
+    lay = layout("bent 11", width=width, steer="all", to_steer=a)
+    if not lay.clashes:
+        whole(lay)
+
+
 @pytest.mark.parametrize("start", STARTS)
 def test_smooth_and_light_enough_close_up(start):
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(__file__)), "tools"))
