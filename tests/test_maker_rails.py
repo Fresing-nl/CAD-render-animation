@@ -164,7 +164,8 @@ def test_the_page_draws_everything(scene, terrain):
         assert ("rail_row" in more) == (x.id not in (a, b, c, d))
         assert ("rail_apart_u" in more or "rail_apart_i" in more) == (x.id == c)
     from fresing_render.blender import ui_maker_outdoor
-    assert ui_maker_outdoor.LATER[-1][0] == UI.TITLE and UI.TITLE in ui_maker_outdoor.NO_TERRAIN
+    titles = [t for t, _ in ui_maker_outdoor.LATER]          # step 5 is the first: this one is step 10, "Surfaces, quays, fences" (0860h) comes after it
+    assert titles.index(UI.TITLE) == 5 and UI.TITLE in ui_maker_outdoor.NO_TERRAIN
 
 
 def test_the_fields_change_the_track(scene):
