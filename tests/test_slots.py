@@ -14,6 +14,7 @@ import numpy as np  # noqa: E402
 
 from fresing_render.core import lamps as L, vehicles as V  # noqa: E402
 from fresing_render.core.vehicles import kit, modular, slots as SL, spec as S, truck_frame as TF, van_frame as VF  # noqa: E402
+from plain_cab_parts import plain_parts  # noqa: E402, F401
 
 FRAMES = {"truck": TF, "van": VF}
 REAL = {"large": 0, "medium": 6, "electric": 6}                             # vans drawn after a real one, and how many parts of their own they have at least (the large one's come with task 0903c): the plain ones are not measured against them
@@ -80,7 +81,7 @@ def test_every_part_keeps_its_place_and_its_limits(kind, i):
     F, sp, bad, seen = FRAMES[kind], new(kind, i), [], 0
     t, v = typed(sp)
     for slot, part in every(kind, i):
-        if part in (SL.STANDARD, SL.NONE):
+        if part in (SL.STANDARD, SL.NONE) or kind == "truck" and part.startswith("plain_"):          # (0903b: the plain ones are not on the app's shelf any more)
             continue
         why = V.why_not(sp, slot, part)
         if why:
@@ -182,7 +183,7 @@ def test_it_stands_wider_and_longer(cab):
 
 
 def test_the_choices_of_a_part_are_on_the_page(cab):
-    m = SL.Part("test_one", "Test", TF.modules("part")[0].make, slot="bumper", asks=TF.module("part", "plain_steel").asks, fields=(S.Field("look", "Look", (S.Option("a", "A"), S.Option("b", "B"))),))
+    m = SL.Part("test_one", "Test", TF.module("part", "plain_steel").make, slot="bumper", asks=TF.module("part", "plain_steel").asks, fields=(S.Field("look", "Look", (S.Option("a", "A"), S.Option("b", "B"))),))
     TF.add(m)
     try:
         sp = new("truck", cab, bumper="test_one")

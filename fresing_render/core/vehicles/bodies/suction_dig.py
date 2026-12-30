@@ -320,7 +320,7 @@ READY = (
     _ready("red", "Red, black arm", "RAL 3020", "RAL 3020", "RAL 9005", "RAL 9005", "plain", "ribs", frame="RAL 9005"),
 )
 O = Option
-MODULE = Body("suction_dig", "Suction excavator", make, weight=1, length=(5.6, 7.6, .05, 6.3), high=high, width=lambda v: 2.55, usual=BARE, gives=("closed",), least=lambda v: 6.0,
+MODULE = Body("suction_dig", "Suction excavator", make, weight=1, length=(5.6, 7.6, .05, 6.3), high=high, width=lambda v: 2.55, hangs=.86, usual=BARE, gives=("closed",), least=lambda v: 6.0,
               standing=lambda v: v.pose != "road", letters=letters, ready=READY, painted={"vessel": "Box and house", "second": "Second colour", "works": "Arm, legs, rear"},
               fields=(Field("sides", "The box's sides", (O("ribs", "Ribs in sight", 6), O("smooth", "Smooth panels", 5))),
                       Field("livery", "Paint", (O("plain", "One colour", 6), O("band", "A band under the box", 3), O("low", "Lockers in the second colour", 3), O("house", "Behind the cab in the second colour", 2))),

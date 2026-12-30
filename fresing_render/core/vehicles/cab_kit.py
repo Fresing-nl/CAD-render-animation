@@ -2025,3 +2025,28 @@ def doorway(c: Cab, s: Shell, x, arm, pocket, back=.055):
     c.pair([rbox("DOOR LINING ARM", "dark", (.46, .075, .060), (x, a - .030, arm), .022, 2), rbox("DOOR LINING ARM", "interior", (.50, .024, .150), (x, a - .006, arm + .01), .011, 1),
             tube("DOOR LINING PULL", "gloss", [(x + .15, a - .015, arm + .10), (x + .15, a - .065, arm + .13), (x + .13, a - .065, arm + .24), (x + .13, a - .015, arm + .27)], .012, 8, spline=4),
             rbox("DOOR LINING POCKET", "dark", (.52, .050, .150), (x, b - .018, pocket), .016, 1), revolve("DOOR LINING SPEAKER", "dark", [(0, .008), (.070, .008), (.082, .002), (.084, -.012)], 24, "y").moved(np.diag([1.0, -1.0, 1.0]) @ np.diag([-1.0, 1.0, 1.0]), (x - .02, b - .002, (arm + pocket) / 2 - .01))])
+
+
+# --------------------------------------------------------------------------------------------- taken apart into slots (task 0903b)
+def for_slots(m, sill=1.2):
+    """A cab as a type with slots wants it: the names that stand for two things are told apart. The bumper has a dark back of its own (below ``sill``), the mirror over the
+    screen is none of the door's, the rubber under the hatch stays whatever hatch hangs there."""
+    for p in m.parts:
+        if p.name == "JOINT BACK" and p.V[:, 2].max() < sill:
+            p.name = "BUMPER BACK"
+        elif p.name.startswith("MIRROR") and p.V[:, 0].min() > .9 and abs(p.V[:, 1]).max() < 1.18:
+            p.name, p.node = "FRONT " + p.name, "body"
+        elif p.name == "HATCH SEAL":
+            p.name = "FRONT SEAL"
+        elif p.name == "VISOR FOOT":
+            p.name = "SUN VISOR FOOT"
+        elif p.name.startswith(("ROOF DEFLECTOR", "DEFLECTOR STAY")):
+            p.name = "FAIRING " + p.name
+    return m
+
+
+def band(cx, cz, r0, r1, a0, a1, n=12):
+    """The outline of a wheel arch's edge from its zero (the slot stands at ``cx``, ``cz``): from r0 to r1, from ``a0`` to ``a1`` degrees round from the front. The outer line first,
+    then the inner one back: a part finds both again (``cab_parts/arches.py``)."""
+    a = np.radians(np.linspace(a0, a1, n))
+    return tuple((round(float(r * math.cos(q)), 3), round(float(r * math.sin(q)), 3)) for r, w in ((r1, a), (r0, a[::-1])) for q in w)

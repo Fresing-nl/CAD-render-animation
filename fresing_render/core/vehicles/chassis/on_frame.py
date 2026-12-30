@@ -183,7 +183,7 @@ def toolbox(v):
     S.arms(b, (-.12, -L + .12) if L > .5 else (-L / 2,), z0 - .004, y1 - .10)
     if c:
         o = rounded([(-L + .11, z0 + .10), (-.11, z0 + .10), (-.11, z1 - .11), (-L + .11, z1 - .11)], .03, 3)
-        b.add(plate("TOOL BOX PANEL", "stainless", o, SIDE, y1 + .012, y1 + .016, .003))
+        b.add(plate("TOOL BOX PANEL", "stainless", o, SIDE, y1 + .012, y1 + .016, .0015))
         for x in ((-.17, -L + .17) if L > .6 else (-L / 2,)):
             b.add(revolve("TOOL BOX LATCH", "stainless", [(.036, 0), (.036, .004), (.030, .007), (.012, .007), (.012, .016), (0, .017)], 20).moved(t=(x, y1 + .012, z1 - .085)), rbox("TOOL BOX LATCH", "stainless", (.072, .012, .016), (x, y1 + .031, z1 - .085), .004, 1))
         for x in np.linspace(-.14, -L + .14, max(2, round(L / .45))):
