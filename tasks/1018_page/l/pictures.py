@@ -57,6 +57,10 @@ def render(folder, name, scale=1):
         assert len(bs) == 200
         P.ground(sc, road, pavement, soft)
         eye, target, lens = (-5, -2.7, 1.65), (9, 3, 3), 25
+        if name == "dutch":
+            # Stand on the pavement beside the low front walls. The hedge
+            # across the road hides the very footpaths we want to compare.
+            eye, target, lens = (14.2, 3.35, 1.75), (23, 7.6, 2.15), 24
         P.CLOSE = 8
         levels = [P.level_of(b, eye) for b in bs]
         print(name, {k: levels.count(k) for k in set(levels)}, flush=True)

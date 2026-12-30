@@ -12,7 +12,7 @@ links = dict(re.findall(r"^\[(\w+)\]: (https://.*)$", findings.read_text(encodin
 links["170"] = "https://commons.wikimedia.org/wiki/File:SchoolFence.jpg"
 groups = [
     ("street", "From the pavement", [
-        ("dutch", "Dutch terraces", "134", "Look along the row at the front paths and the low courses. Only the nearest three houses change."),
+        ("dutch", "Dutch terraces", "134", "Look along the low garden walls for the pedestrian gates. The two nearest houses change. The Manchester photograph shows a similar rhythm of terraces."),
         ("italian", "Italian street", "117", "Five nearby buildings gain relief. Look under the balconies and along the foot of the wall.")]),
     ("three", "Three metres away", [
         ("stone3", "Rubble and corner stones", "7", "The long arm of each corner stone alternates between the front and return."),
@@ -52,8 +52,8 @@ figcaption a{white-space:nowrap}section{scroll-margin:2rem}footer{border-top:1px
 <h1>At the front door</h1>
 <p><b>Meant to reach</b> &nbsp; Make walls, steps, balconies and gates convincing as the camera approaches.</p>
 <p><b>Reached</b> &nbsp; Stones turn the corner, steps wear in the middle, gates hang from posts and the tiled balconies have a way to drain.</p>
-<p><b>Not part of it</b> &nbsp; Window and door frames, roofs, shop fittings and close-up materials have separate passes in 1018j, k, m and n. These pictures use the same earlier materials on both sides.</p>
-<p><b>Next</b> &nbsp; The lead checks the comparisons with you before accepting the changes. The building controls come later in 1018f.</p>
+<p><b>Not part of it</b> &nbsp; Window and door frames, roofs, shop fittings and close-up materials have separate passes in 1018j, k, m and n. Both sides use the same earlier materials, so some stone faces still look too clean and repeat the same grain.</p>
+<p><b>Next</b> &nbsp; The lead will show you the pairs and check any changes you want before accepting the work. The building controls come later in 1018f.</p>
 </header><nav>"""
 out = [header, *(f'<a href="#{key}">{label}</a>' for key, label, _ in groups),
        '</nav><p>Open any picture at 1600 pixels. Each pair uses one camera and the same light. Each reference photograph shows a similar detail elsewhere.</p>']
