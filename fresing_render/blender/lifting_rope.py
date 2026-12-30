@@ -345,7 +345,7 @@ def _tangents(rope, pts, fr, targets, rv, which, coil, s):
         return node.outputs["Value" if op in ("LENGTH", "DOT_PRODUCT") else "Vector"]
 
     info = {}
-    for ob in set(targets.values()) | {coil}:
+    for ob in {targets[key] for key, *_ in wheels} | {coil}:
         node = b.new("GeometryNodeObjectInfo", transform_space="RELATIVE")
         node.inputs["Object"].default_value = ob
         info[ob] = node.outputs
@@ -391,10 +391,6 @@ def _tangents(rope, pts, fr, targets, rv, which, coil, s):
     # Interpolate by angle, taking the short arc across the atan2 seam.
     normals.append(plumb)
     start = [normals[0], *normals[:-1]]
-    sweep = [0.]
-    for a, z in zip(normals, normals[1:]):
-        sine = vec("DOT_PRODUCT", axis, vec("CROSS_PRODUCT", a, z))
-        sweep.append(math_node("ARCTAN2", sine, vec("DOT_PRODUCT", a, z)))
 
     def field(name, kind):
         node = b.new("GeometryNodeInputNamedAttribute", data_type=kind)
@@ -412,8 +408,11 @@ def _tangents(rope, pts, fr, targets, rv, which, coil, s):
             wire(arg, socket)
         return node.outputs[0]
 
-    angle = math_node("MULTIPLY", field("fr_arc", "FLOAT"), select(sweep, "FLOAT"))
-    offset = vec("SCALE", rotate(select(start), angle), select(radii, "FLOAT"))
+    a, z = select(start), select(normals)
+    sine = vec("DOT_PRODUCT", axis, vec("CROSS_PRODUCT", a, z))
+    sweep = math_node("ARCTAN2", sine, vec("DOT_PRODUCT", a, z))
+    angle = math_node("MULTIPLY", field("fr_arc", "FLOAT"), sweep)
+    offset = vec("SCALE", rotate(a, angle), select(radii, "FLOAT"))
     lane = vec("SCALE", axis, select([y*s for _, _, y, _ in wheels], "FLOAT"))
     pos = vec("ADD", select(centres), vec("ADD", offset, lane))
     move = b.new("GeometryNodeSetPosition")

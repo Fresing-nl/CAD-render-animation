@@ -104,3 +104,14 @@ The table counts **poses**, once per column even on a twin winch. Drum through j
 **Blocked poses.** [The separate list](obstructed.csv) gives degrees, millimetres and the parts cut by the line. In 101 poses the triangulated hook assembly intersects the vehicle at the recorded position. In another 40 the assembly is already under the bed. The witness column gives the upward translation of the block alone that proves it intersects the load bed floor at the same horizontal position, sampled every 50 mm. Four folded poses would need more lift than the hoist has left to reach that witness. These offsets are geometric checks, not proposed joint settings. No falls or limits have been moved to conceal an obstruction.
 
 **Sizing.** The project's `core/flex_kinds.py` cites ISO 4308-1 / FEM 1.001, M5 (now ISO 16625). Minimum pitch diameter is 20 rope diameters on a roller or sheave and 18 on the drum. No exception was needed. The numerical tests measure the dot product at both ends of each span and the sense of each bend, including the new reverse bends.
+
+## AT-40 motion beside 600 parts
+
+Used Blender 5.2 as a Python module on four logical CPUs. Placed the AT-40 at (2, 3, 1) m with a 0.31 rad turn and added 600 separate 250 mm cubes in a 20 × 30 grid. Kept the same imported scene for both timings. Alternated the 1023a rope module and its original reeving table with the new module and table, reversing the order every pair. Excluded placement, reeving and five warm-up moves. Each batch timed 40 calls to `lifting.set_values` including the scene update. For step i = 0…19 twice, Hoist = 2,000 + 100i mm. Combined movement also set Luff = 39 + i degrees, Telescope = 1,000 + 100i mm, Slew = 70 + i degrees.
+
+| Wall time per move, median of 12 batches | 1023a | 1023d |
+| --- | ---: | ---: |
+| Combined | 6.93 ms | 6.90 ms |
+| Hoist only | 5.53 ms | 5.61 ms |
+
+The two overall medians for combined movement were within 0.04 ms. Individual batches varied by several milliseconds. The median of the paired differences was +0.17 ms combined and +0.43 ms for hoist alone. The extra calculation still consumes CPU time. These measurements do not establish that every move is as fast as before.
