@@ -5,6 +5,46 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.735 – 30 Dec 2026 – Hopper dredger, drawn to be seen from close by (groundwork) (0890e2) · A crew vessel and a steel work boat as they really look (groundwork) (0892b) · A take-apart never goes through steel (1000a) · Bolt sizes, SAMPLE charts, set-down checks, dust and memory (1000i) · Faster exports of large models (1006j)
+
+### Hopper dredger, drawn to be seen from close by (groundwork) (task 0890e2)
+
+- Groundwork for the ships that are coming: the ship that sucks sand from the seabed, in any length from 70 to 225 m. Not in the menus yet; the pages follow.
+- One or two **suction pipes**, each on deck, over the side or digging at the depth you choose; the frames, the slide and the ropes follow.
+- Her **hold** is empty or full to any level, with sand or with water and sand. She lies as deep in the water as her load makes her, and how she rolls follows from how high the sand lies.
+- A crane over the hold, a coupling or a nozzle at the bow for pumping ashore, a manned bridge, a lifeboat that can slide free.
+- All ships: rudders and what holds them are always in the underwater paint.
+
+### A crew vessel and a steel work boat as they really look (groundwork) (task 0892b)
+
+- Groundwork for the boats that are coming: the first boat in the new look, a crew transfer vessel of 20 to 28 m, measured from a maker's drawing. Bow fender, mast, seats, rafts, cranes, load, paint and people can be chosen. Not in the menus yet; the pages follow.
+- The second one: a steel work boat of 16 to 20 m, also measured from a maker's drawing – wheelhouse forward, bulwark all round, towing hook, winches and a folding crane on the deck aft, two propellers in rings. Crane, winches, old tyres, people, paint and wear can be chosen.
+
+### A take-apart never goes through steel (task 1000a)
+
+- **Exploded view in a video**: joints, cylinders and mechanisms stand still while an Explode to view step plays. Before,
+  a cylinder's pins kept following the mechanism, and the piston slid sideways through its tube.
+- **Realistic take-apart**: the pieces no longer go through pieces that are already parked in the air. One in the way is
+  parked further out, or the next one waits its turn or takes another way.
+- **Build** names two pieces that go through each other on the way, with the frame. The Exploded views window names them
+  with the place on the slider, the Assembly instructions form with the step.
+- **Starts with** in the Exploded views window: which piece the assembly starts with. The app fills in what the machine
+  stands on, and you can pick another. It is step 1 of the assembly instructions.
+- A piece without a clear way out stays where it is and its row says what blocks it. A machine in a cabinet starts with the
+  cabinet.
+- **Undo and redo** with an exploded view shown, then **Shown** at 0 %: every part is home again, the cylinder too.
+
+### Bolt sizes, SAMPLE charts, set-down checks, dust and memory (task 1000i)
+
+- **Bolts for a hole pattern** checks the narrowest width of each hole. Making a plate thicker leaves the bolt size alone.
+- **Lifting plan** keeps the SAMPLE warning when you enter the same chart again. It also warns when digging a slot below the crane’s ground level leaves the load hanging at set-down.
+- **Dust** follows the camera when you move it without changing frames.
+- **PC check > Stress** shows how much memory the app uses before and after switching from the big project to an empty one.
+
+### Faster exports of large models (task 1006j)
+
+- Saving a large model as one STL takes less time. A 3D page can also use the size it already measured to aim the saved views.
+
 ## 0.2.734 – 30 Dec 2026 – No file of yours is ever lost (0990a) · Measuring a vehicle with its load (1000d) · Lorries on motorways and trains seen from a distance (1006b) · A scale model without flat triangles (1006d) · New library folders show up straight away (1008)
 
 ### No file of yours is ever lost (task 0990a)

@@ -2893,7 +2893,7 @@ def motion_realistic(ctx):
             f"{res.stats.get('helpers', 0)} helpers; render {info['seconds']} s")
 
 
-@line("motion.apart_on_the_way", "Take-apart: joints stand still, nothing goes through anything on the way", "next",
+@line("motion.apart_on_the_way", "Take-apart: joints stand still, nothing goes through anything on the way", "0.2.735",
       what="A scissor lift on its mechanism (test model), a Realistic take-apart played 0 -> 100 % and back: no joint moves "
            "while the view plays, every piece comes home, Build names no pair; a pin pushed sideways through its bracket is "
            "named with the frame by Build and in the window; Starts with: the app fills in the base, another piece picked "

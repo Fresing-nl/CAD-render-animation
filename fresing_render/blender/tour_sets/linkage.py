@@ -16,7 +16,7 @@ XV_LIFT = "Lift taken apart"              # task 1000a: the lift with its mechan
 LIFT_APART = "Lift apart and together"
 
 
-@tour_set("linkage", "Mechanisms", "test_linkage_a.step", added="0.2.47", changed="next", order=120)
+@tour_set("linkage", "Mechanisms", "test_linkage_a.step", added="0.2.47", changed="0.2.735", order=120)
 def build_linkage(b: Build):
     from mathutils import Vector
 
@@ -156,4 +156,4 @@ stop("lift_apart", MOTION, "linkage", "Lift comes apart, no collision",
      "their axes, the piston does not go through its tube, and no piece goes through one that is already parked. The "
      "base stays (Starts with: LIFT.BASE). Then it goes together again and the lift rises as before.",
      where="6 Animation (Add step > Explode to view)", animation=LIFT_APART, at=0.35, play=True,
-     check=_check_lift_apart, auto="clip", since="next", order=505)
+     check=_check_lift_apart, auto="clip", since="0.2.735", order=505)

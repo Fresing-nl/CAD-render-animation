@@ -1821,7 +1821,7 @@
 ],
 "lesson": "",
 "since": "0.2.482",
-"changed": "next",
+"changed": "0.2.735",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -4128,7 +4128,7 @@
 ],
 "lesson": "mill:14",
 "since": "0.2.402",
-"changed": "next",
+"changed": "0.2.735",
 "workspaces": [
 "offshore",
 "product",
@@ -4159,7 +4159,7 @@
 "motion.apart_on_the_way"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.735",
 "changed": "",
 "workspaces": [
 "offshore",
@@ -11553,7 +11553,7 @@
 ],
 "lesson": "",
 "since": "0.2.392",
-"changed": "next",
+"changed": "0.2.735",
 "workspaces": [
 "offshore",
 "product",

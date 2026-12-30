@@ -2740,7 +2740,7 @@
   {
    "id": "motion.apart_on_the_way",
    "title": "Take-apart: joints stand still, nothing goes through anything on the way",
-   "since": "next",
+   "since": "0.2.735",
    "modes": [
     "full"
    ],

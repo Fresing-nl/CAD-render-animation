@@ -159,7 +159,7 @@ def _check_instructions(scene):
     return f"{len(steps)} steps of {len(rd.by)} pieces; step 6: 1 x COVER, 4 x ISO 4762 M8x30"
 
 
-@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.587", order=300)
+@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.735", order=300)
 def build_sequence(b: Build):
     sc = b.scene
     _studio(b)
