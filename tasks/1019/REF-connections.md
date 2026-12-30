@@ -1768,3 +1768,43 @@ Intersect the non-neighbouring segments of the closed `belt_path` centre line in
 
 Allow for the rolling and steered tyre envelope before placing the guard, its stays and the body floor. Simply moving a guard with the wheel would tear its frame stays loose.
 
+
+## Twenty largest dimensional differences
+
+**Opened here** the [engine record](https://github.com/Fresing-nl/CAD-render-animation/blob/7e86ea74f/tasks/0896/REF-engines.md), [axle record](https://github.com/Fresing-nl/CAD-render-animation/blob/45445612d/tasks/0896/REF-axles.md) and [frame record](https://github.com/Fresing-nl/CAD-render-animation/blob/497ed1621/tasks/0883/REF-chassis.md). Those readings mark the sheets below as opened by their authors. I used the recorded dimensions, without independent access to the original PDFs. Links only.
+
+- [Scania bodybuilder guide](https://bodybuilder.scania.com/content/dam/bodybuilder/tbb-files/uk/quick-reference-guides/Bodybuilder_Quick_Reference_Guide_-_Mechanical.pdf) · [FM](https://stpi.it.volvo.com/STPIFiles/Volvo/ModelRange/fm64r3a_gbr_eng.pdf) · [RET](https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/RET-TH_Eng_06_1875330.pdf)
+- [FST-PAR3](https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/FST-PAR3_Eng_04_338152563.pdf) · [RADD-TR2](https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/RADD-TR2_Eng_02_1685312.pdf)
+- [DC13](https://www.scania.com/content/dam/group/press-and-media/exhibitions---events/eurosatory-2026/dc13-engine-leaflet.pdf) · [Range](https://www.scania.com/content/dam/www/market/nl/power-solutions/23_Next_Generation_Engine_Range_PowerSolutions.pdf) · [DI16](https://www.scania.com/content/dam/group/press-and-media/exhibitions---events/eurosatory-2026/di16-engine-leaflet.pdf)
+
+**Worked out.** Rank by absolute percentage of the sheet dimension among comparable lengths in these records. Signed change is drawing minus sheet. Use the nearest offered size or limit (guard 103–186, tank 560 or 710, rail 266 or 300). Use the same DC13 leaflet for all three axes. Count the two different tyre sizes once each. No mixing mass, capacity, part count or estimates from photographs into this ranking. Generic trucks differ from the examples. These are leads for checking fit, not twenty proven manufacturing errors.
+
+|Rank|Dimension|Drawing mm|Sheet mm|Change mm|Change %|Source and file line|
+|---:|---|---:|---:|---:|---:|---|
+|1|T/E guard crown above frame|30|103|-73|-70.9|Scania guide · M guards 48–56, 73–79|
+|2|Front parabolic travel, both directions combined|170|100|+70|+70.0|FST · B springs 44, 134–138, definition uncertain|
+|3|Added length with retarder|60|100|-40|-40.0|RET · A gears 19, 137–147, approximate|
+|4|S guard crown above frame|62|103|-41|-39.8|Scania guide · M guards 48–56, 73–79|
+|5|13 l width|1010|880|+130|+14.8|DC13 · A inline 47|
+|6|Toolbox preferred length|700|800|-100|-12.5|FM · M on_frame 398, selectable|
+|7|Front parabolic eye spacing|1600|1800|-200|-11.1|FST · B springs 67, 335–347|
+|8|Tank height|620|560|+60|+10.7|FM · M on_frame 17, 35–45|
+|9|T/E guard inner radius at shoulder|560.3|625|-64.7|-10.4|Scania guide · M guards 15–35, 73–79|
+|10|11 l height|1078|1171|-93|-7.9|Range · A inline 46|
+|11|11 l width|1000|932|+68|+7.3|Range · A inline 46|
+|12|13 l height|1148|1070|+78|+7.3|DC13 · A inline 47|
+|13|Front parabolic width|85|90|-5|-5.6|FST · B springs 345|
+|14|S guard inner radius at shoulder|591.8|625|-33.2|-5.3|Scania guide · M guards 15–35, 73–79|
+|15|V8 height|995|955|+40|+4.2|DI16 · A vee 19|
+|16|11 l length|1275|1235|+40|+3.2|Range · A inline 46|
+|17|Tandem pack pitch|1370|1400|-30|-2.1|RADD · B axle_sets 14–23, springs 372–384|
+|18|V8 width|1084|1106|-22|-2.0|DI16 · A vee 19|
+|19|Rail depth|270|266|+4|+1.5|FM · M rails 19|
+|20|13 l length|1355|1370|-15|-1.1|DC13 · A inline 47|
+
+**Measurement limits.** Guard height is highest MUDGUARD vertex above frame. Shoulder radius uses the underside of the untopped side piece at the flat shoulder of the section, tyre radius 506.3 or 537.8 + 58 − 4. The central moulding differs. The real guide may use another tyre. The actual bump crossing above is independent of that comparison. FST has three leaves, the model two, which is also a real option. The sheet's 100 may describe only one direction. For bump alone B gives 80 (−20%). RADD offers 9 or 11 thin leaves, B draws 10. The toolbox can be set to 800.
+
+For each engine take upright Close-up whole engine vertices, tilt 0, rail 417, lever off. Exclude names beginning FAN, CHARGE, AIR INTAKE, ENGINE FOOT, ENGINE MOUNT. Measure max minus min on each axis. T and 11 run from timing cover to water pipe, exhaust pipe to plug and drain plug to filler grip. V runs from exhaust bellows to water pipe, across to exhaust joint, drain plug to hose clamp. V's length 1392 vs 1405 (−0.9%) is below the cut. The narrower measurements in the engine record use other landmarks. The Range sheet's other 13 l package is 1397 × 920 × 1157. Against that one T differs by −42, +90, −9. Check supplier equipment and include clearance for the removable pipes before changing a block.
+
+**Search only**, as identified in the engine record, excluded from the sheet ranking. Allison 3000 about 720–740 vs A automatic 760. The 1242 × 842 × 1119 nine-litre is a five. A's 1215 × 991 × 1013 is a six. No comparable outline there for the four, older six, gas engine, fuel cell, electric drives, manual, transfer or PTO. No sheet stroke for the cab ram, dampers or propeller shaft. [Cab reference](https://github.com/Fresing-nl/CAD-render-animation/blob/497ed1621/tasks/0883/REF-cabs.md) also flags the assumed cab travel and tilt angles.
+
