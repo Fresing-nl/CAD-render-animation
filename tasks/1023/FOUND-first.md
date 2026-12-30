@@ -12,3 +12,12 @@ Truck site, flat bed, 6×4, loader M with winch, folded. All 12 findings inspect
 - #767 STEERING HOSE ends at (−0.05, 0.30, 0.906). Even the nearest object, #516 OIL FILTER, is 38 mm away. See `vehicles/chassis/axle.py`.
 
 **Control.** Moved #538 PIPE 80 mm towards −y in memory. A new loose end appeared at (−0.95, 0.322, 0.968), 46 mm clear of #541.
+
+## Compact 6 m telehandler · claude/amazing-newton-jpvler 9aed17555
+
+The `compact_6m` start, at rest. All three findings inspected, three confirmed. In `vehicles/machine_parts/tele_small.py` the axle maker draws a through rod, the cylinder and its feet. No track links meet these ends.
+
+- Rear STEERING CYLINDER ROD #115 at (−2.282, 0.386, 0.413) and front #103 at (−0.108, 0.386, 0.413) both finish 44 mm clear of the nearest axle.
+- Rear #115 at (−2.282, −0.386, 0.413) finishes 27 mm clear of the belly. The same three ends were loose with the boom at 40° and 2 m out.
+
+**Control.** Lifted #465 HOSE 80 mm. Its end at (0.631, −0.012, 0.822) now misses #466 HOSE END by 68 mm.
