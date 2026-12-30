@@ -16,7 +16,17 @@ Read at their source on 29 / 30 Dec 2026 unless a line says otherwise:
   German rule could not be opened, so every country takes it. **… over a waterway**: 9.10 m, class Va / four layers of
   containers (Richtlijnen Vaarwegen 2020).
 - **A deck's depth** (``depth``): 0.040 x the span, steel and concrete together, 0.032 x where it runs on over piers (AASHTO table 2.5.2.6.3-1 in Iowa DOT's manual),
-  and 0.16 m of asphalt; 1.2 m at least."""
+  and 0.16 m of asphalt; 1.2 m at least.
+- **A slip road across** (``ACROSS``: m of asphalt beside its lane, from the traffic's edge of the line, the line included). Read at
+  the source: **GB** CD 127 v1.0.1 figure 2.1.1N1b (MG1A, IL1B): hard strip 0.70 left of the traffic, hard shoulder 3.30; table 2.24: a barrier
+  0.60 behind them, 1.20 from the line on the side without a shoulder. **NL** ROA-Dwarsprofielen (Rijkswaterstaat, March 1993; the 2019
+  edition could not be opened) 4.3.2-4.3.4: line 0.20 + strip 0.60 (0.30 at 90 km/h, but the European agreement it quotes asks for 0.70
+  with the line), shoulder 3.25 + line 0.20, which ends 50 m before a junction; 1.00 from the lane to a wall or a railing. From extracts of
+  a search, the page itself could not be opened: **DE** RAA Q 1: 6.00 = a lane of 4.50 + 0.75 on both sides (so 1.65 right of this app's lane),
+  a barrier 0.50 from the asphalt (RPS 2009) · **FR** ICTAAL 2015, one lane at 90 / 70 km/h: 0.75 / 0.50 left, 2.50 / 2.00 right · **US**
+  Wyoming DOT 7-05: 4 ft left, 8 ft right over 400 vehicles a day; a barrier 2 ft off the shoulder (Iowa DOT 8C-2).
+  Without a country: the Dutch ones.
+- **A railway below** is measured from its rails' tops, and these lie ``RAIL_UP`` over the ground a track is laid on."""
 
 from __future__ import annotations
 
@@ -31,6 +41,11 @@ HEAD = 5.5                                 # m free without a country, and where
 CLEAR = {"road": {"GB": 5.30, "DE": 4.70, "FR": 4.85, "US": 4.90}, "rail": {}, "water": {}}
 LEAST = {"road": HEAD, "rail": 7.4, "water": 9.1}
 BELOW = {"road": "Traffic", "rail": "A railway with overhead line", "water": "A waterway"}
+ACROSS = {"GB": (0.70, 3.30), "NL": (0.80, 3.45), "DE": (0.75, 2.00), "FR": (0.75, 2.00), "US": (1.22, 2.44)}
+LINE = 0.3                                 # m: the line at the slip road's inner edge, inside its 3.6 m
+RAIL_UP = {"rail": 0.75}                   # m from the ground to the rails' tops: the thickest bed there is (``rail_make.lift``: 0.73)
+TRAIN = 1.7                                # m beside a track's middle where nothing may hang lower
+TRACK_ROOM = 2.5                           # m from a track's middle to a pier at least (its level strip where that is wider)
 JOINT = 0.2                                # m from the free height to the deck: the road's crossfall and its layers
 UP_MAX = 14.0
 
@@ -47,6 +62,17 @@ def radius(speed: float) -> float:
 def clear(country: str, below: str = "road") -> float:
     """m free under a bridge."""
     return CLEAR[below].get(country, LEAST[below])
+
+
+def across(country: str) -> tuple:
+    """m from a slip road's inner lane edge out to the asphalt's edge there, and from its other lane edge to the other one."""
+    a, b = ACROSS.get(country, ACROSS["NL"])
+    return round(a - LINE, 3), b
+
+
+def span_of(depth_: float) -> float:
+    """The longest span a deck of this depth carries where it runs on over piers."""
+    return (depth_ - 0.16) / 0.032
 
 
 def depth(span: float, long: bool = False) -> float:

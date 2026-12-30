@@ -328,9 +328,9 @@ the line at the bottom says so and nothing changes.
 | Shape | For | Land it needs, 80–120 km/h |
 | --- | --- | --- |
 | **Cloverleaf** | Two motorways that cross | 1.4–1.6 km square |
-| **Cloverleaf with two flyovers** | The same, a bridge instead of a loop for the two busiest left turns | 1.5–1.9 x 1.7–2.0 km |
+| **Cloverleaf with two flyovers** | The same, a bridge instead of a loop for the two busiest left turns | 1.4–1.9 x 1.5–2.0 km |
 | **Turbine** | The same, left turns round the middle on two levels | 1.7–2.5 km square |
-| **Stack on four levels** | The same, no loops: the left turns pass over and under on long bridges | 1.9–2.2 km square |
+| **Stack on four levels** | The same, no loops: the left turns pass over and under on long bridges | 1.8–2.2 km square |
 | **Trumpet** | A motorway that ends on another one, one loop | 1.1–1.3 x 0.7 km |
 | **Three-way with direct slip roads** | The same without a loop | 1.5–1.9 x 0.8–0.9 km |
 | **Diamond** | An ordinary road over a motorway, a roundabout on each side | 1.5–1.7 x 0.7 km |
@@ -341,7 +341,8 @@ the line at the bottom says so and nothing changes.
 | **Service area** | A car park beside the motorway with its own exit and entry | 1.2–1.4 x 0.1 km |
 
 The bridges with their columns, the slip roads, the guard rails, the lines, the arrows, the signs and the banks all come with it. No
-column stands on a road. When the ground is too small it is made larger, and the line at the bottom says so: from then on the ground
+column stands on a road, nor on a railway track that is there. Beside its lane a slip road has as much asphalt as the country's rules
+ask: in the Netherlands 0.8 m on the left and 3.45 m on the right. When the ground is too small it is made larger, and the line at the bottom says so: from then on the ground
 has points every 1 m, so small shapes you made with the brushes lose a little of their detail. Putting one down takes some seconds.
 
 <img src="img/maker_roads_interchange.png" alt="A diamond interchange in the Surroundings maker's Outdoor tab: the motorway, a road on a bridge, two roundabouts and four slip roads, and its settings on the page">
@@ -375,7 +376,8 @@ free and how thick a bridge of that length is. You can move away from them:
   longer allowed, the line at the bottom says so.
 - Under **More**: which road leaves the ground (**As the ground asks**, **One road goes up**, **One road goes down**, **Half up, half
   down**), which road is **on top**, what passes below (**A road**, **A railway** with its overhead line, **A waterway**), and the
-  **Bridge height**. At 0 it is worked out.
+  **Bridge height**. At 0 it is worked out. For a railway there is 7.4 m from the top of the rails to the bridge. When a track you
+  drew has less, or no column finds room beside it, the page says so.
 
 To connect a road, give its first or last click to one of the interchange's ends (the dots): a motorway to a motorway's end, any
 other road to a side road's end. **Country** changes it too: in the United Kingdom traffic keeps left, so the whole shape is mirrored.

@@ -640,7 +640,7 @@ MAKER_PROPS = {
         name="Room for", **_iv("below", 0),
         description="What passes under its bridges: how much height stays free there",
         items=[("ROAD", "A road below", "The country's own height for lorries", 0),
-               ("RAIL", "A railway below", "Room for the overhead line: 7.4 m", 1),
+               ("RAIL", "A railway below", "7.4 m from the rails' tops to the bridge, for the overhead line", 1),
                ("WATER", "A waterway below", "Room for barges: 9.1 m", 2)]),
     "interchange_up": units_fields.shown_in(FloatProperty(
         name="Bridge height", min=0.0, max=14.0, subtype="DISTANCE", unit="LENGTH", precision=2, **_iv("up", 0.0),

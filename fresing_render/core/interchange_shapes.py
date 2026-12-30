@@ -157,7 +157,7 @@ def _half(lay, across: bool) -> None:
     _side_road(lay, v, (0, 2))
     for n, w in enumerate(ways):
         i = n // 2
-        w.set.update(h0=lay.ring_h[i], h1=lay.ring_h[i], keep0=go + 4.0, keep1=go + 4.0)      # (level as far as the two lie side by side)
+        w.set.update(h0=lay.ring_h[i], h1=lay.ring_h[i], keep0=go + 4.0, keep1=go + 4.0, pair=True)      # (level as far as the two lie side by side)
         st = lay.slip(w)
         st.marks["open_left"] = [(st.line.length - go - 4.0, st.line.length)] if n % 2 == 0 else [(0.0, go + 4.0)]
         if n % 2:
@@ -252,11 +252,11 @@ def _round(lay) -> None:
         go = mouth + K.straight(split - x1)
         one, two = ("Ring 2", "Ring 1") if i == 0 else ("Ring 1", "Ring 2")
         out = Y.Way(f"Off the ring {i + 1}", (p[0], p[1], f + 0.5 * math.pi), go,
-                    dict(exit=one, h1=z, keep1=20.0, tapers=(tap, 0.0, 0.0, 0.0)))
+                    dict(exit=one, h1=z, keep1=20.0, tapers=(tap, 0.0, 0.0, 0.0), slim=True))
         f = a + w
         s0 = split * Y.d(a) - D.SLIP * Y.right(a)
         into = Y.Way(f"On to the ring {i + 1}", (s0[0], s0[1], a + math.pi), K.back(go),
-                     dict(entry=two, h0=z, keep0=20.0, tapers=(0.0, 0.0, 0.0, tap)))
+                     dict(entry=two, h0=z, keep0=20.0, tapers=(0.0, 0.0, 0.0, tap), slim=True))
         for wy in (out, into):
             q_ = lay.slip(wy)
             q_.marks["open_left"] = [(q_.line.length - 12.0, q_.line.length)] if wy is out else [(0.0, 12.0)]
@@ -323,7 +323,7 @@ def _trumpet(lay) -> None:
     side = Q.LANES[80]
     M, N = lay.aux
     x1 = 0.8 + D.SLIP
-    dh = D.half_deck(M + D.SLIP + D.VERGE, lay.sin, 0.8 + 2 * D.SLIP, lay.up - lay.depth + D.DECK)
+    dh = D.half_deck(M + lay.wr + D.VERGE, lay.sin, x1 + lay.wr, lay.up - lay.depth + D.DECK)
     B = K.bend(-(math.pi + lay.angle), Q.R_LOOP * lay.k, Y.EASE)
     go, end = lay.turn(3, 0, B, a0=x1)                       # the loop leaves the bridge and comes in beside the motorway
     if go < dh:
@@ -348,13 +348,13 @@ def _trumpet(lay) -> None:
     top = max(max(lay.reach[1]) + Y.PAST, f1 + 10.0)
     lay.through(h0, feet=(f0, 0.0))
     x = np.arange(60.0, 205.0, 5.0)
-    st = lay.main("Motorway that ends", -dh, top, 1, h1, lambda x: _narrow(lay, x, 0.8 + 2 * D.SLIP, lay.half[1]), ends=(False, True),
+    st = lay.main("Motorway that ends", -dh, top, 1, h1, lambda x: _narrow(lay, x, x1 + lay.wr, lay.half[1]), ends=(False, True),
                   reserve=(x + dh, _narrow(lay, x, 0.8, D.RES)), lanes=(x + dh, T.smoothstep(70.0, 190.0, x)), tail=lay.away())
     _end(lay, top)
     z = float(st.h[0])
     lay.slip(Y.Way("Loop", lay.frame(3, dh, -x1), K.straight(max(go - dh, 0.0) + 1e-6) + B + K.straight(lb + tb),
-                   dict(entry=0, h0=z, keep0=95.0)))         # (level while the two lie side by side)
-    lay.slip(Y.Way("Round the loop", lay.frame(0, r0 - te - la, -M), K.straight(te + la) + got[1:], dict(exit=0, h1=z, keep1=95.0)))
+                   dict(entry=0, h0=z, keep0=95.0, shoulder=True)))         # (level while the two lie side by side)
+    lay.slip(Y.Way("Round the loop", lay.frame(0, r0 - te - la, -M), K.straight(te + la) + got[1:], dict(exit=0, h1=z, keep1=95.0, shoulder=True)))
     lay.slip(t1)
     lay.slip(t2)
 
@@ -388,8 +388,8 @@ def _y(lay) -> None:
     b.start = lay.frame(3, -split, -x1)
     b.fork = (more + 1.0 + b.ends[0], 0.0)
     # (a slip road is as wide here as it will be on the motorway that ends)
-    a.set.update(entry=None, tapers=(te, la, 0.0, 0.0), keep1=90.0)
-    b.set.update(exit=None, tapers=(0.0, 0.0, lb, tb), keep0=90.0)
+    a.set.update(entry=None, tapers=(te, la, 0.0, 0.0), keep1=90.0, shoulder=True)
+    b.set.update(exit=None, tapers=(0.0, 0.0, lb, tb), keep0=90.0, shoulder=True)
     rights = [lay.fork("Right turn 1", 2, a, R2), lay.fork("Right turn 2", b, 2, R2)]
     lay.aux = (M, N)
     order = {"Motorway": 0, "Left turn 2": 1, "Left turn 1": 2}
@@ -399,7 +399,7 @@ def _y(lay) -> None:
     top = split + 230.0
     x = np.arange(0.0, 175.0, 5.0)
     st = lay.main("Motorway that ends", split, top, 1, lambda x: np.zeros(np.shape(x)),
-                  lambda x: _narrow(lay, x - split, 0.8 + 2 * D.SLIP, lay.half[1], 40.0, 160.0), ends=(False, True),
+                  lambda x: _narrow(lay, x - split, x1 + lay.wr, lay.half[1], 40.0, 160.0), ends=(False, True),
                   reserve=(x, _narrow(lay, x, 0.8, D.RES, 40.0, 160.0)), lanes=(x, T.smoothstep(40.0, 160.0, x)), tail=lay.away())
     lay.N = st
     _end(lay, top)
@@ -427,7 +427,7 @@ def _cloverleaf(lay) -> None:
     for q in range(4):
         p = np.array([K.place(Y.cut(B[q], 0.0, f * sum(v[0] for v in B[q])), 0.0, -lay.aux[q % 2]) for f in np.linspace(0, 1, 60)])
         ways.append((q, float(np.hypot(p[:, 0], p[:, 1]).max())))
-    rights = [_right(lay, q, ways[(q + 3) % 4][1] + 2 * D.SLIP + 14.0) for q in range(4)]     # (outside the loop of that quarter)
+    rights = [_right(lay, q, ways[(q + 3) % 4][1] + lay.wl + lay.wr + 14.0) for q in range(4)]     # (outside the loop of that quarter)
     h0, f0 = lay.hill(0, Y.LEVEL / lay.sin)
     h1, f1 = lay.hill(1, Y.LEVEL / lay.sin)
     lay.through(h0, h1, feet=(f0, f1))
@@ -500,7 +500,7 @@ def _stack(lay) -> None:
 def _turbine(lay) -> None:
     R2 = max(_link(lay), 150.0 * lay.k)
     lay.more = 150.0
-    gap = 2 * D.SLIP + 2 * D.VERGE + 6.0                     # m between two left turns that run beside each other
+    gap = lay.wl + lay.wr + 2 * D.VERGE + 6.0                   # m between two left turns that run beside each other
     lefts = [lay.left(f"Left turn {q + 1}", q, R2, R2, gap) for q in range(4)]
     rights = [lay.fork(f"Right turn {q + 1}", lefts[q], lefts[(q + 2) % 4], 2.0 * R2, R2 + gap + 8.0) for q in range(4)]
     low = "Motorway" if lay.iv.top == "second" else "Second motorway"
@@ -535,9 +535,9 @@ def _flyovers(lay) -> None:
     for q, w in loops.items():
         at = np.array([w.state(f * w.length)[:2] for f in np.linspace(0.25, 0.75, 60)])
         far[q] = float(np.hypot(at[:, 0], at[:, 1]).max())
-    ways = {q: lay.fork(f"Right turn {q + 1}", fly[q], fly[(q + 2) % 4], fly[q].R, far[(q + 3) % 4] + 2 * D.SLIP + 14.0)
+    ways = {q: lay.fork(f"Right turn {q + 1}", fly[q], fly[(q + 2) % 4], fly[q].R, far[(q + 3) % 4] + lay.wl + lay.wr + 14.0)
             for q in (p, p + 2)}
-    ways.update({q: _right(lay, q, 78.0 + lay.half[1] + 2 * D.SLIP + 30.0, fly[p].R) for q in loops})
+    ways.update({q: _right(lay, q, 78.0 + lay.half[1] + lay.wl + lay.wr + 30.0, fly[p].R) for q in loops})
     lay.rel = lambda a, b, fa, fb: 1 if a.name.startswith("Fly") else -1 if b.name.startswith("Fly") else 0
     h0, f0 = lay.hill(0, Y.LEVEL / lay.sin)
     h1, f1 = lay.hill(1, Y.LEVEL / lay.sin)

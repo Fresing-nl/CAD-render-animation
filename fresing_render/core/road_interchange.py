@@ -28,6 +28,7 @@ from . import roads as R
 from . import road_decks as D
 from . import road_junctions as J
 from . import interchange_marks as marks
+from . import interchange_tracks as TR
 from . import road_look as L
 from . import terrain as T
 from .interchange_layout import (AUX, EASE, GRADE, GRADE_MAX, LEVEL, PAST, R_LOOP, RING, RR, SIDE_HALF, SPEEDS, STEP, YR,  # noqa: F401
@@ -164,7 +165,7 @@ class Interchange(T.Stamp):
         f = self.up - Q.JOINT - 1.2
         for _ in range(20):                                  # (the deck gets thicker with what it spans)
             f = self.up - Q.JOINT - Q.depth(Q.span(half, f, math.sin(math.radians(self.angle))))
-        return round(f, 3)
+        return round(f - Q.RAIL_UP.get(self.below, 0.0), 3)
 
     @property
     def rise(self) -> float:
@@ -413,8 +414,9 @@ class Interchange(T.Stamp):
                     out[m] |= g.cover(x[m], y[m], margin)
         return out.reshape(X.shape)
 
-    def meshes(self) -> tuple:
-        """(the ribbon: roads, lines, guard rails, roundabouts; the bridges), as ``roads.mesh`` gives them."""
+    def meshes(self, t=None) -> tuple:
+        """(the ribbon: roads, lines, guard rails, roundabouts; the bridges), as ``roads.mesh`` gives them; ``t``: the terrain whose railway
+        tracks its piers keep clear of."""
         lay = self.layout()
         M, B = D.Mesh(), D.Mesh()
 
@@ -428,7 +430,7 @@ class Interchange(T.Stamp):
         for s in lay.mains + lay.slips:
             self._rails(M, lay, s)
         marks.draw(self, lay, M)
-        for s in lay.mains + lay.slips:
+        for s in TR.with_piers(t, self, lay.mains + lay.slips):
             for a, b, *ends in s.decks:
                 def beside(P, at, s=s):
                     return self._beside(lay, s, P, at) < 0.3
@@ -464,7 +466,7 @@ class Interchange(T.Stamp):
             res = np.interp(q, *s.marks["reserve"]) if "reserve" in s.marks else np.full(q.shape, D.RES)
             lines.append((np.zeros(q.shape), res > 0.5, True, 1.0))
         for sg, side in ((1.0, "left"), (-1.0, "right")):
-            lines.append((sg * (s.of(side, q) + 0.7), (s.of("h", q) > 2.0) & ~s.on_deck(q), False, -sg))
+            lines.append((sg * (s.of(side, q) + D.RAIL_AT), (s.of("h", q) > 2.0) & ~s.on_deck(q), False, -sg))
         for o, on, both, face in lines:
             P = s.place(q, o)
             if not both:
@@ -1188,9 +1190,10 @@ def problems(t: T.Terrain, iv: Interchange) -> list:
         out.append(f"Its tightest bend is {lay.tight():.0f} m: {R_LOOP:g} m is the least on a motorway's slip road – make it larger")
     elif iv.size < 0.995:
         out.append(f"Its bends are {100 * (1 - iv.size):.0f} % tighter than {iv.speed} km/h asks for (size 1)")
-    least = Q.clear(iv.country, iv.below)
+    least, over = Q.clear(iv.country, iv.below), " over the rails" if iv.below == "rail" else ""
     if iv.form not in ALONE and lay.free < least - 0.05:
-        out.append(f"Only {lay.free:.1f} m is free under its bridges: {least:.1f} m is needed – set the height back to 0")
+        out.append(f"Only {lay.free:.1f} m is free under its bridges{over}: {least:.1f} m is needed – set the height back to 0")
+    out += [w[-1] for w in TR.problems(t, iv)]
     P = np.vstack([s.place(np.arange(*s.span, 5.0), 0.0) for s in lay.strips])
     for pd in R._pads(t):
         x0, y0, x1, y1 = pd.rect

@@ -1,6 +1,12 @@
-# 0629f – the thirteen shapes of interchange, for the owner's OK
+# 0629f – the thirteen shapes of interchange (his OK: 30 Dec 2026)
 
 Left: from above. Right: what a driver sees on a slip road. Made with the app's own buttons (80 km/h, Dutch road marks, hilly ground, the app's Sky), rendered with few samples on the web machine; on the owner's PC they come out finer. Real ones are links only: other sizes and rules, the same kind.
+
+## His question: are the roads too close to the border on the left?
+
+**Yes, they were.** The left line lay on the asphalt's edge. Now there is asphalt beside it, as wide as the country's rule asks (Netherlands: 0.80 m), and the right shoulder is wider too. Above: before. Below: now. (The sky is darker because the app's Sky changed in between. The pictures further down are from before this change.)
+
+![The slip road before and now](edge.jpg)
 
 ## Diamond
 

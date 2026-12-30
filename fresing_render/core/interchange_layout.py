@@ -225,9 +225,12 @@ class Layout:
         self.big = iv.form not in SIDE_ROAD                 # is the second road a motorway too
         self.aux = (D.lanes_edge(iv.lanes) + D.SLIP, (D.lanes_edge(iv.lanes2) if self.big else SIDE_HALF) + D.SLIP)
         self.half = (D.lanes_edge(iv.lanes) + D.HARD, D.lanes_edge(iv.lanes2) + D.HARD if self.big else iv.half2)
+        a, b = Q.across(iv.country)
+        self.wl, self.wr = D.SLIP + a, D.SLIP_LANE - D.SLIP + b       # a slip road's edges, m from its line
         self.free = iv.free
         self.up, self.depth = Q.between(max(self.half) if iv.top == "motorway" and self.big else
-                                        self.half[1] if iv.top == "motorway" else self.half[0], self.free, self.sin)
+                                        self.half[1] if iv.top == "motorway" else self.half[0],
+                                        self.free + Q.RAIL_UP.get(iv.below, 0.0), self.sin)
         self.deep = max(self.depth, deep)        # the slip roads' decks: thicker where they span further
         hi, lo = iv.lift * self.up, -(1.0 - iv.lift) * self.up
         self.level = (lo, hi) if iv.top == "second" else (hi, lo)      # the motorway's and the second road's at the crossing
@@ -523,18 +526,20 @@ class Layout:
         weave = kw.get("weave", (0.0, 0.0))
         n, tot = len(ln.s), ln.length
         te, _la, _lb, tb = kw.get("tapers") or self.lengths
-        side = np.full(n, D.SLIP)
+        side = np.full(n, self.wr)
         ls, lw = [0.0, tot], [D.SLIP_LANE, D.SLIP_LANE]
 
-        def first(m):                                       # its outer edge where it starts: the hard shoulder's, or the parent's
-            return (D.HARD if m.kind == "dual" else 0.02) - D.SLIP
+        def grow(m, x, t):                                  # its outer edge x m from its end: the hard shoulder's, or the parent's, to its own
+            a = (D.HARD if m.kind == "dual" else self._past(m) if m.kind == "slip" else 0.02) - D.SLIP
+            b = D.SLIP if m.kind == "ring" else self.wr      # (off a roundabout the lane first: ``_sides`` gives it its shoulder)
+            return np.where(x < t, a + (b - a) * np.clip(x / t, 0, 1), self.wr)
         if exit is not None and not weave[0]:
-            side = np.minimum(side, first(exit) + (D.SLIP - first(exit)) * np.clip(ln.s / te, 0, 1))
+            side = np.minimum(side, grow(exit, ln.s, te))
             ls, lw = [0.0, te] + ls[1:], [0.0, D.SLIP_LANE] + lw[1:]
         if entry is not None and not weave[1]:
-            side = np.minimum(side, first(entry) + (D.SLIP - first(entry)) * np.clip((tot - ln.s) / tb, 0, 1))
+            side = np.minimum(side, grow(entry, tot - ln.s, tb))
             ls, lw = ls[:-1] + [tot - tb, tot], lw[:-1] + [D.SLIP_LANE, 0.0]
-        st = D.Strip(w.name, ln, 0.0, kw.get("left", D.SLIP), kw.get("right", side), kind, self.hand)
+        st = D.Strip(w.name, ln, 0.0, D.SLIP, side, kind, self.hand)
         st.marks["lane"] = (ls, lw)
         st.on, st.depth, st.base = (exit, entry), self.depth if kw.get("beside") else self.deep, D.SLIP
         P = st.place(ln.s, st.left)                         # its inner edge against the road beside it
@@ -549,7 +554,7 @@ class Layout:
             base = m.base if m.base is not None else m.half
             run = (o if k == 0 else o[::-1]) < base + 0.5
             i = int(np.argmin(run)) if not run.all() else n - 1
-            run2 = (o if k == 0 else o[::-1]) < (base + D.HARD if m.kind == "dual" else base + 0.6) + 0.5
+            run2 = (o if k == 0 else o[::-1]) < (base + D.HARD if m.kind == "dual" else base + 0.6 + self._past(m)) + 0.5
             i2 = max(int(np.argmin(run2)) if not run2.all() else n - 1, i)
             nose, free = (ln.s[i], ln.s[i2]) if k == 0 else (ln.s[n - 1 - i], ln.s[n - 1 - i2])
             on = ln.s <= free if k == 0 else ln.s >= free
@@ -576,16 +581,34 @@ class Layout:
             z = profile(q, h[0], slope[0], h[1], slope[1], low, high)
             mid = (ln.s > at[0]) & (ln.s < at[1])
             st.h[mid] = _curve(q, z, slope, ln.s[mid])
+        self._sides(st, exit, entry, at, kw)
         self.slips.append(st)
         return st
+
+    def _past(self, m) -> float:
+        """m of hard shoulder a slip road has beyond where another one runs beside it."""
+        return self.wr - D.SLIP if m.kind == "slip" else 0.0
+
+    def _sides(self, st, exit, entry, at, kw) -> None:
+        """Its asphalt beside the lane as wide as the rule asks (``interchange_rules.ACROSS``) wherever it runs by itself: on the
+        inner side from where it is clear of the road it leaves, on the outer side but where it ends on a junction – the
+        hard shoulder ends 50 m before one – or lies beside another way (``shoulder``: there it goes on; ``pair``: with the oncoming one on its left)."""
+        s, tot, slim = st.s, st.line.length, 0.0 if kw.get("slim") else 1.0
+        left, right = np.full(len(s), slim), np.full(len(s), slim)
+        for m, x, on in ((exit, s, at[0]), (entry, tot - s, tot - at[1])):
+            go, far = (40.0, on) if m is not None or kw.get("shoulder") or kw.get("pair") else (15.0, 15.0)
+            left = np.minimum(left, np.clip((x - far) / go, 0, 1))
+            if (m is None and not kw.get("shoulder")) or (m is not None and m.kind == "ring"):
+                right = np.minimum(right, np.clip((x - (50.0 if m is None else 20.0)) / 40.0, 0, 1))
+        st.left[:] = D.SLIP + left * (self.wl - D.SLIP)
+        st.right[:] = np.minimum(st.right, D.SLIP + right * (self.wr - D.SLIP))
 
     def _limits(self, st, q, h, *own):
         """What a slip road must keep over and under where it crosses the roads that are there already."""
         low, high = np.full(q.shape, -np.inf), np.full(q.shape, np.inf)
         over = self.up + self.deep - self.depth + 0.03       # (its own deck above, the other road's below)
         guess = np.interp(q, [q[0], q[-1]], h)
-        side = D.SLIP + 1.5
-        P = np.vstack([st.place(q, o) for o in (-side, 0.0, side)])
+        P = np.vstack([st.place(q, o) for o in (-self.wr - 1.5, 0.0, self.wl + 1.5)])
         k = np.tile(np.arange(len(q)), 3)
         for r in self.mains + self.slips:
             n, sc, o, a = r.locate(P[:, 0], P[:, 1], r.wide + 2.0)
@@ -635,11 +658,12 @@ class Layout:
             side = "left" if oo0[0] > 0 else "right"
             idx = np.arange(n) if k == 0 else np.arange(n)[::-1]
             base = m.base if m.base is not None else m.half
-            far = np.nonzero(~ok[idx] | (o[idx] > base + (D.HARD if m.kind == "dual" else 0.0) + 1.0))[0]
+            past = D.HARD if m.kind == "dual" else self._past(m)
+            far = np.nonzero(~ok[idx] | (o[idx] > base + past + 1.0))[0]
             idx = idx[:int(far[0])] if len(far) else idx
             a, b = sorted((float(u[e0]), float(u[i])))
             m.marks.setdefault("open_" + side, []).append((a, b))
-            if m.kind != "dual":
+            if m.kind not in ("dual", "slip"):
                 continue
             uu, oo = u[idx], np.maximum(o[idx], base)
             if uu[0] > uu[-1]:
@@ -725,13 +749,26 @@ class Layout:
             s.decks = new
 
     def _piers(self) -> None:
+        S = self.mains + self.slips
+        got, self.spans = self.stand()
+        for s in S:
+            s.piers = got.get(s.name)
+
+    def stand(self, ok=None) -> tuple:
         """Where the piers stand: spans near ``SPAN`` m, never on a road below nor within 1.5 m of one – between the
-        carriageways of a motorway there is room."""
+        carriageways of a motorway there is room. ``ok(points, heights of the road over the plane, radius)``: may a column stand there
+        (``interchange_tracks``)? -> ({strip: [(station, columns, foot, way)]}, {(strip, its deck's start): the longest span})."""
         S = self.mains + self.slips
         foot = min(0.0, *self.level) - 12.0
-        self.spans = {}
+        spans: dict = {}
+        out: dict = {}
+
+        def clear(s, P, z, middle=True):
+            good = self._clear(s, P, z, middle)
+            return good if ok is None else good & ok(P, z, 0.8)
         for s in S:
-            s.piers = [] if s.decks else None
+            if s.decks:
+                out[s.name] = []
             for a, b, *_ in s.decks:
                 cand = []                                    # (station, columns, way)
                 st = np.arange(a + 4.0, b - 4.0 + 1e-6, 2.0)
@@ -743,13 +780,13 @@ class Layout:
                     else:
                         off = [lo + 0.9 + f * (hi - lo - 1.8) for f in (np.linspace(0, 1, m + 1) if m > 1 else (0.2, 0.8))]
                     C = np.stack([s.place(st, o) for o in off], 1)
-                    ok = self._clear(s, C.reshape(-1, 2), s.of("h", np.repeat(st, len(off))), False).reshape(len(st), -1).all(1)
+                    good = clear(s, C.reshape(-1, 2), s.of("h", np.repeat(st, len(off))), False).reshape(len(st), -1).all(1)
                     _c, t, _k = s.line.at(st)
-                    cand += [(float(st[i]), C[i], np.array([-t[i, 1], t[i, 0]]) * s.hand) for i in np.nonzero(ok)[0]]
+                    cand += [(float(st[i]), C[i], np.array([-t[i, 1], t[i, 0]]) * s.hand) for i in np.nonzero(good)[0]]
                 for r in self.mains:                         # … in the reserve of a motorway below, along it
                     if r is s or r.kind != "dual":
                         continue
-                    got = self._reserve(s, r, a, b)
+                    got = self._reserve(s, r, a, b, clear)
                     if got is not None:
                         cand.append(got)
                 cand.sort(key=lambda c: c[0])
@@ -768,10 +805,11 @@ class Layout:
                     i = prev[i]
                     if i:
                         at, C, way = cand[i - 1]
-                        s.piers.append((at, C, foot, way))
-                self.spans[s.name, round(a)] = longest
+                        out[s.name].append((at, C, foot, way))
+                spans[s.name, round(a)] = longest
+        return out, spans
 
-    def _reserve(self, s, r, a, b):
+    def _reserve(self, s, r, a, b, clear):
         """The place of a pier under ``s`` in the middle of the motorway ``r``, or None."""
         q = np.arange(a, b, 2.0)
         P = s.place(q, 0.0)
@@ -795,7 +833,7 @@ class Layout:
         m = max(1, int(round((hi - lo) / 7.0)))
         off = np.linspace(lo, hi, m + 1) if m > 1 else np.array([lo + 0.2 * (hi - lo), hi - 0.2 * (hi - lo)])
         C = c[0] + w[None, :] * (off / abs(x))[:, None]
-        return (float(at), C, w) if self._clear(s, C, np.full(len(C), float(s.of("h", at)))).all() else None
+        return (float(at), C, w) if clear(s, C, np.full(len(C), float(s.of("h", at)))).all() else None
 
     def _clear(self, s, P, z, middle: bool = True) -> np.ndarray:
         """Is there no road within 1.5 m of a pier at P, but over it? (``middle``: in a motorway's middle it may stand – there
@@ -951,7 +989,7 @@ class Layout:
 
 def _key(iv) -> tuple:
     """The choices a layout depends on, besides its place, direction and size."""
-    return iv.form, iv.speed, iv.angle, iv.drive, iv.lanes, iv.lanes2, iv.half2, iv.top, iv.lift, iv.free
+    return iv.form, iv.speed, iv.angle, iv.drive, iv.lanes, iv.lanes2, iv.half2, iv.top, iv.lift, iv.free, Q.across(iv.country)
 
 
 def laid(iv) -> Layout:

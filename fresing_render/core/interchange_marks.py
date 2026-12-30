@@ -79,7 +79,7 @@ def _arrows(lay, s, flat, way) -> None:
     A[:, 0] += 0.09 * np.maximum(A[:, 1] + 0.5, 0.0) ** 2      # (x is to the right of the way it points)
     for f in (0.3, 0.75):
         at = te + f * (nose - te)
-        flat.on(s, np.column_stack([at + A[:, 1], float(s.of("left", at)) - 0.5 * D.SLIP_LANE - A[:, 0]]))
+        flat.on(s, np.column_stack([at + A[:, 1], D.SLIP - 0.5 * D.SLIP_LANE - A[:, 0]]))
 
 
 def _nose(lay, s, m, k, flat):
@@ -97,12 +97,12 @@ def _nose(lay, s, m, k, flat):
 
     def room(q):
         """m between the lines, and the main road's height."""
-        P = s.place(q, s.of("left", q))
+        P = s.place(q, np.full(len(q), D.SLIP))
         w, h, off = np.full(len(q), np.nan), np.zeros(len(q)), np.full(len(q), np.inf)
         n, sc, o, a = m.locate(P[:, 0], P[:, 1], m.wide + 30.0)
         ok = a <= 0.0
         w[n[ok]] = np.abs(o[ok]) - m.base - 0.2 + 0.3
-        off[n[ok]], h[n[ok]] = np.abs(o[ok]) - m.wide, m.of("h", sc[ok])
+        off[n[ok]], h[n[ok]] = np.abs(o[ok]) - m.wide - (s.of("left", q[n[ok]]) - D.SLIP), m.of("h", sc[ok])
         return w, h, off
     w, h, off = room(q)
     hs = s.of("h", q)
@@ -110,7 +110,7 @@ def _nose(lay, s, m, k, flat):
         if not (np.isfinite(w[i]) and w[i] > 0.7 and off[i] < -0.1 and abs(h[i] - hs[i]) < 0.02):
             continue
         lean = -sg * 0.7 * w[i]                              # (they point against the traffic: ">>" between the lanes)
-        left = float(s.of("left", a)) - 0.3
+        left = D.SLIP - 0.3
         bar = [(a, left), (a + 0.5, left), (a + 0.5 + lean, left + w[i]), (a + lean, left + w[i])]
         so = np.array(bar)
         P = s.place(so[:, 0], so[:, 1])

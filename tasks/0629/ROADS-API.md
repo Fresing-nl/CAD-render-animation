@@ -335,4 +335,8 @@ One stamp per junction, `J.Junction` (`@T.stamp_kind("junction")`, order 35: aft
 - **To drive on**: every slip road is a `Strip` in `lay.slips`; its lane's middle is `strip.place(s, max(0, 2.4 - strip.of("right", s)))`
   (it comes out of the lane beside it), the height `iv.plane(x, y) + strip.of("h", s)`. `tests/test_road_interchange_shapes.py`
   `truck_through` drives a tractor with a semi-trailer so.
-- **Not made**: tracks (0904c), bridges of a real place's map (0863d, e). The whole shape lies on ONE plane fitted to the ground.
+- **A slip road's edges**: lane 3.6 m from `strip` offset `D.SLIP` (inner) to `D.SLIP - 3.6`; the asphalt's edges are `strip.of("left" | "right", s)`,
+  at their widest `lay.wl` / `lay.wr` (`Q.across(country)`).
+- **Railway tracks** (0904c's stamp `rails`): `core/interchange_tracks.py` – `piers(t, iv)`, `under(t, iv)`, `problems(t, iv)` (rows with the
+  track's id and metre). `iv.meshes(t)` with the terrain, or its columns do not see the tracks.
+- **Not made**: bridges of a real place's map (0863d, e). The whole shape lies on ONE plane fitted to the ground.
