@@ -12,6 +12,7 @@ import math
 import numpy as np
 
 from . import scissor_cable as C
+from . import scissor_steer as Z
 from ._kit import Arm, Move, Node, Number, Put, Ram, Rig, Shape, hose
 from ._lift import K, SIDE, drawn, few, rbox, rounded, slab, tube
 from ._people import revolve
@@ -154,29 +155,45 @@ def rig(v, base) -> Rig:
     return Rig(moves, nodes, puts, rams, lines, ("platform", (x1 - Lp / 2, 0.0, zf)), marks, feels, look=v.look)
 
 
-def steered(v, base, nodes, puts, guard="scissor_guard") -> None:
-    """The yokes of the front wheels, which turn with them, and the plates that come down before a hole as soon as the platform goes up."""
-    if v.look not in YOKES:
-        return
-    wb, y, z = v.wheelbase, round((v.width - v.tyre_w) / 2, 4), round(v.tyre_r * .985, 4)
+def turning(v, y):
+    """turn(side) -> the value of a steered wheel's own node there: as the frame turns the wheels, about a point beside the rear axle."""
+    wb = v.wheelbase
 
     def turn(s):
-        def value(p, at):                                              # as the frame turns the wheels: about a point beside the rear axle
+        def value(p, at):
             a = p.get("steer", 0.0)
             if abs(a) < 1e-6:
                 return 0.0
             b = math.degrees(math.atan2(wb, abs(wb / math.tan(math.radians(abs(a)))) - s * y * (1 if a > 0 else -1)))
             return b if a > 0 else -b
         return value
-    for s, t, i in ((1, "left", "l"), (-1, "right", "r")):
-        nodes.append(Node(f"yoke_{i}", f"Wheel's yoke, {t}", base, (0.0, s * y, z), "z", turn(s)))
-        puts.append(Put("scissor_yoke", {"r": v.tyre_r, "wide": v.tyre_w, "high": round(dict(v.n)["yoke"] - z, 4), "look": v.look}, f"yoke_{i}", (0.0, s * y, z), "arm", (1, s)))
+    return turn
+
+
+def yokes(v, base, nodes) -> tuple:
+    """The nodes ``yoke_l`` / ``yoke_r``: what turns with a front wheel when it steers but does not roll with it hangs here, never on the wheel. -> (y, z of the wheels, turn)."""
+    y, z = round((v.width - v.tyre_w) / 2, 4), round(v.tyre_r * .985, 4)
+    turn = turning(v, y)
+    nodes += [Node(f"yoke_{i}", f"Wheel's yoke, {t}", base, (0.0, s * y, z), "z", turn(s)) for s, t, i in ((1, "left", "l"), (-1, "right", "r"))]
+    return y, z, turn
+
+
+def steered(v, base, nodes, puts, guard="scissor_guard") -> None:
+    """The yokes of the front wheels, which turn with them, the cylinder that turns them, and the plates that come down before a hole as soon as the platform goes up."""
+    if v.look not in Z.YOKES:
+        return
+    y, z, turn = yokes(v, base, nodes)
+    inner = math.radians(v.swing)
+    most = math.degrees(math.atan2(v.wheelbase, v.wheelbase / math.tan(inner) + y))
+    g = Z.linkage(v, base, nodes, puts, y, z + v.tyre_r + PLATE, round(most, 1), turn)
+    for s, i in ((1, "l"), (-1, "r")):
+        puts.append(Put("scissor_yoke", {"r": v.tyre_r, "wide": v.tyre_w, "high": round(dict(v.n)["yoke"] - z, 4), "look": v.look, "ahead": g.ahead, "over": g.over}, f"yoke_{i}", (0.0, s * y, z), "arm", (1, s)))
     if "guard" in dict(v.n):
         nodes.append(Node("pothole", "Pothole plates", base, (0.0, 0.0, 0.0), "slide", lambda p, at: dict(v.n)["guard"] * min(1.0, p["lift"] / .15), (0.0, 0.0, -1.0)))
-        puts.append(Put(guard, {"long": round(wb - 2 * v.tyre_r - .22, 4), "back": round(wb / 2 + .02, 4), "wide": round(v.width / 2 - .036, 4), "up": v.under}, "pothole", (0.0, 0.0, 0.0), "arm"))
+        puts.append(Put(guard, {"long": round(v.wheelbase - 2 * v.tyre_r - .22, 4), "back": round(v.wheelbase / 2 + .02, 4), "wide": round(v.width / 2 - .036, 4), "up": v.under}, "pothole", (0.0, 0.0, 0.0), "arm"))
 
 
-YOKES = ("scissor_slab", "scissor_old", "mast_lift")
+PLATE = .036                            # metres from a tyre's top to the upper face of the yoke's plate over it
 LEAN = {"a": -.12, "b": .30, "bar": -.45}               # how it leaves its last clip, a little away from what it goes round
 SLACK = {"bar": 2.0, "a": 1.55, "b": 1.50}      # a loop at a joint, against the straightest way it ever goes: it goes round the ends of the arms
 CLIP = C.CLIP
@@ -228,7 +245,7 @@ def link(m, v):
                       revolve("CIRCLIP", "dark", [(r - .001, 0), (r + .0035, 0), (r + .0035, .0016), (r - .001, .0016)], 18, "z", closed=True).moved(OUTR, (x, b - .0022, 0)),
                       revolve("THRUST RING", "zinc", [(r, 0), (r + .012, 0), (r + .012, .003), (r, .003)], 18, "z", closed=True).moved(OUTR, (x, y + t / 2 + (GAP - .003) / 2, 0))]))
             if x != -L / 2:
-                m.two(few(rbox("LINK PIN KEEPER", "zinc", (.046, .004, .014), (x + (.030 if x > -L / 2 else -.030), b - .004, 0), .002, 1)))
+                m.two(few(rbox("LINK PIN KEEPER", "zinc", (.046, .004, .014), (x + (-.030 if x > -L / 2 else .030), b - .004, 0), .002, 1)))
         for s in ([.13 * L, .27 * L] if bars else [.42 * L] if s1 and s2 else [.20 * L, .42 * L] if s1 else [.58 * L, .945 * L] if s2 else [.26 * L, .945 * L]):       # (none where the cylinder sweeps through)
             m.add(tube("LINK CROSS TUBE", paint, [(-s, -y + t / 2 - .003, 0), (-s, y - t / 2 + .003, 0)], .27 * h if h < .12 else .032, 18 if m.close else 10))
         w = y - t / 2                                                  # the plates that hold the cylinder, against the arms' inner faces
@@ -282,7 +299,7 @@ def roller(m, v):
 
 
 FIELDS = (Number("height", "Platform up to", 3.0, 20.0, .01),)
-ASKS = ("arm", "face", "arm_wide", "width", "wheelbase", "nose", "under", "tyre_r", "tyre_w", "n", "look")
+ASKS = ("arm", "face", "arm_wide", "width", "wheelbase", "nose", "under", "tyre_r", "tyre_w", "swing", "n", "look")
 HOW = dict(asks=ASKS, work=work, rig=rig, head="deck", high=high, gives=("lifts_people",), fields=FIELDS, version=3)
 STANDS = {"half": {"lift": .5}, "up": {"lift": 1.0}, "out": {"lift": .8, "deck": 1.0}}
 LIFT, DECK, DECK_REAR = Move("lift", "Platform up", 0.0, 20.0, "m", .05), Move("deck", "End slid out", 0.0, 1.6, "m", .01), Move("deck_rear", "Rear end slid out", 0.0, 1.6, "m", .01)

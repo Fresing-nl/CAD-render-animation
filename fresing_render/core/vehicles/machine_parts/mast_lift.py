@@ -81,7 +81,7 @@ def rig(v, base) -> Rig:
             a, w, b = (name(k - 1), (xw - SHEAVE, s * y, za)), (name(k), (xw, s * y, zs)), (name(k + 1), (xw + SHEAVE, s * y, zb))
             lines.append(Line(f"{i}_{k}", f"{label} over section {k + 1}, {t}", a[0], lambda at, p, a=a, b=b, w=w: over(tuple(at(a[0], a[1], a[0])), [(tuple(at(w[0], w[1], a[0])[[0, 2]]), SHEAVE, 1)], tuple(at(b[0], b[1], a[0]))), kind, more))
     lines.append(C.loop_line(g.x1, g.zf, CABLE_IN, slide, -1))
-    xc = round(back(0) - .032, 4)
+    xc = round(back(0) - .0245, 4)
     rams = [Ram("lift", "Lifting cylinder", (base, (xc, 0.0, FOOT + .040)), ("mast_2", (xc, 0.0, top - .050)), .021)]
     puts.append(Put("mast_head", {"long": round(back(1) - xc, 4)}, "mast_2", (xc, 0.0, top - .050), "arm"))
     steered(v, base, nodes, puts, "mast_guard")
@@ -216,7 +216,7 @@ def deck(m, v):
         return
     m.two(few(bolt((xm + .104, .096, z), (1, 0, 0), .012) for z in (zt - .06, zt - .20)))
     m.two(few(bolt((x, hw, z), (0, 1, 0), .012) for x, z in ((-.070, .105), (-.070, .045), (x0 + .024, .105), (x0 + .024, .030), (-.012, -.008))))
-    m.add(rbox("PAPER BOX", GREY, (.036, .215, .300), (x0 + .062, -.205, mid + .20), .010, 2), rbox("PAPER BOX LID", GREY, (.044, .225, .030), (x0 + .063, -.205, mid + .355), .008, 2))
+    m.add(rbox("PAPER BOX", GREY, (.042, .215, .300), (x0 + .0590, -.205, mid + .20), .010, 2), rbox("PAPER BOX LID", GREY, (.048, .225, .030), (x0 + .0620, -.205, mid + .355), .008, 2))
     P.paper_mark(m, (x0 + .0801, -.205, mid + .20), (1, 0, 0))
     # the harness eye, bolted through the middle plate of the carriage; the way the cable goes from the mast to the end that slides out
     P.anchor(m, (xm + .106, .175, .46), (0, 0, 1), back=.008, up=(1, 0, 0))
@@ -285,11 +285,12 @@ def base(m, v):
     zt, r, zw, near = n["rim"], v.tyre_r, v.tyre_r * .985, 1 if m.near else 0
     a, b = -r - .045, -wb + r + .030                                   # the tub between the wheels
     arch = [(-wb + (r + .030) * math.cos(t), zw + (r + .030) * math.sin(t)) for t in np.linspace(math.radians(24), math.radians(90), 9 if m.near else 4)]
-    side = [(x1, .292), (x1, zt), (x0, zt), (x0, zw + r + .030), *arch[::-1], (b, .135), (b, .112), (a, .112), (a, .292)]
-    s_ = rounded(side, [.004, .004, .004, .01, *[0] * len(arch), .01, .012, .012, .045], 6) if m.near else side
+    side = [(x1, .326), (x1, zt), (x0, zt), (x0, zw + r + .030), *arch[::-1], (b, .135), (b, .112), (a, .112), (a, .326)]                    # (in front high enough for the yokes and what turns them)
+    s_ = rounded(side, [.004, .004, .004, .01, *[0] * len(arch), .01, .012, .012, .020], 6) if m.near else side
     m.two(slab("BASE SIDE", "body", s_, SIDE, hw - .008, hw, .002))
     m.add(rbox("BASE TOP", "body", (x1 - x0, 2 * hw - .012, .008), ((x0 + x1) / 2, 0, zt - .0045), .001, near))
-    m.add(rbox("BASE TUB", "body", (a - b + .004, 2 * hw - .012, zt - .118), ((a + b) / 2, 0, (zt + .110) / 2), .006, near))
+    ht = hw - .094                                                     # beside the tub, behind its sides: the room the plates' rods go up in
+    m.add(rbox("BASE TUB", "body", (a - b + .004, 2 * ht, zt - .118), ((a + b) / 2, 0, (zt + .110) / 2), .006, near), *(rbox("BASE TUB", "body", (.004, 2 * hw - .012, zt - .122), (x, 0, (zt + .114) / 2), 0, 0) for x in (a - .002, b + .002)))
     m.box(x0, x1, hw, .292, zt)
     m.box(b, a, hw, .112, zt)
     face = [(-hw, zt - .001), (-hw, .292), (-hw + .020, .270), (-.205, .270), (-.185, .235), (-.125, .235), (-.100, .200), (-.100, .092), (-.080, .072), (.080, .072), (.100, .092), (.100, .200), (.125, .235), (.185, .235), (.205, .270), (hw - .020, .270), (hw, .292), (hw, zt - .001)]
@@ -299,12 +300,15 @@ def base(m, v):
     # the rear axle: two motors in a box, a plate behind them
     yi = v.width / 2 - v.tyre_w - .012
     m.add(rbox("AXLE BOX", "body", (.150, 2 * yi - .11, .180), (-wb, 0, .205), .008, near), rbox("BASE REAR", "body", (.008, 2 * hw - .012, .190), (x0 + .005, 0, zt - .100), .002, near))
-    m.two(slab("AXLE CHEEK", "body", rounded([(-wb - .10, .336), (-wb + .10, .336), (-wb + .075, zw - .055), (-wb - .075, zw - .055)], [.004, .004, .04, .04], 4), SIDE, yi - .060, yi - .046, .002), tube("AXLE", "forged", [(-wb, yi - .050, zw), (-wb, yi + v.tyre_w * .6, zw)], .030, 20 if m.close else 8),
+    m.two(slab("AXLE CHEEK", "body", rounded([(-wb - .10, zt - .0084), (-wb + .10, zt - .0084), (-wb + .075, zw - .055), (-wb - .075, zw - .055)], [.004, .004, .04, .04], 4), SIDE, yi - .060, yi - .046, .002), tube("AXLE", "forged", [(-wb, yi - .050, zw), (-wb, yi + .012 + v.tyre_w * .6, zw)], .030, 20 if m.close else 8),
           few(revolve("MOTOR", "greypaint", [(0, .030), (.045, .030), (.056, .022), (.056, 0), (0, 0)], 28, "z").moved(OUTR, (-wb, yi - .047, zw))))
+    m.two(tube("YOKE BUSH", "body", [(0, v.width / 2 - v.tyre_w / 2, .3190), (0, v.width / 2 - v.tyre_w / 2, zt - .006)], .041, 20 if m.close else 8))
+    for q in BOTH:                                                     # what the rods of the pothole plates slide along, on the tub's side
+        m.two(few(rbox("POTHOLE GUIDE", "zinc", (.026, hw - .0600 - ht, .016), (-(wb / 2 + .02) + q * .38 * (wb - 2 * r - .22), (hw - .0596 + ht) / 2, z), .001, 0) for z in (.160, .200)))
     cover(m, v, g, x0, hw, xm)
     if m.light:
         return
-    m.two(few(bolt((x, hw, .318), (0, 1, 0), .012) for x in (x1 - .11, x0 + .05)))
+    m.two(few(bolt((x, hw, .339 if x > 0 else .318), (0, 1, 0), .010) for x in (x1 - .03, x0 + .05)))
     m.two(slab("TIE-DOWN EYE", "zinc", rounded([(b + .05, .140), (b + .13, .140), (b + .13, .200), (b + .05, .200)], .012, 4), SIDE, hw - .002, hw + .004, .001, holes=[circle(b + .09, .170, .016, 18)]))
     m.two(few(D.vents(((a + b) / 2 + .10, hw + .0005, .250), (0, 1, 0), (1, 0, 0), .20, .080, 5, "black")))
     m.add(revolve("PLUG", "plastic", [(0, .020), (.026, .020), (.030, .014), (.030, 0), (0, 0)], 22, "z").moved([[0, 0, -1], [0, 1, 0], [1, 0, 0]], (x0 + .001, -.24, .27)))
@@ -349,7 +353,7 @@ def guard(m, v):
 
 
 STANDS = {"half": {"lift": .5}, "up": {"lift": 1.0}, "out": {"lift": .8, "deck": 1.0}}
-MODULES = (Arm("mast_lift", "Mast with a platform", None, asks=("arm", "face", "arm_wide", "width", "wheelbase", "rear", "nose", "under", "tyre_r", "tyre_w", "n", "look"), work=work, rig=rig, moves=(Move("lift", "Platform up", 0.0, 7.0, "m", .05), DECK), head="deck", high=high, gives=("lifts_people",), stands=STANDS, fields=FIELDS, version=2),
+MODULES = (Arm("mast_lift", "Mast with a platform", None, asks=("arm", "face", "arm_wide", "width", "wheelbase", "rear", "nose", "under", "tyre_r", "tyre_w", "swing", "n", "look"), work=work, rig=rig, moves=(Move("lift", "Platform up", 0.0, 7.0, "m", .05), DECK), head="deck", high=high, gives=("lifts_people",), stands=STANDS, fields=FIELDS, version=2),
            Body("mast_lift_base", "Driving base", base, budget=BODY_MOST, asks=BODY), Run("mast_lift_run", "Four small solid wheels", None, asks=runs.ROWS, wheels=runs.four, steers=("front",), angle={"front": 76.0}, wheel="scissor_wheel", beam=False),
            Shape("mast_section", "Mast section", section, version=2, budget=(4200, 1100, 60), asks=("high", "part", "count")), Shape("mast_sheave", "Chain's wheel", sheave, version=2, budget=(2600, 800, 40), asks=("r",)), Shape("mast_anchor", "Chain's end", anchor, budget=(700, 260, 24), asks=("back",)), Shape("mast_head", "Cylinder's bracket", head, budget=(1200, 400, 40), asks=("long",)),
            Shape("mast_deck", "Platform", deck, version=2, budget=(20000, 4400, 320), asks=("long", "wide", "high", "sizes", "count", "ahead")), Shape("mast_deck_out", "Platform's end", deck_out, version=2, budget=(17000, 3400, 260), asks=("wide", "ahead")), Shape("mast_guard", "Pothole plates", guard, budget=(1400, 500, 60), asks=("long", "back", "wide", "up")))
