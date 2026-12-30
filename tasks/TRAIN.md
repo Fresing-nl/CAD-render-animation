@@ -9,12 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0843b · claude/stoic-knuth-5iv1sc · ab5fc1b2a951ef96e679b928a07ee3424953a4bb · run 52666860309 · queued 30 Dec 05:14
-task 0925 · claude/eager-edison-kjqjri · 274e1ac83c290afdf1f071272f0bddbd441517cd · run 52668794552 · queued 30 Dec 05:22
-task 0855c · claude/optimistic-gates-46l12j · a1261fe88a4ad6340c7ccc986c7bea4202c50c06 · run 52670506603 · no version · queued 30 Dec 05:26
-task 0904c · claude/practical-ride-yhx22i · 37370491d98d395d7dd2cb5068135cd80d9d84cc · run 52682659487 · queued 30 Dec 06:18
-task 1000g · claude/wonderful-rubin-p3mzqh · a389f7960017a408ed54ccf592d2144685c3a365 · run 52695570303 · queued 30 Dec 08:17
-task 1010 · claude/quirky-pascal-nt81zr · 3fe1ca4e93d041d0b9b3586120b4fce74a048ed3 · run 52681216211 · queued 30 Dec 12:24
 task 0979 · task/0979-vehicle-faults · 57405cd781353c39231163cec3e8f87d15525096 · run 52667261755 · queued 30 Dec 12:25
 task 1000e · task/1000e-transporter-second-lot · 3efe7920aebfc2bc13178411daa164c172a01244 · run 52661655560 · queued 30 Dec 12:25
 task 1000f · task/1000f-axes-tool-first · 9ab0192e61888a8fffdfe530adb12b66f134bcd2 · run 52666797539 · queued 30 Dec 12:26
@@ -27,6 +21,16 @@ task 0894f · claude/dreamy-mccarthy-cx5sft · 3f2513446a20403143f2194903b2e7273
 task 0888d · claude/affectionate-franklin-0agikk · b751772689147b4889e1bd15697451e3bdccf553 · run 52752632276 · queued 30 Dec 14:16
 task 0863c · claude/exciting-shannon-ssw60e · a24ecc694c82f174a7655c7a75919dc884f6cffd · run 52680297370 · queued 30 Dec 14:27
 task 0990b · task/0990b-server-every-picture · 7f56cbe84d9a019d066bd8f7b18986f849d40dfa · run 52743655673 · queued 30 Dec 14:28
+
+## On the train
+
+train 0.2.737 · train/0.2.737 · a75ee6a56dd5a116c46147a64bf5f8bd78338c4f · tasks 0843b, 0925, 0855c, 0904c, 1000g, 1010 · started 30 Dec 15:05
+task 0843b · claude/stoic-knuth-5iv1sc · ab5fc1b2a951ef96e679b928a07ee3424953a4bb · run 52666860309 · queued 30 Dec 05:14
+task 0925 · claude/eager-edison-kjqjri · 274e1ac83c290afdf1f071272f0bddbd441517cd · run 52668794552 · queued 30 Dec 05:22
+task 0855c · claude/optimistic-gates-46l12j · a1261fe88a4ad6340c7ccc986c7bea4202c50c06 · run 52670506603 · no version · queued 30 Dec 05:26
+task 0904c · claude/practical-ride-yhx22i · 37370491d98d395d7dd2cb5068135cd80d9d84cc · run 52682659487 · queued 30 Dec 06:18
+task 1000g · claude/wonderful-rubin-p3mzqh · a389f7960017a408ed54ccf592d2144685c3a365 · run 52695570303 · queued 30 Dec 08:17
+task 1010 · claude/quirky-pascal-nt81zr · 3fe1ca4e93d041d0b9b3586120b4fce74a048ed3 · run 52681216211 · queued 30 Dec 12:24
 
 ## Left the train
 
