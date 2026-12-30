@@ -502,6 +502,7 @@ PLACES = {
         "Every line, point and word carries its own dark under-line or shadow: readable on a light 3D view too."),
     B + "ops_maker_rails.py": row("The light form while drawing (blue, red); the tracks on the Map picture", "on the 3D view", "no", FINE, "As maker_rails_view.py."),
     B + "ui_maker_rails.py": row("The problem row in the theme's alert red", "panel", "yes", FINE, "The theme's own colour."),
+    B + "ui_rail_works.py": row("The problem row of a bridge or tunnel in the theme's alert red", "panel", "yes", FINE, "The theme's own colour."),   # task 0904g
     B + "ui_maker_car_park.py": row("The problem row in the theme's alert red", "panel", "yes", FINE, "The theme's own colour."),
 }
 

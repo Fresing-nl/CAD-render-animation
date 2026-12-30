@@ -205,3 +205,17 @@ that run along beside it are found, so one bridge carries both. Saved is only th
 (where it lies, what is under it, the ground it needs, heights for tracks that follow the ground), `core/rail_work_mesh.py` + `rail_bridge_shapes.py` + `rail_tunnel_shapes.py` +
 `rail_hall_shapes.py` (shapes), `blender/rail_works.py`, `rail_work_looks.py`, `ops_rail_works.py`, `ui_rail_works.py`. One line each in `rail_bed` (ground), `rail_track` (no stones on open
 steel), `rail_draw` (works come along), `maker_rails`, `maker_roads.holes` (the ground's faces in a tunnel mouth). Not touched: anything of 0905e2 (`rail_drive`, `rail_pose`, `rail_ways` through the net).
+
+**Report (30 Dec).** Built; the pictures wait for his OK: `tasks/0904_page/g/index.html`. How to call it: `tasks/0904/WORKS-API.md`; sizes and their sources: `tasks/0904/REF-track.md` part 7.
+
+- **In the app:** Surroundings maker…, Outdoor, step 10, "Bridges, tunnels, walls and more": pick a picture, **Put it on a track**, click on the track. Nine kinds: concrete bridge,
+  steel beam bridge, lattice bridge, tunnel, retaining walls, drains and stairs, inspection pit, wheelset stands, a port crane's rails. Ends dragged in the view; look, sides and distances on the
+  page. **Doors where it enters the hall** on a picked track. A track too low over a road is lifted, with words; a bridge stays in its place when its track changes.
+- **Brings along:** guide (two sections, three pictures), tour set and stop `rail_works`, PC-check line `scene.rail_works`, functions `scene.rail_works` and `scene.rail_hall`, 8 page fields (derived).
+- **Tested here:** 56 tests of the shapes and places, 11 in Blender, the older railway tests, the real app 28 of 28 (click, drag an end, undo twice). A full run happened at the first push because the
+  branch carries 0904c's shared files.
+- **Found on the way, each with a test or a picture:** a river's bank cut the dam away beside the bridge (the bridge now reaches past it); two faces in one place rendered black at a tunnel's mouth.
+- **Measured** (4-core test machine, no graphics card, 25,000 simple parts): `tasks/0904_page/g/numbers.txt`.
+- **Not done, on purpose:** a bridge that lifts or turns; a road over a track; the port crane itself; the pit does not cut the user's own model. A bridge's end dragged back into a river's bank leaves
+  the track in the air there. Most sizes are estimates.
+- **Model:** Opus · High was right (new geometry). No subagent: the brief asks for none.

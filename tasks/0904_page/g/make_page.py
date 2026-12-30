@@ -37,7 +37,7 @@ parts = [
          ("tunnel_eye", "Two tracks, natural stone"), ("tunnel_eye_grey", GREY), ("tunnel_in", "Just inside"), ("tunnel_far", "In its hill"),
          ("tunnel_brick", "One track, brick"), ("tunnel_concrete", "One track, concrete")),
     part(5, "Retaining walls", "Upright walls where there is no room for a slope, in a cutting or on a dam, on one side or both.",
-         ("wall_cut", "Brick walls in a cutting"), ("wall_cut_grey", GREY), ("wall_dam", "A concrete wall on a dam, with stairs")),
+         ("wall_cut", "Brick walls in a cutting"), ("wall_cut_grey", GREY), ("wall_dam", "A concrete wall on a dam")),
     part(6, "Drains and stairs", "What a dam or a cutting really has: a ditch or gutter at its foot, stairs down the slope.",
          ("bank_cut", "In a cutting"), ("bank_dam", "On a dam"), ("bank_dam_grey", GREY)),
     part(7, "Track in a hall", "An inspection pit with lamps and steps, stands with spare wheels, and a door where the track goes through the wall.",
