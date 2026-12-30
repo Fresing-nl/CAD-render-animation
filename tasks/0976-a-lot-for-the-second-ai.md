@@ -126,6 +126,18 @@ Precheck passed. Local tests of the five faults, mixer, bodies, chassis and cabs
 
 [Full run 52599075467](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52599075467) on f252ea5 passed the vehicle checks including suite 70. One unrelated timing test failed in [Linux suite 76](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52599075467/job/162762626271). `test_auto_joints.py::test_stress_model_steady` took 11.15 scaled seconds against 10.0. Locally it passed on 11,228 parts at 3.20 scaled seconds and +119 MB. GitHub refused the failed-job rerun (HTTP 403). Please rerun the failed jobs on that run. No timing limits changed. The 5 mm findings above still need the lead's decision.
 
+#### After train run 52656725927
+
+Merged main through 421334144. Reproduced the 0891b forklift failure at the first of ten steps. The nearest point went from 533 to 429 mm from the centre. With the corrected sign it goes to 541 mm. Both rear-hinged doors now swing out 75°, and the open choice turns the driver's door +72°. Raised the closed cab module's shape version for cached models.
+
+On the 3.5 t cab the handle is at the front and both hinge blocks are at the rear. The pane seals travel with the glass. The perimeter rubber stays around the fixed opening. The drawing's hinge pins are staggered, so the single upright pivot at x = −1.395 m remains an approximation.
+
+The second door in `places.py` is correct. Its hinge is in front, so −75° swings the left door out. The detailed 17 m telehandler has a rear hinge that leans with the wall, so +95° is correct. The test discovers door-equipped places through the machine registry and checks both the ten-step swing and the open choice across seven kinds and 21 sizes in total. The separate 17 m drawing gets its own ten-step check.
+
+Precheck passed. Locally 27 vehicle fault checks and the 0891b open-door case passed. The Light sweep gave 116 passes and the same 30 expected failures listed above. The clearance question remains open. Codex (GPT-6, exact variant and effort unavailable). Medium fits this follow-up.
+
+One [full run 52667261755](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52667261755) after the return, green on 57405cd78. READY FOR THE LEAD: 0979 on `task/0979-vehicle-faults`.
+
 ### 0981 – Move selected to group counts each part once
 
 - **Fix.** “Move selected to group…” uses the same selection walk as “Put selected in.” With a cover subassembly, its plate and three screws (one hidden and one linked copy), the old code reported seven for four. It now reports four in either selection order. “Put ticked in group” reports three for the three matching screws. The test checks which objects actually changed group, and the guide and What's new describe the count.
