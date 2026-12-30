@@ -6798,6 +6798,22 @@
    "code": "5d01e96aff4e4b9f"
   },
   {
+   "id": "lifting.steel_table",
+   "title": "A company's own chains and wire ropes: a table saved to a folder, the legs given its sizes, hung on the hook",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0657e: the invented table 'Example Lifting Ltd chains' saved as the table window saves it into a temporary Lifting equipment folder and read from there; the pump skid of test_loads.step on four of its 13 mm grade 10 chains, hung on the AT-40 with the blue tag drawn, the IBC on two of its 10 mm wire ropes; a set of two legs is rated at the tag's number, never above it; a small picture (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_steel_table",
+   "code": "47d114152c2c02fd"
+  },
+  {
    "id": "looks.words",
    "title": "Looks from words: the parts get the looks typed",
    "since": "0.2.614",
@@ -8711,6 +8727,7 @@
   "lifting_sling_table",
   "lifting_slings_real",
   "lifting_standing",
+  "lifting_steel_table",
   "lifting_truck_cranes",
   "lifting_two_hooks",
   "lifting_user_tests",
@@ -9414,6 +9431,7 @@
    "scene.car_parks",
    "app.client_pin",
    "lifting.sling_table",
+   "lifting.steel_table",
    "looks.words",
    "lifting.hooks",
    "lifting.in_hook",
@@ -10070,6 +10088,7 @@
     "scene.car_parks",
     "app.client_pin",
     "lifting.sling_table",
+    "lifting.steel_table",
     "looks.words",
     "lifting.hooks",
     "lifting.in_hook",
@@ -10316,6 +10335,7 @@
     "tour.lifting_heave",
     "tour.lifting_wrap",
     "tour.lifting_sling_table",
+    "tour.lifting_steel",
     "tour.lifting_wrap_spreader",
     "tour.multi_lift_page",
     "tour.lifting_page",
@@ -10909,6 +10929,7 @@
    "scene.car_parks",
    "app.client_pin",
    "lifting.sling_table",
+   "lifting.steel_table",
    "looks.words",
    "lifting.hooks",
    "lifting.in_hook",
