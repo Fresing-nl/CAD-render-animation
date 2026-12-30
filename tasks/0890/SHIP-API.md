@@ -126,6 +126,7 @@ MODULE = Thing("note_store", "Store with a lid", _make, where="edge", pair=True,
 - **What it carries** is not its `mass`: `cargo=lambda v: (Cargo(tonnes, (x, y, z)), …)` (`ship_goods.Cargo`), the middle of weight in the module's own coordinates, worked out from its choices (how far a crane is lifted and turned). It counts there in her height of weight, how far she leans and how she rolls; it is turned and mirrored as the module's shape is. Never add it to `mass` as well.
   - **On a hook:** `z` and `y` of the **boom's head**, where the rope leaves it, not of the thing below: there it pulls. An empty hook: `()`.
   - **Loose or liquid** (grain, ore, sand, oil, spoil in a hopper): `ship_goods.fill(kind, long, wide, floor, top, x)`, or `Cargo(…, floor=z)` with a density of your own. She takes no more than she can carry at her draught, and with less in it the middle sinks towards `floor`: never at a fixed height. Reckon from the **real** floor (`ship_goods.bottom(depth)` over her bottom), not from the one that is drawn over the water.
+  - **She lies deeper for what is in her** (the hopper dredger: her draughts are an empty ship's): `Cargo(…)` with **no** `floor` and its real middle, worked out from the shape it has at that level (`dredge_hopper.sand_cargo`). All of it counts, and she sinks until the water carries it.
   - Her draught is a number one chooses; what the cargo leaves of it is ballast water. `figures()`: `own_weight` + `cargo` + `ballast` = `weight`.
 
 ## A boat's hull and house: drawn by lines
