@@ -75,22 +75,26 @@ var FRWake = (function () {
     '}',
     // the slope of her waves, in the sea's x and y (Blender's): blender/wake.kelvin_nodes; dist m from the camera (0: all)
     'float wkSteep(float p, float sharp) { return sin(p) * (1.0 + 4.0 * sharp * cos(p)); }',
-    'vec2 wkTrain(float xb, float y, float U, float fr, float narrow, float px) {',      // (aft, away) of one train, x its height
+    'vec2 wkTrain(float xb, float y, float U, float fr, float narrow, float px, float bow) {',   // (aft, away) of one train, x its height
     '  if (xb <= 0.0) return vec2(0.0);',
     '  float xp = max(xb, 1e-3), ta = y / xp, disc = 1.0 - 8.0 * ta * ta;',
     '  if (disc <= 0.0) return vec2(0.0);',
     '  float q = sqrt(disc), tc = max(ta, K_TAN_MIN), tt = 2.0 * tc / (q + 1.0), td = (q + 1.0) / (4.0 * tc);',
     '  float k0 = K_G / (U * U), lam = 6.2831853 / k0, tp = wkTan(fr);',
-    '  float z = min(abs(ta - tp) / (tp * (ta < tp ? K_FAST_SIGMA.x : K_FAST_SIGMA.y)), 9.0);',
-    '  float wd = mix(K_DIVERGENT * wkUp(K_DIVERGENT_FROM.x, K_DIVERGENT_FROM.y, ta * 2.8284271), K_FAST_GAIN * exp(-z * z), narrow);',
+        '  float wd = K_DIVERGENT * wkUp(K_DIVERGENT_FROM.x, K_DIVERGENT_FROM.y, ta * 2.8284271) * (1.0 - narrow);',
+    '  float tv = 1.0 / (K_RIDGE * tp), lv = lam / (1.0 + tv * tv), mid = max(K_RIDGE * tp * xp - 0.5 * lv, tp * xp);',
+    '  float z = min(abs(y - mid) / (y < mid ? min(K_FAST_SIGMA.x * tp * xp, K_RIDGE_WIDE.x * lv) : min(K_FAST_SIGMA.y * tp * xp, K_RIDGE_WIDE.y * lv)), 9.0);',
+    '  float wv = bow * K_FAST_GAIN * exp(-z * z) * narrow;',
     '  float wt = (1.0 - K_DIVERGENT) * (1.0 - (1.0 - K_FAST_TRANSVERSE) * narrow);',
     '  wt *= clamp((lam / px - K_KELVIN_SEEN.x) / (K_KELVIN_SEEN.y - K_KELVIN_SEEN.x), 0.0, 1.0);',      // a wave only some
     '  wd *= clamp((lam / (1.0 + td * td) / px - K_KELVIN_SEEN.x) / (K_KELVIN_SEEN.y - K_KELVIN_SEEN.x), 0.0, 1.0);',   // pixels long
+    '  wv *= clamp((lv / px - K_KELVIN_SEEN.x) / (K_KELVIN_SEEN.y - K_KELVIN_SEEN.x), 0.0, 1.0);',
     '  float size = pow(uWkHull.x + tp * xp, -1.0 / 3.0) * exp(-xp / (K_WAVE_FADE.x + K_WAVE_FADE.y * U / K_KNOT)) *',
     '               wkUp(0.0, K_ONSET * uWkHull.y, xb) * wkUp(0.0, K_KELVIN_EDGE + K_RIM * narrow, disc);',
     '  float kt = k0 * sqrt(1.0 + tt * tt), kd = k0 * sqrt(1.0 + td * td), sharp = mix(K_SHARP.x, K_SHARP.y, narrow);',
     '  float st = wt * kt * wkSteep(kt * (xp - y * tt), sharp), sd = wd * kd * wkSteep(kd * (xp - y * td), sharp);',
-    '  return size * vec2(-(st + sd), st * tt + sd * td);',
+    '  float kv = k0 * sqrt(1.0 + tv * tv), sv = wv * kv * wkSteep(kv * (xp - y * tv), sharp);',
+    '  return size * vec2(-(st + sd + sv), st * tt + sd * td + sv * tv);',
     '}',
     'vec2 wkWaves(FrWk p, float dist) {',
     '  float xb = p.xs + p.lead, y = abs(p.d), U = p.U, L = uWkHull.y;',
@@ -101,8 +105,8 @@ var FRWake = (function () {
     '  float boat = K_HIGH_BOAT.x * pow(U, K_HIGH_BOAT.y) * pow(L, K_HIGH_BOAT.z) * pow(K_DRAUGHT * uWkHull.x, K_HIGH_BOAT.w);',
     '  float amp = 0.5 * min(U * U * max(ship, K_HIGH_LEAST), boat) * mix(mix(K_NEAR.x, K_NEAR.y, wkUp(K_NEAR_FR.x, K_NEAR_FR.y, fr)), K_NEAR.z, narrow) * wkUp(K_KELVIN_NOW.x, K_KELVIN_NOW.y, uWkNow.z) *',
     '              wkDown(K_EDGE * uWkReach, uWkReach, y);',
-    '  vec2 s = wkTrain(xb - narrow * K_FAST_FROM * L, y, U, fr, narrow, px);',
-    '  if (narrow < 1.0) s += K_STERN.y * (1.0 - narrow) * wkTrain(xb - K_STERN.x * L, y, U, fr, narrow, px);',
+    '  vec2 s = wkTrain(xb - narrow * K_FAST_FROM * L, y, U, fr, narrow, px, 1.0);',
+    '  if (narrow < 1.0) s += K_STERN.y * (1.0 - narrow) * wkTrain(xb - K_STERN.x * L, y, U, fr, narrow, px, 0.0);',
     '  s *= amp;',
     '  return -s.x * p.c + s.y * sign(p.d) * vec2(-p.c.y, p.c.x);',
     '}\n'].join('\n');

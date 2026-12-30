@@ -37,7 +37,7 @@ LESS = "less"                        # 1 - Trail: missing (a project not synced 
 FILM = "fr_wk_film"                  # scene: the built film draws a map; what it was made from (JSON)
 NODE = "fr_wake_node"                # the group node in the water's material
 GROUP = "FR wake"
-VERSION = 4                          # of the trees below: raise it when their nodes change
+VERSION = 5                          # of the trees below: raise it when their nodes change
 CACHE = "wake"
 KEEP = 20                            # maps kept in the cache folder
 
@@ -56,12 +56,20 @@ ARM_LACE = {"cell": (7.0, 2.2), "speed": 0.12, "level": (0.68, 0.45), "edge": (0
 # white it is where it is thin … closed, how fast it changes. ``bare``: how much of the wake's own foam the hollow behind the
 # transom has not got yet. ``gaps``: larger holes that tear a band as it gets older: x the cell, how much they take. ``film``:
 # right behind a ship's propellers the water between the foam is whitish too: from … to this cover, how white
-FOAM = {"cell": (0.34, 0.30, 1.3), "bend": 0.85, "fine": 3.1, "edge": 0.09, "white": (0.42, 1.0), "speed": 0.10, "bare": 0.85,
-        "gaps": (7.0, 0.55), "crest": 0.12, "level": (0.88, 0.14), "heaps": 0.62, "ship": 0.72,
-        "film": (0.10, 0.85, 0.62)}
+# ``big``: a second net of cells so much larger, in places instead of the small one: no two holes alike. ``thin``: round the
+# solid white a half clear film: so far below its level, how white
+FOAM = {"cell": (0.30, 0.26, 1.2), "bend": 1.15, "fine": 3.1, "edge": 0.10, "white": (0.42, 1.0), "speed": 0.10, "bare": 0.85,
+        "gaps": (9.0, 0.60), "crest": 0.12, "level": (0.86, 0.14), "heaps": 0.62, "ship": 0.72,
+        "film": (0.10, 0.85, 0.62), "big": 2.9, "thin": (0.24, 0.30)}
+FILM_KNOTS = (4.0, 9.0)              # … nearly none behind a barge that is towed
+# the propellers' water never runs straight: its middle wanders in cells of so many half beams, by so many, grown in over so many; how
+# far the gap in it wanders
+MEANDER = (5.0, 0.55, 14.0, 1.5)
+# right behind a ship's propellers the water is whitest: how white, e-fold x half beam, as wide as x half beam; knots: none … all
+STERN_WHITE = (0.95, 5.0, (0.45, 1.0), (3.0, 11.0))
 ROWS = (0.72, 0.2)                   # the rows of breaking waves beside a ship: how much they cover, on which part of a crest
 # … the threads along a ship's side: their cell along, across (x half beam), how thin, how broken
-THREADS = {"cell": (1.8, 0.36), "thin": 0.10, "broken": (0.35, 0.50)}
+THREADS = {"cell": (1.3, 0.42), "thin": 0.10, "broken": (0.35, 0.50), "curl": 1.1}
 WOBBLE_CELL = 0.4                    # the edges wander in cells of half beam / this
 STREAK = (1.0 / 90.0, 1.0 / 3.5, 0.45)        # the 3D page only: streaks along the way: 1/m along, across, how much they take away
 MOTTLE = (0.22, 0.40)                # the milky water and the calm lane are never even: 1/m, how much that takes away
@@ -98,6 +106,13 @@ def _mul(b, *v):
     out = v[0]
     for w in v[1:]:
         out = b.math("MULTIPLY", out, w)
+    return out
+
+
+def _sum(b, v):
+    out = v[0]
+    for q in v[1:]:
+        out = b.math("ADD", out, q)
     return out
 
 
@@ -194,14 +209,15 @@ def high_nodes(b, U, fr, hull: dict):
     return _mul(b, m("MINIMUM", _mul(b, U, U, m("MAXIMUM", ship, W.HIGH_LEAST)), boat), near)
 
 
-def kelvin_nodes(b, xb, d, U, hull: dict, reach, knots_now, dist, slow: bool = True):
+def kelvin_nodes(b, xb, d, U, hull: dict, reach, knots_now, dist, slow: bool = True, quick: bool = True):
     """Her waves (``core.kelvin`` x the map's edge x ``kelvin_now``): (slope aft along her way, slope away from it, height(), crest():
     -1 … 1 on the divergent waves of her bow).
     The slope is exact – each of the two waves of a train a place sees is a crest whose phase k0 √(1 + t²) (xb - y t) is
     stationary in t there, so its gradient is k0 √(1 + t²) (1, -t) – and is worked out once; a Bump node would work the
     height out three times (a film with a map: 20 % of the render). ``height`` makes the nodes of the height (the sea's mesh,
     ``wake_waves``; the tests). ``dist``: metres from the camera – a wave only some pixels long fades out
-    (``VW.KELVIN_SEEN``); None: none does. ``slow``: with her stern's train too (a fast boat has none)."""
+    (``VW.KELVIN_SEEN``); None: none does. ``slow``: with her stern's train too (a fast boat has none); ``quick``: with
+    the ridges of the narrow V (a slow ship has none)."""
     m = b.math
     y = m("ABSOLUTE", d)
     safe = m("MAXIMUM", U, 0.05)
@@ -228,7 +244,7 @@ def kelvin_nodes(b, xb, d, U, hull: dict, reach, knots_now, dist, slow: bool = T
         def pixel(length):
             return b.ramp(m("DIVIDE", length, px), *VW.KELVIN_SEEN)
 
-    def train(at, share):
+    def train(at, share, ridges=False):
         xp = m("MAXIMUM", at, 1e-3)
         ta = m("DIVIDE", y, xp)
         disc = m("MULTIPLY_ADD", m("MULTIPLY", ta, ta), -8.0, 1.0)
@@ -240,15 +256,25 @@ def kelvin_nodes(b, xb, d, U, hull: dict, reach, knots_now, dist, slow: bool = T
         def wave(t):
             k = m("MULTIPLY", k0, m("SQRT", m("MULTIPLY_ADD", t, t, 1.0)))
             return k, m("MULTIPLY", k, m("MULTIPLY_ADD", y, m("MULTIPLY", t, -1.0), xp))
-        wide = m("MULTIPLY_ADD", m("LESS_THAN", ta, tp), W.FAST_SIGMA[0] - W.FAST_SIGMA[1], W.FAST_SIGMA[1])
-        z = m("MINIMUM", m("DIVIDE", m("ABSOLUTE", m("SUBTRACT", ta, tp)), m("MULTIPLY", tp, wide)), 9.0)
-        wd = m("MULTIPLY", _up(b, m("MULTIPLY", ta, math.sqrt(8.0)), *VW.DIVERGENT_FROM), W.DIVERGENT)
-        fast = m("MULTIPLY", m("EXPONENT", m("MULTIPLY", m("MULTIPLY", z, z), -1.0)), W.FAST_GAIN)
-        wd, wt = _lerp(b, wd, fast, narrow), wt0
+        wd, wt = _mul(b, _up(b, m("MULTIPLY", ta, math.sqrt(8.0)), *VW.DIVERGENT_FROM), W.DIVERGENT, m("SUBTRACT", 1.0, narrow)), wt0
+        kinds = []
+        if ridges:                                       # ``core.ridge``
+            tv, out = m("DIVIDE", 1.0 / W.RIDGE, tp), m("MULTIPLY", tp, xp)
+            lv = m("DIVIDE", lam, m("MULTIPLY_ADD", tv, tv, 1.0))
+            mid = m("MAXIMUM", m("MULTIPLY_ADD", out, W.RIDGE, m("MULTIPLY", lv, -0.5)), out)
+            inner = m("LESS_THAN", y, mid)
+            wide = m("MINIMUM", *(m("MULTIPLY", q, m("MULTIPLY_ADD", inner, s[0] - s[1], s[1]))
+                                  for q, s in ((out, W.FAST_SIGMA), (lv, W.RIDGE_WIDE))))
+            z = m("MINIMUM", m("DIVIDE", m("ABSOLUTE", m("SUBTRACT", y, mid)), wide), 9.0)
+            wv = _mul(b, m("EXPONENT", m("MULTIPLY", m("MULTIPLY", z, z), -1.0)), W.FAST_GAIN, narrow)
+            if pixel is not None:
+                wv = m("MULTIPLY", wv, pixel(lv))
+            kinds.append((wv, tv))
         if pixel is not None:
             wt = m("MULTIPLY", wt, pixel(lam))
             wd = m("MULTIPLY", wd, pixel(m("DIVIDE", lam, m("MULTIPLY_ADD", td, td, 1.0))))
-        (kt, pt), (kd, pd) = wave(tt), wave(td)
+        kinds = [(w, t, *wave(t)) for w, t in [(wt, tt), (wd, td)] + kinds]
+        pd = kinds[1][3]
         size = _mul(b, on, share, m("POWER", m("MULTIPLY_ADD", tp, xp, hull["hb"]), -1.0 / 3.0), m("EXPONENT", m("DIVIDE", xp, long)),
                     b.ramp(at, 0.0, m("MULTIPLY", hull["length"], W.ONSET), 0.0, 1.0, smooth=True),
                     b.ramp(disc, 0.0, rim, 0.0, 1.0, smooth=True))
@@ -258,11 +284,11 @@ def kelvin_nodes(b, xb, d, U, hull: dict, reach, knots_now, dist, slow: bool = T
 
         def crest(p):
             return m("MULTIPLY_ADD", m("COSINE", m("MULTIPLY", p, 2.0)), sharp, m("COSINE", p))
-        st, sd = _mul(b, wt, kt, steep(pt)), _mul(b, wd, kd, steep(pd))
-        return (m("MULTIPLY", m("ADD", st, sd), m("MULTIPLY", size, -1.0)), lambda: m("COSINE", pd),
-                m("MULTIPLY", m("MULTIPLY_ADD", st, tt, m("MULTIPLY", sd, td)), size),
-                lambda: m("MULTIPLY", size, m("MULTIPLY_ADD", crest(pt), wt, m("MULTIPLY", crest(pd), wd))))
-    got = [train(m("SUBTRACT", xb, _mul(b, narrow, hull["length"], W.FAST_FROM)), 1.0)]
+        s = [_mul(b, w, k, steep(p)) for w, _t, k, p in kinds]
+        return (m("MULTIPLY", _sum(b, s), m("MULTIPLY", size, -1.0)), lambda: m("COSINE", kinds[-1][3] if ridges else pd),
+                m("MULTIPLY", _sum(b, [m("MULTIPLY", v, k[1]) for v, k in zip(s, kinds)]), size),
+                lambda: m("MULTIPLY", size, _sum(b, [m("MULTIPLY", crest(p), w) for w, _t, _k, p in kinds])))
+    got = [train(m("SUBTRACT", xb, _mul(b, narrow, hull["length"], W.FAST_FROM)), 1.0, quick)]
     if slow:
         got.append(train(m("SUBTRACT", xb, m("MULTIPLY", hull["length"], W.STERN[0])),
                          m("MULTIPLY_ADD", narrow, -W.STERN[1], W.STERN[1])))
@@ -271,6 +297,26 @@ def kelvin_nodes(b, xb, d, U, hull: dict, reach, knots_now, dist, slow: bool = T
         return v[0] if len(v) == 1 else m("ADD", *v)
     return both([g[0] for g in got]), both([g[2] for g in got]), \
         lambda: both([g[3]() for g in got]), got[0][1]
+
+
+def bow_nodes(b, xb, d, U, hull: dict) -> tuple:
+    """``core.bow``: (slope aft along her way, slope away from it, height, shape 0 … 1)."""
+    m, L, hb, (high, at, wide, out) = b.math, hull["length"], hull["hb"], W.BOW
+    x = m("MAXIMUM", xb, 0.0)
+    r = m("DIVIDE", x, m("MULTIPLY", L, at))
+    fore = b.ramp(m("DIVIDE", x, L), 0.0, W.HULL_FORE, 1.0, 0.0)
+    side = m("MULTIPLY_ADD", m("SUBTRACT", 1.0, m("MULTIPLY", fore, fore)), hb, m("MULTIPLY", x, out))
+    q = m("DIVIDE", m("SUBTRACT", m("ABSOLUTE", d), side), m("MULTIPLY", hb, wide))
+    q = m("MAXIMUM", m("MINIMUM", q, 5.0), -5.0)
+    bell = m("EXPONENT", m("SUBTRACT", m("SUBTRACT", 1.0, r), m("MULTIPLY", q, q)))
+    shape = m("MULTIPLY", r, bell)
+    size = _mul(b, U, U, b.ramp(L, *W.BLUNT, 0.4, 1.0, smooth=True), high / (2.0 * W.G),
+                _down(b, m("MULTIPLY", U, hull["fr"]), *W.FAST))
+    pull = m("DIVIDE", m("MULTIPLY", q, 2.0), m("MULTIPLY", hb, wide))                 # -d/dy of the bell, / itself
+    leaves = m("MULTIPLY_ADD", fore, m("DIVIDE", m("MULTIPLY", hb, 2.0 / W.HULL_FORE), L), out)
+    aft = m("MULTIPLY_ADD", m("MULTIPLY", shape, pull), leaves,
+            _mul(b, bell, m("SUBTRACT", 1.0, r), m("DIVIDE", 1.0 / at, L), m("GREATER_THAN", xb, 0.0)))
+    return m("MULTIPLY", size, aft), _mul(b, size, shape, pull, -1.0), m("MULTIPLY", size, shape), shape
 
 
 # ---------------------------------------------------------------------------
@@ -427,7 +473,7 @@ def outer_nodes(b, f: dict, hull: dict, bend=0.0):
 def middle_nodes(b, f: dict, hull: dict):
     m, hb = b.math, hull["hb"]
     more = m("MULTIPLY", m("MAXIMUM", f["xs"], 0.0), W.MID_WIDER)
-    q = m("DIVIDE", f["d"], m("MULTIPLY_ADD", hb, W.MID_FORK[0], more))
+    q = m("DIVIDE", f.get("fork", f["d"]), m("MULTIPLY_ADD", hb, W.MID_FORK[0], more))
     gap = m("EXPONENT", m("MULTIPLY", m("MINIMUM", m("MULTIPLY", q, q), 60.0), -1.0))
     gap = m("MULTIPLY", gap, b.ramp(m("DIVIDE", f["xs"], hb), W.MID_FORK[2], W.MID_FORK[3], 0.0, -W.MID_FORK[1], smooth=True))
     old = m("EXPONENT", m("DIVIDE", m("MAXIMUM", f["xs"], 0.0), m("MULTIPLY", hull["length"], -W.MID_FADE[0])))
@@ -469,9 +515,9 @@ class Grain:
     """White water that lies still on the water (``FOAM``): closed where it covers all, then holes, then a net, then crumbs.
     ``white(cover)`` with ``cover`` 0 … 1. The pattern itself is made once."""
 
-    def __init__(self, b, here, hb, t):
+    def __init__(self, b, here, hb, t, seed=0.0):
         F, m = FOAM, b.math
-        self.b = b
+        self.b, self.seed = b, seed
         cell = m("MINIMUM", m("MAXIMUM", m("MULTIPLY", hb, F["cell"][1]), F["cell"][0]), F["cell"][2])
         self.cell = cell
         at = b.vec("SCALE", here, scale=m("DIVIDE", 1.0, cell))
@@ -483,10 +529,16 @@ class Grain:
         b.put(net.inputs["Vector"], bent)
         net.inputs["Scale"].default_value = 1.0
         net = b.ramp(net.outputs["Distance"], 0.0, 0.42, 1.0, 0.0)
+        big = b.new("ShaderNodeTexVoronoi", voronoi_dimensions="2D", feature="DISTANCE_TO_EDGE")
+        b.put(big.inputs["Vector"], bent)
+        big.inputs["Scale"].default_value = 1.0 / F["big"]
+        big = b.ramp(big.outputs["Distance"], 0.0, 0.34, 1.0, 0.0)
+        where = b.ramp(_noise(b, at, 0.19, 3.0, 0.6), 0.40, 0.60, 0.0, 1.0, smooth=True)
+        net = _lerp(b, net, m("MAXIMUM", big, m("MULTIPLY", net, 0.45)), where)
         fine = _noise(b, bent, F["fine"], 6.0, 0.72)
         self.fine = b.ramp(fine, 0.28, 0.72, 0.0, 1.0)
-        gaps = _noise(b, at, 1.0 / F["gaps"][0], 2.0, 0.55)
-        self.gaps = b.ramp(gaps, 0.34, 0.60, F["gaps"][1], 0.0)
+        gaps = _noise(b, at, 1.0 / F["gaps"][0], 5.0, 0.62)
+        self.gaps = b.ramp(gaps, 0.36, 0.60, F["gaps"][1], 0.0)
         self.body = m("MULTIPLY_ADD", net, 0.40, m("MULTIPLY", self.fine, 0.60))
         # the grain of closed white: light and shade of its small heaps
         self.heaps = b.ramp(_noise(b, bent, 1.6, 8.0, 0.8), 0.36, 0.64, 0.0, 1.0)
@@ -497,7 +549,9 @@ class Grain:
         level = b.math("MULTIPLY_ADD", cover, FOAM["level"][1] - FOAM["level"][0], FOAM["level"][0])
         on = b.ramp(self.body, b.math("SUBTRACT", level, F["edge"]), b.math("ADD", level, F["edge"]), 0.0, 1.0, smooth=True)
         bright = b.math("MULTIPLY_ADD", self.heaps, F["heaps"], b.ramp(cover, 0.1, 0.8, F["white"][0], F["white"][1] - F["heaps"]))
-        return _mul(b, on, bright, b.ramp(cover, 0.02, 0.10, 0.0, 1.0))
+        low, much = F["thin"]
+        soft = _mul(b, b.ramp(self.body, b.math("SUBTRACT", level, low), level, 0.0, much, smooth=True), self.heaps)
+        return b.math("MULTIPLY", b.math("MAXIMUM", b.math("MULTIPLY", on, bright), soft), b.ramp(cover, 0.02, 0.10, 0.0, 1.0))
 
     def film(self, cover):
         """The whitish water between a ship's foam right behind her, uneven as smoke."""
@@ -508,7 +562,11 @@ class Grain:
         """Thin lines along her side, torn: where a bent noise passes its middle."""
         b, T, m = self.b, THREADS, self.b.math
         at = b.comb(m("DIVIDE", f["s"], m("MULTIPLY", hb, T["cell"][0])), m("DIVIDE", f["d"], m("MULTIPLY", hb, T["cell"][1])),
-                    m("MULTIPLY", t, 0.02))
+                    m("MULTIPLY_ADD", t, 0.02, self.seed))
+        curl = b.new("ShaderNodeTexNoise", noise_dimensions="3D")          # (threads curl up beside her)
+        for k, v in (("Vector", at), ("Scale", 0.9), ("Detail", 1.0)):
+            b.put(curl.inputs[k], v)
+        at = b.vec("MULTIPLY_ADD", b.vec("SUBTRACT", curl.outputs["Color"], (0.5, 0.5, 0.5)), (T["curl"], 2.2 * T["curl"], 0.0), at)
         n = _noise(b, at, 1.0, 4.0, 0.55)
         line = b.ramp(m("ABSOLUTE", m("SUBTRACT", n, 0.5)), 0.0, T["thin"], 1.0, 0.0)
         some = b.ramp(_noise(b, at, 0.55, 2.0, 0.6, 7.0), *T["broken"], 0.0, 1.0)
@@ -538,26 +596,39 @@ def wake_nodes(b, ins: dict, m: dict | None = None, plain: bool = False, fast: b
     here = b.comb(x, y, 0.0)
     wob = 0.0
     if not plain:
-        cells = _noise(b, here, b.math("DIVIDE", WOBBLE_CELL, hull["hb"]), 2.0, 0.6)
+        seed = b.math("MULTIPLY", b.math("FRACT", b.math("MULTIPLY", hull["length"], 0.377)), 60.0)      # no two vessels alike
+        here = b.vec("ADD", here, b.comb(b.math("MULTIPLY", seed, 7.3), b.math("MULTIPLY", seed, -4.1), 0.0))
+        cells = _noise(b, here, b.math("DIVIDE", WOBBLE_CELL, hull["hb"]), 4.0, 0.62)
         wob = _mul(b, b.ramp(cells, 0.3, 0.7, -1.0, 1.0), hull["hb"], W.WOBBLE[0])
-        grain = Grain(b, here, hull["hb"], t)
+        grain = Grain(b, here, hull["hb"], t, seed)
+        wander = b.ramp(_noise(b, here, b.math("DIVIDE", 1.0 / MEANDER[0], hull["hb"]), 2.0, 0.5, 3.0), 0.3, 0.7, -MEANDER[1], MEANDER[1])
+        wander = b.math("MULTIPLY", wander, hull["hb"])
+        fork = b.ramp(_noise(b, here, b.math("DIVIDE", 1.7 / MEANDER[0], hull["hb"]), 3.0, 0.6, 9.0), 0.3, 0.7, -MEANDER[3], MEANDER[3])
+        fork = b.math("MULTIPLY", fork, hull["hb"])            # (one of the two tails now thicker, now thinner, now they meet)
     for f in layers:
         f.update(field_nodes(b, f["d"], f["age"], f["xs"], f["U"], f["beam"], f["reach"], hull, wob))
         sail = _down(b, b.math("ABSOLUTE", f["d"]), b.math("MULTIPLY", f["reach"], W.EDGE), f["reach"])
         sail = b.math("MULTIPLY", sail, b.ramp(b.math("DIVIDE", f["lead"], hull["length"]), 0.5, 1.0, 0.0, 1.0))
         if fast or plain:
-            wander = f if plain else dict(f, d=b.math("MULTIPLY_ADD", wob, 0.7, b.math("ABSOLUTE", f["d"])))
-            f["outer"] = b.math("MULTIPLY", outer_nodes(b, wander, hull, f.get("bend", 0.0)), sail)
+            loose = f if plain else dict(f, d=b.math("MULTIPLY_ADD", wob, 0.7, b.math("ABSOLUTE", f["d"])))
+            f["outer"] = b.math("MULTIPLY", outer_nodes(b, loose, hull, f.get("bend", 0.0)), sail)
         if not fast or plain:
             now = b.math("MULTIPLY", sail, _up(b, knots, *W.KELVIN_NOW))
             f["threads"], f["rows"] = (b.math("MULTIPLY", fn(b, f, hull), now) for fn in (threads_nodes, rows_nodes))
         if not plain:
-            grown = b.math("MULTIPLY", wob, b.ramp(f["xs"], 0.0, b.math("MULTIPLY", hull["hb"], 8.0), 0.15, 1.0))
+            away = b.ramp(f["xs"], 0.0, b.math("MULTIPLY", hull["hb"], MEANDER[2]), 0.0, 1.0)
+            grown = b.math("MULTIPLY_ADD", wander, away, b.math("MULTIPLY", wob, b.math("MULTIPLY_ADD", away, 0.85, 0.15)))
             f["cover"] = b.math("SUBTRACT", b.ramp(f["foam"], 0.0, 0.7, 0.0, 1.0), f["late"])
             if not fast:                           # (a ship's screw: churned, not closed)
-                f["cover"] = b.math("MULTIPLY", f["cover"], FOAM["ship"])
+                white, long, wide, kn = STERN_WHITE
+                ad = b.math("ABSOLUTE", b.math("ADD", f["d"], b.math("MULTIPLY", wob, 0.8)))
+                aft = b.math("MAXIMUM", f["xs"], 0.0)
+                fresh = _mul(b, b.math("EXPONENT", b.math("DIVIDE", aft, b.math("MULTIPLY", hull["hb"], -long))), white, sail,
+                             b.math("GREATER_THAN", f["xs"], 0.0), _up(b, b.math("DIVIDE", f["U"], W.KNOT), *kn),
+                             _down(b, ad, *(b.math("MULTIPLY", hull["hb"], q) for q in wide)))
+                f["cover"] = b.math("MAXIMUM", b.math("MULTIPLY", f["cover"], FOAM["ship"]), fresh)
             if fast:                               # her propellers' band between the outer two: dark, smooth water beside it
-                mid = middle_nodes(b, dict(f, d=b.math("ADD", f["d"], grown)), hull)
+                mid = middle_nodes(b, dict(f, d=b.math("ADD", f["d"], grown), fork=b.math("ADD", f["d"], b.math("MULTIPLY", fork, away))), hull)
                 f["cover"], f["bubbles"] = b.math("MULTIPLY", f["cover"], mid), b.math("MULTIPLY", f["bubbles"], mid)
     last = layers[0]
     out = {k: last[k] for k in ("foam", "bubbles", "slick", "arms", "outer", "rows", "threads", "cover") if k in last}
@@ -565,21 +636,30 @@ def wake_nodes(b, ins: dict, m: dict | None = None, plain: bool = False, fast: b
         out = {k: b.math("MAXIMUM", v, layers[1][k]) for k, v in out.items()}
     w = reached(b, layers)
     aft, off, height, crest = kelvin_nodes(b, b.math("ADD", w["xs"], w["lead"]), w["d"], w["U"], hull, w["reach"], knots,
-                                    ins["Distance"], slow=not fast)
+                                    ins["Distance"], slow=not fast, quick=fast or plain)
+    # the wave at a ship's bow
+    ahead = _mul(b, b.ramp(b.math("DIVIDE", w["lead"], hull["length"]), 0.5, 1.0, 0.0, 1.0), _up(b, knots, *W.KELVIN_NOW))
+    bow = bow_nodes(b, b.math("ADD", w["xs"], w["lead"]), w["d"], w["U"], hull)
+    aft, off = b.math("MULTIPLY_ADD", bow[0], ahead, aft), b.math("MULTIPLY_ADD", bow[1], ahead, off)
     off = b.math("MULTIPLY", off, b.math("SIGN", w["d"]))          # aft = against her course, off = square to it
     slope = [b.math("MULTIPLY_ADD", b.math("MULTIPLY", aft, w[p]), -1.0, b.math("MULTIPLY", off, q))
              for p, q in (("cx", b.math("MULTIPLY", w["cy"], -1.0)), ("cy", w["cx"]))]
     if plain:
-        return dict(out, kelvin=height(), slope=slope)
+        return dict(out, kelvin=height(), bow=b.math("MULTIPLY", bow[2], ahead), slope=slope)
     streak = b.ramp(_noise(b, here, MOTTLE[0], 3.0, 0.6), 0.3, 0.7, 1.0 - MOTTLE[1], 1.0)
     patch = b.ramp(_noise(b, here, PATCH[0], 1.0, 0.6), 0.3, 0.7, 1.0 - PATCH[1], 1.0)
+    clouds = b.ramp(_noise(b, here, b.math("DIVIDE", 0.75, hull["hb"]), 5.0, 0.62), 0.32, 0.66, 0.25, 1.0, smooth=True)
+    # (its edge is eaten into by the same clouds: never a soft straight stripe)
+    ragged = b.math("MULTIPLY_ADD", clouds, 0.75, b.math("SUBTRACT", out["bubbles"], 0.80))
+    patch = _mul(b, patch, clouds, b.ramp(ragged, -0.05, 0.30, 0.0, 1.0, smooth=True))
     far = b.ramp(ins["Distance"], FAR[0], FAR[1], 1.0, FAR[2])
     if fast:
         white, bubbles, slope = fast_nodes(b, out, slope, grain, crest())
     else:                                          # the first of the waves beside her break, in short rows
         rows = b.math("MULTIPLY", b.ramp(out["rows"], 0.0, 0.45, 0.0, ROWS[0]), b.ramp(crest(), ROWS[1], 1.0, 0.0, 1.0))
-        white, bubbles = grain.white(b.math("MAXIMUM", out["cover"], rows)), out["bubbles"]
-        white = b.math("MAXIMUM", white, grain.film(out["cover"]))
+        breaks = _mul(b, bow[3], ahead, W.BOW_WHITE, _up(b, b.math("MULTIPLY", w["U"], hull["fr"]), *W.THREAD_FROM))
+        white, bubbles = grain.white(b.math("MAXIMUM", b.math("MAXIMUM", out["cover"], rows), breaks)), out["bubbles"]
+        white = b.math("MAXIMUM", white, b.math("MULTIPLY", grain.film(out["cover"]), _up(b, knots, *FILM_KNOTS)))
         white = b.math("MAXIMUM", white, grain.threads(last, out["threads"], hull["hb"], t))
     return {"White": white, "Turquoise": _mul(b, bubbles, patch, b.math("MULTIPLY_ADD", streak, 0.5, 0.5)),
             "Calm": _mul(b, out["slick"], streak, far), "Slope X": slope[0], "Slope Y": slope[1]}

@@ -21,7 +21,7 @@ import numpy as np
 from . import wake
 
 G = 9.81
-KINDS = 4                # transverse and divergent waves of her bow, of her stern (``wake.trains``)
+KINDS = 5                # transverse and divergent waves of her bow, a fast boat's ridges, the two of her stern (``wake.trains``)
 FADE_S = 2.0             # s: over so much of her new way her older waves give way to the new ones
 
 
@@ -56,10 +56,10 @@ class ShipWaves:
         c, s, side = c / far, s / far, np.where(r.d < 0.0, -1.0, 1.0)      # d > 0: to port of her way
         k0 = G / np.maximum(r.U * r.U, 1e-4)
         out = []
-        for at, part in wake.trains(xb, r.U, h):
+        for n, (at, part) in enumerate(wake.trains(xb, r.U, h)):
             size, one, two, tt, td = wake.kelvin_parts(at, r.d, r.U, h)
             size = np.where((at > 0.0) & (r.U > 0.05), size * part * wake.edge(r.d, self.p.reach) * now, 0.0)
-            for share, tan in ((one, tt), (two, td)):
+            for share, tan in ((one, tt), (two, td)) + ((wake.ridge(at, r.d, r.U, h),) if n == 0 else ()):
                 tan = np.minimum(tan, 1e3)
                 q = np.sqrt(1.0 + tan * tan)
                 k = k0 * q * q

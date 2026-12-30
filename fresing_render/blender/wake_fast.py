@@ -32,7 +32,7 @@ KEY = "fr_vw_fast"                   # on the sea object: {"on": what it was rea
 MOD = "Fast boat"
 GROUP = "FR fast boat"
 SHAPE = "FR fast boat shape"
-VERSION = 3                          # of the node groups
+VERSION = 4                          # of the node groups
 ATTR = "fr_fast"                    # a colour: slope along x, along y, white, smooth
 CUT = 0.0275                         # the cut finer: cells of beam x this (twice as big: the shadow's edge has saw teeth) …
 LEVELS = 7                           # … at most cut so often
@@ -757,8 +757,11 @@ def spray_group() -> bpy.types.NodeTree:
                 keep = b.new("GeometryNodeStoreNamedAttribute", data_type="FLOAT_VECTOR", domain="POINT")
                 b.put(keep.inputs["Geometry"], net.outputs["Mesh"])
                 keep.inputs["Name"].default_value = "fr_q"
+                # how open it is torn: by the way it has flown until it falls back, and at the sheet's two ends (no edge is cut)
+                torn = m("DIVIDE", age, m("MAXIMUM", m("MULTIPLY", m("MULTIPLY", rise, push), 2.0 / 9.81), 1e-3))
+                ends = m("MAXIMUM", b.ramp(q, 0.0, 0.22, 1.0, 0.0), b.ramp(q, 0.72, 1.0, 0.0, 1.0))
                 b.put(next(s for s in keep.inputs if s.name == "Value" and s.enabled),
-                      b.comb(m("ADD", xb, 11.0 * layer + 5.0 * side), a, left))
+                      b.comb(m("ADD", xb, 11.0 * layer + 5.0 * side), m("MINIMUM", m("MAXIMUM", torn, ends), 1.0), left))
                 put = b.new("GeometryNodeSetPosition")
                 b.put(put.inputs["Geometry"], keep.outputs[0])
                 b.put(put.inputs["Position"], b.comb(px, py, z))

@@ -10,7 +10,7 @@ from fresing_render.core import vessel_work as VW
 from fresing_render.core import wake as W
 
 FIELDS = ("foam", "bubbles", "slick", "arms", "kelvin")
-BESIDE = ("outer", "threads", "rows")            # the white beside her (0838d): a fast boat's, a ship's
+BESIDE = ("outer", "threads", "rows", "bow")            # the white beside her (0838d): a fast boat's, a ship's
 SHIP, RIB = (59.92, 13.5), (4.5, 1.25)
 
 
@@ -138,8 +138,10 @@ def _behind(p, x, y, t):
 
 
 def _slope(p, x, y, t, hull, e=0.05):
-    return [(W.fields(p, x + a, y + c, t, hull)["kelvin"] - W.fields(p, x - a, y - c, t, hull)["kelvin"]) / (2 * e)
-            for a, c in ((e, 0.0), (0.0, e))]
+    def high(x, y):
+        f = W.fields(p, x, y, t, hull)
+        return f["kelvin"] + f["bow"]
+    return [(high(x + a, y + c) - high(x - a, y - c)) / (2 * e) for a, c in ((e, 0.0), (0.0, e))]
 
 
 @pytest.mark.parametrize("sign,cur", [(1.0, (0.0, 0.0)), (-1.0, (0.3, 0.9))])
@@ -241,3 +243,20 @@ def test_shown_speed_keeps_the_old_rule_and_a_track_carries_it():
     assert W.passages(tr, W.Hull()).kind == "STRAIGHT"
     assert W.passages(W.shown(tr, np.zeros(len(tr.t))), W.Hull()).kind == "STILL"
     assert VW.trail_knots(0.0, 0.0, 0.4, 0.5) == 0.0
+
+
+def test_the_bow_waves_slope_is_its_height():
+    """``bow_nodes``: height and slope of a ship's bow wave = the core's, from one place to the next."""
+    wk, hull, U = _wk(), W.Hull(length=2 * SHIP[0], hb=SHIP[1]), 10.0 * W.KNOT
+    rng = np.random.default_rng(5)
+    x, y = rng.uniform(0.5, hull.length, 3000), rng.uniform(-4, 4, 3000) * hull.hb
+    b, e = Num({}), 0.01
+    at = {"hb": hull.hb, "length": hull.length, "fr": 1 / math.sqrt(W.G * hull.length)}
+    aft, off, high, shape = wk.bow_nodes(b, x, y, U, at)
+    z, sh = W.bow(x, y, U, hull)
+    assert np.allclose(high, z, atol=1e-4) and np.allclose(shape, sh, atol=1e-3) and 0.05 < z.max() < 1.0
+    inside = np.abs(x - W.HULL_FORE * hull.length) > 0.1
+    dx = (W.bow(x + e, y, U, hull)[0] - W.bow(x - e, y, U, hull)[0]) / (2 * e)
+    dy = (W.bow(x, np.abs(y) + e, U, hull)[0] - W.bow(x, np.abs(y) - e, U, hull)[0]) / (2 * e)
+    assert np.abs(aft - dx)[inside].max() < 5e-3 and np.abs(off - dy)[inside].max() < 5e-3
+    assert W.bow(20.0, hull.hb, 30.0, W.Hull(length=9.0, hb=1.4))[0] == 0.0            # none before a fast boat

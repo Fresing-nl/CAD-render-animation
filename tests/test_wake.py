@@ -471,7 +471,8 @@ def test_the_waves_start_at_bow_and_stern_below_froude_045_and_are_narrow_above(
         assert f == pytest.approx(fr, abs=2e-3) and math.degrees(W.wake_angle(f)) == pytest.approx(deg, abs=0.05)
     xs, ys = 60.0, np.linspace(0.5, 60.0 * math.tan(W.KELVIN), 400)
     env = np.array([np.abs(W.kelvin(xs + np.linspace(0, 8, 60), yy, 25 * KN, RIB)).max() for yy in ys])
-    assert math.degrees(math.atan(ys[np.argmax(env)] / xs)) == pytest.approx(8.35, abs=2.5)
+    assert math.degrees(math.atan(ys[np.argmax(env)] / xs)) == pytest.approx(
+        math.degrees(math.atan(W.RIDGE * math.tan(math.radians(8.35)))), abs=2.5)          # (the ridge's crest)
 
 
 def test_churn_two_streams_run_into_one():

@@ -106,7 +106,7 @@ CHURN_MERGE = (1.0, 4.0)     # x whole beam behind the propeller: two streams ru
 
 FAST = (0.45, 0.9)       # Froude number (hull length): from Kelvin's pattern to the narrow V between these
 FAST_TRANSVERSE = 0.15   # share of the transverse waves left for a fast boat (by eye, as the next four)
-FAST_SIGMA = (0.38, 0.50)   # the V's waves lie within this share of its angle, inside … outside of it
+FAST_SIGMA = (0.38, 0.50)   # the V's ridges lie within this share of its angle, inside … outside of their middle …
 FAST_GAIN = 1.0          # their share of the height
 FAST_WHITE = (0.9, 1.2)  # Froude number a … b: very fast – the V's two foam arms are
 FAST_ARMS = 2.5          # … that much whiter (x (1 + this))
@@ -125,12 +125,17 @@ WAVE_FADE = (400.0, 60.0)  # m, m a knot: e-fold on top of that along her way (8
 DIVERGENT = 0.6          # a slow vessel: the share of the waves that run out to the sides (by eye: it was 0.4)
 SHARP = (0.08, 0.28)     # crests narrower than troughs: the share of the second harmonic, slow … fast (by eye)
 FAST_FROM = 0.35         # x length: a fast boat's waves begin this far behind her bow, where her bottom meets the water
+RIDGE_WIDE = (0.95, 0.75) # … and never wider than so many of their own lengths: a few ridges on each side, not a ploughed field
+RIDGE = 1.5              # a fast boat's ridges are straight: they run at this x the V's angle off her way, as far as they are seen
+BOW = (0.30, 0.09, 0.42, 0.10)   # a ship's bow wave: x V^2/2g high, highest x length behind the bow, x hb wide, how fast it leaves
+#                          her side (m a m); by eye
+BOW_WHITE = 0.62         # … how much of its crest is white at the most
 RIM = 0.45               # the wedge's rim (``KELVIN_EDGE``) this much softer for a fast boat
 STERN = (0.95, 0.6)      # a slow vessel's second train: x length behind the bow, share of the height (by eye)
 ONSET = 0.12             # x length: over so much they grow in
 # --- the white beside her (0838d, round 2): how much of the water it covers, 0 … 1; all by eye
 LAND = 0.33              # x length behind the bow: there a fast boat's spray falls back on the water, on both sides
-BAND = (0.95, 0.75, 4.0, 0.62)   # the band's middle off her way: x hb, + x hb grown in over x hb, + share of the V's angle
+BAND = (0.95, 0.75, 4.0, 0.85)   # the band's middle off her way: x hb, + x hb grown in over x hb, + share of the V's angle
 BAND_WIDE = (0.30, 0.45, 5.0, 0.12)   # its width, the same way
 BAND_FADE = (3.0, 0.45, 0.55, 0.75)   # x length: the closed white tears; its share, the lace's, its e-fold x ``foam_tau``
 MID = (0.30, 1.25)       # the propellers' own band between them: x hb, white inside, gone outside …
@@ -1396,12 +1401,40 @@ def trains(xb, U, hull: Hull) -> list:
 
 def kelvin(xb, y, U, hull: Hull):
     """Height (m) of the vessel's waves ``xb`` m behind her leading end along the way and ``y`` off it: Kelvin's pattern;
-    above Froude number FAST[0] the transverse waves fade and the divergent ones gather in the narrow V at ``wake_angle``."""
+    above Froude number FAST[0] the transverse waves fade and the divergent ones give way to the straight ridges of the
+    narrow V (``ridge``)."""
     out = np.zeros(())
-    for at, share in trains(xb, U, hull):
+    for k, (at, share) in enumerate(trains(xb, U, hull)):
         size, one, two, _tt, _td = kelvin_parts(at, y, U, hull)
-        out = out + np.where((at > 0.0) & (np.asarray(U, float) > 0.05), share * size * (one + two), 0.0)
+        more = ridge(at, y, U, hull)[0] if k == 0 else 0.0
+        out = out + np.where((at > 0.0) & (np.asarray(U, float) > 0.05), share * size * (one + two + more), 0.0)
     return out
+
+
+def ridge(xb, y, U, hull: Hull):
+    """The waves of a fast boat's V, ``xb`` m behind the start of her bow's train: (share of ``kelvin_parts``' size, with its
+    crest; tan of the angle between her way and the way they run). Plain waves with straight crests at ``RIDGE`` x the V's
+    angle, so long that they keep up with her (k = g / U^2 (1 + tan^2)): the first and the ones next to it."""
+    xp, y, U = np.maximum(np.asarray(xb, float), 1e-6), np.abs(np.asarray(y, float)), np.asarray(U, float)
+    n, tp = narrow(U, hull), np.tan(wake_angle(hull.froude(U)))
+    tv, k0 = 1.0 / (RIDGE * tp), G / np.maximum(U * U, 1e-4)
+    lam = 2.0 * math.pi / (k0 * (1.0 + tv * tv))
+    mid = np.maximum(RIDGE * tp * xp - 0.5 * lam, tp * xp)
+    wide = np.minimum(np.where(y < mid, *FAST_SIGMA) * tp * xp, np.where(y < mid, *RIDGE_WIDE) * lam)
+    z = np.minimum(np.abs(y - mid) / wide, 9.0)
+    p = k0 * np.sqrt(1.0 + tv * tv) * (xp - y * tv)
+    return FAST_GAIN * np.exp(-z * z) * n * crest(p, SHARP[0] + (SHARP[1] - SHARP[0]) * n), tv
+
+
+def bow(xb, d, U, hull: Hull):
+    """(height (m), its shape 0 … 1) of the wave a ship's bow throws up: it rises along her fore body and leaves her side
+    slowly, one on each side; none before a fast boat (``wake_fast``)."""
+    xb, U = np.asarray(xb, float), np.asarray(U, float)
+    x, a = np.maximum(xb, 0.0), BOW[1] * hull.length
+    fore = 1.0 - np.minimum(x / (HULL_FORE * hull.length), 1.0)
+    q = np.minimum(np.abs(np.abs(np.asarray(d, float)) - hull.hb * (1.0 - fore * fore) - BOW[3] * x) / (BOW[2] * hull.hb), 5.0)
+    shape = x / a * np.exp(1.0 - x / a - q * q)
+    return BOW[0] * (0.4 + 0.6 * smoothstep(*BLUNT, hull.length)) * U * U / (2.0 * G) * (1.0 - narrow(U, hull)) * shape, shape
 
 
 def crest(phase, sharp):
@@ -1423,13 +1456,11 @@ def kelvin_parts(xb, y, U, hull: Hull):
     tt, td = VW.kelvin_roots(ta)
     pt = k0 * np.sqrt(1.0 + tt * tt) * (xp - y * tt)
     pd = k0 * np.sqrt(1.0 + td * td) * (xp - y * td)
-    tp = np.tan(wake_angle(hull.froude(U)))
+    tp = np.tan(wake_angle(hull.froude(U)))              # (the V's own waves: ``ridge``)
     size = 0.5 * wave_high(U, hull) * (hull.hb + tp * xp) ** (-1.0 / 3.0) * smoothstep(0.0, ONSET * hull.length, xb) \
         * np.exp(-xp / (WAVE_FADE[0] + WAVE_FADE[1] * kn))
     wt = (1.0 - DIVERGENT) * (1.0 - (1.0 - FAST_TRANSVERSE) * n)
-    wd_slow = DIVERGENT * smoothstep(VW.DIVERGENT_FROM[0], VW.DIVERGENT_FROM[1], ta * math.sqrt(8.0))
-    z = np.minimum(np.abs(ta - tp) / (np.where(ta < tp, *FAST_SIGMA) * tp), 9.0)
-    wd = wd_slow + (FAST_GAIN * np.exp(-z * z) - wd_slow) * n
+    wd = DIVERGENT * smoothstep(VW.DIVERGENT_FROM[0], VW.DIVERGENT_FROM[1], ta * math.sqrt(8.0)) * (1.0 - n)
     sharp = SHARP[0] + (SHARP[1] - SHARP[0]) * n
     return size * inside, wt * crest(pt, sharp), wd * crest(pd, sharp), tt, td
 
@@ -1483,7 +1514,7 @@ def goes_ahead(lead, hull: Hull):
     return np.clip(2.0 * np.asarray(lead, float) / hull.length - 1.0, 0.0, 1.0)
 
 
-FIELDS = ("foam", "late", "bubbles", "slick", "arms", "outer", "rows", "threads", "kelvin", "churn", "trough", "rooster")
+FIELDS = ("foam", "late", "bubbles", "slick", "arms", "outer", "rows", "threads", "kelvin", "bow", "churn", "trough", "rooster")
 
 
 def of_reading(r: Reading, t: float, way: float, knots_now: float, hull: Hull, load=0.0, wob=0.0,
@@ -1501,6 +1532,7 @@ def of_reading(r: Reading, t: float, way: float, knots_now: float, hull: Hull, l
             "rows": rows(r.d, xs, r.lead, r.U, hull) * near * sail * kelvin_now(knots_now),
             "threads": threads(r.d, xs, r.lead, r.U, hull) * near * sail * kelvin_now(knots_now),
             "kelvin": kelvin(xs + r.lead, r.d, r.U, hull) * near * kelvin_now(knots_now),
+            "bow": bow(xs + r.lead, r.d, r.U, hull)[0] * near * sail * kelvin_now(knots_now),
             "churn": churn(r.d, xs, load, hull) * near * fore * sail * speed_on(r.U),
             "trough": high * near * sail, "rooster": white * near * sail}
 
@@ -1524,6 +1556,6 @@ def fields(p: Passages, x, y, t: float, hull: Hull, load=0.0, wob=0.0, water: bo
     late = np.where(older, b["late"], a["late"])
     there = (a["xs"] + r.lead > 0.0) & (np.abs(r.d) < p.reach)
     out = {k: np.maximum(a[k], b[k]) for k in ("foam", "bubbles", "slick", "arms", "outer", "rows", "threads")}
-    out.update({k: np.where(there, a[k], b[k]) for k in ("age", "xs", "kelvin", "churn", "trough", "rooster")})
+    out.update({k: np.where(there, a[k], b[k]) for k in ("age", "xs", "kelvin", "bow", "churn", "trough", "rooster")})
     out["late"] = late
     return out

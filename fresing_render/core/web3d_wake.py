@@ -32,7 +32,7 @@ TABLE = 2048                         # points of the page's table over the way (
 
 _OF_WAKE = ("REACH", "EDGE", "WIDTH_C", "WIDTH_P", "FRONT", "ASIDE_FAINT", "SPEED_ON", "FOAM_BAND", "FOAM_TAU",
             "FOAM_LATE", "FOAM_NEAR", "BUB_BAND", "BUB_NEAR", "BUB_FAR", "SLICK_BAND", "SLICK_TAU", "LIFE",
-            "SLICK_FULL", "WOBBLE", "ARM_FOAM", "ARM_WIDTH", "FAST", "FAST_TRANSVERSE", "FAST_SIGMA", "FAST_GAIN",
+            "SLICK_FULL", "WOBBLE", "ARM_FOAM", "ARM_WIDTH", "FAST", "FAST_TRANSVERSE", "FAST_SIGMA", "RIDGE", "RIDGE_WIDE", "FAST_GAIN",
             "FAST_WHITE", "FAST_ARMS", "HIGH_BOAT", "DRAUGHT", "HIGH_SHIP",
             "BLUNT", "NEAR", "NEAR_FR", "HIGH_LEAST", "WAVE_FADE", "DIVERGENT", "SHARP", "FAST_FROM", "STERN", "ONSET", "RIM",
             "KELVIN_NOW", "GUARD", "G", "KNOT", "KELVIN")

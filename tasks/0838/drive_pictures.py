@@ -17,7 +17,8 @@ WAYS = {"bend": [(60, 0), (120, 0), (170, 12), (200, 45), (208, 90), (208, 140),
         "pass": [(150, 0), (300, 0), (450, 0)],
         "stop": [(60, 0), (120, 0), (150, 0)]}
 VIEWS = {"over": ((-6.0, -9.0, 24.0), (-6.0, -8.9, 0.0), 28.0), "bend": ((9.0, 12.0, 9.0), (-6.0, -7.0, 0.0), 30.0),
-         "after": ((-11.0, -18.0, 7.5), (-2.0, -2.0, 0.0), 32.0), "pass": ((15.0, -11.0, 3.2), (27.0, 1.0, -0.4), 24.0)}
+         "after": ((-11.0, -18.0, 7.5), (-2.0, -2.0, 0.0), 32.0), "pass": ((15.0, -11.0, 3.2), (27.0, 1.0, -0.4), 24.0),
+         "along": ((19.0, -1.2, 3.4), (34.0, 0.4, 0.0), 20.0)}
 
 
 def main(work, kind, knots, way, view, frames, out, width=960, samples=10):
@@ -49,7 +50,7 @@ def main(work, kind, knots, way, view, frames, out, width=960, samples=10):
     hl, z = h.box[0] / 2, h.mid.z
     sc.frame_set(f0)
     bpy.context.view_layer.update()
-    top = VS._top(sh).matrix_world.translation if view != "pass" else Vector((x, y, z))
+    top = VS._top(sh).matrix_world.translation if view not in ("pass", "along") else Vector((x, y, z))
     S2.camera(sc, (top.x + eye[0] * hl, top.y + eye[1] * hl, z + eye[2] * hl), (top.x + at[0] * hl, top.y + at[1] * hl, z + at[2] * hl),
               lens=lens)
     from fresing_render.blender import cameras

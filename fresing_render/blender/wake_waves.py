@@ -19,7 +19,7 @@ from ..core import wake as W
 from . import wake
 
 MOD = "Wake waves"
-VERSION = 3
+VERSION = 4
 CUT = 2                              # how often a face is cut in two each way, in a render. In the 3D view none is: the cutting
 #                                      alone took 100 ms a frame while playing, and the shading draws the waves' fine shape
 FACES = 6.0                          # so many faces a wave at least; half as many: no height at all
@@ -83,6 +83,7 @@ def _write(ng, names, m) -> None:
     narrow, tp = wake._up(b, fr, *W.FAST), wake._angle(b, fr)
     q = b.math("SQRT", b.math("MAXIMUM", b.math("MULTIPLY_ADD", b.math("MULTIPLY", tp, tp), -8.0, 1.0), 0.0))
     td = b.math("DIVIDE", b.math("ADD", q, 1.0), b.math("MULTIPLY", tp, 4.0))
+    td = wake._lerp(b, td, b.math("DIVIDE", 1.0 / W.RIDGE, tp), narrow)
     lam = b.math("DIVIDE", b.math("MULTIPLY", b.math("MULTIPLY", U, U), 6.2831853 / W.G),
                  b.math("MULTIPLY_ADD", b.math("MULTIPLY", td, td), wake._lerp(b, 0.5, 1.0, narrow), 1.0))
     # the faces to lift: small enough to carry a wave once they are cut, near her way
@@ -112,7 +113,8 @@ def _write(ng, names, m) -> None:
     _aft, _off, height, _crest = wake.kelvin_nodes(b, xb, w["d"], w["U"], hull, w["reach"], knots, None)
     have = b.new("GeometryNodeInputNamedAttribute", data_type="FLOAT")
     have.inputs["Name"].default_value = "fr_ww"
-    high = height()
+    ahead = wake._mul(b, b.ramp(b.math("DIVIDE", w["lead"], length), 0.5, 1.0, 0.0, 1.0), wake._up(b, knots, *W.KELVIN_NOW))
+    high = b.math("MULTIPLY_ADD", wake.bow_nodes(b, xb, w["d"], w["U"], hull)[2], ahead, height())
     z = b.math("MULTIPLY", high, next(s for s in have.outputs if s.name == "Attribute" and s.enabled))
     move = b.new("GeometryNodeSetPosition")
     b.put(move.inputs["Geometry"], cut.outputs[0])
