@@ -6712,6 +6712,35 @@
 "short": "Truck + trailer"
 },
 {
+"id": "scene.vehicles_train",
+"title": "Trains: put together, at random by use, ready ones, on the rails in one click; wagons in a yard",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_couple",
+"text": "",
+"prop": "",
+"guide": "trains",
+"tour": [
+"vehicle_train"
+],
+"pccheck": [
+"scene.vehicles_train"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Trains"
+},
+{
 "id": "animation.people",
 "title": "People walk, carry and meet",
 "family": "animation",

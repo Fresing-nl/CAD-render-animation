@@ -7102,6 +7102,22 @@
    "code": "a0830930c0e61ee8"
   },
   {
+   "id": "scene.vehicles_train",
+   "title": "Train: put together, saved as one, put down on one click, two wagons less, at random by use",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "On the vehicle page's rules a locomotive gets five container wagons and one in two halves; saved as one file and read back; the whole train put down twice, with the time of the first and the second one; two wagons fewer, still coupled; a train at random for every use; rendered small (processor, draft): judge the gaps between the vehicles and the containers on the wagons",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_vehicles_train",
+   "code": "59fd4d23ca6b14cf"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -8984,6 +9000,7 @@
   "scene_vehicles",
   "scene_vehicles_own",
   "scene_vehicles_row",
+  "scene_vehicles_train",
   "scene_vessel_motion",
   "scene_vessel_on_type",
   "scene_vessel_work",
@@ -9500,7 +9517,8 @@
    "scene.moving_water",
    "scene.vehicles",
    "scene.vehicles_own",
-   "scene.vehicles_row"
+   "scene.vehicles_row",
+   "scene.vehicles_train"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -10160,7 +10178,8 @@
     "scene.moving_water",
     "scene.vehicles",
     "scene.vehicles_own",
-    "scene.vehicles_row"
+    "scene.vehicles_row",
+    "scene.vehicles_train"
    ],
    "heavy": [
     "heavy.scene",
@@ -10253,6 +10272,7 @@
     "tour.road_vehicles",
     "tour.vehicle_own",
     "tour.vehicle_row",
+    "tour.vehicle_train",
     "tour.maker_plan",
     "tour.maker_workshop",
     "tour.outdoor_terrain",
@@ -11005,7 +11025,8 @@
    "scene.moving_water",
    "scene.vehicles",
    "scene.vehicles_own",
-   "scene.vehicles_row"
+   "scene.vehicles_row",
+   "scene.vehicles_train"
   ]
  }
 }
