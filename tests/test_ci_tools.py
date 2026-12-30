@@ -272,6 +272,7 @@ def test_full_plan_covers_everything_once_and_fits_the_target():
     p = L.plan()
     assert L.cover_problems(p) == []
     s = L.summary(p)
+    assert max(j["minutes"] for j in p["jobs"]) <= 8.05, s["longest"]          # task 1022: no piece over 8 minutes
     assert s["wall"] <= 10 and s["jobs"] >= 80 and not _pre().layout_too_big(s["jobs"])        # the rule (task 0792)
     assert sum(g["selftest"] for g in p["pytest"]) == 1
     assert {w["part"] for w in p["windows"]} == {"u", "i", "p", "b"}
@@ -290,14 +291,20 @@ def test_full_plan_covers_everything_once_and_fits_the_target():
 
 def test_a_file_that_measures_time_runs_plain(tmp_path):
     """Task 0583a (run of b0ee9ee): time boxes failed under xdist (four workers on four cores) – a file whose text names
-    a timer or a "time box" runs plain by itself; XDIST_PLAIN keeps its own reasons."""
+    a timer and compares what it read with a limit runs plain by itself (task 1022: not one that only waits by the clock,
+    and not one on the yardstick - 212 files ran alone, half of them for a wait); XDIST_PLAIN keeps its own reasons."""
     L = _layout()
     (tmp_path / "tests").mkdir()
-    for name, text in (("t_timer", "t0 = time.perf_counter()"), ("t_box", "# a time box against a slow-down"),
-                       ("t_mono", "time.monotonic()"), ("t_plain", "assert 1 + 1 == 2")):
+    head, box = "import time\nimport steady\ndef test_x():\n    t0 = ", "\n    go()\n    assert "
+    texts = {"t_timer": f"{head}time.perf_counter(){box}time.perf_counter() - t0 < 2\n",
+             "t_mono": f"{head}time.monotonic(){box}2.0 > time.monotonic() - t0\n",
+             "t_wait": "import time\ndef test_x():\n    t0 = time.time()\n    while time.time() - t0 < 60 and not done():\n"
+                       "        time.sleep(0.1)\n    assert done()\n",
+             "t_yard": f"{head}steady.start(){box}steady.since(t0) < 2\n", "t_plain": "assert 1 + 1 == 2"}
+    for name, text in texts.items():
         (tmp_path / "tests" / f"test_{name}.py").write_text(text, encoding="utf-8")
-    got = {n: L.plain_reason(f"tests/test_{n}.py", str(tmp_path)) for n in ("t_timer", "t_box", "t_mono", "t_plain")}
-    assert got["t_timer"] and got["t_box"] and got["t_mono"] and not got["t_plain"]
+    got = {n for n in texts if L.plain_reason(f"tests/test_{n}.py", str(tmp_path))}
+    assert got == {"t_timer", "t_mono"}
     assert L.plain_reason(next(iter(L.XDIST_PLAIN))) == next(iter(L.XDIST_PLAIN.values()))
     # the three files of that run: each in a plain piece
     p = L.plan()
@@ -2141,12 +2148,12 @@ def test_xdist_pieces_list_their_files_longest_first_and_fit_on_four_workers():
 
 def test_long_files_run_two_at_a_time():
     """Task 1004 (29 Dec 2026: a train of 180 jobs, two over the limit): a file too long for a piece of four ran alone on
-    four cores though it uses 1.35 of them; now two at a time. A file that measures time still runs by itself, and so
-    does one too long even for two at a time."""
+    four cores though it uses 1.35 of them; now two at a time. A file that measures time still runs by itself; one too
+    long even for two at a time is cut until it fits there (task 1022: alone it kept four cores for one test)."""
     L = _layout()
     assert 'each -n "$WORKERS"' in _workflow_text()
     p = L.plan()
-    longest = L.TARGET_MIN - L.PYTEST_START
+    longest = L.TARGET_MIN - L.SETUP["pytest"] - L.PYTEST_START
     duo = [g for g in p["pytest"] if g["workers"] == L.DUO_WORKERS]
     assert len(duo) >= 10
     for g in p["pytest"] + p["demo"]:
@@ -2158,12 +2165,16 @@ def test_long_files_run_two_at_a_time():
     assert L._xdist_span([4.0, 4.0, 1.0], 2) > L._xdist_span([4.0, 4.0], 2)           # a third file waits
     # made-up times: which file goes where
     root_files = _groups().test_files()
-    free = [f for f in root_files if not L.plain_reason(f) and f not in _groups().demo_files(root_files)][:4]
+    demo = set(_groups().demo_files(root_files))
+    free = [f for f in root_files if f not in demo and not L.plain_reason(f)][:4]
     mins = [longest / L.XDIST_SLOWDOWN - 0.1, longest / L.XDIST_SLOWDOWN + 0.1, longest / L.DUO_SLOWDOWN - 0.1,
             longest / L.DUO_SLOWDOWN + 0.1]
     times = {"pytest_files": {f: m * 60 for f, m in zip(free, mins)}}
     got = L.plan(times=times, lt={}, pick={"pytest": free})["pytest"]
-    assert [next(g["workers"] for g in got if f in g["files"].split()) for f in free] == [4, 2, 2, 1]
+    assert [next(g["workers"] for g in got if f in g["files"].split()) for f in free[1:]] == [2, 2, 2]
+    one = [L.plan(times=times, lt={}, pick={"pytest": [f]})["pytest"] for f in free]          # each by itself
+    assert [{g["workers"] for g in p} for p in one] == [{4}, {2}, {2}, {2}]
+    assert not any(g["shards"] for p in one[:3] for g in p) and one[3][0]["shards"]            # too long even for two: cut
 
 
 def test_times_of_a_piece_count_how_many_files_ran_at_a_time():
@@ -2295,11 +2306,13 @@ def test_learning_hub_pc_check_line_is_six_lines_over_every_stop():
     assert all(i in ci_pccheck_lines.WINDOWS_SKIPS for i in ids) and "tour.make" not in ci_pccheck_lines.WINDOWS_SKIPS
     from fresing_render.core import pccheck_files        # task 0585d1: the line lives in pccheck/lines/<area>.py
     src = "\n".join(t for _n, t in pccheck_files.sources(L.CHECKS))
-    assert "TOUR_MAKE_PARTS = 6" in src and 'stops[(k - 1) * len(stops) // n: k * len(stops) // n]' in src
-    stops = [i for i, _ in L.tour_stops()]
-    n = 6
-    parts = [stops[(k - 1) * len(stops) // n: k * len(stops) // n] for k in range(1, n + 1)]
-    assert sum(parts, []) == stops
+    begins = [float(x) for x in re.search(r"begins = \(([\d., ]+)\)", src)[1].split(",")]
+    assert "TOUR_MAKE_PARTS = 6" in src and "for share in begins[k - 1:k + 1]" in src
+    # task 1022: parts of about the same time, each beginning where the one before ends, from the first stop to the last
+    assert len(begins) == 7 and begins == sorted(set(begins)) and (begins[0], begins[-1]) == (0.0, 1.0)
+    from fresing_render.pccheck.lines import workspaces
+    parts = [workspaces._tour_make_part(k)[0] for k in range(1, 7)]
+    assert [f"tour.{st.id}" for p in parts for st in p] == [i for i, _ in L.tour_stops()] and all(parts)
 
 
 # ------------------------------------------------------- task 0654: every task number, never a second version claim

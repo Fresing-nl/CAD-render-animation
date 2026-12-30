@@ -133,7 +133,10 @@ def plan_suite(items: list[dict], times: dict | None = None) -> list[dict]:
         (lone if it["secs"] >= REST_MIN * 60 or m > REST_MIN or ci_layout.plain_reason(f) else rest).append((f, m))
     cap = REST_MIN * ci_layout.DUO_SPEEDUP
     bins = [(1, b) for b in ci_layout.pack(lone, REST_MIN)]
-    bins += [(ci_layout.DUO_WORKERS, b) for b in ci_layout.pack(rest, cap, floor_jobs=max(1, 2 - len(bins)))]
+    two = ci_layout.pack(rest, cap, floor_jobs=max(1, 2 - len(bins)))
+    while len(two) < len(rest) and any(ci_layout._pytest_minutes([m for _, m in b], ci_layout.DUO_WORKERS) > REST_MIN + 0.5 for b in two):
+        two = ci_layout.pack(rest, cap, floor_jobs=len(two) + 1)      # each of the two at a time must fit, not only the sum
+    bins += [(ci_layout.DUO_WORKERS, b) for b in two]
     out = []
     for workers, b in bins:
         fs = [f for f, _ in sorted(b, key=lambda x: (-x[1], x[0]))]

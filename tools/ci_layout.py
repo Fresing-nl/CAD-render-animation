@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import functools
 import json
 import math
 import os
@@ -49,6 +50,7 @@ import sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import ci_groups  # noqa: E402
+import ci_timed  # noqa: E402
 
 LAYOUT_TIMES = os.path.join(ROOT, "tools", "ci_layout_times.json")
 CHECKS = os.path.join(ROOT, "fresing_render", "pccheck", "checks.py")
@@ -63,8 +65,11 @@ TOUR = os.path.join(ROOT, "fresing_render", "blender", "tour.py")
 # Task 0908a (26 Dec 2026): 7 – `main` had grown to 179 jobs at 6.5, one over that rule; 163 now, the same planned length.
 # Task 0915 (26 Dec 2026): 8 – the finished vehicle tasks together bring ~55 test files (195 jobs at 7); ~162 now, the same planned length.
 # Task 0870d (29 Dec 2026): 8.8 – `main` 0.2.713 and this task with every recorded time make 181 jobs at 8.4, over the rule; 170 now, planned length 9.9 min.
-TARGET_MIN = 8.8
-PCC_TARGET_MIN = 7.0               # pieces of the PC check and the tour in the real app: each is stopped after 10 minutes, and one planned at 7.6 was (task 0915)
+# Task 1022 (30 Dec 2026): 8.0, now the whole job with its set-up (it was 9.2 – 9.9 with it, and 4 to 15 pieces a run took over
+# 13 minutes): times without the machine's speed, two files at a time for all that is long, and no whole machine for a file
+# that only waits by the clock.
+TARGET_MIN = 8.0
+PCC_TARGET_MIN = 7.6               # pieces of the PC check and the tour in the real app (7.0 while a piece was red after 10 min)
 # The Windows pieces' target (None: TARGET_MIN). Task 0656a (28 Dec 2026): 7.6 – they wait for the build too, so at 8 they set
 # the run's planned length to exactly the 10 min of tests/test_ci_tools.py and every task with a new check broke it; 9.6 now,
 # one job more.
@@ -82,8 +87,9 @@ XDIST_SLOWDOWN = 2.4               # one long item under xdist takes this x its 
 # on a 4-core web machine, six such files: four took 0.7 – 1.06 x their time alone; the two that compute on several cores,
 # paired, 1.2 x and 1.8 x. 1.6 / 1.3 leave room for that.
 DUO_WORKERS = 2
-DUO_SPEEDUP = 1.6
-DUO_SLOWDOWN = 1.3
+# Task 1022: 1.8 / 1.2 – in 20 green runs since they came (0.2.728 – 0.2.738) such pieces took 0.83 – 0.97 of their plan.
+DUO_SPEEDUP = 1.8
+DUO_SLOWDOWN = 1.2
 SPEEDUP = {XDIST_WORKERS: XDIST_SPEEDUP, DUO_WORKERS: DUO_SPEEDUP, 1: 1.0}
 SLOWDOWN = {XDIST_WORKERS: XDIST_SLOWDOWN, DUO_WORKERS: DUO_SLOWDOWN, 1: 1.0}
 # Files that fail under xdist and pass without it: {file: why}. They go into pieces that run plain.
@@ -95,6 +101,7 @@ XDIST_PLAIN: dict[str, str] = {        # found by run 48521767983 (task 0583a), 
     "tests/test_liquid_cache.py": "a frame read in under 2 ms; 4.6 ms with 4 workers",
     "tests/test_cable_lay_0374_independent.py": "4,500 moments in under 1.2 s; 1.3-1.6 s with 4 workers (run "
                                                 "48534890131)",
+    "tests/test_liquid_speed.py": "ms a frame, timed inside tests/liquid_scenes.py, with three helper programs of its own",
     "tests/test_workspaces_independent.py": "its last test checks Blender's File menu is as it was; another file in "
                                             "the same worker process left its own draw there",
 }
@@ -102,6 +109,8 @@ XDIST_PLAIN: dict[str, str] = {        # found by run 48521767983 (task 0583a), 
 # Task 0583a (run of b0ee9ee): a file that measures time fails under xdist now and then (four workers share the four
 # cores) – 125 files, ~86 of ~304 one-core minutes. Such a file runs plain by itself: its text names a timer or a
 # "time box" (a helper module that times, as tests/liquid_scenes.py, is named by the test's "time box").
+# Task 1022: a timer in the text is not enough – ci_timed.py asks whether a time read from it is compared with a limit
+# (110 of 212 such files only wait for something, or time on the yardstick: 62 of 128 minutes alone on four cores).
 TIMER_WORDS = re.compile(r"perf_counter|time\.time\(|monotonic|process_time|time box|time_box|timeit")
 
 
@@ -111,7 +120,7 @@ def plain_reason(f: str, root: str = ROOT) -> str:
         return XDIST_PLAIN[f]
     try:
         with open(os.path.join(root, f), encoding="utf-8") as fh:
-            return "it measures time" if TIMER_WORDS.search(fh.read()) else ""
+            return "it measures time" if TIMER_WORDS.search(fh.read()) and ci_timed.by_the_clock(os.path.join(root, f)) else ""
     except OSError:
         return ""
 
@@ -156,12 +165,23 @@ PCC_KEYS = set(PCC.values())
 def load(path: str = LAYOUT_TIMES) -> dict:
     try:
         with open(path, encoding="utf-8") as fh:
-            return json.load(fh)
+            lt = json.load(fh)
     except (OSError, ValueError):
         return {}
+    import ci_real_app
+    have = lt.setdefault("real_app", {})
+    have.update(ci_real_app.stated_secs(k for k in ci_real_app.TESTS if k not in have))      # task 1022: until it is recorded
+    return lt
 
 
 # ---------------------------------------------------------------------------------------------- lines, read from code
+
+@functools.lru_cache(maxsize=8)
+def _declared(srcs: tuple) -> tuple:
+    """The same sources are read once (task 1022: five times a plan, 3 of its 6 s)."""
+    from fresing_render.core import pccheck_files
+    return tuple((0, r["id"], tuple(r["modes"]), tuple(r["requires"]), r["file"]) for r in pccheck_files.declared(srcs))
+
 
 def _line_decorators(which: str = "all"):
     """(0, id, modes, requires) of every ``@line(...)`` of the PC check - ``pccheck/checks.py``, the area files in
@@ -174,8 +194,8 @@ def _line_decorators(which: str = "all"):
         srcs = pccheck_files.sources(CHECKS)
     except OSError:
         return []
-    return [(0, r["id"], r["modes"], r["requires"]) for r in pccheck_files.declared(srcs)
-            if which == "all" or (r["file"] == "heavy.py") == (which == "heavy")]
+    return [(n, i, list(modes), list(reqs)) for n, i, modes, reqs, file in _declared(tuple(srcs))
+            if which == "all" or (file == "heavy.py") == (which == "heavy")]
 
 
 def lines(mode: str) -> list[str]:
@@ -252,8 +272,8 @@ def usual(slowest: dict, history: dict) -> dict:
     """{test: its seconds} for the pytest pieces: the middle of its last three recorded runs (of two the slower), else the
     number in ``slowest``. Task 1004: a piece holds many files and never meets the slowest run of all of them at once – on
     29 Dec 2026 the slowest-of-3 added up to 1322 one-core minutes, the last three runs took 1044, 1077 and 1088, the
-    middle ones add up to 1086. A piece on a slow machine (1.5 x) still ends within its job's 15 minutes. The real app and
-    the PC check keep the slowest: few long items in a piece, and a stop of their own after 10 minutes."""
+    middle ones add up to 1086. A piece on a slow machine (1.5 x) still ends within its job's 15 minutes. Task 1022: the real
+    app and the PC check too."""
     return {**slowest, **{k: sorted(v)[len(v) // 2] for k, v in history.items() if v and k in slowest}}
 
 
@@ -351,9 +371,11 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
     # pytest: xdist pieces and plain pieces (XDIST_PLAIN) packed apart; the self-test rides in the lightest xdist piece
     pytest = []
     plain = {f: plain_reason(f, root) for f in files}
-    longest_item = target - PYTEST_START
-    free, free_alone = _pytest_items([f for f in files if f not in demo_all and not plain[f]], secs, big, target)
-    timed, timed_alone = _pytest_items([f for f in files if f not in demo_all and plain[f]], secs, big, target)
+    longest_item = target - SETUP["pytest"] - PYTEST_START
+    # task 1022: a file too long for two at a time is cut until it fits there – alone it kept four cores for one test
+    free, free_alone = _pytest_items([f for f in files if f not in demo_all and not plain[f]], secs, big,
+                                     longest_item / SLOWDOWN[DUO_WORKERS] - 0.1)
+    timed, timed_alone = _pytest_items([f for f in files if f not in demo_all and plain[f]], secs, big, longest_item - 0.1)
     alone_of = {**free_alone, **timed_alone}
     by_workers: dict[int, list] = {XDIST_WORKERS: [], DUO_WORKERS: [], 1: list(timed)}
     for n, m in free:                                 # as many at a time as leave the longest one time enough
@@ -421,8 +443,9 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
 
     # real app: whole tests + pieces of the PC check / Heavy / the tour
     import ci_real_app
-    ra = lt.get("real_app", {})
-    pcc_lin = lt.get("pcc_linux", {})
+    hist = lt.get("_history", {})                      # the middle of the last three here too (task 1022: a piece that meets a
+    ra = usual(lt.get("real_app", {}), hist.get("real_app", {}))              # slow machine hands its rest over)
+    pcc_lin = usual(lt.get("pcc_linux", {}), hist.get("pcc_linux", {}))
     req = requires()
     keys = [k for k in ci_real_app.TESTS if k not in PCC_KEYS and (real_keys is None or k in real_keys)]
     real = [(k, float(ra.get(k, REAL_DEFAULT)) / 60) for k in keys]
@@ -492,7 +515,7 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
     # Windows: u, i, p pieces (Full lines but WINDOWS_SKIPS), b pieces (Heavy)
     windows = []
     if windows_on:
-        win = lt.get("pcc_windows", {})
+        win = usual(lt.get("pcc_windows", {}), hist.get("pcc_windows", {}))
         full = lines("F")
         heavy = lines("H")
         skips = windows_skips()

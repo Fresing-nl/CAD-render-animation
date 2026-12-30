@@ -1107,8 +1107,8 @@ def timing(n, limit, most):
     STEPS.extend([a, b])
 
 
-timing(41, 150.0, 10**9)
-timing(190, 500.0, 10**9)
+timing(41, 150.0, 42_600)                # 28,415 on 30 Dec 2026
+timing(190, 500.0, 12_600)               # 8,365: zoomed out to 15 % the nodes are drawn without words
 
 
 # ----- task 0548: the fold "× n" ------------------------------------------------------------------------------------------

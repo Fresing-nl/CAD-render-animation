@@ -5413,7 +5413,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_search",
-   "code": "8ac1dfa597fdc0bc"
+   "code": "6c014badc92d05a3"
   },
   {
    "id": "app.lessons",
@@ -7961,7 +7961,7 @@
    "not_shown": "What the graphics card draws (the check runs without a window)",
    "limit": 0.0,
    "fn": "heavy_slot",
-   "code": "08fc992c8fbde58e"
+   "code": "5405588d3b3da56f"
   },
   {
    "id": "stress.model",

@@ -1,5 +1,7 @@
 """Task 1022: a piece that runs out of time is no red – what is done counts, new pieces do the rest, only a test that
 hangs is a fault, and it is named."""
+
+SECS = 75      # until a run has recorded it (task 1022)
 import json
 import os
 import subprocess
@@ -292,3 +294,82 @@ def test_a_slow_machine_does_not_make_a_file_long():
     # a file that really became twice as long moves nothing while the others say how fast the machine is
     assert S.machine_speed({"a": 200.0, "b": 100.0, "c": 50.0}, {"a": 100.0, "b": 100.0, "c": 50.0}) == 1.0
     assert S.machine_speed({"a": 200.0}, {"a": 10.0}) == 1.0 and S.machine_speed({}, {}) == 1.0      # too little to compare
+
+
+def test_a_new_file_without_a_time_is_named(tmp_path, monkeypatch):
+    import ci_groups as G
+    import ci_layout as L
+    import ci_precheck as P
+    (tmp_path / "tests").mkdir()
+    for n, text in (("a", ""), ("b", "SECS = 197\n"), ("c", "")):
+        (tmp_path / "tests" / f"test_{n}.py").write_text(text)
+    times = tmp_path / "times.json"
+    times.write_text('{"pytest_files": {"tests/test_a.py": 12.0}}')
+    got = G.load_times(str(times), str(tmp_path))
+    assert got["pytest_files"] == {"tests/test_a.py": 12.0, "tests/test_b.py": 197.0}
+    assert G.without_time(got, str(tmp_path)) == ["tests/test_c.py"]
+    monkeypatch.setattr(G, "load_times", lambda root="": got)
+    monkeypatch.setattr(L, "load", lambda: {"real_app": __import__("collections").defaultdict(float, {
+        k: 1.0 for k in __import__("ci_real_app").TESTS})})
+    ask = lambda ref, msg, new, mode="full": P.untimed("push", ref, "x", mode, msg, new, str(tmp_path))  # noqa: E731
+    faults, words = ask("refs/heads/task/1", "done [full run]", ["tests/test_c.py"])
+    assert "no time known for tests/test_c.py" in faults[0] and "--time tests/test_c.py" in faults[0] and not words
+    for ref, msg, new in (("refs/heads/task/1", "done [full run]", []), ("refs/heads/task/1", "more", ["tests/test_c.py"]),
+                          ("refs/heads/train/0.2.9", "Train [full run]", ["tests/test_c.py"]), ("refs/heads/main", "x", [])):
+        faults, words = ask(ref, msg, new)
+        assert not faults and "tests/test_c.py" in words[0], (ref, msg)
+    assert ask("refs/heads/task/1", "done [full run]", ["tests/test_c.py"], "lane") == ([], [])
+
+
+def test_a_file_states_its_time(tmp_path):
+    import ci_groups as G
+    import ci_real_app as A
+    import ci_status as S
+    f = tmp_path / "test_x.py"
+    f.write_text('"""Words.\n\nMore."""\n\nfrom __future__ import annotations\n\nimport os\n')
+    S.state_time(str(f), 41.2)
+    S.state_time(str(f), 50.0)
+    text = f.read_text()
+    assert G.SECS_MARK.search(text)[1] == "50" and text.count("SECS") == 1 and text.index("annotations") < text.index("SECS") < text.index("import os")
+    compile(text, "x", "exec")
+    (tmp_path / "test_y.py").write_text("import os\n")
+    S.state_time(str(tmp_path / "test_y.py"), 3)
+    assert (tmp_path / "test_y.py").read_text().startswith("SECS = 3 ")
+    r = tmp_path / "ui_test_z.py"
+    r.write_text('META = {\n    "key": "z",\n    "checks": 3, "run": "app", "about": "Real app: z",\n}\n')
+    S.state_time(str(r), 70.5)
+    S.state_time(str(r), 80)
+    meta = A.read_meta(str(r))
+    assert meta["secs"] == 80 and meta["key"] == "z" and not A.meta_problems("ui_test_z.py", meta)
+    assert A.stated_secs(["z", "pccheck"], {"z": ("", "ui_test_z.py", ""), "pccheck": ("", "", "")}, str(tmp_path)) == {"z": 80.0}
+
+
+def test_a_waiting_file_needs_no_machine_of_its_own():
+    import ci_timed as T
+    kinds = lambda text: [k for _f, _l, k, _w in T.limits("import time, steady\n" + text)]  # noqa: E731
+    assert kinds("def test_a():\n    t = time.time()\n    while time.time() - t < 300:\n        go()\n    assert done()\n") == []
+    assert kinds("def test_a():\n    t = time.perf_counter()\n    go()\n    took = time.perf_counter() - t\n    assert took < 2\n") == ["clock"]
+    assert kinds("def test_a():\n    m = steady.start(time.thread_time)\n    go()\n    assert steady.since(m) < 2\n") == ["steady"]
+    assert kinds("def test_a():\n    assert steady.steps(go)[0] < 9\n") == ["count"]
+    helper = "def ms(f):\n    t = time.process_time()\n    f()\n    return time.process_time() - t\n"
+    assert kinds(helper + "def test_a():\n    got = {'a': ms(go)}\n    for k, v in got.items():\n        assert v < 5, k\n") == ["cpu"]
+    assert kinds("def test_a():\n    all_ = []\n    for _ in range(3):\n        t = time.monotonic()\n        go()\n"
+                 "        all_.append(time.monotonic() - t)\n    assert min(all_) <= 5\n") == ["clock"]
+
+
+def test_steps_count_the_same_work_every_time():
+    """Twice the work is twice the count: a limit at 1.5 x today's turns red for it, on every machine."""
+    import steady
+    from fresing_render.core import words
+    one = lambda n: steady.steps(lambda: [words.plural(k, "part") for k in range(n)])[0]  # noqa: E731
+    a = one(100)
+    assert a == one(100) >= 100 and one(200) == pytest.approx(2 * a, rel=0.02)
+
+
+def test_no_one_line_value_in_the_workflow_holds_a_colon_and_a_space():
+    """GitHub refuses the whole file for one (``run: awk -F': ' ...``, seen before the first push of task 1022)."""
+    import re
+    text = open(os.path.join(ROOT, ".github", "workflows", "tests.yml"), encoding="utf-8").read()
+    bad = [ln.strip() for ln in text.splitlines() if (m := re.match(r"\s*(?:- )?(?:run|name|if|needs): (?![|>\"'\[{&])(.*)", ln))
+           and re.search(r":\s", re.sub(r"\s#.*", "", m[1]))]
+    assert not bad

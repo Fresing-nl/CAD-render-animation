@@ -262,7 +262,8 @@ jobs:
           ~/venv/bin/python -c "import bpy, OCP; print('bpy', bpy.app.version_string, '- OCP loads')"
 
       - name: What this machine is
-        run: awk -F': ' '/^model name/ { print "PC: " $2; exit }' /proc/cpuinfo
+        run: |
+          awk -F': ' '/^model name/ { print "PC: " $2; exit }' /proc/cpuinfo
 
       - name: Test suite (pytest, this piece's files)
         id: tests

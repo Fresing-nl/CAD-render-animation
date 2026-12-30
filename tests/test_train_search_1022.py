@@ -3,6 +3,8 @@
 30 Dec 2026, search 52788806016 for a red train of 1000e, 1000f and 0979: one case of 83 had failed; each job ran all 83
 (6 minutes) two or three times, and at 8 minutes said "stopped" and nothing else – although 0979's job had seen the case
 red and main's job had seen it green. ``LOGS`` is what those four jobs printed."""
+
+SECS = 29      # until a run has recorded it (task 1022)
 import json
 import os
 import sys

@@ -1271,6 +1271,33 @@ def split_width(width: int, counts: dict[str, int]) -> dict[str, int]:
     return out
 
 
+def untimed(event: str, ref: str, sha: str, mode: str, message: str | None = None, new=None, root: str = ROOT) -> tuple[list, list]:
+    """(problems, warnings): test files and real-app tests with no recorded time that state none (task 1022). The planner
+    takes 30 s for such a file; one of 197 s among them ran its piece out of time. A fault in a branch's ``[full run]``
+    for the files the branch brings; a warning for everybody else's, and on a train and ``main`` (nobody waits there for it)."""
+    import ci_groups
+    import ci_layout
+    import ci_real_app
+    if mode != "full":
+        return [], []
+    names = ci_groups.without_time(ci_groups.load_times(root=root), root)
+    have = ci_layout.load().get("real_app", {})
+    names += ["tools/" + t[1] for k, t in ci_real_app.TESTS.items() if k not in have and k not in ci_real_app.PCC_TESTS]
+    if not names:
+        return [], []
+    branch = event == "push" and ref.startswith("refs/heads/") and ref != "refs/heads/main" and not ref.startswith("refs/heads/train/")
+    message = git("log", "-1", "--format=%B", sha) if message is None else message
+    if new is None:
+        new = git("diff", "--name-only", "--diff-filter=AR", f"origin/main...{sha}").split() if branch else []
+    mine = [n for n in names if n in new] if branch and "[full run]" in message else []
+    rest = [n for n in names if n not in mine]
+    return ([f"no time known for {', '.join(mine)}: run `python3 tools/ci_status.py --time {' '.join(mine)}` – it runs them here, "
+             "writes the seconds at the top of each, and says what to cut (task 1022: without one the planner guesses, and a piece "
+             "runs out of time)"] if mine else [],
+            [f"no time recorded or stated for {', '.join(rest[:12])}{' …' if len(rest) > 12 else ''}: planned at "
+             f"{ci_groups.NEW_FILE_SECS:.0f} s each (`python3 tools/ci_status.py --time <file>`)"] if rest else [])
+
+
 def full_run_warnings(event: str, ref: str, sha: str, message: str | None = None, api=gh_api) -> list[str]:
     """Task 0400: warnings for a "[full run]" that re-tests what already ran green (a catch-up would do), and for a
     branch's second or later "[full run]"."""
@@ -1477,6 +1504,12 @@ def main(argv=None) -> int:
     if plan:
         pytest_m, real_m, demo_m, win_m, build = plan["pytest"], plan["realapp"], plan["demo"], plan["windows"], plan["build"]
         jobs_m = plan.get("jobs", [])
+    if args.github and not problems:
+        p, late_times = untimed(args.event, ref, sha, mode)
+        problems += p
+        mode = "failed" if p else mode
+    else:
+        late_times = []
     if mode not in ("full", "lane", "catchup"):
         jobs_m = []
     late = ""                                         # task 0956: why the Windows pieces start after the build
@@ -1488,7 +1521,7 @@ def main(argv=None) -> int:
     realpack = real_pack_wanted(mode, plan)
 
     # task 0400: the merge path first – width of this run, and the warnings
-    claim, par, merge_why, warns, notices, jobs_line = None, {}, "", [], [], ""
+    claim, par, merge_why, warns, notices, jobs_line = None, {}, "", late_times, [], ""
     n_jobs = len(pytest_m) + len(demo_m) + len(real_m) + len(win_m) + (1 if build else 0)
     if args.github and not problems:
         try:

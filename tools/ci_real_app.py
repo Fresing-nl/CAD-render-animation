@@ -93,7 +93,7 @@ LONG_MIN = {"pccheck": 60, "pccheckheavy": 25, "tour": 40, "startupdate": 14}
 # precheck says so). The PC check and the test tour are judged by the line ids the code declares (ci_check_pccheck.py).
 SCRIPT_GLOBS = ("ui_test_*.py", "paths_test_blender.py", "ci_update_test.py")
 RUN_KINDS = {"app": True, "background": False, "driver": None}
-META_KEYS = {"key", "checks", "checks_quick", "run", "about"}
+META_KEYS = {"key", "checks", "checks_quick", "run", "about", "secs"}      # "secs": until a run has recorded it (task 1022)
 # the PC check and the test tour: run from the installed launcher, no script of their own
 PCC_TESTS = {
     "pccheck": ("PC check, Full, from the installed launcher (pccheck/launcher.py); on GitHub in pieces (--pcc)", "",
@@ -123,7 +123,7 @@ def meta_problems(name: str, meta) -> list[str]:
         out.append(f"tools/{name}: META has unknown keys {sorted(set(meta) - META_KEYS)} (known: {sorted(META_KEYS)})")
     if not isinstance(meta.get("key"), str) or not re.fullmatch(r"[a-z0-9_]+", meta.get("key", "")):
         out.append(f"tools/{name}: META \"key\" must be a short name of a-z, 0-9 and _")
-    for k in ("checks", "checks_quick"):
+    for k in ("checks", "checks_quick", "secs"):
         if k in meta or k == "checks":
             v = meta.get(k)
             if not isinstance(v, int) or isinstance(v, bool) or v < 1:
@@ -179,6 +179,18 @@ def scan(tools_dir: str | None = None):
 
 
 TESTS, MIN_CHECKS, MIN_CHECKS_QUICK, META_PROBLEMS = scan()
+
+
+def stated_secs(keys, tests=None, tools_dir: str | None = None) -> dict:
+    """{key: the seconds its META states ("secs")} for real-app tests no run has recorded yet (task 1022)."""
+    tools_dir = tools_dir or os.path.dirname(os.path.abspath(__file__))
+    out = {}
+    for k in keys:
+        name = (tests or TESTS)[k][1] if k in (tests or TESTS) and k not in PCC_TESTS else ""
+        secs = ((read_meta(os.path.join(tools_dir, name)) or {}).get("secs") if name else None)
+        if secs:
+            out[k] = float(secs)
+    return out
 
 
 

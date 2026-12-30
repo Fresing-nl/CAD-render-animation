@@ -60,12 +60,27 @@ SKIPS_ON_GITHUB = {"tests/test_web3d_keys.py", "tests/test_lifting_reach_indepen
                    "tests/test_weld_symbols_independent.py"}  # task 0766: one skip ("bounds is not called late"), always
 
 
-def load_times(path: str = TIMES) -> dict:
+SECS_MARK = re.compile(r"(?m)^SECS = (\d+(?:\.\d+)?)\b")
+
+
+def load_times(path: str = TIMES, root: str = ROOT) -> dict:
+    """tools/ci_times.json; a test file not recorded yet counts with the seconds it states itself (``SECS = 40`` at its top,
+    task 1022: in its own file, so two tasks never write the same line)."""
     try:
         with open(path, encoding="utf-8") as fh:
-            return json.load(fh)
+            times = json.load(fh)
     except (OSError, ValueError):
         return {}
+    for f in without_time(times, root):
+        with open(os.path.join(root, f), encoding="utf-8") as fh:
+            if m := SECS_MARK.search(fh.read()):
+                times.setdefault("pytest_files", {})[f] = float(m[1])
+    return times
+
+
+def without_time(times: dict, root: str = ROOT) -> list[str]:
+    """The test files ``times`` has no seconds for."""
+    return [f for f in test_files(root) if f not in times.get("pytest_files", {})]
 
 
 def test_files(root: str = ROOT) -> list[str]:
