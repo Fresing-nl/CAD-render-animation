@@ -116,9 +116,9 @@ def frame(m, v, outline, rounds, back=None, belly=(.0, -1.0, .3, .5), t=.024, tu
     lo, hi = np.min(outline, 0), np.max(outline, 0)
     if m.near and own(v, "bfx", None) is not None:                      # what the lifting cylinder stands on
         fx, fz, a, b = hx + own(v, "bfx", 0), hz + own(v, "bfz", 0), own(v, "br", .05) + .008, own(v, "bry", 0) if own(v, "brams", 1) > 1 else 0
-        e = 1.35 * own(v, "br", .05)
+        e, pl = 1.35 * own(v, "br", .05), .009 if own(v, "br", .05) < .05 else .015
         for c in {hy + b, hy - b}:
-            m.add(*(side("CYLINDER FOOT", mat, rounded([(fx - 1.25 * e, z0 + .02), (fx + 1.25 * e, z0 + .02), (fx + e, max(fz, z1)), (fx + .7 * e, fz + e), (fx - .7 * e, fz + e), (fx - e, max(fz, z1))], .02, 3), c + q * a, c + q * (a + .015), .003) for q in BOTH), tube("CYLINDER FOOT PIN", "zinc", [(fx, c - a - .024, fz), (fx, c + a + .024, fz)], e * .45, 20 if m.close else 8))
+            m.add(*(side("CYLINDER FOOT", mat, rounded([(fx - 1.25 * e, z0 + .02), (fx + 1.25 * e, z0 + .02), (fx + e, max(fz, z1)), (fx + .7 * e, fz + e), (fx - .7 * e, fz + e), (fx - e, max(fz, z1))], .02, 3), c + q * a, c + q * (a + pl), .003) for q in BOTH), tube("CYLINDER FOOT PIN", "zinc", [(fx, c - a - 1.5 * pl, fz), (fx, c + a + 1.5 * pl, fz)], e * .45, 20 if m.close else 8))
     m.box(lo[0], hi[0], (yb - ya) / 2, z0, max(z1, v.deck - .05), (ya + yb) / 2)
     return s + t
 
@@ -544,7 +544,7 @@ def _box(m, name, mat, cut, r=.02, holes=(), h=.0085, **k):
         f = body_of(cut, r)
         for o, frame, a, b, *own_ in holes:
             f = less(f, ext(o, frame, a, b, .004 if len(own_) < 2 else own_[1]), own_[0] if own_ else .008)
-        m.add(skin(name, mat, f, h, most=.0004))
+        m.add(skin(name, mat, f, h if r < .028 else 1.4 * h, most=.0004))
         return
     m.add(shell(name, mat, cut, r, holes, h, **k) if m.light else shell(name, mat, cut, r, holes, h * 1.6, tol=2.4, even=2.4, **k))
 
