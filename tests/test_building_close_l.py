@@ -57,3 +57,17 @@ def test_tread_is_dished_at_the_toe_and_sill_has_a_throat():
     around.l_stone(op)
     v = vertices(op.body.pack(), "ledge")
     assert len(set(v[v[:, 2] < -.05, 1].round(4))) >= 5
+
+
+@pytest.mark.parametrize("rail", ["bars", "ornate", "glass", "parapet"])
+def test_balcony_drain_and_rail(rail):
+    from fresing_render.core.building_pieces import balconies
+    op = P.Op("balcony", 1.6, 2.2, D.CLOSE, {"balcony": {"rail": rail}, "_masonry": (2, 1)})
+    balconies.slab(op)
+    pack = op.shared.pack()
+    plate = vertices(pack, "balcony")
+    assert plate[:, 1].min() < -1.26  # outlet over the front edge
+    assert np.any(np.isclose(plate[:, 2], -.162))  # groove bottom in the soffit
+    assert len(vertices(pack, "rail")) > 100
+    assert pack.triangles() < P.SHARED_MOST
+    assert np.isfinite(pack.V).all()
