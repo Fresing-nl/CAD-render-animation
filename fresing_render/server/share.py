@@ -10,12 +10,41 @@ for who makes the video."""
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import os
+import stat
 import time
 
 TRIES = 3
 FALLS = 2          # a card whose Blender ended this often on one job (opening it, a picture, the video) leaves that job out
+
+
+def direct(path: str) -> bool:
+    """No link, junction or other reparse point anywhere along the way, including a dangling last name."""
+    path = os.path.abspath(path)
+    while True:
+        try:
+            st = os.lstat(path)
+            if stat.S_ISLNK(st.st_mode) or getattr(st, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                return False
+        except FileNotFoundError:
+            pass
+        except OSError:
+            return False
+        parent = os.path.dirname(path)
+        if parent == path:
+            return True
+        path = parent
+
+
+def stamp(folder: str) -> str:
+    path = os.path.join(folder, "fingerprint.txt")
+    if not direct(path):
+        return ""
+    with open(path, "rb") as fh:
+        data = fh.read().strip()
+    return hashlib.sha256(data).hexdigest() if data else ""
 
 
 def put_json(path: str, data) -> None:
@@ -112,10 +141,45 @@ class Share:
             stop()
             time.sleep(0.1)
         try:
-            yield not os.path.exists(self._frames())
+            if not direct(folder) or any(not direct(os.path.join(folder, n)) for n in os.listdir(folder)):
+                raise RuntimeError("The server kept the render because its picture folder contains a link")
+            first_look = not os.path.exists(self._frames())
+            yield first_look
+            if first_look and os.path.exists(os.path.join(self.folder, f"offer_{self.job}")):
+                self._ask_for_missing(folder, first, last, stop)
             put_json(self._frames(), {"folder": os.path.basename(folder), "first": first, "last": last})
         finally:
             self.give("look")
+
+    def _ask_for_missing(self, folder, first, last, stop):
+        """Only now do we know the actual film stamp and range. The PC may already be off. In that case
+        we render as usual. Only this card promotes whole files from this request, under the look claim."""
+        have = set(os.listdir(folder))
+        missing = [n for n in range(first, last + 1) if f"frame_{n:04d}.png" not in have]
+        if not missing:
+            return
+        token = os.urandom(12).hex()
+        stage = os.path.join(self.folder, token)
+        os.mkdir(stage)
+        request = os.path.join(self.folder, f"want_{self.job}.json")
+        put_json(request, {"token": token, "stamp": stamp(folder), "missing": missing, "folder": os.path.basename(folder)})
+        try:
+            until = time.monotonic() + 8
+            while not os.path.exists(os.path.join(stage, "ready")):
+                stop()
+                if time.monotonic() >= until:
+                    # Each incoming picture changes the directory's time.
+                    if time.time() - os.stat(stage).st_mtime > 8:
+                        break
+                    until = time.monotonic() + 1
+                time.sleep(0.1)
+            for n in missing:
+                name = f"frame_{n:04d}.png"
+                src, dst = os.path.join(stage, name), os.path.join(folder, name)
+                if os.path.isfile(src) and direct(src) and not os.path.lexists(dst):
+                    os.rename(src, dst)
+        finally:
+            os.remove(request)
 
     def film(self, first: int, last: int, path_of):
         """The frames for this card, one by one, each taken before it is given and freed after; until none is left that is

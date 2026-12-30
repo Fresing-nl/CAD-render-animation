@@ -6,7 +6,8 @@
 | Part | What | Model · effort | Starts when |
 | --- | --- | --- | --- |
 | **p** | An engineer's reading of what is drawn: every line and every moving part (findings only) | GPT-6.3 Astra · High | **now**, from the two finished branches |
-| **a** | Lines with two ends, parts that drive each other: in the data, with a check that finds what is wrong by itself; the faults mended | Opus · High | 0896a and 0896b on `main`, p's file there |
+| **a** | Lines with two ends, parts that drive each other: in the data, with a check that finds what is wrong by itself; the faults mended | Opus · High | 1019c on `main`, p's file there |
+| **c** | The four truck branches (1017a, 0896a, 0896b, 0903b) made one that builds, with one motor choice and shafts to every driven axle | GPT-6.3 Astra · High | **now** |
 | **b** | The same for vans, cars, buses, machines, trailers, trains, cranes | later (lead) | a |
 
 **1017d** (on and under the frame, level Full) starts after **a**: it draws its pipes and cables with a's lines.
@@ -30,7 +31,9 @@ Say for every fact where it comes from: opened, from a search, worked out, guess
 
 # 1019a – In the data, checked, mended
 
-**Who:** worker · **Status:** waits for 0896a and 0896b on `main` and for p's file
+**Added 30 Dec, evening:** `tasks/1023/FOUND-first.md`, "Truck with loader crane", holds 12 confirmed faults on `main` (six brake hoses, two lamp cables and a steering hose end in the air; the crane's oil tank stands in its slewing cylinder): mended here. The checker `tools/build_check.py` (1023a) runs in the test.
+
+**Who:** worker · **Status:** waits for 1019c on `main`; `tasks/1007/j/REVIEW-2nd.md`, "Before each starts", 1019a, belongs to this brief
 **Area:** `core/vehicles/drivelines/`, `core/vehicles/chassis/`, `truck_rig.py`, new `core/vehicles/lines.py`, tests, `tasks/1019/LINES-API.md`. **Not:** the cab's inside and behind its panels (1017b, c)
 
 1. **A port** is a named place on a part, with a kind (coolant, air, fuel, 24 V, high voltage …), a direction and a size. **A line** has two ports, a kind, a thickness, a smallest bend. Its way is found along the frame in clips, round what hangs there.
@@ -43,6 +46,25 @@ Say for every fact where it comes from: opened, from a search, worked out, guess
 **An independent tester** hangs, swaps and removes parts and looks for a line that ends in the air.
 **Page for his OK** (`tasks/OWNER-PAGES.md`): from below, from the side with the cab tilted, three trucks, **each kind of line in its own colour with its two ends named**; a short clip of the drive turning and the axle travelling. Then "WAITING FOR YOU:".
 
+# 1019c – The trucks' four branches made one
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1019c-trucks-in-one`, from 1017a's branch `claude/ecstatic-maxwell-bhkjic` · then merge, in this order: `claude/clever-cerf-oazsuk` (0896a), `claude/modest-gauss-jo8um1` (0896b), `claude/nice-darwin-wvpwht` (0903b). **The owner has said OK to all three; their old chats do not go on:** this branch lands them, the lead queues it with `--also 0896a,0896b,0903b`
+**Area:** what the merges touch; else `truck_drive.py`, `truck_space.py`, `truck_rig.py`, `cab_kit.py`, `drivelines/`, `chassis/`, their tests. Not: new shapes, cooling, lines (1019a), inside and behind (1017)
+**GitHub is short of test machines (30 Dec: 1,000 pieces waiting).** Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+**The reading is your map:** `tasks/1007/j/REVIEW-2nd.md`: "Detached merge record" says for every clash what to keep; every number to repeat stands there.
+1. **It builds:** the three stops (engine's key that cannot be hashed; the room that is asked of `site` and `long_round`; the engine-room values of the three cabs that were replaced). 60 trucks by chance at all levels, nothing thrown.
+2. **One motor choice:** "electric axle" and "motor on the axle" are one thing, chosen once, weighed once, at the right place; the four combinations of the reading give the same as the user chose or are refused with a sentence.
+3. **Every driven axle has its shaft, and it moves with the axle:** 4x4, 6x6, 8x6, 8x8, 10x8, through drive, both fronts; the shaft's end stays in the flange (at most 2 mm) from empty to full bump, loaded, crossed and steered. The test first says which shafts there must be, then compares.
+4. **The differential stays out of the sump** through the whole travel of the 6x6, or the frame or travel says so.
+5. **The limits of all levels** (0885, 1017): the rails take 0896a's lower number, Close-up under 300,000 for `long_round` and `site`, tested for every cab.
+6. Full shows the whole engine and its cooling below the cab by itself, without changing the saved choice; the tank and hoses that come through the floor go to 1019a, as a row with numbers.
+7. What a saved project with a truck of today shows after it: unchanged at Normal unless a new choice is made (stored prints).
+**An independent agent** builds and breaks 1,000 by chance. Pictures: three trucks from below and beside, before beside after, `tasks/1019_page/c/`. `changes/1019c.md` in plain words for all four. One `[full run]`, report, "READY FOR THE LEAD: 1019c".
+
 ---
 
 ## Reports
+
+### 1019c design
+
+The builder owns the integration, implementation, saved Normal prints, travel and budget tests, comparisons and report. The independent tester owns only a scratch harness outside the repository. Use the public vehicle choices, layout, pieces and rig, try to break 1,000 seeded builds and report seeds, coverage and failures to the builder. No changes to the task list or pushes by the tester.

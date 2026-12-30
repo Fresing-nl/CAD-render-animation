@@ -565,6 +565,9 @@ def new(kind: str, **choices) -> dict:
         sp["plate"] = paint.plate_text(sp["seed"])
     if k.group == "machine" and "paint" not in choices and design_of(sp).colour:       # nobody paints a machine white (0889a)
         sp["paint"] = {"scheme": "one", "c1": design_of(sp).colour}
+    if paint.old_bus(sp) and "paint" not in choices:                                        # nor does an old bus stand there as new (0888d)
+        sp["paint"] = {"scheme": "one", "c1": design_of(sp).colour or "RAL 9001", "wear": "worn"}
+        sp["dirt"] = choices.get("dirt", paint.WEAR["worn"][1])
     return _dated(sp)
 
 
