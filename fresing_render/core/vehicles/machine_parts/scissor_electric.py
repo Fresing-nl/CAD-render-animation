@@ -119,7 +119,7 @@ def tub(m, v):
         t = f"FR {round(n['lift'] * 3.2808)}"
         xm = (xa + xb) / 2
         for s in (1, -1):
-            P.fleet_plate(m, (xm + .06, s * (y + .0010), zd1 - .100), (0, s, 0), t)
+            P.fleet_plate(m, (xm + .06, s * (y + .0062), zd1 - .100), (0, s, 0), t)
             for x in (x0 + .045, x1 - .045):
                 P.hazard(m, (x, s * W / 2, (za + zt) / 2), (0, s, 0))
             signs(m, [("warn", .055, (xm + .30 if not wide else xm + .44, s * (y + .0005), zd1 - .07), (0, s, 0)), ("round", .05, (xr + ra + .04 if not wide else xb - .20, s * (W / 2 - .005), za - .10), (0, s, 0)),
@@ -130,7 +130,7 @@ def tub(m, v):
             P.service_panel(m, (xb - .130, -(W / 2 - .005), za - .15), (0, -1, 0))
             m.add(D.vents((xb - .115, W / 2 - .005, za - .16), (0, 1, 0), (1, 0, 0), .17, .16, 7))
         else:
-            P.service_panel(m, (xm - .245, -(y + .0010), zd1 - .092), (0, -1, 0))
+            P.service_panel(m, (xm - .205, -(y + .0062), zd1 - .092), (0, -1, 0))
             m.add(D.vents((xm - .20, y + .0005, zd0 + .055), (0, 1, 0), (1, 0, 0), .16, .055, 4))
         m.add(few(revolve("CHARGER PLUG", "plastic", [(0, .034), (.020, .034), (.024, .026), (.030, .020), (.030, 0), (0, 0)], 24, "z").moved(OUTR, (xc - .02, W / 2 - .005, zu + .15 if not wide else zd0 + .05))))
     m.two(tube("REAR AXLE", "forged", [(xr, W / 2 - v.tyre_w - .040, r * .985), (xr, W / 2 - v.tyre_w * .45, r * .985)], .030, 20 if m.close else 8), few(revolve("REAR AXLE", "body", [(0, 0), (.062, 0), (.062, .012), (.044, .016), (0, .016)], 28, "z").moved(OUTR, (xr, W / 2 - v.tyre_w - .030, r * .985))))

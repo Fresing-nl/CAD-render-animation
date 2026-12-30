@@ -111,8 +111,8 @@ def bar(m, v):
         m.add(tube("CABLE", "hose", [(-CLIP, y, 0), (-L + MID, y, 0)], r, 4))
         return
     eye = v.r + .011
-    o = [*K.arc(0, 0, eye, -60, 60, 7)[::1], *[(-.05, h), (-L + .05, h)], *K.arc(-L, 0, eye, 120, 240, 7), *[(-L + .05, -h), (-.05, -h)]]
-    m.add(slab("CABLE BAR", "galv", o, SIDE, yp, yp + .004, .001 if m.close else 0))
+    o = [*K.arc(0, 0, eye, -60, 60, 15 if m.close else 7), *[(-.05, h), (-L + .05, h)], *K.arc(-L, 0, eye, 120, 240, 15 if m.close else 7), *[(-L + .05, -h), (-.05, -h)]]
+    m.add(slab("CABLE BAR", "galv", o, SIDE, yp, yp + .004, 0))
     m.add(slab("CABLE BAR", "galv", [(-.11, -h), (-.11, -h + .002), (-L + .11, -h + .002), (-L + .11, -h)][::-1], SIDE, y - r - .002, yp + .001, 0))
     for x in (0.0, -L):
         m.add(tube("LINK PIN", "zinc", [(x, yp - .006, 0), (x, v.wide - .010, 0)], v.r * .72, 14 if m.close else 8), few(slab("BAR NUT", "dark", circle(x, 0, v.r * .72 + .004, 18), SIDE, yp - .0016, yp + .0005, 0)))

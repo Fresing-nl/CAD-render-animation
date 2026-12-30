@@ -190,6 +190,13 @@ def lug(L, s0, rl, h, end, step=14.0):
     return [(-L - x, z) for x, z in o] if end else o
 
 
+def seat_plate(s, half, foot, d, e, n, q):
+    """A plate that holds a cylinder's pin: a foot ``half`` wide to each side on the arm's edge (z = ``foot``), its sides straight up to a round head, radius ``e`` about the pin at (-s, d). ``q`` -1 = below."""
+    a = math.atan2(d - foot, half) + math.asin(min(1.0, e / math.hypot(half, d - foot)))                    # how far round the head goes to each side before a side leaves it straight
+    top = [(-s + e * math.cos(t), d + e * math.sin(t)) for t in np.linspace(math.pi / 2 - a, math.pi / 2 + a, 2 * n + 1)]
+    return [(x, q * z) for x, z in [(-s - half, foot), (-s + half, foot), *top][::q]]
+
+
 @drawn("arm", limits=LINK_MOST)
 def link(m, v):
     """The two arms of a pair on one side of the crossing, along -x from the pin at 0 to the one at -``long``. ``part`` 0 = the inner ones (they hold the three pins
@@ -229,7 +236,7 @@ def link(m, v):
             if not s:
                 continue
             e = r + .024
-            top = rounded([(-s - .5 * d - .05, q * (h / 2 - .012)), (-s + .5 * d + .05, q * (h / 2 - .012)), (-s + e, q * (d + e * .55)), (-s + e * .5, q * (d + e)), (-s - e * .5, q * (d + e)), (-s - e, q * (d + e * .55))][::q], .016, 3)
+            top = seat_plate(s, .5 * d + .05, h / 2 - .012, d, e, 10 if m.close else 4, q)
             seat = [w - .006] if not off else [w - .006, off + .5 * r + .060, off - .5 * r - .060]
             m.two(*(slab("LINK RAM EAR", paint, top, SIDE, a - .006, a + .006, 0) for a in seat))
             m.add(tube("LINK PIN", "zinc", [(-s, -w + .004, q * d), (-s, w - .004, q * d)], r * .95, 20 if m.close else 10))
