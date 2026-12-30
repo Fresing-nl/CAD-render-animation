@@ -7,6 +7,7 @@ the object's colour.
 """
 from __future__ import annotations
 
+import functools
 import math
 
 import bpy
@@ -152,6 +153,12 @@ def material(key: str):
     return mat
 
 
+@functools.lru_cache(maxsize=512)
+def _drawn(i: str, seed: int) -> tuple:
+    """What was drawn once since the app started: Again takes many of them out of here."""
+    return tuple(Y.draw(i, seed))
+
+
 def mesh(i: str, seed: int = 0):
     """The one mesh of this thing, made once and kept while something shows it."""
     g = Y.GOODS[i]
@@ -160,7 +167,7 @@ def mesh(i: str, seed: int = 0):
     me = bpy.data.meshes.get(name)
     if me is not None and me.get(STAMP) == VERSION and len(me.polygons):
         return me
-    return mesh_of(name, Y.draw(i, seed), me)
+    return mesh_of(name, _drawn(i, seed), me)
 
 
 def mesh_of(name: str, parts, me=None):

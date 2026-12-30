@@ -46,7 +46,7 @@ class K:
     """The bench: boxes on their floor, bars, sheets – and its own dice."""
 
     def __init__(self, seed: int):
-        self.out, self.r = [], random.Random(seed * 7919 + 13)
+        self.out, self.r, self.seed = [], random.Random(seed * 7919 + 13), seed
 
     def add(self, *ps):
         self.out += ps
@@ -192,10 +192,9 @@ def good(i, label, family, size, stack=1, seeds=1):
 
 
 for _i, _l, _f, _s, _n, _t in (
-        ("pallet", "Empty pallet", "pallets", (1.21, .81, .15), 1, 0), ("cartons", "Boxes on a pallet", "pallets", (1.21, .81, 1.2), 1, 0),
+        ("pallet", "Empty pallet", "pallets", (1.21, .81, .15), 1, 0),
         ("bags", "Bags on a pallet", "building", (1.21, .81, .89), 1, 0), ("bricks", "Bricks on a pallet", "building", (1.01, 1.21, 1.11), 2, 0),
-        ("blocks", "Concrete blocks on a pallet", "building", (1.01, 1.21, 1.15), 2, 0), ("drums", "Four drums on a pallet", "pallets", (1.21, 1.21, 1.03), 2, 0),
-        ("ibc", "Liquid tank of 1,000 l", "pallets", (1.21, 1.01, 1.15), 2, 0), ("crate", "Wooden crate", "pallets", (1.41, 1.21, 1.11), 2, 0),
+        ("blocks", "Concrete blocks on a pallet", "building", (1.01, 1.21, 1.15), 2, 0),
         ("timber", "Pack of timber", "building", (4.01, 1.12, .81), 3, 90), ("pipes", "Steel pipes", "pipe", (5.89, .89, .6), 1, 90),
         ("logs", "Logs", "farm", (4.09, 1.2, .82), 1, 90), ("big_bag", "Big bag", "building", (1.0, 1.0, 1.27), 1, 0),
         ("coil", "Steel coil", "steel", (1.12, 1.25, 1.25), 1, 0), ("bale_round", "Round bale", "farm", (1.31, 1.21, 1.3), 1, 0),
@@ -844,6 +843,144 @@ def _(k):
             k.add(p.moved(_rx(76), (0, -.18 + i * .16, .40)))
 
 
+@good("cartons", "Boxes on a pallet", "pallets", (1.21, .81, 1.2), 1, 6)
+def _(k):
+    if k.seed == 1:
+        return k.other("cartons")
+    k.other("pallet")
+    nx, ny, h = k.r.choice(((3, 2, .3), (2, 2, .35), (2, 1, .5), (4, 2, .25), (3, 1, .42)))
+    rows = k.r.randint(2, int(1.05 / h))
+    for q in range(rows):
+        for i in range(nx):
+            for j in range(ny):
+                if q == rows - 1 and k.r.random() < .3:
+                    continue
+                L, W = 1.17 / nx, .77 / ny
+                x, y, z = -.585 + (i + .5) * L, -.385 + (j + .5) * W, .146 + q * h
+                k.b("carton", L - .012, W - .012, h - .004, x, y, z, .006, k.r.uniform(-1.4, 1.4) if q else 0)
+                k.b("tape", L - .02, .05, .002, x, y, z + h - .003)
+    if k.r.random() < .5:
+        for x in (-.3, .3):
+            k.b("dark", .016, .8, .002, x, 0, .146 + rows * h)
+
+
+@good("drums", "Four drums on a pallet", "pallets", (1.21, 1.21, 1.03), 2, 6)
+def _(k):
+    if k.seed == 1:
+        return k.other("drums")
+    m = k.r.choice((("blue",), ("blue", "blue", "white"), ("rust", "green"), ("dark", "red"), ("white",), ("orange", "dark"), ("grey", "blue", "rust")))
+    q = K(0)
+    q.other("drum")
+    for x in (-.4, .4):
+        k.b("wood", .12, 1.2, .115, x)
+    k.b("wood", .12, 1.2, .115)
+    for i in range(7):
+        k.b("wood", 1.2, .11, .022, 0, -.54 + i * .18, .115)
+    for i in range(4):
+        c, a = k.r.choice(m), k.r.uniform(0, 360)
+        for p in q.out:
+            p2 = p.moved(_rz(a), (-.3 + (i % 2) * .6, -.3 + (i // 2) * .6, .137))
+            p2.mat = c if p.mat == "green" else p.mat
+            k.add(p2)
+
+
+@good("ibc", "Liquid tank of 1,000 l", "pallets", (1.21, 1.01, 1.15), 2, 5)
+def _(k):
+    if k.seed == 1:
+        return k.other("ibc")
+    deck = k.r.choice(("wood", "dark", "steel"))
+    for y in (-.42, 0, .42):
+        k.b(deck, 1.19, .1, .1, 0, y)
+    k.b(deck, 1.19, 1.0, .03, 0, 0, .1)
+    k.b(k.r.choice(("poly", "white", "blue", "dark")), 1.1, .9, .93, 0, 0, .13, .07, seg=3)
+    k.cyl(k.r.choice(("red", "blue", "dark")), .09, .05, 0, 0, 1.085, "z", 16)
+    k.cyl("red", .05, .08, .53, 0, .2, "x", 12)
+    for z in (.3, .5, .7, .9, 1.1):
+        for y in (-.485, .485):
+            k.b("galv", 1.18, .018, .018, 0, y, z)
+        for x in (-.585, .585):
+            k.b("galv", .018, .97, .018, x, 0, z)
+    for x in np.linspace(-.585, .585, 7):
+        for y in (-.485, .485):
+            k.b("galv", .016, .016, 1.0, x, y, .13)
+    for y in np.linspace(-.35, .35, 5):
+        for x in (-.585, .585):
+            k.b("galv", .016, .016, 1.0, x, y, .13)
+    k.b(k.r.choice(("white", "yellow")), .3, .01, .22, k.r.uniform(-.3, .3), -.5, .55)
+
+
+@good("crate", "Wooden crate", "pallets", (1.41, 1.21, 1.11), 2, 6)
+def _(k):
+    if k.seed == 1:
+        return k.other("crate")
+    L, W = k.r.choice(((1.38, 1.16), (1.2, 1.1), (1.36, .95)))
+    skin, bat = k.r.choice((("wood", "wood2"), ("wood2", "wood"), ("wood2", "wood2")))
+    way = k.r.choice(("cross", "planks", "frame", "slats"))
+    for x in (-L / 2 + .1, 0, L / 2 - .1):
+        k.b("wood2", .1, W, .1, x)
+    H = 1.09
+    if way == "slats":
+        k.b("film", L - .16, W - .16, H - .22, 0, 0, .12, .05, seg=2)
+        for z in np.arange(.12, H - .1, .17):
+            for y in (-1, 1):
+                k.b(skin, L, .022, .11, 0, y * (W / 2 - .02), z)
+            for x in (-1, 1):
+                k.b(skin, .022, W - .06, .11, x * (L / 2 - .02), 0, z)
+        for i in range(7):
+            k.b(skin, L / 7 - .03, W, .022, -L / 2 + (i + .5) * L / 7, 0, H - .022)
+    else:
+        k.b(skin, L - .05, W - .05, H - .11, 0, 0, .1)
+        k.b(bat if way != "planks" else skin, L, W, .02, 0, 0, H - .02)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            k.b(bat, .09, .024, H - .12, x * (L / 2 - .05), y * (W / 2 - .012), .1)
+            k.b(bat, .024, .09, H - .12, x * (L / 2 - .012), y * (W / 2 - .06), .1)
+    for y in (-1, 1):
+        if way != "slats":
+            for z in (.1, H - .11):
+                k.b(bat, L - .1, .022, .09, 0, y * (W / 2 - .012), z)
+        if way == "cross":
+            k.beam(bat, (-L / 2 + .1, y * (W / 2 - .014), .2), (L / 2 - .1, y * (W / 2 - .014), H - .13), .016, .08)
+            k.beam(bat, (-L / 2 + .1, y * (W / 2 - .014), H - .13), (L / 2 - .1, y * (W / 2 - .014), .2), .014, .08)
+        elif way == "planks":
+            for x in np.linspace(-L / 2 + .1, L / 2 - .1, 6)[1:-1]:
+                k.b("dark", .008, .004, H - .24, x, y * (W / 2 - .024), .16)
+        elif way == "frame":
+            k.b(bat, .09, .022, H - .12, 0, y * (W / 2 - .012), .1)
+    if k.r.random() < .7:
+        k.b(k.r.choice(("white", "yellow")), .24, .004, .17, k.r.uniform(-.25, .25), -W / 2 - .001, .6)
+    if k.r.random() < .5:
+        for x in (-L / 4, L / 4):
+            k.b("dark", .02, W + .008, H - .1, x, 0, .102)
+
+
+@good("crates_two", "Two small crates", "pallets", (1.31, .91, 1.33), 1, 4)
+def _(k):
+    k.other("pallet")
+    z = .146
+    for L, W, H in ((1.18, .78, .62), (k.r.uniform(.6, .95), k.r.uniform(.45, .7), k.r.uniform(.35, .52))):
+        a = 0 if L == 1.18 else k.r.uniform(-14, 14)
+        x = 0 if L == 1.18 else k.r.uniform(-.1, .1)
+        k.b("wood" if k.r.random() < .5 else "wood2", L, W, H, x, 0, z, .004, a)
+        k.b("wood", L + .02, W + .02, .02, x, 0, z + H - .012, 0, a)
+        k.b("dark", .02, W + .024, H + .01, x, 0, z, 0, a)
+        z += H + .01
+
+
+@good("crate_flat", "Flat crate", "pallets", (2.45, 1.25, .46), 3, 3)
+def _(k):
+    for x in (-1.1, 0, 1.1):
+        k.b("wood2", .1, 1.2, .1, x)
+    k.b(k.r.choice(("wood", "wood2")), 2.38, 1.18, .33, 0, 0, .1)
+    n = k.r.randint(3, 6)
+    for i in range(n):
+        x = -1.15 + i * 2.3 / (n - 1)
+        k.b("wood2", .09, 1.23, .02, x, 0, .43)
+        for y in (-1, 1):
+            k.b("wood2", .09, .02, .34, x, y * .6, .1)
+    k.b("white", .3, .004, .18, k.r.uniform(-.6, .6), -.6, .18)
+
+
 @good("cartons_half", "Boxes, half taken", "pallets", (1.21, .81, .76), 1, 4)
 def _(k):
     k.other("pallet")
@@ -854,7 +991,7 @@ def _(k):
                 k.b("tape", .385, .05, .002, -.4 + i * .4, -.2 + j * .4, .446 + q * .305)
 
 
-@good("wrapped", "Pallet in stretch film", "pallets", (1.21, .81, 1.7), 1, 4)
+@good("wrapped", "Pallet in stretch film", "pallets", (1.21, .81, 1.7), 1, 7)
 def _(k):
     k.other("pallet")
     h = k.r.choice((.8, 1.2, 1.55))
@@ -918,20 +1055,24 @@ def _(k):
             k.b(k.r.choice(("galv", "steel")), .2, .12, .07, x, y, z, turn=k.r.uniform(0, 180))
 
 
-@good("crate_long", "Long wooden crate", "pallets", (4.01, 1.09, 1.02), 2, 2)
+@good("crate_long", "Long wooden crate", "pallets", (4.01, 1.09, 1.02), 2, 5)
 def _(k):
     L, W, H = 4, 1.05, 1.0
     for x in (-1.6, -.5, .5, 1.6):
         k.b("wood2", .1, W, .1, x)
-    k.b("wood", L - .04, W - .04, H - .12, 0, 0, .1)
+    n, way, skin = k.r.choice(((5, 1, "wood"), (4, 0, "wood"), (7, 0, "wood2"), (5, 2, "wood2"))) if k.seed > 1 else (5, 1, "wood")
+    k.b(skin, L - .04, W - .04, H - .12, 0, 0, .1)
     for y in (-1, 1):
         for z in (.12, H - .12):
             k.b("wood2", L, .025, .1, 0, y * (W / 2), z)
-        for x in np.linspace(-L / 2 + .06, L / 2 - .06, 5):
+        for x in np.linspace(-L / 2 + .06, L / 2 - .06, n):
             k.b("wood2", .1, .03, H - .12, x, y * (W / 2 + .002), .1)
-        for i in range(4):
-            a = -L / 2 + .06 + i * .97
-            k.beam("wood2", (a, y * (W / 2), .2), (a + .97, y * (W / 2), H - .1), .02, .08)
+        step = (L - .12) / (n - 1)
+        for i in range(n - 1 if way else 0):
+            a, up = -L / 2 + .06 + i * step, way == 1 or i % 2
+            k.beam("wood2", (a, y * (W / 2), .2 if up else H - .1), (a + step, y * (W / 2), H - .1 if up else .2), .02, .08)
+        if k.seed > 1:
+            k.b("white", .34, .004, .22, k.r.uniform(-1.4, 1.4), y * (W / 2 + .018), .45)
     k.b("wood2", L, W + .03, .02, 0, 0, H - .01)
 
 
@@ -1652,7 +1793,7 @@ def _(k):
 def _(k):
     for x in (-1, 1):
         for i in range(k.r.randint(1, 2)):
-            k.b("yellow", 1.2, 1.2, .5, x * .85, 0, .06 + i * .52, .03)
+            k.b("paint", 1.2, 1.2, .5, x * .85, 0, .06 + i * .52, .03)
             for y in (-.35, .35):
                 k.t("dark", [(x * .85 - .15, y, .55 + i * .52), (x * .85 - .15, y, .62 + i * .52), (x * .85 + .15, y, .62 + i * .52), (x * .85 + .15, y, .55 + i * .52)], .02, 6)
         k.b("wood2", .1, 1.2, .06, x * .85 - .4)

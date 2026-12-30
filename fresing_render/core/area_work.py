@@ -41,7 +41,8 @@ USES = {"yard": (("steel", "Steel"), ("cable", "Cable and pipe"), ("containers",
 POOLS = {
     "steel": "beams_i beams_u tubes_square plates plate_rack rebar mesh_mats grating girder coil pipes offcuts roof_sheets frame pipes_big trestles crate_long tarp_long",
     "cable": "reel_l reel_m reel_s reel_flat duct_coil pipes_plastic pipes_big pipes_concrete manhole spools_pallet crate_long pipes tarp_long reel_m reel_l",
-    "containers": "wrapped crate crate_long cartons drums ibc tarp_heap mesh_box pallets_high cartons_half counterweights skid tarp_long",
+    "containers": "wrapped crate crate_long cartons drums ibc tarp_heap mesh_box pallets_high cartons_half counterweights skid tarp_long wrapped crate cartons crates_two crate_flat "
+                  "crate_open drums_loose big_bag spools_pallet motor valve gearbox coil duct_coil insulation plywood tyres",
     "building": "bricks blocks bags timber plywood kerbs pavers insulation roof_sheets scaffold scaffold_deck props_steel formwork big_bag manhole pipes_plastic rebar mesh_mats roof_sheets tarp_heap fence_stack",
     "repair": "frame gearbox bucket wheels motor cylinder skid tyres valve counterweights tyres_heap girder drums_loose crate_open generator tarp_heap trestles mesh_box",
     "heavy": "vessel transformer girder counterweights crate_long frame skid pipes_big tarp_long timber_mats plates reel_l crate tarp_heap",
@@ -216,8 +217,9 @@ class Shelf:
         rows = [i for i in pool if fits(Y.GOODS[i])]
         if not rows:
             return None
-        least = min(self.used.get(i, 0) / max(pool.count(i), 1) for i in rows)
-        rows = [i for i in rows if self.used.get(i, 0) / max(pool.count(i), 1) <= least + 1e-9]
+        share = {i: self.used.get(i, 0) / (max(pool.count(i), 1) * Y.GOODS[i].seeds) for i in rows}   # one with many shapes comes more often
+        least = min(share.values())
+        rows = [i for i in rows if share[i] <= least + 1e-9]
         return self.one(self.r.pick(rows))
 
     def one(self, i: str):

@@ -19,9 +19,9 @@ BOAT = "fr_area_boat"            # on the ship's own empty
 # look -> (height over the ground in mm, how it is made, colour, roughness)
 MARK_LOOKS = {
     "gravel": (3, "loose", (.25, .24, .22), .95), "gravel_new": (3, "loose", (.34, .33, .31), .95), "soil": (3, "loose", (.11, .075, .048), .95), "pavers": (4, "pavers", (.24, .215, .195), .9),
-    "asphalt_old": (3, "asphalt", (.19, .187, .18), .92), "asphalt_new": (3.5, "asphalt", (.055, .055, .058), .85),
+    "asphalt_old": (3, "asphalt", (.19, .187, .18), .92), "asphalt_new": (3.5, "asphalt", (.08, .08, .082), .85),
     "concrete_old": (3, "concrete", (.25, .235, .21), .92), "concrete_new": (3.5, "concrete", (.46, .45, .42), .85),
-    "mend_asphalt": (5, "asphalt", (.045, .045, .047), .85), "mend_concrete": (5, "concrete", (.44, .43, .40), .85), "bitumen": (6, "plain", (.012, .012, .013), .45),
+    "mend_asphalt": (5, "asphalt", (.085, .085, .086), .85), "mend_concrete": (5, "concrete", (.44, .43, .40), .85), "bitumen": (6, "plain", (.012, .012, .013), .45),
     "tyre": (7, "stain", (.018, .017, .016), .85), "rut": (7, "stain", (.10, .075, .052), .95), "damp": (7.5, "stain", (.045, .042, .038), .5), "oil": (8, "stain", (.012, .010, .009), .3),
     "rusty": (8, "stain", (.16, .07, .03), .9), "sandy": (8, "stain", (.40, .30, .19), .95), "mud": (8, "stain", (.09, .06, .04), .8), "puddle": (8.5, "puddle", (.028, .028, .026), .03),
     "white": (10, "worn", (.66, .66, .62), .7), "yellow": (10, "worn", (.62, .40, .03), .7), "green": (10, "worn", (.05, .30, .12), .7), "rail": (11, "rail", (.34, .33, .32), .35),

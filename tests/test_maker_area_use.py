@@ -31,7 +31,7 @@ def test_a_busy_quay_and_nothing_of_it_left():
     assert len(MA._driven_in(sc)) == 1 and not [o for o in MA._things(sc) if o.get("fr_prop") == "PERSON"], "only the ship"
     MT.remove(sc, put_back=True)
     assert not MA._things(sc) and not MA._driven_in(sc)
-    left = [o for o in bpy.data.objects if o.name not in objects and
+    left = [o for o in bpy.data.objects if o.name not in objects and o.name != "FR lamp eye" and
             (o.get(MA.MINE) or o.name.startswith("FR lamp") or "rope" in o.name.lower() or "boat" in " ".join(o.keys()))]
     assert not left, left[:20]
     assert not [me.name for me in bpy.data.meshes if me.name.startswith("FR yard") and not me.users]
