@@ -100,13 +100,37 @@ def _number(v) -> int:
 # the parts' outlines
 # ----------------------------------------------------------------------------------------------------------------------
 
-def _plan(r: Rng, s: dict, fixed: dict) -> tuple:
+def _size_holds(w: float, d: float, s: dict, kind: str, version: tuple, heights: list, left: list) -> tuple:
+    """A wished width and depth, made big enough for the kind and its stair, and no bigger than one building may be."""
+    wall, was = 2 * s["wall"], (w, d)
+    thin, least = K.LEAST[K.like(kind, *version)]
+    w, d = max(w, thin), max(d, thin)
+    if w * d < least:
+        w, d = (w, round(least / w + 0.05, 2)) if w > d else (round(least / d + 0.05, 2), d)
+    if len(heights) > 1 and s.get("stair", "home") != "none" and s.get("shape") not in ("round", "octagon"):
+        wide, long, straight = K.stair(max(heights[:-1]), s.get("stair") == "common")
+        a, c = min(w, d) - wall, max(w, d) - wall
+        if not (a >= wide and c >= long or s.get("stair") != "common" and c >= straight):
+            a, c = max(a, wide) + wall + 0.01, max(c, long) + wall + 0.01
+            w, d = (round(a, 2), round(c, 2)) if w < d else (round(c, 2), round(a, 2))
+    if s.get("shape") in ("round", "octagon"):
+        w = min(w, 100.0)
+    elif w * d > 20000:
+        w, d = (w, round(20000 / w, 2)) if d > w else (round(20000 / d, 2), d)
+    if (w, d) != was:
+        left.append(f"{was[0]:g} × {was[1]:g} m cannot be: it became {w:g} × {d:g} m.")
+    return w, d
+
+
+def _plan(r: Rng, s: dict, fixed: dict, holds) -> tuple:
     """(outline, yards) of the main part, its front along y = 0."""
     w = _between(r, s["w"])
     d = _between(r, s.get("d", s["w"]))
     shape = _share(r, s["plan"])
     t, a, side = _between(r, s["wing"]), r.u(), r.u() < 0.5
     w, d, shape = fixed.get("w", w), fixed.get("d", d), fixed.get("plan", shape)
+    if "w" in fixed or "d" in fixed:
+        w, d = holds(w, d)
     if s.get("shape") in ("round", "octagon"):
         n = 8 if s["shape"] == "octagon" else 12 if w < 6 else 16
         c = S.ring(0, 0, w / 2 / math.cos(math.pi / n), n)
@@ -114,6 +138,8 @@ def _plan(r: Rng, s: dict, fixed: dict) -> tuple:
         return [(round(x + w / 2, 3), round(y + w / 2, 3)) for x, y in c[k:] + c[:k]], []
     t = min(t, w * 0.6, d * 0.6)
     long = d + round((0.4 + 0.5 * a) * d, 2)
+    if t < 2 * s["wall"] + 1.2:                                 # no wing is that thin
+        shape = "rect"
     if shape == "L" and w - t > 1.5:
         o = [(0, 0), (w, 0), (w, d), (t, d), (t, long), (0, long)] if side else \
             [(0, 0), (w, 0), (w, long), (w - t, long), (w - t, d), (0, d)]
@@ -269,12 +295,20 @@ class _Fronts:
         for k, q in enumerate(rules):
             on = q.get("on", "front")
             on = on if isinstance(on, list) else [on]
+            doors = isinstance(q["put"], str) and any(c in "XG" for c in q["put"]) and q.get("at", "every") != "every"
             for i, w in enumerate(self.p.walls):
+                if doors and i != self.main and self._shorter(i):           # not a back door in every facet of a round back
+                    continue
                 if w.role == "party" or not (w.role in on or ("main" in on and i == self.main)):
                     continue
                 # a stream of its own: the end house of a row, with one more free wall, stays like the others
                 self.r = _rng(self.design, f"{self.name} {k} {i}")
                 self._rule(q, i)
+
+    def _shorter(self, i: int) -> bool:
+        """One of more than two walls of its kind, and not the longest of them."""
+        same = [k for k, w in enumerate(self.p.walls) if w.role == self.p.walls[i].role]
+        return len(same) > 2 and i != max(same, key=lambda k: (round(S.length(self.edges[k]), 2), -k))
 
     def _spots(self, q: dict, n: int, i: int, st: int) -> list:
         r, at = self.r, q.get("at", "every")
@@ -583,7 +617,7 @@ def _dormers(b: Building, p: Part, s: dict, r: Rng, main: int, faces) -> None:
                 p.roof.dormers.append(d)
 
 
-def _chimneys(p: Part, s: dict, r: Rng, party: set, faces) -> None:
+def _chimneys(p: Part, s: dict, r: Rng, party: set, faces, over: list) -> None:
     q = s["chimneys"]
     yes, n = r.u() < q["chance"], _whole(r, q["count"])
     a, c = _between(r, q["size"]), _between(r, q["size"])
@@ -613,7 +647,8 @@ def _chimneys(p: Part, s: dict, r: Rng, party: set, faces) -> None:
         if abs(hi[1] - lo[1]) > abs(hi[0] - lo[0]):
             a, c = c, a
         if all(S.inside_shape((x + i * a / 2 * 0.98, y + j * c / 2 * 0.98), p.outline, p.yards)
-               for i in (-1, 1) for j in (-1, 1)) and all(math.dist((x, y), g[:2]) > 1.2 for g in p.roof.chimneys):
+               for i in (-1, 1) for j in (-1, 1)) and all(math.dist((x, y), g[:2]) > 1.2 for g in p.roof.chimneys) \
+                and not any(S.overlap(S.rect(x - a / 2 - 0.3, y - c / 2 - 0.3, x + a / 2 + 0.3, y + c / 2 + 0.3), o) for o in over):
             p.roof.chimneys.append([round(x, 3), round(y, 3), a, c, above])
 
 
@@ -742,13 +777,16 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
 
     # ---- the main part
     rs = _rng(design, "size")
+    rh = _rng(design, "storeys")
+    heights, plinth, knee = _heights(rh, s, fixed, True)
+    if sum(heights) > 380:                                      # 40 storeys of 12 m
+        heights = [round(h * 380 / sum(heights), 2) for h in heights]
+        left.append(f"No building is that high: its storeys became {heights[-1]:g} m.")
     if given:
         fronts = list(fronts) if fronts else [max(range(len(outline)), key=lambda i: (round(S.length(S.edges(outline)[i]), 3), -i))]
     else:
-        outline, yards = _plan(rs, s, fixed)
+        outline, yards = _plan(rs, s, fixed, lambda w, d: _size_holds(w, d, s, kind, (style, version), heights, left))
         fronts = list(fronts) if fronts else list(range(len(outline))) if s["fronts"] == "all" else [0]
-    rh = _rng(design, "storeys")
-    heights, plinth, knee = _heights(rh, s, fixed, True)
     main = Part("main", outline, yards, heights, plinth, knee, body=s.get("body", "walls") if not given or
                 s.get("body") != "round" else "walls")
     if "taper" in s:
@@ -825,6 +863,10 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
                 hs = heights[:len(hs)]                          # its floors lie level with the main part's
             if "more" in q:
                 hs = heights + [heights[-1] if len(heights) > 1 else t_low(heights)] * _whole(rp, q["more"])
+                hs = hs[:B.STOREYS_MOST]
+            if q.get("body", "walls") == "walls" and S.narrowest(o) < 2 * b.wall + 1.05:
+                left.append(f"There is no room for the {q['id']}.")
+                continue
             if any(S.overlap(o, x.outline) for x in b.parts):
                 left.append(f"There is no room for the {q['id']}.")
                 continue
@@ -862,9 +904,10 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
             deep = 0.0
             if main.roof.type != "flat":                    # it starts at the eaves and has to come out of the roof
                 c = S.centre(o)
-                deep = max((BR.height_at(faces["main"], *x) or 0.0) for x in [c, *o]) - B.eaves(main)
-                if deep > 0:
-                    hs[0] = round(hs[0] + deep * 0.8, 3)
+                deep = max((BR.height_at(faces["main"], *x) or 0.0)
+                           for x in [c, *((a[0] + (e[0] - a[0]) * k / 8, a[1] + (e[1] - a[1]) * k / 8) for a, e in S.edges(o) for k in range(8))]) - B.eaves(main)
+                if deep > 0.3:                              # a blind storey up to where it is clear of the roof
+                    hs = [round(max(2.0, deep + 0.1), 3), *hs]
             p = Part(pid, o, [], hs, round(B.eaves(main), 3), kn, on="main", body=q.get("body", "walls"))
             if any(x.on and S.overlap(o, x.outline) for x in b.parts):
                 continue
@@ -910,8 +953,8 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
         f.lay(t["rows"])
         _fit(b, p, f, t)
         laid.append((p, f, t))
-    _light(b, laid, left)
     _front_door(b, laid, s)
+    _light(b, laid, left)
     _ways_in(b, laid, fronts, left)
     for p, f, t in laid:
         for i, w in enumerate(p.walls):
@@ -934,7 +977,7 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
                     w.gable = ""
         rx = _rng(design, "roof things " + p.id)
         _dormers(b, p, t, rx, t["main_wall"], faces[p.id])
-        _chimneys(p, t, _rng(design, "chimneys " + p.id), party, faces[p.id])
+        _chimneys(p, t, _rng(design, "chimneys " + p.id), party, faces[p.id], [x.outline for x in b.parts if x.on == p.id])
     if any(d["letter"] not in b.openings for p in b.parts for d in p.roof.dormers):
         for p in b.parts:
             p.roof.dormers = [d for d in p.roof.dormers if d["letter"] in b.openings]

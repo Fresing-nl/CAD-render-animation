@@ -460,6 +460,11 @@ def covers(b: Building, p: Part, wall: int) -> list:
     out = []
     for q in b.parts:
         if q is p or q.on or p.on:
+            if p.on == q.id and q is not p and q.roof.type != "flat":            # it comes out of a sloped roof
+                faces = roof_faces(q) or []
+                top = max((BR.height_at(faces, a[0] + dx * n * k / 8 + dy * 0.05, a[1] + dy * n * k / 8 - dx * 0.05) or 0.0) for k in range(9))
+                if top > p.base + 0.05:
+                    out.append((0.0, n, p.base - 0.1, top))
             continue
         for r, s in wall_edges(q):
             r1, s1 = (r[0] - a[0], r[1] - a[1]), (s[0] - a[0], s[1] - a[1])

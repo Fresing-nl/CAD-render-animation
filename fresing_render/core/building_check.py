@@ -342,26 +342,20 @@ def _ways_in(out, b) -> None:
 # inside
 # ----------------------------------------------------------------------------------------------------------------------
 
-def stair(h: float, common: bool) -> tuple:
-    """(width, length, length of a straight one) in metres that a stair for this storey height takes: two flights with a
-    landing at both ends, or one flight along a wall."""
-    step, flight = (0.175, 1.2) if common else (0.19, 0.85)
-    tread = 0.27 if common else 0.22
-    n = max(2, math.ceil(h / step - 1e-9))
-    return 2 * flight + 0.1, math.ceil(n / 2) * tread + 2 * flight, (n - 1) * tread + 2 * flight
-
-
 def _stair(out, b) -> None:
     need = _spec(b).get("stair", "home")
     p = b.parts[0]
     if need == "none" or len(p.heights) < 2 or p.body == "posts":
         return
     common = need == "common"
-    wide, long, straight = stair(max(p.heights[:-1]), common)
+    wide, long, straight = K.stair(max(p.heights[:-1]), common)
     inner = S.narrowest(p.outline, p.yards) - 2 * b.wall
     box = (abs(S.area(p.outline)) - sum(abs(S.area(y)) for y in p.yards)) / max(0.1, inner + 2 * b.wall) - 2 * b.wall
     one = 1.2 if common else 0.85
-    if not (inner >= wide and box >= long or inner >= one and box >= straight and not common):
+    fits = [(inner, box)]
+    if not p.yards and 4 < len(p.outline) <= 20 and S.orthogonal(p.outline):    # it may stand in the wide leg of an L
+        fits += [tuple(sorted((r[2] - r[0] - 2 * b.wall, r[3] - r[1] - 2 * b.wall))) for r in S.rectangles(p.outline)]
+    if not any(i >= wide and x >= long or i >= one and x >= straight and not common for i, x in fits):
         out.say("stair", p.id, f"There is no room for a stair: it takes {wide:.1f} × {long:.1f} m, and there are {inner:.1f} × {box:.1f} m.")
     elif not common and len(p.heights) > 6:
         out.say("stair", p.id, f"{len(p.heights)} storeys with the stair of one house: from the seventh on a common stair and a lift "

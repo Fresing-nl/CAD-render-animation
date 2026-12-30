@@ -11,6 +11,8 @@ version of the rules (``building_gen.RULES``).
 
 from __future__ import annotations
 
+import math
+
 from . import building_styles as ST
 
 USES = ("home", "shop", "work", "public", "farm", "store")
@@ -181,7 +183,10 @@ KINDS = {
         "parts": [{"id": "tower", "side": "front", "at": "middle", "w": [4, 6], "d": [4, 6], "storeys": [3, 5],
                    "h": [4.0, 5.2], "roofs": {"spire": 3, "hip": 1, "flat": 1}, "pitch": [68, 76], "roof_most": 30,
                    "parapet": [0.8, 1.2], "chance": 0.75, "given": {"side": "top", "spot": "front", "storeys": 1,
-                                                                    "h": [4.0, 5.0], "w": [2.2, 3.2], "d": [2.2, 3.2]},
+                                                                    "h": [3.4, 4.4], "w": [2.2, 3.2], "d": [2.2, 3.2],
+                                                                    "rows": [{"on": ["front", "side", "back"], "put": "-", "over": "*", "at": "every"},
+                                                                             {"on": ["front", "side", "back"], "rows": "top", "put": "L",
+                                                                              "over": "*", "at": "middle"}]},
                    "rows": [{"on": ["front", "side", "back"], "put": "-", "over": "*", "at": "every"},
                             {"on": ["front", "side", "back"], "rows": "top", "put": "L", "over": "*", "at": "middle"},
                             {"on": "front", "rows": "ground", "put": "D", "over": "*", "at": "middle"}]},
@@ -253,6 +258,16 @@ LEAST = {"detached": (4.0, 25), "semi": (4.0, 25), "row": (3.5, 20), "flats": (6
          "station": (5.0, 50), "farm": (4.5, 35), "barn": (4.0, 20), "silo": (2.0, 4)}
 
 _got: dict = {}
+
+
+def stair(h: float, common: bool) -> tuple:
+    """(width, length, length of a straight one) in metres that a stair for this storey height takes: flights up and down the
+    same well with a landing at both ends, or one flight along a wall."""
+    step, flight = (0.175, 1.2) if common else (0.19, 0.85)
+    tread = 0.27 if common else 0.22
+    n = max(2, math.ceil(h / step - 1e-9))
+    turns = max(1, int(h / 2.2))                                # a high storey: it goes round more than once
+    return 2 * flight + 0.1, math.ceil(n / 2 / turns) * tread + 2 * flight, (n - 1) * tread + 2 * flight
 
 
 def kinds(style: str = "") -> list:
