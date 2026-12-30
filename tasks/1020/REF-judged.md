@@ -46,3 +46,30 @@ Yard coverage in plan. Exclude buildings from the denominator. The first column 
 ## First street checks
 
 At the village's five-way junction looking up Church Lane the red cycle strip and crossing read immediately. The houses have unbroken gable ends. At (30,60) looking towards the church the grass extends across the paving joints. Check `core/real_place.py:1132–33` and `blender/maker_scatter.py:877–889` together. Grass starts on all dry land and the clumps follow blended ground weights. Check the actual footway outline at the last step. A few weeds at the seam would be credible. A whole fringe standing in the walk is conspicuous.
+
+## A crossing that falls between two tasks
+
+**North Lane in Farmland E3 loses its tagged bridge.** The map gives a bridge over a 14 m canal (`tools/make_test_places.py:378–381`). The maker reports 0 bridges. Isolate in a 160 m square with the farmland heights, east–west canal through the centre and a north–south unclassified road split at ±40 m. Mark the middle way `bridge=yes, layer=1`. Change only the canal width. At 14 and 19.9 m, `place_fit.work_out` returns 0 bridges and 0 extra pieces, with no note. At 20 m it returns 1 bridge and 1 piece. At `core/real_place.py:44,884–891,945–949` the narrow river never enters the width mask. The ordinary road carries on across it. There is no separate span for 1015a to fit. Keep explicit bridge evidence before applying a width guess. This is a missing structure, with no claim that the road is impassable.
+
+## Reading the pictures
+
+Blender 5.2.3, CPU Cycles, 352 × 198, 3 samples, denoised, 25 mm on 36 mm, daylight. Evaluate layout, silhouette and visible use. Ignore denoising softness, sky colour, motion and tiny lettering. First second means the immediate giveaway, ten seconds the next detail on inspection. These are one reviewer's impressions, not a timed panel. Each row gives two distinct faults. A count means a view in which the fault was one of those two, at most once per view. Repeated cameras along one road are correlated. Some are known gaps in 0863c, counted here to set priorities.
+
+Coordinates in metres east,north from the invented centre. E1–6 stand 1.65 m above terrain on the street or mapped path, looking along the stated bearing with a fall of 6 m per 100 m. 30·1–2 and 150·1–2 are 30 and 150 m above terrain, aimed at the second point at the first point's ground level. Use `tools/make_test_places.py`'s six named builders at their own sizes and heights, `Map.data()` → `mapdata.read` → `real_place.make` at 1 m → `blender/make_place.make_now` with NL crossings and default Dutch plants (empty region). Leave the invented ocean coordinates as supplied. No real map, satellite fill, AI pass or retouching. The linked photos are comparisons for the whole set of ten beside each, not matched cameras.
+
+**Key** · **F** blind façade · **R** repeated shell · **S** empty street · **G** grass on paving · **E** raw surface seam · **Y** unused yard · **L** uniform land · **T** wood without an edge · **A** square ends · **B** missing span · **P** lost path · **N** bare waterline · **M** missing road guidance · **K** flat railway · **H** box hedge · **W** unworn ground · **U** missing site activity.
+
+### Dutch village · [comparison photo](https://commons.wikimedia.org/wiki/File:Noordwijk%2C_straatzicht_Heilige_Geestweg-Raadhuisstraat_foto2_2014-04-13_11.59.jpg)
+
+| View | From → towards (m) | First second | By ten seconds |
+|---|---|---|---|
+| E1 | 0,0 → 45,91 | **F** Fronts have no openings above the crossing | **R** Facing pairs repeat the same barn silhouette |
+| E2 | 30,60 → 82,69 | **G** Grass stands across the foreground paving | **F** The near corner has no street entrance |
+| E3 | -110,-8 → 0,0 | **S** Nothing occupies either red strip or pavement | **F** A long run of sealed walls |
+| E4 | 180,140 → 110,135 | **R** Matching gables face each other above the zebra | **S** The street beyond the crossing is deserted |
+| E5 | -30,-150 → -24,-243 | **F** Long blank grey walls frame the island | **R** Identical tall ridges overwhelm the junction |
+| E6 | -150,160 → -190,230 | **G** Tufts stand on both walks | **S** The bend has no parked cycles, cars or service objects |
+| 30·1 | 20,-60 → 2,20 | **S** Five arms of traffic space, no street life | **H** Rear boundaries turn like square tubes below |
+| 30·2 | 57,174 → 90,120 | **H** Uniform dark rectangles enclose the lower lawns | **F** The tall block has no windows on its exposed face |
+| 150·1 | -45,-195 → 0,70 | **A** The far road stops on a straight green lip | **L** One continuous green wash inside the loop |
+| 150·2 | 195,190 → 20,-40 | **A** The town has a visible corner in the distance | **S** Both diagonals are clear of vehicles |
