@@ -4,6 +4,12 @@ Review in progress on main `b6e93c8eb` (0.2.730), 30 Dec 2026. Paths below start
 
 ## Findings so far, highest impact first
 
+**An unrelated customer's path travels in a saved project.** In A queue a still with distinctive shot and camera names. Leave it waiting. Open a blank B on the same PC and save it, then inspect B without loading the PC queue. In bpy I enabled desktop queue mode with `queue.use_store()` and called `queue.on_load`. Blank B went from zero rows to one. Reopening B with mirroring off returned **A's absolute .blend path, shot and camera** in `scene.fresing.queue[0]`. Both Hide settings, normal Save, Save Copy and the renderer's copy all carried these strings. A's test part name was absent. The recipient may never see A's row in the panel because loading replaces it. This also makes B a place to look when erasing A.
+
+`blender/queue.py:314–359,634–652` copies all rows into a saved collection (`blender/props.py:3048–3050,10141`). `blender/queue.py:1614–1635` saves it again for rendering. This contradicts the separation expected in task 0515, line 19. Until fixed, keep a separate app profile per customer and check outgoing copies made with an empty queue. Do not clear live work to prepare a handover.
+
+**A support log can identify other projects.** Follow `docs/guide/190-troubleshooting.md:267–268` after rendering to a customer-named folder. The guide asks for the whole picture log. The success path appends the full destination (`blender/ops_main.py:1326–1327`). Calling the same logger with the marked success line left the path readable in config (`blender/last_picture.py:148–165`). Earlier customers and user profile names can go along. Send only a reviewed, redacted excerpt.
+
 **A print handover can name parts that are absent from the model.** Import the public `tests/data/test_sequence.step` with two distinct names substituted for HOUSING and PULLEY. Save it, print at 1:100 with the defaults and read the PDF and `print.json` in the print folder. Only one of 13 parts printed. Both omitted names appeared in both files in the explanation of what was too small. The plate alone did not contain either. Sending the folder gives the recipient a partial parts list. `core/print_model.py:851–915`, `core/print_files.py:142–152,198–205`.
 
 **Renaming the Web 3D file and numbering cameras still leaves exploded-view names.** Give the take-apart of SPINDLE.UNIT a unique title, select Hide part names and View names → Numbered, export to a neutral name and search both files. The camera name disappeared. The title survived in the HTML and in the GLB under `extras.fr_xview` despite the generic animation label (`blender/web3d_xview.py:92–96`, `blender/web3d.py:2657–2673`). This is documented deep in `docs/guide/100-scene/210-web3d.md:326`. It matters when a view is named after a confidential assembly. Rename the views too.
@@ -22,7 +28,15 @@ Measured on Linux with bpy 5.2.3 LTS, the same saved assembly, distinct syntheti
 | Assembly instructions, seven steps | Title has project, Subject has assembly, author Fresing Render. Source CAD filename, parts, pictures and app version on sheets. View and project in output name. Eight separate PNGs. See `blender/instructions.py:514–555`, `core/instructions_sheet.py:46,143–152` | Same |
 | Uncompressed project copy for a colleague | Geometry, source path including folder, both part names, scene, camera, view, shot, project, Blender 5.2.3 and app 0.2.730 survived a neutral filename | Same |
 
+**Stamp control.** Repeat with Blender output stamps enabled for file, camera, scene and a note. At 360 × 204 the app's finished PNG showed directory text and the marked note in the pixels in both modes. A byte search for the text was negative. Used `blender/render.py:391,431,650–666` with reduced resolution and samples. Turn stamps off and inspect the image itself. The three HTML models extracted by `core/web3d_env.py:935–941` matched their GLBs byte for byte.
+
 Filenames, directories and visible pixels are separate disclosures. Read labels, logos, captions, title cards and drawings before delivery. A 3D page lets the recipient recover geometry. No claim that a neutral filename conceals it.
+
+### Send a report and review notes
+
+**Send a report is a study on this revision** (`tasks/0673-first-test-users-and-send-a-report.md:99–122`). No such operator or report module in the shipped tree. I fetched the study at `e35458f3b` and exercised its report writer in memory, without opening mail. With each Hide setting the default ZIP held only report.txt. Current part, project, folder, login and PC were replaced. App and Blender versions stayed. An exploded title typed in the message and a bare earlier project's STEP filename in the supplied log both survived. The prototype's own leaks check returned an empty list. Repeat with a name outside the current objects and collections. See that revision's `blender/ops_report.py:126–146,241–280`, `core/report.py:188–230,420–509`. A promise that no names survive would be wrong. With explicit extras the bundler copies the supplied PNG and project intact. The UI would save a compressed project to temp and a separate screenshot beside the ZIP in Documents/Fresing Render/Reports. Only the temporary project is removed on success. No actual screenshot or email sent.
+
+**Save As carries the note writer's login.** Append a marked film note via `review_things.store(scene).append`, then Save As under a neutral name in another folder. Both review directories held the writer file. `blender/review_things.py:700–727,942–1017` takes the initial name from the OS login. `core/review_store.py:3–24,159–185,582–607` writes names, IDs, times and text beside the project. Sending the enclosing folder includes this history. A lone project file and a folder are different handovers.
 
 ## Render server, measured on loopback
 
@@ -45,10 +59,15 @@ Default left readable markers in two files under `users/<user>/files`. The 152-b
 
 In the open project call `blender/helper.py:525–541` with each level. No AI refused all 30 tools. Unknown level offered zero. Text only offered 28, returned the marked part through find_parts and the camera through model_summary, refused view_picture and film_still. Text and pictures offered all 30, returned the names and reached the picture code (no 3D view in background mode). See `core/helper_tools.py:339–363,621–640`. These are local calls. No AI provider connection found. A caller supplies the level, default Text only.
 
+**Text only is a tool filter.** In the same local test a stored note's separate picture field was absent from list_notes, but the writer's login and words were present. Store a 678-byte thumbnail of the test render as literal text in a note (926 characters including the data URL prefix). Call note by ID. No AI refused. Both other levels returned text that decoded back to a 26 × 15 PNG. A larger control was truncated at 2,000 characters. `blender/helper.py:351–366`, `core/helper_tools.py:753–773`. This was supplied note content through the store interface, not a way to trigger screenshot capture. No network transmission observed or implied. Review free text before giving it to a helper.
+
 ## Fix rows
 
 | Title | Files | Size |
 |---|---|---|
+| Keep foreign PC queue rows out of all saved scenes, backups and render copies, test A then B | blender/queue.py, props.py, handlers.py | L |
+| Give support a redacted excerpt and preview, warn on full logs and attachments | blender/last_picture.py, docs/guide/190-troubleshooting.md, study 0673 | M |
+| Show stamps, note authors and outgoing text before sharing | blender/render.py, review_things.py, helper.py | M |
 | Offer a separate print handout with neutral identifiers including omission notes | core/print_model.py, print_sheet.py, print_files.py | M |
 | Offer numbering of exploded titles everywhere in Web 3D | blender/web3d_xview.py, web3d.py, ui_web3d.py | S |
 | Say when server deletion is still pending on loss of contact | server/sender.py, blender/ops_server.py, docs/COMPANY-USE.md | M |
