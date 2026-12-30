@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 
 from .. import ral
-from . import paint, spec, spots, truck_uses
+from . import combination as combo, paint, spec, spots, truck_uses
 
 ALL = "*"                          # in ``touched``: the whole vehicle, not single choices
 SCHEME_WORDS = {                    # what each colour of a scheme is on the vehicle (``paint.numbers``)
@@ -31,7 +31,8 @@ def groups_of(sp: dict) -> list:
     out: dict = {}
     for f in spec.fields(sp):
         out.setdefault(f.group or "Choices", []).append(f)
-    return list(out.items())
+    order = getattr(getattr(spec.design_of(sp), "frame", None), "headings", ())       # (a kind that says in which order)
+    return sorted(out.items(), key=lambda g: order.index(g[0]) if g[0] in order else len(order)) if order else list(out.items())
 
 
 def entries(sp: dict, name: str) -> list:
@@ -185,10 +186,15 @@ def another_of(mine: list, sp: dict, seed: int, locks=()) -> dict | None:
     return _kept(new, sp, locks)
 
 
-def another(sp: dict, seed: int, locks=(), use: str = "", place: str = "") -> dict:
+def _number(seed, *more) -> int:
+    """A whole number out of a seed and what is said beside it."""
+    return int(seed) if not more and isinstance(seed, int) else int(spec.draw(seed, *more) * 2 ** 31)
+
+
+def another(sp: dict, seed: int, locks=(), use: str = "", place: str = "", more: dict | None = None) -> dict:
     """A vehicle at random in place of ``sp``. ``locks``: what stays – "group" (the type), "design", "paint", "dirt" and any choice by its id. What
-    cannot be made with the locked choices gives way to them. ``use``, ``place``: what it is for and where it is seen (``truck_uses``)."""
-    hold = {}
+    cannot be made with the locked choices gives way to them. ``use``, ``place``: what it is for and where it is seen (``truck_uses``). ``more``: choices held beside the locked ones."""
+    hold = dict(more or {})
     k = spec.get(sp["kind"])
     if has_uses(k.group):
         hold.update({n: v for n, v in (("use", use), ("place", place)) if v})
@@ -264,29 +270,62 @@ def _throws(sp: dict, f, seed: int) -> list:
 
 
 class Page:
-    """What is chosen on the page. ``change``: names of the vehicles that are to become this one ([] = a new one is put down)."""
+    """What is chosen on the page. ``change``: names of the vehicles that are to become this one ([] = a new one is put down).
 
-    def __init__(self, sp: dict, change=()):
-        self.sp, self.change = sp, list(change)
-        self.locks = {"group"}
+    ``whole`` = the vehicle with all that hangs behind it (``combination.py``), ``at`` = the one of them that is being changed, 0 = the first. ``sp`` is that one, with what is
+    behind it; ``locks`` are its own. ``one``: only single vehicles (several placed ones at once)."""
+
+    def __init__(self, sp: dict, change=(), at: int = 0):
+        self.change = list(change)
+        self.one = len(self.change) > 1
+        self.whole = combo.alone(sp) if self.one else sp
+        self.at = min(max(0, at), len(combo.row(self.whole)) - 1)
+        self._locks: list = []                     # for each vehicle of the row
         self.said: list = []                       # what gave way at the last choice, or why it cannot be
         self.touched: dict = {}                    # what the user chose himself, for several vehicles at once
         self.give = ""                             # several at once: "" = what was chosen here, ALL = everything, a heading = that group
         self.use = self.place = ""                 # what Random makes one for
         self.mine = "NO"                           # of ``MINE``: what Random takes
         self.own = ""                              # the file of the user's own vehicle this one was taken from
-        self.past: list = []                       # up to ``BACK`` steps: (sp, touched, own)
+        self.past: list = []                       # up to ``BACK`` steps: (whole, at, locks, touched, own)
         self._step = ""
+        self._why: dict = {}                       # (why a choice does not fit, asked at every redraw)
+
+    @property
+    def sp(self) -> dict:
+        return combo.row(self.whole)[self.at]
+
+    @sp.setter
+    def sp(self, new: dict) -> None:
+        r = combo.row(self.whole)
+        self.whole = combo.settled(combo.nest([*r[:self.at], *combo.row(new)]))
+
+    @property
+    def locks(self) -> set:
+        while len(self._locks) <= self.at:
+            self._locks.append({"group"})
+        return self._locks[self.at]
+
+    @locks.setter
+    def locks(self, new) -> None:
+        self.locks                                                       # (its place is there)
+        self._locks[self.at] = set(new)
 
     @property
     def group(self) -> str:
         return spec.get(self.sp["kind"]).group
 
+    @property
+    def lead(self) -> str:
+        """The type of the whole."""
+        return spec.get(self.whole["kind"]).group
+
     # ---- steps back
     def _mark(self, what: str = "") -> None:
         """Before a change. ``what``: a slider or a colour – pulling on at the same one is one step."""
+        what = what and f"{self.at} {what}"
         if not what or what != self._step:
-            self.past = [*self.past, (self.sp, dict(self.touched), self.own)][-BACK:]
+            self.past = [*self.past, (self.whole, self.at, [set(x) for x in self._locks], dict(self.touched), self.own)][-BACK:]
         self._step = what
 
     def _unmark(self) -> None:
@@ -295,13 +334,112 @@ class Page:
     def back(self) -> bool:
         if not self.past:
             return False
-        (self.sp, self.touched, self.own), self.past = self.past[-1], self.past[:-1]
+        (self.whole, self.at, self._locks, self.touched, self.own), self.past = self.past[-1], self.past[:-1]
         self.said, self._step = [], ""
+        return True
+
+    # ---- the row: a truck and what hangs behind it
+    @property
+    def row(self) -> list:
+        return combo.row(self.whole)
+
+    def look_at(self, at: int) -> None:
+        """This one of the row is the one that is changed from now on."""
+        self.at, self._step, self.said = min(max(0, at), len(self.row) - 1), "", []
+
+    def may_hang(self) -> str:
+        """Why no trailer can be added; "" = one can."""
+        if self.one:
+            return "Several vehicles are changed at once: each stays single"
+        return "" if not combo.pulls(self.whole) else combo.room(self.whole)
+
+    def hang(self, at: int, trailer: dict) -> bool:
+        """This trailer at that place of the row: in the place of another, or behind the last one."""
+        if self.one:
+            self.said = [self.may_hang()]
+            return False
+        try:
+            new, said = combo.hang(self.whole, at, trailer)
+        except ValueError as exc:
+            self.said = [str(exc)]
+            return False
+        self._mark()
+        fresh = at >= len(self.row)
+        self.whole, self.at, self.said = new, at, said
+        if fresh:
+            self.locks = {"group"}
+        self.touched = {ALL: True}
+        return True
+
+    def take_off(self, at: int) -> None:
+        new, said = combo.take(self.whole, at)
+        if new is self.whole:
+            return
+        self._mark()
+        del self._locks[at:at + 1]
+        self.whole, self.said, self.touched = new, said, {ALL: True}
+        self.at = min(self.at if self.at < at else self.at - 1, len(self.row) - 1)
+
+    def same_paint(self, on: bool) -> None:
+        """The paint of the one in front runs on over this one."""
+        if self.at:
+            self._mark()
+            self.whole, self.said = combo.same_paint(self.whole, self.at, on), []
+
+    def held(self, at: int) -> bool:
+        """Is this one of the row locked as it is?"""
+        return at < len(self._locks) and ALL in self._locks[at]
+
+    def hold(self, at: int) -> None:
+        was, self.at = self.at, at
+        self.locks = self.locks ^ {ALL}
+        self.at = was
+
+    def why_not(self, name: str, option: str) -> str:
+        """Why this option does not fit now: beside the others of its own vehicle, or the others of the row."""
+        k = (name, str(option))
+        if self._why.get("of") != (id(self.whole), self.at):
+            self._why = {"of": (id(self.whole), self.at), "whole": self.whole}      # (kept: its number stays its own)
+        if k not in self._why:
+            why = spec.why_not(self.sp, name, option)
+            if not why and self.at:
+                try:
+                    why = combo.why_not(self.whole, self.at, spec.change(self.sp, **{name: option}))
+                except ValueError as exc:
+                    why = str(exc)
+            self._why[k] = why
+        return self._why[k]
+
+    def does_not_hang(self, at: int, trailer: dict) -> str:
+        """The sentence beside a trailer that does not fit as everything is now."""
+        k = ("trailer", at, trailer.get("design"), spec.shape_key(trailer))
+        if self._why.get("of") != (id(self.whole), self.at):
+            self._why = {"of": (id(self.whole), self.at), "whole": self.whole}
+        if k not in self._why:
+            self._why[k] = combo.why_not(self.whole, at, trailer)
+        return self._why[k]
+
+    def _put_in(self, new: dict, said=(), step: str = "") -> bool:
+        """The one that is changed becomes ``new``; what is in front of it gives way, or it is refused and all is as it was."""
+        said = list(said)
+        if self.at:
+            try:
+                whole, more = combo.put_in(self.whole, self.at, new)
+            except ValueError as exc:
+                self.said = [str(exc)]
+                return False
+            said = [*more, *said]
+        else:
+            whole = combo.settled(combo.alone(new) if self.one else new)
+        self._mark(step)
+        self.whole, self.said = whole, said
+        self.at = min(self.at, len(self.row) - 1)
         return True
 
     # ---- choosing
     def pick_group(self, group: str) -> None:
-        if group == self.group:
+        if group == self.lead:
+            self.look_at(0)
             return
         try:
             new = first(group)
@@ -309,7 +447,7 @@ class Page:
             self.said = [str(exc)]
             return
         self._mark()
-        self.sp, self.said, self.touched, self.own = new, [], {ALL: True}, ""
+        self.whole, self.at, self.said, self.touched, self.own = new, 0, [], {ALL: True}, ""
 
     def pick_design(self, design_id: str) -> None:
         d = spec.design(design_id)
@@ -320,19 +458,37 @@ class Page:
                 return
         else:
             keep = {n: self.sp[n] for n in ("paint", "dirt", "state", "seed")}
-            self._mark()
-            self.sp, self.said = settled(spec.new(d.kind, design=d.id, **keep))
+            new, said = settled(spec.new(d.kind, design=d.id, **keep))
+            behind = self.sp.get("trailer")
+            if self.at:
+                if not self.hang(self.at, new):
+                    return
+                self.said = [*self.said, *said]
+            else:
+                if isinstance(behind, dict):
+                    try:
+                        new, more = combo.hang(new, 1, behind)
+                    except ValueError as exc:
+                        more = [f"The trailer went: {str(exc)[:1].lower() + str(exc)[1:]}"]
+                    said = [*said, *more]
+                self._put_in(new, said)
         self.touched, self.own = {ALL: True}, ""
 
     def put(self, sp: dict, own: str = "") -> bool:
-        """A whole vehicle: one of the user's own, or a ready one. Its lamps stay as they are chosen here."""
+        """A whole vehicle: one of the user's own, or a ready one. Its lamps stay as they are chosen here. A trailer comes in the place of the trailer that is changed."""
         bad = spec.problems(sp)
         if bad:
             self.said = [bad[0]]
             return False
-        self._mark()
         new, said = settled({**sp, "state": self.sp.get("state", "AUTO")})
-        self.sp, self.said, self.touched, self.own = new, said, {ALL: True}, own
+        if self.at and spec.trait(sp, "hitch") is not None:
+            if not self.hang(self.at, new):
+                return False
+            self.said = [*self.said, *said]
+        else:
+            self._mark()
+            self.whole, self.at, self.said, self.own = combo.settled(combo.alone(new) if self.one else new), 0, said, own
+        self.touched = {ALL: True}
         return True
 
     def _set(self, choices: dict, step: str = "") -> bool:
@@ -341,9 +497,19 @@ class Page:
         except ValueError as exc:
             self.said = [str(exc)]
             return False
+        if isinstance(self.sp.get("trailer"), dict) and "trailer" not in new:       # it went: does it stay when only its legs stand elsewhere, or a little shorter?
+            back = combo.again(new, self.sp["trailer"])
+            if back is not None:
+                new, said = back[0], [*back[1], *(w for w in said if not w.startswith("The trailer went"))]
         new, more = settled(new)
-        self._mark(step)
-        self.sp, self.said = new, [*more, *said]
+        if "paint" in choices and combo.runs_on(self.sp):                # (it has a paint of its own from now on)
+            new = {**new, "paint": {k: v for k, v in new["paint"].items() if k != "on"}}
+        if "state" in choices:                                           # (one set of lamps for the row)
+            self._mark(step)
+            r = [{**q, "state": new["state"]} for q in self.row]
+            self.whole, self.said = combo.nest(r), []
+        elif not self._put_in(new, [*more, *said], step):
+            return False
         self.touched.update({n: self.sp.get(n) for n in choices})
         return True
 
@@ -357,7 +523,7 @@ class Page:
                 value = f.on_step(float(value))
             if f is not None and f.sort == "text":
                 value = f.tidy(value)
-            why = spec.why_not(self.sp, name, value) if f is not None and f.sort == "one" and value in f.ids() else ""
+            why = self.why_not(name, value) if f is not None and f.sort == "one" and value in f.ids() else ""
             ok = self._set({name: value}, path if slides else "")
             if not ok and why:
                 self.said = [why]
@@ -375,7 +541,7 @@ class Page:
         return self._set({name: got}, path if g.sort == "number" and value is not None else "")
 
     def add(self, name: str, option: str) -> bool:
-        why = spec.why_not(self.sp, name, option)
+        why = self.why_not(name, option)
         if why:
             self.said = [why]
             return False
@@ -496,34 +662,83 @@ class Page:
         ids = self.ids_of(heading)
         self.locks = self.locks - ids if ids <= self.locks else self.locks | ids
 
-    def random(self, seed: int, heading: str = "", mine=()) -> None:
-        """Another one at random, but for what is locked. ``heading``: only this group. ``mine``: the user's own vehicles, for ``self.mine``."""
-        state, new = self.sp.get("state"), None
+    def random(self, seed: int, heading: str = "", mine=(), all_: bool = False) -> None:
+        """Another one at random, but for what is locked. ``heading``: only this group. ``mine``: the user's own vehicles, for ``self.mine``. ``all_``: every
+        vehicle of the row; else the one that is changed, and the others stay."""
+        if all_ and len(self.row) > 1:
+            return self._random_row(seed, mine)
+        if self.held(self.at):
+            raise ValueError("It is locked as it is: press the lock beside its name first")
+        state, new, sp = self.sp.get("state"), None, self.sp
         if heading:
             for k in range(8):                                           # (a press that changes nothing would look broken)
-                new = another_group(self.sp, heading, seed + 7919 * k, self.locks)
-                if new != self.sp:
+                got = {**another_group(sp, heading, seed + 7919 * k, self.locks), "state": state}
+                if got != sp and not (self.at and combo.why_not(self.whole, self.at, got)):
+                    new = got
                     break
-        elif self.mine == "ONLY" or self.mine == "HALF" and spec.draw(seed, "half mine") < .5:
-            new = another_of(list(mine), self.sp, seed, self.locks)
-            if new is None and self.mine == "ONLY":
-                raise ValueError("None of your own vehicles is of this type: save one first with Save as mine…")
-        if new is None:
-            new = another(self.sp, seed, self.locks, self.use, self.place)
+            if new is None:
+                self.said = ["Nothing else fits here now: unlock something, or change it by hand"]
+                return
+            self._mark()
+            ids = self.ids_of(heading)
+            self.sp = new
+            self.touched.update({n: new.get(n) for n in ids | set(new) if new.get(n) != sp.get(n) and n not in ("made", "seed", "trailer")})
+            self.said = []
+            return
+        whole, at = self._thrown(self.whole, self.at, seed, mine)
         self._mark()
-        new = {**new, "state": state}
-        if heading:
-            self.touched.update({n: new.get(n) for n in self.ids_of(heading) | set(new) if new.get(n) != self.sp.get(n) and n not in ("made", "seed")})
-        else:
-            self.touched, self.own = {ALL: True}, ""                     # another vehicle: "Save over" would write it over the one before
-        self.sp, self.said = new, []
+        self.touched, self.own = {ALL: True}, ""                         # another vehicle: "Save over" would write it over the one before
+        self.whole, self.said = whole, []
+        self.at = min(at, len(self.row) - 1)
+
+    def _random_row(self, seed: int, mine) -> None:
+        if all(self.held(i) for i in range(len(self.row))):
+            raise ValueError("All of them are locked as they are: press the lock beside a name first")
+        whole = self.whole
+        for i in range(len(self.row)):
+            if not self.held(i):
+                whole, _i = self._thrown(whole, i, f"{seed} {i}" if i else seed, mine)
+        self._mark()
+        self.touched, self.own = {ALL: True}, ""
+        self.whole, self.said = whole, []
+
+    def _thrown(self, whole: dict, at: int, seed, mine) -> tuple:
+        """(the whole with another one at that place, at random; the others as they are, ``at``). ``ValueError`` when nothing else fits."""
+        r = combo.row(whole)
+        sp, locks, was = r[at], self._locks[at] if at < len(self._locks) else {"group"}, self.at
+        locks, state = locks - {ALL}, whole.get("state")
+        behind, why = sp.get("trailer"), ""
+        for k in range(24):
+            s = seed if not k else _number(seed, k)
+            new = None
+            if self.mine == "ONLY" or self.mine == "HALF" and spec.draw(s, "half mine") < .5:
+                new = another_of([m for m in mine if at == 0 or spec.trait(m, "hitch") is not None], sp, _number(s), locks)
+                if new is None and self.mine == "ONLY":
+                    raise ValueError("None of your own vehicles is of this type: save one first with Save as mine…")
+            if new is None:
+                more = {"body": sp.get("body")} if at == 0 and isinstance(behind, dict) else {}
+                new = another(sp, _number(s), locks, self.use if at == 0 else "", self.place if at == 0 else "", more)
+            if isinstance(behind, dict) or at:
+                new = {**combo.alone(new), **({"trailer": behind} if isinstance(behind, dict) else {})}
+                new = combo._up(new) if at else new
+            new = {**new, "state": state}
+            if at == 0 and isinstance(behind, dict) and not self.held(1) and spec.problems(new):
+                new = (combo.again(combo.alone(new), behind) or (new,))[0]
+            got = combo.nest([*r[:at], *combo.row(new)])
+            if self.one:
+                got = combo.alone(got)
+            bad = spec.problems(got)
+            if not bad:
+                return combo.settled(got), was
+            why = why or bad[0]
+        raise ValueError(f"Nothing else at random fits the others now: {why[:1].lower() + why[1:]}")
 
     # ---- several at once
     def for_vehicle(self, old: dict) -> dict:
         """What a vehicle becomes when several are changed at once: what was chosen here, everything, or one group of it (``give``).
         ``ValueError`` when one cannot."""
         if len(self.change) < 2 or spec.design_of(old) is None or self.give == ALL or not self.give and ALL in self.touched:
-            return dict(self.sp)
+            return dict(self.whole if len(self.change) < 2 else combo.alone(self.whole))
         words = {n: self.sp.get(n) for n in self.ids_of(self.give)} if self.give else self.touched
         mine = {n: v for n, v in words.items() if n in ("paint", "dirt", "state") or spec.field_of(old, n) is not None}
         if self.give:                                                    # (a body's own choices come along with the body)

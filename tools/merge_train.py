@@ -877,6 +877,7 @@ UNWRITTEN = "could not be written"                # in the log line that sets a 
 RED_BEFORE = "(a red run had set a limit already)"
 WHO_S = 300                                       # so long the search may take ...
 STEP_S = 720                                      # ... and no longer than until the step is this old
+FEWER_S = 1200                                    # a step older than this builds no smaller train any more (task 1004)
 GO_ON_S = 540                                     # a step older than this leaves the train of the others to the next one
 
 
@@ -1701,6 +1702,20 @@ class Env:
         r = git("push", "origin", f"{sha}:refs/heads/main", cwd=self.cwd, check=False)
         return r.returncode == 0, (r.stderr or r.stdout).strip()
 
+    def too_many_jobs(self, cwd: str) -> str:
+        """Task 1004: why a full run of the tree ``cwd`` has too many jobs, by that tree's own planner; '' = it fits, or it
+        could not be worked out (the run judges it then, as before)."""
+        try:
+            r = subprocess.run([sys.executable, os.path.join(cwd, "tools", "ci_layout.py"), "--fits"], cwd=cwd,
+                               capture_output=True, text=True, timeout=180)
+        except (OSError, subprocess.SubprocessError) as exc:
+            print(f"how many jobs the run has could not be worked out: {exc}", file=sys.stderr)
+            return ""
+        if r.returncode not in (0, 3):
+            print(f"how many jobs the run has could not be worked out: {r.stderr.strip()[-300:]}", file=sys.stderr)
+        words = r.stdout.strip().splitlines()
+        return words[-1] if r.returncode == 3 and words else ""
+
     def worktree(self):
         import contextlib
 
@@ -2267,6 +2282,30 @@ def _take_claim(env, state, main_sha, ride, riding, back, lines, drop, note) -> 
 MAIN_LISTS = "no train: main's own lists do not come out as they stand on main"
 
 
+def _build_fitting(env, main_sha: str, take: list[dict], wt: str, trailer: str, log) -> tuple[dict, str]:
+    """``build``, and with half the tasks again while the run of the merged tree would have too many jobs (task 1004: the
+    train of 29 Dec found that out from its red run, an hour later). (what ``build`` says, why it took fewer or ''). The
+    tasks left out keep their places at the front. One task alone rides whatever it says: nobody goes back for the size,
+    that is ``tools/ci_layout.py``'s to mend."""
+    got = build(main_sha, take, _version_fn(env, main_sha), env.today(), wt, trailer)
+    all_, first = got["merged"], ""
+    while len(got["merged"]) > 1:
+        why = env.too_many_jobs(wt)
+        first = first or why
+        if not why:
+            break
+        if env.age() > FEWER_S:
+            log(f"The train has too many jobs and there is no time left to build a smaller one: {why}")
+            break
+        keep = got["merged"][:len(got["merged"]) // 2]
+        log(f"Tasks {', '.join(got['merged'])}: {why} – built again with {', '.join(keep)}.")
+        less = build(main_sha, [e for e in take if e["task"] in keep], _version_fn(env, main_sha), env.today(), wt, trailer)
+        got = dict(less, back={**got["back"], **less["back"]}, wait={**got["wait"], **less["wait"]})
+    if got["merged"] == all_:
+        return got, ""
+    return got, f"{len(got['merged'])} of {len(all_)} tasks taken, the others wait in front: with all of them {first.partition(':')[0]}"
+
+
 def _start(env, state, main_sha, now, k, trailer, log, drop=(), note="") -> int:
     take, back = _take(env, state, main_sha, k)
     hold, told, others = state.get("hold"), [], 0
@@ -2274,7 +2313,8 @@ def _start(env, state, main_sha, now, k, trailer, log, drop=(), note="") -> int:
         got = None
         if take:
             try:
-                got = build(main_sha, take, _version_fn(env, main_sha), env.today(), wt, trailer)
+                got, fewer = _build_fitting(env, main_sha, take, wt, trailer, log)
+                told += [f"{now} {fewer}"] if fewer else []
             except Later as exc:                          # git or GitHub, no task: nobody goes back, the step is red
                 log(f"No train was built, every task keeps its place: {exc}")
                 return 1

@@ -735,7 +735,10 @@ def read_program(scene, b, mach: Machine | None = None, start=None, rot=None):
                          rot_accel=rot_accel, runup=runup)
         if len(_CACHE) > 24:
             _CACHE.clear()
-        _CACHE[key] = prog
+        # A called file can change, disappear or appear without a change
+        # to the main program. This includes nested and unresolved calls.
+        if not prog.external_calls:
+            _CACHE[key] = prog
     return prog, note
 
 
@@ -797,7 +800,8 @@ def step_changed(scene, b, path: bool = True) -> None:
             b.duration = max(0.0, sch.duration)
     finally:
         del b["_busy"]
-    _INFO[info_key(b)] = summary(prog, sch, note, scene, b)
+    if not prog.external_calls:
+        _INFO[info_key(b)] = summary(prog, sch, note, scene, b)
     if path and b.gcode_path and mach is not None:
         try:
             show_path(scene, anim)
@@ -887,6 +891,8 @@ def info(scene, b) -> dict:
         try:
             prog, note = read_program(scene, b, None)
             hit = summary(prog, core.Schedule(prog, timing(scene, _anim_of(scene, b), b)), note, scene, b)
+            if prog.external_calls:
+                return hit
         except FileNotFoundError as exc:
             hit = {"error": f"File not found: {exc}"}
         except Exception as exc:                           # never break the panel
@@ -1419,7 +1425,6 @@ def bake_step(scene, anim, b, f0: int, jstate: dict, jkeys: dict, vkeys: dict, b
     if g43:
         from .idprops import store_array
         store_array(c, "fr_g43", (list(c["fr_g43"]) if "fr_g43" in c else []) + g43)
-    _record_run(scene, b, name, prog, sch, f0, fps, probs, mism, warnings)     # task 0530: marks, lines, travel
     tcp = rotary.tcp(mach)
     shift = _tcp_shift(sch, mach) if tcp else None
     # X, Y, Z: a key at every move's ends and along arcs (TCP: also every few degrees while the part turns)
@@ -1431,6 +1436,7 @@ def bake_step(scene, anim, b, f0: int, jstate: dict, jkeys: dict, vkeys: dict, b
         extra_t |= set(lift.times)                  # task 0461: where a move's own G43 changes the offset
         samples = sorted(samples + [(t, sch.point_at(t)) for t in sorted(extra_t) if round(t, 9) not in have],
                          key=lambda x: x[0])
+    _record_run(scene, b, name, prog, sch, f0, fps, probs, mism, warnings, lift, shift, samples)
     spans = sch.turn_spans()
     _record_corners(scene, [f0 + t * fps for t in corner_times(samples)]
                     + [f0 + t * fps for a, z in spans for t in (a, z)])
@@ -1938,7 +1944,8 @@ def travel(scene) -> dict:
     return out
 
 
-def _record_run(scene, b, name: str, prog, sch, f0: float, fps: float, probs, mism, warnings: list) -> None:
+def _record_run(scene, b, name: str, prog, sch, f0: float, fps: float, probs, mism, warnings: list,
+                lift, shift, samples) -> None:
     """At Build: a time-line mark at every M6 of the step, the rows of its running line, its problems by line, and
     the travel warnings (task 0530)."""
     import json
@@ -1966,10 +1973,21 @@ def _record_run(scene, b, name: str, prog, sch, f0: float, fps: float, probs, mi
                 by_line.setdefault(str(ran[k]), f"line {line}: {p.text}")
     for r in mism:
         by_line.setdefault(str(r.at or r.line), f"runs at T{r.h}'s length (G43 H{r.tool} missing here)")
-    breaches = run.travel_breaches([p.move for p in sch.pieces], travel(scene))
+    limits = travel(scene)
+    incomplete = []
+    machine_samples = None
+    if limits and shift is not None:
+        machine_samples = ((piece.move, shift(t, pt, sch.rot_at(t)), lift(t)) for t, pt in samples
+                           if (piece := sch.piece_at(t)) is not None)
+        incomplete.append("Travel check incomplete. TCP motion between animation keys is unchecked")
+    if limits and probs:
+        incomplete.append("Travel check incomplete. Check the program warnings for skipped or approximate moves")
+    if limits and any(m.kind == "ARC" and abs(m.r0 - m.r1) > 1e-8 for m in prog.moves):
+        incomplete.append("Travel check incomplete. A spiral can go further than the circle checked")
+    breaches = run.travel_breaches(sch.pieces, limits, lift=lift, machine_samples=machine_samples)
     for x in breaches:
         by_line.setdefault(str(x.line), run.breach_text(x))
-    texts = run.travel_texts(breaches)
+    texts = incomplete + run.travel_texts(breaches)
     for t in texts:
         warnings.append(f"'{name}': {t}")
     steps.append({"name": name, "sig": scene.fresing.toolpath.program_sig if b.get("fr_toolpath") else "",

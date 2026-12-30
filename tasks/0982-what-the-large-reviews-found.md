@@ -94,6 +94,18 @@ The rule behind all twelve: **delete only what this app made, after the copy tha
 **b – the render server** (the second AI builds) · **Branch:** `task/0990b-server-every-picture`. **Files:** `server/sender.py`, `farm.py`, `share.py`, `receiver.py`, `blender/server_link.py`; tests. Findings 9, 10, 11, 3, 12. **Also** `tasks/0998/b/REVIEW-2nd.md` **1**: only the earlier pictures this job and this range need go to the server. The server throws a run away only after the PC has said, picture by picture with checksums, that it has them; that holds over a restart of either side.
 **Done when** also: 100 films with a stop of either side at a random moment, a full disk and an unreadable picture: every picture right on the PC, or the run still on the server with the reason on the screen.
 
+## Report 0987a
+
+Reproduced all four on 200ee0c55. Six cases failed first, including PRIVATE-42 with Labels off and on, and an unrelated zip both below and above the packing limit.
+
+- Hide part names skips part labels, custom groups and Film text and uses a plain page title. Tested the HTML and unpacked model, including all eight Film tick combinations. As in 0179, independent view names remain a separate choice. Check camera, slider and animation names and lettering in pictures before sharing.
+- Only a marked single-page zip matching the previous HTML byte for byte can be replaced or removed. Older unmarked zips stay. The message and Send choice point to the HTML in that case. Also needed core/customer.py for the mark, check and safe temporary file, and pccheck/lines/web3d.py to request a named export when testing Film text.
+- Each per-part STL set gets a fresh folder, named even for one file. Long identifiers wrap and paginate in the parts list. Step panels point to the list when short of space.
+
+Linux, Blender 5.2.3. 99 passed, one browser test skipped then passed with the same camera assertions in installed Chromium serving the page in memory. All 24 customer tests passed again after the last zip guard. Guide built and checked, precheck passed. Two [full run] pushes. Run 52587236877 found a stale PC check fingerprint in Linux suite 90. Regeneration changed just web3d_film and both split tests passed locally. GPT-6, actual picker variant and effort unavailable. The requested Medium fit.
+
+The stock PC check timed out starting Chromium. With a local Playwright launcher in its place the Film PC check passed (126 frames, worst 2.17 mm and 0.020°). No launcher changes committed.
+
 ## Report 0984a – the program that is written
 
 Reproduced all six on 200ee0c55. Both approaches reached Z11 at rapid, including the 2 mm allowance case. The new programs approach at feed and keep every rapid above even the raw block. The reader checks the rounded moves before writing. A selected holder is checked at its widest radius against a conservative stock grid across tools. Only fully swept cells count as cleared. A short T2 holder failed on intact stock and passed after T1 cleared it. This can refuse a tight but possible cut. Start with the tip clear. Check the actual machine, spindle, clamps, changer and program in the control’s simulation first.
@@ -101,3 +113,28 @@ Reproduced all six on 200ee0c55. Both approaches reached Z11 at rapid, including
 Roughing covers the whole block. Manual 5 rpm and 2 mm/min now give S5 and F2, with F1 on entry. Parentheses in names read cleanly. The X99 destination survived Make, and A exported X1 after B wrote X2. New unsaved paths are private to each Make. A changed destination needs fresh confirmation, including the first Make. Build and export check the stored program signature.
 
 Linux, Blender 5.2.3. 56 toolpath and CNC checks passed, including 100 seeded random box pairs with varied sizes and directions, all four roughers and three finishing kinds. Read-back sweeps against solid boxes, disjoint bounds then Manifold intersections, found no rapid cut or part intrusion above 1e-8 mm³. Curved CAD test within its existing 0.01 mm limit. Guide built and precheck passed. No physical cuts or Windows test locally. Codex GPT-6, requested GPT-6.3 Astra · High. Exact picker settings unavailable. High suits the risk. No subagents.
+
+## Report 0984b – reading, travel, tool change and chips
+
+All nine findings and both smaller points reproduced on 4251defe6. Checked code meanings against the LinuxCNC 2.9.4 manual, including §§2.5.2.5, 4.4.2.12, 11.2.2, 11.5.4–5, 11.5.28, 11.6.6 and 11.7.9. The tests name the references.
+
+- Full circles in three planes and both units, the helix limited by its third axis (100 s minimum) and pure rotation (90 s in inches too) now agree. Repeated comments keep table sizes. A changed subroutine gave the 51 mm warning on the next Build. Programs with external calls are read again, including failed calls.
+- Arc extrema gave 1.020 mm and 5 mm beyond travel. Build uses the changer legs and the same length adjustment as the joint keys. The evaluated changer reached X150, with a 50 mm warning. The longer tool reached Z70, 20 mm past travel. Skipped moves, changing-radius spirals and TCP motion between keys are flagged as incomplete. A 0.02 mm overrun stays visible. Zero lift still drops and picks up the tools.
+- Ramp chips went from 1,437.06 to 1,788.18 mm³ against 1,785.40 by geometry at 0.25 mm cells. A ball ramp also matched independent imprints. The cut-face test bounds the combined area of top slivers to one square micron and still checks their height.
+
+Linux, Blender 5.2.3. 305 area tests passed, including queued renders. All 18 public program examples checked played the same over 5,729 frame intervals at 24 fps, comparing XYZ and ABC at each frame. The owner's private demo program was unavailable. No Windows, physical controller or machine test. Local precheck passed. Codex GPT-6, requested GPT-6.3 Astra · High. Exact picker settings unavailable. High suits the risk. No subagents.
+
+## Report 0985 – Joints
+
+Built on `10b8b6e6e` in `task/0985-joints-say-it`. Codex (GPT-6). The brief calls for GPT-6.3 Astra · High. The exact picker and effort are unavailable here. High was appropriate for the geometry.
+
+- Repeated all four of 0977c before editing. Ten checks failed and the slower film warned as expected.
+- The 2.4 s turn now warns between frames 31 and 32. The solver tests the closest and furthest positions of directly driven pin and track loops once, then checks whether the drive crosses a gap. It keeps the original steps and assembly history. This does not prove continuous closure for arbitrary chains solved by Newton.
+- On the doubled model Follow now agrees with Drive at 570 mm. Both ends of the ±3° move are reported (85.49 and 274.25 mm), as is the 2861.12 mm reached out of 4000 mm. The step check, Build and the built step and joint show the cut.
+- The first joint used to shift the wheel 524.52 mm. Unequal scales are refused before changing the parents. Uniform scales and mirrors keep the pose. Updated the three 4 Motion guide sections for these visible changes.
+- Linux, bpy 5.2.3. 300 random loops and 300 random stacks against independent geometry (0.01 mm for the stacks). Four-bar, slider-crank, scissor, luffer and stacked slides at 25 fps, 51 frames each. All 255 sets of mesh transforms and all pixels matched the original (Cycles CPU, 160 × 120, one sample).
+- Build on the test four-bar with 3000 extra moving parts, 3085 objects, 301 frames. Separate batches varied (611 vs 681 ms). Alternating the two builds on the same three Linux CPUs, four warm-ups and 40 timed runs each, median 700 ms before and 687 ms after. Within 5%.
+- 333 related tests passed, plus 15 new tests and 24 guide checks across runs. The guide built. The browser check used Playwright to load the generated HTML into Chromium in memory because this machine blocks file URLs. The original browser assertions ran unchanged.
+- First full run 52588736653 passed Windows but found two Linux failures. The workshop crane's hook accumulated 0.00000125 of scale rounding. The guard now uses the joint module's existing tolerance. All 30 workshop crane light and reach tests passed together.
+- Updated only the four changed warning lists in the 0585g test fixture. On this machine two crane sets also differ from the saved key counts on untouched main. Compared all 4007 curves across those two and the four changed sets with a fresh build of the base commit here. They match exactly. All 16 sets match the expected warnings and frame ranges.
+- Second `[full run]` requested for both fixes. No queue or merge.

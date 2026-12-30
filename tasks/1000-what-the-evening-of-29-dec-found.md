@@ -10,7 +10,7 @@ No new look, so no OK of the owner needed: `changes/<task>.md`, one green `[full
 | 1000b | A parts list that counts everything | second AI · GPT-6.3 Astra · Medium | now |
 | 1000c | What goes to a customer: the e-mail clip, the brochure picture | second AI · GPT-6.3 Astra · Medium | now |
 | 1000d | Size and room of a vehicle with its load | second AI · GPT-6.3 Astra · Medium | now |
-| 1000e | Transporter and Remove set, second lot | worker (0999b's chat) · Opus · High | after 0999b on `main` |
+| 1000e | Transporter and Remove set, second lot | worker (0999b's chat) · Opus · High | now, from 0999b's finished branch (`tasks/answers/2026-12-30.md`) |
 | 1000f | CNC: the rotary table is no motor | second AI · GPT-6.3 Astra · Medium | **now, starts from 0984b's green branch** `task/0984b-milling-reading` |
 | 1000g | Model update: what moved and got a new name keeps its work, and it is quick | worker · Opus · High | after 0983 on `main` (same files) |
 | 1000h | A film that goes on: the UV map, two folders, damaged notes, restart | second AI · GPT-6.3 Astra · High | **now, starts from 0971's green branch** `task/0971-film-stamp-the-rest`; then 0987b in the same chat, on a branch of its own that starts from 1000h's |

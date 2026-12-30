@@ -720,3 +720,20 @@ def test_a_cut_before_the_g43_is_named_with_its_line(scene, tmp_path):
     assert rows[0][0] == pytest.approx(frame(a, b, feed.v0), abs=1e-3)
     assert rows[0][1] == pytest.approx(frame(a, b, g43.v0 + g43.vd), abs=1e-3)
     assert _tip_minus_program(scene, a, b, sch, g43, 1.0, 3) == pytest.approx(0.0, abs=0.01)
+
+
+def test_build_reports_the_changer_trip(scene, tmp_path):
+    """LinuxCNC 2.9.4 §11.6.6.2. Compare the warning with evaluated joints at the changer."""
+    a, b = manual(scene, tmp_path)
+    a.fps = str(FPS)
+    c = scene.fresing.cnc
+    c.change_mode = "XYZ"
+    c.change_pos = (150 * MM, 0, 20 * MM)
+    c.x_travel, c.x_travel_from, c.x_travel_to = True, 0, 100
+    result = animation.bake(scene, a)
+    mach = gcode.Machine(scene)
+    first = schedule(scene, a, b).changes[0]
+    at(scene, frame(a, b, first.out_end + 0.01))
+    x = mach.machine_of([joints.get_value(j) for j in mach.joints])[0]
+    assert x == pytest.approx(150, abs=0.01)
+    assert any("X goes 50 mm past its travel at line 7" in s for s in result["warnings"])
