@@ -242,10 +242,11 @@ A dragged vehicle was set on the lowest corner of its tyres, so it now stood 12 
 - **Tested:** `tests/test_body_over_tyres.py` (15 tests), number 207, all 500 of the old test, and 2,001 further trucks by chance (375 with a closed body): no closed body in a tyre.
 
 **For the lead, from those 2,000 (all on `main` without this task too, not mended here):** a container's body in the rear tyres on a low frame (1136, 1909); a tank in the swap body (641, 2264); the sweeper's gear in the hydrogen tanks (625, 861); a crane in the tipper (1114) and in the container (2378). Numbers are seeds of `test_truck_frame.wild`. And: twin tyres of 385 mm can be chosen; there are none in reality, and the inner ones stand in the body's beams.
-**1006a:** six bodies and `bake.CODE`'s mark changed here: its list `vehicle_shapes.json` needs them.
+**With 0894e, found before queueing** by trying this branch together with every task that waited on 30 Dec 13:30: number 61, the gas truck's side sill 52 mm in the rear tyres. Its branch is merged in here and the sill hangs higher where the tyres reach up; its cabinet at the tail still stands up to 242 mm in the last axle's tyres on 8x4 with a long wheelbase (a follow-up for 0894: `hangs` in `bodies/tank_gas.py`).
+**1006a:** seven bodies and `bake.CODE`'s mark changed here: its list `vehicle_shapes.json` needs them.
 
 **Runs:** 7, too many. 52495162974, 52508249654, 52515129807: my bus tests too long (two pieces over 15 min), runners lost. 52522282900: the plan one job too large. 52527852859: the video queue test. 52602823062: the dragged vehicle (mine), the plan (10.1 of 10 min), the two crashes above, one piece stopped at its 19 min.
-52618794759: all green but one Windows piece, where Edge gave no answer to the web 3D page's check (`heavy.web3d_turn`, nothing of this task); that piece alone was run again. The train then turned red five times on number 207 and on the plan. 30 Dec: one more `[full run]`, 52747227637, after both were mended.
+52618794759: all green but one Windows piece, where Edge gave no answer to the web 3D page's check (`heavy.web3d_turn`, nothing of this task); that piece alone was run again. The train then turned red five times on number 207 and on the plan. 30 Dec: `[full run]` 52747227637 green after both were mended; one more with 0894e in it, 52752632276.
 
 **Model:** Opus, High: right for the four fronts and the measuring; the page, the pictures and the test times would have done with Medium. The session grew very long: two types per session would have been better.
 
