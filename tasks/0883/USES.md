@@ -34,7 +34,7 @@ One row `Use(id, label, {place: how often}, ways=(Way(…),))`. A `Way` = one wa
 (a table, a pair from – to for a number, or one value) and things with their chance; `"-spoiler": .9` = the usual spoiler stays away.
 Only what the table names is ever drawn, with the table's weights – a module's own `weight` does not count here.
 
-**Waiting for their body** (rows without `ways`, never drawn): `refuse`, `milk`, `cars`, `gritting`, `recovery`. Give the row its `ways` when the body is there and has the owner's OK (0883i's bodies: 0894).
+**Waiting for their body** (rows without `ways`, never drawn): `cars`, `recovery`. (The usual rear loader, body `refuse`, still waits for its OK: `refuse` draws the other four, 0894e.) Give the row its `ways` when the body is there and has the owner's OK (0883i's bodies: 0894).
 **A body's own choices** go into `choose` as `body_…` (`"body_cargo": {"sand": 3}`): what is not named there stays at its first option. A truck that runs empty gets no cargo by itself.
 
 **The rule of versions:** once a version is on `main` nothing in it changes. Something new gets the next number: `VERSION` + 1, and `since=` on the

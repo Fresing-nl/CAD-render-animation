@@ -470,7 +470,7 @@ def backups_makes_one(ctx):
 
 
 @line("backups.opens_first", "Restore: a backup is opened by a second Blender first; one cut off half-way is refused and "
-      "the project stays; a taken name is never written over", "next",
+      "the project stays; a taken name is never written over", "0.2.730",
       what="Saves a copy of the open project into a temporary folder and cuts a copy of that off half-way, as a power cut does. Checks "
            "that a second, hidden Blender opens the whole one and refuses the other within a minute, that a copy onto a "
            "file that is there is refused, and that 40 backups made in one minute get 40 names", order=1913)

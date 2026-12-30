@@ -87,36 +87,94 @@ class Breach(NamedTuple):
     side: int              # +1 beyond "to", -1 below "from"
 
 
-def _points(m) -> list:
-    """Where a move goes: its end, and along an arc. Not its start – that is the move before's end: a line that comes
-    back from past the travel is not reported again."""
-    if m.kind == "ARC":
-        return [m.at(k / 16) for k in range(1, 17)]
-    return [m.b]
+def _arc_points(m, z0, z1):
+    """Endpoints and analytic extrema. The normal axis and G43 lift vary
+    linearly with path fraction. A vertical plane can thus have a tilted Z
+    sinusoid. Only the first and last occurrence of each peak can win.
+    """
+    from .gcode import PLANES
 
-
-def travel_breaches(moves, travel: dict, tol: float = 0.001) -> list:
-    """Every (axis, line) where a move goes past its axis' travel: ``travel`` = {0: (from, to), 1: …, 2: …} in machine
-    coordinates (mm), only the axes that have one. One row per axis and line (the furthest point), in line order."""
-    best: dict = {}
-    for m in moves:
-        if not getattr(m, "moving", True) or m.kind in ("TOOL", "DWELL", "PAUSE", "SPINDLE"):
+    i, j, _ = PLANES[m.plane]
+    start = math.atan2(m.a[j] - m.centre[j], m.a[i] - m.centre[i])
+    phases = []
+    for axis, offset in ((i, 0), (j, math.pi / 2)):
+        # d/du [R cos(start + sweep*u - offset) + dz*u] = 0
+        dz = z1 - z0 if axis == 2 else 0
+        if abs(m.sweep * m.r0) <= abs(dz):
             continue
+        angle = math.asin(dz / (m.sweep * m.r0))
+        phases.extend((offset + angle, offset + math.pi - angle))
+    yield m.a, z0
+    yield m.b, z1
+    for phase in phases:
+        first = ((phase - start) * (1 if m.sweep > 0 else -1)) % math.tau
+        turns = math.floor((abs(m.sweep) - first) / math.tau)
+        if turns < 0:
+            continue
+        for n in {0, turns}:
+            u = (first + n * math.tau) / abs(m.sweep)
+            yield m.at(u), z0 + u * (z1 - z0)
+
+
+def _points(item, lift):
+    """Scheduled changer legs, offset transitions and programmed movements."""
+    m = getattr(item, "move", item)
+    if m.kind == "TOOL":
+        change = getattr(item, "change", None)
+        if change is not None:
+            times = {t for t, pt in change.knots()}
+            if lift is not None:
+                end = item.v0 + item.vd
+                times.update(lift.times[bisect.bisect_left(lift.times, item.v0):bisect.bisect_right(lift.times, end)])
+            for t in times:
+                yield change.point_at(t, m.b), lift(t) if lift is not None else 0
+        return
+    if not m.moving:
+        return
+    z0 = lift(item.v0) if lift is not None else 0
+    z1 = lift(item.v0 + item.vd) if lift is not None else 0
+    if m.kind == "ARC":
+        yield from _arc_points(m, z0, z1)
+    else:
+        yield m.b, z1
+
+
+def travel_breaches(moves, travel: dict, tol: float = 0.001, *, lift=None, machine_samples=None) -> list:
+    """Check scheduled pieces with the same spindle lift as Build. Plain
+    moves alone describe only the programmed path. For transformed rotary
+    motion Build supplies the actual machine keys and flags the gaps.
+    """
+    best: dict = {}
+    if not travel:
+        return []
+
+    def check(m, p, dz):
         line = int(m.top or m.line)
-        for p in _points(m):
-            for i, (lo, hi) in travel.items():
-                v = float(p[i])
-                for side, past in ((1, v - hi), (-1, lo - v)):
-                    if past > tol:
-                        key = (i, line)
-                        if key not in best or past > best[key].past:
-                            best[key] = Breach("XYZ"[i], past, line, side)
+        for i, (lo, hi) in travel.items():
+            v = float(p[i]) + (dz if i == 2 else 0)
+            for side, past in ((1, v - hi), (-1, lo - v)):
+                if past > tol:
+                    key = (i, line)
+                    if key not in best or past > best[key].past:
+                        best[key] = Breach("XYZ"[i], past, line, side)
+
+    if machine_samples is not None:
+        for m, pt, dz in machine_samples:
+            check(m, pt, dz)
+    else:
+        for item in moves:
+            m = getattr(item, "move", item)
+            for pt, dz in _points(item, lift):
+                check(m, pt, dz)
     return sorted(best.values(), key=lambda b: (b.line, b.axis))
 
 
 def breach_text(b: Breach) -> str:
     """'X goes 40 mm past its travel at line 112'."""
-    past = units_text.mm(b.past / 1000.0, 0 if b.past >= 9.5 else 1)
+    decimals = 0 if b.past >= 9.5 else 1 if b.past >= 0.05 else 2 if b.past >= 0.005 else 3
+    past = units_text.mm(b.past / 1000.0, decimals)
+    if past == units_text.mm(0, decimals):
+        past = units_text.units.show(b.past / 1000.0, "size", unit="mm", decimals=decimals)
     return f"{b.axis} goes {past} past its travel at line {b.line}"
 
 

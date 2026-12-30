@@ -32,10 +32,13 @@ RANK = {lifting.OK: 0, lifting.NOT_CHECKED: 1, lifting.AMBER: 2, lifting.RED: 3}
 BACK_RESERVE = 0.15        # share of the base the unloaded crane's CoG keeps inside it (lifting_model.charts, the makers)
 JACK_TOL = 0.02            # share of a jack's run: a jack this close to its down end counts as down
 BEAM_TOL = 0.001           # m: beams this close to the chart's spread count as out to it
-ORDER = ("C1", "C10", "SETUP", "C5", "C6", "BACK", "CLR", "C2", "C3", "C4")
+ORDER = ("C1", "C10", "SETUP", "C5", "C6", "BACK", "CLR", "C2", "C3", "C4", "C11", "C12", "C13", "C14", "C15", "C16")
 TITLES = {"C1": "Crane use", "C10": "Line pull", "SETUP": "Set-up", "C5": "Outriggers", "C6": "Tracks",
           "BACK": "Back stability", "CLR": "Clearance", "C2": "Sling legs", "C3": "Sling legs",
-          "C4": "Shackles, gear"}
+          "C4": "Shackles, gear",
+          # task 0858e: a crane that stands on a vessel (``lifting_ship_path``)
+          "C11": "Chart at sea", "C12": "Rope lean", "C13": "Winch speed", "C14": "Left at the hook",
+          "C15": "Peak weight", "C16": "Load's swing"}
 
 
 def _pct(u) -> str:

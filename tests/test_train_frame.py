@@ -11,7 +11,7 @@ import pytest
 bpy = pytest.importorskip("bpy")
 
 from fresing_render.core import vehicles as V                                       # noqa: E402
-from fresing_render.core.vehicles import consist as C, modular, train_frame as F     # noqa: E402
+from fresing_render.core.vehicles import assembly, consist as C, far, modular, train_frame as F     # noqa: E402
 
 STARTS = sorted(s.id for s in F.modules("start"))
 UNITS = sorted(u.id for u in F.modules("unit"))
@@ -47,11 +47,24 @@ def test_a_sort_is_whole_as_it_is(i):
 def test_a_sort_is_drawn_inside_its_size_and_its_limits(i):
     q, total = lay(new(i)), [0, 0, 0]
     wide, high = q.outline()
+    heights = {level: [] for level in ("close", "near", "light")}
+    placed, lamps = [], []
     for p in q.pieces():
         counts = []
         for level in ("close", "near", "light"):
             m = modular.model_of(p, level, False, F.BUDGET)
             counts.append(sum(len(x.T) for x in m.parts))
+            for part in m.parts:
+                z = part.V[:, 2] + p.at[2]
+                heights[level].extend((z.min(), z.max()))
+            if level == "near":
+                lamps.extend(modular.placed_lamps(m.lamps, p))
+                # Use the same shells and whole-train triangle limit as the scene, without painting textures.
+                if F.FAR[p.kind] and (m.skin is not None or m.boxes or m.far):
+                    points, normals = far.shell(m, F.FAR[p.kind])
+                    v = points.reshape(-1, 3)
+                    data = {"V": v, "N": normals.reshape(-1, 3), "uv": np.zeros((len(v), 2))}
+                    placed.append((p, assembly.Shape(p.key, p.kind, p.module.label, {"far": data})))
             if level == "near" and m.parts:
                 P = np.concatenate([x.V for x in m.parts]) * [*p.turn, 1] + p.at
         assert all(c <= b for c, b in zip(counts, F.BUDGET[p.kind])), (p.module.id, counts)
@@ -60,6 +73,13 @@ def test_a_sort_is_drawn_inside_its_size_and_its_limits(i):
             assert np.abs(P[:, 0]).max() < q.length / 2 + .12, p.module.id
         assert P[:, 2].min() > -.04 and P[:, 2].max() < high + (1.7 if p.kind == "thing" else .12), p.module.id
         assert p.kind == "thing" or np.abs(P[:, 1]).max() < max(wide / 2, .7) + .12, p.module.id
+    mesh = assembly._far(placed, q.axle_list(), lamps)
+    heights["far"] = mesh["V"][:, 2]
+    assert len(mesh["V"]) // 3 + len(mesh["lamp_T"]) <= 300
+    for level, z in heights.items():
+        assert min(z) == pytest.approx(min(heights["near"]), abs=.030), level
+        assert max(z) == pytest.approx(max(heights["near"]), abs=.030), level
+        assert np.ptp(z) == pytest.approx(np.ptp(heights["near"]), abs=.030), level
     assert total[0] <= 300000 and total[1] <= 60000 and total[2] <= 6000
 
 
@@ -122,13 +142,27 @@ def test_an_end_that_rests_on_nothing_is_said():
 def test_the_track():
     row = C.Row(C.new("electric", ("open", 30), "coach"))
     assert row.faults() == []
-    assert C.fits(row, C.Track(gauge=1.435, radius=300, axle=22.5, platform=700, outline=(3.15, 4.65), grade=3, wire=True)) == []
+    assert C.fits(row, C.Track(gauge=1.435, radius=300, axle=22.5, platform=700, outline=(3.15, 4.65), wider=.05, grade=3, wire=True)) == []
     said = {n: [s.text for s in C.fits(row, C.Track(**{n: v}))] for n, v in dict(gauge=1.0, radius=80, axle=18, edge=.3, outline=(2.6, 4.0), grade=25, wire=False).items()}
     for n, word in dict(gauge="1435 mm track, this one is 1000 mm", radius="takes a bend of 150 m, this one is 80 m", axle="this track carries 18 t", edge="above the platform", outline="wide, this track has room", grade="Too heavy for this climb",
                         wire="needs a wire").items():
         assert any(word in t for t in said[n]), (n, said[n])
     long = C.Row(C.new(("unit", "double_deck")))
     assert any("not every door" in s.text for s in C.fits(long, C.Track(platform=120))) and not C.fits(long, C.Track(platform=170))
+
+
+def test_how_far_a_car_swings_out_counts_in_a_bend():
+    """[tasks/0976/e]: a coach of 2.83 m with 25 mm on each side was let into a bend of 150 m, where its middle goes 306 mm inwards."""
+    def said(i, **k):
+        return [s.text for s in C.fits(C.Row(C.new(i)), C.Track(**k))]
+    text, = said("coach", radius=150, outline=(2.88, 6))
+    assert "2.83 m wide" in text and "bend of 150 m" in text and "needs 3.44 m" in text and "room for 2.88 m" in text
+    assert said("coach", outline=(2.88, 6)) == said("coach", radius=3000, outline=(2.88, 6)) == said("coach", radius=150, outline=(3.45, 6)) == said("coach", radius=150, outline=(2.88, 6), wider=.29) == []
+    assert len(said("coach", radius=150, outline=(2.7, 6))) == 1, "too wide is said once"
+    # the ends count too, without the coupling: the locomotive's nose swings out further than its middle goes in
+    q = lay(new("electric"))
+    inside, _out = q.swing(150)
+    assert q.outline(False)[0] + 2 * inside < q.required_width(150) < q.outline(False)[0] + 2 * q.swing(150)[1]
 
 
 def test_room_in_a_bend_is_the_known_one():
@@ -168,6 +202,13 @@ def test_a_wagon_takes_vehicles_and_models():
 def test_the_loads_axle_weights_add_up():
     q = lay(new("container_60", loads=(["c20", {"tonnes": 30}], "c40")))
     assert sum(q.axle_t.values()) == pytest.approx(q.gross) and max(q.axle_t.values()) > min(q.axle_t.values())
+
+
+def test_four_bogies_at_one_end_carry_what_stands_on_that_end():
+    """Task 0905d1: the last of them stood nearer to the shared bogie at the other end and was given that one's share."""
+    q = lay(V.change(new("container_80_half"), gear="narrow_goods", gauge="1000", under="four", rear="shared"))
+    axles, push = q.forces(more={})
+    assert sum(axles.values()) + sum(push.values()) == pytest.approx(q.gross, abs=1e-6)
 
 
 def test_any_number_or_choice_gives_a_whole_vehicle_or_a_sentence():
@@ -376,14 +417,20 @@ def test_a_long_train_is_worked_out_at_once():
 
 
 # --------------------------------------------------------------------------------------------- in the scene
-def test_vehicles_stand_in_blender():
+def test_vehicles_stand_in_blender(tmp_path):
     import fresing_render
     from fresing_render.blender import vehicles as BV
     bpy.ops.wm.read_factory_settings(use_empty=True)
     fresing_render.register()
+    old, BV.FOLDER[0] = BV.FOLDER[0], str(tmp_path)
     try:
-        for i in ("electric", "container_60", "regional_mid", "tram_mid", "well_twelve"):
+        for i in ("coach", "electric", "container_60", "regional_mid", "tram_mid", "well_twelve"):
             root = BV.add(bpy.context.scene, new(i))
+            if i == "coach":
+                BV.set_level(root, "FAR")
+                for bogie in lay(new(i)).bogies():
+                    for side in (-1, 1):
+                        assert any(abs(v.co.x - bogie.x) < 1.8 and side * v.co.y > .85 and v.co.z < .8 for v in root.data.vertices)
             assert BV.is_vehicle(root) and V.write(BV.spec(root)) == V.write(new(i))
         meshes = len(bpy.data.meshes)
         BV.add(bpy.context.scene, new("container_60"))
@@ -398,6 +445,7 @@ def test_vehicles_stand_in_blender():
             for x, n in zip(s.axles, s.sets):
                 assert at[n].x == pytest.approx(s.x + x, abs=1e-3) and at[n].z == pytest.approx(q.wheel_r, abs=1e-3)
     finally:
+        BV.FOLDER[0] = old
         fresing_render.unregister()
 
 

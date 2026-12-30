@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import textwrap
 
-from ..core.vehicles import own as OW, page as PG, paint, spec as SP, truck_uses
+from ..core.vehicles import combination as C, own as OW, page as PG, paint, spec as SP, truck_uses
 from . import ops_truck_page as T, ops_vehicles as O, vehicle_pictures as VP
 from .ui import fold, wrap
 from .ui_vehicles import _menu, _short, draw_types, field_row, lock_button
@@ -25,6 +25,8 @@ def draw_page(op, context) -> None:
     O.declare_numbers(p.sp)
     width = context.region.width / max(.5, context.preferences.system.ui_scale)
     draw_types(layout)
+    if C.pulls(p.whole) and not p.one:
+        draw_row(layout, p, width)
     layout.separator(factor=.4)
     if width > 820:
         two = layout.split(factor=.52)
@@ -38,20 +40,71 @@ def draw_page(op, context) -> None:
     draw_groups(right, context, p)
 
 
+# --------------------------------------------------------------------------------------------- a truck and what hangs behind it (task 0884m)
+def draw_row(layout, p, width: float) -> None:
+    """Each of them with its buttons, all of it in words, and the bend it needs from above. The same height with a trailer and without."""
+    row, box = p.row, layout.box()
+    two = box.split(factor=.86 if width > 820 else .78)
+    col, pic = two.column(align=True), two.column()
+    icon = VP.bend_id(p.whole)
+    if icon:
+        pic.template_icon(icon_value=icon, scale=5.6)
+    else:
+        pic.label(text="")
+    trailer_first = SP.trait(p.whole, "hitch") is not None
+    chars = max(18, int(width * .5 / 7.4))
+    for i, sp in enumerate(row):
+        s = col.split(factor=.12, align=True)
+        s.label(text="Trailer" if i or trailer_first else "Truck")
+        r = s.row(align=True)
+        r.operator("fresing.veh_row", text=C.name(sp)[:chars], depress=i == p.at).at = i
+        o = r.operator("fresing.veh_random", text="", icon="FILE_REFRESH")
+        o.at = i
+        on = p.held(i)
+        r.operator("fresing.veh_hold", text="", icon="LOCKED" if on else "UNLOCKED", depress=on, emboss=on).at = i
+        t = r.row(align=True)
+        t.enabled = i > 0
+        shown = T.shown()
+        o = t.operator("fresing.veh_show", text="Another…", icon="IMAGE_DATA", depress=i > 0 and shown["what"] == "trailers" and shown["arg"] == str(i))
+        o.what, o.arg = "trailers", str(max(1, i))
+        t.operator("fresing.veh_take_off", text="", icon="X").at = max(1, i)
+    why = p.may_hang()
+    if len(row) == 1:                                                    # (its place is always there)
+        s = col.split(factor=.12, align=True)
+        s.label(text="Trailer")
+        r = s.row(align=True)
+        r.enabled = not why and not trailer_first
+        o = r.operator("fresing.veh_show", text="Add a trailer…" if r.enabled else "It is the trailer: pick a truck first, then add it" if trailer_first else "None", icon="ADD")
+        o.what, o.arg = "trailers", "1"
+    s = col.split(factor=.12, align=True)
+    s.label(text="")
+    r = s.row(align=True)
+    r.enabled = len(row) > 1
+    r.operator("fresing.veh_random", text="Random: truck and trailer", icon="FILE_REFRESH").all = True
+    on = len(row) > 1 and C.runs_on(row[max(1, p.at)])
+    r.operator("fresing.veh_one_paint", text="Truck's paint on both", icon="BRUSH_DATA", depress=on).on = not on
+    if len(row) > 1 and not why:
+        o = r.operator("fresing.veh_show", text="Add one behind…", icon="ADD")
+        o.what, o.arg = "trailers", str(len(row))
+    a, b = C.bend_words(p.whole)
+    col.label(text=f"{'Together' if len(row) > 1 else 'It is'} {C.size_words(p.whole)}")
+    col.label(text=f"{a}. {b}" if b else a)
+
+
 # --------------------------------------------------------------------------------------------- the vehicle as it is now
 def draw_vehicle(op, layout, p, width: float) -> None:
     sp = p.sp
     split = layout.split(factor=.64)
     pic, col = split.column(), split.column(align=True)
-    icon = VP.icon_id(sp, live=True)
+    icon, of = VP.icon_id(p.whole, live=True), [q["design"] for q in p.row]
     if icon:
-        LAST.update(icon=icon, of=sp["design"])
-    if LAST["icon"] and LAST["of"] == sp["design"]:                      # (another design's picture beside this one's name would mislead)
+        LAST.update(icon=icon, of=of)
+    if LAST["icon"] and LAST["of"] == of:                      # (another design's picture beside this one's name would mislead)
         pic.template_icon(icon_value=LAST["icon"], scale=14.5)
     else:
         c = pic.column()
         c.scale_y = 14.5
-        c.label(text="No picture" if VP.failed(sp, live=True) else "First time: drawing…", icon="IMAGE_DATA")
+        c.label(text="No picture" if VP.failed(p.whole, live=True) else "First time: drawing…", icon="IMAGE_DATA")
     r = col.row(align=True)
     r.scale_y = 1.5
     r.operator("fresing.veh_random", icon="FILE_REFRESH").heading = ""
@@ -93,7 +146,7 @@ def draw_pictures(layout, p, width: float) -> None:
     s = T.shown()
     what = s["what"]
     row = layout.row(align=True)
-    for w, text in (("own", f"Mine {len(T.rows(p.group))}"), ("designs", "Designs"), ("ready", "Ready-made")):
+    for w, text in (("own", f"Mine {len(T.mine(p))}"), ("designs", "Designs"), ("ready", "Ready-made")):
         row.operator("fresing.veh_show", text=text, depress=what == w).what = w
     title, cells = _cells(p, s)
     at = min(s["at"], max(0, (len(cells) - 1) // T.CELLS * T.CELLS))
@@ -155,6 +208,8 @@ def _cells(p, s) -> tuple:
     sp, what = p.sp, s["what"]
 
     def one(name, spec, now, press, off=False, menu=None, plain=None):
+        if spec is not None and what not in ("own", "ready"):
+            spec = {**C.alone(spec), "paint": {k: v for k, v in spec["paint"].items() if k != "on"}}      # (alone: a paint for its own length)
         def draw(box, chars):
             if spec is None:
                 _cell(box, chars, name, 0, True, now, press, off, menu)
@@ -174,9 +229,15 @@ def _cells(p, s) -> tuple:
                 row.context_string_set("fr_vpath", path)
                 row.menu("FRESING_MT_veh_own", text="", icon="DOWNARROW_HLT")
             return draw
-        return "Vehicles you saved", [one(r.name, r.sp, r.path == p.own, button("fresing.veh_put", path=r.path), menu=menu(r.path)) for r in T.rows(p.group)]
+        return "Vehicles you saved", [one(r.name, r.sp, r.path == p.own, button("fresing.veh_put", path=r.path), menu=menu(r.path)) for r in T.mine(p)]
     if what == "ready":
-        return "Ready vehicles to start from", [one(n, q, False, button("fresing.veh_put", ready=i)) for i, n, q in OW.ready(p.group)]
+        return "Ready vehicles to start from", [one(n, q, False, button("fresing.veh_put", ready=i)) for g in T.types(p) for i, n, q in OW.ready(g)]
+    if what == "trailers":
+        from . import ops_truck_row as R
+        at = int(s["arg"] or 1)
+        now = p.row[at]["design"] if at < len(p.row) else ""
+        return "A trailer behind it: what is grey does not fit now", \
+            [one(n, q, words.get("design") == now, button("fresing.veh_hang", at=at, **words), off=bool(p.does_not_hang(at, q))) for n, q, words in R.trailers()]
     if what == "designs":
         return "Designs", [one(d.title, PG.sample(d), d.id == sp["design"], button("fresing.veh_pick", design=d.id)) for d in PG.designs(p.group, sp["design"])]
     pt = sp["paint"]
@@ -207,7 +268,7 @@ def _cells(p, s) -> tuple:
     for o in f.options:
         two = T.plain_and(sp, path, o.id)
         here = act == "SET" and o.id == now or act == "ADD" and any(i == o.id for i, _own, _o in PG.entries(sp, path))
-        out.append(one(o.label, two and two[1], here, button("fresing.veh_set", path=path, value=o.id, act=act), off="." not in path and bool(SP.why_not(sp, path, o.id)), plain=two and two[0]))
+        out.append(one(o.label, two and two[1], here, button("fresing.veh_set", path=path, value=o.id, act=act), off="." not in path and bool(p.why_not(path, o.id)), plain=two and two[0]))
     return title, out
 
 
