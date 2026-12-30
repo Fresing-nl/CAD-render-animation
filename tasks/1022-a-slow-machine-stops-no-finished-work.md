@@ -155,7 +155,10 @@ What held from the start: a killed process, two slow pieces at once, a red file 
    expected the old workflow (mended).
 2. 52832748169: no piece stopped (the longest suite piece 13.4 min), one red: a tool test of ours met the job's own clock, which it has only on
    GitHub. Mended at its root: a tool that a test starts no longer sees that clock, so it can hand nothing over in the job's name.
-3. 52848622093, with `main` merged: the first of the three in a row, still going when this was written.
+3. 52848622093, with `main` merged: no piece stopped (13.6 min at most), three red by one cause: where git had no common past with `main`, the
+   precheck blamed the branch for every file without a time, also those of tasks already landed. It now asks only what `main` has. Since then
+   86 test files of the tools run green here in a copy of a GitHub job (short clone without `main`, the job's clock); the old precheck is red there.
+4. The first of the three in a row: still going when this was written.
 
 ### Open
 
