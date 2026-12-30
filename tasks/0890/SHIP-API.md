@@ -43,7 +43,7 @@ Write `make(v)` once. `v.close` = Close-up · `v.near` = Close-up and Normal · 
 ## Repeated things: units
 
 A rail, window, door, container, car, bollard is a **unit**: one mesh, and places. It does not count in the limits, and a 300 m ship with 4,000 windows stays small.
-`Model.many = [(unit id, its choices, [(x, y, z, turn), …]), …]`. The ready ones: `rail window door container car bitts fan lash rib hoop deck_cover deck_plug rope_drum side_bollard sight person fan_box side_vent deck_tube parked_car cargo_box lash_rods road_car`, best through `ship_kit.py`:
+`Model.many = [(unit id, its choices, [(x, y, z, turn), …]), …]`. The ready ones: `rail window door container car bitts fan lash rib hoop deck_cover deck_plug rope_drum side_bollard sight person fan_box side_vent deck_tube parked_car cargo_box lash_rods road_car hopper_valve`, best through `ship_kit.py`:
 `guard(path, h)` = a rail along a path · `windows(a, b, z, w, h, step, side, kind)` along a wall (seen from outside a is on the left) · `door(at, turn)` · `gather(many)` = equal ones together.
 **A longer ship gets more of them, never longer ones.** Doors, rails and ladders keep their size.
 
@@ -126,6 +126,7 @@ MODULE = Thing("note_store", "Store with a lid", _make, where="edge", pair=True,
 - **What it carries** is not its `mass`: `cargo=lambda v: (Cargo(tonnes, (x, y, z)), …)` (`ship_goods.Cargo`), the middle of weight in the module's own coordinates, worked out from its choices (how far a crane is lifted and turned). It counts there in her height of weight, how far she leans and how she rolls; it is turned and mirrored as the module's shape is. Never add it to `mass` as well.
   - **On a hook:** `z` and `y` of the **boom's head**, where the rope leaves it, not of the thing below: there it pulls. An empty hook: `()`.
   - **Loose or liquid** (grain, ore, sand, oil, spoil in a hopper): `ship_goods.fill(kind, long, wide, floor, top, x)`, or `Cargo(…, floor=z)` with a density of your own. She takes no more than she can carry at her draught, and with less in it the middle sinks towards `floor`: never at a fixed height. Reckon from the **real** floor (`ship_goods.bottom(depth)` over her bottom), not from the one that is drawn over the water.
+  - **She lies deeper for what is in her** (the hopper dredger: her draughts are an empty ship's): `Cargo(…)` with **no** `floor` and its real middle, worked out from the shape it has at that level (`dredge_hopper.sand_cargo`). All of it counts, and she sinks until the water carries it.
   - Her draught is a number one chooses; what the cargo leaves of it is ballast water. `figures()`: `own_weight` + `cargo` + `ballast` = `weight`.
 
 ## A boat's hull and house: drawn by lines
