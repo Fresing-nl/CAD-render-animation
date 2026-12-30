@@ -586,6 +586,11 @@
 "motion.trailer_fetch",
 "motion.trailer_room",
 "motion.trailer_steer",
+"motion.train",
+"motion.train_live",
+"motion.train_own",
+"motion.train_put",
+"motion.train_step",
 "motion.wading",
 "motion.wading_cut",
 "panel.client_view",
@@ -970,6 +975,11 @@
 "motion.trailer_fetch",
 "motion.trailer_room",
 "motion.trailer_steer",
+"motion.train",
+"motion.train_live",
+"motion.train_own",
+"motion.train_put",
+"motion.train_step",
 "motion.wading",
 "motion.wading_cut",
 "panel.client_view",
@@ -1123,6 +1133,11 @@
 "motion.trailer_fetch",
 "motion.trailer_room",
 "motion.trailer_steer",
+"motion.train",
+"motion.train_live",
+"motion.train_own",
+"motion.train_put",
+"motion.train_step",
 "motion.wading",
 "motion.wading_cut",
 "panel.client_view",
@@ -12282,6 +12297,131 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Drive takes"
+},
+{
+"id": "motion.train",
+"title": "A train goes along its tracks in three clicks: it finds the way through the turnouts, its bogies follow the rails, its wheels turn",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "trains",
+"button": "fresing.train_send",
+"text": "",
+"prop": "",
+"guide": "train-send",
+"tour": [
+"train",
+"train_way"
+],
+"pccheck": [
+"motion.train"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+5400,
+"key every wagon and bogie along the rails and turn every wheel by hand"
+],
+"headline": true,
+"short": "Send a train"
+},
+{
+"id": "motion.train_put",
+"title": "Put a train on a track with a click: goods trains, trainsets, a locomotive, with bogies and wheels that turn",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "trains",
+"button": "fresing.train_put",
+"text": "",
+"prop": "",
+"guide": "trains",
+"tour": [
+"train"
+],
+"pccheck": [
+"motion.train"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Put a train down"
+},
+{
+"id": "motion.train_live",
+"title": "Drive a train yourself: heavy as it is, with keys or a game controller; left and right set the turnout ahead",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "trains",
+"button": "fresing.train_live",
+"text": "",
+"prop": "",
+"guide": "train-live",
+"tour": [
+"train_live"
+],
+"pccheck": [
+"motion.train"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": true,
+"short": "Drive a train"
+},
+{
+"id": "motion.train_own",
+"title": "Your own crane or machine on rails: its wheels are found and turn with the way",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "trains",
+"button": "fresing.train_send",
+"text": "",
+"prop": "",
+"guide": "train-own",
+"tour": [
+"train_way"
+],
+"pccheck": [
+"motion.train"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Own on rails"
+},
+{
+"id": "motion.train_step",
+"title": "The Train step: a train on its trip in the animation, as long as its way, its speeds and its stops take",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "trains",
+"button": "fresing.train_add_step",
+"text": "",
+"prop": "",
+"guide": "train-step",
+"tour": [
+"train"
+],
+"pccheck": [
+"motion.train"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Train step"
 },
 {
 "id": "motion.soil_look",

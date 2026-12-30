@@ -3556,6 +3556,7 @@ def motion_train(ctx):
     w = TV.SOURCE.work(bpy.context, ln)
     dot = next(d for d in ln.dots if d.id == ("goal", 0))
     at = T.worked(scene).tracks["t3"].at(np.array([150.0])).mid[0]
+    w.ground(at + (0.0, 0.0, 80.0), np.array([0.0, 0.0, -1.0]))       # (the mouse over the other track)
     w.move(dot, tuple(float(c) for c in at))
     w.keep(bpy.context)
     _check(T.read(item).goals[0].track == "t3", "the stop did not move to the other track")

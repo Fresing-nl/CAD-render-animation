@@ -457,14 +457,14 @@ class _Planner:
                 if best is None or cost < best[0]:
                     best = (cost, first, routes)
         if best is None and why == "under":
-            raise _Bad(f"Place {n + 1} of the trip lies under the train, and there is no way round to it")
+            raise _Bad(f"Stop {n + 1} of the trip lies under the train, and there is no way round to it")
         if best is None:
             on = {self.line.place(self.front).track, self.line.place(self.rear, False).track}
             table = next((q.id for q in self.worked.nodes.values() if q.shape in TABLES and any(t.startswith(q.id + "/") for t in on)), "")
             if table:
                 raise _Bad(f"The train stands on {self.worked.name(table)}: a trip begins on a track beside it")
             where = self.worked.name(goals[-1].track)
-            raise _Bad(f"There is no way for this train to place {n + len(goals)} of the trip, on {where}{why}")
+            raise _Bad(f"There is no way for this train to stop {n + len(goals)} of the trip, on {where}{why}")
         _cost, dirn, routes = best
         self.routes += [(n + i, r) for i, r in enumerate(routes)]
         parts, sets, caps, gone = [], [], [], 0.0

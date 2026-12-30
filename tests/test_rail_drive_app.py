@@ -163,7 +163,7 @@ def test_the_way_in_the_view(yard):
     go(sc, it, R.Goal(tracks[0], 150.0))
     T.add_step(sc, it)
     ln = TV.line_of(sc, it)
-    assert [d.id[0] for d in ln.dots][:2] == ["at", "goal"] and any(d.id[0] == "node" for d in ln.dots) and len(ln.way) > 50
+    assert [d.id[0] for d in ln.dots][:2] == ["at", "goal"] and len(ln.way) > 50
     assert np.linalg.norm(np.array(ln.dots[1].at) - ln.way[-1]) < 0.3 and TV.line_of(sc, it) is ln
 
     def edit(fn):

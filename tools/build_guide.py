@@ -270,8 +270,8 @@ th {{ background: var(--code); }}
 .toc.fold summary::before {{ content: "\\25B8"; font-size: 10px; color: var(--muted); padding-left: 6px; width: 14px; flex: none; }}
 .toc.fold details[open] > summary::before {{ content: "\\25BE"; }}
 .toc.fold summary a {{ padding-left: 4px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
-/* task 0727 (0668 BC 9): a section row is 15 px, not 17: the longest chapter (5 Scene) had one row to spare */
-.toc.fold li a {{ padding-top: 1px; padding-bottom: 1px; font-size: 13.5px; line-height: 17px; }}
+/* task 0727 (0668 BC 9): a section row is 15 px, not 17: the longest chapter (5 Scene) had one row to spare. Task 0905e2: a chapter row 17 px, not 19, for 4 Motion */
+.toc.fold li a {{ padding-top: 1px; padding-bottom: 1px; font-size: 13.5px; line-height: 15px; }}
 .toc.fold li.toc3 a {{ padding: 0 0 0 30px; font-size: 12.5px; line-height: 14px; white-space: nowrap;
                       overflow: hidden; text-overflow: ellipsis; }}
 .toc li a.here {{ color: var(--accent); font-weight: 650; }}

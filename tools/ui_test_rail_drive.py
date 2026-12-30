@@ -299,6 +299,12 @@ def s_three_2():
 def s_three_look():
     said = " ".join(V().beside(bpy.context))
     check("the way and the time show before the click", " m" in said and " s" in said and len(V().STATE["tool"].line.way) > 20, said)
+    V().redraw()
+    return 0.6                                             # (drawn with it, before the picture is taken)
+
+
+@step
+def s_three_picture():
     grab("2_send.png")
     click(on(S["tracks"][-1], 190.0))
     return 0.5
@@ -428,7 +434,7 @@ def s_live_go():
         return "again"
     check("Drive it yourself… runs", L.RUN["live"] is not None)
     ev("UP_ARROW", "PRESS", S["xy"])
-    S["till"] = time.time() + 12.0
+    S["till"] = time.time() + 45.0            # (a slow machine shows few pictures a second, and each counts for so much time only)
     return 0.2
 
 

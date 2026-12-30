@@ -104,19 +104,23 @@ def _dots(ln: TripLine, w, ride, trip) -> list:
         text = "It runs on through here" if g.through else f"Stop {1 + sum(1 for q in trip.goals[:i] if not q.through)}" + \
             (f", it stands {g.wait:.3g} s" if g.wait else "")
         out.append(V.Dot(("goal", i), "point" if g.through else "stop", spot(w, g.track, g.m), float(row), label, text))
-    for node, n in choices(w, ride).items():
+    for node, n in choices(w, ride, trip).items():
         at = spot(w, n.track, n.m)
         row = int(np.argmin(np.linalg.norm(ln.way - at, axis=1))) if len(ln.way) else 0
         out.append(V.Dot(("node", node), "heading", at, float(row), "", f"Turnout {w.name(node)}"))
     return out
 
 
-def choices(w, ride) -> dict:
+def choices(w, ride, trip) -> dict:
     """{turnout: its ``Node``} of those the train meets the blades of first on its way."""
     out = {}
     for _n, r in ride.routes:
         for _m, node, *_x in r.sets:
             if node not in out and node in w.nodes and w.nodes[node].shape not in R.TABLES and R._choices(w, ride, node):
+                try:                                       # (only where there is another way to the same places)
+                    R.other_way(w, trip, node, ride.train)
+                except ValueError:
+                    continue
                 out[node] = w.nodes[node]
     return out
 

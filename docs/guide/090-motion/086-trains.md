@@ -22,7 +22,7 @@ wheel turns, and it starts and brakes as heavy as it is. First draw the tracks: 
 Click more places before Enter and it stops at each of them. It turns round by itself where the way needs it. **Backspace** takes the last
 click back, **Esc** stops.
 
-<img class="wide" src="img/view_trains.png" alt="A goods train and its way into the yard: yellow dots at the turnouts, a red dot where it ends, a box with metres and seconds">
+<img class="wide" src="img/view_trains.png" alt="A goods train and its way into the yard: a red dot where it ends, a box with metres and seconds">
 
 **Change it in the view**
 
@@ -32,8 +32,8 @@ You need no button first, only the panel open or the train selected.
 |---|---|
 | Press on the green dot and drag | The train starts somewhere else |
 | Press on a stop and drag | The stop moves, also to another track |
-| Press on the line and drag | A new stop there |
-| Click a yellow dot, or turn the wheel over it | The train goes the other way at that turnout |
+| Press on the line and drag | A place it has to pass, also on another track. **Stops here** makes it a stop |
+| Click a yellow dot, or turn the wheel over it | The train goes the other way at that turnout. The dot is there only where another way leads to the same place |
 | Turn the wheel over a stop | How long it stands there |
 | **X** over a stop | Takes the stop away |
 
@@ -53,13 +53,16 @@ A train is heavy: it needs time to get going and a long way to stop. It stops by
 <a id="train-own"></a>
 **Your own crane or machine on rails**
 
-Press **Send it along the track…** and click your model instead of a train. It is put on the track under it. Its wheels are found and turn with
-the way; a machine without wheels stands on its length. If the wheels are not the right ones, set them in 4 Motion >
-[On its wheels](#vehicles-on-wheels) first. A crane on its own rails goes the same way: draw a track of the kind **Crane rail**.
+Press **Send it along the track…** and click your model instead of a train. It is put on the track under it. Its wheels are found, set up in
+4 Motion > [On its wheels](#vehicles-on-wheels) and turn with the way; when they cannot be, a line says why. A machine without wheels stands on
+its length. If the wheels are not the right ones, correct them there first.
+
+The tracks are as wide as a train's, also the kind **Crane rail**. A crane whose legs stand wider goes along the middle of the track: the rails
+under its own wheels have to be in your model.
 
 <a id="train-step"></a>
 **In the animation**
 
 The **Train** step is as long as the trip, so it has no **Lasts** row: change the speeds or the stops instead, and build again. Two trains that
-would meet are said when you build. **Sway** is how much the bodies rock and nod
+would meet, on a track, at a turnout or on a crossing, are said when you build. Change the tracks and the trains stand on them again; build once more. **Sway** is how much the bodies rock and nod
 over joints and turnouts; 0 keeps them still.

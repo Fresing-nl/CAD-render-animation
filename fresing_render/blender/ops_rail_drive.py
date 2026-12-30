@@ -106,14 +106,12 @@ class SendTool(_Tool):
         self.show()
 
     def take(self, item) -> None:
-        if item.plays == "HAND":
-            item.plays = "TRIP"
         self.item_name, self.trip, self.train = item.name, T.read(item), T.train_of(self.scene, item)
         self.ways()
 
     def ways(self) -> None:
         self.ride = R.drive(self.w, self.trip, self.train)
-        self.set = [(n, TV.spot(self.w, q.track, q.m)) for n, q in TV.choices(self.w, self.ride).items()]
+        self.set = [(n, TV.spot(self.w, q.track, q.m)) for n, q in TV.choices(self.w, self.ride, self.trip).items()]
         self.show()
 
     def aim(self, m) -> None:

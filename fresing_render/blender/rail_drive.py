@@ -61,7 +61,14 @@ SAID = [""]                          # why the last typed value was not taken
 # ------------------------------------------------------------------------------------------------- the settings
 
 def _renamed(self, _context) -> None:
-    old, new = self.get("_old_name", ""), self.name
+    old = self.get("_old_name", "")
+    have = {x.name for i, x in enumerate(items(self.id_data)) if x != self}
+    base = self.name.strip() or old or "Train"             # (a step finds its train by its name: never empty, never twice)
+    new, n = base, 2
+    while new in have:
+        new, n = f"{base} {n}", n + 1
+    if new != self.name:
+        self["name"] = new
     self["_old_name"] = new
     if old and old != new:
         for a in getattr(self.id_data.fresing, "animations", ()):
@@ -171,8 +178,20 @@ SCENE_PROPS = {
                                description="Which train is put on the track"),
     "train_wagons": IntProperty(name="Wagons", default=6, min=1, max=100, soft_max=40, description="How many wagons the goods train has"),
 }
+
+
+def _step_train(self, _context) -> None:
+    """Another train in a step: the step is as long as its ride at once."""
+    from . import animation
+    scene = self.id_data
+    a = animation.anim_of_block(scene, self)
+    if a is not None and self.kind == "TRAIN":
+        retime(scene, a, self)
+        animation.timing_changed(scene, self)
+
+
 STEP_PROPS = {
-    "train": StringProperty(name="Train", description="The train this step drives"),
+    "train": StringProperty(name="Train", description="The train this step drives", update=_step_train),
 }
 
 
@@ -388,6 +407,13 @@ def changed(scene, item, stands: bool = False, ride=None) -> None:
             pass
 
 
+def tracks_changed(scene) -> None:
+    """The tracks were changed (``rails.put``, ``rails.remove``): every train stands on them again, its steps are as long as its ride is now and a
+    built animation is out of date. One that has no way any more stays where it is, and the panel says why."""
+    for it in items(scene):
+        changed(scene, it, stands=True)
+
+
 def retime(scene, a, b) -> None:
     item = get(scene, b.train)
     if item is None:
@@ -576,11 +602,16 @@ def take(scene, ob, place: Place | None = None):
 def _take_vehicles(scene, top, place):
     from ..core.vehicles import consist
     t = mark(top)[0]
-    row = sorted((o for o in scene.objects if t and MARK in o and mark(o)[0] == t and is_rail(o)), key=lambda o: mark(o)[1]) if t else [top]
-    row = _coupled(row, top)
+    taken = {o.name for it in items(scene) for o in cars(scene, it)}
+    same = [o for o in scene.objects if t and MARK in o and mark(o)[0] == t]
+    row = _coupled([o for o in same if o.name not in taken and is_rail(o)], top) if t else [top]
+    if len(row) < len(same):                               # (a copy, or a part of a train: a mark of its own from now on)
+        t_new = _free_mark(scene)
+    else:
+        t_new = t
     if place is None:
         place = _under(scene, row[0], _long(row[0]), mark(row[0])[2])
-    mine, out = t or _free_mark(scene), []
+    mine, out = t_new or _free_mark(scene), []
     marks = [mark(o) if t else ("", 0, False, 0) for o in row]
     for i, o in enumerate(row):
         if o.type == "MESH":                               # one mesh (task 0905g): in moving parts from now on
@@ -599,19 +630,26 @@ def _take_vehicles(scene, top, place):
     return _new(scene, out, settled(worked(scene), train, place), _title(cs))
 
 
+APART = 3.0                          # m between two vehicles that still are one train
+
+
 def _coupled(row: list, top) -> list:
-    """Of vehicles with one mark those that stand in one row with ``top`` (a copy of the train has the same marks)."""
+    """Of vehicles with one mark those that stand in one row with ``top``, buffer to buffer (a copy of the train, or of one wagon, has the same marks)."""
     by: dict = {}
     for o in row:
         by.setdefault(mark(o)[1], []).append(o)
-    if all(len(v) == 1 for v in by.values()):
-        return row
     out, i0 = {mark(top)[1]: top}, mark(top)[1]
+
+    def away(a, b) -> float:
+        return (a.matrix_world.translation - b.matrix_world.translation).length
+
     for step in (1, -1):
         last, i = top, i0 + step
         while i in by:
-            last = min(by[i], key=lambda o: (o.matrix_world.translation - last.matrix_world.translation).length)
-            out[i], i = last, i + step
+            got = min(by[i], key=lambda o: away(o, last))
+            if away(got, last) > 0.5 * (_long(got) + _long(last)) + APART:
+                break
+            out[i], last, i = got, got, i + step
     return [out[i] for i in sorted(out)]
 
 
@@ -731,7 +769,33 @@ def _take_model(scene, top, place):
             place = _under(scene, at, json.loads(text)["length"])
         finally:
             bpy.data.objects.remove(at)
-    return _new(scene, [top], settled(w, R.train_of(text), place), vehicles_name(top), text, fit)
+    it = _new(scene, [top], settled(w, R.train_of(text), place), vehicles_name(top), text, fit)
+    if not NOTE[0]:
+        NOTE[0] = _set_up_wheels(scene, top)
+        it = items(scene)[len(items(scene)) - 1]
+    return it
+
+
+def _set_up_wheels(scene, top) -> str:
+    """The wheels that were found get their joints (4 Motion > On its wheels), so that they turn. What the user set up stays. The words why not, or ""."""
+    from . import vehicle_rig as VR
+    rig = VR.of_top(scene, top)
+    if rig is not None and VR.is_made(rig):
+        return ""
+    fresh = rig is None
+    try:
+        if fresh:
+            rig = VR._add(scene, top)
+            VR.find(scene, rig)
+        VR.set_up(scene, top, rig=rig)
+        return ""
+    except (RuntimeError, ValueError) as exc:
+        if fresh:
+            i = next((i for i, r in enumerate(VR.rigs(scene)) if r.top == top), -1)
+            if i >= 0:
+                VR.rigs(scene).remove(i)
+                scene.fresing.vehicle_rigs_index = max(0, len(VR.rigs(scene)) - 1)
+        return f"It drives, but its wheels do not turn: {exc}. Set them in 4 Motion > On its wheels"
 
 
 def turn_round(scene, item) -> None:
@@ -765,6 +829,8 @@ def _nodes(scene, tops: list) -> dict:
 
 def _carrier(ob) -> np.ndarray:
     """What its own place counts from: the world of what it hangs on."""
+    if ob.parent is None and not len(ob.constraints):      # (its ``matrix_world`` may be of an earlier moment: Stop has just put it back)
+        return np.eye(4)
     from . import drive
     return drive._parent_world(ob)
 
@@ -863,13 +929,16 @@ def bake(k, b, f0: int, _f1: int) -> None:
     tops, mine_ = cars(scene, item), set()
     STATS.update(frames=n, core_s=0.0, keys=0)
     rows = k.__dict__.setdefault("rail_keys", {})          # (object, path) -> [(frames, values)] of every step so far
+    both, other = [], ""
     for ob in tops:
         mine = k.driven.setdefault(ob.name, [])
         if ob.name in k.okeys and not mine:
             k.warnings.append(f"'{label}': another step moves '{vehicles_name(ob)}' too; the train takes over")
             k.okeys.pop(ob.name)
-        if mine and mine[-1][1] > f0:
-            k.warnings.append(f"'{mine[-1][2]}' and '{label}' both drive '{vehicles_name(ob)}' at the same time; '{label}' takes over")
+        if mine and mine[-1][1] > f0 + 1:                  # (a ride ends on the frame after its last moment)
+            both, other = [*both, ob], mine[-1][2]
+    if both:
+        k.warnings.append(f"'{other}' and '{label}' both drive '{item.name if len(both) > 1 else vehicles_name(both[0])}' at the same time; '{label}' takes over")
     _meet(k, item, ride, f0 / fps, label)
     last = f0 + n - 1
     if item.own:
@@ -941,8 +1010,8 @@ def _keep(rows: dict, ob, mode: str, at, p, turn, tol: float = TOL, nods: float 
                 m = old[0] < at[0]
                 f0, x0 = old[0][m], old[1][m]
                 if len(f0):
-                    held = at[0] - 1 > f0[-1]
-                    f, x = np.concatenate([f0, [at[0] - 1] if held else [], f]), np.concatenate([x0, [x0[-1]] if held else [], x])
+                    held, there = at[0] - 1 > f0[-1], np.interp(at[0] - 1, old[0], old[1])      # (where it was then, also when its last key falls away)
+                    f, x = np.concatenate([f0, [at[0] - 1] if held else [], f]), np.concatenate([x0, [there] if held else [], x])
             rows[(ob.name, what, c)] = (f, x, ob)
         out.append(got)
     return tuple(out)
@@ -986,7 +1055,11 @@ def _bake_own(k, item, ob, f, f0: int, label: str) -> None:
     q = RP.quats(A)
     few = np.unique(np.concatenate([K.curve(p[:, i], TOL) for i in range(3)] + [K.curve(q[:, i], NODS / 2.0) for i in range(4)]))
     keys = k.okeys.setdefault(ob.name, [])
+    late = next((q for q in keys if q[0] >= f0), None)
     keys[:] = [q for q in keys if q[0] < f0]
+    if late is not None and keys and keys[-1][0] < f0 - 1:  # its last key falls away: where it was then, held until this step begins
+        f1, m1 = keys[-1][:2]
+        keys.append((f0 - 1, m1.lerp(late[1], (f0 - 1 - f1) / (late[0] - f1)), "LINEAR", "AUTO"))
     rows = [(f0 + int(i), Matrix(delta[i].tolist()), "LINEAR", "AUTO") for i in few]
     if not keys and f0 > 1:
         keys.append((1, rows[0][1], "CONSTANT", "AUTO"))
@@ -1001,45 +1074,79 @@ def _bake_own(k, item, ob, f, f0: int, label: str) -> None:
                 drive.joint_keys(k, j, label, f0, sign * roll[n])
 
 
+WIDE = 2.7                           # m between the middles of two tracks: nearer, and two trains on them touch
+
+
 def _meet(k, item, ride, t0: float, label: str) -> None:
-    """Two trains do not see each other: said when both are on one place at one time. Those without a step stand where they are."""
+    """Two trains do not see each other: said when both are in one place at one time, on one track, at a turnout or on a crossing. Those without a
+    step stand where they are."""
     seen = k.__dict__.setdefault("rail_rides", {})
+    w = worked(k.scene)
     if not seen:
         plays = {x.train for x in k.anim.blocks if x.enabled and x.kind == "TRAIN"}
         for q in items(k.scene):
             if q.name not in plays:
                 try:
-                    seen[q.name] = _room(ride_of(k.scene, q), 0.0, stands=True)
+                    seen[q.name] = _room(w, ride_of(k.scene, q), 0.0, stands=True)
                 except ValueError:
                     pass
-    mine = _room(ride, t0)
+    mine = _room(w, ride, t0)
     for other, rows in seen.items():
-        if other == item.name:
+        if other == item.name or not rows:
             continue
-        by: dict = {}
-        for b in rows:
-            by.setdefault(b[0], []).append(b)
-        t = next((max(a[2], b[2], 0.0) for a in mine for b in by.get(a[0], ()) if a[2] < b[3] and b[2] < a[3] and _near(a, b)), None)
+        lo, hi = np.array([b[0] for b in rows]), np.array([b[1] for b in rows])
+        t = next((max(a[0], b[0], 0.0) for a in mine for b in (rows[i] for i in np.nonzero((lo < a[1]) & (a[0] < hi))[0]) if _near(a[2], b[2])), None)
         if t is not None:
-            k.warnings.append(f"'{item.name}' and '{other}' are on the same track at {t:.0f} s: they do not see each other. Let one wait, or send it another way")
+            k.warnings.append(f"'{item.name}' and '{other}' are in each other's way at {t:.0f} s: they do not see each other. Let one wait, or send it another way")
     seen[item.name] = [*seen.get(item.name, ()), *mine]
 
 
-def _room(ride, t0: float, stands: bool = False, every: float = 1.0) -> list:
-    """[(track, metres, from, to)] second by second: what track the train covers. Before its ride it stands at its start, after it at its end."""
-    L, out = ride.train.length, []
+def _room(w, ride, t0: float, stands: bool = False, every: float = 1.0) -> list:
+    """[(from, to, (n, 3) places along the train's middle, about 4 m apart)] second by second. Before its ride it stands at its start, after it at its end."""
+    L, out, lines = ride.train.length, [], {}
+    end = min(0.5 * WIDE + 0.1, 0.25 * L)                  # (two that stand buffer to buffer do not touch)
     ts = np.array([0.0]) if stands else np.append(np.arange(0.0, ride.seconds, every), ride.seconds)
     for i, t in enumerate(ts):
-        q = next((q for q in ride.stretches if q.t0 <= t <= q.t1), ride.stretches[-1])
+        n = next((n for n, q in enumerate(ride.stretches) if q.t0 <= t <= q.t1), len(ride.stretches) - 1)
+        q = ride.stretches[n]
         s = float(q.at(np.array([t]))[0][0]) if q.move is None else q.a
+        if n not in lines:
+            at, S, P = float(q.line.first), [], []
+            for tid, a, b, _d in q.line.cut(q.line.first, q.line.last):
+                m = np.linspace(a, b, int(abs(b - a) / 4.0) + 2)
+                S.append(at + np.abs(m - a))
+                P.append(np.asarray(w.tracks[tid].at(m).mid, float))
+                at += abs(b - a)
+            lines[n] = np.concatenate(S), np.concatenate(P)
+        S, P = lines[n]
+        g = np.linspace(max(s - L, q.line.first) + end, min(s, q.line.last) - end, max(int(L / 4.0), 2))
         lo, hi = t0 + t - 0.5 * every if i else -math.inf, t0 + t + 0.5 * every if i < len(ts) - 1 else math.inf
-        for tid, a, b, _d in q.line.cut(max(s - L, q.line.first), min(s, q.line.last)):
-            out.append((tid, (min(a, b), max(a, b)), lo, hi))
+        out.append((lo, hi, np.stack([np.interp(g, S, P[:, c]) for c in range(3)], 1)))
     return out
 
 
 def _near(a, b) -> bool:
-    return a[1][0] < b[1][1] and b[1][0] < a[1][1]
+    """Do two lines of places come nearer than ``WIDE``?"""
+    if (a.min(0) - WIDE > b.max(0)).any() or (b.min(0) - WIDE > a.max(0)).any():
+        return False
+    for p, q in ((a, b), (b, a)):                          # the places of one against the pieces of the other
+        d = q[1:] - q[:-1]
+        r = p[:, None] - q[None, :-1]
+        u = np.clip((r * d).sum(2) / np.maximum((d * d).sum(1), 1e-12), 0.0, 1.0)
+        if float(((r - u[..., None] * d) ** 2).sum(2).min()) < WIDE * WIDE:
+            return True
+    return False
+
+
+def _at_start(scene, item) -> bool:
+    """Does the user's own model stand where its way begins?"""
+    try:
+        p, A = ride_of(scene, item).on([0.0]).body(0)
+        top = item.cars[0].thing
+        N = np.linalg.inv(np.array(json.loads(item.fit), float).reshape(4, 4))
+        return float(np.abs(np.linalg.inv(_carrier(top)) @ np.array(_matrix(p, A)) @ N - np.array(top.matrix_basis)).max()) < 1e-3
+    except (ValueError, IndexError, AttributeError):
+        return True
 
 
 def cleared(scene) -> None:
@@ -1048,7 +1155,9 @@ def cleared(scene) -> None:
         if not it.home:
             continue
         it.home = False
-        if it.own:                                         # (Build's record puts it back; its wheels are joints)
+        if it.own and len(it.cars) and it.cars[0].thing is not None and it.cars[0].thing.parent is not None:
+            bpy.context.view_layer.update()                # (what it hangs on was put back a moment ago)
+        if it.own and _at_start(scene, it):                # (Build's record put it back; its wheels are joints)
             continue
         try:
             stand(scene, it)

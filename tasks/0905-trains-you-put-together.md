@@ -157,6 +157,39 @@ New files only; the drive tool gets a line where the fold is drawn. Step kind `T
 - **The user's own model:** its wheels from its set-up in 4 Motion (0847a), else the finder; without wheels it stands on its length. Its wheels turn when they have joints.
 - Not here: turnouts drawn moving (0904d), two trains that see each other, "Get on the rails" for road-rail machines (0907a's note).
 
+### Report 0905e2 (30 Dec 2026) – trains drive in the app; waits for his OK on the clip
+
+**What there is.** 4 Motion > Drive along a path > **Trains on tracks**. A ready-made train is put on a track with a click. **Send it along the track…**: click the
+train, click where it goes, Enter – the way through the turnouts, its length and time show before the click, and the train is in the animation. Its way has dots
+in the view (drag a stop to another track, click a turnout for the other way, the wheel for how long it stands). **Drive it yourself…** with keys or a controller,
+left and right set the turnout ahead. The user's own crane or machine on rails goes the same way. A **Train** step; nothing in Python while it plays.
+
+**Changed beside the plan:** tracks (or a train) open 4 Motion and 6 Animation also when no machine is in the project: both stayed shut and the panel could not be
+reached. Found in the first picture of the real app.
+
+**Measured** (on the 4-core cloud machine, on the objects Blender moves, against the rails):
+
+| What | Result |
+| --- | --- |
+| 60 wagons over 5 km (12,926 frames at 25 a second) | Build 14 s, 2.0 million keys (first 7.9 million, 24 s), project file 39 MB; put down in 5 s |
+| … wheels beside / over the rail | at most 0.8 / 1.0 mm (asked: 3 mm) |
+| Goods train through a yard's turnouts and back | at most 0.9 / 0.9 mm; Build 0.3 s |
+| Rolling against the way it went | within 0.006 rad |
+
+**Independent tester** (an agent that did not write it, 24 scripts, its own sums): the driving held – all 7 ready trains, hills, bends with cant, reversals,
+24 to 60 fps, at most 0.96 mm beside and 1.15 mm over the rail; undo in the real Blender, save and reload, deleted parts, wrong numbers. Thirteen points around it:
+eleven mended, the crane rail (below) only said in the guide, of the last, a handful of small ones, two stay. A test for each where a script can see it (`tests/test_rail_drive_faults.py`): a copied wagon took the other train's vehicles; an own model slid
+back between two steps, its wheels did not turn without a set-up (they are set up by themselves now), it stood at its old start after a change while built; two
+trains with one name; trains that touch at a turnout or on a crossing were not said; changed tracks left their trains where they were; one warning per wagon;
+Send and then Esc changed what a train plays; a step's length after another train was picked; words in the guide; yellow dots without a choice. Two trifles stay:
+an own model's wheel joints begin at 0 when it is taken; an old path drive and a train on one model are said only by Build when both were there before.
+
+**Open for the lead:** the kind **Crane rail** is as wide as a train's track (1,435 mm): a portal crane's own wide rails cannot be drawn. The guide says so; wider
+rails would be a setting in `rail_net` (0904's lane). A turntable or traverser the train rides on is probably not drawn turning either (0904d; not tried).
+
+**Not in it, said to the owner with the clip:** the blades of a turnout do not move with the train (0904d). **0907a's "Get on the rails"** button for road-rail
+machines is not built; it needs `rail_drive.take` for the machine once its rail wheels are down.
+
 ### Report 0905d1 (29 Dec 2026) – passenger trains; his OK 29 Dec
 
 - **Built:** regional, intercity, double deck, high speed (motors under every car, or a power car), coaches behind a locomotive with a cab car, sleeping cars; also a diesel railcar and the light train. Two bodies, five

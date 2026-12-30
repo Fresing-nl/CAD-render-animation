@@ -48,8 +48,8 @@ def _check_way(scene):
     ln = TV.line_of(scene, T.active(scene), True)
     _check(ln is not None, "the train's way has no line")
     kinds = [d.id[0] for d in ln.dots]
-    _check(kinds.count("goal") == 2 and "at" in kinds and "node" in kinds, f"the dots are {', '.join(kinds)}")
-    return f"{kinds.count('node')} dots at turnouts, {kinds.count('goal')} stops, {ln.foot}"
+    _check(kinds.count("goal") == 2 and "at" in kinds, f"the dots are {', '.join(kinds)}")
+    return f"{kinds.count('goal')} stops, {ln.foot}"
 
 
 def _check_live(scene):
@@ -68,7 +68,7 @@ stop("train", MOTION, "rail_drive", "A goods train into the yard",
 
 stop("train_way", MOTION, "rail_drive", "Send a train in three clicks",
      "Press Send it along the track…, click the train, click another track of the yard, press Enter: it goes there. Then drag the red dot to another "
-     "track, click a yellow dot at a turnout, turn the wheel over a stop to let it wait. Every change is one Ctrl+Z.",
+     "track, turn the wheel over a stop to let it wait. Every change is one Ctrl+Z.",
      where=places.where("FRESING_PT_drive"), shot="Tour: trains", since="next", check=_check_way, order=989.72)
 
 stop("train_live", MOTION, "rail_drive", "Drive a train yourself",

@@ -807,6 +807,11 @@ def check_thing(scene, ob) -> str:
         return f"'{shown_name(ob)}' is locked in place – select the whole machine, or unlock it"
     if not GD.is_prop(ob) and ob.get(build.PROP_KIND) not in build.MODEL_KINDS:
         return f"'{ob.name}' is no machine and no prop"
+    if len(getattr(scene.fresing, "trains", ())):          # task 0905e2
+        from . import rail_drive
+        it = rail_drive.of_object(scene, ob)
+        if it is not None:
+            return f"'{shown_name(ob)}' is a train on the tracks ('{it.name}'): take it off the list there first"
     return ""
 
 

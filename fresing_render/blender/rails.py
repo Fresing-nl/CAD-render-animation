@@ -548,7 +548,15 @@ def put(scene, net_: N.Net | None) -> N.Worked | None:
         finally:
             _PUTTING.pop()
     update(scene)
+    _trains(scene)
     return w
+
+
+def _trains(scene) -> None:
+    """The trains stand on the changed tracks again (task 0905e2)."""
+    if len(getattr(scene.fresing, "trains", ())):
+        from . import rail_drive
+        rail_drive.tracks_changed(scene)
 
 
 def set_look(scene, track: str, **settings) -> RT.Look:
@@ -579,6 +587,7 @@ def remove(scene) -> None:
         MT._remove_objects(list(coll.objects))
         bpy.data.collections.remove(coll)
         _drop_shapes()
+    _trains(scene)
 
 
 # ---------------------------------------------------------------------------------------------------- renders, saving, undo
