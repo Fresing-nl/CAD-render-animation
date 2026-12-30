@@ -23,7 +23,7 @@ def bench(d, a):
                 d.stick_square("paint", (x, j*.19-.032, .01), (x, j*(.07 if style == "cast" else .17)-.03, .39), .055)
             d.box("paint", (.065, .51, .05), (x, -.03, .39))
         if back:
-            d.stick_square("paint", (x, .193, .36), (x, .29, .878), (.044, .052))
+            d.stick_square("paint", (x, .174, .36), (x, .264, .86), (.044, .052))
         if style in ("cast", "arms"):
             d.tube("paint", [(x, -.21, .4), (x, -.23, .6), (x, -.19, .665), (x, .22, .665)], .022, spline=3)
             if style == "cast":
@@ -93,7 +93,7 @@ def case(d, style):
 def litter(d, style):
     for x in (-.12, .12):
         foot(d, x, 0, .1)
-        d.stand("paint", (.035, .045, .78), (x, 0, 0))
+        d.stand("paint", (.035, .045, .31), (x, 0, 0))
     if style == "square":
         d.stand("paint", (.36, .32, .62), (0, 0, .15))
         d.box(DARK, (.34, .30, .01), (0, 0, .77))
@@ -177,18 +177,22 @@ def display(d, a):
     if board:
         for i in range(8):
             with d.at(((i%4-1.5)*.327,-.064-.002*i,z+(.193 if i<4 else -.19)),ry=(i*17)%13-6):
-                d.box((WHITE,GOLD,RED)[i%3], (.30,.002,.421))
+                d.box((WHITE,GOLD,RED)[i%3], (.245+.017*(i%4),.002,.36+.025*(i%3)))
                 letters(d, ("ZIM","VEE","KOF")[i%3],0,-.002, .104,.071,DARK)
-                button(d, BLUE, 0,-.004,.18,.009)
-                for j in range(6):
-                    d.box(DARK,(.194-.017*(j%3),.002,.007),(0,-.003,.018-j*.026),r=0)
+                button(d, BLUE, 0,-.004,.155,.009)
+                for j in range(3+i%4):
+                    d.box(DARK,(.198-.013*((j*i+3)%7),.002,.007),(0,-.003,.018-j*.026),r=0)
     else:
         button(d,GOLD,.085,-.062,z+.10,.398,.005,d.n(64,32))
         for i in range(5):
             d.box(RED,(.88,.006,.051),(.01,-.072,z-.25+i*.082),ry=-17)
         letters(d, "VONZI",0,-.071,z+.61,.197)
         letters(d, "7  08",0,-.071,z-.593,.106)
-    d.box("glass",(w-.062,.006,h-.068),(0,-.089,z))
+    # One optical surface avoids total internal reflection on the back of a thin pane.
+    d.grid("glass", [[(s*(w/2-.031),-.092,z+t*(h/2-.034)) for t in SIDES] for s in SIDES])
+    for s in SIDES:
+        d.box("alu",(.029,.05,h),(s*(w/2-.015),-.073,z))
+        d.bolt("steel",(s*(w/2-.015),-.098,z),out="-y")
 
 
 REGION = {"country": tuple(COUNTRIES)}
