@@ -159,6 +159,19 @@ diesel or battery shunter · two-way loco for a yard · an old one. **c2 waits u
 - **Open:** roof nearly empty (no cable from the pantograph), sides cleaner than real ones, simple people, the plain automatic coupler (0905b's), wide buffers (0905c1). Metro and tram: 0905d2.
 - **Runs:** one `[full run]`, 52604612232, started 29 Dec 20:14 UTC, done 21:41 UTC: **green at the first try**, 178 jobs passed, 8 skipped, no job run again. **Model · effort:** as in the row; right for the noses and sides, more than the lists and pictures needed.
 
+### Report 0905g (30 Dec 2026) – trains on the vehicle page; waits for his OK on the line-up
+
+- **Built:** the vehicle window has the type **Trains**. A line for each kind of vehicle, front first; how many of it; "Add behind it…" with what does not couple in grey and why; turn round, take out; "Change all alike" or "Only this
+  one"; length, weight, power, speed and tightest bend in words, and a warning when the locomotive cannot pull it. Random by use, twelve ready trains, Save as mine for a whole train. One click puts it down, near a track on its rails,
+  also in a bend; white lamps in front, red at the rear; Change… opens the whole train again. Many at once…: "Wagons in rows" and "Wagons on the tracks".
+- **Line-up of the twelve:** `tasks/0905_page/g/lineup.jpg` (made with `lineup.py` and `sheet.py` beside it).
+- **What `main` shows today:** 6 of the 12 ready trains (container 90/60 ft, regional, double deck, intercity, night, high speed) and 5 of the 10 uses. The other six trains need the vehicles of 0905c1, 0905c2 and 0905d2, which wait for his
+  OK. They come on the page by themselves when those land (tried in a throw-away copy with all three branches: 12 trains, all 10 uses). A use that has no vehicles yet is grey and says so.
+- **Tested on the 4-core web machine:** 60 random trains for each use, no fault, none too heavy, 15 to 551 m long, 4 to 15 ms each. Two new test files (29 + 15 tests); the vehicle, train, list and guide tests green.
+- **Measured in the real app there (no graphics card):** a train of 4 put down in 5.3 s, 23 wagons on three yard tracks in 23.8 s, both with shapes made for the first time.
+- **For others:** `tasks/layout/0905g.md` (what 0905e2 and 0905f call). The lists of functions, check lines and stops were written again (`--write`).
+- **Open:** trains do not drive in the app yet (0905e2). Nobody independent has tried it.
+
 ## Report 0905e, the core (26 Dec 2026) – the part in the app is still open, it waits for 0904c on `main`
 
 **Made** (no Blender, nothing to see in the app yet): `core/rail_pose.py` (a train's place on the rails), `core/rail_drive.py` (a trip: way,

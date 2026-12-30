@@ -4662,7 +4662,7 @@ def scene_vehicles_row(ctx):
 def scene_vehicles_train(ctx):
     from ...blender import ops_vehicles as O, vehicle_rail as VR
     scene = ctx.fresh(CRANE_A)
-    note = VR.trial(scene, ctx.work, (30.0, -40.0), lambda name, s: ctx.metric(f"vehicles.{name}", s, "s"))
+    note = VR.trial(scene, ctx.work, (8.0, -40.0), lambda name, s: ctx.metric(f"vehicles.{name}", s, "s"))
     _small_output(scene.fresing)
     _update()
     cam = O.test_camera(scene, "Train")
