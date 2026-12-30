@@ -1,0 +1,35 @@
+{
+"id": "plain", "version": 1, "name": "Plain",
+"about": "What every style stands on: a piece for each letter the kinds use. Not offered to the user.",
+"places": ["*"], "years": [1950, 2026], "settings": ["town", "suburb", "village", "country", "city", "port", "industrial", "mountain", "coast"],
+"sources": ["the usual sizes from memory, not checked; doors 0.95 x 2.1 to 2.3 m: tasks/0755/SOURCES.md, section 0"],
+"openings": {
+ "W": {"kind": "window", "w": [1.2, 1.6], "h": [1.3, 1.5], "sill": [0.85, 0.95], "leaves": 2, "opens": "casement", "head": "flat",
+       "depth": 0.1, "frame": 0.06, "ledge": "stone", "lintel": "none"},
+ "H": {"kind": "window", "w": [1.0, 1.5], "h": [2.8, 4.2], "sill": [1.8, 2.4], "leaves": 2, "bars_across": 4, "opens": "fixed",
+       "head": "pointed", "glass": "leaded", "depth": 0.25, "ledge": "stone"},
+ "C": {"kind": "window", "w": [0.9, 1.2], "h": [1.4, 1.8], "sill": [0.7, 0.9], "leaves": 1, "opens": "fixed", "depth": 0.1, "ledge": "stone"},
+ "S": {"kind": "shop", "w": {"share": 0.86, "least": 1.6}, "h": [2.5, 2.8], "sill": [0.1, 0.4], "leaves": 2, "opens": "fixed", "frame": 0.07,
+       "depth": 0.15, "panel": "glazed"},
+ "D": {"kind": "door", "w": [0.95, 1.05], "h": [2.15, 2.3], "sill": 0, "panel": "panelled", "opens": "leaf", "depth": 0.12, "leaves": 1,
+       "over": {"none": 2, "canopy": 2, "fanlight": 1}, "over_d": 0.8},
+ "X": {"kind": "door", "w": [0.85, 0.95], "h": [2.1, 2.2], "sill": 0, "panel": "half_glazed", "opens": "leaf", "depth": 0.1, "leaves": 1},
+ "G": {"kind": "gate", "w": [2.4, 3.0], "h": [2.1, 3.2], "sill": 0, "panel": "sheet", "opens": "roll", "depth": 0.12, "else": "X"},
+ "B": {"kind": "balcony", "w": [1.4, 1.9], "h": [2.15, 2.25], "sill": 0, "leaves": 2, "opens": "casement", "panel": "glazed", "depth": 0.1,
+       "balcony": {"d": 1.4, "form": "slab", "rail": "bars", "over": 0.6}},
+ "A": {"kind": "balcony", "w": [0.95, 1.0], "h": [2.1, 2.2], "sill": 0, "leaves": 1, "opens": "leaf", "panel": "half_glazed", "depth": 0.1,
+       "balcony": {"d": 1.3, "form": "gallery", "rail": "bars"}},
+ "O": {"kind": "open", "w": {"share": 0.9, "least": 1.0}, "h": [1.4, 1.6], "sill": [0.9, 1.0], "depth": 0.2, "rail": "none"},
+ "L": {"kind": "louvre", "w": [0.9, 1.4], "h": [1.6, 2.4], "sill": [0.8, 1.2], "head": "round", "depth": 0.3},
+ "N": {"kind": "window", "w": [0.6, 0.9], "h": [0.6, 0.9], "sill": [1.2, 1.4], "leaves": 1, "opens": "fixed", "head": "flat", "depth": 0.12}
+},
+"details": {"eaves": "gutter", "verge": "flush", "ridge": "tile", "coping": "metal", "bands": "none", "band_h": 0.2, "cornice_h": 0.4,
+ "corners": "none", "plinth_h": 0.3, "plinth": "flush", "ground": "plain", "form": "masonry", "downpipes": "round", "chimney_top": "plain"},
+"colours": [
+ {"share": 1, "wall": {"render_smooth white": 3, "brick red": 2, "brick brown": 2, "concrete grey": 1}, "base": "concrete grey",
+  "trim": "stone grey", "roof": {"tiles_concrete dark": 2, "tiles_interlock red": 1}, "flat": {"bitumen dark": 3, "gravel grey": 2}, "frame": {"plastic white": 3, "aluminium grey": 2},
+  "door": {"paint #2f4f3f": 2, "paint #1f2f4f": 2, "paint #6b1e1e": 1, "paint #4a4a48": 2}, "shutter": "timber brown", "gutter": "zinc grey",
+  "rail": "steel grey", "chimney": "brick red"}],
+"own": ["door"],
+"life": {}
+}

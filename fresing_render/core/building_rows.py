@@ -1,0 +1,340 @@
+"""Rows, streets and city blocks of buildings (task 1018a). Pure Python, no Blender.
+
+    row(217, "row", "nl_thirties")                         the houses of one row, side by side
+    street([(0, 0), (120, 0), (160, 40)], 5, styles={"nl_thirties": 1})      both sides of a road
+    block([(0, 0), (70, 0), (70, 50), (0, 50)], 9, style="it_old_town")      houses round a yard, shops at the corners
+
+What belongs together: neighbours share a wall, no window looks into a neighbour's wall, a corner house has two fronts, and
+two houses side by side never look the same – unless it is a row whose houses are alike in reality (a style and a kind say
+so with ``alike``). A street has a style of its own, a second one now and then, and rarely a stranger.
+
+Every building comes back with its place (``at``, ``turn``) and is a ``Building`` like any other: ``building_gen.again`` and
+``change`` keep its place, its party walls and its neighbours' heights.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+
+from . import building as B
+from . import building_gen as G
+from . import building_kinds as K
+from . import building_shape as S
+from . import building_styles as ST
+from .building import BuildingError
+from .workshop_gen import Rng
+
+MAIN, SECOND = 0.72, 0.22             # of the groups of a street; what is left are strangers
+OFF_CORNER = 1.0                      # m kept free of another road at a corner
+MOST = 400                            # buildings of one street
+
+
+@dataclass
+class Street:
+    buildings: list = field(default_factory=list)
+    left_out: list = field(default_factory=list)          # sentences
+
+
+def own_number(number: int, k: int) -> int:
+    """The number of the k-th building of a row, a street or a block: far from its neighbours' numbers."""
+    return Rng(number, f"building/of {k}").below(999999937)
+
+
+def _width(b) -> float:
+    return max(q[0] for p in b.parts for q in p.outline)
+
+
+def _shapes(b, dx: float) -> list:
+    return [([(x + dx, y) for x, y in p.outline], B.eaves(p)) for p in b.parts if not p.on and p.body != "posts"]
+
+
+def row(number: int, kind: str = "row", style: str = "", count: int = 0, fixed: dict | None = None, at=(0.0, 0.0),
+        turn: float = 0.0, level: float = 0.0, width: float = 0.0, avoid=(), before=(), after=()) -> list:
+    """The houses of one row from left to right, seen from the street. ``count`` 0 = as many as the kind has; ``width`` =
+    the room there is (fewer houses, never narrower ones; [] = not one fits). ``before`` / ``after`` = outlines at its ends,
+    in the row's frame. A kind without shared walls gives one building."""
+    if not style:
+        style = next((i for i, _s in ST.fitting(kind)), ST.BASE)
+    if kind not in K.kinds(style):
+        raise BuildingError(f"There is no kind {kind!r} (there are {', '.join(K.kinds(style))}).")
+    s = K.spec(kind, style)
+    r = Rng(number, "building/row")
+    most = G._whole(r, s["group"])
+    count = (count or most) if s["party"] else 1
+    alike = bool(s["alike"])
+    first: list = []
+    x = 0.0
+    looks = set(avoid)
+    for k in range(count):
+        n = own_number(number, k)
+        turned = bool(s["mirror"]) and k % 2 == 1
+        b = G.make(kind, n, style, fixed=fixed, design=number if alike else None, avoid=() if alike and k else tuple(looks),
+                   mirror=turned)
+        w = _width(b)
+        if width and x + w > width + 1e-6:
+            break
+        first.append((b, x, n, tuple(looks), turned))
+        looks = {b.looks["wall"]}
+        x = round(x + w, 3)
+    if width and s["party"] == 1 and len(first) == 1 and count > 1:
+        first = []                                              # half of a pair is no pair
+    out = []
+    for k, (b, x, n, keep, turned) in enumerate(first):
+        near = [q for j in (k - 1, k + 1) if 0 <= j < len(first) for q in _shapes(first[j][0], first[j][1])]
+        around = [([(a - x, c) for a, c in q], h) for q, h in near] + \
+                 [([(a - x, c) for a, c in q], 0.0) for q in (*before, *after)]
+        if around:
+            main = b.parts[0]
+            b = G.make(kind, n, style, fixed=fixed, design=number if alike else None, avoid=() if alike and k else keep,
+                       walls_near=G.near(main.outline, main.yards, around), mirror=turned)
+        b.at = [round(v, 3) for v in S.in_world([(x, 0.0)], at, turn)[0]]
+        b.turn, b.level = turn, level
+        out.append(b)
+    return out
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# a street
+# ----------------------------------------------------------------------------------------------------------------------
+
+def _weights(v, what: str) -> dict:
+    if isinstance(v, str):
+        v = {v: 1}
+    if not isinstance(v, dict) or not v or not all(isinstance(x, (int, float)) and x >= 0 for x in v.values()) or sum(v.values()) <= 0:
+        raise BuildingError(f"{what}: names with their shares are needed, not {v!r}.")
+    return v
+
+
+def choose_styles(number: int, styles, kinds: dict, place: str = "", year: int = 0, setting: str = "") -> list:
+    """[(style, share)]: the street's own, the second one, and the strangers – all of them may stand together."""
+    r = Rng(number, "building/street styles")
+    if styles:
+        pool = [(i, float(v)) for i, v in _weights(styles, "The styles").items() if v > 0]
+        for i, _v in pool:
+            if ST.raw(i) is None:
+                raise BuildingError(f"There is no style {i!r} (there are {', '.join(ST.ids())}).")
+    else:
+        got: dict = {}
+        for k in sorted(kinds):
+            for i, v in ST.fitting(k, place, year, setting) or ST.fitting(k, place, year) or ST.fitting(k, place):
+                got[i] = got.get(i, 0.0) + v * kinds[k]
+        pool = sorted(got.items()) or [(ST.BASE, 1.0)]
+    out: list = []
+    while pool and len(out) < 6:
+        i = r.weighted(tuple(pool))
+        out.append(i)
+        pool = [(j, v) for j, v in pool if j != i and all(ST.stand_together(j, o) for o in out)]
+    if len(out) == 1:
+        return [(out[0], 1.0)]
+    if len(out) == 2:
+        return [(out[0], MAIN + (1 - MAIN - SECOND)), (out[1], SECOND)]
+    return [(out[0], MAIN), (out[1], SECOND), *((i, (1 - MAIN - SECOND) / (len(out) - 2)) for i in out[2:])]
+
+
+def street(path, number: int, kinds=None, styles=None, width: float = 9.0, sides=(1, -1), place: str = "", year: int = 0,
+           setting: str = "", clear=(), fixed: dict | None = None, levels=None) -> Street:
+    """Buildings along a road: ``path`` = its middle line, ``width`` = from one plot to the other (road and pavements).
+    ``sides`` 1 = left of the path, -1 = right. ``kinds`` and ``styles`` = names with their shares (no styles: what fits the
+    place, year and setting). ``clear`` = outlines nothing may stand on. ``levels(x, y)`` = the ground's height."""
+    pts = S.clean([(float(x), float(y)) for x, y in path]) if len(path) > 3 else [(float(x), float(y)) for x, y in path]
+    pts = _open_clean([(float(x), float(y)) for x, y in path])
+    if len(pts) < 2:
+        raise BuildingError("A street needs at least two different points.")
+    kinds = _weights(kinds or {"row": 3, "semi": 1, "detached": 1}, "The kinds")
+    for k in kinds:
+        K.like(k) if k in K.KINDS else None
+    mix = choose_styles(number, styles, kinds, place, year, setting)
+    legs = [(a, b) for a, b in zip(pts, pts[1:])]
+    out = Street()
+    taken = [(S.ccw(list(q)), S.bbox(q)) for q in clear if len(q) >= 3]
+    count = 0
+    for side in sides:
+        r = Rng(number, f"building/street side {side}")
+        avoid: set = set()
+        back = {}                                                # one building line for a kind, along the whole side
+        for m, (a, c) in enumerate(legs):
+            long = math.dist(a, c)
+            d = ((c[0] - a[0]) / long, (c[1] - a[1]) / long)
+            n = (-d[1] * side, d[0] * side)                      # away from the road
+            s = 0.0
+            tries = 0
+            while s < long - 3.0 and count < MOST and tries < 400:
+                tries += 1
+                kind = r.weighted(tuple(sorted(kinds.items())))
+                known = [(i, v) for i, v in mix if kind in K.kinds(i) and ST.knows(i, kind)] or [(i, v) for i, v in mix if kind in K.kinds(i)]
+                if not known:
+                    raise BuildingError(f"There is no kind {kind!r} in the styles {', '.join(i for i, _v in mix)}.")
+                style = r.weighted(tuple(known))
+                spec = K.spec(kind, style)
+                gap = G._between(r, spec["gap"])
+                own = own_number(number, 1000 * (2 if side > 0 else 1) + count)
+                group = row(own, kind, style, fixed=fixed, width=long - s, avoid=avoid)
+                if not group:
+                    s += 2.0
+                    if tries > 60:
+                        break
+                    continue
+                if kind not in back:
+                    back[kind] = group[0].plot["front"]
+                off = width / 2 + back[kind]
+                got = _put(group, a, d, n, s, off, side, long, taken, legs, m, width)
+                if got is None:
+                    s += 2.5
+                    continue
+                for b, shape in got:
+                    b.plot = {**b.plot, "front": back[kind]}
+                    if back[kind] < 0.5:
+                        b.plot["fence"] = "none"
+                    if levels is not None:
+                        b.level = round(float(levels(*b.at)), 3)
+                    out.buildings.append(b)
+                    taken += [(q, S.bbox(q)) for q in shape]
+                    count += 1
+                avoid = {group[-1].looks["wall"], group[0].looks["wall"]}
+                s += sum(_width(b) for b in group) + max(gap, 0.0)
+    if not out.buildings:
+        out.left_out.append("The street is too short for a building.")
+    if count >= MOST:
+        out.left_out.append(f"The street is longer than {MOST} buildings – the rest is empty.")
+    return out
+
+
+def _open_clean(pts: list) -> list:
+    out = []
+    for p in pts:
+        if not all(math.isfinite(v) for v in p):
+            raise BuildingError("The street's line holds something that is no number.")
+        if not out or math.dist(out[-1], p) > 0.5:
+            out.append(p)
+    return out
+
+
+def _put(group, a, d, n, s, off, side, long, taken, legs, m, width):
+    """The group at its place along the road, or None: something stands there. [(building, [outline in the world])]"""
+    turn = math.degrees(math.atan2(-n[0], n[1])) % 360.0           # x along the front, y away from the road
+    total = sum(_width(b) for b in group)
+    out = []
+    for b in group:
+        x = b.at[0]
+        # seen from the road the houses run from left to right: on the left side of the path that is with it
+        t = s + x if side > 0 else s + total - x
+        b.at = [round(a[0] + d[0] * t + n[0] * off, 3), round(a[1] + d[1] * t + n[1] * off, 3)]
+        b.turn = round(turn, 4)
+        out.append((b, B.outline(b)))
+    for _b, shape in out:
+        for q in shape:
+            box = S.bbox(q)
+            for p, c in taken:
+                if c[0] < box[2] + 1 and c[2] > box[0] - 1 and c[1] < box[3] + 1 and c[3] > box[1] - 1 and _near(q, p, 0.8):
+                    return None
+            for j, (e, f) in enumerate(legs):                  # no house on another piece of the road
+                if j == m:
+                    continue
+                if min(S.to_edge(c, e, f)[0] for c in q) < width / 2 + OFF_CORNER or \
+                        any(S.cross(e, f, *g) for g in S.edges(q)):
+                    return None
+    return out
+
+
+def _near(a, b, gap: float) -> bool:
+    if S.overlap(a, b, 0.01):
+        return True
+    return min(min(S.to_ring(q, b) for q in a), min(S.to_ring(q, a) for q in b)) < gap
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# a city block
+# ----------------------------------------------------------------------------------------------------------------------
+
+def block(outline, number: int, kinds=None, style: str = "", corner: str = "shop", depth: float = 0.0, storeys=None,
+          chamfer: float = 0.0, fixed: dict | None = None, height_steps: int = 1) -> list:
+    """The houses of a city block: the outline (its streets on every side) is closed with houses round an open yard. The
+    corner houses have a front at both streets; between them stand houses of ``kinds`` (names with shares). ``storeys`` =
+    a number, or none: the kind's; houses differ from it by up to ``height_steps``. ``chamfer`` = m cut off the corners.
+    ``BuildingError`` when the block is too small for it (the kind "block" is one building round a yard)."""
+    o = S.ccw(S.clean([(float(x), float(y)) for x, y in outline]))
+    if len(o) < 3 or S.self_crossing(o):
+        raise BuildingError("The block's outline cannot be used.")
+    kinds = _weights(kinds or {"shop": 1}, "The kinds")
+    if not style:
+        style = next((i for i, _s in ST.fitting(corner)), ST.BASE)
+    for k in (*kinds, corner):
+        if k not in K.kinds(style):
+            raise BuildingError(f"There is no kind {k!r} (there are {', '.join(K.kinds(style))}).")
+    r = Rng(number, "building/block")
+    deep = depth or min(14.0, max(8.0, G._between(r, K.spec(corner, style)["d"])))
+    base = int(storeys) if storeys else G._whole(r, K.spec(corner, style).get("storeys", 3))
+    es, n = S.edges(o), len(o)
+    turns = []                                                # at corner i, between wall i-1 and wall i
+    for i in range(n):
+        d0, d1 = S.direction(es[i - 1]), S.direction(es[i])
+        turns.append(math.atan2(d0[0] * d1[1] - d0[1] * d1[0], d0[0] * d1[0] + d0[1] * d1[1]))
+    legs = []
+    for t in turns:
+        inner = math.pi - t                                   # the angle inside the block
+        u = r.u()
+        legs.append(3.0 + 4.0 * u if inner > math.pi else deep / math.tan(max(0.3, inner / 2)) + 2.2 + 2.5 * u)
+    shapes = []                                               # (kind, world outline, number of fronts)
+    middles = []
+    for i in range(n):
+        long = S.length(es[i]) - legs[i] - legs[(i + 1) % n]
+        if long < -1e-6:
+            raise BuildingError(f"The block is too small: side {i + 1} is {S.length(es[i]):.0f} m long, and its corner houses need "
+                                f"{legs[i] + legs[(i + 1) % n]:.0f} m.")
+        cut = []
+        while long > 1e-6:
+            kind = r.weighted(tuple(sorted(kinds.items())))
+            lo, hi = G._pair(K.spec(kind, style)["w"])
+            w = lo + (hi - lo) * r.u()
+            cut.append([kind, w, lo])
+            if sum(q[1] for q in cut) >= long:
+                break
+        total = sum(q[1] for q in cut)
+        if len(cut) > 1 and total - long > cut[-1][1] / 2 or len(cut) == 1 and long < 0.7 * cut[0][2]:
+            total -= cut.pop()[1]
+        middles.append([(k, w * long / total) for k, w, _lo in cut] if cut else [])
+        if not cut and long > 0:                              # too short for a house: the corners take it
+            legs[i] += long / 2
+            legs[(i + 1) % n] += long / 2
+    for i in range(n):
+        c, (d0, d1) = o[i], (S.direction(es[i - 1]), S.direction(es[i]))
+        n0, n1 = S.outward(es[i - 1]), S.outward(es[i])
+        a, z = (c[0] - d0[0] * legs[i], c[1] - d0[1] * legs[i]), (c[0] + d1[0] * legs[i], c[1] + d1[1] * legs[i])
+        k = deep * math.tan(turns[i] / 2)
+        inner = (c[0] - d0[0] * k - n0[0] * deep, c[1] - d0[1] * k - n0[1] * deep)
+        top = [c]
+        if chamfer > 0.5 and turns[i] > 0.3 and legs[i] > chamfer + 2:
+            top = [(c[0] - d0[0] * chamfer, c[1] - d0[1] * chamfer), (c[0] + d1[0] * chamfer, c[1] + d1[1] * chamfer)]
+        q = [a, *top, z, (z[0] - n1[0] * deep, z[1] - n1[1] * deep), inner, (a[0] - n0[0] * deep, a[1] - n0[1] * deep)]
+        shapes.append((corner, q, 1 + len(top)))
+        s = legs[i]
+        for kind, w in middles[i]:
+            lo, hi = G._pair(K.spec(kind, style).get("d", [deep, deep]))
+            dp = min(deep, max(min(lo, deep), min(hi, deep) - 1.5 * r.u()))
+            p0 = (c[0] + d1[0] * s, c[1] + d1[1] * s)
+            p1 = (p0[0] + d1[0] * w, p0[1] + d1[1] * w)
+            shapes.append((kind, [p0, p1, (p1[0] - n1[0] * dp, p1[1] - n1[1] * dp), (p0[0] - n1[0] * dp, p0[1] - n1[1] * dp)], 1))
+            s += w
+    for i, (_k, q, _f) in enumerate(shapes):
+        if S.self_crossing(q) or any(S.overlap(q, p, 0.1) for _j, p, _g in shapes[:i]):
+            raise BuildingError(f"The block is too narrow for houses {deep:.0f} m deep on every side and a yard between them.")
+    out: list = []
+    for i, (kind, q, fronts) in enumerate(shapes):
+        at = q[0]
+        turn = math.degrees(math.atan2(q[1][1] - at[1], q[1][0] - at[0])) % 360.0
+        near = [(S.in_frame(p, at, turn), 0.0) for j, (_k, p, _f) in enumerate(shapes) if j != i]
+        want = dict(fixed or {})
+        step = r.below(2 * height_steps + 1) - height_steps if height_steps else 0
+        want.setdefault("storeys", max(1, min(B.STOREYS_MOST, base + step)))
+        if want.get("roof") is None and K.spec(kind, style)["ridge"].get("along", 0) > 0:
+            want.setdefault("ridge", "along")
+        avoid = {out[-1].looks["wall"]} if out else set()
+        if i == len(shapes) - 1 and out:
+            avoid.add(out[0].looks["wall"])
+        b = G.make(kind, own_number(number, i), style, outline=S.in_frame(q, at, turn), fronts=list(range(fronts)),
+                   neighbours=near, fixed=want, avoid=avoid)
+        b.at, b.turn = [round(at[0], 3), round(at[1], 3)], round(turn, 4)
+        b.plot = {"front": 0.0, "fence": "none"}
+        out.append(b)
+    return out
