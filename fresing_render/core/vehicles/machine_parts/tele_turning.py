@@ -3,6 +3,7 @@ crossed outriggers at each end, a ring, and on it the cab on the left, the boom 
 weight behind. The cab, wheels and lamps are the site telehandler's (``telehandler_17.py``): makers use one cab for both."""
 from __future__ import annotations
 
+import functools
 from dataclasses import replace
 
 import numpy as np
@@ -36,7 +37,7 @@ def plan(g) -> Plan:
     x0, x1 = f.one((-2.33, 0, 0))[0], f.one((-.62, 0, 0))[0]
     mounts = {"back": Mount((g.rear - .002, 0.0, 1.86), (-1, 0, 0), .62), "hood": Mount((c - 1.60, -.74, 2.225), (0, 0, 1), .30), "side_l": Mount((c, g.width / 2 - .002, 1.24), (0, 1, 0), .30)}
     return Plan(g.rear, e, .375, 1.165 + UP, 1.60, X[:2], (x1 - x0, .92), (g.rear + b.get("pin", .26), 0.0, b.get("pinz", 2.40)), .45, g.face, ring=(c, 0.0, 1.44), legs=((END0, END1), (-g.wheelbase - END1, -g.wheelbase - END0)), leg_z=HIGH0,
-                mounts=mounts, look=LOOK, carriage=1.24, angle={"all": 30.0, "crab": 30.0}, exhaust=(g.rear + 1.22, -.63, 2.215), solids=((-g.wheelbase - e, e, g.width / 2, 0.0, 1.42, False), (g.rear, c + .9, g.width / 2 - .05, 1.47, 2.1, True), (x0, x1, g.width / 2, 1.47, g.top, True)))
+                mounts=mounts, look=LOOK, carriage=1.24, link=T17.steered_by, angle=T17.turns_by(g.wheelbase, (g.width - g.w1) / 2), exhaust=(g.rear + 1.22, -.63, 2.215), solids=((-g.wheelbase - e, e, g.width / 2, 0.0, 1.42, False), (g.rear, c + .9, g.width / 2 - .05, 1.47, 2.1, True), (x0, x1, g.width / 2, 1.47, g.top, True)))
 
 
 class Fit(T17.Fit):
@@ -65,6 +66,16 @@ def shell(*args, h=.009, **kw):
     """``_lift.shell``; from some way off its skin is not evened (that took 40 s): its shine is the true one all the same."""
     from . import _lift
     return _lift.shell(*args, h=h, **kw) if K.close() else _lift.shell(*args, h=max(h, .016), even=0, **{"tol": 2.4, **kw})
+
+
+def leaned(fn):
+    """The drawing close up, each large piece without the triangles that neither its shape nor its shine needs."""
+    @functools.wraps(fn)
+    def draw(m, v):
+        fn(m, v)
+        if m.close:
+            m.parts = [T17.drawn().lean(p) for p in m.parts]
+    return draw
 
 
 def _n(m):
@@ -137,6 +148,7 @@ def housing(m, v, s, wb):
 
 
 @drawn("body", limits=MOST["lower"])
+@leaned
 def chassis(m, v):
     """The lower part: a frame of plates between the axles, tank and tool box at its sides with the way up to the cab, covers over the wheels, the legs' housings."""
     wb, W, r = v.wheelbase, v.width / 2 - .003, v.tyre_r
@@ -171,7 +183,7 @@ def chassis(m, v):
         m.add(slab("LATCH", "black", rect(-.03, -.045, .03, .045, .012, 4) + [x1 - .17, 1.12], SIDE, -W - .012, -W + .002, .003))
         signs(m, [(f"FR {code(v)}", .115, ((x0 + x1) / 2 + .02, W, 1.19), (0, 1, 0)), (f"FR {code(v)}", .115, ((x0 + x1) / 2, -W - .008, 1.17), (0, -1, 0)), ("warn", .085, (x0 + .30, W, .80), (0, 1, 0))])
     for x, s in ((0.0, 1), (-wb, -1)):
-        m.add(rbox("AXLE CRADLE", "chassis", (.24, .34, .26), (x, 0, .80), .02, 1))
+        m.add(rbox("AXLE CRADLE", "chassis", (.215, .34, .26), (x - s * .0925, 0, .80), .02, 1))                   # behind the steering cylinder
         fender(m, v, x, s, s > 0)
         housing(m, v, s, wb)
     m.box(-wb - END1, END1, .60, .42, 1.40)
@@ -190,6 +202,7 @@ def code(v) -> int:
 
 # --------------------------------------------------------------------------------------------- the upper part
 @drawn("body", limits=MOST["upper"])
+@leaned
 def upper(m, v):
     """Floor, the two tall plates the boom hangs between, the weight round their foot, the engine's hood on the right, a cooler's cover behind the cab."""
     c, W, n = ring_x(v), v.width / 2 - .02, _n(m)
@@ -346,6 +359,7 @@ def fits(v) -> list:
 
 
 @drawn("leg", limits=MOST["beam"])
+@leaned
 def leg(m, v):
     """The left leg lying to the left from its pin at 0. ``part`` 0 = the box with its cylinder's ear, 1 and 2 = what slides out."""
     n = 6 if m.close else 1
@@ -382,6 +396,7 @@ ACROSS = np.array([[0.0, 1.0, 0], [-1.0, 0, 0], [0, 0, 1.0]])
 
 
 @drawn("leg", limits=MOST["beam"])
+@leaned
 def foot(m, v):
     """The foot under its pin at 0: a sole with turned-up edges, two slanting ears."""
     n = 3 if m.close else 1

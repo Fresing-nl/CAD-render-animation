@@ -115,6 +115,9 @@ def normal():
 
 def slab(name, mat, outline, frame, w0, w1, r=.003, node="body", holes=(), seg=None, **k):
     """A plate; its edges a little simpler than the kit's: this machine has two hundred of them."""
+    if close() and r > 0 and len(outline) > 30:                    # a cut edge bends in steps of .3 mm, not finer
+        o = max(_cross(outline).simplify(.0003).to_polygons(), key=len)
+        outline = o if len(o) < len(outline) else outline
     return _kit.slab(name, mat, outline, frame, w0, w1, 0 if normal() and r <= .0045 else r, node, holes=holes, seg=seg or (2 if close() else 1), **k)
 
 
@@ -125,7 +128,7 @@ def rbox(name, mat, size, at=(0, 0, 0), r=.01, seg=2, node="body", taper=None):
 
 
 def pin(a, b, r, **k):
-    ps = [thinned(p, .5) if p.name == "PIN" else thinned(p, .6) if p.name == "GREASE NIPPLE" else p for p in _kit.pin(a, b, r, **k)] if close() else _kit.pin(a, b, r, **k)
+    ps = [thinned(p, .5) if p.name in ("PIN", "PIN HEAD") else thinned(p, .6) if p.name == "GREASE NIPPLE" else p for p in _kit.pin(a, b, r, **k)] if close() else _kit.pin(a, b, r, **k)
     return [p if p.name != "PIN HEAD" else _plain_head(p) for p in ps] if normal() else ps
 
 
@@ -229,7 +232,7 @@ def engine(m, pose):
         m.parts.append(rbox("GRILLE FIN", "blackpaint", (.010, .040, .268), (x, -1.150, 1.247), .003, 1).moved(R=[[.80, .60, 0], [-.60, .80, 0], [0, 0, 1]], t=(x - .80 * x + .60 * 1.150, -1.150 + .60 * x + .80 * 1.150, 0)))
     m.parts.append(rbox("GRILLE BAR", "blackpaint", (.66, .012, .014), (-1.637, -1.160, 1.247), .003, 1))
     # slots in the top, following the hood
-    slots = [slab("HOOD SLOT", "dark", rounded([(x - .012, y - .075), (x + .012, y - .075), (x + .012, y + .075), (x - .012, y + .075)], .010, 3), FLAT, 0, .0015, 0) for y in (-.92, -.71) for x in np.linspace(-1.40, -1.88, 9)]
+    slots = [slab("HOOD SLOT", "dark", rounded([(x - .012, y - .075), (x + .012, y - .075), (x + .012, y + .075), (x - .012, y + .075)], .010, 1), FLAT, 0, .0015, 0) for y in (-.92, -.71) for x in np.linspace(-1.40, -1.88, 9)]
     for p in slots if close() else slots[::2]:
         k = len(p.V) and p.V[:, :2].mean(0)
         q, nn = hit(f, (k[0], k[1], 2.4), (0, 0, -1))
@@ -248,7 +251,7 @@ def engine(m, pose):
     # exhaust: a pipe with a heat shield and a slanted end; the air's pre-cleaner
     m.parts += [tube("EXHAUST SHIELD", "blackpaint", [(-1.985, -.440, 1.52), (-1.985, -.440, 1.760)], .058, 28), tube("EXHAUST", "steel", bent([(-1.985, -.440, 1.70), (-1.985, -.440, 1.880), (-2.075, -.440, 1.960)], .07, 6), .036, 24),
                 tube("EXHAUST", "dark", [(-2.070, -.440, 1.9560), (-2.0765, -.440, 1.9615)], .032, 20)]
-    m.parts += few([rbox("SHIELD SLOT", "dark", (.004, .010, .15), (-1.985 + .0575 * math.cos(a), -.440 + .0575 * math.sin(a), 1.655), .002, 1).moved(R=np.eye(3)) for a in np.linspace(0, 2 * math.pi, 10, endpoint=False)])
+    m.parts += few([rbox("SHIELD SLOT", "dark", (.004, .010, .15), (-1.985 + .0575 * math.cos(a), -.440 + .0575 * math.sin(a), 1.655), 0, 0) for a in np.linspace(0, 2 * math.pi, 10, endpoint=False)])
     m.parts += [revolve("PRE-CLEANER", "black", [(0, .150), (.050, .148), (.075, .125), (.078, .060), (.070, .050), (.045, .042), (.040, 0)], 32, "z").moved(t=(-.80, -.440, 1.585)), revolve("PRE-CLEANER RING", "clear", [(.0785, .118), (.0800, .110), (.0800, .070), (.0785, .062)], 32, "z").moved(t=(-.80, -.440, 1.585))]
 
 
@@ -257,7 +260,7 @@ def traction_tyre():
     """A cross-ply tyre for building sites: heavy slanted lugs that meet in the middle and run down over the shoulder."""
     lug = [(.50, 1.01), (.34, .70), (.10, .34), (-.28, -.06), (.10, -.06), (.62, .44), (.90, 1.01)]
     other = [(u + .5, -v) for u, v in lug[::-1]]
-    ps = tyre(R, W, .322, [(lug, 0), (other, 0)], 20, .040, crown=.10, text="FR 15.5-80-24", n=48 if close() else None)
+    ps = tyre(R, W, .322, [(lug, 0), (other, 0)], 20, .040, crown=.10, n=44 if close() else None)
     if not close():
         if not light():                                                                                                  # the same lugs, plain
             P, b, one = 2 * math.pi * R / 20, W / 2, []
@@ -272,11 +275,14 @@ def traction_tyre():
             ps[1:] = around([joined(one)], 20)
         return ps
     P, b = 2 * math.pi / 20, W / 2
+    q = ps[1]                                                                                                             # nobody sees what of a lug lies in the tyre
+    q.T = q.T[~(np.hypot(q.V[:, 0], q.V[:, 2]) < R - .046 - .10 * b * (np.abs(q.V[:, 1]) / b) ** 2.6)[q.T].all(1)]
     for s in (1, -1):                                                                                                     # the lugs' feet on the shoulder
         r = np.array([R - .024, R - .060, R - .105, R - .125])
         a0, a1 = np.array([.50, .53, .60, .66]) * P, np.array([.90, .89, .86, .82]) * P
         o = np.concatenate([np.stack([r * np.cos(a0), r * np.sin(a0)], 1), np.stack([r * np.cos(a1), r * np.sin(a1)], 1)[::-1]])
         q = side("TYRE BLOCK", "solid_rubber", o, *sorted((s * b * .86, s * b * .985)), r=0, angle=35)
+        q.T = q.T[~(np.abs(q.V[:, 1]) < b * .87)[q.T].all(1)]
         ps.append(around([q], 20, 0 if s > 0 else P / 2)[0])
     return ps
 
@@ -300,7 +306,7 @@ def rim_24():
 
 def _mudguard(x0, a0, a1, end=.030):
     """A black guard over a wheel: a bent sheet with rolled edges, its ends drawn out."""
-    a = np.radians(np.linspace(a0, a1, 40 if close() else 20 if not light() else 7))
+    a = np.radians(np.linspace(a0, a1, 30 if close() else 20 if not light() else 7))
     r = .698 + np.where(np.degrees(a) > (a0 + a1) / 2, end, .030) * ease((np.abs(np.degrees(a) - (a0 + a1) / 2) - abs(a1 - a0) / 2 + 30) / 60)
     P = np.stack([x0 + r * np.cos(a), 0 * a, R + r * np.sin(a)], 1)
     out = np.stack([np.cos(a), 0 * a, np.sin(a)], 1)
@@ -311,6 +317,27 @@ def _mudguard(x0, a0, a1, end=.030):
     return bar("FENDER", "plastic", P, s, out, angle=20)
 
 
+def _axles() -> list:
+    """Both axles with their steering, the wheels straight ahead: the pieces the machine of parts is made of."""
+    from types import SimpleNamespace as V
+    from ..machine_parts import steering as ST, telehandler_17 as T17
+    lv, ps = "close" if close() else "near", []
+    pick = lambda a, b, c: a if close() else b                                                                            # noqa: E731
+    v = lambda **k: V(level=lv, near=True, close=close(), pick=pick, **k)                                                 # noqa: E731
+    flat = lambda q: [p for p in q.parts]                                                                                 # noqa: E731
+    for x, g in ((0, 1), (-WB, -1)):
+        ps += [p.moved(t=(x, 0, R)) for p in flat(T17.axle(v(track=TR - .20, wide=.20 + .4 * W - .13, r=R * .19, steered=True)))]
+        k = T17.steered_by(g, TR, R, W)
+        q, r = ST.fitted(k, TR, W, T17.MOST_TURN, WB), k.r * ST.ROD
+        at = (x + g * q.rod, 0, R + k.high)
+        ps += [p.moved(t=at) for p in flat(ST.barrel(v(half=q.end - q.stroke - k.r * 1.3, r=k.r, back=q.rod, drop=k.high - k.beam * .8, ahead=g))) + flat(ST.rod(v(end=q.end, r=r)))]
+        t = math.atan2(q.back - q.rod, q.arm + TR - q.end) * g
+        M = np.array([[math.cos(t), math.sin(t), 0], [-math.sin(t), math.cos(t), 0], [0, 0, 1]])
+        mine = [p.moved(M, (at[0], q.end, at[2])) for p in flat(ST.tie(v(long=q.long, r=r)))] + [p.moved(t=(x, TR, R)) for p in flat(ST.knuckle(v(tall=k.tall, root=k.root, ahead=g * q.back, over=q.arm, high=k.high, r=r)))]
+        ps += both(mine)
+    return ps
+
+
 def wheels(m, pose):
     t = traction_tyre() + rim_24()
     m.parts += on_axle(t, 0, TR, R, ("wheel_fl", "wheel_fr")) + on_axle(t, -WB, TR, R, ("wheel_rl", "wheel_rr"))
@@ -319,14 +346,7 @@ def wheels(m, pose):
     if light():
         m.parts += [rbox("AXLE", "castiron", (.2, 1.6, .2), (x, 0, R), 0, 0) for x in (0, -WB)]
         return
-    for x in (0, -WB):
-        a = many(join, rod((x, -.62, R), (x, .62, R), .070, .01), [ball_box((x - .14, -.17, R - .15), (x + .14, .17, R + .15), .05), rod((x, .52, R), (x, .66, R), .088, .012).both(), ball_box((x - .06, .60, R - .165), (x + .06, .70, R + .165), .025).both()], .04)
-        m.parts.append(cast("AXLE", "castiron", a, .024, tol=6))
-        if not close():
-            continue
-        m.parts += both([turned("STEER HUB", "castiron", [(0, 0), (.115, 0), (.125, .010), (.125, .16), (.10, .17), (.10, .28), (0, .28)], 36).moved(t=(x, .70, R))])
-        s = 1 if x else -1
-        m.parts += both([tube("STEER RAM", "blackpaint", [(x + s * .175, .16, R), (x + s * .175, .40, R)], .032, 18), tube("STEER RAM ROD", "chrome", [(x + s * .175, .39, R), (x + s * .155, .640, R)], .016, 12)])
+    m.parts += _axles()
     # what holds the mudguards
     for x0, ang in ((0, 75), (0, 135), (-WB, 85), (-WB, 140)):
         a = math.radians(ang)
@@ -496,6 +516,14 @@ def shell(m, pose):
         m.parts.append(rbox("ROOF BAR", "blackpaint", (.028, .74, .050), (x, MID - .01, 2.640), .008, 2))
     # a rail to hold on to, left of the door and behind it
     m.parts += [tube("GRIP", "rubber", bent([(-2.215, _wall(1.92) - .01, 1.905), (-2.185, _wall(1.95) + .055, 1.96), (-2.075, _wall(2.35) + .055, 2.30), (-2.090, _wall(2.4) - .01, 2.385)], .04), .013, 12)]
+
+
+def pane_in(name, outline, *a, **k):
+    """``machine_kit.pane_in``, close up with the bends of its edge in steps of .25 mm: three rings of rubber follow each point."""
+    if close():
+        q = max(_cross(outline).simplify(.00025).to_polygons(), key=len)
+        outline, k = (q, {**k, "fine": True}) if len(q) < len(outline) else (outline, k)
+    return _kit.pane_in(name, outline, *a, **k)
 
 
 def panes(m, pose):
@@ -845,6 +873,15 @@ def _true(p, least=.72):
     return replace(p, V=np.concatenate([p.V, A[k].reshape(-1, 3)]), N=np.concatenate([p.N, np.repeat(g[k], 3, 0)]), T=T)
 
 
+def lean(p, least=250):
+    """A finished piece without the triangles that neither its shape (.3 mm) nor its shine needs: they pay for what one does see."""
+    if p is None or len(p.T) < least or p.uv is not None:
+        return p
+    from ..machine_parts.truck_small_hidden import sleeked
+    q = sleeked(p, *((.00025, 3.0) if p.mat == "body" else (.0004, 4.5)))
+    return q if len(q.T) < .97 * len(p.T) else p
+
+
 def make(m, pose):
     only = pose.get("only")
     for g in GROUPS:
@@ -854,7 +891,8 @@ def make(m, pose):
         if p is not None and p.name.endswith(" PRINT"):
             g = min((q for q in m.parts if q is not None and q.name == p.name[:-5] + "GLASS"), key=lambda q: np.linalg.norm(q.V.mean(0) - p.V.mean(0)))
             m.parts[i] = p.moved(t=tuple(-.0022 * unit(*g.N.mean(0))))
-    if close():                                                                                                             # small round things nobody measures
+    if close():                                                                                                             # what neither the shape nor its shine needs; small round things nobody measures
+        m.parts = [lean(p) for p in m.parts]
         m.parts = [thinned(p, .55) if p is not None and p.name in ("WORK LAMP CUP", "SEAT CUSHION", "SEAT BACK", "SEAT BELLOWS") else p for p in m.parts]
     if normal():
         m.parts = [thinned(p, MOST[p.name] / len(p.T)) if p is not None and len(p.T) > MOST.get(p.name, 1e9) else p for p in m.parts]

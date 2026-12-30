@@ -18,8 +18,8 @@ from .forklift_35 import named
 
 LOOK = "telehandler_17"
 WEARS = (LOOK, "tele_turning")          # the looks that have its wheels, axles and lamps
-MOST = {"body": (47000, 10500, 1250), "cab": (45000, 10300, 1300), "wheel": (8000, 1800, 130), "axle": (3400, 420, 30), "outer": (9800, 2900, 200), "inner": (2700, 900, 60), "head": (8200, 2100, 90),
-        "carriage": (6800, 1900, 160), "forks": (5400, 1500, 60), "leg": (5200, 1500, 110), "lamp": (1700, 330, 40), "sign": (420, 420, 0)}
+MOST = {"body": (47000, 10500, 1250), "cab": (45000, 10300, 1300), "wheel": (7500, 1800, 130), "axle": (3400, 420, 30), "outer": (9800, 2900, 200), "inner": (2700, 900, 60), "head": (8200, 2100, 90),
+        "carriage": (6800, 1900, 160), "forks": (5400, 1500, 60), "leg": (5200, 1500, 110), "lamp": (1300, 330, 40), "sign": (420, 420, 0)}
 FLOOR = {"close": 160, "near": 60, "light": 24}
 WB, FACE, REAR, WIDE, TOP, NOSE = 2.75, 1.94, -4.325, 2.44, 2.69, 1.0                     # as drawn
 BACK = .036                             # the carriage stands this much further back than drawn: a tool's hooks reach that far
@@ -93,7 +93,7 @@ def plan(g) -> Plan:
     y = f.one((0, T.MID, 0))[1]
     mounts = {"hood": Mount(f.one((-1.30, -.72, 1.60)), (0, 0, 1), .34), "back": Mount(f.one((REAR + .06, 0, 1.30)), (-1, 0, 0), .60), "side_l": Mount(f.one((-1.25, 1.215, .92)), (0, 1, 0), .24)}
     r = g.r1
-    return Plan(x(REAR) - .095, x(NOSE), .40, 1.165, 1.62, (x(-1.42), y), (x(-.62) - x(-2.33), .92), (x(T.PIVOT[0]), 0.0, T.PIVOT[1]), .60, g.face, legs=((x(.70), x(1.0) + .13),), leg_z=T.HINGE[1], mounts=mounts, look=LOOK, carriage=1.42,        # (with the eye for a trailer)
+    return Plan(x(REAR) - .095, x(NOSE), .40, 1.165, 1.62, (x(-1.42), y), (x(-.62) - x(-2.33), .92), (x(T.PIVOT[0]), 0.0, T.PIVOT[1]), .60, g.face, legs=((x(.70), x(1.0) + .13),), leg_z=T.HINGE[1], mounts=mounts, look=LOOK, carriage=1.42, link=steered_by, angle=turns_by(g.wheelbase, (g.width - g.w1) / 2),        # (with the eye for a trailer)
                 solids=((x(REAR), x(NOSE), .30, .42, .95, False), (-g.wheelbase - r, r, g.width / 2, 0.0, 2 * r, False), (x(-2.33), x(-.62), g.width / 2, 1.1, g.top, False)))
 
 
@@ -185,38 +185,76 @@ def wheel(v) -> Model:
     ps = _at_level(v, lambda T: [p for p in T.traction_tyre() + T.rim_24() if p is not None])
     if v.level == "near":
         ps = [K.thinned(p, T.MOST[p.name] / len(p.T)) if len(p.T) > T.MOST.get(p.name, 1e9) else p for p in ps]
+    if v.level == "close":
+        ps = [T.lean(p) for p in ps]
     k = np.array([v.tyre_r / T.R, v.tyre_w / T.W, v.tyre_r / T.R])
     N = lambda p: (p.N / k) / np.linalg.norm(p.N / k, axis=1, keepdims=True)                     # noqa: E731
     return Model([replace(p, V=p.V * k, N=N(p), node="body") for p in thin(ps, v.level, "wheel")])
 
 
-PIVOT_IN = .440                         # the axle's yoke this far in from the wheel's middle: the inner wheel turns 48 degrees beside it
+TYRES = ((.645, .41), (.575, .445))      # the site ones' and the turning ones': radius, width
+MOST_TURN = 44.0                         # degrees the inner wheel turns: further its tie rod would touch the rim
+
+
+def hub_numbers(R, w) -> tuple:
+    """(the axle's gauge its castings are drawn from, how far the turning hub goes out from the upright pin to the wheel's disc)."""
+    return .155 * R, .031 * w / drawn().W
+
+
+def steered_by(ahead, y, R, w):
+    """``Plan.link``: the steering cylinder on top of the axle, away from the machine's middle."""
+    from .steering import Link
+    r, root = hub_numbers(R, w)
+    beam, c, rim = r * .82, .062 * R, .286 / drawn().R * R
+    return Link(round(.10 * R, 4), round(beam + c + .003, 4), round(c, 4), round(root, 4), round(r * .74, 4), round(beam, 4), round(math.sqrt(rim * rim - (beam + c) ** 2) - .010, 4), round(.46 * R, 4))
+
+
+def turns_by(base, y) -> dict:
+    """How far each way of steering goes, so that the inner wheel turns ``MOST_TURN``: ``Plan.angle``."""
+    k = 1 / math.tan(math.radians(MOST_TURN))
+    a = {s: math.floor(math.degrees(math.atan(1 / (k + y / far))) * 2) / 2 for s, far in (("front", base), ("all", base / 2))}
+    return {**a, "crab": 32.0}
 
 
 def axle(v) -> Model:
-    """The drawn beam with its differential, its middle at 0, and in each deep rim the pivot the wheel turns on."""
-    T = drawn()
-    y = v.track + v.wide + .13 - .4 * T.W                                                        # the wheel's middle
-    ps = [p.moved(t=(0, 0, -T.R)) for p in named(group("wheels", v.level), "AXLE") if abs(p.V[:, 0].mean()) < .5]
-    end = max(float(np.abs(p.V[:, 1]).max()) for p in ps)
-    out = []
-    for p in thin(ps, v.level, "axle"):
-        V, a = p.V.copy(), np.abs(p.V[:, 1])
-        V[:, 1] += np.sign(V[:, 1]) * (y - PIVOT_IN - end) * np.clip((a - .20) / .30, 0, 1)
-        out.append(replace(p, V=V))
-    if v.near:
-        stub = kit.revolve("STEERING PIN", "castiron", [(0, y - PIVOT_IN - .05), (.024, y - PIVOT_IN - .05), (.024, y - .395), (.060, y - .33), (.060, y - .11), (0, y - .09)], v.pick(20, 12, 5), "y")
-        out += [stub, stub.mirrored()]
+    """One axle, its middle at 0: a tapered tube with the gear's housing hung low, so that the steering cylinder passes over it, at each end a yoke whose ears hold the upright pins the wheel's hub turns on, its drive joint in
+    between on the same line. The hub, the cylinder and its rods come from the frame (``steering.py``)."""
+    R, w = min(TYRES, key=lambda q: abs(q[0] - v.r / .19))
+    r, root = hub_numbers(R, w)
+    y = v.track + v.wide + .13 - .4 * w                                                          # the wheel's middle
+    e = y - w / 2 - .03
+    if v.level == "light":
+        return Model([kit.rbox("AXLE", "castiron", (.24 * R, 2 * e, .26 * R), (0, 0, 0), 0, 0)])
+
+    def one(T):
+        n, close = 24 if T.close() else 14, T.close()
+        ps = [T.revolve("AXLE", "castiron", [(0, -e), (r * .82, -e), (r * .86, -e * .62), (r * .95, -.26), (r * .98, 0), (r * .95, .26), (r * .86, e * .62), (r * .82, e), (0, e)], n, "y"),
+              T.revolve("AXLE HOUSING", "castiron", [(0, -r * 1.9), (r * .62, -r * 1.9), (r * .66, -r * 1.5), (r * 1.15, -r * 1.05), (r * 1.40, -r * .55), (r * 1.46, 0), (r * 1.40, r * .55), (r * .95, r * .95), (0, r * 1.15)], n, "x").moved(t=(0, 0, -r * .62))]
+        t, o = r * .74, r * 1.02
+        c = [(e - .05, -r * .80), (e + .01, -o), (y + r * .30, -o), (y + r * .52, -o + .010), (y + r * .52, -t), (y - r * 1.02, -t), (y - r * 1.17, -t * .72), (y - r * 1.17, t * .72), (y - r * 1.02, t), (y + r * .52, t), (y + r * .52, o - .010), (y + r * .30, o), (e + .01, o), (e - .05, r * .80)]
+        for s in (1, -1):
+            ps.append(T.slab("AXLE YOKE", "castiron", [(s * a, b) for a, b in c][::s], kit.FRONT, -r * .62, r * .62, .008 if close else 0, seg=1))
+            for u in (1, -1):
+                ps.append(T.tube("KINGPIN", "castiron", [(0, s * y, u * (t - .010)), (0, s * y, u * (o + r * .08))], r * .50, 16 if close else 8))
+                ps += [q for f in (-1, 1) if close for q in T.bolt((f * r * .24, s * y, u * (o + r * .08)), (0, 0, u), .010, washer=False)]
+            # the drive shaft's joint, its middle on the pins' line, seen between the ears; the hub's housing goes round it
+            ps += [T.tube("DRIVE JOINT", "greased", [(0, s * (e - .01), 0), (0, s * (y - r * .20), 0)], r * .34, 10 if close else 6), T.revolve("DRIVE JOINT", "seal", [(0, -r * .52), (r * .42, -r * .40), (r * .58, 0), (r * .42, r * .40), (0, r * .52)], 12 if close else 8, "y").moved(t=(0, s * (y - r * .72), 0))]
+        return ps
+    out = _at_level(v, one)
     if not v.steered:                                                  # its wheels turn with nothing: their hubs are the axle's own
-        out += [q for p in spindle(v).parts for q in (p.moved(t=(0, y, 0)), p.moved(t=(0, y, 0)).mirrored())]
+        from types import SimpleNamespace as V
+        out += [q.moved(R=np.diag([1.0, s, 1.0]), t=(0, s * y, 0)) for q in _hub(V(r=r, root=root), v) for s in (1, -1)]
     return Model(out)
 
 
+def _hub(k, v) -> list:
+    t = k.r * .74
+    return [kit.revolve("AXLE HUB", "castiron", [(0, -t * .7), (t * .74, -t * .7), (t * .86, .010), (t * 1.02, k.root * .62), (t * 1.02, k.root), (0, k.root)], v.pick(30, 16, 5), "y")]
+
+
 def spindle(v) -> Model:
-    """The hub a steered wheel turns with: a drum in its rim round the axle's pivot."""
-    if not v.near:
-        return Model([kit.tube("STEER HUB", "castiron", [(0, -.24, 0), (0, v.wide, 0)], .11, 5)])
-    return Model([kit.revolve("STEER HUB", "castiron", [(0, -.24), (.112, -.24), (.128, -.215), (.128, -.06), (.105, -.045), (.105, v.wide), (0, v.wide)], v.pick(32, 18, 5), "y")])
+    """Nothing: what turns with a steered wheel comes with its arm from the frame (``steer_knuckle``)."""
+    return Model([])
 
 
 def lamp(v, look: int, name: str) -> Model:
