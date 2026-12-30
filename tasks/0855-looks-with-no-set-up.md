@@ -90,3 +90,18 @@ graphics card), made by `tasks/0855/pictures.py`.
 5. An older project: off, with a tick to switch it on.
 
 **Pictures for the owner's OK before queueing:** at 100 %, before and after: crane, mill, a close-up of bolts, a painted cover.
+
+---
+
+# 0855c – Do your grey CAD colours mean bare metal? (brief 30 Dec, lead)
+
+**Who:** worker, then the owner · **Model:** Sonnet · effort Medium · **Status:** open – can start · **Branch:** the session's
+**Area:** new `tools/grey_check.py` and its test; `tasks/0855/`; nothing in the app, no version
+
+Study 0676, fix **M** and question Q2: light, neutral grey from CAD on plates and blocks became grey satin paint; on the test mill bare metal was right. Whether that is so on the owner's own models only they can say. **This part measures; it changes no rule.**
+1. A small script that the owner runs once on **a project he has open or a STEP file he picks**, on his PC. It writes one text file with **numbers only: no name of a part, a file, a folder or a person, no picture**. In it: for each neutral grey (how grey and how light: say the limits) how many parts, their kind by shape (plate, block, tube, profile, turned, fastener, casting), the CAD material by its class only (steel, aluminium, stainless, cast, plastic, none), the look the app gave them, the look M would give.
+2. He sees on the screen, in his own words, what the file holds before he sends it.
+3. Steps for him, click by click, and what he should see at the end. One double click, no typing.
+4. Tried on the test models and the public demo here; its text file for those in the report, with what one would conclude from each.
+**Test:** a model with made-up names nobody else has: none of them stands in the file.
+**Done when:** the script and the steps are ready, "WAITING FOR YOU:" with the steps. The rule, or nothing, is a task after his numbers.
