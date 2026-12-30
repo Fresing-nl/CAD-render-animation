@@ -8,6 +8,7 @@ The feeder, hay rack and bean references show the food or crop as well as farm c
 [B] [Baler, large square sizes](https://en.wikipedia.org/wiki/Baler#Large_square_bales) rounded from 9 × 4 × 3 ft.
 [H] [Langstroth dimension tables](https://en.wikipedia.org/wiki/Langstroth_hive) reproducing the [hive body plans](http://www.michiganbees.org/wp-content/uploads/2012/01/Hive-Bodies_20110323.pdf).
 [V] [Volleyball court](https://en.wikipedia.org/wiki/Volleyball#Court_dimensions). Manufacturer sites were restricted, so those web sheets are unverified.
+[C] [Seed maker’s 1902 product sheets, printed p. 33](https://commons.wikimedia.org/wiki/File:Burpee%27s_1902_farm_annual_-_vegetable,_flower_and_farm_seeds_(IA_CAT31285480).pdf#page=35), opened in the scan. Three corn selections give ears of 6, 7 and 9 inches (152, 178 and 229 mm). Another has 7 ft stalks (2134 mm). Historical examples only.
 
 | Thing | Size and pieces in mm | Photo |
 |---|---|---|
@@ -57,7 +58,7 @@ The feeder, hay rack and bean references show the food or crop as well as farm c
 | vine | 1400 bay • cordon, 3 wires and individual shoots | [photo](https://upload.wikimedia.org/wikipedia/commons/c/c8/Vineyard.jpg) |
 | orchard_row | 2400 bay • lateral branches tied to tiers on posts | [photo ★](https://upload.wikimedia.org/wikipedia/commons/b/b5/Horizontal_espalier.JPG) |
 | hop_poles | 5400 high • high wire and descending training strings | [photo](https://upload.wikimedia.org/wikipedia/commons/b/be/Yakima-Valley-Hop-Yard.jpg) |
-| maize | 2350 high • staggered blades, husked ear and tassel | [photo](https://upload.wikimedia.org/wikipedia/commons/e/ed/Corn_Zea_mays_Plant_Row_2000px.jpg) |
+| maize | 2350 high • staggered blades, 152–229 ear [C] and tassel | [photo](https://upload.wikimedia.org/wikipedia/commons/e/ed/Corn_Zea_mays_Plant_Row_2000px.jpg) |
 | wheat | 940 high • fine straw, drooping ears and awns | [photo ★](https://upload.wikimedia.org/wikipedia/commons/a/a3/Vehn%C3%A4pelto_6.jpg) |
 | rapeseed | 1300 high • branched sprays above large basal leaves | [photo](https://upload.wikimedia.org/wikipedia/commons/2/2c/The_yellow_cloud.jpg) |
 | potato | 560 high • compound leaflets over ridges, small flowers | [photo](https://upload.wikimedia.org/wikipedia/commons/a/a7/Potato_plants.jpg) |
