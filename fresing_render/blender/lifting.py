@@ -544,6 +544,8 @@ def _rig(scene, root, item, name: str, rope: bool):
     keep_file_marks(c, item)
     c.pose = data["rig"].get("start_pose", "")
     L.crane_index = len(L.cranes) - 1
+    from . import swing
+    swing.start(swing.crane_hoist(scene, c))           # task 0803b: a new crane's load swings a little
     from . import lifting_hook_choice as HC            # task 0833e: a loader crane's fixed hook lies on its truck
     HC.show(scene, c)
     _update()
@@ -1093,7 +1095,7 @@ def setup(scene, crane) -> dict:
     return out
 
 
-def line_pull(scene, crane, gross: float):
+def line_pull(scene, crane, gross: float | None):
     """Task 0232, check C10: the hoist line's pull for a gross load (kg) on the crane's falls, against its winch. Task
     0833e: grey, with the reason (``details["why"]``), for a load on the hook without rope and for a crane whose file has
     another rope now than the one it was placed with."""
@@ -1102,6 +1104,9 @@ def line_pull(scene, crane, gross: float):
     data = item_at(path_of(crane)).data
     falls = lifting_rope.falls_of(data)
     why = old_rope(crane) or ("the load hangs on the hook fixed to the boom's end, not on the rope" if HC.in_use(crane) else "")
+    if gross is None:                            # incomplete live readout, never a separate plan's numeric gross
+        from . import cable_lift
+        why = cable_lift.MISSING
     if why:
         return lifting.Result("C10", "Hoist line pull", "", inputs={"gross": gross, "falls": 0}, details={"why": why},
                               message=f"Hoist line pull: not checked – {why}.")
@@ -1210,7 +1215,9 @@ def readout(scene, crane, load=None) -> LR.Readout | str:
     if crane.root is None:
         return f"{crane.name}: its model is gone. Remove it from the plan."
     try:
-        key = _key(scene, crane, load)
+        from . import cable_lift
+        suspended = cable_lift.hook_load(scene, crane)
+        key = _key(scene, crane, load), suspended
     except Exception as exc:  # noqa: BLE001
         return str(exc)
     got = _READ.get(crane.name)
@@ -1221,10 +1228,20 @@ def readout(scene, crane, load=None) -> LR.Readout | str:
         rig = rig_of(crane)
         m = load_mass(scene, load)[0] if load is not None else 0.0
         from . import lifting_rig
+        rigging = lifting_rig.rigging_mass(load) if load is not None else 0.0
+        contingency = float(load.contingency) if load is not None else 1.0
+        if suspended.cable:
+            m, contingency = m * contingency + suspended.cable, 1.0
         out = LR.readout(rig, values(scene, crane), charts_of(crane), setup(scene, crane), load_kg=m,
-                         contingency=float(load.contingency) if load is not None else 1.0,
-                         hook_block_kg=hook_block_kg(crane),
-                         rigging_kg=lifting_rig.rigging_mass(load) if load is not None else 0.0)
+                         contingency=contingency, hook_block_kg=hook_block_kg(crane), rigging_kg=rigging + suspended.gear)
+        if suspended.missing:
+            out.gross = out.use = out.result = None
+            if out.status != lifting.RED:
+                out.status = lifting.NOT_CHECKED
+            out.words = f"{lifting.STATUS_WORDS[out.status]} – {suspended.missing}"
+        elif suspended.cable:
+            out.chart_note += (f" Includes {suspended.cable:.1f} kg of hanging cable and {suspended.gear:.1f} kg of gear "
+                               "(estimate, no allowance for motion).")
     except LR.ReachError as exc:
         out = str(exc)
     _READ[crane.name] = (key, out)

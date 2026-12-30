@@ -44,7 +44,7 @@ changed, columns switched on. Keys this version does not know stay in the dict a
   (``crane_two_short``) are said; ``place_for`` finds where one more crane in a room goes.
 
 **Jib and gantry cranes (task 0626b):** an entry with a ``"kind"`` has a place of its own – ``core/workshop_stands.py``
-works it out, ``plan`` gives them all.
+(the small ones of task 0831b: ``core/workshop_small.py``) works it out, ``plan`` gives them all.
 
 ``check(ws)`` gives the sentences as ``core.workshop.Problem`` (numbers in the user's units through
 ``Problem.sentence``); ``core.workshop.check`` ends with them.
@@ -78,15 +78,16 @@ BRACKET_CLEAR = 0.16   # m: half a bracket's end plate and a little: how near to
 RAISE_STEP, RAISE_MOST = 0.25, 6.0      # m: ``fit_new`` makes a new hall higher in these steps, by this much at most
 DOOR_CODES = ("crane_door_column", "crane_door", "crane_door_open", "crane_bracket")
 _NUMBERS = ("capacity_t", "girders", "hook_low", "pendant_at", "height", "reach", "slew_from", "slew_to", "cant_low", "cant_high", "span",
-            "length")
-_TEXTS = ("travel", "control", "walkway", "colour", "colour_trolley", "colour_hook", "colour_runway", "name")
+            "length", "aside")
+_TEXTS = ("travel", "hoist", "supports", "control", "walkway", "colour", "colour_trolley", "colour_hook", "colour_runway", "name")
 _WORDS = {"capacity_t": "its capacity", "girders": "its girders", "hook_low": "the hook's lowest point",
           "pendant_at": "the pendant's place", "control": "its control", "walkway": "its walkway",
           "colour": "its colour", "colour_trolley": "the trolley's colour", "colour_hook": "the hook block's colour",
           "colour_runway": "the runway's colour", "remote": "its remote", "name": "its name",
           "height": "its height", "reach": "its arm's reach", "slew_from": "how far it turns", "slew_to": "how far it turns",
           "cant_low": "how far its girder reaches past a rail", "cant_high": "how far its girder reaches past a rail",
-          "span": "its span", "length": "its track's length", "travel": "what it runs on"}
+          "span": "its span", "length": "its track's length", "aside": "how far it rolls to the side", "hoist": "its hoist",
+          "supports": "what carries it", "travel": "what it runs on"}
 
 
 @dataclass

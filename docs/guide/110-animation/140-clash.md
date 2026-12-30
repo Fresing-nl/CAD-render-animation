@@ -4,7 +4,8 @@
 <img class="panel" src="img/panel_6_clash.png" alt="Clash check with Check hoses ticked: ARM.A × ARM.B, frames 49–51, 6.0 mm; a near miss with the block 2.0 mm; In the model itself: 1"> <img class="panel" src="img/view_clash.png" alt="The two arms drawn red in the view">
 
 A part that drives through another one ruins a video, and can hide a real design fault. The **Clash check**
-fold goes through the built animation and lists every two parts that run into each other.
+fold goes through the built animation and lists every two parts that run into each other. Loads made with
+**Box…** in 8 Lifting plan are checked with them.
 
 1. **Build & play** the animation first. Until then the panel shows one line and a **Build & play**
    button; **Check for clashes** appears after the Build.

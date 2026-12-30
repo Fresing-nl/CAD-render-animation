@@ -5,8 +5,8 @@ from __future__ import annotations
 import bpy
 
 from ..core.words import plural
-from . import soil, units_fields
-from .ops_soil import FRESING_OT_soil_group, picked
+from . import soil, soil_look, units_fields
+from .ops_soil import FRESING_OT_soil_group, chain_of, picked
 from .ui import _Panel, gap, header_status, hint, list_rows, split_props, steps, wrap
 
 
@@ -15,7 +15,7 @@ class FRESING_UL_soil_parts(bpy.types.UIList):
         gone = not soil.alive(context.scene, item.part)
         row = layout.split(factor=0.62, align=True)
         row.label(text=item.name if gone else soil.shown_name(item.part), icon="ERROR" if gone else "OBJECT_DATA")
-        what = "takes away" if item.takes_on else "presses" if item.press else "cuts"
+        what = "digs a slot" if item.slot else "takes away" if item.takes_on else "presses" if item.press else "cuts"
         row.label(text="gone" if gone else what)
 
 
@@ -56,11 +56,14 @@ class FRESING_PT_soil(_Panel, bpy.types.Panel):
         if 0 <= s.parts_index < len(s.parts):
             it = s.parts[s.parts_index]
             col = split_props(layout)
-            col.prop(it, "press")
-            col.prop(it, "takes_on")
-            sub = col.row(align=True)
+            sub = col.column()
+            sub.enabled = not it.slot                    # (a slot is dug: neither pressed nor scooped)
+            sub.prop(it, "press")
+            sub.prop(it, "takes_on")
+            sub = sub.row(align=True)
             sub.enabled = it.takes_on
             sub.prop(it, "takes")
+            self._slot(context, layout, it)
 
         gap(layout)
         col = split_props(layout)
@@ -80,6 +83,7 @@ class FRESING_PT_soil(_Panel, bpy.types.Panel):
         sub.enabled = s.falls > 0.0
         sub.prop(s, "falls_time")
         col.prop(s, "detail")
+        self._look(context, layout, scene, s)
 
         gap(layout)
         row = layout.row(align=True)
@@ -105,6 +109,43 @@ class FRESING_PT_soil(_Panel, bpy.types.Panel):
         row = col.row(align=True)
         row.enabled = up is not None and soil.row_of(scene, up) is None
         row.operator("fresing.soil_group", text=f"All of {soil.shown_name(up)}" if up is not None else "Its whole sub-assembly")
+        item = chain_of(scene, context.object) if len(obs) == 1 else None
+        row = col.row(align=True)
+        row.enabled = item is not None and soil.row_of(scene, item.run) is None
+        row.operator("fresing.soil_chain", text=f"The chain on it: {soil.shown_name(item.run)}" if item is not None else "The chain on it")
+
+    def _slot(self, context, layout, it) -> None:
+        """A deep, narrow slot (task 0920): its tick and, always as high, what belongs to it."""
+        box = layout.box()
+        box.prop(it, "slot", icon="CHECKBOX_HLT" if it.slot else "CHECKBOX_DEHLT")
+        col = split_props(box)
+        col.enabled = it.slot
+        units_fields.prop(col, it, "slot_width", "Width")
+        units_fields.prop(col, it, "slot_hold", "Stays open")
+        units_fields.prop(col, it, "slot_within", "Shuts within")
+        col.prop(it, "slot_own")
+        sub = col.row(align=True)
+        sub.enabled = not it.slot_own
+        sub.prop(it, "slot_shuts")
+        col.prop(it, "slot_up")
+        col.prop(it, "slot_heaps")
+
+    def _look(self, context, layout, scene, s) -> None:
+        """How it looks (task 0861c): crumbs, wet below the water, dust and the cloud under water."""
+        gap(layout)
+        box = layout.box()
+        box.label(text="How it looks", icon="SHADING_TEXTURE")
+        col = split_props(box)
+        col.prop(s, "crumbs")
+        col.prop(s, "water_on")
+        sub = col.row(align=True)
+        sub.enabled = s.water_on
+        units_fields.prop(sub, s, "water", "Its height")
+        col.prop(s, "dust", slider=True)
+        units_fields.prop(col, s, "sight", "Cloud sight")
+        ground, sea = soil_look.water_of(scene)
+        hint(box, context, "Dust and cloud show in the film" + (": a cloud under water, dust above it" if sea is not None else
+                                                              ". The cloud needs a sea") + ". They make a render slower")
 
     def _state(self, context, layout, s, run) -> None:
         """What it is doing – at the bottom, so nothing above it moves."""
@@ -119,8 +160,10 @@ class FRESING_PT_soil(_Panel, bpy.types.Panel):
             layout.progress(factor=k / n, text=f"Ground: picture {k} of {n}" if k < n else f"Ground worked out: {plural(n, 'picture')}")
             if k >= n:
                 hint(layout, context, f"A render of this film first works the ground out again: about {seconds(run.worked)}")
-        for text in (*run.said, *run.fault):
+        for text in (*run.said, *run.refused, *run.fault):
             wrap(layout, context, text, icon="ERROR", alert=True)
+        if run.deep:
+            wrap(layout, context, f"{run.deep}: {soil.DEEP_SAYS}", icon="INFO")
         far = run.far()
         if far:
             wrap(layout, context, far, icon="INFO")

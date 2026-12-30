@@ -209,6 +209,50 @@ def test_live_ground_without_a_gap(sc):
             assert b[0] - a[-1] < 0.06, f
 
 
+@pytest.mark.parametrize("floor", ("terrain", "ocean floor"))
+def test_what_lies_loose_goes_with_the_ground(sc, floor):
+    """Task 0861c: the crumbs of the live ground, and the shells and stones of the detailed ocean floor, do not hang in the
+    air over the opening."""
+    if floor == "ocean floor":
+        fs = sc.fresing
+        fs.background, fs.sea_depth, fs.sea_cutaway = "SEA", 9.0, True
+        fs.sea_floor, fs.sea_floor_kind, fs.sea_floor_much = True, "GRAVEL", 0.8
+        for _ in range(2):
+            world.apply(sc, fs)
+            bpy.context.view_layer.update()
+            fs.water_level += 9.0 - surroundings.waterline(sc)
+        world.apply(sc, fs)
+    X.add_joints(sc)
+    ops_soil.tick(sc, [named(sc, "TRACK L"), named(sc, "TRACK R")], press=True)
+    ops_soil.tick(sc, [named(sc, "CHAIN")])
+    X.set_up(sc)
+    film(sc)
+    sc.frame_set(50)
+    n, line = numbers(sc), C._PLANS[sc.session_uid].line
+    loose = [ob for ob, how in C.surfaces(sc) if how == "PIECES"]
+    loose = [ob for ob in loose if len(ob.modifiers)]                 # (no ocean floor: its finds are an empty object)
+    assert loose and all(ob.modifiers[-1].name == D.MOD for ob in loose), [(ob.name, [m.name for m in ob.modifiers]) for ob in loose]
+    for g in [n for g in bpy.data.node_groups for n in g.nodes if n.bl_idname == "GeometryNodeIsViewport"]:
+        flag = g.id_data.nodes.new("FunctionNodeInputBool")           # (the floor's trees draw what a render sees)
+        flag.boolean = False
+        for to in [k.to_socket for k in g.outputs[0].links]:
+            g.id_data.links.new(flag.outputs[0], to)
+    was = [ob.hide_viewport for ob in loose]
+    for ob in loose:
+        ob.hide_viewport = False                                      # (some are shown in renders only)
+    seen, over = {}, []
+    for i in bpy.context.evaluated_depsgraph_get().object_instances:
+        if not i.is_instance or i.parent is None or i.parent.original not in loose:
+            continue
+        seen[i.parent.name] = seen.get(i.parent.name, 0) + 1
+        s, u = line.to_su(np.array(i.matrix_world.translation[:2])[None])[0]
+        if n["s0"] + 0.02 < s < n["s1"] - 0.02 and n["back"] + 0.02 < u < n["front"] - 0.02:
+            over.append((i.parent.name, round(float(s), 2), round(float(u), 2)))
+    for ob, hidden in zip(loose, was):
+        ob.hide_viewport = hidden
+    assert len(seen) == (3 if floor == "ocean floor" else 1) and min(seen.values()) > 5 and not over, (seen, len(over), over[:4])
+
+
 def test_the_depth_line_follows(sc):
     """The number is the depth: a cable 0.3 m higher makes it 0.3 m less."""
     X.add_joints(sc)
@@ -274,7 +318,7 @@ def test_under_the_sea_water_and_ground_share_the_plane(sc):
     n = numbers(sc)
     walls = {}
     for ob, how in C.surfaces(sc):
-        if ob.modifiers.get(D.MOD) and not ob.hide_render and how in ("WATER", "COARSE", "FINE"):
+        if ob.modifiers.get(D.MOD) and not ob.hide_render and how in ("WATER", "COARSE", "LEVEL", "FINE"):
             d = drawn(ob)
             if "top" in d and d["face"].any():
                 q = d["p"][d["face"]]
@@ -410,11 +454,20 @@ def test_plants_on_the_opening_go(sc):
     dg = bpy.context.evaluated_depsgraph_get()
     n = numbers(sc)
     line = C._PLANS[sc.session_uid].line
+    left = 0
     for i in dg.object_instances:                                             # (nothing grows in the air over the pit)
         if not i.is_instance or i.parent is None or i.parent.original not in obs:
             continue
         s, u = line.to_su(np.array(i.matrix_world.translation[:2])[None])[0]
         assert not (n["s0"] + 0.02 < s < n["s1"] - 0.02 and n["back"] + 0.02 < u < n["front"] - 0.02)
+        left += 1
+    for ob in obs:
+        if ob.modifiers.get(D.MOD):
+            ob.modifiers[D.MOD].show_viewport = False
+    bpy.context.view_layer.update()
+    n_all = sum(i.is_instance and i.parent is not None and i.parent.original in obs
+                for i in bpy.context.evaluated_depsgraph_get().object_instances)
+    assert 0.5 * n_all < left <= n_all, (left, n_all)                          # (task 0861c: and the others are still there)
 
 
 def bare_edge(sc, tol=2e-3) -> list:
@@ -545,3 +598,73 @@ def test_up_the_beach_no_piece_of_the_sea_stands_in_the_pit(sc):
             if how in ("WATER", "FINE") and ob.modifiers.get(D.MOD) and not ob.hide_render:
                 assert doubled(sc, ob) < 0.01, (f, ob.name)
     assert seen >= 4
+
+
+def test_a_part_can_be_picked_once_the_panel_was_drawn(tmp_path):
+    """Review 0942a: the panel reads the empty field; from then on ``s["mark_part"] = ob`` is refused ("existing group"). Every role, on a new
+    scene, picked again, let go, and after saving and opening."""
+    from types import SimpleNamespace
+    from fresing_render.blender import ui_ground_cut as U
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    for n in range(2):
+        bpy.ops.mesh.primitive_cube_add(location=(3.0 * n, 0.0, 0.0))
+        bpy.context.object.name = f"Block {n}"
+
+    class Layout:                                                       # takes whatever a panel does, and reads the fields it is given
+        def __getattr__(self, name):
+            return lambda *a, **k: ([getattr(a[0], a[1], None)] if name.startswith("prop") and len(a) > 1 and isinstance(a[1], str) else 0) and Layout()
+
+        def __setattr__(self, name, value):
+            pass
+    for round_ in range(2):
+        scene = bpy.context.scene
+        s = scene.fresing.ground_cut
+        s.on = True
+        try:
+            U.FRESING_PT_ground_cut.draw(SimpleNamespace(layout=Layout()), bpy.context)
+        except Exception:  # noqa: BLE001 - (the stand-in is no real layout: what counts is that the fields were read)
+            pass
+        for role, (field, _w) in ops_ground_cut.ROLES.items():
+            getattr(s, field)
+            for n in (0, 1):
+                ob = bpy.data.objects[f"Block {n}"]
+                bpy.ops.object.select_all(action="DESELECT")
+                ob.select_set(True)
+                bpy.context.view_layer.objects.active = ob
+                assert bpy.ops.fresing.ground_cut_pick(role=role) == {"FINISHED"} and getattr(s, field) == ob, (round_, role)
+            C.carry_over(scene, ob, bpy.data.objects["Block 0"])
+            assert getattr(s, field) == bpy.data.objects["Block 0"]
+            assert bpy.ops.fresing.ground_cut_clear(role=role) == {"FINISHED"} and getattr(s, field) is None
+        path = str(tmp_path / "picked.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=path)
+        bpy.ops.wm.open_mainfile(filepath=path)
+
+
+def test_the_cut_goes_down_with_a_tool_that_goes_down_slowly(sc):
+    """The second AI's find (0976a): the chain sinks 2 mm a picture, and the cut and the depth line stood at the final depth from the
+    first picture."""
+    from fresing_render.blender import build, joints
+    X.set_up_test(sc, 20)
+    a = sc.fresing.animations[-1]
+    m = X.named(sc, "CHAIN")
+    joints.create(sc, "SLIDE", [m], m.matrix_world.translation, (0, 0, -1), name="Down")
+    b = a.blocks[0]
+    b.kind, b.joint, b.easing, b.use_from, b.to_dist = "JOINT", "Down", "LINEAR", True, 1.0
+    a.blocks[1].start, a.blocks[1].duration = 0.0, 0.04
+    s = sc.fresing.ground_cut
+    s.mark, s["mark_at"], s["staff_at"], s.mark_part, s.deep_on, s["deep"] = True, 76.0, 12.0, None, True, 3.5
+    animation.bake(sc, a)
+    C.refresh(sc)
+    got = []
+    for f in (3, 126, 251, 376, 501):
+        sc.frame_set(f)
+        dg = bpy.context.evaluated_depsgraph_get()
+        me = m.evaluated_get(dg)
+        z = min((me.matrix_world @ v.co).z for v in me.data.vertices)
+        line = C.part(sc, C.LINE).evaluated_get(dg).data
+        dug = [v.value for v in line.attributes["gc_dug"].data]
+        num = numbers(sc)
+        n, k = int(num["first"]), int(num["stations"])
+        got.append((round(z, 3), round(min(dug[n:n + k]), 3), round(X.result(sc)["line"], 3)))
+    assert all(abs(z - d) < 0.03 for z, d, _l in got), got
+    assert got[-1][0] < got[0][0] - 0.9, got

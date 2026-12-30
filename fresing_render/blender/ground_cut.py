@@ -57,25 +57,55 @@ def digger(scene):
 
 
 def machine(scene):
-    """What the opening travels with: the one picked, else the machine the digging part belongs to."""
+    """What the opening travels with: the one picked, else the machine the digging part belongs to. That is the nearest thing over
+    the part that goes over the ground (a drive, keys, a level slide; a carriage on a ship: the carriage) – never a boom, which only
+    turns or slides out under it."""
     s = settings(scene)
     if _alive(scene, s.part):
         return s.part
     ob = digger(scene)
     if ob is None:
         return None
-    up, top = build.above(ob), None
-    while up is not None:                                             # (the joint that carries the whole machine)
-        if up.get(build.PROP_KIND) in build.MODEL_KINDS and up != build.model_root_of(ob):
-            top = up
+    joints = {j.motion.name: j for j in scene.fresing.joints if j.motion is not None}
+    driven = {d.thing.name for d in scene.fresing.drives if d.thing is not None}
+    way, up = [], ob
+    while up is not None:
+        way.append(up)
         up = build.above(up)
-    return top or build.model_root_of(ob) or ob
+    root, still, found, goes = build.model_root_of(ob), None, None, False
+    for up in reversed(way):                                          # (from the outside in)
+        j = joints.get(up.name)
+        if j is not None:
+            z = _axis(j)
+            if z is not None and j.kind == "ROTATE" and z < 0.7:       # a boom: what hangs on it is not the machine
+                break
+            goes = goes or (z is not None and j.kind == "SLIDE" and z < 0.7)
+        elif up.get(build.PROP_KIND) not in build.JOINT_KINDS and (up.name in driven or soil._moves(up)):
+            goes = goes or up != ob or up.get(build.PROP_KIND) in build.MODEL_KINDS
+        if up.get(build.PROP_KIND) in build.MODEL_KINDS:
+            if goes and (up != ob or found is None):
+                found = up
+            goes = False
+            if still is None and up not in (root, ob):
+                still = up
+    return found or still or root or ob
+
+
+def _axis(j):
+    """How upright a joint's axis stands (0 level … 1 upright), or None."""
+    from . import logic
+    if j.frame is None:
+        return None
+    z = np.array(logic.world(j.frame), float)[:3, 2]
+    return abs(float(z[2])) / max(float(np.linalg.norm(z)), 1e-9)
 
 
 class Plan:
     """What was worked out for a scene."""
     line = at = us = ref = rows = shape = follow = tool = reached = None
     follow_point = tool_point = (0.0, 0.0, 0.0)
+    slide = None                      # a ``soil.Slide``: the part gets longer (a boom that slides out)
+    tool_share = 0.0                  # how much of that its lowest point goes along
     first = 1
     auto = None                       # u of the far side of what is under the ground (None: nothing is)
     near = far = 0.0                  # u of the slot's two walls
@@ -141,18 +171,51 @@ def _mover(ob, root):
     return top
 
 
-def _hull_of(scene, ob, mover) -> tuple:
-    """The convex shape of the digging part in its mover's axes."""
+def _hull_of(scene, ob, root) -> tuple:
+    """(mover, points, triangles, share, slide): the convex shape of the digging part in the axes of what carries it. On a boom that
+    slides out (``slide``) a point goes along with ``share`` of it (0 … 1); a chain the app made is the simple body that the live
+    ground digs with, not a thousand teeth."""
     from . import logic
-    inv = np.linalg.inv(np.array(logic.world(mover), float))
-    pts = []
+    pts, made, seen = [], [], set()
     for o in soil._meshes(scene, ob):
-        v, _t = soil._arrays(o)
-        M = inv @ np.array(logic.world(o), float)
-        pts.append(v @ M[:3, :3].T + M[:3, 3])
-    if not pts:
+        item = soil.made_of(scene, o)
+        if item is None:
+            pts.append(o)
+        elif item.name not in seen and item.enabled:
+            seen.add(item.name)
+            made += soil._made(scene, item)
+    if not pts and not made:
         raise ValueError(f"{soil.shown_name(ob)} has no shape that is shown")
-    return soil._hull(np.concatenate(pts))
+    mover = made[0][0] if made and not pts else _mover(ob, root)
+    inv = np.linalg.inv(np.array(logic.world(mover), float))
+    out, slide = [], None
+    if pts:
+        v = []
+        for o in pts:
+            M = inv @ np.array(logic.world(o), float)
+            v.append(soil._arrays(o)[0] @ M[:3, :3].T + M[:3, 3])
+        out.append((*soil._hull(np.concatenate(v)), 0.0))
+    for top, (v, t), sl, _side in made:
+        M = np.eye(4) if top == mover else inv @ np.array(logic.world(top), float)
+        share = 0.0
+        if sl is not None:
+            way = M[:3, :3] @ sl.way
+            own = soil.Slide(sl.frame, way, sl.rest + float(M[:3, 3] @ way), sl.far, 1.0)
+            slide = slide or own
+            share = float(sl.share) if slide.frame == own.frame else 0.0
+        out.append((np.asarray(v, float) @ M[:3, :3].T + M[:3, 3], np.asarray(t), share))
+    n = np.cumsum([0] + [len(v) for v, _t, _s in out])
+    return (mover, np.concatenate([v for v, _t, _s in out]), np.concatenate([t + k for (_v, t, _s), k in zip(out, n)]),
+            np.concatenate([np.full(len(v), q) for v, _t, q in out]), slide)
+
+
+def _slid(hull, share, slide, W, worlds) -> np.ndarray:
+    """The part's points in every picture (n, points, 3), in its mover's axes; just ``hull`` when it never changes."""
+    if slide is None:
+        return hull
+    at = np.linalg.inv(W) @ worlds[slide.frame.name]
+    e = np.clip(at[:, :3, 3] @ slide.way - slide.rest, 0.0, slide.far)
+    return hull[None] + (e[:, None] * share[None])[..., None] * slide.way
 
 
 def _middle(scene, ob) -> np.ndarray:
@@ -222,30 +285,29 @@ def solve(scene) -> Plan:
     whole = film(scene) is not None
     words = []
     mover = root = None
-    hull = tris = None
+    hull = None
     if dig is not None:
         root = build.model_root_of(dig)
-        mover = _mover(dig, root)
-        hull, tris = _hull_of(scene, dig, mover)
-    obs = [o for o in (mover, mac) if o is not None]
+        mover, hull, tris, share, p.slide = _hull_of(scene, dig, root)
+        p.shape = (hull, tris, share)
+    obs = [o for o in (mover, mac, p.slide.frame if p.slide is not None else None) if o is not None]
     worlds = _worlds(scene, list(dict.fromkeys(obs)), whole) if obs else {}
-    deepest, foot = 0, None
+    deepest = 0
     if mover is not None:
         W = worlds[mover.name]
-        z = np.einsum("nj,kj->nk", W[:, 2, :3], hull) + W[:, 2, 3:4]
-        c = np.einsum("nij,j->ni", W[:, :2, :3], hull.mean(0)) + W[:, :2, 3]
+        body = _slid(hull, share, p.slide, W, worlds)
+        body = np.broadcast_to(body, (len(W), len(hull), 3))
+        z = np.einsum("nj,nkj->nk", W[:, 2, :3], body) + W[:, 2, 3:4]
+        c = np.einsum("nij,nj->ni", W[:, :2, :3], body.mean(1)) + W[:, :2, 3]
         deepest = int(np.argmin(z.min(1) - height(c[:, 0], c[:, 1])))
-        foot = hull[int(np.argmin(z[deepest]))].copy()
-        foot[:2] = foot[:2]
-        mid = W[deepest][:3, :3] @ hull.mean(0) + W[deepest][:3, 3]
-        w = hull @ W[deepest][:3, :3].T + W[deepest][:3, 3]
-        low = w[int(np.argmin(w[:, 2]))]
+        w = body[deepest] @ W[deepest][:3, :3].T + W[deepest][:3, 3]
+        one = int(np.argmin(w[:, 2]))
+        low = w[one]
         # (the lowest point in the middle of its width: the line runs through the slot's middle)
         near_low = w[w[:, 2] < low[2] + 0.02]
         low = np.array([*(0.5 * (near_low[:, :2].min(0) + near_low[:, :2].max(0))), low[2]])
-        foot = np.linalg.inv(W[deepest]) @ np.array([*low, 1.0])
-        p.tool, p.tool_point = mover, tuple(float(v) for v in foot[:3])
-        p.shape = (hull, tris)
+        foot = (np.linalg.inv(W[deepest]) @ np.array([*low, 1.0]))[:3] - (body[deepest] - hull)[one]
+        p.tool, p.tool_point, p.tool_share = mover, tuple(float(v) for v in foot), float(share[one])
     # the line: where the place under the digging part (fixed to the machine) goes
     facing = np.array([1.0, 0.0])
     if mac is not None:
@@ -285,10 +347,10 @@ def solve(scene) -> Plan:
     if mover is not None:
         W = worlds[mover.name]
         if whole:
-            low, reached = G.digging(line, at, top, hull, W)
+            low, reached = G.digging(line, at, top, body if p.slide is not None else hull, W)
             p.reached, p.first = reached, int(scene.frame_start)
         if not (low < top - 0.02).any():
-            z = float((hull @ W[-1][:3, :3].T + W[-1][:3, 3])[:, 2].min())
+            z = float((body[-1] @ W[-1][:3, :3].T + W[-1][:3, 3])[:, 2].min())
             here = float(np.interp(about, at, top))
             p.reached, p.by_hand = None, True
             low = top - max(here - z, 0.0)
@@ -301,7 +363,7 @@ def solve(scene) -> Plan:
                     text += (". The terrain lies at the machine's lowest point: hide what lies in the ground, press Fit the pad "
                              "to the machine and show it again")
                 words.append(text)
-        w = hull @ W[deepest][:3, :3].T + W[deepest][:3, 3]
+        w = body[deepest] @ W[deepest][:3, :3].T + W[deepest][:3, 3]
         su = line.to_su(w[:, :2])
         p.near, p.far = float(su[:, 1].max()) + 0.02, float(su[:, 1].min()) - 0.02
         x, z = G.underside(su[:, 0], w[:, 2])
@@ -495,6 +557,8 @@ def _show(scene, p: Plan) -> None:
     us = np.linspace(lo, hi, max(int((hi - lo) / GRID), 2) + 1)
     k = max(1, len(p.at) * len(us) // 400_000 + 1)
     at, rows = p.at, {"gc_top": p.top, "gc_low": p.lows, "gc_bot": bottom, "gc_bench": bench}
+    side, most = G.fan(p.line, p.at, front)
+    rows.update(gc_side_x=side[:, 0], gc_side_y=side[:, 1], gc_most=most)
     if k > 1:                                                        # a very long line: fewer stations
         n = len(at) // k + 2
         new = np.linspace(at[0], at[-1], n)
@@ -503,12 +567,14 @@ def _show(scene, p: Plan) -> None:
     grid = p.line.at(np.repeat(at, len(us)), np.tile(us, len(at)))
     ref = p.height(grid[:, 0], grid[:, 1]).reshape(len(at), len(us))
     line = part(scene, LINE)
-    D.line_mesh(line.data, p.line, at, rows, us, ref, {"back": back, "front": front, "bench": ledge})
+    D.line_mesh(line.data, p.line, at, rows, us, ref, {"back": back, "front": front, "bench": ledge, "away": float(front >= AWAY)})
     shape = part(scene, SHAPE)
     if p.shape is not None:
-        v, t = p.shape
+        v, t, share = p.shape
         shape.data.clear_geometry()
         shape.data.from_pydata([tuple(q) for q in v.tolist()], [], t.tolist())
+        shape.data.attributes.new("gc_share", "FLOAT", "POINT").data.foreach_set("value", share.astype(np.float32))
+    slide = p.slide
     window = part(scene, WINDOW)
     whole = s.window == "WHOLE"
     travels = s.window == "TRAVELS" and p.follow is not None and s.where != "LINE"
@@ -516,7 +582,9 @@ def _show(scene, p: Plan) -> None:
     middle = p.middle + float(s.shift) if s.where == "LINE" else p.middle if whole else p.about + ahead
     _mod(line, D.now_group(), {
         "Follow": p.follow, "Follow Point": p.follow_point, "Tool": p.tool, "Tool Point": p.tool_point,
-        "Has Tool": p.tool is not None, "Shape": shape if p.tool is not None else None, "Film": p.reached is not None,
+        "Has Tool": p.tool is not None, "Tool Share": p.tool_share, "Slide": slide.frame if slide is not None else None,
+        "Slide Way": tuple(float(v) for v in slide.way) if slide is not None else (0.0, 0.0, 1.0),
+        "Slide Rest": float(slide.rest) if slide is not None else 0.0, "Slide Far": float(slide.far) if slide is not None else 0.0, "Shape": shape if p.tool is not None else None, "Film": p.reached is not None,
         "By Hand": p.by_hand, "Window": window, "Travels": travels, "Middle": float(middle), "Ahead": ahead,
         "Length": float(p.whole + s.length if whole else s.length), "Back": float(back), "Front": float(front)})
     _keys(scene, p, window)
@@ -575,8 +643,12 @@ def _keys(scene, p: Plan, window) -> None:
 
 # ---------------------------------------------------------------------------------------------------- what is cut
 
+LOOSE = ("crumbs", "finds")            # ``soil_draw.TAG`` of what lies loose on the live ground (task 0861c)
+
+
 def surfaces(scene) -> list:
-    """(object, how) of everything that is ground or water here: FINE, COARSE (a few big faces), WATER, FLAT (no cut face of
+    """(object, how) of everything that is ground or water here: FINE, LEVEL (a sheet of a few big
+    faces: a seabed, a bed, a floor), COARSE (big faces that stand up too: a hall), WATER, FLAT (no cut face of
     its own: a road on the ground), POINTS (plants)."""
     from . import maker_roads, maker_scatter, maker_terrain, maker_water, surroundings
     out = []
@@ -594,14 +666,32 @@ def surfaces(scene) -> list:
         if isinstance(ob.get(soil_draw.TAG), int):
             out.append((ob, "FINE"))
         elif ob.get(soil_draw.TAG) == "bed":
-            out.append((ob, "COARSE"))
+            out.append((ob, "LEVEL"))
+        elif ob.get(soil_draw.TAG) in LOOSE:
+            out.append((ob, "PIECES"))
+    from . import moving_water
+    ob = moving_water.objects(scene).get("spray")                     # (the splash hung in the hole where the water was cut away)
+    out += [(ob, "PIECES")] if ob is not None else []
     for ob in soil_draw._floors(scene):
-        out.append((ob, "FINE" if len(ob.data.polygons) > 5000 else "COARSE"))
+        out.append((ob, "FINE" if len(ob.data.polygons) > 5000 else "LEVEL" if _level(ob) else "COARSE"))
     c = bpy.data.collections.get(surroundings.COLLECTION)
     for ob in c.objects if c is not None and scene.collection.children.get(c.name) is not None else ():
         if ob.get(surroundings.TAG) in ("sea", "hull_foam", "sea_cut"):
             out.append((ob, "WATER" if ob.get(surroundings.TAG) == "sea" else "FLAT"))
+        elif ob.get(surroundings.TAG) == "stones":                    # (the ocean floor's shells, pebbles and stones)
+            out.append((ob, "PIECES"))
     return [(ob, how) for ob, how in out if ob is not None and ob.type == "MESH"]
+
+
+def _level(ob) -> bool:
+    """A sheet without a thickness or anything that stands up."""
+    if any(m.type != "NODES" for m in ob.modifiers) or not len(ob.data.polygons):
+        return False
+    n = np.empty(len(ob.data.polygons) * 3, np.float32)
+    ob.data.polygons.foreach_get("normal", n)
+    n = n.reshape(-1, 3) @ np.linalg.inv(soil_draw._stands(ob)[:3, :3])
+    z = n[:, 2] / np.maximum(np.linalg.norm(n, axis=1), 1e-12)
+    return bool((z > 0.5).all() or (z < -0.5).all())
 
 
 def _near(p: Plan, ob, how: str, reach: float) -> bool:
@@ -610,7 +700,7 @@ def _near(p: Plan, ob, how: str, reach: float) -> bool:
         return True
     M = soil_draw._stands(ob)
     b = np.array([tuple(c) for c in ob.bound_box]) @ M[:3, :3].T + M[:3, 3]
-    if b[:, 2].min() > float(p.top.max()) + D.OVER + 0.05 * reach and how == "COARSE":
+    if b[:, 2].min() > float(p.top.max()) + D.OVER + 0.05 * reach and how in ("COARSE", "LEVEL"):
         return False                                                  # (a lamp, a roof)
     lo, hi = b[:, :2].min(0), b[:, :2].max(0)
     q = np.clip(p.line.at(p.at), lo, hi)
@@ -666,13 +756,15 @@ def new_tiles(scene, obs) -> None:
         return
     names = {ob.name for ob in obs}
     for ob, how in surfaces(scene):
-        if ob.name in names and how in ("FINE", "COARSE"):
+        if ob.name in names and how in ("FINE", "COARSE", "LEVEL"):
             _open_mod(ob, how, line, face)
+        elif ob.name in names and how == "PIECES":
+            _mod(ob, D.points_group(), {"Line": line})
 
 
 def _open_mod(ob, how: str, line, face) -> None:
     wet = how == "WATER"
-    _mod(ob, D.open_group(), {"Line": line, "Face": face, "Walls": how != "FLAT", "Water": wet, "Coarse": how == "COARSE",
+    _mod(ob, D.open_group(), {"Line": line, "Face": face, "Walls": how != "FLAT", "Water": wet, "Coarse": how == "COARSE", "Level": how == "LEVEL",
                               "Lip": D.LIP if wet else 0.0})
 
 
@@ -801,7 +893,7 @@ def carry_over(scene, ob_old, ob_new) -> None:
         return
     for key in ("digger", "part", "mark_part"):
         if getattr(s, key) == ob_old:
-            s[key] = ob_new
+            setattr(s, key, ob_new)
 
 
 def web_left_out(scene) -> list:

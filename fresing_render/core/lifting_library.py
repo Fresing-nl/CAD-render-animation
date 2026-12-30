@@ -84,6 +84,7 @@ FIELDS = (
     "tilt_charts",               # task 0858b: an A-frame's load per tilt angle (core/lifting_frame.Table)
     "stands_on",                 # task 0858b: "vessel" = it is made to stand on a ship's deck
 )
+FRAME_CHART = "For an A-frame use Set up a crane… > Load per tilt."
 SAMPLE_STILL = ("These are still the sample's charts: the SAMPLE mark stays. Enter the chart of your real equipment "
                 "first.")
 NEWER = "Made with a newer Fresing Render (format {v}) – update the app"
@@ -574,13 +575,18 @@ def chart_hash(item_or_data) -> str:
     data = item_or_data.data if isinstance(item_or_data, Item) else item_or_data
     mass, length = units_of(data)
     fm = lifting.MASS_UNITS[mass]
-    charts = []
-    for c in _read_charts(data, mass, length, []):
-        charts.append({
-            "config": {k: (round(v, 6) if _num(v) else v) for k, v in sorted(c.config.items())},
-            "radius": [round(r, 6) if _num(r) else r for r in c.radius],
-            "capacity": [None if x is None else (round(x, 3) if _num(x) else x) for x in c.capacity],
-        })
+    if data.get("kind") == "a_frame":
+        # Match the tables used by rated(), independent of row metadata, table order and unused radius charts.
+        from . import lifting_frame, lifting_reach
+        try:
+            tables = lifting_frame.tables_of(data)
+        except lifting_reach.ReachError as exc:
+            raise LibraryError(str(exc)) from exc
+        rated = {"charts": [], "wll": None}
+        if tables:
+            rated["tilt"] = [dict(t.config, tilt=t.tilt, still=_kg(t.still), moving=_kg(t.moving)) for t in tables]
+        return _rating_hash(rated)
+    charts = [_chart_rating(c) for c in _read_charts(data, mass, length, [])]
     charts.sort(key=lambda c: json.dumps(c, sort_keys=True))
     wll = data.get("wll")
     if isinstance(wll, dict):
@@ -592,6 +598,22 @@ def chart_hash(item_or_data) -> str:
         rated["tilt"] = [{k: ([None if v is None else round(v * fm, 3) if _num(v) else v for v in t[k]]
                               if k in ("still", "moving") and isinstance(t[k], list) else t[k]) for k in sorted(t)}
                          if isinstance(t, dict) else t for t in data["tilt_charts"]]
+    return _rating_hash(rated)
+
+
+def _chart_rating(c):
+    return {
+        "config": {k: (round(v, 6) if _num(v) else v) for k, v in sorted(c.config.items())},
+        "radius": [round(r, 6) if _num(r) else r for r in c.radius],
+        "capacity": [None if x is None else (round(x, 3) if _num(x) else x) for x in c.capacity],
+    }
+
+
+def _kg(values):
+    return [None if v is None else round(v, 3) for v in values]
+
+
+def _rating_hash(rated: dict) -> str:
     text = json.dumps(rated, sort_keys=True, separators=(",", ":"))
     return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -630,9 +652,13 @@ def clear_sample(item_or_data) -> str:
     else:
         data = item_or_data
     d = data.get("derived_from")
+    if data.get("kind") == "a_frame" and data.get("sample") and (not d or not data.get("tilt_charts")):
+        raise LibraryError(FRAME_CHART + " The SAMPLE mark stays.")
     if isinstance(d, str) and d and chart_hash(data) == d:
         raise LibraryError(SAMPLE_STILL)
     data["sample"] = False
+    if any(c.sample for c in _read_charts(data, *units_of(data), [])):
+        return "The SAMPLE mark stays on the unchanged sample charts."
     return "The SAMPLE mark is off: the charts are your own now."
 
 
@@ -1188,12 +1214,34 @@ def read_chart_csv(path: str, mass_unit: str = "t", length_unit: str = "m") -> E
     return chart_csv(text, mass_unit, length_unit)
 
 
+def previous_chart_settings(data: dict, entry: Entry) -> list:
+    """(Hook block included, wind limit) per incoming set-up, or None when there is no single answer."""
+    def key(chart):
+        # Both sets of configurations are in SI. Ignore only round-off from converting the file units.
+        return tuple(sorted((k, round(v, 9) if _num(v) else v) for k, v in chart.config.items()))
+
+    old = {}
+    for c in _read_charts(data, *units_of(data), []):
+        old.setdefault(key(c), set()).add((c.includes_hook_block, c.wind_max))
+    matches = [old.get(key(c), ()) for c in entry.charts]
+    return [next(iter(found)) if len(found) == 1 else None for found in matches]
+
+
 def set_charts(data: dict, entry: Entry, replace: bool = True) -> dict:
     """Put an entry's charts into an item's data, in the item's units. Refused when the entry was refused."""
+    if data.get("kind") == "a_frame":
+        raise LibraryError(FRAME_CHART)
     if entry.errors:
         raise LibraryError("The chart was not taken: " + " ".join(entry.errors))
     mass, length = units_of(data)
     new = entry.dicts(mass, length)
+    if replace:
+        samples = [_chart_rating(c) for c in _read_charts(data, mass, length, []) if c.sample or data.get("sample")]
+        for chart, incoming, settings in zip(new, entry.charts, previous_chart_settings(data, entry)):
+            if samples and _chart_rating(incoming) in samples:
+                chart["sample"] = True
+            if settings is not None:
+                chart["includes_hook_block"], chart["wind_max"] = settings
     data["charts"] = new if replace else list(data.get("charts") or []) + new
     return data
 

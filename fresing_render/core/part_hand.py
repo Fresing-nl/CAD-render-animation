@@ -11,17 +11,21 @@ from .parts import Typed, num, numbers, shapes
 
 CATCH_DEG = 8.0                           # a line nearer than this to an axis runs along it
 ROUND = 0.01                              # m: a drawn length in steps of 10 mm
+MANY = 40                                 # points of a line at most (a pipe line reads no more)
 STARTERS = ("beam", "bolt", "pipe", "wheel", "gears")        # the panel's strip before anything was used
 
 
 # ---- typing ------------------------------------------------------------------------------------------------------------
 
-def key(typed: str, char: str, lines: bool) -> str:
+def key(typed: str, char: str, lines: bool, examples=()) -> str:
     """What a typed character does: "turn" (R), "line" (L, for a kind that is drawn as a line), "text", "" (nothing). R and L
-    are commands only as long as nothing is typed: "315/80 R22.5" goes in as it is."""
+    are commands only as long as nothing is typed. Keep a possible first letter of an example until the hand
+    knows whether it stands alone ("RHS", "L 100", "right")."""
     if not char or not char.isprintable():
         return ""
     if not typed:
+        if char in "rRlL" and any(word.lower().startswith(char.lower()) for word in examples):
+            return "text"
         if char in "rR":
             return "turn"
         if lines and char in "lL":
@@ -41,10 +45,10 @@ def only_length(text: str):
     return ns[0].mm if rest in ("", ns[0].unit) else None
 
 
-def read(kind, text: str, s: dict) -> Typed:
+def read(kind, text: str, s: dict, **options) -> Typed:
     """``kind.read`` that never throws: a user types anything."""
     try:
-        return kind.read(text, s)
+        return kind.read(text, s, **options)
     except Exception:  # noqa: BLE001 - a kind's slip on odd text is no reason to lose the part in the hand
         return Typed(s, kind.hint())
 
@@ -74,6 +78,17 @@ def takes_three(kind, s: dict) -> bool:
         return all(kind.drawn(s, two)[0].s != three for two in ([A, B], [A, C]))     # (a cylinder reads the first and the last)
     except Exception:  # noqa: BLE001
         return False
+
+
+def most_points(kind, s: dict) -> int:
+    """How many points a line of this kind takes: 2, 3 (a pipe with its bend) or ``MANY`` (a pipe line, a handrail, a fence)."""
+    if not takes_three(kind, s):
+        return 2
+    P = [(0, 0, 0), (3000, 0, 0), (3000, 3000, 0), (6000, 3000, 0)]
+    try:
+        return MANY if kind.drawn(s, P)[0].s != kind.drawn(s, P[:3])[0].s else 3
+    except Exception:  # noqa: BLE001
+        return 3
 
 
 def along_axis(a, o, d, axes, limit: float = CATCH_DEG):

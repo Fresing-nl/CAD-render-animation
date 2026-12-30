@@ -48,10 +48,10 @@ def at_pose(checks, values: dict) -> Spot:
     out = Spot(radius=ro.radius, capacity=ro.capacity, use=ro.use, status=row.status)
     if not checks.charts:
         out.why = NO_CHART
+    elif ro.tilt:                                         # an A-frame: its load comes from a table by tilt, never a chart
+        out.why = NO_CAPACITY if ro.capacity is None else ""
     elif ro.chart is None:
         out.why = "no chart for this set-up"
-    elif ro.capacity is None and ro.tilt:
-        out.why = NO_CAPACITY
     elif ro.capacity is None:
         longest = max((float(r) for r in ro.chart.radius), default=0.0)
         out.why = OUT if ro.radius > longest else NO_CAPACITY

@@ -81,9 +81,14 @@ fn(id="poses.exploded_views", order=850, task_ws=('animator', 'reviewer'), headl
    manual_estimate=("part", 20, "move each part out along its own direction"))   # task 0480c
 fn(id="poses.realistic", order=860, title="Realistic take-apart: each piece its own way out, in an order that works",
    family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="realistic-take-apart",
-   tour=("exploded_realistic", "realistic_mill"), pccheck=("motion.realistic",), lesson="mill:14", since="0.2.402",
+   tour=("exploded_realistic", "realistic_mill", "lift_apart"), pccheck=("motion.realistic", "motion.apart_on_the_way"),
+   lesson="mill:14", since="0.2.402", changed="0.2.735",
    workspaces=("offshore", "product", "education"), short="Take apart",
-   manual_estimate=("part", 60, "find each part's way out and the order, then key each one"))   # task 0480i
+   manual_estimate=("part", 60, "find each part's way out and the order, then key each one"))   # task 0480i; 1000a: tested as it plays
+fn(id="poses.starts_with", order=865, short="Starts with", title="Starts with: the piece a realistic take-apart leaves standing "
+   "(step 1 of the assembly instructions)", family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_start",
+   guide="starts-with", tour=("lift_apart",), pccheck=("motion.apart_on_the_way",), since="0.2.735",
+   workspaces=("offshore", "product", "education"))   # task 1000a
 fn(id="poses.unscrew", order=870, short="Unscrew", title="Screws and nuts unscrew along their thread as an exploded view plays",
    family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="unscrew-fasteners",
    tour=("bolts_unscrew",), pccheck=("motion.realistic",), since="0.2.449", changed="0.2.540",
@@ -177,6 +182,13 @@ fn(id="motion.soil_kind", order=2329.86, task_ws=('animator', 'builder', 'video'
    title="The soil of the live ground: sand, clay, gravel or mud, hard ground below, what is taken away, what falls in again",
    family="motion", panel="FRESING_PT_soil", prop="kind", guide="live-ground-soil", tour=("soil",),
    pccheck=("motion.soil",), since="0.2.676")
+fn(id="motion.soil_look", order=2329.7, task_ws=('animator', 'builder', 'video'), short="Ground look",
+   title="How the live ground looks: crumbs, track prints, wet below the water, dust in the wind, a cloud under water",
+   family="motion", panel="FRESING_PT_soil", prop="dust", guide="live-ground-look", tour=("soil_look",),
+   pccheck=("motion.soil_look",), since="0.2.698")
+fn(id="motion.soil_slot", order=2329.88, task_ws=('animator', 'builder', 'video'), short="Deep slot",
+   title="A deep, narrow slot with standing walls, dug by a chain, a boom or a block; it falls shut behind it", family="motion",
+   panel="FRESING_PT_soil", prop="slot", guide="live-ground-slot", tour=("deep_slot",), pccheck=("motion.slot",), since="0.2.725")
 fn(id="motion.ground_cut", order=2329.9, task_ws=('animator', 'builder', 'video'), short="Ground cut", headline=True,
    title="Look into the ground: the earth cut open beside a machine, with its layers, a scale and the depth of the cable",
    family="motion", panel="FRESING_PT_ground_cut", prop="on", guide="look-into-the-ground", tour=("ground_cut",),
@@ -207,10 +219,25 @@ fn(id="motion.drive_live_wheels", order=2329.5, task_ws=('animator', 'builder', 
    panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive it yourself…", guide="drive-live-wheels",
    tour=("vehicle_drive_live",), pccheck=("motion.drive_live_wheels",), since="0.2.691",
    manual_estimate=("use", 600, "drive a box, build, look whether the wheels fit, and drive again"))
+# task 0843b
+fn(id="motion.drive_ship", order=2329.55, task_ws=('animator', 'builder', 'video'), short="Drive a ship", headline=True,
+   title="Drive a ship: along a line or with the arrow keys; her propellers, the white water and her wake follow", family="motion",
+   panel="FRESING_PT_drive", button="fresing.drive_kind", text="Drives as", guide="drive-ship",
+   tour=("drive_ship", "drive_ship_live"), pccheck=("scene.drive_ship",), since="0.2.737",
+   manual_estimate=("use", 5400, "key her way, how she slides through a bend, every propeller and the wake by hand"))
 fn(id="motion.drive_takes", order=2329.6, task_ws=('animator', 'builder', 'video'), short="Drive takes",
    title="Takes of a drive: keep several, pick one, drive a stretch again from any place on the line", family="motion",
    panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive again from this dot…", guide="drive-takes", tour=("drive_live",),
    pccheck=("motion.drive_live",), since="0.2.667")
+fn(id="motion.wading", order=2329.96, task_ws=('animator', 'builder', 'video'), short="Into the sea", headline=True,
+   title="Into the sea: a machine drives from the beach into the water – how deep, wet and dry, sand on its tracks", family="motion",
+   panel="FRESING_PT_drive", button="fresing.wading_deck", guide="drive-into-sea", tour=("into_the_sea",),
+   pccheck=("motion.wading",), since="0.2.698",
+   manual_estimate=("use", 3600, "key wet marks, foam and waves round every leg by hand, and measure the water along the way"))
+fn(id="motion.wading_cut", order=2329.98, task_ws=('animator', 'builder', 'video'), short="Cut the sea open",
+   title="Cut the sea open round a machine: its tracks, its tool and the slot show under water", family="motion",
+   panel="FRESING_PT_drive", button="fresing.wading_cut", guide="drive-into-sea-cut", tour=("into_the_sea",),
+   pccheck=("motion.wading",), since="0.2.698")
 fn(id="motion.drive_device", order=2329.8, task_ws=('animator', 'builder', 'video'), short="Drive controller",
    title="Drive with a game controller: sticks, triggers and buttons beside the arrow keys; which does what in Fresing Settings > "
    "Controllers", family="motion", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="drive-controller",

@@ -815,7 +815,8 @@ def _built_curves(scene) -> dict:
             continue
         head = _head(idb, kind, ids)
         for fc in cb.fcurves:
-            out[f"{head}:{fc.data_path}:{fc.array_index}"] = (idb, fc)
+            if not fc.data_path.startswith('["fr_wet_'):          # (worked out again when a slider moves: task 0874)
+                out[f"{head}:{fc.data_path}:{fc.array_index}"] = (idb, fc)
     return out
 
 
@@ -1748,6 +1749,7 @@ def has_keys(scene) -> bool:
 STALE = "fr_anim_stale"            # on the scene: a step of the built animation got another start, length or motion
 #                                    since its Build (task 0422, 0456 row 4): "changed – Build & play"
 TEST_OLD = "fr_test_old"           # on an animation: the id of its time test made before such a change (it goes)
+BUILDS: list = []                    # the names of the animations Build works on now (task 0843b: what their steps drive)
 _BAKING = [0]                      # Build itself sets the length of G-code and sequence steps: no change of the user's
 
 
@@ -1987,10 +1989,14 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     trails.after_clear(scene)
     from . import swing
     swing.after_clear(scene)                       # loads hang straight again (task 0803a)
+    from . import lifting_landing
+    lifting_landing.after_clear(scene)             # … and the one that stood on the ground is on its hook (task 0852m)
     from . import winch_sea
     winch_sea.after_clear(scene)                 # the winches of cranes at sea stand still (task 0858d)
     from . import track_ride
     track_ride.after_clear(scene)                  # a machine on track sets moves straight on its joint again (0868a)
+    from . import transporter
+    transporter.after_clear(scene)                 # a modular transporter, its bed and its load stand where they stood (0889c)
     from . import platforms
     platforms.after_clear(scene)                   # what the film asked of a platform's cylinders (task 0857e)
     from . import floaters
@@ -2010,7 +2016,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     vessel_work.after_clear(scene)                 # what the vessel does: the panel's setting again (task 0154)
     from . import vessel_sail
     vessel_sail.after_clear(scene, update)         # vessels lie where they were put again (task 0839b)
-    from . import moving_water
+    from . import moving_water, wading_machine
+    wading_machine.after_clear(scene)              # parts are dry again (task 0874)
     moving_water.after_clear(scene)                # the water follows the parts as they stand again (task 0862b)
     if was_baked:
         for kind in steps.all():                   # task 0579d: what a kind's ``after`` made goes back
@@ -2462,6 +2469,7 @@ def bake(scene, anim) -> dict:
     from . import review_try
     review_try.gate(scene, "Build")              # task 0777: a tried value never goes into the film's keys
     _BAKING[0] += 1
+    BUILDS.append(anim.name)
     _NOTED.append({"obs": set(), "cams": set()})
     from . import chain_make, clamps
     try:
@@ -2470,6 +2478,7 @@ def bake(scene, anim) -> dict:
         info["warnings"] += moved
         clamps.after_bake(scene, anim, info)     # task 0558: a value cut by its joint's limit, said in words
         from . import moving_water
+        info["warnings"] += chain_make.after_build(scene, info["frames"])          # task 0920: a chain that digs but stands still
         info["warnings"] += moving_water.after_build(scene)     # task 0862b: the parts' way through the water
         from . import sea_cut
         sea_cut.after_build(scene, info)         # task 0532d: the sea's cut-away fitted to the animation's camera
@@ -2481,6 +2490,7 @@ def bake(scene, anim) -> dict:
     finally:
         clamps.drop_pending()
         _BAKING[0] -= 1
+        BUILDS.pop()
         noted = _NOTED.pop()
         if (noted["obs"] or noted["cams"]) and BUILT not in scene:
             if CLEAN in scene:                     # (a Build that failed half way: the next clear looks everywhere)
@@ -2791,7 +2801,8 @@ def _bake(scene, anim) -> dict:
     if wx_blocks or s.weather.enabled:      # (task 0299: lightning flashes also without a Weather & time step)
         from . import weather
         warnings += weather.bake(scene, anim, wx_blocks, lambda t: frame_of(anim, t), f_end)
-    if vw_blocks or len(s.vessel_work.thrusters):
+    from . import drive_sea
+    if vw_blocks or len(s.vessel_work.thrusters) or drive_sea.steps(scene):
         from . import vessel_work            # task 0154: the propellers turn, the channels follow the steps
         warnings += vessel_work.bake(scene, anim, vw_blocks, lambda t: frame_of(anim, t), jkeys, jstate,
                                      f_end, fps)
@@ -2823,6 +2834,9 @@ def _bake(scene, anim) -> dict:
                         f"to frame {f_end}")
         scene.frame_end = f_end
         seconds = (f_end - 1) / fps
+
+    from . import transporter                  # task 0889c: beds, arms, wheels and loads, from where the steps drive them
+    transporter.bake(k, f_end)
 
     # ---- write keys ----------------------------------------------------------
     want = set(okeys) | set(vkeys) | set(fkeys) | set(fxray)
@@ -2913,8 +2927,11 @@ def _bake(scene, anim) -> dict:
     warnings += winch_sea.bake(scene, f_end)
 
     # ---- loads that swing on the hook (task 0803a): before the camera, trails, hoses and cables, which see it --------
-    from . import swing
+    # ---- … and a lift that starts and ends on the ground (task 0852m): held still while the load stands ---------------
+    from . import lifting_landing, swing
+    warnings += lifting_landing.prepare(scene, anim, f_end)
     warnings += swing.bake(scene, f_end)
+    warnings += lifting_landing.bake(scene)
 
     # ---- what floats (task 0840b): after what carries it – a swinging hook too –, before what looks at it --------------
     from . import floaters
@@ -2954,7 +2971,7 @@ def _bake(scene, anim) -> dict:
     refined = vessel_sail.refine(scene)            # task 0839b: vessels far from the camera ride on the waves drawn there
     if refined:                                    # … and what was worked out on them before, again
         winch_sea.again(scene, f_end)
-        swing.again(scene, f_end)
+        lifting_landing.again(scene, anim, f_end, lambda: swing.again(scene, f_end))
         floaters.again(scene, f_end)
 
     for b in blocks:
@@ -2977,6 +2994,8 @@ def _bake(scene, anim) -> dict:
     warnings += people.bake(scene, anim)           # people walk and act (task 0157): keys per frame
     from . import tc_person
     warnings += tc_person.bake(scene, anim)        # the operator who changes the tools (task 0156): keys per frame
+    from . import wading_machine
+    warnings += wading_machine.bake(scene)         # task 0874: how wet the parts of a machine in the sea are
     _aside_curves(scene, warnings)                 # the user's own keys play along where Build keys nothing (row 3)
     _write_record(scene, light, bases, vis, set(fkeys) | set(fxray), by_name, stand)   # task 0498: what this Build tagged
     ids = _joint_ids(scene, make=True)             # task 0422: kept edits go by the joint's id, not its name
@@ -3168,7 +3187,9 @@ def _mechanism_keys(scene, jkeys: dict, f_end: int) -> list[str]:
             try:
                 sol.solve(v)
             except K.Unreachable as exc:
-                stuck = stuck or f"frame {f}: {exc}"
+                where = (f"between frames {f - 1} and {f}" if f > 1 and isinstance(exc, K.BetweenSamples)
+                         else f"frame {f}")
+                stuck = stuck or f"{where}: {exc}"
             rows.append((f, list(sol.poses)))
         if stuck:
             warnings.append(f"Mechanism '{m.name}' cannot follow its drive joint everywhere ({stuck}); it stops at "

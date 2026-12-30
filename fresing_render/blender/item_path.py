@@ -29,6 +29,8 @@ HELD = {
     "FRTrack": "fresing.tracks[]",
     "FRTrackRide": "fresing.track_rides[]",
     "FRTrackSet": "fresing.track_rides[].sets[]",
+    "FRTransporter": "fresing.transporters[]",
+    "FRTransporterLoad": "fresing.transporters[].loads[]",
     "FRVehicleAxle": "fresing.vehicle_rigs[].axles[]",
     "FRWayCover": "fresing.waycovers[]",
     "FRLiftLoad": "fresing.lifting.loads[]",

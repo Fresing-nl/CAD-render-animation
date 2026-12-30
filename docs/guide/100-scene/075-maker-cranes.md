@@ -94,3 +94,33 @@ stands now.
 
 The cranes go along when you move their building, and a jib on a wall when you move the wall. All shapes are invented, and
 their sizes are rules of thumb: a crane here is a picture, not proof that a real one fits or is safe.
+
+<a id="maker-small-cranes"></a>
+#### Workshop: small cranes for a garage or a low room
+
+<img src="img/maker_garage.jpg" alt="The test mill in a garage: two thin tracks under the roof, a slim yellow bridge across them and a small chain hoist over the machine">
+
+An overhead crane needs a room of about 6 m wide and 4 m high. In a smaller one, **Add crane** puts in a **light crane**
+that spans the room: two thin tracks under the roof, a slim bridge and a small chain hoist. In a yard without a roof it stands
+on its own frame. Where an overhead crane fits you get that one, as always. **Overhead crane** on the **Simple** page does the same.
+
+The list beside **Add crane** has them all, for any room:
+
+- **Light crane** – hangs under the roof: the hook reaches nearly the whole room.
+- **Light crane, own frame** – the same on posts: click where it stands.
+- **Single track** – one beam under the roof with a hoist on it: the hook goes along one line.
+- **Single track on posts** – click where it stands.
+- **Gantry on castors** – a narrow gantry you push over the floor: click where it stands.
+
+<img src="img/maker_garage_step.png" alt="Step 6 Cranes with a light crane picked: its what carries it, its hoist, As big as the room lets it, span, track and the line about the roof">
+
+**Change it:** pick its row. **The roof** or **Its own frame** says what carries it. The hoist is **Electric** or **By hand**,
+**Capacity** goes from 0.08 to 3.2 t (a gantry on castors: 0.25 to 2 t). With **As big as the room lets it** ticked, a crane under the
+roof follows the room when you make that larger or smaller. Untick it, or type a **Span** or **Track**, to choose the size yourself; then you
+can also drag the crane with **Pick**. A gantry on castors has a fourth joint: it rolls sideways too.
+
+**A low hook:** the app hangs the crane as high as the roof, its steel and the lamps allow. When the hook stays under 1.5 m, the line
+under the buttons says so and what helps, for instance "Raise the eaves to 2.70 m or take the hand chain hoist".
+
+**Hangs from the roof. The app does not check whether the roof can carry it.** This line always stands under a hung crane: ask
+someone who can work that out before you build a real one. **Lift and move** works for all of them.

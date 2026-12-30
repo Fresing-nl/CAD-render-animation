@@ -46,7 +46,7 @@ REAL_PARTS = 300                  # up to this many parts follow the mouse for r
 REAL_FILE = 8000                  # … in a file of at most this many objects (study 0756's measurements)
 CHANGED = 0.002                   # m: ground that moved this much under it = "the ground under it changed"
 STATS: dict = {}                  # the last drag's times (the PC check, the report)
-NOT_GROUND_ENV = {"sea", "sea_cut", "hull_foam", "spray", "photo_dome", "soil", "lights", "root"}
+NOT_GROUND_ENV = {"sea", "shore_net", "sea_cut", "hull_foam", "spray", "photo_dome", "soil", "lights", "root"}
 WORKSHOPS = ("fr_ws_doors", "fr_wcrane")      # the workshop's own doors and cranes: they go with their wall and rails
 VEHICLES = ("forklift", "truck", "trailer", "van", "car", "excavator", "loader", "tractor", "trolley", "reach truck",
             "heftruck", "vrachtwagen", "aanhanger", "stapler", "lkw", "anhänger", "bagger")
@@ -59,7 +59,8 @@ def name_of(ob) -> str:
 
 
 def is_prop(ob) -> bool:
-    return bool(ob.get("fr_prop"))
+    # task 0836g: a vehicle of the app goes as a prop goes – not one on its own axles (0847b, a truck with its trailer): that is a machine
+    return bool(ob.get("fr_prop") or (ob.get("fr_vehicle") and ob.get(build.PROP_KIND) not in build.MODEL_KINDS))
 
 
 def _top_prop(ob):
@@ -214,6 +215,8 @@ def _shapes(scene, obs, whose: list | None = None) -> list:
                 out.append((ob, ob.matrix_world.copy(), c.min(axis=0), c.max(axis=0), True))
         elif len(ob.data.polygons):
             lo, hi = hover._mesh_box(ob.data)
+            if "fr_vehicle" in ob:
+                lo = np.array([lo[0], lo[1], 0.0])
             out.append((ob, ob.matrix_world.copy(), lo, hi, False))
     if whose is not None:
         whose += [last] * (len(out) - len(whose))
@@ -222,7 +225,7 @@ def _shapes(scene, obs, whose: list | None = None) -> list:
 
 def _only_drawn(ob) -> bool:
     """Something the app only draws or a flat sticker: no foot to stand on, no ground either."""
-    if ob.get("fr_decal") or ob.get("fr_lamp_glow") or ob.display_type in ("WIRE", "BOUNDS"):
+    if ob.get("fr_decal") or "fr_lamp_glow" in ob or ob.display_type in ("WIRE", "BOUNDS"):
         return True
     return False
 
@@ -234,7 +237,10 @@ def _soft(ob) -> bool:
 
 def _mesh_arrays(ob, evaluated: bool) -> tuple:
     if not evaluated:
-        return _points_of(ob.data), _tris_of(ob.data)
+        P = _points_of(ob.data)
+        if "fr_vehicle" in ob:                      # the simple shape's wheels end a little above or under the road
+            P = np.where((np.abs(P) < .05) & (np.arange(3) == 2), 0.0, P)
+        return P, _tris_of(ob.data)
     ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
     me = ev.to_mesh()
     try:
@@ -427,7 +433,7 @@ def stance_of(scene, thing) -> tuple:
     if is_prop(ob):
         kind = str(ob.get("fr_prop"))
         words = f" {name_of(ob).lower()} "
-        if kind == "TOOL_TROLLEY" or any(f" {w}" in words.replace("_", " ") for w in VEHICLES):
+        if ob.get("fr_vehicle") or kind == "TOOL_TROLLEY" or any(f" {w}" in words.replace("_", " ") for w in VEHICLES):
             return G.stance((), on_wheels=True)
         return G.UPRIGHT, "nothing says it has wheels or tracks"
     u = thing.under

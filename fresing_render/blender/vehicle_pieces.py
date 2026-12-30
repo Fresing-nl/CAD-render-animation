@@ -13,6 +13,7 @@ import json
 
 import bpy
 import numpy as np
+from mathutils import Matrix
 
 from mathutils import Matrix
 
@@ -129,6 +130,9 @@ def _combination(name, got):
     if any(r.rot for _k, r, _o in got):
         lean = [_turned(r.rot).to_euler("XYZ") if r.rot else (0.0, 0.0, 0.0) for _k, r, _o in got]
         me.attributes.new("lean", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.array(lean, "f4").ravel())
+    for i in range(4) if any(r.says for _k, r, _o in got) else ():        # what is written on this one thing (``core/vehicles/words.py``)
+        a = np.array([r.says[i] if r.says else (0.0, 0.0, 0.0) for _k, r, _o in got], "f4")
+        me.attributes.new(f"fr_v_z{i + 1}", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", a.ravel())
     me.attributes.new("fr_lamp_n0", "FLOAT", "POINT").data.foreach_set("value", np.array([r.first for _k, r, _o in got], "f4"))
     me.update()
     ob = bpy.data.objects.new(name, me)
@@ -171,18 +175,22 @@ def _far(name, w):
     return me
 
 
+def places(combination) -> list:
+    """[(shape, 4 x 4 in the combination's own coordinates)] of its pieces, one that leans or steers turned as it is shown."""
+    out = []
+    for key, at, turn, _first, *rot in json.loads(combination.get(ROWS, "[]")):
+        P = np.diag([turn[0], turn[1], 1.0, 1.0])
+        if rot:
+            P[:3, :3] = np.array(_turned(rot[0])) @ P[:3, :3]
+        P[:3, 3] = at
+        out.append((key, P))
+    return out
+
+
 def stands_at(ob, matrix, combination, root) -> bool:
     """Is the shared shape ``ob``, met at ``matrix``, one of those of ``combination`` where ``root`` stands?"""
     M = np.array(root.matrix_world)
-    for key, at, turn, _first, *rot in json.loads(combination.get(ROWS, "[]")):
-        if key == ob[PIECE]:
-            P = np.diag([turn[0], turn[1], 1.0, 1.0])
-            if rot:
-                P[:3, :3] = np.array(_turned(rot[0])) @ P[:3, :3]
-            P[:3, 3] = at
-            if np.allclose(M @ P, matrix, atol=1e-3):
-                return True
-    return False
+    return any(key == ob[PIECE] and np.allclose(M @ P, matrix, atol=1e-3) for key, P in places(combination))
 
 
 def of_key(key: str):

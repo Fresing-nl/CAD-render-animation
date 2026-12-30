@@ -551,9 +551,11 @@
 "machines.mechanism",
 "machines.platform",
 "machines.platform_still",
+"machines.swashplate",
 "machines.track_make",
 "machines.track_sets",
 "machines.track_stones",
+"machines.transporters",
 "machines.vehicle_presets",
 "machines.vehicle_ride",
 "machines.vehicle_tyres",
@@ -564,6 +566,7 @@
 "motion.drive_device",
 "motion.drive_live",
 "motion.drive_live_wheels",
+"motion.drive_ship",
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
@@ -576,12 +579,16 @@
 "motion.review_try",
 "motion.soil",
 "motion.soil_kind",
+"motion.soil_look",
+"motion.soil_slot",
 "motion.test_drive",
 "motion.trailer",
 "motion.trailer_back_in",
 "motion.trailer_fetch",
 "motion.trailer_room",
 "motion.trailer_steer",
+"motion.wading",
+"motion.wading_cut",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -926,10 +933,12 @@
 "machines.mechanism",
 "machines.platform",
 "machines.platform_still",
+"machines.swashplate",
 "machines.track_make",
 "machines.track_sets",
 "machines.track_stones",
 "machines.tracks",
+"machines.transporters",
 "machines.vehicle_presets",
 "machines.vehicle_ride",
 "machines.vehicle_tyres",
@@ -942,6 +951,7 @@
 "motion.drive_device",
 "motion.drive_live",
 "motion.drive_live_wheels",
+"motion.drive_ship",
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
@@ -954,12 +964,16 @@
 "motion.review_try",
 "motion.soil",
 "motion.soil_kind",
+"motion.soil_look",
+"motion.soil_slot",
 "motion.test_drive",
 "motion.trailer",
 "motion.trailer_back_in",
 "motion.trailer_fetch",
 "motion.trailer_room",
 "motion.trailer_steer",
+"motion.wading",
+"motion.wading_cut",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -992,7 +1006,9 @@
 "structure.ground_drag",
 "structure.move",
 "structure.parts",
+"structure.parts_own",
 "structure.parts_size",
+"structure.parts_step",
 "structure.parts_turn",
 "structure.paste_across",
 "structure.pattern",
@@ -1092,6 +1108,7 @@
 "motion.drive_device",
 "motion.drive_live",
 "motion.drive_live_wheels",
+"motion.drive_ship",
 "motion.drive_step",
 "motion.drive_takes",
 "motion.drive_wheels",
@@ -1101,12 +1118,16 @@
 "motion.lead_motions",
 "motion.soil",
 "motion.soil_kind",
+"motion.soil_look",
+"motion.soil_slot",
 "motion.test_drive",
 "motion.trailer",
 "motion.trailer_back_in",
 "motion.trailer_fetch",
 "motion.trailer_room",
 "motion.trailer_steer",
+"motion.wading",
+"motion.wading_cut",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -1346,6 +1367,7 @@
 "learn-into-sea",
 "learn-lay",
 "learn-lay-film",
+"learn-parts",
 "learn-samples",
 "learn-second-end",
 "learn-ship-at-sea",
@@ -1359,11 +1381,16 @@
 "navigate",
 "own-gear-use",
 "panel-gone",
+"parts-drive",
+"parts-holes",
+"parts-kinds",
 "print-base",
 "print-gap",
 "print-joints",
 "print-pieces",
+"print-week",
 "print-window",
+"real-place-credits",
 "remove",
 "render-problems",
 "renders-folder",
@@ -1799,7 +1826,7 @@
 ],
 "lesson": "",
 "since": "0.2.482",
-"changed": "",
+"changed": "0.2.735",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -2283,11 +2310,12 @@
 "pccheck": [
 "model.update",
 "model.update_keeps",
+"model.update_look",
 "model.update_safe"
 ],
 "lesson": "",
 "since": "0.2.0",
-"changed": "0.2.341",
+"changed": "0.2.737",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -2792,7 +2820,7 @@
 },
 {
 "id": "structure.parts",
-"title": "Add a part… – beams, bolts, pipes, wheels, gears and more that take any size: on a face, a shaft, in a hole or along a line; change it later by typing, or by pulling a green arrow",
+"title": "Add a part… – beams, bolts, pipes, wheels, gears and more that take any size: on a face, a shaft, in a hole (bolts in every hole) or along a line; change it later by typing, or by pulling a green arrow",
 "family": "import",
 "panel": "FRESING_PT_parts",
 "fold": "",
@@ -2801,12 +2829,18 @@
 "prop": "",
 "guide": "parts-library",
 "tour": [
-"parts_library"
+"parts_library",
+"parts_fasteners",
+"parts_steel",
+"parts_pipes",
+"parts_drives",
+"parts_controls",
+"parts_ship"
 ],
 "pccheck": [
 "structure.parts"
 ],
-"lesson": "",
+"lesson": "parts:2",
 "since": "0.2.669",
 "changed": "",
 "workspaces": [
@@ -2866,7 +2900,7 @@
 "pccheck": [
 "structure.parts"
 ],
-"lesson": "",
+"lesson": "parts:3",
 "since": "0.2.669",
 "changed": "",
 "workspaces": [
@@ -2879,6 +2913,66 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Resize a part"
+},
+{
+"id": "structure.parts_own",
+"title": "Keep this part… – a part of the library with your size, looks and name, kept for every project; it stands in Add a part… under My own",
+"family": "import",
+"panel": "FRESING_PT_parts",
+"fold": "",
+"button": "fresing.part_keep",
+"text": "",
+"prop": "",
+"guide": "parts-own",
+"tour": [
+"parts_own"
+],
+"pccheck": [
+"structure.parts_own"
+],
+"lesson": "parts:11",
+"since": "0.2.701",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Keep this part"
+},
+{
+"id": "structure.parts_step",
+"title": "Save as STEP… – library parts as true solids in mm for Inventor or Fusion, at the zero point or where they stand",
+"family": "import",
+"panel": "FRESING_PT_parts",
+"fold": "",
+"button": "fresing.part_step",
+"text": "",
+"prop": "",
+"guide": "parts-step",
+"tour": [
+"parts_own"
+],
+"pccheck": [
+"structure.parts_own"
+],
+"lesson": "parts:13",
+"since": "0.2.701",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Parts as STEP"
 },
 {
 "id": "structure.parts_turn",
@@ -2896,7 +2990,7 @@
 "pccheck": [
 "structure.parts"
 ],
-"lesson": "",
+"lesson": "parts:10",
 "since": "0.2.669",
 "changed": "",
 "workspaces": [
@@ -4031,14 +4125,16 @@
 "guide": "realistic-take-apart",
 "tour": [
 "exploded_realistic",
-"realistic_mill"
+"realistic_mill",
+"lift_apart"
 ],
 "pccheck": [
-"motion.realistic"
+"motion.realistic",
+"motion.apart_on_the_way"
 ],
 "lesson": "mill:14",
 "since": "0.2.402",
-"changed": "",
+"changed": "0.2.735",
 "workspaces": [
 "offshore",
 "product",
@@ -4051,6 +4147,34 @@
 ],
 "headline": false,
 "short": "Take apart"
+},
+{
+"id": "poses.starts_with",
+"title": "Starts with: the piece a realistic take-apart leaves standing (step 1 of the assembly instructions)",
+"family": "motion",
+"panel": "TOPBAR_MT_fresing",
+"fold": "",
+"button": "fresing.xv_start",
+"text": "",
+"prop": "",
+"guide": "starts-with",
+"tour": [
+"lift_apart"
+],
+"pccheck": [
+"motion.apart_on_the_way"
+],
+"lesson": "",
+"since": "0.2.735",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Starts with"
 },
 {
 "id": "poses.unscrew",
@@ -4239,6 +4363,34 @@
 ],
 "headline": false,
 "short": "Closed rings"
+},
+{
+"id": "machines.swashplate",
+"title": "Swashplate: a helicopter's rotor head from five clicks",
+"family": "machines",
+"panel": "FRESING_PT_swashplates",
+"fold": "",
+"button": "fresing.swash_setup",
+"text": "",
+"prop": "",
+"guide": "swashplate",
+"tour": [
+"swashplate"
+],
+"pccheck": [
+"motion.swashplate"
+],
+"lesson": "",
+"since": "0.2.699",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+7200,
+"twelve joints, four rods and three cylinders with ball ends, and the closed ring that holds them"
+],
+"headline": false,
+"short": "Swashplates"
 },
 {
 "id": "machines.waycover",
@@ -4823,6 +4975,32 @@
 "short": ""
 },
 {
+"id": "machines.transporters",
+"title": "A modular transporter drives under a load, lifts it and takes it round a corner, level",
+"family": "machines",
+"panel": "FRESING_PT_transporters",
+"fold": "",
+"button": "fresing.transporter_add",
+"text": "",
+"prop": "",
+"guide": "heavy-transporters",
+"tour": [
+"transporter_corner",
+"transporter_barge",
+"transporter_long"
+],
+"pccheck": [
+"motion.transporters"
+],
+"lesson": "",
+"since": "0.2.703",
+"changed": "0.2.710",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Transporters"
+},
+{
 "id": "offshore.cables",
 "title": "Cables and paths",
 "family": "offshore",
@@ -4909,6 +5087,34 @@
 ],
 "headline": false,
 "short": "Into the ground"
+},
+{
+"id": "paths.cable_lift",
+"title": "Lift a cable over: a crane takes cables from a rack to a machine",
+"family": "offshore",
+"panel": "FRESING_PT_animation",
+"fold": "",
+"button": "fresing.cable_lift",
+"text": "",
+"prop": "",
+"guide": "cable-lift",
+"tour": [
+"cable_lift"
+],
+"pccheck": [
+"motion.cable_lift"
+],
+"lesson": "",
+"since": "0.2.716",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+10800,
+"move the crane's joints so that the hook fetches every cable, draw the cable's shape while it hangs and is laid over its quadrant, and swap it for the machine's cable without a jump"
+],
+"headline": false,
+"short": "Lift cables over"
 },
 {
 "id": "paths.lay_line",
@@ -5374,7 +5580,7 @@
 ],
 "lesson": "ship_at_sea:4",
 "since": "0.2.127",
-"changed": "0.2.659",
+"changed": "0.2.730",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -6302,11 +6508,35 @@
 "pccheck": [],
 "lesson": "ws_quick:2",
 "since": "0.2.12",
-"changed": "",
+"changed": "0.2.730",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "scene.true_colours",
+"title": "Use the new colours: paint comes out in its own CAD colour",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "true_colours",
+"guide": "true-colours",
+"tour": [
+"true_colours"
+],
+"pccheck": [
+"looks.true_colours"
+],
+"lesson": "",
+"since": "0.2.730",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "True colours"
 },
 {
 "id": "scene.props",
@@ -6338,6 +6568,184 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "scene.vehicles",
+"title": "Vehicles: vans, trucks and trailers chosen from pictures, or at random",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_page",
+"text": "",
+"prop": "",
+"guide": "add-vehicles",
+"tour": [
+"road_vehicles"
+],
+"pccheck": [
+"scene.vehicles"
+],
+"lesson": "",
+"since": "0.2.705",
+"changed": "0.2.713",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+5400,
+"model a real-looking van or truck with its lamps, plates and lettering and stand it on the ground"
+],
+"headline": false,
+"short": "Vehicles"
+},
+{
+"id": "scene.truck_doors",
+"title": "Doors, windows and hatches where you want them in a truck's body",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_page",
+"text": "",
+"prop": "",
+"guide": "truck-doors",
+"tour": [
+"road_vehicles"
+],
+"pccheck": [
+"scene.vehicles"
+],
+"lesson": "",
+"since": "0.2.708",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Truck doors"
+},
+{
+"id": "scene.vehicles_many",
+"title": "Many vehicles at once: on a road, in a queue, in parking bays, on the quay",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_many",
+"text": "",
+"prop": "",
+"guide": "many-vehicles",
+"tour": [
+"road_vehicles"
+],
+"pccheck": [
+"scene.vehicles"
+],
+"lesson": "",
+"since": "0.2.705",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Many vehicles"
+},
+{
+"id": "scene.vehicles_paint",
+"title": "Vehicle paint: ready paints, a drum's or a tail's own colour, your logo or name",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_paint",
+"text": "",
+"prop": "",
+"guide": "vehicle-paint",
+"tour": [
+"road_vehicles"
+],
+"pccheck": [
+"scene.vehicles"
+],
+"lesson": "",
+"since": "0.2.711",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Vehicle paint"
+},
+{
+"id": "scene.vehicles_own",
+"title": "Save as mine: your own vehicles, for every project, your department or your company",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_save",
+"text": "",
+"prop": "",
+"guide": "own-vehicles",
+"tour": [
+"vehicle_own"
+],
+"pccheck": [
+"scene.vehicles_own"
+],
+"lesson": "",
+"since": "0.2.713",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Own vehicles"
+},
+{
+"id": "scene.vehicles_row",
+"title": "Truck and trailer together: what fits, the bend it needs, one paint, saved as one",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_hang",
+"text": "",
+"prop": "",
+"guide": "truck-and-trailer",
+"tour": [
+"vehicle_row"
+],
+"pccheck": [
+"scene.vehicles_row"
+],
+"lesson": "",
+"since": "0.2.728",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Truck + trailer"
 },
 {
 "id": "animation.people",
@@ -6520,6 +6928,40 @@
 ],
 "headline": false,
 "short": "Jibs, gantries"
+},
+{
+"id": "scene.maker_small_cranes",
+"title": "Workshop: small cranes for a low room – light crane, single track, own frame, gantry on castors",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_crane_add",
+"text": "",
+"prop": "",
+"guide": "maker-small-cranes",
+"tour": [
+"maker_garage"
+],
+"pccheck": [
+"maker.small_cranes"
+],
+"lesson": "",
+"since": "0.2.703",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+5400,
+"model a light crane to the room's size and rig it to move"
+],
+"headline": false,
+"short": "Garage cranes"
 },
 {
 "id": "scene.maker_presets",
@@ -7176,6 +7618,34 @@
 "short": "Beach"
 },
 {
+"id": "scene.beach_waves",
+"title": "Waves on your beach: they break, run up and leave the ground wet",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "type",
+"guide": "beach-waves",
+"tour": [
+"beach_waves"
+],
+"pccheck": [
+"scene.beach_waves"
+],
+"lesson": "",
+"since": "0.2.709",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Waves on a beach"
+},
+{
 "id": "scene.terrain_brushes",
 "title": "Terrain brushes: raise, lower, smooth, flatten (More: roughen, reset), hills",
 "family": "scene",
@@ -7648,6 +8118,40 @@
 "short": "Draw a pond"
 },
 {
+"id": "scene.interchange",
+"title": "Roads: a motorway interchange - diamond, trumpet or cloverleaf - put down with two clicks, its bridge and slip roads with it",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.interchange_draw",
+"text": "",
+"prop": "",
+"guide": "roads-interchanges",
+"tour": [
+"road_interchange"
+],
+"pccheck": [
+"scene.road_interchange"
+],
+"lesson": "",
+"since": "0.2.729",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+28800,
+"lay out the slip roads, model the bridge, rails and lines and shape the banks into the ground"
+],
+"headline": true,
+"short": "Interchanges"
+},
+{
 "id": "scene.water_river",
 "title": "Water: draw a river along its way, never running uphill",
 "family": "scene",
@@ -7680,6 +8184,74 @@
 ],
 "headline": false,
 "short": "Draw a river"
+},
+{
+"id": "scene.motorway",
+"title": "Roads: a motorway, two lanes each way with hard shoulders and guard rails",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.road_draw",
+"text": "",
+"prop": "",
+"guide": "roads-motorway",
+"tour": [
+"road_interchange"
+],
+"pccheck": [
+"scene.road_interchange"
+],
+"lesson": "",
+"since": "0.2.729",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+5400,
+"model the carriageways, rails and lines and shape the ground to them"
+],
+"headline": false,
+"short": "Motorway"
+},
+{
+"id": "scene.road_bridge",
+"title": "Roads: one road over another on a bridge, or a crossing made a bridge and back",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.road_bridge",
+"text": "",
+"prop": "",
+"guide": "roads-bridges",
+"tour": [
+"road_interchange"
+],
+"pccheck": [
+"scene.road_interchange"
+],
+"lesson": "",
+"since": "0.2.729",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"model a bridge with piers and railings and build the banks up to it"
+],
+"headline": false,
+"short": "Bridges"
 },
 {
 "id": "scene.water_lake",
@@ -7846,6 +8418,108 @@
 "short": "Slots here"
 },
 {
+"id": "scene.rail_tracks",
+"title": "Railway tracks: drawn with clicks, 34 kinds, turnouts and crossings that fit, trams in a street",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.rail_draw",
+"text": "",
+"prop": "",
+"guide": "railway-tracks",
+"tour": [
+"rail_tracks"
+],
+"pccheck": [
+"scene.rail_tracks"
+],
+"lesson": "",
+"since": "0.2.737",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+14400,
+"look up rails, sleepers and turnouts, model them and lay them along a curve on the ground"
+],
+"headline": false,
+"short": "Railway tracks"
+},
+{
+"id": "scene.rail_turnouts",
+"title": "Railway turnouts and crossings: made where a track ends on another one or lies across it, changed with one pick",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "rail_row",
+"guide": "railway-turnouts",
+"tour": [
+"rail_tracks"
+],
+"pccheck": [
+"scene.rail_tracks"
+],
+"lesson": "",
+"since": "0.2.737",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"work out a turnout's bend, frog and long sleepers and model them where the tracks part"
+],
+"headline": false,
+"short": "Railway turnouts"
+},
+{
+"id": "scene.rail_yard",
+"title": "Yard…: a ladder of railway tracks from one track, in two clicks",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.rail_yard",
+"text": "",
+"prop": "",
+"guide": "railway-yard",
+"tour": [
+"rail_tracks"
+],
+"pccheck": [
+"scene.rail_tracks"
+],
+"lesson": "",
+"since": "0.2.737",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"work out where each turnout of the ladder lies and lay every track"
+],
+"headline": false,
+"short": "Railway yard"
+},
+{
 "id": "scene.moving_water",
 "title": "Moves the water: a river, pond or lake moves round a part, also while it moves",
 "family": "scene",
@@ -7878,6 +8552,40 @@
 ],
 "headline": true,
 "short": "Moves the water"
+},
+{
+"id": "scene.real_place",
+"title": "Real place: a spot on the map made as ground, streets, water, plants and buildings",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.place_make",
+"text": "",
+"prop": "",
+"guide": "real-place",
+"tour": [
+"real_place"
+],
+"pccheck": [
+"maker.real_place"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+28800,
+"find heights and a map of the site, model the ground, streets and buildings from them"
+],
+"headline": false,
+"short": "Real place"
 },
 {
 "id": "scene.sea_more",
@@ -8884,11 +9592,12 @@
 "lifting.hang",
 "lifting.ground",
 "lifting.in_hook",
-"lifting.gear_real"
+"lifting.gear_real",
+"lifting.slings_real"
 ],
 "lesson": "",
 "since": "0.2.192",
-"changed": "0.2.665",
+"changed": "0.2.728",
 "workspaces": [
 "lifting"
 ],
@@ -8921,6 +9630,32 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Reeve the rope"
+},
+{
+"id": "lifting.load_swings",
+"title": "The load of a crane of the lifting plan swings when the crane starts, stops or slews: None, Calm or Lively; the plan's numbers stay those of the still load",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "load_swing",
+"guide": "lifting-load-swings",
+"tour": [
+"load_swings"
+],
+"pccheck": [
+"lifting.load_swings"
+],
+"lesson": "",
+"since": "0.2.702",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Crane load swing"
 },
 {
 "id": "lifting.hook_choice",
@@ -9081,6 +9816,58 @@
 "short": "Winch at sea"
 },
 {
+"id": "lifting.multi_sea",
+"title": "A load on two cranes at sea: both on one vessel, or on a vessel and a quay, with how far the two sides move against each other",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_rigging",
+"fold": "",
+"button": "fresing.multi_window",
+"text": "",
+"prop": "",
+"guide": "multi-crane-sea",
+"tour": [
+"multi_sea"
+],
+"pccheck": [
+"lifting.multi_sea"
+],
+"lesson": "",
+"since": "0.2.704",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Cranes at sea"
+},
+{
+"id": "lifting.ship_checks",
+"title": "A ship crane's checks along the path: chart at sea, rope lean, winch speed, left at the hook, peak weight, load's swing",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_path",
+"fold": "",
+"button": "fresing.lifting_path_check",
+"text": "",
+"prop": "",
+"guide": "ship-crane-checks",
+"tour": [
+"ship_checks"
+],
+"pccheck": [
+"lifting.ship_checks"
+],
+"lesson": "",
+"since": "0.2.728",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Checks at sea"
+},
+{
 "id": "lifting.gear",
 "title": "The Lifting gear window: cards, the set as nodes, the lifting points clicked on the load, Put on the load",
 "family": "lifting",
@@ -9212,6 +9999,33 @@
 "short": "Two padeyes"
 },
 {
+"id": "lifting.wrap_mixed",
+"title": "Lift points and slings round a part in one set: a chain with a shackle on a padeye and a sling round a pipe, to one hook or under a spreader",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_rigging",
+"fold": "",
+"button": "fresing.gear_window",
+"text": "",
+"prop": "",
+"guide": "lifting-wrap-mixed",
+"tour": [
+"lifting_mixed",
+"lifting_mixed_beam"
+],
+"pccheck": [
+"lifting.mixed"
+],
+"lesson": "",
+"since": "0.2.700",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Padeye + sling"
+},
+{
 "id": "lifting.own_gear",
 "title": "Make lifting gear: your own spreader, frame or yoke from its STEP file or from parts of the project – points proposed, the WLL typed, Use once or Save to my library",
 "family": "lifting",
@@ -9240,7 +10054,7 @@
 },
 {
 "id": "lifting.sling_table",
-"title": "A company's own sling colours and sizes: a table of round and web slings saved in the Lifting equipment folder, the Size and Length picked in the Lifting gear window",
+"title": "A company's own sling colours and sizes: a table of round and web slings, chains and wire ropes saved in the Lifting equipment folder, the Size and Length picked in the Lifting gear window",
 "family": "lifting",
 "panel": "FRESING_PT_lifting_rigging",
 "fold": "",
@@ -9249,14 +10063,16 @@
 "prop": "",
 "guide": "lifting-sling-table",
 "tour": [
-"lifting_sling_table"
+"lifting_sling_table",
+"lifting_steel"
 ],
 "pccheck": [
-"lifting.sling_table"
+"lifting.sling_table",
+"lifting.steel_table"
 ],
 "lesson": "",
 "since": "0.2.627",
-"changed": "0.2.644",
+"changed": "0.2.736",
 "workspaces": [
 "lifting"
 ],
@@ -9308,13 +10124,65 @@
 ],
 "lesson": "",
 "since": "0.2.269",
-"changed": "0.2.692",
+"changed": "0.2.709",
 "workspaces": [
 "lifting"
 ],
 "manual_estimate": [],
 "headline": false,
 "short": "Lift path"
+},
+{
+"id": "lifting.level",
+"title": "Hang it level: the leg lengths with which the load hangs level, worked out and set with one click",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_rigging",
+"fold": "",
+"button": "fresing.lifting_level",
+"text": "",
+"prop": "",
+"guide": "lifting-level",
+"tour": [
+"lifting_ground"
+],
+"pccheck": [
+"lifting.standing"
+],
+"lesson": "",
+"since": "0.2.709",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Hang it level"
+},
+{
+"id": "lifting.film_length",
+"title": "Film length of a lift: one number, spread over the steps, never faster than the crane can",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_path",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "lift_film_s",
+"guide": "lifting-film-length",
+"tour": [
+"lifting_ground"
+],
+"pccheck": [
+"lifting.standing"
+],
+"lesson": "",
+"since": "0.2.709",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Film length"
 },
 {
 "id": "lifting.data_box",
@@ -10824,11 +11692,12 @@
 "play_view"
 ],
 "pccheck": [
-"anim.xview"
+"anim.xview",
+"motion.apart_on_the_way"
 ],
 "lesson": "",
 "since": "0.2.392",
-"changed": "",
+"changed": "0.2.735",
 "workspaces": [
 "offshore",
 "product",
@@ -11464,6 +12333,35 @@
 "short": "Live wheels"
 },
 {
+"id": "motion.drive_ship",
+"title": "Drive a ship: along a line or with the arrow keys; her propellers, the white water and her wake follow",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_kind",
+"text": "Drives as",
+"prop": "",
+"guide": "drive-ship",
+"tour": [
+"drive_ship",
+"drive_ship_live"
+],
+"pccheck": [
+"scene.drive_ship"
+],
+"lesson": "",
+"since": "0.2.737",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+5400,
+"key her way, how she slides through a bend, every propeller and the wake by hand"
+],
+"headline": true,
+"short": "Drive a ship"
+},
+{
 "id": "motion.drive_takes",
 "title": "Takes of a drive: keep several, pick one, drive a stretch again from any place on the line",
 "family": "motion",
@@ -11486,6 +12384,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Drive takes"
+},
+{
+"id": "motion.soil_look",
+"title": "How the live ground looks: crumbs, track prints, wet below the water, dust in the wind, a cloud under water",
+"family": "motion",
+"panel": "FRESING_PT_soil",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "dust",
+"guide": "live-ground-look",
+"tour": [
+"soil_look"
+],
+"pccheck": [
+"motion.soil_look"
+],
+"lesson": "",
+"since": "0.2.698",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Ground look"
 },
 {
 "id": "motion.drive_device",
@@ -11565,6 +12487,30 @@
 "short": "Kind of soil"
 },
 {
+"id": "motion.soil_slot",
+"title": "A deep, narrow slot with standing walls, dug by a chain, a boom or a block; it falls shut behind it",
+"family": "motion",
+"panel": "FRESING_PT_soil",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "slot",
+"guide": "live-ground-slot",
+"tour": [
+"deep_slot"
+],
+"pccheck": [
+"motion.slot"
+],
+"lesson": "",
+"since": "0.2.725",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Deep slot"
+},
+{
 "id": "motion.ground_cut",
 "title": "Look into the ground: the earth cut open beside a machine, with its layers, a scale and the depth of the cable",
 "family": "motion",
@@ -11639,6 +12585,58 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Ground marks"
+},
+{
+"id": "motion.wading",
+"title": "Into the sea: a machine drives from the beach into the water – how deep, wet and dry, sand on its tracks",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.wading_deck",
+"text": "",
+"prop": "",
+"guide": "drive-into-sea",
+"tour": [
+"into_the_sea"
+],
+"pccheck": [
+"motion.wading"
+],
+"lesson": "",
+"since": "0.2.698",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+3600,
+"key wet marks, foam and waves round every leg by hand, and measure the water along the way"
+],
+"headline": true,
+"short": "Into the sea"
+},
+{
+"id": "motion.wading_cut",
+"title": "Cut the sea open round a machine: its tracks, its tool and the slot show under water",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.wading_cut",
+"text": "",
+"prop": "",
+"guide": "drive-into-sea-cut",
+"tour": [
+"into_the_sea"
+],
+"pccheck": [
+"motion.wading"
+],
+"lesson": "",
+"since": "0.2.698",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Cut the sea open"
 },
 {
 "id": "view.measure",
@@ -11762,7 +12760,7 @@
 ],
 "lesson": "",
 "since": "0.2.666",
-"changed": "",
+"changed": "0.2.737",
 "workspaces": [
 "cnc",
 "offshore",
@@ -14090,11 +15088,12 @@
 ],
 "pccheck": [
 "backups.makes_one",
-"backups.after_a_crash"
+"backups.after_a_crash",
+"backups.opens_first"
 ],
 "lesson": "basics_app:6",
 "since": "0.2.187",
-"changed": "0.2.545",
+"changed": "0.2.730",
 "workspaces": [
 "cnc",
 "offshore",

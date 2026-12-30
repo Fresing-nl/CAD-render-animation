@@ -32,7 +32,7 @@ from ..core import lifting_drawing as LD
 from ..core import lifting_reach as LR
 from ..core import lifting_sheet as LS
 from ..core import lifting_zones as Z
-from . import build, lifting, logic
+from . import build, lifting, logic, swing
 
 MOST_STEPS = 24                       # pages: the pick + at most this many steps
 SUPPORT_DIRECTIONS = 2048             # a part's outline points: the furthest in this many directions (3-D)
@@ -119,9 +119,9 @@ def _verts(ob) -> np.ndarray:
 _SUPPORT: dict = {}                      # task 0661: mesh -> (its vertex count, its support points in its own space)
 
 
-def _support_of(ob) -> np.ndarray:
+def _support_of(ob, M: np.ndarray | None = None) -> np.ndarray:
     """``support`` of a part's points, world: worked out once per mesh in the mesh's own space (a bolt used 400 times
-    once) and put in place – the corners of its outline stay corners when it is moved, turned or scaled."""
+    once) and put in place (``M``; None: where it is) – the corners of its outline stay corners when it is moved, turned or scaled."""
     me = ob.data
     key = build.mesh_id(me)
     n = len(me.vertices)
@@ -133,7 +133,7 @@ def _support_of(ob) -> np.ndarray:
         me.vertices.foreach_get("co", v)
         got = (n, support(v.reshape(-1, 3).astype(np.float64)))
         _SUPPORT[key] = got
-    M = np.array(logic.world(ob))            # task 0381a: also a part disabled in viewports
+    M = np.array(logic.world(ob)) if M is None else M        # task 0381a: also a part disabled in viewports
     return got[1] @ M[:3, :3].T + M[:3, 3]
 
 
@@ -174,6 +174,7 @@ class Parts:
         for key, g in ((data.get("rig") or {}).get("groups") or {}).items():
             for nm in g.get("parts") or ():
                 groups[str(nm)] = key
+        upright = swing.Still(scene)            # task 0803b; also a part disabled in viewports (0381a)
         self.items = []                         # (name, kind, joint, points at zero)
         for ob in lifting.crane_objects(scene, crane):
             if ob.type != "MESH" or not LZ._visible(ob) or ob.get(build.PROP_KIND) not in ("part", None):
@@ -186,7 +187,7 @@ class Parts:
                 jn = None
             if not len(ob.data.vertices):
                 continue
-            pw = _support_of(ob)
+            pw = _support_of(ob, upright(ob))
             G = self.motion(jn, vals) if jn else np.eye(4)
             z = (pw - G[:3, 3]) @ G[:3, :3]
             self.items.append((str(ob.get(build.PROP_NAME, ob.name)), _kind_of(ob, jn, self.rig, groups), jn, z))
@@ -200,7 +201,7 @@ class Parts:
             for ob, kind in parts:
                 if not len(ob.data.vertices):
                     continue
-                pw = _support_of(ob)
+                pw = _support_of(ob, upright(ob))
                 z = (pw - G[:3, 3]) @ G[:3, :3]
                 self.items.append((load.name if kind == "load" else "Rigging", kind, hoist, z))
         self.items = _merged(self.items)
@@ -377,6 +378,8 @@ def moments(scene, crane) -> tuple:
                else "the path's animation is not the one built")
         return [("The pose shown", None)], (lambda _f, v=vals: v), f"The pose shown ({why})."
     at, _keys, (f0, f1) = LP.reader(scene, crane)
+    from . import lifting_landing
+    free = lifting_landing.clipped(scene, crane)    # task 0962: the frame at which the hook stands where it is drawn
     ends: dict = {}
     for b in a.blocks:
         if not b.enabled:
@@ -385,16 +388,18 @@ def moments(scene, crane) -> tuple:
         if label.startswith(LP.PREFIX):
             label = label[len(LP.PREFIX):]
         label = PIECE.sub("", label)                   # "Luff / telescope 3/6": one step, drawn where it ends
+        if LP.is_proposed(a) and label in (LP.P.TAKE, LP.P.PUT):
+            continue                                   # task 0852m: drawn already, as Pick and as the end of Lower
         e = animation.block_end(b)
         key = label if LP.is_proposed(a) else (label, round(e, 3))
         if key not in ends or e > ends[key][1]:
             ends[key] = (label, e)
-    out = [("Pick", float(f0))]
+    out = [("Pick", free(float(f0)))]
     for label, e in sorted(ends.values(), key=lambda x: x[1])[:MOST_STEPS]:
-        f = min(float(animation.frame_of(a, e)), float(f1))
+        f = free(min(float(animation.frame_of(a, e)), float(f1)))
         out.append((label[:1].upper() + label[1:], f))
     n = len(out) - 1
-    words = (f"Along '{a.name}', frames {f0:.0f}–{f1:.0f}: the pick (page 1) and the end of each of its {n} "
+    words = (f"Along '{a.name}', frames {f0:.0f}–{f1:.0f}: the pick{', as the load comes off the ground' if out[0][1] > f0 else ''} (page 1) and the end of each of its {n} "
              f"step{'s' if n != 1 else ''} (steps 1 to {n}; a long luff or telescope done in pieces counts as one step).")
     return out, at, words
 
@@ -444,7 +449,7 @@ def _steps(scene, crane=None, load=None) -> tuple:
                      nearest=_nearest(clr, vals) if clr is not None else None, required=_required(clr, vals, L),
                      searched=float(clr.need) if clr is not None else None,
                      kind="pose" if frame is None else ("pick" if i == 0 else "step"),
-                     pads=d["patches"], zone=d["zone"], rings=d["rings"],
+                     pads=d["patches"], zone=d["zone"], rings=d["rings"], sectors=d.get("sectors"),
                      path=[tuple(map(float, p)) for p in (path or [])],
                      readout={"radius": ro.radius, "height": ro.height, "use": ro.use, "status": ro.status,
                               "capacity": ro.capacity, "gross": ro.gross, "boom": ro.boom,
@@ -631,6 +636,7 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
     from .. import __version__ as version
     from . import lifting_path as LP
     from . import lifting_zones as LZ
+    from . import lifting_ship_rows as SHIP
     L = lifting.plan(scene)
     rig = lifting.rig_of(crane)
     vals = lifting.values(scene, crane)
@@ -658,7 +664,8 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
              ("Steps drawn", words),
              ("Checked", (f"along '{r.get('anim')}', frames {r['frames'][0]:g}–{r['frames'][1]:g} "
                           f"({r['evaluations']} moments)") if fresh else "the pose shown"),
-             *([("At sea", LZ.SEA.said(scene).removeprefix("At sea: "))] if LZ.SEA.on(scene) else []),
+             *([("At sea", SHIP.said(scene, crane).removeprefix("At sea: "))] if LZ.SEA.on(scene) else []),
+             *([("The ship", off)] if (off := SHIP.line(scene, crane)) and not LZ.SEA.on(scene) else []),
              ("Clearance needed", LZ.needed_line(scene, u)),
              ("Not checked for clearance", LZ.unseen_line(scene, crane, load)),
              ("Exclusion zone margin", LD.length_text(float(L.zone_margin), u)),
@@ -676,6 +683,8 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
         notes.insert(1, ("At sea: the Clearance row counts the ship's motion along the path. " if fresh else
                          "At sea: the Clearance row is for the ship as she lies at the pose shown. ")
                      + "The drawings and the distances in them are for a still sea.")
+    if swing.swings(scene, crane):                      # task 0803b
+        notes.insert(1, LS.SWINGS)
     sample = bool(ro.sample)
     if sample:
         notes.insert(0, core.SAMPLE_MARK)
@@ -687,7 +696,23 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
                    crane=crane.name, load=(f"{load.name}, {LD.mass_text(core.tonnes(m), u)}" if load else "none"),
                    rigging=rig_words, date=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), version=version,
                    lines=lines, rows=rows, notes=notes, sample=sample, units=u, signoff=signoff(scene), gear=gear,
-                   hung=hung, legs=legs, legs_note=legs_note, at_sea=LZ.SEA.said(scene))
+                   hung=hung, legs=legs, legs_note=legs_note, at_sea=SHIP.said(scene, crane), ship=SHIP.sheet(scene, crane, load, rows,
+                                                                                 _ship_how(scene, r, u, fresh)))
+
+
+def _ship_how(scene, r, out, fresh: bool) -> dict:
+    """How the ship's rows came about (task 0858e), in the sheet's units ``out``."""
+    from ..core import units as U
+    from ..core import units_text as UT
+    from . import lifting_ship_rows as SHIP
+    from . import units_choice as UC
+    if fresh:
+        src, how = UC.screen_choice(), (r.get("ship") or {}).get("how") or {}
+        if isinstance(r.get("units"), dict):
+            src = U.output_choice(r["units"], src)
+    else:
+        src, how = UC.screen_choice(), SHIP.live_how()
+    return how if U.same(src, out) else {k: UT.retext(v, src, out) for k, v in how.items()}
 
 
 def sheet_rows(scene, crane, load, out, fresh: bool) -> list:

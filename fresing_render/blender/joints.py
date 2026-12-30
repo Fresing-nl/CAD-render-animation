@@ -2380,6 +2380,8 @@ def _attach(ob, motion, motion_world: Matrix, world: Matrix | None = None) -> No
     if not isinstance(ob.get(build.PROP_CAD_PARENT), bpy.types.Object):
         if ob.parent is None or ob.parent.get(build.PROP_KIND) in build.JOINT_KINDS:
             raise RuntimeError(f"{ob.name} has no CAD parent")
+        if build.PROP_CAD_BASIS not in ob:         # task 0884m: it came after ``ensure_bases``' one pass (a vehicle put down
+            build.set_mat(ob, build.PROP_CAD_BASIS, ob.matrix_basis)       # later): ``_detach`` would leave it at the joint's place
         ob[build.PROP_CAD_PARENT] = ob.parent
         from . import logic
         logic.drop_tree_cache()
@@ -2411,6 +2413,22 @@ def unique_name(scene, base: str) -> str:
     return f"{base} {n}"
 
 
+def _scale_problem(scene, base, objs) -> str:
+    """Blender drops shear when writing matrix_basis. Check before detaching even one member."""
+    for ob in (base, *objs):
+        if ob is None:
+            continue
+        m = world_of(scene, ob).to_3x3()
+        # A rigid world axis under a stretched base can need shear in its local frame.
+        # Reflections are fine: compare the lengths of the three columns.
+        scale = [axis.length for axis in m.col]
+        if (min(scale) <= 0 or max(scale) - min(scale) > MOVE_EPS * max(scale)
+                or not m.is_orthogonal_axis_vectors):
+            return (f"To keep '{ob.get(build.PROP_NAME, ob.name)}' in place, use the same non-zero scale "
+                    "on all three axes before changing the joint.")
+    return ""
+
+
 def check_members(scene, objs, base, joint=None, allow_empty: bool = False) -> str:
     """'' if ``objs`` can be moved by a joint sitting on ``base``, else a reason.
 
@@ -2439,7 +2457,7 @@ def check_members(scene, objs, base, joint=None, allow_empty: bool = False) -> s
             return f"'{ob.get(build.PROP_NAME, ob.name)}' cannot move itself: it carries the base of this joint"
     if joint is not None and base is not None and joint.motion is not None and _moved_by(base, joint.motion):
         return "A joint cannot sit on something it moves"
-    return ""
+    return _scale_problem(scene, base, objs)
 
 
 def default_base(objs):
@@ -2469,7 +2487,8 @@ def create(scene, kind: str, objs, origin, direction, name: str = "", base=None,
     """
     objs = [ob for ob in objs if ob is not None]
     # members inside other members move with them anyway
-    objs = [ob for ob in objs if not any(o is not ob and _is_cad_ancestor(o, ob) for o in objs)]
+    names = {ob.name for ob in objs}
+    objs = [ob for ob in objs if not _is_cad_ancestor(names, ob)]
     if base is None and stack and objs:
         below, reason = stack_info(scene, objs)
         if reason:
@@ -2518,7 +2537,19 @@ def create(scene, kind: str, objs, origin, direction, name: str = "", base=None,
         frame.matrix_parent_inverse = Matrix.Identity(4)
         world = _world_axis(_place(scene, ref) if ref is not None else None, local)
         base_world = _place(scene, base) if base is not None else Matrix.Identity(4)
-        frame.matrix_basis = base_world.inverted() @ world
+        # A rider's base is rigid even when its model was scaled or reflected.
+        scaled = abs(base_world.to_3x3().determinant() - 1) > MOVE_EPS
+        if _is_motion(base) and not scaled:
+            scaled = any(abs(_place(scene, ob).to_3x3().determinant() - 1) > MOVE_EPS for ob in objs)
+        inv = base_world.inverted()
+        basis = inv @ world
+        if scaled:
+            # Subtract close origins before rotating, so stacking does not add rounding at every pivot.
+            basis.translation = inv.to_3x3() @ (world.translation - base_world.translation)
+        frame.matrix_basis = basis
+        if scaled:
+            # Attach to the frame Blender can represent after decomposing the scale.
+            world = base_world @ frame.matrix_basis
         motion.parent = frame
         motion.matrix_parent_inverse = Matrix.Identity(4)
         motion.matrix_basis = Matrix.Identity(4)
@@ -2572,9 +2603,11 @@ def _world_axis(ref, local: Matrix) -> Matrix:
 
 
 def _is_cad_ancestor(a, b) -> bool:
+    """Is a CAD parent of b the object a, or in the set of object names a?"""
+    names = a if isinstance(a, set) else None
     p = build.logical_parent(b)
     while p is not None:
-        if p is a:
+        if p is a or (names is not None and p.name in names):
             return True
         p = build.logical_parent(p)
     return False
@@ -2587,8 +2620,10 @@ def _remove_member(j, ob) -> None:
 
 
 def add_members(scene, j, objs) -> int:
-    objs = [ob for ob in objs if ob is not None and ob not in members(j)]
-    objs = [ob for ob in objs if not any(_is_cad_ancestor(o, ob) for o in members(j) + objs if o is not ob)]
+    names = {ob.name for ob in members(j)}
+    objs = [ob for ob in objs if ob is not None and ob.name not in names]
+    names.update(ob.name for ob in objs)
+    objs = [ob for ob in objs if not _is_cad_ancestor(names, ob)]
     reason = check_members(scene, objs, j.frame.parent if j.frame else None, j)
     if reason:
         raise RuntimeError(reason)
@@ -2816,6 +2851,9 @@ def axis_world(j) -> tuple[Vector, Vector]:
 
 def set_axis(scene, j, origin, direction, ref=None) -> None:
     """Move the joint axis (world space, current pose); the moving parts stay where they are."""
+    reason = _scale_problem(scene, j.frame.parent, members(j))
+    if reason:
+        raise RuntimeError(reason)
     ref = ref if ref is not None else j.frame.parent
     local = _local_axis(ref, origin, direction)
     above_js = riders(scene, j)
@@ -2865,7 +2903,7 @@ def swap_check(scene, j) -> str:
         listed = ", ".join(others[:2]) + (f" +{len(others) - 2}" if len(others) > 2 else "")
         return (f"'{below.name}' also moves {listed}: swapping would make that move with '{j.name}' too. "
                 f"Swap works when '{below.name}' moves only what '{j.name}' moves")
-    return ""
+    return _scale_problem(scene, below.frame.parent, members(j))
 
 
 def swap(scene, j) -> None:
@@ -3050,7 +3088,7 @@ def spec_key(ob, root=None):
     return ob.get(build.PROP_UID)
 
 
-SPEC_TAGS = ("fr_atc", "fr_cable", "fr_track", "fr_place_frame", "fr_rig", "fr_rig_own", "fr_rig_seat",
+SPEC_TAGS = ("fr_atc", "fr_swash", "fr_cable", "fr_track", "fr_place_frame", "fr_rig", "fr_rig_own", "fr_rig_seat",
              "fr_tset", "fr_tset_old", "fr_tset_seat", "fr_plat")   # task 0292: Place moved the frame   # tags on a joint's motion empty that a model update keeps (task 0071: the double arm's)
 
 

@@ -239,6 +239,10 @@ def s_wait():
     if sc.fresing.model_count == 0:
         return "wait"
     mod("blender.workspaces").use_all(sc)
+    prefs = mod("blender.prefs").get()
+    if prefs is not None:
+        prefs.knows_ctrl_click = False          # the hint line above the sections stands there: FIELD counts on it (task
+                                                # 1000g: the panel test before it in one piece had used the hint up)
     mod("blender.loops_examples").set_up_test_lift(sc)
     L = mod("blender.loops")
     L.remove(sc, sc.fresing.loops.find("Push rod"))
@@ -308,6 +312,7 @@ def field():
 
 @step
 def s_press():
+    mod("blender.prefs").get().knows_ctrl_click = False      # (its hint is above the field: a test before this one may have ended it)
     redraw()
     return 1.0
 

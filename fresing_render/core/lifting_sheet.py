@@ -32,6 +32,10 @@ RED_TEXT = (0.78, 0.12, 0.12)       # a use over 100 % (the window's red)
 GREEN = (0.29, 0.45, 0.20)          # Fresing green for the title
 
 
+# task 0803b: a note of the sheet and a line of the panel, only when the crane's load swings in the film
+SWINGS = "The film shows the load swinging. All numbers on this plan are for a load that hangs still."
+
+
 @dataclass
 class Info:
     """What the sheet says about the lift (plain words, already in the project's units)."""
@@ -57,10 +61,39 @@ class Info:
     legs: list = field(default_factory=list)       # task 0691: the hang's legs [{name, force N, angle °, length m,
                                                    # planned N, taut}] – a table of leg forces and angles
     at_sea: str = ""                               # task 0833d: what is left out while the ship moves (under the gear list)
+    ship: dict | None = None                       # task 0858e: a crane on a vessel: {"lines": [(label, words)], "rows":
+                                                   # [(row, how its number came about, what it leaves out)]}
     legs_note: str = ""                            # task 0691: e.g. the hang is out of date
 
 
 SIGN_ROLES = ("Prepared by", "Checked by", "Approved by")
+
+
+def _ship(p, y: float, ship: dict, fs: float, W: float, bottom: float, new_page) -> tuple:
+    """Ship and winch (task 0858e): what the ship's rows were worked out with, how each number came about – to follow by hand –
+    and what it leaves out. Returns (page, y)."""
+    if y - 40.0 < bottom:
+        p, y = new_page(True)
+    p.text(10.0, y, SHIP_TITLE, fs + 2.0, bold=True)
+    y -= 2.0
+    full = W - 20.0
+    for title, cols, rows in (
+            ("lines", [("Ship and winch", 34.0), ("Entered, read and measured", full - 34.0)], [list(r) for r in ship["lines"]]),
+            ("rows", [("Row", 30.0), ("How it came about at its worst moment", (full - 30.0) * 0.48),
+                      ("What it leaves out", (full - 30.0) * 0.52)], [list(r) for r in ship["rows"]])):
+        while rows:
+            n = len(rows)
+            y, rows = table(p, 10.0, y, cols, rows, fs, bottom=bottom)
+            if rows:
+                p, y = new_page(True)
+                if len(rows) < n:
+                    p.text(10.0, y, SHIP_TITLE + " (continued)", fs + 2.0, bold=True)
+                    y -= 2.0
+        y -= 3.0
+    return p, y - 1.0
+
+
+SHIP_TITLE = "Ship and winch – the rows Chart at sea to Load's swing"
 
 
 def signoff_boxes(page, x: float, top: float, width: float, signoff: list, size: float = 7.0) -> float:
@@ -427,6 +460,8 @@ def _sheet_pdf(info: Info, steps: list, paper: str) -> bytes:
             continue
         rows = []
     y -= 4.0
+    if info.ship:
+        p, y = _ship(p, y, info.ship, fs, W, tb_top, new_page)
     # the steps
     srows = step_rows([v[1].measures for v in views], info.units)
     scale_cols = [(t, w * full / sum(w for _t, w in STEP_COLS)) for t, w in STEP_COLS]

@@ -9,7 +9,7 @@ from ..core import drive_models, drive_take
 from ..core.words import plural
 from . import drive as DR
 from . import drive_dots as DD
-from . import ops_test_drive, units_fields, vehicle_drive
+from . import drive_sea, ops_test_drive, units_fields, vehicle_drive
 from .ui import _Panel, big, gap, header_status, hint, list_rows, split_props, steps, where, wrap
 
 
@@ -31,10 +31,24 @@ class FRESING_MT_drive_kind(bpy.types.Menu):
     bl_label = "Kind of vehicle"
 
     def draw(self, context):
-        for kind in drive_models.kinds():
+        sea = drive_sea.at_sea(context.scene)
+        if sea:
+            self.layout.menu("FRESING_MT_drive_vessel", icon="MOD_OCEAN")
+        for kind in drive_models.for_all():
+            if kind == drive_sea.KIND:
+                continue
             for preset in drive_models.presets(kind):
                 op = self.layout.operator("fresing.drive_kind", text=preset or drive_models.title(kind))
                 op.kind, op.preset = kind, preset
+
+
+class FRESING_MT_drive_vessel(bpy.types.Menu):
+    bl_label = "Vessel"
+
+    def draw(self, context):
+        for preset in drive_models.presets(drive_sea.KIND):
+            op = self.layout.operator("fresing.drive_kind", text=preset)
+            op.kind, op.preset = drive_sea.KIND, preset
 
 
 class FRESING_PT_drive(_Panel, bpy.types.Panel):
@@ -102,12 +116,20 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
             name.label(text="Drives as")
             known = drive.kind in drive_models.kinds()
             split.menu("FRESING_MT_drive_kind", text=vehicle_drive.drives_as(item, drive) if known else "Pick one")
+        if drive.kind == "spmt":                                       # task 0889c
+            from .ui_transporter import draw_program
+            draw_program(layout, item, drive)
         col = split_props(layout)
         col.prop(item, "speed_shown", text=f"Speed ({unit})")
         if drive.kind == "glide":
             units_fields.prop(col, item, "radius", "Bend radius")
-        col.prop(item, "ride", text="On the ground")
-        layout.operator("fresing.drive_front", icon="LOOP_BACK")
+        land = drive.kind != drive_sea.KIND                            # (a vessel floats; her bow is set in Vessel motion)
+        row = col.row()
+        row.enabled = land
+        row.prop(item, "ride", text="On the ground")
+        row = layout.row()
+        row.enabled = land
+        row.operator("fresing.drive_front", icon="LOOP_BACK")
 
         # -- the picked dot (always drawn, so nothing moves when one is clicked)
         gap(layout)
@@ -166,6 +188,8 @@ def _state(layout, context, scene, item) -> None:
         wrap(layout, context, DR.SAID[0], icon="ERROR", alert=True)
     for t in notes[:4]:
         wrap(layout, context, t[0].upper() + t[1:], icon="INFO")
+    from . import ops_wading
+    ops_wading.draw(layout, context, scene, item)                  # task 0874: how deep its way goes into the sea
 
 
 def draw_step(context, box, col, scene, a, b) -> None:
@@ -182,5 +206,5 @@ def draw_step(context, box, col, scene, a, b) -> None:
     hint(box, context, vehicle_blur.why(scene, item, animation.fps_of(a)), inset=12)
 
 
-CLASSES = (FRESING_UL_drives, FRESING_UL_drive_takes, FRESING_MT_drive_kind)
+CLASSES = (FRESING_UL_drives, FRESING_UL_drive_takes, FRESING_MT_drive_vessel, FRESING_MT_drive_kind)
 PANELS = (FRESING_PT_drive,)

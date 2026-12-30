@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import contextlib
 import math
+import operator
 import re
 from dataclasses import dataclass
 
@@ -32,6 +33,7 @@ import numpy as np
 
 from . import road_look as L
 from . import roads as R
+from . import road_interchange as I  # noqa: F401 - (task 0629e)
 from . import terrain as T
 
 KINDS = ("crossing", "roundabout")
@@ -852,11 +854,15 @@ class Junction(T.Stamp):
 
     def geo(self) -> Geo:
         """The shape (raises ``TerrainError`` when it cannot be made)."""
+        still = getattr(self._t, "_still", None)
+        if still is not None and self._geo is not None and getattr(self, "_geo_still", None) is still:
+            return self._geo
         k = self.key()
         if self._geo is None or self._geo_key != k:
             self._geo = None
             self._geo = Geo(self, members(self._t, self) if self._t is not None else [])
             self._geo_key = k
+        self._geo_still = still
         return self._geo
 
     def _try(self) -> Geo | None:
@@ -1002,10 +1008,31 @@ def junction(t: T.Terrain, jid: str) -> Junction:
     return j
 
 
+def _on_points(t: T.Terrain) -> dict:
+    """{a road's point: [(road, its number)]}, kept while the stamps and the roads' points are the same objects (task 0863c:
+    a town's 72 junctions asked this 49,000 times for one change of the ground, 18 s)."""
+    kept = getattr(t, "_road_points", None)
+    still = getattr(t, "_still", None)
+    if kept is not None:
+        stamps, rds, was, on, asked = kept
+        if still is not None and asked[0] is still:
+            return on
+        if len(stamps) == len(t.stamps) and all(map(operator.is_, stamps, t.stamps)) \
+                and all(r.points is p for r, p in zip(rds, was)):
+            asked[0] = still
+            return on
+    rds = R.roads(t)
+    on: dict = {}
+    for r in rds:
+        for i, p in enumerate(r.points):
+            on.setdefault(tuple(p), []).append((r, i))
+    t._road_points = (list(t.stamps), rds, [r.points for r in rds], on, [still])
+    return on
+
+
 def members(t: T.Terrain, j: Junction) -> list:
     """[(road, index of its point on the middle)]."""
-    at = tuple(j.at)
-    return [(r, i) for r in R.roads(t) for i, p in enumerate(r.points) if tuple(p) == at]
+    return list(_on_points(t).get(tuple(j.at), ()))
 
 
 def at_point(t: T.Terrain, xy) -> Junction | None:
@@ -1042,6 +1069,8 @@ def nodes_of(t: T.Terrain, road: R.Road) -> tuple:
         j = next((j for j in js if tuple(j.at) == tuple(p)), None)
         if j is None:
             continue
+        if road.kind == R.MOTORWAY:
+            raise T.TerrainError(f"'{road.id}' is a motorway: it has no {_word(j)}s – put an interchange on it")
         g = j.geo()
         k = next(k for k, r in enumerate(g.roads) if r is road or r.id == road.id)
         back, ahead = g.zone(k)
@@ -1118,6 +1147,10 @@ def check(t: T.Terrain) -> None:
                 raise T.TerrainError(f"'{a.id}' and '{b.id}' touch: move them further apart, or make them smaller")
     for j in js:
         g = j.geo()
+        for iv in I.interchanges(t):                      # task 0629e
+            d, _h = iv.layout().field(np.array([j.at[0]]), np.array([j.at[1]]), g.core + 2.0)
+            if d[0] < g.core + 1.0:
+                raise T.TerrainError(f"'{j.id}' lies on '{iv.id}': move it further away")
         on = {r.id: k for k, r in enumerate(g.roads)}
         for r in R.roads(t):
             xy, ss = r.line().xy, r.line().s
@@ -1263,7 +1296,74 @@ def make_crossings(t: T.Terrain, road: R.Road) -> list:
         if hit is None:
             break
         other, xy = hit
+        if R.MOTORWAY in (road.kind, other.kind):      # task 0629e: a motorway is crossed on a bridge
+            up = other if road.kind == R.MOTORWAY != other.kind else road
+            down = road if up is other else other
+            bridge(t, up, down)
+            continue
         out.append(_cross_at(t, road, other, xy))
+    return out
+
+
+def bridge(t: T.Terrain, up: R.Road, down: R.Road) -> None:
+    """Task 0629e: ``up`` passes over ``down`` from now on (inside ``roads._change``; the heights follow in ``roads._commit``)."""
+    up.over = (*up.over, down.id)
+    R.bridges(t, up)                                 # (refused in words where it is too short for one)
+
+
+def to_bridge(t: T.Terrain, jid: str, top: str | None = None) -> tuple:
+    """Task 0629e: a crossing of two roads becomes a bridge: ``top`` (None: the crossing's second road) passes over the other
+    one. Returns (the road above, the road below)."""
+    j = junction(t, jid)
+    ms = members(t, j)
+    if len(ms) != 2 or any(not 0 < i < len(r.points) - 1 for r, i in ms):
+        raise T.TerrainError(f"A bridge needs two roads that go on past '{jid}': one of them ends here, or there are more")
+    names = [r.id for r, _i in ms]
+    up = top or names[1]
+    if up not in names:
+        raise T.TerrainError(f"'{up}' does not cross at '{jid}'")
+    down = names[1 - names.index(up)]
+    with R._change(t):
+        t.stamps.remove(j)
+        a, b = t.stamp(up), t.stamp(down)
+        a.nodes = b.nodes = ()
+        a.over = (*a.over, down)
+        for r in (b, a):
+            R._settle_road(t, r, r.follow, nodes=False)
+            R._follow(t, r.id)
+        settle(t)
+    return up, down
+
+
+def swap_bridge(t: T.Terrain, up: str, down: str) -> None:
+    """The road below passes over from now on."""
+    a, b = R._road(t, up), R._road(t, down)
+    if down not in a.over:
+        raise T.TerrainError(f"'{up}' has no bridge over '{down}'")
+    with R._change(t):
+        a.over = tuple(v for v in a.over if v != down)
+        b.over = (*b.over, up)
+        for r in (a, b):
+            R._settle_road(t, r, r.follow)
+            R._follow(t, r.id)
+        settle(t)
+
+
+def to_crossing(t: T.Terrain, up: str, down: str) -> list:
+    """The bridge away: the two roads cross on the ground. Returns the new crossings' names."""
+    a, b = R._road(t, up), R._road(t, down)
+    if down not in a.over:
+        raise T.TerrainError(f"'{up}' has no bridge over '{down}'")
+    if R.MOTORWAY in (a.kind, b.kind):
+        raise T.TerrainError("A motorway is only crossed on a bridge: remove one of the roads, or put an interchange here")
+    with R._change(t):
+        a.over = tuple(v for v in a.over if v != down)
+        R._settle_road(t, a, a.follow)
+        out = make_crossings(t, a)
+        for r in (a, b):
+            R._settle_road(t, r, r.follow)
+            R._follow(t, r.id)
+        settle(t)
     return out
 
 
@@ -1511,7 +1611,7 @@ def remove(t: T.Terrain, jid: str) -> None:
 
 def country_of(t: T.Terrain) -> str | None:
     """The country the terrain's roads look like ("" = plain, as before there were countries; None = no roads yet)."""
-    sts = [st for st in t.stamps if isinstance(st, (R.Road, Junction))]
+    sts = [st for st in t.stamps if isinstance(st, (R.Road, Junction, R.I.Interchange))]
     return next((st.country for st in sts if st.country), "") if sts else None
 
 
@@ -1602,6 +1702,7 @@ def dress(t: T.Terrain, cid: str, ids=None) -> list:
             if ids is None or r.id in ids:
                 for k, v in L.road_settings(cid, r).items():
                     setattr(r, k, v)
+        R.I.dress(t, cid, ids)
         todo = [(j, L.settings(cid, j.kind, [r for r, _i in members(t, j)])) for j in junctions(t)
                 if ids is None or j.id in ids]
         try:
@@ -1789,7 +1890,13 @@ def _refined(co: list, tris: np.ndarray, longest: float) -> tuple:
             return mid[key]
 
         new, again = [], False
-        for a, b, c in tris:
+        Q, tris = np.array(P), np.asarray(tris, np.int64).reshape(-1, 3)      # (a triangle whose sides are all short stays)
+        side = Q[tris] - Q[np.roll(tris, -1, 1)]
+        todo = (np.hypot(side[..., 0], side[..., 1]) > longest * (1.0 - 1e-9)).any(1).tolist()
+        for (a, b, c), look in zip(tris.tolist(), todo):
+            if not look:
+                new.append((a, b, c))
+                continue
             m = [cut(a, b), cut(b, c), cut(c, a)]
             n = sum(x is not None for x in m)
             if n == 0:

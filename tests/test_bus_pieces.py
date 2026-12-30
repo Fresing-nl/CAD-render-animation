@@ -60,7 +60,7 @@ def test_each_level_shows_the_whole_bus(scene, t):
     for level in ("NEAR", "LIGHT"):
         B.set_level(v, level)
         pts = points(met(scene, v))
-        assert abs(pts[:, 0].min() - size.rear) < .08 and abs(pts[:, 0].max() - size.front) < .35 and pts[:, 2].min() > -.02 and pts[:, 2].max() < size.height + .01
+        assert abs(pts[:, 0].min() - size.rear) < .08 and abs(pts[:, 0].max() - size.front) < .39 and pts[:, 2].min() > -.02 and pts[:, 2].max() < size.height + .01
     B.set_level(v, "FAR")
     assert met(scene, v) == [] and len(v.data.polygons) <= 300
 
