@@ -526,6 +526,32 @@ def test_camera(scene, name: str):
     return cam
 
 
+def far_camera(scene, name: str):
+    """From above the village, over its last houses to the lake, the town and the mountains."""
+    from mathutils import Vector
+    from . import cameras, maker_terrain, surroundings
+    x0, y0, x1, y1 = maker_terrain.current(scene).rect
+    cam = cameras.add_camera(scene, "HIGH", 26.0, name)
+    at, to = Vector((0.62 * x1, 1.1 * y0, 95.0)), Vector((-0.35 * x1, 1.5 * y1, 22.0))
+    cam.matrix_world = (to - at).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    scene.camera = cam
+    surroundings.fix_clip(scene)
+    return cam
+
+
+def check_far(scene) -> str:
+    """The far land in numbers; raises when it does not stand, does not meet the square's edge or could be picked."""
+    d, obs = PL.about(scene), PL.objects(scene)
+    if not PL.stands(scene):
+        raise RuntimeError("there is no far land behind this place")
+    if any(not o.hide_select or o.visible_shadow for o in obs.values()):
+        raise RuntimeError("the far land can be picked or throws shadows")
+    gap = PL.gap(scene)
+    if gap > 0.01:
+        raise RuntimeError(f"the far land stands {gap:.2f} m off the square's edge")
+    return f"{d['triangles']:,} triangles in {len(obs)} pieces, no gap at the square's edge"
+
+
 def check_test(scene) -> str:
     """The village in numbers; raises when something of it is missing."""
     from . import ground_drag, maker_roads, maker_scatter, maker_site, maker_terrain

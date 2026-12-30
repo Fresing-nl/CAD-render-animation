@@ -283,12 +283,12 @@ def test_stopped_or_failed_while_writing_changes_nothing(srv, tmp_path, monkeypa
 
 
 def test_a_place_that_was_read_is_never_a_newer_apps_loss(srv, tmp_path):
-    """A source this app does not know (a later version's photo) is passed over, the rest is used."""
+    """A source this app does not know (of a later version) is passed over, the rest is used."""
     sq = P.Square.of(LAT, LON, 400)
     f = P.write(str(tmp_path / "a_place"), sq, three(srv, sq)[:1])
     p = Path(f, P.PLACE_JSON)
     d = json.loads(p.read_text(encoding="utf-8"))
-    d["sources"].append({"key": "photo", "files": [{"name": "photo.jpg", "bytes": 3}]})
+    d["sources"].append({"key": "snow", "files": [{"name": "snow.jpg", "bytes": 3}]})
     p.write_text(json.dumps(d), encoding="utf-8")
     assert P.load(f).map.things
 
@@ -423,8 +423,8 @@ def test_what_cannot_be_read_never_opens_a_door():
     assert setup(real_place_servers=["x"]).real_place == "off"
     s = setup(real_place_servers={"map": "https://Käse.example.org:8443/höhe/a%20b/"})
     assert s.real_place_servers["map"] == "https://xn--kse-qla.example.org:8443/h%C3%B6he/a%20b/"
-    s = setup(real_place_servers={"photo": "https://x.org/"})
-    assert s.real_place == "" and "photo" in s.notes[0]
+    s = setup(real_place_servers={"snow": "https://x.org/"})
+    assert s.real_place == "" and "snow" in s.notes[0]
 
 
 def test_the_set_up_file_keeps_it(tmp_path):

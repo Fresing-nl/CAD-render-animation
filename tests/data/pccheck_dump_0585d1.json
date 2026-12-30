@@ -6798,6 +6798,22 @@
    "code": "d333e0c4592ceb20"
   },
   {
+   "id": "maker.real_place_far",
+   "title": "The far land behind a real place: hills, woods, towns and a lake to the horizon",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > Real place… > 6 The far land: the invented village with an invented land behind it (nothing is asked on the network), the ground raised at the square's edge (the land behind must follow without a gap), Land to the horizon taken off (it must go) and made again; rendered small (processor, draft): judge the join behind the last houses, the lake, the town and the mountains in the haze",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_real_place_far",
+   "code": "1b7bfac74aa268e9"
+  },
+  {
    "id": "scene.beach_waves",
    "title": "Waves on a beach and the wet sand",
    "since": "0.2.709",
@@ -8873,6 +8889,7 @@
   "maker_plants_brush",
   "maker_presets",
   "maker_real_place",
+  "maker_real_place_far",
   "maker_roofs",
   "maker_small_cranes",
   "maker_terrain",
@@ -9553,6 +9570,7 @@
    "structure.parts_own",
    "scene.moving_water",
    "scene.vehicles",
+   "maker.real_place_far",
    "scene.vehicles_own",
    "scene.vehicles_row"
   ],
@@ -10216,6 +10234,7 @@
     "structure.parts_own",
     "scene.moving_water",
     "scene.vehicles",
+    "maker.real_place_far",
     "scene.vehicles_own",
     "scene.vehicles_row"
    ],
@@ -10326,6 +10345,7 @@
     "tour.moving_water",
     "tour.outdoor_beach",
     "tour.real_place",
+    "tour.real_place_far",
     "tour.beach_waves",
     "tour.car_parks",
     "tour.maker_workshop_inside",
@@ -11067,6 +11087,7 @@
    "structure.parts_own",
    "scene.moving_water",
    "scene.vehicles",
+   "maker.real_place_far",
    "scene.vehicles_own",
    "scene.vehicles_row"
   ]

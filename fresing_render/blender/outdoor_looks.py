@@ -262,11 +262,12 @@ def far_trees(t, image=None):
     fir = b.m("MINIMUM", b.sub(b.m("MULTIPLY_ADD", ragged, 1.2, b.mul(b.sub(1.0, v), 0.72)), s), b.sub(v, 0.10))
     crown = b.lerp(b.m("LESS_THAN", who, 0.25), ball, b.mul(fir, 3.0))
     stem = b.mul(b.m("LESS_THAN", s, 0.055), b.m("LESS_THAN", v, 0.55))
-    cover = b.mx(b.step(crown, 0.0, 0.08), stem)
+    turned = b.m("ABSOLUTE", b.vec("DOT_PRODUCT", geo.outputs["Normal"], geo.outputs["Incoming"]))       # (a card seen from its side: left out)
+    cover = b.mul(b.mx(b.step(crown, 0.0, 0.08), stem), b.m("GREATER_THAN", turned, 0.3))
     tone = b.mul(b.mul(b.step(crown, 0.0, 0.9, 1.25, 0.8), b.step(v, 0.12, 0.85, 0.65, 1.2)), b.step(leaves, 0.34, 0.66, 0.4, 1.6))
     col = F_scaled(b, b.mix(who, (0.050, 0.085, 0.022), (0.085, 0.125, 0.034)), tone)
     dif, lit, mix = t.node("ShaderNodeBsdfDiffuse"), t.node("ShaderNodeBsdfTranslucent"), t.node("ShaderNodeMixShader")
-    side = b.vec("NORMALIZE", b.vec("ADD", b.vec("ADD", geo.outputs["Normal"], (0.0, 0.0, 0.9)),
+    side = b.vec("NORMALIZE", b.vec("ADD", b.vec("ADD", geo.outputs["Incoming"], (0.0, 0.0, 0.9)),
                                     b.vec("SCALE", b.vec("SUBTRACT", b.combine(n_leaf, n_twig, leaves), (0.5, 0.5, 0.5)), scale=2.5)))
     for n, k in ((dif, 1.0), (lit, 1.4)):
         t.link(F_scaled(b, col, k), n.inputs["Color"])

@@ -3466,6 +3466,40 @@ def maker_real_place(ctx):
     return f"{note}; made in {MP.TIMES['all']:.1f} s, longest step {MP.TIMES['longest']:.1f} s; render {info['seconds']} s"
 
 
+@line("maker.real_place_far", "The far land behind a real place: hills, woods, towns and a lake to the horizon", "next",
+      what="Fresing > Surroundings maker…, Outdoor > Real place… > 6 The far land: the invented village with an invented land behind it "
+           "(nothing is asked on the network), the ground raised at the square's edge (the land behind must follow without a gap), "
+           "Land to the horizon taken off (it must go) and made again; rendered small (processor, draft): judge the join behind the last "
+           "houses, the lake, the town and the mountains in the haze", order=2597.5)
+def maker_real_place_far(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import maker_terrain as MT, ops_real_place as O, place_far as PL
+    scene = ctx.fresh(CRANE_A)
+    _check(hasattr(bpy.ops.fresing, "place_far"), "the Real place page's button Get the far land is missing")
+    O.set_up_test(scene, far=True)
+    note = O.check_far(scene)
+    for name, v in PL.TIMES.items():
+        if name in ("work", "put"):
+            ctx.metric("real_place_far." + name, v, "s")
+    t = MT.current(scene)
+    t.base[:30, 40:120] += 3.0
+    t.refresh_all()
+    MT.update(scene)
+    O.check_far(scene)
+    scene.fresing.maker.place_far = False
+    _check(not PL.stands(scene), "the far land stayed when Land to the horizon was taken off")
+    scene.fresing.maker.place_far = True
+    O.set_up_test(scene, far=True)
+    O.far_camera(scene, "PC check far land")
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "maker_real_place_far", "The far land behind the village (processor, draft)", model_check=False)
+    return f"{note}; worked out in {PL.TIMES['work']:.1f} s, put down in {PL.TIMES['put']:.1f} s; render {info['seconds']} s"
+
+
+
 @line("maker.without_model", "Surroundings maker without a model: the place first, the machine later", "0.2.577",
       what="An empty project: a 30 x 20 m workshop made with Make the workshop (its middle on the origin), the side "
            "panel's sections that light up (5 Scene & Render, not 2 Structure), Make > Picture of the workshop alone "

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import threading
 import time
 import traceback
@@ -68,6 +69,13 @@ def credit(scene) -> list:
     if c is None or c.hide_render or not any(not o.hide_render for o in c.objects):
         return []
     return [str(v) for v in about(scene).get("credit") or ()]
+
+
+def gap(scene) -> float:
+    """The largest step between the terrain's edge and the far land's (m)."""
+    edge = border(scene)
+    z = _get(objects(scene)["land"].data, "position", 3)[:len(edge.z), 2]
+    return float(np.abs(z - edge.z).max()) if len(z) == len(edge.z) else math.inf
 
 
 def reach(scene) -> float:
