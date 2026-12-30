@@ -347,13 +347,16 @@ The part that adds Fresing Render to Claude Desktop comes in a later version; un
 
 - **You are away?** The AI app waits about a minute for your answer. After that it hears that the change still waits. The card
   stays until you decide.
-- **You stop the AI app, or close it, while its card waits?** The card goes, and nothing changes.
+- **You stop the AI app, or close it?** Within that minute its card goes, and nothing changes. After the minute the card stays,
+  also when the AI app is closed: press **Skip** if you do not want the change.
 - **Fresing Render is busy** (a render, an import, an animation that plays, a try that is open): the AI app hears that and
   changes nothing. It can still read.
-- **Two Fresing Render windows are open?** The question goes to the one you used last, and the answer says so.
+- **Two Fresing Render windows are open?** The question goes to the one you used last, and the answer says so. When that one
+  cannot be reached, the other one answers and says that too.
 - **In the Client view** an AI app can read, and nothing else.
 - **You open another project?** The AI app is told once, so it does not mix up the two.
-- Untick the box, or close the app, and the connection is gone at once. Cards that wait stay.
+- Untick the box, or close the app, and the connection is gone at once. Cards that wait stay: press
+  **Accept** or **Skip**.
 
 **Who can use it?** Only programs that run on this PC under your own Windows user, with a code that changes at every connection.
 What an AI app reads goes to the company that makes the AI app, as everything you type there does.
@@ -385,6 +388,8 @@ A project starts at **Text only**. The app itself refuses anything above the lev
 - <kbd>Ctrl</kbd>+<kbd>Z</kbd> does not change the level.
 - **Bring in something from a customer's project** (a model or a workshop with copy and paste or **Add model from project…**, or
   the project as a prop) and this project becomes a customer's model too, at the lower level of the two.
+- **Models of two customers in one project?** The window says so, and one customer's date never counts for the other. While one of
+  them has not answered, the project is at **No AI**. To go higher, type the date from which **all** of them allow it.
 - **Look at AI: … yourself** after a STEP import, after Blender's own **File > Append**, with a crane, place or workshop you saved
   to your own library, and when you go back to an older backup: these do not say that a model is a customer's.
 - Projects from older versions open as before and are not marked as a customer's model.

@@ -9,6 +9,7 @@ import datetime
 import json
 import os
 import shutil
+import time
 import socket
 import sys
 
@@ -154,6 +155,96 @@ def test_the_user_is_away(link, crane):
     assert text(ask(r, "card_state", card=card))["state"] == P.WAITING
     P.skip(crane, card)
     assert text(ask(r, "card_state", card=card))["state"] == P.SKIPPED
+
+
+@pytest.mark.parametrize("how", ["closed before the minute", "closed after it", "link off"])
+def test_when_the_card_stays(link, crane, how):
+    """As the guide says it (task 1007h, finding 4)."""
+    r = Raw(link)
+    card = ask(r, "hide_parts", parts=["COVER"])["waiting"]
+    if how == "link off":
+        helper_link.stop()
+    else:
+        if how == "closed after it":
+            link.clock.t += 61
+            assert text(r.get())["text"] == L.TOO_LATE
+        r.s.close()
+        link.poll()
+    assert P.S["cards"][card]["state"] == (P.SKIPPED if how == "closed before the minute" else P.WAITING)
+
+
+def _kept(app):
+    return [k["ses"].log for k in app.sessions.values()]
+
+
+def test_no_answer_is_kept(link, crane):
+    """Task 1007h, finding 3: the last twenty answers stayed, with their pictures, also after the level went down."""
+    app = link.app
+    ai_level.write(H.PICTURES, False, "")
+    r = Raw(link)
+    helper_link._tick()
+    for tool, args in (("view_picture", {}), ("find_parts", {"words": "boom"})):
+        ask(r, tool, **args)
+        assert _kept(app) == [[]]
+    assert helper._PARTS["rows"]
+    ai_level.write(H.TEXT, False, "")
+    helper_link._tick()                                     # nobody asks anything
+    assert not app.sessions and helper._PARTS["rows"] is None
+    assert "Text only" in text(ask(r, "view_picture"))["refused"] and not ask(r, "find_parts", words="boom")["error"]
+
+
+@pytest.mark.parametrize("how", ["project", "off", "ten minutes", "level up"])
+def test_what_was_kept_goes(link, crane, made, how, monkeypatch):
+    app, r = link.app, Raw(link)
+    ask(r, "find_parts", words="boom")
+    helper_link._tick()
+    assert app.sessions and helper._PARTS["rows"]
+    if how == "project":
+        bpy.ops.wm.open_mainfile(filepath=made)
+    elif how == "level up":
+        ai_level.write(H.PICTURES, False, "")
+    elif how == "ten minutes":
+        now = time.monotonic()
+        monkeypatch.setattr(helper_link, "time", type("T", (), {"monotonic": staticmethod(lambda: now + 601)}))
+    helper_link.stop() if how == "off" else helper_link._tick()
+    assert bool(app.sessions) == (how == "level up")
+    assert how in ("ten minutes", "level up") or helper._PARTS["rows"] is None
+
+
+def test_an_answer_nobody_read_yet_goes_with_the_level(link, crane):
+    ai_level.write(H.PICTURES, False, "")
+    r = Raw(link)
+    ask(r, "find_parts", words="boom")
+    helper_link._tick()
+    c = next(iter(link.conns.values()))
+    c.out += b"a picture"
+    ai_level.write(H.NO_AI, True, "")
+    helper_link._tick()
+    assert not link.conns and not c.out
+
+
+@pytest.mark.parametrize("turn", [False, True])
+@pytest.mark.parametrize("theirs, want", [((H.PICTURES, True, ""), (H.NO_AI, True, "not all")),
+                                          ((H.PICTURES, True, "2026-12-20"), (H.TEXT, True, "several"))])
+def test_two_customers_put_together_saved_and_opened(crane, tmp_path, theirs, want, turn):
+    """Task 1007h, finding 2, in both orders."""
+    a, b = (H.TEXT, True, YES), theirs
+    if turn:
+        a, b = b, a
+    ai_level.write(*a)
+    said = ai_level.take_over(b)
+    assert ai_level.choices() == want and "customer" in said
+    path = str(tmp_path / "both.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    assert ai_level.choices() == want == ai_level.of_file(shutil.copy(path, path + '.copy.blend')) and ai_level.of_project() == want[0]
+    tip = ai_level.FRESING_OT_ai_level.description(bpy.context, None)
+    assert "more than one customer" in tip and "2026" not in tip
+    with pytest.raises(RuntimeError, match="all of them"):
+        bpy.ops.fresing.ai_level(level=H.PICTURES, customer=True, date="")
+    assert ai_level.choices() == want
+    bpy.ops.fresing.ai_level(level=H.PICTURES, customer=True, date="21-12-2026")
+    assert ai_level.choices() == (H.PICTURES, True, "2026-12-21")
 
 
 def test_cancel_and_leaving(link, crane):

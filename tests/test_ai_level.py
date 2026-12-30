@@ -61,11 +61,35 @@ def test_a_model_of_another_project_closes_this_one_as_far():
     assert A.together(own, (H.TEXT, True, "")) == (H.NO_AI, True, "")
     assert A.together(own, (H.TEXT, True, yes)) == (H.TEXT, True, yes)
     assert A.together((H.TEXT, True, yes), own) == (H.TEXT, True, yes)
-    assert A.together((H.PICTURES, True, yes), (H.PICTURES, True, "")) == (H.NO_AI, True, yes)
     for mine in ((H.PICTURES, True, yes), own, (H.NO_AI, False, "")):
         for theirs in ((H.TEXT, True, yes), (H.TEXT, True, ""), own):
             new = A.together(mine, theirs)
             assert H.AI_LEVELS.index(A.effective(*new)) <= min(H.AI_LEVELS.index(A.effective(*t)) for t in (mine, theirs))
+
+
+def test_two_customers_one_date_never_stands_for_both():
+    """Task 1007h, finding 2: with one answer missing the project said "the customer answered on 1 Dec 2026"."""
+    yes, later = "2026-12-01", "2026-12-20"
+    a, b, none = (H.PICTURES, True, yes), (H.TEXT, True, later), (H.TEXT, True, "")
+    for x, y, want in ((a, none, (H.NO_AI, True, A.PART)), (a, b, (H.TEXT, True, A.SEVERAL)), (none, none, (H.NO_AI, True, "")),
+                       (a, (H.TEXT, True, yes), (H.TEXT, True, yes)), ((H.TEXT, True, A.SEVERAL), none, (H.NO_AI, True, A.PART)),
+                       ((H.NO_AI, True, A.PART), a, (H.NO_AI, True, A.PART)), ((H.TEXT, True, A.SEVERAL), a, (H.TEXT, True, A.SEVERAL))):
+        assert A.together(x, y) == A.together(y, x) == want
+        assert A.effective(*want) == want[0]
+        if want[2] in A.MARKS:
+            said = A.line(*want)
+            assert "2026" not in said and "more than one customer" in said and A.in_words(want[2]) == ""
+    assert "not all have answered" in A.line(H.NO_AI, True, A.PART)
+
+
+def test_with_two_customers_more_needs_a_new_date():
+    for was in ((H.NO_AI, True, A.PART), (H.TEXT, True, A.SEVERAL)):
+        assert A.choose(H.NO_AI, True, "", TODAY, was=was) == (H.NO_AI, True, was[2])
+        assert A.choose(was[0], True, " ", TODAY, was=was) == was
+        with pytest.raises(ValueError, match="all of them"):
+            A.choose(H.PICTURES, True, "", TODAY, was=was)
+        assert A.choose(H.PICTURES, True, "30-12-2026", TODAY, was=was) == (H.PICTURES, True, "2026-12-30")
+        assert A.choose(H.TEXT, False, "", TODAY, was=was) == (H.TEXT, False, "")
 
 
 def test_every_level_has_its_words():

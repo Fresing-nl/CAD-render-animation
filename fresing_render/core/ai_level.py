@@ -16,10 +16,21 @@ from .helper_tools import AI_LEVELS, NO_AI, PICTURES, TEXT
 START = TEXT                       # a project that is not a customer's: words and numbers, no picture, until he says so
 SHORT = {NO_AI: "AI: none", TEXT: "AI: text", PICTURES: "AI: text + pictures"}
 MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+SEVERAL, PART = "several", "not all"      # in place of the date, when models of two customers came together: each has given
+MARKS = (SEVERAL, PART)                   # an answer, of different days / not each of them has answered yet
 FIRST_YEAR = 2020                  # an answer about AI from before is a typing mistake
 
 DATE_MISSING = ("Type the date of the customer's written answer (for example 30-12-2026): without it a customer's model "
                 "stays at No AI")
+
+
+def mark(date) -> str:
+    """What stands where the date of the answer stands: a stored date, one of the two ``MARKS``, or "" (no answer)."""
+    return date if date in MARKS else iso(date)
+
+
+ALL_OF_THEM = ("Models of more than one customer are in this project: type the date from which all of them allow this in "
+               "writing (for example 30-12-2026)")
 
 
 def iso(text: str) -> str:
@@ -35,7 +46,7 @@ def iso(text: str) -> str:
 
 def effective(level: str, customer: bool, date: str) -> str:
     """The level that holds for one scene's stored choices."""
-    if level not in AI_LEVELS or (customer and not iso(date)):
+    if level not in AI_LEVELS or (customer and mark(date) in ("", PART)):
         return NO_AI
     return level
 
@@ -89,13 +100,19 @@ def in_words(date: str) -> str:
     return f"{int(d)} {MONTHS[int(m) - 1].capitalize()} {y}"
 
 
-def choose(level: str, customer: bool, date_text: str, today: datetime.date | None = None) -> tuple:
+def choose(level: str, customer: bool, date_text: str, today: datetime.date | None = None,
+           was: tuple = (START, False, "")) -> tuple:
     """(level, customer, date) to store for what the user picked. ``ValueError`` in words when a customer's model would
-    be raised without the date of the answer. A project that is not a customer's keeps no date."""
+    be raised without the date of the answer. ``was``: what holds now – with models of more than one customer a level can
+    stay or go down without a date; to raise it takes the day from which all of them allow it. A project that is not a customer's keeps no date."""
     if level not in AI_LEVELS:
         raise ValueError("Pick what AI may see of this project")
     if not customer:
         return level, False, ""
+    if was[1] and was[2] in MARKS and not str(date_text or "").strip():
+        if AI_LEVELS.index(level) <= AI_LEVELS.index(effective(*was)):
+            return level, True, was[2]                      # as it is, or less
+        raise ValueError(ALL_OF_THEM)
     if level == NO_AI:                                      # the answer may have been no: its date is kept when typed
         return level, True, read_date(date_text, today) if str(date_text or "").strip() else ""
     return level, True, read_date(date_text, today)
@@ -108,14 +125,18 @@ def line(level: str, customer: bool, date: str) -> str:
             PICTURES: "AI apps get words, numbers and small pictures of this project"}[level]
     if not customer:
         return what
-    said = f"the customer answered on {in_words(date)}" if iso(date) else "no answer of the customer yet"
+    said = {SEVERAL: "of more than one customer, who answered on different days: the lowest level of them holds",
+            PART: "of more than one customer, and not all have answered yet"}.get(
+        date, f"the customer answered on {in_words(date)}" if iso(date) else "no answer of the customer yet")
     return f"{what}. A customer's model: {said}"
 
 
 def together(mine: tuple, theirs: tuple) -> tuple:
     """(level, customer, date) of a project into which a model of another project came: as closed as the more closed of
-    the two, and a customer's model when one of them is. Each side is such a triple."""
+    the two, and a customer's model when one of them is. Each side is such a triple; which one comes first makes no
+    difference. One customer's date never stands for the other's answer: see ``MARKS``."""
     level = strictest((effective(*mine), effective(*theirs)))
-    customer = mine[1] or theirs[1]
-    date = "" if not customer else mine[2] if mine[1] else theirs[2]
-    return level, customer, iso(date)
+    dates = {mark(t[2]) for t in (mine, theirs) if t[1]}
+    if len(dates) < 2:                                      # one customer, or both the same (also: no answer of either)
+        return level, bool(mine[1] or theirs[1]), next(iter(dates), "")
+    return level, True, PART if dates & {"", PART} else SEVERAL

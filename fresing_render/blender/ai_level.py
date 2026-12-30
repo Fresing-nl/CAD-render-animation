@@ -55,10 +55,10 @@ def chosen(scenes) -> tuple | None:
     got = [t for t in map(_stored, scenes) if t is not None]
     if not got:
         return None
-    level = core.strictest(core.effective(*t) for t in got)
-    mine = [t for t in got if t[1]]
-    date = next((core.iso(t[2]) for t in mine if core.effective(*t) == level), "")
-    return level, bool(mine), date
+    now = (core.effective(*got[0]), got[0][1], core.mark(got[0][2]) if got[0][1] else "")
+    for t in got[1:]:
+        now = core.together(now, t)
+    return now
 
 
 def of_project() -> str:
@@ -132,8 +132,10 @@ def take_over(theirs: tuple | None) -> str:
     if new == mine:
         return ""
     write(*new)
+    more = {core.PART: ": not every customer in it has answered yet", core.SEVERAL: ": its customers answered on different "
+            "days, the lowest level holds"}.get(new[2], "")
     return f"{'A customer' + chr(39) + 's model came in: this' if new[1] and not mine[1] else 'This'} project is at " \
-           f"{H.AI_LEVEL_WORDS[new[0]]} now (AI, in the top bar)"
+           f"{H.AI_LEVEL_WORDS[new[0]]} now{more} (AI, in the top bar)"
 
 
 def _redraw() -> None:
@@ -182,7 +184,9 @@ class FRESING_OT_ai_level(bpy.types.Operator):
         row = col.row()
         row.enabled = self.customer                          # the row stays: nothing under it moves
         row.prop(self, "date", placeholder="30-12-2026")
-        ui.hint(col, context, "A customer's model stays at No AI until the customer has answered in writing. The app itself "
+        many = choices()[2] in core.MARKS
+        ui.hint(col, context, f"Now: {core.line(*choices())}. {core.ALL_OF_THEM}" if many else
+                "A customer's model stays at No AI until the customer has answered in writing. The app itself "
                 "refuses anything above the level; Ctrl+Z does not change it")
 
     def execute(self, context):
@@ -191,7 +195,7 @@ class FRESING_OT_ai_level(bpy.types.Operator):
         if self.customer and not was[1] and not self.date.strip():
             level = H.NO_AI                                  # just marked: closed until there is an answer
         try:
-            new = core.choose(level, self.customer, self.date)
+            new = core.choose(level, self.customer, self.date, was=was)
         except ValueError as exc:
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}

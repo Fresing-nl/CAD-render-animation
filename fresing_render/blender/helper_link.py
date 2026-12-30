@@ -99,6 +99,7 @@ class Link(core.App):
 
     def __init__(self):
         self.sessions: dict = {}                              # connection -> {"ses", "there", "t"}
+        self.seen: tuple | None = None                        # the project and its level at the last round (``tidy``)
         self.last: dict = {}                                  # an AI app's name -> the project it was answered about
 
     # ---------------------------------------------------------------- the gate
@@ -178,8 +179,10 @@ class Link(core.App):
                                    "Proposed), and propose nothing more until then."}
             ses.ai_level = ai_level.of_project()
             with _in_the_view():
-                out = helper.call(ses, name, args)
-                del ses.log[:-20]                             # (a day of pictures is not kept)
+                try:
+                    out = helper.call(ses, name, args)
+                finally:
+                    ses.log.clear()                           # nobody reads it here: no answer is kept, a picture least of all
                 if out.get("state") == core.WAITING:
                     _show(scene, out.get("card", ""))
             return out
@@ -205,6 +208,27 @@ class Link(core.App):
 
     def gone(self, who: int) -> None:
         self.sessions.pop(who, None)
+        if not self.sessions:
+            _forget_parts()
+
+    def tidy(self) -> bool:
+        """What was kept of the project goes as soon as another project is open, the level went down, or nothing was asked
+        for ten minutes. True: less may be shown now than a moment ago."""
+        from . import ai_level
+        now = (self.project(), H.AI_LEVELS.index(ai_level.of_project()))
+        was, self.seen = self.seen, now
+        less = was is not None and (now[0] != was[0] or now[1] < was[1])
+        old = time.monotonic() - NEW_RUN_S
+        for who in [w for w, k in self.sessions.items() if less or k["t"] < old]:
+            del self.sessions[who]
+        if less:
+            _forget_parts()
+        return less
+
+
+def _forget_parts() -> None:
+    from . import helper
+    helper._PARTS.update(key=None, rows=None, objs=None)
 
 
 def _by(client: str) -> str:
@@ -276,6 +300,8 @@ def _tick():
         return None
     before = door.clients()
     try:
+        if door.app.tidy():
+            door.forget()
         door.poll()
     except Exception as exc:  # noqa: BLE001 - one bad round never ends the link, and never the app
         print(f"Fresing Render (AI link): {exc!r}")

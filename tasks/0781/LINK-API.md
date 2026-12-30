@@ -8,7 +8,7 @@ c = Client(folder, "claude-desktop")        # the client's name as MCP's initial
 c.tools()                                   # {"tools": [MCP tool entries], "instructions": str, "why": "" | why none}
 c.call(name, args, on_wait=lambda card: …)  # {"content": [MCP blocks], "error": bool, "card"?: id, "note"?: str}
 c.cancel(c.n)                               # from another thread: the user stopped the call that runs now
-c.close()                                   # a card that waits goes; what was accepted stays
+c.close()                                   # the card of a call that still waits goes; one answered "waiting for the user" stays
 ```
 
 - `folder` = `<Blender's CONFIG folder>/fresing_ai_link` (Windows: `…\portable\config\fresing_ai_link`; tests:
@@ -28,6 +28,7 @@ c.close()                                   # a card that waits goes; what was a
 | --- | --- |
 | `{"hello": code, "client": name, "knows": "<project of the last answer>"}` first, within 5 s | `{"ok": true, "answer": …, "v": 1}`; `{"ok": false, "full": true}`; or the connection closes |
 | `{"id": 7, "tools": true}` | `{"id": 7, "tools": […], "instructions": …, "why": …}` |
+| any message with an `id` | `{"id": 7, "elsewhere": true}`: the user went on in another window; nothing was asked or done. `Client` reads the files again and asks there. `"anyway": true` in the message asks this window all the same (the one used last cannot be reached; the note then says so) |
 | `{"id": 8, "call": "add_joint", "args": {…}}` | maybe `{"id": 8, "waiting": card, "up_to_s": 60}`, then one `{"id": 8, "content": […], "error": …, "project": …}` |
 | `{"cancel": 8}` | nothing; a card that waits goes |
 

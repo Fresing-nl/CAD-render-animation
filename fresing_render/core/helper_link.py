@@ -51,7 +51,8 @@ MAX_HELLO = 1024                          # bytes before the code was said
 MAX_LINE = 1 << 20                        # bytes of one message
 MAX_OUT = 64 << 20                        # bytes waiting to be read
 MAX_CALLS = 32                            # calls of one connection that wait or lie ready
-USED_EVERY_S = 5.0                        # the file says at most this often that the app is being used
+USED_EVERY_S = 5.0                        # the file says at most this often that the app is being used …
+LOOK_S = 0.2                              # … but this soon when another app was used in between (so often is it looked at)
 FILE = re.compile(r"[0-9]+\.json")
 
 TOO_LATE = ("The user has not answered yet: the change waits on its card in Fresing Render (Review > Proposed) and nothing "
@@ -213,11 +214,13 @@ class Door:
                  alive=_alive):
         self.folder, self.app, self.version = folder, app, version
         self.clock, self.wall, self.wait_s, self.alive = clock, wall, wait_s, alive
-        self.srv, self.port = None, 0
+        self.srv, self.port, self._said = None, 0, 0.0
         self.conns: dict = {}
         self._n = 0
         self._used, self._wrote = 0.0, -1.0e9
-        self._dirty, self._open = False, 0
+        self._fresh, self._looked = False, -1.0e9           # used since the file was written; when that was looked at last
+        self._dirty, self._apps = False, None
+        self.since = ""                                     # when the link was opened, on the clock: names this window
 
     # ------------------------------------------------------------------------------------------------ open and close
     def start(self) -> "Door":
@@ -235,6 +238,7 @@ class Door:
             srv.setblocking(False)
             self.srv, self.port = srv, srv.getsockname()[1]
             self._used = self.wall()
+            self.since = time.strftime("%H:%M")
             self._new_code()
             self._write()
         except OSError:
@@ -278,18 +282,57 @@ class Door:
                 json.dump({"v": VERSION, "pid": os.getpid(), "port": self.port, "code": self.code, "answer": self.answer,
                            "used": self._used, "version": self.version}, fh)
             os.replace(tmp, self._file())
+            self._said = self._used
         except OSError:
             try:
                 os.remove(tmp)
             except OSError:
                 pass
             raise
-        self._dirty, self._wrote = False, self.clock()
+        self._dirty, self._fresh, self._wrote = False, False, self.clock()
 
     def used(self) -> None:
         """The user is at this app: of two open apps the one used last is asked. Cheap: called at every mouse move."""
-        if self.srv is not None and self.clock() - self._wrote >= USED_EVERY_S:
-            self._used, self._wrote, self._dirty = self.wall(), self.clock(), True
+        if self.srv is None:
+            return
+        self._used, self._fresh = max(self._used, self.wall()), True
+        if self.clock() - self._looked >= LOOK_S:
+            self._tell(True)
+
+    def _tell(self, now: bool = False) -> None:
+        """The file says that this app was used: at once when another one was used since the file was written, else now and
+        then. What is not written yet is kept (``_fresh``) and looked at again at the next round. ``now``: the user is at
+        this app this moment."""
+        self._looked = self.clock()
+        newest = max((a["used"] for a in open_apps(self.folder, self.alive) if a["pid"] != os.getpid()), default=0.0)
+        if newest > self._used:
+            if not now:                                     # the user went on in the other one: nothing to tell
+                self._fresh = False
+                return
+            self._used = newest + 0.001                     # the PC's clock was put back
+        if newest >= self._said or self.clock() - self._wrote >= USED_EVERY_S:
+            try:
+                self._write()
+            except OSError:
+                pass                                        # (at the next round)
+
+    def _last_used(self) -> bool:
+        """Is this the app the user used last?"""
+        apps = self._now_open()
+        mine = max([self._used, *(a["used"] for a in apps if a["pid"] == os.getpid())])
+        return all(a["used"] <= mine for a in apps if a["pid"] != os.getpid())
+
+    def _now_open(self) -> list:
+        """What the files say, read once a round at most."""
+        if self._apps is None:
+            self._apps = open_apps(self.folder, self.alive)
+        return self._apps
+
+    def forget(self) -> None:
+        """The project may show less than a moment ago: a connection with an answer that is not read yet is closed."""
+        for c in list(self.conns.values()):
+            if c.out:
+                self._drop(c)
 
     def clients(self) -> list:
         """The names of the AI apps connected now."""
@@ -304,8 +347,10 @@ class Door:
                 self._write()
             except OSError:
                 pass
+        elif self._fresh and self.clock() - self._looked >= LOOK_S:
+            self._tell()
+        self._apps = None
         self._accept()
-        self._open = 0                                      # how many apps are open: counted once a round at most
         for c in list(self.conns.values()):
             self._read(c)
         for c in list(self.conns.values()):
@@ -339,6 +384,7 @@ class Door:
             return
         c.sock.close()
         c.todo.clear()
+        c.out.clear()
         waits, c.waits = list(c.waits.values()), {}
         for w in waits:
             self._take_down(w["card"], c.client)
@@ -435,6 +481,9 @@ class Door:
     # ------------------------------------------------------------------------------------------------ calls and cards
     def _do(self, c: _Conn, msg: dict) -> None:
         mid = msg["id"]
+        if msg.get("anyway") is not True and not self._last_used():
+            self._say(c, {"id": mid, "elsewhere": True})    # the user went on in another window: it is asked there
+            return
         if "tools" in msg:
             self._say(c, dict(self.app.tools(), id=mid))
             return
@@ -470,9 +519,11 @@ class Door:
         msg = {"id": mid, "content": blocks, "error": error, "project": self.app.project()}
         if card:
             msg["card"] = card
-        self._open = n = self._open or len(open_apps(self.folder, self.alive)) or 1
+        n = len(self._now_open())
         if n > 1:
-            msg["note"] = f"{n} Fresing Render windows are open: this went to the one the user used last."
+            msg["note"] = (f"{n} Fresing Render windows are open. This is the answer of the one whose link is open since "
+                           f"{self.since}, " + ("the one the user used last." if self._last_used() else
+                                                "which is NOT the one the user used last: tell the user so."))
             blocks.append({"type": "text", "text": msg["note"]})
         self._say(c, msg)
 
@@ -506,6 +557,7 @@ class NoApp(Exception):
 NOT_OPEN = ("Fresing Render is not open on this PC, or it does not let AI apps in: open it and switch on Settings > General > "
             "AI apps > Let AI apps on this PC use Fresing Render.")
 CLOSED = ("Fresing Render was closed, or no longer lets AI apps in. A change that was not accepted by then was not made.")
+MOVED = "The user is changing between Fresing Render windows this moment. Nothing was asked or changed: try again."
 FULL = "Fresing Render has too many connections from AI apps: close one of them, then try again."
 STOPPED = "This was stopped. A change that was not accepted by then was not made."
 FROZEN = "Fresing Render does not answer: it is busy with something long. Nothing was changed by this; try again later."
@@ -536,32 +588,36 @@ class Client:
     def __init__(self, folder: str, name: str, answer_s: float = 20.0, alive=_alive):
         self.folder, self.name, self.answer_s, self.alive = folder, name, answer_s, alive
         self.sock, self.buf, self.n, self.app = None, b"", 0, None
+        self.anyway = False                                 # not the app used last: that one cannot be reached
         self.project = ""                                   # what the last answer was about: said at the next hello
         self._off: set = set()                              # calls cancelled
         self._out = threading.Lock()                        # ``cancel`` comes from another thread
 
     def connect(self) -> "Client":
-        """To the app used last; one that does not know its own answer, or is gone, is passed over. The code may have
-        been used up a moment ago: the files are read three times."""
+        """To the app used last. The code may have been used up a moment ago: the files are read three times. Only when it
+        cannot be reached at all (it does not know its own answer: a stranger on its port) another one is asked, and
+        told so (``anyway``)."""
         frozen = full = False
-        for _go in range(3):
-            for app in open_apps(self.folder, self.alive):
+        for go in range(4):
+            apps = open_apps(self.folder, self.alive)
+            for app in apps if go == 3 else apps[:1]:
                 try:
                     self.sock = socket.create_connection((HOST, app["port"]), timeout=self.answer_s)
                     self.buf, self.app = b"", app
                     self._send({"hello": app["code"], "client": self.name, "knows": self.project})
                     said = self._line(self.answer_s)
                     if hmac.compare_digest(str(said.get("answer")).encode("utf-8", "replace"), app["answer"].encode()):
+                        self.anyway = app is not apps[0]
                         return self
-                    full = full or said.get("full") is True
+                    full = said.get("full") is True
                 except TimeoutError:
                     frozen = True
-                    self.close()
-                    break                                   # the app used last is busy: never the other one instead
                 except (OSError, NoApp, ValueError):
                     pass
                 self.close()
-            if frozen:
+                if frozen or full:
+                    break
+            if frozen or full:                              # the app used last is busy: never the other one instead
                 break
             time.sleep(0.2)
         raise NoApp(FROZEN if frozen else FULL if full else NOT_OPEN)
@@ -602,16 +658,25 @@ class Client:
     def ask(self, msg: dict, on_wait=None) -> dict:
         """Sends one message with a number of its own and returns its answer. ``on_wait(card)`` is told when it waits for
         the user."""
-        if self.sock is not None:
-            apps = open_apps(self.folder, self.alive)
-            if apps and apps[0]["pid"] != self.app["pid"]:  # the user went on in another window: there from now on
-                self.close()
-        if self.sock is None:
-            self.connect()
         self.n += 1
-        mid, within = self.n, self.answer_s
+        for _ in range(3):
+            if self.sock is not None:
+                apps = open_apps(self.folder, self.alive)
+                if apps and apps[0]["pid"] != self.app["pid"]:  # the user went on in another window: there from now on
+                    self.close()
+            if self.sock is None:
+                self.connect()
+            got = self._ask(self.n, msg, on_wait)
+            if not got.get("elsewhere"):
+                return got
+            self.close()                                    # it knew before its file said so: the files are read again
+            time.sleep(0.1)
+        raise NoApp(MOVED)
+
+    def _ask(self, mid: int, msg: dict, on_wait) -> dict:
+        within = self.answer_s
         try:
-            self._send(dict(msg, id=mid))
+            self._send(dict(msg, id=mid, anyway=self.anyway))
             while True:
                 got = self._line(within, mid)
                 if got.get("id") != mid:

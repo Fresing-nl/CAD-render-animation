@@ -511,45 +511,130 @@ def test_two_apps_the_one_used_last(tmp_path, clock):
     d.stop()
 
 
-def test_the_other_end_follows_the_user_to_the_other_window(tmp_path):
-    """Two apps, one connection open to the first; the user works in the second from now on: the next question goes there."""
-    code = ("import sys, time; sys.path.insert(0, sys.argv[1])\n"
-            "from fresing_render.core import helper_link as L\n"
-            "class A(L.App):\n"
-            "    def gate(self, n): return ''\n"
-            "    def pictures(self): return False\n"
-            "    def call(self, *a): return {'i am': sys.argv[3]}, ''\n"
-            "d = L.Door(sys.argv[2], A()).start()\n"
-            "print('up', flush=True)\n"
-            "while True:\n"
-            "    d.poll(); time.sleep(0.005)\n")
+def test_a_use_soon_after_the_file_was_written_is_told(tmp_path, clock):
+    """Task 1007h, finding 1: what came within five seconds of a write was forgotten."""
+    folder, wall = str(tmp_path / "link"), Clock()
+    d = L.Door(folder, App(), clock=clock, wall=wall, alive=lambda _pid: True).start()
+
+    def said():
+        return {a["pid"]: a["used"] for a in L.open_apps(folder, lambda _p: True)}
+
+    def on(s):
+        wall.t, clock.t = wall.t + s, clock.t + s
+    on(1)
+    d.used()                                                # alone: kept, told later
+    d.poll()
+    assert said()[os.getpid()] == 100.0
+    on(5)
+    d.poll()                                                # no more input since: it comes all the same
+    assert said()[os.getpid()] == 101.0
+    on(1)
+    _file(folder, 999998, 9, wall.t)                        # the user goes to the other window …
+    on(1)
+    d.used()                                                # … and comes back: at once
+    assert said() == {os.getpid(): 108.0, 999998: 107.0}
+    on(1)
+    d.used()
+    on(0.1)
+    d.used()                                                # not looked at yet when the other one is used again
+    _file(folder, 999998, 9, wall.t + 0.05)
+    on(9)
+    d.poll()
+    assert said()[os.getpid()] == 108.0                     # nothing to tell: the other one was used last
+    d.stop()
+
+
+def test_the_app_that_was_not_used_last_does_not_answer(tmp_path, clock):
+    """Whatever the client read: the app itself knows, and nothing is asked or changed in the wrong one."""
+    folder, app = str(tmp_path / "link"), App()
+    d = L.Door(folder, app, clock=clock, wall=Clock(), alive=lambda _pid: True).start()
+    r = Raw(d)
+    _file(folder, 999998, 9, 105.0)
+    r.say({"id": 1, "call": "change"})
+    assert r.get() == {"id": 1, "elsewhere": True} and not app.calls and not app.cards
+    r.say({"id": 2, "call": "look", "anyway": True})        # the other one cannot be reached
+    m = r.get()
+    assert "NOT the one the user used last" in m["note"] and m["content"][-1]["text"] == m["note"]
+    d.stop()
+
+
+APPS = """import sys, threading, time; sys.path.insert(0, sys.argv[1])
+from fresing_render.core import helper_link as L
+class A(L.App):
+    cards = {}
+    def gate(self, n): return ''
+    def pictures(self): return False
+    def call(self, who, client, name, args):
+        if name != 'change': return {'i am': sys.argv[3]}, ''
+        self.cards['c'] = {'card': 'c', 'state': 'accepted', 'i am': sys.argv[3]}
+        return dict(self.cards['c'], state=L.WAITING), 'c'
+    def card(self, card): return self.cards.get(card)
+    def take_down(self, card, client): pass
+d = L.Door(sys.argv[2], A()).start()
+at = []
+threading.Thread(target=lambda: [at.append(1) for _ in sys.stdin], daemon=True).start()
+print('up', flush=True)
+while True:
+    if at:
+        at.clear(); d.used(); print('used', flush=True)
+    d.poll(); time.sleep(0.05)
+"""
+
+
+@pytest.mark.parametrize("connected", [True, False])
+def test_the_other_end_follows_a_quick_switch(tmp_path, connected):
+    """Two real apps with the real ``used()``. The second is opened a second after the first; the user goes on in the first,
+    then to and fro: each question goes to the one used last, a quarter of a second later and also after the five seconds."""
     folder = str(tmp_path / "link")
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     apps = []
+
+    def use(k):
+        apps[k].stdin.write("x\n")
+        apps[k].stdin.flush()
+        assert apps[k].stdout.readline().strip() == "used"
+        time.sleep(0.27)
     try:
         for name in ("one", "two"):
-            apps.append(subprocess.Popen([sys.executable, "-c", code, root, folder, name], stdout=subprocess.PIPE, text=True))
+            apps.append(subprocess.Popen([sys.executable, "-c", APPS, root, folder, name], stdout=subprocess.PIPE,
+                                         stdin=subprocess.PIPE, text=True))
             assert apps[-1].stdout.readline().strip() == "up"
-        first = os.path.join(folder, f"{apps[0].pid}.json")
-
-        def use(k):
-            path = os.path.join(folder, f"{apps[k].pid}.json")
-            with open(path, encoding="utf-8") as fh:
-                d = json.load(fh)
-            with open(path, "w", encoding="utf-8") as fh:
-                json.dump(dict(d, used=time.time() + 100 * (k + 1)), fh)
-        use(0)
+            time.sleep(1)
         c = L.Client(folder, "Test")
+        if connected:
+            assert text(c.call("look")) == {"i am": "two"}
+        for k, name in ((0, "one"), (1, "two"), (0, "one")):
+            use(k)
+            m = c.call("look")
+            assert text(m) == {"i am": name} and "the one the user used last" in m["note"] and "NOT" not in m["note"]
+            assert text(c.call("change"))["i am"] == name   # a card, too
+        time.sleep(5.2)
         assert text(c.call("look")) == {"i am": "one"}
-        use(1)
-        m = c.call("look")
-        assert text(m) == {"i am": "two"} and "2 Fresing Render windows" in m["note"]
-        assert os.path.exists(first)
         c.close()
     finally:
         for p in apps:
             p.kill()
             p.wait()
+
+
+def test_the_app_used_last_cannot_be_reached(tmp_path):
+    """A stranger sits on its port: the other one answers, and says that it is not the one used last."""
+    folder = str(tmp_path / "link")
+    d = L.Door(folder, App(), alive=lambda _pid: True).start()
+    with socket.socket() as s:                              # bound, nobody listens
+        s.bind(("127.0.0.1", 0))
+        _file(folder, 999998, s.getsockname()[1], time.time() + 100)
+        stop = threading.Event()
+        t = threading.Thread(target=lambda: [d.poll() or time.sleep(0.01) for _ in iter(stop.is_set, True)])
+        t.start()
+        try:
+            c = L.Client(folder, "Test", alive=lambda _pid: True)
+            assert "NOT the one the user used last" in c.call("look")["note"]
+            c.close()
+        finally:
+            stop.set()
+            t.join()
+    d.stop()
 
 
 def test_files_of_apps_that_ended_go_and_damaged_ones_are_passed_over(tmp_path):
