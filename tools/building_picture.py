@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 import bpy  # noqa: E402
 import mathutils  # noqa: E402
 
-WEATHER = {"day": dict(hour=11.0, clouds=0.25, north=50.0), "low": dict(hour=17.2, clouds=0.15, north=101.0), "alley": dict(hour=12.0, clouds=0.25, north=-15.0), "dusk": dict(hour=18.15, clouds=0.2)}
+WEATHER = {"day": dict(hour=11.0, clouds=0.25, north=50.0), "low": dict(hour=17.2, clouds=0.15, north=101.0), "alley": dict(hour=12.0, clouds=0.25, north=-15.0), "rear": dict(hour=12.0, clouds=0.25, north=215.0), "dusk": dict(hour=18.15, clouds=0.2)}
 
 
 def scene(w=1600, h=900, samples=48):
@@ -195,11 +195,21 @@ def near_house(style, kind, number, **fixed):
     return make
 
 
-for _s, _k, _n in (("nl_thirties", "row", 3), ("it_old_town", "row", 3), ("gb_thirties", "semi", 3)):
-    PICTURES[f"{_s}_3m"] = (near_house(_s, _k, _n), "day", ((-1.2, -3.0, 1.65), (.6, 0, 1.7), 24.0), {})
-    PICTURES[f"{_s}_house"] = (near_house(_s, _k, _n), "day", ((-6.0, -12.0, 1.65), (0, 0, 4.0), 28.0), {})
-    PICTURES[f"{_s}_house_grey"] = (near_house(_s, _k, _n), "day", ((-6.0, -12.0, 1.65), (0, 0, 4.0), 28.0), {"grey": 1})
-    PICTURES[f"{_s}_back"] = (near_house(_s, _k, _n), "day", ((7.0, 24.0, 7.0), (0, 8, 3.0), 28.0), {})
+HOUSE = (("nl_thirties", "row", 24, 1.3), ("it_old_town", "shop", 75, .6), ("gb_thirties", "semi", 68, -.4))     # …, where the 3 m picture looks
+for _s, _k, _n, _x in HOUSE:
+    PICTURES[f"{_s}_3m"] = (near_house(_s, _k, _n), "day", ((_x - 1.8, -3.0, 1.65), (_x, 0, 1.9), 22.0), {})
+    PICTURES[f"{_s}_house"] = (near_house(_s, _k, _n), "day", ((-6.5, -13.0, 1.65), (0, 0, 4.1), 27.0), {})
+    PICTURES[f"{_s}_house_grey"] = (near_house(_s, _k, _n), "day", ((-6.5, -13.0, 1.65), (0, 0, 4.1), 27.0), {"grey": 1})
+
+
+MORE = {"nl_thirties": (("detached", 24), ("semi", 71)), "it_old_town": (("detached", 67), ("row", 77)), "gb_thirties": (("detached", 24), ("shop", 4))}
+for _s, _t in MORE.items():
+    for _i, (_k, _n) in enumerate(_t):
+        PICTURES[f"{_s}_more{_i + 1}"] = (near_house(_s, _k, _n), "day", ((-9.0, -17.0, 1.65), (0, 0, 6.6 if (_s, _k) == ("it_old_town", "row") else 4.0), 20.0 if (_s, _k) == ("it_old_town", "row") else 27.0), {})
+
+
+for _s, (_first, _second) in MORE.items():
+    PICTURES[f"{_s}_back"] = (near_house(_s, *_first), "rear", ((9.0, 34.0, 8.0), (0, 11, 3.0), 30.0), {})
 
 
 def three(style, kind, number, levels=("block", "light", "full")):
@@ -217,8 +227,8 @@ def three(style, kind, number, levels=("block", "light", "full")):
     return make
 
 
-for _s, _k, _n in (("nl_thirties", "row", 3), ("it_old_town", "row", 3), ("gb_thirties", "semi", 3)):
-    PICTURES[f"{_s}_levels"] = (three(_s, _k, _n), "day", ((-3.0, -24.0, 2.2), (0, 0, 4.6), 30.0), {})
+for _s, _k, _n, _x in HOUSE:
+    PICTURES[f"{_s}_levels"] = (three(_s, _k, _n), "day", ((-3.0, -26.0, 2.2), (0, 0, 4.9), 26.0 if _s == "it_old_town" else 31.0), {})
     for _d, _lv in ((25, "light"), (120, "block")):
         for _l in (_lv, "full"):
             PICTURES[f"{_s}_{_d}m_{_l}"] = (three(_s, _k, _n, (_l,)), "day", ((-_d * .45, -_d * .89, 1.7 if _d < 50 else 9.0), (0, 0, 4.5), 1.15 * _d + 6), {"size": .5})

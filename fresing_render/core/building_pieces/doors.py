@@ -141,6 +141,7 @@ def leaf_of(op, x0, x1, z1, y) -> None:
         return
     if not op.full:
         half = word == "half_glazed"
+        y += .003                                                        # behind the frame's face
         if word in ("glazed", "grille"):
             m.box(x0, x1, y, y + .004, 0, .22, LEAF, skip="blrd")
             pane(op, [(x0, .22), (x1, .22), (x1, z1), (x0, z1)], y + .002)

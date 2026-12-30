@@ -79,7 +79,7 @@ class Mesh:
             if side in skip:
                 continue
             a, c = [i for i in range(3) if i != axis]
-            uv = [(p[axis], p[a] + p[c]) for p in q]
+            uv = [(p[axis], p[a] + p[c]) for p in q] if q[0][axis] != q[2][axis] else [(p[a], p[c]) for p in q]
             if leaf:
                 self.face(q, look, uv, pane=[(p[0] - x0, p[2] - z0) for p in q], window=leaf)
             else:
@@ -276,7 +276,27 @@ class Pack:
                 W[k] = v
         return Pack(list(m.looks), V=np.asarray(m.V, np.float64).reshape(c, 3), N=N, UV=np.asarray(m.UV, np.float32).reshape(c, 2),
                     look=np.asarray(m.look, np.int32), top=np.asarray(m.top, np.float32), own=np.asarray(m.own, np.float32),
-                    smooth=np.asarray(m.smooth, bool), tag=np.asarray(m.tags, np.int32), D=D, P=P, W=W)
+                    smooth=np.asarray(m.smooth, bool), tag=np.asarray(m.tags, np.int32), D=D, P=P, W=W).cleaned()
+
+    def cleaned(self) -> "Pack":
+        """Without the faces that are only a line (a board that ends where the next one starts)."""
+        if not len(self.N):
+            return self
+        first = np.concatenate([[0], np.cumsum(self.N)[:-1]])
+        face = np.repeat(np.arange(len(self.N)), self.N)
+        a = self.V - self.V[first][face]
+        b = np.roll(a, -1, axis=0)
+        b[first + self.N - 1] = 0.0
+        area = np.linalg.norm(np.add.reduceat(np.cross(a, b), first), axis=1) / 2
+        good = area > 1e-7
+        if good.all():
+            return self
+        c = good[face]
+        rows = {k: getattr(self, k) for k in self.KEYS}
+        for k in rows:
+            if rows[k] is not None:
+                rows[k] = rows[k][c if k in ("V", "UV", "D", "P") else good]
+        return Pack(self.looks, **rows)
 
     @staticmethod
     def join(parts) -> "Pack":

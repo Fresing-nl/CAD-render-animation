@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 
 from .. import building as B
+from .. import building_shape as S
 from . import single
 from .mesh import _cross, normal
 
@@ -310,8 +311,12 @@ def on_slope(sh, c, t) -> None:
         top = max((q for f in c.faces for q in f.points), key=lambda q: q[2])
         others = [q for f in c.faces for q in f.points if q[2] > top[2] - .01]
         far = max(others, key=lambda q: math.dist(q, top))
-        k = .3 + .4 * t.number
-        x, y = top[0] + (far[0] - top[0]) * k, top[1] + (far[1] - top[1]) * k
+        for k in (.3 + .4 * t.number, .5, .25, .75, .1, .9):             # beside the chimney, not in it
+            x, y = top[0] + (far[0] - top[0]) * k, top[1] + (far[1] - top[1]) * k
+            if S.inside_shape((x, y), sh.p.outline, sh.p.yards) and not any(abs(x - q[0]) < q[2] / 2 + .3 and abs(y - q[1]) < q[3] / 2 + .3 for q in sh.p.roof.chimneys):
+                break
+        else:
+            return
         z = top[2] + c.lift
         sh.tag("antenna", f"{sh.p.id}/antenna")
         m, steel = sh.m, ("frame", "aluminium grey")
@@ -334,21 +339,20 @@ def on_flat(sh, c, t) -> None:
     x0, y0, x1, y1 = min(q[0] for q in sh.p.outline), min(q[1] for q in sh.p.outline), max(q[0] for q in sh.p.outline), max(q[1] for q in sh.p.outline)
     z = sh.eaves + .04
     upper = [q.outline for q in sh.b.parts if q.on == sh.p.id]
-    from .. import building_shape as S
-
     def ok(x, y, r):
         return all(S.inside_shape((x + a * r, y + b * r), sh.p.outline, sh.p.yards) and min(S.to_ring((x, y), g) for g in B.rings(sh.p)) > r + .5
                    and not any(S.inside((x + a * r, y + b * r), u) for u in upper) for a in (-1, 1) for b in (-1, 1))
     n = B.number_of(sh.b)
     m = sh.m
-    k = 0
+    k, there = 0, []
     sh.tag("vents", f"{sh.p.id}/vents")
     while k < 14:
         a, b, w = (B.place_number(n, f"{sh.p.id}/vent{k}{s}") for s in "xyz")
         x, y = x0 + (x1 - x0) * a, y0 + (y1 - y0) * b
         k += 1
-        if not ok(x, y, .5):
+        if not ok(x, y, .5) or any(math.dist((x, y), q) < 1.9 for q in there):
             continue
+        there.append((x, y))
         if w < .55:
             r = .07 + .05 * w
             m.lathe([(r, z), (r, z + .45), (r * 1.7, z + .47), (r * 1.7, z + .53), (0.0, z + .6)], ("gutter", "zinc grey"), (x, y), 12 if sh.full else 6)

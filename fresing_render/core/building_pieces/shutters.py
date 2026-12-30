@@ -22,7 +22,7 @@ def louvred(op, w, h, side=1) -> None:
     m = op.shared
     op.tag("shutter")
     if not op.full:
-        m.box(0, w, -T, 0, 0, h, ("shutter", "louvres {shutter}"), skip="ud", leaf=(w, h, 0.0))
+        m.box(0, w, -T, 0, 0, h, ("shutter", "louvres {shutter}"), skip="d", leaf=(w, h, 0.0))
         return
     s, r = min(.05, w * .15), .07
     for a, b in ((0, s), (w - s, w)):
@@ -48,7 +48,7 @@ def board(op, w, h, side=1) -> None:
     m = op.shared
     op.tag("shutter")
     if not op.full:
-        m.box(0, w, -T, 0, 0, h, ("shutter", "boards {shutter}"), skip="ud", leaf=(w, h, 0.0))
+        m.box(0, w, -T, 0, 0, h, ("shutter", "boards {shutter}"), skip="d", leaf=(w, h, 0.0))
         return
     n = max(2, round(w / .11))
     for k in range(n):
@@ -63,7 +63,7 @@ def panel(op, w, h, side=1) -> None:
     m = op.shared
     op.tag("shutter")
     if not op.full:
-        m.box(0, w, -T, 0, 0, h, ("shutter", "{shutter}"), skip="ud", leaf=(w, h, 0.0))
+        m.box(0, w, -T, 0, 0, h, ("shutter", "{shutter}"), skip="d", leaf=(w, h, 0.0))
         return
     s, r = min(.06, w * .16), .08
     for a, b in ((0, s), (w - s, w)):

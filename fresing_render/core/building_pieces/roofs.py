@@ -258,7 +258,8 @@ def sloped(sh: Shell, faces, raised) -> Cover:
             if abs(det) > .05:
                 x = q[0] + (E[i] * v[1] - E[j] * u[1]) / det
                 y = q[1] + (u[0] * E[j] - v[0] * E[i]) / det
-                return x, y, z_of(k, x, y)
+                if math.dist((x, y), q[:2]) < 2.5 * max(E[i], E[j]):         # two walls nearly in line meet far away
+                    return x, y, z_of(k, x, y)
         i = G[0]
         o = sh.out[i]
         if E[i] == 0.0:
@@ -312,8 +313,8 @@ def sloped(sh: Shell, faces, raised) -> Cover:
         long = max(v for _u, v in uv)
         sh.tag("roof", slot)
         sh.m.face([(x, y, z + lift) for x, y, z in pts], ROOF if f.kind != "top" else ("roof", "{flat}"), uv, top=long, smooth=smooth)
-        if not sh.near and sh.level == 0 and max(E) < .1:
-            pass
+        if p.body == "posts":                                        # one looks up at it
+            sh.m.face([(x, y, z) for x, y, z in reversed(pts)], FRAME)
         m = len(row)
         for j in range(m):
             (a1, a0, Ga), (b1, b0, Gb) = row[j], row[(j + 1) % m]
@@ -582,18 +583,18 @@ def _coping(sh: Shell, i, a, b, z, t) -> None:
     """The lid of a parapet: metal, stone, tiles, or a balustrade on it."""
     word = sh.det.get("coping", "metal")
     m = sh.m
-    e = 0.0 if sh.role[i] in ("party", "joint") else {"metal": .025, "none": 0.0}.get(word, .05)
+    e = 0.0 if sh.role[i] in ("party", "joint") or not sh.near else {"metal": .025, "none": 0.0}.get(word, .05)
     h = {"metal": .05, "none": 0.0}.get(word, .08)
     look = LEAD if word == "metal" else ("wall", "{wall}") if word == "none" else ("ridge", "{roof}") if word == "tile" and not sh.house.look(sh.p, "roof").startswith(("bitumen", "gravel", "green")) else TRIM
     k = [j for j in (sh.prev[i], sh.next[i])]
-    ep = [0.0 if sh.role[j] in ("party", "joint") else {"metal": .025, "none": 0.0}.get(word, .05) for j in k]
+    ep = [0.0 if sh.role[j] in ("party", "joint") or not sh.near else {"metal": .025, "none": 0.0}.get(word, .05) for j in k]
     p0, p1 = sh.on(i, sh.past(i, False, e, ep[0]), -e, z), sh.on(i, sh.past(i, True, e, ep[1]), -e, z, True)
     s = math.dist(p0, p1)
     inn = [(*a, z), (*b, z)]
     if h:
         d = sh.d[i]
         o = sh.out[i]
-        w = .03
+        w = .03 if sh.near else 0.0
         A, C = (a[0] - o[0] * w + d[0] * w, a[1] - o[1] * w + d[1] * w, z), (b[0] - o[0] * w - d[0] * w, b[1] - o[1] * w - d[1] * w, z)
         if math.dist(A, C) < .02 or (C[0] - A[0]) * d[0] + (C[1] - A[1]) * d[1] < 0:
             A, C = inn

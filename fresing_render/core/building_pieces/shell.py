@@ -80,7 +80,7 @@ class Shell:
         if abs(s) < .08:
             return 0.0
         x = (other - e * (o[0] * q[0] + o[1] * q[1])) / s
-        most = 3 * max(e, other, 0) + .02
+        most = 3 * max(abs(e), abs(other)) + .02
         return max(-most, min(most, x))
 
     # ------------------------------------------------------------------------------------------------ a band

@@ -52,8 +52,8 @@ def sheet(m, p, q, z0, z1, level, on=False) -> None:
     """Bars from across the street: a rail over a sheet with the bars drawn on it (the look ``panel bars``)."""
     n = math.dist(p, q)
     m.plank(p, q, -.022, .022, z1 - .035, z1, RAIL, skip="lrd")
-    for a, b in ((p, q), (q, p)):
-        m.face([(*a, z0 + .06), (*b, z0 + .06), (*b, z1 - .035), (*a, z1 - .035)], ("panel", "bars {rail}"), [(0, 0), (n, 0), (n, 1), (0, 1)])
+    if n > .02:
+        m.plank(p, q, -.004, .004, z0 + .06, z1 - .035, ("panel", "bars {rail}"), skip="lrud")
 
 
 def _ring(m, c, d, z, r) -> None:
@@ -75,8 +75,7 @@ def glass(m, p, q, z0, z1, level, on=False) -> None:
     d = ((q[0] - p[0]) / n, (q[1] - p[1]) / n)
     if level < 2:
         m.plank(p, q, -.02, .02, z1 - .03, z1, RAIL, skip="lrd")
-        for a, b in ((p, q), (q, p)):
-            m.face([(*a, z0 + .05), (*b, z0 + .05), (*b, z1 - .03), (*a, z1 - .03)], ("panel", "glass"))
+        m.plank(p, q, -.004, .004, z0 + .05, z1 - .03, ("panel", "glass"), skip="lrud")
         return
     k = max(1, round(n / 1.1))
     m.plank(p, q, -.02, .02, z1 - .03, z1, RAIL)
