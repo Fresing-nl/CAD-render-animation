@@ -29,19 +29,8 @@ task 0834i · claude/fervent-volta-ee9pbl · d283342cf176041b1eb1b42a3fd42449389
 task 1017a · claude/ecstatic-maxwell-bhkjic · efa1d9dbf297f2f054021f128ca17dab79551f28 · run 52816782458 · queued 30 Dec 21:53
 task 1018b · claude/modest-brahmagupta-es99dw · 365d2ca729ea67e29d6c81b19eea27450ee5e311 · run 52826047846 · no version · queued 30 Dec 22:38
 
-## On the train
-
-train 0.2.740 · train/0.2.740 · c10674875e6a37713d6a65f28d434047c29900dc · tasks 0941, 0988, 1006i, 1006e, 1018a, 0999a · started 30 Dec 23:55
-task 0941 · claude/great-gauss-nb802k · 9a63c2ced3ae7bea5c911aa35f715a65a5a2181d · run 52754150873 · queued 30 Dec 15:52
-task 0988 · task/0988-lessons-cost-nothing · a8b10a276c0dfbb34336e04c51ac96d584bc6a10 · run 52759434813 · queued 30 Dec 15:53
-task 1006i · task/1006i-nothing-stays-behind · 297f4ee37fdbb492e3926c3563ee8fd48add26a1 · run 52759629250 · queued 30 Dec 15:53
-task 1006e · task/1006e-saves-by-content · 2f761b45e11d93fcfcae3890884f999f5f3e18b5 · run 52758676741 · queued 30 Dec 15:54
-task 1018a · claude/sleepy-lovelace-fmrxl8 · b37fe68c063fa096eba81baacb1ce6fd794b20dc · run 52784556159 · no version · queued 30 Dec 17:11
-task 0999a · task/0999a-checks-count-the-cable · 3f1f0048dec27f65f37a2f1f5178e45a92a438af · run 52764961049 · queued 30 Dec 17:15
-
 ## Left the train
 
-- 30 Dec 05:11 train 0.2.731 (tasks 0994g, 1000b, 1000c, 0999b, 0888d) red in run 52668103535 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target, tests/test_truck_frame.py::test_no_two_things_stand_in_one_place): looks like main or the test, not the tasks (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target failed with task(s) 0858e, 0862c, 0890d, 0899a, 0984b, 0987a on board too) – tasks 0994g, 1000b, 1000c, 0999b, 0888d wait again in front, at most 2 on the next train
 - 30 Dec 05:56 train 0.2.731 landed on main: tasks 0994g, 1000b (89e1af0)
 - 30 Dec 06:34 train 0.2.732 (tasks 1000c, 0999b, 0888d, 0990a, 1003, 1000d) red in run 52683550505 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target, tests/test_truck_frame.py::test_no_two_things_stand_in_one_place), no single task named: the next train takes at most 3
 - 30 Dec 07:09 train 0.2.732 (tasks 1000c, 0999b, 0888d) red in run 52688199326 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target, tests/test_truck_frame.py::test_no_two_things_stand_in_one_place), no single task named: the next train takes at most 1
@@ -71,3 +60,4 @@ task 0999a · task/0999a-checks-count-the-cable · 3f1f0048dec27f65f37a2f1f5178e
 - 30 Dec 22:38 task 0863c sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/core/brand.py, fresing_render/licenses/COMPANY-USE.md – merge main into your branch, push, queue again
 - 30 Dec 23:38 task 1016a sent back: tests/test_vehicle_bridges.py::test_diamond fails on main with this task alone, and passes on main without it «assert (1051.75, -7.7902950894534415) == approx((1051....7103 ± 0.001))» (train 0.2.740, run 52845704512, search 52853918285) – merge main into your branch, fix, push, wait for green, queue again
 - 30 Dec 23:38 train 0.2.740: tasks 0941, 0988, 1006i, 1006e wait again in front, together
+- 31 Dec 00:40 train 0.2.740 landed on main: tasks 0941, 0988, 1006i, 1006e, 1018a, 0999a (c8714d5)
