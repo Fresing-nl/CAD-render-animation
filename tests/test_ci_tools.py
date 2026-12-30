@@ -406,6 +406,8 @@ def test_real_app_pieces_run_their_lines_only(monkeypatch, tmp_path):
     import ci_real_app as R
     calls = []
 
+    monkeypatch.delenv("FR_LEFT_TO", raising=False)                      # no job's clock (task 1022)
+
     def fake_run(cmd, env, log, secs):
         calls.append((cmd, dict(env)))
         n = len(env["FRESING_PCCHECK_ONLY"].split(","))

@@ -42,6 +42,7 @@ FILES = {"test_ok.py": "def test_a():\n    pass\n",
                               "    def test_x(self):\n        time.sleep(60)\n",
          "test_after.py": "import time, pytest\n@pytest.fixture\ndef f():\n    yield\n    time.sleep(60)\n"
                           "def test_j(f):\n    assert 0, 'real'\n",
+         "test_child.py": "import os\ndef test_m():\n    assert not {'FR_LEFT_TO', 'FR_PIECE', 'FR_ROUND'} & set(os.environ)\n",
          "test_exit.py": "import os\ndef test_k():\n    os._exit(0)\ndef test_l():\n    assert 0\n"}
 
 
@@ -65,6 +66,12 @@ def a_piece(tmp_path, names, seconds, round_=1, **env):
     left = tmp_path / "left" / ci_rest.LEFT
     return r.returncode, r.stdout + r.stderr, json.loads(left.read_text()) if left.exists() else None, (
         out.read_text() if out.exists() else "")
+
+
+def test_a_tool_a_test_starts_hands_nothing_over_in_the_jobs_name(tmp_path):
+    """A test that runs ci_real_app.py on GitHub met the job's own clock (red in the first full run, 30 Dec 2026)."""
+    code, log, left, said = a_piece(tmp_path, ["test_child.py"], 300)
+    assert code == 0 and left is None and said == "", log
 
 
 def test_a_slow_piece_is_green_and_hands_over_what_it_did_not_finish(tmp_path):
@@ -91,8 +98,12 @@ def test_a_fault_in_a_slow_piece_is_red_at_once(tmp_path):
 def test_a_test_that_does_not_listen_is_ended_with_all_it_started(tmp_path):
     code, log, left, _ = a_piece(tmp_path, ["test_deaf.py"], 5)
     assert code == 0 and left["items"][0]["file"] == "tests/test_deaf.py" and left["items"][0]["secs"] < 50      # it sleeps 60
-    ps = subprocess.run(["ps", "-eo", "args"], capture_output=True, text=True).stdout.splitlines()
-    assert not [x for x in ps if x.endswith("-c import time; time.sleep(61.5)")]
+    for _ in range(100):                              # a killed program is gone a moment later, on a busy machine a longer one
+        ps = subprocess.run(["ps", "-eo", "args"], capture_output=True, text=True).stdout.splitlines()
+        if not (still := [x for x in ps if x.endswith("-c import time; time.sleep(61.5)")]):
+            break
+        time.sleep(0.2)
+    assert not still
 
 
 @pytest.mark.parametrize("name", ["test_swallows.py", "test_turns.py", "test_import.py"])

@@ -172,8 +172,12 @@ def test_a_test_without_an_end_leaves_the_others_their_time(tmp_path, monkeypatc
     monkeypatch.setattr(ts, "TRY_S", 4.0)
     state, words = ts.go(str(tmp_path), "tests/test_h.py::test_h", time.monotonic() + 100)
     assert state == "red" and words == "it did not end in 4 s"
-    ps = subprocess.run(["ps", "-eo", "args"], capture_output=True, text=True).stdout.splitlines()
-    assert not [x for x in ps if x.endswith("-c import time; time.sleep(43.5)")]
+    for _ in range(75):                               # a killed program is gone a moment later, on a busy machine a longer one
+        ps = subprocess.run(["ps", "-eo", "args"], capture_output=True, text=True).stdout.splitlines()
+        if not (still := [x for x in ps if x.endswith("-c import time; time.sleep(43.5)")]):
+            break
+        time.sleep(0.2)                               # 15 s in all: the program itself would run for 43.5
+    assert not still
     monkeypatch.setattr(ts, "TRY_S", 100.0)
     with pytest.raises(ts.NoTime):                    # the job's own time ran out: nothing is known
         ts.go(str(tmp_path), "tests/test_h.py::test_h", time.monotonic() + 6)

@@ -324,8 +324,8 @@ def one(file: str, opts, rec_dir: str = "", root: str = ROOT, clock=None) -> dic
         for k in ("TMPDIR", "HOME", "BLENDER_USER_RESOURCES"):
             os.makedirs(env[k])
         env.setdefault("FRESING_TEST_CACHE", os.path.join(os.path.expanduser("~"), ".cache", "fresing-tests"))
-        for k in [k for k in env if k.startswith(("PYTEST_", "FR_REACH"))]:
-            del env[k]
+        for k in [k for k in env if k.startswith(("PYTEST_", "FR_REACH")) or k in ("FR_LEFT_TO", "FR_PIECE", "FR_ROUND")]:
+            del env[k]                                # task 1022: a tool a test starts must not hand over in this job's name
         if env.get("JOB_T0") and not env.get("FR_DUMP_TO") and os.path.exists(f"/proc/{os.getpid()}/fd/2"):
             env["FR_DUMP_TO"] = f"/proc/{os.getpid()}/fd/2"      # tools/ci_shard.py: where a stopped piece says it stood
         if rec_dir:
