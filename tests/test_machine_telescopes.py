@@ -49,12 +49,19 @@ def test_the_sheets_sizes(i):
 ENDS = [dict(), dict(to_steer=99.0), dict(to_steer=-99.0, to_legs=100.0), dict(to_raise=90.0), dict(to_raise=90.0, to_extend=99.0, to_tip=10.0), dict(to_extend=99.0, to_raise=20.0), dict(to_raise=30.0, to_tip=-70.0), dict(to_legs=45.0)]
 
 
-@pytest.mark.parametrize("pose", ENDS, ids=lambda p: "-".join(f"{k[3:]}{v:g}" for k, v in p.items()) or "rest")
-@pytest.mark.parametrize("i", ("site_17m", "site_12m", "rotating_16m", "rotating_30m"))
-def test_nothing_through_each_other_and_nothing_in_the_air(i, pose):
-    q = lay(i, **pose)
+POSES = pytest.mark.parametrize("pose", ENDS, ids=lambda p: "-".join(f"{k[3:]}{v:g}" for k, v in p.items()) or "rest")
+
+
+def whole(q):
     assert q.clashes == [] and H.hits(q) == []
     assert [a for a in H.loose(q) if a[0] != "BEACON FOOT / BEACON"] == []
+
+
+@POSES
+@pytest.mark.parametrize("i", ("site_17m", "site_12m"))
+def test_nothing_through_each_other_and_nothing_in_the_air(i, pose):
+    """The ones whose upper part turns: ``test_machine_telescopes_turning``."""
+    whole(lay(i, **pose))
 
 
 CHOICES = [("site_17m", dict(place="canopy", drive="electric")), ("site_17m", dict(tool="bucket")), ("site_12m", dict(wheelbase=2.95, width=2.55, top=2.8)), ("site_14m", dict(coupler="quick")), ("site_14m", dict(arm_height=11.0)),

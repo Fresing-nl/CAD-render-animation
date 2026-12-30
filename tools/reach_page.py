@@ -30,7 +30,7 @@ KINDS = [
      [("JCB 535-125, 12 m", LYNCH + "Lynch_Telehandlers-JCB-535-125.pdf"), ("JCB 540-170, 17 m", "https://d1d8ii8cvb88ki.cloudfront.net/pktrucks/product-specsheets/Q00534-jcb-540-170-4x4-telehandler-brochure.pdf")]),
     ("turning", "Telehandler with a turning upper part, 16 to 30 m", "Cab, engine and boom turn over the wheels; four legs cross under it and lift it off its wheels.",
      usual("rotating_25m", "rotating_30m", [("Legs in, wheels turned", {"to_steer": 30}, "corner"), ("Legs down, turned, boom up and out", {"to_legs": 100, "to_raise": 60, "to_extend": 99, "to_slew": 60}, "corner")],
-           [("Two legs, one above the other", "-4.7 0 .75;-1 .35 .25;3.0")], [("The smallest, 16 m", "rotating_16m", {}, FRONT, False)], second=REAR),
+           [("The rear: two crossed legs, folded in", "-4.7 0 .75;-1 .35 .25;3.0")], [("The smallest, 16 m", "rotating_16m", {}, FRONT, False)], second=REAR),
      [("Wheelbase (25 m)", "3,050", "3,050"), ("Width", "2,490", "2,490"), ("Height", "3,050", "3,050"), ("Over the legs", "5,555", "5,520"), ("Lifts to (16 / 21 / 25 / 30 m)", "15,700 / 20,900 / 24,700 / 29,800", "15,900 / 21,100 / 24,900 / 30,000")],
      [("Manitou MRT 2150 / 2550", "https://www.colle.eu/media/8161/manitou-mrt2150-en.pdf"), ("Magni RTH 6.30", "https://www.colle.eu/media/11661/rth-630_en.pdf"), ("Manitou MRT 1645", "https://www.manitou.com/en-DK/our-machines/rotating-telehandlers/mrt-1645-115")]),
     ("compact", "Compact telehandler, 1.8 to 3 t", "Small enough for a barn door: the engine across the back or in a box on the right, the boom low beside the cab.",

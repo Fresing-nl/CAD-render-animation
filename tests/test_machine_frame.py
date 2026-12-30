@@ -244,8 +244,8 @@ def test_the_steel_things_stand_beside_each_other():
     assert any("battery" in c.text for c in q.clashes)
 
 
-@pytest.mark.parametrize("design", TYPES)
-def test_nothing_stands_in_something_else(design):
+def nothing_stands_in_something_else(design):
+    """Five random ones of a kind (half of the kinds each in ``test_machine_frame_poses_a`` and ``_b``: 10 to 60 s a kind)."""
     rng, bad, n = random.Random(7), {}, 0
     while n < 5:
         sp = H.anyone(rng, [V.design(design)])
