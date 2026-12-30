@@ -173,9 +173,9 @@ diesel or battery shunter · two-way loco for a yard · an old one. **c2 waits u
 - **Open:** roof cable from the pantograph, few small labels, simple people, the tram's coupling behind its flap is not drawn, doors open with 0905f.
 - **Runs:** lane runs only so far. **Model · effort:** as in the row; right for this.
 
-### Report 0905d2, round 2 (29 Dec 2026) – more details, after photos; waits for his OK
+### Report 0905d2, round 2 (29 – 30 Dec 2026) – more details, after photos; goes in
 
-His words: "More details, and look at photos" (`tasks/answers/2026-12-29.md`, second rounds). Same [page](https://claude.ai/artifact/WfRBpxVHd5MVsHW69MuNP5).
+His words: "More details, and look at photos" (`tasks/answers/2026-12-29.md`, second rounds); on the result, 30 Dec: "Looks ok, but want more realistic interior … and more detailed / realistic drivetrain." It goes in, the wish is **0905h**. Same [page](https://claude.ai/artifact/WfRBpxVHd5MVsHW69MuNP5).
 
 - **Photos:** metro 13, round tunnel 10, tram 19, old tram 15; links only, in `REF-looks.md`, no picture in the repository. A camera fitted to two photos of each kind, ours rendered under it.
 - **Three rounds beside them**, the third by a helper that did not build them: `DIFF-0905d2.md` (fifteen differences a kind from the first two rounds, then the helper's plain mistakes, all mended, and its largest differences, mended or left open).
@@ -183,7 +183,8 @@ His words: "More details, and look at photos" (`tasks/answers/2026-12-29.md`, se
   arms), inside (`inside_city.py`), the driver's desk (`desk_city.py`), bogies (dampers, sand pipes, hoses, stops), the old tram's rod (`tram_rod`). New choices: roof things, the rod, the old tram's face.
 - **Changed in shared files:** `cab_rail.py`, `body_car.py`, `_side.py`, `end_gangway.py`, `end_auto.py`, `roof_loco.py`, and `gear_loco.py` (wheels of .28 to .32 m have no axle between them). The coach and locomotive tests are green; the coaches keep their shape.
 - **Measured:** table on the page; the largest difference is 5 mm, the metro's width. Triangles of one car: close-up 84,000–251,000, Normal 19,000–45,000, Traffic 800–3,100; all inside the limits.
-- **For the lead:** 0905d1 is queued with the lamp `sign` registered twice; from its landing until this task lands, a bus's destination sign takes the train's look (no glow, other lens).
+- **For the lead:** since 0.2.729 a bus's destination sign on `main` takes the train's look (no glow, other lens), because 0905d1's lamp has the same name; this task puts it right.
+- **With 1006b on `main`** (30 Dec, a car's height agrees at all four distances): the metro's flat cooler (its simple shape was 16 mm too low, its eyes 27 mm too high) and the foot of a tram's hanging part (25 mm) are put right; main's low cable between trams is not drawn, because a tram's wires run from roof to roof.
 - **Open:** the end of the page and the last table of `DIFF-0905d2.md`.
 - **Found by the last look at the pictures:** a train's sign and its light inside were off by day, and the trains' lamp "sign" (0905d1) replaced the buses' lamp of the same name (0888b): now `train_sign`, both burn by day (`lamps.ALL_DAY`). The passage between two tram bodies was closed by its own frame; posts ended in the air. All with a test.
 - **Tests on the 4-core web machine**, after the last changes: `test_city_looks.py` 52, the metro and tram cars of `test_train_frame.py` 19 (all 257 of it just before the last small change), coaches, locomotives, texts and notes 109, lamps 106, all passed.
