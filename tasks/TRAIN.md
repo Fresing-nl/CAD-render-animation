@@ -28,7 +28,7 @@ task 1000g · claude/wonderful-rubin-p3mzqh · a389f7960017a408ed54ccf592d214468
 
 ## On the train
 
-train 0.2.734 · train/0.2.734 · f4d7304d384678ab87f42a813b431a98c7b59865 · tasks 0888d, 0990a, 1003, 1000d, 1006d, 1006b · started 30 Dec 09:22
+train 0.2.734 · train/0.2.734 · f4d7304d384678ab87f42a813b431a98c7b59865 · tasks 0888d, 0990a, 1003, 1000d, 1006d, 1006b · started 30 Dec 09:22 · re-runs 1
 task 0888d · claude/affectionate-franklin-0agikk · 8abc1dea2014fbf8d25bd4832b39c1e13f9b1696 · run 52618794759 · queued 29 Dec 23:54
 task 0990a · claude/nice-ritchie-6jqam1 · 9cee954959b5c24d96054fecee607c62ec2d9f18 · run 52627876007 · queued 29 Dec 23:55
 task 1003 · task/1003-steady-stress-test · 98bc810e4c598e1f85e80b6c479d12d1fbed91ae · run 52634248249 · no version · queued 30 Dec 01:17
