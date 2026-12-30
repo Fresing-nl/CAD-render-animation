@@ -33,7 +33,7 @@ task 0818c · claude/adoring-meitner-r1nkj3 · 5465e9edda37cf633826d07e18c4fbcf9
 
 ## On the train
 
-train 0.2.738 · train/0.2.738 · fed5d3b43c9026bcfe62b24836eac571e92fa6d4 · tasks 0979 · started 30 Dec 17:25
+train 0.2.738 · train/0.2.738 · fed5d3b43c9026bcfe62b24836eac571e92fa6d4 · tasks 0979 · started 30 Dec 17:25 · re-runs 1
 task 0979 · task/0979-vehicle-faults · 57405cd781353c39231163cec3e8f87d15525096 · run 52667261755 · queued 30 Dec 12:25
 
 ## Left the train
