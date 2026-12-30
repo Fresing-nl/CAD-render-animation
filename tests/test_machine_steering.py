@@ -1,0 +1,74 @@
+"""Steering that pushes (task 0891d, round 2): the rods meet the arms at every angle, a tie rod keeps its length, the outer wheel turns less, the rod passes the rim; a cylinder is hollow down to its cap."""
+import math
+
+import numpy as np
+import pytest
+
+import bpy                                                       # noqa: F401  (mathutils)
+import machine_hits as H
+from fresing_render.core.vehicles import machine_frame as F, modular as M
+from fresing_render.core.vehicles.machine_parts import shapes, steering as S
+
+LINKED = ("compact_4m", "compact_6m", "farm_9m", "farm_old_6m", "heavy_23t")
+
+
+def link(lay, end):
+    """The steering of one axle: its ``Link``, the solved ``Linkage``, its place and which way is ahead."""
+    x, y, _front, steer, _d, _t = lay.rows[0 if end == "f" else -1]
+    mid, _far = lay.way_of()
+    g, r, w = 1 if x > mid else -1, lay.tyre["tyre_r"], lay.tyre["tyre_w"]
+    k, far = lay.plan.link(g, y, r, w), abs(x - mid)
+    most = math.degrees(math.atan2(far, far / math.tan(math.radians(lay.turns_to())) - y))
+    return k, S.fitted(k, round(y, 4), round(w, 4), round(most, 2), round(lay.wheelbase, 4)), (x, y, r * .985), g
+
+
+@pytest.mark.parametrize("start", LINKED)
+def test_rods_meet_the_arms(start):
+    lay = F.FRAME.layout(F.starts()[start][1])
+    most = lay.steer_move.hi
+    for end in "fr" if lay.steer == "all" else "f":
+        k, q, (x, y, z), g = link(lay, end)
+        for a in np.linspace(-most, most, 13):
+            s = lay.rig.solve({"steer": float(a)})
+            for e, side in (("l", 1), ("r", -1)):
+                ball = s.at(f"wheel_{end}{e}", (x + g * q.back, side * (y + q.arm), z + k.high))
+                pin = np.array(lay.rig.nodes[f"steer_link_{end}{e}"].at)
+                tip = s.at(f"steer_link_{end}{e}", pin + (g * (q.back - q.rod), side * (y + q.arm - q.end), 0))
+                assert np.linalg.norm(ball - tip) < 1e-4, (start, end, e, a)
+                assert abs(np.linalg.norm(s.at(f"steer_link_{end}{e}", pin) - ball) - q.long) < 1e-4
+            rod = s.value[f"steer_rod_{end}"]
+            assert abs(rod) < q.stroke + 1e-3
+            assert abs(a) < 1 or rod * a > 0                     # it goes to the side the machine turns to: the cylinder does work
+
+
+@pytest.mark.parametrize("start", LINKED)
+def test_outer_wheel_turns_less(start):
+    lay = F.FRAME.layout(F.starts()[start][1])
+    s = lay.rig.solve({"steer": lay.steer_move.hi})
+    inner, outer = s.value["wheel_fl"], s.value["wheel_fr"]
+    assert 38 < inner < 48 and 20 < outer < inner - 5
+    b = lay.rig.solve({"steer": -lay.steer_move.hi})
+    assert abs(b.value["wheel_fr"] + inner) < 1e-6 and abs(b.value["wheel_fl"] + outer) < 1e-6            # both sides alike
+    _k, q, _at, _g = link(lay, "f")
+    assert math.degrees(q.off) < 7                               # off what a machine with two steered wheels wants
+
+
+def test_crab_shares_the_angle():
+    """All wheels the same way: the two of an axle turn by what is asked for between them."""
+    _k, q, _at, _g = link(F.FRAME.layout(F.starts()["farm_7m"][1]), "f")
+    for a in np.radians((5, 15, 28)):
+        i = q.both(a)
+        assert i >= a - .06 and abs(i - q.at(i)[1] - 2 * a) < 1e-6
+
+
+@pytest.mark.parametrize("foot", (True, False))
+def test_a_cylinder_is_hollow_and_its_piston_fits(foot):
+    by = {m.id: m for m in shapes.MODULES}
+    tube = by["ram_tube"].make(M.Values(by["ram_tube"], {"long": 1.0, "r": .05, "bore": .03, "foot": foot}, "close", False))
+    rod = by["ram_rod"].make(M.Values(by["ram_rod"], {"long": .9, "r": .028, "eye": .05, "bore": .0425}, "close", False))
+    wall = [H.solid(p) for p in tube.parts if p.name in ("CYLINDER", "CYLINDER GLAND") and p.mat != "black"]
+    inner = [H.solid(p) for p in rod.parts if p.name != "ROD EYE"]
+    assert all(not w.is_empty() for w in wall + inner)
+    for out in (.97, 1.3, 1.84):                                 # in, half way, out: the rod's eye from the barrel's
+        for w in wall:
+            assert all((w ^ i.translate((out, 0, 0))).volume() < 1e-9 for i in inner), out

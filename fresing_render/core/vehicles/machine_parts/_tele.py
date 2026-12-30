@@ -81,3 +81,51 @@ def ears(m, x, z, y, thick, r, pin, foot, mat="body", node="body", wide=None, na
     for s in (1, -1):
         m.add(slab(name, mat, o, SIDE, s * y - thick / 2, s * y + thick / 2, .003, node))
     m.add(K.pin((x, -y - thick / 2 - .012, z), (x, y + thick / 2 + .012, z), pin, node=node))
+
+
+def keeper(m, at, side, r, turn=0.0, mat="blackpaint", node="body"):
+    """What stops a pin from turning and walking out: a flat plate let into its head, two bolts beside it; and the thrust washer under the head. ``at`` = where the pin leaves the plate on the side ``side`` (+1 left)."""
+    if not m.near:
+        return
+    x, y, z = at
+    c, s = math.cos(turn), math.sin(turn)
+    e = lambda a, b: (x + a * c - b * s, z + a * s + b * c)                                                              # noqa: E731
+    m.add(tube("PIN WASHER", "worn", [(x, y, z), (x, y + side * .004, z)], r * 1.65, 24 if m.close else 12, node))
+    o = rounded([e(r * .55, -.020), e(r * 1.9 + .062, -.020), e(r * 1.9 + .062, .020), e(r * .55, .020)], .008, 3)
+    if not m.close:
+        return
+    m.add(slab("PIN KEEPER", mat, o, SIDE, *sorted((y + side * .004, y + side * .012)), .0015, node))
+    for a in (r * 1.9 + .012, r * 1.9 + .046):
+        m.add(*bolt((e(a, 0)[0], y + side * .012, e(a, 0)[1]), (0, side, 0), .009, node=node))
+
+
+def lanes(m, x0, x1, h, w, form="box", wide=.065, node="body", mat="worn"):
+    """Where the pads of the section before have rubbed the paint off: two lanes low on the flanks, two under it, from its rear to where it stays in sight."""
+    if not m.near or x1 - x0 < .3:
+        return
+    low = {"box": .30, "eight": .24, "u": .10}[form] * h                # the flank's straight part begins about here
+    b = min(wide, .22 * h) / 2
+    for s in (1, -1):
+        m.add(rbox("RUB LANE", mat, (x1 - x0, .0008, 2 * b), ((x0 + x1) / 2, s * (w / 2 + .0002), -h / 2 + low + b), 0, 1, node))
+    c = {"box": .30, "eight": .17, "u": .10}[form] * w
+    b = min(wide, .12 * w) / 2
+    for s in (1, -1):
+        m.add(rbox("RUB LANE", mat, (x1 - x0, 2 * b, .0008), ((x0 + x1) / 2, s * (c - (0 if form == "box" else b * .2)), -h / 2 - .0002), 0, 1, node))
+
+
+TIP = (.074, .038)                      # from a coupling's foot to where the tool's hose is put on: forward, out
+
+
+def coupling(m, at, side=1, node="body", cap=False):
+    """A quick coupling for what the tool needs, on a plate that stands along the machine (its outside at ``at``): a bent bracket, the socket that points forward, its hose back through the plate in a rubber ring.
+    ``cap`` = nothing is put on: a dust cap."""
+    if not m.near:
+        return
+    x, y, z = at
+    out = lambda d: y + side * d                                                                                          # noqa: E731
+    g = 16 if m.close else 8
+    m.add(rbox("COUPLING BRACKET", "blackpaint", (.060, .006, .056), (x, out(.003), z), .002 if m.close else 0, 1, node), rbox("COUPLING BRACKET", "blackpaint", (.006, .056, .056), (x + .026, out(.032), z), .002 if m.close else 0, 1, node),
+          tube("COUPLING", "zinc", [(x - .012, out(TIP[1]), z), (x + .060, out(TIP[1]), z)], .0145, g, node), tube("COUPLING CAP" if cap else "COUPLING SLEEVE", "lens_red" if cap else "steel", [(x + .050, out(TIP[1]), z), (x + TIP[0] + .004, out(TIP[1]), z)], .018, g, node))
+    if m.close:
+        m.add(tube("COUPLING NUT", "zinc", [(x + .029, out(TIP[1]), z), (x + .040, out(TIP[1]), z)], .021, 6, node),
+              tube("COUPLING HOSE", "black", L.bent([(x - .010, out(TIP[1]), z), (x - .085, out(TIP[1]), z), (x - .085, out(-.012), z)], .034, 6), .009, 10, node), tube("GROMMET", "seal", [(x - .085, out(-.002), z), (x - .085, out(.006), z)], .016, 14, node))

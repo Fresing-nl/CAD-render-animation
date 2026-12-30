@@ -82,7 +82,7 @@ def farm(m, v):
     S.fronts(m, v, (q.x(-.10), w - .17, q.z(1.60)), (q.x(.05), yl - .012, q.z(.92)), (q.x(.05), yr + .012, q.z(.92)), size=(.165, .135, .070))
     if m.near:
         badge(m, (q.x(-3.738), hy, q.z(1.43)), (-1, 0, .1), .07)
-        S.tow(m, v, (q.z(.66), q.z(.80)), .08, .020)
+        S.tow(m, v, (q.z(.66), q.z(.80)), .105, .024, jaw=True)
         name = f"FR {int(round(v.lifts * 10))}.{int(round(S.own(v, 'lift', 7) * 10))}"
         S.names(m, name, (q.x(-2.92), yl, q.z(1.50)), .120, sides=(1,))
         S.names(m, name, (q.x(-1.75), -w + .06, q.z(1.275)), .115, sides=(-1,))

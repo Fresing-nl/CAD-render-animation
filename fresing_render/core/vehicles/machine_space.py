@@ -310,7 +310,7 @@ class Layout:
         self.facts.update(swing=round(math.degrees(a), 2), clear=round(max(min(free, default=self.width / 2 - t["tyre_w"]), .05), 4))
 
     def wheel_rig(self) -> Rig:
-        run, nodes, puts, self.axles = self.has["run"], [], [], []
+        run, nodes, puts, pushes, self.axles = self.has["run"], [], [], [], []
         f, t, n = self.facts, self.tyre, len(self.rows)
         mid, far = self.way_of()                                      # the machine turns about a point beside this
 
@@ -331,6 +331,14 @@ class Layout:
             mark = "f" if k == 0 else "r" if k == n - 1 else str(k + 1)
             on = "front" if self.bends and x > self.plan.waist else self.under
             look = {"tyre_r": r, "tyre_w": w, "tyre": f["tyre"], "driven": driven, "look": self.plan.look}
+            ahead = 1 if x > mid else -1
+            hung = self.plan.link(ahead, y, r, w) if self.plan.link and steer and y and not run.pair else None
+            if hung is None:
+                side = lambda s, x=x, y=y: turned(x, s * y)                            # noqa: E731
+            else:
+                side, more = self.linkage(hung, mark, on, (x, y, z), w, ahead, abs(x - mid), turned)
+                puts += more.puts
+                pushes += more.nodes.values()
             pair = run.pair and k == n - 1
             if pair:
                 nodes.append(Node("bogie", "Steered pair", on, (x, 0.0, z), "z", turned(x, 0.0) if steer else (lambda q, at: 0.0)))
@@ -346,7 +354,7 @@ class Layout:
             for s in (1, -1) if y else (1,):
                 name = f"wheel_{mark}{'l' if s > 0 else 'r'}"
                 at = (x, s * y, z)
-                nodes.append(Node(name, f"{where[:1].upper() + where[1:]} wheel" + (f", {SIDES[s]}" if y else ""), "bogie" if pair else on, at, "z", turned(x, s * y) if steer and not pair else (lambda q, at: 0.0)))
+                nodes.append(Node(name, f"{where[:1].upper() + where[1:]} wheel" + (f", {SIDES[s]}" if y else ""), "bogie" if pair else on, at, "z", side(s) if steer and not pair else (lambda q, at: 0.0)))
                 puts.append(Put(run.wheel, look, name, at, "wheel", (1, s)))
                 if steer and not pair and run.beam:
                     puts.append(Put("spindle", {"long": round(y - end + .03, 3), "wide": round(hub - y, 3), "r": round(min(r * .24, .14) * .6, 3), "look": self.plan.look}, name, at, "axle", (1, s)))
@@ -356,7 +364,54 @@ class Layout:
         if self.has["run"].tracks:
             r, w = t["tyre_r"], t["tyre_w"]
             self.axles = [Axle(x, self.width / 2 - w / 2, r, w, {}, False, True, False) for x in (0.0, -self.wheelbase)]
-        return Rig([], nodes, puts)
+        return Rig([], nodes + pushes, puts)
+
+    def linkage(self, k, mark: str, on: str, at: tuple, wide: float, ahead: int, far: float, turned) -> tuple:
+        """The steering of the axle at ``at`` (its wheels' half distance as y): (value of the wheel on side 1 / -1, a rig with rod, tie rods and hubs). The inner wheel turns as ``turned`` says, the other
+        one as its rods let it."""
+        from .machine_parts import steering as S
+        x, y, z = at
+        most = math.degrees(math.atan2(far, far / math.tan(math.radians(self.turns_to())) - y))
+        q = S.fitted(k, round(y, 4), round(wide, 4), round(most, 2), round(self.wheelbase, 4))
+        front = "front" if ahead > 0 else "rear"
+
+        def now(pose, here):
+            """(the side of the inner wheel, its angle, how far the rod stands to that side, the outer wheel's angle < 0)."""
+            a = pose.get("steer", 0.0)
+            if abs(a) < 1e-6:
+                return 1, 0.0, 0.0, 0.0
+            s = (1 if a > 0 else -1) * (ahead if self.steer == "crab" else 1)
+            i = q.both(math.radians(abs(a))) if self.steer == "crab" else math.radians(abs(turned(x, s * y)(pose, here)))
+            return s, i, *q.at(i)
+
+        def side(s):
+            def value(pose, here):
+                to, i, _u, o = now(pose, here)
+                return math.degrees(i if s == to else o) * ahead * s
+            return value
+
+        def leans(i, u):
+            """Where the tie rod points, from straight out."""
+            return math.atan2(q.back * math.cos(i) - q.arm * math.sin(i) - q.rod, q.back * math.sin(i) + q.arm * math.cos(i) + y - q.end - u)
+
+        def link(s):
+            def value(pose, here):
+                to, i, u, o = now(pose, here)
+                return -s * ahead * math.degrees((leans(i, u) if s == to else leans(o, -u)) - leans(0.0, 0.0))
+            return value
+        up, r = z + k.high, round(k.r * S.ROD, 4)
+        own = f"steer_rod_{mark}"
+        nodes = [Node(own, f"Steering cylinder's rod, {front}", on, (x + ahead * q.rod, 0.0, up), "slide", lambda pose, here: now(pose, here)[0] * now(pose, here)[2], (0.0, 1.0, 0.0))]
+        half = round(q.end - q.stroke - k.r * 1.3, 3)
+        puts = [Put("steer_barrel", {"half": half, "r": k.r, "back": round(q.rod, 4), "drop": round(k.high - k.beam * .8, 4), "ahead": ahead}, on, (x + ahead * q.rod, 0.0, up), "axle"),
+                Put("steer_rod", {"end": round(q.end, 4), "r": r}, own, (x + ahead * q.rod, 0.0, up), "axle")]
+        for s in (1, -1):
+            name, piv = f"steer_link_{mark}{'l' if s > 0 else 'r'}", (x + ahead * q.rod, s * q.end, up)
+            t = -s * ahead * leans(0.0, 0.0)
+            nodes.append(Node(name, f"Tie rod, {front}, {SIDES[s]}", own, piv, "z", link(s)))
+            puts += [Put("steer_tie", {"long": round(q.long, 4), "r": r}, name, piv, "axle", (1, s), (math.cos(t), -math.sin(t), 0.0, math.sin(t), math.cos(t), 0.0, 0.0, 0.0, 1.0)),
+                     Put("steer_knuckle", {"tall": k.tall, "root": k.root, "ahead": round(ahead * q.back, 4), "over": round(q.arm, 4), "high": k.high, "r": r}, f"wheel_{mark}{'l' if s > 0 else 'r'}", (x, s * y, z), "axle", (1, s))]
+        return side, Rig([], nodes, puts)
 
     # ------------------------------------------------------------------ small things
     def small_things(self) -> None:
