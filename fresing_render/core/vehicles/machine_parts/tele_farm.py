@@ -30,7 +30,7 @@ def steps(m, q, y0, y1, xs, zs, treads, deep=.20, mat="plastic"):
         m.add(slab("TANK", mat, np.array(q([(a0, z0), (a1, z1), (b1, z1), (b0, z0)])), SIDE, y0, y1, 0))
         return
     for o in ([(a0, z0), (a1, z1), (n0, z1), (n0, z0)], [(n1, z0), (n1, z1), (b1, z1), (b0, z0)]):
-        S._box(m, "TANK", mat, [(smooth(q(o), [.05, .02, .02, .05], .02), SIDE, y0, y1, .016)], .018)
+        S._box(m, "TANK", mat, [(smooth(q(o), [.05, .02, .02, .05], .035), SIDE, y0, y1, .016)], .018)
     m.add(slab("STEP WALL", mat, np.array(q([(n0 + .01, z0 + .03), (n0 + .01, z1 - .01), (n1 - .01, z1 - .01), (n1 - .01, z0 + .03)])), SIDE, y0, y1 - deep, .004))
     for k, z in enumerate(treads):
         x0, x1 = q.x(n0) - .012, q.x(n1) + .012
@@ -40,14 +40,14 @@ def steps(m, q, y0, y1, xs, zs, treads, deep=.20, mat="plastic"):
             m.add([rbox("STEP TREAD", "steel", (x0 - x1 - .06, .010, .006), ((x0 + x1) / 2, y - .025 - .034 * i, q.z(z) + .013), .002, 1) for i in range(4)])
 
 
-@drawn("body")
+@drawn("body", limits=S.MOST["body"])
 def farm(m, v):
     """The frame with its tail, the engine under its long hood, tank and steps under the cab, the weight, four guards."""
     q, W, (hx, hy, hz) = fit(v), v.width, v.arm
     w, (yl, yr), R = W / 2, ys(v), v.tyre_r
     S.frame(m, v, q([(.40, .44), (.47, .70), (.42, .92), (.15, 1.02), (-.55, 1.03), (-1.80, 1.12), (-2.45, 1.52), (-2.80, 1.56), (-2.80, .76), (-2.40, .60), (-1.90, .46), (-.80, .44), (-.45, .52), (.05, .46)]),
             [.07, .10, .12, .15, .4, .4, .15, .03, .03, .2, .15, .1, .2, .2], belly=(q.x(.36), q.x(-3.20), q.z(.46), q.z(.70)), t=.024, tubes=((q.x(.40), q.z(.66), .042),), gap=.036)
-    S.tail_box(m, v, q(TAIL), [.05, .08, .6, .8, .10, .10, .3, .1, .08, .04, .10, .1, .2, .1], yl + .005, yr - .005, v.arm_wide / 2 + .032, q.z(.80), hx - .22, .13, rnd=.035)
+    S.tail_box(m, v, q(TAIL), [.05, .08, .6, .8, .10, .10, .3, .1, .08, .04, .10, .1, .2, .1], yl + .005, yr - .005, v.arm_wide / 2 + .032, min(q.z(.80), v.arm[2] + S.own(v, "bfz", -1) - 1.8 * S.own(v, "br", .07)), hx - .22, .13, rnd=.035)
     # ---- the engine
     hood = q([(-.70, .50), (-.68, .82), (-.55, 1.06), (-.485, 1.22), (-.53, 1.33), (-.74, 1.43), (-1.30, 1.515), (-2.20, 1.585), (-2.95, 1.610), (-3.28, 1.55), (-3.42, 1.40), (-3.42, 1.315), (-2.42, 1.315), (-2.14, 1.10), (-2.02, .78), (-1.98, .50)])
     sec = [(yr - .002, q.z(.42)), (yr - .002, q.z(1.66)), (-w + .56, q.z(1.64)), (-w + .26, q.z(1.56)), (-w + .075, q.z(1.38)), (-w + .030, q.z(1.10)), (-w + .030, q.z(.62)), (-w + .10, q.z(.42))]
@@ -91,10 +91,10 @@ def cabin(v) -> Cabin:
         quarter=((q([(-1.862, 2.395), (-2.150, 2.345), (-2.260, 2.150), (-2.395, 1.687), (-2.330, 1.510), (-2.050, 1.260), (-1.862, 1.260)]), [.05, .10, .3, .10, .12, .08, .05]),),
         wind=(q(((-.690, 1.500),))[0], q(((-1.040, 2.372),))[0]), rear=(q(((-2.440, 1.72),))[0], q(((-2.372, 2.32),))[0]),
         right=(q([(-.900, 1.690), (-1.150, 2.310), (-1.200, 2.350), (-2.200, 2.340), (-2.270, 2.150), (-2.345, 1.690)]), [.06, .07, .07, .1, .2, .06]),
-        roof=(q.x(-1.20), q.x(-1.74)), hinge=q.x(-1.826), handle=(q.x(-.985), q.z(1.545)), bars=0, even=.03)
+        roof=(q.x(-1.20), q.x(-1.74)), hinge=q.x(-1.826), handle=(q.x(-.985), q.z(1.545)), bars=0, even=.038)
 
 
-@drawn("cab", limits=(44000, 14000, 900))
+@drawn("cab", limits=S.MOST["cab"])
 def cab(m, v):
     """The cab over the steps: its nose reaches over the front wheel, a large door, a pane behind it, the rear of the roof drawn down over the rear window."""
     q, c = fit(v), cabin(v)
@@ -114,4 +114,4 @@ def mounts(v):
     return S.mounts_of(c.line, c.y0, c.y1, c.lean, c.z0, v.top)
 
 
-MODULES = (Body("tele_farm", "Long hood beside the boom", farm, asks=(*BODY, "lifts"), budget=(70000, 18000, 900)), Place("tele_farm_cab", "Farm cab", cab, asks=(*BODY, "doors"), budget=(44000, 14000, 900), mounts=mounts, gives=("roof", "door")))
+MODULES = (Body("tele_farm", "Long hood beside the boom", farm, asks=(*BODY, "lifts"), budget=S.MOST["body"]), Place("tele_farm_cab", "Farm cab", cab, asks=(*BODY, "doors"), budget=S.MOST["cab"], mounts=mounts, gives=("roof", "door")))

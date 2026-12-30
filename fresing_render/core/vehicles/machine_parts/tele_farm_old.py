@@ -21,7 +21,7 @@ def ys(v):
 TOWER = [(.40, .46), (.45, .72), (.38, .90), (-.70, .98), (-1.75, 1.16), (-2.12, 1.40), (-2.76, 2.10), (-2.90, 2.185), (-3.06, 2.185), (-3.18, 2.06), (-3.26, 1.30), (-3.26, .60), (-2.86, .54), (-.60, .46)]
 
 
-@drawn("body")
+@drawn("body", limits=S.MOST["body"])
 def farm_old(m, v):
     """The tower, the weight, the engine's box, tank and steps, four mudguards."""
     q, w, (hx, hy, hz) = fit(v), v.width / 2, v.arm
@@ -107,7 +107,7 @@ def cabin(v) -> Cabin:
         hinge=q.x(-1.590), handle=(q.x(-.850), q.z(1.42)))
 
 
-@drawn("cab", limits=(44000, 14000, 900))
+@drawn("cab", limits=S.MOST["cab"])
 def cab(m, v):
     """A square cab of folded sheet, its panes flat with narrow rounds, a white roof that stands over all round."""
     q, c = fit(v), cabin(v)
@@ -130,4 +130,4 @@ def mounts(v):
     return S.mounts_of(c.line, c.y0, c.y1, c.lean, c.z0, v.top)
 
 
-MODULES = (Body("tele_farm_old", "High pin on a tower of plates", farm_old, asks=(*BODY, "lifts"), budget=(70000, 18000, 900)), Place("tele_old_cab", "Old square cab", cab, asks=(*BODY, "doors"), budget=(44000, 14000, 900), mounts=mounts, gives=("roof", "door")))
+MODULES = (Body("tele_farm_old", "High pin on a tower of plates", farm_old, asks=(*BODY, "lifts"), budget=S.MOST["body"]), Place("tele_old_cab", "Old square cab", cab, asks=(*BODY, "doors"), budget=S.MOST["cab"], mounts=mounts, gives=("roof", "door")))

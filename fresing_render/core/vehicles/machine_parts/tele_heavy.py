@@ -22,7 +22,7 @@ def ys(v):
 TAIL = [(-2.600, .90), (-2.640, 1.95), (-2.720, 2.100), (-3.350, 2.120), (-3.850, 2.225), (-4.200, 2.430), (-4.400, 2.500), (-4.570, 2.480), (-4.665, 2.340), (-4.690, 1.950), (-4.600, 1.560), (-4.600, .90), (-4.480, .78), (-3.800, .74)]
 
 
-@drawn("body")
+@drawn("body", limits=S.MOST["body"])
 def heavy(m, v):
     """The frame and its tail, the weight with the slits behind the wheels, the engine's cover, filter and decks over the rear wheels, the box with the steps, the guards."""
     q, w, (hx, hy, hz) = fit(v), v.width / 2, v.arm
@@ -60,7 +60,7 @@ def heavy(m, v):
             xx = x1 + (x0 - x1) * x
             m.add(turned("FILTER STRAP", "zinc", [(r * .955 + .004, -.014), (r * .955 + .004, .014), (r * .93, .014), (r * .93, -.014)], 40).moved(np.array([[0, 1.0, 0], [-1.0, 0, 0], [0, 0, 1.0]]), (xx, y, z + r + .035)), rbox("FILTER FOOT", "blackpaint", (.05, r * 1.3, .09), (xx, y, z + .035), .006, 1))
     oil = q([(-2.60, 1.665), (-2.70, 1.96), (-2.80, 2.010), (-3.30, 2.030), (-3.72, 1.94), (-3.95, 1.665)])
-    S._box(m, "OIL TANK", "body", [(smooth(oil, [.03, .10, .10, .5, .3, .04], .03), SIDE, yl + .02, w - .24 * k, .045)], .040)
+    S._box(m, "OIL TANK", "body", [(smooth(oil, [.03, .10, .10, .5, .3, .04], .05), SIDE, yl + .02, w - .24 * k, .045)], .040)
     # ---- left: the box with the steps, the flank that goes up behind the cab
     steps(m, q, yl + .004, w - .045, (-1.090, -.925, -1.190, -1.700, -2.395, -2.215), (.515, 1.172), (.590, .790, .985), .24, "body")
     flank = q([(-1.560, 1.180), (-1.600, 1.262), (-2.390, 1.985), (-2.625, 1.985), (-2.625, 1.66), (-2.455, 1.180)])
@@ -93,16 +93,16 @@ def cabin(v) -> Cabin:
         quarter=((q([(-1.758, 2.755), (-2.010, 2.755), (-2.155, 2.655), (-2.270, 2.270), (-2.185, 2.110), (-1.758, 2.075)]), [.04, .10, .10, .12, .08, .04]), (q([(-1.758, 1.905), (-2.130, 1.920), (-1.758, 1.590)]), [.04, .04, .05])),
         wind=(q(((-.560, 1.985),))[0], q(((-.900, 2.700),))[0]), rear=(q(((-2.400, 2.16),))[0], q(((-2.275, 2.72),))[0]),
         right=(q([(-.700, 2.050), (-.965, 2.600), (-1.110, 2.725), (-2.010, 2.735), (-2.140, 2.650), (-2.260, 2.270), (-2.200, 2.050)]), [.06, .12, .10, .10, .10, .2, .06]),
-        roof=(q.x(-1.18), q.x(-1.86)), hinge=q.x(-1.724), handle=(q.x(-.800), q.z(1.955)), bars=0, even=.03, band=q([(-.606, 1.900), (-.608, 1.955), (-.640, 2.020), (-1.686, 2.075), (-1.686, 1.912), (-1.100, 1.872), (-.606, 1.835)]))
+        roof=(q.x(-1.18), q.x(-1.86)), hinge=q.x(-1.724), handle=(q.x(-.800), q.z(1.955)), bars=0, even=.038, band=q([(-.606, 1.900), (-.608, 1.955), (-.640, 2.020), (-1.686, 2.075), (-1.686, 1.912), (-1.100, 1.872), (-.606, 1.835)]))
 
 
-@drawn("cab", limits=(46000, 14500, 900))
+@drawn("cab", limits=S.MOST["cab"])
 def cab(m, v):
     """The drop-shaped cab: large panes, a band in the machine's colour across the door, a hood of steel over its roof that comes up behind it."""
     q, c = fit(v), cabin(v)
     S.cab(m, v, c)
     guard = q([(-1.640, 2.920), (-1.665, 3.005), (-2.351, 2.996), (-2.518, 2.892), (-2.640, 2.400), (-2.692, 2.143), (-2.622, 1.998), (-2.425, 1.998), (-2.468, 2.143), (-2.425, 2.420), (-2.335, 2.809), (-2.200, 2.895), (-1.977, 2.925)])
-    S._box(m, "ROOF GUARD", "body", [(smooth(guard, [.02, .06, .20, .20, .8, .12, .03, .02, .15, .8, .14, .14, .3], .03), SIDE, c.y0 + .004, c.wall(q.z(2.6)) - .002, .030)], .026)
+    S._box(m, "ROOF GUARD", "body", [(smooth(guard, [.02, .06, .20, .20, .8, .12, .03, .02, .15, .8, .14, .14, .3], .045), SIDE, c.y0 + .004, c.wall(q.z(2.6)) - .002, .030)], .026)
     if m.near:
         for x in (-1.72, -2.10):
             for y in (c.y0 + .14, c.wall(q.z(2.9)) - .14):
@@ -123,4 +123,4 @@ def mounts(v):
     return M
 
 
-MODULES = (Body("tele_heavy", "Tail that curls up round the boom's pin", heavy, asks=(*BODY, "lifts"), budget=(76000, 20000, 1000)), Place("tele_heavy_cab", "Drop-shaped cab under a steel hood", cab, asks=(*BODY, "doors"), budget=(46000, 14500, 900), mounts=mounts, gives=("roof", "door")))
+MODULES = (Body("tele_heavy", "Tail that curls up round the boom's pin", heavy, asks=(*BODY, "lifts"), budget=S.MOST["body"]), Place("tele_heavy_cab", "Drop-shaped cab under a steel hood", cab, asks=(*BODY, "doors"), budget=S.MOST["cab"], mounts=mounts, gives=("roof", "door")))
