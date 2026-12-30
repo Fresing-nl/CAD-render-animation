@@ -1,0 +1,45 @@
+# Report 0891d – telehandlers, and platforms that lift people (30 Dec 2026)
+
+A file of its own, so that the reports of c – g do not meet in one section. Page: `tasks/0891_page/d/index.html`.
+
+**What there is.** Fifteen kinds in 42 size classes, 31 ready machines, all built from the frame's pieces, drawn after real ones, with our own colours, names and badge:
+
+- **Telehandlers:** site 12 / 14 / 17 m (the approved one, now in pieces) · turning upper part 16 / 21 / 25 / 30 m on four crossed legs · compact 1.8 / 2.5 / 3 t · farm 3.1 / 3.8 / 4.2 t · farm, about 1990 · heavy 12 / 18 / 23 / 30 t.
+- **People up:** scissor lift electric 6 – 12 m · scissor lift about 1990 · scissor lift for rough ground 10 / 13 / 16 m · mast lift 4.5 / 6 m · boom lift bent 11 / 14 / 18 m · boom lift straight 14 / 20 / 26 / 40 m · boom lift about 1990 · spider on tracks
+  17 / 23 / 30 m · lift on a trailer 12 / 15 m.
+- **What moves:** booms, folding arms, jibs, baskets that stay level, scissor arms, platforms that slide out, masts, legs that lift the machine off its wheels, the turning upper part, steering, forks. Cylinders, hoses and cable tracks follow.
+- **What it refuses, in a sentence:** up without its legs down · the basket or the arm in the ground, in the machine, on its own legs or in its own lower arm · forks tipped further than their links go · further out than the sheet allows.
+- `offered=False` on all: **nothing shows in the app** until his OK. So no version, no What's new, no tour stop, no PC-check line, no guide text.
+
+**Sizes.** The numbers and links are in `REF-telehandler.md`, `REF-telehandlers.md`, `REF-boom-lifts.md`, `REF-scissors.md`, `REF-spiders.md`. Width over the wheels: as on the sheet. Height, length, how high it goes and how far out:
+within 3 %. The page has real and ours side by side, ours measured on the drawing. More than 3 % off:
+- the mast lift is 1,470 long (sheet 1,350: the platform's front plate and the paper box stand out);
+- the bent 11 m lift is 50 mm higher than its sheet and its floor goes to 9.82 m instead of 10.0.
+
+**Tested here (4-core web machine)**
+- **Smooth check, close up:** every ready machine under 20 places on its paint, none over 10°.
+- **Triangles, all ready machines:** under 200,000 / 60,000 / 6,000 (close up / near / light), and with the largest tool in front.
+- **Poses:** nothing through each other and nothing in the air at both ends of everything that moves.
+- **The independent tester** (a subagent that drew nothing; ~2,150 random machines with 12 changes each, 160 poses a size, all 31 pictures) found no crash and eight faults while all our own tests passed. All mended, each with a test: an arm up to 0.39 m in the
+  ground; the boom inside its lower arm; the site telehandler's links in the boom's head (also in the look approved in b); a name that lay in the paint; four tools that took the machine over the limit; a guard that was not in the height it says; sections that
+  hardly held each other; narrow machines whose tyres met the chassis. RANDOM
+- **Found on the way:** the walking excavator crashed after our change to the wheels; mended before anything was pushed.
+
+**Left out as too rare** (named on the page): telehandlers over 35 t, boom lifts over 45 m, scissor lifts on tracks, platforms that climb a wall or mast, platforms for glass panes. Lifts on a van or truck belong to the road vehicles.
+
+**Left open**
+- The old scissor lift is the least certain: only its main sizes could be read. No drawing with sizes was found of the old farm telehandler either; both follow how they were built then.
+- Some spec-sheet sites are closed to a web session; those numbers come from a search engine's text of the same sheet and are marked so in the REF files.
+- The gate, the folding railing and the battery trays are drawn but do not move. No load charts: pictures only.
+- The 12 m site telehandler's weight ends 10 cm further back than on its sheet (it is the 17 m one's chassis).
+- A sling holds a crate with 2 cm of air between them (the loads of 0891h).
+- Colours the material list does not have: light grey tyres that leave no marks (drawn with the nearest one), matt aluminium for the mast.
+- The winch's hook goes deeper than the ground, meant for a pit.
+
+**For the lead – files 0891c has too:** `truck_big_cab.py`, `truck_big_skin.py`, `truck_small_hidden.py`, `tools/truck_check.py`, `truck_sheet.py`, `part_sheet.py`, `tests/truck_checks.py` were taken from 0891c's finished branch unchanged, for its tools
+and cab shapes. Whoever lands second keeps c's version.
+
+**Subagents:** four of Claude's – A the telehandlers on a fixed frame, B the boom lifts, C the scissor and mast lifts, and the independent tester. The session itself drew the site and turning telehandlers, the spiders and the trailer lifts, and merged.
+**Model:** Opus · High – right: new geometry in 42 sizes. Too many programs ran at once on four cores; checks took 5 to 8 times as long. Three at a time is the most that helps.
+
+**Runs:** RUNS

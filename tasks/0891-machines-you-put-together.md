@@ -204,6 +204,8 @@ The way of b with `MACHINE-WAY.md`: each kind in its real size steps, two looks 
 | **f** | (excavators moved to 0908, 25 Dec) · wheel loader small to large · backhoe loader · skid steer on wheels and tracks · dumper bent in the middle, stiff, small site dumper on tracks and wheels |
 | **g** | bulldozer · grader · rollers · paver · trench cutter · concrete pump and mixer for the site · drill rig · piling rig · generator, compressor and light tower on skids |
 
+**Report 0891d** (telehandlers and work platforms, 30 Dec 2026): `tasks/0891/REPORT-0891d.md`.
+
 # 0891h – What they carry in front, and the loads
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** done, waits for his OK on the pictures · **Area:** `core/vehicles/machine_tools/`, one file each
