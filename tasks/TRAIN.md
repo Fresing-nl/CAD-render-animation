@@ -21,7 +21,7 @@ task 1000g · claude/wonderful-rubin-p3mzqh · a389f7960017a408ed54ccf592d214468
 
 ## On the train
 
-train 0.2.735 · train/0.2.735 · d72f360f59a9f150701a4b58225173869be99157 · tasks 0988, 1006j, 0994a, 1000i, 1000a, 0890e2 · started 30 Dec 11:46
+train 0.2.735 · train/0.2.735 · d72f360f59a9f150701a4b58225173869be99157 · tasks 0988, 1006j, 0994a, 1000i, 1000a, 0890e2 · started 30 Dec 11:46 · re-runs 1
 task 0988 · task/0988-lessons-cost-nothing · d4193e0dfa40d92790ca4b3a64bc489bfec973d5 · run 52607017021 · queued 30 Dec 01:51
 task 1006j · task/1006j-quick-hand-out · eb1a2661c7a049ba4b7e8361a9b07bc72be53bd1 · run 52635999870 · queued 30 Dec 01:51
 task 0994a · task/0994ab-notice · d410ce883f7eafb4cbc35edb994c722ffa8d1362 · run 52613455909 · no version · queued 30 Dec 01:52
