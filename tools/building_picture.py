@@ -157,7 +157,9 @@ def do_street(sc, style, eye, near=16.0, far=90.0):
     BL.street(bs, lambda b: level_of(b, eye, near, far))
     from fresing_render.core import building_gen as G                  # a house across the end closes the view
     e = G.make(next(iter(kinds_of(style))), 41, style=style)
-    e.at, e.turn = [78.0, -6.0], -90.0
+    from fresing_render.core import building as B
+    ys = [q[0] for o in B.outline(e) for q in o]
+    e.at, e.turn = [76.0, (min(ys) + max(ys)) / 2], -90.0
     BL.add(e, "light", "Building end")
     return bs
 
@@ -179,7 +181,7 @@ PICTURES = {}
 for _s, _eye, _look in (("nl_thirties", (-14.0, -3.6, 1.65), (6.0, 5.5, 3.2)), ("it_old_town", (-13.0, -2.4, 1.65), (3.0, 4.0, 4.4)), ("gb_thirties", (-15.0, -3.6, 1.65), (5.0, 8.0, 3.0))):
     for _k in ("day", "dusk"):
         PICTURES[f"{_s}_{_k}"] = (_s, "alley" if _s == "it_old_town" and _k == "day" else _k, (_eye, _look, 24.0), {})
-    PICTURES[f"{_s}_grey"] = (_s, "low", (_eye, _look, 24.0), {"grey": 1})
+    PICTURES[f"{_s}_grey"] = (_s, "alley" if _s == "it_old_town" else "day", (_eye, _look, 24.0), {"grey": 1})
     PICTURES[f"{_s}_above"] = (_s, "day", ((-26.0, -24.0, 22.0), (2.0, 4.0, 2.0), 32.0), {"near": 30.0})
 
 
@@ -196,7 +198,7 @@ def near_house(style, kind, number, **fixed):
 for _s, _k, _n in (("nl_thirties", "row", 3), ("it_old_town", "row", 3), ("gb_thirties", "semi", 3)):
     PICTURES[f"{_s}_3m"] = (near_house(_s, _k, _n), "day", ((-1.2, -3.0, 1.65), (.6, 0, 1.7), 24.0), {})
     PICTURES[f"{_s}_house"] = (near_house(_s, _k, _n), "day", ((-6.0, -12.0, 1.65), (0, 0, 4.0), 28.0), {})
-    PICTURES[f"{_s}_house_grey"] = (near_house(_s, _k, _n), "low", ((-6.0, -12.0, 1.65), (0, 0, 4.0), 28.0), {"grey": 1})
+    PICTURES[f"{_s}_house_grey"] = (near_house(_s, _k, _n), "day", ((-6.0, -12.0, 1.65), (0, 0, 4.0), 28.0), {"grey": 1})
     PICTURES[f"{_s}_back"] = (near_house(_s, _k, _n), "day", ((7.0, 24.0, 7.0), (0, 8, 3.0), 28.0), {})
 
 
@@ -279,7 +281,7 @@ def do(a, name):
         grey(sc)
     sky(sc, kind)
     camera(sc, *cam)
-    sc.view_settings.exposure = {"alley": 1.0, "dusk": 1.3}.get(kind, 0.35)
+    sc.fresing.exposure = {"alley": 1.5, "dusk": 1.6}.get(kind, 0.6)
     t1 = time.perf_counter()
     print(name, f"made {t1 - t0:.1f} s, picture {render(sc, os.path.join(a.out, name + '.png')):.1f} s", flush=True)
 

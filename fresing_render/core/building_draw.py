@@ -25,6 +25,7 @@ from . import building_life as L
 from . import building_shape as S
 from . import building_styles as ST
 from .building_pieces import BLOCK, FULL, LIGHT, STEP, WHAT, WHATS, Pack, opening, single
+from .building_pieces import boxes as PB
 from .building_pieces import edges as ED
 from .building_pieces import fences as FE
 from .building_pieces import life as LI
@@ -614,10 +615,18 @@ def _flat_openings(h: _House, sh, i, holes, grid) -> None:
             _sheet(h, sh, i, row, 0.0, 1, y)
         return
     for o in holes:
+        use = "shop" if o.q.kind == "shop" else "office" if h.use == "work" else h.use
+        box = o.words.get("box")
+        if box and h.thin <= 2 and p.taper == 1.0:
+            sh.tag("box", o.slot)
+            low = 0.0 if o.q.storey == 0 else o.z0 - .3
+            high = next((r.z0 - .3 for r in holes if box.get("roof") == "goes on" and r.words.get("box") and r.q.storey == o.q.storey + 1
+                         and abs(r.x0 + r.x1 - o.x0 - o.x1) < .3), o.z1 + .2)
+            _far_bay(h, sh, i, o, box, low, high, use)
+            continue
         sh.tag("glass" if o.q.kind not in ("door", "gate", "blind") else "door", o.slot)
         q = [(o.x0, o.z0), (o.x1, o.z0), (o.x1, o.z1), (o.x0, o.z1)]
         w, t = o.x1 - o.x0, o.z1 - o.z0
-        use = "shop" if o.q.kind == "shop" else "office" if h.use == "work" else h.use
         look = ("door", "{door}") if o.q.kind in ("door", "gate") else ("dark", "") if o.q.kind in ("open", "louvre", "blind") else ("glass", use)
         if h.thin < 2 and look[0] == "glass":                                      # its frame round it, its shutters beside it
             m.face([_out(sh, i, x, y, z) for x, z in q], ("frame", "{frame}"))
@@ -638,14 +647,31 @@ def _flat_openings(h: _House, sh, i, holes, grid) -> None:
             e, d = min(float(b.get("over", .4)), o.left), float(b.get("d", 1.2))
             a, c = o.x0 - e, o.x1 + min(float(b.get("over", .4)), o.right)
             _block(sh, i, a, c, -d, o.z0 - .15, o.z0 + (1.0 if b.get("rail") == "parapet" else 0.0), ("plinth", "concrete grey"))
-        box = o.words.get("box")
-        if box and h.thin <= 2 and p.taper == 1.0:
-            sh.tag("box", o.slot)
-            d = float(box.get("d", .7))
-            low = 0.0 if o.q.storey == 0 else o.z0 - .3
-            _block(sh, i, o.x0 - .02, o.x1 + .02, -d, low, o.z1 + .2, ("wall", "{wall}"))
-            m.face([sh.on(i, x, -d - .015, z) for x, z in q], ("glass", use), [(x - o.x0, z - o.z0) for x, z in q], pane=[(x - o.x0, z - o.z0) for x, z in q],
-                   window=(w, t, h.number(o.slot)))
+
+
+def _far_bay(h, sh, i, o, box, low, high, use) -> None:
+    """A bay window from far away: its own outline, a band of windows round it."""
+    m = sh.m
+    form = {"cant": "slant", "bow": "round"}.get(box.get("form"), box.get("form", "square"))
+    c = [(o.x0 - .02 + x, y) for x, y in PB.plan(form, o.x1 - o.x0 + .04, float(box.get("d", .7)), False, 3)]
+    out = PB._out(c, .015)
+    total = sum(math.dist(a, b) for a, b in zip(c, c[1:]))
+    run = 0.0
+    for (a, b), (e, g) in zip(zip(c, c[1:]), zip(out, out[1:])):
+        s = math.dist(a, b)
+        m.face([sh.on(i, *a, low), sh.on(i, *b, low), sh.on(i, *b, high), sh.on(i, *a, high)], ("wall", "{wall}"), [(run, low), (run + s, low), (run + s, high), (run, high)])
+        for look, f, k in ((("frame", "{frame}"), .02, 1.0), (("glass", use), .1, 1.6))[0 if h.thin < 2 else 1:]:
+            if s < .3:
+                continue
+            u = f / s
+            p, q = ([e[j] * (1 - t) + g[j] * t + (e[j] - a[j] + g[j] - b[j]) / 2 * (k - 1.0) for j in (0, 1)] for t in (u, 1 - u))
+            z0, z1 = o.z0 + f, o.z1 - f
+            m.face([sh.on(i, *p, z0), sh.on(i, *q, z0), sh.on(i, *q, z1), sh.on(i, *p, z1)], look, pane=[(run + f, f), (run + s - f, f), (run + s - f, z1 - o.z0), (run + f, z1 - o.z0)],
+                   window=(total, o.z1 - o.z0, h.number(o.slot)))
+        run += s
+    m.face([sh.on(i, x, y, high) for x, y in c[1:] + c[:1]], ("roof", "{flat}"))
+    if low > .1:
+        m.face([sh.on(i, x, y, low) for x, y in reversed(c[1:] + c[:1])], ("wall", "{wall}"))
 
 
 def _out(sh, i, x, y, z) -> tuple:
