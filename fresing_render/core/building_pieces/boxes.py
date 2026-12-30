@@ -1,5 +1,5 @@
 """Bay windows (task 1018c): square, slanted or round in plan, from the ground or hanging, with their roof. They stand before the
-wall, which goes on behind them."""
+wall. At close the room opens into the bay."""
 
 from __future__ import annotations
 
@@ -123,6 +123,7 @@ def box(op) -> None:
         _lid(m, pts, .003, FRAME)
         _lid(m, pts, op.h-.003, FRAME, up=False)
         behind_glass.room(op, 0, op.w, 0, .003, op.h-.003)
+        behind_glass.bay_curtains(op, pts)
         op.tag("box")
         for p in pts[1:-1]:
             for z in (0, op.h-.025):

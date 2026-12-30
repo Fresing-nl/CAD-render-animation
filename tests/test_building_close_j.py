@@ -90,7 +90,7 @@ def test_house_chooses_room_and_frame_before_sharing():
 
 
 def test_no_masonry_between_bay_and_its_room():
-    import bpy  # noqa: F401  (provides mathutils)
+    pytest.importorskip("bpy")  # provides mathutils
     from mathutils.bvhtree import BVHTree
     from fresing_render.core import building_draw as D, building_gen as G
 
@@ -121,3 +121,11 @@ def test_context_preserves_original_keys():
         k, _ = P.opening("window", 1., 1.5, words={}, **kw)
         assert k == ("window", 1., 1.5, level, "{}", (.3, .3), 0., "home", 1.)
     assert piece(number=11) is piece(number=23)
+
+def test_bay_side_curtains_hang_from_lid():
+    p = piece(number=7, box={"form": "slant", "d": .64}, leaves=4)
+    fabric = points(p.body, 'blind')
+    sides = fabric[fabric[:, 1] < 0]
+    assert len(sides) and np.isclose(sides[:, 2].max(), 1.55-.003)
+    assert sides[:, 2].min() > .003
+    assert np.ptp(sides[:, 0]) > .5

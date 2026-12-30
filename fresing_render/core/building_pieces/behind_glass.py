@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import math
 
+from .mesh import Mesh
+
 WOOD = ("frame", "timber oak")
 MILK = ("frame", "paint #d6ccba")
 IRON = ("frame", "steel dark")
@@ -42,6 +44,26 @@ def _drape(m, x, w, y, z, h, cloth, side, tied, pitch, lean):
     if tied:
         x1 = x + side*w*waist
         m.box(min(x, x1), max(x, x1), y - .013, y + .013, z + tie*h - .013, z + tie*h + .013, cloth)
+
+
+def bay_curtains(op, pts):
+    """Short runs of net on the returns, hung from the underside of the bay lid."""
+    if op.use != "home" or op.w < .95 or op.h < .48 or op.number % 3 != 1:
+        return
+    op.tag("blind")
+    for p, q, side in ((pts[0], pts[1], 1), (pts[-2], pts[-1], -1)):
+        length = math.dist(p, q)
+        if length < .49:
+            continue
+        m = Mesh()
+        m.tag = op.body.tag
+        # Leave space for the handle on this side and for the next frame.
+        a, b = .19, length-.19
+        top = op.h-.027
+        m.box(a, b, .176, .204, top, op.h-.003, MILK)
+        _drape(m, a if side > 0 else b, (b-a)*(.89+.08*side), .19, .035, top-.035,
+               ("cloth", "white"), side, False, .043, side*.004)
+        op.body.add(m, (*p, 0), ((q[0]-p[0])/length, (q[1]-p[1])/length))
 
 
 def dressing(op, x, w, y, z, top):

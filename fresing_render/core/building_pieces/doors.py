@@ -120,7 +120,15 @@ def panels(op, x0, x1, z0, z1, y, rows, cols=2, look=LEAF, stile=0.11, glazed_fr
                 pane(op, pts, y + .022, ("glass", "frosted"))
                 op.tag("door")
                 continue
-            m.ring(o, i, y, y + .014, look, y_front_in=y + .014)
+            if op.close:
+                # A rolled edge, then the narrow shadow line around the field.
+                last, depth = o, 0
+                for inset, step in ((.003, .001), (.005, .004), (.006, .010), (.009, .013), (.012, .014)):
+                    edge = [(a+inset, za+inset), (b-inset, za+inset), (b-inset, zb-inset), (a+inset, zb-inset)]
+                    m.ring(last, edge, y+depth, y+step, look, y_front_in=y+step)
+                    last, depth = edge, step
+            else:
+                m.ring(o, i, y, y + .014, look, y_front_in=y + .014)
             g = .035
             j = [(a + .012 + g, za + .012 + g), (b - .012 - g, za + .012 + g), (b - .012 - g, zb - .012 - g), (a + .012 + g, zb - .012 - g)]
             if j[1][0] - j[0][0] > .04 and j[2][1] - j[1][1] > .04:                # the raised middle
