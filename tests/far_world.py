@@ -191,7 +191,9 @@ def hills(x, y):
     h = 95 + 70 * waves(x, y, 1500, 11) + 160 * waves(x, y, 4200, 12) + 22 * waves(x, y, 420, 13)
     far = place_far._smooth(5_000, 17_000, r)
     ridge = 1 - np.abs(2 * waves(x, y, 5200, 14)) - 0.35 * np.abs(waves(x, y, 1500, 15))
-    h = np.maximum(h + far * np.maximum(ridge, 0) ** 1.6 * 1500, 42.0)
+    h = h + far * np.maximum(ridge, 0) ** 1.6 * 1500
+    side = np.maximum(np.abs(y - 1200 - 0.18 * x + 900 * waves(x, y, 5000, 16)) - 700, 0) + np.maximum(-13_000 - x, 0) + np.maximum(x + 1800, 0)
+    h = np.maximum(40 + (h - 40) * place_far._smooth(0, 3_500, side), 42.0)          # (its valley)
     return np.where(lake(x, y), 40.0, _joined("village", x, y, h))
 
 

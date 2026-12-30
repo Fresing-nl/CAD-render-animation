@@ -3,7 +3,7 @@ terrain, as objects nobody can pick.
 
 - **Made** with the place (``make_place``: ``with_place`` in its thread, ``put`` when the place stands) or, for a place that stands
   already, by a job of its own (``start``; ``make_now`` waits for it). Both read what ``place_fetch`` kept: no network here.
-- **Objects** "FR far land / woods / houses" in the collection ``COLL`` inside the terrain's: not selectable, no shadow, no ``fr_env``, a
+- **Objects** "FR far land / woods / trees / houses" in the collection ``COLL`` inside the terrain's: not selectable, no shadow, no ``fr_env``, a
   name the clash check, Fit, the lifting checks and Drag over the ground pass over. What was made stands as JSON on the collection.
 - **The edge**: ``refresh`` lays the inner rings to the terrain's edge as it is now (after a stroke, a stamp, a river), from numbers
   kept on the mesh; the picture stays. A terrain of another size (Grow): the job runs again from what was kept.
@@ -25,11 +25,11 @@ from ..core import place_far as L
 from . import maker_terrain as MT
 
 COLL = "FR far land"
-TAG = "fr_far_land"               # on the collection (its JSON) and its objects (land / woods / houses)
+TAG = "fr_far_land"               # on the collection (its JSON) and its objects (land / woods / trees / houses)
 MAT = "fr_far_mat"                # on its materials
 PICTURE = "FR far land"
 VERSION = 1                       # of the looks
-KEYS = {"land": "FR far land", "woods": "FR far woods", "houses": "FR far houses"}
+KEYS = {"land": "FR far land", "woods": "FR far woods", "trees": "FR far trees", "houses": "FR far houses"}
 SHOWN_COLOURS = {"land": (0.11, 0.15, 0.05), "woods": (0.03, 0.055, 0.017), "water": (0.02, 0.05, 0.07), "fields": (0.15, 0.15, 0.06),
                  "town": (0.18, 0.165, 0.15), "bare": (0.26, 0.23, 0.18), "snow": (0.80, 0.83, 0.87)}
 WORDS = {"read": "Reading the far land", "ground": "The far hills", "picture": "Their colours", "woods": "Far woods and houses"}
@@ -97,7 +97,7 @@ def _work(kept, photo, edge, sea, stop, say=None):
     t0 = time.perf_counter()
     if say:
         say("read", 0.02)
-    source = L.Source(kept, photo, stop)
+    source = kept if isinstance(kept, L.Source) else L.Source(kept, photo, stop)
     t1 = time.perf_counter()
     land = L.work_out(source, edge, sea, photo, say)
     TIMES.update(read=round(t1 - t0, 2), work=round(time.perf_counter() - t1, 2), triangles=land.triangles)
@@ -211,8 +211,13 @@ def put(scene, land, credit=()) -> None:
     if land.woods is not None:
         me = _mesh(KEYS["woods"], land.woods)
         _put(me, O.FAR_SHADE, "FLOAT", "POINT", land.woods.colour)
-        me.materials.append(_material(O.far_woods, "FR far trees", SHOWN_COLOURS["woods"]))
+        me.materials.append(_material(O.far_woods, "FR far woods", SHOWN_COLOURS["woods"]))
         made.append(("woods", me))
+    if land.trees is not None:
+        me = _mesh(KEYS["trees"], land.trees)
+        _put(me, O.FAR_SHADE, "FLOAT_COLOR", "POINT", land.trees.colour)
+        me.materials.append(_material(O.far_trees, "FR far trees", SHOWN_COLOURS["woods"]))
+        made.append(("trees", me))
     if land.town is not None:
         me = _mesh(KEYS["houses"], land.town)
         c = land.town.colour

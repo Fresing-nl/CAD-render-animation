@@ -489,14 +489,14 @@ def test_kept(side: float = 300.0) -> place_store.Kept:
     return k
 
 
-def set_up_test(scene, side: float = 300.0) -> dict:
-    """The village made as the page makes it, the machine put on its meadow. The job's result."""
+def set_up_test(scene, side: float = 300.0, far: bool = False) -> dict:
+    """The village made as the page makes it (``far``: with an invented far land), the machine put on its meadow. The job's result."""
     k = test_kept(side)
     set_at(scene, *TEST_AT)
     set_square(scene, k.square)
     st = state(scene)
     st.update(kept=k, looked=True)
-    got = MP.make_now(scene, k.make, k.square, country(scene), None, k.credits())
+    got = MP.make_now(scene, k.make, k.square, country(scene), None, k.credits(), (PL.L.Invented(), False) if far else None)
     if machines(scene):
         put_at(scene, *TEST_MACHINE)
     from . import world

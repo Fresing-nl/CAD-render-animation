@@ -97,7 +97,7 @@ def _far_haze_group(eevee: bool = False) -> bpy.types.ShaderNodeTree:
         return ng
     if ng is None:
         ng = bpy.data.node_groups.new(name, "ShaderNodeTree")
-        for way, label, kind in (("INPUT", "Shader", "Shader"), ("INPUT", "Land", "Float"), ("OUTPUT", "Shader", "Shader"),
+        for way, label, kind in (("INPUT", "Shader", "Shader"), ("INPUT", "Land", "Float"), ("INPUT", "Cover", "Float"), ("OUTPUT", "Shader", "Shader"),
                                  ("OUTPUT", "Near", "Float")):
             ng.interface.new_socket(label, in_out=way, socket_type="NodeSocket" + kind)
     from .surroundings import _NT
@@ -134,8 +134,12 @@ def _far_haze_group(eevee: bool = False) -> bpy.types.ShaderNodeTree:
     t.link(f, mix.inputs[0])
     t.link(gi.outputs[0], mix.inputs[1])
     t.link(sky.outputs[0], mix.inputs[2])
-    t.link(mix.outputs[0], go.inputs[0])
-    t.link(b.mul(b.sub(1.0, f), gi.outputs[1]), go.inputs[1])
+    holes = t.node("ShaderNodeMixShader")                        # (what is cut out is not hazed either)
+    t.link(gi.outputs[2], holes.inputs[0])
+    t.link(t.node("ShaderNodeBsdfTransparent").outputs[0], holes.inputs[1])
+    t.link(mix.outputs[0], holes.inputs[2])
+    t.link(holes.outputs[0], go.inputs[0])
+    t.link(b.mul(b.mul(b.sub(1.0, f), gi.outputs[1]), gi.outputs[2]), go.inputs[1])
     ng["fr_v"] = FAR_HAZE_VERSION
     return ng
 
@@ -146,13 +150,14 @@ FAR_EDGE = "fr_far_edge"               # … the edge's colour and how much of i
 FAR_SHADE = "fr_far_shade"             # the woods' points, the houses' faces
 
 
-def _far_hazed(t, b, shader, land=1.0):
+def _far_hazed(t, b, shader, land=1.0, cover=1.0):
     out = []
     for eevee in (False, True):
         n = t.node("ShaderNodeGroup")
         n.node_tree = _far_haze_group(eevee)
         t.link(shader, n.inputs[0])
         b.put(n.inputs[1], land)
+        b.put(n.inputs[2], cover)
         out.append(n.outputs[0])
     t.eevee_shader = out[1]
     return out[0]
@@ -200,16 +205,76 @@ def far_ground(t, image, sea=None):
 
 
 def far_woods(t, image=None):
-    """The tree tops of the far woods: dark between the crowns, no two of the same green."""
+    """The far woods: their tops dark between the crowns, their borders (``place_far.WALL``) crowns cut out of a curtain, dark below."""
+    from ..core import place_far as L
     b = F._B(t)
-    p = t.node("ShaderNodeNewGeometry").outputs["Position"]
+    geo = t.node("ShaderNodeNewGeometry")
+    p = geo.outputs["Position"]
     d = t.node("ShaderNodeCameraData").outputs["View Distance"]
     shade = t.node("ShaderNodeAttribute", _attribute_name=FAR_SHADE).outputs["Fac"]
-    dist, who = _cells(t, b, p, 1 / 8.0)
+    x, y, z = b.xyz(p)
+    dist, who = _cells(t, b, b.combine(x, y, 0.0), 1 / 7.5)
+    q = b.combine(b.m("MULTIPLY_ADD", y, 0.7, x), b.m("MULTIPLY_ADD", x, 0.5, b.m("MULTIPLY_ADD", y, -0.4, z)), 0.0)    # (upright too)
+    n_leaf, n_twig = b.noise(q, 1 / 1.7, 2.0), b.noise(q, 1 / 0.45, 2.0)
+    leaves = b.m("MULTIPLY_ADD", n_leaf, 0.65, b.mul(n_twig, 0.35))
     near = b.step(d, 400.0, 2500.0, 1.0, 0.0)
-    crown = b.lerp(near, 0.62, b.step(dist, 0.15, 0.75, 1.0, 0.22))
+    # ---- the border
+    wall = b.m("GREATER_THAN", shade, 0.5 * L.WALL)
+    up = b.sub(shade, L.WALL)
+    high = b.mul(b.m("MULTIPLY_ADD", who, 0.5 * L.TREE, 0.78 * L.TREE), b.sub(1.0, b.mul(b.mul(dist, dist), 0.45)))
+    over = b.sub(b.mx(b.m("MULTIPLY_ADD", b.sub(leaves, 0.5), 7.0, high), 0.5 * L.TREE), up)
+    cover = b.m("MAXIMUM", b.sub(1.0, wall), b.step(over, 0.0, 0.25))
+    under = b.mul(b.step(up, 0.5, 6.0, 0.45, 1.0), b.step(over, 0.0, 6.0, 1.25, 0.75))
+    crown = b.lerp(near, 0.62, b.step(dist, 0.15, 0.75, 1.0, 0.28))
+    tone = b.lerp(wall, b.mul(b.mul(crown, shade), 1.35), b.mul(b.mul(under, b.step(dist, 0.2, 0.8, 1.15, 0.65)), 1.9))
+    tone = b.mul(tone, b.lerp(near, 1.0, b.step(leaves, 0.36, 0.64, 0.45, 1.5)))
     col = b.mix(b.lerp(near, 0.5, who), (0.022, 0.044, 0.012), (0.052, 0.078, 0.022))
-    return _far_hazed(t, b, _diffuse(t, b, F_scaled(b, col, b.mul(b.mul(crown, shade), 1.35))))
+    dif = t.node("ShaderNodeBsdfDiffuse")
+    t.link(F_scaled(b, col, tone), dif.inputs["Color"])
+    # (leaves face every way: a border is lit from above too)
+    side = b.vec("NORMALIZE", b.vec("ADD", b.vec("ADD", geo.outputs["Normal"], (0.0, 0.0, 0.9)),
+                                    b.vec("SCALE", b.vec("SUBTRACT", b.combine(n_leaf, n_twig, leaves), (0.5, 0.5, 0.5)), scale=2.5)))
+    t.link(side, dif.inputs["Normal"])
+    lit = t.node("ShaderNodeBsdfTranslucent")
+    t.link(F_scaled(b, col, b.mul(tone, 1.5)), lit.inputs["Color"])
+    t.link(side, lit.inputs["Normal"])
+    leaf = t.node("ShaderNodeMixShader")
+    t.link(b.mul(wall, 0.4), leaf.inputs[0])
+    t.link(dif.outputs[0], leaf.inputs[1])
+    t.link(lit.outputs[0], leaf.inputs[2])
+    return _far_hazed(t, b, leaf.outputs[0], cover=cover)
+
+
+def far_trees(t, image=None):
+    """Single trees at the far woods' borders, a crown and a stem cut out of each card: round ones, one in four a fir."""
+    b = F._B(t)
+    geo = t.node("ShaderNodeNewGeometry")
+    x, y, z = b.xyz(geo.outputs["Position"])
+    q = b.combine(b.m("MULTIPLY_ADD", y, 0.7, x), b.m("MULTIPLY_ADD", x, 0.5, b.m("MULTIPLY_ADD", y, -0.4, z)), 0.0)
+    n_leaf, n_twig = b.noise(q, 1 / 1.5, 2.0), b.noise(q, 1 / 0.4, 2.0)
+    leaves = b.m("MULTIPLY_ADD", n_leaf, 0.6, b.mul(n_twig, 0.4))
+    look = t.node("ShaderNodeAttribute", _attribute_name=FAR_SHADE)
+    s, v, who = b.xyz(look.outputs["Vector"])
+    s = b.m("ABSOLUTE", s)
+    ragged = b.sub(leaves, 0.5)
+    e = b.m("DIVIDE", b.sub(v, 0.60), 0.41)
+    ball = b.sub(b.m("MULTIPLY_ADD", ragged, 3.2, 1.0), b.m("MULTIPLY_ADD", b.mul(s, s), 1.25, b.mul(e, e)))
+    fir = b.m("MINIMUM", b.sub(b.m("MULTIPLY_ADD", ragged, 1.2, b.mul(b.sub(1.0, v), 0.72)), s), b.sub(v, 0.10))
+    crown = b.lerp(b.m("LESS_THAN", who, 0.25), ball, b.mul(fir, 3.0))
+    stem = b.mul(b.m("LESS_THAN", s, 0.055), b.m("LESS_THAN", v, 0.55))
+    cover = b.mx(b.step(crown, 0.0, 0.08), stem)
+    tone = b.mul(b.mul(b.step(crown, 0.0, 0.9, 1.25, 0.8), b.step(v, 0.12, 0.85, 0.65, 1.2)), b.step(leaves, 0.34, 0.66, 0.4, 1.6))
+    col = F_scaled(b, b.mix(who, (0.050, 0.085, 0.022), (0.085, 0.125, 0.034)), tone)
+    dif, lit, mix = t.node("ShaderNodeBsdfDiffuse"), t.node("ShaderNodeBsdfTranslucent"), t.node("ShaderNodeMixShader")
+    side = b.vec("NORMALIZE", b.vec("ADD", b.vec("ADD", geo.outputs["Normal"], (0.0, 0.0, 0.9)),
+                                    b.vec("SCALE", b.vec("SUBTRACT", b.combine(n_leaf, n_twig, leaves), (0.5, 0.5, 0.5)), scale=2.5)))
+    for n, k in ((dif, 1.0), (lit, 1.4)):
+        t.link(F_scaled(b, col, k), n.inputs["Color"])
+        t.link(side, n.inputs["Normal"])
+    b.put(mix.inputs[0], 0.4)
+    t.link(dif.outputs[0], mix.inputs[1])
+    t.link(lit.outputs[0], mix.inputs[2])
+    return _far_hazed(t, b, mix.outputs[0], cover=cover)
 
 
 def far_town(t, image=None):

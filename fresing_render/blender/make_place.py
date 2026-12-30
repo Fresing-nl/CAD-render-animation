@@ -18,6 +18,7 @@ from __future__ import annotations
 import ctypes
 import json
 import math
+import re
 import textwrap
 import threading
 import time
@@ -745,8 +746,12 @@ def credit(scene) -> list:
     for coll in _parts(scene):
         if coll.get(PART) is not None and not coll.hide_render and any(not o.hide_render for o in coll.objects):
             from . import place_far
-            return list(dict.fromkeys(lines + place_far.credit(scene)))
+            lines = list(dict.fromkeys(lines + place_far.credit(scene)))
+            return [v for v in lines if not any(v in w and v != w for w in lines)]        # (the photo's line holds the land cover's)
     return []
+
+
+DRAWN = 460        # bytes of that text Blender draws (its field takes 767; measured in 5.2.3, task 0863d)
 
 
 def note(lines, width: int, height: int, above: float = 0.0) -> tuple:
@@ -754,6 +759,8 @@ def note(lines, width: int, height: int, above: float = 0.0) -> tuple:
     ``above`` = this much of the picture's top is taken (a logo in that corner)."""
     px = max(8, min(64, round(min(width, height) / 95)))
     room = max(20, int(width * 0.96 / (0.62 * px)))           # (Blender's own letters, all equally wide)
+    if len("\n".join(lines).encode()) > DRAWN - 40:            # without the addresses then: the credits' file has them
+        lines = [re.sub(r" \([^() ]+\.[^() ]+\)$", "", line) for line in lines]
     out = [w for line in lines for w in textwrap.wrap(line, room)]
     return "\n" * int(math.ceil(above * height / (1.25 * px))) + "\n".join(out), px
 

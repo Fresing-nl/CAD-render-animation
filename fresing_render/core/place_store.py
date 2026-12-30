@@ -117,7 +117,7 @@ SOURCES = (
            "what the land looks like from above, out to 30 km",
            "Amazon's public file store (esa-worldcover-s2, Frankfurt)",
            "https://esa-worldcover-s2.s3.eu-central-1.amazonaws.com/rgbnir/2021/",
-           "Satellite photo: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by "
+           "Land cover and satellite photo: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by "
            "ESA WorldCover consortium", "esa-worldcover.org", "Creative Commons Attribution 4.0 (CC BY 4.0)", "", "2021"),
 )
 COAST = ("coast_land", "coast_bed")

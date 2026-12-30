@@ -383,6 +383,39 @@ class Source:
         return np.clip(grey + (rgb - grey) * 1.2, 0.004, 0.9), seen
 
 
+class Invented(Source):
+    """A made-up land for the test tour, the PC check and tests: no files, no network. Gentle hills, mountains from 8 km on, a lake to
+    the west, a town to the north. ``zero`` = how high its middle lies."""
+
+    def __init__(self, zero: float = 24.0, stop=None):
+        self.zero, self.stop, self.photo, self.far = zero, stop or (lambda: False), None, {}
+
+    def far_credits(self, photo: bool = False) -> list:
+        return []
+
+    def _lake(self, x, y):
+        return ((np.asarray(x) + 3_400) / 1_900) ** 2 + ((np.asarray(y) - 1_500) / 900) ** 2 + 0.7 * (_noise(x, y, 900.0, 12) - 0.5) < 1.0
+
+    def height(self, x, y) -> np.ndarray:
+        r = np.hypot(x, y)
+        h = self.zero + (90 * (_noise(x, y, 2_600.0, 13) - 0.5) + 25 * (_noise(x, y, 700.0, 14) - 0.5)) * _smooth(300, 2_500, r)
+        ridge = np.maximum(1.0 - np.abs(2.4 * (_noise(x, y, 4_800.0, 15) - 0.5)) - 0.3 * _noise(x, y, 1_400.0, 16), 0.0)
+        h = h + _smooth(6_000, 16_000, r) * ridge ** 1.5 * 1_500
+        return np.where(self._lake(x, y), self.zero - 18.0, np.maximum(h, self.zero - 16.0)).astype(np.float32)
+
+    def kind(self, x, y) -> np.ndarray:
+        h, n = self.height(x, y) - self.zero, _noise(x, y, 1_000.0, 17)
+        k = np.where(_noise(x, y, 1_700.0, 18) > 0.52, CROPS, GRASS)
+        k = np.where((n > 0.62) | (h > 90) & (n > 0.3), TREES, k)
+        k = np.where(np.hypot(np.asarray(x) - 300, np.asarray(y) - 1_900) < 650 + 500 * (n - 0.5), TOWN, k)
+        k = np.where(h > 620, BARE, k)
+        k = np.where(h > 1_000, SNOW, k)
+        return np.where(self._lake(x, y), WATER, k).astype(np.uint8)
+
+    def wood(self, x, y) -> np.ndarray:
+        return (self.kind(x, y) == TREES).astype(np.float32)
+
+
 # -------------------------------------------------------------------------------------------------- the terrain's edge
 
 @dataclass
@@ -534,6 +567,7 @@ class Piece:
 class Land:
     ground: Piece
     woods: Piece | None
+    trees: Piece | None                          # single ones along the near woods' borders
     town: Piece | None
     picture: np.ndarray                          # rows (from the edge out) x columns (once round) x 4: sRGB colour, water; uint8
     edge: int                                    # the ground's first points are the terrain's edge, this many; then as many again,
@@ -548,7 +582,7 @@ class Land:
 
     @property
     def triangles(self) -> int:
-        return sum(p.triangles for p in (self.ground, self.woods, self.town) if p is not None)
+        return sum(p.triangles for p in (self.ground, self.woods, self.trees, self.town) if p is not None)
 
 
 SHOWN = ("land", "woods", "water", "fields", "town", "bare", "snow")
@@ -573,7 +607,7 @@ def heights_of(land: Land, border: Border) -> None:
     g, n = land.ground, land.edge
     top = edge_heights(border, land.wall)
     diff = top - g.base[n:2 * n]
-    for p in (g, land.woods, land.town):
+    for p in (g, land.woods, land.trees, land.town):
         if p is not None:
             p.z = lifted(g.u[:n], diff, land.around, p.u, p.d, p.base, p.low, p.high)
     g.z[:n], g.z[n:2 * n] = border.z, top
@@ -642,11 +676,11 @@ def work_out(source: Source, border: Border, sea: float | None = None, photo: bo
     source._check()
     say("woods", 0.85)
     left = TRIANGLES - g.triangles
-    woods = _woods(source, rays, zero, sea, border.rect, int(left * 0.68))
-    left -= woods.triangles if woods is not None else 0
+    woods, trees = _woods(source, rays, zero, sea, border.rect, int(left * 0.68))
+    left -= sum(p.triangles for p in (woods, trees) if p is not None)
     source._check()
     town = _town(source, rays, zero, sea, border.rect, left)
-    land = Land(g, woods, town, pic, n, wall, np.stack([corner_u, corner_t], -1).astype(np.float32), float(zero), sea, float(rays.round),
+    land = Land(g, woods, trees, town, pic, n, wall, np.stack([corner_u, corner_t], -1).astype(np.float32), float(zero), sea, float(rays.round),
                 table[kd[face[:, 0]]], bool(photo and source.photo))
     heights_of(land, border)
     return land
@@ -819,25 +853,30 @@ def _ground_at(source, x, y, d, zero, sea, rect) -> tuple:
     return base, low, high
 
 
-def _woods(source, rays, zero, sea, rect, most: int) -> Piece | None:
-    """The tree tops: the ground's own cells that are mostly trees, lifted, their borders closed down to the ground."""
+CURTAIN, WALL = 1.35 * TREE, 10.0
+
+
+def _woods(source, rays, zero, sea, rect, most: int) -> tuple:
+    """The tree tops: the ground's own cells that are mostly trees, lifted, their borders closed down to the ground; and single
+    trees along the near borders."""
     rings = int(np.searchsorted(Rays.share(np.arange(RINGS + 1) / RINGS) * REACH, WOOD_REACH))
     first = int(np.searchsorted(Rays.share(np.arange(RINGS + 1) / RINGS) * REACH, 18.0))
     n = rings - first + 1
     if n < 2 or most < 100:
-        return None
+        return None, None
+    most -= TREES_MOST * 4
     i, j = np.meshgrid(np.arange(first, rings + 1), np.arange(RAYS), indexing="ij")
     cu, ct = (j[:-1] + 0.5) / RAYS, (i[:-1] + 0.5) / RINGS
     x, y, _ = rays.at(cu.ravel(), ct.ravel())
     full = ((source.wood(x, y) > 0.5) & ~np.isin(source.kind(x, y), (WATER, TOWN))).reshape(n - 1, RAYS)
     if not full.any():
-        return None
+        return None, None
     right, left_ = np.roll(full, -1, 1), np.roll(full, 1, 1)
     out, in_ = np.vstack([full[1:], np.zeros((1, RAYS), bool)]), np.vstack([np.zeros((1, RAYS), bool), full[:-1]])
     count = 2 * full.sum(1) + 2 * ((full & ~right).sum(1) + (full & ~left_).sum(1) + (full & ~out).sum(1) + (full & ~in_).sum(1))
     keep = np.cumsum(count) <= most
     if not keep.any():
-        return None
+        return None, None
     full = full & keep[:, None]
     right, left_ = np.roll(full, -1, 1), np.roll(full, 1, 1)
     out, in_ = np.vstack([full[1:], np.zeros((1, RAYS), bool)]), np.vstack([np.zeros((1, RAYS), bool), full[:-1]])
@@ -852,27 +891,68 @@ def _woods(source, rays, zero, sea, rect, most: int) -> Piece | None:
     border = np.ones(m, bool)                           # a wood's edge is lower and lighter than its middle
     border.reshape(i.shape)[1:-1] = ~(full[1:] & full[:-1] & left_[1:] & left_[:-1])
     top = np.where(border, 0.66 * top, top)
+    close = d < TREES_REACH                             # (no humps where one could stand before them)
+    top[close] = TREE * (0.62 + 0.14 * rng.random(int(close.sum())))
 
     def at(a, b):
         return a * RAYS + b % RAYS
     a, b = np.nonzero(full)
-    faces = [np.stack([at(a, b), at(a + 1, b), at(a + 1, b + 1), at(a, b + 1)], 1)]
+    faces, stand = [np.stack([at(a, b), at(a + 1, b), at(a + 1, b + 1), at(a, b + 1)], 1)], []
     for side, p, q in ((~right, (0, 1), (1, 1)), (~left_, (1, 0), (0, 0)), (~out, (1, 1), (1, 0)), (~in_, (0, 0), (0, 1))):
         a, b = np.nonzero(full & side)
         k, w = at(a + p[0], b + p[1]), at(a + q[0], b + q[1])
-        faces.append(np.stack([k + m, w + m, w, k], 1)[:, ::-1])
+        c = np.minimum(d[k], d[w]) < TREES_REACH
+        stand.append(np.stack([k[c], w[c]], 1))
+        faces.append(np.stack([k + m, w + m, np.where(c, w, w + 2 * m), np.where(c, k, k + 2 * m)], 1)[:, ::-1])
     face = np.concatenate(faces)
     side = np.arange(len(face)) >= len(faces[0])
-    X, Y, UU, DD = np.tile(x, 2), np.tile(y, 2), np.tile(u.ravel() % 1.0, 2), np.tile(d, 2)
-    B = np.concatenate([base + top, base - 1.5])
-    L = np.concatenate([low + top, low - 1.5])
-    shade = np.concatenate([0.75 + 0.5 * rng.random(m), np.full(m, 0.6)])
+    # the border: a curtain as high as the highest tree, the look cuts the crowns out of it (its points carry WALL + metres up)
+    X, Y, UU, DD = np.tile(x, 3), np.tile(y, 3), np.tile(u.ravel() % 1.0, 3), np.tile(d, 3)
+    B = np.concatenate([base + top, base - 1.5, base + CURTAIN])
+    L = np.concatenate([low + top, low - 1.5, low + CURTAIN])
+    shade = np.concatenate([0.75 + 0.5 * rng.random(m), np.full(m, WALL - 1.5), np.full(m, WALL + CURTAIN)])
     used = np.unique(face)
-    new = np.zeros(2 * m, np.int64)
+    new = np.zeros(3 * m, np.int64)
     new[used] = np.arange(len(used))
-    return Piece(np.stack([X, Y], 1)[used], new[face], UU[used].astype(np.float32), DD[used].astype(np.float32),
-                 B[used].astype(np.float32), L[used].astype(np.float32), np.full(len(used), 1e6, np.float32),
-                 shade[used].astype(np.float32), None, side)
+    woods = Piece(np.stack([X, Y], 1)[used], new[face], UU[used].astype(np.float32), DD[used].astype(np.float32),
+                  B[used].astype(np.float32), L[used].astype(np.float32), np.full(len(used), 1e6, np.float32),
+                  shade[used].astype(np.float32), None, side)
+    return woods, _single_trees(np.concatenate(stand), rng, *(np.asarray(v) for v in (x, y, u.ravel(), d, base, low)))
+
+
+TREES_REACH, TREES_MOST = 700.0, 2_600          # m from the edge; how many
+
+
+def _single_trees(sides, rng, x, y, u, d, base, low) -> Piece | None:
+    """Trees along ``sides`` (rows of two points' numbers), each two upright crossed cards; ``colour`` = across -1 … 1, up 0 … 1, a random
+    number, its height."""
+    if not len(sides):
+        return None
+    long = np.hypot(x[sides[:, 0]] - x[sides[:, 1]], y[sides[:, 0]] - y[sides[:, 1]])
+    want = long / np.maximum(4.0, d[sides[:, 0]] / 70.0)
+    n = np.floor(want * min(1.0, TREES_MOST / max(want.sum(), 1.0)) + rng.random(len(want))).astype(int)
+    at = np.repeat(np.arange(len(n)), n)[:TREES_MOST]
+    if not len(at):
+        return None
+    m, (a, b), f = len(at), sides[at].T, rng.random(len(at))
+    f = np.where(np.abs(u[a] - u[b]) > 0.5, 0.0, f)                       # (a side over the seam of the round)
+
+    def mid(v):
+        return v[a] * (1 - f) + v[b] * f
+    cx, cy = (mid(v) + rng.uniform(-2.5, 2.5, m) for v in (x, y))
+    tall = TREE * rng.uniform(0.75, 1.3, m)
+    wide, turn = tall * rng.uniform(0.26, 0.38, m), rng.uniform(0, np.pi, m)
+    s = np.array([-1, 1, 1, -1, -1, 1, 1, -1], float)
+    v = np.array([0, 0, 1, 1, 0, 0, 1, 1], float)
+    way = turn[:, None] + np.repeat([0.0, np.pi / 2], 4)[None]
+    X, Y = cx[:, None] + np.cos(way) * wide[:, None] * s, cy[:, None] + np.sin(way) * wide[:, None] * s
+    up = (tall[:, None] + 0.8) * v - 0.8
+
+    def each(w, plus=0.0):
+        return (np.repeat(w[:, None], 8, 1) + plus).ravel().astype(np.float32)
+    look = np.stack([np.tile(s, m), np.tile(v, m), each(rng.random(m)), each(tall)], 1).astype(np.float32)
+    return Piece(np.stack([X.ravel(), Y.ravel()], 1), np.arange(8 * m).reshape(-1, 4), each(mid(u) % 1.0), each(np.maximum(mid(d), 0.0)),
+                 each(mid(base), up), each(mid(low), up), np.full(8 * m, 1e6, np.float32), look, None, np.ones(2 * m, bool))
 
 
 WALLS = np.array([(0.52, 0.49, 0.44), (0.36, 0.20, 0.14), (0.62, 0.60, 0.56), (0.42, 0.32, 0.24)], np.float32)
