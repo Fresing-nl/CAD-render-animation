@@ -386,6 +386,7 @@ def _walk(scene, crane=None) -> tuple:
     still: dict = {}                     # row number -> (its place without the ship's motion, what its constraints follow)
     rests: dict = {}
     animated = {}
+    dg = None
     prefix = lifting.prefix(crane) if crane is not None else None
     for ob in scene.objects:
         name, mesh = ob.name, ob.type == "MESH" or ob.type in AR.SHAPED or _is_placed(ob)
@@ -421,6 +422,12 @@ def _walk(scene, crane=None) -> tuple:
             if me not in prints:
                 prints[me] = AR.shape_print(ob)
             shape += prints[me]
+        # Landing rays see the evaluated surface. Follow user modifiers per object,
+        # leaving out the app's animated cable and the slings' own slack.
+        if real and (ob.data.shape_keys or (ob.modifiers and AR.modified(ob))) and RIGGING_TAG not in ob:
+            if dg is None:
+                dg = bpy.context.evaluated_depsgraph_get()
+            shape += AR.shape_print(ob.evaluated_get(dg))
         if mesh and ob.animation_data is not None:
             animated[name] = _motion_print(ob)
         rows.append((None if mesh else ob, name.encode() + b"\0",

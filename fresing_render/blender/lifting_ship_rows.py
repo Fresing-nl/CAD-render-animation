@@ -697,9 +697,12 @@ def live_rows(scene, crane, load, force: bool = False) -> list:
         return []
     if st.why:
         return greys(f"{crane.name} {st.why}: the ship's motion under it is not known")
+    from . import lifting_rig as RG
     S = _LIVE
     try:
-        key = _pose_key(scene, crane, load, st)
+        # A Size pick changes the set before the next Hang replaces rig_result.
+        gear = (load.get(RG.SET_KEY, ""), RG.rigging_mass(load)) if load else None
+        key = _pose_key(scene, crane, load, st), gear
     except Exception as exc:  # noqa: BLE001 - said in the rows
         return greys(str(exc).rstrip("."))
     if S["row_key"] == key and S["rows"] is not None:
@@ -707,7 +710,8 @@ def live_rows(scene, crane, load, force: bool = False) -> list:
     now = time.perf_counter()
     if S["key"] != key:
         S.update(key=key, seen=now)
-    if not force and now - S["seen"] < STILL_FOR:
+    # Only a moving pose can wait. Never show the old gear's chart in the meantime.
+    if not force and now - S["seen"] < STILL_FOR and (S["rows"] is None or S["row_key"][1] == gear):
         _later()
         if S["rows"] is None:
             return greys(WORKING)

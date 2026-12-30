@@ -216,3 +216,28 @@ def test_check_the_copied_deck_again_under_the_beam(registered):
     D.T._update()
     gnd = _by(LP.live_rows(sc, lift.c, lift.ld, force=True))["GND"]
     assert "0.40 m above" in gnd.value
+
+
+def test_lowering_the_top_of_the_bed_expires_the_path(registered):
+    import test_lifting_today_0962 as D
+    from fresing_render.blender import lifting as BL, lifting_path as LP
+    lift, spot = D.G.cad_beam_onto_a_bed()
+    sc, bed = lift.sc, D._bed(lift)
+    BL.plan(sc).clear_structure_m = 0.1
+    lift.propose(spot)
+    bed.shape_key_add(name="Basis")
+    lowered = bed.shape_key_add(name="Lowered")
+    top = max(p.co.z for p in lowered.data)
+    for p in lowered.data:
+        if p.co.z == top:
+            p.co.z -= 0.6
+    lowered.value = 0
+    D.T._update()
+    assert not any(r["id"] == "GND" for r in LP.check(sc)["rows"])
+    assert not LP.stale(sc)
+    lowered.value = 1
+    D.T._update()
+    assert LP.stale(sc)
+    assert all(r.status == L.NOT_CHECKED and r.use is None for r in LP.rows(sc))
+    row = _by(LP.P.Row.from_dict(r) for r in LP.check(sc)["rows"])["GND"]
+    assert row.status == L.RED and "0.60 m above" in row.words

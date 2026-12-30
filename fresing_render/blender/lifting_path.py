@@ -254,7 +254,9 @@ def live_rows(scene, crane=None, load=None, force: bool = False):
     if crane is None:
         return "No crane yet: place one under Equipment."
     now = time.perf_counter()
+    from . import lifting_rig as RG
     selected = (scene.name, crane.name, load.name if load else "", lifting._LIB.get("at"), _load_moment(scene),
+                load.get(RG.SET_KEY, "") if load else "",
                 tuple((p.hole, p.plate) for p in load.points) if load else (),
                 tuple(load.marker.location) if load and load.marker else None)
     if not force and _LIVE.get("selected") == selected and _LIVE["rows"] is not None and now - _LIVE["at"] < LIVE_EVERY:

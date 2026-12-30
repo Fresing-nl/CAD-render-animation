@@ -960,7 +960,7 @@ for the pose you see and at the worst moment along the path:
 
 | Row | What it compares |
 | --- | --- |
-| **Chart at sea** | the load with the crane's chart **for the wave height of the scene**. Without such a chart the chart for still water is read with the weight for a moment in the load |
+| **Chart at sea** | the load with the crane's chart **for the wave height of the scene**. Choosing another chain or rope size updates the weight here and on the sheet, even before you hang the load again. Without such a chart the chart for still water is read with the weight for a moment in the load |
 | **Rope lean** | how far the rope leans off the crane's own upright, in the boom's direction and across it, with the off-lead and side-lead limits |
 | **Winch speed** | the rope speed and acceleration the winch needs to follow the ship (Active, Tension), the hoist's own speed added |
 | **Left at the hook** | how far the hook still goes up and down, with **Hook may move** |
@@ -1011,8 +1011,8 @@ left carries 31.3 t: 213 kPa on its 1.2 × 1.2 m mat, 85 % of the 250 kPa entere
 - **Grey** = not checked, with the reason in its line (no allowable pressure entered, the load not hung …).
 
 A piece without a working load limit (WLL) is named. A known overload stays red even if the slings cannot reach.
-When you select a different crane or load, change the lift or edit the keys of the bed it lands on, the old path
-rows turn grey. **In words** gives the reason. The plan sheet shows the current pose until you run
+When you select a different crane or load, change the lift or edit the shape or motion of the bed it lands on,
+the old path rows turn grey. **In words** gives the reason. The plan sheet shows the current pose until you run
 **Check along the path** again. **Now (the pose shown)** lists the same checks for the pose you see, live as you move a
 joint or the load. When a number is missing, the title
 says **missing** and the line under **Check along the path** names it, for example *"Not entered: ground pressure."*
