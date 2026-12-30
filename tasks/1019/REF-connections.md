@@ -1633,3 +1633,138 @@ With both sides of each axle moved together B's placed last end on S misses by *
 
 Intersect the non-neighbouring segments of the closed `belt_path` centre line in y,z at Close-up (14° steps). Only 16 has a proper crossing, **(−171, 87)** from crank, by p5. None of the loops has a moving belt surface. The fan bearing is absent from the six-wheel path. It needs a drive and clutch or an independent motor. The four and V8 use 108/100, so the drive note's general 1.28 does not apply to them. E/X/H have no such belt, electric fan multiplier 1 per **fan motor** turn (`electric.py` 131–139).
 
+
+## Earlier axle and frame connections
+
+**Opened and worked out** M [axle](https://github.com/Fresing-nl/CAD-render-animation/blob/497ed1621/fresing_render/core/vehicles/chassis/axle.py#L143-L175), 180–246, 297–337, 369–396 and A same stem through 337. Same joint measurement as B, road xyz including shafts here. M-T and M-E use M defaults, 3700 and 3600 respectively. A uses 3500 and 3650. S rods coincide across A and M. At the front M and A set the hanger pin 100 below the rail underside but the arm eye only 60 below it, **40 off centre**. A 17 radius pin cannot fit a concentric bush there. B uses the same drop for hanger and eye. M's output stub and plain axle covers give the same 20 short start as B and missing through flange as A. A's own shaft rows are above.
+
+|Case|axle.py line and part|From|To|First support, mm|Second support, mm|Real path and finding|
+|---|---|---|---|---|---|---|
+|M-T|150 bellows|0,385,485|0,385,755|spring seat 57|chassis rail 2|beam → rail, open foot|
+|M-T|151 suspension arm|660,385,685|30,385,365|spring hanger pin 24|front axle 10|hanger → beam, wrong pin height|
+|M-T|150 bellows|0,-385,485|0,-385,755|spring seat 57|chassis rail 2|beam → rail, open foot|
+|M-T|151 suspension arm|660,-385,685|30,-385,365|spring hanger pin 24|front axle 10|hanger → beam, wrong pin height|
+|M-T|205 stabiliser link|-360,370,425|-360,370,700|stabiliser 20|stabiliser pin 9|bar → hanger, top moves|
+|M-T|205 stabiliser link|-360,-370,425|-360,-370,700|stabiliser 20|stabiliser pin 9|bar → hanger, top moves|
+|M-T|238 damper|-200,490,475|-300,480,945|damper bracket 10|damper pin 12|axle → tower, eyes follow|
+|M-T|238 damper|-200,-490,475|-300,-480,945|damper bracket 10|damper pin 12|axle → tower, eyes follow|
+|M-T|316 track rod|-200,-810,405|-200,810,405|steering arm 0|steering arm 0|arm → arm, meets straight|
+|M-T|326 drag link|486,681,629|-36,853,606|drop arm 31|knuckle arm 8|box → knuckle, open at box|
+|M-T|163 bellows|-3260,405,471|-3260,405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, top rides beam|
+|M-T|163 bellows|-4140,405,471|-4140,405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, top rides beam|
+|M-T|170 radius rod|-3015,405,645|-3430,405,365|spring hanger pin 16|spring beam 14|hanger → beam, frame eye moves|
+|M-T|163 bellows|-3260,-405,471|-3260,-405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, top rides beam|
+|M-T|163 bellows|-4140,-405,471|-4140,-405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, top rides beam|
+|M-T|170 radius rod|-3015,-405,645|-3430,-405,365|spring hanger pin 16|spring beam 14|hanger → beam, frame eye moves|
+|M-T|226 v-stay|-2980,330,860|-3670,35,770|cross member 48|v-stay seat 10|frame → crown, frame fork missing|
+|M-T|226 v-stay|-2980,-330,860|-3670,-35,770|cross member 48|v-stay seat 10|frame → crown, frame fork missing|
+|M-T|205 stabiliser link|-4340,370,425|-4340,370,700|stabiliser 20|stabiliser pin 9|bar → hanger, top moves|
+|M-T|205 stabiliser link|-4340,-370,425|-4340,-370,700|stabiliser 20|stabiliser pin 9|bar → hanger, top moves|
+|M-T|238 damper|-3500,490,475|-3400,480,945|damper bracket 10|damper pin 12|axle → tower, eyes follow|
+|M-T|238 damper|-3500,-490,475|-3400,-480,945|damper bracket 10|damper pin 12|axle → tower, eyes follow|
+|M-T|384 shaft|-1470,0,745|-3385,0,510|gearbox 20|differential 5|box → pinion, short|
+|A-T|150 bellows|0,385,485|0,385,755|spring seat 57|chassis rail 2|beam → rail, open foot|
+|A-T|151 suspension arm|660,385,685|30,385,365|spring hanger pin 24|front axle 10|hanger → beam, wrong pin height|
+|A-T|150 bellows|0,-385,485|0,-385,755|spring seat 57|chassis rail 2|beam → rail, open foot|
+|A-T|151 suspension arm|660,-385,685|30,-385,365|spring hanger pin 24|front axle 10|hanger → beam, wrong pin height|
+|A-T|205 stabiliser link|-360,370,425|-360,370,700|stabiliser 20|stabiliser pin 9|bar → hanger, top moves|
+|A-T|205 stabiliser link|-360,-370,425|-360,-370,700|stabiliser 20|stabiliser pin 9|bar → hanger, top moves|
+|A-T|238 damper|-200,490,475|-300,480,945|damper bracket 10|damper pin 12|axle → tower, eyes follow|
+|A-T|238 damper|-200,-490,475|-300,-480,945|damper bracket 10|damper pin 12|axle → tower, eyes follow|
+|A-T|316 track rod|-200,-810,405|-200,810,405|steering arm 0|steering arm 0|arm → arm, meets straight|
+|A-T|326 drag link|486,681,629|-36,853,606|drop arm 31|knuckle arm 8|box → knuckle, open at box|
+|A-T|163 bellows|-3060,405,471|-3060,405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, top rides beam|
+|A-T|163 bellows|-3940,405,471|-3940,405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, top rides beam|
+|A-T|170 radius rod|-2815,405,645|-3230,405,365|spring hanger pin 16|spring beam 14|hanger → beam, frame eye moves|
+|A-T|163 bellows|-3060,-405,471|-3060,-405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, top rides beam|
+|A-T|163 bellows|-3940,-405,471|-3940,-405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, top rides beam|
+|A-T|170 radius rod|-2815,-405,645|-3230,-405,365|spring hanger pin 16|spring beam 14|hanger → beam, frame eye moves|
+|A-T|226 v-stay|-2780,330,860|-3470,35,770|cross member 48|v-stay seat 10|frame → crown, frame fork missing|
+|A-T|226 v-stay|-2780,-330,860|-3470,-35,770|cross member 48|v-stay seat 10|frame → crown, frame fork missing|
+|A-T|205 stabiliser link|-4140,370,425|-4140,370,700|stabiliser 20|stabiliser pin 9|bar → hanger, top moves|
+|A-T|205 stabiliser link|-4140,-370,425|-4140,-370,700|stabiliser 20|stabiliser pin 9|bar → hanger, top moves|
+|A-T|238 damper|-3300,490,475|-3200,480,945|damper bracket 10|damper pin 12|axle → tower, eyes follow|
+|A-T|238 damper|-3300,-490,475|-3200,-480,945|damper bracket 10|damper pin 12|axle → tower, eyes follow|
+|M/A-S|205 stabiliser link|-420,370,456|-420,370,731|stabiliser 20|stabiliser pin 9|bar → hanger, top moves|
+|M/A-S|205 stabiliser link|-420,-370,456|-420,-370,731|stabiliser 20|stabiliser pin 9|bar → hanger, top moves|
+|M/A-S|238 damper|-200,490,506|-300,480,976|damper bracket 10|damper pin 12|axle → tower, eyes follow|
+|M/A-S|238 damper|-200,-490,506|-300,-480,976|damper bracket 10|damper pin 12|axle → tower, eyes follow|
+|M/A-S|316 track rod|-200,-810,436|-200,810,436|steering arm 0|steering arm 0|arm → arm, meets straight|
+|M/A-S|326 drag link|486,681,660|-36,853,637|drop arm 31|knuckle arm 9|box → knuckle, open at box|
+|M/A-S|205 stabiliser link|-2415,370,456|-2415,370,731|stabiliser 20|stabiliser pin 9|bar → hanger, top moves|
+|M/A-S|205 stabiliser link|-2415,-370,456|-2415,-370,731|stabiliser 20|stabiliser pin 9|bar → hanger, top moves|
+|M/A-S|238 damper|-2195,490,506|-2295,480,976|damper bracket 10|damper pin 12|axle → tower, eyes follow|
+|M/A-S|238 damper|-2195,-490,506|-2295,-480,976|damper bracket 10|damper pin 12|axle → tower, eyes follow|
+|M/A-S|316 track rod|-2195,-810,436|-2195,810,436|steering arm 0|steering arm 0|arm → arm, meets straight|
+|M/A-S|297 torque rod|-5685,470,346|-5080,470,326|bogie bracket 21|rod bracket 43|bogie → axle, bogie eye moves|
+|M/A-S|297 torque rod|-5685,160,769|-5080,160,796|bogie member 35|rod bracket 43|bogie → axle, bogie eye moves|
+|M/A-S|297 torque rod|-5685,-470,346|-5080,-470,326|bogie bracket 21|rod bracket 43|bogie → axle, bogie eye moves|
+|M/A-S|297 torque rod|-5685,-160,769|-5080,-160,796|bogie member 35|rod bracket 43|bogie → axle, bogie eye moves|
+|M/A-S|297 torque rod|-5885,470,346|-6490,470,326|bogie bracket 21|rod bracket 43|bogie → axle, bogie eye moves|
+|M/A-S|297 torque rod|-5885,160,769|-6490,160,796|bogie member 35|rod bracket 43|bogie → axle, bogie eye moves|
+|M/A-S|297 torque rod|-5885,-470,346|-6490,-470,326|bogie bracket 21|rod bracket 43|bogie → axle, bogie eye moves|
+|M/A-S|297 torque rod|-5885,-160,769|-6490,-160,796|bogie member 35|rod bracket 43|bogie → axle, bogie eye moves|
+|M-S|392 shaft|-1470,0,776|-3435,0,756|gearbox 20|joint 0|box → carrier, short|
+|M-S|396 shaft|-3435,0,756|-4785,0,541|joint 0|differential 5|carrier → pinion, short|
+|M-S|384 shaft|-5415,0,541|-6155,0,541|output ∅|differential 5|through drive → rear, open|
+|M-E|150 bellows|0,385,485|0,385,755|spring seat 57|chassis rail 2|beam → rail, open foot|
+|M-E|151 suspension arm|660,385,685|30,385,365|spring hanger pin 24|front axle 10|hanger → beam, wrong pin height|
+|M-E|150 bellows|0,-385,485|0,-385,755|spring seat 57|chassis rail 2|beam → rail, open foot|
+|M-E|151 suspension arm|660,-385,685|30,-385,365|spring hanger pin 24|front axle 10|hanger → beam, wrong pin height|
+|M-E|205 stabiliser link|-360,370,425|-360,370,700|stabiliser 20|stabiliser pin 9|bar → hanger, top moves|
+|M-E|205 stabiliser link|-360,-370,425|-360,-370,700|stabiliser 20|stabiliser pin 9|bar → hanger, top moves|
+|M-E|238 damper|-200,490,475|-300,480,945|damper bracket 10|damper pin 12|axle → tower, eyes follow|
+|M-E|238 damper|-200,-490,475|-300,-480,945|damper bracket 10|damper pin 12|axle → tower, eyes follow|
+|M-E|316 track rod|-200,-810,405|-200,810,405|steering arm 0|steering arm 0|arm → arm, meets straight|
+|M-E|326 drag link|486,681,629|-36,853,606|drop arm 31|knuckle arm 8|box → knuckle, open at box|
+|M-E|163 bellows|-3160,405,471|-3160,405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, top rides beam|
+|M-E|163 bellows|-4040,405,471|-4040,405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, top rides beam|
+|M-E|170 radius rod|-2915,405,645|-3330,405,365|spring hanger pin 16|spring beam 14|hanger → beam, frame eye moves|
+|M-E|163 bellows|-3160,-405,471|-3160,-405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, top rides beam|
+|M-E|163 bellows|-4040,-405,471|-4040,-405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, top rides beam|
+|M-E|170 radius rod|-2915,-405,645|-3330,-405,365|spring hanger pin 16|spring beam 14|hanger → beam, frame eye moves|
+|M-E|226 v-stay|-2880,330,860|-3570,35,770|cross member 48|v-stay seat 10|frame → crown, frame fork missing|
+|M-E|226 v-stay|-2880,-330,860|-3570,-35,770|cross member 48|v-stay seat 10|frame → crown, frame fork missing|
+|M-E|205 stabiliser link|-4240,370,425|-4240,370,700|stabiliser 20|stabiliser pin 9|bar → hanger, top moves|
+|M-E|205 stabiliser link|-4240,-370,425|-4240,-370,700|stabiliser 20|stabiliser pin 9|bar → hanger, top moves|
+|M-E|238 damper|-3400,490,475|-3300,480,945|damper bracket 10|damper pin 12|axle → tower, eyes follow|
+|M-E|238 damper|-3400,-490,475|-3300,-480,945|damper bracket 10|damper pin 12|axle → tower, eyes follow|
+|M-E|384 shaft|-1470,0,745|-3285,0,510|gearbox 20|differential 5|box → pinion, short|
+|A-E|150 bellows|0,385,485|0,385,755|spring seat 57|chassis rail 2|beam → rail, open foot|
+|A-E|151 suspension arm|660,385,685|30,385,365|spring hanger pin 24|front axle 10|hanger → beam, wrong pin height|
+|A-E|150 bellows|0,-385,485|0,-385,755|spring seat 57|chassis rail 2|beam → rail, open foot|
+|A-E|151 suspension arm|660,-385,685|30,-385,365|spring hanger pin 24|front axle 10|hanger → beam, wrong pin height|
+|A-E|205 stabiliser link|-360,370,425|-360,370,700|stabiliser 20|stabiliser pin 9|bar → hanger, top moves|
+|A-E|205 stabiliser link|-360,-370,425|-360,-370,700|stabiliser 20|stabiliser pin 9|bar → hanger, top moves|
+|A-E|238 damper|-200,490,475|-300,480,945|damper bracket 10|damper pin 12|axle → tower, eyes follow|
+|A-E|238 damper|-200,-490,475|-300,-480,945|damper bracket 10|damper pin 12|axle → tower, eyes follow|
+|A-E|316 track rod|-200,-810,405|-200,810,405|steering arm 0|steering arm 0|arm → arm, meets straight|
+|A-E|326 drag link|486,681,629|-36,853,606|drop arm 31|knuckle arm 8|box → knuckle, open at box|
+|A-E|163 bellows|-3210,405,471|-3210,405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, top rides beam|
+|A-E|163 bellows|-4090,405,471|-4090,405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, top rides beam|
+|A-E|170 radius rod|-2965,405,645|-3380,405,365|spring hanger pin 16|spring beam 14|hanger → beam, frame eye moves|
+|A-E|163 bellows|-3210,-405,471|-3210,-405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, top rides beam|
+|A-E|163 bellows|-4090,-405,471|-4090,-405,733|air spring seat 0|air spring bracket 0|seat → rail bracket, top rides beam|
+|A-E|170 radius rod|-2965,-405,645|-3380,-405,365|spring hanger pin 16|spring beam 14|hanger → beam, frame eye moves|
+|A-E|226 v-stay|-2930,330,860|-3620,35,770|cross member 48|v-stay seat 10|frame → crown, frame fork missing|
+|A-E|226 v-stay|-2930,-330,860|-3620,-35,770|cross member 48|v-stay seat 10|frame → crown, frame fork missing|
+|A-E|205 stabiliser link|-4290,370,425|-4290,370,700|stabiliser 20|stabiliser pin 9|bar → hanger, top moves|
+|A-E|205 stabiliser link|-4290,-370,425|-4290,-370,700|stabiliser 20|stabiliser pin 9|bar → hanger, top moves|
+|A-E|238 damper|-3450,490,475|-3350,480,945|damper bracket 10|damper pin 12|axle → tower, eyes follow|
+|A-E|238 damper|-3450,-490,475|-3350,-480,945|damper bracket 10|damper pin 12|axle → tower, eyes follow|
+
+### The tyres reach the guards before half spring travel is used up on S
+
+**Worked out** B `chassis/guards.py` 15–45, 59–65. The three-piece plastic guard stays on the body. The top path clamps at tyre radius +22, then the middle piece adds 12 and the moulding adds 10. That gives a nominal 44 above the tyre on the outside of its crown, about 40 inside the raised section and less at the shoulders. B Close-up, straight wheels, outermost left tyre at each listed station. Translate TYRE and TREAD up together against MUDGUARD, same triangle method as the fan. These are counts of touching or crossing triangle pairs. No extra roll or steering was needed.
+
+|B case and rearward station|Rest|30 up|40 up|50 up|At full bump|
+|---|---:|---:|---:|---:|---:|
+|T 3500|0|0|124|652|1067 at 80|
+|S 1995|0|0|16|162|331 at 80|
+|S 5100|0|0|82|364|1343 at 100|
+|S 6470|0|0|82|364|1343 at 100|
+|E 3650|0|0|124|652|1067 at 80|
+|B electric tag 5020|0|0|66|348|512 at 80|
+
+Allow for the rolling and steered tyre envelope before placing the guard, its stays and the body floor. Simply moving a guard with the wheel would tear its frame stays loose.
+
