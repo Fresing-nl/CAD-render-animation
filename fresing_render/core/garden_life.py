@@ -90,7 +90,8 @@ _FAMILIES = [
     "town_bike sport_bike old_bike", "shed garage carport greenhouse playhouse dog_house",
     "chair bench deck_chair broken_chair", "table workbench", "pot bucket bowl",
     "swing slide trampoline sandpit", "scooter tricycle", "IBC water_butt wheelie_bin",
-    "PALLET planks stones rubble_bag", "CONTAINER site_hut tank_container",
+    "PALLET planks stones rubble_bag", "CONTAINER container_40 site_hut tank_container",
+    "PALLET broken_pallet fish_boxes blocks", "steel_coil reel rope_coil", "skip basket big_bag",
 ]
 
 
@@ -115,7 +116,9 @@ class _Plot:
         self.land = _region(ring) - _union(_region(r) for r in blocked)
         self.free = self.land
         self.edits = edits or {}
-        self.available = available
+        self.catalogue = available if hasattr(available, "things") else None
+        self.available = self.catalogue.things() if self.catalogue else available
+        self.clearances = []
         self.seed = _seed(number, ring)
         self.out = dict(things=[], zones=[], notes=[], wanted=[])
         for points, width in paths:
@@ -132,18 +135,45 @@ class _Plot:
     def put(self, key, kind, p, turn, size, why, wear, *, ring=None, sure=False, moved=False):
         if key in self.edits and not moved:
             return False
-        shape = _region(ring) if ring is not None else _box(p, turn, *size[:2])
-        if shape.is_empty() or not _contains(self.free, shape):
-            return False
-        name = _nearest(kind, self.available)
-        if name != kind or (self.available is not None and not self.available):
+        number = self.edits[key]["number"] if moved else _seed(self.seed, key)
+        name = kind
+        if self.available is not None and kind not in self.available:
             if kind not in self.out["wanted"]:
                 self.out["wanted"].append(kind)
+            if not self.available:
+                return False
+            name = self.catalogue.nearest(kind) if self.catalogue else _nearest(kind, self.available)
+
+        # A map ring is authoritative, even if the nearest model is rectangular.
+        ask = None
+        clearance = None
+        if ring is not None:
+            shape = _region(ring)
+        elif self.catalogue:
+            ask = self.catalogue.ask(name, size=tuple(size), wear=wear, number=number)
+            info = self.catalogue.info(ask)
+            local = _region(info.outline)
+            x, y, u, v = local.bounds()
+            size = (u-x, v-y, info.height)
+            shape = local.rotate(turn).translate(p)
+            if info.free:
+                clearance = _union(_region(r) for r in info.free).rotate(turn).translate(p)
+                if not _contains(self.free, clearance):
+                    return False
+        else:
+            shape = _box(p, turn, *size[:2])
+        if shape.is_empty() or not _contains(self.free, shape):
+            return False
         thing = dict(id=key, kind=name, requested=kind, place=p, turn=turn, size=tuple(size),
-                     number=_seed(self.seed, key), wear=wear, why=why, confidence="sure" if sure else "guess",
+                     number=number, wear=wear, why=why, confidence="sure" if sure else "guess",
                      outline=ring if ring is not None else _points(shape.to_polygons()[0]))
         if ring is not None:
             thing["original_pose"] = (*p, turn)
+        if ask is not None:
+            thing["ask"] = ask
+        if clearance is not None:
+            self.reserve("clearance", clearance)
+            self.clearances.append(clearance)
         self.out["things"].append(thing)
         self.free = self.free - shape
         return True
@@ -160,7 +190,9 @@ class _Plot:
                             t["wear"], ring=ring, sure=True, moved=True):
                 self.out["notes"].append(f"{key} no longer fits at the user's position")
             else:
-                self.out["things"][-1]["number"] = t["number"]
+                for attr in ("lean", "tiers", "seam", "colour"):
+                    if attr in t:
+                        self.out["things"][-1][attr] = t[attr]
 
 
 def _household(seed, country, home, street, tidy, way, previous, holiday):
@@ -351,6 +383,7 @@ def garden(outline, *, door=None, gate=None, house=(), home="house", country="NL
     plot.restore()
     known = _mapped(plot, buildings, frontage)
     walkable = plot.land - _union(_region(t["outline"]) for t in plot.out["things"])
+    walkable = walkable - _union(plot.clearances)
     for t in plot.out["things"]:
         if t["requested"] in ("swing", "trampoline"):
             swing = t["requested"] == "swing"

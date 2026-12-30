@@ -134,3 +134,32 @@ def test_garage_faces_drive_and_trampoline_has_room_for_ball():
     big = [(0, 0), (24, 0), (24, 20), (0, 20)]
     assert any({"trampoline", "ball"} <= {t["kind"] for t in life.garden(big, way="teenagers", number=i)["things"]}
                for i in range(30))
+
+
+def test_catalogue_dimensions_heading_and_free_side():
+    # Stand in for 1015c/d until the object branches land.
+    class Catalogue:
+        @staticmethod
+        def things():
+            return {"bench": object()}
+
+        @staticmethod
+        def nearest(name):
+            return "bench"
+
+        @staticmethod
+        def ask(name, **options):
+            return dict(thing=name, **options)
+
+        @staticmethod
+        def info(ask):
+            from types import SimpleNamespace
+            return SimpleNamespace(outline=[(-1, -.5), (1, -.5), (1, .5), (-1, .5)], height=.9,
+                                   free=[[(-1, -.5), (1, -.5), (1, -1.5), (-1, -1.5)]])
+
+    plot = life._Plot(PLOT, 1, [], [], None, Catalogue)
+    assert plot.put("1", "seat", (3, 5), 90, (.5, .5, .5), "by wall", .2)
+    item, = plot.out["things"]
+    assert item["ask"]["thing"] == "bench" and plot.out["wanted"] == ["seat"]
+    assert item["size"] == (2, 1, .9)
+    assert not plot.put("2", "bench", (4.4, 5), 90, (.5, .5, .5), "second seat", .2)
