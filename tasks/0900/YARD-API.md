@@ -30,7 +30,7 @@ Two kinds of exceptions, both lie along x: the jetty kinds and the yard crane ha
 | `stands` | keel blocks, stands with pads, a cradle; bilge blocks under a ship | – | `sides high` |
 | `boat_ramp` | concrete slope, cradle, winch | `cradle` | `run` (rails / tyres) `slope` (°) |
 | `slipway` | cradles on rails, winch house, side berths | `cradle` | `slope` (1 in …) `berths load` |
-| `ship_lift` | platform between two rows of hoists, rails ashore | `platform cradle` (`aside`) | `pairs field` (berths ashore: 0 / 2 / 4) |
+| `ship_lift` | platform between two rows of hoists, rails ashore | `platform cradle` (`aside`, from 0 up) | `pairs field` (berths ashore: 0 / 2 / 4) |
 | `floating_dock` | floor, side walls, pumps, cranes | `sink`, `crane`, `crane top`, `crane hook` (`crane 2 …`) | `crane` |
 | `dry_dock` | basin, gate, blocks, cranes, pump house | `gate water`, `crane …` | `gate` (floating / flap / leaves) `walls crane` |
 | `ways_end` | greased ways lengthwise, chains that slow her | `launch` | `slope poppet blocks` |
@@ -50,6 +50,10 @@ All take `quay` (ground above the water; None = worked out) and `ground` (`on` /
   as in the table (`cradle`, `platform`, `gate`, `gate leaf 1`, `winch`, `hoist 3p`, `bag 4`, `barge`, `skids`, `slides` …).
 - `ropes` + `rope_ends(values)`: straight from a to b; a drum turns by itself with its number.
 - `rest.on` = the node she stands on. `boat_at` is a picture's rule (she comes level as the water takes her), **no launching calculation**: 0900b does the running, tipping, wave.
+- `Motion.share` = (another number, ((value, share), …)): how much of the motion counts then (a barge's shoes take part of its height only while she stands on it). `table` = how far at which value.
+- **Water comes:** `cleared(values)` -> ({people}, {places}) that are away by then; loose things are what was put down inside `detail.clutter` / `workplace` (decorator `loose`, `Model.gear`). `Yard.pose` hides them.
+- `holds` = the points she rests on. `boat_at` turns her about the last of them that touches, then lifts her: nothing goes through her.
+- `Rope(long=…)` = a slack hose or cable of that length; `b.rope` goes through the bench's frame, `b.move`'s `at` / `axis` do **not**.
 - `level(values)` = the water round her: the sea's, in the dry dock the number `water`; `inside` = the nodes that stand in the dock's own water. `sea` = outline of the water and what it leaves out.
 - `grown` {node: height}: up to where weed grows. `berths` = 4 x 4 for other boats (rack, side berths). `facts` = what was worked out (hoists, blocks, pressure, water depth); `notes` = sentences for the user.
 - `people` [(pose, 4 x 4, node, outfit, look)] and `rides` (vehicles of `core/vehicles` by their choices): the scene's `Yard` makes them, "light" has none.

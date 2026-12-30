@@ -38,13 +38,14 @@ KINDS = (
      [("berths", "Two side berths, one taken", {"berths": "2"}, {"cradle": 30}, None, {"berths": (0,), "cam": (140, 28)}), ("steep", "Steeper: 1 in 10", {"slope": 10}, {})]),
     ("ship_lift", "Ship lift", "A platform between two rows of hoists. Up, she rolls ashore on her cradles and aside to a berth.", "service", {"cam": (140, 18)}, {"platform": "lo"},
      {"box": ((-22, -15, -2), (-4, -4, 4)), "cam": (140, 16), "on": False}, [(A, 2, -12, 0, 60)],
-     [("field", "Four berths ashore, two taken: she rolls aside to hers", {"field": "4"}, {"cradle": "hi", "aside": -28}, None, {"berths": (0, 1), "cam": (150, 26), "zoom": .8, "aim": (30, 0, 0)}), ("ashore", "Rolled ashore", {}, {"cradle": "hi"})]),
+     [("field", "Four berths ashore, two taken: she rolls aside to hers", {"field": "4"}, {"cradle": "hi", "aside": "hi"}, None, {"berths": (0, 1), "cam": (150, 26), "zoom": .8, "aim": (30, 0, 0)}), ("ashore", "Rolled ashore", {}, {"cradle": "hi"}),
+      ("hoist", "New: each rope runs in four falls, over wheels that turn, to its drum", {}, {}, "ship 60", {"on": False, "cam": (35, 14), "box": ((-22, 8, -1.5), (-10, 17, 2.2))}), ("nose", "New: short rails swing down and close the gap to the shore", {}, {}, "ship 60", {"on": False, "cam": (-35, 22), "box": ((-4, -5, -1), (3, 5, 2))})]),
     ("floating_dock", "Floating dock", "Its tanks take in water and it sinks. She floats in, and the pumps lift both.", "roro", {"cam": (152, 18), "zoom": .92}, {"sink": "lo"},
      {"box": ((-80, -6, 3), (-60, 16, 10)), "cam": (165, 17), "on": False}, [(A, -47, -7, 3, 60)],
-     [("both", "A crane on each wall", {"crane": "both"}, {}), ("nocrane", "No crane, a smaller ship", {"crane": "none"}, {}, "ship 60")]),
+     [("both", "A crane on each wall", {"crane": "both"}, {}), ("nocrane", "No crane, a smaller ship", {"crane": "none"}, {}, "ship 60"), ("shore", "New: sunk deep. The bridge has rolled along its plate, the power cable has slack enough", {}, {"sink": -6}, "ship 60", {"on": False, "cam": (-150, 24), "box": ((-20, -24, -1), (-4, -10, 3))})]),
     ("dry_dock", "Dry dock", "She floats in, the gate shuts, and the water is pumped out.", "bulker", {"cam": (152, 24), "box": ((-135, -26, -9), (118, 26, 18))}, {"water": "hi", "gate": "mid"},
      {"box": ((-101, -7, -7.2), (-83, 9, -3)), "cam": (28, 11), "on": False}, [(A, -52, -17.5, 1, 60)],
-     [("flap", "The gate hinged at its foot, half open", {"gate": "flap"}, {"water": "hi", "gate": .16}, "ship 60", {"on": False, "box": ((-48, -12, -5), (-22, 12, 3)), "cam": (150, 24)}), ("leaves", "A gate of two leaves, straight walls, one crane; half full", {"gate": "leaves", "walls": "plain", "crane": "one"}, {"water": -5.5}, "ship 60", {"on": False, "box": ((-46, -12, -7), (30, 12, 2)), "cam": (150, 28)})]),
+     [("flap", "The gate hinged at its foot, half open", {"gate": "flap"}, {"water": "hi", "gate": .16}, "ship 60", {"on": False, "box": ((-48, -12, -5), (-22, 12, 3)), "cam": (150, 24)}), ("leaves", "A gate of two leaves, straight walls, one crane; half full", {"gate": "leaves", "walls": "plain", "crane": "one"}, {"water": -5.5}, "ship 60", {"on": False, "box": ((-46, -12, -7), (30, 12, 2)), "cam": (150, 28)}), ("meet", "New: the two leaves meet in a point against the water, held by struts", {"gate": "leaves"}, {}, "ship 60", {"on": False, "cam": (200, 40), "box": ((-58, -14, -6), (-38, 14, 1))})]),
     ("ways_end", "Launching ways, lengthwise", "She slides stern first down two greased ways. Heaps of chain slow her down.", "bulker", {"cam": (140, 13)}, {"launch": "float", "zoom": .98},
      {"box": ((-34, -14, -2), (4, 14, 9)), "cam": (40, 6)}, [(A, -4, -13, 0, 60)], [("poppet", "Under her stem: the steel cradle on its rocker", {}, {}, None, {"cam": (62, 5), "box": ((-34, -12, 0), (-14, 12, 8))}), ("small", "A ship of 60 m", {}, {}, "ship 60"), ("blocks", "With the building blocks between the ways", {"blocks": "on"}, {}, None, {"on": False, "box": ((-50, -9, -2), (0, 9, 3))})]),
     ("ways_side", "Launching ways, sideways", "She slides over the quay's edge on many short ways and drops in. The last metres of the ways tip over with her.", "inland", {"cam": (-140, 13)}, {"launch": "far"},
@@ -117,29 +118,31 @@ SAY = {
 
 PARTS = (
     ("Small boats", 1, 8, (
-        ("Meant to reach", "The eight ways a marina or a jetty takes a small boat out of the water, right when you stand 2 to 10 m away."),
-        ("Reached", "All eight have their small parts now, and people at work. The floating lift is bigger: before, its tanks were too small for the boat it promised to carry."),
-        ("Not part of it", "The lift on wheels with slings (0889e) and boat trailers (0884h). For four of the eight I found no good photo to hold them beside."),
+        ("Meant to reach", "The eight ways a marina or a jetty takes a small boat out of the water, right when you stand 3 m away."),
+        ("Reached", "All eight. Slings lie against her sides, every rope ends where it is held, and she rests on what carries her until the water lifts her."),
+        ("Not part of it", "The lift on wheels with slings (0889e) and boat trailers (0884h). The oil-driven version of the lift on one post is not drawn."),
         ("Next", "After your OK: into the app with buttons (0900b)."))),
     ("Slipways, docks and launching", 9, 16, (
-        ("Meant to reach", "Real yards for ships, with your point: more detail, and larger ships."),
-        ("Reached", "All eight have details and people. Lengthwise launching now takes 229 m, sideways launching has ways that tip over with her, and the ship lift has berths ashore."),
-        ("Not part of it", "No splash and no wave when she drops in: the launch itself is worked out in 0900b."),
+        ("Meant to reach", "Real yards for ships, built so that an engineer sees how each one works."),
+        ("Reached", "All eight. New are the ropes and drums of the ship lift, the three dock gates, the triggers and the cradle of the lengthwise launch, and the bridge and the power cable of the floating dock."),
+        ("Not part of it", "No splash and no wave when she drops in: the launch as a film is 0900b. The pumps of the docks are not drawn below the floor."),
         ("Next", "After your OK: into the app with buttons (0900b)."))),
-    ("New: large ships", 17, 20, (
+    ("Large ships", 17, 20, (
         ("Meant to reach", "The ways yards use today for ships of 100 to 350 m."),
-        ("Reached", "Four new ones: a building dock with a portal crane, a slipway across, transporters onto a floating dock, and rail bogies with jacks. They are shown with ships of 90 to 330 m."),
+        ("Reached", "All four. The portal crane's two hoists can no longer run into each other, and transporters and bogies set her down before they drive away."),
         ("Not part of it", "Ships that sink themselves to take a load (0890f). The sizes of the bogies are my estimate."),
         ("Next", "After your OK: into the app with buttons (0900b)."))))
 WHOLE = (
-    ("Meant to reach", "Everything that takes a boat or a ship out of the water or launches her, for any hull from 5 to 350 m, good enough to look at close by."),
-    ("Reached", "20 of 20 kinds, each with a boat on it, empty, close by and in grey, and afloat or half way where it goes to the water."),
-    ("Not part of it", "Buttons in the app and the launch as a film (0900b). The land round the yards is only there for these pictures."),
+    ("Meant to reach", "Everything that takes a boat or a ship out of the water or launches her, for any hull from 5 to 350 m, right to the eye at 3 m."),
+    ("Reached", "20 of 20 kinds are made again after the drawing list: first what could not work, then its ten most important points, then what shows most at 3 m."),
+    ("Not part of it", "Buttons in the app and the launch as a film (0900b). Some small points of the list are still open, named below."),
     ("Next", "Your OK, then the full test and the merge, then 0900b."))
-NEW = ("Your points of 29 December", (
-    ("More details", "Done on all sixteen: rails with clips and joints, winches with brake and gearbox, blocks of oak and concrete, ladders, lamps, hoses, cables, signs, figures, rust, weed, and people at work."),
-    ("More large ship slipways and launching", "Done: four new kinds, and three of the old ones made longer and larger."),
-    ("Also mended", "On long ships the ways for a sideways launch stood bunched at one end. The floating lift carries what it says.")))
+NEW = ("Your words: \u201cMore details, look at real ones\u201d", (
+    ("What could not work: done", "She no longer sinks through her blocks when the water lifts her. The ship lift's ropes, wheels and drums run as they should. Dock gates close against a seat all round. Way triggers let go. Nobody stays standing where the water comes."),
+    ("The ten most important points: done", "Among them the rails over the gap of the ship lift, the turning ends of the launching ways, the bridge to the floating dock, and walls with a ragged green edge and dark patches above it."),
+    ("From the list after that: done", "Gratings and a sump in the dry dock, guides and screws under the side blocks, a grated walk beside the boat slipway, guide rails on the floating lift, screws on the stands, water posts, power from the shore, worn boards on the ship lift."),
+    ("Still open from the list", "Steel seats that lock the ship lift at the top (here the ropes hold her), the oil-driven version of the lift on one post, floodlights on the quay, a mooring winch at the dock's head, hoist brakes and gauges, and pumps below the floor."),
+    ("Parts in each other", "The checker found 307 places before. Now it finds none on the 20 kinds as shown.")))
 
 
 def page(width, facts):

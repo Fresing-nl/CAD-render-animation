@@ -26,3 +26,13 @@ requests), so **the small kinds had one or two photos, some none**: there the te
 | Transporters, rail bogies | File:Trolleys_under_ship.JPG | (new) orange bogies with jacks, hoses and figures; the app's own transporters; steel beams and timber under her; a dock that sinks |
 
 **Still different:** the land round the yards is only made for the pictures; no welding light, no smoke, no splash when she drops in.
+
+# Round 3 – the drawing list `tasks/1024/c/REF.md` (30 Dec 2026)
+
+- **What cannot work:** done: the hull settling through her supports, slings, the ship lift's reeving and drums (01–04, 10), rails over the gap, parked cradles, dock gates (18–20), floating dock's ends, path and
+  bridge (21–23), portal crane's trolleys and hooks (27), launching ways, triggers, poppet and tipping (28–30, 33), transporters' and bogies' settling (31), barge links (32), wedges (53), depth figures (67), people and
+  loose gear where water comes. Of 03 the carrier in a pit was built.
+- **After that from the top, as far as it shows at 3 m:** 08, 12–16, 17, 24, 25, 26, 34, 35, 37, 50–52, 54, 61, 62, 66.
+- **Open:** 05 (seats that lock the lift: here the ropes hold her), 07 and 46–47 (hydraulic lift on one post), 09 (tank form), 19's lift-out trench covers, 36, 38, 39, 40–43, 45, 48, 55–60, 63, 64.
+- **Checker (1023a), 20 kinds as shown:** 307 findings before, 0 after, with pairs that belong in each other named as such (a wheel on its rail, a pin in its bore, a rope on its wheel, a ram in its cylinder, a lamp's foot in the
+  ground) and rope ends that hang free on purpose (moorings).

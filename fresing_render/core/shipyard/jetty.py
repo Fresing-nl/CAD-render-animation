@@ -288,9 +288,9 @@ def post_lift(b, boat, s):
         b.add(S.tube("CABINET LEAD", "black", [(-1.2, yp - .65, 1.08), (-1.12, yp - .65, 1.14), a], .013, 8, spline=3))
         b.rope("power cable", a, e, "", "carriage", .012, "black", long=max(math.dist(a, e + (0, 0, up)), math.dist(a, e - (0, 0, lo))) + .25)
         if s["jetty"] != "none":
-            b.person("OPERATOR", (-1.2, yp - 1.25, 0), 90, outfit="OFFICE", look=3)
+            b.person("PANEL", (-max(abs(boat.x0 - boat.mid), abs(boat.x1 - boat.mid)) - 1.0, yp - 1.25, 0), 0, outfit="OFFICE", look=3)      # with a hand set, clear of where she swings
     if s["jetty"] != "none":
-        jetty(b, -boat.length * .75, boat.length * .75, yp - r - .06 - boat.beam - 1.6, yp - r - .06, wet, tall=.97)
+        jetty(b, -max(boat.length * .75, boat.length * .5 + 2.0), boat.length * .75, yp - r - .06 - boat.beam - 1.6, yp - r - .06, wet, tall=.97)
     b.facts.update(capacity=math.ceil(boat.weight * 1.25 * 2) / 2, post=2 * r, depth=boat.draught + .35 + .4)
 
 
