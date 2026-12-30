@@ -201,8 +201,7 @@ def write(stamp=None, key=None) -> None:
         scenes = [sc for sc in bpy.data.scenes if sc.library is None]
         # task 0625a: the workshops ride in the listing too – their settings texts and plans join the key (a few KB
         # per scene: compared, never worked out)
-        key = (key, stamp if stamp is not None else stamp_of(scenes), _workshop_key(scenes),
-               str(_ai(scenes)))
+        key = (key, stamp if stamp is not None else stamp_of(scenes), _workshop_key(scenes))
         if _KEPT["key"] == key and txt is not None and _KEPT["body"] is not None and \
                 txt.as_string() == _KEPT["body"]:
             STATS["kept"] += 1
@@ -211,7 +210,7 @@ def write(stamp=None, key=None) -> None:
     _KEPT["key"] = _KEPT["body"] = None
     got = listing(stamp=stamp)
     if txt is None:
-        if not got["scenes"] and "ai" not in got:
+        if not got["scenes"]:
             return
         txt = bpy.data.texts.new(NAME)
         txt.use_fake_user = True            # (a text nothing uses is saved only with a fake user)

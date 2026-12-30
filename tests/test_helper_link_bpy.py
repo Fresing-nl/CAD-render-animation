@@ -379,6 +379,17 @@ def test_the_saved_list_of_models_holds_the_mark(crane, made, tmp_path):
     assert ai_level.of_file(str(tmp_path / "none.blend")) is None
 
 
+def test_a_customers_project_without_a_model_holds_the_mark_too(tmp_path):
+    bpy.ops.wm.read_factory_settings(use_empty=False)
+    path = str(tmp_path / "chair.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+    assert ai_level.of_file(path) is None                                   # nobody chose anything: nothing is written
+    for level in (H.TEXT, H.NO_AI):                                         # and again when only the level changed
+        ai_level.write(level, True, YES)
+        bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+        assert ai_level.of_file(path) == (level, True, YES)
+
+
 def test_a_customers_project_used_as_a_prop(crane, made, tmp_path):
     from fresing_render.blender import asset_use
     ai_level.write(H.NO_AI, True, "")

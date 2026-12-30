@@ -85,6 +85,16 @@ def spread() -> None:
         write(*now)
 
 
+def for_listing() -> tuple | None:
+    """What the project says, just before its list of models is written (``copy._before_save``: part of what the list
+    depends on). A project without a model has no list: once somebody chose something it gets one, for this."""
+    from . import models_listing
+    now = chosen([s for s in bpy.data.scenes if s.library is None])
+    if now is not None and not any(t.name == models_listing.NAME and t.library is None for t in bpy.data.texts):
+        bpy.data.texts.new(models_listing.NAME).use_fake_user = True
+    return now
+
+
 def of_file(path: str) -> tuple | None:
     """What the project at ``path`` says (its saved list of models holds it: one small text is read); None: nothing."""
     from . import models_listing
