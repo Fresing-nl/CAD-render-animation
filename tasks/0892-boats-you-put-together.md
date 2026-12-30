@@ -110,6 +110,8 @@ As 0890p, for the types under c – f: per type two or three real ones of differ
 - Two things the merge brought: the big ships use the words `lining`, `skin` and `cloth` for other colours – the boats' own are now `boat_lining` …, turned over in `dressed`; and what moves must be there at every level (0969) – the crew
   vessel's rescue arm was missing at Light.
 - Full run of both boats: 52655162689 (30 Dec), green; one piece (Windows b2, `heavy.web3d_turn`: Edge did not start in time) was red once and green when run again. Nothing of this task is in it.
+- **Queued with `--as-merged`:** the tool named ten rows of `tests/data/compat/fields.json` (moving water, `fr_kind`) as lost in the merge. Nothing was taken out: no commit of this task touches that file, and at the green commit all of
+  `tests/data` is the same as on the `main` that was merged (`git diff d1ac05ae -- tests/data` is empty). The likely reason: branch and `main` have two common ancestors (0890a's branch was merged into this one before it landed).
 - **Smooth surfaces** (`tasks/0885/SMOOTH.md`; its tool is not on `main` yet, run from a copy). Real fault found and repaired: the ends of every rubber strip on both boats were shaded wrong (up to 47°). What is left, with its
   reason: crew vessel – the mouth of the bow thruster's tunnel, the round edges of the bow fender's blocks (about 5°), the eaves under the roof, the roof's slight crown; work boat – 7 places: three bends of a round bar (≤ 4 mm), the
   neck of a ball fender. Dents between frames are drawn by the paint's look, not by the mesh: meant.
