@@ -94,8 +94,7 @@ bad value in a list stopped the tools for good. All 16 are mended, with tests in
 - A thing of an AI that the user turned or moved stays where the user left it, also inside a house: the user's word stands.
 - Not tried: a file with 10,000 real rows (it is refused above 5,000), anything in Blender.
 
-**Runs.** One `[full run]` (52812797892), **not green yet** when this was written: no test failed, but "Linux - test suite 45 + packaged self-test" was
-stopped at its 19-minute limit after all its 1,301 tests had passed. None of this task's tests are in it; `test_train_frame.py` took 958 s of processor
-time there, 132 s are recorded. That job is to be run again when the run has closed. Not queued: 0863c is not on `main` yet.
-
+**Runs.** One `[full run]` (52812797892), green. "Linux - test suite 45 + packaged self-test" was stopped at its 19-minute limit the first time, after all
+its 1,301 tests had passed; run again once, green in 17 minutes. None of this task's tests are in it: `test_train_frame.py` is far longer than planned (task
+1027). Queued when 0863c is on `main`.
 **Model.** Opus · High was right: the names and the order of the layer took most of the thinking.
