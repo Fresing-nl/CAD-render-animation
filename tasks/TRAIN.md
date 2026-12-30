@@ -30,7 +30,7 @@ task 1000a · claude/elegant-hawking-k7quiz · 6fa26185c4e180ffd56e3c54f3981f0c4
 
 ## On the train
 
-train 0.2.730 · train/0.2.730 · 0e38b25e9949d438e90b6cbde7adbb4933b402cc · tasks 0983, 0949b, 0838c, 0855a, 0979, 0994c · started 30 Dec 02:38
+train 0.2.730 · train/0.2.730 · 0e38b25e9949d438e90b6cbde7adbb4933b402cc · tasks 0983, 0949b, 0838c, 0855a, 0979, 0994c · started 30 Dec 02:38 · re-runs 1
 task 0983 · claude/pensive-bohr-htymfd · bc32450ecb437e72f7f12f08938bec444309d10a · run 52652818722 · queued 29 Dec 22:53
 task 0949b · claude/ecstatic-meitner-fzll8g · f2efd49a114ef9d591007cd603e69c0cc4b1be15 · run 52608124813 · queued 29 Dec 23:03
 task 0838c · claude/optimistic-dirac-nyyi2f · 9ba6ff2c20b7b2bd7bb3d9fdb75aad137e4ee57d · run 52603002780 · queued 29 Dec 23:05
