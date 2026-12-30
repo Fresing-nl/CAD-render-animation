@@ -115,3 +115,13 @@ Started from main d63cecd9d with 0858e (16ac832ad). Reproduced all seven before 
 7. Landing motion keys on obstacles and parents count in the existing scene pass. The sinking bed invalidates the path even at frame 1. Checking again finds 0.60 m above the bed.
 
 Linux, Blender 5.2.3 as a Python module, AMD EPYC 9V74, four CPUs. AT-40 beside 600 parts, 80 distinct, ground drawing on, 6.98 → 4.68 ms per drag step, off 4.39 → 2.21 ms. Zero scene passes during motion in both. Single runs with differing cache warmth, no claim of a speed-up. 138 distinct local checks passed across the lifting, gear and drawing groups, including the reopen test rerun with matching code in both processes. Guide built. Precheck passed without the GitHub release lookup. One [full run] requested with the branch push. No Windows run locally or physical lift test. Codex GPT-6, requested GPT-6.3 Astra · High. Exact picker and effort unavailable. High suits the risk. No subagents.
+
+### Follow-up on 30 December
+
+I checked run 52634700901 against the lead's answers. Three failures belonged to this change. The library folder test is tracked by 1008.
+
+- Reproduced Off grey with Active green in the three-crane example. Both the example and the Equipment button now select the one load hanging from that crane. With no unique hung load the user's load choice stays. The example restores both selections even if a check fails. The PC check and a saved and reopened tour measured Off ±1.76 m, Passive ±0.32 m and Active ±0.13 m.
+- Updated the empty box test and its explanation. The key has twelve entries, including the resolved inputs and the rules. An old hang needs a fresh check.
+- Reproduced the 1.10 m false gap on the copied deck. The landing stamp was counting the crane's own motion twice, once before the film flag and swing were set. The crane's keys stay in the crane check. A second test cleared the landing cache with the beam already on the deck. A ray through the scene could skip a touching face, so lifting_landing now asks the placed meshes directly. The original 0962 test is unchanged. The new test sees the deck under the beam and then reports a real 0.40 m gap when the deck drops.
+
+On Linux with Blender 5.2.3 the 28 selected lifting, gear and reopen tests passed, as did the tour's ship_checks, the PC check and the three landing cases including the forced lookup. The guide built. After the reset I saved the work on the branch with CI skipped as requested, then requested one repair run for all three fixes together.

@@ -385,6 +385,17 @@ def picked_crane(scene):
     return None
 
 
+def select_crane(scene, index: int) -> None:
+    """A click in Equipment also picks the load when there is exactly one on this hook."""
+    L = plan(scene)
+    L.crane_index = index
+    c = active_crane(scene)
+    if c is not None:
+        matches = [i for i, ld in enumerate(L.loads) if ld.rig_state == "HUNG" and ld.hung_on == c.name]
+        if len(matches) == 1:
+            L.load_index = matches[0]
+
+
 def active_load(scene):
     L = plan(scene)
     if 0 <= L.load_index < len(L.loads):
