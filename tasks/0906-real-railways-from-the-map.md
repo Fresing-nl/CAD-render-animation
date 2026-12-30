@@ -126,4 +126,8 @@ are those of the lower rail (no text of theirs says it; it matters only where a 
 
 **Pictures:** real squares only in the owner's chat; the invented one: `tasks/0906_page/c/invented.png`.
 
+**Landing (30 Dec):** his OK on the pictures. 0863c's branch and `main` merged in; the only real clash was row 12 of the two `COMPANY-USE.md`. Runs: one
+`[full run]` (52789982666). `test_map_to_pieces.py::test_a_square_kilometre_of_town_in_ten_seconds` went over its limit once on the web machine beside other
+tests; alone it takes 10 – 12 s here and on 0863c's own code alike.
+
 **Model:** Opus, High: right (new geometry against real data).
