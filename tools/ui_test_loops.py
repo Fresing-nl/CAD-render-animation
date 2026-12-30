@@ -239,6 +239,10 @@ def s_wait():
     if sc.fresing.model_count == 0:
         return "wait"
     mod("blender.workspaces").use_all(sc)
+    prefs = mod("blender.prefs").get()
+    if prefs is not None:
+        prefs.knows_ctrl_click = False          # the hint line above the sections stands there: FIELD counts on it (task
+                                                # 1000g: the panel test before it in one piece had used the hint up)
     mod("blender.loops_examples").set_up_test_lift(sc)
     L = mod("blender.loops")
     L.remove(sc, sc.fresing.loops.find("Push rod"))
@@ -308,9 +312,6 @@ def field():
 
 @step
 def s_press():
-    p = mod("blender.prefs").get()       # the hint over the sections is two lines: another test may have learned it away in this settings folder,
-    if p is not None:                    # and FIELD would be 47 px beside the value
-        STATE["hint"], p.knows_ctrl_click = p.knows_ctrl_click, False
     redraw()
     return 1.0
 
@@ -385,9 +386,6 @@ def s_panel():
 
 @step
 def s_finish():
-    p = mod("blender.prefs").get()
-    if p is not None and "hint" in STATE:
-        p.knows_ctrl_click = STATE["hint"]
     failed = [r for r in RESULTS if not r[1]]
     log(f"RESULT {len(RESULTS) - len(failed)}/{len(RESULTS)} passed")
     LOG.close()

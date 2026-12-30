@@ -79,7 +79,7 @@ def _put_together(d, sp: dict, folder: str, level: str = "light") -> dict:
         levels = ("light",) if p.kind == "cab" and level == "light" else ("near", "light")
         return bake.cached_piece(p, near, 0 if p.kind == "cab" else far.get(p.kind, 0), folder, False, levels)
 
-    pieces = d.frame.drawn(sp, False).pieces()
+    pieces = [p.for_instance() for p in d.frame.drawn(sp, False).pieces()]
     for p in fair(pieces, lambda p: counted(made(p)), near) if near.get("whole") else pieces:
         got = made(p)
         a = got.get(level) or got.get("light")

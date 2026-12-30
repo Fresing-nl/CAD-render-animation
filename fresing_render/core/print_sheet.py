@@ -9,13 +9,16 @@ import numpy as np
 
 from . import pdf, print_files as files
 from . import print_joints as pj
+from .print_fit import LOSS
 from .print_solid import as_mesh, box_of
 from .words import plural
 
 W, H = pdf.A4
 EDGE = 12.0
+AMBER = (0.7, 0.3, 0.05)
 INK, SOFT, LINE = (0.1, 0.11, 0.12), (0.42, 0.44, 0.47), (0.8, 0.82, 0.84)
-STYLE = {"HINGE": "Hinge", "LOOSE": "Loose pivot", "TURNTABLE": "Turntable", "SLIDE": "Slide", "THREAD": "On a thread"}
+STYLE = {"HINGE": "Hinge", "LOOSE": "Loose pivot", "TURNTABLE": "Turntable", "SLIDE": "Slide", "THREAD": "On a thread",
+         "AXLE": "Wheel on an axle"}
 
 
 def _put(doc, page, img, x, y, w, h) -> None:
@@ -130,13 +133,17 @@ def write(path: str, res: dict, table: list) -> None:
     y = 60.0
     p.text(EDGE, y, "In this order", 10, True, colour=INK)
     y -= 6
-    steps = ["Print “Gap test” first. Turn each disc with a small screwdriver and try the peg in each hole. Type the "
-             "smallest gap that turns freely in the app's window and make the model again.",
-             f"Print the beds. Layer 0.12–0.16 mm, 3–4 walls, {st['infill']:g} % filling; small eyes and booms 100 %. "
+    steps = ["Print “Gap test” first (one to one and a half hours). Turn each disc with a small screwdriver, try the peg and your real screw or "
+             "pin in every hole. Type the smallest gap where all of them move freely in the app's window and make the model again. "
+             "Then one joint of the model, before the big pieces.",
+             ("Print the beds; a bed's name says its colour and its filling. Layer" if st["two"] else "Print the beds. Layer")
+             + f" 0.12–0.16 mm, 3–4 walls, {st['infill']:g} % filling; small eyes and booms 100 %. "
              "Supports only from the bed, and by hand where a slot must stay free." if st["kind"] == "FILAMENT" else
              "Print the pieces as they lie in the files.",
-             "Glue the pieces of one body as the pieces' pages say: each has a shallow pocket in the piece it goes into.",
-             "Then the joints, from the ground up: see the joints' page. Try every joint without glue first."]
+             "Try every joint without glue first, from the ground up: see the joints' page. Where it says so, put a joint "
+             "together before the other pieces are glued on.",
+             "Glue the pieces of one body as the pieces' pages say: each has a shallow pocket in the piece it goes into. No glue "
+             "near faces that move past each other."]
     for i, t in enumerate(steps, 1):
         p.text(EDGE, y, f"{i}", 8.5, True, colour=INK)
         y = _lines(p, EDGE + 6, y, t, 160, 8.5) - 1.4
@@ -156,13 +163,17 @@ def write(path: str, res: dict, table: list) -> None:
             y -= 4.6
             t = range_words(j)
             if j["style"] != "THREAD":
-                t += f"; smallest room {j['least']:.2f} mm. " if j["least"] is not None else ". "
-                t += (f"Eye Ø{j['eye']:.1f} mm" if j["style"] != "SLIDE" else f"Slot {j['eye']:.1f} mm wide")
+                t += (f"; smallest room in the files {j['least']:.2f} mm, {max(0.0, j['least'] - LOSS):.2f} when the printer makes "
+                      f"it {LOSS:g} mm tighter. ") if j["least"] is not None else ". "
+                t += (f"Eye Ø{j['eye']:.1f} mm" if j["style"] != "SLIDE" else f"Slot {j['eye']:.1f} mm wide, never file it wider; the "
+                      f"screw's head lies on {j['hold'][0]:.1f} mm² (at least {j['hold'][1]:.1f} with the printer {LOSS:g} mm off)")
                 if j["was"] and j["eye"] > 1.02 * j["was"]:
                     t += f", {j['eye'] / j['was']:.1f} × what the scale gives ({j['was']:.1f} mm)"
                 t += ". "
-            y = _lines(p, x, y, t + j["how"][:1].upper() + j["how"][1:] + "." + (f" {j['note']}." if j["note"] else ""),
-                       cw - 8, 7.8, fill=INK)
+            y = _lines(p, x, y, t + j["how"][:1].upper() + j["how"][1:] + "." + (f" {j['note'][:1].upper()}{j['note'][1:]}."
+                                                                                if j["note"] else ""), cw - 8, 7.8, fill=INK)
+            if j.get("warn"):
+                y = _lines(p, x, y, "Look at this: " + j["warn"] + ".", cw - 8, 7.8, fill=AMBER)
     # ---- the pieces
     n = 15
     order = [t for t in table]

@@ -14,7 +14,7 @@ from .. import rail_pose as RP
 from . import many as M, train_row as R, train_uses as U
 from .spec import draw
 
-USES = ("yard", "side", "port", "industry", "workshop")          # tracks wagons are left on
+USES = ("yard", "port", "industry")          # tracks wagons are left on
 FREE = 3.0                                                       # m kept free at a track's end
 CLEAR = 12.0                                                     # m kept free behind a turnout's end: a train beside it has to pass
 NEAR = 2.5                                                       # m from a track's middle: a train goes on it

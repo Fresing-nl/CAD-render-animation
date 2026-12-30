@@ -159,7 +159,7 @@ diesel or battery shunter · two-way loco for a yard · an old one. **c2 waits u
 - **Open:** roof nearly empty (no cable from the pantograph), sides cleaner than real ones, simple people, the plain automatic coupler (0905b's), wide buffers (0905c1). Metro and tram: 0905d2.
 - **Runs:** one `[full run]`, 52604612232, started 29 Dec 20:14 UTC, done 21:41 UTC: **green at the first try**, 178 jobs passed, 8 skipped, no job run again. **Model · effort:** as in the row; right for the noses and sides, more than the lists and pictures needed.
 
-### Report 0905g (30 Dec 2026) – trains on the vehicle page; waits for his OK on the line-up
+### Report 0905g (30 Dec 2026) – trains on the vehicle page; his OK on the line-up 30 Dec
 
 - **Built:** the vehicle window has the type **Trains**. A line for each kind of vehicle, front first; how many of it; "Add behind it…" with what does not couple in grey and why; turn round, take out; "Change all alike" or "Only this
   one"; length, weight, power, speed and tightest bend in words, and a warning when the locomotive cannot pull it. Random by use, twelve ready trains, Save as mine for a whole train. One click puts it down, near a track on its rails,
@@ -172,6 +172,7 @@ diesel or battery shunter · two-way loco for a yard · an old one. **c2 waits u
 - **For others:** `tasks/layout/0905g.md` (what 0905e2 and 0905f call). The lists of functions, check lines and stops were written again (`--write`).
 - **Found on the way:** `test_bus_open.py` and `test_train_texts.py` left the app switched on for the next test file in the same process (red in the lane run); both switch it off again now.
 - **Runs:** first `[full run]` 52679151741 red in one job of 159, twice: real-app `loops` after `panel`. Not the trains: `panel` leaves the Ctrl+click hint learned away, so the side panel is 47 px shorter and `loops` clicked beside the lever; the new real-app test only changed which tests share a job. Both tests now set the hint themselves (seen red, then green, in that order on the web machine). So a second `[full run]`, 52684193901: **green**, 17.7 min. **Model · effort:** as in the row; right.
+- **After his OK, `main` taken in (0.2.738):** the three test repairs of this branch were on `main` already from other tasks (`test_bus_open.py`, `ui_test_loops.py`, `ui_test_panel.py`): `main`'s are kept. Wagons are left on yard, port and factory tracks only: "Side line" is a branch line with trains at 80 km/h, no siding (test added). The third `[full run]`: RUN3.
 - **Open:** trains do not drive in the app yet (0905e2). Nobody independent has tried it.
 
 ## Report 0905e, the core (26 Dec 2026) – the part in the app is still open, it waits for 0904c on `main`
@@ -211,3 +212,16 @@ still there. Then: merge `main`, wait for green, `merge_train.py --queue --task 
 
 **f** (Opus · Medium, after b, e): ready moves as 0884j: couple and uncouple, shunt a wagon to a siding, doors, pantograph up and down, tipping and hopper wagons with 0898's material, containers by crane or reach stacker, lamps that change with the direction. Clip.
 **g** (Opus · Medium, after c or d; 0883m on `main`): put together on the vehicle page, Random by use (container, bulk, mixed, regional, intercity, work train), save as mine, twelve ready ones, standing wagons in a yard.
+
+# 0905h – Metro and trams: an inside to render in, and what drives them
+
+**Started by:** owner, 30 Dec 2026, on 0905d2: "Looks ok, but want more realistic interior to be able to use for realistic renders, and want more detailed/realistic drivetrain."
+**Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0905d2 on `main` and for `tasks/1024/f/REF.md` · **Area:** `core/vehicles/trains/inside_city.py`, `desk_city.py`, new `core/vehicles/trains/saloon/`, the bogies of metro and tram, looks for them, tests, page `tasks/0905_page/h/`
+
+1. **A camera stands inside.** A fourth level, "Inside", loaded only when a camera is in the car or the user asks: the saloon and the cab from the reading, piece by piece, with gaps, edges, thickness and fixings; floor, seats, poles, doors, lamps, screens, signs, bellows. From the seat, from the door, from the end, day and night, with the tunnel or street outside.
+2. **Materials that hold at 0.5 m:** cloth with its weave and wear, rubber, laminate, brushed steel with hand marks, scratched windows, dirt in corners. New to worn by the known sliders.
+3. **People** as the app has them, sitting and standing where people do, or none.
+4. **What drives them:** bogies as the reading says, motor to gearbox to wheel with their mounts, both spring stages, brakes, cables and hoses to the body with both ends in a real place; low-floor bogies without an axle. Wheels, motors' couplings and springs move with 0905e's drive. The third rail shoe and the pantograph with their cables.
+5. **It also serves the other trains:** the pieces lie in files that 0905d1's cars can use; which of them would gain is a list, not done here.
+6. The other levels keep their limits; "Inside" has one of its own in the report, with memory and a picture's time.
+**Page for his OK** (`tasks/OWNER-PAGES.md`): eight pictures inside, four of the bogies from the pit, a grey one of each, photos as links. Then "WAITING FOR YOU:"; one `[full run]`, report, queue.

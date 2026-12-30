@@ -274,6 +274,8 @@ class Bend:
     inner: float
     boxes: tuple
     ring: bool
+    road: float | None
+    deemed: bool
 
     @property
     def wide(self) -> float:
@@ -334,14 +336,17 @@ def _bend(whole: dict) -> Bend:
         return out, max(float(np.hypot(*p.T).max()) for p in out), min(_nearest(p) for p in out)
     tight = 1.0 / T.tightest(m, qs) if qs else m.kmax
     boxes, outer, inner = at(tight * .999)
+    road = None
     ring = outer <= RING[0]
     if ring:                                                             # the legal test: its outer corner on the outer circle, what is left inside?
         lo, hi = .02, tight * .999
         for _ in range(30):
             mid = (lo + hi) / 2
             lo, hi = (mid, hi) if at(mid)[1] > RING[0] else (lo, mid)
-        ring = at(hi)[2] >= RING[1] or _deemed(qs)
-    return Bend(outer, inner, tuple(tuple(map(tuple, p)) for p in boxes), ring)
+        clearance = at(hi)[2]
+        road = RING[0] - clearance
+        ring = clearance >= RING[1]
+    return Bend(outer, inner, tuple(tuple(map(tuple, p)) for p in boxes), ring, road, _deemed(qs))
 
 
 def _deemed(qs: list) -> bool:
@@ -369,8 +374,14 @@ def bend_words(whole: dict) -> tuple:
     b = bend(whole)
     if b is None:
         return "Its bend is not known", ""
-    return f"Tightest circle {2 * b.outer:.1f} m across, {b.wide:.1f} m of road", \
-        "Goes round the legal ring (25 m, 7.2 m of road)" if b.ring else "Too long for the legal ring (25 m, 7.2 m of road)"
+    if b.road is None:
+        ring = "Cannot turn inside the 25 m ring"
+    else:
+        how = "fits within" if b.ring else "exceeds"
+        ring = f"25 m ring: {b.road:.2f} m {how} 7.20 m"
+    if b.deemed and not b.ring:
+        ring += ". Legal king pin rule met"
+    return f"Tightest circle {2 * b.outer:.1f} m across, {b.wide:.1f} m of road", ring
 
 
 def bend_picture(whole: dict, size_: int = 112) -> np.ndarray:

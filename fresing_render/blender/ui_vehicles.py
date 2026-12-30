@@ -136,7 +136,7 @@ def draw_many(op, context) -> None:
                                   "BAYS": "Then click both ends of the line the bays lie along",
                                   "QUAY": "They stand along the back of the quay, where nothing else stands",
                                   "YARD": "Then click both ends of the first row; the others lie beside it",
-                                  "TRACKS": "They stand on the yard, side, port and works tracks, clear of the turnouts"}[op.way], icon="ERROR" if why else "INFO", alert=bool(why))
+                                  "TRACKS": "They stand on the yard, port and factory tracks, clear of the turnouts"}[op.way], icon="ERROR" if why else "INFO", alert=bool(why))
     col = layout.column(align=True)
     if op.way == "ROAD":
         col.prop(op, "road")

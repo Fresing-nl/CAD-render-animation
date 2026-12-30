@@ -257,3 +257,10 @@ def test_wagons_in_rows_on_the_ground():
     assert all(abs(abs(math.sin(p.heading)) - 1) < 1e-9 for p in got)
     assert M.read(M.write(a)) == a
     assert M.plan(a, {"tracks": RS.beside((0, 0), (3, 0), 3, 5.0)})[0] == []
+
+
+def test_wagons_are_left_only_where_no_train_runs_through():
+    """A "side" line is a branch line with trains at 80 km/h, no siding; every kind of track named here exists."""
+    from fresing_render.core.rail_types import USES
+    from fresing_render.core.vehicles import rail_stand as RS
+    assert set(RS.USES) <= set(USES) and all(USES[u].speed <= 40 for u in RS.USES)

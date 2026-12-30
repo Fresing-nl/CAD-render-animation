@@ -162,6 +162,8 @@ def step(fn):
 def s_esc():
     S["overlap"] = bpy.context.preferences.system.use_region_overlap      # put back at the end: Blender saves
     bpy.context.preferences.system.use_region_overlap = False             # changed preferences when it closes
+    p = mod("blender.prefs").get()
+    S["ctrl_click"] = p.knows_ctrl_click if p is not None else False      # (its hint line moves every row under it: ui_test_loops drags one)
     win, _area, region, _sb = ui()
     win.event_simulate(type="ESC", value="PRESS", x=region.x + 300, y=region.y + 300)
     return 0.4
@@ -587,14 +589,18 @@ def s_make_web_closed():
 
 @step
 def s_finish():
-    if mod("blender.prefs").get() is not None:
-        mod("blender.prefs").get().knows_ctrl_click = False              # the default again: the hint makes the panel two lines longer
     mod("blender.editors").choose(False)     # task 0221: the default again for the next test in this settings folder
+    prefs = mod("blender.prefs").get()
+    if prefs is not None:
+        prefs.knows_ctrl_click = False          # as it was: the next test in this settings folder sees the hint line again
     failed = [r for r in RESULTS if not r[1]]
     log(f"RESULT {len(RESULTS) - len(failed)}/{len(RESULTS)} passed")
     LOG.close()
     shutil.rmtree(S["tmp"], ignore_errors=True)
     bpy.context.preferences.system.use_region_overlap = S.get("overlap", True)
+    p = mod("blender.prefs").get()
+    if p is not None:
+        p.knows_ctrl_click = S.get("ctrl_click", False)
     bpy.ops.wm.quit_blender()
     return None
 

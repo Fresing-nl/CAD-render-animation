@@ -62,21 +62,21 @@ def test_one_text_class_knows_both_rules():
 
 
 @pytest.fixture
-def app():
-    """The app switched on, and off again when it was off: the next file in the same process switches it on itself."""
-    import fresing_render
-    was = hasattr(bpy.types.Scene, "fresing")
-    if not was:
-        fresing_render.register()
+def check_registration():
+    """The next module must be able to register its own copy of the app."""
+    before = hasattr(bpy.types.Scene, "fresing")
     yield
-    if not was:
-        fresing_render.unregister()
+    assert hasattr(bpy.types.Scene, "fresing") == before
 
 
-def test_the_page_and_its_fields_take_what_is_typed(monkeypatch, app):
+def test_the_page_and_its_fields_take_what_is_typed(monkeypatch, request, check_registration):
     """The whole way: the window's field, the page, the bus, and read back."""
+    import fresing_render
     from fresing_render.blender import ops_vehicles as OP
     from fresing_render.core.vehicles import page as PG
+    if not hasattr(bpy.types.Scene, "fresing"):
+        fresing_render.register()
+        request.addfinalizer(fresing_render.unregister)
     p = PG.Page(bus())
     monkeypatch.setattr(OP, "page", lambda: p)
     monkeypatch.setattr(OP, "ready", lambda: None)

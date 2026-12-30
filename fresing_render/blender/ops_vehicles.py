@@ -66,9 +66,9 @@ def ready() -> None:
         pt = p.sp.get("paint") or {}
         for q in p.row:                                                  # (each one's own logo)
             if (q.get("paint") or {}).get("kit"):
-                VP.logo(str(q["paint"]["kit"]), paint.name_colour(q))
+                VP.logo(q["paint"]["kit"], paint.name_colour(q))
         for k in {pt.get("kit"), *([k.name for k in kits()] if (PAGE.get("show") or {}).get("what") == "logo" else ())} - {None, ""}:
-            VP.logo(str(k), paint.name_colour(p.sp))
+            VP.logo(k, paint.name_colour(p.sp))
         VP.ask(p.seen(), live=True)
         VP.warm(p.whole)
     from . import ops_setup
@@ -774,7 +774,7 @@ def _way_items(_self, _context):
             ("BAYS", "In parking bays", "Beside a line you draw with two clicks; lamps off"),
             ("QUAY", "On the quay", "Parked along the back of the real quay; lamps off"),
             ("YARD", "Wagons in rows", "Railway wagons standing coupled in rows beside each other, along a line you draw with two clicks"),
-            ("TRACKS", "Wagons on the tracks", "Railway wagons left on the yard, side, port and works tracks of this project")]
+            ("TRACKS", "Wagons on the tracks", "Railway wagons left on the yard, port and factory tracks of this project")]
 
 
 class FRESING_OT_veh_many(_Base, bpy.types.Operator):
