@@ -171,7 +171,7 @@ each single part under More.
 
 # 0904d – Turnouts and crossings, all kinds, that move
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for his OK on b, and p's part 2 · **Area:** new `core/rail_points_shapes.py`, `blender/rail_points.py`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done, his OK 30 Dec · **Area:** new `core/rail_points_shapes.py`, `blender/rail_points.py`
 
 Every kind of p's part 2 in b's look: tapered blades that lie against the rail, frog, check rails, long sleepers, rods, machine with its cover, hand lever with its weight, lantern, heaters. **They move:** one joint a turnout (0 – 100 %), a step on the time line, set by itself for a train's way (0905e). Turntable and traverser turn and slide with what stands on them. **Pictures and a clip for his OK:** a scissors crossover and a double slip from close by, blades going over.
 
@@ -199,6 +199,21 @@ the step's core with a scene of 0904a's; the button comes with 0904c. Hand-over 
 - **Model:** Opus, High: right.
 - **Runs:** two full runs. The first had one red test, `test_rail_shapes`: it counted the sleepers that lie in a turnout's stones as missing; the test was wrong, not the drawing. The second (8fa0bb32a, with that test corrected) is green; its piece 67 hung while it fetched the code and was run once more alone.
 - **His page** is also at https://claude.ai/artifact/64jv8W2VHtHT8oSLphNrWN (only he can open it).
+
+**Report, 30 Dec 2026 – his OK ("Good, now or later more variations for different areas of the world": 0904h), and what was mended after it.**
+
+- **Two trains in a row** (second AI, 0976e): keys were worked out per train, so the second train's took the first one's away and the blades moved under it. Now all trains of
+  the film go into one call (`ride_keys(scene, trips)`, `core/rail_meet.py`); two trains at one place at the same time are said in words. **0905e2 must call it that way**: `POINTS-API.md`.
+- **Found with it:** a turntable turned the short way with a hard start while the train on it turned the long way softly – up to half a turn apart. Now they turn as one.
+- **In the app since 0904c:** `main` merged, and its example looked at. **Mended there:** beside a dam the edge of a turnout's stones hung in the air (up to 0.64 m, worst
+  under the point machine); now it runs into the ground. A test measures it.
+- **No button sets a turnout yet:** the page has only the row that picks which turnout it is. Setting it, moving it on the time line, and lever, lantern or buffer stop are
+  there for the other tasks to call (`POINTS-API.md`), not for him to click. A brief for that is the lead's; the guide says "comes with a later update".
+- **Measured** (4-core web machine, the example: 6 tracks, 1.7 km, 4 turnouts): letting go of a dragged track 1.1 – 1.4 s (0904c measured 0.8 s with the plain turnouts), first drawing 4.3 s.
+- **Tested here:** the rail tests, the page's 23 clicks in the real app, the PC-check line, guide and function list. The app's example picture in the guide is new.
+- **For 0904h's page** (second AI, 0992m, on the pictures): the four slips and crossovers from straight above at one scale; light on the drive-side blade; hand lever and rod in one picture;
+  the grooves of a square crossing and a tram turnout from close by; buffer stops also from behind.
+- **Runs:** three full runs in all; the third is this merge with the mends.
 
 # 0904e – Level crossings
 
