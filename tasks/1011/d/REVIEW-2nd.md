@@ -12,7 +12,7 @@ Numbers stay fixed for the follow-ups in `tasks/answers/2026-12-30.md` and 1016a
 
 `core/road_decks.py:683–692` combines road and bridge. `blender/maker_roads.py:656–659` passes the whole mesh into `core/rail_ways.py:93–98,118–140`. A 3.805 m difference still qualifies for the same cut as a level crossing. It should report inadequate clearance and preserve the deck. Lowering the middle stretch's rail tops to −4.40 m restored the bridge, with 7.602 m measured above both rails. The step warning disappeared.
 
-**1. A pier passes through both rails with no warning.** On flat 1 m ground put a GB left-hand Stack at (0, 0), speed 80, 90°, “A railway below”. Add a straight side line from (−107.98, −38.905) to (72.02, −38.905), rail height 0.60 m. The single column of Left turn 1 at station 1045 is centred at (−17.980, −38.905). Its radius is 0.80 m. The rail centres are 0.7524 m either side. All 16 concrete sides survive `rail_ways.clip`, from −12.00 to +15.878 m. Both problem lists are empty. A train would run through concrete.
+**1. A pier passes through both rails with no collision warning.** On flat 1 m ground put a GB left-hand Stack at (0, 0), speed 80, 90°, “One road goes up”, “A railway below”. Add a straight side line from (−107.98, −38.905) to (72.02, −38.905), rail height 0.60 m. The single column of Left turn 1 at station 1045 is centred at (−17.980, −38.905). Its radius is 0.80 m. The rail centres are 0.7524 m either side. All 16 concrete sides survive `rail_ways.clip`, from −12.00 to +15.878 m. With `I.add` the only message concerns bank reach. No warning mentions the track or the column. A train would run through concrete.
 
 `core/interchange_layout.py:727–746,800–820` tests only roads in its own layout. `core/road_decks.py:575–582` makes each side one tall face. Neither end is close enough in height for `core/rail_ways.py:93–98` to cut it. Cutting a column away would also leave the span unsupported.
 
@@ -32,9 +32,13 @@ Numbers stay fixed for the follow-ups in `tasks/answers/2026-12-30.md` and 1016a
 
 `blender/maker_roads.py:656–659,761–765` clips the ribbon and unhides ground separately. `core/rail_ways.py:64–74` restores the whole cell if one corner is inside. The interpolated asphalt left over the rest of the cell can be buried. The separate absence of railway bridges and level-crossing panels is already in 0904c's report.
 
-**6. “All roads” leaves 1.45 km of motorway empty.** Put the Diamond on A1 as in 2. Pick Along a road → All roads, trucks only, gap 30 m, draw 5. Inspect the offered lanes. A1 stops at x = −725.28, A1 (2) starts at +725.28. There is no through lane between them and no slip lane. In the mixed scene 116 placements were planned, zero on the central motorway or its slips. The two outside pieces correctly take eastbound lorries at y = +8 and westbound at −8.
+**6. “All roads” leaves 1.45 km of motorway empty.** Put the Diamond on A1 as in 2. Pick Along a road → All roads, trucks only, gap 30 m, draw 5. Inspect the offered lanes. A1 stops at x = −725.28, A1 (2) starts at +725.28. There is no through lane between them and no slip lane. In the mixed scene 116 placements were planned, zero on the central motorway or its slips. The outside pieces correctly put eastbound lorries at y = +8 and westbound at −8. Changing to three then four lanes each way moved the outer lane centres to ±11.6 and ±15.2 m on both pieces.
 
 `core/road_interchange.py:795–831` splits A1. `blender/ops_vehicles.py:752–754` offers every road, but `blender/vehicle_sets.py:281–290,331–333` only asks for ordinary road objects. The drive test in `tests/test_road_interchange_shapes.py:253–284` supplies its own paths directly from the strips. It bypasses this list.
+
+**8. One track takes 19 seconds to cut into the Diamond.** Repeat 7 on a 1600 × 800 m terrain. Time `rail_ways.clip(stamp, road_decks.drawn(t, iv))` with the mesh prepared before starting the timer. The 657,956-vertex mesh took 1.46 s of CPU to draw the first time and 0.28 s warm. Clipping alone took 19.04 s elapsed at +0.60 m and 19.26 s at −4.40 m. This delays redrawing the road even with enough headroom.
+
+Linux Cloud, AMD EPYC 9V74, four CPUs of quota, one thread for NumPy. In a separate profile at −4.40 m, 7,645 calls to `vstack` took 11.03 s of 19.89 s. `core/rail_ways.py:165–175` grows the full vertex and attribute arrays again for every cut edge. The editor calls it at `blender/maker_roads.py:656–659`.
 
 ## Fix rows
 
@@ -47,6 +51,7 @@ Numbers stay fixed for the follow-ups in `tasks/answers/2026-12-30.md` and 1016a
 | 4 | 0989 with 0904c | Compare pins with the final surface, keeping bridge exceptions. Say when a railway bank moved it. | `roads.py`, `ops_maker_roads.py` | M |
 | 5 | 0904c | Match exposed ground to the actual cut edge. Test tile and asphalt heights on both sides. | `rail_ways.py`, `maker_roads.py` | M |
 | 6 | 1006b with 0629f | Include through and slip lanes in All roads. Keep the correct level, direction and shoulder through each join. | `vehicle_sets.py`, `road_interchange.py`, `road_decks.py` | L |
+| 8 | 0904c | Collect the new edges and append the vertices once. Time the final clipped mesh. | `rail_ways.py` | M |
 
 ## Merge notes
 
@@ -78,11 +83,11 @@ Fetched main `979f138ee`, 1006b `03add0062` (already an ancestor), 0904c `b26779
 | One side | 5.97% | 2 | 7.595 |
 | Service area | 2.00% | 3 | No deck |
 
-- Used `Faces.at` and `triangles` from `tests/test_road_interchange_shapes_tester.py`. Sampled 13 points across each deck at roughly 0.45 m intervals along it, in station order. Read the concrete below the upper surface and the road below that. Also sampled concrete edges at 0.28 m spacing (up to 40 divisions per edge). No concrete 0.2–4 m above a traffic surface in this sweep. These are sampled minima, not a continuous clearance guarantee.
+- Used `Faces.at` and `triangles` from `tests/test_road_interchange_shapes_tester.py`. Sampled 13 points across each deck at roughly 0.45 m intervals along it, in station order. Read the concrete below the upper surface and the road below that. Also sampled concrete edges at 0.28 m spacing (up to 40 divisions per edge). No concrete 0.2–4 m above a traffic surface in this sweep. The sampling can miss a narrower obstruction.
 - Read grades over 10 m every 2 m on the drawn slips. The steepest was 5.9894% on Stack turn 2. The same file's `ground_faults` returned empty for all 13 before rail edits. `truck_through` from `tests/test_road_interchange_shapes.py` took the tractor and semi-trailer through 69 slip paths without folding. Least lateral tyre margin was 0.33 m on Roundabout. This checks plan widths and omits the inside of roundabouts.
 
 **One continuous line.** Linux, Blender 5.2.3 Python module, 1 m terrain, same A1 and Diamond as 2 but motorway on top. Auto chose half up and half down. Side line through (−950, −690), (−950, 720), (9, 720), (9, −720), (950, −720), (950, 690). Length 5,466.39 m. Four yard tracks to its left at 100 m, reach 380 m. Pinned road as in 4. Using the three intersections at stations 690 / 2742.19 / 4776.39 m, hold the lower rail at 0.20 m through station 990, at 0.60 m for 300 m either side of the middle crossing, and at 8 m from station 4426.39. No rail problems reported.
 
 - At y = 8, downward rays on the rail heads read 0.199 m at the level cut, 0.598 m under the broken deck (7) and 8.001 m at the high crossing. The last sits on a dam. A real track bridge and level panels remain 0904g and 0904e work. After lowering the middle stretch, upward rays gave +3.200 m on concrete over −4.402 m rails.
-- Used `drive_plan.plan`, `drive.Underfoot` and `drive.places` at 4 fps with the tractor preset and the placed truck's measured footprint. Drove the two outer lanes in opposite directions and the pinned road. The high crossing takes the truck up the dam. In the first scene drove the Diamond bridge, its four slip paths and B. Approaching B on its own road works (6.875 m near midspan). A truck put straight there fails (3). At y = ±8 and ±4.4 the underside of B at x = 1051.75 is 5.6425 m, lower asphalt 0.005 m, clear 5.6375 m.
+- Used `drive_plan.plan`, `drive.Underfoot` and `drive.places` at 4 fps with the tractor preset and the placed truck's measured footprint. Drove the two outer lanes in opposite directions and the pinned road. The high crossing takes the truck up the dam. In the first scene also drove the Diamond bridge, its four slip paths and B. Extending the raw slip paths into the roundabout centres raised step warnings there. I did not verify a routed turn around each island. Approaching B on its own road works (6.875 m near midspan). A truck put straight there fails (3). At y = ±8 and ±4.4 the underside of B at x = 1051.75 is 5.6425 m, lower asphalt 0.005 m, clear 5.6375 m.
 - The first mixed scene kept all eight track records and the measured pin error after save and reopen. Used only generic scenes. No private model or equipment found in the changes reviewed.
