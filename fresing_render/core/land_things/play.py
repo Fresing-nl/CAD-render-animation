@@ -62,6 +62,18 @@ def slide(d, a):
     for x in [-0.35, 0.35] if twin else [0]:
         size = (0.56, 2, 1.32) if a["style"] == "low" else (0.56, 3.2, 1.91)
         d.other("slide", (x, 0, 0.052), size=size, colour="yellow" if x >= 0 else "red")
+        end = -size[1] / 2
+        # A horizontal runout with the same rolled lips as the inclined bed.
+        for y in (-0.162, 0.162):
+            d.stick("zinc", (x + y, end - 0.18, 0.05), (x + y, end - 0.18, 0.203), 0.021)
+        d.grid(
+            "plastic#dfad1f" if x >= 0 else "plastic#a8261d",
+            [
+                [(x + u, end - v, 0.212 + lip * (1 - v) + 0.003 - 0.022 * v) for v in (0, 0.12, 0.32, 0.49)]
+                for u, lip in ((-0.24, 0.14), (-0.19, 0.02), (-0.15, 0), (0.15, 0), (0.19, 0.02), (0.24, 0.14))
+            ],
+            0.012,
+        )
         for y in (-0.216, 0.216):
             d.bolt("steel", (x + y, size[1] / 2 - 0.26, size[2] - 0.084), 0.01)
 
@@ -107,6 +119,7 @@ def seesaw(d, a):
     floor(d, a)
     twin = a["style"] == "twin"
     for y in [-0.43, 0.43] if twin else [0]:
+        d.stick("zinc", (0, y - 0.095, 0.482), (0, y + 0.095, 0.482), 0.034)
         d.other("see_saw", (0, y, 0.052), size=(1.9 if a["style"] == "short" else 3, 0.36), colour="larch")
         for s in BOTH:
             d.stick("zinc", (0, y + 0.15 * s, 0.482), (0, y + 0.175 * s, 0.482), 0.028)

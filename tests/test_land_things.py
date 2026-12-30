@@ -3,17 +3,67 @@
 import itertools
 import json
 
-import bpy  # noqa: F401 (mathutils)
+import bpy
 import numpy as np
 import pytest
 
 from fresing_render.core import garden_things as G
 
-LAND = """trough feeder salt_lick electric_fence field_gate stile round_bale square_bale wrapped_bale silage_heap
-silage_clamp water_tank irrigation_reel irrigation_pipe beehive scarecrow hay_rack log_pile hunting_stand
-wayside_sign wayside_bench picnic_table play_swing play_slide climbing_frame seesaw sand_pit spring_horse
-goal small_goal basket tennis_net volleyball_net floodlight dugout small_stand allotment_shed
-allotment_greenhouse compost headstone chapel_bench hand_pump""".split()
+LAND = [
+    "trough",
+    "feeder",
+    "salt_lick",
+    "electric_fence",
+    "field_gate",
+    "stile",
+    "round_bale",
+    "square_bale",
+    "wrapped_bale",
+    "silage_heap",
+    "silage_clamp",
+    "water_tank",
+    "irrigation_reel",
+    "irrigation_pipe",
+    "beehive",
+    "scarecrow",
+    "hay_rack",
+    "log_pile",
+    "hunting_stand",
+    "wayside_sign",
+    "wayside_bench",
+    "picnic_table",
+    "play_swing",
+    "play_slide",
+    "climbing_frame",
+    "seesaw",
+    "sand_pit",
+    "spring_horse",
+    "goal",
+    "small_goal",
+    "basket",
+    "tennis_net",
+    "volleyball_net",
+    "floodlight",
+    "dugout",
+    "small_stand",
+    "allotment_shed",
+    "allotment_greenhouse",
+    "bean_poles",
+    "compost",
+    "headstone",
+    "chapel_bench",
+    "hand_pump",
+    "vine",
+    "orchard_row",
+    "hop_poles",
+    "maize",
+    "wheat",
+    "rapeseed",
+    "potato",
+    "sugar_beet",
+    "sunflower",
+    "grass",
+]
 
 
 @pytest.mark.parametrize("name", LAND)
@@ -27,7 +77,7 @@ def test_land(name):
         assert G.shape_key(a) == G.shape_key(G.again(a, wear=0.9, number=values[-1] + t.forms))
         info = G.info(a)
         assert info.on in ("soil", "grass", "any", "hard")
-        lo, hi = np.array(info.box)
+        _lo, hi = np.array(info.box)
         for level, limit in zip(G.LEVELS, G.LIMITS[t.group]):
             mesh = G.draw(a, level)
             v, tri = mesh["V"], mesh["T"]
@@ -49,3 +99,43 @@ def test_land(name):
                     v.max(0),
                 )
     assert len(shapes) >= (6 if name == "field_gate" else 3)
+
+
+def test_access_and_hinges():
+    for name in ("wayside_bench", "chapel_bench", "picnic_table", "play_swing", "goal", "trough", "dugout"):
+        a = G.ask(name)
+        info = G.info(a)
+        assert any(min(y for x, y in space) < info.box[0][1] for space in info.free)
+    for style in G.things()["field_gate"].choices["style"]:
+        shut = G.ask("field_gate", style=style)
+        opened = G.again(shut, door="open")
+        assert G.info(shut).door == (0, 0, 3.6)
+        assert G.draw(shut)["V"][:, 1].min() > -0.2
+        v = G.draw(opened)["V"]
+        assert v[:, 1].min() < -3.4
+        swing = np.array(G.info(shut).free[0])
+        leaf = v[v[:, 1] < -0.17, :2]
+        assert (leaf >= swing.min(0)).all() and (leaf <= swing.max(0)).all()
+
+
+def test_crop_instances():
+    from fresing_render.blender import garden_things as GT
+    from fresing_render.core.land_things.plants import CROPS
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    asks = [G.ask(name, number=i) for name in CROPS for i in range(3)]
+    for a in asks:
+        assert len(G.draw(a, "far")["T"]) <= 72
+        assert G.info(G.again(a, stage="stubble")).height < G.info(G.again(a, stage="young")).height < G.info(a).height
+    rows = [(asks[i % len(asks)], (i % 100, i // 100, 0), 0) for i in range(10000)]
+    ob = GT.add_many(scene, rows)
+    GT.set_level(ob, "FAR")
+    instances = [
+        len(q.object.data.polygons)
+        for q in bpy.context.evaluated_depsgraph_get().object_instances
+        if q.is_instance and q.object.type == "MESH"
+    ]
+    assert len(instances) == 10000 and max(instances) <= 72
+    assert len(GT.shapes()) == len(asks)
+    assert sum(GT.SHAPE in ob for ob in bpy.data.objects) == 2 * len(asks)

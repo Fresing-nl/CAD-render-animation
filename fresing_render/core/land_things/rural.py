@@ -1,12 +1,13 @@
 """Orchard, farm track, chapel and allotment furniture."""
 
+from itertools import pairwise
 from math import cos, sin, tau
 
 import numpy as np
 
 from ..garden_things import ask, info
 from ..garden_things.base import oblong
-from .base import BOTH, WOOD, DARK, HAY, access, flange, land, slats
+from .base import BOTH, DARK, HAY, WOOD, access, flange, land, slats
 
 
 def hive(d, a):
@@ -115,7 +116,7 @@ def sign(d, a):
                 for side in BOTH:
                     with d.at((0.342, -0.075 + side * 0.017, -0.045), rz=180 if side > 0 else 0):
                         for line in lines:
-                            for (x, z), (u, v) in zip(line, line[1:]):
+                            for (x, z), (u, v) in pairwise(line):
                                 d.stick_square("painted#f1e4be", (x - width / 2, 0, z), (u - width / 2, 0, v), (0.0018, 0.013), r=0)
             for z in (-0.048, 0.048):
                 d.bolt("steel", (0, -0.092, z), 0.01, "-y")
@@ -251,7 +252,7 @@ def building(a):
 
 def allotment(d, a):
     q = building(a)
-    from ..garden_things import things, base
+    from ..garden_things import base, things
 
     t = things()[q["thing"]]
     t.draw(d, base.Asked(t, q))

@@ -1,6 +1,7 @@
 """Equipment at a pitch and along its touchline."""
 
 from math import cos, sin, tau
+
 import numpy as np
 
 from .base import BOTH, WOOD, access, flange, land, slats
@@ -45,12 +46,19 @@ def goal(d, a):
         CORD,
     )
     d.stick("paint", (-w / 2 - r, front, h + r), (w / 2 + r, front, h + r), r)
-    d.stick("zinc", (-w / 2, back, 0.027), (w / 2, back, 0.027), 0.027)
+    d.stick("zinc", (-w / 2 - r, back, 0.027), (w / 2 + r, back, 0.027), 0.027)
     for s in BOTH:
         x = s * (w / 2 + r)
         d.stick("paint", (x, front, 0), (x, front, h + r), r)
         d.stick("zinc", (x, front, 0.027), (x, back, 0.027), 0.027)
         d.tube("zinc", [(x, front, h), (x, roof, h), (x, back, 0.027)], 0.019)
+        if not d.far:
+            for y in np.linspace(front, roof, 6):
+                d.stick(CORD, (x, y, h), (s * w / 2, y, h), 0.004)
+            for t in np.linspace(0.08, 0.98, 8):
+                y = roof + (back - roof) * t
+                z = h * (1 - t) + 0.018 * t
+                d.stick(CORD, (x, y, z), (s * w / 2, y + 0.12 * sin(t * tau / 2), z), 0.004)
         for y in (front, back):
             d.bolt("steel", (x, y, 0.053), 0.012)
         mesh(
@@ -121,7 +129,7 @@ def basket(d, a):
             d.box("paint#2d3136", (0.035, 0.007, h), (s * (w - 0.035) / 2, -0.124, z))
         d.bolt("steel", (s * 0.5, -0.129, 3.33), 0.013, "-y")
     red = "paint#e04b1a"
-    d.box(red, (0.17, 0.205, 0.048), (0, -0.222, 3.012))
+    d.box(red, (0.17, 0.16, 0.048), (0, -0.2, 3.012))
     d.turned(
         red,
         [(0.235 + 0.010 * cos(t), 0.010 * sin(t)) for t in np.arange(10) * tau / 10],
@@ -156,10 +164,10 @@ def light(d, a):
             d.stick("steel", (x + s * 0.17, 0, 8.27), (x + s * 0.266, 0, 8.27), 0.026)
         with d.at((x, 0, 8.27), rx=32):
             d.soft("paint#42474b", (0.45, 0.19, 0.38), r=0.037)
-            d.box("glass", (0.407, 0.014, 0.33), (0, -0.099, 0))
+            d.box("glass", (0.407, 0.014, 0.33), (0, -0.122, 0))
             if not d.far:
                 for k in range(3):
-                    d.box("plastic#efe8c3", (0.38, 0.022, 0.087), (0, -0.083, (k - 1) * 0.103))
+                    d.box("plastic#efe8c3", (0.38, 0.022, 0.087), (0, -0.102, (k - 1) * 0.103))
                 for k in range(9):
                     d.box("alu", (0.012, 0.065, 0.31), ((k - 4) * 0.045, 0.108, 0))
                 d.tube("rubber", [(0, 0.11, 0), (0.07, 0.17, -0.16), (0.12, 0, -0.27)], 0.009, spline=3)
@@ -192,7 +200,7 @@ def shelter(d, a):
         d.tube("zinc", [(x, y, z) for y, z in pts], 0.035)
         flange(d, x, 0.65, 0.18)
     for s in BOTH:
-        d.plate("milk", [(0.65, 0), (-0.53, 0), (-0.53, 1.72), (-0.10, 1.98), *pts[-2:0:-1]], 0.016, (s * 2.06, 0, 0), "side")
+        d.plate("glass", [(0.65, 0), (-0.53, 0), (-0.53, 1.72), (-0.10, 1.98), *pts[-2:0:-1]], 0.016, (s * 2.06, 0, 0), "side")
         d.stand("zinc", (0.051, 0.051, 1.74), (s * 2.06, -0.53, 0))
         d.stand("steel", (0.091, 0.39, 0.39), (s * 1.48, 0, 0))
     d.box("steel", (3.8, 0.14, 0.08), (0, 0, 0.38))
