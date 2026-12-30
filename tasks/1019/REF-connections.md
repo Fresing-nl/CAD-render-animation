@@ -1293,3 +1293,34 @@ T, S, E include the chassis runs. The other A tables repeat the complete drive a
 |rails 152#2 high-voltage cable|-200,0,1045 → -950,0,980|inverter −10 → e-motor 15|inverter to motor terminals|air|
 |rails 152#3 high-voltage cable|-200,100,1045 → -950,60,980|inverter −10 → e-motor 24|inverter to motor terminals|air|
 
+
+## Suspension from empty to loaded
+
+**Opened and worked out** on B. [Springs, travel and attachment points](https://github.com/Fresing-nl/CAD-render-animation/blob/45445612d/fresing_render/core/vehicles/chassis/springs.py#L15-L130) · [ride height](https://github.com/Fresing-nl/CAD-render-animation/blob/45445612d/fresing_render/core/vehicles/truck_space.py#L169-L182) and 219–230 · [rig](https://github.com/Fresing-nl/CAD-render-animation/blob/45445612d/fresing_render/core/vehicles/truck_rig.py#L14-L71) · [placement](https://github.com/Fresing-nl/CAD-render-animation/blob/45445612d/fresing_render/core/vehicle_rig.py#L547-L569), 649–686, 801–812.
+
+B uses the **rear** kind and the fraction of rated payload (rated mass less kerb, capped at one). Maximum frame sink is 50 steel, 40 leaves, 15 rubber, zero for the others. Leaves on an air cab start 40 higher, front drive asks for 120 extra. Cab limits clip these changes. Up travel loses the sink down to a minimum 30. Down travel stays unchanged. On S the frame goes 1046 → 1037 with five tonnes, leaving 71 up at the front and 91 at the rear. A real levelling valve can hold air height, but a passive front spring still responds to its own axle load.
+
+**How to read the errors.** B long_round flat 4×2 except as shown. Load column gives frame top empty → with 5 t and remaining bump at 5 t. Other pairs are droop / bump at the two **empty** limits. Using the suspension plan and placed node matrices, move both wheels of the indicated axle together, others still. For a hung link, compare its far point carried by the link with the same point carried by the axle. For a through shaft start on the other axle. Report left side, or centre for a single node. The fixed pivot stays put (0). For dampers compare the lower tube at 60% of rest length to the upper tube axis, perpendicular distance. Numbers are mm. Zero is the goal for a pinned joint or shared axis. A spring slide is allowed to slide.
+
+|Kind and axle|Down/up|Frame, up left|Arm, pack or half leaf error|Other rod error|Stabiliser arm error|Shaft error|Damper axis error|
+|---|---:|---|---|---|---|---|---|
+|Air front|100/80|1015→1015, 80|49.2/28|—|2.6/24|—|21.1/16.7|
+|Air rear, four bags|100/80|1015→1015, 80|50.6/23.2|V 20.5/6.1|2.8/12.5|19.8/10.5|21.1/16.7|
+|air_two rear|110/80|1015→1015, 80|40.5/16.5|V 23.3/6.1|3.5/12.5|22.2/10.5|23.3/16.7|
+|Air tag 6×2|100/80|1015→1015, 80|50.5/23.1|Panhard 41.5/20.1|2.3/12.5|—|21.1/16.6|
+|Leaves front, air rear|70/70|1015→1015, 70|19.1/13|—|3.1/16.5|—|14.7/14.6|
+|Leaves rear|70/70|1055→1041, 56|13.1/6.6|—|3.2/16.6|15.1/11.5|13.6/13.5|
+|Steel front and rear, front measured|90/80|1055→1038, 63|30.2/18.4|—|2.4/20|—|17.5/15.4|
+|Steel rear|90/80|1055→1038, 63|18.1/7|—|2.6/20|20.1/12.9|17.6/15.4|
+|Rubber 6×4 last|100/80|1015→1012, 76|7.8/5|Upper 4.7/9|—|7.3/4.7|—|
+|Paired steel 6×4 last|120/100|1055→1043, 88|11.2/7.8|Low 16.3/5.7, upper 7.7/13|—|10.5/7.3|—|
+|Paired leaves 6×4 last|110/90|1055→1046, 80|9.4/6.3|Low 14/4.3, upper 6.1/10.9|—|8.8/5.9|—|
+|Hydraulic front|130/110|1015→1015, 110|67.1/35.9|—|7.9/38.4|—|Strut 5.4/1.1|
+|Hydraulic rear|130/110|1015→1015, 110|50.1/20|V 29.5/6.5|5.8/20.2|27.4/13.5|Strut 5.9/1.5|
+|Independent front|100/90|1015→1015, 90|wishbones|Tie 0/0 straight|—|—|0/0|
+
+**Why the ends move** (worked out). M `truck_rig.py` 8–27 and `chassis/axle.py` 151–175, 205–226, 297 put whole links on the beam, carrying even their frame ends with it. B rotates each hung piece from its pivot according to rise over the main horizontal span. The far point describes an arc. The axle does not follow all these arcs. On paired packs the ends should slide against the saddles, the two halves should share a rocker or bend about the central pin. Single leaves should flatten and take up length at the shackle. Radius rods, torque rods and stays need constant eye distances, with axle pitch, fore/aft and lateral motion solved together. The transverse stabiliser and links stay on the frame, its end arms turn separately. The tag lift bags push ahead of the pivots, with no separate air or lift sequence. B `chassis/springs.py` 157–212, 325–455, 572–577.
+
+- **Air.** B `chassis/axle.py` 67–78 puts the front seat top at axle −67.5. The bag foot is at −10, leaving **57.5** clear on T (`springs.py` 240). Behind, the four feet meet their seats. In `chassis/_steel.py` 166–181 the rigid piston reaches 0.80 of rest height, the bag comes down to 0.30. Front / rear four / rear two stand 270 / 262 / 282 high. Even at full droop their vertical overlaps are 35 / 31 / 31. At full bump the piston passes the nominal bag top by **26 / 27.6 / 23.6**. The rubber should roll and change shape. On independent suspension the foot follows the lower arm while the upper plate stays level. The drawn inboard wishbone eye is 15 outboard of the nominal pivot along its axis (`springs.py` 509–536).
+- **Dampers.** Eyes stay at the designated low and high pivots on the beam example. The two axes separate because the rotation about x ignores the 100 fore/aft offset. T rear rest length √(100² + 10² + 470²) = 480.6. Lower reach 0.60 and upper reach 0.58 give at most 567.2 together. Droop needs 578.8, leaving at least **11.6** daylight even if aligned. Nominal radial room at the lip is just 0.12 × 34 = 4.1. B `_steel.py` 207–215. Hydraulic struts have more overlap (rod begins at 0.20, barrel ends at 0.60 plus 28). Their hoses and levelling lever do not solve the stroke with them (`springs.py` 471–504).
+
