@@ -13,7 +13,7 @@ from . import _people as P
 from . import runs
 from ._kit import Arm, Body, Legs, Move, Node, Put, Ram, Rig, Run, Shape
 from ._lift import FRONT, K, SIDE, TOP, bolt, circle, drawn, few, rbox, revolve, rounded, signs, slab, tube
-from .scissor_electric import BODY, BOTH, OUTR, bow, pocket, under_floor
+from .scissor_electric import BODY, BOTH, OUTR, bow, pocket, rails_far, under_floor
 from .scissor_old import bar, side_rail
 from .scissors import DECK, DECK_REAR, HOW, LIFT, geo, low, rig as scissor_rig, work
 
@@ -212,6 +212,7 @@ def deck(m, v):
     under_floor(m, v, hw, x0, 0.0)
     P.tread(m, x0 + .004, -.004, -hw + .012, hw - .012, 0.0, pitch=.075)
     m.box(x0, 0, hw, -.15, .16)
+    rails_far(m, x0, 0, hw)
     y, g0, g1 = hw - .006 - SQ / 2, -1.500, -2.090
     left, right = [(x0 + SQ / 2, g1), (g0, -SQ / 2)], [(x0 + SQ / 2, -SQ / 2)]
     for s, runs_ in ((1, left), (-1, right)):

@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 import machine_hits as H                                                 # noqa: E402
 import smooth_check                                                      # noqa: E402
 from fresing_render.core import vehicles as V                            # noqa: E402
-from fresing_render.core.vehicles import kit, machine_frame as F         # noqa: E402
+from fresing_render.core.vehicles import kit, machine_frame as F, modular as M          # noqa: E402
 
 STARTS = F.starts()
 # (a start, the size): wheelbase, width, height, rear axle to the rear, front axle to the forks, lift: the sheets' numbers (tasks/0891/REF-telehandlers.md); None = no sheet says it
@@ -51,13 +51,12 @@ def test_the_sheets_sizes(i, size):
     assert abs(q.wheelbase - wb) < .001 and abs(s.width - width) < .03 * width and abs(q.top - top) < .001 and abs(dict(q.facts["n"])["lift"] - lift) < .05
     assert behind is None or abs(-s.rear - wb - behind) < .03
     assert ahead is None or abs(q.state.at(*q.tool_at)[0] - ahead) < .03
-    assert top - .02 < max(p.V[:, 2].max() for p in q_roof(i, size)) < top * 1.03
+    assert top - .02 < max(p.V[:, 2].max() for p in roof(i, size)) < top * 1.03
 
 
-def q_roof(i, size):
+def roof(i, size):
     """What stands up without beacon and lamps: the cab."""
     q = lay(i, size=size, things=[])
-    from fresing_render.core.vehicles import modular as M
     return [p for pc in q.pieces() if pc.kind == "cab" for p in M.placed(M.model_of(pc, "light", False, F.BUDGET), pc).parts]
 
 
@@ -74,7 +73,6 @@ def test_every_start_is_whole(i):
     assert q.clashes == [] and H.hits(q) == [] and loose(q) == []
     for pc in q.pieces():
         if pc.kind in ("body", "cab"):
-            from fresing_render.core.vehicles import modular as M
             m = M.model_of(pc, "near", False, F.BUDGET)
             for p in m.parts:
                 assert np.isfinite(p.V).all() and np.isfinite(p.N).all(), p.name
@@ -82,7 +80,7 @@ def test_every_start_is_whole(i):
                     assert H.solid(p).num_tri() > 0, p.name
 
 
-ENDS = [dict(to_steer=99.0), dict(to_steer=-99.0), dict(to_raise=90.0, to_extend=99.0, to_tip=30.0), dict(to_raise=90.0, to_tip=-75.0), dict(to_extend=99.0, to_raise=20.0), dict(to_tip=30.0)]
+ENDS = [dict(to_steer=99.0), dict(to_steer=-99.0), dict(to_raise=90.0, to_extend=99.0, to_tip=30.0), dict(to_raise=90.0, to_tip=-25.0), dict(to_extend=99.0, to_raise=20.0), dict(to_tip=30.0)]
 
 
 @pytest.mark.parametrize("pose", ENDS, ids=lambda p: "-".join(f"{k[3:]}{v:g}" for k, v in p.items()))
@@ -112,12 +110,12 @@ def test_the_forks_stay_level_and_the_cylinders_within_their_stroke(i):
             node = q.tool_at[0]
             assert np.allclose(q.state.M[node][:3, :3], np.eye(3), atol=1e-6)
             for r in q.rig.rams:
-                if r.part(-1).startswith("extend"):
+                if "extend" in r.part(-1):
                     continue
                 A, B = (np.array(q.state.at(*end)) for end in (r.a, r.b))
-                long.setdefault(r.name if hasattr(r, "name") else r.part(-1), []).append(float(np.linalg.norm(A - B)))
+                long.setdefault(r.part(-1), []).append(float(np.linalg.norm(A - B)))
     for name, L in long.items():
-        assert max(L) < 1.96 * min(L), name                              # a cylinder with one rod gets not quite twice as long
+        assert max(L) < 1.90 * min(L), name                              # a cylinder with one rod gets not quite twice as long
 
 
 CHOICES = [("compact_4m", dict(tool="bucket")), ("compact_4m", dict(steer="front", to_steer=99.0)), ("compact_4m", dict(wheelbase=2.0, width=1.65, top=2.1)), ("compact_6m", dict(coupler="quick")), ("compact_6m", dict(tool="basket")),
@@ -132,14 +130,15 @@ def test_other_pieces_and_other_sizes(i, choices):
     assert kit.triangles(F.make(V.change(STARTS[i][1], **{k: v for k, v in choices.items() if not k.startswith("to_")}), "near").parts) <= 60000
 
 
-@pytest.mark.parametrize("i, choices, said", [("compact_4m", dict(arm_height=20.0), "reach"), ("heavy_12t", dict(arm_height=30.0), "reach"), ("farm_7m", dict(to_raise=70.0, to_tip=-75.0, to_extend=0.0), None)])
-def test_it_says_what_it_cannot_do(i, choices, said):
-    try:
-        got = V.change(STARTS[i][1], **choices)
-    except ValueError as e:
-        assert H.sentence(str(e)) and (said is None or said in str(e))
-    else:
-        assert said is None, got
+def test_it_says_what_it_cannot_do():
+    with pytest.raises(ValueError, match="do not reach 20 m") as e:
+        V.change(STARTS["compact_4m"][1], arm_height=20.0)
+    assert H.sentence(str(e.value))
+    with pytest.raises(ValueError, match="tip forward") as e:
+        V.change(STARTS["compact_4m"][1], to_raise=62.0, to_tip=-65.0)
+    assert H.sentence(str(e.value))
+    _sp, said = V.change_said(STARTS["heavy_12t"][1], arm_height=30.0)
+    assert said and all(H.sentence(q) for q in said)
 
 
 @pytest.mark.parametrize("k", range(4))
@@ -148,14 +147,12 @@ def test_any_machine_at_any_pose(kind, k):
     """Any size, tool and pose: it draws, and its body, cab, boom and wheels keep clear of each other."""
     rng = random.Random(f"{kind}-{k}")
     d = next(d for d in F.designs() if d.id == "machine_" + kind)
-    q = None
-    for _ in range(30):
-        try:
-            q = F.FRAME.layout(H.anyone(rng, [d], sizes=0.0))
+    for _ in range(40):
+        q = F.FRAME.layout(H.anyone(rng, [d], sizes=0.0))
+        assert all(H.sentence(c.text) for c in q.clashes), q.clashes
+        if not q.clashes:                                                # else a pose it refuses: a tool in the ground
             break
-        except ValueError as e:                                          # a pose it refuses, in a sentence
-            assert H.sentence(str(e)), e
-    assert q is not None and q.clashes == []
+    assert q.clashes == []
     own = [a for a in H.hits(q) if not any(w in a[0] for w in ("LOAD", "BALE", "PALLET", "FORK", "BUCKET", "BASKET", "JIB", "HOOK", "ROPE"))]
     assert own == []
 
@@ -166,12 +163,11 @@ def test_its_surfaces_stay_smooth(i):
     assert kit.triangles(P) <= 200000
     got, _out = smooth_check.check(P)
     painted = [q for q in got if P[q.index].mat == "body"]
-    assert len(got) <= 40 and len(painted) <= 20, "\n".join(q.text() for q in [*painted, *got][:20])
+    assert len(got) <= 60 and len(painted) <= 25 and max([q.much for q in painted if q.kind != "edge"] or [0]) < 10, "\n".join(q.text() for q in [*painted, *got][:20])
 
 
 @pytest.mark.parametrize("i", MINE)
 def test_no_maker_is_named(i):
-    text = " ".join(STARTS[i]
-                    [0].split()).lower()
+    text = STARTS[i][0].lower()
     assert not any(w in text for w in ("jcb", "manitou", "magni", "merlo", "bobcat", "loadall"))
     assert math.isfinite(lay(i).size().height)

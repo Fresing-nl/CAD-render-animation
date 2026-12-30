@@ -1023,9 +1023,9 @@ def platform(m, v):
     cw = min(.46, W * .42)
     control_box(m, (x0 + .125, ym, rail - .10), 180, cw, sticks=2 if not v.count else 3, guard=None if v.count else "body")
     m.add(*(rbox("BOX BRACKET", "blackpaint", (.10, .030, .008), (x0 + .05, ym + e, rail + .012), .002, 1) for e in (-.13, .13)))
-    if not m.light and not v.count:                                          # the loop over the controls, and the foot switch
+    if not v.count:                                          # the loop over the controls, and the foot switch
         g = [(x0 + .022, ym - cw * .62, rail - .02), (x0 + .022, ym - cw * .62, rail + .34), (x0 + .26, ym - cw * .62, rail + .34), (x0 + .26, ym + cw * .62, rail + .34), (x0 + .022, ym + cw * .62, rail + .34), (x0 + .022, ym + cw * .62, rail - .02)]
-        m.add(tube("GUARD LOOP", "body", bent(g, .08, 5), .014, 12 if m.close else 7))
+        m.add(tube("GUARD LOOP", "body", bent(g, .08, 5) if m.near else g, .014, 12 if m.close else 7 if m.near else 3))
     if m.near:
         m.add(slab("FOOT SWITCH", "blackpaint", rounded([(x0 + .20, z0 + .069), (x0 + .36, z0 + .069), (x0 + .36, z0 + .115), (x0 + .20, z0 + .140)], .010, 3), SIDE, ym + .20, ym + .32, .004))
         m.add(rbox("BOX BRACKET", "blackpaint", (.05, .20, .06), (x0 + .025, W / 2 - .24, rail - .53), .003, 1) if W > 1.5 else None)

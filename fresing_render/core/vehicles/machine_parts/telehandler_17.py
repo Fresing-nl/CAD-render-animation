@@ -144,6 +144,9 @@ def place(v, sort="cabin", f=None, but=OF_FRAME) -> Model:
         doors["door_fl"] = Door(f.one(at), tuple(axis.tolist()), 95.0)
     else:
         ps += named(panes, "ROOF")
+    if level == "light":                                                     # a plain box for each mirror, so that it is as wide from far away
+        lone = [p for p in group("weight+rest", "near").parts if p.name == "MIRROR"]
+        ps = [*ps, *(kit.rbox("MIRROR", "plastic", tuple(np.ptp(p.V, axis=0)), (p.V.min(0) + p.V.max(0)) / 2, 0, 0) for p in lone)]
     out = f.model(thin(ps, level, "cab"))
     a = np.array([-.50, 0, .866])
     out.steer, out.doors = (f.one((-1.200, drawn().MID, 1.985)), tuple((a / np.linalg.norm(a)).tolist())), doors

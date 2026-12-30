@@ -4,7 +4,7 @@
 them; ``fender`` a mudguard; ``Cabin`` + ``cab`` a cab beside the boom, one skin cut from its side view with panes in rubber, a door that opens, the driver's place;
 ``tread`` + ``dish`` a lugged tyre on its dished rim; ``lamp``, ``mirror``, ``tail_lamps``. Used by ``tele_farm``, ``tele_farm_old`` and ``tele_heavy`` too.
 
-**The compact ones:** ``tele_small_rear`` (1.8 t: the engine across the back under a round bonnet, the boom low beside the cab) and ``tele_small_side`` (2.5 and 3 t: the
+**The compact ones,** one body whose engine sits after the size (``beside``): ``small_rear`` (1.8 t: the engine across the back under a round bonnet, the boom low beside the cab) and ``small_side`` (2.5 and 3 t: the
 engine in a box beside the boom, a tall rounded counterweight behind). Their numbers and where they come from: ``tasks/0891/REF-telehandlers.md``.
 Metres; the front axle at x = 0, the road at z = 0, x forward, y left.
 """
@@ -14,14 +14,13 @@ import functools
 from dataclasses import dataclass
 
 from ..kit import Door
-from ..machine_looks.telehandler_site import flowing
 from ._kit import Body, Drive, Mount, Place, Run, Shape, bent, math, np  # noqa: F401
 from ._lift import (BOTH, FLAT, FRONT, K, SIDE, TOP, Lamp, against, armrest, badge, ball_box, bolt, both, cast, circle, cross, drawn, ext, few, grown, hit, join, laid, less, letters, many, meet, pane_in, pedals,  # noqa: F401
                     plane, prism, rbox, rect, revolve, rod, rounded, seat, seen, shell, slab, soft, solid, tagged, tube, turned, unit, vents, wheel_column, wide)
 from .runs import ROWS, four
 from .truck_small_hidden import skin
 
-MOST = {"body": (84000, 18000, 900), "cab": (64000, 16000, 900)}         # triangles: close up, near, light
+MOST = {"body": (82000, 18000, 900), "cab": (62000, 16000, 900)}         # triangles: close up, near, light
 
 
 def own(v, name, usual):
@@ -52,6 +51,30 @@ class Fit:
 
     def __call__(self, P):
         return [(self.x(x), self.z(z)) for x, z in P]
+
+
+def flowing(P, r, even):
+    """A closed outline whose bend rises and falls evenly (as ``telehandler_site.flowing``, its points twice as close): the way it goes, along the line, without
+    everything shorter than ``even``."""
+    P = np.asarray(K.soft(P, r, 3.0), float)
+    Q = np.concatenate([P, P[:1]])
+    d = np.diff(Q, axis=0)
+    at = np.concatenate([[0], np.cumsum(np.linalg.norm(d, axis=1))])
+    n = int(at[-1] / .003)
+    ds = at[-1] / n
+    u = (np.arange(n) + .5) * ds
+    d = d[np.clip(np.searchsorted(at, u, "right") - 1, 0, len(P) - 1)]
+    a = np.unwrap(np.arctan2(d[:, 1], d[:, 0]))
+    slope = round((a[-1] - a[0]) / (2 * math.pi)) * 2 * math.pi * np.arange(n) / n
+    a = np.fft.irfft(np.fft.rfft(a - slope) * np.exp(-.5 * (2 * math.pi * np.fft.rfftfreq(n, ds) * even) ** 2), n) + slope
+    V = np.cumsum(np.stack([np.cos(a), np.sin(a)], 1) * ds, 0)
+    V -= np.outer(np.arange(1, n + 1) / n, V[-1])
+    V += np.stack([np.interp(u, at, Q[:, i]) for i in (0, 1)], 1).mean(0) - V.mean(0)
+    keep = [0]
+    for i in range(1, n):
+        if abs(a[i] - a[keep[-1]]) > math.radians(2.5) or (i - keep[-1]) * ds > .06:
+            keep.append(i)
+    return V[keep]
 
 
 def smooth(P, r, even=.02):
@@ -336,7 +359,7 @@ def cab(m, v, c: Cabin):
         zr = float(np.mean(top)) if top else z
         m.add(pane_in("ROOF", _roof(c), (np.eye(3), np.array([0, 0, zr - .010])), rubber=.012, deep=.016, fine=m.close))
         for x in np.linspace(max(c.roof) - .09, min(c.roof) + .09, c.bars) if c.bars else ():
-            m.add(rbox("ROOF BAR", "blackpaint", (.024, c.y1 - c.y0 - .20, .034), (x, c.mid - c.lean * .6, zr + .024), .009 if m.close else .006, 5 if m.close else 1))
+            m.add(rbox("ROOF BAR", "blackpaint", (.024, c.y1 - c.y0 - .20, .034), (x, c.mid - c.lean * .6, zr + .024), .004, 1))
     # ---- the wiper: its foot under the glass, an arm, the blade
     s = 1 if F[1, 0] > 0 else -1
     mid = c.mid - c.lean * (c.wind[0][1] - c.z0) / 2
@@ -392,7 +415,8 @@ def lamp(m, name, at, kind="dipped", size=(.150, .125, .070), side_=1, amber=Tru
 
 def mirror(m, at, to, w=.17, h=.26, arm=()):
     """A mirror in its housing on a bent tube through ``arm``."""
-    if m.light:
+    if m.light:                                                              # a plain box, so that it is as wide from far away
+        m.add(rbox("MIRROR", "plastic", (.044, w, h), np.asarray(at, float) - .022 * np.asarray(to, float) / np.linalg.norm(to), 0, 0))
         return
     o = rounded([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], min(w, h) * .22, 10 if m.close else 3)
     Q = against(at, to)
@@ -454,7 +478,7 @@ def dish(m, rim, W, nuts=8, mat="wheelpaint", hub=.34, out=.10, cap="castiron"):
     m.add(turned("DISC", mat, [(0, d), (r * .60, d), (r * .70, d + .010), (r * .80, d + .012), (r * .86, d - .002), (r * .86, d - .016), (0, d - .016)], n, 18))
     if m.light:
         return
-    m.add(turned("RIM", mat, [(r * .84, d - .006), (r * .90, d + .012), (r * .925, b * .72), (r * .985, b * .79), (r * 1.045, b * .86), (r * 1.055, b * .835), (r * 1.03, b * .76), (r * .965, b * .68), (r * .955, -b * .8), (r * .89, -b * .8), (r * .89, d - .03), (r * .84, d - .022)], n),
+    m.add(turned("RIM", mat, [(r * .84, d - .006), (r * .90, d + .012), (r * .925, b * .72), (r * .985, b * .79), (r * 1.045, b * .86), (r * 1.055, b * .835), (r * 1.03, b * .76), (r * .965, b * .68), (r * .955, -b * .8), (r * .89, -b * .8), (r * .89, d - .03), (r * .84, d - .022)], 64 if m.close else n),
           turned("HUB", cap, [(0, d + out), (r * hub * .74, d + out), (r * hub * .86, d + out * .92), (r * hub * .93, d + out * .75), (r * hub, d + .012), (r * hub * 1.10, d + .006), (r * hub * 1.10, d - .006), (0, d - .006)], 36 if m.close else 26))
     m.add(turned("HUB CARRIER", "castiron", [(r * .30, d - .015), (r * .42, d - .02), (r * .40, -.02), (r * .30, -.05), (r * .22, -.055), (r * .22, d - .015)], 28 if m.close else 12))
     p = r * .62 if hub < .5 else r * .74
@@ -539,12 +563,12 @@ def small_rear(m, v):
           right=(q([(-2.36, .82), (-2.36, .92), (-2.24, 1.10)]) + [(hx - .11, hz + .11), (hx + .13, hz + .12)] + q([(-1.55, .92), (-1.10, .66), (-.47, .62), (-.47, .30), (-1.40, .30), (-1.50, .82)]), [.02, .05, .08, .07, .07, .2, .2, .05, .05, .08, .10]))
     # ---- the bonnet: its side view, drawn in at the top and round at the back
     top = smooth(q(SMALL_TOP), [.01, .05, .3, .6, .4, .25, .10, .04, .01], .045)
-    sec = smooth([(yl + .002, q.z(.60)), (w - .015, q.z(.60)), (w - .020, q.z(1.02)), (w - .050, q.z(1.20)), (w - .150, q.z(1.40)), (yl + .002, q.z(1.40))], [.004, .01, .12, .16, .14, .004], .045)
+    sec = smooth([(yl + .002, q.z(.60)), (w - .015, q.z(.60)), (w - .020, q.z(1.02)), (w - .050, q.z(1.20)), (w - .150, q.z(1.40)), (yl + .002, q.z(1.40))], [.004, .01, .12, .16, .14, .004], .03)
     plan = smooth([(q.x(-1.10), yl), (q.x(-2.36), yl), (q.x(-2.52), yl + .10), (q.x(-2.52), w - .20), (q.x(-2.38), w - .02), (q.x(-1.10), w)], [.004, .05, .10, .16, .16, .004], .045)
     _box(m, "BONNET", "body", [(top, SIDE, -2, 2, 0), (sec, FRONT, -4, 0, 0), (plan, TOP, 0, 2, 0)], .030)
     # ---- the box on the right beside the boom: tank and valves
     low = smooth(q([(-.62, .62), (-.60, .92), (-.70, 1.16), (-.92, 1.27), (-1.55, 1.30), (-2.136, 1.27), (-2.361, 1.18), (-2.459, 1.04), (-2.500, .95), (-2.500, .80), (-1.40, .80), (-1.28, .62)]), [.03, .15, .14, .14, .5, .4, .2, .1, .04, .02, .10, .04], .045)
-    sec = smooth([(yr - .002, q.z(.55)), (yr - .002, q.z(1.38)), (-w + .13, q.z(1.38)), (-w + .040, q.z(1.18)), (-w + .012, q.z(1.0)), (-w + .012, q.z(.55))], [.004, .004, .12, .14, .12, .01], .045)
+    sec = smooth([(yr - .002, q.z(.55)), (yr - .002, q.z(1.38)), (-w + .13, q.z(1.38)), (-w + .040, q.z(1.18)), (-w + .012, q.z(1.0)), (-w + .012, q.z(.55))], [.004, .004, .12, .14, .12, .01], .03)
     _box(m, "SIDE BOX", "body", [(low, SIDE, -2, 2, 0), (sec, FRONT, -4, 0, 0)], .028)
     # ---- the bumper: a shelf with the lamps in it, above the rear wheels and round the back
     shelf = smooth(q([(-1.27, .84), (-1.45, .93), (-1.62, .955), (-2.14, .992), (-2.525, 1.004), (-2.522, .83), (-2.45, .79), (-1.95, .835), (-1.62, .80), (-1.38, .70)]), [.02, .10, .2, .5, .03, .04, .05, .3, .2, .05], .032)
@@ -566,7 +590,7 @@ def small_rear(m, v):
     fender(m, 0, v.tyre_r, 60, 170, w - v.tyre_w - .02, w - .004, .055, stays=((112, [(q.x(-.17), yl - .012, q.z(.52)), (q.x(-.17), yl - .012, q.z(.835))]),))
     fender(m, 0, v.tyre_r, 60, 170, -w + v.tyre_w + .02, -w + .004, .055, stays=((158, [(q.x(-.50), yr - .012, q.z(.56)), (q.x(-.50), yr - .03, q.z(.58))]),))
     axles(m, v)
-    fronts(m, v, (q.x(.08), w - .10, q.z(1.37)), (q.x(.05), yl - .01, q.z(.74)), (q.x(.05), yr + .01, q.z(.74)))
+    fronts(m, v, (q.x(.08), w - .10, q.z(1.37)), (q.x(.30), yl - .01, q.z(.56)), (q.x(-.62), yr + .01, q.z(.50)))
     tail_lamps(m, (q.x(-2.516), w - .30, q.z(.905)), w=.19, h=.075)
     if m.near:
         badge(m, (q.x(-2.52), 0, q.z(.93)), (-1, 0, 0), .05)
@@ -586,7 +610,7 @@ def tail_box(m, v, o, r, yl, yr, slot, floor, end, corner=.10, mat="body", rnd=.
 def pod(m, v, o, r, sec, sr, plan=None, split=None, grille=None, handle=None, name="ENGINE", rnd=.03, mats=("body", "body")):
     """The engine's box beside the boom: its side view ``o``, its section ``sec`` (y, z) and, if given, its plan. ``split`` = [(x, z), …]: above that line it is the hood that opens
     (its own sheet over a gap), under it the tub. ``grille`` = (x, y, z, long, high, slits): slits in its flank."""
-    cut = [(smooth(o, r, .042), SIDE, -3, 3, 0), (smooth(sec, sr, .042), FRONT, -9, 3, 0)] + ([(smooth(*plan, .03), TOP, 0, 4, 0)] if plan else [])
+    cut = [(smooth(o, r, .042), SIDE, -3, 3, 0), (smooth(sec, sr, .03), FRONT, -9, 3, 0)] + ([(smooth(*plan, .03), TOP, 0, 4, 0)] if plan else [])
     if not split or m.light:
         _box(m, name + " HOOD", mats[0], cut, rnd)
     else:
@@ -700,9 +724,9 @@ def side_cab(m, v):
     roof_cap(m, c, q([(-1.500, 1.868), (-1.500, 1.898), (-1.930, 1.898), (-2.010, 1.880), (-2.020, 1.800), (-1.985, 1.785), (-1.930, 1.840), (-1.880, 1.866)]), [.004, .012, .05, .03, .012, .012, .04, .05])
     driver(m, c, (q.x(-.62), q.x(-1.55), q.z(.29)), (q.x(-1.43), q.z(.52)), (q.x(-.95), q.z(1.10)),
            (q([(-.49, .90), (-.56, 1.02), (-.70, 1.07), (-.78, 1.03), (-.75, .94), (-.80, .84), (-.74, .80)]), [.03, .04, .06, .03, .05, .04, .03]), .88)
+    x, z, y = q.x(-.70), q.z(1.42), c.wall(q.z(1.42))
+    mirror(m, (x + .10, y + .15, z), (-1, -.25, 0), .15, .25, [(x + .05, y - .012, z - .10), (x + .10, y + .08, z - .10), (x + .12, y + .15, z - .06), (x + .12, y + .15, z)])
     if m.near:
-        x, z, y = q.x(-.70), q.z(1.42), c.wall(q.z(1.42))
-        mirror(m, (x + .10, y + .15, z), (-1, -.25, 0), .15, .25, [(x + .05, y - .012, z - .10), (x + .10, y + .08, z - .10), (x + .12, y + .15, z - .06), (x + .12, y + .15, z)])
         m.add(tube("GRIP", "blackpaint", bent([(q.x(-1.952), y + .004, z + .13), (q.x(-2.02), y + .004, z + .11), (q.x(-2.04), y + .004, z - .13), (q.x(-1.975), y + .004, z - .16)], .04), .012, 12 if m.close else 7))
 
 
@@ -726,7 +750,7 @@ def fronts(m, v, at, left, right, mirror_=True, size=(.135, .150, .065)):
         if m.near:
             foot(m, at_)
         lamp(m, f"dipped.{t}", (x, s * y, z), size=size, side_=s)
-        m.add(tube("LAMP ARM", "blackpaint", bent([at_, (at_[0], at_[1] + s * .02, at_[2] + .5 * (z - at_[2])), (x - size[2] - .02, s * (y - .03), z - .16), (x - size[2] - .02, s * y, z)], .07, 6) if m.near else [at_, (x - size[2], s * y, z)], .015, 14 if m.close else 8 if m.near else 4))
+        m.add(tube("LAMP ARM", "blackpaint", bent([at_, (at_[0], at_[1] + s * .004, at_[2] + .62 * (z - at_[2])), (x - size[2] - .02, s * (y - .03), z - .16), (x - size[2] - .02, s * y, z)], .07, 6) if m.near else [at_, (x - size[2], s * y, z)], .015, 14 if m.close else 8 if m.near else 4))
     if mirror_:
         mirror(m, (x - size[2] - .055, -y - .05, z + .30), (-1, .14, 0), .15, .24, [(x - size[2] - .02, -y, z), (x - size[2] - .02, -y, z + .30), (x - size[2] - .035, -y - .05, z + .30)])
 
@@ -753,11 +777,11 @@ def small_cab(m, v):
     cab(m, v, c)
     driver(m, c, (q.x(-.52), q.x(-1.10), q.z(.40)), (q.x(-.93), q.z(.62)), (q.x(-.47), q.z(1.20)),
            (q([(-.06, .92), (-.10, 1.06), (-.24, 1.13), (-.33, 1.09), (-.30, 1.0), (-.34, .90), (-.30, .87)]), [.03, .04, .06, .03, .05, .04, .03]), .84)
+    yy = c.wall(q.z(1.4))
+    mirror(m, (q.x(-.08), yy + .16, q.z(1.42)), (-1, -.25, 0), .13, .24, [(q.x(-.12), yy - .012, q.z(1.30)), (q.x(-.06), yy + .10, q.z(1.30)), (q.x(-.05), yy + .16, q.z(1.34)), (q.x(-.05), yy + .16, q.z(1.42))])
     if m.near:
         y = c.wall(q.z(1.5)) - .05
         m.add(tube("GRIP", "blackpaint", bent([(q.x(-1.235), y, q.z(1.656)), (q.x(-1.335), y, q.z(1.62)), (q.x(-1.335), y, q.z(1.42)), (q.x(-1.235), y, q.z(1.382))], .05), .014, 12 if m.close else 7))
-        yy = c.wall(q.z(1.4))
-        mirror(m, (q.x(-.08), yy + .16, q.z(1.42)), (-1, -.25, 0), .13, .24, [(q.x(-.12), yy - .012, q.z(1.30)), (q.x(-.06), yy + .10, q.z(1.30)), (q.x(-.05), yy + .16, q.z(1.34)), (q.x(-.05), yy + .16, q.z(1.42))])
         visor = q([(-.40, 1.925), (-.130, 1.905), (-.125, 1.893), (-.30, 1.872), (-.40, 1.880)])
         m.add(side("SUN VISOR", "blackpaint", visor, c.y0 + .03, c.wall(q.z(1.9)) - .02, .004))
 
@@ -780,7 +804,6 @@ BODY = ("steer", "wheelbase", "width", "top", "rear", "nose", "under", "floor", 
 MODULES = (
     Run("tele_four", "Four lugged wheels", None, weight=6, asks=ROWS, wheels=four, wheel="tele_wheel", beam=False, angle={"front": 34.0, "all": 30.0, "rear": 30.0, "bent": 30.0}), Shape("tele_wheel", "Lugged wheel", wheel, asks=("tyre_r", "tyre_w", "look"), budget=(11000, 1700, 110)),
     Drive("tele_diesel", "Diesel", exhaust, weight=5, asks=("exhaust", "n"), gives=("engine",)), Drive("tele_stack", "Diesel, tall exhaust", stack, weight=3, asks=("exhaust", "n"), gives=("engine",)),
-    Body("tele_small_rear", "Engine across the back", small_rear, asks=BODY, budget=MOST["body"]),
-    Place("tele_small_cab", "Round cab", small_cab, asks=(*BODY, "doors"), budget=MOST["cab"], mounts=small_mounts, gives=("roof", "door")),
-    Body("tele_small_side", "Engine beside the boom", small_side, asks=(*BODY, "lifts"), budget=MOST["body"]),
-    Place("tele_side_cab", "Square cab with a pane behind the door", side_cab, asks=(*BODY, "doors"), budget=MOST["cab"], mounts=side_mounts, gives=("roof", "door")))
+    Body("tele_small", "Engine behind or beside the boom, after its size", lambda v: small_side(v) if own(v, "beside", 0) else small_rear(v), asks=(*BODY, "lifts"), budget=MOST["body"]),
+    Place("tele_small_cab", "Round or square cab, after its size", lambda v: side_cab(v) if own(v, "beside", 0) else small_cab(v), asks=(*BODY, "doors"), budget=MOST["cab"],
+          mounts=lambda v: side_mounts(v) if own(v, "beside", 0) else small_mounts(v), gives=("roof", "door")))

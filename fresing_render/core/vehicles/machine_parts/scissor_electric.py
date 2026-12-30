@@ -261,6 +261,12 @@ def loop(m, name, mat, pts, r, bend=.07, sides=None):
     m.add(tube(name, mat, bent(pts, bend, 7 if m.close else 4) if bend and len(pts) > 2 else pts, r, sides or (12 if m.close else 7)))
 
 
+def rails_far(m, x0, x1, hw):
+    """What one sees of a railing from far away: its upper tube on each side."""
+    for s in BOTH:
+        m.box(x0, x1, .018, P.HIGH - .045, P.HIGH - .005, s * (hw - .02))
+
+
 def under_floor(m, v, hw, x0, x1):
     """What carries the platform: a beam along each side, the rails of the scissor's upper rollers, the ears of its fixed ends with their pin, ribs across."""
     over, yo, yi, rr, L, ahead, yt = v.sizes
@@ -290,6 +296,7 @@ def deck(m, v):
     under_floor(m, v, hw, x0, 0.0)
     P.tread(m, x0 + .004, -.004, -hw + .012, hw - .012, 0.0)
     m.box(x0, 0, hw, -v.sizes[0] - .04, .15)
+    rails_far(m, x0, 0, hw)
     toe = [(hw - .002, 0), (hw - .002, P.TOE), (hw - .030, P.TOE), (hw - .030, P.TOE - .004), (hw - .006, P.TOE - .004), (hw - .006, 0)][::-1]
     m.two(slab("TOE BOARD", "body", toe, FRONT, x0 + .010, -.10, .001))
     m.add(rbox("TOE BOARD", "body", (.004, 2 * hw - .02, P.TOE), (x0 + .012, 0, P.TOE / 2), .001, 1))
