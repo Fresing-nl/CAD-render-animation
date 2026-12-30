@@ -438,7 +438,7 @@ def _rx(deg):
     return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
 
 
-SOLE = (.710, 1.145)                                           # the foot's sole reaches from here to here along the machine: under both its ears
+SOLE = (.768, 1.145)                                           # the foot's sole reaches from here to here along the machine: under both its ears, which stand between the leg's plates (as long as on the drawing)
 
 
 def legs(m, pose):
@@ -454,7 +454,7 @@ def legs(m, pose):
     ps = [slab("LEG PLATE", "body", o, FRONT, x, x + .018, .004, "leg_l", seg=1) for x in (.766, .934)]
     inner = cut([at(.06, -.055), at(.06, .055), at(.47, .085), at(.84, .155), at(L - .15, .040), at(L - .15, -.050), at(L * .6, -.065)], .03)
     ps.append(slab("LEG BOX", "body", inner, FRONT, .778, .936, .008, "leg_l"))
-    ps += pin((.7325, *f), (.9715, *f), .026, node="leg_l") + pin((.7665, *pin_leg), (.9595, *pin_leg), .024, node="leg_l")
+    ps += pin((.7665, *f), (.9595, *f), .026, node="leg_l") + pin((.7665, *pin_leg), (.9595, *pin_leg), .024, node="leg_l")
     ps += [turned("PIN BOSS", "body", [(.030, 0), (.030, .008), (.050, .008), (.054, .004), (.054, 0)], 20).moved(R=[[0, 1, 0], [-1, 0, 0], [0, 0, 1]], t=(.952, *q), node="leg_l") for q in (f, pin_leg)] if not light() else []
     # a stripe that says: keep clear
     if not light():
@@ -463,9 +463,10 @@ def legs(m, pose):
             ps.append(slab("LEG STRIPE", "white" if k % 2 else "gasred", [at(a, -.030), at(b, -.030), at(b + .045, .055), at(a + .045, .055)], FRONT, .952, .9527, 0, "leg_l"))
     # the foot hangs on its pin and lies flat on the ground at the end
     foot = [slab("LEG FOOT", "blackpaint", cut([(-.222, -.085), (.222, -.085), (.244, -.070), (.222, -.062), (-.222, -.062), (-.244, -.070)], .008), FRONT, SOLE[0], SOLE[1], .006)]
-    foot += [slab("LEG FOOT EAR", "blackpaint", cut([(-.110, -.064), (.110, -.064), (.045, .030), (.0, .050), (-.045, .030)], [.01, .01, .05, .04, .05]), FRONT, x, x + .016, .003) for x in (.732, .956)]
-    # two webs hold the outer ear up; they stand beside the pin, so that it can be driven out
-    foot += few([side("LEG FOOT WEB", "blackpaint", [(.970, -.064), (1.110, -.064), (1.104, -.052), (.984, -.016), (.970, -.016)], y - .005, y + .005, 0) for y in (-.080, .080)])
+    foot += [slab("LEG FOOT EAR", "blackpaint", cut([(-.110, -.064), (.110, -.064), (.045, .030), (.0, .050), (-.045, .030)], [.01, .01, .05, .04, .05]), FRONT, x, x + .016, .003) for x in (.788, .914)]
+    # two webs from ear to ear, beside the pin; before them a low rib to the toe
+    foot += few([side("LEG FOOT WEB", "blackpaint", [(.803, -.064), (.915, -.064), (.915, -.026), (.803, -.026)], y - .005, y + .005, 0) for y in (-.080, .080)])
+    foot += few([side("LEG FOOT RIB", "blackpaint", [(.975, -.064), (1.120, -.064), (1.112, -.054), (.990, -.036), (.975, -.036)], y - .005, y + .005, 0) for y in (-.150, .150)])
     k = float(pose.get("legs", 0))
     foot = [p.moved(_rx(90 * (1 - k)), (0, *f), node="leg_l") for p in foot]
     if d:                                                                                                                   # it stays as it is while the leg turns
@@ -586,7 +587,7 @@ def shell(m, pose):
         m.parts.append(slab("STEP", "zinc", rounded([(-1.075, y0), (-1.485, y0), (-1.485, y1), (-1.075, y1)], .012, 3), TOP, z - .004, z, 0, holes=holes))
         m.parts += [slab("STEP EDGE", "zinc", rect(-1.485, z - .034, -1.075, z, .004, 2), SIDE, y - .004, y, .0015, seg=1) for y in (y1, y0 + .004)]
     m.parts += [slab("STEP SIDE", "blackpaint", rounded([(1.060, .512), (1.212, .512), (1.200, .800), (1.120, .800)], .02, 2), FRONT, x - .003, x + .003, 0) for x in (-1.072, -1.488)]
-    m.parts += few([q for x in (-1.092, -1.468) for z in (.534, .761) for q in bolt((x, 1.208 if z > .7 else 1.228, z), (0, 1, 0), .012, washer=False)])
+    m.parts += few([q for x in (-1.092, -1.468) for z in (.534, .761) for q in map(_step_bolt, bolt((x, 1.208 if z > .7 else 1.228, z), (0, 1, 0), .012, washer=False))])
     # bars over the driver's head
     for x in np.linspace(-1.24, -1.86, 6):
         m.parts.append(rbox("ROOF BAR", "blackpaint", (.028, .74, .050), (x, MID - .01, 2.640), .008, 1))
@@ -689,6 +690,11 @@ def _chart(y) -> list:
     ps += [tube("CHART RING", "zinc", [(u + .007 * math.cos(t), .070, .007 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 8, endpoint=False)], .0011, 4, closed=True) for u in (-.06, .06)]
     out = [laid(p, F) for p in ps]
     return out
+
+
+def _step_bolt(p):
+    p.name = "STEP BOLT"                                        # goes with the steps: another machine under this cab has its own
+    return p
 
 
 def _slope_level(y) -> list:
