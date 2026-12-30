@@ -340,11 +340,20 @@ def _paving(m, a, b, soft, edge, rng, age, z):
     if soft:
         m.box(a, b, -.29, -.022, -.04, .011, BED, skip="d")
         m.box(a, b, -.31, -.29, -.04, .035, ("sill", "stone grey"), skip="d")
-        for _ in range(min(275, round((b - a) * 55))):
-            x, y = rng.uniform(a + .025, b - .025), rng.uniform(-.255, -.07)
-            r = rng.uniform(.009, .024)
-            m.lathe([(r, .009), (.61 * r, .01 + .59 * r)], ("sill", rng.choice(("stone grey", "stone dark", "stone cream"))),
-                    (x, y), 5, smooth=False)
+        # Irregular chips partly buried in the fines. One crown per chip.
+        size = .041
+        for j in range(6):
+            for k in range(min(250, int((b - a) / size))):
+                x = a + (k + .5) * size + rng.uniform(-.003, .003)
+                y = -.267 + j * size + rng.uniform(-.003, .003)
+                r = rng.uniform(.011, .019)
+                phase = rng.random() * math.pi
+                peak = (x + .2 * r, y - .3 * r, .011 + rng.uniform(.45, .85) * r)
+                tone = ("sill", rng.choice(("stone grey", "stone dark", "stone #a79e8c", "stone #82796d")))
+                rim = [(x + r * math.cos(phase + k * math.tau / 5),
+                        y + r * math.sin(phase + k * math.tau / 5), .010) for k in range(5)]
+                for t in range(5):
+                    m.face([rim[t - 1], rim[t], peak], tone)
     else:
         count = max(1, round((b - a) / .46))
         width = (b - a) / count
@@ -355,18 +364,29 @@ def _paving(m, a, b, soft, edge, rng, age, z):
     if not age:
         return
     m.tag = slot + WHAT["plinth"]
-    for _ in range(min(90, int((b - a) * age * 8))):
-        x = rng.uniform(a + .018, b - .018)
-        t = rng.uniform(.002, .012)
-        high = .035 + rng.random() ** 3 * min(.1, z * .55)
-        m.slab([(x - t, high), (x, high - t), (x + t, high), (x + t / 2, high + t * 1.5)],
-               -edge - .001, -edge, ("sill", "stone #514d40"))
+    # Damp gathers along the joint. Break the top line, then scatter
+    # much smaller splashes further up the wall.
+    def dirt():
+        return ("sill", rng.choice(("stone #60594e", "stone #575247", "stone #645d50")))
+    count = min(110, int((b - a) * age * 10))
+    for k in range(count):
+        x = a + (k + .5) * (b - a) / count
+        w = min(rng.uniform(.008, .030), (b - a) * .49 / count)
+        h = rng.uniform(.006, .027)
+        m.slab([(x - w, .012), (x + w, .012), (x + w * .6, .029 + h * .6), (x - w * .35, .029 + h)],
+               -edge - .0008, -edge, dirt())
+        for j in range(3):
+            u = x + rng.uniform(-.008, .008)
+            t = rng.uniform(.0015, .006)
+            high = .04 + rng.random() ** 2 * min(.105, z * .55)
+            m.slab([(u - t, high), (u, high - t), (u + t, high), (u + t / 2, high + t * 1.5)],
+                   -edge - .0012, -edge, dirt())
     m.tag = slot + WHAT["plants"]
-    for _ in range(min(10, math.ceil((b - a) * age * .44))):
+    for _ in range(min(16, math.ceil((b - a) * age * .95))):
         x = rng.uniform(a + .04, b - .04)
         for k in range(3 + 2 * age):
-            t = rng.uniform(-.037, .037)
-            h = .028 + rng.uniform(.01, .03 * age)
+            t = rng.uniform(-.039, .039)
+            h = .031 + rng.uniform(.012, .038 * age)
             p = (x, -edge - .002, .012)
             q = (x + t, -edge - rng.uniform(.008, .04), h)
             r = (x + t * .45, q[1] + .006, h * .7)
