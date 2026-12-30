@@ -359,13 +359,19 @@ def make(scene, sure: bool = False, on_done=None):
     """Make the fetched place. When the user has work that would go, nothing starts and ``state["sure"]`` names it: the page
     asks; ``sure=True`` = replace it."""
     st = state(scene)
+    j = MP.job()
+    if sure and j and j.waiting and j.scene_uid == scene.session_uid:
+        j.waiting = []
+        j.state = "running"
+        return j
+    asked = st.pop("asked", None)
     st.update(error="", sure=[])
     k = kept(scene)
     if k is None:
         st["error"] = "Get the map first"
         return None
-    if not sure and (rows := replaces(scene)):
-        st["sure"] = rows
+    if (not sure or asked is not None and asked != MP._stamp(scene)) and (rows := replaces(scene)):
+        st.update(sure=rows, asked=MP._stamp(scene))
         return None
     try:
         level = water(scene)
@@ -796,7 +802,7 @@ class FRESING_OT_place_hold(_Op, bpy.types.Operator):
 
     def modal(self, context, event):
         j = MP.job()
-        if j is None or not j.running:
+        if j is None or not MP.busy():
             return {"FINISHED", "PASS_THROUGH"}
         if event.type == "ESC" and event.value == "PRESS":
             MP.cancel()
@@ -830,10 +836,14 @@ def hold() -> None:
 class FRESING_OT_place_keep(_Op, bpy.types.Operator):
     """Leaves everything as it is: nothing is made"""
     bl_idname = "fresing.place_keep"
-    bl_label = "Keep it"
+    bl_label = "Keep mine"
 
     def execute(self, context):
+        j = MP.job()
+        if j and j.waiting and j.scene_uid == context.scene.session_uid:
+            j.cancel()
         state(context.scene)["sure"] = []
+        maker_window.redraw()
         return {"FINISHED"}
 
 
@@ -1066,9 +1076,29 @@ def _on_load(*_args) -> None:
     FRESING_OT_place_put.RUNNING["op"] = None
 
 
+_BEFORE_UNDO = {}
+
+
+def _place_id(scene):
+    from . import maker_terrain
+    coll = maker_terrain.collection(scene)
+    return coll.session_uid if coll and MP.PART in coll else None
+
+
+@persistent
+def _before_undo(*_args):
+    _BEFORE_UNDO.clear()
+    _BEFORE_UNDO.update((s.session_uid, _place_id(s)) for s in bpy.data.scenes)
+
+
 @persistent
 def _on_undo(*_args) -> None:
     """After an undo the fetched place may be another: read again when the page asks."""
+    for scene in bpy.data.scenes:
+        if _BEFORE_UNDO.get(scene.session_uid) != _place_id(scene):
+            MP.release_picks(scene)
+            if scene.session_uid in S:
+                state(scene).update(sure=[], asked=None)
     for uid, st in list(S.items()):
         s = next((x for x in bpy.data.scenes if x.session_uid == uid), None)
         if s is None:
@@ -1133,7 +1163,8 @@ MAKER_PROPS = {
 CLASSES = (FRESING_OT_place_page, FRESING_OT_place_paste, FRESING_OT_place_choose, FRESING_OT_place_get, FRESING_OT_place_files,
            FRESING_OT_place_metres, FRESING_OT_place_cancel, FRESING_OT_place_picture, FRESING_OT_place_make, FRESING_OT_place_far,
            FRESING_OT_place_hold, FRESING_OT_place_keep, FRESING_OT_place_put, FRMAKER_OT_place_drag)
-HANDLERS = (("load_post", _on_load), ("undo_post", _on_undo), ("redo_post", _on_undo))
+HANDLERS = (("undo_pre", _before_undo), ("redo_pre", _before_undo),
+            ("load_post", _on_load), ("undo_post", _on_undo), ("redo_post", _on_undo))
 
 
 def register():

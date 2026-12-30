@@ -40,6 +40,7 @@ def draw(layout, context) -> None:
     scene = context.scene
     mk, st = scene.fresing.maker, OP.state(scene)
     row = layout.row()
+    row.enabled = not MP.busy()
     row.operator("fresing.place_page", text="Back to the Outdoor steps", icon="BACK").on = False
     fetching, making = F.busy(), MP.busy() or PL.busy()
     still = not fetching and not making
@@ -175,12 +176,22 @@ def _check(col, context, ui, st, got, same, still) -> None:
                 "The square was moved: press Get what is missing above.")
 
 
+def _question(col, context, ui, rows):
+    ui.wrap(col, context, _and(rows).capitalize() + " would go.", icon="ERROR", alert=True)
+    row = col.row(align=True)
+    row.operator("fresing.place_make", text="Put it down anyway", icon="CHECKMARK").sure = True
+    row.operator("fresing.place_keep", icon="CANCEL")
+
+
 def _make(col, context, ui, mk, st, got, same, making, fetching) -> None:
     scene = context.scene
     made = MP.made(scene) if MP.stands(scene) else {}
     _box_title(col, "4", "Make", "being made" if making else "made" if made else "")
     if making and MP.busy():
         j = MP.job()
+        if j.waiting and j.scene_uid == scene.session_uid:
+            _question(col, context, ui, j.waiting)
+            return
         _progress(col, f"{j.words} · {j.seconds:.0f} s", j.share)           # (a big square stays long at one step: it lives)
         ui.hint(col, context, "You can go on in the main window meanwhile." if not j.putting else
                 "Nearly there: the pieces are put down. Saving now would stop it.")
@@ -194,12 +205,7 @@ def _make(col, context, ui, mk, st, got, same, making, fetching) -> None:
             UF.prop(col, mk, "place_level")
         ui.hint(col, context, OP.tide_words(got.square))
     if st["sure"]:
-        ui.wrap(col, context, ("You changed " if made else "There is already ") + _and(st["sure"])
-                + (" since it was made. Making it again replaces that." if made else " in this project. The place replaces it."),
-                icon="ERROR", alert=True)
-        row = col.row(align=True)
-        row.operator("fresing.place_make", text="Replace", icon="CHECKMARK").sure = True
-        row.operator("fresing.place_keep", icon="CANCEL")
+        _question(col, context, ui, st["sure"])
         return
     row = col.row()
     row.enabled = same

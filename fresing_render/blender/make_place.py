@@ -52,7 +52,7 @@ class PlaceRefused(RuntimeError):
 
 
 class Job:
-    """One place being made. ``state``: running, done, failed, stopped."""
+    """One place being made. ``state``: running, waiting, done, failed, stopped."""
 
     def __init__(self, scene, make, square=None, country=None, region=None, on_done=None, credit=()):
         self.scene_uid = scene.session_uid
@@ -64,6 +64,8 @@ class Job:
         self.far = self.land = None             # task 0863d: what the far land is made from; it
         self.t0 = time.perf_counter()
         self.ticked = 0.0                                # when the last step ended (``tick``)
+        self.approved = _stamp(scene)
+        self.waiting = []
         self._stop = False
         self._end = ""                          # what the thread ended with
         self._steps = None
@@ -82,10 +84,10 @@ class Job:
     @property
     def putting(self) -> bool:
         """Blender data is being made (the first part only works in a thread)."""
-        return self.running and self._steps is not None
+        return (self.running or self.state == "waiting") and self._steps is not None
 
     def cancel(self, why: str = "") -> bool:
-        if not self.running or self.switched:
+        if (not self.running and not self.waiting) or self.switched:
             return False
         self._stop, self.error = True, why
         th = self._thread
@@ -126,9 +128,10 @@ class Job:
             self.ready.notes.append("the far land is not there: " + place_far.sentence(ex))
 
     def _finish(self, state: str) -> None:
-        if self.state != "running":
+        if self.state not in ("running", "waiting"):
             return
         self.state = state
+        self.waiting = []
         if self._steps is not None:
             self._steps.close()
             self._steps = None
@@ -158,7 +161,7 @@ def job() -> Job | None:
 
 
 def busy() -> bool:
-    return _JOB[0] is not None and _JOB[0].running
+    return _JOB[0] is not None and _JOB[0].state in ("running", "waiting")
 
 
 def _check(scene) -> None:
@@ -201,13 +204,19 @@ def _scene(j: Job):
 
 def step(j: Job, budget: float = 0.0) -> None:
     """The main thread's next few hundredths of a second (``budget`` s when that is more)."""
-    if not j.running:
+    if not j.running and not j.waiting:
         return
-    if not j.switched and (scene := _scene(j)) is not None:
+    if not j.switched:
+        scene = _scene(j)
+        if scene is None:
+            j.cancel()
+            return
         from . import maker_workshop
         if maker_workshop.locked(scene):
             j.cancel("Stopped: the Client view was switched on. Nothing in the project changed")
             return
+    if j.waiting:
+        return
     if j._steps is None:
         if not j._end:
             return
@@ -228,6 +237,8 @@ def step(j: Job, budget: float = 0.0) -> None:
         while j.switched or time.perf_counter() - t0 < max(STEP_S, budget):
             t1 = time.perf_counter()
             words, share = next(j._steps)
+            if j.waiting:
+                return
             dt = time.perf_counter() - t1
             TIMES["put"][words] = TIMES["put"].get(words, 0.0) + dt
             if dt > 0.1:
@@ -261,7 +272,7 @@ def tick():
     step(j, min(0.15, time.perf_counter() - j.ticked - TICK) if j.ticked else 0.0)
     redraw()
     j.ticked = time.perf_counter()
-    return (TICK if j.putting else 0.1) if j.running else None
+    return 0.2 if j.waiting else (TICK if j.putting else 0.1) if j.running else None
 
 
 def redraw() -> None:
@@ -421,6 +432,14 @@ def _put(scene, j: Job):
                 yield W4, clock.up("parts")
     # ---- the switch
     yield "Putting it in the project", 0.96
+    # No yield between the last comparison and unlinking. An answer approves exactly
+    # what the question described, even if another edit gives the same count.
+    while (now := _stamp(scene)) != j.approved:
+        rows = changes(scene, now) if stands(scene) else own_things(scene)
+        j.waiting = rows or PF.changed(j.approved, now) or ["changes to the place"]
+        j.approved = now
+        j.state = "waiting"
+        yield "Waiting for your choice", 0.96
     j.switched = True
     _switch(scene, tmp, j)
     yield "Putting it in the project", 0.98
@@ -487,6 +506,7 @@ def _switch(scene, tmp, j: Job) -> None:
         _drop_collections([old])
     if MW.has_workshop(scene):
         MW.remove(scene)
+    release_picks(scene)
     st, new = MW.state(scene), MW.state(tmp)
     was = MW.collection(scene, make=False)
     if was is not None and not len(was.objects):
@@ -513,6 +533,11 @@ def _switch(scene, tmp, j: Job) -> None:
         scene[MR.CHOSEN] = j.ready.country
     bpy.data.scenes.remove(tmp)
     MS._drop_unused()
+
+
+def release_picks(scene) -> None:
+    mk = scene.fresing.maker
+    mk.pick = mk.site_pick = ""
 
 
 def _parts(scene) -> list:
@@ -712,10 +737,10 @@ def stands(scene) -> bool:
     return coll is not None and coll.get(PART) is not None and bool(made(scene))
 
 
-def changes(scene) -> list:
+def changes(scene, now=None) -> list:
     """What the user changed since the place was made, in words (reads the whole ground: for a button, not for a draw)."""
     was = made(scene).get("stamp")
-    return PF.changed(was, _stamp(scene)) if was else []
+    return PF.changed(was, now if now is not None else _stamp(scene)) if was else []
 
 
 def own_things(scene) -> list:
@@ -897,7 +922,8 @@ def _save_pre(*_args) -> None:
 @persistent
 def _load_pre(*_args) -> None:
     j, _JOB[0] = _JOB[0], None
-    if j is not None and j.running:
+    if j is not None and (j.running or j.waiting):
+        j.waiting = []
         _OPENED[0] = j
         j._stop = True
         j._steps = None
