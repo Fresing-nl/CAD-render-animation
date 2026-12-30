@@ -455,6 +455,7 @@
  ["shadows on a certain date and time", ["real-sun"]],
  ["print the machine with a 3d printer", ["print-model", "print-window"]],
  ["which gap does my printer need", ["print-gap"]],
+ ["what do i buy for the printed model", ["print-week"]],
  ["make a scale model that moves", ["print-model", "print-joints"]],
  ["parts that hold each other in a ring", ["closed-rings"]],
  ["let the app work out the other joints", ["closed-rings"]],
@@ -475,6 +476,11 @@
  ["make a trencher chain with teeth", ["make-digging-chain"]],
  ["the paint looks pale in the picture", ["true-colours"]],
  ["get the old colours back", ["true-colours"]],
+ ["railway track", ["railway-tracks"]],
+ ["tram in a street", ["railway-tracks"]],
+ ["railway turnout", ["railway-turnouts"]],
+ ["shunting yard", ["railway-yard"]],
+ ["steer a ship with the arrow keys", ["drive-ship"]],
  ["make my own village from a map link", ["real-place"]],
  ["small line about openstreetmap in my picture", ["real-place-credits", "real-place"]]
 ]

@@ -9242,6 +9242,193 @@
    "of": "FRPlan",
    "type": "POINTER"
   },
+  "FRMaker.rail_age": {
+   "default": "NEW",
+   "file": "blender/ops_maker_rails.py",
+   "items": {
+    "NEW": 0,
+    "SLIGHT": 1,
+    "WORN": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_apart": {
+   "default": 0.0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_country": {
+   "default": "NL",
+   "file": "blender/ops_maker_rails.py",
+   "items": {
+    "BE": 2,
+    "DE": 1,
+    "FR": 3,
+    "GB": 4,
+    "NL": 0,
+    "PLAIN": 6,
+    "US": 5
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_dirt": {
+   "default": 0.0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_follow": {
+   "default": false,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.rail_group": {
+   "default": "main",
+   "file": "blender/ops_maker_rails.py",
+   "items": {
+    "broad": 10,
+    "crane": 11,
+    "fast": 1,
+    "industry": 5,
+    "main": 0,
+    "metro": 7,
+    "mountain": 8,
+    "port": 4,
+    "rack": 9,
+    "side": 2,
+    "tram": 6,
+    "yard": 3
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_height": {
+   "default": 0.0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_kind": {
+   "default": null,
+   "file": "blender/ops_maker_rails.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_new_apart": {
+   "default": 0.0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_new_count": {
+   "default": 0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRMaker.rail_new_group": {
+   "default": "main",
+   "file": "blender/ops_maker_rails.py",
+   "items": {
+    "broad": 10,
+    "crane": 11,
+    "fast": 1,
+    "industry": 5,
+    "main": 0,
+    "metro": 7,
+    "mountain": 8,
+    "port": 4,
+    "rack": 9,
+    "side": 2,
+    "tram": 6,
+    "yard": 3
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_new_kind": {
+   "default": null,
+   "file": "blender/ops_maker_rails.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_pick": {
+   "default": "",
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMaker.rail_point": {
+   "default": 1,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRMaker.rail_radius": {
+   "default": 0.0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_row": {
+   "default": null,
+   "file": "blender/ops_maker_rails.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_stones": {
+   "default": "grey",
+   "file": "blender/ops_maker_rails.py",
+   "items": {
+    "basalt": 1,
+    "grey": 0,
+    "pale": 3,
+    "red": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_surface": {
+   "default": "panels",
+   "file": "blender/ops_maker_rails.py",
+   "items": {
+    "asphalt": 1,
+    "panels": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_use": {
+   "default": 0.0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_weeds": {
+   "default": 0.0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.rail_yard_both": {
+   "default": false,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.rail_yard_tracks": {
+   "default": 0,
+   "file": "blender/ops_maker_rails.py",
+   "kind": "derived",
+   "type": "INT"
+  },
   "FRMaker.road_country": {
    "default": "PLAIN",
    "file": "blender/props.py",
@@ -13348,6 +13535,30 @@
    "file": "blender/props.py",
    "kind": "derived",
    "type": "INT"
+  },
+  "FRSceneSettings.print_loops_out": {
+   "default": false,
+   "file": "blender/print_model.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSceneSettings.print_room": {
+   "default": 13.0,
+   "file": "blender/print_model.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRSceneSettings.print_swap": {
+   "default": "",
+   "file": "blender/print_model.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRSceneSettings.print_two": {
+   "default": false,
+   "file": "blender/print_model.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
   },
   "FRSceneSettings.printing": {
    "file": "blender/props.py",
@@ -19800,11 +20011,23 @@
    ],
    "kind": "derived"
   },
+  "fr_cut_number": {
+   "files": [
+    "blender/ground_cut_marks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_cut_r": {
    "files": [
     "blender/bg_workshop.py",
     "blender/surroundings.py",
     "blender/web3d_around.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_cut_reach": {
+   "files": [
+    "blender/ground_cut_marks.py"
    ],
    "kind": "derived"
   },
@@ -23253,6 +23476,12 @@
     "blender/rails.py"
    ],
    "kind": "derived"
+  },
+  "fr_rail_country": {
+   "files": [
+    "blender/maker_rails.py"
+   ],
+   "kind": "choice"
   },
   "fr_rail_key": {
    "files": [

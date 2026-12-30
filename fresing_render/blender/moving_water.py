@@ -1266,8 +1266,11 @@ def _spray_object(scene):
     ob = objects(scene).get("spray")
     if ob is None:
         from . import moving_water_look as L
+        from . import soil_draw
         ob = _make(scene, "spray", f"{NAME} drops")
         L.drops(ob)
+        for fn in soil_draw.DRESS:                  # (the look into the ground takes them out of its opening: task 0925)
+            fn(scene, [ob])
     return ob
 
 

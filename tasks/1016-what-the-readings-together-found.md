@@ -5,7 +5,8 @@
 | Part | What | Model · effort | Waits for |
 | --- | --- | --- | --- |
 | **a** | Lorries stand on the bridge they drive on | GPT-6.3 Astra · Medium | – |
-| **b** | A spreader shared by two cranes counts once | GPT-6.3 Astra · High | 0999a on `main` |
+| **b** | Two cranes, one load: each hook carries its own gear, a shared spreader counts once | GPT-6.3 Astra · High | 0999a on `main` |
+| **c** | A company's sling table with two different units is refused | GPT-6.3 Astra · High | – |
 
 # 1016a – Lorries stand on the bridge they drive on
 
@@ -18,9 +19,27 @@
 
 **Done when:** a test that failed before for the diamond of the review, both levels at one point; three interchange kinds, 200 vehicles by chance, every wheel within 2 cm of its own road · one `[full run]`, report below, "READY FOR THE LEAD: 1016a".
 
-# 1016b – A spreader shared by two cranes counts once (when 0999a is on `main`)
+# 1016b – Two cranes, one load: each hook carries its own gear (when 0999a is on `main`)
 
-**Branch:** `task/1016b-shared-spreader` · **Area:** `blender/lifting_multi.py`, `lifting_multi_sets.py`, `core/lifting_multi.py`, tests. `tasks/1011/b/REVIEW-2nd.md`: two cranes with one 800 kg spreader each show 0.4 t too much. **Too much, not too little: it can refuse a good lift, never pass a bad one.** Not repeated by the lead: repeat it first. After the mend no lift may show less than what hangs on the hook, worked out by hand in the test for two and three cranes, with and without a spreader, level and tilted.
+**Branch:** `task/1016b-each-hook-its-own-gear` · **Area:** `blender/lifting_multi.py`, `lifting_multi_sets.py`, `lifting_multi_table.py`, `lifting_multi_gear.py`, `core/lifting_multi.py`, tests, `changes/1016b.md`
+
+`tasks/1011/b/REVIEW-2nd.md`. **Corrected 30 Dec, 14:5x: the first text here said that this can only refuse a good lift. That was wrong. It can also pass a bad one.** Not repeated by the lead: repeat each first.
+1. **A wrong green:** the weight of all slings is split evenly over the hooks. A heavy chain on one crane and a light wire on the other: the crane with the chain showed 99.66 % of its tandem limit, by hand it is 100.27 %. Each hook gets the gear that hangs on it; only what they really share is split.
+2. **Too much:** a spreader that both cranes carry is counted in the shares and once more in the gear (0.4 t too much on each hook in the review's case).
+3. **An old answer:** the starts of two cranes swapped keeps the old rope angles and says nothing. Both saved keys hold each crane's start.
+
+**Done when:** each a test that failed before, worked out by hand in the test; unequal legs both ways round, right at a limit; two and three cranes, with and without a spreader, level and tilted; chart, line pull and tandem limit · one `[full run]`, report below, "READY FOR THE LEAD: 1016b".
+
+# 1016c – A company's sling table with two different units is refused
+
+**Branch:** `task/1016c-units-in-sling-tables` · **Area:** `core/sling_standard.py`, `core/lifting_library.py`, tests (`tests/test_sling_steel.py`), guide line, `changes/1016c.md`
+
+The same review, "Contradictory units": a table whose `units` say `kg lb m` is read as kilograms or as pounds by the order of the words, without a notice. So a limit can become more than twice as high. Repeat it first.
+1. Two different units of mass, or two of length, in one table: refused with one sentence that names both and says what to write. The same unit twice is fine.
+2. Both orders, chain and wire; the picker, the import from a file and a table already in a project: that one keeps its place, its checks go grey and the sentence stands there.
+3. Look for the brothers: crane charts, own lifting gear, shackles, any other table with a text for its units.
+
+**Done when:** each a test that failed before · one `[full run]`, report below, "READY FOR THE LEAD: 1016c".
 
 ---
 
