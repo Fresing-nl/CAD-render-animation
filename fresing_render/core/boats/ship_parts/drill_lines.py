@@ -89,10 +89,16 @@ def hoist(p, parts, zt, zb, run) -> None:
         parts += [PL.cyl("TOP DRIVE MOTOR", "gear", (.05, s * .42, zb - .72), (.05, s * .42, zb - .20), .30, 18) for s in (-1, 1)] + [PL.rbox("TOP DRIVE GEAR", "gear", (1.5, 1.6, .5), (0, 0, zb - 3.2), .05, 1)]
         parts += [PL.tube("PIPE LINK", "steel", [(0, s * .30, zb - 3.75), (.05, s * .34, zb - 5.2), (.05, s * .22, zb - 6.0)], .045, 7) for s in (-1, 1)] + [PL.tube("PIPE LINK", "steel", [(0, s * .20, zb - 3.75), (0, s * .32, zb - 3.75)], .09, 8) for s in (-1, 1)]
         parts.append(kit.revolve("ELEVATOR", "yellow", [(.10, -.16), (.30, -.16), (.30, .16), (.10, .16)], 30, "z", 20, "body", closed=True).moved(t=(0, 0, zb - 6.05), node="body"))
-    parts += [PL.slab("DRIVE CARRIAGE", "gear", -1.62, -.62, *sorted((s * .34, s * .76)), zb - 2.9 + e, zb - 2.5 + e, .02) for s in (-1, 1) for e in (0, 1.7)]
+    parts += [PL.slab("DRIVE CARRIAGE", "gear", -1.24, -.62, *sorted((s * .34, s * .76)), zb - 2.9 + e, zb - 2.5 + e, .02) for s in (-1, 1) for e in (0, 1.7)]
+    if not far:                                                        # on both rails, above and below, a roller before and one behind it, on a plate outside
+        for s in (-1, 1):
+            for e in (0, 1.7):
+                parts += [PL.cyl("DRIVE GUIDE ROLLER", "rubber", (x, s * .49, zb - 2.7 + e), (x, s * .62, zb - 2.7 + e), .13, 14) for x in (-1.755, -1.245)] + [PL.cyl("DRIVE GUIDE PIN", "steel", (x, s * .47, zb - 2.7 + e), (x, s * .73, zb - 2.7 + e), .045, 8) for x in (-1.755, -1.245)]
+                parts.append(PL.slab("DRIVE GUIDE PLATE", "yellow", -1.86, -1.13, *sorted((s * .66, s * .70)), zb - 2.84 + e, zb - 2.56 + e, 0))
+            parts.append(PL.cyl("DRIVE STOP", "rubber", (-1.5, s * .55, z0 + 2.2), (-1.5, s * .55, z0 + 2.6), .19, 14))
     parts += [PL.tube("DRIVE RAIL", "steel", [(-1.5, y, z0), (-1.5, y, zt - .12)], .12, 6 if far else 8) for y in (-.55, .55)]
     if not far:
-        parts += [PL.slab("DRIVE RAIL STAY", "steel", -1.64, -1.54, -.72, .72, z, z + .16, 0) for z in np.arange(z0 + 5, zt - 1, 6.5)]
+        parts += [PL.slab("DRIVE RAIL STAY", "steel", -1.56, -1.44, -.46, .46, z, z + .16, 0) for z in np.arange(z0 + 5, zt - 1, 6.5)]
     # the pipe
     end = z0 - 1.0 if run else zb - 8.2
     parts.append(PL.cyl("DRILL PIPE", "steel", (0, 0, end), (0, 0, zb - 4.25), .085, 6 if far else 12))

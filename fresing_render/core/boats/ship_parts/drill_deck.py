@@ -156,6 +156,11 @@ def _derrick(p, v, parts, lamps):
     zb = z0 + (.62 if v.pipes != "empty" else .30) * H
     L.hoist(p, parts, zt, zb, p.run)
     parts += [PL.tube("MUD HOSE", "rubber", [(p.x - a0 * .7, -1.35, z0 + 14), (p.x - a0 * .7 + .5, -1.35, z0 + 14.4), (p.x - 2.6, -1.35, z0 + 8.5 if zb > z0 + 15 else z0 + 6), (p.x - .9, -1.25, zb - 5.5), (p.x - .4, -.95, zb - 1.3)], .11, 8, spline=6), PL.tube("STAND PIPE", "red", [(p.x - a0 * .7, -1.35, z0), (p.x - a0 * .7, -1.35, z0 + 14.1)], .11, 10)]
+    if not PL.plain():                                                 # the drive's cables: a loop that hangs from a beam at the back and follows it up and down
+        t = min(T[1:-1], key=lambda q: abs(q * H - 15.0))
+        xs, zs, zd = p.x - half(t), z0 + t * H, zb - 1.1
+        low = min(zs, zd) - 4.5
+        parts += [PL.tube("DRIVE CABLES", "black", [(-.50, .90, zd), (-1.15, .90, zd + .12), (-1.95, .90, zd - .9), (-2.05, .90, low + 1.6), (.5 * (xs - 2.05), .90, low), (xs + .45, .90, low + 1.6), (xs + .28, .90, zs - .3)], .09, 9, spline=5), PL.slab("DRIVE CABLES CLAMP", "yellow", xs - .16, xs + .40, .78, 1.02, zs - .34, zs + .16, 0)]
     for i, (x, y) in enumerate(((1, -1), (1, 1), (-1, -1), (-1, 1))):
         lamps.append(F.flood(parts, f"flood.derrick.{i}", tuple(at(.30, x, y) * [1, 1, 1] + [x * .35, y * .35, 0]), (x * .7, y * .5, -.75), .55, .4))
 
@@ -196,7 +201,12 @@ def _floor(p, v, parts, many):
     parts += [PL.tube("BOP FRAME", "white", [(xb + i * 1.45, yb + j * 1.4, .7), (xb + i * 1.45, yb + j * 1.4, 5.4)], .11, 8) for i in (-1, 1) for j in (-1, 1)] + [PL.tube("BOP FRAME", "white", [(xb + i * 1.45, yb + j * 1.4, q) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .09, 7, closed=True) for q in (2.6, 5.4)] + [PL.slab("BOP BOTTLE RACK", "white", xb - 1.45, xb + 1.45, yb - 1.45, yb - 1.22, q, q + .08, 0) for q in (1.12, 2.1)] + [PL.cyl("BOP BOTTLE", "steel", (xb + d, yb - 1.25, 1.1), (xb + d, yb - 1.25, 2.4), .15, 12) for d in np.arange(-1.05, 1.1, .42)]
     # on the floor: rails, the table, the iron man, the driller's cabin, the winch behind
     many += K.guard([(p.x + f - .1, -f + .1, z), (p.x - f + .1, -f + .1, z), (p.x - f + .1, f - .1, z), (p.x + f - .1, f - .1, z), (p.x + f - .1, 2.4, z)]) + K.guard([(p.x + f - .1, -2.4, z), (p.x + f - .1, -f + .1, z)])
-    parts += [PL.rbox("IRON MAN", "yellow", (1.2, 1.1, 2.2), (p.x + 2.3, 1.7, z + 1.09), .06, 1), PL.slab("IRON MAN", "yellow", p.x + .5, p.x + 2.0, 1.2, 1.6, z + 1.2, z + 1.6, .03)]
+    _iron_man(p, parts)
+    if not PL.plain():                                                 # two low gates where the pipes come up the slide, open
+        for s in (-1, 1):
+            a, b = (p.x + f - .1, s * 2.38), (p.x + f - 1.15, s * 2.10)
+            parts += [PL.tube("PIPE GATE", "yellow", [(*a, z + h), (*b, z + h)], .035, 7) for h in (.35, .70, 1.05)] + [PL.tube("PIPE GATE", "yellow", [(*q, z + .02), (*q, z + 1.08)], .045, 8) for q in (a, b)]
+    _mud(p, v, parts, many)
     L.table(p, parts, p.run)
     c0, c1 = p.x + p.legs - 4.2, p.x + p.legs - .5
     parts += [PL.slab("DRILLER CABIN", "upper", c0, c1, -4.7, -2.2, z + .1, z + .95, .03), PL.slab("DRILLER CABIN", "upper", c0 - .1, c1 + .1, -4.8, -2.0, z + 2.7, z + 2.9, .03), PL.slab("DRILLER CABIN", "upper", c0, c1, -4.7, -4.6, z + .9, z + 2.7, 0), PL.slab("CABIN GLASS", "glass", c0 + .05, c1 - .05, -4.6, -2.25, z + .95, z + 2.7, 0)]
@@ -217,6 +227,43 @@ def _floor(p, v, parts, many):
             parts += P
             many += g
         parts += [PL.tube("STAIR POST", "upper", [(p.x + e * 3.2, s * (f + 1.3), 0), (p.x + e * 3.2, s * (f + 1.3), z if (e > 0) == (n % 2 == 0) else z - h)], .07, 8) for e in (-1, 1)]
+
+
+def _iron_man(p, parts):
+    """The machine that screws the pipes together, waiting beside the hole: a carriage on its two rails that point at the pipe, a post, an arm with two rams, and the jaws open towards the pipe."""
+    y, a = "yellow", math.radians(38)
+    own = [PL.slab("IRON MAN", y, 2.55, 3.55, -.50, .50, .10, .34, .02), PL.slab("IRON MAN", y, 2.85, 3.35, -.32, .32, .34, 2.25, .04), PL.slab("IRON MAN ARM", y, 1.80, 2.86, -.20, .20, 1.10, 1.50, .03)]
+    own += [PL.slab("IRON MAN JAW", m, x0, x1, *sorted((s * y0, s * y1)), z0, z1, 0 if x0 < 1.5 else .02) for z0, z1, m in ((.88, 1.16, "gear"), (1.40, 1.72, "red")) for s in (-1, 1) for x0, x1, y0, y1 in ((1.52, 1.84, 0, .46), (1.10, 1.56, .27, .46))]
+    if not PL.plain():
+        own += [PL.slab("IRON MAN RAIL", "steel", 1.25, 3.75, *sorted((s * .36, s * .44)), 0, .10, 0) for s in (-1, 1)]
+        own += [PL.slab("IRON MAN DIE", "steel", 1.20, 1.46, *sorted((s * .21, s * .275)), z0, z0 + .16, 0) for s in (-1, 1) for z0 in (.94, 1.48)]
+        own += [PL.tube("IRON MAN RAM", m, [E((2.84, s * .27, .62)) * (1 - q) + E((1.98, s * .27, 1.16)) * q for q in g], r, 8) for s in (-1, 1) for m, g, r in ((y, (0, .58), .06), ("chrome", (.5, 1.0), .035))]
+        own += [PL.tube("IRON MAN HOSE", "black", [(3.34, s, 2.0), (3.62, s, 1.9), (3.70, s, 1.0), (3.52, s, .40), (3.40, s, .30)], .03, 6, spline=3) for s in (-.18, -.06, .08)] + [PL.slab("IRON MAN VALVES", "gear", 2.95, 3.25, -.24, .24, 2.24, 2.44, .02)]
+    c, s = math.cos(a), math.sin(a)
+    parts += [q.moved(E([[c, -s, 0], [s, c, 0], [0, 0, 1.0]]), (p.x, 0, p.z)) for q in own]
+
+
+def _mud(p, v, parts, many):
+    """The way back of the mud while she drills: a pipe from the head of the great pipe that falls to two shaking screens over their tank."""
+    if not p.run or p.z < 8.5:
+        return
+    f, z = p.f, p.z
+    x0, x1, y0, y1, h = p.x - f + .2, p.x - 3.7, f + 1.9, f + 5.1, 2.6
+    xm = (x0 + x1) / 2
+    parts += [PL.slab("MUD TANK", "hull", x0, x1, y0, y1, .12, h, .03)] + [PL.slab("MUD TANK FOOT", "hull", x, x + .2, y0 + .05, y1 - .05, 0, .13, 0) for x in np.linspace(x0 + .3, x1 - .5, 4)]
+    way = [E(q) for q in ((p.x - .75, 0, z - 2.12), (p.x - 2.35, 0, z - 2.2), (p.x - 2.35, f - 2.4, z - 2.6), (xm, f - 2.4, z - 2.9), (xm, y0 + .5, z - 3.3), (xm, y0 + .5, h + 1.62))]
+    parts.append(PL.tube("FLOW LINE", "gear", F._soft(way, .55), .175, 7 if PL.plain() else 14))
+    parts += [PL.slab("MUD BOX", "yellow", x0 + .3, x1 - .3, y0 + .1, y0 + .9, h, h + 1.65, .02)]
+    for x in (xm - .32 * (x1 - x0), xm + .02 * (x1 - x0)):              # the screens lean, on springs, a motor across each
+        w = .30 * (x1 - x0)
+        parts += [O._beam("MUD SCREEN", (x + w / 2, y0 + .9, h + 1.12), (x + w / 2, y1 - .1, h + .78), .05, w, "body", "dark", (0, 0, 1.0))] + [O._beam("MUD SCREEN SIDE", (x + e * w, y0 + .85, h + 1.18), (x + e * w, y1 - .05, h + .84), .42, .05, "body", "orange", (0, 0, 1.0)) for e in (0, 1)]
+        if not PL.plain():
+            parts += [PL.cyl("MUD SCREEN MOTOR", "gear", (x + .12, y0 + 1.7, h + 1.42), (x + w - .12, y0 + 1.7, h + 1.42), .15, 14), PL.slab("MUD SCREEN MOTOR", "orange", x - .02, x + w + .02, y0 + 1.6, y0 + 1.8, h + 1.18, h + 1.30, 0)]
+            parts += [PL.cyl("MUD SCREEN SPRING", "steel", (x + e * w, y, h), (x + e * w, y, h + d), .07, 8) for e in (0, 1) for y, d in ((y0 + 1.1, .98), (y1 - .4, .70))]
+    if not PL.plain():
+        parts += [PL.slab("FLOW LINE FLANGE", "gear", p.x - .95, p.x - .85, -.27, .27, z - 2.39, z - 1.85, .02)] + [PL.slab("FLOW LINE HANGER", "gear", x - .04, x + .04, y - .04, y + .04, zz, z - .34, 0) for x, y, zz in ((p.x - 2.35, 1.2, z - 2.35), (p.x - 2.35, f - 3.2, z - 2.5), (xm, f - 2.3, z - 2.8))]
+        parts += O._ladder((x1 + .10, y0 + 1.5, 0), (x1 + .10, y0 + 1.5, h + 1.0), "body")
+        many += K.guard([(x1 - .05, y1 - .05, h), (x0 + .05, y1 - .05, h), (x0 + .05, y0 + 1.0, h)])
 
 
 def _racks(p, v, parts, many):
@@ -368,7 +415,7 @@ def _holes(v):
     return ((x0, x1, y0, y1, -14.0, .2),)
 
 
-MODULE = Deck("drill", "Drill floor, tower and pipes", _make, asks=("bed", "wide", "tall", "afloat"), weight=0, least=40, centred=True, whole=True, ships=(80, 200), fine=3.0, normal=4.1, size=lambda v: (v.bed, min(v.wide, 64.0), v.floor + v.derrick + 6), rooms=_rooms, holes=_holes, floor=lambda v: None,
+MODULE = Deck("drill", "Drill floor, tower and pipes", _make, asks=("bed", "wide", "tall", "afloat"), weight=0, least=40, centred=True, whole=True, ships=(80, 200), fine=3.7, normal=4.4, size=lambda v: (v.bed, min(v.wide, 64.0), v.floor + v.derrick + 6), rooms=_rooms, holes=_holes, floor=lambda v: None,
               mass=lambda v: 34.0 * v.derrick + .75 * v.bed * min(v.wide, 64.0) + 900, high=lambda v: 9.0,
               fields=(Number("floor", "Height of the drill floor", 6, 14, .5, "m", True, G), Number("derrick", "Height of the tower on it", 32, 70, 1, "m", True, G), Field("paint", "Colour of the tower", (Option("white", "White, red at the top"), Option("crane", "As the cranes")), True, G), Field("pipes", "Pipes on board", (Option("full", "Racks full"), Option("half", "Half of them"), Option("empty", "None")), True, G),
                       Field("riser", "Great pipes for the way to the sea bed behind the tower", (Option("yes", "Yes"), Option("no", "No, more casing")), True, G), Field("down", "Pipe down to the sea bed", (Option("auto", "When she is sunk to work"), Option("yes", "In place"), Option("no", "Not in place")), True, G)),
