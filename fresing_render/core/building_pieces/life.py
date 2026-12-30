@@ -1,0 +1,417 @@
+"""What people add (task 1018c): 1018a's ``building_life.things``, drawn. On the street version a shape, close by with its parts."""
+
+from __future__ import annotations
+
+import math
+
+from .. import building as B
+from . import single
+from .mesh import _cross, normal
+
+FRAME = ("frame", "{frame}")
+WHITE = ("frame", "plastic white")
+GREY = ("frame", "steel grey")
+LEAF = ("plant", "leaves")
+CLAY = ("ridge", "tiles_flat orange")
+BOARD = ("beam", "timber oak")
+
+
+def _leaves(m, x0, x1, y0, y1, z0, z1, n, seed=1, size=.05, look=LEAF) -> None:
+    """Loose leaves in a box: two sheets folded along their middle, turned every way."""
+    r = seed * 7919 + 13
+
+    def rnd():
+        nonlocal r
+        r = (r * 1103515245 + 12345) & 0x7FFFFFFF
+        return r / 0x7FFFFFFF
+    for _ in range(n):
+        c = (x0 + (x1 - x0) * rnd(), y0 + (y1 - y0) * rnd(), z0 + (z1 - z0) * rnd())
+        a, b, s = rnd() * 6.283, (rnd() - .35) * 1.6, size * (.7 + .8 * rnd())
+        d = (math.cos(a) * math.cos(b), math.sin(a) * math.cos(b), math.sin(b))
+        w = (-math.sin(a) * .5, math.cos(a) * .5, .12)
+        p, q = tuple(c[i] - d[i] * s for i in range(3)), tuple(c[i] + d[i] * s for i in range(3))
+        e, f = tuple(c[i] + w[i] * s for i in range(3)), tuple(c[i] - w[i] * s for i in range(3))
+        m.face([p, e, q], look)
+        m.face([p, q, f], look)
+
+
+def flower_box(op, w, which) -> None:
+    m = op.shared
+    op.tag("flowers")
+    m.box(.04, w - .04, -.24, -.06, -.20, -.02, BOARD if which else CLAY)
+    n = int((130 if op.full else 14) * w)
+    _leaves(m, .06, w - .06, -.27, -.05, -.05, .14, n, 3 + which, .045 if op.full else .11)
+    _leaves(m, .06, w - .06, -.29, -.06, .02, .17, n // 3, 9 + which, .035 if op.full else .07, ("cloth", "red" if which else "white"))
+    if op.full:
+        for x in (.15, w - .15):
+            m.box(x - .01, x + .01, -.26, 0, -.215, -.20, GREY, skip="b")
+
+
+def aircon(op, which) -> None:
+    """The outdoor unit on two brackets: 0.8 x 0.55 x 0.3 m."""
+    m = op.shared
+    op.tag("aircon")
+    m.box(0, .8, -.38, -.08, 0, .55, WHITE)
+    if op.full:
+        c, r = (.31, .27), .21
+        ring = [(c[0] + r * math.cos(2 * math.pi * (k + .5) / 16), c[1] + r * math.sin(2 * math.pi * (k + .5) / 16)) for k in range(16)]
+        m.face([(x, -.3802, z) for x, z in ring], ("dark", ""))
+        for k in range(1, 6):
+            rr = r * k / 5.5
+            m.tube([(c[0] + rr * math.cos(2 * math.pi * j / 16), -.385, c[1] + rr * math.sin(2 * math.pi * j / 16)) for j in range(17)], .003, WHITE, n=3, smooth=False)
+        for k in range(9):
+            m.box(.58, .76, -.385, -.38, .06 + .05 * k, .075 + .05 * k, GREY, skip="b")
+    for x in (.1, .66):
+        m.box(x, x + .04, -.36, 0, -.04, 0, GREY, skip="b")
+        m.box(x, x + .04, -.03, 0, -.3, -.04, GREY, skip="bu")
+    m.tube([(.78, -.12, .1), (.84, -.12, .1), (.84, -.03, .16), (.84, -.03, .7), (.84, 0.0, .72)], .018, WHITE, n=6 if op.full else 3)
+
+
+def boarded(op, w, h) -> None:
+    """Sheets of board screwed over the opening."""
+    m = op.shared
+    op.tag("boarded")
+    n = max(1, round(h / .9))
+    for k in range(n):
+        m.box(-.03, w + .03, -.018 - .002 * (k % 2), 0, h * k / n + .003, h * (k + 1) / n - .003, ("door", "timber oak"), skip="b")
+
+
+def broken(op, w, h, which) -> None:
+    """A hole in the glass with its points."""
+    m = op.shared
+    op.tag("glass")
+    c, r = (w * (.3 if which else .68), h * .35), min(w, h) * .2
+    pts = [(c[0] + r * (.45 if k % 2 else 1.0) * (1 + .3 * math.sin(k * 5.1)) * math.cos(2 * math.pi * k / 14),
+            c[1] + r * (.45 if k % 2 else 1.0) * (1 + .3 * math.sin(k * 5.1)) * math.sin(2 * math.pi * k / 14)) for k in range(14)]
+    for k in range(14):
+        a, b = pts[k], pts[(k + 1) % 14]
+        m.face([(c[0], 0, c[1]), (a[0], 0, a[1]), (b[0], 0, b[1])], ("dark", ""))
+
+
+def washing(op, w, d, which) -> None:
+    """Lines before the railing, with towels, shirts and sheets."""
+    m = op.shared
+    op.tag("washing")
+    colours = ("white", "blue", "white", "red", "cream", "green", "white", "yellow")
+    y = -d - .06
+    for k, z in enumerate((1.02, .92) if op.full else (1.0,)):
+        yy = y - .18 * k
+        m.tube([(.05, yy, z), (w - .05, yy, z)], .003 if op.full else .006, WHITE, n=3)
+        for x in (.05, w - .05):
+            m.box(x - .01, x + .01, yy - .02, -d + .03, z - .01, z + .01, GREY)
+        x = .12 + .05 * k
+        j = which + 3 * k
+        while x < w - .3:
+            ww = (.32, .5, .24, .42)[j % 4]
+            hh = (.55, .7, .4, .62)[(j + which) % 4]
+            ww = min(ww, w - .1 - x)
+            look = ("cloth", colours[(j * 3 + which) % 8])
+            n = 4 if op.full else 1
+            for q in range(n):
+                a, b = x + ww * q / n, x + ww * (q + 1) / n
+                o, p = (.012 * math.sin(q * 2.2 + j), .012 * math.sin((q + 1) * 2.2 + j)) if op.full else (0, 0)
+                m.face([(a, yy + 2 * o, z - hh), (b, yy + 2 * p, z - hh), (b, yy + p, z), (a, yy + o, z)], look, [(a, 0), (b, 0), (b, hh), (a, hh)], smooth=True)
+                m.face([(b, yy + 2 * p + .004, z - hh), (a, yy + 2 * o + .004, z - hh), (a, yy + o + .004, z), (b, yy + p + .004, z)], look, [(b, 0), (a, 0), (a, hh), (b, hh)], smooth=True)
+            x += ww + .06
+            j += 1
+
+
+def plants(op, w, d, which) -> None:
+    m = op.shared
+    op.tag("plants")
+    n = max(2, round(w / .5))
+    for k in range(n):
+        if (k + which) % 4 == 3:
+            continue
+        x = .2 + (w - .4) * k / max(1, n - 1)
+        y, r = -d + .22, .10 + .03 * ((k + which) % 3)
+        h = .2 + .04 * (k % 2)
+        m.lathe([(r * .7, 0), (r, h), (r, h + .02)], CLAY, (x, y), 10 if op.full else 5)
+        s = .22 + .1 * ((k * 3 + which) % 4)
+        _leaves(m, x - r * 1.3, x + r * 1.3, y - r * 1.3, y + r * 1.3, h, h + s, 70 if op.full else 9, k + which + 2, .06 if op.full else .13)
+
+
+def chairs(op, w, d, which) -> None:
+    """A folding chair or two and a small table."""
+    m = op.shared
+    op.tag("chairs")
+    look = ("frame", ("timber green", "timber white", "steel black", "timber oak")[which % 4])
+    y = -d * .55
+
+    def chair(x, s):
+        r = .012
+        for dx in (0, .4):
+            for a, b in (((x + dx, y + .2, 0), (x + dx, y - .2, .45)), ((x + dx, y - .2, 0), (x + dx, y + .22, .86))):
+                m.tube([a, b], r, look, n=4 if op.full else 3)
+        k = 5 if op.full else 1
+        for j in range(k):
+            a, b = -.2 + .4 * j / k, -.2 + .4 * (j + .8) / k
+            m.box(x, x + .4, y + a, y + b, .44, .455, look)
+        for z in (.62, .76):
+            m.box(x, x + .4, y + .12 + (z - .62) * .45, y + .135 + (z - .62) * .45, z, z + .08, look)
+    if w > 1.1 and d > .6:
+        chair(.15, 1)
+        if w > 1.7:
+            chair(w - .55, -1)
+            m.lathe([(.02, 0), (.02, .68), (.27, .69), (.27, .71)], look, (w / 2, y), 12 if op.full else 6)
+
+
+def dish(op, which) -> None:
+    """A satellite dish on a short arm; 0 = its foot on the wall or the railing."""
+    m = op.shared
+    op.tag("dish")
+    r, look = .35, (WHITE, GREY)[which % 2]
+    m.tube([(0, 0, 0), (0, -.18, 0), (0, -.18, .22)], .018, GREY, n=6 if op.full else 3)
+    a, e = math.radians(28), math.radians(30)
+    ax = (math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e))
+    u = (math.cos(a), math.sin(a), 0.0)
+    v = _cross(ax, u)
+    c = (0, -.24, .26)
+    n, k = (18, 4) if op.full else (8, 2)
+    rows = []
+    for j in range(k + 1):
+        t = r * j / k
+        rows.append([tuple(c[i] + ax[i] * (.10 * (j / k) ** 2) + (u[i] * math.cos(2 * math.pi * q / n) + v[i] * math.sin(2 * math.pi * q / n)) * t for i in range(3)) for q in range(n)])
+    for A, C in zip(rows, rows[1:]):
+        for q in range(n):
+            p = (q + 1) % n
+            f = [A[q], A[p], C[p], C[q]] if A is not rows[0] else [A[0], C[p], C[q]]
+            if sum(x * y for x, y in zip(normal(f), ax)) < 0:
+                f.reverse()
+            m.face(f, look, smooth=True)
+            m.face([tuple(x - .006 * y for x, y in zip(w, ax)) for w in reversed(f)], look, smooth=True)
+    tip = tuple(c[i] + ax[i] * .34 for i in range(3))
+    m.tube([tuple(c[i] - v[i] * r * .95 + ax[i] * .08 for i in range(3)), tip], .009, GREY, n=4)
+    m.tube([tip, tuple(tip[i] - ax[i] * .08 for i in range(3))], .025, GREY, n=6 if op.full else 3, caps=(True, True))
+
+
+def sign(op, w, which) -> None:
+    """A blank board over a shop: no name, no letters."""
+    m = op.shared
+    op.tag("sign")
+    look = ("frame", ("timber green", "timber black", "timber red", "timber cream", "timber blue", "timber oak")[which % 6])
+    m.box(0, w, -.05, 0, 0, .42, look, skip="b")
+    if op.full:
+        rail = ("frame", "timber cream" if which % 6 != 3 else "timber green")
+        for a, b, c, d in ((.03, w - .03, .03, .05), (.03, w - .03, .37, .39), (.03, .05, .05, .37), (w - .05, w - .03, .05, .37)):
+            m.box(a, b, -.058, -.05, c, d, rail, skip="b")
+        n = max(2, round(w / 1.1))
+        for k in range(n):                                               # small lamps over it
+            x = w * (k + .5) / n
+            m.tube([(x, 0, .50), (x, -.22, .54), (x, -.26, .50)], .009, ("frame", "steel black"), n=5)
+            m.lathe([(.05, .44), (.02, .50)], ("frame", "steel black"), (x, -.26), 8)
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# on a roof and on a front: drawn straight into the building
+# ----------------------------------------------------------------------------------------------------------------------
+
+def _best_slope(sh, c, n) -> list:
+    """The slopes at the eaves, the largest first; ``n`` turns the choice."""
+    out = [f for f in c.faces if f.kind == "slope" and f.stage == 0 and f.edge >= 0 and sh.role[f.edge] not in ("party", "joint")]
+    out.sort(key=lambda f: -sh.n[f.edge])
+    return out[:2][::-1] if n > .5 else out[:2]
+
+
+def _spot(sh, c, i, x0, x1, up0, up1, h=0.0) -> list | None:
+    """A rectangle on slope i: x along the eaves, ``up`` along the slope from the wall; None = not all on it."""
+    t = c.tan[i]
+    s = math.hypot(1, t)
+    N = (0.0, -t / s, 1 / s)                                              # in the wall's frame
+    out = []
+    for x, up in ((x0, up0), (x1, up0), (x1, up1), (x0, up1)):
+        q = sh.on(i, x, up / s + N[1] * h, sh.eaves + up * t / s + c.lift + N[2] * h)
+        z = c.z(*sh.on(i, x, up / s, 0)[:2])
+        if z is None or abs(z - (sh.eaves + up * t / s + c.lift)) > .02:
+            return None
+        out.append(q)
+    return out
+
+
+def _taken(sh, i, x0, x1) -> bool:
+    if any(d["wall"] == i and d["at"] - d["w"] / 2 - .25 < x1 and d["at"] + d["w"] / 2 + .25 > x0 for d in sh.p.roof.dormers):
+        return True
+    a, o = sh.edges[i][0], sh.d[i]
+    for x, y, w, d, _h in sh.p.roof.chimneys:
+        u = (x - a[0]) * o[0] + (y - a[1]) * o[1]
+        r = max(w, d) / 2 + .1
+        if u - r < x1 and u + r > x0:
+            return True
+    return False
+
+
+def _slab_on(sh, a, b, look_top, look_side, window=None) -> None:
+    """A flat thing between its foot (4 points) and its face."""
+    m = sh.m
+    m.face(b, look_top, window=window[0] if window else None, pane=window[1] if window else None, uv=[(0, 0), (1, 0), (1, 1), (0, 1)] if window is None and look_top[0] == "panel" else None)
+    for k in range(4):
+        j = (k + 1) % 4
+        m.face([a[k], a[j], b[j], b[k]], look_side)
+
+
+def on_slope(sh, c, t) -> None:
+    if not sh.near:
+        return
+    if t.what == "solar":
+        for f in _best_slope(sh, c, t.number):
+            i = f.edge
+            if c.tan[i] > 1.9:
+                continue
+            n = sh.n[i]
+            w, h = 1.05, 1.72
+            cols = int((n - .6) / w)
+            want = 3 + int(t.number * 997) % 6
+            done = 0
+            for row in range(2):
+                y0 = .55 + row * (h + .02)
+                for k in range(cols):
+                    x0 = (n - cols * w) / 2 + k * w
+                    if done >= want or _taken(sh, i, x0, x0 + w):
+                        continue
+                    a, b = _spot(sh, c, i, x0 + .01, x0 + w - .01, y0, y0 + h, .02), _spot(sh, c, i, x0 + .01, x0 + w - .01, y0, y0 + h, .07)
+                    if a and b:
+                        sh.tag("solar", f"{sh.p.id}/solar")
+                        _slab_on(sh, a, b, ("panel", "solar"), ("frame", "aluminium dark"))
+                        done += 1
+            if done:
+                return
+    elif t.what == "roof window":
+        for f in _best_slope(sh, c, t.number):
+            i = f.edge
+            n = sh.n[i]
+            w, h = .78, 1.18
+            put = 0
+            for k in range(1, 6):
+                x = n * ((k * .37 + t.number) % 1.0)
+                if x < .5 or x + w > n - .5 or _taken(sh, i, x, x + w):
+                    continue
+                a, b = _spot(sh, c, i, x, x + w, 1.1, 1.1 + h, .0), _spot(sh, c, i, x, x + w, 1.1, 1.1 + h, .06)
+                g = _spot(sh, c, i, x + .07, x + w - .07, 1.17, 1.1 + h - .07, .064)
+                if a and b and g:
+                    sh.tag("roof window", f"{sh.p.id}/roof window")
+                    _slab_on(sh, a, b, ("frame", "aluminium dark"), ("frame", "aluminium dark"))
+                    q = [(0, 0), (w - .14, 0), (w - .14, h - .14), (0, h - .14)]
+                    sh.m.face(g, ("glass", sh.house.use), q, pane=q, window=(w - .14, h - .14, t.number))
+                    put += 1
+                    if put > int(t.number * 10) % 2:
+                        return
+    elif t.what == "antenna":
+        top = max((q for f in c.faces for q in f.points), key=lambda q: q[2])
+        others = [q for f in c.faces for q in f.points if q[2] > top[2] - .01]
+        far = max(others, key=lambda q: math.dist(q, top))
+        k = .3 + .4 * t.number
+        x, y = top[0] + (far[0] - top[0]) * k, top[1] + (far[1] - top[1]) * k
+        z = top[2] + c.lift
+        sh.tag("antenna", f"{sh.p.id}/antenna")
+        m, steel = sh.m, ("frame", "aluminium grey")
+        n = 6 if sh.full else 3
+        m.tube([(x, y, z - .1), (x, y, z + 1.6)], .016, steel, n=n, caps=(False, True))
+        dx, dy = (far[0] - top[0], far[1] - top[1]) if math.dist(far, top) > .1 else (1.0, 0.0)
+        s = math.hypot(dx, dy)
+        dx, dy = dx / s, dy / s
+        m.tube([(x - dx * .45, y - dy * .45, z + 1.5), (x + dx * .45, y + dy * .45, z + 1.5)], .009, steel, n=n if sh.full else 3)
+        for q in range(8 if sh.full else 4):
+            u = -.42 + .84 * q / (7 if sh.full else 3)
+            w = .26 - .012 * q
+            m.tube([(x + dx * u + dy * w, y + dy * u - dx * w, z + 1.5), (x + dx * u - dy * w, y + dy * u + dx * w, z + 1.5)], .005, steel, n=3, smooth=False)
+
+
+def on_flat(sh, c, t) -> None:
+    """Vents, a hatch, a unit on a flat roof."""
+    if not sh.near or t.what != "vents":
+        return
+    x0, y0, x1, y1 = min(q[0] for q in sh.p.outline), min(q[1] for q in sh.p.outline), max(q[0] for q in sh.p.outline), max(q[1] for q in sh.p.outline)
+    z = sh.eaves + .04
+    upper = [q.outline for q in sh.b.parts if q.on == sh.p.id]
+    from .. import building_shape as S
+
+    def ok(x, y, r):
+        return all(S.inside_shape((x + a * r, y + b * r), sh.p.outline, sh.p.yards) and min(S.to_ring((x, y), g) for g in B.rings(sh.p)) > r + .5
+                   and not any(S.inside((x + a * r, y + b * r), u) for u in upper) for a in (-1, 1) for b in (-1, 1))
+    n = B.number_of(sh.b)
+    m = sh.m
+    k = 0
+    sh.tag("vents", f"{sh.p.id}/vents")
+    while k < 14:
+        a, b, w = (B.place_number(n, f"{sh.p.id}/vent{k}{s}") for s in "xyz")
+        x, y = x0 + (x1 - x0) * a, y0 + (y1 - y0) * b
+        k += 1
+        if not ok(x, y, .5):
+            continue
+        if w < .55:
+            r = .07 + .05 * w
+            m.lathe([(r, z), (r, z + .45), (r * 1.7, z + .47), (r * 1.7, z + .53), (0.0, z + .6)], ("gutter", "zinc grey"), (x, y), 12 if sh.full else 6)
+        elif w < .8:
+            m.box(x - .45, x + .45, y - .45, y + .45, z, z + .3, ("frame", "aluminium grey"), skip="d")
+            m.box(x - .4, x + .4, y - .4, y + .4, z + .3, z + .38, ("panel", "skylight"), skip="d")
+        elif ok(x, y, .9) and sh.house.use in ("work", "shop", "public", "store"):
+            m.box(x - .8, x + .8, y - .45, y + .45, z + .12, z + 1.15, ("frame", "aluminium grey"))
+            for u in (x - .7, x + .6):
+                m.box(u, u + .1, y - .45, y + .45, z, z + .12, ("frame", "steel dark"), skip="ud")
+        if k > 9:
+            break
+
+
+def on_front(sh, i, t, blocked) -> None:
+    if not sh.near:
+        return
+    n, m = sh.n[i], sh.m
+    if t.what == "climber":                                               # leaves over a part of the wall, thinner towards its edge
+        sh.tag("climber", f"{sh.p.id}/{i}")
+        r = int(t.number * 1e6) + 7
+
+        def rnd():
+            nonlocal r
+            r = (r * 1103515245 + 12345) & 0x7FFFFFFF
+            return r / 0x7FFFFFFF
+        cx, w = n * (.15 if t.number < .5 else .85), min(3.0, n * .4)
+        high = min(sh.eaves - .5, 2.5 + 4.5 * t.number)
+        s0 = .06 if sh.full else .2
+        many = int(w * high * (240 if sh.full else 14))
+        for _ in range(min(many, 5200 if sh.full else 200)):
+            z = high * rnd() ** 1.15
+            x = cx + (rnd() - .5) * w * (1.15 - .75 * z / high) * (.7 + .5 * math.sin(z * 2.3 + t.number * 9))
+            if not .05 < x < n - .05 or any(a - .02 < x < b + .02 and z0 - .03 < z < z1 + .06 for a, b, z0, z1 in blocked):
+                continue
+            y, s, a = -.03 - .10 * rnd(), s0 * (.6 + .8 * rnd()), (rnd() - .5) * 2.2
+            ux, uz = math.cos(a), math.sin(a)
+            tip = .5 * s * (rnd() - .2)
+            p = [(x - uz * s * .2, y, z - s * .5), (x + ux * s * .55, y - tip, z + uz * s * .3), (x + uz * s * .2, y - tip * 1.4, z + s * .6), (x - ux * s * .55, y - tip * .6, z - uz * s * .3)]
+            m.face([sh.on(i, *q) for q in p], LEAF, [(.5, 0), (1, .5), (.5, 1), (0, .5)])
+        return
+    if t.what != "scaffold":
+        return
+    sh.tag("scaffold", f"{sh.p.id}/{i}")
+    steel, boards = ("frame", "aluminium grey"), ("beam", "timber yellow")
+    k = max(1, round(n / 2.5))
+    levels = max(1, int((sh.eaves + .4) / 2.0))
+    y0, y1, r = -.35, -1.08, .024
+    sides = 8 if sh.full else 3
+    for j in range(k + 1):
+        x = min(max(n * j / k, .05), n - .05)
+        for y in (y0, y1):
+            m.tube([sh.on(i, x, y, .02), sh.on(i, x, y, levels * 2.0 + 1.05)], r, steel, n=sides)
+            m.box(0, .15, 0, .15, 0, .0, steel)
+        for q in range(1, levels + 1):
+            m.tube([sh.on(i, x, y0, q * 2.0 - .04), sh.on(i, x, y1, q * 2.0 - .04)], r * .8, steel, n=sides)
+    for q in range(1, levels + 1):
+        z = q * 2.0
+        for j in range(3 if sh.full else 1):
+            a, b = y1 + (y0 - y1) * j / (3 if sh.full else 1) + .01, y1 + (y0 - y1) * (j + 1) / (3 if sh.full else 1) - .01
+            box = [sh.on(i, .02, a, z), sh.on(i, n - .02, a, z), sh.on(i, n - .02, b, z), sh.on(i, .02, b, z)]
+            up = [(p[0], p[1], p[2] + .04) for p in box]
+            m.face(up, boards)
+            m.face(box[::-1], boards)
+            for u in range(4):
+                v = (u + 1) % 4
+                m.face([box[u], box[v], up[v], up[u]], boards)
+        for h in (.5, 1.0):
+            m.tube([sh.on(i, .02, y1, z + h), sh.on(i, n - .02, y1, z + h)], r * .8, steel, n=sides)
+        j = q % k
+        if sh.full or q % 2:
+            m.tube([sh.on(i, n * j / k, y1 - .03, z - 1.95), sh.on(i, n * (j + 1) / k, y1 - .03, z)], r * .8, steel, n=sides)
+
+
+PIECES = {"life/flower box": flower_box, "life/aircon": aircon, "life/boarded": boarded, "life/broken pane": broken, "life/washing": washing, "life/plants": plants,
+          "life/chairs": chairs, "life/dish": dish, "life/sign": sign}
+__all__ = ("PIECES", "on_slope", "on_flat", "on_front", "single")

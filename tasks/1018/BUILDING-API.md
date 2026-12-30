@@ -66,11 +66,12 @@ A look is `"<family> <colour> <more>"`: colour a name or `#rrggbb` (small letter
 
 | Slot | Families |
 | --- | --- |
-| `wall` `ground` `base` `gable` `chimney` | brick render_smooth render_rough limewash stone_ashlar stone_rubble half_timber boards_upright boards_lying shingles wall_tiles curtain_wall concrete concrete_panel block sheet sandwich |
+| `wall` · `ground` (the ground storey, missing = the wall's) · `base` (plinth) · `gable` `chimney` | brick render_smooth render_rough limewash stone_ashlar stone_rubble half_timber boards_upright boards_lying shingles wall_tiles curtain_wall concrete concrete_panel block sheet sandwich |
 | `roof` `flat` | tiles_pan tiles_barrel tiles_flat tiles_interlock tiles_concrete slate reed sheet_seam sheet fibre_cement shingles bitumen gravel green_roof glass sandwich |
 | `frame` `door` `shutter` `gutter` `rail` | timber plastic steel aluminium iron zinc copper stone paint |
 | `trim` (bands, sills, surrounds) | both the wall's and the part's families |
 
+Two colours in one look: the first is the field, the second the lines (`half_timber white black` = white panels, black timber).
 Colour names used so far: red brown dark yellow white cream grey black oak green blue orange. `building_styles.WALL_LOOKS` … is
 the list; a new family is added there. A look nobody made yet: take the family's nearest and its colour, never fail.
 
@@ -112,8 +113,8 @@ Openings and details are laid over key by key; `rows` and `parts` are **added be
   `roof_most` m high at the most (a wide building gets a flatter roof) · `dormers` {chance count w h form letter} · `chimneys` {chance count at: ridge | party | gable, size, above}.
 - *Street:* `party` 0 free, 1 a pair, 2 a row · `group` how many · `alike` · `mirror` every second one turned round · `setback` · `gap` · `fence` shares · `fronts` one / all.
 - *Inside:* `stair` home / common / none · `light` how many m from a windowed wall is still light (0 = no matter).
-- *`parts`* – more volumes: `id`, `side` left right both front back top, `at` middle front back end, `w d` or `wx dx` (share of the main part), `gap_to`, `chance`, `storeys h roofs pitch …`, `rows`, `body`, `more` (storeys above the main part's), `spot` on top: middle front corner corners, `only`: only on this roof, `given`: what differs on a given outline.
-- *`colours`*, *`details`*, *`without`*.
+- *`parts`* – more volumes: `id`, `side` left right both front back top, `at` middle · front (the wall's left end; for a side part: towards the street) · back (the other end) · end (one of the two by chance), `w d` or `wx dx` (share of the main part), `gap_to`, `chance`, `storeys h roofs pitch …`, `rows`, `body`, `more` (storeys above the main part's), `spot` on top: middle front corner corners, `only`: only on this roof, `given`: what differs on a given outline. A part takes `bay` `margin` `pitch` … of its own; without `storeys` it has one, without `h` its floors lie level with the main part's. In a pair (`mirror`) `back` = at the shared wall, `front` = the outer end. A part that stands before the front door sends the door to the next bay.
+- *`colours`*, *`details`*, *`without`*. *`looks`* in a part = its own looks: `"looks": {"wall": {"half_timber white black": 3, "wall_tiles red": 1}}`.
 
 **A rule** (`rows`): `{"on": "main", "rows": "ground", "put": "e", "at": "every", "chance": 0.8}`; they run in order, each on what the ones before it left.
 
@@ -127,6 +128,11 @@ Openings and details are laid over key by key; `rows` and `parts` are **added be
 | `chance` `each` | 0 … 1, drawn once per `wall` · or per `bay` |
 | `min` `storeys` | only in a wall with so many bays · in a building with so many storeys `[3, 9]` |
 
+**Room a piece needs:** its `w` + 0.3 m in a bay; bay = (wall − 2 × `margin`) / number of bays, open shutters come on top. A piece too wide for a narrow part falls back to `else`
+without a word: give the part a smaller `margin`. **Choices that belong together** (a two-storey bay window, both of one form): first `{"rows": "all", "put": {"e": 3, "r": 2}, "at":
+"beside door", "min": 2}`, then `{"rows": "upper", "put": "f", "over": "e"}` and the same for `r`. **The door on a fixed side:** `W` over `D` at every, then `D` at `first` (counted before a house is turned round,
+so both halves of a pair have it at the outer end). `gb_thirties.json` does all of this.
+
 A piece that does not fit its bay or storey gives way to its `else` letter, then to a plain one – never half a window. A door is always put in.
 
 **Words of an opening:** `kind w h sill` (w may be `{"share": 0.86, "least": 1.6}`) · `else` · `leaves` · `bars` `bars_across` · `top` (share of the height that is an
@@ -134,7 +140,8 @@ upper light) · `glass` clear leaded frosted mirror stained · `opens` fixed cas
 `depth` m back in the wall · `frame` m · `lintel` none soldier stone concrete timber arch keystone · `ledge` none stone tile brick concrete timber metal ·
 `surround` none band moulded quoins timber, `surround_w` · `shutters` none louvred panel board roller (their room beside the window is kept free) · `rail` none bars ornate glass parapet (a French window) ·
 `over` none fanlight canopy porch pediment cornice awning hood, `over_d` · `beside` none light lights · `panel` none flush panelled glazed half_glazed boarded sheet grille ·
-`balcony` {d, form: slab brackets posts loggia gallery, rail: bars ornate glass parapet, over: m past the door} · `box` (bay window) {d, form: square slant round, roof: flat pitched balcony "goes on"}.
+`balcony` {d, form: slab brackets posts loggia gallery, rail: bars ornate glass parapet, over: m past the door} · `box` (bay window) {d, form: square slant round, roof: flat · pitched · balcony (its roof is one) · "goes on" (up to the bay window above it) · gable (a small gable of
+its own over it), look: the slot its wall below the window takes (wall ground gable trim base frame)} · `recess` m: the door stands so far back behind an open arch or frame of `head`'s form (an English porch).
 
 **Words of the details:** `eaves` none gutter box_gutter cornice brackets rafters · `verge` flush overhang bargeboard stepped neck bell spout raised · `ridge` tile cap none · `coping` none metal stone tile balustrade ·
 `bands` none floor sill lintel stripes, `band_h` · `cornice_h` · `corners` none quoins pilasters timber boards · `plinth_h` `plinth` flush proud · `ground` plain rusticated tiled arcade columns ·
@@ -145,7 +152,7 @@ Any word may be a choice with shares (`{"flat": 3, "round": 1}`), any number a p
 ## 4. A kind
 
 `building_kinds.KINDS`: detached semi row flats gallery tower block shop hotel petrol office industry carpark church school station
-farm barn silo. The values are those of section 3 and stand above the table's `BASE`; `LEAST` = the thinnest wing and the least ground. `K.spec(kind, style)` =
+farm barn silo. The values are those of section 3 and stand above the table's `BASE`; `LEAST` = the thinnest wing and the least ground of a given outline; a part must be at least 2 × `wall` + 1 m thick (1.6 m with walls of 0.3 m). `K.spec(kind, style)` =
 everything laid together (never change what comes back). `ST.fitting(kind, place="NL", year=1934, setting="town")` → `[(style, how well)]`.
 
 ## 5. Making, changing, again
@@ -157,15 +164,23 @@ everything laid together (never change what comes back). `ST.fitting(kind, place
 - `G.change(b, path, value)`: a wish, `kind` or `style` → made again; `"main/0/1/2"` → a letter; `"things/main/0/1/2"` → a thing, "" = nothing;
   `looks/wall`, `openings/W/w`, `openings/W/head`, `details/eaves`, `main/roof/overhang`, `main/heights/0`, `plot/fence` … Gives a new building; a wrong path or value raises.
 - `G.again(b)` → the next number on the same ground with every change; what no longer fits stands in `b.dropped`. `G.said(b)` → all changes in words.
+  A drawn building that stands in a row or street, or was made with neighbours, keeps its **outline** too (kept in `b.made`); one that stands alone may get another size.
+  To let it grow again: `G.change(b, "w", …)`, `d` or `plan`. `G.whole(b)` → `(outline, yards)` it was made on, before a wing was cut off as a part of its own.
+- `G.beside(b, neighbours)` → the same building with other neighbours (a house was put next to it): shared walls, windows and eaves follow. **Tell a building
+  its neighbours when you place it**, also those that stand further off: the next "Again" then stays off them.
+- Junk of any kind (NaN, wrong types, a spoilt file) raises `B.BuildingError` with a short sentence, never another exception. A wish that has to give way, a neighbour on
+  the same ground and an absurd height are said in `b.left_out`: show those sentences to the user.
 - **Save** `to_data(b)`. `b.made` holds number, rules' and style's version: the same number gives the same building in every version that keeps them
   (`tests/data/building_golden.json`). Rules change only as a new version beside the old one – from the first release that shows buildings.
 - For thousands: a building is worked out in about 0.7 ms; keep kind, style, number, outline and `made`, not the whole data, where nothing was changed by hand.
 
 ## 6. Row, street, block
 
-- `R.row(number, kind, style, count=0, fixed, at, turn, level, width=0, avoid, before, after)` → `[Building]` left to right.
+- `R.row(number, kind, style, count=0, fixed, at, turn, level, width=0, avoid, before, after)` → `[Building]` left to right, joined. Kinds in pairs (`party` 1): never more than one pair.
 - `R.street(path, number, kinds={"row": 3, "semi": 1}, styles=None, width=9, sides=(1, -1), place="NL", year=1934, setting="town", clear=[outlines], fixed, levels=f(x, y))`
-  → `Street(buildings, left_out)`. One main style, a second one, rarely a stranger; `never_beside` holds.
+  → `Street(buildings, left_out)`. `styles` = an id, a list, or shares `{"gb_thirties": 3, "plain": 1}`; none: what fits place and year – one main style, a second one, rarely a stranger; `never_beside` holds.
+  The path may be drawn as finely as a map does: what bends little is one piece, and a house keeps off the road as it really runs. `b.plot["front"]` = metres from the road's
+  edge to the front wall.
 - `R.block(outline, number, kinds, style, corner="shop", depth=0, storeys=None, chamfer=0)` → `[Building]` round an open yard; too small → `BuildingError`.
 - Buildings of your own outlines (OSM): `G.make(…, outline, fronts, neighbours)`; `G.near(outline, yards, neighbours)` → `[[wall, u0, u1, height, m away]]`. Under
   0.3 m = a shared wall, under 2 m no window looks at it, above the neighbour's height it does.
