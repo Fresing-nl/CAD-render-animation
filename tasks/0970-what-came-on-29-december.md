@@ -31,3 +31,80 @@ The three lines "Other gaps found by reading the data types" in 0964's report (`
 ---
 
 ## Reports
+
+### 0971 – Picking up a stopped film after an edit
+
+**GPT-6, medium effort.** A good fit for reproducing the gaps one at a time. Started at main 55b7c1fea
+and merged 0964 (591ae9bbf) first. Only the film stamp needed changing. The file cache and queue stay as they were.
+
+**Render tests first.** On the public crane, Boom up, stop after three of six 32 × 32 draft PNGs. For each of
+15 edits, 0964 kept at least one wrong frame. After the fix the queue remade all six and every PNG matched
+a fresh render byte for byte. All three groups had visible examples.
+
+- Changing weights on a displacement modifier, changing the parent without moving the box at frame 1,
+  swapping curve points and swapping mesh coordinates while keeping the mean and spread. Generated points
+  now count in order with the existing tolerance. This can make the stamp larger on dense generated shapes.
+- Painting a file image without saving, swapping red for blue in a float image and painting a 4001 × 4001
+  generated image. Dirty images need a temporary float buffer (about 256 MB for the large test). Clean external
+  files still use 0964’s cache. Blender 5.2 exposes geometry node inputs as socket properties. Their values
+  were being skipped with the app’s list rows.
+- Changing a sample, easing, strip fade, driver target space or camera switch. The stamp also follows scenes
+  used by compositor Render Layers and sequencer strips. Hiding an object in the former and changing the
+  background node in the latter each changed the picture.
+
+**Timing.** Four Linux cores, Blender 5.2.3. Recreated 0964’s crane with 500 separate copies of a 3840 × 2160
+JPEG (4.98 MB each), one texture node per file. Alternating 0964 and 0971, median of five empty file caches
+0.631 → 0.562 s (0.89×), 25 warm comparisons 0.131 → 0.132 s (1.005×). Both below 1.2× on this machine.
+
+**Checks and handoff.** 139 local tests passed across the three film stamp files, file marks and queue fixes.
+Seed 971, ten kinds of edits, 100 out of 100 detected. All 100 unchanged comparisons stayed equal.
+Local precheck passed with the release list unavailable. One branch push requesting a full run. GitHub Actions
+status is unavailable here. The lead checks the run and handles the task list and queue.
+
+**0971 follow-up to run 52501519936, piece 96.** Merged main at 4770ee625 first. On Linux with
+Blender 5.2.3 (bpy, no screen), the original file passed alone (16 tests). I then called pytest ten times
+in a loop in one Python process. Four passes finished. On pass five, after the same 13 cases as on CI,
+the process died before saving frame 1 of the fresh compositor film. All six resumed frames were on disk.
+Here it was a segmentation fault in Cycles reset, through queue.py line 3027 and the test’s record at
+line 178. CI reported an abort at that queue call. The crash ended the loop.
+
+**Check outside pytest.** I called the app’s render_animation directly, without wrapping _render_frame.
+I saved the crane with its compositor pointing at the second scene and reopened it for each six-frame film.
+Ten films with the inserted box visible and 200 with it hidden completed. In another process I opened the
+original crane, added the compositor after opening as in the test, and stopped by counting PNGs on disk.
+All 50 stop, edit and resume, fresh cycles finished. The failure so far needs the longer mixed test run.
+These checks do not establish the native cause or rule out a crash in a long user session. I did not
+test the Windows app or GPU.
+
+**Change.** Only the compositor case now starts a separate Python process for each of the three queue
+runs. They share the saved project and output folder. A child failure fails the test. It checks which
+frames each run made, that the edit changed the pictures and that all six resumed PNGs match the fresh
+ones byte for byte. No app changes in this follow-up. All 16 tests passed under pytest-xdist with one
+worker. Local precheck passed apart from the unavailable release list. One new full run requested for
+the lead to check.
+
+**0971 follow-up to run 52577450532, piece 86.** Merged main at c113f81d6. A saved film can
+abort on the first frame. The earlier conclusion that it needed a long run was wrong for this failure.
+Blender 5.2.3 defaults both scenes to GPU compositing even when Cycles runs on the CPU. I made
+libEGL.so.1 unavailable to just the test processes with an invalid library first in LD_LIBRARY_PATH.
+The isolated stop phase returned −6 (SIGABRT) in the queue’s render call. The test now runs each
+child with faulthandler and shows its phase, return code and combined output on failure.
+
+The colour warning came from the new Insert scene’s render.image_settings.linear_colorspace_settings.
+I set that test value to Linear Rec.709. With valid colour settings, saving and reopening the film and
+calling the queue directly without the recorder still aborted. With just the main scene’s compositor
+on CPU, all six frames rendered. CPU compositing also worked with the original colour warning.
+This explains the missing-EGL abort. The earlier intermittent segmentation fault with EGL available
+has no proven cause, so the three separate processes stay.
+
+**App fix.** The queue and the still renderer now use the CPU for compositing during a CPU render
+or a background Linux render, where a compute card alone does not guarantee EGL. The device for
+Cycles stays as chosen. The saved compositor choice is restored even on error. This changes the
+one frame call in queue.py beyond the original stamp brief, as requested in Eighth part.
+The test starts with GPU compositing, checks CPU at each render and checks the GPU setting afterwards.
+With EGL unavailable, both the saved film and the stop, resume and fresh comparison passed. Four
+small still renders passed. Five simulated device and error cases restored the original choice.
+No Windows machine or real GPU was tested here.
+
+All 16 tests in test_film_stamp_0971.py passed under pytest-xdist with one worker and EGL unavailable.
+Local precheck passed with the GitHub release list unavailable. One new full run requested.

@@ -29,7 +29,8 @@ If **Add cylinder** is grey or refuses, the line under it says why (for example 
 with a joint: remove it from that joint first).
 
 Move the arm: the cylinder goes along (**Follows the arm**). Two cylinders side by side on one arm each
-get their own entry. The list shows how far each rod is out.
+get their own entry. The list shows how far each rod is out. Scaling the whole model keeps the
+stroke in the cylinder's own units in both modes.
 
 **Set the stroke instead: Drives the arm**
 
@@ -42,7 +43,9 @@ cylinder). A cylinder that pushes a carriage on a slide works the same way.
   the piston can go back to the end cap and out to the gland. "measured" means they were found that way;
   "rough guess" means the parts did not show it – type the values from the cylinder's data sheet.
 - In 6 Animation, the step **Move cylinder** moves the rod from one stroke to another; the arm moves
-  with it, at the cylinder's pace. Poses and saved scenes keep the arm's position, so the stroke too.
+  with it, at the cylinder's pace. If the cylinder, the joint limits or the reach of the arm cut the
+  move short, the step check and **Build** show the stroke you asked for and the stroke the rod reaches.
+  Poses and saved scenes keep the arm's position, so the stroke too.
 - When drive mode is not possible, the reason is shown in red (for example: nothing moves the rod's pin
   yet, or the arm's joint does not turn about the pins' direction).
 

@@ -277,7 +277,10 @@ that goes back to its place at the next pose or Build, unless a pose or an anima
    a material) and **Missing**, the parts that **changed shape** (for example "14 parts changed shape: BOOM TIP
    SHEAVE, …" – their work is kept; **Select changed parts** selects them so you can look at them), parts whose
    faces changed so their painted faces are gone (paint them again) and labels whose part is gone (pick their point
-   again). × closes the report.
+   again). A part that **could not be read** from the new file is named there: the old one stays in your project (update
+   once more to try again). Was the part also **renamed** in the new file? Then the app cannot know it is the same one:
+   the old one goes and the report names it. With copies of the model in the project, the report also says what each copy lost, for
+   example "Copy 'CRANE (2)': …". × closes the report.
 4. The model, its parts and their meshes keep their names: a part is called the same after the update as before it,
    never "….001". Copies of a standard part keep the CAD name in front ("ISO 4762 M24 x 60 - 12.9.001", not
    "ISO 4762 M24 x 60 - 12.001"), also in a fresh import.
@@ -405,6 +408,8 @@ sheet** (PDF) with every piece, every joint, what to buy and how it goes togethe
 When it is done a second window lists the joints that work, what to buy and what was changed. **Open the picture sheet**
 shows the PDF, **Show in folder** the files: `… plate 1.3mf` (all pieces of one bed, laid out, with their names and
 colours), the folder `STL` (one file per piece) and `Gap test - print this first.3mf`.
+
+**Make** reads back the STL and 3MF files and checks every triangle. If a piece appears under **Did not pass the check: do not print these**, leave it out and try another scale.
 
 **Making it again.** The files go to a folder with the model's name. A new model takes the place of the last one only when
 all its files are written and checked. When you stop it, or the disk is full, the last one is still there, whole.
