@@ -18,6 +18,7 @@ from ..core import rail_types as T
 from ..core import units
 from ..core.words import plural
 from . import maker_rails as W
+from . import maker_workshop
 from . import ops_maker_rails as OR
 from . import ops_maker_water as OW
 from . import rails
@@ -137,6 +138,8 @@ def draw_track(col, scene, mk, t, more: bool) -> None:
             row.prop(mk, "rail_follow")
             if t.start or t.end:
                 row.operator("fresing.rail_loose", icon="UNLINKED")
+    if maker_workshop.has_workshop(scene):
+        col.operator("fresing.rail_doors", icon="MOD_BUILD")
     if more:
         c = col.column(align=True)
         bed = laid.type.bed
@@ -150,7 +153,6 @@ def draw_track(col, scene, mk, t, more: bool) -> None:
         row.prop(mk, "rail_dirt", slider=True)
         if bed == "ballast":
             c.prop(mk, "rail_weeds", slider=True)
-        col.operator("fresing.rail_doors", icon="MOD_BUILD")
         c = col.column(align=True)
         c.active = False
         for what, words in parts(laid.type.id):

@@ -441,6 +441,8 @@ says how long when it is too short.
 | **Retaining walls** | Upright walls where there is no room for a slope |
 | **Drains and stairs** | The ditch and the stairs of a dam or a cutting |
 
+<img src="img/rail_bridge.png" alt="A concrete bridge picked under a track: its two ends are blue squares in the view, the page shows its picture, From, To, Look and Between piers">
+
 **Look** changes concrete, stone, brick or the steel's paint. Tracks that run side by side share one bridge or tunnel.
 
 Is the track too low over a road, water or another track? A track that follows the ground is lifted, and the page says by how much. A track you gave a height
@@ -454,6 +456,6 @@ A bridge stays where it stands when you change the track beside it. A bridge tha
 - **Inspection pit**: a lit pit between the rails with steps at both ends. The floor of the hall or studio opens by itself; the floor of your own model does not.
 - **Wheelset stands**: racks with spare wheels and axles beside the track.
 - **Port crane's rails**: one thick rail on each side, for a crane that stands over the track. Set the distance **Between the rails**.
-- **Doors where it enters the hall** (on the picked track): puts an open roller door, 4.4 m wide, into every wall of the Workshop the track goes through.
+- **Doors where it enters the hall** (on the picked track, when there is a Workshop): puts an open roller door, 4.4 m wide, into every wall of the Workshop the track goes through.
 
 Draw the track by clicking on the hall's floor or the quay first.

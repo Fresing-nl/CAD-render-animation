@@ -205,6 +205,10 @@ def test_doors_where_the_track_enters_the_hall(scene):  # noqa: F811
     MW.put(scene, ws)
     MW.build(scene)
     W.draw(scene, [(-60.0, 0.0, 0.0), (60.0, 0.0, 0.0)], D.Want("yard", "cast_in", floor=True))
+    OR.pick(scene, "t1", 0)
+    seen = []
+    UI.draw(Layout(seen), bpy.context, 10, False)
+    assert "fresing.rail_doors" in seen
     n = len(K.through(scene, "t1"))
     assert n == 2 and K.doors(scene, "t1") == n
     new = [o for o in MW.get(scene).openings if o.width == K.DOOR_WIDE]
