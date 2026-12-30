@@ -188,3 +188,36 @@ G · All counts, sizes, fixings, finish, wear and positions below are proposed d
 | 34 | Supply to towers | Clip 60 pressure and return steel pipes and 25 drain under deck at 800 pitch. Through glands to valve chest then black 55 hoses to both ram ports. Oily silver unions. | 3 sets | C | W |
 | 35 | Head service | Bolt 650 wide galvanised grating on brackets on three sides of fixed guides, split lift-off section to remove collar, grey with worn yellow edges. Omit outboard run, guard the ends. | 2 | N | P5, P116 |
 | 36 | Sliding well guard | Bolt 1,100 high yellow steel fence around full moving envelope, hinged interlocked entry, 100 toe strip. Mud at base. Removable 700 bridge to locked carrier. | 1 | N | W |
+
+### Mount the rotating machine, pin the arm, plumb the drives
+
+| # | Part and place | Shape, attachment, material and finish | How many | Level | Basis |
+|---|---|---|---|---|---|
+| 37 | Pedestal | At origin weld truncated steel cone 5,600 foot to 4,200 head × 850 high to doubler over girders. Twelve 30 radial webs. Black with rust at drains. | 1 | N | P0, P6 |
+| 38 | Slew race | Bolt 4,300 OD × 3,600 ID × 300 steel annulus between machined pads. Separate fixed inner gear and turning outer race. Dark seal, grease stripe, two circles of 48 bright bolt heads. | 1 | N | P19, W |
+| 39 | Slew drives | Bolt vertical hydraulic motors with 550 planetary bells into upper floor, steel pinions in mesh inside guard against fixed teeth. Grey with black brake caps. | 2 | C | W |
+| 40 | Rotating floor | From z 1,150 weld 350 deep steel pan 6,800 wide, chord front at r 3,100, round back. Yellow chipped rim, slotted black drains. Cut pinion holes. | 1 | N | P28 |
+| 41 | Tail weight | Bolt curved cast iron crescent about ring, radii 4,300–5,650, height 2,100. Recess lifting eyes and corner lamps. Ochre with bare rubbed outer arc. | 1 | N | P24, P28 |
+| 42 | Engine and pump bay | On upper behind heel mount 3,800 × 2,600 × 2,200 steel enclosure on isolators. Diesel, pump splitter, fan and aft grille, ochre doors, black perforations and soot. | 1 | N | P19, DW 7 |
+| 43 | Upper service side | Strap separate 1,500 × 800 × 1,300 steel fuel and oil tanks to starboard tray. Black filler caps, glass level strips and brown staining. 180 black exhaust above grille. | 2 tanks | C | W |
+| 44 | Control block | Bolt 1,100 × 600 × 700 grey steel multi-spool bank beside boom foot. Paired 60 feeds, thin pilot tubes, silver nuts, dark oil cooler and spin-on return filters. | 1 | C | W |
+| 45 | Operating cab | Mount 1,850 wide × 2,350 deep × 2,400 high white steel cabin on 1,200 riser left of boom, centre across +2,550. Forward-raked blue-grey lower glass, black seals, wiped arc and muddy sill. | 1 | N | P0, P19 |
+| 46 | Driver | Bolt grey 560 suspension seat and twin black joysticks to cab floor. 320 pedals, red stop, 450 angled screen on right post. Worn grips, clear view down past toes. | 1 station | C | P8, H |
+| 47 | Landing and climb | Bolt 650 serrated steel walk to left rear of cab, stair up riser, fold-down 450 ladder to deck at parked heading. Yellow rails, shiny treads, ladder stowed during slew. | 1 | N | P0, P5 |
+| 48 | Heel fork | Weld twin 90 triangular cheeks to floor beams, bored bosses at r 1,000 z 2,800. 280 through-pin, bronze bushes, bolted keeper, dark grease against ochre. | 1 | N | P3, W |
+| 49 | Main boom | Box 12,000 pin pitch, sides 35, width 1,100. Rise 1,300 above chord at 4,200, taper depth 1,650 to 850 at elbow. Welded yellow steel, scuffed flanks, open fork at tip. | 1 | N | P16, P24 |
+| 50 | Lift pair | At lateral ±910, 420 ochre barrels pinned to frame, 260 chrome rods to reinforced side bosses at boom station 5,500. Grease-dark eyes 220, gland bands, stroke 2,250. | 2 | N | P0, W |
+| 51 | Elbow and stick | 250 through-pin across fork into 760 wide welded steel box with 2,250 tail above and 9,000 to wrist. Taper depth 1,100 to 640. Orange, dark tidal stain on bottom 6,000. | 1 | N | P3, P16 |
+| 52 | Crowd cylinder | Pin 430 yellow steel barrel to raised saddle at 7,000 on boom, 270 bright rod to fork in stick tail, stroke 2,300. Oily steel clips on head line. | 1 | N | T fig 8.4, W |
+| 53 | Bucket ram | Mount 320 steel barrel on outward spine at stick station 800. 200 chrome rod to rocker knee, stroke 1,250. Dark yellow, mud under pin guard. Keep long blank tube distinct from exposed rod. | 1 | N | P8, W |
+| 54 | Curl linkage | Fit two 75 steel side rockers at stick station 7,500, pin pitch 1,000. Pair 1,500 links to lug. Through pins 170 with round caps, paint gone at eyes. Fork round rod end. | 1 set | N | P8, W |
+| 55 | Bucket shell | Pin twin 80 ears to 220 wrist. Roll 40 steel back round 1,000 inside radius between 55 cheeks, 2,500 overall width. Mouth facing machine. Stay inside 2,400 pin-to-tip side radius. Brown mud, polished belly. | 1 | N | P4, P8 |
+| 56 | Cutting edge | Weld 100 hard steel lip across mouth and socket five replaceable wedge teeth 420 long at 480 centres. Retain with cross pins. Silver tips, clay between. Tips included in reach. | 5 | N | P4 |
+| 57 | Wear and drainage | Weld 120 × 35 curved runners under shell and 160 cheek wear strips. Worn steel streaks fore to aft. Water spills over lip and off both corners, leave shell solid for fine mud. | 5 + 2 | C | P4, W |
+| 58 | Boom pipes | Along right shoulder mount four 52 steel lines for crowd and curl, paired clamps every 650, swept bends at knee. Ochre overspray, bare steel clip edges. | 4 | N | P3 |
+| 59 | Root hoses | From control bank to hard runs loop four black 68 hoses over heel, 500 centre bend radius. Split two further work lines to four tails at lift pair. Crimped silver ends, rubbed sleeves. | 8 tails at drives/runs | N | P0, P6 |
+| 60 | Moving loops | Run two 65 rubber whips from boom block to crowd ports, two across elbow to stick clamps, two from stick manifold to curl ports. 450 bend radius, steel tube along each barrel to far port. Mud-spotted guards. | 6 | N | P0, P3 |
+| 61 | Grease feed | Bolt translucent 300 pot on upper, meter block with 10 black nylon lines clipped inside web to pin nipples. Yellowed level, black grease beads. | 1 system | C | W |
+| 62 | Angle sensing | Bolt 140 sealed grey cases near heel, elbow and wrist on their moving links. Guard with 8 steel hoods. Loop 18 armoured cable through clips clear of rod. Worn lower guard. | 3 | C | H |
+| 63 | Position and heading | Bolt white 250 antenna discs to upper crossbar, 2,400 baseline, and separate fixed reference on house. Black cable through glands, salt-faded tops. | 3 | N | H |
+| 64 | Power and data crossing | Bolt 350 sealed electrical slip ring concentrically inside slew race, fixed lower conduit to switchboard, turning leads to cab gateway. Grey cast housing, black glands with rubbed labels omitted. | 1 | C | W |
