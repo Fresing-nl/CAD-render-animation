@@ -133,3 +133,58 @@ Briefed by the lead when they can start, from 0755's B2 – B9 and a's note.
 ---
 
 ## Reports
+
+### 1018n · Close surfaces · 30–31 December 2026
+
+**Second AI** · `task/1018n-looks-close-up` from 1018b `365d2ca72`. Brief setting **GPT-6.3 Astra · High**. The session identifies itself as GPT-6 Codex and does not expose the picker setting for verification. High was appropriate for comparing physical dimensions, shader behaviour and timed results.
+
+[Comparison page](1018_page/n/index.html) · [44 findings on main](https://github.com/Fresing-nl/CAD-render-animation/blob/main/tasks/1018/close/REF-n.md) · [calling the looks](1018/LOOKS-API.md#1018n--close-surfaces)
+
+**What changed**
+
+- Close brickwork follows the bond. Individual tones, a chipped lip, a recessed bed, salt on drying patches and growth at wet shaded joints. Rough stone, cast sills, render and limewash use grain at their own scale. Depth here comes from shading. The mesh still determines outlines and physical joints.
+- Rails and boards use their edges, upward faces, wet feet and compass direction. The building number and piece select wear and repairs. Slats on one shutter also use their position. Saw cuts show growth rings. Rolled metal has a directional finish, zinc develops pale facets, cloth shows crossing threads and faded folds, and the glass has dust at its foot, rain marks and an uneven reflection.
+- Set the level once per shot. **Lead integration** needs `blender.building_looks.add_close(b)` at that level or `close_mesh(me, age)` on a joined close copy. The unmodified 1018c `buildings.add` alone supplies the shapes and ordinary materials. The new call leaves shared meshes, lower levels, the save format and app controls alone. User-facing instructions and What's new go with the app connection.
+
+**Sources and independent comparison**
+
+The list went up first as `1f3944b2b` with [skip ci]. More than 20 real photographs opened across at least eight countries, plus the section drawings and the maker chart linked there. The initial study took minutes, shorter than the proposed one to two hours. Zinc sheet dimensions use the project's earlier maker checks. Estimates are marked. No source photographs are stored here.
+
+The read-only `photo_comparison` agent found continuous brown rails, cloudy salt and dull glazing. I broke up the worn stretches, moved salt to damp edges and changed the reflection. The next comparison exposed identical chips on successive slats, deep pinholes, cloudy zinc and weak weave. I varied the slats, softened pores and joints, added zinc facets and bundles of threads, varied end rings and reduced the brushing.
+
+At 3 m the reviewer judged brick joints, painted shutters, bay paint, plaster, glass, brushed frames and awning cloth a match. At 1 m the chips, weave and reflections held up. The final review confirmed the dark outlines were gone. Stone joints still look slightly soft, brushing is rather straight and rings are more regular than in the timber photograph. The 1 m shutter view shows too little plaster for a full comparison. Reflection and metal highlights depend on the scene opposite. The folded shade edge and window hardware come from the drawing.
+
+**Checks and measurements**
+
+Linux cloud CPU, Intel Xeon Platinum 8573C, four CPUs available, Blender Python 5.2.3. Tested in a separate checkout with 1018c `7dc85fcc3` and only the two looks modules overlaid. [check.py](1018_page/n/check.py) runs houses 10–19 per style. Pass 1023a's `core/build_check.py` from `ccce9b7a8` and repeat count `5`. It checks the body and each placed piece separately. All loop positions and reported faults were identical before and after.
+
+| Style and kind | Triangles, before = after | Largest body | Largest shared piece | Draw alone, seconds | Draw + joined mesh, before → after, seconds |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dutch row | 8,224–18,595 | 16,023 | 752 | 0.052 | 0.100 → 0.104 |
+| Italian shop | 12,006–34,020 | 12,043 | 2,856 | 0.047 | 0.109 → 0.119 |
+| British semi | 8,450–20,030 | 16,606 | 602 | 0.053 | 0.083 → 0.087 |
+| Plain row | 2,232–11,583 | 10,243 | 524 | 0.015 | 0.024 → 0.025 |
+
+Median of five warm measurements per house, then the median across each ten. The drawing step is shared. Total for 40 houses including the joined mesh was 3.339 → 3.533 s (1.058×). Reading contiguous mesh attributes brought the slowest style, Italian shops, from 1.21× down to 1.092×. This measures the final mesh path, before a further change to limewash shading.
+
+**1023a** found no intersections and no new unsupported parts. It reported the same 49 unsupported shutter placements on Italian shops, 28 louvred and 21 panel. Reproduce with `shop`, `it_old_town`, number 10, shared piece 14. These fixings belong to 1018j. End grain is inferred from connected quadrilateral faces and is approximate on irregular profiles.
+
+**Street costs**
+
+[pictures.py](1018_page/n/pictures.py) produces the 1,600 × 900 pairs, six each at 3 m and 1 m, the two streets in both skies, one grey view and the three ages. Each pair keeps camera, shapes, seed and sky fixed. Use `both`, `street16` and `samples` in the combined checkout. The camera is 1.65 m high in each street of 200 houses. Both versions use the same 6 m cut. The table times Cycles rendering and writing the JPEG in seconds, 16 samples, sun before then after, cloud in reverse order.
+
+| Street | Close / full / light / block | Triangles, both versions | Sun | Overcast | Mean before → after | Ratio |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Dutch | 1 / 8 / 40 / 151 | 127,583 | 74.990 → 70.915 | 41.146 → 42.742 | 58.068 → 56.829 | 0.979× |
+| Italian | 4 / 7 / 27 / 162 | 323,727 | 50.050 → 55.741 | 43.712 → 46.708 | 46.881 → 51.225 | 1.093× |
+
+Both streets met 1.10× averaged over the two skies. The Italian sun pair alone was 1.114×. The shared CPU fluctuated. At four samples the page setups measured 1.032× and 1.033×. Before the final limewash change two extra Italian four-sample trials reached 1.139× and 1.158×, and 16 samples reached 1.107×. Limiting close to the nearest two there still took 1.132× at 16 samples. I kept all four and moved fine lime grains into colour, outside the repeated bump evaluations. Only the Italian street used limewash. The initial direct-light-only trial had dark shops and took 1.204× and 1.120×. The displayed streets use bounced light.
+
+**Tests and handoff**
+
+- 47 local tests passed, including compatibility. The first close tests failed against the original API. The slat reproduction found just two edge patterns on twelve slats with matching UVs and now passes. A Cycles colour test distinguished 92 brick patches over more than 20 m. This samples one bond. Other recipes use seeded variation. Manufactured spacing such as stripe widths stays regular.
+- All 684 block, light and full drawings matched the 1018c baseline with `tools/building_same.py`. The project precheck passed. Both the standalone and branch pages passed browser checks at widths 390 and 1,600. All 60 frames decoded at 1,600 × 900. Switching skies changed all 14 pairs and kept the full-size links in sync.
+- [First full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52837993394) passed every group containing the material tests. The crane lesson timed out at “Show me” with the side panel closed. Group 45 exceeded its one-skip limit. GitHub refused the job retry and artifact download with HTTP 403. The new separate test file had changed the packing. Replaying its original files locally gave 1,286 passes and reproduced both skips. The Blender meshopt bridge was missing for web3d_keys and the independent print test lacked trimesh. The updated plan separates them into groups 62 and 60. I moved every close test into the existing building looks Blender suite. The skip limit, other suites and CI files are unchanged.
+- [Corrective full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52856828195) on `84c5bb0cd`, after the red run. Both material groups, the crane lesson, the original group 45 and the new groups 60 and 62 passed. **The run is red.** The only failing test was [Linux suite 34](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52856828195/job/163628966167) in `tests/test_maker_workshop_visible.py:55`. The mill workshop took 2.062 s against a 2.0 s limit. The group took 14.3 min against its usual 6.9. This test passed on its own locally, then all five tests of the workshop file passed together. No workshop code or time limit changed. GitHub returned HTTP 403 for both the failed-jobs and individual-job rerun requests. The lead needs to retry that job before taking the branch.
+
+Only the findings went to main. No queue or merge. The lead shows the pictures and handles integration.
