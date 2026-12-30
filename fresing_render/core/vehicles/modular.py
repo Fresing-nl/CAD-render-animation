@@ -448,6 +448,7 @@ class Frame:
     sprays = True                       # its wheels throw the road's dirt up
     words = SP                          # whose texts of choices these are: ``core/boats`` has its own ``spec``
     noun = "vehicle"
+    full = False                        # True: it has more to show at "Full"
     limits: tuple = ({}, {})            # triangles per ``Piece.kind``: {kind: (close, near, light)}, {kind: far}
     order: tuple = ()                   # the choices in the order in which they give way; what is not named goes first
     size_fields: tuple = ()             # what may give way when the vehicle is larger than the law allows

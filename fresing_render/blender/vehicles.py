@@ -30,7 +30,7 @@ from mathutils.bvhtree import BVHTree
 
 from ..core import brand, vehicles as core
 from ..core.lamps import Lamp, state_levels
-from ..core.vehicles import bake, lettering, looks, paint, spec as SP, truck_rig, words
+from ..core.vehicles import bake, lettering, looks, modular, paint, spec as SP, truck_rig, words
 from ..core.vehicles.spots import Spot, fits, points
 from . import build, lamps, vehicle_marks, vehicle_paint, vehicle_pieces as pieces
 from .lamps import _N
@@ -411,15 +411,33 @@ def _made(sp, split=False) -> dict:
 
 
 def _library(sp, split=False) -> dict:
-    """The shape's objects, made once a project and in no scene: {"near", "light", "far"} – in parts {"near:<part>", …}."""
+    """The shape's objects, made once a project and in no scene: {"near", "light", "far"} – in parts {"near:<part>", …}. In full detail (``SP.is_full``)
+    "near" is the shape of the level "Full"."""
     key = SP.shape_key(sp) + (" parts" if split else "")
     got = {level: bpy.data.objects.get(n) for level, n in KNOWN.get(key, {}).items()}
-    if got and all(o is not None and o.get(SHAPE) == key and o.get(PART + "_level") == level for level, o in got.items()):
-        return got
-    got = _made(sp, split)
-    if got:
-        KNOWN[key] = {level: o.name for level, o in got.items()}
-        return got
+    if not got or not all(o is not None and o.get(SHAPE) == key and o.get(PART + "_level") == level for level, o in got.items()):
+        got = _made(sp, split) or _make(sp, key, split)
+    if SP.is_full(sp) and not any(k.partition(":")[0] == "full" for k in got):         # beside the others: the light and the far one stay in use
+        got = {**got, **pieces.full_library(sp, key, split, got)}
+    KNOWN[key] = {level: o.name for level, o in got.items()}
+    return _best(sp, got)
+
+
+def _best(sp, lib: dict) -> dict:
+    """The library of a vehicle as it is to be shown (task 1017a): in full detail the shapes of "Full" stand for the near ones."""
+    if not SP.is_full(sp):
+        return {k: o for k, o in lib.items() if k.partition(":")[0] not in ("full", "carry")}
+    out = {k: o for k, o in lib.items() if k.partition(":")[0] in ("light", "far")}
+    for k, o in lib.items():
+        if k.partition(":")[0] == "full":
+            out[k.replace("full", "near", 1)] = o
+    for k, o in lib.items():
+        if k.partition(":")[0] == "carry":                                    # (a vehicle in one piece: its far shape is what its own object holds)
+            out[k.replace("carry", "light", 1) if ":" in k else "carry"] = o
+    return dict(sorted(out.items(), key=lambda q: not q[0].startswith("near")))   # (``meta_of`` asks the first)
+
+
+def _make(sp, key, split) -> dict:
     if SP.design_of(sp).frame is not None:
         return pieces.library(sp, key, split)
     data = bake.cached(sp, _folder(), split)
@@ -460,6 +478,11 @@ def tidy() -> int:
                 bpy.data.collections.remove(c)
     used = {o.data.get(SHAPE) for o in bpy.data.objects if o.type == "MESH" and SHAPE not in o and o.data.get(SHAPE)}
     gone = [o for o in bpy.data.objects if SHAPE in o and o[SHAPE] not in used and o.library is None]
+    rich = [o for o in bpy.data.objects if SHAPE in o and o not in gone and o.library is None and o[PART + "_level"].partition(":")[0] in ("full", "carry")]
+    if rich:                                                           # full detail nobody shows any more (task 1017a): it is large
+        shown = {_slot(o.modifiers[GROUP], "Near").value for o in bpy.data.objects if SHAPE not in o and o.type == "MESH" and o.modifiers.get(GROUP) is not None}
+        worn = {o.data for o in bpy.data.objects if SHAPE not in o and o.type == "MESH"}
+        gone += [o for o in rich if o not in shown and o.data not in worn]
     n, images = len({o[SHAPE] for o in gone}), set()
     meshes = {o.data for o in gone}
     glows = {bpy.data.meshes.get(str(me.get(lamps.GLOW, ""))) for me in meshes} - {None}
@@ -583,11 +606,12 @@ def of_hit(scene, ob, matrix):
     at = np.array(matrix)
     if pieces.PIECE in ob:
         lib = [o for o in bpy.data.objects if pieces.ROWS in o and f'"{ob[pieces.PIECE]}"' in o[pieces.ROWS]]
-        keys = {(o[SHAPE], o[PART + "_level"].partition(":")[2]): o for o in lib}
+        keys: dict = {}
+        for o in lib:
+            keys.setdefault((o[SHAPE], o[PART + "_level"].partition(":")[2]), []).append(o)      # (near and light – and full)
         for v in vehicles(scene):
             for o in _own_objects(v):
-                c = keys.get((o.data.get(SHAPE), o.get(PART, "")))
-                if c is not None and pieces.stands_at(ob, at, c, o):
+                if any(pieces.stands_at(ob, at, c, o) for c in keys.get((o.data.get(SHAPE), o.get(PART, "")), ())):
                     return v
         from . import transporter
         return transporter.of_hit(scene, ob, matrix)
@@ -650,7 +674,8 @@ def solid(ob, levels=("light", "near")) -> list | None:
         return []
     if pieces.ROWS not in c:
         return [(c, np.eye(4))]
-    have = {o[pieces.PIECE]: o for o in bpy.data.objects if o.get(pieces.PIECE) and o.library is None and o.get(PART + "_level") == c[PART + "_level"].partition(":")[0]}
+    lv = c[PART + "_level"].partition(":")[0]
+    have = {o[pieces.PIECE]: o for o in bpy.data.objects if o.get(pieces.PIECE) and o.library is None and o.get(PART + "_level") == {"full": "near"}.get(lv, lv)}
     return [(have[key], P) for key, P in pieces.places(c) if key in have]
 
 
@@ -665,7 +690,7 @@ def met(scene, ob, matrix):
             if o.type != "MESH" or o.data is None or not o.data.get(SHAPE):
                 continue
             W = np.array(o.matrix_world)
-            for level in ("near", "light"):
+            for level in ("near", "light", "full"):
                 for shape, P in solid(o, (level,)) or []:
                     if shape == ob:
                         off = float(np.abs(W @ P - M).max())
@@ -721,7 +746,7 @@ def add(scene, sp: dict, at=(0.0, 0.0, 0.0), heading: float = 0.0, name: str = "
 
 def _own_mesh(lib):
     """The mesh the vehicle's object carries itself: the light shape, or the far one of a vehicle put together."""
-    return lib["far" if pieces.ROWS in lib["near"] else "light"].data
+    return (lib.get("carry") or lib["far" if pieces.ROWS in lib["near"] else "light"]).data
 
 
 def turned(how: str, far: float, share: float) -> tuple:
@@ -844,7 +869,7 @@ def _other_parts(scene, root, old: dict, sp: dict, lib) -> None:
     from . import vehicle_loads
     own, _others = vehicle_loads.split(root)
     was = _made(old, True)                                             # (its shape stands in the project; a design that is gone is not made again)
-    was = _hung(old, was) if was else {}
+    was = _hung(old, _best(old, was)) if was else {}
     have = {o[PART]: o for o in own if PART in o and "near:" + o[PART] in lib}
     gone = [o for o in own if o != root and have.get(o.get(PART)) != o]
     _fit_parts(root, sp, lib, _collection(scene), have, was)
@@ -858,8 +883,8 @@ def _nodes(sp: dict) -> set:
     if d.frame is None:
         return {k[5:] for k in bake.cached(sp, _folder(), True) if k.startswith("near:")}
     from ..core.vehicles import assembly
-    lay = d.frame.layout(sp)
-    w = assembly.put_together(d.frame.drawn(sp, True).pieces(), lay.axle_list(), lay.size(), *d.frame.limits, _folder(), True)
+    lay, top = d.frame.layout(sp), SP.FULL if SP.is_full(sp) else "near"
+    w = assembly.put_together(modular.pieces_at(d.frame.drawn(sp, True), top), lay.axle_list(), lay.size(), *d.frame.limits, _folder(), True, top)
     return set(w.rows)
 
 
@@ -869,7 +894,7 @@ def lost(jobs) -> list:
     from . import vehicle_loads
     out, rows = [], []
     for root, sp in jobs:
-        if root.type == "MESH" or SP.shape_key(sp) == SP.shape_key(spec(root)):
+        if root.type == "MESH" or (SP.shape_key(sp), SP.is_full(sp)) == (SP.shape_key(spec(root)), SP.is_full(spec(root))):
             continue
         own, others = vehicle_loads.split(root)
         parts = {o: o[PART] for o in own if PART in o}
@@ -906,6 +931,7 @@ def become(scene, root, sp: dict, last: bool = True) -> dict:
     old = spec(root)
     _check(sp)
     same = SP.shape_key(sp) == SP.shape_key(old)
+    shown = same and SP.is_full(sp) == SP.is_full(old)
     if any(o.get(PART) == "wheels" for o in lamps._family(root)):
         from . import transporter
         if not same and sp["kind"] == old["kind"]:
@@ -919,16 +945,16 @@ def become(scene, root, sp: dict, last: bool = True) -> dict:
     # Finish every mesh (including the last logo) and resolve the choices before touching the old objects.
     lib = _library(sp, split)
     text, vals = SP.write(sp), numbers(sp, lib)
-    marks = not same or any(sp.get(k) != old.get(k) for k in ("paint", "mark", "word"))
+    marks = not shown or any(sp.get(k) != old.get(k) for k in ("paint", "mark", "word"))
     logos = list(_logo_shapes(sp, lib)) if marks else []
-    if not same and split:
+    if not shown and split:
         _other_parts(scene, root, old, sp, lib)
-    elif not same:
+    elif not shown:
         level = _slot(root.modifiers[GROUP], "Level").value
         _show_all([(root, lib["near"], lib["light"], lib["far"])], level)
         root.data = _own_mesh(lib)
     _apply_paint(root, vals)
-    if not same:
+    if not shown:
         family, gone = lamps._family(root), []
         for i in range(len(family) - 1, -1, -1):
             if any(k in family[i] for k in (lamps.GLOW, lamps.LIGHT, lamps.BEAM)):

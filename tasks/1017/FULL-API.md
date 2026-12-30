@@ -114,13 +114,22 @@ their real size.
 ## 5. Panels with two sides
 
 At Full every panel cut from the skin is a closed piece: outer sheet, the rolled edge, the fold (1.5 mm) and an inner sheet at 60 % of the edge's depth: 15 mm behind the skin,
-20 mm at a door. Glass stays one sheet. The dark back of the joints lies at 34.5 mm, the lining at 40 mm, so **what stands behind a panel starts at 40 mm** (the slots' rooms do).
+20 mm at a door. Glass stays one sheet. `cab_kit.panels(model.parts, model.doors, model.hatch)` -> `[Panel(name, part, node, zero)]`: the skin as single closed panels, each with a
+name no other one has ("CAB DOOR LEFT") and its hinge or middle as zero (for g, and for an exploded view). The dark back of the joints lies at 34.5 mm, the lining at 40 mm, so **what stands behind a panel starts at 40 mm** (the slots' rooms do).
+
+**Open doors.** `doors="driver"` of a truck, or doors as pieces of their own (`split`): at Full the dark back of the joints is cut out of the opening, and the opening gets its
+rubber, sill, riser and handles, the door its rim, arm rest and pocket (`cab_kit.doorways`; a cab that draws none gets them by itself, from its floor and its belt line).
+
+**Light through a joint.** `tools/cab_light.py <cab> <size> <level>`: rays from 40 directions all round through every joint. "nothing" = one meets nothing at all; "only backs" = it
+meets only the back of one-sided sheets: fine in Blender, daylight in a game. At Full both are 0 for all 19 cabs (`tests/test_cab_light.py`); keep it so.
+
+**A lamp inside** (`Model.lamps`, as everywhere): the truck carries it only while it is at Full, by itself.
 
 ## 6. Tests for a part
 
 `tests/test_cab_room.py` takes every part that is on the shelf, in every cab and size, driven from the left and from the right:
 - `cab_room.misplaced(part, place, room)` – it stays in its place and out of the walls;
-- closed, known materials, within its limit, the same twice.
+- closed, known materials, names in capitals, within its limit.
 
 To look at one: `~/venv/bin/python tools/cab_inside_sheet.py --slot in_driver_seat --out <folder>` (all 19 cabs on one sheet).
 

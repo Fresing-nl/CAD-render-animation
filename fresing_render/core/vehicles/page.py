@@ -154,6 +154,11 @@ def settled(sp: dict) -> tuple:
     return {**sp, "paint": {**pt, "logo_at": ["side"]}}, [f"The logo stands on the {now} now: this vehicle has no place for it on the {was}"]
 
 
+def _as_fine(new: dict, sp: dict) -> dict:
+    """``new`` in the quality that was chosen for ``sp``: how it is shown is not what it is, so another vehicle in its place keeps it."""
+    return {**new, "quality": sp["quality"]} if sp.get("quality") and spec.can_be_full(new) else new
+
+
 def _kept(new: dict, sp: dict, locks) -> dict:
     """``new`` with what is locked on ``sp``: all of it at once, else one after the other as far as this vehicle has it."""
     kept = {f.id: sp.get(f.id) for f in spec.fields(sp) if f.id in locks and spec.field_of(new, f.id) is not None}
@@ -169,6 +174,7 @@ def _kept(new: dict, sp: dict, locks) -> dict:
         new["paint"] = dict(sp["paint"])
     if "dirt" in locks:
         new["dirt"] = sp["dirt"]
+    new = _as_fine(new, sp)
     return settled(new)[0]
 
 
@@ -480,7 +486,7 @@ class Page:
         if bad:
             self.said = [bad[0]]
             return False
-        new, said = settled({**sp, "state": self.sp.get("state", "AUTO")})
+        new, said = settled(_as_fine({**sp, "state": self.sp.get("state", "AUTO")}, self.sp))
         if self.at and spec.trait(sp, "hitch") is not None:
             if not self.hang(self.at, new):
                 return False
@@ -512,6 +518,10 @@ class Page:
             return False
         self.touched.update({n: self.sp.get(n) for n in choices})
         return True
+
+    def quality(self, value: str) -> bool:
+        """"full" = always in full detail, "" = automatic."""
+        return self._set({"quality": value or None})
 
     def choose(self, path: str, value) -> bool:
         """Set one choice. False = it cannot be: ``said`` says why, everything is as it was."""

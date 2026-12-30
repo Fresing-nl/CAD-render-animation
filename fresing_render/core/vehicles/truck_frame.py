@@ -308,6 +308,7 @@ class TruckFrame(Frame):
     most = (60000, 8000)                                    # normal, traffic: ``bake.model`` (the cabs of 0883b – d draw 6,400 for traffic, a real tipper 900)
     shelf = SHELF
     limits = (BUDGET, FAR)
+    full = True
     order = ("side", "front", "roof", "rear", "behind", "right", "left", "load", "overhang", "wheelbase", "height", "springs", "tyre", "twins", "body_length", "crane_at",
              "axles", "crane", "bonnet", "cab", "body", "permit")
     size_fields = ("body_places", "body_length", "body_height", "wheelbase", "overhang", "body_width", "roof", "crane", "cab", "body", "rear", "crane_at", "behind", "axles", "front", "bumper", "deflectors")

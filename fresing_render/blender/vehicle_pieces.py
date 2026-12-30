@@ -17,7 +17,7 @@ from mathutils import Matrix
 
 from mathutils import Matrix
 
-from ..core.vehicles import assembly, spec as SP
+from ..core.vehicles import assembly, modular, spec as SP
 from . import lamps
 
 PIECE = "fr_vehicle_piece"          # on a shared shape: its letters
@@ -73,10 +73,50 @@ def library(sp, key: str, split: bool) -> dict:
     lay = d.frame.layout(sp)
     drawn = d.frame.drawn(sp, split)
     w = assembly.put_together(drawn.pieces(), lay.axle_list(), lay.size(), *d.frame.limits, B._folder(), split)
+    out, title = _levels(w, ("near", "light"), split, d.title), d.title
+    if not split:
+        out["far"] = bpy.data.objects.new(f"FR {title} far", _far(f"FR {title} far", w))
+    if split and hasattr(drawn, "hinges"):                              # the hinges of a machine's moving parts
+        w.meta["doors"] = {**drawn.hinges(), **w.meta["doors"]}
+    return _named(out, key, w.meta)
+
+
+def _named(out, key, meta) -> dict:
+    from . import vehicles as B
+    meta = json.dumps(meta)
+    for level, ob in out.items():
+        ob[B.SHAPE] = ob.data[B.SHAPE] = key
+        ob[B.PART + "_level"], ob["fr_vehicle_meta"] = level, meta
+    return out
+
+
+def full_library(sp, key: str, split: bool, lib: dict) -> dict:
+    """The same vehicle at the level "Full" (task 1017a), beside its other levels ``lib``: {"full", "carry"}, in parts {"full:<part>", "carry:<part>", …}.
+    ``carry`` = what the vehicle's own object holds then: the light shape as ever, with the lamps only Full has (none: there is no ``carry``)."""
+    from . import vehicles as B
+    d = SP.design_of(sp)
+    lay = d.frame.layout(sp)
+    w = assembly.put_together(modular.pieces_at(d.frame.drawn(sp, split), modular.FULL), lay.axle_list(), lay.size(), *d.frame.limits, B._folder(), split, modular.FULL)
+    out = {k.replace("near", "full", 1): o for k, o in _levels(w, ("near",), split, d.title, "full").items()}
+    for node in w.rows:
+        base = lib.get("light:" + node) or lib.get("near:" + node) if split else lib["far"]
+        if base is not None and [q.name for q in lamps.lamps_of(base)] == [q.name for q in w.lamps[node]]:
+            continue
+        name = f"carry:{node}" if split else "carry"
+        me = base.data.copy() if base is not None else bpy.data.meshes.new(f"FR {d.title} {name}")          # (a part only Full has: nothing of it shows from far away)
+        me.name = f"FR {d.title} {name}"
+        lamps._store(me, w.lamps[node]) if w.lamps[node] else None
+        out[name] = bpy.data.objects.new(me.name, me)
+    return _named(out, key, w.meta)
+
+
+def _levels(w, levels, split: bool, title: str, called: str = "") -> dict:
+    """The combinations of a vehicle put together, in no scene yet: {"near:<part>": object, …}. ``called`` = the level's name in the project."""
+    from . import vehicles as B
     have = {(o[PIECE], o[B.PART + "_level"]): o for o in bpy.data.objects if PIECE in o and o.library is None}
-    out, title = {}, d.title
+    out = {}
     for node, rows in w.rows.items():
-        for level in ("near", "light"):
+        for level in levels:
             got = []
             for r in rows:
                 s = w.shapes[r.shape]
@@ -85,16 +125,8 @@ def library(sp, key: str, split: bool) -> dict:
                     got.append((letters(r.shape, split, r.part), r, _piece(have, s, r.part, level, tag, split)))
             if got:
                 name = f"{level}:{node}" if split else level
-                out[name] = _combination(f"FR {title} {name}", got)
+                out[name] = _combination(f"FR {title} {name.replace(level, called or level, 1)}", got)
                 lamps._store(out[name].data, w.lamps[node]) if w.lamps[node] else None
-    if not split:
-        out["far"] = bpy.data.objects.new(f"FR {title} far", _far(f"FR {title} far", w))
-    if split and hasattr(drawn, "hinges"):                              # the hinges of a machine's moving parts
-        w.meta["doors"] = {**drawn.hinges(), **w.meta["doors"]}
-    meta = json.dumps(w.meta)
-    for level, ob in out.items():
-        ob[B.SHAPE] = ob.data[B.SHAPE] = key
-        ob[B.PART + "_level"], ob["fr_vehicle_meta"] = level, meta
     return out
 
 

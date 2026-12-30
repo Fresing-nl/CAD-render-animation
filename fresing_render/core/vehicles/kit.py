@@ -173,13 +173,14 @@ class Part:
     lamp: str = ""                           # "dipped:lens": the lamp it belongs to and its role there (core.lamps.ROLES)
     zone: int = 0                            # paint: 0 = the cab, 1 = the body behind it, 2 = its rear (hatching), 3 = a crane, 4 = a drum or tank in a colour of its own, 5 = its second colour, 6 = the working part
     uv: np.ndarray | None = None             # per point, only the number plate: 0 … 1 across and up
+    panel: bool = False                      # cut from the skin with both its sides (level "Full"): ``cab_kit.panels`` lists them
 
     def moved(self, R=None, t=(0, 0, 0), name=None, node=None):
         R = np.eye(3) if R is None else np.asarray(R, float)
         V, N, T = self.V @ R.T + np.asarray(t, float), self.N @ R.T, self.T
         if np.linalg.det(R) < 0:
             T = T[:, ::-1]
-        return Part(name or self.name, self.mat, V, T, N, node or self.node, self.lamp, self.zone, self.uv)
+        return Part(name or self.name, self.mat, V, T, N, node or self.node, self.lamp, self.zone, self.uv, self.panel)
 
     def mirrored(self, node=None, name=None):
         """The same on the other side (y -> -y); a left lamp's face becomes the right one's."""

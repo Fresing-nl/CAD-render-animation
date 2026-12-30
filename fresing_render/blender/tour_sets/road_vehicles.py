@@ -60,3 +60,23 @@ stop("vehicle_row", LOOK, "road_vehicles", "Vehicles: truck and trailer",
      "from above. Click a name to change that one; try Random: truck and trailer, and Truck's paint on both. Then Place it: one click puts both down, coupled. "
      "The check puts a pair together on the page's rules, without the scene.",
      where=places.where("FRESING_PT_road_vehicles") + " > Add vehicle… > Trucks > Add a trailer…", since="0.2.728", shot="Vehicles: pick, change, many", check=_check_row, order=291.7)
+
+
+def _check_full(_scene):
+    from ...core.vehicles import page as PG, spec as SP, truck_frame as F
+    p = PG.Page(PG.sample(SP.design("truck_town")))
+    _check(p.quality(SP.FULL) and SP.is_full(p.sp), "the page does not take Full detail")
+    p.random(3)
+    _check(SP.is_full(p.sp), "Random took Full detail away")
+    _check(p.quality("") and not SP.is_full(p.sp), "the page does not go back to Automatic")
+    lay = F.FRAME.layout(PG.sample(SP.design("truck_town")))
+    inside = [q for q in lay.full_pieces() if q.kind == "inside"]
+    _check(len(inside) >= 3 and len(lay.full_pieces()) > len(lay.pieces()), "nothing stands in the cab in full detail")
+    return f"{len(inside)} parts stand in this cab in full detail"
+
+
+stop("vehicle_full", LOOK, "road_vehicles", "Vehicles: a truck in full detail",
+     "Try it: click a truck of the queue, press Change…, open Condition and pick Driver's door open, then press Full detail beside Quality, near the end of the page, and Change. The bar at the "
+     "bottom shows how far it is; the first time takes up to a minute. Go close and look in at the door: the floor, the seats and the dashboard are there, and the door has an inside. "
+     "For the one truck the film is about: the others stay as they are. Automatic brings back the light one.",
+     where=places.where("FRESING_PT_road_vehicles") + " > Change… > Quality", since="next", shot="Vehicles: pick, change, many", check=_check_full, order=291.8)

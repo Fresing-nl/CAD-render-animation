@@ -4655,6 +4655,30 @@ def scene_vehicles_row(ctx):
     return note
 
 
+@line("scene.vehicles_full", "A truck in full detail: made, back to Automatic, the one beside it unchanged", "next",
+      what="One of two equal trucks gets Quality > Full detail as on the vehicle page, goes back to Automatic and gets it again, with the times; saved and opened; "
+           "rendered small (processor, draft): judge the open driver's door: floor, seat, dashboard and the door's inside, no dark wall behind it", order=2650.8)
+def scene_vehicles_full(ctx):                                            # task 1017a
+    import bpy
+
+    from ...blender import ops_truck_page as T, vehicles as B
+    from ...core.vehicles import spec as SP
+    scene = ctx.fresh(CRANE_A)
+    for o in [o for o in scene.objects if o.parent is None]:
+        o.location.x += 60.0                                             # the test crane out of the picture
+    note = T.full_test(scene, lambda name, s: ctx.metric(f"vehicles.{name}", s, "s"))
+    T.full_camera(scene, "Full detail")
+    _small_output(scene.fresing)
+    _update()
+    _cpu_still(ctx, scene, "vehicles_full", "A truck in full detail, the door open (processor, draft)", False)
+    blend = os.path.join(ctx.work, "vehicles_full.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    ctx.metric("vehicles.full_project", os.path.getsize(blend) / 1e6, "MB")
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    _check(sum(SP.is_full(B.spec(r)) for r in B.vehicles(bpy.context.scene)) == 1, "after opening the project the truck is no longer in full detail")
+    return note
+
+
 @line("scene.car_parks", "Car parks: bays on a deck of your own model, a car park, a multi-storey", "0.2.686",
       what="Fresing > Surroundings maker…, Outdoor > 9 Car parks: Slots here… on the deck of an invented pontoon, a car park of 64 x 35 m, a "
            "multi-storey of three floors; a car finds its way into a bay of each (up the ramp too), the car park filled up; rendered small "

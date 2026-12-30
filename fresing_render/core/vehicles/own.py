@@ -159,8 +159,8 @@ class File:
 
 
 def _at_rest(sp: dict) -> dict:
-    """Its lamps as usual, those behind it too."""
-    return {**sp, "state": spec.DEFAULTS["state"], **({"trailer": _at_rest(sp["trailer"])} if isinstance(sp.get("trailer"), dict) else {})}
+    """Its lamps and its quality as usual, those behind it too."""
+    return {**spec.usual_quality(sp), "state": spec.DEFAULTS["state"], **({"trailer": _at_rest(sp["trailer"])} if isinstance(sp.get("trailer"), dict) else {})}
 
 
 def _whole(sp) -> list:

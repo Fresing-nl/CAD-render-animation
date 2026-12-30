@@ -440,6 +440,24 @@ class FRESING_OT_veh_word(O._Page, bpy.types.Operator):
         return self.done()
 
 
+class FRESING_OT_veh_quality(O._Page, bpy.types.Operator):
+    """How finely this vehicle is drawn"""
+    bl_idname = "fresing.veh_quality"
+    bl_label = "Quality"
+
+    value: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def description(cls, context, properties):
+        if properties.value == SP.FULL:
+            return "Shows this truck with everything inside the cab and with panels that have both their sides, however far away it is. For the one the film is about. Making it takes longer the first time"
+        return "Shows this vehicle as finely as its size in the picture asks for. Right for nearly every vehicle"
+
+    def execute(self, context):
+        O.page().quality(self.value)
+        return self.done()
+
+
 class FRESING_OT_veh_logo_file(O._Page, bpy.types.Operator, ImportHelper):
     """Pick a logo as a PNG or JPG picture: it becomes a brand kit of its own under the file's name, and goes on this vehicle"""
     bl_idname = "fresing.veh_logo_file"
@@ -877,7 +895,55 @@ class FRESING_MT_veh_own(bpy.types.Menu):
 
 OWN_COLOURS = {**{k: t for k, t in paint.PARTS.items() if k not in O.COLOURS}, "ink": "Letters", "shade": "Letters, second colour"}
 
-CLASSES = (FRESING_OT_veh_show, FRESING_OT_veh_back, FRESING_OT_veh_wish, FRESING_OT_veh_lock_group, FRESING_OT_veh_word, FRESING_OT_veh_logo_file, FRESING_OT_veh_put,
+def full_test(scene, metric=lambda name, s: None) -> str:
+    """The tour's and the PC check's (task 1017a): one of two equal trucks in full detail and back; the other one stays as it is."""
+    import time
+
+    from . import vehicles as B
+    sp = SP.change(SP.new("truck", design="truck_town", seed=3), doors="driver")
+    a, b = B.add(scene, sp, (0.0, 0.0, 0.0), name="Full detail"), B.add(scene, sp, (0.0, 9.0, 0.0), name="Automatic")
+    text = a[B.TEXT]
+
+    def shown() -> dict:
+        for r in (a, b):
+            B.set_level(r, "NEAR")
+        bpy.context.view_layer.update()
+        got = {a.name: 0, b.name: 0}
+        for i in bpy.context.evaluated_depsgraph_get().object_instances:
+            if i.is_instance and i.object.type == "MESH":
+                root = B.of_hit(scene, i.object, i.matrix_world)
+                if root is not None and root.name in got:
+                    got[root.name] += len(i.object.data.polygons)
+        return got
+    usual = shown()
+    t = time.perf_counter()
+    B.change(scene, a, quality=SP.FULL)
+    metric("full_first", time.perf_counter() - t)
+    full = shown()
+    if full[b.name] != usual[b.name] or full[a.name] < 2 * usual[a.name]:
+        raise RuntimeError(f"Full detail shows {full[a.name]:,} triangles instead of {usual[a.name]:,}, the truck beside it {full[b.name]:,} instead of {usual[b.name]:,}")
+    B.change(scene, a, quality=None)
+    if a[B.TEXT] != text or shown() != usual:
+        raise RuntimeError("Back at Automatic the truck is another one than before")
+    t = time.perf_counter()
+    B.change(scene, a, quality=SP.FULL)
+    metric("full_again", time.perf_counter() - t)
+    return f"{usual[a.name]:,} triangles at Automatic, {full[a.name]:,} in full detail, the truck beside it unchanged"
+
+
+def full_camera(scene, name: str):
+    """Looks in at the open driver's door of the truck of ``full_test``."""
+    from mathutils import Matrix, Vector
+
+    from . import cameras
+    cam = cameras.add_camera(scene, "FRONT", 30.0, name)
+    at, to = Vector((-1.0, 3.6, 2.35)), Vector((.70, .55, 1.75))
+    cam.matrix_world = Matrix.Translation(at) @ (at - to).to_track_quat("Z", "Y").to_matrix().to_4x4()
+    scene.camera = cam
+    return cam
+
+
+CLASSES = (FRESING_OT_veh_show, FRESING_OT_veh_back, FRESING_OT_veh_wish, FRESING_OT_veh_lock_group, FRESING_OT_veh_word, FRESING_OT_veh_quality, FRESING_OT_veh_logo_file, FRESING_OT_veh_put,
            FRESING_OT_veh_save, FRESING_OT_veh_over, FRESING_OT_veh_own_copy, FRESING_OT_veh_own_rename, FRESING_OT_veh_own_delete, FRESING_OT_veh_own_bring,
            FRESING_OT_veh_asset_use, FRESING_MT_veh_uses, FRESING_MT_veh_places, FRESING_MT_veh_mine, FRESING_MT_veh_give, FRESING_MT_veh_own)
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 
-from . import bake, spec
+from . import bake, modular, spec
 
 LEVELS = ("near", "light")
 
@@ -20,9 +20,14 @@ def _groups(sp: dict, levels, parts: bool = False) -> list:
     d = spec.design_of(sp)
     if d is None or d.frame is None:
         return []
-    got = d.frame.drawn(sp, parts).pieces()
+    lay = d.frame.drawn(sp, parts)
+    got = lay.pieces()
     cab = [p for p in got if p.kind == "cab"]
-    return [(cab, lv) for lv in ([LEVELS] if parts else [(level,) for level in levels]) if cab] + [([p], LEVELS) for p in got if p.kind == "part"]
+    more = []
+    if spec.is_full(sp):                                              # full detail besides (task 1017a): the cab again, and whatever else draws more there
+        rich = modular.pieces_at(lay, modular.FULL)
+        more = [([p for p in rich if p.kind == "cab"], (modular.FULL,))] + [([p], (modular.level_of(p.module, modular.FULL),)) for p in rich if p.kind in ("part", "inside", "behind")]
+    return more + [(cab, lv) for lv in ([LEVELS] if parts else [(level,) for level in levels]) if cab] + [([p], LEVELS) for p in got if p.kind == "part"]
 
 
 def _paths(pieces, levels, folder: str, parts: bool = False) -> list:
@@ -33,7 +38,7 @@ def missing(specs, folder: str, levels=LEVELS, parts: bool = False) -> list:
     """Jobs (vehicle as text, which of its groups, the levels asked for, folder, in moving parts), each shape once, the longest first."""
     out, seen, known = [], set(), set()
     for sp in specs if folder else ():
-        k = spec.shape_key(sp)
+        k = spec.shape_key(sp), spec.is_full(sp)
         if k in known:
             continue
         known.add(k)
@@ -41,8 +46,8 @@ def missing(specs, folder: str, levels=LEVELS, parts: bool = False) -> list:
             new = [q for q in _paths(pieces, lv, folder, parts) if q not in seen]
             seen.update(new)
             if not all(map(os.path.exists, new)):
-                out.append((spec.write(sp), i, tuple(levels), folder, parts))
-    return sorted(out, key=lambda j: j[1] >= len(levels))
+                out.append((not any(p.kind == "cab" for p in pieces), (spec.write(sp), i, tuple(levels), folder, parts)))
+    return [j for _short, j in sorted(out, key=lambda q: q[0])]
 
 
 def job(_shared: dict, j: tuple):

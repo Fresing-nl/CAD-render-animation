@@ -14,6 +14,7 @@ from .ui import fold, wrap
 from .ui_vehicles import _menu, _short, draw_types, field_row, lock_button
 
 ACROSS = 5                                 # pictures beside each other
+FULL_COSTS = ("Full detail, each truck: XX", "YY")
 LAST: dict = {"icon": 0, "of": None}       # the large picture shown before: it stays until the next one is there
 
 
@@ -294,9 +295,25 @@ def draw_groups(layout, context, p) -> None:
             draw_paint(col, context, p)
         elif heading == PG.DIRT:
             draw_condition(col, context, p)
+    draw_quality(layout, p)
     r = layout.row()
     r.active = False
     r.label(text="Set by dragging (doors, boom, steering): comes later", icon="EMPTY_ARROWS")
+
+
+def draw_quality(layout, p) -> None:
+    """How finely it is drawn, and what that costs (task 1017a): always as high, so that nothing under it moves."""
+    can, now = SP.can_be_full(p.sp), SP.is_full(p.sp)
+    col = layout.box().column(align=True)
+    r = _row(col, "Quality")
+    r.operator("fresing.veh_quality", text="Automatic", depress=not now).value = ""
+    b = r.row(align=True)
+    b.enabled = can
+    b.operator("fresing.veh_quality", text="Full detail", depress=now).value = SP.FULL
+    for i, t in enumerate(FULL_COSTS if can else ("Full detail: only trucks have it so far", "")):
+        r = col.row()
+        r.active = now
+        r.label(text=t, icon="INFO" if i == 0 else "BLANK1")
 
 
 def _shows(row, what: str, text: str) -> None:

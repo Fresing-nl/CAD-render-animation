@@ -391,6 +391,49 @@ def double(p, V0, T0, N0, r, depth, steps, share=.6, steel=.0015):
     p.V, p.T, p.N = np.concatenate(V), np.concatenate(T), np.concatenate(N)
 
 
+@dataclass
+class Panel:
+    """One panel of a cab at "Full", as it comes off (task 1017a; for ``tasks/1017`` g and for exploded views)."""
+    name: str                                                                        # "CAB DOOR LEFT", "HATCH"; no two of a cab have the same
+    part: Part
+    node: str                                                                        # what it moves with
+    zero: tuple                                                                      # its hinge, else the middle of it
+
+
+def panels(parts, doors=None, hatch=()) -> list:
+    """The skin of a cab at "Full" as single panels: every closed piece by itself, with a name of its own and its zero. ``doors`` and
+    ``hatch`` = the model's: their hinges."""
+    got = []
+    for p in parts:
+        if not p.panel:
+            continue
+        W, T = weld(p.V, p.T)
+        mark = np.arange(len(W))
+        while True:                                                                  # the lowest number of what hangs together
+            low = mark[T].min(1)
+            new = mark.copy()
+            np.minimum.at(new, T.ravel(), np.repeat(low, 3))
+            new = new[new]
+            if (new == mark).all():
+                break
+            mark = new
+        of = mark[T[:, 0]]
+        for k in np.unique(of):
+            used, f = np.unique(p.T[of == k], return_inverse=True)
+            got.append(replace(p, V=p.V[used], T=f.reshape(-1, 3), N=p.N[used], uv=None))
+    out, seen = [], {}
+    for q in got:
+        lo, hi = q.V.min(0), q.V.max(0)
+        side = (" REAR" if q.node in ("door_rl", "door_rr") else "") + (" LEFT" if lo[1] > -.05 else " RIGHT" if hi[1] < .05 else "")
+        seen.setdefault((q.name + side, q.node), []).append(q)
+    for (name, node), qs in seen.items():
+        for i, q in enumerate(sorted(qs, key=lambda q: tuple(-q.V.mean(0)))):
+            d = (doors or {}).get(node)
+            zero = tuple(d.pivot) if d is not None else tuple(hatch[0]) if hatch and name.startswith("HATCH") else tuple(round(float(x), 3) for x in (q.V.min(0) + q.V.max(0)) / 2)
+            out.append(Panel(f"{name} {i + 1}" if len(qs) > 1 else name, q, node, zero))
+    return out
+
+
 def two_sided(p, thick=.0015):
     """An open sheet with its other side and its edges (level "Full"); what is closed already stays as it is."""
     V, T = weld(p.V, p.T)
@@ -472,6 +515,7 @@ class TrueSkin(Skin):
             add_lips(out, r, depth, self.rim)
             if self.double and mat not in GLASS:
                 double(out, *was, r, depth, self.rim)
+                out.panel = True
         out.even = bool(self.even)                                                    # (thinned already, as the surface wants it)
         out.skin = (id(self), lift) if self.whole else None                           # what is one sheet with its neighbours: thinned together (``far_off``)
         return out
@@ -1567,6 +1611,7 @@ class Cab:
     def inside(self, s: Shell, floor, sill, dash=.92, seats=(.22, .62), wheel=.66, bunk=False, curtain=False, low=None, split_z=None, seat_z=None, upper=False, shelf=None, up=.0):
         """What one sees through the windows by day: light above the belt line, a dark two-level dashboard, seats, wheel, bunk, curtains, a shelf."""
         S, out, B, near = s.S, self.out, s.B, not self.away
+        self.floor, self.belt = floor, low or sill
         g = cab_room.Given(floor, sill, dash, seats, wheel, bunk, curtain, low, split_z, seat_z, upper, shelf, up)
         box = cab_room.laid(B, g)                                                    # the numbers of the room: ``cab_room`` measures the same ones
         C = S.coarse(.010 if near else .02)
@@ -1673,6 +1718,9 @@ class Cab:
 
     def done(self, s: Shell, under, open_doors=(), logo=(), **more) -> CabModel:
         out = self.out
+        if self.full and self.swing and not any(p.name in ("ENTRY RUBBER", "DOOR LINING ARM") for p in out):          # "Full": nobody looks at the dark back of the joints through an open door
+            x = float(np.mean([self.door_line[:, 0].min(), self.door_line[:, 0].max()]))
+            doorways(self, s, [(self.door_line, ("door_fl", "door_fr"), (x - .02, self.belt - .16), (x + .18, self.floor - .01))], self.floor)
         if self.swing or open_doors:
             out[:] = split_doors(out, self.with_)
             out[:] = opened(out, self.doors, {k: 1.0 for k in open_doors})

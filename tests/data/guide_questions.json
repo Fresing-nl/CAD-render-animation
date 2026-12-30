@@ -438,6 +438,7 @@
  ["make waves break on the beach", ["beach-waves"]],
  ["why is the sand wet", ["beach-waves"]],
  ["put a side door in a truck body", ["truck-doors"]],
+ ["show a truck in full detail with the inside of the cab", ["full-detail"]],
  ["uninstall my project in the install folder", ["remove"]],
  ["save my own truck", ["own-vehicles"]],
  ["put a trailer behind my truck", ["truck-and-trailer"]],
