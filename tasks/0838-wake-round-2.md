@@ -393,7 +393,7 @@ And in our own pictures: the middle band looks **smeared along the way**, like m
 | 225 m ship at 16 knots | 60 – 61 ms | 69 – 77 ms |
 
 - First try: + 110 ms (RIB) and + 190 ms (ship), all of it from cutting the sea's mesh finer. Now only a render cuts it; the 3D view lifts the points it has. **A ship is still a little over 1.1 x while playing** (about + 10 ms).
-- Render, 640 x 360, RENDERCOST
+- Render, 640 x 360, 8 samples, today and new in turns, 9 renders each, processor seconds (least / middle): 225 m ship from the side 22.5 / 25.3 → 23.9 / 28.0 (**1.06 – 1.11 x**), RIB from above 34.7 / 40.7 → 41.2 / 46.8 (**1.15 – 1.19 x: over the 1.1 x**; the picture is nothing but wake). The first version of the new white was at 1.35 x for the ship; half its noises are gone since.
 
 **Sources.** Boats' wave heights: Bhowmik et al. 1991 (measured beside twelve boats); its numbers are confirmed by a paper that quotes them (Frontiers in Marine Science 2023). Ships': the form of Kriebel & Seelig 2005, seen in two reports that use it; the factor for a blunt or a fine bow is from memory. **The original papers could not be opened from here.** The measured heights are means well off the vessel's way; close by they are raised by eye (x 1.5 – 2.6). All the white is by eye.
 
