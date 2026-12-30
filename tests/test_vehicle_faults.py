@@ -9,7 +9,7 @@ from mathutils import Euler, Matrix, Vector
 
 from fresing_render.blender import vehicles as scene
 from fresing_render.core import vehicles as V
-from fresing_render.core.vehicles import bake, parts
+from fresing_render.core.vehicles import bake, kit, machine_frame, machine_kit, modular, parts
 
 
 @pytest.fixture(scope="module")
@@ -22,16 +22,67 @@ def truck(crew):
     return bake.model(crew, "near", True)
 
 
-def test_forklift_doors_clear_the_sides():
-    sp = V.change(V.new("forklift", design="machine_forklift", seed=3), place="cab")
-    m = bake.model(sp, "near", True)
-    for node, side in (("door_fl", 1), ("door_fr", -1)):
+def _check_door(panel, hinge):
+    side = np.sign(hinge.pivot[1])
+    closed = side * panel.V[:, 1]
+    for step in range(1, 11):
+        swung = parts._swung(panel, hinge, step / 10)
+        out = side * swung.V[:, 1]
+        assert out.max() > closed.max()
+        assert out.min() >= closed.min() - .005
+        assert out.mean() > closed.mean()
+
+
+def _cabs():
+    for machine in machine_frame.modules("machine"):
+        for place in machine.has.get("place", ()):
+            if "door" in machine_frame.module("place", place).gives:
+                for size in machine.sizes:
+                    yield machine.id, place, size.id
+
+
+def _cab(kind, place, size, doors):
+    design = V.design("machine_" + kind)
+    sp = V.new(design.kind, design=design.id, seed=3, place=place, size=size, doors=doors)
+    assert sp["size"] == size
+    lay = machine_frame.FRAME.layout(sp)
+    piece = next(p for p in lay.pieces() if p.module.role == "place")
+    assert piece.module.id == place
+    return modular.spun(modular.model_of(piece, "near", doors == "closed", machine_frame.BUDGET), piece)
+
+
+@pytest.mark.parametrize("kind,place,size", list(_cabs()))
+def test_machine_doors_clear_the_sides(kind, place, size):
+    m = _cab(kind, place, size, "closed")
+    assert set(m.doors) == {p.node for p in m.parts if p.name == "CAB DOOR"}
+    for node, hinge in m.doors.items():
         panel = next(p for p in m.parts if p.node == node and p.name == "CAB DOOR")
-        inside = min(side * panel.V[:, 1])
-        for step in range(1, 11):
-            swung = parts._swung(panel, m.doors[node], step / 10)
-            assert min(side * swung.V[:, 1]) >= inside - .005
-            assert side * swung.V[:, 1].mean() > side * panel.V[:, 1].mean()
+        _check_door(panel, hinge)
+    opened = _cab(kind, place, size, "open")
+    driver = next(p for p in opened.parts if p.node == "door_fl" and p.name == "CAB DOOR")
+    shut = next(p for p in m.parts if p.node == "door_fl" and p.name == "CAB DOOR")
+    assert driver.V[:, 1].max() > shut.V[:, 1].max()
+
+
+def test_forklift_35_door_fittings():
+    m = _cab("forklift", "cab", "3_5", "closed")
+    assert set(m.doors) == {"door_fl", "door_fr"}
+    for node, hinge in m.doors.items():
+        leaf = [p for p in m.parts if p.node == node]
+        handle = next(p for p in leaf if p.name == "DOOR HANDLE")
+        assert handle.V[:, 0].min() > hinge.pivot[0] + .9
+        hinges = [p for p in leaf if p.name == "DOOR HINGE"]
+        assert hinges and all(abs(p.V[:, 0].mean() - hinge.pivot[0]) < .07 for p in hinges)
+        assert any(p.name == "DOOR PANE SEAL" for p in leaf)
+    # The perimeter rubber stays on the cab opening.
+    assert [p.node for p in m.parts if p.name == "DOOR SEAL"] == ["body", "body"]
+
+
+def test_site_telehandler_door():
+    # The detailed 17 m drawing has its own leaning hinge outside the modular frame.
+    m = machine_kit.machine("telehandler_site", "near", only="panes")
+    panel = next(p for p in m.parts if p.name == "CAB DOOR")
+    _check_door(panel, kit.Door(*m.doors[panel.node]))
 
 
 def test_driver_faces_the_steering_wheel(truck):

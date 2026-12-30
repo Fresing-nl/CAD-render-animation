@@ -138,11 +138,11 @@ def place(v, sort="cab") -> Model:
             at = np.array([-1.395, s * .640, .95])
             mine = [replace(p, node=node) for p in named(cab, *DOOR) if s * p.V[:, 1].mean() > 0]
             if s > 0 and getattr(v, "doors", "") == "open":
-                a = math.radians(-72.0)
+                a = math.radians(72.0)
                 R = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
                 mine = [p.moved(R, at - R @ at) for p in mine]
             ps += mine
-            doors[node] = Door(f.one(at), "z", -s * 75.0)
+            doors[node] = Door(f.one(at), "z", s * 75.0)
     out = f.model(thin(ps, level, "cab"), [q for q in rest.lamps if q.kind == "indicator" and q.at[0] > -1.0])
     c, a = np.array([-.505, .10, 1.505]), np.array([-.50, 0, .866])
     out.steer, out.doors = (f.one(c), tuple((a / np.linalg.norm(a)).tolist())), doors
