@@ -171,7 +171,7 @@ commits, one conflict: `CLAUDE.md`, both sides' lines kept): 51194599420, green 
 **Subagents:** none. **Model and effort:** done at Opus · High in 0818a's session; Medium should do for 0818c, as the ways of
 growing are there now.
 
-## Report – 0818c (built; waits for the owner's OK to the pictures)
+## Report – 0818c (done; the owner's OK 30 Dec 2026)
 
 Pictures: `tasks/0818/regions_c_eye.jpg` and `regions_c_crane.jpg` (eight regions, each with the test crane, a person, a road and a
 pond; 33 – 42 trees and up to 19 bushes, the steppe few trees and many bushes), `kinds_c.jpg` (the new kinds, two shapes each).
@@ -198,7 +198,7 @@ lighter). 0628's Heavy line has no region: its plants are untouched. Memory and 
 `test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` (its check `undo_core`). It fails the same way on `main`'s code
 from before this task (8c7c08d66) on the same machine, so it is not from 0818c; the cause was not looked for. The `[full run]` on GitHub comes after the owner's OK.
 
-### Round 2 (the owner's answer of 26 Dec 2026: "more realistic close up"; waits for his OK)
+### Round 2 (the owner's answer of 26 Dec 2026: "more realistic close up"; his OK 30 Dec)
 
 **Built:** a close-up form, 0.5–5 m, for coconut palm, date palm, umbrella acacia, river red gum and kapok
 (`core/plant_close.py`, its materials in `blender/plant_close.py`; a kind asks for one with `close={…}` in its row). Bark with real
@@ -225,3 +225,17 @@ pollards, shrubs and grass. **In this set** after the OK: the other trees and si
 bananas, saguaro, agave, shrubs and grasses need their drawing first.
 
 **Open:** the acacia's leaflets (0.5–4 mm in life) are drawn as side leaves, not one by one: 600,000 triangles do not reach further.
+
+### To `main` (30 Dec 2026)
+
+Merged with `main` (2,879 commits, no clash). The red of run 51975550942: `test_compat_fields` (the new mesh attribute `fr_tone` was not
+in the list of saved fields: listed, it is worked out, not saved) and `test_big_woods` (0819's stand-in for far trees covered 0.5 x of a date
+palm and 0.4 x of a tree fern seen from above: `scatter_cells.crown` now makes such a flat, open crown wider and shallower, 0.7 x; the
+coconut palm goes from 0.5 x to 0.7 x with it); suite 69 hung in the checkout's git fetch, nothing of the task. Tests here: 873 passed.
+The terrain undo test that fails on this web machine: its Blender has no `manifold3d` (an error at the import); GitHub's has it.
+`[full run]` 52787781176: still going when this was written.
+
+**Left for follow-up tasks (lead):** a) hand the five forms to 0918's switch once it is on `main` (`plant_ways.CLOSE`; until then no picture shows them);
+b) close-up rows for the other trees of this set, his "after my OK the other kinds" – not done here, as the answer of 30 Dec asks to bring this to
+`main`; c) the same for the Dutch and temperate sets (what they need: above). No version: the regions come into the app with 0818d.
+**Model and effort:** Opus, as given; right for the shapes.
