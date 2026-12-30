@@ -307,3 +307,13 @@ def test_obj_and_glb_keep_the_cad_names(scene, tmp_path):
     names = [n.get("name", "") for n in doc["nodes"]] + [m.get("name", "") for m in doc["materials"]]
     assert "BASE" in names and not any("\u2063" in n for n in names)
     assert not any(n.endswith(".001") for n in [n.get("name", "") for n in doc["nodes"]])
+
+
+def test_repeat_stl_set(scene, tmp_path):
+    base, cover = part(scene, "BASE"), part(scene, "COVER")
+    path = str(tmp_path / "set.stl")
+    ops_export_mesh.Job(bpy.context, [base, cover], "STL", "MM", path, True).run()
+    msg = ops_export_mesh.Job(bpy.context, [base], "STL", "MM", path, True).run()
+    assert "1 file in the folder set 2" in msg
+    assert os.listdir(tmp_path / "set 2") == ["BASE.stl"]
+    assert (tmp_path / "set" / "COVER.stl").exists()
