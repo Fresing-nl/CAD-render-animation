@@ -197,4 +197,22 @@ The review's switch to a small project and back caused one recount per save. Sta
 
 The work tests count Blender writes and listing rebuilds. An independent per-part count checks exact rows after 45 changes across two scenes. The guide built and the new paragraph was read back. Local checks of functions, counts, groups, compatibility, task list and next-version entries returned no problems.
 
-Final local runs passed 492 tests (including all 300 orders) and eight model-list and workshop tests. One `[full run]` requested with this push. The lead reads the result and decides on the train.
+Final local runs passed 492 tests (including all 300 orders) and eight model-list and workshop tests. The first full run (52635747668) failed on 0983's midnight test and 1003's joint stress test.
+
+#### 30 December, Midday – 500 MB on a network drive
+
+Merged `origin/main` at `71fee7588` into `task/1006e-saves-by-content` (`097d94055`). Both fixes are in. No change to the 1006e code.
+
+**Allow about 4.5 seconds per uncached checksum at 110 MB/s.** Opening adds one. A new Save As adds two. Saving over an existing project also checks the old file before it is replaced. I traced the calls during a real open and saves in Blender 5.2.3. The two checksums of the new file surround 0983's existing block check so that a sync during validation is detected.
+
+| Action | Extra checksum reads | If every read crosses the network at 110 MB/s | If all reads hit the local cache |
+| --- | ---: | ---: | ---: |
+| Open | 1 | 4.55 s | 0.33 s |
+| Save As to a new name | 2 | 9.09 s | 0.65 s |
+| Save over an unchanged file of the same size | 3 | 13.64 s | 0.98 s |
+
+These are estimates for the checksums alone. Blender's own open or write, the existing block check (another 4.55 s if uncached) and any extra copies are separate. No network share was mounted. I used an uncompressed 499,995,035-byte project with a generated packed sound on the same Linux machine. Median of five SHA-256 passes was 0.327 s cached and 4.546 s with sequential reads paced to 110 decimal MB/s, a simulated gigabit share. The digests matched. A real share's speed and caching determine the wait. For another speed, divide 500 by the sustained MB/s for each uncached pass.
+
+**First improvement to try.** Feed SHA-256 the raw file bytes as the block checker reads them, before decompression, including the tail. Compare with a fresh checksum afterwards. That saves one read per save while retaining the check for a concurrent replacement. Test a replacement during the read and compressed files first. For a slow share, measure whether its client can reuse cached reads under a valid file lease. Keep the full content check when uncertain. Size and time alone miss the original fault.
+
+**After the merge.** 184 backup and save tests passed, including the midnight burst and autosave wording. Repeated all 300 random orders and eight model-list and workshop tests successfully. The unmodified joint stress test passed on 11,228 parts with 27,010 pairs, 615 gap checks and 119 MB extra memory. Its first local attempt stopped at the sandbox's read-only `/proc/self/clear_refs`, so I repeated it outside the sandbox. The local function, count, grouping, compatibility, task list and version checks passed. One new full run requested for the merged branch. The lead reads the result.
