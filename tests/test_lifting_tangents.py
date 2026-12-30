@@ -41,6 +41,9 @@ def test_tangency_in_motion(name):
             for wheel, start, end in line.contacts:
                 arc = line.path[start:end + 1] - wheel.centre
                 if len(arc) > 1:
+                    # Keep the original 12 degree chord limit even on the
+                    # shortest guide wrap at the opposite end of the stroke.
+                    assert np.max(np.linalg.norm(np.diff(arc, axis=0), axis=1)) <= 2 * wheel.r * np.sin(np.radians(6)) + 1e-9
                     assert np.all(np.cross(arc[:-1], arc[1:]) @ wheel.axis >= -1e-10), (pose, wheel.name)
 
 
@@ -90,6 +93,11 @@ def test_blender_follows_the_moving_axles(name, pose):
                                   targets, 1., tube, coll, spec, 0, coil)
         obs.append(rope)
         trees.append(rope.modifiers["FR rope tangents"].node_group)
+        bpy.context.view_layer.update()
+        surface = rope.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+        assert len(surface.vertices) == 8 * len(pts)
+        assert sum(e.use_edge_sharp for e in surface.edges) >= 16  # two end caps
+        assert "fr_arc" not in surface.attributes and "fr_wheel" not in surface.attributes
         rope.modifiers["FR rope tube"].show_viewport = False
         for state, extra in (({}, .02), (dict(pose, Slew=115., Hoist=780.), .075)):
             M = C.motions(layout, state)

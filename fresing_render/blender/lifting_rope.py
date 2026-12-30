@@ -9,7 +9,7 @@ sheaves (``core/lifting_reeve.path``) to the dead end. The app draws it itself:
   telescoping or slewing moves the hooked points: the falls get longer or shorter by themselves, in the view, in a
   Build, in renders and in the render queue – no Python runs per frame, and scripts may be off.
 * **The sheaves**: "FR head sheaves <crane>" (child of the hook swing's motion) and "FR block sheaves <crane>" (child
-  of the hoist's motion), one disc per sheave (4 + 4 on the AT-100).
+  of the hoist's motion), one disc per sheave (7 + 7 on the AT-100).
 * **The drum**: a joint "<crane> · Hoist drum" (moves nothing of the CAD model, sits on the slew) that follows the
   hoist by a table from ``core/spool.py``'s layers (``lifting_reeve.drum_table``): hook 1 m up = falls metres wound on.
   "FR drum <crane>" (barrel, flanges, spokes) turns with it; "FR drum rope <crane>" is the rope on it, its outside
@@ -18,6 +18,9 @@ sheaves (``core/lifting_reeve.path``) to the dead end. The app draws it itself:
 Task 0833e: a big crane's block hangs on **two ropes** ("FR rope <crane>" and "FR rope <crane> 2") from two winches on one
 shaft, so one drum joint turns both; a rope that runs over guide rollers on its way along the boom (the file's ``guides``) has
 a vertex group more for every joint such rollers ride on.
+
+Task 1023d: built-in wheel centres follow the joints. Geometry Nodes place the moving tangents and arcs
+between the winding layer and the first fall. The remaining falls stay on the head and block hooks.
 
 Task 0858d: the drum turns with **all the rope paid out**: the hoist's value, an A-frame's payout and what a winch at sea gives
 and takes (``follow_winch``: one driver that adds them up before the table). A drum that is a part of the crane's own model
@@ -129,7 +132,13 @@ def _tube_tree(name: str, radius: float):
     b = flex._Nodes(ng)
     gin, gout = b.new("NodeGroupInput"), b.new("NodeGroupOutput")
     curve = b.new("GeometryNodeMeshToCurve")
-    b.link(gin.outputs[0], curve.inputs["Mesh"])
+    # Hook weights and interpolation fields live on the centreline only.
+    # Do not copy each one eight times to the surface of the tube.
+    clear = b.new("GeometryNodeRemoveAttribute")
+    clear.inputs["Pattern Mode"].default_value = "Wildcard"
+    clear.inputs["Name"].default_value = "*"
+    b.link(gin.outputs[0], clear.inputs["Geometry"])
+    b.link(clear.outputs[0], curve.inputs["Mesh"])
     circle = b.new("GeometryNodeCurvePrimitiveCircle")
     circle.inputs["Resolution"].default_value = 8
     circle.inputs["Radius"].default_value = float(radius)
@@ -156,7 +165,11 @@ def _tube_tree(name: str, radius: float):
     b.link(keep.outputs[0], tube.inputs["Curve"])
     b.link(circle.outputs["Curve"], tube.inputs["Profile Curve"])
     tube.inputs["Fill Caps"].default_value = True
-    b.link(flex._slot(b, flex._shade(b, tube.outputs[0])), gout.inputs[0])
+    # Curve to Mesh already marks the two cap rims sharp. Smoothing
+    # the faces alone avoids recomputing every edge angle on every move.
+    smooth = b.new("GeometryNodeSetShadeSmooth", domain="FACE")
+    b.link(tube.outputs[0], smooth.inputs[0])
+    b.link(flex._slot(b, smooth.outputs[0]), gout.inputs[0])
     return ng
 
 

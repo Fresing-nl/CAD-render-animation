@@ -19,7 +19,7 @@ from ``core/spool.py`` (``drum_table``): the turn of the drum and the outside of
 **Two ropes, guide rollers** (task 0833e). A big crane's block hangs on **two ropes** (``ropes`` = 2), each from a winch of
 its own on one shaft: each has half of the falls, its lead sheave in the middle of the head and its dead end outside,
 the one the other's mirror picture. ``guides`` (``Guide``) are the rollers the lead runs over on its way along the boom,
-each riding on a joint: the rope lies on their upper side, clear of the steel under it at every boom angle and length. In older files the
+each riding on a joint. The lead can run over or under a roller. In older files the
 last one is the lead sheave itself where the lead comes onto it: that point turns with the boom, the point where the rope
 leaves it hangs plumb, so the arc between is drawn in two pieces, one in each frame (they lie on one another in the
 groove while the boom is flat). A crane file without them is reeved as before: straight from the drum to the lead sheave.
@@ -140,8 +140,8 @@ def from_data(d: dict, falls: int) -> Reeving:
                    rope_d=rope, drum_r=float(drum.get("r") or 300.0) * mm, drum_w=float(drum.get("w") or 800.0) * mm,
                    k=float(d.get("k", lifting.K_ROLLER)), ropes=ropes, dead=float(d.get("dead_end", 0.0)) * mm,
                    drum_y=float(drum.get("y") or 0.0) * mm, guides=guides, own_drum=drum.get("own") is True,
-                   head_centre=tuple(v * mm for v in d.get("head_centre", ())),
-                   drum_centre=tuple(v * mm for v in drum.get("centre", ())),
+                   head_centre=tuple(float(v) * mm for v in d.get("head_centre") or ()),
+                   drum_centre=tuple(float(v) * mm for v in drum.get("centre") or ()),
                    leave=None if leave is None else math.radians(float(leave)),
                    onto=None if onto is None else math.radians(float(onto)))
 
@@ -259,13 +259,15 @@ def _lead(rv, rope, rd, frames):
         cos = (wheels[i][1] - wheels[i + 1][1]) / math.hypot(dx, dz)
         angles.append(math.atan2(dz, dx) + math.acos(max(-1., min(1., cos))))
     angles.append(0.)  # first fall leaves the head vertically
+    # Fixed topology over the entire stroke. The telescopic boom has
+    # at most 72°, 3°, 90° and 86° of wrap, respectively. A folding
+    # loader can require nearly half a turn at the last sheave.
+    mobile = tuple(g.name for g in rv.guides) == ("boom foot", "boom mouth", "boom head")
     for i, (key, r, y, _) in enumerate(wheels):
         end = angles[i]
         sweep = math.remainder(angles[i - 1] - end, math.tau) if i else 0.
         local = frames[key][:3, :3].T @ rot / scale
-        # Keep the same vertex indices throughout travel. A small deflection
-        # at placement can grow to a half turn as the arm folds.
-        count = 16 if key == "head" else 11
+        count = (0, 8, 2, 9, 9)[i] if mobile else (16 if key == "head" else 11)
         points = _arc(r, y, end + sweep, end, count) if i else [np.array([rd * math.cos(end), y, rd * math.sin(end)])]
         for point in points:
             yield key, local @ point
