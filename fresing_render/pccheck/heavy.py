@@ -1690,6 +1690,64 @@ def heavy_roads(ctx):
     return text
 
 
+
+@line("heavy.motorway", "2 km of motorway with an interchange: put down, moved, opened again", "0.2.729", (H,), expected=90,
+      what="Fresing > Surroundings maker…, Outdoor, 6 Roads: a terrain of 2 x 0.9 km at 1 m (scaled down 1.7 x 0.8 km at 2 m) "
+           "round the test crane, a motorway across all of it, a lane over it on a bridge, a diamond interchange put in the "
+           "motorway and moved 20 m along it, the project saved and opened again",
+      shows="How long each of these takes on this PC (s), the faces of the roads, the ground faces hidden under them and the "
+            "project's size",
+      not_shown="The tools' mouse work (clicking and dragging in the maker's window), a render of the motorway")
+def heavy_motorway(ctx):
+    import bpy
+
+    from ..blender import maker_roads as MR, maker_terrain as M, ops_maker_roads as OR
+    scene = ctx.fresh(CRANE_A)
+    t0 = time.time()
+    t = M.make(scene, *((1700.0, 800.0, 2.0) if small() else (2000.0, 900.0, 1.0)))
+    M.hills(scene, 3.0, 250.0, keep_flat=0.0)
+    ctx.metric("ground made", time.time() - t0, "s")
+    x0, y0, x1, y1 = t.rect
+    y = 0.5 * (y0 + y1) - 20.0
+    t0 = time.time()
+    OR.draw(scene, "motorway", [(x0 + 10.0, y), (x1 - 10.0, y)])
+    drawn = time.time() - t0
+    ctx.metric("motorway drawn", drawn, "s")
+    t0 = time.time()
+    lane = OR.draw(scene, "lane", [(x0 + 60.0, y - 200.0), (x0 + 60.0, y + 200.0)])
+    bridge = time.time() - t0
+    ctx.metric("bridge made", bridge, "s")
+    _check(len(OR.road(scene, lane).decks) == 1, "the lane drawn over the motorway is no bridge")
+    t0 = time.time()
+    iid, _words = OR.place_interchange(scene, "diamond", (x1 - 800.0, y), 0.0, 80)
+    put = time.time() - t0
+    ctx.metric("interchange put down", put, "s")
+    t0 = time.time()
+    OR.change_interchange(scene, iid, at=(x1 - 780.0, y))
+    move = time.time() - t0
+    ctx.metric("interchange moved", move, "s")
+    miss, up = MR.ground_missing(scene, most=4000), MR.ground_through(scene, 2000)
+    _check(miss == 0, f"{miss} places have neither ground nor road (a hole)")
+    _check(up < 0.0, f"the ground comes {up:.1f} mm above a road somewhere: it shows through")
+    faces, hidden = sum(len(o.data.polygons) for o in MR.ribbons(scene)), MR.hidden_count(scene)
+    ctx.metric("road faces", faces, "")
+    ctx.metric("ground faces hidden", hidden, "")
+    want = OR.snapshot(scene)
+    blend = os.path.join(ctx.work, "heavy_motorway.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    size = os.path.getsize(blend) / 1e6
+    ctx.metric("project size", size, "MB")
+    t0 = time.time()
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    again = time.time() - t0
+    ctx.metric("reopen", again, "s")
+    _check(OR.snapshot(bpy.context.scene) == want, "the roads differ after saving and opening")
+    _memory(ctx)
+    return (f"{x1 - x0:.0f} m of motorway drawn in {drawn:.1f} s, a bridge over it {bridge:.1f} s, the interchange put down in "
+            f"{put:.1f} s and moved in {move:.1f} s; {faces:,} road faces, {hidden:,} ground faces hidden; opened in {again:.1f} s, "
+            f"{size:.1f} MB")
+
+
 @line("heavy.plants", "Big forest: 10,000 and 100,000 trees on the ground, rendered and viewed", "0.2.569", (H,),
       expected=240,
       what="Fresing > Surroundings maker…, Outdoor: a terrain of 2.45 x 2.45 km at 2 m between points (scaled down 0.9 km) "
@@ -2448,3 +2506,79 @@ def heavy_winch_sea(ctx):
     _memory(ctx)
     return (f"Build {out['OFF'][0]:.1f} s, {more:+.1f} s with the winch ({keys} keys); a picture {out['OFF'][1]:.0f} ms, "
             f"{frame:+.1f} ms with it; a posed joint {np.median(steps):.0f} ms")
+
+
+@line("heavy.slot", "Big machine: a slot 10 m deep dug beside it", "0.2.725", (H,), requires=("heavy.import",), expected=60,
+      what="Task 0920: a plain block 0.6 m wide and 12 m high beside the 3,000-part machine goes 10 m into the ground and 30 m along, "
+           "ticked Digs a narrow slot; its film worked out and played. Then the same film without the tick, 1 m deep, as Live ground "
+           "did before, and with the ground switched off",
+      shows="What a picture costs with a slot 10 m deep and with an ordinary shallow furrow, and how long the film takes to be worked "
+            "out. The slot may cost at most 10 ms a picture more on a PC as quick as the test machine",
+      not_shown="What the graphics card draws (the check runs without a window)")
+def heavy_slot(ctx):
+    import bpy
+    import numpy as np
+
+    from ..blender import logic, ops_soil, remove, soil
+    scene = ctx.scene_of("heavy.import")
+    s = scene.fresing.soil
+    lo, hi = logic.cached_bounds(scene)
+    first, span = scene.frame_start, (scene.frame_start, scene.frame_end)
+    was, built = (s.place, s.level, s.show), scene.fresing.anim_baked
+    x0, y0, n = float(lo[0]), float(hi[1]) + 12.0, 240
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(x0, y0, 8.0))
+    ob = bpy.context.object
+    ob.name, ob.scale = "Slot block", (1.2, 0.6, 12.0)
+
+    def film(deep):
+        ob.animation_data_clear()
+        for f, x, z in ((0, 0.0, 0.5), (60, 0.0, -deep), (n, 30.0, -deep)):
+            ob.location = (x0 + x, y0, z + 6.0)
+            ob.keyframe_insert("location", frame=first + f)
+        soil.changed(scene)
+        t0 = time.perf_counter()
+        soil.prepare(scene)
+        made = time.perf_counter() - t0
+        play()
+        return made, min(play() for _ in range(3))   # (a busy moment of the PC only makes a round slower: the best one counts)
+
+    def play():
+        out = []
+        for f in range(first + 140, first + 200):
+            t0 = time.perf_counter()
+            scene.frame_set(f)
+            out.append(1000.0 * (time.perf_counter() - t0))
+        return float(np.median(out))
+    try:
+        scene.frame_end = first + n
+        scene.fresing.anim_baked = "Slot"           # (its keys are the film)
+        s.place, s.show = "BED", True
+        ops_soil.tick(scene, [ob], slot=True)
+        s["level"] = 0.0
+        made, on = film(10.0)
+        run = soil.run_of(scene)
+        deep = -float(np.nanmin(run.sim.f.profile(np.linspace(x0, x0 + 24.0, 200), np.full(200, y0)).bottom))
+        soil.row_of(scene, ob).slot = False
+        made1, plain = film(1.0)
+        s.show = False
+        soil.refresh(scene)
+        off = play()
+    finally:
+        ops_soil.tick(scene, [ob], on=False)
+        remove.remove(scene, [ob])                  # the lines after this one see the machine as it was
+        s.place, s.show = was[0], was[2]
+        s["level"] = was[1]
+        scene.fresing.anim_baked = built
+        scene.frame_start, scene.frame_end = span
+        scene.frame_set(first)
+        soil.refresh(scene)
+        _update()
+    ctx.metric("picture with a slot 10 m deep", on, "ms")
+    ctx.metric("picture with a furrow 1 m deep", plain, "ms")
+    ctx.metric("picture without the ground", off, "ms")
+    ctx.metric("slot worked out", made, "s")
+    _check(abs(deep - 10.0) < 0.01, f"the slot is {deep:.2f} m deep, not 10 m")
+    _check(on < plain + 40.0, f"a picture takes {on:.0f} ms with the slot, {plain:.0f} ms with a plain furrow: too slow")
+    _memory(ctx)
+    return (f"a picture takes {on:.0f} ms with a slot 10 m deep, {plain:.0f} ms with a furrow 1 m deep, {off:.0f} ms without the ground; "
+            f"{n} pictures worked out in {made:.1f} s ({made1:.1f} s without the slot)")

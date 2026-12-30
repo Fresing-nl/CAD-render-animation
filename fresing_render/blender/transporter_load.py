@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import math
 
+import bpy
 import numpy as np
 from mathutils import Vector
 
@@ -230,6 +231,8 @@ def carry(k, item, objs, beds, one, two, n: int, ground) -> None:
     _BUILT[_key(scene, item)] = B.pickups
     got = _lines(scene, group, objs, B.pickups)
     k.warnings.extend(got["warnings"])
+    if got["hidden"]:
+        k.warnings.append(f"{label}: {got['hidden']}")
     # A bed collision already names the thing it does not carry.
     left = [t.name for t in things if not t.rode and t not in named]
     if left:
@@ -394,34 +397,129 @@ class _Still:
 
 # Drawing the panel and planning a drive both ask for today's weight. Reuse
 # the expensive closed-mesh check only while the actual geometry is unchanged.
+# {(changed by a modifier?, uid of the object if so, else of its mesh, ...): (hash of the shape, m3 (None: open), {how it is scaled: m2 of its faces})}
 _VOLUMES: dict = {}
 
 
 def shapes_weigh(scene, objs) -> float:
-    """Tonnes of the things by their shapes and the material of their group: an estimate (steel where nothing is said, an open surface as a 10 mm plate)."""
+    """Tonnes of the things as they stand there, by their shapes and the material of their group: an estimate (steel where nothing is said, an open surface as a
+    10 mm plate, however it is scaled)."""
     from ..core import lifting_load as LD
     from . import ground_drag as GD, lifting
-    kg, known = 0.0, {}
-    for ob, M, _lo, _hi, _ev in GD._shapes(scene, GD.members(scene, objs).values()):
-        me = ob.data
-        got = known.get(me.session_uid)
-        if got is None:
-            P, F = np.empty(3 * len(me.vertices), "f4"), np.empty(3 * len(me.loop_triangles), "i4")
-            me.vertices.foreach_get("co", P)
-            me.loop_triangles.foreach_get("vertices", F)
-            key = hash(P.tobytes()), hash(F.tobytes())
-            was = _VOLUMES.get(me.session_uid)
-            if was is None or was[0] != key:
-                P, F = P.reshape(-1, 3).astype(float), F.reshape(-1, 3)
-                s = LD.solid(P, F)
-                volume = s.volume if s.closed and s.volume > 0 else \
-                    .5 * PLATE * float(np.linalg.norm(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), axis=1).sum())
-                if len(_VOLUMES) > 10000:
-                    _VOLUMES.clear()
-                was = _VOLUMES[me.session_uid] = key, volume
-            got = known[me.session_uid] = was[1]
-        kg += got * abs(float(np.linalg.det(np.array(M, float)[:3, :3]))) * LD.density_of(lifting._group_material(scene, ob)[1])
+    kg, rows, dg = 0.0, {}, bpy.context.evaluated_depsgraph_get()
+    for ob, M, _lo, _hi, changed in GD._shapes(scene, GD.members(scene, objs).values()):
+        # A modifier or a shape key makes another shape than the mesh has (0999b: six boxes of an Array weighed as one).
+        changed = changed or len(ob.modifiers) > 0 or ob.data.shape_keys is not None
+        _ob, G, dense = rows.setdefault((changed, (ob if changed else ob.data).session_uid), (ob, [], []))
+        A = np.array(M, float)[:3, :3]
+        G.append(A.T @ A)                                           # (see ``_kg``)
+        dense.append(LD.density_of(lifting._group_material(scene, ob)[1]))
+    for key, (ob, G, dense) in rows.items():
+        G, dense, changed = np.array(G), np.array(dense, float), key[0]
+        P, F = GD._mesh_arrays(ob, True) if changed else (GD._points_of(ob.data), GD._tris_of(ob.data))
+        kg += _kg(key, P, F, G, dense)
+        if changed:
+            kg += _copies(key, ob.evaluated_get(dg).evaluated_geometry(), dg, G, dense)
     return kg / 1000.0
+
+
+def _kg(key, P, F, G, dense) -> float:
+    """The weight of one shape (points, triangles) put down once for each row of ``G`` = Aᵀ·A of its matrix (what it does to lengths, without how it turns or
+    mirrors: a volume and a face's size need no more), each as heavy as ``dense`` says (kg/m3). A closed shape weighs its volume. An open one its faces as large
+    as they are there, 10 mm thick: the scale is the plate's, not its thickness' (task 1000e). ``key`` = what it is kept under until its points or faces are
+    others."""
+    from ..core import lifting_load as LD
+    if not len(F):
+        return 0.0
+    now = hash(P.tobytes()), hash(F.tobytes())
+    was = _VOLUMES.get(key)
+    if was is None or was[0] != now:
+        s = LD.solid(P, F)
+        if not s.closed and len(rest := _without_walls(P, F)) < len(F):
+            s = LD.solid(P, rest)
+        if len(_VOLUMES) > 10000:
+            _VOLUMES.clear()
+        was = _VOLUMES[key] = now, s.volume if s.closed and s.volume > 0 else None, {}
+    _now, volume, faces = was
+    if volume is not None:
+        return volume * float(np.sqrt(np.maximum(np.linalg.det(G), 0.0)) @ dense)
+    # How long each axis becomes and the angles between them, by the largest: copies turned otherwise or larger as a whole share one sum.
+    long = np.sqrt(np.maximum(np.einsum("nii->ni", G), 0.0))
+    size = long.max(axis=1)
+    G, long, size, dense = G[size > 0], long[size > 0], size[size > 0], dense[size > 0]
+    ratio = np.maximum(long / size[:, None], 1e-12)
+    angle = G / (size[:, None, None] ** 2 * ratio[:, :, None] * ratio[:, None, :])
+    of = np.round(np.concatenate([np.log(ratio), angle[:, [0, 0, 1], [1, 2, 2]]], axis=1), 5) + 0.0
+    kinds, first, which = np.unique(of, axis=0, return_index=True, return_inverse=True)
+    times = np.bincount(which.reshape(-1), size ** 2 * dense, len(kinds))
+    n, total = None, 0.0
+    for kind, i, by in zip(kinds, first, times):
+        one = faces.get(kind.tobytes())
+        if one is None:
+            if n is None:
+                n = .5 * np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
+            g = G[i] / size[i] ** 2
+            C = np.array([np.cross(g[1], g[2]), np.cross(g[2], g[0]), np.cross(g[0], g[1])])         # a face's square size there = n · C · n
+            if len(faces) > 10000:
+                faces.clear()
+            one = faces[kind.tobytes()] = float(np.sqrt(np.maximum(np.einsum("ni,ij,nj->n", n, C, n), 0.0)).sum())
+        total += one * by
+    return PLATE * total
+
+
+def _without_walls(P, F) -> np.ndarray:
+    """The triangles without flat walls inside: a half with its cut closed, then a Mirror (or an Array that joins its copies), keeps one wall between the two.
+    Its edges then have three faces, so the solid counts as open and weighed as a plate. The same triangles when there is no such wall, or a real hole."""
+    size = float(np.linalg.norm(np.ptp(P, axis=0))) or 1.0
+    who = np.unique(np.round(P / (size * 1e-6)).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1)
+    t = who[F]
+    e = np.sort(t[:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2), axis=1)
+    _e, of, count = np.unique(e, axis=0, return_inverse=True, return_counts=True)
+    of = of.reshape(-1, 3)                                          # the three edges of each triangle
+    if count.min() < 2 or not (count % 2).any():
+        return F
+    n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
+    n /= np.maximum(np.linalg.norm(n, axis=1), 1e-30)[:, None]
+    # The two triangles at each ordinary edge: in one plane they are one piece, else the piece is bent there and no flat wall.
+    order = np.argsort(of, axis=None, kind="stable")
+    pair = order[(count == 2)[of.reshape(-1)[order]]].reshape(-1, 2) // 3
+    flat = np.abs(np.einsum("ij,ij->i", n[pair[:, 0]], n[pair[:, 1]])) > 1 - 1e-6
+    bent, piece = np.zeros(len(F), bool), np.arange(len(F))
+    bent[pair[~flat]] = True
+    a, b = pair[flat].T
+    while (off := piece[a] != piece[b]).any():
+        a, b = a[off], b[off]
+        low, high = np.minimum(piece[a], piece[b]), np.maximum(piece[a], piece[b])
+        np.minimum.at(piece, high, low)
+        while (piece[piece] != piece).any():
+            piece = piece[piece]
+    return F[np.bincount(piece, bent, len(F))[piece] > 0]
+
+
+def _copies(key, shape, dg, G, dense) -> float:
+    """The weight of the copies in an evaluated shape that nodes only place and never make real (``to_mesh`` leaves them out), for each row of ``G`` (see ``_kg``)."""
+    from . import ground_drag as GD
+    points = shape.instances_pointcloud()
+    n = len(points.points) if points is not None else 0
+    if not n:
+        return 0.0
+    which, at = np.empty(n, "i4"), np.empty(16 * n, "f4")
+    points.attributes[".reference_index"].data.foreach_get("value", which)
+    points.attributes["instance_transform"].data.foreach_get("value", at)
+    at = np.swapaxes(at.reshape(-1, 4, 4)[:, :3, :3].astype(float), 1, 2)                             # (Blender's columns lie in a row)
+
+    def of(key, what, A, G, dense) -> float:
+        """``what`` with every matrix of ``A``, under every row of ``G``."""
+        G, dense = (np.swapaxes(A, 1, 2)[None] @ G[:, None] @ A[None]).reshape(-1, 3, 3), np.repeat(dense, len(A))
+        if isinstance(what, bpy.types.Collection):
+            return sum(of((*key, o.session_uid), o, np.array(o.matrix_world, float)[None, :3, :3], G, dense) for o in what.all_objects if o.type == "MESH")
+        if isinstance(what, bpy.types.Object):
+            if what.type != "MESH":
+                return 0.0
+            what = what.evaluated_get(dg).evaluated_geometry()
+        me = what.mesh
+        return (_kg(key, GD._points_of(me), GD._tris_of(me), G, dense) if me is not None else 0.0) + _copies(key, what, dg, G, dense)
+    return sum(of((*key, i), what, at[which == i], G, dense) for i, what in enumerate(shape.instance_references()) if (which == i).any())
 
 
 def weigh(scene, item) -> None:
@@ -467,9 +565,34 @@ def _split(B, which, frame, middle):
     return {B.q[order[-1]]["item"].top.session_uid: 1.0}
 
 
+def together(scene, item) -> list:
+    """[the one that leads, those that go along with it]: whose beds ``item`` shares a load with, found as Build does (``transporter.bake``)."""
+    there = [it for it in T.items(scene) if T.top_of(scene, it) is not None]
+    lead = {}
+    for it in there:
+        up, seen = it, {it.name}
+        while (o := T.get(scene, up.with_)) is not None and o.name not in seen and o in there:
+            up = o
+            seen.add(o.name)
+        lead[it.name] = up.name if up != it and lead.get(up.name) != it.name else it.name
+    first = lead.get(item.name)
+    return [item] if first is None else [T.get(scene, first), *(o for o in there if lead[o.name] == first and o.name != first)]
+
+
+def _hidden(group) -> str:
+    """The panel shows the weight of the one that leads. Nothing typed there, but on one that goes along (before it did): not counted, and said."""
+    lead, *others = group
+    own = [it for it in others if it.load_t > 0]
+    if lead.load_t > 0 or not own:
+        return ""
+    names = " and ".join(f"the {it.load_t:.1f} t typed for '{it.name}'" for it in own)
+    return f"Not counted: {names}, which {'goes' if len(own) == 1 else 'go'} along with '{lead.name}'. Type the weight of the whole load for '{lead.name}'"
+
+
 def _lines(scene, group, objs, pickups):
-    """Worst line over the film. A typed total is divided in proportion to the loads' estimated weights."""
-    typed = max(float(it.load_t) for it in group)
+    """Worst line over the film. A typed total is divided in proportion to the loads' estimated weights. Only the weight typed for the first of ``group``
+    counts: the panel shows no other."""
+    typed = float(group[0].load_t)
     riding = {uid for carried in pickups for uid in carried}
     weights = {}
     if not typed or len(riding) > 1:
@@ -500,7 +623,7 @@ def _lines(scene, group, objs, pickups):
         rows.append(row)
         if line > lay.t.tonnes:
             warnings.append(_reading(row))
-    return dict(max(rows, key=lambda r: r["line"]), load=load, share=share, warnings=warnings)
+    return dict(max(rows, key=lambda r: r["line"]), load=load, share=share, warnings=warnings, hidden=_hidden(group))
 
 
 def _reading(row):
@@ -510,7 +633,7 @@ def _reading(row):
 
 
 def line_text(got):
-    return " ".join(dict.fromkeys([_reading(got), *got["warnings"]]))
+    return " ".join(dict.fromkeys([_reading(got), *got["warnings"], *([got["hidden"]] if got["hidden"] else [])]))
 
 
 def _preview(scene, group, objs):
@@ -539,11 +662,7 @@ def _preview(scene, group, objs):
 
 def on_lines(scene, item) -> dict:
     """Panel and drive planning. Use Build's actual pickups throughout playback, even after set-down."""
-    lead = T.get(scene, item.with_)
-    if T.top_of(scene, lead) is None:
-        lead = item
-    others = [o for o in T.items(scene) if o != lead and o.with_ == lead.name and T.top_of(scene, o) is not None]
-    group = [lead, *others]
+    lead, *others = group = together(scene, item)
     objs = T.loads(scene, lead, others)
     pickups = _BUILT.get(_key(scene, lead)) if scene.fresing.anim_baked else None
     if pickups is None:

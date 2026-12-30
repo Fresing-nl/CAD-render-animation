@@ -11,7 +11,8 @@ run; runs on `main` always finish. **Since task 0583d (10 Dec 2026) a full run i
 all start at once** – GitHub Enterprise gives the organization 500 jobs at a time – and takes about 11 minutes (10.7–10.8 measured, ~8 planned): as
 long as its longest piece plus the precheck (~1 min) and the verdict, on whatever runner that piece draws. The planner `tools/ci_layout.py` (run inside the precheck) packs
 every piece up to `TARGET_MIN` (8.8 since task 0870d; 8 in task 0915; 12 in task 0583a) minutes of plan from `tools/ci_times.json` and `tools/ci_layout_times.json`: pytest
-files (with pytest-xdist, `-n 4 --dist loadfile`; a file longer than the target is cut by test with the `ci_shard`
+files (with pytest-xdist, `-n 4 --dist loadfile`; files too long for that, over ~3.5 min alone, two at a time and filled
+up with short ones, task 1004; a file longer than the target is cut by test with the `ci_shard`
 plugin), real-app tests, the PC check Full and Heavy and the test tour cut into pieces of lines / stops (each tour piece
 builds only the sets its stops use; a line that `requires=` another runs with it), and the Windows parts. Every matrix
 starts with its longest piece; every job's timeout is 15 minutes (20 in task 0583a; or 1.5 x a longer piece's plan; a real-app test 10; a Windows part
@@ -21,7 +22,10 @@ tools/ci_layout.py --table` shows the plan at several targets; `python3 tools/ci
 The same job takes ~1.4 x longer on an AMD EPYC 7763 runner than on an Intel Xeon 6975P: the planner allows 1.5 x for
 that in the timeouts. **The runner sets the wall
 time** (task 0583d): the same real-app test took 194–407 s and ui1 173–293 s on different runs, so among ~125 jobs a
-few always draw a slow runner; the times file keeps each item's slowest of its last 3 runs. A target below 5 planned
+few always draw a slow runner; the times file keeps each item's slowest of its last 3 runs. **For the pytest files the planner takes the middle of
+the 3** (`ci_layout.usual`, task 1004: the slowest of every file at once added up to 1322 minutes, the runs themselves took
+1044 – 1088). **How many jobs a run may have:** 178 (`ci_precheck.layout_too_big`); the precheck of every branch says how
+many are left ("Room for new tests"). A target below 5 planned
 no shorter run (7.3 min planned at 5, 4.5 and 4: the Windows install part and single tests of ~5 min set it).
 **A run has more than 100 jobs:** read its jobs page by page, 50 a page (`ci_precheck.run_jobs`; 100 a page gave
 "HTTP 502" for such a run). **A test longer than the

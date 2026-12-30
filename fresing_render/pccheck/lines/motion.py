@@ -2942,6 +2942,69 @@ def motion_realistic(ctx):
             f"{res.stats.get('helpers', 0)} helpers; render {info['seconds']} s")
 
 
+@line("motion.apart_on_the_way", "Take-apart: joints stand still, nothing goes through anything on the way", "0.2.735",
+      what="A scissor lift on its mechanism (test model), a Realistic take-apart played 0 -> 100 % and back: no joint moves "
+           "while the view plays, every piece comes home, Build names no pair; a pin pushed sideways through its bracket is "
+           "named with the frame by Build and in the window; Starts with: the app fills in the base, another piece picked "
+           "is the one that stays", order=1015)
+def motion_apart_on_the_way(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, freeways, joints, linkages, xview_touch, xviews
+    scene = ctx.fresh(LINKAGES)
+    arms = [_ob(scene, f"LIFT.ARM.{s}.{i}") for i in (1, 2, 3) for s in ("IN", "OUT")]
+    linkages.create(scene, "SCISSOR", [[a] for a in arms] + [[_ob(scene, "LIFT.PLATFORM.ASM")]],
+                    base=_ob(scene, "LIFT.BASE.ASM"), name="Scissor lift")
+    _update()
+
+    def places():
+        _update()
+        return {o.get("fr_uid"): np.array(o.matrix_world) for o in scene.objects if o.get("fr_kind") == "part"}
+
+    def off(a, b):
+        return max(float(np.abs(a[k] - b[k]).max()) for k in a)
+
+    cad = places()
+    _check(bpy.ops.fresing.xv_new() == {"FINISHED"}, "a new exploded view could not be made")
+    v = xviews.active_view(scene)
+    v.target, v.kind = _ob(scene, "LIFT.ASM").get("fr_uid"), "REALISTIC"
+    freeways.result(scene, v)
+    _check(freeways.start_text(scene, v) == "Starts with: LIFT.BASE", freeways.start_text(scene, v))
+    a = scene.fresing.animations.add()
+    a.name, a.tail = "Take apart", 0.0
+    for start, frm, to in ((0.0, 0.0, 100.0), (2.0, 100.0, 0.0)):
+        b = a.blocks.add()
+        b.kind, b.xview, b.start, b.duration, b.xview_from, b.xview_to = "XVIEW", v.name, start, 2.0, frm, to
+    t = time.perf_counter()
+    res = animation.bake(scene, a)
+    ctx.metric("build_ms", (time.perf_counter() - t) * 1000.0, "ms")
+    _check(not res["warnings"], "Build warns: " + "; ".join(res["warnings"]))
+    rest = None
+    for f in np.linspace(scene.frame_start, scene.frame_end, 9).round().astype(int):
+        scene.frame_set(int(f))
+        now = [round(joints.get_value(j), 5) for j in scene.fresing.joints]
+        rest = rest or now
+        _check(now == rest, f"a joint moves while the view plays (frame {f})")
+    _check(off(places(), cad) < 1e-4, "together again a piece is not in its place")
+    # a pin pushed sideways: named, with the frame and in the window
+    pin = xviews.uid_of(_ob(scene, "LIFT.PLATFORM.PIN"))
+    r = xviews.row_of(v, pin, make=True)
+    r.offset, r.spread_at = (0.5, 0.0, 0.0), v.spread
+    said = [w for w in animation.bake(scene, a)["warnings"] if "through each other" in w]
+    _check(said and "LIFT.PLATFORM.PIN" in said[0] and "at frame" in said[0], f"Build does not name the pin: {said}")
+    animation.clear_keys(scene)
+    xview_touch.of_view(scene, v)
+    line_now, _icon = freeways.touch_line(scene, v)
+    _check("LIFT.PLATFORM.PIN" in line_now, f"the window says '{line_now}'")
+    # another piece to start with
+    arm = _ob(scene, "LIFT.ARM.IN")
+    _check(bpy.ops.fresing.xv_start(pick=xviews.uid_of(arm)) == {"FINISHED"}, "Starts with did not take the arm")
+    freeways.result(scene, v)
+    _check(freeways.start_text(scene, v) == "Starts with: LIFT.ARM.IN", freeways.start_text(scene, v))
+    return "no joint moves, every piece home, the pushed pin named with its frame, Starts with picks the base"
+
+
 @line("motion.fade", "Fade to X-ray and a trail line", "0.2.59",
       what="The crane's cover fades to X-ray while the boom turns up and the trolley runs out; a line draws the "
            "trolley's path. A frame half way is rendered small (processor, draft), and its time compared with the "
@@ -3557,6 +3620,9 @@ def motion_drive_live(ctx):
     return f"{words}; {off * 1000.0:.0f} mm beside the drive at most, {ms:.2f} ms a tick"
 
 
+SOIL = os.path.join(DATA, "test_soil.step")
+
+
 @line("motion.test_drive", "Test drive: every vehicle on a drive ground, driven with made keys and a made-up controller", "0.2.693", (F,),
       requires=("import.crane",),
       what="Each vehicle of Test drive… in a new project (the first on the drive ground, the others on the flat yard): it stands at "
@@ -3766,9 +3832,9 @@ def motion_soil_look(ctx):
 
 
 @line("motion.wading", "Into the sea: a machine drives from the beach into the water and digs there", "0.2.698", (F,),
-      what="The invented machine on its tracks drives from the app's beach into the sea: the tracks stay on the ground under water, "
-           "the sea moves round them, the tool leaves a trench on the sea bed, what came under water is wet, and the line says how "
-           "deep it gets and how much room is left under the deck; a jump shows what playing shows; the cut-away is put round "
+      what="A plain box on two tracks drives from the app's beach into the sea: the tracks stay on the ground under water, "
+           "the sea moves round them, the share leaves a trench on the sea bed, what came under water is wet, and the line says how "
+           "deep it gets and how much room is left under its lid; a jump shows what playing shows; the cut-away is put round "
            "the machine; rendered small (processor, draft): judge that the water shows no edge round the machine", order=935)
 def motion_wading(ctx):
     import bpy
@@ -3860,3 +3926,46 @@ def motion_ground_cut(ctx):
     _check(abs(again["open"] - got["open"]) < 0.01 and again["over"] == 0 and abs(again["deep"] - got["deep"]) < 0.01,
            "opened again, the project shows another cut")
     return f"open {got['open']:.1f} m, slot {got['deep']:.2f} m deep, everything in it whole, the same after opening again"
+
+
+@line("motion.slot", "Live ground: a chain digs a deep, narrow slot, a cable lies on its bottom", "0.2.725", (F,),
+      what="A plain box on two tracks drives over the app's beach: its digging chain, made by the app, goes down on a tilting boom and "
+           "cuts a slot 4 m deep; its walls stand upright, the cable lies on its bottom; a jump shows what playing shows; "
+           "rendered small (processor, draft): judge the straight walls and the cable going in", order=937)
+def motion_slot(ctx):
+    import numpy as np
+
+    from ...blender import animation, cameras, render, slot_example, soil
+    from ...blender.tour_sets import slot as tour
+    scene = ctx.fresh(os.path.join(DATA, slot_example.MODEL), quality="draft")
+    s = scene.fresing
+    t0 = time.time()
+    got = slot_example.set_up(scene, **slot_example.DRY)
+    ctx.metric("slot.set_up", time.time() - t0, "s")
+    t0 = time.time()
+    animation.bake(scene, got["animation"])
+    ctx.metric("slot.build", time.time() - t0, "s")
+    t0 = time.time()
+    r = slot_example.result(scene)
+    ctx.metric("slot.picture", 1000 * (time.time() - t0) / scene.frame_end, "ms")
+    wrong = tour.say(r)
+    _check(not wrong, wrong)
+
+    def ground():
+        f = soil.run_of(scene).sim.f
+        return {q: np.stack(t[:2]).copy() for q, t in f.tiles.items()}
+    want = ground()
+    scene.frame_set(scene.frame_start + 60)
+    scene.frame_set(scene.frame_end)
+    now = ground()
+    _check(want.keys() == now.keys() and all(np.array_equal(want[q], now[q]) for q in want), "after a jump the slot is another one")
+    cam = cameras.add_camera(scene, "FRONT", 28.0, "PC check deep slot")
+    slot_example.camera(scene, got, cam)
+    _small_output(s)
+    s.use_gpu = False
+    pic = os.path.join(ctx.work, "slot.png")
+    render.render_still(scene, s, "draft", filepath=pic)
+    ctx.picture(pic, "slot", "The deep, narrow slot (processor, draft)", model_check=False)
+    animation.clear_keys(scene)
+    return (f"slot {r['deep']:.1f} m deep and {r['wide']:.2f} m wide, the shoe {r['mouth'] * 100:.0f} cm over its bottom, "
+            f"{len(r['lies'])} places of the cable checked")

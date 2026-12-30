@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 @pytest.fixture(scope="module")
 def set_up(tmp_path_factory):
-    """The wader on its beach, its way into the sea; nothing is built. -> the saved project"""
+    """The box on two tracks on its beach, its way into the sea; nothing is built. -> the saved project"""
     import addon_utils
 
     import fresing_render
@@ -26,7 +26,7 @@ def set_up(tmp_path_factory):
     assert "FINISHED" in bpy.ops.fresing.import_step(filepath=os.path.join(HERE, "data", X.MODEL), quality="draft")
     X.set_up(bpy.context.scene, seconds=5.0, before=-0.2)
     bpy.context.view_layer.update()
-    path = str(tmp_path_factory.mktemp("moved") / "wader.blend")
+    path = str(tmp_path_factory.mktemp("moved") / "sea box.blend")
     bpy.ops.wm.save_as_mainfile(filepath=path)
     yield path
     fresing_render.unregister()
@@ -42,7 +42,7 @@ def sea(set_up):
     bpy.context.view_layer.update()
     wading.waves(scene)
     item = drive.items(scene)[0]
-    return scene, item, drive.thing_of(scene, item), X.named(scene, "HIGH DECK")
+    return scene, item, drive.thing_of(scene, item), X.named(scene, "BOX LID")
 
 
 def fresh(scene, item):
@@ -53,6 +53,8 @@ def fresh(scene, item):
 
 
 def close(a, b) -> bool:
+    if a.room is None or b.room is None:
+        return a.room is b.room and abs(a.water - b.water) < 2e-3
     return abs(a.room - b.room) < 2e-3 and abs(a.water - b.water) < 2e-3 and (a.touch is None) == (b.touch is None) and \
         (a.touch is None or abs(a.touch - b.touch) < 0.6)
 
@@ -61,7 +63,7 @@ def test_a_deck_moved_alone(sea, tmp_path):
     from fresing_render.blender import place
     from fresing_render.blender import wading_machine as WM
     scene, item, _top, deck = sea
-    assert WM.deep(scene, item)[0].room > 3.0
+    assert WM.deep(scene, item)[0].room > 1.5
     place.move(scene, [deck], Matrix.Translation((0, 0, -3.5)))
     bpy.context.view_layer.update()
     said, text = WM.deep(scene, item)[0], WM.words(scene, item)
@@ -80,10 +82,10 @@ def test_a_deck_of_another_shape(sea):
     c = np.empty(3 * len(deck.data.vertices), np.float32)
     deck.data.vertices.foreach_get("co", c)
     low = c[2::3] < c[2::3].mean()
-    c[2::3][low] -= 1.0 / deck.matrix_world.to_scale().z
+    c[2::3][low] -= 0.8 / deck.matrix_world.to_scale().z
     deck.data.vertices.foreach_set("co", c)
     deck.data.update()
-    assert abs(was - WM.deep(scene, item)[0].room - 1.0) < 0.01
+    assert abs(was - WM.deep(scene, item)[0].room - 0.8) < 0.01
 
 
 def test_100_poses_say_what_a_project_just_opened_says(sea, monkeypatch):
@@ -94,6 +96,11 @@ def test_100_poses_say_what_a_project_just_opened_says(sea, monkeypatch):
     rng = np.random.default_rng(963)
     home, seen = {o: o.matrix_world.copy() for o in (top, deck)}, []
     for n in range(100):
+        # three of four with the lid picked by hand; else the app looks for the deck itself, and a lid that leans or lies low is none
+        if n % 4 < 3:
+            top[WM.DECK] = str(deck["fr_uid"])
+        elif WM.DECK in top:
+            del top[WM.DECK]
         if n % 2 == 0:
             x, y = rng.uniform(-3, 3, 2)
             to = Matrix.Translation((x, y, rng.uniform(-0.3, 0.3))) @ home[top] @ Matrix.Rotation(rng.uniform(-0.3, 0.3), 4, "Z")
@@ -106,7 +113,9 @@ def test_100_poses_say_what_a_project_just_opened_says(sea, monkeypatch):
         said = WM.deep(scene, item)[0]
         now = fresh(scene, item)
         assert close(said, now), (n, said, now)
-        seen.append((round(now.room, 2), now.touch is not None))
+        assert now.room is not None or n % 4 == 3
+        if now.room is not None:
+            seen.append((round(now.room, 2), now.touch is not None))
     assert len({r for r, _t in seen}) > 60 and {t for _r, t in seen} == {True, False}, "the poses do not try enough"
 
 
@@ -154,6 +163,11 @@ def test_a_plate_laid_on_its_way(sea):
     bpy.context.view_layer.update()
     on = WM.deep(scene, item)[0]
     assert on.room > bare.room + 0.2 and close(on, fresh(scene, item))
+    for height in (-.9, 0.):
+        me.vertices[1].co.z = me.vertices[3].co.z = height
+        me.update()
+        bpy.context.view_layer.update()
+        assert close(WM.deep(scene, item)[0], fresh(scene, item))
     slab.location.x = x + 200.0
     bpy.context.view_layer.update()
     assert close(WM.deep(scene, item)[0], bare)

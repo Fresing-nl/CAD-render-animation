@@ -182,3 +182,26 @@ def test_guide_names_every_kind_written_as_format_1_1():
     row = next(line for line in text.splitlines() if "`format_version`" in line)
     for kind in library.KINDS:
         assert (f"`{kind}`" in row) == (library.version_for({"kind": kind}) == "1.1"), kind
+
+
+@pytest.mark.parametrize("last, sample", [(9, True), (8, False)])
+def test_1000i_chart_sample_mark(tmp_path, last, sample):
+    path = _crane(tmp_path, dict(BOOM, sample=True))
+    csv = tmp_path / "chart.csv"
+    text = library.chart_template(library.charts_of(library.read_item(path)))
+    csv.write_text(text.replace("3;\r\n4;\r\n", f"3;10\r\n4;{last}\r\n"), encoding="utf-8")
+    msg = make.enter_chart(path, csv)
+    chart, = library.charts_of(library.read_item(path))
+    assert chart.sample is sample
+    assert ("your own now" in msg) is not sample
+    assert chart.includes_hook_block and chart.wind_max == 9.8
+
+
+def test_1000i_only_unchanged_chart_stays_sample_after_reordering():
+    data = library.new_item("mobile_crane", "Test", "Metric", length_unit="mm", charts=[
+        dict(LONG, config={"boom": 20000}, radius=[3000, 4000], sample=True),
+        dict(BOOM, config={"boom": 10800}, radius=[3000, 4000], sample=True)])
+    entry = library.chart_csv("boom 10.8 m\n3;10\n4;9\nboom 20 m\n3;7\n4;6\n")
+    library.set_charts(data, entry)
+    assert "your own now" not in library.clear_sample(data)
+    assert [c.sample for c in library.charts_of(data)] == [True, False]

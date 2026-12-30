@@ -1215,7 +1215,7 @@ def _is_turned_box(R) -> bool:
         if n <= 0:
             return False
         a = np.abs(col / n)
-        if abs(float(a.max()) - 1.0) > 1e-6:
+        if np.count_nonzero(a > 1e-7) != 1:
             return False
     return True
 
@@ -1223,23 +1223,63 @@ def _is_turned_box(R) -> bool:
 def part_box(ob, dg=None) -> tuple | None:
     """(lo, hi) of one part in the world, tight: from its own box when it is turned by quarter turns only, else from
     its points (a part turned by 30° has a box round its turned box that is too big)."""
+    from . import vehicles
+    if ob.modifiers.get(vehicles.GROUP):
+        return core.box_of(_vehicle_boxes({ob}, dg or bpy.context.evaluated_depsgraph_get()))
     obe = ob.evaluated_get(dg) if dg is not None else ob
-    M = np.array(obe.matrix_world, dtype=float)
+    return _mesh_box(obe, obe.matrix_world)
+
+
+def _mesh_box(ob, matrix):
+    M = np.asarray(matrix, dtype=float)
     R, t = M[:3, :3], M[:3, 3]
     if _is_turned_box(R):
-        c = np.array([tuple(v) for v in obe.bound_box], dtype=float)
+        c = np.array(ob.bound_box, dtype=float)
     else:
-        me = obe.data
-        n = len(me.vertices) if me is not None else 0
-        if not n:
+        me = ob.data
+        if me is None or not len(me.vertices):
             return None
-        c = np.empty(n * 3, dtype=np.float32)
+        c = np.empty(len(me.vertices) * 3, dtype=np.float32)
         me.vertices.foreach_get("co", c)
-        c = c.reshape(-1, 3).astype(float)
-    if not len(c):
-        return None
+        c = c.reshape(-1, 3)
     w = c @ R.T + t
     return tuple(w.min(axis=0)), tuple(w.max(axis=0))
+
+
+def _vehicle_boxes(obs, dg):
+    """Blender has already chosen the level for each part. Its nested instances
+    have world matrices, including each piece's placement and reflection."""
+    for inst in dg.object_instances:
+        if inst.is_instance:
+            if inst.parent is None or inst.parent.original not in obs:
+                continue
+        elif inst.object.original not in obs:
+            continue
+        ob = inst.object
+        if ob.type == "MESH" and len(ob.data.polygons):
+            yield _mesh_box(ob, inst.matrix_world)
+
+
+def _vehicle_state(obs, dg):
+    """Detail can switch without changing frame, selection or object count."""
+    for ob in obs:
+        ev = ob.evaluated_get(dg)
+        refs = ev.evaluated_geometry().instance_references()
+        yield ob.name, tuple(row[:] for row in ev.matrix_world), tuple(r.name for r in refs if r)
+
+
+def _vehicle_note(obs):
+    from . import vehicles
+    bodies = {vehicles.of(o) for o in obs if o.get(vehicles.PART, "body") == "body"}
+    roots = {vehicles.of(o) for o in obs} - {None}
+    loaded = False
+    for root in roots & bodies:
+        sp = vehicles.SP.read(root.get(vehicles.TEXT, ""))
+        if sp and any(isinstance(v.get("load"), str) and v["load"] not in ("", "none", "empty")
+                      for v, _ in vehicles.SP.train(sp)):
+            loaded = True
+    turned = any(abs(root.matrix_world.to_euler().z) > 1e-5 for root in roots)
+    return ("with load, " if loaded else "") + ("turned" if turned else "straight")
 
 
 def client_size_targets(scene) -> list:
@@ -1260,16 +1300,22 @@ def client_size_targets(scene) -> list:
 def size_parts(context) -> list:
     """The shown parts of what is selected (a part, a subassembly, a model, several of them): Place's choice of what
     is selected (``place.movers``) and everything under it that the view shows."""
-    from . import logic, place
+    from . import logic, place, vehicles
     scene = context.scene
-    movers = place.movers(context) or client_size_targets(scene)
+    movers = place.movers(context)
+    # A parked vehicle can still be one mesh, outside the CAD tree.
+    movers.extend(o for o in context.selected_objects if o.type == "MESH" and vehicles.is_vehicle(o) and o not in movers)
+    if not movers:
+        movers = client_size_targets(scene)
     if not movers:
         return []
     tree = logic.cached_tree(scene)
     out, seen = [], set()
     for ob in movers:
         for o in [ob] + tree.descendants(ob):
-            if o.name in seen or o.type != "MESH" or o.get(build.PROP_KIND) != "part" or o.data is None:
+            if o.name in seen or o.type != "MESH" or o.data is None:
+                continue
+            if o.get(build.PROP_KIND) != "part" and not vehicles.is_vehicle(o):
                 continue
             seen.add(o.name)
             try:
@@ -1296,7 +1342,7 @@ def _boxes(scene, obs) -> list:
     C = B.reshape(n, 8, 3)[idx].astype(float)
     R, t = M[:, :3, :3], M[:, :3, 3]
     cols = R / np.maximum(np.linalg.norm(R, axis=1, keepdims=True), 1e-30)
-    square = np.all(np.abs(np.abs(cols).max(axis=1) - 1.0) <= 1e-6, axis=1)
+    square = np.all(np.count_nonzero(np.abs(cols) > 1e-7, axis=1) == 1, axis=1)
     out = []
     if square.any():
         W = np.einsum("kij,kcj->kci", R[square], C[square]) + t[square][:, None, :]
@@ -1322,13 +1368,27 @@ def selection_size(context) -> tuple | None:
         key = (scene.name, sel, scene.frame_current, logic._TREE["gen"], len(context.visible_objects))
     except (AttributeError, ReferenceError):
         return None
-    if _SIZE["key"] == key:
+    from . import vehicles
+    if _SIZE["key"] == key and not _SIZE.get("vehicles"):
         return _SIZE["dims"]
     t0 = time.perf_counter()
     obs = size_parts(context)
-    box = core.box_of(_boxes(scene, obs)) if obs else None
+    cars = [o for o in obs if o.modifiers.get(vehicles.GROUP)]
+    state, note = (), ""
+    if cars:
+        dg = context.evaluated_depsgraph_get()
+        state = tuple(_vehicle_state(cars, dg))
+        if _SIZE["key"] == key and _SIZE.get("vehicles") == state:
+            return _SIZE["dims"]
+        note = _vehicle_note(cars)
+    shown = set(cars)
+    plain = [o for o in obs if o not in shown]
+    boxes = _boxes(scene, plain) if plain else []
+    if cars:
+        boxes.extend(_vehicle_boxes(shown, dg))
+    box = core.box_of(boxes)
     dims = None if box is None else tuple(box[1][i] - box[0][i] for i in range(3))
-    _SIZE.update(key=key, dims=dims, parts=len(obs), ms=(time.perf_counter() - t0) * 1000.0,
+    _SIZE.update(key=key, vehicles=state, note=note, dims=dims, parts=len(obs), ms=(time.perf_counter() - t0) * 1000.0,
                  count=_SIZE["count"] + 1)
     return dims
 
@@ -1336,7 +1396,9 @@ def selection_size(context) -> tuple | None:
 def size_line(context) -> str:
     """'Size: 5 000 × 3 000 × 500 mm' in Measure's units, or the line that asks for a selection."""
     st = getattr(context.scene, "fresing_measure", None)
-    return core.size_text(selection_size(context), st.units if st is not None else core.MINE)
+    dims = selection_size(context)
+    text = core.size_text(dims, st.units if st is not None else core.MINE)
+    return f"{text} ({_SIZE['note']})" if dims and _SIZE.get("note") else text
 
 
 # ---------------------------------------------------------------------------

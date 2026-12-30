@@ -14,7 +14,7 @@ from bpy.props import BoolProperty, EnumProperty, FloatProperty, FloatVectorProp
 
 from ..core import ral
 from ..core import vehicles as core
-from ..core.vehicles import many as M, page as PG, paint, spec as SP
+from ..core.vehicles import combination as C, many as M, page as PG, paint, spec as SP
 from ..core.words import plural
 from . import vehicle_ahead, vehicle_pictures as VP, vehicle_sets as S, vehicles as B
 from .ops_parts import _quiet_scene, wait_cursor
@@ -64,10 +64,13 @@ def ready() -> None:
     if not bpy.app.background:
         VP.letters()
         pt = p.sp.get("paint") or {}
+        for q in p.row:                                                  # (each one's own logo)
+            if (q.get("paint") or {}).get("kit"):
+                VP.logo(q["paint"]["kit"], paint.name_colour(q))
         for k in {pt.get("kit"), *([k.name for k in kits()] if (PAGE.get("show") or {}).get("what") == "logo" else ())} - {None, ""}:
-            VP.logo(str(k), paint.name_colour(p.sp))
-        VP.ask(p.sp, live=True)
-        VP.warm(p.sp)
+            VP.logo(k, paint.name_colour(p.sp))
+        VP.ask(p.whole, live=True)
+        VP.warm(p.whole)
     from . import ops_setup
     ops_setup.redraw_all()
 
@@ -224,16 +227,22 @@ def open_page(roots=(), group: str = "") -> PG.Page:
     PAGE["show"] = None
     TOLD.clear()
     if roots:
+        from . import vehicle_trains as VT
         sp = B.spec(roots[0])
         if SP.design_of(sp) is None:
             raise ValueError(SP.problems(sp)[0])
-        PAGE["page"] = PG.Page(sp, [r.name for r in roots])
+        whole, at, names = VT.read(roots[0].users_scene[0] if roots[0].users_scene else bpy.context.scene, roots[0])
+        if all(r.name in names for r in roots):                          # one vehicle, or a truck with what is coupled behind it
+            PAGE["page"] = PG.Page(whole, names[:1], at)
+            PAGE["placed"] = names
+        else:
+            PAGE["page"], PAGE["placed"] = PG.Page(sp, [r.name for r in roots]), []
     else:
         there = M.groups()
         if not there:
             raise ValueError("There are no vehicles to choose yet")
         old = page()
-        if old is not None and not old.change and not group and SP.design_of(old.sp) is not None:
+        if old is not None and not old.change and not group and SP.design_of(old.whole) is not None:
             old.said = []                                                # the last one again: a second like it is two clicks
         else:
             PAGE["page"] = PG.Page(PG.first(group if group in there else there[0]))
@@ -270,7 +279,7 @@ class FRESING_OT_veh_page(_Base, bpy.types.Operator):
         except ValueError as exc:
             self.report({"WARNING"}, str(exc))
             return {"CANCELLED"}
-        n = len(roots)
+        n = len(page().change) if roots else 0
         return form_window.open(self, context, width=1240, height=1000, min_width=560, icon="AUTO",
                                 title=f"Change {plural(n, 'vehicle')}" if n > 1 else "Change this vehicle" if n else "Add vehicle",
                                 confirm=(f"Change {plural(n, 'vehicle')}" if n > 1 else "Change") if n else "Place it: click where it goes")
@@ -284,7 +293,7 @@ class FRESING_OT_veh_page(_Base, bpy.types.Operator):
         if p is None:
             self.report({"WARNING"}, "Open the page first: Add vehicle…")
             return {"CANCELLED"}
-        bad = SP.problems(p.sp)
+        bad = SP.problems(p.whole)
         if bad:
             self.report({"ERROR"}, bad[0])
             return {"CANCELLED"}
@@ -296,6 +305,9 @@ class FRESING_OT_veh_page(_Base, bpy.types.Operator):
         if not roots:
             self.report({"WARNING"}, "The vehicles are not there any more")
             return {"CANCELLED"}
+        placed = [n for n in PAGE.get("placed") or p.change if n in context.scene.objects]
+        if len(p.change) == 1 and (len(p.row) > 1 or len(placed) > 1):
+            return _train_changed(self, context, placed, dict(p.whole))
         jobs, words = [], []
         for i, r in enumerate(roots):
             try:
@@ -344,6 +356,32 @@ def _changed(op, context, jobs, words) -> set:
     return vehicle_ahead.when_ready(op, context, [sp for _n, sp in names], now, plural(len(names), "vehicle"))
 
 
+def _train_changed(op, context, names: list, whole: dict) -> set:
+    """A placed truck with its trailers becomes the one on the page (also: a truck gets one, or loses it)."""
+    from . import vehicle_trains as VT
+
+    def now(op, context) -> set:
+        scene = context.scene
+        if any(n not in scene.objects or not B.is_vehicle(scene.objects[n]) for n in names):
+            op.report({"WARNING"}, "The vehicles are not there any more")
+            return {"CANCELLED"}
+        why = VT.why_not(scene, names, whole)
+        gone = [] if why else _not_told(VT.lost(scene, names, whole))
+        if why or gone:
+            line = why or f"{gone[0]}{f' (and {len(gone) - 1} more)' if len(gone) > 1 else ''}. Nothing is changed yet: press it again to go on"
+            if page() is not None and page().change:
+                page().said = [line]
+            op.report({"WARNING"}, line)
+            return {"CANCELLED"}
+        with wait_cursor(context):
+            n, said = VT.change(scene, names, whole)
+        from .ops_panels import undo_step
+        undo_step("Change vehicle")
+        op.report({"WARNING"} if said else {"INFO"}, f"{plural(n, 'vehicle')} changed" + (f". {said[0]}" if said else ""))
+        return {"FINISHED"}
+    return vehicle_ahead.when_ready(op, context, [q for q, _dx in C.apart(whole)], now, plural(len(C.row(whole)), "vehicle"), parts=True)
+
+
 class FRESING_OT_veh_pick(_Page, bpy.types.Operator):
     """Pick this one"""
     bl_idname = "fresing.veh_pick"
@@ -384,7 +422,7 @@ class FRESING_OT_veh_set(_Page, bpy.types.Operator):
         f = SP.field_of(p.sp, name) if p is not None else None
         if f is None or "." in properties.path:
             return cls.__doc__
-        why = SP.why_not(p.sp, name, properties.value)
+        why = p.why_not(name, properties.value)
         what = PG.label(f, properties.value)
         if why:
             return f"{what} does not fit now: {why}. Pick it anyway and the other choice gives way where it can"
@@ -420,17 +458,26 @@ class FRESING_OT_veh_random(_Page, bpy.types.Operator):
     bl_label = "Random"
 
     heading: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    all: BoolProperty(options={"SKIP_SAVE", "HIDDEN"})
+    at: IntProperty(default=-1, options={"SKIP_SAVE", "HIDDEN"})
 
     @classmethod
     def description(cls, context, properties):
+        if properties.all:
+            return "Another truck and another trailer at random that fit each other. What you locked stays, and so does a whole vehicle with a lock beside its name"
+        if properties.at >= 0:
+            return "Another one at random in this place that fits the others. What you locked on it stays"
         return f"Other {properties.heading.lower()} at random, as often as you like; everything else stays" if properties.heading else " ".join(cls.__doc__.split())
 
     def execute(self, context):
         from . import ops_truck_page
+        p, was = page(), page().at
         try:
-            page().random(_new_seed(), self.heading, ops_truck_page.specs())
+            p.at = min(self.at, len(p.row) - 1) if self.at >= 0 else was
+            page().random(_new_seed(), self.heading, ops_truck_page.specs(), self.all)
         except ValueError as exc:
             page().said = [str(exc)]
+        p.at = min(was, len(p.row) - 1)
         return self.done()
 
 
@@ -579,8 +626,9 @@ def _another(sp: dict, locks, several: bool) -> dict:
         from . import ops_truck_page
         new = PG.another_of(ops_truck_page.specs(), sp, seed, locks)
         if new is not None:
-            return {**new, "state": sp.get("state", "AUTO")}
+            return {**C.alone(new), "state": sp.get("state", "AUTO")}
     new = PG.another(sp, seed, locks, *((p.use, p.place) if p is not None else ()))
+    new = C.alone(new)                                                   # (what stands there stays one vehicle)
     return M.few(new, seed) if several and set(locks) <= {"group", "design"} else new
 
 

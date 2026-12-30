@@ -1232,6 +1232,17 @@ def layout_too_big(n_jobs: int) -> str:
             f"(python3 tools/ci_status.py --run <id> --record), see tasks/0792")
 
 
+def room_line(n_jobs: int) -> str:
+    """Task 1004: how many jobs a full run may still grow – each branch sees it before the train finds out. 29 Dec 2026: a
+    train of six tasks came to 180 jobs, two over, and stood red after an hour."""
+    n = n_jobs
+    while not layout_too_big(n + 1):
+        n += 1
+    if layout_too_big(n_jobs):
+        return f"a full run has {n_jobs} jobs, too many: {layout_too_big(n_jobs)}"
+    return f"a full run has {n_jobs} jobs, room for {n - n_jobs} more (at most {n})"
+
+
 def split_width(width: int, counts: dict[str, int]) -> dict[str, int]:
     """max-parallel per matrix: the run's width shared over its matrices by their sizes, at least 1 each (a matrix
     with no job gets 1 – its job is skipped anyway). width 0: every job at once."""
@@ -1540,6 +1551,8 @@ def main(argv=None) -> int:
             out += [f"- **Windows after the build:** {late} (task 0956)"]
         if jobs_line:
             out += [f"- **Jobs at once:** {jobs_line}"]
+        if full_p["jobs"]:
+            out += [f"- **Room for new tests:** {room_line(ci_layout.summary(full_p)['jobs'])} (task 1004)"]
         out += [f"- **Time:** {clock.summary(gh.calls)}"]
         out += [""]
         if mode == "full":

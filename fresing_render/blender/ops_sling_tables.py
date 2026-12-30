@@ -1,7 +1,8 @@
 """The table window "Sling colours and sizes…" (task 0657c; designed in ``tasks/0657_prep/DESIGN.md`` §2.2, §2.6).
 
 A company (or a user) makes its sling table here: per kind – round sling, web sling – the rows (WLL, colour, width,
-thickness, eye, stripes, a Default tick), the lengths it keeps, Save to Company / Department / Mine. The table is a
+thickness, eye, stripes, a Default tick); for chains and wire ropes (task 0657e) the size, a chain's grade, the WLL of one
+leg and what is marked on a sling of 2 and of 3 or 4 legs, the tag's colour; the lengths it keeps, Save to Company / Department / Mine. The table is a
 Lifting equipment library item of kind ``sling_standard`` (``core/sling_standard.py``, task 0657a); the window writes
 **only that file** – it never changes a project (a sling picked in the Lifting gear window keeps the look it was
 stamped with; a newer table is taken there with its own button, task 0657b).
@@ -10,7 +11,7 @@ stamped with; a newer table is taken there with its own button, task 0657b).
   operator's properties, each one ``get`` / ``set`` onto the draft, so nothing is copied back and forth. ``invoke``
   starts the draft: the table in use (a table of the company is opened to be changed), or – when that is the built-in
   EN 1492 code – a new table started from it.
-* **Buttons** (their own operators, they change the draft only): pick a row, Add row, Remove row, Open a table, New
+* **Buttons** (their own operators, they change the draft only): pick a row, Add row, Remove row, Fill with usual sizes, Open a table, New
   table (from EN 1492), Save, Use this table.
 * **It asks before anything is lost** (task 0833c; ``_S["ask"]``, answered with ``fresing.sling_table_answer``): Save over
   something else in the folder (Replace / Save under another name / Cancel), Open and Start from EN 1492 with changes no
@@ -178,7 +179,11 @@ def _s_name(_s, v):
 
 
 KIND_ITEMS = [("round_sling", "Round slings", "Round slings (EN 1492-2): the sizes your company keeps"),
-              ("web_sling", "Web slings", "Web slings (EN 1492-1, flat woven): the sizes your company keeps")]
+              ("web_sling", "Web slings", "Web slings (EN 1492-1, flat woven): the sizes your company keeps"),
+              ("chain", "Chains", "Chain slings: the sizes and grades your company keeps. Without a row here the Lifting "
+               "gear window lists the built-in EN 818-4 sizes"),
+              ("wire_rope", "Wire ropes", "Wire rope slings: the sizes your company keeps. Without a row here the Lifting "
+               "gear window lists the built-in planning sizes")]
 
 
 def _g_kind(_s):
@@ -206,6 +211,19 @@ _g_eye, _s_eye = _field("eye")
 _g_stripes, _s_stripes = _field("stripes")
 _g_label, _s_label = _field("label")
 _g_default, _s_default = _field("default")
+_g_diameter, _s_diameter = _field("diameter")
+_g_wll2, _s_wll2 = _field("wll2")
+_g_wll4, _s_wll4 = _field("wll4")
+GRADE_ITEMS = [("8", "Grade 8", "Grade 8 chain (EN 818-2 / -4)"),
+               ("10", "Grade 10", "Grade 10 chain: about a quarter more WLL than grade 8 at the same size")]
+
+
+def _g_grade(_s):
+    return 1 if draft().field("grade") == 10 else 0
+
+
+def _s_grade(_s, v):
+    draft().set_field("grade", 10 if int(v) else 8)
 
 
 def _g_swatch(_s):
@@ -270,7 +288,7 @@ def _main_view(context) -> dict | None:
 
 
 class FRESING_OT_sling_tables(bpy.types.Operator):
-    """Make your own sling colours and sizes: the WLL, colour, width and thickness of each round and web sling your company keeps, and the lengths. It is saved as a file in your Lifting equipment folder; a Fresing Settings choice says which table the Lifting gear window uses"""
+    """Make your own sling colours and sizes: the WLL, colour, width and thickness of each round and web sling your company keeps, its chains and wire ropes, and the lengths. It is saved as a file in your Lifting equipment folder; a Fresing Settings choice says which table the Lifting gear window uses"""
     bl_idname = "fresing.sling_tables"
     bl_label = "Sling colours and sizes…"
     bl_options = {"INTERNAL"}
@@ -285,16 +303,17 @@ class FRESING_OT_sling_tables(bpy.types.Operator):
                     "window: 'From: <name> v3'). Change it to save a separate table: the old one stays as it is")
     kind: EnumProperty(
         name="Kind", items=KIND_ITEMS, get=_g_kind, set=_s_kind,
-        description="Which sling the list below holds: round slings or web slings")
+        description="Which sling the list below holds: round slings, web slings, chains or wire ropes")
     row_wll: FloatProperty(
         name="WLL", get=_g_wll, set=_s_wll, min=0.0, soft_max=100.0, precision=2,
-        description="The working load limit of the picked row, in tonnes for a straight lift. Two rows cannot have "
-                    "the same WLL")
+        description="The working load limit of the picked row, in tonnes for a straight lift: a chain's or a wire rope's "
+                    "for one leg. Two rows of round or web slings cannot have the same WLL")
     row_colour: StringProperty(
         name="Colour", get=_g_colour, set=_s_colour, maxlen=20,
         description="The row's colour: an EN 1492 name (violet, green, yellow, grey, red, brown, blue, orange) or a "
                     "#RRGGBB code. A colour that is not EN's colour for that WLL gets a warning, so check that "
-                    "everyone on site knows your code")
+                    "everyone on site knows your code. A chain's or a wire rope's is the colour of the sling's tag; "
+                    "leave it empty for a plain metal one")
     row_swatch: FloatVectorProperty(
         name="Colour", subtype="COLOR_GAMMA", size=3, min=0.0, max=1.0, get=_g_swatch, set=_s_swatch,
         description="Pick the row's colour on the colour wheel (it is written as a #RRGGBB code)")
@@ -311,6 +330,21 @@ class FRESING_OT_sling_tables(bpy.types.Operator):
         name="Stripes", get=_g_stripes, set=_s_stripes, min=-1, soft_max=20,
         description="A web sling's tracer stripes along its length: -1 = one per tonne of WLL (the app's rule), "
                     "0 = none")
+    row_diameter: FloatProperty(
+        name="Diameter", get=_g_diameter, set=_s_diameter, min=0.0, soft_max=100.0, precision=1,
+        description="The size in mm: the steel of a chain's link (4 to 60), or the wire rope (4 to 200). The leg is "
+                    "drawn in this size")
+    row_grade: EnumProperty(
+        name="Grade", items=GRADE_ITEMS, get=_g_grade, set=_s_grade,
+        description="The chain's grade, as stamped on its links and its tag. The same size in the other grade is a row of its own")
+    row_wll2: FloatProperty(
+        name="WLL, 2 legs", get=_g_wll2, set=_s_wll2, min=0.0, soft_max=200.0, precision=2,
+        description="What your tag says for a sling of 2 legs up to 45°, in tonnes. The app never rates such a sling "
+                    "higher; 0 = not said (the app counts 1.4 × one leg)")
+    row_wll4: FloatProperty(
+        name="WLL, 3–4 legs", get=_g_wll4, set=_s_wll4, min=0.0, soft_max=300.0, precision=2,
+        description="What your tag says for a sling of 3 or 4 legs up to 45°, in tonnes. The app never rates such a "
+                    "sling higher; 0 = not said (the app counts 2.1 × one leg at most)")
     row_label: StringProperty(
         name="Label", get=_g_label, set=_s_label, maxlen=40,
         description="An optional name for the row, shown in the Size list of the Lifting gear window instead of the "
@@ -455,6 +489,19 @@ class FRESING_OT_sling_table_remove(_Button, bpy.types.Operator):
         return self._done(context)
 
 
+class FRESING_OT_sling_table_fill(_Button, bpy.types.Operator):
+    """Fill the empty list with the built-in sizes: EN 818-4's grade 8 chains, planning sizes of wire rope, or EN 1492's slings. Then remove what your company does not keep and check each WLL against your maker's certificates"""
+    bl_idname = "fresing.sling_table_fill"
+    bl_label = "Fill with usual sizes"
+
+    def execute(self, context):
+        try:
+            draft().fill()
+        except SD.DraftError as exc:
+            return self._done(context, str(exc), True)
+        return self._done(context, "Filled with the built-in sizes: check each WLL against your maker's certificates.")
+
+
 class FRESING_OT_sling_table_open(_Button, bpy.types.Operator):
     """Open this table in the window to change it. Nothing is saved until you press Save; a table of the company is saved as a new version"""
     bl_idname = "fresing.sling_table_open"
@@ -576,7 +623,7 @@ class FRESING_MT_sling_open(bpy.types.Menu):
 
 
 CLASSES = (FRESING_OT_sling_tables, FRESING_OT_sling_table_pick, FRESING_OT_sling_table_add,
-           FRESING_OT_sling_table_remove, FRESING_OT_sling_table_open, FRESING_OT_sling_table_new,
+           FRESING_OT_sling_table_remove, FRESING_OT_sling_table_fill, FRESING_OT_sling_table_open, FRESING_OT_sling_table_new,
            FRESING_OT_sling_table_save, FRESING_OT_sling_table_answer, FRESING_OT_sling_table_use,
            FRESING_MT_sling_in_use, FRESING_MT_sling_open)
 

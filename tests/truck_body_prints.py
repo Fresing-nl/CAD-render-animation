@@ -1,7 +1,7 @@
 """Fingerprints of closed bodies made from the old quick choices (task 0893a): what such a truck looked like before must stay so. Not a test itself.
 
-``tests/data/truck_bodies_quick.json`` was written with the code of ``main`` before this task landed (0.2.705; its side doors, which turned inwards through the wall, put right
-first): ``PYTHONPATH=<that tree> python tests/truck_body_prints.py <file>``."""
+``tests/data/truck_bodies_quick.json`` was written again with task 0893d's code, which drew these bodies in more detail on purpose (their choices, places and sizes are the same):
+``PYTHONPATH=. python tests/truck_body_prints.py tests/data/truck_bodies_quick.json``. A task that changes their look on purpose writes it again and says so in its report."""
 from __future__ import annotations
 
 import itertools
@@ -30,7 +30,7 @@ def prints(level="near") -> dict:
             v = modular.Values(m, {**v._got, "length": L})
             with kit.at_level(level):
                 parts = m.make(v.at(level, False)).parts
-            V = np.concatenate([p.V for p in parts])
+            V = np.concatenate([p.V[p.T].reshape(-1, 3) for p in parts])      # (corner by corner: a shape's kept points may be fewer on one machine than on another)
             out[f"{i} {L:g} {' '.join(own.values())}"] = [len(parts), sum(len(p.T) for p in parts), *(round(float(q), 1) for q in (np.abs(V).sum(0)))]
     return out
 

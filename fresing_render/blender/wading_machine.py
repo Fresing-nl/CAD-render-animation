@@ -184,6 +184,26 @@ class _Key:
     __hash__ = None
 
 
+def _surface_key(g, i, seen):
+    """The surface hit by Ground.solid, even if a slope changes inside the same box."""
+    ob, inst = g.objs[i]
+    if inst is None:
+        evaluated = ob.evaluated_get(g.dg)
+        mesh, matrix = evaluated.data, ob.matrix_world
+    else:
+        mesh, matrix = inst
+    if mesh not in seen:
+        # Shared shapes are read once per change of the scene, only near the route.
+        coords = np.empty(3 * len(mesh.vertices), np.float32)
+        corners = np.empty(len(mesh.loops), np.int32)
+        starts = np.empty(len(mesh.polygons), np.int32)
+        mesh.vertices.foreach_get("co", coords)
+        mesh.loops.foreach_get("vertex_index", corners)
+        mesh.polygons.foreach_get("loop_start", starts)
+        seen[mesh] = tuple(hash(a.tobytes()) for a in (coords, corners, starts))
+    return ob.name, np.asarray(matrix, np.float32).tobytes(), seen[mesh]
+
+
 def _on_the_ground(scene, item) -> tuple:
     """What this machine could stand on besides the terrain – floors, ramps, parts of other models: where each stands. Read again
     only when something in the scene changed, and in the window not before that stands still (``hover.box_index``)."""
@@ -201,7 +221,8 @@ def _on_the_ground(scene, item) -> tuple:
     if P and len(g.objs):
         P, room = np.concatenate(P), 2.0 * max(DR.measured(item)["size"]) + 1.0
         hit = ((g.lo[:, :2] <= P.max(0) + room) & (g.hi[:, :2] >= P.min(0) - room)).all(1)
-        on = tuple(sorted((g.objs[i][0].name, *np.round(np.r_[g.lo[i], g.hi[i]], 3)) for i in np.flatnonzero(hit)))
+        seen = {}
+        on = tuple(sorted(_surface_key(g, i, seen) for i in np.flatnonzero(hit)))
     if len(_ON_IT) > 60:
         _ON_IT.clear()
     _ON_IT[item.name] = (idx.key if idx is not None else None, (round(g.floor, 4), g.terrain is not None, on))
@@ -529,6 +550,19 @@ def clear(scene) -> None:
         for k in (HIGH, FILM, WAY, SAND):
             if k in o:
                 del o[k]
+
+
+def wet_from_sea(ob, frame: float) -> bool:
+    """Is the part wet from the sea at ``frame``? (Read from its keys, so a render and a jump get what playing gets.) A river's
+    band (``moving_water._write_wet``) is not drawn over it then: a part shows one wet look."""
+    if FILM not in ob:
+        return False
+    from . import machining as M
+    if ob.animation_data is not None and ob.animation_data.action is not None:
+        for fc in M._fcurves(ob):
+            if fc.data_path == f'["{FILM}"]':
+                return fc.evaluate(frame) > 0.02
+    return float(ob[FILM]) > 0.02
 
 
 def _bag(ob):

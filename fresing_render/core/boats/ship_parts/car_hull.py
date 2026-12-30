@@ -539,6 +539,6 @@ def _extent(v):
     return x0 - .3, v.length / 2, y + .5, top + 5.5, v.draught
 
 
-MODULE = Hull("carrier", "Car carrier's hull", _make, version=4, fine=1.75, normal=2.4, weight=.0, fields=(*FIXED, *FIELDS, *SHUT, *OWN), form=_form, fairleads=fairleads, clearway=lambda v: CR.clearway(corner(v), slot(v), v), ships=(100, 270), size=lambda v: (v.length, v.beam, v.depth), extent=_extent, rooms=_rooms,
+MODULE = Hull("carrier", "Car carrier's hull", _make, version=5, fine=1.75, normal=2.4, weight=.0, fields=(*FIXED, *FIELDS, *SHUT, *OWN), form=_form, fairleads=fairleads, clearway=lambda v: CR.clearway(corner(v), slot(v), v), ships=(100, 270), size=lambda v: (v.length, v.beam, v.depth), extent=_extent, rooms=_rooms,
               auto={**ONE.auto, "full": lambda f: .60, "middle": lambda f: .20, "tunnels": lambda f: 1, "fore": lambda f: .305 * f["length"], "fore_high": lambda f: .018 * f["length"], "sheer": lambda f: 0,
                     "aft": lambda f: 0, "aft_high": lambda f: 0, "cars_at": lambda f: round(f["draught"] + .025 * f["length"], 2), "quay": lambda f: round(max(1.6, .025 * f["length"] - 1.9), 1)})
