@@ -171,9 +171,9 @@ class Boat:
                 best = (score, np.array([x, y0 + side * f * half, got[0]]), got[1])
         return None if best is None else best[1:]
 
-    def girth(self, x, top: list, n=61):
+    def girth(self, x, top: list, n=61, points=None):
         """A sling's way round her: from one hanging point over her underside to the other, tight. ``top`` = [(y, z), (y, z)] starboard, port."""
-        S = [*self.section(x, n)]
+        S = list(points or self.section(x, n))
         if not S:
             raise YardError("A sling hangs beside the boat.")
         a, e = (tuple(map(float, q)) for q in top)

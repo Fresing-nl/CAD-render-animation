@@ -113,6 +113,21 @@ class Rope:
     on_b: str = ""
     r: float = .008
     mat: str = "rope_wire"
+    long: float = 0.0                       # a hose or a slack line of this length hangs down between its ends …
+    piece: tuple = (0, 1)                   # … and is made of straight pieces: which one, of how many
+
+    def ends(self, a, b):
+        if self.piece[1] == 1:
+            return a, b
+        t = np.linspace(0, 1, self.piece[1] + 1)
+        line = lambda s: a + np.outer(t, b - a) - np.outer(4 * s * t * (1 - t), (0, 0, 1))                       # noqa: E731
+        length = lambda s: np.linalg.norm(np.diff(line(s), axis=0), axis=1).sum()                               # noqa: E731
+        lo, hi = 0.0, self.long
+        for _n in range(18):
+            m = (lo + hi) / 2
+            lo, hi = (m, hi) if length(m) < self.long else (lo, m)
+        P = line(lo)
+        return P[self.piece[0]], P[self.piece[0] + 1]
 
 
 @dataclass
@@ -146,6 +161,7 @@ class Model:
     berths: list = field(default_factory=list)         # 4 x 4 each: where other boats of her kind stand (racks, side berths)
     people: list = field(default_factory=list)         # (pose, part, 4 x 4, outfit, look): who works here
     rides: list = field(default_factory=list)          # (choices of ``core/vehicles``, part, 4 x 4): vehicles that belong to it
+    holds: list = field(default_factory=list)          # (x, y) in her own numbers: where something holds her from below
     inside: tuple = ()                                 # the parts that stand in the dock's own water (``rest.water``), not the sea's
 
     def values(self, values: dict | None = None) -> dict:
@@ -171,25 +187,42 @@ class Model:
         return self.values(values)[self.rest.water] if self.rest.water else self.water
 
     def boat_at(self, values: dict | None = None) -> tuple:
-        """(4 x 4 of the boat, does she float?). She stands on what carries her until the water lifts her. A picture's rule – she comes level over the last
-        bit of a slope –, not a launching calculation."""
+        """(4 x 4 of the boat, does she float?). She stands on what carries her; on a slope she comes level about the last support that still holds
+        her, then lifts straight up, so nothing she stood on goes through her. A picture's rule, not a launching calculation."""
         r = self.rest
+        lean = rotation((0, 0, 1), r.turn) @ rotation((0, 1, 0), -r.pitch) @ rotation((1, 0, 0), -r.roll)
+        P = self.pose(values)[r.on or ""]
         M = np.eye(4)
-        lean = lambda f: rotation((0, 0, 1), r.turn) @ rotation((0, 1, 0), -r.pitch * f) @ rotation((1, 0, 0), -r.roll * f)      # noqa: E731
-        M[:3, :3] = lean(1.0)
-        M[:3, 3] = r.at
-        M = self.pose(values)[r.on or ""] @ M
-        w = self.level(values)
-        deep = w - (M @ [0, 0, self.boat.z, 1])[2]                                 # how far her own waterline lies under water
-        reach = abs(math.sin(math.radians(r.pitch))) * self.boat.length * .3 + abs(math.sin(math.radians(r.roll))) * self.boat.beam * .5
-        if deep >= -reach and (r.pitch or r.roll):
-            f = min(1.0, max(0.0, -deep / max(reach, 1e-9)))
-            at = M[:3, 3].copy()
-            M[:3, :3] = lean(f)
-            M[:3, 3] = at
-        if deep >= 0:
-            M[2, 3] = w - self.boat.z
-        return M, bool(deep >= 0)
+        M[:3, :3], M[:3, 3] = P[:3, :3] @ lean, P[:3, :3] @ np.asarray(r.at, float) + P[:3, 3]
+        w, R1 = self.level(values), M[:3, :3].copy()
+        ahead = math.degrees(math.atan2(R1[1, 0], R1[0, 0]))
+        Rot = R1 @ rotation((0, 0, 1), ahead).T
+        angle = math.degrees(math.acos(min(1.0, max(-1.0, (np.trace(Rot) - 1) / 2))))
+        if angle < .01:                                                            # she stands level: the water lifts her off
+            up = w - self.boat.z - M[2, 3]
+            M[2, 3] += max(0.0, up)
+            return M, bool(up >= -1e-9)
+        axis = np.array([Rot[2, 1] - Rot[1, 2], Rot[0, 2] - Rot[2, 0], Rot[1, 0] - Rot[0, 1]])
+        turned = lambda f: rotation(axis, angle * f) @ rotation((0, 0, 1), ahead)                                                 # noqa: E731
+        held = [(M @ [x, y, z, 1])[:3] for x, y in self.holds if (z := self.boat.height(x, y)) is not None]
+
+        def stands(R):
+            """How high her zero is when she lies on her supports at this attitude."""
+            z = M[2, 3]
+            for _n in range(3):
+                Q = (np.array(held) - (*M[:2, 3], z)) @ R if held else np.zeros((0, 3))
+                gap = [q[2] - h for q in Q if (h := self.boat.height(q[0], q[1])) is not None]
+                z += max(gap, default=0.0) / max(.2, R[2, 2])
+            return z
+        reach = abs(R1[2, 0]) * self.boat.length * .3 + abs(R1[2, 1]) * self.boat.beam * .5
+        first = (M @ [0, 0, self.boat.z, 1])[2] - reach                            # the water's height where she begins to lift …
+        if w <= first:
+            return M, False
+        last = max(stands(turned(0)) + self.boat.z, first + 1e-6)                  # … and where she swims
+        f = min(1.0, max(0.0, (last - w) / (last - first)))
+        M[:3, :3] = turned(f)
+        M[2, 3] = max(stands(M[:3, :3]), w - self.boat.z) if f <= 0 else stands(M[:3, :3])
+        return M, bool(f <= 0)
 
     def afloat(self) -> dict:
         """The one number that has her swim, all else at rest; {} = she stays dry on this one."""
@@ -197,7 +230,7 @@ class Model:
 
     def rope_ends(self, values: dict | None = None) -> list:
         p = self.pose(values)
-        return [((p[r.on_a] @ [*r.a, 1])[:3], (p[r.on_b] @ [*r.b, 1])[:3]) for r in self.ropes]
+        return [r.ends((p[r.on_a] @ [*r.a, 1])[:3], (p[r.on_b] @ [*r.b, 1])[:3]) for r in self.ropes]
 
     def triangles(self, all_places=False) -> int:
         if all_places:

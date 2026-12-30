@@ -8,7 +8,7 @@ import math
 import numpy as np
 
 from . import kit as S
-from .spec import rotation
+from .spec import YardError, rotation
 
 
 def over(boat, at):
@@ -37,6 +37,7 @@ def stack(b, boat, at, x, y, z0, lx, ly, node="body", mats=("precast", "old_timb
     key = b.piece(f"{name} {lx:.2f}x{ly:.2f}x{h:.2f} {mats[0]}", lambda: S.block_stack(lx, ly, h, mats))
     b.put(key, (x, y, z0), 0, node)
     b.add(S.capped("CAP", boat, (x, y), lx * .97, ly * .97, f, z0 + h), node=node)
+    b.holds += [(round(x - at[0] + u, 4), round(y - at[1] + v, 4)) for u in (-lx * .485, 0, lx * .485) for v in (-ly * .485, 0, ly * .485)]
     return True
 
 
@@ -119,8 +120,8 @@ def stands(b, boat, at, z0, step, node="body", mat="blue"):
     return n
 
 
-def bunks(b, boat, at, z0, x0, x1, node="body", mat="alu", w=.14, y=None):
-    """Two (a catamaran: four) carpeted runners along her with their feet on ``z0`` at x0 and x1."""
+def bunks(b, boat, at, z0, x0, x1, node="body", mat="alu", w=.14, y=None, beams=()):
+    """Two (a catamaran: four) carpeted runners along her with their feet on ``z0``; ``beams`` = where the cross beams are that carry the feet."""
     out, half = 0, boat.beam / 2 if len(boat.keel) == 1 else abs(boat.keel[0].y) * .5
     for i in range(2 * len(boat.keel)):
         s, k = (1, -1)[i % 2], boat.keel[i // 2]
@@ -143,27 +144,71 @@ def bunks(b, boat, at, z0, x0, x1, node="body", mat="alu", w=.14, y=None):
         P = [np.array([x, yy + at[1], z + at[2]]) + nrm * .052 for x, z in zip(xs, zs)]
         sec = [(-.05, -w / 2), (.05, -w / 2), (.05, w / 2), (-.05, w / 2)]
         b.add(S.K.bar("BUNK", "carpet", P, S.rounded(sec, .02, 2), up=-nrm), node=node)
-        for p in (P[0] + (P[-1] - P[0]) * .12, P[-1] - (P[-1] - P[0]) * .12):
+        b.holds += [(round(float(x - at[0]), 4), round(float(yy + v), 4)) for x in xs for v in (-w / 2, 0, w / 2)]
+        line = np.array(P)
+        stand_ = [v for v in beams if line[0, 0] + .03 < v < line[-1, 0] - .03]
+        for p in [np.array([v, np.interp(v, line[:, 0], line[:, 1]), np.interp(v, line[:, 0], line[:, 2])]) for v in stand_] or (P[0] + (P[-1] - P[0]) * .12, P[-1] - (P[-1] - P[0]) * .12):
             foot = np.array([p[0], p[1], z0])
             if p[2] - .06 - z0 > .06:
                 b.add(S.bar("BUNK POST", mat, foot, p + nrm * .05, .07, .07, up=(1, 0, 0)), S.box("BUNK FOOT", mat, (.18, .16, .012), foot + (0, 0, .006)), node=node)
+                if not S.light():                                                   # two ears with a tilt bolt hold the runner, two clamps the beam
+                    e = p + nrm * .085
+                    b.add([S.box("BUNK EAR", "galvanised", (.09, .012, .13), e + (0, d * .042, -.02)) for d in (1, -1)], S.rod("TILT BOLT", "steel", e - (0, .062, 0), e + (0, .062, 0), .010, 8),
+                          S.hexes("FOOT BOLT", [foot + (u, v, .012) for u in (-.07, .07) for v in (-.06, .06)], r=.011, h=.012, mat="galvanised"), node=node)
         out += 1
     return out
 
 
+def around(way, out):
+    """The same way, ``out`` further from the middle: a strap lies on her, not half in her."""
+    P = np.asarray(way, float)
+    d = np.diff(P, axis=0)
+    d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
+    n = np.stack([d[:, 1], -d[:, 0]], 1)                                           # starboard down and round to port: out is to the right
+    n = np.vstack([n[:1], n[:-1] + n[1:], n[-1:]])
+    k = np.linalg.norm(n, axis=1, keepdims=True)
+    k[1:-1] = k[1:-1] ** 2 / 2                                                     # mitred
+    return P + n / np.maximum(k, .5) * out
+
+
+def sling_way(boat, x, half, top_z, w):
+    """[(y, z)] of a sling ``w`` wide round her at x, in her own numbers: its edges and its middle all stay outside her."""
+    top = [(-half, top_z), (half, top_z)]
+    S_ = [boat.section(q) for q in (x - w / 2, x, x + w / 2)]
+    if not all(S_):
+        raise YardError("A sling hangs beside the boat.")
+    return boat.girth(x, top, points=[p for s in S_ for p in s])
+
+
 def slings(b, boat, at, xs, top_z, half, node="body", w=.15, mat="sling"):
-    """Slings round her at the places ``xs`` from (x, ± half, top_z); pads on her edges."""
+    """Slings round her at the places ``xs`` from (x, ± half, top_z); a sleeve where one bends round her edge."""
+    half = max(half, boat.beam / 2 + .06)
     for x in xs:
-        top = [(-half - at[1], top_z - at[2]), (half - at[1], top_z - at[2])]
-        way = boat.girth(x - at[0], top)
-        P = [(x, y + at[1], z + at[2] - (.008 if 0 < i < len(way) - 1 else 0)) for i, (y, z) in enumerate(way)]
+        way = sling_way(boat, x - at[0], half, top_z - at[2], w * 1.35)
+        way = [way[0]] + [q for k, q in enumerate(way[1:-1], 1) if math.dist(q, way[k - 1]) > .012] + [way[-1]]
+        line = lambda out: [(x, y + at[1], z + at[2]) for y, z in around(way, out)]               # noqa: E731, B023
+        P = line(.010)
         b.add(S.strap(P, w, .012, mat=mat), node=node)
-        for q in (1, -2):
+        b.holds += [(round(float(x - at[0]), 4), round(float(y), 4)) for y, _z in way[1:-1]]
+        out = np.array(line(.019))
+        for q in sorted({1, len(P) - 2}):
             if len(P) > 3:
-                p, d = np.array(P[q]), np.array(P[q + 1]) - np.array(P[q])
-                k = np.array(P[q]) - np.array(P[q - 1])
-                e = k / np.linalg.norm(k), d / np.linalg.norm(d)
-                b.add(S.strap([p - e[0] * .22, p, p + e[1] * .22], w * 1.5, .030, mat="sling_pad"), node=node)
+                b.add(S.strap(_stretch(out, q, .24), w * 1.3, .014, mat="sling_pad"), node=node)
+
+
+def _stretch(P, q, far):
+    """The piece of the way ``P`` that reaches ``far`` to both sides of its point ``q``."""
+    out = [P[q]]
+    for step in (-1, 1):
+        left, k, side = far, q, []
+        while left > 1e-6 and 0 <= k + step < len(P):
+            d = P[k + step] - P[k]
+            n = np.linalg.norm(d)
+            side.append(P[k] + d * min(1.0, left / max(n, 1e-9)))
+            left -= n
+            k += step
+        out = side[::-1] + out if step < 0 else out + side
+    return out
 
 
 def cradle_posts(b, boat, at, xs, z0, half, node="body", mat="yellow", pad=.34, r=.05):

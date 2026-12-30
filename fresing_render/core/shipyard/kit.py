@@ -26,6 +26,7 @@ class Bench:
         self.notes, self.facts, self.own = [], {}, {}
         self.grown, self.inside, self.berths, self.wet = {}, [], [], True
         self.people, self.rides = [], []                            # who works here; vehicles that belong to it
+        self.holds = []                                             # (x, y) in the boat's own numbers: what holds her from below
         self.dry = []                                               # outlines the sea leaves out
         self.frame = np.eye(4)
 
@@ -79,8 +80,10 @@ class Bench:
     def move(self, node, control, how="slide", axis=(0, 0, 1), at=(0, 0, 0), per=1.0, on="", table=()):
         self.motions.append(Motion(node, control, how, axis, at, per, on, tuple(table)))
 
-    def rope(self, name, a, b, on_a="", on_b="", r=.008, mat="rope_wire"):
-        self.ropes.append(Rope(name, tuple(map(float, self.at(a))), tuple(map(float, self.at(b))), on_a, on_b, r, mat))
+    def rope(self, name, a, b, on_a="", on_b="", r=.008, mat="rope_wire", long=0.0):
+        """Between two parts, straight; with ``long`` it is a hose or slack line of that length that hangs between them."""
+        n = (6 if light() else 14) if long else 1
+        self.ropes += [Rope(name, tuple(map(float, self.at(a))), tuple(map(float, self.at(b))), on_a, on_b, r, mat, float(long), (k, n)) for k in range(n)]
 
     def done(self):
         for node, parts in self.own.items():
@@ -613,6 +616,29 @@ def hose(a, b, down=.3, r=.02, mat="black"):
     P = a + (b - a) * s[:, None]
     P[:, 2] -= down * 4 * s * (1 - s)
     return tube("HOSE", mat, P, r, 7)
+
+
+def sheet(name, mat, pts, t):
+    """A flat plate ``t`` thick of any outline that bulges outwards: gussets, cheeks, brackets. ``pts`` = its corners in order (x, y, z)."""
+    P = np.asarray(pts, float)
+    n = np.cross(P[1] - P[0], P[2] - P[0])
+    n /= np.linalg.norm(n)
+    m = len(P)
+    V = np.vstack([P - n * t / 2, P + n * t / 2])
+    T = [(0, i + 1, i) for i in range(1, m - 1)] + [(m, m + i, m + i + 1) for i in range(1, m - 1)]
+    for i in range(m):
+        j = (i + 1) % m
+        T += [(i, j, m + j), (i, m + j, m + i)]
+    return part(name, mat, V, np.array(T), 25)
+
+
+def ring_part(name, mat, r0, r1, z0, z1, gap=(0.0, 0.0), n=30):
+    """A band round the upright that is open from angle to angle (degrees): a split collar."""
+    a = np.radians(np.linspace(gap[1], gap[0] + 360.0, n))
+    m, h = (r0 + r1) / 2, (r1 - r0) / 2
+    P = np.stack([m * np.cos(a), m * np.sin(a), np.full(n, (z0 + z1) / 2)], 1)
+    up = np.stack([np.cos(a), np.sin(a), np.zeros(n)], 1)
+    return K.bar(name, mat, P, [(-h, -(z1 - z0) / 2), (h, -(z1 - z0) / 2), (h, (z1 - z0) / 2), (-h, (z1 - z0) / 2)], up=up, angle=30)
 
 
 def strap(path, w=.15, t=.012, along=(1, 0, 0), mat="sling"):
