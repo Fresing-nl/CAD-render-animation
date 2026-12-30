@@ -22,7 +22,7 @@ def louvred(op, w, h, side=1) -> None:
     m = op.shared
     op.tag("shutter")
     if not op.full:
-        m.box(0, w, -T, 0, 0, h, ("shutter", "louvres {shutter}"), skip="b", leaf=(w, h, 0.0))
+        m.box(0, w, -T, 0, 0, h, ("shutter", "louvres {shutter}"), leaf=(w, h, 0.0))
         return
     s, r = min(.05, w * .15), .07
     for a, b in ((0, s), (w - s, w)):
@@ -36,9 +36,10 @@ def louvred(op, w, h, side=1) -> None:
             z = z0 + (z1 - z0) * k / n
             dz = (z1 - z0) / n
             y0, y1 = -T + .004, -.006
-            m.face([(s, y0, z), (w - s, y0, z), (w - s, y1, z + dz * 1.12), (s, y1, z + dz * 1.12)], LOOK)      # leans in upwards
-            m.face([(w - s, y0, z), (s, y0, z), (s, y1, z + dz * 1.12), (w - s, y1, z + dz * 1.12)], LOOK)
-            m.face([(s, y0, z), (w - s, y0, z), (w - s, y0, z + .008), (s, y0, z + .008)], LOOK)
+            t, up = .007, dz * 1.1
+            P = ((y0, z), (y1, z + up), (y1, z + up + t), (y0, z + t))                                          # leans in upwards
+            for (ya, za), (yb, zb) in zip(P, P[1:] + P[:1]):
+                m.face([(s, ya, za), (s, yb, zb), (w - s, yb, zb), (w - s, ya, za)], LOOK)
     _irons(op, w, h, side)
 
 
@@ -47,7 +48,7 @@ def board(op, w, h, side=1) -> None:
     m = op.shared
     op.tag("shutter")
     if not op.full:
-        m.box(0, w, -T, 0, 0, h, ("shutter", "boards {shutter}"), skip="b", leaf=(w, h, 0.0))
+        m.box(0, w, -T, 0, 0, h, ("shutter", "boards {shutter}"), leaf=(w, h, 0.0))
         return
     n = max(2, round(w / .11))
     for k in range(n):
@@ -62,7 +63,7 @@ def panel(op, w, h, side=1) -> None:
     m = op.shared
     op.tag("shutter")
     if not op.full:
-        m.box(0, w, -T, 0, 0, h, ("shutter", "{shutter}"), skip="b", leaf=(w, h, 0.0))
+        m.box(0, w, -T, 0, 0, h, ("shutter", "{shutter}"), leaf=(w, h, 0.0))
         return
     s, r = min(.06, w * .16), .08
     for a, b in ((0, s), (w - s, w)):

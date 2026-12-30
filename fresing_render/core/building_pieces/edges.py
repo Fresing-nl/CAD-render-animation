@@ -65,6 +65,21 @@ def _moulding(sh, i, o, zt, h, left, right, look=TRIM) -> None:
     sh.sweep(i, prof, look, left=left, right=right)
 
 
+def _ends(sh, i, prof, left, right, look) -> None:
+    """The two ends of an open profile that does not go on round the corner."""
+    prof = [q for k, q in enumerate(prof) if k == 0 or math.dist(q, prof[k - 1]) > 1e-6]
+    lo, hi = min(q[1] for q in prof if q[0] < 1e-6), max(q[1] for q in prof if q[0] < 1e-6)
+    for end, way in ((False, left), (True, right)):
+        if way == "mitre":
+            continue
+        x = sh.past(i, end, 0.0, way)
+        f = [sh.on(i, x, -e, z, end) for e, z in prof]
+        sh.m.face(f[::-1] if end else f, look)
+        if abs(x) > .002:                                                # it stands out past the wall: its back
+            q = [sh.on(i, 0, 0, lo, end), sh.on(i, x, 0, lo, end), sh.on(i, x, 0, hi, end), sh.on(i, 0, 0, hi, end)]
+            sh.m.face(q[::-1] if end else q, look)
+
+
 def e_gutter(sh, c, i, E, ze, left, right, look=GUTTER) -> None:
     """A half-round gutter on its brackets."""
     z = ze + c.lift - .045
@@ -115,14 +130,7 @@ def e_box(sh, c, i, E, ze, left, right) -> None:
         sh.tag("eaves", sh.p.id)
         sh.sweep(i, prof[:5], BOARD, left=left, right=right, closed=False)
         sh.sweep(i, prof[4:], LEAD, left=left, right=right, closed=False)
-    ends = [q for k, q in enumerate(prof) if k == 0 or math.dist(q, prof[k - 1]) > 1e-6]
-    ends = [*ends, (0.0, zt - .09 if sh.full else zt)]
-    if left != "mitre":
-        x = sh.past(i, False, 0.0, left)
-        sh.m.face([sh.on(i, x, -e, z) for e, z in ends], BOARD)
-    if right != "mitre":
-        x = sh.past(i, True, 0.0, right)
-        sh.m.face([sh.on(i, x, -e, z, True) for e, z in reversed(ends)], BOARD)
+    _ends(sh, i, [*prof, (0.0, zt - .09 if sh.full else zt)], left, right, BOARD)
 
 
 def e_cornice(sh, c, i, E, ze, left, right) -> None:
@@ -146,7 +154,8 @@ def e_brackets(sh, c, i, E, ze, left, right) -> None:
     sh.tag("eaves", sh.p.id)
     e = max(E - .02, .05)
     sh.sweep(i, [(0.0, ze - .04), (e, ze - .04), (e, ze - .004)], TRIM, left=left, right=right, closed=False)
-    sh.sweep(i, [(0.0, ze - .34), (.03, ze - .34), (.03, ze - .04)], TRIM, left="mitre" if left == "mitre" else 0.0, right="mitre" if right == "mitre" else 0.0)
+    _ends(sh, i, [(0.0, ze - .04), (e, ze - .04), (e, ze - .004), (0.0, sh.eaves - .002)], left, right, TRIM)
+    sh.sweep(i, [(0.0, ze - .34), (.03, ze - .34), (.03, ze - .04), (0.0, ze - .04)], TRIM, left="mitre" if left == "mitre" else 0.0, right="mitre" if right == "mitre" else 0.0)
     L = sh.n[i]
     k = max(2, round(L / .75))
     for j in range(k):
@@ -209,18 +218,27 @@ def eaves_course(sh, c, i) -> None:
     out = E + .035
     sh.tag("tiles", sh.p.id)
 
+    lo = z + (E - out) * t - .012
+
     def row(x, v, back):
         e = out - (d if back else 0.0)
         zz = z + (E - e) * t
         return sh.on(i, x, -e + v * t / s * 0 + 0.0, zz + (v + (0.006 if not back else -.004)) * s * (1.0 if not back else .55))
+    drawn = []
     for (x0, v0), (x1, v1) in zip(pts, pts[1:]):
         if (hip0 and x0 < n0 + d * 1.0) or (hip1 and x1 > n1 - d * 1.0):
             continue
         a, b, C, A = row(x0, v0, False), row(x1, v1, False), row(x1, v1, True), row(x0, v0, True)
         r = sh.run[i]
         sh.m.face([a, b, C, A], ("roof", "{roof}"), [(r + x0, 0), (r + x1, 0), (r + x1, .28), (r + x0, .28)], smooth=True, top=6.0)
-        lo = z + (E - out) * t - .012
+        drawn += [(x0, v0), (x1, v1)]
         sh.m.face([sh.on(i, x0, -out, lo), sh.on(i, x1, -out, lo), b, a], ("ridge", "{roof}"))
+    if drawn:                                                                # its underside and its two ends
+        (x0, v0), (x1, v1) = drawn[0], drawn[-1]
+        sh.m.face([sh.on(i, x0, -E + .002, z - .012), sh.on(i, x1, -E + .002, z - .012), sh.on(i, x1, -out, lo), sh.on(i, x0, -out, lo)], ("ridge", "{roof}"))
+        for x, v, flip in ((x0, v0, False), (x1, v1, True)):
+            q = [sh.on(i, x, -E + .002, z - .012), sh.on(i, x, -out, lo), row(x, v, False), row(x, v, True)]
+            sh.m.face(q[::-1] if flip else q, ("ridge", "{roof}"))
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -263,6 +281,11 @@ def downpipes(sh, c, blocked) -> None:
 # bands, plinth, corners
 # ----------------------------------------------------------------------------------------------------------------------
 
+def _round(sh, i, there) -> list:
+    """[left, right]: "mitre" where the next wall wears the same, else the thing ends at the corner."""
+    return ["mitre" if sh.goes_on(i, e) == "mitre" and there(sh.next[i] if e else sh.prev[i]) else 0.0 for e in (False, True)]
+
+
 def dress(sh, i, gaps, top) -> None:
     """Everything that stands proud of one wall. ``gaps(z0, z1)`` = where windows, doors and bays are at that height."""
     det, p = sh.det, sh.p
@@ -271,7 +294,10 @@ def dress(sh, i, gaps, top) -> None:
     slot = f"{p.id}/{i}"
     left, right = sh.goes_on(i, False), sh.goes_on(i, True)
     e0 = sh.eaves
-    show = sh.role[i] in ("front", "yard") or p.walls[i].role == "side" and det.get("bands") in ("floor", "stripes")
+
+    def shows(j):
+        return sh.role[j] in ("front", "yard") or p.walls[j].role == "side" and det.get("bands") in ("floor", "stripes")
+    show = shows(i)
     if det.get("plinth") == "proud" and not p.on and det.get("plinth_h", 0) > .05:
         sh.tag("plinth", slot)
         h = min(float(det["plinth_h"]), e0 - .3)
@@ -296,15 +322,16 @@ def dress(sh, i, gaps, top) -> None:
             while z < e0 - .3:
                 rows.append(z)
                 z += .9
+        ends = _round(sh, i, lambda j: shows(j) and word in ("floor", "stripes"))
         for z in rows:
             if z > p.base + .2 and z + bh < e0 + .02:
-                sh.strip(i, z, z + bh, .02, TRIM, gaps(z + .01, z + bh - .01), left, right, slope=.008 if sh.full else 0.0)
+                sh.strip(i, z, z + bh, .028, TRIM, gaps(z + .01, z + bh - .01), *ends, slope=.008 if sh.full else 0.0)
     _corners(sh, i, det.get("corners", "none"), left, right, slot)
     if sh.role[i] == "front" and not p.on and len(p.heights) > 1:
-        _ground(sh, i, det.get("ground", "plain"), gaps, left, right, slot)
+        _ground(sh, i, det.get("ground", "plain"), gaps, *_round(sh, i, lambda j: sh.role[j] == "front"), slot)
     form = det.get("form", "masonry")
     if form != "masonry" and any(p.walls[i].rows):
-        _form(sh, i, form, gaps, left, right, slot)
+        _form(sh, i, form, gaps, *_round(sh, i, lambda j: any(p.walls[j].rows)), slot)
 
 
 def _corners(sh, i, word, left, right, slot) -> None:

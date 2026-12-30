@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from . import pieces
 from . import around as A
 from .mesh import rise, top_at
 from .windows import FRAME, PANE, leads, pane
@@ -134,6 +135,10 @@ def leaf_of(op, x0, x1, z1, y) -> None:
     m, word = op.shared, op.word("panel", "flush")
     z0 = 0.01
     op.tag("door")
+    own = pieces().get(f"leaf/{word}")
+    if own:                                                              # a leaf a style brought with it
+        own(op, x0, x1, z1, y)
+        return
     if not op.full:
         half = word == "half_glazed"
         if word in ("glazed", "grille"):
@@ -280,6 +285,12 @@ def gate(op) -> None:
 
 def balcony(op) -> None:
     """A balcony's door is a window that reaches the floor, or a leaf; then the balcony itself."""
+    b = op.words.get("balcony")
+    if b and b.get("form") == "loggia":
+        from .balconies import loggia
+        A.around_door(op)
+        loggia(op)
+        return
     if op.word("panel") in ("half_glazed", "panelled", "flush", "boarded") or op.word("opens") == "leaf":
         op.floor = 0.0
         door(op)
@@ -290,7 +301,6 @@ def balcony(op) -> None:
             glazing(op)
         else:
             arched(op)
-    b = op.words.get("balcony")
     if b and not op.words.get("no_balcony"):
         op.draw("balcony", b.get("form", "slab"))
     elif op.word("rail") != "none":

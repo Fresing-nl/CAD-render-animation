@@ -319,7 +319,7 @@ def canopy(op) -> None:
     zinc = ("gutter", "zinc grey")
     if op.full:
         m.box(x0 - .02, x1 + .02, -d - .025, 0, z + t * .72, z + t + .012, FRAME, skip="bu")
-        m.box(x0 - .025, x1 + .025, -d - .03, 0, z + t + .012, z + t + .03, zinc, skip="bd")
+        m.box(x0 - .025, x1 + .025, -d - .03, 0, z + t + .012, z + t + .03, zinc, skip="b")
         n = max(2, round((x1 - x0) / .09))
         for k in range(1, n):
             x = x0 + (x1 - x0) * k / n
@@ -330,7 +330,7 @@ def canopy(op) -> None:
             q = [(-d * .66, z - .05), (-d * .56, z - .05), (-.05, z - d * .50), (-.05, z - d * .60)]
             for s, xx in ((1, x - .02), (-1, x + .02)):
                 pts = [(xx, y, zz) for y, zz in q]
-                m.face(pts if s < 0 else pts[::-1], FRAME)
+                m.face(pts if s > 0 else pts[::-1], FRAME)
             for i, j in ((1, 2), (3, 0)):
                 m.face([(x - .02, *q[i]), (x - .02, *q[j]), (x + .02, *q[j]), (x + .02, *q[i])][::-1], FRAME)
     else:

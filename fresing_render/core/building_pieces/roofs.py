@@ -281,7 +281,8 @@ def sloped(sh: Shell, faces, raised) -> Cover:
         for q in f.points:
             G = lines(q)
             if f.edge in G and f.edge not in upright and E[f.edge] == 0.0 and not pyramid:
-                row.append((q, q, G))
+                free_ = [g for g in G if g != f.edge and g in upright and E[g] > 0]     # still out over the gable beside it
+                row.append((moved(k, q, free_[:1]), q, G))
                 continue
             new = moved(k, q, G)
             if len(G) > 1 and not pyramid and abs(q[2] - eaves) < 2e-3:
@@ -375,8 +376,8 @@ def _verge(sh, g, a, b, lift, word, N) -> None:
         rise0, rise1 = .034, .016
         p = [tuple(lo[i] + d[i] * t for i in range(3)) for t in (t0, t1)]
         rows = []
-        for q, r in zip(p, (rise0, rise1)):
-            e = (q[0] + o[0] * .02, q[1] + o[1] * .02, q[2])
+        for q, r, w in zip(p, (rise0, rise1), (.028, .016)):
+            e = (q[0] + o[0] * w, q[1] + o[1] * w, q[2])
             rows.append([(e[0], e[1], e[2] - .02), (e[0] + N[0] * r, e[1] + N[1] * r, e[2] + lift + N[2] * r),
                          (q[0] + inn[0] * .15 + N[0] * r, q[1] + inn[1] * .15 + N[1] * r, q[2] + inn[2] * .15 + lift + N[2] * r)])
         flip = _dot3(_cross(d, (0, 0, 1)), (o[0], o[1], 0)) < 0
@@ -790,7 +791,7 @@ def _flues(sh, m, x0, x1, y0, y1, z, h) -> None:
         r = min(.09, min(x1 - x0, y1 - y0) * .32)
         m.lathe([(r, z), (r, z + h)], ("ridge", "tiles_flat red"), (x, y), 8, caps=(False, False))
         m.lathe([(r * .8, z + h), (r, z + h)][::-1], ("ridge", "tiles_flat red"), (x, y), 8, smooth=False, caps=(False, False))
-        m.face([(x + r * .8 * math.cos(math.pi * (j + .5) / 4), y + r * .8 * math.sin(math.pi * (j + .5) / 4), z + h - .02) for j in range(8)], ("dark", ""))
+        m.face([(x + r * .8 * math.cos(math.pi * (j + .5) / 4), y + r * .8 * math.sin(math.pi * (j + .5) / 4), z + h - .003) for j in range(8)], ("dark", ""))
     m.tag = sh_tag
 
 
@@ -852,7 +853,7 @@ def ch_hood(sh, m, look, x0, x1, y0, y1, z, w, d) -> None:
     for f in ends:
         m.face(f, look)
     if sh.full:
-        m.tube([r0, r1], .055, RIDGE, n=8)
+        m.tube([r0, r1], .055, RIDGE, n=8, caps=(True, True))
 
 
 PIECES = {"chimney/plain": ch_plain, "chimney/band": ch_band, "chimney/pots": ch_pots, "chimney/hood": ch_hood}

@@ -34,6 +34,7 @@ from .building_pieces import shell as SH
 from .building_pieces.mesh import Mesh, outline, rise
 
 MOST = {BLOCK: 200, LIGHT: 4000, FULL: 60000}            # triangles
+WINDOW = 18                                              # … at the light level a front of hundreds of windows may take this many for each
 LEVELS = {"block": BLOCK, "light": LIGHT, "full": FULL}
 FALLBACK = {"ground": "wall", "gable": "wall", "base": "wall", "chimney": "wall", "flat": "bitumen dark", "roof": "tiles_concrete dark", "wall": "render_smooth white",
             "frame": "timber white", "door": "timber oak", "shutter": "timber green", "gutter": "zinc grey", "rail": "steel black", "trim": "stone grey"}
@@ -246,6 +247,7 @@ def draw(b: B.Building, level=FULL) -> Drawn:
         return d
     if level == LIGHT:
         n = sum(len(r) - r.count("-") for p in b.parts for w in p.walls for r in w.rows)
+        most = max(most, WINDOW * n)
         for thin in range(0 if n < 110 else 1 if n < 230 else 2, 4):
             d = _House(b, level, thin=thin).draw()
             if d.triangles() <= most:
@@ -551,19 +553,29 @@ def _gable_beams(sh, i, polys, look, blocked) -> None:
     n = sh.n[i]
 
     def piece(x0, x1, z0, z1):
-        for poly in polys:
-            q = SH.clip(SH.clip(SH.clip(SH.clip(poly, 0, x0, False), 0, x1, True), 1, z0, False), 1, z1, True) if poly else []
-            if q and S.area(q) > .01 and not any(g[0] < x1 and g[1] > x0 and g[2] < z1 and g[3] > z0 for g in blocked):
-                sh.m.face([sh.on(i, x, -e, z) for x, z in q], look, [(z, x) if x1 - x0 < z1 - z0 else (x, z) for x, z in q])
-                for a, b in zip(q, q[1:] + q[:1]):
-                    sh.m.face([sh.on(i, a[0], 0, a[1]), sh.on(i, b[0], 0, b[1]), sh.on(i, b[0], -e, b[1]), sh.on(i, a[0], -e, a[1])], look)
-    k = max(2, round(n / 1.1))
-    for j in range(1, k):
-        piece(n * j / k - w, n * j / k + w, sh.eaves + .02, top)
-    z = sh.eaves + 1.5
-    while z < top - .4:
-        piece(0, n, z - .08, z + .08)
-        z += 1.5
+        """A beam from one end to the other, broken where a window is."""
+        lie = x1 - x0 > z1 - z0
+        gaps = [(g[0], g[1]) if lie else (g[2], g[3]) for g in blocked if (g[2] < z1 and g[3] > z0 if lie else g[0] < x1 and g[1] > x0)]
+        for a, c in SH.free(*((x0, x1) if lie else (z0, z1)), gaps):
+            box = (a, c, z0, z1) if lie else (x0, x1, a, c)
+            for poly in polys:
+                q = poly
+                for axis, v, low in ((0, box[0], False), (0, box[1], True), (1, box[2], False), (1, box[3], True)):
+                    q = SH.clip(q, axis, v, low) if q else q
+                if not q or S.area(q) < .012:
+                    continue
+                sh.m.face([sh.on(i, x, -e, z) for x, z in q], look, [(x, z) if lie else (z, x) for x, z in q])
+                for m, r in zip(q, q[1:] + q[:1]):
+                    sh.m.face([sh.on(i, m[0], 0, m[1]), sh.on(i, r[0], 0, r[1]), sh.on(i, r[0], -e, r[1]), sh.on(i, m[0], -e, m[1])], look)
+    at = [sh.eaves + .02]
+    while at[-1] + 1.45 < top - .5:
+        at.append(at[-1] + 1.45)
+    for z in at:
+        piece(0.0, n, z, z + .16)
+    k = max(2, round(n / .9))
+    for z, u in zip(at, at[1:] + [top]):
+        for j in range(1, k):
+            piece(n * j / k - w, n * j / k + w, z + .16, u)
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -659,6 +671,8 @@ def _opening(h: _House, sh, i, o: Hole, all_: list, here, top) -> None:
     if q.storey >= 0 and q.storey == len(p.heights) - 1 or q.storey == 0 and len(p.heights) == 1:
         up = max(0.0, up - (.12 if h.det.get("eaves") in ("box_gutter", "cornice", "brackets") else .02))
     b = words.get("balcony")
+    if q.kind == "open":                                                    # not as deep as the way to the corner: the next wall has its own
+        words["deep"] = round(max(.2, min(1.1, o.x0, sh.n[i] - o.x1)), 1)
     if b and q.kind == "balcony":
         if b.get("form") == "gallery":
             words["no_balcony"] = 1
@@ -849,4 +863,4 @@ def _posts(sh) -> None:
             sh.m.lathe([(r + .12, low), (r + .12, p.base + .04), (r, p.base + .04)], ("plinth", "concrete grey"), (x, y), 16, smooth=False, caps=(False, False))
 
 
-__all__ = ("BLOCK", "LIGHT", "FULL", "LEVELS", "MOST", "draw", "Drawn", "Put", "WHAT", "WHATS", "STEP", "Mesh")
+__all__ = ("BLOCK", "LIGHT", "FULL", "LEVELS", "MOST", "WINDOW", "draw", "Drawn", "Put", "WHAT", "WHATS", "STEP", "Mesh")

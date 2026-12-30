@@ -15,12 +15,14 @@ def railing(m, word, path, z0, z1, level, said=None) -> None:
     """A railing along the corners ``path`` [(x, y)] seen from outside from left to right, from z0 up to z1."""
     fn = find("rail", word, said)
     if fn:
+        on = False                                                       # the post at a corner stands there once
         for p, q in zip(path, path[1:]):
             if math.dist(p, q) > .05:
-                fn(m, p, q, z0, z1, level)
+                fn(m, p, q, z0, z1, level, on)
+                on = True
 
 
-def _bars(m, p, q, z0, z1, level, fancy=False) -> None:
+def _bars(m, p, q, z0, z1, level, on=False, fancy=False) -> None:
     n = math.dist(p, q)
     m.plank(p, q, -.022, .022, z1 - .035, z1, RAIL)
     m.plank(p, q, -.012, .012, z0 + .06, z0 + .085, RAIL)
@@ -28,13 +30,13 @@ def _bars(m, p, q, z0, z1, level, fancy=False) -> None:
     step = .11 if level > 1 else .22
     k = max(1, round(n / step))
     r = .008 if level > 1 else .012
-    for i in range(k + 1):
+    for i in range(1 if on else 0, k + 1):
         t = n * i / k
         thick = i in (0, k)
         w = .016 if thick else r
         a = (p[0] + d[0] * (t - w), p[1] + d[1] * (t - w))
         b = (p[0] + d[0] * (t + w), p[1] + d[1] * (t + w))
-        m.plank(a, b, -w, w, z0 if thick else z0 + .085, z1 - .035, RAIL, skip="ud" if level > 1 else "udb" if not thick else "ud")
+        m.plank(a, b, -w, w, z0 if thick else z0 + .085, z1 - .035, RAIL, skip="u" if thick else "ud" if level > 1 else "udb")
     if fancy and level > 1:
         for i in range(k):                                               # a ring under the rail, a curl in every second gap below
             t = n * (i + .5) / k
@@ -52,15 +54,15 @@ def _ring(m, c, d, z, r) -> None:
     m.tube(path, .005, RAIL, n=3, smooth=False)
 
 
-def bars(m, p, q, z0, z1, level) -> None:
-    _bars(m, p, q, z0, z1, level)
+def bars(m, p, q, z0, z1, level, on=False) -> None:
+    _bars(m, p, q, z0, z1, level, on)
 
 
-def ornate(m, p, q, z0, z1, level) -> None:
-    _bars(m, p, q, z0, z1, level, True)
+def ornate(m, p, q, z0, z1, level, on=False) -> None:
+    _bars(m, p, q, z0, z1, level, on, True)
 
 
-def glass(m, p, q, z0, z1, level) -> None:
+def glass(m, p, q, z0, z1, level, on=False) -> None:
     n = math.dist(p, q)
     d = ((q[0] - p[0]) / n, (q[1] - p[1]) / n)
     k = max(1, round(n / 1.1))
@@ -68,12 +70,12 @@ def glass(m, p, q, z0, z1, level) -> None:
     for i in range(k):
         a, b = n * i / k + .02, n * (i + 1) / k - .02
         m.plank((p[0] + d[0] * a, p[1] + d[1] * a), (p[0] + d[0] * b, p[1] + d[1] * b), -.005, .005, z0 + .05, z1 - .035, ("panel", "glass"))
-    for i in range(k + 1):
+    for i in range(1 if on else 0, k + 1):
         t = min(max(n * i / k, .018), n - .018)
         m.plank((p[0] + d[0] * (t - .018), p[1] + d[1] * (t - .018)), (p[0] + d[0] * (t + .018), p[1] + d[1] * (t + .018)), -.018, .018, z0, z1 - .03, RAIL, skip="ud")
 
 
-def parapet(m, p, q, z0, z1, level) -> None:
+def parapet(m, p, q, z0, z1, level, on=False) -> None:
     m.plank(p, q, -.05, .05, z0, z1 - .05, ("trim", "{trim}"), skip="u")
     m.plank(p, q, -.075, .075, z1 - .05, z1, STONE)
 

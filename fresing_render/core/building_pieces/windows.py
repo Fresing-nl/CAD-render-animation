@@ -213,7 +213,7 @@ def shop(op) -> None:
         glazing(op, z0=foot)
     else:
         arched(op, z0=foot)
-    if op.word("over") != "none":
+    if op.word("over") not in ("none", "fanlight"):
         op.draw("over", op.word("over"))
 
 
@@ -253,7 +253,7 @@ def blind(op) -> None:
 def opening(op) -> None:
     """A bay without a window (a car park, a loggia): one sees in as far as the first shadows."""
     op.tag("niche")
-    d = max(op.depth, 1.1)
+    d = max(op.depth + .05, min(1.1, float(op.words.get("deep", 1.1))))
     m = op.body
     pts = op.shape()
     n = len(pts)
