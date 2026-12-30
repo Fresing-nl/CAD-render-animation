@@ -328,6 +328,8 @@ def register():
     shore_maps.register()                    # task 0842b: the waves on the terrain's own coast, made in the background
     from .blender import maker_roads
     maker_roads.register()                   # task 0629b: the roads' ribbons, holes in the ground, save / load / undo
+    from .blender import maker_extras
+    maker_extras.register()                  # task 1015a: bridges, quays, fences, gardens: the same
     from .blender import maker_scatter
     from .blender import ocean_floor
     ocean_floor.register()                   # task 0805: the floor's shapes are not saved, made again at opening
@@ -544,6 +546,8 @@ def unregister():
     review_motions.unregister()              # task 0778
     from .blender import maker_coast
     maker_coast.unregister()
+    from .blender import maker_extras
+    maker_extras.unregister()                # task 1015a
     from .blender import maker_roads
     maker_roads.unregister()
     from .blender import rails

@@ -53,6 +53,8 @@ def draw(layout, context) -> None:
     _check(layout.box().column(), context, ui, st, got, same, still)
     _make(layout.box().column(), context, ui, mk, st, got, same, making, fetching)
     _machine(layout.box().column(), context, ui, mk, still)
+    from . import ui_extras
+    ui_extras.draw(layout, context, still)                 # task 1015a
     _notes(layout, context, ui, st, got)
 
 
@@ -184,6 +186,7 @@ def _make(col, context, ui, mk, st, got, same, making, fetching) -> None:
         return
     col.enabled = not fetching
     col.prop(mk, "place_country")
+    col.prop(mk, "place_gardens")
     if same and got.coast is not None:
         row = col.row(align=True)
         row.prop(mk, "place_water", expand=True)

@@ -581,12 +581,12 @@ LOOSE = ("crumbs", "finds")            # ``soil_draw.TAG`` of what lies loose on
 def surfaces(scene) -> list:
     """(object, how) of everything that is ground or water here: FINE, COARSE (a few big faces), WATER, FLAT (no cut face of
     its own: a road on the ground), POINTS (plants)."""
-    from . import maker_roads, maker_scatter, maker_terrain, maker_water, surroundings
+    from . import maker_extras, maker_roads, maker_scatter, maker_terrain, maker_water, surroundings
     out = []
     for ob in maker_terrain.tiles(scene):
         out.append((ob, "FINE"))
     if maker_terrain.collection(scene) is not None:
-        out += [(ob, "FLAT") for ob in maker_roads.ribbons(scene)]
+        out += [(ob, "FLAT") for ob in maker_roads.ribbons(scene) + maker_extras.objects(scene)]
         out += [(ob, "WATER") for ob in maker_water.objects(scene).values()]
         out += [(ob, "POINTS") for ob in maker_scatter.layer_objects(scene).values()]
         from . import ground_pieces

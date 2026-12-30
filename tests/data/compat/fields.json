@@ -9190,6 +9190,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRMaker.place_gardens": {
+   "default": true,
+   "file": "blender/ops_extras.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRMaker.place_level": {
    "default": 0.0,
    "file": "blender/ops_real_place.py",
@@ -20096,7 +20102,22 @@
   },
   "fr_extra": {
    "files": [
+    "blender/ground_drag.py",
+    "blender/lifting_around.py",
+    "blender/maker_extras.py",
     "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_extra_key": {
+   "files": [
+    "blender/maker_extras.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_extras": {
+   "files": [
+    "blender/maker_extras.py"
    ],
    "kind": "derived"
   },
@@ -22937,6 +22958,12 @@
   "fr_place_notes": {
    "files": [
     "blender/ui_real_place.py"
+   ],
+   "kind": "name"
+  },
+  "fr_place_pieces": {
+   "files": [
+    "blender/ui_extras.py"
    ],
    "kind": "name"
   },

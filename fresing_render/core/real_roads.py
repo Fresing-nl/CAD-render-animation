@@ -69,6 +69,7 @@ class Bridge:
     levels: tuple
     over: str
     rail: bool = False
+    path: bool = False                           # a foot or cycle path, painted at both ends (task 1015a)
 
 
 @dataclass

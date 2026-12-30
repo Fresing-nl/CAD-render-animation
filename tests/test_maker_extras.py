@@ -1,0 +1,126 @@
+"""Task 1015a in Blender: bridges, quays, fences and gardens of a real place drawn (blender/maker_extras.py), picked and changed on
+the page (blender/ops_extras.py), known by "what you changed" and by Make again. Invented places, no network."""
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import bpy
+import numpy as np
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tests")]
+from test_make_place import CREDIT, TP, app, make, scene  # noqa: E402,F401
+
+from fresing_render.blender import make_place as MP  # noqa: E402
+from fresing_render.blender import maker_extras as MX, maker_falls as MF, maker_terrain as MT, maker_water as MW  # noqa: E402
+from fresing_render.blender import ops_extras as OX, ops_real_place as OP, units_fields  # noqa: E402,F401
+from fresing_render.core import area_pieces as A, extra_pieces as X, place_store as P, water as W  # noqa: E402
+
+BLENDER = os.path.expanduser("~/blender-5.2.3/blender-5.2.3-linux-x64/blender")
+
+
+def faces(sc, pid):
+    ob = next(o for o in MX.objects(sc) if o[MX.TAG] == pid)
+    return ob, len(ob.data.polygons)
+
+
+def test_every_piece_is_an_object_with_its_looks_and_can_be_changed_alone():
+    sc = scene()
+    make(side=300.0)
+    st = MX.pieces(sc)
+    obs = {o[MX.TAG]: o for o in MX.objects(sc)}
+    assert set(obs) == {s.id for s in st} and len(st) > 20
+    for ob in obs.values():
+        me = ob.data
+        idx = np.zeros(len(me.polygons), int)
+        me.polygons.foreach_get("material_index", idx)
+        assert len(me.polygons) and all(me.materials) and idx.max() < len(me.materials) and not me.validate()
+    g = [s for s in st if isinstance(s, X.Garden) and s.style == "hedge"]
+    others = {k: len(o.data.polygons) for k, o in obs.items() if k != g[0].id}
+    top = max(v.co.z for v in obs[g[0].id].data.vertices)
+    MX.change(sc, g[0].id, height=2.4)
+    ob, _n = faces(sc, g[0].id)
+    assert max(v.co.z for v in ob.data.vertices) > top + 0.3
+    assert {k: faces(sc, k)[1] for k in others} == others
+    assert MP.changes(sc) == ["1 bridge, quay, fence or garden"]
+    MX.remove(sc, g[1].id)
+    assert MP.changes(sc) == ["2 bridges, quays, fences or gardens"]
+    n = len([s for s in MX.pieces(sc) if isinstance(s, X.Garden)])
+    assert MX.remove_gardens(sc) == n and not [s for s in MX.pieces(sc) if isinstance(s, X.Garden)]
+    make(side=300.0)                                                  # made again: they are back, nothing is left twice
+    assert len(MX.objects(sc)) == len(obs) and MP.changes(sc) == []
+    sc.fresing.maker.place_gardens = False
+    make(side=300.0)
+    assert not [s for s in MX.pieces(sc) if isinstance(s, X.Garden)] and MP.changes(sc) == []
+
+
+def test_the_pages_buttons():
+    sc = scene()
+    make(side=300.0)
+    st = MX.pieces(sc)
+    assert not bpy.ops.fresing.extra_remove.poll() and OX.picked(sc) is None
+    g = next(s for s in st if isinstance(s, X.Garden) and s.shed and s.style == "hedge")
+    # a look straight down on the lawn finds the garden, on the shed too; far away nothing
+    x, y = g.shed[:2]
+    assert OX.pick(sc, (x, y, 400.0), (0, 0, -1)) == g.id
+    inside = np.mean(g.outline, 0)
+    if X._inside(inside[:1], inside[1:], g.outline)[0]:
+        assert OX.pick(sc, (*inside, 400.0), (0, 0, -1)) == g.id
+    assert OX.pick(sc, (5000.0, 0.0, 400.0), (0, 0, -1)) == ""
+    OX.select(sc, g.id)
+    assert OX.picked(sc) is g and OX.fields(g)[:2] == ("edge", "height") and "shed" in OX.fields(g)
+    assert bpy.ops.fresing.extra_change("EXEC_DEFAULT", edge="wood", height=1.1, path=bool(g.path), shed=False) == {"FINISHED"}
+    now = OX.picked(sc)
+    assert (now.style, round(now.height, 3), now.shed) == ("wood", 1.1, ()) and bool(now.path) == bool(g.path)
+    assert bpy.ops.fresing.extra_remove() == {"FINISHED"} and OX.picked(sc) is None
+    assert g.id not in {s.id for s in MX.pieces(sc)}
+    assert bpy.ops.fresing.extra_no_gardens() == {"FINISHED"} and bpy.ops.fresing.extra_no_gardens() == {"CANCELLED"}
+
+
+def test_a_fence_becomes_a_wall_with_the_same_gate_and_a_quay_loses_its_bollards():
+    sc = scene()
+    MT.make(sc, 80.0, 60.0, 0.5, centre=(0.0, 0.0))
+    MX.add(sc, A.Fence(points=((-20, 0), (20, 0)), style="mesh", gates=((10.0, 3.0, "swing", 0.0),), id="fence 1"))
+    OX.select(sc, "fence 1")
+    assert bpy.ops.fresing.extra_change("EXEC_DEFAULT", style="stone", height=1.3) == {"FINISHED"}
+    st = OX.picked(sc)
+    assert isinstance(st, X.Barrier) and st.style == "stone" and [tuple(g)[:2] for g in st.gates] == [(10.0, 3.0)]
+    ob, _n = faces(sc, "fence 1")
+    v = np.array([v.co + ob.location for v in ob.data.vertices])
+    assert not (np.abs(v[:, 0] + 10.0) < 1.2).any()                  # nothing stands in the gate
+    MX.add(sc, A.Quay(points=((-20, -15), (20, -15)), level=-1.0, top=0.5, id="quay 1"))
+    many = faces(sc, "quay 1")[1]
+    OX.select(sc, "quay 1")
+    assert bpy.ops.fresing.extra_change("EXEC_DEFAULT", bollards=False, fenders=True, ladders=True) == {"FINISHED"}
+    assert OX.picked(sc).bollards == 0 and OX.picked(sc).fenders > 0 and faces(sc, "quay 1")[1] < many
+
+
+def test_a_waterfall_or_rapid_of_the_users_own_is_named_before_the_place_is_made_again():
+    """Found by task 1011c: Make again threw them away without a word."""
+    sc = scene()
+    make(side=200.0)
+    t = MT.current(sc)
+    z = float(t.height(0.0, -60.0))
+    MW.add(sc, W.River(id="own river", points=((-40.0, -60.0), (0.0, -60.0), (0.0, -60.0), (40.0, -60.0)),
+                       levels=(z, z - 0.1, z - 1.6, z - 1.7), width=4.0, depth=0.8))
+    was = MP._stamp(sc)
+    from fresing_render.core import place_fit as PF
+    assert PF.changed(was, MP._stamp(sc)) == []
+    MF.add(sc, MF.places(sc)[0].fall)
+    assert PF.changed(was, MP._stamp(sc)) == ["waterfalls or rapids"]
+    first = MP._stamp(sc)
+    MF.change(sc, MF.choices(sc)[0].id, kind="rapid")
+    assert "waterfalls or rapids" in PF.changed(first, MP._stamp(sc))
+    assert "waterfalls or rapids" in MP.changes(sc)
+
+
+@pytest.mark.skipif(not os.path.exists(BLENDER), reason="no real Blender here")
+def test_undo_redo_save_and_open_in_a_real_blender(tmp_path):
+    packages = os.path.dirname(np.__path__[0])          # a bare Blender has no manifold3d
+    r = subprocess.run([BLENDER, "-b", "--factory-startup", "--python-exit-code", "7", "--python", str(ROOT / "tests" / "extras_undo_child.py"),
+                        "--", str(ROOT), str(tmp_path), packages], capture_output=True, text=True, timeout=300)
+    lines = [x for x in r.stdout.splitlines() if x.startswith(("CHECK", "DONE"))]
+    assert lines and lines[-1] == "DONE 0", "\n".join([x for x in lines if "FAIL" in x] or [r.stdout[-3000:], r.stderr[-3000:]])

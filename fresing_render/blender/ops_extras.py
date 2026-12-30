@@ -1,0 +1,269 @@
+"""The bridges, quays, fences and gardens of a real place changed one by one (task 1015a): the buttons of the fold "Bridges,
+quays, fences, gardens" on the page Real place (``ui_extras.py``). Drawing and the changes themselves: ``maker_extras.py``.
+
+A click in the view picks a piece (``pick``: the piece under the mouse, a garden by its lawn too); **Change…** opens a small form
+with what that kind has; Remove takes it away. Each is one undo step. The picked piece is this session's (``ops_real_place.S``)."""
+
+from __future__ import annotations
+
+import bpy
+import numpy as np
+from bpy.props import BoolProperty, EnumProperty, FloatProperty
+
+from ..core import area_pieces as A
+from ..core import extra_pieces as X
+from ..core import terrain as T
+from ..core.words import plural
+from . import maker_extras as MX
+from . import maker_terrain as MT
+from . import maker_window
+from . import ops_real_place as OP
+from . import units_fields
+
+STYLES = (("hedge", "Hedge", "Clipped green"), ("wood", "Wooden fence", "Upright boards between posts"),
+          ("brick", "Brick wall", "A garden wall with a coping"), ("stone", "Stone wall", "Field stones with a coping"),
+          ("concrete", "Concrete wall", "Plain, cast in place"), ("mesh", "Wire fence", "Steel mesh between posts"),
+          ("palisade", "Steel fence", "Upright steel bars"))
+
+
+def picked(scene):
+    """The picked piece, or None (it may have gone)."""
+    pid = OP.state(scene).get("piece")
+    t = MT.current(scene) if pid else None
+    st = t.stamp(pid) if t is not None else None
+    return st if isinstance(st, X.DRAWN) else None
+
+
+def select(scene, pid: str) -> None:
+    OP.state(scene)["piece"] = pid
+
+
+def pick(scene, origin, way) -> str:
+    """The piece a ray meets first ("" = none): what is drawn, else the garden whose lawn it is."""
+    from mathutils import Vector
+    t = MT.current(scene)
+    if t is None:
+        return ""
+    o, d = np.array(origin, float), np.array(way, float)
+    d /= max(float(np.linalg.norm(d)), 1e-12)
+    ground = t.ray(tuple(o), tuple(d))
+    far = float(np.linalg.norm(np.array(ground[:3], float) - o)) + 0.5 if ground is not None else np.inf
+    best = (far, "")
+    with np.errstate(divide="ignore", invalid="ignore"):
+        for ob in MX.objects(scene):
+            if not len(ob.data.vertices):
+                continue
+            at = np.array(ob.location, float)
+            box = np.array(ob.bound_box, float)
+            lo, hi = (box.min(0) + at - 0.05 - o) / d, (box.max(0) + at + 0.05 - o) / d
+            near, end = np.nanmax(np.minimum(lo, hi)), np.nanmin(np.maximum(lo, hi))
+            if near > end or end < 0 or near > best[0]:
+                continue
+            hit, p, _n, _f = ob.ray_cast(Vector(o - at), Vector(d))
+            if hit:
+                far = float(np.linalg.norm(np.array(p) + at - o))
+                if far < best[0]:
+                    best = (far, str(ob[MX.TAG]))
+    if best[1] or ground is None:
+        return best[1]
+    x, y = np.array([ground[0]]), np.array([ground[1]])
+    return next((st.id for st in MX.pieces(scene) if isinstance(st, X.Garden) and X._inside(x, y, st.outline)[0]), "")
+
+
+def restyle(scene, pid: str, style: str, height: float) -> None:
+    """A fence, wall or hedge made another one along the same line, with the same gates and the same name."""
+    st = MT.current(scene).stamp(pid)
+    want = A.Fence if style in A.FENCES else X.Barrier
+    if isinstance(st, want):
+        MX.change(scene, pid, style=style, height=height)
+        return
+    new = want(points=st.points, closed=st.closed, style=style, height=height, gates=st.gates, id=st.id)
+    T._checked(new)
+
+    def swap(t):
+        k = next(i for i, s in enumerate(t.stamps) if s is st)
+        t.stamps[k] = new
+        new.on_ground(t)
+        t.refresh_areas([*st.areas(), *new.areas()])
+    MX._change(scene, swap)
+
+
+def _undo(words: str) -> None:
+    from . import ops_panels
+    ops_panels.undo_step(words)
+
+
+class FRESING_OT_extra_pick(OP._Op, bpy.types.Operator):
+    """Click a bridge, quay, jetty, fence, wall, hedge or garden in the view: then it can be changed or removed here. Click another one, or Esc to end"""
+    bl_idname = "fresing.extra_pick"
+    bl_label = "Click a piece in the view"
+    RUNNING = {"op": None}
+
+    def invoke(self, context, event):
+        area = maker_window.area_of(maker_window.window())
+        if self.RUNNING["op"] is not None or area is None or not MX.objects(context.scene):
+            return {"CANCELLED"}
+        self._area, self._scene = area, context.scene
+        self.RUNNING["op"] = True
+        OP.hide_picture(context.scene)
+        maker_window.say("Click a bridge, quay, fence, hedge or garden · Esc ends")
+        context.window_manager.modal_handler_add(self)
+        return {"RUNNING_MODAL"}
+
+    def _over(self) -> set:
+        self.RUNNING["op"] = None
+        maker_window.done()
+        return {"FINISHED"}
+
+    def cancel(self, context):
+        self.RUNNING["op"] = None
+
+    def modal(self, context, event):
+        try:
+            if maker_window.window() is None or not self._area.spaces or context.scene != self._scene:
+                return self._over()
+        except ReferenceError:
+            return self._over()
+        if event.type in {"ESC", "RIGHTMOUSE"} and event.value == "PRESS":
+            return self._over()
+        if event.type != "LEFTMOUSE" or event.value != "PRESS":
+            return {"PASS_THROUGH"}
+        ray = OP.ray_at(self._area, event)
+        if ray is None:
+            return {"PASS_THROUGH"}
+        pid = pick(self._scene, *ray)
+        if pid:
+            select(self._scene, pid)
+            maker_window.say(f"{X.words(picked(self._scene))} picked: Change… or Remove on the page · Esc ends")
+        else:
+            maker_window.say("Nothing of these there · click a bridge, quay, fence, hedge or garden · Esc ends", bad=True)
+        maker_window.redraw()
+        return {"RUNNING_MODAL"}
+
+
+class _Piece(OP._Op):
+    @classmethod
+    def poll(cls, context):
+        return context.scene is not None and picked(context.scene) is not None
+
+
+class FRESING_OT_extra_change(_Piece, bpy.types.Operator):
+    """Opens a small form with what the picked piece has: a fence's kind and height, a quay's bollards, a bridge's railing, a garden's hedge, path and shed. OK changes it; Ctrl+Z takes it back"""
+    bl_idname = "fresing.extra_change"
+    bl_label = "Change…"
+    fr_form = "popup"      # two to four choices of one piece (task 1015a)
+    style: EnumProperty(name="Kind", items=[(*s, i) for i, s in enumerate(STYLES)], options={"SKIP_SAVE"},
+                        description="What it is made of. Its line and its gates stay")
+    edge: EnumProperty(name="Edge", items=[(*s, i) for i, s in enumerate((*STYLES[:5], ("none", "Open", "No hedge or fence")))],
+                       options={"SKIP_SAVE"}, description="What stands round the garden")
+    height: FloatProperty(name="Height", min=0.3, max=5.0, default=1.4, subtype="DISTANCE", unit="LENGTH", options={"SKIP_SAVE"},
+                                                description="How high it stands over the ground")
+    railing: BoolProperty(name="Railing", options={"SKIP_SAVE"}, description="A steel railing along both sides")
+    depth: FloatProperty(name="Deck depth", min=0.1, max=5.0, default=1.0, subtype="DISTANCE", unit="LENGTH", options={"SKIP_SAVE"},
+                                               description="How deep the deck is at least. Over wide spans it is deeper by itself")
+    bollards: BoolProperty(name="Bollards", options={"SKIP_SAVE"}, description="Cast steel bollards along the edge to moor at")
+    fenders: BoolProperty(name="Fenders", options={"SKIP_SAVE"}, description="Rubber fenders on the wall")
+    ladders: BoolProperty(name="Ladders", options={"SKIP_SAVE"}, description="Ladders down to the water")
+    path: BoolProperty(name="Path to the door", options={"SKIP_SAVE"}, description="Slabs from the street to the front door. Off takes them away")
+    shed: BoolProperty(name="Shed", options={"SKIP_SAVE"}, description="A small wooden shed at the back. Off takes it away")
+
+    def invoke(self, context, event):
+        st = picked(context.scene)
+        for k in ("height", "railing", "depth"):
+            if hasattr(st, k):
+                setattr(self, k, getattr(st, k))
+        if isinstance(st, X.Garden):
+            self.edge, self.path, self.shed = st.style, bool(st.path), bool(st.shed)
+        elif isinstance(st, (A.Fence, X.Barrier)):
+            self.style = st.style
+        for k in ("bollards", "fenders", "ladders"):
+            if isinstance(st, A.Quay):
+                setattr(self, k, getattr(st, k) > 0)
+        return context.window_manager.invoke_props_dialog(self, width=300, title=X.words(st), confirm_text="Change it")
+
+    def draw(self, context):
+        col, st = self.layout.column(), picked(context.scene)
+        if st is None:
+            return
+        for k in fields(st):
+            if k in ("height", "depth"):
+                units_fields.prop(col, self, k)
+            else:
+                col.prop(self, k)
+
+    def execute(self, context):
+        scene = context.scene
+        st = picked(scene)
+        if st is None:
+            return {"CANCELLED"}
+        try:
+            if isinstance(st, (A.Fence, X.Barrier)):
+                restyle(scene, st.id, self.style, self.height)
+            elif isinstance(st, X.Garden):
+                MX.change(scene, st.id, style=self.edge, height=self.height, path=st.path if self.path else (),
+                          shed=st.shed if self.shed else ())
+            elif isinstance(st, A.Quay):
+                far = {"bollards": 20.0, "fenders": 10.0, "ladders": 30.0}
+                MX.change(scene, st.id, **{k: (getattr(st, k) or far[k]) if getattr(self, k) else 0.0 for k in far})
+            elif isinstance(st, X.Bridge):
+                MX.change(scene, st.id, railing=self.railing, depth=self.depth)
+        except (T.TerrainError, ValueError) as ex:
+            self.report({"WARNING"}, str(ex))
+            return {"CANCELLED"}
+        _undo("Change a piece of the place")
+        return {"FINISHED"}
+
+
+units_fields.twins(FRESING_OT_extra_change, "distance", None, "height", "depth")
+
+
+def fields(st) -> tuple:
+    """What of the form a piece has ("()" = it can only be removed)."""
+    if isinstance(st, (A.Fence, X.Barrier)):
+        return ("style", "height")
+    if isinstance(st, X.Garden):
+        return ("edge", "height", *(("path",) if st.path else ()), *(("shed",) if st.shed else ()))
+    if isinstance(st, A.Quay):
+        return ("bollards", "fenders", "ladders")
+    return ("railing", "depth") if isinstance(st, X.Bridge) else ()
+
+
+class FRESING_OT_extra_remove(_Piece, bpy.types.Operator):
+    """Takes the picked piece away; the ground under it is as it was. Ctrl+Z brings it back"""
+    bl_idname = "fresing.extra_remove"
+    bl_label = "Remove"
+
+    def execute(self, context):
+        MX.remove(context.scene, picked(context.scene).id)
+        OP.state(context.scene)["piece"] = ""
+        _undo("Remove a piece of the place")
+        return {"FINISHED"}
+
+
+class FRESING_OT_extra_no_gardens(OP._Op, bpy.types.Operator):
+    """Takes every garden of the place away: hedges, paths and sheds. The houses stay. Ctrl+Z brings them back"""
+    bl_idname = "fresing.extra_no_gardens"
+    bl_label = "Remove all gardens"
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene is not None and MT.collection(context.scene) is not None
+
+    def execute(self, context):
+        n = MX.remove_gardens(context.scene)
+        if not n:
+            self.report({"INFO"}, "There are no gardens here")
+            return {"CANCELLED"}
+        _undo("Remove the gardens")
+        self.report({"INFO"}, f"{plural(n, 'garden')} removed")
+        return {"FINISHED"}
+
+
+MAKER_PROPS = {
+    "place_gardens": BoolProperty(
+        name="Gardens behind the houses", default=True,
+        description="Behind houses that stand alone or in a row: a lawn with a hedge or a low fence, a path to the door, now and then a "
+                    "shed. A guess, the map does not say it. None in harbours and industry. Counts at the next Make"),
+}
+
+CLASSES = (FRESING_OT_extra_pick, FRESING_OT_extra_change, FRESING_OT_extra_remove, FRESING_OT_extra_no_gardens)

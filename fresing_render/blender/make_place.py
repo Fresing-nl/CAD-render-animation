@@ -54,6 +54,7 @@ class Job:
     """One place being made. ``state``: running, done, failed, stopped."""
 
     def __init__(self, scene, make, square=None, country=None, region=None, on_done=None, credit=()):
+        self.gardens = bool(scene.fresing.maker.place_gardens)             # task 1015a
         self.scene_uid = scene.session_uid
         self.make, self.square, self.country, self.region = make, square, country, region
         self.on_done, self.credit = on_done, credit
@@ -98,7 +99,7 @@ class Job:
     def _work(self) -> None:
         end, error = "failed", ""
         try:
-            self.ready = PF.work_out(self.make, self.country, self.region, self._say, lambda: self._stop)
+            self.ready = PF.work_out(self.make, self.country, self.region, self._say, lambda: self._stop, self.gardens)
             end = "ready"
         except PF.Stopped:
             end = "stopped"
@@ -312,6 +313,7 @@ def clear_builder() -> None:
 def _put(scene, j: Job):
     """The steps: yields (words, share 0 … 1) after each."""
     from . import ground_looks, ground_view
+    from . import maker_extras as MX
     from . import maker_looks as ML
     from . import maker_roads as MR
     from . import maker_scatter as MS
@@ -326,6 +328,7 @@ def _put(scene, j: Job):
     tmp[BUILDER_TAG] = True
     clock = _Clock(t, rd)
     W1, W2, W3, W4 = "The ground", "The streets", "The plants", "The houses"
+    W5 = "Bridges, quays, fences and gardens"
     # ---- the ground
     coll = bpy.data.collections.new(MT.COLL)
     coll[MT.COLL_TAG] = scene.name
@@ -366,6 +369,15 @@ def _put(scene, j: Job):
             for tid in t.tile_ids():
                 MR.holes(tmp, [tid], t)
                 yield W2, clock.up("holes")
+    # ---- bridges, quays, fences, gardens (task 1015a)
+    if rd.pieces:
+        xc = MX._make_coll(tmp)
+        MX.looks(rd.pieces.values())
+        yield W2, clock.now
+        for st in MX.X.pieces(t):
+            if st.id in rd.pieces:
+                MX.new_object(xc, t, st, rd.pieces[st.id])
+                yield W5, clock.up("pieces")
     # ---- water
     MA._SYNC[MT._key(tmp, coll)] = rd.water
     for _ in MA.refresh_steps(tmp, sea=(rd.place.sea, sea_spec(_scene(j), rd.place))
@@ -441,8 +453,8 @@ class _Clock:
     def __init__(self, t, rd):
         n = len(t.tile_ids())
         self.all = {"tiles": 4.0 * n, "roads": 8.0 * max(len(rd.ribbons), 1), "holes": 1.0 * n,
-                    "parts": 0.6 * max(len(rd.parts), 1)}
-        self.each = {"tiles": 4.0, "roads": 8.0, "holes": 1.0, "parts": 0.6}
+                    "parts": 0.6 * max(len(rd.parts), 1), "pieces": 0.8 * len(rd.pieces)}
+        self.each = {"tiles": 4.0, "roads": 8.0, "holes": 1.0, "parts": 0.6, "pieces": 0.8}
         self.whole = sum(self.all.values()) + 0.15 * sum(self.all.values())
         self.done = 0.0
 
@@ -566,7 +578,10 @@ def _stamp(scene) -> dict:
     from . import maker_scatter as MS
     from . import maker_terrain as MT
     from . import maker_workshop as MW
-    return PF.stamp(MT.current(scene), MS.layers(scene), MW.get(scene), MS.region(scene))
+    from . import maker_falls as MF
+    falls = MF.collection(scene)
+    return PF.stamp(MT.current(scene), MS.layers(scene), MW.get(scene), MS.region(scene),
+                    str(falls.get(MF.DATA) or "") if falls is not None else "")
 
 
 def _put_down(scene, pl) -> None:
@@ -599,6 +614,8 @@ def result_words(pl, rd) -> str:
     n = c.get("waters", 0) + c.get("rivers", 0)
     if n:
         bits.append(plural(n, "water"))
+    e = rd.extras                                          # task 1015a
+    bits += [plural(len(v), w) for v, w in ((e.bridges, "bridge"), (e.quays, "quay"), (e.gardens, "garden")) if v]
     if c.get("trees"):
         bits.append(f"{c['trees']:,} {'tree' if c['trees'] == 1 else 'trees'}")
     return " · ".join(bits)
