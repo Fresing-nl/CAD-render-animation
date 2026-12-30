@@ -223,7 +223,10 @@ The rounds are not quite like for like: round 2's comparison picture had an empt
 - Plants are not kept off the rocks (0850a's open point): the guide says to erase them there.
 - Speed in the view and in renders on a graphics card: only on the owner's PC.
 
-**Runs on GitHub:** one `[full run]` on 41efd92ba, still running when this was written; its result follows here.
+**Runs on GitHub:** one `[full run]` (52673908397, on 41efd92ba), green. One piece needed a re-run: the lesson tester (`lessoni`, 39/40, "side panel closed: Show me still does the
+step"); this task touches no lesson, and the same check was red by chance in 0824 and 0883b. Its cause is still not looked for.
+
+**Not queued yet:** 0850a was not on `main` (18th in the train's queue at 05:26). When it is: `python3 tools/merge_train.py --queue --task 0850b`.
 
 **Model and effort:** Opus · Medium, right.
 
