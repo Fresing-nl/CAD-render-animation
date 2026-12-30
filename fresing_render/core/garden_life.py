@@ -1,0 +1,377 @@
+"""Plan one garden, in metres. No scene objects or saved state. See tasks/1015/LIFE-API.md."""
+from __future__ import annotations
+
+import json
+import math
+import random
+import zlib
+from pathlib import Path
+
+from manifold3d import CrossSection as Region, FillRule, JoinType, OpType
+
+RULES = json.loads(Path(__file__).with_name("garden_life_rules.json").read_text(encoding="utf-8"))
+SIZE = RULES["size"]
+
+
+def _seed(*values):
+    return zlib.crc32(json.dumps(values, separators=(",", ":")).encode())
+
+
+def _points(ring):
+    return [(float(x), float(y)) for x, y in ring]
+
+
+def _region(ring):
+    return Region([ring], FillRule.EvenOdd) if len(ring) >= 3 else Region()
+
+
+def _union(parts):
+    return Region.batch_boolean(list(parts), OpType.Add)
+
+
+def _edges(ring):
+    return [(a, b) for a, b in zip(ring, ring[1:] + ring[:1]) if math.dist(a, b) > 1e-6]
+
+
+def _angle(a, b):
+    return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+
+
+def _at(origin, turn, x, y):
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    return origin[0] + x*c - y*s, origin[1] + x*s + y*c
+
+
+def _box(p, turn, w, d):
+    return Region.square((w, d), True).rotate(turn).translate(p)
+
+
+def _line(points, width):
+    """Stroke, including its ends and the outside of each bend."""
+    r = width / 2
+    cap = Region.circle(r, 16)
+    parts = [cap.translate(p) for p in points]
+    for a, b in zip(points, points[1:]):
+        if a != b:
+            parts.append(_box(_mid(a, b), _angle(a, b), math.dist(a, b), width))
+    return _union(parts)
+
+
+def _mid(a, b):
+    return ((a[0]+b[0])/2, (a[1]+b[1])/2)
+
+
+def _bound(ring, turn):
+    x, y, u, v = _region(ring).rotate(-turn).bounds()
+    return _at((0, 0), turn, (x+u)/2, (y+v)/2), u-x, v-y
+
+
+def _closest(p, edge):
+    a, b = edge
+    x, y = b[0]-a[0], b[1]-a[1]
+    t = max(0, min(1, ((p[0]-a[0])*x + (p[1]-a[1])*y)/(x*x+y*y)))
+    return a[0]+t*x, a[1]+t*y
+
+
+def _near_edge(p, ring):
+    return min(_edges(ring), key=lambda e: math.dist(p, _closest(p, e)))
+
+
+def _inward(ring, edge):
+    area2 = sum(a[0]*b[1] - b[0]*a[1] for a, b in _edges(ring))
+    return _angle(*edge) + (180 if area2 < 0 else 0)
+
+
+def _contains(space, shape):
+    return (shape - space).area() < 1e-7
+
+
+_FAMILIES = [
+    "town_bike sport_bike old_bike", "shed garage carport greenhouse playhouse dog_house",
+    "chair bench deck_chair broken_chair", "table workbench", "pot bucket bowl",
+    "swing slide trampoline sandpit", "scooter tricycle", "IBC water_butt wheelie_bin",
+    "PALLET planks stones rubble_bag", "CONTAINER site_hut tank_container",
+]
+
+
+def _nearest(name, available):
+    if available is None or name in available:
+        return name
+    # Prefer the same family, then a matching word, then a similar envelope.
+    family = next((s.split() for s in _FAMILIES if name in s.split()), [])
+    words = set(name.lower().split("_"))
+
+    def distance(k):
+        dims = SIZE.get(k, (1, 1, 1))
+        error = sum(abs(math.log(a/b)) for a, b in zip(SIZE.get(name, (1, 1, 1)), dims))
+        return k.lower() != name.lower(), k not in family, -len(words.intersection(k.lower().split("_"))), error, k
+    return min(available, key=distance, default=name)
+
+
+class _Plot:
+    """One free-space polygon for the two layouts. Never test just corners or centres."""
+
+    def __init__(self, ring, number, blocked, paths, edits, available):
+        self.land = _region(ring) - _union(_region(r) for r in blocked)
+        self.free = self.land
+        self.edits = edits or {}
+        self.available = available
+        self.seed = _seed(number, ring)
+        self.out = dict(things=[], zones=[], notes=[], wanted=[])
+        for points, width in paths:
+            self.reserve("path", _line(_points(points), width))
+
+    def zone(self, kind, shape):
+        if not shape.is_empty():
+            self.out["zones"].append(dict(kind=kind, rings=[r.tolist() for r in shape.to_polygons()]))
+
+    def reserve(self, kind, shape):
+        self.zone(kind, shape ^ self.land)
+        self.free = self.free - shape
+
+    def put(self, key, kind, p, turn, size, why, wear, *, ring=None, sure=False, moved=False):
+        if key in self.edits and not moved:
+            return False
+        shape = _region(ring) if ring is not None else _box(p, turn, *size[:2])
+        if shape.is_empty() or not _contains(self.free, shape):
+            return False
+        name = _nearest(kind, self.available)
+        if name != kind or self.available == set():
+            if kind not in self.out["wanted"]:
+                self.out["wanted"].append(kind)
+        thing = dict(id=key, kind=name, requested=kind, place=p, turn=turn, size=tuple(size),
+                     number=_seed(self.seed, key), wear=wear, why=why, confidence="sure" if sure else "guess",
+                     outline=ring if ring is not None else _points(shape.to_polygons()[0]))
+        if ring is not None:
+            thing["original_pose"] = (*p, turn)
+        self.out["things"].append(thing)
+        self.free = self.free - shape
+        return True
+
+    def restore(self):
+        for key, t in sorted(self.edits.items()):
+            if t is None:
+                continue
+            ring = None
+            if "original_pose" in t:
+                x, y, turn = t["original_pose"]
+                ring = [_at(t["place"], t["turn"]-turn, a-x, b-y) for a, b in t["outline"]]
+            if not self.put(key, t["requested"], tuple(t["place"]), t["turn"], t["size"], "moved by user",
+                            t["wear"], ring=ring, sure=True, moved=True):
+                self.out["notes"].append(f"{key} no longer fits at the user's position")
+            else:
+                self.out["things"][-1]["number"] = t["number"]
+
+
+def _household(seed, country, home, street, tidy, way):
+    """A street shares a bias, not a row of identical households."""
+    local = RULES["countries"].get(country, RULES["countries"]["default"])
+    ways = list(RULES["ways"])
+    block = random.Random(_seed(street, country))
+    rng = random.Random(seed)
+    home_bias = RULES["home_weights"].get(home, [1]*len(ways))
+    weights = [a*b*block.uniform(.55, 1.55) for a, b in zip(local["weights"], home_bias)]
+    primary = way or rng.choices(ways, weights)[0]
+    weights[ways.index(primary)] = 0
+    mix = rng.choices(ways, weights)[0]
+    share = rng.uniform(.08, .38)
+    level = sum(RULES["ways"][w]["tidy"]*s for w, s in ((primary, 1-share), (mix, share)))
+    level += rng.uniform(-.13, .13) + block.uniform(-.09, .09)
+    level += {"Tidy": .28, "Usual": 0, "Messy": -.28}[tidy]
+    return dict(way=primary, mix=mix, share=share, tidy=min(1., max(0., level)),
+                money=.55*block.random()+.45*rng.random(), age=round(block.uniform(1, 26)*rng.uniform(.1, 2))), local
+
+
+def _drive(plot, frontage, point, building):
+    """A car-width rectangle ending squarely on the street, never over the plot edge."""
+    if len(frontage) != 2 or math.dist(*frontage) < 2.8:
+        return None
+    a, b = frontage
+    end = _closest(point, frontage)
+    if min(math.dist(end, a), math.dist(end, b)) < 1.4:
+        return None
+    drive = _box(_mid(end, point), _angle(end, point), math.dist(point, end), 2.8) - building
+    return drive if drive.area() > 1 and _contains(plot.free, drive) else None
+
+
+def _mapped(plot, buildings, frontage):
+    kinds = set()
+    for b in buildings:
+        name = b["kind"]
+        key = "map/" + str(b["id"])
+        ring = _points(b["outline"])
+        if _region(ring).is_empty():
+            continue
+        kinds.add(name)
+        if key in plot.edits:
+            continue
+        turn = _angle(*max(_edges(ring), key=lambda edge: math.dist(*edge)))
+        p, w, d = _bound(ring, turn)
+        if not plot.put(key, name, p, turn, (w, d, b.get("height") or SIZE[name][2]),
+                        b.get("source", "map"), .25, ring=ring, sure=True):
+            plot.out["notes"].append(f"{key} conflicts with the plot or a reserved way")
+            plot.free = plot.free - _region(ring)
+    for t in plot.out["things"]:
+        if t["requested"] in ("garage", "carport"):
+            drive = _drive(plot, frontage, t["place"], _region(t["outline"]))
+            if drive is None:
+                plot.out["notes"].append(f"No clear drive to {t['id']}")
+            else:
+                plot.reserve("drive", drive)
+    return kinds
+
+
+def _garage(plot, frontage, rng):
+    if len(frontage) != 2 or math.dist(*frontage) < 4:
+        return
+    a, b = frontage
+    turn = _angle(a, b)
+    if (_box(_at(_mid(a, b), turn, 0, .1), turn, .1, .1) ^ plot.land).is_empty():
+        a, b = b, a
+        turn = _angle(a, b)
+    w, d, h = SIZE["garage"]
+    sides = [w/2+.35, math.dist(a, b)-w/2-.35]
+    rng.shuffle(sides)
+    for x in sides:
+        for length in (4.8, 2.5):
+            p = _at(a, turn, x, length+d/2)
+            drive = _drive(plot, frontage, p, _box(p, turn, w, d))
+            if drive is not None and plot.put("garage", "garage", p, turn, (w, d, h), "off the street", .2):
+                plot.reserve("drive", drive)
+                return
+
+
+def _walk(space, door, gate):
+    """Prefer a straight run, then a dogleg. Look round corners of a concave plot as well."""
+    def clear(a, b):
+        strip = _box(_mid(a, b), _angle(a, b), math.dist(a, b), .9)
+        return _contains(space, strip)
+    if clear(door, gate):
+        return [door, gate]
+    # At a slant to an edge the very end of the paving is cut to the boundary.
+    margin = space.offset(-.48, JoinType.Miter)
+    edges = [e for r in margin.to_polygons() for e in _edges(_points(r))]
+    if not edges:
+        return []
+    def entry(p):
+        return min((_closest(p, e) for e in edges), key=lambda a: math.dist(p, a))
+    start, end = entry(door), entry(gate)
+    if max(math.dist(door, start), math.dist(gate, end)) > 1.1:
+        return []
+    if clear(start, end):
+        return [door, start, end, gate]
+    # Shortest visible chain through inset vertices.
+    pending = {p: math.inf for p, _ in edges}
+    pending[end] = math.inf
+    pending[start] = 0.
+    paths = {start: [door, start]}
+    while pending:
+        p = min(pending, key=pending.get)
+        cost = pending.pop(p)
+        if not math.isfinite(cost):
+            break
+        if p == end:
+            return paths[p] + [gate]
+        for q, old in pending.items():
+            new = cost + math.dist(p, q)
+            if new < old and clear(p, q):
+                pending[q] = new
+                paths[q] = paths[p] + [q]
+    return []
+
+
+def _shed(plot, ring, door, rng, wealth):
+    scale = .68 + .46*wealth
+    w, d, h = SIZE["shed"]
+    w, d = w*scale, d*scale
+    # Try both edges at each far corner, then the sides.
+    corners = []
+    for edge in _edges(ring):
+        turn = _inward(ring, edge)
+        for end in edge:
+            along = 1 if end == edge[0] else -1
+            if turn != _angle(*edge):
+                along *= -1
+            p = _at(end, turn, along*(w/2+.24), d/2+.24)
+            corners.append((math.dist(door, p)*rng.uniform(.8, 1.2), p, turn))
+    for _, p, turn in sorted(corners, reverse=True):
+        if math.dist(p, door) < 3:
+            continue
+        apron = _box(_at(p, turn, 0, d/2+.45), turn, 1.1, .9)
+        if _contains(plot.free, apron) and plot.put("shed", "shed", p, turn, (w, d, h), "far corner", rng.random()*.6):
+            plot.reserve("apron", apron)
+            return
+
+
+def garden(outline, *, door=None, gate=None, house=(), home="house", country="NL", street="", number=0,
+           tidy="Usual", amount=1, way=None, buildings=(), frontage=(), blocked=(), paths=(), height=None,
+           edits=None, available=None, fences=None):
+    """Plan a garden. The caller supplies known outlines, access and prior user edits."""
+    ring, house, frontage = map(_points, (outline, house, frontage))
+    plot = _Plot(ring, number, [house, *blocked], paths, edits, available)
+    seed = _seed(plot.seed, country, home, street, house)
+    family, local = _household(seed, country, home, street, tidy, way)
+    plot.out["household"] = family
+    if plot.free.is_empty():
+        plot.out["notes"].append("No garden space")
+        return plot.out
+    rng = random.Random(seed)
+    edges = _edges(ring)
+    door = tuple(door) if door is not None else _mid(*edges[0])
+    gate = tuple(gate) if gate is not None else max((_mid(*e) for e in edges), key=lambda p: math.dist(door, p))
+    turn = (_inward(house, _near_edge(door, house))+180 if house else _inward(ring, _near_edge(door, ring)))
+    for kind, p in (("door", door), ("gate", gate)):
+        plot.reserve(kind, Region.circle(.86, 16).translate(p))
+    plot.restore()
+    known = _mapped(plot, buildings, frontage)
+    # A path may share an earlier path, a driveway or a door landing.
+    walkable = plot.land - _union(_region(t["outline"]) for t in plot.out["things"])
+    route = _walk(walkable, door, gate)
+    if route:
+        plot.reserve("path", _line(route, .9) ^ walkable)
+    else:
+        plot.out["notes"].append("No clear path between door and gate")
+    amount = max(0., min(2., amount))
+    if not known.intersection(("garage", "carport")) and rng.random() < local["garage"]*amount:
+        _garage(plot, frontage, rng)
+    if "shed" not in known and rng.random() < local["shed"]*amount:
+        _shed(plot, ring, door, rng, family["money"])
+
+    paved = family["way"] == "paved and empty"
+    depth = min(3.2+family["money"], math.sqrt(plot.land.area())*.44)
+    terrace = (_box(_at(door, turn, 0, depth/2), turn, 6+family["money"]*4, depth) ^ plot.free)
+    if paved:
+        terrace = plot.free
+    green = plot.free - terrace
+    border = .32 + (.82 if family["way"] == "garden lover" else .28)*rng.random()
+    beds = green - plot.land.offset(-border, JoinType.Miter)
+    lawn = green - beds
+    plot.zone("terrace", terrace)
+    plot.zone("bed", beds)
+    plot.zone("lawn", lawn)
+    return plot.out
+
+
+def from_piece(piece, house, **options):
+    """1015a includes the house in the lawn and gives the FRONT door. Find its opposite wall."""
+    ring, walls = _points(piece.outline), _points(house.ring)
+    if piece.door:
+        _, _, dx, dy = piece.door
+        def front(p):
+            return p[0]*dx + p[1]*dy
+        rear = min((_mid(*e) for e in _edges(walls)), key=front)
+        options.setdefault("door", rear)
+        # Prefer an opening beside the house. For a terrace use the back fence.
+        ends = sorted(ring, key=front, reverse=True)
+        for corner in ends[:2]:
+            wall = _closest(corner, _near_edge(corner, walls))
+            if math.dist(wall, corner) > 1.15:
+                options.setdefault("gate", _at(wall, _angle(wall, corner), .59, 0))
+                break
+        else:
+            options.setdefault("gate", _mid(*ends[-2:]))
+    options.setdefault("home", house.thing.tags.get("building", house.thing.what))
+    options.setdefault("fences", piece.edges)
+    if piece.path:
+        options["paths"] = [*options.get("paths", ()), (piece.path, piece.path_wide)]
+    return garden(ring, house=walls, **options)

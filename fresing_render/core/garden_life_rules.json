@@ -1,0 +1,52 @@
+{
+  "source": "1015e guesses for illustration only. Weights and dimensions are not observations.",
+  "ways": {
+    "very tidy":      {"tidy": 0.94, "things": ["pot", "pot", "bench", "lamp", "pot"]},
+    "garden lover":   {"tidy": 0.77, "things": ["raised_bed", "raised_bed", "greenhouse", "compost_bin", "water_butt", "hose_reel", "pot", "wheelbarrow", "pot"]},
+    "small children": {"tidy": 0.43, "things": ["swing", "sandpit", "bucket", "tricycle", "ball", "slide", "scooter", "playhouse"]},
+    "teenagers":      {"tidy": 0.49, "things": ["football_goal", "ball", "sport_bike", "trampoline", "fire_bowl", "deck_chair"]},
+    "handyman":       {"tidy": 0.48, "things": ["planks", "ladder", "wheelbarrow", "tools", "workbench", "tyres", "planks"]},
+    "animals":        {"tidy": 0.56, "things": ["dog_house", "rabbit_hutch", "bowl", "ball", "chicken_run", "bucket"]},
+    "paved and empty":{"tidy": 0.84, "things": ["pot", "bench"]},
+    "neglected":      {"tidy": 0.10, "things": ["broken_chair", "tyres", "leaves", "old_bike", "washing_machine", "planks", "leaves", "rubble_bag"]},
+    "half finished":  {"tidy": 0.25, "things": ["sand_heap", "stones", "rubble_bag", "wheelbarrow", "ladder", "planks"]},
+    "holiday home":   {"tidy": 0.71, "things": ["deck_chair", "deck_chair", "barbecue", "parasol", "hammock"]}
+  },
+  "countries": {
+    "default": {"weights":[16,18,14,10,9,7,9,7,6,4], "shed":0.41, "garage":0.30, "bike":0.34},
+    "NL": {"weights":[15,16,15,10,8,6,16,5,6,3], "shed":0.62, "garage":0.22, "bike":0.85},
+    "BE": {"weights":[16,18,14,10,10,7,10,6,6,3], "shed":0.54, "garage":0.42, "bike":0.58},
+    "DE": {"weights":[19,21,13,9,11,7,6,5,5,4], "shed":0.45, "garage":0.53, "bike":0.54},
+    "GB": {"weights":[13,21,14,10,8,10,8,7,5,4], "shed":0.58, "garage":0.24, "bike":0.29},
+    "FR": {"weights":[16,18,12,10,9,7,8,6,6,8], "shed":0.35, "garage":0.46, "bike":0.32},
+    "ES": {"weights":[14,12,13,9,7,7,18,5,6,9], "shed":0.20, "garage":0.31, "bike":0.22},
+    "IT": {"weights":[15,17,13,9,9,6,14,5,5,7], "shed":0.25, "garage":0.35, "bike":0.31},
+    "DK": {"weights":[18,19,15,11,10,6,6,4,5,6], "shed":0.56, "garage":0.40, "bike":0.76},
+    "SE": {"weights":[16,19,14,10,11,7,4,5,5,9], "shed":0.59, "garage":0.43, "bike":0.53},
+    "US": {"weights":[18,12,16,12,11,10,6,6,6,3], "shed":0.37, "garage":0.72, "bike":0.26}
+  },
+  "home_weights": {
+    "terrace": [1,0.9,1.3,1,0.7,0.8,1.6,1,1,0.3],
+    "detached": [1,1.3,1,1,1.4,1.3,0.5,1,1,1.3],
+    "bungalow": [1.4,1.6,0.6,0.6,1.1,1.2,1,1,0.8,2],
+    "farm": [0.6,1.2,0.8,1,1.8,2.4,0.2,1,1.2,0.6]
+  },
+  "size": {
+    "shed":[2.4,1.9,2.3], "garage":[3.3,5.8,2.7], "carport":[3.1,5.4,2.6],
+    "table":[1.45,0.85,0.74], "chair":[0.53,0.55,0.92], "bench":[1.55,0.62,0.92],
+    "pot":[0.43,0.43,0.52], "lamp":[0.2,0.2,0.65], "raised_bed":[1.8,0.9,0.42],
+    "greenhouse":[2.4,3,2.5], "compost_bin":[0.85,0.85,1.1], "water_butt":[0.65,0.65,1.05],
+    "hose_reel":[0.56,0.35,0.61], "wheelbarrow":[1.5,0.65,0.71], "swing":[2.5,2.3,2.2],
+    "sandpit":[1.4,1.4,0.26], "bucket":[0.24,0.24,0.22], "tricycle":[0.7,0.48,0.59],
+    "ball":[0.22,0.22,0.22], "slide":[2.3,0.85,1.4], "scooter":[0.7,0.32,0.8],
+    "playhouse":[1.45,1.45,1.65], "football_goal":[2.4,0.91,1.6], "trampoline":[3.1,3.1,2.5],
+    "fire_bowl":[0.78,0.78,0.42], "deck_chair":[0.7,1.75,0.93], "planks":[2.5,0.65,0.42],
+    "ladder":[2.35,0.5,0.26], "tools":[0.8,0.5,0.4], "workbench":[1.55,0.7,0.9],
+    "tyres":[1.25,0.7,0.7], "dog_house":[1.2,0.95,1.12], "rabbit_hutch":[1.5,0.72,1],
+    "bowl":[0.33,0.33,0.13], "chicken_run":[2.1,2.4,1.7], "broken_chair":[0.66,0.7,0.76],
+    "leaves":[0.75,0.53,0.12], "washing_machine":[0.6,0.62,0.85], "rubble_bag":[1,1,0.9],
+    "sand_heap":[2.5,1.9,0.8], "stones":[1.2,0.8,0.8], "barbecue":[1.1,0.64,1.2],
+    "parasol":[2,2,2.2], "hammock":[3,1.1,1.2], "wheelie_bin":[0.58,0.74,1.1],
+    "town_bike":[1.85,0.62,1.15], "sport_bike":[1.78,0.52,1.05], "old_bike":[1.8,0.58,1.1]
+  }
+}
