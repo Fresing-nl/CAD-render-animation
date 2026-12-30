@@ -232,9 +232,9 @@ def deck(m, v):
     for x in (a, b):
         bar(m, (x, y, .085 - SQ / 2), (x, y, top), SQ, "GATE")
     m.add(rbox("GATE", "body", (b - a + .10, .020, .105), ((a + b) / 2, y, mid), .004, 1 if m.near else 0))
-    corner = [(-.02, -.165), (.050, -.165), (.090, -.125), (.090, -.075), (.040, -.060), (-.02, -.035)]
+    corner = [(-.05, -.165), (.050, -.165), (.090, -.125), (.090, -.075), (.040, -.060), (-.05, -.035)]
     for xe, f in ((0.0, 1), (x0, -1)):
-        m.two(slab("DECK CORNER", "body", rounded([(xe + f * x, z) for x, z in corner], [.002, .03, .02, .02, .02, .002], 4) if m.near else [(xe + f * x, z) for x, z in corner], SIDE, hw - .060, hw - .040, .003, holes=[circle(xe + f * .050, -.112, .022, 18)] if m.near else []))
+        m.two(slab("DECK CORNER", "body", rounded([(xe + f * x, z) for x, z in corner], [.002, .03, .02, .02, .02, .002], 4) if m.near else [(xe + f * x, z) for x, z in corner], SIDE, hw - .030, hw - .0095, .003, holes=[circle(xe + f * .050, -.112, .022, 18)] if m.near else []))
     if m.light:
         return
     m.add(few(p for z in (.32, .92) for p in [rbox("GATE HINGE", "zinc", (.055, .030, .040), (a - .025, y, z), .003, 1)]), rbox("GATE LATCH", "black", (.062, .010, .062), (b - .06, y + .014, mid), .010, 2), few(rbox("GATE LATCH", "zinc", (.030, .008, .012), (b - .060, y + .022, mid), .002, 1)))
@@ -280,7 +280,7 @@ def deck_out(m, v):
             P.control_box(m, (-.215, by, top - SQ - .226), 0.0, .300, .200, .135, 2, guard="", feet=False)
             m.add(tube("CABLE", "hose", D.bent([(-.16, by + .06, top - SQ - .21), (-.10, by + .22, .62), (-.10, by + .24, .30), (-.16, by + .26, .055)], .07, 5), .010, 8 if m.close else 5))
             m.add(rbox("PAPER BOX BRACKET", "body", (.008, .70, .032), (-.0505, 0, z), .001, 1) for z in (.70, .87))
-            m.add(D.boxy("PAPER BOX", "trim", -.105, -.052, .150, .62, .95, .012, .16), rbox("PAPER BOX LID", "trim", (.060, .312, .030), (-.079, .16, .960), .006, 2))
+            m.add(rbox("PAPER BOX", "trim", (.053, .300, .33), (-.0785, .16, .785), .012, 3), rbox("PAPER BOX LID", "trim", (.060, .312, .030), (-.079, .16, .960), .006, 2))
     if v.part == 2:
         m.parts[:] = [p.moved(FLIP) for p in m.parts]
         m.boxes[:] = [(s, (-c[0], -c[1], c[2])) for s, c in m.boxes]

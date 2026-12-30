@@ -43,7 +43,7 @@ def tub(m, v):
     w = g.y_low + .036                                                 # the trough's half width: the wheels stand beside and under it
     pk = pocket(g, 2 * w + .008, deep)
     q = [p for p in pk[: len(pk) // 2] if p[1] < zt] + [(w - .008, zt - .002), (w, zt - .002), (w, za), (g.yi - g.t / 2 + .016, za), (g.yi - g.t / 2 + .016, deep - .006), (g.yi - g.t / 2 - .02, deep - .014)]
-    m.add(slab("CHASSIS", "body", [*q, *((-y, z) for y, z in q[::-1])], FRONT, x0, x1, .002))
+    m.add(slab("CHASSIS", "body", [*q, *((-y, z) for y, z in q[::-1])], FRONT, x0, x1, 0))
     lip = g.yo + g.t / 2 + .013
     m.two(slab("CHASSIS APRON", "body", [(w - .006, zt - .004), (w - .006, zt - .009), (lip, zt - .009), (lip, zt), (w + .004, zt), (w + .004, za), (w - .002, za), (w - .002, zt - .004)][::-1], FRONT, x0, x1, .001))
     m.box(x0, x1, w, za, zt)

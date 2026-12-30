@@ -115,7 +115,8 @@ def rig(v, base) -> Rig:
                             (f"scissor_{j}a", (xf - s1, y, z0 - d1)), (f"scissor_{j + 2}a", (xf - s2, y, z0 + d2)), g.n["ram"]))
     # the cable to the platform's box: clipped to the arms, a loop round every joint it passes
     r = g.n["cable"]
-    ya, yb, dz, e = g.room - r - .0060, g.yo + g.t / 2 + r + .0055, -.30 * g.deep, CLIP
+    off = .006 if r < .01 else OFF
+    ya, yb, dz, e = g.room - r - off, g.yo + g.t / 2 + r + off, -.30 * g.deep, CLIP
 
     def near(k, end):
         """(node, point, the way out) of the cable at the front (0) or rear (1) end of the arm it takes in pair k."""
@@ -123,7 +124,7 @@ def rig(v, base) -> Rig:
     for k in range(1, n):
         end = k % 2                                                    # pair 1 takes it from front to rear, pair 2 back to the front
         (A, da), (B, db) = near(k, end), near(k + 1, end)
-        lines.append(hose(f"cable_{k}", f"Cable, joint {k}", A[0], A, da, B, db, r, 1.05 if r < .01 else 1.38))
+        lines.append(hose(f"cable_{k}", f"Cable, joint {k}", A[0], A, da, B, db, r, 1.05 if r < .01 else SLACK))
     (A, da) = near(1, 0)
     lines.insert(0, hose("cable_0", "Cable out of the chassis", base, (base, (xf - .30 * L, ya, z0 - .5 * g.deep - .035)), (1.0, 0, 0), A, da, r, 1.12))
     if n % 2 == 0:                                                     # it ends at the front, where the platform is pinned
@@ -157,7 +158,9 @@ def steered(v, base, nodes, puts, guard="scissor_guard") -> None:
 
 
 YOKES = ("scissor_slab", "scissor_old", "mast_lift")
-CLIP = .18                              # metres before a joint at which the cable leaves an arm
+SLACK = 1.4                             # a thick cable's loop, against the straightest way it ever goes
+OFF = .012                              # how far a thick cable stays off the arms
+CLIP = .10                              # metres before a joint at which the cable leaves an arm
 
 
 # --------------------------------------------------------------------------------------------- what it is made of
@@ -202,17 +205,18 @@ def link(m, v):
             e = r + .024
             top = rounded([(-s - .5 * d - .05, q * (h / 2 - .012)), (-s + .5 * d + .05, q * (h / 2 - .012)), (-s + e, q * (d + e * .55)), (-s + e * .5, q * (d + e)), (-s - e * .5, q * (d + e)), (-s - e, q * (d + e * .55))][::q], .016, 3)
             seat = [w - .006] if not off else [w - .006, off + .5 * r + .052, off - .5 * r - .052]
-            m.two(*(slab("LINK RAM EAR", paint, top, SIDE, a - .006, a + .006, .002) for a in seat))
+            m.two(*(slab("LINK RAM EAR", paint, top, SIDE, a - .006, a + .006, 0) for a in seat))
             m.add(tube("LINK PIN", "zinc", [(-s, -w + .004, q * d), (-s, w - .004, q * d)], r * .95, 20 if m.close else 10))
             m.two(tube("LINK EAR", paint, [(-s, w + .004, q * d), (-s, max(seat[-1], off + .5 * r + .052) if off else .5 * w + .030, q * d)], r * 1.5, 20 if m.close else 10))
             if m.close:
                 m.two(revolve("RAM SPACER", "zinc", [(r, 0), (r + .012, 0), (r + .012, .010), (r, .010)], 16, "z").moved([[1, 0, 0], [0, 0, 1], [0, -1, 0]], (-s, off + r + .030, q * d)))
     if cable:                                                          # the platform's cable, clipped along the arm on its left side
         rc = .011 if h > .15 else .0085
-        yc = (y - t / 2 - rc - .0060) if v.part == 0 else (y + t / 2 + rc + .0055)
+        off = .006 if rc < .01 else OFF
+        yc = (y - t / 2 - rc - off) if v.part == 0 else (y + t / 2 + rc + off)
         z, e = -.30 * h, CLIP
         m.add(tube("CABLE", "hose", [(-e, yc, z), (-L + e, yc, z)], rc, 8 if m.close else 5))
-        m.add(few([rbox("CABLE CLIP", "plastic", (.018, .024, .026), (-x, yc, z), .003, 1) for x in [e + .01, .30 * L, .42 * L, .58 * L, .70 * L, L - e - .01]]))
+        m.add(few([rbox("CABLE CLIP", "plastic", (.018, 2 * rc + 2 * off - .004, .026), (-x, yc, z), .003, 1) for x in [e + .01, .30 * L, .42 * L, .58 * L, .70 * L, L - e - .01]]))
 
 
 @drawn("arm", limits=(700, 180, 24))

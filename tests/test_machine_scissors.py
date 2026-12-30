@@ -1,5 +1,7 @@
 """Scissor lifts and the mast lift (task 0891d, part C): as big as the real ones (``tasks/0891/REF-scissors.md``), whole at both ends of every move, rollers on their rails."""
+import os
 import random
+import sys
 
 import machine_hits as H
 import numpy as np
@@ -8,7 +10,7 @@ import pytest
 pytest.importorskip("bpy")
 
 from fresing_render.core import vehicles as V
-from fresing_render.core.vehicles import kit, machine_frame as F, machine_kit as M
+from fresing_render.core.vehicles import kit, machine_frame as F, modular as M
 from fresing_render.core.vehicles.machine_kinds import scissors as KIND
 
 STARTS = {i: (m.id, more) for m in KIND.MODULES for i, (label, more) in m.starts.items()}
@@ -90,11 +92,13 @@ def test_the_rollers_stay_on_their_rails(name):
     seen = []
     for share in np.linspace(0, 1, 9):
         q = lay(sp, lift=share * most(lay(sp), "lift"), **({"legs": 0.0} if "rough" in name else {}))
-        at = [M.placed(M.model_of(pc, "light", False, F.BUDGET), pc).parts[0].V for pc in q.pieces() if pc.module.id == "scissor_roller"]
-        mid = [(a.min(0) + a.max(0)) / 2 for a in at]
-        deck = q.state.at("platform", (0, 0, 0))[2]
-        seen.append(sorted((round(float(m[2] - (deck if m[2] > mid[0][2] + .01 or i % 2 else 0)), 3), round(abs(float(m[1])), 3)) for i, m in enumerate(mid)))
-        assert abs(q.state.at("platform", (1.0, 0, 0))[2] - deck) < 1e-6
+        deck, got = q.state.at("platform", (0, 0, 0))[2], []
+        for pc in q.pieces():
+            if pc.module.id == "scissor_roller":
+                x, y, z = (lambda V_: (V_.min(0) + V_.max(0)) / 2)(M.placed(M.model_of(pc, "close", False, F.BUDGET), pc).parts[0].V)
+                got.append((0.0 if pc.node == "scissor_1b" else 1.0, y, z - (0 if pc.node == "scissor_1b" else deck)))
+        assert len(got) == 4 and abs(q.state.at("platform", (1.0, 0, 0))[2] - deck) < 1e-6
+        seen.append(sorted(got, key=lambda t: t[:2]))
     assert all(np.allclose(s, seen[0], atol=.002) for s in seen), seen
 
 
@@ -173,12 +177,11 @@ def test_the_mast_s_sections_all_go_the_same_way():
     assert len(chains) == 4 and all(c["keeps"] for c in chains)
 
 
-@pytest.mark.parametrize("name", STARTS)
+@pytest.mark.parametrize("name", [s for s in STARTS if s != "scissor_rough_16m"])                       # (that one has the shapes of the 13 m one)
 def test_smooth_close_up(name):
-    """No more than a few places where the light breaks, no hard one on paint (``tools/smooth_check.py``, here in wider cuts)."""
-    import os
-    import sys
+    """No more than a few places where the light breaks, no hard one (``tools/smooth_check.py`` looks at the whole machine; here every shape once)."""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
     import smooth_check
-    faults, _out = smooth_check.check(F.make(start(name), "close").parts, step=.02)
+    once = {id(m): (pc, m) for pc in lay(start(name)).pieces() if pc.kind not in ("line", "tyre") for m in [M.model_of(pc, "close", False, F.BUDGET)]}
+    faults, _out = smooth_check.check([p for pc, m in once.values() for p in M.placed(m, pc).parts])
     assert len(faults) < 20 and not [f.text() for f in faults if f.kind == "light" and f.much > 10], [f.text() for f in faults[:6]]

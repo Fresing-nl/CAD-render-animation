@@ -61,7 +61,7 @@ def tub(m, v):
     yi_, yr = v.clear - .012, W / 2 - v.tyre_w - .028
     # the trough: one folded sheet along the whole chassis, the scissor lies in it
     q = [p for p in pk[: len(pk) // 2] if p[1] < zt] + [(W / 2 - .020, zt - .004), (h, zt - .004), (h, za), (g.yi - g.t / 2 + .016, za), (g.yi - g.t / 2 + .016, deep - .006), (g.yi - g.t / 2 - .02, deep - .014)]
-    m.add(slab("CHASSIS", "body", [*q, *((-y, z) for y, z in q[::-1])], FRONT, x0, x1, .002))
+    m.add(slab("CHASSIS", "body", [*q, *((-y, z) for y, z in q[::-1])], FRONT, x0, x1, 0))
     # under it a floor between the wheels, a narrow one before and behind
     m.add(D.rbox("CHASSIS", "body", (xf - lean - .012 - (xr + ra + .05), 2 * (W / 2 - .054), za - zu), ((xf - lean - .012 + xr + ra + .05) / 2, 0, (za + zu) / 2), .003, 1 if m.near else 0),
           D.rbox("CHASSIS", "body", (xr + ra + .06 - x0, 2 * yr, za - zu - .010), ((xr + ra + .06 + x0) / 2, 0, (za + zu + .010) / 2), .003, 1 if m.near else 0),
@@ -248,7 +248,7 @@ def wheel(m, v):
     one = [slab("RIM WINDOW", "dark", win, SIDE, h * .30, h * .30 + .0012 + h * .20, 0)]
     m.add(K.around(one, 6, .3))
     if m.close:
-        rib = [rbox("RIM RIB", RIM, (q - .030 - r * .36, h * .22, .012), ((q - .030 + r * .36) / 2, h * .50, 0), .003, 1)]
+        rib = [rbox("RIM RIB", RIM, (q - .030 - r * .36, h * .22, .012), ((q - .030 + r * .36) / 2, h * .50, 0), 0, 0)]
         m.add(K.around(rib, 6, .3 + math.pi / 6))
     m.add(K.turned("HUB CAP", "forged", [(0, h * .92), (r * .10, h * .92), (r * .15, h * .86), (r * .16, h * .64), (0, h * .64)], 24, 32))
     nut = bolt((r * .235, h * .655, 0), (0, 1, 0), .012, washer=False) if m.close else []
@@ -384,7 +384,7 @@ def deck_out(m, v):
     m.add(tube("CABLE", "hose", bent([(-.10, by + .06, top - .205), (-.03, by + .13, top - .30), (-.038, by + .135, .40), (-.10, by + .14, .05)], .05, 5), .008, 8 if m.close else 5))
     # the papers' box, the plate with the load, on the front railing
     m.add(rbox("PAPER BOX BRACKET", "body", (.005, 2 * ups[1] + .05, .030), (xp - .017, 0, z), .001, 1) for z in (.70, .86))
-    m.add(D.boxy("PAPER BOX", "trim", -.078, -.032, .125, .62, .915, .010, .02), rbox("PAPER BOX LID", "trim", (.052, .262, .028), (-.056, .02, .925), .006, 2), few(rbox("PAPER BOX CLIP", "plastic", (.006, .030, .036), (-.083, .02, .905), .002, 1)))
+    m.add(rbox("PAPER BOX", "trim", (.046, .250, .295), (-.055, .02, .7675), .010, 3), rbox("PAPER BOX LID", "trim", (.052, .262, .028), (-.056, .02, .925), .006, 2), few(rbox("PAPER BOX CLIP", "plastic", (.006, .030, .036), (-.083, .02, .905), .002, 1)))
     signs(m, [("load", .085, (x1 + .0002, .0, .100), (1, 0, 0)), ("warn", .055, (x1 + .0002, -.16 if not wide else -.32, .100), (1, 0, 0))])
     badge(m, (x1 + .0002, .165 if not wide else .32, .100), (1, 0, 0), .055)
     P.eye(m, (-.30, y - .004, .085), (1, 0, 0))
