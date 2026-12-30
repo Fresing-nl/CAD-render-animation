@@ -1,0 +1,118 @@
+# 1020 – The generated world, made really well
+
+**Started by:** owner, 30 Dec 2026, about 17:00: "What about the normal world generation being made really well. But then also being able to have it be AI assisted." The second half is **1021**.
+**Rule above all:** the world is whole **without AI**. What an AI would have to put right in every place is a fault of the generator and is mended here; 1021 is for what only an eye can see.
+**Goes on from:** 0863 (Real place), 0860 (yards, quays), 0820 (halls), 1018 (houses), 0629 (roads), 0904 – 0906 (rails), 0818 (plants). Beside it run: 0863d (far land), 0863f (Netherlands), 0820c (many buildings), 1015a (bridges, quays, fences, gardens), 1018a, b, p.
+
+| Part | What | Model · effort | Starts when |
+| --- | --- | --- | --- |
+| **p** | A whole place judged: twelve invented places, what gives each away, in order (findings only) | GPT-6.3 Astra · High | **now** |
+| **a** | The world check: finds by itself what is wrong or looks generated, with place and view | GPT-6.3 Astra · High | **now**, from 0863c's finished branch |
+| **b** | Along the street: lamps, signs, parked cars, bins, bicycles, stops, trees in rows, by class of street | GPT-6.3 Astra · High | **now**, core only; its line in the app after 1015a is on `main` |
+| **c** | The land between: fields by crop, orchards, woods with an edge, parks, playgrounds, car parks, sports fields | GPT-6.3 Astra · High | **now**, core only; its line in the app after 1015a |
+| **d** | Every country its own: markings, signs, lamps, poles, driving side, usual houses and fences by place and year | GPT-6.3 Astra · Medium | **now**, tables only |
+| **e** | The ground: edges between grounds, wear where people and cars go, wet and dry | Opus · High | j on `main`, 1018b on `main`; brief below |
+| **f** | Put together and measured: 1, 4 and 25 km², eye height to horizon | Opus · High | a – d, 0863d, f, 0820c, 1015a on `main`; brief later (lead) |
+| **g** | The far land: which techniques make it look real, tried and shown (findings and pictures) | GPT-6.3 Astra · High | **now**, from 0863d's branch |
+| **h** | The far land, round 2: built from g (brief below) | Opus · High | his pick, 0863d on `main` |
+| **i** | The seams: a bridge and its road and ground, a quay and its bank, the square and the far land | Opus · High | 0863d, 1015a on `main` |
+| **j** | The first three mends of p's list, and two wrong notes | GPT-6.3 Astra · High | **now**, from 0863d's branch |
+
+**The owner, 30 Dec, evening:** on the far land (0863d) "much better, but can be even better and more realistic, and the transfer between the two can be even better, and better objects in the background. Different techniques should be researched" → **g, h, i**. On 1015a "there should be clean transfer between a bridge and the ground/road around it" → **i**.
+
+**For b, c and d:** they place only what the app **has**; what is missing goes on a list "wanted" with a size and a use. No new shapes, no new looks. New files only until their last step; the files that many change (`make_place.py`, `place_fit.py`, `real_place.py`, `ui_real_place.py`) get **one line each, at the end**, when 1015a is on `main`. They hand over plain data: kind, place, turn, size, why, `sure` (from the map) or `guess`.
+**For all:** invented places only, never the data of a real one in the repository · the same number gives the same place · everything is an ordinary piece that can be changed, moved, deleted, and stays changed when the place is made again · a tester's "nasty maps" of 0863a must pass · 1 km² of town: all of b and c together at most 1.2 x the time.
+
+---
+
+# 1020p – A whole place judged (findings only)
+
+**Who:** second AI · no code changed, no branch · **File:** `tasks/1020/REF-judged.md`, to `main` with `[skip ci]` early and again as it grows
+Take `origin/claude/exciting-shannon-ssw60e` (0863c) with `claude/wizardly-hamilton-edl371` (1015a) in a detached copy.
+1. **Make twelve invented places** with `tools/make_test_places.py` and 0863c's maker: Dutch village, terrace suburb, old town centre, port with quay, industrial area, farmland with ditches, river bend, coast with dunes, motorway junction, station, hills with wood, building site at a town's edge. From each ten fixed views: six at eye height in the street, two from 30 m, two from 150 m. Small pictures are enough.
+2. **For each view: what gives it away in the first second,** then in ten. Beside links to photos of such places (links only). The same words for the same fault over all views, so that they can be counted.
+3. **The list:** fault · in how many of 120 views · how much it spoils · which module makes it (file and line) · who mends it: runs already (task number), b, c, d, e, or new. Mended first = most seen, least work.
+4. **Numbers of real places** for what is only felt today: things per 100 m of street by class, share of parked cars by hour, tree distance, how high kerbs and hedges are, how much of a yard is covered. Each with source or "guess".
+5. What only an eye can see and a rule never will: that list goes to 1021.
+
+# 1020a – The world check
+
+**Who:** second AI · **Branch:** `task/1020a-world-check`, from 0863c's finished branch · **Area:** new `core/world_check.py`, `blender/world_check.py`, tests, `tasks/1020/CHECK-API.md`. Not in a panel yet: no version, no guide
+A function that goes over a made place and gives a list: **what · where (point) · how bad · seen from (eye place and direction) · which piece (its lasting name) · what would mend it.** Nothing is changed. It is used by the tests, by 1020f, by the user ("Look over the place", later) and by the AI of 1021.
+1. **Wrong:** something stands in a street, in water, in another thing, in the air, in the ground; a door without a way to it, a gate that leads nowhere, a road that ends in a wall, a step in a road, a tree through a roof, a wire through a house, two surfaces in one plane.
+2. **Looks generated:** the same thing in the same pose within sight of itself; the same colour or roof in a row where the style does not say so; a straight empty edge over 40 m; a bare surface over 600 m²; everything at right angles; distances that are all the same; a wood without an edge.
+3. **Empty:** at 100 points on streets chosen by number: what is seen within 10, 50 and 200 m, against 1020p's numbers when they are there, else your own marked as guess.
+4. Each kind has a limit that can be set, a test place that has the fault and one like it that has not. **Few false ones count more than finding all:** on 0863a's six places at most 5 % false, looked at one by one.
+5. 1 km² of town in under 10 s on the 4-core machine, beside 25,000 parts.
+
+# 1020b – Along the street
+
+**Who:** second AI · **Branch:** `task/1020b-along-the-street`, from 0863c's finished branch · **Area:** new `core/place_street.py`, `core/place_street_rules.json`, tests, `tasks/1020/STREET-API.md`
+From a `Place` (streets with class, width, crossings, houses, stops of the map): lamp posts at their real distances and sides, signs and markings that belong (give way, stop, speed, parking, street names invented), parked cars in bays and at kerbs by hour and quarter, bins, bicycle stands, benches, stops with shelter, cabinets, bollards, manholes and drains, trees in rows with their guards, posters, a skip, a van at work now and then. **Nothing** in a doorway, a crossing's sight triangle, a drive, a swept way (0884b), a dropped kerb. What the map gives wins over the rule.
+**Last step, when 1015a is on `main`:** the line in the maker, a tick "Street things" with Few · Usual · Many; then lane tests, one `[full run]`.
+
+# 1020c – The land between
+
+**Who:** second AI · **Branch:** `task/1020c-the-land-between`, from 0863c's finished branch · **Area:** new `core/place_land.py`, its rules file, tests, `tasks/1020/LAND-API.md`
+From land use of the map: fields with a direction, tramlines and a headland, crops by country and month; meadow with fence, trough, gate and worn way; orchards and vineyards in rows; woods with shrubs and grass at the edge, rides, felled patches; heath, reed at water; parks with paths, benches and single large trees; playground, sports fields with lines and goals, allotments, cemetery, car parks with bays, lanes and trees, a school yard. Hedges, ditches and rows of trees between fields. Where the map says nothing, what lies round it decides, and it says "guess".
+**Last step** as in b, a tick "Land in detail".
+
+# 1020d – Every country its own
+
+**Who:** second AI · **Branch:** `task/1020d-every-country-its-own` · **Area:** new `core/place_region.py` with data files `core/place_regions/<code>.json`, tests, `tasks/1020/REGION-API.md`
+A place on the earth gives: driving side, road markings, sign family, lamp and pole kinds, power lines over ground or not, kerb, paving, usual fences and hedges, bins, bus stops, usual plants (0818's regions), house styles by year (names of 1018's styles; missing ones as "wanted"), rail kinds (0904c's countries). First: NL, BE, DE, DK, NO, SE, GB, IE, FR, ES, PT, IT, PL, US, JP, AU, and one plain default. Every line with its source or "guess". A country without a file takes its neighbour's and says so. b and c read it when it is there.
+
+# 1020e – The ground
+
+**Who:** worker · **Model:** Opus · effort High · **Starts:** when j and 1018b are on `main` · **Area:** `core/ground_looks.py`, new `core/ground_wear.py`, `blender/maker_terrain.py`, `blender/maker_scatter.py` after j, tests, page
+From 1020p's rows E, W, P, N (edges, unworn ground, lost paths, bare waterline): 55 of 120 views.
+1. **An edge is a thing:** grass against paving, gravel against grass, field against ditch, sand against pavement each get their own edge (a raised lip of soil, a frayed line, weeds, grit washed over, a drip line at a wall), by age and care, not a blur between two pictures.
+2. **Wear:** where people cut the corner, at gates, bus stops, benches, under swings; where trucks turn, park and brake; wheel tracks on verges and at site entrances; worked out from streets, doors, gates and swept ways.
+3. **Wet and dry:** pools where the ground is low, dark damp foot of walls, dried mud with cracks, algae and a wet band at the water, puddles that mirror; one slider, and by the weather.
+4. The same places before and beside after, 1020p's twelve maps and cameras (`tasks/1020/REF-judged.md`, "Repeating"). **Page for his OK,** one `[full run]`, queue. At most 1.1 x the render time, no more ground pictures in memory than today (1006h's rule).
+
+# 1020g – The far land: which techniques
+
+**Who:** second AI · findings, small trials and pictures; no app code, no branch, no test run · **File:** `tasks/1020/REF-far.md` with small pictures in `tasks/1020/g/`, to `main` with `[skip ci]` early and again as it grows
+Work in a detached copy of `origin/claude/nice-bardeen-0jhuyl` (0863d: `core/place_far.py`, its report and `tasks/layout/0863d.md`). Today: one far mesh of 150,000 triangles for 30 km, coloured by land cover or a satellite picture, blocks for houses, simple crowns for trees.
+1. **What gives it away:** six invented places (hills, polder, coast, town's edge, port, mountains) × eye height, 30 m, 150 m × clear, hazy, low sun, overcast. Ranked, beside links to photos of such views.
+2. **Techniques, at least ten, tried where it takes under an hour and else judged from sources:** rings of finer and finer ground round the camera; ground shape added below the data's grid (ridges, erosion, ditches, field edges) and only where it can be true; colour and roughness from cover, slope, height, season and a satellite picture together, without its shadows and seams; haze that is right for distance, height and sun; woods as many crowns with light through them, as cards in eight directions, as a volume; towns from real footprints with roofs, chimneys, church towers and lit windows; landmarks and what stands up on the horizon (masts, wind turbines, silos, cranes, water towers, pylons with wires, ships); movement (turbines, cars as lights, smoke, birds); water that mirrors at a flat angle; one picture all round made once from the app's own land, with parallax for the nearest ring; ready skies with land in them and their terms. For each: what it does for the picture, cost in time, memory and work on 1 km² + 30 km, also in the live view, and with a moving camera or a flight.
+3. **The transfer from the square to the far land:** why it is seen (sharpness, colour, density, roads and ditches that stop, height steps, light). At least four ways to hide it (a ring of 200 – 500 m in between where things thin out; roads, water and rows of trees that go on; one colour table for both; the edge laid along a real line such as a dyke, a wood, a motorway), tried on two places, shown side by side.
+4. **Better objects behind:** which twenty, how large, at which distance which form, how many a km² by kind of land; which the app has.
+5. **Your proposal:** what to build first, second, third, with the expected gain and cost, as a brief for h. **Three pictures the owner can choose between,** each of the same two views.
+End with "READY FOR THE LEAD: 1020g".
+
+# 1020h – The far land, round 2
+
+**Who:** worker · **Model:** Opus · effort High · **Starts:** 0863d on `main` and his pick of A, B or C (`tasks/1020/REF-far.md`; the lead advises B) · **Branch:** `task/1020h-far-land-2` · **Area:** `core/place_far.py`, new `core/place_far_town.py`, `core/place_far_marks.py`, `blender/outdoor_looks.py`, tests, page
+Read `tasks/1020/REF-far.md` ("Brief for h", the twenty objects, the four ways over the edge) and `tasks/layout/0863d.md`.
+1. **One list of what crosses the edge,** made first and shared with **i** (`tasks/1020/EDGE-API.md`, early on `main`): roads, tracks, water, rows of trees, field lines, each with its lasting name, middle line, width, height, surface, where its marks stand, and where it ends in truth. i makes the joint, h what goes on behind it. Corridors are kept free before anything is planted or built.
+2. **The district can be read by its horizon:** what the land is used for decides what stands there, not one number of houses for all (port and polder both stop at 2,600 houses today). Real footprints where the map has them; else roofs by street, "guess". Then the objects of the reading in its order: halls, tanks, ships, cranes, church towers, turbines; masts and pylons with wires.
+3. **Woods:** crowns on edges and in gaps, a closed roof of leaves inside. No cards that turn with the camera (the reading measured two ghosts).
+4. **Light and distance:** colour by month, wetness and height as in the square; haze by height only where it helps. Water keeps its mirror.
+5. **Limits:** 150,000 triangles, 3 MB of heights, at most 5 % more turning time (Heavy); the seam, a known road and what the user moved are never what is cut. Everything stays the same from every side and through a flight.
+6. **Page for his OK:** the two views of the reading and its three worst, before and beside after; a slow flight over the edge both ways. One `[full run]`, queue.
+
+# 1020i – The seams
+
+**Who:** worker · **Model:** Opus · effort High · **Starts:** when 0863d and 1015a are on `main` · **Area:** `core/place_extras.py` (`_end`, `_one_bridge`, quay ends), `core/extra_pieces.py`, `core/place_far.py` (its inner ring), new `core/place_seams.py`, tests, page
+1. **Bridge to road:** the road's surface, camber, kerbs, walks, markings and wear run on over the joint without a step in height, width or colour; a movement joint as a real thing; the barrier runs on past the bridge and ends as it does in reality.
+2. **Bridge to ground:** abutment with wing walls, a bank of the right slope with grass, stone pitching or concrete under the deck, stairs or a path where there is one, drain and dry strip under it where nothing grows; the bed below goes on. No straight cut in the terrain, no floating end, no road that sinks into the bank.
+3. **The same for** tunnel mouths, quays (their ends meet the bank with a return wall or stones), jetties, retaining walls, yards against grass.
+4. **The square's edge:** from g, the cheapest good way; h goes on from there.
+5. **A test that measures it:** along both sides of every joint: step ≤ 10 mm, slope changes ≤ 1.5 %, no gap, no two faces in one plane, colour the same; on 0863a's nasty maps and 20 by chance.
+**Page for his OK:** each seam from eye height and from 10 m, before beside after. Then "WAITING FOR YOU:"; one `[full run]`, queue.
+
+# 1020j – The first mends of the judge's list
+
+**Who:** second AI · **Branch:** `task/1020j-first-mends`, **from 0863d's finished branch** `claude/nice-bardeen-0jhuyl` (0863c is in it; both queued) · **Area:** only the lines named in `tasks/1020/REF-judged.md`. Three others change `real_place.py` and `make_place.py` (0863f, 1015a, 0820c): small changes, own functions, no moving of lines
+1. **G, grass on paving** (29 of 72 street views): dense grass keeps off the final paved outline, walks and drives; a few weeds in a joint may stay. Both the scatter and the dense way.
+2. **P, lost paths:** the middle of a mapped path keeps its own surface at every grid step, its sides soft.
+3. **M, two lanes** of a one-way motorway are drawn as two; a single slip road stays single.
+4. **B, a mapped bridge over water narrower than 20 m stays a bridge** (canals of 14 and 19.9 m); 1015a builds it, so here it only must stand in `Place.bridges`.
+5. **Wrong notes:** heights guessed for bridges are not counted as buildings; a crop the map names is not "guess".
+**Shown** with 1020p's own cameras before and after, small. A test each that fails before. Time and memory as before within 2 %. One `[full run]`, `changes/1020j.md`, report, "READY FOR THE LEAD: 1020j".
+
+---
+
+## Reports

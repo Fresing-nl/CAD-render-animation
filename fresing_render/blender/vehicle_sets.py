@@ -92,12 +92,12 @@ def _meta(root) -> dict:
     return B.meta_of(B._library(B.spec(root), root.type != "MESH"))
 
 
-def put(scene, sp: dict, x: float, y: float, heading: float = 0.0, z: float | None = None, ground=None, lights: bool = True):
-    """A vehicle on the ground at (x, y) – its front axle's middle –, ``z`` = about how high that is. Returns its top object."""
+def put(scene, sp: dict, x: float, y: float, heading: float = 0.0, z: float | None = None, ground=None, lights: bool = True, parts: bool = False):
+    """A vehicle on the ground at (x, y) – its front axle's middle –, ``z`` = about how high that is; ``parts``: with wheels that turn. Returns its top object."""
     ground = ground or ground_of(scene)
     if lights:                                                            # (of many, ``make`` has seen to it)
-        vehicle_ahead.ensure([sp])
-    root = B.add(scene, sp, (x, y, 0.0), heading, lights=lights)
+        vehicle_ahead.ensure([sp], parts=parts)
+    root = B.add(scene, sp, (x, y, 0.0), heading, parts=parts, lights=lights)
     root.matrix_world = stand(ground, feet(sp, _meta(root)), x, y, heading, start_at(ground, x, y, z))
     return root
 
@@ -171,20 +171,27 @@ def change_all(scene, jobs: list) -> tuple:
 
 
 def _change_all(scene, jobs: list, ground, words: list) -> int:
-    n, fixed = 0, [r for r, sp in jobs if on_axles(r) and SP.shape_key(sp) != SP.shape_key(B.spec(r))]
+    n, relight = 0, []
+    fixed = [r for r, sp in jobs if on_axles(r) and SP.shape_key(sp) != SP.shape_key(B.spec(r))]
     if fixed:
         words.append(f"'{fixed[0].name}' is on its axles, with its joints: only its paint, dirt and lamps can be changed. For another "
                      "vehicle, remove it and add a new one")
         jobs = [(r, sp) for r, sp in jobs if r not in fixed]
-    vehicle_ahead.ensure([sp for _r, sp in jobs])
+    for parts in (False, True):                                          # (one on its wheels stays in parts)
+        vehicle_ahead.ensure([sp for r, sp in jobs if (r.type != "MESH") == parts], parts=parts)
     for root, sp in jobs:
         try:
-            turn_into(scene, root, sp, ground, last=False)
+            before = SP.shape_key(B.spec(root))
+            after = turn_into(scene, root, sp, ground, last=False)
+            # Only a rebuilt shape needs new lights. Refresh deletes the old
+            # objects, including their keys and links to things they carry.
+            if SP.shape_key(after) != before:
+                relight.append(root)
             n += 1
         except ValueError as exc:
             words.append(f"{root.name}: {exc}")
     B.tidy()
-    _lights(scene, [r for r, _sp in jobs])
+    _lights(scene, relight)
     return n
 
 
@@ -286,7 +293,7 @@ def lanes(road) -> list:
     """[(name, line in its driving direction, is it the outer lane?)]."""
     from ..core import roads as R
     per = max(road.lanes // 2, 1)
-    return [(f"{road.id} {k}", R.lane_line(road, k), abs(k) == per) for k in ([1] if road.lanes == 1 else [*range(1, per + 1), *range(-1, -per - 1, -1)])]
+    return [(f"{road.id} {k}", R.lane_line(road, k), R.outer_lane(road, k)) for k in ([1] if road.lanes == 1 else [*range(1, per + 1), *range(-1, -per - 1, -1)])]
 
 
 def near_lane(scene, x: float, y: float, reach: float = 2.5):

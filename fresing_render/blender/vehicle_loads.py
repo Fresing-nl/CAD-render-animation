@@ -14,6 +14,7 @@ from . import build, lamps, logic, tree_maps, vehicles as B
 
 OWN = (B.PART, B.LOGO, lamps.GLOW, lamps.LIGHT, lamps.BEAM)
 MOVES = ("location", "rotation", "scale", "delta_")
+ON_FACES = ("SHRINKWRAP", "FOLLOW_PATH", "CLAMP_TO", "GEOMETRY_ATTRIBUTE")     # constraints that need a shape to point at
 
 
 def _is_own(o) -> bool:
@@ -40,6 +41,8 @@ def held(objects) -> list:
 
 def _animated(o) -> bool:
     """User animation on a vehicle or one of its own objects. Lamps supply their own drivers even on a new vehicle."""
+    if getattr(o.data, "shape_keys", None) is not None:              # (the app gives a vehicle none: 0999b)
+        return True
     for owner in (o, o.data):
         ad = getattr(owner, "animation_data", None)
         if ad is None:
@@ -78,6 +81,14 @@ def _keyed(o) -> bool:
     return ad is not None and (bool(ad.nla_tracks) or any(c.data_path.startswith(MOVES) for c in (*lamps._curves(o), *ad.drivers)))
 
 
+def _own_place_says_it(o, leaving) -> bool:
+    """Is one place enough for ``o`` once the constraints ``leaving`` are gone – at every frame? Not with a parent, keys or another constraint left."""
+    from .vessel_motion import CON
+    ad = o.animation_data
+    return o.parent is None and not _keyed(o) and all(c in leaving or c.name == CON for c in o.constraints) \
+        and not (ad is not None and any(c.data_path.startswith("constraints[") for c in (*lamps._curves(o), *ad.drivers)))
+
+
 def _carry(o):
     """What its own place is counted from because of its parent; None = not to be said so simply (it hangs on a corner of a mesh, or on a bone)."""
     return logic.world(o.parent) @ o.matrix_parent_inverse if o.parent_type == "OBJECT" else None
@@ -91,13 +102,39 @@ def _free(o, at: Matrix | None, world: Matrix) -> None:
     o.matrix_basis = at @ o.matrix_basis if at is not None else world
 
 
-def _on_a_stand(o, at: Matrix) -> None:
-    """Keep the former parent or hold transform separate from the channels that keys and drivers rewrite each frame."""
-    stand = bpy.data.objects.new(f"{o.name} stand", None)
+def _stand(o, at: Matrix, like=None):
+    """An empty at ``at`` that takes the place of what ``o`` was on. ``like``: an object whose faces or curve ``o`` needs there: a hidden copy of it instead."""
+    stand = bpy.data.objects.new(f"{o.name} stand", None) if like is None else like.copy()
+    if like is not None:
+        stand.name, stand.parent = f"{o.name} stand", None
+        stand.animation_data_clear()
+        stand.constraints.clear()
+        for k in list(stand.keys()):                                      # (no part of a vehicle any more)
+            del stand[k]
+        stand.display_type, stand.hide_render = "BOUNDS", True
     stand.empty_display_size = .5
     for col in o.users_collection:
         col.objects.link(stand)
     stand.matrix_basis = at
+    return stand
+
+
+def _stand_for(o, c):
+    """What ``o``'s constraint ``c`` points at from now on: it stands where its target stands, so ``c`` gives the same at every frame."""
+    t = c.target
+    like = t if c.type in ON_FACES or getattr(c, "subtarget", "") else None
+    on = _carry(t) if t.parent is not None and getattr(c, "target_space", "WORLD") != "WORLD" else None
+    if on is None:
+        return _stand(o, logic.world(t), like)
+    stand = _stand(o, t.matrix_basis.copy(), like)                        # (its place is read from its parent on)
+    stand.parent = _stand(o, on)
+    stand.matrix_parent_inverse = Matrix.Identity(4)
+    return stand
+
+
+def _on_a_stand(o, at: Matrix) -> None:
+    """Keep the former parent or hold transform separate from the channels that keys and drivers rewrite each frame."""
+    stand = _stand(o, at)
     was = o.matrix_basis.copy()
     o.parent = stand
     o.matrix_parent_inverse = Matrix.Identity(4)
@@ -135,19 +172,31 @@ def _loosen(scene, others: list, tied: list) -> list:
         o.parent = None
         o.matrix_basis = was
         _free(o, at, world)
+    kept, stands, leaving = [], {}, {}
+    for o, c, _at, _world in ties:
+        leaving.setdefault(o, []).append(c)
+    plain = {o for o, cs in leaving.items() if _own_place_says_it(o, cs)}
     for o, c, at, world in ties:
+        if at is None and o not in plain or at is not None and o.parent is not None:
+            # What it follows comes on top of its keys, its own parent and its other constraints: no place of its own says all that (0999b, 1000e). It stays
+            # tied, to a stand where the vehicle was.
+            row = o, c.target, getattr(c, "target_space", "WORLD") != "WORLD", c.type in ON_FACES or getattr(c, "subtarget", "")
+            c.target = stands[row] = stands.get(row) or _stand_for(o, c)
+            if c.name == build.HOLD:                                     # (that name is for a part of a machine; the ship takes this one along)
+                c.name = f"{build.HOLD} (stand)"
+            kept.append(o)
+            continue
         o.constraints.remove(c)
-        if at is not None:
-            if _keyed(o):
-                _on_a_stand(o, at)
-            else:
-                _free(o, at, world)
-        elif o.parent is None and not _keyed(o):
-            o.matrix_basis = world
+        if at is None:
+            _free(o, None, world)
+        elif _keyed(o):
+            _on_a_stand(o, at)
+        else:
+            _free(o, at, world)
     if ties:
         from . import parts
         parts._ride(scene)
-    return [o.name for o in dict.fromkeys([*others, *(o for o, c, at, _w in ties if at is not None)])]
+    return [o.name for o in dict.fromkeys([*others, *(o for o, c, at, _w in ties if at is not None or o in kept)])]
 
 
 def words(names) -> str:
@@ -159,6 +208,8 @@ def words(names) -> str:
     ob = bpy.data.objects.get(names[0])
     first = f"'{shown_name(ob) if ob is not None else names[0]}'"
     if len(names) == 1:
+        if ob is not None and any(c.type != "CHILD_OF" and getattr(getattr(c, "target", None), "name", "").startswith(f"{ob.name} stand") for c in ob.constraints):
+            return f"{first} followed a vehicle that is gone: it stays where it was"
         return f"{first} was on a vehicle that is gone: it stays where it was"
     return f"{first} and {plural(len(names) - 1, 'more thing', 'more things')} were on vehicles that are gone: they stay where they were"
 

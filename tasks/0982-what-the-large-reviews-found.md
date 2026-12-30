@@ -7,18 +7,20 @@ The lead read the code lines of the ones marked •; the others are the second A
 
 | Task | What | Who · model | Can start |
 | --- | --- | --- | --- |
-| 0982 | Lifting: seven ways to a wrong green | second AI · GPT-6.3 Astra · High | after 0928 and 0858e on `main` |
+| 0982 | Lifting: seven ways to a wrong green | second AI · GPT-6.3 Astra · High | **now, starts from 0858e's green branch** `claude/stoic-turing-ym5rks` |
 | 0983 | Work that can be lost | worker · Opus · High | now |
 | 0984a | Milling: the program that is written | second AI · GPT-6.3 Astra · High | now |
 | 0984b | Milling: reading, travel, tool change, chips | second AI · GPT-6.3 Astra · High | after a, in the same chat |
 | 0985 | Joints: a stroke or a turn that cannot be, said | second AI · GPT-6.3 Astra · High | now |
-| 0986 | Coupling, change, water depth, ramp, bus letters, logos | second AI · GPT-6.3 Astra · Medium | after 0974 and 0884m on `main` |
+| 0986 | Coupling, change, water depth, ramp, bus letters, logos | second AI · GPT-6.3 Astra · Medium | **now, starts from 0884m's green branch** `claude/quirky-volta-nyq4k4` |
 | 0987a | What one hands out: page, STL, instructions | second AI · GPT-6.3 Astra · Medium | now |
 | 0987b | Queue: lens, paint, a short piece, captions | second AI · GPT-6.3 Astra · Medium | after 0971 on `main` |
 | 0988 | Lessons and demo never cost work | second AI · GPT-6.3 Astra · Medium | now |
 | 0989 | Places: three small ones | second AI · GPT-6.3 Astra · Medium | now, in the same chat as 0987a |
 | 0990a | Assets, Uninstall and a print set never cost a file | worker · Opus · High | after 0949a on `main` (same print files) |
-| 0990b | Render server: every picture arrives before anything is deleted | second AI · GPT-6.3 Astra · High | after 0966 on `main` |
+| 0990b | Render server: every picture arrives before anything is deleted | second AI · GPT-6.3 Astra · High | **now, starts from 0966's green branch** `task/0966-stop-per-server` |
+
+**"Starts from a green branch"** (lead, 29 Dec 23:5x: the merge train is slow tonight): branch from `main`, merge that branch in first; is it on `main` by then, nothing to merge. Never push to it.
 
 **The findings of 0976b – i** belong to the branches they were found on: each branch's own chat mends its lines in `tasks/0976/<part>/REVIEW-2nd.md` after the owner's OK, together with its merge of `main`, in the same `[full run]`. **0976a** does not wait: `tasks/answers/2026-12-29.md`, "Seventh part".
 
@@ -39,6 +41,38 @@ The lead read the code lines of the ones marked •; the others are the second A
 - **7, 8, 9** as they stand.
 
 **Done when** also: 200 random orders of edit, save, back up, restore, crash, recover, update, two users: after every step the newest work of each project is on disk and opens · **an independent helper who did not write it** tries to lose work for an hour and writes what it tried · files of 0.2.700 open as before.
+
+## Report 0983 (29 Dec 2026)
+
+**Result:** all nine findings of 0977b and the one of 0978d happen, and are mended. An independent helper who did not write the code then found 19 more in the first round and 9 in two later rounds; all that end with work in no file are mended too, except those under "Left open". Every one has a test that failed before.
+
+**What changed for the user**
+- **Restore** opens the chosen backup out of sight first (a second Blender) and puts it in the project's place only when it opens. Refused wherever Save is off, and for a backup of a newer app. The project's file and the open work are both kept as "before Restore".
+- **Recover Last Session** and the question at the start never write into a project the work does not certainly belong to: it opens as a new file. Open work is kept first and named. A damaged copy is passed over for the next one.
+- **Save:** a colleague's version saved meanwhile is kept as "before Save". A save that stops half way on a full disk is noticed (Blender says "saved"): NOT SAVED, the file as it was comes back, the work goes to Documents as a backup, and "Save changes before closing?" does not go on.
+- **Backups:** a free name is always free, order by the real time, the copy just made and what a Save or Restore put aside are not cleaned up at once, one never-saved project no longer pushes out another's. A backup opened by hand is not saved into.
+- **Update to new revision…:** a part that cannot be read is named and the old one stays; each copy's notes are in the report. **Add model from project…:** the notes of every scene.
+
+**Tested**
+- Random orders: `tests/test_work_kept_orders_0983.py`, two users in programs of their own on one folder, checked after every step: **all 200 passed on the final code (10 minutes, four side by side)**. Four of them run in every full run.
+- The helper (a subagent, three rounds, about 65 minutes in all, 124 things tried, also in the real app and on a really full small disk): `tasks/0983/TRIED.md`.
+- Files of 0.2.700 (project, backups, never-saved backup, autosave, list of dealt-with backups, made with that version's code): opened, listed, restored and recovered as before; 20 parts and the joint are there.
+- New test files: `test_work_kept_0983` (35), `test_work_kept_models_0983` (11), `test_open_check_0983` (5), `test_work_kept_found_0983` (41). Real app here: backups 33/33, project lock 23/23, start after a crash 16/16, from project 24/24, import again 23/23. New PC-check line "opens first" in Backups.
+- Measured on the 4-core test machine: the check of a written file 0.25 s for 74 MB; the check that a backup opens 0.7 s for a small project.
+- **Not tried:** Windows. By reading only: a save held back where the unfinished file cannot be moved (`project_lock._hold`), names taken by two windows (`place_new`).
+
+**After merging `main` (30 Dec):** two tests mended, no app code. `test_notice_files::test_a_burst_of_backups_across_midnight` now wants `2026-12-31 23-59-59 (2)` for the third backup of a second: a name never says a time that has not come. `test_backups_0706::test_a_newer_autosave_…` reads the time with its day, as the app says it in the first minutes after midnight.
+
+**Files outside the list, and why:** `importer/runner.py` (says which parts could not be read), `blender/ops_import.py` (its report), `blender/project_name.py` ("Save changes before closing?" went on after a save that failed), new `core/blend_file.py`, `blender/open_check.py`, `open_check_run.py`; `pccheck/lines/app.py`, `core/functions/help.py` for the new line. No running task has them.
+
+**Left open – for the lead**
+1. `blender/updates.py` (0973, on `main` since 0.2.726; outside this task's files, so not touched): `save_project` goes on with "Save and update" when the save failed – ask `backups.save_failed()` after it; `keep_unsaved_work` returning "" should stop the close. The same call in `app_layout.py`. The work is in Documents meanwhile, unless that disk is full too.
+2. Clocks: with the backups on this PC and the project on a share whose clock differs, "newer than your saved project" can be wrong both ways. Nothing is deleted by it.
+3. A part both renamed and unreadable in the new file is removed, and named in the report; the guide says so.
+4. Two saves refused by two windows in the same moment: one could pass. Only seen when forced.
+5. Backups are not found again after the project's folder or the picked backup folder is renamed, or when the same project is opened by another path (drive letter or server name); they are still on the disk.
+
+**Runs:** two full runs: 52608010354, green at the first try; and 52652818722 after `main` was merged (30 Dec), which must be green before this is queued again · **Subagents:** one (the helper; it changed no app code). · **Model and effort:** Opus · High, right: the later rounds needed it.
 
 # 0984 – Milling: a program that can be trusted (the second AI builds)
 
@@ -64,14 +98,14 @@ The lead read the code lines of the ones marked •; the others are the second A
 
 # 0986 – Coupling, change, water depth, ramp, letters, logos (the second AI builds)
 
-**Branch:** `task/0986-vehicles-keep-links`. **Files:** those in the fix rows of `tasks/0975/c/REVIEW-2nd.md`. All seven of 0975c. 1: keys in strips and drivers move along like plain keys do since 0968, or the change says what it drops **before** it does it. 5: look for letters that read backwards on **every** vehicle, ship and train with words on both sides, not on the bus alone.
+**Branch:** `task/0986-vehicles-keep-links`. **Files:** those in the fix rows of `tasks/0975/c/REVIEW-2nd.md`. All seven of 0975c. **Also** (lead, 29 Dec evening; steps there): `tasks/0998/b/REVIEW-2nd.md` **5** (coupling hides a trailer that was keyed to appear), `tasks/0998/c/REVIEW-2nd.md` **1** (a refused Change takes the lamps' keys) and the **first fault** of `tasks/0996/f/REVIEW-2nd.md`: coupling two vehicles that stand there asks the same fifth-wheel limit as the configurator and says so. **Also** (lead, 29 Dec, 23:5x) `tasks/1002/c/REVIEW-2nd.md` **1** (changing the trailer alone takes the truck's own tyre setting away: what the new pair does not change stays) and **3** ("goes round the legal ring" is said for a pair whose trailer cuts 46 cm into the island: the pair's own clearance is measured first; what the law allows is said apart from it). 1: keys in strips and drivers move along like plain keys do since 0968, or the change says what it drops **before** it does it. `vehicle_loads.py` is 0999b's until that is on `main` (`claude/affectionate-franklin-ifbdcm`): keep to the function your point names. 5: look for letters that read backwards on **every** vehicle, ship and train with words on both sides, not on the bus alone.
 
 # 0987 – What one hands out, and the queue (the second AI builds)
 
 **a** · **Branch:** `task/0987a-what-one-hands-out`. **Files:** `blender/web3d.py`, `ops_web3d.py`, `ops_export_mesh.py`, `core/export_mesh.py`, `core/instructions_sheet.py`; guide where it promises it; tests. All four of 0977e.
 - **2 • first – it can show a client what was to stay hidden:** with "Hide part names" on, no own word, label, file name or id of a part is anywhere in the page's file, whatever else is on or off. The test reads the whole file, with every tick in both positions.
 - **1 •** only a zip that this app made for that page is removed (told by what is in it), else it stays and the result says so.
-**b** · **Branch:** `task/0987b-queue-keeps-what-was-queued`, after 0971. **Files:** `blender/queue.py`, `states.py`, `ops_motion.py`, `estimate.py`, `video.py`, `callouts.py`, `core/brand.py`; guide `060-cables.md` (the slide selection, 0977a 7); tests. All six of 0977f, and 0977a's fix rows. The rule: what is queued is rendered as it was when it was queued, or the row says what changed.
+**b** · **Branch:** `task/0987b-queue-keeps-what-was-queued`, after 0971. **Files:** `blender/queue.py`, `states.py`, `ops_motion.py`, `estimate.py`, `video.py`, `callouts.py`, `core/brand.py`; guide `060-cables.md` (the slide selection, 0977a 7); tests. All six of 0977f, and 0977a's fix rows. **Also** `tasks/0998/b/REVIEW-2nd.md` **4**: Current view says when a drive was changed after it was queued. After 1000h, in the same chat. The rule: what is queued is rendered as it was when it was queued, or the row says what changed.
 
 # 0988 – Lessons and demo never cost work (the second AI builds)
 
@@ -89,5 +123,108 @@ The rule behind all twelve: **delete only what this app made, after the copy tha
 **a – assets, Uninstall, print set** · **Who:** worker · **Model:** Opus · effort High · **Files:** `core/assets_install.py`, `installer/`: Install and both Uninstall scripts, `core/print_set.py`, `core/print_model.py`; tests. Findings **1 first (the only copy of a project can go)**, 2, 6, 7, 4, 5, 8. **Not:** `core/updates.py`, `update_helper.py` (0973).
 **Done when** also: an independent helper who did not write it tries links, same sizes, names in capitals, a stop at every step · 300 random installs and 200 print folders, a list of all files before and after: only our own are gone.
 
-**b – the render server** (the second AI builds) · **Branch:** `task/0990b-server-every-picture`. **Files:** `server/sender.py`, `farm.py`, `share.py`, `receiver.py`, `blender/server_link.py`; tests. Findings 9, 10, 11, 3, 12. The server throws a run away only after the PC has said, picture by picture with checksums, that it has them; that holds over a restart of either side.
+## Report – 0990a (29 Dec, branch `claude/nice-ritchie-6jqam1`)
+
+**Result:** all seven findings happened on `main` of 29 December and are fixed, each with a test that failed before. The app, the
+installer and Uninstall now delete a file only when its name or its checksum says that the app wrote it, and never through a link.
+
+| Finding | What happened | Now |
+| --- | --- | --- |
+| 1 – link back counts as a copy | the only copy of the project went | a copy is another file, read back and byte for byte the same; a linked pack folder is left alone |
+| 2 – Uninstall deletes what Make kept | names beginning like the app's went | the app's files by their whole name; the rest stays and is named |
+| 6 – same size after a stopped unpacking | the saved-over file went | size **and** SHA-256 in the list; an older list also needs the times to fit |
+| 7 – Repair loses the start picture | gone when the extension was damaged | kept first, as `splash (own).png` |
+| 4 – Make empties a linked STL folder | both STLs in the linked folder went | nothing is taken through a link |
+| 5 – a stopped print claims later edits | the edit went | the journal holds size and checksum; a name in use is the user's |
+| 8 – a damaged print replaces the good one | the good set went | read back before the change; the good set stays |
+
+**The independent helper** (one subagent, did not write the code, ~14 minutes) stopped the work at every step (uninstall 151, pack
+56, extension 49, repair 79 sampled, print set 27) and lost nothing by that, but found ten more ways to lose a file, all fixed and
+tested here except one (first line of "Open"): Uninstall took other add-ons, licence texts written in by the user, shortcuts of
+another install, files in the Toolbox folder, and walked through a Windows junction; a file **copied** into the extension kept its
+old time and passed for the app's; the installer wrote through links; files with a new name were not said. After the fixes its
+stop scripts ran again, sampled (uninstall every 4th step, extension every 3rd, pack every 5th) and lost nothing.
+
+**Tested on the 4-core test machine (Linux, PowerShell 7.4):** 300 random installs and starts with links and same-size edits, 200
+random print folders, all files listed before and after: only our own were gone. 845 tests that name the changed files pass.
+Uninstall on a copy of a made-up real install left none of the app's settings; it had also been leaving the app's cached
+pictures (sea, gear, looks), now taken. **On GitHub's Windows machine:** install, repair, uninstall and nine of the
+keep-files cases in Windows PowerShell 5.1.
+
+**Files outside the section, and why** (no running task has them): `tools/build_release.py` (checksums in the extension's list),
+`blender/print_model.py` (shows what stays), `tools/ci_windows_install.ps1` (the new cases on Windows), guide `050-start.md`.
+
+**Open**
+- A file saved in the extension's folder in the seconds while Blender replaces it can still go.
+- A file **moved** (not copied) into the extension of an install made before this version, as big as the app's file of that name and
+  older than the install, cannot be told from the app's. New installs have checksums.
+- `core/demo_kits.add` removes a kit's folder whole, also with a file of the user's in it (another section's file).
+- **Question for the owner:** Uninstall takes the app's settings, with the set-ups and presets saved in it; the window now says so
+  first. Should saved set-ups stay instead?
+
+**Runs:** three `[full run]`s. The first was red in two pieces, both by this change: a real-app test no longer found the installer's
+preference step (a line moved), and Uninstall on Windows left one system file of a library (`msvcp140-….dll`). The second was red
+on that file again: the first repair took the library's own list for what stands on the PC. In fact Blender 5.2.3 spoils that row when
+it moves the file (the checksum is lost). Now the file goes by the checksum in its own name; found and tested with the four real Windows
+libraries, unpacked by Blender's own code. (Also red there: `test_mine_has_the_two_folders`, known to fail at random.)
+The third was green (23 min), with `main` merged in: task 0973 had landed, and Uninstall now knows the two names it added (`mend.json`,
+the safety copy `kept`).
+**Model · effort:** Opus · High, right: the installer rules and the helper's findings needed it.
+
+**b – the render server** (the second AI builds) · **Branch:** `task/0990b-server-every-picture`. **Files:** `server/sender.py`, `farm.py`, `share.py`, `receiver.py`, `blender/server_link.py`; tests. Findings 9, 10, 11, 3, 12. **Also** `tasks/0998/b/REVIEW-2nd.md` **1**: only the earlier pictures this job and this range need go to the server. The server throws a run away only after the PC has said, picture by picture with checksums, that it has them; that holds over a restart of either side.
 **Done when** also: 100 films with a stop of either side at a random moment, a full disk and an unreadable picture: every picture right on the PC, or the run still on the server with the reason on the screen.
+
+## Report 0984a – the program that is written
+
+Reproduced all six on 200ee0c55. Both approaches reached Z11 at rapid, including the 2 mm allowance case. The new programs approach at feed and keep every rapid above even the raw block. The reader checks the rounded moves before writing. A selected holder is checked at its widest radius against a conservative stock grid across tools. Only fully swept cells count as cleared. A short T2 holder failed on intact stock and passed after T1 cleared it. This can refuse a tight but possible cut. Start with the tip clear. Check the actual machine, spindle, clamps, changer and program in the control’s simulation first.
+
+Roughing covers the whole block. Manual 5 rpm and 2 mm/min now give S5 and F2, with F1 on entry. Parentheses in names read cleanly. The X99 destination survived Make, and A exported X1 after B wrote X2. New unsaved paths are private to each Make. A changed destination needs fresh confirmation, including the first Make. Build and export check the stored program signature.
+
+Linux, Blender 5.2.3. 56 toolpath and CNC checks passed, including 100 seeded random box pairs with varied sizes and directions, all four roughers and three finishing kinds. Read-back sweeps against solid boxes, disjoint bounds then Manifold intersections, found no rapid cut or part intrusion above 1e-8 mm³. Curved CAD test within its existing 0.01 mm limit. Guide built and precheck passed. No physical cuts or Windows test locally. Codex GPT-6, requested GPT-6.3 Astra · High. Exact picker settings unavailable. High suits the risk. No subagents.
+
+## Report 0989
+
+Reproduced the first three of 0977g on 966c1120a. Nine regression cases failed before the fixes.
+
+- A 67,500,045-byte DXF replaced a readable 20 × 15 m workshop and the reader then refused it. Now the save refuses it and the old file stays byte for byte. Checked the same limits on JSON, picture and plan lines, and a plan exactly at the limit. The writer and reader also agree on valid plan names.
+- Used the warning option to keep existing road shapes. The adjacent pins gave 1.04265 m at point 2 with no warning. Now it says 1.04 m against 1.00 m requested, also after reload. The same 2 cm tolerance applies with or without a crossing.
+- The 1 m warehouse drew at 1.8 m. A changed height now counts as an estimate and gives both heights, including tanks and the upper limit. Normal rounding keeps the map source (10 ft and 3.048 m).
+
+Linux, Blender 5.2.3. 551 passed across roads, workshop presets, real place and the new cases. Guide rebuilt and checked. Precheck passed. Two [full run] pushes. Run 52602116954 caught the missing wall limit explanation for a tall house in Linux suite 101. Restored that detail alongside the total height. All 173 tests in that group and 312 Places and map tests passed locally after the change. GPT-6, actual picker variant and effort unavailable. The requested Medium fit.
+
+**0989 after 0629e (1009 point 1).** Merged main 421334144. All roads read the pins in one pass. Two tests failed first with the old advice. The warning now names the crossing or roundabout, the bridge (6.90 m drawn for 12.00 m requested), or tells you to separate the pins. Checked the last sentence again after reload. Linux with bpy 5.2.3, 673 passed across roads, workshop presets, real place and 0989. One undo test skipped for lack of the Blender 5.2.3 executable. The list tool flagged two crane sets. Both matched a fresh build of untouched main here after the tool’s rounding check, so the saved lists stay as on main. One further [full run] requested for the merge. GPT-6, picker variant and effort unavailable. Medium suited the work.
+
+## Report 0987a
+
+Reproduced all four on 200ee0c55. Six cases failed first, including PRIVATE-42 with Labels off and on, and an unrelated zip both below and above the packing limit.
+
+- Hide part names skips part labels, custom groups and Film text and uses a plain page title. Tested the HTML and unpacked model, including all eight Film tick combinations. As in 0179, independent view names remain a separate choice. Check camera, slider and animation names and lettering in pictures before sharing.
+- Only a marked single-page zip matching the previous HTML byte for byte can be replaced or removed. Older unmarked zips stay. The message and Send choice point to the HTML in that case. Also needed core/customer.py for the mark, check and safe temporary file, and pccheck/lines/web3d.py to request a named export when testing Film text.
+- Each per-part STL set gets a fresh folder, named even for one file. Long identifiers wrap and paginate in the parts list. Step panels point to the list when short of space.
+
+Linux, Blender 5.2.3. 99 passed, one browser test skipped then passed with the same camera assertions in installed Chromium serving the page in memory. All 24 customer tests passed again after the last zip guard. Guide built and checked, precheck passed. Two [full run] pushes. Run 52587236877 found a stale PC check fingerprint in Linux suite 90. Regeneration changed just web3d_film and both split tests passed locally. GPT-6, actual picker variant and effort unavailable. The requested Medium fit.
+
+The stock PC check timed out starting Chromium. With a local Playwright launcher in its place the Film PC check passed (126 frames, worst 2.17 mm and 0.020°). No launcher changes committed.
+
+## Report 0986 – Vehicles keep their links
+
+Built on main 6d41808c2 with 0884m 2e2a1f983 as instructed. Repeated all seven of 0975c and all five additions before fixing them. Regression cases failed first on that combined tree.
+
+- Coupling now uses Blender's animation copy. At frame 11 the strip gave 2.5 before coupling and 5 afterwards, now 2.5 both times. The nine trailer meshes follow the visibility keys both ways. Change names disappearing parts used by drivers and camera focus before the second press.
+- A refused change deleted a keyed beacon and moved its cargo to the truck. A successful edit with the same shape did it too. Only rebuilt shapes need new lights. Swapping the trailer keeps the truck's rig and Soft tyres.
+- The separate coupling now refuses the same 32.9 t on a 12.5 t fifth wheel as the page, before replacing either vehicle. The long flat pair needs 7.66 m inside the 25 m circle, 46 cm too much. The king pin rule is stated separately. The step bed needs about 7.525 m.
+- How deep now checks the evaluated surface, including faces and placement. Lowering two vertices without moving the bounds left 4.384 m on screen instead of 3.871 m. The fresh and cached answers now agree in both directions. The keyed side ramp stays at 5.498 m at frame 10 after raising the deck, formerly 4.498 m.
+- Checked the routes for writing on both sides. Vehicle logos and ship names reverse the horizontal axis with the side. Train strips use the outward normal and painted markings use the side. Found the reflected bus signs and numbers in the actual instances and also in the page preview. Tested F on a city bus and a left-traffic coach. No exhaustive pixel comparison.
+- Two files called their logo Sample. Copy B took A's 101 px picture, now it keeps B's 60 px picture regardless of load order. File choices carry their own picture in memory. The project format is unchanged. The bus page test releases its registration and the next test can register again.
+
+Beyond the original fix rows, vehicle_sets.py controls light replacement, vehicle_trains.py keeps the rigs, combination.py measures the ring and trailer_space.py shares the load check. picture.py also instances signs. ops_vehicles.py and vehicle_marks.py pass the selected picture to previews and train markings. Updated the Vehicles guide, What's new and tests. Left vehicle_loads.py to 0999b.
+
+Linux, Blender 5.2.3. 52 distinct pytest cases passed across the focused runs, including the 100 water poses, the original registration order, the two buses, and repeated changes of a pair. Guide built and checked, local precheck passed. The original full run 52635323150 passed. No local Windows or GPU check. Codex GPT-6, assigned GPT-6.3 Astra · Medium. The exact picker settings are unavailable here. Medium suited the work. No subagents.
+
+### 30 December – 1009 point 2
+
+Merged main da0128772. Both the size check and the preview use the turned pieces, including their matrices. Kept all reports. The list tool regenerated the lists and flagged only the 11 crane curves in the two sets already documented in 0985. Checked the rest of the dump against main and kept main's fixture.
+
+Repeated the lead's logo case. Repainting replaced the 60 × 33 picture with 573 × 281 lettering. Change now reuses the picture packed on that vehicle while the kit stays the same. Tested save, reopen, repaint, change axles and explicitly select two files with the same kit name. The chosen pictures came back at 101 and 60 px. Ten distinct local tests passed, including both bus instances, the page preview and train logos. Guide and local precheck passed.
+
+One post-merge full run [52666708140](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52666708140) on defa1c788. 157 jobs passed. The only test failure was [r44](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52666708140/job/162990156010), the unrelated lifting-gear canvas timing at 190 nodes (157.6 ms, limit 150 ms). The verdict failed with it. GitHub refused the single-job retry and returned HTTP 403 for Re-run failed jobs. The lead needs to retry r44 on this run before queueing.

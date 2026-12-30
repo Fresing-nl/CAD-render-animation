@@ -200,7 +200,7 @@ def test_an_own_file_with_a_name_the_new_pack_uses_is_kept_under_another(zips, t
     (cur / "pack.json").write_text(json.dumps(data), encoding="utf-8")
     (cur / "LICENSE-ASSETS.txt").write_text("my own text")
     res = ai.swap(str(inst), APP)
-    assert res["state"] == "swapped" and res["carried"] == ["LICENSE-ASSETS.txt"] and not res["failed"]
+    assert res["state"] == "swapped" and res["carried"] == ["LICENSE-ASSETS (own).txt"] and not res["failed"]
     assert (cur / "LICENSE-ASSETS (own).txt").read_text() == "my own text"
     assert (cur / "LICENSE-ASSETS.txt").read_text() != "my own text"
 
@@ -514,7 +514,8 @@ def test_the_app_finishes_a_swap_that_was_stopped(app, zips, tmp_path):
 def test_nothing_is_fetched_once_online_access_is_off(app, zips, tmp_path, monkeypatch):
     bai, inst = app
     unzip_to(zips["1.0.0"] / "FresingAssets-1.0.0.zip", inst)
-    offer = bai.check(_folder(zips, tmp_path, "1.1.0"))
+    folder = _folder(zips, tmp_path, "1.1.0")
+    offer = bai.check(folder)
     fetched = []
     monkeypatch.setattr(bai.core_updates, "download", lambda *a, **k: fetched.append(a))
     bai.STATE["check"] = offer
@@ -523,6 +524,15 @@ def test_nothing_is_fetched_once_online_access_is_off(app, zips, tmp_path, monke
     answers = [True, False]                                             # … and between the press and the first byte
     monkeypatch.setattr(bai, "online", lambda: answers.pop(0))
     assert bai.start_download(blocking=True) == "" and bai.DL["error"] == bai.TEXT_OFFLINE and not fetched
+    # each request asks by itself, a redirect too (task 0973)
+    asked = []
+    monkeypatch.setattr(bai, "online", lambda: len(asked) == 0)
+    monkeypatch.setattr(bai.core_updates, "download", lambda *a, allowed, **k: (asked.append(1), core_ask(allowed)))
+    monkeypatch.setattr(bai.core_updates, "fetch_json", lambda *a, allowed, **k: (asked.append(1), core_ask(allowed)))
+    core_ask = bai.core_updates._ask_first
+    assert bai.start_download(blocking=True) == "" and bai.DL["error"] == bai.TEXT_OFFLINE
+    asked.clear()
+    assert bai.check(folder)["line"] == bai.TEXT_OFFLINE and asked
     monkeypatch.undo()
     import bpy
     assert bai.TEST["online"] is None and bai.online() == bool(bpy.app.online_access)

@@ -11,7 +11,7 @@ from dataclasses import asdict, dataclass, field, replace
 import numpy as np
 
 from ..lamps import Lamp
-from . import bake, lettering
+from . import bake, lettering, modular
 from .far import LIMIT
 from .kit import Door, rbox
 from .modular import Posed, Turned, hung, inner_name, inner_on, on, placed_lamps, placed_logo, renamed, stood_lamps
@@ -58,8 +58,10 @@ def _lamps_of(data) -> list:
 
 def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: str = "", split: bool = False) -> Whole:
     shapes, rows, lamps, seen, doors, pivots, steer, logo, places, placed, every, along = {}, {"body": []}, {"body": []}, set(), {}, {"body": [0.0, 0.0, 0.0]}, (), [], [], [], [], {}
-    spots = []
+    spots, first = [], {}
+    pieces = modular.fair(pieces, lambda p: counted(_shape(first, p, budget, far_budget, folder, split)[0].data), budget) if budget.get("whole") else pieces
     for p in pieces:
+        p = p.for_instance()
         s, own = _shape(shapes, p, budget, far_budget, folder, split)
         if own and p.turn[0] * p.turn[1] < 0 and any(q.function in ("left", "right") for q in own):
             p = replace(p, mirrored=True, turn=(p.turn[0], -p.turn[1]))
@@ -150,6 +152,15 @@ def _posed(p, s, own, split, rows, lamps, seen, pivots, doors):
         rows.setdefault(node, []).append(Row(s.key, part, at, tuple(p.turn), tuple(p.rest_at), len(lamps.setdefault(node, [])), rot=tuple(p.rot), says=p.says))
         lamps[node] += mine
     return [list(p.point(m["steer"][0])), list(p.point(m["steer"][1], False))] if m["steer"] else ()
+
+
+def counted(data: dict) -> dict:
+    """{level: triangles} of ``bake.bake_piece``'s arrays."""
+    out: dict = {}
+    for tag, a in data.items():
+        if tag.partition(":")[0] in modular.LEVELS[:3]:                 # (the far shape is boxes, with a limit of its own)
+            out[tag.partition(":")[0]] = out.get(tag.partition(":")[0], 0) + len(a["T"])
+    return out
 
 
 def _shape(shapes, p, budget, far_budget, folder, split):

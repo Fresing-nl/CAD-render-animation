@@ -315,7 +315,7 @@ def test_check(scene, rig, frames=None) -> dict:
         scene.frame_set(int(f))
         dg = bpy.context.evaluated_depsgraph_get()
         at.append(np.array(rig.top.matrix_world.translation))
-        out["tilt"] = max(out["tilt"], *(abs(math.degrees(j.motion["fr_value"])) for k, j in js.items() if k.endswith(".tilt")))
+        out["tilt"] = max([out["tilt"], *(abs(math.degrees(j.motion["fr_value"])) for k, j in js.items() if k.endswith(".tilt"))])
         for it in tracks.items(scene):
             low = []
             for o in tracks.parts_of(scene, it):

@@ -153,7 +153,7 @@ def test_a_fleet_has_one_paint_and_different_set_ups():
 
 def test_a_port_and_a_site_look_like_it():
     share = lambda place, uses: sum(sp["use"] in uses for sp in trucks(300, {"place": place})) / 300    # noqa: E731
-    assert share("port", ("container",)) > .35 and share("site", ("sand", "builder", "machines", "roadworks")) > .6
+    assert share("port", ("container",)) > .35 and share("site", ("sand", "builder", "machines", "roadworks", "concrete", "watering", "suction_dig")) > .7
     assert share("town", ("container", "heavy", "wind_parts")) == 0
 
 

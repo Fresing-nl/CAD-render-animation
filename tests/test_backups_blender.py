@@ -321,10 +321,10 @@ def test_a_failed_save_falls_back(project, monkeypatch):
     real = backups.write_copy
     backups._FAILED.clear()
 
-    def fail_next_to(p):
+    def fail_next_to(p, *_again):
         if os.sep + "Backups" + os.sep in p and "Documents" not in p:
             raise OSError("path too long")
-        real(p)
+        return real(p)
     monkeypatch.setattr(backups, "write_copy", fail_next_to)
     _change("f")
     path = backups.make()
@@ -367,7 +367,7 @@ def test_after_a_sudden_stop_one_question_offers_the_project_with_its_backup(pro
     kept = [b for b in backups.project_backups(project) if b.path != newer]
     assert any(_mark_in(b.path) == "saved" for b in kept), "the saved project kept as a backup"
     handled = core.load_state(backups.state_path())["handled"]
-    assert os.path.basename(unsaved) in handled, "the other one is not asked again at this start"
+    assert core.file_key(unsaved) in handled, "the other one is not asked again at this start"
     b, _mt = backups.offer()
     assert b is None, "the project's backup is not newer any more: no second question when it opens"
 
