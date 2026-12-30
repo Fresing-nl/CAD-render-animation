@@ -4751,7 +4751,7 @@ def scene_car_parks(ctx):
 @line("maker.area", "Surroundings maker: Generate a yard, quay or field round the machine; its pieces changed; a workshop put on a terrain", "next",
       what="Fresing > Surroundings maker…, Outdoor, Generate a yard, quay or field…: each of the three kinds, small, round the test crane, which never "
            "moves; Again and Back; the yard's fence changed to steel pales; a hall put on level ground of its own with a road to its door; "
-           "rendered small (processor, draft): judge a fenced concrete yard with a hall, containers, masts, a gate on the road and trees outside",
+           "rendered small (processor, draft): judge a fenced yard at work: a hall, a gate on the road, stores, painted lines, vehicles and people, and trees outside",
       order=2599)
 def maker_area_line(ctx):
     import time as _time

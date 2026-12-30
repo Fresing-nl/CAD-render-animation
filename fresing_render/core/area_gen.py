@@ -408,6 +408,7 @@ def _use(kind: str, r: G.Rng, fixed: dict) -> str:
 def _site(p: dict, room: "_Room", halls, F, loops, spot, gate, number: int, kind: str) -> WK.Site:
     """The free ground of a place: its halls, the ways before their doors, the machine's place and what a lorry sweeps are taken."""
     site = WK.Site(p, F, number, kind)
+    site.loose = kind == "field"
     for h in halls:
         site.g.take(h.box, 0.1)
         for w in h.ways():

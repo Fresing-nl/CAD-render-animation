@@ -8332,6 +8332,12 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRMaker.area_busy": {
+   "default": 0,
+   "file": "blender/ops_maker_area.py",
+   "kind": "derived",
+   "type": "INT"
+  },
   "FRMaker.area_depth": {
    "default": 0.0,
    "file": "blender/ops_maker_area.py",
@@ -8523,6 +8529,17 @@
    "kind": "derived",
    "type": "ENUM"
   },
+  "FRMaker.area_w_ship": {
+   "default": "ANY",
+   "file": "blender/ops_maker_area.py",
+   "items": {
+    "ANY": 0,
+    "NO": 2,
+    "YES": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
   "FRMaker.area_w_store": {
    "default": "ANY",
    "file": "blender/ops_maker_area.py",
@@ -8542,6 +8559,44 @@
     "few": 2,
     "many": 3,
     "none": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.area_w_use_field": {
+   "default": "ANY",
+   "file": "blender/ops_maker_area.py",
+   "items": {
+    "ANY": 0,
+    "farm": 3,
+    "laydown": 2,
+    "site": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.area_w_use_quay": {
+   "default": "ANY",
+   "file": "blender/ops_maker_area.py",
+   "items": {
+    "ANY": 0,
+    "bulk": 3,
+    "containers": 2,
+    "heavy": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.area_w_use_yard": {
+   "default": "ANY",
+   "file": "blender/ops_maker_area.py",
+   "items": {
+    "ANY": 0,
+    "building": 4,
+    "cable": 2,
+    "containers": 3,
+    "repair": 5,
+    "steel": 1
    },
    "kind": "derived",
    "type": "ENUM"
@@ -19092,9 +19147,21 @@
    ],
    "kind": "derived"
   },
+  "fr_area_boat": {
+   "files": [
+    "blender/maker_area_use.py"
+   ],
+   "kind": "derived"
+  },
   "fr_area_key": {
    "files": [
     "blender/maker_area.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_area_marks": {
+   "files": [
+    "blender/maker_area_use.py"
    ],
    "kind": "derived"
   },
@@ -19721,6 +19788,7 @@
     "blender/ops_import.py",
     "blender/reimport.py",
     "blender/tour_sets/import.py",
+    "blender/update_losses.py",
     "pccheck/stress.py"
    ],
    "kind": "derived"
@@ -21363,6 +21431,7 @@
     "blender/build.py",
     "blender/lessons/mill.py",
     "blender/props.py",
+    "blender/reimport.py",
     "blender/tour_sets/marks.py",
     "pccheck/lines/milling.py"
    ],
@@ -21392,6 +21461,7 @@
     "blender/tour_sets/finishes.py",
     "blender/tour_sets/flex_drawn.py",
     "blender/ui.py",
+    "blender/update_losses.py",
     "blender/workshop_crane.py",
     "pccheck/lines/looks.py"
    ],
@@ -21442,6 +21512,7 @@
     "blender/lessons/basics.py",
     "blender/logic.py",
     "blender/pattern.py",
+    "blender/reimport.py",
     "blender/review_proposals.py",
     "blender/soil.py",
     "blender/tree.py",
@@ -21874,7 +21945,8 @@
     "blender/lightbake.py",
     "blender/linkages.py",
     "blender/reimport.py",
-    "blender/review_things.py"
+    "blender/review_things.py",
+    "blender/update_losses.py"
    ],
    "kind": "derived",
    "why": "a late id review links go by (task 0776) and a light bake's; without it a link finds its thing by name and asks"
@@ -22721,6 +22793,7 @@
     "blender/merged.py",
     "blender/reimport.py",
     "blender/ui_xviews.py",
+    "blender/update_losses.py",
     "blender/xviews.py"
    ],
    "kind": "derived"
@@ -23448,6 +23521,7 @@
     "blender/lifting_around.py",
     "blender/lifting_deck.py",
     "blender/maker_area.py",
+    "blender/ops_maker_area.py",
     "blender/props.py",
     "blender/surroundings.py",
     "blender/ui_floaters.py"
@@ -26149,6 +26223,7 @@
   },
   "fr_wcrane_part": {
    "files": [
+    "blender/cameras.py",
     "blender/logic.py",
     "blender/web3d_drawn.py",
     "blender/workshop_crane.py"
@@ -26784,6 +26859,18 @@
    "files": [
     "blender/web3d_xview.py",
     "pccheck/lines/web3d.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_yard_good": {
+   "files": [
+    "blender/yard_goods.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_yard_mat": {
+   "files": [
+    "blender/yard_goods.py"
    ],
    "kind": "derived"
   },

@@ -565,17 +565,7 @@ def _clear(scene, keep_workshop: bool) -> None:
     from . import maker_car_park, maker_workshop as MW
     r = record(scene) or {}
     _clear_plants(scene)
-    from . import boats, maker_area_use, vehicles, yard_goods
-    out = _driven_in(scene)
-    ships = [ob for ob in out if ob.get(maker_area_use.BOAT)]
-    for ob in ships:
-        boats.remove(scene, ob)
-    if len(out) > len(ships):
-        vehicles.remove(scene, *[ob for ob in out if ob not in ships], shapes=False)
-    obs = _things(scene)
-    shapes = {ob.data for ob in obs if ob.data is not None}
-    bpy.data.batch_remove(obs)                             # (one by one each of them looks through the whole project)
-    bpy.data.batch_remove([me for me in shapes if me.users == 0 and not me.get(yard_goods.STAMP)])     # (the next place shows many of them again)
+    _clear_things(scene)
     for pid in r.get("parks", []):
         if maker_car_park.park(scene, pid) is not None:
             maker_car_park.remove(scene, pid)
@@ -587,6 +577,30 @@ def _clear(scene, keep_workshop: bool) -> None:
                 maker_site.remove(scene, bid)
     elif MW.has_workshop(scene):
         MW.remove(scene)
+
+
+def _clear_things(scene) -> None:
+    """The stores, people, vehicles and the ship."""
+    from . import boats, maker_area_use, vehicles, yard_goods
+    out = _driven_in(scene)
+    ships = [ob for ob in out if ob.get(maker_area_use.BOAT)]
+    for ob in ships:
+        boats.remove(scene, ob)
+    if len(out) > len(ships):
+        vehicles.remove(scene, *[ob for ob in out if ob not in ships], shapes=False)
+    obs = _things(scene)
+    shapes = {ob.data for ob in obs if ob.data is not None}
+    bpy.data.batch_remove(obs)                             # (one by one each of them looks through the whole project)
+    bpy.data.batch_remove([me for me in shapes if me.users == 0 and not me.get(yard_goods.STAMP)])     # (the next place shows many of them again)
+
+
+def _with_the_ground(scene, put_back: bool) -> None:
+    """``maker_terrain.BEFORE_REMOVE``: with Remove what stood on the place goes too, nothing is left in the air."""
+    from . import vehicles, yard_goods
+    if put_back and record(scene) is not None:
+        _clear_things(scene)
+        yard_goods.tidy()
+        vehicles.tidy()
 
 
 def _box_of(scene, machine, keep: bool) -> tuple:
@@ -846,7 +860,7 @@ def _on_load(*_args) -> None:
 
 def _hooks():
     from . import ops_maker_terrain
-    return ((MT.AFTER_UPDATE, on_tiles), (ops_maker_terrain.STROKE_END, stroke_end), (bpy.app.handlers.load_post, _on_load))
+    return ((MT.AFTER_UPDATE, on_tiles), (MT.BEFORE_REMOVE, _with_the_ground), (ops_maker_terrain.STROKE_END, stroke_end), (bpy.app.handlers.load_post, _on_load))
 
 
 def register():

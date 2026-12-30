@@ -79,7 +79,7 @@ def test_the_machine_stays_and_everything_is_an_ordinary_piece(kind):
     assert sc.fresing.floor == "NONE"
     if kind == "yard":
         assert {G.SLAB, G.FENCE} <= names(sc) and {G.SLAB, G.FENCE} <= set(MA.objects(sc)) and sc.fresing.background == "SKY"
-        assert MA._things(sc) and all(ob.get("fr_prop") for ob in MA._things(sc))
+        assert MA._things(sc) and all(ob.get("fr_prop") for ob in set(MA._things(sc)) - set(MA._driven_in(sc)))
     elif kind == "quay":
         assert {G.QUAY, G.SLAB} <= set(MA.objects(sc)) and sc.fresing.background == "SEA"
         q = t.stamp(G.QUAY)
@@ -280,4 +280,7 @@ def test_the_pages_draw_in_every_state():
     mk.area_w_containers = "ANY"
     mk.area_w_store = "ANY"
     assert OA.fixed() == {}
+    assert mk.area_busy == 50
+    mk.area_busy = 80
+    assert OA.fixed() == {"busy": 80} and OA.held_words() == "all as they come", "the slider is no wish"
     assert all(__import__("os").path.isfile(UA.picture_file(k)) for k in G.KINDS)

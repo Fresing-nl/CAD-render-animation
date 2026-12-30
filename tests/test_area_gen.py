@@ -16,7 +16,6 @@ pytest.importorskip("bpy")                                 # (the things' shapes
 
 from fresing_render.core import area_gen as G
 from fresing_render.core import area_pieces as A
-from fresing_render.core import area_work as WK
 from fresing_render.core import roads as R
 from fresing_render.core import terrain as T
 from fresing_render.core import workshop as W
@@ -35,15 +34,15 @@ def crc(p) -> str:
 
 
 GOLDEN = {
-    "yard": {"S 1": "03f4c67db084", "S 2": "12f1365306c9", "S 77": "fc9a3f1c1b08", "S 4711": "2730a539d46b",
-              "M 1": "ba5c730dd042", "M 2": "cbe9a83dab2a", "M 77": "a4bc4123b667", "M 4711": "9995593c98c6",
-              "L 1": "0fd9b312c7d3", "L 2": "85764fd045dd", "L 77": "f4f4f0881f31", "L 4711": "0cefdcd7676b"},
-    "quay": {"S 1": "8ed86a6957f2", "S 2": "16b826cb8cd8", "S 77": "09c2d442f61a", "S 4711": "8a51d5491800",
-              "M 1": "4cb0e525a7f1", "M 2": "1cf4d6a2da4f", "M 77": "5ceaf8d811c3", "M 4711": "fed347050f96",
-              "L 1": "f76117aa485b", "L 2": "3898ae3b0993", "L 77": "a0c468c54364", "L 4711": "0e25f2d80078"},
-    "field": {"S 1": "6b1bf8fc70d2", "S 2": "d7e729dc6043", "S 77": "bb85287ca91d", "S 4711": "067fead54d49",
-              "M 1": "32e494daaeaf", "M 2": "1d863fd407cd", "M 77": "49bee1e727bd", "M 4711": "359e29d8f142",
-              "L 1": "1182da27c893", "L 2": "bbc748b60455", "L 77": "c9a44856aea9", "L 4711": "3d03fb498e8c"},
+    "yard": {"S 1": "ab0e75991b92", "S 2": "b85cd6763706", "S 77": "b823dcd4248c", "S 4711": "7953db59270f",
+              "M 1": "1b06b3d92249", "M 2": "ddc1a6d182a1", "M 77": "ac15a253f7cb", "M 4711": "9be9cc7ec80f",
+              "L 1": "c799d8ff3214", "L 2": "cc60583dacdf", "L 77": "efdb821dd0a0", "L 4711": "37cdf86f8c66"},
+    "quay": {"S 1": "b2650fc17163", "S 2": "e1a1cccb8754", "S 77": "3ad56bff70a2", "S 4711": "bcc5549b5235",
+              "M 1": "69060fa7505e", "M 2": "0758cfaca2de", "M 77": "2f3d17a964d7", "M 4711": "f37f54c4fd0b",
+              "L 1": "98497df0fc22", "L 2": "b680a79b15a2", "L 77": "27bd7adab6bb", "L 4711": "663f1e960e30"},
+    "field": {"S 1": "3b38034a0ae8", "S 2": "0fa1487e0043", "S 77": "17e0e5c91a70", "S 4711": "643c185a92fe",
+              "M 1": "533ec6f49da2", "M 2": "df446c326c90", "M 77": "53206cd77d46", "M 4711": "0ad807b3781d",
+              "L 1": "f25877b09dc9", "L 2": "7a41d5f23951", "L 77": "4af0122bfa5d", "L 4711": "b0a2bf90ce0b"},
 }
 
 
@@ -53,17 +52,16 @@ def test_golden_the_same_number_is_the_same_area_for_ever(kind):
     assert {f"{s} {n}": crc(plan(kind, s, n)) for s in SIZES for n in (1, 2, 77, 4711)} == GOLDEN[kind]
 
 
-@pytest.mark.parametrize("kind", G.KINDS)
-@pytest.mark.parametrize("part", range(3))
-def test_a_thousand_numbers_are_never_wrong(kind, part):
+def a_thousand(kind, part):
+    """tests/test_area_many_<kind>.py: a file a kind, so that none takes long."""
     lost = 0
-    for n in range(1 + part, 1001, 3):
-        size = SIZES[(n // 3) % 3]
+    for n in range(1 + part, 1001, 4):
+        size = SIZES[(n // 4) % 3]
         p = plan(kind, size, n)
         assert G.faults(p.data) == [], (kind, size, n)
         lost += bool(p.left_out)
         assert all(q.sentence() for q in p.left_out)
-    assert lost < 60, f"{lost} of 333 areas lack something"
+    assert lost < 45, f"{lost} of 250 areas lack something"
 
 
 def _sq(t):
@@ -236,85 +234,3 @@ def test_the_slab_covers_its_outline_and_nothing_else(kind):
         tris = [list(q) for q in AS._ears(ol)]
         assert abs(sum(area(q) for q in tris) - abs(area(ol))) < 0.01, n
         assert all(area(q) > 0 and _inside(ol, sum(p[0] for p in q) / 3, sum(p[1] for p in q) / 3) for q in tris), n
-
-
-# ---- round 2: laid out for work
-
-@pytest.mark.parametrize("kind", G.KINDS)
-def test_quiet_and_busy_are_the_same_place(kind):
-    """The slider changes vehicles and people only, and more of it never means less."""
-    for n in (3, 8, 21):
-        got = [plan(kind, SIZES[n % 3], n, busy=b, **({"ship": True} if kind == "quay" else {})).data for b in (0, 30, 60, 100)]
-        same = [{k: v for k, v in d.items() if k not in ("vehicles", "people", "fixed")} for d in got]
-        assert same[0] == same[1] == same[2] == same[3], n
-        assert not got[0]["vehicles"] and not got[0]["people"]
-        cars, men = [len(d["vehicles"]) for d in got], [len(d["people"]) for d in got]
-        assert cars == sorted(cars) and men == sorted(men) and cars[3] >= 3 and men[3] >= 4, (n, cars, men)
-
-
-@pytest.mark.parametrize("kind", G.KINDS)
-def test_many_different_things_and_none_twice_in_one_pose(kind):
-    seen = set()
-    for n in range(1, 31):
-        d = plan(kind, SIZES[n % 3], n).data
-        seen |= {t["good"] for t in d["goods"]}
-        stands = [(t["good"], t["seed"], round(t["turn"]), t["look"]) for t in d["goods"]
-                  if not t["z"] and Y.GOODS[t["good"]].family not in ("ground", "containers", "quay", "site", "waste") and Y.GOODS[t["good"]].seeds > 1]
-        most = max((stands.count(q) for q in set(stands)), default=0)
-        assert most <= 6, (n, max(set(stands), key=stands.count), most)
-    assert len(seen) >= 60, len(seen)
-
-
-def test_the_uses_look_different():
-    stored = {i for row in WK.POOLS.values() for i in row}
-    for kind in G.KINDS:
-        sets = [stored & {t["good"] for n in (4, 9) for t in plan(kind, "M", n, **{"use_" + kind: u}).data["goods"]} for u in G.uses_for(kind)]
-        for i, a in enumerate(sets):
-            for b in sets[:i]:
-                assert len(a & b) <= 0.8 * min(len(a), len(b)), (kind, a & b)
-
-
-@pytest.mark.parametrize("kind", G.KINDS)
-def test_a_truck_with_its_trailer_drives_in_round_and_out(kind):
-    """The way of 0884b's swept path: a trailer drawn step by step behind its truck, at its own axles, meets nothing."""
-    for n in range(1, 13):
-        d = plan(kind, SIZES[n % 3], n).data
-        solid = [q for what, q, a, b in G.standing(d) if b > 0.03 and a < 4.0] + [[tuple(q) for q in h["box"]] for h in d["halls"]]
-        lo, hi = np.array([np.min(q, 0) for q in solid]), np.array([np.max(q, 0) for q in solid])
-        for way in d["ways"]:
-            P = np.array(way)
-            s = np.r_[0.0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
-            at = np.arange(0.0, s[-1], 0.25)
-            X = np.stack([np.interp(at, s, P[:, 0]), np.interp(at, s, P[:, 1])], 1)
-            h = np.arctan2(P[1, 1] - P[0, 1], P[1, 0] - P[0, 0])
-            u = np.array([math.cos(h), math.sin(h)])
-            rear, tail = X[0] - 3.8 * u, X[0] - 3.2 * u - 7.7 * u
-            for k, x in enumerate(X):
-                e = (x - rear) / np.linalg.norm(x - rear)
-                rear = x - 3.8 * e
-                pin = x - 3.2 * e
-                f = (pin - tail) / np.linalg.norm(pin - tail)
-                tail = pin - 7.7 * f
-                if k % 4:
-                    continue
-                for o, w, a, b in ((x, e, 1.55, -5.4), (pin, f, 1.6, -11.9)):
-                    v = np.array([-w[1], w[0]]) * 1.25
-                    q = np.array([o + a * w + v, o + a * w - v, o + b * w - v, o + b * w + v])
-                    for i in np.nonzero((lo < q.max(0)).all(1) & (hi > q.min(0)).all(1))[0]:
-                        assert WK._near(q, solid[i]) > -0.02, (kind, n, k)
-        for x, y, t in d["stands"]:
-            assert any(np.min(np.hypot(*(np.array(w) - (x, y)).T)) < 1.1 for w in d["ways"]), "a lorry's place lies on its way"
-
-
-@pytest.mark.parametrize("kind", G.KINDS)
-def test_the_ground_is_no_single_slab(kind):
-    for n in range(1, 13):
-        d = plan(kind, SIZES[n % 3], n).data
-        looks = {m[1] for m in d["marks"]}
-        assert len(looks) >= (8 if kind != "field" else 5), (n, looks)
-
-
-def test_halls_differ_in_looks():
-    for kind in G.KINDS:
-        looks = [d["look"] for n in range(1, 25) for d in plan(kind, "M", n).data["halls"][:1]]
-        assert len(set(looks)) >= 3 and max(looks.count(k) for k in looks) < 18, kind

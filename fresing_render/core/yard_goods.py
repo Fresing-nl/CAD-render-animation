@@ -154,7 +154,7 @@ def _rx(deg):
 
 
 _LOADS: dict = {}
-_MATS = {"mark_green": "green", "red_hose": "red", "container": "paint", "chassis": "dark", "castiron": "rust", "headliner": "wood", "bag": "white", "plate_white": "tank",
+_MATS = {"mark_green": "green", "red_hose": "red", "container": "paint", "chassis": "dark", "castiron": "rust", "headliner": "wood", "bag": "white", "plate_white": "poly",
          "concrete": "concrete", "wood": "wood", "black": "rubber"}
 
 

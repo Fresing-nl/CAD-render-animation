@@ -296,6 +296,8 @@ def letters(text: str, thick: float = .13) -> list:
 # ------------------------------------------------------------------------------------------------------------- the site
 
 class Site:
+    loose = False                  # gravel all over: nobody paints lines on it
+
     def __init__(self, p: dict, polygon, number: int, name: str):
         self.p = p
         for k in ("goods", "marks", "vehicles", "people"):
@@ -436,7 +438,7 @@ def store(z: Zone, pool, name: str, base: str = ""):
         z.box(base, -z.L / 2, -z.B / 2, z.L / 2, z.B / 2)
     rows(z, pool)
     r = z.site.r
-    if base not in ("gravel", "soil"):
+    if base not in ("gravel", "soil") and (base or not z.site.loose):
         z.corners("yellow" if r.chance(.6) else "white")
         z.word(name, -z.L / 2 + 1.3, -z.B / 2 + .3, .8, "yellow" if r.chance(.5) else "white")
     _dirt(z, 2)
@@ -474,7 +476,7 @@ def boxes(z: Zone, most: int):
                 z.put(i, x + L / 2 + r.between(-.05, .05), yy + r.between(-.04, .04), j + r.between(-.3, .3) + 180 * rr, k * 2.595, 0, look, False)
                 n += 1
             x += L + r.between(.4, 1.3)
-    for k in range(int(z.L / 6.5)):
+    for k in range(0 if z.site.loose else int(z.L / 6.5)):
         z.line("white", [(-z.L / 2 + k * 6.5, -z.B / 2 + .1), (-z.L / 2 + k * 6.5, z.B / 2 - .1)], .1)
     return n
 
@@ -571,7 +573,8 @@ def crane_store(z: Zone, pool, name: str):
     z.put(g, at, 0, 0, 0, seed, look, False)
     inner = Zone(z.site, *z.at(0, 0), z.q, z.L - .6, 12.6)
     rows(inner, [i for i in pool if Y.GOODS[i].size[2] < 2.4])
-    z.word(name, -z.L / 2 + 1.6, -z.B / 2 + 1.6, 1.0, "yellow")
+    if not z.site.loose:
+        z.word(name, -z.L / 2 + 1.6, -z.B / 2 + 1.6, 1.0, "yellow")
 
 
 def offices(z: Zone):
@@ -844,6 +847,10 @@ def _wants(kind: str, use: str, size: str, r: G.Rng) -> list:
     out += [("staff", (8.0, 10.2, 12.8)[k], 2.6), ("fuel", (5.0, 7.2, 7.2)[k], 5.2), ("store", *st)]
     if k:
         out += [("charging", (0, 8.1, 13.5)[k], 5.4), ("boxes", 13, 2.9), ("store", st[0] * .8, st[1]), ("store", st[0] * .7, st[1] * .8), ("store", st[0] * .7, st[1] * .8)]
+    if k == 0:
+        out += [("store", 13, 7), ("boxes", 13, 2.9), ("store", 11, 7), ("store", 12, 6), ("store", 9, 5.5)]
+    if k == 1:
+        out += [("heaps", 10, 5.0), ("store", 14, 7), ("store", 12, 6), ("store", 10, 7)]
     if k == 2:
         out += [("store", 16, 8), ("offices", 14, 4.0), ("store", 12, 7), ("boxes", 13, 5.7), ("store", 14, 8), ("store", 12, 7)]
     return out

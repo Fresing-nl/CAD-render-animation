@@ -82,7 +82,7 @@ def material(look: str):
             on = t.rng(t.m("ADD", r, t.m("MULTIPLY", t.m("SUBTRACT", t.noise(1.6, 6.0, .65), .5), 1.3)), .15, .95, .85, 0.0)
             on = t.m("MULTIPLY", on, t.rng(r, .72, .98, 1.0, 0.0))                             # (never as far as the face's own edge)
         if look in ("tyre", "rut"):                                                            # across a strip only: v runs over its width
-            on = t.m("MULTIPLY", t.rng(t.m("ABSOLUTE", v), .35, 1.0, 1.0, 0.0), t.rng(t.noise(.35, 5.0, .65), .42, .66, 0.0, .62))
+            on = t.m("MULTIPLY", t.rng(t.m("ABSOLUTE", v), .35, 1.0, 1.0, 0.0), t.rng(t.noise(.22, 4.0, .55), .32, .78, .06, .42))
         mix = t.n("MixShader")
         t.put(mix.inputs[0], on)
         t.put(mix.inputs[1], t.n("BsdfTransparent").outputs[0])
@@ -206,11 +206,17 @@ def put_vehicles(scene, p: dict, at, z_at) -> int:
     if not rows:
         return 0
     vehicle_ahead.ensure([r[0] for r in rows])
+    roots = []
     for sp, x, y, t in rows:
         X, Y_ = x + at[0], y + at[1]
         root = B.add(scene, sp, (X, Y_, float(z_at(np.array([X]), np.array([Y_]))[0]) + .004), math.radians(t), lights=False)
         root[MA.MINE] = 1
-    lamps.refresh(scene)
+        roots.append(root)
+    lamps.refresh(scene, [o for r in roots for o in lamps.carriers(r)])
+    for r in roots:                                        # their light is in every picture; in the view the lights' own lines lie all over the plan
+        for o in r.children_recursive:
+            if lamps.LIGHT in o and o.type == "LIGHT":
+                o.hide_viewport = True
     return len(p["vehicles"])
 
 

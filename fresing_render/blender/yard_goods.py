@@ -24,7 +24,7 @@ LOOKS = {
     "paint": ("paint", None, .48, 0), **{k: ("paint", c, .5, 0) for k, c in Y.COLOURS.items()},
     "primer": ("paint", (.19, .055, .035), .75, 0), "pipe_green": ("paint", (.07, .16, .10), .5, 0), "wall": ("paint", (.58, .57, .52), .6, 0),
     "steel": ("metal", (.30, .30, .30), .42, .85), "galv": ("metal", (.47, .49, .50), .45, .8), "alu": ("metal", (.62, .63, .64), .35, .9), "chrome": ("plain", (.75, .75, .76), .08, 1),
-    "tank": ("metal", (.55, .56, .56), .3, .75), "rust": ("rust", (.22, .085, .035), .85, .1),
+    "tank": ("metal", (.55, .56, .56), .3, .75), "poly": ("plain", (.60, .63, .60), .38, 0), "rust": ("rust", (.22, .085, .035), .85, .1),
     "dark": ("plain", (.025, .026, .028), .55, 0), "rubber": ("dusty", (.022, .022, .022), .8, 0), "cable": ("dusty", (.016, .016, .018), .42, 0),
     "concrete": ("stone", (.36, .35, .32), .9, 0), "brick": ("stone", (.30, .10, .055), .9, 0), "paper": ("stone", (.55, .50, .42), .8, 0),
     "wood": ("wood", (.40, .25, .125), .8, 0), "wood2": ("wood", (.22, .165, .115), .9, 0), "bark": ("rough", (.085, .055, .035), .95, 0), "carton": ("stone", (.33, .19, .09), .85, 0),
@@ -97,11 +97,11 @@ def material(key: str):
         c = t.mix(t.rng(f, .52, .70, 0, .7), c, (.36, .16, .06))
         r, height, depth = rough, f, .002
     elif kind == "metal":
-        n, f = noise(2.0, 4), noise(30, 3)
+        n = noise(2.0, 4)
         c = t.mix(t.rng(n, .35, .7), shade(col, .72), col)
         c = t.mix(t.rng(noise(6, 5, .7), .66, .74, 0, .55), c, (.17, .10, .06))
         c = t.mix(t.m("MULTIPLY", low, .8), c, DIRT)
-        r = t.rng(f, .3, .7, rough - .08, rough + .2)
+        r = t.rng(n, .3, .7, rough - .04, rough + .14)             # (fine speckles in the gloss look like granite)
     elif kind in ("stone", "ground", "rough"):
         big, mid, f = noise(1.1, 4), noise(7, 5, .65), noise({"stone": 60, "ground": 34, "rough": 40}[kind], 5, .7)
         c = t.mix(t.rng(big, .33, .7), shade(col, .62), shade(col, 1.12))

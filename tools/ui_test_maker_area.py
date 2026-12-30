@@ -244,6 +244,10 @@ def clicked(name, xy, done, before=None):
     def wait():
         if done():
             return 0.2
+        if mod("blender.vehicle_ahead").S["job"] is not None:                 # (new vehicles' shapes are made first, once on a PC)
+            S["shapes"] = S.get("shapes", 0) + 1
+            S["again"] = 0 if S["shapes"] < 600 else S["again"]
+            return "again"
         S["tries"] += 1
         if S["tries"] % 6 == 0:
             log("pressed once more:", name)
@@ -289,7 +293,7 @@ def tool(kind):
 
 # Where the page's buttons are, in pixels from the maker window's top left at UI scale 1.
 KINDS = {"yard": (71, 212), "quay": (197, 212), "field": (324, 212)}
-AT = {"generate": (207, 331), "again": (115, 358), "back": (298, 358)}
+AT = {"generate": (207, 355), "again": (115, 382), "back": (298, 382)}
 
 
 @step
@@ -447,7 +451,8 @@ clicked("yard_2", AT["generate"], lambda: rec()["kind"] == "yard")
 def s_change_fence():
     with ov():
         scene().fresing.maker.area_pick = "area fence"
-        scene().fresing.maker.area_style = "PALISADE"
+        S["style"] = "mesh" if MT().current(scene()).stamp("area fence").style == "palisade" else "palisade"
+        scene().fresing.maker.area_style = S["style"].upper()
         bpy.ops.ed.undo_push(message="Another fence")
     S["asked"] = []
     S["ask"] = OA()._ask
@@ -474,7 +479,7 @@ def s_asked():
 def s_not_done():
     OA()._ask = S["ask"]
     check("a changed fence: it asks first and names it, Esc keeps everything", "fence" in S["asked"][0] and rec()["number"] == S["n"]
-          and MT().current(scene()).stamp("area fence").style == "palisade", str(S["asked"]))
+          and MT().current(scene()).stamp("area fence").style == S["style"], str(S["asked"]))
     with ov():
         bpy.ops.fresing.area_page("EXEC_DEFAULT")
     scene().fresing.maker.mode = "MORE"

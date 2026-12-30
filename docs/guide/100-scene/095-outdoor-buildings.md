@@ -116,18 +116,25 @@ At the top of the **Outdoor** tab: **Generate a yard, quay or field…**. It mak
 exactly where it stands, on level ground.
 
 1. Click **Yard**, **Quay** or **Field**.
-   - **Yard**: a hall, sometimes a store, fenced concrete, a gate on the road, containers, light masts, a gravel car park, trees outside.
-   - **Quay**: the sea, a quay wall with bollards and fenders, a concrete apron, a hall, containers and a road in.
-   - **Field**: hills, a road, a shed on its own ground with a track to it, clumps of trees and sometimes a pond.
+   - **Yard**: a fenced place of work with a gate and a lodge, halls with marked doors, a way round for lorries, stores, waste, fuel, bicycles
+     and a car park. It works with steel, cable and pipe, containers, building material or repairs.
+   - **Quay**: the sea, a quay wall with bollards, fenders and ladders, a hall, a road in and a ship alongside where there is room. It is for
+     heavy lifts, for containers with a crane on rails, or for bulk.
+   - **Field**: a gravel place in open country with a road, a shed, trees and sometimes a pond: a building site, a lay-down area or a farm.
 2. Pick **Small**, **Medium** or **Large**. A big machine gets a bigger place by itself.
-3. Press **Generate**. It takes 10 to 20 seconds.
+3. **Quiet to busy**: how many lorries, forklifts and people are at work. The place itself stays the same; at 0 % nobody is there.
+4. Press **Generate**. It takes 10 to 40 seconds, the first one in a project the longest. New kinds of vehicles are made once on your PC
+   first: the bar at the bottom shows how far it is, **Esc** stops it.
+
+A truck with its trailer can drive in, go round and drive out again, and the free place for your machine stays empty.
 
 - **Again** makes another one, **Back** brings the one before. **Number**: the same kind, size and number give the same place on every PC.
-- **Hold what matters** ▸: fix what must be so – the kind of hall, a fence or not, how many containers – and leave the rest **As it comes**.
+- **Hold what matters** ▸: fix what must be so – what it is **used for**, the kind of hall, a fence or not, a ship or not, how many containers – and leave the rest **As it comes**.
 - **Keep my workshop**: buildings you made yourself stay, and the place is laid round them.
 
 It asks first when something of yours would be replaced: ground you shaped, or a piece you changed. Everything it makes is
-an ordinary piece: change the roads, buildings, plants and car park in their own steps. What did not fit is said in the line at the bottom.
+an ordinary piece: change the roads, buildings, plants and car park in their own steps, and move or
+delete a person, a vehicle or a stack like any other. What did not fit is said in the line at the bottom.
 
 <a id="outdoor-surfaces"></a>
 #### Surfaces, quays and fences

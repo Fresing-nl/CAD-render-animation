@@ -795,8 +795,11 @@ def check_test(scene) -> str:
     hand = M.by_hand(scene)
     if hand:
         raise RuntimeError("the yard is not as its number makes it: " + ", ".join(hand))
+    cars, people = len(M._driven_in(scene)), sum(1 for o in M._things(scene) if o.get("fr_prop") == "PERSON")
+    if not cars or not people:
+        raise RuntimeError(f"nobody works on the yard: {plural(cars, 'vehicle')}, {plural(people, 'person', 'people')}")
     return (f"industrial yard, number {r['number']}: {plural(len(r['buildings']), 'building')}, {plural(len(M.pieces(scene)), 'piece')} of ground, "
-            f"surface and fence, {plural(len(M._things(scene)), 'thing')}")
+            f"surface and fence, {plural(len(M._things(scene)), 'thing')}, {plural(cars, 'vehicle')}, {plural(people, 'person', 'people')}")
 
 
 def test_camera(scene, name: str = "Generated yard"):
