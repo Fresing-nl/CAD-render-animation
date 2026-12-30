@@ -84,6 +84,7 @@ def _haze_group(eevee: bool = False) -> bpy.types.ShaderNodeTree:
 
 FAR_HAZE = "FR_env far haze"          # task 0863d
 FAR_HAZE_VERSION = 1
+FAR_PLACE, FAR_COVER = "FR far place", "FR far cover"      # what it tells the weather's fog: where each pixel is, how much of it
 
 
 def _far_haze_group(eevee: bool = False) -> bpy.types.ShaderNodeTree:
@@ -140,6 +141,10 @@ def _far_haze_group(eevee: bool = False) -> bpy.types.ShaderNodeTree:
     t.link(mix.outputs[0], holes.inputs[2])
     t.link(holes.outputs[0], go.inputs[0])
     t.link(b.mul(b.mul(b.sub(1.0, f), gi.outputs[1]), gi.outputs[2]), go.inputs[1])
+    for aov, socket, v in ((FAR_PLACE, "Color", b.vec("SCALE", t.node("ShaderNodeNewGeometry").outputs["Position"], None, gi.outputs[2])),
+                           (FAR_COVER, "Value", gi.outputs[2])):
+        n = t.node("ShaderNodeOutputAOV", _aov_name=aov)
+        t.link(v, n.inputs[socket])
     ng["fr_v"] = FAR_HAZE_VERSION
     return ng
 

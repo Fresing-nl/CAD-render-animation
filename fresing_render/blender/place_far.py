@@ -273,9 +273,14 @@ def _weather(scene) -> None:
     wx = getattr(scene.fresing, "weather", None)
     if wx is None or not getattr(wx, "enabled", False):
         return
-    from . import weather_look
+    from . import weather_look, weather_sky
     if any(weather_look.needed(scene)):
         weather_look.apply(scene, True)
+    ng = getattr(scene, "compositing_node_group", None)
+    if ng is not None and ng.name == weather_sky.FOG_GROUP:
+        weather_sky.fog_on(scene)                            # (the fog must know how far away it is)
+        from . import lamps
+        lamps.after_weather(scene)
 
 
 def land_rect(land) -> tuple:

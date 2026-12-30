@@ -43,7 +43,7 @@ any point), `work_out(source, border, sea, photo, say)` → `Land`:
   `lifted`: near the edge the ground takes the edge's own height; the difference fades out over a width that
   grows with it. `base` is kept on the mesh, so an edge changed by hand only needs this one function again.
 - The earth's curve; with the app's sea the land stays above it, sea cells lie under it. The last ring stands up inside the haze.
-- Woods as one canopy (`woods`), its borders a curtain of tree tops (up to 700 m: single trees, two crossed cards each, `trees`), towns as blocks (`town`); together never more than 150,000 triangles.
+- Woods as one canopy (`woods`), its borders a curtain of tree tops (up to 700 m: single trees with round crowns, `trees`), towns as blocks (`town`); together never more than 150,000 triangles.
 - The colour: one picture in ray / ring coordinates (fine near, coarse far), alpha = water.
 
 **`blender/place_far.py`**: `put(scene, land)`, `refresh(scene)` (hooks: `AFTER_UPDATE`, `STROKE_END`), `remove(scene)`

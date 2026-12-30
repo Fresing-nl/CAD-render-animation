@@ -1126,7 +1126,7 @@ MAKER_PROPS = {
     "place_photo": BoolProperty(
         name="Satellite photo on it", default=False,
         description="The far land takes its colours from a satellite photo of 2021; off: from what grows there. The app asks "
-                    "before it gets the photo (10 to 25 MB). The ground close by never shows it"),
+                    "before it gets the photo (10 to 30 MB). The ground close by never shows it"),
 }
 
 

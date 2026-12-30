@@ -330,3 +330,33 @@ def test_snow_and_rain_lie_on_it_too():
     assert mats and all(weather_look.is_wrapped(m) for m in mats)
     PL.put(sc, PL._work(L.Invented(), False, PL.border(sc), None, lambda: False))              # (one made later has it at once)
     assert all(weather_look.is_wrapped(m) for o in PL.objects(sc).values() for m in o.data.materials)
+
+
+def test_the_far_hills_go_in_fog(tmp_path):
+    """The weather's fog is laid over the picture by each pixel's distance; the far land's haze sends most rays on to the sky, which left
+    its mountains standing in the thickest fog as a speckled shape."""
+    from fresing_render.blender import weather
+    make()
+    sc = scene()
+    sc.fresing.weather.enabled = True
+    weather.use_preset(sc, "SNOW_QUAY")
+    assert sc.compositing_node_group is not None
+    OP.far_camera(sc, "far")
+    r = sc.render
+    r.engine, r.resolution_x, r.resolution_y, r.resolution_percentage = "CYCLES", 240, 146, 100
+    sc.cycles.device, sc.cycles.samples, sc.cycles.use_denoising = "CPU", 4, False
+    r.image_settings.file_format = "PNG"
+    r.use_stamp = False
+
+    def shot(name):
+        r.filepath = str(tmp_path / name)
+        bpy.ops.render.render(write_still=True)
+        img = bpy.data.images.load(r.filepath)
+        a = np.empty(240 * 146 * 4, np.float32)
+        img.pixels.foreach_get(a)
+        return a.reshape(146, 240, 4)[::-1, :, :3].mean(axis=2)
+    a = shot("fog.png")
+    hills, sky = a[31:44, :90], np.median(a[21:28, :90])         # (the mountains, 8 km and more away; under the credit)
+    out = float((np.abs(hills - sky) > 0.03).mean())
+    print("standing out:", out)
+    assert abs(float(np.median(hills)) - sky) < 0.02 and out < 0.05

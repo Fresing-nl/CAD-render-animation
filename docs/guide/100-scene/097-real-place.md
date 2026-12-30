@@ -56,12 +56,13 @@ the sea. It is there to be looked at, not to work on: you cannot click it, it ma
 - **Land to the horizon** (box 6, on from the start): the far land is fetched and made with the place. Take the tick off and it goes
   away; the place stays.
 - **Satellite photo on it**: the far land takes its colours from a satellite photo of 2021 in place of the app's own colours for
-  woods, fields and towns. The photo comes from a server of its own, so the page asks you once more first; it is 10 to 25 MB. The
+  woods, fields and towns. The photo comes from a server of its own, so the page asks you once more first; it is 10 to 30 MB. The
   ground close by never shows it. One point of the photo is 40 m wide or more: it is right from the air and for what is far away.
 - **A place you made earlier** gets its far land with one button: **Get the far land**. Only what is missing is fetched, the place itself is not
   made again. With the photo's tick changed the button makes it anew.
 - It joins your ground by itself: raise, lower or paint the ground at the square's edge and the land behind follows when you let go.
-- The haze follows the project's weather: with fog or rain on **Weather** you see less far.
+- The haze follows the project's weather: with fog or rain on **Weather** you see less far, and snow lies on the far land too. Beside
+  the sea its shores follow the **Water level**.
 
 <img src="img/real_place_far.png" alt="The invented village from above with the far land behind it: fields, a lake, a town and mountains in the haze">
 
