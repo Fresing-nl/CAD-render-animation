@@ -22,7 +22,7 @@ within 3 %. The page has real and ours side by side, ours measured on the drawin
 - **Poses:** nothing through each other and nothing in the air at both ends of everything that moves.
 - **The independent tester** (a subagent that drew nothing; ~2,150 random machines with 12 changes each, 160 poses a size, all 31 pictures) found no crash and eight faults while all our own tests passed. All mended, each with a test: an arm up to 0.39 m in the
   ground; the boom inside its lower arm; the site telehandler's links in the boom's head (also in the look approved in b); a name that lay in the paint; four tools that took the machine over the limit; a guard that was not in the height it says; sections that
-  hardly held each other; narrow machines whose tyres met the chassis. RANDOM
+  hardly held each other; narrow machines whose tyres met the chassis. Our own second round (240 random machines, 2,659 tried) found two touches and 21 small gaps; the compact and heavy ones are mended. What is left is under "Left open".
 - **Found on the way:** the walking excavator crashed after our change to the wheels; mended before anything was pushed.
 
 **Left out as too rare** (named on the page): telehandlers over 35 t, boom lifts over 45 m, scissor lifts on tracks, platforms that climb a wall or mast, platforms for glass panes. Lifts on a van or truck belong to the road vehicles.
@@ -32,7 +32,8 @@ within 3 %. The page has real and ours side by side, ours measured on the drawin
 - Some spec-sheet sites are closed to a web session; those numbers come from a search engine's text of the same sheet and are marked so in the REF files.
 - The gate, the folding railing and the battery trays are drawn but do not move. No load charts: pictures only.
 - The 12 m site telehandler's weight ends 10 cm further back than on its sheet (it is the 17 m one's chassis).
-- A sling holds a crate with 2 cm of air between them (the loads of 0891h).
+- On machines with sizes of one's own: small gaps of 1 to 7 cm at a lamp's holder, a vent, a bale or big bag in the clamp, a sling over its crate (the loads are 0891h's); on one straight 26 m lift a steering cylinder touches
+  the tyre by 12 mm. None of the 31 ready machines has any of these.
 - Colours the material list does not have: light grey tyres that leave no marks (drawn with the nearest one), matt aluminium for the mast.
 - The winch's hook goes deeper than the ground, meant for a pit.
 

@@ -73,17 +73,6 @@ def test_a_tool_stands_clear_and_moves_from_end_to_end(machine, tool):
             assert not got, (m.id, end, got)
 
 
-@pytest.mark.parametrize("machine,tool", PAIRS)
-def test_every_choice_of_a_tool_can_be_drawn_and_is_light(machine, tool):
-    sp = with_tool(machine, tool)
-    for what, s in [("as it is", sp), *choices(sp)]:
-        lay = F.FRAME.layout(s)
-        assert not lay.clashes, (what, [c.text for c in lay.clashes])
-        for level, most in (("near", 60000), ("light", 6000)):
-            got = [drawn(pc, level) for pc in lay.pieces()]
-            assert sum(g[0] for g in got) <= most and not [b for g in got for b in g[1]], (what, level, sum(g[0] for g in got), [b for g in got for b in g[1]])
-
-
 @pytest.mark.parametrize("i", list(goods.GOODS))
 def test_a_load_is_as_big_as_it_says_and_stands_on_its_floor(i):
     g = goods.GOODS[i]

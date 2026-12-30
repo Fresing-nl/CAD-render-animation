@@ -67,7 +67,7 @@ KINDS = [
      [("Genie GR-15 / GR-20", "https://www.genielift.com/docs/default-source/product-specifications/vertical-mast-lifts/en-au/2025/gr-15-and-gr-20-product-specifications-2025.pdf?sfvrsn=a657c70_1")]),
     ("bent", "Boom lift, bent, 11 to 18 m", "Arms that fold, a boom that slides out, a basket that stays level: up and over things.",
      usual("bent_14m", "bent_11m", [("Folded, wheels turned", {"to_steer": 34}, "corner"), ("Up and over, the upper part turned", {"to_riser": 60, "to_raise": 30, "to_extend": 99, "to_jib": 40, "to_slew": 50}, "corner")], more=[("The largest, 18 m", "bent_18m", {}, FRONT, False)], second=REAR),
-     [("Length (14 / 11 m)", "6,650 / 4,170", "6,650 / 4,220"), ("Width", "2,290 / 1,500", "2,290 / 1,500"), ("Height", "2,130 / 1,980", "2,160 / 2,030"), ("Floor goes up to", "13,860 / 10,000", "13,650 / 9,820")],
+     [("Length (14 / 11 m)", "6,650 / 4,170", "6,650 / 4,250"), ("Width", "2,290 / 1,500", "2,290 / 1,500"), ("Height", "2,130 / 1,980", "2,160 / 2,030"), ("Floor goes up to", "13,860 / 10,000", "13,650 / 9,820")],
      [("Genie Z-45/25J", "https://www.colle.eu/media/5999/z4525-rt-eng.pdf"), ("Genie Z-33/18", "https://www.colle.eu/media/3603/genie-z-33-18-en.pdf"), ("Genie Z-62/40", "https://www.colle.eu/media/6003/z6240_eng.pdf")]),
     ("straight", "Boom lift, straight, 14 to 40 m", "One long boom. The 40 m one slides its axles out before it goes up.",
      usual("straight_20m", "straight_40m", [("Folded, wheels turned", {"to_steer": 34}, "corner"), ("Up and out, the upper part turned", {"to_raise": 55, "to_extend": 99, "to_jib": 30, "to_slew": 50}, "corner")], second=REAR),

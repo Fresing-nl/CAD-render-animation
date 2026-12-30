@@ -15,7 +15,7 @@ from ._lift import FRONT, SIDE, TOP, K, Lamp, badge, bolt, boxy, cover, cross, d
 
 LOOK = "tele_turning"
 UP, AHEAD = .36, 1.48                   # the site cab stands this much higher here; its front is this far ahead of the ring's middle
-MOST = {"upper": (32500, 5500, 1350), "lower": (34500, 5500, 1350), "beam": (2600, 1300, 80)}
+MOST = {"upper": (30500, 5500, 1350), "lower": (32500, 5500, 1350), "beam": (2600, 1300, 80)}
 END0, END1 = .685, 1.105                # the crossed legs' housing: from here to here ahead of the front axle
 PIVOT, HIGH0 = .52, .59                 # a leg's pin: this far on the other side, this high
 ROOT, BOX = -.20, 1.49                  # its box, from the pin
@@ -347,6 +347,7 @@ def leg(m, v):
     a, b = ((ROOT, BOX), (.08, BOX + .035), (.13, TUCK - .055))[v.part]
     mat = "body" if v.part == 0 else "blackpaint"
     o = rounded([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], .012, n)
+    co = rounded([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], .012, 3 if m.close else 1)          # the collars' own, coarser
     t = .010
     ring = [rounded([(-w / 2 + t, -h / 2 + t), (w / 2 - t, -h / 2 + t), (w / 2 - t, h / 2 - t), (-w / 2 + t, h / 2 - t)], .006, 2)]
     ps = slab("LEG BOX" if v.part == 0 else "LEG BEAM", mat, o, XZ, a, b, .003, holes=ring if m.near and v.part < 2 else ())
@@ -354,14 +355,14 @@ def leg(m, v):
     if v.part == 0:
         m.add(turned("LEG BOSS", mat, [(.041, -w / 2 - .012), (.041, w / 2 + .012), (.088, w / 2 + .012), (.088, -w / 2 - .012), (.041, -w / 2 - .012)], 32 if m.close else 14).moved(ACROSS))
         if m.near:
-            c = slab("LEG COLLAR", mat, K.grown(o, .010), XZ, b - .10, b, .003 if m.close else 0, holes=[K.grown(o, -.002)] if m.close else ())
+            c = slab("LEG COLLAR", mat, K.grown(co, .010), XZ, b - .10, b, .003 if m.close else 0, holes=[K.grown(co, -.002)] if m.close else ())
             m.add(c)
             q = v.side                                               # the cylinder's fork stands out on this side
             y0, z0 = EYE
             m.add(tube("LEG EAR PIN", "castiron", [(q * (w / 2 - .004), y0, z0), (q * (v.ahead + .040), y0, z0)], .020, 18 if m.close else 10),
                   slab("LEG EAR", mat, K.circle(y0, z0, .042, 24 if m.close else 12), YZ, *sorted((q * (w / 2 - .002), q * (w / 2 + .008))), .002))
     elif v.part == 1 and m.near:
-        m.add(slab("LEG COLLAR", mat, K.grown(o, .006), XZ, b - .03, b, .002 if m.close else 0, holes=[K.grown(o, -.002)] if m.close else ()))
+        m.add(slab("LEG COLLAR", mat, K.grown(co, .006), XZ, b - .03, b, .002 if m.close else 0, holes=[K.grown(co, -.002)] if m.close else ()))
     if v.part == 2:                                                   # its end: two cheeks round the foot's pin
         for q in (1, -1):
             e = rounded([(b - .12, -h / 2), (TUCK, -.050), (TUCK + .045, 0), (TUCK, .050), (b - .12, h / 2)], [.004, .05, .045, .05, .004], n)

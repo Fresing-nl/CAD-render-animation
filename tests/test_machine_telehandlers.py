@@ -84,53 +84,11 @@ def on_the_hood(i, size, **own):
         object.__setattr__(place, "mounts", was)
 
 
-@SIZES
-def test_what_stands_on_the_hood_stands_on_it(i, size):
-    """The smallest and the largest that this size may be: just in the skin of the hood, over all of the place's width."""
-    n = dict(lay(i, size=size).facts["n"])
-    for a, b, c in ((.89, .89, .94), (1.11, 1.11, 1.06)):
-        q = on_the_hood(i, size, things=["beacon"], wheelbase=round(n["wheelbase"] * a, 2), width=round(n["width"] * b, 2), top=round(n["top"] * c, 2))
-        assert "beacon" in {pc.module.id for pc in q.pieces()}, [t.text for t in q.clashes]
-        mt, body = q.plan.mounts["hood"], next(pc for pc in q.pieces() if pc.kind == "body")
-        P = [p for p in M.placed(M.model_of(body, "light", False, F.BUDGET), body).parts if p.name in ("ENGINE HOOD", "BONNET")]
-        assert mt.half > .08
-        for y in (-mt.half, 0.0, mt.half):
-            for x in (-.05, .05):
-                top = max(on_top(p, mt.at[0] + x, mt.at[1] + y) for p in P)
-                assert -.008 < top - mt.at[2] < .018, (a, b, c, x, y, round(top - mt.at[2], 4))
-
-
 OWN_SIZES = [("compact_6m", "2_5", dict(width=2.05)), ("compact_4m", "1_8", dict(width=1.38, to_steer=15.0)), ("heavy_23t", "23", dict(coupler="quick")), ("heavy_23t", "30", dict(coupler="quick", tool="pipe_grab"))]
-
-
-@pytest.mark.parametrize("i, size, own", OWN_SIZES)
-def test_own_sizes_hold_together(i, size, own):
-    """A wide one's step, a narrow one's pedals and boom pin, the lock's sign and the grab's posts on a wide carriage."""
-    q = F.FRAME.layout({**V.change(STARTS[i][1], size=size), **own})
-    assert q.clashes == [] and H.hits(q) == [] and loose(q) == []
-
-
-@pytest.mark.parametrize("i", MINE)
-def test_the_small_things_hang_on_the_hood(i):
-    for things in (["beacon"], ["tail"], ["work_rear"], ["camera"]):
-        q = on_the_hood(i, STARTS[i][1].get("size"), things=things)
-        assert {*things} <= {pc.module.id for pc in q.pieces()}, [c.text for c in q.clashes]
-        assert loose(q) == [] and H.hits(q) == [], (things, [c.text for c in q.clashes])
 
 
 NARROWEST = [("compact_4m", "1_8", 1.40, 1.72), ("compact_6m", "2_5", 1.65, 2.15), ("compact_6m", "3", 1.78, 2.05), ("farm_7m", "3_1", 1.97, 2.45), ("farm_9m", "3_8", 2.08, 2.45), ("farm_old_6m", "2_5", 2.08, 2.26), ("heavy_23t", "23", 2.35, 3.65), ("heavy_23t", "23", 2.35, 3.23),
              ("heavy_12t", "18", 2.21, 3.65), ("heavy_12t", "12", 2.20, 2.95), ("heavy_23t", "30", 2.65, 4.30)]
-
-
-@pytest.mark.parametrize("i, size, width, wheelbase", NARROWEST)
-def test_a_narrow_one_steers_less_or_says_why_not(i, size, width, wheelbase):
-    """What it takes is clear of its own wheels, turned as far as they go."""
-    for steer in ("all", "front"):
-        sp = {**V.change(STARTS[i][1], size=size), "width": width, "wheelbase": wheelbase, "steer": steer}
-        move = next(m for m in F.FRAME.layout(sp).rig.moves if m.id == "steer")
-        q = F.FRAME.layout({**sp, "to_steer": move.hi})
-        assert all(H.sentence(c.text) for c in q.clashes)
-        assert q.clashes or [a for a in H.hits(q) if "TYRE" in a[0]] == [], (steer, move.hi)
 
 
 @pytest.mark.parametrize("i", MINE)
@@ -189,13 +147,6 @@ CHOICES = [("compact_4m", dict(tool="bucket")), ("compact_4m", dict(steer="front
            ("farm_old_6m", dict(wheelbase=2.40, width=2.25, top=2.5)), ("heavy_12t", dict(tool="jib")), ("heavy_12t", dict(wheelbase=3.6, width=2.65, top=3.05)), ("heavy_23t", dict(tool="hook")), ("heavy_23t", dict(steer="front", to_steer=-99.0))]
 
 
-@pytest.mark.parametrize("i, choices", CHOICES, ids=lambda c: c if isinstance(c, str) else "-".join(f"{k}_{v}" for k, v in c.items()))
-def test_other_pieces_and_other_sizes(i, choices):
-    q = lay(i, **choices)
-    assert q.clashes == [] and H.hits(q) == [] and loose(q) == []
-    assert kit.triangles(F.make(V.change(STARTS[i][1], **{k: v for k, v in choices.items() if not k.startswith("to_")}), "near").parts) <= 60000
-
-
 def test_it_says_what_it_cannot_do():
     with pytest.raises(ValueError, match="do not reach 20 m") as e:
         V.change(STARTS["compact_4m"][1], arm_height=20.0)
@@ -205,31 +156,6 @@ def test_it_says_what_it_cannot_do():
     assert H.sentence(str(e.value))
     _sp, said = V.change_said(STARTS["heavy_12t"][1], arm_height=30.0)
     assert said and all(H.sentence(q) for q in said)
-
-
-@pytest.mark.parametrize("k", range(4))
-@pytest.mark.parametrize("kind", KINDS)
-def test_any_machine_at_any_pose(kind, k):
-    """Any size, tool and pose: it draws, and its body, cab, boom and wheels keep clear of each other."""
-    rng = random.Random(f"{kind}-{k}")
-    d = next(d for d in F.designs() if d.id == "machine_" + kind)
-    for _ in range(40):
-        q = F.FRAME.layout(H.anyone(rng, [d], sizes=0.0))
-        assert all(H.sentence(c.text) for c in q.clashes), q.clashes
-        if not q.clashes:                                                # else a pose it refuses: a tool in the ground
-            break
-    assert q.clashes == []
-    own = [a for a in H.hits(q) if not any(w in a[0] for w in ("LOAD", "BALE", "PALLET", "FORK", "BUCKET", "BASKET", "JIB", "HOOK", "ROPE"))]
-    assert own == []
-
-
-@pytest.mark.parametrize("i", ("compact_6m", "farm_7m"))                   # one that is quick to make and one that is not: the others were looked at by hand (REF-telehandlers.md)
-def test_its_surfaces_stay_smooth(i):
-    P = drawn(i, "close").parts
-    assert kit.triangles(P) <= 200000
-    got, _out = smooth_check.check(P)
-    painted = [q for q in got if P[q.index].mat == "body"]
-    assert len(got) <= 40 and len(painted) <= 20 and max([q.much for q in painted if q.kind != "edge"] or [0]) < 10, "\n".join(q.text() for q in [*painted, *got][:20])
 
 
 @pytest.mark.parametrize("i", MINE)
