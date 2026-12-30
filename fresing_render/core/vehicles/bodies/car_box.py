@@ -45,9 +45,9 @@ def make(v):
         R.lamps(b, 2, .95)
         R.track(b, .22, b.L - .12, FLOOR + .002)
         if v.winch == "yes":
-            R.winch(b, .15, 0, FLOOR)
+            R.winch(b, .172, 0, FLOOR)
         if two(v):
-            C.inner_deck(b, .10, b.L - .22, zu, 1.0 if down else 0.0)
+            C.inner_deck(b, .33, b.L - .22, zu, 1.0 if down else 0.0)
         elif b.near:                                                         # a rail in each wall for the straps
             f = R.H.Face(b)
             for a, e in S.spans(.10, b.L - .16, holes["left"] + holes["right"], FLOOR + .60, FLOOR + .74):
@@ -84,7 +84,7 @@ def walls(v, lay):
 def stands(v):
     first = rows(v, v.bed)[-1]
     room = SUB + high(v) - .22 - S.BASE
-    return [["door", {"wall": "right", "at": .38, "high": round(min(1.99, room), 3)}], ["hatch", {"wall": "left", "at": round(first[1] + first[2] * .36, 2), "up": .35, "wide": 1.30, "high": 1.10, "hinge": "front"}]]
+    return [["door", {"wall": "right", "at": .62 if two(v) else .38, "high": round(min(1.99, room), 3)}], ["hatch", {"wall": "left", "at": round(first[1] + first[2] * .36, 2), "up": .35, "wide": 1.30, "high": 1.10, "hinge": "front"}]]
 
 
 def places(v, x0=0.0, name="Car box"):
@@ -102,5 +102,5 @@ FIELDS = (Field("cars", "Room for cars", (Option("1", "One", 3), Option("2", "Tw
           Field("floor", "Floor", (Option("alu", "Aluminium planks", 1), Option("smooth", "Smooth, grey", 0)), group=MORE))
 MODULE = Body("car_box", "Closed car box", make, version=1, weight=0, fields=FIELDS, length=(4.8, 9.6, .05, 5.6), wants=lambda own: max(5.6, least(own["cars"], own["decks"]) + .35), high=lambda v: SUB + high(v) + S.tops(v), width=lambda v: W, floor_at=FLOOR, bearing=bearing,
               gives=("floor", "closed"), mass=lambda v: 1.1 + .27 * v.bed + (.6 if two(v) else 0) + (.5 if v.way == "lift" else 0), asks=("bed", "frame_z"), usual=LAMPS, standing=lambda v: v.open in ("rear", "deck", "all"),
-              reach=lambda v: C.reach(v, SUB + high(v)) if v.open in ("rear", "deck", "all") else 0.0, check=check, walls=walls, stands=stands, fitted=True,
+              reach=lambda v: C.reach(v, SUB + high(v)) if v.open in ("rear", "deck", "all") else C.BEHIND + .05 if v.way == "lift" else 0.0, check=check, walls=walls, stands=stands, fitted=True,
               says=lambda v: {"way_long": C.whole(v, SUB + high(v))})

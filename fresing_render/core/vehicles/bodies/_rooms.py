@@ -8,7 +8,7 @@ import math
 import numpy as np
 
 from .. import body_places as P
-from ..kit import FRONT, SIDE, Door, Part, plate, rect, vertex_normals
+from ..kit import FRONT, SIDE, TOP, Door, Part, plate, rect, vertex_normals
 from . import _fittings as H, _inside as I, _places as S
 from ._closed import FLOOR, HARD, SUB, base, front, roof
 
@@ -78,40 +78,90 @@ def lamps(b, n=2, y=.80, where=None, z=None, first=1):
     d0, d1 = where or (.35, b.L - .35)
     for k in range(n):
         a, e = d0 + (d1 - d0) * k / n + .08, d0 + (d1 - d0) * (k + 1) / n - .08
-        b.box("INSIDE LAMP", "plate_white", (a, e), (y - .05, y + .05), (z - .020, z + .012), .006, both=True)
+        b.box("INSIDE LAMP", "plate_white", (a, e), (y - .05, y + .05), (z - .020, z + .012), .006, both=y != 0)
+        if y == 0:                                                           # in the middle there is one
+            b.lamp("INSIDE LAMP", f"inside_{k + first}", "cab", (e - a - .05, .06, .010), (-(a + e) / 2, 0, z - .022), (0, 0, -1), b.v.pick(.004, 0, 0), "lens_white")
+            continue
         for s, q in ((1, "L"), (-1, "R")) if len(b.sides) > 1 else ((b.sides[0], "L" if b.sides[0] > 0 else "R"),):
             b.lamp("INSIDE LAMP", f"inside_{k + first}.{q}", "cab", (e - a - .05, .06, .010), (-(a + e) / 2, s * y, z - .022), (0, 0, -1), b.v.pick(.004, 0, 0), "lens_white")
 
 
 # --------------------------------------------------------------------------------------------- furniture, along the wall of ``b.sides``
-def cupboards(b, d0, d1, z0, z1, deep, mat="grey", rows=1, kind="doors", wall=None, wide=.62):
-    """A row of cupboards against the wall: doors or drawers with their grips. ``wall`` = the y of its back."""
+DRAWERS = (.300, .220, .140, .100)       # a workshop bay's drawers from below: their shares of the front
+
+
+def cupboards(b, d0, d1, z0, z1, deep, mat="grey", rows=1, kind="doors", wall=None, wide=.62, wells=()):
+    """A row of cupboards against the wall: doors, or drawers of different heights, with their grips. ``wall`` = the y of its back; ``wells`` = [(from, to), …] where a basin hangs in it."""
     y = b.h - IN if wall is None else wall
     if not b.near or d1 - d0 < .15:
         return
-    b.box("CUPBOARD", mat, (d0, d1), (y - deep, y + .002), (z0, z1), .004, both=True)
-    n = max(1, round((d1 - d0) / wide))
-    w, h = (d1 - d0) / n, (z1 - z0) / rows
     f = y - deep
+    cuts = sorted({d0, d1, *(min(d1, max(d0, q)) for w in wells for q in w)})
+    for a, e in zip(cuts, cuts[1:]):
+        well = any(w[0] <= (a + e) / 2 <= w[1] for w in wells)
+        b.box("CUPBOARD", mat, (a, e), (f, y + .002), (z0, z1 - (.215 if well else 0)), 0 if len(cuts) > 2 else .004, both=True)
+        if well:                                                             # its front goes up to the top all the same
+            b.box("CUPBOARD", mat, (a, e), (f, f + .018), (z1 - .216, z1), 0, both=True, seg=0)
+    n = max(1, round((d1 - d0) / wide))
+    w = (d1 - d0) / n
+    if kind == "drawers":
+        part = np.concatenate([[0], np.cumsum(DRAWERS)]) / sum(DRAWERS)
+    else:
+        part = np.linspace(0, 1, rows + 1)
     for k in range(n):
         a, e = d0 + w * k + .006, d0 + w * (k + 1) - .006
-        for q in range(rows if b.v.close else 0):
-            u, o = z0 + h * q + .006, z0 + h * (q + 1) - .006
-            b.box("CUPBOARD DOOR", "plate_white" if mat == "grey" else mat, (a, e), (f - .016, f + .001), (u, o), .003, both=True)
+        if kind == "drawers" and not b.v.close:                              # further off one sees the bays and the lines between the drawers
+            b.box("CUPBOARD DOOR", "case_blue", (a, e), (f - .016, f + .001), (z0 + .006, z1 - .006), 0, both=True, seg=0)
+            for q in part[1:-1]:
+                b.box("CUPBOARD GRIP", "alu", (a + .04, e - .04), (f - .024, f - .015), (z0 + (z1 - z0) * q - .040, z0 + (z1 - z0) * q - .022), 0, both=True, seg=0)
+            continue
+        for q in range(len(part) - 1) if b.v.close else ():
+            u, o = z0 + (z1 - z0) * part[q] + .003, z0 + (z1 - z0) * part[q + 1] - .003
+            b.box("CUPBOARD DOOR", "case_blue" if kind == "drawers" else "plate_white" if mat == "grey" else mat, (a, e), (f - .016, f + .001), (u, o), .003, both=True)
             if kind == "drawers":
-                b.box("CUPBOARD GRIP", "alu", (a + .04, e - .04), (f - .034, f - .015), (o - .040, o - .024), .003, both=True)
+                b.box("CUPBOARD GRIP", "alu", (a + .03, e - .03), (f - .034, f - .015), (o - .030, o - .014), .003, both=True)
+                b.box("DRAWER LABEL", "plate_white", (a + .05, a + .12), (f - .0175, f - .0155), (o - .062, o - .038), 0, both=True, seg=0) if o - u > .09 else None
             else:
                 g = e - .045 if k % 2 == 0 else a + .045
                 b.box("CUPBOARD GRIP", "alu", (g - .008, g + .008), (f - .040, f - .015), ((u + o) / 2 - .06, (u + o) / 2 + .06), .003, both=True)
 
 
-def bench_top(b, d0, d1, z, deep, mat="wood", wall=None, legs=False, thick=.040):
+def bench_top(b, d0, d1, z, deep, mat="wood", wall=None, legs=False, thick=.040, holes=()):
+    """A worktop; ``holes`` = [(d0, d1, y0, y1), …] cut for basins."""
     y = b.h - IN if wall is None else wall
     if not b.near:
         return
-    b.box("BENCH TOP", mat, (d0, d1), (y - deep, y + .002), (z - thick, z), .006, both=True)
+    if holes:
+        b.put(plate("BENCH TOP", mat, rect(-d1, y - deep, -d0, y + .002, .004, 1), TOP, z - thick, z, 0, "body", tuple(rect(-q, u, -p, w, .035, b.v.pick(4, 1, 1)) for p, q, u, w in holes)), both=True)
+    else:
+        b.box("BENCH TOP", mat, (d0, d1), (y - deep, y + .002), (z - thick, z), .006, both=True)
     for d in (d0 + .05, d1 - .05) if legs else ():
         b.box("BENCH LEG", "alu", (d - .022, d + .022), (y - deep + .04, y - deep + .084), (FLOOR, z - thick + .002), .003, both=True)
+
+
+def counter(b, d0, d1, z0, z, deep, mat="plate_white", top="stainless", sinks=(), rows=1, wide=.62, kind="doors", thick=.040, wall=None):
+    """Cupboards under a worktop, basins let into it at ``sinks``."""
+    y = b.h - IN if wall is None else wall
+    m = y - deep / 2 - .02
+    cupboards(b, d0, d1, z0, z - thick + .002, deep - .04, mat, rows, kind, wall, wide, wells=[(q - .215, q + .215) for q in sinks])
+    bench_top(b, d0, d1, z, deep, top, wall, thick=thick, holes=[(q - .19, q + .19, m - .13, m + .13) for q in sinks])
+    for q in sinks:
+        basin(b, q, m, z)
+
+
+def basin(b, d, y, z):
+    """A bowl under a hole in a worktop, its rim, drain and tap."""
+    if not b.near:
+        return
+    n = b.v.pick(4, 1, 1)
+    b.put(plate("SINK", "stainless", rect(-d - .196, y - .136, -d + .196, y + .136, .040, n), TOP, z - .180, z - .001, 0, "body", (rect(-d - .188, y - .128, -d + .188, y + .128, .035, n),)), both=True)
+    b.box("SINK", "stainless", (d - .190, d + .190), (y - .130, y + .130), (z - .184, z - .176), 0, both=True, seg=0)
+    if b.v.close:
+        b.put(plate("SINK RIM", "stainless", rect(-d - .215, y - .155, -d + .215, y + .155, .045, n), TOP, z - .001, z + .003, 0, "body", (rect(-d - .188, y - .128, -d + .188, y + .128, .035, n),)), both=True)
+        b.rod("SINK DRAIN", "dark", [(d, y, z - .1765), (d, y, z - .1745)], .030, 16, both=True)
+    b.rod("TAP", "chrome", [(d, y + .175, z - .002), (d, y + .175, z + .20), (d, y + .13, z + .25), (d, y + .04, z + .235)], .011, b.v.pick(10, 5, 3), both=True)
+    if b.v.close:
+        b.rod("TAP", "chrome", [(d, y + .175, z + .05), (d + .055, y + .175, z + .075)], .008, 8, both=True)
 
 
 def tools(b, d0, d1, z0, z1, wall=None):
@@ -151,6 +201,9 @@ def wheel(b, name, d, y, z, r=.33, w=.24, rim="rim", axis="y", node="body"):
             b.rod(name + " RIM", "black", ends(w / 2 + .010), r * .16, 10, **kw)
 
 
+SEAT = math.sqrt((.33 + .018) ** 2 - .19 ** 2)     # how far under a tyre's middle the tubes lie it stands on
+
+
 def tyre_rack(b, d0, d1, z0, rows=2, r=.33, wall=None):
     """Tyres standing side by side between two rails, a row above the other."""
     y = b.h - IN if wall is None else wall
@@ -159,8 +212,11 @@ def tyre_rack(b, d0, d1, z0, rows=2, r=.33, wall=None):
     step, n = .30, max(1, int((d1 - d0 - .10) / .30))
     for q in range(rows):
         z = z0 + q * (2 * r + .10)
-        for w in (.14, 2 * r - .14):
-            b.rod("TYRE RACK", "alu", [(d0, y - w, z + .040), (d1, y - w, z + .040)], .018, 10 if b.v.close else 4, both=True)
+        for w in (r - .19, r + .19):                                          # two tubes the tyres sit in
+            b.rod("TYRE RACK", "alu", [(d0, y - w, z + r + .035 - SEAT), (d1, y - w, z + r + .035 - SEAT)], .018, 10 if b.v.close else 4, both=True)
+        b.box("TYRE STRAP", "tape", (d0 + .02, d1 - .02), (y - 2 * r - .003, y - 2 * r + .001), (z + r + .02, z + r + .055), 0, both=True, seg=0)
+        for d in (d0 + .010, d1 - .010) if b.v.close else ():
+            b.rod("TYRE STRAP EYE", "steel", [(d, y - 2 * r + .02, z + r + .0375), (d, y - 2 * r - .010, z + r + .0375)], .014, 10, both=True)
         for s in b.sides:
             for k in range(n):
                 wheel(b, "RACK TYRE", d0 + .05 + step * (k + .5), s * (y - r), z + r + .035, r, .25, axis="x")
@@ -170,7 +226,7 @@ def tyre_rack(b, d0, d1, z0, rows=2, r=.33, wall=None):
             b.box("TYRE RACK", "alu", (d - .018, d + .018), (y - w - .018, y - w + .018), (FLOOR, top), .003, both=True)
         for q in range(rows):
             z = z0 + q * (2 * r + .10)
-            b.box("TYRE RACK", "alu", (d - .012, d + .012), (y - 2 * r + .02, y - .02), (z + .012, z + .040), .002, both=True)
+            b.box("TYRE RACK", "alu", (d - .012, d + .012), (y - 2 * r + .02, y - .02), (z + r + .035 - SEAT - .020, z + r + .035 - SEAT + .012), .002, both=True)
 
 
 def seat(b, d, y, z=FLOOR, turn=0.0, mat="seat"):
@@ -188,6 +244,51 @@ def seat(b, d, y, z=FLOOR, turn=0.0, mat="seat"):
     b.upright("CHAIR SEAT", mat, o, z + .41, z + .48)
     o = [at(u, w) for u, w in ((-.26, -.21), (-.20, -.21), (-.20, .21), (-.26, .21))]
     b.upright("CHAIR BACK", mat, o, z + .47, z + .96)
+
+
+def desk(b, d0, d1, y, f, node="body", screens=()):
+    """A desk against the wall at ``y`` on a floor at ``f``: top, legs, drawers on wheels, screens on an arm, keyboard, papers, a lamp, a tray."""
+    if not b.near:
+        return
+    put = dict(both=True, node=node)
+    b.box("DESK", "wood", (d0, d1), (y - .62, y - .002), (f + .710, f + .740), .006, **put)
+    for d in (d0 + .05, d1 - .05):
+        for w in (y - .58, y - .06):
+            b.box("DESK", "alu", (d - .020, d + .020), (w - .020, w + .020), (f, f + .712), .003, **put)
+        b.box("DESK", "alu", (d - .015, d + .015), (y - .561, y - .079), (f + .655, f + .700), 0, seg=0, **put)
+    if d1 - d0 > 1.1:                                                        # drawers under one end
+        b.box("DESK DRAWERS", "plate_white", (d1 - .50, d1 - .09), (y - .55, y - .08), (f + .05, f + .58), .004, **put)
+        for q in range(3) if b.v.close else ():
+            b.box("DESK DRAWERS", "grey", (d1 - .47, d1 - .12), (y - .556, y - .549), (f + .075 + .165 * q, f + .215 + .165 * q), .002, **put)
+            b.box("DESK DRAWERS", "alu", (d1 - .36, d1 - .23), (y - .566, y - .555), (f + .175 + .165 * q, f + .187 + .165 * q), .002, **put)
+    t = f + .740
+    for d in screens:
+        b.box("SCREEN", "black", (d - .29, d + .29), (y - .200, y - .172), (t + .12, t + .46), .006, **put)
+        b.box("SCREEN FACE", "gloss", (d - .278, d + .278), (y - .2025, y - .199), (t + .135, t + .448), 0, seg=0, **put)
+        b.box("SCREEN FOOT", "black", (d - .11, d + .11), (y - .27, y - .10), (t - .001, t + .012), .004, **put)
+        b.box("SCREEN FOOT", "black", (d - .022, d + .022), (y - .173, y - .155), (t + .010, t + .30), .003, **put)
+        b.box("KEYBOARD", "dark", (d - .21, d + .21), (y - .50, y - .37), (t - .001, t + .018), .004, **put)
+        if b.v.close:
+            b.box("KEYBOARD", "grey", (d - .200, d + .200), (y - .490, y - .380), (t + .017, t + .0205), .001, **put)
+            b.box("MOUSE", "black", (d + .27, d + .33), (y - .48, y - .38), (t - .001, t + .030), .012, seg=2, **put)
+            b.box("PAPERS", "plate_white", (d + .40, d + .61), (y - .47, y - .17), (t - .0005, t + .012), 0, seg=0, **put) if d + .65 < d1 else None
+            if d - .68 > d0:
+                for h in (.0, .07):
+                    b.box("DESK TRAY", "black", (d - .66, d - .42), (y - .36, y - .04), (t + h - .001, t + h + .008), .002, **put)
+                for q in (d - .655, d - .425):
+                    b.box("DESK TRAY", "black", (q - .004, q + .004), (y - .355, y - .045), (t, t + .095), 0, seg=0, **put)
+                b.box("PAPERS", "plate_white", (d - .64, d - .44), (y - .34, y - .06), (t + .008, t + .030), 0, seg=0, **put)
+
+
+def blind(b, d0, d1, z1, long, wall=None):
+    """A blind of slats before a window, drawn up most of the way."""
+    y = b.h - IN if wall is None else wall
+    if not b.near:
+        return
+    b.box("BLIND", "plate_white", (d0, d1), (y - .050, y - .004), (z1, z1 + .045), .004, both=True)
+    for z in np.arange(z1 - .018, z1 - long, -.022 if b.v.close else -.066):
+        b.box("BLIND", "plate_white", (d0 + .010, d1 - .010), (y - .040, y - .016), (z - .0022, z + .0022), 0, both=True, seg=0)
+    b.box("BLIND", "alu", (d0 + .008, d1 - .008), (y - .040, y - .014), (z1 - long - .018, z1 - long), .003, both=True)
 
 
 def sofa(b, d0, d1, deep=.62, mat="seat", back=True, wall=None, z=FLOOR):
@@ -219,15 +320,65 @@ def screen(b, d, z, wide=.90, wall=None, look="glass"):
         b.box("SCREEN", "gloss", (d - wide / 2 + .012, d + wide / 2 - .012), (y - .0525, y - .049), (z + .014, z + wide * .58 - .012), 0, both=True, seg=0)
 
 
-def sink(b, d, z, wall=None, deep=.60):
-    """A basin let into a worktop at ``z``, with its tap."""
-    y = (b.h - IN if wall is None else wall) - deep / 2
+# --------------------------------------------------------------------------------------------- what a room one works in has on its walls and under its roof
+def strap(b, d0, d1, z, deep, wall=None):
+    """A lashing strap round what stands along the wall, its ends in eyes on the wall, a ratchet in it."""
+    y = b.h - IN if wall is None else wall
     if not b.near:
         return
-    f = H.Face(b)
-    b.box("SINK", "stainless", (d - .23, d + .23), (y - .17, y + .17), (z - .002, z + .004), .003, both=True)
-    b.box("SINK", "dark", (d - .19, d + .19), (y - .13, y + .13), (z + .003, z + .0055), 0, both=True, seg=0)
-    f.rod("TAP", "chrome", [(d, y + .20, z), (d, y + .20, z + .22), (d, y + .15, z + .27), (d, y + .05, z + .25)], .011, 10)
+    b.box("LOAD STRAP", "strap", (d0, d1), (y - deep - .004, y - deep), (z - .025, z + .025), 0, both=True, seg=0)
+    for d in (d0, d1):
+        b.box("LOAD STRAP", "strap", (d - .002, d + .002), (y - deep - .004, y - .010), (z - .025, z + .025), 0, both=True, seg=0)
+        b.box("STRAP EYE", "galv", (d - .030, d + .030), (y - .014, y + .002), (z - .040, z + .040), .004, both=True)
+    m = d0 + (d1 - d0) * .30
+    b.box("STRAP RATCHET", "galv", (m - .055, m + .055), (y - deep - .030, y - deep - .003), (z - .032, z + .032), .006, both=True)
+
+
+def outlets(b, ds, z, wall=None):
+    """Pairs of covered sockets on a strip over a dry bench."""
+    y = b.h - IN if wall is None else wall
+    for d in ds if b.v.close else ():
+        b.box("SOCKET BOX", "dark", (d - .08, d + .08), (y - .036, y + .002), (z - .045, z + .045), .006, both=True)
+        for q in (-.038, .038):
+            b.box("SOCKET BOX", "black", (d + q - .032, d + q + .032), (y - .042, y - .034), (z - .034, z + .036), .005, both=True)
+
+
+def trunking(b, d0, d1, z=None, drops=(), wall=None, low=FLOOR + 1.35):
+    """An ivory cable duct along the corner under the roof, pipes going down from it."""
+    y, z = b.h - IN if wall is None else wall, b.top - .150 if z is None else z
+    if not b.v.close or d1 - d0 < .3:
+        return
+    b.box("CABLE DUCT", "plate_white", (d0, d1), (y - .045, y + .002), (z - .032, z + .032), .004, both=True)
+    for d in np.arange(d0 + .5, d1 - .1, 1.0):
+        b.box("CABLE DUCT", "grey", (d - .012, d + .012), (y - .0475, y - .044), (z - .034, z + .034), 0, both=True, seg=0)
+    for d in drops:
+        b.rod("CABLE PIPE", "plate_white", [(d, y - .0135, z - .030), (d, y - .0135, low)], .0125, 10, both=True)
+
+
+def extinguisher(b, d, z=FLOOR + .55, wall=None):
+    """A red cylinder on its bracket, the hose clipped back."""
+    y = b.h - IN if wall is None else wall
+    if not b.near:
+        return
+    c, n = y - .085, b.v.pick(18, 8, 4)
+    b.rod("EXTINGUISHER", "red_hose", [(d, c, z), (d, c, z + .40), (d, c, z + .46)], (.0725, .0725, .028), n, both=True)
+    b.rod("EXTINGUISHER", "black", [(d, c, z + .455), (d, c, z + .51)], .020, b.v.pick(10, 5, 3), both=True)
+    if b.v.close:
+        b.box("EXTINGUISHER", "black", (d - .015, d + .080), (c - .012, c + .012), (z + .505, z + .522), .004, both=True)
+        b.rod("EXTINGUISHER", "black", [(d - .015, c, z + .49), (d - .080, c, z + .46), (d - .085, c, z + .34), (d - .083, c, z + .10)], .009, 8, both=True)
+        b.box("EXTINGUISHER", "plate_white", (d - .045, d + .045), (c - .0745, c - .060), (z + .16, z + .30), 0, both=True, seg=0)
+    for h in (z + .06, z + .33) if b.v.close else (z + .33,):
+        b.box("EXTINGUISHER BRACKET", "steel", (d - .078, d + .078), (c - .001, y + .002), (h - .012, h + .012), .002, both=True)
+
+
+def grilles(b, ds, y=0.0, wide=.55):
+    """Square return grilles for the air under the roof."""
+    z = b.top - .088
+    for d in ds if b.near else ():
+        b.box("AIR GRILLE", "grey", (d - wide / 2, d + wide / 2), (y - wide / 2, y + wide / 2), (z - .020, z + .006), .006)
+        b.box("AIR GRILLE", "dark", (d - wide / 2 + .03, d + wide / 2 - .03), (y - wide / 2 + .03, y + wide / 2 - .03), (z - .0215, z - .019), 0, seg=0)
+        for q in np.linspace(-wide / 2 + .06, wide / 2 - .06, 9) if b.v.close else ():
+            b.across("AIR GRILLE", "grey", [(d + q - .016, z - .030), (d + q - .013, z - .032), (d + q + .013, z - .021), (d + q + .010, z - .019)], y - wide / 2 + .028, y + wide / 2 - .028)
 
 
 def wall_across(b, d, mat="plate_white", door=None, z1=None, wide=.76, tall=1.95, y=None, window=False, node="room_door", open=0.0):
@@ -239,7 +390,7 @@ def wall_across(b, d, mat="plate_white", door=None, z1=None, wide=.76, tall=1.95
     if door is not None:
         a, e, t = door - wide / 2, door + wide / 2, min(FLOOR + tall, z1 - .10)
         holes.append(rect(a, FLOOR + .012, e, t, .01, 1))
-    b.put(plate("PARTITION", mat, rect(-y1, FLOOR, y1, z1, 0, 1), FRONT, -d - .018, -d + .018, 0, "body", tuple(holes)))
+    b.put(plate("PARTITION", mat, [(-y1, FLOOR), (y1, FLOOR), (y1, min(z1, b.top - .134)), (b.h - .054, min(z1, b.top - .134)), (b.h - .054, z1), (.054 - b.h, z1), (.054 - b.h, min(z1, b.top - .134)), (-y1, min(z1, b.top - .134))], FRONT, -d - .018, -d + .018, 0, "body", tuple(holes)))
     if door is None:
         return
     b.put(plate("PARTITION EDGE", "alu", rect(a - .035, FLOOR + .001, e + .035, t + .035, .01, 1), FRONT, -d - .026, -d + .026, 0, "body", tuple(holes)))
@@ -255,7 +406,7 @@ def wall_across(b, d, mat="plate_white", door=None, z1=None, wide=.76, tall=1.95
 
 # --------------------------------------------------------------------------------------------- down to the road
 def legs(b, ds, down=1.0, name="LEVEL LEG", y=None):
-    """Hydraulic legs under the floor's edge, their feet on the road (or drawn up)."""
+    """Hydraulic legs under the floor's edge, their feet on the road (or drawn up): the bright rod runs in a gland and stays .12 m and more inside its tube; two hoses to the frame."""
     y = b.h - .20 if y is None else y
     lo = road(b) + .012 if down else -.62
     for d in ds:
@@ -263,17 +414,22 @@ def legs(b, ds, down=1.0, name="LEVEL LEG", y=None):
             b.box(name, "steel", (d - .05, d + .05), (y - .05, y + .05), (lo, .06), 0, both=True, seg=0)
             continue
         b.box(name, "chassis", (d - .070, d + .070), (y - .070, y + .070), (-.46, .152), .010, both=True)
-        b.rod(name, "chrome", [(d, y, -.47), (d, y, lo + .04)] if down else [(d, y, -.47), (d, y, -.56)], .040, 18, both=True)
+        b.rod(name + " GLAND", "black", [(d, y, -.440), (d, y, -.482), (d, y, -.490)], (.060, .060, .046), b.v.pick(18, 8, 4), both=True)
+        b.rod(name, "chrome", [(d, y, -.32), (d, y, lo + .04 if down else -.56)], .040, b.v.pick(18, 9, 4), both=True)
         b.box(name + " FOOT", "galv", (d - .16, d + .16), (y - .13, y + .13), (lo, lo + .026) if down else (-.60, -.574), .008, both=True)
         b.rod(name + " FOOT", "galv", [(d, y, lo + .02 if down else -.58), (d, y, lo + .085 if down else -.545)], (.085, .052), 14, both=True)
+        if b.v.close:
+            for z, q in ((-.40, .035), (-.05, .060)):
+                b.rod(name + " PORT", "steel", [(d + q, y - .066, z), (d + q, y - .092, z)], .013, 8, both=True)
+                b.rod("LEG HOSE", "black", [(d + q, y - .088, z), (d + q, y - .150, z + .02), (d + q, y - .30, .02 + .1 * q), (d + q, .455, .05)], .008, 8, both=True, spline=4)
         if down:
             b.box("GROUND PAD", "wood", (d - .24, d + .24), (y - .21, y + .21), (road(b) - .012, lo + .002), .006, both=True)
 
 
-def stair(b, d0, d1, z=FLOOR, out=None, rail=True, y=None):
+def stair(b, d0, d1, z=FLOOR, out=None, rail=True, y=None, low=None):
     """Steps that stand on the road before a door in the side: treads between two strings, a handrail on each. ``out`` = where the top step ends."""
     y = b.h + .02 if y is None else y
-    top, low = z - .03, road(b)
+    top, low = z - .03, road(b) if low is None else low
     n = max(2, math.ceil((top - low) / .205))
     rise, run = (top - low) / n, .255
     f = H.Face(b)
@@ -300,16 +456,19 @@ def stair(b, d0, d1, z=FLOOR, out=None, rail=True, y=None):
             b.rod("STAIR POST", "alu", [(d, e - .10, low + rise * .6), (d, e - .10, low + rise + .92)], .019, b.v.pick(10, 6, 3), both=True)
             b.rod("STAIR RAIL", "alu", [(d, y + .03, top + .92), (d, y + land, top + .92), (d, e - .10, low + rise + .92)], .021, b.v.pick(12, 6, 3), both=True)
             b.rod("STAIR RAIL", "alu", [(d, y + .03, top + .46), (d, y + land, top + .46), (d, e - .10, low + rise + .46)], .013, b.v.pick(8, 5, 3), both=True)
-    b.box("STAIR HOOK", "galv", (d0 + .05, d1 - .05), (b.h - .010, y + .02), (top - .06, top - .035), .003, both=True)
+    b.box("STAIR HOOK", "galv", (d0 + .05, d1 - .05), (y - .022, y + .02), (top - .06, top - .035), .003, both=True)
 
 
-def stairs(b, v, things, rail=True):
-    """One before every open door in a side."""
+def stairs(b, v, things, rail=True, low=None):
+    """One before every open door in a side, beside its leaf; ``low`` = the ground, where that is not the road."""
     for w in ("left", "right"):
         with b.only(1 if w == "left" else -1):
             for i in things.on(w):
                 if i.sort in ("door", "double", "sliding") and i.up < .3 and S.share(v, i) > 0:
-                    stair(b, i.at + .04, i.end - .04, rail=rail)
+                    leaf = i.sort != "sliding"                                # the leaf stands open at its hinge: the rail keeps clear of it
+                    a = .15 if leaf and (i.sort == "double" or i.hinge == "front") else .04
+                    e = .15 if leaf and (i.sort == "double" or i.hinge != "front") else .04
+                    stair(b, i.at + a, i.end - e, rail=rail, low=low)
 
 
 def tent(b, d0, d1, out, z, walls=False, floor=True, mat="tarp", bays=None):
@@ -329,7 +488,7 @@ def tent(b, d0, d1, out, z, walls=False, floor=True, mat="tarp", bays=None):
     for o, look in ((0, 1), (-.006, -1)):
         V = np.stack([-D, y + (e - y) * U, z + (top - z) * U + sag + o], 2).reshape(-1, 3)
         b.put(sheet("TENT ROOF", mat, V, D.shape[0], m, (0, 0, look)), both=True)
-    b.box("TENT TRACK", "alu", (d0, d1), (b.h - .004, y + .025), (z - .050, z + .012), .005, both=True)
+    b.box("TENT TRACK", "alu", (d0, d1), (b.h + .0065, y + .025), (z - .050, z + .012), .005, both=True)
     b.box("TENT BEAM", "alu", (d0, d1), (e - .040, e + .020), (top - .085, top + .008), .008, both=True)
     f = H.Face(b)
     for d in at:
@@ -353,8 +512,21 @@ def tent(b, d0, d1, out, z, walls=False, floor=True, mat="tarp", bays=None):
             b.box("FLOOR JOINT", "dark", (d0 + .01, d1 - .01), (q - .003, q + .003), (low + .029, low + .0306), 0, both=True, seg=0)
 
 
+SLID = .090                              # a slid-out room's floor stands this much over the main floor
+SILL = FLOOR + .034                      # … its lower edge: over the side sill
+
+
+def between(b, want) -> float:
+    """The middle between two cross bearers near ``want``: a beam across finds room there."""
+    from ._closed import bearers
+    at = bearers(b.L)
+    m = (at[1:] + at[:-1]) / 2
+    return float(m[np.abs(m - want).argmin()])
+
+
 def slid_out(b, d0, d1, z0, z1, out, node, share, mat="body", inner="plate_white", window=True):
-    """A room in the side that slides out: its outer wall lies in the body's side on the road; roof, floor and ends follow it. Drawn pushed in, moved by its hinge."""
+    """A room in the side that slides out: its outer wall lies in the body's side on the road; roof, floor and ends follow it, a strip that slopes down to the main floor before it. It
+    hangs on two beams that run out from under the floor through sleeves in the sill. Drawn pushed in, moved by its hinge."""
     y, t = b.h - .012, .045
     deep = out + .06
     put = dict(both=True, node=node)
@@ -363,10 +535,16 @@ def slid_out(b, d0, d1, z0, z1, out, node, share, mat="body", inner="plate_white
     if window:
         b.across("WINDOW", "smoke", pane[0], y - .020, y - .012, **put)
     if share or b.v.close:
-        b.box("SLIDE FLOOR", "ply_floor", (d0 + .01, d1 - .01), (y - deep, y - t + .001), (z0 + .004, z0 + .055), 0, seg=0, **put)
+        f0 = FLOOR + SLID
+        b.box("SLIDE FLOOR", "ply_floor", (d0 + .01, d1 - .01), (y - deep, y - t + .001), (z0 + .004, f0), 0, seg=0, **put)
         b.box("SLIDE ROOF", mat, (d0 + .01, d1 - .01), (y - deep, y - t + .001), (z1 - .050, z1 - .004), 0, seg=0, **put)
         for a, e in ((d0 + .004, d0 + .040), (d1 - .040, d1 - .004)) if b.near else ():
             b.box("SLIDE END", mat, (a, e), (y - deep, y - t + .001), (z0 + .05, z1 - .045), 0, seg=0, **put)
+        if b.near:                                                           # down to the main floor: a ribbed strip that drags along
+            q = y - deep
+            b.run("SLIDE THRESHOLD", "alu", [(q + .002, f0 + .003), (q + .002, f0 - .020), (q - .29, FLOOR + .003), (q - .30, FLOOR + .003), (q - .30, FLOOR + .007), (q - .02, f0 + .003)], d0 + .05, d1 - .05, **put)
+            for u in np.linspace(.12, .88, 5) if b.v.close else ():
+                b.box("SLIDE THRESHOLD", "dark", (d0 + .09, d1 - .09), (q - .30 * u - .006, q - .30 * u + .006), (f0 - (SLID - .006) * u + .002, f0 - (SLID - .006) * u + .0065), 0, seg=0, **put)
     if b.near:
         f = H.Face(b)
         f.ring("SLIDE SEAL", "rubber", d0 - .030, d1 + .030, z0 - .030, z1 + .030, .034, y - .030, y + .010, .03, f.n(4, 2))
@@ -374,9 +552,12 @@ def slid_out(b, d0, d1, z0, z1, out, node, share, mat="body", inner="plate_white
         q.ring("SLIDE EDGE", "alu", d0 + .002, d1 - .002, z0 + .002, z1 - .002, .030, y - .004, y + .010, .02, f.n(4, 2))
         if window:
             q.ring("WINDOW FRAME", "black", *(pane_box(pane[0])), .028, y - .024, y + .012, .06, f.n(5, 3))
-        if share:
-            for d in (d0 + .35, d1 - .35):                                   # the beams it runs on
-                b.box("SLIDE BEAM", "galv", (d - .035, d + .035), (y - .50, y + out - .10), (z0 - .085, z0 + .006), .004, both=True)
+        for d in (between(b, d0 + .40), between(b, d1 - .40)):
+            if b.v.close:
+                b.across("SLIDE SLEEVE", "steel", rect(d - .062, .030, d + .062, .150, .008, 2), y - .004, y + .008, both=True, holes=(rect(d - .040, .044, d + .040, .138, .004, 1),))
+            b.box("SLIDE BEAM", "galv", (d - .035, d + .035), (y - deep - .25, y - .010), (.050, .134), .004, **put)
+            if share:                                                        # what the room stands on at the beam's end
+                b.box("SLIDE BRACKET", "galv", (d - .045, d + .045), (y - .16, y - .012), (.133, z0 + .006), .004, **put)
     b.hinge(node, (0, y, 0), "slide", (0, out, 0), share)
 
 

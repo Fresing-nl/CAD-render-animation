@@ -680,23 +680,50 @@ def cages(b: Closed, d0, d1, high=1.70, inside=2.40, bars=True):
             if not close:
                 b.box("CAGE WHEEL", "dark", (a + .02, e - .02), (p + .03, q - .03), (FLOOR, z - .029), 0, seg=0)
             out = (p, q) if close or k > n - 3 else (q,) if s > 0 else (p,) if s < 0 else ()       # (from further off: only what the open side shows)
+            kind = (k * 2 + s + 1) % 3                                       # three kinds: wire all round · boards below · boards with half doors at the open side
+            board = ("wood", "wood", "yellow_hose")[kind]
             for u, w in ((u, w) for u in (a, e) for w in out):
                 b.rod("CAGE FRAME", "galv", [(u, w, z - .02), (u, w, FLOOR + high)], .013, 6 if close else 3)
+                if close:
+                    b.box("CAGE BUMPER", "black", (u - .020, u + .020), (w - .020, w + .020), (z - .032, z + .004), 0, seg=0)
             if see(k, s):
+                low = z + (high - .17) * .48 if kind else z
                 for w in out:
                     b.rod("CAGE FRAME", "galv", [(a, w, FLOOR + high), (e, w, FLOOR + high)], .013, 6 if close else 3)
-                    for h in np.arange(z + .25, FLOOR + high - .05, .25 if close else .60):
+                    if kind:
+                        b.box("CAGE BOARD", board, (a + .012, e - .012), (w - .004, w + .004), (z + .012, low), 0, seg=0)
+                        b.rod("CAGE FRAME", "galv", [(a, w, low + .010), (e, w, low + .010)], .010, 6 if close else 3)
+                    for h in np.arange(low + .25, FLOOR + high - .05, .25 if close else .60):
                         b.rod("CAGE WIRE", "galv", [(a, w, h), (e, w, h)], .004, 4 if close else 3)
-                    for u in np.arange(a + .13, e - .05, .13) if close else ():
-                        b.rod("CAGE WIRE", "galv", [(u, w, z), (u, w, FLOOR + high)], .0035, 4)
+                    for u in np.arange(a + .13, e - .05, .13) if close else ():        # (they lie on the others, welded)
+                        b.rod("CAGE WIRE", "galv", [(u, w + .0074, low), (u, w + .0074, FLOOR + high)], .0035, 4)
                 if len(out) > 1:
-                    b.rod("CAGE FRAME", "galv", [(e, p, FLOOR + high * .60), (e, q, FLOOR + high * .60)], .010, 6 if close else 3)
+                    if kind == 2:                                            # half doors, one open on its hinge above
+                        b.box("CAGE DOOR", board, (e - .004, e + .004), (p + .016, q - .016), (z + .02, low), 0, seg=0)
+                        b.rod("CAGE FRAME", "galv", [(e, p, low + .015), (e, q, low + .015)], .010, 6 if close else 3)
+                    else:
+                        for h in ((.36, .60, .84) if close else (.60,)):
+                            b.rod("CAGE FRAME", "galv", [(e, p, FLOOR + high * h), (e, q, FLOOR + high * h)], .010 if h == .60 else .006, 6 if close else 3)
             full = (.95, .70, .84, .60)[(k * 3 + s + 1) % 4] * (high - .20)
-            for j in range(3 if close else 1):
-                t = full / (3 if close else 1)
-                b.box("CAGE LOAD", "carton" if (j + k + s) % 3 or not close else "plate_white", (a + .03, e - .03 - .05 * (j % 2)), (p + .03, q - .03), (z - .001 + t * j, z - .003 + t * (j + 1)), 0, seg=0)
+            if not close:
+                b.box("CAGE LOAD", "carton", (a + .03, e - .03), (p + .03, q - .03), (z - .001, z + full), 0, seg=0)
+            else:                                                            # two stacks of different height, cartons of three sizes
+                for side_, share_ in ((0, 1.0), (1, (.62, .88, .40)[(k + s) % 3])):
+                    u0 = p + .035 if not side_ else y + .006
+                    h, j = z - .001, 0
+                    while h < z + full * share_ - .10:
+                        t = (.31, .22, .26)[(j + k + side_) % 3]
+                        t = min(t, z + high - .20 - h)
+                        o = .012 * ((j * 3 + k) % 4)
+                        b.box("CAGE LOAD", "plate_white" if (j + k + s + side_) % 5 == 3 else "carton", (a + .03 + o, e - .075 + o), (u0 + .004 * (j % 2), u0 + .300), (h, h + t - .003), 0, seg=0)
+                        b.box("CAGE LABEL", "plate_white", (e - .076 + o, e - .0735 + o), (u0 + .07, u0 + .17), (h + t * .35, h + t * .70), 0, seg=0) if (j + side_) % 2 == 0 else None
+                        h, j = h + t, j + 1
         if bars and (k % 4 == 3 or k == n - 1):
-            b.rod("CARGO BAR", "alu", [(d + .425, -inside / 2 - .06, FLOOR + 1.1), (d + .425, inside / 2 + .06, FLOOR + 1.1)], .021, 10 if close else 5)
+            y = min(inside / 2, b.h - (.069 if inside > 2.41 else .047))
+            for h in (FLOOR + .62, FLOOR + 1.1):
+                b.rod("CARGO BAR", "alu", [(d + .420, -y + .03, h), (d + .420, y - .03, h)], .015, 10 if close else 5)
+                for s in (1, -1):                                            # sprung feet in a track on the wall
+                    b.box("CARGO BAR", "black", (d + .400, d + .440), (min(s * y, s * (y - .045)), max(s * y, s * (y - .045))), (h - .020, h + .020), 0, seg=0)
 
 
 def pallet(b, d, y, z=FLOOR):
@@ -749,6 +776,13 @@ def crates(b, d, y, layers, pick):
             for s in (1, -1):
                 q0 = d - .40 + .40 * i
                 b.box("CRATE GRIP", "dark", (q0 + .13, q0 + .27), (y + s * .5905, y + s * .5985), (zz + .205, zz + .245), 0, seg=0)
+        for s in (1, -1):                                                    # the rim and the foot stand proud of the pierced walls, dark slots between
+            for u, w in ((.262, .286), (.004, .030)):
+                b.box("CRATE RIM", mat, (d - .3995, d + .3995), (y + s * .5985 - .0025, y + s * .5985 + .0010), (zz + u, zz + w), 0, seg=0)
+            for i in range(2):
+                b.box("CRATE SLOT", "dark", (d - .365 + .40 * i, d - .035 + .40 * i), (y + s * .5965, y + s * .5980), (zz + .085, zz + .170), 0, seg=0)
+                for u in (-.075, .035):
+                    b.box("CRATE SLOT", mat, (d - .18 + .40 * i + u, d - .14 + .40 * i + u), (y + s * .5965, y + s * .5984), (zz + .080, zz + .175), 0, seg=0)
         if q == layers - 1:
             caps = []
             for i in range(8):

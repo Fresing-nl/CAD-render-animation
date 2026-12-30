@@ -7,10 +7,13 @@ from dataclasses import replace
 
 import numpy as np
 
-from ..kit import Door
+from ..kit import Door, rect
 from . import _fittings as H, _rooms as R
 from ._closed import FLOOR, SUB, rear_frame, tape
 
+HINGE = .008                             # the wall that comes down turns about its outer edge: nothing of it dips into the sill
+BEHIND = .054                            # how far behind the rear frame a lift's wall lies
+REST = .036                              # the inner deck let down lies this much over the floor: over the wheel tracks' edges
 HEAD, SILL = .17, .012                   # the rear frame's head; the opening begins this much above the floor
 THICK, GAP, EDGE, LIP = .065, .06, .10, .60        # the inner deck; air over a car; from its ends to the walls; its rear end runs out thin, for the wheels
 LEAST = 1.12                             # metres a low car is high
@@ -50,14 +53,15 @@ def slope(v, top) -> float:
 def reach(v, top) -> float:
     """Metres behind the body."""
     n = plate_long(top) + tip_long(v, top)
-    return (n if getattr(v, "way", "lift") == "lift" and v.lift_at != "ramp" else (n + boards(v, top)) * math.cos(slope(v, top))) + .06
+    return (n if getattr(v, "way", "lift") == "lift" and v.lift_at != "ramp" else (n + boards(v, top)) * math.cos(slope(v, top))) + .06 + (BEHIND if getattr(v, "way", "lift") == "lift" else 0)
 
 
 def rear(b, v, is_open: bool, at="floor", up=0.0):
     """The rear frame with its wall that comes down. ``way`` ramp: it lies on the road; lift: it lies level and goes up and down in two columns, ``at`` road / floor / deck (``up`` = that deck's
     height above the floor). -> the frame's opening."""
     fr = y1, z0, zt = rear_frame(b, "alu", buffer=False, head=HEAD)
-    L, lift, p, t = b.L, getattr(v, "way", "lift") == "lift", plate_long(b.top), tip_long(v, b.top)
+    lift, p, t = getattr(v, "way", "lift") == "lift", plate_long(b.top), tip_long(v, b.top)
+    L = b.L + (BEHIND if lift else 0)                                        # (a lift's wall lies behind the frame: it must pass the sill on its way down)
     hi, node = z0 + p, "way"
     put = dict(node=node)
     b.box("WAY PLATE", "body", (L - .046, L - .006), (-y1 + .010, y1 - .010), (z0 + .004, hi), .004, zone=2, **put)
@@ -75,20 +79,20 @@ def rear(b, v, is_open: bool, at="floor", up=0.0):
         for y in (-.80, 0, .80):
             b.box("TIP RIB", "alu", (L - .116, L - .096), (y - .03, y + .03), (hi - t + .06, hi - .05), .004, **tip)
             b.rod("WAY HINGE", "steel", [(L - .054, y - .12, hi - .004), (L - .054, y + .12, hi - .004)], .012, b.v.pick(10, 4, 4), **tip)
-            b.rod("WAY HINGE", "steel", [(L - .02, y - .12, z0 - .006), (L - .02, y + .12, z0 - .006)], .018, b.v.pick(10, 4, 4))
+            b.rod("WAY HINGE", "steel", [(L + HINGE, y - .12, z0 - .002), (L + HINGE, y + .12, z0 - .002)], .012, b.v.pick(10, 4, 4), node="way_lift" if lift else "body")
         for q in np.linspace(z0 + .35, hi - .30, 4):                          # stiffeners outside
             b.box("WAY RIB", "body", (L - .008, L + .006), (-y1 + .012, y1 - .012), (q - .030, q + .030), .004, zone=2, **put)
         f.box("WAY CATCH", "galv", (y1 - .13, y1 - .07), (L - .008, L + .020), (hi - .17, hi - .05), .006)
         f.box("PULL HANDLE", "black", (.38, .52), (L - .008, L + .024), (z0 + 1.10, z0 + 1.135), .006)
         g.heads([(y1 - .16, L - .098, z) for z in (hi - t + .10, hi - .14)], .010, "steel", "bolt", out="in")
     far = 90.0 if lift and at != "ramp" else 90 + math.degrees(slope(v, b.top))
-    b.hinge(node, (L - .02, 0, z0), "y", far, 1.0 if is_open else 0.0)
+    b.hinge(node, (L + HINGE, 0, z0), "y", far, 1.0 if is_open else 0.0)
     b.hinge("way_tip", (L - .054, 0, hi - .004), "y", 180.0, 1.0 if is_open else 0.0)
     b.doors["way_tip"] = replace(b.doors["way_tip"], on=node)
     extra = boards(v, b.top) if is_open and (not lift or at == "ramp") else 0
     if extra:                                                                # hooked in at the tip's end, down to the road
         c, s, n = math.cos(slope(v, b.top)), math.sin(slope(v, b.top)), p + t
-        at_ = lambda u, w: (L - .02 + u * c + w * s, z0 - u * s + w * c)      # noqa: E731
+        at_ = lambda u, w: (L + HINGE + u * c + (w + .028) * s, z0 - u * s + (w + .028) * c)      # noqa: E731
         o = [at_(n - .10, .004), at_(n - .10, .030), at_(n + .03, .062), at_(n + extra - .02, .050), at_(n + extra, .030), at_(n + .03, .012)]
         for y in (.76,):
             b.across("LOADING BOARD", "alu", o, y - .20, y + .20, both=True)
@@ -101,19 +105,26 @@ def rear(b, v, is_open: bool, at="floor", up=0.0):
         to = {"road": -(drop(v) - THICK), "deck": up}.get(at, 0.0) or -(drop(v) - THICK)
         b.hinge("way_lift", (L, 0, z0), "slide", (0, 0, to), 1.0 if is_open and at not in ("floor", "ramp") and (at == "road" or up) else 0.0)
         b.doors[node] = replace(b.doors[node], on="way_lift")
-        low = -v.frame_z + .22
-        b.upright("LIFT COLUMN", "alu", [(L - .098, y1 - .001), (L - .098, y1 - .052), (L - .066, y1 - .052), (L - .066, y1 - .001)], z0 - .17, zt + .01, both=True)
+        low, d0, h = -v.frame_z + .20, b.L + .002, b.h                      # a guide behind each rear post, open towards the middle; a shoe with rollers runs in it and carries the wall's hinge
+        o = [(d0, h - .078), (d0, h), (d0 + .100, h), (d0 + .100, h - .078), (d0 + .070, h - .078), (d0 + .070, h - .070), (d0 + .092, h - .070), (d0 + .092, h - .008), (d0 + .008, h - .008), (d0 + .008, h - .070), (d0 + .030, h - .070), (d0 + .030, h - .078)]
+        b.upright("LIFT GUIDE", "alu", o if b.near else rect(d0, h - .078, d0 + .10, h, 0), low, b.top - .118, both=True)
         if b.near:
-            b.box("LIFT COLUMN", "chassis", (L - .13, L - .03), (y1 - .10, y1 - .02), (low, z0 - .16), .006, both=True)
-            b.box("LIFT SLIDE", "dark", (L - .066, L - .056), (y1 - .046, y1 - .012), (z0 - .06, z0 + .30), .003, both=True, node="way_lift")
-            b.rod("LIFT RAM", "chrome", [(L - .115, y1 - .04, z0 + .02), (L - .115, y1 - .04, zt - .06)], .016, 12, both=True)
-            b.box("LIFT SWITCH", "black", (L - .30, L - .21), (b.h - R.IN - .05, b.h - R.IN + .002), (FLOOR + 1.1, FLOOR + 1.28), .008)
+            on = dict(both=True, node="way_lift")
+            b.box("LIFT SHOE", "dark", (d0 + .012, d0 + .088), (h - .066, h - .012), (z0 + .10, z0 + .46), .004, **on)
+            b.box("LIFT ARM", "steel", (d0 + .034, d0 + .066), (y1 - .008, h - .060), (z0 - .035, z0 + .46), .004, **on)
+            b.rod("LIFT PIN", "steel", [(L + HINGE, y1 - .060, z0), (L + HINGE, h - .062, z0)], .016, b.v.pick(12, 6, 4), **on)
+            up_ = to if is_open and at not in ("floor", "ramp") and (at == "road" or up) else 0.0
+            b.box("LIFT CHAIN", "steel", (d0 + .042, d0 + .058), (h - .050, h - .030), (z0 + .455 + up_, b.top - .16), 0, both=True, seg=0)
+            b.box("LIFT HEAD", "chassis", (d0 - .001, d0 + .104), (h - .074, h + .002), (b.top - .165, b.top - .114), .006, both=True)
+            b.box("LIFT GUIDE FOOT", "chassis", (d0 - .001, d0 + .104), (h - .082, h + .002), (low - .006, low + .020), .004, both=True)
+            b.box("GUIDE BRACKET", "chassis", (b.L - .10, d0 + .001), (h - .070, h - .004), (z0 - .30, z0 - .175), .004, both=True)
+            b.box("LIFT SWITCH", "black", (b.L - .60, b.L - .51), (b.h - R.IN - .05, b.h - R.IN + .002), (FLOOR + 1.1, FLOOR + 1.28), .008)
             for k, m in enumerate(("mark_green", "yellow_hose", "red_hose")):
-                b.rod("LIFT SWITCH", m, [(L - .255, b.h - R.IN - .062, FLOOR + 1.14 + .05 * k), (L - .255, b.h - R.IN - .048, FLOOR + 1.14 + .05 * k)], .013, 10)
+                b.rod("LIFT SWITCH", m, [(b.L - .555, b.h - R.IN - .062, FLOOR + 1.14 + .05 * k), (b.L - .555, b.h - R.IN - .048, FLOOR + 1.14 + .05 * k)], .013, 10)
     elif b.near:                                                             # springs that take its weight
         for s in (1, -1):
-            b.rod("WAY SPRING", "black", [(L - .115, s * (b.h - R.IN - .020), z0 + 1.35), (L - .115, s * (b.h - R.IN - .020), z0 + .35)], .030, 12)
-            b.box("WAY SPRING", "galv", (L - .15, L - .10), (s * (b.h - R.IN - .04) - .020, s * (b.h - R.IN - .04) + .042 if s > 0 else s * (b.h - R.IN - .04) + .020), (z0 + 1.32, z0 + 1.42), .003)
+            b.rod("WAY SPRING", "black", [(L - .152, s * (b.h - R.IN - .032), z0 + 1.35), (L - .152, s * (b.h - R.IN - .032), z0 + .35)], .030, 12)
+            b.box("WAY SPRING", "galv", (L - .175, L - .130), (s * (b.h - R.IN - .04) - .020, s * (b.h - R.IN - .04) + .042 if s > 0 else s * (b.h - R.IN - .04) + .020), (z0 + 1.32, z0 + 1.42), .003)
     tape(b, b.h - .009, .188, (L + .010, y1, FLOOR + .10, zt - .07) if not is_open else None, b.h - .0105)
     return fr
 
@@ -142,12 +153,14 @@ def inner_deck(b, d0, d1, z, down=0.0, node="inner_deck", far=None):
             b.box("DECK RIB", "alu", (q - .025, q + .025), (-y + .03, y - .03), (z - THICK, z - THICK + .024), .003, **put)
         R.track(b, d0 + .02, e, z, node=node)
         for d in (d0 + .16, d1 - .16):
-            b.box("DECK POST", "galv", (d - .040, d + .040), (b.h - R.IN - .026, b.h - R.IN + .002), (FLOOR, b.top - .085), .003, both=True)
+            b.box("DECK POST", "galv", (d - .040, d + .040), (b.h - R.IN - .026, b.h - R.IN + .002), (FLOOR, b.top - .136), .003, both=True)
             for s in (1, -1):
-                b.box("DECK SLIDE", "steel", (d - .058, d + .058), (s * (y + .024) - .012, s * (y + .024) + .012), (z - THICK, z + .12), .004, **put)
+                b.box("DECK SLIDE", "steel", (d - .058, d + .058), (s * (y + .0145) - .012, s * (y + .0145) + .012), (z - THICK, z + .045), .004, **put)
+                for q in (d - .052, d + .052) if b.v.close else ():          # rollers beside the post
+                    b.rod("DECK ROLLER", "black", [(q, s * (y + .026), z - .010), (q, s * (y + .046), z - .010)], .011, 10, **put)
             if b.v.close:
                 H.Face(b).heads([(d, b.h - R.IN - .026, q) for q in np.arange(FLOOR + .20, b.top - .2, .15)], .008, "dark", "dot", out="in")
-    b.hinge(node, (d0, 0, z), "slide", (0, 0, -(z - THICK - FLOOR - .012) if far is None else far), down)
+    b.hinge(node, (d0, 0, z), "slide", (0, 0, -(z - THICK - FLOOR - REST) if far is None else far), down)
 
 
 def lay(d0, d1, n, most=R.CAR[0]) -> list:
@@ -170,7 +183,7 @@ def places(v, top, rows, decks=1, x0=0.0, name="Car box", weight=1900.0, up=None
     two, room = decks > 1, clear(top, decks)
     out = {"way": "out"}
     D, B, S, N = [], [], [], []
-    low_z = f + FLOOR + SILL + THICK
+    low_z = f + FLOOR + REST + THICK
     if two:                                                                  # the deck comes down to the ramp, the lower cars go in under it
         D.append(P.Deck("inner deck", {"road": P.At(), "down": P.At(low_z - zu)}, (x0, 0, zu), 0.0, seconds=20))
         B.append(P.Block("inner deck", box(EDGE, L - LIP - .22), zu - THICK, zu - .005, on="inner deck"))
