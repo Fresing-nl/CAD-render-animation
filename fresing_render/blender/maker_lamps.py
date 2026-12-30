@@ -1,6 +1,7 @@
 """The workshop's lamps, quick to render (task 0820c; measured: ``tasks/0820c/``).
 
-Three things, none of which a picture shows:
+Three things. Only the second one shows: a hall on a big site is as bright inside as it should be (the render's clamp took up to a
+third of its light away, ``tasks/layout/0820c.md``).
 
 1. On a site with more than ``SMALL`` lamps those of the halls far from the camera hang on a second light that takes no part
    in multiple importance sampling (``quick_light``). Cycles tried EVERY lamp for every ray that flew on (200 halls = 3,719
