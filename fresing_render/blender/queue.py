@@ -879,6 +879,21 @@ FLOOR_PIN = "fr_floor_z"         # on a hidden saved scene: the floor of the bui
 SHOT_FRAME = "fr_frame"          # on a hidden saved scene: the frame "Add image" was clicked at (bug hunt 0118 row 6)
 
 
+SHOT_FILM = "fr_film"            # on a hidden saved scene: the built animation whose frame it shows (task 0952)
+
+
+def mark_view(scene, shot) -> None:
+    """``shot`` was stored by "Current view" (or "Every weather"): hidden from the scene list, with the frame shown and, in a
+    built animation, which one and where its video has the floor."""
+    shot[QUEUE_ONLY] = True
+    shot[SHOT_FRAME] = scene.frame_current       # sea, vessel motion, rain move by frame (0118 row 6)
+    floor_z = animation_floor_z(scene)           # the video's floor under this frame (task 0060)
+    if floor_z is not None:
+        shot[FLOOR_PIN] = floor_z
+    if scene.fresing.anim_baked:
+        shot[SHOT_FILM] = scene.fresing.anim_baked
+
+
 def animation_floor_z(scene):
     """World z of the floor a video of the built animation has: under the lowest point of the model at frame 1
     (the video places its floor once, when it starts). None when no animation is built. Puts the timeline and
@@ -1646,7 +1661,7 @@ def _spawn(qdir: str, exe: str | None = None) -> subprocess.Popen:
 
 _RUN_KEYS = ("id", "kind", "shot", "animation", "camera", "quality", "out_dir", "finished_dir", "label", "watermark",
              "scheme",
-             "also_dir", "piece", "blend", "project", "name", "pace", "instructions")
+             "also_dir", "piece", "blend", "project", "name", "pace", "instructions", "dirs")
 
 
 def _alive_any(pid: int, qdir: str = "") -> bool:
@@ -1720,7 +1735,7 @@ def _start_pc(context, only=None, start_at: float = 0.0) -> str:
             fin = render.finished_dir(scene)        # task 0516: finished outputs to the customer folder
             rows = {r.job_id: r for r in scene.fresing.queue}
             for j in own:                            # the open project: its renders go where it says now
-                j.update(blend=blend, out_dir=out_dir, finished_dir=fin, also_dir=also)
+                j.update(blend=blend, dirs=qs.started_into(j, out_dir), out_dir=out_dir, finished_dir=fin, also_dir=also)
                 row = rows.get(j["id"])              # task 0703: the size it renders now (its row keeps it)
                 size = job_size(scene, row) if row is not None else None
                 if size:
@@ -1753,10 +1768,13 @@ def _launch(qdir: str, jobs: list[dict], blend: str, start_at: float = 0.0, scen
     proc = _spawn(qdir, exe)                     # the store names a renderer only once it runs (independent review)
 
     sizes = {j["id"]: j["size"] for j in jobs if j.get("size")}
+    places = {j["id"]: {k: j.get(k, "") for k in ("out_dir", "finished_dir", "also_dir", "dirs")}
+              for j in jobs if j.get("dirs")}
 
     def change(d):
         for j in d["jobs"]:
             if j["id"] in ids:
+                j.update(places.get(j["id"], {}))    # task 0952: the job knows where its pictures are
                 j.update(status="WAITING", progress=0.0, message=msg)
                 if j["id"] in sizes:                 # task 0703: the size this start renders
                     j["size"] = sizes[j["id"]]
@@ -2477,6 +2495,9 @@ def kill(scene) -> None:
     _kill_pid(pid)
     if alive_after:
         _kill_pid(apid)
+        server_link.leave(after.get("dir", ""))
+    if qdir:
+        server_link.leave(qdir)              # task 0937: the program that would tell the server is gone
     one = _rendering_id(qdir) or (_rendering_id(after.get("dir", "")) if alive_after else "")
     # (looked at now that it is gone: it may just have gone on to the next job)
     run = _run_of(scene)
@@ -2845,14 +2866,20 @@ def run_job(scene, job: dict, progress, should_stop):
         if job.get("shot"):
             if s.shots.get(job["shot"]) is None:          # bug hunt row 17d: never a picture of something else
                 raise RuntimeError(f"The saved scene '{job['shot']}' was deleted")
-            for w in states.apply_shot(scene, job["shot"]):
-                progress(0, w)
-            frame = s.shots[job["shot"]].get(SHOT_FRAME)
-            if frame is not None:                 # the sea, vessel motion, rain and snow of the frame it was added at
-                scene.frame_set(int(frame))
-            pin = s.shots[job["shot"]].get(FLOOR_PIN)
-            if pin is not None:                   # a frame of a built animation: the video's floor (task 0060)
-                scene["fr_floor_pin_z"] = float(pin)
+            film, frame = (s.shots[job["shot"]].get(k) for k in (SHOT_FILM, SHOT_FRAME))
+            if not film or not states.show_film_frame(scene, job["shot"], film, int(frame),
+                                                      say=lambda text: progress(0, text)):
+                if film:
+                    NAME_NOTE.append(f"'{film}' was changed since this picture was added: the parts stand as they did "
+                                     "then, what follows them is worked out for that pose alone")
+                    progress(0, NAME_NOTE[-1])
+                for w in states.apply_shot(scene, job["shot"]):
+                    progress(0, w)
+                if frame is not None:             # the sea, vessel motion, rain and snow of the frame it was added at
+                    scene.frame_set(int(frame))
+                pin = s.shots[job["shot"]].get(FLOOR_PIN)
+                if pin is not None:               # a frame of a built animation: the video's floor (task 0060)
+                    scene["fr_floor_pin_z"] = float(pin)
         if job.get("camera"):
             cam = bpy.data.objects.get(job["camera"])
             if cam is not None:
@@ -2922,12 +2949,14 @@ def _setup_animation(scene, job: dict, progress) -> dict:
     from . import machining, section             # milling (task 0027): read the bits' motion of this animation
     machining.prepare(scene, progress)
     section.sync_for_render(scene)               # cut-away in step on the main thread (bug hunt 0118 row 15)
-    from . import moving_water                       # task 0862b: the water that moves round parts, frame by frame from here
-    moving_water.prepare(scene, progress)
     from . import ground_pieces                      # task 0800: the terrain's tufts, stones, clods near the camera
     ground_pieces.sync_for_render(scene)
+    from . import rails                              # task 0904b: the stones of railway tracks near the camera
+    rails.sync_for_render(scene)
     from . import shore_maps                         # task 0842b: the waves on the terrain's own coast
     shore_maps.sync_for_render(scene)
+    from . import moving_water                       # task 0862b: the water that moves round parts, frame by frame from here
+    moving_water.prepare(scene, progress)
     quality = job.get("quality") or anim.quality
     size = presets.compute(anim.out_format, anim.out_resolution, "auto", 300, 0.0, 1920, 1080)
     if job.get("scale"):                         # the automatic test tour (task 0059): small frames
@@ -3012,12 +3041,14 @@ def _render_frame(scene, setup: dict, f: int, final: str, say=None) -> tuple[flo
     r = scene.render
     t0 = time.time()
     scene.frame_set(f)
+    from . import vehicle_blur
+    vehicle_blur.apply(scene, f)              # task 0847e: motion blur in the frames of a drive that has the tick
     target = final[:-4] + ".tmp.png"          # a frame cut off by "Stop now" never looks finished
     part = final[:-4] + ".part.png"
     r.filepath = target
     try:
         with _Watch(say):
-            bpy.ops.render.render(write_still=True, scene=scene.name)
+            render.write_frame(scene)
         t1 = time.time()
         picture_file.when_free(picture_file.check, target)    # task 0849: Blender says nothing when the disk is full
         if setup["composite"]:
@@ -3133,11 +3164,11 @@ def _film(scene, job: dict, progress, should_stop) -> str:
     with share.look(folder, p0, p1, quit_) if share is not None else contextlib.nullcontext(True) as first_look:
         if first_look:
             keep_frames(folder, print_, f_end, progress)
+            bring_frames(job, folder, print_, p0, p1, progress, should_stop)
             there = [p for p in (os.path.join(folder, f"frame_{f:04d}.png") for f in range(p0, p1 + 1))
                      if os.path.exists(p)]
             broken = broken_frames(there, (size.width, size.height), progress, should_stop)
-            for p in broken:                      # task 0849: rendered again
-                picture_file.when_free(os.remove, p)
+            picture_file.take_away(broken)        # task 0849: rendered again
             if broken:
                 progress(0, f"{len(broken)} broken {'frame is' if len(broken) == 1 else 'frames are'} rendered again")
     todo = [f for f in range(p0, p1 + 1) if not os.path.exists(os.path.join(folder, f"frame_{f:04d}.png"))]
@@ -3249,6 +3280,7 @@ def room_words(scene, only=None) -> str:
     from . import animation
     try:
         out_dir, need = _out_dir(scene), 0
+        dirs = {j["id"]: qs.started_into(j, out_dir) for j in qs.view(store_path())["jobs"]} if pc_mode() else {}
         for j in scene.fresing.queue:
             if (j.kind != "ANIMATION" or j.status != "WAITING" or only is not None and j.job_id not in only
                     or not is_own(scene, j)):
@@ -3258,7 +3290,8 @@ def room_words(scene, only=None) -> str:
                 continue
             total = animation.frame_of(anim, animation.length_seconds(anim))
             p0, p1 = job_piece({"piece": [j.piece_first, j.piece_last]}, total)
-            need += video_file.film_bytes(size[0], size[1], p1 - p0 + 1 - _frames_there(out_dir, j.job_id, p0, p1),
+            need += video_file.film_bytes(size[0], size[1], p1 - p0 + 1 - _frames_there({"id": j.job_id, "out_dir": out_dir,
+                                                                                   "dirs": dirs.get(j.job_id)}, p0, p1),
                                           p1 - p0 + 1)
         words = video_file.room_words(need, video_file.free_at(out_dir)) if need else ""
     except Exception as exc:  # noqa: BLE001 - never stop a start over a guess
@@ -3267,16 +3300,12 @@ def room_words(scene, only=None) -> str:
     return f"The videos may not fit on {drive_words(out_dir)} – {words}" if words else ""
 
 
-def _frames_there(out_dir: str, job_id: str, first: int, last: int) -> int:
+def _frames_there(job: dict, first: int, last: int) -> int:
     """The frames a job that was stopped made before."""
-    try:
-        folder = next((e.path for e in os.scandir(out_dir) if e.name.endswith("_" + job_id) and e.is_dir()), "")
-        return sum(1 for f in os.listdir(folder) if first <= _frame_number(f) <= last) if folder else 0
-    except OSError:
-        return 0
+    return max((sum(first <= _frame_number(f) <= last for f in names) for _p, names in qs.film_folders(job)), default=0)
 
 
-FINGERPRINT = "fingerprint.txt"
+FINGERPRINT = qs.FINGERPRINT
 PATHS_BACK: dict[str, str] = {}               # task 0878a, on the server: a file there -> as the project said it
 
 
@@ -3303,41 +3332,10 @@ def _rest_reason(pacer) -> str:
 
 
 def fingerprint(scene, setup: dict) -> str:
-    """What the frames of a built animation depend on: size, quality, length, every key of the animation (parts,
-    joints, hiding, camera), and the place, hiding and look of every object at frame 1. A job started again after a
-    stop keeps its frames only when this is unchanged (bug hunt row 8)."""
-    import hashlib
-    from . import animation
-    h = hashlib.sha256()
-
-    def add(*vals):
-        h.update(repr(vals).encode("utf-8", "replace"))
-
-    r = scene.render
-    add("v1", setup["frames"], setup["quality"], r.resolution_x, r.resolution_y, r.engine, r.fps,
-        r.film_transparent, setup.get("composite"), tuple(round(c, 4) for c in setup.get("color", ())))
-    add(sorted((k, str(_as_said(v))) for k, v in _scene_settings(scene.fresing)))
-    for act in sorted((a for a in bpy.data.actions if a.get(animation.TAG) and a.users), key=lambda a: a.name):
-        for slot_bag in _fcurves(act):
-            for fc in slot_bag:
-                co = [0.0] * (2 * len(fc.keyframe_points))
-                fc.keyframe_points.foreach_get("co", co)
-                add(act.name, fc.data_path, fc.array_index, [round(x, 5) for x in co],
-                    [k.interpolation for k in fc.keyframe_points])
-    scene.frame_set(1)
-    for ob in sorted(scene.objects, key=lambda o: o.name):
-        if ob.type not in ("MESH", "CAMERA", "LIGHT", "EMPTY", "CURVES", "POINTCLOUD", "VOLUME", "FONT", "CURVE"):
-            continue
-        mats = tuple(sl.material.name if sl.material else "" for sl in ob.material_slots)
-        add(ob.name, ob.type, ob.hide_render, ob.data.name if ob.data else "", mats,
-            [round(x, 5) for row in ob.matrix_world for x in row])
-    cam = scene.camera
-    if cam is not None and cam.type == "CAMERA":
-        d = cam.data
-        add(cam.name, d.type, round(d.lens, 4), round(d.ortho_scale, 4), d.dof.use_dof,
-            round(d.dof.focus_distance, 4), round(d.dof.aperture_fstop, 4),
-            d.dof.focus_object.name if d.dof.focus_object else "")
-    return h.hexdigest()
+    """What the frames of a built animation depend on (``film_stamp.py``, task 0937): a job started again after a stop
+    keeps its frames only when this is unchanged (bug hunt row 8). Leaves the scene at frame 1."""
+    from . import film_stamp
+    return film_stamp.of(scene, setup)
 
 
 def _scene_settings(s):
@@ -3352,10 +3350,14 @@ def _scene_settings(s):
             yield key, states._plain(getattr(s, key))
     if s.background in S.SEA_KINDS:              # task 0866d: the ocean type, the floor, the cut-away
         yield "sea", json.dumps(states.sea_data(s), sort_keys=True)
+    if s.true_colours:                           # task 0855a (an older project adds nothing)
+        yield "colours", (s.true_colours, s.exposure_auto)
     if s.env_look == "REAL":                     # task 0638 (a plain one adds nothing: older jobs keep their stamp)
         yield "env_look", s.env_look
         if s.background == "QUAY":               # task 0815
             yield "env_things", s.env_things
+            if not s.quay_cars:                  # task 0836g
+                yield "quay_cars", 0
         from . import ship
         if ship.shown(s) and ship.data_of(s):    # task 0837b (today's ship adds nothing)
             yield "ship", ship.text_of(s)
@@ -3396,21 +3398,47 @@ def keep_frames(folder: str, print_: str, f_end: int, progress=None) -> None:
     except OSError:
         old = ""
     frames = [f for f in os.listdir(folder) if _frame_number(f)]
-    if old != print_:
+    from . import film_stamp
+    other = not film_stamp.same(old, print_)
+    if other:
         drop = frames
         if drop and progress is not None:
             progress(0, f"The animation or its settings changed since the last run: rendering all "
                         f"{f_end} frames again")
     else:
         drop = [f for f in frames if _frame_number(f) > f_end]
-    for f in drop:
-        try:
-            os.remove(os.path.join(folder, f))
-        except OSError:
-            pass
-    if old != print_:
+    # task 0952: one that cannot go stops the job. It stayed there and was called new, for the text was written all the same
+    picture_file.take_away(os.path.join(folder, f) for f in drop)
+    if other:
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(print_ + "\n")
+
+
+def bring_frames(job: dict, folder: str, print_: str, first: int, last: int, progress=None, should_stop=None) -> int:
+    """Task 0952: the project has another name or place since this job's last start, so its pictures lie in a folder of the
+    old name. Those of this very film come into ``folder`` (a second name of the same file, no room; a copy where the drive
+    has no such names). Their old folder is only read: it can be another project's by now. How many came."""
+    from . import film_stamp
+    missing = {f"frame_{f:04d}.png" for f in range(first, last + 1)} - set(os.listdir(folder))
+    n = 0
+    for path, names in qs.film_folders(job) if missing else ():
+        try:
+            with open(os.path.join(path, FINGERPRINT), encoding="utf-8") as fh:
+                if os.path.samefile(path, folder) or not film_stamp.same(fh.read().strip(), print_):
+                    continue
+        except OSError:
+            continue
+        for name in names:
+            if name not in missing:
+                continue
+            if should_stop is not None and should_stop():
+                raise Stopped()
+            if picture_file.same_file(os.path.join(path, name), os.path.join(folder, name)):
+                missing.discard(name)
+                n += 1
+                if progress is not None and n % 25 == 1:
+                    progress(0, f"Taking over the pictures made before from '{os.path.basename(path)}'")
+    return n
 
 
 def time_test(scene, job: dict, progress, should_stop) -> tuple[str, str]:

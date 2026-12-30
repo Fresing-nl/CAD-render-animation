@@ -56,7 +56,7 @@ For each number: opened at the maker's (link), from a search only, or an estimat
 
 # 0891a – The frame: a machine from modules, and what fits
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running (25 Dec) – `claude/busy-hawking-o7mpj7`
+**Who:** worker · **Model:** Opus · effort High · **Status:** built (25 Dec) – `claude/busy-hawking-o7mpj7`, queues when 0883a is on `main`
 **Starts from:** `main`; as long as 0883a is not on `main`, merge `claude/gracious-mccarthy-qlbccp` first, then `claude/confident-fermi-7seozl` (0836f1: `machines.py`, `forklifts.py`, `telehandlers.py`); queue only after 0883a
 **Area:** new `core/vehicles/machine_frame.py`, `machine_space.py`, folders `machine_parts/`, `machine_kinds/`; `modular.py` only by additions at the end (0888a, 0889a add there too: merge their pushes); tests; `tasks/0891/MACHINE-API.md` (**early on `main`**, in the style of `TRUCK-API.md`)
 
@@ -67,6 +67,32 @@ For each number: opened at the maker's (link), from a search only, or an estimat
 5. Fields, "several at once", shared parts and levels are 0883a's, used and not copied.
 
 **Independent tester (yes, saved projects are touched):** 5,000 random machines at random poses: none crashes, nothing inside another part, chains and hoses whole, each refusal a sentence.
+
+## Report 0891a (25 Dec 2026)
+
+**What there is.** A machine is one short text of choices; each choice with a shape is a module in a file of its own, found by its name. `machine_frame.py` (what modules say, the choices), `machine_space.py` (sizes, wheels, places, what fits, the pose), `machine_arm.py` (arms worked out from a few numbers), folders `machine_kinds/` (7 kinds, 23 size classes), `machine_parts/`, `machine_tools/`. Module notes: `tasks/layout/0891a.md`. **How to write a part: `tasks/0891/MACHINE-API.md`** (on `main`; its five examples are run by a test).
+
+- **The seven of 0836f1** come out as starts: back, forks' tip, width, height and wheelbase **0 mm off** in the last measurement (10 mm allowed). Four more prove the frame on other machines: digger 22 t, wheel loader 12 t, rope crawler 50 t, scissor lift 5.6 m.
+- **Arms:** mast (2, 3, 4 stages, small or full free lift), telescopic boom (2 – 5 sections), digger (one or two boom pieces, offset piece), loader with its link, scissor, lattice boom. Cylinders, chains, ropes and hoses follow; chains keep their length within 4 mm over the whole travel, a loader's link within 2 mm. Hoses are laid by the app's own hose solver (`core/flex.py`).
+- **What fits:** every choice of every size class fits or says why in one sentence; what gives way to a new choice is worked out and said.
+- **Triangles, all eleven starts:** close-up 21,000 – 57,000 (200,000 allowed), normal 16,000 – 32,000 (60,000), traffic 1,200 – 3,100 (6,000).
+- `offered=False` on all: **nothing shows in the app** until a look has the owner's OK (0891b). So no version, no What's new, no tour stop, no PC-check line, no guide text.
+
+**Tested here (4-core web machine):** 5,535 random machines at random poses: no crash, no broken chain or hose, no cylinder out of its range, every refusal a sentence (about 1 in 9 refused: tool in the ground or in the machine). The finished code once more, cut against itself as solids: 529 machines, 41 refused, three of the other 488 with a small overlap (one digger's cylinder rod, the chain wheels in narrow 4-stage masts). New tests: `test_machine_frame.py` (101), `test_machine_pieces.py` (13), `test_machine_note.py` (4); measuring tool `tests/machine_hits.py`.
+
+**The independent tester** (a subagent that did not write the code) found 19 things while all my tests passed. Mended, each with a test where it can be tested: a guard that crashed the drawing; a cylinder that cannot be built (now a sentence); wheels turning into counterweight and chassis; hoses with sharp corners (99° before, at most 60° between two short pieces now); a door that did not count the arm as it drives; the size said smaller than drawn; parts inside each other in the arm; parts hanging in the air; a loader's link that grew 30 – 51 mm; an arm without a tool in the ground; a bucket wider than the machine. It was not sent back to the tester a second time; my own checks repeat its method.
+
+**Left open**
+- "Nothing inside another part" is not quite reached: rare poses of the digger, and narrow forklifts with a 4-stage mast (see above). 0891f and 0891c make the real arm and mast.
+- The chain wheels of 3- and 4-stage masts are not held by an axle yet (0891c).
+- A steered wheel turns about its own middle, not about a pin beside it: nobody sees it from outside.
+- "Eight wheels" and "two wheels" are there but no kind offers them yet; the kind that takes them up checks them (c, d).
+- The size said is worked out, not measured on the drawing: at a pose at most 0.15 m too small (a digger without a tool), and up to 1.3 m too large for tilted forks with a load guard (the corner of their box is empty). As it drives: 0.11 m too large at most.
+
+**Runs:** 2 full runs. The first (51832548693): green but one job, which hung fetching the code from GitHub before any test started; the tester's faults were mended meanwhile, so the second was needed anyway. The second (51844176513): all green, 180 jobs, 28.8 minutes.
+
+**Subagents:** 1 (the independent tester). **Model:** Opus · High – right: new geometry with many sizes; the most time went into parts that only touch in some sizes and poses.
+
 
 # 0891b – The look, proven on two
 
@@ -108,6 +134,62 @@ For each number: opened at the maker's (link), from a search only, or an estimat
 6. **Into the frame:** merge 0891a's branch (`claude/busy-hawking-o7mpj7`, or 0891h's when that is green); the forklift's pieces as modules by `MACHINE-API.md`, same `id`s. A test keeps the check's numbers.
 7. **Land the forklift alone:** `[full run]` green → report, queue when 0891a is on `main`. **Then** the telehandler, checked the same way before he sees it; it stops for his OK.
 
+## Report 0891b, part 1 and 2: the diesel forklift (26 Dec 2026)
+
+**What there is.** The 3.5 t diesel forklift with closed cab, drawn after a real one (Linde H35, own colour, name, badge, fins and lamps), with a smooth back; a check for smooth surfaces; the forklift as pieces of 0891a's frame.
+Page: `tasks/0891_page/b/index.html`. `offered=False`: **nothing shows in the app yet**, so no version, no What's new, no tour stop, no PC-check line, no guide text.
+
+- **The check, `tools/smooth_check.py`:** a list of places with size and piece, striped lights from all sides, a map grey with red. It finds nothing on a true cylinder, ball and ring, and it found the places the lead had named. The forklift at Close-up went from **439 places to 63**, small ones on dark parts and edges; Normal has 135. `tests/test_forklift_35.py` keeps these numbers.
+- **The cause of the bumps** was as the lead read it: the outline was made of flats of 9°, and every flat showed. The back is now one long curve whose bend changes evenly, one shoulder, one line over the fins, one wheel arch.
+- **Measured against the data sheet:** sizes within 5 mm, but the raised mast 52 mm lower. Outlines, largest distance: guard 14.6 mm, door 17.4, back of the counterweight 17.0, wheel arch 13.2, from above 17.9 (20 allowed). Windscreen 24 – 30 mm narrower (30 allowed).
+- **Triangles:** Close-up 195,522 (200,000 allowed), Normal 56,935 (60,000), Traffic under 6,000.
+- **In the frame:** `machine_parts/forklift_35.py`; other masts, a roof guard or half cab, gas or electric fit on it. How: `tasks/layout/0891b.md`.
+- **Two notes on `main`:** `tasks/0891/MACHINE-WAY.md` (how to draw a machine after a real one) and `tasks/0885/SMOOTH.md` (how to use the check).
+
+**Tested here (4-core web machine):** 664 tests of the vehicles, the frame and the check. **On GitHub:** full run 51878765167 green.
+
+**The independent check:** a subagent that had not built it looked at the third round and named ten faults (hoses ending in the air, torn mirrors, tyres like gear wheels …). All ten were mended; it has not looked again.
+
+**Left open**
+- The raised mast ends 52 mm lower than on the sheet; the sheet does not say where that comes from.
+- Axles are the frame's plain ones; rear lamps and beacon sit a few cm from the drawing.
+- `tests/test_library_keep.py::test_mine_has_the_two_folders` can fail by chance on a slow runner: `core/locations.Reach.state` waits only 50 ms for its helper thread. Not from this task and not changed here; a small task for the Library lane.
+- **The telehandler** (points 1 – 5 of the brief's second half) goes on as **0891b2** on the same branch and stops for the owner's OK.
+
+**Runs:** one full run. Its first go had one chance failure (above) and three pieces that GitHub stopped at 15 minutes while they were still fetching the code, before any test; the four were run again and passed. One earlier push with `[full run]` started nothing, because it changed only the task list.
+**Model:** Opus · High – right for the shapes; most time went into comparing with the real one and into the check.
+
+
+## Report 0891b2: the 4 t / 17 m telehandler (26 Dec 2026; the owner's OK 29 Dec: lands with the forklift, as 0891b)
+
+**Built:** `machine_looks/telehandler_site.py`, drawn after a real one (`tasks/0891/REF-telehandler.md`). Moves: boom up, four sections out, forks tilt, stabilisers down; cylinders and hoses follow. Page: `tasks/0891_page/b/index.html`.
+
+- **Sizes against the data sheet:** all within 4 mm, but the width with the stabilisers down 25 mm less. Lift height 16,704 mm (sheet 16,700). The reach fits when it is measured to the middle of a load, 0.6 m out on the forks; the sheet does not say to where it measures.
+- **Outlines, largest distance (20 mm asked):** nine of ten 13.8 – 19.8 mm; the folded stabiliser **22.5 mm** at one corner of its foot. Glass within 30 mm (the door's upper pane 29.5 narrower).
+- **A reading corrected:** the counterweight's first read point lay behind the tower's side plate, so inside the machine's outline, and gave 37.7 mm. The line now starts where the edge comes out (looked at on the drawing): 15.4 mm.
+- **Triangles:** Close-up 198,452 (200,000 allowed), Normal 59,892 (60,000), Traffic 5,970 (6,000).
+- **Smooth check:** 143 places at Close-up, 238 at Normal (the forklift: 63 at Close-up): most on seals, dark edges and inside; a few small ones at the counterweight, the tank and the engine box.
+- **The independent check** (a subagent that had not built it, after the third round) named 15 faults: hoses and a stay ending in the air, a gap behind the cab, arms running through the head, glitter at the glass … 14 mended, one left open (next line); it has not looked again.
+
+**Left open**
+- Nothing stops a pose that cannot be: with the boom fully down and fully out the forks go 1.04 m under the ground. Limits that depend on each other belong to 0891d.
+
+**Tested here (4-core web machine):** 40 tests – its own 14, the forklift's and the looks' 26 –, all passed.
+
+### Landing, 29 Dec 2026 (`tasks/answers/2026-12-29.md`, "Tenth part")
+
+- **The lift lugs (0976f), repeated and mended:** with the forks between 0 and 30 mm both lugs stood 15 – 17 mm in the outer rails and 18 – 20 mm in their tie. The outer rails now end 71 mm under the inner ones and the tie is notched there, so the lugs pass over them; the upper rollers went down with the rails. Test: `test_forklift_35.py::test_nothing_cuts_the_mast_in_the_first_of_its_lift` (five masts, 0 / 30 / 70 mm; three of the five failed before). The lowered mast is still 2.42 m high, measured at the inner rails now. The telehandler has no such place: nothing cuts at the first 2 % of its lift, reach and legs.
+- **`main` merged in:** 0915's files kept; from here only the finished look: `look` on a rig, a piece's own triangle limit, the forks as one more shape in 0891h's `forks.py` (the plain ones when they are spread or carry a load). `machine_kit.py`, `smooth_check.py` and `machine_sheet.py` on `main` were this branch's older ones (`8cba78504`); the newest are in.
+- **Found while merging:** from far away the raised mast was missing (0891h's forks no longer stood in for it): the inner rails and the two forks have their simple shape there now.
+- **Too many triangles with some tools:** 0891h's broom, bags on moving forks and others brought the forklift up to 62,780 at Normal (60,000 allowed). Counterweight 12,800 → 10,900, cab 12,700 → 9,000, body and wheels a little less. Its back stays as smooth: 19 places of the 32 its test allows (at 9,900 it was 35: do not go lower).
+- **A material was lost in the merge** (the red of belts and stripes): only putting the machine in a scene showed it. Back in `looks/machine_red.py`; both looks' tests now ask for every material.
+- **Telehandler:** three hoses inside the boom ran through the inner section when it is in; lifted. The three loops outside bent to a radius of 5 – 48 mm; they now leave their block sideways, 122 mm at the tightest at any lift (`test_the_hoses_to_the_boom_bend_like_hoses`). The page he OK'd shows the old loops.
+- **Tested here before the run:** the machines' tests (frame, joints, loads, stand, tools, pieces, note), `test_vehicle_found`, `test_train_note`, the forklift's and the looks' 31 and the telehandler's 15; all passed after the mending.
+- **Runs:** one full run for the landing (52606716328): green at the first go, 179 jobs passed and 8 skipped (release jobs and the like), 81 minutes from start to end with the wait for machines. Test files on GitHub: `test_forklift_35` 224 s, `test_telehandler_site` 184 s, `test_machine_looks` 158 s, `test_smooth_check` 9 s (`tools/ci_times.json` has estimates: 230, 110, 110, 45; to be recorded with the next change there).
+- **Queued with `--as-merged`:** the branch's own row 0891b2 (the telehandler) was taken out of `TASKS.md` on purpose; both machines land under the one row 0891b, and `main` has no row 0891b2.
+- **Model:** Opus · High, right for this kind of work.
+- **For 0891c:** `forks.py`, `machine_arm.py`, `machine_space.py` carry the same lines as on its branch, but for the plain forks when they carry a load. `forklift_35.py`: keep `main`'s limits (its 9,900 for the counterweight brings bumps back).
+
 # 0891c – g – All the kinds
 
 **Who:** one worker each · **Status:** his OK on b's forklift is there (25 Dec); start when b's part 2 has put `MACHINE-WAY.md` and `tasks/0885/SMOOTH.md` on `main` (d also after his OK on the telehandler), from b's branch · **every kind passes the smooth check before he sees it** · **Area:** own files in `machine_kinds/` and `machine_parts/`; `machine_kit.py` only by additions at the end
@@ -124,9 +206,33 @@ The way of b with `MACHINE-WAY.md`: each kind in its real size steps, two looks 
 
 # 0891h – What they carry in front, and the loads
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note · **Area:** `core/vehicles/machine_tools/`, one file each
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done, waits for his OK on the pictures · **Area:** `core/vehicles/machine_tools/`, one file each
 
 Forks in lengths, turned, spread · fork extension · side shift and positioner · clamps for bales, paper rolls, drums · crane jib, hook, winch · work basket · buckets: digging, ditch, sorting, loader, with teeth and wear · hammer, grab, auger, plate compactor, shears, magnet · container frames 20 – 45 ft · broom, snow plough · pipe and pole grab. Quick couplers that look closed. **Loads that fit,** also the user's own part: "Put on the forks" sets it on, carriage against it, forks at the right width. Loads shared with 0884k.
+
+## Report 0891h (25 Dec 2026)
+
+**What there is.** What a forklift, telehandler, wheel loader or digger carries in front, and 22 ordinary loads. List and how to add one: `tasks/0891/TOOLS.md`.
+- **Forks** in lengths, with sleeves, side shift, positioner, turning · **clamps** for bales, paper rolls, drums · coil ram, bale spikes, pipe and pole grab · **jib, hook, winch** · **basket** · **buckets**: loader, digging, ditch (tilts), sorting; new, used, worn · **digger tools**: hammer, auger, plate compactor, shears, magnet, four grabs · **container frame** 20 – 45 ft · **broom, snow plough**: their frame slides down the last bit, so they stand on the ground · quick coupler and digger hitch, drawn closed.
+- What moves has a hinge, limits and a plain name; its cylinders and hoses follow.
+- **Put on the forks** (`blender/machine_loads.py`): the user's own model or a prop goes on: the forks into its pockets when it has them, else under it, against the carriage, forks at the right width. **No button yet** (0891j).
+- **Nothing shows in the app** (`offered=False`) before his OK.
+
+**Pictures for his OK:** `tasks/0891_page/h/index.html` – every tool from the front, close up, empty, loaded and at both ends, in colour and grey, with a tick, a remark and a Copy bar.
+
+**Tests** (web machine, 4 cores): `test_machine_tools.py` 242 (every tool on every machine: clear of the machine at both ends, every choice drawn and light enough, no two sheets in one plane, nothing hanging in the air, broom and plough on the ground), `test_machine_loads.py` 7, `test_machine_frame.py` 101. Also all size classes tool by tool, and 280 random machines for their cylinders. No independent tester (the brief asks for none).
+
+**Runs:** two `[full run]`s. The first (51844421172) was red in "Linux - test suite 16": two hose brackets 15 mm in the digger's rocker; "suite 5" was stopped at its 15 minutes in tests that are not of this task. The second (51852704691) is **green**: "suite 4 + packaged self-test" was stopped at its 15 minutes on a slow runner after its tests had passed; only that job was run again.
+
+**Found with 0891a's finished frame and mended:** it asks that nothing hangs loose, and that found a broom without a shaft, a hood without arms and valve blocks beside their frames; all tools now grip at its four places (`hooks_at`).
+
+**Open:**
+- **Lands after 0891a** (its code is in this branch), which waits for 0836d1 → 0883a. Then: merge `main`, `git apply tasks/0891/h-next.patch`, take the patch file out, one `[full run]`, `--queue --task 0891h`.
+- **`tasks/0891/h-next.patch`** = four small mendings found on the pictures after the one push (brackets that came through the plough's blade and the loader bucket's back, a clamp cylinder 1 mm thinner, one pose of the picture tool). The pictures show them; their own tests are green here, not yet on GitHub.
+- A digger folded far in, further than it is used, can put a bucket or magnet into its own tracks or boom (up to 4 cm); set by hand only, the frame does not refuse it.
+- A look at the chain wheels of a forklift's mast (3 – 6 cm beside their cross bar) is 0891c's.
+
+**Model:** Opus · Medium was right for the shapes; much of the time went into fitting to a frame that was still being built.
 
 # 0891i – Ready moves
 
@@ -139,3 +245,9 @@ Made of ordinary steps that can be changed: pick up a pallet, back off, drive, s
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for 0883l, 0883m on `main`, c and one of d – f · **Area:** rows in 0883l's use table, groups on 0883m's page, starter set, tour, PC check, guide
 
 Uses of p as rows: kind, size, drive, mast or boom, attachment, load, colours of a fleet, wear (a warehouse is clean, a scrap yard is not), how often and where. Locks, own set-ups saved as for trucks. **Prove it** as 0883l: 5,000 random ones pass a's checks; 48 pictures on one sheet, looked at one by one. Sixteen ready machines.
+
+## Smooth surfaces: what 0910 found here (26 Dec 2026)
+
+The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
+
+- **0891c – g:** what is left on the drafts: COUNTERWEIGHT (9°), RIM (8°), FRAME (11°), HOOD (12°), CAB ROOF (10°). **0891h:** COUNTERWEIGHT (8°), GRAB ARM (5°), FRAME (11°), RIM (8°), PEEL LEAF (8°).

@@ -87,10 +87,16 @@ def put_state(scene, st: core.State) -> None:
         del w["_preset_busy"]
 
 
+def derive(scene, st: core.State, where: str) -> dict:
+    """``core.derive`` for this project: a new one has the sun's glare taken off (task 0855a)."""
+    from . import view_colours
+    return view_colours.glare(scene, core.derive(st, where))
+
+
 def channels(scene, st: core.State | None = None) -> dict:
     if st is not None and st.bow_az != bow_az(scene):
         st = replace(st, bow_az=bow_az(scene))
-    ch = core.derive(st or state(scene), place(scene))
+    ch = derive(scene, st or state(scene), place(scene))
     if settings(scene).flash_still and ch["lightning"] > 0.0:      # task 0299: a still picture with a flash
         ch.update(flash=STILL_FLASH, bolt=STILL_BOLT)
     return ch
@@ -450,7 +456,7 @@ def _scene_curves(scene) -> list:
     return out
 
 
-def bake(scene, anim, blocks, frame_of, ease, f_end: int = 0) -> list[str]:
+def bake(scene, anim, blocks, frame_of, f_end: int = 0) -> list[str]:
     """Keys of the Weather & time steps: every channel, every frame of a step (the clock, the sun and the fog
     change non-linearly), constant before and after. Lightning (task 0299): the flashes of the whole animation
     (``f_end``) – at random while lightning is above 0 (the panel's or a step's), and at a step's set moments. Returns
@@ -476,17 +482,18 @@ def bake(scene, anim, blocks, frame_of, ease, f_end: int = 0) -> list[str]:
     steps = []
     for b in sorted(blocks, key=lambda x: x.start):
         f0, f1 = frame_of(b.start), frame_of(b.start + b.duration)
-        steps.append((b, f0, max(f1, f0 + 1)))
-    last = max([f1 for _b, _f0, f1 in steps] + ([int(f_end)] if run is not None else []))
+        f1 = max(f1, f0 + 1)
+        steps.append((b, f0, f1, animation.ease_of(b, (f1 - f0) / animation.fps_of(anim))))
+    last = max([f1 for _b, _f0, f1, _go in steps] + ([int(f_end)] if run is not None else []))
 
     def at(f):
         """The weather at frame ``f``: each step leads from the weather of that moment (the steps before it, also
         while they still run: overlapping steps blend, never jump) to its own values."""
         st = base
-        for b, f0, f1 in steps:
+        for b, f0, f1, go in steps:
             if f <= f0:
                 continue
-            st = core.mix(st, step_state(st, b), ease(b.easing, (f - f0) / (f1 - f0)))
+            st = core.mix(st, step_state(st, b), go((f - f0) / (f1 - f0)))
         if run is not None:                  # the clock of the whole film; the steps change the weather only
             real, hour = run.at((f - 1) / max(int(f_end) - 1, 1))
             st = replace(st, real=real, hour=hour)
@@ -494,7 +501,7 @@ def bake(scene, anim, blocks, frame_of, ease, f_end: int = 0) -> list[str]:
 
     end = max(last, int(f_end or 0))
     for f in range(1, end + 1):
-        for n, v in core.derive(at(f) if f <= last else at(last), where).items():
+        for n, v in derive(scene, at(f) if f <= last else at(last), where).items():
             rows[n].append((f, v, "LINEAR", "AUTO"))
     if where == "sky" and (max(v for _f, v, _i, _h in rows["lightning"]) > 0.0 or any(flash_times(b) for b in blocks)):
         rate = [v for _f, v, _i, _h in rows["lightning"]]
@@ -502,7 +509,7 @@ def bake(scene, anim, blocks, frame_of, ease, f_end: int = 0) -> list[str]:
         flash, bolt = fx_core.flash_track(rate, animation.fps_of(anim), fixed, seed=_flash_seed(anim))
         rows["flash"] = [(i + 1, float(v), "LINEAR", "AUTO") for i, v in enumerate(flash)]
         rows["bolt"] = [(i + 1, float(v), "CONSTANT", "AUTO") for i, v in enumerate(bolt)]
-    write_channels(scene, core.derive(state(scene), where))
+    write_channels(scene, derive(scene, state(scene), where))
     cb = animation._channelbag(scene, "SCENE")
     for n, keys in rows.items():
         values = [k[1] for k in keys]

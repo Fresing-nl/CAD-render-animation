@@ -40,7 +40,7 @@ def drawn(f, level="near"):
 
 # ------------------------------------------------------------------------------------------------ what there is
 def test_what_the_brief_asks_for_is_there():
-    assert {"smooth", "deep_lip", "rough_road", "closed_front"} <= ids("long_round", "bumper") and {"steel_three", "steel_short", "tow_beam", "plough_plate", "front_step"} <= ids("site", "bumper")
+    assert {"smooth", "deep_lip", "rough_road", "closed_front"} <= ids("long_round", "bumper") and {"steel_site", "steel_short", "tow_beam", "plough_plate", "front_step"} <= ids("site", "bumper")
     assert {"body", "half", "grey"} <= ids("long_round", "bumper_colour", bumper="smooth")
     for i in CABS:
         assert {"halogen", "xenon", "led_strip", "led_matrix"} <= ids(i, "headlamps")

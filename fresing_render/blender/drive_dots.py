@@ -116,7 +116,7 @@ def _dots(ln: DriveLine, drive: D.Drive, item) -> list:
             middle = wait is not None and 0 < j == len(p.points) - 1 and E._next_drive(drive, i) is not None
             stop = bool(wait) or middle
             row = row_of(ln, i, float(j))
-            label = f"stands {wait:.3g} s" if wait else "stops" if middle else ""
+            label = f"stands {wait:.3g} s" if wait and wait >= 0.1 else "stops" if middle else ""      # (a driven way stands for one row)
             out.append(V.Dot(("point", i, j), "stop" if stop else "point", V.place_at(ln.way, row), row, label,
                              f"Point {n}" + (f", it {label}" if label else "")))
         for kind in ("speed", "heading"):
@@ -176,11 +176,15 @@ class DriveWork(V.Work):
             self.below = DR._ground(self.scene)
         return self.below
 
+    def _below(self, drive):
+        """The ground for a plan; a vessel's sea needs none (task 0843b)."""
+        return None if drive.kind in DR.SURFACES else self._ground()
+
     def _is(self, drive: D.Drive, dot_id=None):
         """The copy is ``drive`` now: checked, its line drawn at once, its real way in the moments after (``rest``)."""
         item = self.item
         D.check(drive, DR.model_of(item, drive))
-        ln = make_line(self.scene, item, drive, DR.surface_of(self.scene, item, self._ground(), drive), COARSE)
+        ln = make_line(self.scene, item, drive, DR.surface_of(self.scene, item, self._below(drive), drive), COARSE)
         ln.foot = self.line.foot
         self.drive, self.line = drive, ln
         self.job = None
@@ -195,7 +199,7 @@ class DriveWork(V.Work):
         item = self.item
         try:
             if self.job is None:
-                self.job = DR.planner(self.scene, item, 25.0, self.drive, self._ground())
+                self.job = DR.planner(self.scene, item, 25.0, self.drive, self._below(self.drive))
             if self.job.step(budget):
                 self.wants = False
                 _real(self.line, self.drive, item, DR.model_of(item, self.drive), self.job.track)
@@ -207,7 +211,7 @@ class DriveWork(V.Work):
     def ground(self, origin, direction):
         item = self.item
         z = None
-        if item.ride != DR.LEVEL:
+        if item.ride != DR.LEVEL and self.drive.kind not in DR.CARRIED:
             z = self._ground().ray(origin, direction)
         if z is None:
             z = float(self.line.way[0, 2]) if len(self.line.way) else 0.0

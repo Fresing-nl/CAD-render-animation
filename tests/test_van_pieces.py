@@ -52,7 +52,7 @@ def test_two_vans_share_the_cab(scene):
         for level in ("NEAR", "LIGHT"):
             B.set_level(v, level)
             p = points(met(v), v.matrix_world.translation)
-            assert abs(p[:, 0].min() - size.rear) < .08 and abs(p[:, 0].max() - size.front) < .06 and -.02 < p[:, 2].min() and p[:, 2].max() < size.height + .12
+            assert abs(p[:, 0].min() - size.rear) < .08 and abs(p[:, 0].max() - size.front) < .06 and -.02 < p[:, 2].min() and p[:, 2].max() < size.height + .24      # (its aerial)
         B.set_level(v, "FAR")
         assert met(v) == [] and 0 < len(v.data.polygons) <= 300
 

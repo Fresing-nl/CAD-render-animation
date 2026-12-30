@@ -483,7 +483,7 @@ follows the mouse and the ground follows when the mouse rests. Set-up of the tes
 
 # 0629e – Roads O3 P4: the motorway with full interchanges (lead's brief, 14 Dec)
 
-**Who:** worker · **Status:** running (23 Dec) · **Branch:** `claude/zealous-lovelace-6tem3w` (the session's branch)
+**Who:** worker · **Status:** running (24 Dec) – owner's pick A: diamond, trumpet and cloverleaf first · **Branch:** `claude/zealous-lovelace-6tem3w` (the session's branch)
 **Model:** Opus · effort High · **Area:** findings first (≤ 1 h, a section `## Findings` here before any code); then
 `core/roads.py` (the motorway section, ramps), new `core/road_decks.py` (decks above the ground), `blender/maker_roads.py`
 (+ new `blender/maker_road_decks.py`), the Roads step, tests, visible bits.
@@ -497,3 +497,151 @@ first interchange shapes" if more than one is worth building; what 0598's drive 
 road; on- and off-ramps join it; a road crosses over or under it on a bridge; the picked interchange shapes placed in
 a few clicks. **Done when:** tests as 0629a (golden heights on the deck and the ramps), a real-app test, pictures for
 the owner's OK before the claim, the Heavy PC-check line on a 2 km motorway with one interchange, report.
+
+## Findings (0629e, 23 Dec)
+
+Prototype and measurements: `tasks/0629/motorway/` (`layouts.py` = the five shapes as numbers, `render.py` = the pictures,
+`measure_core.py` = today's road core at motorway size). No app code was changed. Pick page: `tasks/0629e_page/`.
+
+**1. A road above the ground.** The ground has one height per place, so a bridge cannot be a road stamp. It fits like this:
+- **Stored:** only choices, as section 7 of `ROADS-API.md` proposed: a road keeps `decks`, its stretches on a bridge.
+  Deck, piers, abutments and rails are worked out again from the road, like the ribbon today: no new saved meshes.
+- **Ground:** on such a stretch the road leaves the ground alone, except for the bank at each end. The road crossing below
+  is then an ordinary road. The crossing rule must allow a deck to pass over a road when there is headroom.
+- **Drawn:** the ribbon runs on over the deck without a seam. The deck is an object of its own under it (a slab with edge
+  beams, piers in the central reserve, abutments in the banks). It carries the tag `fr_road`, so a thing dragged over the
+  ground, and a drive, can stand on it.
+- **Also useful for 0863:** a real place already lists its bridges (line, width, deck heights) as "not drawn yet". The same
+  deck object can draw them.
+
+**2. Grades, lengths and bends – the sources, read 23 Dec.** UK **DMRB CD 122 v1.1.1** (31 Jan 2022) and the Dutch **NOA**
+(Rijkswaterstaat, 1 Jan 2007; a newer ROA exists and was not read).
+
+| | CD 122 | NOA |
+| --- | --- | --- |
+| Steepest slip road to or from a motorway | 6 % (5.7) | 3 % at 100–120 km/h, 4 % at 50–80; at a large structure 5 % / 6 % / 7 % at 100–120 / 80 / 50 (3-17, 3-18) |
+| Exit: taper + full lane | 170 m taper; with an extra lane 200 + 75 m (3.32) | 100 + 150 m at 120 km/h, 90 + 110 m at 100 (3-9) |
+| Entry: full lane + taper | 205 m taper; with an extra lane 230 + 75 m (3.21) | 250 + 100 m at 120 km/h, 200 + 90 m at 100 (3-5) |
+| Smallest loop radius | 75 m to or from a motorway (5.10) | – |
+| Smallest bend | – | 1,500 m at 120 km/h, 800 at 100, 400 at 80, 180 at 50 (3-3) |
+
+The build takes NOA's lengths (Dutch roads are the app's first look), 6 % as the refusal, 4 % as the start value and 75 m
+for loops. The prototype's exits and entries are shorter than this (60 to 80 m tapers), so the built shapes come out a few
+hundred metres longer along the motorway than in the table below.
+
+**3. A loop needs its own curve.** Today's curve through clicked points went down to 17 m radius where a straight meets a
+55 m loop. Slip roads and loops must be made of straight, easing-in and round pieces (`layouts.loop`: exactly 75 m).
+
+**4. Driving over a bridge (0598, now 0846).** Nothing new is needed: `tests/test_drive_break.py::
+test_over_a_bridge_and_under_it` drives a trolley over a deck object and under it (run here, passes). Section 7's "second
+surface source" is not needed; only the tag of point 1 is. To prove in the build: a truck over a made interchange.
+
+**5. What it costs** (web machine, 4 cores; ground of 2.1 x 0.7 km, a road 2 km long and 29 m wide):
+
+| Ground detail | Points | Add the road | Drag a point | Draw the ribbon | Add a slip road | Stored heights |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1.0 m | 1.67 million | 0.50 s | 0.50 s | 0.09 s | 0.06 s | 5.9 MB |
+| 0.5 m | 5.95 million (over the 4 million the app warns at) | 1.36 s | 1.40 s | 0.08 s | 0.13 s | 19.4 MB |
+
+So an interchange stands on 1 m ground: the app proposes that detail when one is put down. The whole-shape drag (all slip
+roads at once) is not measured; the build shows its outline while dragging and works out the ground at the release.
+
+**6. The shapes** (two lanes each way + hard shoulder = 26.2 m wide; 6.9 m from road to road):
+
+| Shape | For | Size of the drawn part | Slip roads | On bridges | Steepest | Tightest loop |
+| --- | --- | --- | --- | --- | --- | --- |
+| Diamond | an ordinary road over a motorway, two roundabouts (0629d's) | 1,120 x 660 m | 4, 1,954 m | 48 m | 5.2 % (the side road; slip roads 3.0 %) | none (R 331) |
+| Half cloverleaf | the same, with two quarters kept free | 1,220 x 880 m | 4, 2,336 m | 48 m | 4.4 % | 75 m |
+| Trumpet | a road that ends on a motorway (CD 122 A5.5.1 advises it for a lesser road, not between two motorways) | 1,140 x 1,080 m | 4, 2,885 m | 48 m | 4.3 % | 75 m (the road round it 69 m) |
+| Cloverleaf | two motorways that cross, one bridge | 1,320 x 1,320 m | 8, 7,685 m | 280 m | 4.2 % | 75 m |
+| Cloverleaf with two flyovers | the same with long bridges of 791 m each | 1,640 x 1,640 m | 8, 8,501 m | 1,746 m | 4.9 % | 75 m |
+
+All five come from the same four parts: taper, slip road, loop, deck.
+
+**7. What I recommend.** First **diamond, trumpet and cloverleaf**: a side road, a motorway that ends, and two motorways
+that cross. Then half cloverleaf and the flyovers, which need no new parts except long decks with many piers. A road drawn
+over another road on a bridge comes with the first piece whatever is picked.
+
+**8. Build order after the pick.** (a) `core/road_decks.py`: deck, piers, abutments, the motorway section, tapers – with
+golden heights. (b) The picked shapes as one thing with its choices (middle, turn, size), placed like a roundabout. (c)
+Blender side and the Roads step. (d) Real-app test, Heavy line, tour stop, guide, pictures for the owner's OK.
+
+
+## Design (0629e, 24 Dec – pick A)
+
+- **An interchange is one stamp of its own** (`core/road_interchange.py`, `@stamp_kind("interchange")`, order 29.5: before the
+  roads). Stored: shape, middle, turn, speed (120 / 100 / 80: NOA's lengths), height, side driven on, country. Everything else is
+  worked out (`Layout`, cached by the settings): *strips* (`core/road_decks.Strip`: a line of straights, easing-in and round pieces
+  – `core/road_course.py` –, heights over the interchange's plane, edges that vary along it), decks, the diamond's two roundabouts
+  (0629d's own `Junction`, on a small inner list that is never saved), *ports* where roads go on.
+- **One surface:** the ground is worked out from all strips at once (pavement, verge, banks 1 : 2, the slopes under a deck's
+  ends), not strip after strip, so no slip road's bank cuts into the road beside it.
+- **Edges never overlap:** where a slip road runs beside the motorway its pavement starts at the motorway's outer lane line and the
+  motorway's own edge lies there too; past the nose the hard shoulder comes back.
+- **The motorway is a road kind** (`core/roads.py` `KINDS["motorway"]`, 26.2 m, flat across) with the same drawing as a strip. It
+  goes on from an interchange's ports (`joins` = the interchange's name, `dirs` = the direction there). An interchange put on a
+  motorway takes its direction and stands in the line; the motorway becomes two roads. No side roads, no level crossings on it.
+- **A bridge** (`Road.over` = the roads it passes over; `Road.decks` = the stretches, worked out again with every change). A road
+  drawn over a motorway gets one by itself; a crossing of two ordinary roads can be turned into one and back.
+- **Drawn:** one ribbon object per road / interchange as before, one object per deck set ("FR road deck …"), both tagged
+  `fr_road`. No new saved meshes.
+
+## Report (0629e, 24 – 29 Dec 2026) – the owner's OK on the pictures came on 29 Dec
+
+**What there is now** (Outdoor tab, step 6 Roads): Add road › **Motorway**; a road drawn over it goes on a **bridge**; a crossing of
+two roads can be made a bridge and back, and swapped; **Interchange** puts a **diamond**, a **trumpet** or a **cloverleaf** down
+(pick A), for 80 / 100 / 120 km/h, made larger ground included; its middle is dragged with its roads, roads are drawn on from its
+ends; left-hand traffic with the country. Taken away, the motorway is as it was.
+
+**Independent tester** (a subagent that did not write the code, `tests/test_road_interchange_tester.py`, 26 cases): 18 failed at first,
+each a real fault – a cloverleaf could not go into a motorway, a motorway shorter than the interchange was lost, bridges in a ring
+hung the app 17 s, a slanted bridge on a slope was 0.6 m too low … All fixed; 55 more random sequences (12 changes each) stay sound.
+
+**After his OK (29 Dec), the second AI's line in `tasks/0976/h`:** a road's own climb and the slope of the ground came on top of each
+other: 7.0 % on the diamond's side road, 6.0 % on a second motorway, 6.4 % on the loop of a trumpet with a 9 m bridge. Now the
+interchange leans with the ground only as far as every road stays within its kind, measured along the road as it lies: motorway
+5 %, country road 6 %, slip road 6 % (`road_interchange.gentle`). Along the motorway it still leans the whole 2 %; across it about 1 %,
+the rest is taken by the banks. The shapes of the pictures are unchanged. Tests: every shape, 6.9 and 9 m, both driving sides, twelve
+directions of slope; and put down on ground that falls 4 %, read back from the ground (8 of 9 failed before). Also: the interchange's
+settings stand in their own module now (0880b), not in `props.py`.
+**Open for whoever lands second of 0629e and 0847d:** `R.lane_offset` in `core/roads.py` – keep both ways (a motorway's lane 1 lies
+8 m from its middle, not 3.3).
+
+**Measured on the 4-core web machine:** PC check line `scene.road_interchange`: putting one down 12.2 s, moving it 13.1 s, 5.7 m
+free under the bridge. Core only: 20 roads + 2 trumpets: one change 0.2–0.4 s. Not measured on the owner's PC.
+
+**Checks:** core 45 + 26 tests, Blender side 8, real app 13 of 13 (`tools/ui_test_maker_motorway.py`), the older road, terrain and
+page tests. `test_maker_water` / `test_terrain_save_breakers` "real Blender" undo fail on this web machine on plain `main` too.
+On 29 Dec, with `main` (0.2.725) merged in: the road, terrain, site, list and guide tests again (about 1,900), real undo and redo of roads
+in the real Blender 14 of 14. **Seen on plain `main` too, not this task's:** `tests/terrain_undo_child.py` in the real Blender fails 6 checks
+about the ground's loose pieces (`pieces_made_for_a_render` …); and the web machine's real Blender lacks `manifold3d`, which the
+vehicles now need at the app's start, so three "real Blender" tests stop there (GitHub's test pieces have no real Blender and do not
+run them).
+**Runs on GitHub:** three `[full run]` before his OK (the first red: a house rule on arrays, and the Locations test that read another
+test's folders; the second replaced; the third green), one after it.
+**Model and effort:** Opus · High, right for the geometry. One subagent: the independent tester.
+
+**Left open:**
+- On ground with a point every 2 m the grass may reach ~12 mm over a road's edge; the tool makes the ground 1 m.
+- A road close beside an interchange or a bridge's bank, at another height, cuts into it: the page says so, it is not refused.
+- The two other shapes (half cloverleaf, cloverleaf with flyovers) are not built.
+
+---
+
+# 0629f – More interchanges, in sizes and heights as in real life (brief 29 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** can start (30 Dec), from 0629e's finished branch: `tasks/answers/2026-12-30.md` · **Branch:** the session's
+**Owner, 29 Dec, on 0629e's pictures:** "More shapes should also be made, now or later. Maybe adaptive sizes and shapes, to be accurate to real-life height and shapes."
+**Area:** `core/road_interchange.py`, `road_decks.py`, `road_course.py`, the Interchange part of `blender/maker_roads.py` and `ui_maker_outdoor.py`; tests, tour, PC check, guide. **Not:** railway tracks (0904c), the map's bridges (0863d, e)
+**Read first:** 0629e's findings, section 6 (sizes and grades of the shapes) and its report, `tasks/0629/ROADS-API.md`
+
+1. **Sizes from rules, not one size:** design speed, number of lanes, angle at which the roads cross, room that is there and the ground's own slope give radii, tapers, lengths and grades. Each rule with its source (NOA or CD 122 as in 0629e; what could not be opened is said). A handle makes it larger or smaller; under the smallest that the rule allows it says so in a sentence.
+2. **Heights as they are:** clear height under a bridge by country (motorway, railway with overhead line, waterway), the deck's own thickness from its span, so the upper road lies where it would really lie. One road up, one road down (in a cutting), or half and half: chosen by the ground, changeable.
+3. **More shapes:** half cloverleaf (quarters beside or across), cloverleaf with two flyovers, turbine, four-level stack, three-way with direct slip roads (Y), diamond with traffic lights instead of roundabouts, roundabout above or under the motorway, a slip road to one side only, service area beside the motorway. Long decks on many piers: piers never stand on a road.
+4. **Fits what is there:** put on two roads that cross, it takes their angle, height and width; "What fits here" shows the shapes that do, smallest first, with their length, height and metres of bridge.
+5. Signs, barriers' ends, lamps, lane arrows and the paint of the noses as 0629e has them, on every shape.
+
+**Independent tester (yes):** crossing angles of 30 – 90°, slopes up to 6 %, left-hand traffic, two interchanges close together, change after change.
+**Measured:** grade and clear height along every slip road on sloping ground, read back from what is drawn · one change of the largest shape at most 1 s in the core on the web machine.
+**Done when:** each shape from above and from a driver's eye beside a real one of the same kind (links only) · a truck of the library drives through every slip road · pictures **for the owner's OK** · then `[full run]`, report, queued.
+

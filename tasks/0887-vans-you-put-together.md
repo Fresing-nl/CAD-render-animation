@@ -128,6 +128,28 @@
 **After van 3 stop once: "WAITING FOR YOU:"** page `tasks/0887_page/b/index.html`: before and after, front corner, front, side, rear corner; close at the windscreen, at the door window and at the lamp; the grey picture; the glass table with an outline drawing real / ours; lengths and heights in a row; by day and at dusk; links to the real ones; a tick, a remark, a Copy bar; every list and table as HTML, checked at 390 px. Van 1 goes on the same page after his answer.
 **Hand-over for c and d:** `VAN-WAY.md`, one page.
 
+## Report of 0887b, part 1: the large van (25 Dec 2026) – waits for his answer
+
+**There is:** the large van drawn after the Crafter of today, new from the first line (`vans_new/large.py` on `van_kit.py`), in six sizes: 3.64 m and 4.49 m between the axles, 5.99 / 6.84 / 7.39 m long, normal and high roof. Page: `tasks/0887_page/b/index.html`. The way: `VAN-WAY.md`. Van 1 (after the Caddy Cargo) follows after his answer.
+
+**Measured** (`tools/van_measure.py`; the real numbers from the lines of the maker's four-view drawing; table and outlines on the page):
+- Windscreen, door window, belt line: all within 30 mm and 2°. Windscreen widths within 7 mm, bend within 5 mm, the door window's whole outline within 11 mm; the largest are the door glass's upper and rear edge 17 mm, the head lamp's outline 21 mm, the width without mirrors 29 mm (one number for the whole width; the half widths at six heights are within 5 mm).
+- 0887p's numbers for the same van, read independently, agree within about 15 mm.
+- Depth between pieces: 19 steps, all inside their aim (page, last table).
+- Triangles: Close-up up to 200,000, Normal up to 60,000, Traffic up to 6,000. Making one takes 40 – 50 s at Close-up and Normal, 4 – 8 s at Traffic (4-core web machine).
+- Height: the drawing shows the van fully loaded (2.488 m); ours stands 50 mm higher on its springs. The maker's empty height is 2.59 m, ours 2.53 m.
+
+**Rounds:** two by the builder against photos from a fitted camera; the third by a subagent that did not build it: "from 5 m, no", ten faults, all worked on. Its second look: "from the front corner yes at a glance, no on a steady look; from the side no" – the empty cab, bright wheels, soft upper fold, a step wider than the body, the mirror's lens, the empty outer third of the lamp. All six worked on since; it has not judged the very last pictures.
+
+**Tests:** `tests/test_vans_new.py` (13).
+
+**For later:**
+- The large van has a small `Van` type of its own for now. 0887a's frame (`vans_new/<id>.py`, `MODULE = Van(…)`, chassis with wheels and axles drawn apart, its share of the triangles) is not on `main` yet: large and city go into it after his answer.
+- To share with 0883b's `cab_kit.py`: clear glass seen from both sides (`pane` in `blender/vehicles.py`; that branch has the same key without the fix), the fold with its hollow (`crease`), flares and fold as one line (`kick`), corners that start at nothing (`Form`), the trim plate behind a lamp's cover (`inset`).
+- The six vans of round 1: 0887a's branch moves them to `vans_first/`; not touched here.
+
+**Model · effort:** Opus · High was right (curved bodies, many rounds).
+
 # 0887b, part 2 – Mend the large van, land it, then the small one (same session, branch `claude/cool-gauss-s9znki`)
 
 1. **Door handles, made again,** all three places (front door, sliding door, rear). Now: a flat bar lying across an oval black hole, wider than the hole, so it looks like a letter-box flap. After the real one: bowl and grip of one width, the grip hinged at one end and rounded towards the hand, following the door's bend, room for the fingers behind it, a lock beside or in it, the bowl's edge folded into the sheet. Measured on a photo; a close picture beside it.
@@ -137,6 +159,32 @@
 5. **Traffic, new limit 9,000 triangles for the van itself,** nowhere more than 10 mm off Normal's outline; **Traffic, further away: 1,000,** at most 27 mm off (table in 0885). Pictures from 25, 60, 70 and 150 m, before and after.
 6. **Into the frame:** merge 0887a's branch (`claude/quirky-euler-9v0vp1`); the van as `MODULE = Van(…)` by `VAN-API.md`. `VAN-WAY.md` gets what was learned.
 7. **Land the large van alone:** `[full run]` green → report, page brought up to date, queue when 0887a is on `main`. **No second OK needed;** what he still finds goes into 0903c. **Then** the small city van in a new session ("continue task 0887b from its branch, part 3"), with 0903a's slots, handles and arches as mended here; it stops for his OK.
+
+## Report of 0887b, part 2: the large van mended (25 Dec 2026)
+
+Page with before and after: `tasks/0887_page/b/index.html`. The way: `VAN-WAY.md` ("Learned while mending"). Not on this branch: the small city van (part 3, a new session).
+
+1. **Handles, all three places:** bowl and grip of one width (0.25 m; the real grip is 0.26 m), hinged at one end, a lock at the other, room for the fingers, the bowl's edge folded into the door.
+2. **Plate:** the cause was the lining behind the sheet (26 and 42 mm in), which ran through every deeper recess. It is now open behind each one; a test looks out of all of them (rail, tail lamps, handles, plate). The plate lies flat, two lamps in the visor above light it. **They shine for real only with "Vehicle lamps" at All** – 0836a leaves small lamps out at Normal, for speed.
+3. **Arches:** a flare that grows out of the side: 34 mm out over the wheel, a lip 45 – 50 mm wide, running out to door and sill; checked by cuts at ten places along the van.
+4. **Rough places, six sizes, Close-up and Normal, grey and striped sky, all round.** Found and mended: hairlines and splinters (slits a hair wide where cuts missed each other – now sewn shut), dark triangles at folds, light smudges beside the pressed panels, patchy dark strips, a corner missing in the rear windows, a tail lamp's reflector through its cover, a hinge plate through the step. Close-up is clean. Left at Normal, seen only with a mirror for paint: slight waves in the long rear panel.
+5. **From far away,** the van without its wheels:
+
+| | triangles | outline against Normal, 99 % of it: front · front corner · rear corner · side |
+| --- | --- | --- |
+| Traffic | 7,700 – 8,600 (whole van ≤ 10,300 of 12,000) | 9 · 12 · 12 · 72 mm |
+| further away | 950 – 1,000 (whole van about 1,300 of 1,500) | 32 · 44 · 28 · 47 mm |
+
+   **Not met everywhere:** Traffic keeps 10 mm but for two corners at 12, and from the side the slits between the bumper's slats, which it fills (the 72 mm). The further shape is 28 – 47 mm off instead of 27: roof bend, bumper, mirrors; from 70 m that is one to two pixels. `distant(v)` is ready and tested; **0885a hooks it into the app** (its fifth level is not on `main` yet).
+6. **Frame:** `MODULE` in `vans_new/large.py`, every form, door and wall; limits in `VAN-API.md`.
+
+**Measured again:** all within 30 mm and 2°; windscreen widths within 7 mm, the width without mirrors 16 mm too much (was 29), head lamp outline up to 21 mm. The roof is drawn half loaded: 2.53 m; the maker says 2.59 empty and 2.49 laden.
+
+**Limits changed:** the van itself at Normal may have 48,500 triangles (38,000 in 0887a's note), with what is under it 50,500; it has 49,300 – 49,400. The whole van stays inside 60,000. Traffic follows 0885's table (12,000 instead of 6,000) in the old tests too.
+
+**Tests:** here on the 4-core web machine every van and vehicle test passed. GitHub: one `[full run]` (51857982391). Two of its pieces (39 and 48) hung at GitHub while fetching the code, before any test, and were run again on their own (48 twice); then everything was green. The two red runs before it (51842516066, 51848234656) were lane runs on unfinished code: old limits in tests and note. The test of all recesses found the lining 3 mm into the rear lamp's bowl; mended. No subagent in part 2. Opus · High: right for the shape, more than the pictures and the page needed.
+
+**For others:** `kit.decimate` got `turn`, `smear`, `rim_least` (off by default: nothing else changes) – worth taking for 0883b's cabs. 0885a: use `distant` + `distant_wheels`.
 
 # 0887a – The frame: a van from modules, and what fits
 
@@ -192,6 +240,49 @@ earlier push without `[full run]` also ran full (new modules every vehicle test 
 
 The way of b, points 1 – 6, with `VAN-WAY.md`, and the real ones of "His taste". Medium (Transporter 6.1): two lengths, low and raised roof. Electric (ID. Buzz Cargo): closed face, short nose, wheels far out, two lengths, one roof height; also in two colours. Ten years older (Crafter of the first shape): squarer, upright, tired paint. Old (LT): flat screen in its rubber, drip rail round the roof, chrome or painted bumpers, seat over the front wheels; also as pick-up and with windows.
 
+## Report 0887c (26 Dec 2026)
+
+**What is there:** two vans drawn anew after the real ones, `vans_new/medium.py` (after the Transporter 6.1: 4.90 and 5.30 m, low, raised and high roof; closed, crew, with windows, chassis, crew cab, platform) and
+`vans_new/electric.py` (after the ID. Buzz Cargo: 4.71 and 4.96 m, one roof height, tailgate or two doors, two colours), on `van_kit.py` and what both share, `van_more.py`. Their first simple forms are gone.
+Both have places for other parts from the start: bumper, headlamps, grille, fog lamps (medium), mirrors, handles, side step. **Two more bumpers, headlamps and grilles each – 12 parts** (`van_parts/medium_fronts.py`,
+`electric_fronts.py`), cut from the van's own sheet so that every joint fits. The page for the owner: https://claude.ai/artifact/Nk4q7WStzTEMzWiunckFaz = `tasks/0887_page/c/index.html` (15 points, 50 pictures, glass tables; checked at 390 px).
+
+**Measured** (`tools/van_measure.py`, read from the makers' dimension drawings): every row of both vans within 30 mm / 2°. Largest: medium's screen pillar 22 mm, its length 22 mm; electric's screen pillar 24 mm, door window 23 mm.
+
+| Triangles, short closed van without wheels | Close-up | Normal | Traffic |
+| --- | --- | --- | --- |
+| Medium | 120,529 | 46,941 | 7,352 |
+| Electric | 116,249 | 45,602 | 5,785 |
+| Limit | 145,000 | 48,500 | 9,000 |
+
+The 12 parts: at most 10,140 / 1,760 / 228 (limits 12,000 / 1,800 / 240).
+
+**Looked at:** several rounds of my own; then one subagent per van that had not built it, with the job to find and mend faults (three rounds each). Medium: flares, tailgate, rear bumper, high roof, underfloor, hinges. Electric: rear corners,
+arches' liners standing out, rear lamps, tailgate joint, spoiler, belly. After them I found the bars of the bumpers torn at Normal and mended that (`van_parts/_nose.py`).
+
+**Taken word for word from task 0903c's branch** (not on `main` yet): `slots.py`'s small additions, one line of `van_kit.py`, one of `tools/van_sheet.py` and the large van's list of slots – 0887b's redrawing had left the large van without
+slots, and 0903a's own tests need them. The two branches clash in one place, `REAL` in `tests/test_slots.py`: whoever merges second keeps both (`"large"` then gets its number of parts).
+
+**Changed for all vans:** a closed wheel is drawn as one disc from far (`van_kit.distant_wheels`); before, the electric van's went over the limit of 1,500.
+
+**Tests:** new `test_vans_medium.py` (21), `test_vans_electric.py` (16); `test_van_frame.py`, `test_van_note.py`, `test_van_pieces.py`, `test_van_break.py`, `test_slots.py`, `test_slots_random.py`, `test_parts_note.py` green on the web machine.
+In `test_vehicles_core.py` a van's painted door handles no longer count as its width.
+
+**Runs:** one full run (51900566507, 180 jobs, 12.8 min): green at the first try. Before it: `main` merged in, the vans' tests given their real times (`tools/ci_times.json`: `test_slots.py` 1,040 s instead of 100) and
+the pieces 7 minutes long instead of 6.5 (`tools/ci_layout.py`): slots, trucks and vans together had brought the plan to 189 jobs, 178 are allowed; 172 now.
+
+**Left open**
+- Rear bumper, rear lamps and plate holder cannot be changed yet on these two (the large van's can).
+- The doors do not open.
+- Electric: a small dark notch at the pillar cover's upper front corner, seen only very close; from 70 m a few dark splinters by the plate. Medium: two small smudges at the rear side field's top edge, seen only in the striped sky.
+- 0903a's plain stand-in parts still show in the lists of the large van until 0903c takes them away.
+
+**A mistake of mine on `main` (26 Dec, 06:19 Amsterdam time):** the push of this task's row (0df121c46) took 10,368 files out of `main`: it was committed with `-a` in a helper folder that held only part of the files.
+Put back about a minute later (002b34811): the tree of the commit before it plus the two rows, no history rewritten. No branch had picked it up and the merge train's step ran on the whole tree. Lesson: stage the file by name and look at
+the commit before pushing to `main`.
+
+**Model:** Opus · High was right: reading the drawings, the panes and the joints took the most thought. Subagents: two reviewers, one per van.
+
 # 0887i – The look: the classic "Bulli", a seventh type
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** his OK on b is there (25 Dec); starts after 0887b part 2's green run (from its branch) and 0903a's note `tasks/0903/PARTS-API.md`
@@ -243,3 +334,10 @@ The people versions of Volkswagen first (Caddy, Caravelle, Multivan, California,
 **Area:** rows for vans in 0883l's use table, the van groups on 0883m's page, starter set, tour, PC check, guide
 
 Uses as rows (each trade of f, parcel, food, rental, building firm, port, wind farm crew, road works, minibus, taxi, camper, a private old one): types and ages, lengths and heights, body, things, paint, dirt, load, how often and where. Places of 0883l get their vans: town, port, building site, wind farm, farm road. Own set-ups are saved by 0883m as for trucks. Twelve ready vans. **Prove it** as 0883l: 5,000 random ones pass a's checks; 48 pictures on one sheet, looked at one by one.
+
+## Smooth surfaces: what 0910 found here (26 Dec 2026)
+
+The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
+
+- **0887b, b2, c, d, i (`van_kit.py`):** the van's own thinning loses the kit's mark, so the shine is never put right. Two changes: what `Stairs.to` gives back keeps `sheet` of the piece it started from (`replace(q, sheet=self.p.sheet)`), and `done` ends in `Model(lit(fewer(out, self.level)), …)` with `from .kit import lit`. Tried on the large van: BODY 523 → 200, ROOF 194 → 140, FRONT DOOR 90 → 76 (1 = just over what one sees). Then lower the van's own line in `tests/test_smooth_kinds.py` (`MOST`, 420 now).
+- Left after that comes from thinning the skin itself: dents of 6 – 7° in ROOF and BODY, steps of 8 – 10° at FRONT DOOR and SIDE PANEL.

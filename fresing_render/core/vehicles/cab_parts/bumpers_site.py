@@ -158,7 +158,7 @@ def mount(x, z=.05):
 
 SITE = dict(slot="bumper", asks=ASKS, fits=("truck", "site"), wide=(2.2, 2.6), high=(.7, .95), fields=(FINISH,), gives=("towing_eye",))
 MODULES = (
-    Part("steel_three", "Steel, in three pieces", three, **SITE, weight=3, ahead=lambda v: .02, mounts=mount(.01)),
+    Part("steel_site", "Steel, in three pieces", three, **SITE, weight=3, ahead=lambda v: .02, mounts=mount(.01)),
     Part("steel_short", "Short, wheels free", short, **SITE, weight=2, ahead=lambda v: .02, mounts=mount(.02), mass=-.02),
     Part("tow_beam", "With tow beam", beam, **SITE, weight=1, ahead=lambda v: .18, mounts=mount(.18, .12), mass=.09),
     Part("plough_plate", "With plate for a snow plough", plough, **SITE, weight=.4, ahead=lambda v: .13, mounts=lambda v: {"bumper": None}, mass=.12),

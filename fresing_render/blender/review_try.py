@@ -107,6 +107,7 @@ def _id_key(t, i: int) -> str:
 def state(scene) -> dict:
     """{key: (address, value)} of every value a try may touch, read now. A key holds the thing's lasting id (or its
     name and place when it has none) and the field – never a text cut at a sign a name may hold."""
+    from . import xviews
     _a, _c, joints, _l, _m = _app()
     s = scene.fresing
     out = {}
@@ -120,7 +121,7 @@ def state(scene) -> dict:
         put("joint", t, i, "value", float(joints.get_value(j)))
         for f in JOINT_FIELDS:
             put("joint", t, i, f, getattr(j, f))
-        put("joint", t, i, "frame", _flat(j.frame.matrix_basis) if j.frame is not None else [])
+        put("joint", t, i, "frame", _flat(xviews.own_basis(j.frame)) if j.frame is not None else [])
     for i, t in enumerate(_things(scene, "cylinder")):
         for f in CYL_FIELDS:
             put("cylinder", t, i, f, getattr(t.ref, f))
@@ -187,7 +188,8 @@ def read(scene, at: dict):
         if f == "value":
             return float(_app()[2].get_value(ref))
         if f == "frame":
-            return _flat(ref.frame.matrix_basis) if ref.frame is not None else []
+            from . import xviews
+            return _flat(xviews.own_basis(ref.frame)) if ref.frame is not None else []
         return _plain(getattr(ref, f))
     if at["kind"] == "lead" and f == "position":
         return float(ref.position)
@@ -310,10 +312,14 @@ def fields(scene, kind: str, ref) -> list:
         add(lo, getattr(j, lo))
         add(hi, getattr(j, hi))
         if kind == "joint":
-            if linkages.drives(scene, j) is None:
+            from . import joint_sets                              # task 0857c: a ready joint keeps its axes and its follows
+            fixed = joint_sets.why_not(scene, j) != ""
+            if linkages.drives(scene, j) is None and not fixed:
                 add("flip", False)
                 o, d = joints.axis_world(j)
                 add("axis", {"origin": list(o), "direction": list(d)})
+            if j.follows and joint_sets.is_worked(scene, j):
+                return out
             if j.follows and not joints.by_curve(j):              # (a curve has no ratio, task 0857b)
                 add("couple_ratio", j.couple_ratio)
             if j.follows:
@@ -369,9 +375,9 @@ def _why_not(scene, kind: str, ref, field: str) -> str:
             return f"'{j.name}' follows no other joint: it has no ratio or offset"
     if kind == "step":
         if field == "start" and ref.start_rule != "AT":
-            return "Nothing to try: this step starts after / with the step above it – the app works its start out"
+            return "Nothing to try: this step starts after / with another step (its Starts rule) – the app works its start out"
         if field == "duration" and ref.length_rule != "OWN":
-            return "Nothing to try: this step lasts as long as the step above it or the whole film (its Lasts rule)"
+            return "Nothing to try: this step's length follows from other steps or the real machine (its Lasts rule)"
         if field == "to" and not _target_field(scene, ref):
             return "This kind of step has no target to try"
     if kind == "lead_row" and field in ("v0", "v1", "easing") and _app()[3].is_child(ref):

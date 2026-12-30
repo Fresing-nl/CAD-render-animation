@@ -268,7 +268,7 @@ def in_use(scene) -> str:
     from . import workshop_crane as WC
     joints_, leads = set(), set()
     for cid, r in MC.roots(scene).items():
-        joints_ |= {j.name for j in (WC.joint(scene, r, k) for k in ("bridge", "trolley", "hoist")) if j is not None}
+        joints_ |= {j.name for j in (WC.joint(scene, r, k) for k in WC.KEYS) if j is not None}
         leads |= {lm.name for lm in MC.motions_of(scene, cid)}
     for a in scene.fresing.animations:
         for b in a.blocks:

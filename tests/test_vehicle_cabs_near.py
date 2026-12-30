@@ -32,7 +32,7 @@ def test_the_steered_wheel_has_its_room(kind, size):
     for p in m.parts:
         q = np.concatenate([p.V, np.einsum("kv,tvc->tkc", w, p.V[p.T]).reshape(-1, 3)])
         P.setdefault(p.name, []).append(q[(q[:, 0] > -.95) & (q[:, 2] < 1.35) & (q[:, 1] > 0)])
-    for tyre in {"long_round": ("315/70R22.5", "385/55R22.5")}.get(kind, ("315/80R22.5", "385/65R22.5")):
+    for tyre in {"long_round": ("315/70R22.5", "385/55R22.5"), "town": ("245/70R17.5",)}.get(kind, ("315/80R22.5", "385/65R22.5")):
         sp, _said = V.change_said(V.new("truck", design="truck_" + kind, seed=3), tyre=tyre)
         assert sp["tyre"] == tyre
         lay = F.FRAME.layout(sp)

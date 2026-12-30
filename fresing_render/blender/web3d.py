@@ -27,6 +27,7 @@ import importlib
 import json
 import math
 import os
+import re
 import tempfile
 import time
 
@@ -646,7 +647,8 @@ def needs_own_bake(ob, memo: dict | None = None) -> bool:
     """Task 0161 (0147 row 10): a part with a marine look (growth band, streaks, worn blade edge) – they follow world
     height, up and the part's own axes, which a flat 0.2 m tile cannot carry: it is baked on its own UVs. Parts drawn
     by a modifier (cables, hoses) keep the tiles. ``memo``: {material name: marine?} kept by the caller (task 0430)."""
-    if ob.type != "MESH" or len(ob.modifiers):
+    from . import web3d_drawn
+    if ob.type != "MESH" or web3d_drawn.shaped(ob):
         return False
     from . import marine_looks
     if memo is None:
@@ -1543,9 +1545,11 @@ class Job:
         self._rides = None                     # task 0866a: what carries the drawn things (web3d_ride.Rides)
         self._ride_nodes: dict = {}            # … its stiff parts between two groups of the page: (groups, own, shares)
         self._rode = False                     # … and the page needs fr_ride.js
+        self._sail = None                      # task 0844b: the vessels that sail on the page (web3d_sail.Sail)
         self._times = np.zeros(1)
         # task 0252: the Film's extras on the page (the export's tick boxes), and the film read with the motion
-        self.film_want = {"captions": bool(film_captions), "labels": bool(film_labels), "cards": bool(film_cards)}
+        self.film_want = {} if self.hide_names else {
+            "captions": bool(film_captions), "labels": bool(film_labels), "cards": bool(film_cards)}
         self._film = None
         self._film_block = None
         self.lead_motions = bool(lead_motions)  # task 0310: one clip per lead motion, sliders on the page
@@ -1565,26 +1569,33 @@ class Job:
         return str(ob.get(build.PROP_NAME) or ob.name)
 
     def _card(self, ob, labels: dict) -> str:
-        """Task 0135: what the page's card says about a clicked part – its label's text (task 0025: the owner's own
-        words for showing), else its name; with Hide part names its material group's name, never a part name."""
-        text = labels.get(ob.name, "")
-        if text:
-            return text
+        """Only built-in groups are safe. A custom group can itself be a part name."""
         if not self.hide_names:
-            return shown_name(ob)
-        return str(ob.get(build.PROP_GROUP) or "")
+            return labels.get(ob.name) or shown_name(ob)
+        from ..core import part_types, rules
+        group = str(ob.get(build.PROP_GROUP) or "")
+        if (group in rules.DEFAULT_GROUP_MATERIAL or part_types.look_for_group(group)
+                or re.fullmatch(r"Colour #[0-9A-Fa-f]{6}", group)):
+            return group
+        return ""
 
     def steps(self):
+        from . import web3d_sail
         rest = hold = None
+        sails = web3d_sail.job(self)           # task 0844b: do the vessels sail on this page?
         try:
             if self.surroundings is not None:  # task 0106: the parts where they stand on a still sea; the page moves them
                 from . import vessel_motion
                 if vessel_motion.effective(self.scene):
                     from . import web3d_ride
                     hold = web3d_ride.held().__enter__()     # task 0866a: drawn things stay as the app has them now
-                    rest = vessel_motion.at_rest(self.scene)
+                    # task 0858d: a crane's winch works on a page whose film and ship both move, else it stands still too
+                    rest = vessel_motion.at_rest(self.scene, winches=bool(
+                        self.animation and self.scene.fresing.anim_baked and self.surroundings.get("vessel")))
                     rest.__enter__()
                     self._rested = True
+                    if sails:
+                        self._sail = web3d_sail.Sail(self.scene, self.hide_names)
             for f in self._steps():
                 if self.light == "LIVE":
                     yield f
@@ -1593,6 +1604,7 @@ class Job:
                 else:                          # the looks before it (0 … 0.5 -> 0 … 30 %), the parts after it
                     yield f * 0.6 if f <= 0.5 else 0.8 + (f - 0.5) * 0.4
         finally:
+            web3d_sail.job_done()
             if self._bake is not None:
                 self._bake.close()
                 self._bake = None
@@ -1607,9 +1619,10 @@ class Job:
     def _steps(self):
         from . import spool
         self._spool_solids = spool.web_begin(self.scene)    # task 0174: the full layers as one solid on the page
-        from . import ops_screen_video
-        stills = None
+        from . import lifting_landing, ops_screen_video
+        stills, slack = None, []
         try:
+            slack = lifting_landing.web_begin(self.scene)   # task 0852m: a lift's slings straight on the page
             stills = ops_screen_video.web_begin(self.scene)  # task 0579b3: each screen's still of the first frame
             yield from self._steps_inner()
         finally:
@@ -1618,6 +1631,7 @@ class Job:
                 self._drawn.close()
             if self._around is not None:
                 self._around.close()
+            lifting_landing.web_end(slack)
             spool.web_end(self.scene, self._spool_solids)
 
     def _steps_inner(self):
@@ -1658,11 +1672,16 @@ class Job:
         if left:
             self.result["left_out"] = left
         self._modes = {}
+        self._view_box = None
         if self.surroundings is None:          # 0107 / 0134: the plain page, the project's light
             from . import surroundings
             self._floor = surroundings.floor_height(scene)
             mn, mx = build.world_bounds(parts)
             self._bounds = ([float(v) for v in mn], [float(v) for v in mx])
+            if self.page and not self.animation:
+                # Keep the existing list. The frame, geometry or visible parts can change
+                # between this step and finish(), even on a static page.
+                self._view_box = (_CHANGES[0], scene.frame_current_final, parts, (mn + mx) / 2)
         if self.surroundings is not None:
             from . import surroundings, web3d_env
             self._floor = surroundings.floor_height(scene)
@@ -1949,7 +1968,7 @@ class Job:
         from . import condition
         worn: dict = {}
         from . import animation as _an
-        labels = part_labels(scene, animated=bool(self.animation and _an.has_keys(scene)))
+        labels = {} if self.hide_names else part_labels(scene, animated=bool(self.animation and _an.has_keys(scene)))
         for k, (ob, is_decal) in enumerate(everything):
             me = self._drawn.mesh(ob)
             own = self._own.get(ob.name) if not is_decal else None
@@ -2270,7 +2289,10 @@ class Job:
         if bake_uv is not None:
             uv, own_uv = np.asarray(bake_uv, np.float32), True
         if bend is not None and uv is not None:          # task 0736: a curtain's look lies on it as when it is shut
-            uv = core.box_uv(rest_co(bend.ob.data), vert.reshape(-1, 3)).reshape(-1, 2)
+            uv = core.box_uv(rest_co(me if bend.kind == "feed" else bend.ob.data), vert.reshape(-1, 3)).reshape(-1, 2)
+        if bend is not None and bend.hang:               # task 0803c: the page leans a rope from where it hangs straight
+            co = np.array(co)
+            co[:, 0] = rest_co(bend.ob.data)[:, 0]
         keep_uv = False
         if uv is not None and not (is_decal or own_uv) and any(m in self._coords for m in mats):         # task 0737
             from . import web3d_size
@@ -2313,10 +2335,10 @@ class Job:
 
     # -- baked light (task 0107)
     def _bake_light(self, parts, marks):
-        from . import lightbake
+        from . import lightbake, web3d_drawn
         bent = {ob.name: self._drawn.mesh(ob) for ob in parts if ob.name in self._bends}     # task 0736
-        targets = [ob for ob in parts + marks if not len(ob.modifiers) or ob.name in bent]
-        live = [ob for ob in parts if len(ob.modifiers) and ob.name not in bent]  # hoses and cables stay live
+        targets = [ob for ob in parts + marks if not web3d_drawn.shaped(ob) or ob.name in bent]
+        live = [ob for ob in parts if web3d_drawn.shaped(ob) and ob.name not in bent]  # hoses and cables stay live
         ch = self.surroundings or {}
         sky = None
         if ch.get("sky_source") == "TIME":
@@ -2432,6 +2454,9 @@ class Job:
         from . import web3d_film                # task 0252: the video's Animation camera, read on the same frames
         if web3d_film.camera(scene) is not None:
             self._film = web3d_film.Film(scene, self._nodes, self._drawn.place, **self.film_want)
+            if self._sail is not None:
+                from . import web3d_ride
+                self._film.carry = web3d_ride.added
         from . import web3d_env
         bed = [] if self.surroundings is not None and web3d_env.seabed_object(scene) is not None else None
         try:
@@ -2485,7 +2510,7 @@ class Job:
             self._film_block = self._film.block(fps, float(np.linalg.norm(np.subtract(mx, mn))))
             self._film = None
         if not len(moving):
-            return tubes or self._film_block is not None
+            return tubes or self._film_block is not None or self._sail is not None
         tracks = []
         kept = 0
         dropped = 0
@@ -2543,6 +2568,9 @@ class Job:
 
     def _reach(self, ob) -> float:
         """How far the part reaches from its own origin (m): a turn by an angle moves its far end that much more."""
+        for b in self._bends.values():         # task 0803c: a hoist joint's empty – its rope and load hang below it
+            if b.motion == ob:
+                return b.reach()
         it = self._drawn.items.get(ob.name) if self._drawn is not None else None
         if it is not None and it.kind == "RIGID":
             return it.reach
@@ -2565,6 +2593,8 @@ class Job:
         if self.surroundings.get("vessel"):
             block = web3d_env.vessel_block(self.scene, self.surroundings,
                                            web3d_env.sea_block(self.scene, self.surroundings, *self._bounds))
+            if self._sail is not None:         # task 0844b
+                block = self._sail.vessel(block)
         rides.on_page(block, self.animation and animation.has_keys(self.scene)
                       and self.scene.frame_end > self.scene.frame_start)
         rides.at(self.scene.frame_current)
@@ -2629,10 +2659,15 @@ class Job:
             # task 0134: every page is the three.js player (0106/0107's page); Surroundings None gives its plain form
             from ..core import web3d_env as env
             from . import web3d_env
-            title = os.path.splitext(os.path.basename(self.path))[0]
+            title = "3D model" if self.hide_names else os.path.splitext(os.path.basename(self.path))[0]
             animated = bool(self.result.get("animated"))
             ch = self.surroundings if self.surroundings is not None else web3d_env.plain_choice(self.scene)
-            st, pictures = web3d_env.block(self.scene, ch, *self._bounds, self._floor)
+            from . import web3d_sail
+            with web3d_sail.goes_as(self._sail is not None):
+                st, pictures = web3d_env.block(self.scene, ch, *self._bounds, self._floor)
+            if self._sail is not None and animated and st.get("sea"):      # task 0844b
+                st["vessel"] = self._sail.vessel(st.get("vessel"))
+                st["sail"] = self._sail.block(st["sea"], st["wake"].get("sails", False) if st.get("wake") else False)
             if st.get("under") and self._bed_track is not None:
                 st["under"] = env.under_motion(st["under"], *self._bed_track)
             if self._lit is not None:
@@ -2640,7 +2675,7 @@ class Job:
                                                "curve": 2.0, "sun": float(self._lit.sun_ratio)})
             if self.surroundings is None:
                 st["plain"] = True
-            st["views"] = views(self.scene, numbered=self.view_names == "NUMBERED")
+            st["views"] = views(self.scene, numbered=self.view_names == "NUMBERED", box=self._view_box)
             if self._around is not None:                  # task 0852n
                 st["around"] = self._around.block
                 self.result.update(around=self._around.words(), around_bytes=self._around.bytes)
@@ -2673,17 +2708,22 @@ class Job:
                                    env_pictures=sum(len(b) for _m, b in pictures.values()))
             self.result["views"] = len(st["views"])
             os.makedirs(os.path.dirname(page), exist_ok=True)
-            write_whole(page, text.replace("\n", os.linesep).encode("utf-8"))
-            from ..core import customer as outputs   # task 0516 (S2): one file; a big page also as a .zip
-            page_bytes = os.path.getsize(page)
+            from ..core import customer as outputs
             zipped = os.path.splitext(page)[0] + ".zip"
-            if outputs.needs_zip(page_bytes):
-                outputs.zip_page(page, zipped)
-            else:
+            previous = outputs.page_archive(page, zipped)
+            write_whole(page, text.replace("\n", os.linesep).encode("utf-8"))
+            page_bytes = os.path.getsize(page)
+            if os.path.lexists(zipped) and (not previous or previous != outputs.archive_stamp(zipped)):
+                self.result["kept_zip"] = os.path.basename(zipped)
                 zipped = ""
-                old = os.path.splitext(page)[0] + ".zip"
-                if os.path.isfile(old):                    # an earlier, bigger export's zip would be sent instead
-                    os.remove(old)
+            elif outputs.needs_zip(page_bytes):
+                if not outputs.zip_page(page, zipped, previous):
+                    self.result["kept_zip"] = os.path.basename(zipped)
+                    zipped = ""
+            else:
+                if previous and os.path.exists(zipped):
+                    os.remove(zipped)
+                zipped = ""
             self.result.update(page_bytes=page_bytes, zip=zipped, send=zipped or page,
                                send_text=outputs.page_words(page, zipped, page_bytes))
         seconds = time.perf_counter() - self.t0
@@ -2749,6 +2789,8 @@ class Job:
             from ..core.words import plural
             self.result["text"] += (f" · {plural(len(self.result['drawn_still']), 'part')} whose modifier changes "
                                     "its shape stay as at the frame shown")
+        if self.result.get("kept_zip"):
+            self.result["text"] += f" · Left {self.result['kept_zip']} untouched. Send the HTML page."
         return self.result
 
     def run(self) -> dict:
@@ -2797,16 +2839,25 @@ def view_names(scene, numbered: bool = False) -> list[str]:
     return [f"View {k + 1}" if numbered else ob.name for k, ob in enumerate(page_cameras(scene))]
 
 
-def views(scene, numbered: bool = False) -> list[dict]:
+def views(scene, numbered: bool = False, *, box=None) -> list[dict]:
     """The project's ticked cameras for the page (task 0134, 0336): {name, eye, target, vfov, hfov} in Blender's world
     (metres, degrees of the render's frame). The names are the cameras' own names, or "View 1", "View 2" … with
     ``numbered`` (task 0179: the View names setting). The target lies along the camera's view at its sharp distance
     (the model's middle)."""
     names = view_names(scene, numbered)
-    return [{"name": names[k], **view_of(scene, ob)} for k, ob in enumerate(page_cameras(scene))]
+    from . import cameras
+    cams = page_cameras(scene)
+    middle = None
+    if box is not None and any(cameras.focus_marker(ob) is None for ob in cams):
+        bpy.context.view_layer.update()
+        version, frame, parts, centre = box
+        if (version == _CHANGES[0] and frame == scene.frame_current_final
+                and parts == cameras.machine_parts(scene)):
+            middle = mathutils.Vector(centre.tolist())
+    return [{"name": names[k], **view_of(scene, ob, middle)} for k, ob in enumerate(cams)]
 
 
-def view_of(scene, ob) -> dict:
+def view_of(scene, ob, middle=None) -> dict:
     """What camera ``ob`` sees, for the page: {eye, target, vfov, hfov} (see ``views``)."""
     from . import cameras
     r = scene.render
@@ -2816,7 +2867,14 @@ def view_of(scene, ob) -> dict:
     eye = mw.translation
     fwd = (mw.to_3x3() @ mathutils.Vector((0.0, 0.0, -1.0))).normalized()
     try:
-        dist = cameras.focus_distance(ob, scene)
+        if middle is None or cameras.focus_marker(ob) is not None:
+            dist = cameras.focus_distance(ob, scene)
+        else:
+            # cameras.focus_distance has no centre argument. Use its same sharp plane,
+            # including the straight distance when the model is behind the camera.
+            delta = middle - eye
+            dist = delta.dot(fwd)
+            dist = max(0.001, float(delta.length if dist <= 0 else dist))
     except Exception:  # noqa: BLE001 - a camera without a model in front: a few metres on
         dist = 5.0
     target = eye + fwd * max(dist, 0.01)
@@ -2836,8 +2894,9 @@ def view_of(scene, ob) -> dict:
 
 def light_targets(scene) -> list:
     """The objects whose light an export bakes (task 0107): the shown parts and decals that no modifier draws."""
+    from . import web3d_drawn
     parts, marks = objects(scene)
-    return [ob for ob in parts + marks if not len(ob.modifiers)]
+    return [ob for ob in parts + marks if not web3d_drawn.shaped(ob)]
 
 
 def _panel_targets(scene) -> list:
@@ -2944,7 +3003,8 @@ def send_file(w) -> str:
     if not page:
         return ""
     z = os.path.splitext(page)[0] + ".zip"
-    return z if os.path.isfile(z) else page
+    from ..core import customer
+    return z if customer.page_archive(page, z) else page
 
 
 def include_animation(scene) -> bool:

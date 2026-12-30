@@ -526,7 +526,11 @@ def remove(scene, bid: str) -> str:
         from ..core import workshop_halls
         workshop_halls.remove(ws, _find(ws, bid))     # with its cranes, a generated one's record and things (0860b)
         return None, {}
-    if len(buildings(scene)) == 1 and not yards(scene) and not (MW.get(scene).columns or MW.get(scene).markings):
+    left = MW.copy(scene)                               # task 0626b: a gantry crane that stands outside it stays
+    S.remove_building(left, _find(left, bid))
+    outside = any(isinstance(e, dict) and e.get("kind") and not e.get("room") for e in left.cranes or ())
+    if len(buildings(scene)) == 1 and not yards(scene) and not outside and \
+            not (MW.get(scene).columns or MW.get(scene).markings):
         if MW.locked(scene):
             return ""
         MW.remove(scene)
@@ -668,13 +672,14 @@ def set_up_test(scene) -> dict:
         cx, cy = MT._middle(t)
         t.hills(amp=4.0, scale=45.0, seed=4, keep_flat=18.0, centre=(cx, cy))
         MT.update(scene)
-    from . import world
+    from . import view_colours, world
     from ..core import studio
     s = scene.fresing
     live, s.live_update = s.live_update, False
     try:
         for k, v in studio.look_settings("SUN", s.background).items():      # the app's "Outdoor sun"
             setattr(s, k, v)
+        view_colours.by_the_app(s)
     finally:
         s.live_update = live
     world.apply(scene, s)

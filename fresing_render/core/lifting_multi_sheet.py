@@ -44,6 +44,8 @@ AMBER_TEXT = (0.62, 0.40, 0.0)
 GRID = (0.86, 0.86, 0.86)
 NOT_LOOKED_AT = "Not checked here: the clearance to a ship, the quay or buildings."      # task 0852l: what is not looked at stands on the sheet
 NOT_ENTERED = "not entered"
+STILL_SEA = ("The curves, the events, the drawings and the other checks show the cranes and the load as on a still sea. Only the "
+             "checks “The load at sea” and “Between the two sides” count the ship's motion.")                    # task 0936
 CANNOT_SIGN = "This sheet cannot be signed: no tandem limit is entered for {crane}."
 
 
@@ -90,6 +92,7 @@ class Data:
     words: list = field(default_factory=list)       # the study's sentences (``Lift.sheet_words``)
     moments: int = 0
     views: list = field(default_factory=list)       # [LD.MultiStep] one per event (the drawings)
+    sea: bool = False                               # the lift moves in the sea: ``STILL_SEA`` stands on every sheet
 
     def crane(self, key: str) -> CraneSheet:
         return next(c for c in self.cranes if c.key == key)
@@ -115,11 +118,13 @@ def gather(lift: MM.Lift, info: LS.Info, cranes: list | None = None, n: int | No
     bands = lift.bands(moments=live)
     cache: dict = {(round(m.p, 6), not planar): m for m in live}
     worst = lift.worst(exact=True, cache=cache)
+    lift.add_sea(worst)                                    # task 0858f
     problems, notes = [], []
     for _k, f in worst.items():
         for r in f.worst.values():
-            if r.status == lifting.RED:
-                problems.append(f"{r.words.rstrip('.')} (at {r.t:.0f} % of the slider).")
+            w = f"{r.words.rstrip('.')} (at {r.t:.0f} % of the slider)."
+            if r.status == lifting.RED and w not in problems:
+                problems.append(w)
     for m in list(cache.values()):
         for w in m.problems:
             if w not in problems:
@@ -150,6 +155,10 @@ def gather(lift: MM.Lift, info: LS.Info, cranes: list | None = None, n: int | No
             ap = m.apart.get(k)
             at_worst[k][cid] = {"share": float(m.share[k]), "use": _use_of(m, k), "angle": float(m.angle[k]),
                                 "apart": ap.m if ap is not None else None}
+            if cid == "SEA" and r.measure is not None:     # task 0936: the numbers at sea, as in the row – none of a still sea
+                at_worst[k][cid] = {"share": float(r.measure), "use": r.use}
+            elif cid == "BETWEEN":
+                at_worst[k][cid] = {}
     d = Data(info=info, lift=lift.name, load=lift.load.name, mass_kg=float(lift.mass), cranes=cs,
              xs=[m.p for m in live], share={k: [float(m.share[k]) for m in live] for k in keys},
              plan_share=({k: [float((m.plan_share or {}).get(k, 0.0)) for m in live] for k in keys}
@@ -161,7 +170,8 @@ def gather(lift: MM.Lift, info: LS.Info, cranes: list | None = None, n: int | No
              events=[(float(e.at), e.name, str(e.data.get("id", "")), str(e.data.get("text", ""))) for e in events],
              bands=[(b.start, b.end, b.most_kg, b.words) for b in bands],
              worst={k: MM.ordered(f.worst) for k, f in worst.items()}, at_worst=at_worst, problems=problems,
-             notes=notes, words=list(lift.sheet_words()), moments=len(cache))
+             notes=notes, words=list(lift.sheet_words()), moments=len(cache),
+             sea=any(r.id in ("SEA", "BETWEEN") and r.measure is not None for f in worst.values() for r in f.worst.values()))
     return d
 
 
@@ -544,7 +554,7 @@ def _crane_pdf(d: Data, key: str, paper: str) -> pdf.Document:
             continue
         rows = []
     y -= 3.0
-    for n in [MM.SHEET_DIRECTED] + [w for w in d.problems if key in w][:4]:
+    for n in [MM.SHEET_DIRECTED] + ([STILL_SEA] if d.sea else []) + [w for w in d.problems if key in w][:4]:
         lines = pdf.wrap(n, W - 20.0, fs - 0.5)
         if y - len(lines) * fs * 1.25 / pdf.MM < tb_top:
             p, y = _new(doc, size, info, pages, info.title + " (continued)", "")
@@ -663,6 +673,8 @@ def _combined_pdf(d: Data, paper: str) -> pdf.Document:
     # the sentences, then what is wrong
     said = list(d.words) or [MM.SHEET_STATICS + ".", MM.SHEET_DIRECTED, MM.SHEET_DIRECTOR_LINE]
     said[0] = f"{said[0]} {NOT_LOOKED_AT}"
+    if d.sea:
+        said.insert(1, STILL_SEA)
     for s in said + [f"Problem: {w}" for w in d.problems[:8]]:
         big = s == MM.SHEET_DIRECTOR_LINE
         sz = fs + 3.0 if big else fs - 0.5

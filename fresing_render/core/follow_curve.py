@@ -212,7 +212,7 @@ def through(f: Fn, g: Fn) -> Fn:
             xs = np.unique(np.concatenate([fx, _cuts(fx, fy, g)]))
             return Fn(*_tidy_round(xs, g(np.interp(xs, fx, fy))), True)
         if any(abs(s) > 1e-12 for s in g.slopes()):
-            raise TooMuch("A curve that goes on every turn cannot drive a drum's table")
+            raise TooMuch("A joint that follows by a curve that goes on every turn cannot lead another joint's table")
         # beyond these rounds g stands still (a round may swing far past the one after it: by its lowest and highest)
         at = [(x - y) / f.rise for x in (g.xs[0], g.xs[-1]) for y in (float(f.ys.min()), float(f.ys.max()))]
         a, b = math.floor(min(at)) - 2, math.ceil(max(at)) + 2
@@ -223,7 +223,7 @@ def through(f: Fn, g: Fn) -> Fn:
     far = [f.xs[0], f.xs[-1]]
     if g.repeat:
         if abs(lo) > 1e-12 or abs(hi) > 1e-12:
-            raise TooMuch("A drum's table cannot drive a curve that repeats each turn")
+            raise TooMuch("A joint moved by a table cannot lead a curve that repeats each turn")
         far = [f.xs[0] - 1.0, f.xs[-1] + 1.0]
     else:
         for side, s in ((0, lo), (1, hi)):

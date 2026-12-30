@@ -4,22 +4,14 @@ from __future__ import annotations
 
 import numpy as np
 
-from .. import van_body, wheels
+from .. import van_kit
 from ..chassis._kit import Bench
 from ..kit import Model, bar, rbox, revolve, tube
 from ..van_frame import Shape
 
 
 def wheel(v):
-    if not v.near:                                                     # in traffic: a tyre and a disc in it
-        r, w, q = v.tyre_r, v.tyre_w / 2, v.rim_r
-        deep = w - (.10 if v.twin else .03)
-        return Model([revolve("TYRE", "rubber", [(q, -w), (r * .97, -w), (r, 0), (r * .97, w), (q, w), (q, deep)], 12, angle=50), revolve("RIM", "rim", [(q, deep), (0, deep + .02)], 12, angle=50)])
-    out = [wheels.tyre(v.tyre_r, v.tyre_w, v.rim_r + .012, 32, True), *van_body.rim_of(v.rim, v.rim_r, v.tyre_w, True)]
-    if v.twin:
-        turn, inner = np.diag([-1., -1., 1.]), (0, -v.tyre_w - .03, 0)
-        out += [wheels.tyre(v.tyre_r, v.tyre_w, v.rim_r + .012, 24, False).moved(turn, inner), out[1].moved(turn, inner)]
-    return Model(out)
+    return Model(van_kit.wheel(v))
 
 
 def axle(v):
@@ -85,7 +77,7 @@ def rails(v):
 
 
 MODULES = (
-    Shape("wheel", "Wheel", wheel, asks=("tyre_r", "tyre_w", "rim_r", "rim", "twin"), close=False),
+    Shape("wheel", "Wheel", wheel, asks=("tyre_r", "tyre_w", "rim_r", "rim", "twin")),
     Shape("axle", "Axle", axle, asks=("axle_z", "track", "driven", "steered", "twin"), close=False),
     Shape("exhaust", "Exhaust", exhaust, asks=("wheelbase",), close=False),
     Shape("battery", "Battery", battery, asks=("wheelbase",), close=False),

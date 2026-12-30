@@ -484,7 +484,8 @@ def test_the_log_lines_are_read_back_as_written():
     for tail in (" – fix, push", ", no single task named: x", f": {mt.LOOKS} (a) – tasks 1", ""):
         reds, _ = mt.red_history([H + mt.red_words(t, 12, names) + tail])
         assert reds == [{"run": "12", "tasks": {"0585d3", "0601"}, "tests": {"realapp:switch", "tests/test_a.py::t"},
-                         "more": False, "stuck": {"tests/test_c.py"}, "looks": mt.LOOKS in tail, "at": 0}], tail
+                         "more": False, "stuck": {"tests/test_c.py"}, "looks": mt.LOOKS in tail, "github": False,
+                         "at": 0}], tail
 
 
 # ------------------------------------------------------------- what the independent tester's faults led to

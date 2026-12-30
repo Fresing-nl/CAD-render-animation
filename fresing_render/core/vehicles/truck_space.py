@@ -15,10 +15,11 @@ tyres or springs as the 26 t on three; for a truck without them it has no number
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Optional
 
 from . import slots as SL, spec as SP, truck_frame as F
+from .body_places import Board
 from .kit import Axle
 from .modular import Clash, Piece, Values, first, pack, small, strange, values
 from .spec import Size, entry
@@ -32,6 +33,7 @@ TAIL = .22                              # the last metres of the frame: lamps an
 LIFT = .08                              # a lifted axle stands this much higher
 SHAFT = -1.47                           # where the gearbox ends: the propeller shaft begins there (``chassis/rails.py``)
 FIFTH = .175                            # the fifth wheel's plate above the frame
+CORNER = 1.65                           # … and to its corner where that comes past the air deflectors at the cab's sides (1.18 m out), with a hand's room
 TURN = 2.04                             # metres from the king pin to the farthest point of a trailer's front (Directive 96/53/EC, Annex I 4.4)
 FRONT_AXLE = 9.0                        # tonnes on a steered front axle (Volvo FMX 8 x 4 tridem: 9 t by design, 8 t on the road)
 ALLOWED = {2: 18.0, 3: 26.0, 4: 32.0}   # tonnes by the number of axles (Directive 96/53/EC, Annex I 2.3)
@@ -64,6 +66,8 @@ def behind(x: float) -> str:
 
 class Layout:
     """One truck worked out."""
+    tractor = False                                                  # (said here too: vans and buses take this class over)
+
     def __init__(self, sp: dict):
         self.sp, self.clashes, self.puts = sp, [], []
         self.said: dict = {}                                         # what automatic numbers come to
@@ -88,6 +92,7 @@ class Layout:
         self.sides()
         self.cab_things()
         self.rear_things()
+        self.on_body()
         self.needs()
         self.weigh()
         self.trailer()
@@ -107,7 +112,8 @@ class Layout:
         f, v = self.f[i], self.sp.get(i)
         if v is not None and f.takes(v):
             return [entry(e) for e in v], True
-        got = [entry(e) for src in (self.cab.usual, self.body.usual) for e in src.get(i, ())]
+        body = self.body.usual
+        got = [entry(e) for src in (self.cab.usual, body(self.own("body", self.body)) if callable(body) else body) for e in src.get(i, ())]
         known = [e for e in got if f.option(e[0])]
         return [e for k, e in enumerate(known) if e[0] not in [x[0] for x in known[:k]]], False
 
@@ -139,7 +145,7 @@ class Layout:
 
     def facts(self, **more) -> dict:
         r, w, rim = self.tyre
-        got = {"frame_z": self.frame_z, "axle_z": self.axle_z, "tyre_r": r, "tyre_w": w, "rim_r": rim, "rim": self.one("rim"), "tread": self.one("tread"),
+        got = {"@": (F.SHELF, self), "frame_z": self.frame_z, "axle_z": self.axle_z, "tyre_r": r, "tyre_w": w, "rim_r": rim, "rim": self.one("rim"), "tread": self.one("tread"),
                "springs": self.one("springs"), "guards": self.one("guards"), "hubs": self.one("hubs"), "doors": self.one("doors"), "cab_size": self.one("cab")}
         if hasattr(self, "seam"):
             got.update(cab_back=self.seam.back, cab_roof=self.seam.roof + self.drop, cab_width=self.seam.width)
@@ -156,7 +162,10 @@ class Layout:
     def room_behind(self) -> float:
         """Metres behind the cab's back wall up to the crane, the body or the trailer's coupling, in steps: few different cabs."""
         to = self.crane_x if self.crane and self.one("crane_at") == "behind_cab" else self.seam.back - self.gap
-        return round(min(.8, max(0.0, math.floor((self.seam.back - to) * 10 + 1e-6) / 10)), 1)
+        room = self.seam.back - to
+        if self.tractor and self.seam.middle is not None:
+            room = min(room, self.seam.back - self.fifth_x - CORNER)                                             # the air deflectors end before a trailer's corner that comes round
+        return round(min(.8, max(0.0, math.floor(room * 10 + 1e-6) / 10)), 1)
 
     # ------------------------------------------------------------------ along the truck
     def lengthwise(self) -> None:
@@ -192,15 +201,21 @@ class Layout:
             x -= room + .04
         tail = room + .04 if place == "rear" else 0.0
         middle = room + .04 if place == "middle" else 0.0
-        front = self.body_front = round(x - GAP, 4)
+        front = self.body_front = round(x - GAP - (0.0 if self.tractor else self.body.clear), 4)
         last = A.rear[-1][0]
         lo, hi = A.wheelbase
+        if self.body.over and A.short and not self.tractor:
+            lo = A.short
         least, share, most = A.overhang
+        if self.body.hangs and not self.tractor:                      # the last wheel stands clear of what hangs down at the body's rear end
+            least = max(least, round(self.body.hangs + tail + self.tyre[0] + ROUND, 3))
         wb, ov, L = self.num("wheelbase"), self.num("overhang"), self.num("body_length")
         if self.tractor:
             if not A.tractor:
                 self.clash(f"There is no {A.label} with a fifth wheel", "axles", "body")
             lo, hi = A.tractor or A.wheelbase
+            if s.middle is not None and x > s.back - s.behind - 1e-6:   # (nothing stands behind the cab but its own intake)
+                x = s.back - s.middle
             lead = .58 if len(A.rear) == 1 else last / 2 + .55         # the fifth wheel stands a little before the middle of the rear axles
             if wb is None:                                             # just long enough for a trailer's front to swing behind the cab
                 wb = min(hi, max(lo, math.ceil((lead - x + TURN) / .05 - 1e-6) * .05))
@@ -214,7 +229,8 @@ class Layout:
                 self.clash(f"Behind the last axle of a tractor the frame is at most 1.45 m long, not {m2(ov)}", "overhang", "body")
         else:
             l0, l1, step, usual = self.body.length
-            fixed = front - tail - middle
+            over = self.body.over
+            fixed = front - tail - middle + over                       # (a body that reaches ``over`` metres behind the frame)
 
             def ends(w, o):
                 return fixed - (-w + last - o)                         # the body's length with this wheelbase and overhang
@@ -222,19 +238,22 @@ class Layout:
             if L is None and wb is None:
                 L = min(max(usual, l0, ends(lo, least)), l1, ends(hi, min(top, share * hi)))
                 if self.sp.get("permit") != "yes":
-                    L = min(L, SP.LEGAL["length"] + self.cab.longer - (s.front - fixed) - self.rear_room())
+                    L = min(L, SP.LEGAL["length"] + self.cab.longer - (s.front - fixed) - max(over, self.rear_room()))
                 n = max(0, math.floor((L - l0) / step + 1e-6), math.ceil((min(l1, ends(lo, least)) - l0) / step - 1e-6))
                 L = l0 + n * step
             if L is not None:
                 need = L - fixed + last                                # wheelbase + overhang
                 if wb is None:
-                    want = need - ov if ov is not None else need / (1 + SHARE)
+                    want = need - ov if ov is not None else need - max(least, self.tyre[0] + .30) if over else need / (1 + SHARE)
                     wb = min(hi, max(lo, round(want / .05) * .05))
                     if ov is None and need - wb < least:
                         wb = max(lo, math.floor((need - least) / .05 + 1e-6) * .05)
                     if ov is None and need - wb > min(most, share * wb):
                         wb = min(hi, math.ceil(need / (1 + share) / .05 - 1e-6) * .05)
                 ov2 = need - wb
+                back = min(over, least - ov2) if over and ov is None else 0.0        # a short one stands further forward over its frame
+                if back > 0:
+                    over, fixed, ov2 = over - back, fixed - back, ov2 + back
                 if ov is not None and abs(ov2 - ov) > .051:
                     self.clash(f"A {small(self.body.label)} of {m2(L)} ends {behind(ov2)} the last axle, the frame {m2(ov)} behind it", "overhang", "body_length", "wheelbase", "axles")
                 ov = ov2
@@ -260,7 +279,11 @@ class Layout:
         if self.tractor and crane and place != "behind_cab":
             self.clash("A tractor carries its crane behind the cab", "crane_at", "crane", "body")
         self.wb, self.ov, self.end = round(wb, 4), round(ov, 4), round(end, 4)
+        self.over = 0.0 if self.tractor else round(max(0.0, self.end + tail - self.body_front + self.bed + middle), 4) if self.body.over else 0.0
         self.xs = [(x, True, A.front_driven, False, False) for x in A.front] + [(round(-wb + x, 4), st, dr, tw, li) for x, dr, st, tw, li in A.rear]
+        low = None if self.tractor else self.body.over_tyres
+        if low is not None and max(self.wheel_z(k) for k in range(len(self.xs))) + self.tyre[0] > self.frame_z + low + .02:
+            self.clash(f"The {small(self.body.label)} lies just over the tyres: no axle can be lifted under it", "lift_axle", "body")
         self.said.update(wheelbase=round(wb, 2), overhang=round(ov, 2), body_length=self.bed)
 
     def rear_room(self) -> float:
@@ -281,13 +304,13 @@ class Layout:
         """The free pieces of the frame's side: [(from, to)] front to back."""
         r = self.tyre[0] + ROUND
         cuts = sorted(((x + r, x - r) for x, *_ in self.xs), reverse=True)
-        out, at = [], self.seam.side
+        out, at, rear = [], self.seam.side, self.end + max(TAIL, 0.0 if self.tractor else self.body.hangs)
         for a, b in cuts:
             if at - a > .15:
                 out.append((at, a))
             at = min(at, b)
-        if at - (self.end + TAIL) > .15:
-            out.append((at, self.end + TAIL))
+        if at - rear > .15:
+            out.append((at, rear))
         return out
 
     def sides(self) -> None:
@@ -363,11 +386,12 @@ class Layout:
         for name in ("roof", "front", "side"):
             got, chosen = self.with_permit(name)
             taken = self.parts.on_mounts()
+            mine = len(self.many(name)[0]) if chosen else 0            # (what a wide load brings comes after them and stays away without a word)
             for k, (i, own) in enumerate(got):
                 t = F.module("thing", i)
                 M = self.seam.mounts.get(t.mount)
                 if M is None:
-                    if chosen:
+                    if k < mine:
                         self.clash(f"This cab has no place for this: {small(t.label)}", name, *(f.slot.id for f in self.parts), "cab", entry=(name, k))
                     continue
                 facts = self.facts(half=M.half, deep=M.deep)
@@ -382,7 +406,7 @@ class Layout:
                 out = next((r for r in rects if max(-r[1], r[2]) > M.half + 1e-6 or max(-r[3], r[4]) > M.deep + 1e-6), None)
                 hit = next((o for o, qs in taken for q in qs for r in rects if q[0] == r[0] and q[1] < r[2] - 1e-6 and r[1] < q[2] - 1e-6 and q[3] < r[4] - 1e-6 and r[3] < q[4] - 1e-6), None)
                 if out or hit:
-                    if chosen:
+                    if k < mine:
                         self.clash(f"{t.label}: there is no room on this cab" if out else already(t, hit),
                                    name, *(("cab", *(f.slot.id for f in self.parts)) if out else (hit.slot,) if hit.role == "part" else ()), entry=(name, k))
                     continue
@@ -422,6 +446,35 @@ class Layout:
             taken.update({s: t for s in t.slots})
             self.puts.append(Put(t, "rear", k, own, (self.end, 0.0, self.frame_z)))
 
+    # ------------------------------------------------------------------ what is set on the body's walls
+    def on_body(self) -> None:
+        """Doors, windows … in their places (``board``); what cannot stand where it was put, in a sentence each."""
+        self.board, f = None, self.f.get("body_places")
+        if f is None or self.body.walls is None or self.tractor:
+            return
+        v, said = self.body_values(), self.sp.get("body_places")
+        said = said if f.takes(said) else None
+        self.board = Board(self.body.walls(v, self), self.body.stands(v) if said is None else said)
+        if said is not None:
+            for k, why in self.board.faults.items():
+                self.clash(why, "body_places", entry=("body_places", k))
+
+    def beside_frame(self, sign: int, a: float, e: float) -> tuple:
+        """Under the floor beside the frame, metres behind the body's front wall from ``a`` to ``e``: ((from, to, nothing hangs there?), …) without a wheel."""
+        x0, out = self.body_front, []
+        hang = [(x0 - p.at[0], x0 - p.at[0] + p.length) for p in self.puts if p.field == ("left" if sign > 0 else "right")]
+        for x, y in self.free:
+            d0, d1 = max(a, x0 - x), min(e, x0 - y)
+            if d1 - d0 > .1:
+                full, at = [], d0
+                for h0, h1 in sorted(hang):
+                    if h0 - .03 > at:
+                        full.append((at, min(d1, h0 - .03)))
+                    at = max(at, h1 + .03)
+                full.append((at, d1))
+                out += [(round(d0, 3), round(d1, 3), False), *((round(p, 3), round(q, 3), True) for p, q in full if q - p > .3)]
+        return tuple(out)
+
     # ------------------------------------------------------------------ what must be there
     def needs(self) -> None:
         tags = {*self.body.gives, *self.axles.gives, *self.cab.gives, *self.parts.gives(), *(self.crane.gives if self.crane else ()), *(g for p in self.puts for g in p.thing.gives),
@@ -435,6 +488,8 @@ class Layout:
                         self.puts = [q for q in self.puts if (q.field, q.number) != e]       # the usual ones just stay away
                         break
                     self.clash(why, *fields, "body", "axles", "crane", "crane_at", entry=e)
+        for text, fields in self.body.check(self.body_values(), self):
+            self.clash(text, *fields)
         if self.crane:
             n = self.crane.axles(self.crane_v)
             if n > self.axles.count:
@@ -504,16 +559,25 @@ class Layout:
         if how == "fifth_wheel":
             if abs(eye[2] - pin[2]) > .13:
                 self.clash(f"The fifth wheel stands {m2(eye[2])} high, the trailer needs {m2(pin[2])}", "trailer", "height", "tyre")
-            swing = min(TURN, math.hypot(s.front - pin[0], s.width / 2))
+            put = d.frame.layout(t).swing() if d.frame is not None else None       # (one put together from modules knows its corners)
+            swing = min(TURN, math.hypot(s.front - pin[0], s.width / 2)) if put is None else put
             free = self.gap
-            if swing > free + 1e-6 and free < TURN:
+            if swing > free + (1e-6 if put is None else .03):
                 self.clash(f"In a bend the trailer's front swings {m2(swing)} round the king pin; to the cab {m2(free)} are free", "trailer", "wheelbase", "behind", "cab")
         elif how == "drawbar":
-            gap = (pin[0] - s.front) - (eye[0] - self.end)
+            gap = (d.frame.layout(t).bar() if d.frame is not None else pin[0] - s.front) - (eye[0] - self.end)
             if gap < .8:
                 self.clash(f"Between truck and trailer {m2(max(0, gap))} are left; in a bend they need 0.80 m", "trailer", "rear")
+        if d.frame is not None:       # (a trailer put together knows its neck, its legs and its weight)
+            from .trailer_space import together
+            for text, fields in together(self, d.frame.layout(t)):
+                self.clash(text, *fields)
 
     # ------------------------------------------------------------------ answers
+    def gross(self) -> float:
+        """Tonnes on the road, without what rests on it from a trailer: empty, with the load that was chosen."""
+        return round(self.empty + (self.num("load") or 0.0 if not self.tractor else 0.0), 2)
+
     def waist(self) -> float:
         return self.cab.waist(self.cab_values()) + self.drop
 
@@ -529,27 +593,58 @@ class Layout:
     def body_values(self, length=None):
         L = self.bed if length is None else length
         own = self.own("body", self.body)
+        if getattr(self, "board", None) is not None and own.get("places") is not None:
+            own["places"] = tuple(i.data() for i in self.board.items)  # every number worked out: equal ones are one shape
         facts = self.facts(load=self.num("load") or 0.0, side=1)
         v = values(self.body, own, {**facts, "bed": L})
         return Values(self.body, {**v._got, "length": round(L, 4)})
 
     def size(self) -> Size:
-        rear, top, wide = self.end - .05, self.top, max(2.5, self.seam.width)
+        rear, top, wide = self.end - max(.05, self.over), self.top, max(2.5, self.seam.width)
         for p in self.puts:
             if p.field == "rear":
                 rear = min(rear, self.end - p.thing.room(values(p.thing, p.own, self.facts())))
         if not self.tractor:
             v = self.body_values()
             top, wide = max(top, self.frame_z + self.body.high(v)), max(wide, self.body.width(v))
+            rear = min(rear, self.body_front - self.bed - self.body.reach(v))
         if self.crane:
             top, wide = max(top, self.frame_z + self.crane.high(self.crane_v)), max(wide, self.crane.width(self.crane_v))
         front = self.seam.front + max([0.0] + [p.thing.room(values(p.thing, p.own, self.facts())) for p in self.puts if p.field == "front"])
-        return Size(round(rear, 4), round(front, 4), round(wide, 4), round(top, 4), self.body.conditioned, longer=self.cab.longer, special=self.one("permit") == "yes")
+        return Size(round(rear, 4), round(front, 4), round(wide, 4), round(top, 4), self.body.conditioned, longer=self.cab.longer, special=self.one("permit") == "yes" or self.at_work)
+
+    @property
+    def at_work(self) -> bool:
+        """Drawn at work (tipped, ramps down): not a truck on the road."""
+        return not self.tractor and bool(self.body.standing(self.body_values()))
+
+    @property
+    def floor_at(self) -> float:
+        """The loading floor's height above the frame."""
+        if self.tractor:
+            return self.body.floor_at
+        L = getattr(self, "bed", 6.0)
+        v = values(self.body, self.own("body", self.body), {"bed": L, "frame_z": self.frame_z})
+        f = self.body.floor(Values(self.body, {**v._got, "length": round(L, 4)}))
+        return self.body.floor_at if f is None else f.z
+
+    def floor(self):
+        """The body's floor on the truck (``truck_frame.Floor``; front axle x = 0, road z = 0), None = it has none."""
+        f = None if self.tractor else self.body.floor(self.body_values())
+        if f is None:
+            return None
+        x, z = self.body_front, self.frame_z
+        return replace(f, z=round(f.z + z, 4), front=round(f.front + x, 4), rear=round(f.rear + x, 4), strong=tuple((round(a + x, 4), b) for a, b in f.strong),
+                       lash=tuple((round(a + x, 4), b, round(c + z, 4)) for a, b, c in f.lash))
 
     def value(self, name: str):
         if name in self.said and self.num(name) is None:
             return self.said[name]
         f = self.f.get(name)
+        if f is not None and f.sort == "number" and name.startswith("body_") and self.num(name) is None:
+            return self.body.says(self.body_values()).get(name[5:])
+        if f is not None and name == "body_places":
+            return self.board.said_now() if self.board else []
         if f is not None and f.sort == "several":
             seen, out = set(), []
             for p in self.puts:
@@ -561,6 +656,8 @@ class Layout:
 
     def listed(self, name: str) -> list:
         """The things of a list as they were chosen, the usual ones that found a place when nobody chose: to choose one more, or one less."""
+        if name == "body_places":
+            return self.board.listed() if self.board else []
         got, chosen = self.many(name)
         if chosen:
             return list(self.sp[name])
@@ -592,6 +689,17 @@ class Layout:
             return w, round(1.198 - w / 2, 4), False
         two, one = self.kind[1] and twin, self.kind[2] if twin else w
         return one, round(1.24 - one / 2, 4), two
+
+    def floors(self) -> list:
+        """What one can stand on the truck, in the vehicle's own coordinates: per loading floor its height above the road, from x to x, its width
+        and its strongest places (where bearers cross the beams)."""
+        out = []
+        got = self.body.bearing(self.body_values())
+        if got:
+            x0 = self.body_front
+            out.append({"z": round(self.frame_z + self.floor_at, 4), "x": tuple(round(x0 + x, 4) for x in got["x"]), "width": got["width"],
+                        "strong": tuple((round(x0 + x, 4), y) for x in got["strong_x"] for y in got["strong_y"])})
+        return out
 
     def pieces(self) -> list:
         """The shapes and their places, the cab first, the body last."""
