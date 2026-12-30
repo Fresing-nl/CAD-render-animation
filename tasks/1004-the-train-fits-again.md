@@ -43,4 +43,8 @@ green, 26 min): the 29 pieces with two at a time took 8.6 min in the middle, 12.
 - `tour.make_3` (PC check, Linux) took 369 – 516 s in four runs; its piece is stopped at 10 minutes. It is the next to be cut.
 - A train that goes red for its size after all (a tree the planner cannot read) is judged as before.
 
-**Runs:** one full run, green at the first try, and the catch-up of the claim path. Model Opus, effort High: right.
+**Runs:** one full run, green at the first try, and the catch-up of the claim path (52634650750), green at the second
+attempt: two jobs were red for reasons outside this change and only those ran again – `test_library_keep.py::test_mine_has_the_two_folders`
+(task 1008 mends it: the app waits 0.05 s for a folder's answer; four copies side by side on the 4-core web machine
+failed 7 of 8 times, one alone never) and `heavy.web3d_turn` on Windows (Edge did not answer in time).
+**On `main`** 30 Dec 01:06 (fe0b6ac8b). The next train, 0.2.728, started at once with six tasks: its precheck is green, 157 jobs, room for 21. Model Opus, effort High: right.
