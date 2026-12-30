@@ -164,7 +164,12 @@ everything laid together (never change what comes back). `ST.fitting(kind, place
 - `G.change(b, path, value)`: a wish, `kind` or `style` → made again; `"main/0/1/2"` → a letter; `"things/main/0/1/2"` → a thing, "" = nothing;
   `looks/wall`, `openings/W/w`, `openings/W/head`, `details/eaves`, `main/roof/overhang`, `main/heights/0`, `plot/fence` … Gives a new building; a wrong path or value raises.
 - `G.again(b)` → the next number on the same ground with every change; what no longer fits stands in `b.dropped`. `G.said(b)` → all changes in words.
-- `G.beside(b, neighbours)` → the same building with other neighbours (a house was put next to it): shared walls and windows follow.
+  A drawn building that stands in a row or street, or was made with neighbours, keeps its **outline** too (kept in `b.made`); one that stands alone may get another size.
+  To let it grow again: `G.change(b, "w", …)`, `d` or `plan`. `G.whole(b)` → `(outline, yards)` it was made on, before a wing was cut off as a part of its own.
+- `G.beside(b, neighbours)` → the same building with other neighbours (a house was put next to it): shared walls, windows and eaves follow. **Tell a building
+  its neighbours when you place it**, also those that stand further off: the next "Again" then stays off them.
+- Junk of any kind (NaN, wrong types, a spoilt file) raises `B.BuildingError` with a short sentence, never another exception. A wish that has to give way, a neighbour on
+  the same ground and an absurd height are said in `b.left_out`: show those sentences to the user.
 - **Save** `to_data(b)`. `b.made` holds number, rules' and style's version: the same number gives the same building in every version that keeps them
   (`tests/data/building_golden.json`). Rules change only as a new version beside the old one – from the first release that shows buildings.
 - For thousands: a building is worked out in about 0.7 ms; keep kind, style, number, outline and `made`, not the whole data, where nothing was changed by hand.
@@ -174,6 +179,8 @@ everything laid together (never change what comes back). `ST.fitting(kind, place
 - `R.row(number, kind, style, count=0, fixed, at, turn, level, width=0, avoid, before, after)` → `[Building]` left to right, joined. Kinds in pairs (`party` 1): never more than one pair.
 - `R.street(path, number, kinds={"row": 3, "semi": 1}, styles=None, width=9, sides=(1, -1), place="NL", year=1934, setting="town", clear=[outlines], fixed, levels=f(x, y))`
   → `Street(buildings, left_out)`. `styles` = an id, a list, or shares `{"gb_thirties": 3, "plain": 1}`; none: what fits place and year – one main style, a second one, rarely a stranger; `never_beside` holds.
+  The path may be drawn as finely as a map does: what bends little is one piece, and a house keeps off the road as it really runs. `b.plot["front"]` = metres from the road's
+  edge to the front wall.
 - `R.block(outline, number, kinds, style, corner="shop", depth=0, storeys=None, chamfer=0)` → `[Building]` round an open yard; too small → `BuildingError`.
 - Buildings of your own outlines (OSM): `G.make(…, outline, fronts, neighbours)`; `G.near(outline, yards, neighbours)` → `[[wall, u0, u1, height, m away]]`. Under
   0.3 m = a shared wall, under 2 m no window looks at it, above the neighbour's height it does.

@@ -72,6 +72,8 @@ def _share(r: Rng, weights: dict):
 
 def _wishes(fixed) -> dict:
     out = {}
+    if fixed is not None and not isinstance(fixed, dict):
+        raise BuildingError(f"What is fixed is {fixed!r} – named wishes are needed ({', '.join(WISHES)}).")
     for k, v in (fixed or {}).items():
         if k not in WISHES:
             raise BuildingError(f"{k!r} cannot be fixed (there are {', '.join(WISHES)}).")
@@ -122,7 +124,7 @@ def _size_holds(w: float, d: float, s: dict, kind: str, version: tuple, heights:
     return w, d
 
 
-def _plan(r: Rng, s: dict, fixed: dict, holds) -> tuple:
+def _plan(r: Rng, s: dict, fixed: dict, holds, left: list) -> tuple:
     """(outline, yards) of the main part, its front along y = 0."""
     w = _between(r, s["w"])
     d = _between(r, s.get("d", s["w"]))
@@ -132,6 +134,8 @@ def _plan(r: Rng, s: dict, fixed: dict, holds) -> tuple:
     if "w" in fixed or "d" in fixed:
         w, d = holds(w, d)
     if s.get("shape") in ("round", "octagon"):
+        if "d" in fixed or "plan" in fixed:
+            left.append("A round building has no depth or shape of its own: only its width counts.")
         n = 8 if s["shape"] == "octagon" else 12 if w < 6 else 16
         c = S.ring(0, 0, w / 2 / math.cos(math.pi / n), n)
         k = min(range(n), key=lambda i: (round((c[i][1] + c[(i + 1) % n][1]) / 2, 6), i))       # the facet at the front
@@ -152,6 +156,8 @@ def _plan(r: Rng, s: dict, fixed: dict, holds) -> tuple:
         return S.rect(0, 0, w, d), [S.cw(S.rect(t, t, round(w - t, 3), round(d - t, 3)))]
     else:
         o = S.rect(0, 0, w, d)
+        if fixed.get("plan", "rect") != "rect":
+            left.append(f"There is no room for the shape {fixed['plan']}: {w:g} × {d:g} m stays a plain box.")
     return [(round(x, 3) + 0.0, round(y, 3) + 0.0) for x, y in o], []
 
 
@@ -656,39 +662,90 @@ def _chimneys(p: Part, s: dict, r: Rng, party: set, faces, over: list) -> None:
 # neighbours
 # ----------------------------------------------------------------------------------------------------------------------
 
+def _neighbours(v) -> list:
+    """[(outline, height)] of what was given as neighbours; height 0 = not known."""
+    out = []
+    try:
+        for q in v or ():
+            h = 0.0
+            if len(q) == 2 and isinstance(q[1], (int, float)):
+                q, h = q[0], float(q[1])
+            q = [(float(x), float(y)) for x, y in q]
+            if not all(math.isfinite(n) for n in (h, *(n for c in q for n in c))):
+                raise ValueError
+            if len(q) >= 3:
+                out.append((q, h))
+    except (TypeError, ValueError, KeyError, IndexError, OverflowError):
+        raise BuildingError("The neighbours are no list of outlines, each alone or with its height.") from None
+    return out
+
+
+def _spans(e, p) -> list:
+    """Where a neighbour stands at a wall: [[u0, u1, metres away]], exactly."""
+    n = S.length(e)
+    (ax, ay), (dx, dy), (nx, ny) = e[0], S.direction(e), S.outward(e)
+    at = [((x - ax) * dx + (y - ay) * dy, (x - ax) * nx + (y - ay) * ny) for x, y in p]
+    if max(v for _u, v in at) <= 0.02 or min(v for _u, v in at) > NEAR or max(u for u, _v in at) <= 0 or min(u for u, _v in at) >= n:
+        return []
+    cuts = {0.0, n}
+    for (u0, v0), (u1, v1) in S.edges(at):
+        cuts |= {u0, u1}
+        for w in (0.02, NEAR):
+            if (v0 - w) * (v1 - w) < 0:
+                cuts.add(u0 + (u1 - u0) * (w - v0) / (v1 - v0))
+    cuts = sorted(u for u in cuts if 0 <= u <= n)
+
+    def away(u):
+        over = sorted(v0 + (v1 - v0) * (u - u0) / (u1 - u0) for (u0, v0), (u1, v1) in S.edges(at) if (u0 > u) != (u1 > u))
+        over = [v for v in over if v > 0.02]
+        return 0.0 if len(over) % 2 else over[0] if over else 1e9
+    out: list = []
+    for a, c in zip(cuts, cuts[1:]):
+        if c - a < 0.005:
+            continue
+        k = max(1, min(20, math.ceil(abs(away(a + (c - a) * 0.01) - away(c - (c - a) * 0.01)) / 0.3)))      # it stands askew
+        for m in range(k):
+            u0, u1 = a + (c - a) * m / k, a + (c - a) * (m + 1) / k
+            w = away((u0 + u1) / 2)
+            if w > NEAR:
+                continue
+            if out and u0 - out[-1][1] < 0.006 and abs(out[-1][2] - w) < 0.3:
+                out[-1][1], out[-1][2] = u1, min(w, out[-1][2])
+            else:
+                out.append([u0, u1, w])
+    return out
+
+
 def near(outline, yards, neighbours) -> list:
     """What stands at the walls of an outline: [[wall, u0, u1, height, metres away]] – ``neighbours`` are outlines in the
     same frame, or (outline, height). Under 0.3 m away the wall is shared; up to 2 m no window looks at it."""
     out = []
     es = [e for r in [outline, *yards] for e in S.edges(r)]
-    boxes = [(q if not (len(q) == 2 and isinstance(q[1], (int, float))) else q[0],
-              0.0 if not (len(q) == 2 and isinstance(q[1], (int, float))) else float(q[1])) for q in neighbours]
     x0, y0, x1, y1 = S.bbox(outline)
-    boxes = [(S.clean(S.ccw(p)), h, S.bbox(p)) for p, h in boxes if len(p) >= 3]
+    boxes = [(S.clean(S.ccw(p)), h, S.bbox(p)) for p, h in _neighbours(neighbours)]
     boxes = [(p, h) for p, h, c in boxes if c[0] < x1 + NEAR and c[2] > x0 - NEAR and c[1] < y1 + NEAR and c[3] > y0 - NEAR]
     for i, e in enumerate(es):
         n = S.length(e)
         if n < 0.3:
             continue
-        (ax, ay), (dx, dy), (nx, ny) = e[0], S.direction(e), S.outward(e)
         for p, h in boxes:
-            spans = []
-            k = max(2, min(60, int(n / 0.5) + 1))
-            for m in range(k):
-                u = n * (m + 0.5) / k
-                q = (ax + dx * u + nx * 0.02, ay + dy * u + ny * 0.02)
-                if S.inside(q, p):
-                    away = 0.0
-                else:
-                    away = S.through(q, (nx, ny), p)[0]
-                    if away > NEAR:
-                        continue
-                if spans and spans[-1][1] == m - 1 and abs(spans[-1][2] - away) < 0.3:
-                    spans[-1][1] = m
-                else:
-                    spans.append([m, m, away])
-            out += [[i, round(n * a / k, 2), round(n * (c + 1) / k, 2), round(h, 2), round(w, 2)] for a, c, w in spans]
+            out += [[i, max(0.0, math.floor(a * 100) / 100), round(min(n, math.ceil(c * 100) / 100), 2), round(h, 2), round(w, 2)]
+                    for a, c, w in _spans(e, p)]
     return out
+
+
+def _stands(outline, yards, walls_near) -> list:
+    """The other way: what is known of the neighbours, as outlines 3 m deep: [(outline, height)]."""
+    es = [e for r in [outline, *yards] for e in S.edges(r)]
+    out = []
+    for w, u0, u1, h, away in walls_near:
+        (ax, ay), (dx, dy), (nx, ny) = es[w][0], S.direction(es[w]), S.outward(es[w])
+        out.append(([(ax + dx * u + nx * v, ay + dy * u + ny * v) for u, v in ((u0, away), (u0, away + 3), (u1, away + 3), (u1, away))], h))
+    return out
+
+
+def _on_it(outline, neighbours) -> bool:
+    return any(S.overlap(outline, S.ccw(q), 0.2) for q, _h in neighbours)
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -761,7 +818,7 @@ def _split(r: Rng, s: dict, p: Part, n_front: int) -> Part | None:
 
 
 def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dict, outline, yards, fronts, walls_near,
-            avoid) -> Building:
+            avoid, ground=None) -> Building:
     s = K.spec(kind, style, version)
     given = outline is not None
     b = Building(kind, style, wall=s["wall"])
@@ -782,10 +839,17 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
     if sum(heights) > 380:                                      # 40 storeys of 12 m
         heights = [round(h * 380 / sum(heights), 2) for h in heights]
         left.append(f"No building is that high: its storeys became {heights[-1]:g} m.")
-    if given:
+    usual = _pair(s.get("storeys", 1))[1]
+    if len(heights) > 2 * usual + 2 and s.get("stair") == "none":
+        left.append(f"{_a(kind).capitalize()} has {usual} storey{'s' if usual > 1 else ''} at the most as a rule: {len(heights)} make it "
+                    f"{sum(heights):.0f} m high.")
+    if ground:
+        outline, yards = ground["outline"], ground["yards"]
+        fronts = list(range(len(outline))) if s["fronts"] == "all" else [0]
+    elif given:
         fronts = list(fronts) if fronts else [max(range(len(outline)), key=lambda i: (round(S.length(S.edges(outline)[i]), 3), -i))]
     else:
-        outline, yards = _plan(rs, s, fixed, lambda w, d: _size_holds(w, d, s, kind, (style, version), heights, left))
+        outline, yards = _plan(rs, s, fixed, lambda w, d: _size_holds(w, d, s, kind, (style, version), heights, left), left)
         fronts = list(fronts) if fronts else list(range(len(outline))) if s["fronts"] == "all" else [0]
     main = Part("main", outline, yards, heights, plinth, knee, body=s.get("body", "walls") if not given or
                 s.get("body") != "round" else "walls")
@@ -799,6 +863,9 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
     party -= set(fronts)
     specs = {"main": s}
     all_edges = S.edges(outline)
+    if walls_near and max(x[0] for x in walls_near) >= len(all_edges) + sum(map(len, yards)):
+        raise BuildingError("The neighbours belong to an outline with more walls.")
+    beside_it = _stands(outline, yards, walls_near)
 
     # ---- a lower wing
     if kind in ("detached", "farm", "office", "school", "flats") and not party:
@@ -867,7 +934,9 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
             if q.get("body", "walls") == "walls" and S.narrowest(o) < 2 * b.wall + 1.05:
                 left.append(f"There is no room for the {q['id']}.")
                 continue
-            if any(S.overlap(o, x.outline) for x in b.parts):
+            if any(S.overlap(o, x.outline) for x in b.parts) or any(S.overlap(o, x) for x, _h in beside_it) or ground and \
+                    any(not (ground["box"][0] - 0.01 <= x <= ground["box"][2] + 0.01 and ground["box"][1] - 0.01 <= y <= ground["box"][3] + 0.01)
+                        for x, y in o):
                 left.append(f"There is no room for the {q['id']}.")
                 continue
             b.parts.append(Part(pid, o, [], hs, 0.0 if q.get("body") == "posts" else plinth, kn, body=q.get("body", "walls")))
@@ -929,22 +998,40 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
     for p in b.parts:
         t = specs[p.id]
         blocked = [[] for _ in p.walls]
+        meets = []                                              # (wall, m away) of neighbours that go on above the eaves
         for i in range(len(p.walls)):
             for u0, u1, z0, z1 in B.covers(b, p, i):
                 blocked[i].append((u0, u1, z0, z1))
                 if u1 - u0 > 0.95 * S.length(B.wall_edges(p)[i]) and z0 <= 0 and z1 >= B.eaves(p) - 0.05:
                     p.walls[i].role = "joint"
         if p is main or p.id == "wing":
-            for w, u0, u1, h, _away in walls_near:
+            for w, u0, u1, h, away in walls_near:
+                higher = h <= 0 or h > B.eaves(p) - 0.3
                 if p is main and len(main.outline) == len(all_edges):
                     blocked[w].append((u0, u1, -1.0, h if h > 0 else 1e9))
+                    if higher:
+                        meets.append((w, away))
                 else:                                       # the wall was cut up: by where it lies
-                    (ax, ay), d = (all_edges + [e for y in yards for e in S.edges(y)])[w][0], S.direction(all_edges[w])
+                    of = (all_edges + [e for y in yards for e in S.edges(y)])[w]
+                    (ax, ay), d = of[0], S.direction(of)
                     for i, (c, e) in enumerate(B.wall_edges(p)):
                         if S.direction((c, e))[0] * d[0] + S.direction((c, e))[1] * d[1] > 0.99 and \
                                 abs((c[0] - ax) * d[1] - (c[1] - ay) * d[0]) < 0.02:
                             t0 = (c[0] - ax) * d[0] + (c[1] - ay) * d[1]
                             blocked[i].append((u0 - t0, u1 - t0, -1.0, h if h > 0 else 1e9))
+                            if higher and u1 > t0 and u0 < t0 + S.length((c, e)):
+                                meets.append((i, away))
+        elif beside_it:                                         # a tower at the edge, a garage: by what stands around it
+            for i, u0, u1, h, away in near(p.outline, p.yards, beside_it):
+                blocked[i].append((u0, u1, -1.0, h if h > 0 else 1e9))
+                if h <= 0 or h > B.eaves(p) - 0.3:
+                    meets.append((i, away))
+        for i, away in meets:                                   # no eaves in the neighbour's wall
+            if p.roof.type != "flat" and p.walls[i].role != "party":
+                if i in p.roof.ends:
+                    p.roof.verge = round(min(p.roof.verge, max(0.0, away - 0.01)), 2)
+                else:
+                    p.roof.overhang = round(min(p.roof.overhang, max(0.0, away - 0.01)), 2)
         own = _between(rf, t["bay"]) if p is not main else bay
         f = _Fronts(b, p, t, design, t["main_wall"], own, ground_bay if p is main else own,
                     side_bay if p is main else own, blocked, 0.0 if p.body == "round" else pier)
@@ -966,8 +1053,8 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
                 w.gable = ""
             w.margin = t["margin"]
             if w.gable and any(o.storey < 0 and o.u1 > u0 and o.u0 < u1 and o.z0 < z1 for o in B.openings(b, p, i)
-                               for u0, u1, _z0, z1 in B.covers(b, p, i)):
-                w.gable = ""                                    # a tower stands in front of it
+                               for u0, u1, _z0, z1 in [*B.covers(b, p, i), *f.blocked[i]]):
+                w.gable = ""                                    # a tower or a neighbour stands in front of it
     _fit_heights(b)
     for p, f, t in laid:
         for i, w in enumerate(p.walls):
@@ -995,7 +1082,8 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
         b.plot["fence"] = "none"
 
     # ---- the frame: its nearest left corner is the origin (a drawn one; a given outline stays where it is)
-    if not given:
+    b.__dict__["whole"] = (outline, yards)
+    if not given and not ground:
         x0 = min(q[0] for p in b.parts for q in p.outline)
         y0 = min(q[1] for p in b.parts if p.body != "posts" or kind == "petrol" for q in p.outline)
         if x0 or y0:
@@ -1003,6 +1091,11 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
                 p.outline = [(round(x - x0, 3) + 0.0, round(y - y0, 3) + 0.0) for x, y in p.outline]
                 p.yards = [[(round(x - x0, 3) + 0.0, round(y - y0, 3) + 0.0) for x, y in r] for r in p.yards]
                 p.roof.chimneys = [[round(c[0] - x0, 3), round(c[1] - y0, 3), *c[2:]] for c in p.roof.chimneys]
+            b.__dict__["whole"] = tuple([[(round(x - x0, 3) + 0.0, round(y - y0, 3) + 0.0) for x, y in r] for r in v] for v in ([outline], yards))
+            b.__dict__["whole"] = (b.__dict__["whole"][0][0], b.__dict__["whole"][1])
+    high = B.top(b) if "pitch" in fixed else 0.0
+    if high - B.eaves(main) > 2 * s["roof_most"]:
+        left.append(f"With a slope of {fixed['pitch']:g}° the roof is {high - B.eaves(main):.0f} m high.")
     return b
 
 
@@ -1134,6 +1227,8 @@ def _ground(outline, yards, kind: str, style: str) -> tuple:
     if S.self_crossing(o):
         raise BuildingError("The outline crosses itself.")
     o = S.ccw(o)
+    while len(o) > 9 and max(map(S.length, S.edges(o))) < 2.0:       # a round house in many short pieces: no window fits in one
+        o = S.clean(o[::2])
     if len(o) > OUTLINE_MOST:
         raise BuildingError(f"The outline has {len(o)} corners – at most {OUTLINE_MOST} (draw it simpler first).")
     keep = []
@@ -1180,8 +1275,45 @@ def make(kind: str = "detached", number: int = 1, style: str = "", outline=None,
     ``mirror``      a drawn building the other way round, left for right (the second half of a pair)
 
     ``BuildingError`` = nothing can stand there, and why. ``Building.left_out`` = what was wanted and gave way."""
+    return _make(kind, number, style, outline, yards, fronts, neighbours, fixed, design, avoid, walls_near, rules, style_version, mirror, None)
+
+
+def _checked_near(v) -> list:
+    if not isinstance(v, (list, tuple)):
+        raise BuildingError("The neighbours at the walls are no list.")
+    for x in v:
+        if not (isinstance(x, (list, tuple)) and len(x) == 5 and all(isinstance(n, (int, float)) and not isinstance(n, bool) and abs(n) < 1e6 for n in x)
+                and isinstance(x[0], int) and x[0] >= 0 and 0 <= x[1] <= x[2] and 0 <= x[4] <= NEAR):
+            raise BuildingError(f"{x!r} is no neighbour at a wall: wall, from, to, height, metres away.")
+    return [list(x) for x in v]
+
+
+def whole(b: Building) -> tuple:
+    """(outline, yards) of the ground plan the building was made on, before a wing was cut off it."""
+    m = b.made if isinstance(b.made, dict) else {}
+    return [tuple(q) for q in m.get("outline") or b.parts[0].outline], [[tuple(q) for q in r] for r in m.get("yards") or b.parts[0].yards]
+
+
+def _turned(ring, wide: float) -> list:
+    return [(round(wide - ring[(1 - j) % len(ring)][0], 3) + 0.0, ring[(1 - j) % len(ring)][1]) for j in range(len(ring))]
+
+
+def _make(kind, number, style, outline, yards, fronts, neighbours, fixed, design, avoid, walls_near, rules, style_version, mirror,
+          ground) -> Building:
+    """``make``; ``ground`` = {"outline", "yards", "box"}: a drawn building that has to stay on the ground it stands on."""
     number = _number(number)
     design = number if design is None else _number(design)
+    if not isinstance(kind, str) or not isinstance(style, str):
+        raise BuildingError(f"A kind and a style are names, not {kind!r} and {style!r}.")
+    if any(isinstance(v, bool) or not isinstance(v, int) for v in (rules, style_version)):
+        raise BuildingError(f"The versions are {rules!r} and {style_version!r} – whole numbers are needed.")
+    if not isinstance(avoid, (list, tuple, set, frozenset)) or not all(isinstance(x, str) for x in avoid):
+        raise BuildingError("The looks to avoid are no list of looks.")
+    if fronts is not None and not isinstance(fronts, (list, tuple, range)):
+        raise BuildingError(f"The fronts are {fronts!r} – a list of walls is needed.")
+    neighbours = _neighbours(neighbours)
+    if walls_near is not None:
+        walls_near = _checked_near(walls_near)
     if rules not in _VERSIONS:
         raise BuildingError(f"The rules' version is {rules!r} – this app knows {', '.join(map(str, _VERSIONS))}.")
     if not style:
@@ -1194,7 +1326,7 @@ def make(kind: str = "detached", number: int = 1, style: str = "", outline=None,
     given = outline is not None
     holes = []
     if given:
-        before = list(outline)
+        before = outline
         outline, holes = _ground(outline, yards, kind, style)
         if fronts:
             fronts = _same_walls(before, outline, fronts)
@@ -1202,27 +1334,38 @@ def make(kind: str = "detached", number: int = 1, style: str = "", outline=None,
         raise BuildingError("Fronts and yards belong to a given outline.")
     if given:
         mirror = False
+    if ground and ground.get("other"):                      # another kind on the same ground: can it stand there?
+        _ground(ground["outline"], ground["yards"], kind, style)
+
+    def plain(turned):
+        return _make(kind, number, style, None, (), None, (), fixed, design, avoid, None, rules, style_version, turned, ground)
     if walls_near is None:
         if neighbours and not given:                    # the size first, then what stands beside it
-            first = make(kind, number, style, fixed=fixed, design=design, avoid=avoid, rules=rules, style_version=style_version,
-                         mirror=mirror)
-            walls_near = near(first.parts[0].outline, first.parts[0].yards, neighbours) if len(first.parts[0].outline) else []
+            walls_near = near(*whole(plain(mirror)), neighbours)
         else:
             walls_near = near(outline, holes, neighbours) if neighbours else []
     version = style_version or ST.newest(style)
     if mirror and walls_near:                               # they are said for the building as it will stand
-        first = make(kind, number, style, fixed=fixed, design=design, avoid=avoid, rules=rules, style_version=style_version)
-        rs = B.rings(first.parts[0])
+        o, ys = whole(plain(False))
+        rs = [o, *ys]
+        es = [e for r in rs for e in S.edges(r)]
         near_ = []
         for w, u0, u1, h, away in walls_near:
             k = _old_wall(rs, w)
-            n = S.length(B.wall_edges(first.parts[0])[k])
+            n = S.length(es[k])
             near_.append([k, round(n - u1, 2), round(n - u0, 2), h, away])
     else:
         near_ = walls_near
-    b = _VERSIONS[rules](kind, style, version, number, design, fixed, outline, holes, fronts, near_, set(avoid))
+    site = ground
+    if ground and mirror:                                   # it is turned round again at the end
+        wide = min(x for x, _y in ground["outline"]) + max(x for x, _y in ground["outline"])
+        x0, y0, x1, y1 = ground["box"]
+        site = {"outline": _turned(ground["outline"], wide), "yards": [_turned(r, wide) for r in ground["yards"]],
+                "box": [wide - x1, y0, wide - x0, y1]}
+    b = _VERSIONS[rules](kind, style, version, number, design, fixed, outline, holes, fronts, near_, set(avoid), site)
     if mirror:
-        _turn_round(b)
+        _turn_round(b, bool(ground))
+    main = b.__dict__.pop("whole")
     b.name = f"{kind.capitalize()} {number}"
     m = {"rules": rules, "number": number, "style_version": version}
     if design != number:
@@ -1236,10 +1379,17 @@ def make(kind: str = "detached", number: int = 1, style: str = "", outline=None,
     if given:
         m["given"] = True
         m["fronts"] = [int(i) for i in (fronts or [])]
-        if b.parts[0].outline != outline:
-            m["outline"] = [list(q) for q in outline]
-            if holes:
-                m["yards"] = [[list(q) for q in r] for r in holes]
+        if _on_it(outline, neighbours):
+            b.left_out.append(ON_IT)
+    if ground:
+        m["ground"] = {"outline": [list(q) for q in ground["outline"]], "box": list(ground["box"]),
+                       **({"yards": [[list(q) for q in r] for r in ground["yards"]]} if ground["yards"] else {})}
+    if [tuple(q) for q in b.parts[0].outline] != [tuple(q) for q in main[0]]:
+        m["outline"] = [list(q) for q in main[0]]
+        if main[1]:
+            m["yards"] = [[list(q) for q in r] for r in main[1]]
+    if neighbours and not walls_near and not given:
+        m["beside"] = True                                  # they stand further off than 2 m, yet another shape might reach them
     if walls_near:
         m["near"] = [list(x) for x in walls_near]
     b.made = m
@@ -1256,14 +1406,15 @@ def _old_wall(rs: list, i: int) -> int:
     raise BuildingError(f"There is no wall {i}.")
 
 
-def _turn_round(b: Building) -> None:
-    """Left for right, in its own frame. The main front stays wall 0."""
-    wide = max(x for p in b.parts for x, _y in p.outline) + min(x for p in b.parts for x, _y in p.outline)
+def _turn_round(b: Building, stays: bool = False) -> None:
+    """Left for right, in its own frame. The main front stays wall 0. ``stays`` = the main part's ground does not move."""
+    xs = [x for x, _y in b.__dict__["whole"][0]] if stays else [x for p in b.parts for x, _y in p.outline]
+    wide = max(xs) + min(xs)
+    b.__dict__["whole"] = (_turned(b.__dict__["whole"][0], wide), [_turned(r, wide) for r in b.__dict__["whole"][1]])
     for p in b.parts:
         long = [S.length(e) for e in B.wall_edges(p)]
         old = [_old_wall(B.rings(p), i) for i in range(len(long))]
-        p.outline, *p.yards = [[(round(wide - r[(1 - j) % len(r)][0], 3) + 0.0, r[(1 - j) % len(r)][1]) for j in range(len(r))]
-                               for r in B.rings(p)]
+        p.outline, *p.yards = [_turned(r, wide) for r in B.rings(p)]
         p.walls = [Wall(w.role, [x[::-1] for x in w.rows], w.gable[::-1], w.margin) for w in (p.walls[i] for i in old)]
         q = p.roof
         q.ends, q.halves, q.low = sorted(old[i] for i in q.ends), sorted(old[i] for i in q.halves), old[q.low]
@@ -1287,27 +1438,73 @@ def _same_walls(before, after, fronts) -> list:
     return out
 
 
-def _of(b: Building, number: int, design, style: str, kind: str, fixed: dict, version: int, rules: int,
-        walls_near=None) -> Building:
+def _made(b: Building) -> dict:
+    """How the building was made, checked: a file may hold anything."""
     m = b.made
+    bad = BuildingError("How this building was made cannot be read – it can only be changed as it is.")
+    if not isinstance(m, dict):
+        raise bad
+
+    def points(v, least=3) -> bool:
+        return isinstance(v, (list, tuple)) and len(v) >= least and all(
+            isinstance(q, (list, tuple)) and len(q) == 2 and all(isinstance(n, (int, float)) and not isinstance(n, bool) and abs(n) < 1e6 for n in q)
+            for q in v)
+
+    def rings(v) -> bool:
+        return isinstance(v, (list, tuple)) and all(map(points, v))
+
+    def whole_number(v) -> bool:
+        return isinstance(v, int) and not isinstance(v, bool)
+    g = m.get("ground")
+    if not all(whole_number(m.get(k)) for k in ("number", "rules", "style_version")) or "design" in m and not whole_number(m["design"]) \
+            or not isinstance(m.get("fixed", {}), dict) or not isinstance(m.get("avoid", []), list) or "outline" in m and not points(m["outline"]) \
+            or not rings(m.get("yards", [])) or not isinstance(m.get("fronts", []), list) or not isinstance(m.get("near", []), list) \
+            or any(not isinstance(m.get(k, False), bool) for k in ("given", "mirror", "stay", "beside")) \
+            or g is not None and not (isinstance(g, dict) and points(g.get("outline")) and rings(g.get("yards", []))
+                                      and isinstance(g.get("box"), list) and len(g["box"]) == 4 and points([g["box"][:2], g["box"][2:]], 2)):
+        raise bad
+    return m
+
+
+def _of(b: Building, number: int, design, style: str, kind: str, fixed: dict, version: int, rules: int, walls_near=None,
+        keep: bool = True) -> Building:
+    """The building made again. One that was drawn keeps its ground where others stand beside it (``keep``)."""
+    m = _made(b)
     given = m.get("given", False)
-    o = m.get("outline") or (b.parts[0].outline if given else None)
-    ys = m.get("yards") or (b.parts[0].yards if given else ())
-    new = make(kind, number, style, outline=o if given else None, yards=ys if given else (),
-               fronts=m.get("fronts") or None, fixed=fixed, design=design, avoid=m.get("avoid", ()),
-               walls_near=m.get("near", []) if walls_near is None else walls_near, rules=rules, style_version=version, mirror=m.get("mirror", False))
+    o, ys = whole(b)
+    stand = m.get("near", []) if walls_near is None else walls_near
+    ground, beside_it = None, []
+    if not given:
+        ground = m.get("ground")
+        if keep and not ground and (stand or m.get("stay") or m.get("beside")) and walls_near is None:
+            ground = {"outline": o, "yards": ys, "box": list(S.bbox([q for p in b.parts if not p.on for q in p.outline]))}
+        elif not keep:
+            ground = None
+            if stand:                                       # its size changes: the neighbours stay where they are
+                beside_it, stand = _stands(o, ys, _checked_near(stand)), None
+        if ground:
+            ground = {"outline": [tuple(q) for q in ground["outline"]], "yards": [[tuple(q) for q in r] for r in ground.get("yards", [])],
+                      "box": ground["box"], "other": (kind, style) != (b.kind, b.style)}
+    new = _make(kind, number, style, o if given else None, ys if given else (), m.get("fronts") or None, beside_it, fixed, design,
+                m.get("avoid", ()), stand, rules, version, m.get("mirror", False), ground)
+    for k in ("stay", "beside"):
+        if m.get(k):
+            new.made[k] = True
     new.at, new.turn, new.level = list(b.at), b.turn, b.level
     new.plot = {**new.plot, **{k: v for k, v in b.plot.items() if k not in ("front", "fence")}}
+    if m.get("stay"):
+        new.plot = dict(b.plot)
     new.more = dict(b.more)
     return new
 
 
 def again(b: Building, number: int | None = None, design: int | None = None) -> Building:
     """Another number – the next one – on the same ground, with everything fixed and every change by hand. A house of a row
-    keeps the row's design unless ``design`` gives another. What no longer fits stands in ``dropped``."""
+    keeps the row's design unless ``design`` gives another; one that has neighbours keeps its outline. What no longer fits
+    stands in ``dropped``."""
     if not b.made:
         raise BuildingError("This building was drawn by hand: there is no number to make again.")
-    m = b.made
+    m = _made(b)
     number = m["number"] + 1 if number is None else number
     new = _of(b, number, design if design is not None else m.get("design"), b.style, b.kind, m.get("fixed", {}),
               m["style_version"], m["rules"])
@@ -1319,13 +1516,19 @@ def beside(b: Building, neighbours) -> Building:
     building's own frame. Walls that touch one become shared walls, windows that would look at one go."""
     if not b.made:
         return b
-    m = b.made
-    main = m.get("outline") or b.parts[0].outline
-    found = [list(x) for x in near(main, m.get("yards") or b.parts[0].yards, neighbours)]
+    m = _made(b)
+    main = whole(b)
+    neighbours = _neighbours(neighbours)
+    found = [list(x) for x in near(*main, neighbours)]
     if found == m.get("near", []):
+        if neighbours and not found and not m.get("given") and not m.get("beside"):
+            b = B.from_data(B.to_data(b))
+            b.made["beside"] = True
         return b
     new = _of(b, m["number"], m.get("design"), b.style, b.kind, m.get("fixed", {}), m["style_version"], m["rules"], found)
     new.plot = dict(b.plot)
+    if m.get("given") and _on_it(main[0], neighbours):
+        new.left_out.append(ON_IT)
     return _lay_on(new, {**b.dropped, **b.edits})
 
 
@@ -1340,6 +1543,7 @@ def _lay_on(b: Building, edits: dict) -> Building:
     return b
 
 
+ON_IT = "Another building stands on the same ground."
 REMAKE = ("kind", "style", *WISHES)
 
 
@@ -1354,8 +1558,10 @@ def change(b: Building, path: str, value) -> Building:
 
     ``BuildingError`` says what is wrong with a path or a value; what a possible value does to the building says
     ``building_check.check``."""
+    if not isinstance(path, str):
+        raise BuildingError(f"{path!r} is no name of a value.")
     if path in REMAKE and b.made:
-        m = b.made
+        m = _made(b)
         fixed = dict(m.get("fixed", {}))
         kind, style, version = b.kind, b.style, m["style_version"]
         if path == "kind":
@@ -1364,7 +1570,8 @@ def change(b: Building, path: str, value) -> Building:
             style, version = value, 0
         else:
             fixed[path] = value
-        return _lay_on(_of(b, m["number"], m.get("design"), style, kind, fixed, version, m["rules"]), {**b.dropped, **b.edits})
+        return _lay_on(_of(b, m["number"], m.get("design"), style, kind, fixed, version, m["rules"], keep=path not in ("w", "d", "plan")),
+                       {**b.dropped, **b.edits})
     new = B.from_data(B.to_data(b))
     _set(new, path, value)
     new.edits[path] = value
@@ -1386,7 +1593,7 @@ def _set(b: Building, path: str, value) -> None:
     if p[0] == "things" and len(p) > 1:
         from . import building_life as L
         at = "/".join(p[1:])
-        if value and value not in L.WHAT:
+        if not isinstance(value, str) or value and value not in L.WHAT:
             raise BuildingError(f"{value!r} is unknown (there are {', '.join(L.WHAT)}).")
         q = B.part(b, p[1])
         if q is None or len(p) not in (2, 3, 5) or (len(p) > 2 and _whole_name(p[2]) >= len(q.walls)):
@@ -1399,6 +1606,8 @@ def _set(b: Building, path: str, value) -> None:
     if q is not None and len(p) == 4:
         if _letter_at(q, p[1:]) is None:
             raise none
+        if not isinstance(value, str) or len(value) != 1:
+            raise BuildingError(f"{value!r} is no letter.")
         if value != B.BLANK and value not in b.openings:
             o = K.spec(b.kind, *ST._style_of(b))["openings"].get(value) if isinstance(value, str) else None
             if o is None:

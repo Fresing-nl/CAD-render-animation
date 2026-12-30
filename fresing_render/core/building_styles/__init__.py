@@ -85,6 +85,8 @@ WORDS = ("use", "stair", "fronts", "body", "shape", "side", "spot", "id", "like"
 TRUE = ("alike", "mirror")
 DEEP = ("openings", "details", "dormers", "chimneys", "life")       # taken over key by key; everything else as a whole
 ADDED = ("rows", "parts")                                           # put behind what is there
+SMALLEST = {"w": 0.5, "d": 0.5, "h": 1.8, "ground_h": 1.8, "wing": 1.0, "bay": 0.8, "ground_bay": 0.8, "side_bay": 0.8, "step": 0.5, "wx": 0.02,
+            "dx": 0.02, "taper": 0.05}
 SPEC = (*SIZES, *WHOLE, *SHARES, *ONE, *WORDS, *TRUE, *DEEP, *ADDED, "without", "colours", "own", "looks")
 ROOF_WORDS = ("flat", "gable", "hip", "halfhip", "mansard", "gambrel", "mono", "spire", "barrel")
 RULE = ("on", "part", "rows", "put", "at", "over", "chance", "each", "storeys", "min", "step")
@@ -226,25 +228,34 @@ def _is_draw(name: str, v) -> bool:
 # ----------------------------------------------------------------------------------------------------------------------
 
 def _isnum(v) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and abs(v) < 1e12
+
+
+def _q(v) -> str:
+    """A wrong value as it stands in the file, short."""
+    try:
+        x = repr(v)
+    except (RecursionError, ValueError):
+        return "something that cannot be written"
+    return x if len(x) <= 90 else x[:70] + " …"
 
 
 def _pair(v, what, out, lo=-1e9, hi=1e9):
     if _isnum(v):
         v = [v, v]
     if not (isinstance(v, list) and len(v) == 2 and all(map(_isnum, v)) and v[0] <= v[1]):
-        out.append(f"{what} is {v!r} – a number, or two: the least and the most.")
+        out.append(f"{what} is {_q(v)} – a number, or two: the least and the most.")
     elif v[0] < lo or v[1] > hi:
         out.append(f"{what} goes from {v[0]:g} to {v[1]:g} – allowed is {lo:g} to {hi:g}.")
 
 
 def _shares(v, what, out, choices=None, test=None):
     if not isinstance(v, dict) or not v or not all(_isnum(x) and x >= 0 for x in v.values()) or sum(v.values()) <= 0:
-        out.append(f"{what} is {v!r} – choices with their shares are needed, such as {{\"a\": 3, \"b\": 1}}.")
+        out.append(f"{what} is {_q(v)} – choices with their shares are needed, such as {{\"a\": 3, \"b\": 1}}.")
         return
     for k in v:
         if choices is not None and k not in choices:
-            out.append(f"{what}: {k!r} is unknown (there are {', '.join(map(str, choices))}).")
+            out.append(f"{what}: {_q(k)} is unknown (there are {', '.join(map(str, choices))}).")
         if test:
             test(k)
 
@@ -253,18 +264,18 @@ def _word(name, v, table, what, out):
     allowed = table[name]
     if isinstance(allowed, dict):
         if not isinstance(v, dict):
-            out.append(f"{what}, {name} is {v!r} – named values are needed ({', '.join(allowed)}).")
+            out.append(f"{what}, {name} is {_q(v)} – named values are needed ({', '.join(allowed)}).")
             return
         for k, x in v.items():
             if k not in allowed:
-                out.append(f"{what}, {name}: {k!r} is unknown (there are {', '.join(allowed)}).")
+                out.append(f"{what}, {name}: {_q(k)} is unknown (there are {', '.join(allowed)}).")
             else:
                 _word(k, x, allowed, f"{what}, {name}", out)
     elif isinstance(allowed[0], str):
         if isinstance(v, dict):
             _shares(v, f"{what}, {name}", out, allowed)
         elif v not in allowed:
-            out.append(f"{what}, {name}: {v!r} is unknown (there are {', '.join(allowed)}).")
+            out.append(f"{what}, {name}: {_q(v)} is unknown (there are {', '.join(allowed)}).")
     else:
         _pair(v, f"{what}, {name}", out, *allowed)
 
@@ -273,94 +284,94 @@ def look_problem(slot: str, look) -> str:
     """"" or what is wrong with a look for a slot."""
     fam = FAMILIES.get(slot)
     if fam is None:
-        return f"There is no surface {slot!r} (there are {', '.join(FAMILIES)})."
+        return f"There is no surface {_q(slot)} (there are {', '.join(FAMILIES)})."
     if not isinstance(look, str) or not look.split():
-        return f"The look of {slot} is {look!r} – a family and a colour are needed, such as \"brick red\"."
+        return f"The look of {slot} is {_q(look)} – a family and a colour are needed, such as \"brick red\"."
     head, *rest = look.split()
     if head not in fam:
-        return f"The look of {slot}: {head!r} is unknown (there are {', '.join(fam)})."
+        return f"The look of {slot}: {_q(head)} is unknown (there are {', '.join(fam)})."
     if not rest:
-        return f"The look of {slot} ({look!r}) has no colour."
+        return f"The look of {slot} ({_q(look)}) has no colour."
     if rest[0].startswith("#") and not re.fullmatch(r"#[0-9a-f]{6}", rest[0]):
-        return f"The look of {slot}: {rest[0]!r} is no colour (# and six of 0-9 a-f)."
+        return f"The look of {slot}: {_q(rest[0])} is no colour (# and six of 0-9 a-f)."
     return ""
 
 
 def _openings(v, what, out):
     if not isinstance(v, dict):
-        out.append(f"{what} is {v!r} – letters with their pieces are needed.")
+        out.append(f"{what} is {_q(v)} – letters with their pieces are needed.")
         return
     from .. import building
     for letter, p in v.items():
-        w = f"{what} {letter!r}"
-        if len(letter) != 1 or not letter.isascii() or not letter.isalpha():
+        w = f"{what} {_q(letter)}"
+        if not isinstance(letter, str) or len(letter) != 1 or not letter.isascii() or not letter.isalpha():
             out.append(f"{w}: one letter is needed.")
         if not isinstance(p, dict):
-            out.append(f"{w} is {p!r} – named values are needed.")
+            out.append(f"{w} is {_q(p)} – named values are needed.")
             continue
         for k, x in p.items():
             if k == "kind":
                 if x not in building.OPENINGS:
-                    out.append(f"{w}: the kind {x!r} is unknown (there are {', '.join(building.OPENINGS)}).")
+                    out.append(f"{w}: the kind {_q(x)} is unknown (there are {', '.join(building.OPENINGS)}).")
             elif k == "w" and isinstance(x, dict):
                 if set(x) != {"share", "least"} or not _isnum(x["share"]) or not 0.1 <= x["share"] <= 0.98 \
                         or not _isnum(x["least"]) or x["least"] < 0.3:
-                    out.append(f"{w}: the width is {x!r} – a share of the bay (0.1 to 0.98) and the least in metres.")
+                    out.append(f"{w}: the width is {_q(x)} – a share of the bay (0.1 to 0.98) and the least in metres.")
             elif k in ("w", "h", "sill"):
                 _pair(x, f"{w}, {k}", out, 0.0 if k == "sill" else 0.3, 12.0)
             elif k == "else":
                 if not isinstance(x, str) or len(x) != 1:
-                    out.append(f"{w}, else is {x!r} – the letter that is taken where this one does not fit.")
+                    out.append(f"{w}, else is {_q(x)} – the letter that is taken where this one does not fit.")
             elif k in OPENING_WORDS:
                 _word(k, x, OPENING_WORDS, w, out)
             else:
-                out.append(f"{w}: {k!r} is unknown (there are kind, w, h, sill, else, {', '.join(OPENING_WORDS)}).")
+                out.append(f"{w}: {_q(k)} is unknown (there are kind, w, h, sill, else, {', '.join(OPENING_WORDS)}).")
         if letter.islower() and not {"kind", "w", "h", "sill"} <= set(p) and what == "The opening":
             out.append(f"{w} is the style's own letter: it needs kind, w, h and sill.")
 
 
 def _rules(v, what, out, letters):
     if not isinstance(v, list):
-        out.append(f"{what} is {v!r} – a list of rules is needed.")
+        out.append(f"{what} is {_q(v)} – a list of rules is needed.")
         return
     for i, r in enumerate(v):
         w = f"{what}, rule {i + 1}"
         if not isinstance(r, dict) or "put" not in r:
-            out.append(f"{w} is {r!r} – it needs at least \"put\": the letter.")
+            out.append(f"{w} is {_q(r)} – it needs at least \"put\": the letter.")
             continue
         for k in set(r) - set(RULE):
-            out.append(f"{w}: {k!r} is unknown (there are {', '.join(RULE)}).")
+            out.append(f"{w}: {_q(k)} is unknown (there are {', '.join(RULE)}).")
         put = r["put"]
         for x in (put if isinstance(put, dict) else [put]):
             if not isinstance(x, str) or not x or any(c not in letters for c in x):
-                out.append(f"{w} puts {x!r} – letters that the style or the core knows are needed.")
+                out.append(f"{w} puts {_q(x)} – letters that the style or the core knows are needed.")
         if isinstance(put, dict):
             _shares(put, f"{w}, put", out)
         at = r.get("at", "every")
         _shares(at if isinstance(at, dict) else {str(at): 1}, f"{w}, at", out, AT)
         for x in (r["on"] if isinstance(r.get("on"), list) else [r.get("on", "front")]):
             if x not in ON:
-                out.append(f"{w}, on: {x!r} is unknown (there are {', '.join(ON)}).")
+                out.append(f"{w}, on: {_q(x)} is unknown (there are {', '.join(ON)}).")
         rows = r.get("rows", "all")
         if not (rows in ROWS if isinstance(rows, str) else isinstance(rows, int) and not isinstance(rows, bool) and
                 rows >= 0 or isinstance(rows, list) and len(rows) == 2 and all(isinstance(n, int) for n in rows)):
-            out.append(f"{w}, rows is {rows!r} – {', '.join(ROWS)}, a storey's number or two of them.")
+            out.append(f"{w}, rows is {_q(rows)} – {', '.join(ROWS)}, a storey's number or two of them.")
         if not isinstance(r.get("over", "W"), str):
-            out.append(f"{w}, over is {r['over']!r} – the letters it may replace.")
+            out.append(f"{w}, over is {_q(r['over'])} – the letters it may replace.")
         if not _isnum(r.get("chance", 1)) or not 0 <= r.get("chance", 1) <= 1:
-            out.append(f"{w}, chance is {r['chance']!r} – 0 to 1.")
+            out.append(f"{w}, chance is {_q(r['chance'])} – 0 to 1.")
         if r.get("each", "wall") not in ("wall", "bay"):
-            out.append(f"{w}, each is {r['each']!r} – wall or bay.")
+            out.append(f"{w}, each is {_q(r['each'])} – wall or bay.")
         if "storeys" in r:
             _pair(r["storeys"], f"{w}, storeys", out, 1, 99)
         for k in ("min", "step"):
             if k in r and (not _isnum(r[k]) or r[k] <= 0):
-                out.append(f"{w}, {k} is {r[k]!r} – a number above 0.")
+                out.append(f"{w}, {k} is {_q(r[k])} – a number above 0.")
 
 
 def _colours(v, what, out):
     if not isinstance(v, list) or not v:
-        out.append(f"{what} is {v!r} – a list of colour sets is needed, each with its share.")
+        out.append(f"{what} is {_q(v)} – a list of colour sets is needed, each with its share.")
         return
     for i, s in enumerate(v):
         w = f"{what}, set {i + 1}"
@@ -378,42 +389,86 @@ def _colours(v, what, out):
                 _shares(look, f"{w}, {slot}", out)
 
 
+def _things(v, what, out, name) -> None:
+    """The dormers or the chimneys of a kind."""
+    allowed = {"dormers": {"chance": (0, 1), "count": (0, 60), "w": (0.4, 12), "h": (0.4, 6), "form": ("flat", "gable", "hip", "round"), "letter": None},
+               "chimneys": {"chance": (0, 1), "count": (0, 20), "at": ("ridge", "party", "gable"), "size": (0.2, 6), "above": (0, 30)}}[name]
+    if not isinstance(v, dict):
+        out.append(f"{what} is {_q(v)} – named values are needed ({', '.join(allowed)}).")
+        return
+    for k, x in v.items():
+        w = f"{what}, {k}"
+        if k not in allowed:
+            out.append(f"{w} is unknown (there are {', '.join(allowed)}).")
+        elif k == "letter":
+            if not isinstance(x, str) or len(x) != 1:
+                out.append(f"{w} is {_q(x)} – one letter is needed.")
+        elif isinstance(allowed[k][0], str):
+            if x not in allowed[k]:
+                out.append(f"{w}: {_q(x)} is unknown (there are {', '.join(allowed[k])}).")
+        elif k == "chance":
+            if not _isnum(x) or not 0 <= x <= 1:
+                out.append(f"{w} is {_q(x)} – 0 to 1.")
+        else:
+            _pair(x, w, out, *allowed[k])
+
+
+def _life(v, what, out) -> None:
+    from .. import building_life
+    if not isinstance(v, dict):
+        out.append(f"{what} is {_q(v)} – things with how many times as often as usual are needed.")
+        return
+    for k, x in v.items():
+        if k not in building_life.WHAT:
+            out.append(f"{what}: {_q(k)} is unknown (there are {', '.join(building_life.WHAT)}).")
+        elif not _isnum(x) or not 0 <= x <= 50:
+            out.append(f"{what}, {k} is {_q(x)} – how many times as often as usual (0 to 50).")
+
+
 def spec_problems(v, what, letters, colours_needed=False) -> list:
     """What is wrong with the values of a kind, or of a style for some kinds."""
     from .. import building
     out: list = []
     if not isinstance(v, dict):
-        return [f"{what} is {v!r} – named values are needed."]
+        return [f"{what} is {_q(v)} – named values are needed."]
     for k, x in v.items():
         w = f"{what}, {k}"
         if k not in SPEC:
             out.append(f"{w} is unknown (there are {', '.join(SPEC)}).")
         elif k in SIZES:
-            _pair(x, w, out, 0.0, 400.0)
+            _pair(x, w, out, SMALLEST.get(k, 0.0), 400.0)
         elif k in WHOLE:
-            _pair(x, w, out, 0, 60)
+            _pair(x, w, out, 0 if k == "more" else 1, 60)
             if any(_isnum(n) and n != int(n) for n in (x if isinstance(x, list) else [x])):
-                out.append(f"{w} is {x!r} – whole numbers are needed.")
+                out.append(f"{w} is {_q(x)} – whole numbers are needed.")
         elif k in SHARES:
             _shares(x, w, out, {"roofs": ROOF_WORDS, "plan": ("rect", "L", "T", "U", "ring"), "ridge": ("along", "across"),
                                 "fence": FENCES}[k])
         elif k in ONE:
             if not _isnum(x) or not 0 <= x <= 200:
-                out.append(f"{w} is {x!r} – a number is needed.")
+                out.append(f"{w} is {_q(x)} – a number is needed.")
         elif k in TRUE:
             if not isinstance(x, bool):
-                out.append(f"{w} is {x!r} – true or false.")
+                out.append(f"{w} is {_q(x)} – true or false.")
         elif k == "openings":
             _openings(x, f"{what}, opening", out)
         elif k == "details":
+            if not isinstance(x, dict):
+                out.append(f"{w} is {_q(x)} – named values are needed.")
             for a, y in x.items() if isinstance(x, dict) else ():
                 if a not in DETAIL_WORDS:
-                    out.append(f"{w}: {a!r} is unknown (there are {', '.join(DETAIL_WORDS)}).")
+                    out.append(f"{w}: {_q(a)} is unknown (there are {', '.join(DETAIL_WORDS)}).")
                 else:
                     _word(a, y, DETAIL_WORDS, w, out)
+        elif k in ("dormers", "chimneys"):
+            _things(x, w, out, k)
+        elif k == "life":
+            _life(x, w, out)
         elif k == "rows":
             _rules(x, w, out, letters | set((v.get("openings") or {}) if isinstance(v.get("openings"), dict) else ()))
         elif k == "parts":
+            if not isinstance(x, list):
+                out.append(f"{w} is {_q(x)} – a list of parts is needed.")
             for p in x if isinstance(x, list) else ():
                 if not isinstance(p, dict) or not isinstance(p.get("id"), str) or not p["id"].isidentifier():
                     out.append(f"{w}: every part needs an id (one word).")
@@ -422,41 +477,48 @@ def spec_problems(v, what, letters, colours_needed=False) -> list:
                 for a, ok in (("side", ("front", "back", "left", "right", "both", "top")), ("shape", ("rect", "round", "octagon")),
                               ("spot", ("middle", "front", "corner", "corners", "ridge")), ("body", building.BODIES)):
                     if a in p and p[a] not in ok:
-                        out.append(f"{w} {p['id']}, {a}: {p[a]!r} is unknown (there are {', '.join(ok)}).")
+                        out.append(f"{w} {p['id']}, {a}: {_q(p[a])} is unknown (there are {', '.join(ok)}).")
         elif k == "colours":
             _colours(x, w, out)
         elif k == "looks":
             _colours([{"share": 1, **x}] if isinstance(x, dict) else x, w, out)
         elif k in ("without", "own"):
             if not isinstance(x, list) or not all(isinstance(n, str) for n in x):
-                out.append(f"{w} is {x!r} – a list of names is needed.")
+                out.append(f"{w} is {_q(x)} – a list of names is needed.")
     return out
 
 
 def problems(d) -> list:
     """What is wrong with a style file, one plain sentence each; [] = it can be used."""
-    from .. import building, building_kinds, building_life
+    from .. import building, building_kinds
     if not isinstance(d, dict):
         return ["A style is a JSON file with named values."]
-    out = [f"{k!r} is unknown at the top (there are {', '.join(HEAD)})." for k in d if k not in HEAD]
+    out = [f"{_q(k)} is unknown at the top (there are {', '.join(HEAD)})." for k in d if k not in HEAD]
     need = ("id", "name", "places", "years", "settings", "fits", "openings", "details", "colours", "sources")
-    out += [f"{k!r} is missing." for k in need if k not in d and not (d.get("id") == BASE and k == "fits")]
+    out += [f"{_q(k)} is missing." for k in need if k not in d and not (d.get("id") == BASE and k == "fits")]
     if out:
         return out
     if not isinstance(d["id"], str) or not re.fullmatch(r"[a-z][a-z0-9_]*", d["id"]):
-        out.append(f"The id is {d['id']!r} – small letters, digits and _.")
+        out.append(f"The id is {_q(d['id'])} – small letters, digits and _.")
     if not isinstance(d["places"], list) or not d["places"] or not all(isinstance(p, str) and PLACE.fullmatch(p)
                                                                      for p in d["places"]):
-        out.append(f"places is {d['places']!r} – country codes such as \"NL\" or \"IT-52\", or \"*\".")
+        out.append(f"places is {_q(d['places'])} – country codes such as \"NL\" or \"IT-52\", or \"*\".")
     _pair(d["years"], "years", out, 1000, 2100)
-    for s in d["settings"]:
+    for k in ("openings", "fits", "uses", "kinds"):
+        if not isinstance(d.get(k, {}), dict):
+            return [*out, f"{k} is {_q(d[k])} – named values are needed."]
+    if not isinstance(d["settings"], list):
+        out.append(f"settings is {_q(d['settings'])} – a list is needed ({', '.join(SETTINGS)}).")
+    for s in d["settings"] if isinstance(d["settings"], list) else ():
         if s not in SETTINGS:
-            out.append(f"settings: {s!r} is unknown (there are {', '.join(SETTINGS)}).")
+            out.append(f"settings: {_q(s)} is unknown (there are {', '.join(SETTINGS)}).")
     letters = set(building.LETTERS) | set(d["openings"])
     kinds = d.get("kinds", {})
     for k in d.get("fits", {}):
         if k not in building_kinds.KINDS and k not in kinds:
-            out.append(f"fits: there is no kind {k!r}.")
+            out.append(f"fits: there is no kind {_q(k)}.")
+        if not _isnum(d["fits"][k]) or not 0 <= d["fits"][k] <= 1:
+            out.append(f"fits, {k} is {_q(d['fits'][k])} – 0 to 1.")
     _openings(d["openings"], "The opening", out)
     out += spec_problems({"details": d["details"], "colours": d["colours"], "rows": d.get("rows", []),
                           "own": d.get("own", [])}, "The style", letters)
@@ -464,17 +526,14 @@ def problems(d) -> list:
         out += spec_problems(d["all"], "all", letters)
     for u, v in d.get("uses", {}).items():
         if u not in building_kinds.USES:
-            out.append(f"uses: {u!r} is unknown (there are {', '.join(building_kinds.USES)}).")
+            out.append(f"uses: {_q(u)} is unknown (there are {', '.join(building_kinds.USES)}).")
         out += spec_problems(v, f"uses {u}", letters)
     for k, v in kinds.items():
         if k not in building_kinds.KINDS and not (isinstance(v, dict) and v.get("like") in building_kinds.KINDS):
-            out.append(f"kinds: there is no kind {k!r} – a new one says which one it is \"like\".")
+            out.append(f"kinds: there is no kind {_q(k)} – a new one says which one it is \"like\".")
         out += spec_problems(v, f"kinds {k}", letters)
-    for k, v in d.get("life", {}).items():
-        if k not in building_life.WHAT:
-            out.append(f"life: {k!r} is unknown (there are {', '.join(building_life.WHAT)}).")
-        elif not _isnum(v) or not 0 <= v <= 50:
-            out.append(f"life, {k} is {v!r} – how many times as often as usual (0 to 50).")
+    if "life" in d:
+        _life(d["life"], "life", out)
     return out
 
 

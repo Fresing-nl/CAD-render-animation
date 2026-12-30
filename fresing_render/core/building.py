@@ -42,7 +42,10 @@ LETTERS = {"W": "window", "D": "front door", "X": "back door", "S": "shop window
 
 
 class BuildingError(ValueError):
-    """Something that cannot be read or made, in plain words."""
+    """Something that cannot be read or made, in plain words – a sentence, not a book."""
+
+    def __init__(self, text: str = "") -> None:
+        super().__init__(text if len(text) <= 360 else text[:200] + " … " + text[-100:])
 
 
 # ----------------------------------------------------------------------------------------------------------------------
