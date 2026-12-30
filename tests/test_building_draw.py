@@ -213,11 +213,10 @@ def test_a_drawing_is_plain_numbers():
 # the fourth level: 1 m away
 # ----------------------------------------------------------------------------------------------------------------------
 
-def test_close_has_the_places_of_full_and_shares_its_pieces():
+def test_close_has_the_places_of_full():
     b = G.make("row", 24, style="nl_thirties")
     full, close = D.draw(b, "full"), D.draw(b, "close")
     assert close.level == D.CLOSE and full.slots == close.slots and not close.said
-    assert {p.key for p in close.puts} & {p.key for p in full.puts}                    # one mesh for both
 
 
 @pytest.fixture
@@ -226,6 +225,20 @@ def piece(monkeypatch):
     P.pieces()
     monkeypatch.setattr(P, "_kept", {})
     return lambda name, fn: monkeypatch.setitem(P._found, name, fn)
+
+
+def test_close_shares_unchanged_pieces_with_full(piece):
+    # Every opening of this row now has close detail. Give it a deliberately
+    # identical door at both levels to check sharing through the whole draw.
+    def plain_door(op):
+        op.shared.box(0, op.w, op.depth, op.depth + .04, 0, op.h, ("door", "{door}"))
+    piece("kind/door", plain_door)
+    b = G.make("row", 24, style="nl_thirties")
+    full, close = D.draw(b, "full"), D.draw(b, "close")
+    doors = {p.key: p.pack for p in full.puts if p.key[0] == "door"}
+    near = {p.key: p.pack for p in close.puts if p.key[0] == "door"}
+    assert doors and near.keys() == doors.keys()
+    assert all(near[k] is pack for k, pack in doors.items())
 
 
 def test_a_piece_draws_more_at_close_and_only_there(piece):
