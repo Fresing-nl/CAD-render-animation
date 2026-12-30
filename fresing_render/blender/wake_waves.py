@@ -19,10 +19,13 @@ from ..core import wake as W
 from . import wake
 
 MOD = "Wake waves"
-VERSION = 4
+VERSION = 5
 CUT = 2                              # how often a face is cut in two each way, in a render. In the 3D view none is: the cutting
 #                                      alone took 100 ms a frame while playing, and the shading draws the waves' fine shape
 FACES = 6.0                          # so many faces a wave at least; half as many: no height at all
+FAR = (3, 4, 5)                      # … and how often farther out, where the sea's own faces are many waves long (18 m two hundred
+#                                      metres behind a boat whose ridges are 6 m wide): each up to 4 faces a wave
+FAR_WAVE = 5.0                       # m: shorter waves are too low to be seen there (a towed barge's: 5 cm)
 SLOW = 0.8                           # m/s: below it her waves are ripples of some cm; the sea stays as it is
 FIXED = ("Middle X", "Middle Y", "Sign", "Half length", "Half beam", "Current ahead", "Current to port", "Still trail")
 LIVE = {"straight": (VW.PREFIX + "ahead",), "map": tuple(wake.PREFIX + n for n in wake.KEYED)}
@@ -91,7 +94,10 @@ def _write(ng, names, m) -> None:
     size = b.math("SQRT", b.new("GeometryNodeInputMeshFaceArea").outputs[0])
     can = b.math("MULTIPLY", lam, b.math("MULTIPLY_ADD", view, (1 - 2 ** CUT) / FACES, 2 ** CUT / FACES))
     share = b.math("DIVIDE", size, can)
-    carries = b.ramp(share, 0.5, 1.8, 1.0, 0.0, smooth=True)
+    # (``last``: how large a face may be, in units of ``can``, that the finest cut still makes small enough)
+    last = b.math("MULTIPLY_ADD", b.math("MULTIPLY", b.math("GREATER_THAN", lam, FAR_WAVE), b.math("SUBTRACT", 1.0, view)),
+                  2.0 ** (FAR[-1] - CUT) * FACES / 4.0 - 1.8, 1.8)
+    carries = b.ramp(share, b.math("MULTIPLY", last, 0.55), last, 1.0, 0.0, smooth=True)
     ad = b.math("ABSOLUTE", w["d"])
     more = b.math("MULTIPLY", size, 2.0)
     open_ = b.math("MINIMUM", 0.36, b.math("MULTIPLY_ADD", b.math("SUBTRACT", 1.0, narrow), 1.0, b.math("MULTIPLY", tp, 2.4)))
@@ -100,26 +106,61 @@ def _write(ng, names, m) -> None:
     side = b.math("MULTIPLY_ADD", b.math("MULTIPLY", ins["Half beam"], b.math("SUBTRACT", 1.0, narrow)), 1.0 + 3.0 * W.BOW[2], more)
     side = b.math("MULTIPLY_ADD", b.math("MAXIMUM", xb, 0.0), W.BOW[3], side)
     near = b.math("LESS_THAN", ad, b.math("MAXIMUM", side, b.math("ADD", more, b.math("MULTIPLY", b.math("MAXIMUM", xb, 0.0), open_))))
-    there = wake._mul(b, near, b.math("GREATER_THAN", b.math("ADD", xb, more), 0.0), b.math("LESS_THAN", share, 2.0),
+    there = wake._mul(b, near, b.math("GREATER_THAN", b.math("ADD", xb, more), 0.0), b.math("LESS_THAN", share, b.math("MULTIPLY", last, 1.1)),
                       b.math("LESS_THAN", ad, w["reach"]), b.math("GREATER_THAN", w["U"], SLOW),
                       b.math("GREATER_THAN", b.math("ABSOLUTE", knots), W.KELVIN_NOW[0]))
-    # (how much height a face can carry goes with it to the finer points)
+    # (how much height a face can carry goes with it to the finer points; none at a point that a face left as it is has too)
+    left = b.new("GeometryNodeFieldOnDomain", data_type="FLOAT", domain="FACE")
+    b.put(next(k for k in left.inputs if k.enabled), b.math("SUBTRACT", 1.0, there))
+    left = b.math("GREATER_THAN", next(k for k in left.outputs if k.enabled), 0.001)
     mark = b.new("GeometryNodeStoreNamedAttribute", data_type="FLOAT", domain="POINT")
     b.put(mark.inputs["Geometry"], g[0])
     mark.inputs["Name"].default_value = "fr_ww"
-    b.put(next(s for s in mark.inputs if s.name == "Value" and s.enabled), carries)
+    b.put(next(s for s in mark.inputs if s.name == "Value" and s.enabled), b.math("MULTIPLY", carries, b.math("SUBTRACT", 1.0, left)))
     part = b.new("GeometryNodeSeparateGeometry", domain="FACE")
     b.put(part.inputs["Geometry"], mark.outputs[0])
     b.put(part.inputs["Selection"], there)
-    cut = b.new("GeometryNodeSubdivideMesh")
-    b.put(cut.inputs["Mesh"], part.outputs["Selection"])
-    cut.inputs["Level"].default_value = CUT
     _aft, _off, height, _crest = wake.kelvin_nodes(b, xb, w["d"], w["U"], hull, w["reach"], knots, None)
-    have = b.new("GeometryNodeInputNamedAttribute", data_type="FLOAT")
-    have.inputs["Name"].default_value = "fr_ww"
     ahead = wake._mul(b, b.ramp(b.math("DIVIDE", w["lead"], length), 0.5, 1.0, 0.0, 1.0), wake._up(b, knots, *W.KELVIN_NOW))
     high = b.math("MULTIPLY_ADD", wake.bow_nodes(b, xb, w["d"], w["U"], hull)[2], ahead, height())
-    z = b.math("MULTIPLY", high, next(s for s in have.outputs if s.name == "Attribute" and s.enabled))
+
+    def named(name):
+        n = b.new("GeometryNodeInputNamedAttribute", data_type="FLOAT")
+        n.inputs["Name"].default_value = name
+        return next(k for k in n.outputs if k.name == "Attribute" and k.enabled)
+
+    def keep(geometry, name, value):
+        n = b.new("GeometryNodeStoreNamedAttribute", data_type="FLOAT", domain="POINT")
+        b.put(n.inputs["Geometry"], geometry)
+        n.inputs["Name"].default_value = name
+        b.put(next(k for k in n.inputs if k.name == "Value" and k.enabled), value)
+        return n.outputs[0]
+
+    def finer(mesh, level):
+        n = b.new("GeometryNodeSubdivideMesh")
+        b.put(n.inputs["Mesh"], mesh)
+        n.inputs["Level"].default_value = level
+        return n.outputs[0]
+    # a piece's rim: no crack where one that is cut finer lies beside it – there every piece goes straight between the points
+    # they all have (those of ``CUT``)
+    alone = b.new("GeometryNodeFieldOnDomain", data_type="FLOAT", domain="EDGE")
+    b.put(next(k for k in alone.inputs if k.enabled), b.math("LESS_THAN", b.new("GeometryNodeInputMeshEdgeNeighbors").outputs[0], 1.5))
+    alone = next(k for k in alone.outputs if k.enabled)
+    cut = b.new("GeometryNodeJoinGeometry")
+    rest = part.outputs["Selection"]
+    for level in (CUT,) + FAR:                          # the near faces first, then those that need more cuts
+        mine = rest
+        if level != FAR[-1]:
+            most = 1.0 if level == CUT else 2.0 ** (level - CUT) * FACES / 4.0
+            some = b.new("GeometryNodeSeparateGeometry", domain="FACE")
+            b.put(some.inputs["Geometry"], rest)
+            b.put(some.inputs["Selection"], b.math("MAXIMUM", b.math("LESS_THAN", share, most), b.math("LESS_THAN", last, 2.0)))
+            mine, rest = some.outputs["Selection"], some.outputs["Inverted"]
+        mine = keep(finer(mine, CUT), "fr_wz", high)
+        if level != CUT:
+            mine = finer(mine, level - CUT)
+        b.put(cut.inputs[0], keep(mine, "fr_wr", b.math("GREATER_THAN", alone, 0.0)))
+    z = b.math("MULTIPLY", wake._lerp(b, high, named("fr_wz"), named("fr_wr")), named("fr_ww"))
     move = b.new("GeometryNodeSetPosition")
     b.put(move.inputs["Geometry"], cut.outputs[0])
     b.put(move.inputs["Offset"], b.comb(0.0, 0.0, z))

@@ -54,6 +54,10 @@ def points():
     if "fr_ww" in me.attributes:
         share = np.empty(len(me.vertices), np.float32)
         me.attributes["fr_ww"].data.foreach_get("value", share)
+        if "fr_wr" in me.attributes:                            # (a piece's rim goes straight: ``test_its_edge_leaves_no_crack``)
+            rim = np.empty(len(me.vertices), np.float32)
+            me.attributes["fr_wr"].data.foreach_get("value", rim)
+            share[rim > 0.5] = 0.0
     ob.to_mesh_clear()
     return co.reshape(-1, 3), share
 
@@ -101,11 +105,11 @@ def test_the_mesh_has_the_cores_waves(size, kn, least, render):
     p = W.passages(W.ahead([0.0], [kn], 0.0, *lay["mid"]), hull)
     f = W.fields(p, co[:, 0].astype(float), co[:, 1].astype(float), 0.0, hull)
     want = f["kelvin"] + f["bow"]
-    whole = share > 0.9999 if render else np.abs(co[:, 2] - want) < 0.003
+    close = np.hypot(co[:, 0], co[:, 1]) < 400.0              # (farther out the sea curves down with the earth)
+    whole = (share > 0.9999) & close if render else np.abs(co[:, 2] - want) < 0.003
     assert whole.sum() > (1000 if render else 300) and np.abs(want[whole]).max() > (least if render else 0.5 * least)
     assert np.abs(co[whole, 2] - want[whole]).max() < 0.003
-    near = np.hypot(co[:, 0], co[:, 1]) < 400.0               # (farther out the sea curves down with the earth)
-    off = np.where(near, np.abs(co[:, 2]) - np.abs(want), 0.0)
+    off = np.where(close & (share > 0.0) if render else close, np.abs(co[:, 2]) - np.abs(want), 0.0)
     i = int(np.argmax(off))
     assert off[i] <= 0.02, (co[i], want[i], share[i], off[i])
     flat(sc, False)
@@ -130,7 +134,8 @@ def test_it_comes_and_goes_with_her_wake_and_stands_in_its_place():
 
 
 def test_its_edge_leaves_no_crack():
-    """The faces that are cut finer lie beside others: along their edge the water has its old height."""
+    """The faces that are cut finer lie beside others, cut less: every point on the rim of a piece lies on the rim of another one,
+    also where the points of the two do not meet."""
     sc = scene(1.0, 12.0)
     flat(sc, True)
     as_a_render(sc)
@@ -139,13 +144,21 @@ def test_its_edge_leaves_no_crack():
     import bmesh
     bm = bmesh.new()
     bm.from_mesh(me)
-    rim = [v for e in bm.edges if e.is_boundary for v in e.verts]
-    r = np.array([math.hypot(v.co.x, v.co.y) for v in rim])
-    z = np.array([v.co.z for v in rim])
+    rim = [[tuple(v.co) for v in e.verts] for e in bm.edges if e.is_boundary]
     bm.free()
     ob.to_mesh_clear()
-    near = r < 2000.0                                          # (the far edge of the sea is one too)
-    assert near.sum() > 50 and np.abs(z[near]).max() < 0.02
+    e = np.array([k for k in rim if max(math.hypot(*p[:2]) for p in k) < 2000.0])        # (the far edge of the sea is one too)
+    a, d = e[:, 0], e[:, 1] - e[:, 0]
+    long2 = np.maximum((d[:, :2] ** 2).sum(1), 1e-12)
+    worst, seams = 0.0, 0
+    for i, p in enumerate(e.reshape(-1, 3)):
+        u = ((p[:2] - a[:, :2]) * d[:, :2]).sum(1) / long2
+        on = (np.abs(p[:2] - a[:, :2] - u[:, None] * d[:, :2]).max(1) < 2e-3) & (u > -1e-4) & (u < 1.0 + 1e-4)
+        on[i // 2] = False
+        if on.any():
+            gap = float(np.abs(a[on, 2] + u[on] * d[on, 2] - p[2]).max())
+            worst, seams = max(worst, gap), seams + 1
+    assert seams > 1000 and worst < 0.004, (seams, worst)
 
 
 def test_a_sea_made_again_by_itself_has_them_and_a_creeping_ship_costs_no_points():
