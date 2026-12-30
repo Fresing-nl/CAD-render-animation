@@ -158,3 +158,39 @@ Sources are the named task reports at the review commit, plus `git log --first-p
 | 52202954556, 52198791143, 52194956487, 52189068281 | R motion.exploded_views and P ci_tools plan limit together | T, 0.2.696–697 |
 | 52184754498 | R motion.exploded_views | T, 0.2.696 |
 | 52181563635 | P ci_tools plan limit | T, 0.2.696 |
+
+## Which breaks a cheaper check sees
+
+Local only. One in-memory fault at a time, restore the original between variants. Numbers refer to ranks above. A replay says what the assertion does with that result. It cannot establish that the real model reaches it. No surviving variant counts as proof that a test is redundant.
+
+### A bad length that still looks usable (16, 20, 42)
+
+Run `tests/lifting_said_lengths.py:sweep` as in 20, 42, 16 respectively, with all 13 choices. Intercept only `fresing_render/core/lifting_mixed.py:460 tilt_words`. Cache unchanged hangs by (seed, choice) and the angle on re-hanging by (seed, sorted parsed lengths). Recompute for changed numbers. The clean controls on either side gave 42/43/44 off-level sets and 279/277/338 offers with no bad readings. The three first passes took 333/349/296 s locally, concurrent. The table gives the first assertion's seed, or the number of bad readings returned to the calling assertion.
+
+| Single change | 0–49 | 50–99 | 100–149 | Short examples that failed |
+|---|---:|---:|---:|---|
+| “would level it” → “should work” | 1 | 51 | 102 | two, feet, metres |
+| “off level” → “above level” | pass | pass | pass | none |
+| “no length” → “any length” | 0 | 54 | 100 | off |
+| “whole links” → “half links” | 1 | 61 | 101 | chain |
+| point 1 → point 9 | 253 bad | 200 bad | 338 bad | km, feet, metres |
+| “a sling of” → “a chain of” | pass | pass | pass | none |
+| every offered length → 3.00 m | 279 bad | 277 bad | 325 bad | km, two, feet, metres |
+| “on point” → “on pin” only for feet + half inches | 3 | 51 | 102 | feet |
+| same only for km with 0 decimals | 1 | 51 | 102 | km |
+| same only for decimal comma | 1 | 51 | 102 | **none** |
+
+Short controls passed before and after. km, off, feet and metres are `test_lifting_mixed_0926.py:32,44,72` (both parameters at 72), two and chain are `test_lifting_mixed_check.py:225,236`. Each long sweep caught 8/10, all six quick cases together 7/10. Check the named point and gear as well as the metres. Keep the sweeps. This measures the final wording path, not whether different geometry can reveal a different solver failure.
+
+### Clash and validation (11, 15, 19, 29, 44 and T)
+
+* In `lifting_model/params.py:722 random_values`, set one returned KB field to −1 at a time. Use moment, max_cap, wind_max, main_len, outer_len, ext_stroke, boom_w, boom_h, wheel_r, width. Replay the same generated dictionaries and RNG states. All five real made-crane test entry points rejected all ten at `make.py:133` before building. So did the 20 cheap seed-4 validations at `test_lifting_make.py:167`. Original inputs passed validation before and after. That proves only the range checks overlap. None of those ten reaches the STEP, hook, pose or collision assertions.
+* In `core/clash.py:1372 sort_rows`, damage only CLASH rows. On the real 6 mm arms fixture, `test_clash.py:95–122` caught all ten, with green controls. Remove the row, call it NEAR, call it MODEL, divide depth by 1,000, negate depth, set a=b, subtract one from frame_to, subtract one from t_deep, duplicate the row, or set frame_from to 1.
+* Feed those resulting texts and kinds back as successful child stdout with nonempty times to `test_site_projects.py:184–195`, windows 8/6/2/1/7/3/12. Each rejected the positive control and variants 4–10, and accepted the **first three**. The clean-project gate asks whether there is a CLASH at all. The known positive is essential. This was an assertion replay with the arms, not a Thor run.
+
+### Undo and the van loop (1, 3, 12)
+
+* Run `test_pick_undo.py:29,39,52,60` against `blender/hover.py:1290–1331`. Accept release instead of press (29,39 fail), ignore key type (29), assume Ctrl (29), assume no Shift (none, both Ctrl+Z and Ctrl+Shift+Z count), forget an undo already done (39), ignore the undo key (39), invert changed, drop PASS_THROUGH or finish after undo (52 for each), stop advancing the counter (39,60). Green controls, 9/10 caught. No window here. This leaves real redo, stale handles and post-undo mouse events to the UI tests.
+* Run `test_van_break.py:70–87` unchanged, logging successful `core/vehicles/spec.py:581 change_said` calls by source design, multiple-choice field and last requested option. Seed 77, 1,320 calls, 1,030 accepted, **36 of 58** distinct triples in the first ten seeds and all 58 only by seed 56. Of 428.5 s locally, 425.7 went into change_said. The three writes per accepted change together took 0.13 s.
+* On the first accepted input for each of the first five and last five new triples, let change_said clear that field on return only for that triple. All ten replays lost the option and meet the test's bad-row condition. Both prescribed choices at :61 and `test_van_frame.py:150` stayed green on all ten. Seed 0 covered van_old rear lamps, roof rack/beacon and rear lift/towbar. Seeds 42/47/50/51/56 first added van_old floor seats, van_large rear lamps, van_electric rear step and van_large_old/van_medium roof ladder. Cutting to ten misses five of these ten breaks. These are first-hit replays, not ten more complete walks. Even 57 seeds would say nothing about later combinations of prior choices.
+
