@@ -96,7 +96,7 @@ def boat_ramp(b, boat, s):
     xs_ = C.spread(boat.x0 + .20 * boat.length - boat.mid, boat.x1 - .26 * boat.length - boat.mid, 3.0)
     x0 = -(boat.length / 2 + .8)                                                    # her middle, at rest at the top of the slope
     deep = boat.draught + zk + .45                                                  # water over the slope under her middle when she floats
-    run = (deep + b.water * -1) / math.sin(a) + x0 + boat.length * .12
+    run = (deep + b.water * -1) / math.sin(a) + x0 + xs_[-1] + .6
     down = -x0 + run + boat.length * .62
     F = C.slope(deg)
     at = np.array([x0 - boat.mid, 0.0, zk - boat.bottom])
@@ -244,7 +244,7 @@ def ship_slipway(b, boat, s):
     n = max(4, math.ceil(W * 1.2 / s["load"]) if s["load"] else round((keel[1] - keel[0]) / (3.2 + 2.4 * k)) + 1)
     n = min(n, int((keel[1] - keel[0]) / 1.9))
     deep = boat.draught + zk + .5
-    run = max(10.0, (deep - wet) / math.sin(a) + x0 + boat.length * .10)
+    run = max(10.0, (deep - wet) / math.sin(a) + x0 + K.x1 - boat.mid + 1.0)
     down = -x0 + run + (0 - keel[0] + boat.mid) + 4
     side = int(s["berths"])
     pitch = boat.wide + 5

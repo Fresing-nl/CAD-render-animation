@@ -37,7 +37,7 @@ def ways_end(b, boat, s):
     at = np.array([x0 - boat.mid, 0.0, zk - boat.bottom])
     a = math.radians(deg)
     down = max(boat.length + 10, (boat.draught * .75 + zk - wet) / math.sin(a))      # where the ways end under water
-    float_ = (boat.draught + zk - wet) / math.sin(a) + x0
+    float_ = (boat.draught + zk - wet) / math.sin(a) + x0 + K.x1 - boat.mid + 2         # she swims when her upper end does too
     wide = boat.wide + 16
     x1, z1 = -down * math.cos(a), -down * math.sin(a)
     dry = -min(down - 1, max(6.0, (-wet - .1) / math.sin(a) * .9))
@@ -244,25 +244,19 @@ def ways_side(b, boat, s):
     go = (abs(y0) + boat.wide * .75 + 4)
     fl = wet - boat.z
     z0 = float((F @ [*at, 1])[2])
-    t = math.tan(math.radians(deg))
-    edge = abs(y0) * .92
     end = go * 1.7
+    py, pz = (PY, hg * .16) if tip else (.68, hg + .012)                          # the ways' pin; without one she tips over the ways' ends
+    g0, t0, off = abs(y0) + py, 24.0 if tip else 14.0, abs(y0) + boat.beam * .40 + .7 + tip * .55
+    end = max(end, off * 1.5)
     b.control("launch", "Launched", 0, end, 0.0, "m", 5.0)
-    if tip:                                                                         # still until her weight is past the pin; then ways, slides and ship tip as one, until the slides are off
-        g0, t0, off = abs(y0) + PY, 24.0, abs(y0) + boat.beam * .40 + .7 + tip * .55
-        end = max(end, off * 1.5)
-        b.controls.pop("launch")
-        b.control("launch", "Launched", 0, end, 0.0, "m", 5.0)
-        pin = tuple((F @ [0, PY, hg * .16, 1])[:3])
-        fall = [(0, 0), (g0, 0), (g0 + (off - g0) * .35, t0 * .5), (g0 + (off - g0) * .65, t0), (off, t0)]
-        low = min(0.0, fl - .3 - z0 + end * math.sin(math.radians(deg)))
-        b.move(N, "launch", axis=(0, 0, 1), table=[(0, 0), (off, 0), (end, low)])
-        b.move(N, "launch", "turn", (-1, 0, 0), pin, table=[*fall, (end, 0)])
-        b.move(N, "launch", axis=tuple(F[:3, 1]))
+    pin = tuple((F @ [0, py, pz, 1])[:3])
+    fall = [(0, 0), (g0, 0), (g0 + (off - g0) * .35, t0 * .5), (g0 + (off - g0) * .65, t0), (off, t0)]
+    low = min(0.0, fl - 1.4 - z0 + end * math.sin(math.radians(deg)))
+    b.move(N, "launch", axis=(0, 0, 1), table=[(0, 0), (off, 0), (end, low)])
+    b.move(N, "launch", "turn", (-1, 0, 0), pin, table=[*fall, (end, 0)])
+    b.move(N, "launch", axis=tuple(F[:3, 1]))
+    if tip:
         b.move("tilting ways", "launch", "turn", (-1, 0, 0), pin, table=[*fall, (off + (end - off) * .3, t0), (end, 0)])
-    else:
-        b.move(N, "launch", axis=(0, 1, 0), table=[(0, 0), (end, end)])
-        b.move(N, "launch", axis=(0, 0, 1), table=[(0, 0), (edge, -edge * t), (edge + (go - edge) * .45, -edge * t - (z0 - edge * t - fl) * .55), (go, min(fl - z0 - .3, -edge * t)), (end, min(fl - z0 - .3, -edge * t))])
     if not S.light():
         yb = y0 - boat.wide / 2
         D.workplace(b, -boat.length * .42, boat.length * .42, y0 - top - 2.0, 1, high=0, every=16)
@@ -300,7 +294,7 @@ def airbags(b, boat, s):
     n = min(n, int((E - A) / (D * 1.45)) + 1)
     X = np.linspace(A + D, E - D, n) + x0 - boat.mid
     at = np.array([x0 - boat.mid, 0.0, h - boat.bottom])
-    float_ = (boat.draught + h - wet) / math.sin(a) + x0 + boat.length * .1
+    float_ = (boat.draught + h - wet) / math.sin(a) + x0 + K.x1 - boat.mid + 2                      # she swims when her upper end does too
     down = -x0 + float_ + boat.length * .6
     if b.ground:
         side = boat.wide + 60

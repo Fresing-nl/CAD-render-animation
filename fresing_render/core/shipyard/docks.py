@@ -130,7 +130,7 @@ def ship_lift(b, boat, s):
         # a nose under every rail bridges the gap to the platform; it swings aside on its pin before the platform goes down
         for i, g in enumerate(gauge):
             nn, way = f"nose {i + 1}", 1 if g >= 0 else -1
-            b.add(S.box("NOSE BEAM", "yellow", (1.46, .24, .070), (-.41, g, .047), .006), S.box("NOSE RAIL", "rail_top", (1.48, .072, .058), (-.41, g, .111), .004), S.disc("NOSE PIN", "steel", (.12, g, .046), .07, .096, n=20), S.box("NOSE GRIP", "red", (.16, .02, .05), (-.80, g + way * .13, .05), .004), node=nn)
+            b.add(S.box("NOSE BEAM", "yellow", (1.46, .24, .070), (-.41, g, .047), .006), S.box("NOSE RAIL", "rail_top", (1.48, .072, .058), (-.41, g, .104), .004), S.disc("NOSE PIN", "steel", (.12, g, .046), .07, .096, n=20), S.box("NOSE GRIP", "red", (.16, .02, .05), (-.80, g + way * .13, .05), .004), node=nn)
             b.add(S.disc("NOSE SEAT", "steel", (.12, g, .011), .17, .003, n=28), S.box("NOSE STOP", "red", (.06, .10, .12), (.40, g + way * .55, .06), .008), node="ground")
             b.move(nn, "platform", "turn", (0, 0, 1), (.12, g, 0), table=((-(deep - wet), -90 * way), (-.5, -90 * way), (0, 0)))
     b.control("platform", "Platform", -(deep - wet), 0.0, 0.0, "m", .004)
@@ -236,7 +236,7 @@ def hoist(r, yd, yf, Rs, zu, y0, k):
     for d in (1, -1):
         out += [S.sheet("HEAD CHEEK", "blue", [(d * e, yi, zu - .12), (d * e, yi, zu + .14), (d * e, yo, zu + Rs * .55), (d * e, yo, zu - Rs * .8), (d * e, Y_(y0) + .1, zu - Rs * .9)], .03),
                 S.bar("HEAD POST", "blue", (d * (e + .055), Y_(y0) + .32, .04), (d * (e + .055), Y_(y0) + .32, zu + Rs * .3), .16, .08), S.bar("HEAD STAY", "blue", (d * (e + .055), foot + .10, .05), (d * (e + .055), yo - .06, zu - Rs * .1), .14, .08),
-                S.box("HEAD BASE", "blue", (.30, foot - Y_(y0) + .14, .04), (d * (e + .10), (foot + Y_(y0) + .32) / 2 - .02, .02), .004), S.join(S.hexes("BASE BOLT", [(d * (e + .19), y, .04) for y in (Y_(y0) + .20, foot + .12)], (0, 0, 1), .028, .03), "BASE BOLTS")]
+                S.box("HEAD BASE", "blue", (.30, foot - Y_(y0) + .14, .04), (d * (e + .10), (foot + Y_(y0) + .32) / 2 - .02, .02), .004), *S.hexes("BASE BOLT", [(d * (e + .19), y, .04) for y in (Y_(y0) + .20, foot + .12)], (0, 0, 1), .028, .03)]
         out += [S.box("KEEPER", "steel", (.012, Rs * .7, .05), (d * (e + .021), Y_(yf + j * Rs), zu + Rs * .26)) for j in (3, 7)]
     out += [S.disc("HEAD PIN", "steel", (0, Y_(yf + j * Rs), zu), Rs * .14, 2 * e + .10, "x", 18) for j in (3, 7)]
     out += [S.disc("LOAD CELL", "yellow", (0, Y_(yf), zu), .055, 2 * e + .12, "x", 20), S.revolve("ROPE SOCKET", "steel", [(0, -.26), (rr * 1.5, -.26), (rr * 2.6, -.05), (rr * 2.6, .0), (0, .0)], 18, "z").moved(t=(0, Y_(yf), zu)),
@@ -255,7 +255,7 @@ def carrier(w, half, gauge, zr, zc, R, k):
     out += [S.box("CARRIER SIDE", "orange", (.05, 2 * half, -.04 - zc + R * .5), (q * (w * .36 + f * .085), 0, (-.04 + zc - R * .5) / 2), .008) for q in (1, -1) for f in (1, -1)]
     out += [S.box("CARRIER CROSS", "orange", (w * .72 - .22, .10, max(.05, -.04 - top)), (0, y, (-.04 + top) / 2), .006) for y in np.linspace(-half + .3, half - .3, max(3, round(half)))]
     for g in gauge:
-        out += [S.box("CARRIER RAIL", "rail_top", (w, .072, zr), (0, g, zr / 2), .004), *(S.box("RAIL CLIP", "steel", (.10, .07, .03), (x, g + q * .07, .015)) for x in (-w * .35, 0, w * .35) for q in (1, -1))]
+        out += [S.box("CARRIER RAIL", "rail_top", (w, .072, zr - .007), (0, g, zr / 2 - .0035), .004), *(S.box("RAIL CLIP", "steel", (.10, .07, .03), (x, g + q * .07, .015)) for x in (-w * .35, 0, w * .35) for q in (1, -1))]
     out += [S.box("CARRIER END", "yellow", (w, .04, .16), (0, q * (half + .02), -.10), .006) for q in (1, -1)] + [S.box("END BUFFER", "black", (.18, .06, .12), (x, q * (half + .07), -.10), .02) for x in (-w * .3, w * .3) for q in (1, -1)]
     return out
 

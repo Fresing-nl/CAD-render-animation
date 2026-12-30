@@ -209,3 +209,144 @@ def test_large_ships(boats):
     assert any(q.node == "tilting ways" for q in m.motions)
     assert not any(q.node == "tilting ways" for q in Y.make("ways_side", Y.Boat.numbers(110, 11.4, 1.2, 1200), ways="fixed").motions)
     assert Y.make("ship_lift", long_, field="4").controls["aside"].hi > 32
+
+
+# ---------------------------------------------------------------------------- round 3: what cannot work as an engineer sees it
+A, _MADE = samples, {}
+
+
+def made(kind, boat):
+    if (kind, boat) not in _MADE:
+        _MADE[kind, boat] = Y.make(kind, Y.Boat(*samples.hull(boat)))
+    return _MADE[kind, boat]
+
+
+def _through(m, values):
+    """How deep the points she rests on stand inside her there (m)."""
+    from mathutils import Matrix, Vector
+    M, _floats = m.boat_at(values)
+    P = m.pose(values)[m.rest.on or ""]
+    A = Matrix(M.tolist()).inverted()
+    M0, _f = m.boat_at({})
+    P0 = m.pose({})[m.rest.on or ""]
+    deep = 0.0
+    for x, y in m.holds:
+        h = m.boat.height(x, y)
+        if h is None:
+            continue
+        p = P @ np.linalg.inv(P0) @ M0 @ [x, y, h, 1]                                  # the support's top, where it has gone
+        q = A @ Vector(p[:3])
+        low = m.boat.height(q.x, q.y)
+        deep = max(deep, 0.0 if low is None else q.z - low)
+    return deep
+
+
+@pytest.mark.parametrize("kind,number", [("boat_ramp", "cradle"), ("slipway", "cradle"), ("ways_end", "launch"), ("ways_side", "launch"), ("airbags", "launch"), ("ship_lift", "platform"), ("side_slip", "cradle")])
+def test_nothing_she_stood_on_goes_through_her_as_she_lifts(kind, number):
+    m = made(kind, "motor" if kind == "boat_ramp" else "coaster")
+    assert m.holds
+    c = m.controls[number]
+    for v in np.linspace(c.lo, c.hi, 13):
+        assert _through(m, {number: v}) < .02, (kind, v)
+
+
+def test_nobody_and_no_loose_gear_stays_under_water():
+    for kind, down in (("ship_lift", {"platform": "lo"}), ("floating_dock", {"sink": "lo"}), ("dry_dock", {"water": "hi"}), ("spmt", {"pontoon": "lo"})):
+        m = made(kind, "coaster")
+        assert m.cleared({}) == (set(), set()), kind
+        values = {k: getattr(m.controls[k], v) for k, v in down.items()}
+        gone, off = m.cleared(values)
+        P = m.pose(values)
+        for i, (_pose, node, M, *_o) in enumerate(m.people):
+            z = (P.get(node, np.eye(4)) @ M[:, 3])[2]
+            assert i in gone or z > (m.level(values) if node in m.inside else m.water) - .05, kind
+        if kind in ("floating_dock", "dry_dock"):
+            assert gone and off
+
+
+def test_the_lifts_drums_pay_out_what_four_falls_need():
+    m = made("ship_lift", "coaster")
+    drum = next(q for q in m.motions if q.node.startswith("hoist "))
+    wound = 1.05 * max(np.ptp(p.V[:, 2]) for p in m.pieces["hoist drum"] if p.name == "DRUM") / 2 / .86
+    down = 5.0
+    assert abs(math.radians(abs(drum.per)) * down * wound - 4 * down) < .02 * 4 * down
+    x0 = m.ropes[0].a[0]
+    falls = [r for r in m.ropes if r.name == "lift rope" and r.a[0] == x0 and r.a[1] > 0]
+    assert len(falls) == 4 and all(abs(r.a[0] - r.b[0]) < 1e-9 and abs(r.a[1] - r.b[1]) < 1e-9 for r in falls)      # they hang plumb
+
+
+def test_rails_go_on_from_platform_to_shore():
+    m = made("ship_lift", "coaster")
+    noses = [q for q in m.motions if q.node.startswith("nose")]
+    assert len(noses) == m.facts["rails"]
+    assert all(q.amount(0.0) == 0 and abs(q.amount(m.controls["platform"].lo)) == 90 for q in noses)
+    tops = {p.name: p.V[:, 2].max() for i, _n, _M in m.places for p in m.pieces[i] if p.name in ("NOSE RAIL", "CARRIER RAIL")}
+    rail = max(p.V[:, 2].max() for i, node, M in m.places if node == "platform" for p in [q.moved(M[:3, :3], M[:3, 3]) for q in m.pieces[i]] if p.name == "CRANE RAIL")
+    assert abs(tops["NOSE RAIL"] - rail) < .006
+
+
+def test_her_stem_stays_clear_of_the_shore_going_down():
+    for boat in ("coaster",):
+        m = made("ship_lift", boat)
+        M, _f = m.boat_at({"platform": m.controls["platform"].lo})
+        assert M[0, 3] + m.boat.x1 < -.5
+
+
+def _box(m, node, *names, values=None):
+    P = m.pose(values)
+    V = np.concatenate([(p.V @ (P[n] @ M)[:3, :3].T + (P[n] @ M)[:3, 3]) for i, n, M in m.places if n == node for p in m.pieces[i] if p.name in names])
+    return V.min(0), V.max(0)
+
+
+def test_dock_gates_bear_all_round_and_clear_the_way():
+    boat = Y.Boat(*A.hull("coaster"))
+    for gate in ("floating", "flap", "leaves"):
+        m = Y.make("dry_dock", boat, gate=gate)
+        half = m.facts["entrance"] / 2
+        if gate == "leaves":
+            lo, hi = _box(m, "gate leaf 1", "GATE LEAF", "MEETING POST")
+            lo2, hi2 = _box(m, "gate leaf 2", "GATE LEAF", "MEETING POST")
+            assert lo[1] >= -.002 and hi2[1] <= .002 and lo[1] < .05                    # they meet in the middle and do not pass it
+            assert lo[0] < lo2[0] + .1 and lo[0] < hi[0] - .3 * half                    # the point looks out to the sea
+            a, _b = _box(m, "gate leaf 1", "GATE LEAF", "MEETING POST", "LEAF WALK", values={"gate": 1})
+            assert a[1] > half - .05                                                    # open it lies in the wall
+        else:
+            lo, hi = _box(m, "gate", "GATE")
+            assert hi[1] > half + .35 and lo[1] < -half - .35 and lo[2] < m.facts["floor_level"] + .1
+            lo, hi = _box(m, "gate", "GATE", values={"gate": 1})
+            assert lo[1] > half if gate == "floating" else hi[2] < m.facts["floor_level"] + .5
+
+
+def test_the_way_ashore_runs_on_its_plate_as_the_dock_sinks():
+    m = made("floating_dock", "coaster")
+    plate = max(p.V[:, 2].max() for i, n, M in m.places for p in m.pieces[i] if p.name == "LANDING PLATE")
+    for v in np.linspace(m.controls["sink"].lo, 0, 9):
+        lo, _hi = _box(m, "way ashore", "BRIDGE WHEEL", values={"sink": v})
+        assert abs(lo[2] - plate) < .02, v
+
+
+def test_trolleys_keep_apart_and_she_is_set_down():
+    m = made("building_dock", "coaster")
+    P = m.pose({"portal crane trolley 1": 1e9, "portal crane trolley 2": -1e9})
+    y = [next((P[n] @ M)[1, 3] for i, n, M in m.places if n == f"portal crane trolley {k}" and i == "portal trolley") for k in (1, 2)]
+    assert y[1] - y[0] > 8.7
+    for kind, node, foot in (("spmt", "legs", "LEG TIMBER"), ("rail_bogies", "load", "STOOL FOOT")):
+        m = made(kind, "coaster")
+        gap = lambda v: _box(m, node, foot, values=v)[0][2]                            # noqa: E731, B023
+        assert gap({"drive": 1e9}) > .05 and abs(gap({"drive": 1e9, "back": 1e9})) < .002
+
+
+def test_wheels_turn_on_the_rails():
+    for kind, number in (("slipway", "cradle"), ("side_slip", "cradle"), ("ship_lift", "cradle"), ("ship_lift", "aside")):
+        m = made(kind, "coaster") if number != "aside" else Y.make("ship_lift", Y.Boat(*A.hull("coaster")), field="4")
+        turns = [q for q in m.motions if q.control == number and q.how == "turn"]
+        assert turns, (kind, number)
+        r = {round(1 / math.radians(abs(q.per)), 3) for q in turns if "axle" in q.node}
+        assert r and all(.1 < v < .8 for v in r)
+
+
+def test_a_slack_hose_keeps_its_length():
+    r = spec.Rope("hose", (0, 0, 0), (1, 0, 0), "", "", .02, "black", 3.0, (0, 1))
+    for b in ((1, 0, 0), (2, 0, -1), (.2, .1, .4)):
+        L = sum(float(np.linalg.norm(q - p)) for k in range(14) for p, q in [spec.Rope("hose", (0, 0, 0), b, "", "", .02, "black", 3.0, (k, 14)).ends(np.zeros(3), np.array(b, float))])
+        assert abs(L - 3.0) < .06, b
