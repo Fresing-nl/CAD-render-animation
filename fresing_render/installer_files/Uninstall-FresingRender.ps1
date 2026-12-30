@@ -106,10 +106,13 @@ if ($Ask -and -not $FromTemp) {
 # One rule: what is deleted is a list that is made and checked once. Only what the installer, Blender and the app put into the
 # install folder comes on it; whatever is not on it stays. A folder that cannot be read is kept whole and named, a missing or
 # unreadable list of names means "keep", and a file goes only when its size and its time are still those the list was made with.
+# Task 0990a: a name or a size alone never says whose a file is - its checksum does, or the time it was put there. What is
+# copied is read back first, and a copy that is reached through a link is no copy: the link may lead to the file itself.
 # Paths inside a folder are written with forward slashes. A link or junction is never entered.
 [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::InvariantCulture    # (-match: a Turkish I is an I)
 $ProjectKinds = '\.(blend\d*|stp|step|stpz)$'
 $WorkKinds = '\.(blend\d*|stp|step|stpz|igs|iges|sat|x_t|ipt|iam|idw|ipj|f3d|sld\w+|dwg|dxf|stl|obj|fbx|glb|gltf|usd\w?|abc|ifc|skp|3mf|3ds|3dm|jt|prt|catpart|catproduct|dae|ply|vdb|mp4|mov|avi|mkv|webm|mp3|wav|m4a|ogg|flac|png|jpe?g|heic|tiff?|exr|hdr|bmp|webp|psd|ai|eps|svg|gif|pdf|docx?|xlsx?|pptx?|od[tsp]|rtf|txt|md|csv|nc|tap|gcode|zip|7z|rar|frsetup|lnk|url)$'
+$CodeKinds = '\.(py|pyi|pyc|pyd|dll|so|dylib|exe|toml|json|js|css|html|gz|npz|npy|whl|ps1|bat|typed|ico)$'
 $Compiled = '(^|/)__pycache__/[^/]+\.pyc(\.\d+)?$'
 $UnpackList = "fresing_unpacking.txt"                        # in a folder that is being unpacked: the names the zip holds
 $UnpackPart = "_.fresing-part"                               # ... and the file it is busy with
@@ -187,7 +190,8 @@ function Remove-EmptyFolders([string]$root, $w) {
     }
 }
 
-# A list of names, one a line, with the size and the time in the zip behind a tab where they are known ("#": a remark).
+# A list of names, one a line, with the size, the time in the zip and the SHA-256 behind tabs where they are known ("#": a remark;
+# "#sha256", the sum and a name: the extension's list says it so, a script from before 0990a reads the sizes only).
 # $null: not there, not readable ($script:Held: it is there and could not be read) or empty
 function Read-List([string]$file) {
     $script:Held = $false
@@ -195,6 +199,7 @@ function Read-List([string]$file) {
     $names = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([StringComparer]::OrdinalIgnoreCase)
     try {
         foreach ($line in [IO.File]::ReadAllLines($file)) {
+            if ($line -match '^#sha256\t([0-9a-f]{64})\t(.+)$' -and $names.ContainsKey($Matches[2])) { $names[$Matches[2]] += "`t`t" + $Matches[1] }
             if (-not $line -or $line[0] -eq '#') { continue }
             $name, $rest = $line.Split([char[]]"`t", 2)
             $names[$name] = [string]$rest
@@ -204,34 +209,56 @@ function Read-List([string]$file) {
     return $names
 }
 
-# The lines of such a list for the files of an open zip whose names begin with $top
-function List-OfZip($zip, [string]$top) {
+# The lines of such a list for the files of an open zip whose names begin with $top; -Sums: with their checksums
+function List-OfZip($zip, [string]$top, [switch]$Sums) {
     foreach ($e in $zip.Entries) {
         $n = $e.FullName.Replace('\', '/')
         if ($n.EndsWith("/") -or -not $n.StartsWith($top)) { continue }
-        "$($n.Substring($top.Length))`t$($e.Length)`t$($e.LastWriteTime.DateTime.ToString('yyyy-MM-dd HH:mm:ss', [Globalization.CultureInfo]::InvariantCulture))"
+        $line = "$($n.Substring($top.Length))`t$($e.Length)`t$($e.LastWriteTime.DateTime.ToString('yyyy-MM-dd HH:mm:ss', [Globalization.CultureInfo]::InvariantCulture))"
+        if ($Sums) {
+            $s = $e.Open()
+            try { $line += "`t" + (Get-FileHash -Algorithm SHA256 -InputStream $s).Hash.ToLower() } finally { $s.Dispose() }
+        }
+        $line
     }
 }
 
-# Is the file with this stamp the one the list names? A list of names only cannot tell. The time in a zip is a clock on a
-# wall: a day and a bit is left for time zones. What somebody saved over such a file is years younger than the zip.
-function Is-AsListed([string]$entry, [string]$stamp) {
-    if (-not $entry) { return $true }
-    $size, $time = $entry.Split([char[]]"`t", 2)
+# Is the file $path with this stamp the one the list names? By its checksum; else by its time: the time in a zip is a clock on a
+# wall, a day and a bit is left for time zones (what somebody saved over such a file is years younger than the zip). A list with
+# sizes only: when it is not younger than what came with it ($made: ticks). Nothing of these: that cannot be told, so no
+function Is-AsListed([string]$entry, [string]$stamp, [string]$path, [string]$made = "") {
+    if (-not $entry) { return $false }
+    $size, $time, $sha = $entry.Split([char[]]"`t", 3)
     $len, $ticks = $stamp.Split([char[]]'|', 2)
     if ($size -ne $len) { return $false }
-    if (-not $time) { return $true }
+    if ($sha) { try { return ((Get-FileHash -Algorithm SHA256 -LiteralPath $path -ErrorAction Stop).Hash -eq $sha) } catch { return $false } }
+    if (-not $time) { return (Is-FromThen $stamp $made $path) }
     try {
         $was = [datetime]::ParseExact($time, 'yyyy-MM-dd HH:mm:ss', [Globalization.CultureInfo]::InvariantCulture)
         return ([math]::Abs(((New-Object DateTime -ArgumentList ([long]$ticks)) - $was).TotalHours) -le 26)
     } catch { return $false }
 }
 
-# $rel: a path in a folder a zip is unpacked in, $list: what the zip holds
-function Is-UnpackFile([string]$rel, $list, [string]$stamp) {
+# When this file came to its place, in ticks (a file copied in Explorer keeps the time it was saved, not this one)
+function Born-Of([string]$path) { try { return [IO.File]::GetCreationTimeUtc($path).Ticks } catch { return [long]::MaxValue } }
+# Was the file with this stamp there, as it is, within ten minutes of $made (ticks)? Later: somebody saved or put it there since
+function Is-FromThen([string]$stamp, [string]$made, [string]$path) {
+    if (-not $made -or $stamp -notmatch '^\d+\|(\d+)$') { return $false }
+    $until = [long]$made + 6000000000
+    return ([long]$Matches[1] -le $until -and (Born-Of $path) -le $until)
+}
+# When $path was put there or saved last, in ticks; "": no file there
+function Made-Of([string]$path) {
+    $ticks = ([string](Stamp-Of $path)).Split([char[]]'|', 2)[1]
+    if (-not $ticks) { return "" }
+    return [string][math]::Max([long]$ticks, [long](Born-Of $path))
+}
+
+# $rel: a path in the folder $root a zip is unpacked in, $list: what the zip holds
+function Is-UnpackFile([string]$root, [string]$rel, $list, [string]$stamp) {
     if ($null -eq $list) { return $false }
-    if ($rel -eq $UnpackPart) { return $true }                                         # (the one it was busy with)
-    return ($list.ContainsKey($rel) -and $list[$rel] -and (Is-AsListed $list[$rel] $stamp))
+    if ($rel -eq $UnpackPart -or ($rel -like "*.fresing-part" -and $list.ContainsKey($rel.Substring(0, $rel.Length - 13)))) { return $true }    # (the one it was busy with)
+    return ($list.ContainsKey($rel) -and (Is-AsListed $list[$rel] $stamp (Full-Path $root $rel)))
 }
 
 # The files a Blender zip put into its folder: "<folder>.files.txt" beside it, written when it was unpacked; an install from
@@ -266,12 +293,20 @@ function Is-BlenderFile([string]$rel, $list, [string]$stamp) {
     if ($rel -match $Compiled -or $rel -match '(^|/)(desktop\.ini|Thumbs\.db)$') { return $true }
     if ($null -eq $list -or -not $list.ContainsKey($rel)) { return $false }
     if (-not $list[$rel]) { return ($rel -notmatch $WorkKinds) }     # (a list of names only, 0943: a picture or a .blend may be saved over)
-    return (Is-AsListed $list[$rel] $stamp)
+    return (Is-AsListed $list[$rel] $stamp "")
 }
 
 # What is known of the extension in $dir: its list of files; "old" = a version from before that list, or one whose list is
-# damaged: then the names of the version next to this script; "held" = the list cannot be read now, "none" = nothing to go by
+# damaged: then the names of the version next to this script; "held" = the list cannot be read now, "none" = nothing to go by.
+# Made: when it was put there (its manifest's time; damaged, without a manifest: its list's)
 function Extension-Info([string]$dir) {
+    $info = Extension-Kind $dir
+    $info.Dir = $dir
+    $info.Made = Made-Of (Full-Path $dir "blender_manifest.toml")
+    if (-not $info.Made) { $info.Made = Made-Of (Full-Path $dir $ExtensionList) }
+    return $info
+}
+function Extension-Kind([string]$dir) {
     $file = Full-Path $dir $ExtensionList
     $list = Read-List $file
     if ($script:Held) { return @{ Kind = "held"; List = $null } }
@@ -289,18 +324,18 @@ function Extension-Info([string]$dir) {
 # $rel: a path in the extension's folder
 function Is-ExtensionFile([string]$rel, $info, [string]$stamp) {
     if ($rel -match $Compiled -or $rel -eq $ExtensionList -or $rel -eq "blender_manifest.toml") { return $true }
-    if ($info.Kind -eq "list") { return ($info.List.ContainsKey($rel) -and (Is-AsListed $info.List[$rel] $stamp)) }
+    $path = Full-Path $info.Dir $rel
+    if ($info.Kind -eq "list") { return ($info.List.ContainsKey($rel) -and (Is-AsListed $info.List[$rel] $stamp $path $info.Made)) }
     if ($info.Kind -eq "old") {
-        # (its code goes; a picture, a paper or a model only when the newer version has one of that name, a model of that size)
-        if ($rel -notmatch $WorkKinds) { return $true }
+        # (its code goes, unless it was saved since; a picture, a paper or a model only when the newer version has one of that name,
+        # a model of that size)
+        if (-not (Is-FromThen $stamp $info.Made $path)) { return $false }
+        if ($rel -match $CodeKinds -or $rel -eq "licenses/LICENSE") { return $true }
         if ($null -eq $info.List -or -not $info.List.ContainsKey($rel)) { return $false }
-        return ($rel -notmatch $ProjectKinds -or (Is-AsListed $info.List[$rel] $stamp))
+        return ($rel -notmatch $ProjectKinds -or $info.List[$rel].Split([char[]]"`t", 2)[0] -eq $stamp.Split([char[]]'|', 2)[0])
     }
     return $false
 }
-
-# $rel: a path in the app template's folder
-function Is-TemplateFile([string]$rel) { return ($rel -match '^(__init__\.py|splash\.png)(\.new)?$' -or $rel -match $Compiled) }
 
 # (a link to a file counts as the file it leads to, so not FileInfo's length)
 function Length-Of([string]$file) { $s = [IO.File]::OpenRead($file); try { return $s.Length } finally { $s.Dispose() } }
@@ -312,15 +347,53 @@ function Same-File([string]$a, [string]$b) {
     } catch { return $false }
 }
 
-# Where $src goes when $want may be taken: $want, or with " (own)", " (own 2)" ... before its ending - never over another file.
-# The same file is there already: its path
-function Free-Name([string]$src, [string]$want) {
-    $to = $want
-    for ($n = 1; (Is-There $to) -and -not ($src -and (Same-File $src $to)); $n++) {
-        $to = Join-Path ([IO.Path]::GetDirectoryName($want)) ([IO.Path]::GetFileNameWithoutExtension($want) +
-            $(if ($n -eq 1) { " (own)" } else { " (own $n)" }) + [IO.Path]::GetExtension($want))
+# The app's layout holds two files, the start picture and its code: $rel is one of them, or its half copy
+$LayoutFiles = '^(__init__\.py|splash\.png)(\.new)?$'
+# Is the layout's file $path the app's? It is, byte for byte, the one that came with an extension in one of $dirs (or with a zip:
+# its app_template folder). A picture or code of the user's own under that name is his
+function Is-LayoutFile([string]$path, $dirs) {
+    $name = [IO.Path]::GetFileName($path) -replace '\.new$', ''
+    foreach ($d in $dirs) { if ($d -and (Same-File $path (Join-Path $d $name))) { return $true } }
+    return $false
+}
+
+# Where $src goes in $root as $rel: under that name, or with " (own)", " (own 2)" ... before its ending - never over another
+# file, and never through a link: a folder on the way that is a link (or a file) gets " (own)" too. A copy of the same file is
+# there already: its path
+function Free-Name([string]$src, [string]$root, [string]$rel) {
+    $at = $root
+    $names = $rel.Split([char[]]'/')
+    for ($i = 0; $i -lt $names.Length; $i++) {
+        $folder = $i -lt $names.Length - 1
+        $stem = if ($folder) { $names[$i] } else { [IO.Path]::GetFileNameWithoutExtension($names[$i]) }
+        $to = [IO.Path]::Combine($at, $names[$i])
+        for ($n = 1; ; $n++) {
+            $link = Is-Link $to
+            if (-not $link -and -not (Is-There $to)) { break }
+            if (-not $link -and $folder -and [IO.Directory]::Exists($to)) { break }
+            if (-not $link -and -not $folder -and $src -and (Same-File $src $to)) { break }
+            $to = [IO.Path]::Combine($at, $stem + $(if ($n -eq 1) { " (own)" } else { " (own $n)" }) + $names[$i].Substring($stem.Length))
+        }
+        $at = $to
     }
-    return $to
+    return $at
+}
+
+# When the last install was done (installed.txt is written last); "": not known
+function Made-Install([string]$installDir) {
+    $f = Full-Path $installDir "installed.txt"
+    try { if ([IO.File]::ReadAllText($f) -match '^Fresing Render \(partly') { return "" } } catch { return "" }
+    $made = Made-Of $f
+    if (-not $made) { return "" }
+    return [string]([long]$made - 6000000000)                             # (the last file of all: nothing of that install is younger)
+}
+# Is this licence text ($rel in "licenses") the app's? Nobody touched it since the last install was done, or it is, byte for byte,
+# the one in a "licenses" folder of the app's in $dirs. One that was saved over is the user's
+function Is-LicenceFile([string]$path, [string]$rel, [string]$stamp, [string]$made, $dirs) {
+    if (Is-Link $path) { return $false }
+    if (Is-FromThen $stamp $made $path) { return $true }
+    foreach ($d in $dirs) { if ($d -and (Same-File $path (Full-Path $d $rel))) { return $true } }
+    return $false
 }
 
 # The licence texts that "licenses/third-party/SOURCES.txt" names, with it
@@ -342,6 +415,10 @@ function Copy-Whole([string]$from, [string]$to) {
             [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($to))
             if ([IO.File]::Exists($part)) { [IO.File]::SetAttributes($part, [IO.FileAttributes]::Normal) }
             [IO.File]::Copy($from, $part, $true)
+            if (-not ([IO.File]::GetAttributes($part) -band [IO.FileAttributes]::ReadOnly)) {      # (on the disk before the first one goes)
+                $s = [IO.File]::Open($part, "Open", "ReadWrite")
+                try { $s.Flush($true) } catch { if (($_.Exception.GetBaseException().HResult -band 0xFFFF) -eq 112) { throw } } finally { $s.Dispose() }
+            }
             if (-not (Same-File $from $part) -or $null -eq $stamp -or (Stamp-Of $from) -ne $stamp) { throw "$from was not copied whole" }
             [IO.File]::Move($part, $to)
             return $stamp
@@ -401,9 +478,14 @@ foreach ($p in @(@("Fresing Assets", ""), @("Fresing Assets.old", "from the olde
         $Packs += @{ Name = $p[0]; Dir = $dir; To = $p[1]; Look = $w; Own = @(Own-PackFiles $dir $w) }
     }
 }
-# a folder in which the app was preparing a pack when it was stopped, without the zip's list: a pack like the others
+# a folder in which the app was preparing a pack when it was stopped, without the zip's list (or one with sizes only, before task
+# 0990a: a size does not say whose a file is): a pack like the others
 foreach ($d in @(Get-ChildItem -LiteralPath $InstallDir -Directory -Force -ErrorAction SilentlyContinue)) {
-    if ($d.Name -notmatch '^Fresing Assets\.part(-\d+)?$' -or (Is-LinkItem $d) -or (Is-There (Join-Path $d.FullName $UnpackList))) { continue }
+    if ($d.Name -notmatch '^Fresing Assets\.part(-\d+)?$' -or (Is-LinkItem $d)) { continue }
+    if (Is-There (Join-Path $d.FullName $UnpackList)) {
+        $list = Read-List (Join-Path $d.FullName $UnpackList)
+        if ($null -eq $list -or @($list.Values | Where-Object { $_ -match "`t" }).Count) { continue }
+    }
     $w = Walk-Folder $d.FullName
     $Packs += @{ Name = $d.Name; Dir = $d.FullName; To = "from the unpacked pack/"; Look = $w; Own = @(Own-PackFiles $d.FullName $w) }
 }
@@ -472,6 +554,7 @@ if ($OwnFiles -eq "remove") {
 
 Write-Host "Removing Fresing Render from $InstallDir" -ForegroundColor Cyan
 Write-Host "Your projects (.blend files), renders and backups are kept, also those in this folder."
+Write-Host "The app's settings go, with the set-ups and presets saved in it. Other add-ons in its Blender stay."
 
 $running = Get-Process -Name blender, blender-launcher, "Fresing Render" -ErrorAction SilentlyContinue |
     Where-Object { $_.Path -and $_.Path.StartsWith("$InstallDir\", [StringComparison]::OrdinalIgnoreCase) }
@@ -491,7 +574,12 @@ foreach ($d in @(Get-ChildItem -LiteralPath $InstallDir -Directory -Force -Error
         $list = Blender-List $InstallDir $d.Name
         $Blenders[$d.Name] = @{ Name = $d.Name; List = $list; Extensions = @{}; Backups = @{} }
         $file = Full-Path $InstallDir (($d.Name -replace '\.old\d*$', '') + ".files.txt")
-        if ($null -eq $list) { [void](Read-List $file); if ($script:Held) { $Locked += [IO.Path]::GetFileName($file) } }
+        if ($null -eq $list) {
+            # (refused for a moment only: the next look has it)
+            $list = Blender-List $InstallDir $d.Name
+            $Blenders[$d.Name].List = $list
+            if ($null -eq $list) { [void](Read-List $file); if ($script:Held) { $Locked += [IO.Path]::GetFileName($file) } }
+        }
         if ((Has-Sizes $list) -and -not (Has-Sizes (Read-List $file))) {
             try { [IO.File]::WriteAllLines($file, [string[]]@($list.Keys | ForEach-Object { "$_`t$($list[$_])" })) } catch { }
         }
@@ -510,45 +598,83 @@ $Look = Walk-Folder $InstallDir
 $UnpackLists = @{}
 foreach ($d in @($Look.Folders | Where-Object { $_ -match '^(_unpack\d*|_assets_unpack\d*|Fresing Assets\.part(-\d+)?)$' })) {
     $UnpackLists[$d] = Read-List (Full-Path $InstallDir "$d/$UnpackList")
+    if ($script:Held) { $UnpackLists[$d] = Read-List (Full-Path $InstallDir "$d/$UnpackList") }
+    if ($script:Held) { $Locked += "$d/$UnpackList" }
 }
 $ToolFiles = '^(Self test|PC check \((quick|full|heavy|stress)\)|Safe start|User guide)\.lnk$|^Uninstall-FresingRender\.ps1(\.new)?$'
 $TopFiles = '^(installed\.txt|set_prefs\.py|set_shortcuts\.py|selftest_launcher\.py|fresing-render\.ico(\.[\d.]+\.new)?|Uninstall Fresing Render\.lnk|blender-[\d.]+-windows-x64\.(zip(\.part)?|files\.txt(\.new)?)|FresingAssets-[\d.]+\.zip(\.part)?|BIT[0-9A-F]+\.tmp)$'
-# (the portable folder: Blender's and the app's settings; $rel is the path in it, $b the Blender it belongs to)
+# The portable folder: Blender's and the app's settings. Task 0990a: each file by the name Blender or the app gives it, or - where
+# names are free (a cache, a kit, a preset) - by a kind that only they write there. Never "everything in this folder": a folder
+# or the beginning of a name does not say whose a file is. (-cmatch: they write their names in small letters.)
+# $rel: the path in the portable folder, $b: the Blender it belongs to
+$Half = '(\.[\w-]+)*\.(tmp|part|new|partial)'                     # what a file is called while it is written
+$SettingsNames = @(
+    '^config/(fresing_render/)?((startup|userpref)\.blend(\d+|@)?|bookmarks\.txt|recent-files\.txt|recent-searches\.txt|platform_support\.txt|stale-pending)$',
+    "^config/fresing_[a-z0-9_]+\.(json|log)(\.old|\.bak|\.broken|\.newer|$Half)?$", '^config/\.fresing_locations-\w+\.tmp$',
+    "^config/fresing_update/((status|progress|installing|plan|mend)\.json($Half)?|update\.log(\.old|$Half)?|update example\.log|update_helper\.py($Half)?|update_window\.(py|ico)($Half)?|backup/not_put_back\.json($Half)?)$",
+    '^config/(fresing_update/(p\d+-)?fresing_render-|fresing_assets_update/(p\d+-)?FresingAssets-)[\d.]+(-\d+)?\.zip(\.part)?$',
+    "^config/fresing_pccheck/((history|running)\.json($Half)?|last_run\.txt($Half)?|cancel\.flag|pictures/[^/]+/[a-z0-9_. -]+\.png)$",
+    "^config/fresing_queue/(queue\.json(\.bak|\.lock|$Half)?|open_apps/app_\d+\.json($Half)?)$",
+    "^config/fresing_queue/runs/[^/]+/((log|fingerprint)\.txt|(queue|status|done_\w+)\.json($Half)?|(stop|stop_now|(stop|skip|again)_\w+))$",
+    '^config/fresing_demo_kits/[^/]+/.+\.(py|json|toml)$', "^config/fresing_setups/.+\.json($Half)?$",
+    '^cache/(kernels|cycles)/.+\.(cubin|ptx|optixir|hipfb|spv|bin|zst|log|lock)$',
+    "^(datafiles/fresing_render|extensions/\.user/[^/]+/fresing_render)/cache/.+\.(npz|npy|json|log)($Half)?$",
+    "^(datafiles/fresing_render|extensions/\.user/[^/]+/fresing_render)/cache/[^/]+_[0-9a-f]{12}/textures/\d{3,}_[\w.-]+\.(png|jpe?g|webp|gif|bmp|tga|tiff?|exr|hdr|dds|ktx2?)$",
+    # (the pictures the app keeps there, each kind in its own folder: shore and wake maps, the baked sea, gear, looks, vehicles)
+    "^(datafiles/fresing_render|extensions/\.user/[^/]+/fresing_render)/cache/(shore/[0-9a-f]{8,}_\d+(_\w+)?\.exr|wake/wake_[0-9a-f]{8,}_(last|first|wide)\.exr|sea/[^/]+/([^/]+/t\d+_\d{4,}\.exr|projects\.txt)|(gear|asset)_pictures/v[\w.]+/(\.used|[^/]+_\d{2,4}\.png)|vehicle_pictures/o?[0-9a-f]{8,}\.png)($Half)?$",
+    '^scripts/presets/.+\.(py|xml)$',
+    "^extensions/(\.cache/compat\.dat|[^/]+/\.blender_ext/index\.(json|lock))($Half)?$",
+    '^extensions/\.local/lib/[^/]+/site-packages/[^/]+\.dist-info/(RECORD|INSTALLER|REQUESTED)$')
 function Is-SettingsFile([string]$rel, $b, [string]$stamp) {
-    if ($rel -match '^cache/') { return ($rel -notmatch $WorkKinds) }                       # Cycles' kernels
-    if ($rel -match '^config/(fresing_render/)?((startup|userpref)\.blend\d*|bookmarks\.txt|recent-files\.txt|recent-searches\.txt|platform_support\.txt|stale-pending)$') { return $true }
-    if ($rel -match '^config/fresing_render/') { return ($rel -notmatch $WorkKinds) }
-    # the app's own folders in config, each by what the app writes there: an update, a new pack, the PC check, kits, the queue
-    if ($rel -match '^config/fresing_update/backup/(fresing_render[^/]*)/(.+)$') {
+    if ($rel -match $Compiled) { return ($rel -match '^(scripts/startup/bl_app_templates_user/fresing_render|config/fresing_(update|demo_kits/.+)|extensions/(\.local|[^/]+/fresing_render)(/.+)?)/__pycache__/[^/]+$') }
+    foreach ($name in $SettingsNames) { if ($rel -cmatch $name) { return $true } }
+    if ($rel -match '^(scripts/startup/bl_app_templates_user/fresing_render|config/fresing_update/backup/app_template[^/]*)/[^/]+$') { return $AppLayout.ContainsKey("$($b.Name)/portable/$rel") }
+    # the safety copy of an update, the extension, and the libraries Blender unpacked for it: each by its own list
+    if ($rel -match '^config/fresing_update/backup/(fresing_render[^/]*|kept)/(.+)$') {
         $copy, $in = $Matches[1], $Matches[2]
         return ($b.Backups.ContainsKey($copy) -and (Is-ExtensionFile $in $b.Backups[$copy] $stamp))
     }
-    if ($rel -match '^config/fresing_update/backup/app_template[^/]*/(.+)$') { return (Is-TemplateFile $Matches[1]) }
-    if ($rel -match '^config/(fresing_update/fresing_render-|fresing_assets_update/FresingAssets-)[\d.]+(-\d+)?\.zip(\.part)?$') { return $true }
-    if ($rel -match '^config/fresing_pccheck/(pictures/.+\.png|last_run\.txt)$') { return $true }
-    if ($rel -match '^config/fresing_queue/runs/[^/]+/(log|fingerprint)\.txt$') { return $true }
-    if ($rel -match '^config/\.?fresing_') { return ($rel -notmatch $WorkKinds) }
-    if ($rel -match '^(datafiles/fresing_render/cache|extensions/\.user/[^/]+/fresing_render)/') { return ($rel -notmatch $WorkKinds) }
-    if ($rel -match '^scripts/startup/bl_app_templates_user/fresing_render/(.+)$') {
-        if ($Matches[1] -eq "splash.png") { return $AppSplash.ContainsKey("$($b.Name)/portable/$rel") }
-        return (Is-TemplateFile $Matches[1])
-    }
-    if ($rel -match '^scripts/presets/') { return ($rel -notmatch $WorkKinds) }
-    if ($rel -match '^extensions/([^/]+)/fresing_render/(.+)$') {
+    if ($rel -match '^extensions/([^/.][^/]*)/fresing_render/(.+)$') {
         $repo, $in = $Matches[1], $Matches[2]
         return ($b.Extensions.ContainsKey($repo) -and (Is-ExtensionFile $in $b.Extensions[$repo] $stamp))
     }
-    if ($rel -match '^extensions/[^/]+/[^/]+/') { return ($rel -notmatch $ProjectKinds) }   # other extensions, the import cache
-    if ($rel -match '^extensions/') { return ($rel -notmatch $WorkKinds) }
-    return $false
-}
-# (the start picture in the app's layout: the app's when the extension has the same)
-$AppSplash = @{}
-foreach ($n in $Blenders.Keys) {
-    $at = "$n/portable/scripts/startup/bl_app_templates_user/fresing_render/splash.png"
-    foreach ($e in $Blenders[$n].Extensions.Keys) {
-        if (Same-File (Full-Path $InstallDir $at) (Full-Path $InstallDir "$n/portable/extensions/$e/fresing_render/app_template_files/splash.png")) { $AppSplash[$at] = $true }
+    if ($rel -match '^extensions/\.local/') {
+        $at = "$($b.Name)/portable/$rel"
+        return ($Wheels.ContainsKey($at) -and (Is-AsListed $Wheels[$at] $stamp (Full-Path $InstallDir $at)))
     }
+    return $false                                                                          # (other add-ons: this app did not make them)
+}
+# (the libraries of the extensions, as each one's own RECORD lists them: a name, sha256=<base64>, a size)
+$Wheels = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([StringComparer]::OrdinalIgnoreCase)
+foreach ($rel in $Look.Files) {
+    if ($rel -notmatch '^(blender-[^/]+/portable/extensions/\.local/lib/[^/]+/site-packages/)[^/]+\.dist-info/RECORD$') { continue }
+    $base = $Matches[1]
+    try {
+        foreach ($line in [IO.File]::ReadAllLines((Full-Path $InstallDir $rel))) {
+            # (a file Blender 5.2.3 moved out of the library's "<name>.data/platlib": it writes the old path there letter by letter,
+            # "x.dll,m,a,n,...", and the sum is lost. A name with the start of the file's own SHA-256 in it says it too)
+            if ($line -match '^([^",/\\]+-([0-9a-f]{32})\.dll)((,.)+)$') {
+                $name, $start, $was = $Matches[1], $Matches[2], $Matches[3]
+                $dll = Full-Path $InstallDir ($base + $name)
+                if ((($was -replace ',(.)', '$1') -replace '^[^/]+\.data/(platlib|purelib)/', '') -ne $name -or -not [IO.File]::Exists($dll)) { continue }
+                $sum = (Get-FileHash -Algorithm SHA256 -LiteralPath $dll -ErrorAction SilentlyContinue).Hash
+                if ($sum -and $sum.StartsWith($start, [StringComparison]::OrdinalIgnoreCase)) { $Wheels[$base + $name] = "$((New-Object IO.FileInfo -ArgumentList $dll).Length)`t`t$sum" }
+                continue
+            }
+            if ($line -notmatch '^"?(.+?)"?,sha256=([\w-]{43}),(\d+)$') { continue }
+            $sum = [BitConverter]::ToString([Convert]::FromBase64String($Matches[2].Replace('-', '+').Replace('_', '/') + "=")).Replace("-", "")
+            $size, $name = $Matches[3], $Matches[1].Replace('\', '/')
+            $Wheels[$base + $name] = "$size`t`t$sum"
+        }
+    } catch { }
+}
+# (the two files of the app's layout, also in an update's safety copy: the app's when an extension here brought them)
+$AppLayout = @{}
+$Brought = @($(if ($PSScriptRoot) { Join-Path $PSScriptRoot "app_template/fresing_render" }))
+foreach ($b in $Blenders.Values) { foreach ($i in (@($b.Extensions.Values) + @($b.Backups.Values))) { $Brought += Join-Path $i.Dir "app_template_files" } }
+foreach ($rel in $Look.Files) {
+    if ($rel -match '^blender-[^/]+/portable/(scripts/startup/bl_app_templates_user/fresing_render|config/fresing_update/backup/app_template[^/]*)/([^/]+)$' -and
+        $Matches[2] -match $LayoutFiles -and (Is-LayoutFile (Full-Path $InstallDir $rel) $Brought)) { $AppLayout[$rel] = $true }
 }
 # (the folders in the install folder that the installer and the app made)
 function Is-OurTop([string]$top) {
@@ -558,24 +684,35 @@ function Is-OurTop([string]$top) {
 $Texts = @{}
 foreach ($n in (Licence-Texts (Join-Path $InstallDir "licenses/third-party"))) { $Texts[$n] = $true }
 foreach ($rel in $Look.Files) { if ($rel -match '^blender-[^/]+/portable/extensions/[^/]+/fresing_render/licenses/third-party/([^/]+)$') { $Texts[$Matches[1]] = $true } }
+$TextDirs = @(foreach ($b in $Blenders.Values) { foreach ($i in $b.Extensions.Values) { Join-Path $i.Dir "licenses" } })
+$MadeTop = Made-Install $InstallDir
+# a Blender zip the installer loaded: of a version it installed or was installing
+function Is-OurZip([string]$name) {
+    return ($Blenders.ContainsKey($name) -or [IO.File]::Exists((Join-Path $InstallDir "$name.files.txt")) -or
+            ($PSScriptRoot -and [IO.File]::Exists((Join-Path $PSScriptRoot "$name.files.txt"))))
+}
 function Is-OurFile([string]$rel) {
+    if ($rel -match '^(blender-[\d.]+-windows-x64)\.zip(\.part)?$') { return (Is-OurZip $Matches[1]) }
+    if ($rel -match '^(set_prefs|set_shortcuts|selftest_launcher)\.py$') { return (Is-FromThen $Look.Stamp[$rel] $MadeTop (Full-Path $InstallDir $rel)) }
     if ($rel -notmatch '/') { return ($rel -match $TopFiles -or $rel -match '^(desktop\.ini|Thumbs\.db)$') }
     $top, $rest = $rel.Split([char[]]'/', 2)
     $stamp = $Look.Stamp[$rel]
     if ($rest -match '(^|/)(desktop\.ini|Thumbs\.db)$') { return (Is-OurTop $top) }           # Explorer's own
     if ($top -eq "Tools") { return ($rest -match $ToolFiles) }
     if ($top -eq "licenses") {
-        if ($rest -match '^third-party/([^/]+)$') { return $Texts.ContainsKey($Matches[1]) }
-        return ($rest -match '^(LICENSE|THIRD-PARTY-NOTICES\.md|COMPANY-USE\.md)$')
+        if ($rest -match '^third-party/([^/]+)$') { if (-not $Texts.ContainsKey($Matches[1])) { return $false } }
+        elseif ($rest -notmatch '^(LICENSE|THIRD-PARTY-NOTICES\.md|COMPANY-USE\.md)$') { return $false }
+        return (Is-LicenceFile (Full-Path $InstallDir $rel) $rest $stamp $MadeTop $TextDirs)
     }
     if ($top -match '^Fresing Assets(\.old|\.new)?$') { return $false }                       # the packs: their own list, below
     if ($UnpackLists.ContainsKey($top)) {
         if ($rest -eq $UnpackList -or ($rest -eq "fresing_ready.json" -and $null -ne $UnpackLists[$top])) { return $true }
-        if ($null -ne $UnpackLists[$top]) { return (Is-UnpackFile $rest $UnpackLists[$top] $stamp) }
+        if ($null -ne $UnpackLists[$top]) { return (Is-UnpackFile (Full-Path $InstallDir $top) $rest $UnpackLists[$top] $stamp) }
         if ($top -notmatch '^_unpack' -or $rest -notmatch '^blender-[\d.]+-windows-x64/') { return $false }
+        $in = Full-Path $InstallDir $rel.Substring(0, $rel.Length - $rest.Length + $rest.IndexOf('/'))
         $top, $rest = $rest.Split([char[]]'/', 2)                                              # an installer before 0960
         if (-not $OldUnpacks.ContainsKey($top)) { $OldUnpacks[$top] = Blender-List $InstallDir $top }
-        return ($rest -notmatch '^portable/' -and (Is-UnpackFile $rest $OldUnpacks[$top] $stamp))
+        return ($rest -notmatch '^portable/' -and (Is-UnpackFile $in $rest $OldUnpacks[$top] $stamp))
     }
     if (-not $Blenders.ContainsKey($top)) { return $false }
     if ($rest -match '^portable/') { return (Is-SettingsFile $rest.Substring(9) $Blenders[$top] $stamp) }
@@ -612,7 +749,7 @@ if ($OwnCount) {
                 # (it goes as it was when it was copied: saved after that, it stays where it is)
                 $src = Full-Path $p.Dir $rel
                 $stamp = [string](Stamp-Of $src)
-                $to = Free-Name $src (Full-Path $keepDir ($p.To + $rel))
+                $to = Free-Name $src $keepDir ($p.To + $rel)
                 if (-not (Is-There $to)) {
                     $stamp = Copy-Whole $src $to
                     $copied.Add($to.Substring($keepDir.Length + 1).Replace('\', '/'))
@@ -639,15 +776,35 @@ $Desktop = [Environment]::GetFolderPath("Desktop")
 $Programs = [Environment]::GetFolderPath("Programs")
 # task 0212: "Fresing Render" on the Desktop and in the Start menu (the Tools folder goes with the install folder),
 # and what installs before 0212 made: two more on the Desktop and the Start-menu folder "Fresing Render"
-foreach ($n in @("Fresing Render.lnk", "Fresing Render - PC check.lnk", "Fresing Render - PC check (heavy).lnk")) {
-    Remove-Item -LiteralPath (Join-Path $Desktop $n) -Force -ErrorAction SilentlyContinue
+# Task 0990a: each only when it starts a program of this install - never another install's, or one of the user's own
+$Shell = $null
+try { $Shell = New-Object -ComObject WScript.Shell } catch { }
+$Inside = $InstallDir + [IO.Path]::DirectorySeparatorChar
+function Remove-Shortcut([string]$path) {
+    if (-not [IO.File]::Exists($path)) { return }
+    $to = ""
+    try { $to = [string]$Shell.CreateShortcut($path).TargetPath } catch { }
+    if (-not $to) {
+        try {                                                                  # (its folder stands in it in plain UTF-16)
+            $bytes = [IO.File]::ReadAllBytes($path)
+            foreach ($at in 0, 1) { if ($bytes.Length -gt $at -and [Text.Encoding]::Unicode.GetString($bytes, $at, $bytes.Length - $at).IndexOf($Inside, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $to = $Inside } }
+        } catch { }
+    }
+    if ($to.StartsWith($Inside, [StringComparison]::OrdinalIgnoreCase)) { Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue }
+    if ([IO.File]::Exists($path)) { Write-Host "   The shortcut $path stays: it does not start this install$(if ($to) { " but $to" })" }
 }
-Remove-Item -LiteralPath (Join-Path $Programs "Fresing Render.lnk") -Force -ErrorAction SilentlyContinue
+foreach ($n in @("Fresing Render.lnk", "Fresing Render - PC check.lnk", "Fresing Render - PC check (heavy).lnk")) { Remove-Shortcut (Join-Path $Desktop $n) }
+Remove-Shortcut (Join-Path $Programs "Fresing Render.lnk")
 $OldMenu = Join-Path $Programs "Fresing Render"
-Get-ChildItem -LiteralPath $OldMenu -Filter "Fresing Render*.lnk" -Force -ErrorAction SilentlyContinue |
-    Remove-Item -Force -ErrorAction SilentlyContinue
-if ((Test-Path -LiteralPath $OldMenu) -and -not (Get-ChildItem -LiteralPath $OldMenu -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne "desktop.ini" })) {
-    Remove-Item -LiteralPath $OldMenu -Recurse -Force -ErrorAction SilentlyContinue      # (somebody else's shortcut in it: it stays)
+foreach ($n in @("Fresing Render.lnk", "Fresing Render - safe start.lnk", "Fresing Render - Self test.lnk",
+                 "Fresing Render - PC check (quick).lnk", "Fresing Render - PC check (full).lnk",
+                 "Fresing Render - PC check (heavy).lnk", "Fresing Render - User guide.lnk")) { Remove-Shortcut (Join-Path $OldMenu $n) }
+if ([IO.Directory]::Exists($OldMenu) -and -not (Is-Link $OldMenu)) {
+    $w = Walk-Folder $OldMenu
+    if (-not $w.Unread.Count -and -not $w.Links.Count -and -not @($w.Files | Where-Object { $_ -ne "desktop.ini" }).Count) {
+        Remove-Files $OldMenu $w.Files $w | Out-Null                           # (somebody else's shortcut in it: it stays)
+        Remove-EmptyFolders $OldMenu $w
+    }
 }
 # task 0217: the app's own folder in the Toolbox folder (only that one; never through a link or junction)
 $ToolboxHome = if ($env:TOOLBOX_HOME) { $env:TOOLBOX_HOME } elseif ($env:USERPROFILE) { Join-Path $env:USERPROFILE "Toolbox" } else { "" }
@@ -659,27 +816,36 @@ if ($ToolboxHome -and [IO.Path]::IsPathRooted($ToolboxHome)) {
         if ($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { $linked = $true }
     }
     if ((Test-Path -LiteralPath $ToolboxMine -PathType Container) -and -not $linked) {
-        try {
-            # links and junctions inside go first, one by one and deepest first, as links only (never followed)
-            Get-ChildItem -LiteralPath $ToolboxMine -Recurse -Force -Attributes ReparsePoint -ErrorAction SilentlyContinue |
-                Sort-Object { $_.FullName.Length } -Descending | ForEach-Object {
-                    if ($_.PSIsContainer) { [IO.Directory]::Delete($_.FullName) } else { [IO.File]::Delete($_.FullName) }
-                }
-            # task 0437 (toolbox format 0.2, 7.4): each job folder's job.json first - a folder left half deleted is then
-            # no job; a job.json that cannot go now stops here, and every job stays whole
-            $ToolboxInbox = Join-Path $ToolboxMine "inbox"
-            if (Test-Path -LiteralPath $ToolboxInbox -PathType Container) {
-                Get-ChildItem -LiteralPath $ToolboxInbox -Directory -Force -ErrorAction SilentlyContinue | ForEach-Object {
-                    $jobFile = Join-Path $_.FullName "job.json"
-                    $it = Get-Item -LiteralPath $jobFile -Force -ErrorAction SilentlyContinue
-                    if ($it -and -not $it.PSIsContainer -and -not ($it.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-                        [IO.File]::Delete($jobFile)
+        # Task 0990a: what the Toolbox format puts there - the app's own files and, of each job, job.json, its status and the
+        # files job.json names, in the size it names. job.json goes first (task 0437, format 0.2, 7.4): a folder left half
+        # deleted is then no job, and a job whose job.json cannot go now stays whole. Anything else stays and is named
+        $w = Walk-Folder $ToolboxMine
+        $held = @(Remove-Files $ToolboxMine @($w.Files | Where-Object { $_ -match '^(toolbox|alive)\.json$|^\.(toolbox|alive)\.json\.[0-9a-f]+\.tmp$|^([^/]+/)*(desktop\.ini|Thumbs\.db)$' }) $w)
+        foreach ($d in @($w.Folders | Where-Object { $_ -match '^inbox/\d{8}-\d{6}-\w+$' })) {
+            $ofJob = @($w.Files | Where-Object { $_ -match ('^' + [regex]::Escape($d) + '/((status|cancel)\.json|\.taking-up|\.(status|job|cancel)\.json\.[0-9a-f]+\.tmp)$') })
+            $job = "$d/job.json"
+            if ($w.Stamp.ContainsKey($job)) {
+                $jobFile = Full-Path $ToolboxMine $job
+                $made = Made-Of $jobFile                                       # (written last: a file of the job is not younger)
+                try {
+                    foreach ($f in @((([IO.File]::ReadAllText($jobFile)) | ConvertFrom-Json -ErrorAction Stop).files)) {
+                        $rel = "$d/$($f.name)"
+                        if ($w.Stamp.ContainsKey($rel) -and $w.Stamp[$rel].Split([char[]]'|', 2)[0] -eq [string]$f.size -and
+                            (Is-FromThen $w.Stamp[$rel] $made (Full-Path $ToolboxMine $rel))) { $ofJob += $rel }
                     }
-                }
+                } catch { }
+                $no = @(Remove-Files $ToolboxMine @($job) $w)
+                if ($no.Count) { $held += $no; continue }
             }
-            [IO.Directory]::Delete($ToolboxMine, $true)
-        } catch {
+            $held += @(Remove-Files $ToolboxMine $ofJob $w)
+        }
+        Remove-EmptyFolders $ToolboxMine $w
+        if ($held.Count) {
             Write-Host "   (Fresing Render's part of the Toolbox folder could not be removed - in use or read-only: delete $ToolboxMine by hand)"
+        } elseif (Is-There $ToolboxMine) {
+            $w = Walk-Folder $ToolboxMine
+            $left = @($w.Files) + @($w.Links) + @($w.Unread)
+            Write-Host "   $($left.Count) file(s) that may be yours stay in $ToolboxMine$(if ($left.Count) { " (for example $($left[0]))" })"
         }
     }
 }
@@ -687,7 +853,7 @@ if ($ToolboxHome -and [IO.Path]::IsPathRooted($ToolboxHome)) {
 # task 0329: Explorer or a virus scan may hold a file a moment longer (the shortcut that started this): a few tries.
 # What a second Uninstall needs to tell whose file is whose goes last, and only when everything else of ours is gone and every
 # folder could be read: the lists after what they are the lists of, installed.txt (without it the folder is refused) last.
-$LastFiles = @('^Fresing Assets(\.old|\.new|\.part(-\d+)?)?/(pack|fresing_ready)\.json$|^licenses/third-party/SOURCES\.txt$|^[^/]+/fresing_unpacking\.txt$|^Tools/Uninstall-FresingRender\.ps1$|^blender-[^/]+/portable/extensions/[^/]+/fresing_render/blender_manifest\.toml$',
+$LastFiles = @('^Fresing Assets(\.old|\.new|\.part(-\d+)?)?/(pack|fresing_ready)\.json$|^licenses/third-party/SOURCES\.txt$|^[^/]+/fresing_unpacking\.txt$|^Tools/Uninstall-FresingRender\.ps1$|/fresing_render/app_template_files/|^blender-[^/]+/portable/extensions/[^/]+/fresing_render/blender_manifest\.toml$|^blender-[^/]+/portable/extensions/\.local/lib/[^/]+/site-packages/[^/]+\.dist-info/RECORD$',
                '^blender-[^/]+/portable/extensions/[^/]+/fresing_render/installer_files/fresing_render\.files\.txt$|^blender-[^/]+/(Fresing Render\.exe|fresing-render-exe\.json|Uninstall Fresing Render\.lnk)$',
                '^blender-[^/]+\.files\.txt$', '^installed\.txt$')
 $Mine = @($Goes | Where-Object { $_ -notmatch ($LastFiles -join '|') })

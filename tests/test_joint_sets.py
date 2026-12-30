@@ -569,3 +569,52 @@ def test_what_a_screw_carried_is_said_when_it_stays_behind(sc):
     assert joints.find(sc, "Spindle: turn").base == part(sc, "QUILL.ASM")
     assert not S.set_moves(sc, S.find(sc, "Spindle"), J.NUT_SLIDES)["notes"]
     assert {joints.find(sc, n).base for n in ("Spindle: turn", "Spindle: travel")} == {part(sc, "QUILL.ASM")}
+
+
+def test_esc_queued_after_turn(sc, tmp_path, monkeypatch):
+    """Run the UI check before Blender delivers Esc, then deliver it to the real operator."""
+    import importlib.util
+    from types import SimpleNamespace
+    from fresing_render.blender.ops_joint_sets import FRESING_OT_ball_turn as Turn
+
+    st = make(sc, "BALL")
+    put(sc, st, tilt1=12, turn=-20)
+    before = S.ball_values(st)
+    area = next(a for a in bpy.context.screen.areas if a.type == "VIEW_3D")
+    queue = []
+    win = SimpleNamespace(modal_operators=[], event_simulate=lambda **kw: queue.append(SimpleNamespace(**kw)),
+                          cursor_modal_set=lambda _: None, cursor_modal_restore=lambda: None)
+    ctx = SimpleNamespace(scene=sc, area=area, screen=bpy.context.screen, window=win, workspace=bpy.context.workspace,
+                          window_manager=SimpleNamespace(modal_handler_add=win.modal_operators.append))
+
+    class Hand:
+        bl_idname = Turn.bl_idname
+        _turn, _end = Turn._turn, Turn._end
+
+    hand = Hand()
+    with monkeypatch.context() as patch:
+        patch.setenv("UITEST_OUT", str(tmp_path))
+        patch.setattr(bpy.app.timers, "register", lambda *a, **kw: None)
+        patch.setattr(sys, "path", sys.path.copy())
+        path = os.path.join(HERE, "..", "tools", "ui_test_ready_joints.py")
+        spec = importlib.util.spec_from_file_location("readyjoints", path)
+        ui = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(ui)
+    ui.named = lambda name: part(sc, name)
+    ui.ui = lambda: (win, area, None, None)
+    ui.shot = ui.start = ui.drag = lambda *a: None
+    with ui.LOG:
+        ui.STATE.update(rest=part(sc, "HOOK").matrix_world.to_quaternion(), at=(100, 60))
+        assert Turn.invoke(hand, ctx, SimpleNamespace(mouse_x=0, mouse_y=0)) == {"RUNNING_MODAL"}
+        assert ui.s_turn_moved() == "again" and not queue
+        move = SimpleNamespace(type="MOUSEMOVE", value="NOTHING", mouse_x=100, mouse_y=60, ctrl=False, shift=False)
+        assert Turn.modal(hand, ctx, move) == {"RUNNING_MODAL"}
+        bpy.context.view_layer.update()
+        ui.s_turn_moved()
+        assert ui.RESULTS[-1][1] and queue[0].type == "ESC"
+        assert ui.s_turn_back() == "again"
+        assert Turn.modal(hand, ctx, queue[0]) == {"CANCELLED"}
+        win.modal_operators.clear()
+        assert S.ball_values(st) == pytest.approx(before)
+        ui.s_turn_back()
+        assert ui.RESULTS[-1][:2] == ("Esc puts it back", True)

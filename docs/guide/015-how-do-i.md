@@ -77,11 +77,12 @@ More: [Web 3D model](#web3d).
 <a id="how-brochure-picture"></a>
 #### How do I make a brochure picture with a nice sky?
 
-1. Under the **Light look** buttons, click one of the four **Brochure picture** buttons: **Morning mist**, **Night in
-   the park**, **Clear noon** or **Overcast studio**. They set weather, light and a camera together.
-2. Choose where the machine stands under **Background & surroundings** – **Open sea**, **Quayside**, a hall … (the
-   sky shows outdoors).
-3. Render with **Make > Picture** (or F12). For print, choose **Brochure A4** under **Format** first.
+1. Choose **Background & surroundings** first. For print, choose **Brochure A4** under **Format**.
+2. Select the machine you want, or clear the selection to show all machines. Under **Light look**, choose
+   **Morning mist**, **Night in the park**, **Clear noon** or **Overcast studio**.
+3. Check the camera view. A workshop you built stays in place. If a wall or roof blocks the view, select a smaller
+   subject and press the brochure button again, or move the camera inside.
+4. When the view is clear, render with **Make > Picture** (or F12).
 
 More: [Brochure picture](#brochure), [Background & surroundings](#surroundings), [Image size & render](#image-size).
 
@@ -90,8 +91,12 @@ More: [Brochure picture](#brochure), [Background & surroundings](#surroundings),
 
 1. Open **Make > Animation** and click **Short clip for e-mail**.
 2. When the project has a film, answer the one question: **Turn round the model** or **Start of my film**.
-3. The line under the button says the time and the size (about 4 MB) before anything is made; say Start.
-4. It renders in the background (7 Render queue). The MP4 is in the Renders folder.
+3. Read the title and contact line above **Start**. The title can come from the project file name. If the words
+   are private, cancel. You can set a film title in **6 Animation** and choose **Start of my film**. Change the
+   contact line in **Brand kit & logo**.
+4. Press **Start** to render in the background. If a clip is waiting, select its row in **7 Render queue** to
+   check the words. Pressing **Short clip for e-mail** again leaves the waiting clip and your edits alone.
+5. Check the MP4 in the Renders folder, including its file name, before sending it.
 
 More: [Short clip for e-mail](#email-clip).
 
@@ -206,11 +211,14 @@ plan](#lifting), [Equipment](#lifting-place), [Load](#lifting-load), [Plan and d
 <a id="how-new-revision"></a>
 #### How do I update the model to a new CAD revision and keep my work?
 
-1. In **1 Import**, click **Update to new revision…** under the model's name and pick the new STEP file.
-2. Wait for the report: only the changed parts are read again.
-3. Your joints, looks, labels, saved scenes and animations stay. The report lists parts that are **New** or
+1. In **1 Import**, click **Update to new revision…** under the model's name and pick the new STEP file. If
+   **Import settings** opens, check the saved choices and click **Continue**.
+2. If the window **What the update would lose** opens: pick which new part each old one is now, then **Update** (or
+   **Cancel**: nothing changes).
+3. Wait for the report: only the changed parts are read again.
+4. Your joints, looks, labels, saved scenes and animations stay. The report lists parts that are **New** or
    **Missing**.
-4. **Select new parts** selects the new ones, so you can give them a material.
+5. **Select new parts** selects the new ones, so you can give them a material.
 
 More: [Update to a new revision](#update-model).
 
@@ -262,7 +270,8 @@ More: [Draw a hose](#draw-hose), [Hoses and drag chains](#hoses).
 <a id="how-first-animation"></a>
 #### How do I make my first animation?
 
-1. Make the joints first (4 Motion) and save a start scene (5 Scene & Render > **Saved scenes**, **+**).
+1. Make the joints in **4 Motion** and add a camera in **5 Scene & Render**. To start with a particular pose,
+   camera and look together, click **+** in **Saved scenes** to save a start scene.
 2. In **6 Animation**, click **+** next to the animation list and give it a name.
 3. Click **+** next to the list of steps and pick a **Move joint** step: set **To**, **Starts**, **Lasts** and
    **Motion** (**Smooth** is a good start).
@@ -308,7 +317,7 @@ Quicker: a [ready-made move](#camera-moves) (Orbit, Push in, Crane up …) fits 
 #### How do I fade a cover away to show what moves inside?
 
 1. Select the housing in the view or in 2 Structure.
-2. In 6 Animation, add a step **Fade out subassembly**; set **Start** and **Duration**.
+2. In **6 Animation**, add a step **Fade out subassembly** and set the times beside **Starts** and **Lasts**.
 3. **Stop at** 0 % makes it vanish; or tick **Fade to X-ray** for a see-through look with glowing edges.
 4. Add a step **Fade in subassembly** later to bring it back.
 5. **Build & play**.

@@ -108,18 +108,19 @@ def pieces(scene, views=None) -> list:
             pre.append((together.get(uid, ""), tuple(off), (uid, ob, Vector(off))))
         for uid, ob, off in T.one_per_group(pre):
             seen.add(uid)
-            items.append((uid, ob, off, _centre_local(ob, mdl)))
+            items.append((uid, ob, off, _centre_local(ob, mdl), view))
     return items
 
 
-def _share(ob, off: Vector) -> float:
-    """How far along its way the piece stands (0 … 1), read from where it is in its parent's frame now."""
+def _share(ob, off: Vector, R) -> float:
+    """How far along its way the piece stands (0 … 1), read from where it is in its parent's frame now (``R`` = the turn
+    of its way, ``xviews.turn_of``)."""
     lp = build.logical_parent(ob)
     base = logic.world(lp) if lp is not None else Matrix.Identity(4)
     cur = base.inverted_safe() @ logic.world(ob)
     d = cur.translation - xviews.rest_local(ob).translation
     n2 = off.length_squared
-    return float(d.dot(off) / n2) if n2 > 1e-18 else 0.0
+    return float((base.to_3x3() @ d).dot(R @ off) / n2) if n2 > 1e-18 else 0.0
 
 
 def ends(items):
@@ -128,12 +129,11 @@ def ends(items):
     a = np.zeros((n, 3))
     b = np.zeros((n, 3))
     full = np.zeros(n)
-    for i, (_uid, ob, off, cl) in enumerate(items):
+    for i, (_uid, ob, off, cl, view) in enumerate(items):
         try:
-            lp = build.logical_parent(ob)
-            R = (logic.world(lp) if lp is not None else Matrix.Identity(4)).to_3x3()
+            R = xviews.turn_of(ob, view)
             end = logic.world(ob) @ cl
-            s = _share(ob, off)
+            s = _share(ob, off, R)
             move = R @ (off * s) if s > MIN_SHARE else Vector((0.0, 0.0, 0.0))
             b[i] = end[:]
             a[i] = (end - move)[:]

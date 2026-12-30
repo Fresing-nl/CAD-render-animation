@@ -12,9 +12,9 @@ the crane's way they are raised above it. The **Overhead crane** tick on the Sim
 against every door: shut, open and on the way. A roller door needs room for its roll above it, a sectional door lies
 under the roof when it is open, a gate swings into the hall. When something is in the way, the line under the buttons
 says what, and how much height stays free; it says **Fits.** only when all of this was checked. The brackets step aside for a door
-or a window by themselves. On the Simple page the app finds a way that fits by itself, in this order: the runway across
-the hall on the other two walls, the hall higher (never when you typed the eaves height), the doors in the end walls. The line on the page
-says what it did.
+or a window by themselves. If the crane runway crosses a door on the Simple page, the app first tries the runway
+across the hall on the other two walls, then a higher hall (unless you typed the eaves height), then doors in
+the end walls. The line on the page says what it did.
 
 <img src="img/maker_crane_step.png" alt="The Surroundings maker's step 6 Cranes: Add crane, the crane's row and its settings, the line that says it fits">
 

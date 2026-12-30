@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.726"
+__version__ = "0.2.737"
 
 _modules = []
 
@@ -128,6 +128,8 @@ def register():
     highlight.register()                     # task 0062: what a lesson points with (nothing runs until one points)
     from .blender import lesson
     lesson.register()                        # task 0230: the lessons (nothing runs until one is started)
+    from .blender import view_colours
+    view_colours.register()                  # task 0855a: a new project starts with the new colours and light
     lock.register()                          # task 0062: the Client view's lock (keys, new objects)
     from .blender import addon_guard
     addon_guard.register()                   # task 0783: the line when a code add-on is on
@@ -312,6 +314,8 @@ def register():
     maker_map.register()                     # task 0627b: the Map view's drawing and its hook on the terrain
     from .blender import maker_water
     maker_water.register()                   # task 0631b: the water's save / load / undo handlers, its hooks
+    from .blender import maker_falls
+    maker_falls.register()                   # task 0850a: waterfalls, weirs and rapids on the rivers (hooks of the water)
     from .blender import moving_water
     moving_water.register()                  # task 0862b: water that moves round parts, after the water's own handlers
     from .blender import wading
@@ -330,6 +334,8 @@ def register():
     maker_scatter.register()                 # task 0628b: the plants' save / load / undo handlers, after the terrain's
     from .blender import rails
     rails.register()                         # task 0904b: railway tracks, after the terrain's own handlers
+    from .blender import maker_rails
+    maker_rails.register()                   # task 0904c: tracks laid over changed ground again, after the roads
     from .blender import soil
     soil.register()                          # task 0861b: the live ground's timer and handlers, after the terrain's
     from .blender import ground_cut
@@ -343,6 +349,8 @@ def register():
     maker_site_view.register()               # task 0630b: a building taken hold of in the view (hover, drag, drawing)
     from .blender import maker_roads_view
     maker_roads_view.register()              # task 0629c: a road's points taken hold of in the view
+    from .blender import maker_rails_view
+    maker_rails_view.register()              # task 0904c: … and a railway track's
     from .blender import maker_looks
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
     from .blender import maker_simple
@@ -361,6 +369,8 @@ def register():
     track_ride.register()                    # task 0868a: machines on track sets hook into drives along a path
     from .blender import transporter
     transporter.register()                   # task 0889c: modular transporters do too
+    from .blender import drive_sea
+    drive_sea.register()                     # task 0843b: vessels drive over the sea
     from .blender import review_things
     review_things.register()                 # task 0776: lasting ids given at save, put back after an undo
     from .blender import review_try
@@ -500,6 +510,8 @@ def unregister():
     maker_doors.unregister()
     from .blender import maker_workshop
     maker_workshop.unregister()
+    from .blender import maker_falls
+    maker_falls.unregister()
     from .blender import moving_water, wading
     wading.unregister()
     moving_water.unregister()
@@ -518,6 +530,8 @@ def unregister():
     track_ride.unregister()                  # task 0868a
     from .blender import transporter
     transporter.unregister()                 # task 0889c
+    from .blender import drive_sea
+    drive_sea.unregister()                   # task 0843b
     from .blender import place_fetch
     place_fetch.unregister()                 # task 0863b: a fetch under way ends
     from .blender import vehicle_rig
@@ -538,7 +552,9 @@ def unregister():
     maker_coast.unregister()
     from .blender import maker_roads
     maker_roads.unregister()
-    from .blender import rails
+    from .blender import maker_rails, rails, ui_maker_rails
+    ui_maker_rails.unregister()
+    maker_rails.unregister()
     rails.unregister()
     from .blender import ocean_floor
     ocean_floor.unregister()
@@ -551,6 +567,8 @@ def unregister():
     maker_site_view.unregister()
     from .blender import maker_roads_view
     maker_roads_view.unregister()
+    from .blender import maker_rails_view
+    maker_rails_view.unregister()
     maker_site.unregister()
     from .blender import maker_looks
     maker_looks.unregister()
@@ -730,6 +748,8 @@ def unregister():
     addon_guard.unregister()
     ui_left.unregister()
     lock.unregister()
+    from .blender import view_colours
+    view_colours.unregister()
     from .blender import lesson
     lesson.unregister()
     from .blender import highlight

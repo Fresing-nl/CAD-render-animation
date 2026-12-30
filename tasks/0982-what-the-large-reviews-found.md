@@ -42,6 +42,38 @@ The lead read the code lines of the ones marked •; the others are the second A
 
 **Done when** also: 200 random orders of edit, save, back up, restore, crash, recover, update, two users: after every step the newest work of each project is on disk and opens · **an independent helper who did not write it** tries to lose work for an hour and writes what it tried · files of 0.2.700 open as before.
 
+## Report 0983 (29 Dec 2026)
+
+**Result:** all nine findings of 0977b and the one of 0978d happen, and are mended. An independent helper who did not write the code then found 19 more in the first round and 9 in two later rounds; all that end with work in no file are mended too, except those under "Left open". Every one has a test that failed before.
+
+**What changed for the user**
+- **Restore** opens the chosen backup out of sight first (a second Blender) and puts it in the project's place only when it opens. Refused wherever Save is off, and for a backup of a newer app. The project's file and the open work are both kept as "before Restore".
+- **Recover Last Session** and the question at the start never write into a project the work does not certainly belong to: it opens as a new file. Open work is kept first and named. A damaged copy is passed over for the next one.
+- **Save:** a colleague's version saved meanwhile is kept as "before Save". A save that stops half way on a full disk is noticed (Blender says "saved"): NOT SAVED, the file as it was comes back, the work goes to Documents as a backup, and "Save changes before closing?" does not go on.
+- **Backups:** a free name is always free, order by the real time, the copy just made and what a Save or Restore put aside are not cleaned up at once, one never-saved project no longer pushes out another's. A backup opened by hand is not saved into.
+- **Update to new revision…:** a part that cannot be read is named and the old one stays; each copy's notes are in the report. **Add model from project…:** the notes of every scene.
+
+**Tested**
+- Random orders: `tests/test_work_kept_orders_0983.py`, two users in programs of their own on one folder, checked after every step: **all 200 passed on the final code (10 minutes, four side by side)**. Four of them run in every full run.
+- The helper (a subagent, three rounds, about 65 minutes in all, 124 things tried, also in the real app and on a really full small disk): `tasks/0983/TRIED.md`.
+- Files of 0.2.700 (project, backups, never-saved backup, autosave, list of dealt-with backups, made with that version's code): opened, listed, restored and recovered as before; 20 parts and the joint are there.
+- New test files: `test_work_kept_0983` (35), `test_work_kept_models_0983` (11), `test_open_check_0983` (5), `test_work_kept_found_0983` (41). Real app here: backups 33/33, project lock 23/23, start after a crash 16/16, from project 24/24, import again 23/23. New PC-check line "opens first" in Backups.
+- Measured on the 4-core test machine: the check of a written file 0.25 s for 74 MB; the check that a backup opens 0.7 s for a small project.
+- **Not tried:** Windows. By reading only: a save held back where the unfinished file cannot be moved (`project_lock._hold`), names taken by two windows (`place_new`).
+
+**After merging `main` (30 Dec):** two tests mended, no app code. `test_notice_files::test_a_burst_of_backups_across_midnight` now wants `2026-12-31 23-59-59 (2)` for the third backup of a second: a name never says a time that has not come. `test_backups_0706::test_a_newer_autosave_…` reads the time with its day, as the app says it in the first minutes after midnight.
+
+**Files outside the list, and why:** `importer/runner.py` (says which parts could not be read), `blender/ops_import.py` (its report), `blender/project_name.py` ("Save changes before closing?" went on after a save that failed), new `core/blend_file.py`, `blender/open_check.py`, `open_check_run.py`; `pccheck/lines/app.py`, `core/functions/help.py` for the new line. No running task has them.
+
+**Left open – for the lead**
+1. `blender/updates.py` (0973, on `main` since 0.2.726; outside this task's files, so not touched): `save_project` goes on with "Save and update" when the save failed – ask `backups.save_failed()` after it; `keep_unsaved_work` returning "" should stop the close. The same call in `app_layout.py`. The work is in Documents meanwhile, unless that disk is full too.
+2. Clocks: with the backups on this PC and the project on a share whose clock differs, "newer than your saved project" can be wrong both ways. Nothing is deleted by it.
+3. A part both renamed and unreadable in the new file is removed, and named in the report; the guide says so.
+4. Two saves refused by two windows in the same moment: one could pass. Only seen when forced.
+5. Backups are not found again after the project's folder or the picked backup folder is renamed, or when the same project is opened by another path (drive letter or server name); they are still on the disk.
+
+**Runs:** two full runs: 52608010354, green at the first try; and 52652818722 after `main` was merged (30 Dec), which must be green before this is queued again · **Subagents:** one (the helper; it changed no app code). · **Model and effort:** Opus · High, right: the later rounds needed it.
+
 # 0984 – Milling: a program that can be trusted (the second AI builds)
 
 **Until both parts are in, the guide keeps saying that a program is checked in the control's own simulation first.** From 0977d.
@@ -91,6 +123,54 @@ The rule behind all twelve: **delete only what this app made, after the copy tha
 **a – assets, Uninstall, print set** · **Who:** worker · **Model:** Opus · effort High · **Files:** `core/assets_install.py`, `installer/`: Install and both Uninstall scripts, `core/print_set.py`, `core/print_model.py`; tests. Findings **1 first (the only copy of a project can go)**, 2, 6, 7, 4, 5, 8. **Not:** `core/updates.py`, `update_helper.py` (0973).
 **Done when** also: an independent helper who did not write it tries links, same sizes, names in capitals, a stop at every step · 300 random installs and 200 print folders, a list of all files before and after: only our own are gone.
 
+## Report – 0990a (29 Dec, branch `claude/nice-ritchie-6jqam1`)
+
+**Result:** all seven findings happened on `main` of 29 December and are fixed, each with a test that failed before. The app, the
+installer and Uninstall now delete a file only when its name or its checksum says that the app wrote it, and never through a link.
+
+| Finding | What happened | Now |
+| --- | --- | --- |
+| 1 – link back counts as a copy | the only copy of the project went | a copy is another file, read back and byte for byte the same; a linked pack folder is left alone |
+| 2 – Uninstall deletes what Make kept | names beginning like the app's went | the app's files by their whole name; the rest stays and is named |
+| 6 – same size after a stopped unpacking | the saved-over file went | size **and** SHA-256 in the list; an older list also needs the times to fit |
+| 7 – Repair loses the start picture | gone when the extension was damaged | kept first, as `splash (own).png` |
+| 4 – Make empties a linked STL folder | both STLs in the linked folder went | nothing is taken through a link |
+| 5 – a stopped print claims later edits | the edit went | the journal holds size and checksum; a name in use is the user's |
+| 8 – a damaged print replaces the good one | the good set went | read back before the change; the good set stays |
+
+**The independent helper** (one subagent, did not write the code, ~14 minutes) stopped the work at every step (uninstall 151, pack
+56, extension 49, repair 79 sampled, print set 27) and lost nothing by that, but found ten more ways to lose a file, all fixed and
+tested here except one (first line of "Open"): Uninstall took other add-ons, licence texts written in by the user, shortcuts of
+another install, files in the Toolbox folder, and walked through a Windows junction; a file **copied** into the extension kept its
+old time and passed for the app's; the installer wrote through links; files with a new name were not said. After the fixes its
+stop scripts ran again, sampled (uninstall every 4th step, extension every 3rd, pack every 5th) and lost nothing.
+
+**Tested on the 4-core test machine (Linux, PowerShell 7.4):** 300 random installs and starts with links and same-size edits, 200
+random print folders, all files listed before and after: only our own were gone. 845 tests that name the changed files pass.
+Uninstall on a copy of a made-up real install left none of the app's settings; it had also been leaving the app's cached
+pictures (sea, gear, looks), now taken. **On GitHub's Windows machine:** install, repair, uninstall and nine of the
+keep-files cases in Windows PowerShell 5.1.
+
+**Files outside the section, and why** (no running task has them): `tools/build_release.py` (checksums in the extension's list),
+`blender/print_model.py` (shows what stays), `tools/ci_windows_install.ps1` (the new cases on Windows), guide `050-start.md`.
+
+**Open**
+- A file saved in the extension's folder in the seconds while Blender replaces it can still go.
+- A file **moved** (not copied) into the extension of an install made before this version, as big as the app's file of that name and
+  older than the install, cannot be told from the app's. New installs have checksums.
+- `core/demo_kits.add` removes a kit's folder whole, also with a file of the user's in it (another section's file).
+- **Question for the owner:** Uninstall takes the app's settings, with the set-ups and presets saved in it; the window now says so
+  first. Should saved set-ups stay instead?
+
+**Runs:** three `[full run]`s. The first was red in two pieces, both by this change: a real-app test no longer found the installer's
+preference step (a line moved), and Uninstall on Windows left one system file of a library (`msvcp140-….dll`). The second was red
+on that file again: the first repair took the library's own list for what stands on the PC. In fact Blender 5.2.3 spoils that row when
+it moves the file (the checksum is lost). Now the file goes by the checksum in its own name; found and tested with the four real Windows
+libraries, unpacked by Blender's own code. (Also red there: `test_mine_has_the_two_folders`, known to fail at random.)
+The third was green (23 min), with `main` merged in: task 0973 had landed, and Uninstall now knows the two names it added (`mend.json`,
+the safety copy `kept`).
+**Model · effort:** Opus · High, right: the installer rules and the helper's findings needed it.
+
 **b – the render server** (the second AI builds) · **Branch:** `task/0990b-server-every-picture`. **Files:** `server/sender.py`, `farm.py`, `share.py`, `receiver.py`, `blender/server_link.py`; tests. Findings 9, 10, 11, 3, 12. **Also** `tasks/0998/b/REVIEW-2nd.md` **1**: only the earlier pictures this job and this range need go to the server. The server throws a run away only after the PC has said, picture by picture with checksums, that it has them; that holds over a restart of either side.
 **Done when** also: 100 films with a stop of either side at a random moment, a full disk and an unreadable picture: every picture right on the PC, or the run still on the server with the reason on the screen.
 
@@ -101,3 +181,15 @@ Reproduced all six on 200ee0c55. Both approaches reached Z11 at rapid, including
 Roughing covers the whole block. Manual 5 rpm and 2 mm/min now give S5 and F2, with F1 on entry. Parentheses in names read cleanly. The X99 destination survived Make, and A exported X1 after B wrote X2. New unsaved paths are private to each Make. A changed destination needs fresh confirmation, including the first Make. Build and export check the stored program signature.
 
 Linux, Blender 5.2.3. 56 toolpath and CNC checks passed, including 100 seeded random box pairs with varied sizes and directions, all four roughers and three finishing kinds. Read-back sweeps against solid boxes, disjoint bounds then Manifold intersections, found no rapid cut or part intrusion above 1e-8 mm³. Curved CAD test within its existing 0.01 mm limit. Guide built and precheck passed. No physical cuts or Windows test locally. Codex GPT-6, requested GPT-6.3 Astra · High. Exact picker settings unavailable. High suits the risk. No subagents.
+
+## Report 0987a
+
+Reproduced all four on 200ee0c55. Six cases failed first, including PRIVATE-42 with Labels off and on, and an unrelated zip both below and above the packing limit.
+
+- Hide part names skips part labels, custom groups and Film text and uses a plain page title. Tested the HTML and unpacked model, including all eight Film tick combinations. As in 0179, independent view names remain a separate choice. Check camera, slider and animation names and lettering in pictures before sharing.
+- Only a marked single-page zip matching the previous HTML byte for byte can be replaced or removed. Older unmarked zips stay. The message and Send choice point to the HTML in that case. Also needed core/customer.py for the mark, check and safe temporary file, and pccheck/lines/web3d.py to request a named export when testing Film text.
+- Each per-part STL set gets a fresh folder, named even for one file. Long identifiers wrap and paginate in the parts list. Step panels point to the list when short of space.
+
+Linux, Blender 5.2.3. 99 passed, one browser test skipped then passed with the same camera assertions in installed Chromium serving the page in memory. All 24 customer tests passed again after the last zip guard. Guide built and checked, precheck passed. Two [full run] pushes. Run 52587236877 found a stale PC check fingerprint in Linux suite 90. Regeneration changed just web3d_film and both split tests passed locally. GPT-6, actual picker variant and effort unavailable. The requested Medium fit.
+
+The stock PC check timed out starting Chromium. With a local Playwright launcher in its place the Film PC check passed (126 frames, worst 2.17 mm and 0.020°). No launcher changes committed.

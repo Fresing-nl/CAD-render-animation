@@ -191,7 +191,7 @@ large forest still shows where it stands. Grass has no dots: its painted place s
 #### Roads on the ground
 
 Step **6 Roads** of the **Outdoor** tab draws roads on the ground round the machine: a yard road, a lane, a country road,
-a street with kerbs and pavements, a gravel track or a farm track. The ground is cut and filled for the road, so it lies
+a street with kerbs and pavements, a gravel track, a farm track or a **motorway** (below). The ground is cut and filled for the road, so it lies
 in it with its own banks.
 
 <img src="img/maker_roads.png" alt="The Surroundings maker's Outdoor tab with a grey street past the machine and a lane that joins it, the lane's points and middle line drawn in blue">
@@ -220,7 +220,7 @@ Under the list are the picked road's settings: its **Kind** (another kind brings
 ground, so they have no kerbs or lines. The line at the bottom says what is odd, for example a bend that is tighter than that
 kind of road should have.
 
-A road drawn over another one makes a **crossing** with it (below).
+A road drawn over another one makes a **crossing** with it, over a motorway a **bridge** (below).
 
 <a id="roads-join"></a>
 #### Joining a side road
@@ -291,6 +291,68 @@ crossing again; **Remove the roundabout** does the same, or takes it away when n
 To connect a road, give it its last (or first) click on the roundabout. Five or more roads need a larger one: the line at the
 bottom says how large.
 
+<a id="roads-motorway"></a>
+#### A motorway
+
+**Add road › Motorway** draws a motorway like any other road: two lanes each way of 3.6 m, a hard shoulder on each side, and a
+grass strip in the middle with a guard rail. Where the ground falls away beside it, guard rails stand along the edge too.
+Its width and lines are fixed. Its bends should be wide: the line at the bottom says so when one is too tight.
+
+No road ends on a motorway and none crosses it at the same level. A road drawn over it goes on a **bridge**. To let traffic on
+and off, use an **interchange**.
+
+<a id="roads-bridges"></a>
+#### A road over another on a bridge
+
+Draw a road over a motorway: it passes over it on a concrete bridge with railings, and banks rise to it on both sides. The road
+below stays as it was. At least 5.5 m stay free under the bridge.
+
+- Two ordinary roads that cross: click their **crossing** and pick **Bridge** instead of Crossing or Roundabout. The second road
+  goes over the first.
+- Click the road on the bridge for its line **Over …**: **Swap** lets the other road pass over, **Crossing** makes it a crossing
+  again (not with a motorway).
+- Drag the roads as always: the bridge comes along.
+
+The road above needs room to climb: about 100 to 150 m on each side. When it ends too soon, or the roads meet at a sharp angle,
+the line at the bottom says so and nothing changes.
+
+<img src="img/maker_roads_bridge.png" alt="A lane on a concrete bridge over a motorway with guard rails, grass banks rising to the bridge">
+
+<a id="roads-interchanges"></a>
+#### Interchanges
+
+1. Press **Interchange** beside Add road and pick the shape.
+2. Click its middle in the view. Blue lines show its shape under the mouse. On a motorway you drew, a diamond or a cloverleaf takes
+   that place in it straight away.
+3. Anywhere else, and for a trumpet: move the mouse to turn it and click again.
+
+| Shape | For | Land it needs |
+| --- | --- | --- |
+| **Diamond** | An ordinary road over a motorway, a roundabout on each side of the bridge | 1.5–1.7 x 0.75 km |
+| **Trumpet** | A motorway that ends on another one | 1.1–1.3 x 0.75 km |
+| **Cloverleaf** | Two motorways that cross | 1.4–1.6 x 1.4–1.6 km |
+
+The bridge, the slip roads with their exits and entries, the guard rails, the lines and the banks all come with it. When the ground
+is too small it is made larger, and the line at the bottom says so: from then on the ground has points every 1 m, so small shapes
+you made with the brushes lose a little of their detail. Putting one down takes some seconds.
+
+<img src="img/maker_roads_interchange.png" alt="A diamond interchange in the Surroundings maker's Outdoor tab: the motorway, a road on a bridge, two roundabouts and four slip roads, and its settings on the page">
+
+Click its middle, or its row in the list, for its settings:
+
+- **Shape** – another shape in the same place.
+- **Made for** – 80, 100 or 120 km/h on the motorway. Faster means longer exits and entries, so more land.
+- **Direction**, **Height** and **Follow the ground**.
+- **Drag its middle** to move it; its roads come along when you let go.
+- **Remove the interchange** takes it away. The motorway it lay in is one road again.
+
+To connect a road, give its first or last click to one of the interchange's ends (the dots): a motorway to a motorway's end, any
+other road to a side road's end. **Country** changes it too: in the United Kingdom traffic keeps left, so the whole shape is mirrored.
+
+<img src="img/maker_roads_shapes.jpg" alt="The three shapes from the air: a diamond, a trumpet and a cloverleaf">
+
+They are made to look right in a picture, with sizes from the British and Dutch road design guides. They are no road design.
+
 <a id="roads-pin"></a>
 #### A road's heights and pins
 
@@ -300,3 +362,64 @@ does so again after each brush stroke beside it.
 To set a height yourself, **right click** a point in the view, or pick the point on the page (**Point**) and type its
 **Height**. The point turns yellow and keeps that height; **Follow the ground** goes off. Right click it again, or press the
 pin, to let it go. A joined end is yellow too: its height is the other road's.
+
+<a id="railway-tracks"></a>
+#### Railway tracks
+
+Step **10 Railway tracks** of the **Outdoor** tab lays real tracks: a main line past your machine, a yard, a tram in a street, rails
+on a quay or in a hall. It works on a terrain and without one.
+
+<img src="img/rail_tracks.jpg" alt="A yard of four tracks beside a main line with two tracks; a street with cycle paths stops at the stones on both sides of the main line">
+
+1. **For**: pick what the track is for – **Main line**, **Yard**, **Port**, **Tram**, **Crane rail** … This decides how wide the bends
+   are and how steep it may be.
+2. Click the picture to see every kind for that use, or leave it: the usual one of the **Country** is already there. One sentence says
+   where you find it.
+3. Press **Draw a track** and click along its way in the view. Every click lays the real track. **Enter** ends it, **Backspace** takes the last
+   click back, **Esc** drops it. Click the first point again for a ring.
+
+<img src="img/rail_page.png" alt="Step 10 Railway tracks beside the view: what the track is for, a picture and a sentence of the kind, Country, Side by side, Draw a track, Yard, the list of tracks and the picked track's settings">
+
+**Side by side** lays two or more at once, at the usual distance (or type **Apart**). The others follow the one you change.
+
+**Change it** – no button first:
+- Click a track in the view (or in the list) to pick it: its points show, with the radius of each bend beside it.
+- Drag a point. Press on the line between two points and drag: that makes a new one. **X** over a point deletes it.
+- Type the **Bend's radius** or the **Height** of the point picked under **Point**. Radius 0: the app chooses.
+- **Cut here** makes two tracks of one at that point. **Remove** takes the picked one away.
+
+With **More**: its age, the colour of the stones, how many **Trains** run (shiny or rusty rails), **Oil and dirt**, **Weeds**, and what the
+kind is made of – gauge, rail, sleepers, fastening, bed.
+
+On your own model – a deck, a quay, a hall's floor – click there: the track lies on it, and the ground stays as it is. It does not go along
+when the machine moves.
+
+Terrain, plants, buildings and roads give way: the ground is levelled with banks beside the track, a road stops at the stones on both sides, and a tram
+in a street lies in its paving. A road goes over a track, or a track over a road, only with a bridge – that comes in a later update.
+
+It looks right in a picture. It is no design tool: a real track is worked out by a railway engineer.
+
+<a id="railway-turnouts"></a>
+#### Railway turnouts and crossings
+
+- Begin or end a track **on another one**: the app puts in the turnout that fits, with the nearest usual angle.
+- Click the **end** of a track: the new one goes on from it.
+- Draw **across** a track: a crossing.
+
+Click a turnout or crossing in the list to pick another one. A flatter turnout is longer and lets trains run faster. **Cut loose** (More) takes a
+track off its turnout again.
+
+When something does not fit – a bend too tight, a turnout too close to the next – the place is red in the view with the reason beside it, and the
+row at the bottom says it too. The magnifier there goes to the place. Nothing is refused if it can be laid: you may want it so.
+
+<a id="railway-yard"></a>
+#### Yard…: many tracks in one go
+
+<img src="img/rail_yard.png" alt="A yard while it is laid: five light lines leave a track one after the other and run beside it">
+
+1. Set **Yard's tracks**, for example 5. Tick **Both ends** when they should lead back into the track at the far end.
+2. Press **Yard…** and click the track it leaves, where it begins.
+3. Move the mouse to the side the yard should lie, along the track for its length, and click. **Enter** makes it 200 m long.
+
+Every track of the yard is a normal one afterwards: drag it, change it, remove it. It needs a straight piece of track; the help line at the bottom
+says how long when it is too short.

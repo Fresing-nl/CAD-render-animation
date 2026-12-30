@@ -1371,7 +1371,7 @@ def moment_weight(factor: float | None, daf: float | None = None, hs_rated: bool
         else:
             use = 0.0
     notes = ["For the slings and shackles: the crane's chart for this wave height holds the motion already."] if hs_rated else []
-    return _result("C15", "Weight for a moment", "(worked-out factor − 1) / (DAF − 1)", dict(factor=factor, daf=daf),
+    return _result("C15", "Peak weight", "(worked-out factor − 1) / (DAF − 1)", dict(factor=factor, daf=daf),
                    value=factor, limit=daf, use=use, amber_at=limits.rigging, notes=notes + list(why),
                    floor=worst_status([floor, NOT_CHECKED if factor is None else OK]),
                    what=_missing(f"The load weighs {'at least ' if missing else ''}× {factor:.2f} for a moment"

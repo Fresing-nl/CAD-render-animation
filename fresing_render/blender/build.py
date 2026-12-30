@@ -279,6 +279,9 @@ class Prepared:
         self.meshes_meta = info["meshes"]
         self.src_name = os.path.splitext(os.path.basename(info.get("source", "Model")))[0]
         self.n_roots = sum(1 for n in nodes if n["parent"] < 0)
+        from ..importer.runner import unread_ids
+        ids = unread_ids(info)                       # task 0983: the nodes of parts the mesher could not read
+        self.unread = {i for i, n in enumerate(nodes) if n["kind"] == "part" and n["mesh"] in ids} if ids else set()
 
 
 def build(cache_dir: str, collection: bpy.types.Collection | None = None, progress=None,
@@ -301,9 +304,38 @@ def build(cache_dir: str, collection: bpy.types.Collection | None = None, progre
     return make_objects(prep, collection=collection, progress=progress, link=link)
 
 
+class Outline:
+    """What pairing two revisions reads of a mesh, without making one in the project (task 1000g): how many triangles,
+    and its box as ``vertices.foreach_get`` would give its points (the two corners)."""
+
+    class _Corners:
+        def __init__(self, box):
+            self.box = box
+
+        def __len__(self) -> int:
+            return 0 if self.box is None else 2
+
+        def foreach_get(self, _what, out) -> None:
+            out[:] = np.asarray(self.box, dtype=np.float32).reshape(-1)
+
+    def __init__(self, meta: dict, arrays, mid: int):
+        box = meta.get("bbox")
+        if not box:
+            pos = np.asarray(arrays[f"p{mid}"], dtype=np.float32).reshape(-1, 3)
+            box = [pos.min(axis=0), pos.max(axis=0)] if len(pos) else None
+        self.vertices = self._Corners(box)
+        self.polygons = range(int(meta.get("tris") or 0))
+
+    def as_pointer(self) -> int:
+        return id(self)
+
+
 def prepare(cache_dir: str, progress=None, scope: str | None = None, taken: set | None = None,
-            reuse: dict | None = None, merge: int = 0, split: dict | None = None) -> Prepared:
+            reuse: dict | None = None, merge: int = 0, split: dict | None = None, outlines: bool = False) -> Prepared:
     """The first half of ``build`` (task 0345): read the cache, choose the scope, make or take every mesh.
+
+    ``outlines`` (task 1000g): nothing is made in the project – ``mesh_blocks`` holds an ``Outline`` per part (how many
+    triangles, its box), enough to pair the parts with (the look ahead before a model update).
 
     ``split`` (task 0760): {"all": split every part of several bodies, "names": {part name: True / False}} – those parts
     become sub-assemblies with a part per body (``core/bodies.py``); None / {} = every part as the file has it."""
@@ -335,6 +367,9 @@ def prepare(cache_dir: str, progress=None, scope: str | None = None, taken: set 
         if n["kind"] == "part" and n.get("color"):
             c = part_colours.setdefault(n["mesh"], {})
             c[tuple(n["color"])] = c.get(tuple(n["color"]), 0) + 1
+    if outlines:
+        blocks = {mid: Outline(meshes_meta[mid], arrays, mid) for mid in used if f"p{mid}" in arrays}
+        return Prepared(cache_dir, info, arrays, nodes, scope, plan, merge, blocks, 0, used, t_start, time.perf_counter())
     total = max(1, len(used))
     file_mats = []
     if info.get("materials"):                   # a mesh model's own materials (task 0117)
@@ -396,6 +431,42 @@ def node_matrix(n: dict) -> Matrix:
     return _matrix(n.get("matrix"))
 
 
+_IDENTITY = Matrix.Identity(4)
+_BLENDER_NUMBER = re.compile(r"\.\d+$")
+
+
+def _new_object(name: str, data, ob_name: _Names) -> bpy.types.Object:
+    ob = bpy.data.objects.new(ob_name(name), data)
+    ob_name.made(ob.name)
+    return ob
+
+
+def _new_objects(nodes: list, mesh_blocks: dict, keep: dict, ob_name: _Names) -> dict:
+    """{node index: its new object}, made in the order of their names (task 1000g): Blender keeps its objects sorted by
+    name and walks that list from the end to a new one's place, so names in the order of the tree cost more and more
+    (25,000 parts: 3.0 s instead of 1.0). Names that differ only in a number at the end (".001") keep the tree's order
+    among each other, so every object gets the very name it had before."""
+    todo = [i for i, n in enumerate(nodes) if i not in keep]
+    names = [nodes[i]["name"] for i in todo]
+    if len(todo) < 2 or any(not n or len(n.encode("utf-8")) > 200 for n in names):
+        return {}                                     # (a name Blender gives or cuts itself: as they come)
+    bases = {n: _BLENDER_NUMBER.sub("", n) for n in set(names)}
+    todo.sort(key=lambda i: (bases[nodes[i]["name"]].lower(), bases[nodes[i]["name"]]))
+    return {i: _new_object(nodes[i]["name"],
+                           mesh_blocks.get(nodes[i]["mesh"]) if nodes[i]["kind"] == "part" else None, ob_name)
+            for i in todo}
+
+
+def _stands(ob, basis: Matrix) -> bool:
+    """Task 1000g: does ``ob`` stand at ``basis`` already (the place exactly, the turn as Blender gives it back)? Every
+    place written again puts a notice in Blender's queue, and each object or mesh deleted later in the same call walks
+    that whole queue (25,000 parts, 7,500 of another shape: three quarters of the update)."""
+    m = ob.matrix_basis
+    if m.translation != basis.translation:
+        return False
+    return all(abs(a - b) <= 5e-7 for u, v in zip(m.to_3x3(), basis.to_3x3()) for a, b in zip(u, v))
+
+
 def make_objects(prep: Prepared, collection: bpy.types.Collection | None = None, progress=None, link: bool = True,
                  keep: dict | None = None) -> bpy.types.Object:
     """The second half of ``build`` (task 0345): the objects. ``keep`` (a model update): {node index: old object} –
@@ -417,6 +488,7 @@ def make_objects(prep: Prepared, collection: bpy.types.Collection | None = None,
     # ---- objects ----------------------------------------------------------------
     objects: list = []
     root_obj = None
+    made = _new_objects(nodes, prep.mesh_blocks, keep, ob_name) if plan is None else {}
     for i, n in enumerate(nodes):
         if plan is not None and plan.owner[i] >= 0 and plan.owner[i] != i and i not in plan.kept:
             objects.append(None)                       # inside a merged sub-assembly: no object of its own
@@ -428,13 +500,11 @@ def make_objects(prep: Prepared, collection: bpy.types.Collection | None = None,
             ob = _merged_object(n, plan, i, nodes, prep.meshes_meta, read, merged_meshes, scope)
         elif n["kind"] == "part":
             data = prep.mesh_blocks.get(n["mesh"])
-            ob = bpy.data.objects.new(ob_name(n["name"]), data)
-            ob_name.made(ob.name)
+            ob = made.get(i) or _new_object(n["name"], data, ob_name)
             if data is not None:
                 faces.link_slots(ob)
         else:
-            ob = bpy.data.objects.new(ob_name(n["name"]), None)
-            ob_name.made(ob.name)
+            ob = made.get(i) or _new_object(n["name"], None, ob_name)
             ob.empty_display_type = "PLAIN_AXES"
             ob.empty_display_size = 0.02
             ob[PROP_LOCKED] = True
@@ -462,10 +532,12 @@ def make_objects(prep: Prepared, collection: bpy.types.Collection | None = None,
         if i in keep:
             if ob.parent is not parent:
                 ob.parent = parent
-            ob.matrix_parent_inverse = Matrix.Identity(4)
+            if ob.matrix_parent_inverse != _IDENTITY:
+                ob.matrix_parent_inverse = Matrix.Identity(4)
         elif parent is not None:
             ob.parent = parent
-        ob.matrix_basis = basis
+        if i not in keep or not _stands(ob, basis):
+            ob.matrix_basis = basis
         set_mat(ob, PROP_CAD_BASIS, ob.matrix_basis)
         set_mat(ob, PROP_REST_BASIS, ob.matrix_basis)
         if i not in keep:

@@ -592,7 +592,9 @@ class _Read:
     def __init__(self, scene, crane, load, moments, more: float = 0.0):
         """``moments``: the joint values the lift is looked at with (the pose shown first): what lies within their
         reach is read, ``more`` (m) further at sea."""
-        vals = lifting.values(scene, crane)                     # (where the parts are read, also at a frame where the load stands)
+        from . import winch_sea
+        vals = winch_sea.with_rope(scene, crane, lifting.values(scene, crane))     # (where the parts are read, also at a frame where
+        #                                                         the load stands; task 0858e: with the rope paid out at sea now)
         rig = lifting.rig_of(crane)
         self.motion = motion = motion_of(crane, rig)
         moving = moving_objects(scene, crane, load)
@@ -728,8 +730,8 @@ def live_row(scene, crane, load, key, force: bool = False):
         out.words = last.words + " (the pose moved: working it out again)"
         return out
     try:
-        from . import lifting_landing
-        row = clearance_for(scene, crane, load).row(lifting_landing.values(scene, crane))
+        from . import lifting_landing, winch_sea
+        row = clearance_for(scene, crane, load).row(winch_sea.with_rope(scene, crane, lifting_landing.values(scene, crane)))
     except Exception as exc:  # noqa: BLE001
         row = P.grey("CLR", str(exc).rstrip(".").lower())
     S.update(row=row, row_key=key)

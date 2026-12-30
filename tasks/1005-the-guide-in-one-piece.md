@@ -23,8 +23,46 @@ All ten parts of 0995 reach the owner in one go, and each question finds its ans
 
 ## Done when
 
-- [ ] Every question in the first three of the guide's search and of the app's, the tests of both green here, with the number of questions
-- [ ] `~/venv/bin/python tools/build_guide.py` builds, no dead link
+- [x] Every question in the first three of the guide's search and of the app's, the tests of both green here, with the number of questions
+- [x] `~/venv/bin/python tools/build_guide.py` builds, no dead link
 - [ ] One push with `[full run]`, green; report below; "READY FOR THE LEAD: 1005"
 
 ## Report
+
+Merged `main` at `497ed1621`, including 0925, into the branch that already held all five guide merges. Kept all
+0995 reports and both sides of the reports in 0992. Brought in the subsequent task and queue updates through
+`7c339314f` in a second merge before CI. The ground-cut step gives the checkbox, boom and slider
+instructions together. Web 3D Part info points to **6 Animation > Labels** and explains which material groups
+can appear. The search-word list includes both branches' entries.
+
+Read the ten most changed guide pages against the controls and neighboring instructions: Import, Layout, Looks,
+Structure, Quick answers, Web 3D, Getting started, Animation, Usage, and Cables and paths. The quick answers now
+use **Starts** and **Lasts**, show the same revision-update route as Import, and make the saved start scene
+optional. Kept the newer workshop camera framing and realistic take-apart instructions from `main`.
+
+The workspace table keeps one row per workspace, with the tools it shows and hides. Added back the Machine builder
+tools for placing and moving parts, cylinders, way covers and drag chains. Named camera paths and the main video
+finishing controls in the Video producer row. The quick answer explains both marking a draft and sending the
+finished file.
+
+### App finding from the 0995 reports
+
+- [0995a](0995/0995a.md) — **Hide what I don't use…** tells users to find **Back as it came** at the top
+  of the Fresing tab. The button appears in **Workspace** on the left after a panel has been hidden.
+  The instruction is in [ops_usage.py:165](../fresing_render/blender/ops_usage.py#L165) and the button is in
+  [ui_top.py:104](../fresing_render/blender/ui_top.py#L104). The guide describes the left-hand location.
+
+### Checks
+
+All 985 questions reached an expected answer in the top three of both searches. The merged fixture keeps all
+966 questions from the 1005 branch and all 481 from `main`, with their accepted answers.
+The camera-name question has search words for **View names**. The crane runway question accepts both **6 Cranes**
+and **Workshop**, which explain what the Simple page does when the runway would cross a door.
+
+The questions on marking a video as a draft and sending a draft to a customer both return the quick answer first.
+The guide build produced a 31.5 MB HTML file and the internal link and function anchor check passed.
+Across the local runs, 75 checks passed. The headless Chromium check timed out on this machine, including a
+separate check on a blank page. The branch's single GitHub full run is the remaining check.
+
+The list settlement tool also regenerated the animation fixture and reported different key counts. The merge
+keeps the fixture recorded on `main`, since the app code in the merged tree matches `main`.

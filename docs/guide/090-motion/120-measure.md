@@ -57,3 +57,8 @@ follows the selection. Click the line to copy it. Nothing selected: it says so. 
 can be selected, it is the size of the part you clicked (or right-clicked) last, and before any click the size of the
 whole shown model.
 
+Select both the tractor and trailer for the size of the whole outfit. **With load** includes the crate or other load
+shown on the vehicle. **Straight** means it faces along positive X. **Turned** means the vehicle or trailer faces
+another way. The size follows the detail shown at this camera distance. On a slope or in a bend the box changes too.
+Its height runs from the lowest to the highest point of the selection. Check road clearance separately.
+
