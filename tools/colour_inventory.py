@@ -483,6 +483,8 @@ PLACES = {
     B + "ops_maker_site.py": row("Tools' clicks on the 3D view (Draw yard's corners, the new building's form): drawn by "
         "maker_site_view / ops_maker_water's own colours", "on the 3D view", "no", FINE, "As ops_maker_water.py."),
     # --- task 0863c, 24 Dec 2026 --------------------------------------------------------------------------------------
+    B + "place_far.py": row("The far land's colour picture (land cover or photo, put on its ground) and its plain colours in the solid "
+        "3D view: a landscape in the model, no text or icon on it", "in the 3D view", "no", FINE, "Task 0863d."),
     B + "ops_real_place.py": row("Real place's check picture over the 3D view: a paper-light map of its own (core/place_picture.py), "
         "the square's green line and white handles, dark words with a light shadow", "on the 3D view", "no", FINE,
         "The map fills the view behind the lines, so the theme's ground is never under them."),
@@ -502,6 +504,12 @@ PLACES = {
     B + "maker_car_park.py": row("Car parks: ground, lines, concrete, cars (materials' colours)", "n/a", "no", OUT_, "Task 0895c: render content."),
     B + "ops_maker_car_park.py": row("Clicks on the 3D view (an outline, a surface): drawn by ops_maker_water's own colours; its .pixels() is a "
         "distance, no picture", "on the 3D view", "no", FINE, "As ops_maker_water.py."),
+    # --- task 0904c, 30 Dec 2026 --------------------------------------------------------------------------------------
+    B + "maker_rails_view.py": row("A track taken hold of in the 3D view: its line blue (red where it does not fit), points blue / yellow (picked) / "
+        "orange (under the mouse), each over a dark one; the bend's radius and the problem's words white with a dark shadow", "on the 3D view", "no", FINE,
+        "Every line, point and word carries its own dark under-line or shadow: readable on a light 3D view too."),
+    B + "ops_maker_rails.py": row("The light form while drawing (blue, red); the tracks on the Map picture", "on the 3D view", "no", FINE, "As maker_rails_view.py."),
+    B + "ui_maker_rails.py": row("The problem row in the theme's alert red", "panel", "yes", FINE, "The theme's own colour."),
     B + "ui_maker_car_park.py": row("The problem row in the theme's alert red", "panel", "yes", FINE, "The theme's own colour."),
 }
 

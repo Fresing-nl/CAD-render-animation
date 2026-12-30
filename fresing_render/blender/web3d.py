@@ -1672,11 +1672,16 @@ class Job:
         if left:
             self.result["left_out"] = left
         self._modes = {}
+        self._view_box = None
         if self.surroundings is None:          # 0107 / 0134: the plain page, the project's light
             from . import surroundings
             self._floor = surroundings.floor_height(scene)
             mn, mx = build.world_bounds(parts)
             self._bounds = ([float(v) for v in mn], [float(v) for v in mx])
+            if self.page and not self.animation:
+                # Keep the existing list. The frame, geometry or visible parts can change
+                # between this step and finish(), even on a static page.
+                self._view_box = (_CHANGES[0], scene.frame_current_final, parts, (mn + mx) / 2)
         if self.surroundings is not None:
             from . import surroundings, web3d_env
             self._floor = surroundings.floor_height(scene)
@@ -2670,7 +2675,7 @@ class Job:
                                                "curve": 2.0, "sun": float(self._lit.sun_ratio)})
             if self.surroundings is None:
                 st["plain"] = True
-            st["views"] = views(self.scene, numbered=self.view_names == "NUMBERED")
+            st["views"] = views(self.scene, numbered=self.view_names == "NUMBERED", box=self._view_box)
             if self._around is not None:                  # task 0852n
                 st["around"] = self._around.block
                 self.result.update(around=self._around.words(), around_bytes=self._around.bytes)
@@ -2836,16 +2841,25 @@ def view_names(scene, numbered: bool = False) -> list[str]:
     return [f"View {k + 1}" if numbered else ob.name for k, ob in enumerate(page_cameras(scene))]
 
 
-def views(scene, numbered: bool = False) -> list[dict]:
+def views(scene, numbered: bool = False, *, box=None) -> list[dict]:
     """The project's ticked cameras for the page (task 0134, 0336): {name, eye, target, vfov, hfov} in Blender's world
     (metres, degrees of the render's frame). The names are the cameras' own names, or "View 1", "View 2" … with
     ``numbered`` (task 0179: the View names setting). The target lies along the camera's view at its sharp distance
     (the model's middle)."""
     names = view_names(scene, numbered)
-    return [{"name": names[k], **view_of(scene, ob)} for k, ob in enumerate(page_cameras(scene))]
+    from . import cameras
+    cams = page_cameras(scene)
+    middle = None
+    if box is not None and any(cameras.focus_marker(ob) is None for ob in cams):
+        bpy.context.view_layer.update()
+        version, frame, parts, centre = box
+        if (version == _CHANGES[0] and frame == scene.frame_current_final
+                and parts == cameras.machine_parts(scene)):
+            middle = mathutils.Vector(centre.tolist())
+    return [{"name": names[k], **view_of(scene, ob, middle)} for k, ob in enumerate(cams)]
 
 
-def view_of(scene, ob) -> dict:
+def view_of(scene, ob, middle=None) -> dict:
     """What camera ``ob`` sees, for the page: {eye, target, vfov, hfov} (see ``views``)."""
     from . import cameras
     r = scene.render
@@ -2855,7 +2869,14 @@ def view_of(scene, ob) -> dict:
     eye = mw.translation
     fwd = (mw.to_3x3() @ mathutils.Vector((0.0, 0.0, -1.0))).normalized()
     try:
-        dist = cameras.focus_distance(ob, scene)
+        if middle is None or cameras.focus_marker(ob) is not None:
+            dist = cameras.focus_distance(ob, scene)
+        else:
+            # cameras.focus_distance has no centre argument. Use its same sharp plane,
+            # including the straight distance when the model is behind the camera.
+            delta = middle - eye
+            dist = delta.dot(fwd)
+            dist = max(0.001, float(delta.length if dist <= 0 else dist))
     except Exception:  # noqa: BLE001 - a camera without a model in front: a few metres on
         dist = 5.0
     target = eye + fwd * max(dist, 0.01)

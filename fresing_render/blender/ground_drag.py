@@ -693,6 +693,7 @@ class Ground:
         """The height of the first thing the mouse's ray meets (the dragged thing left out), or None."""
         o, d = np.asarray(origin, dtype=np.float64), np.asarray(direction, dtype=np.float64)
         d = d / (np.linalg.norm(d) or 1.0)
+        far += float(np.linalg.norm(o))                    # (a flat view starts its rays as far up as it sees)
         best, z = far, None
         if self.terrain is not None:
             p = self.terrain.ray(o, d, far)

@@ -61,7 +61,7 @@ def _check_unscrew(scene):
     ob = mdl.by_uid[uid]
     share = xviews.X.share_at(xviews._S["windows"].get(uid), xviews.state().shown / 100.0)
     bpy.context.view_layer.update()
-    r = np.array(ob.matrix_basis)[:3, :3] @ np.array(xviews.basis_at(ob, xviews.plan(scene)[uid][0], share))[:3, :3].T
+    r = np.array(ob.matrix_basis)[:3, :3] @ np.array(xviews._natural(ob))[:3, :3].T
     got = math.degrees(math.acos(max(-1.0, min(1.0, (float(np.trace(r)) - 1.0) / 2.0))))
     want = math.degrees(unscrew.angle(sp[2], share)) % 360.0
     want = min(want, 360.0 - want)
@@ -159,7 +159,7 @@ def _check_instructions(scene):
     return f"{len(steps)} steps of {len(rd.by)} pieces; step 6: 1 x COVER, 4 x ISO 4762 M8x30"
 
 
-@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.587", order=300)
+@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.735", order=300)
 def build_sequence(b: Build):
     sc = b.scene
     _studio(b)
