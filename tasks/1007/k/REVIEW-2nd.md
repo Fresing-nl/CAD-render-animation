@@ -1,6 +1,21 @@
 # 1007k – The sea, all of it together
 
-Second AI · 30 Dec 2026 · first reading, combined scene checks to follow.
+Second AI · 30 Dec 2026 · faults, follow-up needed. Combined scene checks in progress.
+
+## Faults
+
+### 1. The fourth sinking leaves a dry hole in the sea
+
+Put down **Heavy transport ship** in Detailed Sea, Beaufort 2, no current, On the waves and automatic dip zero. At 25 fps repeat these Big ship steps four times, starting at 0, 18, 36 and 54 s. Sink to 6.293 m in 6 s, hold for 4 s, return to 0 in 6 s. Build. I got 1,776 frames, **no warnings**. At 9 s into each cycle the deck was 3.000 m below still water. Count the evaluated sea vertices in the middle 40 × 20 m in ship coordinates.
+
+| Frame | Sea vertices | Median water above plates |
+|---|---:|---:|
+| 226 | 38,140 | 1.508 m |
+| 676 | 38,142 | 1.430 m |
+| 1,126 | 38,141 | 1.422 m |
+| 1,576 | **0** | no surface |
+
+`core/ship_flood.py:219–241` finds each crossing. `blender/ship_flood.py:26,62,277–286` keeps three, with the last ending at 1,429 in this take. At 1,576 the inactive front sends interior points to the delete node (313–329,359–362). Rebuilding the same steps cannot put back the missing water. Even one descent with several separate dips across the sill needs a count of **entries**, independent of how many steps the user added.
 
 ## Do they merge?
 
@@ -18,3 +33,5 @@ Local Blender 5.2.3 LTS (bpy, Linux CPU). Paths below start in `fresing_render/`
 - **Simple sea, undo works.** Use `tests/test_wake_waves.py:27–42`, quarter scale at 6, 25 and 40 kn. Push undo states, undo twice and redo. The sea has 1,441 / 3,139 / 1,503 vertices. The coordinates came back byte for byte at 25 and 6, then at 25 after redo, save/open, Fit surroundings, 26 → 25. One hull strip and one wake group. Fast boat leaves at 6 kn. Simple has no 0864a skin even with the tick on (`blender/water_edge.py:73`).
 - **1026p's height warning was taken up.** At this 0862e tip `core/moving_water_hulls.py:582–592` subtracts the drawn sea before lowering the interior. Keep the distinction between a river's world height and a sea offset. The thin-side exception in 0862e's report is separate.
 - **The border is one decision for the entire take.** `blender/moving_water_hulls.py:402–437`, `core/moving_water_hulls.py:620–628`. Maximum half-second horizontal speed above 1.5 m/s rules out harbour water even during a long stop. Otherwise median depth up to 3 draughts or nearest dry ground within max(length, 10 m) admits it for the whole way. Vertical sinking alone never trips the speed limit. A tick, a saved ring name and a rendered bow wave are three different things.
+
+- **Detailed at 25 kn.** In that same quarter-scale scene switch to Detailed, camera at (−14, −7, 11) looking at (0, 0, 1). The 60,403 sea vertices matched exactly after 25 → 35 → 25, undo twice, redo twice and reopen. Eleven objects marked for 0864a. The 200 × 128, two-sample CPU Cycles pictures at 25 before and after reopening matched at every RGB pixel.
