@@ -197,7 +197,7 @@ def profile(s, z0, m0, z1, m1, low, high) -> np.ndarray:
 class Layout:
     """The interchange worked out in the world; heights are over its plane."""
 
-    def __init__(self, iv, k: float = 1.0, draft: bool = False):
+    def __init__(self, iv, k: float = 1.0, draft: bool = False, deep: float = 0.0):
         self.C = np.array(iv.at, float)
         a = math.radians(iv.turn)
         self.e = np.array([math.cos(a), math.sin(a)])
@@ -220,6 +220,7 @@ class Layout:
         self.free = iv.free
         self.up, self.depth = Q.between(max(self.half) if iv.top == "motorway" and self.big else
                                         self.half[1] if iv.top == "motorway" else self.half[0], self.free, self.sin)
+        self.deep = max(self.depth, deep)        # the slip roads' decks: thicker where they span further
         hi, lo = iv.lift * self.up, -(1.0 - iv.lift) * self.up
         self.level = (lo, hi) if iv.top == "second" else (hi, lo)      # the motorway's and the second road's at the crossing
         self.mains: list = []
@@ -500,7 +501,7 @@ class Layout:
             ls, lw = ls[:-1] + [tot - tb, tot], lw[:-1] + [D.SLIP_LANE, 0.0]
         st = D.Strip(w.name, ln, 0.0, kw.get("left", D.SLIP), kw.get("right", side), kind, self.hand)
         st.marks["lane"] = (ls, lw)
-        st.on, st.depth, st.base = (exit, entry), self.depth, D.SLIP
+        st.on, st.depth, st.base = (exit, entry), self.deep, D.SLIP
         P = st.place(ln.s, st.left)                         # its inner edge against the road beside it
         h, slope, at = [kw.get("h0", 0.0), kw.get("h1", 0.0)], [0.0, 0.0], [kw.get("keep0", 8.0), tot - kw.get("keep1", 8.0)]
         near = []
@@ -546,7 +547,7 @@ class Layout:
     def _limits(self, st, q, h, *own):
         """What a slip road must keep over and under where it crosses the roads that are there already."""
         low, high = np.full(q.shape, -np.inf), np.full(q.shape, np.inf)
-        need = self.up + 0.03
+        over = self.up + self.deep - self.depth + 0.03       # (its own deck above, the other road's below)
         guess = np.interp(q, [q[0], q[-1]], h)
         side = D.SLIP + 1.5
         P = np.vstack([st.place(q, o) for o in (-side, 0.0, side)])
@@ -582,8 +583,9 @@ class Layout:
                     way = 1 if guess[i].mean() > z[m].mean() - 0.5 else -1
                 self.met.append((st.name, r.name, float(q[i].mean()), way, float(z[m].mean())))
                 j = np.arange(max(i[0] - 1, 0), min(i[-1] + 2, len(q)))        # (one place more: it holds in between too)
+                need = over if r.kind != "dual" else self.up + 0.03
                 if way > 0:
-                    low[j] = np.maximum(low[j], up[i].max() + need if len(i) < 6 else np.interp(j, i, up[i]) + need)
+                    low[j] = np.maximum(low[j], up[i].max() + over if len(i) < 6 else np.interp(j, i, up[i]) + over)
                 else:
                     high[j] = np.minimum(high[j], dn[i].min() - need if len(i) < 6 else np.interp(j, i, dn[i]) - need)
         return low, high
@@ -905,36 +907,51 @@ class Layout:
 
 
 def laid(iv) -> Layout:
-    """The layout at the user's size: 1 = as large as the rules ask – larger bends until no slip road is steeper than ``GOAL``."""
-    def key():
-        return (iv.form, iv.speed, iv.angle, iv.drive, iv.lanes, iv.lanes2, iv.half2, iv.top, iv.lift, iv.free)
-    k = _RULE.get(key())
-    if k is None:
-        k, why, lay, no = 1.0, None, None, 0
-        for _ in range(12):
-            try:
-                lay = Layout(iv, k, True)
-                g = lay.steep()
-                if g <= GOAL:
-                    break
-                k = round(k * min(max(g / GOAL, 1.03), 1.15), 3)
-            except NoRoom as e:
-                lay, why, no = None, e, no + 1
-                if no > 4:
-                    break
-                k = round(k * 1.15, 3)
-        if lay is None:
-            raise why
-        k = lay.k
+    """The layout at the user's size: 1 = as large as the rules ask – larger bends until no slip road is steeper than ``GOAL``;
+    its slip roads' decks as thick as their longest span asks."""
+    key = (iv.form, iv.speed, iv.angle, iv.drive, iv.lanes, iv.lanes2, iv.half2, iv.top, iv.lift, iv.free)
+    if key not in _RULE:
         if len(_RULE) > 200:
             _RULE.clear()
-        _RULE[key()] = k
-    lay = Layout(iv, k * iv.size)
+        k, deep = _grown(iv, 1.0, 0.0), 0.0
+        lay = Layout(iv, k)
+        most = max((v for (name, _a), v in lay.spans.items() if name in {s.name for s in lay.slips}), default=0.0)
+        if Q.depth(most, True) > lay.depth + 0.1:
+            deep = round(Q.depth(most, True), 1)
+            k = _grown(iv, k, deep)
+            lay = None
+        _RULE[key] = k, deep
+        if lay is not None and iv.size == 1.0:
+            lay.rule = k
+            return lay
+    k, deep = _RULE[key]
+    lay = Layout(iv, k * iv.size, deep=deep)
     lay.rule = k
     return lay
 
 
-_RULE: dict = {}                                 # choices -> how much larger than the tightest bends: worked out once
+def _grown(iv, k: float, deep: float) -> float:
+    """How much larger than the tightest bends it must be."""
+    good, why, no = 0.0, None, 0
+    for _ in range(14):
+        try:
+            g = Layout(iv, k, True, deep).steep()
+        except NoRoom as e:
+            why, no = e, no + 1
+            if no > 4:
+                break
+            k = round(k * 1.15, 3)
+            continue
+        good = k
+        if g <= GOAL:
+            break
+        k = round(k * min(max((g / GOAL) ** 0.9, 1.02), 1.4), 3)
+    if not good:
+        raise why
+    return good
+
+
+_RULE: dict = {}                                 # choices -> (how much larger than the tightest bends, the decks' depth)
 
 
 def _curve(q, z, ends, s) -> np.ndarray:

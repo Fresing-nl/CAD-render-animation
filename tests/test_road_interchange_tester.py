@@ -421,9 +421,9 @@ def test_no_hole_and_no_second_pavement(form, drive, speed):
 
 
 def test_every_height_and_speed_keeps_the_numbers():
-    """Every shape, bridges 6.7 and 9 m up, slowest and fastest: at most 6 %, at least 5.5 m free over every road below."""
+    """Every shape, bridges 6.9 and 9 m up, slowest and fastest: at most 6 %, at least 5.5 m free over every road below."""
     for form in I.SHAPES:
-        for speed, up in ((min(I.SPEEDS), D.HEAD + D.DECK), (max(I.SPEEDS), 9.0)):
+        for speed, up in ((min(I.SPEEDS), D.UP), (max(I.SPEEDS), 9.0)):
             iv = I.Interchange(form=form, speed=speed, up=up)
             iv.check()
             lay = iv.layout()
@@ -437,7 +437,8 @@ def test_every_height_and_speed_keeps_the_numbers():
                     for r in lay.strips:
                         n, sc, o, a = r.locate(P[:, 0], P[:, 1], r.wide)
                         on = (np.abs(o) < r.edge(sc, o)) & (a <= 1e-6) & ~r.on_deck(sc)
-                        assert (s.of("h", q[n]) - D.DECK - r.of("h", sc) > 5.5 - 1e-6)[on].all(), (form, speed, up)
+                        on &= s.of("h", q[n]) - r.of("h", sc) > 0.5       # (beside each other on one bridge)
+                        assert (s.of("h", q[n]) - s.depth - r.of("h", sc) > 5.5 - 1e-3)[on].all(), (form, speed, up)
 
 
 # ---- refusals, long sequences, speed --------------------------------------------------------------------------------

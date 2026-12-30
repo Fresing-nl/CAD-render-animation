@@ -15,7 +15,7 @@ Read at their source on 29 / 30 Dec 2026 unless a line says otherwise:
 - **… over a railway with an overhead line**: 7.40 m over the rails for 25 kV (US, 23 CFR 646 B appendix); the Dutch and the
   German rule could not be opened, so every country takes it. **… over a waterway**: 9.10 m, class Va / four layers of
   containers (Richtlijnen Vaarwegen 2020).
-- **A deck's depth** (``depth``): 0.040 x the span, steel and concrete together (AASHTO table 2.5.2.6.3-1 in Iowa DOT's manual),
+- **A deck's depth** (``depth``): 0.040 x the span, steel and concrete together, 0.032 x where it runs on over piers (AASHTO table 2.5.2.6.3-1 in Iowa DOT's manual),
   and 0.16 m of asphalt; 1.2 m at least."""
 
 from __future__ import annotations
@@ -49,9 +49,9 @@ def clear(country: str, below: str = "road") -> float:
     return CLEAR[below].get(country, LEAST[below])
 
 
-def depth(span: float) -> float:
-    """m from a bridge's road to its underside, for its longest span."""
-    return max(1.2, 0.04 * span + 0.16)
+def depth(span: float, long: bool = False) -> float:
+    """m from a bridge's road to its underside, for its longest span; ``long``: it runs on over several piers."""
+    return max(1.2, (0.032 if long else 0.04) * span + 0.16)
 
 
 def span(half: float, free: float, sin: float = 1.0) -> float:
