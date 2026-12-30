@@ -475,8 +475,41 @@ def test_typed_chart_height_and_a_fraction_over_it(SR, monkeypatch):
     assert live(sc, ld)["C11"].status == L.OK
     assert "Hs column 1.10 m" in SR.live_how()["C11"]
     c.hs = 1.10001
-    assert live(sc, ld)["C11"].status == L.RED
+    rows = live(sc, ld)
+    assert rows["C11"].status == L.RED
+    assert rows["C1"].status != L.OK
     assert "Hs column 1.50 m" in SR.live_how()["C11"]
     c.hs = 1.50001
     row = live(sc, ld)["C11"]
     assert row.status == L.RED and row.use is None
+
+
+def test_neighbouring_poses_on_different_chart_rows_are_both_checked(SR, monkeypatch):
+    """Two tips round to the same millimetre. The second just crosses 11 m."""
+    sc = W.on_deck("CALM")
+    c, ld = W.crane(sc), box_on(sc, mass=0.9)
+    c.hs = 1.5
+    vals = SR.lifting.values(sc, c)
+    look = SR.Look(sc, c, ld, SR.stand(sc, c))
+    foot = look._foot(vals, np.zeros(3))
+    tips = foot + np.array([[10.9999, 0, 10], [11.0001, 0, 10]])
+    film = SR.Film(tips, tips - [0, 0, 5], np.zeros(2))
+    monkeypatch.setattr(SR, "film", lambda *_: film)
+    monkeypatch.setattr(SR, "ends", lambda *_: [])
+    monkeypatch.setattr(look, "_charts_at", lambda _: [L.Chart([10, 11, 12], [2000, 1500, 900], {"hs": 1.5})])
+    monkeypatch.setattr(SR, "Look", lambda *_: look)
+    got = SR.SP.run(SR.along(sc, c, ld, None, lambda _: vals, 1, 2))
+    row = by(got["rows"])["C11"]
+    assert (got["poses"], row.t, row.status) == (2, 2, L.RED)
+
+
+def test_the_chart_cache_keeps_both_sides_of_a_boom_or_tilt_step(SR):
+    from types import SimpleNamespace
+    look = SR.Look.__new__(SR.Look)
+    look._sets, look.setup = {}, {}
+    look.rig = SimpleNamespace(boom_length=float, jib_length=lambda: None)
+    look.charts = [L.Chart([8, 12], [m, m], {"boom": b, "hs": 1.5}) for b, m in [(12, 1500), (15, 900)]]
+    assert [look._charts_at(b)[0].capacity[0] for b in (12, 12.00001)] == [1500, 900]
+    look.rig = SimpleNamespace(frame=True, boom_angle=float)
+    look.charts = [SR.LF.Table(tilt=[0, 2], moving=[1500, 900], hs=1.5)]
+    assert [look._charts_at(t)[0].capacity[0] for t in (0.0499, 0.0501)] == [1500, 900]

@@ -968,7 +968,8 @@ for the pose you see and at the worst moment along the path:
 | **Load's swing** | the time of one swing of the load with the time in which the ship rolls, pitches and heaves. Amber: they are near each other and the swing can build up |
 
 - **Which sea:** the one in the scene, for **ten minutes**, however short your film is. The line above the table names it, with the
-  wave height (Hs) and where the waves come from. The app looks for the worst moment itself.
+  wave height (Hs) and where the waves come from. **Check along the path** checks every frame of the lift for these six rows,
+  even in long films. Each row gives its own worst frame. If you cancel before the sea check finishes, the six rows stay grey.
 - **Grey = a number is missing.** The row's sentence names the field: **Winch and leads** and **Limits at sea** in Equipment.
 - **Chart at sea** uses the matching wave height or the next higher column. For example, with columns for 1.00 m and 1.50 m,
   a height of 1.03 m uses 1.50 m. The sheet shows both heights. If the chart already includes the hook block, the sum on
