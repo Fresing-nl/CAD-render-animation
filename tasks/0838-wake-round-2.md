@@ -371,3 +371,32 @@ And in our own pictures: the middle band looks **smeared along the way**, like m
 
 **An independent look before the pictures go to him:** an agent that did not write it gets the table above and the pictures and says for each row whether it is there now.
 **Pictures for his OK,** today beside new, 2560 px: the RIB from above, from the stern on calm water and in a bend; the crew boat; the four large ships from above and from the side; one short clip in which the ridges are seen running out. By `tasks/OWNER-PAGES.md`. Then "WAITING FOR YOU:".
+
+## Report 0838d, round 2 (30 Dec 2026; Opus · High – right for it: new water shapes in three places that have to agree)
+
+**His two points**
+- **"The waves need to spread out for a while."** Every vessel's waves are now real height in the sea (`blender/wake_waves.py`, a modifier on the sea's mesh). Behind the RIB at 28 knots the two ridges are 0.4 – 0.5 m from top to trough up to 10 boat lengths and 0.35 m at 20; on a glassy sea they run to the edge of the picture.
+- **"Larger slower ships."** Tried with 88 m at 8 knots, 145 m at 12, 225 m at 16 and a 75 m barge at 5 (invented hulls, `tasks/0838/make_ships.py`). Their waves start at the bow and again at the stern; at 5 ship lengths they are 0.15, 0.25, 0.36 and 0.06 m high. New: threads of foam along the hull, short broken rows off the bow, a churned field with whitish water between the foam.
+
+**What changed besides**
+- **White is grain** that lies still on the water, for every wake. A fast boat has three bands: the outer two begin a third of her length behind the bow, tear after some lengths, drift apart and die by age. Nothing is drawn out along the way any more. The propellers' streams (0838c) were drawn over the middle band of a fast boat and cut the corners of a bend: they fade as she comes up to speed.
+- **In a bend** ridges and bands follow her, the outer band is thicker (from how her way bends in the film's own map; no new picture). After a stop the waves lie down and the white goes by age.
+- **1011c, 8 and 9: mended.** Hollow, spray, trim and the sea's fine part go with a driven boat at the drive's speed, whatever the panel says ("Still" too), also when she is the second vessel. Found on the way: a driven boat under 20 m got the wake of a 20 m one; the hollow vanished some 100 m from the start.
+- After "Make the fine sea" the waves' height was missing until the next change (found by an old test).
+
+**Measured** (web machine, 4 cores, processor)
+
+| Frame change while playing | without | with her waves (and hollow) |
+| --- | --- | --- |
+| RIB at 28 knots | 53 – 55 ms | 51 – 65 ms |
+| 225 m ship at 16 knots | 60 – 61 ms | 69 – 77 ms |
+
+- First try: + 110 ms (RIB) and + 190 ms (ship), all of it from cutting the sea's mesh finer. Now only a render cuts it; the 3D view lifts the points it has. **A ship is still a little over 1.1 x while playing** (about + 10 ms).
+- Render, 640 x 360, 16 samples: RIB 18.1 → 19.3 s, ship 20.3 → 22.0 s (1.07 x, 1.08 x).
+
+**Sources.** Boats' wave heights: Bhowmik et al. 1991 (measured beside twelve boats); its numbers are confirmed by a paper that quotes them (Frontiers in Marine Science 2023). Ships': the form of Kriebel & Seelig 2005, seen in two reports that use it; the factor for a blunt or a fine bow is from memory. **The original papers could not be opened from here.** The measured heights are means well off the vessel's way; close by they are raised by eye (x 1.5 – 2.6). All the white is by eye.
+
+**Open points**
+- The 3D web page has the new heights in its shading, not in its shape, and not the new white (bands, threads).
+- `test_vessel_sail_breakers.py::test_undo_after_a_crane…` fails here with the real Blender (it needs `manifold3d` since `core/vehicles`); not from this task, skipped on GitHub. `test_web3d_sea.py::test_the_short_waves_come_after_the_page…` fails on this machine without this task's changes too.
+- For 0838e: tour stop, lesson, panel picture at a fast speed.
