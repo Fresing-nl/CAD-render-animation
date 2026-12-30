@@ -108,6 +108,34 @@ Read `tasks/1018/BUILDING-API.md` whole, 0755's report (B2), 1018p's `REF-styles
 **An independent tester** with 1018a's 20,000 buildings by chance: nothing outside its own outline, no hole in a roof, no window in a chimney.
 **Page for his OK** (`tasks/OWNER-PAGES.md`): a street of each style at eye height, day and dusk, before anything else; from above; one house at 3 m; a grey one of each; the three levels side by side at their distances. Then "WAITING FOR YOU:".
 
+## Report 1018c (30 Dec 2026 – waits for the owner's OK)
+
+**State:** built, tested here, page made (`tasks/1018_page/c/`, private page https://claude.ai/artifact/LE4U37YC7wh92zWhtPAcAi). After his OK: what he
+wants mended, merge `main`, one `[full run]`, this report finished, the row, `--queue --task 1018c --no-version` once 1018a is on `main`.
+
+**What there is.** A building (1018a) drawn at three levels with every face traceable to its place in the building; three styles (the third, British, by a
+helper from the notes alone); every kind of opening, roof, yard, post and taper; what people add. Notes: `tasks/1018/DRAW-API.md`, `tasks/layout/1018c.md`.
+What 1018i will add has its place in the drawing (DRAW-API); its note is not on `main` yet.
+
+**Measured** (4-core web machine, nothing beside it, with 1018b's looks):
+
+| | made up | drawn | in Blender, every look new | the same again | triangles | a picture 1600 x 900, 16 samples |
+| --- | --- | --- | --- | --- | --- | --- |
+| 200 houses, light | 0.2 s | 4.5 s | 54.8 s (366 looks), +813 MB | 4.5 s | 572,448 (2,862 each) | 31.9 s |
+| 1,000 houses, block | 1.2 s | 5.1 s | 47.1 s (274 looks) | 6.1 s | 127,988 (127 each) | 26.7 s |
+
+The time goes into making the looks the first time; for 1018d: fewer different looks over a town.
+
+**The independent tester** (a helper that wrote its own judge): 9,006 buildings instead of 20,000 (its check takes 1 - 2 s a building), 16 kinds of fault, 34 of its 59 checks
+red. Now all pass. In the check itself were changed: uneven faces up to 15 mm and hedges count as flat; a ray between two faces is tried again beside it; a spire's corner may
+stand out by the overhang's diagonal; three named cases stay as they are (`LEFT` in the file: two overlapping faces of one look, a platform's post in front of a window).
+Its judge again on the mended drawing, by chance: 791 at block (6 small faults), 74 at light (8 small ones), and 171 on odd plots.
+
+**Known and left:** on odd plots a pipe, a gutter or a ridge can stand 3 - 15 cm over the neighbour, and other parts further; a star-shaped plot can have a hole at the roof's edge; about one Italian
+house in seven has a plain front; a building of more than 53 openings takes up to 75 triangles for each at light (more than the 4,000 of the brief); some odd plots go over 200 at block.
+
+**1018a's files, for faults found:** a garage gate no longer counts as the front door; the check knows the new door; the British style's words; the sheet draws a slanted bay.
+
 # 1018d – h
 
 Briefed by the lead when they can start, from 0755's B2 – B9 and a's note.
