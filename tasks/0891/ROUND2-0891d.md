@@ -26,7 +26,7 @@ No maker's name, badge, safety text or load numbers; symbols and hazard blocks a
 
 ## What S gives the others
 
-- **Steering that really pushes: `Plan.link`.** `link(x, y, r, w)` -> `Link(back, high, end, arm, rod, root)` or None, for each steered axle. The frame then makes, for every steer choice and every angle: the rod that slides
+- **Steering that really pushes: `Plan.link`.** `link(x, y, r, w)` -> `Link(rod, high, r, root, tall, beam, rim, reach)` or None, for each steered axle. The frame then makes, for every steer choice and every angle: the rod that slides
   across (node `steer_rod_f` / `_r`), a tie rod at each end (nodes `steer_link_fl` …) and the arm on each wheel's hub, their lengths kept. The axle's drawing draws only the cylinder's **barrel** (fixed), never its rod.
   `machine_parts/steering.py` holds the shapes and the sums. Units metres; `back` = from the axle to the rod, + = ahead; `high` = over the wheel's middle; `end` = the rod's ball from the machine's middle; `arm` = how far
   inside the wheel's middle the arm's ball sits, None = worked out so that both wheels follow; `rod` = the rod's radius; `root` = how far inside the wheel's middle the arm is bolted on.
