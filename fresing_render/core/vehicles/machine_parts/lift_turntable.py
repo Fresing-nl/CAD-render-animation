@@ -25,7 +25,7 @@ def deg(a):
 # --------------------------------------------------------------------------------------------- the sizes
 def look(**k):
     return SimpleNamespace(**{"exhaust": (), "ribs": (), "press": (), "stripes": True, "square": False, "u": 0.0, "c": 0.0, "q": 1.0, "low": -10.0, "back": .17, "arms": {}, "mid": (), "out_most": 0.0, "jib": 0.0, "jib_rest": 0.0, "jib_up": 76.0, "jib_down": -62.0,
-                              "off": -.03, "gap": .21, "name": "", "far": False, "axles": "box", "mast": (), "foot": (), "yaw": 80.0, **k})
+                              "off": -.03, "gap": .21, "name": "", "least": (.13, .10), "far": False, "axles": "box", "mast": (), "foot": (), "yaw": 80.0, **k})
 
 
 # wb, wide, top: the size the numbers are for · zr: the ring's height · hood: its side view · plan: half its top view, from the front to the back · slot: the free stretch between the two hoods (right, left)
@@ -657,7 +657,8 @@ def ends(s) -> list:
 
 def of_section(s, k) -> tuple:
     """High and wide."""
-    d = min(.055 * (s.h / .30) ** .5, (s.h - .13) / max(s.n - 1, 1) * .75, (s.w - .10) / max(s.n - 1, 1))
+    hi, wi = s.least
+    d = min(.055 * (s.h / .30) ** .5, (s.h - hi) / max(s.n - 1, 1) * .75, (s.w - wi) / max(s.n - 1, 1))
     return round(s.h - k * d, 4), round(s.w - k * d * .86, 4)
 
 
@@ -721,8 +722,11 @@ def boom(m, v):
     if m.near:                                                               # pipes on the left, the name, warning signs
         m.add(*(tube("BOOM PIPE", "zinc", [(b + .35, w / 2 + .013, z), (L - .30, w / 2 + .013, z)], .007, 8 if m.close else 5) for z in (-h * .22, -h * .22 - .024)), *(rbox("PIPE CLIP", "plastic", (.03, .026, .062), (px, w / 2 + .010, -h * .22 - .012), .004, 1) for px in np.linspace(b + .5, L - .45, max(3, round(L / .9)))))
         name = f"FR {s.name}"
-        size, along_ = min(.13, h * .42), L * (.76 if s.arms and L > 4 else .58)
-        signs(m, [(name, size, (along_, w / 2, h * .13), (0, 1, 0), (0, 0, 1), "ink" if s.square else "white"), (name, size, (along_, -w / 2, h * .10), (0, -1, 0), (0, 0, 1), "ink" if s.square else "white"), ("warn", min(.07, h * .3), (L * .86, w / 2, h * .12), (0, 1, 0))])
+        size, x1 = min(.13, h * .42), L * (.76 if s.arms and L > 4 else .58)
+        x2, ink = x1, "ink" if s.square else "white"
+        if hasattr(s, "legs"):                                               # a small boom: on the right its cable track covers the rest
+            x1, x2 = L * .58, b + (L - .53 - s.out / (s.n - 1)) / 2
+        signs(m, [(name, size, (x1, w / 2, h * .13), (0, 1, 0), (0, 0, 1), ink), *([(name, size, (x2, -w / 2, h * .10), (0, -1, 0), (0, 0, 1), ink)] if x2 > .3 else []), ("warn", min(.07, h * .3), (L * .86, w / 2, h * .12), (0, 1, 0))])
 
 
 def lift_pin(s) -> tuple:

@@ -129,7 +129,7 @@ class Layout:
         w = self.has.get("weight")
         self.facts.update({"rear": p.rear, "nose": p.nose, "under": p.under, "floor": p.floor, "deck": p.deck, "seat": p.seat, "room": p.room, "arm": p.arm, "arm_wide": p.arm_wide, "face": p.face,
                            "ring": p.ring, "waist": p.waist, "legs": p.legs, "leg_z": p.leg_z, "look": p.look,
-                           "exhaust": p.exhaust, "bottle": p.bottle, "flap": p.flap})
+                           "exhaust": p.exhaust, "carriage": p.carriage, "bottle": p.bottle, "flap": p.flap})
         self.rear = p.rear - (w.back(self.v("weight")) if w else 0.0)
         self.facts["rear"] = round(self.rear, 4)
         place = self.has.get("place")
@@ -212,12 +212,12 @@ class Layout:
         rig = Rig()
         if self.under == "raised":
             most, share = self.has["legs"].raises(self.v("legs"))
-            rig = rig.add(Rig([], [Node("raised", "Machine on its legs", "body", (0.0, 0.0, 0.0), "slide", lambda q, at: most * share(q), (0.0, 0.0, 1.0))]))
+            rig = rig.add(Rig([], [Node("raised", "Machine on its legs", "body", (0.0, 0.0, 0.0), "slide", lambda q, at, high=most, share=share: high * share(q), (0.0, 0.0, 1.0))]))
         if self.turns:
             rig = rig.add(Rig([F.SLEW], [Node("upper", "Upper part", self.under, p.ring, "z", lambda q, at: q["slew"])]))
         self.steer_move = None
         if not run.tracks and self.steer not in ("skid", "each"):
-            most = run.angle.get(self.steer, 35.0)
+            most = self.turns_to()
             self.steer_move = replace(F.STEER, lo=-most, hi=most)
             rig.moves.append(self.steer_move)
         if self.bends:
@@ -260,7 +260,7 @@ class Layout:
                 pass
             elif tool.rig is not None:
                 tv = self.v("tool")
-                tv.look = rig.look
+                tv.look = "" if cp is not None and self.ahead is not None else rig.look      # (forks on a quick coupler hang on that, not on the finished carriage)
                 part = tool.rig(tv, node, at)
                 if self.rolls(rig) and part.nodes.get("tool_hang") is not None and part.nodes["tool_hang"].how == "y":      # held on its side: it needs a cross to hang by
                     from .machine_tools._kit import plumb
@@ -294,13 +294,17 @@ class Layout:
         mid = sum(fixed) / len(fixed) if fixed else sum(xs) / max(len(xs), 1)
         return mid, max((abs(x - mid) for x in steered), default=1.0) or 1.0
 
+    def turns_to(self) -> float:
+        """How far it steers, degrees: what the plan says (a short machine with fat tyres), else – and until there is a plan – what its wheels can."""
+        return (self.plan.angle if hasattr(self, "plan") else {}).get(self.steer, self.has["run"].angle.get(self.steer, 35.0))
+
     def swing(self) -> None:
         """How far its steered wheels really turn – the inner one more than the middle –, and what they leave free between them."""
         run, (mid, far), t = self.has["run"], self.way_of(), self.tyre
         a, free = 0.0, []
         for x, y, front, steer, _d, _t in self.rows:
             r, w = (t["tyre_r"], t["tyre_w"]) if front else (t["rear_r"], t["rear_w"])
-            b = math.atan2(abs(x - mid), max(far / math.tan(math.radians(run.angle.get(self.steer, 35.0))) - y, 1e-6)) if steer and not run.pair else 0.0
+            b = math.atan2(abs(x - mid), max(far / math.tan(math.radians(self.turns_to())) - y, 1e-6)) if steer and not run.pair else 0.0
             a, c = max(a, b), min(b, math.atan2(2 * r, w))            # (its corner comes in farthest at ``c``)
             free.append(y - r * math.sin(c) - w / 2 * math.cos(c))
         self.facts.update(swing=round(math.degrees(a), 2), clear=round(max(min(free, default=self.width / 2 - t["tyre_w"]), .05), 4))
@@ -338,14 +342,14 @@ class Layout:
                 for a in np.radians(np.linspace(0, self.facts["swing"], 13)) if steer else ():        # where the turned tyre comes over the axle
                     end = min(end, y - .015 - min(r, (min(r * .24, .14) + w / 2 * math.sin(a)) / math.cos(a)) * math.sin(a) - w / 2 * math.cos(a))
                 hub = y + .4 * w - (.05 if r < .5 else .10) - .03            # the wheel's disc
-                puts.append(Put("axle", {"track": round(end, 3), "r": round(min(r * (.19 if self.plan.look else .24), .14), 3), "driven": driven, "steered": steer, "wide": round(hub - end, 3)}, on, (x, 0.0, z), "axle"))
+                puts.append(Put("axle", {"track": round(end, 3), "r": round(min(r * (.19 if self.plan.look else .24), .14), 3), "driven": driven, "steered": steer, "wide": round(hub - end, 3), "look": self.plan.look}, on, (x, 0.0, z), "axle"))
             for s in (1, -1) if y else (1,):
                 name = f"wheel_{mark}{'l' if s > 0 else 'r'}"
                 at = (x, s * y, z)
                 nodes.append(Node(name, f"{where[:1].upper() + where[1:]} wheel" + (f", {SIDES[s]}" if y else ""), "bogie" if pair else on, at, "z", turned(x, s * y) if steer and not pair else (lambda q, at: 0.0)))
                 puts.append(Put(run.wheel, look, name, at, "wheel", (1, s)))
                 if steer and not pair and run.beam:
-                    puts.append(Put("spindle", {"long": round(y - end + .03, 3), "wide": round(hub - y, 3), "r": round(min(r * .24, .14) * .6, 3)}, name, at, "axle", (1, s)))
+                    puts.append(Put("spindle", {"long": round(y - end + .03, 3), "wide": round(hub - y, 3), "r": round(min(r * .24, .14) * .6, 3), "look": self.plan.look}, name, at, "axle", (1, s)))
                 if twin:
                     puts.append(Put(run.second, look, name, (x, s * (y - w - .03), z), "tyre", (1, s)))
             self.axles.append(Axle(x, y, r, w, {"L": f"wheel_{mark}l", "R": f"wheel_{mark}r"} if y else {"L": f"wheel_{mark}l"}, bool(steer), bool(driven), bool(twin)))
