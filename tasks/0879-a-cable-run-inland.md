@@ -69,7 +69,7 @@ With the last code about 200 random lines were mended (a script, not kept): none
 
 # 0879b – The whole run in the app
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – 0879a, 0870b, 0873a are in; **starts from 0874's finished branch** `claude/dazzling-maxwell-xbndru` (his OK 26 Dec) as soon as its full run is green; queues when 0874 is on `main` · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** done, queued for the train (30 Dec) – 0879a, 0870b, 0873a are in; **starts from 0874's finished branch** `claude/dazzling-maxwell-xbndru` (his OK 26 Dec) as soon as its full run is green; queues when 0874 is on `main` · **Branch:** the session's
 **Area:** new `blender/cable_run.py`, `ops_cable_run.py`, `ui_cable_run.py`; hooks in the Drive step; `props.py` (adds), `fields.json`
 
 1. **Draw one line** from the sea inland (or the other way), with 0846c's points. Sections by themselves from the ground under it, each can be changed. A place that is too tight is red in the view with its reason on a row that is always there; one click rounds it, another puts in "lift, turn, lower".
@@ -234,13 +234,23 @@ code this task does not touch. The third (52350298366), with main 0.2.702: **gre
 The run of the second lot (52411254687, before the box): two red tests, `test_ci_tools.py` (see Left open) and `test_bus_note.py`, the latter from a note on `main` that is mended there. Piece 67 hung in the checkout's git fetch;
 piece 9's 671 tests passed and its slow runner met the 15 minutes at the packaged self-test after them. No `[full run]` with the box yet: it comes once, on the one commit on top of `main`.
 
+**To main (30 Dec, `tasks/answers/2026-12-30.md`, "Late afternoon"):** the owner's OK on the clip came on 29 Dec. `main` (0.2.737, with 0920 and 0925) merged in: 14 files with conflicts, most of them
+0920's own files, taken from `main`; by hand `drive.py`, `paths_ground.py` (its `behind` for a crane's lift goes before the run's own), `soil.py`. One clean commit on `main`; it names no old file.
+Tests (4-core test machine): cable run and laid lines 341; ground cables, shore, driving 956; soil and the deep slot; tour stops of both with the clash check 7; PC check lines `motion.cable_run`
+(101 s) and `motion.slot`; mouse test 26/26. Found and mended: this task's change in `test_ci_tools.py` loaded one file of PC check lines before the others, so `test_pccheck_split.py` was red behind it.
+Not from this task: `test_places_height_break_0834c.py` (real undo) is red on a web machine on plain `main` too: the bare Blender there has no `manifold3d`.
+**First `[full run]` on the clean commit (52796601953): red in four pieces, none of them the cable run,** all from what now shares a job:
+- The tour's **Brochure picture** came out as a close-up (1.74 of the picture): since 1000c it frames the selected part, and the stop "joint" leaves one selected. A person doing the tour in this
+  order got the same. Go on that stop now selects nothing; test `test_tour.py`, brochure stop.
+- PC check **demo.kit** gave two films: `queue._run_of` took a stopped render for "a run that is still going", so its jobs came into the next new, unsaved project (only without the PC queue: background,
+  checks). Mended, test in `test_queue_fixes.py`.
+- Piece 40: two tests that GitHub's machines always skip met in one job (1 allowed). "Blender's meshopt bridge not found" is in the list of expected skips now, as 0321 and 0520 did for others.
+- Piece 43 ran out of time in `test_train_frame.py`: planned 131 s, taken 533 – 1,039 s in seven green runs of the day. The middle one (716 s) is in `tools/ci_times.json`; the plan cuts it in two. For 1022.
+Second `[full run]` (52804668245, commit `bd9b7819d`): **green**, 175 jobs, 53 min because GitHub was short of machines. Model Opus · High (Medium would do for this last part).
+
 **Left open:**
-- **The number of test jobs:** a full run may have 178 jobs; `main` (29 Dec) has exactly 178, this branch 180, so `test_ci_tools.py` is red here. `ci_layout.TARGET_MIN` 8.1 in place of 8.0 gives 176
-  (174 on `main`), the longest job stays 9.7 min. Done with the last merge of `main`, if another task has not done it by then: every task that adds a job meets it.
-- **Before it queues:** the owner's OK on the clip · 0920 on `main` · then `main` merged in, the branch made one commit on top of it (0949, point 3), one `[full run]`.
-- 0920 is not on `main` yet: its finished branch is inside this one. If this task lands first, 0920 lands with it.
-- The button "Lift, turn, lower" (a turn on the spot, tool up): asked of the owner, not answered yet.
-- 0842c changes `soil_draw.py` like 0920 does (`VERSION` 5): when both are on `main`, `main` is merged in once more and needs one more `[full run]` before queueing.
-- `docs/img/render_slot.jpg` (0920's guide picture, inside this branch) shows an invented machine that digs; `tasks/CLIP-REVIEW.md` keeps such pictures private. The lead decides.
+- The button "Lift, turn, lower" (a turn on the spot, tool up): asked of the owner, not answered yet; it stays until he says otherwise.
+- The 300 m film has not been checked for clashes as a whole, the short example only in the stretches named in `tests/test_tour_clash.py`.
+- A stopped film that goes on darker or lighter: not found again (point 2 above).
 - Not tried: a hilly terrain, a pit where the line starts with the whole film built, Windows, the graphics card.
 - It looks at shapes. It is no calculation of forces, grip or strength.
