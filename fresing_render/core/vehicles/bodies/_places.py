@@ -200,6 +200,34 @@ def uprights(b, ds, holes, z0, z1, half, one) -> None:
             at = max(at, q1)
 
 
+def spaced(wants, lo, hi, blocked, gap):
+    """Nearest free centres in order. Reserve room for the rest from the far end first."""
+    spans = P._holes(lo, hi, blocked)
+    latest = []
+    for _ in wants:
+        right = max((min(e, hi) for a, e in spans if a <= hi), default=None)
+        if right is None:
+            return []
+        latest.append(right)
+        hi = right - gap
+    out = []
+    for want, last in zip(wants, reversed(latest)):
+        choices = [min(max(a, lo, want), e, last) for a, e in spans if e >= lo - 1e-9 and a <= last + 1e-9]
+        at = min(choices, key=lambda x: abs(x - want))
+        out.append(at)
+        lo = at + gap
+    return out
+
+
+def post_positions(v, side, d0=.07, n=None):
+    d1 = v.length - .09
+    n = int(n or v.posts or max(2, round((d1 - d0) / .61)) - 1)
+    wants = np.linspace(d0, d1, n + 2)[1:-1]
+    # The bracket sticks out 12 mm on either side. Allow for the post's 40 mm flange too.
+    blocked = [(i["at"] - .053, i["at"] + i["wide"] + .053) for i in v.places or () if i["wall"] == side and i["sort"] == "lamp"]
+    return spaced(wants, d0 + .04, d1 - .04, blocked, .081) if blocked else wants
+
+
 def side_wall(b, style, holes, n=None, mat="body", trim="alu", thick=.030, d0=.07, inside="plate_white"):
     """``_closed.wall`` for holes at any height: posts and ribs stop above and below them. ``n`` = how many posts."""
     h, d1, z0, z1 = b.h, b.L - .09, FLOOR - .02, b.top - .10
@@ -228,7 +256,7 @@ def side_wall(b, style, holes, n=None, mat="body", trim="alu", thick=.030, d0=.0
         def post(d, q0, q1):
             b.upright("WALL POST", trim, [(d - .040, at - .002), (d - .040, at + .002), (d - .022, at + .003), (d - .016, at + .011), (d + .016, at + .011), (d + .022, at + .003), (d + .040, at + .002), (d + .040, at - .002)], q0, q1, both=True)
             b.rivets([(d + q, at + .002, z) for z in np.arange(q0 + .07, q1 - .04, .12) for q in (-.031, .031)], .006)
-        uprights(b, np.linspace(d0, d1, (n or max(2, round((d1 - d0) / .61)) - 1) + 2)[1:-1], holes, .212, z1 - .03, .040, post)
+        uprights(b, post_positions(b.v, "left" if b.sides[0] > 0 else "right", d0, n), holes, .212, z1 - .03, .040, post)
     b.rivets([(d, h - .010, .200) for a, e in spans(d0 + .1, d1 - .05, holes, .19, .21, .05) for d in np.arange(a, e, .15)], .006)
     b.rivets([(d, h - .002, b.top - .072) for d in np.arange(d0 + .1, d1 - .05, .15)], .006)
 
@@ -352,8 +380,19 @@ def swings(b, node, d, e, front, far, k):
 def door(b, i, z0, z1, k, node):
     """Drawn with its hinges at the rear; ``apart`` turns it round."""
     d, e, y = i.at, i.end, b.h - FLAT
-    frame(b, d, e, z0, z1)
-    leaf(b, d, e, z0, z1, node, out=k if i.swing < 120 else 0)               # (back against the wall its handle lies in its pan)
+    # A crowded wall at middle distance: keep the outline, hinges and handle,
+    # leaving the recessed pan and the second rubber for the close view.
+    simple = b.near and not b.v.close and len(b.v.places) > 5
+    frame(b, d, e, z0, z1, seal=not simple)
+    if simple:
+        f = H.Face(b, node)
+        f.box("SIDE DOOR", "body", (d + .008, e - .008), (y - .034, y + .006), (z0 + .008, z1 - .008), 0)
+        z = z0 + min(.62, i.high / 2)
+        f.box("DOOR CATCH", "black", (d + .06, d + .20), (y + .005, y + .011), (z - .04, z + .04), 0)
+        for z in (z0 + .13, z1 - .13):
+            H.hinge(f, f.on(), e, z, y + .006, (e + .006, y + .014))
+    else:
+        leaf(b, d, e, z0, z1, node, out=k if i.swing < 120 else 0)               # (back against the wall its handle lies in its pan)
     if b.near and i.high >= 1.5:
         H.grab(H.Face(b), d - .09, y + .001, z0 + .35, z0 + .90, k)
     swings(b, node, d, e, False, i.swing, k)

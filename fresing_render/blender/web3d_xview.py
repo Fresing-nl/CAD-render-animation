@@ -47,20 +47,13 @@ def _put(k) -> None:
         pass
 
 
-def place(pieces, share: float) -> None:
-    """The pieces at ``share`` of the slider, as ``xviews.show`` puts them (a piece hung on a cylinder's frame twice:
-    that frame turns once the others stand) – without ``show``'s book-keeping, the app's view is put back after."""
+def place(items, wins: dict, share: float) -> None:
+    """The view's ``xview_places.Item``s at ``share`` of the slider, as ``xviews.show`` puts them – without ``show``'s
+    book-keeping, the app's view is put back after."""
     from . import xviews
-    hung = []
-    for ob, off, w, sp in pieces:
-        ob.matrix_basis = xviews.placed(ob, off, X.share_at(w, share), sp)
-        if xviews._conj(ob) is not None:
-            hung.append((ob, off, w, sp))
+    for it in items:
+        xviews._put_basis(it.ob, it.at(lambda uid: X.share_at(wins.get(uid), share)))
     bpy.context.view_layer.update()
-    if hung:
-        for ob, off, w, sp in hung:
-            ob.matrix_basis = xviews.placed(ob, off, X.share_at(w, share), sp)
-        bpy.context.view_layer.update()
 
 
 def _clip(job, pairs, rest, cad, reach, view, times, mats, now):
@@ -99,7 +92,7 @@ def _clip(job, pairs, rest, cad, reach, view, times, mats, now):
 def read(job, block: dict | None) -> dict | None:
     """Adds one clip per exploded view to ``job.gltf`` and returns the page's block with the views in it (``block``
     as ``web3d_lead.read`` gave it, None when the project has no lead motion)."""
-    from . import xview_client, xviews
+    from . import xview_client, xview_places, xviews
     scene = job.scene
     views = list(getattr(scene.fresing, "exploded_views", []))
     if not views:
@@ -117,7 +110,7 @@ def read(job, block: dict | None) -> dict | None:
     mdl = xviews.model(scene)
     kept_S = {k: (dict(xviews._S[k]) if isinstance(xviews._S.get(k), dict) else xviews._S.get(k))
               for k in ("plan", "key", "touched", "put", "stand", "windows", "spins", "view", "shown")}
-    kept_b = [_keep(mdl.by_uid[uid]) for uid in xviews._S["touched"] if uid in mdl.by_uid]
+    kept_b = [_keep(ob) for ob in (xviews._object(mdl, uid) for uid in xviews._S["touched"]) if ob is not None]
     xviews.reset(scene)                                # every plan worked out with the model at its CAD places
     xviews._S["plan"] = None
     bpy.context.view_layer.update()
@@ -128,21 +121,19 @@ def read(job, block: dict | None) -> dict | None:
             wins: dict = {}
             spins: dict = {}
             plan = xviews.plan_of(scene, view, wins, spins)   # the active view: the plan the app keeps (what it shows)
-            pieces = [(mdl.by_uid[uid], off, wins.get(uid), spins.get(uid)) for uid, (off, _why) in plan.items()
-                      if uid in mdl.by_uid and float(off.length) > 1e-9]
-            hung = any(xviews._conj(ob) is not None for ob, _o, _w, _s in pieces)
+            pieces = [it for it in xview_places.items(mdl, view.kind, plan, spins) if xview_places.moves(it)]
             turning = [(wins.get(uid), sp[2]) for uid, sp in spins.items() if uid in plan]
-            plans.append((view, pieces, core.moments((wins.get(uid) for uid in plan), even=core.EVEN if hung else 0,
-                                                     turning=turning)))
-        for k, (view, pieces, times) in enumerate(plans):
+            # (task 1000a: every piece goes straight, also one a joint or cylinder carries – no even shares needed)
+            plans.append((view, pieces, wins, core.moments((wins.get(uid) for uid in plan), turning=turning)))
+        for k, (view, pieces, wins, times) in enumerate(plans):
             if not pieces:
                 continue
             job.text = f"Exploded views: {k + 1} of {len(views)}"
-            bases = [_keep(ob) for ob, _o, _w, _s in pieces]
+            bases = [_keep(it.ob) for it in pieces]
             mats = np.empty((len(times), len(obs), 4, 4))
             try:
                 for i, s in enumerate(times):
-                    place(pieces, float(s))
+                    place(pieces, wins, float(s))
                     mats[i] = _read(obs)
                     reads += 1
             finally:

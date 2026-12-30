@@ -66,9 +66,9 @@ def ready() -> None:
         pt = p.sp.get("paint") or {}
         for q in p.row:                                                  # (each one's own logo)
             if (q.get("paint") or {}).get("kit"):
-                VP.logo(str(q["paint"]["kit"]), paint.name_colour(q))
+                VP.logo(q["paint"]["kit"], paint.name_colour(q))
         for k in {pt.get("kit"), *([k.name for k in kits()] if (PAGE.get("show") or {}).get("what") == "logo" else ())} - {None, ""}:
-            VP.logo(str(k), paint.name_colour(p.sp))
+            VP.logo(k, paint.name_colour(p.sp))
         VP.ask(p.whole, live=True)
         VP.warm(p.whole)
     from . import ops_setup

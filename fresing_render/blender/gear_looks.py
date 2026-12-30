@@ -28,8 +28,13 @@ def ferrule():
     return _made("Gear ferrules", "aluminium_anodized")
 
 
-def tag():
-    """A sling set's tag, and a hook's rated-load plate."""
+def tag(colour: str = ""):
+    """A sling set's tag, and a hook's rated-load plate. ``colour`` (task 0657e): a company's own tag colour, an EN 1492 name
+    or "#RRGGBB"; "" = the plain plate."""
+    from ..core import sling_standard as SS
+    hexv = SS.screen_hex(colour)
+    if hexv:
+        return _made(f"Gear tag {hexv}", "paint_satin", hexv)
     return _made("Gear rated-load plate", "aluminium_anodized")
 
 

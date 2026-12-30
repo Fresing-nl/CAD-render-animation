@@ -11,7 +11,7 @@ from ..kit import FRONT, plate, rect
 from ..truck_frame import Field, Number, Option
 from . import _fittings as H
 from ._closed import FLOOR, cages, pallets
-from ._places import BASE, spans
+from ._places import BASE, INSET, post_positions, spaced, spans
 
 MORE = "More of the body"
 
@@ -51,8 +51,42 @@ def deck_at(v, high) -> float:
     return v.deck_up or round(round(min(1.2, .48 * high) / .05) * .05, 3)
 
 
+def lamp_sites(v):
+    """Round lamps can move in both directions. A full-length strip can only move across."""
+    half = v._module.width(v) / 2
+    cuts = []
+    for data in v.places or ():
+        if data["wall"] == "roof":
+            a, e, low, high = P.item_of(data).room()
+            cuts.append((a, e, half - INSET - high, half - INSET - low))
+    if v.lights == "strip":
+        blocked = [(a - .046, e + .046) for _, _, a, e in cuts]
+        return spaced((-.8, .8), .15 - half, half - .15, blocked, .091)
+    sites = []
+    for want in np.linspace(.7, v.length - .7, max(2, round(v.length / 2))):
+        # The nearest free point is the target itself, a projection on an edge, or a corner.
+        choices = []
+        for d in [want, .25, v.length - .25, *[x for a, e, _, _ in cuts for x in (a - .076, e + .076)]]:
+            if .25 <= d <= v.length - .25:
+                blocked = [(lo - .076, hi + .076) for a, e, lo, hi in cuts if a - .076 < d < e + .076]
+                for y in spaced((0,), .2 - half, half - .2, blocked, 0):
+                    choices.append((d, y))
+        if not choices:
+            return []
+        d, y = min(choices, key=lambda q: (q[0] - want)**2 + q[1]**2)
+        sites.append((d, y))
+        cuts.append((d - .075, d + .075, y - .075, y + .075))
+    return sites
+
+
 def check(v, high):
     """What does not go together inside: a sentence each."""
+    if v.lights != "none" and not lamp_sites(v):
+        yield "There is no room for the inside lamps beside the roof openings", ("body_lights", "body_places")
+    if getattr(v, "look", "") == "posts":
+        for side in ("left", "right"):
+            if not len(post_positions(v, side)):
+                yield f"There is no room for all the posts beside the work lamps on the {side}", ("body_posts", "body_places")
     if v.partition != "none" and not v.partition_at and in_way(v, split_at(v)):
         yield "There is no place for a partition wall: openings all along", ("body_partition",)
     if v.partition != "none" and v.partition_at:
@@ -128,17 +162,17 @@ def inside(b, v, wall, front, holes, y1, z1, cold=False):
             b.put(H.heads("FLOOR DRAIN", "dark", [(-d, s * (y - .10), FLOOR + .0005) for d in (front + .12, L - .22) for s in (1, -1)], (0, 0, 1), .021, "dot"))
         b.box("FLOOR SEAL", "plate_white", (front, e), (y - .012, y + .002), (FLOOR - .001, FLOOR + .010), .004, both=True)
     if v.lights == "round":                                                  # they go on with the cab light
-        for k, d in enumerate(np.linspace(.7, L - .7, max(2, round(L / 2.0)))):
-            b.box("INSIDE LAMP", "plate_white", (d - .075, d + .075), (-.075, .075), (b.top - .110, b.top - .085), .008)
+        for k, (d, offset) in enumerate(lamp_sites(v)):
+            b.box("INSIDE LAMP", "plate_white", (d - .075, d + .075), (offset - .075, offset + .075), (b.top - .110, b.top - .085), .008)
             if b.v.close:
-                b.put(H.heads("SCREW HEADS", "stainless", [(-d + p * .066, q * .066, b.top - .110) for p in (-1, 1) for q in (-1, 1)], (0, 0, -1), .005))
-            b.lamp("INSIDE LAMP", f"inside_{k + 1}", "cab", (.11, .11, .010), (-d, 0, b.top - .113), (0, 0, -1), .004, "lens_white")
+                b.put(H.heads("SCREW HEADS", "stainless", [(-d + p * .066, offset + q * .066, b.top - .110) for p in (-1, 1) for q in (-1, 1)], (0, 0, -1), .005))
+            b.lamp("INSIDE LAMP", f"inside_{k + 1}", "cab", (.11, .11, .010), (-d, offset, b.top - .113), (0, 0, -1), .004, "lens_white")
     elif v.lights == "strip":
-        b.box("INSIDE LAMP", "plate_white", (front + .15, L - .25), (.76, .84), (b.top - .110, b.top - .085), .004, both=True)
-        for d in (front + .15, L - .25):
-            b.box("INSIDE LAMP", "black", (d - .020, d + .020), (.755, .845), (b.top - .116, b.top - .084), .005, both=True)
-        for s, q in ((1, "L"), (-1, "R")):
-            b.lamp("INSIDE LAMP", f"inside.{q}", "cab", (L - .44 - front, .05, .010), (-(front + L - .10) / 2, s * .80, b.top - .113), (0, 0, -1), .003, "lens_white")
+        for offset, q in zip(lamp_sites(v), ("R", "L")):
+            b.box("INSIDE LAMP", "plate_white", (front + .15, L - .25), (offset - .04, offset + .04), (b.top - .110, b.top - .085), .004)
+            for d in (front + .15, L - .25):
+                b.box("INSIDE LAMP", "black", (d - .020, d + .020), (offset - .045, offset + .045), (b.top - .116, b.top - .084), .005)
+            b.lamp("INSIDE LAMP", f"inside.{q}", "cab", (L - .44 - front, .05, .010), (-(front + L - .10) / 2, offset, b.top - .113), (0, 0, -1), .003, "lens_white")
 
 
 def lining(b, y, front, e, holes, z1):

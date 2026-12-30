@@ -1,0 +1,33 @@
+Fresing Render - grey CAD colours check
+
+What is in this file: numbers about the grey parts of one model, and nothing else.
+No part name, no file name, no folder, no person, no picture.
+A grey colour is written as its code (#B0B0B0 is a light grey). The other words are fixed words
+of this check: the kind of shape, the material family, and the app's own looks.
+
+Grey means: red, green and blue differ by at most 14 of 255.
+How light: very dark up to 59, dark up to 109, middle up to 175, light up to 215, very light above.
+The idea being checked: grey satin paint on plates and blocks becomes bare metal (110 to 215;
+aluminium from 176, steel below). This check changes nothing in your model.
+
+Read from: a STEP file, imported with the app's sorting
+Parts placed: 33
+  with no CAD colour: 0
+  grey: 28
+  nearly grey (differ by 15 to 30): 0
+Sub-assemblies merged into one object (not looked at): 0
+Grey parts that would become bare metal: 4 (different parts: 4)
+
+Grey parts, per colour, shape, material, look now and look with the idea:
+colour | how light | shape | CAD material | look now | would become | parts | different parts
+#141417 | very dark | other shape | none | paint_satin | no change | 4 | 4
+#1A1A1A | very dark | turned | none | plastic_matte | no change | 4 | 4
+#595C61 | dark | tube | none | chrome_rod | no change | 4 | 4
+#C7CCD1 | light | turned | none | paint_satin | aluminium_machined | 4 | 4
+#141417 | very dark | plate | none | paint_satin | no change | 2 | 2
+#595C61 | dark | block | none | paint_satin | no change | 2 | 2
+#595C61 | dark | other shape | none | paint_satin | no change | 2 | 2
+#595C61 | dark | profile | none | paint_satin | no change | 2 | 2
+#737880 | middle | tube | none | steel_ground | no change | 2 | 2
+#141417 | very dark | turned | none | plastic_matte | no change | 1 | 1
+#595C61 | dark | turned | none | paint_satin | no change | 1 | 1
