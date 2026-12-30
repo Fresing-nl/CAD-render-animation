@@ -561,13 +561,24 @@ def _after(scene, j: Job):
     yield words, 1.0
 
 
+def _photo_line() -> list:
+    from ..core import place_store
+    s = place_store.BY_KEY[place_store.PHOTO]
+    return place_store.credit_lines([{"credit": s.credit, "link": s.link}])
+
+
+def _photo_goes(scene, _put_back) -> None:
+    """``maker_terrain.BEFORE_REMOVE``: the photo goes with the ground it lies on, and its line in the credits."""
+    from . import place_photo
+    if place_photo.on(scene):
+        set_photo(scene, None)
+
+
 def set_photo(scene, photo) -> bool:
     """The photo from above on the ground of the place that stands (None = off it), and its line in the credits."""
-    from ..core import place_store
     from . import place_photo
     there = place_photo.apply(scene, photo)
-    d, line = made(scene), place_store.credit_lines([{"credit": place_store.BY_KEY[place_store.PHOTO].credit,
-                                                     "link": place_store.BY_KEY[place_store.PHOTO].link}])
+    d, line = made(scene), _photo_line()
     if d:
         d["credit"] = [c for c in d.get("credit") or () if c not in line] + (line if there else [])
         scene[MADE] = json.dumps(d)
@@ -739,10 +750,10 @@ def own_things(scene) -> list:
 
 # ------------------------------------------------------------------------------------------------ whose data it is
 
-def credit(scene) -> list:
+def credit(scene, photo: bool = True) -> list:
     """The lines a picture, a film or a 3D page of this scene carries: whose data its place was made from; [] when nothing
-    of a place stands (or shows)."""
-    lines = [str(x) for x in made(scene).get("credit") or () if x]
+    of a place stands (or shows). ``photo`` False: of an output the photo from above is not in (the 3D page)."""
+    lines = [str(x) for x in made(scene).get("credit") or () if x and (photo or x not in _photo_line())]
     if not lines:
         return []
     for coll in _parts(scene):
@@ -923,6 +934,9 @@ HANDLERS = (("undo_pre", _undo_pre), ("redo_pre", _undo_pre), ("save_pre", _save
 
 
 def register():
+    from . import maker_terrain
+    if _photo_goes not in maker_terrain.BEFORE_REMOVE:
+        maker_terrain.BEFORE_REMOVE.append(_photo_goes)
     for name, fn in HANDLERS:
         lst = getattr(bpy.app.handlers, name)
         if fn not in lst:
@@ -931,6 +945,9 @@ def register():
 
 def unregister():
     cancel()
+    from . import maker_terrain
+    if _photo_goes in maker_terrain.BEFORE_REMOVE:
+        maker_terrain.BEFORE_REMOVE.remove(_photo_goes)
     for name, fn in HANDLERS:
         lst = getattr(bpy.app.handlers, name)
         while fn in lst:

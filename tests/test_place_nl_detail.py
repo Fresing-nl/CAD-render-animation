@@ -202,3 +202,43 @@ def test_the_border_file_says_whose_it_is():
     assert "nl_border.json" in (ROOT / "THIRD-PARTY-NOTICES.md").read_text("utf-8")
 
 
+
+
+def test_far_from_every_measured_height_the_30_m_ones_are_used():
+    """A corner the service has nothing of: no smooth sheet over a quarter of the square, and it is said and named."""
+    sq, gots = answers()
+    p = P.coast_plan(sq)
+    z = np.full(p.area.shape, 2.0)
+    n = int(N.UNKNOWN / p.area.step)
+    if min(z.shape) <= n + 70:
+        z = np.full((n + 110, n + 110), 2.0)
+        p = __import__("types").SimpleNamespace(area=__import__("types").SimpleNamespace(shape=z.shape, step=p.area.step))
+    z[:, 60:] = np.nan
+    asked = []
+
+    def coarse():
+        asked.append(1)
+        return np.full(z.shape, 7.0)
+    real, N._numbers = N._numbers, lambda land, *_a: land
+    try:
+        got, notes = N.inland(p, z, coarse)
+        near, words = N.inland(p, np.where(np.isnan(z), 2.0, z), coarse)
+    finally:
+        N._numbers = real
+    assert asked == [1] and got[0, -1] == 7.0 and got[0, 0] == 2.0 and 2.0 < got[5, 60 + n // 2] < 7.0
+    assert any("the 30 m heights are used there" in x for x in notes) and not words
+
+
+def test_the_3d_page_does_not_name_a_photo_it_does_not_show(monkeypatch):
+    from fresing_render.blender import make_place as MK
+    line = MK._photo_line()
+    assert len(line) == 1 and "Beeldmateriaal" in line[0]
+    part = {MK.PART: 1}
+
+    class Coll(dict):
+        hide_render, objects = False, [__import__("types").SimpleNamespace(hide_render=False)]
+    monkeypatch.setattr(MK, "made", lambda _s: {"credit": ["map", *line]})
+    monkeypatch.setattr(MK, "_parts", lambda _s: [Coll(part)])
+    assert MK.credit(None) == ["map", *line] and MK.credit(None, photo=False) == ["map"]
+    src = Path(MK.__file__).with_name("web3d.py").read_text(encoding="utf-8")
+    assert "make_place.credit(self.scene, photo=False)" in src

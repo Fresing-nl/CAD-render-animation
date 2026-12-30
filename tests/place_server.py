@@ -104,10 +104,26 @@ class Server:
         from fresing_render.core import place_nl as N
         folder = ROOT / "tests" / "data" / "place"
         self.coast, self.map = True, json.dumps(C.street_map()).encode()
-        self.files["/coast_land/v1_0"] = (folder / "coast_nl_land.tif").read_bytes()
         self.files["/coast_bed/" + N.BED_SOURCE.address.rsplit("/", 1)[1]] = (folder / "coast_nl_bed.tif").read_bytes()
         lat, lon = N.from_rd(C.X0 + 95, C.Y0 - 70)
         sq = P.Square.of(float(lat), float(lon), 240.0)
+        # the land's picture as the service gives it: the whole box that is asked for, "nothing" where it has none
+        sys.path.insert(0, str(ROOT / "tools"))
+        import make_test_polder as MP
+        plan, data = P.coast_plan(sq), (folder / "coast_nl_land.tif").read_bytes()
+        ask = plan.land(len(data))
+        while need := ask.needs():
+            for a, n in need:
+                ask.feed(a, data[a:a + n])
+        r, (x0, y0, x1, y1) = ask.raster(), plan.boxes[0]
+        z = np.full((int(y1 - y0), int(x1 - x0)), MP.NOTHING, "<f4")
+        at = int(round(y1 - r.lattice.y - 0.5)), int(round(r.lattice.x - x0 - 0.5))
+        for row, line in enumerate(r.a):
+            pts = [(at[1] + c, v) for c, v in enumerate(line) if 0 <= at[1] + c < z.shape[1] and np.isfinite(v)]
+            if 0 <= at[0] + row < z.shape[0] and pts:
+                k, v = zip(*pts)
+                z[at[0] + row, list(k)] = v
+        self.files["/coast_land/v1_0"] = MP.tiff(z, plan.boxes[0])
         flat = lambda la, lo: 3.0 + 0.0 * (la + lo)                                # noqa: E731
         for key, size, fn, kind in (("heights", 1, flat, "f4"), ("cover", 3, kinds, "u1")):
             for _, path, (a, b) in P.files_of(sq, key):

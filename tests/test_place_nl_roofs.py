@@ -134,20 +134,39 @@ def test_kept_small_and_the_same_every_time():
 
 def _broken():
     good = MP.roofs("port")
-    d = json.loads(good)
 
     def change(fn):
         e = json.loads(good)
         fn(e)
         return json.dumps(e).encode()
-    first = next(iter(d["features"][0]["CityObjects"]))
     yield from (b"", b"[]", b"null", b"{}", b"42", good[:-20], good[:500], b"\x1f\x8b\x08\x00abc", b"[" * 100000, b"\xff\xfe{}",
                 b'{"features": 3}', b'{"features": [3]}', b'{"features": [{}]}')
-    yield change(lambda e: e["features"][0].update(vertices=[[0, 0, 0]]))
-    yield change(lambda e: e["features"][0].update(vertices="abc"))
-    yield change(lambda e: e["features"][0]["transform"].update(scale=[1]))
-    yield change(lambda e: e["features"][0]["CityObjects"][first + "-0"]["geometry"][1].update(boundaries=5))
-    yield change(lambda e: e["features"][0]["vertices"][0].__setitem__(0, 1e999))
+    yield change(lambda e: [f.update(vertices="abc") for f in e["features"]])
+
+
+def _one_broken():
+    d = json.loads(MP.roofs("port"))
+    first = next(iter(d["features"][0]["CityObjects"]))
+    yield lambda f: f.update(vertices=[[0, 0, 0]])
+    yield lambda f: f.update(vertices="abc")
+    yield lambda f: f["transform"].update(scale=[1])
+    yield lambda f: f["CityObjects"][first + "-0"]["geometry"][1].update(boundaries=5)
+    yield lambda f: f["CityObjects"][first + "-0"]["geometry"][1].update(lod="LoD2")
+    yield lambda f: f["vertices"][0].__setitem__(0, 1e999)
+
+
+@pytest.mark.parametrize("fn", list(_one_broken()))
+def test_one_broken_building_is_left_out_alone(fn):
+    d = json.loads(MP.roofs("port"))
+    fn(d["features"][0])
+    roofs, _n, _t, ids = H.read(json.dumps(d).encode())
+    assert len(roofs) == len(ids) - 1
+
+
+def test_a_small_answer_that_unpacks_to_very_much_is_refused_soon():
+    import gzip
+    with pytest.raises(H.RoofError):
+        H.read(gzip.compress(b" " * (H.PAGE_MOST + 1000) + b"{}"))
 
 
 @pytest.mark.parametrize("data", list(_broken()), ids=lambda b: repr(b[:12]) + str(len(b)))

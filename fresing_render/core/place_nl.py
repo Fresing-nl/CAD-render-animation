@@ -251,7 +251,7 @@ BORDER_NEAR = 200.0                 # m: a square this near the border is on it
 
 @functools.lru_cache(1)
 def _border() -> tuple:
-    """(the ring round the country and its part of the sea, (from, to) of every piece of the border on land)."""
+    """(the ring round the country and its part of the sea, (from, to) of every piece of the border)."""
     path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", BORDER_FILE)
     with open(path, encoding="utf-8") as fh:
         d = json.load(fh)
@@ -259,7 +259,9 @@ def _border() -> tuple:
     k = next(i for i, (_lat, lon) in enumerate(BORDER) if lon > 6.95 and _lat > 53.34)    # (from the Dollard out to sea)
     sea = np.stack(to_rd(*np.array(BORDER[k:]).T), axis=1)
     lines = [land] + [np.array(r, float) for r in d["enclaves"]]
-    return np.vstack([land, sea]), np.vstack([r[:-1] for r in lines]), np.vstack([r[1:] for r in lines])
+    ring = np.vstack([land, sea])
+    lines[0] = np.vstack([ring, ring[:1]])                 # (the line through the sea and the Dollard too: 1 to 3 km true)
+    return ring, np.vstack([r[:-1] for r in lines]), np.vstack([r[1:] for r in lines])
 
 
 @functools.lru_cache(64)                        # (a page asks at every redraw)
@@ -326,6 +328,7 @@ PHOTO_LAYER = "2025_ortho25"        # one year, so that the credit and the pictu
 PHOTO_MOST = 8800                   # points a side of the whole photo: a bigger square gets a coarser one
 PHOTO_TILE = 2000                   # … asked for in pieces (the service gives 2500 at most)
 PHOTO_STEPS = (0.25, 0.5, 1.0, 2.0)
+UNKNOWN = 150.0                         # m from every measured height: no building or ditch, the 30 m heights are nearer the truth
 KNOWN_LEAST = 0.08                  # less of the square than this measured: no ground can be made of it
 
 
@@ -386,16 +389,24 @@ def jpeg_size(data: bytes) -> tuple:
             at += 1
             continue
         if 0xC0 <= kind <= 0xCF and kind not in (0xC4, 0xC8, 0xCC):
-            return int.from_bytes(data[at + 7:at + 9], "big"), int.from_bytes(data[at + 5:at + 7], "big")
-        if kind == 0xDA:
-            break
+            w, h = int.from_bytes(data[at + 7:at + 9], "big"), int.from_bytes(data[at + 5:at + 7], "big")
+            return (w, h) if len(data) - at > w * h / 256 else (0, 0)     # (a block of 64 points takes 2 bits at the very least)
         at += 2 + max(2, int.from_bytes(data[at + 2:at + 4], "big"))
     return 0, 0
 
 
-def inland(p: Plan, land) -> tuple:
+def covers(raster: G.Raster, box, step: float) -> bool:
+    """The picture that came lies over the whole box that was asked for."""
+    lat, off = raster.lattice, 1.5 * step
+    xs = sorted((lat.x - lat.dx / 2, lat.x + lat.dx * (lat.width - 0.5)))
+    ys = sorted((lat.y - lat.dy / 2, lat.y + lat.dy * (lat.height - 0.5)))
+    return xs[0] <= box[0] + off and ys[0] <= box[1] + off and xs[1] >= box[2] - off and ys[1] >= box[3] - off
+
+
+def inland(p: Plan, land, coarse=None) -> tuple:
     """(heights above NAP at every point, notes) from the fine land heights alone: dykes, ditches and mounds as measured. They
-    have no number under buildings and on water: the ground runs on there from the rim. (None, notes) when there is too little."""
+    have no number under buildings and on water: the ground runs on there from the rim. ``coarse()`` = the 30 m heights at the
+    same points, asked for where nothing is measured within ``UNKNOWN`` m. (None, notes) when there is too little."""
     notes: list = []
     try:
         z = _numbers(land, p.area, "land")
@@ -408,6 +419,12 @@ def inland(p: Plan, land) -> tuple:
         return None, ["The Dutch heights have next to nothing for this square: the 30 m heights are used."]
     if not known.all():
         gap = ~known
+        far = ~_within(known, p.area.step, UNKNOWN)
+        other = coarse() if coarse is not None and far.mean() > 0.01 else None
+        if other is not None and other.shape == z.shape:
+            z, known, share = np.where(far, other, z), known | far, _percent(float(far.mean()))
+            gap = ~known
+            notes.append(f"{share} of the square lies more than {UNKNOWN:.0f} m from any measured height: the 30 m heights are used there.")
         z = _harmonic(np.where(known, z, 0.0), known & P.grow(gap, 1), gap) + np.where(known & ~P.grow(gap, 1), z, 0.0)
         notes.append(f"Buildings and water have no measured height ({_percent(float(gap.mean()))} of the square): the ground there "
                      "is filled in from what lies round them.")

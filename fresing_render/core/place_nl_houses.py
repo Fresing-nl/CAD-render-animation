@@ -30,14 +30,17 @@ FORM = "fresing roofs 1"
 PAGE = 50                          # buildings an answer (as the service's own example asks; its default is 10)
 PAGES_MOST = 1000
 UNPACKED_MOST = 400_000_000        # bytes a kept file may unpack to
+PAGE_MOST = 60_000_000             # … and one answer of the service (50 buildings: 1 to 3 MB)
 FACES_MOST = 4000                  # of one building: more is no building
 PARTS_MOST = 6
 COVERED = 0.7                      # so much of a house has to lie under known roof faces
+SPIRE = math.tan(math.radians(82.0))   # the steepest slope a shape is recognised at (it is built at ``W.PITCH_RANGE``'s most)
 GOOD = 0.30                        # m the roof is off on average: no reason to look for a better one
 OFF_MOST = 0.9                     # m … and past this (or an eighth of the height) no roof of the app is like it
 SPLIT_GAIN = 0.72                  # a cut has to bring the roof this much nearer
 LEAST_SIDE = 1.6                   # m: no room narrower than this
 LEAST_AREA = 5.0
+HIGHEST = 300.0                    # m over its floor: higher is no building's roof
 SAME = 2e-3                         # m: a corner this near a cut lies on it
 UNDER_OFF = 0.6                    # m: the place's ground under a house and the data's this near: they are the same
 FLOOR_OFF = 1.0                    # m: the place's ground and the data's this far apart: heights count from the data's own
@@ -45,6 +48,9 @@ FLOOR_OFF = 1.0                    # m: the place's ground and the data's this f
 
 class RoofError(ValueError):
     """An answer that cannot be read, in one plain sentence."""
+
+
+_BAD = (ValueError, KeyError, TypeError, IndexError, AttributeError, OverflowError, RecursionError, zlib.error)
 
 
 # ------------------------------------------------------------------------------------------------------------ the data
@@ -93,12 +99,12 @@ def _surfaces(geom) -> list:
     return out
 
 
-def _open(data: bytes) -> bytes:
-    """A packed answer unpacked, not past ``UNPACKED_MOST``."""
+def _open(data: bytes, most: int = UNPACKED_MOST) -> bytes:
+    """A packed answer unpacked, not past ``most`` bytes."""
     if data[:2] != b"\x1f\x8b":
         return data
     z = zlib.decompressobj(31)
-    raw = z.decompress(data, UNPACKED_MOST)
+    raw = z.decompress(data, most)
     if not z.eof:
         raise ValueError
     return raw
@@ -106,9 +112,9 @@ def _open(data: bytes) -> bytes:
 
 def read(data: bytes) -> tuple:
     """(roofs, address of the next page or "", how many there are in all or None, every building's id – some have no model)
-    of one answer of the service."""
+    of one answer of the service. A building that cannot be read is left out: it keeps its guess."""
     try:
-        d = json.loads(_open(data))
+        d = json.loads(_open(data, PAGE_MOST))
         if not isinstance(d, dict):
             raise ValueError
         feats = d.get("features")
@@ -117,12 +123,22 @@ def read(data: bytes) -> tuple:
         if not isinstance(feats, list):
             raise ValueError
         general = (d.get("metadata") or {}).get("transform") or d.get("transform")
-        roofs = [r for r in (_feature(f, general) for f in feats) if r is not None]
+        roofs, bad = [], None
+        for f in feats:
+            try:
+                r = _feature(f, general)
+            except _BAD as e:
+                bad = e
+                continue
+            if r is not None:
+                roofs.append(r)
+        if bad is not None and not roofs:
+            raise ValueError from bad
         links = d.get("links") or []
         nxt = next((str(ln.get("href") or "") for ln in links if isinstance(ln, dict) and ln.get("rel") == "next"), "")
         total = d.get("numberMatched")
         return roofs, nxt, int(total) if _number(total) is not None else None, [str(f.get("id") or "") for f in feats]
-    except (ValueError, KeyError, TypeError, IndexError, AttributeError, OverflowError, RecursionError, zlib.error) as e:
+    except _BAD as e:
         raise RoofError("The answer about the roofs cannot be read") from e
 
 
@@ -177,10 +193,10 @@ def unpack(data: bytes) -> list:
         off = np.array([*d["corner"], 0.0], float)
         out = [Roof(str(i), _number(g), [[np.array(q, float).reshape(-1, 3) / 100.0 + off for q in f] for f in faces])
                for i, g, faces in d["roofs"]]
-        if not all(np.isfinite(q).all() and len(q) >= 3 for r in out for f in r.faces for q in f):
+        if not all(f and all(np.isfinite(q).all() and len(q) >= 3 for q in f) for r in out for f in r.faces):
             raise ValueError
         return out
-    except (ValueError, KeyError, TypeError, IndexError, AttributeError, OverflowError, RecursionError, zlib.error) as e:
+    except _BAD as e:
         raise RoofError("The kept roofs cannot be read") from e
 
 
@@ -250,6 +266,7 @@ class Fit:
     more: dict = field(default_factory=dict)      # ridge_at, saw_flip, spans
     off: float = 0.0                              # m on average from the data
     top: float = 0.0
+    true: float = 0.0                             # its height in the data, where that is more than the app builds
 
     def room(self) -> dict:
         return {"eaves": self.eaves, "roof": self.roof, "pitch": self.pitch, "ridge": self.ridge, **self.more}
@@ -296,40 +313,45 @@ def _shapes(poly, pts, angle):
         yield "pitched", {"spans": n}, ridge, 0.03 * n, b / 2 - np.abs((v - v0) % b - b / 2), b / 2
 
 
-def _line(g, z, lo, hi):
-    """The base and the slope (kept in lo … hi) that bring base + slope g nearest to z; dormers and chimneys count little."""
-    w = np.ones(len(z))
-    e = t = 0.0
+def _lines(G, z, lo, hi) -> tuple:
+    """For every row g of ``G`` the base and the slope (kept in its ``lo`` … ``hi``) that bring base + slope g nearest to z, and
+    how far each point is off; dormers and chimneys count little. All rows at once: a town has a hundred thousand."""
+    w = np.ones(G.shape)
     for _ in range(4):
-        sw = w.sum()
-        gm, zm = (w * g).sum() / sw, (w * z).sum() / sw
-        dg = g - gm
-        var = (w * dg * dg).sum()
-        t = min(max((w * dg * (z - zm)).sum() / var if var > 1e-9 else lo, lo), hi)
+        sw = w.sum(1)
+        gm, zm = np.einsum("ij,ij->i", w, G) / sw, w @ z / sw
+        dg = G - gm[:, None]
+        wd = w * dg
+        var = np.einsum("ij,ij->i", wd, dg)
+        up = wd @ z                                        # (the weighted dg add up to nothing: z needs no middle)
+        t = np.minimum(np.maximum(np.where(var > 1e-9, up / np.maximum(var, 1e-9), lo), lo), hi)
         e = zm - t * gm
-        r = np.abs(z - e - t * g)
+        r = np.abs(z - e[:, None] - t[:, None] * G)
         w = 1.0 / np.maximum(1.0, r / 0.35)
-    return float(e), float(t), r
+    return e, t, r
 
 
 def fit_one(poly, pts, z, faces) -> Fit:
     """The roof of the app that lies nearest to the heights ``z`` (over the floor) at ``pts`` on a plan."""
-    best = None
-
-    def look(roof, more, ridge, penalty, g, high):
-        nonlocal best
-        lo, hi = (math.tan(math.radians(a)) for a in W.PITCH_RANGE.get(roof, (0.0, 0.0)))
-        e, t, r = _line(g, z, lo, hi)
-        near = float(np.minimum(r, 2.5).mean()) + penalty
-        if best is None or near < best[0]:
-            best = (near, float(r.mean()), roof, more, ridge, e, t, high)
-
-    look("flat", {}, "long", 0.0, np.zeros(len(z)), 0.0)
-    if best[1] > 0.08:
+    rows = [("flat", {}, "long", 0.0, np.zeros(len(z)), 0.0)]
+    e, t, r = _lines(rows[0][4][None], z, np.zeros(1), np.zeros(1))
+    off = r.mean(1)
+    k = 0
+    if off[0] > 0.08:
         for a in _directions(poly, faces):
-            for row in _shapes(poly, pts, a):
-                look(*row)
-    _s, off, roof, more, ridge, e, t, high = best
+            rows += _shapes(poly, pts, a)
+        G = np.array([row[4] for row in rows])
+        lo, hi = np.tan(np.radians(np.array([W.PITCH_RANGE.get(row[0], (0.0, 0.0)) for row in rows]))).T
+        e, t, r = _lines(G, z, lo, hi)
+        off = r.mean(1)
+        like = np.minimum(r, 2.5).mean(1)
+        # a spire is steeper than the app builds: which roof it is like is judged at its own slope
+        steep = np.flatnonzero((t > 0.999 * hi) & np.array([row[0] in ("pitched", "hipped") for row in rows]))
+        if len(steep):
+            like[steep] = np.minimum(_lines(G[steep], z, lo[steep], np.full(len(steep), SPIRE))[2], 2.5).mean(1)
+        k = int((like + np.array([row[3] for row in rows])).argmin())
+    roof, more, ridge, _p, _g, high = rows[k]
+    e, t, off = float(e[k]), float(t[k]), float(off[k])
     pitch = math.degrees(math.atan(t))
     thick = W.sizes(max(e, 0.0)).roof / math.cos(math.atan(t))          # the data is the roof's top, the eaves its underside
     lo, hi = W.EAVES_RANGE
@@ -337,7 +359,7 @@ def fit_one(poly, pts, z, faces) -> Fit:
     if isinstance(ridge, float):
         ridge = round((ridge + 180.0) % 360.0 - 180.0, 2)
     return Fit(roof, round(eaves, 2), round(pitch, 1) if roof != "flat" else 6.0, ridge, dict(more), off,
-               round(eaves + thick + t * high, 2))
+               round(eaves + thick + t * high, 2), round(e + t * high, 1) if e - thick > hi + 0.05 else 0.0)
 
 
 # ------------------------------------------------------------------------------------------------------ a plan in parts
@@ -546,7 +568,7 @@ def _house(h, roofs: Roofs, zero: float):
             off += f.off * many
             count += many
     high = max(f.top for f in fits if f is not None)
-    if off / max(count, 1) > max(OFF_MOST, high / 8.0) or high < 1.5:
+    if off / max(count, 1) > max(OFF_MOST, high / 8.0) or high < 1.5 or max(f.true for f in fits if f is not None) > HIGHEST:
         return "unlike"
     steep = any(f is not None and f.roof in W.PITCH_RANGE and f.pitch >= W.PITCH_RANGE[f.roof][1] - 0.05 for f in fits)
     return rooms, fits, steep
@@ -558,7 +580,8 @@ def told(h) -> list:
     big = max(fits, key=lambda f: f.top)
     words = list(dict.fromkeys(W.ROOF_WORDS[f.roof].lower() for f in sorted(fits, key=lambda f: -f.top)))
     why = "the building's own roof, measured from the air (3DBAG)"
-    return [("height", f"{big.top:.1f} m", "roofs", why),
+    cut = f"; {big.true:.0f} m there, {big.top:.0f} m is the most the tool builds" if big.true else ""
+    return [("height", f"{big.top:.1f} m", "roofs", why + cut),
             ("roof", (", ".join(words)).capitalize(), "roofs", why + (f", in {len(fits)} parts" if len(fits) > 1 else ""))]
 
 
@@ -567,7 +590,7 @@ def words(n: dict) -> list:
     from .words import plural
     if not n or not n["of"]:
         return []
-    out = [f"{n['read']:,} of {plural(n['of'], 'roof')} from data"]
+    out = [f"{n['read']:,} of {n['of']:,} {'roof' if n['of'] == 1 else 'roofs'} from data"]
     left = []
     if n["none"]:
         left.append(f"{n['none']:,} not in the data")

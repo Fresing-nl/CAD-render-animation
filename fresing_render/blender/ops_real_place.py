@@ -408,6 +408,9 @@ def _made(j, then=None) -> None:
     scene = next((s for s in bpy.data.scenes if s.session_uid == j.scene_uid), None)
     if scene is None:
         return
+    from . import place_photo
+    if place_photo.on(scene) != bool(scene.fresing.maker.place_photo):         # ticked, or not any more, while it was made
+        photo_changed(scene.fresing.maker, None)
     if not bpy.app.background:
         from . import ops_maker_terrain, ops_panels
         hide_picture(scene)
@@ -435,7 +438,8 @@ def put_at(scene, x: float, y: float) -> str:
 def credit_lines(scene) -> list:
     try:
         from . import place_photo
-        return F.credits(scene, place_photo.on(scene) or scene.fresing.maker.place_photo)
+        photo, k = place_photo.on(scene) or scene.fresing.maker.place_photo, state(scene)["kept"]
+        return k.credits(photo) if k is not None and fits(scene) else F.credits(scene, photo)
     except Exception:  # noqa: BLE001 – a folder that is gone is said on its own line
         return []
 

@@ -28,6 +28,31 @@ LOW, HIGH = 60.0, 120.0         # m of the camera above the ground: from here on
 BRIGHT = 0.8                    # the photo holds its own sunlight: its colours x this, or the sun shines twice
 
 
+def whole(data: bytes) -> bool:
+    """The picture can be read to its last line (any thread; about 0.03 s a piece). Blender's own picture library looks; where
+    it is not there (Blender as a Python module) ``place_nl.jpeg_size`` has to do."""
+    try:
+        import OpenImageIO as oiio
+    except ImportError:
+        return True
+    fd, path = tempfile.mkstemp(prefix="fresing_photo_", suffix=".jpg")
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+        im = oiio.ImageInput.open(path)
+        if not im:
+            oiio.geterror()                                # (taken, or it is printed at the end)
+            return False
+        ok = im.read_image("uint8") is not None and not im.geterror()
+        im.close()
+        return ok
+    finally:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
 def _load(photo) -> bpy.types.Image:
     """The pieces as one tiled picture, packed."""
     pl = photo.plan
@@ -180,10 +205,10 @@ def on(scene) -> bool:
 def apply(scene, photo) -> bool:
     """The photo on the scene's ground, in place of one that lies there; None takes it off. True when it lies there now."""
     mats = _materials(scene)
+    im = _load(photo) if photo is not None and mats else None        # (first: one that cannot be read leaves the last one)
     for m in mats:
         _unwrap(m)
-    if photo is not None and mats:
-        im = _load(photo)
+    if im is not None:
         ng = _group(im, photo.plan.turn)
         for m in mats:
             _wrap(m, ng)

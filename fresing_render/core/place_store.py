@@ -307,7 +307,8 @@ class Expect:
     words: str
 
 
-ROOFS_MB = 12.0                         # a square kilometre of roofs, about
+ROOFS_KM2 = 25.0                        # a bigger square's roofs are more than is fetched (``place_fetch.ROOFS_MOST``)
+ROOFS_MB = 12.0                         # a square kilometre of roofs: an estimate from the form's own example (task 0863f)
 
 
 def expect(sq: Square, want=KEYS) -> Expect:
@@ -383,7 +384,8 @@ def wants(sq: Square, pol: Policy | None = None, photo: bool = False) -> tuple:
     if not (pol.servers and not all(pol.own(k) for k in COAST)) and _near_shore(sq):
         out += COAST
     if _dutch(sq):
-        out += tuple(k for k in NL if (photo or k != PHOTO) and (pol.own(k) or not pol.servers))
+        out += tuple(k for k in NL if (photo or k != PHOTO) and (k != ROOFS or sq.km2 <= ROOFS_KM2)
+                     and (pol.own(k) or not pol.servers))
     return out
 
 
@@ -850,6 +852,7 @@ class Kept:
     folder: str = ""
     coast: tuple | None = None                  # the Dutch shore: (land, bed), either None when it was not to be had
     fine: bool = False                          # the heights are the Netherlands' own fine ones (task 0863f)
+    mixed: bool = False                         # … with the 30 m ones where nothing is measured far and wide
     roofs: "place_nl_houses.Roofs | None" = None        # the buildings' true roofs, when they were fetched
     photo: "place_nl.Photo | None" = None       # the photo from above, when it was fetched
 
@@ -877,7 +880,11 @@ class Kept:
     def credits(self, photo: bool = False) -> list:
         """The lines of what the place is made from: not the 30 m heights where finer ones were used, the photo's only when it
         lies on the ground (``photo``)."""
-        return used_lines(self.sources, self.coast is not None or self.fine, photo and self.photo is not None)
+        not_used = {"heights"} if self.coast is not None or self.fine and not self.mixed else set()
+        if not self.fine and (self.coast is None or self.coast[0] is None or not np.isfinite(self.coast[0].known()).any()):
+            not_used |= {"nl_land", "coast_land"}
+        not_used |= {ROOFS} if self.roofs is None else set()
+        return used_lines(self.sources, not_used, photo and self.photo is not None)
 
 
 def load(folder: str) -> Kept:
@@ -899,6 +906,8 @@ def assemble(sq: Square, gots, folder: str = "", known_map: mapdata.MapData | No
     m = known_map or mapdata.read([b for b in by["map"].files.values()])
     k = Kept(sq, m, notes=[], sources=[g.about for g in gots], folder=folder)
     if any(by[c].files for c in COAST if c in by):
+        if not (g := by.get("coast_land")) or not g.files:  # (the same heights under their other name: task 0863f)
+            by = {**by, "coast_land": by["nl_land"]} if "nl_land" in by and by["nl_land"].files else by
         plan, both = coast_plan(sq), []
         for key in COAST:
             g, sheets = by.get(key), geotiff.Heights(plan.area)
@@ -914,6 +923,11 @@ def assemble(sq: Square, gots, folder: str = "", known_map: mapdata.MapData | No
                                             sq.lat, sq.lon)
         except place_nl_houses.RoofError as ex:
             raise PlaceStoreError(f"{ex}: get the place again") from None
+        if not k.roofs.over(np.array([[-sq.width, -sq.depth], [sq.width, sq.depth]]) / 2.0):
+            k.roofs = None
+    if k.roofs is None and (ROOFS in by or "nl_land" in by and sq.km2 > ROOFS_KM2):
+        k.notes.append("The true roofs' data has no building in this square: the roofs are a guess." if ROOFS in by else
+                       f"The square is larger than {ROOFS_KM2:.0f} km²: its true roofs are not fetched, the roofs are a guess.")
     if PHOTO in by and by[PHOTO].files:
         plan = place_nl.photo_plan(coast_plan(sq))
         if len(by[PHOTO].files) == len(plan.boxes):
@@ -923,19 +937,17 @@ def assemble(sq: Square, gots, folder: str = "", known_map: mapdata.MapData | No
         for f in g.about["files"]:
             whole = int(f.get("whole") or 0) or None
             sheets.add(Pieces.from_bytes(g.files[f["name"]], whole or 0).answer(coast_plan(sq).land(whole)))
-        z, notes = place_nl.inland(coast_plan(sq), sheets)
+        z, notes = place_nl.inland(coast_plan(sq), sheets, lambda: _coarse(sq, by.get("heights")))
         k.notes += notes
         if z is not None:
+            k.mixed = any("the 30 m heights are used there" in n for n in notes)
             k.heights, k.surface, k.fine = z, False, True
     coarse = None                               # the land cover at the points the heights are read at
     for key in ("cover", "heights"):
         g = by.get(key)
         if g is None or key == "heights" and k.fine:
             continue
-        whole = {f["name"]: int(f.get("whole") or 0) for f in g.about["files"]}
-        crs = int(g.about.get("crs") or 4326)
-        rasters = [Pieces.from_bytes(b, whole.get(n, 0)).answer(
-            request(sq, key, whole.get(n) or None, bool(g.about.get("metres")), crs)) for n, b in g.files.items()]
+        rasters = _rasters(sq, key, g)
         if key == "heights":
             k.heights, notes = heights_of(sq, rasters, [tuple(c) for c in g.about.get("empty", ())], coarse)
             k.surface = bool(g.about.get("surface", True))
@@ -947,6 +959,25 @@ def assemble(sq: Square, gots, folder: str = "", known_map: mapdata.MapData | No
                 coarse = k.cover[::c, ::c]
                 coarse = coarse if coarse.shape == sq.area().shape else None
     return k
+
+
+def _rasters(sq: Square, key: str, g: Got) -> list:
+    whole = {f["name"]: int(f.get("whole") or 0) for f in g.about["files"]}
+    crs = int(g.about.get("crs") or 4326)
+    return [Pieces.from_bytes(b, whole.get(n, 0)).answer(
+        request(sq, key, whole.get(n) or None, bool(g.about.get("metres")), crs)) for n, b in g.files.items()]
+
+
+def _coarse(sq: Square, g: Got | None):
+    """The 30 m heights at every ground point, None without them."""
+    if g is None or not g.files:
+        return None
+    try:
+        z = heights_of(sq, _rasters(sq, "heights", g), [tuple(c) for c in g.about.get("empty", ())])[0]
+    except geotiff.HeightFileError:
+        return None
+    n, shape = sq.coarser(), coast_plan(sq).area.shape
+    return z if n == 1 else np.repeat(np.repeat(z, n, 0), n, 1)[:shape[0], :shape[1]]
 
 
 # ----------------------------------------------------------------------------------------------------------- the credits
@@ -963,11 +994,12 @@ def credit_lines(sources) -> list:
     return out
 
 
-def used_lines(sources, finer: bool = False, photo: bool = False) -> list:
-    """``credit_lines`` of what a place was made from: ``finer`` = the Netherlands' own heights stand in for the 30 m ones,
-    ``photo`` = the photo lies on the ground."""
-    return credit_lines([s for s in sources if not (finer and s.get("key") == "heights")
-                         and not (s.get("key") == PHOTO and not photo)])
+def used_lines(sources, not_used=None, photo: bool = False) -> list:
+    """``credit_lines`` of what a place was made from: without the sources ``not_used`` (None = not known: the 30 m heights
+    where the Netherlands' own fine ones stand in for them), ``photo`` = the photo lies on the ground."""
+    if not_used is None:
+        not_used = {"heights"} if any(s.get("key") == "nl_land" and s.get("files") for s in sources) else ()
+    return credit_lines([s for s in sources if s.get("key") not in not_used and not (s.get("key") == PHOTO and not photo)])
 
 
 def credits_text(data: dict) -> str:

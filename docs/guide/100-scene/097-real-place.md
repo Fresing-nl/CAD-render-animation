@@ -53,7 +53,8 @@ houses, the cars and their shadows lie flat on the ground, so close by the app's
 plants are always the app's own. Untick it and the ground is as it was, without making the place again. A 3D page always shows the app's
 own grounds.
 
-On the border with Belgium or Germany nothing of this is asked for: the whole square is made the way it is made anywhere else.
+On the border with Belgium or Germany, on land or at sea, nothing of this is asked for: the whole square is made the way it is made
+anywhere else. A square larger than 25 km² gets the true ground, but not the true roofs.
 
 <img src="img/real_place_nl.png" alt="An invented village behind a dyke from above: at the left with the app's own grounds, at the right with the photo on the ground">
 

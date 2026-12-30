@@ -42,6 +42,7 @@ from bpy.app.handlers import persistent
 from ..core import geotiff, mapdata, place_nl, place_nl_houses, place_store
 from ..core.place_store import ALL_KEYS, KEYS, PlaceStoreError, Square
 from ..core.repo import REPO_URL
+from . import place_photo
 
 ENV = "FRESING_PLACE_FILE"              # tests: the file with the user's yes
 FILE_NAME = "fresing_place.json"
@@ -57,6 +58,7 @@ MAP_TOTAL_S = 900.0
 MAP_MOST = mapdata.FILE_MOST
 RANGE_MOST = 300_000_000                # bytes of one source's parts together
 ROOFS_MOST = 300_000_000                # … of the roofs' pages
+ROOFS_LEAST = 0.99                      # of the buildings the server counts: fewer is not all of them
 TRIES = 3                               # a busy server is asked three times in all
 BUSY = (429, 502, 503, 504)
 WAITS = (15.0, 30.0)                    # when it does not say how long
@@ -743,7 +745,8 @@ def _dutch_land(job, key: str, share) -> place_store.Got:
         ask = plan.land(len(data))
         _reading(job, key, ask.needs)
         _reading(job, key, ask.feed, 0, data)
-        _reading(job, key, ask.raster)
+        if not place_nl.covers(_reading(job, key, ask.raster), plan.boxes[i], plan.land_step):
+            raise Refused(f"{_server(job, key)} gave another piece of ground than the one asked for: try again later, {FILES}")
         pieces = place_store.Pieces(len(data), [(0, data)])
         name = f"{key}-{i + 1}.zip"
         files[name], sizes[name] = pieces.to_bytes(), len(data)
@@ -757,13 +760,13 @@ def _dutch_roofs(job, key: str, share) -> place_store.Got:
     base = job.policy.base(key)
     x0, y0, x1, y1 = place_store.coast_plan(job.square).rect
     url, roofs, came, seen, ids = base + place_nl_houses.query(x0, y0, x1, y1), {}, 0, set(), set()
-    total = None
+    total, half = None, False
     while url:
         of = f"{len(ids):,}" + (f" of {total:,}" if total else "")
         job._say(f"The true roofs: {of} buildings, {came / 1e6:.1f} MB",
                  share[0] + (share[1] - share[0]) * (min(0.95, len(ids) / total) if total else 0.0))
         seen.add(url)
-        st, hd, data = _asked(job, key, url, most=ROOFS_MOST, headers={"Accept-Encoding": "gzip"}, total=RANGE_TOTAL_S)
+        st, hd, data = _asked(job, key, url, most=place_nl_houses.PAGE_MOST, headers={"Accept-Encoding": "gzip"}, total=RANGE_TOTAL_S)
         came += len(data)
         if came > ROOFS_MOST:
             raise Refused(_too_big(job, key))
@@ -780,8 +783,9 @@ def _dutch_roofs(job, key: str, share) -> place_store.Got:
         roofs.update((r.id, r) for r in more)
         url = place_nl_houses.next_page(url, nxt) if nxt and fresh and len(seen) < place_nl_houses.PAGES_MOST else ""
         if url in seen or not place_store.allowed(url, key, job.policy):
-            break
-    if total and len(ids) < 0.9 * total:
+            url = ""
+        half = bool(nxt) and not url and not (total and len(ids) >= total)      # (it has more, and that cannot be asked)
+    if half or total and len(ids) < ROOFS_LEAST * total:
         raise Refused(f"{_server(job, key)} stopped before it was done: try again later, {FILES}")
     origin = place_store.OWN_SERVER if job.policy.own(key) else place_store.BY_KEY[key].to
     files = {f"{key}-1.json.gz": place_nl_houses.pack(list(roofs.values()))} if roofs else {}
@@ -802,7 +806,7 @@ def _dutch_photo(job, key: str, share) -> place_store.Got:
             raise Refused(_page_words(job, key))
         if st != 200:
             raise Refused(_bad_status(job, key, st))
-        if place_nl.jpeg_size(data) != (plan.size, plan.size):
+        if place_nl.jpeg_size(data) != (plan.size, plan.size) or not place_photo.whole(data):
             raise Refused(f"The answer of {_low(_server(job, key))} is not the picture that was asked for: try again later, "
                           f"{FILES}")
         files[f"{key}-{i + 1:03d}.jpg"] = data

@@ -306,6 +306,8 @@ def jpeg(n) -> bytes:
 
 @pytest.mark.parametrize("what", ["no picture in it", "the first quarter"])
 def test_a_photo_that_is_not_whole_is_not_taken(srv, what):
+    if what == "the first quarter":                       # (Blender's own picture library sees it; the bpy module has none)
+        pytest.importorskip("OpenImageIO")
     sq = srv.polder()
     n = N.photo_plan(P.coast_plan(sq)).size
     whole = jpeg(n)

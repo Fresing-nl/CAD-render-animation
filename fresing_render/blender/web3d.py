@@ -2693,7 +2693,7 @@ class Job:
             if self._ropes:                               # task 0613c: the reeved hoist ropes, joined by the page
                 st["ropes"] = self._ropes
             from . import make_place                       # task 0863c: whose map and heights a real place is made from
-            note = env.credit_note("Made with Fresing Render", make_place.credit(self.scene))
+            note = env.credit_note("Made with Fresing Render", make_place.credit(self.scene, photo=False))
             text = env.page_html(title, data, st, pictures, note=note, animated=animated)
             if self.surroundings is not None:
                 # what the surroundings add: the same page in its plain form, without pictures
