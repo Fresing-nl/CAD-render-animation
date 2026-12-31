@@ -231,3 +231,116 @@ Zoom d76 to distinguish a long framed sign, two small trophies and a tall event 
 2. Combine the table, its load, names, wiring, fringe at full drop, moving pendants and curtain stacks. Check reflected lettering by night, sensor apertures and air outlets. A 100-high plate 800 from the eye can consume about 7° even before adding feet.
 3. If any needed view goes, relocate or stow the offending piece. If uncertain, keep the arrangement parked only. The driver-side name may have no usable driving position. Show arrangements can return when stationary. Never sacrifice a view to fill all four places.
 
+## Personal kit and accessories
+
+**How often.** These are qualitative expectations to guide selection, not survey frequencies. C = commonplace, O = occasional and R = unusual in the indicated setting. W = general work, N = nights away, S = decorated or show, J = specialist job. Thus C/J means typical for that job, not for every truck. Assume one unless a pair or set is indicated. In the 12 selected d views above, at least d34, d47, d53, d67, d71 and d76 show a conspicuous card or sheet. That is evidence for parked shows only. Small personal kit is particularly undercounted through glass. Rows include plausible companions to observed equipment, not claims that all were seen.
+
+**Dimensions** are nominal occupied sizes, with P as above. Flat faces give width × height, cylindrical objects diameter × height, soft objects their folded or stated size. Allow extra hand, lid, wire and bracket space. A tray lip locates a cup, but does not secure an appliance. Stow loose, hot, sharp and heavy things before travel. All dash positions remain subject to the visibility and restraint checks above.
+
+| # and thing | mm | Where and how held | Often |
+|---|---|---|---|
+| 01 Dash table | 720×335×18 | passenger contour feet, hook-and-loop on pads, bound lip | O/N |
+| 02 Anti-slip tray | 290×185×20 | centre recess, moulded rubber base and raised rim | C/W |
+| 03 Coin dish | Ø85×25 | pressed into shallow console well | O/W |
+| 04 Removable cup holder | Ø100×95 | keyed foot slides into console socket | C/W |
+| 05 Travel mug | Ø84×175 | spring fins around base in driver cup well | C/W |
+| 06 Porcelain cup | Ø85×100 plus handle | table ring at rest, padded locker cell in motion | O/N |
+| 07 Water bottle | Ø88×305 | door bin with high hoop and resilient ribs | C/W |
+| 08 Flask | Ø95×325 | upright in deep console bin with elastic loop | O/N |
+| 09 Tissue box | 225×115×75 | under shelf, lip and over-band leave slot clear | O/W |
+| 10 Wipes tub | Ø90×170 | passenger door recess with retaining wall | O/W |
+| 11 Lidded waste bin | 155×180×260 | two clips on tunnel side away from feet | O/N |
+| 12 Lunch box | 235×165×95 | in latched centre drawer under divider | C/W |
+| 13 Coffee maker | 240×155×270 P | side board fixing kit, retained pot, lead to rated supply | O/N |
+| 14 Electric kettle | Ø145×210 | base in locker dock with strap, deploy on board at rest | O/N |
+| 15 Microwave | 445×335×279 P | braced ventilated cabinet, two brackets, rated 24 V feed | O/N |
+| 16 Drawer fridge | 440×730×250 P | under bed on fixed case rails with latch and power behind | C/N |
+| 17 Cool box | 310×420×360 | tunnel cleats and tiedown to anchors, lid opens clear | O/N |
+| 18 Cutlery roll | Ø75×230 | wrapped and tied inside galley drawer | O/N |
+| 19 Food tub | 170×125×75 | lidded stack in fridge divider | C/N |
+| 20 Washing bowl | Ø295×105 | nested inside under-bed bin behind latch | O/N |
+| 21 Water container | 265×165×330 | lower locker cradle and webbing, cap up | O/N |
+| 22 Folding meal table | 580×365×26 | hinge on bunk front, stay and travel catch | O/N |
+| 23 Phone clamp | 85×80×120 | ball joint on dash bracket, jaws clear side keys | C/W |
+| 24 Phone | 76×10×155 | clamp or recessed charging pad, short lead to socket | C/W |
+| 25 Tablet cradle | 270×90×195 | locking arm on inboard rail, corner grips | O/W |
+| 26 Dispatch tablet | 250×12×170 | retained in cradle, strain-relieved data lead | O/W |
+| 27 Navigation display | 175×40×105 | low bolted swivel foot, power below lip | C/W |
+| 28 Forward camera | 65×45×50 | approved clear header site, bonded base, cable behind trim | O/W |
+| 29 Fleet radio | 180×155×50 | header cage with clips, antenna and fused supply | O/J |
+| 30 Hand microphone | 58×36×95 | side stud in fork, coiled 220 relaxed lead to radio | O/J |
+| 31 Extension speaker | 105×55×95 | tilting yoke under header, wire back to radio | O/J |
+| 32 Headset | 165×65×175 | cradle on back of seat box, band on hook | O/W |
+| 33 Charging adapter | Ø30×58 | pushed into console accessory socket | C/W |
+| 34 Charging cord | Ø4×900 long | clipped under shelf with short loop at device | C/W |
+| 35 Power bank | 75×145×24 | mesh pocket in locker, restrained cable end | O/N |
+| 36 Laptop | 330×230×22 | padded sleeve inside latched overhead bin | O/N |
+| 37 Television | 485×50×295 | bunk end wall pivot plate, locking pin and cable loop | O/N |
+| 38 Remote | 45×20×160 | narrow elastic bedside pouch | O/N |
+| 39 Twin audio pods | Ø145×85 each | screwed into built-out side trim behind grilles | O/S |
+| 40 Subwoofer | 350×290×170 | secured vented enclosure under bunk instead of drawer | O/S |
+| 41 Switch panel | 190×65×70 | flanged into spare fascia aperture with loom behind | O/J |
+| 42 Socket strip | 150×45×40 | screw tabs under rear shelf, feed through grommet | O/N |
+| 43 Reading lamp | Ø48 head, 240 neck | bunk end screwed foot, wire through back | C/N |
+| 44 Map lamp | Ø36 head, 310 neck | driver header swivel base and concealed feed | O/W |
+| 45 LED strip | 900×12×8 | clipped diffuser rail below locker, feed at end | O/S |
+| 46 Recessed spot pair | Ø55×25 each | spring tabs into roof panel, wiring above | C/S |
+| 47 Domed jewel lamp | Ø75×55 | bolted ring on rear panel, shielded supply | O/S |
+| 48 Fibre star points | Ø1–2 on 600×900 field | fibres through roof liner to hidden light source | R/S |
+| 49 Footwell lamp | 90×22×16 | clipped behind console return facing down | O/S |
+| 50 Clip fan | Ø150×100 | clamped to bunk shelf with guard and power lead | O/N |
+| 51 Driver plate | 300×100 P | low clear shelf position or twin cups, see view checks | O/S |
+| 52 Passenger flag plate | 175×90 | retained low foot opposite wheel, parked if in view | R/S |
+| 53 Pennant | 135×155 | two cord loops on rear rail or parked screen bar | O/S |
+| 54 Short screen curtains | 220×420 each | runners at corners, straps hold stacks back | C/S |
+| 55 Scalloped valance | 2050×140 | hook-and-loop on inside header, both faces finished | C/S |
+| 56 Fringe | 2050 run, 45 or 75 drop P | sewn tape along valance, hangs past scallop | C/S |
+| 57 Blackout pair | 1700 run×1250 drop each | perimeter gliders, tiebacks and centre snaps | C/N |
+| 58 Bunk screen | 1100×1450 each | transverse ceiling runners with end stops | O/N |
+| 59 Curtain tie pair | 310×45 each | wall studs and snap loops around gathers | C/N |
+| 60 Scent tree | 60×95×3 | short cord on clear side hook away from view | O/W |
+| 61 Pair of soft dice | 55 cubes | joined cord over bunk peg, swing limited | O/S |
+| 62 Invented felt mascot | 95×75×150 | sewn loop to passenger shelf stud at rest | O/S |
+| 63 Original model truck | 210×55×85 | wheel pins in closed rear showcase base | O/S |
+| 64 Frame with invented picture | 130×95×12 | clipped into rear panel rail, shatter-resistant face | O/N |
+| 65 Small trophy | 70×70×180 | keyed shelf base or latched case, show only on dash | O/S |
+| 66 Show entry sheet | 210×297 | clear sleeve on two removable cups, parked only | C/S |
+| 67 Driver mat | 520×650×8 | shaped heel pad and floor retainers, never stack | C/W |
+| 68 Passenger mat | 550×680×12 | snap posts inside footwell edge | C/W |
+| 69 Tunnel cover | 780×910×15 | contoured returns with tabs around seat mounts | O/N |
+| 70 Step mat | 480×175×6 | flush recess with captive edge strip | O/W |
+| 71 Loose cushion | 380×140×380 | wedged at bunk end behind restraint | C/N |
+| 72 Neck roll | Ø125×300 | bunk pocket or strapped to lounge cushion | O/N |
+| 73 Sleeping pillow | 680×440×145 | under tucked duvet behind bunk net | C/N |
+| 74 Blanket | 450×330×120 folded | folded at bunk foot under strap | C/N |
+| 75 Duvet | 1950×780×90 spread | tucked beside mattress clear of hinges | C/N |
+| 76 Fitted sheet | 2000×700×160 pocket | elastic corners under matching mattress | C/N |
+| 77 Bedside organiser | 340×55×235 | straps over guard rail, snap-closed pockets | O/N |
+| 78 Alarm clock | 95×45×60 | recessed shelf and hook-and-loop patch | O/N |
+| 79 Wash bag | 240×120×145 | zipped, hangs on locker hook inside door | C/N |
+| 80 Towel | 300×230×60 folded | strap on open rear shelf or hanging loop | C/N |
+| 81 Slippers | 230×285×95 pair | low shoe tray under bed with raised edge | C/N |
+| 82 Safety boots | 265×320×220 pair | divided step locker behind latch, soles down | C/J |
+| 83 Helmet | 230×295×165 | rigid side locker cradle with band over crown | C/J |
+| 84 Reflective vest | 230×175×35 folded | zipped pouch in accessible door bin | C/W |
+| 85 Work gloves | 125×260×45 pair | elastic net just inside step | C/J |
+| 86 Rain jacket | 470×90×760 hanging | rear wall hook and lower loop clear of belt | O/W |
+| 87 Cap | 190×255×115 | hook behind passenger seat | O/W |
+| 88 Sunglasses | 155×65×45 cased | visor clip or lined latching recess | C/W |
+| 89 Ear defenders | 160×105×195 | folded in site kit bin | O/J |
+| 90 First-aid pouch | 245×95×160 | quick-release strap at passenger seat base | C/W |
+| 91 Extinguisher | Ø105×345 | accessible approved cradle with band, outside knee area | O/W |
+| 92 Torch | Ø38×185 | twin spring clips on seat plinth | O/W |
+| 93 Clipboard | 230×325×18 | clipped sheets in passenger map slot | C/W |
+| 94 Delivery papers | 210×297×5 | A4 drawer or zipped wallet under shelf | C/W |
+| 95 Log notebook | 148×210×15 | door pocket divider behind elastic | O/W |
+| 96 Pens | Ø11×145 each | loops on clipboard, 1–3 | C/W |
+| 97 Road atlas | 245×330×24 | vertical bin behind passenger seat with top band | O/N |
+| 98 Keys | 40×90×20 bundle | ignition or closed key tray beside controls | C/W |
+| 99 Overnight bag | 475×290×270 | under-bed bin with latch or anchored strap | C/N |
+| 100 Folding bunk ladder | 290×65×850 folded | upper rail hooks when deployed, two wall clips stowed | O/N |
+
+**Putting the kit together.** A radio generally brings a hand piece and lead. A cradle can stand empty, a loose tablet cannot float at driving height. The coffee pot needs headroom to fill it and space to lift out. A 445-wide oven with 50 clear on either side already needs 545 inside, before trim. Show slack in the handset coil and curtain centre, keep the microphone hook visible when lifted. At close range show the rubber suction lip, clear gap behind a sign, cable bend at a plug, latch tongue, compressed mat under a foot and small hollow around a button.
+
+Keep population independent of the refit. Empty leaves factory fittings. A few might add 05, 07, 23–24 and 94. Lived-in adds a coherent meal, sleep or job group. Full fills remaining suitable pockets, with no second appliance occupying the same drawer. A bottle in an 88-wide slot has no allowance for its 88 body or the holder ribs. A drawer face can fit even when there is no aisle left to pull it open. Explain which space has run out.
+
