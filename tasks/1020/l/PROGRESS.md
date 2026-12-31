@@ -1,5 +1,8 @@
 # 1020l – A town in a third of the time
 
+**18:07 UTC** · All ten references are stored. The first large town matched them in 611 seconds, down from 1,869 with other work running.
+Next, finish the road tests and time both towns on their own.
+
 **17:55 UTC** · All eight maps match. Seven corners on the port roads showed why an angled join needs room beyond the bank.
 Splitting the work between threads took longer. Next, check the two towns and the memory they need.
 
