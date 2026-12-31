@@ -14,6 +14,7 @@ from .place_extras import CLEAR
 KINDS = ("rock", "stone", "slab", "bell", "slanted", "gallery", "twin", "city", "canal", "animal")
 PATHS = ("footway", "cycleway", "pedestrian", "path", "steps", "bridleway")
 WALL = .35
+BAY = 1.4
 OFF = ("", "no", "false", "0")
 
 
@@ -40,7 +41,7 @@ class Section:
     height: float
     surface: str
     paint: str
-    left: bool
+    bright: bool
     guesses: tuple
 
     @property
@@ -49,8 +50,13 @@ class Section:
 
     @property
     def centres(self):
-        d = self.half + .95
-        return (-d, d) if self.kind == "twin" else (0.,)
+        if self.kind != "twin":
+            return (0.,)
+        # One bore widens towards the other in the escape bay. Leave both
+        # shells and the bulge of a circular wall outside that clear gap.
+        radius = self.radius if self.shape == "round" else self.half
+        d = radius * (1 + (WALL + BAY/2)/self.half) + .2
+        return (-d, d)
 
     @property
     def radius(self):
@@ -112,7 +118,7 @@ def choose(tags, country, year):
         raise ValueError("This tunnel entrance is unknown.")
     if "tunnel:portal" not in tags:
         guesses.append("portal")
-    if kind in ("canal", "animal"):
+    if kind in ("canal", "animal") and use != "rail":
         use = kind
     shape = tags.get("tunnel:shape", "round" if use == "culvert" else
                      "box" if kind in ("slab", "city", "animal", "gallery") else "horseshoe")
@@ -128,4 +134,4 @@ def choose(tags, country, year):
     h = _metres(tags.get("height", h), CLEAR.get(use, CLEAR["water"]), 12)
     surface = dict(canal="water", culvert="water", animal="earth").get(use, "asphalt")
     return Section(kind, shape, use, w, h, tags.get("surface", surface),
-                   region["markings"]["centre"], region["driving_side"] == "left", tuple(guesses))
+                   region["markings"]["centre"], region["country"] in ("NL", "DK") and not old, tuple(guesses))

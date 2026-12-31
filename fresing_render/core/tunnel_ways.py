@@ -5,7 +5,7 @@ its vertices with the same frames. A joint is never two independent rings.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import math
 
 import numpy as np
@@ -13,7 +13,7 @@ import numpy as np
 from . import rail_tunnel_shapes, real_roads
 from .place_extras import CLEAR, DEPTH
 from .rail_work_mesh import Mesh, tube
-from .tunnel_kinds import WALL, applies, choose
+from .tunnel_kinds import BAY, WALL, applies, choose
 
 
 @dataclass(frozen=True)
@@ -46,10 +46,17 @@ class Tunnel:
     construction: str = ""
     cover: float | None = None
     ends: list = field(default_factory=list)
+    approaches: list = field(default_factory=list)
     cuts: list = field(default_factory=list)
     parts: list = field(default_factory=list)
     lights: list = field(default_factory=list)
     rail: object = None
+
+
+def _stations(samples):
+    """Keep the last point when a regular station and a map vertex coincide."""
+    ordered = np.sort(samples)
+    return ordered[np.r_[np.diff(ordered) > 1e-7, True]]
 
 
 class _Line:
@@ -87,7 +94,7 @@ class _Line:
         return q
 
     def samples(self, step):
-        return np.unique(np.r_[self.s, np.arange(0., self.length, step)])
+        return _stations(np.r_[self.s, np.arange(0., self.length, step)])
 
 
 class _Draw(Mesh):
@@ -97,7 +104,7 @@ class _Draw(Mesh):
         self.out, self.r, self.c, self.edits = result, route, section, edits
         self.near, self.far = detail == "near", detail == "far"
         self.length = route.length
-        self.groups = {}
+        self.groups, self.sizes = {}, {}
         self.offset = 0.
         self.prefix = ""
         self.profile = section.profile({"near": 40, "normal": 20, "far": 10}[detail])
@@ -107,7 +114,8 @@ class _Draw(Mesh):
         group = self.prefix + mat
         vertices, loops, counts = self.groups.setdefault(group, ([], [], []))
         v = np.asarray(V, float).reshape(-1, 3)
-        base = sum(map(len, vertices))
+        base = self.sizes.get(group, 0)
+        self.sizes[group] = base + len(v)
         vertices.append(v + [0, self.offset, 0])
         for f in faces if isinstance(faces, (tuple, list)) else (faces,):
             if len(f):
@@ -149,9 +157,39 @@ def _move(edit):
     return move
 
 
-def _check(r, c, ground, crossings, layer):
+class _TooShallow(ValueError):
+    pass
+
+
+def _lip_offsets(r, c, ground, mouths):
+    """1015a can end its road on the toe of the slope. Move the headwall
+    back along that straight by at most six metres, keeping the road level.
+    The whole missing strip will be in the approach cut."""
+    offsets = [0., 0.]
+    for e, mouth in enumerate(mouths):
+        if mouth is None:
+            continue
+        straight = np.diff(r.s)[-e]
+        limit = min(6., straight-.1, (r.length-2)/2)
+        stations = np.arange(0., limit+.001, .5)
+        reach = c.half + WALL + BAY
+        x, y = np.meshgrid(stations, np.linspace(-reach, reach, 17))
+        if not x.size:
+            continue
+        q = r.xyz(np.column_stack((x.ravel() if not e else r.length-x.ravel(), y.ravel(), np.zeros(x.size))))
+        heights = np.broadcast_to(ground(q[:, 0], q[:, 1]), (len(q),)).reshape(x.shape)
+        clear = heights.min(0) - r.p[-e, 2]
+        if clear[0] < c.height+WALL:
+            fits = np.flatnonzero(clear >= c.crown+WALL)
+            if fits.size:
+                offsets[e] = float(stations[fits[0]])
+    return offsets
+
+
+def _check(r, c, ground, crossings, layer, passage):
     radius = c.radius if c.shape == "round" else c.half
-    extent = radius + WALL + max(c.centres) + (1.4 if c.use == "road" and r.length >= 100 else 0)
+    bay = BAY if c.use == "road" and r.length >= 100 else 0.
+    extent = radius*(1 + (WALL + bay)/c.half) + max(c.centres)
     width = np.linalg.norm(np.diff(r.normal, axis=0), axis=1) * extent
     if np.any(width >= np.diff(r.s)):
         raise ValueError("The inside wall folds over in this bend.")
@@ -163,7 +201,11 @@ def _check(r, c, ground, crossings, layer):
             raise ValueError("The crossing levels disagree with the map layers.")
         need = c.crown + WALL + DEPTH.get(use, .5) if dz > 0 else CLEAR[use] + WALL
         if abs(dz) < need:
-            raise ValueError(f"The crossing needs {need:.2f} m between levels.")
+            error = _TooShallow if dz > 0 else ValueError
+            raise error(f"The crossing needs {need:.2f} m between levels.")
+    if passage:
+        # A roof carried by a building or a canopy needs no earth above.
+        return None
     # Sample both shoulders too. A hillside can fail away from the centre.
     s = r.samples(.5)
     least = math.inf
@@ -176,25 +218,27 @@ def _check(r, c, ground, crossings, layer):
                 raise ValueError("The ground over the tunnel has missing heights.")
             least = min(least, float(h.min()))
     if least < -1e-7:
-        raise ValueError(f"The roof needs {-least:.2f} m more ground above the way.")
+        raise _TooShallow(f"The roof needs {-least:.2f} m more ground above the way.")
     return least
 
 
 def _rings(d, s, inset=0.):
     """Expand the whole section into a lay-by, with a tapered return."""
     y, z = d.profile.T
-    bay = np.zeros_like(s)
-    for x in d.bays:
-        bay = np.maximum(bay, np.clip((12 - abs(s-x))/6, 0, 1))
-    yy = y[None] * (1 - inset / d.c.half) + bay[:, None] * 1.4 * np.maximum(y/d.c.half, 0)
+    bay = np.zeros_like(s, dtype=float)
+    if len(d.bays):
+        # Bays have a 180 m pitch. Only the nearest can contribute.
+        i = np.clip(np.rint((s-d.bays[0])/180).astype(int), 0, len(d.bays)-1)
+        bay = np.clip((12 - abs(s-d.bays[i]))/6, 0, 1)
+    yy = y[None] * (1 - inset / d.c.half) + bay[:, None] * BAY * np.maximum(y/d.c.half, 0)
     return np.stack(np.broadcast_arrays(s[:, None], yy, z[None]*(1-inset/d.c.crown)), 2)
 
 
 def _lining(d):
     c, L = d.c, d.length
     d.bays = np.arange(L/2 % 180, L-24, 180) if c.use == "road" and L >= 100 else []
-    d.bays = [x for x in d.bays if x >= 24]
-    s = np.unique(np.r_[d.s, [x+o for x in d.bays for o in (-12, -6, 0, 6, 12)]])
+    d.bays = np.array([x for x in d.bays if x >= 24])
+    s = _stations(np.r_[d.s, [x+o for x in d.bays for o in (-12, -6, 0, 6, 12)]])
     inner, outer = _rings(d, s), _rings(d, s, -WALL)
     mat = "tile" if c.use == "path" else "rock" if c.kind == "rock" else "lining"
     if mat == "lining" and c.shape != "round":
@@ -256,17 +300,24 @@ def _lining(d):
     if c.use == "canal":
         return
     for x in d.bays:
-        y = c.side(1.2) * (1+1.4/c.half)
+        y = c.side(1.2) * (1+BAY/c.half)
         d.box(x, y-.09, 1.31, 1.42, .2, 2.32, "frame", .045)
         d.box(x, y-.20, 1.26, 1.18, .05, 2.16, "door", .02)
         d.box(x, y-.26, 1.1, .95, .09, .07, "steel")
-        _sign(d, x, y-.22, 2.68)
+        _sign(d, x, c.side(2.68)*(1+BAY/c.half)-.048, 2.68, door=True)
     _equipment(d)
 
 
-def _sign(d, x, y, z):
+def _sign(d, x, y, z, door=False):
+    d.box(x, y+.055, z, .50, .045 if door else .12, .17, "steel")
     d.box(x, y, z, .86, .075, .42, "exit", .018)
     # Backlit directional arrow on the face.
+    if door:
+        d.box(x, y-.043, z, .052, .014, .26, "symbol")
+        for sg in (-1, 1):
+            d.boxes([[x+sg*.06, y-.043, z-.066]], [.074*sg, 0, .058],
+                    [0, .007, 0], [.014*sg, 0, -.018], "symbol")
+        return
     d.box(x, y-.043, z, .46, .014, .062, "symbol")
     direction = 1 if x >= d.length/2 else -1
     for sg in (-1, 1):
@@ -279,7 +330,7 @@ def _equipment(d):
     path = c.use == "path"
     h = c.crown
     # Lamps on rails, closer together in the adaptation zones at both ends.
-    step = 5 if path else 12
+    step = (5 if c.bright else 7) if path else 12
     x = np.arange(1., L-.45, step/2)
     x = x[(np.minimum(x, L-x) < 30) | (np.arange(len(x)) % 2 == 0)]
     for sg in (-1, 1):
@@ -289,10 +340,15 @@ def _equipment(d):
             top = c.height + .48*c.half*math.sqrt(1-(y/c.half)**2)
         elif c.shape == "round":
             top = c.height/2 + math.sqrt(c.radius**2-y**2)
+        if top-.28 < CLEAR[c.use]:
+            # On a low soffit hang the case over the service strip.
+            y = sg*(c.half-.16)
         d.box(x, y, top-.12, .88, .24, .24, "housing", .025)
         d.box(x, y, top-.25, .79, .19, .035, "lamp", .012)
-        for X in x:
-            d.out.lights.append(tuple(d.r.xyz([[X, y+d.offset, top-.31]])[0]))
+        edit = d.edits.get(d.out.name+"/"+d.prefix+"lamp", {})
+        if not edit.get("delete"):
+            lights = np.stack(np.broadcast_arrays(x, y+d.offset, top-.31), 1)
+            d.out.lights.extend(map(tuple, d.r.xyz(lights)+_move(edit)))
     if path:
         return
     s = d.s
@@ -355,7 +411,7 @@ def _path(d):
     d.box(s, np.arange(-c.width/2+.03, c.width/2, .055), .006, .26, .018, .006, "steel")
 
 
-def _mouth(d, end, ground):
+def _mouth(d, end, ground, mouth, setback):
     c = d.c
     x, sg = (0., -1) if end == 0 else (d.length, 1)
     w, h = c.half, c.crown
@@ -369,12 +425,19 @@ def _mouth(d, end, ground):
     length = max(6., rise/.05)
     if length > 240:
         raise ValueError("There is no room for a ramp at this depth.")
-    gap = 0 if city or c.kind == "twin" else .70
+    gap = 0 if city else .45 if c.kind == "twin" else .70
     left, right = -w-gap, w+gap+extra
     cut = [[u, d.offset+y, 0] for u, y in ((x, left), (x, right), (x+sg*length, right), (x+sg*length, left))]
     d.out.cuts.append(d.r.xyz(cut)[:, :2])
     s = np.linspace(0, length, math.ceil(length/.5)+1)
     a, z = x+sg*s, rise*s/length
+    if mouth is not None:
+        # The last metres already have a street profile from 1015a.
+        stations = np.linspace(0, mouth.road().line().length, len(mouth.levels))
+        z = np.interp(s-setback, stations, mouth.levels[::-1]) - mouth.levels[-1]
+    across = d.r.xyz([[a[-1], d.offset+side*c.width/2, z[-1]] for side in (-1, 1)])
+    d.out.approaches.append(End(tuple(map(tuple, across)), across[0, 2], c.width, 0.,
+                                tuple(sg*d.r.tangent[-end]), c.surface))
     d.strip(a, 0, z, 2*(w+gap), c.surface)
     if c.use == "road":
         for side in (-1, 1):
@@ -415,10 +478,18 @@ def _mouth(d, end, ground):
         for yy in (w-.07, w+.07):
             d.grid(np.stack([np.column_stack((x+sg*run, np.full(3, yy), h))
                              for h in (np.zeros(3), np.array([.16, rise+.12, rise+.12]))]), "wall")
+        d.grid(np.array([[[x+sg*u, w+o, z] for o in (-.08, .08)]
+                         for u, z in ((1.1, .16), (stop, rise+.12))]), "coping")
+        d.box(x+sg*1.1, w, .08, .025, .14, .16, "wall")
         d.box(x+sg*(length+stop)/2, w, rise+.12, length-stop, .17, .08, "coping")
         d.box(x+sg*np.arange(stop, length, 2), w, rise+.66, .05, .05, 1.1, "steel")
-        d.box(x+sg*(length+stop)/2, w, rise+1.2, length-stop, .06, .06, "steel")
-        for y in (w+.12, right-.12):
+        for dz in (.66, 1.2):
+            d.box(x+sg*(length+stop)/2, w, rise+dz, length-stop, .06, .06, "steel")
+        for y, tip in ((w+.12, w), (right-.12, right+.14)):
+            d.bars([[x+sg*stop, y, rise+.94]], [[x+sg*stop, tip, rise+.94]],
+                   tube(.035), [0, 0, 1], "steel")
+            if tip != w:
+                d.box(x+sg*stop, tip, rise+.6, .06, .06, 1.24, "steel")
             d.bars([[x+sg*1.1, y, .94]], [[x+sg*stop, y, rise+.94]], tube(.035), [0, 0, 1], "steel")
             for u in np.linspace(1.1, stop, math.ceil((stop-1.1)/1.4)+1):
                 d.box(x+sg*u, y, .44+rise*(u-1.1)/(stop-1.1), .05, .05, 1., "steel")
@@ -497,10 +568,12 @@ def build(key, line, tags, ground, *, country="", year=None, detail="normal", se
     edit = edits.get(name, {})
     if edit.get("delete"):
         return Tunnel(name, "Removed by hand.")
-    tags = {**tags, **edit.get("tags", {})}
-    if not applies(tags):
-        return Tunnel(name, "This way does not go underground.")
     try:
+        tags = {**tags, **edit.get("tags", {})}
+        if len(mouths) != 2:
+            raise ValueError("Give both ends of the tunnel, leaving unknown approaches empty.")
+        if not applies(tags):
+            return Tunnel(name, "This way does not go underground.")
         if detail not in ("near", "normal", "far"):
             raise ValueError("Choose near, normal or far.")
         c = choose(tags, country, year)
@@ -515,9 +588,31 @@ def build(key, line, tags, ground, *, country="", year=None, detail="normal", se
             if mouth is not None:
                 p[i] = (*mouth.points[-1], mouth.levels[-1])
         r = _Line(p + _move(edit))
+        passage = tags.get("tunnel") == "building_passage" or tags.get("building_passage", "no") not in ("no", "")
+        passage |= tags.get("covered", "no") not in ("no", "") and tags.get("tunnel", "no") == "no"
+        layer = real_roads.layer_of(tags) if "layer" in tags else (0 if passage else -1)
+        setbacks = [0., 0.]
+        if not passage and any(m is not None for m in mouths):
+            setbacks = _lip_offsets(r, c, ground, mouths)
+            fitted = r.p.copy()
+            fitted[0, :2] += setbacks[0]*r.tangent[0]
+            fitted[-1, :2] -= setbacks[1]*r.tangent[-1]
+            r = _Line(fitted)
+        crossings = tuple((at-setbacks[0], z, use, level) for at, z, use, level in crossings)
+        try:
+            out.cover = _check(r, c, ground, crossings, layer, passage)
+        except _TooShallow:
+            if "tunnel:portal" in tags or "tunnel:shape" in tags or c.shape == "box":
+                raise
+            # Keep the 1015a street level when a shallow slab fits below a hill
+            # which would cut through the guessed arch.
+            c = replace(c, kind="slab", shape="box")
+            out.cover = _check(r, c, ground, crossings, layer, False)
         out.kind, out.section, out.guesses = c.kind, c.shape, c.guesses
-        out.cover = _check(r, c, ground, crossings, real_roads.layer_of(tags))
-        out.construction = "cut and cover" if out.cover < 1 or c.kind == "city" else "bored"
+        if passage:
+            out.construction = "covered passage"
+        else:
+            out.construction = "cut and cover" if out.cover < 1 or c.kind == "city" else "bored"
         d = _Draw(out, r, c, detail, edits, seed)
         for index, centre in enumerate(c.centres):
             d.prefix = f"{index}/"
@@ -526,10 +621,13 @@ def build(key, line, tags, ground, *, country="", year=None, detail="normal", se
             if c.use == "path" and not d.far:
                 _path(d)
             for e, (s, sign) in enumerate(((0., -1), (r.length, 1))):
-                _mouth(d, e, ground)
+                if not passage:
+                    _mouth(d, e, ground, mouths[e], setbacks[e])
                 pair = r.xyz([[s, centre+side*c.width/2, 0] for side in (-1, 1)])
                 out.ends.append(End(tuple(map(tuple, pair)), pair[0, 2], c.width, 0.,
                                     tuple(sign*r.tangent[-e]), c.surface))
+        if passage:
+            out.approaches = out.ends.copy()
         d.publish()
     except (ValueError, IndexError, TypeError, OverflowError) as err:
         return Tunnel(name, str(err))
