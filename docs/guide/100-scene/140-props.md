@@ -168,7 +168,6 @@ a few minutes. The pictures of a van's choices also take a while the first time.
 film is about press **Full detail**. Then everything stands inside the cab – floor, seats, dashboard, bunk –, the panels have both their sides, and an open door shows the real cab
 behind it. What it costs stands beside the button. Vehicles that share parts share that cost, and **Automatic** takes it away again. So far only trucks have it. Under **Condition**, **Driver's door open** opens the door; under **Cab**, **Steering wheel** puts it on the right.
 
-<a id="inside-the-cab"></a>
 **Inside the cab.** Choose **Full detail**. In **Whole cab** pick **Work truck**, **Comfort** or **Show truck**.
 The choice covers the driver's place, seats and belts, floor and roof, sleeping area and the fittings behind the panels.
 To mix them, pick a set for one part. For example, choose **Comfort** for the cab and **Show truck** for the driver's seat,

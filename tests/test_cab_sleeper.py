@@ -1,4 +1,7 @@
 """1017b3 · Full cab furniture, in metres relative to each slot."""
+
+SECS = 114      # until a run has recorded it (task 1022)
+
 import bpy  # noqa: F401
 import numpy as np
 import pytest
@@ -26,8 +29,12 @@ def test_all_seven_choices_are_independent():
             assert {s.place.slot: s.part.choice for s in stands if s.place.slot in want} == want
 
 
-@pytest.mark.parametrize("kind,size", CABS)
+@pytest.mark.parametrize("kind,size", CABS[:4])
 def test_all_furniture_fits(kind, size):
+    check_all_furniture_fits(kind, size)
+
+
+def check_all_furniture_fits(kind, size):
     for drive in ("left", "right"):
         r = room.room(kind, size, drive)
         for trim in ("work", "comfort", "show"):

@@ -1,5 +1,7 @@
 # 1017j – The truck cab in one
 
+**31 Dec · 15:53 UTC** The 483 cab tests and local precheck passed. [Report for the lead](../../1017-trucks-in-full-detail.md#1017j--the-six-cab-assemblies-together). The Blender window and Chromium checks need the CI machines. The lead handles the queue and merge.
+
 **31 Dec · 15:51 UTC** [All 18 pictures](../../1017_page/j/README.md) and [the ten trucks, counts and times](CHECK.md) are ready. The independent reader checked the four revised close-ups. The wheel is off only in the instrument detail. I’m finishing the report and checking the test timings.
 ![Instruments](../../1017_page/j/instruments.jpg)
 

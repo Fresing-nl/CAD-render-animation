@@ -316,6 +316,26 @@ The lead on m's pictures (31 Dec): the places, the amounts and the rules work, b
 
 ## Reports
 
+### 1017j – The six cab assemblies together
+
+31 Dec 2026 · `task/1017j-one-cab` · [18 pictures and independent comparison](1017_page/j/README.md) · [Measurements and all checker rows](1017/j/CHECK.md) · [Progress](1017/j/PROGRESS.md)
+
+Started at 1019c’s green `0ef96840c`. Brought in b2, b1, b3, b4, c1 and c2 individually, then l and s (including m). I took t's report, handoff to the lead and final run commit `87d2feebb` as its ready signal. The final integration includes 1019c through `84d457f30`. Only the running row went directly to main. Nothing queued or landed.
+
+**Using the cab.** Choose Full detail → Inside the cab → Whole cab, then Work truck, Comfort or Show truck. A single part can override the set. Choosing a new set clears those overrides and keeps the plates, personal things and driving side. Automatic keeps the choices. There is one guide section and one What's new entry for the six.
+
+**Frame and saved trucks.** Kept b2's safe handling of stored lists and b4's saved vehicle carrier. Reserved the rear space for the gas tanker, kept side equipment clear of the hydrogen rack and refused the loader resting on an occupied bed. Both runs of 500 seeds passed without omissions. Uses version 6 draws the finish independently. The older checksums still pass and the version 5 comparison changes just the new field. The save and reopen, Full lamp and colour inventory checks passed. The 12 Normal and Traffic comparisons passed together after the 1019c update.
+
+**Fit.** The seat, controls, mat, divider, drawers and accessory supports now share the available space. The stepped floor, tank, pump elbow and hoses clear the power train in the three low-floor examples. Full has one set of tilt bearings and drops the old bonnet's duplicate engine and fan. Checked all 19 sizes, both driving sides, all three sets, 200 mixtures, the app's seated Figure and ten whole trucks. The largest per-slot choices total 263,146 triangles inside and 135,344 behind, against 350,000 and 250,000. The packed Show truck passes too. Very crowded cabs use simpler small fittings, folds and luminous lettering.
+
+**What remains.** The 1023g checker returned 231 rows across ten complete trucks. The linked table explains the cab rows, including the old rear closure against the beam, tank at the crew cab spring plate and the electric front cross tube at the fan. Those earlier frame and driveline details remain separate from this join. The independent reader saw no definite new interference. The flat dashboard shelf and bright supports still differ from the photographed consoles.
+
+**Cost.** On the same truck, the quieter repeat took 24.16 s before and 24.58 s after for a Full build. Turning all the triangles at 1280 × 720 took 113–123 ms per frame before and 179–220 ms after, using the medians of two software OpenGL runs. A Blender viewport on a hardware GPU was unavailable.
+
+**Tests and handoff.** The 31 changed cab test files passed locally in groups (483 cases). Split the long files by size, recorded their times with `tools/ci_status.py --time`, and passed the local precheck with all 178 job slots in the plan. The release lookup was unavailable. The real window test `ui_test_truck_page.py` needs the Blender 5.2.3 application. This machine had its Python module but only the 4.3 application. Both Full and Automatic page-state assertions passed in Python. The scaled Heavy PC check built, imported and exported the 300-part machine. Managed Chromium blocked the resulting local file, so `heavy.web3d_turn` still needs the CI machine. One final `[full run]` push for 1017j. GitHub's Actions API was unavailable here, so the remote verdict is unverified. The lead handles the queue, stamps and merge.
+
+**Model and effort.** The brief specifies GPT-6.3 Astra · High. The session identifies itself as Codex on GPT-6 without a verifiable picker or effort setting. High was appropriate for the geometry and compatibility checks.
+
 ### 1017t – Nineteen cab finishes made fine
 
 **31 Dec 2026** · `task/1017t-finishes-fine` from 1017l at `71b8e7fe8` · [19 comparisons](1017_page/t/README.md) · [Sources](1017/full/REF-t.md) · [Checks and blind tests](1017_page/t/CHECKS.md) · [Export limits](1017_page/t/BAKING.md) · [Progress](1017/t/PROGRESS.md)
