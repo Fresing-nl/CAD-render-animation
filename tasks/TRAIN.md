@@ -30,6 +30,7 @@ task 1018i · task/1018i-what-houses-grow · 832256fc94d6cb31ba812192551544af9f1
 task 1018q · task/1018q-house-keeps-changes · 91241b4d54c7f4db806072dd141b78601c0c0778 · run 52856769944 · no version · queued 31 Dec 01:10
 task 1018k · task/1018k-roofs · 70072f9561de9692078b9e34c1be8065d136cb19 · run 52849506759 · no version · queued 31 Dec 01:11
 task 1018j · task/1018j-windows-doors · 4834f9c14fea4a1423747a1a1965a8503fa5f549 · run 52849480951 · no version · queued 31 Dec 01:11
+task 1018l · task/1018l-stone-and-railings · 13266e84ca4a80552b99e4f700ea598c36be3ccd · run 52837139274 · no version · queued 31 Dec 01:12
 
 ## On the train
 
