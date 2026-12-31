@@ -992,7 +992,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1035b | **Mountain roads: hairpins, walls, barriers, galleries** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1035-the-whole-world.md |
 | 1035c | **Ways on foot and by bike, steps, trails** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | running (second AI) (31 Dec) | tasks/1035-the-whole-world.md |
 | 1035d | **Tunnels and underpasses, inside too** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | running (second AI) (31 Dec) | tasks/1035-the-whole-world.md |
-| 1035e | **Great bridges: twelve kinds, 40 to 2,000 m, movable ones move** (owner 31 Dec) – pictures for his OK | worker | Opus · High | open – can start (31 Dec) | tasks/1035-the-whole-world.md |
+| 1035e | **Great bridges: twelve kinds, 40 to 2,000 m, movable ones move** (owner 31 Dec) – pictures for his OK | worker | Opus · High | **running** – `claude/busy-ramanujan-tmrw5n` (31 Dec) | tasks/1035-the-whole-world.md |
 | 1035f | **Drives and the ground round every building** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | waits: 1031c READY (31 Dec) | tasks/1035-the-whole-world.md |
 | 1035g | **Canals and waterways: banks, locks, marks** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | running (second AI) – `task/1035g-waterways` | tasks/1035-the-whole-world.md |
 | 1035h | **Rivers and waterfalls from real data** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1035-the-whole-world.md |
