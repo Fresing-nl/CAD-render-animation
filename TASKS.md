@@ -976,7 +976,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1028b | **Things for the land: playground, sports, gates, bales, vines, crops …** (wanted by 1020c) – pictures for his OK | second AI | GPT-6.3 Astra · High | **built; goes in after 1015g, whose lists mend its red** (31 Dec) | tasks/1028-things-for-streets-and-land.md |
 | 1023b | **… all kinds gone through with it** (findings only) | second AI | GPT-6.3 Astra · High | done – findings (30 Dec), its fix rows read by the lead → 1023e, f: `tasks/1023/FOUND-all.md` | tasks/1023-a-built-thing-checks-itself.md |
 | 1023f | **What the scan found on wheels and rails, mended: tyres, hoses, flaps, rods, lamps** (1023b) | second AI | GPT-6.3 Astra · Medium | built, read; one piece out of time runs again (31 Dec) – `task/1023f-wheels-and-rail-mended` | tasks/1023-a-built-thing-checks-itself.md |
-| 1023g | **The checker sees more and cries less** (1007j, 1023b; a tool) | second AI | GPT-6.3 Astra · High | **built, read: good; goes in with 1031a** (31 Dec) – `task/1023g-checker-better` | tasks/1023-a-built-thing-checks-itself.md |
 | 1023i | **The lifting plan says where the hook cannot go (1023d)** | second AI | GPT-6.3 Astra · High | **built, read: good; goes in with 1031a** (31 Dec) – `task/1023i-hook-has-room` | tasks/1023-a-built-thing-checks-itself.md |
 | 1023j | **The 3D page's ropes follow too (1023d)** | second AI | GPT-6.3 Astra · Medium | **built, one red of its own** (52877721997) – `tasks/answers/2026-12-31.md`, "Midday" – `task/1023j-web-ropes` | tasks/1023-a-built-thing-checks-itself.md |
 | 1024a | **Looked at again beside the real one: Cutter dredger** (owner 30 Dec; findings only, for 0890e3) | second AI | GPT-6.3 Astra · High | done – findings (30 Dec), its conclusions read by the lead; goes to 0890e3: `tasks/1024/a/REF.md` | tasks/1024-looked-at-beside-the-real-one.md |
@@ -1068,6 +1067,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1023g | **The checker sees more and cries less** (1007j, 1023b; a tool) – follow the pin and vehicle hinges. tasks/1023-a-built-thing-checks-itself.md | train |
 | 1013g | **Left-over files and logs that name a customer** (1007c) – clean up previews and share only the last picture entry. tasks/1013-what-the-readings-of-30-dec-found.md | train |
 | 1013f | **The render server gets only what the picture uses** (1007c) – review the files and sizes before sending. tasks/1013-what-the-readings-of-30-dec-found.md | train |
 | 0886 | **The cab moves on its springs** – nods, leans and bobs on a drive, idles, tilts forward with **Tilt the cab**; springs, dampers and hoses follow; the owner's OK on the clip 30 Dec; tasks/0886-the-cab-moves-on-its-springs.md | train |

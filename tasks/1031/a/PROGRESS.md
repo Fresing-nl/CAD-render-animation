@@ -1,5 +1,7 @@
 # 1031a · The small finished ones brought together
 
+**13:28 UTC** 1023g now carries the pin axis through slew and follows the maker’s hinge directions. Three new cases failed before, 104 passed after. Next is the two-hook lift.
+
 **13:23 UTC** 1013g keeps unconfirmed work until receipt. Both company pages match. All 31 privacy, Client view and About tests passed. Next come the cylinder and hinge checks.
 
 **13:20 UTC** 1013f reviews uploads before Send. All 47 focused checks passed across runs. Crane animation output matched a fresh build of main. Next up is 1013g’s final receipt wording.
