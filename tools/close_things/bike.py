@@ -203,7 +203,7 @@ def coat_guard(side, mat, thread, hook):
     if K.LEVEL < 2:
         q = g.copy()
         q.v[:, 1] += side * np.abs(rng.normal(0, .3, len(q.v))) * (pin == 0)
-        w = C.run(q, frames=34, pins=pin, stiff=40, shear=30, bend=9., mass=.5, shrink=-.007, pressure=0., gravity=1., quality=6)
+        w = C.run(q, frames=34, pins=pin, stiff=40, shear=30, bend=7., mass=.5, shrink=-.022, pressure=0., gravity=1., quality=6)
         # it may not reach the wheel: pushed out, never in
         w.v[:, 1] = side * np.maximum(np.abs(w.v[:, 1]), 24.)
         g = w
@@ -261,16 +261,17 @@ def saddle(mat, under, thread):
 def build(tyres=CREAM, colour=BLACK, crank=CRANK_AT, seed=2):
     root = K.begin("Dutch city bike")
     rng = np.random.default_rng(seed)
-    ink = L.paint("frame, stove enamel", colour, .11, peel=.016, chips=.2, dust=.34, coat=.8)
+    ink = L.paint("frame, stove enamel", colour, .11, peel=.016, chips=.25, dust=.5, coat=.8)
     rimink = L.paint("rim, enamel", colour, .16, peel=.01, chips=.2, dust=.45)
-    chrome = L.chrome(wear=.4, dust=.22)
+    chrome = L.chrome(wear=.22, dust=.3)
     steel = L.metal("steel, plated", (.58, .58, .57), .2, pits=.25, dust=.25)
+    strapz = L.paint("bell strap, black", (.02, .02, .02), .3, chips=.35, dust=.3)
     alu = L.metal("aluminium, forged", (.60, .60, .60), .26, brushed=.001, dust=.25, stain=.2)
     tyre = L.rubber("tyre", tyres, .7, dust=.85, tint=(.25, .21, .15), grain=.8, depth=.02, size=40)
     white = L.ink("reflecting line", (.72, .73, .74), .35)
     rub = L.rubber("rubber black", (.016, .016, .017), .55, dust=.35)
     vinyl = L.leather("saddle vinyl", (.016, .016, .017), (.009, .009, .010), grain=.9, depth=.045, rough=.38, soil=.25, crease=.05, soil_colour=(.05, .045, .04))
-    sheet = L.plastic("vinyl sheet", (.012, .012, .013), .24, grain=.55, depth=.012, shine=.4, dust=.4)
+    sheet = L.plastic("vinyl sheet", (.012, .012, .013), .16, grain=.55, depth=.006, shine=.2, dust=.55)
     plas = L.plastic("plastic black", (.017, .017, .018), .42, dust=.3)
     grey = L.plastic("band, reflecting grey", (.23, .225, .215), .45, grain=.4, depth=.02, dust=.2)
     whitep = L.paint("tail, white", (.68, .68, .66), .2, chips=.15, dust=.35)
@@ -387,11 +388,11 @@ def build(tyres=CREAM, colour=BLACK, crank=CRANK_AT, seed=2):
         K.add("bell base", K.lathe([(0, -1), (11, -1), (15, 1), (22.5, 2.2), (23, 3.2), (22, 3.4), (0, 3.4)], 60).move(*(bl + (0, 0, -3.6))), steel)
         along = h[int(len(h) * .47) + 1] - b
         along /= np.linalg.norm(along)
-        K.add("bell strap", K.lathe([(BAR / 2, -6), (12.5, -6), (12.5, 6), (BAR / 2, 6)], 40).at(K.look(along, b)), steel, bevel=(.3, 2, 40))
+        K.add("bell strap", K.lathe([(BAR / 2, -6), (12.5, -6), (12.5, 6), (BAR / 2, 6)], 40).at(K.look(along, b)), strapz, bevel=(.3, 2, 40))
         # its two ears under the bar, drawn together by a screw
         side_ = np.cross(along, (0, 0, 1.))
         for o in (-2.2, 2.2):
-            K.add("bell strap ear", K.sweep(np.array((b - (0, 0, 10.5), b - (0, 0, 21.))) + side_ * o, K.rect(12, 1.6, .5), up=side_), steel, bevel=(.3, 2, 40))
+            K.add("bell strap ear", K.sweep(np.array((b - (0, 0, 10.5), b - (0, 0, 21.))) + side_ * o, K.rect(12, 1.6, .5), up=side_), strapz, bevel=(.3, 2, 40))
         K.add("bell strap screw", K.screw(4, "pan", "slot").at(K.look(side_, b - (0, 0, 16.) + side_ * 3.)) + K.hexa(7, 3).at(K.look(-side_, b - (0, 0, 16.) - side_ * 3.)), steel)
         K.add("bell post", K.tube([b + (0, 0, 10), bl + (0, 0, 3)], 6.5, 20), steel)
         # the lever: pressed sheet on its own pin under the dome's rim, widening to a dished thumb plate

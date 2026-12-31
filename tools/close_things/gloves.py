@@ -24,8 +24,8 @@ CROTCH = ((-34.5, 160.), (-.5, 164.), (33.5, 156.))
 SIDE_L = ((-66., 0.), (-60., 24.), (-56., 50.), (-56.5, 80.), (-60., 118.))    # hem, wrist, side of the hand
 SIDE_R = ((58.5, 112.), (56., 76.), (55., 48.), (60., 23.), (66., 0.))
 THUMB = ((-58.5, 124.), (-55., 92.), (-24., 52.), (-6., 82.), (13., 138.), (17., 160.), (11., 174.), (-3., 176.), (-13., 167.), (-34., 148.))
-ELASTIC_Y, ELASTIC_W, ELASTIC_PULL = 52., 15., .36
-CUFF = 24.                                                          # how far the cuff stands open
+ELASTIC_Y, ELASTIC_W, ELASTIC_PULL = 52., 15., .27
+CUFF = 13.                                                          # how far the cuff stands open
 SETTLE = (2, .4, 1.)                                                # hide is stiff: it eases and creases, it does not fall flat (steps, air, weight)
 STEP = 4.2                                                          # the solver's mesh
 WHEAT, WHEAT_D = (.43, .275, .088), (.27, .160, .046)
@@ -242,6 +242,11 @@ def one(name, face, seed, mats, parent):
         w = np.clip((q.v[:, 1] - 70) / 120, 0, 1)
         for k_ in (0, 1):
             q.v[:, k_] += smooth_noise(q.v[:, :2] * (1, .35), 34, seed + 71 + k_) * (1.5, 1.0)[k_] * w
+    # empty fingers lie nearly flat, one more than the other
+    for q in (g, t):
+        x, y = q.v[:, 0], q.v[:, 1]
+        lie = np.interp(y, (0, 45, 110, 165, 250), (.95, .8, .74, .60, .56)) + .10 * np.sin(x / 11. + seed) * np.clip((y - 120) / 40, 0, 1) + .05 * smooth_noise(q.v[:, :2], 60, seed + 90)
+        q.v[:, 2] = 1. + (q.v[:, 2] - 1.) * lie
     # which way out: the top panel looks up
     flat3 = gg.r - (400, 90, 0) * (panel == 1)[:, None]
     a_ = K.add(name + " hand", gg, hide, smooth=180, sub=0, solid=(THICK, -1, "plain"), touch=hands(flat3), fold=creases(flat3, seed), parent=parent)
@@ -316,7 +321,7 @@ def binding(g, panel, seed):
     m = len(a)
     t, lap = .8, np.clip(1 - np.abs(np.arange(m) - 32) / 5., 0, 1)[:, None] ** .3 * .75
     in_ = unit(b - a)
-    row = [b + n * .1, b + n * (t * .8 + lap), b - in_ * .7 + n * (t + lap), a * .5 + b * .5 + n * (t + .25 + lap), a + n * (t + .1 + lap)]
+    row = [b + n * .1, b + n * (t * .8 + lap), b - in_ * .7 + n * (t + lap), a * .5 + b * .5 + n * (t + .05 + lap), a + n * (t + .1 + lap)]
     mid = a - n * THICK / 2
     row += [mid + (n * math.cos(q) - in_ * math.sin(q)) * (THICK / 2 + t + lap) for q in np.linspace(.45, math.pi - .45, 5)]
     row += [a - n * (THICK + t), b - in_ * .7 - n * (THICK + t), b - n * (THICK + t * .8), b - n * (THICK + .1)]
@@ -432,11 +437,11 @@ def dress(ob, flesh, y):
 
 def build(faces=("palm", "back"), wear=.5, seed=5, colour=WHEAT, dark=WHEAT_D, lay=None):
     root = K.begin("Leather work gloves")
-    hide = L.leather("cowhide, grain side", colour, dark, grain=.85, depth=.075, rough=.55, soil=min(1, wear * 1.7), crease=.7, rumple=.42, soil_colour=(.150, .098, .040))
-    palm = L.leather("cowhide, palm with its seam", colour, dark, grain=.85, depth=.075, rough=.55, soil=min(1, wear * 1.7), crease=.7, rumple=.42, soil_colour=(.150, .098, .040), gunn=(34., 149., 9.))
-    flesh = L.suede("cowhide, flesh side", (.56, .41, .23))
+    hide = L.leather("cowhide, grain side", colour, dark, grain=.46, depth=.038, rough=.58, soil=min(1, wear * 1.7), crease=.7, rumple=.5, soil_colour=(.150, .098, .040))
+    palm = L.leather("cowhide, palm with its seam", colour, dark, grain=.46, depth=.038, rough=.58, soil=min(1, wear * 1.7), crease=.7, rumple=.5, soil_colour=(.150, .098, .040), gunn=(34., 149., 9.))
+    flesh = L.suede("cowhide, flesh side", (.40, .285, .145), depth=.2)
     yarn = L.thread("waxed thread", (.60, .47, .27))
-    bind = L.leather("binding", [c * .8 for c in colour], [c * .8 for c in dark], grain=.7, depth=.07, rough=.5, soil=min(1, wear * 1.5), crease=.5, rumple=.12, soil_colour=(.150, .098, .040))
+    bind = L.leather("binding", (.36, .245, .095), (.24, .155, .055), grain=.7, depth=.08, rough=.64, soil=min(1, wear * 1.5), crease=.5, rumple=.12, soil_colour=(.150, .098, .040))
     # left hand and right hand: the second is cut mirrored
     lay = lay or (((-78, 0, 0), 7, 1), ((80, -6, 0), -9, -1))
     for i, (face, (at, turn, hand)) in enumerate(zip(faces, lay)):

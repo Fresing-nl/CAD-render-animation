@@ -86,15 +86,15 @@ def build(colour=BLUE, lid="on", used=.5, seed=3):
     root = K.begin("Kettle barbecue")
     en = L.enamel("enamel", colour, dust=.10 + .12 * used, greasy=.35 * used)
     inner = L.enamel("enamel inside", (.012, .011, .010), dust=.75, greasy=.8)
-    alu = L.metal("aluminium tube", (.72, .72, .71), .20, brushed=.0025, dust=.2, stain=.25 * used)
+    alu = L.metal("aluminium tube", (.72, .72, .71), .17, brushed=.0015, dust=.25, stain=.10 * used, uneven=.2)
     pan = L.metal("aluminium pressed", (.60, .60, .59), .36, brushed=.002, dust=.75, stain=.55 * used)
     plated = L.metal("plated wire", (.60, .59, .56), .20, pits=.35 * used, dust=.2)
     burnt = L.metal("burnt wire", (.20, .16, .125), .5, pits=.7, dust=.5, stain=.7)
     steel = L.zinc("zinc")
-    ply = L.plastic("wheel", (.020, .020, .021), .46, grain=.8, depth=.03, shine=.7, dust=.6)
+    ply = L.plastic("wheel", (.022, .022, .022), .62, grain=.8, depth=.02, shine=.15, dust=1., )
     cap = L.plastic("cap", (.025, .025, .026), .45, dust=.4)
     oak = L.wood("handle wood", (.37, .185, .075), (.17, .070, .025), ring=3.2, oil=.7, soil=.55)
-    ash = L.rubber("ash", (.34, .33, .31), .95, dust=.4, grain=2.2, depth=.6)
+    ash = L.rubber("ash", (.215, .205, .19), .95, dust=.4, grain=2.2, depth=.6)
     coal = L.rubber("charcoal", (.012, .011, .011), .8, dust=.55, tint=(.42, .41, .39), grain=1.8, depth=.5)
     rng = np.random.default_rng(seed)
     n = 96
@@ -184,7 +184,7 @@ def build(colour=BLUE, lid="on", used=.5, seed=3):
                     p = np.array((f * (s + foot * .62), y, base(s + foot * .62) + 3))
                     K.add(name + " screw", K.screw(6, "pan").move(*p).turn("Z", along), plated, parent=parent)
 
-    blackst = L.paint("black strap", (.012, .012, .012), .35, chips=.25, dust=.3)
+    blackst = L.paint("black strap", (.012, .012, .012), .38, peel=.01, chips=.08, dust=.35)
     handle("lid handle", LID_HIGH + 52, GRIP_L, 26, lid_at, 0, lambda x: float(lid_z(abs(x))))
     if K.LEVEL < 2:             # a shield keeps the grip cool
         sh = K.plate([K.loop([(-58, -21), (58, -21), (58, 21), (-58, 21)], 12)], 1., .3).move(z=LID_HIGH + 24)
@@ -329,6 +329,13 @@ def build(colour=BLUE, lid="on", used=.5, seed=3):
             a, r = rng.uniform(0, 6.28), 100 * math.sqrt(rng.uniform(.02, 1))
             q = K.block(*rng.uniform(2.5, 8, 3), 1).turn("X", rng.uniform(0, 90)).turn("Z", rng.uniform(0, 360))
             bits.append(q.move(r * math.cos(a), r * math.sin(a), 4 + 6 * (r < 50)))
+        crumbs = []                  # and what lies thinly round it
+        for _ in range(420):
+            a, r = rng.uniform(0, 6.28), 84 + abs(rng.normal(0, 17))
+            r = min(r, 134)
+            s_ = rng.uniform(.8, 4.2)
+            crumbs.append(K.block(s_, s_ * rng.uniform(.5, 1), s_ * .35, .1).turn("X", rng.normal(0, 12)).turn("Z", rng.uniform(0, 360)).move(r * math.cos(a), r * math.sin(a), 1.2 + max(0, r - 96) * .125))
+        K.add("ash crumbs", K.join(crumbs).move(6, 4, PAN_Z + .4), ash, smooth=20)
         K.add("coal flakes", K.join(bits).move(12, 8, PAN_Z + .5), coal, smooth=20)
         K.add("ash", g.move(12, 8, PAN_Z + .8), ash, smooth=180)
 

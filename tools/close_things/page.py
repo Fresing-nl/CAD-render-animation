@@ -47,7 +47,7 @@ def main(pics, numbers, words, out):
               fig(f"{k}_b30.jpg", "From 30 cm: " + t["b30"]), "</div>", fig(f"{k}_c10.jpg", "From 10 cm: " + t["c10"]), "<h3>Beside a photo, seen from the same place</h3>", '<div class="two">']
         p = t["photo"]
         h += [fig(p["file"], "Photo: ", f'<a href="{e(p["page"])}">{e(p["title"])}</a> by {e(p["by"])}, <a href="{e(p["licurl"])}">{e(p["lic"])}</a>, made smaller'), fig(f"{k}_photo1.jpg", "Render, with the camera worked out from that photo"), "</div>",
-              f"<p>{e(t['fit'])}</p>", "<h3>What the judge said</h3>", "".join(f"<blockquote><b>{e(a)}</b> {e(b)}</blockquote>" for a, b in t["judge"]), fig(f"{k}_grey.jpg", "In grey: only the shape")]
+              fig(f"{k}_over.jpg", "The model's outline (pink) laid over the same photo; the photo's maker and licence as above"), f"<p>{e(t['fit'])}</p>", "<h3>What the judge said</h3>", f"<p>{e(w['judging'])}</p>" if k == "radio" else "", "".join(f"<blockquote><b>{e(a)}</b> {e(b)}</blockquote>" for a, b in t["judge"]), fig(f"{k}_grey.jpg", "In grey: only the shape")]
     h += ["<h2>What each costs</h2>", f"<p>{e(w['cost'])}</p>", '<div class="wide"><table><tr><th></th><th>30 cm</th><th>3 m</th><th>15 m</th><th>MB (30 cm)</th><th>Seconds to make</th></tr>']
     for k, name in NAMES.items():
         c = n["cost"][k]

@@ -86,7 +86,7 @@ def plane(p, u, x):
 def build(fold=0., wear=.45, light=(.60, .355, .155), dark=(.36, .175, .062)):
     root = K.begin("Folding chair")
     beech = L.wood("beech, oiled", light, dark, ring=4.2, oil=.55, grey=.22 * wear, pore=.85, soil=.4 * wear + .1)
-    grime = L.rubber("dirt in the socket", (.03, .025, .018), .8, dust=.3)
+    grime = L.rubber("dirt in the socket", (.012, .010, .008), .9, dust=0)
     steel = L.metal("bolt, yellow zinc", (.42, .33, .18), .3, pits=.4, dust=.3)
     nylon = L.plastic("nylon washer", (.60, .58, .52), .5, dust=.3, sss=.2)
     leg_len = HIGH / U[1]
@@ -114,7 +114,7 @@ def build(fold=0., wear=.45, light=(.60, .355, .155), dark=(.36, .175, .062)):
         o = K.circle(d / 2 - .4, 28)
         h = np.c_[np.cos(a), np.sin(a)] * 4 / math.sqrt(3)
         g = K.plate([o, h[::-1]], 1.8, .35).move(z=-1.4)
-        K.add("bolt socket", K.lathe([(d / 2 - 2.4, -1.), (d / 2 - 2.4, -4.4), (0, -4.4)], 16).at(K.look(out, at)), grime, parent=parent)
+        K.add("bolt socket", K.lathe([(d / 2 - 2.4, -1.), (d / 2 - 2.4, -3.6), (0, -3.6)], 16).at(K.look(out, at)), grime, parent=parent)
         K.add("bolt head", g.at(K.look(out, at)), steel, parent=parent)
 
     # the long legs: foot cut level with the ground, top rounded
@@ -123,8 +123,8 @@ def build(fold=0., wear=.45, light=(.60, .355, .155), dark=(.36, .175, .062)):
         g = bar(leg_len, *LEG, 11 + i, segs=1)
         g.v[g.v[:, 0] < 1, 0] += -g.v[g.v[:, 0] < 1, 1] * math.tan(math.radians(LEAN))
         ob = K.add("long leg", g.at(plane(on_leg(0), U, s * lx)), beech, bevel=(EDGE, 3))
-        hole(ob, (s * WIDE / 2, *P), (1, 0, 0), 5.6, 2.2)
-        hole(ob, (s * WIDE / 2, *Q), (1, 0, 0), 5.6, 2.2)
+        hole(ob, (s * WIDE / 2, *P), (1, 0, 0), 5.6, 4.0)
+        hole(ob, (s * WIDE / 2, *Q), (1, 0, 0), 5.6, 4.0)
         touch(ob, lambda v: np.maximum(np.clip(1 - v[:, 2] / 60, 0, 1), np.clip((v[:, 2] - 700) / 120, 0, .7)))
         for w in (P, Q):
             bolt((s * (WIDE / 2 - 1.2), *w), (s, 0, 0))
@@ -173,7 +173,7 @@ def build(fold=0., wear=.45, light=(.60, .355, .155), dark=(.36, .175, .062)):
         touch(ob, lambda v: np.clip(1 - (v[:, 2] + P[1]) / 60, 0, 1))
         K.add("washer", K.washer(8.5, 3.2, GAP - .1).at(K.look((q, 0, 0), (q * (sx + SHORT[1] / 2 + .05), 0, 0))), nylon, parent=hinge)
         bolt((q * (sx - SHORT[1] / 2 + .6), 0, 0), (-q, 0, 0), hinge)
-        hole(ob, (q * (sx - SHORT[1] / 2), 0, 0), (1, 0, 0), 5.6, 2.2)
+        hole(ob, (q * (sx - SHORT[1] / 2), 0, 0), (1, 0, 0), 5.6, 4.0)
     z, w, t = STRETCH_R
     c = d * ((P[1] - z) / -d[1])
     n_ = np.array((-d[1], d[0]))
@@ -200,14 +200,14 @@ def build(fold=0., wear=.45, light=(.60, .355, .155), dark=(.36, .175, .062)):
         mm[:3, 0], mm[:3, 1], mm[:3, 2], mm[:3, 3] = (0, 1, 0), (0, 0, 1), (1, 0, 0), (q * (seat_w / 2 - th / 2), -SEAT_FRONT + th, drop)
         g.v[:, 0] *= (SEAT_FRONT + SEAT_BACK - th) / (SEAT_FRONT + SEAT_BACK)
         ob = K.add("seat rail", g.at(mm), beech, bevel=ed, parent=seat)
-        hole(ob, (q * (seat_w / 2 - th), 0, 0), (1, 0, 0), 5.6, 2.2)
+        hole(ob, (q * (seat_w / 2 - th), 0, 0), (1, 0, 0), 5.6, 4.0)
         bolt((q * (seat_w / 2 - th + .6), 0, 0), (-q, 0, 0), seat)
         # hinge: the bolt runs in a sleeve across the gap where the short leg swings past
         K.add("sleeve", K.tube([(q * (seat_w / 2 - 1), 0, 0), (q * (WIDE / 2 - LEG[1] + 1), 0, 0)], 4.4, 20), steel, parent=seat, smooth=50)
         # the pin in the slot
         pr = (QR, 0.)
         K.add("slot pin", K.tube([(q * (seat_w / 2 - 6), QR, 0), (q * (seat_w / 2 + GAP + 6.2), QR, 0)], 3., 16), steel, parent=seat, smooth=50)
-        hole(ob, (q * (seat_w / 2 - th), QR, 0), (1, 0, 0), 5.6, 2.2)
+        hole(ob, (q * (seat_w / 2 - th), QR, 0), (1, 0, 0), 5.6, 4.0)
         bolt((q * (seat_w / 2 - th + .6), QR, 0), (-q, 0, 0), seat)
     w = seat_w - 2 * th
     o = K.loop([(-seat_w / 2, th), (-seat_w / 2, 0), (seat_w / 2, 0), (seat_w / 2, th)], [0, corner, corner, 0], K.level(9, 30, 60))

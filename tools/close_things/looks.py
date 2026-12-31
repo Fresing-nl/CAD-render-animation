@@ -151,7 +151,7 @@ class B:
         return self.m
 
 
-def dusty(b, colour, rough, amount, tint=(.36, .31, .25), size=30, hollow=6):
+def dusty(b, colour, rough, amount, tint=(.36, .31, .25), size=30, hollow=6, film=.30):
     """Dust on what faces up and dirt in the corners, in clouds, never even."""
     if not amount:
         return colour, rough
@@ -163,7 +163,9 @@ def dusty(b, colour, rough, amount, tint=(.36, .31, .25), size=30, hollow=6):
     veil = b.mul(b.lerp(b.step(n, .2, .85), .35, .75), b.lerp(b.step(grain, .32, .72), .25, 1.))
     lie = b.mul(up, b.op("MAXIMUM", veil, motes), amount)
     deep = b.mul(b.step(b.hollow(hollow), .25, .85), b.step(n, .25, .6), min(1., amount * 1.6))
-    f = b.op("MAXIMUM", lie, deep)
+    # a film on the standing faces too, wiped off in broad strokes
+    side = b.mul(b.step(b.noise(size * 2.6, 6, .68, k=(1, 1, .6)), .40, .78), b.lerp(b.step(grain, .3, .7), .45, 1.), amount * film)
+    f = b.op("MAXIMUM", b.op("MAXIMUM", lie, deep), side)
     return b.mix(f, colour, tint), b.lerp(f, rough, .85)
 
 
@@ -202,7 +204,7 @@ def enamel(name, colour, pits=.35, dust=.12, speck=0., greasy=0.):
     col, r = dusty(b, tone, r, dust, size=60)
     e = b.edges(.7)
     col = b.mix(b.mul(e, .3), col, (.012, .012, .012))
-    return b.out(color=col, rough=r, coat=.3, coat_rough=.03, ior=1.55, normal=b.bump(b.add(wave, b.mul(b.noise(1.9, 1.5, .45), .28), b.mul(pin, -4.)), .06))
+    return b.out(color=col, rough=r, coat=.3, coat_rough=.03, ior=1.55, normal=b.bump(b.add(wave, b.mul(b.noise(1.9, 1.5, .45), .07), b.mul(pin, -4.)), .06))
 
 
 def metal(name, colour=(.62, .61, .59), rough=.18, brushed=0., pits=0., pit_colour=(.16, .08, .035), dust=.15, uneven=.35, stain=0., grain=None, cast=0.):
@@ -223,7 +225,7 @@ def metal(name, colour=(.62, .61, .59), rough=.18, brushed=0., pits=0., pit_colo
         r = b.lerp(b.mul(s, stain), r, .5)
     m = 1.
     if pits:
-        p = b.mul(b.step(b.cells(2.6, k=(1, 1, 1)), .30, .12), b.step(b.add(b.noise(17, 4, .6), b.mul(b.hollow(5), .35)), .60 - pits * .15, .74 - pits * .15))
+        p = b.mul(b.step(b.cells(1.7, k=(1, 1, 1)), .30, .12), b.step(b.add(b.noise(17, 4, .6), b.mul(b.hollow(5), .35)), .60 - pits * .15, .74 - pits * .15))
         col = b.mix(p, col, pit_colour)
         r = b.lerp(p, r, .9)
         m = b.inv(b.mul(p, .85))
@@ -370,10 +372,10 @@ def canvas(name, colour, dark, pitch=.72, depth=.22, wax=0., soil=.4, sheen=.25,
     slub = b.noise(1., 2, vec=b.comb(b.mul(iu, .37), b.mul(b.xyz(b.rest())[1], .03), 1.), k=None)
     slub2 = b.noise(1., 2, vec=b.comb(b.mul(b.xyz(b.rest())[0], .03), b.mul(iv, .37), 5.), k=None)
     th = b.lerp(over, slub2, slub)
-    col = b.mix(b.step(th, .12, .88), dark, colour)
-    col = b.mix(b.mul(b.inv(top), .62), col, [c * .35 for c in dark])
+    col = b.mix(b.step(th, -.25, 1.25), dark, colour)
+    col = b.mix(b.mul(b.inv(top), .85), col, [c * .28 for c in dark])
     big = b.noise(60, 5, .6)
-    col = b.mix(b.mul(b.step(big, .35, .75), .35), col, [min(1, c * 1.22 + .01) for c in colour])
+    col = b.mix(b.mul(b.step(big, .35, .75), .2), col, [min(1, c * 1.22 + .01) for c in colour])
     e = b.edges(2.4)
     col = b.mix(b.mul(e, .42), col, [min(1, c * 1.7 + .03) for c in colour])
     dirt = b.mul(b.step(b.add(b.mul(b.hollow(9), .5), b.mul(b.noise(33, 6, .68), .9), b.mul(b.attr("touch").outputs["Fac"], .55)), .62, 1.1), soil)
@@ -439,10 +441,10 @@ def wood(name, light_, dark, ring=5.5, oil=.45, grey=.0, pore=.6, soil=.3, depth
     p = b.mul(b.step(b.cells(1., vec=b.rest((.11, 2.1, 2.1))), .24, .06), b.lerp(late, 1., .3), b.step(b.noise(1., 3, .6, vec=b.rest((.012, .09, .09))), .42, .68))
     col = b.mix(b.add(b.mul(late, .55), b.mul(b.step(streak, .3, .7), .30), b.mul(b.op("SUBTRACT", fibre, .5), .75)), light_, dark)
     col = b.mix(b.mul(p, pore), col, [c * .28 for c in dark])
-    col = b.mix(b.mul(b.step(own, .1, .9), .42), col, b.mix(.5, col, dark))
+    col = b.mix(b.mul(b.step(own, .1, .9), .62), col, b.mix(.5, col, dark))
     h = b.add(b.mul(fibre, .32), b.mul(late, .05), b.mul(p, -.5))              # planed and sanded: the rings are seen, not felt
     foot = b.xyz(b.n("NewGeometry").outputs["Position"])[2]
-    foot = b.mul(b.inv(b.step(b.add(foot, b.mul(b.noise(9, 4, .7), .03)), .012, .062)), .55)
+    foot = b.mul(b.inv(b.step(b.add(foot, b.mul(b.noise(9, 4, .7), .03)), .010, .075)), .75)
     if grey:
         g = b.mul(b.step(b.add(b.noise(80, 5, .6), b.mul(b.up(), .22), b.mul(fibre, .25)), .45, .95), grey)
         col = b.mix(g, col, b.mix(late, (.40, .37, .33), (.20, .18, .16)))

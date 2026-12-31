@@ -141,7 +141,7 @@ def cord(path, ends, seed, black):
     s = K.lengths(p)
     a, b = np.searchsorted(s, ends[0]), np.searchsorted(s, s[-1] - ends[1])
     mid = p[a:b]
-    q = K.coil(mid, COIL_R, CORD, COIL_PITCH, per=16)
+    q = K.coil(mid, COIL_R, CORD, COIL_PITCH, per=16, uneven=.13)
     u = np.linspace(0, 1, len(q))
     rng = np.random.default_rng(seed)
     # the first and last turn come in to the cord's middle
@@ -162,11 +162,11 @@ def cord(path, ends, seed, black):
 def build(mic="hung", tilt=TILT, seed=6, lit=1., drop=0.):
     root = K.begin("CB radio")
     coatb = L.paint("black crinkle coat", (.019, .0175, .016), rough=.36, peel=.09, chips=.35, dust=.16, coat=.0)
-    body = L.plastic("moulded front", (.021, .022, .025), rough=.52, grain=.42, depth=.016, dust=.16)
+    body = L.plastic("moulded front", (.021, .022, .025), rough=.52, grain=.42, depth=.016, dust=.24)
     soft = L.rubber("soft plastic", (.013, .013, .014), rough=.55, dust=.16)
     pvc = L.rubber("cord", (.007, .007, .0075), rough=.27, dust=.14, grain=1.2, depth=.006)
-    knobm = L.plastic("knobs", (.008, .008, .009), rough=.28, grain=.5, depth=.006, dust=.18)
-    micm = L.plastic("mic shell", (.030, .029, .028), rough=.40, grain=.75, depth=.035, dust=.16)
+    knobm = L.plastic("knobs", (.008, .008, .009), rough=.28, grain=.5, depth=.006, dust=.45)
+    micm = L.plastic("mic shell", (.030, .029, .028), rough=.40, grain=.62, depth=.045, shine=.6, dust=.2)
     steel = L.metal("nickel plate", (.62, .60, .56), .2, pits=.1, dust=.2)
     blackz = L.metal("black zinc", (.055, .055, .06), .33, dust=.3)
     alu = L.metal("turned aluminium", (.68, .68, .69), .24, brushed=.01, dust=.15)
@@ -175,7 +175,7 @@ def build(mic="hung", tilt=TILT, seed=6, lit=1., drop=0.):
     dark = L.plastic("dark inside", (.004, .004, .004), rough=.8, grain=.6, depth=.02, dust=.0)
     face = L.light("meter face", (1., .80, .50), 1.15 * lit)
     ledr = L.light("lit segments", (1., .016, .004), 4.2 * lit)
-    off = L.plastic("dark segments", (.055, .018, .014), rough=.4, depth=0)
+    off = L.plastic("dark segments", (.10, .030, .022), rough=.4, depth=0)
     green = L.light("green lamp", (.12, 1., .16), 4. * lit)
     window = L.glass("window", (.97, .97, .97), rough=.01)
     smoke = L.glass("red window", (.80, .16, .12), rough=.02)

@@ -23,14 +23,14 @@ def room(floor="wood_floor", size=1.6, sky="brown_photostudio_02", turn=20, ligh
 def terrace(sun=2.6, fence=True, sky="residential_garden", turn=40, seed=3):
     """Paving of concrete stones, a board fence 1.8 m high behind it, a strip of gravel between, an afternoon sun."""
     S.sky(sky, .85, turn)
-    S.flat(S.ground_look("concrete_pavers_02", 2., bump=.8), 14, 9, (0, -2.6, 0), name="paving")
+    S.flat(S.ground_look("concrete_pavers_02", 2., bump=.45), 14, 9, (0, -2.6, 0), name="paving")
     S.flat(S.ground_look("gravel_floor_02", 1.4, bump=1., tint=(.62, .59, .54)), 14, 1.2, (0, 2.25, .004), name="gravel strip")
     S.lamp((-3.6, -3.4, 4.6), (0, 0, 0), sun, .55, (1, .93, .82), "SUN")
     if not fence:
         return
     K.begin("fence")
     rng = np.random.default_rng(seed)
-    wood = L.wood("fence wood", (.25, .215, .175), (.13, .105, .082), ring=7, oil=.03, grey=.75, soil=.4)
+    wood = L.wood("fence wood", (.25, .215, .175), (.13, .105, .082), ring=4.5, oil=.03, grey=.75, pore=1., soil=.15)
     dark = L.wood("fence post", (.24, .175, .11), (.12, .08, .05), ring=7, oil=.05, grey=.4, soil=.6)
     steel = L.zinc("fence nails")
     boards, nails = [], []
@@ -58,7 +58,7 @@ def dash(sky="suburban_parking_area", turn=100, light=1., sun=5.):
         S.lamp((-2.6, -1.1, 1.15), (.3, 0, .05), sun, .55, (1, .92, .80), "SUN")
         S.lamp((.2, -1.7, .85), (.2, 0, 0), 9, 1.1, (1, .97, .93))
     K.begin("dash")
-    grain = L.plastic("dash skin", (.030, .031, .033), .56, grain=1.05, depth=.075, shine=.25, dust=.55)
+    grain = L.plastic("dash skin", (.030, .031, .033), .56, grain=.95, depth=.07, shine=.05, dust=.16)
     lower = L.plastic("dash lower", (.075, .073, .070), .55, grain=.9, depth=.06, shine=.25, dust=.4)
     black = L.rubber("screen rubber", dust=.5)
     # the skin as one line from the seat side to the screen: (y, z)

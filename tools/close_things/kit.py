@@ -508,7 +508,7 @@ def rivet(r, h=None):
     return lathe([(r, 0), (r * .97, h * .3), (r * .8, h * .68), (r * .45, h * .93), (0, h)], 24)
 
 
-def coil(path, radius, wire, pitch, n=10, per=14, start=0):
+def coil(path, radius, wire, pitch, n=10, per=14, start=0, uneven=0.):
     """A wire wound round a line: a coiled cord or a spring. ``radius`` to the wire's middle, one number or one per point."""
     p = np.asarray(path, float)
     s = lengths(p)
@@ -518,7 +518,7 @@ def coil(path, radius, wire, pitch, n=10, per=14, start=0):
     q = np.linspace(0, s[-1], k)
     t, a, b = frames(p)
     c, a, b = (np.stack([np.interp(q, s, w[:, i]) for i in range(3)], 1) for w in (p, a, b))
-    ang = start + q / pitch * 2 * math.pi
+    ang = start + (q + uneven * (7. * np.sin(q / 7. + 1.) * .55 + 23. * np.sin(q / 23.) * .45)) / pitch * 2 * math.pi       # some turns are pulled open, others lie close
     rad = np.interp(q, s, np.broadcast_to(radius, len(p)))[:, None]
     line = c + (a * np.cos(ang)[:, None] + b * np.sin(ang)[:, None]) * rad
     return line
