@@ -1,5 +1,7 @@
 # 1026d – Ships and water
 
+**31 Dec · 18:56 Amsterdam** – 104 tests passed in the first 11 files. Fast-boat Undo ran in a separate process with the Blender 5.2.3 Python module. Next I’ll check how the longer files fit in the full run.
+
 **31 Dec · 18:42 Amsterdam** – Merged main through 0.2.752 on this branch. All 378 tour stops and 1,022 guide questions from both sides are present. I reproduced the missing times for 19 files and am running them now.
 
 **31 Dec · 15:49 Amsterdam** – 143 local tests and the precheck passed. The container takes its foam with it and both guide questions come first. One full run requested. The lead checks the window test and the verdict. [Report](../../1026-the-sea-makes-room.md#reports)

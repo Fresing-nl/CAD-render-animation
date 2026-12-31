@@ -1,5 +1,7 @@
 """1026e – a Drive that has a real map. Check the actual keys and the sea solver's inputs."""
 
+SECS = 339      # until a run has recorded it (task 1022)
+
 import numpy as np
 import pytest
 

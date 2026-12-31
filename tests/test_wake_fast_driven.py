@@ -3,6 +3,8 @@ the speed of the drive – alone and as the second vessel, also when she was put
 
 from __future__ import annotations
 
+SECS = 229      # until a run has recorded it (task 1022)
+
 import math
 
 import numpy as np

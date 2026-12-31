@@ -1,6 +1,8 @@
 """The water's edge (task 0864a): the numbers of the wet band and the foam (``core/water_edge.py``), and the same as the
 nodes of ``blender/water_edge.py`` work them out."""
 
+SECS = 10      # until a run has recorded it (task 1022)
+
 import math
 
 import numpy as np

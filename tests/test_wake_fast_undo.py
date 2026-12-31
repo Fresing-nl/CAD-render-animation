@@ -1,6 +1,8 @@
 """Task 0838d: Ctrl+Z and redo of a fast boat's Speed (the hollow, the spray and the rig come and go with it), in a real
 Blender – Blender as a Python module keeps no undo stack."""
 
+SECS = 48      # until a run has recorded it (task 1022)
+
 import os
 import re
 import subprocess

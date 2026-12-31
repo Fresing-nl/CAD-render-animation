@@ -1,5 +1,7 @@
 """Big ships that do something, in a scene (task 0890f): float on and off, roll on, legs, gangway, cranes and hatches – built, looked at while the film
 plays, and everything back where it was at Stop."""
+
+SECS = 640      # until a run has recorded it (task 1022)
 import math
 
 import bpy

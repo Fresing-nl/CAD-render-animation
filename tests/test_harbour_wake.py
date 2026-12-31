@@ -1,5 +1,7 @@
 """1026e – one bow wave per hull, through a stop and across a depth change (1007k, fault 6)."""
 
+SECS = 207      # until a run has recorded it (task 1022)
+
 from types import SimpleNamespace
 
 import numpy as np
