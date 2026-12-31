@@ -3,7 +3,7 @@
 from dataclasses import replace
 
 from ..backhoe import SIZES, Pontoon
-from ..ship_frame import ShipFrame, Type, joined, start
+from ..ship_frame import SHELF, ShipFrame, Type, joined, start
 from ..ship_space import Layout
 
 DESIGN = start(
@@ -42,6 +42,11 @@ DESIGN = start(
 # Keep the general frame's water figures for the scene, but do not report
 # release of the preload as ballast being pumped aboard during a step.
 class WalkingLayout(Layout):
+    def facts(self, **more):
+        # Resolve the backhoe's own shelf fact. The cutter alone supplies
+        # the eight dimensions of a ladder slot in the shared "cuts" fact.
+        return {**super().facts(**more), "@": (SHELF, self)}
+
     def weigh(self):
         if not isinstance(self.form, Pontoon):
             return super().weigh()

@@ -4,6 +4,7 @@ from dataclasses import replace
 
 import numpy as np
 
+from ...vehicles.modular import Fact
 from .. import fit as F
 from .. import plain as P
 from .. import ship_kit as K
@@ -55,8 +56,22 @@ def _hull(v):
     return Model(S._joined(parts), arrays(m))
 
 
+PARKED = ("dig", 12, 0, 0)
+
+
+def _pose(lay):
+    if not isinstance(lay.form, Pontoon):
+        return PARKED
+    p = lay.form.plan
+    return p.mode, p.scoop, p.step, p.fill
+
+
+FACTS = {"backhoe_pose": Fact("Work, scoop and step clocks and earlier barge fill", _pose, PARKED)}
+
+
 def _plan(v):
-    return Plan(*v.cuts) if len(v.cuts) == 7 and isinstance(v.cuts[3], str) else Plan(48, 16.8, 1.55, "dig", 12, 0, 0)
+    # A standalone module or a trial on a generic frame has no work clock.
+    return Plan(v.length, v.beam, v.depth - v.draught, *getattr(v, "backhoe_pose", PARKED))
 
 
 def _plant(v):
@@ -173,7 +188,7 @@ MODULES = (
         where="bow",
         weight=0,
         ships=(35.87, 72),
-        asks=("cuts", "depth"),
+        asks=("length", "beam", "depth", "draught", "backhoe_pose"),
         needs=(("walking_wells", "The three legs need a pontoon with walking wells"),),
         size=lambda v: (_plan(v).length, _plan(v).beam, _plan(v).pole),
         rooms=_rooms,

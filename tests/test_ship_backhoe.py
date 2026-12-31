@@ -198,3 +198,17 @@ def test_clay_in_the_air_is_on_neither_ship():
         assert measured["NEW HEAP"] == pytest.approx(p.landed, abs=0.0001)
         assert sum(measured.values()) == pytest.approx(p.bite, abs=0.0001)
         assert not build_check.check(model, "near", ground=p.bed - p.water)
+
+
+def test_cutter_candidates_cannot_mistake_the_wells_for_a_ladder_slot():
+    lay = layout(48, "ahead", 165)
+    assert not lay.facts()["cuts"]
+    for frame in (F.FRAME, B.design("backhoe_dredger").frame):
+        for field in ("ends", "stands"):
+            for option in frame.field(lay.sp, field).options:
+                reason = frame.why_not(lay.sp, field, option.id)
+                if option.id in ("cutter_ladder", "spuds", "anchor_booms", "floating_pipe"):
+                    assert reason
+    p = lay.puts[0]
+    assert p.v.backhoe_pose == ("ahead", 12, 165, 0)
+    assert p.v.key() != layout(48, "ahead", 210).puts[0].v.key()

@@ -223,8 +223,7 @@ class Pontoon(Barge):
 
     def __init__(self, v):
         self.length, self.beam, self.depth = v.length, v.beam, v.depth
-        self.cuts = (v.length, v.beam, v.depth - v.draught, v.mode, v.scoop, v.step, v.fill)
-        p = self.plan = Plan(*self.cuts)
+        p = self.plan = Plan(v.length, v.beam, v.depth - v.draught, v.mode, v.scoop, v.step, v.fill)
         self.draught = v.draught + p.ease_down
         self.stern, self.bow = -v.length / 2 + p.advance, v.length / 2 + p.advance
         self.water = lru_cache(8)(self._water)
