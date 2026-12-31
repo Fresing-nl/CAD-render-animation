@@ -75,6 +75,34 @@ def wheelset(v):
     return s.ready()
 
 
+def disc_places(r, driven, g=0.0):
+    """(y, radius, half its width) of the discs on an axle with wheels of ``r``: the same at every level, on the wheelset at Close-up and Full, on the bogie at Normal."""
+    if .28 < r < .32:
+        return () if driven else ((LOW_DISC + g, .210, .030), (-LOW_DISC - g, .210, .030))
+    if .32 <= r < .34:
+        return () if driven else ((.23, r * .72, .045), (-.23, r * .72, .045))
+    R = (METRO if r > .40 else SMALL)["D"] / 2
+    return tuple((y, R, .055) for y in ((-.555,) if driven else (.46, .20, -.46) if r > .40 else (.42, -.42)))
+
+
+def discs_near(v):
+    """Close-up: each disc a ring on its hub, a low tram's on a hat on the end of its stub, or there the hub that takes the torque."""
+    r, g, back = v.wheel_r, (v.gauge - 1.435) / 2, (v.gauge - .075) / 2
+    out, q = [], back + .300
+    for y, R, h in disc_places(r, v.driven, g):
+        ring = [(R * .52, y - h), (R - .003, y - h), (R, y - h + .003), (R, y + h - .003), (R - .003, y + h), (R * .52, y + h)]
+        out.append(M._revolved("AXLE DISC", "discrust", ring, 36, 34))
+        if .28 < r < .32:
+            k = 1 if y > 0 else -1
+            hat = [(0, q - .006), (.098, q - .006), (.098, abs(y) - h + .004), (.128, abs(y) - h + .004), (.128, abs(y) + h - .004), (.074, abs(y) + h - .004), (.066, abs(y) + .046), (0, abs(y) + .046)]
+            out.append(M.turned("DISC HAT", "castiron", hat, 24).moved(np.diag([1, k, 1.0])))
+        else:
+            out.append(M._revolved("DISC HUB", "castiron", [(.070, y - h - .020), (.115, y - h - .020), (.115, y - h * .4), (R * .54, y - h * .4), (R * .54, y + h * .4), (.115, y + h * .4), (.115, y + h + .020), (.070, y + h + .020)], 24))
+    if .28 < r < .32 and v.driven:
+        out += [M.turned("TORQUE HUB", "castiron", [(0, q - .004), (.095, q - .004), (.095, q + .165), (.060, q + .168), (0, q + .160)], 22).moved(np.diag([1, k, 1.0])) for k in (1, -1)]
+    return out
+
+
 # --------------------------------------------------------------------------------------------- what the bogies share
 def traction(s, y, z, x1, post, top, low=None, r=.024):
     """Two short rods from the pivot's yoke to a lug under a cross beam each: they pull and push the car. ``post`` = the pivot's radius."""
@@ -334,7 +362,7 @@ def shoe_gear(s, X, r, o, out, zh, w1, top, beam=(.235, .355)):
 
 
 # --------------------------------------------------------------------------------------------- the low ones
-def horn(X, r, mid, foot=.050, roof=.135, crown=.180, legs=(.249, .201), reach=None):
+def horn(X, r, mid, foot=.050, roof=.135, crown=.180, legs=(.249, .201), n=6):
     """A side beam's outline that takes each axle box between two horns: ``mid`` = its middle part from the pivot on ((x, z) below …, (x, z) above …); ``legs`` = the slot's half width below and above."""
     b, t = legs
     low, high = mid
@@ -342,7 +370,7 @@ def horn(X, r, mid, foot=.050, roof=.135, crown=.180, legs=(.249, .201), reach=N
     half = [*low, (X - b - foot, z0), (X - b, z0), (X - t, r + roof), (X + t, r + roof), (X + b, z0), (X + b + foot, z0), (X + t + foot * 1.3, r + crown), (X - t - foot * 1.3, r + crown), *high]
     r_ = [.10] * len(low) + [.012, .008, .025, .025, .008, .012, .05, .05] + [.10] * len(high)
     full = [*half, *((-a, c) for a, c in half[::-1])]
-    return rounded(full, [*r_, *r_[::-1]], 6)
+    return rounded(full, [*r_, *r_[::-1]], n)
 
 
 def box_in_rubber(X, r, y, h, out_, cover=.80, driven=False, brush=False):
@@ -377,14 +405,19 @@ def box_on_coil(X, r, y, h, roof):
     return q
 
 
-def cross_beam(x, half, wide, z0, z1, rail=None, over=0.0, dip=None, end=None):
-    """A box beam across at x. Where the magnet brake lies under it (``rail`` = from … to) it goes over it at the height ``over``; ``end`` = (from, height) its ends reach deeper again."""
+def beam_line(half, z0, z1, rail=None, over=0.0, dip=None, end=None):
+    """The outline of a box beam across. Where the magnet brake lies under it (``rail`` = from … to) it goes over it at the height ``over``; ``end`` = (from, height) its ends reach deeper again."""
     low = [(half, z0 if not end else end[1])]
     if rail:
         low = ([(half, end[1]), (end[0], end[1]), (end[0] - .010, over)] if end else [(half, over)]) + [(rail[0], over), (rail[0] - .030, z0)]
     high = [(half, z1)] if not dip else [(half, dip[1]), (dip[0] + .045, dip[1]), (dip[0], z1)]
     o = [*((-a, b) for a, b in low), *low[::-1], *high, *((-a, b) for a, b in high[::-1])]
-    return G.web(rounded(o, .012, 3), x - wide, x + wide, lip=.012, inset=.014, name="BOGIE MIDDLE", frame=FRONT)
+    return o
+
+
+def cross_beam(x, half, wide, z0, z1, **kw):
+    """The beam of that outline (``beam_line``) at x."""
+    return G.web(rounded(beam_line(half, z0, z1, **kw), .012, 3), x - wide, x + wide, lip=.012, inset=.014, name="BOGIE MIDDLE", frame=FRONT)
 
 
 def flat_frame(s, outline, y, h, holes=()):

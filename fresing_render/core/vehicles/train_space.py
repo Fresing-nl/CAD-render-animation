@@ -671,8 +671,9 @@ class Layout:
                 out.append(Piece(beam, values(beam, {}, {**self.facts, "spread": round(max(under) - min(under), 3)}), (s.x, 0.0, 0.0), turn, s.name, "beam"))
                 continue
             out.append(Piece(self.gear, self.val("gear", self.gear), (s.x, 0.0, 0.0), turn, s.name, "bogie" + many))
-            for k, (a, n) in enumerate(zip(s.axles, s.sets)):
-                out.append(Piece(wheels, values(wheels, {}, {**self.facts, "driven": bool(self.motor(s, k))}), (round(s.x + a, 4), 0.0, self.wheel_r), node=n, kind="set" + many))
+            for k, (a, n) in enumerate(zip(s.axles, s.sets)):               # (a metro's or tram's rear motor stands half a turn round: its axle with the gear wheel and disc too)
+                out.append(Piece(wheels, values(wheels, {}, {**self.facts, "driven": bool(self.motor(s, k))}), (round(s.x + a, 4), 0.0, self.wheel_r),
+                                 (-1, -1) if self.gear.full and a < 0 else (1, 1), node=n, kind="set" + many))
         for p in self.puts:
             s = -1 if p.field == "rear_on" else 1
             out.append(Piece(p.module, p.v, (p.x, 0.0, p.z), (s, s), kind="load" if p.field == "loads" else "thing",
