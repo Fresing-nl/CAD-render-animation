@@ -44,6 +44,10 @@ the square's own points along the edge, so there is no step and no slit. Beyond 
 `skin(..., bare=True)` also takes bare rock that is not a wall, `most=` its limit of triangles (`MS.MountainError` above it: use a coarser `Fine`).
 `MW.settle(stones, skin_mesh, sq)` sets the stones down on the rock that is drawn; without it some hover. Block fields come with `MW.stones` (`kind.field`).
 `shape.ice_in(x, y)`: m from the glacier's margin (> 0 on the ice).
+No piece reaches the square's edge (5 cells stay free), so the lowered ground never leaves a slit against the land outside.
+`skin(..., bare=True)` also takes bare rock that is not a wall, `most=` its limit of triangles (`MS.MountainError` above it: use a coarser `Fine`).
+`MW.settle(stones, skin_mesh, sq)` sets the stones down on the rock that is drawn; without it some hover. Block fields come with `MW.stones` (`kind.field`).
+`shape.ice_in(x, y)`: m from the glacier's margin (> 0 on the ice).
 `MP.mesh(name, mesh, kind)` and `MP.stones(name, stones, kind)` make the objects; `MP.group(kind)` is the look as a ground of the app's terrain (outputs of `ground_looks`).
 
 **Names and changes.** A wall is `wall/<x>/<y>` (its 128 m tile), a boulder `boulder/<i>/<j>`; both come from the place, so they stay when the square, the
