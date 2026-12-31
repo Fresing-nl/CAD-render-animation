@@ -13,7 +13,7 @@ task 1031a · task/1031a-small-ones · 0f6c235d395e01ca5a1fb69f01b35bece509532c 
 
 ## On the train
 
-train 0.2.750 · train/0.2.750 · 30aee5f8ef9c305ba18b98fc8301ee3f40ffbe7b · tasks 1018u, 0888g, 0818d, 1031b, 1023j · started 31 Dec 16:01
+train 0.2.750 · train/0.2.750 · 30aee5f8ef9c305ba18b98fc8301ee3f40ffbe7b · tasks 1018u, 0888g, 0818d, 1031b, 1023j · started 31 Dec 16:01 · re-runs 1
 task 1018u · task/1018u-styles-in-one · f1dd1c527d1b0200a03d4d0de98fe0816b975893 · run 52969350729 · no version · queued 31 Dec 14:51
 task 0888g · claude/keen-sagan-d7uyk8 · bf00780d6daa15a2ff5fe9647f7b6a68d547e508 · run 52972317746 · queued 31 Dec 14:51
 task 0818d · claude/nice-sagan-f6d5ul · bffca0826d0c5ea3f13ae1950fa6fdde4c8035c2 · run 52974983126 · queued 31 Dec 15:02
