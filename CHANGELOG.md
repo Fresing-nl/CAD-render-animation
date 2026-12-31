@@ -5,6 +5,28 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.742 – 31 Dec 2026 – No ground through a road beside a building (0834i) · Metro and trams in full detail, behind the scenes (0905d2) · Trains on the vehicle page (0905g)
+
+### No ground through a road beside a building (task 0834i)
+
+- **Outdoor > Buildings**: a building or yard put down beside a road, a crossing or a roundabout no longer tilts the road, and no ground comes through it any more. The bank between the two takes the room there is.
+- Where there is no room, both pages say it with the names and what to do: a building on a road, the paved strip before a door on a road, a yard that hides a road, or a wall too close beside a road at another height.
+- "Stands on" now goes by the road as it is drawn, with its bends and pavements, and names crossings and roundabouts too.
+
+### Metro and trams in full detail, behind the scenes (task 0905d2)
+
+- Behind the scenes: a metro, a small metro for a round tunnel, a low-floor tram and an old tram in full detail, with seats, people and light inside. You can choose them once trains are finished.
+
+### Trains on the vehicle page (task 0905g)
+
+- **5 Scene & Render > Vehicles > Add vehicle…** has a new type: **Trains**. Put a train together from locomotives, wagons and trains in one piece: a line for each kind, how many of it,
+  what couples behind it; the page says how long and heavy it is and whether the locomotive can pull it.
+- **Random by use:** container train, bulk, mixed goods, regional, intercity, work train, night train and more. Every wagon has its own dirt, number and containers.
+- **Ready trains** to start from, and **Save as mine…** keeps a whole train as one.
+- **One click puts the whole train down**, near a track of the project on its rails, also in a bend. White lamps in front, red ones at the rear. **Change…** opens all of it again.
+- **Many at once…** has two new ways: wagons in rows, and wagons left on the project's yard, port and factory tracks.
+- Trains do not drive on the tracks yet: that comes later.
+
 ## 0.2.741 – 31 Dec 2026 – A whole cable run in one line (0879b) · Railway bridges, tunnels and tracks in a hall (0904g) · Separate 3D prints for projects with the same name (1000j) · Lifting at sea (1013a) · Each crane carries its own gear (1016b)
 
 ### A whole cable run in one line (task 0879b)

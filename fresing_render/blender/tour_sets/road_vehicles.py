@@ -6,7 +6,7 @@ from ...core import places
 from ..tour import Build, LOOK, _check, _shot, stop, tour_set
 
 
-@tour_set("road_vehicles", "Vehicles of the app", added="0.2.705", changed="0.2.728", order=490.5)
+@tour_set("road_vehicles", "Vehicles of the app", added="0.2.705", changed="0.2.742", order=490.5)
 def build_road_vehicles(b: Build):
     """Task 0836g: a queue made in one go, one of it changed by hand, and one that was put down alone."""
     from .. import ops_vehicles
@@ -78,4 +78,4 @@ stop("vehicle_train", LOOK, "road_vehicles", "Vehicles: put a train together",
      "Try it: press Add vehicle…, then Trains. The box at the top is the train, front first: click a line to change it, How many makes it longer, Add behind it… shows what "
      "couples there. Choose under What is it for? a mixed goods train and press Random a few times. Then Place it: one click puts the whole train down. The check puts "
      "one together on the page's rules, without the scene.",
-     where=places.where("FRESING_PT_road_vehicles") + " > Add vehicle… > Trains > Add behind it…", since="next", shot="Vehicles: pick, change, many", check=_check_train, order=291.8)
+     where=places.where("FRESING_PT_road_vehicles") + " > Add vehicle… > Trains > Add behind it…", since="0.2.742", shot="Vehicles: pick, change, many", check=_check_train, order=291.8)

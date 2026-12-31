@@ -4753,7 +4753,7 @@ def scene_vehicles_row(ctx):
     return note
 
 
-@line("scene.vehicles_train", "Train: put together, saved as one, put down on one click, two wagons less, at random by use", "next",
+@line("scene.vehicles_train", "Train: put together, saved as one, put down on one click, two wagons less, at random by use", "0.2.742",
       what="On the vehicle page's rules a locomotive gets five container wagons and one in two halves; saved as one file and read back; the whole train put down twice, with "
            "the time of the first and the second one; two wagons fewer, still coupled; a train at random for every use; rendered small (processor, draft): judge the gaps "
            "between the vehicles and the containers on the wagons", order=2650.75)

@@ -7216,7 +7216,7 @@
   {
    "id": "scene.vehicles_train",
    "title": "Train: put together, saved as one, put down on one click, two wagons less, at random by use",
-   "since": "next",
+   "since": "0.2.742",
    "modes": [
     "full"
    ],
