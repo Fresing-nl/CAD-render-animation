@@ -1,5 +1,9 @@
 # 1023h · Knuckle cylinder
 
+**31 Dec · 01:22 UTC** · KB-50 halfway and straight. The bright rod pulls back into the barrel. Checking the pin clearances on the imported models.
+![Halfway](half.jpg)
+![Straight](out.jpg)
+
 **31 Dec · 01:18 UTC** · Folded KB-50, imported from the new STEP file. The rod runs above the hinge to the pin between the two plates. Next, halfway and straight.
 ![KB-50 at full fold](folded.jpg)
 
