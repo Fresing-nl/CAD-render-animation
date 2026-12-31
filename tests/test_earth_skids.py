@@ -1,5 +1,7 @@
 """The loaders with the large cab between two arms, and the loader on steel tracks (task 0891f, round 2): as large as the real ones, clear of themselves, their doors and
 arms where one expects them; and the shine of a body cut from a smooth one."""
+
+SECS = 778      # until a run has recorded it (task 1022)
 import sys
 from pathlib import Path
 

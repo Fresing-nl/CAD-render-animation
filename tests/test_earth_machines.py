@@ -1,4 +1,6 @@
 """The machines that dig, load and carry earth (task 0891f): each size as large as the real one, clear of itself, whatever way its parts stand."""
+
+SECS = 893      # until a run has recorded it (task 1022)
 import sys
 from pathlib import Path
 

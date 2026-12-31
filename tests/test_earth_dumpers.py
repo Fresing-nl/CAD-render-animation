@@ -1,4 +1,6 @@
 """The dumpers drawn anew (task 0891f, round 2): the types that came with it are as large as the real ones, move as they should and stand clear of themselves."""
+
+SECS = 472      # until a run has recorded it (task 1022)
 import sys
 from pathlib import Path
 

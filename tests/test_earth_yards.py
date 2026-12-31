@@ -1,5 +1,7 @@
 """The loaders with one arm in the middle (task 0891f, round 2): the yard loader and the one whose arm slides out – as large as the real ones, clear of themselves, the bucket
 where the numbers say, the arm that slides in its box; and the front hinge of every loader that bends is whole."""
+
+SECS = 125      # until a run has recorded it (task 1022)
 import sys
 from pathlib import Path
 
