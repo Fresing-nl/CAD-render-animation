@@ -5,6 +5,29 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.743 – 31 Dec 2026 – The link to your own AI app (0781) · The hoist rope follows the wheels (1023d) · Ship fittings in close-up (1023e)
+
+### The link to your own AI app (task 0781)
+
+- **Off from the start:** Fresing Settings > General > AI apps > **Let AI apps on this PC use Fresing Render**. On, an AI app on
+  this PC can look at the open project and propose changes. Each change waits on its card until you press **Accept**. Off, the
+  app opens no connection at all. (The part that adds Fresing Render to Claude Desktop comes next.)
+- **What AI may see is set per project:** **AI: …** in the top bar opens the window with **No AI**, **Text only** and **Text and
+  pictures**. A new project starts at Text only.
+- **Customer's model:** tick it there and the project stays at No AI until you set another level with the date of your
+  customer's written answer. The app itself refuses anything above the level. Ctrl+Z does not change it, and a model you
+  bring in from a customer's project closes yours as far. With models of two customers, one's date never counts for the other.
+- In the Client view an AI app can only read.
+
+### The hoist rope follows the wheels (task 1023d)
+
+- **8 Lifting plan** On newly placed library cranes the rope leaves the working layer of the drum and follows the rollers as the boom moves. The cranes have larger wheels and the loader cranes have a second roller at the tip. Saved cranes keep their original parts and rope.
+
+### Ship fittings in close-up (task 1023e)
+
+- The big crane’s boom clears its cab. Wires meet their fittings on platform and cargo cranes, car ramps and the hopper dredger. Deck pipes turn into the deck and hoses connect to their fittings.
+- Bridge lamps clear the doors. High doors on the heavy transport ship open onto guarded landings. The cable tray passes through an opening under the deck. The foremast bell and whistle have brackets.
+
 ## 0.2.742 – 31 Dec 2026 – No ground through a road beside a building (0834i) · Metro and trams in full detail, behind the scenes (0905d2) · Trains on the vehicle page (0905g)
 
 ### No ground through a road beside a building (task 0834i)

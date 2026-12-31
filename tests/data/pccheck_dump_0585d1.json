@@ -5802,7 +5802,7 @@
   {
    "id": "panel.ai_link",
    "title": "The link for your own AI app: only this PC, only with its code, only what the project allows",
-   "since": "next",
+   "since": "0.2.743",
    "modes": [
     "full"
    ],

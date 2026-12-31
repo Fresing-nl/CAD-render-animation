@@ -579,7 +579,7 @@ def tour_go_shows(ctx):
     return f"web 3D file in {time.time() - t1:.0f} s, {len(live)} look stops with Live preview, all in {time.time() - t0:.0f} s"
 
 
-@line("panel.ai_link", "The link for your own AI app: only this PC, only with its code, only what the project allows", "next",
+@line("panel.ai_link", "The link for your own AI app: only this PC, only with its code, only what the project allows", "0.2.743",
       what="The link is opened for a moment and a test program asks through it, as an AI app would. Without the right code "
            "it is turned away. At No AI every question is refused, at Text only a picture is refused, and a change waits "
            "on its card and changes nothing. Then the link is closed and nothing listens any more", order=2355)
