@@ -188,4 +188,20 @@ The comparison agent opened the real photographs and checked the renders and mes
 
 The pictures still show 1017a's seats, dashboard, wheel, bed and door fittings. The old bunk box occupies the rear of the tunnel and a curtain touches a side seam in the high cab. Recheck with b1–b3 and c2 together. The original inner shell stays behind the fitted panels to close the reveals. The last roof bay meets that skin. Other bays leave about 11–14 mm behind them in the high cab, and the wall clips reach the room boundary with about 20 mm to the old skin. No hidden backing frame was added. Entry and lying down with the final furniture, every accessory with the cab tilted and hatch open, and wear at every slider setting remain unverified. The lead shows the pictures before queueing.
 
-The final push requests one `[full run]`. GitHub's result is pending at the time of writing. The brief specified GPT-6.3 Astra · High. The runtime identifies itself as Codex on GPT-6 and does not expose a more precise picker label or effort setting. High was appropriate for the geometry and travel checks.
+**After the first full run**
+
+[Run 52860847708](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52860847708) found two cab regressions. The first changed the field list of new Automatic trucks and let a damaged choice reach a dictionary lookup. The eight finish fields now appear at Full and retain saved choices in Automatic. An invalid list or dictionary goes through the normal problem report. Both failing truck tests passed after the change. The 500 seeded trucks in `test_truck_frame.wild` wrote identical specifications to 1017a, checked one by one.
+
+The changed random sample exposed three exterior clashes. Replaying the same exteriors on an untouched `ff759d29f` reproduced all three. For the lead's frame work, the seeds below are from `f3a890b6d`.
+
+| Seed | Truck | Contact |
+| --- | --- | --- |
+| 17 | Site day 6×4 sweeper, right brush down | Sweep gear and hydrogen pack |
+| 66 | Electric sleeper 4×2, XS loader behind the cab, jib in bed position | Loader and swap body |
+| 136 | Site day 6×2 steered, axle down, single tyres, propane | Wheels and tank |
+
+**Lamp helper on save.** The owner approved one small change in `fresing_render/blender/vehicle_pieces.py`. In `full_library` each Full shape keeps a reference to its lamp carrier. That is the only change in this file. Before the fix, `test_full_cab_lamps_survive_reopening` saved and reopened the Comfort truck, found the dome, both reading lights and both night lights, then failed because the carrier had gone. Looking up the library recreated it (73 objects became 74 in the existing test). The new test now finds the saved object, checks that the library reuses it and verifies its removal with the truck.
+
+After correction all 151 truck frame tests, all 14 Full vehicle tests and the combined 60 cab trim and truck pieces tests passed locally. The first run also reported a Windows Edge timeout on `web3d.surroundings` after 45 seconds. No web export code changed. The corrective push carries the replacement `[full run]` allowed after a red run. Check the current commit's Actions result before taking it forward.
+
+The brief specified GPT-6.3 Astra · High. The runtime identifies itself as Codex on GPT-6 and does not expose a more precise picker label or effort setting. High was appropriate for the geometry and travel checks.

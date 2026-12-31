@@ -783,13 +783,19 @@ def fields(sp: dict, shelf: Optional[Shelf] = None) -> tuple:
     """A choice for every slot that has more than one family to choose from, and the chosen one's own."""
     out = []
     for i, label in SLOTS.items():
+        # Trim is picked at Full. Keep the choices of an Automatic truck stable (also for a random seed).
+        # A saved choice still belongs to the truck when the driver goes back to Automatic.
+        if i in ("in_floor", "in_tunnel", "in_pedals", "in_levers", "in_linings", "in_roof", "in_lamps", "in_things"):
+            if sp.get("design") and sp.get("quality") != "full" and i not in sp:
+                continue
         fam: dict = {}
         for m in (shelf or SHELF).list("inner"):
             if m.slot == i:
                 fam.setdefault(m.choice, m)
         if len(fam) > 1:
             out.append(Field(i, label, (Option(STANDARD, "Standard", 10.0), *(Option(k, FAMILIES.get(k, m.label), 0.0) for k, m in fam.items())), True, GROUP))
-            m = fam.get(sp.get(i))
+            picked = sp.get(i)
+            m = fam.get(picked) if isinstance(picked, str) else None   # a damaged saved choice is reported by the layout
             out += [replace(f, id=f"{i}_{f.id}", group=GROUP) for f in m.fields] if m else []
     return tuple(out)
 

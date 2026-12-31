@@ -1,6 +1,6 @@
 """1017b4. The eight choices are independent, including in the narrow footwell."""
 
-import bpy  # noqa: F401
+import bpy
 import numpy as np
 import pytest
 
@@ -186,3 +186,58 @@ def test_pan_clears_hinge_and_engine(kind, size, x, top):
         assert np.isinf(height("in_floor", r.hip[0] + 0.345, sign * 0.49))
     assert np.isinf(height("in_floor", 0.33, 0.05))
     assert r.floor + 0.03 < height("in_tunnel", 0.33, 0.05) < r.tunnel_top
+
+
+def test_full_choices_preserve_automatic_trucks():
+    """Adding cab finishes must leave existing Automatic choices (including random trucks) alone."""
+    from fresing_render.core.vehicles import spec
+
+    sp = spec.new("truck", design="truck_town")
+    wanted = {"in_" + s for s in SLOTS}
+    assert wanted.isdisjoint(f.id for f in spec.fields(sp))
+    full = spec.change(sp, quality="full")
+    assert wanted <= {f.id for f in spec.fields(full)}
+    custom = spec.change(full, in_floor="show_floor", in_floor_accent="wear_red")
+    back = spec.read(spec.write(spec.change(custom, quality=None)))
+    assert not spec.problems(back)
+    again = spec.change(back, quality="full")
+    assert (again["in_floor"], again["in_floor_accent"]) == ("show_floor", "wear_red")
+    for value in ([], {}):
+        broken = spec.read(spec.write({**full, "in_floor": value}))
+        assert spec.problems(broken)
+
+
+def test_full_cab_lamps_survive_reopening(tmp_path):
+    """Keep the lamp carrier itself, so opening the same library needs no replacement object."""
+    import fresing_render
+    from fresing_render.blender import lamps, vehicles
+    from fresing_render.core.vehicles import spec
+
+    def inside(ob):
+        return {q.name: q.fn for q in lamps.lamps_of(ob) if q.name.startswith("cab_")}
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    fresing_render.register()
+    previous, vehicles.FOLDER[0] = vehicles.FOLDER[0], str(tmp_path / "shapes")
+    vehicles.KNOWN.clear()
+    try:
+        sp = spec.new("truck", design="truck_town", seed=2, quality="full", in_lamps="comfort_lamps")
+        root = vehicles.add(bpy.context.scene, sp, name="Reading lights")
+        expected = {"cab_dome": "cab", "cab_map.L": "cab", "cab_map.R": "cab", "cab_night.L": "pos", "cab_night.R": "pos"}
+        assert inside(root) == expected
+        name = vehicles._library(sp)["carry"].name
+        path = str(tmp_path / "cab.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=path)
+        bpy.ops.wm.open_mainfile(filepath=path)
+        vehicles.KNOWN.clear()
+        root = bpy.context.scene.objects["Reading lights"]
+        assert inside(root) == expected
+        saved = bpy.data.objects.get(name)
+        assert saved is not None and saved.data == root.data
+        assert vehicles._library(vehicles.spec(root))["carry"] == saved
+        vehicles.remove(bpy.context.scene, root)
+        assert bpy.data.objects.get(name) is None
+    finally:
+        vehicles.KNOWN.clear()
+        vehicles.FOLDER[0] = previous
+        fresing_render.unregister()
