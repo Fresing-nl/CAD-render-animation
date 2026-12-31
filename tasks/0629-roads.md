@@ -743,5 +743,9 @@ Moving it: 0.74 before, 1.0 sent back, 0.8 now. The check now counts its own thr
 
 **Runs:** one lane run (30 Dec, one red test: a tour title over 32 characters, shortened) and one `[full run]`, 52793652686: green at the first
 try, 171 jobs, 37.9 min (GitHub was short of machines). New: `tests/test_interchange_tracks.py`, 105 tests (rails, columns, widths).
+After the train sent it back: one more `[full run]`, 52879120933: one piece red, that piece run again (attempt 2). The red piece, `test_server_0990b.py::test_100_interrupted_films[1]`
+(seed 46), is 0990b's: it fills the disk at a random moment and asks for at least one picture on the server, where there was none yet
+(``there`` was empty); it passes here 4 of 4. **For the lead: it will turn red again now and then.** `test_road_interchange.py` asks a hair inside a
+bridge's end now: a sample exactly on it was bridge or road by the last digit.
 Nobody but the author tried this last part (tracks, widths); the independent tester's 14 findings were on the part before it.
 **Model and effort:** Opus · High – right for this task (new geometry); one subagent, the independent tester.
