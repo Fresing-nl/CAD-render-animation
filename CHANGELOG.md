@@ -5,6 +5,10 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.751 – 31 Dec 2026 – More detail in downloaded maps (task 1035q)
+
+- **Real place** keeps building parts, cliffs, locks and waterfalls when the map has them. Older maps still open. Use **Get it again** to fetch the extra details.
+
 ## 0.2.750 – 31 Dec 2026 – Trees of the world (0818d) · Waterfalls, weirs and rapids in a river (0850b) · A real place looks lived in (1015a) · Clear walks and visible paths in Real place (1020j) · Crane ropes follow the rollers on the 3D web page (1023j) · Keep your edits when making a real place again (1025) · Street things and land in detail in a real place (with 1020a, 1020b, 1020c, 1021a, 1021e, 0906c) (1031b)
 
 ### Trees of the world (task 0818d)
