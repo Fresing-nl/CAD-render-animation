@@ -128,6 +128,6 @@ Look for separate clipped tufts and shadow between them. [Real sample](https://w
 
 ### Rubber grip
 
-The diamonds have rounded shoulders and a 1.4 mm pitch. [Real sample](https://shop.triumphcleveland.com/store/Triumph-Gray-Diamond-Knurl-Motorcycle-Grip-A2041442-p125813395) · [Detail](https://eyeidea.com/asset/diamond-pattern-rubber-focus-grip-vintage-lens/)
+The diamonds have rounded shoulders and a 1.4 mm pitch. [Real sample](https://www.alchemyparts.co.uk/black-diamond-motorbike-hand-grips-22mm-7-8-for-scrambler-brat-bike-cafe-racer/) · [Detail](https://eyeidea.com/asset/diamond-pattern-rubber-focus-grip-vintage-lens/)
 
 [![Rubber grip at both distances](grip.jpg)](grip.jpg)
