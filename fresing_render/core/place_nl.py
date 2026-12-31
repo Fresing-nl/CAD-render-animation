@@ -22,7 +22,10 @@ Heights are metres above NAP. The tides are averages from a table (``TIDES``) or
 
 from __future__ import annotations
 
+import functools
+import json
 import math
+import os
 from dataclasses import dataclass, field, replace
 
 import numpy as np
@@ -242,6 +245,48 @@ def inside(lat: float, lon: float) -> bool:
     return got
 
 
+BORDER_FILE = "nl_border.json"      # (fresing_render/data) the border on land, true to 60 m
+BORDER_NEAR = 200.0                 # m: a square this near the border is on it
+
+
+@functools.lru_cache(1)
+def _border() -> tuple:
+    """(the rings: round the country and its part of the sea, then round every enclave; (from, to) of every piece of the border)."""
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", BORDER_FILE)
+    with open(path, encoding="utf-8") as fh:
+        d = json.load(fh)
+    land = np.array(d["land"], float)
+    k = next(i for i, (_lat, lon) in enumerate(BORDER) if lon > 6.95 and _lat > 53.34)    # (from the Dollard out to sea)
+    sea = np.stack(to_rd(*np.array(BORDER[k:]).T), axis=1)
+    lines = [land] + [np.array(r, float) for r in d["enclaves"]]
+    ring = np.vstack([land, sea])
+    lines[0] = np.vstack([ring, ring[:1]])                 # (the line through the sea and the Dollard too: 1 to 3 km true)
+    return [ring, *(r[:-1] for r in lines[1:])], np.vstack([r[:-1] for r in lines]), np.vstack([r[1:] for r in lines])
+
+
+@functools.lru_cache(64)                        # (a page asks at every redraw)
+def whole(lat: float, lon: float, width: float, depth: float) -> bool:
+    """The whole square lies in the Netherlands (or its part of the sea), no piece of the border in or near it. Only then the
+    country's own heights, roofs and photo are asked for: outside they have nothing."""
+    x, y = (float(v) for v in to_rd(lat, lon))
+    if not (REACH[0] <= x <= REACH[2] and REACH[1] <= y <= REACH[3]):
+        return False
+    rings, a, b = _border()
+    if not sum(bool(P.inside(r, np.array([x]), np.array([y]))[0]) for r in rings) % 2:     # (an enclave, and one inside it)
+        return False
+    # the pieces of the border against the square (turned a little against the grid: its corners' own box)
+    X, Y = rd_of(geo.Local(lat, lon))(np.array([-1, 1, 1, -1]) * width / 2, np.array([-1, -1, 1, 1]) * depth / 2)
+    lo, hi = np.array([X.min(), Y.min()]) - BORDER_NEAR, np.array([X.max(), Y.max()]) + BORDER_NEAR
+    d = b - a
+    with np.errstate(divide="ignore", invalid="ignore"):      # (each piece cut by the box, as a line is)
+        t1, t2 = (lo - a) / d, (hi - a) / d
+    flat = d == 0
+    out = flat & ((a < lo) | (a > hi))
+    t0 = np.where(flat, 0.0, np.fmin(t1, t2)).max(1)
+    t9 = np.where(flat, 1.0, np.fmax(t1, t2)).min(1)
+    return not bool((~out.any(1) & (np.maximum(t0, 0.0) <= np.minimum(t9, 1.0))).any())
+
+
 def plan(lat: float, lon: float, width: float = 1000.0, depth: float | None = None, step: float | None = None) -> Plan:
     """What the place round (``lat``, ``lon``) needs. Raises ``CoastError`` outside the Netherlands."""
     depth = width if depth is None else depth
@@ -270,6 +315,120 @@ def plan(lat: float, lon: float, width: float = 1000.0, depth: float | None = No
     blocks = (math.floor((r[2] - r[0]) / BED_BLOCK) + 2) * (math.floor((r[3] - r[1]) / BED_BLOCK) + 2)
     bed = 0.12 + blocks * 128 * 128 * 4 / 1e6
     return Plan(float(loc.lat0), float(loc.lon0), width, depth, t, area, f, r, boxes, fine, land, bed)
+
+
+# --------------------------------------------------------------------------------- the ground inland, the photo (0863f)
+
+PHOTO_SOURCE = Source(
+    "photo", "Luchtfoto Beeldmateriaal, 25 cm, summer 2025 (Actueel_ortho25's own year layer)", "Beeldmateriaal Nederland", 0.25,
+    "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/",
+    "https://www.pdok.nl/introductie/-/article/pdok-luchtfoto-rgb-open-",
+    "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0", "Photo from above: Beeldmateriaal Nederland (CC BY 4.0)", "in summer 2025")
+PHOTO_LAYER = "2025_ortho25"        # one year, so that the credit and the picture stay what they were (2026: only a "quick" one)
+PHOTO_MOST = 8800                   # points a side of the whole photo: a bigger square gets a coarser one
+PHOTO_TILE = 2000                   # … asked for in pieces (the service gives 2500 at most)
+PHOTO_STEPS = (0.25, 0.5, 1.0, 2.0)
+UNKNOWN = 150.0                         # m from every measured height: no building or ditch, the 30 m heights are nearer the truth
+KNOWN_LEAST = 0.08                  # less of the square than this measured: no ground can be made of it
+
+
+@dataclass(frozen=True)
+class PhotoPlan:
+    """The photo of a place in pieces, all of one size: ``boxes`` in the Dutch grid, row by row from the south-west.
+    ``turn`` = (scale, angle, dx, dy): metres round the place -> pieces from the south-west corner."""
+    pixel: float
+    size: int                       # points a side of each piece
+    columns: int
+    rows: int
+    boxes: tuple
+    turn: tuple
+    mb: float                       # about (measured on 30 Dec 2026: 3 to 4 MB a square kilometre at 25 cm)
+
+    def queries(self) -> list:
+        """What is asked after the service's address, a JPEG per piece."""
+        return [f"?service=WMS&version=1.3.0&request=GetMap&layers={PHOTO_LAYER}&styles=&crs=EPSG:28992"
+                f"&bbox={a:.2f},{b:.2f},{c:.2f},{d:.2f}&width={self.size}&height={self.size}&format=image/jpeg"
+                for a, b, c, d in self.boxes]
+
+
+def photo_plan(p: Plan) -> PhotoPlan:
+    """The pieces of the photo that cover a place."""
+    x0, y0, x1, y1 = p.rect
+    long = max(x1 - x0, y1 - y0)
+    pixel = next((s for s in PHOTO_STEPS if long / s <= PHOTO_MOST), PHOTO_STEPS[-1])
+    n = math.ceil(long / pixel / PHOTO_TILE)
+    size = min(PHOTO_TILE, int(math.ceil(long / pixel / n / 4.0)) * 4)
+    side = size * pixel
+    nx, ny = (max(1, math.ceil((b - a) / side - 1e-9)) for a, b in ((x0, x1), (y0, y1)))
+    boxes = tuple((x0 + i * side, y0 + j * side, x0 + (i + 1) * side, y0 + (j + 1) * side) for j in range(ny) for i in range(nx))
+    # metres round the place -> the grid is a turn and a scale (the most it is off over 4 km: a few cm)
+    hx, hy = p.width / 2, p.depth / 2
+    lx, ly = np.array([-hx, hx, hx, -hx]), np.array([-hy, -hy, hy, hy])
+    X, Y = p.to_file(lx, ly)
+    c = np.vdot(lx + 1j * ly, (X - X.mean()) + 1j * (Y - Y.mean())) / np.sum(lx * lx + ly * ly)
+    turn = (abs(c) / side, float(np.angle(c)), (float(X.mean()) - x0) / side, (float(Y.mean()) - y0) / side)
+    km2 = nx * ny * side * side / 1e6
+    return PhotoPlan(pixel, size, nx, ny, boxes, tuple(float(v) for v in turn), 4.0 * km2 * (0.25 / pixel) ** 1.5)
+
+
+@dataclass
+class Photo:
+    """A photo that was fetched: its pieces as they came (JPEG), in ``plan``'s order."""
+    plan: PhotoPlan
+    pieces: list
+
+
+def jpeg_size(data: bytes) -> tuple:
+    """(width, height) of a whole JPEG, (0, 0) when it is none or was cut off."""
+    if data[:2] != b"\xff\xd8" or b"\xff\xd9" not in data[-64:]:
+        return 0, 0
+    at = 2
+    while at + 9 < len(data) and data[at] == 0xFF:
+        kind = data[at + 1]
+        if kind == 0xFF:
+            at += 1
+            continue
+        if 0xC0 <= kind <= 0xCF and kind not in (0xC4, 0xC8, 0xCC):
+            w, h = int.from_bytes(data[at + 7:at + 9], "big"), int.from_bytes(data[at + 5:at + 7], "big")
+            return (w, h) if len(data) - at > w * h / 256 else (0, 0)     # (a block of 64 points takes 2 bits at the very least)
+        at += 2 + max(2, int.from_bytes(data[at + 2:at + 4], "big"))
+    return 0, 0
+
+
+def covers(raster: G.Raster, box, step: float) -> bool:
+    """The picture that came lies over the whole box that was asked for."""
+    lat, off = raster.lattice, 1.5 * step
+    xs = sorted((lat.x - lat.dx / 2, lat.x + lat.dx * (lat.width - 0.5)))
+    ys = sorted((lat.y - lat.dy / 2, lat.y + lat.dy * (lat.height - 0.5)))
+    return xs[0] <= box[0] + off and ys[0] <= box[1] + off and xs[1] >= box[2] - off and ys[1] >= box[3] - off
+
+
+def inland(p: Plan, land, coarse=None) -> tuple:
+    """(heights above NAP at every point, notes) from the fine land heights alone: dykes, ditches and mounds as measured. They
+    have no number under buildings and on water: the ground runs on there from the rim. ``coarse()`` = the 30 m heights at the
+    same points, asked for where nothing is measured within ``UNKNOWN`` m. (None, notes) when there is too little."""
+    notes: list = []
+    try:
+        z = _numbers(land, p.area, "land")
+        if z is not None:
+            z = _in_range(z, LAND_LOWEST, LAND_HIGHEST, "land", notes)
+    except CoastError as e:
+        return None, [f"{str(e).split(':')[0]}: the 30 m heights are used."]
+    known = np.isfinite(z) if z is not None else None
+    if known is None or known.mean() < KNOWN_LEAST:
+        return None, ["The Dutch heights have next to nothing for this square: the 30 m heights are used."]
+    if not known.all():
+        gap = ~known
+        far = ~_within(known, p.area.step, UNKNOWN)
+        other = coarse() if coarse is not None and far.mean() > 0.01 else None
+        if other is not None and other.shape == z.shape:
+            z, known, share = np.where(far, other, z), known | far, _percent(float(far.mean()))
+            gap = ~known
+            notes.append(f"{share} of the square lies more than {UNKNOWN:.0f} m from any measured height: the 30 m heights are used there.")
+        z = _harmonic(np.where(known, z, 0.0), known & P.grow(gap, 1), gap) + np.where(known & ~P.grow(gap, 1), z, 0.0)
+        notes.append(f"Buildings and water have no measured height ({_percent(float(gap.mean()))} of the square): the ground there "
+                     "is filled in from what lies round them.")
+    return z.astype(np.float32), notes
 
 
 # ------------------------------------------------------------------------------------------------------------- the tides
@@ -788,9 +947,10 @@ def _told(co: Coast, land_date: str, bed_date: str, water, detail: float, spacin
 # ------------------------------------------------------------------------------------------------------------ the place
 
 def make(m: M.MapData, p: Plan, land, bed, water="mean", tide: Tide | None = None, *, detail: float = 0.0,
-         land_date: str = "", bed_date: str = "", cover=None, grass: bool | None = None) -> RP.Place:
+         land_date: str = "", bed_date: str = "", cover=None, grass: bool | None = None,
+         roofs=None) -> RP.Place:
     """The place of ``plan``: the map's streets, houses and plants on the joined ground, as the Outdoor tab's own data. The
     joined ground is ``Place.coast``."""
     tide = tide or tide_at(p.lat, p.lon)
     co = join(p.area, land, bed, water, tide, detail=detail, land_date=land_date, bed_date=bed_date, grid=p.to_file)
-    return RP.make(m, p.lat, p.lon, p.width, p.depth, p.terrain.step, cover=cover, grass=grass, coast=co)
+    return RP.make(m, p.lat, p.lon, p.width, p.depth, p.terrain.step, cover=cover, grass=grass, coast=co, roofs=roofs)

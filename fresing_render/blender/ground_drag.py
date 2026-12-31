@@ -318,6 +318,8 @@ class Thing:
                         cache[k] = arr
                 co, tri = arr
                 p = co @ M[i][:3, :3].T + M[i][:3, 3]
+                if "fr_vehicle" in self.objs[0] and "fr_vehicle" not in ob:      # one put together from shapes: its tyres go up to 12 mm into the road (task 0888d)
+                    p[np.abs(p[:, 2]) < .05, 2] = 0.0
                 near = p[:, 2][tri].min(axis=1) <= limit if len(tri) else np.zeros(0, bool)
                 read[i] = p[tri[near]]
             low = min((float(t[:, :, 2].min()) for t in read.values() if len(t)), default=None)
@@ -467,7 +469,8 @@ def _is_ground(ob) -> bool:
         return role not in NOT_GROUND_ENV
     if ob.get(build.PROP_KIND) in build.MODEL_KINDS:
         return not _soft(ob)
-    if ob.get("fr_prop") or ob.get("fr_ws_part") or ob.get("fr_road") is not None or ob.get("fr_house"):
+    if ob.get("fr_prop") or ob.get("fr_ws_part") or ob.get("fr_road") is not None or ob.get("fr_house") \
+            or str(ob.get("fr_extra", "")).startswith(("bridge", "quay", "jetty", "footbridge")):
         return True
     if ob.name == world.FLOOR_NAME:
         return True
@@ -692,6 +695,7 @@ class Ground:
         """The height of the first thing the mouse's ray meets (the dragged thing left out), or None."""
         o, d = np.asarray(origin, dtype=np.float64), np.asarray(direction, dtype=np.float64)
         d = d / (np.linalg.norm(d) or 1.0)
+        far += float(np.linalg.norm(o))                    # (a flat view starts its rays as far up as it sees)
         best, z = far, None
         if self.terrain is not None:
             p = self.terrain.ray(o, d, far)
@@ -788,6 +792,8 @@ def ground_name(ob) -> str:
         return "the workshop"
     if ob.get("fr_road") is not None:
         return "the road"
+    if ob.get("fr_extra") is not None:
+        return f"the {str(ob['fr_extra']).rstrip(' 0123456789')}"
     if ob.get("fr_prop"):
         return f"'{ob.name}'"
     if ob.get(build.PROP_KIND) in build.MODEL_KINDS:

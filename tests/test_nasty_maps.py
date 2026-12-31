@@ -640,8 +640,8 @@ def test_a_river_with_the_name_of_a_lake():
 def test_the_sea_lies_right_of_its_coast_and_the_island_in_it_is_dry():
     pl = place("shore")
     assert wet(pl, 0, -150) and wet(pl, 0, -40) and wet(pl, 170, -100) and wet(pl, -170, -100)
-    assert not wet(pl, 0, 120) and not wet(pl, -110, -100) and not wet(pl, 60, -60)
-    assert at(pl, 60, -60) > pl.sea + 1.0                    # the pier stands over the water
+    assert not wet(pl, 0, 120) and not wet(pl, -110, -100)
+    assert wet(pl, 60, -60) and len(pl.raw.jetties) == 1     # the narrow pier stands on piles over the water (task 1015a)
     assert road(pl, "Front").line().length > 370
 
 

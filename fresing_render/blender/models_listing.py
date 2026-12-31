@@ -41,58 +41,77 @@ def _parent(ob):
     return p
 
 
-def _root_of(ob, memo: dict):
-    chain = []
-    p = ob
-    root = None
-    while p is not None:
-        if p.name in memo:
-            root = memo[p.name]
-            break
-        chain.append(p)
-        if p.get(PROP_ROOT):
-            root = p
-            break
-        p = _parent(p)
-    for c in chain:
-        memo[c.name] = root
-    return root
-
-
 def _name(ob) -> str:
     return str(ob.get(PROP_NAME) or "") or ob.name
 
 
-def models(scene) -> list:
-    """The models of ``scene`` as rows: name, part ID, part count, its first subassemblies (a crane of the lifting plan
-    left out: 8 Lifting plan places another)."""
-    memo: dict = {}
-    counts: dict = {}
-    subs: dict = {}
-    for ob in scene.objects:
+def _inputs(scene):
+    """Plain values only. A script can change CAD parent, kind or a displayed name
+    without any graph event. Read these once, without following each part to its root.
+    No Blender object survives in the cache across undo, deletion or a file change."""
+    data = []
+    seen = set()
+    outside = {}
+
+    def add(ob):
         kind = ob.get(PROP_KIND)
-        if kind not in MODEL_KINDS:
-            continue
-        r = _root_of(ob, memo)
-        if r is None:
-            continue
-        if kind == "part" and ob.type == "MESH":
-            counts[r.name] = counts.get(r.name, 0) + 1
-        if kind == "assembly" and ob is not r and _parent(ob) is r:
-            subs.setdefault(r.name, []).append(ob)
-    rows = []
-    for r in sorted((o for o in scene.objects if o.get(PROP_ROOT)), key=lambda o: _name(o).lower()):
-        if r.get("fr_lifting"):
-            continue
+        root = bool(ob.get(PROP_ROOT))
+        parent = None if root else _parent(ob)
+        uid = ob.session_uid
+        pid = parent.session_uid if parent is not None else None
+        if pid is not None and pid not in seen:
+            outside[pid] = parent
+        label = (_name(ob), str(ob.get(PROP_UID, "") or "")) if root or kind == "assembly" else None
+        stats = (ob.get("fr_stats") or "{}", bool(ob.get("fr_lifting"))) if root else None
+        seen.add(uid)
+        data.append((uid, pid, kind, kind == "part" and ob.type == "MESH", label, stats))
+
+    for ob in scene.objects:
+        add(ob)
+    # A linked child may have a parent outside this scene. Follow that chain too,
+    # but never list the external objects or include them in the part count.
+    size = len(data)
+    while outside:
+        uid, ob = outside.popitem()
+        if uid not in seen:
+            add(ob)
+    return size, data
+
+
+def models(scene, inputs=None) -> list:
+    """The models of a scene, with counts and first subassemblies in the original scene order for ties."""
+    size, items = _inputs(scene) if inputs is None else inputs
+    parents = {row[0]: row[1] for row in items}
+    roots = {row[0]: row[0] for row in items if row[5] is not None}
+    counts, subs, rows = {}, {}, []
+    for uid, parent, kind, mesh, label, stats in items[:size]:
+        if stats is not None and not stats[1]:
+            rows.append((uid, label, stats[0]))
+        if kind == "assembly" and parent is not None and roots.get(parent) == parent:
+            subs.setdefault(parent, []).append(label)
+        if mesh:
+            # Resolve each parent chain once. A broken CAD cycle has no root.
+            at = uid if stats is not None else parent
+            chain = []
+            while at is not None and at not in roots:
+                roots[at] = None
+                chain.append(at)
+                at = parents[at]
+            root = roots.get(at)
+            for item in chain:
+                roots[item] = root
+            if root is not None:
+                counts[root] = counts.get(root, 0) + 1
+    out = []
+    for uid, (name, part_id), raw in sorted(rows, key=lambda row: row[1][0].lower()):
         try:
-            stats = json.loads(r.get("fr_stats", "{}") or "{}")
+            stats = json.loads(raw)
         except ValueError:
             stats = {}
-        rows.append({"name": _name(r), "uid": str(r.get(PROP_UID, "") or ""),
-                     "parts": int(stats.get("placed_parts") or counts.get(r.name, 0)),
-                     "subs": [{"name": _name(o), "uid": str(o.get(PROP_UID, "") or "")}
-                              for o in sorted(subs.get(r.name, ()), key=lambda o: _name(o).lower())]})
-    return rows
+        out.append({"name": name, "uid": part_id, "parts": int(stats.get("placed_parts") or counts.get(uid, 0)),
+                    "subs": [{"name": n, "uid": ident}
+                             for n, ident in sorted(subs.get(uid, ()), key=lambda row: row[0].lower())]})
+    return out
 
 
 def stamp_of(scenes) -> tuple:
@@ -141,7 +160,7 @@ def workshop(sc):
     return out
 
 
-def listing(scenes=None, stamp=None) -> dict:
+def listing(scenes=None, stamp=None, inputs=None) -> dict:
     """Every scene's models (``scenes``: this project's own when None): {"version", "format", "app", "scenes":
     [{"name", "models"}]}; ``stamp`` = (format, app version) of the newest scene stamp, read from the scenes when
     None."""
@@ -150,8 +169,8 @@ def listing(scenes=None, stamp=None) -> dict:
     if stamp is None:
         stamp = stamp_of(scenes)
     out = []
-    for sc in scenes:
-        rows = models(sc)
+    for i, sc in enumerate(scenes):
+        rows = models(sc) if inputs is None else models(sc, inputs[i])
         ws = workshop(sc)
         if rows or ws:
             entry = {"name": sc.name, "models": rows}
@@ -165,39 +184,27 @@ _KEPT: dict = {"key": None, "body": None}
 STATS = {"made": 0, "kept": 0}      # tests: how many saves worked the listing out / kept it
 
 
-def _workshop_key(scenes) -> tuple:
-    """What the listing's workshop entries depend on: each scene's settings text and its plan's choices."""
-    out = []
-    for sc in scenes:
-        try:
-            mk = sc.fresing.maker
-        except AttributeError:
-            continue
-        p = mk.plan
-        out.append((sc.name, mk.workshop, p.object.name if p.object else "", p.x, p.y, p.turn, p.unit_m, p.fade,
-                    tuple((ly.name, bool(ly.use)) for ly in p.layers)))
-    return tuple(out)
+def forget():
+    _KEPT["key"] = _KEPT["body"] = None
 
 
 def write(stamp=None, key=None) -> None:
-    """The listing into this project (a save calls it, after the format stamp). ``key``: what the models depend on
-    (the caller's – task 0708, review 0668 H 9: a pass over every object cost every save 0.1 s at 25,000 parts and
-    0.5 s at 100,000); the same key as at the last write, with the stamp and the text unchanged = nothing to do."""
+    """Write on a changed listing, including every workshop field and a hand-edited hidden text."""
     txt = next((t for t in bpy.data.texts if t.name == NAME and t.library is None), None)
+    scenes = [sc for sc in bpy.data.scenes if sc.library is None]
+    inputs = None
     if key is not None:
-        scenes = [sc for sc in bpy.data.scenes if sc.library is None]
-        # task 0625a: the workshops ride in the listing too – their settings texts and plans join the key (a few KB
-        # per scene: compared, never worked out)
-        key = (key, stamp if stamp is not None else stamp_of(scenes), _workshop_key(scenes))
-        if _KEPT["key"] == key and txt is not None and _KEPT["body"] is not None and \
-                txt.as_string() == _KEPT["body"]:
+        inputs = tuple(_inputs(sc) for sc in scenes)
+        key = (key, stamp if stamp is not None else stamp_of(scenes), inputs, tuple(workshop(sc) for sc in scenes))
+        if _KEPT["key"] == key and (txt.as_string() if txt is not None else None) == _KEPT["body"]:
             STATS["kept"] += 1
             return
     STATS["made"] += 1
-    _KEPT["key"] = _KEPT["body"] = None
-    got = listing(stamp=stamp)
+    forget()
+    got = listing(scenes, stamp=stamp, inputs=inputs)
     if txt is None:
         if not got["scenes"]:
+            _KEPT["key"] = key
             return
         txt = bpy.data.texts.new(NAME)
         txt.use_fake_user = True            # (a text nothing uses is saved only with a fake user)

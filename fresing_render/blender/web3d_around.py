@@ -79,11 +79,12 @@ def quay(scene, ch: dict | None) -> list:
 def sources(scene) -> dict:
     """{"ground": {"objects", "terrain", "roads", "water", "plants"}, "hall": [...], "people": [...]} as the project has
     them shown now. Plants: [(layer, object)]."""
-    from . import maker_roads, maker_scatter, maker_terrain, maker_water
+    from . import maker_extras, maker_roads, maker_scatter, maker_terrain, maker_water
     kind = _root_kind()
     back = _background(scene) if kind else []
     have = _on_page(scene) if back else set()
-    ground = {"objects": back if kind == GROUND_KIND else [],
+    ground = {"objects": (back if kind == GROUND_KIND else [])
+              + [ob for ob in maker_extras.objects(scene) if _shown(ob) and len(ob.data.polygons)],
               "terrain": [ob for ob in maker_terrain.tiles(scene) if _shown(ob)],
               "roads": [ob for ob in maker_roads.ribbons(scene) if _shown(ob) and len(ob.data.polygons)],
               "water": [ob for ob in maker_water.objects(scene).values() if _shown(ob) and len(ob.data.polygons)],

@@ -29,6 +29,7 @@ LINE, WINDOW, BODY, SHAPE, MARKS = "line", "window", "body", "shape", "marks"
 FLAT = 9.0                           # m: a pit that had to be wider for the camera is no pit: everything in front goes
 BY_HAND = 40.0                       # m the line goes on both ways without a film: the machine can be dragged that far
 AWAY = 400.0                         # m: "everything in front of it"
+EDGE = 0.1                           # m between two places that are asked along a long edge of a part
 GRID = 0.5                           # m between the points of the ground's height round the line
 REACH = 6.0                          # m beside the line the ground's height is read at least
 _PLANS: dict = {}                    # scene.session_uid -> Plan
@@ -113,6 +114,8 @@ class Plan:
     nose = 0.0                        # m the digging part's front leaves the ground ahead of its lowest point
     kind = "FLOOR"
     words: tuple = ()
+    travel = None                     # (tool relative to follow point along the cut, tool across it), per picture
+    outside = ()
     about = middle = whole = low = 0.0   # m along the line: where it digs deepest, its middle, its length; z of the deepest
     top = lows = height = None        # per station: z of the ground and of the slot; height(x, y)
     found: tuple = ()                 # what is under the ground: (least u, most u, lowest z, name)
@@ -229,31 +232,47 @@ def _middle(scene, ob) -> np.ndarray:
     return np.array([*(0.5 * (p.min(0) + p.max(0)))[:2], p[:, 2].min()])
 
 
-def _under(scene, plan: Plan, height, about: float, reach: float) -> list:
-    """(least u, most u, lowest z, name) of every part that is under the ground near ``about`` (m along the line), now."""
+def _laid(scene) -> set:
+    """The names of the cables and hoses the app made: they lie in the ground too, and belong to no model."""
+    fs = scene.fresing
+    return {it.part.name for it in (*fs.cables, *fs.flex) if it.part is not None}
+
+
+def _under(scene, plan: Plan, height, middle: float, reach: float) -> list:
+    """(least u, most u, lowest z, name) of every part that is under the ground within ``reach`` of ``middle`` (m along the line), now."""
     dg = bpy.context.evaluated_depsgraph_get()
-    out = []
+    out, laid = [], _laid(scene)
+    way = plan.line.at(np.linspace(middle - reach, middle + reach, max(int(4.0 * reach), 1) + 1))
     for ob in scene.objects:
         if ob.type != "MESH" or ob.hide_render or ob.data is None or not len(ob.data.polygons) or ob.get(D.TAG):
             continue
-        if build.model_root_of(ob) is None:
+        if ob.name not in laid and build.model_root_of(ob) is None:
             continue
         ev = ob.evaluated_get(dg) if any(m.type == "NODES" for m in ob.modifiers) else ob
         M = np.array(ob.matrix_world, float)
         b = np.array([tuple(c) for c in ev.bound_box]) @ M[:3, :3].T + M[:3, 3]
-        mid = 0.5 * (b.min(0) + b.max(0))
-        if b[:, 2].min() > float(height(mid[:1], mid[1:2])[0]) - G.LEAST + 3.0 and b[:, 2].min() > plan.low:
+        lo, hi = b.min(0), b.max(0)
+        mid = 0.5 * (lo + hi)
+        if lo[2] > float(height(mid[:1], mid[1:2])[0]) - G.LEAST + 3.0 and lo[2] > plan.low:
             continue
-        su = plan.line.to_su(b[:, :2])
-        if su[:, 0].max() < about - reach or su[:, 0].min() > about + reach or np.abs(su[:, 1]).min() > 8.0 and (
-                su[:, 1].min() > 0) == (su[:, 1].max() > 0):
+        if np.hypot(*(np.clip(way, lo[:2], hi[:2]) - way).T).min() > G.BESIDE:
             continue
         me = ev.data
         v = np.empty(len(me.vertices) * 3, np.float32)
         me.vertices.foreach_get("co", v)
         w = v.reshape(-1, 3).astype(float) @ M[:3, :3].T + M[:3, 3]
-        s = plan.line.to_su(w[:, :2])[:, 0]
-        w = w[np.abs(s - about) < reach]
+        e = np.empty(len(me.edges) * 2, np.int32)
+        me.edges.foreach_get("vertices", e)
+        e = e.reshape(-1, 2)
+        # a long part has corners far off only: ask along its edges too, where they come near
+        p, q = w[e[:, 0]], w[e[:, 1]]
+        far = np.linalg.norm(q - p, axis=1) > EDGE
+        near = reach + G.BESIDE + EDGE
+        far &= ((np.minimum(p, q)[:, :2] < way.max(0) + near) & (np.maximum(p, q)[:, :2] > way.min(0) - near)).all(1)
+        if far.any():
+            w = np.concatenate([w, G.along_edges(p[far], q[far], EDGE)])
+        su = plan.line.to_su(w[:, :2])
+        w = w[(np.abs(su[:, 0] - middle) <= reach) & (np.abs(su[:, 1]) < G.BESIDE)]
         if len(w):
             got = G.under(w, plan.line, height(w[:, 0], w[:, 1]))
             if got is not None:
@@ -274,6 +293,20 @@ def _right_side(scene, line, about: float) -> bool:
     p = line.at([about])[0]
     k = int(line.piece([p])[0])
     return float((at[:2] - p) @ line.left[k]) < 0.0
+
+
+def _ahead(scene, p: Plan) -> float:
+    """How far the opening's middle lies ahead of the place under the digging part."""
+    s = settings(scene)
+    return float(s.shift) + (p.nose - 0.5 * float(s.length) if p.tool is not None else 0.0)
+
+
+def opening(scene, p: Plan) -> tuple:
+    """(middle, length) of the whole opening, m along the line; one that goes along: at the picture in which the part is deepest."""
+    s = settings(scene)
+    if s.window == "WHOLE":
+        return p.middle + (float(s.shift) if s.where == "LINE" else 0.0), float(p.whole + s.length)
+    return (p.middle + float(s.shift) if s.where == "LINE" else p.about + _ahead(scene, p)), float(s.length)
 
 
 def solve(scene) -> Plan:
@@ -367,10 +400,18 @@ def solve(scene) -> Plan:
         su = line.to_su(w[:, :2])
         p.near, p.far = float(su[:, 1].max()) + 0.02, float(su[:, 1].min()) - 0.02
         x, z = G.underside(su[:, 0], w[:, 2])
-        up = z <= float(np.interp(about, at, top))
-        k = len(x) - 1 - int(np.argmax(up[::-1])) if up.any() else 0      # (where its front comes out of the ground)
-        g = float(np.interp(about, at, top))
-        p.nose = (x[k] + (x[k + 1] - x[k]) * (g - z[k]) / (z[k + 1] - z[k]) if k + 1 < len(x) else x[k]) - about
+        p.nose = G.nose(x, z, float(np.interp(about, at, top)), about)
+        if whole and mac is not None and s.where == "WAY":
+            # Use the same two points as the drawing, including a sliding boom.
+            # The foot may swing as the tool goes down. It does not steer the cut.
+            tip = foot + (body[:, one] - hull[one])
+            xy = np.einsum("nij,nj->ni", W[:, :2, :3], tip) + W[:, :2, 3]
+            along, across = line.to_su(xy).T
+            p.travel = along - line.to_su(path)[:, 0], across
+            # At a hairpin another leg can be nearer a corner of the tool.
+            # Its station is not a measure of how far the nose sticks out.
+            reach = float(np.max(np.linalg.norm(w[:, :2] - path[deepest], axis=1)))
+            p.nose = min(max(p.nose, 0.0), reach)
     elif s.slot != "NONE" and typed > 0.0:
         low = top - typed
         p.near, p.far = 0.5 * float(s.slot_wide), -0.5 * float(s.slot_wide)
@@ -384,7 +425,8 @@ def solve(scene) -> Plan:
             soil._STATE["guard"] += 1
             _STATE["guard"] += 1
             scene.frame_set(want)
-        found = _under(scene, p, height, about, 0.5 * long_ if s.window != "WHOLE" else 0.5 * line.length)
+        middle, long_ = opening(scene, p)
+        found = _under(scene, p, height, middle, 0.5 * long_)
     finally:
         if whole and keep[0] != want:
             scene.frame_set(keep[0], subframe=keep[1])
@@ -540,6 +582,20 @@ def layer_names(scene) -> list:
         or [G.BY_ID[k].name for k, _t in first_layers(scene)]
 
 
+def _outside(p: Plan, ahead, length, back, front) -> tuple:
+    """First picture that misses even with the opening fully open. No second pass through Blender."""
+    along, across = p.travel
+    behind = along < ahead - length / 2
+    beyond = along > ahead + length / 2
+    side = (across < back) | (across > front)
+    missed = np.flatnonzero(behind | beyond | side)
+    if not len(missed):
+        return ()
+    k = int(missed[0])
+    action = "increase Length" if behind[k] else "increase Ahead" if beyond[k] else "check Cut and In front"
+    return (f"The digging part is outside the opening from frame {p.first + k}. Under More, {action}",)
+
+
 def _show(scene, p: Plan) -> None:
     """Writes the plan onto the objects."""
     s = settings(scene)
@@ -567,7 +623,12 @@ def _show(scene, p: Plan) -> None:
     grid = p.line.at(np.repeat(at, len(us)), np.tile(us, len(at)))
     ref = p.height(grid[:, 0], grid[:, 1]).reshape(len(at), len(us))
     line = part(scene, LINE)
-    D.line_mesh(line.data, p.line, at, rows, us, ref, {"back": back, "front": front, "bench": ledge, "away": float(front >= AWAY)})
+    travels = s.window == "TRAVELS" and p.follow is not None and s.where != "LINE"
+    # On a return leg the straight end planes of a wide cut can cross
+    # behind the tool. Use metres along the line for its ends there too.
+    turns_back = travels and np.ptp(np.unwrap(np.arctan2(p.line.dir[:, 1], p.line.dir[:, 0]))) >= math.pi / 2 - 1e-4
+    D.line_mesh(line.data, p.line, at, rows, us, ref, {"back": back, "front": front, "bench": ledge,
+                                                       "away": float(front >= AWAY and not turns_back)})
     shape = part(scene, SHAPE)
     if p.shape is not None:
         v, t, share = p.shape
@@ -576,17 +637,16 @@ def _show(scene, p: Plan) -> None:
         shape.data.attributes.new("gc_share", "FLOAT", "POINT").data.foreach_set("value", share.astype(np.float32))
     slide = p.slide
     window = part(scene, WINDOW)
-    whole = s.window == "WHOLE"
-    travels = s.window == "TRAVELS" and p.follow is not None and s.where != "LINE"
-    ahead = float(s.shift) + (p.nose - 0.5 * float(s.length) if p.tool is not None else 0.0)
-    middle = p.middle + float(s.shift) if s.where == "LINE" else p.middle if whole else p.about + ahead
+    ahead = _ahead(scene, p)
+    p.outside = _outside(p, ahead, float(s.length), back, front) if travels and p.travel is not None else ()
+    middle, long_ = opening(scene, p)
     _mod(line, D.now_group(), {
         "Follow": p.follow, "Follow Point": p.follow_point, "Tool": p.tool, "Tool Point": p.tool_point,
         "Has Tool": p.tool is not None, "Tool Share": p.tool_share, "Slide": slide.frame if slide is not None else None,
         "Slide Way": tuple(float(v) for v in slide.way) if slide is not None else (0.0, 0.0, 1.0),
         "Slide Rest": float(slide.rest) if slide is not None else 0.0, "Slide Far": float(slide.far) if slide is not None else 0.0, "Shape": shape if p.tool is not None else None, "Film": p.reached is not None,
         "By Hand": p.by_hand, "Window": window, "Travels": travels, "Middle": float(middle), "Ahead": ahead,
-        "Length": float(p.whole + s.length if whole else s.length), "Back": float(back), "Front": float(front)})
+        "Length": long_, "Back": float(back), "Front": float(front)})
     _keys(scene, p, window)
     wet = float(np.median(p.top)) - float(s.water) if s.water_on else None
     face = D.face_material(scene, layers(scene), slot, back, wet, s.borders)
@@ -600,6 +660,11 @@ def _show(scene, p: Plan) -> None:
 
 
 # ---------------------------------------------------------------------------------------------------- the film
+
+def own_keys(ob) -> bool:
+    """Are this object's keys the window's? They are written anew whenever the cut is worked out: no hand edit to keep."""
+    return ob.get(D.TAG) == WINDOW
+
 
 def _steps(scene) -> list:
     a = film(scene)
@@ -650,12 +715,12 @@ def surfaces(scene) -> list:
     """(object, how) of everything that is ground or water here: FINE, LEVEL (a sheet of a few big
     faces: a seabed, a bed, a floor), COARSE (big faces that stand up too: a hall), WATER, FLAT (no cut face of
     its own: a road on the ground), POINTS (plants)."""
-    from . import maker_roads, maker_scatter, maker_terrain, maker_water, surroundings
+    from . import maker_extras, maker_roads, maker_scatter, maker_terrain, maker_water, surroundings
     out = []
     for ob in maker_terrain.tiles(scene):
         out.append((ob, "FINE"))
     if maker_terrain.collection(scene) is not None:
-        out += [(ob, "FLAT") for ob in maker_roads.ribbons(scene)]
+        out += [(ob, "FLAT") for ob in maker_roads.ribbons(scene) + maker_extras.objects(scene)]
         out += [(ob, "WATER") for ob in maker_water.objects(scene).values()]
         out += [(ob, "POINTS") for ob in maker_scatter.layer_objects(scene).values()]
         from . import ground_pieces
@@ -771,7 +836,7 @@ def _open_mod(ob, how: str, line, face) -> None:
 def said(scene) -> tuple:
     """What the user should know, as last worked out."""
     p = _PLANS.get(scene.session_uid)
-    return p.words if p is not None and wanted(scene) else ()
+    return p.words + p.outside if p is not None and wanted(scene) else ()
 
 
 # ---------------------------------------------------------------------------------------------------- when
@@ -788,7 +853,7 @@ def refresh(scene, solved: bool = False) -> tuple:
         p = solve(scene)
         _PLANS[scene.session_uid] = p
     _show(scene, p)
-    return p.words
+    return p.words + p.outside
 
 
 def remove(scene) -> None:

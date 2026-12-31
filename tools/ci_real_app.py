@@ -424,7 +424,12 @@ def main(argv=None) -> int:
             launcher = os.path.join(user_res, "extensions", "user_default", "fresing_render", "pccheck", "launcher.py")
             env.update(FRESING_PCCHECK_DIR=os.path.join(folder, "history"), FRESING_PCCHECK_NO_OPEN="1")
             cmd = ["xvfb-run", "-a", "-s", SCREEN, blender, "--background", "--online-mode", "--python-exit-code", "1",
-                   "--python", launcher, "--", folder, {"pccheckheavy": "heavy", "tour": "tour"}.get(key, "full")]
+                   "--python", launcher, "--"]
+            if key == "tour" and (not piece or "tour.demo" in run_ids):
+                # The demo stop checks a separate Help > Make demo project build in Documents.
+                env["HOME"] = tempfile.mkdtemp(prefix="tour_home_", dir=work)
+                subprocess.check_call(cmd + ["demobuild", "", "small"], env=env, timeout=args.timeout_min * 60)
+            cmd += [folder, {"pccheckheavy": "heavy", "tour": "tour"}.get(key, "full")]
             if key == "pccheckheavy":
                 env["FRESING_PCCHECK_HEAVY_SMALL"] = "1"
             if piece:                                  # task 0583a: only this piece's lines (and the tour sets they use)

@@ -65,6 +65,7 @@ class _Under:
         self.hanging = lifting_rig.Hanging(scene, lifting_rig.on_other_hooks(scene, self.ignore))
         self.ground = lifting_rig.ground_z(scene) if self.water is None else -math.inf
         self._boxes, self._at = None, {}
+        self._copies = []
         self._edges: dict = {}
 
     def one(self, x, y, z_from: float, *, fallback=True):
@@ -119,13 +120,17 @@ class _Under:
     def _parts(self, xy, z_from: float, found: list | None = None):
         """The same from the parts whose boxes lie under the places; None: too many of them."""
         z = np.full(len(xy), -math.inf)
-        found = found if found is not None else self.near(np.r_[xy.min(axis=0), -math.inf], np.r_[xy.max(axis=0), z_from], 201)
-        if len(found) > 200:
+        if found is None:
+            low, high = np.r_[xy.min(axis=0), -math.inf], np.r_[xy.max(axis=0), z_from]
+            found = self.near(low, high, 201)
+            copies = [(ob, W, box) for ob, W, box in self._copies
+                      if (box[0] <= high).all() and (box[1] >= low).all()]
+        else:
+            copies = []
+        if len(found) + len(copies) > 200:
             return None
         dg = bpy.context.evaluated_depsgraph_get()
-        for ob in found:
-            lo, hi = self.box(ob)
-            W = self.place(ob)
+        for ob, W, (lo, hi) in [(ob, self.place(ob), self.box(ob)) for ob in found] + copies:
             if abs(np.linalg.det(W[:3, :3])) < 1e-12:
                 continue
             Wi = np.linalg.inv(W)
@@ -148,12 +153,26 @@ class _Under:
     def near(self, lo, hi, most: int = 200) -> list:
         """The objects a load can stand on whose box meets the box ``lo`` .. ``hi`` (world); at most ``most``."""
         if self._boxes is None:                               # one pass over the scene per proposal
-            obs, B = [], []
+            obs, B, placed = [], [], set()
             for ob in self.scene.objects:
+                if ob.instance_type == "COLLECTION" and ob.instance_collection and ob.name not in self.ignore:
+                    placed.add(ob.name)
                 if ob.type == "MESH" and ob.name not in self.ignore and ob.data is not None and len(ob.data.vertices):
                     b = LD.on(self.place(ob), np.array(ob.bound_box))
                     obs.append(ob)
                     B.append((b.min(axis=0), b.max(axis=0)))
+            if placed:
+                # A ray through the scene can skip the deck when the load touches it. Ask the
+                # copied meshes directly at their own placements, just like ordinary parts.
+                for part in bpy.context.evaluated_depsgraph_get().object_instances:
+                    if not part.is_instance or not part.parent or part.parent.name not in placed:
+                        continue
+                    ob = part.object
+                    if ob.type != "MESH" or not part.show_self or not len(ob.data.polygons):
+                        continue
+                    W = np.array(part.matrix_world)
+                    box = LD.on(W, np.array(ob.bound_box))
+                    self._copies.append((ob.original, W, (box.min(axis=0), box.max(axis=0))))
             self._boxes = obs, np.array(B, float).reshape(-1, 2, 3)
             self._at = {ob.name: i for i, ob in enumerate(obs)}
         obs, B = self._boxes

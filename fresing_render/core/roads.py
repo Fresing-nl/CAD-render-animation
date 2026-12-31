@@ -202,6 +202,7 @@ class Road(T.Stamp):
     cycle: bool = False              # a red cycle lane along both its edges
     over: tuple = ()                 # task 0629e: the roads it passes over on a bridge
     decks: tuple = ()                # … and those bridges: (from, to, height) along it (``bridges``)
+    close: bool = False              # task 0863f: its way in from a pin stays near the ground (``PIN_OFF``; a Dutch place)
     dirs: tuple = ((), ())           # an end joined to an interchange: the road's direction there and the port's number
     id: str = "road 1"
 
@@ -908,6 +909,7 @@ def _clip_grade(z: np.ndarray, g: float) -> np.ndarray:
     return 0.5 * (once(z) + once(z[::-1])[::-1])
 
 
+PIN_OFF = 1.0             # m: a gentle way in that leaves the ground by so much more than a steep one is not taken (``Road.close``)
 PIN_TENT = 0.5            # a pin pulls the ground line in at this share of the steepest grade (room to round it)
 PIN_SLOPE = 0.3           # share of the steepest grade a pin's last correction may add (``_pinned``)
 
@@ -1027,6 +1029,7 @@ def profile(t: T.Terrain, road: Road, smooth_m: float = 15.0):
                 break
         z = np.where(lo <= hi, np.minimum(np.maximum(z, lo), hi), 0.5 * (lo + hi))
     elif pins:
+        ways = []
         for gt in (PIN_TENT * g_max, g_max):            # gently where the pins allow it, else at the steepest grade
             lo = np.full(m, -np.inf)
             hi = np.full(m, np.inf)
@@ -1034,9 +1037,16 @@ def profile(t: T.Terrain, road: Road, smooth_m: float = 15.0):
                 far = np.maximum(np.abs(s - sp) - flat, 0.0)
                 lo = np.maximum(lo, v - gt * far)
                 hi = np.minimum(hi, v + gt * far)
-            if (lo <= hi).all():
+            way = np.where(lo <= hi, np.minimum(np.maximum(z, lo), hi), 0.5 * (lo + hi))
+            ways.append((way, float(np.abs(way - z).max())))
+            fits = bool((lo <= hi).all())
+            if len(ways) == 1:
+                gentle = fits
+            if fits and not (road.close and len(ways) == 1):
                 break
-        z = np.where(lo <= hi, np.minimum(np.maximum(z, lo), hi), 0.5 * (lo + hi))
+        z = ways[-1][0]
+        if road.close and gentle and ways[0][1] < ways[-1][1] + PIN_OFF:
+            z = ways[0][0]
     for _ in range(2):                                  # the grade both ways
         z = _box(_clip_grade(z, g_max * ds), 2)         # round the kinks (vertical curves)
     return s, xy, g, z
@@ -2118,11 +2128,15 @@ def problems(t: T.Terrain, road: Road) -> list:
                    + ("the heights you pinned need it" if road.pins else
                       "the crossings and roundabouts on it lie at different heights" if road.nodes else
                       "its ends need it"))
-    for i, v in road.pins if road.nodes or road.decks else ():
-        z = float(road.section(np.array([_pin_s(road, i)]), np.zeros(1))[0])
-        if abs(z - v) > 0.02:
-            out.append(f"The height pinned at point {i + 1} is not kept ({z:.2f} m, not {v:.2f} m): it lies too close to a "
-                       + ("crossing or roundabout" if road.nodes else "bridge") + " – move the point further away")
+    if road.pins:
+        stations = np.array([_pin_s(road, i) for i, _ in road.pins])
+        actual = road.section(stations, np.zeros_like(stations))
+        advice = ("Move the point away from the crossing or roundabout" if road.nodes else
+                  "Move the point away from the bridge" if road.decks else
+                  "Move the pins further apart or change their heights")
+        for (i, v), z in zip(road.pins, actual):
+            if abs(z - v) > 0.02:
+                out.append(f"The height pinned at point {i + 1} is not kept ({z:.2f} m, requested {v:.2f} m). {advice}")
     if road.reach >= REACH_MAX - 1e-6:
         out.append(f"A bank would reach further than {REACH_MAX:g} m: it ends in a steep step there")
     x0, y0, x1, y1 = t.rect

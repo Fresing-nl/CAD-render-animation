@@ -3,14 +3,14 @@ its new ground – with a small server of its own on this machine (nothing reach
 
 The page opened, a link typed, the list of what goes where, "Yes, fetch it", the check picture; its square dragged by a side
 with the mouse (no button first), Esc and Ctrl+Z; the place made – cancelled in the middle first, with nothing changed –,
-Ctrl+Z / Ctrl+Shift+Z of the whole place, the machine put down with a click, a changed building asked about before a new Make.
+Ctrl+Z / Ctrl+Shift+Z of the whole place, the machine put down with a click, a changed building asked about before a new Make. Task 1015a: a garden picked with a click, removed, brought back.
 
 Pictures (the whole 1920 x 1080 screen) go to $UITEST_OUT/img.
 """
 
 META = {
     "key": "real_place",
-    "checks": 24,
+    "checks": 34,
     "run": "app",
     "about": ("Real app: Real place (task 0863c) on a 1920 x 1080 screen – a link typed, the list of servers and the yes, the "
               "check picture with its square dragged by hand, Cancel in the middle, the place made and undone, the machine "
@@ -290,7 +290,7 @@ def s_start():
     S["srv"] = srv = Server()
     P = mod("core.place_store")
     from dataclasses import replace
-    for k, at in (("map", "/api/"), ("heights", "/heights/"), ("cover", "/cover/")):       # the public servers, played here
+    for k, at in (("map", "/api/"), ("heights", "/heights/"), ("cover", "/cover/"), ("photo", "/photo/")):       # the public servers, played here
         P.BY_KEY[k] = replace(P.BY_KEY[k], base=srv.url + at)
     F().policy = lambda: P.Policy("ask")
     page, S["faults"] = mod("blender.ui_real_place"), []
@@ -520,9 +520,52 @@ def s_putted():
 
 
 @step
-def s_change():
+def s_pick():
+    """Task 1015a: a garden's hedge clicked in the view, made a wall, taken away, brought back."""
     sc = bpy.context.scene
     check("Esc ends the click tool", OP().FRESING_OT_place_put.RUNNING["op"] is None)
+    mod("blender.ui").fold_set("fr_place_pieces", True)
+    X, MX = mod("core.extra_pieces"), mod("blender.maker_extras")
+    g = [st for st in MX.pieces(sc) if isinstance(st, X.Garden) and st.shed and st.style == "hedge"]
+    S["garden"] = min(g, key=lambda st: abs(st.shed[0]) + abs(st.shed[1]))
+    with ov("TOOLS"):
+        bpy.ops.fresing.extra_pick("INVOKE_DEFAULT")
+    return 0.6
+
+
+@step
+def s_pick2():
+    g = S["garden"]
+    click(*view_xy(tuple(g.shed[:2])))
+    return 0.8
+
+
+@step
+def s_picked():
+    sc = bpy.context.scene
+    st = mod("blender.ops_extras").picked(sc)
+    check("a click on a garden picks it", st is not None and st.id == S["garden"].id, str(st and st.id))
+    shot("rp_6_pieces")
+    esc(view_xy(tuple(S["garden"].shed[:2])))
+    return 0.5
+
+
+@step
+def s_piece_gone():
+    OX = mod("blender.ops_extras")
+    check("Esc ends the picking", OX.FRESING_OT_extra_pick.RUNNING["op"] is None)
+    r = fres("extra_remove")
+    gone = S["garden"].id not in {st.id for st in mod("blender.maker_extras").pieces(bpy.context.scene)}
+    check("Remove takes the garden away", r == {"FINISHED"} and gone, str(r))
+    undo()
+    return 0.8
+
+
+@step
+def s_change():
+    sc = bpy.context.scene
+    MX = mod("blender.maker_extras")
+    check("Ctrl+Z brings the garden back", S["garden"].id in {ob[MX.TAG] for ob in MX.objects(sc)})
     MS = mod("blender.maker_site")
     MS.remove(sc, MS.buildings(sc)[0].id)
     r = fres("place_make")
@@ -537,8 +580,73 @@ def s_sure():
     fres("place_keep")
     check("the page was drawn whole every time", not S["faults"], str(S["faults"][:2]))
     check("Keep it: nothing is made", not PM().busy() and not OP().state(bpy.context.scene)["sure"])
-    p = bpy.context.preferences
-    p.system.use_region_overlap = S["overlap"]
+    PL = mod("blender.place_far")
+    sc = bpy.context.scene
+    check("the far land came with the place (task 0863d)", PL.stands(sc) and PL.gap(sc) < 0.01, str(PL.about(sc).get("notes")))
+    for o in sc.objects:
+        o.select_set(False)
+    with ov("WINDOW"):
+        r3 = MW().area_of(mwin()).spaces.active.region_3d
+        r3.view_perspective, r3.view_distance = "PERSP", 900.0
+    return 0.6
+
+
+@step
+def s_far_click():
+    a = MW().area_of(mwin())
+    r = region(a)
+    click(r.x + r.width // 2, r.y + int(r.height * 0.9))                 # (behind the square)
+    return 0.6
+
+
+@step
+def s_far_clicked():
+    sc, PL = bpy.context.scene, mod("blender.place_far")
+    far = set(PL.objects(sc).values())
+    check("a click on the far land picks nothing of it", far and not any(o.select_get() for o in far)
+          and bpy.context.view_layer.objects.active not in far)
+    with ov("TOOLS"):
+        r = region(MW().area_of(mwin()), "TOOLS")
+        for _ in range(12):
+            bpy.ops.view2d.scroll_down(deltay=200)
+    return 0.6
+
+
+@step
+def s_far_off():
+    S["far"] = shot("rp_7_far")
+    sc = bpy.context.scene
+    sc.fresing.maker.place_far = False
+    with ov("WINDOW"):
+        bpy.ops.ed.undo_push(message="Land to the horizon")
+    check("the tick off: the far land is gone, the place stays", not mod("blender.place_far").stands(sc) and PM().stands(sc))
+    return 0.5
+
+
+@step
+def s_far_undo():
+    undo()
+    return 1.0
+
+
+@step
+def s_far_back():
+    sc = bpy.context.scene
+    check("Ctrl+Z brings it back", mod("blender.place_far").stands(sc) and sc.fresing.maker.place_far)
+    n = len(S["srv"].seen)
+    sc.fresing.maker.place_photo = True
+    r = fres("place_far")
+    check("the satellite photo is asked about first", r != {"FINISHED"} and len(S["srv"].seen) == n
+          and [x["key"] for x in F().question(OP().square(sc), OP().far_wants(sc, OP().square(sc)))["rows"]][-1] == "photo", str(r))
+    return 0.6
+
+
+@step
+def s_far_asked():
+    shot("rp_8_photo")
+    bpy.context.scene.fresing.maker.place_photo = False
+    check("box 6 was drawn whole every time", not S["faults"], str(S["faults"][:2]))
+    bpy.context.preferences.system.use_region_overlap = S["overlap"]
     return 0.2
 
 

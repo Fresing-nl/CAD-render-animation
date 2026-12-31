@@ -51,10 +51,13 @@ def smooth_leaf(b, node, a, c, z0, z1):
         b.sheet("DOOR HANDLE", "black", box(m + .065, m - .065, z0 + .70, z0 + .78, .012), .0015, gap=0, r=.002, depth=.004, node=node)
 
 
-def dressed_foot(b, node, a, c, z0, line):
-    """The lower part of a coach's front door: the bus's colour comes up to a line that falls to the front."""
+FEET = {"riveted": .860, "ribbed": 1.350, "coach": 1.050}               # how high the painted foot of a door goes where the bus has one
+
+
+def dressed_foot(b, node, a, c, z0, line, fall=.30):
+    """The lower part of a coach's front door: the bus's colour comes up to a line that falls to the front (``fall`` metres; 0 = level, as on old ones)."""
     w = a - c
-    o = [(a - .004, line - .30), (c + .004, line)] if not b.near else through([(a - .004, line - .30), (a - .30 * w, line - .26), (a - .62 * w, line - .06), (c + .004, line)], .03)
+    o = [(a - .004, line - fall), (c + .004, line)] if not b.near or not fall else through([(a - .004, line - .30), (a - .30 * w, line - .26), (a - .62 * w, line - .06), (c + .004, line)], .03)
     b.sheet("DOOR FOOT", "body", [*[tuple(q) for q in o], (c + .004, z0 + .012), (a - .004, z0 + .012)], -IN + .0022, gap=0, r=.002, depth=.006, node=node)
 
 
@@ -98,6 +101,8 @@ def door(kind):
                 leaf(b, node, a, c, z0, z1, c if node == "leaf_a" else a, near)
             if coach and v.z1 > 2.5:
                 dressed_foot(b, node, a, c, z0, 1.22)
+            elif v.z1 > 1.95 and v.build in FEET:
+                dressed_foot(b, node, a, c, z0, FEET[v.build], 0.0)
             hinge = a if node == "leaf_a" else c                       # it turns about its outer edge, or goes out and along the side
             way = 1 if node == "leaf_a" else -1
             if kind in ("swing_out", "plug"):
@@ -118,7 +123,7 @@ def door(kind):
     return make
 
 
-ASKS = ("length", "z0", "z1", "half", "skirt", "leaves", "step", "clear", "open", "floor_z", "sweep")
+ASKS = ("length", "z0", "z1", "half", "skirt", "leaves", "step", "clear", "open", "floor_z", "sweep", "build")
 MODULES = (
     Door("swing_in", "Swing inwards", door("swing_in"), asks=ASKS, fits=("city", "regional"), weight=3),
     Door("swing_out", "Swing out along the side", door("swing_out"), asks=ASKS, weight=3),
