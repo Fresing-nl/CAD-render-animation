@@ -42,3 +42,22 @@ For 3DBAG, project footprints into the same local frame and subtract the ground 
 heights. Keep measured roof planes where supplied, replacing the guessed cap above the eaves.
 The tag path alone cannot recover surveyed ridges or dormers. Region tables supply house style by
 year. They lack regional pitches, floor heights, tower, church and industrial finishes.
+
+## Calls checked with the finished generator
+
+* `rp.from_map(outline_thing, part_things, geo.Local(lat, lon), relation=thing, **options)`
+  also accepts q's original objects. The relation is optional. When supplied, its part ids restrict
+  the input and missing members are named. Open fragments stay out. Match the outline first.
+* `rp.draw(b, level="near")` returns the app's 1018c Drawn. Use `.whole()` for a joined Pack.
+  The levels are near (3 m), normal and far. It fits the current windows to the exposed wall bays
+  and replaces the temporary lids with the mapped roof. For 1035l pass `parts=b, solid=rp.solid`
+  per [its note](l-API.md). For exact height use `B.eaves(p) + info["rise"]`.
+* Clip ground to the fitted site. Allow clearance for dressing such as eaves and doorstep outside it.
+  A moved outline moves the whole assembly, so check the site again after such a change.
+  Edits use original source ids, including after a cut splits a part. The 1018 ids are local to
+  one build. Present all fragments of the same source together to the user.
+* Gaps too narrow for a 4 cm inward offset can join a neighbour. Upper parts need a flat
+  bearing at their base, and are cut at support boundaries. Unsupported area stays out.
+  For a profile that would meet inside a yard, the rise is scaled to the mapped top.
+  Shape and style are approximations. The envelope is for the skyline and outside views.
+  1018's checks for stairs, daylight and room width can object to a keep, belfry or narrow return.
