@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from functools import lru_cache
 
 import numpy as np
 
@@ -156,6 +157,38 @@ def meets(P, Q_) -> bool:
     return bool(((t >= 0) & (t <= 1) & (u >= 0) & (u <= 1)).any())
 
 
+@lru_cache(32)
+def _least(n: int) -> tuple:
+    """(second differences at ``n`` + 2 stations, the ends mirrored by their slope; their weights; the inverse of the bending
+    energy's matrix): the same for every slip road of ``n`` steps. Never written to."""
+    A = np.zeros((n + 2, n))
+    i = np.arange(n)
+    A[0, 0] = A[-1, -1] = 2.0
+    A[i + 1, i] = -2.0
+    A[i[1:], i[1:]] += 1.0
+    A[i[:-1] + 2, i[:-1]] += 1.0
+    A[1, 0], A[-2, -1] = -2.0, -2.0
+    w = np.ones(n + 2)
+    w[0] = w[-1] = 0.5
+    # that matrix is 1 -4 6 -4 1 (7 in its two corners): solved row by row, as ``linalg.inv`` wakes numpy's helper threads
+    H, m1, m2 = np.eye(n), np.zeros(n), np.zeros(n)            # (row i on: 1, m1, m2)
+    for i in range(n):
+        a = 1.0 if i > 1 else 0.0
+        c = (-4.0 if i else 0.0) - (a * m1[i - 2] if i > 1 else 0.0)
+        p = (7.0 if i in (0, n - 1) else 6.0) - (c * m1[i - 1] if i else 0.0) - (a * m2[i - 2] if i > 1 else 0.0)
+        if i > 1:
+            H[i] -= H[i - 2]
+        if i:
+            H[i] -= c * H[i - 1]
+        H[i] /= p
+        m1[i], m2[i] = (-4.0 - (c * m2[i - 1] if i else 0.0)) / p, 1.0 / p
+    for i in range(n - 2, -1, -1):
+        H[i] -= m1[i] * H[i + 1]
+        if i < n - 2:
+            H[i] -= m2[i] * H[i + 2]
+    return A, w, H
+
+
 def profile(s, z0, m0, z1, m1, low, high) -> np.ndarray:
     """The height line that bends least from (z0, slope m0) to (z1, slope m1) at the even stations ``s`` and stays between
     ``low`` and ``high`` where those are numbers (an active set on the bending energy). What cannot be kept is broken as
@@ -164,21 +197,12 @@ def profile(s, z0, m0, z1, m1, low, high) -> np.ndarray:
     if n < 2:
         return np.interp(s, [s[0], s[-1]], [z0, z1])
     dx = float(s[1] - s[0])
-    A = np.zeros((n + 2, n))                                 # second differences at every station, the ends mirrored by their slope
+    A, w, H = _least(n)
     b = np.zeros(n + 2)
-    A[0, 0], b[0] = 2.0, -2.0 * (z0 + m0 * dx)
-    A[-1, -1], b[-1] = 2.0, -2.0 * (z1 - m1 * dx)
-    i = np.arange(n)
-    A[i + 1, i] = -2.0
-    A[i[1:] , i[1:]] += 1.0
-    A[i[:-1] + 2, i[:-1]] += 1.0
-    A[1, 0], A[-2, -1] = -2.0, -2.0
-    b[1] += z0
+    b[0], b[1] = -2.0 * (z0 + m0 * dx), z0
+    b[-1] = -2.0 * (z1 - m1 * dx)
     b[-2] += z1
-    w = np.ones(n + 2)
-    w[0] = w[-1] = 0.5
-    H = np.linalg.inv((A * w[:, None]).T @ A)
-    x0 = -H @ (A.T @ (w * b))
+    x0 = -np.einsum("ij,j", H, np.einsum("ij,i", A, w * b))   # (no ``@``: ``road_course._run``)
     lo, hi = low[1:-1], high[1:-1]
     on: dict = {}
     x = x0
@@ -192,7 +216,7 @@ def profile(s, z0, m0, z1, m1, low, high) -> np.ndarray:
             I = np.array(sorted(on))
             c = np.array([on[q] for q in I])
             lam = np.linalg.solve(H[np.ix_(I, I)] + 1e-9 * np.eye(len(I)) * H[I[0], I[0]], c - x0[I])
-            x = x0 + H[:, I] @ lam
+            x = x0 + np.einsum("ij,j", H[:, I], lam)
             up = np.array([np.isfinite(lo[q]) and on[q] == lo[q] for q in I])
             bad = np.where(up, -lam, lam)                    # (a pin that pulls the wrong way lets go)
             q = int(np.argmax(bad))
@@ -427,8 +451,9 @@ class Layout:
 
         def make(r, mid):
             e = min(60.0, 0.4 * r)
-            bends = K.bend(turn, r, e) if mid <= 0 else K.bend(0.5 * turn, r, e) + K.straight(mid) + K.bend(0.5 * turn, r, e)
-            got = K.connect([None, bends, None], (s2[0] - s1[0], s2[1] - s1[1]), s1[2])
+            half = K.bend(0.5 * turn, r, e)
+            bends = [K.bend(turn, r, e)] if mid <= 0 else [half, K.straight(mid), half]
+            got = K.connect([None, *bends, None], (s2[0] - s1[0], s2[1] - s1[1]), s1[2])
             return got, float(np.hypot(*K._run(got, *s1, 8.0)[0].T).min()) if clear else 0.0
 
         def most(r):                                         # the longest straight there is room for between two half bends
@@ -1026,7 +1051,7 @@ def _grown(iv, k: float, deep: float) -> tuple:
             g = lay.steep()
         except NoRoom as e:
             why, no = e, no + 1
-            if no > 4:
+            if no > 4 or good is not None:                   # (a little steeper is better than five more tries: it had room once)
                 break
             k = round(k * 1.15, 3)
             continue

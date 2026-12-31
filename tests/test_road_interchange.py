@@ -153,7 +153,7 @@ def test_the_ground_carries_every_road(form, drive):
                 d = np.hypot(P[:, 0] - c[0], P[:, 1] - c[1])
                 ring |= d < I.RR + 30.0
                 isle |= d < I.RR - I.RING + 0.5
-            deck &= on
+            deck &= on & s.on_deck(q - 1e-6) & s.on_deck(q + 1e-6)    # (exactly at a bridge's end the last digit decides: both are right)
             far = ~deck & ~ring & on & ~s.on_deck(q)
             ring &= ~isle
             assert np.abs(g - z)[far].max() < 0.03, s.name

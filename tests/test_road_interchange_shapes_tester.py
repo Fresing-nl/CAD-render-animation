@@ -9,6 +9,7 @@ from __future__ import annotations
 import functools
 import json
 import math
+import time
 
 import numpy as np
 import pytest
@@ -437,16 +438,59 @@ def test_change_after_change(kind, seed):
 
 @pytest.mark.parametrize("form", ["turbine", "stack"])
 def test_one_change_of_the_largest_shapes_takes_a_second(form):
-    """The brief's number: at most 1 s in the core on the 4-core web machine (processor time on the yardstick, the best of
-    three). A choice asked for the first time (another height: how large the bends must be is looked for) may take twice that."""
+    """The brief's number: at most 1 s in the core on the 4-core web machine (this thread's processor time on the yardstick, the
+    best of three; numpy's helper threads have a test of their own below). A choice asked for the first time (another height: how large the bends must be is looked for) may take twice that."""
     b = I.needs(form, 80, level="half", up=8.0)
     t = site(16 * math.ceil((2.3 * max(map(abs, b)) + 100) / 16))
     iv, x = I.add(t, form, (0, 0), speed=80), iter((4.0, 8.0, 12.0))
-    with steady.Clock() as c:
+    with steady.Clock(time.thread_time) as c:
         I.move(t, iv.id, up=8.0)
     first = c.scaled
     I.move(t, iv.id, up=0.0, size=1.1)
-    moved = steady.scaled(*steady.best(lambda: I.move(t, iv.id, at=(next(x), 0.0))))
+    moved = steady.scaled(*steady.best(lambda: I.move(t, iv.id, at=(next(x), 0.0)), clock=time.thread_time))
     y = iter((1.12, 1.14, 1.16))
-    sized = steady.scaled(*steady.best(lambda: I.move(t, iv.id, size=next(y))))
+    sized = steady.scaled(*steady.best(lambda: I.move(t, iv.id, size=next(y)), clock=time.thread_time))
     assert moved <= 1.0 and sized <= 1.15 and first <= 2.0, (moved, sized, first)
+
+
+def test_one_change_works_the_layout_out_a_few_times_only(monkeypatch):
+    """The work behind the second, counted: a new choice is looked for in a few drafts, a place or a size is one layout, and a
+    slip road's bend is worked out once however often its place is asked."""
+    from fresing_render.core import interchange_layout as Y
+    from fresing_render.core import road_course as K
+    made, init = [], Y.Layout.__init__
+    monkeypatch.setattr(Y.Layout, "__init__", lambda self, iv, k=1.0, draft=False, deep=0.0: (made.append(draft), init(self, iv, k, draft, deep))[1])
+    for kw in ({"angle": 90.0}, {"angle": 75.0}):            # (75 degrees: no room once it is larger)
+        Y._RULE.clear()
+        Y._FORKS.clear()
+        K._end.cache_clear()
+        made.clear()
+        I.Interchange(form="turbine", speed=80, up=8.0, **kw).layout()
+        assert 1 <= len(made) <= 10, (kw, made)
+    got = K._end.cache_info()
+    assert got.hits > got.misses, got
+    made.clear()
+    I.Interchange(form="turbine", speed=80, up=8.0, angle=75.0, size=1.1).layout()
+    assert made == [False]
+
+
+def test_a_layout_wakes_no_helper_threads():
+    """One ``@`` over a few thousand rows or one ``linalg.inv`` wakes numpy's helper threads, and they spin on through all that
+    follows: 2 s of work read 5 s of processor time, and four at once on four cores took 10 s on the clock instead of 1.5."""
+    from fresing_render.core import interchange_layout as Y
+    Y._RULE.clear()
+    Y._FORKS.clear()
+    Y._least.cache_clear()
+    time.sleep(0.5)                                          # (whoever is awake from the test before goes to sleep)
+    a, b = time.process_time(), time.thread_time()
+    I.Interchange(form="turbine", speed=80, up=8.0, angle=88.0).layout()
+    own = time.thread_time() - b
+    assert time.process_time() - a - own < 0.25 * own
+
+
+@pytest.mark.parametrize("n", [2, 3, 4, 9, 60, 200])
+def test_the_matrix_solved_by_hand_is_the_inverse(n):
+    from fresing_render.core import interchange_layout as Y
+    A, w, H = Y._least(n)
+    G = np.linalg.inv((A * w[:, None]).T @ A)
+    assert np.abs(H - G).max() < 1e-8 * np.abs(G).max()

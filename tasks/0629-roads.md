@@ -716,6 +716,20 @@ to 2.0 m over the last 50 m before a junction. The dimensions grew a little; the
 (Slopes and heights with the wider slip roads. The times were taken with three of these measurements running at once; alone the turbine and
 the stack stay within the 1 s of the test `test_one_change_of_the_largest_shapes_takes_a_second`.)
 
+**Sent back by the train (31 Dec, 1.20 and 1.28 s against 1 s), mended.** Two causes. (1) Two larger sums per slip road woke numpy's helper
+threads, which spin on through everything after them: the test counted them, and on a full machine they really cost time. (2) The last part
+(wider edges) was slower: the turbine's longer span needs a thicker deck, so its size is searched one round more. Now no helper wakes, a bend and
+the heights' matrix are worked out once, and the nearest place on a road is found with fewer questions. All 39 layouts compared (13 shapes, 3
+settings) are the same to 1e-9 m. The turbine's first change to 8 m height, web machine, seconds:
+
+| | before the wider edges | sent back | now |
+| --- | --- | --- | --- |
+| alone, processor time of the work | 1.26–1.44 | 1.71–2.59 | 1.49 |
+| alone, with the helpers | 2.77 | 4.48 | 1.49 |
+| four at once, on the clock | – | about 10 (the first mendings in) | 1.5–2.2 |
+
+Moving it: 0.74 before, 1.0 sent back, 0.8 now. The check now counts its own thread's time; the limits are the same.
+
 "One change" = moving it. **The first change to a new speed, height, angle or number of lanes takes longer than 1 s on the two largest**
 (stack, turbine: 1.0–2.5 s), because the size that keeps the rules is searched once; after that it is kept. Before the speed-up every change took 2–3 s.
 

@@ -226,10 +226,14 @@ class Strip:
         if not x.size:
             return np.zeros(0, np.int64), *(np.zeros(0),) * 3
         x0, x1, y0, y1 = x.min(), x.max(), y.min(), y.max()
-        for a, b, q in self.boxes():
-            if q[0] - far > x1 or q[2] + far < x0 or q[1] - far > y1 or q[3] + far < y0:
-                continue
-            n = np.nonzero((x >= q[0] - far) & (x <= q[2] + far) & (y >= q[1] - far) & (y <= q[3] + far))[0]
+        mx, my = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
+        near = [w for w in self.boxes() if not (w[2][0] - far > x1 or w[2][2] + far < x0 or w[2][1] - far > y1 or w[2][3] + far < y0)]
+        near.sort(key=lambda w: max(w[2][0] - mx, mx - w[2][2], 0.0) ** 2 + max(w[2][1] - my, my - w[2][3], 0.0) ** 2)
+        for a, b, q in near:                              # (the nearest first: a box further off than what a point has is not asked)
+            ox, oy = np.abs(x - 0.5 * (q[0] + q[2])) - 0.5 * (q[2] - q[0]), np.abs(y - 0.5 * (q[1] + q[3])) - 0.5 * (q[3] - q[1])
+            np.maximum(ox, 0.0, out=ox)
+            np.maximum(oy, 0.0, out=oy)
+            n = np.nonzero(ox * ox + oy * oy <= best)[0]
             if not len(n):
                 continue
             c = np.arange(a, b, max(1, (b - a) // 8))          # (chords of about 4 m: onto the bend itself below)
@@ -248,13 +252,16 @@ class Strip:
         n = np.nonzero(np.isfinite(s))[0]
         s = s[n]
         X, Y = x[n], y[n]
-        for _ in range(3):                                # onto the bend itself
-            c, t, k = self.line.at(s)
-            vx, vy = X - c[:, 0], Y - c[:, 1]
+        go = np.arange(len(n))
+        for _ in range(3):                                # onto the bend itself: the points that still move
+            q = s[go]
+            c, t, k = self.line.at(q)
+            vx, vy = X[go] - c[:, 0], Y[go] - c[:, 1]
             o = t[:, 0] * vy - t[:, 1] * vx
-            ds = (vx * t[:, 0] + vy * t[:, 1]) / np.maximum(1.0 - k * o, 0.2) * ((s >= 0) & (s <= self.line.length))
-            s = s + ds
-            if not len(ds) or np.abs(ds).max() < 1e-4:
+            ds = (vx * t[:, 0] + vy * t[:, 1]) / np.maximum(1.0 - k * o, 0.2) * ((q >= 0) & (q <= self.line.length))
+            s[go] = q + ds
+            go = go[np.abs(ds) >= 1e-4]
+            if not len(go):
                 break
         a, b = self.span
         sc = np.clip(s, a, b)

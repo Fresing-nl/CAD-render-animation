@@ -16,6 +16,7 @@ its direction, then per piece its length (m) and its curvature at both ends (1/m
 from __future__ import annotations
 
 import math
+from functools import lru_cache
 
 import numpy as np
 
@@ -45,7 +46,8 @@ def _run(pieces, x: float, y: float, h0: float, step: float, lean: bool = False)
     dk, d = P[p, 2] - k0, L_ / n[p]
     q = (i[:, None] + 0.5 + 0.5 * _GX[None, :]) * d[:, None]           # inside every step
     hq = h[:, None] + k0[:, None] * q + dk[:, None] * q * q / (2.0 * L_[:, None])
-    go = np.stack([np.cos(hq) @ _GW, np.sin(hq) @ _GW], 1) * d[:, None]
+    go = np.stack([np.einsum("ij,j", np.cos(hq), _GW), np.einsum("ij,j", np.sin(hq), _GW)], 1) * d[:, None]
+    # (not ``@``: from ~3,000 rows on it wakes numpy's helper threads, which then spin through everything that follows)
     u = (i + 1) * d
     xy = np.cumsum(np.concatenate([[[x, y]], go]), axis=0)
     s0 = np.concatenate([[0.0], np.cumsum(L)])[p]
@@ -125,7 +127,15 @@ def shift(across: float, length: float) -> list:
 
 def place(pieces, x: float = 0.0, y: float = 0.0, h: float = 0.0) -> tuple:
     """(x, y, heading) at the end of ``pieces`` started at (x, y) in direction ``h``."""
-    xy, _s, hh, _k, _e = _run(pieces, x, y, h, 2.0, True)
+    a, b, t = _end(tuple(map(tuple, pieces)))
+    c, s = math.cos(h), math.sin(h)
+    return x + a * c - b * s, y + a * s + b * c, h + t
+
+
+@lru_cache(4096)
+def _end(pieces: tuple) -> tuple:
+    """``place`` from (0, 0) along x: the same few bends are asked hundreds of times while a slip road looks for room."""
+    xy, _s, hh, _k, _e = _run(pieces, 0.0, 0.0, 0.0, 2.0, True)
     return float(xy[-1, 0]), float(xy[-1, 1]), float(hh[-1])
 
 
