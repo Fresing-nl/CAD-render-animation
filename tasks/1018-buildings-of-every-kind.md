@@ -283,6 +283,45 @@ One `[full run]`, "READY FOR THE LEAD: 1018r". The lead shows him.
 7. **Pictures** `tasks/1018_page/w<n>/`: each new kind at 1 m; ten fronts at 3 m; a street of 40 seen while walking; before and after from the same place; sun and overcast; photo links; an agent that did not build it compares. **For his OK.**
 "READY FOR THE LEAD: 1018w<n>". The lead shows him all five on one page.
 
+## Report 1018w2 · Roofs · 31 Dec 2026
+
+[Pictures for the owner's OK](1018_page/w2/README.md) · [Progress](1018/w2/PROGRESS.md) · [How to choose the roofs](1018/DRAW-API.md#numbered-roof-fittings-1018w2)
+
+**Result.** All 31 new choices turned up in the six walks. On the first four streets, eight tile sections or edge cuts appear by house 40 and nine by 200, up from four. The five support types now carry 22 distinct eaves assemblies. The main slopes stayed with 1018u. R01–03 require approved water planes and none were supplied.
+
+**How a house gets them.** Use `b = roof_parts.varied(b)` when the caller wants the new set for a new number, then draw and keep that building. A new and a stored number can be identical. The choice lives in the existing extra data, including the source of a grown house. There is no automatic conversion on load, change to the generator or new button. This opt-in is the integration point for the lead. One design shares a covering and trough. The address supplies the pipe, top, hood, light and mast. An explicit edit wins. The dormer uses the same opening, sill and cap outline through the four levels. The close version takes its own window number. The small fittings and cut tile meshes are close details.
+
+**What changed.** G01–04 and G10 have formed sections and falls to the actual pipe position. P01–04 add a square funnel, tangent bends, a gully connection and an oval drop. The joints, stop ends, straps, wall fixings and discharge sit with them. T01–05 add double lap, clipped and pointed cuts, pan and roll, and a twin channel with a side lock. Repairs, valley laps, inset ridge ends, hip saddles and stepped lead finish the cuts. C01–05, C08, C10 and detail 47 include open throats, returned lips, supported caps and separate beds. M01–04 and M08 keep the window under a shed, recessed box, paired gables, pediment or curved shoulders. L01, L02 and L04 get side soakers, a bar, a shared channel or a grid. Detail 48 straps the aerial to a tall stack. These are models for pictures. Grates sit in the surface finish. They do not cut a hole in the separate pavement mesh. The fixtures use the existing material families. Corrugated sheet weathering needs a suitable surface and belongs with the finish work.
+
+### What appeared on the walks
+
+[Repeat the count](1018_page/w2/measure.py) with 1018u `f1dd1c527` on the Python path, then with this branch and `--new`. Straight 3,000 m line, number 1018, one side, width 9 m. The two sets have the same 1,200 house numbers and positions. Each cell gives **first 40 / first 200, before → after**. Four and Six are unions, counting a construction once wherever it occurs. NL, GB, IT and P are the Dutch row, British semis, Italian row and plain row. PS and IS are the plain and Italian shops.
+
+| Street | Main roof | Tile | Eaves | Trough | Pipe | Stack | Dormer | Light | Aerial |
+|---|---|---|---|---|---|---|---|---|---|
+| NL | 2/2 → 2/2 | 1/1 → 1/2 | 1/1 → 2/2 | 1/1 → 2/2 | 1/1 → 5/5 | 2/2 → 8/8 | 1/1 → 4/6 | 1/1 → 3/4 | 1/1 → 2/2 |
+| GB | 1/1 → 1/1 | 1/1 → 4/4 | 1/1 → 5/5 | 1/1 → 5/5 | 1/1 → 5/5 | 1/1 → 4/4 | 0/0 → 0/0 | 1/1 → 3/4 | 1/1 → 2/2 |
+| IT | 1/1 → 1/1 | 1/1 → 2/2 | 3/3 → 11/15 | 1/1 → 5/5 | 1/1 → 5/5 | 0/1 → 0/1 | 0/0 → 0/0 | 1/1 → 1/4 | 1/1 → 1/1 |
+| P | 2/2 → 2/2 | 1/1 → 1/2 | 1/1 → 3/4 | 1/1 → 3/4 | 1/1 → 5/5 | 2/2 → 8/8 | 1/1 → 4/6 | 1/1 → 4/4 | 1/1 → 2/2 |
+| PS | 2/2 → 2/2 | 1/1 → 2/2 | 1/1 → 4/5 | 1/1 → 4/5 | 1/1 → 4/5 | 2/2 → 6/8 | 0/0 → 0/0 | 1/1 → 2/2 | 1/1 → 1/2 |
+| IS | 2/2 → 2/2 | 1/1 → 2/2 | 3/3 → 12/14 | 1/1 → 5/5 | 1/1 → 5/5 | 0/0 → 0/0 | 0/0 → 0/0 | 1/1 → 1/4 | 1/1 → 1/1 |
+| Four | 3/3 → 3/3 | 4/4 → 8/9 | 5/5 → 18/22 | 2/2 → 7/7 | 2/2 → 6/6 | 4/5 → 12/13 | 1/1 → 4/6 | 1/1 → 4/4 | 1/1 → 2/2 |
+| Six | 3/3 → 3/3 | 4/4 → 9/9 | 5/5 → 20/22 | 2/2 → 7/7 | 2/2 → 6/6 | 4/5 → 12/13 | 1/1 → 4/6 | 1/1 → 4/4 | 1/1 → 2/2 |
+
+Counted the first main course in the drawing, support with fitted section, trough by itself, front pipe, first stack, first front dormer, roof light and aerial where present. The course key carries the actual section or cut. For fittings the picking tag confirms presence and the drawing's selection gives the form. Stack bands and cowls count, height, colour, wear, mirror and size do not. Five bare eaves support types remain five. The rarest addition, the curved dormer, occurred twice. Some streets have no eligible dormers or chimney at all.
+
+Across the six runs the number of immediately adjacent matching roof assemblies went from 272 to 47 out of 1,194 pairs. Within 30 m it went from 922 to 116 pairs. A Dutch pair still matches at 6.15 m. Keeping a continuous row is deliberate. No rule enforces a 30 m exclusion here. On a separate 95 × 78 m mixed block with 45 houses, 15 of 182 pairs within 30 m matched before and seven after. The test uses the same columns together for each house, including absent parts.
+
+### Limits and checks
+
+* All 1,200 reached close without warnings. The largest own house mesh was 210,476 triangles, the largest shared piece anywhere 19,530. The busiest roof was GB 162, number 283291322, with 59,434 own triangles and 5.99 MiB of arrays. The largest roof course was 800 triangles and 0.057 MiB. Largest increase for a roof was 23,320 triangles. The mixed block exposed an existing 101,054-triangle roof on a corner shop. Testing the whole strip against the notch allows safe sharing there. The final block peak is 49,420 roof triangles. An extra test keeps that case.
+* The same 200 Dutch houses, 152 block, 38 light, eight full, two close. Fresh processes, Blender 5.2.3 Cycles CPU, four threads, 720 × 480, five samples, three pictures with persistent data. 1018u took 6.21, 4.67 and 5.06 s. This branch took 6.09, 4.76 and 4.61 s. **Median 4.76 vs 5.06 s, 0.94×** against the 1.15× limit. Scene build 23.80 → 21.54 s. In a separate pass drawing and counting all live packed arrays once took 1.318 → 1.326 s and 28.51 → 28.73 MiB. Peak process RSS 1,593.02 → 1,604.02 MiB, **+11.00 MiB** against 20. No GPU measurement. One machine and camera, no general speed claim.
+* 36 roof tests and 524 surrounding tests passed locally (recipe, draw breaker, dated close, close API and combined styles). 1018q passed 5,000 rows, 35,061 steps, seed 101817. Its first row for all 344 kind/style groups also passed with the new catalogue enabled. All 684 block, light and full drawings in `tools/building_same.py` matched. Sixteen unmarked detached close drawings across four styles also matched 1018u, including their placed meshes, arrays and looks.
+* [1023g](1018_page/w2/check.py) at `cf568e1eb` compared detached numbers 0–9 in the four styles, with the other geometry retained as support. No new rows. Dutch number 2 still has the original garage roof and main gutter overlap. Extra ray checks found an exposed back on a deep dormer fin. Closing the return cleared the dormer finding. Existing party wall and stack contacts remain.
+* [Picture settings](1018_page/w2/pictures.py) give all 31 details at 1 m, eleven front pairs at 3 m, and two pairs walking past 40 houses at 1.65 m. The same camera and light are used within each pair. The close cameras omit distant geometry for speed. The independent photo agent `photo_comparison` compared with the linked street and detail photos. Its findings led to corrections at the outlet, pot beds, slate finish, tile wear and framing. Grain on zinc and highlights on clay still differ from the photos. No borrowed fronts, signs or photo files. Owner's decision pending.
+
+**Handoff.** Branch `task/1018w2-roofs` from 1018u. Production changes confined to roofs, edges and roof_parts. Builder instructions in DRAW-API. No version, no queue, no merge. The only main change was the running line. The final push requests the full run. Its result is outside this report. The brief specified GPT-6.3 Astra · High. This session identifies itself as GPT-6 Codex and does not expose the exact picker label or effort. High was appropriate for the geometry, old-house comparisons and measurements.
+
 # 1018x – No two alike beside one another (31 Dec; waits for 1018u)
 
 **Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1018x-no-twins`, from 1018u's · **Area:** `core/building_rows.py`, `building_gen.py`, new `core/building_twins.py`, tests, `tasks/1018/BUILDING-API.md` · beside w1 – w5 (they do not touch these files)
