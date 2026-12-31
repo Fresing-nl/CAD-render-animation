@@ -433,7 +433,7 @@ def plants(bpy, sc, shape, square, land, eye, way, half, rng, fast, valley=False
         p = p[inside(p) & (p[:, 0] > x0 + 5) & (p[:, 0] < x1 - 5) & (p[:, 1] > y0 + 5) & (p[:, 1] < y1 - 5)]
         z = height(p)
         own = shape.cover(p[:, 0], p[:, 1], z, (height(p + [2.0, 0]) - z) / 2, (height(p + [0, 2.0]) - z) / 2)
-        w = rng.random(len(p)) < own["dwarf"] * own["turf"] * {"desert_table": 0.9, "volcano": 0.25}.get(k.id, 0.45) * np.clip(0.4 + 2.0 * _noise(p, 60.0, 5), 0, 1.4)
+        w = rng.random(len(p)) < own["dwarf"] * own["turf"] * {"desert_table": 0.9, "volcano": 0.25, "british_hills": 0.0}.get(k.id, 0.45) * np.clip(0.4 + 2.0 * _noise(p, 60.0, 5), 0, 1.4)
         if shape.sea is not None:
             w &= z > shape.sea + 0.5
         pick, at = rng.random(len(p)), 0.0
