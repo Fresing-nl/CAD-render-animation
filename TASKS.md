@@ -972,7 +972,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1021c | **… the workbench, and the proof with a real model on five places** – page for his OK | worker | Opus · High | open – after 1021b, 1020a; brief later (lead) | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
 | 1021d | **… the page "Improve with AI" in the app** | worker | Opus · High | open – after 1021c; brief later (lead) | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
 | 1022 | **A slow test machine stops no finished work** (six runs of 30 Dec) | worker | Opus · High | **running** (30 Dec) – `claude/serene-feynman-okbctn` | tasks/1022-a-slow-machine-stops-no-finished-work.md |
-| 1029 | **The lesson test that fails now and then** (`lessoni`, at least twelve times) | second AI | GPT-6.3 Astra · Medium | **done, green, queued** (31 Dec) – `task/1029-lesson-test-steady` | tasks/1029-the-lesson-test-that-fails-now-and-then.md |
 | 1028a | **Things for streets: benches, stops, lamps, signs, cabinets, drains, road works …** (wanted by 1020b) – pictures for his OK | second AI | GPT-6.3 Astra · High | **open – can start** from 1015c's branch (30 Dec) | tasks/1028-things-for-streets-and-land.md |
 | 1028b | **Things for the land: playground, sports, gates, bales, vines, crops …** (wanted by 1020c) – pictures for his OK | second AI | GPT-6.3 Astra · High | **open – can start** from 1015c's branch (30 Dec) | tasks/1028-things-for-streets-and-land.md |
 | 1023b | **… all kinds gone through with it** (findings only) | second AI | GPT-6.3 Astra · High | done – findings (30 Dec), its fix rows read by the lead → 1023e, f: `tasks/1023/FOUND-all.md` | tasks/1023-a-built-thing-checks-itself.md |
@@ -1076,6 +1075,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1029 | **The lesson test that fails now and then** (lessoni); tasks/1029-the-lesson-test-that-fails-now-and-then.md | train |
 | 1023d | **The built-in cranes: the rope lies on its wheels and goes through nothing** (1023a's finds); tasks/1023-a-built-thing-checks-itself.md | 0.2.743 |
 | 1023e | **What the scan found on ships, mended: cabs, wires, ramps, pipes, doors** (1023b); tasks/1023-a-built-thing-checks-itself.md | 0.2.743 |
 | 0781 | **The link for your own AI app, and what AI may see of a project** – off from the start; No AI / Text only / Text and pictures per project, a customer's model stays at No AI until the date of their answer is typed; every change is a card; no AI app can use it before the bridge (0782); tasks/0781-ai-link-and-ai-level.md | 0.2.743 |
