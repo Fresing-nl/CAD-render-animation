@@ -198,8 +198,16 @@ def legs(room, places, pairs):
     from .._inside import many
     st = room.st
     foot = [M.slab("ROOM SEAT LEG", "room_alu", rounded([(.070, .380), (.330, .380), (.250, .30), (.232, .035), (.330, .010), (.330, 0), (.070, 0), (.070, .010), (.168, .035), (.150, .30)], [.004, .004, .06, .05, .004, .002, .002, .004, .05, .06], 4), SIDE, -.022, .022, .005, seg=2),
-            *M.bolt((.10, 0, .0095), (0, 0, 1), .009, "room_steel"), *M.bolt((.30, 0, .0095), (0, 0, 1), .009, "room_steel"), rbox("ROOM SEAT BEAM", "room_alu", (.040, .86, .036), (.20, 0, .366), .006, 2)]
-    return many(foot, places) if st else []
+            *M.bolt((.10, 0, .0095), (0, 0, 1), .009, "room_steel"), *M.bolt((.30, 0, .0095), (0, 0, 1), .009, "room_steel")]
+    if not st:
+        return []
+    beams = []
+    for x, y, z, way in places:                                          # from the seat at the aisle to the bracket at the wall
+        sgn = math.copysign(1, y)
+        edge, wall = abs(y) - .20 + .02, room.wall.half(z + .366) - .004
+        beams.append(rbox("ROOM SEAT BEAM", "room_alu", (.040, wall - edge, .036), (x + .20 * way, sgn * (wall + edge) / 2, z + .366), .006, 2))
+        beams.append(rbox("ROOM SEAT BRACKET", "room_alu", (.070, .010, .110), (x + .20 * way, sgn * (wall - .004), z + .345), .004, 1))
+    return many(foot, places) + beams
 
 
 __all__ = ["chairs", "legs", "rows", "under_benches"]

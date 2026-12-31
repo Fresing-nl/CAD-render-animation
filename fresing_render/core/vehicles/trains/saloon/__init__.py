@@ -30,9 +30,12 @@ def bay_of(room, benches, seats):
     P = room.P
     if room.style not in ("shell", "back") or len(P.doors) < 2:
         return None, benches, seats, {}
-    x, h = P.doors[len(P.doors) // 2 - (1 if len(P.doors) > 2 else 0)]
-    x1 = x - h - .16
-    x0, side = x1 - 1.45, -1
+    first = len(P.doors) // 2 - (1 if len(P.doors) > 2 else 0)
+    free = lambda a, b: a > -P.L + .20 and all(b < x - h or a > x + h for x, h in P.doors)        # noqa: E731
+    got = [(x - h - 1.61, x - h - .16) for x, h in (P.doors[first], *P.doors) if free(x - h - 1.61, x - h - .16)]
+    if not got:
+        return None, benches, seats, {}
+    (x0, x1), side = got[0], -1
     inside = lambda q: x0 - .30 < q[0] < x1 + .20 and q[1] * side > 0                         # noqa: E731
     if any(a < x1 and b > x0 for a, b, *_ in P.housings()):
         return None, benches, seats, {}
@@ -64,6 +67,7 @@ def R_post(room, pts):
     return post(room.st["post"], pts, .015, 14, ends=(True, False))
 
 
+JOINED = [True]                                                                      # one part for each material; a test looks at the parts by their names
 MOST_PEOPLE = 420000                                                                 # triangles of everybody in one car together
 
 
@@ -124,8 +128,8 @@ def fill(s, A, P, v, holes):
         if bay:
             backstop(room, bay)
     G.signs(room, bay)
-    mine = s.out[first:]
-    s.out[first:] = I.merged(mine)
+    if JOINED[0]:
+        s.out[first:] = I.merged(s.out[first:])
 
 
 __all__ = ["fill"]
