@@ -950,7 +950,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1018k | **Houses at 1 m: roofs, gutters and pipes, chimneys, dormers** (owner 30 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his OK (31 Dec), green, queued** – `task/1018k-roofs` | tasks/1018-buildings-of-every-kind.md |
 | 1018l | **Houses at 1 m: stone, brick corners, steps, balconies, fences, the foot of the wall** (owner 30 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his OK (31 Dec), green, queued** – `task/1018l-stone-and-railings` | tasks/1018-buildings-of-every-kind.md |
 | 1018m | **Houses at 1 m: sunshades, parasols, shop fronts, terraces, what people add** (owner 30 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his OK (31 Dec), green, queued** – `task/1018m-sunshades-and-terraces` | tasks/1018-buildings-of-every-kind.md |
-| 1018n | **Houses at 1 m: the looks of brick, stone, paint, wood, metal, cloth, glass** (owner 30 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his OK (31 Dec), green, queued** – `task/1018n-looks-close-up` | tasks/1018-buildings-of-every-kind.md |
 | 1020p | **The generated world: twelve places judged, what gives each away** (owner 30 Dec: "made really well"; findings only) | second AI | GPT-6.3 Astra · High | **done – findings** (30 Dec): `tasks/1020/REF-judged.md`; mends: 1020j, b, c, e, 0860h | tasks/1020-the-generated-world-made-really-well.md |
 | 1020a | **The world check: finds what is wrong or looks generated** | second AI | GPT-6.3 Astra · High | **built, green, read by the lead** (30 Dec); queued when 0863c is on `main` – `task/1020a-world-check` | tasks/1020-the-generated-world-made-really-well.md |
 | 1020b | **Along the street: lamps, signs, parked cars, bins, stops, trees in rows** – core; the line in the app after 1015a | second AI | GPT-6.3 Astra · High | **core built, read by the lead** (30 Dec); its line in the app when 1015a is on `main` – `task/1020b-along-the-street` | tasks/1020-the-generated-world-made-really-well.md |
@@ -1072,6 +1071,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1018n | **Houses at 1 m: the looks of brick, stone, paint, wood, metal, cloth, glass** (owner 30 Dec) – pictures for his OK; tasks/1018-buildings-of-every-kind.md | no version |
 | 1018i | **What houses grow: extensions, bays, porches, dormers, garages, everything on wall and roof** (owner 30 Dec) – core; tasks/1018-buildings-of-every-kind.md | 0.2.744 |
 | 1018q | **A house keeps every change made by hand** (1007i 1); tasks/1018-buildings-of-every-kind.md | 0.2.744 |
 | 1013e | **One customer's file names travel in another customer's project** (1007c); tasks/1013-what-the-readings-of-30-dec-found.md | 0.2.744 |
