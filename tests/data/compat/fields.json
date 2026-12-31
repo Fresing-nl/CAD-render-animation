@@ -9468,6 +9468,12 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRMaker.place_land": {
+   "default": false,
+   "file": "blender/maker_things.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRMaker.place_level": {
    "default": 0.0,
    "file": "blender/ops_real_place.py",
@@ -9486,6 +9492,18 @@
    "items": {
     "LEVEL": 0,
     "SLOPE": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMaker.place_street": {
+   "default": "OFF",
+   "file": "blender/maker_things.py",
+   "items": {
+    "FEW": 1,
+    "MANY": 3,
+    "OFF": 0,
+    "USUAL": 2
    },
    "kind": "choice",
    "type": "ENUM"
@@ -20378,7 +20396,8 @@
   },
   "fr_cp_paint": {
    "files": [
-    "blender/maker_car_park.py"
+    "blender/maker_car_park.py",
+    "blender/maker_things.py"
    ],
    "kind": "derived"
   },
@@ -22387,7 +22406,8 @@
    "files": [
     "blender/chain_make.py",
     "blender/doublearm.py",
-    "blender/joints.py"
+    "blender/joints.py",
+    "blender/lifting_zones.py"
    ],
    "kind": "derived"
   },
@@ -25916,6 +25936,18 @@
     "blender/maker_terrain.py",
     "blender/texture_material.py",
     "pccheck/lines/app.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_thing": {
+   "files": [
+    "blender/maker_things.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_things": {
+   "files": [
+    "blender/maker_things.py"
    ],
    "kind": "choice"
   },

@@ -93,6 +93,7 @@ class Raw:
     own: object = None                             # … number of the water, 0 = dry
     level: object = None                           # … that water's level, by number - 1
     removed_fences: set = field(default_factory=set)  # layer removals by map id, before clipping
+    map: object = None                             # the map it was made from (``core/place_things.py``, task 1031b)
 
 
 @dataclass
@@ -1400,6 +1401,7 @@ def make(m: M.MapData, lat: float, lon: float, width: float = 1000.0, depth: flo
     k = _Maker(m, lat, lon, width, width if depth is None else depth, step, ground, cover, surface_model, grass, coast,
                rails, country, prorail)
     k.roofs, k.close_roads = roofs, close_roads
+    k.place.raw.map = m
     for part in ("sort", "heights", "land", "quays", "waters", "rivers", "rails", "ways", "roads", "stamps", "houses", "paint",
                  "plants"):
         getattr(k, part)()

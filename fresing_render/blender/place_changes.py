@@ -17,7 +17,7 @@ from mathutils import Vector
 from ..core import extra_pieces as X
 from ..core import place_fit as PF
 from ..core.words import plural
-from . import ground_pieces, maker_extras, maker_falls, maker_roads, maker_scatter, maker_terrain, maker_water, maker_workshop, place_far
+from . import ground_pieces, maker_extras, maker_falls, maker_roads, maker_scatter, maker_terrain, maker_things, maker_water, maker_workshop, place_far
 
 
 FILLED = ("ground", "road", "extra", "piece", "water", "fall")       # emptied by a save, written again after it
@@ -38,7 +38,7 @@ def _part(ob):
         part = ob[maker_workshop.TAG]
         return part.split()[0], part
     for tag, kind in ((maker_terrain.TAG, "ground"), (maker_roads.TAG, "road"), (maker_water.TAG, "water"),
-                      (maker_falls.TAG, "fall"), (maker_extras.TAG, "piece"), (maker_scatter.TAG, "plant"), (ground_pieces.TAG, "ground"),
+                      (maker_falls.TAG, "fall"), (maker_extras.TAG, "piece"), (maker_things.TAG, "thing"), (maker_scatter.TAG, "plant"), (ground_pieces.TAG, "ground"),
                       (maker_workshop.LAMP_TAG, "lamp"), (place_far.TAG, "far land")):
         if tag in ob:
             value = ob[tag]
@@ -54,7 +54,7 @@ def _personal(coll, ob, kind, workshop):
     # A model or prop can have its own Fresing tags. The known collections
     # only own the specific parts above. Other makers tag their own extras.
     known = (maker_terrain.COLL_TAG, maker_roads.COLL_TAG, maker_water.COLL_TAG, maker_falls.COLL_TAG,
-             maker_scatter.COLL_TAG, maker_extras.COLL_TAG, ground_pieces.TAG)
+             maker_scatter.COLL_TAG, maker_extras.COLL_TAG, maker_things.COLL_TAG, ground_pieces.TAG)
     return coll == workshop or any(k in coll for k in known) or not any(k.startswith("fr_") for k in ob.keys())
 
 

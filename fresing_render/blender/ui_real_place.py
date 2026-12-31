@@ -207,6 +207,8 @@ def _make(col, context, ui, mk, st, got, same, making, fetching) -> None:
     col.enabled = not fetching
     col.prop(mk, "place_country")
     col.prop(mk, "place_gardens")
+    col.prop(mk, "place_street")
+    col.prop(mk, "place_land")
     if same and got.coast is not None:
         row = col.row(align=True)
         row.prop(mk, "place_water", expand=True)

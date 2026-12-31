@@ -21,6 +21,7 @@ import numpy as np
 from . import extra_pieces as XP
 from . import place_crossings as PC
 from . import place_extras as PX
+from . import place_things as TH
 from . import place_nl
 from . import plant_regions as PR
 from . import road_junctions as J
@@ -34,6 +35,7 @@ from .words import plural
 FREE = 0.3                # m: land beside the sea lies at least this much over it
 WORDS = {"ground": "Working out the ground, water, streets and houses", "crossings": "Laying the crossings",
          "extras": "Building bridges, quays, fences and gardens",
+         "land": "Working out the land between the streets",
          "plants": "Placing the trees and bushes", "streets": "Drawing the streets", "houses": "Building the houses",
          "water": "Filling the water"}
 
@@ -53,6 +55,7 @@ class Ready:
     crossings: PC.Done = field(default_factory=PC.Done)
     extras: PX.Extras = field(default_factory=PX.Extras)       # bridges, quays, fences, gardens (task 1015a) …
     pieces: dict = field(default_factory=dict)         # … and what each looks like: id -> extra_pieces.Shape
+    things: list = field(default_factory=list)         # loose things to stand there: ``place_things.Thing`` (task 1031b)
     country: str = ""
     region: str = ""
     notes: list = field(default_factory=list)          # what is not there, or not as in the map, in words
@@ -187,9 +190,12 @@ def ribbon(t: T.Terrain, road, rds):
     return J.mesh(t, road) if isinstance(road, J.Junction) else R.mesh(road, rds, t)
 
 
-def work_out(make, country: str | None = None, region: str | None = None, say=None, stop=None, gardens: bool = True) -> Ready:
+def work_out(make, country: str | None = None, region: str | None = None, say=None, stop=None, gardens: bool = True,
+             street: str = "OFF", land: bool = False) -> Ready:
     """``make()`` gives the ``Place`` (``place_store.Kept.make``). ``country`` / ``region`` None: the place's own. ``say(key,
-    share)`` hears how far it is, ``stop()`` is asked between the parts: True ends it with ``Stopped``. ``gardens``: behind the houses."""
+    share)`` hears how far it is, ``stop()`` is asked between the parts: True ends it with ``Stopped``. ``gardens``: behind the houses.
+    ``street`` (``place_things.AMOUNTS``): lamps, signs, cars and trees along the streets; ``land``: fields, orchards, woods and
+    parks in detail (task 1031b, both off unless asked for)."""
     clock: dict = {}
     t0 = time.perf_counter()
 
@@ -225,6 +231,12 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
     out.extras = PX.build(t, pl, gardens, stop)
     if out.extras is None:
         raise Stopped
+    if land and pl.raw.map is not None:
+        at("land", 0.62)
+        W.sync(t, out.water)
+        got = TH.land(pl, out.scatter, pl.raw.map, out.country, out.water.get("water"))
+        out.things += got.things
+        out.notes += got.notes()
     at("plants", 0.65)
     words = ""
     if region is None:
@@ -252,6 +264,10 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
                 out.pieces[st.id] = m
     at("water", 0.88)
     W.sync(t, out.water)
+    if street != "OFF" and pl.raw.map is not None:
+        got = TH.street(pl, out.scatter, pl.raw.map, street, out.country, out.water.get("water"))
+        out.things += got.things
+        out.notes += got.notes()
     at("houses", 0.90)
     if pl.workshop.rooms:
         dress(pl.workshop)

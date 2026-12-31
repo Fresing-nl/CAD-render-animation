@@ -57,6 +57,7 @@ class Job:
 
     def __init__(self, scene, make, square=None, country=None, region=None, on_done=None, credit=(), approved=None):
         self.gardens = bool(scene.fresing.maker.place_gardens)             # task 1015a
+        self.street, self.land_too = str(scene.fresing.maker.place_street), bool(scene.fresing.maker.place_land)       # task 1031b
         self.scene_uid = scene.session_uid
         self.make, self.square, self.country, self.region = make, square, country, region
         self.on_done, self.credit = on_done, credit
@@ -105,7 +106,8 @@ class Job:
     def _work(self) -> None:
         end, error = "failed", ""
         try:
-            self.ready = PF.work_out(self.make, self.country, self.region, self._say, lambda: self._stop, self.gardens)
+            self.ready = PF.work_out(self.make, self.country, self.region, self._say, lambda: self._stop, self.gardens,
+                                     self.street, self.land_too)
             self._far_land()
             end = "ready"
         except PF.Stopped:
@@ -450,6 +452,10 @@ def _put(scene, j: Job):
                 ob = MW._new_object(hc, name, part)
                 ML.apply(ob, name, part, ctx, age)
                 yield W4, clock.up("parts")
+    # ---- lamps, signs, cars, single trees (task 1031b)
+    from . import maker_things
+    for _ in maker_things.put_steps(tmp, rd.things):
+        yield "Lamps, signs, cars and trees", clock.now
     # ---- the switch
     yield "Putting it in the project", 0.96
     # No yield between the last comparison and unlinking. An answer approves exactly
@@ -635,6 +641,14 @@ def _photo_goes(scene, _put_back) -> None:
     from . import place_photo
     if place_photo.on(scene) or place_photo.kept(scene):
         set_photo(scene, None)
+
+
+def _things_go(scene, _put_back) -> None:
+    """``maker_terrain.BEFORE_REMOVE``: the lamps, cars and single trees go with the ground they stand on (task 1031b)."""
+    from . import maker_things
+    c = maker_things.collection(scene)
+    if c is not None:
+        _drop_collections([c])
 
 
 def show_photo(scene, show: bool) -> bool:
@@ -1054,6 +1068,8 @@ def register():
     from . import maker_terrain
     if _photo_goes not in maker_terrain.BEFORE_REMOVE:
         maker_terrain.BEFORE_REMOVE.append(_photo_goes)
+    if _things_go not in maker_terrain.BEFORE_REMOVE:
+        maker_terrain.BEFORE_REMOVE.append(_things_go)
     from . import place_far
     place_far.register()
     for name, fn in HANDLERS:
@@ -1072,6 +1088,8 @@ def unregister():
     from . import maker_terrain
     if _photo_goes in maker_terrain.BEFORE_REMOVE:
         maker_terrain.BEFORE_REMOVE.remove(_photo_goes)
+    if _things_go in maker_terrain.BEFORE_REMOVE:
+        maker_terrain.BEFORE_REMOVE.remove(_things_go)
     for name, fn in HANDLERS:
         lst = getattr(bpy.app.handlers, name)
         while fn in lst:

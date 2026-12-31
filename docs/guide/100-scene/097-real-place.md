@@ -95,6 +95,22 @@ that would hang too low over what passes under it is refused.
 
 <img src="img/real_place_pieces.png" alt="Brick houses in a row with hedges, low fences, slab paths to the doors and a small wooden shed, seen from above the gardens">
 
+<a id="real-place-things"></a>
+#### Street things and land in detail
+
+Two choices in box **4 Make**, both off until you switch them on. They count at the next **Make this place** or **Make it again**; a
+place that stands already stays as it is.
+
+- **Street things** – **Few**, **Usual** or **Many**: lamps, give-way signs with their line on the street, parked cars and vans, trees
+  and bollards. **Many** means more cars, trees and bollards; lamps and signs stand where the street needs them.
+- **Land in detail**: wheel tracks and ditches in the fields, fences and hedges round them, orchards in rows, rides and cleared spots in
+  the woods, paths and old trees in the parks.
+
+What the map does not say **is a guess**. Every lamp, car and single tree is an object of its own: click it, move it or press
+**Delete**. The app knows what you changed and asks before it makes the place again. The fences are changed under **Bridges, quays,
+fences, gardens**. **What is not there, and what is a guess** counts what was put in, and names what the app cannot draw yet:
+bins, street cabinets, skips, car parks and the lines of sports grounds. The trees stay off a 3D web page: they would fill it.
+
 **Again, another size or a different spot.** Press **Make it again**. If your edits would go, the page lists them.
 Even a colour you put on one face counts, a hedge you made higher or a waterfall you added. Press **Show changes in the view** to see where they are. **Keep mine** leaves
 your work in place. **Put it down anyway** replaces it. If you change something else while the app works, the new place
