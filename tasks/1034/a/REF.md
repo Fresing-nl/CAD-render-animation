@@ -53,8 +53,8 @@ the drawing, the sizes with their source, and the build list. "Photo camera" = t
 **Sizes**
 | Size | Value | Where from |
 | --- | --- | --- |
-| Length, middle finger to hem | 243 mm | size 9–10; the photos give only the proportions, scaled by a hand of size 9 (EN ISO 21420: 192 mm hand) + cuff |
-| Across the hand | 129 mm flat | proportion on three photos |
+| Length, middle finger to hem | 251 mm, as cut | size 9–10; the photos give only the proportions, scaled by a hand of size 9 (EN ISO 21420: 192 mm hand) + cuff |
+| Across the hand | 112 mm at the palm, 118 mm under the fingers, as cut | corrected with the photo's camera: the first cut was 10 mm too wide and its fingers 8 mm too short |
 | Hide | 1.15 mm | trade sheets give 1.0–1.3 mm for grain cowhide |
 | Stitch | 3 mm, 0.6 mm yarn | counted on a close photo against the finger |
 
@@ -99,7 +99,7 @@ the drawing, the sizes with their source, and the build list. "Photo camera" = t
 | --- | --- | --- |
 | Length | 560 mm | 22 inch: a sewing pattern's finished size 22 × 11 inch (sew4home.com, "Classic Safari Duffle") |
 | Height standing | 260–280 mm | 11 inch, the same |
-| Width | see `END` in bag.py | photo "Duffel bag on the floor…" |
+| Width | 264 mm at the end panels | photo "Duffel bag on the floor…"; ours is packed fuller than the photo's |
 | Webbing, straps | 38 mm | 1½ inch in the same pattern |
 | Zip | 5.4 mm chain, brass | "No. 5", standard name of the size |
 | Cloth | 0.9 mm cotton duck | 18 oz; guessed |

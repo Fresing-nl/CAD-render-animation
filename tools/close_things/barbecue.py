@@ -334,7 +334,7 @@ def build(colour=BLUE, lid="on", used=.5, seed=3):
             a, r = rng.uniform(0, 6.28), 84 + abs(rng.normal(0, 17))
             r = min(r, 134)
             s_ = rng.uniform(.8, 4.2)
-            crumbs.append(K.block(s_, s_ * rng.uniform(.5, 1), s_ * .35, .1).turn("X", rng.normal(0, 12)).turn("Z", rng.uniform(0, 360)).move(r * math.cos(a), r * math.sin(a), 1.2 + max(0, r - 96) * .125))
+            crumbs.append(K.block(s_, s_ * rng.uniform(.5, 1), s_ * .35, 0).turn("X", rng.normal(0, 12)).turn("Z", rng.uniform(0, 360)).move(r * math.cos(a), r * math.sin(a), 1.2 + max(0, r - 96) * .125))
         K.add("ash crumbs", K.join(crumbs).move(6, 4, PAN_Z + .4), ash, smooth=20)
         K.add("coal flakes", K.join(bits).move(12, 8, PAN_Z + .5), coal, smooth=20)
         K.add("ash", g.move(12, 8, PAN_Z + .8), ash, smooth=180)
