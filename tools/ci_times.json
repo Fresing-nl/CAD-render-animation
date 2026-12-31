@@ -1560,7 +1560,8 @@
   "tests/test_train_frame_sorts_6.py": 75,
   "tests/test_train_frame_sorts_7.py": 75,
   "tests/test_machine_tools_forklift.py": 225,
-  "tests/test_ship_moves_joints.py": 290
+  "tests/test_ship_moves_joints.py": 290,
+  "tests/test_ground_cut_depth.py": 147.6
  },
  "jobs": {
   "Precheck (version, counts, groups; picks the mode)": 0.9,
@@ -9568,6 +9569,9 @@
   ],
   "tests/test_ship_moves_joints.py": [
    290
+  ],
+  "tests/test_ground_cut_depth.py": [
+   147.6
   ]
  }
 }
