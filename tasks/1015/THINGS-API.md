@@ -3,6 +3,26 @@
 For 1015e (places them), 1015d (draws the yard's things the same way), 1020d. The names here are fixed; the table of
 things at the end is written by `~/venv/bin/python tools/garden_things_table.py --write`. All lengths in metres, all angles in degrees.
 
+For a yard use [yard_things](YARD-THINGS.md) for all calls, including info and drawing. The domestic reel is
+`hose_reel` and the industrial one is `quay_hose_reel`. Their readers and mesh formats differ.
+
+## Replacing one drawing in 1034
+
+Keep the call `G.draw(ask, level)`. The seam for one drawing is the **`draw` callback of that
+entry's `Thing`**. In `garden_things/base.py` the call is `t.draw(d, q)`, with a `Draw` and an
+`Asked`. Put the replacement function in its own file, import it in the family and change just
+that entry's callback. A file that supplies only a drawing exports no `THINGS`. Register the id
+once. If several ids use one drawing, change only the entry being replaced.
+
+Keep the id, choices and defaults, size limits and steps, number and forms, wear and colours.
+Keep the same origin, axes, contact points, outline, space to leave free, door and wall side.
+The caller still places and turns the result. Draw all three levels within the limits below.
+Check `G.info(ask)`, the old and new bounds, and the same saved asks at each level.
+
+The separate yard reader uses `yard_things.draw(ask, level)` and calls `t.draw(d, g)` in
+`yard_things._drawn` with its own `Draw` and `Args`. Its mesh, materials and levels stay with
+that reader. Never pass a yard request to the garden reader.
+
 ## In one line
 
 A thing is a small plain dict – what, how large, which make, colour, wear, number – and stands at `(x, y, z)` with a heading. The core
@@ -59,6 +79,8 @@ materials read through the instance: no mesh and no material is made for a new c
 | Far | 120 | 300 | 400 | smaller than about 30 points in the picture |
 
 The large limit is for what is full of other things: a shed with its door open and a mower inside, a rack with bikes. Most large things need 2,000 – 15,000.
+
+The yard's large Normal limit is 16,000 triangles.
 
 ## To draw one (1015d: the same, in `core/yard_things/`)
 
@@ -152,7 +174,7 @@ clean. **Worn or new is never in the shape** – except what only an old thing h
 
 | Id | Usual size (m) | Choices (the usual one first) | Wall | Ground | Normal | Far |
 | --- | --- | --- | --- | --- | --- | --- |
-| `wheelie_bin` | 0.58 × 0.73 × 1.07 | `kind`: big, small, four; `waste`: rest, paper, green, plastic; `country`: nl, de, be, uk, fr, dk; `lid`: shut, full, open | may | hard | 1,272 | 296 |
+| `wheelie_bin` | 0.58 × 0.73 × 1.07 | `kind`: big, small, four; `waste`: rest, paper, green, plastic; `country`: nl, de, be, it, uk, fr, dk; `lid`: shut, full, open | may | hard | 1,272 | 296 |
 | `heap` | 2 × 1.8 × 0.8 ↔ | `what`: sand, soil, gravel, rubble, chips; `spade`: no, yes | free | any | 656 | 40 |
 | `stone_pallet` | 1.2 × 0.8 × 0.5 ↔ | `what`: pavers, bricks, slabs, blocks, cobbles | free | any | 1,256 | 204 |
 | `rubble_bag` | 0.9 × 0.9 × 0.9 ↔ | `what`: rubble, sand, soil, garden | free | any | 2,772 | 226 |

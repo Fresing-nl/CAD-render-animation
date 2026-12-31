@@ -89,11 +89,23 @@ A place comes with the things that make it look lived in:
   make the place. Harbours and industry get none.
 
 To change one: open the fold **Bridges, quays, fences, gardens** at the bottom of the page, press **Click a piece in the view** and
-click it. **Change…** shows what that piece has: a fence's kind and height, a quay's bollards, a bridge's railing, a garden's
+click it. **Change…** shows what that piece has: a fence's kind, height, age and season, a quay's bollards, a bridge's railing, a garden's
 hedge, path and shed. **Remove** takes it away, **Remove all gardens** takes all of them. **Ctrl+Z** brings everything back. A deck
 that would hang too low over what passes under it is refused.
 
 <img src="img/real_place_pieces.png" alt="Brick houses in a row with hedges, low fences, slab paths to the doors and a small wooden shed, seen from above the gardens">
+
+**Kinds of fences, walls and hedges.** The list **Kind** (**Edge** for a garden) has three parts:
+
+- **Fences**: boards upright or lying, woven panels, pickets, ranch and split rails, post and wire, sheep mesh, welded mesh, chain
+  link, palisade, iron bars on a low wall, bamboo, reed, corrugated sheet, site fence, snow fence and a wooden crash barrier.
+- **Walls**: brick in three bonds, dry stone, rubble in mortar, rendered, concrete panels, cast concrete, gabions, blocks, sleepers
+  and a **retaining wall**: the ground on its left rises to its top.
+- **Hedges**: privet, box, beech, conifer, laurel, hawthorn, a loose flowering one and ivy on wire.
+
+**Age** goes from new (0) to neglected (1): wood turns grey, a post leans, a board is off or was put in new, steel rusts, moss and
+weeds grow, a hedge gets thin places and a hole at its foot. **Season** on **Winter** turns beech brown and leaves hawthorn and the
+flowering hedge bare. Hedges take the most triangles, so in a big place those far from its middle are drawn plainer.
 
 <a id="real-place-things"></a>
 #### Street things and land in detail

@@ -2915,7 +2915,7 @@
    "group": "Look",
    "set": "real_place",
    "title": "Gardens and fences of the houses",
-   "see": "The back of a row of brick houses: lawns with a clipped hedge or a low wooden fence, slab paths to the doors, a small shed here and there. The map does not know gardens: they are a guess and can be switched off. On the page Real place open the fold Bridges, quays, fences, gardens, press Click a piece in the view and click a hedge: its name shows on the page. Change… makes it a brick wall, Remove takes it away, Ctrl+Z brings it back.",
+   "see": "The back of a row of brick houses: lawns with a clipped hedge or a low wooden fence, slab paths to the doors, a small shed here and there. The map does not know gardens: they are a guess and can be switched off. On the page Real place open the fold Bridges, quays, fences, gardens, press Click a piece in the view and click a hedge: its name shows on the page. Change… has 38 kinds of fences, walls and hedges, and Age from new to neglected: make it a dry stone wall at 0.8. Remove takes it away, Ctrl+Z brings it back.",
    "where": "Fresing > Surroundings maker… (Outdoor > 1 > Real place… > Bridges, quays, fences, gardens)",
    "since": "next",
    "changed": "",
@@ -12104,7 +12104,7 @@
    }
   },
   "real_place": {
-   "fp": "d232ae2c57efaca8",
+   "fp": "8902912ef0fd60b0",
    "added": "0.2.747",
    "changed": "",
    "models": [
@@ -12126,7 +12126,7 @@
      "changed": ""
     },
     "real_place_pieces": {
-     "fp": "d544d2c4e44ec586",
+     "fp": "515cc1f444724a04",
      "since": "next",
      "changed": ""
     }
