@@ -101,7 +101,7 @@ def _nodes(b, k, inst: bool = False) -> dict:
         thin = 0.0                                          # (a loose stone has broken along its cracks already)
     face = _cells(b, b.vec("ADD", at, b.vec("SCALE", (1.0, 0.7, 1.3), scale=m("MULTIPLY", coarse, 1.6))), 1.9 / k.joint[-1]).outputs["Color"]
     f1, f2, _f3 = b.split(face)
-    relief = m("ADD", m("MULTIPLY", m("SUBTRACT", coarse, 0.5), 0.10 * g), m("MULTIPLY", m("SUBTRACT", fine, 0.5), 0.016 * g))
+    relief = m("ADD", m("MULTIPLY", m("SUBTRACT", coarse, 0.5), 0.10 * g), m("MULTIPLY", m("SUBTRACT", fine, 0.5), 0.034 * g))
     relief = m("ADD", relief, m("MULTIPLY", f1, 0.036 * g * (1.0 - 0.8 * k.smooth)))
     relief = m("SUBTRACT", relief, m("MULTIPLY", thin, 0.05))
     relief = m("ADD", relief, m("SUBTRACT", m("MULTIPLY", grit, 0.007 * g), m("MULTIPLY", pit, 0.010 * g)))
@@ -121,6 +121,20 @@ def _nodes(b, k, inst: bool = False) -> dict:
         some = _step(b, _noise(b, at, 0.022, 3.0, 0.55), 0.36, 0.52)
         run = m("MULTIPLY", m("MULTIPLY", _step(b, run, 0.52, 0.59), some), m("SUBTRACT", 1.0, _step(b, up, 0.45, 0.75)))
         c = b.mix("RGBA", m("MULTIPLY", run, min(0.95 * k.streak, 0.85)), c, _rgb(k.rock[2]))
+        # the joints between its blocks as thin dark lines, sharp at any distance (the blocks themselves are drawn only near)
+        q = b.vec("MULTIPLY", b.vec("ADD", at, b.vec("SCALE", (1.0, 1.3, 0.8), scale=m("MULTIPLY", coarse, 1.2))), (1.0, 1.0, 1.0 / max(k.upright, 0.5)))
+        lines = 0.0
+        for size, dark in ((k.joint[0], 0.55), (k.joint[1], 0.38)):
+            v = _cells(b, q, 1.0 / size, "DISTANCE_TO_EDGE", 0.9).outputs[0]
+            lines = m("MAXIMUM", lines, m("MULTIPLY", m("SUBTRACT", 1.0, _step(b, v, 0.010, 0.055)), dark))
+        away = _step(b, b.new("ShaderNodeCameraData").outputs["View Distance"], 25.0, 140.0)
+        c = b.vec("SCALE", c, scale=m("SUBTRACT", 1.0, m("MULTIPLY", m("MULTIPLY", lines, away), 1.0 - 0.6 * k.smooth)))
+        if k.holes > 0:
+            v = _cells(b, b.vec("ADD", at, b.vec("SCALE", (1.0, 1.0, 1.0), scale=m("MULTIPLY", coarse, 0.7))), 1.3)
+            r1, _r2, _r3 = b.split(v.outputs["Color"])
+            v = m("MULTIPLY", m("MULTIPLY", m("SUBTRACT", 1.0, _step(b, v.outputs[0], 0.12, 0.34)), _step(b, r1, 0.70, 0.74)), k.holes)
+            relief = m("SUBTRACT", relief, m("MULTIPLY", v, 0.16))
+            c = b.vec("SCALE", c, scale=m("SUBTRACT", 1.0, m("MULTIPLY", v, 0.45)))
     lich, much = k.lichen
     if much > 0:
         at_ = 0.60 - 0.12 * much

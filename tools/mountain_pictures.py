@@ -82,11 +82,13 @@ def camera(view, shape, square, seed=1):
                 g = float(m.grid(m.z, q[:1], q[1:2])[0]) + 1.7
                 r = np.arange(60.0, d - 700, 30.0)
                 e = np.degrees(np.arctan2(m.grid(m.z, q[0] - r * math.cos(a), q[1] - r * math.sin(a), "line") - g, r))
-                score = -float(np.maximum(e, 0).max()) + d / 1500.0
+                h = m.grid(m.z, q[0] - np.array([0.0, 60.0]) * math.cos(a), q[1] - np.array([0.0, 60.0]) * math.sin(a), "line")
+                s = m.grid(m.z, q[0] + np.array([-30.0, 30.0]) * math.sin(a), q[1] + np.array([30.0, -30.0]) * math.cos(a), "line")
+                score = -float(np.maximum(e, 0).max()) - d / 1500.0 - 12.0 * abs(h[1] - h[0]) / 60.0 - 25.0 * abs(s[1] - s[0]) / 60.0       # (on level ground)
                 if best is None or score > best[0]:
                     best = (score, q, g, a)
         _s, q, g, a = best
-        return np.array([*q, g]), np.array([*q, g]) + 100.0 * np.array([-math.cos(a), -math.sin(a), math.tan(math.radians(9.0))]), 30.0
+        return np.array([*q, g]), np.array([*q, g]) + 100.0 * np.array([-math.cos(a), -math.sin(a), math.tan(math.radians(9.5))]), 25.0
     if view in ("valley", "low", "up30") and shape.k.id == "fjord_wall":               # from a boat, along the water: one side close, the other behind it
         best = None
         for i in np.flatnonzero(Z < shape.sea - 12)[::3][:160]:
@@ -447,7 +449,7 @@ def plants(bpy, sc, shape, square, land, eye, way, half, rng, fast, valley=False
         p, z, d, own = p[w], z[w], d[w], {q: v[w] for q, v in own.items()}
     grass = [q for q in (GRASS.get(k.id) or ("sedge", "feather_grass", "dry_grass")) if q in known]
     if k.dwarf:
-        w = (rng.random(len(p)) < own["dwarf"] * own["turf"] * {"volcano": 0.012, "desert_table": 0.05, "tropical": 0.10}.get(k.id, 0.06) * np.clip(0.3 + 2.0 * _noise(p, 9.0, 3), 0, 1.5)) & (d > (9.0 if valley else 16.0 if not k.bush else 55.0) + 22.0 * rng.random(len(p)) ** 2)
+        w = (rng.random(len(p)) < own["dwarf"] * own["turf"] * {"volcano": 0.012, "desert_table": 0.05, "tropical": 0.10, "british_hills": 0.02}.get(k.id, 0.06) * np.clip(0.3 + 2.0 * _noise(p, 9.0, 3), 0, 1.5)) & (d > (9.0 if valley else 16.0 if not k.bush else 55.0) + 22.0 * rng.random(len(p)) ** 2)
         pick, at = rng.random(len(p)), 0.0
         for pid, s in k.dwarf:
             q = w & (pick >= at) & (pick < at + s)
@@ -567,7 +569,7 @@ def main() -> None:
             MP.mesh("rock", rock, a.kind)
             n += rock.triangles
             say("rock", rock.triangles)
-        ice = MW.glacier(shape, square, 2.0)
+        ice = MW.glacier(shape, square, 1.5)
         if ice is not None:
             under = ice.under if under is None else np.maximum(under, ice.under)
             MP.mesh("ice", ice, a.kind)
@@ -664,7 +666,7 @@ def main() -> None:
         os.makedirs(a.out, exist_ok=True)
         c = horizon(bpy, w, way, os.path.join(os.path.abspath(a.out), f"{a.kind}_{a.view}"))
         say("air", c.round(3))
-        haze(bpy, tuple(float(v) for v in c), {"desert_table": 30000.0, "tropical": 17000.0, "wooded_range": 13000.0, "volcano": 32000.0, "fjord_wall": 30000.0}.get(a.kind, 19000.0) * (1.6 if a.view in ("air", "ice") else 1.0),
+        haze(bpy, tuple(float(v) for v in c), {"desert_table": 30000.0, "tropical": 27000.0, "wooded_range": 13000.0, "volcano": 32000.0, "fjord_wall": 30000.0}.get(a.kind, 28000.0) * (1.6 if a.view in ("air", "ice") else 1.0),
              tuple(float(v) for v in c * (1.0 if a.view != "low" else 1.2)), sun)
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     cam.data.lens, cam.data.clip_start, cam.data.clip_end = lens, 0.05, 900000.0

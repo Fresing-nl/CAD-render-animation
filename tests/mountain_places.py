@@ -227,7 +227,7 @@ def make(kind: str, seed: int = 1, size: float = 6600.0, up: float = 0.0) -> Pla
             wall = 170.0
             foot = 460 - wall - 26 * _noise(n, n, 12, seed + 40 + q, 2)
             z = np.maximum(z, np.where(o <= 0, 460 + 5 * _noise(n, n, 30, seed + 3, 2), np.where(
-                o < 45, 460 - (460 - foot) * o / 45, foot - 0.62 * (o - 45) + 0.00054 * np.minimum(o - 45, 570) ** 2)) * (o < 610))
+                o < 30, 460 - (460 - foot) * o / 30, foot - 0.62 * (o - 30) + 0.00054 * np.minimum(o - 30, 570) ** 2)) * (o < 600))
         z = np.logaddexp(z / 14, (40 + 22 * _noise(n, n, 70, seed + 4, 3)) / 14) * 14 + 1480
         for q in range(3):                                                      # washes in the plain and the foot slopes
             rec, order, _l = _flow(z, np.random.default_rng((seed, q)))
@@ -264,8 +264,8 @@ def make(kind: str, seed: int = 1, size: float = 6600.0, up: float = 0.0) -> Pla
         gy, gx = np.gradient(_blur(z, 1), STEP)                                  # upright flutes side by side
         q = np.hypot(gx, gy) + 1e-6
         j, i = np.mgrid[:n, :n] * STEP
-        c, _s = MS._stripes(i.astype(float), j.astype(float), -gy / q, gx / q, 118.0, seed + 90)
-        z = z + 24 * np.clip(q - 0.35, 0, 0.9) * (1.0 - 2.0 * np.sqrt(np.clip(0.5 - 0.5 * c, 0, 1)))
+        c, _s = MS._stripes(i.astype(float), j.astype(float), -gy / q, gx / q, 128.0, seed + 90)
+        z = z + 58 * np.clip(q - 0.35, 0, 0.9) * (1.0 - 2.0 * np.sqrt(np.clip(0.5 - 0.5 * c, 0, 1)))
         z, lat = z + 20 + 40 * along, -17.5
     elif kind == "wooded_range":
         z, _a = _wear(rough, 9 * up, 0.12, 50, low, seed, diffuse=0.16, steep=0.42)

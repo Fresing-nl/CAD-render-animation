@@ -507,6 +507,13 @@ def stones(shape, square, eyes=(), near: float = 45.0, most: int = 200_000, edit
         if square.off is not None:
             w = w[square.at(square.off, x[w], y[w]) < 0.02]
         lay(x[w], y[w], k.stone[1] * (0.55 + 0.75 * MS._hash(i[w], j[w], 4, seed + 305)), i[w], j[w], 0.16, 100)
+    if shape.sea is not None:                                                   # the shore: what fell off the wall into the water
+        x, y, r, i, j, _one = _throw(square.rect, 1.0, seed + 306, 1.5 * k.stone[1])
+        up = square.at(square.h, x, y) - shape.sea
+        w = np.flatnonzero((up > -1.6) & (up < 2.2) & (r < 0.55 + 0.5 * MS.noise(x, y, 40.0, seed + 307, 2)))
+        if square.off is not None:
+            w = w[square.at(square.off, x[w], y[w]) < 0.02]
+        lay(x[w], y[w], k.stone[1] * (0.6 + 1.2 * MS._hash(i[w], j[w], 4, seed + 306) ** 2), i[w], j[w], 0.2, 200)
     for e in eyes:
         rect = (max(e[0] - near, square.rect[0]), max(e[1] - near, square.rect[1]), min(e[0] + near, square.rect[2]), min(e[1] + near, square.rect[3]))
         if rect[0] >= rect[2] or rect[1] >= rect[3]:
@@ -595,7 +602,7 @@ def glacier(shape, square, edge: float = 1.0) -> Mesh | None:
         ridge = np.maximum(ridge, MS.smooth(1.3 * wide, 0.0, off) * there)
     dirt = np.clip(dirt, 0, 1) * (1 - 0.8 * deep)
     lump = 1.2 * MS.noise(p[:, 0], p[:, 1], 34.0, shape.seed + 406, 3) + 0.55 * np.abs(MS.noise(p[:, 0], p[:, 1], 9.0, shape.seed + 412, 3)) * (edge < 3.0)
-    v = np.column_stack([p[:, 0], p[:, 1], base + inside * (0.5 + lump + 4.5 * ridge - 5.5 * deep) - 0.3 * (1 - inside)])
+    v = np.column_stack([p[:, 0], p[:, 1], base + inside * (0.5 + lump + 4.5 * ridge - 5.5 * deep) - 2.0 * (1 - inside)])
     snow = np.clip(at(square.cover["snow"]) + MS.smooth(0.0, 0.5, 0.35 * MS.noise(p[:, 0], p[:, 1], 90.0, shape.seed + 408, 3)
                    + (p[:, 2] + shape.above - _ice_line(shape)) / 350.0), 0, 1)
     under = np.where(MS._blur((ice > 0.5).astype(float), 2) > 0.98, 7.0, 0.0)

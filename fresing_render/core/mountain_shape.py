@@ -387,12 +387,12 @@ class Shape:
         # ---- bare rock is broken: ribs, corners and hollows between the gullies
         crag = smooth(k.soil[0] - 2.0, k.soil[1] + 3.0, deg) * (1.0 - scree) * (1.0 - ice) * (1.0 - 0.6 * k.smooth)
         ca, sa = math.cos(math.radians(k.dip[1] + 20.0)), math.sin(math.radians(k.dip[1] + 20.0))          # (the edges keep to the rock's own directions)
-        for size, tall in ((52.0, 6.5), (23.0, 3.8), (10.0, 1.9)):
+        for size, tall in ((52.0, 7.5), (23.0, 4.8), (10.0, 2.4)):
             seen = smooth(2.0, 3.6, size / np.maximum(spacing, 0.1))
             if not seen.any():
                 break
             u, v = x + 0.8 * _z, y - 0.8 * _z                      # (with the height: else it would run down the wall as flutes)
-            out = out + seen * crag * tall * facets((u * ca + v * sa) * 1.35, v * ca - u * sa, size, seed + 45)
+            out = out + seen * crag * (1.0 - 0.55 * k.bed_share) * tall * facets((u * ca + v * sa) * 1.35, v * ca - u * sa, size, seed + 45)
         # ---- unevenness of the ground itself
         seen = smooth(6.0, 3.4, spacing)
         if seen.any():
@@ -480,7 +480,7 @@ class Shape:
         north = -self.sun * -gy / np.maximum(s, 0.05) * smooth(5.0, 25.0, deg)       # 1 = looks away from the sun
         patch = noise(x, y, 60.0, seed + 71, 3)
         fine = noise(x, y, 11.0, seed + 72, 2)
-        _z, mx, my, *_ = self.m.grid(self.m.z, x, y, "soft")
+        _z, mx, my, cxx, _cxy, cyy = self.m.grid(self.m.z, x, y, "soft")
         wide = np.degrees(np.arctan(np.sqrt(mx * mx + my * my)))
         ice = self._ice(x, y)
         bare = smooth(k.soil[0], k.soil[1], deg + 5.0 * patch + 4.0 * fine)
@@ -490,7 +490,7 @@ class Shape:
         scree = scree * (1.0 - smooth(k.scree_deg[1] + 3.0, k.scree_deg[1] + 9.0, deg))
         if self.m.ice is not None:                               # what the ice left a short while ago has no turf yet
             aside = self.ice_in(x, y) + 35.0 * patch + 12.0 * fine
-            scree = np.maximum(scree, smooth(-130.0, -70.0, aside) * (1.0 - bare))
+            scree = np.maximum(scree, smooth(-200.0, -120.0, aside) * (1.0 - bare))
         if k.field > 0:
             scree = np.maximum(scree, 0.95 * self.field(x, y, deg))
         scree = np.maximum(scree, high * (1.0 - bare) * smooth(0.5, 0.75, 0.6 + 0.3 * patch) * (1.0 if k.scree > 0 else 0.0))
@@ -522,6 +522,8 @@ class Shape:
             land_ = land * smooth(0.95 - 1.75 * k.woods, 1.10 - 1.75 * k.woods, grows)
         else:
             land_ = land
+        land_ = land_ * (1.0 - 0.95 * k.crest * smooth(0.0015, 0.006, -(cxx + cyy)))       # a sharp ridge is swept bare by the wind
+        land_ = land_ * (1.0 - 0.9 * smooth(0.25, 0.7, rock))                    # … and nothing tall stands on bare slabs
         out["wood"] = thin * land_ * (1.0 - scree) * (1.0 if k.wood else 0.0)
         out["dwarf"] = land * (1.0 - scree) * (1.0 if k.dwarf else 0.0) * np.clip(
             1.0 - smooth(self.tree + 0.8 * k.tree_width, self.tree + 2.6 * k.tree_width, up + 60.0 * patch) - 0.75 * out["wood"], 0.0, 1.0)
@@ -623,16 +625,16 @@ class Shape:
             q2[:, 0] += 1.4 * wob
             q2[:, 1] += 1.4 * facets(x - z, y + z, 31.0, self.seed + 82)
             out, crack, wt, tot = lay * 0.9, np.zeros(len(q)), 1.0, 0.9
-            for o, j in enumerate(k.joint):
+            for o, j in enumerate((*k.joint, 0.36 * k.joint[-1])):
                 seen = smooth(1.2, 2.4, j / np.maximum(size, 0.01))
                 if not seen.any():
                     break
-                v, c = _blocks(q2, j, k.upright, k.tilt, self.seed + 90 + o, np.maximum(1.5 * size, 0.07) / j)
-                g = wt * seen * (1.0 - 0.75 * k.smooth * (o > 0))
+                v, c = _blocks(q2, j, k.upright, k.tilt, self.seed + 90 + o, np.maximum(1.3 * size, 0.025) / j)
+                g = wt * seen * (1.0 - 0.75 * k.smooth * (o > 0)) * (1.0 if o < 3 else 0.7)
                 c = c * seen
                 out = out + g * v
                 crack = np.maximum(crack, c * (1.0 - 0.6 * k.smooth) * (1.0 - 0.25 * o))
-                tot += g
+                tot += g if o < 3 else 0.0
                 wt *= 0.55
             if k.smooth:
                 sl = 0.5 + 0.5 * noise(x + 0.6 * z, y - 0.6 * z, 19.0, self.seed + 97, 3)
@@ -707,7 +709,7 @@ def _blocks(q, size, upright, tilt, seed, soft=0.05):
                 second = np.where(near, first, np.minimum(second, d))
                 val = np.where(near, face, val)
                 first = np.where(near, d, first)
-    edge = 1.0 - smooth(0.0, min(0.055 + 0.04 / size, 0.12), second - first)
+    edge = 1.0 - smooth(0.0, np.clip(np.maximum(0.10 / size, soft), 0.004, 0.10), second - first)            # (a crack is a hand wide, whatever the block)
     val = val + 0.5 * (other - val) * (1.0 - smooth(0.0, 1.0, (second - first) / np.maximum(soft, 1e-3)))
     return np.clip(val, 0.0, 1.0), edge
 
