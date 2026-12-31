@@ -2,8 +2,10 @@
 what is where on each: ``machine_parts/lift_turntable.LOOKS``."""
 from __future__ import annotations
 
+import math
+
 from ..machine_frame import Klass, Machine, Mount, Plan
-from ..machine_parts.lift_turntable import LOOKS, Stood, boxes
+from ..machine_parts.lift_turntable import LOOKS, TURNS, Stood, boxes, link_of
 
 
 def n(look, r, w, height, reach) -> dict:
@@ -15,6 +17,12 @@ BENT = (Klass("11", "11 m, electric, narrow", 3.7, n("bent_11", .28, .23, 10.0, 
 STRAIGHT = (Klass("14", "14 m", 7.0, n("straight_14", .428, .31, 13.56, 11.02), 2), Klass("20", "20 m", 11.4, n("straight_20", .47, .36, 19.81, 16.51), 4), Klass("26", "26 m", 17.5, n("straight_26", .50, .40, 25.8, 22.71), 2),
             Klass("40", "40 m", 20.7, n("straight_40", .58, .45, 38.1, 24.38), 1))
 OLD = (Klass("12", "12 m", 5.3, n("old_12", .43, .32, 12.19, 9.67), 1),)
+
+
+def four_steer(wheelbase, y) -> float:
+    """How far one with four steered wheels turns them: the inner ones no more than 45 degrees."""
+    f = wheelbase / 2
+    return min(TURNS["all"], math.floor(2 * math.degrees(math.atan2(f, f + y))) / 2)
 
 
 def plan_of(kind):
@@ -31,7 +39,7 @@ def plan_of(kind):
         solids = [(x0, x1, P.y(s.chassis[2]) * .96, s.chassis[3], s.chassis[4], False), (-g.wheelbase - r, -g.wheelbase + r, g.width / 2, 0.0, 2 * r - .04, False), (-r, r, g.width / 2, 0.0, 2 * r - .04, False),
                   *((a, b, h, s.zr, z, True) for a, b, h, z in boxes(P))]
         return Plan(round(rear, 4), round(max(r, x1), 4), s.chassis[3], s.zr, round(deck, 4), arm=(round(P.x(s.pivot[0]), 4), 0.0, round(P.z(s.pivot[1]), 4)), arm_wide=round(hi - lo, 3), ring=ring, mounts=mounts,
-                    look=P.name, solids=tuple(solids))
+                    look=P.name, solids=tuple(solids), link=link_of(P.name), angle={"all": four_steer(g.wheelbase, (g.width - g.tyre_w) / 2)})
     return plan
 
 

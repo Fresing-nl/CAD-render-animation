@@ -334,8 +334,10 @@ class Layout:
             look = {"tyre_r": r, "tyre_w": w, "tyre": f["tyre"], "driven": driven, "look": self.plan.look}
             ahead = 1 if x > mid else -1
             hung = self.plan.link(ahead, y, r, w) if self.plan.link and steer and y and not run.pair else None
-            if hung is None:
+            if hung is None or not hung.r:
                 side = lambda s, x=x, y=y: turned(x, s * y)                            # noqa: E731
+                if hung is not None:                                  # its cylinder is out of sight: only what turns beside each wheel
+                    pushes += [Node(f"knuckle_{mark}{'l' if s > 0 else 'r'}", f"Steering arm, {'front' if ahead > 0 else 'rear'}, {SIDES[s]}", on, (x, s * y, z), "z", side(s)) for s in (1, -1)]
             else:
                 side, more = self.linkage(hung, mark, on, (x, y, z), w, ahead, abs(x - mid), turned)
                 puts += more.puts

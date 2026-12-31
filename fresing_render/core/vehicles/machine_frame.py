@@ -66,7 +66,7 @@ class Plan:
     carriage: float = 0.0               # how wide the carriage is that forks hang on, 0 = as wide as what hangs in front may be
     look: str = ""                      # the finished look these places are for ("forklift_35"): the modules that have it draw it, the others are as ever
     angle: dict = field(default_factory=dict)       # {steer: degrees}: how far this one steers, where that is less than its wheels can
-    link: Optional[Callable] = None     # link(ahead, y, r, w) -> steering.Link: the cylinder, rods and arms that turn the wheels of an axle (ahead: +1 the front one, -1 a rear one); None = the axle draws its own
+    link: Optional[Callable] = None     # link(ahead, y, r, w) -> steering.Link: the cylinder, rods and arms that turn the wheels of an axle (ahead: +1 the front one, -1 a rear one); None = the axle draws its own; a link whose cylinder has no radius: it lies out of sight, only the nodes beside the wheels (knuckle_fl …)
     solids: tuple = ()                  # what a tool may not go into: ((x0, x1, half width – or (half width, ) = outside it: legs –, z0, z1, turns with the upper part), …)
 
 

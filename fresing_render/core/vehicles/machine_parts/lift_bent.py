@@ -131,8 +131,7 @@ def rig(v, base) -> Rig:
     lines += [*lines_up(P, base, v.ring[2]), S.tied("boom_hose", "Hoses to the boom", "lift_tower", ("lift_tower", W["out"]), (-.2, 0, 1), ("boom", (pin[0] + G[0], G[1], pin[2] + s.u)), (-1, 0, 0), .008, 1.08), *T.push_hose(s, "lift_tower", pin, W["back"])]
     lo = a.get("lo", 0.0)
     moves = [Move("riser", "Lower arm at" if a["kind"] == "one" else "Lower arms at", lo, a["hi"], "°", .5, lo), Move("raise", "Boom at", P.low, s.most, "°", .5, P.stow), Move("extend", "Boom out", 0.0, s.out, "m", .05)]
-    steer, more = T.steering(v)
-    out = Rig(moves, [*nodes, *n2], [*puts, *p2, *p3, *steer], [*rams, *more], lines, None, [*(("boom", (pin[0] - s.back, 0.0, pin[2] + s.u + e * s.h / 2)) for e in (1, -1)), *([("riser_2", (q["knee"][3][0], a["y"], q["knee"][3][1] + a["h"] / 2 + .01)), ("knee", (q["knee"][0][0] + .11, a["y"], q["knee"][0][1]))] if a["kind"] == "two" else [])])
+    out = Rig(moves, [*nodes, *n2], [*puts, *p2, *p3, *T.steering(v)], rams, lines, None, [*(("boom", (pin[0] - s.back, 0.0, pin[2] + s.u + e * s.h / 2)) for e in (1, -1)), *([("riser_2", (q["knee"][3][0], a["y"], q["knee"][3][1] + a["h"] / 2 + .01)), ("knee", (q["knee"][0][0] + .11, a["y"], q["knee"][0][1]))] if a["kind"] == "two" else [])])
     return out.add(T.front_end(s, P.name, last, tip, lambda p: p["raise"], T.level_at(s, tip), P.low, s.most))
 
 

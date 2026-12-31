@@ -18,6 +18,7 @@ from ._lift import (BOTH, FLAT, FRONT, K, SIDE, TOP, badge, bent, bolt, circle, 
 from . import lift_basket, lift_services as V, lift_slides
 from ._people import lower_controls
 from ._tele import ears
+from .steering import Link
 
 
 def deg(a):
@@ -115,40 +116,72 @@ def wheel(m, v):
         else:
             simple = [(.62, 1.0), (-.14, -.04), (.22, -.04), (1.00, 1.0)]
             m.add(K.tyre(r, w, q, [(simple, 0), ([(u + .5, -y) for u, y in simple[::-1]], 0)] if m.near else [], max(10, n * 3 // 4), .034 * r / .47, crown=.10, n=30 if m.near else 11))
-    d = w * (.12 if smooth else .06)                                     # the disc, set in from the outer edge
+    d, u = root_of(r, w) + .015, .5                                     # the disc, so far out that the axle's yoke has room behind it; how deep its dish is pressed
     e = w * .44
     if m.light:
         m.add(turned("RIM", "rim", [(0, e - .05), (q, e - .02), (q, -w * .4), (0, -w * .4)], 12))
         return
-    dish = [(q + .008, e + .010), (q - .004, e + .014), (q - .012, e), (q - .020, e - .030), (q - .030, d + .050), (q - .055, d + .018), (q * .62, d + .004), (q * .52, d + .030), (q * .46, d + .034), (q * .30, d + .034), (q * .30, -.02), (q - .03, -.02), (q - .018, -w * .40), (q + .006, -w * .42)]
-    rs = [0, .004, .008, .015, .012, .016, .05, .03, .012, 0, 0, .004, .004, 0]
+    dish = [(q + .008, e + .010), (q - .004, e + .014), (q - .012, e), (q - .020, e - .030 * u), (q - .030, d + .050 * u), (q - .055, d + .018 * u), (q * .62, d + .004 * u), (q * .52, d + .030 * u), (q * .46, d + .034 * u), (q * .30, d + .034 * u), (q * .30, d - .014), (q - .03, d - .014), (q - .018, -w * .40), (q + .006, -w * .42)]
+    rs = [0, .004, .008, .012, .010, .012, .03, .02, .006, 0, 0, .004, .004, 0]
     m.add(turned("RIM", "rim", rounded(dish, rs, 10 if m.close else 4), 64 if m.close else 40))
     hub = q * .30
     long = .5 * w - d - .012
-    m.add(turned("WHEEL HUB", "blackpaint" if not smooth else "chassis", [(0, d + long), (hub * .55, d + long), (hub * .72, d + long - .012), (hub * .78, d + .040), (hub * 1.02, d + .036), (hub * 1.02, -.03), (0, -.03)], 32))
-    m.add(K.around(bolt((q * .41, d + .034, 0), (0, 1, 0), .016, washer=False) if m.close else [rbox("BOLT", "zinc", (.024, .016, .024), (q * .41, d + .04, 0), 0, 0)], NUTS))
+    m.add(turned("WHEEL HUB", "blackpaint" if not smooth else "chassis", [(0, d + long), (hub * .55, d + long), (hub * .72, d + long - .012), (hub * .78, d + .024), (hub * 1.02, d + .020), (hub * 1.02, d - .014), (0, d - .014)], 32))
+    m.add(K.around(bolt((q * .41, d + .034 * u, 0), (0, 1, 0), .016, washer=False) if m.close else [rbox("BOLT", "zinc", (.024, .016, .024), (q * .41, d + .023, 0), 0, 0)], NUTS))
     if m.close:
-        m.add(K.around([rbox("HUB BOLT", "zinc", (.013, .008, .013), (hub * .62, d + long - .002, 0), .001, 0)], 6), rbox("VALVE", "zinc" if not smooth else "rim", (.010, .040, .010), (q * .74, d + .022, 0), .002, 0) if not smooth else None)
+        m.add(K.around([rbox("HUB BOLT", "zinc", (.013, .008, .013), (hub * .50, d + long + .003, 0), .001, 0)], 6), rbox("VALVE", "zinc" if not smooth else "rim", (.010, .040, .010), (q * .74, d + .012, 0), .002, 0) if not smooth else None)
 
 
-@drawn("axle")
-def steer_arm(m, v):
-    """The arm on a steered wheel its cylinder pushes on: up from the hub (0) and over to the pin at (``ahead``, -``long``), ``high`` over the hub."""
-    b, y, h = v.ahead, v.long, v.high
-    g = 1 if b > 0 else -1
-    o = rounded([(-g * .045, -y - .02), (-g * .045, .03), (g * .05, .03), (b + g * .035, -y + .035), (b + g * .035, -y - .035), (b - g * .03, -y - .035)][::-g], .022, 4)
-    for z in (h - .029, h + .019):
-        m.add(slab("STEERING ARM EAR", "chassis", o, TOP, z, z + .010, .002))
-    m.add(rbox("STEERING ARM EAR", "chassis", (.075, .045, h + .029), (0, .005, (h + .029) / 2), .006, 1), rbox("STEERING ARM EAR WEB", "chassis", (.050, .012, .05), (g * .005, -.012, h - .005), .002, 1))
-    m.add(tube("STEERING ARM PIN", "zinc", [(b, -y, h - .040), (b, -y, h + .040)], .011, 12 if m.close else 7))
+def root_of(r, w) -> float:
+    """How far outside a wheel's middle its hub begins to roll: behind the disc, clear of the axle's yoke."""
+    return max(.25 * w - .016, .155 * r * .72 + .008)
+
+
+def link_of(look):
+    """``Plan.link`` of a boom lift: a cylinder lies on each steered axle, on the side away from the machine's middle, a tie rod to each hub. The narrow one's is out of sight in its box."""
+    def link(ahead, y, R, w):
+        r = R * .155
+        beam, c = r * .82, .058 * R
+        if LOOKS[look].axles == "narrow":
+            return Link(0.0, 0.0, 0.0, round(root_of(R, w), 4), round(r * .74, 4), round(beam, 4), 0.0, 0.0)
+        high, rim = max(beam + c + .003, r * 1.02 + c * .84 + .005), R * (.60 if R <= .5 else .615) - .032
+        return Link(round(.10 * R, 4), round(high, 4), round(c, 4), round(root_of(R, w) - .001, 4), round(r * .74, 4), round(beam, 4), round(rim, 4), round(math.sqrt((.89 * rim) ** 2 - high ** 2) - .004, 4))
+    return link
+
+
+def axle_ends(m, v, x, y1, steer):
+    """What an axle's beam ends in at both wheels, from ``y1`` out: a tube with a yoke and its two upright pins, in the wheel's middle and inside its rim, which the hub turns about; or the hub's fixed end."""
+    R, w = v.tyre_r, v.tyre_w
+    r, y, z, n = R * .155, half_track(v) + (OUT if v.run == "lift_wide" else 0), R * .985, 36 if m.close else 16 if m.near else 6
+    c = root_of(R, w)
+    for s in BOTH:
+        if not steer:
+            m.add(revolve("AXLE", "castiron", [(0, y1 - .03), (r * .82, y1 - .03), (r * .82, y - r * 1.3), (r * 1.10, y - r * 1.1), (r * 1.10, y - .01), (r * .90, y + .01), (r * .90, y + c), (0, y + c)], n, "z").moved(np.array([[1, 0, 0], [0, 0, s], [0, -s, 0]], float), (x, 0, z)))
+            continue
+        i = y - r * 1.20
+        m.add(tube("AXLE", "castiron", [(x, s * (y1 - .03), z), (x, s * (i - .004), z)], r * .82, n))
+        if m.light:
+            continue
+        t, o, e = r * .74, r * 1.02, i - r * .55
+        q = [(e, -r * .72), (i, -o), (y, -o), (y, -t), (y - r * 1.05, -t), (i, -t * .72), (i, t * .72), (y - r * 1.05, t), (y, t), (y, o), (i, o), (e, r * .72)]
+        m.add(slab("AXLE YOKE", "castiron", [(s * a, b + z) for a, b in q][::s], FRONT, x - r * .66, x + r * .66, .006 if m.close else 0))
+        for a, b in ((-o, -t), (t, o)):                                      # the ears' ends are round: the wheel's disc turns past them
+            m.add(revolve("AXLE YOKE", "castiron", [(0, a), (r * .70, a), (r * .72, a + .004), (r * .72, b - .004), (r * .70, b), (0, b)], n, "z").moved(t=(x, s * y, z)))
+        m.add(*(tube("AXLE PIN", "castiron", [(x, s * y, z + g * (t * .985 - .0015)), (x, s * y, z + g * (o + r * .06))], r * .45, 24 if m.close else 8) for g in BOTH))
 
 
 @drawn("axle")
 def steer_plate(m, v):
-    """A round plate that turns with a wheel, ``long`` from the wheel's middle (0): whichever way that is turned, its edge is in the chassis."""
-    a = np.radians(np.linspace(-138, -42, 15 if m.close else 7))
-    o = [(.07, -v.wide / 2 - .006), (-.07, -v.wide / 2 - .006), *zip(v.long * np.cos(a), v.long * np.sin(a))]
-    m.add(slab("STEERING ARM", "chassis", o, TOP, .034, .046, .002), rbox("STEERING ARM EAR", "chassis", (.09, .05, .05), (0, -v.wide / 2 - .025, .012), .004, 1))
+    """What turns beside a wheel of the narrow one, the upright pin at 0: the housing between the yoke's ears, the hub out to the wheel's disc, and over them a round plate, ``long`` from the pin: whichever way that
+    is turned, its edge is in the chassis, where the cylinder is."""
+    r, c = v.tyre_r * .155, root_of(v.tyre_r, v.tyre_w) - .001
+    t, o, n = r * .74, r * 1.02, 30 if m.close else 16 if m.near else 6
+    m.add(revolve("STEERING KNUCKLE", "castiron", [(0, -t * .985), (t * .64, -t * .985), (t * .74, -t * .8), (t * .74, t * .8), (t * .64, t * .985), (0, t * .985)], n, "z"),
+          tube("STEERING KNUCKLE HUB", "castiron", [(0, 0, 0), (0, c, 0)], t * .86, n), tube("STEERING KNUCKLE HUB", "castiron", [(0, r * .72 + .002, 0), (0, c, 0)], o + .010, n))
+    z = o + r * .06 + .003
+    a, e = np.radians(np.linspace(-138, -42, 15 if m.close else 7)), r * 1.25
+    m.add(slab("STEERING ARM", "chassis", [(e, c), (-e, c), (-e, -v.tyre_w / 2 - .006), *zip(v.long * np.cos(a), v.long * np.sin(a)), (e, -v.tyre_w / 2 - .006)], TOP, z, z + .010, .002),
+          rbox("STEERING ARM", "chassis", (2 * e, c - r * .72 - .002, o * .7), (0, (c + r * .72 + .002) / 2, z - o * .3), .001, 0))
 
 
 OUT = .725                                                             # how far each wheel of the big one goes out with its axles
@@ -198,12 +231,19 @@ def chassis(m, v):
         if s.axles == "narrow":
             o = rounded([(x0, z0 + .13), (x0 + .16, z0), (x1 - .16, z0), (x1, z0 + .13), (x1, z1 - .06), (x1 - .07, z1), (x0 + .07, z1), (x0, z1 - .06)], .05, 6)
         else:
-            mid = (x0 + x1) / 2
-            o = rounded([(x0, z0 + .30 * d), (x0 + .20, z0 + .08 * d), (x0 + .62, z0), (x1 - .62, z0), (x1 - .20, z0 + .08 * d), (x1, z0 + .30 * d), (x1, z1 - .34 * d), (x1 - .16, z1 - .20 * d), (mid + .62, z1), (mid - .62, z1), (x0 + .16, z1 - .20 * d), (x0, z1 - .34 * d)], [.04, .08, .2, .2, .08, .04, .04, .15, .15, .15, .15, .04], 6)
+            mid, low = (x0 + x1) / 2, []
+            for end, x, g, on in ((x0, -wb, -1, steered(v)[1]), (x1, 0.0, 1, steered(v)[0])):       # over a steering cylinder the box ends higher up
+                if on:
+                    a, _b, top = bay(v, half_track(v))
+                    low.append([(end, max(top + .012, z0 + .30 * d)), (x + g * a, max(top, z0 + .02)), (x + g * (a - .012), z0)])
+                else:
+                    low.append([(end, z0 + .30 * d), (end - g * .20, z0 + .08 * d), (end - g * .62, z0)])
+            fillet = [[.03, .02, .006] if on else [.04, .08, .2] for on in steered(v)[::-1]]
+            o = rounded([*low[0], *low[1][::-1], (x1, z1 - .34 * d), (x1 - .16, z1 - .20 * d), (mid + .62, z1), (mid - .62, z1), (x0 + .16, z1 - .20 * d), (x0, z1 - .34 * d)], [*fillet[0], *fillet[1][::-1], .04, .15, .15, .15, .15, .04], 6)
         holes = []
         if s.axles != "narrow" and m.near:                                   # slots in the side plates, as they are cut; dark inside
-            holes = [rect(a, z0 + .34 * d, b, z0 + .56 * d, .04, 5) for a, b in ((x0 + .40, x0 + .62), (-wb / 2 - .17, -wb / 2 + .17), (x1 - .62, x1 - .40))]
-            m.add(rbox("CHASSIS HOLLOW", "dark", (x1 - x0 - .5, 2 * half - .08, .30 * d), ((x0 + x1) / 2, 0, z0 + .45 * d), 0, 0))
+            holes = [rect(a, z0 + .34 * d, b, z0 + .56 * d, .04, 5) for a, b in ((x0 + .40, x0 + .62), (-wb / 2 - .17, -wb / 2 + .17), (x1 - .62, x1 - .40)) if a > (-wb + .10 if steered(v)[1] else -99) and b < (-.10 if steered(v)[0] else 99)]
+            m.add(rbox("CHASSIS HOLLOW", "dark", (wb - .5, 2 * half - .08, .30 * d), (-wb / 2, 0, z0 + .45 * d), 0, 0))
         m.add(slab("CHASSIS", mat, o, SIDE, -half, half, .012, holes=holes))
         narrow_chassis(m, v, x0, x1, half, z0, z1) if s.axles == "narrow" else beams(m, v, half, z0, z1, zw, free, mat)
     ring_of(m, z1 - .02, v.ring[2] - .004, min(half * .98, .46) if s.axles != "slide" else .56, rx)
@@ -221,45 +261,42 @@ def steered(v) -> tuple:
     return v.steer in ("front", "all", "crab"), v.steer in ("rear", "all", "crab")
 
 
-def steer_back(r):
-    return round(.17 * r / .43, 3)
-
-
-def push_ears(m, x, g, foot, z0, a, r, mat):
-    """What the two steering cylinders of an axle at ``x`` push from: ears on its beam (``a`` = half its length, ``z0`` = its top), on the side ``g``, ``foot`` from the middle."""
-    b = g * steer_back(r) * 1.12
-    for q in BOTH:
-        y = q * foot
-        for z in (z0 - .002, z0 + .062):
-            m.add(slab("STEERING EAR", mat, rounded([(x + g * (a - .09), y - .04), (x + b + g * .035, y - .032), (x + b + g * .035, y + .032), (x + g * (a - .09), y + .04)][::g], .02, 4), TOP, z, z + .010, .002))
-        m.add(rbox("STEERING EAR WEB", mat, (.012, .075, .070), (x + g * (a - .075), y, z0 + .032), .002, 1), tube("STEERING PIN", "zinc", [(x + b, y, z0 - .012), (x + b, y, z0 + .082)], .011, 12 if m.close else 7))
+def bay(v, y) -> tuple:
+    """What the steering cylinder with its hoses needs over an axle: (from, to) ahead of the axle's middle, up to z."""
+    k = link_of(v.look)(1, y, v.tyre_r, v.tyre_w)
+    return round(k.rod - k.r * 1.3 - .006, 4), round(k.rod + k.r * 1.3 + .01, 4), round(v.tyre_r * .985 + k.high + 1.95 * k.r + .012, 4)
 
 
 def beams(m, v, half, z0, z1, zw, free, mat):
-    """Two axles: a box beam each, the front one rocks about a pin along the machine and is held by two short cylinders; hub motors' hoses."""
+    """Two axles: a box beam each – a flat top for the steering cylinder where it steers –, the front one rocks about a pin along the machine and is held by two short cylinders; hub motors' hoses."""
     wb, r = v.wheelbase, v.tyre_r
-    a, h = .13 * r / .43, .105 * r / .43
+    a, h, k = .13 * r / .43, .105 * r / .43, .155 * r * .82
     y1 = max(free - .02, half + .06)
     for x, rocks in ((0.0, True), (-wb, False)):
-        o = rounded([(-y1, zw - h * .62), (-half - .02, zw - h), (half + .02, zw - h), (y1, zw - h * .62), (y1, zw + h * .62), (half + .02, zw + h), (-half - .02, zw + h), (-y1, zw + h * .62)], [.02, .06, .06, .02, .02, .06, .06, .02], 4)
-        m.add(slab("AXLE BEAM", mat, o, FRONT, x - a, x + a, .010) if m.near else rbox("AXLE BEAM", mat, (2 * a, 2 * y1, 2 * h), (x, 0, zw), 0, 0))
+        g, steer = 1 if rocks else -1, steered(v)[0 if rocks else 1]
+        up = [(y1, zw + k), (-y1, zw + k)] if steer else [(y1, zw + h * .62), (half + .02, zw + h), (-half - .02, zw + h), (-y1, zw + h * .62)]
+        o = rounded([(-y1, zw - h * .62), (-half - .02, zw - h), (half + .02, zw - h), (y1, zw - h * .62), *up], [.02, .06, .06, .02, *([.02, .02] if steer else [.02, .06, .06, .02])], 4)
+        m.add(slab("AXLE BEAM", mat, o, FRONT, x - a, x + a, .010) if m.near else rbox("AXLE BEAM", mat, (2 * a, 2 * y1, h + k), (x, 0, zw + (k - h) / 2), 0, 0))
+        axle_ends(m, v, x, y1, steer)
         if m.light:
             continue
-        if steered(v)[0 if rocks else 1]:
-            push_ears(m, x, -1 if rocks else 1, half + .05, zw + h, a, r, mat)
+        top = zw + (k if steer else h)
+        if steer:                                                            # what the box stands on the beam with, behind the cylinder
+            e = sorted((x - g * a * .9, x + g * (bay(v, half_track(v))[0] - .012)))
+            m.add(rbox("AXLE SEAT", mat, (e[1] - e[0], 2 * half - .04, max(z0 - top, 0) + .05), ((e[0] + e[1]) / 2, 0, top - .01 + (max(z0 - top, 0) + .05) / 2), .004, 1))
         if rocks:
-            m.add(tube("ROCKING PIN", "castiron", [(x - a - .06, 0, zw), (x + a + .07, 0, zw)], .055, 24 if m.close else 12), tube("ROCKING PIN HEAD", "zinc", [(x + a + .07, 0, zw), (x + a + .085, 0, zw)], .070, 6))
-            top = z1 - .30 * (z1 - z0)
+            m.add(tube("ROCKING PIN", "castiron", [(x - a - .06, 0, zw), (x + a + .07, 0, zw)], .055 if not steer else .7 * k, 24 if m.close else 12), tube("ROCKING PIN HEAD", "zinc", [(x + a + .07, 0, zw), (x + a + .085, 0, zw)], .070, 6))
+            p, xr = z1 - .30 * (z1 - z0), x - (.070 if steer else 0)
             for q in BOTH:                                                 # the rocking cylinders beside the box
                 y = q * (half + .075)
-                m.add(slab("ROCKING EAR", mat, rounded([(q * (half - .01), top - .05), (q * (half + .13), top - .035), (q * (half + .13), top + .05), (q * (half - .01), top + .10)][::q], .02, 4), FRONT, x - .055, x - .040, .003), slab("ROCKING EAR", mat, rounded([(q * (half - .01), top - .05), (q * (half + .13), top - .035), (q * (half + .13), top + .05), (q * (half - .01), top + .10)][::q], .02, 4), FRONT, x + .040, x + .055, .003))
-                m.add(K.ram("ROCKING CYLINDER", (x, y, zw + h + .012), (x, y, top), .032, .10, across=(1, 0, 0), way=(q, 0, 0)))
-        else:
+                m.add(*(slab("ROCKING EAR", mat, rounded([(q * (half - .01), p - .05), (q * (half + .13), p - .035), (q * (half + .13), p + .05), (q * (half - .01), p + .10)][::q], .02, 4), FRONT, xr + u, xr + u + .015, .003) for u in (-.055, .040)))
+                m.add(K.ram("ROCKING CYLINDER", (xr, y, top + .012), (xr, y, p), .032, .10, across=(1, 0, 0), way=(q, 0, 0)))
+        elif not steer:
             m.add(slab("AXLE GUSSET", mat, rounded([(-half - .16, zw + h - .01), (half + .16, zw + h - .01), (half * .9, zw + h + .10), (-half * .9, zw + h + .10)], .03, 3), FRONT, x - .012, x + .012, .003))
-        if m.close:
+        if m.close:                                                        # the hub motors' hoses, on the side away from the steering
+            b = x - g * a
             for q in BOTH:
-                e = q * (y1 - .05)
-                m.add(K.hose([(x - a - .012, q * (half + .03), zw + h * .4), (x - a - .05, q * (half + .10), zw + h * .9), (x - a - .03, e, zw + h * .5)], .011))
+                m.add(K.hose([(b - g * .008, q * (half + .03), zw - h * .1), (b - g * .045, q * (half + .10), zw + h * .2), (b - g * .008, q * (y1 - .05), zw)], .011))
 
 
 def narrow_chassis(m, v, x0, x1, half, z0, z1):
@@ -276,29 +313,31 @@ def narrow_chassis(m, v, x0, x1, half, z0, z1):
                 m.add(rbox("BATTERY LATCH", "blackpaint", (.09, .012, .035), (x, q * (w + .004), z1 - .05), .004, 1))
             m.add(rbox("FORK POCKET", "dark", (.24, .008, .075), ((a + b) / 2, q * (w + .001), z0 + .11), .004, 1))
     m.box(a, b, w, z0 + .05, z1 + .03)
-    for x in (0.0, -wb):
+    for x, on in zip((0.0, -wb), steered(v)):
+        axle_ends(m, v, x, half, on)
         m.add(rbox("AXLE COVER", "chassis", (.20, 2 * half - .01, .11), (x, 0, r * .985 + .06), .02, 2))
 
 
 def slide_out(m, v, x0, x1, half, z0, z1, zw, free):
     """The big one: a deep box in the middle, a cross member at each axle whose inner beams slide out to both sides, the cylinders that push them."""
-    wb, mat = v.wheelbase, "chassis"
+    wb, mat, k = v.wheelbase, "chassis", .155 * v.tyre_r * .82
     m.add(slab("CHASSIS", mat, rounded([(x0, -half * .6), (x0 + .3, -half), (x1 - .3, -half), (x1, -half * .6), (x1, half * .6), (x1 - .3, half), (x0 + .3, half), (x0, half * .6)], .06, 6), TOP, z0, z1, .020))
     for x, e in ((0.0, x1), (-wb, x0)):
         g = 1 if x > -1 else -1
-        b, a = sorted((e - g * .10, x + g * .02))
+        b, a = sorted((e - g * .10, x - g * .01))
         for q in BOTH:                                                     # two long beams from the box to the cross member
             t = [(b, q * .18), (a, q * .30), (a, q * .46), (b, q * .42)] if g > 0 else [(b, q * .30), (a, q * .18), (a, q * .42), (b, q * .46)]
             m.add(slab("LONG BEAM", mat, rounded(t[::q], .01, 2), TOP, zw - .13, zw + .15, .008))
         y = min(free - .16, .74)
-        if m.near and steered(v)[0 if x > -1 else 1]:
-            push_ears(m, x, -g, .35, zw + .16, .18, v.tyre_r, mat)
-        m.add(rbox("CROSS MEMBER", mat, (.36, 2 * y, .32), (x, 0, zw), .018, 3))
+        steer = steered(v)[0 if x > -1 else 1]
+        up, axle = zw + (k if steer else .16), max(free - y + .06, .05) / 2 + (free + y) / 2 - .02      # flat and low under the steering cylinder
+        axle_ends(m, v, x, axle, steer)
+        m.add(rbox("CROSS MEMBER", mat, (.36, 2 * y, up - zw + .16), (x, 0, (up + zw - .16) / 2), .018, 3))
         m.box(min(x, e), max(x, e), .44, zw - .13, zw + .15)
         for q in BOTH:
-            m.add(rbox("SLIDE-OUT BEAM", "galv", (.27, max(free - y + .06, .05), .23), (x, q * ((free + y) / 2 - .02), zw), .010, 1))
+            m.add(rbox("SLIDE-OUT BEAM", "galv", (.27, max(free - y + .06, .05), up - zw + .12 - (.045 if not steer else .015)), (x, q * ((free + y) / 2 - .02), (up - (.045 if not steer else .015) + zw - .12) / 2), .010, 1))
             if m.near:
-                m.add(rbox("BEAM COLLAR", mat, (.40, .05, .36), (x, q * (y - .025), zw), .010, 1))
+                m.add(rbox("BEAM COLLAR", mat, (.40, .05, up - zw + (.18 if steer else .20)), (x, q * (y - .025), (up + (0 if steer else .02) + zw - .18) / 2), .010, 1))
                 m.add(K.ram("AXLE CYLINDER", (x - g * .235, q * .18, zw + .02), (x - g * .235, q * (free - .05), zw + .02), .034, .40, across=(0, 0, 1), way=(-g, 0, 0)))
                 m.add(rbox("AXLE CYLINDER EAR", mat, (.12, .012, .10), (x - g * .19, q * (free - .05), zw + .02), .003, 1), rbox("AXLE CYLINDER EAR", mat, (.12, .012, .10), (x - g * .19, q * .18, zw + .02), .003, 1))
 
@@ -1163,24 +1202,13 @@ def boxes(P) -> list:
     return out
 
 
-def steering(v) -> tuple:
-    """The cylinders that turn the steered wheels, between the axle's beam and an arm on each wheel. -> (puts, rams)."""
-    P = LOOKS[v.look]
-    puts, rams = [], []
-    if P.axles == "narrow":                                                  # its cylinder sits inside: a round plate on each wheel's pin goes in there
-        d = round(half_track(v) - narrow_half(v) + .015, 3)
-        for x, mark, on in ((0.0, "f", steered(v)[0]), (-v.wheelbase, "r", steered(v)[1])):
-            puts += [Put("lift_steer_plate", {"long": d, "wide": v.tyre_w}, f"wheel_{mark}{e}", (x, s * half_track(v), round(v.tyre_r * .985, 4)), "axle", (1, s)) for s, e in ((1, "l"), (-1, "r")) if on]
-        return puts, rams
-    r = v.tyre_r
-    y, wide = half_track(v) + (OUT if v.run == "lift_wide" else 0), P.axles == "slide"
-    z = round(r * .985 + (.16 if wide else .105 * r / .43) + .035, 4)
-    foot, back, long = .35 if wide else P.chassis[2] * v.width / P.wide + .05, steer_back(r), round(.13 * v.tyre_w / .31 + .035, 3)
-    for x, mark, on, g in ((0.0, "f", steered(v)[0], -1), (-v.wheelbase, "r", steered(v)[1], 1)):        # behind the front axle, before the rear one: out of the way of the box's ends
-        for s, e in ((1, "l"), (-1, "r")) if on else ():
-            puts.append(Put("lift_steer_arm", {"ahead": round(g * back, 3), "long": long, "high": round(z - r * .985, 3)}, f"wheel_{mark}{e}", (x, s * y, round(r * .985, 4)), "axle", (1, s)))
-            rams.append(Ram(f"steer_{mark}{e}", "Steering cylinder", ("body", (x + g * back * 1.12, s * foot, z)), (f"wheel_{mark}{e}", (x + g * back, s * (y - long), z)), round(.022 * r / .43, 4), (0.0, 0.0, 1.0)))
-    return puts, rams
+def steering(v) -> list:
+    """What turns beside the narrow one's steered wheels; the others' cylinder, rods and hubs come from the frame (``link_of``)."""
+    if LOOKS[v.look].axles != "narrow":
+        return []
+    d = round(half_track(v) - narrow_half(v) + .015, 3)
+    return [Put("lift_steer_plate", {"long": d, "tyre_r": v.tyre_r, "tyre_w": v.tyre_w}, f"knuckle_{mark}{e}", (x, s * half_track(v), round(v.tyre_r * .985, 4)), "axle", (1, s))
+            for x, mark, on in ((0.0, "f", steered(v)[0]), (-v.wheelbase, "r", steered(v)[1])) if on for s, e in ((1, "l"), (-1, "r"))]
 
 
 RUN_ASKS = ("wheelbase", "width", "tyre_r", "tyre_w", "rear_r", "rear_w", "steer")
@@ -1188,11 +1216,10 @@ TURNS = {"rear": 34.0, "front": 34.0, "all": 32.0, "crab": 28.0}
 MODULES = (
     Body("lift_house", "Turntable with its hoods", house, asks=("look", "ring", "arm", "wheelbase", "width", "top"), base="lift_chassis", budget=(90000, 20000, 1000)),
     Shape("lift_chassis", "Chassis", chassis, asks=("look", "ring", "wheelbase", "width", "top", "tyre_r", "tyre_w", "clear", "steer", "run"), budget=(26000, 7000, 420)),
-    Run("lift_four", "Four wheels", None, asks=RUN_ASKS, wheels=rows, wheel="lift_wheel", steers=("rear", "front", "all", "crab"), angle=TURNS),
-    Run("lift_wide", "Four wheels, axles slid out", None, asks=RUN_ASKS, wheels=lambda v: rows(v, OUT), wheel="lift_wheel", steers=("rear", "front", "all", "crab"), angle=TURNS),
+    Run("lift_four", "Four wheels", None, asks=RUN_ASKS, wheels=rows, wheel="lift_wheel", steers=("rear", "front", "all", "crab"), angle=TURNS, beam=False),
+    Run("lift_wide", "Four wheels, axles slid out", None, asks=RUN_ASKS, wheels=lambda v: rows(v, OUT), wheel="lift_wheel", steers=("rear", "front", "all", "crab"), angle=TURNS, beam=False),
     Shape("lift_wheel", "Wheel", wheel, asks=("tyre_r", "tyre_w", "tyre", "driven", "look")),
-    Shape("lift_steer_arm", "Steering arm", steer_arm, asks=("ahead", "long", "high")),
-    Shape("lift_steer_plate", "Steering plate", steer_plate, asks=("long", "wide")),
+    Shape("lift_steer_plate", "Steering plate", steer_plate, asks=("long", "tyre_r", "tyre_w")),
     Shape("lift_boom", "Boom section", boom, asks=("long", "high", "wide", "thick", "part", "back", "drop", "sizes", "ahead", "up", "scale", "look", "count"), budget=(16000, 2600, 420)),
     Shape("lift_level", "Level head", level, asks=("long", "high", "drop", "scale", "back", "up")), Shape("lift_jib", "Jib", jib, asks=("long", "scale")), Shape("lift_jib_links", "Jib's link bars", jib_links, asks=("long", "scale"), budget=(4000, 700, 90)),
     Shape("lift_head", "Basket's head", head, asks=("scale", "count", "up")), Shape("lift_basket", "Basket", platform, asks=("wide", "long", "ahead", "up", "scale", "count", "high", "look"), budget=(26000, 5200, 900)))

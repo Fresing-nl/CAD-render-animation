@@ -10,6 +10,8 @@ from fresing_render.core.vehicles import machine_frame as F, modular as M
 from fresing_render.core.vehicles.machine_parts import shapes, steering as S
 
 LINKED = ("compact_4m", "compact_6m", "farm_9m", "farm_old_6m", "heavy_23t")
+LIFTS = ("bent_14m", "bent_18m", "straight_20m", "straight_40m", "boom_old_12m")      # these steer behind, or with all four
+
 
 
 def link(lay, end):
@@ -22,11 +24,11 @@ def link(lay, end):
     return k, S.fitted(k, round(y, 4), round(w, 4), round(most, 2), round(lay.wheelbase, 4)), (x, y, r * .985), g
 
 
-@pytest.mark.parametrize("start", LINKED)
+@pytest.mark.parametrize("start", LINKED + LIFTS)
 def test_rods_meet_the_arms(start):
     lay = F.FRAME.layout(F.starts()[start][1])
     most = lay.steer_move.hi
-    for end in "fr" if lay.steer == "all" else "f":
+    for end in lay.rods:
         k, q, (x, y, z), g = link(lay, end)
         for a in np.linspace(-most, most, 13):
             s = lay.rig.solve({"steer": float(a)})
@@ -74,7 +76,7 @@ def test_a_cylinder_is_hollow_and_its_piston_fits(foot):
             assert all((w ^ i.translate((out, 0, 0))).volume() < 1e-9 for i in inner), out
 
 
-@pytest.mark.parametrize("start", LINKED)
+@pytest.mark.parametrize("start", LINKED + LIFTS)
 def test_a_machine_that_drives_takes_its_rods_along(start):
     """The app's own drive steers every wheel as the ground wants it, the rod goes to where both tie rods fit best: they come within 12 mm of it at half lock and 24 mm at full, inside the ball's housing."""
     from fresing_render.core import vehicle_rig as V
