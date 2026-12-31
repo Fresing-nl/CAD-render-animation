@@ -1,5 +1,8 @@
 # 1018w3 · Walls, steps and fences
 
+**16:17 Amsterdam** — [All 70 picture pairs](../../1018_page/w3/README.md) are ready, including another front and three views on foot. The six streets each more than doubled their kinds. Timing the same 200 houses next.
+![A walk past forty houses in the sun](../../1018_page/w3/walk14.jpg)
+
 **16:15 Amsterdam** — The 52 close views and 13 wider views are ready. The original 684 drawings and 16 close houses still match. Three street views and the timing run come next.
 ![A three-metre view of the deck joining two bays](../../1018_page/w3/B03front.jpg)
 
