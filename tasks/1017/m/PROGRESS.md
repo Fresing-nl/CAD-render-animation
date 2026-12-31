@@ -1,5 +1,8 @@
 # 1017m – Accessories and name plates in the cab
 
+**01:19 UTC** · The wipers hid the names on the first try. The higher clips clear them. The tester also found two tight spots beside the seats. I’m checking the amended fit on both drive sides.
+![Four plates by day](../../1017_page/m/day.jpg) ![Two of them lit](../../1017_page/m/night.jpg)
+
 **01:10 UTC** · All eight plate shapes are drawn. I checked the name entry and reopening. Next come the fittings and the view through the glass.
 ![A lit plate](../../1017_page/m/plate-neon.jpg) ![An engraved plate](../../1017_page/m/plate-engraved.jpg)
 
