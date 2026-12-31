@@ -68,7 +68,7 @@ def as_photo(what, i, folder, w, n, tag=""):
         scenes.room(*FLOOR[what])
     name, pw, ph, p = PHOTOS[what][i]
     if what == "gloves":
-        k = dict(faces=("palm", "palm"), lay=(((0, 0, 0), 0, 1), ((152, 0, 0), 2, -1)))
+        k = dict(faces=("palm", "palm"), lay=(((0, 0, 0), 0, 1), ((148, 0, 0), 0, -1)))
     else:
         k = {"radio": dict()}.get(what, {})
     r = importlib.import_module(what).build(**k)

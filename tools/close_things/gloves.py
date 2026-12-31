@@ -17,18 +17,18 @@ import looks as L
 
 # ------------------------------------------------------------ sizes (the flat pieces; index finger at -x, hem at y = 0)
 THICK = 1.15
-TIP = ((-60., 226.), (-22.5, 243.), (17.5, 238.), (56., 213.))         # finger tips
-FOOT = ((-49.5, 140.), (-16.5, 146.), (16.5, 143.), (47.5, 128.))   # their middles at the root
-WIDE = ((32.5, 33.5), (31.5, 33.5), (31., 33.), (29.5, 26.))         # their widths: root, near the tip
+TIP = ((-51.5, 235.), (-19.5, 251.), (19., 245.), (51., 222.))         # finger tips
+FOOT = ((-48., 141.), (-16.5, 146.), (17., 143.), (46., 129.))   # their middles at the root
+WIDE = ((29., 29.5), (31., 31.5), (31., 31.), (26., 23.))         # their widths: root, near the tip
 CROTCH = ((-34.5, 160.), (-.5, 164.), (33.5, 156.))
-SIDE_L = ((-66., 0.), (-60., 24.), (-57., 50.), (-62., 80.), (-67., 118.))    # hem, wrist, side of the hand
-SIDE_R = ((63.5, 112.), (61.5, 76.), (56., 48.), (60., 23.), (66., 0.))
-THUMB = ((-65., 124.), (-60., 92.), (-24., 52.), (-6., 82.), (13., 138.), (17., 160.), (11., 174.), (-3., 176.), (-13., 167.), (-34., 148.))
+SIDE_L = ((-66., 0.), (-60., 24.), (-56., 50.), (-56.5, 80.), (-60., 118.))    # hem, wrist, side of the hand
+SIDE_R = ((58.5, 112.), (56., 76.), (55., 48.), (60., 23.), (66., 0.))
+THUMB = ((-58.5, 124.), (-55., 92.), (-24., 52.), (-6., 82.), (13., 138.), (17., 160.), (11., 174.), (-3., 176.), (-13., 167.), (-34., 148.))
 ELASTIC_Y, ELASTIC_W, ELASTIC_PULL = 52., 15., .36
 CUFF = 24.                                                          # how far the cuff stands open
 SETTLE = (2, .4, 1.)                                                # hide is stiff: it eases and creases, it does not fall flat (steps, air, weight)
 STEP = 4.2                                                          # the solver's mesh
-WHEAT, WHEAT_D = (.40, .255, .092), (.25, .145, .047)
+WHEAT, WHEAT_D = (.43, .275, .088), (.27, .160, .046)
 
 
 def outline():
@@ -237,6 +237,11 @@ def one(name, face, seed, mats, parent):
         g.v[:, 2] += w * near_
     hands = lambda p: np.clip(np.interp(p[:, 1], (60, 150, 215, 245), (.12, .5, .85, 1.)) * (.75 + .25 * smooth_noise(p[:, :2], 60, seed + 5)), 0, 1)
     gg = g
+    # no two gloves of a pair settle alike: fingers lie a little apart, one hide stretched more than the other
+    for q in (g, t):
+        w = np.clip((q.v[:, 1] - 70) / 120, 0, 1)
+        for k_ in (0, 1):
+            q.v[:, k_] += smooth_noise(q.v[:, :2] * (1, .35), 34, seed + 71 + k_) * (1.5, 1.0)[k_] * w
     # which way out: the top panel looks up
     flat3 = gg.r - (400, 90, 0) * (panel == 1)[:, None]
     a_ = K.add(name + " hand", gg, hide, smooth=180, sub=0, solid=(THICK, -1, "plain"), touch=hands(flat3), fold=creases(flat3, seed), parent=parent)
@@ -252,7 +257,11 @@ def one(name, face, seed, mats, parent):
     for _ in range(1):
         lp[1:-1] = lp[1:-1] * .5 + (lp[:-2] + lp[2:]) * .25
     e = K.even(lp, K.level(230, 90, 30), True)
-    K.add(name + " binding", K.tube(e, 2.7, 12, closed=True), bind, smooth=180, parent=parent)
+    bound = K.level(1, 0, 0)
+    if not bound:
+        K.add(name + " binding", K.tube(e, 2.2, 8, closed=True), bind, smooth=180, parent=parent)
+    else:
+        K.add(name + " binding", binding(g, panel, seed), bind, smooth=70, parent=parent)
     if K.LEVEL == 0:
         rows = []
         # the row runs 6 mm above the hem, on both panels
@@ -261,7 +270,7 @@ def one(name, face, seed, mats, parent):
             r2 = g.r[idx] - ((400, 90, 0) if pan else (0, 0, 0))
             xs = np.linspace(-55.5, 55.5, 60)
             line, nrm = on(g, idx, r2[:, :2], np.c_[xs, np.full(60, 5.6)], pan)
-            rows.append(K.stitches(line, nrm, 3.4, 2.5, .28, .16, seed=seed))
+            rows.append(K.stitches(line, nrm, 3.6, 2.6, .2, .86, seed=seed, sag=.6))
         # the thumb's foot: two rows
         r2 = t.r[:m]
         idx = np.arange(m)
@@ -275,7 +284,7 @@ def one(name, face, seed, mats, parent):
             q = np.array((pth[0] + w[0] * off + u[0] * 2, pth[1] + mid * off, pth[2] + w[1] * off - u[1] * 9))
             q = K.even(K.fillet(q, 9, 8), 60)
             line, nrm = on(t, idx, flat, q, 0)
-            rows.append(K.stitches(line, nrm, 3.2, 2.4, .28, .2, seed=seed + 3))
+            rows.append(K.stitches(line, nrm, 3.2, 2.3, .23, .04, seed=seed + 3))
         # the elastic's zigzag shows as a row across the back
         pan = 0 if face == "back" else 1
         idx = np.flatnonzero(panel == pan)
@@ -283,8 +292,45 @@ def one(name, face, seed, mats, parent):
         xs = np.linspace(-50, 50, 90)
         for yy in (ELASTIC_Y - 3.5, ELASTIC_Y + 3.5):
             line, nrm = on(g, idx, r2[:, :2], np.c_[xs, np.full(90, yy)], pan)
-            rows.append(K.stitches(line, nrm, 2.9, 2.2, .3, .0, seed=seed + 9))
+            rows.append(K.stitches(line, nrm, 2.9, 2.1, .23, -.03, seed=seed + 9))
         K.add(name + " stitches", K.join(rows), yarn, smooth=180, parent=parent)
+
+
+def binding(g, panel, seed):
+    """The hem's binding: a strip of thin hide folded flat over the raw edge, its end lapped over its beginning."""
+    rng = np.random.default_rng(seed)
+    a, b, n = [], [], []
+    for pan in (0, 1):
+        idx = np.flatnonzero(panel == pan)
+        flat = (g.r[idx] - ((400, 90, 0) if pan else (0, 0, 0)))[:, :2]
+        xs = np.linspace(-64.5, 64.5, 110)
+        lo, nl = on(g, idx, flat, np.c_[xs, np.full(110, .4)], pan)
+        hi, nh = on(g, idx, flat, np.c_[xs * .985, 7.4 + .35 * np.sin(xs / 9. + pan) + .2 * rng.normal(0, 1, 110).cumsum() / 6], pan)
+        k = slice(None) if pan == 0 else slice(None, None, -1)
+        a.append(lo[k]), b.append(hi[k]), n.append(unit(nl + nh)[k])
+    a, b, n = np.vstack(a), np.vstack(b), np.vstack(n)
+    for _ in range(5):                           # round the two sides the strip turns over without a corner
+        a, b, n = (q * .5 + (np.roll(q, 1, 0) + np.roll(q, -1, 0)) * .25 for q in (a, b, n))
+    n = unit(n)
+    n = unit(n - unit(b - a) * (n * unit(b - a)).sum(1)[:, None])
+    m = len(a)
+    t, lap = .8, np.clip(1 - np.abs(np.arange(m) - 32) / 5., 0, 1)[:, None] ** .3 * .75
+    in_ = unit(b - a)
+    row = [b + n * .1, b + n * (t * .8 + lap), b - in_ * .7 + n * (t + lap), a * .5 + b * .5 + n * (t + .25 + lap), a + n * (t + .1 + lap)]
+    mid = a - n * THICK / 2
+    row += [mid + (n * math.cos(q) - in_ * math.sin(q)) * (THICK / 2 + t + lap) for q in np.linspace(.45, math.pi - .45, 5)]
+    row += [a - n * (THICK + t), b - in_ * .7 - n * (THICK + t), b - n * (THICK + t * .8), b - n * (THICK + .1)]
+    v = np.stack(row, 1)
+    k = v.shape[1]
+    run, across = K.lengths(a), np.cumsum(np.r_[0, np.linalg.norm(np.diff(v[0], axis=0), axis=1)])
+    r = np.zeros_like(v)
+    r[..., 0], r[..., 1] = run[:, None], across[None]
+    f = [(i * k + j, (i + 1) % m * k + j, (i + 1) % m * k + j + 1, i * k + j + 1) for i in range(m) for j in range(k - 1)]
+    return K.outward(K.Geo(v.reshape(-1, 3), f, r.reshape(-1, 3)))
+
+
+def unit(v):
+    return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 
 
 def on(g, idx, flat, q, low):
@@ -384,19 +430,20 @@ def dress(ob, flesh, y):
     round_(ob)
 
 
-def build(faces=("palm", "back"), wear=.55, seed=5, colour=WHEAT, dark=WHEAT_D, lay=None):
+def build(faces=("palm", "back"), wear=.5, seed=5, colour=WHEAT, dark=WHEAT_D, lay=None):
     root = K.begin("Leather work gloves")
-    hide = L.leather("cowhide, grain side", colour, dark, grain=1.05, depth=.085, rough=.56, soil=wear, crease=.55, soil_colour=(.16, .085, .038))
+    hide = L.leather("cowhide, grain side", colour, dark, grain=.85, depth=.075, rough=.55, soil=min(1, wear * 1.7), crease=.7, rumple=.42, soil_colour=(.150, .098, .040))
+    palm = L.leather("cowhide, palm with its seam", colour, dark, grain=.85, depth=.075, rough=.55, soil=min(1, wear * 1.7), crease=.7, rumple=.42, soil_colour=(.150, .098, .040), gunn=(34., 149., 9.))
     flesh = L.suede("cowhide, flesh side", (.56, .41, .23))
     yarn = L.thread("waxed thread", (.60, .47, .27))
-    bind = L.leather("binding", [c * 1.05 for c in colour], dark, grain=.8, depth=.05, rough=.5, soil=wear * .7, crease=.3, soil_colour=(.16, .085, .038))
+    bind = L.leather("binding", [c * .8 for c in colour], [c * .8 for c in dark], grain=.7, depth=.07, rough=.5, soil=min(1, wear * 1.5), crease=.5, rumple=.12, soil_colour=(.150, .098, .040))
     # left hand and right hand: the second is cut mirrored
     lay = lay or (((-78, 0, 0), 7, 1), ((80, -6, 0), -9, -1))
     for i, (face, (at, turn, hand)) in enumerate(zip(faces, lay)):
         e = K.pivot("glove " + "LR"[i], at)
         mir = hand if face == "palm" else -hand
         e.rotation_euler[2] = math.radians(turn)
-        one("glove " + "LR"[i], face, seed + i * 11, (hide, flesh, yarn, bind), e)
+        one("glove " + "LR"[i], face, seed + i * 11, (palm if face == "palm" else hide, flesh, yarn, bind), e)
         if mir < 0:
             for ob in e.children:
                 me = ob.data

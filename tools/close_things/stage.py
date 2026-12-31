@@ -35,7 +35,7 @@ def fresh():
     c = sc.cycles
     c.samples, c.use_denoising, c.denoiser = 96, True, "OPENIMAGEDENOISE"
     c.use_adaptive_sampling, c.adaptive_threshold = True, .02
-    c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces = 8, 3, 4, 8
+    c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces = 7, 2, 4, 7
     c.sample_clamp_indirect = 6
     c.caustics_reflective = c.caustics_refractive = False
     c.blur_glossy = .6

@@ -80,17 +80,19 @@ PHOTOS = {
     ],
     "gloves": [                 # one glove of the pair, palm up, in its own place: x across from the middle finger's seam, y from the hem
         ("New-gloves-Sunday-October-28-2018-30665134027", 960, 717, [
-            ("fore finger", (-60, 226, 12), (187, 120)), ("middle finger", (-22.5, 243, 12), (277, 89)), ("ring finger", (17.5, 238, 12), (371, 104)),
-            ("little finger", (56, 213, 12), (453, 157)), ("thumb", (5, 176, 26), (334, 250)), ("wrist, left", (-57, 44, 8), (229, 502)),
-            ("wrist, right", (56, 48, 8), (404, 481)), ("hem, left", (-66, 0, 6), (150, 599))]),
+            ("fore finger", (-51, 231, 8), (187, 120)), ("middle finger", (-21, 247.5, 8), (277, 89)), ("ring finger", (17, 241, 8), (371, 104)),
+            ("little finger", (50, 218, 8), (453, 157)), ("thumb", (5, 176, 26), (334, 250)), ("wrist, left", (-38, 55, 8), (229, 502)),
+            ("wrist, right", (38.5, 55, 8), (404, 481)), ("hem, left", (-62, 14, 6), (150, 599)),
+            ("right glove, little finger", (98, 218, 8), (538, 176)), ("right glove, ring finger", (131, 241, 8), (614, 108)),
+            ("right glove, middle finger", (168, 247.5, 8), (690, 90)), ("right glove, fore finger", (199, 231, 8), (776, 126)), ("right glove, hem", (210, 14, 6), (850, 632))]),
         ("Cowhide-leather-gloves-P1000228", 960, 721, [
-            ("fore finger", (-60, 226, 12), (254, 103)), ("middle finger", (-22.5, 243, 12), (339, 76)), ("ring finger", (17.5, 238, 12), (411, 93)),
-            ("little finger", (56, 213, 12), (477, 142)), ("thumb", (5, 176, 26), (394, 275)), ("wrist, left", (-57, 44, 8), (267, 502)),
-            ("hem, left", (-66, 0, 6), (226, 594)), ("crotch, first", (-34.5, 160, 10), (311, 275)), ("crotch, last", (33.5, 156, 10), (432, 257))]),
+            ("fore finger", (-51, 231, 8), (254, 103)), ("middle finger", (-21, 247.5, 8), (339, 76)), ("ring finger", (17, 241, 8), (411, 93)),
+            ("little finger", (50, 218, 8), (477, 142)), ("thumb", (5, 176, 26), (394, 275)), ("wrist, left", (-38, 55, 8), (267, 502)),
+            ("hem, left", (-62, 14, 6), (226, 594)), ("crotch, first", (-34.5, 160, 10), (311, 275)), ("crotch, last", (33.5, 156, 10), (432, 257))]),
         ("Leather-gloves-palms-P1010047", 960, 721, [
-            ("fore finger", (-60, 226, 12), (175, 141)), ("middle finger", (-22.5, 243, 12), (254, 100)), ("ring finger", (17.5, 238, 12), (333, 110)),
-            ("little finger", (56, 213, 12), (411, 157)), ("crotch, first", (-34.5, 160, 10), (228, 312)), ("crotch, middle", (-.5, 164, 10), (298, 320)),
-            ("crotch, last", (33.5, 156, 10), (368, 307)), ("hem, left", (-66, 0, 6), (160, 648)), ("hem, right", (66, 0, 6), (394, 644))]),
+            ("fore finger", (-51, 231, 8), (175, 141)), ("middle finger", (-21, 247.5, 8), (254, 100)), ("ring finger", (17, 241, 8), (333, 110)),
+            ("little finger", (50, 218, 8), (411, 157)), ("crotch, first", (-34.5, 160, 10), (228, 312)), ("crotch, middle", (-.5, 164, 10), (298, 320)),
+            ("crotch, last", (33.5, 156, 10), (368, 307)), ("hem, left", (-62, 14, 6), (160, 648)), ("hem, right", (62, 14, 6), (394, 644))]),
     ],
 }
 

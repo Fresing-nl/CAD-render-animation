@@ -24,7 +24,7 @@ def terrace(sun=2.6, fence=True, sky="residential_garden", turn=40, seed=3):
     """Paving of concrete stones, a board fence 1.8 m high behind it, a strip of gravel between, an afternoon sun."""
     S.sky(sky, .85, turn)
     S.flat(S.ground_look("concrete_pavers_02", 2., bump=.8), 14, 9, (0, -2.6, 0), name="paving")
-    S.flat(S.ground_look("gravel_floor_02", 1.4, bump=1.), 14, 1.2, (0, 2.25, .004), name="gravel strip")
+    S.flat(S.ground_look("gravel_floor_02", 1.4, bump=1., tint=(.62, .59, .54)), 14, 1.2, (0, 2.25, .004), name="gravel strip")
     S.lamp((-3.6, -3.4, 4.6), (0, 0, 0), sun, .55, (1, .93, .82), "SUN")
     if not fence:
         return
@@ -62,12 +62,12 @@ def dash(sky="suburban_parking_area", turn=100, light=1., sun=5.):
     lower = L.plastic("dash lower", (.075, .073, .070), .55, grain=.9, depth=.06, shine=.25, dust=.4)
     black = L.rubber("screen rubber", dust=.5)
     # the skin as one line from the seat side to the screen: (y, z)
-    line = K.fillet([(-90, -430), (-150, -176), (-262, -150), (-262, -10), (-236, 4), (-200, 0), (330, 0), (470, 30)], [0, 26, 14, 16, 20, 60, 90, 0], 5)
-    e = K.even(line, 150)
+    line = K.fillet([(-90, -430), (-150, -176), (-262, -150), (-262, -10), (-236, 4), (-200, 0), (630, 0), (770, 30)], [0, 26, 14, 16, 20, 60, 90, 0], 5)
+    e = K.even(line, 190)
     xs = np.linspace(-1100, 1150, 60)
-    v = np.stack((np.broadcast_to(xs[:, None], (60, 150)), np.broadcast_to(e[:, 0], (60, 150)), np.broadcast_to(e[:, 1], (60, 150))), -1).reshape(-1, 3)
+    v = np.stack((np.broadcast_to(xs[:, None], (60, 190)), np.broadcast_to(e[:, 0], (60, 190)), np.broadcast_to(e[:, 1], (60, 190))), -1).reshape(-1, 3)
     v[:, 1] += 45 * (v[:, 0] / 1100) ** 2 * np.clip(1 - (v[:, 1] + 200) / 600, 0, 1)
-    f = [(i * 150 + j, (i + 1) * 150 + j, (i + 1) * 150 + j + 1, i * 150 + j + 1) for i in range(59) for j in range(149)]
+    f = [(i * 190 + j, (i + 1) * 190 + j, (i + 1) * 190 + j + 1, i * 190 + j + 1) for i in range(59) for j in range(189)]
     g = K.Geo(v, f)
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(e, axis=0), axis=1))]
     g.r = np.c_[v[:, 0], np.tile(s, 60), np.zeros(len(v))]
@@ -84,9 +84,9 @@ def dash(sky="suburban_parking_area", turn=100, light=1., sun=5.):
     # the foot of the windscreen: slots that blow at the glass
     for i in range(34):
         x = -1000 + i * 62
-        K.add("defrost slot", K.block(46, 7, 1.4, .6).turn("X", 9).move(x, 372, 7.5), black)
-    K.add("screen foot", K.sweep(np.array([(x, 470, 34) for x in (-1150, 0, 1150)]), K.rect(26, 18, 5), up=(0, 0, 1)), black, smooth=50)
-    K.add("pillar", K.sweep(np.array([(1090, 420, -40), (1040, 330, 420), (960, 180, 980)]), K.rect(74, 118, 24), up=(0, 1, 0)), lower, smooth=50)
+        K.add("defrost slot", K.block(46, 7, 1.4, .6).turn("X", 9).move(x, 672, 7.5), black)
+    K.add("screen foot", K.sweep(np.array([(x, 770, 34) for x in (-1150, 0, 1150)]), K.rect(26, 18, 5), up=(0, 0, 1)), black, smooth=50)
+    K.add("pillar", K.sweep(np.array([(1090, 720, -40), (1040, 630, 420), (960, 480, 980)]), K.rect(74, 118, 24), up=(0, 1, 0)), lower, smooth=50)
     # the roof and the back of the cab keep the sky's light to the windows
     for g in (K.block(2300, 1700, 20).move(0, -760, 960), K.block(2300, 20, 1500).move(0, -1900, 300)):
         K.add("cab lining", g, L.plastic("lining", (.36, .35, .33), .8, depth=0, dust=.2), smooth=30)

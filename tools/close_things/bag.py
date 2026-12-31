@@ -21,7 +21,7 @@ RING_W, RING_H, RING_D = 40., 17., 3.6           # rectangular ring, wire
 HANDLE = 400.                                    # ring to ring along the handle
 ROLL = 8.                                        # half its rolled middle
 PIPE = 2.6
-TOOTH, TOOTH_P = 5.4, 2.6                        # zip: chain width, pitch
+TOOTH, TOOTH_P = 5.4, 1.35                       # zip: chain width, one tooth to the next (left, right, left)
 STRAP_W = 38.
 SLACK, SQUEEZE = 0., 16.                       # more cloth than place; the ends lean in
 CLOTH, CLOTH_D = (.335, .195, .088), (.225, .122, .05)
@@ -107,14 +107,14 @@ def loft(path, a, b, up, power, rest0=0., n=20):
         x = a[i] * np.sign(c) * np.abs(c) ** q
         y = b[i] * np.sign(d) * np.abs(d) ** q
         out.append(path[i] + x[:, None] * side[i] + y[:, None] * upv[i])
-        rest.append(np.c_[np.full(n, s[i] + rest0), th / math.pi * max(a[i], b[i]) * 1.3, np.zeros(n)])
+        rest.append(np.c_[np.full(n, s[i] + rest0), th / math.pi * 22., np.zeros(n)])
     m = len(path)
     f = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(m - 1) for j in range(n)]
     f += [tuple(range(n))[::-1], tuple(range((m - 1) * n, m * n))]
     return K.outward(K.Geo(np.vstack(out), f, np.vstack(rest))), upv
 
 
-def stiffen(p, xs, girth, long_=26., near=17.):
+def stiffen(p, xs, girth, long_=26., near=30.):
     """The bands are two more layers of cloth: they take the small creases out of what they are sewn to. p[i round, j along]."""
     n = len(p)
     d = (np.arange(n) + n // 2) % n - n // 2
@@ -135,6 +135,20 @@ def stiffen(p, xs, girth, long_=26., near=17.):
         out += (flat - p) * w[..., None]
     out[..., 2] = np.maximum(out[..., 2], np.minimum(p[..., 2], 1.6))
     return out
+
+
+def ease(p, turns=60):
+    """Heavy waxed duck takes no fold tighter than a finger: what the solver crumpled finer than its own mesh can show is let out again."""
+    p = p.copy()
+    for _ in range(turns):
+        q = p[:, 1:-1]
+        l = (np.roll(p, 1, 0)[:, 1:-1] + np.roll(p, -1, 0)[:, 1:-1] + p[:, :-2] + p[:, 2:]) / 4 - q
+        w = np.clip((np.linalg.norm(l, axis=2) - .85) / .9, 0, 1)
+        w = np.maximum(w, .8 * np.maximum(np.roll(w, 1, 0), np.roll(w, -1, 0)))
+        w[:, 1:-1] = np.maximum(w[:, 1:-1], .8 * np.maximum(w[:, :-2], w[:, 2:]))
+        p[:, 1:-1] = q + l * w[..., None] * .6
+    p[..., 2] = np.maximum(p[..., 2], .8)
+    return p
 
 
 def calm(e):
@@ -208,7 +222,7 @@ def settle(seed):
               quality=7, air=1.5)
     v = g.v
     v = v.copy()
-    v[:n * m] = stiffen(v[:n * m].reshape(n, m, 3), xs, girth).reshape(-1, 3)
+    v[:n * m] = stiffen(ease(v[:n * m].reshape(n, m, 3)), xs, girth).reshape(-1, 3)
     sk = Skin(v[:n * m].reshape(n, m, 3), girth, LONG)
     ends = []
     o = n * m
@@ -234,8 +248,8 @@ def unit(v):
 
 def build(seed=4, colour=CLOTH, dark=CLOTH_D, strap=True):
     root = K.begin("Travel bag")
-    canvas = L.canvas("waxed cotton canvas", colour, dark, pitch=.74, depth=.16, wax=.35, soil=.35)
-    band = L.canvas("canvas, straps", [c * .9 for c in colour], dark, pitch=.74, depth=.16, wax=.45, soil=.5)
+    canvas = L.canvas("waxed cotton canvas", colour, dark, pitch=.62, depth=.13, wax=.35, soil=.45, rumple=.5)
+    band = L.canvas("canvas, straps", [c * .9 for c in colour], dark, pitch=.62, depth=.13, wax=.45, soil=.6, rumple=.15)
     yarn = L.thread("thread", (.42, .25, .11))
     steel = L.metal("nickel plate", (.60, .575, .53), .16, pits=.15, dust=.2)
     brass = L.metal("brass", (.60, .43, .17), .24, pits=.1, dust=.3, uneven=.6)
@@ -341,6 +355,20 @@ def build(seed=4, colour=CLOTH, dark=CLOTH_D, strap=True):
         wb = 2.1 * (1 - k) + ROLL * .92 * k
         g, upv = loft(path, wa, wb, s0_ * 0 + np.cross(fw, unit(l0 + up)), 2 + 5 * (1 - k), rest0=600 * o)
         handles.append(g)
+        # each end is led through its ring, turned back 40 mm under itself and sewn down
+        for end in (0, 1):
+            i_ = np.flatnonzero((u if end == 0 else u[-1] - u) < 42)
+            i_ = i_[(u if end == 0 else u[-1] - u)[i_] > 1.5]
+            sd = unit(np.cross(np.gradient(path, axis=0)[i_], upv[i_]))
+            cloths.append(K.sweep(path[i_] - upv[i_] * (wb[i_] + .7)[:, None], K.rect(BAND_W - 5.5, 1.5, .6, 45), up=upv[i_]))
+            dd_ = (u if end == 0 else u[-1] - u)[i_]
+            for o_ in (-1, 1):
+                sews.append(K.stitches(path[i_] + upv[i_] * wb[i_][:, None] + sd * (o_ * (np.minimum(wa[i_] - 3.2, 14)))[:, None], upv[i_], 3.6, 2.6, .3, .05, seed=seed + o_))
+            for at_ in (8., 34.):
+                q_ = i_[np.abs(dd_ - at_).argmin()]
+                w_ = min(wa[q_] - 3.2, 14)
+                s_ = unit(np.cross(path[min(q_ + 1, len(path) - 1)] - path[max(q_ - 1, 0)], upv[q_]))
+                sews.append(K.stitches(path[q_] + upv[q_] * wb[q_] + s_ * np.linspace(-w_, w_, 12)[:, None], upv[q_], 3.6, 2.6, .3, .05, seed=seed + 2))
         # the roll's seam underneath and its end tacks
         sew_at = path - upv * (wb + .1)[:, None]
         i = d > 60
@@ -356,7 +384,7 @@ def build(seed=4, colour=CLOTH, dark=CLOTH_D, strap=True):
     if K.LEVEL < 2:
         t = np.arange(-zl, zl, TOOTH_P * K.level(1, 4, 4))
         teeth = []
-        one = K.rect(TOOTH * .66, TOOTH_P * .70 * K.level(1, 4, 4), .35, 45)
+        one = K.rect(TOOTH * .66, TOOTH_P * .84 * K.level(1, 4, 4), .35, 45)
         # the closed chain is one stiff ribbon: its line and its lean change slowly, whatever the cloth beside it does
         xx = np.arange(-zl - 30, zl + 31, 2.)
         cc, nq = sk.at(np.zeros(len(xx)), xx, -.4), sk.normal(np.zeros(len(xx)), xx)
@@ -371,7 +399,7 @@ def build(seed=4, colour=CLOTH, dark=CLOTH_D, strap=True):
             ax = unit(on(cc, x + 2) - on(cc, x - 2))
             si = unit(np.cross(nn, ax))
             nn = np.cross(ax, si)
-            c = on(cc, x) + si * o * TOOTH * .17
+            c = on(cc, x) + si * o * TOOTH * .15
             q = one[:, :1] * si + one[:, 1:] * ax + c
             top = q + nn * 1.1
             tip = c + (q - c) * .72 + nn * 1.5
@@ -419,6 +447,7 @@ def build(seed=4, colour=CLOTH, dark=CLOTH_D, strap=True):
         n_ = np.array((sg, 0, 0.))
         w_ = np.linspace(17, 11.5, 10)
         g = K.sweep(ln, K.rect(3.4, 2, .3, 45), up=(0, 1, 0), size=np.c_[np.ones(10), w_])
+        g.r = g.v[:, [2, 1, 0]] * 1.
         bits.append(g)
         r_at = ln[-1] + n_ * .5
         fall = at(.34) - at(.66)                         # the panel's own slope under the tab: ring and hook lie on it

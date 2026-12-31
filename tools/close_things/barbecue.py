@@ -72,16 +72,26 @@ def grip(length, d):
     return g.grain((0, 1, 2))
 
 
+def round_text(text, size, r, high):
+    """Raised letters round a wheel, read from outside."""
+    g = K.letters(text, size, high, bold=.05, spacing=1.15)
+    w = g.v[:, 0].max() - g.v[:, 0].min()
+    k = 2 * math.pi * .94 / w
+    a, q = math.pi / 2 - g.v[:, 0] * k, r + g.v[:, 1]
+    g.v[:, 0], g.v[:, 1] = np.cos(a) * q, np.sin(a) * q
+    return g
+
+
 def build(colour=BLUE, lid="on", used=.5, seed=3):
     root = K.begin("Kettle barbecue")
-    en = L.enamel("enamel", colour, dust=.10 + .12 * used)
+    en = L.enamel("enamel", colour, dust=.10 + .12 * used, greasy=.35 * used)
     inner = L.enamel("enamel inside", (.012, .011, .010), dust=.75, greasy=.8)
     alu = L.metal("aluminium tube", (.72, .72, .71), .20, brushed=.0025, dust=.2, stain=.25 * used)
     pan = L.metal("aluminium pressed", (.60, .60, .59), .36, brushed=.002, dust=.75, stain=.55 * used)
     plated = L.metal("plated wire", (.60, .59, .56), .20, pits=.35 * used, dust=.2)
     burnt = L.metal("burnt wire", (.20, .16, .125), .5, pits=.7, dust=.5, stain=.7)
     steel = L.zinc("zinc")
-    ply = L.plastic("wheel", (.017, .017, .018), .5, dust=.55)
+    ply = L.plastic("wheel", (.020, .020, .021), .46, grain=.8, depth=.03, shine=.7, dust=.6)
     cap = L.plastic("cap", (.025, .025, .026), .45, dust=.4)
     oak = L.wood("handle wood", (.37, .185, .075), (.17, .070, .025), ring=3.2, oil=.7, soil=.55)
     ash = L.rubber("ash", (.34, .33, .31), .95, dust=.4, grain=2.2, depth=.6)
@@ -254,7 +264,12 @@ def build(colour=BLUE, lid="on", used=.5, seed=3):
     if K.LEVEL < 2:
         for i in range(8):
             for s in (-1, 1):
-                spokes.append(K.block(36, 4.5, 6, 1.2, 1).move(34, 0, s * 6.6).turn("Z", i * 45))
+                spokes.append(K.block(46, 4.5, 6, 1.2, 1, ).move(37, 0, s * 6.8).turn("Z", i * 45))
+        if K.LEVEL == 0:                          # what the mould leaves: its parting line, raised letters, the ejector pins
+            spokes.append(K.tube([(math.cos(q) * (WHEEL_D / 2 - 2.2), math.sin(q) * (WHEEL_D / 2 - 2.2), 0) for q in np.linspace(0, 2 * math.pi, 161)[:-1]], .5, 6, closed=True))
+            for s in (-1, 1):
+                spokes.append(round_text("OUTDOOR USE ONLY  -  MAX 30 KG  -  PP  ", 4.2, WHEEL_D / 2 - 10.5, .45).at(np.diag((1., s, s, 1.))).move(z=s * (WHEEL_B / 2 - .1)))
+                spokes += [K.lathe([(0, .25), (2.2, .25), (2.4, 0)], 14).at(np.diag((1., s, s, 1.))).turn("Z", 22.5 + 90 * i).move(*(math.cos(math.radians(22.5 + 90 * i)) * 34, math.sin(math.radians(22.5 + 90 * i)) * 34, s * 5.6)) for i in range(4)]
     for f in (1, -1):
         w = (K.join([wheel] + spokes)).turn("Z", rng.uniform(0, 360)).turn("Y", 90).move(f * wx, ax[1], ax[2])
         K.add("wheel", w, ply, smooth=28)

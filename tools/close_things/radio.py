@@ -161,10 +161,12 @@ def cord(path, ends, seed, black):
 
 def build(mic="hung", tilt=TILT, seed=6, lit=1., drop=0.):
     root = K.begin("CB radio")
-    coatb = L.paint("black crinkle coat", (.014, .014, .015), rough=.48, peel=.05, chips=.35, dust=.16, coat=.0)
-    body = L.plastic("moulded front", (.016, .016, .018), rough=.44, grain=.55, depth=.022, dust=.16)
+    coatb = L.paint("black crinkle coat", (.019, .0175, .016), rough=.36, peel=.09, chips=.35, dust=.16, coat=.0)
+    body = L.plastic("moulded front", (.021, .022, .025), rough=.52, grain=.42, depth=.016, dust=.16)
     soft = L.rubber("soft plastic", (.013, .013, .014), rough=.55, dust=.16)
-    micm = L.plastic("mic shell", (.015, .015, .016), rough=.5, grain=.9, depth=.05, dust=.16)
+    pvc = L.rubber("cord", (.007, .007, .0075), rough=.27, dust=.14, grain=1.2, depth=.006)
+    knobm = L.plastic("knobs", (.008, .008, .009), rough=.28, grain=.5, depth=.006, dust=.18)
+    micm = L.plastic("mic shell", (.030, .029, .028), rough=.40, grain=.75, depth=.035, dust=.16)
     steel = L.metal("nickel plate", (.62, .60, .56), .2, pits=.1, dust=.2)
     blackz = L.metal("black zinc", (.055, .055, .06), .33, dust=.3)
     alu = L.metal("turned aluminium", (.68, .68, .69), .24, brushed=.01, dust=.15)
@@ -172,7 +174,7 @@ def build(mic="hung", tilt=TILT, seed=6, lit=1., drop=0.):
     redink = L.light("red print", (.75, .03, .015), .9 * lit)
     dark = L.plastic("dark inside", (.004, .004, .004), rough=.8, grain=.6, depth=.02, dust=.0)
     face = L.light("meter face", (1., .80, .50), 1.15 * lit)
-    ledr = L.light("lit segments", (1., .045, .012), 9. * lit)
+    ledr = L.light("lit segments", (1., .016, .004), 4.2 * lit)
     off = L.plastic("dark segments", (.055, .018, .014), rough=.4, depth=0)
     green = L.light("green lamp", (.12, 1., .16), 4. * lit)
     window = L.glass("window", (.97, .97, .97), rough=.01)
@@ -190,7 +192,7 @@ def build(mic="hung", tilt=TILT, seed=6, lit=1., drop=0.):
     prof2 = np.array(((-W / 2 + 1.9, H / 2 - 12), (-W / 2 + 1.9, -H / 2 + 1.), (W / 2 - 1.9, -H / 2 + 1.), (W / 2 - 1.9, H / 2 - 12)))
     for nme, pp in (("cover", prof), ("chassis", prof2)):
         q = K.fillet(np.c_[pp[:, 0], np.zeros(4), pp[:, 1]], r, K.level(15, 30, 90))
-        ys = (-D / 2 + BEZEL - 2, D / 2 - (0 if nme == "cover" else .8))
+        ys = (-D / 2 + BEZEL + (.9 if nme == "cover" else -2), D / 2 - (0 if nme == "cover" else .8))
         n = len(q)
         v = np.vstack((q + (0, ys[0], 0), q + (0, ys[1], 0)))
         g = K.Geo(v, [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)])
@@ -259,8 +261,8 @@ def build(mic="hung", tilt=TILT, seed=6, lit=1., drop=0.):
             prt.append(K.letters(t, 2.1, .06, bold=.03).turn("Z", -math.degrees(a)).move(math.sin(a) * 27.3, math.cos(a) * 27.3))
         for t, a in (("+20", .33), ("+40", .52)):
             redp.append(K.letters(t, 1.8, .06, bold=.03).turn("Z", -math.degrees(a)).move(math.sin(a) * 27.0, math.cos(a) * 27.0))
-        prt.append(K.letters("S", 2.4, .06, bold=.05).move(-17., 19.5))
-        prt.append(K.letters("RF", 1.9, .06, bold=.03).move(-16.6, 14.4))
+        prt.append(K.letters("S", 2.2, .06, bold=.05).move(-17., 20.4))
+        prt.append(K.letters("RF", 1.9, .06, bold=.03).move(-16.6, 16.4))
         for i in range(7):
             a = -.5 + i * .15
             prt.append(K.block(.22, .9, .06).turn("Z", -math.degrees(a)).move(math.sin(a) * 19.4, math.cos(a) * 19.4))
@@ -280,10 +282,11 @@ def build(mic="hung", tilt=TILT, seed=6, lit=1., drop=0.):
     # two small lamps
     for x, m in ((24.2, green), (24.2, redink)):
         K.add("lamp", A(K.lathe([(1.5, 0), (1.5, .6), (1.1, 1.3), (0, 1.6)], 20), x, 15.5 if m is green else 7.5, -.4), m, smooth=60, parent=case)
+        K.add("lamp ring", A(K.lathe([(1.6, -.3), (1.6, .5), (1.9, .8), (2.3, .6), (2.4, -.1)], 24), x, 15.5 if m is green else 7.5, 0), steel, smooth=60, parent=case)
     # knobs: off/volume, squelch, channel
     kn = [(-38., -14.3, 5.9, 13., 18, -150), (-14., -14.3, 5.9, 13., 18, 35), (34., 9.2, 9.6, 15., 30, 20), (10., -14.3, 5.9, 13., 18, 80)]
     for x, y, rr, h, fl, a in kn:
-        K.add("knob", A(knob(rr, h, fl, skirt=1.5), x, y, .4), soft, smooth=42, parent=case)
+        K.add("knob", A(knob(rr, h, fl, skirt=1.5), x, y, .4), knobm, smooth=42, parent=case)
         K.add("knob cap", A(K.lathe([(rr * .75, h - .55), (rr * .74, h - .2), (rr * .70, h - .05), (0, h - .02)], 48), x, y, .4), alu, smooth=40, parent=case)
         c = K.block(.9, rr * .62, .35, .1, 1).move(0, rr * .46, h + .1).turn("Z", -a)
         K.add("knob mark", A(c, x, y, .4), white, smooth=0, parent=case)
@@ -297,7 +300,7 @@ def build(mic="hung", tilt=TILT, seed=6, lit=1., drop=0.):
     if K.LEVEL == 0:
         t = [("MIC", -63.5, -1.0 - .2, 1.6), ("OFF  VOLUME", -38, -4.35, 1.5), ("SQUELCH", -14, -4.35, 1.5), ("RF GAIN", 10, -4.35, 1.5), ("CH 9", 31, -8.4, 1.6), ("ANL", 41, -8.4, 1.6), ("CHANNEL", 34., -.9 + 22.6, 1.7), ("RX", 24.2, 12.2, 1.4), ("TX", 24.2, 4.2, 1.4),
              ("40 CHANNEL MOBILE TRANSCEIVER", -31.5, 21.2, 1.55)]
-        t[0] = ("MIC", -63.5, -.1, 1.7)
+        t[0] = ("MIC", -50.6, -4.35, 1.5)
         g = [K.letters(a, s, .05, bold=.02, spacing=1.06).move(x, y, .02) for a, x, y, s in t]
         for x, y, rr, *_ in kn:
             if y < 0:
@@ -393,5 +396,5 @@ def build(mic="hung", tilt=TILT, seed=6, lit=1., drop=0.):
         ax /= np.linalg.norm(ax)
         path = [start, start + dn * 14 + (0, 0, -3.), start + dn * 34 + (-3, 0, g0 - start[2]), (72, -262, g0), (18, -276, g0), (-36, -250, g0), (-88, -252, g0), (-122, -218, g0), (-112, -178, g0), end + ax * 24 + (-9, 2, -13), end + ax * 7, end]
         ends = (38, 40)
-    cord(path, ends, seed, soft)
+    cord(path, ends, seed, pvc)
     return root

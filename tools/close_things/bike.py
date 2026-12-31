@@ -81,6 +81,18 @@ def wheel(x0, rear, mats, rng):
         r0, y0 = RIM_R + 22 + 18 * math.sin(q), TYRE_W / 2 * math.cos(q)
         line = [(r0 - 1.7, s * (y0 + .85)), (r0 - .2, s * (y0 + .75)), (r0 + 1.5, s * (y0 - .1))]
         K.add("tyre line", round_y(line, 128).move(x0), white, smooth=180, solid=(.25, 0) if K.LEVEL < 2 else None)
+        if K.LEVEL == 0:                   # moulded on the wall: two fine ribs and the size
+            for deg in (-14, -9.5, 34):
+                q = np.radians(deg)
+                rr, yy = RIM_R + 22 + 18 * math.sin(q), TYRE_W / 2 * math.cos(q)
+                K.add("tyre rib", round_y([(rr - .55, s * (yy - .3)), (rr - .3, s * (yy + .4)), (rr + .3, s * (yy + .4)), (rr + .55, s * (yy - .3))], 160).move(x0), tyre, smooth=180)
+            for turn, words in ((90, "40-635  (28 x 1 1/2)"), (270, "INFLATE TO 3.5 - 5 BAR")):
+                w = K.letters(words, 4.2, .5, bold=.04, spacing=1.12)
+                q = np.radians(6)
+                rr, yy = RIM_R + 22 + 18 * math.sin(q), TYRE_W / 2 * math.cos(q)
+                a_ = np.radians(turn) + s * w.v[:, 0] / rr
+                w.v = np.c_[np.cos(a_) * (rr + w.v[:, 1]), s * (yy - .25 + w.v[:, 2] - np.abs(w.v[:, 1]) * .1), np.sin(a_) * (rr + w.v[:, 1])]
+                K.add("tyre letters", K.outward(w).move(x0), tyre, smooth=0)
     # rim: rolled steel, hollow edges, a well between them
     p = [(RIM_R - 7, 0), (RIM_R - 6.4, 7), (RIM_R - 1, 11.5), (RIM_R + 3, 15), (RIM_R + 7.5, 15.4), (RIM_R + 8.8, 17.4), (RIM_R + 7, 19.6), (RIM_R + 2.5, 19.4), (RIM_R - 3, 16.2), (RIM_R - 7.8, 11),
          (RIM_R - 9.6, 5), (RIM_R - 9.8, 0)]
@@ -190,8 +202,8 @@ def coat_guard(side, mat, thread, hook):
     pin[(j == 0) & (i % max(1, nu // 4) < 2)] = 1
     if K.LEVEL < 2:
         q = g.copy()
-        q.v[:, 1] += side * np.abs(rng.normal(0, 1.2, len(q.v))) * (pin == 0)
-        w = C.run(q, frames=34, pins=pin, stiff=40, shear=30, bend=1.8, mass=.5, shrink=-.032, pressure=0., gravity=1., quality=6)
+        q.v[:, 1] += side * np.abs(rng.normal(0, .3, len(q.v))) * (pin == 0)
+        w = C.run(q, frames=34, pins=pin, stiff=40, shear=30, bend=9., mass=.5, shrink=-.007, pressure=0., gravity=1., quality=6)
         # it may not reach the wheel: pushed out, never in
         w.v[:, 1] = side * np.maximum(np.abs(w.v[:, 1]), 24.)
         g = w
@@ -249,16 +261,16 @@ def saddle(mat, under, thread):
 def build(tyres=CREAM, colour=BLACK, crank=CRANK_AT, seed=2):
     root = K.begin("Dutch city bike")
     rng = np.random.default_rng(seed)
-    ink = L.paint("frame, stove enamel", colour, .10, peel=.012, chips=.10, dust=.16, coat=.8)
+    ink = L.paint("frame, stove enamel", colour, .11, peel=.016, chips=.2, dust=.34, coat=.8)
     rimink = L.paint("rim, enamel", colour, .16, peel=.01, chips=.2, dust=.45)
-    chrome = L.chrome(wear=.22, dust=.12)
+    chrome = L.chrome(wear=.4, dust=.22)
     steel = L.metal("steel, plated", (.58, .58, .57), .2, pits=.25, dust=.25)
     alu = L.metal("aluminium, forged", (.60, .60, .60), .26, brushed=.001, dust=.25, stain=.2)
-    tyre = L.rubber("tyre", tyres, .7, dust=.55, tint=(.25, .21, .15), grain=.8, depth=.02, size=40)
+    tyre = L.rubber("tyre", tyres, .7, dust=.85, tint=(.25, .21, .15), grain=.8, depth=.02, size=40)
     white = L.ink("reflecting line", (.72, .73, .74), .35)
     rub = L.rubber("rubber black", (.016, .016, .017), .55, dust=.35)
     vinyl = L.leather("saddle vinyl", (.016, .016, .017), (.009, .009, .010), grain=.9, depth=.045, rough=.38, soil=.25, crease=.05, soil_colour=(.05, .045, .04))
-    sheet = L.plastic("vinyl sheet", (.010, .010, .011), .16, grain=.8, depth=.004, shine=.2, dust=.22)
+    sheet = L.plastic("vinyl sheet", (.012, .012, .013), .24, grain=.55, depth=.012, shine=.4, dust=.4)
     plas = L.plastic("plastic black", (.017, .017, .018), .42, dust=.3)
     grey = L.plastic("band, reflecting grey", (.23, .225, .215), .45, grain=.4, depth=.02, dust=.2)
     whitep = L.paint("tail, white", (.68, .68, .66), .2, chips=.15, dust=.35)
@@ -373,9 +385,20 @@ def build(tyres=CREAM, colour=BLACK, crank=CRANK_AT, seed=2):
         bl = b + (0, 0, 17.5)
         K.add("bell dome", K.lathe(np.vstack(([(26.6, 0), (27.6, .8), (27.6, 2.2)], [(27. * math.cos(a) ** .82, 3.2 + 21. * math.sin(a) ** .92) for a in np.linspace(.02, math.pi / 2 - .02, K.level(26, 9, 5))], [(0, 24.2)])), 120).move(*bl), chrome, smooth=60, solid=(1.1, -1))
         K.add("bell base", K.lathe([(0, -1), (11, -1), (15, 1), (22.5, 2.2), (23, 3.2), (22, 3.4), (0, 3.4)], 60).move(*(bl + (0, 0, -3.6))), steel)
-        K.add("bell strap", K.lathe([(BAR / 2, -6), (13, -6), (13, 6), (BAR / 2, 6)], 28).at(K.look(h[int(len(h) * .47) + 1] - b, b)), steel)
+        along = h[int(len(h) * .47) + 1] - b
+        along /= np.linalg.norm(along)
+        K.add("bell strap", K.lathe([(BAR / 2, -6), (12.5, -6), (12.5, 6), (BAR / 2, 6)], 40).at(K.look(along, b)), steel, bevel=(.3, 2, 40))
+        # its two ears under the bar, drawn together by a screw
+        side_ = np.cross(along, (0, 0, 1.))
+        for o in (-2.2, 2.2):
+            K.add("bell strap ear", K.sweep(np.array((b - (0, 0, 10.5), b - (0, 0, 21.))) + side_ * o, K.rect(12, 1.6, .5), up=side_), steel, bevel=(.3, 2, 40))
+        K.add("bell strap screw", K.screw(4, "pan", "slot").at(K.look(side_, b - (0, 0, 16.) + side_ * 3.)) + K.hexa(7, 3).at(K.look(-side_, b - (0, 0, 16.) - side_ * 3.)), steel)
         K.add("bell post", K.tube([b + (0, 0, 10), bl + (0, 0, 3)], 6.5, 20), steel)
-        K.add("bell lever", K.sweep(K.fillet([bl + (-12, -8, 0), bl + (-27, -12, 0), bl + (-37, -14, 6)], 6), K.rect(10, 2.4, .8), up=(0, 0, 1)), steel)
+        # the lever: pressed sheet on its own pin under the dome's rim, widening to a dished thumb plate
+        lv = K.curve(np.array((bl + (-13, -8, -1.6), bl + (-24, -11, -1.6), bl + (-33, -13.5, 1.), bl + (-41, -15.5, 5.5), bl + (-46, -16.8, 6.4))), 28)
+        k_ = np.linspace(0, 1, 28)
+        K.add("bell lever", K.sweep(lv, K.rect(8, 1.6, .7, 30), up=(0, 0, 1), size=np.c_[np.interp(k_, (0, .35, .75, .93, 1), (1.05, .9, 1.7, 1.65, .9)), np.ones(28)]), chrome, smooth=60)
+        K.add("bell lever pin", K.rivet(3.6, 1.6).move(*(bl + (-17, -9, -.6))), steel)
         K.add("bell screw", K.screw(5, "pan", "slot").move(*(bl + (0, 0, 24))), steel)
 
     # ---- seat post and saddle
@@ -487,16 +510,16 @@ def build(tyres=CREAM, colour=BLACK, crank=CRANK_AT, seed=2):
     yf = CASE_Y[1]
     ring = lambda r0, r1, h, x, z: round_y(K.fillet([(r0, 1), (r0, -h), (r1, -h), (r1, 1)], 1.2, 30), 80).move(x, yf, z)
     if K.LEVEL < 2:
-        K.add("case band", ring(84, 92, 1.2, *BB), grey, smooth=40)
-        K.add("case band", ring(56, 65, 1.2, *BB), grey, smooth=40)
+        K.add("case band", ring(86.5, 90, .3, *BB), grey, smooth=40)
+        K.add("case band", ring(58, 61.5, .3, *BB), grey, smooth=40)
         K.add("case dish", round_y(K.fillet([(24, 0), (24, -5), (36, -5), (43, 0), (43, 2)], 3, 20), 64).move(BB[0], yf, BB[1]), ink, smooth=50)
         # a pressed panel along the case, with the same grey inlay
         q0, q1 = small + (62, 0), big + (-122, 0)
         w0, w1 = 26, 56
         nrm = np.array((-math.sin(a0), math.cos(a0)))
         o = K.loop([q0 - nrm * w0, q1 - nrm * w1, q1 + nrm * w1, q0 + nrm * w0], [16, 26, 26, 16])
-        i_ = K.loop([q0 - nrm * (w0 - 9) + (7, 0), q1 - nrm * (w1 - 9) - (9, 0), q1 + nrm * (w1 - 9) - (9, 0), q0 + nrm * (w0 - 9) + (7, 0)], [9, 18, 18, 9])
-        K.add("case panel", side_on(K.plate([o, i_[::-1]], 3, .8, 2), yf), grey)
+        i_ = K.loop([q0 - nrm * (w0 - 4) + (3.5, 0), q1 - nrm * (w1 - 4) - (4, 0), q1 + nrm * (w1 - 4) - (4, 0), q0 + nrm * (w0 - 4) + (3.5, 0)], [9, 18, 18, 9])
+        K.add("case panel", side_on(K.plate([o, i_[::-1]], .8, .2, 1), yf), grey)
         # the bright edge that keeps the two halves together
         j = np.array(arc1)
         t = np.linspace(a0 - .5, a0 + (math.pi - off), 60)
@@ -510,7 +533,7 @@ def build(tyres=CREAM, colour=BLACK, crank=CRANK_AT, seed=2):
         for x, z in ((BB[0] - 60, BB[1] + 78), (120, 34)):
             K.add("case screw", K.screw(5, "pan").at(K.look((0, -1, 0), (x, yf, z))), steel)
     for s, ang in ((-1, crank), (1, crank + 180)):
-        y = (CASE_Y[1] - 15) if s < 0 else 62
+        y = (CASE_Y[1] - 12.5) if s < 0 else 62
         c_ = np.array((BB[0], y, BB[1]))
         d_ = np.array((math.cos(math.radians(ang)), 0, math.sin(math.radians(ang))))
         end = c_ + d_ * CRANK + (0, s * 12, 0)

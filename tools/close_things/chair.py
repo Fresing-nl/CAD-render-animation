@@ -85,7 +85,8 @@ def plane(p, u, x):
 
 def build(fold=0., wear=.45, light=(.60, .355, .155), dark=(.36, .175, .062)):
     root = K.begin("Folding chair")
-    beech = L.wood("beech, oiled", light, dark, ring=4.2, oil=.55, grey=.22 * wear, pore=.5, soil=.4 * wear + .1)
+    beech = L.wood("beech, oiled", light, dark, ring=4.2, oil=.55, grey=.22 * wear, pore=.85, soil=.4 * wear + .1)
+    grime = L.rubber("dirt in the socket", (.03, .025, .018), .8, dust=.3)
     steel = L.metal("bolt, yellow zinc", (.42, .33, .18), .3, pits=.4, dust=.3)
     nylon = L.plastic("nylon washer", (.60, .58, .52), .5, dust=.3, sss=.2)
     leg_len = HIGH / U[1]
@@ -112,7 +113,8 @@ def build(fold=0., wear=.45, light=(.60, .355, .155), dark=(.36, .175, .062)):
         a = np.radians(np.arange(6) * 60)
         o = K.circle(d / 2 - .4, 28)
         h = np.c_[np.cos(a), np.sin(a)] * 4 / math.sqrt(3)
-        g = K.plate([o, h], 1.8, .35).move(z=-1.4) + K.lathe([(d / 2 - 2, -3.4), (0, -3.4)], 12)
+        g = K.plate([o, h[::-1]], 1.8, .35).move(z=-1.4)
+        K.add("bolt socket", K.lathe([(d / 2 - 2.4, -1.), (d / 2 - 2.4, -4.4), (0, -4.4)], 16).at(K.look(out, at)), grime, parent=parent)
         K.add("bolt head", g.at(K.look(out, at)), steel, parent=parent)
 
     # the long legs: foot cut level with the ground, top rounded

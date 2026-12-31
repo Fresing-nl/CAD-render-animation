@@ -5,7 +5,7 @@ the drawing, the sizes with their source, and the build list. "Photo camera" = t
 
 ## CB radio with hand microphone (cab)
 
-**Drawing:** **DRAWING**
+**Drawing:** No free drawing found. Read as text: a CB maker's installation manual (a bracket that holds the radio with two thumb screws, the microphone's own bracket beside it). The scale comes from the microphone plug, a standard size.
 
 **Sizes**
 | Size | Value | Where from |
@@ -92,7 +92,7 @@ the drawing, the sizes with their source, and the build list. "Photo camera" = t
 
 ## Soft travel bag (cab)
 
-**Drawing:** **DRAWING**
+**Drawing:** Text only: a sewing pattern's finished sizes (Classic Safari Duffle, sew4home.com, about 22 x 11 inch); the page with its cutting plan could not be opened from here.
 
 **Sizes**
 | Size | Value | Where from |
@@ -251,7 +251,7 @@ a strap and bolt (part "brake arm clip"), so the hub cannot turn. No cable or ro
 
 ## Folding wooden chair (garden)
 
-**Drawing:** **DRAWING**
+**Drawing:** Text only, the drawings themselves could not be opened from here: US patents 780009 (1905; side views open and folded), 2016385, 123832, 2182761 and 195396. They describe how such chairs turn and fold, without millimetres. The sizes come from a shop page and the photo, see the table.
 
 **Sizes**
 | Size | Value | Where from |
