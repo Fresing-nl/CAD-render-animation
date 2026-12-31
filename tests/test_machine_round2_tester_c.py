@@ -10,6 +10,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(__file__))
 import test_machine_round2_tester as X                           # noqa: E402
+import test_machine_round2_tester_b                          # noqa: E402, F401  (tells the tools the boom lifts)
 
 from fresing_render.core.vehicles import machine_frame as F, modular as M                                  # noqa: E402
 

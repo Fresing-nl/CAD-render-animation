@@ -99,21 +99,21 @@ def within(start: str, choices: dict) -> dict:
 
 MUD = {"wear": "muddy"}
 CLOSE = {                                                              # {kind: close looks at what round 2 added: (words, start, choices, where; from which way; metres across)}
-    "site": [("Close: the fork carriage, its lock and the couplings", "site_17m", {"to_tip": -20, "to_raise": 10}, "4.75 0 2.3;-.55 1 .35;1.7"), ("Close: the front axle at full lock", "site_17m", {"to_steer": 36}, ".1 .75 .66;1 .75 .30;1.7"),
+    "site": [("Close: the fork carriage, its lock and the couplings", "site_17m", {"to_tip": -20, "to_raise": 10}, "4.75 0 2.3;-.55 1 .35;1.7"), ("Close: the front with its legs, wheels turned", "site_17m", {"to_steer": 25, "to_raise": 60}, ".1 .35 .7;1 .15 .06;2.1"),
              ("After a wet week on the site", "site_17m", MUD, FRONT)],
-    "turning": [("Close: two legs cross under the machine", "rotating_25m", {"to_legs": 100}, "1.0 0 .45;1 .35 .22;3.6"), ("Close: a foot on the ground", "rotating_25m", {"to_legs": 100}, "1.0 2.45 .3;.9 .8 .45;1.4"), ("After a wet week on the site", "rotating_25m", MUD, FRONT)],
-    "compact": [("Close: the steering at the front axle", "compact_4m", {"to_steer": 25}, ".05 .2 .45;1 .35 .12;1.4"), ("Close: the driver's place", "compact_4m", {}, "-.25 .3 .95;-.35 1 .75;1.3"), ("After a wet week", "compact_4m", MUD, FRONT)],
-    "farm": [("Close: the trailer's jaw at the rear", "farm_9m", {}, "-3.55 0 .7;-1 .55 .35;1.5"), ("Close: the rear axle and wheel", "farm_9m", {"to_steer": 25}, "-2.75 .7 .65;-1 .75 .25;1.8"), ("After a wet week", "farm_9m", MUD, REAR)],
-    "farm_old": [("Close: the boom hoses at their bracket", "farm_old_6m", {"to_raise": 20}, "-2.4 0 1.8;-.5 1 .5;1.8"), ("After a wet week", "farm_old_6m", MUD, FRONT)],
-    "heavy": [("Close: the boom's nose, cylinder and carriage", "heavy_23t", {"to_raise": 30, "to_extend": 20}, "3.5 0 6.3;.35 1 .2;2.4"), ("Close: the steering at the front axle", "heavy_23t", {"to_steer": 25}, ".05 .4 .75;1 .5 .10;2.2"), ("After a wet week", "heavy_23t", MUD, FRONT)],
+    "turning": [("Close: two legs cross under the machine", "rotating_25m", {"to_legs": 100, "to_raise": 60}, "1.0 0 1.0;1 .12 .16;4.4"), ("Close: a foot on the ground", "rotating_25m", {"to_legs": 100}, "1.0 2.45 .3;.9 .8 .45;1.4"), ("After a wet week on the site", "rotating_25m", MUD, FRONT)],
+    "compact": [("Close: the steering at the front axle", "compact_4m", {"to_steer": 25, "to_raise": 60}, ".05 .2 .45;1 .35 .12;1.4"), ("After a wet week", "compact_4m", MUD, FRONT)],
+    "farm": [("Close: the trailer's jaw at the rear", "farm_9m", {}, "-3.55 0 .7;-1 .55 .35;1.5"), ("Close: the steering at the front axle", "farm_9m", {"to_steer": 25, "to_raise": 60}, ".05 .3 .65;1 .4 .10;1.9"), ("After a wet week", "farm_9m", MUD, REAR)],
+    "farm_old": [("Close: the steering at the front axle", "farm_old_6m", {"to_steer": 25, "to_raise": 60}, ".05 .3 .65;1 .4 .10;1.9"), ("After a wet week", "farm_old_6m", MUD, FRONT)],
+    "heavy": [("Close: the boom's nose, cylinder and carriage", "heavy_23t", {"to_raise": 30, "to_extend": 20}, "3.5 0 6.3;.35 1 .2;2.4"), ("Close: the steering at the front axle", "heavy_23t", {"to_steer": 25, "to_raise": 60}, ".05 .4 .75;1 .5 .10;2.2"), ("After a wet week", "heavy_23t", MUD, FRONT)],
     "scissor": [("Close: arms, pins and the cable between them", "scissor_6m", {"to_lift": 40}, "-.35 0 1.7;.55 1 .25;1.5"), ("Close: the panel on the chassis and the steering", "scissor_6m", {"to_steer": 60}, "-.6 -.4 .3;.3 -1 .25;1.3"), ("Close: the ladder and gate of the wide one", "scissor_10m", {}, "-2.0 0 1.3;-1 .5 .35;2.4")],
     "scissor_old": [("Close: arms, pins and the cable between them", "scissor_old_8m", {"to_lift": 40}, "-.4 0 2.2;.55 1 .25;1.8")],
-    "scissor_rough": [("Close: the front wheel on its king pin", "scissor_rough_13m", {"to_steer": 30}, "0 .8 .45;.9 -.25 .25;1.3"), ("Close: arms and oil lines", "scissor_rough_13m", {"to_lift": 40}, "-1.2 0 2.6;.5 1 .2;2.6"), ("After a wet week on the site", "scissor_rough_13m", MUD, FRONT)],
+    "scissor_rough": [("Close: the front wheel on its king pin", "scissor_rough_13m", {"to_steer": 30}, "0 .9 .45;-.6 1 .1;1.5"), ("Close: two of its legs on the ground", "scissor_rough_13m", {"to_legs": 100}, "1.0 .9 .7;.7 1 .5;2.0"), ("After a wet week on the site", "scissor_rough_13m", MUD, FRONT)],
     "mast": [("Close: the sections and the chains' wheels", "mast_6m", {"to_lift": 50}, "-.95 0 3.0;-.6 1 .35;1.6")],
     "bent": [("Close: the slides, their pads and the hoses", "bent_14m", {"to_raise": 20, "to_extend": 40}, "1.3 0 3.0;.5 1 .3;2.0"), ("Close: the way into the basket", "bent_14m", {}, "3.8 .8 1.05;.2 1 .45;2.0"), ("Close: the steered axle at full lock", "bent_14m", {"to_steer": 34}, "-2.05 0 .55;-1 .3 .25;2.4")],
     "straight": [("Close: the first slide with the hose track beside it", "straight_20m", {"to_raise": 10, "to_extend": 40}, "2.7 -.1 3.55;.5 -1 .3;2.2"), ("Close: the way into the basket", "straight_20m", {}, "5.7 1.1 1.05;.2 1 .45;2.2"), ("Close: the steered axle at full lock", "straight_20m", {"to_steer": 34}, "-2.55 0 .6;-1 .3 .25;2.6")],
     "boom_old": [("Close: the slides and the hoses", "boom_old_12m", {"to_raise": 10, "to_extend": 40}, "2.7 0 3.35;.5 1 .3;2.0"), ("After a wet week on the site", "boom_old_12m", MUD, FRONT)],
-    "spider": [("Close: a foot on the ground", "spider_17m", {"to_legs": 100}, ".95 1.5 .25;.8 1 .5;1.2"), ("Close: the folded arms at the rear", "spider_23m", {}, REAR)],
+    "spider": [("Close: a foot on the ground", "spider_17m", {"to_legs": 100}, ".95 1.5 .25;.8 1 .5;1.2"), ("Close: the hoses at the folded arms", "spider_23m", {}, "-2.2 0 1.5;-.6 1 .35;1.9")],
     "trailer": [("Close: the drawbar", "trailer_15m", {}, ".7 0 .65;.6 1 .5;1.7"), ("Close: the saddle that holds the arm on the road", "trailer_15m", {}, "-1.2 0 1.2;.5 1 .4;1.6")],
 }
 
