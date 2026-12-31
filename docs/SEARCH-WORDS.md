@@ -23,7 +23,6 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | too thin to print, wall thickness, glue the pieces | #print-pieces |
 | name plate, logo on the plate, ground plate | #print-base |
 | lay a cable, cable-lay lesson, cable laying lesson, lay from a carousel | #learn-lay |
-| lesson sea cable, cable lesson, lesson cable into the sea, learn to lay a cable into the sea, sea cable lesson, cable into the sea lesson | #learn-into-sea |
 | monitor, tv, television, hmi, touch panel, pendant, tablet, control desk, console, video wall, display | #screens-ready |
 | play the video on the screen, pause the video on the screen, stop the video, switch the screen off, screen off, standby, go on, play from, video starts at, screen step, control the screen in the film | #screen-step |
 | render without the check, render anyway, clashes in my video, collision in the film, check before the render | #clash-before-render |
@@ -128,6 +127,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | output, output folder, saved pictures, saved videos | #renders-folder, #export-places |
 | upgrade, new version, newer version | #updates |
 | tutorial, tutorials, lesson, course, training, exercises, which lessons first, learn in order, where to start | #learn, #learn-basics, #learn-practice-path |
+| lesson sea cable, cable lesson, lesson cable into the sea, learn to lay a cable into the sea, sea cable lesson, cable into the sea lesson | #learn-into-sea |
 | collision, collide, interference, overlap, crash into | #clash |
 | ship, boat, vessel, rolling, pitching | #vessel-motion, #vessel-work |
 | float, floating, buoy, bob, sink, sinks, afloat, buoyancy, thrown overboard, let go in the water, drijven, schwimmen | #let-it-float |
@@ -251,6 +251,12 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | drive into the water | #drive-into-sea |
 | how deep can the machine go | #drive-into-sea |
 | wet tracks | #drive-into-sea |
+| cable run | #cable-run |
+| landfall | #cable-run |
+| open pit | #cable-run |
+| smallest bend | #cable-run-tight |
+| the bend is too tight for my cable guide | #cable-run-tight |
+| turn on the spot | #cable-run-tight |
 | dig, digging, trench, trencher, excavate, excavator, bucket, sand, soil, earth, mud, clay, gravel, plough, plow, dredge, dredging, furrow, tracks in the sand, ruts | #live-ground |
 | wet sand, kind of soil, hard ground, rock below, trench fills up again, backfill, soil falls back | #live-ground-soil |
 | add to the animation, film without typing numbers, make a film with clicks, pose on the time line, Add here | #add-to-the-animation |

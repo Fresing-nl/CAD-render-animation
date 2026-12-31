@@ -1435,6 +1435,13 @@ def _back_to(scene, stop_id: str) -> None:
     states.apply_shot(scene, shot_name(find(stop_id)))
 
 
+def _nothing_selected(scene):
+    """The brochure picture frames the selected parts (task 1000c); this stop shows the whole crane, also after a stop that left a part
+    selected (found by task 0879b: 'joint' leaves one)."""
+    for ob in [o for o in scene.objects if o.select_get()]:
+        ob.select_set(False)
+
+
 def _check_brochure(scene):
     """Task 0517 (S4): Brochure picture sets the weather and a camera that shows the whole crane."""
     import bpy
@@ -1831,8 +1838,8 @@ stop("emailclip", OUT, HUB_SET, "Short clip for e-mail",
 stop("brochure", OUT, HUB_SET, "Brochure picture",
      "5 Scene & Render, under Light look: four Brochure picture buttons. Morning mist is pressed: a soft early light "
      "through a thin mist, and the camera 'Brochure camera' shows the whole crane from the front left, a little low. "
-     "Make > Picture (or F12) renders it.", where=places.where("scene"), check=_check_brochure, since="0.2.443",
-     order=1440)
+     "Make > Picture (or F12) renders it.", where=places.where("scene"), check=_check_brochure, setup=_nothing_selected,
+     since="0.2.443", order=1440)
 
 stop("eachweather", OUT, HUB_SET, "A picture in each weather",
      "5 Scene & Render > Weather & time, Queue a picture in each weather…: tick the weathers, Queue: one picture each "
