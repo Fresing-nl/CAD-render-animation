@@ -1099,7 +1099,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0999a | **Overloads that stay green: the lift's checks count the cable that hangs, a hole made narrower asks for a new check** (0998a); tasks/0999-overloads-that-stay-green.md | 0.2.740 |
 | 1018a | **Buildings of every kind, the core** – 19 kinds in 3 styles (Dutch thirties, Italian old town, British thirties) with windows, doors, bays, dormers and chimneys; the same number gives the same building, hand changes stay; rows, streets, city blocks; pure Python, nothing in the app yet (drawing: 1018c); tasks/1018-buildings-of-every-kind.md | no version |
 | 1027 | **One test file stops the merge train: cut it up** (planned 2 minutes, takes 12 – 17); tasks/1027-the-train-test-that-stops-everything.md | no version |
-| 1022 | **A slow test machine stops no finished work** (six runs of 30 Dec); tasks/1022-a-slow-machine-stops-no-finished-work.md | train |
+| 1022 | **A slow test machine stops no finished work** (six runs of 30 Dec); tasks/1022-a-slow-machine-stops-no-finished-work.md | 0.2.748 |
 | 0987b | **What is queued is rendered as it was queued** (0977f, a); tasks/0982-what-the-large-reviews-found.md | 0.2.739 |
 | 0990b | **Render server: every picture arrives before anything is deleted** (0975b); tasks/0982-what-the-large-reviews-found.md | 0.2.739 |
 | 1006c | **The digging film: the opening goes round the corner, the right reason is said** (1002b 1 – 3; needed by 2 Jan); tasks/1006-what-the-night-of-29-dec-found.md | 0.2.739 |

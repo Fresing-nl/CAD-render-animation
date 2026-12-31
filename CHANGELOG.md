@@ -5,6 +5,12 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.748 – 31 Dec 2026 – The PC check waits for a slow PC (task 1022)
+
+- **PC check:** the lines that open a 3D web page give the browser up to two minutes, and ask it again when it does not
+  answer at once. On a busy PC they no longer fail for that.
+- **PC check, Heavy:** the line of the slot dug in the ground allows for a slower graphics card.
+
 ## 0.2.747 – 31 Dec 2026 – A real place from the map (0863c) · The far land behind a real place (0863d) · The Netherlands in detail (0863f)
 
 ### A real place from the map (task 0863c)
