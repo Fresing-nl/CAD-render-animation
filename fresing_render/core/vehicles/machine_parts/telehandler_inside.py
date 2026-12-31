@@ -247,7 +247,14 @@ def clamps(T, S, axis, k) -> list:
     y0, y1 = min(ys) - .026, max(ys) + .026
     edge = axis + S[k][2] - S[k][1] + WALL if low else roof(S, k, axis, True)
     q0 = (-.0145, 0, .0145)
-    ps = [T.rbox("FITTING PLATE", "zinc", (.006, y1 - y0, abs(z - edge) + .014), (x - .004, (y0 + y1) / 2, (z + edge + (.014 if low else -.014)) / 2), 0, 0)]
+    z0, z1 = sorted((z + (.014 if low else -.014), edge))
+    flat = kit.cross([(y0, z0), (y1, z0), (y1, z1), (y0, z1)])
+    for c in cascades(S, axis):                                                                      # a window where a return chain goes through
+        if c.of - 1 <= k <= c.of:
+            r = c.lug[1]
+            flat = flat - kit.cross([(c.back - .018, r - .014), (c.back + .018, r - .014), (c.back + .018, r + .014), (c.back - .018, r + .014)])
+    q = sorted(flat.to_polygons(), key=lambda q: -np.ptp(q, axis=0).prod())
+    ps = [T.slab("FITTING PLATE", "zinc", np.asarray(q[0]), FRONT, x - .007, x - .001, 0, holes=[np.asarray(h) for h in q[1:]])]
     if k < n - 1:                                                                                    # over to the next lane
         return ps + [T.tube("HOSE", "hose", [(x - .008, ys[0] + q, z), (x - .026 - .012 * i, ys[0] + q, z), (x - .026 - .012 * i, ys[1] + q, z), (x - .008, ys[1] + q, z)], .0055, 5) for i, q in enumerate(q0)]
     e, f = axis + S[k][2] + S[k][1] - WALL - .012, z - (.018 if low else 0)                           # and on: up between two lanes, then under the last one's roof to the couplings on the head

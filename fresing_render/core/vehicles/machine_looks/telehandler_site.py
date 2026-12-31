@@ -177,7 +177,7 @@ def chassis(m, pose):
         # from the gearbox over the belly to both axles: shafts with a joint at each end, a hoop round the long one
         z = R - .062
         m.parts += [tube("DRIVE SHAFT", "blackpaint", [(-2.10, 0, z), (-2.52, 0, z)], .040, 14), tube("DRIVE SHAFT", "castiron", [(-2.30, 0, z), (-2.42, 0, z)], .047, 14)]
-        m.parts += [tube("DRIVE JOINT", "castiron", [(x, 0, z), (x - .055, 0, z)], .056, 10) for x in (-2.065, -2.505, -.195, -.255)]
+        m.parts += [tube("DRIVE JOINT", "castiron", [(x, 0, z), (x - .058, 0, z)], .056, 10) for x in (-2.065, -2.503, -.187, -.243)]
         m.parts += few([rbox("SHAFT HOOP", "steel", (.050, q[1], q[2]), (-2.20, q[3], q[4]), 0, 0) for q in ((0, .005, .150, .068, z - .01), (0, .005, .150, -.068, z - .01), (0, .141, .005, 0, z - .085))] + [rbox("SHAFT HOOP", "steel", (.050, .470, .006), (-2.20, 0, z + .068), 0, 0)])
     # the beam in front that carries the stabilisers
     beam = ext(soft([(.700, .455), (1.000, .455), (1.005, .905), (.955, .955), (.700, .955)], [.02, .03, .05, .04, .03]), SIDE, -.500, .500, .012)
@@ -335,8 +335,9 @@ def rim_24():
           turned("DISC", "wheelpaint", [(0, .046), (.150, .046), (.170, .052), (.232, .052), (.252, .044), (.262, .030), (0, .030)], 28, 15)]
     if light():
         return ps[1:]
+    ps[1] = turned("DISC", "wheelpaint", [(.124, .046), (.150, .046), (.170, .052), (.232, .052), (.252, .044), (.262, .030), (.250, .030), (.240, .0435), (.124, .0405)], 28, 15)       # open in the middle: the hub's pocket goes round the axle's end
     ps += [turned("LOCK RING", "wheelpaint", [(.3185, b * .805), (.328, b * .865), (.331, b * .855), (.324, b * .79)], 40),
-           turned("HUB", "castiron", [(0, .130), (.088, .130), (.104, .124), (.112, .110), (.118, .072), (.130, .062), (.142, .056), (.142, .040), (0, .040)], 28),
+           turned("HUB", "castiron", [(0, .130), (.088, .130), (.104, .124), (.112, .110), (.118, .072), (.130, .062), (.142, .056), (.142, .040), (.122, .040), (.110, .056), (.102, .080), (.066, .080), (.058, .072), (.058, .048), (0, .048)], 28),
            turned("HUB CAP", "castiron", [(0, .140), (.052, .140), (.058, .136), (.060, .126), (0, .126)], 24), revolve("OIL PLUG", "zinc", [(0, .012), (.012, .012), (.013, .010), (.013, 0)], 6, "y").moved(t=(.076, .129, 0))]
     ps += few(around([revolve("HUB BOLT", "blackpaint", [(0, .009), (.0095, .008), (.0095, 0)], 6, "y", 20).moved(t=(.096, .127, 0))], 12, .1))
     nut = [revolve("WHEEL NUT", "zinc", [(0, .034), (.0095, .032), (.0095, .020), (.019, .019), (.019, 0)], 6, "y", 20), revolve("WHEEL NUT", "zinc", [(0, .005), (.026, .004), (.026, 0)], 12)] if close() else [revolve("WHEEL BOLT", "zinc", [(0, .025), (.019, .025), (.019, 0)], 6, "y", 20)]
@@ -688,8 +689,9 @@ def _chart(y) -> list:
         ps.append(_kit.slab("CHART", mat, o, FLAT, .0009 + .0002 * k, .0010 + .0002 * k, 0))
     ps += [_kit.slab("CHART", "ink", np.array(o), FLAT, .0018, .0020, 0) for o in (rect(-.060, -.0535, .098, -.0520, 0, 1), rect(.0695, -.0535, .0710, .062, 0, 1), rect(.076, -.050, .096, -.040, .002, 1), rect(-.095, .058, -.020, .062, 0, 1))]
     ps += [tube("CHART RING", "zinc", [(u + .007 * math.cos(t), .070, .007 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 8, endpoint=False)], .0011, 4, closed=True) for u in (-.06, .06)]
-    out = [laid(p, F) for p in ps]
-    return out
+    for u in (-.06, .06):                                                                                                 # it hangs on two hooks with suckers on the pane
+        ps += [tube("SUCKER", "rubber", [(u, .084, -.0252), (u, .084, -.0190)], .0135, 12), tube("SUCKER HOOK", "zinc", [(u, .084, -.0195), (u, .084, -.0045), (u, .067, -.0045), (u, .0645, .0005)], .0014, 5)]
+    return [laid(p, F) for p in ps]
 
 
 def _step_bolt(p):
@@ -790,7 +792,7 @@ def yoke(s1, top, S):
     if light():
         return [slab("RAM YOKE", "blackpaint", o, FRONT, s1 - .070, s1 - .030, 0)]
     ps = [slab("RAM YOKE", "blackpaint", o, FRONT, s1 - .070, s1 - .030, 0, holes=[circle(0, .066, .040, 20)[::-1], *bores])]
-    ps += [slab("RAM EAR", "blackpaint", cut([(s1 - .040, .020), (s1 + .035, .020), (s1 + .080, .066), (s1 + .035, .112), (s1 - .040, .112)], [.004, .03, .04, .03, .004]), SIDE, y, y + .014, 0) for y in (-.056, .042)]
+    ps += [slab("RAM EAR", "blackpaint", cut([(s1 - .040, .020), (s1 + .035, .020), (s1 + .080, .066), (s1 + .035, .112), (s1 - .040, .112)], [.004, .03, .04, .03, .004]), SIDE, y, y + .014, 0) for y in (-.0695, .0555)]
     return ps + [slab("YOKE RIB", "blackpaint", [(s1 - .150, top - .002), (s1 - .068, top - .002), (s1 - .068, .010)], SIDE, y - .004, y + .004, 0) for y in (-.024, .024)]
 
 
@@ -837,8 +839,8 @@ def boom(m, pose):
         z = .066
         ps += [tube("EXTEND RAM EYE", "blackpaint", [(.60, -.050, z), (.60, .050, z)], .060, 32, N), rbox("EXTEND RAM EYE", "blackpaint", (.12, .086, .100), (.665, 0, z), .008, 1, N), tube("EXTEND RAM", "blackpaint", [(.70, 0, z), (4.34, 0, z)], .0720, 32, N), revolve("EXTEND RAM GLAND", "blackpaint", [(.048, .045), (.076, .045), (.082, .036), (.082, -.060), (.0725, -.070)], 32, "x").moved(t=(4.34, 0, z), node=N)]
         ps += [slab("RAM SADDLE", "body", cut([(-.120, AXIS + h - .004), (.120, AXIS + h - .004), (.095, z + .060), (-.095, z + .060)], 0), FRONT, s, s + .020, 0, N, holes=[circle(0, z, .0735, 14)[::-1]]) for s in (.78, 2.10, 3.40, 4.12)]
-        ps += [slab("RAM EAR", "body", cut([(.48, AXIS + h - .01), (.80, AXIS + h - .01), (.66, z + .055), (.56, z + .055)], [.01, .01, .05, .05]), SIDE, y, y + .018, 0, N) for y in (-.070, .052)]
-        ps += pin((.60, -.0695, z), (.60, .0695, z), .026, node=N)
+        ps += [slab("RAM EAR", "body", cut([(.48, AXIS + h - .01), (.80, AXIS + h - .01), (.66, z + .055), (.56, z + .055)], [.01, .01, .05, .05]), SIDE, y, y + .018, 0, N) for y in (-.0805, .0625)]
+        ps += pin((.60, -.080, z), (.60, .080, z), .026, node=N)
         # two pipes beside it, in clamps
         zz = AXIS + h + .022
         for k, y in enumerate((.112, .138)):
@@ -864,9 +866,9 @@ def boom(m, pose):
         ps = [rbox("FITTING BLOCK", "zinc", (.185, .040, .046), (.35, w + .038, .046), .004, 1, N), rbox("FITTING BLOCK", "blackpaint", (.215, .012, .070), (.35, w + .024, .046), .003, 1, N)]
         m.parts += placed(on_boom(ps, N), pose)
         for k in range(3):
-            q = placed(on_boom([rbox("X", "zinc", (.002, .002, .002), (.29 + .06 * k, w + .062, .046), 0, 0, N), rbox("X", "zinc", (.002, .002, .002), (.29 + .06 * k, w + .092, .046), 0, 0, N)], N), pose)
+            q = placed(on_boom([rbox("X", "zinc", (.002, .002, .002), (.41 - .06 * k, w + .062, .046), 0, 0, N), rbox("X", "zinc", (.002, .002, .002), (.41 - .06 * k, w + .092, .055 - .009 * k), 0, 0, N)], N), pose)
             end, on_ = q[0].V.mean(0), q[1].V.mean(0)
-            m.parts += hose(_loop(np.array([-2.90 - .062 * k, .300 + .022 * k, 1.545]), np.array([.35, 0, 1.0]), end, on_ - end, 1.28), .0125, "hoses", spline=1)
+            m.parts += hose(_loop(np.array([-2.90 - .062 * k, .300 + .022 * k, 1.545]), np.array([.35, 0, 1.0]), end, on_ - end, 1.34 - .06 * k), .0125, "hoses", spline=1)
         m.parts += few([rbox("FITTING BLOCK", "blackpaint", (.20, .090, .020), (-2.962, .322, 1.538), .004, 1)])
         # the lifting ram's: one at its foot, one along a pipe from its far end
         a, b, u = (a0[0], 0, a0[1]), tuple(bw), unit(bw[0] - a0[0], 0, bw[2] - a0[1])
@@ -889,7 +891,7 @@ def head(m, pose):
         ps = [side("HEAD", "blackpaint", neck, -.120, .120, 0, N)]
     else:
         b = ext(neck, SIDE, -.122, .122, .007)
-        b = less(b, ball_box((1.00, -.092, -1), (1.456, .092, 1.015), .02), .008)                       # open towards the back: there the ram works
+        b = less(b, ball_box((1.00, -.092, -1), (1.492, .092, 1.015), .02), .008)                       # open towards the back: there the ram works
         b = less(b, ext(soft([(-.070, .43), (.070, .43), (.070, .86), (-.070, .86)], .03), FRONT, 1.575, 1.8, .010), .020)
         for q in (-1, 1):
             b = less(b, ext(circle(KNEE[0], KNEE[1], .210, 40), SIDE, *sorted((q * .052, q * .094)), 0), .004)
@@ -898,12 +900,7 @@ def head(m, pose):
                     turned("HEAD BOSS", "blackpaint", [(.036, 0), (.036, .014), (.050, .014), (.056, .009), (.056, 0)], 28).moved(t=(1.400, .121, 1.215), node=N),
                     turned("HEAD BOSS", "blackpaint", [(.034, 0), (.034, .012), (.066, .012), (.070, .007), (.070, 0)], 28).moved(t=(KNEE[0], .121, KNEE[1]), node=N)])
         ps += pin((1.400, -.136, 1.215), (1.400, .136, 1.215), .030, node=N)
-        # what keeps the big pin from turning: a plate in its slot, two bolts; a washer between the cheeks and the head
-        a = unit(1.400 - KNEE[0], 0, 1.215 - KNEE[1])
-        for s in (1, -1):
-            u = np.array([KNEE[0], s * .2155, KNEE[1]]) + a * .052
-            ps.append(rbox("PIN KEEPER", "zinc", (.030, .008, .100), (0, 0, 0), 0, 0, N).moved(np.stack([a, [0, 1.0, 0], np.cross(a, [0, 1.0, 0])], 1), u))
-            ps += few([q.moved(node=N) for t in (-.032, .032) for q in bolt(u + np.cross(a, [0, 1.0, 0]) * t + [0, s * .004, 0], (0, s, 0), .012, washer=False)])
+        for s in (1, -1):                                             # a washer between the cheeks and the head
             ps.append(turned("THRUST WASHER", "worn_steel", [(.034, 0), (.034, .004), (.060, .004), (.060, 0)], 20).moved(t=(KNEE[0], s * .134 - .002, KNEE[1]), node=N))
         # quick couplings for a tool's hoses, on the left
         for k in (0, 1):
@@ -915,7 +912,6 @@ def head(m, pose):
             x, z = 1.385 - .045 * k - .02, .895 - .015 * k - .075
             ps += [tube("COUPLING CAP", mat, [(x - .002, .165, z - .004), (x - .007, .165, z - .026)], .0185, 10, N)] + few([tube("COUPLING CAP", "black", [(x - .006, .182, z - .014), (x + .012, .192, z - .030), (x + .026, .186, z + .030), (x + .020, .172, z + .062)], .0022, 4, N, spline=3)])
         ps += [side("COUPLING PLATE", "blackpaint", rounded([(1.310, .855), (1.420, .855), (1.420, .895), (1.310, .895)], .008, 2), .121, .190, .003, N)]
-    ps += pin((KNEE[0], -.2215, KNEE[1]), (KNEE[0], .2215, KNEE[1]), .034, node=N)
     m.parts += placed(ps, pose, 3)
     # ---- the ram that tips the carriage: from the neck down to its lever
     K, lever = np.array([1.310, .960]), np.array([1.405, .150])
@@ -931,7 +927,15 @@ def head(m, pose):
     end = cut([(1.690, .060), (1.690, .660), (1.712, .700), (1.725, .910), (1.750, .922), (1.860, .908), (1.880, .880), (1.898, .680), (1.898, .090), (1.840, .032), (1.750, .030)], [.05, .05, .03, .015, .02, .03, .03, .05, .05, .05, .05])
     for y in (.636, .690):
         left.append(side("CARRIAGE END", "blackpaint", end, y, y + .018, .004, n, seg=1))
+    ps += pin((KNEE[0], -.2300, KNEE[1]), (KNEE[0], .2300, KNEE[1]), .034, node=n)
     if not light():
+        # what keeps the big pin from turning: a plate in its slot, on the arm with two bolts
+        a = unit(.94, 0, -.34)
+        c = np.cross(a, [0, 1.0, 0])
+        for s in (1, -1):
+            u = np.array([KNEE[0], s * .2265, KNEE[1]]) + a * .046
+            ps.append(rbox("PIN KEEPER", "zinc", (.030, .008, .090), (0, 0, 0), 0, 0, n).moved(np.stack([a, [0, 1.0, 0], c], 1), u))
+            ps += few([q.moved(node=n) for t in (-.029, .029) for q in bolt(u + c * t + [0, s * .004, 0], (0, s, 0), .012, washer=False)])
         left += [turned("CARRIAGE BOSS", "blackpaint", [(0, .008), (.074, .008), (.078, .004), (.078, 0), (0, 0)], 36).moved(t=(1.790, .708, .118), node=n)]
         left += pin((1.850, .636, .810), (1.850, .7075, .810), .018, node=n) + pin((1.770, .636, .632), (1.770, .7075, .632), .013, node=n)
         left += few([tube("LOCK PIN", "zinc", bent([(1.722, .704, .632), (1.722, .735, .632), (1.728, .735, .570), (1.728, .728, .560)], .008), .005, 8, n)])
