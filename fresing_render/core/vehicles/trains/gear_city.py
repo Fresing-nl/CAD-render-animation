@@ -60,7 +60,7 @@ def extras(s, v, y, X, r, top):
     label(s, -.40, y + .183, r + .20, .09, .05)
     label(s, X - .30, y + .078, r + .07, .11, .05)
     for k in (1, -1):
-        s.both(M.hose([(-.40 + k * .06, y + .13, r + .10), (-.40 + k * .16, y + .15, r - .02), (k * X * .62 - .1, y + .11, r + .15), (k * (X - .06), y + .13, r + .06)], .011))
+        s.both(M.hose([(-.40 + k * .06, y + .13, r + .10), (-.40 + k * .16, y + .15, r - .02), *([(.10, y + .165, r + .10), (.285, y + .190, r + .12)] if k > 0 else ()), (k * X * .62 - (.1 if k < 0 else 0), y + .115, r + (.15 if k < 0 else .17)), (k * (X - .06), y + .13, r + .06)], .011))
     s.both(rbox("BRAKE LEVER", "tap_yellow", (.030, .016, .16), (.13, y + .115, r + .02), .006, 1), M.bolt((.13, y + .125, r + .08), (0, 1, 0), .014))
     s.put(*G.four(sand(X, r, (X + .10, y - .09, r + .20), v)))
 
@@ -144,7 +144,7 @@ def metro(v):
 
 def city(s, v, q, y, X, r, top, old):
     """On the low bogies across: a damper, cables to the brakes, small plates; on the old one hubs with six sides and a red mark."""
-    x = .345 if not old else -.45
+    x = .345 if not old else -.47
     damper(s, x, y + .10, r - .04, top)
     label(s, X * .52, y + .070, r - .02, .10, .05)
     label(s, -X * .60, y + .070, r - .02, .07, .05, "tap_yellow")
@@ -276,13 +276,13 @@ def tram(v):
         q.append(M.slab("WHEEL GUARD", "blackpaint", w, SIDE, rail - .060, rail + .150, 0))
     corners(s, q)
     for x in (.416, -.416):
-        s.put(M.slab("BOGIE MIDDLE", B, rounded(pit.beam_line(y - h + .008, .140, .270, rail=(.640 + g, .790 + g), over=.245, dip=(.560, .360), end=(.800 + g, .118)), .012, v.pick(2, 1, 1)), FRONT, x - .07, x + .07, v.pick(.005, 0, 0), seg=1))
+        s.put(M.slab("BOGIE MIDDLE", B, rounded(pit.beam_line(y - h + .008, .140, .270, rail=(.655 + g, .790 + g), over=.245, dip=(.632, .360), end=(.800 + g, .118)), .012, v.pick(2, 1, 1)), FRONT, x - .07, x + .07, v.pick(.005, 0, 0), seg=1))
     for x in (.40, -.40):
         layer(s, v, x, .775 + g, .092, .360, top)
         s.both(revolve("SPRING PAD", "chassis", [(0, top - .001), (.085, top - .001), (.085, top + .030), (0, top + .030)], v.pick(20, 8, 5), "z").moved(t=(x, .775 + g, 0)))
     for x in (X, -X):
-        s.put(M.slab("AXLE BRIDGE", B, [(-.660, .112), (.660, .112), (.660, .200), (.575, .200), (.540, .168), (-.540, .168), (-.575, .200), (-.660, .200)], FRONT, x - .060, x + .060, v.pick(.006, 0, 0), seg=1))
-        s.both(M.slab("BRIDGE CHEEK", B, [(x - .060, .196), (x + .060, .196), (x + .085, r), (x + .055, r + .072), (x - .055, r + .072), (x - .085, r)], SIDE, .588 + g, .652 + g, v.pick(.006, 0, 0), seg=1))
+        s.put(M.slab("AXLE BRIDGE", B, [(-.660, .112), (.660, .112), (.660, .200), (.600, .200), (.565, .168), (-.565, .168), (-.600, .200), (-.660, .200)], FRONT, x - .060, x + .060, v.pick(.006, 0, 0), seg=1))
+        s.both(M.slab("BRIDGE CHEEK", B, [(x - .060, .196), (x + .060, .196), (x + .085, r), (x + .055, r + .072), (x - .055, r + .072), (x - .085, r)], SIDE, .612 + g, .654 + g, v.pick(.006, 0, 0), seg=1))
     # ---- the rod that pulls the car from the front cross beam, the magnets, a damper
     s.put(tube("PULL ROD", "castiron", [(-.215, 0, .205), (.350, 0, .205)], .024, v.pick(14, 7, 4)), rbox("CAR BRACKET", "chassis", (.09, .10, .125), (-.215, 0, .2435), v.pick(.008, 0, 0), 1))
     magnet(s, v, X - (reach(X, r, .19) - X) - .030, rail, .285, .285, y - h)

@@ -104,7 +104,7 @@ def middle(s, v, y, top, z0, z1, X, r, city=None):
     bag = [(0, z1 + .012), (.21, z1 + .012), (.225, z1 + .03), (.215, z1 + .05), (.262, z1 + .05 + h * .20), (.272, z1 + .05 + h * .35), (.255, z1 + .05 + h * .52), (.225, top - .03), (.245, top - .022), (.245, top), (0, top)]
     s.both(revolve("AIR SPRING", "bellows", bag, v.pick(36, 18, 8), "z").moved(t=(0, y, 0)), revolve("AIR SPRING PLATE", "bogiegrey", [(0, z1), (.25, z1), (.25, z1 + .016), (0, z1 + .016)], v.pick(28, 14, 8), "z").moved(t=(0, y, 0)))
     o, d = y + .175, .36 if not city else .285                                        # (a metro's shorter arms have their bush at .42)
-    s.both(damper("LIFT DAMPER", (d, o - .06, z0 + .10), (d, o - .06, top - .01), .036, .60))
+    s.both(damper("LIFT DAMPER", (d, o - (.06 if not city else .046), z0 + .10), (d, o - (.06 if not city else .046), top - .01), .036, .60))
     s.both(M.slab("DAMPER FOOT", B, rounded([(d - .07, z0 + .05), (d + .07, z0 + .05), (d + .04, z0 + .15), (d - .04, z0 + .15)], .02, 2), SIDE, y + .06, o - .10, .003, seg=1))
     if v.gear_high > .92:                                                            # fast ones: a long damper lies along the side
         s.both(damper("YAW DAMPER", (-.34, o, top - .10), (-.34 - .62, o, top - .13), .048, .60))

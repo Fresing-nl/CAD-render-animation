@@ -1,0 +1,5 @@
+# From the pit, one picture a line: name|the options of tools/coach_sheet.py (as in tasks/0905/city_pictures.sh). x = 0 the car's front.
+pit_metro|rail_metro_mid --level full --pit --paint '{"scheme":"line","c1":"RAL 9006","c2":"RAL 3020"}' --cam '-1.7,.3,-.75 -3.05,-.05,.5 24 .66'
+pit_tube|rail_metro_tube --level full --pit --each '{"gear_motor":"yes"}' --paint '{"scheme":"broad","c1":"RAL 6005","c2":"RAL 1015"}' --cam '-1.7,.3,-.7 -3.1,-.05,.4 24 .66'
+pit_tram|rail_tram_end --level full --pit --each '{"body_wheels":"open"}' --paint '{"scheme":"line","c1":"RAL 9016","c2":"RAL 5018"}' --cam '-2.5,3.0,.6 -3.9,.8,.4 40 .6'
+pit_old|rail_tram_old --level full --pit --paint '{"scheme":"line","c1":"RAL 1015","c2":"RAL 6005"}' --cam '-3.1,.3,-.7 -4.5,-.05,.4 24 .66'

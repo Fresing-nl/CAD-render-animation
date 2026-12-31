@@ -32,7 +32,7 @@ def joint(v):
     a = math.degrees(math.atan2(.300 - r, -x))
     out = np.array([(x - .010, -.300), *M.arc(0, 0, r, -90 - a * .8, 90 + a * .8, n), (x - .010, .300)])
     z0, z1 = (LOW, SPLIT - .012) if v.carries else (SPLIT + .010, HIGH)
-    s.put(M.slab("JOINT ARM", "castiron", out, TOP, z0, z1, v.pick(.004, 0, 0), seg=1))
+    s.put(M.slab("JOINT ARM", "castiron", out, TOP, z0, z1, v.pick(.004, 0, 0), holes=() if v.carries else [M.arc(0, 0, .0355, 0, 360, v.pick(32, 12, 6) + 1)[:-1]], seg=1))
     if v.carries:                                           # the seat the other one turns on, the pin through both with its nut below
         s.put(revolve("JOINT SEAT", "worn", [(.034, z1 - .001), (SEAT, z1 - .001), (SEAT, SPLIT - .002), (SEAT - .006, SPLIT), (.034, SPLIT)], v.pick(40, 14, 8), "z"),
               revolve("JOINT PIN", "zinc", [(0, LOW - .012), (.024, LOW - .012), (.034, LOW - .002), (.034, HIGH + .001), (0, HIGH + .001)], v.pick(28, 10, 6), "z"))

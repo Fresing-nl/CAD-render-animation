@@ -200,7 +200,7 @@ def metro(v, shoes):
     s.both(G.plate_sign((-.12, w1 - .015, .430), (0, 1, 0), (.13, .075), "BG 4"), G.plate_sign((X * .74, w1 - .015, lo + .085), (0, 1, 0), (.10, .055), "T 15"))
     services(s, X, r, y, w1, lo, top)
     if shoes:
-        shoe_gear(s, X, r, y + .200, 1.42 + g, r + .10, w1, top)
+        shoe_gear(s, X, r, y + .200, 1.42 + g, r + .10, w1, top, 1.205 + g)
     return s.ready()
 
 
@@ -321,8 +321,9 @@ def services(s, X, r, y, w1, lo, top):
     s.both(rbox("BRAKE VALVE", "alu", (.075, .040, .060), (-.350, w1 + .004, .425), .006, 1), tube("BRAKE VALVE", "zinc", [(-.350, w1 + .02, .425), (-.350, w1 + .034, .425)], .014, 12), rbox("BRAKE LEVER", "tap_yellow", (.018, .008, .110), (-.350, w1 + .036, .385), .003, 1))
 
 
-def shoe_gear(s, X, r, o, out, zh, w1, top, beam=(.235, .355)):
-    """The third rail's shoe: a beam that insulates on two holders from the axle boxes, an arm on a pin that a spring presses down, the shoe with its worn face, its lead in a loop to the fuse box."""
+def shoe_gear(s, X, r, o, out, zh, w1, top, up, beam=(.235, .355)):
+    """The third rail's shoe: a beam that insulates on two holders from the axle boxes, an arm on a pin that a spring presses down, the shoe with its worn face, its lead in a loop to the fuse box,
+    from there up to a bracket under the car at y = ``up``: inside its sole bar also when the bogie stands turned."""
     z0, z1 = beam
     L = X - .20
     s.both(M.slab("SHOE BEAM", "blackpaint", rounded([(-L, z0), (L, z0), (L, z1), (-L, z1)], .018, 4), SIDE, o - .034, o + .034, .006, seg=2))
@@ -356,9 +357,10 @@ def shoe_gear(s, X, r, o, out, zh, w1, top, beam=(.235, .355)):
     s.both(rbox("FUSE BOX", "blackpaint", (.230, .100, .135), (fx, o + .085, .300), .012, 2), rbox("FUSE BOX LID", "greypaint", (.214, .010, .119), (fx, o + .139, .300), .004, 1), *(p for a in (.095, -.095) for b in (.050, -.050) for p in M.bolt((fx + a, o + .143, .300 + b), (0, 1, 0), .007, washer=False)),
            [M.laid(p, M.against((fx, o + .1445, .302), (0, 1, 0))) for p in M.sticker("warn", .055)])
     s.both(G.cable([(.066, m[0], m[1] + .010), (.110, m[0] + .010, m[1] + .030), (.185, o + .150, .235), (.250, o + .110, .270), (.296, o + .088, .300)], .017, ("lug", "gland")))
-    b = V3(fx + .030, o + .075, top + .004)
+    b = V3(fx + .030, up, top + .004)
     s.both(rbox("CABLE BRACKET", "galv", (.10, .080, .006), (b[0], b[1] - .010, top + .046), .002, 1), rbox("CABLE BRACKET", "galv", (.10, .006, .085), (b[0], b[1] - .046, top + .004), .002, 1),
-           G.cable([(fx + .06, o + .085, .366), (fx + .062, o + .088, .41), (fx + .13, o + .100, .52), (fx + .17, o + .085, .66), (fx + .10, o + .070, top - .05), (b[0], b[1] - .012, top - .002), (b[0], b[1] - .012, top + .030)], .017, ("gland", None), ((5, (0, 1, 0)),)))
+           G.cable([(fx + .06, o + .085, .366), (fx + .062, o + .088, .41), (fx + .13, o + .080, .52), (fx + .17, (o + up) / 2 + .03, .66), (fx + .10, up - .005, top - .05), (b[0], up - .012, top - .002), (b[0], up - .012, top + .030)] if top > .6 else
+                   [(fx + .06, o + .085, .366), (fx + .062, o + .078, .388), (fx + .075, (o + up) / 2 + .030, .396), (fx + .060, up + .012, .402), (fx + .040, up - .010, .425), (b[0], up - .012, top - .010), (b[0], up - .012, top + .030)], .017, ("gland", None), ((5, (0, 1, 0)),)))
 
 
 # --------------------------------------------------------------------------------------------- the low ones
@@ -456,7 +458,7 @@ def small(v, old, shoes=False):
     x1, zr = traction(s, .150, zp, .285, .055, top - .004, r=.022)
     for k in (1, -1):
         s.put(G.clevis((k * x1, k * .150, zr), (k * (x1 - .040), k * .150, zb0 + .004), (k * min(x1 + .036, xb + wb - .004), k * .150, zb0 + .004), .034, (0, 1, 0), .064, .013, "TRACTION LUG"))
-    R = .175
+    R = .175 if old else .160                                                                                             # (its plate stays inside the car's sole bar)
     s.both(revolve("SPRING SEAT", B, [(0, z1 - .012), (R * 1.24, z1 - .012), (R * 1.24, z1 + .002), (0, z1 + .002)], 40, "z").moved(t=(0, y, 0)), G.lay(G.layer_spring(R, z1 + .002, top, 4 if not old else 6), (0, y, 0)),
            *(M.slab("SEAT RIB", B, [(y + k * (h - .012), z0 + .030), (y + k * (h - .012), z1 - .008), (y + k * R * 1.16, z1 - .008), (y + k * R * 1.16, z1 - .026)], FRONT, a - .005, a + .005, .002, seg=1) for k in (1, -1) for a in (-.075, .075)),
            G.bead([(R * 1.0, y + h + .001, z1 - .014), (-R * 1.0, y + h + .001, z1 - .014)]))
@@ -473,7 +475,7 @@ def small(v, old, shoes=False):
     if not old:
         q = G.sand_nozzle([(X + .285, y - h - .004, r + .060), (X + .330, y - h - .020, r + .030), (min(X + .400, v.gear_half - .03), .866 + g, r - .060), (c(.16) + .050, .858 + g, .16), (c(.10) + .045, .800 + g, .100), (c(.06) + .040, .7475 + g, .060)], 3, (X + .290, y - h + .006, r - .040), .0145)
     else:
-        q = G.sand_nozzle([(X + .150, y + h + .004, r + .200), (X + .230, y + h + .020, r + .190), (X + .345, .640 + g, r + .080), (X + .368, .650 + g, r - .100), (c(.10) + .050, .700 + g, .110), (c(.06) + .040, .7475 + g, .060)], 3, (X + .186, y + h - .006, r + .02), .0145)
+        q = G.sand_nozzle([(X + .150, y + h + .004, r + .200), (X + .200, y + h + .020, r + .175), (X + .235, .636 + g, r + .070), (X + .300, .640 + g, r - .060), (c(.10) + .050, .700 + g, .110), (c(.06) + .040, .7475 + g, .060)], 3, (X + .186, y + h - .006, r + .02), .0145)
     s.put(G.four(q))
     pipes(s, .345 if not old else .300, z0 + .045, X - .330 if not old else X - .300, z0 + .055, y - h + .013, .007)
     s.both(G.plate_sign((X * .44, y + h - .012, r + .010), (0, 1, 0), (.11, .060), "BG 7" if not old else "D 2"))
@@ -492,11 +494,11 @@ def small(v, old, shoes=False):
                       M.turned("BRAKE CYLINDER", "chassis", [(0, 0), (.044, 0), (.050, .006), (.050, .070), (.044, .076), (.018, .078), (.018, .110), (0, .110)], 32).moved(G.TO_X, (X - r - .185, .7475 + g, r)), rbox("CYLINDER BRACKET", B, (.014, .7475 + g - y - h + .062, .110), (X - r - .190, (.7475 + g + .052 + y + h - .010) / 2, r + .010), .003, 1),
                       *G.cable([(X - r - .150, .7475 + g + .050, r + .004), (X - r - .150, .7475 + g + .085, r + .030), (X - r - .20, .7475 + g + .060, r + .100), (X - r - .24, y + h + .03, r + .070), (X - r - .24, y + h - .014, r + .020)], .009, ("hose", "hose"))]))
     if not old:
-        services_low(s, y, h, top, r)
+        services_low(s, y, h, top - .047, r)
         if shoes:
-            shoe_gear(s, X, r, y + .175, 1.30 + g, r + .10, y + h + .0205, top + .02)
+            shoe_gear(s, X, r, y + .175, 1.30 + g, r + .10, y + h + .0205, top - .080, 1.065 + g)
     else:
-        services_mid(s, y - h, top, r)
+        services_mid(s, y - h, top - .022, r)
     return s.ready()
 
 
@@ -530,7 +532,7 @@ def services_mid(s, f, top, r):
 def services_low(s, y, h, top, r, x=.62, side=1):
     """What passes from the car: a bracket under the floor, two hoses and a cable in a bow down to the tee on the beam."""
     f = y + h
-    s.both(rbox("CABLE BRACKET", "galv", (.15, .006, .060), (-x, f + .050, top - .016), .002, 1), rbox("CABLE BRACKET", "galv", (.15, .044, .006), (-x, f + .070, top + .014), .002, 1), rbox("BRAKE VALVE", "alu", (.140, .034, .045), (-x + .13, f + .006, r - .040), .005, 1),
+    s.both(rbox("CABLE BRACKET", "galv", (.15, .006, .060), (-x, f + .050, top - .016), .002, 1), rbox("CABLE BRACKET", "galv", (.15, .034, .006), (-x, f + .064, top + .014), .002, 1), rbox("BRAKE VALVE", "alu", (.140, .034, .045), (-x + .13, f + .006, r - .040), .005, 1),
            rbox("BRAKE LEVER", "tap_yellow", (.014, .006, .080), (-x + .165, f + .026, r - .060), .002, 1))
     for k, rr in ((-.045, .011), (0, .011), (.045, .007)):
         s.both(G.cable([(-x + k, f + .046, top - .018), (-x + k, f + .024, top - .022), (-x + k - .02, f + .028, top - .10), (-x + k + .03, f + .046, r - .030), (-x + .13 + k, f + .050, r - .090), (-x + .13 + k, f + .012, r - .068)], rr, ("hose", "hose") if rr > .01 else ("gland", "gland")))
@@ -552,16 +554,16 @@ def tram(v):
     # ---- two cross beams: low under the aisle, over the magnets, down to the side beams; the springs stand on them beside the wheels
     xb, over = .416, .245
     for x in (xb, -xb):
-        s.put(cross_beam(x, y - h + .008, .070, .140, .270, rail=(.640 + g, .790 + g), over=over, dip=(.560, .360), end=(.800 + g, .118)))
+        s.put(cross_beam(x, y - h + .008, .070, .140, .270, rail=(.655 + g, .790 + g), over=over, dip=(.632, .360), end=(.800 + g, .118)))
     sx, sy = .400, .775 + g
     for x in (sx, -sx):
         s.both(G.lay(G.layer_spring(.098, .360, top, 7), (x, sy, 0)), revolve("SPRING PAD", "chassis", [(0, top - .001), (.085, top - .001), (.085, top + .030), (0, top + .030)], 28, "z").moved(t=(x, sy, 0)))
     # ---- the bridges between the stubs, each held lengthwise by two rods
     for x in (X, -X):
-        s.put(M.slab("AXLE BRIDGE", B, rounded([(-.665, .112), (.665, .112), (.665, .200), (.575, .200), (.540, .168), (-.540, .168), (-.575, .200), (-.665, .200)], .014, 3), FRONT, x - .062, x + .062, .010, seg=2))
-        s.both(M.slab("BRIDGE CHEEK", B, rounded([(x - .062, .196), (x + .062, .196), (x + .085, r), (x + .060, r + .072), (x - .060, r + .072), (x - .085, r)], [.004, .004, .05, .05, .05, .05], 5), SIDE, .588 + g, .652 + g, .008, seg=2),
-               G.lay(M.around(G.bolt_at(.064, -1, 0), 6), (x, .589 + g, r)), M.turned("BRIDGE CAP", "castiron", [(0, 0), (.050, 0), (.054, -.004), (.054, -.012), (.046, -.016), (0, -.016)], 30).moved(t=(x, .589 + g, r)),
-               *(M.bolt((x + a, .600 + g, .112), (0, 0, -1), .014) for a in (.040, -.040)), *(G.bead([(x - .060, w, .200), (x + .060, w, .200)]) for w in (.589 + g, .651 + g)))
+        s.put(M.slab("AXLE BRIDGE", B, rounded([(-.665, .112), (.665, .112), (.665, .200), (.600, .200), (.565, .168), (-.565, .168), (-.600, .200), (-.665, .200)], .014, 3), FRONT, x - .062, x + .062, .010, seg=2))
+        s.both(M.slab("BRIDGE CHEEK", B, rounded([(x - .062, .196), (x + .062, .196), (x + .085, r), (x + .060, r + .072), (x - .060, r + .072), (x - .085, r)], [.004, .004, .05, .05, .05, .05], 5), SIDE, .612 + g, .654 + g, .008, seg=2),
+               G.lay(M.around(G.bolt_at(.064, -1, 0), 6), (x, .613 + g, r)), M.turned("BRIDGE CAP", "castiron", [(0, 0), (.050, 0), (.053, -.002), (.053, -.007), (.047, -.010), (0, -.010)], 30).moved(t=(x, .613 + g, r)),
+               *(M.bolt((x + a, .633 + g, .112), (0, 0, -1), .014) for a in (.040, -.040)), *(G.bead([(x - .060, w, .200), (x + .060, w, .200)]) for w in (.613 + g, .653 + g)))
         k = 1 if x > 0 else -1
         a, b = V3(x - k * .102, .420, .150), V3(k * (xb + .110), .420, .190)
         s.both(G.link("BRIDGE ROD", a, b, .013, .026, .036, reach=.060), G.clevis(a, a + V3(k * .044, 0, -.030), a + V3(k * .044, 0, .012), .024, (0, 1, 0), .044, .010, "BRIDGE LUG"), G.clevis(b, (k * (xb + .068), .420, .160), (k * (xb + .068), .420, .235), .024, (0, 1, 0), .044, .010, "BRIDGE LUG"))
@@ -583,7 +585,7 @@ def tram(v):
     s.both(q)
     # ---- before the wheel: guard, sand
     c = lambda z: X + math.sqrt((r + .028) ** 2 - (r - z) ** 2)                                                           # noqa: E731
-    s.put(G.four(G.sand_nozzle([(X + .240, y - h - .004, r + .120), (X + .285, y - h - .016, r + .090), (X + .300, .838 + g, r - .020), (c(.16) + .036, .838 + g, .165), (c(.10) + .040, .795 + g, .100), (c(.06) + .036, .7475 + g, .060)], 3, (X + .262, y - h + .006, r - .060), .0125)))
+    s.put(G.four(G.sand_nozzle([(X + .240, y - h - .004, r + .120), (X + .272, y - h - .016, r + .080), (X + .290, .838 + g, r - .030), (c(.16) + .030, .838 + g, .165), (c(.10) + .040, .795 + g, .100), (c(.06) + .036, .7475 + g, .060)], 3, (X + .262, y - h + .006, r - .060), .0125)))
     for a0, a1 in ((32, 57), (123, 158)):                                    # guards over the wheel, below the seat over it, on a stay from the frame each
         q = [*M.arc(X, r, r + .036, a0, a1, 12), *M.arc(X, r, r + .045, a1, a0, 12)]
         t = math.radians((a0 + a1) / 2)
