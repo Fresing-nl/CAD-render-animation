@@ -19,9 +19,11 @@ def solid(geo, thick=2., friction=8., name="hard", outer=2.):
 
 
 def run(geo, frames=60, pins=None, stiff=15., shear=8., bend=.5, mass=.3, pressure=0., gravity=1., shrink=0., shrink_group=None, sew=None, sew_force=0.,
-        hard=(), self_=False, self_gap=2., gap=2., quality=8, damping=5., air=1., tension_damp=5., before=None, targets=None, volume=False, keep=False):
+        hard=(), self_=False, self_gap=2., gap=2., quality=8, damping=5., air=1., tension_damp=5., goal=None, goal_by=26, keep=False):
     """pins: weight per point (0..1) or a mask. shrink: < 0 = more cloth than its place (it buckles), > 0 = gathered; one number, or per
-    point with shrink_group. sew: pairs of points drawn together. targets: fn(frame) -> mm places of the pinned points."""
+    point with shrink_group. sew: pairs of points drawn together. pressure and
+    gravity: one number, or [(frame, value) ...] (keyed: a value written while it runs starts the solver anew). goal: mm places of all points; the pinned ones
+    glide there in ``goal_by`` frames (keyed on a shape key: writing the mesh at every frame would start the solver anew)."""
     sc = bpy.context.scene
     sc.gravity = (0, 0, -9.81)
     ob = K.add("cloth", geo, None, smooth=0)
@@ -33,16 +35,18 @@ def run(geo, frames=60, pins=None, stiff=15., shear=8., bend=.5, mass=.3, pressu
         for i, (a, b) in enumerate(sew):
             me.edges[n + i].vertices = (int(a), int(b))
         me.update()
-    key = None
     if pins is not None:
         w = np.asarray(pins, float)
         g = ob.vertex_groups.new(name="pin")
         for i in np.flatnonzero(w > 0):
             g.add([int(i)], float(w[i]), "REPLACE")
-    if targets is not None:
+    if goal is not None:
         ob.shape_key_add(name="base")
         key = ob.shape_key_add(name="to")
-        key.value = 1.
+        key.data.foreach_set("co", (np.asarray(goal, float) * .001).ravel())
+        for f, k in ((1, 0.), (goal_by, 1.)):
+            key.value = k
+            key.keyframe_insert("value", frame=f)
     m = ob.modifiers.new("Cloth", "CLOTH")
     s, c = m.settings, m.collision_settings
     s.quality, s.mass, s.air_damping = quality, mass, air
@@ -50,7 +54,11 @@ def run(geo, frames=60, pins=None, stiff=15., shear=8., bend=.5, mass=.3, pressu
     s.shear_stiffness, s.bending_stiffness = shear, bend
     s.tension_damping = s.compression_damping = s.shear_damping = tension_damp
     s.bending_damping = damping * .1
-    s.effector_weights.gravity = gravity
+    s.effector_weights.gravity = gravity if np.isscalar(gravity) else gravity[0][1]
+    if not np.isscalar(gravity):
+        for f, k in gravity:
+            s.effector_weights.gravity = k
+            s.effector_weights.keyframe_insert("gravity", frame=f)
     if pins is not None:
         s.vertex_group_mass, s.pin_stiffness = "pin", 1.
     if shrink_group is not None:
@@ -64,7 +72,11 @@ def run(geo, frames=60, pins=None, stiff=15., shear=8., bend=.5, mass=.3, pressu
     elif shrink:
         s.shrink_min = s.shrink_max = shrink
     if pressure:
-        s.use_pressure, s.uniform_pressure_force = True, pressure
+        s.use_pressure = True
+        for f, k in ((1, pressure),) if np.isscalar(pressure) else pressure:
+            s.uniform_pressure_force = k
+            if not np.isscalar(pressure):
+                s.keyframe_insert("uniform_pressure_force", frame=f)
         s.use_pressure_volume = False
     if sew is not None:
         s.use_sewing_springs, s.sewing_force_max = True, sew_force
@@ -73,11 +85,6 @@ def run(geo, frames=60, pins=None, stiff=15., shear=8., bend=.5, mass=.3, pressu
     m.point_cache.frame_start, m.point_cache.frame_end = 1, frames + 1
     sc.frame_start, sc.frame_end = 1, frames + 1
     for f in range(1, frames + 1):
-        if targets is not None:
-            to = np.asarray(targets(f), float) * .001
-            key.data.foreach_set("co", to.ravel())
-        if before:
-            before(f, m, ob)
         sc.frame_set(f)
     dg = bpy.context.evaluated_depsgraph_get()
     me2 = ob.evaluated_get(dg).to_mesh()

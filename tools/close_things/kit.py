@@ -573,7 +573,7 @@ def begin(name):
     return ROOT
 
 
-def add(name, geo, mat, smooth=35, bevel=None, sub=0, solid=None, parent=None, weld=False, touch=None, keep=None):
+def add(name, geo, mat, smooth=35, bevel=None, sub=0, solid=None, parent=None, weld=False, touch=None, fold=None, keep=None):
     """One real part as an object, in metres. bevel = (mm, segments[, angle]); solid = (mm, offset); sub = subdivisions."""
     me = bpy.data.meshes.new(name)
     me.from_pydata(geo.v * .001, [], geo.f)
@@ -581,13 +581,15 @@ def add(name, geo, mat, smooth=35, bevel=None, sub=0, solid=None, parent=None, w
     a.data.foreach_set("vector", geo.r.ravel())
     if touch is not None:
         me.attributes.new("touch", "FLOAT", "POINT").data.foreach_set("value", np.asarray(touch, float))
+    if fold is not None:
+        me.attributes.new("fold", "FLOAT", "POINT").data.foreach_set("value", np.asarray(fold, float))
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     if weld:
         ob.modifiers.new("w", "WELD").merge_threshold = 2e-6
     if solid:
         m = ob.modifiers.new("s", "SOLIDIFY")
-        m.thickness, m.offset, m.use_even_offset = solid[0] * .001, solid[1], True
+        m.thickness, m.offset, m.use_even_offset = solid[0] * .001, solid[1], len(solid) < 3
     if bevel and level(1, 0, 0):
         m = ob.modifiers.new("b", "BEVEL")
         m.width, m.segments = bevel[0] * .001, bevel[1]
@@ -632,6 +634,8 @@ def cut(ob, cutter, mode="DIFFERENCE"):
     """Drilled or milled away: the cutter is a Geo (mm)."""
     c = add("cutter", cutter, None, smooth=0)
     c.parent = None
+    bpy.context.view_layer.update()
+    c.matrix_world = ob.matrix_world.copy()          # drawn in the part's own place
     m = ob.modifiers.new("c", "BOOLEAN")
     m.object, m.operation, m.solver = c, mode, "EXACT"
     mats = list(ob.data.materials)

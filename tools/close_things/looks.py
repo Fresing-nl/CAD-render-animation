@@ -157,7 +157,11 @@ def dusty(b, colour, rough, amount, tint=(.36, .31, .25), size=30, hollow=6):
         return colour, rough
     n = b.noise(size, 5, .62)
     up = b.step(b.up(), .15, 1.)
-    lie = b.mul(up, b.step(n, .38, .72), amount)
+    # a thin veil of fine grains, wiped here and there, with single motes on it
+    grain = b.noise(.55, 3, .75)
+    motes = b.mul(b.step(b.cells(2.3), .16, .06), b.step(b.noise(7, 2), .52, .6))
+    veil = b.mul(b.lerp(b.step(n, .2, .85), .35, .75), b.lerp(b.step(grain, .32, .72), .25, 1.))
+    lie = b.mul(up, b.op("MAXIMUM", veil, motes), amount)
     deep = b.mul(b.step(b.hollow(hollow), .25, .85), b.step(n, .25, .6), min(1., amount * 1.6))
     f = b.op("MAXIMUM", lie, deep)
     return b.mix(f, colour, tint), b.lerp(f, rough, .85)
