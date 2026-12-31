@@ -190,3 +190,21 @@ def test_no_closed_piece_is_inside_out(i, level):
                     if vol < -1e-9:
                         bad[p.name] = round(vol * 1e6, 1)
     assert not bad, bad
+
+
+def test_the_big_pin_s_keeper_turns_with_the_carriage():
+    """The plate in the slot of the carriage's pin is bolted on the arm, not in it: pin, plate and bolts turn with the forks, nothing of it stays on the boom's head."""
+    import test_machine_round2_tester as X
+    X.KIND.setdefault("site", "telehandler")
+    lay = X.stood("site_12m", (), (("raise", .46), ("extend", .6), ("tip", .5)))
+    on = {pc.node for pc in lay.pieces() for p in X.shape(pc, "close").parts if p.name == "PIN KEEPER"}
+    assert on == {"head"}
+    keeper, arm = X.bits(lay, "PIN KEEPER", "head", "close"), X.bits(lay, "CARRIAGE ARM", "head", "close")
+    assert len(keeper) == 2 and X.deepest(keeper, arm)[0] <= .001 and X.gap(keeper, arm) <= .002
+
+
+def test_a_narrow_machine_steers_less():
+    """Its tyres stand nearer to the frame: the usual width turns its inner wheel 42 degrees, a narrow one less, never nothing."""
+    from fresing_render.core.vehicles.machine_parts import telehandler_17 as T17
+    usual, narrow = T17.turns_by(2.75, 1.015), T17.turns_by(2.75, .82)
+    assert all(15 < narrow[k] < usual[k] - 3 for k in ("all", "front")) and T17.turns_by(2.75, .87)["all"] >= 28
