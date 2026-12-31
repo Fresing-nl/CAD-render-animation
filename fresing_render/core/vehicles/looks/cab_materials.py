@@ -79,6 +79,36 @@ _add("painted", "metal", "8E2024 66161C", 1.1, .02, .32, .45, coat=.48)
 _add("piano", "lacquer", "151519 07070A", .28, .003, .13, .33, coat=1.)
 _add("clear", "clear", "F2F9FC CDDADC", .21, .001, .048, .36, dirt=.48)
 
+
+@dataclass(frozen=True)
+class Board:
+    length: float     # exposed vessel opening along the cut, mm
+    width: float      # tangential vessel diameter, mm
+    diffuse: float    # latewood / earlywood pore contrast
+    taper: float      # slope along the board
+    band: float       # half-width of earlywood in one growth increment
+    contrast: float   # strength of the growth boundary
+    streak: float     # longitudinal variation
+
+
+# See tasks/1017/full/REF-t.md. A clear coat keeps the underlying cut.
+WOOD = {
+    "oak":    Board(2.8, .26, .17, .097, .21, .40, .51),
+    "ash":    Board(3.8, .21, .08, .068, .29, .30, .30),
+    "walnut": Board(2.1, .14, .46, .060, .34, .41, .81),
+    "maple":  Board(.80, .065, 1., .053, .14, .21, .45),
+    "cherry": Board(1.15, .055, .65, .088, .17, .32, .55),
+    "ebony":  Board(1.6, .10, .65, .048, .11, .045, .48),
+}
+
+# Visible length and width of a fibre bundle in mm, then clump relief.
+FIBRES = {
+    "velour": (.52, .083, .26), "plush": (1.0, .095, .52),
+    "suede": (.33, .075, .16), "microfibre": (.23, .052, .28),
+    "felt": (1.82, .079, 0.), "cut_pile": (.45, .12, .36),
+}
+
+
 LOOKS = {k: (linear(m.colours[0]), m.rough, m.metal, m.coat, m.dirt)
          for k, m in BOOK.items() if m.family != "clear"}
 GRAIN = {k: (1000 / m.grain, .42, m.depth / 1000, 3.) for k, m in BOOK.items() if k in LOOKS}

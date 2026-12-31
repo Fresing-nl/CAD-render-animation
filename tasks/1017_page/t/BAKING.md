@@ -22,6 +22,8 @@ A Cycles render evaluates the surface at the point it hits. There is no fixed pi
 - A shared tile repeats every 200 mm. The temporary baking plane has no individual seat’s rest coordinates, cut, contact or vehicle attributes. Simply attaching this detailed shader to the plane can give a flat result, even at 2048. It needs a valid cut during baking. The table below assumes that input is present. Colour, roughness and normal pictures alone cannot preserve the way nap turns in the light.
 - A game loading the Web 3D GLB starts with those pictures. Mip level one halves the figures, level two quarters them. A new game atlas of 2048 over 500 mm gives 4.096 pixels/mm before padding. [File > Export mesh > glTF](../../../docs/guide/060-import.md#export-mesh) sends colours only. It has **no baked pixels per mm**. All 44 lose their shader detail on that route. Actual modelled seams and folds remain geometry.
 
+Task 1017g builds on the [game export proposal](../../0911/GAME-EXPORT.md). It groups plain colours in one small picture and sets no density for textured trim. A plain colour cell cannot carry the local detail of any of the 44. There is no separate game preset to measure on this branch.
+
 ## Which ones suffer, even with a correct cut
 
 | Finishes | Count | At standard size and when larger |

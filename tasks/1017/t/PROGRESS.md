@@ -1,5 +1,8 @@
 # 1017t · Nineteen cab finishes · 31 Dec, Amsterdam
 
+**16:07** — [Results and blind review](../../1017_page/t/CHECKS.md) · [all 19 pictures](../../1017_page/t/README.md). The isolated repeat took 1.011×. All 25 approved graphs matched. The lead will take the pictures to the owner and handle the queue and merge.
+![New and old velour](../../1017_page/t/velour.jpg)
+
 **16:03** — The fresh reviewer matched all six woods and picked microfibre and velour as possible photos. I corrected the rulers, changed the way fibre clusters turn and checked the page at phone and desktop sizes. Final timing and motion checks follow.
 ![White ash](../../1017_page/t/ash.jpg)
 ![Plush on a turn](../../1017_page/t/plush.jpg)

@@ -160,6 +160,22 @@ Briefed by the lead when they can start. **g** builds on `tasks/0911/GAME-EXPORT
 
 ## Reports
 
+### 1017t – Nineteen cab finishes made fine
+
+**31 Dec 2026** · `task/1017t-finishes-fine` from 1017l at `71b8e7fe8` · [19 comparisons](1017_page/t/README.md) · [Sources](1017/full/REF-t.md) · [Checks and blind tests](1017_page/t/CHECKS.md) · [Export limits](1017_page/t/BAKING.md) · [Progress](1017/t/PROGRESS.md)
+
+**What changed.** Six woods in matt and lacquer now follow a board cut through a tapered log. Pieces get a stable position along the log. The coat reflects across the pores. Six soft finishes have brushed ends, clipped crowns or tangled fibres. The grip has moulded 1.4 mm diamonds. The 25 accepted graphs matched 1017l. No image maps, new choices or saved fields. The library still needs 1017n and 1017r to put the choices on the cab, so there is no control or user guide change here.
+
+**Pictures.** The same rounded sample before and after at 30 and 10 cm with a 10 mm rule. All 19 sheets are under 300 kB. Headless Chromium opened every selection at 390 and 1360 px. Source photos have rulers, dimensioned views or calibrated companion sections where available. Some close shots have no ruler. Opening lengths and fibre bundles are design estimates. These are shaded marks, without separate hair geometry.
+
+**Independent check.** The read-only blind reviewer named three woods. I changed the figure, colour variation and openings. A fresh reviewer, blind_second, matched all six to the six names and picked microfibre and velour as possible photos. None of the woods passed for a photo at 10 cm. After I changed how individual locks turn, that reviewer confirmed the grids were gone from felt, plush and cut pile. Some marks still line up on plush. No agent wrote files.
+
+**Measured.** On the four-core Linux CPU, the 19-sample rack took 2.000 s against 1.979 s for 1017l (1.011×) in the isolated repeat. The first run of this revision measured 1.143×. All 19 tested at 1600 and 3840 across, at 30 and 10 cm, straight on, at 20° and at 20° above the surface. After registering each 1 mm camera step, the largest shift in any sample’s mean RGB channel was 0.078/255. The clean dye reached the old area averages at 3 m. The largest lit mean channel difference was 4.13/255. The web tile gives 2.56, 5.12 or 10.24 pixels/mm. Mesh export to glTF carries colours only.
+
+**Verification.** 84 tests passed on materials, sewing, seats and vehicle paint. The final focused repeat passed all 27 material and sewing checks. The local CI precheck passed with the release lookup unavailable. One final push requests the full run. The cloud workspace permits Git but blocks the GitHub API, so the remote verdict is unverified. No queue or merge.
+
+**Model.** The brief specifies GPT-6.3 Astra · High. This session identifies itself as Codex on GPT-6 and does not expose a verifiable picker variant or effort. High was appropriate for the visual checks and the speed limit.
+
 ### 1017b2 – Seats and belts
 
 Branch `task/1017b2-seats-and-belts` from 1017a `ff759d29f`. [Pictures and real examples](1017_page/b2/README.md) · [40 details from 23 photos](1017/full/REF-b2.md). Open `1017_page/b2/index.html` locally for the larger views and arrow keys. The brief specifies GPT-6.3 Astra · High. This session identifies itself as GPT-6 Codex and does not expose a more precise model or effort setting. High was appropriate for the geometry and travel checks.
