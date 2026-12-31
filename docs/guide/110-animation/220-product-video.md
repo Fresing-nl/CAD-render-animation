@@ -40,6 +40,7 @@ how long the whole film will take (progress, **Stop**, the result and "Changed â
 [Video box](#queue-time-test)). It tests the video as it is: nothing is made or changed, and your active animation stays the same.
 
 Every step is an ordinary step: change it, add one, switch one off. Press **Make a product video** again to make it
-anew; the app asks first if you changed its steps. Then **Build & play**, or **Add to queue** in 7 Render queue as for
-any animation. Other animations are never touched.
+anew. The app asks first if you changed its steps. Click **Build & play** to watch it. To render it now, use
+**Make > Animation > Render animation**. To add it for later, pick **Product video** in the animation list and click
+**Animation 'Product video'** in **7 Render queue**.
 

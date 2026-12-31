@@ -8,7 +8,8 @@ hesitation, is the way it moves in the film.
    first time, pick what it drives as.
 2. Press the **Up** arrow. Nothing is recorded before your first key.
 3. Press **Enter** to keep the drive, or **Esc** to throw it away. Either way the machine goes back to where it stood.
-4. Press **Add to animation**, then **Build & play**.
+4. In **Drive along a path**, pick the recorded drive and press **Add to animation**. Click **Build & play** at
+   the top left to play it back.
 
 <img class="wide" src="img/view_drive_live.png" alt="A trolley driven with the arrow keys: the view behind it, its speed top left, the keys at the bottom with the pressed ones lit">
 
@@ -18,7 +19,7 @@ hesitation, is the way it moves in the film.
 | **Left**, **Right** | Steer |
 | **Space** | Stop |
 | **Shift** | Slow, for exact work |
-| **Backspace** | The last 5 seconds never happened; drive on from there |
+| **Backspace** | Undo the last five seconds of driving, then drive on from there |
 | **C** | Look from above, or from behind again |
 | Mouse wheel, or drag with the middle button | Nearer or further, look round |
 
@@ -47,7 +48,7 @@ In a view that shows Live preview, the picture is Solid while you drive. Ctrl+Z 
 **Takes: keep several, pick one**
 
 Press **Drive it yourself…** again and you get **Take 2**. The takes stand in a list under the drive; the one you click is
-the one that plays. Double-click a name to change it, **−** removes the picked take. A path you drew stays in the list as
+the one that plays. Double-click a name to change it. With several takes, **−** removes the picked take. A path you drew stays in the list as
 **Drawn path**.
 
 **Drive a stretch again**: right-click the line where it went wrong and pick **Drive again from here…** (or click a dot and

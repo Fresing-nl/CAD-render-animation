@@ -3,12 +3,11 @@ import numpy as np
 
 from ..trailer_walls import curtain, rear_doors, ribbed, twist_locks
 from ..truck_frame import Body, Field, Floor, Option
-from ._open import GUARDED, ONE_PIECE, SUB, Bed, grounded, leaves, strong
+from ._open import GUARDED, ONE_PIECE, SUB, Bed, grounded, strong
 from .container import cradle
 
 Z = SUB + .08
 HOUSE = 2.55                                # the box above its frame
-DOORS = ("BOX DOOR", "LOCK BAR", "LOCK HANDLE", "DOOR SEAL", "LOCK GUIDE", "LOCK CAM")
 
 
 def shell(s, L, z0, kind):
@@ -45,7 +44,16 @@ def shell(s, L, z0, kind):
     s.box("SWAP ROOF", "body" if kind == "box" else "tarp", (.03, L - .06), (-y + .05, y - .05), (z1 - .035, z1 - .012), 0)
     n0 = s.count
     rear_doors(s, L, w, f + .01, z1, bars=2, frame="alu")
-    leaves(s, n0, DOORS, L - .01, y - .085, "body_door", 262.0)
+    # The trailer kit already tagged each leaf, including the seal on the centre line.
+    # Keep the truck's saved opening keys and leave door_rl/rr for the crew cab.
+    for side in "lr":
+        old, node = "door_r" + side, "body_door_" + side
+        hinge = s.m.doors.pop(old)
+        hinge.far = 262.0 if side == "r" else -262.0
+        s.m.doors[node] = hinge
+        for p in s.m.parts[n0:]:
+            if p.node == old:
+                p.node = node
     s.logo = [(k, s.x(L / 2), (f + z1) / 2, min(4.0, L * .5), .95, y - .007) for k in (1, -1)]
 
 

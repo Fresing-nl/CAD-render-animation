@@ -2,7 +2,7 @@
 ### Drive with a game controller
 
 A stick steers a little or a lot, a trigger goes slowly or fast: with a controller a drive looks calmer than with the
-keys. An Xbox controller works, and any other that Windows sees as one. Nothing has to be installed.
+keys. On Windows, an Xbox controller or another XInput controller works without installing anything.
 
 1. Plug the controller in, or switch it on when it is a wireless one.
 2. Press **Drive it yourself…** as [with the keys](#drive-live). The controller's sticks and buttons stand at the bottom of
@@ -22,7 +22,7 @@ To try it at once, without a model of your own: [Test drive…](#test-drive).
 
 The keys work at the same time: **Enter** keeps the drive, **Esc** throws it away, **Backspace** goes 5 s back.
 
-- **Pulled out, or its battery is empty:** the machine rolls on without gas, the view says so and the arrow keys take over. The
+- **If your controller disconnects:** the machine rolls on without gas, the view says so and the arrow keys take over. The
   drive is not lost. Put the controller back and it drives again.
 - **Two controllers:** the one you touched last drives.
 - **While another program is in front** the controller does nothing here. Back in the app, let go of it once.
@@ -38,5 +38,5 @@ every project.
 **It creeps or turns while you hold nothing:** the stick of an older controller does not come back to its middle. Make
 **Dead zone of the sticks** larger with **+** until its bar stays empty.
 
-**It is not listed:** the app reads only controllers that Windows treats as Xbox ones, up to four. A steering wheel with
-pedals and most flight sticks are not read yet.
+**It is not listed:** the app reads up to four XInput controllers. Check whether your controller has an XInput mode.
+A steering wheel with pedals and most flight sticks use other modes.

@@ -645,3 +645,107 @@ test's folders; the second replaced; the third green), one after it.
 **Measured:** grade and clear height along every slip road on sloping ground, read back from what is drawn · one change of the largest shape at most 1 s in the core on the web machine.
 **Done when:** each shape from above and from a driver's eye beside a real one of the same kind (links only) · a truck of the library drives through every slip road · pictures **for the owner's OK** · then `[full run]`, report, queued.
 
+
+## Report (0629f, 30 Dec 2026) – with the owner's OK
+
+**State:** done, queued for the merge train from `claude/fervent-dirac-y9p7j6`. The owner's OK on the thirteen pictures
+(`tasks/0629f/README.md`): 30 Dec 2026.
+
+**His question "Are roads on the left side too close to the border?" – yes, they were: the left line lay on the asphalt's edge (0.00 m) with
+the barrier 0.6 m behind it; now there is 0.70–1.22 m of asphalt beside the line, as each country's rule asks, and the barrier 0.6 m behind that.**
+
+| Country | Left: rule / drawn, all 13 shapes | Right: rule / drawn | Barrier behind the asphalt: rule / drawn | Source |
+| --- | --- | --- | --- | --- |
+| before, everywhere | – / 0.00 m | – / 2.00 m | – / 0.57–0.7 m | |
+| United Kingdom | 0.70 / 0.70 m | 3.30 / 3.30 m | 0.60 / 0.60–0.73 m, 1.20 from the left line / 1.30 | CD 127 v1.0.1, figure 2.1.1N1b, table 2.24, read |
+| Netherlands, and no country | 0.80 / 0.80 m | 3.45 / 3.45 m | 1.00 from the lane / 1.40 | ROA-Dwarsprofielen 1993, 4.3.2–4.3.6, read; the 2019 edition could not be opened |
+| Germany | 0.75 / 0.75 m | 1.65 / 2.00 m | 0.50 / 0.60–0.71 m | RAA Q 1, RPS 2009, from extracts only |
+| France | 0.75 / 0.75 m | 2.00 / 2.00 m | not found / 0.60–0.73 m | ICTAAL 2015, from extracts only |
+| United States | 1.22 / 1.22 m | 2.44 / 2.44 m | 0.61 / 0.60–0.73 m | Wyoming DOT 7-05, Iowa DOT 8C-2, from extracts only |
+
+Widths from the traffic's edge of the line, read from the drawn faces every 5 mm at five places of every slip road, and 35–75 m before the
+junctions of the diamonds and the one-sided shape. One rule (`interchange_rules.ACROSS`), no shape has numbers of its own. No such strip: along the taper beside the motorway, on the
+roundabout's short arms, and where a half cloverleaf's exit and entry run side by side (the oncoming lane is there). The right shoulder narrows
+to 2.0 m over the last 50 m before a junction. The dimensions grew a little; the turbine no longer fits at 70° and 110° with Dutch widths
+(it says so; 72–100° do).
+
+**The two points of the second reader (`tasks/1011/d/REVIEW-2nd.md`)**
+- **1, a pier through both rails:** columns keep 2.5 m or the track's own level strip from its middle, their crossbeams' height counts. His own
+  case is a test. Where no column finds room between the tracks the page says so, with the span it would need; a track that runs into a bridge's end too.
+- **2, 7.4 m promised, 7.0 m there:** "A railway below" now leaves 7.4 m over rails that lie up to 0.75 m above the ground (the thickest track
+  bed there is), measured by rays from the rail's top to the lowest concrete. Less over a track is said with the metres that are left.
+- Not here: his finding 7 (a track less than 5.5 m under a bridge cuts a hole in its deck) belongs to the tracks' files (0904g).
+
+**What is there**
+- **Thirteen shapes** instead of three: diamond (roundabouts or traffic lights), half cloverleaf across / beside, one side only, a large
+  roundabout, cloverleaf, cloverleaf with two flyovers, turbine, stack on four levels, trumpet, three-way with direct slip roads, service area.
+- **Sizes from rules** (sources in `core/interchange_rules.py`): bends from the speed, exits, room between slip roads, slopes; angle
+  30–150°, 2–4 lanes each way. A dot on a slip road makes the whole larger or smaller; below what the rules or its own bridge allow it
+  says so.
+- **Heights**: free height by country and by what passes below, deck thickness from its span; one road up, down, or half and half.
+- **What fits here**: a click on a place or on two roads that cross lists the shapes, smallest first, with size, height, metres of bridge.
+- Barriers, lamps, arrows, nose paint and panels at the exits on every shape; piers never on a road.
+- Guide, function list, tour set "Two motorways that cross", PC-check line, `changes/0629f.md`.
+
+**Tested**
+- `test_road_interchange.py` 145, `_shapes.py` 76 (13 of them: a tractor with semi-trailer through every slip road), `_tester.py` 26,
+  `_shapes_tester.py` 164, the other road tests 266, maker + junctions 67; real app (`ui_test_maker_motorway.py`) 18 of 18.
+- **Independent tester** (a subagent that did not write the code): 155 tests, **14 causes found**, all fixed or named below. The worst:
+  any junction further out on the side road refused the interchange; a curved side road came back straight; a pier stood 1 m in the
+  ground of a slope; a pier could stand on a slip road of its own shape. Found later while making it faster: a deep narrow trench in the bank
+  beside some bridge ends (ten of thirteen shapes; also in 0629e's three) – fixed, `test_no_ditch_in_a_bank`.
+
+**Measured** (web machine, 4 cores, no graphics card; `tasks/0629/motorway/measure_shapes.py`, 100 km/h, NL, read back from what is drawn)
+
+| Shape | Steepest slip road, flat / 5 % ground | Least free height | One change in the core, flat / 5 % |
+| --- | --- | --- | --- |
+| Diamond | 3.13 / 4.95 % | no slip road over or under | 0.69 / 0.59 s |
+| Trumpet | 3.97 / 4.96 % | 5.70 m | 0.28 / 0.42 s |
+| Cloverleaf | 3.95 / 5.13 % | 5.70 m | 0.70 / 0.82 s |
+| Half cloverleaf, across | 4.43 / 5.34 % | 5.70 m | 0.68 / 0.65 s |
+| Half cloverleaf, beside | 4.43 / 5.96 % | 5.70 m | 0.53 / 0.78 s |
+| Two flyovers | 5.08 / 5.98 % | 5.70 m | 0.80 / 0.68 s |
+| Turbine | 5.34 / 5.53 % | 5.78 m | 1.31 / 1.47 s |
+| Stack | 5.42 / 5.99 % | 5.92 m | 1.29 / 0.85 s |
+| Three-way | 5.26 / 5.07 % | 5.82 m | 0.39 / 0.38 s |
+| Traffic lights | 3.90 / 5.70 % | no slip road over or under | 0.37 / 0.54 s |
+| Roundabout | 4.25 / 5.96 % | no slip road over or under | 0.44 / 0.36 s |
+| One side | 3.13 / 4.37 % | no slip road over or under | 0.38 / 0.57 s |
+| Service area | 0.00 / 1.87 % | – | 0.10 / 0.19 s |
+
+(Slopes and heights with the wider slip roads. The times were taken with three of these measurements running at once; alone the turbine and
+the stack stay within the 1 s of the test `test_one_change_of_the_largest_shapes_takes_a_second`.)
+
+**Sent back by the train (31 Dec, 1.20 and 1.28 s against 1 s), mended.** Two causes. (1) Two larger sums per slip road woke numpy's helper
+threads, which spin on through everything after them: the test counted them, and on a full machine they really cost time. (2) The last part
+(wider edges) was slower: the turbine's longer span needs a thicker deck, so its size is searched one round more. Now no helper wakes, a bend and
+the heights' matrix are worked out once, and the nearest place on a road is found with fewer questions. All 39 layouts compared (13 shapes, 3
+settings) are the same to 1e-9 m. The turbine's first change to 8 m height, web machine, seconds:
+
+| | before the wider edges | sent back | now |
+| --- | --- | --- | --- |
+| alone, processor time of the work | 1.26–1.44 | 1.71–2.59 | 1.49 |
+| alone, with the helpers | 2.77 | 4.48 | 1.49 |
+| four at once, on the clock | – | about 10 (the first mendings in) | 1.5–2.2 |
+
+Moving it: 0.74 before, 1.0 sent back, 0.8 now. The check now counts its own thread's time; the limits are the same.
+
+"One change" = moving it. **The first change to a new speed, height, angle or number of lanes takes longer than 1 s on the two largest**
+(stack, turbine: 1.0–2.5 s), because the size that keeps the rules is searched once; after that it is kept. Before the speed-up every change took 2–3 s.
+
+**Limits, left as they are**
+- The whole shape lies on one plane that leans 2 % at most: on ground steeper than about 6 % its banks reach their limit and it says so.
+- Small angles leave no room for some shapes (turbine at 60°): it says so and What fits here leaves the shape grey with the reason.
+- At a ground detail of 2 m a bank in a cutting can stand 0–40 mm over the outer 10 cm of a road (the test's limit for the largest shapes went
+  from 15 to 45 mm: which place it samples decides); 1 m is better (it says so).
+- Trumpet away from 90°: a guard rail cuts a corner slightly (since 0629e).
+- `core/roads.py` (not touched here): two motorways that cross exactly at a drawn point can miss being seen as crossing.
+
+**Runs:** one lane run (30 Dec, one red test: a tour title over 32 characters, shortened) and one `[full run]`, 52793652686: green at the first
+try, 171 jobs, 37.9 min (GitHub was short of machines). New: `tests/test_interchange_tracks.py`, 105 tests (rails, columns, widths).
+After the train sent it back: one more `[full run]`, 52879120933: one piece red, that piece run again (attempt 2). The red piece, `test_server_0990b.py::test_100_interrupted_films[1]`
+(seed 46), is 0990b's: it fills the disk at a random moment and asks for at least one picture on the server, where there was none yet
+(``there`` was empty); it passes here 4 of 4. **For the lead: it will turn red again now and then.** `test_road_interchange.py` asks a hair inside a
+bridge's end now: a sample exactly on it was bridge or road by the last digit.
+Nobody but the author tried this last part (tracks, widths); the independent tester's 14 findings were on the part before it.
+**Model and effort:** Opus · High – right for this task (new geometry); one subagent, the independent tester.

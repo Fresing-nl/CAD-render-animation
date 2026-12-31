@@ -484,7 +484,10 @@ def cross_lines(g) -> None:
         ends[(id(f.a), 1)] = ends[(id(f.b), -1)] = mid
 
     def on(a, p):
-        s, o, _a, _n = a.road.locate(np.array([p[0]]), np.array([p[1]]), far=1e9)
+        x, y = np.array([p[0]]), np.array([p[1]])
+        s, o, _a, near = a.road.locate(x, y, far=60.0)      # (it lies beside its arm: not the whole road's length)
+        if not near[0]:
+            s, o, _a, _n = a.road.locate(x, y, far=1e9)
         return a.side * (float(s[0]) - a.sc), a.side * float(o[0])
 
     for a in g.arms:
@@ -828,17 +831,22 @@ def _lamps(g, th) -> None:
         if at is None:
             continue
         to = _unit(a.place(e, 0.0)[0] - at)
-        th.pole(at, 0.0, 1.0, 0.09, STEEL, sides=12)
-        th.pole(at, 1.0, 7.0, (0.07, 0.045), STEEL, sides=12)
-        end = at + to * 1.3
-        th.pole(at, 7.0, 7.25, 0.035, STEEL, foot=at, top=end)
-        side = np.array([-to[1], to[0]])
-        P = np.array([end + to * x + side * y for x, y in ((-0.1, -0.13), (0.6, -0.10), (0.6, 0.10), (-0.1, 0.13))])
-        P = P if _area(P) > 0 else P[::-1]
-        V = np.vstack([np.column_stack([P, np.full(4, 7.20)]), np.column_stack([P, np.full(4, 7.30)])])
-        th.add(V, [(0, 2, 1), (0, 3, 2)], (0.8, 0.8, 0.75), at)
-        th.add(V, [(4, 5, 6), (4, 6, 7)] + [q for i in range(4) for q in ((i, (i + 1) % 4, 4 + (i + 1) % 4),
-                                                                      (i, 4 + (i + 1) % 4, 4 + i))], STEEL, at)
+        lamp(th, at, to)
+
+
+def lamp(th, at, to, high: float = 7.0) -> None:
+    """A street lamp at ``at``, its arm towards ``to``."""
+    th.pole(at, 0.0, 1.0, 0.09, STEEL, sides=12)
+    th.pole(at, 1.0, high, (0.07, 0.045), STEEL, sides=12)
+    end = at + to * 1.3
+    th.pole(at, high, high + 0.25, 0.035, STEEL, foot=at, top=end)
+    side = np.array([-to[1], to[0]])
+    P = np.array([end + to * x + side * y for x, y in ((-0.1, -0.13), (0.6, -0.10), (0.6, 0.10), (-0.1, 0.13))])
+    P = P if _area(P) > 0 else P[::-1]
+    V = np.vstack([np.column_stack([P, np.full(4, high + 0.20)]), np.column_stack([P, np.full(4, high + 0.30)])])
+    th.add(V, [(0, 2, 1), (0, 3, 2)], (0.8, 0.8, 0.75), at)
+    th.add(V, [(4, 5, 6), (4, 6, 7)] + [q for i in range(4) for q in ((i, (i + 1) % 4, 4 + (i + 1) % 4), (i, 4 + (i + 1) % 4, 4 + i))],
+           STEEL, at)
 
 
 def _leaves(th, rng, at, z, r, h, n, size, colours, tips=None, share=0.0) -> None:

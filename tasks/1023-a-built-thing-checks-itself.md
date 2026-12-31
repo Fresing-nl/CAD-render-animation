@@ -86,6 +86,16 @@ One `[full run]`, "READY FOR THE LEAD: 1023i".
 **Who:** second AI · **Model:** GPT-6.3 Astra · Medium · **Branch:** `task/1023j-web-ropes`, from 1023d's finished branch · **Area:** the web export of a crane's rope and `fresing_render/web/`, tests, `changes/1023j.md`. Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
 Since 1023d the rope of a built-in crane meets its wheels at every boom position in the app; the 3D web page still carries the old fixed ways. The page's rope leaves drum and wheels along their tangents at every position its sliders and film allow, within 2 mm of the app's; also with the page opened from a file. Page size and speed before and after. One `[full run]`, "READY FOR THE LEAD: 1023j".
 
+# 1023d – The built-in cranes: the rope lies on its wheels
+
+**Who:** second AI · **Branch:** `task/1023d-crane-ropes`, from 1023a's finished branch · **Area:** `lifting_model/classes.py`, `lifting_model/equipment.py`, `lifting_model/rope_way.py`, their tests, `changes/1023d.md`. Not: charts, limits, the lifting plan
+`tasks/1023/FOUND-first.md`, "AT-40": 15 finds, and in 1023a's report the falls that go through the carrier's deck and an outrigger beam with the boom low. **Repeat each first.**
+1. **All built-in cranes, not only the AT-40,** through their whole working range (luff, telescope, slew, hoist, each number of falls; places with the hook under the ground left out): a list before and after with the checker.
+2. **The rope touches its wheels:** it leaves the drum and meets every guide roller and sheave along its tangent, at every length of the boom, not at one angle for all; it runs through no plate, deck or beam. Where a real crane has another roller or a larger one, it gets it: guide rollers and sheaves in the size that the rope asks for by the project's own rule (M5), or a line with a source why a small one is right there.
+3. **What must stay the same, shown by the tests that are there:** charts, weights used in a lift, hook heights and reach to the millimetre, falls and their numbers, the names of parts that saved projects use. A hook that would stand elsewhere: stop and say so.
+4. Pictures: head, foot and hook block of each crane, before beside after, boom up and low, in `tasks/1023/d/`, small. Speed: moving the AT-40 beside 600 parts costs no more than today.
+**Done when:** the checker's list for each crane is empty or each row has its reason · each mend a test that failed before · one `[full run]` · report · "READY FOR THE LEAD: 1023d".
+
 ---
 
 ## Reports
@@ -179,3 +189,58 @@ With Playwright supplying the startup and exported pages in memory, `web3d.multi
 Across `test_web3d_rope`, `test_lifting_tangents`, `test_lifting_rope_way` and `test_lifting_place_0687`, 80 passed and two browser tests skipped. Both passed separately in software Chromium with Playwright supplying the exported HTML in memory and blocking other requests. This covered six tandem positions, four Film frames and the return to slider control. Managed Chromium blocked direct file and data URLs. The ordinary PC check passed the comparisons but timed out starting Chromium. Direct file opening and Windows still need the GitHub verdict.
 
 This is the second full run for 1023j after the first exposed the stale comparisons. Git-only access here excludes the Actions API. No queue entry or merge. No subagents. Codex reports GPT-6 without a verifiable picker label or effort setting. The brief's Medium effort fits this correction.
+
+### 1023e – Ships mended
+
+**Branch** `task/1023e-ships-mended`, from main 224de922d with 1023a merged. Only [the findings](https://github.com/Fresing-nl/CAD-render-animation/blob/6ed0c9d72/tasks/1023/FOUND-e.md) went to main, with `[skip ci]`. No queue entry.
+
+**Results.** Repeated all 20 Close-up drawings with units and no allowances. Each cell gives visible / total before → after. Zero means no warnings.
+
+| Kind | Default | 10231 | 10232 | 10233 |
+| --- | --- | --- | --- | --- |
+| Heavy | 0 → 0 | 0 → 0 | 39/40 → 24/25 | 0 → 0 |
+| Cargo | 111/111 → 34/34 | 57/58 → 32/33 | 22/22 → 22/22 | 22/22 → 22/22 |
+| Carrier | 25/25 → 6/6 | 19/19 → 7/7 | 0 → 0 | 0 → 0 |
+| Offshore | 7/7 → 1/1 | 76/76 → 22/22 | 10/12 → 0 | 7/8 → 0 |
+| Platform | 10/12 → 0 | 20/24 → 0 | 20/24 → 0 | 20/24 → 0 |
+
+**What changed.** The [big crane](1023/e/crane.jpg) has a narrower cab on an outboard shelf, a stepped bed and transverse pins. [Ramp wires](1023/e/ramp.jpg) run to the drum, wheels and eyes clear of the beams. The bridge lamps sit aft of the doors. The [hopper](1023/e/hopper.jpg) uses the actual wheel spacing, hose headers and pump unions. The [service hoses](1023/e/service.jpg) meet manifolds on the boom. [Cargo crane wires](1023/e/cargo.jpg) meet the wheels and luff pin. The hook suspension point stays put. Pipe runs turn into their decks or coamings, including the ends traced to cargo_gear.py and dredge_bow.py. The [heavy transport](1023/e/house.jpg) has guarded recessed landings and an opening in the beam web above the cable tray. The [bell](1023/e/bell.jpg) and [whistle](1023/e/whistle.jpg) have brackets.
+
+**Other drawings.** Checked 0890c at 530c8c4d4, 0890e1 at 3fb97871a and 0890f at 869d90880 first. The first two substitute other cranes. Left those to their owners and repaired the selectable originals. The third added flaps and kept the old wire paths. The pictures isolate the affected parts at 3 m. An independent agent compared them with the photos in 0890/REF-ships.md. The broad layouts agree. The photos cannot establish individual fits or groove contact.
+
+**Checks.** All seven original regression cases failed before. All 14 new tests passed after. The boom cleared cab, glass and bed at 17 positions from 0 to 80°. Checked five rebuilt angles per crane, both ramp positions, five door positions and all three dredging states. Existing ship tests covered the moving ramps, pipe, crane travel, room and triangle limits. Normal needed simpler elbows and a shared landing unit. All 20 saved specs, ship dimensions, weights, draught, GM, module placements and motion node names compared equal. No joint, saved format or level limit changed.
+
+**Limits.** 484 raw warnings fell to 172. The findings list groups those remaining, including wall fittings, rails and joint contacts. The wire checks cover the makers' drawn positions. The ramp and pipe options specify no spanning wires for films. Manually rotating a finished crane does not re-reeve its fixed luff lines. These are geometric checks, not a lifting assessment.
+
+**Runs.** The first full run caught a guide search ranking change and the missing landing in the API note. Reworded the guide and listed the unit. Local ship, checker, app search and ship note tests passed. Local Chromium timed out even on a blank page. The browser test passed on GitHub in the [second full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52855892388) at e7bc73aa7, green including Windows. The brief specified GPT-6.3 Astra · Medium. The session identifies itself as Codex, GPT-6, without an exact picker or effort readout. Medium was adequate for these repairs.
+
+### 1023h · The knuckle cylinder clears the outer boom · 31 Dec 2026
+
+Built on `task/1023h-knuckle` from finished 1023d (`176853a89`). Only the running row went to main (`29ddb9218`). No queue or merge. [Ten real cranes](1023/h/REFERENCES.md) · [progress and pictures](1023/h/PROGRESS.md).
+
+**Change.** The four built-in KB cranes pull their outer arm straight. Two plates carry the rod eye behind and above the hinge. The barrel eye is further back on the main arm. Both eyes now have wider forks and matching pins. The barrel has a working bore, a smaller guide at the mouth and a piston on the rod. Rebuilt all four STEP files and their rigs. Bespoke cranes can fold beyond 90° and keep their original layout.
+
+**Clearance.** In the main arm's plane, let a be 1.4 times the box height. The rod pin swings from (−a, a) when straight to (a, a) when folded. Both ends of the ram stay at least a above the main arm centreline and at least a behind the hinge in the outer arm's coordinates. Even the barrel and oil pipe fit inside that space. The cheeks straddle the eye, with 5 mm each side. Raising or slewing turns both arms and both pins together. Extension and hoist cannot move either pin.
+
+**Pull and travel.** The moment arm is shortest at the two ends of the fold. Allowed the entire class moment at the elbow plus the whole outer arm and hook block at full horizontal extension. Used the annular area on retraction, sized at 300 bar and checked at 320 bar. Static estimates for the SAMPLE models only. The piston retains two barrel radii of engagement at full extension.
+
+| Class | Pin centres, mm | Stroke, mm | Bore diameter, mm | Shortest arm, mm | Required pull, kN | Pull at 320 bar, kN |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| KB-20 | 1,999–2,951 | 952 | 190 | 476 | 554 | 591 |
+| KB-50 | 2,609–3,841 | 1,232 | 272 | 616 | 1,232 | 1,330 |
+| KB-100 | 3,219–4,731 | 1,512 | 356 | 756 | 2,215 | 2,387 |
+| KB-200 | 3,773–5,677 | 1,904 | 460 | 952 | 3,770 | 4,053 |
+
+**Before and after.** All eight new knuckle tests in `test_lifting_cranes.py` failed on 1023d. At −90° the rod and outer boom shared 2.20, 4.49, 7.96 and 14.55 litres of steel respectively. The tests check 901 angles per class and intersect the actual light solids at eight angles, including the two reported positions. All 50 charts (755 rows), masses, limits, hook points, joint definitions, poses and reeving compare equal. Only two pin positions changed in each JSON. All STEP product names match in order. Compared 181 hook positions per class with 1023d, varying all controls with seed 10232. Maximum change in any coordinate was 0 mm.
+
+**Imported steel.** In Blender 5.2.3 the draft mesh of the first KB-200 drew the edges of both eye holes through the pins. Increased the radial clearance from 0.5 to 1 mm to match the cheeks and rebuilt all four again. A new check in `test_lifting_cranes_knuckle.py` tests the two halves against each other, both booms and all cylinder pins after slew. The [folded](1023/h/folded.jpg), [half](1023/h/half.jpg) and [straight](1023/h/out.jpg) pictures show the KB-50 before that internal clearance adjustment.
+
+Repeated with the final STEP files on Linux, using the app's rig and draft import. Checked the rest pose, both published witnesses and every half degree from −90° to 0° with the other independent controls varied using seed 10232. Across 736 poses, no triangle intersections between the ram halves or with the two booms, pins, winch stand, drum or first extension. Largest difference between the app's hook and the calculated position was 0.010 mm.
+
+**For the lead.** The detailed checker gave no rows at rest or either witness on the first rebuild. A separate raw triangle sweep using `tools/build_check.py:_mobile` showed spurious pin contacts after slew. That adapter turns the cylinder by the shortest rotation between its old and new directions, which can tilt the eye off its pin. The app carries the pin axis with the main boom and locks to it. Used the imported rig for the measurements above. The checker is outside 1023h.
+
+**Session.** The brief assigns GPT-6.3 Astra · High. This session identifies itself as Codex on GPT-6 and does not expose the exact picker label or effort. High fits the geometry and force checks. No subagents. The independent picture comparison stays with the lead.
+
+**Tests.** All eight new tests passed after the repair. The crane, chart, fit, rope and tangent group passed 168 tests. All 17 KB detail checks passed. Repeated the four extended Blender import tests on the final files, all passed. Built the guide and checked the new paragraph. The local CI precheck passed. All seven local animation clash tests passed too. That makes 200 different local tests.
+
+**Full run.** Both jobs with the new checks passed in [the first run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52878535846). Adding a separate file changed the test groups. In group 45, pytest passed but the verdict counted two skips where it allows one. The packaged self-test then ran out of time. GitHub refused the single-job retry (403). Reproduced the exact skip verdict locally with `test_print_files` (trimesh missing) and `test_web3d_keys` (meshopt bridge missing). Moved all eight checks beside the existing cylinder tests. This restores 1023d's grouping, with those files in groups 60 and 62. No CI changes or exclusions. The combined crane file passed all 109 tests locally. The same eight checks failed again against 1023d. The [corrected full run](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1023h-knuckle) is the second push for tests after that red result.

@@ -555,9 +555,13 @@ file holds the name of the Windows user who saved it last, so that a colleague c
 **A separate table:** change the **name** and save. The old table stays as it is, and slings made from it are never
 offered the new one as a newer version.
 
-**A table made outside the app** (the .json file) must say its units: `"units": {"mass": "t", "length": "m"}`, with t, kg or lb
-and m, mm or ft. The app shows and saves tonnes and metres. A table without units is refused, and so is a load that
-cannot be right for the sling's size (500 t on a strap of 40 × 6 mm: that was kg).
+**A table made outside the app** must give one mass unit (t, kg or lb) and one length unit (m, mm or ft) in the .json file,
+for example `"units": {"mass": "kg", "length": "m"}`. Repeating a unit is fine. If two units disagree, the app names both
+and leaves the table out of the picker. Slings from that version stay in place with grey checks. Correct the file, click
+**Refresh** under **8 Lifting plan > Equipment** and pick the size again to update the saved load limit.
+
+The app shows and saves tonnes and metres. It also refuses missing units and loads that cannot be right for the sling's
+size, such as 500 t on a strap of 40 × 6 mm.
 
 A warning under the list (a WLL in another colour than EN's) is there to check that everyone on site knows your code; a
 row that is wrong is marked in red and nothing is saved until it is right.
@@ -969,7 +973,7 @@ for the pose you see and at the worst moment along the path:
 
 | Row | What it compares |
 | --- | --- |
-| **Chart at sea** | the load with the crane's chart **for the wave height of the scene**. Choosing another chain or rope size updates the weight here and on the sheet, even before you hang the load again. Without such a chart the chart for still water is read with the weight for a moment in the load |
+| **Chart at sea** | the load with the crane's chart for the higher of **Waves, Hs** and the wave height of the scene. Choosing another chain or rope size updates the weight here and on the sheet, even before you hang the load again. Without such a chart the chart for still water is read with the weight for a moment in the load |
 | **Rope lean** | how far the rope leans off the crane's own upright, in the boom's direction and across it, with the off-lead and side-lead limits |
 | **Winch speed** | the rope speed and acceleration the winch needs to follow the ship (Active, Tension), the hoist's own speed added |
 | **Left at the hook** | how far the hook still goes up and down, with **Hook may move** |
@@ -977,9 +981,13 @@ for the pose you see and at the worst moment along the path:
 | **Load's swing** | the time of one swing of the load with the time in which the ship rolls, pitches and heaves. Amber: they are near each other and the swing can build up |
 
 - **Which sea:** the one in the scene, for **ten minutes**, however short your film is. The line above the table names it, with the
-  wave height (Hs) and where the waves come from. The app looks for the worst moment itself.
+  wave height (Hs) and where the waves come from. **Check along the path** checks every frame of the lift for these six rows,
+  even in long films. Each row gives its own worst frame. If you cancel before the sea check finishes, the six rows stay grey.
 - **Grey = a number is missing.** The row's sentence names the field: **Winch and leads** and **Limits at sea** in Equipment.
-- **Waves, Hs** lower than the sea of the scene: the sea counts, and the row says so. Vessel motion on less than 100 % makes all six grey.
+- **Chart at sea** uses the matching wave height or the next higher column. For example, with columns for 1.00 m and 1.50 m,
+  a height of 1.03 m uses 1.50 m. The sheet shows both heights. If the chart already includes the hook block, the sum on
+  the sheet leaves its mass out. The block still hangs on the hook and counts when lifting off.
+- **Vessel motion** below 100 % makes all six rows grey.
 - **Crane use is not green** as long as its chart is for still water or lower waves than the sea has.
 - **What the load stands on:** at the pose shown the app looks under the load. Along the path it knows it from **Propose steps**; with an
   animation of your own *Peak weight* stays grey there. When the load stands on another deck or a quay and the winch holds against

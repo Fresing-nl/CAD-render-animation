@@ -12,8 +12,9 @@ lets it work.
 **Drive under it, lift it, take it away**
 
 1. Put the thing it should carry on stands, 1.3 to 1.7 m above the ground. The transporter needs that room under it.
-2. Click where the transporter should start (Shift + right click sets the 3D cursor): 20 m or more before the load, in line with it. Press
-   **Put a transporter down**. In the box at the lower left you choose **Lines** and one, two or three trains **Side by side**.
+2. Hold <kbd>Shift</kbd> and right-click where the transporter should start to place the 3D cursor. Pick a spot at least 20 m
+   before the load and in line with it. In **4 Motion > Heavy transporters**, press **Put a transporter down**. In the box
+   at the lower left, choose **Lines** and how many trains go **Side by side** (one by default).
 3. Select the thing it should carry and press **Add selected**.
 4. Press **Drive under, lift, drive away**. Four or five steps come into the animation: a lower bed, the way under it, lifting, and 20 m ahead.
 5. Press **Corner left** or **Corner right** for a corner of 90°, and **Set down and drive out** when there are stands at the new place.

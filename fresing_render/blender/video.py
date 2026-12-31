@@ -24,6 +24,7 @@ CH_UNDER, CH_FRAMES, CH_CARD, CH_LOGO, CH_CAPTION = 1, 2, 3, 5, 7
 CH_LABEL_LINE, CH_LABEL_TEXT = 10, 11          # labels (task 0025): lines, then one channel per label (11..)
 CH_PICTURE = 100                               # picture cards: three channels each (background, picture, caption)
 CH_MUSIC = 124
+CH_CREDIT = 126                                # whose map a real place is made from (task 0863c)
 CH_WATERMARK = 127                             # on top of everything (Blender has 128 channels)
 
 WATERMARK_ANGLE = math.radians(25)
@@ -241,8 +242,16 @@ def steps_of(anim) -> list[tuple[str, float, float]]:
             if b.enabled and b.name.strip()]
 
 
+CAPTIONS: list = []                 # [fn(scene, anim) -> [(text, start, end)]]: more captions (task 0879b: the cable run's track speeds)
+
+
 def change_captions(anim, scene=None) -> list[tuple[str, float, float]]:
-    """(text, start, end) of the tool-change captions (task 0041): G-code steps with 'Caption at tool changes'."""
+    """(text, start, end) of the tool-change captions (task 0041: G-code steps with 'Caption at tool changes') and of ``CAPTIONS``."""
+    more = [c for fn in CAPTIONS for c in fn(scene or anim.id_data, anim)]
+    return _tool_captions(anim, scene) + more
+
+
+def _tool_captions(anim, scene=None) -> list[tuple[str, float, float]]:
     if not any(b.enabled and b.kind == "GCODE" and b.gcode_tc_caption for b in anim.blocks):
         return []
     from . import toolchange
@@ -641,6 +650,10 @@ def build_sequence(enc, files: list[str], size: tuple[int, int], fps: int, fin: 
         from . import video_lift
         video_lift.add_strips(strips, fin, pl, size, font, fin.label_dir or tempfile.mkdtemp(prefix="crane shares "),
                               _image_size(fin.logo_file) if fin.logo_on else None)
+    if fin.credit:                                   # task 0863c: a real picture carries it already
+        st = _text(strips, "credit", fin.credit[0], (1, pl.total), CH_CREDIT, fin.credit[1], (1.0, 1.0, 1.0),
+                   (0.004, 0.994), font=font, shadow=True)
+        st.anchor_x, st.anchor_y, st.alignment_x = "LEFT", "TOP", "LEFT"
     if fin.cards:
         _add_cards(strips, fin, pl, size, fps, font)
     pl.music = _add_music(enc, strips, fin, pl, fps)

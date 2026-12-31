@@ -202,6 +202,7 @@ class Road(T.Stamp):
     cycle: bool = False              # a red cycle lane along both its edges
     over: tuple = ()                 # task 0629e: the roads it passes over on a bridge
     decks: tuple = ()                # … and those bridges: (from, to, height) along it (``bridges``)
+    close: bool = False              # task 0863f: its way in from a pin stays near the ground (``PIN_OFF``; a Dutch place)
     dirs: tuple = ((), ())           # an end joined to an interchange: the road's direction there and the port's number
     id: str = "road 1"
 
@@ -215,6 +216,9 @@ class Road(T.Stamp):
         return 30.0 + 0.1 * self.tier
 
     def line(self) -> C.Line:
+        same = getattr(self, "_same", None)                      # task 0834i: the very same points, a town asks 20,000 times
+        if same is not None and same[0] is self.points and same[1] is self.dirs and same[2] is self._key:
+            return self._line
         key = tuple(tuple(float(v) for v in p) for p in self.points)
         d0, d1 = (tuple(d[:2]) or None for d in self.dirs)
         if d0 or d1:
@@ -222,6 +226,8 @@ class Road(T.Stamp):
         if self._key != key:
             self._line = C.Line(key[:len(self.points)], DENSE, start_dir=d0, end_dir=d1)
             self._key = key
+        fixed = all(type(q) is tuple and all(type(p) is tuple for p in q) for q in (self.points, self.dirs))
+        self._same = (self.points, self.dirs, self._key) if fixed else None      # (a list may change in place)
         return self._line
 
     @property
@@ -908,6 +914,7 @@ def _clip_grade(z: np.ndarray, g: float) -> np.ndarray:
     return 0.5 * (once(z) + once(z[::-1])[::-1])
 
 
+PIN_OFF = 1.0             # m: a gentle way in that leaves the ground by so much more than a steep one is not taken (``Road.close``)
 PIN_TENT = 0.5            # a pin pulls the ground line in at this share of the steepest grade (room to round it)
 PIN_SLOPE = 0.3           # share of the steepest grade a pin's last correction may add (``_pinned``)
 
@@ -1027,6 +1034,7 @@ def profile(t: T.Terrain, road: Road, smooth_m: float = 15.0):
                 break
         z = np.where(lo <= hi, np.minimum(np.maximum(z, lo), hi), 0.5 * (lo + hi))
     elif pins:
+        ways = []
         for gt in (PIN_TENT * g_max, g_max):            # gently where the pins allow it, else at the steepest grade
             lo = np.full(m, -np.inf)
             hi = np.full(m, np.inf)
@@ -1034,9 +1042,16 @@ def profile(t: T.Terrain, road: Road, smooth_m: float = 15.0):
                 far = np.maximum(np.abs(s - sp) - flat, 0.0)
                 lo = np.maximum(lo, v - gt * far)
                 hi = np.minimum(hi, v + gt * far)
-            if (lo <= hi).all():
+            way = np.where(lo <= hi, np.minimum(np.maximum(z, lo), hi), 0.5 * (lo + hi))
+            ways.append((way, float(np.abs(way - z).max())))
+            fits = bool((lo <= hi).all())
+            if len(ways) == 1:
+                gentle = fits
+            if fits and not (road.close and len(ways) == 1):
                 break
-        z = np.where(lo <= hi, np.minimum(np.maximum(z, lo), hi), 0.5 * (lo + hi))
+        z = ways[-1][0]
+        if road.close and gentle and ways[0][1] < ways[-1][1] + PIN_OFF:
+            z = ways[0][0]
     for _ in range(2):                                  # the grade both ways
         z = _box(_clip_grade(z, g_max * ds), 2)         # round the kinks (vertical curves)
     return s, xy, g, z
@@ -1965,16 +1980,17 @@ def mesh(road: Road, others=(), t: T.Terrain | None = None) -> dict | None:
             inn = (S[:, j] > g0) & (S[:, j] < g1)
             S[:, j] = np.where(inn, np.where(S[:, j] < mid, g0, g1), S[:, j])
     for j, (o, _mat) in enumerate(cols):
-        sj = S[:, j]
-        oo = np.full(n, o)
-        z = road.section(sj, oo)
-        if road.kerb_h > 0 and abs(abs(o) - h) < 1e-9:      # the kerb face's foot: the gutter
-            z = road.section(sj, np.full(n, np.sign(o) * h))
-        P = road.place(sj, oo)
+        P = road.place(S[:, j], np.full(n, o))
         V[:, j, 0] = P[:, 0]
         V[:, j, 1] = P[:, 1]
-        if t is not None:
-            z = t.height_fine(V[:, j, 0], V[:, j, 1])
+    ground = t.height_fine(V[:, :, 0], V[:, :, 1]) if t is not None else None     # (all columns at once: a town has
+    for j, (o, _mat) in enumerate(cols):                                          # hundreds of stamps to ask)
+        sj = S[:, j]
+        if t is None:                                       # (the kerb face's foot: the gutter)
+            foot = road.kerb_h > 0 and abs(abs(o) - h) < 1e-9
+            z = road.section(sj, np.full(n, np.sign(o) * h if foot else o))
+        else:
+            z = ground[:, j]
             if mg[j] and abs(o) <= h + 2 * KERB_LIP:      # the kerb face's top in a mouth: on the side road's surface
                 inn = np.zeros(n, bool)                   # (read 2 cm out: the main road's edge is its own)
                 for g0, g1 in mg[j]:
@@ -1983,7 +1999,7 @@ def mesh(road: Road, others=(), t: T.Terrain | None = None) -> dict | None:
                     Q = road.place(sj[inn], np.full(int(inn.sum()), np.sign(o) * (h + 0.02)))
                     z[inn] = t.height_fine(Q[:, 0], Q[:, 1])
             if road.decks:                                # task 0629e: on a bridge its own surface, the ground is below
-                z = np.where(road.on_deck(sj), road.section(sj, oo), z)
+                z = np.where(road.on_deck(sj), road.section(sj, np.full(n, o)), z)
         V[:, j, 2] = z + LIFT
         UV[:, j, 0] = o
         UV[:, j, 1] = sj

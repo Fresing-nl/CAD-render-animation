@@ -18,7 +18,7 @@ the rope, the slower it swings, and it dies out by itself. There are three choic
   hoist rope. A new crane starts at **Calm** too, a crane that was in your project before stays at **None**. See [The load
   swings in the film](#lifting-load-swings).
 - **Any hoist joint of your own:** in 4 Motion > Joints pick the joint and unfold **Set-up: what moves, axis, type**. The
-  row is there for a slide joint that runs straight up and down. It starts at **None**. **Hangs from** is how far above the
+  row is there for a slide joint that runs straight up and down. It starts at **None**. Choose **Calm** or **Lively** to turn on swing and show **Hangs from**. This is how far above the
   joint's start the rope comes off its sheave – the point the load swings about. Leave it at 0 when the joint starts
   at the sheave.
 
