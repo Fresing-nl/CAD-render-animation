@@ -1,5 +1,9 @@
 # 1035k · A building from the map's own parts
 
+**31 Dec · 15:40 UTC** · Two photo comparisons. The bell chamber is now darker and the porch stands clear.
+The roof and wall checks pass on the twelve buildings. The remaining comparison pictures are rendering.
+![The village church after the two checks](../../1035_page/k/eye.jpg)
+
 **31 Dec · 15:32 UTC** · All 15 roof shapes closed on the skew plan. First church below.
 Next I am checking wall openings, curved roofs and the joins on twelve sites.
 ![First comparison](first.jpg)
