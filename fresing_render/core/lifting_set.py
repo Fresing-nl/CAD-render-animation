@@ -44,9 +44,9 @@ data and writes it back; G3 puts hoists into assemblies. Nothing here is stored 
 * **A sling's size from a table** (task 0657a, format 1.1 – only additions): a ``round_sling`` / ``web_sling`` node may
   carry the row of a sling table it was picked from, stamped in (``core/sling_standard.stamp``): ``colour`` (an EN
   1492 name or "#RRGGBB"), ``width`` and ``thickness`` (mm), a web sling's ``eye`` (mm) and ``stripes``, and ``std`` =
-  ``{"id", "name", "version"}`` of the table (none for the built-in EN code). Only the look reads them – ``numbers`` and
-  the ratings read WLL and length as before – so a project keeps its look without the company's folder, and a newer
-  table changes nothing by itself. An older app reads such a set and ignores the extra keys.
+  ``{"id", "name", "version"}`` of the table (none for the built-in EN code). A newer table or a missing folder
+  changes nothing. If the stamped version declares conflicting units, the leg keeps its look but cannot be rated.
+  An older app reads such a set and ignores the extra keys.
 * **A chain's or wire rope's size from a table** (task 0657e, only additions): the leg's own ``diameter`` / ``grade`` /
   ``wll`` (as before 0657e) are the row's, with ``wll2`` / ``wll4`` (t: what the company marks on a sling of 2 and of 3 or 4
   legs up to 45°), ``colour`` (its TAG's colour) and ``std``. ``rate`` reads ``wll2`` / ``wll4`` as a ceiling: such a sling is
@@ -852,17 +852,27 @@ def numbers(node: dict, lookup=None) -> Numbers:
         d = lookup(node["ref"])
         if d is None:
             return Numbers(problems=[f"'{node['ref']}' is not in the library: pick the item again."])
-        base = _item_numbers(d)
+        from . import lifting_library as LL
+        try:
+            base = _item_numbers(d)
+        except LL.LibraryError as e:
+            return Numbers(problems=[str(e)])
         row = position_row(node, d) if k == "spreader" else None
         if row is not None and _own_wll(row.get("wll")):        # task 0607: the WLL of the position in use
             from . import lifting
-            from . import lifting_library as LL
             base["wll"] = float(row["wll"]) * lifting.MASS_UNITS[LL.units_of(d)[0]] / 1000.0
     d = {**base, **{x: node[x] for x in node if x not in ("id", "kind", "ref", "pos", "name", "group")}}
     out = Numbers()
     try:
         if k in SLINGS:
             _leg_numbers(k, d, out, LG)
+            # A saved leg keeps its geometry and mass, even when its table cannot certify a WLL.
+            check = getattr(lookup, "stamp_conflict", None)
+            if node.get("std") and check:
+                why = check(node["std"])
+                if why:
+                    out.wll, out.wll2, out.wll4 = None, 0.0, 0.0
+                    out.problems.append(why)
         else:
             if d.get("wll") is not None:
                 out.wll = float(d["wll"]) * 1000.0
