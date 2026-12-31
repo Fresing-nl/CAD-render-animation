@@ -9,6 +9,10 @@
 
 ### 31 December · UTC
 
+18:25 – The 12-second comparison is ready for the private review page. Six seconds show the original view, then six closer. Here is the falling wave at eight seconds, as in the marked picture below.
+
+![Close view from the film before, left, and now, right](close.jpg)
+
 18:07 – Eight seconds in, the thin yellow line shows the highest water so far at each spot. The white stripe is paint. The shine follows the water below it.
 
 ![Highest water in yellow above the falling wave](highest.jpg)
