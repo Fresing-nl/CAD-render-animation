@@ -1,5 +1,8 @@
 # 1020i – The seams
 
+31 Dec · 17:56 UTC · The edge follows the last slope and paint of the field. The first measurements passed on the difficult maps and 20 more. Checking what happens after an edit.
+![Before, track at the edge](before-edge-10m.jpg) ![After, track at the edge](after-edge-10m.jpg)
+
 31 Dec · 17:48 UTC · The road and the joint now share their edges. The black stripe across the road is gone. Checking both banks and the other joins.
 ![After, from the same camera](after-bridge-eye.jpg)
 
