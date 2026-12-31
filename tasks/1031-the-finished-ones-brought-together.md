@@ -115,7 +115,7 @@ tasks; `test_map_to_pieces` "ten seconds" and `test_nasty_rails` "one line" are 
 
 **Full runs:** 52975995856 stopped by hand's own next push (the lamp not named, above). 52976832565 red in two pieces: the app's own search did not find the new guide
 section by its question (mine: its words were missing in `docs/SEARCH-WORDS.md`), and the lifting-gear canvas drew 190 pieces in 157.6 ms where 150 is allowed (by the
-clock; nothing of it is changed here). 52981074797: the run after both, still going when this was written.
+clock; nothing of it is changed here). 52981074797: green, no job run again.
 
 **For others:** 1020k (planners): like cars in a row; the hedge of an orchard. 1028a draws bins, cabinets, skips, car parks, sports lines: add the kind in
 `core/place_things.py` (`LATER` → a shape) and `blender/maker_things.py`. 0906b: merge `main`, its tick belongs beside the two new ones in box 4.
