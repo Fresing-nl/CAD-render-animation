@@ -192,7 +192,7 @@ def circuit(v, rams, tip, puts):
         finish = (x+2.36, y, z+.144)
         lines.append(jumper("aux_"+name, "lock", "front", (x-.09, q*.373, 1.915),
                             lambda at, p=start: at("arms", p, "front"), (1,-q*.20,.08), .647))
-        puts.append(Put("loader_steel", {"side": q}, "arms", start, "line"))
+        puts.append(Put("loader_steel", {"side": q, "quick_lock": v.quick_lock}, "arms", start, "line"))
         if v.quick_lock:
             socket = (tip[0]-.035, q*.245, tip[2]+.050)
             lines.append(jumper("coupler_"+name, "lock", "arms", finish,
@@ -242,6 +242,8 @@ def steel(v):
         return []
     q = v.side
     out = X.pipe([(0.,0.,0.), (1.94,0.,0.)],.0105,mat="greypaint",name="AUXILIARY PIPE")
+    if not v.quick_lock:
+        out.append(X.tube("BLANKING PLUG", "zinc", [(1.94,0,0), (1.967,0,0)], .017, 6))
     for x in (.065,.70,1.17,1.86):
         out.extend(X.clamp((x, q*.026, 0), (0,-q,0), (1,0,0), 1,.025,.013))
     return out
@@ -251,9 +253,17 @@ def steel(v):
 def lock(v):
     if not v.close:
         return []
-    x = OUT+.055
-    return [X.pipe([(-.035,q*.245,.050),(-.035,q*.245,.82),(x,q*.138,.82),(x,q*.138,-DROP+.225)], .010,
-                   name="LOCK FEED") for q in BOTH]
+    # Rise behind the ears. Pass above the backing plate, then behind the upper bar.
+    # A bent lower end reaches the two ports on top of the transverse lock cylinder.
+    out = []
+    for q in BOTH:
+        y = q * .138
+        out.extend(X.pipe([(-.035, q*.245, .050), (-.035, q*.245, .82), (OUT, y, .82),
+                           (OUT, y, .088), (OUT+.055, y, .088), (OUT+.055, y, -DROP+.276)],
+                          .010, .025, name="LOCK FEED"))
+        out.append(rbox("LOCK PIPE SUPPORT", "blackpaint", (.126, .048, .032), (.274, y, .34), .003, 1))
+        out.extend(X.clamp((OUT-.014, y, .34), (1,0,0), (0,0,1), 1, .025, .011))
+    return out
 
 
 def barrel_shape(v):
@@ -264,7 +274,7 @@ def barrel_shape(v):
 SHAPES = (Shape("loader_barrel", "Cylinder with side ports", barrel_shape, asks=("long", "r", "bore", "foot")),
           Shape("loader_lock", "Lock feeds", lock), Shape("loader_hose","Loader hose",hose,asks=("points","r","part","long")),
           Shape("loader_pipe","Cylinder connection",pipe,asks=("points","r","part")),
-          Shape("loader_steel","Arm pipe",steel,asks=("side",)))
+          Shape("loader_steel","Arm pipe",steel,asks=("side","quick_lock")))
 
 
 def valve_bank(b):
