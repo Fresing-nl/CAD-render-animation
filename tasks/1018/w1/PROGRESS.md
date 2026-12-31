@@ -1,5 +1,9 @@
 # 1018w1 · Windows and doors
 
+**15:23 UTC** · [The whole picture page](../../1018_page/w1/README.md) is ready. Here is the same walk past 40 houses.
+The checker found no new rows. I’m repeating the timing without keeping the scene between pictures.
+![Walking past the old row](../../1018_page/w1/street00.jpg) ![Walking past the new row](../../1018_page/w1/street10.jpg)
+
 **15:13 UTC** · All ten fronts are ready. The second viewer preferred the shutters on this Italian house. All 684 earlier drawings still match.
 Next I’ll finish the walk and compare how long the same picture takes with 200 houses.
 ![Overcast Italian front before](../../1018_page/w1/front3-0.jpg) ![Overcast Italian front after](../../1018_page/w1/front3-1.jpg)
