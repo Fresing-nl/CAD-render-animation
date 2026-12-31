@@ -1634,13 +1634,8 @@ def read_project(path: str, again: bool = False, quick: bool = False) -> dict:
 
 
 def listing_key() -> tuple:
-    """What the saved model list depends on, cheaply (task 0708, review 0668 H 9): the file's object count, its scenes,
-    and the part tree ``logic`` keeps – the same tree object while only places, the selection or looks changed (a
-    re-parent, a new, removed or renamed object, an import, a model update, undo and a load drop it: then the list is
-    worked out again). With no tree kept, its generation (raised at any change, a move too)."""
-    tree = logic._TREE.get("tree")
-    return (len(bpy.data.objects), tuple(sc.name for sc in bpy.data.scenes if sc.library is None),
-            ("tree", tree) if tree is not None else ("gen", logic._TREE.get("gen")))
+    """Scene identity and order. The listing checks the structure independently of the panel tree."""
+    return tuple((sc.session_uid, sc.name) for sc in bpy.data.scenes if sc.library is None)
 
 
 @persistent

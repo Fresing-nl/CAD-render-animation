@@ -36,6 +36,20 @@ def test_hand_in_once_and_a_new_make_replaces_what_still_waits():
     assert "1 film of the demo is waiting" in qs.films_in_words(1)
 
 
+def test_remake_replaces_only_unstarted_films_and_reopening_old_copy_keeps_new_film(tmp_path):
+    data = qs.empty()
+    old, new = [str(tmp_path / f"Build-{n}-abc" / "9" / "kit 9.blend") for n in (1, 2)]
+    rows = [_row(jid, old) for jid in ("waiting", "rendering", "finished", "resuming")]
+    assert qs.hand_in(data, rows) == 4
+    qs.find(data, "rendering")["status"] = "RUNNING"
+    qs.find(data, "finished")["status"] = "DONE"
+    qs.find(data, "resuming")["dirs"] = ["frames"]
+    assert qs.hand_in(data, [_row("new", new)]) == 1
+    assert qs.hand_in(data, rows) == 0
+    assert [j["id"] for j in data["jobs"]] == ["rendering", "finished", "resuming", "new"]
+    assert qs.find(data, "new")["project"] == new
+
+
 @pytest.fixture
 def app(tmp_path, monkeypatch):
     import bpy  # noqa: I001
