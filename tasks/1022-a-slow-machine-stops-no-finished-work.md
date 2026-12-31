@@ -163,17 +163,18 @@ What held from the start: a killed process, two slow pieces at once, a red file 
    wait for the thing itself; the app was right every time.
 5. **52864041685 (3a8c418): green**, no piece stopped (13.4 min at most). One job run again: the render server's test (0878b) looked for the server's
    copy a moment before it was deleted. The second try also showed that "Re-run failed jobs" plans what is left over afresh (here: nothing).
-6. 52873532381, the rehearsal `--step --dry` (0.2.741 with this task alone, `train/dry-31-Dec-0148`): still going when this was written.
+6. 52873532381, the rehearsal `--step --dry` (0.2.741 with this task alone, `train/dry-31-Dec-0148`): built, no piece stopped (12.9 min at most), but
+   `test_server_0990b.py::test_100_interrupted_films` red twice with two different seeds: its made-up full disk struck before a slow machine had made
+   the first picture, and the test asks for one. Seen here in 1 of 60 tries on an overloaded machine. No picture is lost; the test now waits for the
+   first one (0 of 120), and is still red when pictures disappear. The render server's app test waits too now (run 5).
+7. The branch's last full run, with these two: still going when this was written.
 
-**Four full runs in a row (2 to 5) without a stopped piece**, on slow machines too: no suite or real-app piece above 13.8 of its 19 minutes. Six runs instead of one: three reds were
-my own tools' tests, met only on GitHub (they now run here in a copy of a GitHub job), two were real-app tests that looked too early.
+**Five full runs in a row (2 to 6) without a stopped piece**, on slow machines too: no suite or real-app piece above 13.8 of its 19 minutes. Seven runs instead of one: three reds were
+my own tools' tests, met only on GitHub (they now run here in a copy of a GitHub job), three were tests of others that a slow machine turned red.
 
 ### Open
 
 "Windows - install i" is planned at 6 min and takes 12 to 16; its limit is 105 min, so it cannot run out of time, but the plan's number is wrong.
-
-**Render server's test, for the next task that touches `tools/ui_test_server.py`** (tried here, 25/25 on an idle and a busy machine; left out so the green run
-stays valid): `s_done` first waits, with `ui_wait.more`, until `S["farm"].runs() == []` and `ops_server.server_runs(scene)` is False.
 
 The crane maker's "app keeps running" limit (1.1 s, 0.5 to 0.6 s normally) can still go red when several heavy programs share one machine; GitHub never does that.
 
