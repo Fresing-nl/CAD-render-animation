@@ -6,8 +6,8 @@ import math
 
 from .. import building as B
 from .. import building_shape as S
-from . import single
-from .mesh import _cross, normal
+from . import single, terrace as T
+from .mesh import Mesh, _cross, normal
 
 FRAME = ("frame", "{frame}")
 WHITE = ("frame", "plastic white")
@@ -39,6 +39,17 @@ def _leaves(m, x0, x1, y0, y1, z0, z1, n, seed=1, size=.05, look=LEAF) -> None:
 def flower_box(op, w, which) -> None:
     m = op.shared
     op.tag("flowers")
+    if op.close:
+        q = Mesh(m.tag)
+        w0 = max(.22, w-.08)
+        T.planter(q, w0, which, .195, .204, feet=False)
+        m.add(q, (.04, -.082, -.22))
+        for x in (.04+w0*.15, .04+w0*.85):
+            m.box(x-.015, x+.015, -.302, 0, -.195, -.18, GREY, skip="b")
+            m.box(x-.015, x+.015, -.302, -.286, -.18, -.104, GREY)
+            m.box(x-.023, x+.023, -.022, 0, -.31, -.18, GREY)
+            m.tube([(x, -.014, -.277), (x, -.19, -.19)], .009, GREY)
+        return
     m.box(.04, w - .04, -.24, -.06, -.20, -.02, BOARD if which else CLAY)
     n = int((130 if op.full else 6) * w)
     _leaves(m, .06, w - .06, -.27, -.05, -.05, .14, n, 3 + which, .045 if op.full else .17)
@@ -52,6 +63,9 @@ def aircon(op, which) -> None:
     """The outdoor unit on two brackets: 0.8 x 0.55 x 0.3 m."""
     m = op.shared
     op.tag("aircon")
+    if op.close:
+        _condenser(m, which)
+        return
     m.box(0, .8, -.38, -.08, 0, .55, WHITE)
     if op.full:
         c, r = (.31, .27), .21
@@ -93,6 +107,9 @@ def washing(op, w, d, which) -> None:
     """Lines before the railing, with towels, shirts and sheets."""
     m = op.shared
     op.tag("washing")
+    if op.close:
+        _laundry(m, w, d, which)
+        return
     colours = ("white", "blue", "white", "red", "cream", "green", "white", "yellow")
     y = -d - .06
     for k, z in enumerate((1.02, .92) if op.full else (1.0,)):
@@ -120,6 +137,14 @@ def washing(op, w, d, which) -> None:
 def plants(op, w, d, which) -> None:
     m = op.shared
     op.tag("plants")
+    if op.close:
+        for i in range(min(4, max(1, int(w/.49)))):
+            x, y = .29+.48*i, -d+.28
+            m.lathe([(.087, -.01), (.121, .218), (.128, .22), (.128, .25), (.112, .25), (.11, .219)],
+                    CLAY, (x, y), 16)
+            m.lathe([(.11, .22), (.11, .225)], T.BLACK, (x, y), 16)
+            T.plant(m, x, y, .225, .18, i+which)
+        return
     n = max(2, round(w / .5))
     for k in range(n):
         if (k + which) % 4 == 3:
@@ -136,6 +161,15 @@ def chairs(op, w, d, which) -> None:
     """A folding chair or two and a small table."""
     m = op.shared
     op.tag("chairs")
+    if op.close and d >= .73 and w > .78:
+        furniture = Mesh(m.tag)
+        T.chair(furniture, .37, -d*.49, 1.53 if w >= 1.43 else .05)
+        if w >= 1.43:
+            T.table(furniture, .99, -d*.49)
+        if w >= 2.08:
+            T.chair(furniture, 1.65, -d*.49, -1.52)
+        m.add(furniture, (0, 0, -.01))
+        return
     look = ("frame", ("timber green", "timber white", "steel black", "timber oak")[which % 4])
     y = -d * .55
 
@@ -179,7 +213,7 @@ def dish(op, which) -> None:
     u = (math.cos(a), math.sin(a), 0.0)
     v = _cross(ax, u)
     c = (0, -.24, .26)
-    n, k = (18, 4) if op.full else (8, 2)
+    n, k = (40, 9) if op.close else (18, 4) if op.full else (8, 2)
     rows = []
     for j in range(k + 1):
         t = r * j / k
@@ -192,8 +226,19 @@ def dish(op, which) -> None:
                 f.reverse()
             m.face(f, look, smooth=True)
             m.face([tuple(x - .006 * y for x, y in zip(w, ax)) for w in reversed(f)], look, smooth=True)
+    if op.close:
+        m.tube(rows[-1]+[rows[-1][0]], .007, look, n=6)
+        m.box(-.031, .031, -.032, .014, -.035, .036, GREY)
+        m.tube([(0, -.18, .19), tuple(c[j]-.018*ax[j] for j in range(3)), c], .041, GREY, caps=T.CAPS)
+        for t in (-.021, .021):
+            m.tube([(t, -.032, 0), (t, -.045, 0)], .006, T.BLACK, n=6, caps=T.CAPS)
     tip = tuple(c[i] + ax[i] * .34 for i in range(3))
     m.tube([tuple(c[i] - v[i] * r * .95 + ax[i] * .08 for i in range(3)), tip], .009, GREY, n=4)
+    if op.close:
+        focus = tuple(tip[j]-.071*ax[j] for j in range(3))
+        m.tube([focus, tuple(tip[j]-.099*ax[j] for j in range(3))], .034, WHITE, n=16, caps=T.CAPS)
+        m.tube([tip, tuple(c[j]-.95*r*v[j]+.105*ax[j] for j in range(3)),
+                (.055, -.26, -.13), (.052, -.13, -.09), (.026, 0, .005)], .005, T.BLACK)
     m.tube([tip, tuple(tip[i] - ax[i] * .08 for i in range(3))], .025, GREY, n=6 if op.full else 3, caps=(True, True))
 
 
@@ -211,7 +256,14 @@ def sign(op, w, which) -> None:
         for k in range(n):                                               # small lamps over it
             x = w * (k + .5) / n
             m.tube([(x, 0, .50), (x, -.22, .54), (x, -.26, .50)], .009, ("frame", "steel black"), n=5)
-            m.lathe([(.05, .44), (.02, .50)], ("frame", "steel black"), (x, -.26), 8)
+            if op.close:
+                m.tube([(x, -.02, .50), (x, 0, .50)], .043, T.BLACK, n=16, caps=T.CAPS)
+                m.lathe([(.074, .43), (.074, .44), (.028, .486), (.024, .509)], T.BLACK, (x, -.26), 16)
+                m.lathe([(.037, .417), (.058, .43)], WHITE, (x, -.26), 16, caps=T.CAPS)
+            else:
+                m.lathe([(.05, .44), (.02, .50)], ("frame", "steel black"), (x, -.26), 8)
+        if op.close and which % 2 == 0:
+            _camera(m, w)
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -430,3 +482,183 @@ def on_front(sh, i, t, blocked) -> None:
 PIECES = {"life/flower box": flower_box, "life/aircon": aircon, "life/boarded": boarded, "life/broken pane": broken, "life/washing": washing, "life/plants": plants,
           "life/chairs": chairs, "life/dish": dish, "life/sign": sign}
 __all__ = ("PIECES", "on_slope", "on_flat", "on_front", "single")
+
+
+def at_opening(h, sh, i, o, words, ground):
+    """Close only. Choose before sharing the opening. Place street pieces at true grade, before grid rounding."""
+    seed = h.variant(sh.p, o.slot, h.level)["number"]
+    age = T.age(h.care)
+    if h.b.style == "nl_thirties" and words.get("over") == "awning" and seed % 3 == 0:
+        words.setdefault("shade", "hood")
+    if not ground or sh.role[i] != "front" or sh.lean[i]:
+        return
+    if o.q.letter == "D" and words.get("over") != "porch":
+        room = max(o.left, o.right)
+        trim = float(words.get("surround_w", 0)) if words.get("surround", "none") != "none" else 0
+        if room > .24 + trim:
+            wide = room > .43 + trim
+            x = (o.x0 - trim - (.22 if wide else .12) if o.left >= o.right
+                 else o.x1 + trim + (.22 if wide else .12))
+            # doors.door already supplies a bell on a free right pier (rounded down to 5 cm).
+            leaf_bell = (o.q.kind == "door" and o.right >= .25-1e-8 and
+                         words.get("panel") in ("panelled", "half_glazed", "flush", "boarded"))
+            h.one(sh, i, "life/address", 1+int(h.number("address")*12), wide, age, leaf_bell,
+                  x=x, z=o.z0, slot=o.slot)
+    if o.q.kind != "shop" or words.get("opens") == "leaf" or sh.p is not h.b.parts[0]:
+        return
+    width = o.x1-o.x0
+    if width >= 2.4 and float(h.b.plot.get("front") or 0) >= 4.3 and sh.out[i][1] < -.95 and len(h.b.parts) == 1:
+        h.one(sh, i, "life/terrace", round(width, 2), (seed*7+3) % 10, age == 2, x=o.x0, slot=o.slot)
+    if width > 1.6 and seed % 3 == 1:
+        h.one(sh, i, "life/bin", age, x=o.x0+.28, y=-.54, slot=o.slot)
+
+
+def address(op, number, wide, age, leaf_bell=False):
+    """Enamel plaque with raised digits. Keep the low fittings off narrow piers."""
+    from .terrace import BLACK, CAPS
+    if not op.close:
+        return
+    m = op.shared
+    op.tag("sign")
+    paint = ("frame", ("steel black", "steel blue", "steel green")[age])
+    m.box(-.098, .098, -.015, 0, 1.53, 1.665, paint, skip="b")
+    segments = ((0, 2, 1, 2), (1, 2, 1, 1), (1, 1, 1, 0), (1, 0, 0, 0), (0, 0, 0, 1), (0, 1, 0, 2), (0, 1, 1, 1))
+    digits = ("012345", "12", "01643", "01623", "5612", "05623", "054326", "012", "0123456", "012356")
+    for j, digit in enumerate(str(number)):
+        x = (j-len(str(number))/2)*.052+.008
+        for line in digits[int(digit)]:
+            a, b, c, d = segments[int(line)]
+            m.tube([(x+.036*u, -.017, 1.554+.042*v) for u, v in ((a, b), (c, d))], .004, WHITE, n=6, caps=CAPS)
+    for x in (-.088, .088):
+        m.tube([(x, -.014, 1.597), (x, -.02, 1.597)], .005, GREY, caps=CAPS)
+    if not wide:
+        return
+    m.box(-.155, .155, -.112, 0, .66, 1.01, paint, skip="b")
+    m.box(-.149, .149, -.118, -.112, .667, .93, paint)
+    m.box(-.13, .13, -.125, -.112, .942, .984, BLACK)
+    m.tube([(-.134, -.133, .981), (.134, -.133, .981)], .013, GREY, caps=CAPS)
+    m.tube([(0, -.116, .877), (0, -.125, .877)], .012, GREY, caps=CAPS)
+    if leaf_bell:
+        return
+    op.tag("bell")
+    m.box(-.029, .029, -.023, 0, 1.15, 1.26, paint)
+    for z, r in ((1.24, .004), (1.17, .004), (1.205, .016)):
+        m.tube([(0, -.023, z), (0, -.03, z)], r, GREY, n=12, caps=CAPS)
+    m.tube([(0, -.03, 1.205), (0, -.038, 1.205)], .011, WHITE, n=14, caps=CAPS)
+
+
+def waste_bin(op, age):
+    from .terrace import BLACK
+    if op.close:
+        op.tag("chairs")
+        op.shared.lathe([(.135, 0), (.145, .025), (.158, .61), (.17, .618), (.17, .65), (.145, .664),
+                         (.136, .655), (.132, .54)], GREY if age else BLACK, n=28)
+        op.shared.lathe([(.133, .543), (.133, .558)], BLACK, n=28)
+        for j in range(20):
+            a = math.tau*j/20
+            op.shared.tube([(r*math.cos(a), r*math.sin(a), z) for r, z in ((.145, .03), (.158, .61))], .006, BLACK, n=5)
+
+
+PIECES.update({"life/address": address, "life/bin": waste_bin})
+
+
+def _camera(m, w):
+    x = w-.09
+    m.box(x-.046, x+.046, -.029, 0, .43, .535, WHITE, skip="b")
+    m.tube([(x, -.027, .49), (x, -.176, .49), (x, -.176, .448)], .019, WHITE, n=12)
+    m.lathe([(.031, .413), (.061, .437), (.061, .452), (.033, .47)], WHITE, (x, -.176), 20)
+    m.lathe([(.015, .379), (.036, .39), (.049, .412), (.05, .432)], T.BLACK, (x, -.176), 20, caps=T.CAPS)
+    m.tube([(x, -.208, .411), (x, -.228, .404)], .016, GREY, n=16, caps=T.CAPS)
+    start = max(.04, x-.75)
+    m.tube([(x, -.015, .459), (start, -.015, .459), (start-.018, 0, .47)], .007, GREY, caps=T.CAPS)
+    for u in (start, (x+start)/2):
+        m.box(u-.008, u+.008, -.026, 0, .445, .475, WHITE)
+
+
+def _condenser(m, which):
+    """Case, three swept blades behind a wire guard, isolation pads, pipe pair and drain."""
+    m.box(0, .8, -.329, -.08, 0, .55, WHITE)
+    m.box(.55, .791, -.38, -.329, .008, .542, WHITE)
+    m.box(.573, .772, -.385, -.38, .027, .515, ("frame", "plastic cream") if which else WHITE)
+    for x in (.589, .756):
+        for z in (.045, .497):
+            m.tube([(x, -.385, z), (x, -.391, z)], .005, GREY, n=6, caps=T.CAPS)
+    for j in range(8):
+        z = .08+.047*j
+        m.box(.609, .74, -.388, -.385, z, z+.012, T.BLACK)
+        m.box(.606, .743, -.396, -.385, z+.008, z+.016, WHITE)
+    # A square pressing with a round cutout.
+    def point(a, r, depth):
+        return .275+r*math.cos(a), depth, .275+r*math.sin(a)
+    for j in range(40):
+        a, b = math.tau*j/40, math.tau*(j+1)/40
+        def rim(t):
+            return point(t, .274/max(abs(math.sin(t)), abs(math.cos(t))), -.38)
+        m.face([point(a,.223,-.38), rim(a), rim(b), point(b,.223,-.38)], WHITE)
+        m.face([point(a,.223,-.38), point(b,.223,-.38), point(b,.223,-.33), point(a,.223,-.33)], GREY)
+        m.face([rim(b), rim(a), (rim(a)[0],-.329,rim(a)[2]), (rim(b)[0],-.329,rim(b)[2])], WHITE)
+    m.tube([(.275, -.33, .275), (.275, -.335, .275)], .226, T.BLACK, n=40, caps=T.CAPS)
+    for j in range(3):
+        a = j*math.tau/3+which
+        blade = [point(a+t,r,-.355) for t,r in ((0,.036), (.12,.167), (.39,.21), (.86,.205), (1.01,.161), (.44,.036))]
+        m.slab([(x,z) for x,_,z in blade], -.361, -.35, GREY, back=True)
+    m.tube([(.275, -.331, .275), (.275, -.379, .275)], .051, GREY, n=24, caps=T.CAPS)
+    for j in range(1, 13):
+        m.tube([point(k*math.tau/40,.019*j,-.396) for k in range(41)], .0028, WHITE, n=5)
+    for j in range(16):
+        a = math.tau*j/16
+        m.tube([point(a,.018,-.401), point(a,.228,-.401), point(a,.238,-.378)], .003, WHITE, n=5)
+    m.tube([(.275, -.388, .275), (.275, -.407, .275)], .033, WHITE, n=20, caps=T.CAPS)
+    for x in (.113, .682):
+        m.box(x-.022, x+.022, -.39, 0, -.053, -.025, GREY)
+        for y in (-.33, -.124):
+            m.lathe([(.023, -.025), (.023, 0)], T.BLACK, (x,y), 10)
+        m.box(x-.021, x+.021, -.021, 0, -.295, -.053, GREY)
+        m.tube([(x, -.025, -.265), (x, -.29, -.049)], .014, GREY, n=4, caps=T.CAPS)
+    for j in range(2):
+        x, z = .848+.042*j, .13+.085*j
+        m.tube([(.8, -.188, z), (x, -.188, z), (x+.019, -.157, z), (x+.019, -.032, z+.058),
+                (x+.019, -.032, .615), (x+.019, 0, .65)], .016, WHITE, n=10, caps=T.CAPS)
+    m.box(.841, .934, -.053, 0, .433, .455, GREY)
+    m.tube([(.761, -.153, 0), (.761, -.15, -.085), (.787, -.027, -.12), (.787, -.027, -.24),
+            (.787, -.059, -.262)], .01, GREY, n=10)
+    m.box(.77, .804, -.042, 0, -.194, -.176, WHITE)
+    m.lathe([(.002, -.279), (.006, -.275), (.003, -.263)], ("panel", "glass"), (.787, -.059), 8)
+
+
+def _laundry(m, w, d, seed):
+    for x in (.05, w-.05):
+        m.box(x-.016, x+.016, -d-.245, -d+.074, 1.003, 1.027, GREY)
+        m.box(x-.018, x+.018, -d+.023, -d+.078, .957, 1.003, GREY)
+    for k in range(2):
+        y = -d-.076-k*.15
+        def cord(x):
+            return 1.03-.046*math.sin(math.pi*(x-.05)/(w-.1))
+        m.tube([(x, y, cord(x)) for x in (.05+(w-.1)*i/32 for i in range(33))], .003, WHITE, n=6, caps=T.CAPS)
+        left = .119
+        j = seed+3*k
+        while left < w-.31 and j < seed+14:
+            span = min((.36,.52,.29,.45)[j % 4], w-left-.088)
+            height = (.57,.71,.36,.63)[(seed+j) % 4]
+            colour = ("cloth", ("white","blue","cream","red","white","green","yellow")[j % 7])
+            rows = []
+            for t in (1, .977, .76, .52, .26, .12, .035, 0):
+                row = []
+                for i in range(25):
+                    u = i/24
+                    x = left+u*span
+                    fold = math.sin((6+j%3)*math.pi*u+j+t*(.9+1.25*math.sin(4*math.pi*u+j)))+.33*math.sin(13*math.pi*u-j)
+                    z = cord(x)+.015-height*t-(.058+.016*t)*abs(math.sin((u-.08333)*math.pi*1.2))
+                    row.append((x+.012*t*math.sin(j+t)+.008*(1-t)*math.sin(12*math.pi*u), y+(.003+.026*t**.5)*fold, z+.012*t*fold))
+                rows.append(row)
+            T.skin(m, rows, colour, (0,.003,0))
+            m.tube(rows[1], .002, colour, n=4)
+            m.tube(rows[0], .004, colour, n=5, caps=T.CAPS)
+            for x in (left+span/12, left+span*11/12):
+                z = cord(x)
+                for side in (-1, 1):
+                    m.tube([(x,y+side*.007,z-.018),(x,y+side*.005,z+.018),(x,y+side*.013,z+.056)],
+                           .008, BOARD, n=4, caps=T.CAPS)
+                m.tube([(x-.009,y,z+.019),(x+.009,y,z+.019)], .006, GREY, n=8, caps=T.CAPS)
+            left += span+.044
+            j += 1
