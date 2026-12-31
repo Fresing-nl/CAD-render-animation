@@ -1,6 +1,8 @@
 """The water's edge in the app (task 0864a): on and off without a trace, what gets a band and what a lace, a crate that dips
 in and out, a hull that heaves, a tilted pile, 300 parts, and the group rendered by Cycles against the formula."""
 
+SECS = 185      # until a run has recorded it (task 1022)
+
 import math
 import os
 
@@ -349,26 +351,33 @@ def test_cycles_draws_the_formula(tmp_path):
     r.image_settings.file_format = "OPEN_EXR"
     r.image_settings.color_depth = "32"
     r.filepath = str(tmp_path / "w.exr")
-    scene.frame_set(60)
+    q = (np.arange(80) + 0.5) / 80 * 8.0 - 4.0
+    # The film writer keeps Cycles alive between pictures. The contact image
+    # must change under that cache too, even if the wall itself never moves.
+    r.use_persistent_data = True
+    hits = []
+    for frame in (1, 10, 25, 40, 60):
+        if frame == 10:
+            bpy.ops.render.render(write_still=True)
+        scene.frame_set(frame)
+        ob = sea.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        x0, y0, _ = ob.matrix_world.translation
+        hits.append([ob.ray_cast((12.0 + u - x0, -6.1 - y0, 40), (0, 0, -1))[1].z for u in q])
     bpy.ops.render.render(write_still=True)
     img = bpy.data.images.load(r.filepath)
     px = np.array(img.pixels[:]).reshape(80, 80, img.channels)
-    q = (np.arange(80) + 0.5) / 80 * 8.0 - 4.0
-    X_, Z_ = np.meshgrid(12.0 + q, 1.0 + q)
-    t = 60 / (r.fps / r.fps_base)
-    rows = E.sea_rows(scene.fresing)
-    o = sea.matrix_world.translation
-    S, C = W.swing(X_ - o.x, -6.1 - o.y, t, rows[:W.ROWS])
-    k = wall[E.ON][1]
-    film, damp = W.band(Z_, S, C, W.mean_omega(rows[:W.ROWS]), W.reach(rows), k)
-    # the picture has the ragged edge (noise) on top: the middle of every row and the clear cases must agree
-    wet, dry = (Z_ < S * k - 0.45) & (Z_ > -1.4 * W.reach(rows)), Z_ > W.reach(rows) * k * 1.6
+    hits = np.asarray(hits)
+    height = 1.0 + q[:, None]
+    top = np.max(hits, axis=0) + W.RUN_UP * np.ptp(hits, axis=0)
+    # The rays hit the actual rendered sea. Allow half a pixel for the
+    # bilinear interpolation along the wall and Cycles' camera samples.
+    wet, dry = height < hits[-1] - 0.05, height > top + 0.05
     assert wet.sum() > 100 and dry.sum() > 100
-    assert px[..., 0][wet].min() > 0.9 and px[..., 1][wet].min() > 0.9
-    assert px[..., 0][dry].max() < 0.05 and px[..., 1][dry].max() < 0.05
-    seen = Z_[:, 0] > -1.4 * W.reach(rows)
-    assert np.abs(px[..., 0].mean(1) - film.mean(1))[seen].max() < 0.35
-    assert np.corrcoef(px[..., 0][seen].ravel(), film[seen].ravel())[0, 1] > 0.9
+    assert px[..., :2][wet].min() > 0.9 and px[..., :2][dry].max() < 0.05
+    exposed = (height > hits[-1] + 0.05) & (height < top - 0.10)
+    assert exposed.sum() > 10
+    assert (px[..., 1][exposed] > 0.1).mean() > 0.8
+    assert np.any((px[..., 0] > 0.1) & (px[..., 0] < 0.9) & exposed)
 
 
 def _pattern(tmp_path, draw, dist=0.0):
@@ -445,3 +454,71 @@ def test_only_the_water_round_the_skins_is_worked_out():
     off = np.maximum(np.abs(p[:, 0] - 20.0), np.abs(p[:, 1])) - 4.0
     assert filled[off < E.NEAR].all() and not filled[off > 1.5 * E.NEAR + 1.0].any()
     assert (v[off < E.NEAR * 0.7, 2] > 0.5).all() and not filled.all()
+
+
+def test_bow_spray_touches_paint_only_where_a_live_drop_hits():
+    from fresing_render.blender import water_contact as WC
+    scene = _new(step=False)
+    spray = SU._new_object("spray", bpy.data.meshes.new("drops"), "spray", SU._collection(scene), None)
+    shape = np.array([[-12, -3], [-12, 3], [8, -3], [8, 3]])
+    spray.modifiers.new("spray", "NODES").node_group = SU._spray_group(
+        "drops", [(0.5, 1, 0, 0.3, 0.0)], 7, 45, (7, (1, 0)), shape, 60, True, True, bpy.data.materials.new("drop"))
+    scene.frame_set(33)
+    dg = bpy.context.evaluated_depsgraph_get()
+    centres, radii = WC._spray(scene, dg)
+    assert len(centres) and np.all((radii > 0) & (radii <= 0.101))
+    assert np.abs(centres[:, :2]).max() < 30              # no whitecap spray in the far field
+    spray.hide_render = True
+    assert WC._spray(scene, dg) is None
+    side = _box("bow", (8, 2, 8), (0, 0, 0))
+    bpy.context.view_layer.update()
+    drops = (np.array([[0, 1.02, 1.8], [1, 1.1, 2.4]]), np.array([0.05, 0.05]))
+    at = np.array([[0, 1], [1, 1], [0, -1]])
+    mark = WC._drops(side.evaluated_get(dg), at, np.eye(4), drops, np.zeros(3))
+    assert mark == pytest.approx([1.8, 0, 0])
+
+
+def test_measured_contacts_on_moving_and_fixed_surfaces():
+    """Independent casts in Blender against the displaced triangles, with actual part transforms."""
+    from mathutils import Vector
+
+    from fresing_render.blender import water_contact as WC
+    scene = _new()
+    parts = {kind: _box(kind, (length, width, 16), (12, y, X.PILE)) for kind, length, width, y in (
+        ("lying", 10, 4, 0), ("under way", 10, 4, 8), ("rolling", 10, 4, -8),
+        ("quay", 44, 1, -14), ("pile", 1, 1, 14))}
+    for wind in (0, 3, 6):
+        for ob in parts.values():
+            ob.location.x, ob.location.z, ob.rotation_euler.x = 12, X.PILE, 0
+        scene.frame_set(1)
+        X.sea(scene, wind, level=X.PILE, still=True)
+        sea = _sea(scene)
+        surface = WC.surface_for(scene)
+        seen = {kind: [] for kind in parts}
+        for frame in range(1, 15):
+            parts["under way"].location.x += 0.21
+            parts["rolling"].rotation_euler.x = 0.18 * math.sin(frame * 0.3)
+            parts["rolling"].location.z = X.PILE + 0.6 * math.cos(frame * 0.3)
+            scene.frame_set(frame)
+            dg = bpy.context.evaluated_depsgraph_get()
+            mesh = sea.evaluated_get(dg)
+            for name, ob in parts.items():
+                _, rest, xy, pixels, _ = next(t for t in surface.tiles if t[0] == ob.name)
+                # Outboard face at its actual grid columns. Independently transform
+                # each hit back into the hull to check the stored height and sign.
+                pick = np.flatnonzero(xy[:, 1] == xy[:, 1].max())
+                pick = pick[np.linspace(0, len(pick)-1, min(40, len(pick)), dtype=int)]
+                assert len(pick) >= 5
+                to_sea = mesh.matrix_world.inverted() @ ob.matrix_world @ Matrix(rest)
+                hits = []
+                for x, y in xy[pick]:
+                    hit, p, _, _ = mesh.ray_cast(to_sea @ Vector((x, y, 15)), to_sea.to_3x3() @ Vector((0, 0, -1)))
+                    assert hit
+                    hits.append(((to_sea.inverted() @ p).z, p.z))
+                seen[name].append(hits)
+                body, wave = np.array(seen[name]).transpose(2, 0, 1)
+                now, high, film, _ = surface.rgba[pixels][pick].T
+                assert np.max(np.abs(now - body[-1])) < 2e-5
+                assert np.all(film >= body[-1] - 2e-5)
+                assert np.all(high >= film)
+                assert np.all(high <= body.max(0) + W.RUN_UP * np.ptp(wave, axis=0) + 2e-5)

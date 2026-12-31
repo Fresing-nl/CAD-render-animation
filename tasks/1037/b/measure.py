@@ -134,3 +134,60 @@ def diagnose(folder):
     print("max at frame and point (zero based)", np.unravel_index(diff.argmax(), diff.shape))
     np.savetxt(folder / "old.csv", np.stack(np.broadcast_arrays(t * 25, x, y, water[500:], peak, band, diff),
                axis=-1).reshape(-1, 7), delimiter=",", fmt="%.5f", header="frame,x,y,drawn,high20,wet,excess")
+
+
+def readback(scene, hull, x, y):
+    """The same bilinear lookup the shader uses, in the coordinates of the paint."""
+    from fresing_render.blender import water_contact as WC
+    a = WC.surface_for(scene).rgba
+    q = np.array([list(hull[k]) for k in (WC.U, WC.V)])
+    p = np.stack([x, y, np.zeros_like(x), np.ones_like(x)])
+    uv = q @ np.linalg.inv(np.array(hull.matrix_world)) @ p
+    i, j = uv * np.array(a.shape[:2][::-1])[:, None] - 0.5
+    I, J = np.floor([i, j]).astype(int)
+    return sum(a[J + v, I + u] * ((1 - np.abs(i - I - u)) * (1 - np.abs(j - J - v)))[:, None]
+               for u in range(2) for v in range(2))
+
+
+def verify(folder):
+    """Repeat the 325 wide frames with the new shader, starting dry as in the comparison."""
+    scenes.fresing_render.register()
+    bpy.ops.wm.open_mainfile(filepath=str(folder / "before.blend"))
+    scene = bpy.context.scene
+    E.sync(scene)
+    sea = next(o for o in scene.objects if o.get(SU.TAG) == "sea")
+    hull = scenes._hull_box(scene)
+    x, y = probes(hull, sea.matrix_world.translation.z)
+    readings = []
+    for f in range(1, 326):
+        scene.frame_set(f)
+        readings.append(np.column_stack([sample(sea, x, y), readback(scene, hull, x, y)]))
+        if f % 50 == 0:
+            print(f, flush=True)
+    water, now, high, film, drops = np.array(readings).transpose(2, 0, 1)
+    peak = np.maximum.accumulate(water)
+    limit = peak + W.RUN_UP * (peak - np.minimum.accumulate(water))
+    assert not drops.any() and (film <= high).all() and (film >= now).all()
+    print("worst contact error, shortfall, wash, overshoot of allowance",
+          abs(water - now).max(), (water - high).max(), (high - peak).max(), (high - limit).max())
+    print("water difference between shots", abs(water - np.load(folder / "drawn.npz")["water"][500:]).max())
+    frame = np.arange(1, 326)[:, None]
+    table = np.stack(np.broadcast_arrays(frame, x, y, water, peak, limit, now, high, film), axis=-1)
+    np.savetxt(folder / "new.csv", table.reshape(-1, 9), delimiter=",", fmt="%.6f",
+               header="frame,x,y,drawn,peak,limit,sampled,wet,film")
+
+
+def paired(folder, target):
+    """Save both readings by frame and position for inspection without Blender."""
+    import gzip
+
+    old, new = (np.loadtxt(folder / name, delimiter=",") for name in ("old.csv", "new.csv"))
+    assert np.allclose(old[:, :4], new[:, :4], atol=6e-6)
+    window = np.lib.stride_tricks.sliding_window_view(np.load(folder / "drawn.npz")["water"], 501, axis=0)
+    peak = window.max(-1).ravel()
+    limit = peak + W.RUN_UP * np.ptp(window, axis=-1).ravel()
+    table = np.column_stack((new[:, :4], peak, limit, old[:, 5], new[:, 4], new[:, 6:]))
+    with gzip.GzipFile(str(target), "wb", mtime=0) as out:
+        np.savetxt(out, table, delimiter=",", fmt=["%d"] + ["%.6f"] * 10, comments="",
+                   header="frame,x,y,drawn,high20,limit20,old_top,high_since_start,sampled,new_top,new_film")
+    print("New top above 20 s limit", np.max(new[:, 7] - limit), "m")

@@ -23155,7 +23155,6 @@
     "blender/vessel_sail.py",
     "blender/vessel_work.py",
     "blender/wading_machine.py",
-    "blender/water_edge.py",
     "blender/weather_sky.py",
     "blender/web3d_env.py",
     "pccheck/lines/scene.py"
@@ -23257,7 +23256,6 @@
     "blender/vessel_sail.py",
     "blender/vessel_work.py",
     "blender/wading_machine.py",
-    "blender/water_edge.py",
     "blender/weather_sky.py",
     "blender/web3d_env.py",
     "pccheck/lines/scene.py"
@@ -27037,9 +27035,27 @@
    ],
    "kind": "derived"
   },
+  "fr_we_map": {
+   "files": [
+    "blender/water_contact.py"
+   ],
+   "kind": "derived"
+  },
   "fr_we_r": {
    "files": [
     "blender/water_edge.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_we_u": {
+   "files": [
+    "blender/water_contact.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_we_v": {
+   "files": [
+    "blender/water_contact.py"
    ],
    "kind": "derived"
   },

@@ -2,12 +2,10 @@
 down through its surface. The numbers are ``core/water_edge.py``'s; this file writes them as nodes.
 
 **The wet band** is one node group, "FR water edge", put after a material's look as "FR weather" is (``weather_look``): so
-it works on any material and is taken out again without a trace. It reads the drawn sea's own waves at the shaded point,
-and three properties of the object – an object without them is dry, and Cycles leaves the whole band out for it:
-
-    fr_we     (1 = stands in the world / 2 = goes along with a vessel, wall factor k, ship factor q)
-    fr_we_r   for 2: the third row of its place in still water, so that the band stays with the hull, not with the world
-    fr_we_l   (lift of the last minute, of the last seconds): keys of Build for a part that dips in and out
+it works on any material and is taken out again without a trace. The shared texture is
+filled by water_contact from the evaluated sea. Object properties locate the paint
+in that texture (fr_we_u, fr_we_v) and give its height in the same frame (fr_we_r).
+The old lift keys for the Build check are independent of the band's height.
 
 **The lace** is drawn by the water's own shader (``foam``) from one attribute of the sea's points, ``fr_edge`` = the way
 from the nearest skin that goes down through the surface (x, y; the third number says that there is one near). A modifier
@@ -16,7 +14,7 @@ near the water, one mesh per vessel – and from the parts that move by themselv
 its own ring and wet band (``float_wet``) and is left out; the sea on the user's terrain has its surf (``shore``).
 
 Everything here is worked out again from the scene (``sync``, at the end of ``surroundings.ensure``); a project stores
-only the tick ``water_edge``. Nothing runs in Python while a film plays."""
+only the tick ``water_edge``. The frame handler refreshes the contact image during playback."""
 
 from __future__ import annotations
 
@@ -32,7 +30,7 @@ from ..core import water_edge as W
 
 GROUP = NODE = "FR water edge"
 TAG = "fr_water_edge_wrap"             # on a wrapped material (materials.build_nodes wraps it again after a rebuild)
-VERSION = 4                            # raise it when a node changes
+VERSION = 5                            # raise it when a node changes
 ON, ROW, LIFT, HIGH = "fr_we", "fr_we_r", "fr_we_l", "fr_we_h"
 LIFTS = (LIFT, HIGH)                   # how far each spot of a part has come up: in the last seconds, the last minute
 ATTR = "fr_edge"
@@ -41,7 +39,6 @@ SEA_GROUP = "FR_env water's edge"
 SKIN = "fr_sea_edge"                   # on the hidden meshes: which vessel's ("" = what stands still)
 KEY = "fr_edge_key"                    # on the sea: what it was all worked out from
 ENV = ("structure", "floor", "contents")   # the surroundings' own things that can stand in the water
-LIP = 0.5                              # m under an edge that the water runs down in streaks
 CELL = 0.6                             # m between the sea's points near the machine, at most
 NEAR = 10.0                            # m from a skin the sea's points know of it
 SHED_TIME, SHED_WAY = 7.0, 3.2         # s and m: foam that lets go of a skin drifts that far while it breaks up
@@ -108,110 +105,73 @@ def _sockets(ng) -> None:
             sock.default_value, sock.min_value, sock.max_value = default, 0.0, 1.0
 
 
-def numbers(b, at, own, up, rows, t, near: float, dist, top0: float, noise=True):
-    """The formula of ``core.water_edge.band`` as nodes (``b``: ``surroundings._NB`` or the tests' NumPy stand-in).
-    ``at``: the point from the sea's middle at still water, ``own``: in the object's coordinates. A dict of sockets."""
-    m, v = b.math, b.vec
+def numbers(b, z, water, high, sheet, drops, streak, speck):
+    """Only darkening and gloss fade. The soft part lies entirely *inside* the mark."""
+    m = b.math
 
-    def attr(name):
-        return b.new("ShaderNodeAttribute", attribute_type="OBJECT", attribute_name=name).outputs
-    on = b.sep(attr(ON)["Vector"])
-    row = attr(ROW)
+    def trace(top, width):
+        span = m("MAXIMUM", m("SUBTRACT", top, water), 0.00001)
+        depth = m("DIVIDE", m("SUBTRACT", z, water), span)
+        # When only the last few millimetres remain, lose the contrast as well.
+        weight = b.ramp(span, 0.0, 0.045, 0.0, 1.0, smooth=True)
+        return m("MULTIPLY", weight, b.ramp(depth, width, 1.0, 1.0, 0.0, smooth=True))
 
-    def came_up(name):                                                            # m, at this spot of the part
-        a = attr(name)
-        return m("MAXIMUM", m("ADD", v("DOT_PRODUCT", own, a["Color"]), a["Alpha"]), 0.0)
-    lift = {"X": came_up(HIGH), "Y": came_up(LIFT)}
-    ship = m("GREATER_THAN", on["X"], 1.5)
-    xyz = b.sep(at)
-    rest = m("ADD", v("DOT_PRODUCT", own, row["Color"]), row["Alpha"])
-    z = m("MULTIPLY_ADD", ship, m("SUBTRACT", rest, xyz["Z"]), xyz["Z"])          # its height in still water
-    heave = m("SUBTRACT", xyz["Z"], z)
-    # a wall throws the wave up; the top of a low pontoon only gets what runs over it
-    k = m("MULTIPLY_ADD", m("SUBTRACT", on["Y"], 1.0), b.ramp(up, 0.5, 0.8, 1.0, 0.0), 1.0)
-    q = m("MULTIPLY", on["Z"], k)
-    # (S, C): three waves in one vector and the clock in its own nodes, which Cycles works out once a picture – half the
-    # steps of a wave at a time, and this sum is what the band costs
-    X, Y, T = (b.comb(c, c, c) for c in (xyz["X"], xyz["Y"], t))
-    sines = cosines = None
-    for i in range(0, len(rows), 3):
-        A, KX, KY, OM, PH = zip(*(list(rows[i:i + 3]) + [(0.0,) * 5] * 2)[:3])
-        p = v("MULTIPLY_ADD", X, KX, v("MULTIPLY_ADD", Y, KY, v("MULTIPLY_ADD", T, tuple(-o for o in OM), PH)))
-        s, c = v("SINE", p), v("COSINE", p)
-        sines = v("MULTIPLY", s, A) if sines is None else v("MULTIPLY_ADD", s, A, sines)
-        cosines = v("MULTIPLY", c, A) if cosines is None else v("MULTIPLY_ADD", c, A, cosines)
-    whole = b.ramp(dist, near, 1.6 * near, 1.0, 0.0, smooth=True)                 # (as the sea's geometry flattens)
-    drawn, other = (m("MULTIPLY", v("DOT_PRODUCT", w, (1.0, 1.0, 1.0)), whole) for w in (sines, cosines))
-    water = m("SUBTRACT", drawn, heave)
-    S, C = m("MULTIPLY", water, k), m("MULTIPLY", other, q)
-    E = m("ADD", m("SQRT", m("MULTIPLY_ADD", S, S, m("MULTIPLY", C, C))), 1e-6)
-    top = m("MULTIPLY", q, top0)
-    soft = m("MULTIPLY_ADD", top, 0.10, 0.03)
-    jag = streak = 0.0
-    if noise:                                                                     # upright runs in the part's own coordinates
-        vt = b.new("ShaderNodeVectorTransform", vector_type="VECTOR", convert_from="WORLD", convert_to="OBJECT")
-        vt.inputs["Vector"].default_value = (0.0, 0.0, 1.0)
-        d = v("NORMALIZE", vt.outputs[0])
-        along = v("DOT_PRODUCT", own, d)
-        flat = v("ADD", own, v("SCALE", d, scale=m("MULTIPLY", along, -1.0)))
-
-        def runs(across, down, detail, way):
-            n = b.new("ShaderNodeTexNoise", noise_dimensions="3D")
-            n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = 1.0, detail
-            b.put(n.inputs["Vector"], v("ADD", v("SCALE", flat, scale=across), v("SCALE", d, scale=m("MULTIPLY", way, down))))
-            return n.outputs[0]
-        jag = b.ramp(runs(0.9, 0.25, 2.0, along), 0.3, 0.7, -1.0, 1.0)
-        streak = b.ramp(runs(7.0, 1.3, 2.0, m("MULTIPLY_ADD", t, 0.35, along)), 0.3, 0.7, 0.0, 1.0)   # running down
-    zr = m("SUBTRACT", z, m("MULTIPLY", m("MULTIPLY", top, 0.18), jag))
-    a = m("ARCSINE", m("MAXIMUM", m("MINIMUM", m("DIVIDE", zr, E), 1.0), -1.0))
-    since = m("DIVIDE", m("FLOORED_MODULO", m("SUBTRACT", a, m("ARCTAN2", S, C)), 2.0 * math.pi), W.mean_omega(rows))
-    since = m("MULTIPLY", since, m("GREATER_THAN", zr, S))
-    film = m("MULTIPLY", m("EXPONENT", m("MULTIPLY", since, -1.0 / W.DRY)),
-             b.ramp(zr, m("SUBTRACT", E, soft), m("ADD", E, soft), 1.0, 0.0, smooth=True))
-    up6 = m("ADD", S, lift["Y"])
-    came = b.ramp(zr, up6, m("MULTIPLY_ADD", soft, 3.0, up6), 1.0, 0.0, smooth=True)      # just over the water, or just out
-    film = m("MAXIMUM", m("MAXIMUM", film, came), m("LESS_THAN", m("MINIMUM", z, zr), S))
-    high = m("ADD", m("MAXIMUM", top, E), lift["X"])
-    damp = b.ramp(zr, m("SUBTRACT", high, m("MULTIPLY", soft, 2.0)), high, 1.0, 0.0, smooth=True)
-    damp = m("MAXIMUM", damp, film)
-    # only where the band can be: everywhere else Cycles leaves the closures of the wet look out
-    here = m("MULTIPLY", m("GREATER_THAN", on["X"], 0.5),
-             m("LESS_THAN", z, m("ADD", m("MULTIPLY_ADD", m("MULTIPLY", on["Y"], on["Z"]), 1.6 * top0, 0.3), lift["X"])))
-    here = m("MULTIPLY", here, m("GREATER_THAN", z, m("MULTIPLY_ADD", on["Z"], -1.6 * top0, -0.4)))
-    over = b.ramp(m("SUBTRACT", xyz["Z"], drawn), -0.35, -0.05, 0.0, 1.0)        # under water it is as it was
-    return {"film": film, "damp": damp, "here": here, "over": over, "streak": streak, "z": z}
+    submerged = m("LESS_THAN", z, water)
+    damp = m("MAXIMUM", submerged, trace(high, 0.53))
+    film = m("MAXIMUM", submerged, trace(sheet, 0.32))
+    spray = m("MULTIPLY", b.ramp(drops, 0.0, 0.12), trace(m("ADD", high, drops), 0.82))
+    spray = m("MULTIPLY", spray, m("MAXIMUM", b.ramp(streak, 0.76, 0.93), b.ramp(speck, 0.66, 0.78)))
+    film = m("MAXIMUM", film, spray)
+    return film, m("MAXIMUM", damp, film)
 
 
-def _build(ng, scene, rows, near: float, level) -> None:
-    su = _su()
+def _build(ng, scene) -> None:
+    from . import water_contact as contact
     ng.nodes.clear()
     _sockets(ng)
-    all_rows, rows = rows, rows[:W.ROWS]
-    b = su._NB(ng)
-    m = b.math
+    b = _su()._NB(ng)
+    m, v = b.math, b.vec
     gin, gout = b.new("NodeGroupInput").outputs, b.new("NodeGroupOutput").inputs
-    if not rows:
+    if scene is None:
         b.put(gout["Shader"], gin["Shader"])
         return
     tv = b.new("ShaderNodeValue")
     tv.name = "fr_time"
-    geo = b.new("ShaderNodeNewGeometry").outputs
-    N = numbers(b, b.vec("SUBTRACT", geo["Position"], tuple(level)), b.new("ShaderNodeTexCoord").outputs["Object"],
-                b.sep(geo["Normal"])["Z"], rows, tv.outputs[0], near, b.new("ShaderNodeCameraData").outputs["View Distance"],
-                W.reach(all_rows))
-    seen = m("MULTIPLY", m("MULTIPLY", N["over"], N["here"]), gin["Alpha"])
-    # as it dries the film breaks up into runs
-    # … and what still hangs on an edge runs down under it, long after the wave (one short ray up, only in the band)
-    lip = b.new("ShaderNodeAmbientOcclusion", samples=1, only_local=False)
-    lip.inputs["Distance"].default_value = LIP
-    b.put(lip.inputs["Normal"], b.comb(0.0, 0.0, 1.0))
-    drip = m("MULTIPLY", m("MULTIPLY", m("SUBTRACT", 1.0, lip.outputs["AO"]), N["damp"]),
-             b.ramp(N["streak"], 0.5, 0.75, 0.0, 0.8))
-    part = m("MULTIPLY_ADD", m("MULTIPLY", m("SUBTRACT", N["streak"], 0.5), 0.8), m("SUBTRACT", 1.0, N["film"]), N["film"])
-    cover = m("MULTIPLY", b.ramp(part, 0.22, 0.6, 0.0, 1.0, smooth=True), m("GREATER_THAN", N["film"], 0.02))
-    cover = m("MAXIMUM", cover, drip)
+    own = b.new("ShaderNodeTexCoord").outputs["Object"]
+
+    def attr(name):
+        return b.new("ShaderNodeAttribute", attribute_type="OBJECT", attribute_name=name).outputs
+
+    def at(name):
+        a = attr(name)
+        return m("ADD", v("DOT_PRODUCT", own, a["Color"]), a["Alpha"])
+
+    tex = b.new("ShaderNodeTexImage", interpolation="Linear", extension="EXTEND")
+    tex.image = contact.image()
+    b.put(tex.inputs["Vector"], b.comb(at(contact.U), at(contact.V), 0.0))
+    sampled = b.sep(tex.outputs["Color"])
+    water, high, sheet = sampled["X"], sampled["Y"], sampled["Z"]
+    z = at(ROW)
+    d = v("NORMALIZE", attr(ROW)["Color"])
+    flat = v("SUBTRACT", own, v("SCALE", d, scale=v("DOT_PRODUCT", own, d)))
+    noise = b.new("ShaderNodeTexNoise", noise_dimensions="3D")
+    noise.inputs["Scale"].default_value, noise.inputs["Detail"].default_value = 1.0, 2.0
+    along = m("MULTIPLY_ADD", tv.outputs[0], 0.35, z)
+    b.put(noise.inputs["Vector"], v("ADD", v("SCALE", flat, scale=12.0),
+                                    v("SCALE", d, scale=m("MULTIPLY", along, 1.3))))
+    streak = b.ramp(noise.outputs[0], 0.3, 0.7)
+    beads = b.new("ShaderNodeTexNoise", noise_dimensions="3D")
+    beads.inputs["Scale"].default_value = 85.0
+    b.put(beads.inputs["Vector"], own)
+    film, damp = numbers(b, z, water, high, sheet, tex.outputs["Alpha"], streak, beads.outputs[0])
+    on = m("GREATER_THAN", b.sep(attr(ON)["Vector"])["X"], 0.5)
+    here = m("MULTIPLY", on, m("LESS_THAN", z, m("ADD", high, tex.outputs["Alpha"])))
+    over = b.ramp(m("SUBTRACT", z, water), -0.35, -0.05)
+    seen = m("MULTIPLY", m("MULTIPLY", over, here), gin["Alpha"])
+    # The streaks modulate the film but can never climb beyond it.
+    cover = m("MULTIPLY", film, m("MULTIPLY_ADD", streak, 0.62, 0.38))
     dark = m("MULTIPLY", m("MULTIPLY", gin["Porous"], seen),
-             m("MULTIPLY_ADD", cover, 0.75, m("MULTIPLY", N["damp"], 0.75)))
+             m("MULTIPLY_ADD", cover, 0.75, m("MULTIPLY", damp, 0.75)))
     dark = m("MULTIPLY", dark, m("MAXIMUM", gin["Damp"], m("MULTIPLY", cover, 0.4)))
     black = b.new("ShaderNodeEmission")
     black.inputs["Color"].default_value, black.inputs["Strength"].default_value = (0.0, 0.0, 0.0, 1.0), 0.0
@@ -222,17 +182,21 @@ def _build(ng, scene, rows, near: float, level) -> None:
     fres.inputs["IOR"].default_value = 1.33
     gloss = b.new("ShaderNodeBsdfGlossy", distribution="GGX")
     gloss.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
-    b.put(gloss.inputs["Roughness"], b.ramp(cover, 0.3, 1.0, 0.32, 0.14))
+    b.put(gloss.inputs["Roughness"], b.ramp(cover, 0.3, 1.0, 0.22, 0.075))
+    # The unbroken sheet just revealed by a retreating crest mirrors the sky.
+    # A broken, narrower reflection remains farther up, only within the wet mask.
+    fresh = b.ramp(m("SUBTRACT", z, water), 0.0, m("MULTIPLY_ADD", streak, 0.22, 0.06), 1.0, 0.0, smooth=True)
+    specular = m("MULTIPLY_ADD", fresh, 0.22, m("MULTIPLY_ADD", fres.outputs[0], 0.75, 0.065))
     wet = b.new("ShaderNodeMixShader")
-    for i, v in enumerate((m("MULTIPLY", m("MULTIPLY", cover, seen), m("MULTIPLY_ADD", fres.outputs[0], 0.4, 0.02)),
+    for i, v in enumerate((m("MULTIPLY", m("MULTIPLY", cover, seen), specular),
                            darker.outputs[0], gloss.outputs[0])):
         b.put(wet.inputs[i], v)
     out = b.new("ShaderNodeMixShader")
-    for i, v in enumerate((N["here"], gin["Shader"], wet.outputs[0])):
+    for i, v in enumerate((here, gin["Shader"], wet.outputs[0])):
         b.put(out.inputs[i], v)
     b.put(gout["Shader"], out.outputs[0])
-    b.put(gout["Film"], m("MULTIPLY", N["film"], N["here"]))
-    b.put(gout["Wet"], m("MULTIPLY", N["damp"], N["here"]))
+    b.put(gout["Film"], m("MULTIPLY", film, here))
+    b.put(gout["Wet"], m("MULTIPLY", damp, here))
 
 
 def node_group(scene=None, sea=None) -> bpy.types.NodeTree:
@@ -242,27 +206,18 @@ def node_group(scene=None, sea=None) -> bpy.types.NodeTree:
         ng = bpy.data.node_groups.new(GROUP, "ShaderNodeTree")
     if scene is None or sea is None:
         if not ng.get("fr_sig"):
-            _build(ng, scene, [], 1.0, (0.0, 0.0, 0.0))
+            _build(ng, None)
             ng["fr_sig"] = "empty"
         return ng
     s, su = scene.fresing, _su()
-    rows, near = sea_rows(s), _near(scene)
-    level = [round(float(v), 5) for v in sea.matrix_world.translation]
-    sig = f"{VERSION} {su._rows_hash(rows)} {near:.1f} {level} {bool(s.sea_moving)} {scene.name}"
+    sig = f"{VERSION} {bool(s.sea_moving)} {scene.name}"
     if ng.get("fr_sig") != sig:
-        _build(ng, scene, rows, near, level)
+        _build(ng, scene)
         node = ng.nodes.get("fr_time")
         if node is not None and s.sea_moving:
             su._time_driver(node.outputs[0], "default_value", scene, 1.0)
         ng["fr_sig"] = sig
     return ng
-
-
-def _near(scene) -> float:
-    """m from the camera: how far the sea's geometry draws its waves (as ``surroundings._make_sea``)."""
-    root = _su().root_object()
-    size = np.maximum(np.array(root["fr_max"], float) - np.array(root["fr_min"], float), 0.05)
-    return max(40.0, 5.0 * float(max(size[0], size[1])))
 
 
 # ---------------------------------------------------------------------------------------- in and out of a material
@@ -411,27 +366,21 @@ def look(scene, sea) -> dict:
     top, hs = W.reach(rows), 4.0 * W.sigma(rows)
     zone = 1.9 * top + 0.5
     built = bool(s.anim_baked)
-    afloat = s.background == "DECK"                                               # her own hull, also while she lies still
     on, skins, moving = {}, {}, []
-    lengths: dict = {}
     for ob in _candidates(scene):
         M = _world(ob)
-        near, ride = vessel_motion.ride(ob)
+        _, ride = vessel_motion.ride(ob)
         if ride:
             M = np.array(vessel_motion.moved(ob).inverted()) @ M                  # its place in still water
         own = built and _moves(ob)
         bb = _box(ob, M) - level
         low, high = float(bb[:, 2].min()), float(bb[:, 2].max())
-        if low > top + 0.1 and not own or high < -zone and not own:
+        if not own and (low > zone or high < -zone):
             continue
         span = float(max(np.ptp(bb[:, 0]), np.ptp(bb[:, 1])))
         vessel = ride[0] if len(ride) == 1 and not ride[0].startswith("drive:") else ""
         kind = 1.0 if not ride or own else 2.0
-        width = span if W.through(low, high, hs) else 0.0
-        if ride:
-            lengths[ride[0]] = max(lengths.get(ride[0], 0.0), span if low < 0.0 < high else 0.0)
-        on[ob.name] = {"kind": kind, "k": W.wall_factor(width, rows, ship=bool(ride) or (afloat and ob.get(_su().TAG) is not None)), "ride": ride[0] if ride else "",
-                       "row": (*M[2, :3], M[2, 3] - level[2]), "own": own}
+        on[ob.name] = {"kind": kind}
         if own or (ride and not vessel):
             if ob.get("fr_kind") == "part" and span >= 0.3 and len(ob.data.polygons) <= MOVING_FACES:
                 moving.append((span, ob.name))
@@ -445,8 +394,6 @@ def look(scene, sea) -> dict:
         if not len(T) or not W.makes_foam(low, high, W.section_width(at_water if len(at_water) > 1 else P), hs):
             continue
         skins.setdefault((vessel, ob.name if built and _shows(ob) else ""), []).append(P + level if vessel else P)
-    for n in on.values():
-        n["q"] = W.ship_factor(lengths.get(n["ride"], 0.0), rows) if n["kind"] > 1.5 else 1.0
     return {"on": on, "skins": {v: np.concatenate(p) for v, p in skins.items()},
             "moving": [n for _s, n in sorted(moving, reverse=True)[:MOVING_MOST]]}
 
@@ -682,8 +629,11 @@ def sync(scene) -> None:
     if sea is None:
         clear(scene)
         return
+    from . import water_contact
     key = _key(scene, s, root, sea)
     if sea.get(KEY) == key and bpy.data.node_groups.get(GROUP) is not None:
+        if water_contact.surface_for(scene) is None:
+            water_contact.setup(scene, sea)
         _wrap_all(scene, [o for o in scene.objects if o.get(ON) is not None])     # (a look picked since)
         return
     bpy.context.view_layer.update()
@@ -696,11 +646,7 @@ def sync(scene) -> None:
         ob = bpy.data.objects.get(name)
         if ob is None:
             continue
-        _put(ob, ON, (n["kind"], n["k"], n["q"]))
-        if n["kind"] > 1.5:
-            _put(ob, ROW, n["row"])
-        elif ROW in ob:
-            del ob[ROW]
+        _put(ob, ON, (n["kind"], 1.0, 1.0))
         kept.append(ob)
     _wrap_all(scene, kept)
     lace = bool(about(s)) and (got["skins"] or got["moving"])
@@ -720,6 +666,7 @@ def sync(scene) -> None:
     elif mod is not None:
         sea.modifiers.remove(mod)
     sea[KEY] = key
+    water_contact.setup(scene, sea)
 
 
 def _put(ob, name: str, v) -> None:
@@ -731,7 +678,8 @@ def _put(ob, name: str, v) -> None:
 
 def _dry(ob, lift: bool = True) -> None:
     """``lift`` False: a film is built and stays; its keys for this part wait for the tick to come back."""
-    for k in (ON, ROW, *(LIFTS if lift else ())):
+    from . import water_contact
+    for k in (ON, ROW, water_contact.U, water_contact.V, *(LIFTS if lift else ())):
         if k in ob:
             if k in LIFTS:
                 _unkey(ob)
@@ -754,6 +702,8 @@ def clear(scene) -> None:
     """Everything out: objects, materials and the sea are as they were."""
     if bpy.data.node_groups.get(GROUP) is None and bpy.data.node_groups.get(SEA_GROUP) is None:
         return
+    from . import water_contact
+    water_contact.reset()
     for ob in list(bpy.data.objects):
         if ob.get(SKIN) is not None:
             _drop(ob)
@@ -771,6 +721,9 @@ def clear(scene) -> None:
         ng = bpy.data.node_groups.get(n)
         if ng is not None and ng.users == 0:
             bpy.data.node_groups.remove(ng)
+    im = water_contact.image(create=False)
+    if im is not None and not im.users:
+        bpy.data.images.remove(im)
 
 
 # ---------------------------------------------------------------------------------------- Build: what dips in and out

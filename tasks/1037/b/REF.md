@@ -29,3 +29,41 @@ The old shot matches the quay/ship camera, North Sea at Beaufort 5, 25 frames/s.
 I cast rays down onto the evaluated water at 40 points on the side, 1 m apart, from frame −499 through 325. For frames 1 through 325 I compared the highest hit over the preceding 500 intervals including now with the upper limit of either wet effect. I used the old node equations for an upright face, including the static noise rendered by Cycles, sampled vertically every 5 mm at the waterline XY. This is shader reach, not a threshold on brightness. At the curved ends the upright probe approximates the plating.
 
 All 13,000 readings were high. Minimum 0.31 m, median 1.07 m, 95th percentile 1.51 m, maximum 2.00 m. At frame 121 and x = 1.5 m the water had just reached 0.883 m above still water but the film could reach 2.88 m. The highest water in the entire sample was 1.369 m.
+
+## After the fix
+
+[The 13,000 paired readings](readings.csv.gz) are a gzipped CSV, one row per frame and position. The independent water heights in the old and new wide shots matched exactly. The new material starts with the first picture, like playback. The independent 20-second test includes the waves beforehand for both versions.
+
+| Measurement above still water | Round 2 | Round 3 |
+| --- | ---: | ---: |
+| Top at the old worst point (frame 121, x = 1.5 m, water at 0.883 m) | 2.880 m | 0.936 m |
+| Greatest excess over the local 20-second high | 1.997 m | 0.063 m |
+| Above local high plus 3% of the local 20-second wave range | 13,000 | 0 |
+
+At actual sample columns the contact tests allow 0.02 mm for ray calculations. Between columns the shader interpolates. At the 40 probes its instantaneous water estimate differed from the independent ray by at most 2.49 mm. Six probes on the very first frame had the top below water by more than 0.01 mm, at worst 1.17 mm. From frame 2 on, none fell short by 0.02 mm. Against the shorter record since the first picture there was up to 0.27 mm extra at the curved ends. Against the 20-second allowance the closest reading was 1.78 mm inside.
+
+In the separate two-camera film, the largest instantaneous difference at the 40 probes was 2.91 mm. The wide-shot figures above use the original camera throughout.
+
+The CSV columns give frame, position, independent hit, 20-second peak and limit, former wet top, peak since playback began, interpolated contact, new wet top and shine height. The last two are the upper limits of the soft fade.
+
+## Repeating the comparison
+
+Use the project's Python with bpy. Set `D` to an empty working directory outside the checkout and `FR0646_CACHE` to a writable cache. Keep that directory for both revisions. In a separate checkout at `53170cc07` (round 2 plus the main merge and the probes), run these from the root.
+
+```sh
+~/venv/bin/python tasks/1037/b/measure.py "$D"
+PYTHONPATH=tasks/1037/b ~/venv/bin/python -c 'from measure import diagnose, Path, sys; diagnose(Path(sys.argv[1]))' "$D"
+```
+
+This saves the scene, 825 frames of water heights and the 13,000 rows of old.csv. Back on the finished branch, use the same scene for both cameras. The left side retains the embedded round 2 materials. The right side rebuilds the group and plays every intervening frame. Each half shows six seconds wide and six seconds close, at real speed, saving every other picture at 25 frames/s.
+
+```sh
+PYTHONPATH=tasks/1037/b ~/venv/bin/python -c 'from measure import verify, Path, sys; verify(Path(sys.argv[1]).resolve())' "$D"
+PYTHONPATH=tasks/1037/b ~/venv/bin/python -c 'from measure import paired, Path, sys; paired(Path(sys.argv[1]), Path(sys.argv[1]) / "readings.csv.gz")' "$D"
+~/venv/bin/python tasks/1037/b/clip.py "$D" left 1 299 2
+~/venv/bin/python tasks/1037/b/clip.py "$D" right 1 299 2
+~/venv/bin/python tasks/1037/b/clip.py "$D" join
+~/venv/bin/python tasks/1037/b/still.py "$D"
+```
+
+The check writes new.csv. Heights are metres above still water. The still shows the close camera at frame 201. The line uses independent vertical hits every 6.25 cm along the straight side, from frame 1 through 201. It has a diameter of 16 mm for visibility. It excludes the extra wash.
