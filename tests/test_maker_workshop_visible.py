@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 
 import pytest
+import steady
 
 bpy = pytest.importorskip("bpy")
 
@@ -43,16 +44,32 @@ def mill_scene(tmp_path_factory):
     _MW().forget()
     assert bpy.ops.fresing.import_step(filepath=MILL, quality="draft") == {"FINISHED"}
     sc = bpy.context.scene
-    r = _MW().set_up_test(sc, str(tmp_path_factory.mktemp("ws")))
-    return sc, r
+    folder = str(tmp_path_factory.mktemp("ws"))
+    # Count the same two operations as set_up_test, excluding the floor plan and machine placement.
+    steps = {"walls": 0, "doors": 0}
+
+    def counted(fn, part):
+        def run(*args, **kwargs):
+            count, result = steady.steps(lambda: fn(*args, **kwargs))
+            steps[part] += count
+            return result
+        return run
+
+    mw = _MW()
+    with pytest.MonkeyPatch.context() as patch:
+        for name, part in (("from_layer", "walls"), ("doors_from_layer", "doors"), ("set_opening", "doors")):
+            patch.setattr(mw, name, counted(getattr(mw, name), part))
+        mw.set_up_test(sc, folder)
+    return sc, steps
 
 
 def test_the_tours_workshop_round_the_mill(mill_scene):
-    sc, r = mill_scene
+    sc, steps = mill_scene
     MW = _MW()
     note = MW.check_test(sc)
     assert note.startswith("1 room 40.0 x 22.0 m, 4 walls, 1 roller door") and "the model in the room" in note
-    assert r["walls"] < 2.0 and r["doors"] < 2.0
+    assert 0 < steps["walls"] < 260_000, steps  # 177,015 steps (1032)
+    assert 0 < steps["doors"] < 92_000, steps   # 63,393 steps
     ws = MW.get(sc)
     assert ws.rooms[0].lamps == "highbay" and ws.rooms[0].roof == "pitched"
     assert abs(ws.rooms[0].eaves - MW.TEST_EAVES) < 1e-6

@@ -372,7 +372,7 @@ def main(argv=None) -> int:
     import test_reach                                # task 0877b, on trial: what each test uses, in a full run only
     reach = test_reach.RealApp(blender, os.environ.get("FR_REACH_PARTS", ""))
     rows = []
-    slow = []
+    heavy_notes = []
     keys = [k.strip() for k in args.only.split(",") if k.strip()]
     pieces = {}                                      # task 0583a: "pccheck#3" -> {"pcc", "ids", "with", "sets"}
     for n, piece in enumerate(json.loads(args.pcc) if args.pcc else [], 1):
@@ -576,9 +576,9 @@ def main(argv=None) -> int:
             bad_lines = [r[1] for r in _rows if r[0] not in ("OK", "skipped")] + [i for i in want if i not in line_secs][:1]
             if key == "pccheckheavy":
                 import ci_slow
-                notes, over = ci_slow.compare({lid: float(s) for state, lid, s, _ in _rows if state == "OK"})
-                slow.extend(notes)
-                problems.extend(over)
+                notes, overruns = ci_slow.compare({lid: float(s) for state, lid, s, _ in _rows if state == "OK"})
+                heavy_notes.extend(notes)
+                problems.extend(overruns)
             if problems:
                 verdict = False
                 detail += "; " + "; ".join(problems[:3])
@@ -599,8 +599,8 @@ def main(argv=None) -> int:
     for title, ok, detail, secs, fails in rows:
         if fails:
             lines += ["", f"**{title}** - failing checks:", ""] + [f"- `{f[:200]}`" for f in fails[:30]]
-    if slow:
-        lines += ["", "### Slow Heavy lines", ""] + [f"- {note}" for note in slow]
+    if heavy_notes:
+        lines += ["", "### Slow Heavy lines", ""] + [f"- {note}" for note in heavy_notes]
     summary = "\n".join(lines) + "\n"
     with open(os.path.join(out, "summary.md"), "w", encoding="utf-8") as fh:
         fh.write(summary)

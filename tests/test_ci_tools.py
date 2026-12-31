@@ -90,45 +90,12 @@ def test_pytest_summary_names_the_failing_test(tmp_path, monkeypatch, capsys):
         '</testsuite></testsuites>', encoding="utf-8")
     summary = tmp_path / "summary.md"
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
-    assert ci_pytest_summary.main([str(xml)]) == 0          # pytest's own exit code decides failures
+    assert ci_pytest_summary.main([str(xml)]) == 1          # an unlisted skip fails the job
     text = summary.read_text(encoding="utf-8")
     assert "1 passed, 1 failed, 1 skipped, 3 in all" in text
     assert "tests.test_core::test_bad" in text and "assert 1 == 2" in text
     assert "::error title=Failing test tests.test_core::test_bad::" in capsys.readouterr().out
-    # skipped tests (bpy/OCP not importing) must not look green
-    assert ci_pytest_summary.main([str(xml), "--max-skipped", "1"]) == 0
-    assert ci_pytest_summary.main([str(xml), "--max-skipped", "0"]) == 1
-    assert "1 tests were skipped (at most 0 allowed)" in summary.read_text(encoding="utf-8")
-
-
-def test_pytest_summary_does_not_count_skips_this_machine_cannot_help(tmp_path, monkeypatch):
-    """Task 0108: EEVEE (no GL context) and the real-Blender test skip on GitHub's machines; two of them in one of
-    the 8 groups turned it red. They no longer count against --max-skipped; any other skip still does."""
-    xml = tmp_path / "pytest.xml"
-    xml.write_text(
-        '<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" tests="5" '
-        'failures="0" errors="0" skipped="4" time="1.0">'
-        '<testcase classname="tests.test_web3d_lead_blender" name="test_page" time="0.1"><skipped type="pytest.skip" '
-        'message="no browser (GitHub&apos;s Linux runners): the page&apos;s sum is checked above in Python">x</skipped>'
-        '</testcase>'
-        '<testcase classname="tests.test_fade" name="test_eevee" time="0.1"><skipped type="pytest.skip" '
-        'message="EEVEE cannot start here (no GL context)">x</skipped></testcase>'
-        '<testcase classname="tests.test_section" name="test_eevee" time="0.1"><skipped type="pytest.skip" '
-        'message="EEVEE cannot start here (no GL context)">x</skipped></testcase>'
-        '<testcase classname="tests.test_spool_independent" name="test_real" time="0.0"><skipped '
-        'type="pytest.skip" message="no real Blender here">x</skipped></testcase>'
-        '<testcase classname="tests.test_core" name="test_good" time="0.1"/>'
-        '</testsuite></testsuites>', encoding="utf-8")
-    summary = tmp_path / "summary.md"
-    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
-    assert ci_pytest_summary.main([str(xml), "--max-skipped", "0"]) == 0
-    assert "1 passed, 0 failed, 0 skipped (+ 4 that need a GL context, a real Blender or a browser), 5 in all" in \
-        summary.read_text(encoding="utf-8")
-    xml.write_text(xml.read_text(encoding="utf-8").replace(
-        '<testcase classname="tests.test_core" name="test_good" time="0.1"/>',
-        '<testcase classname="tests.test_core" name="test_good" time="0.1"><skipped type="pytest.skip" '
-        'message="could not import \'bpy\'">x</skipped></testcase>'), encoding="utf-8")
-    assert ci_pytest_summary.main([str(xml), "--max-skipped", "0"]) == 1
+    assert "Unexpected skip" in text and "tests.test_core::test_skip" in text
 
 
 @pytest.mark.parametrize("value, expected", [("1", True), ("", False), ("0", False), (None, False)])
@@ -380,8 +347,9 @@ def test_pc_check_and_tour_pieces_carry_what_their_lines_need():
     p = L.plan()
     req = L.requires()
     pcs = [x for g in p["realapp"] for x in _json.loads(g["pcc"] or "[]")]
-    times = L.load()["pcc_linux"]
-    assert times.get("heavy.motorway", 0) > L.LINE_DEFAULT
+    recorded = L.load()
+    times = L.usual(recorded["pcc_linux"], recorded["_history"]["pcc_linux"])
+    L.fill_missing(times, L.lines("H"), "Heavy", [])
     for x in pcs:
         if x["pcc"] == "heavy":  # 1012: half the watchdog, including prerequisites and launcher
             seconds = sum(times[i] for i in x["ids"] + x["with"])
@@ -452,15 +420,27 @@ def test_tour_history_survives_pytest_capture(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(ci_slow, "read", lambda: {"tour_set.a": dict(enumerate([2] * 5))})
     report = tmp_path / "result.xml"
     report.write_text("""<testsuite tests="1"><testcase classname="test_x"><properties>
+        <property name="tour_estimates" value="Planned new_set at 4 s"/>
         <property name="tour_set_cpu" value='{"tour_set.a": 3}'/></properties></testcase></testsuite>""")
     summary = tmp_path / "summary"
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
     assert ci_pytest_summary.main([str(report)]) == 0
-    assert "tour_set.a" in summary.read_text()
+    assert "tour_set.a" in summary.read_text() and "Planned new_set at 4 s" in summary.read_text()
     log = capsys.readouterr().out
     samples = {}
     ci_status.layout_times_of([dict(id=1, name="Linux - test suite 2", conclusion="success")], lambda _: log, samples)
     assert samples == {"tour_set.a": 3}
+
+
+def test_heavy_timing_notes_preserve_the_unfinished_lines(monkeypatch, tmp_path, capsys):
+    import ci_slow
+    from test_ci_rest_1022 import PIECE, ROWS, a_real_piece
+
+    monkeypatch.setattr(ci_slow, "read", lambda: {"a.one": dict(enumerate([60] * 5))})
+    plays = {"a.one": (500.0, "RESULT 3/3\n", ROWS.format(secs="30.0"))}
+    code, log, left = a_real_piece(monkeypatch, tmp_path, capsys, plays, pcc=[dict(PIECE, pcc="heavy")])
+    assert code == 0 and left == [{"pcc": "heavy", "ids": ["a.three", "a.four"]}], log
+    assert "a.one took" in (tmp_path / "out" / "summary.md").read_text()
 
 
 def test_real_app_pieces_run_their_lines_only(monkeypatch, tmp_path):
@@ -1078,16 +1058,76 @@ def test_workflow_runs_windows_in_parts_and_judges_lane_runs():
         assert f"matrix.part.part == '{part}'" in text
 
 
-def test_files_that_skip_on_github_allow_their_skips():
-    """Task 0248 / 0583a: a file that skips one test on GitHub by design counts one allowed skip in its piece (the
-    piece's "skips", given to ci_pytest_summary.py --max-skipped); a piece without one allows one."""
+def test_only_the_listed_test_and_reason_can_skip(tmp_path):
+    xml = tmp_path / "result.xml"
+    reason = "Blender's meshopt bridge not found"
+    node = "test_filters_match_blenders_meshopt"
+
+    def verdict(name, why):
+        skip = f'<skipped message="{why}"/>' if why else ""
+        xml.write_text(f'<testsuite tests="1"><testcase classname="tests.test_web3d_keys" name="{name}">'
+                       f'{skip}</testcase></testsuite>')
+        return ci_pytest_summary.summarize(xml)
+
+    assert verdict(node, reason)[2] == 0
+    assert verdict("test_other", reason)[2] == 1
+    assert verdict(node, reason + " unexpectedly")[2] == 1
+    assert "Listed skip ran" in verdict(node, None)[0]
+
+    # Reproduce the collision even when today's plan puts the two files in different jobs.
+    xml.write_text("""<testsuite tests="2">
+        <testcase classname="tests.test_print_files" name="test_random_prints_with_independent_reader">
+            <skipped message="could not import 'trimesh': No module named 'trimesh'"/>
+        </testcase>
+        <testcase classname="tests.test_web3d_keys" name="test_filters_match_blenders_meshopt">
+            <skipped message="Blender's meshopt bridge not found"/>
+        </testcase></testsuite>""")
+    assert ci_pytest_summary.main([str(xml)]) == 0
+
+
+def test_thirty_new_files_do_not_break_the_suite(tmp_path, monkeypatch):
     import ci_groups
+    import ci_rest
+    import xml.etree.ElementTree as ET
+
     L = _layout()
-    for g in L.plan()["pytest"]:
-        n = len(ci_groups.SKIPS_ON_GITHUB.intersection(g["files"].split()))
-        assert g["skips"] == max(1, n), g["name"]
-    text = open(os.path.join(ROOT, ".github", "workflows", "tests.yml"), encoding="utf-8").read()
-    assert text.count("--max-skipped ${{ matrix.group.skips }}") == 2                  # suite and demo
+    times = ci_groups.load_times()
+    files = ci_groups.test_files()
+    for i in range(30):
+        name = f"tests/test_new_{i}.py"
+        files.append(name)
+        times["pytest_files"][name] = 1 + i * i
+    monkeypatch.setattr(ci_groups, "test_files", lambda root: files)
+    plan = L.plan(times=times)
+    assert not L.cover_problems(plan)
+    assert max(j["minutes"] for j in plan["jobs"] if j["name"].startswith("Linux - test suite")) <= 14
+    xml = tmp_path / "result.xml"
+    seen = set()
+    for group in plan["pytest"] + plan["demo"]:
+        suite = ET.Element("testsuite")
+        for key, reason in ci_pytest_summary.EXPECTED_SKIPS.items():
+            module, name = key.split("::")
+            if module.replace(".", "/") + ".py" in group["files"].split():
+                seen.add(key)
+                case = ET.SubElement(suite, "testcase", classname=module, name=name)
+                ET.SubElement(case, "skipped", message=reason)
+        suite.set("tests", str(len(suite)))
+        ET.ElementTree(suite).write(xml)
+        assert ci_pytest_summary.summarize(xml)[2] == 0
+    assert seen == ci_pytest_summary.EXPECTED_SKIPS.keys()
+    # The suite hands over early enough to run the packaged test after pytest (1022).
+    packaged, = [g for g in plan["pytest"] if g["selftest"]]
+    workflow = open(os.path.join(ROOT, ".github/workflows/tests.yml"), encoding="utf-8").read()
+    assert "matrix.group.selftest && '4'" in workflow and "--max-skipped" not in workflow
+    env = dict(JOB_T0="0", FR_JOB_MIN=packaged["timeout"], FR_LEFT_TO="left", FR_AFTER_MIN="4")
+    assert ci_rest.Clock(env).stop == (packaged["timeout"] - ci_rest.STOP_BEFORE_MIN - 4) * 60
+
+
+def test_new_lines_take_the_middle_of_their_own_group():
+    times = {"heavy.a": 1, "heavy.b": 7, "heavy.c": 100, "other": 40}
+    notes = []
+    _layout().fill_missing(times, ["heavy.a", "heavy.b", "heavy.c", "heavy.new"], "Heavy", notes)
+    assert times["heavy.new"] == 7 and "heavy.new" in notes[0]
 
 
 # ---------------------------------------------------------------------------------------------- task 0356: assets pack

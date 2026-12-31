@@ -8,6 +8,7 @@ The whole automatic run (every stop rendered, the report) runs in the real Blend
 import glob
 import json
 import os
+from statistics import median
 
 import pytest
 import steady
@@ -184,9 +185,16 @@ def built(tmp_path_factory):
 SET_SECONDS = json.load(open(os.path.join(os.path.dirname(__file__), "data", "tour_set_seconds.json"), encoding="utf-8"))
 
 
-def _check_times(sets):
-    missing = sorted(set(sets) - SET_SECONDS.keys())
-    assert not missing, f"Record {missing} in tests/data/tour_set_seconds.json"
+def _times(sets):
+    """Keep the original weights. Use green samples for additions once available."""
+    history = ci_slow.read()
+    known = dict(SET_SECONDS)
+    for key in tour.SETS.keys() - known.keys():
+        runs = history.get(f"tour_set.{key}")
+        if runs:
+            known[key] = median(runs.values())
+    middle = median(known.values()) if known else 1.0
+    return {k: known.get(k, middle) for k in sets}, sorted(set(sets) - known.keys())
 
 
 # The sets that cost most in their stops' checks: they are dealt first, so the pieces come out about even.
@@ -195,8 +203,8 @@ HEAVY = {"liquid4": 120, "lifting": 100, "liquid5": 95, "multi_lift": 60}
 
 def part_sets(part: int) -> list:
     """The sets of piece ``part`` (0 … PARTS - 1): the longest first into the piece with the least so far."""
-    _check_times(tour.SETS)
-    weight = {k: HEAVY.get(k, 0) + SET_SECONDS[k] + 2 * sum(st.set == k for st in tour.STOPS)
+    seconds, _ = _times(tour.SETS)
+    weight = {k: HEAVY.get(k, 0) + seconds[k] + 2 * sum(st.set == k for st in tour.STOPS)
               for k in tour.SETS}
     load, got = [0.0] * PARTS, [[] for _ in range(PARTS)]
     for k in sorted(tour.SETS, key=lambda k: (-weight[k], k)):
@@ -214,12 +222,15 @@ def test_the_pieces_take_every_set():
 
 def _box(sets):
     """The tour's original aggregate allowance per piece (0792, 0877a)."""
-    recorded = sum(SET_SECONDS[key] for key in sets)
+    recorded = sum(_times(sets)[0].values())
     return max(1.25 * recorded, recorded + 55.0)
 
 
 def check_build(built, sets, record_property):
-    _check_times(sets)
+    seconds, missing = _times(sets)
+    if missing:
+        record_property("tour_estimates", f"Tour sets without a time, planned at {seconds[missing[0]]:g} s each – "
+                        + ", ".join(missing))
     # build_all reports progress at each set's start and once at the end. Its files are in build
     # order (hub last). Charge this thread and the STEP readers it waited for, never the wait for a core.
     marks = []
@@ -234,22 +245,26 @@ def check_build(built, sets, record_property):
                for i, key in enumerate(out["files"])}
     record_property("tour_set_cpu", json.dumps(samples))
     _, failures = ci_slow.compare(samples)
-    total = sum(samples.values())
-    if total >= _box(sets):
-        failures.append(f"Tour builds took {total:.1f} scaled CPU s, aggregate limit {_box(sets):.1f} s")
+    # A first observation cannot fail an otherwise healthy piece. Keep the aggregate check for known sets.
+    measured = [k for k in sets if k not in missing]
+    total = sum(samples[f"tour_set.{k}"] for k in measured)
+    if total >= _box(measured):
+        failures.append(f"Tour builds took {total:.1f} scaled CPU s, aggregate limit {_box(measured):.1f} s")
     assert not failures, "\n".join(failures)
 
 
 def test_the_recorded_seconds_name_real_sets():
-    _check_times(tour.SETS)
     assert [k for k in SET_SECONDS if k not in tour.SETS] == []
     assert all(0 < v < 60 for v in SET_SECONDS.values()), "a set of a minute: make it lighter (every run builds it)"
 
 
 def test_missing_set_seconds_are_named(monkeypatch):
     monkeypatch.delitem(SET_SECONDS, "looks")
-    with pytest.raises(AssertionError, match="looks"):
-        part_sets(0)
+    monkeypatch.setattr(ci_slow, "read", lambda: {})
+    assert _times(["looks"]) == ({"looks": median(SET_SECONDS.values())}, ["looks"])
+    assert sum("looks" in part_sets(i) for i in range(PARTS)) == 1
+    monkeypatch.setattr(ci_slow, "read", lambda: {"tour_set.looks": {"7": 13}})
+    assert _times(["looks"]) == ({"looks": 13}, [])
 
 
 def test_vehicle_helpers_are_charged_to_the_set_that_started_them(monkeypatch, tmp_path):
@@ -286,7 +301,7 @@ def test_build_uses_green_runs_and_keeps_the_aggregate_limit(monkeypatch):
 
     monkeypatch.setitem(SET_SECONDS, "free_way", 3)
     monkeypatch.setattr(steady, "yard", lambda: steady.Y_REF)
-    ticks = iter([0, 6.7, 0, 9, 0, 9.01, 0, 58])
+    ticks = iter([0, 6.7, 0, 9, 0, 9.01, 0, 58, 0, 999])
     monkeypatch.setattr(steady, "own_cpu", lambda: next(ticks))
     history, props = {}, {}
     monkeypatch.setattr(ci_slow, "read", lambda: history)
@@ -299,6 +314,9 @@ def test_build_uses_green_runs_and_keeps_the_aggregate_limit(monkeypatch):
     history.clear()
     with pytest.raises(AssertionError, match="aggregate limit"):
         check_build(Build(), ["free_way"], props.__setitem__)
+    check_build(Build(), ["new_set"], props.__setitem__)
+    assert "new_set" in props["tour_estimates"]
+    assert json.loads(props["tour_set_cpu"]) == {"tour_set.new_set": 999}
 
 
 def check_go(built, stop_id):

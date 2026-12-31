@@ -46,6 +46,7 @@ import math
 import os
 import re
 import sys
+from statistics import median
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -343,6 +344,16 @@ def _pytest_items(files: list[str], secs: dict, big: dict, target: float):
     return items, alone_of
 
 
+def fill_missing(times, ids, title, notes):
+    """Estimate only in this plan. A green run supplies the first real observation."""
+    missing = sorted(set(ids) - times.keys())
+    if missing:
+        have = [times[i] for i in ids if i in times]
+        seconds = median(have) if have else LINE_DEFAULT
+        times.update(dict.fromkeys(missing, seconds))
+        notes.append(f"{title} without a time, planned at {seconds:g} s each – {', '.join(missing)}")
+
+
 def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None = None, pick: dict | None = None,
          win_target: float | None = None, root: str = ROOT) -> dict:
     """The matrices of a run: {"pytest", "demo", "realapp", "windows": [...], "jobs": [{"kind", "name", "minutes"}]}.
@@ -366,7 +377,7 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
     w_pick = True if pick is None else pick.get("windows")
     win_parts = WIN_PARTS if w_pick is True else tuple(w_pick or ())
     windows_on = bool(win_parts)
-    jobs = []
+    jobs, notes = [], []
 
     st_min = float(secs.get(ci_groups.SELFTEST, SELFTEST_SECS)) / 60
     # pytest: xdist pieces and plain pieces (XDIST_PLAIN) packed apart; the self-test rides in the lightest xdist piece
@@ -416,11 +427,11 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
             fs = sorted(longest, key=lambda f: (-longest[f], f))   # longest first: xdist hands them out in this order
             pytest.append({"files": " ".join(fs), "shards": json.dumps(shards, sort_keys=True) if shards else "",
                            "selftest": has_st, "xdist": workers > 1, "workers": workers, "raw": [m for _, m in b],
-                           "skips": max(1, len(set(fs) & ci_groups.SKIPS_ON_GITHUB))})
+                           "skips": 0})
     if selftest and not any(g["selftest"] for g in pytest):
         if not pytest:
             pytest.append({"files": "", "shards": "", "selftest": False, "xdist": False, "workers": 1, "raw": [],
-                           "skips": 1})
+                           "skips": 0})
         light = min(pytest, key=lambda g: (_pytest_minutes(g["raw"], g["workers"]), g["files"]))
         light["selftest"] = True
     for g in pytest:
@@ -439,7 +450,7 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
         m = DEMO_MAKE + sum(float(secs.get(f, 60)) for f in demo) / 60
         demo_g = [{"name": "demo 1", "label": "demo 1", "files": " ".join(demo), "selftest": False,
                    "minutes": round(m, 1), "timeout": timeout(SETUP["demo"] + m), "shards": "", "xdist": False, "workers": 1,
-                   "skips": max(1, len(set(demo) & ci_groups.SKIPS_ON_GITHUB))}]
+                   "skips": 0}]
         jobs.append({"kind": "demo", "name": "Linux - test suite demo 1", "minutes": SETUP["demo"] + m})
 
     # real app: whole tests + pieces of the PC check / Heavy / the tour
@@ -465,15 +476,18 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
     want = lambda k: real_keys is None or PCC[k] in real_keys  # noqa: E731
     if want("full"):
         full = lines("F")
+        fill_missing(pcc_lin, full, "Linux Full", notes)
         cut("full", full, full)
     if want("heavy"):
         heavy = lines("H")
+        fill_missing(pcc_lin, heavy, "Linux Heavy", notes)
         needed = {r for i in heavy for r in req.get(i, []) if r in heavy}
         fixed = sum(float(pcc_lin.get(i, 30)) / 60 for i in needed)
         cut("heavy", heavy, heavy, fixed)
     if want("tour"):
         stops = tour_stops(os.path.join(root, "fresing_render", "blender", "tour.py"))
         order = [i for i, _ in stops]
+        fill_missing(pcc_lin, order, "Tour stops", notes)
         set_of = dict(stops)
         by_set: dict[str, list[str]] = {}
         for i, s in stops:
@@ -540,8 +554,10 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
                                 "minutes": round(m, 1)})
 
         if "p" in win_parts:
+            fill_missing(win, wfull, "Windows Full", notes)
             wcut("p", wfull, wfull, "PC check Full")
         if "b" in win_parts:
+            fill_missing(win, heavy, "Windows Heavy", notes)
             needed = {r for i in heavy for r in req.get(i, []) if r in heavy}
             wcut("b", heavy, heavy, "PC check Heavy (scaled down)",
                  sum(float(win.get(i, 30)) / 60 for i in needed))
@@ -552,7 +568,7 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
             w["timeout"] = timeout(SETUP["win"] + w["minutes"], WIN_QUEUE_WAIT + WIN_BUILD_WAIT)
             jobs.append({"kind": "win", "name": f"Windows - install {w['name']}: {w['what']}",
                          "minutes": SETUP["win"] + w["minutes"]})
-    return {"target": target, "pytest": pytest, "demo": demo_g, "realapp": realapp, "windows": windows, "jobs": jobs}
+    return {"target": target, "pytest": pytest, "demo": demo_g, "realapp": realapp, "windows": windows, "jobs": jobs, "notes": notes}
 
 
 def timeout(minutes: float, extra: float = 0.0) -> int:

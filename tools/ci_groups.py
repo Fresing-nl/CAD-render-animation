@@ -2,7 +2,7 @@
 
 Since task 0583a the jobs themselves are planned by `tools/ci_layout.py` (pytest files, real-app tests, pieces of the
 PC check / Heavy / test tour and the Windows parts u / i / p / b packed into jobs of ~12 minutes by their recorded
-times). This file keeps the test-file lists (`test_files`, `demo_files`, SKIPS_ON_GITHUB, `load_times`) and decides
+times). This file keeps the test-file lists (`test_files`, `demo_files`, `load_times`) and decides
 WHICH tests a lane or catch-up run needs; the planner then packs them the same way as the full run.
 
     python tools/ci_groups.py --lane <file> …   # what a lane run of these files would run
@@ -48,16 +48,6 @@ TIMES = os.path.join(ROOT, "tools", "ci_times.json")
 DEMO_MARK = "demo_made"                            # a test file that opens the shared made demo imports this module
 NEW_FILE_SECS = 30.0
 SELFTEST = "packaged self-test"
-# Task 0248: test files that skip one test on GitHub's runners by design (each pytest group allows ONE skip,
-# ``ci_pytest_summary.py --max-skipped 1``): Blender's meshopt bridge is not there; a crane class without a chart at
-# its working pose. Never two of them in one group (a new test file shifted the split and put both in group 2).
-SKIPS_ON_GITHUB = {"tests/test_web3d_keys.py", "tests/test_lifting_reach_independent.py",
-                   "tests/test_web3d_film_blender.py",    # task 0279: no browser on the Linux runners
-                   "tests/test_flex_avoid_independent.py",   # task 0298: one xfail (the summary counts it as a skip)
-                   "tests/test_web3d_lead_blender.py",       # task 0310: no browser on GitHub's Linux (found by 0322)
-                   "tests/test_web_tools.py",                # no node on GitHub's Linux (task 0368 met it beside 0298's)
-                   "tests/test_compat_projects.py",          # task 0352: no kept test project yet (found by 0354)
-                   "tests/test_weld_symbols_independent.py"}  # task 0766: one skip ("bounds is not called late"), always
 
 
 SECS_MARK = re.compile(r"(?m)^SECS = (\d+(?:\.\d+)?)[ \t]*(?:#.*)?$")
