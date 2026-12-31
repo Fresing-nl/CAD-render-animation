@@ -9,6 +9,7 @@ from .. import machine_kit as M
 from ..kit import FRONT, SIDE, TOP, rbox, revolve, rounded, tube
 from ..train_frame import Field, Gear, Option
 from ..trains_plain.gear import ASKS, NARROW, WIDE, YES, moved, two
+from . import _gear_pit
 from ._look import LIMITS, Look, drawn
 from .gear_coach import corners, draw, driven
 from .gear_loco import spring
@@ -64,6 +65,9 @@ def extras(s, v, y, X, r, top):
 
 @drawn
 def metro(v):
+    if v.full:
+        return _gear_pit.metro(v, v.shoes == "yes")
+
     def more(s, v, y, X, r, top):
         shoes(s, v, y, X, r)
         extras(s, v, y, X, r, top)
@@ -97,6 +101,8 @@ def city(s, v, q, tram, y, X, r, top, rail):
 def low(tram, springs="rubber"):
     @drawn
     def make(v):
+        if v.full:
+            return _gear_pit.tram(v) if tram else _gear_pit.small(v, springs == "coil", getattr(v, "shoes", "no") == "yes")
         s, r, X, top = Look(v, LIMITS["bogie"]), v.wheel_r, v.axles_x[0], v.gear_high
         g = (v.gauge - 1.435) / 2
         inner = springs == "coil"                                                       # the old one: its frame between the wheels, they stand free outside
@@ -181,7 +187,7 @@ def low(tram, springs="rubber"):
 
 def one(id_, label, make, kinds, weight, base, wheel, half, high, load, speed, mass, bend, fields=(YES,), **kw):
     return Gear(id_, label, make, version=2, weight=weight, kinds=kinds, axles=two(base), wheel=lambda v: wheel, half=lambda v: half, high=high, load=load, speed=speed, mass=mass, bend=bend, driven=moved,
-                fields=fields, asks=(*ASKS, "gear_half"), **kw)
+                fields=fields, asks=(*ASKS, "gear_half"), full=True, **kw)
 
 
 TRACKS = dict(gauges=(*NARROW, *WIDE))
