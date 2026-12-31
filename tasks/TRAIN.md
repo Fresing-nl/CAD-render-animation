@@ -10,17 +10,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 
-## On the train
-
-train 0.2.746 · train/0.2.746 · 4d2d840e62032e4553b173cab0af38a8f632f655 · tasks 0979, 1023h, 1005, 1016c · started 31 Dec 13:00
-task 0979 · task/0979-vehicle-faults · cb4cac560ef1b64b2512379ef3d2973e0e291332 · run 52814158542 · queued 31 Dec 12:39
-task 1023h · task/1023h-knuckle · 1b7b97514fe3183b2938d2c91d76155ebd2234d5 · run 52888687526 · queued 31 Dec 12:40
-task 1005 · task/1005-guide-together · 1c8c7b346ed620d951b42451c3b841d7b2396ae2 · run 52876942806 · queued 31 Dec 12:44
-task 1016c · task/1016c-units-in-sling-tables · 1e4e4855b3393acfd3badc837b88a60aa6ef20f6 · run 52876078216 · queued 31 Dec 12:56
-
 ## Left the train
 
-- 30 Dec 23:38 train 0.2.740: tasks 0941, 0988, 1006i, 1006e wait again in front, together
 - 31 Dec 00:40 train 0.2.740 landed on main: tasks 0941, 0988, 1006i, 1006e, 1018a, 0999a (c8714d5)
 - 31 Dec 00:46 task 0886 sent back: a conflict with main in fresing_render/core/vehicles/modular.py – merge main into your branch, push, queue again
 - 31 Dec 00:46 task 0863d sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/blender/maker_workshop.py, fresing_render/core/brand.py – merge main into your branch, push, queue again
@@ -50,3 +41,4 @@ task 1016c · task/1016c-units-in-sling-tables · 1e4e4855b3393acfd3badc837b88a6
 - 31 Dec 06:31 train no version landed on main: tasks 1018n (897e925)
 - 31 Dec 06:55 train 0.2.745 landed on main: tasks 0629f, 0904d (4be45c6)
 - 31 Dec 12:59 train no version landed on main: tasks 1018r (2beaac2)
+- 31 Dec 13:21 train 0.2.746 landed on main: tasks 0979, 1023h, 1005, 1016c (2a17011)
