@@ -928,6 +928,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1018v1 | **How many kinds are there really: windows, doors, roofs** (findings only) | second AI | GPT-6.3 Astra · High | **done – findings** (31 Dec), its conclusions read by the lead → 1018w1 – w5, x – `tasks/1018/variety/v1.md` | tasks/1018-buildings-of-every-kind.md |
 | 1018v2 | **How many kinds are there really: walls, shops, terraces, looks** (findings only) | second AI | GPT-6.3 Astra · High | **done – findings** (31 Dec), its conclusions read by the lead → 1018w1 – w5, x – `tasks/1018/variety/v2.md` | tasks/1018-buildings-of-every-kind.md |
 | 1018w | **More kinds, more detail, in five parts (w1 – w5)** – pictures for his OK | second AI | GPT-6.3 Astra · High | **open – can start, five chats** (31 Dec): 1018u is READY; brief complete | tasks/1018-buildings-of-every-kind.md |
+| 1018w1 | **Windows and doors** | second AI | GPT-6.3 Astra · High | **running (second AI)** – `task/1018w1-windows-doors` | tasks/1018-buildings-of-every-kind.md |
 | 1018w4 | **Shops, awnings, terraces** | second AI | GPT-6.3 Astra · High | **running (second AI)** – `task/1018w4-shops-awnings-terraces` | tasks/1018-buildings-of-every-kind.md |
 | 1018w3 | **Walls, steps, fences** | second AI | GPT-6.3 Astra · High | **running (second AI)** – `task/1018w3-walls-steps-fences` | tasks/1018-buildings-of-every-kind.md |
 | 1018w2 | Roofs | second AI | GPT-6.3 Astra · High | running (second AI) – `task/1018w2-roofs` | tasks/1018-buildings-of-every-kind.md |
