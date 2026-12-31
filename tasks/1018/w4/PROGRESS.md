@@ -1,5 +1,8 @@
 # 1018w4 · Shops, awnings and terraces
 
+**16:17 Amsterdam** · [The picture page](../../1018_page/w4/README.md) shows ten fronts, three stops on the walk and the fittings up close. The outside reader also spotted a hanger and a crowded doorbell. Both are fixed. Next come the last checks and the report.
+![Along the 40 shops under cloud](../../1018_page/w4/walk1-cloud.jpg)
+
 **16:04 Amsterdam** · A second pair of eyes compared the shops with real bakeries. The shelves now step up and the cakes share space with rolls. The first 40 fronts show ten shop forms and eight shades. Next come the long walk and the timing.
 ![Recessed doorway, serving shelf, books and cakes](wares.jpg)
 
