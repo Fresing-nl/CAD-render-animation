@@ -416,9 +416,16 @@ def boom(sup: Asm, c, L, f: dict, lk: Look, light: bool) -> Asm:
         if k == 1:
             _on_base(a, c, L, B, lk, e, rpin, light)
             top = zp + c.boom_h
-            K.guide_rollers(a, p, "Luff", B.spec.rope_d, lambda q: [(max(q["at"][0] - q["r"], xp + 0.28 * c.boom_h), top - 5.0),
-                                                                          (max(q["at"][0], xp + 0.28 * c.boom_h) + 1.5 * q["r"], top - 5.0)],
-                            B.spec.ropes, light)
+
+            def seat(q):
+                # Stop the feet on the fixed collar. Beyond its lip the next
+                # section's collar slides past at the same height as the roof.
+                x, r = q["at"][0], q["r"]
+                rear = xp + 0.28 * c.boom_h
+                return [(max(x - r, rear), top - 5.0),
+                        (min(max(x, rear) + 1.5 * r, xp + a1 - 15.0), top - 5.0)]
+
+            K.guide_rollers(a, p, "Luff", B.spec.rope_d, seat, B.spec.ropes, light)
     head(a, c, L, B, light)
     return a
 

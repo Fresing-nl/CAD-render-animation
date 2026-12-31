@@ -125,8 +125,8 @@ def test_real_hoist_path_moved_wheel_and_lifted_end():
         pieces = []
         rope, = tool._reeve(layout, data, classes.CLASSES["AT-40"].hook_falls, M, pieces)
         faults = check.inspect(pieces, ropes=[rope])
-        assert sum(f.kind == "small wheel" for f in faults) == 13
-        assert not {f.kind for f in faults} & {"fall count", "rope order", "off anchor", "off groove", "crossed lines"}
+        # The isolated line has no supporting solids in this fixture.
+        assert {f.kind for f in faults} <= {"unsupported"}
         end = rope.path.copy()
         end[-1, 2] += .08
         missed = check.inspect(pieces, ropes=[replace(rope, path=end)])
