@@ -1,5 +1,8 @@
 # 1020e – The ground
 
+**31 Dec 19:26 CET** · The ground, maps and weather checks passed. One check needs the full Blender app on the build machine. The [report](../../1020-the-generated-world-made-really-well.md#1020e--the-ground--31-dec-2026) and [pictures](README.md) are ready for the lead.
+![The first five views at the port](port-1.jpg)
+
 **31 Dec 19:21 CET** · [All 120 views and ten close pairs are ready for a look.](README.md) The stray asphalt on the quay is gone. I’m finishing the checks and report for the lead.
 ![Road on the quay](port-1.jpg)
 ![The dark foot of the wall and the drip line](bank1.jpg)
