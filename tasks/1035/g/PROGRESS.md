@@ -1,5 +1,8 @@
 # 1035g – Canals and waterways
 
+15:39 UTC · Two photo checks done. Fixed the paving, tree line, background houses and spillway. All 44 waterway tests pass. Next comes the page for your look.
+![Folded steel and navigation marks](../../1035_page/g/ship-boat.jpg)
+
 15:31 UTC · First boat view after the photo check. Fixed the gap beside the cottage and lengthened the balance beams. Next come the spillway ends and the second check.
 ![Lock from a boat](lock.jpg)
 
