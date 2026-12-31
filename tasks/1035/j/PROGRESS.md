@@ -1,5 +1,9 @@
 # 1035j · Green of every kind
 
+**15:39 UTC** · The three square-kilometre plans are within budget. The Blender checks passed. Next is the last look at the page.
+![Mangrove edge](../../1035_page/j/mangrove.jpg)
+![Reed bed](../../1035_page/j/reed_bed.jpg)
+
 **15:30 UTC** · Two picture checks led to more leaf litter and a path around the pond. All 30 maps passed the planting checks.
 ![Beech wood](../../1035_page/j/beech.jpg)
 ![French garden](../../1035_page/j/french.jpg)
