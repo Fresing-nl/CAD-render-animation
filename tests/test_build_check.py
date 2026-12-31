@@ -322,7 +322,7 @@ def test_cli_design_seed_level_choices_and_real_machine(monkeypatch):
     assert limits and state({})[0]
 
 
-def test_same_head_lane_is_one_wheel_and_auxiliary_is_not_the_drum():
+def test_crawler_hoist_ignores_the_auxiliary_drum():
     from fresing_render.lifting_model import classes, equipment
     from tools import build_check as tool
     layout = classes.layout("CC-100")
@@ -331,8 +331,51 @@ def test_same_head_lane_is_one_wheel_and_auxiliary_is_not_the_drum():
                         classes.motions(layout, {}), parts)
     assert ropes[0].contacts[0][0].part is None
     rows = check.inspect(parts, ropes=ropes, detailed=True)
-    assert sum(f.kind == "small wheel" for f in rows) == 12
-    assert not any(f.kind in ("crossed lines", "misplaced wheel") for f in rows)
+    assert {f.kind for f in rows} <= {"unsupported"}
+
+
+def test_split_lead_wheel_is_measured_once():
+    # Older drawings split the lead wheel between luffing and hanging arcs.
+    from dataclasses import replace
+    from fresing_render.lifting_model import classes, equipment
+    from tools import build_check as tool
+    layout = classes.layout("CC-100")
+    parts = []
+    rope, = tool._reeve(layout, equipment.reeving("CC-100"), classes.CLASSES["CC-100"].hook_falls,
+                        classes.motions(layout, {}), parts)
+    contacts = list(rope.contacts)
+    i = next(i for i, (w, _, _) in enumerate(contacts) if w.role == "head")
+    wheel, start, end = contacts[i]
+    head = replace(wheel, r=wheel.r * .99)
+    lead = replace(head, name="lead sheave", role="guide")
+    mid = (start + end) // 2
+    contacts[i:i+1] = [(lead, start, mid), (head, mid+1, end)]
+    order = (*rope.order[:i], lead.name, *rope.order[i:])
+    split = replace(rope, contacts=tuple(contacts), order=order)
+    rows = check.inspect(parts, ropes=[split], detailed=True)
+    assert [f.kind for f in rows if f.kind != "unsupported"] == ["small wheel"]
+
+
+def test_quick_reeving_matches_both_drawn_lines_and_only_the_hoist_drum():
+    from fresing_render.lifting_model import classes, equipment
+    from tools import build_check as tool
+    layout = classes.layout("AT-500")
+    motion = classes.motions(layout, {"Luff": 46, "Slew": -75, "Hoist": 5000})
+    args = layout, equipment.reeving("AT-500"), classes.CLASSES["AT-500"].hook_falls, motion
+    bare = tool._reeve(*args, [], mesh=False)
+    drum = bare[0].contacts[0][0]
+    guide = bare[0].contacts[1][0]
+    parts = [box("SPARE WINCH DRUM", drum.centre), box("GUY MAST SHEAVE", guide.centre),
+             box("HOIST WINCH DRUM", np.array(drum.centre) + .01)]
+    quick = tool._reeve(*args, parts, mesh=False)
+    assert len(parts) == 3
+    drawn = tool._reeve(*args, parts)
+    assert len(quick) == len(drawn) == 2 and len(parts) == 5
+    for fast, full in zip(quick, drawn):
+        np.testing.assert_array_equal(fast.path, full.path)
+        assert fast.contacts == full.contacts
+        assert fast.contacts[0][0].part == 2
+        assert all(w.part is None for w, _, _ in fast.contacts[1:])
 
 
 def test_lug_clearance_and_detached_pin():

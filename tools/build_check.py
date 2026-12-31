@@ -106,8 +106,17 @@ def _reeve(layout, data, falls, motions, parts, *, mesh=True):
         down = (H[:3, 3] - frames["block"][:3, 3]) @ H[:3, 2]
         rest = (hoist["point"][2] - layout.hook_point[2] - data["block_above_hook"]) / 1000
         rd = max(rd, np.interp(down - rest, table.hoist, table.outside) - spec.rope_d/2)
-    wheels = [(i, (p.V.min(0) + p.V.max(0))/2) for i, p in enumerate(parts)
-              if p.name.endswith(("SHEAVE", "GUIDE ROLLER")) or p.name == "HOIST WINCH DRUM"]
+    # Blender supplies the crawler's main drum. Other winches and the
+    # guy mast can sit close to the line without carrying it.
+    drums, wheels = [], []
+    for i, p in enumerate(parts):
+        if p.name == "HOIST WINCH DRUM":
+            group = drums
+        elif p.name.endswith(("SHEAVE", "GUIDE ROLLER")) and not p.name.startswith(("AUXILIARY ", "GUY ")):
+            group = wheels
+        else:
+            continue
+        group.append((i, (p.V.min(0) + p.V.max(0))/2))
     ropes = []
     for k in range(spec.ropes):
         # --source can point to a checkout from before moving contacts.
@@ -143,11 +152,8 @@ def _reeve(layout, data, falls, motions, parts, *, mesh=True):
             else:
                 r, y = getattr(spec, key + "_r"), next(lanes[key])
             centre = M[:3, 3] + y*M[:3, 1] if r else target
-            # A crawler's main drum is drawn separately by the app. A
-            # nearby auxiliary drum or roller is not its physical support.
-            matches = [(np.linalg.norm(centre-at), i) for i, at in wheels
-                       if (parts[i].name == "HOIST WINCH DRUM") == (role == "drum")]
-            index = min(matches)[1] if matches and r else None
+            matches = drums if role == "drum" else wheels
+            index = min(matches, key=lambda pair: np.linalg.norm(centre-pair[1]))[0] if matches and r else None
             wheel = core_check.Wheel(name, tuple(centre), tuple(axis), r, role, index)
             contacts.append((wheel, start, len(path)-1))
         order = ("drum", *(g.name for g in spec.guides),
