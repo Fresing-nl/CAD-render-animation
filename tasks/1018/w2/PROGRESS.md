@@ -1,5 +1,9 @@
 # 1018w2 – Roofs
 
+**31 Dec · 14:56 UTC** · The first close-ups showed gaps by wide pots. Each flue now has its own opening, with mortar right round the foot.
+![Octagonal pots with rolled tops](../../1018_page/w2/C02.jpg)
+![Cannon pots](../../1018_page/w2/C01.jpg)
+
 **31 Dec · 14:48 UTC** · The first gutter and square hopper are on their houses. I’m checking where the water leaves the roof.
 ![Ogee and its clips](../../1018_page/w2/G01.jpg)
 ![Square funnel below the gutter](../../1018_page/w2/P01.jpg)
