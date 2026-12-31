@@ -4818,6 +4818,8 @@ def scene_vehicles_train(ctx):
 def scene_vehicles_bus(ctx):
     import time as _time
 
+    from mathutils import Matrix, Vector
+
     from ...blender import ops_vehicles as O, vehicle_sets as S
     from ...core.vehicles import bus_uses as U, own as OW, page as PG, spec as SP
     scene = ctx.fresh(CRANE_A)
@@ -4830,14 +4832,16 @@ def scene_vehicles_bus(ctx):
         _check(got.get("use") == u.id and not SP.problems(got), f"{u.label} at random does not hold together")
     for k, place in enumerate(U.PLACES):
         _check(not SP.problems(PG.another(p.sp, 50 + k, (), "", place)), f"a bus for '{U.PLACES[place]}' does not hold together")
-    for name, sp, y in (("city", p.sp, -40.0), ("coach", ready["bus_holiday"], -47.0)):
+    for name, sp, x, y in (("city", p.sp, 8.0, -40.0), ("coach", ready["bus_holiday"], 13.0, -44.5)):
         t0 = _time.perf_counter()
-        S.put(scene, {**sp, "state": "DRIVING"}, 8.0, y, 0.0)
+        S.put(scene, {**sp, "state": "DRIVING"}, x, y, 0.0)
         ctx.metric(f"vehicles.bus_{name}", _time.perf_counter() - t0, "s")
     _small_output(scene.fresing)
     _update()
     cam = O.test_camera(scene, "Buses")
-    cam.location.y, cam.data.lens = cam.location.y - 40.0, 50.0          # (they stand 40 m beside the test crane)
+    eye, to = Vector((34.0, -33.0, 2.4)), Vector((9.5, -42.0, 1.7))      # (from the front, low: the signs are to be read; they stand 40 m beside the test crane)
+    cam.matrix_world = Matrix.Translation(eye) @ (to - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.data.lens = 50.0
     _update()
     _cpu_still(ctx, scene, "vehicles_bus", "City bus and coach (processor, draft)", False)
     return f"two put down, {len(U.uses())} sorts of work and {len(U.PLACES)} places at random"
