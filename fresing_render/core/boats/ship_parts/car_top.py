@@ -108,7 +108,7 @@ def _top(v):
         parts += S.cabinet((x + .4, y - s * 1.2, .9), (.7, .25, .8), -s * 90)
     # pipes along the middle on their feet, a cable tray, covers, a raft and lamps
     for y, r, mat in ((-.9, .11, "red"), (-.55, .07, "steel"), (-.30, .07, "steel")):
-        parts.append(PL.tube("DECK PIPE", mat, [(-l + .4, y, .42), (l - .6, y, .42)], r, 8))
+        parts.append(PL.tube("DECK PIPE", mat, F.deck_run([(-l + .4, y, .42), (l - .6, y, .42)]), r, 8))
     parts += [PL.slab("PIPE FOOT", "gear", x - .04, x + .04, -1.1, -.15, 0, .34, 0) for x in np.arange(-l + 1, l - .5, 3.6 if not PL.plain() else 9)]
     parts.append(PL.slab("CABLE TRAY", "steel", -l + .4, l - .6, .25, .65, .30, .36, 0))
     many += [("deck_cover", {}, [(x, y, 0, 0.0) for x in np.arange(-l + 4, l - 3, 11.0) for y in (-.62 * w, .62 * w)])]
