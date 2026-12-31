@@ -31,6 +31,7 @@ class Mesh:
     #                                           (task 0825a) = the normals per triangle corner, (3 m, 3);
     #                                           "weld" = metres along a weld, 0 … 1 across it, (3 m, 2)
     look: np.ndarray | None = None            # (m,) task 0825a: what each triangle is made of (``gear_hardware.BODY`` …)
+    close: tuple | None = None                # task 0918: (what its Close-up form is made from, its frame (4 x 4) here)
 
     @property
     def triangles(self) -> int:
@@ -48,7 +49,7 @@ class Mesh:
             C = np.stack([np.cross(A[1], A[2]), np.cross(A[2], A[0]), np.cross(A[0], A[1])]) * (-1.0 if flip else 1.0)
             n = attrs["corner"] @ C.T
             attrs["corner"] = n / np.maximum(np.linalg.norm(n, axis=1), 1e-30)[:, None]
-        return Mesh(v, T, pts, attrs, look)
+        return Mesh(v, T, pts, attrs, look, None if self.close is None else (self.close[0], M @ self.close[1]))
 
 
 def _mesh(verts, faces) -> Mesh:

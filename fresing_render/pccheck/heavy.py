@@ -1024,6 +1024,50 @@ def heavy_liquid4(ctx):
             f"minute of program)")
 
 
+@line("heavy.close_up", "A hall with 60 things, 5 from near", "next", (H,), expected=60,
+      what="60 props in a row of a big empty floor, five tool trolleys within 3.5 m of the camera (task 0918): the same picture "
+           "with the simple shapes and with the fine ones, on the graphics card",
+      shows="How much longer a picture takes and how much memory it needs when five things show their fine shape, and how long "
+            "the shapes take to make",
+      not_shown="Trees, vehicles and your own parts from near")
+def heavy_close_up(ctx):
+    import bpy
+    from mathutils import Vector
+
+    from ..blender import close_up
+    from ..blender import surroundings as sur
+    ctx.need_gpu()
+    z = sizes()
+    scene = ctx.fresh(CRANE_A)
+    near, x = [], 40.0                             # (beside the crane, out of the picture)
+    for i in range(12 if small() else 60):
+        kind = "TOOL_TROLLEY" if i < 5 else ("PALLET", "IBC", "GAS_RACK", "BARRIER", "TOOL_TROLLEY")[i % 5]
+        ob = sur.add_prop(scene, kind)
+        ob.location = (x + i * 0.8 - 1.6, 0.0, 0.0) if i < 5 else (x + (i % 10) * 3.0 - 13.5, 12.0 + 3.0 * (i // 10), 0.0)
+        near += [ob] if i < 5 else []
+    cam = bpy.data.objects.new("Heavy from near", bpy.data.cameras.new("Heavy from near"))
+    scene.collection.objects.link(cam)
+    cam.data.lens, cam.location = 36.0, (x + 0.1, -3.4, 1.4)
+    cam.rotation_euler = (Vector((x, 0, 0.7)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+    scene.camera = cam
+    bpy.context.view_layer.update()
+    s, secs = scene.fresing, {}
+    if small():                                    # (its pictures are too small to ask for them)
+        for ob in near:
+            ob.fresing_detail = "CLOSE"
+    _still(ctx, scene, "close_up_warm", "(the first picture loads the renderer)", z["w"], z["h"], "draft", True)
+    for best, title in (("NORMAL", "Five trolleys, simple shapes"), ("CLOSE", "The same from near")):
+        s.close_best = best
+        secs[best] = _still(ctx, scene, f"close_up_{best.lower()}", title, z["w"], z["h"], z["still_quality"][0], True)["seconds"]
+    t0 = time.time()
+    n = close_up.still(scene)
+    ctx.metric("make the fine shapes", time.time() - t0, "s")
+    close_up.drop()
+    _memory(ctx)
+    _check(n == 5, f"{n} trolleys from near, expected 5")
+    return f"{secs['NORMAL']:.1f} s with simple shapes, {secs['CLOSE']:.1f} s with five from near"
+
+
 @line("heavy.playback", "Big machine: playback under load", "0.2.32", (H,), requires=("heavy.import",), expected=60,
       what="Three joints with a coupling move the 3,000-part machine through a 10 s animation; every frame is set "
            "and evaluated one after the other",

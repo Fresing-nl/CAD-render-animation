@@ -7473,6 +7473,18 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRLiftLoad.gear_detail": {
+   "default": "AUTO",
+   "file": "blender/props.py",
+   "items": {
+    "AUTO": 0,
+    "CLOSE": 1,
+    "LIGHT": 3,
+    "NORMAL": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRLeadRow.kind": {
    "default": "JOINT",
    "file": "blender/props.py",
@@ -13183,6 +13195,26 @@
    "kind": "choice",
    "of": "FRClash",
    "type": "POINTER"
+  },
+  "FRSceneSettings.close_best": {
+   "default": "CLOSE",
+   "file": "blender/close_up.py",
+   "items": {
+    "CLOSE": 0,
+    "NORMAL": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRSceneSettings.close_plants": {
+   "default": "AUTO",
+   "file": "blender/close_up.py",
+   "items": {
+    "AUTO": 0,
+    "NORMAL": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
   },
   "FRSceneSettings.cnc": {
    "file": "blender/props.py",
@@ -20178,6 +20210,32 @@
    ],
    "kind": "derived"
   },
+  "fr_close": {
+   "files": [
+    "blender/close_up.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_close_is": {
+   "files": [
+    "blender/close_up.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_close_up": {
+   "files": [
+    "blender/close_up.py",
+    "blender/ui_close_up.py",
+    "core/functions/scene.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_close_with": {
+   "files": [
+    "blender/close_up.py"
+   ],
+   "kind": "derived"
+  },
   "fr_cnc": {
    "files": [
     "blender/gcode.py",
@@ -20778,6 +20836,7 @@
   "fr_env": {
    "files": [
     "blender/assets_scene.py",
+    "blender/close_props.py",
     "blender/float_hits.py",
     "blender/ground_drag.py",
     "blender/lay_window.py",
@@ -23792,7 +23851,8 @@
   },
   "fr_piece": {
    "files": [
-    "blender/buildings.py"
+    "blender/buildings.py",
+    "blender/close_up.py"
    ],
    "kind": "derived"
   },
@@ -24908,6 +24968,7 @@
   "fr_scale": {
    "files": [
     "blender/chips.py",
+    "blender/close_plants.py",
     "blender/lifting_around.py",
     "blender/maker_scatter.py"
    ],
@@ -25285,6 +25346,7 @@
    "files": [
     "blender/animation.py",
     "blender/camera_moves.py",
+    "blender/close_up.py",
     "blender/video.py"
    ],
    "kind": "derived"
@@ -25804,6 +25866,7 @@
   },
   "fr_tall": {
    "files": [
+    "blender/close_plants.py",
     "blender/maker_scatter.py"
    ],
    "kind": "derived"
@@ -26367,6 +26430,7 @@
   },
   "fr_up": {
    "files": [
+    "blender/close_plants.py",
     "blender/lifting_around.py",
     "blender/maker_scatter.py",
     "blender/maker_scatter_view.py",
@@ -26608,6 +26672,7 @@
   },
   "fr_var": {
    "files": [
+    "blender/close_plants.py",
     "blender/lifting_around.py",
     "blender/maker_scatter.py",
     "blender/maker_scatter_view.py"
@@ -26982,6 +27047,7 @@
   },
   "fr_wear": {
    "files": [
+    "blender/close_looks.py",
     "blender/materials.py",
     "blender/weld_looks.py",
     "blender/welds.py"
@@ -27259,6 +27325,7 @@
   },
   "fr_wide": {
    "files": [
+    "blender/close_plants.py",
     "blender/lifting_around.py",
     "blender/maker_scatter.py"
    ],
@@ -27622,6 +27689,7 @@
   },
   "fr_yaw": {
    "files": [
+    "blender/close_plants.py",
     "blender/lifting_around.py",
     "blender/maker_scatter.py",
     "blender/maker_scatter_view.py"

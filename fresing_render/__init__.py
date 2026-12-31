@@ -344,6 +344,8 @@ def register():
     rail_beside.register()                   # task 0904f: what stands beside and hangs above them, after the tracks
     from .blender import maker_rails
     maker_rails.register()                   # task 0904c: tracks laid over changed ground again, after the roads
+    from .blender import close_up
+    close_up.register()                      # task 0918: Close-up forms never go into a file or an undo step
     from .blender import soil
     soil.register()                          # task 0861b: the live ground's timer and handlers, after the terrain's
     from .blender import ground_cut
@@ -572,6 +574,8 @@ def unregister():
     maker_extras.unregister()                # task 1015a
     from .blender import maker_roads
     maker_roads.unregister()
+    from .blender import close_up
+    close_up.unregister()
     from .blender import rail_beside
     rail_beside.unregister()
     from .blender import maker_rails, rails, ui_maker_rails, ui_rail_works

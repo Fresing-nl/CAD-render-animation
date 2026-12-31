@@ -455,6 +455,8 @@
  ["universal joint between two shafts", ["ready-joints"]],
  ["a spindle that moves its nut", ["ready-joints"]],
  ["a pin that slides in a slot", ["ready-joints"]],
+ ["things look simple in the view but fine in the picture", ["close-up"]],
+ ["close-up of a shackle", ["close-up"]],
  ["show how deep the cable lies in the ground", ["look-into-the-ground"]],
  ["cut the earth open beside the machine", ["look-into-the-ground"]],
  ["show the layers of the ground", ["look-into-the-ground-layers"]],

@@ -389,6 +389,16 @@ def needs_composite(s) -> bool:
 
 
 def prepare_still(scene, s, quality: str) -> tuple[str, str, str]:
+    """``_prepare_still``; when it fails the Close-up forms it made go again (task 0918)."""
+    try:
+        return _prepare_still(scene, s, quality)
+    except BaseException:
+        from . import close_up
+        close_up.drop()
+        raise
+
+
+def _prepare_still(scene, s, quality: str) -> tuple[str, str, str]:
     """Set up output, quality, world and file settings. Returns (final path, file to render to, device)."""
     from . import review_try, world
 
@@ -414,6 +424,8 @@ def prepare_still(scene, s, quality: str) -> tuple[str, str, str]:
     cameras.update_blur(scene.camera, scene)   # the camera may have been moved by hand since
     from . import vehicle_blur                       # task 0847e: a drive's motion blur, as its film has it at this frame
     vehicle_blur.apply(scene, scene.frame_current)
+    from . import close_up                           # task 0918: what stands close to the camera, last: at the picture's size
+    close_up.still(scene)
     from ..core import customer as outputs
     final = output_path(scene, s, "" if quality == "final" else f"_{quality}",
                         finished=outputs.is_finished("STILL", quality))
@@ -656,9 +668,13 @@ def render_still(scene, s, quality: str = "final", filepath: str | None = None,
     target = final + ".tmp.png"                          # never straight over an older picture (task 0835b)
     r = scene.render
     t0 = time.time()
-    r.filepath = target
-    os.makedirs(os.path.dirname(os.path.abspath(final)), exist_ok=True)
-    write_frame(scene)
+    try:
+        r.filepath = target
+        os.makedirs(os.path.dirname(os.path.abspath(final)), exist_ok=True)
+        write_frame(scene)
+    finally:
+        from . import close_up
+        close_up.drop()
     final = finish_still(scene, s, target, final, watermark)
     from . import last_picture
     last_picture.ended(scene, "saved", saved_note(final), path=final)
