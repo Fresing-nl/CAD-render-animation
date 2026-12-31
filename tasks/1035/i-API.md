@@ -22,7 +22,7 @@ water_look.set_sea(scene, p); world.apply(scene, scene.fresing)     # the sea an
 | --- | --- |
 | `kind` | one of 19 names (`K.KINDS`), stored by name; new ones only at the end |
 | `clear` | m a white disc can be seen, 0 = the kind's own, held to 0.03 … 80 |
-| `Cover` foam, duckweed, leaves, pollen, oil, ice | 0 … 1 each; ice up to 0.5 thin and dark, 1 thick and white |
+| `Cover` foam, duckweed, leaves, pollen, oil, scum (algae that float up), ice | 0 … 1 each; ice up to 0.5 thin and dark, 1 thick and white |
 | `stops` | (share of the river's length 0 … 1, kind, clarity or 0) |
 | `guess`: lat, lon, height, slope, ground, month, area, width, temperature | degrees, m over the sea, fall per metre, words of the map, 1 … 12, m², m, °C of that month |
 | bad values | `K.PickError` in plain words; a text of a newer version reads as "as it always was" |

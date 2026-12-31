@@ -91,6 +91,22 @@ def text(s, at, size, m, rot=(0, 0, 0)):
     bpy.context.scene.collection.objects.link(o)
 
 
+def tiles():
+    m = bpy.data.materials.get("tiles")
+    if m is None:
+        m = mat("tiles", (0.45, 0.62, 0.66), 0.35)
+        nt = m.node_tree
+        at, br = nt.nodes.new("ShaderNodeNewGeometry"), nt.nodes.new("ShaderNodeTexBrick")
+        br.offset, br.inputs["Scale"].default_value = 0.0, 1.0
+        br.inputs["Brick Width"].default_value = br.inputs["Row Height"].default_value = 0.15
+        br.inputs["Mortar Size"].default_value = 0.004
+        br.inputs["Color1"].default_value, br.inputs["Color2"].default_value = (0.42, 0.60, 0.65, 1), (0.50, 0.66, 0.70, 1)
+        br.inputs["Mortar"].default_value = (0.62, 0.66, 0.66, 1)
+        nt.links.new(at.outputs["Position"], br.inputs["Vector"])
+        nt.links.new(br.outputs["Color"], next(n for n in nt.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled").inputs["Base Color"])
+    return m
+
+
 def stage():
     sc = bpy.context.scene
     for o in list(bpy.data.objects):
@@ -105,13 +121,13 @@ def stage():
     total = 3 * WIDE + 2 * WALL
     for i, d in enumerate(DEPTHS):
         x0 = -total / 2 + i * (WIDE + WALL)
-        x1 = x0 + WIDE
+        x1 = x0 + WIDE * (3 if i == 2 else 1)                      # the deep one is wide, so that its bed is seen and not its wall
         n = 24
         xs, ys = np.linspace(x0, x1, n), np.linspace(0, LONG, 4 * n)
         V = [(x, y, -d + 0.05 * math.sin(3.1 * x + 1.3 * math.sin(2 * y)) * math.sin(1.9 * y)) for y in ys for x in xs]
         F = [(j * n + k, j * n + k + 1, (j + 1) * n + k + 1, (j + 1) * n + k) for j in range(4 * n - 1) for k in range(n - 1)]
         mesh("bed", V, F, sand, smooth=True)
-        for k in range(150):
+        for k in range(150 if i < 2 else 420):
             ob = bpy.data.objects.new("stone", shapes[int(r.integers(7))])
             s = float(np.exp(r.normal(-2.75, 0.55)))
             ob.scale = (s, s, s)
@@ -140,17 +156,20 @@ def stage():
     box("wall", -total / 2 - WALL, -0.1, -6.4, -total / 2, LONG, 0.12, wall)
     box("front", -12, -6, -6.4, 12, 0, 0.12, walk)
     box("back", -12, LONG, -6.4, 12, LONG + 30, 0.12, walk)
-    box("under", -total / 2, 0, -6.6, total / 2, LONG, -6.5, sand)
+    box("under", -total / 2, 0, -6.6, total / 2 + 2 * WIDE, LONG, -6.5, sand)
     for s in (-1, 1):
-        box("side", *sorted((s * (total / 2 + WALL), s * 30))[:1], -6, -6.4, sorted((s * (total / 2 + WALL), s * 30))[1], LONG + 30, 0.10, walk)
+        box("side", *sorted((s * (total / 2 + WALL + (2 * WIDE if s > 0 else 0)), s * 30))[:1], -6, -6.4, sorted((s * (total / 2 + WALL + (2 * WIDE if s > 0 else 0)), s * 30))[1], LONG + 30, 0.10, walk)
     hs, tp, g = S.wind_sea(1.4, 40.0)
     spec = S.Spec(hs=hs, tp=tp, gamma=g, toward=25.0, depth=0.0, colours=W.FRESH, foam=0.0, wind_bft=1.4)
+    for ob in sc.collection.objects:                               # the walls throw no shadow: the bed at 6 m gets the sun a lake's bed gets
+        if ob.name.split(".")[0] in ("wall", "front", "back", "side"):
+            ob.visible_shadow = False
     # one mesh, its depth per basin
     V, F, D = [], [], []
     for i, d in enumerate(DEPTHS):
         x0 = -total / 2 + i * (WIDE + WALL)
         k = len(V)
-        V += [(x0, 0, 0), (x0 + WIDE, 0, 0), (x0 + WIDE, LONG, 0), (x0, LONG, 0)]
+        V += [(x0, 0, 0), (x0 + WIDE * (3 if i == 2 else 1), 0, 0), (x0 + WIDE * (3 if i == 2 else 1), LONG, 0), (x0, LONG, 0)]
         F.append((k, k + 1, k + 2, k + 3))
         D += [d] * 4
     w = mesh("water", V, F, None)
@@ -221,6 +240,10 @@ def main():
             L.dress(m, K.pick(kind, a.clear, on))
         w.data.materials.clear()
         w.data.materials.append(m)
+        for ob in bpy.data.objects:                                # a pool has its own tiles; everything else the same sand
+            if ob.name.split(".")[0] in ("bed", "wall"):
+                ob.material_slots[0].link = "OBJECT"
+                ob.material_slots[0].material = tiles() if kind == "POOL" else ob.data.materials[0]
         if a.grey:
             g = mat("grey", (0.4, 0.4, 0.4))
             bpy.context.view_layer.material_override = g

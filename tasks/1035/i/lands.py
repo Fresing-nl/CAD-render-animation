@@ -86,17 +86,17 @@ def build(name, sc):
             line = np.array(((0.0, 60.0), (0.0, 28.0), (2.0, 5.0), (6.0, -40.0), (10.0, -90.0)))      # its bed goes on under the sea
             off = np.abs(x - np.interp(-y, -line[:, 1], line[:, 0]))
             w_ = 8.0 + 0.35 * np.maximum(10.0 - y, 0.0)
-            h = np.where(y < 14, np.minimum(h, h + (-3.0 - h) * s(1.25 * w_, 0.7 * w_, off) * s(13, 6, y) * s(-110, -40, y)), h)
-            add.append(W.River(points=R(((10, 230), (-8, 150), (6, 80), (0, 9))), levels=(1.2, 0.4, -0.35, -1.03), width=16.0,
+            h = np.where(y < 18, np.minimum(h, h + (-3.0 - h) * s(1.25 * w_, 0.7 * w_, off) * s(17, 9, y) * s(-110, -40, y)), h)
+            add.append(W.River(points=R(((10, 230), (-8, 150), (6, 80), (0, 26), (0, 2))), levels=(1.2, 0.4, -0.1, -0.55, -1.45), width=16.0,
                                depth=2.0, id="river 1", look=K.pick("FLOOD").text()))
-        view = {"eye": ((-14, 3.5, 1.7), (10, -26, -2.2), 26) if name == "bay" else ((-16, 26, 2.2), (6, -14, -1.6), 26), "air": ((-10, 60, 30), (6, -30, -1), 30), "top": ((0, -40, 200), (0, -39.99, 0), 32)}
+        view = {"eye": ((-14, 11, 1.7), (8, -14, -1.6), 26) if name == "bay" else ((-16, 26, 2.2), (6, -14, -1.6), 26), "air": ((-10, 60, 30), (6, -30, -1), 30), "top": ((0, -40, 200), (0, -39.99, 0), 32)}
         sun = (52, 20)
     else:                                                          # meet
         h = 1.6 * n + 0.4
         a = np.arange(-170, 171, 17)
         add.append(W.River(points=R([(float(v), 22 * math.sin(v / 60.0)) for v in a]), levels=tuple(-0.2 - 0.004 * (v + 170) for v in a), width=13.0,
                            depth=2.2, id="river 1", look=K.pick("SPRING", stops=((0.05, "SPRING", 6.0), (0.55, "RIVER", 1.6), (1.0, "PEAT", 0.0))).text()))
-        view = {"eye": ((-30, -26, 2.4), (-8, -4, -1), 26), "air": ((-20, -75, 42), (10, 0, 0), 28), "top": ((0, 0, 330), (0, 0.01, 0), 40)}
+        view = {"eye": ((-138, -28.5, 2.6), (-120, -18, -1.2), 26), "down": ((110, 11, 2.6), (128, 20, -1.6), 26), "air": ((-20, -75, 42), (10, 0, 0), 28), "top": ((0, 0, 330), (0, 0.01, 0), 40)}
         sun = (45, 150)
     W.FREEBOARD = -1.0 if name == "mouth" else 0.15                # no bank across the mouth (a river knows no sea to end in yet)
     t.base[:] = h
@@ -156,7 +156,6 @@ def plants(sc, name, t, water):
                                              (noise(np.arange(t.shape[1])[None, :] * t.step, np.arange(t.shape[0])[:, None] * t.step, 25.0, 71) > -0.02))
         c = t.channels[ch]
         c[:] = (a * (255 if c.dtype == np.uint8 else 1)).astype(c.dtype)
-    t.dirty.update((i, j) for i in range(-9, 9) for j in range(-9, 9)) if False else None
     MT_all(sc, t)
 
 
@@ -188,15 +187,12 @@ def main():
     from fresing_render.blender import world, workspaces
     for m in (MT, MW, MS):
         m.register()
-    from fresing_render.core import ground_looks as GL
-    sand = GL._LOOKS["sand"]["swatch"]
     for name in a.scenes:
-        GL._LOOKS["sand"]["swatch"] = (0.62, 0.55, 0.43) if name == "bay" else sand      # coral sand, for the picture only
         bpy.ops.wm.read_homefile(use_empty=True)
         sc = bpy.context.scene
         workspaces.use_all(sc)
         _MT, _MW, t, add, view, sun = build(name, sc)
-        if a.wear or a.old:
+        if add and (a.wear or a.old):
             MW.move(sc, add[0].id, look=a.wear and K.pick(a.wear).text())
         if not a.bare:
             plants(sc, name, t, MW.water(sc))
@@ -228,7 +224,7 @@ def main():
             cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
             sc.collection.objects.link(cam)
             z = 0.0
-            if v == "eye":
+            if v in ("eye", "down"):
                 i, j = int(round((eye[0] - t.origin[0]) / t.step)), int(round((eye[1] - t.origin[1]) / t.step))
                 z = float(t.h[j, i])
             cam.location = (eye[0], eye[1], eye[2] + z)

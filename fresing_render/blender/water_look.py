@@ -27,6 +27,7 @@ BENT = "FR water out Cycles"     # Cycles' own output beside the one both engine
 DEPTH = "FR water depth"
 IOR = 1.333
 MURKY = 0.012                    # less light than this back from the bed: not drawn at all
+WET = 0.74                       # ground under water is darker than the dry ground beside it: the shore is a line, not a mist
 NET = {"cell": 0.42, "line": 0.13, "floor": 0.66, "gain": 2.1, "drift": 0.16}       # the sun's net on the bed (m)
 
 
@@ -156,7 +157,7 @@ def _foam_of(princ):
     return underwater._foam_socket(princ)
 
 
-def dress(mat, p: K.Pick, field=None, depth: bool = True, name: str = "", crest: float = 0.3):
+def dress(mat, p: K.Pick, field=None, depth: bool = True, name: str = "", crest: float = 0.1):
     """The water ``p`` on ``mat`` (made by ``surroundings._water_material``, not dressed yet). ``depth``: its mesh knows how deep
     the water is (``fr_depth``, m); False (the sea): the shader looks down itself for what lies under it. ``field`` = the
     ``water_kinds.Field`` of a body whose water changes over it, with ``name`` for its pictures. ``crest``: how much of the light
@@ -205,8 +206,12 @@ def dress(mat, p: K.Pick, field=None, depth: bool = True, name: str = "", crest:
     calm, film = wind, None
     flat = geo["Normal"]
     normal = princ.inputs["Normal"].links[0].from_socket if princ.inputs["Normal"].links else flat
-    if on.oil:
-        film = b.ramp(_noise(b, P, 0.16, 5.0, 0.62).outputs["Fac"], 0.62 - 0.36 * on.oil, 0.70 - 0.36 * on.oil, smooth=True)
+    if depth and not on.ice:                                                    # gusts: rough patches and smooth ones, tens of metres
+        gust = b.ramp(_noise(b, P, 0.045, 2.0, 0.6).outputs["Fac"], 0.36, 0.60, 0.22, 1.0, smooth=True)
+        calm = gust if calm == 1.0 and not isinstance(calm, bpy.types.NodeSocket) else b.math("MULTIPLY", calm, gust)
+    if on.oil:                                                                  # drawn out in streaks, thin at the rim
+        streak = b.vec("MULTIPLY", P, (0.10, 0.42, 1.0))
+        film = b.ramp(_noise(b, streak, 1.0, 7.0, 0.66).outputs["Fac"], 0.60 - 0.36 * on.oil, 0.86 - 0.36 * on.oil, smooth=True)
         calm = b.math("MULTIPLY", calm, b.math("MULTIPLY_ADD", film, -0.6, 1.0))
     if on.duckweed or on.ice:
         calm = b.math("MULTIPLY", calm, 1.0 - 0.75 * on.duckweed if not on.ice else 0.0)
@@ -266,7 +271,7 @@ def dress(mat, p: K.Pick, field=None, depth: bool = True, name: str = "", crest:
     layers = _cover(b, on, K.KINDS[p.kind].froth, P, time, normal, float(mat.get("fr_toward", 0.0)), princ, film)
     under = b.math("MAXIMUM", light["Is Shadow Ray"], geo["Backfacing"])
     for engine in ("ALL", "CYCLES"):
-        tint = b.vec("SCALE", back, scale=through)
+        tint = b.vec("SCALE", back, scale=b.math("MULTIPLY", through, WET) if depth else through)
         bed = b.new("ShaderNodeBsdfTransparent")                                # from below, and for every shadow
         if engine == "CYCLES":
             bent = b.new("ShaderNodeBsdfRefraction")
@@ -280,8 +285,11 @@ def dress(mat, p: K.Pick, field=None, depth: bool = True, name: str = "", crest:
         s = b.new("ShaderNodeAddShader")
         nt.links.new(top, s.inputs[0])
         nt.links.new(bent.outputs[0], s.inputs[1])
-        s = _shade(b, under, s.outputs[0], bed.outputs[0])
-        for mask, shader in layers:
+        s = s.outputs[0]
+        for mask, shader, _thick in (k for k in layers if not k[2]):            # foam, pollen, scum: worked out for the look only, not
+            s = _shade(b, mask, s, shader)                                      # for every shadow on the bed (a sixth of the time)
+        s = _shade(b, under, s, bed.outputs[0])
+        for mask, shader, _thick in (k for k in layers if k[2]):
             s = _shade(b, mask, s, shader)
         o_ = out
         if engine == "CYCLES":
@@ -319,7 +327,7 @@ def _solid(b, colour, rough, height=None, bump=0.002, **more):
 
 
 def _cover(b, on, froth, P, time, normal, toward, princ, film) -> list:
-    """[(how much, its shader), …] from below to above: pollen, foam, duckweed, ice, leaves; oil is a film on the water's own
+    """[(how much, its shader, does it throw a shadow), …] from below to above: pollen, foam, duckweed, ice, leaves; oil is a film on the water's own
     mirror. Sizes are the real ones: a frond of duckweed 4 mm, a leaf 7 cm."""
     out = []
     a = math.radians(toward)
@@ -328,7 +336,7 @@ def _cover(b, on, froth, P, time, normal, toward, princ, film) -> list:
     dist = b.new("ShaderNodeCameraData").outputs["View Distance"]
     if film is not None:
         thick = _noise(b, P, 0.5, 4.0, 0.6).outputs["Fac"]
-        b.put(princ.inputs["Thin Film Thickness"], b.math("MULTIPLY", film, b.math("MULTIPLY_ADD", thick, 900.0, -150.0)))
+        b.put(princ.inputs["Thin Film Thickness"], b.math("MULTIPLY", film, b.math("MULTIPLY_ADD", thick, 420.0, 90.0)))
         princ.inputs["Thin Film IOR"].default_value = 1.5
     if on.pollen:
         warp = b.vec("SCALE", b.vec("SUBTRACT", _noise(b, P, 0.35, 2.0).outputs["Color"], (0.5, 0.5, 0.5)), scale=2.2)
@@ -337,15 +345,26 @@ def _cover(b, on, froth, P, time, normal, toward, princ, film) -> list:
         veil = b.ramp(_noise(b, at, 0.7, 6.0, 0.62).outputs["Fac"], t, t + 0.16, smooth=True)
         grain = b.ramp(_noise(b, P, 160.0, 1.0).outputs["Fac"], 0.42, 0.62, 0.35, 0.8)
         out.append((b.math("MULTIPLY", veil, grain), _solid(b, (0.52, 0.42, 0.10), 0.6)))
+    if on.scum:                                                                 # streaks and flakes of it, thick where they gather
+        warp = b.vec("SCALE", b.vec("SUBTRACT", _noise(b, P, 0.5, 3.0).outputs["Color"], (0.5, 0.5, 0.5)), scale=3.0)
+        at = b.vec("MULTIPLY", b.vec("ADD", b.comb(along, aside, 0.0), warp), (0.16, 0.75, 1.0))
+        t = _over(on.scum, 0.10)
+        veil = b.ramp(_noise(b, at, 1.0, 8.0, 0.66).outputs["Fac"], t - 0.03, t + 0.17, 0.0, 0.9, smooth=True)
+        fleck = b.ramp(_noise(b, P, 22.0, 4.0, 0.6).outputs["Fac"], 0.38, 0.62, 0.45, 1.0)
+        tone = _mix(b, _noise(b, P, 1.7, 4.0).outputs["Fac"], (0.085, 0.165, 0.020), (0.330, 0.370, 0.090))
+        out.append((b.math("MULTIPLY", veil, fleck), _solid(b, tone, 0.6)))
     if on.foam:
         from .moving_water_look import FROTH, _pattern
-        lane = _noise(b, b.comb(b.math("MULTIPLY", along, 0.035), b.math("MULTIPLY", aside, 0.42), 3.0), 1.0, 4.0, 0.6).outputs["Fac"]
+        warp = b.vec("SCALE", b.vec("SUBTRACT", _noise(b, P, 0.22, 1.0).outputs["Color"], (0.5, 0.5, 0.5)), scale=5.0)
+        way = b.vec("MULTIPLY", b.vec("ADD", b.comb(along, aside, 0.0), warp), (0.11, 0.55, 1.0))      # lanes that wander and break
+        lane = _noise(b, way, 1.0, 3.0, 0.64).outputs["Fac"]
         t = _over(on.foam, 0.10)
-        much = b.ramp(lane, t, t + 0.20)
-        wall = _pattern(b, P, 5.0, FROTH)
+        much = b.ramp(lane, t, t + 0.24, smooth=True)
+        wall = _pattern(b, P, 5.0, {**FROTH, "small": (1.0, 0.0), "bubble": (1.0, 0.0)})       # (two sizes of holes: half the time)
         need = b.ramp(much, 0.0, 0.8, 1.0, 0.30)
         lace = b.math("MULTIPLY", b.ramp(b.math("SUBTRACT", wall, need), -0.10, 0.22, smooth=True), b.ramp(much, 0.0, 0.08))
-        out.append((b.math("MULTIPLY", lace, 0.9), _solid(b, tuple(froth), 0.55, wall, 0.012)))
+        out.append((b.math("MULTIPLY", lace, b.ramp(_noise(b, P, 7.0, 1.0).outputs["Fac"], 0.35, 0.7, 0.25, 0.8)), _solid(b, tuple(froth), 0.55)))
+    thin = len(out)                                                             # what throws no shadow worth its time ends here
     if on.duckweed:
         cell = _cells(b, P, 1.0 / 0.0065)
         chance = b.new("ShaderNodeSeparateColor")
@@ -353,13 +372,15 @@ def _cover(b, on, froth, P, time, normal, toward, princ, film) -> list:
         r1, r2 = chance.outputs[0], chance.outputs[1]
         t = _over(on.duckweed, 0.105)
         big = _noise(b, P, 0.42, 6.0, 0.62).outputs["Fac"]
-        here = b.math("GREATER_THAN", b.math("MULTIPLY_ADD", r1, 0.05, big), t + 0.025)
-        here = b.math("MAXIMUM", here, b.math("GREATER_THAN", r1, 1.0 - 0.05 * min(on.duckweed * 2.0, 1.0)))
+        here = b.math("GREATER_THAN", b.math("MULTIPLY_ADD", r1, 0.10, big), t + 0.05)
+        here = b.math("MAXIMUM", here, b.math("GREATER_THAN", r1, 1.0 - 0.015 * min(on.duckweed * 2.0, 1.0)))
         frond = b.ramp(cell.outputs["Distance"], 0.50, 0.62, 1.0, 0.0)          # at its rim the dark water shows between them
         frond = b.math("MAXIMUM", frond, b.ramp(dist, 4.0, 12.0, 0.0, 0.93))    # far off: what one sees of them together
         green = _mix(b, r2, (0.055, 0.125, 0.010), (0.150, 0.250, 0.028))
         green = _mix(b, b.ramp(_noise(b, P, 1.1, 3.0).outputs["Fac"], 0.35, 0.7), green, (0.115, 0.190, 0.016))
         green = _mix(b, b.math("GREATER_THAN", r1, 0.965), green, (0.26, 0.23, 0.06))
+        crowd = b.ramp(_noise(b, P, 0.33, 7.0, 0.66).outputs["Fac"], 0.30, 0.70, 0.55, 1.25)        # thick heaps and thin places
+        green = b.vec("SCALE", green, scale=crowd)
         out.append((b.math("MULTIPLY", here, frond),
                     _solid(b, green, 0.65, b.math("SUBTRACT", b.math("MULTIPLY", r2, 0.6), cell.outputs["Distance"]), 0.002,
                            Specular_IOR_Level=0.15)))                   # (a leaf of cells full of air: hardly a shine at a low look)
@@ -417,7 +438,7 @@ def _cover(b, on, froth, P, time, normal, toward, princ, film) -> list:
                          b.ramp(b.math("PINGPONG", b.math("MULTIPLY_ADD", v_, 0.9, u_), 0.13), 0.0, 0.03, 0.5, 0.0))
             tone = _mix(b, b.math("MULTIPLY", rib, 0.5), hue.outputs[0], (0.42, 0.30, 0.10))
             out.append((leaf, _solid(b, tone, 0.38, b.math("MULTIPLY", v_, 0.7), 0.008)))
-    return out
+    return [(*k, i >= thin) for i, k in enumerate(out)]
 
 
 # ------------------------------------------------------------------------------------------------------------- the sea
@@ -474,4 +495,4 @@ def sea(scene, mat, level: float, in_place: bool = False):
         if k in mat:
             del mat[k]
     mat.name = name
-    return dress(mat, p, f, depth=False, name="sea")
+    return dress(mat, p, f, depth=False, name="sea", crest=0.3)

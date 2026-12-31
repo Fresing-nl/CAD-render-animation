@@ -95,7 +95,7 @@ def _iop(v: np.ndarray):
     algae, silt, flour, brown, red = (np.maximum(v[:, i:i + 1], 0.0) for i in range(5))
     a = (WATER_A + 0.06 * algae ** 0.65 * ALGAE_A                                       # Prieur and Sathyendranath 1981
          + 0.0070 * np.maximum(algae - 10.0, 0.0) * np.exp(-((NM - 622.0) / 26.0) ** 2)  # the blue-greens of a bloom (Simis 2005)
-         + silt * 0.024 * np.exp(-0.0105 * (NM - 443.0))                                # Babin et al. 2003, the pale side of it
+         + silt * (0.016 * np.exp(-0.0105 * (NM - 443.0)) + 0.003)                       # Babin et al. 2003, the pale side of it; grey: guess
          + flour * 0.0045 * np.exp(-0.011 * (NM - 443.0))                               # guess: ground rock, no soil in it
          + brown * np.exp(-0.016 * (NM - 440.0))
          + red * (np.exp(-((NM - 500.0) / 28.0) ** 2) + 0.85 * np.exp(-((NM - 535.0) / 22.0) ** 2)
@@ -143,6 +143,10 @@ def _work_out(v: np.ndarray):
     at = np.exp(-total[:, None, :] * np.take_along_axis(d, mid, 1)[:, :, None]) * np.abs(_W.T)[None]
     part = (at * kd[:, None, :]).sum(2) / (at * total[:, None, :]).sum(2)               # the way down's part of it
     both = np.clip(both, 1e-3, 1e4)
+    # peat and leaf water takes blue, then green: what is left is a red no screen has. An eye and a film see brown, so the green
+    # goes with the red at last
+    tea = both[:, 2] > both[:, 1]
+    both[:, 1] = np.where(tea, np.minimum(both[:, 1], 1.7 * both[:, 0]), both[:, 1])
     down, up = both * part, both * (1.0 - part)
     clearest = kd.min(axis=1)
     rrs = above[np.arange(len(kd)), np.argmin(kd, axis=1)]
@@ -223,13 +227,14 @@ BEDS = {                                     # what lies under a water, its colo
 @dataclass(frozen=True)
 class Cover:
     """What lies on a water, 0 … 1 each: ``foam`` (streaks along the wind), ``duckweed`` (1 = closed), ``leaves``, ``pollen``,
-    ``oil`` (a thin film), ``ice`` (0 none, up to 0.5 thin and dark, 1 thick, white, snow on it)."""
+    ``oil`` (a thin film), ``scum`` (algae that float up), ``ice`` (0 none, up to 0.5 thin and dark, 1 thick, white, snow on it)."""
     foam: float = 0.0
     duckweed: float = 0.0
     leaves: float = 0.0
     pollen: float = 0.0
     oil: float = 0.0
     ice: float = 0.0
+    scum: float = 0.0
 
     def any(self) -> bool:
         return any(v > 0.0 for v in vars(self).values())
@@ -254,11 +259,11 @@ class Kind:
 _K = Kind
 KINDS = {k.id: k for k in (
     _K("SPRING", "Mountain spring", "Ground water that filtered through rock: every stone shows, blue where it is deep",
-       Stuff(algae=0.03, silt=0.03, brown=0.006), (25, 80), "gravel"),
+       Stuff(algae=0.05, silt=0.04, flour=0.06, brown=0.008), (20, 80), "gravel"),
     _K("GLACIER", "Glacier milk", "Melt water full of ground rock: pale turquoise and grey, no bed after half a metre",
        Stuff(algae=0.3, silt=0.8, flour=14.0, brown=0.02), (0.2, 3), "gravel"),
     _K("ALPINE", "Alpine lake", "A cold, deep lake with little life in it: green at the shore, dark blue-green beyond",
-       Stuff(algae=0.7, silt=0.25, flour=0.10, brown=0.07), (6, 18), "gravel"),
+       Stuff(algae=0.7, silt=0.25, flour=0.12, brown=0.045), (6, 18), "gravel"),
     _K("PEAT", "Peat water", "Moor and forest water, brown as tea and yet clear: stones look golden, then it is black",
        Stuff(algae=2.0, silt=0.8, brown=5.0), (0.6, 2.5), "gravel", Cover(foam=0.10), (0.66, 0.58, 0.42)),
     _K("RIVER", "Lowland river", "A large river on its usual days: grey-green and dull",
@@ -266,29 +271,29 @@ KINDS = {k.id: k for k in (
     _K("FLOOD", "River in flood", "High water that carries the fields with it: brown as milk coffee",
        Stuff(algae=3.0, silt=420.0, brown=1.0), (0.03, 0.2), "mud", Cover(foam=0.18), (0.62, 0.53, 0.38)),
     _K("CANAL", "Dutch canal", "Still town and polder water: olive green, the bed shows only at the edge",
-       Stuff(algae=28.0, silt=7.0, brown=1.3), (0.4, 1.2), "mud", froth=(0.66, 0.64, 0.50)),
+       Stuff(algae=28.0, silt=7.0, brown=0.9), (0.4, 1.3), "mud", froth=(0.66, 0.64, 0.50)),
     _K("DITCH", "Ditch with duckweed", "A polder ditch in summer: a green carpet, dark water in the holes",
        Stuff(algae=16.0, silt=8.0, brown=3.2), (0.3, 1.0), "mud", Cover(duckweed=0.72), (0.62, 0.60, 0.44)),
     _K("ALGAE", "Algae pond", "Water in bloom: pea green, nothing shows under the surface",
-       Stuff(algae=190.0, silt=4.0, brown=0.6), (0.1, 0.5), "mud", Cover(foam=0.06), (0.52, 0.60, 0.30)),
+       Stuff(algae=190.0, silt=4.0, brown=1.4), (0.1, 0.5), "mud", Cover(scum=0.22), (0.52, 0.60, 0.30)),
     _K("HARBOUR", "Harbour", "A port basin: dark grey-green, a film of oil here and there",
        Stuff(algae=5.0, silt=8.0, brown=0.4), (0.8, 2.5), "mud", Cover(oil=0.10), (0.66, 0.65, 0.56), sea=True),
     _K("ESTUARY", "Estuary", "Where a river meets the tide: the finest mud never settles, grey-brown",
        Stuff(algae=5.0, silt=75.0, brown=0.9), (0.1, 0.6), "mud", Cover(foam=0.10), (0.68, 0.64, 0.54), sea=True),
-    _K("NORTH_SEA", "North Sea", "The open southern North Sea: grey-green",
-       Stuff(algae=1.6, silt=1.3, brown=0.07), (4, 10), "sand", sea=True),
+    _K("NORTH_SEA", "North Sea", "The southern North Sea off the coast: grey-green",
+       Stuff(algae=3.5, silt=4.0, brown=0.12), (1.5, 8), "sand", sea=True),
     _K("FJORD", "Norwegian fjord", "Deep and dark: river water with a little brown over clear sea water",
-       Stuff(algae=1.0, silt=0.30, brown=0.20), (5, 12), "rock", sea=True),
+       Stuff(algae=0.8, silt=0.30, brown=0.12), (5, 12), "rock", sea=True),
     _K("MEDITERRANEAN", "Mediterranean", "Clear and deep blue, turquoise in the bays",
        Stuff(algae=0.10, silt=0.02, brown=0.014), (20, 45), "sand", sea=True),
     _K("LAGOON", "Coral lagoon", "Shallow clear sea over white coral sand: turquoise by itself",
-       Stuff(algae=0.20, silt=0.22, brown=0.014), (12, 30), "white sand", sea=True),
+       Stuff(algae=0.15, flour=0.25, brown=0.010), (12, 30), "white sand", sea=True),
     _K("OCEAN", "Open ocean", "Far from land, hardly any life: ink blue",
        Stuff(algae=0.04, silt=0.0, brown=0.003), (30, 65), "sand", sea=True),
     _K("SALT", "Salt lake", "No river runs out of it: milky blue-green over a white crust",
        Stuff(algae=0.5, silt=0.4, flour=3.2, brown=0.03), (0.5, 4), "salt", Cover(foam=0.12)),
     _K("PINK", "Pink salt lake", "A salt pan so salt that only red life is left in it",
-       Stuff(algae=0.5, silt=0.3, flour=11.0, brown=0.04, red=2.4), (0.1, 1), "salt", Cover(foam=0.10)),
+       Stuff(algae=0.5, silt=0.3, flour=30.0, brown=0.04, red=1.8), (0.1, 1), "salt", Cover(foam=0.10)),
     _K("POOL", "Swimming pool", "Filtered tap water over blue-white tiles",
        Stuff(algae=0.02, silt=0.03, brown=0.008), (20, 80), "pool"),
 )}
@@ -665,7 +670,7 @@ def words(p: Pick | None) -> str:
         else f"{title(p.kind)}, clear to {100 * c:.0f} cm"
     lies = [n for n, v in vars(p.lies()).items() if v > 0.0]
     if lies:
-        line += ", " + ", ".join("thin ice" if n == "ice" and p.lies().ice <= 0.5 else n for n in lies)
+        line += ", " + ", ".join("thin ice" if n == "ice" and p.lies().ice <= 0.5 else "algae on it" if n == "scum" else n for n in lies)
     if p.guess:
         line += " – a guess" + (f": {p.why}" if p.why else "")
     return line
