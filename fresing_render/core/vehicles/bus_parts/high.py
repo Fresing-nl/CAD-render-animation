@@ -101,6 +101,8 @@ def lower_flap(v):
 
 
 def hold_top(v) -> float:
+    if v.build == "ribbed":                                            # an old coach: up to its ribs (``old_sides.RIB_FROM``)
+        return 1.34
     return LINE if high(v) else max(v.z0 + .45, min(v.z1, v.floor_z - .07))
 
 

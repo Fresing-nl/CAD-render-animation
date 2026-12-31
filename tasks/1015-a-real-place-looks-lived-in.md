@@ -74,6 +74,10 @@ Everything exists already and is only not used by a real place: bridges since 06
 - On the 4-core web machine: the real app, page Real place, 34 of 34; the tests of the area green.
 - Independent tester's 66 cases again: 66 passed (its check now knows that two quays that meet share a face).
 
+**Full runs after his OK:** 52820519459 red: a test of mine had taken the "no Blender here" mark of the test below it (mended), and
+suite 45 stopped at its 19 minutes in `test_train_frame.py` (997 s, task 1027). The next one waits for 1027 on `main`, so that it does
+not stop at the same place again.
+
 **Subagents:** one, the independent tester. **Model and effort:** right; the geometry of the bridges and quays was at its upper end.
 
 **Open points / follow-up tasks:**

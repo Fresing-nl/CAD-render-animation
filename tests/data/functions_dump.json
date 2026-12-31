@@ -1391,6 +1391,7 @@
 "print-week",
 "print-window",
 "real-place-credits",
+"real-place-netherlands",
 "remove",
 "render-problems",
 "renders-folder",
@@ -10692,7 +10693,8 @@
 "prop": "",
 "guide": "web3d",
 "tour": [
-"web3d"
+"web3d",
+"travel_check"
 ],
 "pccheck": [
 "web3d.export",
@@ -12094,7 +12096,8 @@
 "guide": "drive-path",
 "tour": [
 "drive",
-"drive_dots"
+"drive_dots",
+"drive_device"
 ],
 "pccheck": [
 "motion.drive"

@@ -128,7 +128,6 @@ def test_a_waterfall_or_rapid_of_the_users_own_is_named_before_the_place_is_made
     assert "waterfalls or rapids" in MP.changes(sc)
 
 
-@pytest.mark.skipif(not os.path.exists(BLENDER), reason="no real Blender here")
 def test_a_picked_piece_is_let_go_when_another_place_stands_there():
     """The numbers start again with every place: "garden 1" of the new one is another garden, and Remove must not take it."""
     sc = scene()
@@ -174,9 +173,22 @@ def test_every_choice_of_gardens_and_far_land(gardens, far):
         OP.check_far(sc)
 
 
+@pytest.mark.skipif(not os.path.exists(BLENDER), reason="no real Blender here")
 def test_undo_redo_save_and_open_in_a_real_blender(tmp_path):
     packages = os.path.dirname(np.__path__[0])          # a bare Blender has no manifold3d
     r = subprocess.run([BLENDER, "-b", "--factory-startup", "--python-exit-code", "7", "--python", str(ROOT / "tests" / "extras_undo_child.py"),
                         "--", str(ROOT), str(tmp_path), packages], capture_output=True, text=True, timeout=300)
     lines = [x for x in r.stdout.splitlines() if x.startswith(("CHECK", "DONE"))]
     assert lines and lines[-1] == "DONE 0", "\n".join([x for x in lines if "FAIL" in x] or [r.stdout[-3000:], r.stderr[-3000:]])
+
+
+def test_a_yard_made_among_many_parts_has_none_of_a_halls_looks():
+    """1006i's rule holds in the quick way of a place too: a wall's mesh starts with every kind's look, a yard's with none."""
+    from fresing_render.blender import maker_workshop as MW
+    scene()
+    with MW.looks_kept():
+        wall, slab = MW._new_mesh(MW.PREFIX + "wall w1"), MW._new_mesh(MW.PREFIX + "yard y1")
+        assert len(wall.materials) == len(MW.W.KIND_IDS) and len(slab.materials) == 0
+    assert "FR workshop slots" not in bpy.data.meshes
+    for me in (wall, slab):
+        bpy.data.meshes.remove(me)

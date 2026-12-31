@@ -45,6 +45,7 @@ SPREAD = 1.2                            # m: two slings hold this far to both si
 LEAD = 10                               # pictures of a cable's film before it is taken
 TAIL = 1.2                              # s of its film after it is let go: then the machine's own cable shows
 SLIDES = 0.6                            # of the lane: over this share it comes from its lane to where it is pulled
+NEAR = 0.08                             # m allowed between the two lines at the hand-over
 SETTLE = 20                             # pictures in which it settles there onto the machine's own cable
 TAKE, LET_GO = 0.8, 0.6                 # s the hook stands still to take a cable, and to let it go
 ROOM, WIDER = 1.12, 1.3                 # the start line and the film are bent this much wider than the cable's limit
@@ -831,9 +832,18 @@ def _open(dz):
 
 # ------------------------------------------------------------------------------------------------- into the drawn cable
 
-def fit(pack: G.Pack, lifted: Lifted, f: int) -> tuple:
-    """(how much further the pack counts its metres than the lift did – a longer cable before the machine begins earlier –, how far the
-    pack's cable lies at picture ``f`` from where the lift leaves it, m)."""
+@dataclass
+class Match:
+    shift: float
+    off: float
+    trim: int = 0                       # points of the spare lane left on the ground
+    height: float = 0.0
+    bend: float = 0.0                   # metres of cable from the quadrant towards the pickup
+
+
+def handover(pack: G.Pack, lifted: Lifted, f: int, *, spare=True) -> Match:
+    """Match the two lines at the top of the wheel. The cable in the drive can
+    start many metres earlier. Only the piece the crane needs must coincide."""
     p, s = pack.at(f)
     over, m = lifted.start.over, CL.metres(lifted.start.over)
     q = at(over, m, lifted.start.hold)
@@ -841,12 +851,79 @@ def fit(pack: G.Pack, lifted: Lifted, f: int) -> tuple:
     t = np.clip(((q - a) * d).sum(axis=1) / np.maximum((d * d).sum(axis=1), 1e-18), 0.0, 1.0)
     k = int(np.argmin(np.linalg.norm(a + t[:, None] * d - q, axis=1)))
     shift = float(s[k] + t[k] * (s[k + 1] - s[k])) - lifted.start.first - lifted.start.hold
-    return shift, float(np.linalg.norm(at(p, s, lifted.start.first + shift + m) - over, axis=1).max())
+    start = lifted.start.first + shift
+    delta = at(p, s, start + m) - over
+    error = np.linalg.norm(delta, axis=1)
+    result = Match(shift, float(error.max()))
+    if result.off <= NEAR or not spare:
+        return result
+
+    # Only the last part of the extra lane is needed to let the cable
+    # slide into the S. Leave an earlier bend in the actual ground line.
+    lane = lifted.start.lane
+    last = int(np.flatnonzero(error > NEAR)[-1])
+    trim = int(np.searchsorted(lifted.film.s, m[last], side="right"))
+    if (lane > 1.0 and start > s[0] + G.NEAR and trim < len(lifted.film.s)
+            and lifted.film.s[trim] <= (1.0 - SLIDES) * lane):
+        return Match(shift, float(error[m >= lifted.film.s[trim]].max()), trim)
+
+    # For a change of level, read the height at the wheel itself. Aligning
+    # to the nearest point of a raised arc also shifts its metres slightly.
+    dz = np.abs(delta[:, 2])
+    wheel = float(np.interp(lifted.start.hold, m, dz))
+    result.height = wheel if wheel > NEAR else float(dz.max())
+    horizontal = np.linalg.norm(delta[:, :2], axis=1)
+    bent = np.flatnonzero((horizontal > NEAR) & (m < lifted.start.hold))
+    if len(bent) and horizontal.max() > dz.max():
+        result.bend = float(lifted.start.hold - m[bent[-1]])
+    return result
 
 
-def splice(pack: G.Pack, lifted: Lifted, first: int, shift: float = 0.0) -> G.Pack:
+def fit(pack: G.Pack, lifted: Lifted, f: int) -> tuple:
+    """Alignment and maximum distance over the entire original piece."""
+    match = handover(pack, lifted, f, spare=False)
+    return match.shift, match.off
+
+
+def _first_turn(drive) -> float | None:
+    """Metres along the drive to the first departure from its initial straight, ignoring stationary frames."""
+    from .real_shapes import simplify
+    # Remove pauses and sub-centimetre noise without requiring the machine
+    # to travel a minimum distance in any single picture.
+    if len(drive) < 3:
+        return None
+    corners = simplify(drive, 0.01)
+    if len(corners) < 3:
+        return None
+    points = drive[corners]
+    d = _unit(points[1] - points[0])
+    side = (points - points[0]) @ np.array([-d[1], d[0]])
+    turns = np.flatnonzero(np.abs(side) > NEAR)
+    if not len(turns):
+        return None
+    end = corners[turns[0] - 1]
+    return float(np.linalg.norm(np.diff(drive[:end + 1], axis=0), axis=1).sum())
+
+
+def mismatch(match: Match, moved, drive, *, drove=False) -> str:
+    """A refused hand-over. Only the machine's own positions can tell us it moved."""
+    distance = math.hypot(*moved[:2])
+    if distance > NEAR:
+        if drove:
+            return f"the machine has already moved {ut.m(distance, 2)}: put this step before the drive"
+        return f"the machine starts {ut.m(distance, 2)} from where it stands. Start the drive where it stands"
+    if match.bend:
+        turn = _first_turn(drive)
+        where = f"from {ut.m(turn, 1)} along the drive" if turn is not None else f"{ut.m(match.bend, 1)} along the cable from the wheel"
+        return f"the way bends too soon after pickup, {where}. Leave a longer straight stretch before the first bend"
+    if match.height > NEAR:
+        return f"the cable height differs by {ut.m(match.height, 2)}. Match the starting height to the ground along the drive"
+    return "the machine starts in a different pose. Match its starting direction to the drive"
+
+
+def splice(pack: G.Pack, lifted: Lifted, first: int, shift: float = 0.0, trim: int = 0) -> G.Pack:
     """``pack`` with the cable as it is lifted in the pictures before it is let go. ``first``: the pack's picture (from 0) the plan
-    starts at; ``shift``: of ``fit``. The pictures from ``first + lifted.until`` on stay as they are."""
+    starts at. ``shift`` and ``trim`` come from ``handover``. Pictures from ``first + lifted.until`` on stay as they are."""
     F = len(pack.table)
     until = min(first + lifted.until, F)
     if until <= 0:
@@ -854,19 +931,20 @@ def splice(pack: G.Pack, lifted: Lifted, first: int, shift: float = 0.0) -> G.Pa
     n_film = lifted.until - lifted.first + 1
     which = np.clip(np.arange(until) - first - lifted.first, 0, n_film - 1)
     used = np.unique(which)
-    line = lifted.all()[used]
-    s = lifted.start.first + shift + lifted.film.s
+    line = lifted.all()[used, trim:]
+    metres = lifted.film.s[trim:]
+    s = lifted.start.first + shift + metres
     p, m = pack.at(min(first + lifted.until, F - 1))        # where it lies in the end
     if first + lifted.until < F:                            # (it settles the last millimetres onto the cable that takes over)
-        off = at(p, m, s) - lifted.all()[n_film - 1]
+        off = at(p, m, s) - lifted.all()[n_film - 1, trim:]
         line = line + smooth((used - (n_film - 1 - SETTLE)) / float(SETTLE))[:, None, None] * off
     # Before the S it lies in its lane: what is pulled out of there slides along it, and what lies before that with it.
-    lane = min(lifted.start.lane, float(s[0] - m[0]) + lifted.start.lane)
+    lane = lifted.start.lane - metres[0] + min(float(s[0] - m[0]), 0.0)
     slid = np.zeros(len(used))
     if lane > 1.0 and s[0] > m[0] + G.NEAR:
         way = _unit(at(p, m, s[0] + 0.5) - at(p, m, s[0]))
         slid = (line[:, 0] - at(p, m, s[0])) @ way
-        w = smooth(lifted.film.s / (SLIDES * lane))[None, :, None]
+        w = smooth((metres - metres[0]) / (SLIDES * lane))[None, :, None]
         line = line * w + at(p, m, s + slid[:, None]) * (1.0 - w)
     side = G.across(line, np.broadcast_to(s, line.shape[:2]))
     table = pack.table.copy()

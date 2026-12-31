@@ -89,7 +89,8 @@ def test_every_server_named_in_the_code_is_in_the_table():
 
 def test_an_address_outside_the_table_is_none_of_its_rows():
     for s in P.SOURCES:
-        assert P.in_table(s.base + "x") == s.key
+        assert P.allowed(s.base + "x", s.key)
+        assert P.BY_KEY[P.in_table(s.base + "x")].base == s.base        # (the fine heights stand in two rows: one server)
     host = P.BY_KEY["map"].base.split("/")[2]
     for bad in (f"https://{host}.evil.org/api/x", f"http://{host}/api/x", f"https://{host}/other", f"https://{host}/api/../x",
                 f"https://{host}/api/%2e%2e/x", f"https://{host}/api/a b", f"https://{host}/api/é", ""):

@@ -138,9 +138,47 @@ def fits(scene) -> bool:
 
 
 def wants(scene, sq) -> tuple:
-    """The sources of this square, with those of the far land when it is ticked."""
+    """The sources of this square, with the photo from above and those of the far land when they are ticked."""
     mk = scene.fresing.maker
-    return place_store.wants(sq, F.policy(), mk.place_far, mk.place_far and mk.place_photo)
+    return place_store.wants(sq, F.policy(), far=mk.place_far, photo=mk.place_far and mk.place_photo, air=mk.place_air)
+
+
+def _photo(scene, k):
+    """The fetched photo when it is ticked, None = none."""
+    return k.photo if k is not None and scene.fresing.maker.place_air else None
+
+
+def lay_photo(scene) -> None:
+    """The photo on the ground of the place that stands, or off it, as the tick says – without making the place again."""
+    from . import place_photo
+    if not MP.stands(scene):
+        return
+    if not scene.fresing.maker.place_air:
+        if place_photo.on(scene):
+            MP.show_photo(scene, False)
+        return
+    k = kept(scene)
+    # (what was fetched since may be another square, or have none: what lies there stays)
+    photo = _photo(scene, k) if k is not None and MP.made(scene).get("square") == k.square.to_data() else None
+    try:
+        if photo is not None:
+            MP.set_photo(scene, photo)
+            return
+    except (ValueError, OSError, RuntimeError):        # (its file is damaged: the project's own one)
+        if not place_photo.on(scene) and not place_photo.kept(scene):
+            raise
+    if not place_photo.on(scene) and place_photo.kept(scene):
+        MP.show_photo(scene, True)
+
+
+def photo_changed(self, context) -> None:
+    scene = self.id_data
+    try:
+        if not MP.busy():
+            lay_photo(scene)
+    except Exception as ex:  # noqa: BLE001 – a tick never breaks the page
+        state(scene)["error"] = f"The photo could not be laid on the ground ({ex})"
+    maker_window.redraw()
 
 
 def fetch(scene, agree: bool = False, again: bool = False, on_done=None):
@@ -209,8 +247,13 @@ def _fetched(j, then=None) -> None:
     if scene is None:
         return
     st = state(scene)
+    was = st.get("kept")
     st.update(kept=j.kept, looked=True)
+    if MP.stands(scene) and j.kept is not None and j.kept.roofs is not None and (was is None or was.roofs is None) \
+            and MP.made(scene).get("square") == j.kept.square.to_data() and not MP.made(scene).get("roofs"):
+        j.note = (j.note + " " if j.note else "") + "The true roofs are here: Make it again puts them on the houses."
     show_picture(scene)
+    photo_changed(scene.fresing.maker, None)           # (only the photo was missing: the place stands already; never raises)
     if not bpy.app.background:
         from . import ops_panels
         ops_panels.undo_step("Real place fetched")
@@ -370,7 +413,7 @@ def make(scene, sure: bool = False, on_done=None):
     try:
         level = water(scene)
         return MP.start(scene, (lambda: k.make(level)) if k.coast is not None else k.make, k.square, country(scene), None, lambda j: _made(j, on_done),
-                        k.credits(), _far(scene, k))
+                        k.credits(), far=_far(scene, k), photo=_photo(scene, k))
     except MP.PlaceRefused as ex:
         st["error"] = str(ex)
         return None
@@ -458,6 +501,9 @@ def _made(j, then=None) -> None:
     if scene is None:
         return
     state(scene)["piece"] = ""                                # (what was picked went with the old place)
+    from . import place_photo
+    if place_photo.on(scene) != bool(scene.fresing.maker.place_air):         # ticked, or not any more, while it was made
+        photo_changed(scene.fresing.maker, None)
     if not bpy.app.background:
         from . import ops_maker_terrain, ops_panels
         hide_picture(scene)
@@ -484,7 +530,9 @@ def put_at(scene, x: float, y: float) -> str:
 
 def credit_lines(scene) -> list:
     try:
-        return F.credits(scene)
+        from . import place_photo
+        photo, k = place_photo.on(scene) or scene.fresing.maker.place_air, state(scene)["kept"]
+        return k.credits(photo) if k is not None and fits(scene) else F.credits(scene, photo)
     except Exception:  # noqa: BLE001 – a folder that is gone is said on its own line
         return []
 
@@ -515,7 +563,8 @@ def set_up_test(scene, side: float = 300.0, far: bool = False) -> dict:
     set_square(scene, k.square)
     st = state(scene)
     st.update(kept=k, looked=True)
-    got = MP.make_now(scene, k.make, k.square, country(scene), None, k.credits(), (PL.L.Invented(), False) if far else None)
+    got = MP.make_now(scene, k.make, k.square, country(scene), None, k.credits(), far=(PL.L.Invented(), False) if far else None,
+                      photo=_photo(scene, k))
     if machines(scene):
         put_at(scene, *TEST_MACHINE)
     from . import world
@@ -654,7 +703,7 @@ class FRESING_OT_place_choose(_Op, bpy.types.Operator):
 
 
 class FRESING_OT_place_get(_Op, bpy.types.Operator):
-    """Gets the map, the heights and the land cover of this square from the servers in the list. Only what is missing is asked for; the files are kept beside your project"""
+    """Gets the map, the heights and the land cover of this square, in the Netherlands also its roofs and the photo from above when it is ticked, from the servers in the list. Only what is missing is asked for; the files are kept beside your project"""
     bl_idname = "fresing.place_get"
     bl_label = "Get the map"
     agree: BoolProperty(options={"HIDDEN", "SKIP_SAVE"}, description="The list was agreed to")
@@ -1121,6 +1170,11 @@ MAKER_PROPS = {
     "place_level": units_fields.shown_in(FloatProperty(
         name="Level above NAP", default=0.0, min=-5.0, max=6.0, subtype="DISTANCE", unit="LENGTH",
         description="Where the sea stands, above the Dutch zero level (NAP). Below it is minus"), "distance"),
+    "place_air": BoolProperty(
+        name="Photo from above on the ground", default=False, update=photo_changed,
+        description="The ground wears a photo taken from a plane when the camera looks from high up: a little from 60 m above the "
+                    "ground, all of it from 120 m. Lower down the app's own grounds stay, because the photo has houses, cars and "
+                    "shadows lying flat on it. The view shows it when it is set to Rendered. Only in the Netherlands"),
     "place_far": BoolProperty(
         name="Land to the horizon", default=True, update=far_changed,
         description="Behind the square the real hills, woods, fields, towns and water go on for 30 km. It is fetched and made "
