@@ -312,6 +312,7 @@ class Shape:
             for dj, di, v in w:
                 q[1 + dj:ny + 1 + dj, 1 + di:nx + 1 + di] += out * v / tot
             s = src + q[1:-1, 1:-1]
+        self._top = None
         self._margin = None
         self.fall = np.log1p(0.5 * s + 0.5 * _blur(s, 1))
         self._fm = Measured(self.fall, x0, y0, c)
@@ -464,8 +465,19 @@ class Shape:
 
         def one(u, v, w):
             m = self.m
-            return m.grid(m.z, u, v) + self._raw(u, v, w) - m.grid(self.over, u, v) + self._peaks_at(u, v)
+            h = m.grid(m.z, u, v) + self._raw(u, v, w) - m.grid(self.over, u, v)
+            if self.k.plates > 0.6:                               # a table's rim is level: nothing stands up over all the points around it
+                h = np.minimum(h, m.grid(self._table(), u, v, "line") + 2.0 + 0.8 * noise(u, v, 30.0, self.seed + 78, 2))
+            return h + self._peaks_at(u, v)
         return np.reshape(_parts(one, x.size, x.ravel(), y.ravel(), far.ravel()), shape)
+
+    def _table(self):
+        """The highest of the nine measured points around each."""
+        if self._top is None:
+            q = np.pad(self.m.z, 1, mode="edge")
+            ny, nx = self.m.z.shape
+            self._top = np.maximum.reduce([q[a:a + ny, b:b + nx] for a in range(3) for b in range(3)])
+        return self._top
 
     # ---- what lies on it
     def cover(self, x, y, z, gx, gy, bowl=None, spacing: float = 0.0) -> dict:

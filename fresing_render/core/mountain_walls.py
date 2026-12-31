@@ -171,7 +171,7 @@ def skin(shape, square, fine: Fine | None = None, near: float = 0.0, part=None, 
         round_ = MS._parts(lambda u, v: g.grid(square.h, u, v), len(p), p[:, 0], p[:, 1])
         p[:, 2] = p[:, 2] * (1 - rim) + round_ * rim                  # between the grid's points the ground is round, not flat
         size = fine(p)
-        share = {k: np.clip(soft(square.cover[k]), 0, 1) for k in MS.LAYERS}
+        share = _moraine({k: np.clip(soft(square.cover[k]), 0, 1) for k in MS.LAYERS})
         out, crack, bed = shape.rock(p, size)
         wall = np.clip(MS.smooth(0.0, 0.5, soft(square.wall)) + 0.6 * share["rock"], 0.0, 1.0)
         fineness = np.clip(0.9 / np.maximum(size, 0.05), 0.0, 1.0)    # small things only where there are points to show them
@@ -540,6 +540,14 @@ def stones(shape, square, eyes=(), near: float = 45.0, most: int = 200_000, edit
 
 # ------------------------------------------------------------------------------------------------------------ the ice
 
+def _moraine(c: dict) -> dict:
+    """The shares as the ground is painted: under the ice's thin edge lies its rubble, no white rim."""
+    if not np.any(c["ice"] > 0):
+        return c
+    ice = MS.smooth(0.80, 1.0, c["ice"])
+    return {**c, "ice": ice, "scree": c["scree"] + c["ice"] - ice}
+
+
 def glacier(shape, square, edge: float = 1.0) -> Mesh | None:
     """The ice as a surface of its own, with crevasses across its flow where it bends over a step and along its sides, dirt
     lines down its length; None: no ice here."""
@@ -625,7 +633,7 @@ def ground(shape, square, under=None) -> Mesh:
     a = (j * nx + i).ravel()
     f = np.concatenate([np.stack([a, a + 1, a + nx + 1], 1), np.stack([a, a + nx + 1, a + nx], 1)])
     p = np.column_stack([X.ravel(), Y.ravel(), square.h.ravel()])
-    c = square.cover
+    c = _moraine(square.cover)
     tone = MS._parts(lambda q: tones(shape, q), len(p), p)
     gy, gx = np.gradient(MS._blur(square.h, max(int(round(3.0 / square.step)), 1)), square.step)
     w = np.flatnonzero(c["scree"].ravel() > 0.01)
@@ -678,7 +686,7 @@ def far(shape, square, fine: Fine | None = None, cell: float = 64.0) -> Mesh:
     deg = np.degrees(np.arctan(np.hypot(gx, gy)))
     d = np.hypot(np.maximum(np.maximum(x0 - p[:, 0], p[:, 0] - x1), 0), np.maximum(np.maximum(y0 - p[:, 1], p[:, 1] - y1), 0))
     wall = MS.smooth(shape.k.wall - 6.0, shape.k.wall + 3.0, deg) * MS.smooth(0.0, 40.0, d)      # (nothing at the edge: no step)
-    k = MS._parts(lambda *u: shape.cover(*u), len(p), p[:, 0], p[:, 1], z, gx, gy)
+    k = _moraine(MS._parts(lambda *u: shape.cover(*u), len(p), p[:, 0], p[:, 1], z, gx, gy))
     n = len(p)
     out, crack, bed = shape.rock(p, away)
     if shape.sea is not None:
