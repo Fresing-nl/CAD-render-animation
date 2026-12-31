@@ -41,7 +41,7 @@ HEAVY_FROM = 25.0
 LAT_MOST = 85.0                 # degrees north or south: the maps of the world end there, and a square round a pole has no box
 SIZE_MOST = 12_000.0           # m a side: more is no longer one flat map
 FINE_TO = 4.0                  # km² with a ground point every metre; 2 m above
-SPAN_MOST = 20.0               # m: a road runs over a narrower river as its own deck; over a wider one it is a bridge
+SPAN_MOST = 20.0               # m: cutoff for inferred spans only; a mapped bridge also spans a narrow river
 STEEP = 0.78                   # rise per metre (38 degrees): steeper ground is rock
 PORTS = {"port", "harbour", "industrial", "commercial", "depot", "works", "retail"}
 NO_GARDEN = {"park", "pitch", "playground", "cemetery", "forest", "wood", "golf_course", "sports_centre", "allotments", "stadium",
@@ -446,7 +446,11 @@ class _Maker:
             if th.what == "farmland":
                 f = _digits(th.id) * 7919 % 10_007 % len(TB.FIELDS)      # the same field, the same ground
                 shares, key = TB.FIELDS[f], ("farmland", f)
-                self.fields += 1
+                crop = th.tags.get("crop", "").strip()
+                if crop and crop not in ("yes", "no", "unknown"):
+                    self.fact("fields", "crop", crop, "map", "the crop named on the map", th.id)
+                else:
+                    self.fields += 1
             if shares is None:
                 continue
             s = th.tags.get("surface", "")
@@ -460,7 +464,7 @@ class _Maker:
             self.leave(f"land marked '{what}': no ground of its own", n)
         if self.fields:
             self.fact("fields", "ground", "grass or ploughed", "guess",
-                      f"{self.fields} fields: the map does not say what grows on them")
+                      f"{plural(self.fields, 'field')} where the map does not say what grows")
 
     def shares(self, d: dict) -> np.ndarray:
         v = np.zeros(T.SLOTS)
@@ -807,8 +811,7 @@ class _Maker:
                 self.place.raw.tunnels.append((n, e, True))
 
     def bridges(self, spans: list, under: list) -> None:
-        """Bridges over a street, a railway or standing water are left open and listed; one over a brook or over nothing
-        the map knows is a street like any other."""
+        """Leave the span open for a deck where there is something to cross."""
         self.kept_spans = []
         if not spans:
             return
@@ -831,6 +834,7 @@ class _Maker:
         for k in range(len(spans)):
             groups.setdefault(find(k), []).append(k)
         A, B, owner = [], [], []
+        streets = {w.name for _, _, _, w in under if w is not None}
         everything = under + spans
         for n, (_th, q, _k, _w) in enumerate(everything):
             A.append(q[:-1])
@@ -882,6 +886,20 @@ class _Maker:
                     b_ = self.w.bodies[no - 1]
                     over.add(b_.row.words if not b_.things else b_.things[0].tags.get("name") or b_.row.words)
                     need = max(need, b_.level + TB.BRIDGE_CLEAR["water"])
+                # A layer alone is weak evidence. For an explicit bridge check the actual channel too, without
+                # changing the wide-water mask shared with the railways or rasterising every small stream.
+                if th.tags.get("bridge", "no") not in ("no", ""):
+                    for river in self.w.rivers:
+                        if river.width >= SPAN_MOST:
+                            continue
+                        left, bottom, right, top = river.bounds()
+                        if x1 < left or x0 > right or y1 < bottom or y0 > top:
+                            continue
+                        d, _, _, level = river._sn(m[:, 0], m[:, 1], river.width / 2)
+                        hit = d <= river.width / 2
+                        if hit.any():
+                            over.add(river.id)
+                            need = max(need, float(level[hit].max()) + TB.BRIDGE_CLEAR["water"])
                 for no in np.unique(self.wide[j, i]).tolist():
                     if no:
                         over.add(self.w.rivers[no - 1].id)
@@ -896,7 +914,9 @@ class _Maker:
                 lv = np.maximum(self.w.dry[j, i], need)
                 deck[len(under) + k] = float(lv.max())
                 wide = way.width if way is not None else 4.5
-                name = self.names(th.tags.get("bridge:name") or th.tags.get("name", ""), "bridge")
+                # A bridge segment often repeats the road name. Leave that id for the editable approach.
+                label = th.tags.get("bridge:name") or th.tags.get("name", "")
+                name = self.names(f"{label} bridge" if label in streets and label else label, "bridge")
                 self.place.bridges.append(PR.Bridge(name, th.tags.get("name", ""), tuple(map(tuple, q.tolist())), wide,
                                                     (float(lv[0]), float(lv[1])), ", ".join(sorted(over)), way is None,
                                                     way is not None and not way.row.kind))
@@ -1097,9 +1117,16 @@ class _Maker:
     def paint(self) -> None:
         g, t = self.g, self.t
         self.code[self.quay] = self.code_of("quay", {"concrete": 1.0})
-        for slot, wide, A, B in self._strip_groups():
-            d = P.near(g, A, B, max(wide / 2, 0.6 * t.step))
+        tread = None
+        for rail, slot, wide, A, B in self._strip_groups():
+            # Even a diagonal path between grid points needs the nearest vertices on its own surface.
+            half = max(wide / 2, (0.6 if rail else 0.71) * t.step)
+            d = P.near(g, A, B, half)
             self.code[np.isfinite(d)] = self.code_of(("strip", slot), {slot: 1.0})
+            if not rail:
+                if tread is None:
+                    tread = np.zeros(g.shape, bool)
+                tread |= d <= max(0.71 * t.step, half - 0.5 * t.step)
         if len(self.w.bodies):
             sandy = np.array([b.what in ("sea", "lake", "lagoon", "tidal_channel") for b in self.w.bodies])
             wet = self.w.own > 0
@@ -1117,6 +1144,8 @@ class _Maker:
                 t.paint[k] = 0.0
                 continue
             t.paint[k] = P.blur(v[self.code], 1, 1)
+            if tread is not None:
+                t.paint[k, tread] = v[self.code[tread]]
             total += t.paint[k]
         t.paint /= np.maximum(total, 1e-6)
 
@@ -1126,8 +1155,39 @@ class _Maker:
             e = groups.setdefault((rail, slot, round(wide, 1)), [[], []])
             e[0].append(q[:-1])
             e[1].append(q[1:])
-        for (_rail, slot, wide), (A, B) in sorted(groups.items()):
-            yield slot, wide, np.vstack(A), np.vstack(B)
+        for (rail, slot, wide), (A, B) in sorted(groups.items()):
+            yield rail, slot, wide, np.vstack(A), np.vstack(B)
+
+    def _paving(self):
+        """Unblurred paving and strips, including the vertices that feed the faces along their edges."""
+        hard = np.array([s[PR.T_SLOTS["asphalt"]] + s[PR.T_SLOTS["concrete"]] >= 0.5 for s, _, _ in self.codes])
+        for key, n in self.code_no.items():
+            if isinstance(key, tuple) and key[0] == "strip" and key[1] != "grass":
+                hard[n] = True
+        mask = hard[self.code]
+        # Expand by one vertex in both directions. A diagonal path touches the opposite corner too.
+        for axis in (0, 1):
+            a = np.moveaxis(mask, axis, 0)
+            both = a[1:] | a[:-1]
+            a[1:] |= both
+            a[:-1] |= both
+        return mask
+
+    def _mow_roads(self, grass):
+        """A street's painted ground stops 60 cm inside its walk. Follow the actual ribbon instead."""
+        t = self.t
+        for road in self.net.roads:
+            if road.surface != "ribbon":
+                continue
+            win = t.window(*road.bounds(), pad=1)
+            if win is None:
+                continue
+            xy = road.line().xy
+            tol = 0.1 * t.step
+            q = xy[P.simplify(xy, tol)]
+            grid = P.Grid(t.win_rect(win)[:2], t.step, grass[win].shape)
+            reach = road.edge + tol + math.sqrt(2) * t.step
+            grass[win][np.isfinite(P.near(grid, q[:-1], q[1:], reach))] = 0.0
 
     def plants(self) -> None:
         t, g, sc = self.t, self.g, self.place.scatter
@@ -1142,13 +1202,18 @@ class _Maker:
                 ("scrub", "bush", "Bushes", P.blur(scrub * dry, 1, 1)),
                 ("trees", "broadleaf", "Single trees", singles)]
         if self.grass or self.grass is None and self.width * self.depth <= 1.0e6 + 1:
-            jobs.append(("grass", "grass", "Grass", np.where(dry, 1.0, 0.0).astype(np.float32)))
+            grass = dry.astype(np.float32)
+            self._mow_roads(grass)
+            jobs.append(("grass", "grass", "Grass", grass))
         if spots is not None and spots.any():              # a tree in a paved street stands in a spot of open ground
             t.paint[:, spots] = 0.0
             t.paint[0, spots] = 1.0
         t.refresh_all()
         self.hold_water()
+        paving = self._paving()
         for n, (lid, kind, name, a) in enumerate(jobs):
+            if a is not None and lid != "trees":           # keep individually mapped trees in their open spots
+                a[paving] = 0.0
             if a is None or not a.any():
                 continue
             ly = S.Layer(lid, kind, seed=n + 1, name=name)

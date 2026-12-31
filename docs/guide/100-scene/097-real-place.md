@@ -29,6 +29,10 @@ the ground afterwards, one by one.
 
 <img src="img/real_place.png" alt="The same village made: ground, streets with crossings, houses and trees from above">
 
+**On the ground** the grass stops at paving, walks and drives. A narrow path keeps its surface down the middle
+and blends into the ground at the sides. On a two-lane motorway a dashed line separates the lanes. A single-lane
+slip road has only edge lines.
+
 **On the Dutch coast** the dunes, the beach and the sea bed come from measured heights by themselves. Box 4 then shows where the
 water stands: **Low**, **Mean** or **High** of the nearest tide gauge, or a level you type (above NAP). They are averages, never
 today's water. Press **Make it again** after a change. Land that lies lower than the sea (a polder) is lifted to just over the
@@ -65,6 +69,8 @@ anywhere else. A square larger than 25 km² gets the true ground, but not the tr
 **What is not there, and what is a guess** at the bottom names it: a bridge or tunnel that could not be built and why, some things the
 map has that are not made, and which building heights are guesses because the map does not say them. Houses have walls and a roof but no
 windows or doors: add them on the **Workshop** tab where the camera comes close.
+A bridge marked on the map counts even over a narrow canal. A guess at the deck height stays out of the building
+count. If the map names a crop, the page keeps the name even when it has to estimate how the ground looks.
 
 <a id="real-place-pieces"></a>
 #### Bridges, quays, fences and gardens
