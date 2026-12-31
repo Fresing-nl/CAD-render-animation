@@ -294,7 +294,7 @@ run below the glass now. On double-deckers Random leaves low stripes out. The 5,
 - **People and better seats** wait for 0888e, moving doors for 0888f.
 - **The sign by day:** in bright sun, seen at a slant, the sky in the windscreen hides it, as on the line-up. It reads well from the front and at dusk (0888b's pictures).
 
-**Runs:** three pushes with `[full run]`, one run to its end. The first went red at the build (the guide's picture was not in yet), the second was replaced early by a better PC-check picture. The third had one red piece, real app r38 (`ui_test_server.py`, 22 of 25); only that piece is being run again (this line is brought up to date before the task is queued).
+**Runs:** three pushes with `[full run]`, one run to its end. The first went red at the build (the guide's picture was not in yet), the second was replaced early by a better PC-check picture. The third had one red piece, real app r38 (`ui_test_server.py`, 22 of 25); only that piece was run again: green.
 **For the lead:** `ui_test_server.py` looks for leftovers on the server in the moment the job reads "done", while the app may still be tidying up; then "Remove" is refused too and three checks fail at once. Read from the log and the test, not proved. Letting it wait for the clean-up should mend it.
 **Model:** Opus · Medium: right for it.
 
