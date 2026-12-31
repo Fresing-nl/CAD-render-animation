@@ -54,7 +54,7 @@ class FRESING_OT_veh_inside(O._Selected, bpy.types.Operator):
     def description(cls, context, properties):
         says = {"seat": "Sits on a seat and looks across the car", "door": "Stands beside a door and looks along the car", "end": "Stands at one end and looks along the whole car",
                 "cab": "Stands in the driver's cab and looks over the desk at the way ahead"}
-        return says.get(properties.place, cls.__doc__) + ". The camera rides with the car. The car gets Full detail: the first time that takes up to a minute"
+        return says.get(properties.place, cls.__doc__) + ". The camera rides with the car. The car gets Full detail: the first time that takes up to two minutes"
 
     def execute(self, context):
         root, scene = O.selected(context)[0], context.scene
