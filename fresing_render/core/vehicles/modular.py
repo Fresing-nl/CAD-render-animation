@@ -247,7 +247,7 @@ def level_of(m: Module, level: str) -> str:
 def most_of(m: Module, budget: dict, kind: str, level: str) -> int:
     """The most triangles of a module at a level."""
     own = (m.budget or budget.get(kind) or (FULL_MOST[kind],))
-    return max(FULL_MOST.get(kind, 0), own[0]) if level == FULL else own[LEVELS.index(level)]
+    return max((getattr(budget, "full", None) or FULL_MOST).get(kind, 0), own[0]) if level == FULL else own[LEVELS.index(level)]
 
 
 def model_of(p: Piece, level: str, split: bool, budget: dict) -> kit.Model:

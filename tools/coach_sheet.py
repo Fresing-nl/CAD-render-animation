@@ -81,7 +81,7 @@ def main():
     for i, n in enumerate(a.cars):
         turned, n = n[0] == "=", n.lstrip("=")
         choices = {**json.loads(a.each), **own.get(i, {})}
-        sp, _m = T.model(n, a.level, "body", **choices)
+        sp, _m = T.model(n, "light", "body", **choices)
         long = F.FRAME.layout(sp).length
         ob = T.put(scene, n, a.level, a.colour, "DRIVING" if a.dusk or a.lit else "OFF", a.grey, "", **choices)
         for e, c in L:                                             # white only at the very front, red only at the very end
