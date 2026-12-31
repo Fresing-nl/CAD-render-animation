@@ -678,7 +678,8 @@ size, and fits a 1080p screen.
    **Check** runs along the whole slider and finds the **events** – lift-off, hand-overs, a rope going slack –
    and the stretches where a few centimetres of hook move tonnes. Each hook carries its own gear in the capacity
    check. If a block or hoist rope runs into its own crane, the warning names the crane, the part, the slider
-   percentage and the overlap. In **Events**, click the percentage beside the hook room event to see it.
+   percentage and the overlap. The crane’s plan sheet includes the same check. In **Events**, click the
+   percentage beside the hook room event to see it.
    Check the shared load separately. The slings and shackles of such a lift are **not
    checked** – Check and the sheets say so: check each one by hand against its WLL and leg angle.
 6. **Events** (folded): each event's place; **Go** puts the slider there, the pencil renames it.

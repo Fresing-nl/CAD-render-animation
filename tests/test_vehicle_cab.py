@@ -266,3 +266,16 @@ def test_signs_and_lists():
 def test_a_broken_text_is_said_in_words(bad):
     got = V.problems(text(cab={**CAB_TEXT, **bad}))
     assert got == [] if bad == {"mirrors": []} else got and got[0].startswith("cab: ")
+
+
+def test_square_front_hatch_clears_the_cowl_lip():
+    from fresing_render.core.vehicles import kit, parts
+
+    cab = cab_kit.cab("long_square", level="light", split=True)
+    pieces, doors, _ = CM.split(cab, "long_square")
+    lip, = [p for p in pieces if p.name == "COWL LIP"]
+    _, fixed = tree(lip)
+    hatch = kit.join([p for p in pieces if p.node == "hatch"])
+    for share in np.linspace(0, 1, 51):
+        _, moved = tree(parts._swung(hatch, doors["hatch"], share))
+        assert not fixed.overlap(moved), share

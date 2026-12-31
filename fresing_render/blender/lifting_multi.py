@@ -660,6 +660,16 @@ def _slider_joint(scene, it, batched: bool = False):
 # ---------------------------------------------------------------------------------------------------------------------
 # check, rename, delete
 
+def hook_room(scene):
+    """Geometry callback for Check and the sheets. The shared load is not rigid on either hook."""
+    from . import lifting_room
+
+    def check_crane(name, read, times):
+        return lifting_room.check(scene, _crane(scene, name), None, read, times, slider=True)
+
+    return check_crane
+
+
 def check(scene, it) -> MM.Checked:
     """The lift's check (0609 ``Lift.check``): events (named by the user's names), bands, worst moments. The events
     become the master slider's stops."""
@@ -670,25 +680,7 @@ def check(scene, it) -> MM.Checked:
         raise MM.LiftError("Propose the lift first: there is nothing to check yet.")
     from . import lifting_multi_sea
     lift.sea = lifting_multi_sea.sea_of(scene, it)
-    ck = lift.check()
-    # Follow the same played joints as each hook's load check. A shared
-    # beam does not hang rigidly from either block.
-    from . import lifting_room
-    for name, found in ck.worst.items():
-        times = lift.keys() + [t for t, _ in found.moments]
-        room = lifting_room.check(scene, _crane(scene, name), None,
-                                  lambda t, key=name: lift.joint_values(t)[key], times, slider=True)
-        if room is None:
-            continue
-        room.words = f"{name} – {room.words}"
-        found.worst[room.id] = room
-        ck.rows[name] = MM.ordered(found.worst)
-        if room.t is not None:
-            found.moments.append((room.t, room.status))
-            found.moments.sort()
-            ck.events.append(LMC.Event(float(room.t), f"{name} hook room", {"id": f"room:{name}"}))
-        ck.problems.append(room.words)
-    ck.events.sort(key=lambda e: e.at)
+    ck = lift.check(hook_room=hook_room(scene))
     have = {e.event: e.name for e in it.events}
     it.events.clear()
     for e in ck.events:

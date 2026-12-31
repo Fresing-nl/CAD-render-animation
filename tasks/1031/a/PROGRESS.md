@@ -1,5 +1,7 @@
 # 1031a · The small finished ones brought together
 
+**14:15 UTC** The first run found a missing sheet row, a hatch touching the cowl and folded pipes on the hopper dredger. Fixed all three and passed the local checks. The replacement run also repeats a Windows timeout.
+
 **13:47 UTC** Guide built, ten source tests and local precheck passed. A rules-3 result now asks for a fresh check. Report included with the full run. Queue and merge stay with the lead.
 
 **13:45 UTC** 1023i caught East’s block on a crossbar while West stayed clear. The events list takes you there. All 38 path and tandem tests passed across runs. Next are the guide, precheck and full run.

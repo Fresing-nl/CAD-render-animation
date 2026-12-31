@@ -285,3 +285,8 @@ def test_each_hooks_own_gear_and_room():
     from fresing_render.blender import multi_window
     assert (hit.t, "East hook room", "room:East") in multi_window.events_of(it)
     assert any("East" in w and "slider" in w and "overlaps" in w for w in result.problems)
+    from fresing_render.blender import lifting_multi_plan
+    sheet = lifting_multi_plan.data(sc, it, views=False)
+    assert [r for r in sheet.worst["East"] if r.id == "ROOM"] == [hit]
+    assert all(r.id != "ROOM" for r in sheet.worst["West"])
+    assert any(e[0] == hit.t and e[2] == "room:East" for e in sheet.events)

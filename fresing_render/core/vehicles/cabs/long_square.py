@@ -156,7 +156,7 @@ def make(size="sleeper", level="close", split=False, open_doors=(), mirrors="gla
     c.usual_mounts(s, bumper=.40, grille=None, over=2.72)
     P, N = front_line(c.shells[1].S, [(0, 1.72)])
     c.mount("grille", P[0], N[0])
-    return c.done(s, UNDER, open_doors, logo=[(k, .50, 1.665, .56, .16, None) for k in (1, -1)], pivot=c.pivot, tilt=60.0, hatch=((1.300, 0.0, 1.855), 100.0, ("HATCH", "GRILLE", "BADGE")),
+    return c.done(s, UNDER, open_doors, logo=[(k, .50, 1.665, .56, .16, None) for k in (1, -1)], pivot=c.pivot, tilt=60.0, hatch=((1.330, 0.0, 1.855), 100.0, ("HATCH", "GRILLE", "BADGE")),
                   travel={"up": (-.020, .045), "nod": 1.0, "lean": 1.0})
 
 
