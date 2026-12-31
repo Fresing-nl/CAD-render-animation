@@ -260,3 +260,9 @@ separate choices. Combine the keys you want in one object.
   of the whole tower. Each stage starts at the preceding rim. Omit the profile for
   the usual taper. Use on a round body. Missing floors, an occupied position or
   a cut too large for the shell leave the request out.
+
+**A piece that needs the whole drawing** (1018g4, g5). Register
+`PIECES = {"building/my_style": dress}` in your own piece file. The call
+`dress(b, drawn)` runs once after the level has been chosen, even at block.
+Return the finished Drawn. Use its actual level and keep within the limits of
+[the drawing note](DRAW-API.md). Do not call draw again from dress.
