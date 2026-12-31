@@ -64,3 +64,4 @@ They are ordinary steps in 6 Animation, of the kind **Big ship**. **What** says 
 - If **Fit surroundings to the model** or a change to the water level moves the sea after Build, **Big ships** warns you. Undo the change or press **Build & play** again. The app stops a render that would use the old water level.
 - This is a picture, not a stability calculation. For the real thing ask a naval architect.
 - **Remove** (the minus beside the list) takes the ship, her tugs and the timber out of the scene. The load stays.
+<!-- End the list before the next section’s anchor when the guide is joined. -->

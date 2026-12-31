@@ -95,3 +95,4 @@ behind her, waves that come back from the quay, and water that comes to rest whe
   out of a bucket. Drops are drawn on top.
 - **Moves the water** alone leaves the part where it is. To make it bob or drift, use [**Let it float**](#let-it-float).
 - Parts thinner than 2 cm move no water, and one much smaller than the cells only a little.
+<!-- End the list before the next section’s anchor when the guide is joined. -->
