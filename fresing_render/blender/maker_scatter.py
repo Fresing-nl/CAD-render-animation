@@ -731,7 +731,7 @@ def _rebuild(name: str):
 
 
 GROUP_VERSION = 4                  # 4 = task 0819: big woods (``Big``, ``Hide in view``)
-GRASS_VERSION = 3
+GRASS_VERSION = 4
 PICTURE = 1280.0                   # points: the picture's width ``Kind.lod`` and ``Kind.far`` are meant for
 LENS_35 = 2 * 35.0 / 36.0          # the projection's x scale of a 35 mm lens: what ``Kind.lod`` is meant for
 VIEW_LOD = 0.35                    # "Full plants in the view": the detailed version that share of the distance
@@ -889,6 +889,11 @@ def grass_group():
         for k in range(4):
             term = T.math("MULTIPLY", sa[k], sw[k])
             grows = term if grows is None else T.math("ADD", grows, term)
+    from ..core import ground_wear
+    used = T.n("FunctionNodeSeparateColor", {0: T.attr(ground_wear.USE, "FLOAT_COLOR")}).outputs
+    # Keep a thin, uneven fringe. No clumps in the middle of a beaten shortcut.
+    free = T.math("MAXIMUM", 0., T.math("SUBTRACT", 1., T.math("MULTIPLY", 1.65, used[0])))
+    grows = T.math("MULTIPLY", grows, free)
     dens = T.math("MULTIPLY", T.math("MULTIPLY", ch, grows), G["Density"])
     dist_pts = T.n("GeometryNodeDistributePointsOnFaces", {"Mesh": tiles, "Density": dens, "Seed": G["Seed"]},
                    distribute_method="RANDOM")

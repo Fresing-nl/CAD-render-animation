@@ -36,6 +36,11 @@ The map keeps these details even where the scene does not draw them yet.
 and blends into the ground at the sides. On a two-lane motorway a dashed line separates the lanes. A single-lane
 slip road has only edge lines.
 
+Look near gates and entrances for worn approaches, and along ditches for a damp bank. People can cut the bend of a path.
+A bench, stop or swing marked on the map can leave a bare patch even where the app has no model for the object yet.
+These signs of use are estimates. The ground under a building or gate follows it when you move it. Marks from the
+map itself stay where the map put them.
+
 **On the Dutch coast** the dunes, the beach and the sea bed come from measured heights by themselves. Box 4 then shows where the
 water stands: **Low**, **Mean** or **High** of the nearest tide gauge, or a level you type (above NAP). They are averages, never
 today's water. Press **Make it again** after a change. Land that lies lower than the sea (a polder) is lifted to just over the
