@@ -58,6 +58,22 @@ Proposals B and a small D of the reading: what goes down lifts the water round i
 
 ### 1026d · The white line goes along
 
+#### 31 December afternoon · Follow-up to run 52968536672
+
+**All seven together.** Brought main `ebfa21b77` into the task branch after 1022 landed in 0.2.748. Kept the far shore update before the deck flood and final edge update, and kept both the 0890f report and the 0890f3 brief. Main's whole Learning hub sets stay. The shared list tool again reported the same 11 crane curves described below. Main had no change to the stored step reference since the fork. Kept the branch reference, including its ship settings.
+
+**Delete, Undo and Redo.** Blender may unlink the container or clear its reference completely. In the latter case the old code could no longer reach the foam through the container. The new test failed with its wet band still visible. The app now uses the key on the floating rig to hide just that object's foam and band in the view and render. The existing update after Undo and Redo checks them again. No new work during playback. Both forms of deletion passed twice through Undo and Redo with the buoy still visible.
+
+**Guide.** One contents entry for **Poses & exploded views**. The link and search result for **Exploded views** still go straight to it. Motion went from 1,009 to 992 pixels in local Chromium at 1920 × 1080. The limit stays 1,032. The ground marks question came fourth with twenty extra sections. Joining the headings also moved the bearing question to fourth. With both suggested rows in the word list, both now come first in the built guide. All 46 guide and search tests passed. Chromium blocks local file URLs here, so Playwright loaded the test HTML in memory.
+
+**Local checks.** Linux CPU, Blender 5.2.3 LTS as a Python module. All 143 tests passed in this follow-up, including the 46 above, 67 float, sea, wake and flood tests, four more on the moving edge and 26 on compatibility and the shared lists. The local precheck passed with 177 jobs planned. It compared versions with main only.
+
+**Window test.** The standalone download and checksum returned HTTP 403. The module has no interactive window and crashed with the window override. With the background context and explicit undo steps, the float UI script's checks for Build, Stop, deletion and two rounds of nine steps back and forward passed. The full window test, Windows and the GitHub verdict remain for the lead. This environment permits Git over HTTPS for selected repositories and blocks the Actions API.
+
+**Runs and effort.** One new full run requested after the combined run failed. No queue or merge into main. Assigned GPT-6.3 Astra · High. The session identifies GPT-6 without a visible picker suffix or effort. High was appropriate for Blender's two deletion paths and repeat Undo. No subagents.
+
+#### Earlier work
+
 **31 December · Seven tasks together on `task/1026d-one-order`.** The original 1026d change (`74a6db4b0`) started with the common water work on 1026e. It now includes 1026c `b76b3c041` and 1026e `9e503cefd`, then 0890f `5b601ec1f` (including 0864a `4a8c4a3db`), 0862e `89410063d` and 0838d `890fce268`. Updated through main `830f5a8e9`. All seven have their own What's new file and a Done row on this branch. Only the running line went to main. The lead handles the queue and merge after approval of 0890f and 0838d.
 
 **What changed since run 52858361052.** The marks for `fr_wr` and `fr_wz` came with 1026e. Both are derived wake data. The speedboat question used to put the demo, deck cranes and big ships first. It now finds **A fast boat** first. When the guide joined the chapters, the last list in **Big ships** took in the anchor of **Poses & exploded views**. That lost two pose questions in the app. Closed the list before the anchor, also before **Let it float**. Checked the headings in the built page.
