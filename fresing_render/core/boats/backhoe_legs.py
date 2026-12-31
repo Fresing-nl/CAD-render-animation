@@ -49,21 +49,6 @@ def _walk(p, v, out, many):
         many += K.guard([(b+2.35*g,-2.62*g,0),(a-2.42*g,-2.62*g,0),(a-2.42*g,2.64*g,0),(b+2.35*g,2.64*g,0)])
 
 
-def grip(p, rear):
-    """Lower collar travels with the pole. Upper dogs engage only at indexed stops."""
-    t = p.step
-    if not p.walking:
-        return 1.75, True
-    release, up, lower, down = (250,270,310,330) if rear else (60,120,210,250)
-    dz = p.legs[2 if rear else 0][2] - p.bed + .5
-    # Lower lock takes the preload too. Return unloaded on the fixed lock.
-    if t<60 or t>=330:
-        return 1.50+p.ease_down, t in (0,360)
-    if release<=t<=down:
-        return .75+dz, up<=t<=lower
-    return .75, True
-
-
 def draw(p, v, out, many, lamps):
     _walk(p,v,out,many)
     g = p.g
@@ -76,7 +61,7 @@ def draw(p, v, out, many, lamps):
         out.append(P.rbox("SPUD","workpipe",(2*r,2*r,p.pole-1.2*g),(x,y,(z+1.2*g+head)/2)))
         out.append(P.rbox("CROWN","upper",(2*r,2*r,.36),(x,y,head+.18)))
         _frame(out,"GUIDE BASE",x,y,foot+.15,1.61*g,.80*g,.30)
-        lower, locked = grip(p,rear)
+        _, lower, locked = p.jack(rear)
         for h,title in ((3.5,"UPPER LOCK"),(lower,"CLIMBING LOCK")):
             _frame(out,title,x,y,foot+h,1.08*g,.8*g,.35)
         for s in (-1,1):
@@ -108,7 +93,9 @@ def draw(p, v, out, many, lamps):
                         out.append(P.rbox("DECIMETRE","white",(.22*g,.015,.024),(x-.14*g,y+s*r,h+tick*.1)))
             if v.close:
                 out.append(P.rbox("PIN STRIP","steel",(.012,.22,p.pole-3),(x+s*r,y,z+p.pole/2)))
-                for h in np.arange(z+1.5,head-1.49,.25):
+                datum = 9*p.k+.5
+                first = datum-.25*np.floor((datum-1.5)/.25)
+                for h in np.arange(z+first,head-1.49,.25):
                     out.append(P.cyl("PIN BORE","dark",(x+s*r,y,h),(x+s*(r+.009),y,h),.065,10))
         if not rear and v.near:
             inside = -np.sign(y)

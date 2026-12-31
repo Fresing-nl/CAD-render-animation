@@ -1,7 +1,7 @@
 """The walking hull and the equipment that fits its three trunks (0890e4)."""
 import numpy as np
 
-from .. import plain as P, ship_kit as K, steel_house as S
+from .. import fit as F, plain as P, ship_kit as K, steel_house as S
 from ..backhoe import Plan, Pontoon
 from ..dredge_gear import beam
 from ..hull import arrays
@@ -28,6 +28,9 @@ def _hull(v):
         for s in (-1, 1):
             y = s*f.beam/2
             parts.append(P.slab("BOOT BAND", "rubber", f.stern+1.1*f.plan.g, f.bow-1.1*f.plan.g, y-.014, y+.014, -.19, .12, 0))
+            if v.name:
+                h = min(.32, z*.36)
+                parts.extend(F.letters(v.name[:15],h,lambda a,b: ((f.bow-.18*f.length-f.plan.bow-a*s,s*(f.beam/2+.025),.44*z+b),(0,s,0)), name="NAME"))
             for x in (f.stern+1.5, f.bow-1.5):
                 for i in range(-int(5*f.draught), int(5*z)):
                     parts.append(P.slab("DRAUGHT TICK", "white", x, x+(.28 if i%5 == 0 else .13), y-.023, y+.023, i*.2, i*.2+.032, 0))
@@ -115,6 +118,6 @@ MODULES = (
                  Number("step", "Walk one step", 0, 360, 1, "s", True, "Hull"),
                  Number("fill", "Barge before this scoop", 0, 100, 1, "%", True, "Hull"))),
     Thing("backhoe", "Backhoe, supports and receiving barge", _plant, where="bow", weight=0, ships=(35.87, 72),
-          asks=("cuts", "depth", "name"), needs=(("walking_wells", "The three legs need a pontoon with walking wells"),),
+          asks=("cuts", "depth"), needs=(("walking_wells", "The three legs need a pontoon with walking wells"),),
           size=lambda v: (_plan(v).length, _plan(v).beam, _plan(v).pole), rooms=_rooms, distant=_far,
           cargo=_cargo, mass=lambda v: 85*_plan(v).g**2, high=lambda v: 1.85, limits=(370000, 74000, 7450)))

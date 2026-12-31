@@ -55,7 +55,7 @@ def _upper(parts, v, k):
         return [(-r*math.cos(a), -r*math.sin(a)) for a in arc]
     parts.extend([K.plate("TURNING FLOOR", "workgear", [(3.1,-3.4),(3.1,3.4),*back(5.65)], 1.15,1.5),
                   K.plate("TAIL WEIGHT", "workgear", back(5.65)+back(4.3)[::-1], 1.5,3.60),
-                  P.slab("ENGINE BAY", "crane", -4.18,-.38,-1.3,1.3,1.5,3.7,.08),
+                  P.slab("ENGINE BAY", "crane", -4.04,-.38,-1.3,1.3,1.5,3.7,.08),
                   P.slab("CAB RISER", "workgear", -.4,1.6,1.65,3.35,1.5,2.7)])
     # Keep a man-sized seat and headroom on every machine.
     h = 2.4/k
@@ -118,7 +118,7 @@ def _bucket(parts, p, v):
         y = sign*1.22
         out.append(K.side("SCOOP CHEEK","worn",cheek,y-.035,y+.035))
         y = sign*.47
-        out.append(K.side("EAR","workpipe",[(-.47,.92),(-.38,1.13),(.44,1.56),(.27,-.11),(-.21,-.19)],y-.045,y+.045))
+        out.append(K.side("EAR","workpipe",[(-.73,1.11),(-.56,1.35),(.44,1.56),(.27,-.11),(-.21,-.19)],y-.045,y+.045))
     for y in np.arange(-.96,1,.48):
         out.append(K.side("TOOTH","steel",[(1.91,-.085),(2.4,0),(2.4,.035),(1.94,.18)],y-.135,y+.135))
         if v.close:
@@ -155,10 +155,13 @@ def draw(p, v, out, lamps):
     side = [(0,.45),(4.2,2.08),(7,1.05),(10.95,.58),(10.95,-.35),(7,-.18),(4.2,.46),(0,-.52)]
     parts.append(K.side("BOOM","workgear",side,-.55,.55).moved(about(Y,-a),q["heel"]))
     for sign in (-1,1):
-        y = sign*.56
-        parts.append(beam("ELBOW FORK","workgear",boom(10.82,.12,y),boom(12,0,y),.22,.92,Y,h1=.59))
+        y = sign*.52
+        cheek = [(10.95,.58),(12.16,.29),(12.25,0),(12.16,-.29),(10.95,-.35)]
+        parts.append(K.side("ELBOW FORK","workgear",cheek,y-.105,y+.105).moved(about(Y,-a),q["heel"]))
         parts.append(K.side("HEEL FORK","crane",[(.1,1.5),(2.15,1.5),(1.28,3.04),(.8,3.04)],sign*.69-.064,sign*.69+.064))
-    parts.append(beam("STICK","workgear",q["tail"],stick(4),.76,1.05,Y,h1=.88))
+    for sign in (-1,1):
+        parts.append(beam("TAIL FORK","workgear",q["tail"]+sign*.29*Y,stick(-.87,0,sign*.29),.17,.54,Y,h1=.99))
+    parts.append(beam("STICK","workgear",stick(-.9),stick(4),.76,1.05,Y,h1=.88))
     parts.append(beam("DIPPED STICK","ochre",stick(4),q["wrist"],.76,.88,Y,h1=.58))
     for sign in (-1,1):
         y = sign*.91
@@ -170,7 +173,8 @@ def draw(p, v, out, lamps):
     parts.append(beam("CROWD SADDLE","workgear",boom(7,.85),q["saddle"],.5,.51,Y))
     parts.append(beam("CURL STOOL","workgear",stick(.8,.35),q["curl"],.45,.38,Y))
     _ram(parts,v,"CROWD",q["saddle"],q["tail"],3.23,.215,boom(6.5,1.44,.52))
-    _ram(parts,v,"CURL",q["curl"],q["knee"],6.02,.16,stick(.51,.68,.52))
+    _ram(parts,v,"CURL",q["curl"],q["knee"],6.02,.16,stick(.51,.68,-.54))
+    parts.append(beam("CURL MANIFOLD","steel",stick(.51,.68,-.6),stick(.51,.68,0),.15,.22,Z))
     _bucket(parts,p,v)
     if v.near:
         for key,d in (("heel",.82),("elbow",.76),("wrist",.64),("lift",1.15),("rocker",.65),("knee",.84),("lug",.84),("tail",.47),("saddle",.36),("curl",.36)):
@@ -182,7 +186,10 @@ def draw(p, v, out, lamps):
         path = [boom(d,h,y) for d,h in ((.6,.84),(4.2,2.22),(6.6,1.39))]
         if i>=2 or not v.near:
             path.extend([boom(7.1,1.19,y),boom(10.75,.78,y)])
-            parts.append(P.tube("ELBOW LOOP","rubber",[path[-1],boom(11.45,1.57,y),stick(-1.16,1.43,y),stick(.17,1.13,y),stick(.51,.68,.52)],.042 if v.near else .098,10,spline=4))
+            lane = -.9-(i%2)*.17
+            arc = [path[-1],boom(11.05,1.26,lane),boom(11.94,1.82,lane),stick(-.31,1.46,lane),
+                   stick(.32,.85,lane),stick(.51,.68,-.54)]
+            parts.append(P.tube("ELBOW LOOP","rubber",arc,.057 if v.near else .098,10,spline=4))
         else:
             path.append(boom(6.5,1.44,.52))
         parts.append(P.tube("HARD LINE","steel",path,.031 if v.near else .078,8))

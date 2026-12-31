@@ -158,5 +158,3 @@ def draw(p,v,out,many,lamps):
         out.append(P.rbox("GUTTER","engine",(4.8*p.k,.22,.038),(-.32*p.k,y,.02)))
         for i in range(9):
             out.append(P.rbox("GRATE","steel",(.024,.27,.02),((1.62+.05*i)*p.k,y,.05)))
-        if v.name:
-            out.extend(F.letters(v.name[:15],.32,lambda a,b: ((-.18*p.length-a*s,s*(w+.025),.56*p.water+b),(0,s,0))))
