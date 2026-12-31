@@ -745,6 +745,20 @@ def weather_real_sun(ctx):
     return f"14:00: the sun {el:.1f}° high; 23:30: {there.sun(hour)[0]:.1f}°"
 
 
+@line("weather.report", "Weather of that day", "next",
+      what="Type fog and wind for the quay in Rotterdam, use them and change the sight again, all offline", order=1186)
+def weather_report(ctx):
+    from ...blender.lessons import weather
+    scene = _weather_scene(ctx)
+    weather._report(scene)
+    w = scene.fresing.weather
+    _check(w.real_sun and w.visibility == 300 and w.wind_from == 135 and w.wind_ref == "NORTH",
+           "The report did not set 300 m of sight and a south-east wind")
+    w.visibility = 800
+    _check(w.visibility == 800 and w.real_sun, "Changing the sight lost the real sun")
+    return "Sight 300 m, changed to 800 m, wind from 135°"
+
+
 @line("weather.rain", "Weather: rain and the wet look", "0.2.88",
       what="Storm on the quay: heavy rain falls, slanting with a gale; the crane's looks get the weather node "
            "group (wet: darker, glossy). Rendered small (processor, draft), the time compared with the "

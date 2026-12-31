@@ -192,9 +192,42 @@ Good to know:
 
 - It uses the sky of [Weather & time](#weather) and switches that on; clouds, rain and wind are still set there, and
   its clock is this one as long as the tick is on. Untick the row and everything is as it was before – your own weather
-  and its time too.
+  and its time too. If you apply a [weather report](#day-weather), its changes stay.
 - The [presets](#weather-presets) keep your place: **Sunrise** and **Sunset** take the time of that day's real sunrise and
   sunset, **Night shift** 23:00, the others leave the time as it is.
 - A [saved scene](#saved-scenes) keeps the place, the date and the time.
 - The moon is not the real one, and mountains or buildings on the horizon are not known: the sun rises over flat land.
+
+<a id="day-weather"></a>
+#### Weather of that day
+
+Use a forecast or type a report to set the weather and waves at the time you chose.
+
+<img src="img/view_day_weather.jpg" alt="Rain blowing across the quay in a south-west gale">
+
+In this example, **Wind (m/s)** is 18.9, **Wind from (°)** is 225 and **Rain (mm/h)** is 20.
+
+1. Set [Real sun for this place](#real-sun) and check the local date, time and clock. Tick **Weather of that day**
+   below it or in **Weather & time**. It starts unticked.
+2. **For a past day**, type the figures from a weather report. For example, 300 metres of sight is **0.3** in
+   **Sight (km)**. Wind is in metres per second. A south-west wind comes **from 225°**. The words beside the
+   numbers help you recognise fog, a gale or drizzle. Tick **Include waves** to enter the height, peak period
+   and compass direction they come from.
+3. **For now or the next few days**, save the project first. Tick **Include waves** if you want waves in northern
+   European waters. Click **Get forecast**. The first time, read the [terms](https://api.met.no/doc/TermsOfService)
+   and click **I agree, get forecast** only if you have authority to accept them. MET Norway logs the IP address
+   and the coordinates. **Withdraw weather permission** makes the app ask again.
+4. Check the report before clicking **Use this weather**. The forecast time shown is in UTC. Further ahead,
+   rain and snow can be averages over six hours. Sight and wave period are estimates. Check them against your
+   own report. The sea controls count the direction from the bow. Combined height includes swell, so extra
+   swell becomes zero. A Custom sea changes to North Sea when you use waves.
+5. You can still change any value under **Weather & time** or the sea controls. **Ctrl+Z** puts the previous weather back.
+   Unticking the report closes it. A film keeps the chosen weather as the sun moves.
+
+To use the forecast offline, keep the **_weather** folder beside the project, set the same place and time and
+click **Read saved forecast**. Save the project to keep your edits. Opening it, changing the time and rendering
+never ask a server. There is no history service.
+
+For work you share, credit the adapted forecast as **Based on data from [MET Norway](https://api.met.no/),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)**.
 

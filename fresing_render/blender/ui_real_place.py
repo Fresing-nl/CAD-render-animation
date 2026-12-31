@@ -102,6 +102,8 @@ def _get(col, context, ui, st, sq, got, same, fetching, making) -> None:
     if fetching:
         _progress(col, j.words, j.share)
         return
+    if j is not None and j.square is None:  # the shared downloader last ran for the weather
+        j = None
     col.enabled = not making
     if sq is None:
         ui.hint(col, context, "First pick the place.")

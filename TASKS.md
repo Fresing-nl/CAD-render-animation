@@ -903,7 +903,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0862g | **Water that moves round things: Real 3D water near the part** | worker | Opus · High | open – after 0861d, the owner's test; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0863c | **A real place from map data: "Real place" in the Outdoor tab** | worker | Opus · High | **his OK, green, queued** (30 Dec) – `claude/exciting-shannon-ssw60e` | tasks/0863-a-real-place.md |
 | 0863g | **A real place from map data: The map page in the browser** | worker | Sonnet · Medium | open – after after the new website is decided; brief later (lead) | tasks/0863-a-real-place.md |
-| 0863h | **A real place from map data: Real weather for a day** | second AI | GPT-6.3 Astra · Medium | running (second AI) – `task/0863h-real-weather` | tasks/0863-a-real-place.md |
 | 1015b | **A real place looks lived in: fronts of houses** – ten looks to pick from | worker | Opus · High | **closed – goes on as 1018** (30 Dec) | tasks/1015-a-real-place-looks-lived-in.md |
 | 1015p | **What stands in gardens, on quays and in yards, tidy to messy; where sheds and garages can be read from** (owner 30 Dec; findings only) | second AI | GPT-6.3 Astra · High | **running** (second AI, 30 Dec), findings on `main` | tasks/1015-a-real-place-looks-lived-in.md |
 | 1015c | **Things for gardens: sheds, garages, toys, bikes, furniture, what nobody shows** (owner 30 Dec) – pictures for his OK | worker | Opus · Medium | **not yet (owner 31 Dec): a bit plain, not right for close shots → 1034**; names and places go on in 1015g – `claude/lucid-planck-w4062d` | tasks/1015-a-real-place-looks-lived-in.md |
@@ -1098,6 +1097,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0863h | **Weather of that day** – type a report or check a MET Norway forecast and optional waves, then use the values and change them, also offline · tasks/0863-a-real-place.md | train |
 | 1035q | **The map is asked for more: building parts, waterfalls, locks, cliffs, steps** – core; tasks/1035-the-whole-world.md | 0.2.751 |
 | 1018x | **No two alike beside one another** – street and square planning, with before and after counts · tasks/1018-buildings-of-every-kind.md | 0.2.751 |
 | 1018u | **Fifteen styles and their core in one, older faults mended**; tasks/1018-buildings-of-every-kind.md | 0.2.750 |

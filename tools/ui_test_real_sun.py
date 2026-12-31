@@ -13,10 +13,10 @@ The log and the pictures go to $UITEST_OUT (default ~/fresing_ui_test_real_sun).
 
 META = {
     "key": "realsun",
-    "checks": 11,
+    "checks": 13,
     "run": "app",
     "about": ("Real app: Real sun for this place – the north arrow turned with the mouse, its menu, X, one Ctrl+Z per edit; "
-              "the Client view (ui_test_real_sun.py)"),
+              "the Client view and a typed weather report (ui_test_real_sun.py)"),
 }
 
 import importlib
@@ -310,6 +310,39 @@ def s_client_seen():
     with override():
         bpy.ops.fresing.workspace_pick("EXEC_DEFAULT", True, name="All functions")
     return 0.8
+
+
+@step
+def s_report():
+    form = bpy.context.window_manager.fresing_day
+    S["old_sight"] = w().visibility
+    form.shown, form.sight = True, 0.3
+    return 0.6
+
+
+@step
+def s_use_report():
+    grab("4_day_weather.png")
+    check("typing leaves the sky alone", w().visibility == S["old_sight"] and S["old_sight"] != 300)
+    with override():
+        bpy.ops.fresing.day_weather("EXEC_DEFAULT", True)
+    return 0.8
+
+
+@step
+def s_undo_report():
+    S["used_sight"] = w().visibility
+    undo()
+    return 1.2
+
+
+@step
+def s_report_back():
+    if later("the weather is back", lambda: w().visibility == S["old_sight"]):
+        return "again"
+    check("Use this weather changes sight and one Ctrl+Z puts it back",
+          S["used_sight"] == 300 and w().real_sun and w().visibility == S["old_sight"])
+    return 0.2
 
 
 @step

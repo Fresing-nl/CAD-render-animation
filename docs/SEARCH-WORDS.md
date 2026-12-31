@@ -111,7 +111,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | gcode, nc, nc program, cnc program | #cnc, #run-gcode |
 | waves, sea waves, swell, ocean, offshore | #ocean-types, #surroundings |
 | sea waves | #ocean-types |
-| sun, sunny, daylight, night, rain, fog, snow, storm | #weather |
+| sun, sunny, daylight, night, rain, fog, snow, storm, change the time of day in Weather & time | #weather |
 | lamp, lights, studio, lighting, hdri | #light-look, #light |
 | polyhaven, ambientcg, ambient cg, free sky, free textures, cc0, cc0 textures, credit line | #poly-haven, #ambientcg |
 | pbr, albedo, normal map, roughness map, texture set, diffuse map | #texture-folder |
@@ -242,6 +242,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | cam, camshaft, follower, tappet, valve, dwell, Geneva wheel, Maltese cross, indexing, latch, planetary gear, epicyclic, planet carrier, sun gear, ring gear, differential, end stop, two inputs | #follow-curve |
 | a joint that stops at its limit | #follow-curve |
 | sun position, sun path, real sun, coordinates, latitude, longitude, map link, google maps, time zone, summer time, daylight saving, north, compass, shadow study, sunrise time, sunset time | #real-sun |
+| weather of that day, weather forecast, wind report, wave forecast, MET Norway, past weather | #day-weather |
 | underwater, under the sea, below the surface, thrusters from below, hull from below, diving, submerged camera, god rays, sun beams in the water, caustics, murky water, half in half out, split shot, look under water, underwater style, deep blue, turquoise water, clear water, harbour water | #under-water |
 | under water sliders, more sunbeams, water colour greener or bluer, make the water bluer, make the water greener, less murky, brighter water, floating particles, reset the look under water | #under-water-sliders |
 | light theme | #look |
@@ -289,6 +290,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | how far can a joint go before it hits something | #joint-limits |
 | cross section of the ground, cutaway of the soil, look under the ground, inside the trench, burial depth, depth of burial, how deep is the cable, how deep the cable lies, show the depth of the cable, cable in the ground, underground, depth line, depth scale | #look-into-the-ground |
 | soil layers, strata, ground layers, earth layers, ground water, water table, geology | #look-into-the-ground-layers |
+| change ground mark colours, colours of the marks in the ground | #look-into-the-ground-marks |
 | dust, dust cloud, dust behind the machine, crumbs, clods, lumps, tread print, track print, ground water, wet ground, turbid water, murky water, cloud of sand, stirred up, visibility under water | #live-ground-look |
 | spmt, modular transporter, self-propelled, transporter, heavy haul, move a ship section, many wheels, axle lines, load-out, load onto a barge | #heavy-transporters |
 | car, truck, lorry, van, trailer | #add-vehicles |
