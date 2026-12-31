@@ -764,7 +764,7 @@ class Shell:
             L.append(dress(self.S, "DOOR HANDLE LOCK", "steel", P[0] - N[0] * .020, N[0], (.022, .022, .020), .008))
         self.cab.pair(L)
 
-    def flare(self, over, half=1.0, w=.085, out=.030, mat="black", to=-.62):
+    def flare(self, over, half=1.0, w=.085, out=.030, mat="black", to=-.62, lip=.030):
         """The wheel arch as a piece on top: a moulding with a body of its own along the line ``over`` (x, z), thick at the wheel and thin at the door."""
         a = np.asarray(over, float)[::1 if self.near else 4]
         a = a[a[:, 0] > to]
@@ -776,7 +776,7 @@ class Shell:
         t = np.gradient(P, axis=0)
         side = np.cross(N, t)
         sign = 1.0 if np.einsum("ij,ij->i", side[:, [0, 2]], a - c).mean() > 0 else -1.0
-        sec = [(-.060, -.030), (out - .012, -.030), (out, -.018), (out * .92, .010), (out * .55, w * .62), (.006, w), (-.006, w)]
+        sec = [(-.060, -lip), (out - .012, -lip), (out, .012 - lip), (out * .92, .010), (out * .55, w * .62), (.006, w), (-.006, w)]
         p = bar("ARCH FLARE", mat, P, [(q, sign * v) for q, v in sec], N, angle=28)
         self.out += [p, p.mirrored()]
 

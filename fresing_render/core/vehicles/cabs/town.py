@@ -107,7 +107,7 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="glass")
     s.strip("COWL LIP", "black", [(y, 1.766 + .014 * (abs(y) / .92) ** 3) for y in np.linspace(-.90, .90, 21)], [(0, -.028), (.014, -.024), (.018, -.012), (.006, -.004), (0, -.004)])
     s.wipers(1.792, (.70, -.08), .66, .066)
     # ---- on the sides
-    s.flare([p for p in over[2:-1] if p[1] > .80], w=.105, out=.042, to=max(-.54, B.rear + .04))
+    s.flare([p for p in over[2:-1] if p[1] > .80], w=.105, out=.042, lip=.020, to=max(-.54, B.rear + .04))
     s.rear_arch(-.04, ACZ, ARCH, 126, 176, y=1.125)
     front_arch(c, -.04, ACZ, ARCH - .001, 24, 50, y=1.030)                                          # before the wheel, down to the steps
     s.strip("ROOF GUTTER", "black", [(max(B.rear + .08, -1.45), 2.604), (.1, 2.602), (.62, 2.592), (.76, 2.545)], [(0, -.009), (.014, -.007), (.018, .003), (.012, .007), (0, .004)], "side")

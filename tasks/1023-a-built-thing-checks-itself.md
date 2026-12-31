@@ -114,3 +114,17 @@ Built on `task/1023f-wheels-and-rail-mended` from main `224de922d` with 1023a `c
 **Tests.** Linux, Blender 5.2.3 Python. Reproduced the four join errors and the original contact failures before the edits. All 18 new cases passed across `test_wheels_rail_fits.py`, `test_van_wheel_fit.py` and `test_rail_fits.py`. Repeated the three affected cases after the final filter bracket and spring cap adjustments. Both app insertion checks passed for all four draws. The wider run started during development and passed 366 tests covering truck chassis, machine tools, SPMT, train and coach drawings, bus drawings and the checker. A focused selection including the trailer body limits passed 62 tests and the legacy machine selection passed 13. These runs overlap. The guide built and the local CI precheck passed.
 
 **For the lead.** One [full run requested at 33098d38b5](https://github.com/Fresing-nl/CAD-render-animation/commit/33098d38b5921e8a05f9f3eb056a252fe89179db). Git over HTTPS works here. The Cloud repository setting blocks the GitHub API (HTTP 403), so the Actions verdict and Windows results remain unverified. Please check that run before queueing.
+
+#### 1023f · Follow-up to run 52835411533 · 31 Dec 2026
+
+Fetched main at `211cbeea0b` and read the 31 December answer. The owner asked to leave merges and queueing to the lead. All changes stayed on `task/1023f-wheels-and-rail-mended`. The session reports Codex on GPT-6 and exposes no picker label or effort.
+
+Reproduced all six failing cases on the original branch. The existing tolerances and triangle budgets stayed in place.
+
+- Long Square and Town omitted the canister and bracket at Light and Far. The largest outline errors were 119 / 128 mm and 178 / 158 mm respectively. Both levels now draw the filter and its saddle before simplifying the pipe. Only Close-up rounds the saddle edges. Both cabs pass the 35 / 110 mm limits.
+- The Town crew cab's moulding reached into the 245/70R17.5 tyre envelope at −30°. The Town lip now projects 20 mm into the arch instead of 30 mm. The other cabs keep their profiles.
+- On the 16 t forklift with the pipe grab, the feed block overlapped the upper fork bar by 17 mm at 1.47 m lift and 44° opening. It now sits on top of the lower grab beam. The loader test checks contact with that beam as well as both hoses.
+
+Linux, Blender 5.2.3 Python. On the revised parts, 32 Town and Long Square Near and Far tests passed, including all seven sizes and steering from −50° to +50°. Five more Town tests passed for wheel room, cab motion and agreement between levels. All eight machine collision cases and the three truck and loader fitting cases passed. The loader case ran in both machine and fitting checks and is counted once. Left the local-run and timeout cases to their owners.
+
+The two intermediate pushes used `[skip ci]`. The final push requests one full run. The Cloud repository setting blocks reading the Actions result here.
