@@ -20,11 +20,11 @@ At the bottom of the drive's panel is the fold **In the sea**:
   wave of the sea you chose first touches the deck. Waves that run up the beach count too: a low deck can get wet over sand that
   lies above the still water. Move the deck or the machine, and the line follows. It looks at the shapes only. **It is no stability or strength calculation.**
 - **Deck**: the app takes the largest flat part that lies clear of the ground. Another one? Click it and press **Use selected**.
-- **Wet and dry**: what came under water gets dark and shines, up to where the waves came. **Dry again after**: how
-  many minutes that takes once it is out.
+- **Wet and dry** starts on. What came under water gets dark and shines, up to where the waves came.
+  **Dry again after (min)** starts at 8 minutes once the machine is out of the water.
 - **Sand on the tracks**: how much sand sticks to what stands on the ground.
 
-Wet parts and sand show after **Build**. **Stop** takes them off. Picked another sea after Build? A line at the bottom of the fold
+Wet parts and sand show after **Build & play**. **Stop** takes them off. Picked another sea after Build? A line at the bottom of the fold
 asks you to build again, so the parts get wet as high as the new waves come.
 
 <a id="drive-into-sea-cut"></a>

@@ -17,12 +17,12 @@ from there and go together, instead of many Show, Hide and pose steps.
    first one out goes furthest, so nothing flies through a part that is already out (also away from the centre: parts
    nested in each other do not end up inside each other).
 5. **Distance by size** (far enough to clear the whole subassembly), or untick it and set **Distance**.
-6. **Per part** (seconds each part takes) and **Overlap** (50 % = the next part starts half way through the one
+6. **Per part (s)** (seconds each part takes) and **Overlap** (50 % = the next part starts half way through the one
    before). The step's length follows from these.
 7. **At the end**: **Stay**, **Hide** (each part disappears once it is out; put together: it appears as it starts
    to come in) or **Fade**. A Put together always shows its parts again as they come in, also with **Stay**, when a
-   Take apart before hid or faded them. **Trail lines** draws each part's path as a thin blue line (one trail line per part; change
-   their look in **Trail lines** below).
+   Take apart before hid or faded them. **Trail lines (one per part)** draws the paths. Change their look
+   in **6 Animation > Trail lines**.
 8. Drag **Preview** to see the step in the view without building; back to 0 % (or **Build & play**) puts the parts
    back. A built animation is taken off when you start dragging (the box says so): build it again when done.
 

@@ -15,10 +15,11 @@ surroundings and terrain under the water. The sea keeps its own waves too.
 2. Open **5 Scene & Render > Moving water** and click **Moves the water**. The line under it names the water: "Moves River 1".
 3. Drag the part: the water follows while you drag. Or animate the part and press **Build & play**.
 
-Click **Moves the water** again to take the tick off.
+Click **Moves the water** again to take the tick off. To find the parts you already ticked, click the select icon
+beside the part count.
 
 **The first time through** the app works out every picture of the film. The bar at the bottom shows how far it is ("Working:
-48 of 200"); you can go on working meanwhile, and the button beside it stops it. After that it plays and jumps freely. When
+48 of 200"); you can go on working meanwhile, and the button beside it pauses or resumes the work. After that it plays and jumps freely. When
 you change the movement, only the pictures after the change are worked out again. **The movement changed** in the bar: a long
 film has to be run through once to read the new movement – press the round arrow, or Build & play.
 

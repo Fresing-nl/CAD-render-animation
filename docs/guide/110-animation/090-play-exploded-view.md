@@ -6,7 +6,7 @@ and shown all the way round a turntable.
 
 1. Add a step **Explode to view** (**+** next to the steps) and pick the view under **View** (the one open in 4 Motion
    is picked for you). **From** and **To** (in %) say how far apart it starts and ends: 0 → 100 % opens it over the
-   step's **Duration**, 100 → 0 % brings it together ("Together from …"), 0 → 50 % opens it half way.
+   seconds beside **Lasts**, 100 → 0 % brings it together ("Together from …"), 0 → 50 % opens it half way.
 2. The pieces move along their own lines, with the step's **Motion** (smooth, linear …). In most kinds of view they all
    move at once. In a **Realistic take-apart** they move **round after round**, each in its own part of the step: screws
    first, the last round at the end – and back to front when the step puts the machine together. Parts the view does not
@@ -25,12 +25,13 @@ and shown all the way round a turntable.
   are a picture, not a way to build the machine.
 - **For fitting instructions** use Make > **Assembly instructions (PDF)…** ([Assembly instructions](#assembly-instructions)):
   a page per step instead of a video.
-- **A still or a saved scene:** show the view at the % you want (the slider in 4 Motion) and press **Save scene**. The
+- **A still or a saved scene:** set the slider to the % you want. To keep it, open **5 Scene & Render >
+  Saved scenes**, click **+** and click **Save** in the **Save scene** window. The
   scene keeps the view's name and the %, not the places: **Use** shows it again, and an animation's **Start scene**
   list says it ("Front · Crane taken apart at 60 %"). An Explode to view step that starts at that % goes on without a
   jump. The scene's box in 5 Scene & Render > Saved scenes has the same two fields (**Exploded view** and the %)
   to change it later.
-- **A turntable:** in 5 Scene & Render > Turntable, pick a view and its % on the line **Exploded view**: the machine turns
+- **A turntable:** in 5 Scene & Render > Turntable video, pick a view and its % on the line **Exploded view**: the machine turns
   shown that far apart, the whole turn.
 - **An Assembly sequence that ends in a view:** in a Take apart step, pick the view under **Ends in**. The parts still
   leave one after another in the sequence's order and timing, but each flies to where the view puts it instead of the
