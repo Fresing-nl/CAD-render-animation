@@ -1,5 +1,7 @@
 # 1031c – Gardens, yards, fences and street things in one
 
+31 Dec 15:51 UTC · All 62 planner, catalogue and scene tests passed. The village has 3,298 objects. No blocked doors, overlaps, road obstructions or objects in water. Peak memory rose by 1,255 MiB. [Report and figures](../../1031-the-finished-ones-brought-together.md#1031c--gardens-yards-fences-and-street-things-in-one-31-dec-2026). Next is the full run for the lead to check.
+
 31 Dec 15:41 UTC · All 57 land tests and eight shared checks passed. The three shelves have 165 entries in all. Next are the planner names, Blender objects and the village check.
 ![Allotment from 1028b](../../1028_page/b/scene.jpg)
 

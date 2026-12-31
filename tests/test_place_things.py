@@ -50,7 +50,9 @@ def test_the_land_is_written_into_the_grounds_own_data(name):
     for th in rd.things:
         assert np.isfinite([*th.at, th.turn, *th.lean]).all() and abs(math.dist(th.lean, (0, 0, 0)) - 1) < 1e-6
     said = " ".join(rd.notes)
-    assert "Put in: " in said and "lamps" in said and "Not drawn yet: " in said and "bins" in said
+    assert "Put in: " in said and "lamps" in said and "bins" in said
+    assert any(th.shape[:2] == ("street", "bin") for th in rd.things)
+    assert not any("bin" in n for n in rd.notes if n.startswith("Not drawn yet:"))
 
 
 def test_a_farms_ditch_track_fence_and_hedge(monkeypatch):
@@ -136,6 +138,9 @@ def test_in_the_project_one_object_each_counted_when_changed_and_gone_with_the_g
     for o in obs:
         me = o.data
         assert len(me.polygons) and all(me.materials) and not me.validate()
+    bins = [o for o in obs if o.data.name.startswith("FR thing bin")]
+    assert len(bins) > 1 and len({o.data for o in bins}) == 1
+    assert all(MK.garden_looks.COLOUR in o and MK.garden_looks.WEAR in o for o in bins)
     car = next(o for o in obs if MK.PAINT in o)
     assert len(car[MK.PAINT]) == 4
     assert MP.changes(sc) == []

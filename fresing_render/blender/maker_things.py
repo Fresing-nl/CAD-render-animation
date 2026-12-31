@@ -15,8 +15,10 @@ import numpy as np
 from bpy.props import BoolProperty, EnumProperty
 from mathutils import Matrix, Vector
 
-from ..core import car_park_cars, car_park_shapes, place_things
+from ..core import car_park_cars, car_park_shapes, place_catalogue, place_things
 from ..core import road_look as RL
+from . import garden_looks, garden_things
+from .idprops import store_array
 from . import maker_car_park as CP
 from . import maker_roads as MR
 from . import maker_scatter as MS
@@ -85,6 +87,8 @@ def _sign(kind: str):
 
 def _mesh(shape: tuple):
     kind = shape[0]
+    if kind == "street":
+        return garden_things.mesh(place_catalogue.street(*shape[1:]), name=f"FR thing {shape[1]}")
     if kind == "plant":
         plant, v = shape[1:]
         me = MS.mesh_from(f"FR thing {plant} {v}", MS._buf(plant, v, LOD))
@@ -140,6 +144,10 @@ def put_steps(scene, things: list):
         ob = bpy.data.objects.new(f"FR thing {th.id}", me)
         ob[TAG] = th.id
         ob.matrix_world = matrix(th, high)
+        if th.shape[0] == "street":
+            colour, wear = garden_things._numbers(place_catalogue.street(*th.shape[1:]))
+            store_array(ob, garden_looks.COLOUR, colour)
+            store_array(ob, garden_looks.WEAR, wear)
         if th.colour is not None:
             ob[PAINT] = [*CP._lin(th.colour)][:4]
         coll.objects.link(ob)
