@@ -90,7 +90,7 @@ def blocks(v):
 
 
 MODULES = (
-    Part("twin_rounds", "Round lamps", rounds, slot="headlamps", asks=ASKS, wide=(.30, .62), high=(.17, .5), fits=("truck",), weight=3,
+    Part("twin_rounds", "Round lamps", rounds, slot="headlamps", asks=ASKS, wide=(.34, .62), high=(.17, .5), fits=("truck",), weight=3,
          fields=(Field("housing", "Housing", (Option("dark", "Dark"), Option("bright", "Bright"))),)),
-    Part("lamp_blocks", "Four square blocks", blocks, slot="headlamps", asks=ASKS, wide=(.30, .62), high=(.17, .5), fits=("truck",), weight=3, ages=("now", "new")),
+    Part("lamp_blocks", "Four square blocks", blocks, slot="headlamps", asks=ASKS, wide=(.34, .62), high=(.17, .5), fits=("truck",), weight=3, ages=("now", "new")),
 )

@@ -29,6 +29,9 @@ the ground afterwards, one by one.
 
 <img src="img/real_place.png" alt="The same village made: ground, streets with crossings, houses and trees from above">
 
+**An older map** still opens. Press **Get it again** to fetch newer details such as building parts, cliffs and locks.
+The map keeps these details even where the scene does not draw them yet.
+
 **On the ground** the grass stops at paving, walks and drives. A narrow path keeps its surface down the middle
 and blends into the ground at the sides. On a two-lane motorway a dashed line separates the lanes. A single-lane
 slip road has only edge lines.

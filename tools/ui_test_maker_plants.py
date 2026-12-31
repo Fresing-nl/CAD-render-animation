@@ -18,7 +18,7 @@ Pictures for the guide (the window) go to $UITEST_OUT/img: maker_plants_window.p
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "maker_plants",
-    "checks": 11,
+    "checks": 13,
     "run": "app",
     "about": ("Real app: the Outdoor tab's step 5 Plants and rocks (task 0628c) on a 1920 x 1080 screen – Make terrain "
               "round the test crane, Add Bushes, the Plants brush dragged with the mouse in the window's view, Esc, "
@@ -376,6 +376,36 @@ def s_erase2():
     rv.view_rotation = Euler((math.radians(60), 0.0, math.radians(20))).to_quaternion()
     rv.view_location = Vector((cx - 10.0, cy + 25.0, 0.5))
     rv.view_distance = 55.0
+    return 1.0
+
+
+@step
+def s_region_menu():
+    with ov():
+        r = bpy.ops.fresing.plants_region_list("INVOKE_DEFAULT")
+    check("Region opens a list of the regions", "RUNNING_MODAL" in r or "INTERFACE" in r, str(r))
+    return 1.5
+
+
+@step
+def s_region_menu_shot():
+    path = shot("region_menu")
+    crop_window(path, "maker_region_menu")
+    cx, cy = S["c"]
+    esc(view_xy((cx, cy)))
+    return 0.6
+
+
+@step
+def s_region():
+    sc = bpy.context.scene
+    before = MS().layer_points(sc, PL().picked(sc))["x"].copy()
+    with ov():
+        r = bpy.ops.fresing.plants_region("EXEC_DEFAULT", True, region="mediterranean")
+    import numpy as np
+    check("Region > Mediterranean: the bushes are that region's, in the same places",
+          r == {"FINISHED"} and MS().region(sc) == "mediterranean"
+          and np.array_equal(before, MS().layer_points(sc, PL().picked(sc))["x"]), str(r))
     return 1.0
 
 

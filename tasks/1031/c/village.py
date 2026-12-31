@@ -18,6 +18,25 @@ from fresing_render.core import place_land, place_street, world_check  # noqa: E
 
 def measure():
     plans = []
+    peaks = {}
+    say, put = make_place.Job._say, make_place._put
+    phase = "Start"
+
+    def mark(name):
+        peaks[name] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+
+    def planning(job, key, share):
+        nonlocal phase
+        mark(phase)  # The worker announces a step before doing it.
+        phase = f"Plan {key}"
+        say(job, key, share)
+
+    def building(scene, job):
+        mark(phase)
+        for words, share in put(scene, job):
+            # Each yield follows the work. Keep the last reading for each step.
+            mark(f"Build {words}")
+            yield words, share
 
     def record(build):
         def capture(*args, **kwargs):
@@ -29,13 +48,19 @@ def measure():
     scene = bpy.context.scene
     maker = scene.fresing.maker
     maker.place_gardens, maker.place_street, maker.place_land = True, "USUAL", True
-    with patch.object(place_street, "build", record(place_street.build)), patch.object(place_land, "build", record(place_land.build)):
+    with (patch.object(place_street, "build", record(place_street.build)),
+          patch.object(place_land, "build", record(place_land.build)),
+          patch.object(make_place.Job, "_say", planning),
+          patch.object(make_place, "_put", building)):
         start = time.perf_counter()
         job = make_place.start(scene, lambda: samples.make_place("village"))
         job._thread.join()
         while job.running:
             make_place.step(job)
         assert job.state == "done", job.error
+        mark("Done")
+        for name, peak in peaks.items():
+            print(f"{name}: {peak:.1f} MiB peak so far")
         print(f"{time.perf_counter() - start:.2f} s, {len(scene.objects)} objects, "
               f"{resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024:.1f} MiB peak, "
               f"{make_place.TIMES['longest']:.2f} s longest step", flush=True)

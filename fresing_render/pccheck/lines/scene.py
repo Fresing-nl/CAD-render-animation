@@ -3528,7 +3528,7 @@ def maker_real_place_far(ctx):
     return f"{note}; worked out in {PL.TIMES['work']:.1f} s, put down in {PL.TIMES['put']:.1f} s; render {info['seconds']} s"
 
 
-@line("maker.place_pieces", "Bridges, quays, fences and gardens of a real place", "next",
+@line("maker.place_pieces", "Bridges, quays, fences and gardens of a real place", "0.2.750",
       what="The invented village again, 300 x 300 m: its gardens drawn, a hedge made an old dry stone wall and one garden removed (the page "
            "must say so before a new Make), an invented bridge on piers and a quay wall with bollards put on its meadow; rendered "
            "small (processor, draft): judge the hedges, fences, paths and sheds behind the brick houses", order=2599)
@@ -3562,7 +3562,7 @@ def maker_place_pieces(ctx):
 
 
 
-@line("maker.place_things", "Street things and Land in detail of a real place", "next",
+@line("maker.place_things", "Street things and Land in detail of a real place", "0.2.750",
       what="The invented village once more, 300 x 300 m, made with Street things on Usual and Land in detail on: lamps, parked cars, "
            "bollards and street trees, each an object of its own; one lamp moved and one car deleted (the page must say so before a new "
            "Make); rendered small (processor, draft): judge whether the cars stand on the street and the lamps on the pavement",
@@ -3897,6 +3897,60 @@ def maker_plants_brush(ctx):
             f"bushes; Map dots {sum(dots.values())}")
 
 
+@line("scene.plants_region", "Surroundings maker: the plants of another part of the world (Region, From a place…)", "0.2.750",
+      what="Fresing > Surroundings maker…, Outdoor, 5 Plants and rocks on the test ground round the crane: From a "
+           "place… with a port in Taiwan (Tropical coast) and then the Region list's Mediterranean, every painted "
+           "place kept, back to no region gives the plants as before, the region kept after saving and opening; "
+           "rendered small (processor, draft): judge stone pines, cypresses and olives, nothing pink or floating",
+      order=2589)
+def maker_plants_region(ctx):
+    import time as _time
+
+    import bpy
+    import numpy as np
+    from mathutils import Euler
+
+    from ...blender import maker_scatter as MS, maker_terrain as M, render
+    scene = ctx.fresh(CRANE_A)
+    t = M.set_up_test(scene)
+    ids = MS.set_up_test(scene)
+    want = MS.check_test(scene)
+    places = MS.layer_points(scene, ids["broadleaf"])["x"].copy()
+    t0 = _time.perf_counter()
+    _check(bpy.ops.fresing.plants_region_place(place="24.25 N 120.52 E") == {"FINISHED"}, "From a place did nothing")
+    ctx.metric("plants.region_first", _time.perf_counter() - t0, "s")
+    _check(MS.region(scene) == "tropic_coast", f"a port in Taiwan gave '{MS.region(scene)}', not the tropical coast")
+    _check(np.array_equal(places, MS.layer_points(scene, ids["broadleaf"])["x"]), "the painted plants moved")
+    _check(bpy.ops.fresing.plants_region(region="") == {"FINISHED"} and MS.check_test(scene) == want,
+           "no region did not give the plants of before back")
+    _check(bpy.ops.fresing.plants_region(region="mediterranean") == {"FINISHED"}, "the Region list did nothing")
+    want = MS.check_test(scene)
+    blend = os.path.join(ctx.work, "plants_region.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(MS.region(scene) == "mediterranean" and MS.check_test(scene) == want,
+           "the region or its plants differ after saving and opening the project")
+    t = M.current(scene)
+    x0, y0, x1, y1 = t.rect
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    gz = float(t.height(np.array([cx - 5.0]), np.array([cy - 62.0]))[0])
+    cam = bpy.data.objects.new("PC check region", bpy.data.cameras.new("PC check region"))
+    scene.collection.objects.link(cam)
+    cam.location = (cx - 5.0, cy - 62.0, gz + 9.0)
+    cam.rotation_euler = Euler((np.radians(80.0), 0.0, np.radians(-10.0)))
+    cam.data.lens = 30.0
+    scene.camera = cam
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic_path = os.path.join(ctx.work, "plants_region.png")
+    info = render.render_still(scene, s, "draft", filepath=pic_path)
+    ctx.picture(pic_path, "plants_region", "The Mediterranean plants round the test crane (processor, draft)",
+                model_check=False)
+    return f"Taiwan = tropical coast, the list = Mediterranean, places kept; render {info['seconds']} s"
+
+
 @line("scene.water", "Surroundings maker: a pond and a river on the ground, drawn as the Water step draws them", "0.2.619",
       what="Fresing > Surroundings maker…, Outdoor, 7 Water on a small (60 m) terrain: a pond drawn from its outline and "
            "a river drawn along three points (the functions the clicks call), both drawn with their water and a wet edge "
@@ -3944,7 +3998,7 @@ def maker_water_line(ctx):
     return f"{pond} and {river} drawn and back after reopening; render {info['seconds']} s"
 
 
-@line("scene.falling_water", "Surroundings maker: a waterfall and a weir on a stream, made as the Water step makes them", "next",
+@line("scene.falling_water", "Surroundings maker: a waterfall and a weir on a stream, made as the Water step makes them", "0.2.750",
       what="Fresing > Surroundings maker…, Outdoor, 7 Water: a stream down a slope behind the test crane, two drops made in it "
            "(2 m and 1 m, the function the click calls), a waterfall at the first and a weir with a gate at the second (the "
            "time), one setting changed, saved and opened again with the same falls; rendered small (processor, draft): judge "
@@ -4979,6 +5033,30 @@ def scene_vehicles_row(ctx):
     cam.location.y, cam.data.lens = cam.location.y - 40.0, 62.0          # (they stand 40 m beside the test crane)
     _update()
     _cpu_still(ctx, scene, "vehicles_row", "Truck and trailer (processor, draft)", False)
+    return note
+
+
+@line("scene.vehicles_full", "A truck in full detail: made, back to Automatic, the one beside it unchanged", "0.2.752",
+      what="One of two equal trucks gets Quality > Full detail as on the vehicle page, goes back to Automatic and gets it again, with the times; saved and opened; "
+           "rendered small (processor, draft): judge the open driver's door: floor, seat, dashboard and the door's inside, no dark wall behind it", order=2650.72)
+def scene_vehicles_full(ctx):                                            # task 1017a
+    import bpy
+
+    from ...blender import ops_truck_page as T, vehicles as B
+    from ...core.vehicles import spec as SP
+    scene = ctx.fresh(CRANE_A)
+    for o in [o for o in scene.objects if o.parent is None]:
+        o.location.x += 60.0                                             # the test crane out of the picture
+    note = T.full_test(scene, lambda name, s: ctx.metric(f"vehicles.{name}", s, "s"))
+    T.full_camera(scene, "Full detail")
+    _small_output(scene.fresing)
+    _update()
+    _cpu_still(ctx, scene, "vehicles_full", "A truck in full detail, the door open (processor, draft)", False)
+    blend = os.path.join(ctx.work, "vehicles_full.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    ctx.metric("vehicles.full_project", os.path.getsize(blend) / 1e6, "MB")
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    _check(sum(SP.is_full(B.spec(r)) for r in B.vehicles(bpy.context.scene)) == 1, "after opening the project the truck is no longer in full detail")
     return note
 
 

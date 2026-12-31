@@ -7,7 +7,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("falls", "Falling water", "test_crane_a.step", added="next", order=497.7)
+@tour_set("falls", "Falling water", "test_crane_a.step", added="0.2.750", order=497.7)
 def build_falls(b: Build):
     """The test crane beside a slope with a stream: a waterfall of 2 m, 24 m further down a weir of 1 m; the camera on the
     bank between them, looking up at the waterfall."""
@@ -35,4 +35,4 @@ stop("falling_water", LOOK, "falls", "A waterfall and a weir",
      "its two drops are listed. Click Weir or Rapid instead, or Little and Flood behind Water; each click takes a few "
      "seconds, and Ctrl+Z takes it back. In the view a blue mark stands over each drop; a click on it picks that drop. "
      "Make a drop puts another one where you click on the stream.",
-     where="Fresing > Surroundings maker… (Outdoor > 7 Water)", since="next", check=_check_falls, order=296.95)
+     where="Fresing > Surroundings maker… (Outdoor > 7 Water)", since="0.2.750", check=_check_falls, order=296.95)

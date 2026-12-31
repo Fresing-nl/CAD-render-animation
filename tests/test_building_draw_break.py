@@ -27,7 +27,8 @@ from fresing_render.core import building_kinds as K  # noqa: E402
 from fresing_render.core import building_rows as R  # noqa: E402
 from fresing_render.core import building_styles as ST  # noqa: E402
 
-KINDS, STYLES = list(K.KINDS), sorted({*ST.ids(), "plain"})
+KINDS, STYLES = """detached semi row flats gallery tower block shop hotel petrol office industry carpark church school station farm barn silo""".split(), (
+    "gb_thirties", "it_old_town", "nl_thirties", "plain")
 THIN = {"plants", "flowers", "climber", "washing", "awning", "fence", "path", "antenna", "scaffold", "chairs"}     # single sheets, or nothing of the house
 
 
@@ -211,6 +212,7 @@ def places(F, b, level) -> list:
     """Every face's place is one of the building's."""
     out = []
     good = {"plot"}
+    good.update("growth/" + item["id"] for item in b.more.get("growth", {}).get("items", ()))
     for p in b.parts:
         good.add(p.id)
         for k in range(len(p.roof.dormers)):
@@ -276,7 +278,14 @@ def reach(b, p, level) -> dict:
         bal = max(bal, float((w.get("balcony") or {}).get("d", 0)))
         if w.get("over", "none") != "none":
             over = max(over, float(w.get("over_d", .9)))
-    return {"hang": max(r.overhang * (1.42 if r.type == "spire" else 1.0), r.verge) if r.type != "flat" or r.parapet <= .05 else 0.0, "box": box, "balcony": bal, "over": max(over, .9)}
+    layout = b.details.get("layout", {}).get(p.id, {})
+    for run in layout.get("runs", ()):
+        if run["kind"] == "canopy":
+            over = max(over, run.get("d", 1.2))
+        if run["kind"] in ("balcony", "gallery"):
+            bal = max(bal, run.get("d", 1.2))
+    verge = max([r.verge, *layout.get("verges", {}).values()])
+    return {"hang": max(r.overhang * (1.42 if r.type == "spire" else 1.0), verge) if r.type != "flat" or r.parapet <= .05 else 0.0, "box": box, "balcony": bal, "over": max(over, .9)}
 
 
 def bounds(F, b, level) -> list:
@@ -297,6 +306,14 @@ def bounds(F, b, level) -> list:
                     "box": r["box"] + .35, "balcony": r["balcony"] + .25, "rail": max(.3, r["balcony"] + .25, r["box"] + .25), "canopy": r["over"] + .5, "porch": r["over"] + .5, "awning": r["over"] + .9, "step": 2.6,
                     "ledge": max(.2, r["box"] + .2), "lintel": max(.15, r["box"] + .2), "surround": max(.25, r["box"] + .2), "frame": max(.2, r["box"] + .15), "glass": max(.1, r["box"] + .1, r["over"] + .1),
                     "shutter": .45, "hinge": .45, "sign": 1.2, "scaffold": 2.0, "post": max(r["over"] + .3, r["balcony"] + .3)}.get(k, max(1.4, r["balcony"] + .5, r["over"] + .5))
+            if k == "chimney" and p.id == "main" and b.made.get("pair"):
+                most += max((c[2]/2 for c in p.roof.chimneys), default=0.)
+            if k == "tiles" and "verges" in b.details.get("layout", {}).get(p.id, {}):
+                most = max(most, r["hang"] + .1)
+            if k == "step":
+                for step in b.details.get("layout", {}).get(p.id, {}).get("steps", ()):
+                    rise = abs(B.floors(p)[step["storey"]] - step.get("ground", 0))
+                    most = max(most, step.get("landing", 1.) + math.ceil(rise/.18)*step.get("going", .28))
             x = d[w == k]
             if x.max() > most + 1e-6:
                 j = np.flatnonzero(m)[np.flatnonzero(w == k)[x.argmax()]]
@@ -425,7 +442,12 @@ def open_walls(F, b, r) -> list:
                 u, z = r.uniform(.03, n - .03), r.uniform(max(p.base, 0) + .05, e - .03)
                 q = (a[0] + d[0] * u + o[0] * .002, a[1] + d[1] * u + o[1] * .002, z)
                 f, t, front = F.hit((q[0] + o[0] * 30, q[1] + o[1] * 30, z), (-o[0], -o[1], 0))
-                if f is None or t > 30 + deep:
+                limit = deep
+                if b.kind == "cart_shed" and b.style == "field_shed" and any(
+                        opening.kind == "open" and opening.u0 <= u <= opening.u1 and opening.z0 <= z <= opening.z1
+                        for opening in B.openings(b, p, i)):
+                    limit = max((a[0]-x)*o[0] + (a[1]-y)*o[1] for x, y in p.outline)
+                if f is None or t > 30 + limit:
                     out.append(("open wall", f"{p.id}/{i} at {u:.2f} of {n:.2f} m, z {z:.2f} (eaves {e:.2f}): " + ("nothing" if f is None else f"{F.name(f)} {t - 30:.2f} m behind it")))
                     break
     return out[:4]
@@ -510,6 +532,9 @@ def boxes_apart(F, b, level) -> list:
     for p in b.parts:
         for k, (x, y, w, d, _above) in enumerate(p.roof.chimneys):
             own = f"{p.id}/chimney/{k}"
+            if p.id == "main" and k == len(p.roof.chimneys) - 1 and any(
+                    item["id"] == "chimney" for item in b.more.get("growth", {}).get("items", ())):
+                own = "growth/chimney"
             z = F.q.V[np.isin(F.of, np.flatnonzero(F.slot == own))][:, 2]
             if not len(z):
                 out.append(("chimney", f"{own} is not drawn"))
@@ -606,6 +631,16 @@ def sample() -> list:
             for level in ("block", *(["light"] if (i + j) % 4 == 0 else []), *(["full"] if (i + 5 * j) % 19 == 3 else []), *(["close"] if (i + 5 * j) % 19 == 9 else [])):
                 num = 1000 * i + j
                 out.append((f"G.make({k!r}, {num}, {st!r})", level, judge(G.make(k, num, st), level, seed=num, rays=150)))
+    # Fixed reproductions from the five style branches. Never renumber these when adding styles.
+    for k, num, st, level in (
+        ("flats", 3001, "gb_thirties", "light"),
+        ("shop", 7001, "gb_thirties", "light"),
+        ("industry", 11006, "plain", "full"),
+        ("school", 14002, "it_old_town", "light"),
+        ("shop", 7003, "it_old_town", "full"),
+        ("row", 2002, "gb_thirties", "light"),
+    ):
+        out.append((f"G.make({k!r}, {num}, {st!r})", level, judge(G.make(k, num, st), level, seed=num, rays=150)))
     return out
 
 

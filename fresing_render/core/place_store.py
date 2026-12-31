@@ -347,9 +347,9 @@ ROOFS_MB = 12.0                         # a square kilometre of roofs: an estima
 def expect(sq: Square, want=KEYS) -> Expect:
     """The line under the size before anything is asked: how much comes in and how long it takes. The heights and the
     land cover were measured (task 0863b, four squares of 1 to 100 km²: 3.5 to 7 MB, 4 to 11 s together), the map's share
-    is an estimate from study 0636."""
+    is an estimate from study 0636 with 15% extra per km² for the added details."""
     side = math.sqrt(sq.km2)
-    mb = (0.3 + 0.35 * sq.km2 if "map" in want else 0) + (3.0 + 0.3 * side if "heights" in want else 0) + (
+    mb = (0.3 + 0.40 * sq.km2 if "map" in want else 0) + (3.0 + 0.3 * side if "heights" in want else 0) + (
         0.5 + 0.07 * side if "cover" in want else 0)
     if set(COAST + NL) & set(want):
         p = coast_plan(sq)
@@ -360,7 +360,7 @@ def expect(sq: Square, want=KEYS) -> Expect:
     if RAIL_NL in want:
         mb += place_prorail.expect_mb(sq.km2)
     mb += sum(v for k, v in place_far.MB.items() if k in want)
-    seconds = (10 + 2.0 * sq.km2 if "map" in want else 0) + 5 * sum(k != "map" for k in want) + 20 * ("photo" in want)
+    seconds = (10 + 2.3 * sq.km2 if "map" in want else 0) + 5 * sum(k != "map" for k in want) + 20 * ("photo" in want)
     level, size = real_place.size_words(sq.width, sq.depth)
     long = "half a minute" if seconds <= 40 else "a minute" if seconds <= 80 else f"{math.ceil(seconds / 60)} minutes"
     return Expect(level, mb, seconds, f"{size} To fetch: about {max(1, round(mb))} MB, about {long}; longer when the map "
@@ -370,16 +370,17 @@ def expect(sq: Square, want=KEYS) -> Expect:
 # ----------------------------------------------------------------------------------------------- what the servers are asked
 
 _WAYS = ("highway", "railway", "waterway", "water", "natural", "landuse", "leisure", "amenity", "aeroway", "man_made",
-         "building", "barrier")
+         "building", "barrier", "building:part", "historic", "heritage", "lock", "lock_name", "covered",
+         "bridge:structure", "bridge:movable")
 # areas made of several ways: never the ones that can be as big as a country (a bay, a strait, a nature reserve) – the
 # server would send their whole outline
 _AREAS = ('["highway"]', '["water"]', '["natural"~"^(' + "|".join(sorted(mapdata.LAND_NATURAL | {"water"})) + ')$"]',
           '["landuse"]', '["leisure"]["leisure"!="nature_reserve"]', '["amenity"]', '["aeroway"]', '["man_made"]',
-          '["building"]', '["waterway"]')
+          '["building"]', '["building:part"]', '["waterway"]')
 
 
 def query(sq: Square) -> str:
-    """The one question to the map server. Areas made of several ways only as "multipolygon": a river's or a country's
+    """The one question to the map server. Only building groups and selected multipolygons. A river's or a country's
     relation would bring its whole course. The time and memory it may take are said and small: the server lets a question in
     only when it has twice that to spare (the Overpass manual, "Commons")."""
     s, w, n, e = sq.box()
@@ -388,8 +389,16 @@ def query(sq: Square) -> str:
     rows = [f'way["{k}"];' for k in _WAYS] + ['way["place"~"^(square|island|islet)$"];'] + \
            [f'relation["type"="multipolygon"]{k};' for k in _AREAS] + \
            ['node["natural"="tree"];', f'node["railway"~"^({"|".join(sorted(mapdata.RAIL_POINTS))})$"];']
+    rows += ['relation["type"="building"];', 'way["tunnel"~"^(culvert|building_passage)$"];',
+             'node["historic"];', 'node["heritage"];', 'node["lock"];', 'node["lock_name"];']
+    for key, values in (("natural", mapdata.TERRAIN), ("man_made", mapdata.STRUCTURES),
+                        ("waterway", mapdata.WATER_FEATURES)):
+        rows.append(f'node["{key}"~"^({"|".join(sorted(values))})$"];')
+    for element in ("way", "node"):
+        rows += [f'{element}["tourism"~"^(artwork|attraction)$"];', f'{element}[~"^whitewater(:|$)"~"."];']
+    # A count at the front distinguishes this answer from older kept maps without changing their format.
     return (f"[out:json][timeout:{seconds}][maxsize:{memory}][bbox:{s:.6f},{w:.6f},{n:.6f},{e:.6f}];\n(\n"
-            + "\n".join(rows) + "\n);\nout body;\n>;\nout skel qt;\n")
+            + "\n".join(rows) + "\n);\nout count;\nout body;\n>;\nout skel qt;\n")
 
 
 def degree_files(sq: Square, size: int) -> list:

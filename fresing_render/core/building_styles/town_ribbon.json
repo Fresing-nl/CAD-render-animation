@@ -1,0 +1,43 @@
+{
+  "id": "town_ribbon", "version": 1, "name": "Post-war office slab",
+  "about": "Pale floor bands above narrow ribbons of paired lights, with a stair strip over the entrance.",
+  "places": ["NL", "DE", "GB"], "years": [1955, 1985], "settings": ["town", "city", "port", "industrial"],
+  "fits": {"office": 1}, "beside": ["town_campus"], "never_beside": [],
+  "sources": [
+    "Euston Tower study, Nov 2023, daylight comparison. The tighter 3.2 m option. https://euston-tower.co.uk/wp-content/uploads/2023/12/Feasibility-Study-Vol3-RevA-With-Appendices.pdf",
+    "Horizontal bands and core break in Rotterdam. https://commons.wikimedia.org/wiki/File:Rotterdam_kruisplein_weenapoint.jpg",
+    "Other sizes, shares and dates estimated in tasks/1018/styles/p3.md §10, 30 Dec 2026."
+  ],
+  "openings": {}, "details": {},
+  "kinds": {
+   "industry": {"details": {"eaves": "box_gutter"}},
+   "office": {
+    "layout": {"cladding": [{"wall": 1, "finish": "brick brown"}]},
+    "plan": {"rect": 1}, "w": [30, 42], "d": 15, "margin": 0, "bay": 3,
+    "storeys": [4, 10], "ground_h": 3.8, "h": 3.2, "setback": 7, "plinth": 0.18,
+    "parapet": 0.5, "overhang": 0, "fence": {"none": 1},
+    "details": {"form": "ribbon", "bands": "floor", "band_h": 0.6,
+                "eaves": "none", "ridge": "none", "downpipes": "none"},
+    "openings": {
+      "W": {"w": 2.7, "h": 1.65, "sill": 0.9, "depth": 0.09, "leaves": 2,
+            "opens": "fixed", "top": 0.2, "ledge": "none"},
+      "S": {"glass": "mirror", "w": 2.7, "h": 2.65, "sill": 0.28, "depth": 0.18},
+      "C": {"w": 0.92, "h": 2.3, "sill": 0.45, "ledge": "none"},
+      "D": {"w": 2.2, "h": 2.65, "panel": "glazed", "leaves": 2, "recess": 0.6, "over": "none"},
+      "L": {"head": "flat"}
+    },
+    "rows": [
+      {"on": ["front", "back"], "rows": "ground", "put": "S", "over": "W"},
+      {"on": "main", "rows": "upper", "put": "C", "at": "door"},
+      {"on": "side", "put": "-", "over": "W"},
+      {"on": "side", "put": "C", "at": "middle", "over": "-"}
+    ]
+  }},
+  "colours": [
+    {"share": 1, "wall": {"concrete_panel cream": 45, "concrete grey": 35, "wall_tiles brown": 20},
+     "ground": "concrete dark", "base": "concrete dark", "trim": "concrete white",
+     "frame": {"aluminium dark": 3, "aluminium grey": 1}, "flat": "bitumen dark",
+     "door": "aluminium dark", "gutter": "zinc grey"}
+  ],
+  "own": [], "life": {"washing": 0, "flower box": 0, "sign": 0}
+}

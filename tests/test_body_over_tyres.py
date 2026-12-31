@@ -101,6 +101,7 @@ def test_on_a_usual_frame_the_body_stays_one_shape():
 def test_number_207_and_no_step_over_a_wheel():
     from test_truck_frame import wild
     sp, _no = wild(207)
+    assert (sp["axles"], sp["body_side_doors"], sp["wheelbase"], sp["load"]) == ("8x4", "one", 6.1, 5.5)
     assert sp["body"] == "furniture" and sp["height"] == "low" and in_tyres(sp) == {}
     lay = F.FRAME.layout(sp)                                                                                    # its side door stands over the second front axle
     assert lay.body_values().side_steps == () and lay.body_values().tyres_up

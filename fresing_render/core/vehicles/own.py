@@ -156,10 +156,10 @@ class File:
 
 
 def _at_rest(sp: dict) -> dict:
-    """Its lamps as usual, those behind it too."""
+    """Its lamps and its quality as usual, those behind it too."""
     if train_row.is_rail(sp) and train_row.KEY in sp:
         return train_row.mapped(sp, _at_rest)
-    return {**sp, "state": spec.DEFAULTS["state"], **({"trailer": _at_rest(sp["trailer"])} if isinstance(sp.get("trailer"), dict) else {})}
+    return {**spec.usual_quality(sp), "state": spec.DEFAULTS["state"], **({"trailer": _at_rest(sp["trailer"])} if isinstance(sp.get("trailer"), dict) else {})}
 
 
 def _whole(sp) -> list:

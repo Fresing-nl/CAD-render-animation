@@ -315,3 +315,10 @@ def spec(kind: str, style: str = ST.BASE, version: int = 0) -> dict:
             s["colours"] = ST.get(ST.BASE)["colours"]
         _got[key] = s
     return _got[key]
+
+
+def needs_entry(b) -> bool:
+    """An open frame or sealed vessel needs no walking entrance. A staffed wing still does."""
+    layouts = b.details.get("layout", {})
+    return any(not p.on and p.body != "posts" and not (
+        p.body == "round" and layouts.get(p.id, {}).get("sealed")) for p in b.parts)

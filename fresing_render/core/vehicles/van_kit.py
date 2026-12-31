@@ -1000,8 +1000,7 @@ class Stairs:
         if self.twin:
             o, flip, t = self.twin
             q = o.to(much, want).moved(np.diag([1, flip, 1]), t, node=p.node)
-            q.mat, q.lamp, q.zone = p.mat, p.lamp, p.zone
-            return q
+            return replace(p, V=q.V, T=q.T, N=q.N, uv=q.uv)
         if not self.got:
             key = np.round(p.V / 1e-6).astype(np.int64)
             _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
@@ -1030,8 +1029,7 @@ class Stairs:
     def shown(self, V, T):
         """The thinned triangles as a piece, its shine from the full shape."""
         p = self.p
-        q = part(p.name, p.mat, V, T, 35, p.node)
-        q.lamp, q.zone = p.lamp, p.zone
+        q = p.remeshed(V, T)
         if self.tree is None:                                                                   # (thinning keeps points where they were: each has its own shine)
             key = np.round(p.V / 1e-6).astype(np.int64)
             self.tree = {}

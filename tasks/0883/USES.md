@@ -28,6 +28,8 @@
 What cannot be is a `ValueError` "No vehicle fits what is held". The vehicle keeps its use: `sp["use"]`.
 **Whoever stores a number instead of the vehicles stores `truck_uses.VERSION` beside it.** Placed vehicles store their whole text and never change.
 
+Version 5 uses the new drive and frame when choosing a truck. For example, the short 8×4 leaves room behind its wheels for a suction excavator. A number stored with versions 1 to 4 still uses the earlier frame. A driver who selects an engine explicitly gets the new drawing.
+
 ## Adding a use, or a body to one
 
 One row `Use(id, label, {place: how often}, ways=(Way(…),))`. A `Way` = one way to build it: types, body, axles, trailers, other choices

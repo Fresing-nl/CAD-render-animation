@@ -1,0 +1,121 @@
+{
+  "id": "nl_seventies",
+  "version": 1,
+  "name": "Dutch seventies estate",
+  "about": "Short groups with broad panes and a high hall window. A low brick store can shelter the entrance.",
+  "places": ["NL"],
+  "years": [1968, 1983],
+  "settings": ["suburb", "town"],
+  "fits": {"row": 1, "semi": 0.5},
+  "beside": ["nl_today"],
+  "never_beside": [],
+  "sources": [
+    "30 Dec 2026, tasks/1018/styles/p1.md. Dimensions, selection years, colours and chances are scene estimates unless noted.",
+    "Emmerhout, storage blocks and blank flanks, April 2011 https://commons.wikimedia.org/wiki/File:Emmen_Emmerhout_huizen_02.JPG"
+  ],
+  "openings": {
+    "W": {"kind": "window", "w": 2.1, "h": 1.4, "sill": 0.82, "depth": 0.09, "opens": "casement", "leaves": 3, "ledge": "tile"},
+    "p": {"kind": "window", "w": 3, "h": 1.65, "sill": 0.57, "depth": 0.09, "opens": "fixed", "leaves": 2, "ledge": "tile", "else": "W"},
+    "n": {"kind": "window", "w": 1.05, "h": 1.2, "sill": 1.02, "depth": 0.09, "opens": "tilt", "leaves": 1, "else": "W"},
+    "s": {"kind": "door", "w": 0.95, "h": 2.05, "sill": 0, "depth": 0.1, "panel": "boarded", "opens": "leaf", "over": "none"},
+    "D": {"w": 1, "h": 2.15, "panel": "glazed", "over": "canopy", "over_d": 0.65},
+    "t": {"kind": "window", "w": 1.5, "h": 1, "sill": 0.15, "depth": 0.08, "opens": "tilt", "leaves": 1, "else": "W"}
+  },
+  "details": {"verge": "bargeboard", "form": "panels", "eaves": "gutter", "bands": "floor", "band_h": 0.52},
+  "own": ["door"],
+  "colours": [
+    {
+      "share": 50,
+      "wall": "brick brown",
+      "roof": "tiles_concrete dark",
+      "flat": "bitumen dark",
+      "base": "brick dark",
+      "trim": "boards_lying cream",
+      "frame": {"timber white": 1, "plastic white": 1},
+      "door": {"paint brown": 4, "paint #554137": 1},
+      "gutter": "zinc grey",
+      "rail": "steel black",
+      "chimney": "brick brown"
+    },
+    {
+      "share": 30,
+      "wall": "brick red",
+      "roof": "tiles_concrete grey",
+      "flat": "bitumen dark",
+      "base": "brick dark",
+      "trim": "boards_lying cream",
+      "frame": {"timber white": 1, "plastic white": 1},
+      "door": {"paint brown": 4, "paint #554137": 1},
+      "gutter": "zinc grey",
+      "rail": "steel black",
+      "chimney": "brick red"
+    },
+    {
+      "share": 20,
+      "wall": "brick yellow",
+      "roof": "tiles_concrete dark",
+      "flat": "bitumen dark",
+      "base": "brick dark",
+      "trim": "boards_lying cream",
+      "frame": {"timber white": 1, "plastic white": 1},
+      "door": {"paint brown": 4, "paint #554137": 1},
+      "gutter": "zinc grey",
+      "rail": "steel black",
+      "chimney": "brick yellow"
+    }
+  ],
+  "life": {"roof window": 1.5},
+  "all": {
+    "w": 5.7,
+    "d": 9,
+    "storeys": 2,
+    "ground_h": 2.7,
+    "h": 2.65,
+    "plinth": 0.15,
+    "bay": 2.55,
+    "margin": 0.2,
+    "layout": {"bays": [1.8, 3.5]},
+    "roofs": {"gable": 4, "flat": 1},
+    "ridge": {"along": 1},
+    "pitch": [38, 46],
+    "overhang": 0.25,
+    "verge": 0,
+    "parapet": 0.22,
+    "setback": 4.5,
+    "fence": {"timber": 1},
+    "alike": true,
+    "mirror": false,
+    "chimneys": {"chance": 0.35, "count": 1, "at": "shared", "size": 0.4, "above": 0.65},
+    "dormers": {"chance": 0.2, "form": "flat", "letter": "t", "bay": 1, "face": "front", "w": 2, "h": 1.4},
+    "rows": [
+      {"on": "main", "rows": "ground", "put": "W", "at": "every", "over": "*"},
+      {"on": "main", "rows": "ground", "put": "D", "at": "first", "over": "*"},
+      {"on": "side", "rows": "all", "put": "-", "at": "every", "over": "*"},
+      {"on": "side", "rows": "gable", "put": "-", "at": "every", "over": "*"},
+      {"on": "main", "rows": "ground", "put": "p", "at": "beside door", "over": "W"},
+      {"on": "back", "rows": "upper", "put": "t", "at": "first", "over": "W"},
+      {"on": "main", "rows": "upper", "put": "n", "at": "door", "over": "*"}
+    ],
+    "without": ["annex"],
+    "parts": [
+      {
+        "id": "annex_store",
+        "side": "front",
+        "at": "back",
+        "chance": 0.55,
+        "w": 2.15,
+        "d": 2.6,
+        "storeys": 1,
+        "h": 2.35,
+        "roofs": {"flat": 1},
+        "parapet": 0.1,
+        "light": 0,
+        "rows": [
+          {"on": ["front", "side", "back"], "rows": "all", "put": "-", "at": "every", "over": "*"},
+          {"on": "front", "rows": "ground", "put": "s", "at": "first", "over": "*"}
+        ]
+      }
+    ]
+  },
+  "kinds": {"row": {"group": [4, 6], "party": 2}}
+}

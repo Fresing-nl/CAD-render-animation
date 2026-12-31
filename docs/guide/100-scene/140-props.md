@@ -137,7 +137,8 @@ When you frame a close view, you can see the clearance above a van’s front tyr
 1. **Add vehicle…** opens a page. Pick the **type** on top, then a **design** from the pictures – or one of the **Ready-made** ones.
 2. Set its choices on the right, group by group: cab, front, axles and length, what is on the frame, the body, crane, things, wheels, paint, condition.
    Press the button of a choice and the left side shows **a picture of every option on your vehicle**; click one. The large picture follows. A greyed
-   choice does not fit with the others – its tooltip says why. **Auto** lets the app work a number out.
+   choice does not fit with the others – its tooltip says why. **Auto** lets the app work a number out. On a truck you can also change single parts of
+   the front: bumper, headlamps, fog lamps, grilles, hatch, sun visor, mirrors, steps, wheel arch edges and air deflectors, each with its own colours.
 3. Or press **Random**, as often as you like. **What is it for?** and **Where?** make it a builder's truck, one for a port, one that fits in a town …
    **Random: only …** in a group changes that group alone. The small locks keep what must stay. **Back** brings back the last ten steps.
 4. **Place it: click where it goes.** The vehicle hangs on the mouse and stands on the ground, leaning with a slope. **R** turns it 15° (Shift+R the
@@ -161,6 +162,20 @@ its boom at work and turned to 0°, then **Stands** to emptying. When the hook h
 a few minutes. The pictures of a van's choices also take a while the first time. The app does this beside your work: the bar at the bottom shows how far it is, **Esc** stops it. The next time the shape is there at once.
 
 <img class="shot" src="img/vehicles_page.jpg" alt="The page: type, a picture of every body on this truck, the choices">
+
+<a id="full-detail"></a>
+**A truck in full detail.** **Quality** on the page is at **Automatic**: each vehicle is drawn as finely as its size in the picture asks for. For the one truck the
+film is about press **Full detail**. Then everything stands inside the cab – floor, seats, dashboard, bunk –, the panels have both their sides, and an open door shows the real cab
+behind it. What it costs stands beside the button. Vehicles that share parts share that cost, and **Automatic** takes it away again. So far only trucks have it. Under **Condition**, **Driver's door open** opens the door; under **Cab**, **Steering wheel** puts it on the right.
+
+**Under the cab.** **Full detail** also shows the whole engine, fan and coolers. Return to **Automatic** to use the setting you kept under **Condition** → **Under the cab**.
+An older truck keeps its shape at Normal until you change how it is built.
+
+**Drive.** Choose the engine, gearbox and power take-off here. On a battery truck choose **Electric motors at the axle** under **Engine** to put the motors on the driven axles.
+For a central motor, choose the electric drive in the frame. Under **Axles and length**, choose which axles drive, the reduction and the springs for the front and rear.
+The shafts move with the axles. A driven front axle needs a higher frame so its differential clears the oil pan.
+
+**Cab parts.** On the long-distance and building-site cabs you can change the bumper, headlamps, grille, hatch, visor, mirrors, steps, wheel arches and air deflectors separately.
 
 <a id="truck-doors"></a>
 **Doors and windows in a truck's body.** On a box, a refrigerated or a furniture body open **Body** and press **Add…** beside **Doors and windows**: a

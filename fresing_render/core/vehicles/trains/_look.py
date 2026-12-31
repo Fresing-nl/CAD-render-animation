@@ -71,9 +71,7 @@ def within(parts, limit, drop=()):
             if e > 0:
                 if not len(F):
                     continue
-                q = M.part(p.name, p.mat, P, F, 40, p.node)
-                q.lamp, q.zone, q.spin_axis = p.lamp, p.zone, p.spin_axis
-                p = q
+                p = p.remeshed(P, F, 40)
         out.append(p)
     return out
 

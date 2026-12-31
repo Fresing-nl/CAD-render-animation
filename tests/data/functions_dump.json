@@ -6804,6 +6804,35 @@
 "short": "Truck + trailer"
 },
 {
+"id": "scene.vehicles_full",
+"title": "A truck in full detail: everything inside the cab, panels with both their sides",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_quality",
+"text": "",
+"prop": "",
+"guide": "full-detail",
+"tour": [
+"vehicle_full"
+],
+"pccheck": [
+"scene.vehicles_full"
+],
+"lesson": "",
+"since": "0.2.752",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Full detail"
+},
+{
 "id": "scene.vehicles_train",
 "title": "Trains: put together, at random by use, ready ones, on the rails in one click; wagons in a yard",
 "family": "scene",
@@ -8041,6 +8070,40 @@
 "short": "Join roads"
 },
 {
+"id": "scene.plants_region",
+"title": "Plants of the world: Region and From a place… for the plant layers",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.plants_region_place",
+"text": "",
+"prop": "",
+"guide": "plants-region",
+"tour": [
+"outdoor_region"
+],
+"pccheck": [
+"scene.plants_region"
+],
+"lesson": "",
+"since": "0.2.750",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"find which trees grow there, and model or download them for every layer"
+],
+"headline": false,
+"short": "Plant region"
+},
+{
 "id": "scene.roads_pin",
 "title": "Roads: pin the road's height at a point, or let it follow the ground",
 "family": "scene",
@@ -8457,7 +8520,7 @@
 "scene.falling_water"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.750",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -8491,7 +8554,7 @@
 "scene.falling_water"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.750",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -8863,7 +8926,7 @@
 ],
 "lesson": "",
 "since": "0.2.747",
-"changed": "next",
+"changed": "0.2.750",
 "workspaces": [
 "cnc",
 "offshore",
@@ -8930,7 +8993,7 @@
 "maker.place_pieces"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.750",
 "changed": "",
 "workspaces": [
 "cnc",

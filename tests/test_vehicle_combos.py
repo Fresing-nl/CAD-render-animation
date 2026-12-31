@@ -498,3 +498,25 @@ def test_a_click_meets_the_app_s_own_vehicle_not_its_library_shape(scene):
         ob, index, _loc, _n = hover.cast(scene, dg, Vector((26.0, y, 20.0)), Vector((0.0, 0.0, -1.0)), O._own)
         assert index >= 0 and O.top_of(scene, ob) == top
         assert hover.cast(scene, dg, Vector((26.0, y, 20.0)), Vector((0.0, 0.0, -1.0)))[1] < 0          # an axis picker still takes parts only
+
+
+def test_the_fifth_wheel_rocks_with_the_trailer_over_a_crest(scene):
+    """Task 0896b: on a hump the trailer leans another way than the truck; the plate goes with it, and lies flat again on the level."""
+    xs = np.arange(-60, 90.1, 1.0)
+    z = .9 * np.exp(-((xs - 14.0) / 6.0) ** 2)
+    T.mesh(scene, "hump", [(float(x), y, float(h) + .001) for x, h in zip(xs, z) for y in (-6.0, 6.0)], [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(len(xs) - 1)], (0.3, 0.3, 0.3))
+    a, b = pair(scene)
+    VC.couple(scene, a, b)
+    _item, anim, _b = drives(scene, a, [(0, 0), (45, 0)])
+    animation.bake(scene, anim)
+    rig = VC.rig_of(scene, a)
+    j, most, seen, off = VR.joint(scene, rig, "plate"), VR.spec(rig)["plate"]["most"], [], 0.0
+    for f in range(1, scene.frame_end + 1, 8):
+        scene.frame_set(f)
+        A, B_ = (place(o)[:3, :3] for o in (a, b))
+        up = A.T @ B_[:, 2]
+        lean, v = float(np.arctan2(up[0], up[2])), joints.get_value(j)
+        seen.append(v)
+        off = max(off, abs(np.clip(lean, -most, most) - v))
+    assert off < .02 and max(seen) > .04 and min(seen) < -.04, (off, min(seen), max(seen))
+    assert abs(seen[-1]) < .02
