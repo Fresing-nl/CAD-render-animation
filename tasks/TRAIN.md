@@ -9,6 +9,9 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0904f · claude/hopeful-brown-t9vzhl · 1e79689532e56f878a09bae2ef2e5b8dbe6fa43a · run 52787453420 · no version · queued 30 Dec 17:43
+task 0818c · claude/adoring-meitner-r1nkj3 · 5465e9edda37cf633826d07e18c4fbcf995b6500 · run 52787781176 · no version · queued 30 Dec 17:52
+task 0904g · claude/determined-brown-3yiers · a104dc58d71e85a5928014311efe5166b37aaf33 · run 52787572362 · queued 30 Dec 19:14
 task 0850b · claude/dazzling-tesla-0xmrza · dc0f0feaadbbe68d0f3535ff9c8bfa94d1f5035e · run 52764534788 · queued 30 Dec 19:15
 task 0879b · claude/modest-edison-yx9632 · bd9b7819dca56f1bbd3ff7f36e39e79774ae4513 · run 52804668245 · queued 30 Dec 19:34
 task 1016b · task/1016b-each-hook-its-own-gear · 9cf7fcb4da45c7d6c39d106fd7550ae4078549bb · run 52805288587 · queued 30 Dec 20:03
@@ -32,18 +35,8 @@ task 1012 · task/1012-two-limits-by-the-clock · a677a4edc11d33e7858e2c1c49b63b
 task 1013e · task/1013e-queue-stays-on-the-pc · be7cdc62445f5f55a3f583bfe527f811fd42124e · run 52817937078 · queued 31 Dec 01:13
 task 1013f · task/1013f-server-files · 4f48c9dd475eb348fe1e5652267ba502f3fbe28d · run 52826397968 · queued 31 Dec 01:29
 
-## On the train
-
-train 0.2.741 · train/0.2.741 · 8e50f934ec1f6e8553471924c63f3e5b4d0c1ad8 · tasks 0904f, 0818c, 0629f, 0904g · started 31 Dec 00:46 · re-runs 1
-task 0904f · claude/hopeful-brown-t9vzhl · 1e79689532e56f878a09bae2ef2e5b8dbe6fa43a · run 52787453420 · no version · queued 30 Dec 17:43
-task 0818c · claude/adoring-meitner-r1nkj3 · 5465e9edda37cf633826d07e18c4fbcf995b6500 · run 52787781176 · no version · queued 30 Dec 17:52
-task 0629f · claude/fervent-dirac-y9p7j6 · da0f7bf58dcace3d268edf8752bfc591c4ba722b · run 52793652686 · queued 30 Dec 18:18
-task 0904g · claude/determined-brown-3yiers · a104dc58d71e85a5928014311efe5166b37aaf33 · run 52787572362 · queued 30 Dec 19:14
-
 ## Left the train
 
-- 30 Dec 07:09 train 0.2.732 (tasks 1000c, 0999b, 0888d) red in run 52688199326 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target, tests/test_truck_frame.py::test_no_two_things_stand_in_one_place), no single task named: the next train takes at most 1
-- 30 Dec 07:43 train 0.2.732 landed on main: tasks 1000c (f936b3b)
 - 30 Dec 08:22 train 0.2.733 (tasks 0999b, 0888d, 0990a, 1003, 1000d, 1006d) red in run 52697676325 (tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target, tests/test_truck_frame.py::test_no_two_things_stand_in_one_place), no single task named: the next train takes at most 3
 - 30 Dec 08:57 train 0.2.733 (tasks 0999b, 0888d, 0990a) red in run 52702930995 (tests/test_auto_joints.py::test_stress_model_steady, tests/test_ci_tools.py::test_full_plan_covers_everything_once_and_fits_the_target, tests/test_truck_frame.py::test_no_two_things_stand_in_one_place), no single task named: the next train takes at most 1
 - 30 Dec 09:20 train 0.2.733 landed on main: tasks 0999b (09dfb29)
@@ -72,3 +65,5 @@ task 0904g · claude/determined-brown-3yiers · a104dc58d71e85a5928014311efe5166
 - 31 Dec 00:40 train 0.2.740 landed on main: tasks 0941, 0988, 1006i, 1006e, 1018a, 0999a (c8714d5)
 - 31 Dec 00:46 task 0886 sent back: a conflict with main in fresing_render/core/vehicles/modular.py – merge main into your branch, push, queue again
 - 31 Dec 00:46 task 0863d sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/blender/maker_workshop.py, fresing_render/core/brand.py – merge main into your branch, push, queue again
+- 31 Dec 01:46 task 0629f sent back: tests/test_road_interchange_shapes_tester.py::test_one_change_of_the_largest_shapes_takes_a_second fails on main with this task alone, and passes on main without it «AssertionError: (1.2018401915850225, 1.27827252424805, 4.60748810742712)» (train 0.2.741, run 52865121363, search 52872629826) – merge main into your branch, fix, push, wait for green, queue again
+- 31 Dec 01:46 train 0.2.741: tasks 0904f, 0818c, 0904g wait again in front, together
