@@ -41,7 +41,7 @@ What is the same as on a truck (four levels, `Bench`, lamps, tags, the three sor
 | thing | 6,000 | 700 | 60 | 0 |
 | **whole machine** | 200,000 | 60,000 | 6,000 | 300 |
 
-`BUDGET` and `FAR` in `machine_frame.py`. A mast of four stages counts four times. **From far away only what has `b.boxes` (or `b.far` = a few plain plates) is there**: give every large part one, 12 triangles a box.
+`BUDGET` and `FAR` in `machine_frame.py`. A large smooth casting needs more: `Module(budget=(close, near, light))` in its place (0891b); the whole machine stays within 200,000 / 60,000 / 6,000 with everything on it. A mast of four stages counts four times. **From far away only what has `b.boxes` (or `b.far` = a few plain plates) is there**: give every large part one, 12 triangles a box.
 
 ## A small thing
 
@@ -233,3 +233,9 @@ MODULE = Machine("yard_hauler", "Yard hauler", None, kind=("forklift", "Forklift
 - Check yours with `tests/machine_hits.py`: `anyone` = a random machine at a random pose; `hits(lay)` = what stands inside what, over 12 mm (tyres and the arm's own parts too; a pin in its eye is meant to); `loose(lay)` = what hangs in the air. `tests/test_machine_frame.py` takes in every kind in the folder by itself.
 - `size()` is worked out from `marks`, cylinders, wheels and the tool's `box`: give the arm a mark at each corner that can be outermost.
 - A saved text of an unknown machine or with damaged numbers: ask `V.problems(sp)` first. `F.FRAME.layout` takes it for good.
+
+## A finished look over several pieces (0891b)
+
+A machine drawn after a real one is one drawing in several modules. Its plan says `look="forklift_35"`; a module with that look asks for the fact `look` and draws it, else the plain shape; its `version` goes up.
+A small thing may ask for it too (lamps on their arms). What hangs on the arm gets the look of the arm (`Rig(…, look=)`), not of the plan: forks fit the carriage they hang on.
+Example: `machine_parts/forklift_35.py`, its tests `tests/test_forklift_35.py` (every other mast, drive, weight, place and size with it: nothing collides, nothing hangs loose).

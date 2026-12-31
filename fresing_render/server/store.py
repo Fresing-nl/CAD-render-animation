@@ -16,7 +16,6 @@ import json
 import os
 import shutil
 import threading
-import time
 import uuid
 
 if __package__:
@@ -29,11 +28,15 @@ class Missing(Exception):
     """Parts that are not (or no longer whole) here: the PC sends them again."""
 
 
-def _gone(path: str) -> None:
+def _gone(path: str) -> bool:
+    """Deleted, or it was not there."""
     try:
         os.remove(path)
-    except OSError:
+    except FileNotFoundError:
         pass
+    except OSError:
+        return False
+    return True
 
 
 def link(src: str, dst: str) -> None:
@@ -47,6 +50,10 @@ def link(src: str, dst: str) -> None:
         shutil.copyfile(src, dst)
 
 
+def file_key(shas) -> str:
+    return hashlib.sha256("\n".join(shas).encode()).hexdigest()
+
+
 class Store:
     def __init__(self, folder: str, keep_free: int = 0):
         self.parts, self.files = os.path.join(folder, "parts"), os.path.join(folder, "files")
@@ -54,6 +61,7 @@ class Store:
         self.lock = threading.RLock()
         self.where: dict[str, tuple[str, int, int]] = {}         # part -> (file's key, start, length)
         self.made: dict[str, list] = {}                          # file's key -> [[part, length], …]
+        self.left: set[str] = set()                              # files that could not be deleted: tried again (``sweep``)
         for d in (self.parts, self.files):
             os.makedirs(d, exist_ok=True)
         for name in os.listdir(self.parts):
@@ -84,7 +92,9 @@ class Store:
 
     def _drop(self, key: str) -> None:
         for name in (key + ".json", key):
-            _gone(os.path.join(self.files, name))
+            path = os.path.join(self.files, name)
+            if not _gone(path):
+                self.left.add(path)
         if self.made.pop(key, None) is not None:
             self.where = {h: w for h, w in self.where.items() if w[0] != key}
             for k, rows in self.made.items():                    # (a part can stand in two files)
@@ -109,6 +119,7 @@ class Store:
             raise ValueError("the part arrived damaged")
         self.room(len(data))
         path = os.path.join(self.parts, sha)
+        self.left.discard(path)
         tmp = f"{path}.{uuid.uuid4().hex[:8]}.tmp"
         try:
             with open(tmp, "wb") as fh:
@@ -154,18 +165,19 @@ class Store:
     def file(self, shas: list[str]) -> str:
         """The whole file made of these parts: its path in the store. ``Missing`` when one is not here."""
         with self.lock:
-            key = hashlib.sha256("\n".join(shas).encode()).hexdigest()
+            key = file_key(shas)
             path = os.path.join(self.files, key)
             if key in self.made:
                 if self._whole(path, self.made[key]):
                     os.utime(path)
                     return path
                 self._drop(key)                                  # the disk lost something: the PC sends it once more
-            size = 0
+            sizes = {}
             for h in set(shas):
                 loose = os.path.join(self.parts, h)
-                size += os.path.getsize(loose) if os.path.isfile(loose) else self.where[h][2] if h in self.where else 0
-            self.room(size)
+                sizes[h] = os.path.getsize(loose) if os.path.isfile(loose) else self.where[h][2] if h in self.where else 0
+            self.room(sum(sizes[h] for h in shas))               # (a part that stands in it twice is written twice)
+            self.left -= {path, path + ".json"}
             tmp, rows = path + ".new", []
             try:
                 with open(tmp, "wb") as out:
@@ -194,9 +206,11 @@ class Store:
         """A frame the PC has already: written to ``to`` and (``last``) not kept here."""
         with self.lock:
             os.makedirs(os.path.dirname(to), exist_ok=True)
-            shutil.copyfile(self.file(shas), to)
+            path = self.file(shas)
+            self.room(os.path.getsize(path))
+            shutil.copyfile(path, to)
             if last:
-                self._drop(hashlib.sha256("\n".join(shas).encode()).hexdigest())
+                self._drop(file_key(shas))
 
     def used(self, key: str) -> bool:
         """A run has a name for it."""
@@ -229,6 +243,20 @@ class Store:
                 if old and not self.used(key):
                     self._drop(key)
 
-    def forget(self) -> None:
-        """All of it but what a run uses."""
-        self.tidy(time.time() + 1e9)
+    def forget(self, lists) -> bool:
+        """The files made of these lists of parts – one project's, never another's (task 0945) –, but for what a run still
+        uses. False: some could not be deleted (``sweep`` tries again)."""
+        with self.lock:
+            for shas in lists:
+                key = file_key(shas)
+                if key in self.made and not self.used(key):
+                    self._drop(key)
+                for h in set(shas):
+                    path = os.path.join(self.parts, h)
+                    if not _gone(path):
+                        self.left.add(path)
+            return not self.left
+
+    def sweep(self) -> None:
+        with self.lock:
+            self.left = {p for p in self.left if not _gone(p)}

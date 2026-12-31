@@ -91,8 +91,8 @@ def test_every_page_draws_and_the_old_names_answer(addon):
     # the General and Look pages' sections live in their feature modules
     where = {s.key: s.draw.__module__.rsplit(".", 1)[1] for s in ui_settings.sections("general")}
     assert where == {"general": "ui_settings", "text_size": "view_start", "view": "view_nav",
-                     "import": "import_settings", "gpu": "gpu_choice", "render_pace": "render_pace",
-                     "own_gear": "own_gear", "sling_tables": "ops_sling_tables"}
+                     "import": "import_settings", "gpu": "gpu_choice", "render_pace": "render_pace", "render_server": "ui_server",
+                     "own_gear": "own_gear", "sling_tables": "ops_sling_tables", "ai_apps": "helper_link"}
     where = {s.key: s.draw.__module__.rsplit(".", 1)[1] for s in ui_settings.sections("colours")}
     assert where == {"look": "modes", "app_colour": "app_colour", "highlight": "app_colour",
                      "joint_arrows": "joint_show", "part_show": "part_show", "blender_switch": "blender_switch",

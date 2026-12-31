@@ -21,7 +21,8 @@ move.seconds, move.notes, move.closed, move.distance
 - **The panel:** `KINDS[id]` = label, tooltip, which options it has (in order), `part` = may take a part, `turns` = the
   turns to offer. `OPTIONS[key]` = label, items `(id, label, tooltip, value)`, default. A choice the kind does not have
   is not looked at. The enum **numbers** are the step's own: give each a fixed number, new ones at the end.
-- **Kinds:** `ORBIT` · `LOOP` · `PUSH_IN` · `PULL_OUT` · `CRANE_UP` · `CRANE_DOWN` · `HERO` · `SLIDE` · `TOP_DOWN` · `TOP_UP`.
+- **Kinds:** `ORBIT` · `LOOP` · `PUSH_IN` · `PULL_OUT` · `CRANE_UP` · `CRANE_DOWN` · `HERO` · `SLIDE` · `TOP_DOWN` · `TOP_UP` ·
+  `FLY_OVER` · `FOLLOW` · `FOCUS_PULL` (0854e, below).
 - **Wrong choice / no size:** `ValueError` with a sentence for the user.
 
 ## Time
@@ -76,6 +77,18 @@ whole turn.
 same at 3 m and 130 m and never moves the camera into anything. It comes and goes in 0.6 s at both ends; in a Loop it
 runs on. The move stands a little further back to leave room for it. For another camera (0854e): `cm.shake_at(kind, t,
 seconds, strength, seed)` → radians up / sideways / lean.
+
+## Fly-over, Follow, Focus pull (0854e)
+
+- **`FLY_OVER`**: all of the model in the picture at the start, its far end at the end; what it has passed leaves the picture (note
+  `OVER`). `cm.long_side(model)` = the side it comes from by itself.
+- **`FOLLOW`**: `make` gives where the camera stands (twice as far as the part just fits); **`cm.follow(move, track, fps, ground=None)`**
+  takes it along: `track` = the part's middle per picture (n x 3), `ground(x, y)` = heights it stays above. The lag is 0.25 / 0.6 / 1.2 s,
+  less when the part is so quick that the camera would stay more than a quarter of its distance behind.
+- **`FOCUS_PULL`**: `make(choices, model, near, aspect, other=far)`; `move.pull` = when, how wide, the f-stop; `frames.sharp` = the
+  distance per picture. `pull.near` / `pull.far` may be n x 3 when the parts move. Notes `PICK`, `NO_PULL`, `HIDES`, `FAR_SMALL`.
+- **`cm.shaken(matrices, angles)`** lays `shake_at`'s angles on any camera's matrices.
+- `swing` keeps every corner in the picture (0.97 of it), or what the two cameras themselves show.
 
 ## Speed (4-core web machine)
 

@@ -67,13 +67,13 @@ def _scale(M) -> float:
     return abs(M.to_3x3().determinant()) ** (1.0 / 3.0)
 
 
-def of_part(ob, M=None) -> list:
-    """The balls of one part (``core.ball_ends.Ball``, world coordinates)."""
+def of_part(ob, M=None, own=None) -> list:
+    """The balls of one part (``core.ball_ends.Ball``, world coordinates). ``own``: ``_own`` of its mesh, when it was read."""
     if ob is None or ob.type != "MESH" or ob.data is None:
         return []
     M = M if M is not None else logic.world(ob)
     k = _scale(M)
-    return [b._replace(centre=np.array(M @ Vector(b.centre)), radius=b.radius * k) for b in _own(ob.data)]
+    return [b._replace(centre=np.array(M @ Vector(b.centre)), radius=b.radius * k) for b in (_own(ob.data) if own is None else own)]
 
 
 def parts_of(objs) -> list:
@@ -224,13 +224,13 @@ def _tops(ob, good: set) -> list:
     return [t for k in logic.cached_tree().children(ob) for t in _tops(k, good)]
 
 
-def rod_ends(scene, ob) -> tuple:
+def rod_ends(scene, ob, shown: Shown | None = None) -> tuple:
     """A rod of one part under the mouse: (what moves as the rod – a list, the one that was clicked first –, its two ends
     [(centre, radius, the part it sits in)]), or (None, why not). What moves is the part and what sits round its line in
     the same sub-assembly (its nuts, its screwed-on ends): the whole sub-assembly when that is all it holds, never its
-    neighbours."""
+    neighbours. ``shown``: the shown parts, when they were read already."""
     x, seen, best = ob, 0, None
-    shown = Shown(scene)
+    shown = shown or Shown(scene)
     name = ob.get(build.PROP_NAME, ob.name)
     while x is not None and build.logical_parent(x) is not None:
         found, own = [], set()

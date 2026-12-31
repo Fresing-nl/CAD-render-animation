@@ -197,6 +197,21 @@ def test_what_a_film_has_only_once_is_named(crane):
     assert S.only_once(sc, film(sc), shot) == []
 
 
+@pytest.mark.parametrize("background", ["QUAY", "DECK", "SEA"])
+def test_a_scene_names_the_water_left_out(crane, background):
+    sc, s, a = crane, crane.fresing, film(crane)
+    s.live_update = False
+    s.background = background
+    s.water_level, s.sea_depth = 0, 12
+    make_scene(sc, "First", hidden=())
+    s.water_level, s.sea_depth = -3, 30
+    shot = make_scene(sc, "Second", hidden=())
+    a.start_shot = "First"
+    left = S.scene_plan(sc, a, shot, 9.0).left
+    ok, text = S.put_scene(sc, a, "Second", 9.0)
+    assert ok and "sea state" in " ".join(left) and "sea state" in text, (left, text)
+
+
 def test_the_weather_and_the_vessel_come_along(crane):
     sc = crane
     w = sc.fresing.weather
@@ -480,3 +495,21 @@ def test_the_time_line_draws_and_finds_them(media):
     assert small.unseen == 1 and not small.hidden
     sc.fresing.bars_view = "MOVES"
     assert not anim_bars.layout(reg, sc, a)[0].extras
+
+
+def test_music_ghost_shrinks_and_grows_with_the_room_left(media):
+    sc = media
+    assert add(sc, "MUSIC", t=1.0)[0]
+    for by, expected in ((4, (5, 6)), (-4, (1, 5))):
+        d = drag(sc, "Music", by)
+        bar = next(b for b in d.ghost.extras if b.label == "Music")
+        assert d.finish()[1]
+        saved = extras(sc)["Music"]
+        assert (saved.start, saved.end) == pytest.approx(expected)
+        assert (bar.start, bar.end) == pytest.approx(expected)
+    assert add(sc, "ENDCARD")[0]
+    d = drag(sc, "Music", 6)
+    assert d.now.end == pytest.approx(9) and d.finish()[1]
+    d = drag(sc, "Music", 3)
+    assert all(b.label != "Music" for b in d.ghost.extras)
+    assert d.finish()[1] and "Music" not in extras(sc)

@@ -280,7 +280,7 @@ def test_installer_and_uninstall_keep_only_the_app_shortcut():
     un = open(os.path.join(ROOT, "installer", "Uninstall-FresingRender.ps1"), encoding="utf-8").read()
     for name in ai.OLD_DESKTOP + (ai.APP_LNK,):
         assert f'"{name}"' in un, name
-    assert '(Join-Path $Programs "Fresing Render.lnk")' in un and '(Join-Path $Programs "Fresing Render")' in un
+    assert '(Join-Path $Programs "Fresing Render.lnk")' in un and 'Join-Path $Programs "Fresing Render"\n' in un
 
 
 def test_wanted_only_for_the_app_on_windows():

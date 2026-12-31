@@ -10,7 +10,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from . import wheels
+from . import contour, wheels
 from .kit import *  # noqa: F401,F403
 from . import kit
 from .kit import Axle, Door, Model, Part, m3
@@ -185,8 +185,9 @@ class Semi:
         self.box("SKID PLATE", self.frame, (front, back), (-.60, .60), (z, z + .012), .003)
         self.add(revolve("KING PIN", "steel", [(0, -.085), (.045, -.085), (.045, -.062), (.0365, -.058), (.0365, -.028), (.045, -.024), (.045, .0)], 16, "z").moved(t=(self.x(0), 0, z)))
 
-    def legs(self, d=2.45, top=1.05, y=.72, up=False, style="square"):
-        """Landing legs with foot plates; the inner tube is the part that slides (``legs``)."""
+    def legs(self, d=2.45, top=1.05, y=.72, up=False, style="square", beam=.55, low=None):
+        """Landing legs with foot plates; the inner tube is the part that slides (``legs``). ``beam`` = the middle of the beams they are braced to, ``low`` =
+        what the shaft between them passes under (the lower edge of a beam in the middle)."""
         s, foot = .062 if style == "square" else .055, .42 if up else 0.0
         self.box("LEG", self.frame, (d - s, d + s), (y - s, y + s), (.46, top), .010, both=True)
         self.box("LEG HEAD", self.frame, (d - s - .03, d + s + .03), (y - s - .02, y + s + .012), (top - .30, top - .02), .008, both=True)
@@ -199,11 +200,14 @@ class Semi:
                 rest.append(revolve("LEG WHEEL", "chassis", [(0, -.07), (.15, -.07), (.15, .07), (0, .07)], 20, node="legs").moved(t=(self.x(d), y0, .15)))
         self.m.doors["legs"] = Door((self.x(d), 0.0, .38), "slide", (0.0, 0.0, .42))
         self.add(opened(rest, self.m.doors, {"legs": 1.0}) if foot else rest)
-        self.tube("LEG SHAFT", self.frame, [(d, -y, top - .14), (d, y, top - .14)], .018, 6)
+        shaft = top - .14 if low is None else min(top - .14, low - .04)
+        self.tube("LEG SHAFT", self.frame, [(d, -y, shaft), (d, y, shaft)], .018, 6)
         for s_ in (-1, 1):                                                              # braces to the frame
-            self.tube("LEG BRACE", self.frame, [(d, s_ * y, .62), (d + .75, s_ * .55, top)], .022, 6)
-        self.tube("LEG BRACE", self.frame, [(d, -y, .62), (d, y * .1, top)], .018, 6)
-        self.tube("LEG BRACE", self.frame, [(d, y, .62), (d, -y * .1, top)], .018, 6)
+            self.tube("LEG BRACE", self.frame, [(d, s_ * y, .62), (d + .38, s_ * max(.30, min(.55, beam)), top)], .022, 6)
+            if low is None:
+                self.tube("LEG BRACE", self.frame, [(d, -s_ * y, .62), (d, s_ * y * .1, top)], .018, 6)
+            else:                                                                       # (a beam in the middle: up to its side)
+                self.tube("LEG BRACE", self.frame, [(d, s_ * y, .62), (d, s_ * (beam + .02), top)], .018, 6)
         self.box("LEG GEARBOX", self.frame, (d - .07, d + .07), (-y - .15, -y - .06), (top - .24, top - .04), .012)
         self.tube("LEG CRANK", "steel", [(d, -y - .14, top - .14), (d, -1.13, top - .14), (d + .04, -1.15, top - .14), (d + .32, -1.15, top - .16), (d + .34, -1.19, top - .16)], .011, 6)
 
@@ -277,11 +281,16 @@ class Semi:
             d, z = d if isinstance(d, tuple) else (d, high)
             self.lamp("SIDE MARKER", f"side_{k + 1}.L", "side_marker", size, (d, y, z), (0, 1, 0), .005, "reflex_amber", both=True)
 
-    def tape(self, d0, d1, z, y, rear=None):
-        """Contour tape along the sides; ``rear`` = (d, half width, z)."""
-        self.lamp("CONTOUR TAPE", "tape_side.L", "tape_white", (d1 - d0, .002, .05), ((d0 + d1) / 2, y, z), (0, 1, 0), 0, "lens_white", both=True)
-        if rear:
-            self.lamp("CONTOUR TAPE", "tape_rear.L", "tape_red", (.002, rear[1] - .06, .05), (rear[0], rear[1] / 2, rear[2]), (-1, 0, 0), 0, "lens_red", both=True)
+    def tape(self, d0, d1, z, y, rear=None, top=None):
+        """Contour tape along the sides; ``rear`` = (d, half width, z), or with the height of its upper edge as a fourth number: all round. ``top`` = the
+        upper edge of the sides' corners; None = a line only (open and low trailers)."""
+        n = 0
+        for d, u, dx, dz in contour.side(d0, d1, z, top or 0.0, "contour" if top else "line"):
+            self.lamp("CONTOUR TAPE", f"tape_side{n or ''}.L", "tape_white", (dx, .002, dz), (d, y, u), (0, 1, 0), 0, "lens_white", both=True)
+            n += 1
+        for v, u, dy, dz in contour.rear(rear[1] - .03, rear[2], rear[3] if len(rear) > 3 else 0.0, "contour" if len(rear) > 3 else "line", .03) if rear else ():
+            self.lamp("CONTOUR TAPE", f"tape_rear{n}.L", "tape_red", (.002, dy, dz), (rear[0], v, u), (-1, 0, 0), 0, "lens_red", both=True)
+            n += 1
 
     def front_lamps(self, d, z=1.42, y=1.14, high=None):
         self.lamp("FRONT MARKER", "position.L", "front_position", (.02, .09, .045), (d - .006, y, z), (1, 0, 0), .008, "lens_white", both=True)

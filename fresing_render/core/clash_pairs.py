@@ -185,11 +185,40 @@ class Mesh:
         elif len(good) <= 50000:
             flip = np.zeros(len(self.t), dtype=bool)
             flip[good] = inward(good)
+            self._whole_pieces(flip)
             self.t[flip] = self.t[flip][:, ::-1]
         else:
             self.sign = 1.0 if flags.mean() < 0.5 else -1.0
             return
         self._tree = self._ptree = None
+
+    def _whole_pieces(self, flip: np.ndarray) -> None:
+        """A closed piece is turned as a whole or not at all (task 0626b): where pieces run into each other – a trolley's
+        beams, each a solid of its own – the outside of a face lies inside the next piece, and by rays alone just that
+        face was turned: a hook block 45 mm beside a beam read as inside it. A closed piece whose faces point outwards
+        (its volume is positive) is right as it is."""
+        _k, weld = np.unique(np.round(self.vc / 1e-6).astype(np.int64), axis=0, return_inverse=True)
+        t = weld.reshape(-1)[self.t]
+        e = np.sort(np.concatenate((t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]])), axis=1)
+        lab = np.arange(len(_k))
+        while True:                                          # the smallest number spreads over each piece
+            low = np.minimum(lab[e[:, 0]], lab[e[:, 1]])
+            new = lab.copy()
+            np.minimum.at(new, e[:, 0], low)
+            np.minimum.at(new, e[:, 1], low)
+            new = new[new]
+            if (new == lab).all():
+                break
+            lab = new
+        piece = np.unique(lab[t[:, 0]], return_inverse=True)[1].reshape(-1)
+        n = int(piece.max()) + 1
+        _u, at, count = np.unique(e, axis=0, return_inverse=True, return_counts=True)
+        loose = np.bincount(np.tile(piece, 3), weights=(count[at.reshape(-1)] % 2), minlength=n) > 0
+        v = self.vc[self.t]
+        vol = np.bincount(piece, weights=np.einsum("ij,ij->i", v[:, 0], np.cross(v[:, 1], v[:, 2])) / 6.0, minlength=n)
+        share = np.bincount(piece, weights=flip, minlength=n) / np.bincount(piece, minlength=n)
+        whole = ~loose[piece]
+        flip[whole] = ((vol < 0.0) & (share > 0.5))[piece[whole]]
 
     def depth_at(self, p) -> float:
         """How deep one point (this mesh's space) is inside (0 outside)."""

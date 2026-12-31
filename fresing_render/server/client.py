@@ -31,6 +31,10 @@ class Refused(RuntimeError):
     """The server answered and said no, or it may not be asked: trying again does not help."""
 
 
+class Damaged(Refused):
+    """One file does not arrive whole: the others can."""
+
+
 class Gone(Refused):
     """The server does not have this run (any more)."""
 
@@ -185,7 +189,7 @@ class Server:
                     raise self._no(r)
                 while data := r.read(1 << 20):
                     if have[0] + len(data) > size:
-                        raise Refused("The server sent more than it said")
+                        raise Damaged("The server sent more than it said")
                     try:
                         with open(to, "ab" if have[0] else "wb") as fh:
                             fh.write(data)
@@ -205,4 +209,4 @@ class Server:
             if h.hexdigest() == sha:
                 return
             os.remove(to)
-        raise Refused(f"A file arrived damaged {DAMAGED} times")
+        raise Damaged(f"{os.path.basename(path)} arrived damaged {DAMAGED} times")

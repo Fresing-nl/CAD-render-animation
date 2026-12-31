@@ -4,7 +4,7 @@ A load whose Lifting gear set ends round a part hangs on the active crane's hook
 ``_solve_wraps``), the slings drawn once with 0603's shapes as children of their part (the hang's empty moves the part
 and the slings with it); its result keeps a row per sling and a C4 row per sling's rating; Rigging's list words; the
 plan's gear list with the hitch and its factor; the lift path played with the slings on (nothing per frame); the
-refusals (lift points + round parts in one set, two spreaders, two cranes). Task 0655c: the box beam under the
+refusals (two spreaders, two cranes). Task 0655c: the box beam under the
 built-in SB-10 hangs from the spreader's padeyes. Blender as a Python module on the invented
 ``tools/make_test_wrap.py`` pipe and an AT-40 from the built-in cranes."""
 
@@ -211,7 +211,7 @@ def test_a_basket_hangs_with_two_legs_and_the_lift_path_plays_with_the_slings_on
     assert max(np.linalg.norm(a - seen[0]) for a in seen) > 1.0        # the hook did move along the path
 
 
-def test_hang_refuses_lift_points_with_round_parts_and_two_spreaders(model):
+def test_hang_asks_for_a_lift_points_hole_beside_round_parts_and_refuses_two_spreaders(model):
     _b, BL, RG, LW, _l = _m()
     g = LS.round_part_set(1, "round_sling", wll=2.0, length=4.0)
     sc, c, ld, pipe = _pipe_on_at40(model, g, xs=(0.0,), hang=False)
@@ -223,9 +223,9 @@ def test_hang_refuses_lift_points_with_round_parts_and_two_spreaders(model):
     pt = g2.add("lift_point", name="P")
     g2.link(leg, pt)
     ld[RG.SET_KEY] = g2.to_json()
-    with pytest.raises(ValueError, match="not both"):
+    assert RG.wrap_refusal(ld) == "" and RG.supports(ld) == 2          # task 0656a: they hang together
+    with pytest.raises(ValueError, match="Pick the hole of point 1"):
         RG.hang(sc, c, ld)
-    assert RG.wrap_refusal(ld) == RG.WRAPS_AND_POINTS
     # under a spreader: allowed since task 0655c (its refusals are spreader_plan's – two spreaders, ends half under)
     g3 = LS.Graph()
     s = g3.add("crane_hook")

@@ -1,0 +1,109 @@
+{
+  "id": "nl_today",
+  "version": 1,
+  "name": "Dutch current terrace",
+  "about": "Deep rectangular reveals and a single large pane below two narrow ones. One roof line per block.",
+  "places": ["NL"],
+  "years": [2000, 2026],
+  "settings": ["suburb", "town", "city", "port"],
+  "fits": {"row": 1, "semi": 0.6},
+  "beside": ["nl_seventies"],
+  "never_beside": [],
+  "sources": [
+    "30 Dec 2026, tasks/1018/styles/p1.md. Dimensions, selection years, colours and chances are scene estimates unless noted.",
+    "RVO, 2017, Woning S tussen, outside 5.4 by 9 m. Symmetric roof here is an approximation. https://www.rvo.nl/sites/default/files/2017/02/Referentiegebouwen%20BENG.pdf"
+  ],
+  "openings": {
+    "W": {"kind": "window", "w": 1.2, "h": 1.8, "sill": 0.65, "depth": 0.14, "opens": "tilt", "leaves": 1, "frame": 0.045, "ledge": "metal"},
+    "p": {
+      "kind": "window",
+      "w": 2.05,
+      "h": 2.25,
+      "sill": 0.2,
+      "depth": 0.14,
+      "opens": "fixed",
+      "leaves": 1,
+      "frame": 0.045,
+      "ledge": "none",
+      "else": "W"
+    },
+    "D": {"w": 1, "h": 2.4, "depth": 0.14, "panel": "flush", "beside": "light", "over": "none", "frame": 0.05},
+    "t": {"kind": "window", "w": 1, "h": 1, "sill": 0.15, "depth": 0.08, "opens": "tilt", "leaves": 1, "else": "W"}
+  },
+  "details": {"verge": "bargeboard", "bands": "none", "downpipes": "square", "coping": "metal"},
+  "own": ["door"],
+  "colours": [
+    {
+      "share": 50,
+      "wall": "brick red",
+      "roof": "tiles_interlock dark",
+      "flat": "bitumen dark",
+      "base": "brick dark",
+      "trim": "concrete cream",
+      "frame": "aluminium dark",
+      "door": {"paint dark": 4, "paint #847969": 1},
+      "gutter": "zinc grey",
+      "rail": "steel black",
+      "chimney": "brick red"
+    },
+    {
+      "share": 30,
+      "wall": "brick brown",
+      "roof": "tiles_flat dark",
+      "flat": "bitumen dark",
+      "base": "brick dark",
+      "trim": "concrete cream",
+      "frame": "aluminium dark",
+      "door": {"paint dark": 4, "paint #847969": 1},
+      "gutter": "zinc grey",
+      "rail": "steel black",
+      "chimney": "brick brown"
+    },
+    {
+      "share": 20,
+      "wall": "brick yellow",
+      "roof": "tiles_flat dark",
+      "flat": "bitumen dark",
+      "base": "brick dark",
+      "trim": "concrete cream",
+      "frame": "aluminium dark",
+      "door": {"paint dark": 4, "paint #847969": 1},
+      "gutter": "zinc grey",
+      "rail": "steel black",
+      "chimney": "brick yellow"
+    }
+  ],
+  "life": {"solar": 1.5},
+  "all": {
+    "w": 5.4,
+    "d": 9,
+    "storeys": 2,
+    "ground_h": 3,
+    "h": 2.95,
+    "plinth": 0.15,
+    "bay": 2.4,
+    "margin": 0.3,
+    "roofs": {"gable": 4, "flat": 1},
+    "ridge": {"along": 1},
+    "pitch": 40,
+    "overhang": 0.12,
+    "verge": 0,
+    "parapet": 0.22,
+    "setback": [1, 3],
+    "fence": {"kerb": 1},
+    "alike": true,
+    "mirror": false,
+    "chimneys": {"chance": 0, "count": 1, "at": "party", "size": 0.4, "above": 0.65},
+    "dormers": {"chance": 0.15, "form": "flat", "letter": "t", "face": "back", "bay": 0, "w": 1.8, "h": 1.35},
+    "rows": [
+      {"on": "main", "rows": "ground", "put": "W", "at": "every", "over": "*"},
+      {"on": "main", "rows": "ground", "put": "D", "at": "first", "over": "*"},
+      {"on": "side", "rows": "all", "put": "-", "at": "every", "over": "*"},
+      {"on": "side", "rows": "gable", "put": "-", "at": "every", "over": "*"},
+      {"on": "main", "rows": "ground", "put": "p", "at": "beside door", "over": "W"},
+      {"on": "back", "rows": "upper", "put": "t", "at": "first", "over": "W"}
+    ],
+    "without": ["annex"]
+  },
+  "kinds": {"row": {"group": [4, 8], "party": 2}}
+}

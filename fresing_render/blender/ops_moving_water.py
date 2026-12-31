@@ -42,12 +42,13 @@ def _look(scene) -> None:
     MW.runtime(scene).paused = False
     MW.plan(scene)
     MW.sweep(scene)
+    from . import surroundings                          # task 0874: no hull foam round what makes its own in the sea
+    surroundings.outline_again(scene)
     MW.wake(scene)
 
 
 class FRESING_OT_moving_water_tick(bpy.types.Operator):
-    """The water of a pond, lake or river moves round the selected parts: it rises before them, flows round them and foams
-    behind them, also while they move. Click again to take it off"""
+    """Makes a river, pond or lake flow round the selected parts. For the sea you need Detailed surroundings and terrain under the water"""
 
     bl_idname = "fresing.moving_water_tick"
     bl_label = "Moves the water"

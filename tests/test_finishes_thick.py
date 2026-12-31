@@ -71,6 +71,7 @@ def picture(blender, tmp_path_factory):
     cam.location = (d * math.sin(a), -d * math.cos(a), 0.0)
     cam.rotation_euler = (math.radians(90), 0, a)
     cam.data.lens = 50
+    sc.view_settings.view_transform = "AgX"         # (the limits below were measured in it, before task 0855a)
     r = sc.render
     r.engine = "CYCLES"
     sc.cycles.device = "CPU"

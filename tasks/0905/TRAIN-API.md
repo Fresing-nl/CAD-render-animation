@@ -47,18 +47,18 @@ Metres, x to the front, y to the left. **The vehicle's x = 0 is the middle betwe
 | Triangles | Close-up | Normal | Traffic | Far |
 | --- | --- | --- | --- | --- |
 | body | 90,000 | 16,000 | 1,700 | 60 |
-| head | 50,000 | 9,000 | 900 | 28 |
-| bogie | 24,000 | 5,000 | 320 | 12 |
-| set | 5,000 | 900 | 110 | 0 |
-| bogies | 9,000 | 1,300 | 100 | 12 |
-| sets | 2,000 | 260 | 40 | 0 |
+| head | 50,000 | 9,000 | 900 | 48 |
+| bogie | 24,000 | 5,000 | 320 | 24 |
+| set | 5,000 | 900 | 110 | 12 |
+| bogies | 9,000 | 1,300 | 100 | 24 |
+| sets | 2,000 | 260 | 40 | 12 |
 | beam | 5,000 | 900 | 60 | 0 |
-| end | 9,000 | 1,300 | 120 | 0 |
+| end | 9,000 | 1,300 | 120 | 24 |
 | thing | 12,000 | 1,800 | 120 | 12 |
 | load | 24,000 | 3,200 | 260 | 12 |
 | stand | 3,000 | 500 | 40 | 0 |
 
-`set` = one wheelset. The whole vehicle 300,000 · 60,000 · 6,000 · 300. With more than four bogies the bogies and wheelsets take the plainer lines `bogies` and `sets` (`v.many`). `BUDGET` and `FAR` in `train_frame.py`. Shapes are shared: forty equal wagons cost one. The plain modules are `close=False`: whoever draws one in detail adds the Close-up.
+`set` = one wheelset. The whole vehicle 300,000 · 60,000 · 6,000 · 300: when all pieces together are over it (two cabs on four bogies), each gives a few hundredths of its own, by itself (`BUDGET["whole"]`, `modular.fair`); inside it nothing changes. With more than four bogies the bogies and wheelsets take the plainer lines `bogies` and `sets` (`v.many`). `BUDGET` and `FAR` in `train_frame.py`. Shapes are shared: forty equal wagons cost one. The plain modules are `close=False`: whoever draws one in detail adds the Close-up.
 
 ## A body
 
@@ -90,6 +90,9 @@ MODULE = Body("shed", "Shed", make, kinds=("rail_wagon",), length=(9.0, 24.0, .0
 - **Something stands on it:** `gives=("bays",)` and `bays(v)` → `Bay(x0, x1, z, width, takes)`; `takes` = `container`, `flat`, `coil`, `vehicle`, `semi`, `model`; `pin` = x where a trailer's king pin usually stands; `high` = height free under a deck above; `strict` = nothing wider than `width`. The choices `loads` and `carries` appear.
 - `room(v)` = metres it needs at least from floor to top (a door). `roof(v)` = stretches where things can stand; `belly(v)` = height free under the floor; `low(v)` = metres in its middle that hang low; `doors(v)` = `(x, width, floor there)`; `waist(v)` = height of a two-colour line.
 
+- **Since 0905b:** `says=("number", "name", "mark")` = what it has a place for (also on a `Head`; `words.strip`, `Model.logo`: `TRAIN-WAY.md`) · `zone=1` = may be painted beside the cabs, 0 = in their colour · `stand(v)` = the height roof things stand on when the roof
+  is lower than `high` · a `Text(id, label, …)` field is a text the user types; in a load it is that thing's own.
+
 ## A head, a coupling
 
 ```python
@@ -115,7 +118,7 @@ MODULES = (Head("nose", "Short nose", nose, kinds=("rail_loco",), long=lambda v:
            End("hook", "Plain hook", hook, joins=("hook",), height=(.8, 1.0, .9), reach=.4, bend=60, mass=.1, asks=("end", "end_z", "reach"), close=False))
 ```
 
-- Two ends couple when they share a word in `joins` and their heights differ by at most `apart`. In use: `screw` (buffers), `type10`, `metro`, `tram`, `knuckle`, `sa3`, `link`, `bar`, `joint`, `arm`.
+- Two ends couple when they share a word in `joins` and their heights differ by at most `apart`. In use: `screw` (buffers), `type10`, `metro`, `tram`, `tram_rod` (an old tram's rod with a pin), `knuckle`, `sa3`, `link`, `bar`, `joint`, `arm`.
 - `support`: `own` (a bogie of its own near that end) · `shared` (it stands on the bogie under the coupling and takes the neighbour's end on it) · `rests` (on the neighbour) · `carries` (on its own bogies, and a neighbour rests on it). A joint is always one `rests` against one `shared` or `carries`.
 - **Lamps:** `s.lamp_at(name, "white" or "red", place)`. Never choose the function yourself: white and red of each end have their own, and `Row.lamps()` says which are on.
 
@@ -214,6 +217,7 @@ text = C.write(t)                                                    # what a pr
 | `row.lamps(forward)` | per car {lamp function: 1.0}: white at the end that goes first, red at the last |
 | `row.pull`, `row.power`, `row.driven`, `row.mass`, `row.needed(grade)` | kN, kW, tonnes on driven axles, tonnes, kN to get going on a climb |
 | `lay.swing(R)`, `row.room(R)`, `lay.off(end, R)` | room in a bend; where a coupling's middle stands beside the track's middle |
+| `lay.required_width(R)` | the width of the room it takes in that bend: `fits` holds it against `Track(outline=…)`. A track that has more room in its bend says so: `Track(wider=metres on each side)` – how much real ones have was found in no source that opens |
 | `row.locks(i)` | the radius under which the buffers at coupling i (`row.joints()[i]`) can lock |
 | `row.doors()` | (metres behind the front, width, floor, car) on each side |
 
@@ -229,4 +233,4 @@ Put in the scene with `parts=True` (`blender/vehicles.add`), each of these is an
 
 ## Before you push
 
-`~/venv/bin/python -m pytest -q tests/test_train_frame.py tests/test_train_note.py`: it takes every module that is there and says what is over its limit, larger than it says, or does not go together.
+`~/venv/bin/python -m pytest -q tests/test_train_frame*.py tests/test_train_note.py`: it takes every module that is there and says what is over its limit, larger than it says, or does not go together.

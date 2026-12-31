@@ -36,30 +36,122 @@ Take `core/swing.py`, `blender/swing.py` and the two tests from the prototype, n
 
 # 0803b – Placed cranes, own cranes and the lifting plan
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0656a merged (0803a is done) (same files `lifting_rig.py`, `ui_lifting.py`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (28 Dec, on the merge train) · **Branch:** `claude/zen-davinci-e07at5`
 **Area:** `blender/lifting.py`, `setup_crane.py`, `ui_lifting.py`, `lifting_rig.py` (the live ground row), `core/lifting_sheet.py`, tests, guide
 
 **Done when:**
-- [ ] "Load swings" in 8 Lifting plan > Equipment, with a tooltip; a crane placed or set up from now on starts Calm, existing ones stay None (test with a project saved before)
-- [ ] the plan sheet and the panel carry DESIGN section 5's sentence when a crane swings; every number the same with None and Lively over a whole film (test)
-- [ ] the live "above the ground" row reads the still load
-- [ ] slings round a part, a spreader with its own model and 0813's links in the hook swing rigidly with the hook (test)
-- [ ] a load on two cranes: straight, said in one line in the lift's box
-- [ ] one green `[full run]`, `changes/0803b.md`, report, queued
+- [x] "Load swings" in 8 Lifting plan > Equipment, with a tooltip; a crane placed or set up from now on starts Calm, existing ones stay None (test with a project saved before)
+- [x] the plan sheet and the panel carry DESIGN section 5's sentence when a crane swings; every number the same with None and Lively over a whole film (test)
+- [x] the live "above the ground" row reads the still load
+- [x] slings round a part, a spreader with its own model and 0813's links in the hook swing rigidly with the hook (test)
+- [x] a load on two cranes: straight, said in one line in the lift's box
+- [x] one green `[full run]`, `changes/0803b.md`, report, queued
+
+### Report – 0803b (28 Dec 2026)
+
+**What changed**
+- **Load swings: None · Calm · Lively** in 8 Lifting plan > Equipment, for every crane. A crane placed or set up from now on starts Calm; a crane
+  in a project stays None. The choice is the hoist joint's own (0803a's field): nothing new is stored on the crane.
+- **The plan keeps the numbers of the load that hangs still**: height above the ground, clearance, the plan drawing, the exclusion zone, the
+  CoG label. Before, those were read where the picture shows the load. The panel and the plan sheet say DESIGN section 5's sentence; the words
+  take the same number of lines for every choice, so the rows below stay where they are.
+- **Two cranes on a load:** one line in the lift's box, *In the film the load hangs straight …*.
+- **A loader crane's fixed hook** (not in the brief): the load hangs straight and the row says so. That hook is pinned to the boom and is no
+  part of what the hoist carries: the slings would have swung about 7 cm out of it.
+- **The plan's "worst moment"** is now the first of equally bad ones. Slewing at one radius uses the crane the same all along, and the last digit
+  of a float picked the frame (79 or 109) that the sheet names.
+- PC-check line and function `lifting.load_swings`, guide section *The load swings in the film*, search words, a guide question, the Equipment picture.
+  **No tour stop of its own:** `load_swings` (0803c) shows the function; the function entry points to it.
+
+**Tested and measured** (web machine, 4 cores, no graphics card)
+- PC-check line: 6 t skid on an AT-40, slew 40° in 4 s: None 0°, Calm 2.7°, Lively 7.5°; Build of that film 0.18 s.
+- Every number with None and with Lively the same (to 0.1 mm) at every 6th frame of a 526-frame film, with a container beside the load; the
+  path check and the sheet asked for at the frame that leans most. The moment of the closest approach differs by up to 0.01 frame.
+- The still places worked out against a scene whose loads really hang straight: within 0.02 mm, for the parts, the slings and the whole crane.
+- Slings on lift points with the link in the hook, round a part, on a spreader, across, a spreader with its own model: rigid with the hook.
+- **Found by the tests and fixed:** the live clearance said 1.11 m where 1.32 m was right while the load leaned (its parts hang by a constraint,
+  not by a parent, so the first version missed them).
+- New: `tests/test_lifting_swing.py` (15 tests), one in `test_lifting_path.py`. Changed on purpose: `test_deck_cranes_independent.py` measures the Hold of an
+  A-frame with Load swings on None (a new crane's hook now rises up to 5 mm when it swings).
+
+**Runs:** two full runs. The first (52327722970) was red because of this change, in places the area's own tests do not reach:
+- a load on a ship: the live clearance followed the ship's motion instead of the hook (0.2 – 0.3 m wrong at frames that lean); fixed at its cause;
+- Build's note "the load hangs straight" now came for every lift with two cranes, as they start Calm: it comes only for a style picked by hand;
+- tests that measure a winch or a sailing ship alone (`test_lifting_sea_independent.py`, `test_vessel_sail_breakers.py`) now set None.
+
+  The second (52336014221): 173 of 175 jobs green at once. `test_library_keep.py` (a known random one) and the Windows PC check's guide search
+  (53 ms, 50 allowed) were red; only those jobs were run again: green.
+
+**Model · effort:** Opus · Medium, right for it. No subagents; the second AI's review comes after the merge.
+
+**Open points**
+- The live clearance looks at the still load; the clash check looks at the swinging one (as DESIGN says).
+- A fixed hook that swings on its pin would need the hook under the hoist joint; not done.
+
+---
 
 # 0803c – The workshop's cranes and your own hoist joints
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0626a merged (0803a is done); beside 0626b and 0831a (whoever queues second merges `main`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (26 Dec, on the merge train) · **Branch:** `claude/sweet-brown-1tu4xw`
 **Area:** `core/workshop_crane.py` (the rope only), `blender/workshop_crane.py` (the rope's driver), one row in `ops_maker_cranes.py` / step 6 Cranes and one in `ui_motion.py`; tour, PC check, functions, guide
 
 This is where the owner's wish came from (11 Dec: the rope is "a solid cable straight down").
 
 **Done when:**
-- [ ] the falls hang on a Hook modifier and lean with the block, for the overhead crane and 0626a's jibs and gantries; an older project's crane gets it at Build; 0617's two shape-key tests rewritten; the 3D page still shows the rope
-- [ ] the row in step 6 Cranes and for a hoist joint in 4 Motion, there with "Rope hangs from"; new workshop cranes start Calm, existing ones stay None
-- [ ] tour stop, PC-check line, function entry, guide section and search words
-- [ ] a short clip of the workshop crane for the owner in the report
-- [ ] one green `[full run]`, `changes/0803c.md`, report, queued
+- [x] the falls hang on a Hook modifier and lean with the block, for the overhead crane and 0626a's jibs and gantries; an older project's crane gets it at Build; 0617's two shape-key tests rewritten; the 3D page still shows the rope
+- [x] the row in step 6 Cranes and for a hoist joint in 4 Motion, there with "Rope hangs from"; new workshop cranes start Calm, existing ones stay None
+- [x] tour stop, PC-check line, function entry, guide section and search words
+- [x] a short clip of the workshop crane for the owner in the report
+- [x] one green `[full run]`, `changes/0803c.md`, report, queued
+
+### Report – 0803c (26 Dec 2026)
+
+**What changed**
+- **The rope leans with the hook.** An overhead crane's falls – also a jib crane's and a gantry's – hang on the hoist joint by a Hook
+  modifier (before: a driven shape key that only went down). A crane from an older project gets such a rope at Build, and
+  only once its load swings; with None nothing changes. A copied crane's rope hangs on its own hook.
+- **Load swings: None · Calm · Lively** – in the Surroundings maker, step 6 Cranes (new cranes start Calm, those in a project stay None), and for a
+  hoist joint of your own in 4 Motion > Joints > *Set-up: what moves, axis, type*, for a slide within 10° of plumb. There "Rope hangs
+  from" is written **Hangs from**: the longer label was cut off at the panel's normal width. It stays grey for the app's own
+  cranes, which know it.
+- Another choice after Build marks the film as changed (Build & play again). A crane the film does not move costs nothing.
+- **3D page:** the rope leans in the Film; the sliders keep it straight. Older ropes go along as before.
+- Tour stop `load_swings`, PC-check line `scene.load_swings`, function `joints.load_swings`, guide section *Loads that swing on the hook*,
+  search words, two guide questions, picture of step 6 made again.
+- **`ci_layout.TARGET_MIN` 6.5 → 7** (0908a brought the same change to `main` first): `main` stood at exactly the allowed 178 jobs, so any new test file failed
+  `test_full_plan_covers_everything_once_and_fits_the_target`. The recorded times were three days old and too short (`test_parts_kinds.py` five
+  times, it ran out of its 15 minutes): times of train 0.2.682 recorded. 171 jobs now, the planned length is the same (9.6 min).
+
+**Clip for the owner:** `tasks/0803/workshop-crane-swing.mp4` (13 s, 160 kB: Calm beside Lively, an invented load).
+
+**Tested and measured** (web machine, 4 cores, no graphics card)
+- The tour's film (10 t crane, 8 m span, bridge runs 5.6 m in 3 s and stops): None 0°, Calm 2.8°, Lively 7.8°; Build 0.05 s.
+- Overhead crane, pillar jib and gantry, straight and turned in the scene: rope on the block's and the trolley's sheaves within 0.2 mm
+  in every frame looked at. An older project's rope: the same place as before within 0.1 mm.
+- The page's rope against Blender's: within 1 mm (Python twin), 1.5 mm in a real browser.
+- Drawing step 6 with two cranes: 1.4 ms (limit 5).
+- Real app: step 6 Cranes 12 / 12, workshop crane 29 / 29. The set's two films: 0 clashes. New tests: `tests/test_workshop_crane_swing.py` (18).
+  The old rope tests (shape key, driver) are rewritten for the new rope.
+- Found by the new tests and fixed: a page saved while the load leaned showed the rope up to 17 cm off; a rope deleted
+  by hand and made again hung beside its trolley; step 6 asked for the hoist by a look through the whole file at every redraw.
+
+**Runs:** two full runs. The first (51887946548) was red: the undo test still expected None on a new crane (my change), one piece ran out of
+  its 15 minutes (old test times, above), one GitHub machine hung while fetching the code. The second (51893631144): one machine hung the same way
+  before any test; that piece alone was run again. **Seen twice in one morning: `actions/checkout` hanging until the job is stopped** – a time limit on that step would
+  save the piece (for the CI lane).
+  **Sent back once by the train** (26 Dec 06:46, conflicts with 0912, 0880a, 0856e): `main` merged in – its short `CLAUDE.md` and its `ci_layout.py`
+  taken as they are, both tasks' lines kept in `joints.py` and `ui_motion.py`, the lists written again; then a third full run (51944512468): one machine hung
+  fetching the code, and `test_parts_kinds.py` ran out of the 15 minutes (12 min on that machine). The parts library's checker looked at the same sizes
+  again and again (11,366 looks, 4,712 different ones): each now once, 490 s of work became about 330 s, nothing left out. The fourth (51947073813): green but
+  for one more machine that hung fetching the code; that piece alone was run again: green. That makes four such hangs in four full runs.
+
+**Model · effort:** Opus · Medium, right for it. No subagents; the second AI's review comes after the merge.
+
+**Open points**
+- A file exported to the 3D page while the load leans holds the rope a little skewed until the page's own script draws it; only another glTF
+  viewer shows that.
+- A swinging quadrant that lays a cable (0865a's note) is not solved: Build says so, as before.
+- 0803b (placed cranes, the lifting plan) still waits; until then a placed crane's hoist has the row in 4 Motion too.
 
 ## Not in these tasks
 

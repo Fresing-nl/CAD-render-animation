@@ -133,4 +133,4 @@ def size(sp) -> Size:
     return Size(REAR, FACE + 2.40, W, 5.72 if sp["mast"] == "up" else 3.55)
 
 
-DESIGN = Design("forklift_heavy_16t", "Diesel, 16 t, twin tyres, cab high up", "forklift", size, make, weight=1.0, colour="RAL 2011", waist=lambda sp: 1.2)
+DESIGN = Design("forklift_heavy_16t", "Diesel, 16 t, twin tyres, cab high up", "forklift", size, make, offered=False, weight=1.0, colour="RAL 2011", waist=lambda sp: 1.2)

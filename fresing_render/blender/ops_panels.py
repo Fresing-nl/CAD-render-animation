@@ -357,12 +357,11 @@ class FRESING_OT_part_move_group(bpy.types.Operator):
     group: EnumProperty(name="Group", items=_group_items)
 
     def execute(self, context):
+        from .ops_main import _selected_group_parts
+
         scene = context.scene
         s = scene.fresing
-        t = logic.Tree(scene)
-        objs = []
-        for ob in context.selected_objects:
-            objs += [o for o in [ob] + t.descendants(ob) if o.get(build.PROP_KIND) == "part"]
+        objs = list(_selected_group_parts(context))
         if not objs:
             return {"CANCELLED"}
         group = self.group

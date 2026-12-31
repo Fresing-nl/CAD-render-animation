@@ -65,6 +65,8 @@ remove it; N or closing the window removes nothing. (Settings asks its own quest
 Projects (.blend files) and renders are not touched. The Fresing assets pack goes with the app;
 files you put into its folder yourself are asked about (Y removes them) and otherwise kept in
 Documents\Fresing Render\Own files from Fresing Assets.
+Files of your own that you saved in the install folder stay there, and the folder with them; a line
+says how many. Only what the installer and the app put there is removed.
 For a script without questions (IT): the entry's QuietUninstallString in
 HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\FresingRender never asks.
 If you installed into another folder with -InstallDir, give the same folder:

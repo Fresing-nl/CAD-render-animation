@@ -128,7 +128,7 @@ inputs without a sentence · a drawn way measured beside the wrong line. By my o
 
 # 0884a – The frame: a trailer from modules, and what fits
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for `tasks/0883/TRUCK-API.md` on `main`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (25 Dec), full run green
 **Starts from:** 0883a's branch, 0836d1's when it is not on `main` yet · **Area:** `core/vehicles/semis.py` → `trailer_frame.py`, `trailer_space.py`, additions to `spec.py` agreed with 0883a's note, tests, `tasks/0884/TRAILER-API.md` (**early, `[skip ci]`**: nine tasks wait for it)
 
 1. **Modules:** coupling (king pin, drawbar, ball, eye; heights) · front (straight, goose neck, detachable neck) · frame (length, bed height, one or two steps, extendable by 1 – 3 pulls, widening) · axles (1 to 20 lines, spacing, twin or wide tyres, lifting, **steering kind of b**) · legs · body or bed · things on it (pallet box, spare wheel, skirts, ramps, tail lift, winch, headboard, stakes) · load · lamps · paint.
@@ -139,9 +139,41 @@ inputs without a sentence · a drawn way measured beside the wrong line. By my o
 
 **Independent tester (yes):** 10,000 random texts: nothing inside another part, each refusal a sentence, saved ones read back the same.
 
+### Report (0884a, 25 Dec 2026)
+
+**Result: a trailer is put together from modules, and the app says what fits.** Coupling (king pin, turning drawbar, stiff drawbar, ball), 7 fronts, 14 frames, 1 – 20 lines of axles (four kinds of axle, 6 ways of steering), 7 kinds of legs, 17 things on it, bodies, loads and lamps; every size is a number with a step. The frame and the note `TRAILER-API.md` are what 0884d – l and n build on (on `main` since the afternoon).
+
+**What there is now**
+- **The twenty of 0836d1 are starting set-ups** of this frame. 49 states of them (all twenty; pulled out, tipped, legs up …) against 0836d1's own numbers: length, width, height, king pin and axles all within 10 mm (`tests/data/trailers_0836d1.json`). Two new starts, not offered yet: a link trailer and a dolly.
+- **What belongs together is worked out:** load and length give the axles (a heavier load adds lines), legs, wheels, neck and boxes keep their room, a refusal is a sentence, and what gives way is said. A permit is never ticked for weight, and goes off again with the frame that brought it.
+- **Behind a truck and behind another trailer:** height of the coupling, the front's swing against the cab or the first body, the rear end against legs and neck, 0.80 m at a drawbar, what rests on the truck, the dolly and the link trailer. All starts that go behind the long-distance tractor, a town truck, a dolly and a link trailer were laid in the bend at 0, ±35 and 60°: nothing deeper than 5 cm in anything, but for the pole trailer's neck behind an open link trailer (9 cm in a lamp's arm).
+- **Long combinations** up to 25.25 m, 60 t and three vehicles are a tick of their own.
+- **Shared parts:** wheels, axles, mudguards and stakes are one shape, repeated. Measured on the heavy modules: 16 axle lines (over 11 m longer) need at most one shape more than 8 lines, and less than 1.35 x the triangles.
+- **Moving parts keep their names** in every length (legs, dolly with its whole axle, ramps, tail lift, doors, tailgate, tipping body, turning beams, neck that comes off). Steering lines are given as `core/drive_trailer.py` asks (0884b).
+
+Pictures: `tasks/0884/img/0884a-on-a-truck.jpg`, `-alone.jpg`, `-lengths-and-under.jpg`, `-combinations.jpg`.
+
+**Changed in 0883a's files** (its tests pass): `modular.py` (`Frame.drawn`, `stays`, `keep_long`, what gave way unsaid is said, answers are copies), `spec.py` (whole numbers for steps of 1, long combinations, a trailer's own faults count behind a truck, a missing coupling is named), `truck_space.py` (a put-together trailer gives its own swing and gap), `truck_frame.py`, `assembly.py`, `bake.py`, `blender/vehicles.py`, `blender/vehicle_pieces.py`.
+
+**The independent tester** (a subagent that did not write the code) tried 8,888 random texts by clicks, 19,482 damaged texts and 2,208 trailers part against part, and found 17 kinds of faults. The worst: no drawbar trailer could go behind any truck; a link trailer's box covered its own fifth wheel; a truck with a permit took a trailer without a coupling; some loads would have tipped the trailer back. Its 42 tests all failed then and pass now (`tests/test_trailer_tester.py`). I changed three of them (08b, 08c, 08d), because they took an automatic weight for a load: **an automatic weight is what a trailer may carry; only a load or a chosen weight is held against the truck and the 60 t.**
+
+**The 10,000 random texts of the brief**, after these repairs, on the 4-core web machine:
+- choices, refusals, saving and reading back: **28,801** new texts (108,000 choices taken, 36,000 refused with a sentence): no crash, none with a fault left in it, every one read back the same;
+- part against part: **7,461**, not 10,000 (it is slow), at the light level: wheels, legs, load and what hangs on it against the rest, over 3 cm. Three faults came out and two are repaired (a spare wheel under a container frame; the cooler's tank under a narrow bed). Left: the two in the list below, one container lock in a tyre (1 of 7,461) and a hook in the middle beam of the heavy modules (2).
+
+**Left open**
+- **The rules of the long Dutch combinations were not read at the source:** RDW's and the Staatscourant's pages could not be opened from here; 25.25 m, 60 t and three vehicles come from a search's extracts.
+- All tractors so far have two axles and carry 8 – 10.5 t; heavy and deep trailers go behind them empty. Loaded they are refused until 0883c's heavy tractors are there.
+- A 40 ft container's front rail lies in the frame's neck (it needs the tunnel in the container's floor: 0884f); a ram pulled up goes into the goose neck's arm (0884d).
+- Pulling out is a choice, not a hinge: tubes that slide in one another are 0884g's.
+- **For the lead, a fault in the merge tools (not repaired here):** a merge of `main` hung for 6 minutes at full load until I stopped it. `tests/data/compat/fields.json` + two common ancestors: git first merges the ancestors, that gives a file with both texts in it, and `merge_files` in `tools/merge_train.py` never ends on it. Way round: `echo "tests/data/compat/fields.json -merge" > .git/info/attributes`, merge, take that file out again, settle the list with `shared_lists.merge_fields` from one real ancestor, check with `tools/compat_fields.py`. The train could hang on it too.
+- Tested on the 4-core web machine; not looked at on the owner's PC.
+
+**Model:** Opus · High was right (many rules that pull at each other). One subagent: the tester. **Runs:** three short runs while building (each stopped by my next push), one `[full run]`, green at the first try (51820110574, 179 jobs, 16.3 min).
+
 # 0884c – In the app: couple, drive, steer, reverse
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Takes over point 1 of 0847f** · **Area:** new `core/vehicle_combos.py`, `blender/vehicle_combos.py`, rows in 4 Motion > Drive along a path
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (26 Dec 2026) · **Takes over point 1 of 0847f** · **Area:** new `core/vehicle_combos.py`, `blender/vehicle_combos.py`, rows in 4 Motion > Drive along a path
 
 1. **Couple** with a click, or by driving under it: heights are checked, legs go up, hoses and cables hang between truck and trailer and follow without cutting through the cab. **Uncouple** leaves it standing on its legs. Works for the app's own vehicles and for an imported model with a coupling set (RIG-API).
 2. On a path the trailer comes along by itself: every wheel turns and steers as b says, on the ground and over bumps as the truck does (0847c, d).
@@ -149,6 +181,51 @@ inputs without a sentence · a drawn way measured beside the wrong line. By my o
 4. **Back it in:** draw the way for the trailer's rear, or click a dock; the truck's way is worked out, with the word when it cannot be.
 5. **Show the room it needs:** the swept area as a coloured band on the ground, wheels and overhang apart, red where it meets something. Useful for a real transport check; says that it is no approval.
 6. Nothing in Python while playing. Clip for his OK: a pole trailer round a tight corner, stiff and steered beside each other, then a semi-trailer backed to a dock.
+
+### Report (0884c, 26 Dec 2026)
+
+**Clip approved by the owner, 26 Dec:** `tasks/0884/trailer_clip.mp4` (35 s; made by `tasks/0884/make_trailer_clip.py`). Hand-over note: `tasks/0884/COMBO-API.md`;
+modules: `tasks/layout/0884c.md`; what a vehicle's text got more: `tasks/0847/RIG-API.md`, `tasks/0846/APP-API.md`.
+
+**What the owner sees** (4 Motion > Drive along a path > Trailer): Couple by a click or by driving under it, legs up, hoses that hang and follow; Uncouple; fetch a
+trailer; what a path does where it ends (stays on, put down, couple one); axles as built / straight / led / by hand (points in the panel, Q and E while driving);
+Back it in (dock clicked or way drawn, else a sentence); the strip of room, red where it meets something, "no approval". App vehicles and imported ones.
+
+**Measured** (4-core web machine, no graphics card)
+
+| What | Result |
+| --- | --- |
+| 16 m pole trailer, 11 m bend: axles straight · steered | 8.57 m, meets a post · 6.83 m, meets nothing |
+| Backed to a dock | 9 cm in front of the wall, 0 cm beside the middle, 0.0° |
+| King pin on the coupling, every picture | within 0.01 mm |
+| Build of the three films | 0.7 – 2.7 s; the way back worked out in 0.2 – 0.4 s |
+| Driving live, truck and an eight-axle trailer with all wheels turning (27 Dec) | 6.3 ms a picture; nothing in Python while playing |
+| – its wheels live against the film, after 27 m with a bend | rolled within 0.5 %, steering within 0.01°, king pin within 1 mm |
+
+**Independent tester** (subagent, did not write the code): 18 faults, all repaired, its 27 tests are `tests/test_vehicle_combos_break.py`. The worst: coupling read
+a list row that had moved in memory (could stop Blender) · cargo and place in the project lost when a vehicle was made into moving parts · two trucks' overlapping
+paths judged by which began first · driving again from the middle lost the hand steering · hoses of a hidden or deleted vehicle stayed · broken text stopped Build.
+Tests of the task: 31 + 27, the real app 18 checks, PC-check line `motion.trailers`, tour set "trailers" (3 stops, 0 clashes).
+
+**Left open**
+- Steering by hand is points in the panel, not a curve to drag.
+- Two trailers behind each other cannot be backed in (0884b's limit; said in a sentence). Pole trailers up to 16 m.
+- A drawbar's eye is not tilted to the hook: about 9 cm lower. A van has no tow ball by itself.
+- A project with only the app's own vehicles shows no section 4 Motion (an older rule: it needs an imported model).
+- Not tried: two scenes in one file, a changed STEP of a coupled imported trailer beyond carry-over, the terrain maker's ground.
+
+**Runs:** three full runs. The first (51950577892) was red in three pieces: a tour title too long and a set without a model of its own · an array written into a
+dict the wrong way by our rule · `main`'s own `CLAUDE.md` line, mended there meanwhile. The second (51954224337, 3411774) is green; its precheck had hung once
+while fetching the repository and was run again.
+
+**After the merge of `main` (27 Dec, 0915 and 0916b in it):** 0916b moves a truck's wheels and springs while it is driven. So: the king pin follows the sprung truck · a
+trailer's wheels turn and steer live too, also in the drawn stand-in of big projects (there the app's own vehicles had lost their wheel groups through this task's
+`solid`) · coupling a trailer that was not on its wheels yet made the project's lists longer under 0916b's hands (could have stopped Blender): looked up again. Four
+new tests. `tests/test_module_props.py` (undo) fails on a web machine on plain `main` too: the bare Blender has no `manifold3d`, which `core/vehicles` now imports. Checked again after the merge: the task's 31 + 27
+tests, `main`'s live-drive tests, the real app 18 / 18, PC-check line `motion.trailers`, tour clash 0. Third full run: 52178387716 (9617dbd, after the merge), green;
+its precheck hung while fetching the repository, that job was run again.
+
+**Model:** Opus · High was right (many states in time, live and built).
 
 # 0884d – Under the bed: chassis, axles, legs, hoses, lamps
 
@@ -217,3 +294,38 @@ As 0883l, **from what it is for:** about 25 uses with their kinds, lengths, axle
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for 0883m · **Area:** additions to 0883m's page and `.frvehicle`
 
 Groups for a trailer: Kind · Length and bed · Axles and steering · Front · Things · Load · Paint · Condition. **Truck and trailer side by side as one combination:** add, swap or take off a trailer; what does not fit is grey with its sentence. The bend it needs is drawn from above in a small picture. Random for the truck, the trailer or both, with locks. **Save as mine** for a trailer or the whole combination, with loads and moves; Mine / Department / Company. Starter set: twenty from 0836d1 and ten combinations he approves.
+
+### Report (0884m, 29 Dec 2026)
+
+**What there is now**
+- **Truck and trailer on one page.** With a truck on it, **Add a trailer…** shows all twenty trailers. Each of the two has a row: its name (click = change that one), Random, a lock, Another…, take off. One large picture shows both; the box says how long they are together. The core and the files can hold a third vehicle; no trailer on offer can pull another one yet.
+- **What does not fit is grey, with its sentence**, both ways: a trailer behind this truck, and a choice on the trailer that would not go with the truck. Picked anyway, the truck gives way and says so (box → tractor, frame height, axles); the trailer moves its legs back or gets up to 0.5 m shorter rather than going away.
+- **The bend from above**, with the tightest circle, the road it takes and whether it goes round the legal ring (25 m across, 7.2 m of road; one semi-trailer by the king-pin rule of (EU) 1230/2012, **written from memory, not opened at the source**). It is a steady circle at 40° of steering, trailer axles that steer are counted as fixed.
+- **Random** for one or for both, always two that fit; locks are each vehicle's own. **Truck's paint on both**: one paint, one line from the bumper to the rear.
+- **Save as mine…**: the whole combination, or only the one that is changed; Mine / Department / Company as before.
+- **One click puts both down, coupled**, on wheels that turn. **Change…** from either of them: another trailer, none, or one more; one Ctrl+Z each. While something drives along a path only paint, dirt and lamps change, said in words.
+- **Groups of a trailer** as in the brief (Load and Front are groups of their own now).
+- **Starter set:** the twenty of 0836d1 are the pictures under Add a trailer… and Trailers > Designs already, so they are not listed twice; **ten combinations** under Ready-made and in the Assets window.
+
+Pictures: `tasks/0884/img/0884m-page.jpg`, `0884m-trailers.jpg`, `0884m-ten.jpg` (**the ten are for the owner to look at**: each is one entry in `data/ready_vehicles.json`, easy to change or take out).
+
+**Measured on the 4-core web machine**
+- another trailer in the large picture: 0.3 – 0.4 s when its shape is there; a combination at random: 0.02 s for one, 0.07 s for both; the bend 7 ms.
+- put down: about 1.7 s. **The first time a cab is coupled on a PC its shapes with turning wheels are made: about 33 s in the helper programs** (64 s in the app's test, with other tests running), with the progress in the bar at the bottom. Before that was prepared, the app stood still for 32 s: the old couple button of 0884c still does so at a cab's first time (open).
+
+**Tested:** `tests/test_vehicle_combination.py`, `tests/test_vehicle_trains.py`, one more in `test_vehicle_ahead.py`; real app `truckrow` (15 checks, among them both Ctrl+Z); PC check line, tour stop. Found while testing and mended: choosing 6 x 2 dropped the trailer for 1 cm too much length; Mine said 0 right after a combination was saved while the trailer was the one shown; a choice that is pictures on the truck and a number on the trailer broke the page; and the worst one, seen only in the PC check's picture: **a second pair in the project lost its wheels when its trailer was changed** – an older gap in `joints.py` (a part's own place was noted once per project), mended there with two tests.
+
+**Left open**
+- **Moves are not saved with it:** the ready moves are 0884j, not on `main` yet. What is open, tipped or loaded is saved.
+- "What is it for?" for trailers comes with 0884l; Random picks trailers without a use until then.
+- Coupling with the button of 0884c prepares nothing ahead (the 32 s above): a small follow-up, `when_ready(…, parts=True)` in `ops_vehicle_combos.py`.
+- Not looked at on the owner's PC.
+
+**Model:** Opus · Medium was right. No subagents. **Runs:** 2 full runs: the first red in 4 pieces, all from the new tour stop (its title too long, no scene named); the second green (that, and the wheels' repair); a third because `main` had changed `own.py` meanwhile (0974) and the train cannot settle code (one Windows piece of it re-run: Blender itself did not start on that machine).
+
+## Smooth surfaces: what 0910 found here (26 Dec 2026)
+
+The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands after 0891b): **merge it in when it is on `main`**, change nothing in `kit.py` for it. The whole list: `tasks/0910/FOUND.md` there. `tests/test_smooth_kinds.py` then runs on GitHub: the first design of every kind may be 60 uneven at most.
+
+- **0884h (the cars as loads, `stand_ins.car`; the same file as 0894c):** the last line builds each piece anew and loses the kit's mark. Make it `return lit([Part(p.name, p.mat, p.V.copy(), p.T.copy(), p.N.copy(), sheet=p.sheet) for p in got])` with `from .kit import lit`. Tried on 0894c: 349 → 195 places. The two boats as loads: HOUSE and FOREDECK dents of 7° (`trailer_loads/boats.py` `_house`).
+- **0884e:** SLIDING COVER (10°), RIM (11°), CHIPS (28°). **0884f:** RIM (11°), SILO SHELL (5°), MANHOLE (7°). **0884i, d:** the rims (up to 12°).

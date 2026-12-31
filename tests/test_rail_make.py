@@ -118,3 +118,20 @@ def test_everything_made_with_the_usual_numbers_is_right(use):
         assert not [p.words for p in w.problems if p.kind in ("slope", "rounding", "height")]
     a, b = (N.work(M.fit_heights(both, ground)).tracks[i].height(np.arange(0.0, 1200.0, 20.0))[0] for i in "ab")
     assert np.abs(a - b).max() < 0.1                                # side by side: as high as each other
+
+
+def test_two_bends_of_another_radius_that_touch_stay_two():
+    """(Task 0906a: they came back as one bend with the smaller radius, metres beside the line it was made from.)"""
+    ln = L.Line(0.0, 0.0, 0.0, [(100.0, 0.0, 0.0), (200.0, 1 / 600, 1 / 600), (150.0, 1 / 400, 1 / 400), (80.0, 0.0, 0.0)])
+    P, R, T = M._corners_of(ln)
+    assert [round(r) for r in R] == [600, 400]
+    back = L.from_corners([ln.start[:2], *P, ln.end[:2]], R, T)
+    s = np.linspace(0.0, ln.length, 60)
+    assert abs(back.length - ln.length) < 1e-6 and np.abs(back.at(s)[0] - ln.at(s)[0]).max() < 1e-6
+
+
+def test_the_corners_of_a_line_beside_two_bends_whose_transitions_touch():
+    ln = L.Line(0.0, 0.0, 0.0, [(100.0, 0.0, 0.0), (40.0, 0.0, 1 / 600), (100.0, 1 / 600, 1 / 600), (40.0, 1 / 600, 0.0),
+                                (40.0, 0.0, 1 / 700), (100.0, 1 / 700, 1 / 700), (40.0, 1 / 700, 0.0), (80.0, 0.0, 0.0)]).beside(4.0)
+    P, R, _T = M._corners_of(ln)
+    assert [round(r) for r in R] == [596, 696] and len(P) == 2

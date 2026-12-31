@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 import time
 
@@ -40,6 +41,8 @@ from ..core import crane_lift, units
 from ..core import workshop as W
 from ..core import workshop_crane as C
 from ..core import workshop_runway as R
+from ..core import workshop_small as SMALL
+from ..core import workshop_stands as STANDS
 from . import joints, lead_motions
 from . import maker_workshop as MW
 from . import workshop_crane as WC
@@ -147,7 +150,7 @@ def _show(root, on: bool) -> bool:
 def _remove(scene, root) -> None:
     """0617's ``remove`` + the lead motions that move only this crane's joints (their rows on it go from others)."""
     from . import lead_motions
-    mine = {j.name for j in (WC.joint(scene, root, k) for k in ("bridge", "trolley", "hoist")) if j is not None}
+    mine = {j.name for j in (WC.joint(scene, root, k) for k in WC.KEYS) if j is not None}
     WC.remove(scene, root)
     if not mine:
         return
@@ -207,8 +210,8 @@ def _entry(ws: W.Workshop, runway: str) -> dict:
     raise MW.WorkshopError(f"This workshop has no crane runway \"{runway}\".")
 
 
-def _own(choices: dict) -> dict:
-    bad = [k for k in choices if k not in R.OWN]
+def _own(choices: dict, kind: str = "BRIDGE") -> dict:
+    bad = [k for k in choices if k not in STANDS.own_keys(kind)]
     if bad:
         raise MW.WorkshopError(f"A crane has no setting \"{bad[0]}\" that you can choose.")
     return dict(choices)
@@ -241,10 +244,94 @@ def add(scene, room: str, **choices) -> str:
     return entry["id"]
 
 
+def add_stand(scene, kind: str, place: dict, typed=(), **choices) -> str:
+    """Task 0626b: a jib or gantry crane at ``place`` (the keys of ``core/workshop_stands.py``), made to stand clear there
+    where it can (lower, a shorter arm, less of a turn – never what is named in ``typed``). Returns its id."""
+    if kind not in STANDS.KINDS:
+        raise MW.WorkshopError(f"There is no kind of crane \"{kind}\".")
+    ws = MW.copy(scene)
+    if not isinstance(ws.cranes, list):
+        ws.cranes = []
+    return _add_entry(scene, ws, STANDS.fit(ws, STANDS.new_entry(ws, kind, place, **_own(choices, kind)), typed))
+
+
+def add_small(scene, room: str, kind: str = "LIGHT", **choices) -> str:
+    """Task 0831b: a light crane or single track that fits itself in ``room`` – hung from its roof, in a yard on its own
+    frame –, its load and hoist by the height there is, ``choices`` on top. Returns its id."""
+    if kind not in ("LIGHT", "MONORAIL"):
+        raise MW.WorkshopError("A gantry on castors is put down with a click on the floor.")
+    ws = MW.copy(scene)
+    if not isinstance(ws.cranes, list):
+        ws.cranes = []
+    entry = SMALL.in_room(ws, room, kind)
+    entry["cranes"][0].update(_own(choices, kind))
+    return _add_entry(scene, ws, entry)
+
+
+def _add_entry(scene, ws, entry: dict) -> str:
+    ws.cranes.append(entry)
+    names: set = set()
+    p = next((q for q in R.plan(ws) if q.runway == entry["id"]), None)
+    if p is not None and not p.made:
+        raise MW.WorkshopError(p.problems[-1].sentence(MW._show) if p.problems else "This crane cannot stand there.")
+    if p is not None and p.room and any(x.code == "crane_lamps" for x in p.problems) and R.lamps_clear(ws, p):
+        names |= W.changes(ws, room=p.room, detail=MW.detail(scene))
+    _store(scene, ws, names)
+    return entry["id"]
+
+
+def set_supports(scene, runway: str, to: str) -> None:
+    """Task 0831b: a light crane or single track hung from the roof ("HALL") or on its own frame ("COLUMNS")."""
+    ws = MW.copy(scene)
+    e = _entry(ws, runway)
+    if e.get("kind") not in ("LIGHT", "MONORAIL") or to not in ("HALL", "COLUMNS"):
+        raise MW.WorkshopError("Only a light crane or a single track hangs from the roof or stands on its own frame.")
+    new = SMALL.on_supports(ws, e, to)
+    ws.cranes = [new if x is e else x for x in ws.cranes]
+    _store(scene, ws)
+
+
+def fill_room(scene, runway: str) -> None:
+    """Task 0831b: a hung crane takes its place and its sizes from its room again."""
+    ws = MW.copy(scene)
+    e = _entry(ws, runway)
+    if not SMALL.hung(e):
+        raise MW.WorkshopError("Only a crane that hangs from the roof fits itself in its room.")
+    for k in ("x", "y"):
+        e.pop(k, None)
+    for k in SMALL.ROOM_SIZES:
+        e["cranes"][0].pop(k, None)
+    _store(scene, ws)
+
+
+_PLACE = ("room", "wall", "at", "x", "y", "turn", "flip")
+
+
+def set_place(scene, runway: str, **place) -> None:
+    """Where a jib or gantry crane stands. ``x``, ``y``, ``turn`` or ``at`` alone change that; a place with a ``wall`` (as
+    ``workshop_stands.on_wall`` gives it) takes the old one's place."""
+    ws = MW.copy(scene)
+    e = _entry(ws, runway)
+    if not STANDS.is_stand(e):
+        raise MW.WorkshopError("This crane stands where its room lets it: pick another room, or remove it.")
+    bad = [k for k in place if k not in (_PLACE + ("along",) if SMALL.hung(e) else _PLACE)]
+    if bad:
+        raise MW.WorkshopError(f"A crane's place has no setting \"{bad[0]}\".")
+    if "wall" in place:
+        for k in _PLACE:
+            e.pop(k, None)
+    e.update(place)
+    if e.get("along") == "":
+        del e["along"]
+    _store(scene, ws)
+
+
 def add_second(scene, runway: str, **choices) -> str:
     """A second crane on a runway (it parks at the far end). Returns its id ("k1.2")."""
     ws = MW.copy(scene)
     e = _entry(ws, runway)
+    if STANDS.is_stand(e):
+        raise MW.WorkshopError("Only an overhead crane shares its runway with a second one: add another crane instead.")
     if len(e["cranes"]) >= R.MOST:
         raise MW.WorkshopError(f"The runway \"{runway}\" has two cranes already: two share a runway at most.")
     e["cranes"].append(_own(choices))
@@ -258,7 +345,7 @@ def set_crane(scene, runway: str, index: int = 0, **choices) -> None:
     e = _entry(ws, runway)
     if not 0 <= index < len(e["cranes"]) or not isinstance(e["cranes"][index], dict):
         raise MW.WorkshopError(f"The runway \"{runway}\" has no crane {index + 1}.")
-    e["cranes"][index].update(_own(choices))
+    e["cranes"][index].update(_own(choices, e.get("kind", "BRIDGE")))
     _store(scene, ws)
 
 
@@ -271,7 +358,10 @@ def set_runway(scene, runway: str, **settings) -> None:
     ws = MW.copy(scene)
     e = _entry(ws, runway)
     for k, v in settings.items():
-        if k not in _RUNWAY:
+        if k == "room" and SMALL.hung(e):                # task 0831b: it fits itself in the other room
+            for gone in ("x", "y"):
+                e.pop(gone, None)
+        elif k not in _RUNWAY or (STANDS.is_stand(e) and k != "rail_z"):
             raise MW.WorkshopError(f"A crane runway has no setting \"{k}\".")
         if k == "on" and v not in R.ON:
             raise MW.WorkshopError("A crane runway stands on \"auto\", \"columns\" or \"walls\".")
@@ -351,17 +441,50 @@ def _hook_xy(scene, root):
 
 def at_point(scene, p) -> str:
     """The id of the crane whose runway area holds the floor point ``p`` (x, y): of two on one runway, the one whose
-    hook is nearer. "" = none."""
-    hits = [q for q in placed(scene) if q.id and q.area and _inside(p, q.area)]
+    hook is nearer. "" = none. Task 0626b: a jib or gantry crane goes first, taken hold of where it stands (``grips``)."""
+    have = roots(scene)
+    hits = [q for q in placed(scene) if q.made and q.crane.kind in STANDS.KINDS
+            and any(_inside(p, g) for g in grips(scene, q, have.get(q.id)))]
+    hits = hits or [q for q in placed(scene) if q.id and q.area and q.crane.kind == "BRIDGE" and _inside(p, q.area)]
     if len(hits) < 2:
         return hits[0].id if hits else ""
-    have = roots(scene)
 
     def far(q):
         r = have.get(q.id)
         h = _hook_xy(scene, r) if r is not None else None
         return (h[0] - p[0]) ** 2 + (h[1] - p[1]) ** 2 if h is not None else 1e18
     return min(hits, key=far).id
+
+
+def grips(scene, q, root) -> list:
+    """Task 0626b: where on the floor a jib or gantry crane is taken hold of: its pillar or brackets (0.25 m round them),
+    its rails, and what is under its arm or girders as they stand now. Outlines (x, y)."""
+    c = q.crane
+    b, side = ((joints.get_value(j) if j is not None else 0.0 for j in
+                (WC.joint(scene, root, k) for k in ("bridge", "side"))) if root is not None else (0.0, 0.0))
+    if c.kind in SMALL.KINDS:
+        return _small_grips(q, b, side)
+    out = []
+    for z in STANDS._spaces(c):
+        if z.name == "foot" or z.name.startswith("track") or z.name == "runway":
+            xs, ys = [x for x, _y in z.outline], [y for _x, y in z.outline]
+            g = 0.25 if z.name == "foot" else 0.1
+            out.append(crane_lift._corners(min(xs) - g, min(ys) - g, max(xs) + g, max(ys) + g))
+    out += [pts for pts, _z0, _z1 in crane_lift._Way(c, None).at(b, 0.0)[:1]]
+    return [STANDS._world(q.matrix, o) for o in out]
+
+
+def _small_grips(q, b: float, side: float) -> list:
+    """``grips`` of a small crane (task 0831b): its tracks, its posts, and its bridge or frame where it stands now."""
+    out = []
+    for z in STANDS._spaces(q.crane):
+        if not z.moving and not (z.name == "tracks" and q.crane.kind == "LIGHT"):       # (a frame's tracks: all its floor)
+            xs, ys = [x for x, _y in z.outline], [y for _x, y in z.outline]
+            out.append(crane_lift._corners(min(xs) - 0.1, min(ys) - 0.1, max(xs) + 0.1, max(ys) + 0.1))
+    way = crane_lift._Way(C.fitted(q.crane), None)
+    out += [[(x, y + side) for x, y in pts] for (what, *_), (pts, _a, _z) in zip(way.boxes, way.at(b, 0.0))
+            if what == "bridge"]
+    return [STANDS._world(q.matrix, o) for o in out]
 
 
 def picked(scene) -> tuple:
@@ -462,18 +585,27 @@ def _lift_points(scene, cid: str) -> tuple:
         a = p.area
         pick = Vector(((a[0][0] + a[3][0]) / 2.0, (a[0][1] + a[3][1]) / 2.0, floor))
         said = ["from the runway's near end (the room has no door)"]
+    if p.crane.kind != "BRIDGE":                         # task 0626b: its own reach decides where it can begin
+        floor = p.matrix[2][3]
+        pick, said, idle = _stand_points(p, None if door is None else pick)
     box = _machine_box(scene)
     if box is not None:
         lo, hi = box
         place = Vector(((lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0, float(hi[2]) + PLACE_ABOVE))
     else:
         a = p.area
+        if p.crane.kind != "BRIDGE":
+            said.append("to the other end of its way (no machine in the project)")
+            return pick, idle, " ".join(said), ""
         place = Vector((sum(x for x, _ in a) / 4.0, sum(y for _, y in a) / 4.0, floor))
         said.append("to the middle of the hall (no machine in the project)")
         return pick, place, " ".join(said), ""
     root = roots(scene).get(cid)
     m = root.matrix_basis.copy() if root is not None else Matrix(p.matrix)      # (a crane's root has no parent)
     crane = WC.crane_of(root) if root is not None else C.fitted(p.crane)
+    side = WC.joint(scene, root, "side") if root is not None else None
+    if side is not None:                                 # (task 0831b: a gantry on castors, where it was rolled to)
+        m = m @ Matrix.Translation((0.0, joints.get_value(side), 0.0))
     inv = m.inverted()
     corners = [inv @ Vector((x, y, z)) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
     frame = [[f(v[i] for v in corners) for i in range(3)] for f in (min, max)]
@@ -510,6 +642,28 @@ def _lift_points(scene, cid: str) -> tuple:
     return pick, place, " ".join(said), f"It stops beside the machine, {far} short of its middle: {why}."
 
 
+def _stand_points(p, door) -> tuple:
+    """(where a jib's or gantry's hook starts, [words], where it ends without a machine): at the room's largest door when
+    it comes within 0.5 m of it, else at one end of its way – the end nearer the door."""
+    c, m = C.fitted(p.crane), Matrix(p.matrix)
+    lim = C.sizes(c).limits
+    (b0, b1), (_t0, t1), (_h0, h1) = (lim[k] for k in ("bridge", "trolley", "hoist"))
+    if c.kind in ("JIB_PILLAR", "JIB_WALL") and b1 - b0 > math.pi:   # (half a turn is enough to show it)
+        b0, b1 = -math.pi / 2.0, math.pi / 2.0
+        b0, b1 = max(b0, lim["bridge"][0]), min(b1, lim["bridge"][1])
+    t = t1 if c.kind.startswith("JIB") else 0.0
+    ends = [m @ Vector(C.hook_point(c, b, t, h1)) for b in (b0, b1)]
+    if c.kind == "MONORAIL":                             # (its trolley runs from end to end)
+        ends = [m @ Vector(C.hook_point(c, 0.0, t, h1)) for t in (_t0, t1)]
+    if door is not None:
+        at = m @ Vector(C.hook_point(c, *C.joint_values(c, m.inverted() @ door)))
+        ends.sort(key=lambda v: (v.xy - door.xy).length)
+        if (at.xy - door.xy).length <= 0.5:
+            return at, ["from the largest door"], ends[-1]
+        return ends[0], ["from the end of its way nearer the largest door"], ends[-1]
+    return ends[0], ["from one end of its way"], ends[-1]
+
+
 # ------------------------------------------------------------------- task 0748: one motion a crane, Play, two cranes
 
 LIFT_NAME = re.compile(rf"^{WC.LIFT_AND_MOVE}( \d+| – .*)?$")   # the names the button gives (older ones: "… 2")
@@ -524,9 +678,10 @@ def _rows(rows) -> tuple:
 
 
 def _joint_keys(scene, root) -> dict:
-    """{the joint's name: "bridge" / "trolley" / "hoist"} of a crane; {} when one is missing."""
+    """{the joint's name: "bridge" / "trolley" / "hoist"} of a crane (a single track has no bridge); {} when one is
+    missing."""
     out = {}
-    for key in ("bridge", "trolley", "hoist"):
+    for key in ("trolley", "hoist") if WC.crane_of(root).kind == "MONORAIL" else ("bridge", "trolley", "hoist"):
         j = WC.joint(scene, root, key)
         if j is None:
             return {}
@@ -621,13 +776,65 @@ def _span(scene, root) -> tuple:
             s.ec_len / 2.0 + 0.6 * s.buffer_d)
 
 
+_CRASH: dict = {"key": None, "line": ""}
+
+
+def _pose(scene, root) -> tuple:
+    out = []
+    for k in ("bridge", "trolley", "hoist"):
+        j = WC.joint(scene, root, k)
+        out.append(float(joints.get_value(j)) if j is not None else 0.0)
+    return tuple(out)
+
+
+def _crash_other(scene, cid: str, lm, root) -> str:
+    """Task 0626b: the first crane this *Lift and move* runs into, of those with a place of their own (or, when this is
+    one, of all) – as they stand now. Worked out once per motion, place and pose."""
+    mine = {q.id: q for q in placed(scene) if q.made}
+    me = mine.get(cid)
+    have = roots(scene)
+    if me is None:
+        return ""
+    others = [q for k, q in mine.items() if k != cid and k in have and q.runway != me.runway
+              and (me.crane.kind != "BRIDGE" or q.crane.kind != "BRIDGE")]
+    if not others:
+        return ""
+    key = (MW.state(scene).workshop, cid, _rows(lm.rows), tuple((q.id, _pose(scene, have[q.id])) for q in others))
+    if _CRASH["key"] == key:
+        return _CRASH["line"]
+    names = {k: n for n, k in _joint_keys(scene, root).items()}
+    now = _pose(scene, root)
+    stands = [(q, [(STANDS._world(q.matrix, o), a + q.matrix[2][3], b + q.matrix[2][3])
+                   for o, a, b in crane_lift.posed(q.crane, *_pose(scene, have[q.id]))]) for q in others]
+    line, before = "", None
+    for i in range(41):
+        v = lead_motions.values_at(lm, i * 2.5)
+        at = tuple(float(v.get(names.get(k), x)) for k, x in zip(("bridge", "trolley", "hoist"), now))
+        if at == before:
+            continue
+        before = at
+        boxes = [(STANDS._world(me.matrix, o), a + me.matrix[2][3], b + me.matrix[2][3])
+                 for o, a, b in crane_lift.posed(me.crane, *at)]
+        hit = next((q for q, theirs in stands if any(STANDS._meets(x, y) for x in boxes for y in theirs)), None)
+        if hit is not None:
+            line = (f"Played now, it runs into \"{WC.crane_of(have[hit.id]).name}\" as that crane stands: move that one "
+                    f"out of the way first.")
+            break
+    _CRASH.update(key=key, line=line)
+    return line
+
+
 def crash_line(scene, cid: str) -> str:
     """One sentence when the crane's *Lift and move* drives its bridge into the other crane of its runway, as that one
-    stands now (two cranes share a runway and the motion moves only its own); "" otherwise."""
+    stands now (two cranes share a runway and the motion moves only its own), or – task 0626b – into a jib or gantry
+    crane, or a jib or gantry crane into any other; "" otherwise."""
     _i, lm = motion_of(scene, cid)
     root = roots(scene).get(cid)
     if lm is None or root is None:
         return ""
+    line = _crash_other(scene, cid, lm, root)
+    if line:
+        return line
     runway = cid.split(".")[0]
     others = [(k, r) for k, r in roots(scene).items() if k != cid and k.split(".")[0] == runway]
     if not others:
@@ -878,3 +1085,159 @@ def check_test(scene) -> str:
                                      "machine")
     return (f"a {c.capacity_t:g} t crane with {c.girders} girders, span {c.span:.2f} m, rail {c.rail_z:.2f} m; Lift "
             f"and move ends {(b.z - place.z + PLACE_ABOVE) * 100:.0f} cm over the machine")
+
+
+# ------------------------------------------------------ task 0626b: the four kinds with a place of their own, shown at once
+
+KIND_NAMES = {"JIB_PILLAR": "Pillar jib", "JIB_WALL": "Wall jib", "GANTRY": "Gantry", "SEMI_GANTRY": "Semi-gantry"}
+
+
+def set_up_kinds(scene) -> dict:
+    """The tour stop's and the PC check's hall of 36 x 20 m round the machine, with a pillar jib beside it, a wall jib, a
+    semi-gantry along the back wall and a gantry – put down where the clicks of *Add crane* would – and each one's *Lift
+    and move*. Returns {kind: (crane id, lead motion)}."""
+    MW._feet_on_floor(scene)
+    lo, hi = _machine_box(scene) or ((-1.0, -1.0, 0.0), (1.0, 1.0, 2.0))
+    x0, y0 = (lo[0] + hi[0]) / 2.0 - 9.0, (lo[1] + hi[1]) / 2.0 - 6.0
+    ws = W.Workshop(name="Crane hall")
+    n = [ws.add_node(x0 + x, y0 + y) for x, y in ((0.0, 0.0), (36.0, 0.0), (36.0, 20.0), (0.0, 20.0))]
+    for a, b in zip(n, n[1:] + n[:1]):
+        ws.add_wall(a, b)
+    ws.sync_rooms()
+    ws.rooms[0].eaves = 8.0
+    ws.rooms[0].lamps = "highbay"
+    ws.add_opening(ws.walls[1].id, 7.0, "roller", width=4.0, height=4.0)
+    MW.put(scene, ws)
+    MW.build(scene)
+    ws = MW.get(scene)
+    ids = {}
+    ids["JIB_PILLAR"] = add_stand(scene, "JIB_PILLAR", {"x": x0 + 12.1, "y": y0 + 6.0, "turn": 90.0}, ("reach", "height"),
+                                  reach=5.0, height=4.0, capacity_t=2.0)      # (its hook, low, swings past the machine's
+    #                                                                                far side; 2 t = a rope hoist)
+    ids["JIB_WALL"] = add_stand(scene, "JIB_WALL", STANDS.on_wall(ws, x0 + 4.0, y0 + 0.4, 1.0), ("reach",), reach=3.0)
+    place, own = STANDS.gantry_place((x0 + 18.0, y0 + 3.0), (x0 + 34.0, y0 + 3.0), (x0 + 18.0, y0 + 10.0))
+    ids["GANTRY"] = add_stand(scene, "GANTRY", place, ("span", "length"), **own)
+    back = STANDS.on_wall(ws, x0 + 18.0, y0 + 19.6, 1.0, columns=False)
+    ids["SEMI_GANTRY"] = add_stand(scene, "SEMI_GANTRY", {"room": back["room"], "wall": back["wall"], "rail_z": None},
+                                   ("span",), span=6.0)
+    out = {}
+    for kind, cid in ids.items():
+        lm, _words = lift_and_move(scene, cid)
+        out[kind] = (cid, lm.name)
+    return {k: (cid, scene.fresing.lead_motions[name]) for k, (cid, name) in out.items()}
+
+
+def kinds_camera(scene, name: str = "Workshop jibs and gantries"):
+    """A camera under the roof in the hall's front left corner: the four cranes in one picture."""
+    from mathutils import Vector
+    from . import cameras
+    x0, y0 = min(MW.get(scene).nodes.values())
+    eye, aim = Vector((x0 + 0.9, y0 + 0.9, 7.0)), Vector((x0 + 14.5, y0 + 7.4, 1.4))
+    cam = cameras.add_camera(scene, "ISO", 17.0, name)
+    m = (aim - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    m.translation = eye
+    cam.matrix_world = m
+    return cam
+
+
+def check_kinds(scene) -> str:
+    """What the tour stop and the PC check check of ``set_up_kinds``: one crane of each kind that stands clear, its three
+    joints, its *Lift and move* from one side to another with the hook high on the way, none running into another."""
+    have = roots(scene)
+    ps = {p.crane.kind: p for p in placed(scene) if p.made}
+    _need(set(ps) == set(STANDS.JIBS_AND_GANTRIES) and len(have) == 4, f"{len(have)} cranes in the hall, not one of each kind")
+    said = []
+    for kind in STANDS.JIBS_AND_GANTRIES:
+        p, name = ps[kind], KIND_NAMES[kind]
+        root = have[p.id]
+        _need(not p.problems, f"{name}: " + (p.problems[0].sentence(MW._show) if p.problems else ""))
+        _need(all(WC.joint(scene, root, k) is not None for k in ("bridge", "trolley", "hoist")), f"{name}: a joint is missing")
+        _i, lm = motion_of(scene, p.id)
+        _need(lm is not None, f"{name}: there is no Lift and move")
+        line = crash_line(scene, p.id)
+        _need(not line, f"{name}: {line}")
+        was, seen = lm.position, []
+        try:
+            for pos in (0.0, 50.0, 100.0):
+                lm.position = pos
+                bpy.context.view_layer.update()
+                seen.append(WC.hook_point(scene, root).copy())
+        finally:
+            lm.position = was
+            bpy.context.view_layer.update()
+        way = (seen[2].xy - seen[0].xy).length
+        _need(way > 1.5 and seen[1].z > seen[0].z + 1.0, f"{name}: its hook goes {way:.1f} m and "
+                                                         f"{seen[1].z - seen[0].z:.1f} m up")
+        said.append(f"{name.lower()} {way:.1f} m")
+    return "4 cranes stand clear; their hooks go: " + ", ".join(said)
+
+
+# --------------------------------------------------------------- task 0831b: the garage of the tour and the PC check
+
+def set_up_garage(scene) -> dict:
+    """The tour stop's and the PC check's garage: a small room round the machine, just high enough to lift it over, *Add
+    crane* by its size – no overhead crane fits, so a light crane hangs under the roof – and its *Lift and move*. Returns
+    {"crane", "lead_motion", "added" (s)}."""
+    from . import ops_maker_cranes
+    MW._feet_on_floor(scene)
+    lo, hi = _machine_box(scene) or ((-1.0, -0.8, 0.0), (1.0, 0.8, 1.8))
+    w, d = float(hi[0] - lo[0]) + 5.0, float(hi[1] - lo[1]) + 3.2
+    x0, y0 = (lo[0] + hi[0]) / 2.0 - w / 2.0 - 0.6, (lo[1] + hi[1]) / 2.0 - d / 2.0
+    ws = W.Workshop(name="Garage")
+    n = [ws.add_node(x0 + x, y0 + y) for x, y in ((0.0, 0.0), (w, 0.0), (w, d), (0.0, d))]
+    for a, b in zip(n, n[1:] + n[:1]):
+        ws.add_wall(a, b)
+    ws.sync_rooms()
+    room = ws.rooms[0]
+    room.name, room.roof, room.lamps, room.eaves = "Garage", "flat", "line", round(float(hi[2]) + 1.7, 1)
+    ws.add_opening(ws.walls[1].id, d / 2.0, "roller", width=2.6, height=2.2)
+    MW.put(scene, ws)
+    MW.build(scene)
+    t0 = time.perf_counter()
+    cid = ops_maker_cranes.add_by_size(scene, room.id)
+    bpy.context.view_layer.update()
+    added = time.perf_counter() - t0
+    lm, _words = lift_and_move(scene, cid)
+    keys = _joint_keys(scene, roots(scene)[cid])
+    row = next(r for r in lm.rows if keys.get(r.joint) == "bridge")
+    row.v1 += 0.65                                  # beside the mill's column: over its middle the pendant would hang in it
+    return {"crane": cid, "lead_motion": lm, "added": added}
+
+
+def garage_camera(scene, name: str = "Garage crane"):
+    """A camera at eye height in the garage's corner: the machine, the bridge under the roof and its hook."""
+    from . import cameras
+    p = next(q for q in placed(scene) if q.made)
+    (x0, y0), (x1, y1) = (min(MW.get(scene).nodes.values()), max(MW.get(scene).nodes.values()))
+    top = p.matrix[2][3] + p.crane.height
+    eye, aim = Vector((x1 - 0.5, y0 + 0.5, 1.75)), Vector(((x0 + x1) / 2.0 - 0.5, (y0 + y1) / 2.0 + 0.3, top * 0.55))
+    cam = cameras.add_camera(scene, "ISO", 15.0, name)
+    m = (aim - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    m.translation = eye
+    cam.matrix_world = m
+    return cam
+
+
+def check_garage(scene) -> str:
+    """What the tour stop and the PC check check of ``set_up_garage``."""
+    ps = [p for p in placed(scene) if p.made]
+    _need(len(ps) == 1 and ps[0].crane.kind == "LIGHT" and ps[0].carried == "roof", "no light crane hangs in the garage")
+    p, root = ps[0], roots(scene).get(ps[0].id)
+    _need(root is not None, "the light crane has no model")
+    _need(not p.problems, p.problems[0].sentence(MW._show) if p.problems else "")
+    high = C.sizes(C.fitted(p.crane)).hook_high
+    _need(high >= SMALL.HOOK_LEAST, f"its hook goes only {high:.2f} m high")
+    _i, lm = motion_of(scene, p.id)
+    _need(lm is not None and not says(lm), f"Lift and move: {says(lm) if lm is not None else 'there is none'}")
+    was, seen = lm.position, []
+    try:
+        for pos in (0.0, 50.0, 100.0):
+            lm.position = pos
+            bpy.context.view_layer.update()
+            seen.append(WC.hook_point(scene, root).copy())
+    finally:
+        lm.position = was
+        bpy.context.view_layer.update()
+    way = (seen[2].xy - seen[0].xy).length
+    _need(way > 1.0 and seen[1].z > seen[0].z + 0.8, f"its hook goes {way:.1f} m and {seen[1].z - seen[0].z:.1f} m up")
+    return f"a {p.crane.capacity_t:g} t light crane, span {p.crane.span:.2f} m, hook up to {high:.2f} m, goes {way:.1f} m"

@@ -470,8 +470,12 @@ class FRESING_OT_ground_stand(bpy.types.Operator):
         if not objs:
             self.report({"WARNING"}, why)
             return {"CANCELLED"}
+        from . import vehicle_sets as VS
+        still = [o for o in objs if VS.by(o)[0]]
+        still = [o for o in still if o not in VS.hands_on(context.scene, still)]
         try:
             up, words, note = D.stand_again(context.scene, objs)
+            VS.stood_again(context.scene, still)                    # task 0931: a set's vehicle on changed ground is not changed by hand
         except RuntimeError as exc:
             self.report({"WARNING"}, str(exc))
             return {"CANCELLED"}

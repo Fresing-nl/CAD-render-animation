@@ -31,6 +31,7 @@ import re
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import zlib
@@ -90,6 +91,8 @@ class Shared:
     ordered: str = ""            # records whose order counts (order= in the code): the start of their names
     open: object = None          # rows: (base, ours, theirs) texts -> the records of a real conflict ``records`` do not show
     same: object = None          # (field, one value, another; ``_GONE`` / ``NEW`` = none) -> alike? (None = exactly equal)
+    part: object = None          # written, slow: (problem lines, a file) -> (command that writes only what they are about
+                                 # into the file, record name -> is it about that?), None = the whole list (task 0912)
 
 
 # -------------------------------------------------------------------------------- what each file lists
@@ -177,6 +180,15 @@ def _same_step(k: str, a, b) -> bool:
         from steps_dump_0585g import same_key
         return same_key(a, b)
     return _eq(a, b)
+
+
+def step_part(lines: list[str], out: str) -> tuple | None:
+    """Only the sets of the test tour the lines name (task 0912: ~7 s for one set, ~60 s for all of them)."""
+    sets = {(m.group(1) or m.group(2)) if m else "" for m in (re.match(r"(\w+) / |steps of set (\w+) is ", ln) for ln in lines)}
+    if not sets or "" in sets:
+        return None
+    return (("tools/steps_dump_0585g.py", out, "--sets", ",".join(sorted(sets))),
+            lambda name: name.startswith(tuple(f"{s} / " for s in sets)) or name in {f"steps of set {s}" for s in sets})
 
 
 def field_records(text: str) -> dict:
@@ -424,7 +436,7 @@ LISTS = (
     Shared("tests/data/functions_dump.json", "written", function_records, ("tests/test_functions_split.py",),
            command=("tests/test_functions_split.py", "--write"), ordered="function "),
     Shared("tests/data/steps_0585g/dump.json.gz", "written", step_records, ("tests/test_step_kinds_0585g.py",),
-           command=("tools/steps_dump_0585g.py", "--write"), blender=True, same=_same_step),
+           command=("tools/steps_dump_0585g.py", "--write"), blender=True, same=_same_step, part=step_part),
     Shared("tests/data/guide_questions.json", "rows", question_records,
            ("tests/test_user_guide.py", "tests/test_guide_search.py", "tests/test_app_search.py"),
            merge=merge_questions),
@@ -834,6 +846,42 @@ def can_settle(cwd: str, base: str, ours: str, theirs: str, path: str) -> bool:
     return True
 
 
+def _side_by_side(cwd: str, asks: list, seconds: float = 300) -> list[tuple]:
+    """Run the commands [(Shared, its command)] at the same time in ``cwd`` -> [(Shared, exit code, what it said)]. Each in a
+    group of its own: over the time – or when a ``time_limit`` round this rings – it ends with everything it started."""
+    env = {k: v for k, v in os.environ.items() if k not in ("GH_TOKEN", "GITHUB_TOKEN")}         # no keys for them
+    env["PYTHONIOENCODING"] = "utf-8"
+
+    def end(p):
+        try:
+            os.killpg(p.pid, signal.SIGKILL)
+        except (OSError, AttributeError):
+            p.kill()
+        return p.communicate()[0] or ""
+    jobs, out = [], []
+    try:
+        for x, command in asks:
+            jobs.append((x, subprocess.Popen([python_for(x.blender), *command], cwd=cwd, env=env, stdout=subprocess.PIPE,
+                                             stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
+                                             start_new_session=True)))
+        for x, p in jobs:
+            try:
+                said = p.communicate(timeout=seconds)[0] or ""
+            except subprocess.TimeoutExpired:
+                said = end(p) + f"\n(stopped after {seconds / 60:.0f} min)"
+            out.append((x, p.returncode, said))
+    except BaseException:
+        for _, p in jobs:
+            if p.poll() is None:
+                end(p)
+        raise
+    return out
+
+
+def _not_written(x: Shared, said: str) -> str:
+    return f"{x.path} could not be written again ({' '.join(x.command)}): " + " | ".join(said.strip().splitlines()[-3:])
+
+
 @dataclass
 class Expected:
     """The listed files of one merge, or of a train's merges one after another, in the work tree ``cwd``."""
@@ -947,31 +995,57 @@ class Expected:
         """Run the commands of the written files a side changed (side by side: ~20 s each with Blender). [] or why
         one could not be written."""
         todo = [x for x in WRITTEN if x.path in self.want and (self.can_write or not x.blender)]
-        env = {k: v for k, v in os.environ.items() if k not in ("GH_TOKEN", "GITHUB_TOKEN")}     # no keys for them
-        env["PYTHONIOENCODING"] = "utf-8"
-        jobs, bad = [], []
-        for x in todo:
-            jobs.append((x, subprocess.Popen([python_for(x.blender), *x.command], cwd=self.cwd, env=env, stdout=subprocess.PIPE,
-                                             stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")))
-        for x, p in jobs:
-            try:
-                said = p.communicate(timeout=300)[0]
-            except subprocess.TimeoutExpired:
-                p.kill()
-                said = p.communicate()[0] + "\n(stopped after 5 min)"
-            if p.returncode:
-                bad.append(f"{x.path} could not be written again ({' '.join(x.command)}): "
-                           + " | ".join((said or "").strip().splitlines()[-3:]))
+        bad = []
+        for x, code, said in _side_by_side(self.cwd, [(x, x.command) for x in todo]):
+            if code:
+                bad.append(_not_written(x, said))
             else:
-                last = ((said or "").strip().splitlines() or [""])[-1] if x.same else ""      # the step dump: what it kept
+                last = (said.strip().splitlines() or [""])[-1] if x.same else ""      # the step dump: what it kept
                 self.settled.append(f"{x.path}: written again ({' '.join(x.command)})" + (f" – {last}" if last else ""))
         return bad
 
-    def _lost(self, x: Shared, want: dict) -> list[str]:
-        """What the listed file in the work tree lacks against ``want``."""
+    def alone(self, about: dict[str, list[str]]) -> dict[str, list[str]]:
+        """Task 0912: does the fault of a train's lists show in this work tree too (main, or main + one task)?
+        ``about`` = {listed file: the train's problem lines about it, without the path}. A written file is written again
+        even when nobody changed it here – a task whose code draws another box than its own dump says is the cause also
+        when only the others brought a new dump –, a slow one only for what the lines name (``part``).
+        -> {the same files: what is wrong here, [] = nothing}."""
+        out, asks, keep = {p: [] for p in about}, [], {}
+        with tempfile.TemporaryDirectory(prefix="fr-alone-") as tmp:
+            for path, lines in about.items():
+                x = BY_PATH[path]
+                if path not in self.want:
+                    try:
+                        with open(os.path.join(self.cwd, path), "rb") as fh:
+                            self.want[path] = x.records(_text(path, fh.read()))
+                    except FileNotFoundError:
+                        continue                                    # neither main nor the task has it
+                    except (OSError, EOFError, zlib.error, *UNREADABLE) as exc:
+                        out[path] = [f"cannot be read: {exc}"]
+                        continue
+                if x.kind == "written" and (self.can_write or not x.blender):
+                    file = os.path.join(tmp, f"{len(asks)}-{os.path.basename(path)}")
+                    part = x.part(lines, file) if x.part else None
+                    if part:
+                        keep[path] = (file, part[1])
+                    asks.append((x, part[0] if part else x.command))
+            for x, code, said in _side_by_side(self.cwd, asks):
+                if code:
+                    out[x.path] = [_not_written(x, said)[len(x.path) + 1:]]
+            for path in about:
+                if out[path] or path not in self.want:
+                    continue
+                file, mine = keep.get(path, ("", lambda name: True))
+                want = {n: row for n, row in self.want[path].items() if mine(n)}
+                out[path] = self._lost(BY_PATH[path], want, file, mine)
+        return out
+
+    def _lost(self, x: Shared, want: dict, file: str = "", mine=lambda name: True) -> list[str]:
+        """What the listed file in the work tree (or a part of it written to ``file``) lacks against ``want``."""
         try:
-            with open(os.path.join(self.cwd, x.path), "rb") as fh:
-                return compare(want, x.records(_text(x.path, fh.read())), x.same)
+            with open(file or os.path.join(self.cwd, x.path), "rb") as fh:
+                have = x.records(_text(x.path, fh.read()))
+            return compare(want, {n: row for n, row in have.items() if mine(n)}, x.same)
         except (OSError, EOFError, zlib.error, *UNREADABLE) as exc:
             return [f"cannot be read: {exc}"]
 

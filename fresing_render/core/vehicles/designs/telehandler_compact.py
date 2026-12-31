@@ -83,7 +83,7 @@ def make(sp, level="near", split=False) -> Model:
     out += fr_badge(np.array([-2.882, 0, 1.10]), unit(-.94, 0, .30), .11, n)
     out.append(tube("EXHAUST", "steel", bent([(-1.72, -.40, 1.15), (-1.72, -.40, 1.42), (-1.80, -.40, 1.50)], .04), .028, 12))
     # ---- wheels
-    w = [*lug_tyre(R, TW, .215, 18 if n else 0, .026), *rim(.215, TW, .07, 8, holes=0)]
+    w = [*lug_tyre(R, TW, .215, 18, .026), *rim(.215, TW, .07, 8, holes=0)]
     out += on_axle(w, 0, .745, R, ("wheel_fl", "wheel_fr")) + on_axle(w, -WB, .745, R, ("wheel_rl", "wheel_rr"))
     for x in (0, -WB):
         out += [rbox("AXLE", "castiron", (.16, 1.10, .15), (x, 0, R), .04, 1), rbox("AXLE BOX", "castiron", (.30, .26, .26), (x, 0, R), .08, 2)]
@@ -103,4 +103,4 @@ def size(sp) -> Size:
     return Size(REAR, x, W, 5.48 if sp["boom"] == "up" else 2.06)
 
 
-DESIGN = Design("telehandler_compact", "Compact, 2.5 t / 6 m, round cab", "telehandler", size, make, weight=2.0, colour="RAL 5012", waist=lambda sp: .8)
+DESIGN = Design("telehandler_compact", "Compact, 2.5 t / 6 m, round cab", "telehandler", size, make, offered=False, weight=2.0, colour="RAL 5012", waist=lambda sp: .8)

@@ -288,3 +288,34 @@ def test_other_bits_and_materials(family, kind):
     assert C.preset(family, C.bit_kind(kind, 5 * MM)).shape in shapes
     if family == "WOOD":
         assert "DUST" in shapes                                       # shavings come with dust
+
+
+@pytest.mark.parametrize("descending", [True, False])
+def test_chip_volume_ramp(descending):
+    # LinuxCNC 2.9.4 §11.5.4 G1 coordinated linear move. Integrate the swept rectangle
+    # (mean depth 5) and the round footprint at the deep end.
+    g = C.grid_for((-0.02, -0.01), (0.02, 0.01), 0.00025)
+    g.h.fill(0.0)
+    f = C.WorkField(g, np.full_like(g.h, -0.02))
+    points = [(-0.01, 0, 0), (0.01, 0, -0.01)]
+    if not descending:
+        points.reverse()
+    f.stamp(C.profile_height([(0, 0.005)], 0.005), 0.005, *points, 0, 1, 1)
+    f.finish()
+    assert f.removed() / MM**3 == pytest.approx(20 * 10 * 5 + math.pi * 25 * 10, rel=0.005)
+
+
+def test_ball_ramp_agrees_with_many_short_cuts():
+    # Independent reference, a dense series of stationary cutter imprints.
+    g = C.grid_for((-0.02, -0.01), (0.02, 0.01), 0.0005)
+    g.h.fill(0)
+    work = C.WorkField(g, np.full_like(g.h, -0.02))
+    profile = C.profile_height(M.tool_profile(M.Tool("BALL", radius=0.005, length=0.02)), 0.005)
+    a, b = np.array([-0.01, -0.002, 0]), np.array([0.01, 0.002, -0.01])
+    work.stamp(profile, 0.005, a, b, 0, 1, 1)
+    x, y = np.meshgrid(g.x0 + (np.arange(g.nx) + 0.5) * g.cell, g.y0 + (np.arange(g.ny) + 0.5) * g.cell)
+    ref = np.zeros_like(g.h)
+    for u, v, w in np.linspace(a, b, 2001):
+        radius = np.hypot(x - u, y - v)
+        ref = np.minimum(ref, np.where(radius <= 0.005, w + profile(radius), np.inf))
+    assert np.max(np.abs(work.cur - ref)) < 0.000025

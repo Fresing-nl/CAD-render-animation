@@ -30,10 +30,13 @@ import numpy as np
 
 from . import vehicle_ground as VG
 from . import vehicle_rig as V
+from . import vehicle_roll as VL
+from . import vehicle_tyres as VT
 
 GRAVITY = 9.81
 PLANE_S = 0.15                    # s over which the carrying plane is smoothed
 STEP = 0.002                      # s between two moments
+STANDS = 0.02                     # m/s: slower than this it stands
 LOOK = 0.02                       # m of way between two looks at the ground
 STILL = 1e-4                      # m and rad: the body has come to rest
 TAIL = 2.5                        # s: longer than this it is not watched coming to rest
@@ -77,12 +80,13 @@ class Feel:
     firm: float = 0.5
     lean: float = 1.0
     stabiliser: float | None = None   # None = the class's
+    tyre: float = 1.0                 # its tyres' stiffness, times its class's (task 0847e: hard, soft)
 
     def bounded(self) -> "Feel":
         def b(v, lo, hi, d):
             return min(max(float(v), lo), hi) if math.isfinite(float(v)) else d
         return Feel(b(self.load, 0.0, 1.0, 0.0), b(self.firm, 0.0, 1.0, 0.5), b(self.lean, 0.0, 3.0, 1.0),
-                    None if self.stabiliser is None else b(self.stabiliser, 0.0, 20.0, 0.0))
+                    None if self.stabiliser is None else b(self.stabiliser, 0.0, 20.0, 0.0), b(self.tyre, 0.2, 5.0, 1.0))
 
 
 def class_of(spec: dict, kind: str = "") -> str:
@@ -118,7 +122,7 @@ def feel_of(spec: dict) -> Feel:
     r = r if isinstance(r, dict) else {}
     ok = {k: float(r[k]) for k in ("load", "firm", "lean", "stabiliser")
           if isinstance(r.get(k), (int, float)) and not isinstance(r.get(k), bool) and math.isfinite(r[k])}
-    return Feel(**ok).bounded()
+    return Feel(**ok, tyre=VT.STIFF.get(VT.pressure_of(spec), 1.0)).bounded()
 
 
 # ----------------------------------------------------------------------------------------------- the masses and springs
@@ -203,7 +207,7 @@ class Body:
                 S[i] = self.JW[i] - self.JB[i]
         self.sprung = np.array([i in col for i in range(len(W))])
         damp = 2.0 * c.damping * np.sqrt(firm * k * share * m)
-        kt = np.where(self.sprung, c.tyre * k, share * (2 * math.pi * c.swings) ** 2)
+        kt = np.where(self.sprung, c.tyre * k, share * (2 * math.pi * c.swings) ** 2) * feel.tyre
         ct = np.where(self.sprung, 0.04 * 2 * np.sqrt(kt * c.unsprung * share), damp)
         on = np.where(self.sprung, 1.0, 0.0)[:, None]
         K, C = S.T @ (S * k[:, None] * on), S.T @ (S * damp[:, None] * on)
@@ -241,6 +245,7 @@ class Body:
         self.weigh = (weigh + more @ self.JW) / max(far, 1.0)          # (a vehicle for that load has springs that keep 40 %)
         self.mid = mid
         self.still = share * GRAVITY * (1 + (c.unsprung if len(col) else 0.0)) + more      # each tyre's load, standing
+        self.sink = float((share * GRAVITY * (1 + (c.unsprung if len(col) else 0.0)) / kt).min())      # m a tyre gives, standing
         self.takes = -(self.JW * kt[:, None]) @ flex @ self.pull.T / self.still[:, None]      # leaning: share of it per m/s²
         lo = np.array([w.travel[0] for w in W])
         self.lo, self.hi = np.where(self.sprung, lo, -np.inf), np.where(self.sprung, up, np.inf)
@@ -298,30 +303,40 @@ def _expm(A: np.ndarray) -> np.ndarray:
     return out
 
 
-def run(body: Body, Q: np.ndarray, road: np.ndarray, dt: float, state=None, first=None) -> tuple:
+def _powers(body: Body, dt: float) -> tuple:
+    """What ``run`` needs of a step length, kept: (P, G, a quarter step's, X0 -> the next BLOCK states, side by side, a block's forces -> its
+    states)."""
+    kept = body.__dict__.setdefault("powers", {})
+    got = kept.get(dt)
+    if got is None:
+        P, G = body.steps(dt)
+        PT, m = P.T, 2 * body.n
+        power = [np.eye(m)]
+        for _ in range(BLOCK):
+            power.append(power[-1] @ PT)
+        after = np.zeros((BLOCK * m, BLOCK * m))
+        for j in range(BLOCK):
+            for k in range(j, BLOCK):
+                after[j * m:(j + 1) * m, k * m:(k + 1) * m] = power[k - j]
+        got = kept[dt] = (P, G, body.steps(dt / 4), np.concatenate(power[1:], axis=1), after)
+    return got
+
+
+def run(body: Body, Q: np.ndarray, road: np.ndarray, dt: float, state=None, first=None, moves=None) -> tuple:
     """The vehicle through the forces ``Q`` (T, n) with the ground ``road`` (T, wheels) under it, from ``state`` (default: at rest under
-    the forces ``first``, or the first row's). -> (states (T, 2n): q and its speeds, the state after the last row, tyre load (T, wheels), 1 = standing)."""
+    the forces ``first``, or the first row's). ``moves``: how fast the ground goes up under the wheels, when ``road`` is a part cut out. -> (states (T, 2n): q and its speeds, the state after the last row, tyre load (T, wheels), 1 = standing)."""
     n, T = body.n, len(Q)
-    moves = np.gradient(road, dt, axis=0) if T > 1 else np.zeros_like(road)
+    if moves is None:
+        moves = np.gradient(road, dt, axis=0) if T > 1 else np.zeros_like(road)
     press = road * body.kt + moves * body.ct + body.still              # a tyre's load = press - state @ KT
     F = Q + (press - body.still) @ body.JW
-    P, G = body.steps(dt)
-    fine = body.steps(dt / 4)
+    P, G, fine, start, after = _powers(body, dt)
     if state is None:
         X = _at_rest(body, F[0] - Q[0] + (Q[0] if first is None else first), press[0], fine)
     else:
         X = np.array(state, float)
     # ---- the straight steps, a block at a time: X[k] = X0 @ P^k + the forces before k, each through the steps after it
-    PT = P.T
-    power = [np.eye(2 * n)]
-    for _ in range(BLOCK):
-        power.append(power[-1] @ PT)
-    start = np.concatenate(power[1:], axis=1)                          # X0 -> the next BLOCK states, side by side
-    m = 2 * n
-    after = np.zeros((BLOCK * m, BLOCK * m))
-    for j in range(BLOCK):
-        for k in range(j, BLOCK):
-            after[j * m:(j + 1) * m, k * m:(k + 1) * m] = power[k - j]
+    PT, m = P.T, 2 * n
     U = F @ G.T
     KT = body.press()
     out = np.empty((T, m))
@@ -458,6 +473,25 @@ def _climbs(lift, cx, cy) -> np.ndarray:
     return np.maximum(np.maximum.accumulate((lift - d)[:, ::-1], axis=1)[:, ::-1] + d, lift)
 
 
+def climbed(extra, fast: float, gap: float):
+    """How much more than the ``extra`` of before it can have climbed ahead of a kerb ``gap`` s on (m): what it sees only now does not throw it up."""
+    return extra + max(1.0, 1.5 * CLIMB * fast) * gap
+
+
+def _begun(real, lift, fast, dt: float) -> np.ndarray:
+    """``lift`` as somebody sees it who does not know the way on: nothing of a kerb while it stands, then no faster than ``climbed``."""
+    more = lift - real
+    if not (more > 1e-6).any():
+        return lift
+    out, last = real.copy(), more[:, 0] * (fast[0] > STANDS)
+    for k in np.nonzero((more > 1e-6).any(0))[0].tolist():
+        if fast[k] <= STANDS:
+            continue
+        before = out[:, k - 1] - real[:, k - 1] if k else last
+        out[:, k] = real[:, k] + np.minimum(more[:, k], climbed(before, fast[k], dt))
+    return out
+
+
 # ----------------------------------------------------------------------------------------------- the ride
 
 @dataclass
@@ -473,11 +507,17 @@ class Ride:
     state: tuple                  # to go on from: (place of the last drive row, its state there and in each row of the tail)
     notes: list = field(default_factory=list)
     air: np.ndarray | None = None      # (wheels, n): in the air
+    squash: float = 0.0           # m its tyres give standing still (``core/vehicle_tyres.py``); 0 = they stay round
+    contact: dict = field(default_factory=dict)      # wheel key -> (reach (n,), normal (n, 3)) of the ground under it, when they squash
 
 
 def solve(spec: dict, way: Way, ground, feel: Feel | None = None, kind: str = "", limits: dict | None = None,
-          state=None, tail: bool = True, crest: bool = True) -> Ride:
-    """The vehicle of ``spec`` (``core/vehicle_rig.py``) along ``way`` over ``ground`` (``height(x, y, z)``: ``vehicle_ground.Fine``)."""
+          state=None, tail: bool = True, crest: bool = True, walls: dict | None = None, stood=None,
+          driven: bool = False) -> Ride:
+    """The vehicle of ``spec`` (``core/vehicle_rig.py``) along ``way`` over ``ground`` (``height(x, y, z)``: ``vehicle_ground.Fine``).
+    ``stood(rows, speed, bend)`` -> the bend its wheels stand for, with the stops in which somebody turned them over (task 0916b).
+    ``driven``: somebody drove it: standing before a kerb it has not begun to climb it, and it starts to as it was seen (``core/vehicle_live.py``).
+    ``walls``: wheel key -> how high its tyre's wall is: its tyres squash as its text says, and it stands that much lower."""
     body = Body(spec, feel or feel_of(spec), kind, limits)
     W, fps, rows = body.wheels, way.fps, len(way.x)
     sub = max(int(math.ceil(1.0 / (fps * STEP) - 1e-9)), 1)
@@ -499,13 +539,12 @@ def solve(spec: dict, way: Way, ground, feel: Feel | None = None, kind: str = ""
         i = np.maximum.accumulate(np.where(rolls, np.arange(T), -1))
         bend = np.where(i >= 0, bend[np.maximum(i, 0)], bend[int(np.argmax(rolls))])
     most = max(abs(V.curve_of(spec, V.largest_steer(spec))), 1e-6)
+    if stood is not None:
+        bend = np.asarray(stood(at, np.abs(go) / dt, bend), float)
     bend = np.clip(bend, -most, most)
     hw = np.stack([h + (np.arctan2(bend * (w.x - xl), 1.0 - bend * w.y) if w.steered else 0.0) for w in W])
     # ---- the plane, and where the wheels then stand (a slope shortens the vehicle on the map: twice)
-    A = np.array([[1.0, w.x - body.mid, w.y] for w in W])
-    if np.ptp(A[:, 1]) < 0.05:
-        A[:, 1] = 0.0                                                  # (one axle: it does not tip over)
-    pin = np.linalg.pinv(A)
+    A, pin = _plane_of(body)
     p = np.zeros((3, T))
     zs = np.broadcast_to(z, (len(W), T))                               # each wheel's own height: it says the level
     for _ in range(2):
@@ -514,6 +553,9 @@ def solve(spec: dict, way: Way, ground, feel: Feel | None = None, kind: str = ""
         cy = np.stack([py + s * (w.x - way.at) * fx + c * w.y * fy for w in W])
         real = _looks(body, ground, cx, cy, hw, zs, (_up(c, s, p), p[2]))
         lift = _climbs(real, cx, cy)
+        if driven and T > 1:
+            fast = (np.hypot(np.gradient(px), np.gradient(py)) + np.abs(turn) * float(np.hypot(*(np.array([(w.x - way.at, w.y) for w in W]).T)).max())) / dt
+            lift = _begun(real, lift, fast, dt)
         p = _smooth(pin @ lift, PLANE_S / dt)
         zs = A @ p
         p[1] /= fx
@@ -522,27 +564,7 @@ def solve(spec: dict, way: Way, ground, feel: Feel | None = None, kind: str = ""
     flat = np.stack([p[0] + p[1] * fx * A[i, 1] + p[2] * fy * w.y for i, w in enumerate(W)])
     left = (lift - flat).T
     # ---- the forces: speeding up, bends, slopes, the load, and what the plane itself does
-    hill = GRAVITY * p[1] * fx, GRAVITY * p[2] * fy
-    Q = body.leans(along + hill[0], across + hill[1]) + body.weigh
-    if crest and T > 4:
-        acc = np.gradient(np.gradient(np.stack([p[0], p[1] * fx, p[2] * fy]), dt, axis=1), dt, axis=1)
-        acc[:, :2] = acc[:, -2:] = 0.0
-        # (each mass feels the plane under it speed up: the body its three ways, an axle at its place)
-        Q[:, :3] -= (acc * body.M[:3, None]).T
-        for a in {w.axle for w in W}:
-            on = [i for i, w in enumerate(W) if w.axle == a and body.sprung[i]]
-            if not on:
-                continue
-            cols = np.nonzero(np.abs(body.JW[on]).sum(0))[0]
-            up = (A[on] @ acc).T                                       # each wheel's
-            if len(on) == 2 and np.count_nonzero(body.JW[on[0]]) == 2:      # a rigid axle: up and roll
-                y = [W[i].y for i in on]
-                up = np.stack([up.mean(1), (up[:, 0] - up[:, 1]) / (y[0] - y[1])], -1)
-                Q[:, cols] -= up * body.M[cols]
-            else:
-                for j, i in enumerate(on):
-                    q = int(np.argmax(np.abs(body.JW[i])))
-                    Q[:, q] -= up[:, j] * body.M[q]
+    Q, hill = _forces(body, A, p, fx, fy, along, across, _speeding_up(p, fx, fy, dt) if crest and T > 4 else None)
     first = None
     if state is not None and np.shape(state[1]) == (2 * body.n,) and _same_place(state[0], px[0], py[0], h[0], way.at):
         first = state[1]
@@ -575,8 +597,50 @@ def solve(spec: dict, way: Way, ground, feel: Feel | None = None, kind: str = ""
         out.load[w.key] = load[:, i]
         out.air[i] = load[:, i] <= 0.0
         out.rolled[w.key] = np.r_[rolled[i], np.repeat(rolled[i, -1], end)]
+    if walls and VT.pressure_of(spec) != VT.ROUND:
+        _squash(body, spec, ground, out, walls, hw[:, rows], zs[:, rows])
     out.notes = _said(spec, body, out, way, (lift - real).max(0)[pick])
     return out
+
+
+def _plane_of(body: Body) -> tuple:
+    """((wheels, 3) a plane's height, pitch and roll -> its height at each wheel, and back)."""
+    A = np.array([[1.0, w.x - body.mid, w.y] for w in body.wheels])
+    if np.ptp(A[:, 1]) < 0.05:
+        A[:, 1] = 0.0                                                  # (one axle: it does not tip over)
+    return A, np.linalg.pinv(A)
+
+
+def _speeding_up(p, fx, fy, dt: float) -> np.ndarray:
+    """(3, T): how the plane speeds up: height, pitch, roll. Nothing at the ends of the way."""
+    acc = np.gradient(np.gradient(np.stack([p[0], p[1] * fx, p[2] * fy]), dt, axis=1), dt, axis=1)
+    acc[:, :2] = acc[:, -2:] = 0.0
+    return acc
+
+
+def _forces(body: Body, A, p, fx, fy, along, across, acc=None) -> tuple:
+    """((T, n) forces: speeding up, bends, slopes, the load, and what the plane itself does (``acc``), the slopes' pull (ahead, left))."""
+    W = body.wheels
+    hill = GRAVITY * p[1] * fx, GRAVITY * p[2] * fy
+    Q = body.leans(along + hill[0], across + hill[1]) + body.weigh
+    if acc is not None:
+        # (each mass feels the plane under it speed up: the body its three ways, an axle at its place)
+        Q[:, :3] -= (acc * body.M[:3, None]).T
+        for a in {w.axle for w in W}:
+            on = [i for i, w in enumerate(W) if w.axle == a and body.sprung[i]]
+            if not on:
+                continue
+            cols = np.nonzero(np.abs(body.JW[on]).sum(0))[0]
+            up = (A[on] @ acc).T                                       # each wheel's
+            if len(on) == 2 and np.count_nonzero(body.JW[on[0]]) == 2:      # a rigid axle: up and roll
+                y = [W[i].y for i in on]
+                up = np.stack([up.mean(1), (up[:, 0] - up[:, 1]) / (y[0] - y[1])], -1)
+                Q[:, cols] -= up * body.M[cols]
+            else:
+                for j, i in enumerate(on):
+                    q = int(np.argmax(np.abs(body.JW[i])))
+                    Q[:, q] -= up[:, j] * body.M[q]
+    return Q, hill
 
 
 def _up(c, s, p) -> np.ndarray:
@@ -602,9 +666,9 @@ def _places(body: Body, at: float, held, q) -> np.ndarray:
     ex = np.stack([np.cos(h), np.sin(h), a], -1)
     ex /= np.linalg.norm(ex, axis=1)[:, None]
     ey = np.stack([-np.sin(h), np.cos(h), b], -1)
-    ez = np.cross(ex, ey)
+    ez = VL.cross(ex, ey)
     ez /= np.linalg.norm(ez, axis=1)[:, None]
-    ey = np.cross(ez, ex)
+    ey = VL.cross(ez, ex)
     R = np.stack([ex, ey, ez], -1)
     t, r = q[:, 1], q[:, 2]
     ct, st, cr, sr = np.cos(t), np.sin(t), np.cos(r), np.sin(r)
@@ -626,8 +690,8 @@ def _stand(body: Body, spec, ground, place, travel, off, hw, z) -> None:
     + , or in, -, the ground (wheels, n)), and what a spring at its end cannot take lifts the body: nothing sinks in."""
     d = np.empty_like(travel)
     up = place[:, 2, 2]
-    for i, w in enumerate(body.wheels):
-        d[i] = (off[i] - _gap(spec, w, place, travel[i], ground, hw[i], z[i])) / up
+    for on in _sizes(body):                                            # (wheels of one size at once)
+        d[on] = (off[on] - _gaps(spec, [body.wheels[i] for i in on], place, travel[on], ground, hw[on], z[on])) / up
     lo, hi = np.array([w.travel for w in body.wheels]).T[:, :, None]
     want = travel + d
     sunk = np.maximum(want - hi, 0.0)
@@ -637,12 +701,40 @@ def _stand(body: Body, spec, ground, place, travel, off, hw, z) -> None:
     travel[:] = np.clip(want - lift, lo, hi)
 
 
+def _sizes(body: Body) -> list:
+    """The numbers of the wheels, those of one size together."""
+    by: dict = {}
+    for i, w in enumerate(body.wheels):
+        by.setdefault((w.r, w.w), []).append(i)
+    return list(by.values())
+
+
+def _squash(body: Body, spec, ground, ride: Ride, walls: dict, hw, z) -> None:
+    """Its tyres give (task 0847e): it stands lower by what they give standing still. What they give more or less on the way is in the
+    places already – ``run`` counts each tyre as a spring – so a hub's height above the ground says how flat its tyre is."""
+    d = ride.squash = VT.still(body.sink, [walls[w.key] for w in body.wheels], VT.pressure_of(spec))
+    place = ride.place
+    place[:, :3, 3] -= place[:, :3, 2] * d
+    for i, w in enumerate(body.wheels):
+        at = V.centre(spec["axles"][w.axle]["sides"][w.side])
+        hub = place[:, :3, :3] @ at + place[:, :3, 3] + place[:, :3, 2] * ride.travel[w.key][:, None]
+        gap = _gap(spec, w, place, ride.travel[w.key], ground, hw[i], z[i])
+        bank = place[:, 2, 1] / np.hypot(place[:, 0, 1], place[:, 1, 1])
+        ride.contact[w.key] = VT.contact(ground, hub, gap, hw[i], bank, z[i], w.r, w.w, d, walls[w.key])
+
+
 def _gap(spec, w: Wheel, place, travel, ground, heading, z) -> np.ndarray:
     """(n,) metres a wheel's round stands above (+) the ground, from the places alone."""
-    at = V.centre(spec["axles"][w.axle]["sides"][w.side])
-    c = place[:, :3, :3] @ at + place[:, :3, 3] + place[:, :3, 2] * travel[:, None]
-    bank = place[:, 2, 1] / np.hypot(place[:, 0, 1], place[:, 1, 1])
-    return c[:, 2] - VG.rest(ground, c[:, 0], c[:, 1], heading, z, w.r, w.w, bank)
+    return _gaps(spec, [w], place, travel[None], ground, np.asarray(heading)[None], np.asarray(z)[None])[0]
+
+
+def _gaps(spec, wheels: list, place, travel, ground, heading, z) -> np.ndarray:
+    """(wheels, n): ``_gap`` for wheels of one size at once."""
+    at = np.array([V.centre(spec["axles"][w.axle]["sides"][w.side]) for w in wheels])
+    c = np.einsum("nij,wj->wni", place[:, :3, :3], at) + place[:, :3, 3] + place[:, :3, 2] * travel[:, :, None]
+    bank = np.broadcast_to(place[:, 2, 1] / np.hypot(place[:, 0, 1], place[:, 1, 1]), travel.shape)
+    r, w = wheels[0].r, wheels[0].w
+    return c[..., 2] - VG.rest(ground, c[..., 0], c[..., 1], heading, z, r, w, bank).reshape(travel.shape)
 
 
 def _rolled(W, cx, cy, hw, lift) -> np.ndarray:

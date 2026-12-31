@@ -18,6 +18,8 @@ simulated events (real-app tests) only with ``FRESING_BACKUP_TEST``.
 from __future__ import annotations
 
 import atexit
+import hashlib
+import marshal
 import os
 import shutil
 import time
@@ -27,6 +29,7 @@ import bpy
 from bpy.app.handlers import persistent
 
 from ..core import backups as core
+from ..core import blend_file
 
 TICK = 10.0                              # seconds between looks (a due backup waits at most this long)
 NO_ENV = "FRESING_NO_BACKUPS"
@@ -52,6 +55,10 @@ _S = {
     "shown": "",                         # the backup the last start question was about (tests)
     "offered": set(),                    # task 0448: backups already asked about in this session (one question)
     "prev": None,                        # task 0448: the session before this start ({"project", "ended"})
+    "disk": None,                        # task 0983: the project's file as this window opened or saved it
+    "before": None,                      # task 0983: the file as it was before the save that runs now
+    "save_failed": False,                # … and whether the last save reached the disk
+    "own": [],                           # task 0983: the backups made here of the work that is open now
     "where": {},                         # task 0706: (project, backup folder) -> the folder its last backup went to
 }
 
@@ -101,7 +108,7 @@ def stand_in(path: str | None = None) -> bool:
     if not path:
         return False
     name = os.path.basename(path)
-    if (core.autosave_pid(name) is None and name.lower() != core.QUIT
+    if (core.autosave_pid(name) is None and name.lower() != core.QUIT and core.WORD not in name
             and os.path.normcase(os.path.basename(os.path.dirname(path))) != os.path.normcase(core.RECOVERED)):
         return False                                 # (every output asks: no folder lookups for a usual project)
     try:
@@ -309,12 +316,14 @@ def unsaved_name(scene=None) -> str:
 
 
 def project_size(project_path: str, folder: str) -> int:
+    """How big a backup of it will be about: the saved file, or its newest backup where that is bigger (task 0983: a big
+    model came in since the save)."""
     try:
-        return os.path.getsize(project_path)
+        saved = os.path.getsize(project_path)
     except OSError:
-        pass
+        saved = 0
     found = core.listing(folder, core.project_name(project_path) if project_path else None) if folder else []
-    return found[0].size if found else 0
+    return max(saved, found[0].size if found else 0)
 
 
 def _free(folder: str) -> int:
@@ -344,18 +353,113 @@ def _once(scene, key: str, text: str) -> None:
 # the save
 # ---------------------------------------------------------------------------
 
-def write_copy(path: str) -> None:
-    """Save the open project's working state to ``path`` without changing the open project."""
-    _S["saving"] = True
+@persistent
+def _forget_save(*_args):
+    _S.pop("just_saved", None)
+
+
+def _scene_state():
+    """Scene properties can change by script without a dirty mark or a graph update.
+    Refuse to reuse a save when the values cannot be compared by value."""
+    def values(group):
+        return {k: v.to_dict() if hasattr(v, "to_dict") else v for k, v in group.items()} if group else {}
+
     try:
-        bpy.ops.wm.save_as_mainfile(filepath=path, copy=True, relative_remap=False, check_existing=False)
+        scenes = [(sc.session_uid, sc.name, sc.frame_current, values(sc), values(sc.bl_system_properties_get()))
+                  for sc in bpy.data.scenes]
+        # Direct ID-property edits (including object notes) need not tag Blender's
+        # dependency graph. Store values, never live references into Blender.
+        # Hash one object at a time. marshal v2 encodes primitive types by value
+        # (no reference numbers). Nothing is deserialized or stored in the project.
+        digest = hashlib.sha256(marshal.dumps(scenes, 2))
+        for ob in bpy.data.objects:
+            digest.update(marshal.dumps((ob.session_uid, tuple(ob.items())), 2))
+        for text in bpy.data.texts:
+            digest.update(marshal.dumps((text.session_uid, text.as_string()), 2))
+        return _S["changes"], digest.digest()
+    except (AttributeError, ReferenceError, TypeError, ValueError, RuntimeError):
+        return None  # e.g. live datablock references
+
+
+def _remember_save():
+    """One backup in this turn of Blender's event loop, after a checked project save only."""
+    disk = _S["disk"]
+    if disk in (None, UNKNOWN) or not project_file():
+        return
+    state = _scene_state()
+    if state is not None:
+        if not bpy.app.timers.is_registered(_forget_save):
+            bpy.app.timers.register(_forget_save, first_interval=0.0)
+        _S["just_saved"] = disk, state
+
+
+def _copy_saved(part):
+    """Use only the bytes we checked after Save. A changed or unavailable file means
+    Blender must write the open work instead. The caller still checks and publishes the part."""
+    if "just_saved" not in _S:
+        return False
+    try:
+        # Flush a pending edit (e.g. a script moved an object just before asking for a backup).
+        bpy.context.view_layer.update()
+        saved = _S.pop("just_saved", None)
+        if not saved or bpy.data.is_dirty or save_failed():
+            return False
+        disk, state = saved
+        project = project_file()
+        if not project or disk != _S["disk"] or core.file_key(project) != disk[0] or state != _scene_state():
+            return False
+        shutil.copyfile(project, part)
+        if core.checksum(part) == disk[3]:
+            return True
+    except (OSError, RuntimeError, ReferenceError, AttributeError):
+        pass
+    _away(part)
+    return False
+
+
+def write_copy(path: str, again=None) -> str:
+    """Save the open project's working state to ``path`` without changing the open project. Never over a file that is
+    there (task 0983: a backup written over another one is that one's work gone); ``again()`` gives another name when a
+    second window took this one meanwhile. Returns the path it got."""
+    if os.path.lexists(path) and again is None:
+        raise RuntimeError(f"{os.path.basename(path)} is already there")
+    part = core.part_file(os.path.dirname(path))
+    try:
+        _away(part)
+        copied = _copy_saved(part)
+        _S["saving"] = True
+        if not copied:
+            result = bpy.ops.wm.save_as_mainfile(filepath=part, copy=True, relative_remap=False, check_existing=False)
+            if "FINISHED" not in result or not os.path.isfile(part) or not os.path.getsize(part):
+                raise RuntimeError(f"Blender could not save the backup to {path}")
+            # A copied file was read back byte for byte against the already checked save.
+            # A new Blender write can say FINISHED on a full disk and needs its own block check.
+            wrong = blend_file.problem(part)
+            if wrong:
+                raise RuntimeError(f"the backup could not be written whole ({wrong}): is the disk full?")
+        for i in range(5):
+            try:
+                core.place_new(part, path)
+                break
+            except FileExistsError:
+                if again is None or i == 4:
+                    raise RuntimeError(f"{os.path.basename(path)} is already there") from None
+                path = again()
     finally:
         _S["saving"] = False
+        _away(part)
+    _S["own"].append(path)
+    try:
+        core.forget_handled(state_path(), path)
+    except OSError as exc:
+        print("Fresing Render (backups): could not note the new backup:", exc)
+    return path
 
 
-def make(scene=None, force: bool = False, now: datetime | None = None, note: bool = True, label: str = "") -> str:
+def make(scene=None, force: bool = False, now: datetime | None = None, note: bool = True, label: str = "",
+         closing: bool = False) -> str:
     """Make one backup of the open project now (``force``: also when nothing changed and not due; the waits for a
-    long job etc. still hold). ``label``: why it is made (``core.LABELS``; "" = the timer, "automatic"). Returns the
+    long job etc. still hold – not when the app is ``closing``: there is no later). ``label``: why it is made (``core.LABELS``; "" = the timer, "automatic"). Returns the
     backup's path, or "" with the reason in ``_S["last_reason"]``."""
     scene = scene if scene is not None else bpy.context.scene
     _S["last_reason"] = ""
@@ -368,8 +472,10 @@ def make(scene=None, force: bool = False, now: datetime | None = None, note: boo
         return ""
     why = wait_reason(scene)
     if why:
-        _S["last_reason"] = why
-        return ""
+        from . import compat
+        if not closing or getattr(scene, "fresing", None) is None or compat.blocked(scene):
+            _S["last_reason"] = why
+            return ""
     project = project_file()                         # task 0706: a stand-in counts as never saved
     folder, fb_note = target_folder(project)
     if not folder:
@@ -390,7 +496,7 @@ def make(scene=None, force: bool = False, now: datetime | None = None, note: boo
     changes_before = _S["changes"]
     t0 = time.perf_counter()
     try:
-        write_copy(path)
+        path = write_copy(path, lambda: core.free_name(folder, name, when, label))
     except Exception as exc:  # noqa: BLE001 - a failed backup must never stop the work
         fb = core.fallback_folder(documents(), project) if project else ""
         path = ""
@@ -399,7 +505,7 @@ def make(scene=None, force: bool = False, now: datetime | None = None, note: boo
             folder = fb
             path = core.free_name(folder, name, when, label)
             try:
-                write_copy(path)
+                path = write_copy(path, lambda: core.free_name(folder, name, when, label))
                 _once(scene, "fallback:" + folder, f"Backups go to {folder} (next to the project: {exc})")
             except Exception as exc2:  # noqa: BLE001
                 exc, path = exc2, ""
@@ -410,7 +516,8 @@ def make(scene=None, force: bool = False, now: datetime | None = None, note: boo
     _S["seconds"] = time.perf_counter() - t0
     _S["since"], _S["base"], _S["last"] = time.time(), changes_before, path
     _S["where"][(project, custom_base())] = folder
-    core.clean(folder, name, keep_last, days, when.date())
+    core.clean(folder, name, keep_last, days, when.date(), just_made=path, own=None if project else _S["own"])
+    core.sweep_parts(folder)
     if note:
         _say(scene, f"Backup saved {when.strftime('%H:%M')}")
     return path
@@ -460,57 +567,310 @@ def state_path() -> str:
     return os.path.join(bpy.utils.user_resource("CONFIG"), core.STATE_FILE)
 
 
-def _replace(src: str, dst: str) -> None:
-    """Copy ``src`` over ``dst`` through a temporary file next to it; a name Windows still holds for a moment (a virus
-    scan) is tried again for up to 3 s."""
-    tmp = dst + ".fresing-restore"
+def save_off(project: str = "") -> str:
+    """Task 0983: why the project's own file must not be written now ("" = it may): wherever Save is off – a project
+    opened read-only or from a newer app (``compat.blocked``), a value being tried, someone else has it open, a file that
+    is read-only on the disk. ``project`` = '': only what holds for the open work."""
+    from . import compat, review_try
+    note = compat.blocked() or review_try.blocked()
+    if note:
+        return note
+    if project and other_user(project) is not None:
+        return "someone else has this project open: save your work under another name (File > Save As)"
+    if project and os.path.isfile(project) and not os.access(project, os.W_OK):
+        return f"{os.path.basename(project)} is read-only: save your work under another name (File > Save As)"
+    return ""
+
+
+def _disk(project: str):
+    """Missing is distinct from unreadable. A sync can preserve every stat field."""
+    try:
+        st = os.stat(project)
+    except (FileNotFoundError, NotADirectoryError, ValueError):
+        return None
+    digest = core.checksum(project)
+    after = os.stat(project)
+    if (st.st_size, st.st_ino, st.st_mtime_ns) != (after.st_size, after.st_ino, after.st_mtime_ns):
+        raise OSError(f"{os.path.basename(project)} changed while it was being read")
+    return core.file_key(project), st.st_size, st.st_mtime_ns, digest
+
+
+UNKNOWN = ("?", 0, 0, None)                 # what lies on the disk is not certainly what is open
+
+
+def _disk_now(project: str):
+    try:
+        return _disk(project) if project else None
+    except OSError:
+        return UNKNOWN
+
+
+def _same_disk(a, b) -> bool:
+    """A late timestamp from a server is harmless. Only the bytes prove equality."""
+    return a not in (None, UNKNOWN) and b not in (None, UNKNOWN) and a[:2] == b[:2] and a[3] == b[3]
+
+
+def _check_kept(project, now, kept):
+    """Read back what we actually put aside and check again for a save during the copy."""
+    if core.checksum(kept) != now[3]:
+        raise RuntimeError(f"The copy of {os.path.basename(project)} differs from the original. Your project is as it was")
+    if not _same_disk(_disk(project), now):
+        raise RuntimeError(f"{os.path.basename(project)} was saved by someone else a moment ago. It is as they "
+                           "saved it: open it again first")
+
+
+def keep_changed(target: str) -> str:
+    """Before a save over the open project's own file: somebody else saved it since it was opened here (they opened and
+    closed it meanwhile): that version is kept as a backup "before Save", and the message says so. Returns its path, ""
+    when the file is the one this window knows; raises when it cannot be kept."""
+    if _S["saving"] or not target:
+        return ""
+    if not project_file() or core.file_key(target) != core.file_key(bpy.data.filepath):
+        _S["before"] = _disk_now(target)          # Save As over another project
+        return ""
+    now = _S["before"] = _disk(target)            # one read for both preservation and rollback
+    if now is None or _same_disk(now, _S["disk"]):
+        return ""
+    folder = target_folder(target)[0]
+    if not folder:
+        raise RuntimeError(f"{os.path.basename(target)} was changed on the disk since you opened it, and that version "
+                           "could not be kept")
+    kept = core.copy_new(target, core.free_name(folder, core.project_name(target), core.when_of(now[2] / 1e9),
+                                                core.BEFORE_SAVE))
+    _check_kept(target, now, kept)
+    was = "as it was on the disk" if _S["disk"] in (None, UNKNOWN) else "changed by someone else since you opened it"
+    _S["tell"] = (f"{os.path.basename(target)}, {was}, is kept as {os.path.basename(kept)} "
+                  "(Fresing > Restore a backup…)")
+    _S["disk"] = now                             # (kept: a save that fails and is tried again makes no second copy)
+    return kept
+
+
+def before_save(target: str) -> str:
+    """Asked before every save: why it must not be written ("" = go on to keep_changed)."""
+    if _S["saving"] or not target:
+        return ""
+    _forget_save()
+    _S["save_failed"] = False
+    _S["before"] = None
+    s = getattr(bpy.context.scene, "fresing", None)
+    if s is not None and s.last_message.startswith((NOT_SAVED, UNREAD)):
+        s.last_message = ""                      # (it is stored in the project: not in the file that is whole again)
+    if core.is_own_backup(target):
+        return (f"Not saved: {os.path.basename(target)} is a backup and would be cleaned up with your work in it – use "
+                "Save As… to keep it as a project")
+    return ""
+
+
+def save_failed() -> bool:
+    """Did the last save not reach the disk? (Blender may have said FINISHED: ``_broken_save``.)"""
+    return bool(_S["save_failed"])
+
+
+def _open(path: str) -> None:
+    """Open a project file in this window."""
+    bpy.ops.wm.open_mainfile(filepath=path)
+
+
+def _put(src: str, dst: str) -> None:
+    """Copy ``src`` over ``dst`` through a temporary file next to it."""
+    tmp = core.part_file(os.path.dirname(dst))
     try:
         shutil.copyfile(src, tmp)
-        for i in range(31):
-            try:
-                os.replace(tmp, dst)
-                break
-            except PermissionError:
-                if i == 30:
-                    raise
-                time.sleep(0.1)
+        core.rename_soon(tmp, dst)
     finally:
-        if os.path.exists(tmp):
-            try:
-                os.remove(tmp)
-            except OSError:
-                pass
+        _away(tmp)
+
+
+def _away(path: str) -> None:
+    if os.path.lexists(path):
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
+def _put_and_open(source: str, project: str, folder: str) -> tuple:
+    """Task 0983: open ``project`` with the content of ``source``. The copy that takes the project's place is opened
+    first by a second Blender (``open_check``): one that does not open changes nothing. The file it replaces is kept in
+    ``folder`` as a backup "before Restore"; when the opening fails after all, that file is put back. Returns (the kept
+    file's path or "", was that file the one this window opened or saved last)."""
+    from . import open_check
+    from ..core import compat as core_compat
+    file = os.path.realpath(project) if os.path.islink(project) else project       # (a link stays a link)
+    core.sweep_parts(os.path.dirname(file))
+    tmp = core.part_file(os.path.dirname(file))
+    kept, mine = "", False
+    try:
+        shutil.copyfile(source, tmp)
+        if os.path.getsize(tmp) != os.path.getsize(source):
+            raise RuntimeError(f"{os.path.basename(source)} could not be copied whole. Your project is as it was")
+        wrong = open_check.problem(tmp)
+        if wrong:
+            raise RuntimeError(f"{os.path.basename(source)} does not open ({wrong}). Your project is as it was")
+        if core_compat.is_newer(open_check.FORMAT[0]):
+            raise RuntimeError(f"{os.path.basename(source)} was made by a newer Fresing Render: update the app first. "
+                               "Your project is as it was")
+        why = save_off(project)                  # (the look took some seconds: someone may have opened it)
+        if why:
+            raise RuntimeError(why)
+        now = _disk(project)
+        if now is not None:
+            mine = _same_disk(now, _S["disk"])
+            kept = core.copy_new(project, core.free_name(folder, core.project_name(project),
+                                                         core.when_of(now[2] / 1e9), core.BEFORE_RESTORE))
+            _check_kept(project, now, kept)
+        elif _disk(project) is not None:
+            raise RuntimeError(f"{os.path.basename(project)} was saved by someone else a moment ago. It is as they "
+                               "saved it: open it again first")
+        core.rename_soon(tmp, file)
+    finally:
+        _away(tmp)
     # the restored project is the newest: its backups are not "newer" any more – also when the backups' times come
-    # from a file server's clock ahead of this PC's, or a disk that stores times in 2 s steps
-    newest = max((b.mtime for b in project_backups(dst)), default=0.0)
-    t = max(time.time(), newest + core.NEWER_MARGIN + 1.0)
-    os.utime(dst, (t, t))
+    # from a file server's clock ahead of this PC's (``NEWER_MARGIN`` covers a disk that stores times in 2 s steps). Not
+    # later than that: a backup made right after this one would look older than the project (task 0983, random order 40)
+    newest = max((b.mtime for b in project_backups(project)), default=0.0)
+    t = max(time.time(), newest)
+    try:
+        os.utime(file, (t, t))
+    except OSError as exc:                       # a share that lets nobody set times: the project is restored all the same
+        print("Fresing Render (backups): could not date the restored project:", exc)
+    try:
+        _open(project)
+    except Exception as exc:
+        if kept:
+            try:
+                _put(kept, file)
+                shutil.copystat(kept, file)
+            except OSError:
+                raise RuntimeError(f"{exc}. {os.path.basename(project)} now holds the backup; your project as it was is "
+                                   f"kept as {kept}") from exc
+            if mine:
+                _S["disk"] = _disk_now(project)
+        raise
+    return kept, mine
 
 
 def restore(backup_path: str) -> str:
-    """Put a backup back. A saved project: the open working state is first kept as a backup itself, then the backup
+    """Keep the open work as a backup first. For a saved project the chosen backup
     replaces the project file and the project opens. An unsaved project: the backup is copied to
-    ``Documents\\Fresing Render\\Recovered projects`` and opens from there. Returns the file that opened."""
+    ``Documents\\Fresing Render\\Recovered projects`` and opens from there. Returns the file that opened. Task 0983:
+    refused wherever Save is off, and the project's file is replaced only by a backup that opens (``_put_and_open``)."""
     if not os.path.isfile(backup_path):
         raise FileNotFoundError(backup_path)
     project = project_file()
-    if project and other_user(project) is not None:
-        raise RuntimeError("someone else has this project open: save your work under another name (File > Save As)")
+    why = save_off(project)
+    if why:
+        raise RuntimeError(why)
+    folder = os.path.dirname(backup_path) if project else core.unsaved_folder(documents())
+    if not project:
+        os.makedirs(folder, exist_ok=True)
+    name = core.project_name(project) if project else unsaved_name()
+
+    def keep():
+        return core.free_name(folder, name, datetime.now(), core.BEFORE_RESTORE)
+    _forget_save()                      # always capture the live window before replacing a project
+    kept = write_copy(keep(), keep)      # no cleanup here: it could remove the chosen backup
     if project:
-        folder = os.path.dirname(backup_path)
-        name = core.project_name(project)
-        keep = core.free_name(folder, name, datetime.now(), core.BEFORE_RESTORE)
-        write_copy(keep)                 # the work as it is now, in case the backup was the wrong one
-        _replace(backup_path, project)
-        target = project
-    else:
-        target = _recovered_copy(backup_path)
-        try:
-            core.mark_handled(state_path(), [backup_path])
-        except OSError:
-            pass
-    bpy.ops.wm.open_mainfile(filepath=target)
+        on_disk, mine = _put_and_open(backup_path, project, folder)
+        if on_disk and mine:
+            # Even a "clean" window can have scripted edits. Compare the two real copies.
+            try:
+                if core.checksum(kept) == core.checksum(on_disk):
+                    _away(on_disk)
+            except OSError:
+                pass                     # uncertain: keep both
+        return project
+    target = _open_recovered(backup_path)
+    _mark([backup_path, kept])           # neither is a crash to offer next time
     return target
+
+
+def _mark(paths) -> None:
+    """Note backups and autosaves as dealt with (after the work is open: one that did not open is asked about again)."""
+    paths = [p for p in paths if p]
+    try:
+        if paths:
+            core.mark_handled(state_path(), paths)
+    except OSError as exc:
+        print("Fresing Render (backups): could not note the backup as dealt with:", exc)
+
+
+def open_unsaved(path: str) -> str:
+    """Open the backup of work never saved as a new file (its first Save asks where) – whatever project is open here, it is
+    not that one's (task 0983). Work that is open must be kept first (``keep_open_work``)."""
+    if not os.path.isfile(path):
+        raise FileNotFoundError(path)
+    target = _open_recovered(path)
+    _mark([path])
+    return target
+
+
+def is_unsaved_backup(path: str) -> bool:
+    return bool(path) and core.file_key(os.path.dirname(path)) == core.file_key(core.unsaved_folder(documents()))
+
+
+def recover_quit() -> set:
+    """Blender's own Recover Last Session (its quit.blend). The file opens under its project's name but was never saved
+    there: it counts as work that is not saved (closing asks, a backup is made), and what lies on the disk under that name
+    is kept before the first Save writes over it (task 0983)."""
+    res = bpy.ops.wm.recover_last_session()
+    if "FINISHED" in res:
+        _S["disk"] = UNKNOWN if bpy.data.filepath else None
+        _not_saved("Recover Last Session")
+    return res
+
+
+def _not_saved(message: str) -> None:
+    """Blender then knows that the open work is not in its file."""
+    def push():
+        try:
+            wm = bpy.context.window_manager
+            if bpy.app.background or not wm.windows:
+                bpy.ops.ed.undo_push(message=message)
+            else:
+                with bpy.context.temp_override(window=wm.windows[0]):
+                    bpy.ops.ed.undo_push(message=message)
+        except Exception as exc:  # noqa: BLE001
+            print("Fresing Render (backups):", exc)
+        _S["changes"] += 1
+        return None
+    if bpy.app.background:
+        push()
+    else:
+        bpy.app.timers.register(push, first_interval=0.3)
+
+
+def _open_recovered(source: str) -> str:
+    """Open a copy of work whose project is not there, or not certain, as a new file; no copy is left when it does not
+    open."""
+    target = _recovered_copy(source)
+    try:
+        _open(target)
+    except Exception:
+        _away(target)
+        raise
+    return target
+
+
+def keep_open_work() -> str:
+    """Task 0983: Recover Last Session opens another file in this window: work that is open and not saved is kept as a
+    backup first (a project's with its backups, never-saved work in Documents). Returns its path ("" = nothing open that
+    is not saved); raises when it cannot be kept – then nothing else is opened."""
+    if not bpy.data.is_dirty:
+        return ""
+    why = save_off()
+    if why:
+        raise RuntimeError(f"the work that is open now is not saved. {why}")
+    project = project_file()
+    folder = target_folder(project)[0]
+    if not folder:
+        raise RuntimeError("the work that is open now is not saved, and no backup of it could be made: save it first")
+    os.makedirs(folder, exist_ok=True)
+
+    def keep():
+        return core.free_name(folder, core.project_name(project) if project else unsaved_name(), datetime.now(),
+                              core.BEFORE_RESTORE)
+    return write_copy(keep(), keep)
 
 
 def _recovered_copy(source: str) -> str:
@@ -518,32 +878,30 @@ def _recovered_copy(source: str) -> str:
     name); its first Save asks where (task 0706)."""
     out = core.recovered_folder(documents())
     os.makedirs(out, exist_ok=True)
-    stamp = datetime.fromtimestamp(os.path.getmtime(source)).strftime("%Y-%m-%d %H-%M")
+    stamp = core.when_of(os.path.getmtime(source)).strftime("%Y-%m-%d %H-%M")
     target = os.path.join(out, f"Recovered project {stamp}.blend")
     n = 2
-    while os.path.exists(target):
+    while os.path.lexists(target):
         target = os.path.join(out, f"Recovered project {stamp} ({n}).blend")
         n += 1
-    shutil.copyfile(source, target)
-    return target
+    return core.copy_new(source, target)
 
 
 def open_autosave(path: str, project: str = "") -> str:
-    """Task 0706 (0663): open Blender's own autosave of the last session. ``project`` (the saved project open then):
-    the saved file is kept as a backup first, then the autosave replaces it and the project opens; no project: it
-    opens as a recovered copy (its first Save asks where). Returns the file that opened."""
+    """Task 0706 (0663): open Blender's own autosave of the last session. ``project``: the saved project it certainly
+    holds (``core.autosave_project``) – the saved file is kept as a backup first, then the autosave replaces it and the
+    project opens; no project, or not certain which: it opens as a recovered copy (its first Save asks where). Returns
+    the file that opened."""
     if not os.path.isfile(path):
         raise FileNotFoundError(path)
-    try:
-        core.mark_handled(state_path(), [core.autosave_key(path, os.path.getmtime(path))])
-    except OSError:
-        pass
+    key = core.autosave_key(path, os.path.getmtime(path))
     if project and os.path.isfile(project):
         folder = target_folder(project)[0] or core.fallback_folder(documents(), project)
         os.makedirs(folder, exist_ok=True)
-        return restore_project(project, path, keep_folder=folder)
-    target = _recovered_copy(path)
-    bpy.ops.wm.open_mainfile(filepath=target)
+        target = restore_project(project, path, keep_folder=folder)
+    else:
+        target = _open_recovered(path)
+    _mark([key])
     return target
 
 
@@ -566,14 +924,13 @@ def keep_unsaved_work(scene=None) -> str:
     a project never saved: the unsaved backups of this session. Returns the backup's path or ""."""
     if not settings()[0]:
         return ""
-    path = make(scene, force=True, note=False, label=core.BEFORE_APP_UPDATE)
+    path = make(scene, force=True, note=False, label=core.BEFORE_APP_UPDATE, closing=True)
     project = project_file()
     if project:
         mt = saved_mtime(project) or 0.0
         names = [b.path for b in project_backups(project) if b.mtime > mt]
     else:
-        names = [b.path for b in core.listing(core.unsaved_folder(documents()), None)
-                 if b.mtime >= _S.get("opened_at", 0.0)]
+        names = list(_S["own"])                      # (not another window's: task 0983)
     if path:
         names.append(path)
     if names:
@@ -635,7 +992,7 @@ def autosave_offer(at_start: bool = True):
     path, mt = found[0]
     if core.autosave_key(path, mt) in set(core.load_state(state_path())["handled"]):
         return None
-    project = prev.get("project", "")
+    project = prev.get("project", "")            # (whether it holds that project's work: ``autosave_project``)
     if project and os.path.isfile(project):
         if other_user(project) is not None:
             return None
@@ -650,11 +1007,25 @@ def autosave_offer(at_start: bool = True):
     return path, core.crash_time(temp_base(), mt) or mt
 
 
+def autosave_project(path: str) -> str:
+    """Task 0983: the saved project (there now) an autosave of the last session certainly holds, else ''."""
+    try:
+        project = core.autosave_project(_S.get("prev") or {}, path, os.path.getmtime(path))
+    except OSError:
+        return ""
+    return project if project and os.path.isfile(project) else ""
+
+
 def last_work():
+    """The first of ``last_works``, or None."""
+    return next(iter(last_works()), None)
+
+
+def last_works() -> list:
     """Task 0706 (0663): the newest copy of the last session's work when Blender's quit.blend is not there – the
     splash's Recover Last Session. (kind, path, project, mtime): kind "autosave" (Blender's, of any app – the newest),
     "project" (the app's backup of the project open then, newer than its saved file) or "unsaved" (work never saved,
-    from the last 24 h); None when there is nothing."""
+    from the last 24 h); newest first. An autosave's project is '' when it is not certain (task 0983)."""
     prev = _S.get("prev") or {}
     project = prev.get("project", "")
     if not (project and os.path.isfile(project)) or other_user(project) is not None:
@@ -663,7 +1034,7 @@ def last_work():
     mine = core.autosaves(temp_base(), pid) if pid else []
     found = []
     if mine:
-        found.append(("autosave", mine[0][0], project, mine[0][1]))
+        found.append(("autosave", mine[0][0], autosave_project(mine[0][0]) if project else "", mine[0][1]))
     elif not project:
         others = core.autosaves(temp_base())
         if others and time.time() - others[0][1] <= core.UNSAVED_HOURS * 3600:
@@ -672,16 +1043,13 @@ def last_work():
         b = core.newest_newer(project_backups(project), saved_mtime(project) or 0.0)
         if b is not None:
             found.append(("project", b.path, project, b.mtime))
-        if found and found[-1][0] == "autosave" and saved_mtime(project) is not None \
-                and found[-1][3] <= (saved_mtime(project) or 0.0) + core.NEWER_MARGIN:
-            found.pop()                   # the saved project is newer than its autosave
+        if found and found[0][0] == "autosave" and found[0][3] <= (saved_mtime(project) or 0.0) + core.NEWER_MARGIN:
+            found.pop(0)                  # the saved project is newer than its autosave
     else:
         u = core.listing(core.unsaved_folder(documents()), None)
         if u and time.time() - u[0].mtime <= core.UNSAVED_HOURS * 3600:
             found.append(("unsaved", u[0].path, "", u[0].mtime))
-    if not found:
-        return None
-    return max(found, key=lambda x: x[3])
+    return sorted(found, key=lambda x: x[3], reverse=True)
 
 
 def _still_running(pid) -> bool:
@@ -705,12 +1073,9 @@ def restore_project(project: str, backup_path: str, keep_folder: str = "") -> st
     if other_user(project) is not None:
         raise RuntimeError("someone else has this project open: open it later, or save the backup under another "
                            "name from Fresing > Restore a backup…")
-    folder = keep_folder or os.path.dirname(backup_path)
-    keep = core.free_name(folder, core.project_name(project),
-                          datetime.fromtimestamp(saved_mtime(project) or time.time()), core.BEFORE_RESTORE)
-    shutil.copy2(project, keep)          # the saved project, in case the backup was the wrong one
-    _replace(backup_path, project)
-    bpy.ops.wm.open_mainfile(filepath=project)
+    if not os.access(project, os.W_OK):
+        raise RuntimeError(f"{os.path.basename(project)} is read-only: the backup stays in Fresing > Restore a backup…")
+    _put_and_open(backup_path, project, keep_folder or os.path.dirname(backup_path))
     return project
 
 
@@ -729,8 +1094,18 @@ def note_session(project: str | None = None, ended: bool | None = None) -> dict:
 def _at_exit() -> None:
     """Python ends with the app (Quit, the window's X, an update's restart): a clean end. A killed app never gets
     here, so the next start knows to offer the project's backup."""
-    if not _S.get("passed_on"):
-        note_session(ended=True)
+    if _S.get("passed_on") or not enabled_here():
+        return
+    try:                                         # task 0983: another window of this app may still run
+        if core.last_session_of(core.load_state(state_path()))["pid"] != os.getpid():
+            return                               # it noted its project after us
+        prev = _S.get("prev") or {}
+        if prev.get("project") and not prev.get("ended", True) and _still_running(prev.get("pid", 0)):
+            core.put_session(state_path(), prev)
+            return
+    except OSError as exc:
+        print("Fresing Render (backups): could not note the session:", exc)
+    note_session(ended=True)
 
 
 def keep_session() -> None:
@@ -796,9 +1171,6 @@ def ask(force: bool = False) -> bool:
         auto = None
     if b is None and pb is None and auto is None:
         return False
-    if auto is not None and not project:
-        prev_project = (_S.get("prev") or {}).get("project", "")
-        project = prev_project if prev_project and os.path.isfile(prev_project) else ""
     scene = bpy.context.scene
     try:
         from . import workspaces
@@ -815,7 +1187,7 @@ def ask(force: bool = False) -> bool:
             kw = {"path": b.path if b is not None else "", "project": project or "",
                   "project_backup": pb.path if pb is not None else ""}
             if auto is not None:
-                kw.update(autosave=auto[0], closed_at=float(auto[1]))
+                kw.update(autosave=auto[0], closed_at=float(auto[1]), autosave_project=autosave_project(auto[0]))
             _show(**kw)
         _S["shown"] = auto[0] if auto is not None else (pb.path if pb is not None else b.path)
         _S["shown_at"] = time.time()
@@ -873,31 +1245,127 @@ def restart_clock() -> None:
 
 @persistent
 def _on_change(_scene=None, _depsgraph=None):
+    _forget_save()                      # even changes inside the timer's quiet period count here
     if not _S["saving"] and time.time() >= _S["quiet_until"]:
         _S["changes"] += 1
 
 
+NOT_SAVED, UNREAD = "NOT SAVED: ", "The save could not be checked: "
+
+
+def _rescue(project: str) -> str:
+    """A copy of the open work in Documents, when its own place could not take it: Blender's own "Save changes before
+    closing?" goes on to the next project or closes the app, whatever the save did. Listed and offered as this project's
+    newest backup. Returns its path, "" when that cannot be written either."""
+    folder = core.fallback_folder(documents(), project)
+    try:
+        os.makedirs(folder, exist_ok=True)
+        core.sweep_parts(folder)
+
+        def name():
+            return core.free_name(folder, core.project_name(project), datetime.now())
+        return write_copy(name(), name)
+    except Exception as exc:  # noqa: BLE001
+        print("Fresing Render (backups): the work could not be kept in Documents either:", exc)
+        return ""
+
+
+def _broken_save(path: str) -> bool:
+    """Task 0983: on a full disk Blender says "saved" for a project file that stops half way. Then the file as it was saved
+    last (Blender's own ``.blend1``) goes back in its place, and the message says that nothing was saved. A file that only
+    cannot be read back now is left alone: it may be whole."""
+    if not path:
+        return False
+    name, put_back, wrong, away = os.path.basename(path), False, "", ""
+    try:
+        wrong = blend_file.damage(path, seconds=3.0)
+    except OSError as exc:
+        away = exc.strerror or str(exc)
+    if not wrong and not away:
+        return False
+    if wrong:
+        was = _S["before"]
+        try:
+            if was not in (None, UNKNOWN) and was[0] == core.file_key(path) and core.checksum(path + "1") == was[3]:
+                core.rename_soon(path + "1", path)
+                put_back = True
+        except OSError as exc:
+            print("Fresing Render (backups): could not put the saved file back:", exc)
+    _S["disk"] = UNKNOWN if away else _disk_now(path)
+    _S["save_failed"] = True
+    _S["changes"] += 1
+    _not_saved("Not saved")
+    kept = _rescue(path)
+    kept = f"Your work is kept as {kept}. " if kept else ""
+    if away:
+        text = (f"{UNREAD}{name} cannot be read now ({away}). It may be whole. {kept}Save again, or use Save As…")
+    else:
+        text = (f"{NOT_SAVED}{name} could not be written whole ({wrong}) – is the disk full? "
+                + ("The file is as it was before. " if put_back else "") + kept
+                + "Make room and save again, or use Save As…")
+    _say(bpy.context.scene, text)
+    _warn(text)
+    return True
+
+
+def _warn(text: str) -> None:
+    """A small window with a plain message (from a timer: also after Blender's own save)."""
+    if bpy.app.background:
+        return
+
+    def show():
+        try:
+            win = next(iter(bpy.context.window_manager.windows), None)
+            if win is not None:
+                def draw(menu, _context):
+                    for line in text.split(". "):
+                        menu.layout.label(text=line)
+                with bpy.context.temp_override(window=win, screen=win.screen):
+                    bpy.context.window_manager.popup_menu(draw, title="Not saved", icon="ERROR")
+        except Exception as exc:  # noqa: BLE001
+            print("Fresing Render (backups):", exc)
+        return None
+    bpy.app.timers.register(show, first_interval=0.2)
+
+
 @persistent
-def _on_save(_dummy=None):
+def _on_save(filepath=None, *_args):
+    _forget_save()
     if _S["saving"]:
         return
+    if isinstance(filepath, str) and filepath and (
+            not bpy.data.filepath or core.file_key(filepath) != core.file_key(bpy.data.filepath)):
+        return                           # task 0983: a copy (the render queue's): the project itself is not saved by it
+    disk = _disk_now(bpy.data.filepath)
+    if _broken_save(bpy.data.filepath):
+        return
     restart_clock()                      # a manual save restarts the 5 minutes
+    # A sync during the block check must not become our saved state.
+    _S["disk"] = disk if _same_disk(disk, _disk_now(bpy.data.filepath)) else UNKNOWN
+    said = _S.pop("tell", "")
+    if said:
+        _say(bpy.context.scene, said)
     try:                                 # an unsaved project saved as a project: its unsaved backups are dealt with
         if _S.get("was_unsaved") and project_file():
-            folder = core.unsaved_folder(documents())
-            mine = [b.path for b in core.listing(folder, None) if b.mtime >= _S.get("opened_at", 0)]
+            mine = list(_S["own"])       # (not another window's: task 0983)
             if mine:
                 core.mark_handled(state_path(), mine)
+            _S["own"] = []
     except Exception:  # noqa: BLE001
         pass
     _S["was_unsaved"] = not project_file()
     if project_file():
         note_session(project=project_file())
+        _remember_save()
 
 
 @persistent
 def _on_load(_dummy=None):
+    _forget_save()
     restart_clock()
+    _S["disk"] = _disk_now(bpy.data.filepath)
+    _S["save_failed"] = False
+    _S["own"] = []
     _S["opened_at"] = time.time()
     _S["was_unsaved"] = not project_file()
     _S["start_mark"] = None
@@ -906,7 +1374,8 @@ def _on_load(_dummy=None):
         _schedule_question()
 
 
-_HANDLERS = (("depsgraph_update_post", _on_change), ("save_post", _on_save), ("load_post", _on_load))
+_HANDLERS = (("depsgraph_update_post", _on_change), ("save_post", _on_save), ("load_post", _on_load),
+             ("undo_pre", _forget_save), ("redo_pre", _forget_save), ("save_post_fail", _forget_save))
 
 
 def register() -> None:
@@ -931,7 +1400,8 @@ def unregister() -> None:
         lst = getattr(bpy.app.handlers, name)
         while fn in lst:
             lst.remove(fn)
-    for fn in (_timer, _start_timer):
+    _forget_save()
+    for fn in (_timer, _start_timer, _forget_save):
         if bpy.app.timers.is_registered(fn):
             bpy.app.timers.unregister(fn)
 

@@ -218,8 +218,9 @@ def _corners_of(line: L.Line):
             i += 1
             continue
         j = i
-        while j + 1 < n and sign[j + 1] == sign[i] and abs(line.k1[j]) > 1e-12:
-            j += 1
+        while j + 1 < n and sign[j + 1] == sign[i] and abs(line.k1[j]) > 1e-6 and \
+                abs(line.k0[j + 1] - line.k1[j]) < 1e-6:    # (straight for a moment, another radius at once: the next bend;
+            j += 1                                         # beside a transition ``beside`` is right to some 1e-8 only)
         flat = [q for q in range(i, j + 1) if line.k0[q] == line.k1[q]]           # the arc (a bend here has one)
         top = float(k[flat].max() if flat else k[i:j + 1].max())
         a0, b0 = (float(s[flat[0]]), float(s[flat[-1] + 1])) if flat else (0.5 * float(s[i] + s[j + 1]),) * 2
@@ -365,11 +366,13 @@ def edit(net, tid: str, **changes):
     return out.put(*moves)
 
 
-def fit_heights(net, ground, only=(), near: float = GROUND_NEAR):
+def fit_heights(net, ground, only=(), near: float = GROUND_NEAR, change=None):
     """The tracks (``only`` these ids, else all that are not beside another one) laid over the ground: ``ground(x, y)`` ->
     heights. As few changes of slope as keep it within ``near`` metres of the smoothed ground where its steepest slope
     and its rounding allow; a branch begins with the height and slope of the track it leaves. The rails lie above the
-    ground by their bed. The heights are choices from then on (``follow`` on)."""
+    ground by their bed. The heights are choices from then on (``follow`` on). ``change(track, metres, places, heights,
+    near)`` -> (heights, near[, steepest slope]): what else they have to do with (bridges and tunnels:
+    ``core/real_rail_heights.py``)."""
     net = net.net if isinstance(net, N.Worked) else net
     ids = {t.id for t in net.tracks if not t.beside and (not only or t.id in only)}
 
@@ -403,11 +406,17 @@ def fit_heights(net, ground, only=(), near: float = GROUND_NEAR):
                     ok = (np.abs(o) < LEVEL_WITH) & (past <= 0.0) & (u > a) & (u < b)
                     ok &= np.interp(u, s, k) > 0.99
                     seeds += [(float(x), float(v[1])) for x, v, y in zip(u, q.track.heights, ok) if y]
+            slope = lt.use.slope
+            if change is not None:
+                z, close, *own = change(lt, s, p, z, close)
+                if own:                                    # its own heights: the track beside it has no say in them
+                    slope = own[0]
+                    seeds = [q for q in seeds if abs(q[1] - np.interp(q[0], s, z)) <= np.interp(q[0], s, close)]
             if lt.closed and first is None:                # a ring by itself: level where it begins
                 y = _slow(np.concatenate([s[:-1] - lt.length, s, s[1:] + lt.length]),
-                          np.concatenate([z[:-1], z, z[1:]]), lt.use.slope)
+                          np.concatenate([z[:-1], z, z[1:]]), slope)
                 first = last = (float(y[n - 1]), 0.0)
-            out += smooth_heights(s, z, lt.use.slope, close, lt.use.r_height, first, last, seeds)
+            out += smooth_heights(s, z, slope, close, lt.use.r_height, first, last, seeds)
         return out
     boxes = {i: t.line.box(0.5 * LEVEL_WITH) for i, t in w.tracks.items()}
     got = w.heights_by(fit)

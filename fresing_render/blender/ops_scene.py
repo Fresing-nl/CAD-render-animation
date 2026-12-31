@@ -10,7 +10,7 @@ from bpy.props import BoolProperty, EnumProperty
 
 from ..core import studio
 from ..core import surroundings as env
-from . import build, cameras, hover, turntable, world
+from . import build, cameras, hover, turntable, view_colours, world
 
 
 def _redraw(context) -> None:
@@ -47,6 +47,7 @@ class FRESING_OT_light_look(bpy.types.Operator):
                     setattr(s, k, v)
         finally:
             s.live_update = live
+        view_colours.by_the_app(s)
         world.apply(scene, s)
         s.last_message = f"Light look: {studio.LOOKS[self.look][0]}"
         _redraw(context)
@@ -167,21 +168,23 @@ class FRESING_OT_turntable(bpy.types.Operator):
 
     def invoke(self, context, event):
         from . import estimate                       # task 0513 (V3): about N min on this PC; over ~1 h it asks
+        if turntable.is_turntable_running(context.scene):
+            return self.execute(context)  # same refusal before timing or offering smaller settings
         if not estimate.before(self, context, estimate.Make("TURNTABLE", self.bl_idname)):
             return {"CANCELLED"}
         return self.execute(context)
 
     def execute(self, context):
-        context.scene.fresing.rendered_once = True       # task 0062: the What's next card is done
         from . import estimate, queue
-        took = estimate.said(self.bl_idname)
         scene = context.scene
         s = scene.fresing
         if turntable.is_turntable_running(scene):
             self.report({"WARNING"}, "A turntable video is already in the queue: wait for it, or remove it in "
                                      "7 Render queue")
             return {"CANCELLED"}
+        took = estimate.said(self.bl_idname)
         info = turntable.make(scene)
+        s.rendered_once = True
         a = info["animation"]
         turntable.drop_unfinished_jobs(scene, a)     # else Start queue would render an old one again
         job_id = queue.add_job(scene, "ANIMATION", animation=a.name).job_id

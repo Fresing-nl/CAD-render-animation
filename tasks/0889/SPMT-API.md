@@ -96,7 +96,7 @@ assert abs(turns[0] - lay.lines[0].turn) < 1e-3
 - **Steering:** every pair stands square to the line from its turntable to **one point of the ground**. `angles(places, wheels, radius, crab, middle)` for the six ordinary ways; any point `(cx, cy)`: `folded(degrees(atan2(x − cx, cy − y)), side)`.
   `folded` keeps an angle within ± 90°: a wheel rolls backwards rather than turn right round. While it drives an angle must not jump: take the one of the two nearest to the frame before, inside ± 135°.
 - **Do two pairs touch?** `spmt.touch(t, height, (x, y, degrees), (x, y, degrees))`. A layout asks it for every pair and its neighbours, those of the train beside it too, and says which lines meet. Within one train crosswise and driving round never do in the middle of the stroke; on the spot they may, and 3 m wide modules with large tyres coupled side by side may when they stand slanting. Crosswise in coupled trains all arms point the same way (`angles(…, close=True)`).
-- A long one in parts is many objects (7 a pair). For 40 lines and more key the whole one instead: it is one point cloud (`"FR vehicle pieces"`), a pair's angle is its point's `spin` (radians). The bed's height then needs another `height`: a mesh of its own per step.
+- A long one in parts is many objects (7 a pair). For 40 lines and more key the whole one instead: it is one point cloud (`"FR vehicle pieces"`), a pair's angle is the z of its point's `lean` (radians; shared with a boom's sections, 0891a). The bed's height then needs another `height`: a mesh of its own per step.
 
 ## The same wheel pair under other machines (0889b, 0889e)
 

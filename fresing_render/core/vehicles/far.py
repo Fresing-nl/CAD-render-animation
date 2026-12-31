@@ -1,7 +1,7 @@
 """The far shape (task 0836b): at most 300 triangles and one small picture, painted by looking at the near shape from four sides.
 
 The picture holds the colours of everything but the paint; a second one is a mask – red: paint, green: how glossy, blue: which part of
-the paint (cab, body, rear) – so every far vehicle shows its own colours.
+the paint (cab, body, rear, crane) – so every far vehicle shows its own colours.
 """
 from __future__ import annotations
 
@@ -25,6 +25,8 @@ def _tone(key):
         return (.02, .024, .028), 0.0, 1.0
     if key == "plate":
         return (.7, .7, .68), 0.0, .3
+    if key == "marking":
+        return (.6, .6, .6), 0.0, .3
     if key == "rubber":
         return (.02, .02, .02), 0.0, 0.0
     return looks.PLAIN[key][0], 0.0, .3 if key in ("gloss", "chrome") else 0.0
@@ -41,7 +43,7 @@ def picture(parts):
         M.append(np.full(len(p.T), at[(p.mat, p.zone)]))
         n += len(p.V)
     T, M = np.concatenate(T), np.concatenate(M)
-    tab = np.array([(*_tone(m)[0], *_tone(m)[1:], z / 2) for m, z in keys], float)
+    tab = np.array([(*_tone(m)[0], *_tone(m)[1:], z / 8) for m, z in keys], float)
     cast = BVHTree.FromPolygons(V.tolist(), T.tolist()).ray_cast
     lo, hi = V.min(0) - .02, V.max(0) + .02
     L, B, Z = (int(np.ceil((hi - lo)[c] * PX)) for c in range(3))
@@ -64,6 +66,14 @@ def picture(parts):
         out[v0 - EDGE:v0 + h + EDGE, u0 - EDGE:u0 + w + EDGE] = np.pad(c, ((EDGE, EDGE), (EDGE, EDGE), (0, 0)), "edge")
     col = np.where(out[..., :3] <= .0031308, out[..., :3] * 12.92, 1.055 * np.maximum(out[..., :3], 1e-9) ** (1 / 2.4) - .055)
     return (np.round(255 * np.clip(col, 0, 1)).astype(np.uint8), np.round(255 * out[..., 3:]).astype(np.uint8)), views, lo
+
+
+def octagon(r: float) -> np.ndarray:
+    """A wheel from far away: eight corners (x, z) about its middle, the flat side it stands on drawn down to the road (task 0888d: it hung 1 – 4 cm over it)."""
+    a = np.radians(np.arange(8) * 45 + 22.5)
+    C = r * np.stack([np.cos(a), np.sin(a)], 1)
+    C[5:7, 1] = -r
+    return C
 
 
 def shell(m: Model, limit: int, wheel: float = 0.0):
@@ -94,8 +104,7 @@ def shell(m: Model, limit: int, wheel: float = 0.0):
     if wheel:                                                # one wheel about its own middle, the left one: no face on its inner side
         V = np.concatenate([p.V for p in m.parts])
         y0, y1 = V[:, 1].min(), V[:, 1].max()
-        a = np.radians(np.arange(8) * 45 + 22.5)
-        c = np.stack([wheel * np.cos(a), 0 * a, wheel * np.sin(a)], 1)
+        c = np.insert(octagon(wheel), 1, 0.0, axis=1)
         i, j = np.arange(8), (np.arange(8) + 1) % 8
         T = np.concatenate([np.stack([0 * i[1:-1], i[1:-1], i[2:]], 1), np.stack([i, 8 + i, 8 + j], 1), np.stack([i, 8 + j, j], 1)])
         q = part("w", "rubber", np.concatenate([c + [0, y1, 0], c + [0, y0, 0]]), T[:, ::-1], 50)
@@ -103,8 +112,7 @@ def shell(m: Model, limit: int, wheel: float = 0.0):
     i = np.arange(8)
     j = (i + 1) % 8
     for a, s in wheels:
-        t = np.radians(i * 45 + 22.5)
-        c = np.stack([a.x + a.r * np.cos(t), 0 * t, a.r * .98 + a.r * np.sin(t)], 1)
+        c = np.insert(octagon(a.r), 1, 0.0, axis=1) + [a.x, 0.0, .98 * a.r]
         V = np.concatenate([c + [0, s * (a.y + a.w / 2), 0], c + [0, s * (a.y - a.w / 2), 0]])
         T = np.concatenate([np.stack([0 * i[1:-1], i[1:-1], i[2:]], 1), np.stack([i, 8 + i, 8 + j], 1), np.stack([i, 8 + j, j], 1), np.stack([0 * i[1:-1] + 8, i[2:] + 8, i[1:-1] + 8], 1)])
         q = part("w", "rubber", V, T if s < 0 else T[:, ::-1], 50)
@@ -114,7 +122,7 @@ def shell(m: Model, limit: int, wheel: float = 0.0):
 
 def far(m: Model, parts, lamp_room: int, wheel: float = 0.0):
     """``wheel`` = the radius when it is one wheel. -> dict of arrays: points and normals of the corners, their places in the picture, the two pictures."""
-    (col, msk), views, lo = picture(parts)
+    (col, msk), views, lo = picture(m.look or parts)
     P, N = shell(m, LIMIT - lamp_room, wheel)
     H, W = col.shape[:2]
     f = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])

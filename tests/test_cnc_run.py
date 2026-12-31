@@ -106,3 +106,32 @@ MAX_LIMIT = 90
     res = core.read_ini(text)
     assert res["x"]["travel"] == (-400.0, 0.001) and res["z"]["travel"] == (-200.0, 0.0)
     assert "a" not in res                                   # a rotary axis' limits are not a travel here
+
+
+def test_exact_arc_travel():
+    # LinuxCNC 2.9.4 §§4.4.2.12 and 11.5.5 G2/G3, centre format and P turns. Peaks follow from
+    # Pythagoras and the four cardinal directions of a circle.
+    import math
+    import pytest
+    for code, axis, bounds, excess in [
+        ("G0 X98 Y20\nG3 X98 Y20 I-98 J-20 F600", 0, (-110, 99), math.hypot(98, 20) - 99),
+        ("G0 X10\nG3 I-10 J0 P16 F600", 1, (-5, 5), 5),
+        ("G18 G0 Z10\nG2 K-10 I0 P16 F600", 0, (-5, 5), 5),
+        ("G19 G0 Y10\nG3 J-10 K0 P16 F600", 2, (-5, 5), 5),
+    ]:
+        breaches = run.travel_breaches(core.read(code + "\nM30").moves, {axis: bounds})
+        assert breaches and breaches[0].past == pytest.approx(excess)
+
+
+def test_change_position_counts():
+    # LinuxCNC 2.9.4 §11.6.6.2 M6, the machine can move during the change. Compare
+    # against the scheduled changer's position, independent of tip travel.
+    from fresing_render.core.toolchange import Changer
+    _, sch = schedule("T2 M6\nG0 X10\nM30", changer=Changer(position=(150, 0, 20)))
+    assert max(pt[0] for t, pt in sch.samples(24)) == 150
+    assert run.travel_breaches(sch.pieces, {0: (0, 100)}) == [run.Breach("X", 50, 1, 1)]
+
+
+def test_small_overrun_has_nonzero_text():
+    breach, = run.travel_breaches(core.read("G0 X0.02\nM30").moves, {0: (-1, 0)})
+    assert "0.02 mm" in run.breach_text(breach)

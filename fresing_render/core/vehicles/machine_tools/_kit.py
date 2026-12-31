@@ -57,6 +57,9 @@ def plus(at, x=0.0, y=0.0, z=0.0) -> tuple:
     return at[0] + x, at[1] + y, at[2] + z
 
 
+OIL = .09                               # metres behind the tool's pin, at scale 1, where what tilts and turns has its oil ports (task 0908a)
+
+
 def dig_scale(v) -> float:
     """1 = a 22 t digger."""
     return max(dict(v.n).get("boom", 5.7) / 5.7, .30)
@@ -177,6 +180,20 @@ def level(i: str, name: str, on: str, at) -> Node:
     """A node that hangs straight down, however the machine holds it."""
     t = tilt_of(on)
     return Node(i, name, on, tuple(at), "y", lambda p, a: -t(p, a))
+
+
+def plumb(i: str, name: str, on: str, at) -> list:
+    """``level`` for a node that leans to its side too (under a tiltrotator, task 0908a): two hinges in one point, the last one is ``i``."""
+    def up(a):
+        return a("body", (0.0, 0.0, 1.0), on) - a("body", (0.0, 0.0, 0.0), on)
+
+    def fore(p, a):
+        u = up(a)
+        return -math.degrees(math.atan2(u[0], u[2]))
+
+    def side(p, a):
+        return math.degrees(math.asin(max(-1.0, min(1.0, float(up(a)[1])))))
+    return [Node(i + "_a", name + ", its cross", on, tuple(at), "y", fore), Node(i, name, i + "_a", tuple(at), "x", lambda p, a: -side(p, a))]
 
 
 def load_put(v, on: str, at) -> list:

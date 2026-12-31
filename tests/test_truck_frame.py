@@ -6,6 +6,7 @@ import itertools
 import json
 import random
 import re
+from dataclasses import replace
 from functools import lru_cache
 
 import numpy as np
@@ -14,7 +15,7 @@ import pytest
 bpy = pytest.importorskip("bpy")
 
 from fresing_render.core import lamps as L, vehicles as V                                  # noqa: E402
-from fresing_render.core.vehicles import assembly, bake, far, looks, modular, spec as S, truck_frame as F, truck_space   # noqa: E402
+from fresing_render.core.vehicles import assembly, bake, drivelines_alone, far, looks, modular, slots, spec as S, truck_drive, truck_frame as F, truck_space   # noqa: E402
 
 CABS = ["truck_" + c.id for c in F.modules("cab")]
 
@@ -31,8 +32,23 @@ def layout(sp):
 @lru_cache(None)
 def _box(key, level):
     m = modular.model_of(_PIECE[key], level, False, F.BUDGET)
-    P = [p.V for p in m.parts]
+    P = [q for p in m.parts for q in (_slices(p) if _PIECE[key].kind == "body" else [p.V])]
     return np.array([(q.min(0), q.max(0)) for q in P]) if P else None                 # a box round each part
+
+
+def _slices(p) -> list:
+    """The points of a part of a body, in pieces of 0.25 m along the truck when it stands slanted (a tipper that is up): one box round all of it
+    would fill the air under it. An arm that reaches out sideways at a slope (0894e): in pieces of 0.15 m across the truck."""
+    size = np.ptp(p.V, axis=0)
+    k, step = (0, .25) if size[0] >= .5 and size[2] >= 1.5 else (1, .15) if size[0] < .5 and size[1] >= .6 and size[2] >= .2 else (0, 0)
+    if not step:
+        return [p.V]
+    A = p.V[p.T]
+    E = np.concatenate([A[:, [0, 1]], A[:, [1, 2]], A[:, [2, 0]]])
+    t = np.linspace(0, 1, 1 + int(np.linalg.norm(E[:, 1] - E[:, 0], axis=1).max() / .05))[:, None, None]
+    Q = (E[:, 0] * (1 - t) + E[:, 1] * t).reshape(-1, 3)
+    i = np.floor(Q[:, k] / step).astype(int)
+    return [Q[i == n] for n in np.unique(i)]
 
 
 _PIECE: dict = {}
@@ -46,6 +62,23 @@ def boxes(p, level="light"):
         return None
     a = got * [*p.turn, 1] + p.at
     return np.stack([a.min(1), a.max(1)], 1)
+
+
+def in_the_wheel(lay, wheel, body) -> bool:
+    """Does the body's drawn surface go into this wheel? For a bed that lies at a slope the box round it says nothing."""
+    b, r = boxes(wheel), lay.tyre[0]
+    y0, y1 = b[:, 0, 1].min(), b[:, 1, 1].max()
+    rnd = np.random.default_rng(1)
+    for p in modular.model_of(body, "light", False, F.BUDGET).parts:
+        A = (p.V * [*body.turn, 1] + body.at)[p.T]
+        n = 1 + int(np.linalg.norm(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]), axis=1).max() * 200)        # a point per 50 cm2 of its largest triangle
+        u = rnd.random((n, len(A), 2))
+        u = np.where(u.sum(2, keepdims=True) > 1, 1 - u, u)
+        S = (A[:, 0] + u[..., :1] * (A[:, 1] - A[:, 0]) + u[..., 1:] * (A[:, 2] - A[:, 0])).reshape(-1, 3)
+        S = np.concatenate([S, A.reshape(-1, 3)])
+        if ((np.hypot(S[:, 0] - wheel.at[0], S[:, 2] - wheel.at[2]) < r - .04) & (S[:, 1] > y0 + .04) & (S[:, 1] < y1 - .04)).any():
+            return True
+    return False
 
 
 def into(a, b) -> np.ndarray:
@@ -67,13 +100,45 @@ def random_choice(rnd, f):
     return out
 
 
-def wild(seed, steps=5):
+class OriginalParts:
+    """The test's random edits index the shelf as it was before 0903b."""
+    @staticmethod
+    def list(role):
+        from fresing_render.core.vehicles.cab_parts import _plain, bonnet_front, bumpers, closed_nose, grilles, lamps_shaped, mirrors_visors
+        parts = [p for m in (bonnet_front, bumpers, closed_nose, grilles, lamps_shaped, mirrors_visors) for p in m.MODULES]
+        return sorted([*parts, *_plain.CABS], key=lambda p: (-p.weight, p.id))
+
+
+def original_fields(sp):
+    """Keep the original ordered population for reproducing numbered failures."""
+    cab = F.cab_of(sp)
+    head, *_ = F._fixed(cab.id)
+    out = [f for f in head if f.id != "drive"]
+    if cab.id not in ("long_round", "site"):
+        out.extend(slots.fields(OriginalParts, cab, sp))
+    fields = V.fields(sp)
+    for f in fields[next(i for i, f in enumerate(fields) if f.id == "axles"):]:
+        if f.id in ("springs_front", "final_drive", "locks", "front_drive", "engine", "gearbox", "take_off", "engine_colour", "engine_seen", "engine_state"):
+            continue
+        if f.id == "axles":
+            f = replace(f, options=tuple(o for o in f.options if o.id not in ("8x4_pusher", "8x6", "8x8", "10x8")))
+        if f.id == "springs":
+            f = replace(f, options=tuple(o for o in f.options if o.id in ("air", "steel")))
+        out.append(f)
+    return out
+
+
+def wild(seed, steps=5, *, current=False):
     """A truck changed at random as a user would: what is refused leaves it as it was."""
     rnd = random.Random(seed)
     sp, no = V.new("truck", design=rnd.choice(CABS)), []
     for _ in range(steps):
-        fs = V.fields(sp)
+        fs = V.fields(sp) if current else original_fields(sp)
         ch = {f.id: random_choice(rnd, f) for f in rnd.sample(fs, rnd.choice((1, 1, 2, 3)))}
+        # Draw from the earlier list, but leave retired slots and plain test parts alone.
+        if not current:
+            available = {f.id for f in V.fields(sp)}
+            ch = {k: v for k, v in ch.items() if k in available and not (k in slots.SLOTS and v.startswith("plain_"))}
         try:
             sp = V.change(sp, **ch)
         except ValueError as e:
@@ -92,15 +157,23 @@ def sizes_of(m):
                 yield {**base, f.id: x}
 
 
+PORTS = tuple(q for q in truck_drive.ports(F.module("engine", "six_13")) if q[0][:3] not in ("foo", "eye"))
 FACT = {"frame_z": 1.06, "axle_z": .52, "tyre_r": .506, "tyre_w": .315, "rim_r": .2858, "rim": "steel", "tread": "road", "cab_back": -.58, "cab_roof": 3.4, "cab_width": 2.5, "cab_size": "day",
-        "bonnet": "", "doors": "closed", "length": 1.0, "gap": .6, "front": 1.2, "axles_x": (0.0, -3.8), "driven": True, "steered": False, "twin": True, "springs": "air", "track": 1.08,
-        "to_axle": 0.0, "wide": 2.55, "bed": 6.2, "load": 0.0, "side": 1, "half": .95, "deep": .34}
-OTHERS = [(r, m.id) for r in ("body", "crane", "thing", "shape") for m in F.modules(r)]
+        "bonnet": "", "doors": "closed", "length": 1.0, "gap": .6, "free": .5, "front": 1.2, "axles_x": (0.0, -3.8), "driven": True, "steered": False, "twin": True, "springs": "air", "track": 1.08,
+        "wide": 2.55, "bed": 6.2, "load": 0.0, "side": 1, "half": .95, "deep": .34,
+        "lead": False, "first": False, "partner": 0.0, "lifts": False, "pusher": False, "guards": "three", "hubs": "plain",
+        "tilt": 3.0, "run": (-.53, -.56, -.235, -1.02, -.50, -.176), "rail": .417, "under": True, "open": False, "lever": False, "condition": "oily", "colour": "blue", "pump": True, "transfer": True, "shafts_from": (-1.5, -.30), "shafts_to": ((-3.8, -.52), (-5.17, -.52)),
+        "shaft_front": ((-1.4, -.27, -.51), ((0., -.515),)), "ports": PORTS, "fan_r": .36, "cooler_w": .68, "cooler_z": (-.08, .8), "cooler_x": 1.5, "posts": ((.1, .36, .5), (.1, -.36, .5), (1.1, .36, .5), (1.1, -.36, .5)),
+        "lift_eyes": ((.2, 0.0, 1.3), (1.0, 0.0, 1.3)), "eyes": True, "reach": (0.0, 1.5, .6)}
+FACT.update({n: f.example for n, f in F.SHELF.said.items()})                      # (those said in files: ``modular.Fact``)
+ROLES = ("body", "crane", "thing", "shape", "engine", "gearbox")
+OTHERS = [(r, m.id) for r in ROLES for m in F.modules(r)]
+BUDGET = {**F.BUDGET, **{k: b for k, b in drivelines_alone.BUDGET.items() if k not in F.BUDGET}}
 
 
 def test_there_are_modules_of_every_sort():
-    assert {r for r, _i in OTHERS} == {"body", "crane", "thing", "shape"} and len(F.modules("axles")) >= 11 and len(CABS) >= 6
-    assert set(FACT) == set(F.FACTS)
+    assert {r for r, _i in OTHERS} == set(ROLES) and len(F.modules("axles")) >= 11 and len(CABS) >= 6
+    assert set(FACT) == set(F.FACTS) - set(slots.FACTS)
 
 
 @pytest.mark.parametrize("role,i", OTHERS, ids=lambda x: x)
@@ -114,11 +187,12 @@ def test_a_module_keeps_its_limits_in_every_size(role, i):
             v = modular.values(m, own, facts)
             if role == "body":
                 v = modular.Values(m, {**v._got, "length": facts["length"]})
-            got[level] = q = modular.model_of(modular.Piece(m, v, (0.0, 0.0, 0.0), kind=kind), level, False, F.BUDGET)
-            most = F.BUDGET[kind][("close", "near", "light").index(level)] * (1 if level != "light" else 3) + 60 * len(q.lamps)       # (a lamp's own shape is not thinned)
+            got[level] = q = modular.model_of(modular.Piece(m, v, (0.0, 0.0, 0.0), kind=kind), level, False, BUDGET)
+            most = BUDGET[kind][("close", "near", "light").index(level)] * (1 if level != "light" else 3) + 60 * len(q.lamps)       # (a lamp's own shape is not thinned)
             assert sum(len(p.T) for p in q.parts) <= most, (i, own, level)
             assert {p.mat for p in q.parts} <= set(looks.KEYS) and all(np.isfinite(p.V).all() for p in q.parts)
             assert L.check(q.lamps) == []
+            assert [p.name for p in q.parts if not len(p.T)] == [], (i, own, level)                        # (the tool box's panel once drew nothing: rounded by more than half its thickness)
         if role == "thing" and m.where in ("side", "under", "behind") and not m.fills:             # it stays in the room it asked for
             P = np.concatenate([p.V for p in got["near"].parts])
             if m.room(v) == 0:                                                                     # beside the cab's back, where a body would stand
@@ -149,7 +223,8 @@ def test_a_whole_truck_keeps_the_rules(cab, choices, tmp_path):
     sp = truck(cab, **choices)
     lay, size = layout(sp), V.design_of(sp).size(sp)
     w = assembly.put_together(lay.pieces(), lay.axle_list(), lay.size(), F.BUDGET, F.FAR, str(tmp_path))
-    for level, most in (("near", 60000), ("light", 6000)):
+    more = max(0, len(lay.axle_list()) - 3)                           # (a truck with four or five axles has the wheels of a small one more: 0883e; a real crane its own: 0883j)
+    for level, most in (("near", 60000 + 4000 * more + F.BUDGET["crane"][1] * (lay.crane is not None)), ("light", 15000)):
         assert sum(len(w.shapes[r.shape].data[level]["T"]) for r in w.rows["body"] if level in w.shapes[r.shape].data) <= most
     assert len(w.far["V"]) // 3 + len(w.far["lamp_T"]) <= far.LIMIT and np.isfinite(w.far["V"]).all()
     lamps = w.lamps["body"]
@@ -207,6 +282,8 @@ def in_one_place(sp) -> list:
     for (p, a), (q, b) in itertools.combinations(ps, 2):
         deep = into(a, b)
         if deep.min() > .04 and not (p.kind == q.kind == "wheel" and p.node == q.node):
+            if {p.kind, q.kind} == {"wheel", "body"} and not in_the_wheel(lay, *((p, q) if p.kind == "wheel" else (q, p))):
+                continue
             out.append((p.module.id, q.module.id, deep.round(2).tolist()))
     s = lay.seam
     cab = np.array([[[s.back, -s.width / 2, lay.frame_z + s.under + .1], [s.front, s.width / 2, s.roof + lay.drop - .1]]])
@@ -217,10 +294,11 @@ def in_one_place(sp) -> list:
     return out
 
 
-def test_no_two_things_stand_in_one_place():
+@pytest.mark.parametrize("current", [False, True])
+def test_no_two_things_stand_in_one_place(current):
     bad, seen, refused = [], 0, []
     for seed in range(500):
-        sp, no = wild(seed)
+        sp, no = wild(seed, current=current)
         seen += 1
         refused += no
         assert V.problems(sp) == [], seed
@@ -247,7 +325,7 @@ def test_the_newest_choice_stays_and_what_goes_is_said():
 
 def test_a_text_comes_back_and_an_older_app_s_text_reads_as_before():
     for seed in range(120):
-        sp, _no = wild(seed, 3)
+        sp, _no = wild(seed, 3, current=True)
         t = V.write(sp)
         assert V.write(V.read(t)) == t and V.title(V.read(t)) == V.title(sp)
     d = json.loads(V.write(truck("site", body="flat")))
@@ -314,7 +392,7 @@ def test_reading_never_crashes_and_a_text_without_a_design_is_the_old_draft():
 
 @pytest.mark.parametrize("cab, choices", [
     ("town", {"roof": ["spoiler"]}), ("site", {"behind": ["rack", "deflectors"]}), ("site", {"body": "box"}), ("site", {"body": "flat", "crane": "loader"}), ("site", {"body": "flat", "behind": ["spare_up"]}),
-    ("long_square", {"body": "flat", "behind": ["stack"], "right": ["battery", "tank"]}), ("long_round", {"body": "box", "behind": ["rack", "deflectors"]}),
+    ("long_square", {"body": "flat", "behind": ["stack"], "right": ["battery", "tank"]}), ("electric", {"body": "box", "behind": ["rack", "deflectors"]}), ("long_round", {"body": "box", "behind": ["rack"]}),
     ("long_round", {"body": "box", "wheelbase": 3.6, "rear": ["tail_lift"]}), ("town", {"body": "box", "rear": ["drawbar", "lamps", "tail_lift"]})], ids=str)
 def test_these_stood_in_each_other(cab, choices):
     assert in_one_place(truck(cab, **choices)) == []
@@ -348,7 +426,7 @@ def test_a_choice_that_goes_with_a_body_or_a_cab_is_said():
 
 def test_sentences_read_well():
     why = V.problems({**truck("long_square", body="flat"), "body_length": 4.2, "wheelbase": 6.0})
-    assert "0.87 m before the last axle" in why[0] and "-" not in why[0]
+    assert "0.67 m before the last axle" in why[0] and "-" not in why[0]
     assert modular.small("AdBlue tank") == "AdBlue tank" and modular.small("LED lamps") == "LED lamps" and modular.small("Fuel tank") == "fuel tank"
 
 

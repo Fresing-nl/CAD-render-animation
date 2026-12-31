@@ -17,6 +17,8 @@ The line's name says where they go (``PLACES``):
 - ``MAKER_PROPS``  ``scene.fresing.maker`` (the Surroundings maker) – the same
 - ``JOINT_PROPS``  every joint – plain settings only (a number, tick, choice, colour or text)
 - ``STEP_PROPS``   every animation step – plain settings only
+- ``CRANE_PROPS``  every placed crane (8 Lifting plan) – plain settings only (task 0858d)
+- ``WINCH_PROPS``  the winch of a placed crane and of a crane being set up – plain settings only
 
 Rules:
 
@@ -59,6 +61,8 @@ PLACES = {
     "MAKER_PROPS": ("FRMaker", "the Surroundings maker (scene.fresing.maker)", True),
     "JOINT_PROPS": ("FRJoint", "a joint", False),
     "STEP_PROPS": ("FRAnimBlock", "an animation step", False),
+    "CRANE_PROPS": ("FRLiftCrane", "a placed crane", False),
+    "WINCH_PROPS": ("FRCraneWinch", "a crane's winch", False),
 }
 LINE = re.compile(r"^(" + "|".join(PLACES) + r")\s*[:=]", re.M)
 GROUP_CLASS = re.compile(r"^class\s+(\w+)\s*\([^)]*\bPropertyGroup\b", re.M)

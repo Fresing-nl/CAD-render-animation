@@ -360,9 +360,28 @@ def _settle(S: _Shape, D: _Data, free, rounds: int = 8) -> tuple:
 
     def seen(T, laid=False):
         line = T.laid() if laid else T.line()
-        room = _room(line, n) if not laid else _room(T.line(), n)
+        room = _room(line, n)
+        if laid and room.any():                            # (its bends are smaller now: is there room for these?)
+            room = _room(T.line(), n)
         m, o = _off(line, D)
         return line, m, np.concatenate([o, room])
+
+    def nudged(T, m0, long):
+        """How far beside ``T`` the points lie when it is a hair from a line whose metres ``m0`` are known: read there."""
+        if D.stop is not None and D.stop():
+            raise Stopped()
+        line = T.line()
+        m = np.where(m0 > long - 1e-6, line.length, np.minimum(m0, line.length))
+        p, t, k = line.at(m)
+        v = D.P - p
+        m = m + (t * v).sum(1) / np.maximum(1.0 - k * (t[:, 0] * v[:, 1] - t[:, 1] * v[:, 0]), 0.2)
+        m = np.clip(m, 0.0, line.length)
+        p, t, _k = line.at(m)
+        v = D.P - p
+        side, along = t[:, 0] * v[:, 1] - t[:, 1] * v[:, 0], t[:, 0] * v[:, 0] + t[:, 1] * v[:, 1]
+        past = np.where(m <= 1e-6, np.maximum(-along, 0.0), np.where(m >= line.length - 1e-6, np.maximum(along, 0.0), 0.0))
+        o = np.where(past > 0.0, np.where(side < 0.0, -1.0, 1.0) * np.sqrt(side * side + past * past), side)
+        return np.concatenate([o, _room(line, n)])
 
     line, m, o = seen(S, True)
     cost, lam = float((W * o * o).sum()), 1e-3
@@ -371,7 +390,8 @@ def _settle(S: _Shape, D: _Data, free, rounds: int = 8) -> tuple:
     bend = free[1:-1]
     for _ in range(rounds):
         mid = _mids(line, n)                               # which points a change of a corner can move
-        m = np.concatenate([m[:len(D.w)], mid[1:-1]])
+        m0 = m[:len(D.w)]
+        m = np.concatenate([m0, mid[1:-1]])
         J = np.zeros((len(o), 3 * n + 4))
         for axis in (0, 1):
             for c in range(4):
@@ -382,7 +402,7 @@ def _settle(S: _Shape, D: _Data, free, rounds: int = 8) -> tuple:
                 T = S.copy()
                 T.P[who, axis] += 0.01
                 try:
-                    o2 = seen(T)[2]
+                    o2 = nudged(T, m0, line.length)
                 except L.RailError:
                     continue
                 for w in who:
@@ -395,7 +415,7 @@ def _settle(S: _Shape, D: _Data, free, rounds: int = 8) -> tuple:
                 continue
             T = S.copy()
             T.k[who] *= 1.001
-            o2 = seen(T)[2]
+            o2 = nudged(T, m0, line.length)
             for w in who:
                 on = (m >= mid[w] - 1.0) & (m <= mid[w + 2] + 1.0)
                 J[on, 2 * (n + 2) + w] = (o2[on] - o[on]) / 0.001
@@ -428,7 +448,7 @@ def _settle(S: _Shape, D: _Data, free, rounds: int = 8) -> tuple:
                     continue
                 if cu < c2:
                     c2, V, l2, m2, o2 = cu, U, lu, mu, ou
-                if again and cu < 0.9 * cost:
+                if again and cu < 0.995 * cost:
                     break
             if c2 < cost:
                 better = cost - c2 > 1e-3 * cost + 1e-9
@@ -680,14 +700,17 @@ def _found(D: _Data, C, K, rule, tight: float, hold) -> tuple:
         else:
             break
         cost, _w, (S, line, m, o) = got
-    tried = set()
+    tried = set()                                          # (by where the bends round it lie: the same try gives the same)
+
+    def there(q):
+        return S.P[max(q - 3, 0):q + 6].tobytes() + S.k[max(q - 3, 0):q + 5].tobytes()
     while _worst(o, D) <= within and len(S.k):              # is each bend needed? the least turning ones first
         turn = S.turns()
-        left = [q for q in range(len(S.k)) if (len(S.k), q) not in tried]
+        left = [q for q in range(len(S.k)) if there(q) not in tried]
         if not left:
             break
         q = min(left, key=lambda i: (abs(turn[i]), i))
-        tried.add((len(S.k), q))
+        tried.add(there(q))
         legs = np.diff(S.P[q:q + 3], axis=0)
         legs = np.sqrt((legs * legs).sum(1))
         if 0.04 * abs(turn[q]) * float(legs.min()) > within:       # (its neighbours cannot turn that much for it)
@@ -701,7 +724,6 @@ def _found(D: _Data, C, K, rule, tight: float, hold) -> tuple:
             continue
         if _worst(got[3], D) <= within:
             S, line, m, o = got
-            tried = set()
     return _worst(o, D), S, line
 
 

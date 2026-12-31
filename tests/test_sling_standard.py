@@ -57,8 +57,6 @@ def test_example_reads_sorted_with_its_warning():
 
 @pytest.mark.parametrize("change, words", [
     (lambda d: d["slings"].pop("round_sling") and d["slings"].pop("web_sling"), "needs 'slings'"),
-    (lambda d: d["slings"].update(chain={"rows": []}), "'chain': a table of chains and wire ropes comes in a later"),
-    (lambda d: d["slings"].update(wire_rope={"rows": []}), "'wire_rope': a table of chains and wire ropes comes"),
     (lambda d: d["slings"].update(pipe={"rows": []}), "'pipe' is not a sling"),
     (lambda d: d["slings"]["web_sling"].update(rows=[]), "'rows' must be a list with at least one WLL"),
     (lambda d: d["slings"]["web_sling"].update(rows=["2 t"]), "row 1: not a row"),

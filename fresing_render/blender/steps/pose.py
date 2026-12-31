@@ -40,6 +40,16 @@ def bake(k, b, f0, f1) -> None:
             k.object_move(name, d_from, d_to, f0, f1, b.easing)
 
 
+def ways(w, b):
+    from .. import joints
+    from ..real_speed import Way
+    pose = w.s.poses.get(b.pose)
+    if pose is None:
+        return None
+    return Way({j.name: [w.at[j.name], joints.clamp(j, float(v.value))]
+                for v in pose.joints for j in (w.free(v.joint),) if j is not None})
+
+
 def draw(context, box, col, scene, a, b) -> None:
     col.prop_search(b, "pose", scene.fresing, "poses", text="Pose", icon="ARMATURE_DATA")
 
@@ -65,4 +75,4 @@ def _check(scene, b) -> str:
 TIME_LINE = OnTimeLine(STATE, ("motion",), covers=_covers, check=_check, name_of=lambda b: b.pose)
 
 KINDS = (Kind("POSE", 1, "Go to pose", "Moves every joint and moved subassembly to a saved pose (e.g. an exploded view)",
-              "ARMATURE_DATA", motion=True, label_of=label, bake=bake, walk=walk, draw=draw, add=add, time_line=TIME_LINE),)
+              "ARMATURE_DATA", motion=True, label_of=label, bake=bake, walk=walk, ways=ways, draw=draw, add=add, time_line=TIME_LINE),)

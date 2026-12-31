@@ -106,6 +106,22 @@ def _holds(b: S.Building, x, y) -> bool:
     return G._is_num(x) and G._is_num(y) and any(W._point_in(p, x, y) for p in b.polys)
 
 
+def _crane_in(b: S.Building, c: dict) -> bool:
+    """Whether a crane is the building's: in one of its rooms, on one of its walls, or (task 0626b) standing in it."""
+    from . import workshop_stands as STANDS
+    if c.get("room"):
+        return c["room"] in b.rooms
+    if c.get("wall"):
+        return c["wall"] in b.walls
+    return STANDS.has_place(c) and _holds(b, *STANDS.middle(c))
+
+
+def _renamed(c: dict, name) -> None:
+    for k in ("room", "wall"):
+        if isinstance(c.get(k), str) and c[k]:
+            c[k] = name(c[k])
+
+
 def _mine(ws: W.Workshop, b: S.Building, ids: dict, first: bool) -> dict:
     """{list: [its rows that stand in the building]}, the loose things too."""
     others = {v for row in _rows(ws) if isinstance(row, dict) and isinstance(row.get("ids"), dict)
@@ -120,7 +136,7 @@ def _mine(ws: W.Workshop, b: S.Building, ids: dict, first: bool) -> dict:
             isinstance(p, (list, tuple)) and len(p) == 2 and _holds(b, *p) for p in pts)
     return {"mezzanines": [m for m in ws.mezzanines if isinstance(m, dict) and _holds(b, m.get("x"), m.get("y"))],
             "markings": [m for m in ws.markings if isinstance(m, dict) and inside(m)],
-            "cranes": [c for c in ws.cranes if isinstance(c, dict) and c.get("room") in b.rooms],
+            "cranes": [c for c in ws.cranes if isinstance(c, dict) and _crane_in(b, c)],
             "columns": [c for c in ws.columns if _holds(b, c.x, c.y)], "things": things}
 
 
@@ -179,7 +195,7 @@ def pull(ws: W.Workshop, h: Hall) -> tuple:
     for o in sub.openings:
         o.wall = name(o.wall)
     for c in mine["cranes"]:
-        c["room"] = name(c["room"])
+        _renamed(c, name)
     sub.walls, sub.columns = walls, mine["columns"]
     for lst in (sub.walls, sub.rooms, sub.openings, sub.columns):
         for q in lst:
@@ -283,8 +299,8 @@ def put(rest: W.Workshop, new: W.Workshop, keep: dict | None = None) -> tuple:
     for o in add.openings:
         o.wall = name(o.wall)
     for c in add.cranes:
-        if isinstance(c, dict) and "room" in c:
-            c["room"] = name(c["room"])
+        if isinstance(c, dict):
+            _renamed(c, name)
     for k in ("walls", "rooms", "openings", "columns"):
         for q in getattr(add, k):
             q.id = name(q.id)

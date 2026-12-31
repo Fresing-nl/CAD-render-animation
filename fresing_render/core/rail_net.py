@@ -29,6 +29,7 @@ import numpy as np
 from . import rail_line as L
 from . import rail_points as RP
 from . import rail_types as RT
+from . import rail_work_kinds as WK
 from .rail_line import RailError
 
 FORMAT = 1
@@ -68,6 +69,7 @@ class Track:
     heights: tuple = ()
     follow: bool = False        # the heights were taken from the ground (``fit_heights``)
     name: str = ""
+    floor: bool = False         # task 0904c: it lies on a floor or on the user's own model: the ground under it stays as it is
 
 
 @dataclass(frozen=True)
@@ -89,10 +91,28 @@ class Points:
 
 
 @dataclass(frozen=True)
+class Work:
+    """Task 0904g: what a stretch of a track lies on, in or between: a bridge, a tunnel, walls … (``rail_work_kinds.KINDS``). ``a`` … ``b``: the
+    metres of the track ``on`` (on a ring ``b`` may lie past its beginning). ``side``, ``look``, ``deck``, ``span``: the kind's choices, "" / 0 = its
+    usual one. The tracks that run along beside it there belong to it too: ``rail_works`` finds them."""
+    id: str
+    kind: str = "concrete"
+    on: str = ""
+    a: float = 0.0
+    b: float = 0.0
+    side: str = "both"
+    look: str = ""
+    deck: str = ""
+    span: float = 0.0
+    name: str = ""
+
+
+@dataclass(frozen=True)
 class Net:
     country: str = "NL"
     tracks: tuple = ()
     points: tuple = ()
+    works: tuple = ()
 
     def track(self, tid: str) -> Track:
         for t in self.tracks:
@@ -106,20 +126,26 @@ class Net:
                 return p
         raise RailError(f"There is no turnout or crossing '{pid}'")
 
+    def work(self, wid: str) -> Work:
+        for k in self.works:
+            if k.id == wid:
+                return k
+        raise RailError(f"There is no bridge or tunnel '{wid}'")
+
     def put(self, *things) -> "Net":
-        """These tracks / points in the net: new ones at the end, one with the same id in its place."""
-        tracks, points = list(self.tracks), list(self.points)
+        """These tracks / points / works in the net: new ones at the end, one with the same id in its place."""
+        tracks, points, works = list(self.tracks), list(self.points), list(self.works)
         for t in things:
-            rows = tracks if isinstance(t, Track) else points
+            rows = tracks if isinstance(t, Track) else works if isinstance(t, Work) else points
             at = next((i for i, o in enumerate(rows) if o.id == t.id), None)
             if at is None:
                 rows.append(t)
             else:
                 rows[at] = t
-        return replace(self, tracks=tuple(tracks), points=tuple(points))
+        return replace(self, tracks=tuple(tracks), points=tuple(points), works=tuple(works))
 
     def free_id(self, stem: str) -> str:
-        used = {t.id for t in self.tracks} | {p.id for p in self.points}
+        used = {t.id for t in (*self.tracks, *self.points, *self.works)}
         n = 1
         while f"{stem}{n}" in used:
             n += 1
@@ -147,7 +173,8 @@ class Net:
         tracks = tuple(replace(t, **{k: "" for k in ("start", "end")
                                      if getattr(t, k).split(":")[0].split(".")[0] in gone})
                        for t in self.tracks if t.id not in gone)
-        return replace(self, tracks=tracks, points=tuple(p for p in self.points if p.id not in gone))
+        return replace(self, tracks=tracks, points=tuple(p for p in self.points if p.id not in gone),
+                       works=tuple(k for k in self.works if k.id not in gone and k.on not in gone))
 
 
 def _plain(v):
@@ -165,8 +192,10 @@ def to_text(net: Net) -> str:
     def row(t):
         return {f.name: _plain(getattr(t, f.name)) for f in fields(t)
                 if f.name == "id" or getattr(t, f.name) != f.default}
-    return json.dumps({"format": FORMAT, "country": net.country, "tracks": [row(t) for t in net.tracks],
-                       "points": [row(p) for p in net.points]}, separators=(",", ":"), ensure_ascii=False)
+    d = {"format": FORMAT, "country": net.country, "tracks": [row(t) for t in net.tracks], "points": [row(p) for p in net.points]}
+    if net.works:
+        d["works"] = [row(k) for k in net.works]
+    return json.dumps(d, separators=(",", ":"), ensure_ascii=False)
 
 
 def from_text(text: str) -> Net:
@@ -174,7 +203,7 @@ def from_text(text: str) -> Net:
     try:
         d = json.loads(text)
         number = d["format"]
-        lists = d["tracks"], d["points"]
+        lists = d["tracks"], d["points"], d.get("works", [])
     except (ValueError, KeyError, TypeError, RecursionError):
         raise RailError(damaged) from None
     if isinstance(number, bool) or not isinstance(number, int) or number < 1 or not all(isinstance(v, list) for v in lists):
@@ -182,7 +211,7 @@ def from_text(text: str) -> Net:
     if number > FORMAT:
         raise RailError("These tracks were made with a newer version of the app")
     out = []
-    for cls, rows in zip((Track, Points), lists):
+    for cls, rows in zip((Track, Points, Work), lists):
         try:
             out.append(tuple(cls(**{k: _tuples(v) for k, v in r.items()}) for r in rows))
         except (TypeError, AttributeError):
@@ -209,8 +238,8 @@ def _num(v, what: str, least=None) -> float:
 def check(net: Net) -> None:
     """Refuses settings that mean nothing (a wrong kind of value, a name that is not there), in words."""
     RT.need(RT.COUNTRIES, net.country, "country")
-    ids = [t.id for t in net.tracks] + [p.id for p in net.points]
-    for t in (*net.tracks, *net.points):
+    ids = [t.id for t in (*net.tracks, *net.points, *net.works)]
+    for t in (*net.tracks, *net.points, *net.works):
         for f in fields(t):                                # every setting is of its kind: text, a list, yes or no
             v = getattr(t, f.name)
             kind = {"str": str, "tuple": tuple, "bool": bool}.get(f.type)
@@ -222,6 +251,15 @@ def check(net: Net) -> None:
     if len(set(ids)) != len(ids):
         raise RailError("Two tracks or turnouts have the same name")
     tracks, points = {t.id: t for t in net.tracks}, {p.id: p for p in net.points}
+    for k in net.works:
+        RT.need(WK.KINDS, k.kind, "bridge or tunnel")
+        if k.on not in tracks:
+            raise RailError(f"'{k.id}' lies on track '{k.on}', which is not there")
+        if k.side not in WK.SIDES:
+            raise RailError(f"'{k.id}' stands on the left, the right or both sides")
+        _num(k.span, f"A distance of '{k.id}'", 0.0)
+        if not _num(k.a, f"The metre of '{k.id}'") < _num(k.b, f"The metre of '{k.id}'"):
+            raise RailError(f"'{k.id}' ends before it begins")
     for p in net.points:
         row = RT.need(RT.POINTS, p.row, "turnout")
         if p.way not in (1, -1) or p.hand not in ("left", "right"):
@@ -239,10 +277,9 @@ def check(net: Net) -> None:
             raise RailError(f"'{p.id}' lies on track '{p.on}', which is not there")
         if p.m is not None:
             _num(p.m, f"The metre of '{p.id}'")
-        elif row.shape in ("simple", "diamond", "single_slip", "double_slip", "derailer"):
-            if row.shape == "simple" or row.shape == "derailer":
-                raise RailError(f"'{p.id}' needs the metre where it lies on its track")
-        if row.shape in ("diamond", "single_slip", "double_slip") and (p.other not in tracks or p.other == p.on):
+        elif row.shape in ("simple", "derailer", "expansion"):
+            raise RailError(f"'{p.id}' needs the metre where it lies on its track")
+        if row.shape in ("diamond", "single_slip", "double_slip", "gauntlet") and (p.other not in tracks or p.other == p.on):
             raise RailError(f"'{p.id}' needs a second track to cross")
         if row.shape == "wye" and p.m is not None:
             raise RailError(f"'{p.id}' has two bent ways: it lies at a track's end, not on one")
@@ -551,7 +588,7 @@ class Worked:
         return list(self._said)
 
     def name(self, i: str) -> str:
-        for t in (*self.net.tracks, *self.net.points):
+        for t in (*self.net.tracks, *self.net.points, *self.net.works):
             if t.id == i:
                 return t.name or t.id
         return i
@@ -716,8 +753,34 @@ class Worked:
                 w, m, way = self._toe(p)
                 self.nodes[p.id] = Node(p.id, row, row.shape, p.on, m, m, way, time=row.time,
                                         drives=int(row.shape == "derailer"))
+            elif row.shape == "expansion":
+                w, m, way = self._toe(p)
+                self.nodes[p.id] = Node(p.id, row, row.shape, p.on, m, m + way * row.long, way, drives=0)
+            elif row.shape == "gauntlet":
+                self._gauntlet(p, row)
             elif row.shape in ("diamond", "single_slip", "double_slip"):
                 self._crossing(p, row)
+
+    def _gauntlet(self, p: Points, row):
+        """Two tracks that lie in each other for a stretch: from where their sleepers touch to where they part again."""
+        a, b = self.tracks[p.on], self.tracks[p.other]
+        s = np.linspace(0.0, b.length, max(int(b.length / 0.25), 8) + 1)
+        q = b.line.at(s)[0]
+        m, o, past = (np.asarray(v) for v in a.line.locate(q[:, 0], q[:, 1]))
+        near = (np.abs(o) < max(a.sleeper.long, b.sleeper.long, 2.6) + 0.1) & (past < 0.01)
+        e = np.flatnonzero(np.diff(np.concatenate([[0], near.astype(int), [0]])))
+        runs = [(i, j - 1) for i, j in zip(e[::2], e[1::2]) if j - i > 2 and np.abs(o[i:j]).min() < 0.8 * a.gauge and (o[i:j].min() > 0) == (o[i:j].max() > 0)]
+        if not runs:
+            self.nodes.lost[p.id] = f"'{self.name(p.id)}' has no place: its two tracks do not lie in each other there"
+            self._say("cross", p.on, p.m or 0.0, 0.0, 0.0, f"'{self.name(p.on)}' and '{self.name(p.other)}' do not lie in each other "
+                      f"where '{self.name(p.id)}' should lie")
+            return
+        i, j = min(runs, key=lambda r: abs(0.5 * float(m[r[0]] + m[r[1]]) - p.m) if p.m is not None else 0.0)
+        ma, mb = 0.5 * float(m[i] + m[j]), 0.5 * float(s[i] + s[j])
+        half = 0.5 * max(abs(float(m[j] - m[i])), float(s[j] - s[i]))
+        half = min(half, ma, a.length - ma, mb, b.length - mb) if not (a.closed or b.closed) else half
+        turn = float(L.wrap(b.line.heading(mb) - a.line.heading(ma)))
+        self.nodes[p.id] = Node(p.id, row, row.shape, p.on, ma - half, ma + half, 1, p.other, (ma, mb, turn), drives=0)
 
     def _crossing(self, p: Points, row):
         a, b = self.tracks[p.on], self.tracks[p.other]
@@ -1344,13 +1407,13 @@ class Worked:
                     stand = {(q, i): v for q, i, v in (*(e.stay or ()), *e.needs)}
                     legs, left, _w = self._run(Place(t2, m2, d2), turn_back, {**{k: 0 for k in self.stands()}, **stand})
                     if not left and not any(v[0] in avoid for v in legs):
-                        last = legs[-1]
                         path = (*trail, (*leg, e.needs, False)) if e.to is not None else trail
                         out = [(v[0], v[1], v[2], v[3], self._straight(v), (), False) for v in legs]
                         if e.to is None:
                             out[0] = (tid, m, out[0][2], d, self._straight((tid, m, out[0][2], d)), (), False)
-                        heapq.heappush(heap, (cost + run + turn_back + 50.0, n, last[0], last[2], -last[3], None,
-                                              (*path, *out)))
+                        # back the way it came, as far as the turnout: until then a part of the train still stands beyond it
+                        back = [(v[0], v[2], v[1], -v[3], self._straight((v[0], v[2], v[1], -v[3])), (), False) for v in reversed(legs)]
+                        heapq.heappush(heap, (cost + run + 2.0 * turn_back + 50.0, n, t2, m2, -d2, None, (*path, *out, *back)))
                         n += 1
                 if e.stay is None:
                     over = e.m
@@ -1358,7 +1421,7 @@ class Worked:
                 needs += [(abs(e.m - m), *v) for v in e.stay]
             if goal >= 0.0:
                 ahead = [e for e in self.exits[(tid, d)] if e.stay is None and d * (e.m - m) >= 0]
-                if not ahead or d * (ahead[0].m - m) >= goal - 1e-9:
+                if (not ahead or d * (ahead[0].m - m) >= goal - 1e-9) and (best is None or cost + goal < best[0]):
                     best = (cost + goal, (*trail, (tid, m, float(b.m), d, tuple(v for v in needs if v[0] <= goal), (), False)))
         return Route(self, best[1]) if best else None
 
@@ -1376,6 +1439,9 @@ class Worked:
                 self._gear[pid] = self._leaving(n)
             elif n.mid:
                 self._gear[pid] = self._cross_gear(n)
+            elif n.shape == "expansion":
+                w = self.tracks[n.track]
+                self._gear[pid] = RP.joint(n.row, (n.track, n.m, n.way, w.line.part(n.m, n.m2)), w.sleeper.long, w.type.spacing)
             else:
                 self._gear[pid] = RP.Gear({})
         return self._gear[pid]
@@ -1421,7 +1487,7 @@ class Worked:
         if row.start and row.end and tid != n.track and "." not in row.start + row.end:
             far = min(far, 0.5 * t.length)
         for q in self.nodes.values():
-            if q.id == n.id or q.shape not in ("simple", "three_way", "diamond", "single_slip", "double_slip"):
+            if q.id == n.id or q.shape not in ("simple", "three_way", "diamond", "single_slip", "double_slip", "gauntlet"):
                 continue
             if q.track == tid:
                 near, back = sorted((d * (q.m - m0), d * (q.m2 - m0)))
@@ -1472,7 +1538,28 @@ class Worked:
             w = self.tracks.get(f"{n.id}/{side}")
             if w is not None:
                 ways[side] = (w.id, 0.0, 1, w.line, half - w.slip[6], half - w.slip[6])
-        return RP.crossing(n.row, ways, a.gauge, a.sleeper.long, a.type.spacing)
+        on = None
+        if a.sleeper.long > 0.0 and n.shape != "gauntlet":     # its sleepers go on until the two tracks have room for their own
+            s, _c = L.sc(abs(turn if same > 0 else L.wrap(turn - math.pi)))
+            far = (a.sleeper.long + 0.3) / max(s, 0.02) + 1.0
+            on = []
+            for tid, m0, d in ((n.track, ma, 1), (n.other, mb, same)):
+                on.append([max(self._beside(n, tid, m0, e * d, half, far), half) for e in (-1, 1)])
+            back, ahead = (min(on[0][k], on[1][k]) for k in (0, 1))
+            on = [a.line.part(ma - back, ma + ahead), b.line.part(mb - same * back, mb + same * ahead)], back, ahead
+        return RP.crossing(n.row, ways, a.gauge, a.sleeper.long, a.type.spacing, on)
+
+    def _beside(self, n: Node, tid: str, m0: float, d: int, least: float, most: float) -> float:
+        """How far from ``m0`` along ``d`` a crossing may lay its sleepers on track ``tid``: to the next turnout, or its end."""
+        t = self.tracks[tid]
+        far = most if t.closed else min(most, t.length - m0 if d > 0 else m0)
+        for q in self.nodes.values():
+            for on, u, v in ((q.track, q.m, q.m2), (q.other, *(q.mid[1] + e * 0.5 * abs(q.m2 - q.m) for e in (-1, 1))) if q.mid else ("", 0, 0)):
+                if q.id != n.id and on == tid and q.row is not None and q.shape not in ("buffer", "derailer"):
+                    near, end = sorted((d * (u - m0), d * (v - m0)))
+                    if end > 0.0:
+                        far = min(far, max(near, least))
+        return far
 
     # ---- what does not fit -------------------------------------------------------------------------------------------
     def _check(self):

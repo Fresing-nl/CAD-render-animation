@@ -1083,6 +1083,7 @@ def pane_in(name, outline, where=None, thick=.006, band=.022, rubber=.013, deep=
         print_ = slab(name + " PRINT", "frit", inner, FLAT, -.0004, -.0002, 0, node, holes=[grown(o, -band - rubber * .6)])
         ps.append(print_)
     s = np.array([(rubber * .30, -deep * .5), (rubber * .30, deep * .18), (rubber * .12, deep * .30), (-rubber * .45, deep * .28), (-rubber, deep * .10), (-rubber, .001), (-rubber * .7, -.001), (-rubber * .7, -deep * .5)])
+    s = s if close() else s[[0, 1, 3, 4, 7]]                                                    # its groove is seen only from close by
     ring = np.concatenate([o, np.zeros((len(o), 1))], 1)
     nrm = np.concatenate([_ring(o, -1.0) - o, np.zeros((len(o), 1))], 1)
     nrm /= np.linalg.norm(nrm, axis=1, keepdims=True)
@@ -1216,39 +1217,24 @@ def around(ps, count, phase=0.0):
 
 # --------------------------------------------------------------------------------------------- chains
 def leaf_chain(name, path, pitch=.0191, wide_=.034, high=.018, node="body", up=(1, 0, 0), mat="chain"):
-    """A forklift's leaf chain along points: plates side by side on their pins. ``up`` = across its thin side."""
+    """A forklift's leaf chain along points: plates side by side as four bands, their pins across them. ``up`` = across its thin side."""
     P = np.asarray(path, float)
+    U = np.broadcast_to(np.asarray(up, float), P.shape)
+    h, w = high / 2, wide_ / 2
+    band = lambda a, b, Q=P, O=U: bar(name, mat, Q, [(-h, a), (h, a), (h, b), (-h, b)], O, node)                                        # noqa: E731
+    if not close():
+        return [band(-w, w) if not light() or len(P) < 4 else band(-w, w, P[[0, -1]], U[[0, -1]])]
     L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
-    if light():
-        return [bar(name, mat, P[[0, -1]] if len(P) < 4 else P, [(-high / 2, -wide_ / 2), (high / 2, -wide_ / 2), (high / 2, wide_ / 2), (-high / 2, wide_ / 2)], np.asarray(up, float))]
-    k = max(2, int(round(L[-1] / pitch)))
-    s = np.linspace(0, L[-1], k + 1)
-    Q = np.stack([np.interp(s, L, P[:, i]) for i in range(3)], 1)
-    U = np.asarray(up, float)
-    U = np.broadcast_to(U, P.shape) if U.ndim == 1 else U
-    U = np.stack([np.interp(s, L, U[:, i]) for i in range(3)], 1)
-    ps, h = [], high / 2
-    link = np.concatenate([arc(0, 0, h, 90, 270, 3), arc(pitch, 0, h, -90, 90, 3)])
-    mid = [(pitch / 2, h * .86), (pitch / 2, -h * .86)]
-    link = np.concatenate([link[:len(link) // 2], mid[1:], link[len(link) // 2:], mid[:1]])
-    lay = [(-.5, .5)]                                                                      # plates packed side by side: one band, its edges stepped where they change over
-    lay2 = [(-.36, .36)]
-    A = [joined([slab(name, mat, link * [1, high_], FLAT, a * wide_, b * wide_, 0) for a, b in q]) for q, high_ in ((lay, 1), (lay2, .93))]
-    for i in range(k):
-        t = Q[i + 1] - Q[i]
-        t /= np.linalg.norm(t)
-        u = U[i] - (U[i] @ t) * t
-        u /= np.linalg.norm(u)
-        ps.append(A[i % 2].moved(np.stack([t, u, np.cross(t, u)], 1), Q[i]))
-        if close():
-            w = np.cross(t, u)
-            ps.append(tube(name, "worn", [Q[i] - w * wide_ * .55, Q[i] + w * wide_ * .55], h * .40, 5))
-    for p in ps:
-        p.mat = mat
-    return [joined(ps, name, mat, node)]
+    s = np.linspace(0, L[-1], max(2, int(round(L[-1] / pitch / 2))) + 1)[1:-1]
+    at = np.stack([np.interp(s, L, P[:, i]) for i in range(3)], 1)
+    out = [band(w * (q / 2 - 1) + .001, w * (q / 2 - .5) - .001) for q in range(4)]
+    t = np.gradient(P, axis=0)
+    y = np.cross(t, U)
+    y = np.stack([np.interp(s, L, y[:, i] / np.linalg.norm(y, axis=1)) for i in range(3)], 1)
+    y /= np.linalg.norm(y, axis=1, keepdims=True)
+    return out + [tube(name + " PIN", "zinc", [a - q * w * 1.08, a + q * w * 1.08], h * .50, 4, node) for a, q in zip(at, y)]
 
 
-# --------------------------------------------------------------------------------------------- lamps
 def work_lamp(m, name, at, to, size=(.13, .105, .055), kind="work", function="", bow=True, base=(0, 0, -1), lens="led", node="body"):
     """A square work lamp of today: a ribbed cast housing, a bezel, a deep reflector with its rows of LEDs, a glass; on a steel bow."""
     w, h, d = size
@@ -1338,17 +1324,18 @@ def machine(id_: str, level: str = "close", **pose) -> MachineModel:
         DETAIL[0] = was
 
 
-KEEP = ("GLASS", "PRINT", "SEAL", "LETTERS", "STICKER", "BOLT", "RAIL")
+KEEP = ("CHAIN", "GLASS", "PRINT", "SEAL", "LETTERS", "STICKER", "BOLT", "RAIL")
 SKIN = ("COUNTERWEIGHT", "COVER", "GUARD", "DOOR", "FENDER", "HOOD", "SEAT", "MIRROR", "TYRE", "RIM", "BODY", "CAB", "BOOM", "FORK")           # what one looks at: thinned last
 
 
 FIRST = ("COUNTERWEIGHT", "COVER", "GUARD", "HOOD", "SILL", "FENDER", "SEAT", "BOOM")                                             # large and near the eye: thinned only when nothing else is left
 
 
-def fewer(parts, limit):
-    """Thin what has the most triangles until the whole is within the limit: small and hidden things first, then doors and wheels, the large skins last."""
+def fewer(parts, limit, floor=0):
+    """Thin what has the most triangles until the whole is within the limit: small and hidden things first, then doors and wheels, the large skins last.
+    What has less than ``floor`` triangles stays as it is (0 = by the limit of a whole machine; a single piece of one says it)."""
     n = triangles(parts)
-    floor = 160 if limit > 90000 else 60 if limit > 9000 else 40
+    floor = floor or (160 if limit > 90000 else 60 if limit > 9000 else 40)
     rank = lambda p: 2 if p.mat == "body" or any(w in p.name for w in FIRST) else 1 if any(w in p.name for w in SKIN) else 0          # noqa: E731
     for most, least in ((0, .60), (0, .60), (1, .60), (1, .60), (1, .60), (2, .60), (2, .60), (2, .60), (2, .30), (2, .30)):
         if n <= limit:

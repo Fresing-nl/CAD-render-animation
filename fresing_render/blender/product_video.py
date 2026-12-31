@@ -382,7 +382,8 @@ def pick_spots(scene, js: list | None = None, tree=None, n: int = CLOSE_UPS) -> 
 # writing it
 # ---------------------------------------------------------------------------
 
-SIG_SKIP = {"rna_type", "seq_id"}       # seq_id: a new id at every make, nothing the owner chose
+SIG_SKIP = {"rna_type", "seq_id", "ramp_typed"}       # seq_id: a new id at every make, nothing the owner chose
+SIG_NEW = {"machine_ramp": 0.0}         # a setting that came later counts once it is set: a video made before stays as made
 
 
 def _value_text(v) -> str:
@@ -406,6 +407,8 @@ def _block_sig(b) -> str:
         if key in SIG_SKIP:
             continue
         v = getattr(b, key, None)
+        if key in SIG_NEW and v == SIG_NEW[key]:
+            continue
         if p.type == "COLLECTION":
             out.append(f"{key}=[" + ";".join(_block_sig(x) for x in v) + "]")
         elif p.type == "POINTER" and v is not None and not hasattr(v, "users"):

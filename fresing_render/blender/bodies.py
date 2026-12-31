@@ -423,7 +423,7 @@ def _pointing_at(scene, kids, said: set, called) -> list:
 
     def walk(pg, fields, path, row):
         for kind, f, sub in fields:
-            if f in NOT_WORK or f == "aim_uid":          # (a camera step's aim: ``_uid_uses``)
+            if f in NOT_WORK or f in ("aim_uid", "far_uid"):          # (a camera step's aim: ``_uid_uses``)
                 continue
             v = getattr(pg, f)
             if kind == "LIST":
@@ -523,6 +523,8 @@ def _uid_uses(scene, uids: dict) -> list:
         for b in anim.blocks:
             if steps.camera_mode(b) and getattr(b, "aim_uid", "") in uids:
                 out.append(f"Camera step in \"{anim.name}\": it aims at {uids[b.aim_uid]} (aim it again)")
+            if steps.camera_mode(b) and b.far_uid in uids:
+                out.append(f"Camera step in \"{anim.name}\": its far part is {uids[b.far_uid]} (pick it again)")
     return out
 
 

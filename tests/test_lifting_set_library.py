@@ -95,7 +95,7 @@ def test_the_first_set_of_size_classes():
     assert "EB-M8" in classes and "EB-M48" in classes and "SP-M20" in classes
     assert {"CH-0.5", "CH-20", "LH-0.75", "LH-6", "BC-1", "BC-10"} <= classes
     kinds = {d["kind"] for d in data}
-    assert set(LL.KINDS_1_1) - {"rigging_set"} <= kinds
+    assert set(LL.KINDS_1_1) - {"rigging_set", "a_frame"} <= kinds       # (an A-frame is a crane: 0858b)
     assert all(d["format_version"] == LL.version_for(d) for d in data if d["kind"] in LL.KINDS_1_1)
     assert len({i.path for i in items if i.path}) == len([i for i in items if i.path])   # no class twice
 

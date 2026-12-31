@@ -29,6 +29,7 @@ from ..core import vehicle_ride as R
 from ..core import vehicle_rig as V
 from . import build, drive, joints
 from . import vehicle_rig as VR
+from . import vehicle_tyres
 
 KINDS = ("glide", "car", "truck", "forklift", "crane")
 AFTER: list = []                    # fn(k, scene, rig, ride, f0): after a ride was keyed (tyres that squash: task 0847e)
@@ -106,15 +107,20 @@ def limits(js: dict) -> dict:
 
 # ------------------------------------------------------------------------------------------------ the ground
 
-def fine(ground, ways, reach: float, climb: float) -> VG.Fine:
-    """The ground of ``ground_drag.Ground`` under the ways of the axles, in 5 cm steps."""
+def fine(ground, ways, reach: float, climb: float, cells: int = VG.CELLS, shapes: dict | None = None) -> VG.Fine:
+    """The ground of ``ground_drag.Ground`` under the ways of the axles, in 5 cm steps. ``cells`` of a tile's side; ``shapes`` keeps what it
+    read of each object, sorted by place, for a ground that grows while somebody drives (``vehicle_live.py``)."""
     from . import ground_drag as GD
-    out = VG.Fine(ways, reach, climb)
+    out = VG.Fine(ways, reach, climb, cells=cells)
     if ground.terrain is not None:
         out.function(ground.terrain.height, ground.terrain.rect)
     if len(ground.lo):
         kept: dict = {}
         for i in np.nonzero(out.touches(ground.lo, ground.hi))[0].tolist():
+            shape = shapes.get(i) if shapes is not None else None
+            if shape is not None:
+                out.triangles(shape.V, shape.near(*out.box()[:2]), shape.out)
+                continue
             ob, inst = ground.objs[i]
             me, W = (ob.data, ob.matrix_world) if inst is None else inst
             if inst is None and len(ob.modifiers):
@@ -124,7 +130,12 @@ def fine(ground, ways, reach: float, climb: float) -> VG.Fine:
                 if len(kept) < 40:
                     kept[me.name] = (P, F)
             M = np.array(W, float)
-            out.triangles(P @ M[:3, :3].T + M[:3, 3], F)
+            P = P @ M[:3, :3].T + M[:3, 3]
+            if shapes is not None:
+                shape = shapes[i] = VG.Shape(P, F)
+                out.triangles(P, shape.near(*out.box()[:2]), shape.out)
+            else:
+                out.triangles(P, F)
     out.floor(ground.floor)
     return out
 
@@ -195,7 +206,8 @@ def ride(k, b, item, ob, track, f0: int) -> None:
     go_on = None                                                       # the drive before this one: it may swing still
     if before is not None and 0 <= f0 - before[0] < len(before[1][1]):
         go_on = (before[1][0], before[1][1][f0 - before[0]])
-    r = R.solve(sp, way, ground, feel(rig), item_kind(item), limits(js), go_on)
+    walls = vehicle_tyres.before(k, scene, rig, sp, label)              # task 0847e: its tyres squash
+    r = R.solve(sp, way, ground, feel(rig), item_kind(item), limits(js), go_on, walls=walls, stood=_stood(item, track, sp), driven=drive.read(item).as_driven)
     t2 = time.perf_counter()
     k.rides[ob.name] = (last, r.state)
     more = max(min(r.tail, _film_end(k) - last), 0)
@@ -218,6 +230,16 @@ def ride(k, b, item, ob, track, f0: int) -> None:
         fn(k, scene, rig, r, f0)
     STATS.update(ground=t1 - t0, solve=t2 - t1, keys=time.perf_counter() - t2, frames=n, tail=more, tiles=len(ground),
                  cell=ground.cell)
+
+
+def _stood(item, track, sp):
+    """The stops in which its wheels were turned over by hand (``core/vehicle_live.py``), for ``solve``; None without any."""
+    from ..core import vehicle_live as LV
+    extra = drive.read(item).extra
+    if not LV.stands_of(extra):
+        return None
+    t, most = np.asarray(track.t, float), max(abs(V.curve_of(sp, V.largest_steer(sp))), 1e-6)
+    return lambda rows, speed, bend: LV.stood(extra, np.interp(rows, np.arange(len(t)), t), speed, bend, None, most)[0]
 
 
 def item_kind(item) -> str:

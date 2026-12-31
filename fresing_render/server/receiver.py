@@ -32,12 +32,12 @@ from urllib.parse import unquote
 
 if __package__:
     from . import parts as P
-    from .farm import Farm, read_json, write_json
+    from .farm import Farm, direct, read_json, write_json
     from .store import Missing
 else:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import parts as P
-    from farm import Farm, read_json, write_json
+    from farm import Farm, direct, read_json, write_json
     from store import Missing
 
 MAX_JSON = 64 * 1024 * 1024
@@ -173,7 +173,12 @@ def make_handler(farm: Farm):
                 return self.say(200)
             rid = bits[1] if bits[0] == "runs" and len(bits) >= 2 else ""
             run, rest = farm.runs.get((user, rid)), bits[2:]
-            if run is None:
+            if run is None and (user, rid) in farm.unread:
+                if do == "POST" and rest in (["stop"], ["stop_now"]):         # it hears so when it can be read again
+                    open(os.path.join(farm.root, "users", user, "runs", rid, rest[0]), "w").close()
+                    return self.say(200)
+                raise No(500, "it cannot read this render on its disk now")
+            if run is None or (user, rid) in farm.gone:
                 if (user, rid) in farm.gone:
                     raise No(410, "this render was started again: the newer one took over")
                 raise No(404, "there is no such run")
@@ -183,7 +188,8 @@ def make_handler(farm: Farm):
                 since = int(since) if since.isdigit() else 0
                 over = bool(run.over())           # first whether, then how, then what: what is said is always there
                 jobs = {j["id"]: run.job_state(j, farm.n) for j in run.m["jobs"]}
-                return self.say(200, {"over": over, "jobs": jobs, "epoch": run.epoch, "files": run.ready()[since:]})
+                return self.say(200, {"over": over, "jobs": jobs, "epoch": run.epoch,
+                                      **run.delivery(since), "wants": run.wants()})
             if do == "GET" and rest[0] == "file":
                 return self.file(run, unquote("/".join(rest[1:])), query.removeprefix("from="))
             if do == "GET" and rest == ["log"]:
@@ -197,20 +203,46 @@ def make_handler(farm: Farm):
                 for n in names:
                     open(run.path(n), "w").close()
                 return self.say(200)
-            if do == "DELETE" and not rest:
-                farm.drop_run(run)
-                if query == "all":
-                    farm.store(user).forget()
-                return self.say(200)
+            if do == "POST" and rest == ["received"]:
+                return self.say(200, farm.receive(run, self.json_body(), forget=query == "all"))
+            if do == "POST" and len(rest) == 2 and rest[0] == "reuse":
+                return self.reuse(run, rest[1], self.json_body())
             raise No(404, "a question it does not know")
 
+        def reuse(self, run, jid, data):
+            """An offered picture goes to a private staging folder. Only the waiting card can accept it."""
+            want = run.wants().get(jid)
+            if not want or want["token"] != data.get("token"):
+                return self.say(200, {"expired": True})
+            stage = run.path("claims", want["token"])
+            if not P.is_id(want["token"]) or not direct(stage):
+                raise No(409, "the folder for the earlier pictures is not safe")
+            if data.get("end"):
+                open(os.path.join(stage, "ready"), "a").close()
+            else:
+                n, parts = data.get("number"), data.get("parts")
+                if type(n) is not int or n not in want["missing"] or not isinstance(parts, list) or not parts \
+                        or not all(P.is_sha(h) for h in parts) or not P.is_sha(data.get("sha")):
+                    raise No(400, "not a picture this film needs")
+                path = os.path.join(stage, f"frame_{n:04d}.png")
+                if not os.path.lexists(path):
+                    tmp = path + "." + secrets.token_hex(8)
+                    farm.store(run.user).take(parts, tmp)
+                    if P.file_sha(tmp) != data["sha"]:
+                        raise No(422, "the earlier picture did not arrive whole")
+                    os.replace(tmp, path)
+            return self.say(200)
+
         def file(self, run, rel: str, start: str):
-            if rel not in run.known:              # only names the server gave out itself: never a path of the asker
+            if rel not in run.known or not direct(run.path(*rel.split("/"))):              # only names the server gave out itself: never a path of the asker
                 raise No(404, "there is no such file")
             try:
                 fh = open(run.path(*rel.split("/")), "rb")
             except FileNotFoundError:
                 raise No(404, "there is no such file") from None
+            except OSError:
+                run.not_given(rel)
+                raise No(423, "it cannot read this file on its disk now") from None
             with fh:
                 size = os.fstat(fh.fileno()).st_size
                 at = min(int(start), size) if start.isdigit() else 0
@@ -219,7 +251,14 @@ def make_handler(farm: Farm):
                 self.send_header("Content-Length", str(size - at))
                 self.end_headers()
                 left = size - at
-                while left > 0 and (data := fh.read(min(left, 1 << 20))):
+                while left > 0:
+                    try:
+                        data = fh.read(min(left, 1 << 20))
+                    except OSError:               # (never an answer in the middle of a picture)
+                        run.not_given(rel)
+                        break
+                    if not data:
+                        break
                     self.wfile.write(data)
                     left -= len(data)
                 if left:

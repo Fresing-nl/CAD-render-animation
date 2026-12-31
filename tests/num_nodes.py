@@ -66,8 +66,13 @@ class Num:
         if kind == "ShaderNodeMix":
             assert props == {"data_type": "VECTOR"}
             return _Mix()
+        if kind == "ShaderNodeTexNoise":                        # (its middle value: the look's textures, not a formula)
+            return _Node({"Fac": np.asarray(0.5)})
         assert kind == "ShaderNodeAttribute" and props["attribute_type"] == "VIEW_LAYER", kind
-        return _Node({"Fac": np.asarray(self.ch.get(props["attribute_name"], 0.0), float)})
+        v = self.ch.get(props["attribute_name"], 0.0)
+        if np.ndim(v):                                          # four numbers in one: Vector and Alpha (task 0838c)
+            return _Node({"Vector": tuple(np.asarray(k, float) for k in v[:3]), "Alpha": np.asarray(v[3], float)})
+        return _Node({"Fac": np.asarray(v, float)})
 
     def put(self, sock, v):
         sock.default_value = v
@@ -126,6 +131,11 @@ class Num:
     def vec(self, op, a, b=None, c=None, scale=None):
         x, y, z = np.broadcast_arrays(*a)
         n = np.sqrt(x * x + y * y + z * z)
+        if op in ("ADD", "SUBTRACT", "MULTIPLY", "DOT_PRODUCT"):
+            p = [np.asarray(v, float) for v in b]
+            if op == "DOT_PRODUCT":
+                return x * p[0] + y * p[1] + z * p[2]
+            return tuple({"ADD": u + v, "SUBTRACT": u - v, "MULTIPLY": u * v}[op] for u, v in zip((x, y, z), p))
         if op == "LENGTH":
             return n
         if op == "SCALE":

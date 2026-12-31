@@ -185,3 +185,148 @@ from after every edit. All 14 are put right and stay as a real-app test of 19 ca
 7. At most 4 ms a picture more beside a big model; render time before and after, Cycles and EEVEE.
 
 **Done when:** pile, rock and wheel from 2 m, 8 m and above, before and after, and a clip of 6 s **for the owner's OK ("WAITING FOR YOU:")**, then `[full run]`, report, queued.
+
+## Report 0862c (25 Dec 2026)
+
+**Done; the owner's OK on round 2: 29 Dec 2026.** Before and after: `tasks/0862/look_before_after.jpg` (left 0862b, right now).
+
+- **Edge and foam:** white where water piles up at a part; foam and mud thin out over 2 m before the window's border.
+- **Ripples** on the moving water: drawn out where it is fast, crossing behind a part, the river's own waves lie down in its lee.
+- **Stirred-up soil:** by the metres a part goes through the bed; most in mud, little in gravel, none on rock or paving.
+- **Spray:** each drop of the solver is one lump and 16 finer drops; they carry their speed, so motion blur draws streaks (before, it
+  drew lines between unrelated drops).
+- **Wet band** on every part, dries from the top (2.5 cm a second); a jump shows exactly what playing shows. One new setting for mud and
+  wet band: **More > Mud and wet parts** (on).
+- **A fault of 0862a found and put right:** the river ran straight through an open pipe pile. One that leans still lets it through.
+
+**Measured (web machine, 4 cores, no graphics card)**
+
+| What | 0862b | Now |
+| --- | --- | --- |
+| Drawing a finished picture beside 11,500 objects | 9.6 ms | 11.5 ms (**+1.9**, limit 4) |
+| Drawing it alone | 11.5 ms | 10.8 ms |
+| Cycles, 480 x 270, 24 samples: rock · pile · wheel from 2 m | 5.2 · 5.4 · 5.8 s | 7.6 · 8.3 · 7.5 s |
+| The same, all three from 8 m | 3.9 s | 5.5 s |
+| EEVEE on a software card, 640 x 360, rock from 2 m | 8.1 s | 8.0 s |
+
+So a close view of moving water takes 30 – 55 % longer in Cycles: ripples (about 2 s of it) and spray.
+
+**Not tried:** a real graphics card, Windows.
+**Beside a waterfall (item 6):** not seen together, 0850a is not on `main`; who lands second carries its numbers over (`tasks/0862/APP-API.md`).
+**In EEVEE** the ripples stand out harder than in Cycles, and the wet band is grainy at few samples (seen at 8).
+**No soil is stirred while a part is dragged by hand**, only in a film.
+**Independent check:** the second AI's review after the merge. **Model:** Opus · Medium.
+
+### Round 2 (26 Dec 2026; owner's answer in `tasks/answers/2026-12-26.md`)
+
+**1. Shapes.** What the water sees against the real part, 10 cm cells, largest distance of the outlines at half depth
+(`tasks/0862/shapes_round2.jpg`, from above and from the side):
+
+| Part | Before | Now, still | Now, moving 1 m/s |
+| --- | --- | --- | --- |
+| Pile 0.7 m | 14 mm | 20 mm (3 %) | 28 mm (4 %) |
+| Open pipe 0.6 m | 36 mm | 40 mm (7 %) | 45 mm (8 %) |
+| Rock 1.2 m | **125 mm** | 40 mm (4 %) | 45 mm (4 %) |
+| Wheel 1.1 m | **320 mm**: two posts, the river ran through its dish | 100 mm (10 %), at its corners | 100 mm (10 %) |
+| Pile with a cap that dips 15 cm | 10 mm | 20 mm (4 %) | 20 mm (4 %) |
+
+"Before" was measured with a finer sampling (pile, pipe and overhang were not changed). The mended faults: a wheel is read as the closed
+disc it sweeps; a flank that hangs over the bed is no longer softened away; a wave at one end of a rock no longer takes the wall away at
+its other end. Yes, the app can show it: **More > Show what the water sees** (off by default; tried in the real app under Linux).
+
+**2. Picture by picture** (three cameras). Found and mended: white curl standing off the stone with a brown ring between; foam as large
+as the wheel; brush strokes and fingerprint rings in the foam (the pattern was wound up too long); foam made on the drowned flank of a
+part; ripples and foam that stopped at the window's end down the river (now fade over 4 m). Foam is weaker everywhere (rate 5.0 to 2.0; two tests' limits lowered with it).
+Not mended: the pale green flecks are the river's own look, also with moving water off.
+
+**2b. An independent agent that did not write it** looked at the stills of three cameras up to picture 112 (its list, and what came of it):
+
+| Seen | Answer |
+| --- | --- |
+| A pit round the rolling wheel, far too deep | **True, a fault of the flow**: 0.68 m of 0.8 m, where the speed allows about 0.3. Water now wells up into such hollows from beside (none made or lost): **0.44 m** at the wheel, behind a rock 0.49 -> 0.30 m, behind a still wheel 0.36 -> 0.29 m. The pile was right and stayed |
+| A muddy mound behind the wheel | Measured: 5 - 12 cm high. An eddy; its swirling foam makes it look taller. Not changed |
+| Flashing white blobs, haze | Sun glitter smeared at 640 x 360 with 6 samples; fine sparkle at 1280 x 720. A faint haze before the rock is left in some pictures |
+| Pale green dashes | The river's own look, not this task's |
+| A flat wet patch on top of the rock | **True**: the wet line reached to the rock's middle. It now falls off inwards |
+| Thin blue posts beside the wheel in the overlay | **True**: cells the wheel just rolls into. Gone. Also mended: the red walls ended at height 0 instead of at the water |
+| Grey sheet at the far bank, mud too even, bow wave at the rock hardly flickers, smooth beside rippled water at the start | Its "maybe" list; not changed |
+
+**3. Against real water.** No footage with a known speed could be watched from this machine, and the measured papers could not be
+opened; so this compares with the known rules, not with a film.
+
+| | Rule | Ours, 1.97 m/s, 0.8 m deep |
+| --- | --- | --- |
+| Bow wave at the pile | v2/2g = 0.20 m (Bernoulli, the upper limit named by Chaplin & Teigen 2003) | 0.21 m (0.19 - 0.24) |
+| Bow wave at the rock | the same, 0.20 m | 0.22 m (0.16 - 0.27) |
+| Eddies behind the pile (0.61 m) | Strouhal 0.2: 0.65 a second | 0.53 - 0.59 a second (about 13 % slow) |
+| Wake behind the pile | no measured length found | half the speed back 4.7 m behind it, two thirds after 6.7 m |
+
+**5. Clip** of 10 s, 1280 x 720, with and without the overlay beside each other (sent in the chat, not in the repository). Seen in it and left:
+the thin sheet the wheel throws on the far bank still lies there 5 s later with a sharp edge; now and then a bright spot on the tyre.
+The independent look was at the test pictures before the last mending, not at this clip.
+
+**What the filling of hollows costs:** about 1 ms a picture worked out (22.3 -> 23.3 ms, 230 x 100 cells).
+
+### The merge with `main` (29 Dec 2026, after the owner's OK on round 2)
+
+- **Kept both:** the sea is one of the waters, a track is one hull (0874), and the river keeps its foam, mud and wet band.
+- **One wet look per part, by the water it stands in:** the sea's ("FR wet") for what stands in the sea, the band for what stands in a
+  river, pond or lake; no band on a track (it is one hull in the water). Test: a pile in a river and a machine that drives into the sea in one
+  scene. A part that comes out of the sea and goes into a river shows no band there until the sea's film has dried.
+- **Two faults of the merge found and mended:** the river's mud was gone (0874 lays the live ground under every water, and that knows no mud);
+  in the sea the fade at the window's edge would have hung on the picture shown first.
+- **0850a** is not on `main`: its cut and this one in `maker_water.py` are its to join.
+- The guide's `moving_water_view.jpg` is new; the tour set and its check needed no change.
+- **Run of 26 Dec (51990369764):** one failure was this task's (`test_colour_inventory`: the new drawing "Show what the water sees" was not in
+  the colour list; added). The others were not: `test_library_keep`, `test_map_to_pieces` (by the clock), a piece stopped at 15 minutes.
+- **For the lead:** `test_module_props::test_undo_and_redo` fails on a web machine whose bare Blender has no `manifold3d`
+  (`core/vehicles/kit.py` takes it in at the start); not this task's.
+- **Runs:** one `[full run]` after the merge (52593185508): green at the first try, 60 minutes.
+- **Model:** Opus · Medium. Right for the look; the flow faults of round 2 (hollows, shapes) were nearer to High.
+
+**State:** done; full run green, queued for the merge train.
+
+In words, from river guides for canoeists: a smooth cushion before a rock, white seams from its shoulders, broken water behind. So is ours.
+
+---
+
+# 0862e – Hulls in rivers and harbours, lakes and the sea (brief 29 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (30 Dec 2026) · **Branch:** `claude/admiring-clarke-1xxwan`
+**Area:** `blender/moving_water.py`, `core/moving_water_things.py`, `core/moving_water_plan.py`, new `blender/moving_water_hulls.py`; `core/wading.py` only `SeaPatch` for a hull; tests, tour, PC check, guide. **Not:** `blender/wake*.py`, `vessel_work.py` and the sea's own foam (0838c, d, 0839d, 0864a wait there), wheels and wet tyres (0862d), falls (0850)
+
+**What the owner gets:** a ship, barge or boat that lies or sails in a river, canal, harbour or lake moves the water round her: a small bow wave, water that runs faster along her side, a wake that comes back from the quay.
+
+Read first: `tasks/0862/APP-API.md`, `WATER-API.md` (3, 5, 7), `tasks/0874/WADING-API.md`, `tasks/0839/SCENE-API.md`.
+
+1. **A vessel can be ticked.** "Moves the water" on any part of a vessel (`vessel_sail.ship_of`) takes the whole hull as one body, never her deck cargo or cranes; the panel names her. Her outline at the water line and her draught come from her shape, also while she rolls and pitches. Bow and stern thrusters and propellers that throw water: only the push on the water, and only where 0838's churn does not draw it already; say which of the two is seen.
+2. **Her way** is the built film's (`VS.trip`), as for every other part: a line sailed, a turn on the spot, ahead then astern through her own wake, moored. Before Build: moved by hand, live.
+3. **The window goes along.** A river trip of 500 m does not fit one patch at 10 cm. Decide by measuring: a window that travels with her, or several one after the other; the water it leaves behind dies out without a seam. Cells by the size of the hull (a 100 m ship needs no 10 cm); at most 60 ms a picture on the web machine, memory under 0862b's limit.
+4. **Walls:** quay, lock, dolphins, another hull beside her. Water does not run through a quay thinner than two cells (`WATER-API.md` 7: today a thin wall lets it seep): a wall that belongs to the app's own quay or terrain counts as closed ground. Waves come back from it. Between hull and quay (1 m of water) it stays calm and falls right as she moves off.
+5. **Lakes and ponds:** no current, own waves (0646) drawn on top; the water comes to rest and stays at rest. **The harbour in the app's sea:** `SeaPatch` for a hull that lies or goes slowly. **On the open sea nothing changes:** there a vessel keeps 0838's wake, and the panel says so in grey in place of the tick. The border between the two is one rule in one place (depth against draught, speed, a wall near), written in the note.
+6. **No double foam:** a hull with moving water gets no ring of hull foam from the sea (`surroundings`, as `wading.names` does it), and keeps it without.
+7. Shallow: under a keel with little room the water sinks and runs faster; the known sinking of the ship herself (squat) is not shown, and the guide says so. It is a picture, no calculation.
+
+**Measured and in the report:** bow wave of a hull at 1, 2 and 3 m/s against v²/2g as the upper limit · wave angle in deep and shallow water against the study's table · water lost or made in a closed harbour basin over 60 s · 0.0 mm at the edge, also while the window travels · a picture alone and beside 11,500 parts · Build twice and a jump give the same.
+**An independent tester** who did not write it: a hull as wide as the canal, one that runs aground, two that pass, a 400 m ship, a rowing boat, a hull without a deck, undo, a line changed after Build.
+**Done when:** test vessel and harbour made from plain shapes (a box hull and a plain barge: no vessel equipment, `CLAUDE.md` 6) as a tour stop and PC-check line · a clip of 12 s: a barge comes up a river, turns before the quay and moors, from above and from the quay, **for the owner's OK** (private clips repository, the four lines of `tasks/OWNER-PAGES.md`) · then `[full run]`, report, queued · `tasks/0862/APP-API.md` gets a section "Hulls".
+
+# 0862d – Wheels and tracks in water, wet tyres (brief 29 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – starts when 0862e is on `main` (same file `blender/moving_water.py`) · **Branch:** the session's
+**Area:** `blender/moving_water.py` (`_wheels`, `_turning`, `_tracks_whole`), `core/moving_water_things.py`, `core/moving_water_look.py` (`Skin`, `Wet`), `blender/wading_machine.py` and `core/wading.wet_paths` for rivers and ponds; tests, tour, PC check, guide. **Not:** hulls (0862e), the live ground's own files beyond `BEDS`, falls
+
+**What the owner gets:** a car, truck or machine on tracks that drives through a ford, a puddle or a river: a fan of spray at 10 cm, a bow wave as high as the hub at 30 cm, a wall of water pushed ahead at 60 cm; wet tyres and wet tracks on the road behind her.
+
+What is there: a wheel is a closed disc for the water (0862c, round 2), its wet band turns with it, a track set is one hull (0874), parts get wet and dry in the sea (0874, 0934).
+
+1. **A vehicle with one tick.** Ticking any part of a vehicle takes all its wheels (`vehicle_rig`, trailers too) or both tracks; the body only where it touches the water. The panel says "Truck, 6 wheels".
+2. **Spray off the tyre:** leaves where the tread leaves the water, forward and to the side at low speed, a fan at high speed, more at 10 cm than at 60 cm (there it is pushed, not thrown); drops from the tread for some metres after the water. Steered wheels throw where they point. Tracks: water carried up by the links and falling off at the top wheel.
+3. **Wet as in the sea, in rivers and ponds too:** 0874's way (`fr_wet_*`, "FR wet") for driving machines, so one look for both; 0862c's band stays for things that stand still. The mark belongs to the part and turns with the wheel.
+4. **Wet tracks on the ground:** prints of the tyre's or track's width, dark, fading as the tread dries (by the metres rolled), drying in a minute or so. On the terrain, a road and a plain floor. On the live ground dry sand becomes wet sand there (0861's kinds); a rut fills by itself (`BEDS`).
+5. **How deep it may go:** nothing is worked out, but the line "In the water: 0.45 m, hub at 0.52 m" stands in the panel, as "In the sea" does.
+6. At most 6 ms a picture more for a truck with six wheels; the prints cost nothing while nobody drives.
+
+**Measured:** bow wave of one wheel at 10, 30, 60 cm and 1.5, 3, 6 m/s against the study's numbers (`tasks/0796-…`, section 4) · a jump gives what playing gives, prints and drops too · beside 11,500 parts.
+**Done when:** a tour stop on the library's own van and a plain box on two tracks · PC-check line · a clip of 10 s, van through a ford at 30 cm, then the tracks through 60 cm, wheel height and from above, **for the owner's OK** (private clips repository, the four lines of `tasks/OWNER-PAGES.md`) · then `[full run]`, report, queued.
+

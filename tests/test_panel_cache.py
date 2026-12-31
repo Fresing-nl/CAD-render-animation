@@ -190,7 +190,7 @@ def test_one_redraw_counts_the_objects_once_and_the_next_change_counts_again():
                 panel_cache.model_roots(sc)
         assert panel_cache.STATS["counted"] == n
     root2, _a, _p = _model(5, name="Second")                         # (its scene update says that objects came)
-    with panel_cache.drawing(_Region):                               # at once: well within ``COUNT_S``
+    with panel_cache.drawing(_Region):
         assert len(panel_cache.model_roots(sc)) == 2
     bpy.data.objects.remove(root2, do_unlink=True)
     bpy.context.view_layer.update()
@@ -276,3 +276,33 @@ def test_the_work_lights_are_listed_from_the_kept_answer_and_never_a_stale_one()
     assert panel_cache.STATS["made"] == made
     weather_sky.remove_work_light(sc, a)
     assert panel_cache.work_lights(sc) == [b]
+
+
+def test_looks_without_an_active_part_keeps_the_only_model_between_draws(monkeypatch):
+    from fresing_render.blender import ops_condition
+    sc = _fresh()
+    root, _, parts = _model()
+    bpy.context.view_layer.objects.active = None
+
+    def draw():
+        with panel_cache.drawing(_Region):
+            return ops_condition.machine_of(bpy.context)
+
+    assert draw() == root
+    counted = panel_cache.STATS["counted"]
+    # Separate redraws, beyond the interval used to share one count within a redraw.
+    with monkeypatch.context() as m:
+        now = time.perf_counter()
+        m.setattr(time, "perf_counter", lambda: now)
+        for _ in range(5):
+            now += 0.06
+            assert draw() == root
+    assert panel_cache.STATS["counted"] == counted
+    other, _, _ = _model(5, name="Second")
+    assert draw() is None
+    bpy.context.view_layer.objects.active = parts[0]
+    assert draw() == root
+    bpy.context.view_layer.objects.active = None
+    bpy.data.objects.remove(other, do_unlink=True)
+    bpy.context.view_layer.update()
+    assert draw() == root

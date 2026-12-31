@@ -23,7 +23,10 @@ SHOTS = {
         "weight": ((-3.75, 1.45, 1.35), (-2.0, .15, .80), 38, .72), "low": ((2.3, 2.4, .50), (-.35, .2, .75), 32, .72), "wheel": ((.95, 2.1, .62), (-.12, .5, .42), 40, .72), "up": ((6.3, 4.6, 1.60), (-.05, 0, 2.02), 40, 1.30),
         "inside": ((-1.15, 1.62, 1.95), (-.30, -.10, 1.10), 28, .80), "roof": ((1.7, 2.2, 3.35), (-.75, 0, 2.05), 36, .72)},
     "telehandler_site": {
-        "corner": ((9.0, 6.4, 1.75), (-.6, 0, 1.12), 40, .60), "side": ((-.8, 24, 1.6), (-.8, 0, 1.32), 100, .46), "rear": ((-9.6, 5.6, 1.9), (-1.6, 0, 1.15), 40, .62), "right": ((-.8, -24, 1.6), (-.8, 0, 1.32), 100, .46)}}
+        "corner": ((7.6, 5.2, 1.80), (-.75, 0, 1.12), 40, .62), "side": ((-.65, 24, 1.6), (-.65, 0, 1.32), 100, .46), "rear": ((-8.6, 4.6, 2.1), (-1.5, 0, 1.12), 40, .64), "right": ((-.65, -24, 1.6), (-.65, 0, 1.32), 100, .46),
+        "front": ((15, 0, 1.6), (0, 0, 1.32), 130, 1.0), "back": ((-17, 0, 1.6), (-3, 0, 1.32), 130, 1.0), "rear_right": ((-7.4, -5.4, 2.2), (-1.6, 0, 1.10), 40, .64), "door": ((-.9, 4.6, 1.9), (-1.25, 1.0, 1.70), 40, .80), "head": ((4.3, 2.5, 1.3), (1.45, .15, .72), 42, .72),
+        "legs": ((3.3, 1.9, 1.7), (.75, .35, 1.05), 38, .74), "tower": ((-5.9, 2.7, 2.7), (-3.6, .1, 1.75), 42, .72), "engine": ((-.6, -4.6, 1.9), (-1.3, -.8, 1.2), 42, .66), "inside": ((-1.55, 2.25, 2.35), (-1.15, .60, 1.65), 26, .80), "wheel": ((1.1, 3.0, .95), (0, .9, .66), 42, .74),
+        "up": ((21, 14, 2.6), (0, 0, 5.6), 40, 1.25), "roof": ((3.0, 4.2, 4.6), (-1.4, .3, 2.0), 40, .70)}}
 
 
 def ready(samples=24):
@@ -106,15 +109,22 @@ def stage(scene, dusk=False, grey=False):
     return cam, sun
 
 
-def put(scene, kind, level="close", colour="", state="OFF", at=(0, 0, 0), old="", grey=False, **pose):
-    """The machine in the scene -> its object. ``old`` = a design of round 1 in its place; ``grey`` = all of it in one mid grey, the panes dark."""
+def put(scene, kind, level="close", colour="", state="OFF", at=(0, 0, 0), old="", frame="", grey=False, **pose):
+    """The machine in the scene -> its object. ``old`` = a design of round 1 in its place; ``frame`` = the
+    machine of the frame that starts so (diesel_3_5t; ``pose`` = its choices); ``grey`` = all of it in one mid grey, the panes dark."""
     import bpy
     from fresing_render.blender import lamps as L, vehicles as B
     from fresing_render.core import vehicles as V
     from fresing_render.core.vehicles import bake, machine_kit
     base = "forklift_diesel_cab" if kind.startswith("forklift") else "telehandler_site"
-    sp = V.new(V.design(base).kind, design=base, dirt=0.0, seed=3)
-    m = V.design_of(sp).make(sp, "near") if old else machine_kit.machine(kind, level, **pose)
+    if frame:
+        from fresing_render.core.vehicles import machine_frame
+        sp = {**machine_frame.starts()[frame][1], "dirt": 0.0, "seed": 3, **pose}                   # (pose: to_lift=2.0, drive=gas)
+        print(V.problems(sp))
+        m = machine_frame.make(sp, level)
+    else:
+        sp = V.new(V.design(base).kind, design=base, dirt=0.0, seed=3)
+        m = V.design_of(sp).make(sp, "near") if old else machine_kit.machine(kind, level, **pose)
     a, names = bake._arrays(m.parts, m, {})
     me = B._mesh(f"{old or kind} {level}", a, names, m.lamps)
     ob = bpy.data.objects.new(me.name, me)
@@ -173,6 +183,7 @@ def main(argv=None):
     p.add_argument("--samples", type=int, default=12)
     p.add_argument("--level", default="close")
     p.add_argument("--old", action="store_true", help="round 1's design in its place")
+    p.add_argument("--frame", default="", help="put together from the frame's pieces: diesel_3_5t")
     p.add_argument("--dusk", action="store_true")
     p.add_argument("--grey", action="store_true")
     p.add_argument("--colour", default="")
@@ -189,12 +200,12 @@ def main(argv=None):
     if a.row:
         for i, q in enumerate(a.row.split(";")):
             level, _, text = q.partition("@")
-            put(scene, a.kind, level or a.level, a.colour, "OFF", (0, -i * a.apart, 0), grey=a.grey, **pose(text))
+            put(scene, a.kind, level or a.level, a.colour, "OFF", (0, -i * a.apart, 0), frame=a.frame, grey=a.grey, **pose(text))
     else:
-        ob = put(scene, a.kind, a.level, a.colour, "DRIVING" if a.dusk else "OFF", old=a.old, grey=a.grey, **pose(a.pose))
+        ob = put(scene, a.kind, a.level, a.colour, "DRIVING" if a.dusk else "OFF", old=a.old, frame=a.frame, grey=a.grey, **pose(a.pose))
         print(len(ob.data.polygons), "triangles")
     print("ready", round(time.time() - t, 1), "s", flush=True)
-    stem = "_".join(q for q in (a.kind, "old" if a.old else "", "" if a.level == "close" else a.level, "dusk" if a.dusk else "", "grey" if a.grey else "", a.tag) if q)
+    stem = "_".join(q for q in (a.kind, "old" if a.old else "", "frame" if a.frame else "", "" if a.level == "close" else a.level, "dusk" if a.dusk else "", "grey" if a.grey else "", a.tag) if q)
     for n, at, to, lens, shape in [(n, *SHOTS[a.kind][n]) for n in a.shots.split(",") if n] + [(f"cam{i}", *cam_text(c)) for i, c in enumerate(a.cam)]:
         t = time.time()
         f = os.path.join(a.out, f"{stem}_{n}.jpg")

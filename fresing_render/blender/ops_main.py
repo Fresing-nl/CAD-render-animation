@@ -13,6 +13,7 @@ from bpy_extras.io_utils import ExportHelper, ImportHelper
 from ..core import render_time
 from ..core import rules as R
 from ..core.template import GroupLook, Scheme, Template
+from ..core.view_colours import OLDER
 from ..core.words import plural, verb
 from . import build, cameras, last_picture, logic, render, ui_header, world
 from ..core import units_text as ut
@@ -345,6 +346,22 @@ class FRESING_OT_group_select(bpy.types.Operator):
         return {"FINISHED"}
 
 
+def _selected_group_parts(context):
+    """Walk each selected branch once, even when the selection includes its children."""
+    tree = logic.Tree(context.scene)
+    seen = set()
+    for ob in context.selected_objects:
+        stack = [ob]
+        while stack:
+            part = stack.pop()
+            if part in seen:
+                continue
+            seen.add(part)
+            if part.get(build.PROP_KIND) == "part" and part.type == "MESH":
+                yield part
+            stack.extend(tree.children(part))
+
+
 class FRESING_OT_group_assign(bpy.types.Operator):
     """Puts the parts selected in the view in this group, whatever the rules say. Back to the rules undoes
     that"""
@@ -359,13 +376,9 @@ class FRESING_OT_group_assign(bpy.types.Operator):
             return {"CANCELLED"}
         group = s.groups[s.groups_index].name
         n = 0
-        tree = logic.Tree(context.scene)
-        for ob in context.selected_objects:
-            targets = [ob] + tree.descendants(ob)
-            for t in targets:
-                if t.get(build.PROP_KIND) == "part" and t.type == "MESH":
-                    t["fr_group_manual"] = group
-                    n += 1
+        for part in _selected_group_parts(context):
+            part["fr_group_manual"] = group
+            n += 1
         logic.apply_rules(context.scene)
         self.report({"INFO"}, f"{plural(n, 'part')} put in {group}")
         return {"FINISHED"}
@@ -381,12 +394,10 @@ class FRESING_OT_group_unassign(bpy.types.Operator):
 
     def execute(self, context):
         n = 0
-        tree = logic.Tree(context.scene)
-        for ob in context.selected_objects:
-            for t in [ob] + tree.descendants(ob):
-                if "fr_group_manual" in t:
-                    del t["fr_group_manual"]
-                    n += 1
+        for part in _selected_group_parts(context):
+            if "fr_group_manual" in part:
+                del part["fr_group_manual"]
+                n += 1
         logic.apply_rules(context.scene)
         self.report({"INFO"}, f"{plural(n, 'part')} {verb(n, 'follows', 'follow')} the rules again")
         return {"FINISHED"}
@@ -574,6 +585,7 @@ def _template_from_scene(scene) -> Template:
         "env_detail", "env_floor", "sea_state", "sea_foam", "sea_moving", "water_level", "photo_ground", "photo_height",
         "sea_under_look", *(u.prop for u in under.SLIDERS),
         "sky_weather") + (("env_look",) if s.is_property_set("env_look") else ())
+        + (("exposure_auto",) if s.exposure_auto != OLDER else ())
         + (("env_things",) if s.is_property_set("env_things") else ())
         + (states.STAND_KEYS if s.background == "SHOWROOM" else ())}
     from . import ship
@@ -637,6 +649,8 @@ def apply_template(scene, t: Template) -> None:
     level, props.QUIET_LEVEL[0] = props.QUIET_LEVEL[0], True
     if t.background.get("background") in states.OUTDOOR and "env_look" not in t.background:
         s.env_look = "PLAIN"                 # a template made before the real grounds, ship and quay (task 0638)
+    if "exposure" in t.background and "exposure_auto" not in t.background and s.exposure_auto != OLDER:
+        s.exposure_auto = OLDER              # a template from an older project (task 0855a): as it was seen there
     if t.background and "sky_weather" not in t.background:
         s.sky_weather = "SUN"                # a template made before the weather existed: a sunny sky
     if t.background.get("ship"):                 # task 0837b

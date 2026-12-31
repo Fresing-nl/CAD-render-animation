@@ -151,14 +151,20 @@ def check(scene) -> str:
         high = max(moved(x) for x in rt.areas)
         got = sum(len(x.things) for x in rt.areas)
         foam = max(float(x.pic["foam"].max()) for x in rt.areas)
+        mud = max(float(x.pic["cloud"].max()) for x in rt.areas)
+        band = MW.objects(scene).get("wet")
+        wet = len(band.data.vertices) if band is not None else 0
     finally:
         scene.frame_set(keep)
     if not n or gap > 0.1:
         raise ValueError(f"the moving water is {gap:.2f} mm off the river at its edge ({n} points)")
     if high < 0.05:
         raise ValueError(f"the water moves only {high * 1000:.0f} mm up and down")
+    if scene.fresing.moving_water.traces and (mud < 0.01 or not wet):
+        raise ValueError(f"the wheel stirs up no soil ({mud:.3f} kg/m2) or no part is wet ({wet} points)")
     dx = min(x.patch.dx for x in rt.areas) * 100
-    return (f"{plural(got, 'part')} in {plural(len(rt.areas), 'window')} of {dx:g} cm cells, waves over {high * 1000:.0f} mm, foam {foam:.2f}, "
+    return (f"{plural(got, 'part')} in {plural(len(rt.areas), 'window')} of {dx:g} cm cells, waves over {high * 1000:.0f} mm, foam {foam:.2f}, stirred-up "
+            f"soil {mud:.2f} kg/m2, "
             f"{gap:.3f} mm at the edge")
 
 

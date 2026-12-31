@@ -268,3 +268,44 @@ owner's PC should be quicker; that is an expectation, Heavy `heavy.generate` wil
 **Runs:** one, a full run (51658550151; the precheck chose full by itself as a shared file changed). One piece of it, the test tour's, was
 stopped at its 15 minutes on a slow runner, in the middle of an ordinary import; run once more: 7.0 min, green.
 
+
+---
+
+# 0860h – Generated yards, quays and fields (brief 28 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running · **Branch:** `claude/cool-cray-35l3tm`
+**Read first:** `tasks/0860/AREA-API.md`, `tasks/0860/GEN-API.md`, the study's section 5 (`tasks/0635-study-workshop-generator.md`) and `tasks/0635/proto/area_gen.py` (its rules, not its code: it stands on a stand-in terrain)
+**Area:** new `core/area_gen.py`, new `blender/maker_area.py`, `ops_maker_area.py`, `ui_maker_area.py`; small hooks in the Outdoor tab; tests, tour, PC check, guide. **Not:** `workshop_presets.py`, `maker_presets.py` (0860d, f), the fittings and things themselves (0860c, d), roads' own code (0629e runs in `core/roads.py`)
+
+1. **Generate… in the Outdoor tab,** as in the Workshop tab (0860b): three kinds with a picture – **industrial yard** (hall facing the gate, a store, fenced concrete, gate on the road, gravel parking, masts, containers, trees outside), **quay** (water, wall with bollards and fenders, apron, a hall facing the water, containers, a road in), **field with a road** (hills, a curved road, a shed on its pad, a track to the door, clumps of trees, sometimes a pond) – a size and a number; Again, Back, what you fixed stays.
+2. **It ends as ordinary Outdoor pieces:** 0860g's pads, surfaces, quay and fence, the app's roads, buildings, water and plants, each to be picked and changed afterwards. No drawing of its own. 0860g's pieces are not in the app's Outdoor tab yet except the pad under a car park (`maker_car_park.py`): bring surface, quay and fence in with their looks, and with a way to move, change and delete each one.
+3. **The user's machine stands where it stood:** a free place is kept for it, the ground under it does not move. A yard on a terrain that is there already asks first what may be replaced.
+4. **"Put this workshop on my terrain":** a pad under it and a road or track to its main door that meets the surface at the right height (0860g left that to you).
+5. **Same number, same yard,** on every PC and in later versions (rules' number and golden tests as in 0860a). **Never wrong:** no fence across a road, no container in a door's way or on the machine, no tree on a surface, water only where the quay is; 1,000 numbers a kind, and a count of what was left out and why.
+6. It must look real, not like a plan: use the grounds of 0800 with their worn edges and the plants there are; what is missing for that is named in the report.
+
+**Measure:** time from the click to the picture for each kind and size, triangles, the view's update beside the 11,500-part model.
+**Pictures for the owner's OK ("WAITING FOR YOU:"),** on a page: each kind with three numbers, from eye height and from above, one with a machine at work in it. A drydock (0641) and a portal crane are not in this task.
+**Done when:** the pictures have his OK · tour stop, PC-check line, function entry, guide · one green `[full run]`, `changes/0860h.md`, report, queued.
+
+
+---
+
+# 0860h, round 2 – more detail and more variety in the yard, the quay and the field
+
+**Who:** the chat of 0860h · **Model:** Opus · effort High · **Status:** open – can start (30 Dec 2026)
+**Starts from:** its own branch `claude/cool-cray-35l3tm`, `main` merged in (4 days of it: lists, `ui_maker_outdoor.py`, `core/functions/scene.py`)
+
+The owner, 30 Dec: "Not yet – more details and variability in the object could be added."
+**What the lead sees in the six pictures:** one flat grey slab from edge to edge, the same hall each time, three stacks of containers, four masts, and nothing in between. Nobody works there. From above it looks empty, from eye height bare.
+
+1. **The ground is never one slab:** joints and patches of different age, asphalt beside concrete beside gravel, repairs, drains with a fall, puddles, tyre marks where lorries turn, oil where they stand, weeds at the edge; painted lines, numbers, arrows, a crossing for walkers, a hatched field before each door.
+2. **It is laid out for work:** gate with a lodge and barrier, a way round, places for lorries **in which a truck with trailer fits and out of which it can drive**, bays before the doors, a store with aisles, waste, fuel or charging place, a place for the staff's cars and bicycles, a smoking shelter. By the kind: a yard for steel, for cable and pipe, for containers, for building material, a repair yard; a quay for heavy lift, for containers, for bulk; a field that is a building site, a lay-down area, a farm's yard.
+3. **Things, many and different:** from what the app has (props, 0860c fittings, 0860g pieces, 0884k loads, containers in their colours and ages, reels, pipes, timber, big bags, scaffolding, tarpaulins, tanks, generators, skips, ladders, hoses). Stacked, leaning, half empty, one fallen over. At least 60 different ones over all kinds; **no picture with the same thing twice in the same pose**, unless it is a stack.
+4. **It is in use:** vehicles that stand and that wait, forklifts, a crane that suits, people at work, by a slider Quiet … Busy; the machine keeps its room.
+5. **Halls and sheds differ:** kind, size, colour, age, doors, what is fixed to them, from the generator that is there (0860, 0820). 1018 brings houses and offices later: leave the place for them, build none.
+6. **The quay:** rails and crane tracks, bollards with ropes, fenders, ladders, shore power, a ship that lies there when there is room; calm water without foam patches (your own open point).
+7. **Not slower:** Medium yard at most 1.5 x today's time, the rest by copies of the same mesh. Measured as before, 1,000 numbers a kind without a fault, the checks also for lorry room (the swept path of 0884b).
+
+Two looks at it yourself before you show it: at eye height in five places of each, and from above; what is still bare is named in the report.
+**Page for his OK:** each kind in three numbers, eye height first, Quiet and Busy, two close by. Then "WAITING FOR YOU:".

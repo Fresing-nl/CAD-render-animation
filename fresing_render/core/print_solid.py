@@ -112,6 +112,20 @@ def box_of(m) -> tuple:
 
 # ---- graphs of triangles ------------------------------------------------------------------------------------------
 
+
+def moved(m, M):
+    return m.transform(np.asarray(M, float)[:3, :4])
+
+
+def cut_to(m, lo, hi):
+    """The part of a body inside a box."""
+    size = np.maximum(np.asarray(hi, float) - np.asarray(lo, float), 1e-6)
+    a, b = box_of(m)
+    if (a >= lo).all() and (b <= hi).all():
+        return m
+    return m ^ _mf().Manifold.cube(tuple(size)).translate(tuple(np.asarray(lo, float)))
+
+
 def labels(n: int, a, b) -> np.ndarray:
     """0 … k-1 per item: the same number for items joined by the pairs (a, b)."""
     lab = np.arange(n)

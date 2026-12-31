@@ -28,6 +28,8 @@ get their new length (no undo step: the caller pushes one, `ops_panels.undo_step
 - `drive.MODELS[kind] = fn(item, drive)` → a model with the item's own numbers (its measured wheelbase). Without it: `make(kind, preset)`.
 - `drive.SPEEDS[kind]` = m/s of a new drive · `drive.SURFACES[kind] = fn(scene, item)` → a `core.drive.Surface` (the sea). A surface
   without `walk` carries the thing level at `height(x, y)`.
+- **`drive.MOVES`, `drive.CLEARED`, `drive.GONE`** (0884c): what goes along and is no ground, Stop put everything back, a drive is about to be removed:
+  `tasks/0884/COMBO-API.md`.
 - **`drive.BAKE_HOOKS.setdefault(kind, []).append(fn)`**, `fn(k, b, item, ob, track, f0)`: called by Build after the thing's own keys;
   row i of `track` is frame `f0 + i`. **`drive.joint_keys(k, joint, label, f0, values)`** keys a joint at every frame and says which
   two steps move it at the same time (the later one takes over).

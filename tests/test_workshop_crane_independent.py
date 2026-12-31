@@ -356,8 +356,6 @@ def test_hook_point_and_rope_length_follow_the_joints():
     assert core.hook_point(c, hoist=s.limits["hoist"][1])[2] == pytest.approx(c.hook_low)
     assert core.rope_length(c, 0.0) == pytest.approx(s.block_gap) and s.block_gap > 0.2
     assert core.rope_length(c, 2.5) - core.rope_length(c, 0.0) == pytest.approx(2.5)
-    assert core.rope_value(0.0) > 0.01                                        # never a number near 0 (CLAUDE.md s. 8)
-    assert core.rope_value(3.0) - core.rope_value(1.0) == pytest.approx(2.0 / core.ROPE_KEY)
 
 
 def test_the_hook_hangs_under_the_trolley_and_its_seat_is_in_the_hook():
@@ -1033,26 +1031,24 @@ def test_the_joints_stop_at_their_limits(scene):
 # the rope
 # ----------------------------------------------------------------------------------------------------------------------
 
-def rope_driver(root):
+def rope_hook(scene, root):
+    """The rope's one modifier, when it hangs the falls on the hoist joint (task 0803c) and nothing else drives it."""
     wc, _, _, _ = mods()
-    keys = wc.objects(root)["rope/Hoist rope"].data.shape_keys
-    drivers = list(keys.animation_data.drivers) if keys is not None and keys.animation_data else []
-    return drivers[0].driver if drivers else None
+    ob = wc.objects(root)["rope/Hoist rope"]
+    ok = (len(ob.modifiers) == 1 and ob.modifiers[0].type == "HOOK" and ob.data.shape_keys is None
+          and ob.animation_data is None and ob.modifiers[0].object == wc.joint(scene, root, "hoist").motion)
+    return ob.modifiers[0] if ok else None
 
 
-def test_the_rope_follows_the_hook_by_a_simple_driver(scene):
-    """At many hoist values the drawn rope ends on the block's sheave axis; what moves it is a driver Blender runs
-    with "Auto Run Python Scripts" off (a simple expression on the hoist joint's value) – no handler, no Python."""
+def test_the_rope_follows_the_hook_by_a_hook_modifier(scene):
+    """At many hoist values the drawn rope ends on the block's sheave axis; what moves it is a Hook
+    modifier on the hoist joint – no handler, no driver, no Python (task 0803c)."""
     wc, joints, _, _ = mods()
     root = wc.make(scene)
     upd()
     c = wc.crane_of(root)
     s = core.sizes(c)
-    d = rope_driver(root)
-    assert d is not None and d.type == "SCRIPTED" and d.is_simple_expression and d.is_valid, d and d.expression
-    assert "." not in d.expression.replace("0.", "").replace(".0", "") and "(" not in d.expression, d.expression
-    hoist = wc.joint(scene, root, "hoist")
-    assert [v.targets[0].id for v in d.variables] == [hoist.motion]
+    assert rope_hook(scene, root) is not None
     gap0 = block_top_to_rope_end(root)                                        # the sheave axis below the block's top
     assert 0.0 < gap0 < 0.6
     top0 = world_verts(wc.objects(root)["rope/Hoist rope"])[:, 2].max()
@@ -1083,8 +1079,7 @@ def test_the_rope_follows_after_a_remake_and_after_save_and_reopen(scene, tmp_pa
             set_joints(scene, root, hoist=h)
             want = expected_world(root, c, *values_of(scene, root))["rope/Hoist rope"]
             assert np.abs(world_verts(wc.objects(root)["rope/Hoist rope"]) - want).max() < 3e-4, (kw, h)
-        d = rope_driver(root)
-        assert d is not None and d.is_simple_expression and d.is_valid, kw
+        assert rope_hook(scene, root) is not None, kw
     wc.lift_and_move(scene, root, (8.0, 0.0, 1.0), (18.0, 4.0, 1.5))
     set_joints(scene, root, bridge=3.0, trolley=1.0, hoist=2.5)
     name, data, hook = root.name, wc.crane_of(root).to_data(), wc.hook_point(scene, root).copy()
@@ -1100,8 +1095,7 @@ def test_the_rope_follows_after_a_remake_and_after_save_and_reopen(scene, tmp_pa
     assert values_of(sc, root) == pytest.approx([3.0, 1.0, 2.5], abs=1e-5)
     assert (wc.hook_point(sc, root) - hook).length < 1e-5
     assert [lm.name for lm in sc.fresing.lead_motions] == [wc.LIFT_AND_MOVE]
-    d = rope_driver(root)
-    assert d is not None and d.is_simple_expression and d.is_valid
+    assert rope_hook(sc, root) is not None
     for h in (2.5, 0.0, 4.0):
         set_joints(sc, root, hoist=h)
         want = expected_world(root, c, 3.0, 1.0, h)["rope/Hoist rope"]
@@ -1431,7 +1425,7 @@ def test_the_hoist_joint_the_user_removed_comes_back_with_its_rope(scene):
     assert wc.joint(scene, root, "hoist") is not None and len(scene.fresing.joints) == 3
     set_joints(scene, root, hoist=1.7)
     assert rope_gap(scene, root) < 2e-4, rope_gap(scene, root)
-    assert rope_driver(root) is not None
+    assert rope_hook(scene, root) is not None
 
 
 def test_a_joint_the_user_renamed_is_still_the_cranes(scene):
@@ -1467,7 +1461,7 @@ def test_a_part_the_user_deleted_comes_back_at_remake(scene, key):
     assert len(have) == n and key in have and all(under(ob, root) for ob in have.values())
     assert len(scene.fresing.joints) == 3
     moves_right(scene, root)
-    assert rope_driver(root) is not None and rope_driver(root).is_simple_expression
+    assert rope_hook(scene, root) is not None
 
 
 # Was FAULT 10: the user deletes a sub-assembly (the empty 'Trolley', 'Hook block' or 'Bridge'), remake makes it again

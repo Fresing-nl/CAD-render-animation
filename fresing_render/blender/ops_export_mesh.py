@@ -17,6 +17,8 @@ its progress in the status bar; Esc cancels. The Client view refuses it (not in 
 from __future__ import annotations
 
 import os
+import shutil
+import tempfile
 import time
 
 import bpy
@@ -30,6 +32,7 @@ from . import build, longjob
 
 TICK = 0.1                     # s of work between two redraws
 PER_PART_MAX = 1000            # up to this many parts: one object per part (names kept); more: one per subassembly
+STL_BATCH = 32_000             # vertices + triangles per temporary mesh, plus at most one part
 SCENE = "FR export"
 STATE: dict = {"running": False, "text": "", "last": "", "progress": 0.0, "ms": {}}   # the job now; tests, timings
 
@@ -84,19 +87,24 @@ def objects(context, what: str) -> list:
 
 def why_not(context, what: str) -> str:
     """Why nothing can be exported now ('' when it can)."""
+    return _checked_objects(context, what)[0]
+
+
+def _checked_objects(context, what: str) -> tuple[str, list]:
     scene = context.scene
     if scene is None or getattr(scene, "fresing", None) is None:
-        return "No Fresing project open"
+        return "No Fresing project open", []
     from . import review_try
     if review_try.blocked(scene):                # task 0777: an export never holds a tried value
-        return f"The export waits. {review_try.blocked(scene)}"
+        return f"The export waits. {review_try.blocked(scene)}", []
     if not build.model_roots(scene) and not any(True for _ in build.iter_parts(scene)):
-        return "No model in the project yet: import a STEP file first"
+        return "No model in the project yet: import a STEP file first", []
     if what == "SELECTION" and not context.selected_objects:
-        return "Nothing selected: click a part, subassembly or model in the view – or export the whole model"
-    if not objects(context, what):
-        return "Nothing of it is shown: show the parts first (hidden and left-out parts stay out)"
-    return ""
+        return "Nothing selected: click a part, subassembly or model in the view – or export the whole model", []
+    shown = objects(context, what)
+    if not shown:
+        return "Nothing of it is shown: show the parts first (hidden and left-out parts stay out)", []
+    return "", shown
 
 
 # ---------------------------------------------------------------------------
@@ -185,6 +193,7 @@ class Job:
         self.path = core.with_ext(bpy.path.abspath(path), fmt)
         self.per_part = bool(per_part) and fmt == "STL"
         self.text = "Starting"
+        self.folder = ""
         self.files: list = []
         self._tmp = None
         self._col = None
@@ -259,7 +268,7 @@ class Job:
         return self._build(me, acc)
 
     def _acc(self, S) -> dict:
-        return {"S": np.array(S, dtype=np.float64), "co": [], "tri": [], "mid": [], "order": {}, "off": 0}
+        return {"S": np.array(S, dtype=np.float64), "co": [], "tri": [], "mid": [], "order": {}, "off": 0, "faces": 0}
 
     def _add(self, acc, ob, dg) -> None:
         co, tri, mi, mats = self._triangles(ob, dg)
@@ -272,6 +281,7 @@ class Job:
             t = t[:, ::-1]
         acc["tri"].append(t)
         acc["off"] += len(co)
+        acc["faces"] += len(t)
         if self.fmt != "STL":
             order = acc["order"]
             lut = []
@@ -327,6 +337,47 @@ class Job:
         self._col.objects.link(ob)
         return ob
 
+    def _large_stl(self, dg, S, vl):
+        """Keep assembly order, but reuse one mesh. Blender still computes every normal and writes
+        every triangle. Binary STL has just one 80-byte header and a little-endian triangle count
+        before the 50-byte records. Stage beside the destination so Cancel leaves the old file alone."""
+        one = self._new_object("FR export")
+        one.select_set(True, view_layer=vl)
+        folder = os.path.dirname(self.path) or "."
+        os.makedirs(folder, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=folder) as temp:
+            path = os.path.join(temp, "batch.stl")
+            whole = os.path.join(temp, "whole.stl")
+            total = done = 0
+            n = len(self.objs)
+            acc = self._acc(S)
+            with open(whole, "wb") as out:
+                for _, items in self._groups():
+                    for it in items:
+                        self._add(acc, it, dg)
+                        done += 1
+                        if done % 200 == 0 and done < n:
+                            self.text = f"Preparing {done:,} of {plural(n, 'part')}".replace(",", " ")
+                            yield done / n
+                        if done < n and acc["off"] + acc["faces"] < STL_BATCH:
+                            continue
+                        expected = self._build(one.data, acc)
+                        acc = self._acc(S)
+                        self._write(path, vl)
+                        with open(path, "rb") as batch:
+                            header = batch.read(84)
+                            count = int.from_bytes(header[80:], "little")
+                            if count != expected or os.fstat(batch.fileno()).st_size != 84 + 50 * count:
+                                raise RuntimeError("Blender wrote an incomplete STL")
+                            if not out.tell():
+                                out.write(header)
+                            shutil.copyfileobj(batch, out)
+                            total += count
+                        os.unlink(path)
+                out.seek(80)
+                out.write(total.to_bytes(4, "little"))
+            os.replace(whole, self.path)
+
     # -- the steps -----------------------------------------------------------
 
     def steps(self):
@@ -341,18 +392,23 @@ class Job:
         n = len(self.objs)
         if self.per_part:                              # one object, its mesh filled again for every part
             names = core.unique_names(o.get(build.PROP_NAME, o.name) for o in self.objs)
-            folder = core.part_folder(self.path)
-            os.makedirs(folder, exist_ok=True)
+            self.folder = core.new_part_folder(self.path)
             one = self._new_object("FR export part")
             one.select_set(True, view_layer=vl)
             for i, (ob, name) in enumerate(zip(self.objs, names)):
                 self._fill(one.data, [ob], dg, S)
-                path = os.path.join(folder, name + ".stl")
+                path = os.path.join(self.folder, name + ".stl")
                 self._write(path, vl)
                 self.files.append(path)
                 if i % 20 == 0:
                     self.text = f"Writing {i + 1:,} of {n:,} files".replace(",", " ")
                     yield (i + 1) / n
+            self.ms["write"] = (time.perf_counter() - t0) * 1000.0
+            yield 1.0
+            return
+        if self.fmt == "STL" and n > PER_PART_MAX:
+            yield from self._large_stl(dg, S, vl)
+            self.files.append(self.path)
             self.ms["write"] = (time.perf_counter() - t0) * 1000.0
             yield 1.0
             return
@@ -432,7 +488,7 @@ class Job:
             self.cleanup()
 
     def finish(self) -> str:
-        return core.summary(self.fmt, len(self.objs), len(self.files), self.units, self.path)
+        return core.summary(self.fmt, len(self.objs), len(self.files), self.units, self.path, self.folder)
 
     def cleanup(self) -> None:
         """Remove everything made for the export in one go (``batch_remove``: one by one took minutes for 11,000
@@ -597,11 +653,10 @@ class FRESING_OT_export_mesh(bpy.types.Operator):
         hint.label(text="No pictures: OBJ / glTF get colours only.")
 
     def execute(self, context):
-        why = why_not(context, self.what)
+        why, objs = _checked_objects(context, self.what)
         if why:
             self.report({"WARNING"}, why)
             return {"CANCELLED"}
-        objs = objects(context, self.what)
         path = self.filepath or default_path(context.scene)
         self._job = Job(context, objs, self.fmt, self.units, path, self.per_part)
         STATE["last"] = self._job.path

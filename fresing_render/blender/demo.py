@@ -40,6 +40,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from dataclasses import dataclass
 from typing import Callable
@@ -70,7 +71,26 @@ def default_folder() -> str:
     return os.path.join(tour.documents_dir(), "Fresing Render", "Demo")
 
 
+def build_folder(folder: str) -> str:
+    """A private destination for this run, including its log and result. Keep absolute model paths valid."""
+    os.makedirs(folder, exist_ok=True)
+    return tempfile.mkdtemp(prefix=f"Build-{time.time_ns()}-", dir=folder)
+
+
 def project_dir(folder: str, version: str) -> str:
+    """Latest completed build, falling back to the original single-version layout."""
+    try:
+        with os.scandir(folder) as entries:
+            builds = sorted((e.path for e in entries if e.name.startswith("Build-")
+                             and e.is_dir(follow_symlinks=False)), reverse=True)
+        for base in builds:
+            path = os.path.join(base, version)
+            if (os.path.isfile(os.path.join(path, "demo.json"))
+                    and not os.path.lexists(os.path.join(path, "making.json"))
+                    and any(name.endswith(f" {version}.blend") for name in os.listdir(path))):
+                return path
+    except OSError:
+        pass
     return os.path.join(folder, version)
 
 
@@ -102,8 +122,14 @@ def read_summary(folder: str, version: str) -> dict:
         return {}
 
 
+# In-process progress callbacks know the requested base, even on a retry
+# whose working directory differs from the last finished project's.
+_ACTIVE: dict[tuple[str, str], str] = {}
+
+
 def cancel_path(folder: str, version: str) -> str:
-    return os.path.join(project_dir(folder, version), "cancel")
+    directory = _ACTIVE.get((os.path.abspath(folder), version)) or project_dir(folder, version)
+    return os.path.join(directory, "cancel")
 
 
 def exists(folder: str, version: str, title: str = "") -> bool:
@@ -130,9 +156,8 @@ def _write_json(path: str, data: dict) -> None:
         pass
 
 
-def remove(folder: str, version: str) -> str:
-    """Delete the demo of this version (a half-made one too). '' when gone, else why not."""
-    d = project_dir(folder, version)
+def discard_build(d: str) -> str:
+    """Only for the fresh directory reserved by this build, never a looked-up project."""
     for _ in range(10):
         shutil.rmtree(d, ignore_errors=True)
         if not os.path.exists(d):
@@ -429,9 +454,10 @@ def make_model(d: Demo):
 
 LOOKS = [
     # group, material, colour, part names (CAD names), only inside these machines ('' = anywhere)
-    ("Demo: orange", "paint_marine", "RAL 2004", ("HOOK BLOCK", "WINCH DRUM", "DRUM FLANGE"), ()),
+    ("Demo: orange", "paint_marine", "RAL 2004", ("WINCH LINE WEIGHT", "WINCH DRUM", "DRUM FLANGE"), ()),
     ("Demo: yellow structure", "paint_marine", "RAL 1003",
-     ("CRANE PEDESTAL", "CRANE HOUSE", "CRANE BOOM", "HOIST BEARING", "BOOM HEAD SHEAVE", "HEAD SHEAVE BRACKET"), ()),
+     ("CRANE PEDESTAL", "CRANE HOUSE", "CRANE BOOM", "HOIST BEARING", "HOIST BEARING CAP", "BOOM HEAD SHEAVE",
+      "HEAD SHEAVE BRACKET", "HOUSE HATCH", "LUFFING CYLINDER BARREL"), ()),
     ("Demo: non-slip deck", "powder_coat", "RAL 7037", ("MAIN DECK", "HATCH COVER"), ()),
     # the vessel (task 0153): hull paint above the boot top with run-down streaks, the black boot top and the red
     # antifouling with marine growth below the waterline, white superstructure, glass, galvanised outfitting
@@ -442,10 +468,12 @@ LOOKS = [
       "THRUSTER TUNNEL", "TUNNEL GEARBOX"), ()),
     ("Demo: propellers", "bronze", "", ("PROPELLER",), ()),
     ("Demo: superstructure", "paint_marine_streaks", "RAL 9010",
-     ("ACCOMMODATION", "BRIDGE", "MAST", "FUNNEL", "RADAR PEDESTAL", "RADAR SCANNER", "CRANE CAB"), ()),
+     ("ACCOMMODATION", "BRIDGE", "MAST", "FUNNEL", "RADAR PEDESTAL", "RADAR SCANNER", "CRANE CAB",
+      "PEDESTAL DOOR", "HOUSE DOOR", "COOLER HOUSING", "CAB AIR CONDITIONER"), ()),
     ("Demo: funnel tops", "paint_marine", "RAL 9005", ("FUNNEL TOP",), ()),
-    ("Demo: glass", "glass_tinted", "#3A4650", ("WINDOW", "BRIDGE WINDOW", "CAB WINDOW"), ()),
-    ("Demo: galvanised", "galvanized", "", ("RAILING", "DAVIT", "ANTENNA"), ()),
+    ("Demo: glass", "glass_tinted", "#3A4650", ("WINDOW", "BRIDGE WINDOW", "CAB GLASS"), ()),
+    ("Demo: galvanised", "galvanized", "", ("RAILING", "DAVIT", "ANTENNA", "HANDRAIL", "LADDER", "CRANE PLATFORM", "CAB LANDING",
+                                         "HOUSE LOUVRE", "HYDRAULIC PIPE", "PIPE BRACKET", "HEAD POST"), ()),
     ("Demo: lifeboats", "plastic_gloss", "RAL 2004", ("LIFEBOAT",), ()),
     ("Demo: deck fittings", "paint_marine", "RAL 9005",
      ("BOLLARD", "FAIRLEAD", "WINDLASS", "HAWSE PIPE", "ANCHOR", "RUBBING STRAKE"), ()),
@@ -655,6 +683,7 @@ def make_all_joints(d: Demo):
 # ---------------------------------------------------------------------------
 
 SLEW = "VESSEL: DECK CRANE: Slew"
+LUFF = "VESSEL: DECK CRANE: Luff"
 HOOK = "VESSEL: DECK CRANE: Hook lower"
 CRANE_SPOOL = "Crane hoist"
 CRANE_WIRE = "Crane hoist wire"
@@ -696,6 +725,44 @@ def _end_on(d: Demo, name: str, part) -> None:
     paths.set_end(sc, it, end, part)
 
 
+def luff_gap(scene, degrees: float) -> float:
+    """The boom luffed by ``degrees`` for a moment: how far (m) the rods' eyes stand from their pins on the boom at most,
+    or -1 when a cylinder did not get longer or shorter (the PC check and the tests)."""
+    import bpy
+
+    from . import cylinders, joints
+    s = scene.fresing
+    j = s.joints.get(LUFF)
+    was, before = joints.get_value(j), [cylinders.length_now(c) for c in s.cylinders]
+    joints.set_value(j, math.radians(degrees))
+    try:
+        for _ in range(2):
+            bpy.context.view_layer.update()
+        if not before or any(abs(cylinders.length_now(c) - b) < 0.05 for c, b in zip(s.cylinders, before)):
+            return -1.0
+        return max((c.rod_empty.matrix_world.translation - c.pin.matrix_world.translation).length for c in s.cylinders)
+    finally:
+        joints.set_value(j, was)
+        bpy.context.view_layer.update()
+
+
+def _luffing_cylinders(d: Demo) -> None:
+    """The two luffing cylinders under the boom (task 0807e) as the app's own cylinders: they follow the luff joint."""
+    from mathutils import Vector
+
+    from . import build, cylinders
+    root = d.root()
+    M = root.matrix_world
+    across = (M.to_3x3() @ Vector((0.0, 1.0, 0.0))).normalized()
+    house, boom = d.part("CRANE HOUSE", root=root), d.part("CRANE BOOM", root=root)
+    for c in d.sheet("route")["vessel"]["crane"]["cylinders"]:
+        pins = [M @ (Vector(c[k]) / 1000.0) for k in ("barrel_pin", "rod_pin")]
+        barrel, rod = (min((o for o in build.iter_parts(d.scene) if o.get(build.PROP_NAME) == f"LUFFING CYLINDER {k}"),
+                           key=lambda o: (Vector(d.middle(o)) - sum(pins, Vector()) / 2.0).length) for k in ("BARREL", "ROD"))
+        cylinders.create(d.scene, [barrel], [rod], (pins[0], across, barrel), (pins[1], across, rod), name=c["name"],
+                         barrel_carrier=house, rod_carrier=boom)
+
+
 @stage("crane", "The deck crane's hoist: its wire on the drum, the hook on the wire", after="joints")
 def crane_hoist(d: Demo):
     """The crane's hoist wire (in the CAD from the drum over the head sheave down to the hook block) becomes a cable on a
@@ -729,6 +796,7 @@ def crane_hoist(d: Demo):
     if sp.problem:
         raise RuntimeError(f"deck crane: {sp.problem}")
     joints.set_follows(sc, joints.find(sc, HOOK), CRANE_TRAVEL, ratio=1.0)
+    _luffing_cylinders(d)
     joints.refresh_couplings(sc)
     d.notes.append("spool: " + spool.summary(sc, sp))
     d.timings["crane"] = time.time() - t0
@@ -1003,7 +1071,7 @@ def _fresh(folder: str, version: str):
 
 
 def build_project(folder: str, version: str = "", small: bool = False, progress=None, only=(), kit=None) -> dict:
-    """Make the demo project of ``version`` in ``folder`` (an older one of that version is replaced). Returns
+    """Make the demo project of ``version`` in ``folder`` (keep all earlier builds). Returns
     {"path", "seconds" per stage, "timings", "notes"}. Raises Cancelled / RuntimeError; then nothing is left.
 
     ``kit`` (task 0228, a ``core/demo_kits.KitInfo`` of an added kit): the kit's demo instead of the app's own – only
@@ -1012,10 +1080,16 @@ def build_project(folder: str, version: str = "", small: bool = False, progress=
 
     from .. import __version__
     version = version or __version__
-    gone = remove(folder, version)
-    if gone:
-        raise RuntimeError(gone)
-    os.makedirs(project_dir(folder, version), exist_ok=True)
+    os.makedirs(folder, exist_ok=True)
+    base = folder
+    if project_dir(folder, version) != os.path.join(folder, version):
+        folder = build_folder(base)
+    try:
+        os.mkdir(os.path.join(folder, version))
+    except FileExistsError:
+        folder = build_folder(base)
+        os.mkdir(os.path.join(folder, version))
+    reserved = os.path.join(folder, version)
     state = {"stage": "", "text": "", "done": 0, "total": 0}
 
     def report(stage_title, text, done, total):
@@ -1034,6 +1108,8 @@ def build_project(folder: str, version: str = "", small: bool = False, progress=
     saved_template = p.default_template if p else ""
     if p:
         p.default_template = ""
+    key = (os.path.abspath(base), version)
+    _ACTIVE[key] = reserved
     try:
         with _kit_build(kit) as demo_class:
             scene = _fresh(folder, version)
@@ -1067,16 +1143,21 @@ def build_project(folder: str, version: str = "", small: bool = False, progress=
                 "animation": d.anim_name, "kit": kit.id if kit is not None else "", "frames": int(scene.frame_end - scene.frame_start + 1) if a else 0,
                 "seconds": round(max(b.start + b.duration for b in a.blocks), 1) if a and len(a.blocks) else 0.0,
                 "small": small})
-            bpy.ops.wm.save_as_mainfile(filepath=project_path(folder, version, title), check_existing=False)
+            if bpy.ops.wm.save_as_mainfile(filepath=out["path"], check_existing=False) != {"FINISHED"}:
+                raise RuntimeError("The demo project could not be saved")
     except BaseException:
         try:
             import bpy as _b
             _b.ops.wm.read_homefile(use_empty=True)        # let go of the files before deleting them
         except Exception:  # noqa: BLE001
             pass
-        remove(folder, version)
+        discard_build(reserved)
+        if folder != base:
+            with contextlib.suppress(OSError):
+                os.rmdir(folder)
         raise
     finally:
+        _ACTIVE.pop(key, None)
         if p:
             p.default_template = saved_template
     for f in (progress_path(folder, version), cancel_path(folder, version)):
@@ -1212,6 +1293,8 @@ def build_main(folder: str = "", small: bool = False, kit: str = "") -> int:
     from .. import __version__
     _line_buffered()
     folder = folder or (kit_folder(default_folder(), kit) if kit else default_folder())
+    if any(os.path.lexists(result_path(folder) + suffix) for suffix in ("", ".tmp")):
+        folder = build_folder(folder)
     os.makedirs(folder, exist_ok=True)
     t0 = time.time()
     info = None

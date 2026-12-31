@@ -21,7 +21,7 @@ def crane(tmp_path_factory):
     fresing_render.register()
     folder = str(tmp_path_factory.mktemp("0875b"))
     ts = tour.SETS["crane"]
-    scene = tour._fresh(ts.models, folder)
+    scene = tour._fresh(ts.models, folder, ts.quality)
     ts.build(tour.Build(scene, folder, "0875b"))
     bpy.context.view_layer.update()
     R.REMEMBER.clear()

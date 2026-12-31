@@ -25,7 +25,7 @@ def _has_model(context) -> bool:
 # ---------------------------------------------------------------------------------------------------------------
 
 class FRESING_OT_brochure(bpy.types.Operator):
-    """Sets the weather and light and a camera fitted to the whole model at a three-quarter view, in one click.
+    """Sets the weather and light and a camera on the selection or machine, in one click.
     Then Make > Picture (or F12) renders it. The camera is called "Brochure camera"; change anything afterwards"""
 
     bl_idname = "fresing.brochure"
@@ -39,7 +39,7 @@ class FRESING_OT_brochure(bpy.types.Operator):
         b = core.BROCHURES.get(properties.preset)
         if b is None:
             return cls.__doc__
-        return f"{b.tip}. One click sets the weather and a camera fitted to the whole model; then Make > Picture"
+        return f"{b.tip}. Frame the selection or machine in this light. Check the view before rendering"
 
     @classmethod
     def poll(cls, context):

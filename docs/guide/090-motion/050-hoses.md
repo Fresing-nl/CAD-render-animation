@@ -14,7 +14,8 @@ their fittings, a hose keeps its length, and a drag chain rolls over its bend, l
 1. Click the hose in the 3D view. (Not sure which part it is? **Find hoses and chains** selects the parts that
    are named like a hose, a cable or a drag chain, so you see what was found.)
 2. In 4 Motion > **Hoses and drag chains**, press **Add hose**. For a soft cable that hangs down, press **Add
-   cable** instead. Several hoses: click them one by one, or select them all, then press the button.
+   cable** instead. For a wire rope that runs over a winch or sheave, go to [Cables and paths](#cables).
+   Several hoses: click them one by one, or select them all, then press the button.
 3. The hose gets a line in the list. Move a joint (or a cylinder, or play an animation): the hose follows.
    A tick in its row means it works; the row says "too short" or "tight bend" when it does not.
 
@@ -84,10 +85,11 @@ draws links along it, and in the fold **More** you set the **Width** and **Heigh
 - A model update (1 Import) keeps your hoses and chains, and the settings you changed.
 - The clash check (6 Animation) leaves hoses and chains out.
 - Not in yet: hoses that push against other parts or each other, hoses with three ends, and bundles of cables.
-  A cable that runs over sheaves and winch drums is the next chapter, **Cables and paths**.
 
 <a id="draw-hose"></a>
 #### Draw a hose your CAD model does not have
+
+If a hose is missing from the CAD model, draw it by clicking its two ends and any points it must go through.
 
 Most CAD models have no hoses or cables. Draw them here, with a few clicks:
 

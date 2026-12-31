@@ -19,6 +19,7 @@ from mathutils.bvhtree import BVHTree
 import fresing_render
 from fresing_render.core import workshop_crane as core
 from fresing_render.core import workshop_crane_kinds as kinds
+from fresing_render.core import workshop_crane_light as light
 
 JIBS = ("JIB_PILLAR", "JIB_WALL")
 GANTRIES = ("GANTRY", "SEMI_GANTRY")
@@ -182,7 +183,7 @@ def test_wrong_choices_are_put_right():
 
 def test_the_choices_of_one_kind_as_another():
     for a, b in itertools.permutations(core.KINDS, 2):
-        data = (kinds.start(a) if a != "BRIDGE" else core.fitted(core.Crane())).to_data()
+        data = (light.start(a) if a in light.KINDS else kinds.start(a) if a != "BRIDGE" else core.fitted(core.Crane())).to_data()
         c = core.Crane.from_data({**data, "kind": b})
         assert c.kind == b and core.problems(c) == [] and core.fitted(c) == c, (a, b)
         assert core.parts(c)
@@ -443,6 +444,7 @@ def drawn(ob):
 
 def check(sc, root):
     """Every part of the crane is drawn where the core's shape is at the joints' values; limits, hook and rope too."""
+    from fresing_render.blender import crane_chain
     wc, joints, _ = mods()
     upd()
     c, have = wc.crane_of(root), wc.objects(root)
@@ -452,7 +454,11 @@ def check(sc, root):
     for g, pp in parts.items():
         for p in pp:
             want = corners(p, r @ m[g], 0.0) if p.moves is None else corners(p, m[g], v[2]) @ r[:3, :3].T + r[:3, 3]
-            assert np.abs(drawn(have[f"{g}/{p.name}"]) - want).max() < 5e-4, (c.kind, g, p.name)
+            ob = have[f"{g}/{p.name}"]
+            if crane_chain.told(ob).get("what") in ("feed", "carry"):
+                continue                                         # (a trailing cable: test_workshop_crane_light_blender.py)
+            with crane_chain.plain([ob]):                        # (a jib's chain, task 0831a: its tubes, not its links)
+                assert np.abs(drawn(ob) - want).max() < 5e-4, (c.kind, g, p.name)
     for k, spec in zip(KEYS, core.rig(c)):
         j = wc.joint(sc, root, k)
         lo, hi = (j.rot_min, j.rot_max) if j.kind == "ROTATE" else (j.slide_min, j.slide_max)
@@ -535,7 +541,7 @@ def test_a_sub_assembly_deleted_by_hand_comes_back(scene, kind, to):
                                             ("GANTRY", {}, "SEMI_GANTRY", {})])
 def test_lead_motion_pose_and_animation_after_a_remake(scene, tmp_path, kind, kw, to, kw2):
     """The crane's lead motion, a saved pose and a built animation still work with the crane made again."""
-    from fresing_render.blender import animation, lead_motions, states
+    from fresing_render.blender import animation, lead_motions, states, swing
     wc, joints, _ = mods()
     scene.fresing.out_folder = str(tmp_path)
     root = wc.make(scene, start(kind, **kw))
@@ -550,7 +556,8 @@ def test_lead_motion_pose_and_animation_after_a_remake(scene, tmp_path, kind, kw
     animation.bake(scene, a)
     scene.frame_set(12)
     wc.remake(scene, root, start(to, **kw2))
-    check(scene, root)
+    with swing.straight(scene):                      # (a new crane's load swings while built, task 0803c)
+        check(scene, root)
     lm = lead_motions.find(scene, wc.LIFT_AND_MOVE)
     assert lead_motions.problems(scene, lm) == []
     animation.bake(scene, scene.fresing.animations[0])
@@ -558,7 +565,8 @@ def test_lead_motion_pose_and_animation_after_a_remake(scene, tmp_path, kind, kw
     upd()
     lm = lead_motions.find(scene, wc.LIFT_AND_MOVE)
     assert {r.joint for r in lm.rows} == {wc.joint(scene, root, k).name for k in KEYS}
-    check(scene, root)
+    with swing.straight(scene):
+        check(scene, root)
     animation.clear_keys(scene)
     assert states.apply_pose(scene, "P")
     upd()

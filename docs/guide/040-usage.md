@@ -6,7 +6,7 @@ that to keep your side panel short: a favourites bar with your most used buttons
 hide a panel you never use, and a page **My usage** in [Fresing Settings](#settings) with where your time goes.
 
 **What is stored, and where.** One small text file, `fresing_usage.json`, in your Blender settings folder (the
-same folder as your preferences; **My usage > Show the file** opens it). It holds: how often you clicked each
+same folder as your preferences; **My usage > Show the file** shows it in its folder). It holds: how often you clicked each
 function's button and opened each panel, how many times the app was started, the active time per stage, the
 estimated time saved, your pins and the panels you hid. It holds no part names, no file names and nothing of your
 models. It belongs to your Windows user and stays when the app is updated. **Track my usage** (Settings > My usage) switches
@@ -18,8 +18,9 @@ runs, the PC check and the render queue never count.
 
 <img class="panel" src="img/usage_bar.png" alt="The left panel with the favourites bar: its title row with the fold arrow, the star and the gear">
 
-On the left panel, under the **Learning hub**, the bar shows the functions you use most (6 buttons; 5
-to 8 in Settings > Side panel). A function joins it once you have used it twice. **The bar is sorted when the app starts and
+On the left panel, under the **Learning hub**, the bar shows the functions you use most. Change **Buttons** under
+**Fresing > Settings… > Side panel** (6 by default, 5 to 8). The new size takes effect when the app next starts.
+A function can join the bar once you have used it twice. **The bar is sorted when the app starts and
 never while you work**, so a button does not move under your mouse.
 
 - **Click a favourite**: its section opens (as with the section tabs; **All** shows every section again) down to
@@ -37,8 +38,7 @@ title row says **1 question** when a question below is waiting.
 <a id="declutter"></a>
 ### A panel you never use: learn it or hide it
 
-When you have not used a panel in **3 app starts** (a setting in Settings > Side panel), a quiet question appears at the top of
-the Fresing tab: *"You haven't used Way covers recently. Maybe you do not know it yet?"* – with what the function does
+When you have not used a panel in **3 app starts** (**After starts** in **Fresing > Settings… > Side panel**), a quiet question appears under **Favourites** on the left of the view: *"You haven't used Way covers recently. Maybe you do not know it yet?"* – with what the function does
 in one line, and:
 
 <img class="panel" src="img/learn_question.png" alt="The question about an unused panel: Show me in the guide, Show me in the Learning hub, Add to my learning list, Hide it, Not now, Don't ask again">
@@ -47,6 +47,7 @@ in one line, and:
   button, so you can come back and choose.
 - **Show me in the Learning hub** – sets up the Learning hub's stop for it and points at its button (greyed, with the reason,
   when the tour has no stop for it; if the tour is not made yet it says so).
+- **Show me in a lesson** – opens the lesson at that function when there is a lesson step for it.
 - **Add to my learning list** – you come back to it later ([the list](#learning-list)).
 - **Hide it** – the panel goes out of your side panel, in every workspace except **Full access**.
 - **Not now** – the panel stays; it is not asked about again.
@@ -57,12 +58,12 @@ A panel that **What's new** has just listed is not asked about until 10 app star
 what you have not seen yet. A panel you hid shows again by itself when the project starts using it.
 
 <a id="tidy-up"></a>
-**Tidy up at any time:** **Hide what I don't use…** in the Workspace part (top of the Fresing tab) opens a window
-listing the panels you have not used lately, each with a tick. Tick the ones to hide and press **Hide**; they go out of
+**Tidy up at any time:** open **Workspace** on the left and click **Hide what I don't use…**. The window lists the panels you have not
+used lately, already ticked. Untick any you want to keep and press **Hide**; they go out of
 your side panel in every workspace except **Full access**, just like **Hide it** above.
 
-The three **Show me** buttons leave the question open and do not put the function on your learning list: **Add to my
-learning list** does that. At most one question per start, each panel once.
+Use **Add to my learning list** to keep a function for later. The app asks at most one question per start and
+asks about each panel once.
 **Never about a panel the open project uses**: a project with a way cover shows Way covers even when you hid it, and
 is never asked about it. Hiding changes nothing in the project or in renders, and it does not change the workspace
 itself – it is your own layer on top. To undo it: **Workspace > Back as it came** (it shows how many panels you hid)
@@ -75,8 +76,7 @@ A function you never use may be one you do not know yet – not one you do not w
 readily as to hide it, and keeps a short list of what you want to learn. Everything stays on your PC, like your usage
 counts. There are three ways onto the list: the question above; a **right-click on any button** that belongs to a
 function (**Add to my learning list**); and **What's new** after an update (**Add the new functions to my learning
-list**). Switch the whole thing off with **Offer to teach unused functions** and **Suggest what to learn next** in My
-usage.
+list**). Switch the whole thing off with **Offer to teach unused functions** and **Suggest what to learn next** in **Fresing > Settings… > Side panel**.
 
 <a id="learning-list"></a>
 ### My learning list
@@ -127,6 +127,8 @@ project does not use. Switch it off with **Suggest what to learn next** in Setti
 
 <a id="usage-profiles"></a>
 ### Profiles: your side panel as one file
+
+Open **Fresing > My usage…** for **Export profile…** and **Import profile…**.
 
 **Export profile…** saves the project's workspace together with your favourites bar (its pins, on/off, size) and
 the panels you hid (kept apart from the workspace's own settings), as one file in your **Workspaces** folder – the same kind of file as

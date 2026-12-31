@@ -96,7 +96,7 @@ def make(sp, level="near", split=False) -> Model:
         beacon(m, (-1.94, .44, H - .005), .062, .13)
     out += fr_badge(np.array([-3.80, .0, 1.545]), unit(-.955, 0, .30), .14, n)
     # ---- wheels
-    w = [*lug_tyre(R, TW, .315, 18 if n else 0, .040), *rim(.315, TW, .10, 10, holes=0)]
+    w = [*lug_tyre(R, TW, .315, 18, .040), *rim(.315, TW, .10, 10, holes=0)]
     out += on_axle(w, 0, .985, R, ("wheel_fl", "wheel_fr")) + on_axle(w, -WB, .985, R, ("wheel_rl", "wheel_rr"))
     for x in (0, -WB):
         out += [rbox("AXLE", "castiron", (.20, 1.44, .19), (x, 0, R), .05, 1), rbox("AXLE BOX", "castiron", (.38, .32, .34), (x, 0, R), .10, 2)]
@@ -115,4 +115,4 @@ def size(sp) -> Size:
     return Size(REAR, x, W, 10.81 if sp["boom"] == "up" else 2.68)
 
 
-DESIGN = Design("telehandler_site", "Building site, 4 t / 17 m, two stabilisers", "telehandler", size, make, weight=3.0, colour="RAL 1007", waist=lambda sp: 1.0)
+DESIGN = Design("telehandler_site", "Building site, 4 t / 17 m, two stabilisers", "telehandler", size, make, offered=False, weight=3.0, colour="RAL 1007", waist=lambda sp: 1.0)

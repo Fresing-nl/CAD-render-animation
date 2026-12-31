@@ -43,13 +43,14 @@ from mathutils import Matrix, Vector
 
 from ..core import tracks as T, units_text as ut
 from ..core.words import plural
-from . import build, chain_make, flex, joints
+from . import build, chain_make, flex, joints, track_chain
 
 TAG = "fr_track"                    # on a moving part, the loop object and an app-made wheel joint: the track's name
 ROLE = "fr_track_role"              # on a moving part: "link" / "rider"; on the loop object: "loop"
 MOD = "FR track"
 TREE = "FR track part"
 RUN_TREE = "FR track run"
+GROUND_TREE = "FR track run on ground"      # task 0922a: the same with every pin where the ground puts it
 RUN_MOD = "FR track run"            # on a track's run object
 LOOP = "FR track loop"              # + the track's name: the hidden table of the loop
 RUN = "FR track run"                # + the track's name: its run (one point per part, where it is drawn now)
@@ -455,11 +456,12 @@ def _sample(b, geometry, index, value, kind: str):
     return flex._sock(s.outputs, "Value")
 
 
-def _build_run(ng) -> None:
+def _build_run(ng, ground: bool = False) -> None:
     """On the run object's points (one per part, ``fr_c0`` its phase, ``fr_local`` its local matrix): ``fr_m`` = the
     world matrix the part is drawn with now: carrier · F(c) · local, c = floored_mod(Travel - BIAS + c0, Length), F
-    from the table (linear between its two samples round c). All parts of a track in one go (fields)."""
-    b = flex._Nodes(ng)
+    from the table (linear between its two samples round c). All parts of a track in one go (fields). ``ground`` (task
+    0922a): each pin stands where the ground under it puts it (``track_chain``), and the link goes from its pin to the next."""
+    b = chain_make._B(ng)
     gin, gout = b.new("NodeGroupInput"), b.new("NodeGroupOutput")
     c = _math(b, "FLOORED_MODULO", _math(b, "ADD", _math(b, "SUBTRACT", gin.outputs["Travel"], BIAS),
                                          _attr(b, "fr_c0", "FLOAT")), gin.outputs["Length"])
@@ -482,8 +484,15 @@ def _build_run(ng) -> None:
         return flex._sock(mix.outputs, "Result")
 
     place = b.new("FunctionNodeCombineTransform")
-    b.link(mixed(lambda: b.new("GeometryNodeInputPosition").outputs[0]), place.inputs["Translation"])
-    b.link(flex._rotation(b, mixed(lambda: _attr(b, "fr_x", "FLOAT_VECTOR")),
+    pin, along = mixed(lambda: b.new("GeometryNodeInputPosition").outputs[0]), mixed(lambda: _attr(b, "fr_x", "FLOAT_VECTOR"))
+    if ground:
+        G = gin.outputs
+        nr = b.f("DIVIDE", b.f("SUBTRACT", _attr(b, "fr_c0", "FLOAT"), G["Start"]), G["Step"])
+        d0, d1 = track_chain.offsets(b, G, b.floor(b.f("ADD", nr, 0.5)))
+        pin = b.v("ADD", pin, d0)
+        along = b.v("ADD", b.v("SCALE", along, G["Step"]), b.v("SUBTRACT", d1, d0))
+    b.link(pin, place.inputs["Translation"])
+    b.link(flex._rotation(b, along,
                           mixed(lambda: _attr(b, "fr_z", "FLOAT_VECTOR"))), place.inputs["Rotation"])
     carrier = b.new("GeometryNodeObjectInfo", transform_space="ORIGINAL")
     b.link(gin.outputs["Carrier"], carrier.inputs["Object"])
@@ -516,6 +525,9 @@ def _build_part(ng) -> None:
 TREES = {"run": (RUN_TREE, (("Table", "NodeSocketObject"), ("Carrier", "NodeSocketObject"),
                             ("Length", "NodeSocketFloat"), ("Count", "NodeSocketInt"), ("Travel", "NodeSocketFloat")),
                  _build_run),
+         "ground": (GROUND_TREE, (("Table", "NodeSocketObject"), ("Carrier", "NodeSocketObject"),
+                                  ("Length", "NodeSocketFloat"), ("Count", "NodeSocketInt"), ("Travel", "NodeSocketFloat"),
+                                  *track_chain.INPUTS), lambda ng: _build_run(ng, True)),
          "part": (TREE, (("Run", "NodeSocketObject"), ("Index", "NodeSocketInt")), _build_part)}
 
 
@@ -547,7 +559,7 @@ def _inputs(ng) -> dict:
 
 
 def _drop_unused_tree() -> None:
-    for name in (TREE, TREE + " old", RUN_TREE, RUN_TREE + " old"):
+    for name in (TREE, TREE + " old", RUN_TREE, RUN_TREE + " old", GROUND_TREE, GROUND_TREE + " old"):
         ng = bpy.data.node_groups.get(name)
         if ng is not None and ng.users == 0:
             bpy.data.node_groups.remove(ng)
@@ -632,6 +644,7 @@ def _set_run(scene, item, rows: list, count: int):
 
 
 def _remove_loop(scene, item) -> None:
+    track_chain.forget(scene, item)
     if chain_make.is_made(item):
         chain_make.undraw(scene, item)
     for role in ("run", "loop"):
@@ -1381,7 +1394,15 @@ def matrix_now(scene, item, ob) -> np.ndarray:
         return _np(ob.matrix_world)
     c = r["c0"] + travel_now(scene, item)
     local = np.array(r["local"]).reshape(4, 4)
-    return _np(item.carrier.matrix_world) @ frame_at(scene, item, c) @ local
+    F = frame_at(scene, item, c)
+    off = track_chain.offsets_now(scene, item)
+    if off is not None:                                    # (task 0922a: on the ground under it)
+        i = int(round((r["c0"] - track_chain.start_of(item)) / (item.length / len(off))))
+        d = off[(i + 1) % len(off)] - off[i % len(off)]
+        x = T._unit(F[:3, 0] * item.length / len(off) + d)
+        y = T._unit(np.cross(F[:3, 2], x))
+        F[:3, 0], F[:3, 1], F[:3, 2], F[:3, 3] = x, y, np.cross(x, y), F[:3, 3] + off[i % len(off)]
+    return _np(item.carrier.matrix_world) @ F @ local
 
 
 def hinge_world(scene, item, ob) -> tuple:

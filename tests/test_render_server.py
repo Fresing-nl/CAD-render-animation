@@ -6,6 +6,7 @@ import errno
 import hashlib
 import json
 import os
+import re
 import signal
 import socket
 import subprocess
@@ -60,12 +61,11 @@ def test_a_film_comes_back_and_the_server_keeps_no_run(farm, state, tmp_path):
 def test_both_cards_share_the_film_and_the_faster_does_more(farm, state, tmp_path):
     q = make_queue(tmp_path, tell={"slow": 0.15})
     p = send(state, q)
-    made = until(lambda: farm.runs() and os.path.join(farm.runs()[0], "made.txt"))
     rows = []
     while p.poll() is None:
-        try:
-            rows = open(made).read().split("\n")[:-1] or rows
-        except OSError:
+        try:                                      # (looked up each time: a run's folder has another name until all of it has come)
+            rows = open(os.path.join(farm.runs()[0], "made.txt")).read().split("\n")[:-1] or rows
+        except (OSError, IndexError):
             pass
         time.sleep(0.02)
     rows = [r.split(" by ") for r in rows]
@@ -179,7 +179,8 @@ def test_a_frame_that_always_stops_blender_is_named_the_rest_is_kept(farm, state
     q = make_queue(tmp_path, tell={"die": [5, 99]})
     send(state, q, wait=True)
     j = job(q)
-    assert j["status"] == "FAILED" and "Picture 5 stopped the server's Blender 3 times" in j["message"], j
+    # (4: the other card had taken it once more before the third stop was counted)
+    assert j["status"] == "FAILED" and re.search("Picture 5 stopped the server's Blender [34] times", j["message"]), j
     assert frames(tmp_path) == [f for f in ALL if f != 5]
 
 
@@ -457,7 +458,7 @@ def test_the_servers_disk_is_full(tmp_path):
         farm.off()
 
 
-def test_what_nobody_fetches_goes_after_its_days(tmp_path):
+def test_unconfirmed_pictures_outlive_the_project_cache(tmp_path):
     farm = RF.Farm(tmp_path, extra=("--keep-days", str(2.0 / 86400)))
     try:
         q = make_queue(tmp_path)
@@ -466,10 +467,12 @@ def test_what_nobody_fetches_goes_after_its_days(tmp_path):
               and json.load(open(os.path.join(q, "server_run.json")))["started"])
         p.kill()
         p.wait()
-        files = os.path.join(farm.root, "users", "anna", "files")
-        until(lambda: farm.runs() == [] and os.listdir(files) == [])
+        run = farm.runs()[0]
+        until(lambda: os.path.exists(os.path.join(run, "over.json")))
+        time.sleep(3)
+        assert farm.runs() == [run]
         send(farm.state_file(tmp_path), q, wait=True)
-        assert job(q)["status"] == "FAILED" and "Render again" in job(q)["message"]
+        assert job(q)["status"] == "DONE" and frames(tmp_path) == ALL and not farm.runs()
     finally:
         farm.off()
 
@@ -542,6 +545,8 @@ def lied(tmp_path, name, data, sha=None, size=None):
 
     def answer(do, path):
         asked.append(path)
+        if path == "/hello":
+            return {"user": "anna"}
         if path == "/missing":
             return []
         if path == "/frames":

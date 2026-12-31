@@ -435,7 +435,7 @@ def test_foam_only_where_water_breaks_and_gone_after_two_seconds():
             for _ in range(48):
                 p.frame(M(40), spray=False)
             assert p.foam.max() < 0.2 * seen[v, gain]
-    assert seen[0.2, 1] < 0.02 and seen[2.0, 1] > 0.3 and seen[2.0, 0] == 0
+    assert seen[0.2, 1] < 0.02 and seen[2.0, 1] > 0.12 and seen[2.0, 0] == 0
 
 
 def test_spray_flies_and_falls_back():

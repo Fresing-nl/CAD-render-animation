@@ -60,12 +60,29 @@ SKIPS_ON_GITHUB = {"tests/test_web3d_keys.py", "tests/test_lifting_reach_indepen
                    "tests/test_weld_symbols_independent.py"}  # task 0766: one skip ("bounds is not called late"), always
 
 
-def load_times(path: str = TIMES) -> dict:
+SECS_MARK = re.compile(r"(?m)^SECS = (\d+(?:\.\d+)?)[ \t]*(?:#.*)?$")
+MOST_SECS = 3600.0        # a file that states more, or 0, states nothing (a slip of the finger made 297 jobs)
+
+
+def load_times(path: str = TIMES, root: str = ROOT) -> dict:
+    """tools/ci_times.json; a test file not recorded yet counts with the seconds it states itself (``SECS = 40`` at its top,
+    task 1022: in its own file, so two tasks never write the same line)."""
     try:
         with open(path, encoding="utf-8") as fh:
-            return json.load(fh)
+            times = json.load(fh)
     except (OSError, ValueError):
         return {}
+    for f in without_time(times, root):
+        with open(os.path.join(root, f), encoding="utf-8") as fh:
+            said = SECS_MARK.findall(fh.read())        # the last one: a docstring may show how it is written
+        if said and 0 < float(said[-1]) <= MOST_SECS:
+            times.setdefault("pytest_files", {})[f] = float(said[-1])
+    return times
+
+
+def without_time(times: dict, root: str = ROOT) -> list[str]:
+    """The test files ``times`` has no seconds for."""
+    return [f for f in test_files(root) if f not in times.get("pytest_files", {})]
 
 
 def test_files(root: str = ROOT) -> list[str]:
@@ -163,7 +180,7 @@ IMPORT_HOPS = 2                                    # a file no test names: follo
 LANE_MARKS = ((re.compile(r"^(SETTINGS_SECTIONS|SETTINGS_PAGES|PREFS)\s*[:=]", re.M),
                {"tests/test_settings_sections.py"}, "Settings sections / preferences"),
               # task 0880b: … and a module with settings of its own in the project (blender/module_props.py)
-              (re.compile(r"\b(SCENE_PROPS|MAKER_PROPS|JOINT_PROPS|STEP_PROPS)\b"),      # (anywhere: the test says where it is not found)
+              (re.compile(r"\b(SCENE_PROPS|MAKER_PROPS|JOINT_PROPS|STEP_PROPS|CRANE_PROPS|WINCH_PROPS)\b"),      # (anywhere: the test says where it is not found)
                {"tests/test_module_props.py", "tests/test_compat_fields.py"}, "settings of its own in the project"))
 
 

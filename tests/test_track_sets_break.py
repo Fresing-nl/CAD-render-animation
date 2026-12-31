@@ -9,6 +9,7 @@ import time
 
 import numpy as np
 import pytest
+import steady
 
 from fresing_render.core import track_ride as T
 
@@ -451,9 +452,9 @@ def test_60_s_of_film_and_100_m(saved):
     assert all(abs(joints.get_value(j) - way) < 1e-3 for k, j in TR.joints_of(scene, rig).items() if k.endswith(".run"))
     scene, rig = opened(saved)
     sheet(rough, x1=60, step=0.5)
-    t0 = time.process_time()
+    mark = steady.start()
     build_drive(scene, rig, [(0, 0), (45, 0)], 0.75)
-    assert scene.frame_end >= 1500 and time.process_time() - t0 < 20.0
+    assert scene.frame_end >= 1500 and steady.since(mark) < 20.0
 
 
 @pytest.mark.parametrize("how", ["500 m away and turned", "mirrored across", "drawn twice as large"])

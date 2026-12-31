@@ -15,7 +15,7 @@ fn(id="web.for_customer", order=1690, short="For the customer", title="For the c
    family="web", panel="FRESING_PT_web3d", prop="animation_shown", guide="for-the-customer", tour=("web3d",),
    pccheck=("outputs.customer",), since="0.2.400")
 fn(id="web.export", order=1990, task_ws=('sales', 'animator', 'video', 'houses'), title="Web 3D model", family="web", panel="FRESING_PT_web3d", button="fresing.web3d_export",
-   guide="web3d", tour=("web3d",), pccheck=("web3d.export", "web3d.small", "web3d.look_size"), since="0.2.77", changed="0.2.647",
+   guide="web3d", tour=("web3d", "travel_check"), pccheck=("web3d.export", "web3d.small", "web3d.look_size"), since="0.2.77", changed="0.2.647",
    manual_estimate=("use", 7200, "bake the materials, export a glTF and build a viewer page"))
 fn(id="web.surroundings", order=2000, task_ws=('sales', 'houses'), title="Web 3D model with surroundings", family="web", panel="FRESING_PT_web3d",
    prop="env_mode", guide="web3d-surroundings", tour=("web3d_env",), pccheck=("web3d.surroundings",),
@@ -29,6 +29,9 @@ fn(id="web.sea_type", order=2005, short="Sea on 3D page", title="Web 3D model: t
 fn(id="web.wake", order=2007, short="Wake on 3D page", title="Web 3D model: the water behind the vessel on the page, with a tick at Export and a button on the page",
    family="web", panel="FRESING_PT_web3d", prop="env_wake", guide="web3d-wake", tour=("web3d_wake",), pccheck=("web3d.wake",),
    since="0.2.682")
+fn(id="web.sail", order=2008, short="Sail on 3D page", title="Web 3D model: vessels that sail and things that float on the page; the view stays or goes with a vessel",
+   family="web", panel="FRESING_PT_web3d", prop="env_sail", guide="web3d-sail", tour=("web3d_sail",), pccheck=("web3d.sail",),
+   since="0.2.688")
 fn(id="web.marine_detail", order=2010, title="Web 3D model: Marine detail Normal / Fine", family="web", panel="FRESING_PT_web3d",
    prop="marine_detail", guide="web3d-marine", tour=("web3d",), pccheck=("web3d.export",), since="0.2.126")
 fn(id="web.light", order=2020, task_ws=('sales', 'houses'), title="Web 3D model with baked light", family="web", panel="FRESING_PT_web3d", prop="light",

@@ -2,7 +2,7 @@
 the two pins; what hangs – auger, magnet, clamshell, orange peel – hangs straight down from a ball of joints."""
 from __future__ import annotations
 
-from ._kit import (BOTH, Bench, Field, FRONT, Move, Node, Number, Option, Put, Ram, Rig, SIDE, TOP, Tool, WEAR, bar, carries, dig_scale, ears, goods, hose, level, load_mass, load_put, math, np, nut, pieces, pinned, plate, plus,  # noqa: F401
+from ._kit import (BOTH, OIL, Bench, Field, FRONT, Move, Node, Number, Option, Put, Ram, Rig, SIDE, TOP, Tool, WEAR, bar, carries, dig_scale, ears, goods, hose, level, load_mass, load_put, math, np, nut, pieces, pinned, plate, plumb, plus,  # noqa: F401
                    put, rbox, revolve, ring, rounded, tube)
 
 MID = .165                              # the middle of the head plate over the end pin, metres at scale 1 (``_kit.ears``)
@@ -53,11 +53,18 @@ def d_link(v):
     return b.done()
 
 
+def oil(base) -> tuple:
+    """Where a tool's oil comes from: (node, metres behind the tool's pin and over it at scale 1). The stick; under something that tilts and turns: its lower
+    side (task 0908a)."""
+    return ("stick", .62, -.04) if base == "bucket" else (base, OIL, .21)
+
+
 def feed(v, base, at) -> list:
     """The two hoses from the stick to a tool that needs oil, outside the link; their feet stand on the head plate (``d_plugs``)."""
     s = dig_scale(v)
     y = .33 * s
-    return [hose(f"tool_hose_{k + 1}", "Hose to the tool", "stick", ("stick", plus(at, -.62 * s, q * y, -.04 * s)), (1, 0, 0), (base, plus(at, (HEAD + .02) * s, q * y, mid(s))), (0, 0, 1), .016 * max(s, .6), 1.04) for k, q in enumerate(BOTH)]
+    on, back, up = oil(base)
+    return [hose(f"tool_hose_{k + 1}", "Hose to the tool", on, (on, plus(at, -back * s, q * y, up * s)), (1, 0, 0), (base, plus(at, (HEAD + .02) * s, q * y, mid(s))), (0, 0, 1), .016 * max(s, .6), 1.04) for k, q in enumerate(BOTH)]
 
 
 def d_plugs(v):
@@ -79,8 +86,8 @@ def d_clips(v):
 def fed(rig):
     """A rig with those hoses."""
     def made(v, base, at):
-        R, s = rig(v, base, at), dig_scale(v)
-        return Rig(R.moves, list(R.nodes.values()), [*R.puts, put("digger_tools", "plugs", (s,), base, plus(at, (HEAD + .02) * s, 0, mid(s))), put("digger_tools", "clips", (s,), "stick", plus(at, -.62 * s, 0, -.04 * s))], R.rams, [*R.lines, *feed(v, base, at)])
+        R, s, (on, back, up) = rig(v, base, at), dig_scale(v), oil(base)
+        return Rig(R.moves, list(R.nodes.values()), [*R.puts, put("digger_tools", "plugs", (s,), base, plus(at, (HEAD + .02) * s, 0, mid(s))), *([put("digger_tools", "clips", (s,), on, plus(at, -back * s, 0, up * s))] if on == "stick" else [])], R.rams, [*R.lines, *feed(v, base, at)])
     return made
 
 
@@ -265,7 +272,7 @@ def hanger(v, base, at, drop):
     s = dig_scale(v)
     x = round(HANG * s, 3)
     H = plus(at, x, 0, mid(s))
-    N = [level("tool_hang", "Tool, hanging", base, H), Node("tool_ring", "Tool, turning", "tool_hang", plus(H, 0, 0, -drop), "z", lambda p, _a: p["turn"])]
+    N = [*([level("tool_hang", "Tool, hanging", base, H)] if base == "bucket" else plumb("tool_hang", "Tool, hanging", base, H)), Node("tool_ring", "Tool, turning", "tool_hang", plus(H, 0, 0, -drop), "z", lambda p, _a: p["turn"])]
     return s, H, N, [put("digger_tools", "hanghead", (s, x), base, at), put("digger_tools", "link", (s, .20 * s), "tool_hang", H)]
 
 
@@ -323,7 +330,7 @@ def r_auger(v, base, at):
     r = round((v.wide if v.wide is not None else .5 * s) / 2, 3)
     L = round(1.5 * s, 2)
     P = plus(at, 0, 0, -.26 * s)
-    N[1] = Node("tool_ring", "Auger, turning", "tool_hang", P, "z", lambda p, _a: p["turn"])
+    N[-1] = Node("tool_ring", "Auger, turning", "tool_hang", P, "z", lambda p, _a: p["turn"])
     return Rig([Move("turn", "Tool turned", -180.0, 180.0)], N, [*Q, put("digger_tools", "auger_drive", (s, r, L), "tool_hang", P), put("digger_tools", "auger", (s, r, L), "tool_ring", P)])
 
 

@@ -19,6 +19,7 @@ from ..core import vessel_motion as core_vm
 from ..core import web3d as core
 from ..core import web3d_env as env
 from ..core import web3d_sea
+from ..core import view_colours
 from ..core import assets_caps
 
 CHOICE_KEYS = tuple(env.default_choice())
@@ -90,7 +91,7 @@ def fill_from_project(scene) -> None:
     """Set the panel's ticks from the project (the project itself does not change)."""
     w = scene.fresing.web3d
     for k, v in from_project(scene).items():
-        if k in ("quality", "auto", "haze_strength", "rain_strength", "haze", "rain", "sea_detail", "wake"):
+        if k in ("quality", "auto", "haze_strength", "rain_strength", "haze", "rain", "sea_detail", "wake", "sail"):
             continue
         setattr(w, "env_" + k, v)
 
@@ -367,8 +368,25 @@ def caps_line(scene, ch: dict, size: int) -> str:
     return assets_caps.line(photo, looks)
 
 
+def page_exposure(s, sun_height: float | None) -> float:
+    """The page's exposure (task 0855a): the project's, or – while that is still the app's own – what the light on the
+    page needs: less glare under a sun ``sun_height`` degrees high, none to take off without one (None)."""
+    want = 0.0 if sun_height is None else view_colours.sun_glare(1.0, sun_height)
+    from . import weather
+    if weather.sky_on(s.id_data) and s.exposure_auto == 0.0:      # the slider adds to what Weather & time takes off
+        return float(s.exposure) + want
+    return float(view_colours.settle(s.exposure, s.exposure_auto, want)[0])
+
+
 def sky_block(scene, ch: dict) -> tuple[dict, dict]:
     """(the settings block's ``sky``, pictures {id: (mime, bytes)})."""
+    sky, pictures = _sky_block(scene, ch)
+    if scene.fresing.true_colours:           # task 0855a: only then (an older project's page is what it was)
+        sky["colours"] = "true"
+    return sky, pictures
+
+
+def _sky_block(scene, ch: dict) -> tuple[dict, dict]:
     from . import web3d
     s = scene.fresing
     q = env.QUALITY.get(ch.get("quality"), env.QUALITY["BALANCED"])
@@ -379,8 +397,9 @@ def sky_block(scene, ch: dict) -> tuple[dict, dict]:
             height, turn = float(ch["sun_height"]), float(ch["sun_direction"])
         else:
             height, turn = float(s.sun_elevation), float(s.light_rotation)
+        sunny = ch.get("sky_source") == "TIME" or light_kind(s) != "OVERCAST"
         block = {"kind": "SKY", "sun": env.sun_vector(height, turn), "strength": float(s.light_strength),
-                 "exposure": float(s.exposure), "sun_table": env.sun_table()}      # task 0369: the app's light
+                 "exposure": page_exposure(s, height if sunny else None), "sun_table": env.sun_table()}      # task 0369: the app's light
         pictures = {}
         if ch.get("sky_source") != "TIME" and light_kind(s) == "OVERCAST":
             # task 0382 (row B): the app lights an overcast sky with its own picture (world.LOOK_IMAGES); the page
@@ -400,6 +419,7 @@ def sky_block(scene, ch: dict) -> tuple[dict, dict]:
             block["floor"] = floor          # task 0382: the app's floor under the sky lights the parts from below
         return block, pictures
     img, rotation, shown = pic
+    exposure = page_exposure(s, None)
     src = _image_pixels(img)
     light = env.shrink(env.equirect_for_page(src, rotation, min(1024, img.size[0])), q["light"])
     _sun, share = env.brightest(light)
@@ -413,19 +433,20 @@ def sky_block(scene, ch: dict) -> tuple[dict, dict]:
     pictures = {"light": ("image/vnd.radiance", env.hdr_bytes(light))}
     block = {"kind": "PHOTO", "sun": sun, "sun_share": min(3.0, share / 6.0), "strength": float(s.light_strength),
              "sun_power": round(power, 4), "sun_colour": sun_colour, "shadow": env.shadow_share(light, power, sun),
-             "exposure": float(s.exposure), "light": "light", "photo": None, "horizon": horizon}
+             "exposure": exposure, "light": "light", "photo": None, "horizon": horizon}
     if shown:
         width = min(q["sky"], 2 ** int(math.log2(max(img.size[0], 256))))
         width = assets_caps.pack_cap(is_pack(img), width, "photo")      # task 0364: never a full-size pack file
         bg = env.equirect_for_page(src, rotation, width) * float(s.light_strength)
-        mapped = env.agx(bg, 2.0 ** float(s.exposure) * 1.15)
+        mapped = env.shown(bg, 2.0 ** exposure * 1.15, s.true_colours)
         rgb = core.to_bytes(core.linear_to_srgb(mapped))
         pictures["photo"] = ("image/jpeg", web3d.jpeg(np.flipud(rgb), env.SKY_JPG_QUALITY))
         block["photo"] = "photo"
     else:                                   # a plain background: the project's colour as the app shows it
         colour = s.background_color if s.background == "COLOR" else (0.9, 0.92, 0.95)
-        shown_c = env.agx(np.array([[float(c) for c in colour[:3]]]),
-                          2.0 ** float(s.exposure) * 1.15)[0]
+        plain = np.array([[float(c) for c in colour[:3]]])
+        # task 0855a: with the new colours the colour itself, as Render image puts it behind the machine
+        shown_c = plain[0] if s.true_colours else env.agx(plain, 2.0 ** exposure * 1.15)[0]
         block["background"] = [float(c) for c in shown_c]
         block["horizon"] = [float(c) for c in colour[:3]]
     return block, pictures
@@ -448,7 +469,8 @@ def block(scene, ch: dict, model_min, model_max, floor: float) -> tuple[dict, di
             pictures[web3d_sea.DETAIL_PICTURE] = ("image/jpeg", web3d.jpeg(
                 np.repeat(np.flipud(sheet)[..., None], 3, axis=2), web3d_sea.DETAIL_QUALITY))
     from . import web3d_wake                 # task 0844a: the water behind the vessel – only with the tick and a wake
-    trail = web3d_wake.block(scene, sea) if ch.get("wake") else None
+    from . import web3d_sail
+    trail = web3d_wake.block(scene, sea, web3d_sail.goes(scene)) if ch.get("wake") else None
     if trail is not None:
         st["wake"], picture = trail
         if picture is not None:
