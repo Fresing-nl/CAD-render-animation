@@ -3827,6 +3827,60 @@ def maker_plants_brush(ctx):
             f"bushes; Map dots {sum(dots.values())}")
 
 
+@line("scene.plants_region", "Surroundings maker: the plants of another part of the world (Region, From a place…)", "next",
+      what="Fresing > Surroundings maker…, Outdoor, 5 Plants and rocks on the test ground round the crane: From a "
+           "place… with a port in Taiwan (Tropical coast) and then the Region list's Mediterranean, every painted "
+           "place kept, back to no region gives the plants as before, the region kept after saving and opening; "
+           "rendered small (processor, draft): judge stone pines, cypresses and olives, nothing pink or floating",
+      order=2589)
+def maker_plants_region(ctx):
+    import time as _time
+
+    import bpy
+    import numpy as np
+    from mathutils import Euler
+
+    from ...blender import maker_scatter as MS, maker_terrain as M, render
+    scene = ctx.fresh(CRANE_A)
+    t = M.set_up_test(scene)
+    ids = MS.set_up_test(scene)
+    want = MS.check_test(scene)
+    places = MS.layer_points(scene, ids["broadleaf"])["x"].copy()
+    t0 = _time.perf_counter()
+    _check(bpy.ops.fresing.plants_region_place(place="24.25 N 120.52 E") == {"FINISHED"}, "From a place did nothing")
+    ctx.metric("plants.region_first", _time.perf_counter() - t0, "s")
+    _check(MS.region(scene) == "tropic_coast", f"a port in Taiwan gave '{MS.region(scene)}', not the tropical coast")
+    _check(np.array_equal(places, MS.layer_points(scene, ids["broadleaf"])["x"]), "the painted plants moved")
+    _check(bpy.ops.fresing.plants_region(region="") == {"FINISHED"} and MS.check_test(scene) == want,
+           "no region did not give the plants of before back")
+    _check(bpy.ops.fresing.plants_region(region="mediterranean") == {"FINISHED"}, "the Region list did nothing")
+    want = MS.check_test(scene)
+    blend = os.path.join(ctx.work, "plants_region.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(MS.region(scene) == "mediterranean" and MS.check_test(scene) == want,
+           "the region or its plants differ after saving and opening the project")
+    t = M.current(scene)
+    x0, y0, x1, y1 = t.rect
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    gz = float(t.height(np.array([cx - 5.0]), np.array([cy - 62.0]))[0])
+    cam = bpy.data.objects.new("PC check region", bpy.data.cameras.new("PC check region"))
+    scene.collection.objects.link(cam)
+    cam.location = (cx - 5.0, cy - 62.0, gz + 9.0)
+    cam.rotation_euler = Euler((np.radians(80.0), 0.0, np.radians(-10.0)))
+    cam.data.lens = 30.0
+    scene.camera = cam
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic_path = os.path.join(ctx.work, "plants_region.png")
+    info = render.render_still(scene, s, "draft", filepath=pic_path)
+    ctx.picture(pic_path, "plants_region", "The Mediterranean plants round the test crane (processor, draft)",
+                model_check=False)
+    return f"Taiwan = tropical coast, the list = Mediterranean, places kept; render {info['seconds']} s"
+
+
 @line("scene.water", "Surroundings maker: a pond and a river on the ground, drawn as the Water step draws them", "0.2.619",
       what="Fresing > Surroundings maker…, Outdoor, 7 Water on a small (60 m) terrain: a pond drawn from its outline and "
            "a river drawn along three points (the functions the clicks call), both drawn with their water and a wet edge "

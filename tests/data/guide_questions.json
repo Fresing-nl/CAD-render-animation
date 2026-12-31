@@ -179,6 +179,8 @@
  ["rocks and bushes on the ground", ["terrain-plants"]],
  ["paint trees with a brush", ["plants-brush"]],
  ["shuffle the trees", ["plants-brush"]],
+["palm trees for a place in Taiwan", ["plants-region"]],
+["other trees for another country", ["plants-region"]],
 ["draw a road", ["outdoor-roads"]],
 ["join a side street", ["roads-join"]],
 ["two roads that cross", ["roads-crossings"]],
