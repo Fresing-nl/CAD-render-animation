@@ -147,21 +147,59 @@ def numbers(v, at=""):
 # what is wrong with a building: [(code, sentence)]
 # ----------------------------------------------------------------------------------------------------------------------
 
+def curved_cut(p, i, angle, width):
+    """Measure along the polygon from the bearing of a single, possibly folded hatch."""
+    x0, y0, x1, y1 = box(p.outline)
+    x, y = (x0+x1)/2, (y0+y1)/2
+    co, si = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+    perimeter, middle = 0., None
+    for j, (a, c) in enumerate(walls(p)):
+        length = math.dist(a, c)
+        if i == j:
+            start, end = perimeter, perimeter+length
+        u, v = [(s-x)*co+(t-y)*si for s, t in (a, c)]
+        if u <= 0 < v:
+            middle = perimeter - length*u/(v-u)
+        perimeter += length
+    assert middle is not None
+    for mid in (middle, middle+perimeter, middle-perimeter):
+        left, right = max(start, mid-width/2), min(end, mid+width/2)
+        if right-left > .001:
+            return left-start, right-start
+    raise AssertionError((p.id, i, angle, width))
+
+
 def bays(b, p, i) -> list:
     """(letter, kind, storey, u0, u1, z0, z1) of a wall, worked out here from the note's words, storeys and gable."""
     w, (a, c) = p.walls[i], walls(p)[i]
     n, z, out = math.dist(a, c), p.base, []
+    layout = b.details.get("layout", {}).get(p.id, {})
+    front = layout if b.details.get("layout_front", {}).get(p.id, 0) == i else {}
     for st, row in enumerate([*w.rows, *[""] * (len(p.heights) - len(w.rows)), w.gable]):
         gable = st == len(p.heights)
         for k, ch in enumerate(row):
             if ch == "-":
                 continue
             o = b.openings[ch]
-            bay = (n - 2 * w.margin) / len(row)
-            wide = max(o.w, o.share * bay) if o.share else o.w
-            mid = w.margin + bay * (k + 0.5)
-            floor = z + (p.knee if gable else 0)
-            out.append((ch, o.kind, -1 if gable else st, mid - wide / 2, mid + wide / 2, floor + o.sill, floor + o.sill + o.h))
+            weights = front.get("bays", [])
+            if len(weights) != len(row) or gable:
+                weights = [1] * len(row)
+            unit = (n - 2*w.margin)/sum(weights)
+            span = next((r for r in front.get("runs", ()) if r["kind"] in ("entrance", "shop")
+                         and r["storey"] == st and r["first"] <= k <= r["last"]
+                         and row[r["first"]:r["last"]+1].strip("-") == ch), None)
+            first, last = (span["first"], span["last"]) if span else (k, k)
+            bay = unit*sum(weights[first:last+1])
+            wide = max(o.w, bay-front.get("pier", .24) if span else o.share*bay)
+            mid = w.margin + unit*sum(weights[:first]) + bay/2
+            lo, hi = mid-wide/2, mid+wide/2
+            bottom = z + (p.knee if gable else 0) + o.sill
+            if st == 0 and o.kind in ("gate", "door"):
+                bottom = next((t["z"] for t in front.get("thresholds", ()) if t["bay"] == k), bottom)
+            for request in layout.get("angles", ()):
+                if request["storey"] == st and request["put"] == ch:
+                    lo, hi = curved_cut(p, i, request["angle"], o.w)
+            out.append((ch, o.kind, -1 if gable else st, lo, hi, bottom, bottom+o.h))
         if not gable:
             z += p.heights[st]
     return out
@@ -253,7 +291,9 @@ def wrong(b, neighbours=(), light=True) -> list:
             say("absurd", f"{p.id}: a roof of {high:.1f} m on a house about {2 * wide:.1f} m wide")
         for k, c in enumerate(p.roof.chimneys):
             cs = [(c[0] + i * c[2] / 2, c[1] + j * c[3] / 2) for i in (-1, 1) for j in (-1, 1)]
-            if any((not within(q, ring) and rim(q, ring) > 0.05) or any(within(q, h) for h in holes) for q in cs):
+            shared_flue = p.id == "main" and k == 0 and b.made.get("shared_stack") and any(
+                w.role == "party" and off(c, a, end) < .001 for w, (a, end) in zip(p.walls, walls(p)))
+            if not shared_flue and any((not within(q, ring) and rim(q, ring) > 0.05) or any(within(q, h) for h in holes) for q in cs):
                 say("chimney", f"{p.id}: chimney {k} stands past the walls")
             for q in b.parts:
                 if q.on == p.id and any(within(x, q.outline) for x in [c[:2], *cs]):
@@ -315,14 +355,19 @@ def wrong(b, neighbours=(), light=True) -> list:
                 me = f"{p.id}/{i}/{st} {ch}"
                 if kind in ("window", "shop", "balcony", "open") or ST.piece(b, ch).get("panel") in ("glazed", "half_glazed"):
                     lit.add(st)
-                if u0 < -1e-3 or u1 > n + 1e-3 or u1 - u0 < 0.2 or z1 - z0 < 0.2:
+                layout = b.details.get("layout", {}).get(p.id, {})
+                folded = any(r["storey"] == st and r["put"] == ch for r in layout.get("angles", ()))
+                width = b.openings[ch].w if folded else u1-u0
+                if u0 < -1e-3 or u1 > n + 1e-3 or width < 0.2 or z1 - z0 < 0.2:
                     say("wide", f"{me}: from {u0:.2f} to {u1:.2f} in a wall of {n:.2f} m, {z1 - z0:.2f} high")
                 if st in before and u0 < before[st] - 1e-3:
                     say("wide", f"{me}: over the one beside it")
                 before[st] = u1
                 if st >= 0:
                     floor = p.base + sum(p.heights[:st])
-                    if z0 < floor - 1e-6 or z1 > floor + p.heights[st] - 0.05:
+                    apron = st == 0 and kind in ("gate", "door") and any(
+                        abs(z0-r["z"]) < 1e-6 for r in layout.get("thresholds", ()))
+                    if z0 < (0 if apron else floor) - 1e-6 or z1 > floor + p.heights[st] - 0.05:
                         say("high", f"{me}: {z0:.2f} to {z1:.2f} in a storey from {floor:.2f} to {floor + p.heights[st]:.2f}")
                     if st > 0 and kind in ("door", "gate", "shop"):
                         say("air", f"{me}: a {kind} up in the air")
@@ -359,7 +404,7 @@ def wrong(b, neighbours=(), light=True) -> list:
                             break
                 if st == 0 and not p.on and kind in ("door", "gate", "shop", "open") and not hit:
                     o = b.openings[ch]
-                    if o.sill <= 0.3 and u1 - u0 >= 0.5 and z1 - z0 >= 1.1:
+                    if o.sill <= 0.3 and width >= 0.5 and z1 - z0 >= 1.1:
                         u = (u0 + u1) / 2
                         q = (a[0] + dx * u + dy * 0.7, a[1] + dy * u - dx * 0.7)
                         full = [x for x in ground if x.body != "posts" and within(q, x.outline) and not any(within(q, y) for y in x.yards)]
@@ -375,7 +420,8 @@ def wrong(b, neighbours=(), light=True) -> list:
             for st in range(len(p.heights)):
                 if st not in lit:
                     say("dark", f"{p.id}: no window on storey {st}")
-    if not ways["free"]:
+    tank = b.kind == "silo" and b.details.get("layout", {}).get("main", {}).get("sealed")
+    if not ways["free"] and not tank:
         say("door", f"no door can be reached ({dict(ways)})")
     return out
 

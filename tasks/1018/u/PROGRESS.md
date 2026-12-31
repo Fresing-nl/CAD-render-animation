@@ -1,5 +1,9 @@
 # 1018u – Fifteen building styles in one
 
+31 Dec 13:01 UTC · [All 45 daylight comparisons](../../1018_page/u/README.md) and the [report](../../1018-buildings-of-every-kind.md#report-1018u--31-dec-2026) are ready. The local checks passed. The full GitHub run goes with this push, then the lead takes over.
+
+![Road gate and staff entrance](../../1018_page/u/sheet_depot-12m.jpg)
+
 31 Dec 12:55 UTC · The repeat check flagged 11 houses out of 1,500, down from 201. All fifteen styles draw at close range. Next I will finish the picture book and the report.
 
 ![Porto at three metres, before and after](../../1018_page/u/pt_azulejo-3m.jpg)

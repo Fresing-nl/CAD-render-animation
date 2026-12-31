@@ -305,6 +305,30 @@ Both readings end with the same rule (v1 "A repeat rule with a real 30 m boundar
 6. **Pictures** `tasks/1018_page/u/`: each style at 12 m, 3 m and in its street, by day; where something changed, before beside after.
 One `[full run]`, "READY FOR THE LEAD: 1018u".
 
+## Report 1018u · 31 Dec 2026
+
+[45 daylight comparisons](1018_page/u/README.md) · [Progress](1018/u/PROGRESS.md) · [Repeat the street check](1018_page/u/check.py)
+
+**11 of 1,500 houses flagged, down from 201.** The limit was 15. All eleven are views of a face from behind. No covered pane, duplicate surface or missing opening remains in that sample. All 1,500 also passed the separate checks of the building, growth, coordinates and drawing budgets at block, light and full.
+
+| Style | Before | Now | Sample index, building number, level and visible back |
+| --- | ---: | ---: | --- |
+| Italian | 47 | 3 | 94 · 1014888 · light · shutter<br>326 · 414877204 · full · tile<br>370 · 1719654 · light · shutter |
+| Andalusian | 94 | 3 | 344 · 4118517 · full · gutter<br>347 · 894717734 · full · tile<br>490 · 2753285 · light · frame |
+| Portuguese | 60 | 5 | 11 · 6794111 · full · ridge<br>29 · 906755358 · full · tile<br>89 · 533205145 · full · tile<br>227 · 264719030 · full · tile<br>242 · 4514065 · full · eaves |
+
+**Integration.** Started at 1018r `9e9724d73`, kept its close drawing, brought in t, g3, g5, g4, g1 and g2 in order, then main `a1def9e56`. Tested after each. The early failures concerned growth labels and the distant drawing budget. Both compatibility entries survived and the inventory matches main. The two Italian shop and row examples in the reference drawings changed because a stack now belongs to a pair.
+
+**Drawing.** The sample uses fixed names and keeps the six calls from the brief. All six pass. The repairs cover the rail, sign against timber, roof tiles and verge, plinth against the school wall, shop and aerial beside a chimney. The independent building check now measures unequal bays, joined entrances, road thresholds and folded hatches. It checks a shared stack against the actual party wall. A door edit waits for a landing when a floor comes back on Again.
+
+The pictures show the sill-aligned Porto tile grid, the glazed Andalusian bay and long balcony, the office fins and two-bay lobby, separate end finishes and the gallery meeting the stair. The shed uses the clear depth of its plan. The grain bins vary in width, and both storage styles have 48 sides at full and close. The depot has four raised docks and one road gate. The street pairs share one stack where the wall and heights match. Growth reserves space for the cheeks of a dormer and keeps house equipment off the silo roofs.
+
+**Close.** All fifteen picture examples reached close after growth. Thirteen use extra 1018r detail. The grain bins (`round_store`) and liquid tank (`liquid_store`) keep their full industrial fittings at close. Neither has a separate 1018r close piece. The comparisons use the same picture numbers before and after fitting the styles to the combined core.
+
+**Checks and handover.** Across the local runs 1,151 distinct building tests passed, including the three 500-house g1 runs, the six named cases, both independent building and drawing checks, growth, recipe replay and the fifteen close examples. The compatibility check and the full-run precheck passed. The remaining Blender warnings concern the existing use_nodes API. One GitHub full run requested on the final push. No version, queue entry or merge to main. Only the running line went to main.
+
+**Model and effort.** The brief specified GPT-6.3 Astra · High. This session identifies itself as GPT-6 Codex and does not expose the exact picker or effort setting. High was appropriate for the geometry and repeated drawing checks. One session, no subagents.
+
 # 1018g1 – g5 – Styles, the first lot (31 Dec, lead; fifteen styles, five chats side by side)
 
 **Who:** second AI, one chat a part · **Branch:** `task/1018<part>-…`, from `task/1018q-house-keeps-changes` with 1018c's `claude/sweet-einstein-tow22t` merged in (all queued) · **Area:** one new file a style in `core/building_styles/`, new pieces only in new files `core/building_pieces/<part>_*.py`, looks only as data; tests in files of your own. **Not:** `building_gen.py`, `building_draw.py`, `building_grow.py`, `building_rows.py` and the files of 1018j – n: what is missing there goes to 1018t (`tasks/1018/styles/WANTED-<part>.md`). Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
