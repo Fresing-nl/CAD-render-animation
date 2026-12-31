@@ -8322,9 +8322,9 @@
    0.0
   ],
   "tests/test_train_frame.py": [
-   716.5,
    718.0,
-   428.0
+   428.0,
+   716.5
   ],
   "tests/test_vehicle_found.py": [
    1.3,

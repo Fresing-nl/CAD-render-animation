@@ -12635,6 +12635,29 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRSceneSettings.ai_answer": {
+   "default": "",
+   "file": "blender/ai_level.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRSceneSettings.ai_customer": {
+   "default": false,
+   "file": "blender/ai_level.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSceneSettings.ai_level": {
+   "default": "text",
+   "file": "blender/ai_level.py",
+   "items": {
+    "no_ai": 0,
+    "pictures": 2,
+    "text": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRSceneSettings.anim_baked": {
    "default": "",
    "file": "blender/props.py",

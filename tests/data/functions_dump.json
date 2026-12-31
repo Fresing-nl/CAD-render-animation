@@ -1304,7 +1304,8 @@
 "make.parts_list",
 "scene.ship",
 "scene.shots",
-"panel.client_pin"
+"panel.client_pin",
+"panel.ai_level"
 ],
 "always": [
 "import",
@@ -1602,6 +1603,50 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Add-on warning"
+},
+{
+"id": "panel.ai_level",
+"title": "What AI may see of this project: No AI, Text only, Text and pictures",
+"family": "panel",
+"panel": "FRESING_PT_workspace",
+"fold": "",
+"button": "fresing.ai_level",
+"text": "",
+"prop": "",
+"guide": "ai-level",
+"tour": [],
+"pccheck": [
+"panel.ai_link"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "AI level"
+},
+{
+"id": "panel.ai_apps",
+"title": "Let an AI app on this PC, such as Claude Desktop, look at the project and propose changes",
+"family": "panel",
+"panel": "FRESING_PT_workspace",
+"fold": "",
+"button": "fresing.settings",
+"text": "",
+"prop": "",
+"guide": "ai-apps",
+"tour": [],
+"pccheck": [
+"panel.ai_link"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "AI apps"
 },
 {
 "id": "panel.essentials",
