@@ -43,6 +43,8 @@ DROPPED = 0.02            # m: what is left of a kerb where one drives in
 RAMP = 0.6                # m: over which it goes down
 GRATE = 0.10              # m: half a drain channel's grating
 MITRE = 3.0               # a corner's outer point lies at most this many widths away
+RETURN_LENGTH = .48       # m past the end of a generated wall
+RETURN_BACK = .35         # how much further into the bank the return goes, as a fraction of the wall thickness
 COPE = 1.0                # m: the coping's front, over sheet piles
 PILE = (0.60, 0.40)       # m: half a wave of the sheet piling, and how deep it goes in and out
 BOLLARD_BACK = 0.55       # m from the quay's face to a bollard's middle
@@ -344,7 +346,7 @@ def _fender_z(st) -> tuple:
     return (max(top - FENDER[1], st.bed + 0.3), top)
 
 
-def _quay(st, detail: str) -> Mesh:
+def _quay(st, detail: str, landings=(), neighbours=None) -> Mesh:
     m = Mesh(st.id, "quay")
     sg = 1.0 if st.water == "left" else -1.0
     pts = list(st.points)
@@ -363,6 +365,8 @@ def _quay(st, detail: str) -> Mesh:
         return (P.along(st.points, True)[-2] - s) % L if st.closed else L - s
     foot, top, body = st.bed - 1.0, st.top, st.body
     fit = fittings(st)
+    if landings:
+        fit = {k: [s for s in v if all(abs(s - at) > half + .6 for at, half in landings)] for k, v in fit.items()}
     piles = st.wall == "sheet"
     skirt = max(top - COPE, st.bed + 0.2) if piles else foot
     # the coping (over a concrete wall: the whole wall), one section per corner
@@ -378,10 +382,30 @@ def _quay(st, detail: str) -> Mesh:
         m.strip([[(*line.place(s, -body), skirt), (*line.place(s), skirt)] for s in stops], ["cope"])
         _sheet(m, line, foot, skirt, detail)
     if not st.closed:
-        _cap(m, rows[0], face)
-        _cap(m, rows[-1][::-1], face)
+        for k in (0, 1):
+            row = rows[-1][::-1] if k else rows[0]
+            if neighbours is None:
+                _cap(m, row, face)
+                continue
+            other = neighbours[k if sg < 0 else 1 - k]
+            if other is not None:
+                # The higher wall owns only the exposed riser. No pair of caps inside a mitre.
+                if other < top:
+                    p = row[1:4]
+                    _cap(m, p + [(x, y, z - (top - other)) for x, y, z in reversed(p)], face)
+                continue
+            # A return along the open end. Turn the coping down into the bank past the heel.
+            way = (1 if k else -1) * np.asarray(line.dir(-2 if k else 0))
+            land = np.asarray(row[-1 if not k else 0][:2]) - row[0 if not k else -1][:2]
+            back = np.asarray(row).copy()
+            back[:, :2] += RETURN_LENGTH * way
+            back[:, :2] += RETURN_BACK * land
+            back[1:4, 2] -= .004
+            m.strip([back.tolist(), row], [face, "cope", "cope", face])
+            _cap(m, back.tolist(), face)
     if st.kerb > 0:
-        _quay_kerb(m, st, line, [flip(s) for s in fit["ladders"]], top)
+        _quay_kerb(m, st, line, [flip(s) for s in fit["ladders"]], top, [(flip(s), w) for s, w in landings],
+                   neighbours if sg < 0 or neighbours is None else neighbours[::-1])
     for s in fit["bollards"]:
         _bollard(m, line, flip(s), top, detail)
     lo, hi = _fender_z(st)
@@ -421,17 +445,18 @@ def _apart(prof) -> list:
     return out
 
 
-def _quay_kerb(m: Mesh, st, line: _Line, ladders, top: float) -> None:
+def _quay_kerb(m: Mesh, st, line: _Line, ladders, top: float, landings=(), neighbours=None) -> None:
     """The kerb on the edge, open where a ladder comes up."""
     h, b = st.kerb, min(0.05, st.kerb / 3)
     a0, a1 = 0.0, line.length
-    cuts = sorted(ladders)
+    cuts = sorted([(q - .45, q + .45) for q in ladders] + [(q - w, q + w) for q, w in landings])
     runs, s = [], a0
-    for q in cuts:
-        runs.append((s, q - 0.45))
-        s = q + 0.45
+    for a, end in cuts:
+        if a > s:
+            runs.append((s, a))
+        s = max(s, end)
     runs.append((s, a1))
-    if line.closed and cuts:                                  # the last run goes on into the first
+    if line.closed and cuts and len(runs) > 1:                                  # the last run goes on into the first
         runs[0] = (runs[-1][0], runs[0][1] + a1)
         runs.pop()
     for s0, s1 in runs:
@@ -445,8 +470,10 @@ def _quay_kerb(m: Mesh, st, line: _Line, ladders, top: float) -> None:
             rows.append([(*f0, top), (*f0, top + h - b), (*f1, top + h), (*r1, top + h), (*r0, top + h - b), (*r0, top)])
         m.strip(rows, ["quay_kerb"] * 5)
         if not (line.closed and not cuts):
-            _cap(m, rows[0], "quay_kerb")
-            _cap(m, rows[-1][::-1], "quay_kerb")
+            if s0 > 0 or not neighbours or neighbours[0] != top:
+                _cap(m, rows[0], "quay_kerb")
+            if s1 < a1 or not neighbours or neighbours[1] != top:
+                _cap(m, rows[-1][::-1], "quay_kerb")
 
 
 def _bollard(m: Mesh, line: _Line, s: float, top: float, detail: str) -> None:

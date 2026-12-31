@@ -136,6 +136,26 @@ Read `tasks/1020/REF-far.md` ("Brief for h", the twenty objects, the four ways o
 
 The worker owns code, tests, renders and the report on `task/1020i-seams`. An independent agent checks the render pairs against the bridge photos from 1015p and the brief, read only. The worker handles corrections. All distances on the meshes are in metres. The checks use road faces and the last terrain cell at each edge.
 
+## Report 1020i – The seams
+
+31 Dec 2026 · second AI · `task/1020i-seams` · [16 before and after pairs](1020/i/README.md) · [Progress](1020/i/PROGRESS.md)
+
+**What changed.** The bridge reads the finished street across its width, including the two walks, and carries the grade, materials, wear and line phase onto its deck. Steel edges and a recessed seal replace a narrow band of asphalt. The rail turns down past the deck where there is room. Bearing seats, wing walls, pitching, a toe drain and dry gravel meet the bank. The lower road, mapped paths and water bed keep their places. The tunnel carries the street through the opening. Quays turn back, leave a gap in the kerb at the planks and check the whole return against nearby traffic. Retaining walls sit below the low side. A painted gravel verge joins a paved yard to grass.
+
+**Measured.** At both ends of the pictured bridge the largest grade change fell from 5.881 percentage points to less than 0.001. Height and horizontal offsets were 0 mm. The old black band came from the end cap across the road. The final check covered 26 street joins and 46,080 perimeter points on the ten difficult maps and 20 seeded maps. The tests compare the road and structure faces at every matching end, including reversed streets. They check the shared coordinates, 10 mm height limit, 1.5 percentage point grade limit, opposite face directions across the join, material slots and marking phase. The perimeter check reads the last cell and paint on all four sides. Separate tests cover the actual outside mesh after a brush stroke, a landing and its removal, the dry strip, a retaining wall and a yard. Material checks use the inputs to the shader. Shadows can still differ.
+
+**Square.** A 25 cm strip carries the slope and exact ground colours into the far mesh. Water keeps its level. A cliff steeper than 3 in 1 is treated as a break in the ground. The strip takes its triangles out of the distant rings. When combining with 1020h keep the three perimeter rows before the first ring of rays, also in the brush update. The crossing records in [the handover](1020/EDGE-API.md) were still absent from the source of h at `d04bee8a6`. The two branches have not been tested together.
+
+**Checks.** Eight new tests passed in 172 seconds. The existing extra pieces, area, Blender, far land and stress tests passed across the runs and targeted repeats. The fixes included keeping the natural river bank, winding the return correctly, pulling it back from a service street and allowing for the new row in the ring tests. Five local server tests needed permission to bind a socket and passed on repeat. The standalone Blender 5.2.3 executable was absent. Its skipped undo script ran directly in bpy 5.2.3 with 21 checks passed including save and reopen. The guide built. The local precheck passed with the version compared against main because GitHub's release list was unavailable.
+
+**Picture check.** The independent agent `visual_check` compared the bridge views with the 1015p photographs and inspected the 16 pairs. I lit the underside, revised the wings and changed the wall and yard views to show the slope and gravel. A faint stripe remains at 10 m in the far view. The pictures use invented places, app structure and road materials, simplified ground, water and lighting. No agent wrote code or merged changes.
+
+**Assignment.** GPT-6.3 Astra · High was the brief's choice. High was appropriate for the geometry and measurements. The runtime identifies itself as GPT-6 Codex and does not expose a more precise picker label or effort setting.
+
+**Handover.** One final push requests the full run. Its result still needs checking on GitHub. No queue entry or merge. Only the running line went to main.
+
+**WAITING FOR YOU:** Please check [the pictures](1020/i/README.md) before the lead queues 1020i.
+
 # 1020j – The first mends of the judge's list
 
 **Who:** second AI · **Branch:** `task/1020j-first-mends`, **from 0863d's finished branch** `claude/nice-bardeen-0jhuyl` (0863c is in it; both queued) · **Area:** only the lines named in `tasks/1020/REF-judged.md`. Three others change `real_place.py` and `make_place.py` (0863f, 1015a, 0820c): small changes, own functions, no moving of lines

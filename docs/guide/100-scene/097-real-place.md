@@ -81,12 +81,16 @@ count. If the map names a crop, the page keeps the name even when it has to esti
 A place comes with the things that make it look lived in:
 
 - **Bridges** with a deck, piers and railings, joined to their streets, with room below for what passes under. A pier never
-  stands in a street, on the rails or in water; a bridge that needs one there stays open and is named.
-- **Tunnels**: the street goes down between two walls to a dark opening. Where there is no room for that it stays a gap and is
+  stands in a street, on the rails or in water. A bridge that needs one there stays open and is named.
+  Look for the narrow metal joint across the road. Where there is room, the rails go on past the deck and turn down
+  into the verge. Wing walls hold the bank and a drain runs along the foot of the stone slope.
+- **Tunnels**: the street goes down between two walls and continues into the dark opening. Where there is no room for that it stays a gap and is
   named.
 - **Quay walls** with bollards, rubber fenders and ladders, where the map says quay or where a harbour's water meets paving. A
-  narrow jetty stands on piles.
+  narrow jetty stands on piles. Where it meets a quay, the kerb opens to let you walk straight onto the planks.
+  An open end of a quay turns back into the bank.
 - **Fences, walls and hedges** where the map has them, with a gate where a street or path goes through.
+  A retaining wall reaches below the low side of the bank. Paved yards have a little gravel where they meet grass.
 - **Gardens** behind houses that stand alone or in a row: lawn, a hedge or a low fence, a path to the door, now and then a shed. The
   map does not know them: **they are a guess**. Switch them off with **Gardens behind the houses** in box **4 Make** before you
   make the place. Harbours and industry get none.

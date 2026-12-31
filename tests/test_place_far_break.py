@@ -147,7 +147,8 @@ def test_an_edge_changed_by_hand_makes_no_step_and_no_spike(at, much):
     lo, hi = min(much, 0) - 0.01, max(much, 0) + 0.01
     assert by.min() >= lo and by.max() <= hi                       # never further than the hand went
     assert land.ground.d[np.abs(by) > 0.05].max() < 1_000.0
-    z, d = p[:, 2].reshape(-1, L.RAYS), land.ground.d[2 * land.edge:-L.RAYS].reshape(-1, L.RAYS)
+    # The first strip now has one point per terrain vertex. Only the regular rings use RAYS.
+    z, d = p[land.edge:, 2].reshape(-1, L.RAYS), land.ground.d[3 * land.edge:-L.RAYS].reshape(-1, L.RAYS)
     assert (np.abs(np.diff(z, axis=0)) / np.diff(d, axis=0)).max() < 1.0
     L.heights_of(land, b)
     assert np.allclose(land.ground.z, was)
