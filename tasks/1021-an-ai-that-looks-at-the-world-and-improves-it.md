@@ -109,3 +109,27 @@ bad value in a list stopped the tools for good. All 16 are mended, with tests in
 its 1,301 tests had passed; run again once, green in 17 minutes. None of this task's tests are in it: `test_train_frame.py` is far longer than planned (task
 1027). Queued when 0863c is on `main`.
 **Model.** Opus · High was right: the names and the order of the layer took most of the thinking.
+
+### 1021e – No edit is lost when the AI improves a place (31 Dec 2026)
+
+**Branch** `task/1021e-edits-hold` · no version. Based on 1021a `ab603d89d`, with 1015a `4519fe790` and 1020a `fd4dd76d1`.
+The brief specified GPT-6.3 Astra · High. High suits the risk of losing work. This Codex session identifies itself as GPT-6 and cannot verify the picker label or effort. No subagents.
+
+**Before** · Six failures in `f61686eec` reproduced 1007l findings 2, 3, 4 and 8. The 30° turn went unseen, the hedge and fence both returned, the Dutch pass dropped both centre lines, and the check failed JSON encoding.
+
+**After** · The real outline is compared from either end and any corner. Changes without a row are marked “kept only by the question”. Unresolved notes block cards and replay when passed to the core. Map ids follow clipped spans, explicit lines survive fitting, and only the finished place can confirm a row. Check results give editable names or “cannot be edited”. The [kind-by-kind table and calling order](1021/WORLD-API.md#what-the-finished-place-keeps-1021e) cover all first-lot fields.
+
+**Local Linux checks** · 489 distinct tests passed. The world suite passed 173, then the focused file passed all 17 including two added cases. Place parts, extras and real place passed 314, including the Dutch garden test rerun with its local server allowed. An early roof verification error was fixed and retested. The offline checks of task rows, counts, groups, functions, compatibility and next-version entries passed. The list tool regenerated unrelated crane animation keys differently locally. Kept the tested 1015a file unchanged.
+
+| Made place after book reload | Findings sent as JSON | Editable references including both ends | Different pieces opened |
+| --- | ---: | ---: | ---: |
+| Village | 11 | 12 | 12 |
+| Port | 13 | 13 | 7 |
+| Industrial | 18 | 18 | 10 |
+| River | 12 | 19 | 14 |
+| Coast | 2 | 2 | 1 |
+| Farmland | 0 | 0 | 0 |
+
+All 64 references in 56 findings opened with `world_piece`. No false hand notes after reloading the six books. Separate tests covered a read-only bollard and two possible owners.
+
+**For the lead** · One final `[full run]` push. GitHub Actions status is unavailable in this Git-only environment. Check the verdict before queueing after the three prerequisites. No queue or merge into main here. 1021b must pass Blender-only warnings such as face colours to `hand_notes`, keep the old place until answered and pass the unresolved list to both entry points. No button or saved-project change here.

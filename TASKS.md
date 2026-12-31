@@ -974,7 +974,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1020k | **The planners stand on the finished place: rails, feet, orchards, countries (1007l)** | second AI | GPT-6.3 Astra · High | waits: 1015a, 1020a – d on `main` | tasks/1020-the-generated-world-made-really-well.md |
 | 1020l | **A town of 4 km² in a third of the time (1007l)** | second AI | GPT-6.3 Astra · High | waits: as 1020k | tasks/1020-the-generated-world-made-really-well.md |
 | 1021p | **An AI improves the world: tried by hand first** (owner 30 Dec; findings only) | second AI | GPT-6.3 Astra · High | **running** (second AI, 30 Dec) – `tasks/1021/REF-ai-eye.md` | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
-| 1021e | **No edit is lost, no answer is wrong (1007l)** | second AI | GPT-6.3 Astra · High | **running** (second AI) – `task/1021e-edits-hold` | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
 | 1021b | **… in Blender: the tools on the open place, looking, cards on the map** | worker | Opus · High | open – after 1021a, 0863d, f, 0820c, 1015a; brief later (lead) | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
 | 1021c | **… the workbench, and the proof with a real model on five places** – page for his OK | worker | Opus · High | open – after 1021b, 1020a; brief later (lead) | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
 | 1021d | **… the page "Improve with AI" in the app** | worker | Opus · High | open – after 1021c, 0781; brief later (lead) | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
@@ -1090,6 +1089,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1021e | **No edit is lost when the AI improves a place** – hand changes, hedge removals, markings and check results verified after fitting (1007l). tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md | no version |
 | 1030 | **The private demo kit makes the same as its list says** (the list counts the sea's underwater look, 0841; green run); tasks/1030-the-private-kit-makes-what-its-list-says.md | no version |
 | 0988 | **Lessons and demo never cost work** (0977h); tasks/0982-what-the-large-reviews-found.md | 0.2.740 |
 | 1006i | **A yard taken away leaves nothing behind** (0997f); tasks/1006-what-the-night-of-29-dec-found.md | 0.2.740 |

@@ -1,7 +1,7 @@
-# 1021a – An AI improves the world: the core's hand-over note
+# 1021a and 1021e – How the world tools keep edits
 
-For 1021b (in the app), c (the list), d (many houses), and the lead's 0781. Pure Python, no Blender, on 1021a's branch until the
-merge train has landed it; the names here stay. Metres, degrees, x east, y north, (0, 0) = the picked point of the place.
+For 1021b, c, d and 0781. Pure Python. Distances are in metres and angles in degrees.
+The picked point is (0, 0), with x east and y north.
 
 | File | What |
 | --- | --- |
@@ -16,17 +16,19 @@ merge train has landed it; the names here stay. Metres, degrees, x east, y north
 from fresing_render.core import place_fit, world_check, world_edits as WE, world_tools as WT
 
 # On the standing place, before replacing anything. Both books describe finished places.
-notes = WE.hand_notes(before, now, question=extra_warnings)
-layer.add(WE.hand_changes(before, now), "hand")
-# Stop and ask if there are notes. Keep the standing place until the user answers.
+notes = WE.hand_notes(before, now, question=extra_warnings) if before is not None else []
+# Stop and ask if there are notes. Keep the standing place and layer until the user answers.
+trial = WE.Layer.from_data(layer.to_data())
+if before is not None:
+    trial.add(WE.hand_changes(before, now), "hand")
 place = kept.make()
 book = WE.catalogue(place, the_map, known=before)
-laid = WE.lay(book, layer, unresolved=notes)
+laid = WE.lay(book, trial, unresolved=notes)
 written = WE.write(laid, place, plants=False)
 ready = place_fit.work_out(lambda: place)
 written.finish(ready)
 standing = WE.catalogue(ready.place, the_map, known=book)
-session = WT.WorldSession(standing, layer, sink, run, check=lambda: world_check.check(ready),
+session = WT.WorldSession(standing, trial, sink, run, check=lambda: world_check.check(ready),
                           written=written, unresolved=notes)
 ```
 
@@ -160,12 +162,12 @@ place refused, a row about a piece that is not there set aside with its reason. 
 fronts) and should say `why`, `source`, `sure`; what is put is `thing/<any word>`, and later rows of the file may speak of it by that name. `WorldFileError` = a plain sentence. The rows come in
 as proposals, never straight into the layer.
 
-## 7. What b needs in files that are not 1021a's (nobody has changed them)
+## 7. What 1021b still needs in the app
 
 1. `place_fit.work_out(make, …, edits=None)`: call `edits(pl)` right after `pl = make()` (before `dry_land`): catalogue, lay, write.
 2. `make_place.MADE` keeps `book.to_text()` and `layer.to_data()` (new saved text: `docs/dev/project-format.md`).
-3. `real_place.Place` keeps no list of a street's ways (`net.ways`), its land areas or its fences: `catalogue` works them out from the map
-   again. When `real_*` is free: hand over `place.ways = net.ways`.
+3. Keep the map for street ways and land areas. `place.raw.fences` includes the source id and
+   `ready.extras.fence_sources` links each fitted span to that id. Never infer identity from a label like “hedge 1”.
 4. Take the stamp and book after **fitting**, including the country's defaults, gardens, paint and final materials.
 5. `hand_changes` gives rows to replay. `hand_notes` compares real outlines in either winding from any starting corner,
    openings, the painted ground, ground slots and built extras. Pass further warnings from the live replacement question
