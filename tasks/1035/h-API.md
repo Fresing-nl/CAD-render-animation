@@ -18,6 +18,11 @@ r = river_shape.build("way 7", [(0, 0), (40, 0), (120, 10)], [52, 48, 4],
 
 ## For z
 
+The helpers in river_data take prepared map geometry. Use `outline_sections(xy, outer_ring)` to measure the enclosing left and right banks and adjust the centre. Both are in local metres. Ignore unmatched sections (NaN). Use `features_on(xy, things, local)` for the mapped water_feature nodes and crossing ways, where local is geo.Local. Filter to the intended reach before calling.
+
+For several discharge observations on one continuous line, `reach` also accepts ordered attribute rows with an extra `along` distance in metres. The result gives `discharge` at each station by linear interpolation and `flow` for the first sample. Read `sources["samples"]` for distances, reach ids and evidence. Use `reserved(x, y, radius)` to exclude roadside clutter. Expand the visible bed pieces with `river_shape.shapes(pieces, detail)`. Draw the two point sets drops and splash with the 0850 drops nodes and mist separately. Pass fr_wet to the rock material.
+
+
 Use before the old constant-width cut in real_water. Feed the fitted levels to water.River and moving water, replace the ground under the bed mesh, omit the old river surface there, clip the lake at the last section and hand ends to 1020i. Use the existing 0850 point nodes. Keep 0862 patches off plunges. Clip reserved roads and structures when scattering, preserve user moves. Hook the slider and edits to the place layer. No river hydraulic or historical runoff rows in 1020d's country files. Missing everywhere are regional runoff by epoch, grain and seasonal low water. Prefer local evidence.
 
 ## Source decision · 31 December 2026
