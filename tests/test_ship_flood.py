@@ -1,5 +1,7 @@
 """The sea over a big ship's deck (task 0890f, round 2): water only where a front has come, from the edges to the middle; never inside her hull; the sea round
 her moves. First the numbers, then the drawn sea itself at twenty moments of a film."""
+
+SECS = 143      # until a run has recorded it (task 1022)
 import bpy
 import numpy as np
 import pytest

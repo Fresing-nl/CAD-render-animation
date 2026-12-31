@@ -1,6 +1,8 @@
 """The water's edge in the app (task 0864a): on and off without a trace, what gets a band and what a lace, a crate that dips
 in and out, a hull that heaves, a tilted pile, 300 parts, and the group rendered by Cycles against the formula."""
 
+SECS = 221      # until a run has recorded it (task 1022)
+
 import math
 import os
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+SECS = 170      # until a run has recorded it (task 1022)
+
 import math
 
 import numpy as np

@@ -1,5 +1,7 @@
 """What big ships do, the sums (task 0890f, ``core/ship_moves.py``): how deep she goes, how a load floats, stands and rides, the water on her deck, her
 parts, legs and gangway. No scene."""
+
+SECS = 33      # until a run has recorded it (task 1022)
 import copy
 import math
 

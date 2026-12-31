@@ -4,7 +4,7 @@ crack."""
 
 from __future__ import annotations
 
-SECS = 325      # until a run has recorded it (task 1022)
+SECS = 133      # until a run has recorded it (task 1022)
 
 import math
 

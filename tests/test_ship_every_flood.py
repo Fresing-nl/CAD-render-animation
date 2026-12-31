@@ -1,4 +1,6 @@
 """The four deck failures in 1007k, including the evaluated sea after jumping back and forth."""
+
+SECS = 221      # until a run has recorded it (task 1022)
 import json
 
 import bpy

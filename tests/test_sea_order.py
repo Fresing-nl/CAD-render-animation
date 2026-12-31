@@ -1,5 +1,7 @@
 """Task 1026d: every builder can arrive first, including the last cut in the view."""
 
+SECS = 2      # until a run has recorded it (task 1022)
+
 from itertools import permutations
 
 from fresing_render.core import sea_order
