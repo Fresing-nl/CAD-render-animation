@@ -399,42 +399,45 @@ def push_place(hull_at, spot, jet) -> np.ndarray:
 
 # ---------------------------------------------------------------------------------------------------- harbour or open sea
 
-def place(scene, th: H.Hull, path) -> H.Place:
-    """What ``core.harbour`` looks at, over the hull's way (n, 4, 4) in the app's sea."""
+def place(scene, th: H.Hull, path) -> list[H.Place]:
+    """The half-second speed, depth, draught and distance to land *here*, at each picture."""
     from . import maker_water
-    t = maker_terrain.current(scene)
-    A = path[np.isfinite(path[:, 0, 0])]
-    level = maker_water.sea_level(scene)
-    if not len(A) or level is None:
-        return H.Place(th.length, max(-th.keel, 0.1), 0.0, math.inf, math.inf)
-    X = A[:, :3, 3]
+    t, level = maker_terrain.current(scene), maker_water.sea_level(scene)
+    X = path[:, :3, 3]
+    valid = np.isfinite(X).all(axis=1)
     fps = scene.render.fps / scene.render.fps_base
-    speed = 0.0
-    if len(X) > 1:
-        n = max(int(fps / 2), 1)                                  # (over half a second: no jerk of one picture counts)
-        n = min(n, len(X) - 1)
-        speed = float(np.linalg.norm(X[n:, :2] - X[:-n, :2], axis=1).max()) * fps / n
-    at = np.unique(np.round(X[:, :2]), axis=0)
-    h, (x0, y0) = t.h, t.rect[:2]
-    k = np.clip(np.rint((at - (x0, y0)) / t.step).astype(int), 0, (h.shape[1] - 1, h.shape[0] - 1))
-    depth = float(level - np.median(h[k[:, 1], k[:, 0]]))
-    keel = float(level - np.median(X[:, 2] + th.keel))
-    # the nearest dry ground to her way, on a grid of 2 m
-    s = max(int(round(2.0 / t.step)), 1)
-    dry = np.argwhere(h[::s, ::s] > level)
-    wall = math.inf
-    if len(dry):
-        D = dry[:, ::-1] * s * t.step + (x0, y0)
-        for p in at[:: max(len(at) // 200, 1)]:
-            wall = min(wall, float(np.sqrt(((D - p) ** 2).sum(1).min())))
-        wall = max(wall - th.beam / 2, 0.0)
-    return H.Place(th.length, max(keel, 0.1), speed, depth, wall)
+    half = max(round(fps / 4), 1)
+    i = np.arange(len(X))
+    lo, hi = np.maximum(0, i - half), np.minimum(len(X) - 1, i + half)
+    speed = np.linalg.norm(X[hi, :2] - X[lo, :2], axis=1) * fps / np.maximum(hi - lo, 1)
+    # Sample each ground cell once, even on a long stop. Do not join the ends of hidden stretches.
+    h, origin = t.h, np.array(t.rect[:2])
+    cells, index = np.unique(np.rint((np.where(valid[:, None], X[:, :2], origin) - origin) / t.step).astype(int),
+                             axis=0, return_inverse=True)
+    k = np.clip(cells, 0, (h.shape[1] - 1, h.shape[0] - 1))
+    depth = level - h[k[:, 1], k[:, 0]]
+    # Only land within the harbour limit can change the decision. Bound the search by that
+    # distance instead of comparing every picture with every dry cell of a large terrain.
+    radius = int(math.ceil((max(th.length, 10.0) + th.beam / 2) / t.step))
+    wall = np.full(len(cells), math.inf)
+    if h.max() > level:
+        for j, (x, y) in enumerate(cells):
+            x0, y0 = max(x - radius, 0), max(y - radius, 0)
+            dry = np.argwhere(h[y0:max(y + radius + 1, 0), x0:max(x + radius + 1, 0)] > level)
+            if len(dry):
+                dist = np.hypot(dry[:, 0] + y0 - y, dry[:, 1] + x0 - x).min() * t.step
+                wall[j] = max(dist - th.beam / 2, 0.0)
+    return [H.Place(th.length, max(level - X[f, 2] - th.keel, 0.1), speed[f], depth[j], wall[j])
+            if valid[f] and np.isfinite(speed[f]) else H.Place(th.length, 0.1, 0.0, math.inf, math.inf)
+            for f, j in enumerate(index.ravel())]
 
 
-def outside(scene, th, path) -> str:
-    """Why the app's sea does not move round this hull ("" = it does)."""
-    ok, why = H.harbour(place(scene, th, path))
-    return "" if ok else why
+def outside(scene, th, path, available):
+    """Per-frame weight of a real wake for this hull. Without one the harbour keeps her throughout."""
+    if not np.any(available):
+        return np.zeros(len(path))
+    fps = scene.render.fps / scene.render.fps_base
+    return H.wake_share(place(scene, th, path), available, fps)
 
 
 def open_sea(scene) -> bool:

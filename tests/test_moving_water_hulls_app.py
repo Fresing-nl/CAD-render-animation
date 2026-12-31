@@ -272,7 +272,7 @@ def test_the_shore_is_put_on_once_with_a_ship_in_its_water(coast, capsys):
     assert "left out" not in capsys.readouterr().out and len(calls) == 1
 
 
-def test_the_same_barge_at_speed_keeps_the_sea_s_own_wake(coast):
+def test_the_same_barge_at_speed_without_a_wake_keeps_her_window(coast):
     MW, _MB, _MH = mods()
     from fresing_render.blender import wading
     scene, hull, at = coast
@@ -285,8 +285,8 @@ def test_the_same_barge_at_speed_keeps_the_sea_s_own_wake(coast):
     MW.prepare(scene)
     rt = MW.runtime(scene)
     text, icon, remark = MW.words_for(scene, hull)
-    assert not rt.areas and remark and "wake" in text, (text, icon)
-    assert MW.ringed(scene) == {hull.name} and hull.name not in wading.names(scene)
+    assert rt.areas and not remark and icon == "CHECKMARK", text
+    assert not MW.ringed(scene) and hull.name in wading.names(scene)
 
 
 def test_the_ring_of_foam_goes_when_she_moves_the_sea_and_comes_back(coast):

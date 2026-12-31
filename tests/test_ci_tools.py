@@ -373,6 +373,9 @@ def test_pc_check_and_tour_pieces_carry_what_their_lines_need():
     p = L.plan()
     req = L.requires()
     pcs = [x for g in p["realapp"] for x in _json.loads(g["pcc"] or "[]")]
+    for k in (2, 3, 4):
+        hub = f"tour.make_{k}"
+        assert [x["ids"] for x in pcs if hub in x["ids"]] == [[hub]]
     for x in pcs:
         have = set(x["ids"]) | set(x["with"])
         for i in x["ids"]:
@@ -2293,13 +2296,16 @@ def test_learning_hub_pc_check_line_is_six_lines_over_every_stop():
     ids = [f"tour.make_{k}" for k in range(1, 7)]
     assert all(i in L.lines("F") for i in ids) and "tour.make" not in L.lines("F")
     assert all(i in ci_pccheck_lines.WINDOWS_SKIPS for i in ids) and "tour.make" not in ci_pccheck_lines.WINDOWS_SKIPS
-    from fresing_render.core import pccheck_files        # task 0585d1: the line lives in pccheck/lines/<area>.py
-    src = "\n".join(t for _n, t in pccheck_files.sources(L.CHECKS))
-    assert "TOUR_MAKE_PARTS = 6" in src and 'stops[(k - 1) * len(stops) // n: k * len(stops) // n]' in src
-    stops = [i for i, _ in L.tour_stops()]
-    n = 6
-    parts = [stops[(k - 1) * len(stops) // n: k * len(stops) // n] for k in range(1, n + 1)]
-    assert sum(parts, []) == stops
+    from fresing_render.blender import tour
+    from fresing_render.pccheck import checks
+    assert checks.TOUR_MAKE_PARTS == 6
+    parts = [checks._tour_make_part(k) for k in range(1, 7)]
+    assert [(f"tour.{s.id}", s.set) for stops, _ in parts for s in stops] == L.tour_stops()
+    assert {name for _, sets in parts for name in sets} == set(tour.SETS)
+    for stops, sets in parts:
+        assert stops and all(s.set in sets for s in stops)
+        # 1026e: the three expensive groups used to share one ten-minute budget.
+        assert len({"wading", "big_ships", "lay_film"}.intersection(sets)) <= 1
 
 
 # ------------------------------------------------------- task 0654: every task number, never a second version claim

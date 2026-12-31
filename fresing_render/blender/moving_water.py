@@ -142,6 +142,7 @@ class Part:
         self.path = None              # (frames, 4, 4), not a number = not there; or (1, 4, 4) = stands still
         self.rel = None               # a hull: her own frame in this object's (``moving_water_hulls.Whole.rel``)
         self.jet = None               # a propeller: (its number, its place in the hull's frame)
+        self.outside = None           # hull in the sea: share drawn by the mapped wake at each picture
         self.size = None              # a hull: ``core.moving_water_plan.Size``
         self.key = ob.session_uid
 
@@ -1048,6 +1049,18 @@ def _film(scene, a, rt, n: int) -> None:
     things = [p.thing for p in ps]
     steps = max((len(p.path) for p in ps), default=1)
     path = {rt.first + k: [p.at(k) for p in ps] for k in range(steps)}
+    if a.win.body == wading.SEA:
+        for i, p in enumerate(ps):
+            if p.outside is None or not p.outside.any():
+                continue
+            old = a.film.things[i] if a.film is not None and i < len(a.film.things) else None
+            if isinstance(old, CH.HarbourHull) and old.original is p.thing and np.array_equal(old.outside, p.outside):
+                things[i] = old
+            else:
+                things[i] = CH.HarbourHull(p.thing, p.outside)
+            for k, share in enumerate(p.outside):
+                if share == 1:
+                    path[rt.first + k][i] = None
     if a.film is None or len(a.film.things) != len(things) or any(x is not y for x, y in zip(a.film.things, things)):
         bed = a.bed = _bed(scene, a.patch) if a.win.size is None else None
         _soil(scene, a)
@@ -1232,6 +1245,11 @@ def plan(scene, read=None) -> None:
         if CH.base(a.patch).cut:                        # (her whole way, not the window that goes along with her)
             rt.left.append(f"{P.title(win.body)}: at a waterfall, weir or rapid the water is its own and does not move round parts")
         rt.left += win.left
+    # Only a hull that actually got a sea window may turn down the mapped wake.
+    from . import wake as sea_wake
+    local = next((1.0 - rt.parts[k].outside for a in areas if a.win.body == wading.SEA
+                  for k in a.things if rt.parts[k].outside is not None), None)
+    sea_wake.local_water(scene, rt.first, local)
     for a in areas:
         _film(scene, a, rt, len(areas))
         if a.pic is None:                               # the old picture stays until the new one is there
@@ -1272,11 +1290,18 @@ def _open_sea(scene, rt) -> set:
     rt.quiet, out = {}, set()
     if wading.water(scene).body(wading.SEA) is None:
         return out
+    from . import wake as sea_wake
     for k, p in enumerate(rt.parts):
-        why = MH.outside(scene, p.thing, p.path) if p.size is not None else ""
-        if why:
+        if p.size is None:
+            continue
+        hull = rt.hulls[p.ob.session_uid]
+        can = sea_wake.mapped(scene, hull.ship, rt.first, p.path)
+        if can is None:
+            continue
+        p.outside = MH.outside(scene, p.thing, p.path, can)
+        if np.all(p.outside == 1):
             out.add((k, wading.SEA))
-            rt.quiet[p.ob.name] = why
+            rt.quiet[p.ob.name] = "The sea draws her wake throughout the film"
     return out
 
 
@@ -1320,6 +1345,8 @@ def _film_now(scene, rt) -> list:
 
 def _empty(scene, rt) -> None:
     """No water moves: every river is whole again (the objects stay, empty: a live update never removes one)."""
+    from . import wake as sea_wake
+    sea_wake.local_water(scene)
     rt.areas, rt.parts, rt.mode, rt.now = [], [], "film", None
     for bid in _drawn(scene, rt):
         _write(scene, rt, bid)
@@ -1336,6 +1363,8 @@ def sweep(scene) -> None:
     """In a button's own undo step: the objects of a scene where nothing moves water any more are taken away."""
     if _on(scene):
         return
+    from . import wake as sea_wake
+    sea_wake.local_water(scene)
     take_away(list(objects(scene).values()))
     wading.take_away(scene)
     settings(scene).laid = ""
@@ -1919,7 +1948,7 @@ def prepare(scene, progress=None) -> None:
     rt = runtime(scene)
     if progress is not None:
         progress(0, "The water that moves round things")
-    plan(scene, read=True)
+    _plan_hulls(scene, rt)
     sync(scene)
 
 
@@ -1938,6 +1967,17 @@ def sync(scene) -> None:
     _show(scene, rt, math.inf)
 
 
+def _plan_hulls(scene, rt):
+    """Build and render must agree, also after changing a tick or editing a route."""
+    from . import surroundings
+    previous = ringed(scene)
+    with live_made.updating():
+        plan(scene, read=True)
+    if (previous or rt.hulls) and surroundings.outline_again(scene):
+        with live_made.updating():
+            plan(scene, read=True)
+
+
 def after_build(scene) -> list:
     """Build is ready: the new movement is read with it (the frames are stepped through here, not later). Returns what is
     left out, for Build's own notes."""
@@ -1945,14 +1985,7 @@ def after_build(scene) -> list:
         return []
     rt = runtime(scene)
     rt.paused = False
-    ring = ringed(scene)
-    with live_made.updating():
-        plan(scene, read=True)
-    if ringed(scene) != ring:                           # (task 0862e) her new way: the sea draws her ring of foam again, or no longer
-        from . import surroundings
-        if surroundings.outline_again(scene):
-            with live_made.updating():
-                plan(scene)
+    _plan_hulls(scene, rt)
     rt.mode = "film"
     wake(scene)
     return list(dict.fromkeys(rt.left))
@@ -2223,6 +2256,13 @@ def _hull_words(scene, rt, hull) -> tuple:
     waters = sorted({("the sea" if a.win.body == wading.SEA else P.title(a.win.body)) for a in rt.areas
                      for k in a.things if k < len(rt.parts) and _name(rt.parts[k].ob) == first})
     if waters:
+        for p in rt.parts:
+            if p.outside is not None and _name(p.ob) == first:
+                share = p.outside[min(max(scene.frame_current - rt.first, 0), len(p.outside) - 1)]
+                if share == 1:
+                    return f"Drive draws the wake of '{hull.name}'", "CHECKMARK", False
+                if share > 0:
+                    return f"Harbour water and wake blend around '{hull.name}'", "CHECKMARK", False
         return f"The hull of '{hull.name}' moves {' and '.join(waters)}", "CHECKMARK", False
     if first in rt.quiet or (not rt.dirty and MH.open_sea(scene)):
         return rt.quiet.get(first) or "Open sea: her wake is drawn there already", "INFO", True

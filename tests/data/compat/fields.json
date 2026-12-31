@@ -26260,6 +26260,7 @@
   },
   "fr_waves_tree": {
    "files": [
+    "blender/wake.py",
     "blender/wake_waves.py"
    ],
    "kind": "derived"
@@ -26741,6 +26742,12 @@
    ],
    "kind": "derived"
   },
+  "fr_wr": {
+   "files": [
+    "blender/wake_waves.py"
+   ],
+   "kind": "derived"
+  },
   "fr_wrap": {
    "files": [
     "blender/lifting_wrap.py",
@@ -26911,6 +26918,12 @@
   "fr_wx_wet": {
    "files": [
     "blender/weather_look.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wz": {
+   "files": [
+    "blender/wake_waves.py"
    ],
    "kind": "derived"
   },

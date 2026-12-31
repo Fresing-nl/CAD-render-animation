@@ -613,8 +613,8 @@ def sink(patch, pic: dict, moves: bool = False) -> None:
 
 @dataclass
 class Place:
-    """What the rule looks at: her ``length`` and ``draught``, her fastest ``speed`` in the film (m/s), the water's ``depth`` under
-    her way (m, the middle value) and the ``wall`` nearest to her way (m; inf = none)."""
+    """What the rule looks at: her ``length`` and ``draught``, her horizontal ``speed`` (m/s), water ``depth`` and distance to
+    the nearest dry ``wall`` (m, inf = none) at one point of her way."""
     length: float
     draught: float
     speed: float
@@ -623,9 +623,10 @@ class Place:
 
 
 def harbour(p: Place) -> tuple[bool, str]:
-    """Does the app's sea move round this hull? **The border between moving water and 0838's wake, the only place it is drawn:** she
-    lies or goes slowly (``SLOW``), and the water is shallow for her (``SHALLOW`` x her draught) or a quay, a shore or a
-    breakwater lies within her own length. Else it is the open sea, and she keeps the wake that is drawn there."""
+    """Where the harbour is preferred if a wake is available. A stopped ship stays local. A slow
+    ship stays local in shallow water or within a ship length of land."""
+    if p.speed < UNDER_WAY:
+        return True, ""
     if p.speed > SLOW:
         return False, f"Sails {p.speed * 3.6 / 1.852:.0f} knots: the sea draws her wake itself"
     if p.depth <= SHALLOW * max(p.draught, 0.1) or p.wall <= max(p.length, 10.0):
@@ -633,4 +634,47 @@ def harbour(p: Place) -> tuple[bool, str]:
     return False, "Open sea: her wake is drawn there already"
 
 
-__all__ = ["Hull", "run_in", "coming", "Push", "Place", "going", "harbour", "hull_cell", "window_of", "margin", "paste", "base", "corners"]
+def wake_share(places, available, fps):
+    """The sea wake's share at every frame. Smooth the local choice over 1.5 s, symmetrically so reversing
+    a voyage reverses the answer. Finish returning the wave *before* a stop or a gap in the drive data.
+    Padding repeats the end conditions (a film can start with the vessel already under way)."""
+    if not places:
+        return np.zeros(0)
+    can = np.asarray(available, bool) & np.array([p.speed >= UNDER_WAY for p in places])
+    prefer = np.array([not harbour(p)[0] for p in places])
+    half = max(round(0.75 * fps), 1)
+    share = np.convolve(np.pad((can & prefer).astype(float), half, mode="edge"), np.ones(2 * half + 1), "valid")
+    share /= 2 * half + 1
+    # Distance to a frame with no usable wave, in either direction. A centred average alone
+    # would still give the wake half of the bow at the very frame where it disappears.
+    i = np.arange(len(places))
+    far = len(i) + fps
+    left = i - np.maximum.accumulate(np.where(can, -far, i))
+    right = np.minimum.accumulate(np.where(can, far, i)[::-1])[::-1] - i
+    return np.minimum(share, np.minimum(left, right) / fps)
+
+
+class HarbourHull(Hull):
+    """The sea film's copy of a hull that hands over to a mapped wake. Scale only its own displaced
+    water and drag, before the solver combines neighbours. A river sharing the shape keeps the original."""
+
+    def __init__(self, hull, outside):
+        self.__dict__.update(vars(hull))
+        self.original = hull
+        self.outside = outside
+
+    def dip(self, patch, M, M0=None, dt=0.0, crest=0.0, full=None):
+        # Patch.k counts from zero, including on a jump. All substeps end in the same picture.
+        k = 0 if M0 is None and dt in (0.0, 1e6) else min(max(patch.k + 1, 0), len(self.outside) - 1)
+        local = 1.0 - self.outside[k]
+        if local <= 0:
+            return None
+        d = super().dip(patch, M, M0, dt, crest, full)
+        if d is not None and local < 1:
+            for field in ("T", "lift", "block", "cover", "drag", "pier"):
+                setattr(d, field, getattr(d, field) * local)
+        return d
+
+
+__all__ = ["Hull", "HarbourHull", "run_in", "coming", "Push", "Place", "going", "harbour", "wake_share", "hull_cell",
+           "window_of", "margin", "paste", "base", "corners"]
