@@ -141,7 +141,7 @@ def _plan(r: Rng, s: dict, fixed: dict, holds, left: list) -> tuple:
     if s.get("shape") in ("round", "octagon"):
         if "d" in fixed or "plan" in fixed:
             left.append("A round building has no depth or shape of its own: only its width counts.")
-        n = 8 if s["shape"] == "octagon" else 12 if w < 6 else 16
+        n = 8 if s["shape"] == "octagon" else s.get("layout", {}).get("sides", 12 if w < 6 else 16)
         c = S.ring(0, 0, w / 2 / math.cos(math.pi / n), n)
         k = min(range(n), key=lambda i: (round((c[i][1] + c[(i + 1) % n][1]) / 2, 6), i))       # the facet at the front
         return [(round(x + w / 2, 3), round(y + w / 2, 3)) for x, y in c[k:] + c[:k]], []
@@ -709,6 +709,16 @@ def _dormers(b: Building, p: Part, s: dict, r: Rng, main: int, faces) -> None:
                 p.roof.dormers.append(d)
 
 
+def dormer_space(p, dormer):
+    """Plan of the cheeks, including the cap where it runs back into the slope."""
+    a, b = B.wall_edges(p)[dormer["wall"]]
+    dx, dy = S.direction((a, b))
+    centre, half = dormer["at"], dormer["w"] / 2 + .12
+    run = (dormer["h"] + .95) / max(.05, math.tan(math.radians(p.roof.pitch)))
+    return [(a[0]+u*dx-v*dy, a[1]+u*dy+v*dx)
+            for u, v in ((centre-half, 0), (centre+half, 0), (centre+half, run), (centre-half, run))]
+
+
 def _chimneys(p: Part, s: dict, r: Rng, party: set, faces, over: list) -> None:
     q = s["chimneys"]
     yes, n = r.u() < q["chance"], _whole(r, q["count"])
@@ -716,6 +726,7 @@ def _chimneys(p: Part, s: dict, r: Rng, party: set, faces, over: list) -> None:
     above, u = _between(r, q["above"]), r.u()
     if q["at"] == "shared" or not yes or p.roof.type in ("spire",) or p.body != "walls":
         return
+    over = over + [dormer_space(p, d) for d in p.roof.dormers]
     top = B.eaves(p) + (BR.height(faces) - B.eaves(p) if p.roof.type != "flat" else 0.0)
     ridge = [(x, y) for f in faces for x, y, z in f.points if z > top - 0.02] if p.roof.type != "flat" else []
     if ridge:
@@ -765,6 +776,10 @@ def shared_stack(b):
             continue
         (x, y), (nx, _) = edges[i][0], S.outward(edges[i])
         if nx > .99999:
+            mid = y + (lo+hi)/2
+            space = S.rect(x-w/2-.3, mid-d/2-.3, x+w/2+.3, mid+d/2+.3)
+            if any(S.overlap(space, dormer_space(p, dormer)) for dormer in p.roof.dormers):
+                continue
             b.made["shared_stack"] = True
             p.roof.chimneys.append([x, round(y + (lo+hi)/2, 3), w, d, above])
             return
@@ -1016,8 +1031,12 @@ def _make_1(kind: str, style: str, version: int, n: int, design: int, fixed: dic
                     x += size + _between(rp, q.get("gap_to", 0.5))
                     x = round(x, 3)
                     pid = q["id"] if k == 0 else f"{q['id']}{k + 1}"
-                    b.parts.append(Part(pid, [(round(a - main_box[0] + x, 3), c) for a, c in outline], [], list(heights), plinth,
-                                        body=main.body, taper=main.taper))
+                    width = _between(rp, q["w"]) if "w" in q and main.body == "round" else size
+                    scale = width / (main_box[2] - main_box[0])
+                    cy = (main_box[1] + main_box[3]) / 2
+                    ring = [(round((a - main_box[0])*scale + x, 3), round(cy + (c-cy)*scale, 3)) for a, c in outline]
+                    b.parts.append(Part(pid, ring, [], list(heights), plinth, body=main.body, taper=main.taper))
+                    size = width
                     specs[pid] = t
                 continue
             if side in ("front", "back", "left", "right"):
@@ -1499,7 +1518,7 @@ def _make(kind, number, style, outline, yards, fronts, neighbours, fixed, design
             site_plot = {"outline": [list(q) for q in outline], "yards": [[list(q) for q in y] for y in holes],
                          "fronts": list(fronts or [])}
             width = fixed.get("w", _between(_rng(design, "size"), spec["w"]))
-            outline = LAY.inscribe(outline, holes, width, layout.get("profile", ()))
+            outline = LAY.inscribe(outline, holes, width, layout.get("profile", ()), layout.get("sides"))
             holes, fronts = [], [0]
     elif fronts is not None or yards:
         raise BuildingError("Fronts and yards belong to a given outline.")

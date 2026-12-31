@@ -17,6 +17,7 @@
   {"share": 35, "wall": "stone_rubble grey", "roof": "slate dark", "frame": "timber oak", "door": "timber brown", "trim": "timber oak", "base": "stone_rubble grey"},
   {"share": 25, "wall": "boards_upright dark", "roof": "sheet grey", "frame": "steel grey", "door": "steel grey", "trim": "timber dark", "base": "concrete grey"}
  ],
+  "layout": {"apron": true},
   "like": "barn", "w": [15.6, 21.6], "d": [6.4, 6.8], "plinth": 0, "h": 3.4, "bay": 3, "margin": 0.3,
   "setback": 12, "ridge": {"along": 1}, "roofs": {"gable": 4, "mono": 1}, "pitch": 32, "overhang": 0.55,
   "details": {"eaves": "none", "ridge": "none", "corners": "timber", "verge": "bargeboard", "downpipes": "none", "plinth_h": 0},

@@ -1,5 +1,9 @@
 # 1018u – Fifteen building styles in one
 
+31 Dec 12:46 UTC · All six named faults now pass. The gallery reaches its stair and the bins have 48 sides. Before is on the left. Next comes the repeat check on 1,500 southern houses.
+
+![Gallery and stair](../../1018_page/u/town_gallery-12m.jpg)
+
 31 Dec 12:29 UTC · All six branches are together. Tests exposed extra faces on grown houses and the drawing check missed the new place names. Next I will repair the pieces and compare the streets.
 
 31 Dec 12:26 UTC · Started with the close drawing from 1018r. Next come the shared pieces and five groups of buildings.

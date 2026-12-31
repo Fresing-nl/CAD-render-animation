@@ -12,6 +12,7 @@
   "kinds": {
    "industry": {"details": {"eaves": "box_gutter"}},
    "office": {
+    "layout": {"cladding": [{"wall": 1, "finish": "brick brown"}]},
     "plan": {"rect": 1}, "w": [30, 42], "d": 15, "margin": 0, "bay": 3,
     "storeys": [4, 10], "ground_h": 3.8, "h": 3.2, "setback": 7, "plinth": 0.18,
     "parapet": 0.5, "overhang": 0, "fence": {"none": 1},

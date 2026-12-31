@@ -17,6 +17,7 @@
   {"share": 25, "wall": "concrete grey", "roof": "sheet white", "frame": "steel grey", "door": "steel grey", "trim": "steel dark", "base": "concrete grey"},
   {"share": 15, "wall": "sheet blue", "roof": "sheet white", "frame": "steel white", "door": "steel white", "trim": "steel grey", "base": "concrete grey"}
  ],
+  "layout": {"apron": true, "inscribe": true, "sides": 48, "angles": [{"storey": 0, "angle": 0, "put": "X"}]},
   "w": [7, 9], "h": 16, "plinth": 0, "bay": 1.5, "pitch": 28, "overhang": 0.08, "setback": 18,
   "details": {"eaves": "none", "downpipes": "none", "ridge": "none", "plinth_h": 0.09},
   "openings": {
@@ -25,6 +26,6 @@
   },
   "rows": [{"on": "main", "rows": "ground", "min": 2, "put": "x", "over": "X"}],
   "without": ["next"],
-  "parts": [{"id": "next", "side": "right", "like": "main", "count": 2, "gap_to": 0.6, "chance": 1}]
+  "parts": [{"id": "next", "side": "right", "like": "main", "w": [6, 8], "count": 2, "gap_to": 0.6, "chance": 1}]
  }}
 }

@@ -386,7 +386,12 @@ def _ways_in(out, b) -> None:
                     continue
                 if o.kind == "shop" and b.openings[o.letter].sill > 0.25:
                     continue
-                if o.kind == "open" and b.openings[o.letter].sill > 0.4 or o.u1 - o.u0 < 0.5 or o.z1 - o.z0 < 1.6 and o.kind == "door" \
+                # The jambs of a curved hatch can lie on different panels.
+                width = o.u1 - o.u0
+                if p.body == "round" and any(r["put"] == o.letter and r["storey"] == o.storey
+                                              for r in LAY.of(b, p).get("angles", ())):
+                    width = b.openings[o.letter].w
+                if o.kind == "open" and b.openings[o.letter].sill > 0.4 or width < 0.5 or o.z1 - o.z0 < 1.6 and o.kind == "door" \
                         and p.body == "walls":
                     continue
                 if w.role in ("party", "joint"):

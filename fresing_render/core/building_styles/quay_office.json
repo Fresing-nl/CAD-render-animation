@@ -35,7 +35,8 @@
         {"on": "back", "rows": "ground", "over": "*", "put": "W-X-W-"},
         {"on": "back", "rows": "upper", "over": "*", "put": "W"},
         {"on": "back", "rows": "upper", "over": "W", "at": "middle", "put": "B", "min": 4},
-        {"on": "side", "rows": "upper", "over": "*", "put": "W"}
+        {"on": "side", "rows": "upper", "at": "middle", "over": "*", "min": 4, "put": "W"},
+        {"on": "side", "rows": "upper", "at": "near back", "over": "*", "put": "W"}
       ]
     }
   }

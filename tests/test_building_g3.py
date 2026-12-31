@@ -12,7 +12,7 @@ from fresing_render.core import building_gen as G, building_grow as H, building_
 
 @pytest.mark.parametrize("style,ground,upper,height,sill", [
     ("town_ribbon", "SSSSSSDSSSSS", "WWWWWWCWWWWW", 1.65, .9),
-    ("town_campus", "SSSSSSDSSSSS", "WWWWWWWWWWWW", 2.55, .45),
+    ("town_campus", "SSSSSD-SSSSS", "WWWWWWWWWWWW", 2.55, .45),
 ])
 def test_office(style, ground, upper, height, sill):
     b = G.make("office", 6, style, fixed={"w": 36, "plan": "rect"})
@@ -34,7 +34,7 @@ def test_separate_access_and_balconies():
     assert p.walls[0].rows[0] == "DNNN" + "GNNN" * 4
     assert set(p.walls[0].rows[1:]) == {"AW" * 10}
     assert set(p.walls[2].rows[1:]) == {"BW" * 10}
-    assert ST.piece(b, "A")["balcony"] == {"form": "gallery", "rail": "glass", "d": 1.45}
+    assert ST.piece(b, "A")["balcony"] == {"form": "gallery", "rail": "bars", "d": 1.45}
     assert ST.piece(b, "B")["balcony"]["d"] == 1.35
     assert ST.piece(b, "B")["balcony"]["rail"] == "parapet"
     assert len(next(q for q in b.parts if q.id == "stairs").heights) == len(p.heights) + 1

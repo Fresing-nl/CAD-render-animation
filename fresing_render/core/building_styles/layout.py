@@ -18,6 +18,8 @@ _FIELDS = {
     "steps": {"storey": _STOREY, "bay": _INDEX, "ground": (-5., 40.), "w": (.5, 12.),
               "landing": (.4, 6.), "going": (.15, .6)},
     "axes": {"x": (0., 400.), "y": (0., 400.), "size": (.05, 2.), "pad": (.08, 3.), "knee": (.1, 3.)},
+    "balcony": {"d": (.2, 2.), "rail": ("bars", "glass", "parapet")},
+    "gallery": {"d": (.8, 2.), "rail": ("bars", "glass", "parapet")},
     "corners": {"w": (.025, .8), "d": (.005, .15)},
     "verges": {"front": (0., 3.), "back": (0., 3.)},
     "thresholds": {"bay": _INDEX, "z": (0., 2.5)},
@@ -47,9 +49,13 @@ def problems(data, letters, where="layout"):
             elif name == "profile" and any(not .3 <= c / a <= 1.5 for a, c in zip(value, value[1:])):
                 errors.append(f"{w} changes too sharply between floors.")
             continue
-        if name in ("sealed", "apron", "inscribe"):
+        if name in ("sealed", "apron", "inscribe", "fins"):
             if not isinstance(value, bool):
                 errors.append(f"{w} must be true or false.")
+            continue
+        if name == "sides":
+            if type(value) is not int or value not in (16, 48, 64):
+                errors.append(f"{w} needs 16, 48 or 64 sides.")
             continue
         if name == "pier":
             if not number(value, (.02, 5.)):
@@ -58,7 +64,7 @@ def problems(data, letters, where="layout"):
         if name not in _FIELDS:
             errors.append(f"{w} is unknown.")
             continue
-        rows = [value] if name in ("axes", "corners", "verges") else value
+        rows = [value] if name in ("axes", "corners", "verges", "gallery", "balcony") else value
         if not isinstance(rows, list) or not 1 <= len(rows) <= (40 if name == "levels" else 200):
             errors.append(f"{w} needs a non-empty list within its limits.")
             continue
@@ -304,6 +310,18 @@ def finish(b, p, f, left):
             del layout["thresholds"]
     if "profile" in layout or "angles" in layout:
         tower(b, p, f, left)
+    balcony = layout.pop("balcony", None)
+    if balcony and p.id == "main" and len(p.walls[f.main].rows) > 1:
+        row = p.walls[f.main].rows[1]
+        if "B" in row and len(row) > 1:
+            layout.setdefault("runs", []).append(dict(balcony, kind="balcony", storey=1,
+                                                       first=0, last=len(row)-1))
+    gallery = layout.pop("gallery", None)
+    if gallery and p.id == "main" and B.part(b, "stairs"):
+        for st, row in enumerate(p.walls[f.main].rows):
+            if st and "A" in row and len(row) > 1:
+                layout.setdefault("runs", []).append(dict(gallery, kind="gallery", storey=st,
+                                                          first=0, last=len(row)-1, exit="first"))
     if "runs" in layout:
         good = []
         wall = p.walls[f.main]
@@ -445,14 +463,14 @@ def tower(b, p, f, left):
         left.append(f"{p.id}: an angular cut is above the last storey.")
 
 
-def inscribe(plot, yards, width, profile):
+def inscribe(plot, yards, width, profile, sides=None):
     """Fit even the widest rim inside the usable land, including the corners of its facets."""
     a, b, c, d = S.bbox(plot)
     candidates = [S.centre(plot)]
     candidates.extend((a + (c-a)*i/10, b + (d-b)*j/10) for i in range(1, 10) for j in range(1, 10))
     room, centre = max(((min(S.to_ring(q, r) for r in [plot, *yards]), q) for q in candidates
                         if S.inside_shape(q, plot, yards)), default=(0., None))
-    n = 12 if width < 6 else 16
+    n = sides or (12 if width < 6 else 16)
     radius = min(width/2 / math.cos(math.pi/n), (room-.01) / max([1., *profile]))
     if radius < 1.05:
         raise B.BuildingError("There is no room for a round body on this plot.")

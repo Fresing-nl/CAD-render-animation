@@ -22,6 +22,9 @@ def fit(b, p, put):
     n = len(p.outline)
     radius = min(math.dist((cx, cy), q) for q in p.outline)*math.cos(math.pi/n)
     eaves = B.eaves(p)
+    if b.details.get("layout", {}).get(p.id, {}).get("sealed") and standard_cover(b):
+        edge = B.wall_edges(p)[0]
+        put("g5/cover", p.id, (*edge[0], 0), S.direction(edge), S.length(edge)/2, p.base, .8, 0)
     for i, edge in enumerate(B.wall_edges(p)):
         for q in B.openings(b, p, i):
             if q.letter == "X" and standard_cover(b):
@@ -36,7 +39,8 @@ def cover(op, x, bottom, width, height):
     m = op.shared
     if op.level == BLOCK:
         return
-    m.box(x-width/2-.022, x+width/2+.022, -.008, .015, bottom-.012, bottom+height+.02, ("wall", "{wall}"))
+    if height:
+        m.box(x-width/2-.022, x+width/2+.022, -.008, .015, bottom-.012, bottom+height+.02, ("wall", "{wall}"))
     z = bottom+.65
     m.tube([(x, .025, z), (x, -.12, z)], .4, BRIGHT, 24 if op.full else 10, caps=(True, True))
     m.tube([(x, -.11, z), (x, -.145, z)], .31, RAIL, 24 if op.full else 10, caps=(True, True))
@@ -50,6 +54,8 @@ def cover(op, x, bottom, width, height):
 def rim(op, r, z, n):
     m = op.shared
     # The generator's diameter is measured across flats.
+    if op.level == BLOCK:
+        n = min(n, 16)
     scale = 1/math.cos(math.pi/n)
 
     def collar(bottom, top, out, look):

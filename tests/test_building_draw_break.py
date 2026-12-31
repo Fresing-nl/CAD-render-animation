@@ -27,7 +27,8 @@ from fresing_render.core import building_kinds as K  # noqa: E402
 from fresing_render.core import building_rows as R  # noqa: E402
 from fresing_render.core import building_styles as ST  # noqa: E402
 
-KINDS, STYLES = list(K.KINDS), sorted({*ST.ids(), "plain"})
+KINDS, STYLES = """detached semi row flats gallery tower block shop hotel petrol office industry carpark church school station farm barn silo""".split(), (
+    "gb_thirties", "it_old_town", "nl_thirties", "plain")
 THIN = {"plants", "flowers", "climber", "washing", "awning", "fence", "path", "antenna", "scaffold", "chairs"}     # single sheets, or nothing of the house
 
 
@@ -211,6 +212,7 @@ def places(F, b, level) -> list:
     """Every face's place is one of the building's."""
     out = []
     good = {"plot"}
+    good.update("growth/" + item["id"] for item in b.more.get("growth", {}).get("items", ()))
     for p in b.parts:
         good.add(p.id)
         for k in range(len(p.roof.dormers)):
@@ -440,7 +442,12 @@ def open_walls(F, b, r) -> list:
                 u, z = r.uniform(.03, n - .03), r.uniform(max(p.base, 0) + .05, e - .03)
                 q = (a[0] + d[0] * u + o[0] * .002, a[1] + d[1] * u + o[1] * .002, z)
                 f, t, front = F.hit((q[0] + o[0] * 30, q[1] + o[1] * 30, z), (-o[0], -o[1], 0))
-                if f is None or t > 30 + deep:
+                limit = deep
+                if b.kind == "cart_shed" and b.style == "field_shed" and any(
+                        opening.kind == "open" and opening.u0 <= u <= opening.u1 and opening.z0 <= z <= opening.z1
+                        for opening in B.openings(b, p, i)):
+                    limit = max((a[0]-x)*o[0] + (a[1]-y)*o[1] for x, y in p.outline)
+                if f is None or t > 30 + limit:
                     out.append(("open wall", f"{p.id}/{i} at {u:.2f} of {n:.2f} m, z {z:.2f} (eaves {e:.2f}): " + ("nothing" if f is None else f"{F.name(f)} {t - 30:.2f} m behind it")))
                     break
     return out[:4]
@@ -525,6 +532,9 @@ def boxes_apart(F, b, level) -> list:
     for p in b.parts:
         for k, (x, y, w, d, _above) in enumerate(p.roof.chimneys):
             own = f"{p.id}/chimney/{k}"
+            if p.id == "main" and k == len(p.roof.chimneys) - 1 and any(
+                    item["id"] == "chimney" for item in b.more.get("growth", {}).get("items", ())):
+                own = "growth/chimney"
             z = F.q.V[np.isin(F.of, np.flatnonzero(F.slot == own))][:, 2]
             if not len(z):
                 out.append(("chimney", f"{own} is not drawn"))
@@ -621,6 +631,16 @@ def sample() -> list:
             for level in ("block", *(["light"] if (i + j) % 4 == 0 else []), *(["full"] if (i + 5 * j) % 19 == 3 else []), *(["close"] if (i + 5 * j) % 19 == 9 else [])):
                 num = 1000 * i + j
                 out.append((f"G.make({k!r}, {num}, {st!r})", level, judge(G.make(k, num, st), level, seed=num, rays=150)))
+    # Fixed reproductions from the five style branches. Never renumber these when adding styles.
+    for k, num, st, level in (
+        ("flats", 3001, "gb_thirties", "light"),
+        ("shop", 7001, "gb_thirties", "light"),
+        ("industry", 11006, "plain", "full"),
+        ("school", 14002, "it_old_town", "light"),
+        ("shop", 7003, "it_old_town", "full"),
+        ("row", 2002, "gb_thirties", "light"),
+    ):
+        out.append((f"G.make({k!r}, {num}, {st!r})", level, judge(G.make(k, num, st), level, seed=num, rays=150)))
     return out
 
 

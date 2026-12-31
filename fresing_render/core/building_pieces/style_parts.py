@@ -1,6 +1,7 @@
 """1018t. Pieces whose dimensions come from several bays, or from the frame of a whole part."""
 from bisect import bisect_right
 
+from .. import building as B
 from ..building_styles import layout
 from . import LIGHT
 from .mesh import Mesh
@@ -113,8 +114,46 @@ def _steps(sh, i, o, spec):
     sh.m.add(m, (*sh.edges[i][0], 0), sh.d[i])
 
 
+def _landing(sh, run, z):
+    """Continue the open deck to the actual stair door, including on a mirrored block."""
+    stairs = B.part(sh.b, "stairs")
+    if not stairs:
+        return None
+    i = sh.front
+    origin, (dx, dy) = sh.edges[i][0], sh.d[i]
+    for j, (a, c) in enumerate(B.wall_edges(stairs)):
+        if abs((a[0]-origin[0])*dy-(a[1]-origin[1])*dx) > .01:
+            continue
+        x = (a[0]-origin[0])*dx + (a[1]-origin[1])*dy
+        for door in B.openings(sh.b, stairs, j):
+            if door.letter == "a" and abs(door.z0 - z) < .1:
+                return x + (door.u0-.25 if run["exit"] == "first" else door.u1+.25)
+    return None
+
+
+def _fins(sh, holes):
+    """Split each pair of lights and put a deeper blade at each third bay."""
+    for i, row in enumerate(holes):
+        if sh.role[i] in ("joint", "party"):
+            continue
+        lights = [o for o in row if o.q.storey == 1 and o.q.kind == "window"]
+        if not lights:
+            continue
+        sh.tag("post", f"{sh.p.id}/{i}")
+        m = Mesh(sh.m.tag)
+        for k, o in enumerate(lights):
+            mid = (o.x0+o.x1)/2
+            m.box(mid-.0325, mid+.0325, -.15, .12, sh.floors[1], sh.eaves, FRAME)
+            if k:
+                x = (lights[k-1].x1 + o.x0)/2
+                m.box(x-.0325, x+.0325, -.30 if k % 3 == 0 else -.15, -.04, sh.floors[1], sh.eaves, FRAME)
+        sh.m.add(m, (*sh.edges[i][0], 0), sh.d[i])
+
+
 def extras(sh, holes):
     i, h = sh.front, sh.house
+    if sh.layout.get("fins") and sh.near and h.thin < 2:
+        _fins(sh, holes)
     for r in sh.runs:
         st, first, last = r["storey"], r["first"], r["last"]
         if r["kind"] in layout.WIDE:
@@ -132,6 +171,13 @@ def extras(sh, holes):
         else:
             canopy = r["kind"] == "canopy"
             z = sh.floors[st]
+            if "exit" in r:
+                landing = _landing(sh, r, z)
+                if landing is not None:
+                    if r["exit"] == "first":
+                        a = landing
+                    else:
+                        c = landing
             if canopy:
                 head = max(o.z1 for o in row)
                 z = head + .18
@@ -140,14 +186,17 @@ def extras(sh, holes):
                     z = min(z, sh.floors[st+1] - .21)
             sh.tag("canopy" if canopy else "balcony", slot)
             m = Mesh(sh.m.tag)
-            m.box(a, c, -d, 0, z-.15, z, FRAME if canopy else CONCRETE, skip="b")
+            if sh.level < LIGHT and h.thin >= 2:
+                m.face([(a, -d, z-.15), (c, -d, z-.15), (c, -d, z), (a, -d, z)], FRAME if canopy else CONCRETE)
+            else:
+                m.box(a, c, -d, 0, z-.15, z, FRAME if canopy else CONCRETE, skip="b")
             if not canopy and sh.near:
                 sh.tag("rail", slot)
                 m.tag = sh.m.tag
                 word = r.get("rail", "bars")
                 look = ("panel", "bars {rail}") if word == "bars" else ("panel", "glass") if word == "glass" else CONCRETE
                 path = [(a+.04, -.01), (a+.04, .04-d), (c-.04, .04-d), (c-.04, -.01)]
-                if "exit" in r:
+                if "exit" in r and landing is None:
                     path = path[1:] if r["exit"] == "first" else path[:-1]
                 if sh.level > LIGHT and h.thin < 1:
                     from .balconies import railing

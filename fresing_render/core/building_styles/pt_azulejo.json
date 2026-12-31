@@ -126,6 +126,8 @@
   "wall": 0.6,
   "plinth": [0.02, 0.15],
   "bay": 1.8,
+  "layout": {"balcony": {"d": 0.5, "rail": "bars"},
+             "cladding": [{"wall": 1, "finish": "render_smooth cream"}, {"wall": 3, "finish": "render_smooth cream"}]},
   "margin": 0.3,
   "party": 2,
   "alike": false,
@@ -139,7 +141,7 @@
   "pitch": [20, 26],
   "overhang": [0.22, 0.38],
   "verge": 0.05,
-  "dormers": {"chance": 0.12, "count": 1, "w": 1.6, "h": 1.2, "form": "hip", "letter": "W"},
+  "dormers": {"chance": 0.12, "face": "front", "bay": 1, "count": 1, "w": 1.6, "h": 1.2, "form": "hip", "letter": "W"},
   "chimneys": {"chance": 0.4, "size": [0.45, 0.6], "above": 0.65, "count": 1, "at": "ridge"}
  },
  "kinds": {

@@ -17,6 +17,7 @@
   "kinds": {
     "detached": {"overhang": 0.18},
     "silo": {
+      "layout": {"sealed": true, "inscribe": true, "sides": 48, "apron": true},
       "use": "store", "shape": "round", "body": "round", "w": 36, "storeys": 1, "h": 13,
       "plinth": 0.2, "bay": 9, "margin": 0.05, "gap": 19, "setback": 35, "without": ["next"],
       "roofs": {"spire": 1}, "pitch": 8, "overhang": 0.1, "parapet": 0,

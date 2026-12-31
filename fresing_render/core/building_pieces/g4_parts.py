@@ -10,12 +10,7 @@ from .looks import choice
 from .mesh import Mesh, Pack
 
 
-# Pass to building_grow.grow(..., forbid=ROOF_EXCLUSIONS). The roof carries
-# handling gear or a lantern, and the unheated open shed has no house flue.
-ROOF_EXCLUSIONS = (
-    "chimney", "solar", "roof_window", "aerial", "roof_tank", "roof_vent", "roof_walk",
-    "air_handler", "lift_housing", "box_dormer", "dormer_row", "dormer",
-)
+from ..building_grow import ROOF_EXCLUSIONS
 
 
 class Detail(Mesh):

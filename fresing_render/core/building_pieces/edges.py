@@ -156,12 +156,15 @@ def e_cornice(sh, c, i, E, ze, left, right) -> None:
     """A moulded cornice, the gutter in front of it."""
     h = float(sh.det.get("cornice_h", .4))
     o = min(max(sh.p.roof.overhang * .8, E + .1), .45)
+    if abs(o - E) < .002:
+        o += .008
     zt = ze + c.lift - .02
     c.gutter[i] = (o * .5, zt - h * .5)
     if not sh.near:
         _far(sh, i, o, E, zt - h, zt, left, right, TRIM)
         return
-    l2, r2 = (left if left == "mitre" else min(left, .06)), (right if right == "mitre" else min(right, .06))
+    # Stop the return just behind the verge board at a gable end.
+    l2, r2 = [end if end == "mitre" else min(max(0., end-.01), .06) for end in (left, right)]
     sh.tag("eaves", sh.p.id)
     _moulding(sh, i, o, zt, h, l2, r2)
     if sh.close:
@@ -253,6 +256,9 @@ def eaves_course(sh, c, i) -> None:
         a, b, C, A = row(x0, v0, False), row(x1, v1, False), row(x1, v1, True), row(x0, v0, True)
         r = sh.run[i]
         sh.m.face([a, b, C, A], ("roof", "{roof}"), [(r + x0, 0), (r + x1, 0), (r + x1, .28), (r + x0, .28)], smooth=True, top=6.0)
+        # Close the uphill edge down into the roof plane.
+        foot = z + (E - out + d) * t - .003
+        sh.m.face([A, C, sh.on(i, x1, d-out, foot), sh.on(i, x0, d-out, foot)], ("ridge", "{roof}"))
         drawn += [(x0, v0), (x1, v1)]
         sh.m.face([sh.on(i, x0, -out, lo), sh.on(i, x1, -out, lo), b, a], ("ridge", "{roof}"))
     if drawn:                                                                # its underside and its two ends
@@ -377,8 +383,8 @@ def _corners(sh, i, word, left, right, slot) -> None:
         def put(w, a, b, e):
             sh.sweep(i, [(0.0, a), (e, a), (e, b), (0.0, b)], look, n - w if end else None, w if not end else None, left, right)
         if word == "quoins":
-            k = max(2, round((z1 - z0) / (.3 if sh.house.thin < 2.5 else .6)))
-            for j in range(0 if sh.full else (1 + end) % 2, k, 1 if sh.full else 2):          # from across the street the long ones only
+            k = max(2, round((z1 - z0) / (.3 if sh.full else .6 if sh.house.thin < 2 else 1.5)))
+            for j in range(k):  # Both returns meet at the mitre, also at light.
                 put(.42 if (j + end) % 2 else .24, z0 + (z1 - z0) * j / k + .004, z0 + (z1 - z0) * (j + 1) / k - .004, .02)
         elif word == "pilasters":
             put(.45, z0, z1, .05)
@@ -390,6 +396,8 @@ def _corners(sh, i, word, left, right, slot) -> None:
 def _ground(sh, i, word, gaps, left, right, slot) -> None:
     z0, z1 = max(sh.p.base, .05), sh.floors[1] - .08
     look = ("ground", "{ground}")
+    if sh.det.get("plinth") == "proud" and not sh.p.on:
+        z0 = max(z0, sh.det.get("plinth_h", 0))
     if word == "rusticated":                                             # courses of blocks with a groove between
         k = max(3, round((z1 - z0) / .42)) if sh.full else 1
         sh.tag("wall", slot)

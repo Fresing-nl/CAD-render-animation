@@ -180,6 +180,8 @@ class _House:
     def wall_look(self, p, name: str) -> str:
         """Half-timbering close by is panels with real beams: the panels' own colour."""
         w = self.look(p, name)
+        if self.b.style == "pt_azulejo" and w.startswith("wall_tiles "):
+            return "azulejo " + w.split()[1]
         if w.startswith("half_timber") and self.level >= LIGHT:
             return "render_smooth " + (w.split() + ["white"])[1]
         return w
@@ -313,7 +315,8 @@ def _draw(b: B.Building, level=FULL) -> Drawn:
             if d.triangles() <= most:
                 break
         return d
-    for thin in (1, 2, 3, 4):
+    start = 3 if SP.layout.of(b, b.parts[0]).get("sealed") else 1
+    for thin in range(start, 5):
         d = _House(b, level, thin=thin).draw()
         if d.triangles() <= most:
             break
@@ -600,7 +603,7 @@ def _wall(h: _House, sh, i, holes, gable, crown, gone, gaps) -> None:
     if "levels" in sh.layout or "cladding" in sh.layout:
         looks = SP.finishes(sh, i, breaks, looks)
         breaks = sorted(set(breaks))
-    grid = h.thin >= 3 if h.level == LIGHT else h.thin >= 3
+    grid = h.thin >= 3
     cut, zones = [(a, c, -99.0, z if z >= top - 1e-6 else z) for a, c, z in gone], []
     flat = h.level == BLOCK or grid
     for o in holes:
@@ -688,11 +691,11 @@ def _flat_openings(h: _House, sh, i, holes, grid) -> None:
     """Far away: a pane on the wall for each window, or – on a big front – one sheet per storey with its windows drawn on it."""
     m, p = sh.m, sh.p
     y = -.015
-    if grid and len(holes) > 3 and p.taper == 1.0:
+    if grid and (len(holes) > 3 or h.thin >= 4) and p.taper == 1.0:
         rows: dict = {}
         for o in holes:
             rows.setdefault(o.q.storey, []).append(o)
-        if h.thin >= 4 and len(rows) > 2:                                       # every storey alike: one sheet for all
+        if h.thin >= 4 and len(rows) > 1:                                       # every storey alike: one sheet for all
             alike = [r for s, r in sorted(rows.items()) if s > 0]
             if alike:
                 step = p.heights[-1]
@@ -710,6 +713,8 @@ def _flat_openings(h: _House, sh, i, holes, grid) -> None:
             low = 0.0 if o.q.storey == 0 else o.z0 - .3
             high = next((r.z0 - .3 for r in holes if box.get("roof") == "goes on" and r.words.get("box") and r.q.storey == o.q.storey + 1
                          and abs(r.x0 + r.x1 - o.x0 - o.x1) < .3), o.z1 + .2)
+            high = min([high, *(r.z0-.18 for r in holes if r.z0 > o.z1 and r.words.get("balcony")
+                                 and r.x0 < o.x1 and r.x1 > o.x0)])
             _far_bay(h, sh, i, o, box, low, high, use)
             continue
         sh.tag("glass" if o.q.kind not in ("door", "gate", "blind") else "door", o.slot)
@@ -801,6 +806,10 @@ def _sheet(h, sh, i, row, step, n, y) -> None:
 
 def _opening(h: _House, sh, i, o: Hole, all_: list, here, top) -> None:
     p, q, w = sh.p, o.q, o.words
+    if sh.b.style == "round_store" and q.letter == "X" and sh.layout.get("angles"):
+        from .building_pieces.g4_silo import hatch
+        hatch(sh, i, o)
+        return
     level = h.level
     if h.close and not h.close_opening(o) or level == FULL and o.z0 > h.near:
         level -= 1
@@ -985,7 +994,8 @@ def _window_things(h, sh, i, o, things, all_, level) -> None:
                             and (r.words.get("balcony") or {}).get("form") == "brackets"], default=o.z1 + o.up)
                 if high - z > .15:
                     scale = (1., 1., min(1., (high - z) / .56))
-                    h.one(sh, i, "life/sign", w, which, x=o.x0, z=z, slot=slot, level=level, scale=scale)
+                    h.one(sh, i, "life/sign", w, which, x=o.x0, y=-.024 if h.look(sh.p, "wall").startswith("half_timber") else 0.,
+                          z=z, slot=slot, level=level, scale=scale)
 
 
 def _things(h: _House, sh, c, holes) -> None:

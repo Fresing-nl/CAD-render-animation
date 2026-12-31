@@ -61,19 +61,24 @@ def shed(b, d):
         m = Mesh(mesh.tag)
         m.box(posts[0][0]-.1, posts[-1][0]+.1, -.18, .018, z, z+.30, OAK)
         if not mesh.block:
-            # One continuous recess behind the posts. The present wall check allows 1.6 m.
+            # Intersect the two ends of the open run with the actual rear wall.
+            # On skew plans use the shallower end and keep the rear lining inside.
+            nx, ny = S.outward(edge)
+            ax, ay = edge[0]
+            rear = [(ax-x)*nx + (ay-y)*ny for x, y in p.outline if (ax-x)*nx + (ay-y)*ny > .1]
+            depth = max(.35, min(rear) - b.wall)
             slots = {q.slot(p.id, i) for q in bays}
             mesh.omit(lambda slot, what: slot in slots and what == "niche")
             a, end = bays[0].u0, bays[-1].u1
-            m.box(a-.01, end+.01, .118, 1.57, -.055, .018, ("sill", "stone grey"))
-            m.box(a-.01, end+.01, .119, 1.57, z-.012, z+.07, OAK)
-            m.box(a-.025, a+.004, .115, 1.56, 0, z+.02, OAK)
-            m.box(end-.004, end+.025, .115, 1.56, 0, z+.02, OAK)
-            m.box(a-.008, end+.008, 1.545, 1.61, -.01, z+.03, ("wall", "boards_lying brown"))
+            m.box(a-.01, end+.01, .118, depth+.025, -.055, .018, ("sill", "stone grey"))
+            m.box(a-.01, end+.01, .119, depth+.025, z-.012, z+.07, OAK)
+            m.box(a-.025, a+.004, .115, depth+.015, 0, z+.02, OAK)
+            m.box(end-.004, end+.025, .115, depth+.015, 0, z+.02, OAK)
+            m.box(a-.008, end+.008, depth, depth+.065, -.01, z+.03, ("wall", "boards_lying brown"))
             for x, left, right in posts:
                 if left and right:
                     m.box(x-.20, x+.20, .09, .16, -.01, z+.01, OAK)
-                m.box(x-.06, x+.06, .14, 1.58, z-.19, z+.03, OAK)
+                m.box(x-.06, x+.06, .14, depth+.035, z-.19, z+.03, OAK)
             _posts(m, posts, z, mesh.full)
             gate = next((q for q in row if q.kind == "gate"), None)
             if gate:

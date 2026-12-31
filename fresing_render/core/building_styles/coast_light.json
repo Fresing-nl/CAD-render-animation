@@ -17,6 +17,10 @@
   {"share": 35, "wall": "render_smooth #ad332a", "flat": "bitumen dark", "roof": "sheet white", "frame": "steel white", "rail": "steel white", "trim": "render_smooth white", "base": "stone_ashlar grey", "door": "steel white"},
   {"share": 15, "wall": "sheet red", "flat": "bitumen grey", "roof": "sheet dark", "frame": "steel grey", "rail": "steel grey", "trim": "sheet white", "base": "concrete grey", "door": "steel grey"}
  ],
+  "layout": {"apron": true, "angles": [
+   {"storey": 2, "angle": 0, "put": "N"}, {"storey": 3, "angle": 90, "put": "N"},
+   {"storey": 4, "angle": 180, "put": "N"}, {"storey": 5, "angle": 270, "put": "N"},
+   {"storey": 6, "angle": 0, "put": "N"}]},
   "like": "silo", "use": "public", "w": [7.6, 8.4], "h": 4, "storeys": 7, "plinth": 0, "taper": 0.62,
   "wall": 0.4, "bay": 1.5, "roofs": {"flat": 1}, "overhang": 0, "parapet": 0.15, "setback": 12, "fence": {"iron": 1},
   "details": {"eaves": "none", "downpipes": "none", "ridge": "none", "coping": "none", "bands": "none", "plinth_h": 0},

@@ -94,7 +94,7 @@
     "alike": true,
     "mirror": false,
     "chimneys": {"chance": 0, "count": 1, "at": "party", "size": 0.4, "above": 0.65},
-    "dormers": {"chance": 0.15, "form": "flat", "letter": "t", "w": 1.8, "h": 1.35},
+    "dormers": {"chance": 0.15, "form": "flat", "letter": "t", "face": "back", "bay": 0, "w": 1.8, "h": 1.35},
     "rows": [
       {"on": "main", "rows": "ground", "put": "W", "at": "every", "over": "*"},
       {"on": "main", "rows": "ground", "put": "D", "at": "first", "over": "*"},

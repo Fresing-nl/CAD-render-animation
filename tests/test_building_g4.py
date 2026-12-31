@@ -25,9 +25,12 @@ def test_each_silo_has_just_one_service_hatch():
         assert len(b.parts) == 3
         for p in b.parts:
             assert p.heights == [16]
-            hatch, = openings(b, p)
-            assert hatch.letter == "X"
-            assert (hatch.u1 - hatch.u0, hatch.z1 - hatch.z0, hatch.z0) == pytest.approx((.6, 1.5, .1))
+            # A single 600 mm leaf can cross two facet boundaries.
+            cuts = openings(b, p)
+            assert len(p.outline) >= 48
+            assert b.details["layout"][p.id]["angles"] == [{"storey": 0, "angle": 0, "put": "X"}]
+            assert sum(o.u1-o.u0 for o in cuts) == pytest.approx(.6, abs=.002)
+            assert all(o.letter == "X" and (o.z1-o.z0, o.z0) == pytest.approx((1.5, .1)) for o in cuts)
 
 
 def test_shed_has_a_gate_at_the_dry_end():
@@ -53,7 +56,7 @@ def test_light_is_a_single_tapered_tower_with_a_separate_lantern():
     p, lantern = b.parts
     assert p.taper == .62 and p.heights == [4] * 7
     assert lantern.on == p.id and lantern.base == 28 and lantern.body == "round"
-    assert [(q.letter, q.storey) for q in openings(b, p)] == [("D", 0), ("N", 2), ("N", 6)]
+    assert sorted((q.letter, q.storey) for q in openings(b, p)) == [("D", 0)] + [("N", n) for n in range(2, 7)]
     assert not openings(b, lantern)
 
 
@@ -95,7 +98,7 @@ def check_one(job):
     import test_building_draw_break as judge
     kind, style, n = job
     b = example(kind, style, n)
-    grown = H.grow(b, forbid=g4_parts.ROOF_EXCLUSIONS)
+    grown = H.grow(b)
     faults = list(C.check(b)) + list(H.check(grown)) + list(H.check(H.grow(b)))
     before = B.to_data(grown)
     counts = []

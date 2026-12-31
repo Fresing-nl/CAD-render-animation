@@ -45,7 +45,19 @@ def lighthouse(b, d):
             for a, end, look in ((0, lo, "{wall}"), (lo, hi, "{trim}"), (hi, deck, "{wall}")):
                 m.mark(shaft.id, "band" if look == "{trim}" else "wall")
                 m.lathe([(size(a), a), (size(end), end)], ("wall", look), c, len(shaft.outline), caps=(False, False))
-        elif not any(o.z1 > lo and o.z0 < hi for i in range(len(shaft.walls)) for o in B.openings(b, shaft, i)):
+        elif any(o.z1 > lo and o.z0 < hi for i in range(len(shaft.walls)) for o in B.openings(b, shaft, i)):
+            # Apply the stripe on the taper itself, split at each landing light.
+            from .shell import cells
+            for i, edge in enumerate(B.wall_edges(shaft)):
+                n = S.length(edge)
+                cuts = [(o.u0-.045, o.u1+.045, o.z0-.05, o.z1+.05) for o in B.openings(b, shaft, i)]
+                def point(u, z):
+                    shrink = B.shrink(shaft, z)
+                    return tuple(c[k] + (edge[0][k]+u*S.direction(edge)[k]-c[k])*shrink
+                                 + .009*S.outward(edge)[k] for k in (0, 1)) + (z,)
+                for q in cells([(0, lo), (n, lo), (n, hi), (0, hi)], cuts, []):
+                    m.face([point(u, z) for u, z in q], ("wall", "{trim}"), smooth=True)
+        else:
             profile = [(size(lo)+.009, lo), (size(hi)+.009, hi)]
             profile = [(size(lo)-.01, lo), *profile, (size(hi)-.01, hi)]
             m.lathe(profile, ("wall", "{trim}"), c, len(shaft.outline), caps=(False, False))

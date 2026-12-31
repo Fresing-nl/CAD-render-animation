@@ -10,6 +10,8 @@
   ],
   "openings": {}, "details": {},
   "kinds": {"office": {
+    "layout": {"fins": true, "runs": [{"kind": "entrance", "first": 5, "last": 6, "storey": 0}],
+               "corners": {"w": 0.15, "d": 0.08}},
     "plan": {"rect": 7, "L": 3}, "w": [30, 42], "d": 18, "margin": 0, "bay": 3,
     "storeys": [3, 8], "ground_h": 4.5, "h": 3.8, "setback": 10, "plinth": 0.12, "light": 10,
     "parapet": 0.8, "overhang": 0, "fence": {"none": 1},

@@ -413,10 +413,9 @@ def _verge(sh, g, a, b, lift, word, N) -> None:
         for i in (0, 1):
             f = [rows[0][i], rows[1][i], rows[1][i + 1], rows[0][i + 1]]
             m.face(f if not flip else f[::-1], RIDGE)
-        if sh.close:
-            a0, b0 = rows[0][2], rows[1][2]
-            lip = [a0, b0] + [tuple(v - .013 * u for v, u in zip(q, N)) for q in (b0, a0)]
-            m.face(lip if not flip else lip[::-1], RIDGE)
+        lip = [rows[0][2], rows[1][2]] + [
+            tuple(q[j] + inn[j]*.15 + (lift-.01 if j == 2 else 0) for j in range(3)) for q in reversed(p)]
+        m.face(lip if not flip else lip[::-1], RIDGE)
         f = [rows[0][0], rows[0][1], rows[0][2], (p[0][0] + inn[0] * .15, p[0][1] + inn[1] * .15, p[0][2] + inn[2] * .15 + lift - .01)]
         m.face(f if not flip else f[::-1], ("ridge", "{roof}"))
 
@@ -594,7 +593,7 @@ def flat(sh: Shell, faces) -> Cover:
     wall = ("wall", "{wall}")
     t = min(.3, max(.15, sh.b.wall))
     inner = inward(sh, t) if h > .05 and p.body == "walls" or h > .05 and p.body == "round" else None
-    if inner:
+    if inner and sh.house.thin < 4:
         sh.tag("roof", slot)
         for r in BR._holes([list(q) for q in inner]):
             m.face([(x, y, e + .04) for x, y in r], look, [(x, y) for x, y in r])

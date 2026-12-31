@@ -8,20 +8,26 @@
     "Rotterdam, stair and pale slab ends. https://commons.wikimedia.org/wiki/File:Rotterdam_Flat_de_Langenhorst_01-03-2008.jpg",
     "Other sizes, shares and dates estimated in tasks/1018/styles/p3.md §7, 30 Dec 2026."
   ],
-  "openings": {}, "details": {},
+  "openings": {"a": {"kind": "balcony", "w": 1.1, "h": 2.15, "sill": 0.03, "panel": "glazed", "rail": "none"}}, "details": {},
   "kinds": {"gallery": {
+    "layout": {"gallery": {"d": 1.45, "rail": "bars"}, "cladding": [{"wall": 1, "finish": "brick brown"}]},
     "w": [48, 72], "d": 12, "bay": 3, "margin": 0, "storeys": [6, 11], "ground_h": 3, "h": 2.8,
     "setback": 15, "overhang": 0, "parapet": 0.4, "fence": {"none": 1},
     "details": {"form": "panels", "bands": "floor", "band_h": 0.16, "plinth_h": 0.42,
                 "eaves": "none", "ridge": "none", "downpipes": "square"},
     "openings": {
       "W": {"w": 2.1, "h": 1.45, "sill": 0.85, "depth": 0.1, "ledge": "none"},
-      "A": {"panel": "glazed", "opens": "casement", "glass": "frosted", "frame": 0.08, "w": 1, "h": 2.15, "depth": 0.12, "balcony": {"form": "gallery", "d": 1.45, "rail": "glass"}},
+      "A": {"panel": "glazed", "opens": "casement", "glass": "frosted", "frame": 0.08, "w": 1, "h": 2.15, "depth": 0.12, "balcony": {"form": "gallery", "d": 1.45, "rail": "bars"}},
       "B": {"w": 1.85, "h": 2.15, "balcony": {"form": "slab", "d": 1.35, "rail": "parapet", "over": 0.55}},
       "D": {"w": 1.6, "panel": "glazed", "over": "canopy"},
       "N": {"w": 1.6, "h": 0.62, "sill": 1.53, "ledge": "none"},
       "G": {"w": 2.35, "h": 2.16}
     },
+    "without": ["stairs"],
+    "parts": [{"id": "stairs", "side": "left", "at": "front", "w": [4.5, 6], "d": [5.5, 7.5], "more": 1,
+               "roofs": {"flat": 1}, "rows": [{"on": ["front", "side", "back"], "put": "C", "over": "*", "at": "middle"},
+                {"on": "front", "rows": "ground", "put": "D", "over": "*", "at": "middle"},
+                {"on": "main", "rows": "upper", "put": "a", "over": "*", "at": "last"}]}],
     "rows": [
       {"on": "main", "rows": "ground", "put": "GNNN", "over": "*"},
       {"on": "main", "rows": "ground", "put": "D", "over": "G", "at": "first"}

@@ -29,10 +29,10 @@
   "S": {"w": {"share": 0.76, "least": 1.4}, "h": 2.45, "sill": 0.05, "depth": 0.25, "surround": "band", "surround_w": 0.15},
   "v": {
    "kind": "window",
-   "w": 1.1,
-   "h": 2,
+   "w": 1.6,
+   "h": 2.35,
    "sill": 0.45,
-   "frame": 0.045,
+   "frame": 0.035,
    "leaves": 3,
    "bars_across": 3,
    "box": {"d": 0.35, "form": "square", "roof": "flat", "look": "frame"}
@@ -114,7 +114,7 @@
  "rows": [
   {"on": "main", "rows": 1, "put": "B", "at": "every", "chance": 0.75},
   {"on": "main", "rows": 2, "put": "B", "at": "middle", "chance": 0.45},
-  {"on": "main", "rows": 1, "put": "v", "over": "BW", "at": "middle", "min": 3, "chance": 0.08}
+  {"on": "main", "rows": 1, "put": "v", "over": "BW", "at": "middle", "min": 3, "chance": 0.32}
  ],
  "all": {
   "w": [5.4, 8.4],
@@ -125,6 +125,7 @@
   "wall": 0.42,
   "plinth": [0.02, 0.15],
   "bay": 2.4,
+  "layout": {"balcony": {"d": 0.35, "rail": "bars"}},
   "margin": 0.3,
   "party": 2,
   "alike": false,

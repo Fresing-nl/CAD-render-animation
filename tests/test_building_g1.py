@@ -33,19 +33,19 @@ def test_front(style, width, heights, height, upper):
         seen.add(ground)
         if p.roof.dormers:
             assert p.roof.type == "gable"
-            assert all(d["letter"] == "t" for d in p.roof.dormers)
+            assert all(d["letter"] == ("W" if style == "gb_byelaw" else "t") for d in p.roof.dormers)
             seen.add("dormer")
         if style == "nl_today":
             assert not p.roof.chimneys
         if style == "gb_byelaw":
-            assert p.roof.chimneys
+            assert not p.roof.chimneys  # only on a pair
         if ground == "D-":
             store, = [a for a in b.parts if a.id == "annex_store"]
             door, = B.openings(b, p, 0)[:1]
             assert min(x for x, y in store.outline) > door.u1
             assert store.walls[0].rows == ["s"]
     assert seen == {"nl_seventies": {"Dp", "D-", "dormer"}, "nl_today": {"Dp", "dormer"},
-                    "gb_byelaw": {"DW"}}[style]
+                    "gb_byelaw": {"DW", "dormer"}}[style]
 
 
 def examples(style):
@@ -92,15 +92,7 @@ def check_stacks(style):
     from test_building_draw_break import judge
 
     for i, b in enumerate(examples(style)):
-        p = b.parts[0]
-        if i % 10 < 5 and p.roof.chimneys:
-            # One owner per pair, safely inside the party wall. Do not grow a
-            # second stack or lift the entire rear slope through the British pots.
-            w = p.outline[1][0]
-            y = p.outline[0][1] + (4 if style == "gb_byelaw" else 4.5)
-            stack = [[w - .6, y, *p.roof.chimneys[0][2:]]]
-            b = G.change(b, "main/roof/chimneys", stack if i % 2 == 0 else [])
-        house = H.grow(b, forbid=["chimney", "rear_lift"] if style == "gb_byelaw" else ["chimney"])
+        house = H.grow(b)
         assert not C.check(house) and not H.check(house)
         faults = judge(house, "block", seed=i, rays=150)
         assert not faults, (style, i, faults)

@@ -15,10 +15,11 @@ def _cell(m, p, x, y, r, z, top):
     n = len(p.outline)
     outer = r / math.cos(math.pi / n)
     # The first course is interrupted at the door. Start the continuous hoops above it.
-    for j in range(3 if m.full else 4, int(z / .8) + 1, 1 if m.full else 4):
+    for j in range(3 if m.full else 8, int(z / .8) + 1, 1 if m.full else 8):
         h = j * .8 - .08
         profile = [(outer + .028, h), (outer + .028, h + .046)]
-        profile = [(outer - .01, h), *profile, (outer - .01, h + .046)]
+        if m.full:
+            profile = [(outer - .01, h), *profile, (outer - .01, h + .046)]
         m.lathe(profile, ZINC, (x, y), n, caps=(False, False))
     m.mark(p.id, "vent")
     m.lathe([(.28, top - .27), (.28, top + .45)], DARK, (x, y), 12 if m.full else 6)
@@ -64,6 +65,19 @@ def _cell(m, p, x, y, r, z, top):
                 [i*math.pi/10 for i in range(11)]], .022, STEEL, 5, (True, True))
 
 
+def hatch(sh, i, o):
+    """An angular opening is one bent leaf. No jamb at an internal facet boundary."""
+    sh.tag("door", o.slot)
+    a, b = o.x0, o.x1
+    lo, hi = o.z0, o.z1
+    sh.m.face([sh.on(i, x, 0, z) for x, z in ((a, lo), (b, lo), (b, hi), (a, hi))], ("door", "{door}"))
+    if sh.full:
+        for x, y in ((a, a+.03), (b-.03, b)):
+            if (x == a and a < .001) or (y == b and sh.n[i]-b < .001):
+                continue
+            sh.m.face([sh.on(i, u, -.008, z) for u, z in ((x, lo), (y, lo), (y, hi), (x, hi))], STEEL)
+
+
 def silos(b, d):
     if b.kind != "silo":
         return
@@ -80,12 +94,14 @@ def silos(b, d):
     if m.block:
         if len(cells) != len(b.parts) or any(p.roof.chimneys for p in cells):
             return
-        m.omit(lambda slot, what: True)
+        m.omit(lambda slot, what: slot.split("/")[0] in {p.id for p in cells})
         for p, x, y, r, z, top in bins:
             m.mark(p.id, "wall")
-            m.lathe([(r / math.cos(math.pi / len(p.outline)), 0), (r / math.cos(math.pi / len(p.outline)), z)], ("wall", "{wall}"), (x, y), len(p.outline), caps=(False, False))
+            n = min(len(p.outline), 16)
+            radius = r / math.cos(math.pi / n)
+            m.lathe([(radius, 0), (radius, z)], ("wall", "{wall}"), (x, y), n, caps=(False, False))
             m.mark(p.id, "roof")
-            m.lathe([(r / math.cos(math.pi / len(p.outline)), z), (0, top)], ("roof", "{roof}"), (x, y), len(p.outline))
+            m.lathe([(radius, z), (0, top)], ("roof", "{roof}"), (x, y), n)
     else:
         for cell in bins:
             _cell(m, *cell)

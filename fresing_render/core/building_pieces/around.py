@@ -340,9 +340,10 @@ def _ring(op, look, w, out, inset=0.0) -> None:
         return
     o, i = op.shape(-w0, 0.0), op.shape(-w1, 0.0)
     m = op.body
-    m.ring(o, i, -out, 0, look, out=True, open_=(0,))
+    back = -(.030 if op.close else .022) if inset else 0
+    m.ring(o, i, -out, back, look, out=True, open_=(0,))
     for a, b in ((-w0, -w1), (op.w + w1, op.w + w0)):                    # its two feet
-        m.face([(a, 0, 0), (b, 0, 0), (b, -out, 0), (a, -out, 0)], look)
+        m.face([(a, back, 0), (b, back, 0), (b, -out, 0), (a, -out, 0)], look)
 
 
 def band(op) -> None:

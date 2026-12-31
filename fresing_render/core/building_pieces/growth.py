@@ -61,6 +61,12 @@ def draw(sh, cover):
             _roof(m, item, w, d, cover.lift, level)
         else:
             _wall(m, item, w, d, sh, level)
+        if level == BLOCK and len(m.N) == 1:
+            # A distant silhouette can also be seen from above or behind.
+            m.face([(x, y, z-.00004) if item["family"] == "roofs" or key in
+                     ("door_steps", "ramp", "coal_hole", "cellar_hatch", "basement", "plinth_storey",
+                      "open_porch", "awning", "canopy") else (x, y+.00004, z)
+                    for x, y, z in reversed(m.V)], m.looks[0])
         if not m.N:
             raise ValueError(f"No drawing for growth rule {key}")
         sh.m.add(m, (*a, 0), S.direction((a, b)))
@@ -91,7 +97,7 @@ def _balcony(m, key, w, d, z, top, info, level):
     _slope(m, w, d, floor - fall, fall, 0.16 - fall, STONE)
     if key == "loggia":
         for x in (0, w - 0.12):
-            m.box(x, x + 0.12, 0, d, floor - fall, top - 0.12, WOOD)
+            m.box(x+.004, x + .116, .004, d-.004, floor - fall, top - 0.12, WOOD)
         _slope(m, w, d, top - fall, fall, 0.12, ZINC)
     for x in (0.12, w - 0.12):
         if key == "balcony_posts":
@@ -148,22 +154,29 @@ def _bay(m, sh, item, w, d, level):
     tilt = min(0.2 * w, d * 0.48) if item["id"] == "bay_window" else 0
     plan = [(0, d), (tilt, 0), (w - tilt, 0), (w, d)]
     frame = ("frame", info["frame"])
-    for a, b in zip(plan, plan[1:]):
+    for index, (a, b) in enumerate(zip(plan, plan[1:])):
+        if not tilt and index != 1:
+            # Square returns butt against the back of the front panel.
+            a, b = (a[0], max(.055, a[1])), (b[0], max(.055, b[1]))
         length = math.dist(a, b)
         panel = Mesh(m.tag)
         bottom = z
         for slot in info["slots"]:
             o = next(q for q in sh.open[item["wall"]] if q.slot(sh.p.id, item["wall"]) == slot)
-            panel.box(0, length, 0, 0.055, bottom, o.z0, ("wall", info["wall"]))
-            panel.box(0, length, -0.028, 0.06, o.z0 - 0.05, o.z0, STONE)
+            panel.box(0, length, 0, 0.055, bottom, o.z0 - .05, ("wall", info["wall"]))
+            panel.box(.004, length-.004, -0.028, 0.06, o.z0 - 0.05, o.z0, STONE)
             count = info["leaves"] if length > 0.9 else 1
+            if count % 2 == 0:
+                count += 1  # Keep the centre light clear of a mullion.
             for j in range(count):
                 x, right = length * j / count, length * (j + 1) / count
                 panel.box(x, x + 0.045, 0, 0.055, o.z0, o.z1, frame)
-                panel.box(x + 0.045, right, 0.02, 0.033, o.z0, o.z1, GLASS)
+                panel.tag = panel.tag // STEP * STEP + WHAT["glass"]
+                panel.box(x + 0.045, right - (.04 if j == count-1 else 0), 0.02, 0.033, o.z0, o.z1, GLASS, skip="b")
+                panel.tag = m.tag
             panel.box(length - 0.04, length, 0, 0.055, o.z0, o.z1, frame)
             bottom = o.z1
-        panel.box(0, length, 0, 0.055, bottom, top - 0.05, frame)
+        panel.box(0, length, .004, 0.055, bottom, top - 0.05, frame)
         m.add(panel, (*a, 0), S.direction((a, b)))
     _skin(m, [(x, y, top - (d - y) * info["fall"]) for x, y in plan], 0.06, ZINC)
     m.face([(x, y, z) for x, y in reversed(plan)], STONE)
@@ -198,7 +211,8 @@ def _wall(m, item, w, d, sh, level):
             m.tag = m.tag // STEP * STEP + WHAT["balcony"]
             floor = z + 0.16
             front = floor - d * info["fall"]
-            _slope(m, w, d, front, floor - front, front - z, STONE)
+            if sh.house.thin < 4:
+                _slope(m, w, d, front, floor - front, front - z, STONE)
             m.tag += WHAT["rail"] - WHAT["balcony"]
             high = floor + info["rail"]
             m.face([(0, 0, front), (w, 0, front), (w, 0, high), (0, 0, high)], ("panel", "bars {rail}"))
@@ -236,10 +250,10 @@ def _wall(m, item, w, d, sh, level):
         m.tag += WHAT["plinth"]
         lo, hi, sill, head = info["window"]
         _slope(m, w, d, z, info["fall"] * d, 0.08, STONE)
-        m.box(0, w, 0, 0.08, z, top, STONE)
+        m.box(0, w, 0, 0.08, z, top-.004, STONE)
         for x in (0, w - 0.08):
-            m.box(x, x + 0.08, 0.08, d, z, top, STONE)
-        m.box(0, w, d, d + 0.1, z, info["ceiling"], ("wall", info["wall"]))
+            m.box(x, x + 0.08, 0.08, d, z, top-.004, STONE)
+        m.box(0, w, d+.005, d + 0.1, z, info["ceiling"]-.005, ("wall", info["wall"]))
         m.box(lo, hi, d - 0.03, d, sill, head, GLASS)
         if info["grate"]:
             for j in range(1, 16):
@@ -250,15 +264,16 @@ def _wall(m, item, w, d, sh, level):
         n = info["arches"]
         for j in range(n + 1):
             x = 0.09 + (w - 0.18) * j / n
-            m.box(x - 0.09, x + 0.09, 0, 0.18, z, top, STONE)
+            m.box(x - 0.09, x + 0.09, 0, 0.18, z, top-.65, STONE)
             if j < n:
                 span = (w - 0.18) / n
                 arch = [
                     (x + span / 2 * (1 - math.cos(k * math.pi / 12)), top - 0.65 + 0.52 * math.sin(k * math.pi / 12))
                     for k in range(13)
                 ]
-                for a, b in zip(arch, arch[1:]):
-                    m.slab([a, b, (b[0], top), (a[0], top)], 0, 0.18, STONE, back=True, open_=(1, 3))
+                for k, (a, b) in enumerate(zip(arch, arch[1:])):
+                    shared = tuple(side for side, inside in ((1, j < n-1 or k < 11), (3, j or k)) if inside)
+                    m.slab([a, b, (b[0], top), (a[0], top)], 0, 0.18, STONE, back=True, open_=shared)
         m.box(0, w, 0.18, d, top - 0.14, top, STONE)
     elif key == "shutters":
         m.tag += WHAT["shutter"]
@@ -329,12 +344,12 @@ def _fitting(m, item, w, d, level):
     z, t = item["z0"], item["z1"]
     if key in ("pipe", "flue"):
         m.tag += WHAT["downpipe"]
-        m.tube([(w / 2, d / 2, z), (w / 2, d / 2, t)], w * 0.47, ZINC, 10, CAPS)
+        m.tube([(w / 2, d / 2, z), (w / 2, d / 2, t)], w * 0.47, ZINC, 10, (True, True))
         for j in range(math.ceil(t / 1.6)):
             h = 0.2 + j * 1.6
             m.box(0, w, d / 2, d, h, h + 0.035, IRON)
         if key == "flue":
-            m.lathe([(w * 0.52, t - 0.15), (w * 0.6, t - 0.08), (w * 0.3, t)], ZINC, (w / 2, d / 2))
+            m.lathe([(w * 0.52, t - 0.15), (w * 0.6, t - 0.08), (w * 0.3, t+.006)], ZINC, (w / 2, d / 2), caps=CAPS)
     elif key == "cable":
         m.tag += WHAT["band"]
         m.tube([(0, d / 2, t), (w / 2, d / 2, z + 0.01), (w, d / 2, t)], 0.012, IRON, 6, CAPS)
@@ -350,11 +365,10 @@ def _fitting(m, item, w, d, level):
                 z + (t - z) * j / n,
                 z + (t - z) * (j + 1) / n,
                 ("wall", info["wall"]) if key == "brick_band" else STONE,
-                skip="b",
             )
     elif key == "corner_stones":
         m.tag += WHAT["corner"]
-        n = max(1, round(t / info["block_h"]))
+        n = max(1, round(t / info["block_h"])) if level > LIGHT else max(2, round(t))
         for j in range(n):
             m.box(0, w * (0.72 if j % 2 else 1), 0, d, j * t / n, (j + 1) * t / n - 0.008, STONE)
     elif key in ("pilaster", "gable_top"):

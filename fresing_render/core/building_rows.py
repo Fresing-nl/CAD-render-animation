@@ -118,7 +118,11 @@ def row(number: int, kind: str = "row", style: str = "", count: int = 0, fixed: 
         b.turn, b.level = float(turn), float(level)
         b.made["stay"] = True                                   # "Again" keeps its ground
         if s["chimneys"]["at"] == "shared" and k % 2 == 0 and k + 1 < len(first):
-            G.shared_stack(b)
+            # A shared flue needs matching roof lines. A taller neighbour
+            # would enclose the outlet or swallow the foot of the stack.
+            p, q = b.parts[0], first[k + 1][0].parts[0]
+            if abs(B.eaves(p) - B.eaves(q)) < .01:
+                G.shared_stack(b)
         out.append(b)
     return out
 

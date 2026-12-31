@@ -35,7 +35,7 @@ def test_tank_not_grain_bin():
     assert p.body == "round" and p.heights == [13]
     assert S.bbox(p.outline) == pytest.approx((0, 0, 36, 36), abs=.001)
     assert p.roof.pitch == 8
-    assert [o.letter for i in range(len(p.walls)) for o in B.openings(b, p, i)] == ["X"]
+    assert len(p.outline) >= 48 and not any(B.openings(b, p, i) for i in range(len(p.walls)))
 
 
 @pytest.mark.parametrize("kind,style,number,expected", [
@@ -67,7 +67,8 @@ def test_gate_on_grade_and_a_hand_edited_access():
 
     b = G.make("industry", 0, "sheet_depot", fixed={"plinth": 0})
     assert not any(x.key[0] == "g5/dock" for x in port.draw(b).puts)
-    tank = G.change(G.make("silo", 5, "liquid_store"), "openings/X/w", 1.1)
+    tank = G.make("silo", 5, "liquid_store", fixed={"layout": {"apron": True}})
+    tank = G.change(tank, "openings/X/w", 1.1)
     names = {x.key[0] for x in port.draw(G.again(tank)).puts}
     assert "g5/cover" not in names and "door" in names and "g5/stair" in names
 
