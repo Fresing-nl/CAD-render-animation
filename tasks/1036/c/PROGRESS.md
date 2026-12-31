@@ -1,5 +1,8 @@
 # 1036c – Driving in one
 
+**18:49 UTC** · GitHub passed the road window test. The railway check expected step 10 to come last. It now checks both 10 and 11.
+All 17 railway tests passed here. The cab check passed here on both branches. Next is the second full run.
+
 **18:34 UTC** · All three PC checks and 276 driving checks passed. The six machines used 1,530 fewer wheel calculations.
 The median frame met the 5% aim on all three drives. The flat average was 10.9% higher with identical keys.
 The [report](../../1036-his-yes-of-31-december.md#1036c--driving-in-one) gives the times and what remains for the lead.

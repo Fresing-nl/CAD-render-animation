@@ -164,7 +164,9 @@ def test_the_page_draws_everything(scene, terrain):
         assert ("rail_row" in more) == (x.id not in (a, b, c, d))
         assert ("rail_apart_u" in more or "rail_apart_i" in more) == (x.id == c)
     from fresing_render.blender import ui_maker_outdoor
-    assert ui_maker_outdoor.LATER[-1][0] == UI.TITLE and UI.TITLE in ui_maker_outdoor.NO_TERRAIN
+    steps = {title: n for n, (title, _) in enumerate(ui_maker_outdoor.LATER, start=5)}
+    assert steps[UI.TITLE] == 10 and UI.TITLE in ui_maker_outdoor.NO_TERRAIN
+    assert steps["Bumps and ruts"] == 11 and "Bumps and ruts" not in ui_maker_outdoor.NO_TERRAIN
 
 
 def test_the_fields_change_the_track(scene):
