@@ -3564,7 +3564,7 @@ def maker_place_pieces(ctx):
       what="The invented village once more, 300 x 300 m, made with Street things on Usual and Land in detail on: lamps, parked cars, "
            "bollards and street trees, each an object of its own; one lamp moved and one car deleted (the page must say so before a new "
            "Make); rendered small (processor, draft): judge whether the cars stand on the street and the lamps on the pavement",
-      order=2599.5)
+      order=2599)
 def maker_place_things(ctx):
     import bpy
     from mathutils import Vector

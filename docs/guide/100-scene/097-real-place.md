@@ -111,6 +111,8 @@ What the map does not say **is a guess**. Every lamp, car and single tree is an 
 fences, gardens**. **What is not there, and what is a guess** counts what was put in, and names what the app cannot draw yet:
 bins, street cabinets, skips, car parks and the lines of sports grounds. The trees stay off a 3D web page: they would fill it.
 
+<img src="img/real_place_street.png" alt="A street of an invented village: cars parked along the kerb, a lamp and a bollard on the pavement, trees between the houses">
+
 **Again, another size or a different spot.** Press **Make it again**. If your edits would go, the page lists them.
 Even a colour you put on one face counts, a hedge you made higher or a waterfall you added. Press **Show changes in the view** to see where they are. **Keep mine** leaves
 your work in place. **Put it down anyway** replaces it. If you change something else while the app works, the new place
