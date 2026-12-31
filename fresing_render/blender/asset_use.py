@@ -63,13 +63,19 @@ def note_used(item) -> None:
         print("Fresing Render: the last used list was not written:", exc)
 
 
+_AI_SAID: list = []                          # what the last append changed of this project's AI level (task 0781)
+
+
 def use(context, item) -> str:
     """Use ``item`` in the scene of ``context``. Returns a one-line report; ValueError / OSError with a plain
     sentence when it cannot be used."""
     if not item.on_pc:
         raise ValueError(f"\"{item.name}\" is not on this PC yet – it downloads first.")
     fn = {"hdri": use_photo, "environment": use_environment, "prop": use_prop, "material": use_material}[item.kind]
+    _AI_SAID.clear()
     text = fn(context, item)
+    if _AI_SAID:
+        text = f"{text}. {_AI_SAID.pop()}"
     note_used(item)
     return text
 
@@ -164,6 +170,8 @@ def _append(blend: str, coll: str, names=None) -> list:
     got = [x for x in getattr(dst, coll) if x is not None]
     if not got:
         raise ValueError(f"{os.path.basename(blend)} holds no {coll[:-1]} to use.")
+    from . import ai_level
+    _AI_SAID[:] = [s for s in (ai_level.bring_along(blend),) if s]          # a customer's project used as a prop
     return got
 
 

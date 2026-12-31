@@ -132,12 +132,12 @@ def closed(v):
         x, z = (o[0][0] + o[1][0]) / 2 - .16, v.deck + .30
         b.add(rbox("DOOR HANDLE", "steel", (.12, .03, .025), (x, s * (w + .035), z), .006, 1, node))
         turn = 72.0 if s > 0 and v.doors == "open" else 0.0
-        at = (o[4][0], s * (w + .012), low)
+        at = (min(x for x, _ in o), s * (w + .012), low)
         if turn:
-            a = math.radians(-s * turn)
+            a = math.radians(s * turn)
             R = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
             b.out[n0:] = [p.moved(R, np.array(at) - R @ np.array(at)) for p in b.out[n0:]]
-        b.doors[node] = Door(at, "z", -s * 75.0)
+        b.doors[node] = Door(at, "z", s * 75.0)
     seat_on_hood(v, b)
     b.boxes = [((xf - xr, 2 * w, .05), ((xf + xr) / 2, 0, v.top - .03)), ((x1x0(v)[0] * .6, 2 * w * .98, (v.top - v.deck) * .5), (x1x0(v)[1], 0, v.top - .4 * (v.top - v.deck)))]
     return finish(b)
@@ -251,6 +251,6 @@ def canopy_mounts(v) -> dict:
 
 MODULES = (
     Place("guard", "Roof guard", guard, version=2, weight=5, budget=F35.MOST["cab"], asks=REAL, mounts=roofs, gives=("roof",)), Place("half", "Half a cab", half_cab, version=2, weight=2, budget=F35.MOST["cab"], asks=REAL, mounts=roofs, gives=("roof",)),
-    Place("cab", "Closed cab", closed, version=2, weight=3, budget=F35.MOST["cab"], asks=(*REAL, "doors"), mounts=roofs, gives=("roof", "door")), Place("cabin", "Cab", cabin, weight=6, asks=(*ASKS, "doors"), mounts=cabin_mounts, gives=("roof", "door")),
+    Place("cab", "Closed cab", closed, version=3, weight=3, budget=F35.MOST["cab"], asks=(*REAL, "doors"), mounts=roofs, gives=("roof", "door")), Place("cabin", "Cab", cabin, weight=6, asks=(*ASKS, "doors"), mounts=cabin_mounts, gives=("roof", "door")),
     Place("canopy", "Canopy", canopy, weight=1, asks=ASKS, mounts=canopy_mounts, gives=("roof",)), Place("stand", "Standing", standing, weight=.6, asks=(*ASKS, "look"), mounts=roofs, gives=("roof",)),
     Place("walk", "Walking behind it", tiller, weight=.6, asks=("rear", "deck"), roof=False, high=lambda v: v.deck + .72))

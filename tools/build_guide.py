@@ -274,6 +274,8 @@ th {{ background: var(--code); }}
 .toc.fold li a {{ padding-top: 1px; padding-bottom: 1px; font-size: 13.5px; line-height: 17px; }}
 .toc.fold li.toc3 a {{ padding: 0 0 0 30px; font-size: 12.5px; line-height: 14px; white-space: nowrap;
                       overflow: hidden; text-overflow: ellipsis; }}
+/* task 0879b: 3 px between two section rows, not 4: 4 Motion with its 27 sections was 17 px too tall for one screen */
+.toc.fold li.toc3 {{ margin: 3px 0; }}
 .toc li a.here {{ color: var(--accent); font-weight: 650; }}
 .toc li.toc3 a.here {{ background: var(--tip); border-radius: 0 4px 4px 0; }}
 h2.flash, h3.flash, h4.flash {{ animation: fr-flash 1.6s; }}

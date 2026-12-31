@@ -23,6 +23,7 @@ from . import rail_make as M
 from . import rail_net as N
 from . import rail_points as RP
 from . import rail_types as RT
+from . import rail_work_kinds as WK
 from .rail_line import RailError
 
 END_NEAR = 4.0              # m: a click this near a free end is meant for the end
@@ -153,7 +154,7 @@ def only(net: N.Net, ids) -> N.Net:
 
 
 def label_free(net: N.Net, stem: str) -> str:
-    used = {t.name for t in (*net.tracks, *net.points)}
+    used = {t.name for t in (*net.tracks, *net.points, *net.works)}
     n = 1
     while f"{stem} {n}" in used:
         n += 1
@@ -162,6 +163,8 @@ def label_free(net: N.Net, stem: str) -> str:
 
 STEMS = {"simple": "Turnout", "wye": "Turnout", "three_way": "Turnout", "diamond": "Crossing", "single_slip": "Crossing",
          "double_slip": "Crossing", "table": "Turntable", "traverser": "Traverser", "derailer": "Derailer", "buffer": "Buffer"}
+WORK_STEMS = {"bridge": "Bridge", "tunnel": "Tunnel", "wall": "Walls", "bank": "Stairs and drains", "pit": "Pit", "stands": "Wheelset stands",
+              "craneway": "Crane rails"}
 
 
 def named(net: N.Net) -> N.Net:
@@ -172,6 +175,10 @@ def named(net: N.Net) -> N.Net:
     for p in net.points:
         if not p.name:
             net = net.put(replace(p, name=label_free(net, STEMS.get(RT.POINTS[p.row].shape, "Turnout"))))
+    for k in net.works:
+        if not k.name:
+            group = WK.KINDS[k.kind].group
+            net = net.put(replace(k, name=label_free(net, WORK_STEMS.get(k.kind) or WORK_STEMS[group])))
     return net
 
 
@@ -270,7 +277,7 @@ def join(net, tid: str, k: int, on: str, m: float, to=None, row: str = "") -> N.
 
 
 def _name(net: N.Net, i: str) -> str:
-    return next((t.name for t in (*net.tracks, *net.points) if t.id == i and t.name), i)
+    return next((t.name for t in (*net.tracks, *net.points, *net.works) if t.id == i and t.name), i)
 
 
 # --------------------------------------------------------------------------------------------------------------------

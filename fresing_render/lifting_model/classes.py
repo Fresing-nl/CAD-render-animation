@@ -290,10 +290,24 @@ def rope_middle(sheave_r: float) -> float:
     return sheave_r - 1.2 * max(6.0, 0.06 * sheave_r)
 
 
+def standard_hoist(c) -> bool:
+    """The twelve built-in layouts have room for the M5 roller set. Keep bespoke layouts unchanged."""
+    return c == CLASSES.get(c.name)
+
+
+def pitch_radius(d):
+    from ..core.flex_kinds import rope_min_radius
+    return rope_min_radius(d)
+
+
 def head_sheave_r(c, largest: float) -> float:
     """A head sheave's radius (mm): about 10 rope diameters, as real ones, at most ``largest`` (what the boom's head has
     room for; a loader crane's stand on the boom's end: no such limit) and never less than half of it."""
     d = rope_d(c.line_pull)
+    if standard_hoist(c):
+        # Invert rope_middle, including the minimum groove on the smallest loader.
+        r = pitch_radius(d)
+        return max(r + 7.2, r / (1 - 1.2 * .06))
     if c.kind == "KB":
         return 10.0 * d
     return min(largest, max(10.5 * d, 0.5 * largest))
@@ -594,7 +608,7 @@ def mobile_layout(c: Mobile) -> Layout:
     p["hmax"] = hmax
     # the rope's rollers (task 0833e): at the base section's rear and mouth, over the boom's top and what lies on it, and
     # on the head, from where the rope comes down in front of the tip section to the lead sheave
-    rg = 4.0 * d
+    rg = pitch_radius(d) if standard_hoist(c) else 4.0 * d
     top = zp + c.boom_h
     up = 2.0 * rg + d + 25.0
     if mobile_guyed(c):                                # (over the guy masts' winch)
@@ -605,6 +619,15 @@ def mobile_layout(c: Mobile) -> Layout:
     x_t = sheave[0] + (R - rg - (drop - rg - zp) * math.sin(al)) / math.cos(al)
     # small sheaves on a slim boom: in front of the head's back plate all the same
     x_t = max(x_t, min(xp + secs[-1]["a1"] + 30.0 + rg + 0.75 * d + 4.0, sheave[0] + R - rg))
+    if standard_hoist(c):
+        # The larger rim passes above the back plate. Leave a slight descent even at full extension.
+        drop = top + 2 * rg + d + 8.0
+        up += 50.0
+        # Both wheels have the same pitch radius. Aim the common tangent
+        # past the cross bar at 30 degrees, allowing for the rope skin.
+        guard = max(12., .055 * rh)
+        angle = math.radians(30) - math.acos((R + guard + d / 2 + 5.) / (rh + 48.))
+        x_t = sheave[0] - (drop - rg - zp) * math.tan(max(angle, math.radians(1)))
     p["rollers"] = [
         {"name": "boom foot", "joint": "Luff", "at": (xp + 0.10 * c.boom_h, top + up - rg), "r": rg, "y": first},
         {"name": "boom mouth", "joint": "Luff", "at": (xp + secs[0]["a1"] - 95.0, top + up - rg), "r": rg, "y": first},
@@ -686,7 +709,10 @@ def crawler_layout(c: Crawler) -> Layout:
     ropes = ropes_of(c.hook_falls)
     p.update(head_sheave_r=rh, head_r=R)
     # task 0833e: the lattice stands a little behind the line foot pin - head sheaves, the falls hang free in front of it
-    lean = 0.0 if jib else lattice_lean(W, c.boom_cad, R, d / 2 + 30.0, c.luff_min, c.luff_max, False)[1]
+    # Preserve the lattice and its pendant pin coordinates. The extra pitch radius
+    # uses part of the 30 mm clearance already built into these four booms.
+    datum = rope_middle(10.5 * d) if standard_hoist(c) else R
+    lean = 0.0 if jib else lattice_lean(W, c.boom_cad, datum, d / 2 + 30.0, c.luff_min, c.luff_max, False)[1]
     p["boom_lean"] = lean
     ul, nl = boom_dir(th0 + math.degrees(lean)), boom_up(th0 + math.degrees(lean))
     J = L.joints
@@ -718,7 +744,7 @@ def crawler_layout(c: Crawler) -> Layout:
         jib_rng = (-55.0 - c.jib_angle, 5.0 - c.jib_angle)      # jib from 55° below the boom's line to 5° above it
         J.append(_j("Jib", "ROTATE", ["LUFFING JIB.ASM"], jp, LUFF_AXIS, jib_rng, rides_on="Luff"))
         strut = head + (0.9 * W + 0.12 * c.jib_cad) * n_up - 0.6 * W * u          # the jib strut's top (on the boom)
-        off, jl = lattice_lean(Wj, c.jib_cad, R, d / 2 + 30.0, 5.0, c.luff_max + 5.0, True)
+        off, jl = lattice_lean(Wj, c.jib_cad, datum, d / 2 + 30.0, 5.0, c.luff_max + 5.0, True)
         jul, jnl = boom_dir(th0 + c.jib_angle + math.degrees(jl)), boom_up(th0 + c.jib_angle + math.degrees(jl))
         jlug = jp + (c.jib_cad - 0.75 * Wj) * jul + (off + 0.5 * Wj + 120.0) * jnl
         p.update(strut=strut.tolist(), jib_lug=jlug.tolist(), jib_offset=off, jib_lean=jl)
@@ -759,19 +785,25 @@ def crawler_layout(c: Crawler) -> Layout:
     p.update(winch=(xp - 1.3 * W - wr, turn_top + max(wr + 300.0, full), wr), winch_full=full, winch_w=w_one,
              winch_side=0.0 if ropes == 1 else (w_one + 100.0) / 2)
     # the rope's rollers (task 0833e): over the boom's upper side, over the jib's strut foot, down in front of the head
-    rg = 4.0 * d
+    rg = pitch_radius(d) if standard_hoist(c) else 4.0 * d
     first = -(heads_of(c) - 1) / 2 * PITCH * d if ropes == 1 else 0.5 * PITCH * d
     over = 0.545 * W + max(0.06 * W + 0.5 * d + 30.0, 2.0 * rg + d + 20.0)       # the rope above the boom's middle
-    rows = [("boom foot", "Luff", pv + (LATTICE_BASE * W + 0.12 * W) * ul + (over - rg) * nl)]
+    # On a crawler the line rises more steeply after the foot. Run under
+    # the keeper there, with the bottom tangent just over the lattice.
+    foot_r = -rg if standard_hoist(c) else rg
+    rows = [("boom foot", "Luff", pv + (LATTICE_BASE * W + 0.12 * W) * ul + (over - foot_r - (0.22 * W if standard_hoist(c) else 0)) * nl)]
     if jib:
-        rows.append(("boom head", "Luff", pv + (c.boom_cad - 0.30 * W) * u + (over - rg) * n_up))
+        rows.append(("boom head", "Luff", pv + (c.boom_cad - 0.30 * W) * u + (over - rg + (0.11 * W if standard_hoist(c) else 0)) * n_up))
         lift = off + 0.545 * Wj + max(0.06 * Wj + 0.5 * d + 30.0, 2.0 * rg + d + 20.0)              # (a jib hanging down)
-        rows.append(("jib foot", "Jib", jp + (LATTICE_BASE * Wj + 0.12 * Wj) * jul + (lift - rg) * jnl))
+        rows.append(("jib foot", "Jib", jp + (LATTICE_BASE * Wj + 0.12 * Wj) * jul + (lift - foot_r - (0.28 * Wj if standard_hoist(c) else 0)) * jnl))
         high, un, nn, jn_, w = off + c.jib_cad * math.sin(jl) + 0.5 * Wj + 120.0, jul, jnl, "Jib", Wj
     else:
         high, un, nn, jn_, w = c.boom_cad * math.sin(lean) + 0.56 * W + 150.0, ul, nl, "Luff", W
-    rows.append(("hook head", jn_, sheave - 0.72 * w * un + (high + rg + 0.8 * d + 30.0) * nn))       # on the head's top beam
+    rows.append(("hook head", jn_, sheave - (0.81 if jib and standard_hoist(c) else 0.72) * w * un + (high + rg + 0.8 * d + 30.0) * nn))       # on the head's top beam
     p["rollers"] = [{"name": nm, "joint": j, "at": (float(q[0]), float(q[2])), "r": rg, "y": first} for nm, j, q in rows]
+    if standard_hoist(c):
+        for roller in p["rollers"]:
+            roller["under"] = roller["name"].endswith("foot")
     p["head_joint"] = jn_
     L.hook_point = (float(sheave[0]), 0.0, float(sheave[2] - d0))
     L.poses = [{"name": "Working", "values": {"Hoist": round(0.4 * hmax, 1)}},
@@ -811,6 +843,8 @@ def extension_fronts(c: Knuckle, R: float, d: float) -> list:
         under = s["d"][k - 1] - 2.0 if k else -10.0    # with its collar
         need = steel_back(R, under, d / 2 + 15.0, steep)
         back = max(need, R + 1.6 * d + 10.0) if k == c.extensions else max(need, back + 30.0)
+        if k == c.extensions and standard_hoist(c):
+            back = max(back, 3.8 * R + 25.0)
         out.insert(0, back)
     return out
 
@@ -858,22 +892,46 @@ def knuckle_layout(c: Knuckle) -> Layout:
     full = full_drum(d, wr, w_one, c.hook_falls, hmax)
     a_w = min(0.95 * c.boom_h, 0.40 * (c.outer_len - back[0])) + 80.0 + full
     at = p2 + a_w * uo + (c.boom_h + ext["top"] + full + 25.0) * no
-    rg = 4.0 * d
+    rg = pitch_radius(d) if standard_hoist(c) else 4.0 * d
     z_t = c.boom_h + ext["top"] + d / 2 + 25.0
     at_t = tip - (back[-1] - 30.0 - rg - d) * uo + (z_t - rg) * no
     first = -(heads_of(c) - 1) / 2 * PITCH * d
     p.update(head_sheave_r=rh, head_r=R, ext_back=back, winch=(float(at[0]), float(at[2]), wr), winch_joint="Knuckle",
              winch_full=full, winch_w=w_one, winch_side=0.0, head_joint=last_ext,
              rollers=[{"name": "boom tip", "joint": last_ext, "at": (float(at_t[0]), float(at_t[2])), "r": rg, "y": first}])
+    if standard_hoist(c):
+        # The outer arm can point straight down. A second, lower return roller
+        # brings the lead in from behind the sheave even in that folded pose.
+        upper = tip - 2.45 * R * uo + (z_t + 1.3 * R) * no
+        lower = tip - 2.3 * R * uo + 1.96 * R * no
+        p["rollers"] = [dict(name=name, joint=last_ext, at=(float(pt[0]), float(pt[2])), r=rg, y=first, under=under)
+                        for name, pt, under in (("boom tip", upper, False), ("tip return", lower, True))]
     # cylinders: main (column -> under the main boom), knuckle (on top of the main boom -> the outer boom's lever)
     q1 = p1 + 0.42 * c.main_len * um - (c.boom_h / 2 + 200.0) * nm
     b1 = np.array([0.45 * c.boom_w, 0.0, deck + 600.0])
     rr = 0.16 * c.boom_w + 15.0
     fit1 = fit_cylinder(p1, b1, q1, (c.main_range[0] - a0, c.main_range[1] - a0), rod_r=rr, barrel_r=1.45 * rr)
-    b2 = p1 + 0.40 * c.main_len * um + (c.boom_h / 2 + 0.6 * c.boom_h) * nm
-    q2 = p2 + 1.5 * c.boom_h * no                     # on the outer boom's lever, straight over the knuckle pin
-    fit2 = fit_cylinder(p2, b2, q2, (c.knuckle_range[0] - k0, c.knuckle_range[1] - k0), rod_r=0.85 * rr,
-                        barrel_r=1.25 * rr)
+    angles = (c.knuckle_range[0] - k0, c.knuckle_range[1] - k0)
+    if c == CLASSES.get(c.name):
+        # The four 90° elbows pull to lift. In the main arm's frame the eye
+        # travels from (-a,a) to (a,a) over the hinge. The barrel pin is
+        # level with both ends, so the perpendicular arm is at least a.
+        a = 1.4 * c.boom_h
+        b2 = p1 + 0.25 * c.main_len * um + a * nm
+        q2 = p2 + a * (no - uo)
+        # Allow the entire chart moment plus outer arm and block at full
+        # reach. Size the annulus for 300 bar (30 N/mm²), not the full bore.
+        reach = (c.outer_len + c.extensions * c.ext_stroke) / 1000.0
+        pull = (c.moment + (c.mass_outer + c.hook_mass) * reach) * 9.80665e6 / a
+        rod = 0.165 * c.boom_h
+        bore = math.ceil(math.sqrt(rod**2 + pull / (30.0 * math.pi)))
+        fit2 = fit_cylinder(p2, b2, q2, angles, rod_r=rod, barrel_r=1.27 * bore)
+        fit2.update(bore_r=bore, pin_r=0.7 * rod, eye_w=2.1 * rod, plate=0.11 * c.boom_h)
+    else:
+        # Made cranes can have different proportions and fold past 90°.
+        b2 = p1 + 0.40 * c.main_len * um + 1.1 * c.boom_h * nm
+        q2 = p2 + 1.5 * c.boom_h * no
+        fit2 = fit_cylinder(p2, b2, q2, angles, rod_r=0.85 * rr, barrel_r=1.25 * rr)
     p.update(b1=b1.tolist(), q1=q1.tolist(), b2=b2.tolist(), q2=q2.tolist(), hmax=hmax)
     L.cylinders.append({"name": "Main boom cylinder", "barrel": ["MAIN CYLINDER BARREL"], "rod": ["MAIN CYLINDER ROD"],
                         "barrel_pin": {"point": b1.tolist(), "axis": [0.0, 1.0, 0.0], "carrier": "COLUMN.ASM"},

@@ -191,7 +191,7 @@ def _still(scene):
 
 def _still_queued(scene) -> bool:
     from ..lesson import own_jobs
-    return any(j.kind == "STILL" for j in own_jobs(scene))
+    return any(j.kind == "STILL" and j.quality == "draft" for j in own_jobs(scene))
 
 
 def _lay_anim(scene):
@@ -206,7 +206,7 @@ def _video(scene):
     if a is None:
         raise RuntimeError("no animation with the lay's Run motor step: build the lay first")
     a.quality = "draft"
-    res = bpy.ops.fresing.queue_add(kind="ANIMATION", name=a.name)
+    res = bpy.ops.fresing.queue_add(kind="ANIMATION", name=a.name, again=True)
     if res != {"FINISHED"}:
         raise RuntimeError(f"Render animation returned {res}")
 
@@ -214,7 +214,8 @@ def _video(scene):
 def _video_queued(scene) -> bool:
     from ..lesson import own_jobs
     a = _lay_anim(scene)
-    return a is not None and any(j.kind == "ANIMATION" and j.animation == a.name for j in own_jobs(scene))
+    return a is not None and any(j.kind == "ANIMATION" and j.animation == a.name and j.quality == "draft"
+                                 for j in own_jobs(scene))
 
 
 def sea_words(scene) -> str:

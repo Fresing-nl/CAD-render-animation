@@ -21,7 +21,7 @@
   "tests/test_blender.py": 21.0,
   "tests/test_chips.py": 139.7,
   "tests/test_chips_core.py": 6.0,
-  "tests/test_ci_tools.py": 276.9,
+  "tests/test_ci_tools.py": 333.3,
   "tests/test_core.py": 1.6,
   "tests/test_couplings.py": 27.2,
   "tests/test_cylinders.py": 26.5,
@@ -33,7 +33,7 @@
   "tests/test_importer.py": 10.5,
   "tests/test_linkages.py": 19.3,
   "tests/test_linkages_core.py": 1.3,
-  "tests/test_machining.py": 187.3,
+  "tests/test_machining.py": 228.5,
   "tests/test_machining_core.py": 2.9,
   "tests/test_panels.py": 16.6,
   "tests/test_part_types.py": 6.8,
@@ -50,7 +50,7 @@
   "tests/test_updates.py": 31.0,
   "tests/test_updates_blender.py": 13.0,
   "tests/test_user_guide.py": 59.4,
-  "tests/test_video.py": 172.4,
+  "tests/test_video.py": 222.8,
   "tests/test_waycover.py": 30.0,
   "packaged self-test": 140.0,
   "tests/test_air_core.py": 4.1,
@@ -72,7 +72,7 @@
   "tests/test_queue_delayed.py": 10.4,
   "tests/test_gcode_rotary_core.py": 1.5,
   "tests/test_clash.py": 140.2,
-  "tests/test_tour_clash.py": 614.9,
+  "tests/test_tour_clash.py": 844.9,
   "tests/test_doublearm_core.py": 1.6,
   "tests/test_doublearm.py": 15.3,
   "tests/test_clash_core.py": 14.6,
@@ -301,7 +301,7 @@
   "tests/test_quiet.py": 4.6,
   "tests/test_settings_blender.py": 4.6,
   "tests/test_toolbox_blender.py": 40.4,
-  "tests/test_web3d_film_blender.py": 26.3,
+  "tests/test_web3d_film_blender.py": 29.2,
   "tests/test_welds_core.py": 4.9,
   "tests/test_clash_rim.py": 29.1,
   "tests/test_first_setup.py": 5.0,
@@ -397,7 +397,7 @@
   "tests/test_window_place.py": 0.7,
   "tests/test_cache_prune.py": 1.5,
   "tests/test_joint_drag.py": 7.4,
-  "tests/test_lifting_pose_clash_at.py": 143.3,
+  "tests/test_lifting_pose_clash_at.py": 182.8,
   "tests/test_look_adjust.py": 16.6,
   "tests/test_undo_steps.py": 0.8,
   "tests/test_weld_gap.py": 1.8,
@@ -626,7 +626,7 @@
   "tests/test_xview_play.py": 0.8,
   "tests/test_xview_trails.py": 9.3,
   "tests/test_air.py": 84.2,
-  "tests/test_fast3axis_hole.py": 196.5,
+  "tests/test_fast3axis_hole.py": 239.8,
   "tests/test_tour.py": 168.6,
   "tests/test_site_projects.py": 101.7,
   "tests/test_site_turbine_standin.py": 49.5,
@@ -720,7 +720,7 @@
   "tests/test_hall_floor.py": 16.0,
   "tests/test_lifting_ratings_0689.py": 2.0,
   "tests/test_maker_terrain.py": 15.9,
-  "tests/test_runway_independent.py": 180.5,
+  "tests/test_runway_independent.py": 244.9,
   "tests/test_ui_colours.py": 1.2,
   "tests/test_vessel_motion_spec.py": 11.9,
   "tests/test_grips.py": 41.6,
@@ -907,7 +907,7 @@
   "tests/test_ci_waits.py": 36.7,
   "tests/test_lay_window.py": 53.7,
   "tests/test_review_app.py": 64.6,
-  "tests/test_lifting_mobile_look.py": 195.5,
+  "tests/test_lifting_mobile_look.py": 242.6,
   "tests/test_review_try_break.py": 164.5,
   "tests/test_lifting_shackled_0812.py": 1.7,
   "tests/test_ground_drag_break.py": 49.6,
@@ -967,13 +967,13 @@
   "tests/test_shore.py": 40.6,
   "tests/test_video_file.py": 1.2,
   "tests/test_camera_moves.py": 7.9,
-  "tests/test_machine_frame.py": 204.9,
+  "tests/test_machine_frame.py": 266.8,
   "tests/test_machine_joints.py": 91.2,
   "tests/test_machine_joints_tester.py": 25.4,
-  "tests/test_machine_note.py": 23.0,
+  "tests/test_machine_note.py": 24.6,
   "tests/test_machine_pieces.py": 77.9,
   "tests/test_forklift_35.py": 282.1,
-  "tests/test_machine_looks.py": 170.1,
+  "tests/test_machine_looks.py": 204.9,
   "tests/test_telehandler_site.py": 117.3,
   "tests/test_smooth_check.py": 9.2,
   "tests/test_machine_stand.py": 159.5,
@@ -1093,7 +1093,7 @@
   "tests/test_web3d_ride_cables.py": 138.9,
   "tests/test_camera_move_step.py": 46.7,
   "tests/test_lifting_two_hooks_app.py": 69.9,
-  "tests/test_train_frame.py": 361.7,
+  "tests/test_train_frame.py": 718.0,
   "tests/test_train_looks.py": 43.0,
   "tests/test_train_texts.py": 38.4,
   "tests/test_slots_shapes.py": 1357.9,
@@ -1178,7 +1178,7 @@
   "tests/test_lifting_pose_clash_kb_e.py": 168.5,
   "tests/test_render_kit_press.py": 104.8,
   "tests/test_review_motions_sets_a.py": 464.0,
-  "tests/test_review_motions_sets_b.py": 354.6,
+  "tests/test_review_motions_sets_b.py": 496.7,
   "tests/test_site_thor_loop_1.py": 223.0,
   "tests/test_site_thor_loop_2.py": 222.3,
   "tests/test_site_thor_loop_3.py": 158.8,
@@ -1187,7 +1187,7 @@
   "tests/test_site_thor_loop_6.py": 160.3,
   "tests/test_site_thor_loop_7.py": 148.7,
   "tests/test_site_thor_loop_8.py": 271.4,
-  "tests/test_tour_clash_2.py": 259.6,
+  "tests/test_tour_clash_2.py": 289.6,
   "tests/test_tour_clash_3.py": 368.3,
   "tests/test_tour_clash_4.py": 371.3,
   "tests/test_tour_clash_5.py": 409.3,
@@ -1196,7 +1196,7 @@
   "tests/test_tour_go_1.py": 67.9,
   "tests/test_tour_go_2.py": 137.2,
   "tests/test_tour_go_3.py": 127.5,
-  "tests/test_tour_go_4.py": 229.3,
+  "tests/test_tour_go_4.py": 311.3,
   "tests/test_tour_go_5.py": 159.3,
   "tests/test_tour_go_6.py": 224.1,
   "tests/test_tour_go_7.py": 142.6,
@@ -1206,7 +1206,7 @@
   "tests/test_lifting_make_random_b.py": 108.9,
   "tests/test_lifting_make_app_kb_b_long.py": 249.5,
   "tests/test_review_motions_sets_c.py": 285.0,
-  "tests/test_lifting_pose_clash_kb_f.py": 171.0,
+  "tests/test_lifting_pose_clash_kb_f.py": 202.4,
   "tests/test_tour_clash_8.py": 225.4,
   "tests/test_site_thor_loop_9.py": 235.4,
   "tests/test_site_thor_loop_10.py": 186.6,
@@ -1217,7 +1217,7 @@
   "tests/test_site_thor_loop_11.py": 254.4,
   "tests/test_transporter.py": 69.5,
   "tests/test_transporter_break.py": 83.2,
-  "tests/test_transporter_pair.py": 215.9,
+  "tests/test_transporter_pair.py": 268.4,
   "tests/test_heavy_drive.py": 7.1,
   "tests/test_spmt_break.py": 27.0,
   "tests/test_spmt_frame.py": 22.0,
@@ -1332,6 +1332,12 @@
   "tests/test_rail_line.py": 0.8,
   "tests/test_rail_fit.py": 11.3,
   "tests/test_rail_points.py": 1.8,
+  "tests/test_maker_rail_works.py": 37.2,
+  "tests/test_rail_inlay.py": 5.4,
+  "tests/test_rail_meet.py": 4.2,
+  "tests/test_rail_points_scene.py": 26.4,
+  "tests/test_rail_strands.py": 39.6,
+  "tests/test_rail_works.py": 4.9,
   "tests/test_car_parks_blender.py": 29.9,
   "tests/test_workshop_crane_light_through.py": 121.5,
   "tests/test_ship_note.py": 8.1,
@@ -1347,7 +1353,7 @@
   "tests/test_merge_train_breaker_0912.py": 82.6,
   "tests/test_ship_frame.py": 439.7,
   "tests/test_rail_hand.py": 12.5,
-  "tests/test_truck_bodies_special.py": 207.9,
+  "tests/test_truck_bodies_special.py": 274.6,
   "tests/test_server_words.py": 0.7,
   "tests/test_server_panel.py": 18.8,
   "tests/test_web3d_sail.py": 1.1,
@@ -1371,7 +1377,7 @@
   "tests/test_rail_drive.py": 13.3,
   "tests/test_rail_drive_breakers.py": 18.6,
   "tests/test_ground_cut_app.py": 155.7,
-  "tests/test_soil_look.py": 79.1,
+  "tests/test_soil_look.py": 86.0,
   "tests/test_machine_tools.py": 350.1,
   "tests/test_wading.py": 45.6,
   "tests/test_ground_marks.py": 1.3,
@@ -1388,10 +1394,10 @@
   "tests/test_truck_refuse.py": 24.4,
   "tests/test_parts_note.py": 3.6,
   "tests/test_wading_app.py": 255.5,
-  "tests/test_machine_loads.py": 47.0,
+  "tests/test_machine_loads.py": 55.0,
   "tests/test_side_pull_0833b.py": 22.5,
   "tests/test_lift_over.py": 9.1,
-  "tests/test_cable_lift_app.py": 186.7,
+  "tests/test_cable_lift_app.py": 207.3,
   "tests/test_vehicle_combos_break.py": 231.6,
   "tests/test_vehicle_ahead.py": 23.3,
   "tests/test_vehicle_sets.py": 94.8,
@@ -1423,7 +1429,7 @@
   "tests/test_ship_carrier.py": 326.2,
   "tests/test_ship_cranes.py": 34.2,
   "tests/test_ship_heavy.py": 83.0,
-  "tests/test_ship_ropes.py": 158.8,
+  "tests/test_ship_ropes.py": 200.2,
   "tests/test_swashplate.py": 68.7,
   "tests/test_swashplate_core.py": 0.8,
   "tests/test_swashplate_tail.py": 71.0,
@@ -1443,7 +1449,7 @@
   "tests/test_ship_cargo_ropes.py": 172.2,
   "tests/test_ship_frame_b.py": 135.1,
   "tests/test_ship_frame_c.py": 17.4,
-  "tests/test_ship_moves.py": 311.1,
+  "tests/test_ship_moves.py": 291.7,
   "tests/test_ship_cargo.py": 162.0,
   "tests/test_ship_cargo_names.py": 136.4,
   "tests/test_render_server_0937.py": 5.7,
@@ -1458,7 +1464,7 @@
   "tests/test_ship_levels.py": 286.2,
   "tests/test_ship_goods.py": 3.0,
   "tests/test_vehicle_motion_kept.py": 53.9,
-  "tests/test_wading_moved_0963.py": 180.0,
+  "tests/test_wading_moved_0963.py": 205.7,
   "tests/test_lifting_today_0962_independent.py": 40.3,
   "tests/test_lifting_still_0928.py": 90.9,
   "tests/test_file_marks_0964.py": 1.1,
@@ -1479,7 +1485,7 @@
   "tests/test_notice_files.py": 0.7,
   "tests/test_notice_files_marks.py": 0.7,
   "tests/test_ground_cut_slot.py": 157.2,
-  "tests/test_slot_film.py": 119.3,
+  "tests/test_slot_film.py": 186.8,
   "tests/test_notice_joints.py": 2.0,
   "tests/test_notice_files_updates.py": 0.7,
   "tests/test_notice_files_server.py": 0.8,
@@ -1489,70 +1495,86 @@
   "tests/test_wheels_on_road.py": 20.6,
   "tests/test_body_over_tyres.py": 150.0,
   "tests/test_ground_cut_labels.py": 151.8,
-  "tests/test_lifting_ship_rows_independent.py": 138.7,
-  "tests/test_update_attacks_1000g.py": 26.1,
-  "tests/test_road_interchange.py": 36.2,
+  "tests/test_city_fit.py": 200.0,
+  "tests/test_city_sizes.py": 120.0,
+  "tests/test_city_looks.py": 110.0,
+  "tests/test_cable_run_app.py": 136.3,
+  "tests/test_cable_run_film.py": 5.4,
+  "tests/test_cable_run_app_break.py": 141.3,
+  "tests/test_lifting_ship_rows_independent.py": 166.3,
+  "tests/test_update_attacks_1000g.py": 27.1,
+  "tests/test_road_interchange.py": 37.2,
   "tests/test_sling_steel_app.py": 19.0,
-  "tests/test_ship_dredge.py": 103.7,
+  "tests/test_ship_dredge.py": 144.6,
   "tests/test_gear_slings.py": 7.1,
   "tests/test_notice_water.py": 0.8,
   "tests/test_exports_1006j.py": 9.0,
   "tests/test_notice_picture.py": 1.4,
-  "tests/test_work_kept_orders_0983.py": 21.9,
-  "tests/test_body_detail.py": 46.9,
-  "tests/test_moving_water_seen.py": 10.1,
-  "tests/test_wading_sets.py": 38.5,
+  "tests/test_work_kept_orders_0983.py": 24.8,
+  "tests/test_train_frame_sorts_1.py": 75,
+  "tests/test_train_frame_sorts_2.py": 75,
+  "tests/test_train_frame_sorts_3.py": 75,
+  "tests/test_train_frame_sorts_4.py": 75,
+  "tests/test_train_frame_sorts_5.py": 75,
+  "tests/test_train_frame_sorts_6.py": 75,
+  "tests/test_train_frame_sorts_7.py": 75,
+  "tests/test_machine_tools_forklift.py": 225,
+  "tests/test_ship_moves_joints.py": 290,
+  "tests/test_ground_cut_depth.py": 147.6,
+  "tests/test_body_detail.py": 61.1,
+  "tests/test_moving_water_seen.py": 11.2,
+  "tests/test_wading_sets.py": 46.1,
   "tests/test_merge_train_1004.py": 16.4,
-  "tests/test_vehicle_trains.py": 143.6,
+  "tests/test_vehicle_trains.py": 147.4,
   "tests/test_grey_check.py": 6.5,
   "tests/test_open_check_0983.py": 6.1,
   "tests/test_notice_looks.py": 1.0,
-  "tests/test_wash_app.py": 30.6,
-  "tests/test_maker_rails.py": 22.5,
+  "tests/test_wash_app.py": 31.1,
+  "tests/test_maker_rails.py": 27.5,
   "tests/test_vehicle_combination.py": 7.0,
-  "tests/test_print_moves.py": 126.4,
-  "tests/test_lifting_ship_path.py": 88.7,
-  "tests/test_take_apart_1000a_c.py": 32.9,
+  "tests/test_print_moves.py": 143.6,
+  "tests/test_lifting_ship_path.py": 94.5,
+  "tests/test_take_apart_1000a_c.py": 38.0,
   "tests/test_moving_water_look.py": 22.4,
   "tests/test_view_colours.py": 13.0,
-  "tests/test_maker_interchange.py": 79.5,
+  "tests/test_maker_interchange.py": 85.9,
   "tests/test_update_speed_1000g.py": 6.3,
-  "tests/test_film_stamp_0971.py": 130.9,
+  "tests/test_film_stamp_0971.py": 145.1,
   "tests/test_notice_places.py": 1.7,
-  "tests/test_drive_sea.py": 60.7,
+  "tests/test_drive_sea.py": 77.2,
   "tests/test_notice_model.py": 0.7,
-  "tests/test_work_kept_models_0983.py": 80.5,
+  "tests/test_work_kept_models_0983.py": 81.7,
   "tests/test_joint_reach.py": 24.2,
-  "tests/test_print_random.py": 60.8,
-  "tests/test_rail_draw.py": 60.6,
+  "tests/test_print_random.py": 72.5,
+  "tests/test_rail_draw.py": 96.5,
   "tests/test_hull_foam_turned.py": 2.7,
   "tests/test_print_files.py": 1.5,
-  "tests/test_lifting_ship_rows.py": 84.9,
-  "tests/test_truck_tanks.py": 93.5,
-  "tests/test_lifting_ship_rows_independent_b.py": 70.8,
+  "tests/test_lifting_ship_rows.py": 104.8,
+  "tests/test_truck_tanks.py": 102.0,
+  "tests/test_lifting_ship_rows_independent_b.py": 88.2,
   "tests/test_update_own_place_1000g.py": 9.6,
-  "tests/test_coach_looks.py": 131.4,
-  "tests/test_no_file_lost.py": 58.3,
+  "tests/test_coach_looks.py": 167.1,
+  "tests/test_no_file_lost.py": 72.9,
   "tests/test_wake_look_0838c.py": 5.4,
   "tests/test_sling_steel.py": 0.9,
-  "tests/test_take_apart_1000a.py": 39.1,
-  "tests/test_coach_noses.py": 214.8,
+  "tests/test_take_apart_1000a.py": 45.4,
+  "tests/test_coach_noses.py": 241.4,
   "tests/test_notice_files_units.py": 1.1,
   "tests/test_wash.py": 3.8,
-  "tests/test_hidden_weights_0999b.py": 109.0,
+  "tests/test_hidden_weights_0999b.py": 143.5,
   "tests/test_places_0989.py": 1.3,
-  "tests/test_lifts.py": 85.6,
-  "tests/test_update_random_1000g.py": 73.2,
+  "tests/test_lifts.py": 104.0,
+  "tests/test_update_random_1000g.py": 83.1,
   "tests/test_lanes_cabs_bogies.py": 3.1,
-  "tests/test_take_apart_1000a_b.py": 33.0,
+  "tests/test_take_apart_1000a_b.py": 35.8,
   "tests/test_work_kept_found_0983.py": 19.4,
   "tests/test_freeways_played.py": 1.4,
   "tests/test_notice_sea.py": 1.3,
   "tests/test_notice_rails_real.py": 0.9,
-  "tests/test_size_with_load.py": 127.1,
+  "tests/test_size_with_load.py": 143.5,
   "tests/test_work_kept_0983.py": 17.2,
-  "tests/test_print_window.py": 83.5,
-  "tests/test_road_interchange_tester.py": 23.9,
+  "tests/test_print_window.py": 99.2,
+  "tests/test_road_interchange_tester.py": 28.3,
   "tests/test_make_place.py": 125.5,
   "tests/test_place_parts.py": 13.7,
   "tests/test_place_far.py": 81.6,
@@ -1930,9 +1952,9 @@
    4.6
   ],
   "tests/test_ci_tools.py": [
-   276.9,
-   259.0,
-   261.0
+   239.6,
+   302.3,
+   333.3
   ],
   "tests/test_core.py": [
    1.6,
@@ -2060,9 +2082,9 @@
    6.8
   ],
   "tests/test_machining.py": [
-   185.4,
-   187.3,
-   184.8
+   186.3,
+   228.3,
+   228.5
   ],
   "tests/test_materials_look.py": [
    13.4,
@@ -2080,9 +2102,9 @@
    6.8
   ],
   "tests/test_video.py": [
-   171.9,
-   170.8,
-   172.4
+   128.6,
+   220.9,
+   222.8
   ],
   "tests/test_air_core.py": [
    4.1,
@@ -2190,9 +2212,9 @@
    131.4
   ],
   "tests/test_tour_clash.py": [
-   593.9,
-   614.9,
-   567.9
+   482.1,
+   603.4,
+   844.9
   ],
   "tests/test_doublearm_core.py": [
    1.6,
@@ -3330,9 +3352,9 @@
    39.4
   ],
   "tests/test_web3d_film_blender.py": [
-   26.0,
-   26.3,
-   23.6
+   24.4,
+   28.8,
+   29.2
   ],
   "tests/test_welds_core.py": [
    4.9,
@@ -3815,9 +3837,9 @@
    7.2
   ],
   "tests/test_lifting_pose_clash_at.py": [
-   139.4,
-   143.3,
-   141.2
+   171.4,
+   181.8,
+   182.8
   ],
   "tests/test_look_adjust.py": [
    16.3,
@@ -4960,9 +4982,9 @@
    84.2
   ],
   "tests/test_fast3axis_hole.py": [
-   192.4,
-   196.5,
-   191.6
+   190.5,
+   237.8,
+   239.8
   ],
   "tests/test_tour.py": [
    168.6,
@@ -5430,9 +5452,9 @@
    15.9
   ],
   "tests/test_runway_independent.py": [
-   180.5,
-   154.6,
-   167.4
+   175.7,
+   234.8,
+   244.9
   ],
   "tests/test_ui_colours.py": [
    1.2,
@@ -6370,9 +6392,9 @@
    64.6
   ],
   "tests/test_lifting_mobile_look.py": [
-   195.5,
-   188.6,
-   189.3
+   184.9,
+   230.3,
+   242.6
   ],
   "tests/test_review_try_break.py": [
    164.5,
@@ -7135,9 +7157,9 @@
    7.4
   ],
   "tests/test_cable_lift_app.py": [
-   185.6,
-   179.4,
-   186.7
+   183.3,
+   201.9,
+   207.3
   ],
   "tests/test_lifting_two_hooks_app.py": [
    69.9,
@@ -7405,9 +7427,9 @@
    17.9
   ],
   "tests/test_gear_rating_0833a_app.py": [
-   221.0,
-   260.0,
-   221.7
+   202.6,
+   205.5,
+   209.8
   ],
   "tests/test_builtin_models_clean_cranes.py": [
    239.1,
@@ -7515,9 +7537,9 @@
    464.0
   ],
   "tests/test_review_motions_sets_b.py": [
-   333.5,
-   354.6,
-   321.0
+   333.8,
+   410.6,
+   496.7
   ],
   "tests/test_site_thor_loop_1.py": [
    223.0,
@@ -7560,9 +7582,9 @@
    271.4
   ],
   "tests/test_tour_clash_2.py": [
-   252.4,
-   259.6,
-   242.5
+   242.9,
+   246.1,
+   289.6
   ],
   "tests/test_tour_clash_3.py": [
    265.9,
@@ -7605,9 +7627,9 @@
    97.0
   ],
   "tests/test_tour_go_4.py": [
-   220.9,
-   85.6,
-   229.3
+   217.6,
+   264.3,
+   311.3
   ],
   "tests/test_tour_go_5.py": [
    127.0,
@@ -7655,9 +7677,9 @@
    285.0
   ],
   "tests/test_lifting_pose_clash_kb_f.py": [
-   163.9,
-   171.0,
-   162.8
+   136.2,
+   201.1,
+   202.4
   ],
   "tests/test_tour_clash_8.py": [
    225.4,
@@ -7730,9 +7752,9 @@
    76.2
   ],
   "tests/test_print_pieces.py": [
-   32.8,
-   36.9,
-   36.3
+   28.2,
+   33.4,
+   34.8
   ],
   "tests/test_cable_lift_independent.py": [
    70.9,
@@ -8320,9 +8342,9 @@
    19.4
   ],
   "tests/test_truck_bodies_special.py": [
-   199.8,
-   207.9,
-   199.3
+   162.9,
+   274.2,
+   274.6
   ],
   "tests/test_server_words.py": [
    0.7,
@@ -8330,9 +8352,9 @@
    0.7
   ],
   "tests/test_train_frame.py": [
-   361.7,
-   346.0,
-   348.5
+   718.0,
+   428.0,
+   716.5
   ],
   "tests/test_vehicle_found.py": [
    3.6,
@@ -8385,9 +8407,9 @@
    3.7
   ],
   "tests/test_machine_note.py": [
-   20.3,
-   19.0,
-   23.0
+   18.0,
+   23.4,
+   24.6
   ],
   "tests/test_rails_scene.py": [
    28.9,
@@ -8440,9 +8462,9 @@
    139.0
   ],
   "tests/test_machine_frame.py": [
-   204.9,
-   193.6,
-   188.9
+   182.6,
+   254.8,
+   266.8
   ],
   "tests/test_vehicle_cabs_near.py": [
    193.8,
@@ -8720,9 +8742,9 @@
    147.6
   ],
   "tests/test_soil_look.py": [
-   65.2,
-   74.0,
-   79.1
+   75.0,
+   75.3,
+   86.0
   ],
   "tests/test_truck_chassis.py": [
    59.0,
@@ -8735,9 +8757,9 @@
    91.2
   ],
   "tests/test_machine_tools.py": [
-   340.5,
    350.1,
-   341.2
+   341.2,
+   145
   ],
   "tests/test_truck_closed.py": [
    59.7,
@@ -8780,9 +8802,9 @@
    38.4
   ],
   "tests/test_transporter_pair.py": [
-   209.7,
-   215.9,
-   208.5
+   235.8,
+   265.2,
+   268.4
   ],
   "tests/test_van_pieces.py": [
    140.2,
@@ -8920,9 +8942,9 @@
    70.4
   ],
   "tests/test_ship_ropes.py": [
-   158.8,
-   156.2,
-   157.2
+   177.0,
+   193.8,
+   200.2
   ],
   "tests/test_wading_app.py": [
    250.6,
@@ -8930,9 +8952,9 @@
    255.5
   ],
   "tests/test_machine_loads.py": [
-   47.0,
-   44.7,
-   41.9
+   36.8,
+   49.4,
+   55.0
   ],
   "tests/test_side_pull_0833b.py": [
    22.3,
@@ -9040,9 +9062,9 @@
    10.9
   ],
   "tests/test_ship_moves.py": [
-   311.1,
    291.7,
-   276.3
+   276.3,
+   100
   ],
   "tests/test_ship_cargo.py": [
    161.1,
@@ -9135,9 +9157,9 @@
    21.5
   ],
   "tests/test_wading_moved_0963.py": [
-   171.7,
-   176.8,
-   180.0
+   172.2,
+   202.5,
+   205.7
   ],
   "tests/test_lifting_today_0962_independent.py": [
    39.0,
@@ -9250,9 +9272,9 @@
    167.3
   ],
   "tests/test_slot_app.py": [
-   32.4,
-   38.6,
-   31.6
+   26.7,
+   23.2,
+   22.5
   ],
   "tests/test_notice_files_print.py": [
    0.8,
@@ -9275,9 +9297,9 @@
    157.2
   ],
   "tests/test_slot_film.py": [
-   116.5,
-   119.3,
-   113.7
+   186.8,
+   85.2,
+   122.9
   ],
   "tests/test_notice_joints.py": [
    1.8,
@@ -9316,6 +9338,24 @@
    150.9,
    147.2
   ],
+  "tests/test_city_fit.py": [
+   200.0
+  ],
+  "tests/test_city_sizes.py": [
+   120.0
+  ],
+  "tests/test_city_looks.py": [
+   110.0
+  ],
+  "tests/test_cable_run_app.py": [
+   136.3
+  ],
+  "tests/test_cable_run_film.py": [
+   5.4
+  ],
+  "tests/test_cable_run_app_break.py": [
+   141.3
+  ],
   "tests/test_forklift_35.py": [
    269.5,
    275.4,
@@ -9327,89 +9367,119 @@
    7.9
   ],
   "tests/test_lifting_ship_rows_independent.py": [
-   129.6,
-   129.7,
-   138.7
+   98.1,
+   123.8,
+   166.3
   ],
   "tests/test_update_attacks_1000g.py": [
-   22.2,
-   25.7,
-   26.1
+   19.3,
+   20.5,
+   27.1
   ],
   "tests/test_road_interchange.py": [
-   35.4,
-   36.2,
-   28.0
+   24.9,
+   26.5,
+   37.2
   ],
   "tests/test_sling_steel_app.py": [
-   19.0,
-   17.6,
-   18.1
+   15.4,
+   15.8,
+   16.3
   ],
   "tests/test_ship_dredge.py": [
-   94.7,
-   103.7,
-   99.8
+   114.6,
+   121.9,
+   144.6
   ],
   "tests/test_gear_slings.py": [
-   7.1,
-   7.0,
-   6.6
+   5.6,
+   5.7,
+   5.8
   ],
   "tests/test_notice_water.py": [
-   0.8,
-   0.8,
-   0.8
+   0.0,
+   0.0,
+   0.0
   ],
   "tests/test_exports_1006j.py": [
-   9.0,
-   8.1,
-   7.7
+   5.5,
+   6.6,
+   7.1
   ],
   "tests/test_notice_picture.py": [
-   0.8,
-   1.4,
-   0.9
+   0.0,
+   0.0,
+   0.0
   ],
   "tests/test_work_kept_orders_0983.py": [
-   21.3,
-   21.9,
-   20.9
+   22.9,
+   24.0,
+   24.8
+  ],
+  "tests/test_train_frame_sorts_1.py": [
+   75
+  ],
+  "tests/test_train_frame_sorts_2.py": [
+   75
+  ],
+  "tests/test_train_frame_sorts_3.py": [
+   75
+  ],
+  "tests/test_train_frame_sorts_4.py": [
+   75
+  ],
+  "tests/test_train_frame_sorts_5.py": [
+   75
+  ],
+  "tests/test_train_frame_sorts_6.py": [
+   75
+  ],
+  "tests/test_train_frame_sorts_7.py": [
+   75
+  ],
+  "tests/test_machine_tools_forklift.py": [
+   225
+  ],
+  "tests/test_ship_moves_joints.py": [
+   290
+  ],
+  "tests/test_ground_cut_depth.py": [
+   147.6
   ],
   "tests/test_body_detail.py": [
-   42.0,
-   45.2,
-   46.9
+   43.0,
+   52.3,
+   61.1
   ],
   "tests/test_moving_water_seen.py": [
-   9.6,
-   10.1,
-   9.8
+   8.8,
+   9.2,
+   11.2
   ],
   "tests/test_wading_sets.py": [
-   33.8,
-   38.5,
-   34.8
+   39.5,
+   39.8,
+   46.1
   ],
   "tests/test_merge_train_1004.py": [
-   13.6,
-   12.0,
-   16.4
+   11.6,
+   12.2,
+   15.4
   ],
   "tests/test_vehicle_trains.py": [
-   143.6,
-   139.3,
-   131.9
+   113.9,
+   117.4,
+   147.4
   ],
   "tests/test_grey_check.py": [
-   5.8,
-   6.3,
-   6.5
+   4.5,
+   4.8,
+   5.8
   ],
   "tests/test_open_check_0983.py": [
-   4.9,
-   6.1,
-   5.9
+   3.9,
+   4.0,
+   4.8
   ],
   "tests/test_falls.py": [
    41.2,
@@ -9417,39 +9487,39 @@
    40.8
   ],
   "tests/test_notice_looks.py": [
-   1.0,
-   0.9,
-   0.9
+   0.0,
+   0.0,
+   0.0
   ],
   "tests/test_wash_app.py": [
-   30.6,
-   25.8,
-   23.4
+   27.9,
+   29.5,
+   31.1
   ],
   "tests/test_maker_rails.py": [
-   22.5,
-   21.1,
-   20.3
+   23.4,
+   26.7,
+   27.5
   ],
   "tests/test_vehicle_combination.py": [
-   6.2,
-   7.0,
-   6.6
+   4.1,
+   4.1,
+   4.1
   ],
   "tests/test_print_moves.py": [
-   117.7,
-   126.4,
-   113.7
+   138.1,
+   143.4,
+   143.6
   ],
   "tests/test_lifting_ship_path.py": [
-   88.7,
-   84.8,
-   83.3
+   91.5,
+   94.1,
+   94.5
   ],
   "tests/test_take_apart_1000a_c.py": [
-   29.7,
-   32.9,
-   31.8
+   22.7,
+   26.6,
+   38.0
   ],
   "tests/test_telehandler_site.py": [
    111.1,
@@ -9457,79 +9527,79 @@
    111.1
   ],
   "tests/test_moving_water_look.py": [
-   22.4,
-   19.5,
-   21.0
+   16.5,
+   16.7,
+   17.9
   ],
   "tests/test_view_colours.py": [
-   11.6,
-   13.0,
-   11.2
+   9.1,
+   12.1,
+   12.8
   ],
   "tests/test_maker_interchange.py": [
-   77.0,
-   79.5,
-   76.1
+   72.5,
+   72.6,
+   85.9
   ],
   "tests/test_update_speed_1000g.py": [
-   6.3,
-   6.2,
+   4.2,
+   4.9,
    5.5
   ],
   "tests/test_film_stamp_0971.py": [
-   122.2,
-   119.1,
-   130.9
+   109.1,
+   118.7,
+   145.1
   ],
   "tests/test_notice_places.py": [
-   1.7,
-   1.0,
-   1.3
+   0.0,
+   0.0,
+   0.0
   ],
   "tests/test_drive_sea.py": [
-   60.7,
-   59.7,
-   60.5
+   67.2,
+   68.9,
+   77.2
   ],
   "tests/test_notice_model.py": [
-   0.7,
-   0.7,
-   0.6
+   0.0,
+   0.0,
+   0.0
   ],
   "tests/test_work_kept_models_0983.py": [
-   56.4,
-   61.9,
-   80.5
+   59.9,
+   71.7,
+   81.7
   ],
   "tests/test_joint_reach.py": [
-   24.2,
-   18.2,
-   24.0
+   15.6,
+   19.0,
+   22.5
   ],
   "tests/test_print_random.py": [
-   60.8,
-   57.7,
-   57.1
+   55.0,
+   55.1,
+   72.5
   ],
   "tests/test_rail_draw.py": [
-   55.9,
-   60.6,
-   56.0
+   63.8,
+   73.1,
+   96.5
   ],
   "tests/test_machine_looks.py": [
-   170.1,
-   167.1,
-   166.4
+   161.6,
+   201.8,
+   204.9
   ],
   "tests/test_hull_foam_turned.py": [
-   2.2,
-   2.4,
-   2.7
+   0.0,
+   0.0,
+   0.0
   ],
   "tests/test_print_files.py": [
-   1.0,
-   0.9,
-   1.5
+   0.1,
+   0.1,
+   0.1
   ],
   "tests/test_maker_falls.py": [
    65.3,
@@ -9537,133 +9607,133 @@
    71.5
   ],
   "tests/test_lifting_ship_rows.py": [
-   84.8,
-   84.6,
-   84.9
+   89.9,
+   91.1,
+   104.8
   ],
   "tests/test_truck_tanks.py": [
-   78.8,
-   93.5,
-   82.9
+   62.1,
+   96.9,
+   102.0
   ],
   "tests/test_lifting_ship_rows_independent_b.py": [
-   64.3,
-   70.8,
-   69.6
+   86.5,
+   86.6,
+   88.2
   ],
   "tests/test_update_own_place_1000g.py": [
-   8.4,
-   9.0,
+   7.1,
+   9.3,
    9.6
   ],
   "tests/test_coach_looks.py": [
-   128.9,
-   123.4,
-   131.4
+   157.8,
+   166.1,
+   167.1
   ],
   "tests/test_no_file_lost.py": [
-   54.2,
-   58.3,
-   57.3
+   61.0,
+   72.1,
+   72.9
   ],
   "tests/test_wake_look_0838c.py": [
-   4.8,
-   5.2,
-   5.4
+   3.7,
+   3.8,
+   4.1
   ],
   "tests/test_sling_steel.py": [
-   0.9,
-   0.8,
-   0.9
+   0.0,
+   0.0,
+   0.0
   ],
   "tests/test_take_apart_1000a.py": [
-   36.8,
-   32.4,
-   39.1
+   27.1,
+   34.9,
+   45.4
   ],
   "tests/test_coach_noses.py": [
-   197.2,
-   214.8,
-   190.7
+   190.4,
+   239.8,
+   241.4
   ],
   "tests/test_notice_files_units.py": [
-   0.8,
-   1.1,
-   0.9
+   0.0,
+   0.0,
+   0.0
   ],
   "tests/test_wash.py": [
-   2.5,
-   3.8,
-   2.3
+   1.5,
+   1.5,
+   1.5
   ],
   "tests/test_hidden_weights_0999b.py": [
-   102.6,
-   93.0,
-   109.0
+   97.1,
+   97.3,
+   143.5
   ],
   "tests/test_places_0989.py": [
    1.2,
    1.3
   ],
   "tests/test_lifts.py": [
-   75.8,
-   85.6,
-   82.5
+   67.4,
+   68.2,
+   104.0
   ],
   "tests/test_update_random_1000g.py": [
-   72.9,
-   73.2,
-   66.2
+   65.5,
+   74.8,
+   83.1
   ],
   "tests/test_lanes_cabs_bogies.py": [
-   3.0,
-   3.1,
-   3.1
+   0.8,
+   1.1,
+   1.5
   ],
   "tests/test_take_apart_1000a_b.py": [
-   28.7,
-   33.0,
-   28.4
+   26.8,
+   29.5,
+   35.8
   ],
   "tests/test_work_kept_found_0983.py": [
-   19.3,
-   19.4,
-   19.2
+   14.4,
+   14.5,
+   16.3
   ],
   "tests/test_freeways_played.py": [
-   1.4,
-   1.1,
-   1.0
+   0.1,
+   0.1,
+   0.1
   ],
   "tests/test_notice_sea.py": [
-   1.3,
-   0.8,
-   1.0
+   0.0,
+   0.0,
+   0.0
   ],
   "tests/test_notice_rails_real.py": [
-   0.8,
-   0.9,
-   0.9
+   0.0,
+   0.0,
+   0.0
   ],
   "tests/test_size_with_load.py": [
-   121.5,
-   120.2,
-   127.1
+   126.5,
+   140.8,
+   143.5
   ],
   "tests/test_work_kept_0983.py": [
-   14.0,
-   14.4,
-   17.2
+   10.8,
+   12.1,
+   12.8
   ],
   "tests/test_print_window.py": [
-   83.5,
    81.2,
-   82.7
+   83.9,
+   99.2
   ],
   "tests/test_road_interchange_tester.py": [
-   23.6,
-   20.2,
-   23.9
+   20.0,
+   25.5,
+   28.3
   ],
   "tests/test_make_place.py": [
    125.5

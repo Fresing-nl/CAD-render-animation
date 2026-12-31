@@ -171,12 +171,57 @@ each single part under More.
 
 # 0904d – Turnouts and crossings, all kinds, that move
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for his OK on b, and p's part 2 · **Area:** new `core/rail_points_shapes.py`, `blender/rail_points.py`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done, his OK 30 Dec · **Area:** new `core/rail_points_shapes.py`, `blender/rail_points.py`
 
 Every kind of p's part 2 in b's look: tapered blades that lie against the rail, frog, check rails, long sleepers, rods, machine with its cover, hand lever with its weight, lantern, heaters. **They move:** one joint a turnout (0 – 100 %), a step on the time line, set by itself for a train's way (0905e). Turntable and traverser turn and slide with what stands on them. **Pictures and a clip for his OK:** a scissors crossover and a double slip from close by, blades going over.
 
 **Lead, 28 Dec – can start from `main` (his OK on 0904b is there):** read `tasks/0904/RAIL-API.md`, `LOOK-API.md`, `REF-track.md` part 2. He wants **all** kinds, and does not know the names: every kind gets a plain name, one sentence "what it is for" and a picture, for 0904c's page. Tracks cannot be drawn in the app yet (0904c): make shapes, joints and
 the step's core with a scene of 0904a's; the button comes with 0904c. Hand-over note `tasks/0904/POINTS-API.md`. Beside you runs 0904f (masts over turnouts are his).
+
+**Report (28 Dec 2026).** Built; the pictures and the clip wait for his OK: `tasks/0904_page/d/index.html`. How the next tasks use it:
+`tasks/0904/POINTS-API.md`. Nothing to see in the app yet (0904c makes the page), so no version, guide, tour stop or PC-check line.
+
+- **Kinds:** 16, each with a plain name, a sentence what it is for and a picture (`core/rail_kinds.py`): turnout, fast turnout (its point moves too), wye, three-way,
+  crossover, scissors crossover, crossing, single and double slip, tram turnout, two tracks slid into each other, turntable, traverser, derailer, expansion joint,
+  buffer stop (six sorts). They stand for all rows of `rail_types.POINTS`. **Left out:** a turnout where two gauges part (very rare; `RT.LATER`).
+- **Drawn:** blades that lie against the rail, frogs, check rails, plates, long sleepers, rods in a hollow of the stones, machine, hand lever with its weight, lantern, heating;
+  stones between it all; the street's paving with its grooves; the pit of a turntable, also dug in the terrain.
+- **They move:** a value from 0 to 1 per drive (a turntable an angle, a traverser metres), keyed on the time line, or one of the app's own joints (0 – 100 %), or
+  set by itself for a train's trip (`ride_keys`, from 0905's drive). No Python while it plays or renders. What stands on a bridge moves with it.
+- **Tested:** a calculated wheel rolls over every kind, straight and bent, both ways: no flange touches, no gap is too wide; a blade set wrong is noticed. No sleeper in
+  another, every thing a closed body, the choices, the joint, keys, undo and loading. Eight rounds, 1,000 random steps with undo, in the real Blender: no fault, no crash. (One earlier round, on the unfinished code, stopped once in `set_points` with "no tracks" while things still stood there; it never came back and its cause was not found.)
+- **Measured** (4-core web machine, no graphics card, beside 25,000 objects): one turnout 0.2 s, a scissors crossover 1 s, a net with 68 turnouts and crossings on 18 km
+  27 s, once (11 s of it the drawing; it was over 100 s before `Line.locate` was made quicker). A frame when one ordinary part moves 71 – 84 ms, one turnout going over 92 ms, 60 of them 94 ms.
+- **Changed in others' files:** 0904a's `rail_types`, `rail_points`, `rail_net` (moving frog, expansion joint, gauntlet track), `rail_bed` (pit, ground under paving), `rail_line` (`locate`
+  quicker, the same numbers); 0904b's `rail_track`, `rails.py`.
+- **Not there:** a big net is laid again as a whole after every change of one turnout (11 s for 68; 0904c will notice it while drawing). Small dents in the stones where a turnout begins.
+- **Not done:** no photo of a real turnout was laid beside the pictures; he judges by eye. No independent tester: the brief asked for none.
+- **Model:** Opus, High: right.
+- **Runs:** two full runs. The first had one red test, `test_rail_shapes`: it counted the sleepers that lie in a turnout's stones as missing; the test was wrong, not the drawing. The second (8fa0bb32a, with that test corrected) is green; its piece 67 hung while it fetched the code and was run once more alone.
+- **His page** is also at https://claude.ai/artifact/64jv8W2VHtHT8oSLphNrWN (only he can open it).
+
+**Report, 30 Dec 2026 – his OK ("Good, now or later more variations for different areas of the world": 0904h), and what was mended after it.**
+
+- **Two trains in a row** (second AI, 0976e): keys were worked out per train, so the second train's took the first one's away and the blades moved under it. Now all trains of
+  the film go into one call (`ride_keys(scene, trips)`, `core/rail_meet.py`); two trains at one place at the same time are said in words. **0905e2 must call it that way**: `POINTS-API.md`.
+- **Found with it:** a turntable turned the short way with a hard start while the train on it turned the long way softly – up to half a turn apart. Now they turn as one.
+- **In the app since 0904c:** `main` merged, and its example looked at. **Mended there:** beside a dam the edge of a turnout's stones hung in the air (up to 0.64 m, worst
+  under the point machine); now it runs into the ground. A test measures it.
+- **No button sets a turnout yet:** the page has only the row that picks which turnout it is. Setting it, moving it on the time line, and lever, lantern or buffer stop are
+  there for the other tasks to call (`POINTS-API.md`), not for him to click. A brief for that is the lead's; the guide says "comes with a later update".
+- **Measured** (4-core web machine, the example: 6 tracks, 1.7 km, 4 turnouts): letting go of a dragged track 1.1 – 1.4 s (0904c measured 0.8 s with the plain turnouts), first drawing 4.3 s.
+- **Tested here:** the rail tests, the page's 23 clicks in the real app, the PC-check line, guide and function list. The app's example picture in the guide is new.
+- **For 0904h's page** (second AI, 0992m, on the pictures): the four slips and crossovers from straight above at one scale; light on the drive-side blade; hand lever and rod in one picture;
+  the grooves of a square crossing and a tram turnout from close by; buffer stops also from behind.
+- **With 0904g (bridges, tunnels, walls) on one track:** its finished, green branch is merged in here (it is ahead in the queue; both changed how a track is drawn). Looked at together: a
+  turnout's stones hung out under the deck, and on open timbers they floated. Now they stay in the trough, in the tunnel and behind the wall, and a steel bridge gets a deck with stones where
+  a turnout lies on it, with a sentence that says so (`rail_works.Site.stones`). Tested for every kind of bridge, tunnel and wall. **Queued only when 0904g is on `main`.**
+- **Runs:** five full runs. The third (52791880474), the merge with the mends: 170 of 171 jobs green at once, no test red; piece 45 ran into its 19 minutes three times over
+  `test_train_frame.py`, which takes as long without this task. The fourth (52816651677), with that test cut and 0904g in it, was green (piece r42 once more alone: a slow machine).
+  While it waited for 0904g, 1027 landed the same cut in seven files: a conflict in the test. `main`'s way is taken, this task's own files `test_train_drawn_1 … 4`
+  and their recorded times are gone on purpose (queued with `--as-merged` for that; 1027's seven files check all 83 sorts); hence the fifth, on the merge.
+  The fifth (52866346042, 56c380e4ce) is green; its piece r45 once more alone: the render-server test found the server still tidying up, here 25 of 25.
+  0904g landed with 0.2.741; no conflict with `main`.
 
 # 0904e – Level crossings
 
@@ -186,7 +231,7 @@ Road over track makes one by itself: the road's height meets the rails without a
 
 # 0904f – Beside and above the track
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for his OK on b, and p's part 3 · **May be split in two by its worker's first look:** f1 overhead line · f2 the rest
+**Who:** worker · **Model:** Opus · effort High · **Status:** part 1 done, his OK 30 Dec; the masts in more detail and part 2 are 0904f2 below
 
 1. **Overhead line** by itself along a track: masts at their real distances, arms for straight and bend, contact wire at its height in its zigzag, carrying wire with its sag and droppers, tension weights, over turnouts and through stations on portals; third rail. **A pantograph can touch the wire at any metre** (a number for 0905e).
 2. Signals that change, boards, balises, cabinets, cable troughs, kilometre posts · platforms with edge, tactile strip, shelter, lamps, stairs · buffer stops, fences, noise walls. Placed by themselves by use, each moved or removed with a click.
@@ -194,11 +239,77 @@ Road over track makes one by itself: the road's height meets the rails without a
 **Lead, 28 Dec – can start from `main` (his OK on 0904b is there):** new files only; read `RAIL-API.md`, `LOOK-API.md`, `REF-track.md` part 3, and `core/rail_drive.py`'s way of asking for the wire (`tasks/0905/DRIVE-API.md`). f1 first; when the session grows long, stop after f1 and name f2 as its own task. He wants all options and
 does not know the names: a plain name, one sentence and a picture for each, for 0904c's page; the buttons come with 0904c. Hand-over note `tasks/0904/BESIDE-API.md`. Beside you runs 0904d. Pictures for his OK, then "WAITING FOR YOU:".
 
+**Report (28 Dec 2026).** Part 1 is built: overhead line and third rail. **His OK: 30 Dec** ("The masts could probably get some more details": point 1 of 0904f2). Pictures and clip: `tasks/0904_page/f/index.html`
+(online: https://claude.ai/artifact/T1ajSAJpJLqbEuDc9ccjKJ). How the next tasks use it: `tasks/0904/BESIDE-API.md`. Nothing to see in the app yet (0904c makes the buttons): no version, guide, tour or PC-check line.
+
+- **Drawn:** 11 kinds of overhead line (NL three, DE, BE, FR, GB, US, two for trams, a plain one) and 2 third rails, each with a plain name and a
+  sentence for 0904c's page. The country and the track's use pick the usual one. Gates or posts with arms, closer together in bends; zigzag; a
+  carrying wire with sag and droppers; the ends with wheel and weights every 1.4 km; own wires at turnouts; over many tracks a wide gate or
+  wires across; zinc, green or grey, new to old.
+- **A train can touch the wire at any metre:** height, sideways place and slope from the core, 25,000 metres asked in 8.7 ms (0905e).
+- **By hand:** a post is moved, taken away or added, a track gets another kind or none; the rest follows. Only these choices are saved.
+- **Measured** (4-core web machine, no graphics card, beside 25,000 parts; 1 km / 25 km): putting the line 0.66 / 1.17 s; the view's update 91 → 63 /
+  62.7 → 62.1 ms, so no slowdown (the first pair is noise, not a gain); a post moved 0.02 / 0.71 s; memory +36 / +53 MB.
+- **Tested:** 192 own tests; 1,200 nets of tracks made by chance: no crash, no post inside another. About 10 of the 1,200 keep something small: two posts
+  too near or a wire 0.55 – 0.66 m off the middle (both said in words as a problem), twice a height step of 7 – 8 cm (not said). Undo: 320 random
+  steps (put, change, move, take away, undo, redo) in the real Blender without a fault.
+- **For 0904d:** in a turnout the ballast of both tracks (0904b) lies in one plane and renders black. For these pictures only, `scene.py` lowers the second
+  bed by 4 mm; the app itself is unchanged. The new turnouts must not have two beds at one height.
+- **Changed in 0904b's `rails.py`:** it tells who follows the tracks (`FOLLOW`, `READY`), and gives its weathering per key.
+- **Not done:** no real photo was laid beside the pictures; he judges by eye. Many sizes are estimates, marked in the rows. The 3D web page says the line
+  stays behind. No independent tester: the brief asked for none.
+- **Model:** Opus, High: right for the solver. **Runs:** two full runs: 1a70e586e, green at once; 1e7968953 (after the merge of `main`): one red
+  piece, `lessoni` ("side panel closed: Show me still does the step", the known random one; 40/40 on the web machine), green on the re-run of that piece.
+- **Merged with `main` on 30 Dec** (0904c, the tracks' page, was new): the line now goes along into a terrain made after the tracks; tested with the page's own
+  drawing, dragging, yard and removing, and looked at on its example. The picture test had leaned on the start look (0855a changed it) and has its own sky now.
+- **The second AI on the clip** (`tasks/0904f/CLIP-2nd.md`): the contact holds; the wires jump where the clip starts again. That is the loop of a
+  4-second clip, not the line; the clip stays as he saw it.
+
+# 0904f2 – Masts in more detail, signals, platforms, buffer stops, fences
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – after 0904f is on `main` · **Area:** new files beside `core/rail_wire*.py` and `blender/rail_beside.py`
+
+**1. The masts first** (owner, 30 Dec, on 0904f's pictures: "The masts could probably get some more details."): what a real mast has and ours lacks, by
+kind and country, near the camera only – for example bolts and plates at the joints, stiffeners, clamps of the arms, an earthing wire down to the rail, number
+and warning plates, a footing with grout, weathering where water runs. Shapes in `core/rail_beside_shapes.py` (two levels, `@part`). Sources first
+(`REF-track.md` part 3), estimates marked; the far level and the times beside 25,000 parts stay as they are.
+
+**2. The rest:** 0904f's part 2, for a session of its own. **Read:** `tasks/0904/BESIDE-API.md` (its way of standing along the tracks, `rails.FOLLOW`), `RAIL-API.md`, `LOOK-API.md`,
+`REF-track.md` part 3. Point 2 of 0904f above says what: signals that change, boards, balises, cabinets, cable troughs, kilometre posts · platforms with
+edge, tactile strip, shelter, lamps, stairs · buffer stops, fences, noise walls. Placed by themselves by use, each moved or removed with a click. For every
+thing a plain name, one sentence and a picture; no makes, no logos. A platform and a post of the overhead line may not stand in each other. Measured beside
+25,000 parts. No buttons (0904c), no version. Page for his OK `tasks/0904_page/f2/`, then "WAITING FOR YOU:".
+
 # 0904g – Bridges, dams, tunnel mouths, workshop and port track
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for c
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (30 Dec), from 0904c's finished branch
 
 Track over roads and water: steel girder, truss, concrete, with a lifting or turning one as "later" · dams and cuttings with drains and stairs · tunnel mouths (a tunnel: the train goes into the dark) · track in a hall with pit, wheel-set stands and doors on it · quay track under a port crane, crane rails · retaining walls.
+
+**Design (worker, 30 Dec).** One new thing in the net: a **work** (`rail_net.Work`): a kind, the track it is on, from metre – to metre, and a few choices. The tracks
+that run along beside it are found, so one bridge carries both. Saved is only that. Files: `core/rail_work_kinds.py` (rows: name, sentence, looks), `core/rail_works.py`
+(where it lies, what is under it, the ground it needs, heights for tracks that follow the ground), `core/rail_work_mesh.py` + `rail_bridge_shapes.py` + `rail_tunnel_shapes.py` +
+`rail_hall_shapes.py` (shapes), `blender/rail_works.py`, `rail_work_looks.py`, `ops_rail_works.py`, `ui_rail_works.py`. One line each in `rail_bed` (ground), `rail_track` (no stones on open
+steel), `rail_draw` (works come along), `maker_rails`, `maker_roads.holes` (the ground's faces in a tunnel mouth). Not touched: anything of 0905e2 (`rail_drive`, `rail_pose`, `rail_ways` through the net).
+
+**Report (30 Dec).** Built; the pictures wait for his OK: `tasks/0904_page/g/index.html`. How to call it: `tasks/0904/WORKS-API.md`; sizes and their sources: `tasks/0904/REF-track.md` part 7.
+
+- **In the app:** Surroundings maker…, Outdoor, step 10, "Bridges, tunnels, walls and more": pick a picture, **Put it on a track**, click on the track. Nine kinds: concrete bridge,
+  steel beam bridge, lattice bridge, tunnel, retaining walls, drains and stairs, inspection pit, wheelset stands, a port crane's rails. Ends dragged in the view; look, sides and distances on the
+  page. **Doors where it enters the hall** on a picked track. A track too low over a road is lifted, with words; a bridge stays in its place when its track changes.
+- **Brings along:** guide (two sections, three pictures), tour set and stop `rail_works`, PC-check line `scene.rail_works`, functions `scene.rail_works` and `scene.rail_hall`, 8 page fields (derived).
+- **Tested here:** 56 tests of the shapes and places, 11 in Blender, the older railway tests, the real app 28 of 28 (click, drag an end, undo twice). A full run happened at the first push because the
+  branch carries 0904c's shared files.
+- **GitHub, first push** (run 52753294348, everything ran): two tests failed. `test_colour_inventory` – the new page had no row in the colour list, added. `test_library_keep::
+  test_mine_has_the_two_folders` – not from this task: it reads a folder's "can be reached" before the helper thread has answered on a busy machine; passes alone (31 of 31). Not changed here.
+- **GitHub, second push** (run 52757027591): two red. `docs/img/rail_bridge.png` was 275 kB, 250 are allowed – now 210. `queue.server` on Windows ("no permission to write there") is not from this
+  task (the lead, 30 Dec). Then `main` merged, lists settled, one `[full run]`: 52787572362.
+- **The page** has the owner's four lines at the top and at every part (`tasks/OWNER-PAGES.md`).
+- **Found on the way, each with a test or a picture:** a river's bank cut the dam away beside the bridge (the bridge now reaches past it); two faces in one place rendered black at a tunnel's mouth.
+- **Measured** (4-core test machine, no graphics card, 25,000 simple parts): `tasks/0904_page/g/numbers.txt`.
+- **Not done, on purpose:** a bridge that lifts or turns; a road over a track; the port crane itself; the pit does not cut the user's own model. A bridge's end dragged back into a river's bank leaves
+  the track in the air there. Most sizes are estimates.
+- **Model:** Opus · High was right (new geometry). No subagent: the brief asks for none.
 
 ---
 

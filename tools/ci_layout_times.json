@@ -220,7 +220,8 @@
   "workspaces2": 37.3,
   "wrap": 61.3,
   "wslisting": 10.4,
-  "xviews": 69.4
+  "xviews": 69.4,
+  "cablerun": 65.0
  },
  "pcc_linux": {
   "anim.add_drag": 1.1,
@@ -341,7 +342,7 @@
   "heavy.playback": 0.3,
   "heavy.roads": 15.6,
   "heavy.scene": 2.8,
-  "heavy.slot": 26.9,
+  "heavy.slot": 36.5,
   "heavy.soil": 11.6,
   "heavy.spool": 10.1,
   "heavy.stills_cycles": 0,
@@ -522,7 +523,8 @@
   "motion.sea_bends": 5.4,
   "motion.sea_cable": 5.8,
   "motion.sea_cable_current": 9.3,
-  "motion.slot": 27.2,
+  "motion.slot": 43.4,
+  "motion.cable_run": 112.9,
   "motion.soil": 16.7,
   "motion.soil_look": 14.0,
   "motion.spool": 8.8,
@@ -706,7 +708,8 @@
   "tour.decals": 5.1,
   "tour.deck_crane_areas": 4.3,
   "tour.deck_cranes": 13.9,
-  "tour.deep_slot": 20.2,
+  "tour.deep_slot": 27.8,
+  "tour.cable_run": 103.0,
   "tour.demo": 0.0,
   "tour.digging_chain_make": 14.4,
   "tour.doors_page": 17.8,
@@ -825,12 +828,12 @@
   "tour.look_words": 4.4,
   "tour.looks": 5.5,
   "tour.make": 0.0,
-  "tour.make_1": 225.0,
-  "tour.make_2": 225.0,
+  "tour.make_1": 305.7,
+  "tour.make_2": 316.3,
   "tour.make_3": 225.0,
   "tour.make_4": 225.0,
   "tour.make_5": 225.0,
-  "tour.make_6": 225.0,
+  "tour.make_6": 343.6,
   "tour.maker_crane": 22.5,
   "tour.maker_doors": 11.3,
   "tour.maker_garage": 21.9,
@@ -1566,11 +1569,14 @@
   "tests/test_bus_frame_d.py::test_a_whole_bus_keeps_the_rules[articulated]": 53.2,
   "tests/test_bus_frame_d.py::test_a_whole_bus_keeps_the_rules[coach]": 65.0,
   "tests/test_bus_pieces.py::test_it_drives_on_its_wheels": 39.4,
+  "tests/test_cable_lift_app.py::test_0972_disabled_rack": 27.8,
+  "tests/test_cable_lift_app.py::test_0972_scale": 25.3,
   "tests/test_cable_lift_app.py::test_set_up_by_clicks": 48.2,
+  "tests/test_cable_lift_app.py::test_the_machine_drives_too_early": 30.6,
   "tests/test_chips.py::test_queue_render_shows_chips": 139.6,
-  "tests/test_ci_tools.py::test_cover_check_finds_a_lost_or_doubled_piece": 22.6,
+  "tests/test_ci_tools.py::test_cover_check_finds_a_lost_or_doubled_piece": 25.7,
   "tests/test_ci_tools.py::test_long_files_run_two_at_a_time": 106.5,
-  "tests/test_ci_tools.py::test_tour_stops_that_lean_on_each_other_never_share_a_piece": 26.6,
+  "tests/test_ci_tools.py::test_tour_stops_that_lean_on_each_other_never_share_a_piece": 31.6,
   "tests/test_clash.py::test_double_arm_held_tools_are_skipped_and_reported_when_left_behind": 125.0,
   "tests/test_clash_pool.py::test_same_rows_with_or_without_helpers": 24.0,
   "tests/test_clash_small_points.py::test_made_crane_coarse_and_fine_frames_give_no_rows[0.25]": 78.3,
@@ -1614,7 +1620,8 @@
   "tests/test_forklift_35.py::test_its_surfaces_stay_smooth[close-75-3]": 52.0,
   "tests/test_forklift_35.py::test_its_surfaces_stay_smooth[near-160-32]": 30.7,
   "tests/test_functions.py::test_the_precheck_fails_with_the_sentences": 45.0,
-  "tests/test_gear_rating_0833a_app.py::test_window_list_and_plan_on_random_loads[0]": 28.3,
+  "tests/test_gear_rating_0833a_app.py::test_window_list_and_plan_on_random_loads[0]": 35.8,
+  "tests/test_gear_rating_0833a_app.py::test_window_list_and_plan_on_random_loads[1]": 28.4,
   "tests/test_gear_rating_0833a_app.py::test_window_list_and_plan_on_random_loads[2]": 29.5,
   "tests/test_gear_rating_0833a_app.py::test_window_list_and_plan_on_random_loads[3]": 37.0,
   "tests/test_gear_rating_0833a_app.py::test_window_list_and_plan_on_random_loads[4]": 49.9,
@@ -1749,18 +1756,23 @@
   "tests/test_lifting_still_0928.py::test_a_random_plan_says_the_same_with_every_swing[1]": 35.5,
   "tests/test_lifting_still_0928.py::test_a_random_plan_says_the_same_with_every_swing[4]": 28.5,
   "tests/test_lifting_swing.py::test_every_number_of_the_plan_is_the_still_loads": 51.4,
-  "tests/test_lifts.py::test_limits_nodes_and_looks_at_every_level[columns]": 23.0,
+  "tests/test_lifts.py::test_limits_nodes_and_looks_at_every_level[columns]": 22.9,
   "tests/test_lightbake_break.py::test_a_grating_with_many_charts_does_not_stop_the_bake": 59.4,
   "tests/test_list_items_rule.py::test_no_list_item_is_used_after_its_list_changed": 59.3,
   "tests/test_loops_app.py::test_the_clash_check_gives_no_false_alarm": 38.2,
+  "tests/test_machine_frame.py::test_nothing_stands_in_something_else[machine_walker]": 32.6,
+  "tests/test_machine_frame.py::test_random_machines_in_random_poses": 35.8,
+  "tests/test_machine_frame.py::test_the_seven_have_their_sizes[diesel_3_5t]": 25.5,
   "tests/test_machine_frame.py::test_triangles_and_one_size_at_every_level[diesel_3_5t]": 47.6,
+  "tests/test_machine_loads.py::test_a_pallet_goes_on_the_forks_and_rides_along[False-forks]": 30.6,
   "tests/test_machine_looks.py::test_limits_and_sizes[close]": 44.6,
   "tests/test_machine_looks.py::test_limits_and_sizes[near]": 32.1,
   "tests/test_machine_looks.py::test_the_look_lies_near_the_real_one": 122.3,
-  "tests/test_machine_note.py::test_the_pole_goes_on_a_forklift_of_its_size": 21.2,
+  "tests/test_machine_note.py::test_the_pole_goes_on_a_forklift_of_its_size": 24.1,
   "tests/test_machine_pieces.py::test_it_stands_as_worked_out_whole_and_in_parts[diesel_3_5t]": 36.2,
   "tests/test_machining.py::test_queue_render_shows_the_cut": 137.9,
   "tests/test_machining.py::test_queued_still_shows_the_cut_look": 55.9,
+  "tests/test_maker_interchange.py::test_its_middle_held_in_the_view": 21.3,
   "tests/test_make_place.py::test_a_place_is_the_outdoor_tabs_own_pieces": 21.1,
   "tests/test_maker_falls.py::test_moving_water_and_a_fall_never_lie_on_each_other[fall]": 20.7,
   "tests/test_mesh_same.py::test_the_film_is_drawn_the_same_as_when_every_mesh_is_written": 46.4,
@@ -1777,8 +1789,11 @@
   "tests/test_place_far.py::test_what_is_asked_is_small_and_comes_from_the_servers_already_agreed_to": 24.4,
   "tests/test_place_far_scene.py::test_an_older_place_gets_it_with_one_button_and_only_what_is_missing": 38.9,
   "tests/test_place_store.py::test_only_the_fetcher_reaches_the_network": 28.7,
+  "tests/test_print_moves.py::test_what_the_sheet_calls_free_goes_together_and_moves[tilts-60]": 20.7,
+  "tests/test_print_moves.py::test_what_the_sheet_calls_free_goes_together_and_moves[upper-60]": 22.1,
+  "tests/test_print_moves.py::test_what_the_sheet_calls_free_goes_together_and_moves[upper-75]": 27.1,
   "tests/test_plants_regions_blender_0818.py::test_the_switches_near_light_far_do_not_show": 28.2,
-  "tests/test_print_pieces.py::test_two_joints_on_one_pin_are_not_made_into_each_other": 27.8,
+  "tests/test_print_pieces.py::test_two_joints_on_one_pin_are_not_made_into_each_other": 30.6,
   "tests/test_print_window.py::test_the_window_tries_the_joints_with_what_make_does": 91.7,
   "tests/test_queue_0852g.py::test_stop_now_and_start_again_for_real": 21.8,
   "tests/test_queue_0852g.py::test_the_time_test_says_a_rough_time_first": 86.1,
@@ -1789,15 +1804,23 @@
   "tests/test_render_kit_press.py::test_kit_end_to_end_small_press": 104.1,
   "tests/test_render_server_app.py::test_a_project_with_a_new_name_takes_its_pictures_along": 36.8,
   "tests/test_render_server_app.py::test_the_film_is_the_same_as_on_the_pc": 75.6,
+  "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[beach_waves]": 27.2,
   "tests/test_review_motions_sets_a.py::test_no_false_alarm_on_the_tour_sets[into_sea]": 23.6,
   "tests/test_review_motions_sets_a.py::test_no_false_alarm_on_the_tour_sets[lifting]": 33.6,
   "tests/test_review_motions_sets_a.py::test_no_false_alarm_on_the_tour_sets[multi_lift]": 24.6,
   "tests/test_review_motions_sets_a.py::test_no_false_alarm_on_the_tour_sets[swashplate]": 29.4,
   "tests/test_review_motions_sets_a.py::test_no_false_alarm_on_the_tour_sets[trailers]": 50.6,
   "tests/test_review_motions_sets_a.py::test_no_false_alarm_on_the_tour_sets[winch_sea]": 56.7,
-  "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[cablelift]": 24.2,
-  "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[lifting_make]": 27.3,
-  "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[multi_sea]": 41.1,
+  "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[cablelift]": 28.4,
+  "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[lifting_make]": 34.7,
+  "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[liquid_lab]": 23.0,
+  "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[multi_sea]": 51.0,
+  "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[platforms]": 29.6,
+  "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[road_vehicles]": 33.3,
+  "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[swashplate]": 27.9,
+  "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[trailers]": 32.5,
+  "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[vehicle_cab]": 36.5,
+  "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[winch_sea]": 23.9,
   "tests/test_saved_scene_sea.py::test_twenty_random_seas_come_back": 46.4,
   "tests/test_setup_crane.py::test_check_finds_a_clash_and_its_step": 99.8,
   "tests/test_ship_cargo_names.py::test_her_name_stands_on_both_bows_and_her_stern[container_ship_large-400]": 22.1,
@@ -1842,7 +1865,7 @@
   "tests/test_site_turbine_standin_project.py::test_standin_check_animation_has_no_clash[offshore]": 142.2,
   "tests/test_site_turbine_standin_project.py::test_standin_project_builds_with_no_clash[offshore]": 101.6,
   "tests/test_size_with_load.py::test_parked_vehicle_follows_the_camera": 39.5,
-  "tests/test_size_with_load.py::test_size": 43.1,
+  "tests/test_size_with_load.py::test_size": 43.4,
   "tests/test_size_with_load.py::test_twenty_outfits": 60.7,
   "tests/test_slot_film.py::test_the_chain_was_ticked_with_the_defaults_of_a_slot": 93.2,
   "tests/test_slots.py::test_a_closed_opening": 47.4,
@@ -1906,14 +1929,25 @@
   "tests/test_toolpath.py::test_cut_never_into_the_part": 75.9,
   "tests/test_toolpath.py::test_step_and_program": 20.3,
   "tests/test_tour.py::test_automatic_run_renders_a_picture_per_stop": 124.8,
+  "tests/test_tour_clash.py::test_tour_set_has_no_clash[atc]": 26.2,
   "tests/test_tour_clash.py::test_tour_set_has_no_clash[crane]": 225.6,
-  "tests/test_tour_clash.py::test_tour_set_has_no_clash[doublearm]": 61.2,
-  "tests/test_tour_clash.py::test_tour_set_has_no_clash[moving_cable]": 40.1,
-  "tests/test_tour_clash.py::test_tour_set_has_no_clash[multi_lift]": 49.5,
-  "tests/test_tour_clash.py::test_tour_set_has_no_clash[platforms]": 101.0,
-  "tests/test_tour_clash.py::test_tour_set_has_no_clash[transporters]": 44.4,
-  "tests/test_tour_clash.py::test_tour_set_has_no_clash[workshop_crane]": 75.1,
-  "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[workshop_jibs]": 71.3,
+  "tests/test_tour_clash.py::test_tour_set_has_no_clash[doublearm]": 62.1,
+  "tests/test_tour_clash.py::test_tour_set_has_no_clash[moving_cable]": 40.6,
+  "tests/test_tour_clash.py::test_tour_set_has_no_clash[multi_lift]": 95.5,
+  "tests/test_tour_clash.py::test_tour_set_has_no_clash[operator]": 25.0,
+  "tests/test_tour_clash.py::test_tour_set_has_no_clash[platforms]": 102.0,
+  "tests/test_tour_clash.py::test_tour_set_has_no_clash[road_vehicles]": 25.9,
+  "tests/test_tour_clash.py::test_tour_set_has_no_clash[transporters]": 44.7,
+  "tests/test_tour_clash.py::test_tour_set_has_no_clash[workshop_crane]": 129.1,
+  "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[doublearm]": 53.6,
+  "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[lifting]": 22.8,
+  "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[liquid4]": 30.6,
+  "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[multi_lift]": 74.4,
+  "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[operator]": 20.6,
+  "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[road_vehicles]": 26.5,
+  "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[vehicle_cab]": 39.0,
+  "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[workshop_crane]": 97.0,
+  "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[workshop_jibs]": 81.1,
   "tests/test_tour_clash_3.py::test_tour_set_has_no_clash[slot]": 24.2,
   "tests/test_tour_clash_3.py::test_tour_set_has_no_clash[trailers]": 73.6,
   "tests/test_tour_clash_4.py::test_tour_set_has_no_clash[lifting_make]": 29.9,
@@ -1940,10 +1974,11 @@
   "tests/test_tour_go_2.py::test_go_sets_the_stop_up_and_its_check_passes[liquid4]": 68.7,
   "tests/test_tour_go_2.py::test_the_tour_builds_every_project[1]": 72.5,
   "tests/test_tour_go_3.py::test_the_tour_builds_every_project[2]": 69.2,
-  "tests/test_tour_go_4.py::test_go_sets_the_stop_up_and_its_check_passes[float_bumps]": 49.0,
-  "tests/test_tour_go_4.py::test_go_sets_the_stop_up_and_its_check_passes[liquid5]": 23.1,
-  "tests/test_tour_go_4.py::test_go_sets_the_stop_up_and_its_check_passes[web3d_sail]": 69.7,
-  "tests/test_tour_go_4.py::test_the_tour_builds_every_project[3]": 58.0,
+  "tests/test_tour_go_4.py::test_go_sets_the_stop_up_and_its_check_passes[float_bumps]": 60.7,
+  "tests/test_tour_go_4.py::test_go_sets_the_stop_up_and_its_check_passes[liquid5]": 24.4,
+  "tests/test_tour_go_4.py::test_go_sets_the_stop_up_and_its_check_passes[liquid]": 20.4,
+  "tests/test_tour_go_4.py::test_go_sets_the_stop_up_and_its_check_passes[web3d_sail]": 80.3,
+  "tests/test_tour_go_4.py::test_the_tour_builds_every_project[3]": 63.3,
   "tests/test_tour_go_5.py::test_go_sets_the_stop_up_and_its_check_passes[multi_lift_page]": 20.0,
   "tests/test_tour_go_5.py::test_the_tour_builds_every_project[4]": 80.0,
   "tests/test_tour_go_6.py::test_go_sets_the_stop_up_and_its_check_passes[web3d_quay]": 31.1,
@@ -1964,6 +1999,7 @@
   "tests/test_transporter_pair.py::test_two_hundred_random_drives_of_two_under_one_load[1]": 46.1,
   "tests/test_transporter_pair.py::test_two_hundred_random_drives_of_two_under_one_load[2]": 49.3,
   "tests/test_transporter_pair.py::test_two_hundred_random_drives_of_two_under_one_load[3]": 43.6,
+  "tests/test_truck_bodies_special.py::test_its_size_is_what_it_says[mixer]": 31.2,
   "tests/test_transporter_second_lot_1000e.py::test_every_way_to_follow_stays_at_every_frame[COPY_LOCATION-keyed]": 30.9,
   "tests/test_truck_chassis.py::test_axles_tilt_steer_and_spring_on_the_rig": 31.3,
   "tests/test_truck_cranes.py::test_the_stowed_hook_lies_free[l]": 28.6,
@@ -2031,6 +2067,7 @@
   "tests/test_vehicle_ready.py::test_a_name_on_the_drum_turns_with_it": 27.5,
   "tests/test_vehicle_ready.py::test_a_typed_name_stands_where_it_was_asked[mixer-8x4-places0]": 23.5,
   "tests/test_vehicle_sheet.py::test_a_small_sheet": 25.1,
+  "tests/test_vehicle_trains.py::test_another_truck_has_its_own_axles_after_its_joints_are_gone": 33.8,
   "tests/test_vehicle_trains.py::test_put_down_coupled_and_read_back": 43.5,
   "tests/test_vehicle_trains.py::test_the_page_opens_from_either_and_places_the_row": 38.1,
   "tests/test_vehicle_trains.py::test_the_ready_combinations": 48.8,
@@ -2040,7 +2077,7 @@
   "tests/test_vehicles_0986.py::test_letters[coach]": 40.0,
   "tests/test_vehicles_0986.py::test_refused": 22.5,
   "tests/test_vehicles_0986.py::test_strip": 77.4,
-  "tests/test_video.py::test_a_queued_animation_with_every_option_makes_the_whole_video": 177.0,
+  "tests/test_video.py::test_a_queued_animation_with_every_option_makes_the_whole_video": 191.3,
   "tests/test_video_labels.py::test_a_queued_animation_gets_labels_a_picture_and_music": 213.9,
   "tests/test_wading_app.py::test_a_jump_gives_what_playing_gives": 49.3,
   "tests/test_wading_app.py::test_a_pile_in_a_river_and_a_machine_in_the_sea_each_have_one_wet_look": 59.5,
@@ -2050,8 +2087,8 @@
   "tests/test_wading_app.py::test_the_tracks_stay_on_the_ground_under_water": 36.8,
   "tests/test_wading_app.py::test_wet_and_sand_changed_on_a_built_film": 24.9,
   "tests/test_wading_moved_0963.py::test_100_poses_say_what_a_project_just_opened_says": 82.2,
-  "tests/test_wading_moved_0963.py::test_a_deck_moved_alone": 42.9,
-  "tests/test_wading_moved_0963.py::test_a_moved_deck_does_not_ask_for_the_way_again": 20.6,
+  "tests/test_wading_moved_0963.py::test_a_deck_moved_alone": 43.3,
+  "tests/test_wading_moved_0963.py::test_a_moved_deck_does_not_ask_for_the_way_again": 23.4,
   "tests/test_wading_sets.py::test_every_track_stays_on_the_ground_under_water": 45.3,
   "tests/test_web3d_0718.py::test_a_workshop_with_doors_exports": 56.2,
   "tests/test_web3d_bake_safe.py::test_light_bake_keeps_the_live_handlers_away_from_the_copy": 29.3,
@@ -3181,6 +3218,10 @@
     67.7,
     61.0,
     69.4
+   ],
+   "cablerun": [
+    65.0,
+    60.1
    ]
   },
   "pcc_linux": {
@@ -3765,9 +3806,9 @@
     2.7
    ],
    "heavy.slot": [
-    25.3,
-    26.9,
-    19.8
+    22.0,
+    36.5,
+    19.6
    ],
    "heavy.soil": [
     10.7,
@@ -4651,9 +4692,13 @@
     7.9
    ],
    "motion.slot": [
-    20.3,
-    27.2,
-    14.4
+    24.5,
+    43.4,
+    20.0
+   ],
+   "motion.cable_run": [
+    81.1,
+    112.9
    ],
    "motion.soil": [
     16.7,
@@ -5561,9 +5606,13 @@
     8.9
    ],
    "tour.deep_slot": [
-    19.7,
-    16.7,
-    20.2
+    23.7,
+    27.8,
+    23.4
+   ],
+   "tour.cable_run": [
+    52.6,
+    103.0
    ],
    "tour.demo": [
     0.0,
@@ -6156,22 +6205,32 @@
     0.0
    ],
    "tour.make_1": [
-    225.0
+    305.7,
+    157.2,
+    157.6
    ],
    "tour.make_2": [
-    225.0
+    316.3,
+    59.6,
+    94.2
    ],
    "tour.make_3": [
     225.0
    ],
    "tour.make_4": [
-    225.0
+    135.7,
+    255.0,
+    216.6
    ],
    "tour.make_5": [
-    225.0
+    189.0,
+    176.6,
+    302.9
    ],
    "tour.make_6": [
-    225.0
+    343.6,
+    211.0,
+    199.6
    ],
    "tour.maker_crane": [
     20.0,
@@ -9785,10 +9844,23 @@
     35.1,
     23.0
    ],
+   "tests/test_cable_lift_app.py::test_0972_disabled_rack": [
+    24.8,
+    27.5,
+    27.8
+   ],
+   "tests/test_cable_lift_app.py::test_0972_scale": [
+    25.3
+   ],
    "tests/test_cable_lift_app.py::test_set_up_by_clicks": [
-    48.2,
-    42.9,
-    31.3
+    42.6,
+    47.0,
+    47.8
+   ],
+   "tests/test_cable_lift_app.py::test_the_machine_drives_too_early": [
+    24.1,
+    25.1,
+    30.6
    ],
    "tests/test_chips.py::test_queue_render_shows_chips": [
     101.5,
@@ -9796,17 +9868,19 @@
     135.4
    ],
    "tests/test_ci_tools.py::test_cover_check_finds_a_lost_or_doubled_piece": [
-    21.4,
-    22.6
+    22.6,
+    22.6,
+    25.7
    ],
    "tests/test_ci_tools.py::test_long_files_run_two_at_a_time": [
-    63.7,
-    104.7,
+    70.7,
+    87.8,
     106.5
    ],
    "tests/test_ci_tools.py::test_tour_stops_that_lean_on_each_other_never_share_a_piece": [
-    25.4,
-    26.6
+    26.3,
+    26.6,
+    31.6
    ],
    "tests/test_clash.py::test_double_arm_held_tools_are_skipped_and_reported_when_left_behind": [
     85.5,
@@ -9828,29 +9902,29 @@
     105.0
    ],
    "tests/test_coach_looks.py::test_a_car_has_the_real_one_s_sizes[rail_coach]": [
-    23.9,
-    21.4,
-    22.2
+    21.0,
+    22.2,
+    23.4
    ],
    "tests/test_coach_looks.py::test_a_car_has_the_real_one_s_sizes[rail_double_mid]": [
-    31.5,
-    30.8,
-    31.6
+    28.1,
+    30.0,
+    31.1
    ],
    "tests/test_coach_looks.py::test_a_car_has_the_real_one_s_sizes[rail_fast_end]": [
-    29.1,
-    26.9,
+    26.7,
+    28.1,
     28.2
    ],
    "tests/test_coach_looks.py::test_a_car_has_the_real_one_s_sizes[rail_regional_end]": [
-    23.3,
-    23.6,
-    22.9
+    22.8,
+    22.9,
+    23.5
    ],
    "tests/test_coach_noses.py::test_a_car_from_random_is_inside_the_limit_of_the_whole[rail_double_end-2-close]": [
-    37.2,
-    31.8,
-    45.5
+    32.5,
+    38.8,
+    42.8
    ],
    "tests/test_compat_fields.py::test_every_fr_key_in_the_code_has_a_marked_line_and_no_line_is_stale": [
     25.9,
@@ -9936,14 +10010,14 @@
     21.4
    ],
    "tests/test_fast3axis_hole.py::test_no_column_of_the_block_is_dropped[0]": [
-    125.6,
-    126.8,
-    127.7
+    99.1,
+    126.0,
+    127.6
    ],
    "tests/test_fast3axis_hole.py::test_no_column_of_the_block_is_dropped[1]": [
-    113.8,
-    116.8,
-    109.9
+    91.2,
+    109.9,
+    111.0
    ],
    "tests/test_fast3axis_hole_b.py::test_no_column_of_the_block_is_dropped[2]": [
     39.2,
@@ -9961,9 +10035,9 @@
     21.0
    ],
    "tests/test_film_stamp_0971.py::test_100_changes": [
-    35.6,
-    22.6,
-    22.9
+    25.6,
+    27.4,
+    28.6
    ],
    "tests/test_find_in.py::test_every_row_is_found_from_its_part_and_its_jump_picks_it[float]": [
     136.0,
@@ -10013,25 +10087,32 @@
     35.7
    ],
    "tests/test_gear_rating_0833a_app.py::test_window_list_and_plan_on_random_loads[0]": [
-    28.3,
-    21.0
+    21.0,
+    23.1,
+    35.8
+   ],
+   "tests/test_gear_rating_0833a_app.py::test_window_list_and_plan_on_random_loads[1]": [
+    28.4
    ],
    "tests/test_gear_rating_0833a_app.py::test_window_list_and_plan_on_random_loads[2]": [
-    29.5,
-    20.5
+    20.5,
+    20.6,
+    21.6
    ],
    "tests/test_gear_rating_0833a_app.py::test_window_list_and_plan_on_random_loads[3]": [
-    37.0,
-    24.5
+    24.9,
+    25.0,
+    25.7
    ],
    "tests/test_gear_rating_0833a_app.py::test_window_list_and_plan_on_random_loads[4]": [
-    49.9,
-    28.2
+    28.2,
+    28.4,
+    33.9
    ],
    "tests/test_gear_rating_0833a_app.py::test_window_list_and_plan_on_random_loads[5]": [
-    29.1,
-    55.3,
-    37.2
+    39.9,
+    40.3,
+    41.1
    ],
    "tests/test_ground_cut_app.py::test_the_whole_edge_has_a_wall": [
     21.7
@@ -10079,6 +10160,8 @@
     23.9
    ],
    "tests/test_hidden_weights_0999b.py::test_a_held_load_with_its_own_parent_stays[stands-True]": [
+    22.0,
+    22.1,
     33.7
    ],
    "tests/test_house_blender.py::test_checker_passes_with_no_error": [
@@ -10481,9 +10564,13 @@
     21.3
    ],
    "tests/test_lifting_mobile_look.py::test_a_wire_sling_hangs_within_its_room": [
+    22.0,
+    24.4,
     27.9
    ],
    "tests/test_lifting_mobile_look.py::test_the_shorter_file_holds_the_same_crane": [
+    22.5,
+    23.2,
     26.3
    ],
    "tests/test_lifting_multi_0688.py::test_a_real_model_update_with_the_slider_at_50": [
@@ -10502,14 +10589,14 @@
     27.3
    ],
    "tests/test_lifting_pose_clash_at.py::test_every_own_pose_is_clean[AT-250]": [
-    108.4,
-    107.0,
-    105.3
+    98.4,
+    105.3,
+    105.4
    ],
    "tests/test_lifting_pose_clash_at.py::test_every_own_pose_is_clean[AT-40]": [
-    67.6,
+    64.6,
     67.0,
-    68.8
+    67.6
    ],
    "tests/test_lifting_pose_clash_at_b.py::test_every_own_pose_is_clean[AT-100]": [
     93.5,
@@ -10572,9 +10659,9 @@
     83.1
    ],
    "tests/test_lifting_pose_clash_kb_f.py::test_the_fixed_hook_hangs_free[KB-200]": [
-    200.6,
-    154.3,
-    197.4
+    133.4,
+    197.4,
+    198.8
    ],
    "tests/test_lifting_rope_way.py::test_no_rope_through_steel[CC-1600]": [
     27.5,
@@ -10613,7 +10700,8 @@
     51.4
    ],
    "tests/test_lifts.py::test_limits_nodes_and_looks_at_every_level[columns]": [
-    23.0,
+    22.9,
+    21.9,
     22.9
    ],
    "tests/test_lightbake_break.py::test_a_grating_with_many_charts_does_not_stop_the_bake": [
@@ -10631,28 +10719,50 @@
     25.6,
     38.2
    ],
+   "tests/test_machine_frame.py::test_nothing_stands_in_something_else[machine_walker]": [
+    28.0,
+    31.2,
+    32.6
+   ],
+   "tests/test_machine_frame.py::test_random_machines_in_random_poses": [
+    24.8,
+    35.8,
+    35.8
+   ],
+   "tests/test_machine_frame.py::test_the_seven_have_their_sizes[diesel_3_5t]": [
+    22.1,
+    22.4,
+    25.5
+   ],
    "tests/test_machine_frame.py::test_triangles_and_one_size_at_every_level[diesel_3_5t]": [
-    47.6,
-    43.6,
-    31.0
+    34.9,
+    47.2,
+    47.5
+   ],
+   "tests/test_machine_loads.py::test_a_pallet_goes_on_the_forks_and_rides_along[False-forks]": [
+    29.0,
+    29.3,
+    30.6
    ],
    "tests/test_machine_looks.py::test_limits_and_sizes[close]": [
-    44.6,
-    44.5,
-    41.7
+    35.7,
+    40.4,
+    41.0
    ],
    "tests/test_machine_looks.py::test_limits_and_sizes[near]": [
-    32.1,
-    30.3,
-    30.0
+    24.7,
+    30.0,
+    30.6
    ],
    "tests/test_machine_looks.py::test_the_look_lies_near_the_real_one": [
-    122.3,
+    97.2,
     119.8,
     121.7
    ],
    "tests/test_machine_note.py::test_the_pole_goes_on_a_forklift_of_its_size": [
-    21.2
+    21.2,
+    21.2,
+    24.1
    ],
    "tests/test_machine_pieces.py::test_it_stands_as_worked_out_whole_and_in_parts[diesel_3_5t]": [
     26.6,
@@ -10660,14 +10770,17 @@
     36.2
    ],
    "tests/test_machining.py::test_queue_render_shows_the_cut": [
-    137.4,
-    137.9,
-    136.3
+    113.2,
+    134.8,
+    135.3
    ],
    "tests/test_machining.py::test_queued_still_shows_the_cut_look": [
-    55.4,
+    44.3,
     55.9,
     55.9
+   ],
+   "tests/test_maker_interchange.py::test_its_middle_held_in_the_view": [
+    21.3
    ],
    "tests/test_make_place.py::test_a_place_is_the_outdoor_tabs_own_pieces": [
     21.1
@@ -10741,18 +10854,30 @@
     22.2,
     28.7
    ],
+   "tests/test_print_moves.py::test_what_the_sheet_calls_free_goes_together_and_moves[tilts-60]": [
+    20.7
+   ],
+   "tests/test_print_moves.py::test_what_the_sheet_calls_free_goes_together_and_moves[upper-60]": [
+    22.0,
+    22.1
+   ],
+   "tests/test_print_moves.py::test_what_the_sheet_calls_free_goes_together_and_moves[upper-75]": [
+    27.1
+   ],
    "tests/test_plants_regions_blender_0818.py::test_the_switches_near_light_far_do_not_show": [
     28.2,
     28.2,
     27.1
    ],
    "tests/test_print_pieces.py::test_two_joints_on_one_pin_are_not_made_into_each_other": [
-    27.8
+    27.8,
+    29.2,
+    30.6
    ],
    "tests/test_print_window.py::test_the_window_tries_the_joints_with_what_make_does": [
     74.2,
-    61.0,
-    91.7
+    77.4,
+    90.9
    ],
    "tests/test_queue_0852g.py::test_stop_now_and_start_again_for_real": [
     21.8,
@@ -10797,6 +10922,11 @@
     65.8,
     53.1
    ],
+   "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[beach_waves]": [
+    22.1,
+    24.6,
+    27.2
+   ],
    "tests/test_review_motions_sets_a.py::test_no_false_alarm_on_the_tour_sets[into_sea]": [
     23.6
    ],
@@ -10818,19 +10948,46 @@
     56.7
    ],
    "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[cablelift]": [
-    22.8,
-    24.2,
-    20.7
+    23.1,
+    25.2,
+    28.4
    ],
    "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[lifting_make]": [
-    27.3,
-    26.6,
-    24.1
+    25.9,
+    31.6,
+    34.7
+   ],
+   "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[liquid_lab]": [
+    21.1,
+    22.4,
+    23.0
    ],
    "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[multi_sea]": [
-    41.1,
-    36.4,
-    30.5
+    37.2,
+    49.8,
+    51.0
+   ],
+   "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[platforms]": [
+    25.9,
+    28.6,
+    29.6
+   ],
+   "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[road_vehicles]": [
+    27.0,
+    33.3
+   ],
+   "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[swashplate]": [
+    27.9
+   ],
+   "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[trailers]": [
+    32.5
+   ],
+   "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[vehicle_cab]": [
+    36.5
+   ],
+   "tests/test_review_motions_sets_b.py::test_no_false_alarm_on_the_tour_sets[winch_sea]": [
+    23.3,
+    23.9
    ],
    "tests/test_saved_scene_sea.py::test_twenty_random_seas_come_back": [
     38.2,
@@ -11038,19 +11195,19 @@
     61.7
    ],
    "tests/test_size_with_load.py::test_parked_vehicle_follows_the_camera": [
-    34.9,
-    39.5,
-    37.9
+    34.5,
+    37.9,
+    38.9
    ],
    "tests/test_size_with_load.py::test_size": [
-    27.5,
-    43.0,
-    43.1
+    37.2,
+    43.1,
+    43.4
    ],
    "tests/test_size_with_load.py::test_twenty_outfits": [
-    37.6,
-    60.7,
-    45.8
+    45.8,
+    46.3,
+    47.2
    ],
    "tests/test_slot_film.py::test_the_chain_was_ticked_with_the_defaults_of_a_slot": [
     70.1,
@@ -11252,9 +11409,9 @@
     79.1
    ],
    "tests/test_soil_look.py::test_the_cheap_cloud_is_the_same_cloud": [
-    31.4,
-    48.1,
-    76.1
+    48.4,
+    49.6,
+    53.5
    ],
    "tests/test_step_kinds_0585g.py::test_the_dump_equals_the_one_made_on_main_before_the_move": [
     28.3,
@@ -11338,39 +11495,83 @@
     124.8,
     96.6
    ],
+   "tests/test_tour_clash.py::test_tour_set_has_no_clash[atc]": [
+    26.2
+   ],
    "tests/test_tour_clash.py::test_tour_set_has_no_clash[crane]": [
-    185.1,
-    225.6,
-    129.4
+    167.1,
+    211.1,
+    221.7
    ],
    "tests/test_tour_clash.py::test_tour_set_has_no_clash[doublearm]": [
-    47.3,
-    61.2,
-    32.7
+    32.7,
+    55.9,
+    62.1
    ],
    "tests/test_tour_clash.py::test_tour_set_has_no_clash[moving_cable]": [
-    33.2,
-    40.1,
-    22.7
+    22.7,
+    37.4,
+    40.6
    ],
    "tests/test_tour_clash.py::test_tour_set_has_no_clash[multi_lift]": [
-    49.5
+    49.5,
+    93.2,
+    95.5
+   ],
+   "tests/test_tour_clash.py::test_tour_set_has_no_clash[operator]": [
+    24.4,
+    25.0
    ],
    "tests/test_tour_clash.py::test_tour_set_has_no_clash[platforms]": [
-    83.8,
-    101.0,
-    58.7
+    75.3,
+    97.2,
+    102.0
+   ],
+   "tests/test_tour_clash.py::test_tour_set_has_no_clash[road_vehicles]": [
+    23.8,
+    25.9,
+    25.9
    ],
    "tests/test_tour_clash.py::test_tour_set_has_no_clash[transporters]": [
-    40.4,
-    44.4,
-    24.5
+    37.5,
+    41.1,
+    44.7
    ],
    "tests/test_tour_clash.py::test_tour_set_has_no_clash[workshop_crane]": [
-    75.1
+    75.1,
+    125.1,
+    129.1
+   ],
+   "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[doublearm]": [
+    53.6
+   ],
+   "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[lifting]": [
+    22.8
+   ],
+   "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[liquid4]": [
+    30.6
+   ],
+   "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[multi_lift]": [
+    40.8,
+    74.4
+   ],
+   "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[operator]": [
+    20.6
+   ],
+   "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[road_vehicles]": [
+    26.5
+   ],
+   "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[vehicle_cab]": [
+    39.0
+   ],
+   "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[workshop_crane]": [
+    55.0,
+    97.0
    ],
    "tests/test_tour_clash_2.py::test_tour_set_has_no_clash[workshop_jibs]": [
-    71.3
+    71.2,
+    71.3,
+    81.1
    ],
    "tests/test_tour_clash_3.py::test_tour_set_has_no_clash[slot]": [
     24.2
@@ -11493,19 +11694,27 @@
     35.7
    ],
    "tests/test_tour_go_4.py::test_go_sets_the_stop_up_and_its_check_passes[float_bumps]": [
-    49.0
+    43.0,
+    49.0,
+    60.7
    ],
    "tests/test_tour_go_4.py::test_go_sets_the_stop_up_and_its_check_passes[liquid5]": [
-    23.1,
-    22.3
+    22.3,
+    23.8,
+    24.4
+   ],
+   "tests/test_tour_go_4.py::test_go_sets_the_stop_up_and_its_check_passes[liquid]": [
+    20.4
    ],
    "tests/test_tour_go_4.py::test_go_sets_the_stop_up_and_its_check_passes[web3d_sail]": [
-    69.7
+    58.8,
+    69.7,
+    80.3
    ],
    "tests/test_tour_go_4.py::test_the_tour_builds_every_project[3]": [
-    35.1,
-    55.8,
-    58.0
+    48.2,
+    58.0,
+    63.3
    ],
    "tests/test_tour_go_5.py::test_go_sets_the_stop_up_and_its_check_passes[multi_lift_page]": [
     20.0
@@ -11579,24 +11788,29 @@
     38.6
    ],
    "tests/test_transporter_pair.py::test_two_hundred_random_drives_of_two_under_one_load[0]": [
-    44.2,
-    46.0,
+    39.8,
+    42.4,
     44.1
    ],
    "tests/test_transporter_pair.py::test_two_hundred_random_drives_of_two_under_one_load[1]": [
-    46.1,
-    45.7,
-    45.0
+    37.6,
+    44.2,
+    44.9
    ],
    "tests/test_transporter_pair.py::test_two_hundred_random_drives_of_two_under_one_load[2]": [
-    49.3,
-    48.2,
-    47.8
+    39.3,
+    45.3,
+    46.3
    ],
    "tests/test_transporter_pair.py::test_two_hundred_random_drives_of_two_under_one_load[3]": [
-    43.6,
-    42.0,
-    41.0
+    36.1,
+    41.0,
+    41.6
+   ],
+   "tests/test_truck_bodies_special.py::test_its_size_is_what_it_says[mixer]": [
+    28.1,
+    30.0,
+    31.2
    ],
    "tests/test_transporter_second_lot_1000e.py::test_every_way_to_follow_stays_at_every_frame[COPY_LOCATION-keyed]": [
     30.9
@@ -11903,20 +12117,23 @@
     24.9,
     25.1
    ],
+   "tests/test_vehicle_trains.py::test_another_truck_has_its_own_axles_after_its_joints_are_gone": [
+    33.8
+   ],
    "tests/test_vehicle_trains.py::test_put_down_coupled_and_read_back": [
-    43.5,
-    28.6,
-    34.2
+    34.2,
+    34.8,
+    39.1
    ],
    "tests/test_vehicle_trains.py::test_the_page_opens_from_either_and_places_the_row": [
-    38.1,
-    23.4,
-    21.6
+    22.3,
+    25.9,
+    28.1
    ],
    "tests/test_vehicle_trains.py::test_the_ready_combinations": [
-    48.8,
-    27.3,
-    24.2
+    24.2,
+    25.2,
+    35.1
    ],
    "tests/test_vehicle_travels.py::test_every_place_that_is_offered_gets_a_logo": [
     22.5,
@@ -11939,9 +12156,9 @@
     77.4
    ],
    "tests/test_video.py::test_a_queued_animation_with_every_option_makes_the_whole_video": [
-    142.2,
-    177.0,
-    88.5
+    108.0,
+    189.7,
+    191.3
    ],
    "tests/test_video_labels.py::test_a_queued_animation_gets_labels_a_picture_and_music": [
     125.8,
@@ -11982,20 +12199,23 @@
     22.1
    ],
    "tests/test_wading_moved_0963.py::test_100_poses_say_what_a_project_just_opened_says": [
-    75.0,
-    66.0,
+    67.3,
+    81.2,
     82.2
    ],
    "tests/test_wading_moved_0963.py::test_a_deck_moved_alone": [
-    40.8,
-    36.8,
-    42.9
+    37.6,
+    42.9,
+    43.3
    ],
    "tests/test_wading_moved_0963.py::test_a_moved_deck_does_not_ask_for_the_way_again": [
-    20.6
+    20.6,
+    20.6,
+    23.4
    ],
    "tests/test_wading_sets.py::test_every_track_stays_on_the_ground_under_water": [
-    20.0,
+    38.8,
+    39.1,
     45.3
    ],
    "tests/test_web3d_0718.py::test_a_workshop_with_doors_exports": [
@@ -12014,6 +12234,8 @@
     23.1
    ],
    "tests/test_web3d_film_blender.py::test_the_film_is_blenders_camera_at_every_frame": [
+    23.1,
+    23.1,
     24.4
    ],
    "tests/test_web3d_keys_blender.py::test_the_page_is_read_every_time": [

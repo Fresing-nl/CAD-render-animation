@@ -198,12 +198,19 @@ def stones(type_id: str, age: str) -> Stones:
             m &= np.abs(np.abs(v) - S.rail_places(t)[0]) < 0.38
         inside[b] = m
     H = np.where(inside, c.top, H)
-    ident = np.full((B, nx, ny), -1, np.int32)
-    foot = 0.5 * RT.RAILS[t.rail].foot
     under = -RT.RAILS[t.rail].height - 0.004                   # nothing reaches up into a rail's foot
-    rails = np.array(S.rail_places(t))
+    return _fill(rng, k, age, s, dx, far, want, H, inside, np.array(S.rail_places(t)), 0.5 * RT.RAILS[t.rail].foot, under, c.foot - 0.02)
+
+
+def _fill(rng, k: Look, age: str, s: float, dx: float, far: float, want, H, inside, rails, foot, under, stray_from, across=False) -> Stones:
+    """Stones let down on the heights ``H`` (bays, along, across) until they reach ``want``. ``across``: a patch that closes on
+    itself sideways too."""
+    B, nx, ny = H.shape
+    ident = np.full((B, nx, ny), -1, np.int32)
     mean = 0.5 * (k.small + k.large)
     step = 0.80 * mean
+    dy = 2 * far / ny if across else CELL
+    edge = far if across else far - 0.02
     r = int(math.ceil(0.62 * k.large / CELL))
     di, dj = np.meshgrid(np.arange(-r, r + 1), np.arange(-r, r + 1), indexing="ij")
     di, dj = di.ravel(), dj.ravel()
@@ -212,14 +219,14 @@ def stones(type_id: str, age: str) -> Stones:
     count = 0
     bi = np.arange(B)
     for layer in range(3):
-        gx, gy = np.meshgrid(np.arange(max(1, round(s / step))) * s / max(1, round(s / step)), np.arange(-far + 0.02, far - 0.02, step * 0.87),
+        gx, gy = np.meshgrid(np.arange(max(1, round(s / step))) * s / max(1, round(s / step)), np.arange(-edge, edge, step * 0.87),
                              indexing="ij")
         gx = gx + 0.5 * step * (np.round(gy / (step * 0.87)) % 2)
         g = np.stack([gx.ravel(), gy.ravel()], 1)
         order = np.stack([rng.permutation(len(g)) for _ in range(B)])
         P = g[order] + rng.uniform(-0.42, 0.42, (B, len(g), 2)) * step
         # at the foot of the slope they lie scattered
-        stray = (np.abs(P[..., 1]) > c.foot - 0.02) & (rng.random(P.shape[:2]) > 0.16)
+        stray = (np.abs(P[..., 1]) > stray_from) & (rng.random(P.shape[:2]) > 0.16)
         size = k.small + (k.large - k.small) * rng.random(P.shape[:2]) ** 1.2
         size = size * np.where(rng.random(size.shape) < 0.05, 1.18, 1.0)
         yaw, tilt, way = rng.random(size.shape) * 2 * math.pi, np.abs(rng.normal(0, 0.30, size.shape)), rng.random(size.shape) * 2 * math.pi
@@ -229,11 +236,13 @@ def stones(type_id: str, age: str) -> Stones:
             D = size[:, i]
             pk = P[:, i, None, :] + tries[None] * (0.40 * D)[:, None, None]           # (B, 7, 2)
             ci = np.floor((pk[..., 0] + 0.5 * s) / dx).astype(int)
-            cj = np.clip(np.floor((pk[..., 1] + far) / CELL).astype(int), r, ny - r - 1)
+            cj = np.floor((pk[..., 1] + far) / dy).astype(int)
+            cj = cj if across else np.clip(cj, r, ny - r - 1)
             ii, jj = (ci[..., None] + di) % nx, cj[..., None] + dj
+            jj = jj % ny if across else jj
             # how low an egg of the stone's size gets there
             cy, sy = np.cos(yaw[:, i])[:, None], np.sin(yaw[:, i])[:, None]
-            u, v = (di * dx * cy + dj * CELL * sy) / (0.47 * D)[:, None], (dj * CELL * cy - di * dx * sy) / (0.37 * D)[:, None]
+            u, v = (di * dx * cy + dj * dy * sy) / (0.47 * D)[:, None], (dj * dy * cy - di * dx * sy) / (0.37 * D)[:, None]
             q = u * u + v * v
             egg = np.sqrt(np.maximum(1.0 - q, 0.0)) * (0.28 * D)[:, None]
             on = q < 1.0
@@ -242,14 +251,17 @@ def stones(type_id: str, age: str) -> Stones:
             best = z.argmin(1)
             z = z[bi, best]
             ii, jj = ii[bi, best], jj[bi, best]
-            x, y = pk[bi, best, 0], (cj[bi, best] + 0.5) * CELL - far
+            x, y = pk[bi, best, 0], (cj[bi, best] + 0.5) * dy - far
             x = (x + 0.5 * s) % s - 0.5 * s
             a, b_ = ci[bi, best] % nx, cj[bi, best]
+            if across:
+                y, b_ = (y + far) % (2 * far) - far, b_ % ny
             top = z + 0.24 * D
-            most = np.where(np.abs(y[:, None] - rails).min(1) < foot + 0.5 * D, under, 9.0)
+            most = under if across else np.where(np.abs(y[:, None] - rails).min(1) < foot + 0.5 * D, under, 9.0)
             on_it = inside[bi, a, b_]
             fits = (top < want[bi, a, b_] + 0.45 * D * 0.5) & (top < most) & ~on_it & ~stray[:, i]
-            fits |= on_it & onto[:, i] & (layer == 2) & (np.abs(y[:, None] - rails).min(1) > foot + 0.16)
+            if not across:
+                fits |= on_it & onto[:, i] & (layer == 2) & (np.abs(y[:, None] - rails).min(1) > foot + 0.16)
             for w in np.nonzero(fits)[0]:
                 m = on[w]
                 hh = z[w] + egg[w][m]
@@ -274,6 +286,58 @@ def stones(type_id: str, age: str) -> Stones:
     return res
 
 
+PATCH = 0.36                # m: a square of stones as they lie in and round a turnout
+LOW = S.PLATE + 0.004 - S.PAD                              # m a turnout's sleepers lie lower than plain track's on clips (plates under the rails)
+
+
+def patch_top(t: RT.TrackType) -> float:
+    """z of the long sleepers' tops in a turnout: the rails lie on plates there, whatever holds them outside it."""
+    return -(RT.RAILS[t.rail].height + S.PLATE + 0.004)
+
+
+@lru_cache(maxsize=32)
+def patch_stones(type_id: str, age: str) -> Stones:
+    """Squares of ``PATCH`` m full of stones, their tops about z = 0, closing on themselves both ways: put down turned, tipped and side
+    by side they are the ballast between a turnout's sleepers, which lie in every direction."""
+    t = RT.need(RT.TYPES, type_id, "kind of track")
+    k = look_of(t, age)
+    rng = np.random.default_rng(7300 + sum(map(ord, type_id + age)))
+    n = int(round(PATCH / CELL))
+    x = (np.arange(n) + 0.5) * PATCH / n - 0.5 * PATCH
+    want = np.zeros((S.VARIANTS, n, n))
+    for _ in range(5):
+        a, b = rng.integers(1, 4, 2)
+        ph = rng.random((S.VARIANTS, 2)) * 2 * math.pi
+        want += rng.normal(size=(S.VARIANTS, 1, 1)) * k.rough / 2.4 * np.sin(2 * math.pi * a * x / PATCH + ph[:, :1])[:, :, None] * \
+            np.sin(2 * math.pi * b * x / PATCH + ph[:, 1:])[:, None, :]
+    H = want - 2.0 * 0.5 * (k.small + k.large) * 0.62
+    return _fill(rng, k, age, PATCH, PATCH / n, 0.5 * PATCH, want, H, np.zeros(H.shape, bool), None, 0.0, k.low + 0.006, 9.0, True)
+
+
+@lru_cache(maxsize=128)
+def patch(type_id: str, variant: int = 0, age: str = "", level: str = "near") -> S.Shape:
+    """One square of stones (see ``patch_stones``), z = 0 at their tops."""
+    t = RT.need(RT.TYPES, type_id, "kind of track")
+    age = age or S.OF_TYPE[t.age]
+    out = S.Shape()
+    if section(t) is None:
+        return out
+    b = int(variant) % S.VARIANTS
+    _laid(out, patch_stones(type_id, age), b, level, 180 + b)
+    k = look_of(t, age)
+    if k.fines < FLOOR - 0.008:
+        n = {"close": 17, "near": 9, "mid": 4}[level]
+        x = np.linspace(-0.51 * PATCH, 0.51 * PATCH, n)
+        X, Y = np.meshgrid(x, x, indexing="ij")
+        rng = np.random.default_rng(390 + b)
+        ease = np.clip((0.5 * PATCH - np.maximum(np.abs(X), np.abs(Y))) / 0.05, 0.0, 1.0)
+        Z = -k.fines + ease * 0.35 * k.rough * rng.normal(size=X.shape) * 0.6
+        i, j = np.meshgrid(np.arange(n - 1), np.arange(n - 1), indexing="ij")
+        a = (i * n + j).ravel()
+        out.add(np.stack([X, Y, Z], -1).reshape(-1, 3), np.stack([a, a + n, a + n + 1, a + 1], 1), "fines", True)
+    return out
+
+
 def _fines(t: RT.TrackType, age: str, variant: int, level: str):
     """The fine stuff between the stones: a rough skin over the whole bay, level at both ends (every bay alike there)."""
     c, k = section(t), look_of(t, age)
@@ -292,16 +356,10 @@ def _fines(t: RT.TrackType, age: str, variant: int, level: str):
     return np.stack([X, Y, Z], -1).reshape(-1, 3), np.stack([a, a + ny, a + ny + 1, a + 1], 1)
 
 
-@lru_cache(maxsize=256)
-def _bay(type_id: str, variant: int, age: str, level: str) -> S.Shape:
-    t = RT.TYPES[type_id]
-    out = S.Shape()
-    if section(t) is None:
-        return out
-    st = stones(type_id, age)
-    b = variant
+def _laid(out: S.Shape, st: Stones, b: int, level: str, seed: int) -> None:
+    """Variant ``b``'s stones as a mesh."""
     keep = np.nonzero(st.show[b] > (0.30 if level == "mid" else 0.05))[0]
-    rng = np.random.default_rng(80 + b)
+    rng = np.random.default_rng(seed)
     chance = rng.random(len(st.show[b]))
     for kd in range(KINDS):
         w = keep[st.kind[b][keep] == kd]
@@ -311,6 +369,16 @@ def _bay(type_id: str, variant: int, age: str, level: str) -> S.Shape:
         V = np.einsum("nij,pj->npi", st.turn[b][w], P) * st.size[b][w][:, None, None] + st.at[b][w][:, None]
         FF = (F[None] + (np.arange(len(w)) * len(P))[:, None, None]).reshape(-1, 3)
         out.add(V.reshape(-1, 3), FF, "stone", False, np.repeat(chance[w], len(P)))
+
+
+@lru_cache(maxsize=256)
+def _bay(type_id: str, variant: int, age: str, level: str) -> S.Shape:
+    t = RT.TYPES[type_id]
+    out = S.Shape()
+    if section(t) is None:
+        return out
+    b = variant
+    _laid(out, stones(type_id, age), b, level, 80 + b)
     if look_of(t, age).fines < FLOOR - 0.008:
         out.add(*_fines(t, age, b, level), "fines", True)
     return out

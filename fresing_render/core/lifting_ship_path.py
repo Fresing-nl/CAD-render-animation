@@ -28,8 +28,6 @@ from . import units_text as ut
 IDS = ("C11", "C12", "C13", "C14", "C15", "C16")
 BLOCK = 512                          # moments worked out at once: a few MB for 600 poses
 AT_ONCE = 600                        # poses in one pass over the sea
-MOST = 3000                          # poses looked at, every one of them; a longer film: thinned, then every pose round the
-ROUND = 3                            # … ROUND worst of each row
 STEP = 0.04                          # s: the ship's motion (the winch and the unit are stepped at half of it)
 
 
@@ -453,13 +451,6 @@ def _share(gen, a: float, b: float):
         return stop.value
 
 
-def thinned(n: int, keep, most: int = MOST) -> list:
-    """The indices looked at first of ``n`` poses: evenly spread, ``keep`` (the ends of the steps) always."""
-    if n <= most:
-        return list(range(n))
-    return sorted(set(np.unique(np.linspace(0, n - 1, most).round().astype(int)).tolist()) | {k for k in keep if 0 <= k < n})
-
-
 @dataclass
 class Found:
     """``worst``: check id -> (index of the pose, Result worked out there by ``lifting_ship`` itself, its Numbers);
@@ -468,40 +459,39 @@ class Found:
     looked: int
 
 
-def worst(deck: K.Deck, poses: list, limits: L.Limits = L.DEFAULT_LIMITS, keep=(), most: int = MOST, at_once: int = AT_ONCE):
-    """The worst pose of each row, a generator (the share done). Up to ``most`` poses: every one is looked at. More: spread
-    ones first (and ``keep``), then every pose between the neighbours of each row's worst ones."""
+def worst(deck: K.Deck, poses: list, limits: L.Limits = L.DEFAULT_LIMITS, keep=(), most: int | None = None, at_once: int = AT_ONCE):
+    """Check every pose in order, retaining the first worst of each row. A chart or limit can change for a single
+    frame anywhere in the film. Older callers' ``keep`` poses are always included and ``most`` can only reduce batch size."""
     if not poses:
         raise ValueError("The lift has no pose to look at.")
-    first = thinned(len(poses), keep, most)
-    all_ = len(first) == len(poses)
+    if most is not None:
+        at_once = min(at_once, most)
+    if at_once < 1:
+        raise ValueError("Check at least one pose at a time.")
     span = ropes_of([p.lift for p in poses])
-    keys: dict = {}
-
-    def look(which, a, b):
-        for k in range(0, len(which), at_once):
-            part = which[k:k + at_once]
-            got = yield from _share(rows_of_all(deck, [poses[i] for i in part], limits, span), a + (b - a) * k / len(which),
-                                    a + (b - a) * min(k + at_once, len(which)) / len(which))
-            keys.update((i, [key_of(r) for r in rs]) for i, rs in zip(part, got))
-    yield from look(first, 0.0, 0.85 if all_ else 0.6)
-    if not all_:
-        more = set()
-        for c in range(6):
-            for i in sorted(first, key=lambda i: keys[i][c], reverse=True)[:ROUND]:
-                k = first.index(i)
-                more |= set(range(first[max(k - 1, 0)], first[min(k + 1, len(first) - 1)] + 1))
-        yield from look(sorted(more - set(first)), 0.6, 0.85)
+    best = {}
+    count = len(poses)
+    for start in range(0, count, at_once):
+        part = poses[start:start + at_once]
+        batch = rows_of_all(deck, part, limits, span)
+        got = yield from _share(batch, 0.85 * start / count, 0.85 * (start + len(part)) / count)
+        if len(got) != len(part) or any(tuple(r.check for r in rows) != IDS for rows in got):
+            raise ValueError("Not every pose was checked. Check along the path again.")
+        for i, rows in enumerate(got, start):
+            for r in rows:
+                key = key_of(r)
+                if r.check not in best or key > best[r.check][0]:
+                    best[r.check] = key, i
     done, out = {}, {}
     for c, cid in enumerate(IDS):
-        i = max(sorted(keys), key=lambda i: keys[i][c])                     # (the first of equal ones)
+        i = best[cid][1]
         if i not in done:
             lift = replace(poses[i].lift, ropes=span) if span else poses[i].lift
             n = K.work_out(deck, lift)
             done[i] = K.rows(deck, lift, n, limits), n
         out[cid] = (i, done[i][0][c], done[i][1])
         yield 0.85 + 0.15 * (c + 1) / 6
-    return Found(out, len(keys))
+    return Found(out, count)
 
 
 def run(gen):
@@ -541,6 +531,9 @@ def row_of(r: L.Result, limits: L.Limits = L.DEFAULT_LIMITS, t: float | None = N
     """``r`` as a row of the plan. ``more``: sentences behind its words; ``floor``: the least its colour may be."""
     status = r.status if floor is None or P.RANK[floor] <= P.RANK[r.status] else floor
     words = r.message
+    if r.check == "C11" and r.details.get("hs_column") is not None:
+        hs = r.inputs["hs"]
+        words = words.replace(f"in waves of {ut.dist(hs, 1)}", f"in waves of {ut.dist(hs, 2)}")
     if status != r.status:
         words = words.replace(f" – {r.words.lower()}.", ".")
     more = [str(x).strip() for x in (*r.notes, *more) if x]
@@ -559,11 +552,25 @@ def how(r: L.Result, n: K.Numbers, lift: K.Lift, frame: bool = False) -> str:
     m = lambda x: ut.dist(x, 2)                                                                          # noqa: E731
     gross = lift.load + lift.rigging + lift.hook_block
     if r.check == "C11":
-        cap = r.limit
-        applied = "" if r.details.get("hs_column") is not None or not cap else f" × {max(n.factor, lift.daf or 1.0):.2f}"
-        return (f"{P._t(lift.load)} load + {P._t(lift.rigging)} rigging + {P._t(lift.hook_block)} hook block{applied}, "
-                + ("at this tilt" if frame else f"radius {m(r.details.get('radius') or n.radius)}")
-                + (f", chart {P._t(cap)}" if cap is not None else ""))
+        column = r.details.get("hs_column")
+        factor = r.details.get("daf_applied", 1.0)
+        # Follow the actual gross on the selected chart, including the still-water fallback.
+        # The physical block still counts for pick-up (C15).
+        included = lift.hook_block and r.value == (lift.load + lift.rigging) * factor
+        mass = f"{P._t(lift.load)} load + {P._t(lift.rigging)} rigging"
+        if not included:
+            mass += f" + {P._t(lift.hook_block)} hook block"
+        if column is None and r.limit:
+            mass = f"({mass}) × {factor:.2f}"
+        where = "at this tilt" if frame else f"radius {m(r.details.get('radius') or n.radius)}"
+        chart = f", chart {P._t(r.limit)}" if r.limit is not None else ""
+        if lift.hs is not None:
+            chart += f", Hs {m(lift.hs)}"
+        if column is not None:
+            chart += f", Hs column {m(column)}"
+        if included:
+            chart += " (chart includes the hook block)"
+        return f"{mass}, {where}{chart}"
     if r.check == "C12":
         return (f"the rope's largest lean from the crane's own upright: in the boom's plane {ut.deg(n.off_lead, 1)}, across it "
                 f"{ut.deg(n.side_lead, 1)}" + (f"; rope {m(lift.rope)} from the boom's end to the load" if lift.rope else ""))
