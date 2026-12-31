@@ -932,6 +932,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1018w4 | **Shops, awnings, terraces** | second AI | GPT-6.3 Astra · High | **running (second AI)** – `task/1018w4-shops-awnings-terraces` | tasks/1018-buildings-of-every-kind.md |
 | 1018w3 | **Walls, steps, fences** | second AI | GPT-6.3 Astra · High | **running (second AI)** – `task/1018w3-walls-steps-fences` | tasks/1018-buildings-of-every-kind.md |
 | 1018w2 | Roofs | second AI | GPT-6.3 Astra · High | running (second AI) – `task/1018w2-roofs` | tasks/1018-buildings-of-every-kind.md |
+| 1018w5 | **Looks** | second AI | GPT-6.3 Astra · High | **running (second AI)** – `task/1018w5-looks` | tasks/1018-buildings-of-every-kind.md |
 | 1018x | **No two alike beside one another: windows, doors, fences, terraces, over 30 m** | second AI | GPT-6.3 Astra · High | **running (second AI)** · `task/1018x-no-twins` | tasks/1018-buildings-of-every-kind.md |
 | 1018y1 | **Many more types with their real sizes: silos, tanks, water towers, chimneys** (owner 31 Dec; findings only) | second AI | GPT-6.3 Astra · High | **running (second AI)** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
 | 1018y2 | **Many more types with their real sizes: lighthouses, harbour lights, towers, windmills** (owner 31 Dec; findings only) | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
