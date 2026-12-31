@@ -7344,7 +7344,7 @@
   {
    "id": "scene.vehicles_full",
    "title": "A truck in full detail: made, back to Automatic, the one beside it unchanged",
-   "since": "next",
+   "since": "0.2.752",
    "modes": [
     "full"
    ],

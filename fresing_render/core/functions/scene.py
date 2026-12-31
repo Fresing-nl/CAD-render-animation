@@ -69,7 +69,7 @@ fn(id="scene.vehicles_row", order=1477, title="Truck and trailer together: what 
    pccheck=("scene.vehicles_row",), since="0.2.728", workspaces=("offshore", "product", "education", "lifting"))   # task 0884m
 fn(id="scene.vehicles_full", order=1477.5, title="A truck in full detail: everything inside the cab, panels with both their sides", short="Full detail",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_quality", guide="full-detail", tour=("vehicle_full",),
-   pccheck=("scene.vehicles_full",), since="next", workspaces=("offshore", "product", "education", "lifting"))   # task 1017a
+   pccheck=("scene.vehicles_full",), since="0.2.752", workspaces=("offshore", "product", "education", "lifting"))   # task 1017a
 fn(id="scene.vehicles_train", order=1478, title="Trains: put together, at random by use, ready ones, on the rails in one click; wagons in a yard", short="Trains",
    family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_couple", guide="trains", tour=("vehicle_train",),
    pccheck=("scene.vehicles_train",), since="0.2.742", workspaces=("offshore", "product", "education", "lifting"))   # task 0905g

@@ -5,6 +5,46 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.752 – 31 Dec 2026 – Truck engines and gearboxes (0896a) · Hub reduction, all-wheel drive, springs (0896b) · Other parts for the two truck cabs (0903b) · A truck in full detail (1017a) · A truck from the cab down to the road (1019c)
+
+### Truck engines and gearboxes (task 0896a)
+
+- **Trucks**: real engines under the cab: four and six cylinders from 5 to 16 l, a V8, one on gas, an older one; with coolers, turbo, belts, filters and pipes.
+- **Trucks**: gearboxes (twelve-speed with or without retarder, automatic, manual), power take-off with a pump, transfer box, propeller shafts to every driven axle.
+- **Trucks**: electric motors in the frame or at the axle, inverters with orange cables, a fuel cell. The app picks what belongs in the truck; you can choose another one that fits.
+
+### Hub reduction, all-wheel drive, springs (task 0896b)
+
+- **Trucks**: a driven axle has a single reduction with a large housing, a hub reduction with a small housing and planet gears in the hubs, or electric motors on the axle. Two driven axles hand the shaft on from the first to the second. Differential locks are a choice.
+- **All-wheel drive**: a driven, steered front axle with its joints, transfer box and shaft; the frame stands higher for it. Or oil motors in the front hubs, with the frame as low as before.
+- **New axle sets**: 8 x 6, 8 x 8, 10 x 8, 8 x 4 with a lifting axle in front, and 8 x 4 with a fifth wheel.
+- **Springs, front and rear apart**: parabolic leaves, leaves in a pack, air with two or four bellows an axle, rubber blocks, hydraulic with levelling, and independent front wheels.
+- **They move**: with the truck set up on its wheels, leaves, bellows, arms, stabilisers and shafts follow their axle over a kerb. Leaves lie flatter under a load, and the frame comes down.
+- **The fifth wheel rocks**: its plate goes with the trailer over a crest.
+- What does not go together is said in a sentence.
+
+### Other parts for the two truck cabs (task 0903b)
+
+- **Trucks**: bumper, headlamps, fog lamps, grilles, front hatch, sun visor, mirrors, steps, wheel arch edges and air deflectors of the long-distance cab and the building-site cab can each be changed for another one, in several looks and colours. What does not go together is refused and says why.
+- A truck you do not change looks as before.
+- You find them in **Add vehicle…** under the truck's front, as pictures on your own truck. Many also fit the town and region cab, and the parts of that cab and the square one fit these two.
+- The tool box beside a truck's frame shows its pressed panel again.
+
+### A truck in full detail (task 1017a)
+
+- **Vehicles**: the page has **Quality** near its end. **Full detail** draws the one truck your film is about with everything inside the cab – floor, seats, dashboard, bunk –
+  and with panels that have both their sides. An open door shows the real cab behind it. **Automatic** is as before, and brings the light truck back.
+- What it costs stands beside the button. Trucks that share parts share that cost.
+- For now the cab has plain seats, a plain dashboard, steering wheel and bunk; finer ones follow.
+- **Cab** has **Steering wheel**: on the left or on the right.
+
+### A truck from the cab down to the road (task 1019c)
+
+- Change the lights, grille, steps and mirrors on the long-distance or building-site cab. **Full detail** shows the inside of the cab and the whole engine with its coolers. Going back to **Automatic** keeps your choice under the cab.
+- Choose an engine and gearbox or an electric drive. Choose motors on the axle once under **Drive**. They ride with the axle and their weight counts there once.
+- Choose the driven axles and the springs. On a rough road the shafts follow the axles, even when both front axles drive.
+- Open a saved truck at **Normal** and it keeps its shape until you change how it is built.
+
 ## 0.2.751 – 31 Dec 2026 – More detail in downloaded maps (task 1035q)
 
 - **Real place** keeps building parts, cliffs, locks and waterfalls when the map has them. Older maps still open. Use **Get it again** to fetch the extra details.
