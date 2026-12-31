@@ -32,7 +32,7 @@ from ..core import wake as W
 CACHE = "shore"
 MOD = "Shore"
 GROUP = "FR_env shore"
-VERSION = 1                        # raise it when the nodes change
+VERSION = 2                        # raise it when the nodes change
 CELL = 4.0                         # m: the net's cells in deep water; the surf's are half that
 NEAR = (240.0, 90.0, 36.0, 12.0)   # m from the camera (a normal lens): the surf's cells in the picture are halved once more
 SURF = (0.26, 0.38, 0.44, 0.47)    # … and only this far into the surf (``ground_picture``)
@@ -673,6 +673,8 @@ class Shade:
         self.lumps = b.math("MULTIPLY_ADD", front, roll, b.math("MULTIPLY", left, b.math("MULTIPLY", lace, 0.35)))
         rim = b.math("MULTIPLY", b.ramp(self.deep, 0.008, 0.035, 0.9, 0.0), b.ramp(self.on, 0.5, 0.95))
         rim = b.math("MULTIPLY", rim, b.ramp(lace, 0.45, 0.75, 0.05, 1.0))
+        # not where the ground is dry: nobody saw it under the sand, until a slot was dug there deeper than the sea's level
+        rim = b.math("MULTIPLY", rim, b.ramp(self.deep, -0.12, -0.05))
         return b.math("MULTIPLY", b.math("MAXIMUM", b.math("MAXIMUM", front, left), rim), self.rim)
 
     def _mix(self, fac, a, c):

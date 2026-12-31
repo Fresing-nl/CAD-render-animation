@@ -6,7 +6,7 @@
 The quickest way to a film: you say **what is reached, and when**. The moves between are worked out.
 
 1. Save the poses you need (**4 Motion > Poses**) and add the cameras (**5 Scene & Render**).
-2. Open **Add to the animation** in the left panel.
+2. In the **All functions** workspace, open **Add to the animation** in the left panel.
 3. Click in the frame numbers of the time line: the playhead stands at that moment. The top line of the list says it in
    seconds.
 4. Click a row, for example the pose *Lifted*. It stands on the time line as a key. A green tick appears at the row.
@@ -41,11 +41,11 @@ An empty group says how to get its first one. Above ten rows you see the first t
 
 **On the time line**, right-click and pick **Add here** to put something at the mouse. **Add** in the header puts it at
 the playhead. Both menus show the first 40 rows of each group. **As in the CAD file** takes the first row of **Poses**.
-For pose 40 and up, search by name in **Add to the animation** in the left panel.
+For a name outside the menu, use the search box in **Add to the animation** on the left.
 
 - **It cannot go there?** The list says why in red, with a warning sign at the row you clicked. Nothing has changed.
 - **Wrong one?** **Ctrl+Z**. One click is one step back.
-- **On a key that is there already** the new one takes its place.
+- **Add on an existing key** to replace it.
 - **Another time?** Drag the key ([Keys on the time line](#keys-on-the-time-line)).
 - **A very large project** – with more than 20,000 objects in the scene, the film no longer builds after each click.
   Every camera and light counts too. Press **Build & play** when you are done.

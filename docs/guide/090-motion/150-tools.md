@@ -12,10 +12,10 @@ after a tool change (M6): while T3 is in the spindle, the workpiece is cut with 
 
 **Fill the list**
 
-- **Tools from the program** adds a row for every tool the program uses, with the sizes from the tool
-  comments Fusion writes at the top of the program (`(T2 D=8. CR=0. - flat end mill)`) or from the tool
-  table.
-- **Read a tool file**: a **Fusion tool library** (`.json`, or `.tools` as Fusion exports it – vendor
+- In 6 Animation, pick a **Run G-code program** step with a program file. Then open **Tools** and press
+  **Tools from the program**. It adds missing tool rows, using sizes from the program comments or the tool
+  table. If you have another step selected, it uses the first program step with a file in that animation.
+- **Read a tool file (Fusion, LinuxCNC)**: a **Fusion tool library** (`.json`, or `.tools` as Fusion exports it – vendor
   libraries too) or a **LinuxCNC tool table** (`tool.tbl`). New T numbers are added; a tool already in the
   list gets the file's sizes. Fields the app does not know are skipped; a type it does not have (a lollipop
   mill, a reamer, a tap) is read as the nearest type, with a note in the row (the **i** at its end).

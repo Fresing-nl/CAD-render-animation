@@ -15,8 +15,8 @@ the Build, only the keys the steps now make differently (its start) are made ane
 say "Build replaced (part of) your own change … the joint stood elsewhere when Build started". Change a step's start
 or **Duration** and the keys you changed inside it move along with it (a key 4/5 into the step stays 4/5 into it). A
 key you moved past the end of the steps makes the animation longer: "Your own key at frame 76 is past the end of the
-steps (frame 51): the animation now runs to frame 76". To go back to the steps' keys: the **X** (Stop animation – it
-lets your changes of this animation go), then Build & play again. Build & play leaves **Quality** and **Size** of 5 Scene &
+steps (frame 51): the animation now runs to frame 76". To return to the steps’ keys, click **×** (**Stop animation**). If you added any keys with **I**, click **Forget**
+before you **Build & play** again. Build & play leaves **Quality** and **Size** of 5 Scene &
 Render as you set them, even when the animation's start scene was saved with others (only Go to that scene puts
 them back). Keys of your own on a part (keyed by hand before Build) play along while the animation is built – also
 on a part a Fade step fades – and are back as they were after the X; where a step moves the same thing, the step wins
@@ -27,8 +27,8 @@ while built and the warnings name it.
 
 While an animation is built you can key a joint yourself, as in any animation program:
 
-1. Build & play the animation, then stop it where the joint should be somewhere else (the timeline's playhead, e.g.
-   frame 38).
+1. Click **Build & play**, then press **Space** to pause playback. Move the playhead to the frame you want to
+   change, for example frame 38.
 2. In 4 Motion > Joints pick the joint (the boom) and drag its **Angle** / **Distance** (or type it, or **CAD (0)** /
    **Min** / **Max**).
 3. Press **Key at 38** under it – or <kbd>I</kbd> with the mouse over the value, in every workspace. The joint now

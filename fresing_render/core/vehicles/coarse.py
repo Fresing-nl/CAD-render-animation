@@ -11,8 +11,9 @@ import heapq
 import numpy as np
 
 
-def coarser(V, T, tol, label=None, line=None, want=0):
-    """-> (points kept: places in V, triangles, their labels). ``want`` = stop at so many triangles."""
+def coarser(V, T, tol, label=None, line=None, want=0, rings=()):
+    """-> (points kept: places in V, triangles, their labels). ``want`` = stop at so many triangles.
+    The rings tuple marks the two ends of a turned part with −1 and +1, other vertices with 0."""
     V, T = np.asarray(V, float), np.asarray(T, np.int64)
     label = np.zeros(len(T), int) if label is None else np.asarray(label, int)
     line = tol if line is None else line
@@ -61,6 +62,8 @@ def coarser(V, T, tol, label=None, line=None, want=0):
 
     def cost(u, v):
         """How far ``u`` would be off when it goes onto ``v`` (1 = as far as it may), with a little for the length."""
+        if rings and rings[u] and rings[u] != rings[v]:
+            return None
         k = lines[u]
         if k and (v not in k or len(k) != 2):
             return None
@@ -192,7 +195,7 @@ def really_off(V, W, P, F):
     return max(a, max(near(p)[3] for p in np.concatenate([q.mean(1), (q + np.roll(q, 1, 1)).reshape(-1, 3) / 2]).tolist()))
 
 
-def ladder(V, W, label, fine, top, sheet=False, box=False, grow=1.22):
+def ladder(V, W, label, fine, top, sheet=False, box=False, grow=1.22, rings=()):
     """Ever coarser versions of one shape -> [(how far it is really off, points, triangles, labels, which of ``V`` each point is)], each made from the one before.
     ``fine`` … ``top`` = the first and the last step (metres). ``box`` = a plain box round it is one of them."""
     V = np.asarray(V, float)
@@ -201,7 +204,8 @@ def ladder(V, W, label, fine, top, sheet=False, box=False, grow=1.22):
     out = [(0.0, whole, F, lab, used)]
     t = fine
     while t < top * 1.001:
-        u, F, lab = coarser(V[used], F, t, lab)
+        ends = tuple(rings[i] for i in used) if rings else ()
+        u, F, lab = coarser(V[used], F, t, lab, rings=ends)
         used = used[u]
         if not len(F):
             break

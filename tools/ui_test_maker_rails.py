@@ -5,7 +5,8 @@ On a 1920 x 1080 screen with simulated mouse and keys in the maker window's view
 * **Draw a track**: three clicks and Enter; Backspace, and Ctrl+Z while it is half drawn does nothing; one that begins on another track makes a
   turnout, one across it a crossing; one on the pontoon's deck lies on the deck;
 * no button first: a point **dragged**, a new one put in on the line, one deleted with **X**, another track picked with a click;
-* **Yard…** with two clicks; every edit is one undo step, back and forth; then Make terrain lays all of it into the ground.
+* **Yard…** with two clicks; every edit is one undo step, back and forth; then Make terrain lays all of it into the ground;
+* **Put it on a track** (task 0904g): one click on a track makes a bridge there; its end dragged makes it longer; both are one undo step.
 
 Pictures (the maker window) go to $UITEST_OUT/img.
 
@@ -16,11 +17,11 @@ Pictures (the maker window) go to $UITEST_OUT/img.
 # Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender).
 META = {
     "key": "maker_rails",
-    "checks": 23,
+    "checks": 28,
     "run": "app",
     "about": ("Real app: the Surroundings maker's railway tracks (task 0904c) on a 1920 x 1080 screen – drawn with clicks, a turnout, a crossing, one "
               "on a deck, a point dragged, put in and deleted with no button first, a yard, Ctrl+Z / Ctrl+Shift+Z, a terrain made under it "
-              "(ui_test_maker_rails.py)"),
+              "; a bridge put on a track with a click and its end dragged (task 0904g) (ui_test_maker_rails.py)"),
 }
 
 import importlib
@@ -656,6 +657,99 @@ def s_page3():
 @step
 def s_map():
     crop_window(shot("map"), "rail_map")
+    return 0.3
+
+
+def works():
+    return net().works
+
+
+@step
+def s_bridge():
+    sc = bpy.context.scene
+    sc.fresing.maker.outdoor.view = "3D"
+    t = RL().worked(sc).tracks["t5"]
+    S["m"] = 0.5 * t.length
+    q = t.line.at(S["m"])[0]
+    S["at"] = (float(q[0]), float(q[1]), float(t.height(S["m"])[0]))
+    look(S["at"], 90.0)
+    return 1.2
+
+
+@step
+def s_bridge2():
+    r = tool("rail_work_put")
+    check("Put it on a track waits for a click on one", "RUNNING_MODAL" in r and "Click on a track" in MW().HELP["text"], said())
+    move(*view_xy(S["at"]))
+    return 0.6
+
+
+@step
+def s_bridge3():
+    S["before"] = RL().text(bpy.context.scene)
+    click(*view_xy(S["at"]))
+    return 1.5
+
+
+@step
+def s_bridge4():
+    if not works():
+        return "again"
+    k = works()[0]
+    n = len(mod("blender.rail_works").objects(RL().collection(bpy.context.scene))[k.id].data.polygons)
+    check("the click makes a bridge there, picked", k.on == "t5" and k.a < S["m"] < k.b and n > 500 and OR().picked(bpy.context.scene) == k.id and not OR().SAID["bad"],
+          f"{k} {n} {said()}")
+    key("ESC", view_xy(S["at"]))
+    return 0.8
+
+
+@step
+def s_bridge5():
+    down()
+    crop_window(shot("bridge"), "rail_bridge")
+    a = mod("blender.maker_rail_works").ends(bpy.context.scene, works()[0].id)[1]
+    t = RL().worked(bpy.context.scene).tracks["t5"]
+    q = t.line.at(works()[0].b + 12.0)[0]
+    x, y = view_xy(a)
+    to = view_xy((float(q[0]), float(q[1]), a[2]))
+    S["b"] = works()[0].b
+    drag([(x, y), (x + 5, y), ((x + to[0]) / 2, (y + to[1]) / 2), to])
+    S["to"] = to
+    return 0.8
+
+
+@step
+def s_bridge6():
+    if RV().STATE["hold"] is None or not RV().STATE["hold"].moved:
+        return "again"
+    ev("LEFTMOUSE", "RELEASE", *S["to"])
+    return 1.5
+
+
+@step
+def s_bridge7():
+    if RV().STATE["hold"] is not None:
+        return "again"
+    check("its end dragged along the track makes it longer", abs(works()[0].b - S["b"] - 12.0) < 1.5, f"{S['b']} {works()} {said()}")
+    key("Z", view_xy((S["at"][0], S["at"][1] + 15.0, S["at"][2])), ctrl=True)
+    return 1.5
+
+
+@step
+def s_bridge8():
+    if not works() or abs(works()[0].b - S["b"]) > 0.01:
+        return "again"
+    check("Ctrl+Z puts the end back", True, said())
+    key("Z", view_xy((S["at"][0], S["at"][1] + 15.0, S["at"][2])), ctrl=True)
+    return 1.5
+
+
+@step
+def s_bridge9():
+    if works():
+        return "again"
+    check("once more takes the bridge away", RL().text(bpy.context.scene) == S["before"] and
+          not mod("blender.rail_works").objects(RL().collection(bpy.context.scene)), said())
     return 0.3
 
 

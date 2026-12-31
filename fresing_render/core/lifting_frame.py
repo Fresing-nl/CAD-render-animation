@@ -513,7 +513,11 @@ def _columns(cells: list, where: str, errors: list, hs) -> list:
         elif re.search(r"\bhs\b|wave|sea state", c, re.I):
             errors.append(f"{where}: cannot read the wave height in '{c}' (write it like 'Hs 1.5 m').")
             return []
-        u = LL._column_unit(rest)
+        try:
+            u = LL._column_unit(rest)
+        except LL.UnitConflict as exc:
+            errors.append(f"{where}: {exc}")
+            return []
         if u is not None and u not in lifting.MASS_UNITS:
             errors.append(f"{where}: unknown mass unit '{u}' (use t, kg or lb).")
             u = None

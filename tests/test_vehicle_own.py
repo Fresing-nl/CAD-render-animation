@@ -285,7 +285,7 @@ def test_the_assets_window_lists_them(tmp_path):
     it = T.item(str(bad), "company", "Company")                         # listed, with what is wrong
     assert it.name == "Broken" and "damaged" in it.note and it.icon == "ERROR"
     items = T.ready_items("GPL")
-    assert len(items) == 22 and all(T.of_code(i.code) and i.size_m[0] > 5 for i in items)
+    assert len(items) == 22 + len(OW.ready("rail")) and all(T.of_code(i.code) and i.size_m[0] > 5 for i in items)
 
 
 def test_the_pictures_of_options_differ(tmp_path_factory):

@@ -368,7 +368,7 @@ def key(scene, it, fp: str | None = None) -> str:
         root = getattr(c, "root", None) if c is not None else None
         if root is not None:
             d.append(_crane_key(scene, it, c, float(r.drop)))
-        d.append((r.crane, float(r.limit), np.round(np.array(lifting._rest_matrix(root)), 4).tolist()
+        d.append((r.crane, r.start, float(r.limit), np.round(np.array(lifting._rest_matrix(root)), 4).tolist()
                   if root is not None else None))
     try:
         bodies = ML.body_objects(scene, it)
@@ -566,6 +566,7 @@ def _write(scene, it, xs, Ms, bars, k: str | None = None) -> None:
     _BARS[it.uid] = (np.asarray(xs, float), bars, k if k is not None else key(scene, it))
     write_drivers(scene, it, xs, Ms)
     attach(scene, it)
+    _S["errors"].pop(it.uid, None)
 
 
 def drive(scene, it, lift: MM.Lift, pr: MM.Proposal | None = None, inline: bool | None = None,
@@ -655,7 +656,11 @@ def _lift_of(scene, it):
     from . import lifting_multi as ML
     try:
         lift = ML.core_lift(scene, it)
-    except MM.LiftError:
+    except MM.LiftError as exc:
+        # An incomplete reassignment cannot produce a replacement table.
+        # Keep the drivers, but never show the previous hooks' checks.
+        forget(it.uid)
+        _S["errors"][it.uid] = str(exc)
         return None
     if lift.plan is None:
         return None

@@ -3,16 +3,17 @@
 
 <img src="img/maker_beach.jpg" alt="The test crane standing in the sea before a wide beach with low dunes, a gap through them and a concrete track">
 
-**Beach…** in **1 Ground area** makes a typical sandy beach round the machine in one go: flat land with a farm track, dunes,
+In **Fresing > Surroundings maker… > Outdoor**, **Beach…** in **1 Ground area** makes a typical sandy beach round the machine in one go: flat land with a farm track, dunes,
 dry beach, wet beach, sand bars and the sea bed, painted and planted, with the open sea in it. It is an invented beach, not a
-real place. It replaces the ground that is there (**Ctrl+Z** brings that back).
+real place. It replaces the ground that is there (**Ctrl+Z** brings that back). Open **Beach: change it…** to see
+the choices of the beach you already made.
 
 <img src="img/maker_beach_window.png" alt="The Beach window: Dunes None, Low or High, Beach width, Slope, Sand bars under water, Into the sea, Water level, Land behind the dunes, Along the coast, Another beach and four ticks">
 
 1. Pick the **Dunes**: **None**, **Low** (about 8 m) or **High** (about 16 m).
 2. **Beach width** goes from the foot of the dunes to low water. **Slope** 1 in 40 means 1 m down over 40 m.
 3. **Sand bars under water**: 0 to 3. The third lies about 400 m out, so **Into the sea** must be at least about 480 m for it.
-4. **Water level**: **Low tide**, **Middle**, **High tide**, or **Typed** with your own height above mean sea level.
+4. **Water level**: **Low tide**, **Middle**, **High tide**, or **Typed** and enter a height in **Above mean sea level**.
 5. **Land behind the dunes** (50 to 300 m) and **Along the coast** say how much you can stand on and change.
 6. **Another beach**: another number gives another beach of the same kind. The same number always gives the same one.
 7. Press **Make beach**. The largest, 1 x 1 km, takes about ten seconds.

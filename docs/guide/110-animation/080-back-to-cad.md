@@ -4,8 +4,7 @@
 <img class="panel" src="img/panel_6_back_to_cad.png" alt="A Back to CAD step for the boom only (Whole model unticked)">
 
 A saved pose (Go to pose) stays where it ends. The step **Back to CAD** brings the machine home again: every joint goes
-back to its CAD value and every moved part back to its place, smoothly over the step's **Duration** (**Motion** as for
-the other steps).
+back to its CAD value and every moved part back to its place, smoothly over the seconds beside **Lasts**, with the **Motion** you choose.
 
 1. Add a step **Back to CAD** (**+** next to the steps) after the pose.
 2. **Whole model** (ticked): every joint of the model. Untick it, select a subassembly and press **Use selected**: only

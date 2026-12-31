@@ -1,0 +1,4 @@
+Drawing it, beside 25,000 parts | 0.7 s | 1.2 s
+Moving one post | 0.02 s | 0.7 s
+One change in the 3D view (without a line: 63 – 91 ms) | 63 ms | 62 ms
+Memory on top | 36 MB | 53 MB

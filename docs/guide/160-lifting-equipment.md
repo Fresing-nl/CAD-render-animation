@@ -53,6 +53,8 @@ charts; 8 Lifting plan > Equipment places them):
   Charts per boom length (and jib length) and counterweight.
 - **Knuckle-boom cranes on a truck** KB-20, KB-50, KB-100, KB-200 – the number is the lifting
   moment in t·m. Charts per outreach (how many extensions are out) and stabiliser spread.
+  As you fold the arm, the cylinder above the main boom extends to a raised pin behind the elbow.
+  It pulls the outer arm straight again when you unfold it.
 
 None of them is a real crane, and every chart says "SAMPLE": the shape of each chart is plausible, the numbers are not
 a maker's. Before you plan a real lift, copy the class nearest your crane and enter its real chart.

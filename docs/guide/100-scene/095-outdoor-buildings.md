@@ -1,7 +1,8 @@
 <a id="outdoor-buildings"></a>
 ### Surroundings maker, Outdoor: buildings on the ground
 
-Step **8 Buildings** of the **Outdoor** tab puts sheds, stores, halls and offices on the ground round the machine.
+In **Fresing > Surroundings maker… > Outdoor**, **8 Buildings** puts sheds, stores, halls and offices on the
+ground round the machine.
 Each stands on its own flat piece of ground with a strip of gravel along its walls, and has a sloped concrete **apron**
 before every outside door. They are all part of one workshop: walls, roof, doors and windows are changed on the
 **Workshop** tab.
@@ -46,11 +47,16 @@ bottom then says "The animation was taken off: Build & play again".
 - **Add building ▾** – **Shed**, **Store**, **Hall** or **Office**: its form follows the mouse, a click puts it down
   with its floor fitted to the ground.
 - The **list** shows every building with its floor's height, then the yards; click one to pick it.
-- With **More**, the picked building's **Floor level**, **Fit to the ground** (the height that needs about as much earth
+- Pick a building and choose **More** to see its **Floor level**, **Fit to the ground** (the height that needs about as much earth
   dug away as filled in; the line under it says how much), **X**, **Y** and **Turn**, **Edit in the Workshop tab** and
   **Remove**.
 - The row at the bottom says what is wrong or odd: a building on a road, in a pond, on another building, or partly off
   the ground. Nothing is refused – you may want it so.
+- **Beside a road** the road keeps its shape: the bank between the two takes the room there is, and no ground comes
+  through the road. It needs about 1.5 m between the wall, the paved strip before a door or the yard and the road. With
+  less, or when they lie on each other, this row and the road's own (step **6 Roads**) say which building and which road,
+  and what to do, for example "The Store lies 0.7 m from Lane 1 and its ground 0.38 m below it … Move it 0.8 m further
+  away, or bring it to the road's height". A road may end in a yard: its last metre goes under the slab.
 
 **Yards** (More): press **Draw yard** and click its corners in the view; the first corner again or **Enter** closes it,
 Backspace takes the last one back. It lies on the ground with a light slope and meets the apron or wall it runs up to.
