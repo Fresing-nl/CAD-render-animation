@@ -11,6 +11,7 @@ from ..train_frame import End
 from ._look import LIMITS, Look, drawn
 
 APART = .875                                    # from the middle to a buffer's
+HEADS = {"usual": (.225, .170, .055), "wide": (.280, .178, .060)}       # half a head's width and height, its corners' radius: a long vehicle needs wide ones, so that they still meet in a bend
 
 
 @drawn
@@ -18,23 +19,29 @@ def screw(v):
     return _screw(v)
 
 
-def _screw(v):
+@drawn
+def screw_wide(v):
+    return _screw(v, "wide")
+
+
+def _screw(v, kind="usual"):
     s, z, X = Look(v, LIMITS["end"]), v.end_z, -v.reach
     n = v.pick(28, 14, 6)
     if not v.near:
-        s.box("BUFFER HEAD", "castiron", (-.035, 0), (APART - .225, APART + .225), (z - .17, z + .17), 0, 0, both=True)
+        w, h, _c = HEADS[kind]
+        s.box("BUFFER HEAD", "castiron", (-.035, 0), (APART - w, APART + w), (z - h, z + h), 0, 0, both=True)
         s.both(tube("BUFFER", "chassis", [(X, APART, z), (-.03, APART, z)], .09, 5))
         s.box("DRAW HOOK", "castiron", (X, X + .30), (-.03, .03), (z - .06, z + .06), 0, 0)
         return s.ready()
-    buffer(s, v, z, X, n)
+    buffer(s, v, z, X, n, kind)
     hook(s, v, z, X)
     pipes(s, v, z, X)
     return s.ready()
 
 
-def buffer(s, v, z, X, n):
+def buffer(s, v, z, X, n, kind):
     """A flange with four bolts, the casing, the plunger, a head bent a little forward with rounded corners and a greased face."""
-    w, h, c = .225, .170, .055
+    w, h, c = HEADS[kind]
     # the head: a plate bulged towards the other one, thinner to its edges
     m = v.pick(9, 5, 3)
     ring = rounded([(-w, -h), (w, -h), (w, h), (-w, h)], c, v.pick(5, 3, 2))
@@ -157,4 +164,5 @@ def pipe(s, v, k, y, q, X, colour, name="BRAKE", hung=False):
 
 MODULES = (
     End("screw", "Buffers and screw coupling", screw, version=2, weight=9, kinds=("rail_loco", "rail_wagon", "rail_coach"), joins=("screw",), heads=.45, mass=.55, asks=("end_z", "reach")),
+    End("screw_wide", "Wide buffers and screw coupling", screw_wide, version=1, weight=2, kinds=("rail_loco", "rail_wagon", "rail_coach"), joins=("screw",), heads=.56, mass=.60, asks=("end_z", "reach")),
 )

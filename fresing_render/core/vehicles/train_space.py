@@ -459,8 +459,10 @@ class Layout:
         body = self.body.tonnes(self.body_v)
         if not self._raw and self.start.tare and self.body.id == self.start.usual["body"]:
             body = max(.2 * body, body * known(self.sp["design"], self.sp["kind"]))
-        self.points = [(self.body_x, body), *rest]
-        self.tare = sum(t for _x, t in self.points) + sum(self.gear_t.values())
+        self.tare = body + sum(t for _x, t in rest) + sum(self.gear_t.values())
+        only = self.bogies()                                     # uneven axles in the frame itself: its builder puts the weight over their middle
+        off = round(sum(only[0].axles) / len(only[0].axles), 6) if len(only) == 1 else 0.0
+        self.points = [(self.body_x + (off * self.tare / body if off and body > 0 else 0.0), body), *rest]
         # the load: what was said stands, the rest is as heavy as the axles allow
         said, free = [], []
         self.holds = float(self.body.holds(self.body_v)) if self.body.holds is not None else 0.0
@@ -539,9 +541,10 @@ class Layout:
                     t += self.gear_t[b.name] / (F.COUNT[self.one("under")] * part)
                     part /= 2
             t += self.gear_t[s.name]
-            square = sum(a * a for a in s.axles)
+            m = round(sum(s.axles) / len(s.axles), 6)             # not 0 when the axles of a stiff frame stand unevenly
+            square = sum((a - m) ** 2 for a in s.axles)
             for a, name in zip(s.axles, s.sets):
-                out[name] = t / len(s.axles) + (turn * a / square if square > 1e-9 else 0.0)
+                out[name] = t / len(s.axles) + ((turn - t * m) * (a - m) / square if square > 1e-9 else 0.0)
         return out, push
 
     # ---- what others ask
@@ -623,6 +626,7 @@ class Layout:
     def outline(self, raised: bool = True) -> tuple:
         """(widest, highest) with what stands on it, metres. ``raised=False``: with its pantographs down."""
         wide, high = self.wide, max(self.high, self.floor)
+        high += max(float(self.mod[n].over(self.val(n, self.mod[n], end=e))) for n, e in (("head", "front"), ("tail", "rear")))        # a box on a cab's roof
         for p in self.puts:
             if p.field == "loads":
                 _l, w, h = p.module.size(p.v)
