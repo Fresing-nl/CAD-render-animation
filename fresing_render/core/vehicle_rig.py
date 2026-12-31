@@ -48,7 +48,7 @@ ROLES = {
     RIGID: (),
 }
 MORE_ROLES = (("damper_low", "damper's lower part"), ("damper_high", "damper's upper part"), ("spring", "spring"),
-              ("tie_rod", "tie rod"))
+              ("tie_rod", "tie rod"), ("ram_barrel", "steering cylinder"), ("ram_rod", "steering cylinder's rod"))
 NEED = {WISHBONE: ("lca_in_f", "lca_in_r", "lca_out", "uca_in_f", "uca_in_r", "uca_out"),
         STRUT: ("lca_in_f", "lca_in_r", "lca_out", "strut_top"), TRAILING: ("arm_pivot",)}
 POINT_WORDS = {
@@ -584,6 +584,8 @@ def _axle(spec, i, axle, out, xs) -> None:
                          name=f"{wheel_words(spec, i, s)} wheel"))
         if d.get("tie_rod") and kind != RIGID and {"tie_in", "tie_out"} <= set(d.get("points", {})):
             _tie_rod(spec, i, axle, s, out, xs)
+        if (d.get("ram_barrel") or d.get("ram_rod")) and xs is not None and {"ram_in", "ram_out"} <= set(d.get("points", {})):
+            _steering_ram(spec, i, axle, s, out, xs)
     if kind == RIGID and xs is not None and beam.get("track_rod"):
         _track_rod(spec, i, axle, out, xs)
 
@@ -723,6 +725,22 @@ def _tie_rod(spec, i, axle, s, out, xs) -> None:
     aim = aim - aim[int(np.argmin(np.abs(t)))]
     out.append(Joint(key(i, s, "tie_rod.height"), "ROTATE", o, plane.n, parts, base, key(i, s, "travel"), t, aim - own,
                      name=f"{words} tie rod height"))
+
+
+def _steering_ram(spec, i, axle, s, out, xs) -> None:
+    """A steering cylinder of one wheel (task 0891d): its barrel swings about its pin on the vehicle, its rod about its pin on the knuckle, each towards the other."""
+    d = axle["sides"][s]
+    a, b = (np.asarray(d["points"][k], float) for k in ("ram_in", "ram_out"))
+    p, pin = king_pin(axle, s)
+    phi = _phi(spec, axle, s, xs)
+    e1 = unit(np.cross(pin, X) if abs(pin @ X) < 0.9 else np.cross(pin, Y))
+    e2 = np.cross(pin, e1)
+    way = [(turn_about(p, pin, f) @ np.append(b, 1.0))[:3] - a for f in phi]
+    yaw = np.unwrap([math.atan2(v @ e2, v @ e1) for v in way]) - math.atan2((b - a) @ e2, (b - a) @ e1)
+    yaw = yaw - 2 * math.pi * np.round(yaw[len(yaw) // 2] / (2 * math.pi))
+    for role, at, base, turn, w in (("ram_barrel", a, "", yaw, "steering cylinder"), ("ram_rod", b, key(i, s, "steer"), yaw - phi, "steering cylinder's rod")):
+        if d.get(role):
+            out.append(Joint(key(i, s, role), "ROTATE", at, pin, list(d[role]), base, "steer", xs, turn, name=f"{wheel_words(spec, i, s)} {w}"))
 
 
 def _track_rod(spec, i, axle, out, xs) -> None:
@@ -889,7 +907,7 @@ def check(spec: dict) -> list:
     return out
 
 
-ROLE_KEYS = ("knuckle", "lower_arm", "upper_arm", "arm", "damper_low", "damper_high", "spring", "tie_rod")
+ROLE_KEYS = ("knuckle", "lower_arm", "upper_arm", "arm", "damper_low", "damper_high", "spring", "tie_rod", "ram_barrel", "ram_rod")
 
 
 def soften(spec: dict) -> list:
