@@ -263,7 +263,7 @@ def _pier(m, s, u, ground, under):
         _column(m, at, t, left, [(wide, foot), (body, top - 0.45)], "wall")
         _column(m, at, t, left, [(cap * 0.97, top - 0.47), (cap, top - 0.42), (cap, top - 0.05), (cap * 0.98, top)], "concrete")
         if high > 3.0:
-            plinth = _round_end(half + 0.34, thick + 0.75, 9)
+            plinth = _round_end(half + 0.34 + 0.022 * high, thick + 0.75 + 0.05 * high, 9)
             _column(m, at, t, left, [(plinth, foot), (plinth, float(g.max()) + 0.55), (plinth * 0.95, float(g.max()) + 0.68)], "wall")
     for du in (-1.0, 1.0) if not getattr(s.make, "WHOLE", False) else (0.0,):
         _bearings(m, s, u + 0.36 * du, (top, float(o[2]) - under), 0.14 if du else 0.30)
@@ -462,7 +462,9 @@ def _wall_girder(m, A, C, t, out, xs, highs, corner):
     line = [(c - c * math.cos(v), h[0] - c + c * math.sin(v)) for v in w] + list(zip(x[1:-1], h[1:-1])) + [(long - c + c * math.sin(v), h[-1] - c + c * math.cos(v)) for v in w]
     line = np.array(line)
     ring = np.vstack([[(0.0, 0.0), (long, 0.0)], line[::-1]])
-    P = A + d * ring[:, :1] + Z * ring[:, 1:]
+    mid_ = np.array([0.5 * long, 0.4 * h[0]])
+    inner = ring - np.sign(ring - mid_) * 0.012               # (the web ends inside its flanges: no two faces in one place)
+    P = A + d * inner[:, :1] + Z * inner[:, 1:]
     m.plate(P, out, 0.018, "steel", at=np.concatenate([np.column_stack([ring, np.full(len(ring), 0.5)])] * 2))
     wide = 0.44
     q = A + d * line[:, :1] + Z * line[:, 1:]

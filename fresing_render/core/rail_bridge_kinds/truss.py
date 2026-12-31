@@ -6,7 +6,7 @@ from .. import rail_bridge_truss as T
 from ..rail_work_row import Kind
 
 KIND = Kind("truss", "Steel lattice bridge", "The train drives through two riveted frames of uprights and slopes with ties over it: for one long span.", "bridge",
-            (("green", "Green"), ("grey", "Grey"), ("blue", "Blue-grey"), ("red", "Dark red"), ("rust", "Bare, rusty")), 48.0, "Between piers", (30.0, 100.0),
+            (("green", "Green"), ("grey", "Grey"), ("blue", "Blue-grey"), ("red", "Dark red"), ("rust", "Bare, rusty")), 60.0, "Between piers", (24.0, 110.0), least=24.0,
             decks=("timber", "ballast"), years=(1880, 1950), countries=("us", "nl"), for_what=("water",), posts="roof")
 WIDER, SET = T.WIDER, T.SET
 beside, carrying = T.beside, T.carrying

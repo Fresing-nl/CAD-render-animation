@@ -82,7 +82,7 @@ def build(m, e):
     m.add(np.concatenate([V, W]), [np.stack([j, j + 1, j + 1 + n, j + n], 1), np.stack([j + 2 * n, j + 3 * n, j + 1 + 3 * n, j + 1 + 2 * n], 1), np.stack([j, j + 2 * n, j + 1 + 2 * n, j + 1], 1)], "concrete", closed=False)
     # ledges beside the track
     if e.front > 2.0:
-        x = np.linspace(-0.5, e.front, int(e.front / 0.55) + 2)
+        x = np.linspace(-0.5, e.front + 1.6, int(e.front / 0.55) + 5)
         u = e.along(np.maximum(x, 0.0))
         p, _d, nn = s.at(u)
         _t, left = T.flat(p, nn)
@@ -90,8 +90,11 @@ def build(m, e):
         for sg, b in ((1.0, l + s.beside + 0.45), (-1.0, r - s.beside - 0.45)):
             top = T.side_top(e, np.maximum(x, 0.0), sg, _top(s, np.maximum(x, 0.0), e.front) + 0.25, 0.9) + 0.15
             g = np.linspace(0.0, 1.0, 14)[None, :]
+            down = np.clip((x - e.front + 1.0) / 2.6, 0.0, 1.0)       # its end goes down into the ground
+            top = top - down * (top - e.f + 0.3)
             z = (e.f - 0.4) + (top - e.f + 0.4)[:, None] * g
-            back = 0.10 * (z - e.f) + np.where(g > 0.97, 2.2, 0.0)
+            back = 0.10 * (z - e.f) + np.where(g > 0.97, 2.2, np.where(g > 0.90, 0.35, 0.0)) + 0.9 * down[:, None]
+            z = z - np.where(g > 0.97, 0.55, 0.0)          # its upper edge bends down behind into the slope
             P = p[:, None] + left[:, None] * (b[:, None] + sg * back)[..., None] + T.Z * z[..., None]
             sheet(m, P, -left[:, None] * sg, s.a + 5.0 + sg, 0.9 * np.clip(1.25 - 0.5 * g, 0, 1) * np.ones(z.shape))
         rng = np.random.default_rng(int(s.a) + e.i)         # fallen pieces at its foot

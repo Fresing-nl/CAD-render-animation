@@ -187,8 +187,8 @@ def _ring(m, s, u, dz, e, sg, under, style):
         tu, tz = np.interp(b, d, u) - np.interp(a, d, u), -(np.interp(b, d, dz) - np.interp(a, d, dz))
         g = np.hypot(tu, tz)
         nu, nz = -tz / g, tu / g                             # out of the arch: up at its crown
-        U = np.concatenate([su, (su + nu * h)[::-1]])
-        H = np.concatenate([sz - 0.008, (sz + nz * h)[::-1]])
+        U = np.concatenate([su - nu * 0.008, (su + nu * h)[::-1]])
+        H = np.concatenate([sz - nz * 0.008, (sz + nz * h)[::-1]])
         p, _d, n = s.at(U)
         y = np.interp(U, u, e)
         rows = [np.column_stack([p[:, :2] + n * (y + sg * o)[:, None], p[:, 2] + H]) for o in (-0.05, 0.075 if key else 0.05)]

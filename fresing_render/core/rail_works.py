@@ -387,8 +387,25 @@ def mouth_faces(t, tx: int, ty: int):
     """The faces of a terrain's tile that stand like a curtain in a tunnel's mouth, between the cutting's floor and the hill over the roof: a mask
     (row = y, column = x), None when there are none. The portal's wall is thick enough to hide the ground's edge round them."""
     st = t.stamp("rails")
-    tunnels = [s for s in sites(st.worked(), t.step) if s.kind.id == "tunnel"] if '"tunnel"' in st.net else []
+    all_ = sites(st.worked(), t.step) if '"tunnel"' in st.net or '"culvert"' in st.net else []
+    tunnels = [s for s in all_ if s.kind.id == "tunnel"]
     out = None
+    for s in all_:
+        if s.kind.id != "culvert":
+            continue
+        p, d, n = (v[0] for v in s.at(np.array([0.5 * s.length])))
+        far, size = s.wide, t.step * TILE
+        if not (tx * size - far <= p[0] <= (tx + 1) * size + far and ty * size - far <= p[1] <= (ty + 1) * size + far):
+            continue
+        X, Y = t.grid(t.tile_window(tx, ty))
+        u, y = (X - p[0]) * d[0] + (Y - p[1]) * d[1], (X - p[0]) * n[0] + (Y - p[1]) * n[1]
+        left, right = (float(v[0]) for v in s.edges(np.array([0.5 * s.length])))
+        near = np.abs(np.maximum(y - left, right - y) - s.make.out_to(s))      # from its headwalls
+        c = lambda v, f: f([v[:-1, :-1], v[1:, :-1], v[:-1, 1:], v[1:, 1:]], axis=0)      # noqa: E731
+        side = np.maximum(y - left, right - y) - s.make.out_to(s)
+        on = (c(np.abs(u), np.min) < 0.5 * s.make.wide(s) + 0.10) & (c(side, np.min) <= 1e-6) & (c(side, np.max) >= -1e-6) & (c(near, np.min) < 2.0 * t.step)
+        if on.any():
+            out = on if out is None else out | on
     for s in tunnels:
         X = None
         for u0 in s.faces:
@@ -504,8 +521,8 @@ def soffit(site: Site, u, at) -> np.ndarray:
     return f(site, u, at) if f is not None else np.full(u.shape, site.under())
 
 
-def cannot(site: Site, busy=()) -> str:
-    """Why this kind cannot stand here, in a sentence ("" = it can)."""
+def cannot(site: Site, busy=(), hard: bool = False) -> str:
+    """Why this kind cannot stand here, in a sentence ("" = it can). ``hard``: only what no such bridge can carry, which is refused."""
     k = site.kind
     if k.group != "bridge":
         return ""
@@ -515,7 +532,7 @@ def cannot(site: Site, busy=()) -> str:
     most = k.span_range[1]
     if most and k.span_words == "Between piers" and site.bay > 1.05 * most:
         return f"{k.name}: it carries {most:.0f} m from pier to pier, and here {site.bay:.0f} m have to stay free. Take a lattice bridge or an arch, or make it shorter"
-    if hasattr(site.make, "soffit"):                       # an arch: what passes under it must fit between its feet
+    if hasattr(site.make, "soffit") and not hard:          # an arch: what passes under it must fit between its feet
         for a, b, _z, what, _free in busy:
             u = np.linspace(a, b, 9)
             if what != "water" and (soffit(site, u, at) > BLOCKED).any():
@@ -549,6 +566,8 @@ def headroom(site: Site, things) -> tuple:
 BRIDGE_HIGH = 3.0                # m of dam from which a bridge stands in its place
 MOST = {"bridge": 250.0, "tunnel": 1500.0, "bank": 200.0}
 USUAL = {"bridge": 30.0, "tunnel": 60.0, "bank": 50.0, "hall": 25.0, "port": 80.0}
+LONG = {"truss": 60.0, "warren": 60.0, "bow": 72.0, "steel_arch": 110.0, "concrete_arch": 70.0, "viaduct": 98.0, "stayed": 220.0, "lift": 80.0, "swing": 54.0, "culvert": 3.8,
+        "half_through": 24.0}            # m a bridge is long where nothing asks for a length
 
 
 def extent(w: N.Worked, kind: str, tid: str, m: float, ground=None, busy=None) -> tuple:
@@ -564,6 +583,9 @@ def extent(w: N.Worked, kind: str, tid: str, m: float, ground=None, busy=None) -
     q = np.mod(s, t.length) if round_ else s
     p, _d, _k = t.line.at(q)
     z, f = level(t, q), RB.section(t).down
+    if kind == "culvert":                                  # (it is as wide as the brook, not as the dam is long)
+        a, b = m - 0.5 * LONG[kind], m + 0.5 * LONG[kind]
+        return _inside(t, a, b)
     want = np.zeros(len(s), bool)
     join = 12.0
     if ground is not None:
@@ -604,7 +626,7 @@ def extent(w: N.Worked, kind: str, tid: str, m: float, ground=None, busy=None) -
         over = float((g - z)[near].max()) if ground is not None and near.any() else 0.0
         need = float((c - z).max()) + 0.4 + COVER if ground is not None else 8.0
         raise RailError(f"A tunnel needs a hill of {need:.0f} m over the rails. The most near here is {max(over, 0.0):.0f} m: raise a hill over the track, or lay the track lower")
-    half = 0.5 * max(k.least, USUAL[k.group] if k.id != "truss" else k.span)
+    half = 0.5 * max(k.least, LONG.get(k.id, USUAL[k.group]))
     a, b = m - half, m + half
     if not round_:
         a, b = (0.0, min(2 * half, t.length)) if a < 0.0 else (max(0.0, t.length - 2 * half), t.length) if b > t.length else (a, b)

@@ -60,7 +60,7 @@ def draw_new(col, scene, mk) -> None:
         row.template_icon_view(mk, "rail_work_new", show_labels=True, scale=PICTURE, scale_popup=5.0)
     c = row.column(align=True)
     c.prop(mk, "rail_work_new", text="")
-    _words(c, WK.KINDS[OP.FORM["kind"]].words, 4)
+    _words(c, WK.KINDS[OP.FORM["kind"]].words if OP.FORM["kind"] in WK.KINDS else OP.FIT_WORDS, 4)
     row = box.row()
     row.scale_y = 1.2
     on = OW.running() and isinstance(OR.tool(), OP.FRESING_OT_rail_work_put)
@@ -100,3 +100,17 @@ def draw_work(col, scene, mk, k) -> None:
     else:
         row.active = False
         row.label(text="")
+    split = col.split(factor=0.5, align=True)
+    if kind.id == "tunnel":
+        split.prop(mk, "rail_work_mouth", text="")
+        split.prop(mk, "rail_work_mouth2", text="")
+    else:
+        split.active = False
+        split.label(text="")
+    own = kind.group in ("bridge", "tunnel")
+    c = col.column()
+    c.enabled = own
+    c.row(align=True).prop(mk, "rail_work_stuff", expand=True)
+    split = c.split(factor=0.5)
+    split.prop(mk, "rail_work_care", text="")
+    split.prop(mk, "rail_work_paint")

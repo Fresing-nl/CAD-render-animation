@@ -62,11 +62,11 @@ def build(m, e):
         c = o_ + left * (np.interp(v, d, q) + sg * 0.5 * e.th)[:, None]
         hw = np.interp(v, d, wall)
         m.boxes(c + T.Z * (0.5 * (hw - 0.05 + high))[:, None], t * 0.32, left * 0.26, T.Z * (0.5 * (high - hw + 0.05))[:, None], "concrete", 0.05)
-        m.boxes(c + left * sg * (0.5 * e.th + 0.04) + T.Z * (0.5 * (foot + hw))[:, None], t * 0.36, left * 0.16, T.Z * (0.5 * (hw - foot))[:, None], "concrete", 0.04)
+        m.boxes(c + left * sg * (0.5 * e.th + 0.04) + T.Z * (0.5 * (foot + hw) - 0.03)[:, None], t * 0.36, left * 0.16, T.Z * (0.5 * (hw - foot))[:, None], "concrete", 0.04)
         for h in (0.45, 0.95):
             m.bars(c[:-1] + T.Z * (hw[:-1] + h)[:, None], c[1:] + T.Z * (hw[1:] + h)[:, None], T.tube(0.03, 8), T.Z, "zinc", smooth=True)
         m.bars(c[:-1] + T.Z * (high - 0.28), c[1:] + T.Z * (high - 0.28), rect(0.40, 0.58), T.Z, "concrete")
     v = np.arange(fr + 1.5, e.front, 3.0)                    # ribs under the roof
     o_, _x, nn = s.at(e.along(v))
     _t, left = T.flat(o_, nn)
-    m.bars(o_ + left * (np.interp(v, d, W) + 0.5)[:, None] + T.Z * (high - 0.12), o_ + left * (np.interp(v, d, E) - 0.5)[:, None] + T.Z * (high - 0.12), rect(0.35, 0.26), T.Z, "concrete")
+    m.bars(o_ + left * (np.interp(v, d, W) + 0.5)[:, None] + T.Z * (high - 0.145), o_ + left * (np.interp(v, d, E) - 0.5)[:, None] + T.Z * (high - 0.145), rect(0.35, 0.26), T.Z, "concrete")

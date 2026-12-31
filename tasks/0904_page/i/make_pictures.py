@@ -56,9 +56,11 @@ def tracks(up, count=2, pts=None, use="main", kind="", half=140.0):
     return ids
 
 
-def wires():
+def wires(kind=""):
     from fresing_render.blender import rail_beside as RB
-    RB.overhead(bpy.context.scene, True) if hasattr(RB, "overhead") else None
+    from fresing_render.core import rail_wire as RW
+    o = RB.put(bpy.context.scene, RW.Wire(kind=kind))
+    print("WIRE", [q.words for q in o.problems][:4], flush=True)
 
 
 def add(kind, x, y=0.0, tid="t1", **more):
@@ -127,14 +129,14 @@ BRIDGES = {
     "concrete": ((8.5, 40, 4), "", 2, 1.8, (30, -32), (0, 0, -1.6), 26, {}),
     "beams": ((0.0, 40, 4), "road", 2, 7.0, (17, -26), (0, 0, 4.4), 26, {"stretch": (-28, 28)}),
     "girder": ((7.0, 34, 4), "river", 2, 1.8, (27, -20), (2, 0, -1.4), 26, {}),
-    "half_through": ((0.0, 40, 4), "road", 2, 6.4, (14, -23), (0, 0, 4.8), 26, {"stretch": (-12, 12), "look": "blue"}),
+    "half_through": ((0.0, 40, 4), "road", 2, 6.4, (14, -23), (0, 0, 4.8), 26, {"stretch": (-16, 16), "span": 32.0, "look": "blue"}),
     "truss": ((6.0, 40, 6), "river", 1, 2.4, (38, -28), (4, 0, 3.6), 27, {"stretch": (-26, 26), "span": 52.0, "look": "green"}),
     "warren": ((6.0, 52, 6), "river", 2, 2.4, (54, -36), (6, 0, 3.6), 26, {"stretch": (-42, 42), "span": 84.0, "look": "grey"}),
     "bow": ((6.0, 56, 6), "river", 2, 2.4, (60, -40), (4, 0, 5.0), 26, {"stretch": (-48, 48), "span": 96.0, "look": "red"}),
     "steel_arch": ((6.0, 66, 6), "river", 2, 2.4, (72, -50), (4, 0, 8.0), 24, {"stretch": (-60, 60), "span": 120.0}),
     "concrete_arch": ((27.0, 48, 3), "river", 2, 1.8, (62, -62), (0, 0, -9.0), 25, {"stretch": (-54, 54)}),
     "stone_arch": ((7.0, 26, 4), "river", 2, 1.6, (25, -23), (0, 0, -2.0), 26, {"stretch": (-24, 24)}),
-    "brick_arch": ((0.0, 40, 4), "road", 2, 7.4, (13, -23), (0, 0, 4.4), 26, {"stretch": (-7, 7), "span": 12.0}),
+    "brick_arch": ((0.0, 40, 4), "road", 2, 8.2, (4, -27), (-1, 0, 4.6), 26, {"stretch": (-16, 16), "span": 15.0}),
     "viaduct": ((19.0, 62, 4), "river", 2, 1.6, (62, -48), (-6, 0, -7.0), 24, {"stretch": (-74, 74)}),
     "stayed": ((7.0, 100, 8), "river", 2, 3.4, (112, -74), (-10, 0, 14.0), 22, {"stretch": (-110, 110)}),
     "lift": ((6.0, 44, 6), "river", 2, 2.6, (50, -36), (2, 0, 10.0), 22, {"stretch": (-38, 38), "span": 46.0}),
@@ -154,7 +156,12 @@ def bridge(kind, half=None):
     tracks(up, count, half=165.0 if kind in ("stayed", "viaduct") else 125.0)
     add(kind, 0.0, **dict(more))
     light(bpy.context.scene, kind)
+    if kind in WIRED:
+        wires()
     shot(kind, eye, at, lens)
+
+
+WIRED = ("concrete", "half_through", "warren", "steel_arch", "stayed", "lift", "bow", "swing", "viaduct", "beams")
 
 
 def hill(high=17.0):
@@ -186,6 +193,8 @@ def mouth(kind):
     light(bpy.context.scene, "tunnel")
     from fresing_render.blender import maker_rail_works as K
     from fresing_render.blender import rail_works as RWB
+    if kind in ("wings", "hood", "cover", "gallery", "ramp", "rock"):
+        wires()
     s = RWB.site(bpy.context.scene, K.get(bpy.context.scene, "w1").id)
     x = float(s.at(np.array([s.faces[0]]))[0][0, 0])
     z = float(s.at(np.array([s.faces[0]]))[0][0, 2])

@@ -9,6 +9,7 @@ import numpy as np
 
 from ..core import rail_draw as D
 from ..core import rail_net as N
+from ..core import rail_work_fits as FT
 from ..core import rail_work_kinds as WK
 from ..core import rail_works as RW
 from ..core.rail_line import RailError
@@ -54,6 +55,10 @@ def _between(w: N.Worked, work: N.Work, m: float) -> N.Work:
 def add(scene, kind: str, tid: str, m: float, stretch=None, lift: bool = True, **choices) -> tuple:
     """A new ``kind`` on the track ``tid`` round metre ``m``: as long as the ground there asks for, or ``stretch`` (from, to). A bridge too low over a road, a
     track or water raises the track (``lift``). It looks like the last one of its kind. -> (its id, what else was done, in words)."""
+    why = ""
+    if kind == FT.FITS:
+        kind, stretch, more, why = fits(scene, tid, m, stretch)
+        choices = {**more, **choices}
     if kind not in WK.KINDS:
         raise RailError(f"'{kind}' is not something to put on a track")
     _need_ground(scene, kind)
@@ -69,7 +74,8 @@ def add(scene, kind: str, tid: str, m: float, stretch=None, lift: bool = True, *
         a, b = stretch if stretch is not None else RW.extent(w, kind, tid, m, M.ground(scene), RWB.busy(scene, tid, w))
         return _between(w, N.Work(wid, kind, tid, a, b, **{**seen, **choices}), m)
     work = make(w)
-    said = ""
+    refuse(scene, w, work)
+    said = f"it fits {why}" if why else ""
     if WK.KINDS[kind].group == "bridge" and lift:
         up, what = 0.0, ""
         for _k in range(3):
@@ -83,10 +89,51 @@ def add(scene, kind: str, tid: str, m: float, stretch=None, lift: bool = True, *
             w, what, up = N.work(new), what or over, up + need
             work = make(w)
         if up > 0.0:
-            said = f"the track was lifted {up:.1f} m to pass over the {what}"
+            said = (said + ", " if said else "") + f"the track was lifted {up:.1f} m to pass over the {what}"
+    if WK.KINDS[kind].group == "bridge" and "span" not in choices and not work.span and hasattr(WK.BRIDGE[kind], "soffit"):
+        work = _wider(scene, w, work)
     RW.clear(w, work)
     M.apply(scene, w.net.put(work), _moved(net, w.net), old=w)
     return wid, said
+
+
+def refuse(scene, w: N.Worked, work: N.Work) -> None:
+    """What no bridge of this kind can carry is refused in words (task 0904i)."""
+    s = _site(scene, w, work)
+    if s.kind.group == "bridge":
+        why = RW.cannot(s, RW.crossed(s, RWB.things(scene, s, w)), hard=True)
+        if why:
+            raise RailError(why)
+
+
+def _wider(scene, w: N.Worked, work: N.Work) -> N.Work:
+    """Arches wide enough that what passes below runs between their feet, where the usual ones are not."""
+    k = WK.KINDS[work.kind]
+    for span in (0.0, k.span + 2.0, k.span + 5.0, k.span_range[1]):
+        new = N.replace(work, span=min(span, k.span_range[1]) if k.span_range[1] else 0.0)
+        s = _site(scene, w, new)
+        if not RW.cannot(s, RW.crossed(s, RWB.things(scene, s, w))):
+            return new
+    return work
+
+
+def fits(scene, tid: str, m: float, stretch=None) -> tuple:
+    """What fits at a click: (kind, stretch or None, settings, why in words) – a tunnel where the hill stands over the track, else a bridge for what lies below."""
+    w = M.worked(scene)
+    if tid not in w.tracks:
+        raise RailError("Click on a track: it goes there")
+    t = w.tracks[tid]
+    ground = M.ground(scene) if MT.current(scene) is not None else None
+    if ground is not None:
+        p = t.line.at(np.array([np.mod(m, t.length) if t.closed else m]))[0]
+        over = float(np.asarray(ground(p[:, 0], p[:, 1]), float)[0]) - float(t.height(np.array([m]))[0])
+        if over > 7.0:
+            mouth, look = FT.mouth(w, tid, m)
+            return "tunnel", stretch, {"mouth": mouth, "look": look}, f"the hill, {over:.0f} m over the rails"
+    a, b = stretch if stretch is not None else RW.extent(w, "concrete", tid, m, M.ground(scene), RWB.busy(scene, tid, w))
+    got = FT.bridge(w, tid, a, b, lambda s: RWB.things(scene, s, w), ground, RWB.step(scene))
+    more = dict(got.settings)
+    return got.kind, (more.pop("a", a), more.pop("b", b)), more, got.why
 
 
 def _moved(was: N.Net, now: N.Net) -> tuple:
@@ -126,6 +173,8 @@ def change(scene, wid: str, **settings) -> None:
         raise RailError(f"The track is {t.length:.0f} m round")
     if new.b - new.a < row.least - 0.005 and ("a" in settings or "b" in settings):
         raise RailError(f"{row.name}: {row.least:.0f} m is the least that looks right")
+    if WK.KINDS[new.kind].group == "bridge" and any(f in settings for f in ("a", "b", "span", "kind")):
+        refuse(scene, w, new)
     RW.clear(w, new)
     M.apply(scene, w.net.put(N.replace(new, a=round(new.a, 3), b=round(new.b, 3))))
 

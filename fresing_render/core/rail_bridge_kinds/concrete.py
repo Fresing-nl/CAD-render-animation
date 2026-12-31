@@ -6,7 +6,7 @@ from .. import rail_bridge_shapes as B
 from ..rail_work_row import Kind
 
 KIND = Kind("concrete", "Concrete box bridge", "One smooth concrete box on slim piers, with walkways and railings. Most new lines are built with it.", "bridge",
-            (("weathered", "Weathered concrete"), ("new", "New concrete")), 24.0, "Between piers", (8.0, 70.0), years=(1960, 9999), countries=("nl", "fr", "jp", "de"),
+            (("weathered", "Weathered concrete"), ("new", "New concrete")), 28.0, "Between piers", (8.0, 70.0), years=(1960, 9999), countries=("nl", "fr", "jp", "de"),
             for_what=("dip", "water", "road"))
 PIER, WHOLE = "round", True
 

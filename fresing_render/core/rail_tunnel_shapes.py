@@ -189,7 +189,7 @@ def flank(m, e: End, most, mat, cope="concrete", joint=0.0, rail=False, start=No
     front = e.front if front is None else front
     if front < 1.0:
         return
-    d = np.linspace(0.0 if start is None else start, front, max(3, int(front / 1.5) + 1))
+    d = np.linspace(0.5 * e.th - 0.03 if start is None else start, front, max(3, int(front / 1.5) + 1))
     u = e.along(d)
     p, _q, n = e.s.at(u)
     l, r = e.s.edges(u)
@@ -284,7 +284,7 @@ def _portal(m, s, u, way, ground, ringed="stones", pillars=False, band=True, rai
     if pillars:                                              # pillars beside the opening
         for y in (W - s.wall - 0.75, E + s.wall + 0.75):
             z0, z1 = foot, T - 0.50
-            m.boxes([put(y, 0.5 * (z0 + z1), fr + 0.07)], left * 0.45, t * 0.09, Z * 0.5 * (z1 - z0), "wall", 0.015)
+            m.boxes([put(y, 0.5 * (z0 + z1) - 0.02, fr + 0.07)], left * 0.45, t * 0.09, Z * 0.5 * (z1 - z0), "wall", 0.015)
             m.boxes([put(y, f + 0.55, fr + 0.10)], left * 0.53, t * 0.14, Z * 0.55, "concrete", 0.03)
             m.boxes([put(y, z1 - 0.10, fr + 0.10)], left * 0.52, t * 0.13, Z * 0.10, "concrete", 0.03)
 

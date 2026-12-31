@@ -77,14 +77,14 @@ def put(m, s, ground, things=()) -> None:
 
 def bush(m, o, r, rng, dry=0.0):
     """A bush of single leaves on ``o``: round heaps of them over a few stems."""
-    n = int(150 + 210 * r)
+    n = int(330 + 620 * r * r)
     k = rng.integers(3, 6)
     c = np.column_stack([rng.uniform(-0.55, 0.55, k) * r, rng.uniform(-0.55, 0.55, k) * r, rng.uniform(0.35, 0.95, k) * r])
     j = rng.integers(0, k, n)
     d = unit(rng.normal(size=(n, 3)))
     P = c[j] + d * (r * rng.uniform(0.30, 0.62, n) * rng.uniform(0.75, 1.0, n))[:, None]
     P[:, 2] = np.maximum(P[:, 2], 0.03)
-    _leaves(m, o + P, unit(d + rng.normal(size=(n, 3)) * 0.55), rng.uniform(0.045, 0.085, n) * (0.7 + 0.5 * r), rng, dry)
+    _leaves(m, o + P, unit(d + rng.normal(size=(n, 3)) * 0.55), rng.uniform(0.030, 0.060, n) * (0.75 + 0.35 * r), rng, dry)
     a = rng.uniform(0, 2 * math.pi, 5)
     top = o + np.column_stack([np.cos(a) * 0.4 * r, np.sin(a) * 0.4 * r, np.full(5, 0.8 * r)])
     m.bars(np.tile(o - Z * 0.15, (5, 1)), top, tube(0.012 + 0.010 * r, 6), (1.0, 0.0, 0.0), "timber")
@@ -132,12 +132,12 @@ def stones(m, P, size, rng):
 
 def ivy(m, o, along, up, normal, wide, high, rng, hang=False):
     """Leaves on a wall: from its foot at ``o`` upwards, or hanging down from it; thick at its beginning, thinner on."""
-    n = int(190 * wide * high ** 0.7)
+    n = int(420 * wide * high ** 0.7)
     v = rng.beta(1.0, 2.0, n)
     x = rng.normal(size=n) * 0.42 * (1.0 - 0.55 * v)
     runs = np.sin(x * 9.0 + rng.random() * 6.0) * 0.28 + 0.72                                    # in strands, some longer
     P = o + along * (x * wide)[:, None] + up * ((-1.0 if hang else 1.0) * v * runs * high)[:, None] + normal * rng.uniform(0.02, 0.13, n)[:, None]
-    _leaves(m, P, unit(normal + rng.normal(size=(n, 3)) * 0.38), rng.uniform(0.045, 0.080, n), rng, 0.05)
+    _leaves(m, P, unit(normal + rng.normal(size=(n, 3)) * 0.38), rng.uniform(0.035, 0.060, n), rng, 0.05)
 
 
 def marks(m, o, along, normal, wide, high, rng):
