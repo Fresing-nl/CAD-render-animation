@@ -1,5 +1,9 @@
 # 1020e – The ground
 
+**31 Dec 19:21 CET** · [All 120 views and ten close pairs are ready for a look.](README.md) The stray asphalt on the quay is gone. I’m finishing the checks and report for the lead.
+![Road on the quay](port-1.jpg)
+![The dark foot of the wall and the drip line](bank1.jpg)
+
 **31 Dec 19:11 CET** · Eight sets are ready, including the river, station and farmland. Look at the road next to the water. I’m finishing the village, terraces, port and building site.
 ![Road and river from the first five cameras](river-1.jpg)
 ![Approach to the station](station-1.jpg)
