@@ -152,7 +152,7 @@ def frame(m, v, outline, rounds, back=None, belly=(.0, -1.0, .3, .5), t=.024, tu
                       side("CYLINDER FOOT", mat, circle(fx, fz, e * .85, n), hy + q * (s + t - .002), hy + q * (s + t + .010), .003))
         else:
             for c in {hy + b, hy - b}:
-                m.add(*(side("CYLINDER FOOT", mat, rounded([(fx - .95 * e, z0 + .02), (fx + 1.25 * e, z0 + .02), (fx + e, max(fz, z1)), (fx + .7 * e, fz + e), (fx - .7 * e, fz + e), (fx - e, max(fz, z1))], .02, 3), c + q * a, c + q * (a + pl), .003) for q in BOTH), tube("CYLINDER FOOT PIN", "zinc", [(fx, c - a - 1.5 * pl, fz), (fx, c + a + 1.5 * pl, fz)], e * .45, 20 if m.close else 8))
+                m.add(*(side("CYLINDER FOOT", mat, rounded([(fx - .72 * e, z0 + .02), (fx + 1.25 * e, z0 + .02), (fx + e, max(fz, z1)), (fx + .7 * e, fz + e), (fx - .7 * e, fz + e), (fx - .72 * e, max(fz, z1))], .02, 3), c + q * a, c + q * (a + pl), .003) for q in BOTH), tube("CYLINDER FOOT PIN", "zinc", [(fx, c - a - 1.5 * pl, fz), (fx, c + a + 1.5 * pl, fz)], e * .45, 20 if m.close else 8))
     m.box(lo[0], hi[0], (yb - ya) / 2, z0, max(z1, v.deck - .05), (ya + yb) / 2)
     return s + t
 
