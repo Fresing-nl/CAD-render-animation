@@ -14,7 +14,7 @@
 | **e** | The ground: edges between grounds, wear where people and cars go, wet and dry | Opus · High | j on `main`, 1018b on `main`; brief below |
 | **f** | Put together and measured: 1, 4 and 25 km², eye height to horizon | Opus · High | a – d, 0863d, f, 0820c, 1015a on `main`; brief later (lead) |
 | **g** | The far land: which techniques make it look real, tried and shown (findings and pictures) | GPT-6.3 Astra · High | **now**, from 0863d's branch |
-| **h** | The far land, round 2: built from g | Opus · High | g, his pick, 0863d on `main` |
+| **h** | The far land, round 2: built from g (brief below) | Opus · High | his pick, 0863d on `main` |
 | **i** | The seams: a bridge and its road and ground, a quay and its bank, the square and the far land | Opus · High | 0863d, 1015a on `main` |
 | **j** | The first three mends of p's list, and two wrong notes | GPT-6.3 Astra · High | **now**, from 0863d's branch |
 
@@ -84,7 +84,14 @@ End with "READY FOR THE LEAD: 1020g".
 
 # 1020h – The far land, round 2
 
-Briefed by the lead from g and the owner's pick.
+**Who:** worker · **Model:** Opus · effort High · **Starts:** 0863d on `main` and his pick of A, B or C (`tasks/1020/REF-far.md`; the lead advises B) · **Branch:** `task/1020h-far-land-2` · **Area:** `core/place_far.py`, new `core/place_far_town.py`, `core/place_far_marks.py`, `blender/outdoor_looks.py`, tests, page
+Read `tasks/1020/REF-far.md` ("Brief for h", the twenty objects, the four ways over the edge) and `tasks/layout/0863d.md`.
+1. **One list of what crosses the edge,** made first and shared with **i** (`tasks/1020/EDGE-API.md`, early on `main`): roads, tracks, water, rows of trees, field lines, each with its lasting name, middle line, width, height, surface, where its marks stand, and where it ends in truth. i makes the joint, h what goes on behind it. Corridors are kept free before anything is planted or built.
+2. **The district can be read by its horizon:** what the land is used for decides what stands there, not one number of houses for all (port and polder both stop at 2,600 houses today). Real footprints where the map has them; else roofs by street, "guess". Then the objects of the reading in its order: halls, tanks, ships, cranes, church towers, turbines; masts and pylons with wires.
+3. **Woods:** crowns on edges and in gaps, a closed roof of leaves inside. No cards that turn with the camera (the reading measured two ghosts).
+4. **Light and distance:** colour by month, wetness and height as in the square; haze by height only where it helps. Water keeps its mirror.
+5. **Limits:** 150,000 triangles, 3 MB of heights, at most 5 % more turning time (Heavy); the seam, a known road and what the user moved are never what is cut. Everything stays the same from every side and through a flight.
+6. **Page for his OK:** the two views of the reading and its three worst, before and beside after; a slow flight over the edge both ways. One `[full run]`, queue.
 
 # 1020i – The seams
 
@@ -105,6 +112,28 @@ Briefed by the lead from g and the owner's pick.
 4. **B, a mapped bridge over water narrower than 20 m stays a bridge** (canals of 14 and 19.9 m); 1015a builds it, so here it only must stand in `Place.bridges`.
 5. **Wrong notes:** heights guessed for bridges are not counted as buildings; a crop the map names is not "guess".
 **Shown** with 1020p's own cameras before and after, small. A test each that fails before. Time and memory as before within 2 %. One `[full run]`, `changes/1020j.md`, report, "READY FOR THE LEAD: 1020j".
+
+# 1020k – The planners stand on the finished place (31 Dec, lead)
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Starts:** when 1015a, 1020a, 1020b, 1020c and 1020d are on `main` · **Branch:** `task/1020k-planners-fit` · **Area:** `core/place_street.py`, `core/place_land.py`, `core/world_rules.py`, `core/world_check.py`, `core/place_region.py`; in `core/place_fit.py`, `core/real_rails.py`, `core/road_look.py`, `blender/make_place.py` only the lines that hand something over; tests · no button. Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+From `tasks/1007/l/REVIEW-2nd.md` (read it whole first; repeat each fault first): fix rows **5, 6, 7, 9, 14**.
+1. **Rails are known to all:** nothing is put on a track, in its clear space or on a level crossing, by planner, AI rule or check; a placed thing keeps the planner off its spot.
+2. **Feet on the road that is really drawn,** within 10 mm, left and right, on the hill village too (today up to 2.54 m off).
+3. **One owner for an orchard:** its rows take the place of the scattered trees; single trees of the map come first; the tree count said at the end is the count that stands.
+4. **Every country its own:** driving side, gauge and markings of 1020d reach the maker of roads and of rails; what the map says goes first; a guess is said. The review's table (Dublin, Tokyo, Madrid, Lisbon, London, Sydney, Amsterdam) is the test.
+5. **Asked once:** the map is read once, the finished water, ground and trees are handed on, the check's fixed part is kept.
+6. A thing the user moved stays moved; one that cannot stay is said ("left, level crossing"), never dropped in silence.
+**Done when:** the review's eight places again: the 21 physical rows gone, none new, all 193 looked at; times before and after; one `[full run]`, `--no-version`, "READY FOR THE LEAD: 1020k".
+
+# 1020l – A town of 4 km² in a third of the time (31 Dec, lead)
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Starts:** with 1020k (other files); before 1020f · **Branch:** `task/1020l-quicker-place` · **Area:** `core/terrain.py`, `core/road_junctions.py`, `core/roads.py`, `core/place_crossings.py`, `core/place_extras.py`, `core/scatter.py`; one line in `core/place_fit.py`, `core/world_draw.py`. Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+Same review, "Time and memory" and fix row **13**: 1 km² takes 204 s, 4 km² 1,404 s on four cores; two thirds are crossings, extras and their meshes, and the ground is worked out again and again for places nobody touched.
+1. Only the tiles that a crossing, garden or bank really changed are worked out again; a question about the ground is asked once for one state of it.
+2. Plants grow once, after everything that keeps them away.
+3. More cores where a town can be cut into pieces that do not touch.
+4. **The same place to the last corner** as before, on 1007l's eight places and its two towns: a stored fingerprint, not a look.
+**Aim:** 4 km² in 470 s, 1 km² in 90 s, memory not more. Each step with its own number before and after; a step that gives under 3 % is left out. One `[full run]`, `changes/1020l.md`, "READY FOR THE LEAD: 1020l".
 
 ---
 
