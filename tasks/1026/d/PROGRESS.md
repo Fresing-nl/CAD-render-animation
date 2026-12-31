@@ -1,5 +1,9 @@
 # 1026d – Ships and water
 
+**31 Dec · 13:56 Amsterdam** – 241 tests and four PC checks passed locally. The standalone fast-boat Undo test needs Blender 5.2.3 on GitHub. One full run requested. [Report for the lead](../../1026-the-sea-makes-room.md#reports).
+
+**31 Dec · 13:43 Amsterdam** – The first sea arrived at −3.467 m but Blender still showed 0 m when the ship read it. The ship now waits for that first update. Moving the sea afterwards still stops the render. The white line follows the hull without repeating setup on every frame.
+
 **31 Dec · 13:35 Amsterdam** – All seven are together. The Learning hub keeps whole projects in one check. The speedboat question now finds the fast boat first. Next I’ll check playback, the flood warning and the other guide questions.
 ![A barge at rest](../e/rest.jpg) ![The last frame of a flood](../c/partial.png)
 

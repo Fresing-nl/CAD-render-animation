@@ -137,7 +137,7 @@ def lay(scene, win, first: int, **kw):
 # ---------------------------------------------------------------------------------------------------- what is drawn
 
 def look(scene, carrier) -> None:
-    """The carrier is never drawn; the sea gets its modifier (last) and its foam."""
+    """The carrier is never drawn; the sea gets its modifier before floods and contact foam."""
     if not carrier.hide_render or not carrier.hide_viewport:
         carrier.hide_render = carrier.hide_viewport = True
     ob = sea_object(scene)
@@ -168,7 +168,7 @@ def write(scene, rt, carrier, here) -> bool:
     """The windows' pictures for the sea's modifier; ``here`` = the areas that have one."""
     ob = sea_object(scene)
     mod = ob.modifiers.get(MOD) if ob is not None else None
-    if here and (mod is None or mod.node_group is None or ob.modifiers[-1] != mod):
+    if here and (mod is None or mod.node_group is None):
         look(scene, carrier)
         mod = ob.modifiers.get(MOD) if ob is not None else None
     me = carrier.data
