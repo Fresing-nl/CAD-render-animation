@@ -73,3 +73,25 @@ def test_a_car_without_an_inside_says_so():
         assert not SP.can_be_full(new(design)) and eyes(new(design)) == []
     assert VI.FRESING_OT_veh_inside.bl_idname == "fresing.veh_inside" and O._Selected in VI.FRESING_OT_veh_inside.__mro__
     assert json.loads(SP.write(V.change(new("rail_tram_short"), quality="full")))["quality"] == "full"
+
+
+def test_the_pc_checks_trial():
+    for ob in list(bpy.context.scene.objects):
+        bpy.data.objects.remove(ob)
+    assert "unchanged" in VI.trial(bpy.context.scene)
+
+
+def test_the_button_changes_the_car_and_adds_the_camera_together():
+    """The camera comes with the inside: not when the change is refused."""
+    class Op:
+        said = []
+
+        def report(self, kind, text):
+            self.said.append(text)
+    scene = bpy.context.scene
+    root = B.add(scene, new("rail_tram_short"), (30.0, 0.0, 0.0))
+    n, eye = len(bpy.data.cameras), VI.places(root)[0]
+    got = O._changed(Op(), bpy.context, [(root, SP.change(B.spec(root), quality=SP.FULL))], [], lambda c: VI.add_camera(c.scene, root, eye))
+    assert got == {"FINISHED"} or got == {"RUNNING_MODAL"}
+    if got == {"FINISHED"}:
+        assert len(bpy.data.cameras) == n + 1 and SP.is_full(B.spec(root))

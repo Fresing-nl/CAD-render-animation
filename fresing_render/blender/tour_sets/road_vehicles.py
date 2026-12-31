@@ -99,3 +99,23 @@ stop("vehicle_train", LOOK, "road_vehicles", "Vehicles: put a train together",
      "couples there. Choose under What is it for? a mixed goods train and press Random a few times. Then Place it: one click puts the whole train down. The check puts "
      "one together on the page's rules, without the scene.",
      where=places.where("FRESING_PT_road_vehicles") + " > Add vehicle… > Trains > Add behind it…", since="0.2.742", shot="Vehicles: pick, change, many", check=_check_train, order=291.8)
+
+
+def _check_inside(_scene):
+    from ...core.vehicles import page as PG, spec as SP
+    from ...core.vehicles.trains.saloon.eyes import eyes
+    n = 0
+    for d in ("rail_metro_mid", "rail_metro_tube", "rail_tram_short", "rail_tram_old"):
+        sp = PG.sample(SP.design(d))
+        got = eyes(sp)
+        _check(SP.can_be_full(sp) and "end" in [e.id for e in got], "a car has no place for a camera inside")
+        n += len(got)
+    _check(not SP.can_be_full(PG.sample(SP.design("rail_regional_mid"))), "a car without an inside says it has one")
+    return f"{n} places for a camera in four cars"
+
+
+stop("vehicle_inside", LOOK, "road_vehicles", "Vehicles: a camera inside a metro car or a tram",
+     "Try it: press Add vehicle…, then Trains, pick a tram and Place it. Click the tram, then choose Camera inside > From a seat; the first time takes up to a minute. Press 0 on the number "
+     "pad: you sit in it, with seats, posts, doors and lamps round you and the street outside. For people in it press Change… and choose them under Inside. Only this tram has its inside; "
+     "Automatic beside Quality takes it away. The check asks four cars for their places, without the scene.",
+     where=places.where("FRESING_PT_road_vehicles") + " > Camera inside", since="next", shot="Vehicles: pick, change, many", check=_check_inside, order=291.85)

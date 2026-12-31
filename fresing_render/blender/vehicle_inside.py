@@ -61,14 +61,18 @@ class FRESING_OT_veh_inside(O._Selected, bpy.types.Operator):
         if eye is None:
             self.report({"WARNING"}, "This car has no such place")
             return {"CANCELLED"}
-        add_camera(scene, root, eye)
-        sp = B.spec(root)
+        sp, name, says = B.spec(root), root.name, "The camera is inside the car. Press 0 on the number pad to look through it"
         if SP.is_full(sp):
+            add_camera(scene, root, eye)
             from .ops_panels import undo_step
             undo_step("Camera inside")
-            self.report({"INFO"}, "The camera is inside the car. Press 0 on the number pad to look through it")
+            self.report({"INFO"}, says)
             return {"FINISHED"}
-        return O._changed(self, context, [(root, SP.change(sp, quality=SP.FULL))], ["The camera is inside the car. Press 0 on the number pad to look through it"])
+
+        def then(context) -> None:                                        # time may have gone by while the inside was made
+            if name in context.scene.objects:
+                add_camera(context.scene, context.scene.objects[name], eye)
+        return O._changed(self, context, [(root, SP.change(sp, quality=SP.FULL))], [], then)
 
 
 class FRESING_MT_veh_inside(bpy.types.Menu):
@@ -78,6 +82,32 @@ class FRESING_MT_veh_inside(bpy.types.Menu):
     def draw(self, context):
         for k, text in (("seat", "From a seat"), ("door", "At the door"), ("end", "Along the whole car")):
             self.layout.operator("fresing.veh_inside", text=text, icon="CAMERA_DATA").place = k
+
+
+def trial(scene, metric=lambda name, s: None) -> str:
+    """The PC check's (task 0905h): one of two equal trams gets a camera on a seat and its inside, goes back and stays the tram it was."""
+    import time
+    sp = SP.new("rail_tram", design="rail_tram_short", seed=3)
+    a, b = B.add(scene, sp, (0.0, 0.0, 0.0), name="Tram with a camera"), B.add(scene, sp, (0.0, 9.0, 0.0), name="Tram beside it")
+    text, was = a[B.TEXT], b[B.TEXT]
+    t = time.perf_counter()
+    B.change(scene, a, quality=SP.FULL)
+    metric("inside_first", time.perf_counter() - t)
+    B.change(scene, a, quality=None)
+    if a[B.TEXT] != text or b[B.TEXT] != was:
+        raise RuntimeError("Back at Automatic the tram is another one than before")
+    B.change(scene, a, quality=SP.FULL)
+    cam = add_camera(scene, a, places(a)[0])
+    B.set_level(a, "NEAR")
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    from mathutils import Vector
+    at = cam.matrix_world.translation
+    for way, word in (((0, 0, -1), "floor"), ((0, 0, 1), "ceiling"), ((0, 1, 0), "wall"), ((0, -1, 0), "other wall")):
+        hit, loc, *_ = scene.ray_cast(dg, at, Vector(way))
+        if not hit or (loc - at).length > 3.0:
+            raise RuntimeError(f"The camera on the seat has no {word} near it")
+    return f"{len(places(a))} places for a camera in this tram; the inside made, taken away and made again; the tram beside it unchanged"
 
 
 CLASSES = (FRESING_OT_veh_inside, FRESING_MT_veh_inside)

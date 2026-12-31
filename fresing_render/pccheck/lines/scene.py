@@ -4836,6 +4836,21 @@ def scene_vehicles_train(ctx):
     return note
 
 
+@line("scene.vehicles_inside", "A camera inside a tram: its inside made, back to Automatic, the tram beside it unchanged", "next",
+      what="One of two equal trams gets its inside, goes back to Automatic and gets it again with a camera on a seat, with the time; floor, ceiling and both walls are round the "
+           "camera; rendered small (processor, draft): judge the seats' cloth, the posts, the doors and the lamps, no hole to the outside", order=2650.8)
+def scene_vehicles_inside(ctx):                                          # task 0905h
+    from ...blender import vehicle_inside as VI
+    scene = ctx.fresh(CRANE_A)
+    for o in [o for o in scene.objects if o.parent is None]:
+        o.location.x += 60.0                                             # the test crane out of the picture
+    note = VI.trial(scene, lambda name, s: ctx.metric(f"vehicles.{name}", s, "s"))
+    _small_output(scene.fresing)
+    _update()
+    _cpu_still(ctx, scene, "vehicles_inside", "Inside a tram, from a seat (processor, draft)", False)
+    return note
+
+
 @line("scene.car_parks", "Car parks: bays on a deck of your own model, a car park, a multi-storey", "0.2.686",
       what="Fresing > Surroundings maker…, Outdoor > 9 Car parks: Slots here… on the deck of an invented pontoon, a car park of 64 x 35 m, a "
            "multi-storey of three floors; a car finds its way into a bay of each (up the ramp too), the car park filled up; rendered small "

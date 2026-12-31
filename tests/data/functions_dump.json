@@ -6859,6 +6859,35 @@
 "short": "Trains"
 },
 {
+"id": "scene.vehicles_inside",
+"title": "A camera inside a metro car or a tram: on a seat, at a door, along the whole car",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_inside",
+"text": "",
+"prop": "",
+"guide": "inside-a-train",
+"tour": [
+"vehicle_inside"
+],
+"pccheck": [
+"scene.vehicles_inside"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Inside a train"
+},
+{
 "id": "animation.people",
 "title": "People walk, carry and meet",
 "family": "animation",
