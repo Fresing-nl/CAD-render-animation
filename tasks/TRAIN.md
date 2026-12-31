@@ -9,8 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0904f · claude/hopeful-brown-t9vzhl · 1e79689532e56f878a09bae2ef2e5b8dbe6fa43a · run 52787453420 · no version · queued 30 Dec 17:43
-task 0818c · claude/adoring-meitner-r1nkj3 · 5465e9edda37cf633826d07e18c4fbcf995b6500 · run 52787781176 · no version · queued 30 Dec 17:52
 task 0904g · claude/determined-brown-3yiers · a104dc58d71e85a5928014311efe5166b37aaf33 · run 52787572362 · queued 30 Dec 19:14
 task 0879b · claude/modest-edison-yx9632 · bd9b7819dca56f1bbd3ff7f36e39e79774ae4513 · run 52804668245 · queued 30 Dec 19:34
 task 1016b · task/1016b-each-hook-its-own-gear · 9cf7fcb4da45c7d6c39d106fd7550ae4078549bb · run 52805288587 · queued 30 Dec 20:03
@@ -40,10 +38,14 @@ task 1018l · task/1018l-stone-and-railings · 13266e84ca4a80552b99e4f700ea598c3
 task 1018m · task/1018m-sunshades-and-terraces · 1850328f438a4dab29e24d9744276127587232e6 · run 52850010428 · no version · queued 31 Dec 01:52
 task 1018n · task/1018n-looks-close-up · 84c5bb0cd33575cd263393f848b05fc66b7e0581 · run 52856828195 · no version · queued 31 Dec 01:52
 task 0863f · claude/nice-bell-ukoud4 · 331dc00ba48f0fab2c0dd651e3b568749d49a4dd · run 52867248973 · queued 31 Dec 02:00
+task 0886 · claude/affectionate-thompson-5ws5od · f54e6efd486d1aa2545f4cb6a546d62345eb3373 · run 52875544420 · queued 31 Dec 03:07
+task 1022 · claude/serene-feynman-okbctn · c802eb179cb329595b38d7be5cb0758ceec5ce5b · run 52878605713 · queued 31 Dec 03:33
 
 ## On the train
 
-next train: at most 2 tasks (a red train named no task)
+train no version · train/no-version-31-Dec-0245 · d77080fbd822f22e977ecee85cbb8b505fe96498 · tasks 0904f, 0818c · started 31 Dec 02:45
+task 0904f · claude/hopeful-brown-t9vzhl · 1e79689532e56f878a09bae2ef2e5b8dbe6fa43a · run 52787453420 · no version · queued 30 Dec 17:43
+task 0818c · claude/adoring-meitner-r1nkj3 · 5465e9edda37cf633826d07e18c4fbcf995b6500 · run 52787781176 · no version · queued 30 Dec 17:52
 
 ## Left the train
 
