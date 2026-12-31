@@ -537,6 +537,7 @@ OUT_OF_SCOPE = [
     ("fresing_render/core/building_pieces/*.py", "drawn buildings' look words as colours (hex): render colours"),
     ("fresing_render/blender/buildings.py", "drawn buildings' cloth, leaves and panels (hex): render colours"),
     ("fresing_render/core/workshop_looks.py", "the workshop maker's looks (hex): render colours"),
+    ("fresing_render/core/building_looks.py", "the looks of houses (hex): render colours"),
     ("fresing_render/core/workshop_sets.py", "the workshop maker's sets of looks (hex): render colours"),
     ("fresing_render/core/screens.py", "the standby picture's colours (linear): a picture shown on a screen in a render"),
     ("fresing_render/core/cad_materials.py", "CAD material colours"),

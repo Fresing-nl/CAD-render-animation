@@ -19614,6 +19614,24 @@
    ],
    "kind": "derived"
   },
+  "fr_close_local": {
+   "files": [
+    "core/building_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_close_member": {
+   "files": [
+    "core/building_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_close_section": {
+   "files": [
+    "core/building_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_cnc": {
    "files": [
     "blender/gcode.py",
@@ -20167,7 +20185,8 @@
   },
   "fr_drip": {
    "files": [
-    "blender/buildings.py"
+    "blender/buildings.py",
+    "core/building_looks.py"
    ],
    "kind": "derived"
   },
@@ -21274,13 +21293,32 @@
     "blender/ground_drag.py",
     "blender/house_import.py",
     "blender/lifting_around.py",
-    "blender/toolbox_inbox.py"
+    "blender/toolbox_inbox.py",
+    "core/building_looks.py"
    ],
    "kind": "derived"
   },
   "fr_house_": {
    "files": [
     "blender/house_bake.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_house_age": {
+   "files": [
+    "blender/building_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_house_close": {
+   "files": [
+    "blender/building_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_house_key": {
+   "files": [
+    "blender/building_looks.py"
    ],
    "kind": "derived"
   },
@@ -21292,7 +21330,8 @@
   },
   "fr_house_lit": {
    "files": [
-    "blender/buildings.py"
+    "blender/buildings.py",
+    "core/building_looks.py"
    ],
    "kind": "derived"
   },
@@ -21307,6 +21346,12 @@
     "blender/house_bake.py"
    ],
    "kind": "derived"
+  },
+  "fr_house_version": {
+   "files": [
+    "blender/building_looks.py"
+   ],
+   "kind": "stamp"
   },
   "fr_house_video_": {
    "files": [
@@ -22965,7 +23010,8 @@
   },
   "fr_pane": {
    "files": [
-    "blender/buildings.py"
+    "blender/buildings.py",
+    "core/building_looks.py"
    ],
    "kind": "derived"
   },
@@ -23194,6 +23240,13 @@
     "blender/platforms.py"
    ],
    "kind": "choice"
+  },
+  "fr_porous": {
+   "files": [
+    "blender/building_looks.py",
+    "blender/weather_look.py"
+   ],
+   "kind": "derived"
   },
   "fr_product_video": {
    "files": [
@@ -26219,7 +26272,8 @@
   "fr_window": {
    "files": [
     "blender/buildings.py",
-    "blender/spool.py"
+    "blender/spool.py",
+    "core/building_looks.py"
    ],
    "kind": "derived"
   },
