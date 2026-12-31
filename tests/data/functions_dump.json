@@ -8219,7 +8219,7 @@
 ],
 "lesson": "",
 "since": "0.2.729",
-"changed": "next",
+"changed": "0.2.745",
 "workspaces": [
 "cnc",
 "offshore",
@@ -8252,7 +8252,7 @@
 "scene.road_shapes"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.745",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -8320,7 +8320,7 @@
 "scene.road_shapes"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.745",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -8621,7 +8621,7 @@
 ],
 "lesson": "",
 "since": "0.2.737",
-"changed": "next",
+"changed": "0.2.745",
 "workspaces": [
 "cnc",
 "offshore",

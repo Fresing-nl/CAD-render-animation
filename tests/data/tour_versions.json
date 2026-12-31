@@ -511,6 +511,11 @@
    "changed": "0.2.685",
    "fp": "2003beaec09d9524"
   },
+  "road_shapes": {
+   "added": "0.2.745",
+   "changed": "",
+   "fp": "f3614af4afef4b23"
+  },
   "road_vehicles": {
    "added": "0.2.705",
    "changed": "0.2.742",

@@ -6864,7 +6864,7 @@
   {
    "id": "scene.road_shapes",
    "title": "Outdoor > Roads: two roads that cross, what fits there, and a change of shape",
-   "since": "next",
+   "since": "0.2.745",
    "modes": [
     "full"
    ],

@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("road_shapes", "Two motorways that cross", "test_crane_a.step", added="next", order=497.8)
+@tour_set("road_shapes", "Two motorways that cross", "test_crane_a.step", added="0.2.745", order=497.8)
 def build_road_shapes(b: Build):
     """Task 0629f: two motorways at 78 degrees; What fits here; a stack on four levels put on them."""
     from .. import cameras, maker_roads
@@ -28,4 +28,4 @@ stop("road_shapes", LOOK, "road_shapes", "A stack on two motorways",
      "Roads, and click Interchange 1 in the list. Press What fits here: a list opens with the shapes that fit, smallest first, with "
      "their length, height and metres of bridge. Pick Cloverleaf: the loops lie where the long decks were. Drag the square dot at the "
      "side to make it larger or smaller; when it gets too small, the line at the bottom says which rule is broken.",
-     where="Fresing > Surroundings maker… (Outdoor) > 6 Roads", since="next", check=_check, order=296.95)
+     where="Fresing > Surroundings maker… (Outdoor) > 6 Roads", since="0.2.745", check=_check, order=296.95)

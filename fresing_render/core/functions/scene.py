@@ -256,16 +256,16 @@ fn(id="scene.interchange", order=1517.2, headline=True,
    title="Roads: a motorway interchange, one of thirteen shapes, put down with two clicks, its bridges and slip roads with it",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.interchange_draw", guide="roads-interchanges",
    tour=("road_interchange", "road_shapes"), pccheck=("scene.road_interchange", "scene.road_shapes"), since="0.2.729",
-   changed="next", short="Interchanges",
+   changed="0.2.745", short="Interchanges",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 28800, "lay out the slip roads, model the bridge, rails and lines and shape the banks into the ground"))
 fn(id="scene.interchange_fits", order=1517.25, title="Roads: What fits here - the interchanges for a place or two roads that cross, smallest first",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.interchange_fits", guide="roads-fits", tour=("road_shapes",),
-   pccheck=("scene.road_shapes",), since="next", short="What fits here", workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   pccheck=("scene.road_shapes",), since="0.2.745", short="What fits here", workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 7200, "work out by hand which shapes fit the angle, the height and the land"))      # task 0629f
 fn(id="scene.interchange_size", order=1517.35, title="Roads: an interchange larger or smaller, its heights, lanes and which road is on top",
    family="scene", panel="FRESING_PT_maker_window", prop="interchange_size", guide="roads-size", tour=("road_shapes",),
-   pccheck=("scene.road_shapes",), since="next", short="Size and height",
+   pccheck=("scene.road_shapes",), since="0.2.745", short="Size and height",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 14400, "work out the bends, lengths and heights again and move every road"))      # task 0629f
 fn(id="scene.motorway", order=1517.4, title="Roads: a motorway, two lanes each way with hard shoulders and guard rails", family="scene",
@@ -300,7 +300,7 @@ fn(id="scene.rail_tracks", order=1518.35, title="Railway tracks: drawn with clic
    manual_estimate=("use", 14400, "look up rails, sleepers and turnouts, model them and lay them along a curve on the ground"))  # task 0904c
 fn(id="scene.rail_turnouts", order=1518.355, title="Railway turnouts and crossings: made where a track ends on another one or lies across it, changed with one pick",
    family="scene", panel="FRESING_PT_maker_window", prop="rail_row", guide="railway-turnouts",
-   tour=("rail_tracks",), pccheck=("scene.rail_tracks",), since="0.2.737", short="Railway turnouts", changed="next",
+   tour=("rail_tracks",), pccheck=("scene.rail_tracks",), since="0.2.737", short="Railway turnouts", changed="0.2.745",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 7200, "work out a turnout's bend, frog and long sleepers and model them where the tracks part"))  # task 0904c
 fn(id="scene.rail_yard", order=1518.36, title="Yard…: a ladder of railway tracks from one track, in two clicks",

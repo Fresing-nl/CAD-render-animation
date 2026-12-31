@@ -5,6 +5,29 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.745 – 31 Dec 2026 – More motorway interchanges, sized by the rules (0629f) · Railway turnouts as they are built (0904d)
+
+### More motorway interchanges, sized by the rules (task 0629f)
+
+- **Surroundings maker › Outdoor › 6 Roads › Interchange**: ten more shapes – half cloverleaf (across or beside), cloverleaf with two
+  flyovers, turbine, stack on four levels, three-way with direct slip roads, diamond with traffic lights, a large roundabout over or
+  under the motorway, slip roads on one side only, and a service area.
+- **What fits here**: click a place, or a crossing of two roads. A list shows the shapes that can stand there, smallest first, with their
+  size, height and metres of bridge. Click one and it is made: it takes the roads' angle, width and which of them is on top.
+- **Size**: the bends, the exits and the slopes follow from the speed, the angle and the heights. Drag the dot on a slip road to make the
+  whole interchange larger or smaller; the message says when a rule is broken.
+- **Heights**: one road up, one down, or half and half, as the ground asks or as you pick; room below for lorries, a railway or a waterway.
+- **Slip roads** have asphalt beside their lines on both sides, as wide as the country's rules ask, before the guard rail comes.
+- **Railway tracks**: no column of an interchange stands in a track any more, and the height over a track is measured from its rails.
+- **Motorways** have 2, 3 or 4 lanes each way. Interchanges have arrows on the exit lanes and signs at the exits.
+
+### Railway turnouts as they are built (task 0904d)
+
+- **Outdoor > 10 Railway tracks**: every turnout and crossing is now drawn as a real one: blades that lie against the rail, check
+  rails, long sleepers, stones between it all, and beside it the machine or the hand lever that moves the blades.
+- A yard's tracks end at buffer stops. A track in a street has its grooves through the turnout.
+- All turnouts lie straight on for now. Setting them, and moving them in a film, comes with a later update.
+
 ## 0.2.744 – 31 Dec 2026 – The render queue stays on this PC (task 1013e)
 
 - Saving a project, a backup or a render copy leaves out the PC's queue. The next save of an older project removes

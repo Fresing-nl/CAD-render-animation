@@ -3977,7 +3977,7 @@ def road_junctions_line(ctx):
     return f"{note}; moving the roundabout {drag:.2f} s; render {info['seconds']} s"
 
 
-@line("scene.road_shapes", "Outdoor > Roads: two roads that cross, what fits there, and a change of shape", "next",
+@line("scene.road_shapes", "Outdoor > Roads: two roads that cross, what fits there, and a change of shape", "0.2.745",
       what="The Roads step (task 0629f) through its own functions, on the test crane's terrain, which grows for it: a motorway, a "
            "country road drawn over it at an angle, What fits here (the shapes with their size, height and metres of bridge), a half "
            "cloverleaf put on the two roads; then larger, the motorway on top, three lanes each way (the time of each), and another "
