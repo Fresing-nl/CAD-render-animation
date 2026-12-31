@@ -555,6 +555,7 @@
 "machines.track_make",
 "machines.track_sets",
 "machines.track_stones",
+"machines.track_tension",
 "machines.transporters",
 "machines.vehicle_presets",
 "machines.vehicle_ride",
@@ -941,6 +942,7 @@
 "machines.track_make",
 "machines.track_sets",
 "machines.track_stones",
+"machines.track_tension",
 "machines.tracks",
 "machines.transporters",
 "machines.vehicle_presets",
@@ -5008,6 +5010,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Over stones"
+},
+{
+"id": "machines.track_tension",
+"title": "Hydraulic track tensioner: a cylinder that pushes an end wheel outward and keeps the track tight",
+"family": "machines",
+"panel": "FRESING_PT_track_sets",
+"fold": "",
+"button": "fresing.trackset_setup",
+"text": "",
+"prop": "",
+"guide": "track-tension",
+"tour": [
+"track_tension"
+],
+"pccheck": [
+"motion.track_tension"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Track tensioner"
 },
 {
 "id": "machines.track_drive",

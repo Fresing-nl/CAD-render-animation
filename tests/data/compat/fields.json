@@ -17144,6 +17144,24 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRTrackSet.tens": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRTrackSet.tens_push": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRTrackSet.tens_stroke": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRTrackSet.tilt": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -25811,6 +25829,12 @@
    ],
    "kind": "derived"
   },
+  "fr_static_slides": {
+   "files": [
+    "blender/chain_make.py"
+   ],
+   "kind": "derived"
+  },
   "fr_stats": {
    "files": [
     "blender/build.py",
@@ -26252,6 +26276,12 @@
    ],
    "kind": "derived"
   },
+  "fr_track_slide": {
+   "files": [
+    "blender/track_chain.py"
+   ],
+   "kind": "derived"
+  },
   "fr_trail": {
    "files": [
     "blender/trails.py",
@@ -26355,6 +26385,12 @@
     "blender/track_ride.py"
    ],
    "kind": "choice"
+  },
+  "fr_tset_slid": {
+   "files": [
+    "blender/track_chain.py"
+   ],
+   "kind": "derived"
   },
   "fr_tt": {
    "files": [

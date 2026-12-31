@@ -1778,6 +1778,44 @@ def motion_track_stones(ctx):
     return f"leans up to {got['leans']:.1f}°, rises {got['rises'] * 100:.0f} cm, at most {got['turns']:.1f}° in three pictures"
 
 
+@line("motion.track_tension", "A hydraulic track tensioner", "next",
+      what="The invented carrier whose front wheels sit on a fork, a rod and a cylinder of its model: it drives over a stone under its "
+           "left track – the front wheel gives way with its fork and rod, comes back, and the barrel stays – and Stop puts it back",
+      order=717)
+def motion_track_tension(ctx):
+    import bpy
+
+    from ...blender import animation, cameras, render, track_chain, track_ride, track_tension
+    scene = ctx.fresh(os.path.join(DATA, track_tension.MODEL))
+    s = scene.fresing
+    rig, _item, a, _b = track_tension.set_up(scene)
+    t0 = time.time()
+    info = animation.bake(scene, a)
+    ctx.metric("build the drive with the tensioners", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    got = track_tension.check(scene, rig)
+    _check(0.015 < got["in"] <= track_tension.STROKE, f"the wheel gives way {got['in'] * 1000:.0f} mm")
+    _check(got["end"] < 1e-3, f"at the end it still stands {got['end'] * 1000:.0f} mm in")
+    _check(got["apart"] < 1e-3 and got["barrel"] < 1e-3, "wheel, fork and rod do not slide together, or the barrel moves")
+    far = scene.frame_start + int(got["slide"].argmax())
+    t0 = time.time()
+    for f in range(far - 25, far + 25):
+        scene.frame_set(f)
+    ctx.metric("one picture while playing", (time.time() - t0) / 50 * 1000.0, "ms")
+    scene.frame_set(far)
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "Machine view")
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "test_track_tension.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "track_tension", "The front wheel furthest in over a stone (processor, draft)")
+    animation.clear_keys(scene)
+    bpy.context.view_layer.update()
+    _check(not [o for o in bpy.data.objects if track_chain.GIVES in o or track_chain.SLID in o or o.delta_location.length > 0.0],
+           "Stop leaves a wheel in, or the tracks' tables behind")
+    return f"the wheel gives way up to {got['in'] * 1000:.0f} mm, at most {got['jump'] * 1000:.1f} mm in one picture"
+
+
 @line("motion.transporters", "A modular transporter takes a section round a corner, level", "0.2.703",
       what="A transporter of two trains of 8 lines drives under a steel section, lifts it off its stands, takes it round a corner and sets it "
            "down; every wheel pair rolls without sliding, the section stays level, a wheel stands where the sums say, and Stop puts "

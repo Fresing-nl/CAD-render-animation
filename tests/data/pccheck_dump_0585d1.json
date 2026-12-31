@@ -1866,6 +1866,22 @@
    "code": "270ef6c114e84473"
   },
   {
+   "id": "motion.track_tension",
+   "title": "A hydraulic track tensioner",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented carrier whose front wheels sit on a fork, a rod and a cylinder of its model: it drives over a stone under its left track – the front wheel gives way with its fork and rod, comes back, and the barrel stays – and Stop puts it back",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_track_tension",
+   "code": "e3b271a10c25e78f"
+  },
+  {
    "id": "motion.vehicle_presets",
    "title": "A vehicle preset, and a crane ready for the road",
    "since": "0.2.682",
@@ -9200,6 +9216,7 @@
   "motion_track_drive",
   "motion_track_sets",
   "motion_track_stones",
+  "motion_track_tension",
   "motion_tracks",
   "motion_trailers",
   "motion_transporters",
@@ -9506,6 +9523,7 @@
    "motion.track_sets",
    "motion.ground_cables",
    "motion.track_stones",
+   "motion.track_tension",
    "motion.vehicle_presets",
    "motion.vehicle_road",
    "motion.vehicle_drive",
@@ -10185,6 +10203,7 @@
     "motion.track_sets",
     "motion.ground_cables",
     "motion.track_stones",
+    "motion.track_tension",
     "motion.vehicle_presets",
     "motion.vehicle_road",
     "motion.vehicle_drive",
@@ -10723,6 +10742,7 @@
     "tour.track_stones",
     "tour.vehicle_preset",
     "tour.cable_lift",
+    "tour.track_tension",
     "tour.vehicle_ride_truck",
     "tour.into_the_sea",
     "tour.cable_run",
@@ -11068,6 +11088,7 @@
    "motion.track_sets",
    "motion.ground_cables",
    "motion.track_stones",
+   "motion.track_tension",
    "motion.vehicle_presets",
    "motion.vehicle_road",
    "motion.vehicle_drive",
