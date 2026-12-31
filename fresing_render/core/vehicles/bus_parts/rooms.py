@@ -353,7 +353,7 @@ def bottle_room(v):
         for q in (.22, .78):
             b.disc("BOTTLE STRAP", "steel" if gas else "alu", (b.x0 + L * q, y, z), "x", [(r, -.022), (r + .005, -.022), (r + .005, .022), (r, .022)], 28)
     if b.near:
-        b.hose("GAS PIPE", "copper" if gas else "steel", [(b.x1 - .030, b.y0 + .06, b.z0 + .02 + r), (b.x1 - .030, b.y1 - .06, b.z0 + .02 + r)], .008, 0)
+        b.hose("GAS PIPE", "copper" if gas else "steel", [(b.x1 - .048, b.y0 + (b.y1 - b.y0) * q / n, b.z0 + .02 + r) for q in (.5, n - .5)], .008, 0)
     return b.done()
 
 

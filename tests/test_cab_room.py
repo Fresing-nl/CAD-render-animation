@@ -1,4 +1,6 @@
 """Task 1017a: the room of a cab as numbers, the slots in it, and the parts that grow in them – over all sizes, driven from the left and from the right."""
+
+SECS = 178      # until a run has recorded it (task 1022)
 import os
 import sys
 

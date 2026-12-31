@@ -1,4 +1,6 @@
 """Task 1017a: no light through a joint of a cab at "Full", from 40 directions all round, every kind and size."""
+
+SECS = 203      # until a run has recorded it (task 1022)
 import os
 import sys
 

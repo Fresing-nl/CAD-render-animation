@@ -1,4 +1,6 @@
 """Task 1017a: full detail in a project – chosen for one truck, made once, shared, and gone when nobody shows it."""
+
+SECS = 120      # until a run has recorded it (task 1022)
 import functools
 import json
 
