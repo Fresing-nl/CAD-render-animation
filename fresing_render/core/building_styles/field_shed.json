@@ -1,0 +1,34 @@
+{
+ "id": "field_shed", "version": 1, "name": "Open-front equipment shed",
+ "about": "A low roof, solid ends and a run of open bays with timber knees. The dry end has a sliding gate.",
+ "places": ["GB", "BE", "NL"], "years": [1780, 1980], "settings": ["country", "village"],
+ "fits": {"cart_shed": 1}, "beside": ["nl_yard_barn", "round_store"], "never_beside": [],
+ "sources": [
+  "30 Dec 2026, tasks/1018/styles/p4.md §10. Isombridge (7 yd deep, 3 yd bays), rounded for the trial. https://historicengland.org.uk/listing/heritage-gateway/results/record/2f000900-da89-446c-af1a-55ae6fb05a9d/MSA20927",
+  "Timber knees and sheltered storage, 31 Dec 2026, https://commons.wikimedia.org/wiki/File:Beerzel_schob_of_wagenhuis_bij_Hof_ter_Speelbergen_02.jpg"
+ ],
+ "openings": {}, "details": {}, "own": [],
+ "life": {"washing": 0, "flower box": 0, "dish": 0, "roof window": 0, "antenna": 0, "vents": 0, "solar": 0},
+ "colours": [{"share": 1, "wall": {"brick red": 2, "brick brown": 1, "render_smooth white": 3, "concrete grey": 1},
+              "roof": {"tiles_concrete dark": 2, "tiles_interlock red": 1}, "frame": "timber white"}],
+ "kinds": {"cart_shed": {
+ "colours": [
+  {"share": 40, "wall": "brick brown", "roof": "tiles_flat red", "frame": "timber brown", "door": "timber oak", "trim": "timber brown", "base": "brick brown"},
+  {"share": 35, "wall": "stone_rubble grey", "roof": "slate dark", "frame": "timber oak", "door": "timber brown", "trim": "timber oak", "base": "stone_rubble grey"},
+  {"share": 25, "wall": "boards_upright dark", "roof": "sheet grey", "frame": "steel grey", "door": "steel grey", "trim": "timber dark", "base": "concrete grey"}
+ ],
+  "like": "barn", "w": [15.6, 21.6], "d": [6.4, 6.8], "plinth": 0, "h": 3.4, "bay": 3, "margin": 0.3,
+  "setback": 12, "ridge": {"along": 1}, "roofs": {"gable": 4, "mono": 1}, "pitch": 32, "overhang": 0.55,
+  "details": {"eaves": "none", "ridge": "none", "corners": "timber", "verge": "bargeboard", "downpipes": "none", "plinth_h": 0},
+  "openings": {
+   "O": {"w": {"share": 0.9, "least": 1}, "h": 3, "sill": 0, "depth": 0.12},
+   "G": {"w": 2.6, "else": "g", "h": 2.9, "sill": 0, "opens": "slide", "panel": "boarded", "depth": 0.12},
+   "g": {"kind": "gate", "w": 2.5, "h": 2.9, "sill": 0, "opens": "slide", "panel": "boarded", "depth": 0.12}
+  },
+  "rows": [
+   {"on": ["front", "side", "back", "yard"], "put": "-", "over": "*"},
+   {"on": "main", "rows": "ground", "put": "O", "over": "*"},
+   {"on": "main", "rows": "ground", "put": "G", "at": "last", "over": "*"}
+  ]
+ }}
+}
