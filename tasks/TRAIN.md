@@ -9,22 +9,16 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 1018l · task/1018l-stone-and-railings · 13266e84ca4a80552b99e4f700ea598c36be3ccd · run 52837139274 · no version · queued 31 Dec 01:51
-task 1018m · task/1018m-sunshades-and-terraces · 1850328f438a4dab29e24d9744276127587232e6 · run 52850010428 · no version · queued 31 Dec 01:52
-task 1018n · task/1018n-looks-close-up · 84c5bb0cd33575cd263393f848b05fc66b7e0581 · run 52856828195 · no version · queued 31 Dec 01:52
-task 0863f · claude/nice-bell-ukoud4 · 331dc00ba48f0fab2c0dd651e3b568749d49a4dd · run 52867248973 · queued 31 Dec 02:00
-task 0886 · claude/affectionate-thompson-5ws5od · f54e6efd486d1aa2545f4cb6a546d62345eb3373 · run 52875544420 · queued 31 Dec 03:07
-task 1022 · claude/serene-feynman-okbctn · c802eb179cb329595b38d7be5cb0758ceec5ce5b · run 52878605713 · queued 31 Dec 03:33
 task 0629f · claude/fervent-dirac-y9p7j6 · 0fbe1f5fa5e4309dd7e7c123fc8db7c5b26b6784 · run 52879120933 · queued 31 Dec 04:04
 task 0904d · claude/amazing-dirac-eot1w0 · 56c380e4ce80b148e6f26aebd0ac0b6c1506e20e · run 52866346042 · queued 31 Dec 04:21
 
+## On the train
+
+train no version · train/no-version-31-Dec-0610 · a5ae638ef8039918740eb51c7386db6d1c610d6d · tasks 1018n · started 31 Dec 06:10
+task 1018n · task/1018n-looks-close-up · 84c5bb0cd33575cd263393f848b05fc66b7e0581 · run 52856828195 · no version · queued 31 Dec 01:52
+
 ## Left the train
 
-- 30 Dec 18:27 task 0979 sent back: train 0.2.738 (tasks 0979) red in run 52791605380 (tests/test_train_frame.py::test_a_sort_is_drawn_inside_its_size_and_its_limits) – fix, push, wait for green, queue again
-- 30 Dec 19:03 train 0.2.738 landed on main: tasks 1000e, 1000f, 0986, 0958, 1013b, 0989 (23b9e13)
-- 30 Dec 19:10 task 0863c waits for the next train: a conflict with task(s) 0987b, 0894f, 0888d in fresing_render/core/brand.py, which are not on main yet
-- 30 Dec 20:29 train 0.2.739 (tasks 0987b, 0894f, 0888d, 0990b, 1006c) red in run 52810498156 (Linux - test suite 71 stopped at its 19 minutes twice in tests/test_train_frame.py): no test failed – tasks 0987b, 0894f, 0888d, 0990b, 1006c wait again in front
-- 30 Dec 20:43 task 0863c waits for the next train: a conflict with task(s) 0987b, 0894f, 0888d, 0990b, 1006c in docs/COMPANY-USE.md, fresing_render/core/brand.py, fresing_render/licenses/COMPANY-USE.md, which are not on main yet
 - 30 Dec 22:30 train 0.2.739 landed on main: tasks 0987b, 0894f, 0888d, 0990b, 1006c (c87027a)
 - 30 Dec 22:38 task 0863c sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/core/brand.py, fresing_render/licenses/COMPANY-USE.md – merge main into your branch, push, queue again
 - 30 Dec 23:38 task 1016a sent back: tests/test_vehicle_bridges.py::test_diamond fails on main with this task alone, and passes on main without it «assert (1051.75, -7.7902950894534415) == approx((1051....7103 ± 0.001))» (train 0.2.740, run 52845704512, search 52853918285) – merge main into your branch, fix, push, wait for green, queue again
@@ -50,3 +44,8 @@ task 0904d · claude/amazing-dirac-eot1w0 · 56c380e4ce80b148e6f26aebd0ac0b6c150
 - 31 Dec 05:48 task 1018j sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
 - 31 Dec 05:48 task 1018k sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
 - 31 Dec 06:08 train 0.2.744 landed on main: tasks 1018i, 1018q, 1013e, 1029 (4c8ed59)
+- 31 Dec 06:10 task 1018l sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
+- 31 Dec 06:10 task 1018m sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
+- 31 Dec 06:10 task 0863f sent back: a conflict with main in fresing_render/core/workshop_site.py – merge main into your branch, push, queue again
+- 31 Dec 06:10 task 0886 sent back: a conflict with main in tools/guide_screens.py – merge main into your branch, push, queue again
+- 31 Dec 06:10 task 1022 sent back: a conflict with main in fresing_render/pccheck/lines/workspaces.py, tests/test_ci_tools.py – merge main into your branch, push, queue again
