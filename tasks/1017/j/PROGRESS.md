@@ -1,5 +1,8 @@
 # 1017j – The truck cab in one
 
+**31 Dec · 15:51 UTC** [All 18 pictures](../../1017_page/j/README.md) and [the ten trucks, counts and times](CHECK.md) are ready. The independent reader checked the four revised close-ups. The wheel is off only in the instrument detail. I’m finishing the report and checking the test timings.
+![Instruments](../../1017_page/j/instruments.jpg)
+
 **31 Dec · 15:39 UTC** The driver can reach the controls in all 38 layouts. The packed Show truck now meets the limit. The coolant hoses clear the fan blades in the three stepped cabs. I’m repeating the checks on the complete trucks.
 ![Lever grips](../../1017_page/j/levers.jpg) ![Seat](../../1017_page/j/seat.jpg) ![Bunk](../../1017_page/j/bed.jpg) ![Door](../../1017_page/j/door.jpg)
 
