@@ -1,5 +1,9 @@
 # 1035l · Churches, mosques, temples
 
+31 Dec 15:45 UTC · After the second review I closed the aisle ends, rebuilt the stave turret, added pagoda rails and repaired the brick plinth. Next I will check the night and village views.
+![Revised church in a village](../../1035_page/l/brick-village.jpg)
+![Upper floors with posts and rails](../../1035_page/l/pagoda.jpg)
+
 31 Dec 15:34 UTC · The first review spotted upright brick courses and a cropped roof. I changed the courses and camera. Next come the bell openings, plinth and tower roof.
 ![First brick church before corrections](first.jpg)
 
