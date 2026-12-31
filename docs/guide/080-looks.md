@@ -507,7 +507,8 @@ web 3D model the rust patches of bare steel keep their colour, the corners and e
 <img src="img/condition.jpg" alt="The same sample crane brand new, used, and old and rusty">
 
 **3 Looks > How worn, how dirty** says how old something looks: the thing you picked, a group, or the whole scene. It works for
-every machine, crane and piece of lifting gear, your own CAD models too.
+machines, cranes, lifting gear, your own CAD models and workshop furnishings. Outdoor fittings on a building
+share a choice. **Brand new** removes the wear. **Used** shows rubbed paint and dirt where the surface collects it.
 
 <img src="img/panel_3_wear.png" alt="The panel How worn, how dirty: for whom, the ready ones, six sliders">
 

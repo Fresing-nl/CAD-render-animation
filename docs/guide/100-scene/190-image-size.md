@@ -49,7 +49,12 @@ Open the fold **From near** under **Image size & render**:
   saving and Undo go back too.
 
 A thing you changed yourself – its shape, a material of its own, a modifier – stays as you made it, and so does one with the X-ray
-look or a Fade step. How worn it is: brand new, unless it stands on a machine you made worn.
+look or a Fade step. Set the wear under **3 Looks > How worn, how dirty**.
+
+Vehicles and buildings keep their own detail settings. A workshop set to **Shell** stays a shell.
+Where a full workshop has fittings, **Close-up** can replace a single lamp housing, vent or tap for the picture.
+The lamp still follows its switch. Workbenches and lifting gear can also show their fine shapes.
+The view returns to its ordinary shapes after the picture.
 
 <a id="save-picture"></a>
 **Was it saved?** The top row of the picture's window and the line under **Render image** say the same:

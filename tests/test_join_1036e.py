@@ -1,5 +1,7 @@
 """1036e – the approved pieces through the actual render switch and wear controls."""
 
+SECS = 78      # until a run has recorded it (task 1022)
+
 import numpy as np
 import pytest
 
@@ -86,3 +88,94 @@ def test_selected_fitting_and_its_lamp_leave_together(scene):
     close_up.drop()
     assert all(close_up.MODIFIER not in ob.modifiers for ob in (host, other))
     assert before == (host.data, other.data)
+
+
+@pytest.mark.parametrize("kind", ["workbench", "cabinet", "desk", "pallet_truck", "shelf", "steel_rack", "drums", "gas_rack", "weld_table", "ibc", "pallet", "tubes", "crates", "sacks"])
+def test_supported_from_the_floor(kind):
+    """A gap > 3 mm even between the pieces' bounding boxes means nothing could hold one up."""
+    from fresing_render.core import workshop_things_close as C
+    from fresing_render.core import workshop_things as T
+    look = {"cabinet": 2, "workbench": T.BOARD}.get(kind, 0)
+    if kind == "sacks":
+        f = C.load_form(18)
+    elif kind in ("tubes", "crates"):
+        f = C.form("pallet", {"tubes": 3, "crates": 11}[kind])
+    else:
+        f = C.form(kind, look)
+    lo, hi = np.array([v.min(0) for v in f.v]), np.array([v.max(0) for v in f.v])
+    reached = lo[:, 2] <= 0.003
+    new = reached.copy()
+    while new.any() and not reached.all():
+        rest = np.flatnonzero(~reached)
+        linked = np.ones((len(rest), new.sum()), bool)
+        for k in range(3):
+            linked &= (hi[rest, k, None] + .003 >= lo[new, k]) & (lo[rest, k, None] - .003 <= hi[new, k])
+        new[:] = False
+        new[rest] = linked.any(1)
+        reached |= new
+    assert reached.all(), (lo[~reached].min(0), hi[~reached].max(0))
+
+
+@pytest.mark.parametrize("near", [False, True])
+def test_parked_truck(near):
+    from fresing_render.core import surroundings as S
+    from fresing_render.core import workshop_things as T
+    shapes = T.shapes("pallet_truck", 0, *T.KINDS["pallet_truck"].size, near)
+    forks = [q for q in shapes if isinstance(q, S.Box) and q.sx > 1]
+    assert len(forks) == 2 and forks[0].y == -forks[1].y
+    wheels = [q for q in shapes if isinstance(q, S.Tube) and q.mat == "rubber"]
+    for q in forks:
+        assert q.z + q.sz == pytest.approx(.085)
+        rollers = [a for a in wheels if a.p0[1] < q.y < a.p1[1]]
+        assert len(rollers) == 2
+        assert all(0.08 < a.p0[0] - (q.x - q.sx / 2) < .25 and a.p0[2] == a.r for a in rollers)
+    pair = [q for q in wheels if q.r > .08]
+    assert len(pair) == 2 and all(q.p0[2] == q.r for q in pair)
+    tiller = next(q for q in shapes if isinstance(q, S.Tube) and q.mat == "guard")
+    assert tiller.p0[2] < .25 and 0 < tiller.p0[0] - pair[0].p0[0] < .10
+
+
+def test_mouse_reaches_grommet_and_no_desk_lead_ends_on_floor(monkeypatch):
+    from fresing_render.core import workshop_things_close as C
+    from fresing_render.core import workshop_things as T
+    from fresing_render.core.close_draw import Form
+
+    ends = []
+    wire = Form.wire
+
+    def trace(self, mat, path, *args, **kw):
+        if mat == "cable":
+            ends.append((self.M @ [*path[-1], 1])[:3])
+        return wire(self, mat, path, *args, **kw)
+
+    monkeypatch.setattr(Form, "wire", trace)
+    for i in range(T.KINDS["desk"].looks):
+        ends.clear()
+        C.form("desk", i)
+        _, depth, h = T.KINDS["desk"].size
+        assert any(np.linalg.norm(p - (0, depth / 2 - .045, h)) < .01 for p in ends), ends
+        assert all(p[2] > .1 or p[1] > depth / 2 for p in ends), ends
+
+
+def test_workshop_wear_belongs_to_the_host(scene):
+    from fresing_render.blender import maker_workshop as MW, maker_workshop_things as MT, workspaces
+    from fresing_render.core import workshop_gen as G
+
+    workspaces.use_all(scene)
+    MW.forget()
+    MW.new_from(scene, G.make("small", "M", 3).ws)
+    bpy.context.view_layer.update()
+    from fresing_render.blender import maker_things as place
+    assert place.TAG != MT.TAG and place.COLL_TAG != MT.STAMP
+    a, b = MT.objects(scene)[:2]
+    assert a[CO.START] == b[CO.START] == "NEARLY"
+    group = condition.make_set(scene, [a, b])
+    condition.set_group(scene, group, "SLIGHT")
+    condition.set_choice(scene, a, "NEW")
+    assert CO.EDGE not in a
+    assert b[CO.EDGE][0] == pytest.approx(CO.amounts("THING", "SLIGHT")["edge"])
+    condition.clear_inside(scene, "scene", None)
+    condition.set_scene(scene, "SLIGHT")
+    assert CO.VARY in a and CO.VARY in b
+    condition.set_scene(scene, "NEW")
+    assert CO.EDGE not in a and CO.EDGE not in b

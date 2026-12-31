@@ -698,7 +698,8 @@ def _under(scene, holder) -> tuple:
 
 def is_workshop(ob):
     from . import maker_workshop
-    return ob.type == "MESH" and str(ob.get(maker_workshop.TAG, "")).startswith("small ")
+    from . import maker_workshop_things
+    return ob.type == "MESH" and (maker_workshop_things.TAG in ob or str(ob.get(maker_workshop.TAG, "")).startswith("small "))
 
 
 def _follow_part(scene, holder) -> int:

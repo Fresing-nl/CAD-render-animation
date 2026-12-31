@@ -1,5 +1,11 @@
 # 1036e – Close-up, wear and light in one
 
+**18:29 UTC** · The parked truck has two 85 mm forks, tandem tip rollers and a pump under the tiller. The side view shows Brand new. The other shows Used.
+![Parked side view](side.jpg) ![Used truck](truck.jpg)
+
+**18:29 UTC** · All six desks send the mouse lead to the outlet. The wider support check also found gaps under storage, loads and signs. Next is edge light in stills and films.
+![Desk and outlet](desk.jpg) ![Lead at the mouse](mouse.jpg)
+
 **18:19 UTC** · The camera can pick a single fitting. The lamp keeps its switch and the two original meshes come back together. The 210-hall check passed. Next are the indoor things, including the truck and desk.
 
 **18:05 UTC** · Beams, hoists, hook blocks and clamps now change with the camera. The four Blender checks passed, and the paint tests cover shared copies and zero wear. Next are the outdoor fittings.

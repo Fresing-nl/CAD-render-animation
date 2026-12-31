@@ -355,6 +355,8 @@ def register():
     from .blender import maker_looks
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
     from .blender import maker_site, maker_site_view
+    from .blender import maker_workshop_things
+    maker_workshop_things.register()                  # task 0860d: the loose things in a workshop (AFTER, PROBLEMS)
     maker_site.register()                    # task 0630b: the buildings' ground (an AFTER hook)
     maker_site_view.register()               # task 0630b: a building taken hold of in the view (hover, drag, drawing)
     from .blender import maker_roads_view
@@ -601,6 +603,8 @@ def unregister():
     from .blender import maker_falls_view
     maker_falls_view.unregister()
     maker_site.unregister()
+    from .blender import maker_workshop_things
+    maker_workshop_things.unregister()
     from .blender import maker_looks
     maker_looks.unregister()
     from .blender import maker_looks

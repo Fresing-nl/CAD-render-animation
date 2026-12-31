@@ -20969,6 +20969,7 @@
     "blender/lifting_around.py",
     "blender/lifting_deck.py",
     "blender/maker_water.py",
+    "blender/maker_workshop_things.py",
     "blender/ocean_floor.py",
     "blender/paths_sea.py",
     "blender/people.py",
@@ -23137,6 +23138,12 @@
    ],
    "kind": "derived"
   },
+  "fr_load": {
+   "files": [
+    "blender/maker_workshop_things.py"
+   ],
+   "kind": "derived"
+  },
   "fr_load_box": {
    "files": [
     "blender/clash.py",
@@ -23144,6 +23151,12 @@
     "blender/lifting.py",
     "blender/tour_sets/multi_lift.py",
     "blender/vessel_motion.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_load_turn": {
+   "files": [
+    "blender/maker_workshop_things.py"
    ],
    "kind": "derived"
   },
@@ -25950,6 +25963,12 @@
    ],
    "kind": "derived"
   },
+  "fr_stock_piece": {
+   "files": [
+    "blender/close_mesh.py"
+   ],
+   "kind": "derived"
+  },
   "fr_strength": {
    "files": [
     "blender/surroundings.py"
@@ -26951,6 +26970,7 @@
     "blender/float_wet.py",
     "blender/maker_scatter.py",
     "blender/maker_scatter_view.py",
+    "blender/maker_workshop_things.py",
     "blender/plant_close.py",
     "blender/props_scale.py",
     "blender/rail_beside.py",
@@ -27800,6 +27820,30 @@
     "blender/maker_looks_small.py"
    ],
    "kind": "derived"
+  },
+  "fr_ws_thing": {
+   "files": [
+    "blender/maker_workshop_things.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_ws_thing_mat": {
+   "files": [
+    "blender/maker_workshop_things.py"
+   ],
+   "kind": "stamp"
+  },
+  "fr_ws_thing_mesh": {
+   "files": [
+    "blender/maker_workshop_things.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_things": {
+   "files": [
+    "blender/maker_workshop_things.py"
+   ],
+   "kind": "stamp"
   },
   "fr_ws_version": {
    "files": [
