@@ -373,6 +373,14 @@ def test_pc_check_and_tour_pieces_carry_what_their_lines_need():
             assert set(w["own"].split(",")) <= set(only) and w["lines"] == len(only)
 
 
+def test_subsecond_samples_do_not_trigger_a_slowdown(monkeypatch):
+    import ci_slow
+    key = "heavy.explode"
+    monkeypatch.setattr(ci_slow, "read", lambda: {key: dict(enumerate([0.1] * 5))})
+    assert ci_slow.compare({key: 0.8}) == ([], [])
+    assert tuple(map(len, ci_slow.compare({key: 1.0}))) == (1, 1)
+
+
 def test_five_green_measurements_per_key(tmp_path, monkeypatch):
     import ci_slow
     path = tmp_path / "times.json"
@@ -1058,7 +1066,7 @@ def test_workflow_runs_windows_in_parts_and_judges_lane_runs():
         assert f"matrix.part.part == '{part}'" in text
 
 
-def test_only_the_listed_test_and_reason_can_skip(tmp_path):
+def test_only_known_reasons_can_skip(tmp_path):
     xml = tmp_path / "result.xml"
     reason = "Blender's meshopt bridge not found"
     node = "test_filters_match_blenders_meshopt"
@@ -1070,7 +1078,10 @@ def test_only_the_listed_test_and_reason_can_skip(tmp_path):
         return ci_pytest_summary.summarize(xml)
 
     assert verdict(node, reason)[2] == 0
-    assert verdict("test_other", reason)[2] == 1
+    for known in (reason, "no browser (GitHub's Linux runners)", "the Windows window"):
+        assert verdict("test_other", known)[2] == 0
+        assert verdict("test_other", known + " unexpectedly")[2] == 1
+    assert verdict("test_other", "could not import 'bpy'")[2] == 1
     assert verdict(node, reason + " unexpectedly")[2] == 1
     assert "Listed skip ran" in verdict(node, None)[0]
 

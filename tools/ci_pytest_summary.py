@@ -18,7 +18,8 @@ import sys
 import xml.etree.ElementTree as ET
 
 
-# Exact JUnit module, function and reason. Parameter cases of a function share its requirement.
+# Keep test names for reporting when a previously skipped check runs.
+# The same missing facility can affect other tests, so only the exact reason decides a skip.
 EXPECTED_SKIPS = {
     "tests.test_compat_projects::test_a_kept_project_opens_in_this_version":
         "got empty parameter set for (folder)",
@@ -72,6 +73,8 @@ EXPECTED_SKIPS = {
         "no real Blender here",
     "tests.test_terrain_save_breakers::test_real_undo_and_redo_in_a_real_blender":
         "no real Blender here",
+    "tests.test_update_window::test_the_windows_window_shows_follows_and_closes":
+        "the Windows window",
     "tests.test_user_guide::test_the_box_and_the_contents_in_a_browser":
         "no Chromium-family browser on this machine",
     "tests.test_vehicle_combos_keep::test_a_hundred_trailers_by_chance_with_a_real_ctrl_z":
@@ -111,6 +114,7 @@ EXPECTED_SKIPS = {
     "tests.test_workspaces::test_keep_sections_as_i_left_them":
         "no add-on preferences in this run",
 }
+KNOWN_REASONS = frozenset(EXPECTED_SKIPS.values())
 
 
 def file_seconds(path: str) -> dict[str, float]:
@@ -145,11 +149,10 @@ def summarize(path: str, title: str = "") -> tuple[str, list[tuple[str, str]], i
                 failed.append((name, " ".join(msg[:3])[:300]))
                 break
         sk = case.find("skipped")
-        reason = EXPECTED_SKIPS.get(name.partition("[")[0])
         if sk is None:
-            if reason is not None:
+            if name.partition("[")[0] in EXPECTED_SKIPS:
                 ran.append(name)
-        elif sk.get("type") == "pytest.xfail" or (reason is not None and sk.get("message") == reason):
+        elif sk.get("type") == "pytest.xfail" or sk.get("message") in KNOWN_REASONS:
             expected += 1
         else:
             unexpected.append(f"{name} – {sk.get('message') or 'no reason'}")

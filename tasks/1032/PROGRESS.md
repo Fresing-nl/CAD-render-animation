@@ -1,5 +1,7 @@
 # 1032 – Three tests that turn good work red
 
+14:39 UTC – Brought in 1022 from main. All three failures reproduced. Checking the fixes against the two earlier branches while the Actions logs are unavailable.
+
 12:38 UTC – Precheck passed. All four new sets built and logged their times. The plan has 171 jobs, the longest suite takes 8 minutes by plan. Full run requested for the lead.
 
 12:34 UTC – All 100 interruptions passed. The planner names missing times. A doubled load, two workshops and two rail builds each exceeded their work limits. Next comes the final check.

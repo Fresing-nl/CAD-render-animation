@@ -9,6 +9,7 @@ from statistics import median
 
 HISTORY = Path(__file__).with_suffix(".json")
 COUNT = 5
+MIN_SECONDS = 1.0  # Subsecond samples can vary by several multiples on shared runners.
 
 
 def read():
@@ -31,7 +32,7 @@ def compare(samples):
     notes, failures = [], []
     for key, seconds in samples.items():
         runs = data.get(key, {})
-        if len(runs) != COUNT:
+        if seconds < MIN_SECONDS or len(runs) != COUNT:
             continue
         middle = median(runs.values())
         if middle <= 0 or seconds < round(1.5 * middle, 9):
