@@ -12,6 +12,7 @@ def nl():
     foot = p + n * f.posts[-1]
     look(sc, foot + n * 1.45 - a * 1.7 + Z * 0.35, foot + Z * -0.28, 30)
     snap(sc, "nl_foot")
+    snap(sc, "nl_foot_grey", grey=True)
     look(sc, foot + n * 1.9 - a * 0.9 + Z * 1.6, foot + Z * 1.35, 35)
     snap(sc, "nl_signs")
     look(sc, p - a * 3.0 + n * 0.2 + Z * 5.7, p + n * 1.6 + Z * 6.7, 30)

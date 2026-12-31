@@ -112,6 +112,7 @@ near the camera is 0904b's. `rail_make.lift(laid)` = from the ground to the rail
 `sink` how much lower the ballast is made (room for its own mesh), `fill` / `cut` the slopes, `open` = ((track, from, to), …)
 metres that touch no ground (a bridge, a tunnel; where a track runs 5.5 m or more over another it opens by itself). The stamp
 comes after roads and rivers (order 36): **a level crossing needs a stamp of its own above it** (0904f). A turntable's pit is dug since 0904d (`rail_bed.tables`).
+`wide` = ((track, from, to, side, metres beside its middle), …): level ground under a platform (task 0904f2); `blender/rail_side.level_ground` sets it, nobody else.
 
 ## Changed late (26 Dec 2026) – for a branch that started from 0904a's before that
 

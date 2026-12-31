@@ -235,7 +235,7 @@ def _post_lattice(s, close):
                 a, b = (-sg * a0, q * b0, z), (sg * a1, q * b1, z + step)
                 _bar(s, a, b, 0.045, 0.007 if close else 0.012, up=(0, 1, 0))
             if close > 1:                                              # a gusset and two rivets where a bar meets its angles
-                for e, k in ((a, 0.09), (b, -0.0)):
+                for e in ((a, b) if i == 0 else (b,)):                 # (the next bar begins where this one ends)
                     e = np.array(e, float)
                     flat, out = (1, 0) if face < 2 else (0, 1)
                     inward = np.zeros(3)
@@ -244,7 +244,7 @@ def _post_lattice(s, close):
                     n = np.zeros(3)
                     n[out] = q
                     for j in (0.3, 1.3):
-                        _rivet(s, e + inward * j + (0, 0, k * 0.0 + (0.022 if sg > 0 else -0.022) * (j - 0.8) * (1 if e[2] > z + 0.1 else -1)), n)
+                        _rivet(s, e + inward * j + (0, 0, (0.022 if sg > 0 else -0.022) * (j - 0.8) * (1 if e[2] > z + 0.1 else -1)), n)
         z += step
         i += 1
     if close > 1:                                                      # plates that tie the angles together below and above
@@ -389,9 +389,9 @@ def _beam_lattice(s, close):
     k = 0.006 if close else 0.012
     for sx in (-1, 1):
         for y0, y1 in ((0.0, 0.5 * TRUSS), (TRUSS, 0.5 * TRUSS)):
-            _bar(s, (sx * (a - 0.004), y0, -h + 0.02), (sx * (a - 0.004), y1, h - 0.02), 0.045, k, up=(1, 0, 0))
+            _bar(s, (sx * (a - 0.0045), y0, -h + 0.02), (sx * (a - 0.0045), y1, h - 0.02), 0.045, k, up=(1, 0, 0))
     for sz in (-1, 1):
-        _bar(s, (-a + 0.02, 0.0, sz * (h - 0.004)), (a - 0.02, TRUSS, sz * (h - 0.004)), 0.040, k)
+        _bar(s, (-a + 0.02, 0.0, sz * (h - 0.0045)), (a - 0.02, TRUSS, sz * (h - 0.0045)), 0.040, k)
     if close > 1:                                                      # gussets with their rivets where the bars meet
         for sx in (-1, 1):
             for sz, y in ((-1, 0.0), (-1, TRUSS), (1, 0.5 * TRUSS)):

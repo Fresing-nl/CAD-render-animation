@@ -175,7 +175,7 @@ def _stone(b):
     b.done(c, 0.9, b.bump(b.noise(at, 60.0, 4.0, 0.7), 0.004, 0.7))
 
 
-LIT = 2.6                       # how bright a signal's lamp is beside a sunny day
+LIT = 1.9                       # how bright a signal's lamp is beside a sunny day
 _MAKE = {"finish": _finish, "concrete": _concrete,
          "porcelain": _plain((0.085, 0.036, 0.022), 0.16, 0.0, 0.35),
          "composite": _plain((0.150, 0.152, 0.155), 0.45, 0.0, 0.45, (0.115, 0.100, 0.090)),

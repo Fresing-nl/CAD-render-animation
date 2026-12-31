@@ -516,7 +516,11 @@ class Overhead:
                 self.wished.append(p.at(np.array([s]))["mid"][0, :2])
                 rows.pop(i)
         rows += [(s, s) for (s,) in mine(W.own) if p.closed or p.lo <= s <= p.hi]
-        return sorted(rows, key=lambda q: q[1])
+        one = []                                           # moved onto another post, or past the end where one stands: one post, not two
+        for q in sorted(rows, key=lambda q: (not p.closed and q[0] not in (p.lo, p.hi), q[0] == q[1], q[1])):
+            if all(p.around(q[1], x) > 1.0 for x in (*have, *(r[1] for r in one))):
+                one.append(q)
+        return sorted(one, key=lambda q: q[1])
 
     def _beside(self, p: Path) -> list:
         """The metres of ``p`` beside which the user moved a gate or took one away: no post is put there instead."""
@@ -590,7 +594,7 @@ class Overhead:
     def _posts(self, i: int, f: Frame):
         k = f.kind
         f.flats = self._flats(f)
-        if f.stop and not any(abs(b) < CLEAR for b in f.others if b):
+        if f.stop and not any(abs(b) < CLEAR for b in f.others if b) and not any(a - 0.3 < 0.0 < b + 0.3 for a, b in f.flats):
             f.posts, f.over = [0.0], ""
             return
         f.holds.sort(key=lambda h: -h.b)
@@ -634,7 +638,8 @@ class Overhead:
                 f.over = "ropes"
             if left - right > BEAM_MOST:                                # room for a post between two tracks: there
                 t = sorted(x for x in f.others if right < x < left)
-                gaps = [(y - x, 0.5 * (x + y)) for x, y in zip(t, t[1:]) if y - x >= 2 * CLEAR - 0.6]
+                gaps = [(y - x, 0.5 * (x + y)) for x, y in zip(t, t[1:]) if y - x >= 2 * CLEAR - 0.6 and
+                        not any(a - 0.3 < 0.5 * (x + y) < b + 0.3 for a, b in f.flats)]                     # (nor on a platform)
                 if gaps:
                     f.posts.append(min(gaps, key=lambda q: abs(q[1] - 0.5 * (left + right)))[1])
             if f.over == "beam" and max(-np.diff(sorted(f.posts, reverse=True))) > 21.0:

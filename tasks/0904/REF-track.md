@@ -574,6 +574,26 @@ Nearest to the track's middle: nothing within ~2.5 m but platforms, low signals 
 
 Trams (street): poles, stops 30–45 m long, low signals with a white bar on black [E].
 
+### 3.6 What the near level of the masts and the trackside things use (task 0904f2, 31 Dec 2026)
+
+Same marks: [O] opened, [S] from a search result's text, [E] estimate. **No photo was laid beside our pictures**; what has no source is a guess that looks right.
+
+| Thing | Used in the app | From |
+| --- | --- | --- |
+| Foot of an H-beam post | concrete block, 20–30 mm of grout, plate 30 mm, four bolts with double nuts, small stiffeners, a strap to the nearest rail | parts [O, 3.1's material study]; thicknesses, grout, strap [E] |
+| Lattice post | four angles 75 mm, flat bars 45 mm crosswise, rivets at each joint, tie plates above and below | [E] |
+| Number plate | white, black digits, 1.7–2 m up. Germany: line km + running number | DE [O: [OpenStreetMap](https://wiki.openstreetmap.org/wiki/DE:Tag:power%3Dcatenary_mast)]; the Dutch layout [E] |
+| Warning sign, bird guard, switch with rod and box, guide and guard of the weights | one general form each | that they are there [S]; form and size [E] |
+| Main signal NL | black board, white rim, green / yellow / red from the top; 0.56 x 1.42 m; lamps' middle about 4.3 m up; mast 2.5–3 m beside the track | lamps and board [O, 3.2]; sizes [E] |
+| Side of the signal | right: NL, DE, US · left: BE, FR, GB | [O, 3.2] |
+| Guide line for blind people | ribbed, at least 0.30 m wide, normally 1.5 m from the edge, 0.60 m free on either side, studs where it bends or a stair begins | [O: [ProRail, route guidance at stations](https://www.prorail.nl/siteassets/homepage/reizen/documenten/brochure-routegeleiding-op-stations-zonder-afbeeldingen.pdf)] |
+| Platform height, edge | the table of 3.3; tram 0.30 m high, 1.30 m from the middle | 3.3 |
+| Platform lamps | every 22 m, 5 m high | spacing [E, 3.3] |
+| Track beacons | 0.50 x 0.40 x 0.07 m, two 3 m apart, at each signal and before it | [E, 3.5]; counts [O] |
+| Cabinet, small house, trough | 1.0–1.2 m wide · 3.4 x 2.5 x 2.8 m · 0.34 m wide with lids of 0.5 m | [E, 3.5] |
+| Kilometre board | every 100 m | [E, 3.5] |
+| Fences, noise walls | 1.0–2.0 m high; walls 2.0 m unless said otherwise, posts every 4 m | heights and kinds [O, 3.5]; posts [E] |
+
 ---
 
 ## Part 4 – Bends, slopes, room

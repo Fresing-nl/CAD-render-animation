@@ -13,7 +13,7 @@ import numpy as np
 from .rail_beside_shapes import _bar, _fix, _nut, _rod, _spun, part
 from .rail_shapes import _box, _loft, _wire
 
-VERSION = 1
+VERSION = 2
 
 # ---------------------------------------------------------------------------------------------------- outlines of boards
 
@@ -34,7 +34,7 @@ def _plate(s, outline, y0, y1, mat, at=(0.0, 0.0)):
 
 def _head(s, close, w, h, r, rim, box=None):
     """A signal's board, its middle at 0, its face at y = 0: black, with a white edge ``rim`` wide; the case behind it."""
-    n = (2, 4, 9)[close]
+    n = (2, 4, 9)[close] if r < 0.2 else (4, 9, 16)[close]             # (a round one asks for more)
     if rim:
         _plate(s, _round(w, h, r, n), -0.006, 0.0, "white")
         _plate(s, _round(w - 2 * rim, h - 2 * rim, max(r - rim, 0.01), n), -0.004, 0.0025, "black")
@@ -140,7 +140,7 @@ def _sig_stage(s, close):
     k = (4, 6, 8)[close]
     for x in (-0.40, 0.40):
         _bar(s, (x, -0.95, -0.03), (x, 0.0, -0.03), 0.008, 0.06, "finish")
-    _bar(s, (-0.40, -0.95, -0.03), (0.40, -0.95, -0.03), 0.008, 0.06, "finish")
+    _bar(s, (-0.396, -0.95, -0.031), (0.396, -0.95, -0.031), 0.008, 0.06, "finish")
     if close:
         for i in range(27 if close > 1 else 9):
             y = -0.93 + 0.90 * i / (26 if close > 1 else 8)
@@ -149,7 +149,7 @@ def _sig_stage(s, close):
             for x in np.linspace(-0.30, 0.30, 7):
                 _rod(s, (x, -0.95, -0.003), (x, 0.0, -0.003), 0.003, 5, "finish")
     else:
-        s.add(*_box(-0.40, 0.40, -0.95, 0.0, -0.02, 0.0), "finish")
+        s.add(*_box(-0.396, 0.396, -0.946, 0.0, -0.02, -0.002), "finish")
     for z in (0.50, 1.0):
         s.add(*_wire([(-0.40, -0.06, z), (-0.40, -0.95, z), (0.40, -0.95, z), (0.40, -0.06, z)], 0.015, k), "finish")
     for x, y in ((-0.40, -0.95), (0.40, -0.95), (-0.40, -0.06), (0.40, -0.06)):
@@ -187,7 +187,7 @@ def _digit_box(s, close):
 def _clips(s, close, w):
     if close > 1:
         for z in (-0.12, 0.12):
-            _bar(s, (-0.40 * w, -0.012, z), (0.40 * w, -0.012, z), 0.018, 0.030, "alu", up=(0, 1, 0))
+            s.add(*_box(-0.40 * w, 0.40 * w, -0.020, -0.004, z - 0.015, z + 0.015), "alu")
             _spun(s, [(0.034, z - 0.014), (0.034, z + 0.014)], 16, "steel", False, at=(0.0, -0.050, 0.0))
 
 
@@ -297,7 +297,7 @@ def _house(s, close):
         return
     for x in (-0.57, 0.57):                                            # where the wall's pieces meet
         s.add(*_box(x - 0.006, x + 0.006, -1.254, -1.249, 0.16, 2.70), "black")
-    for a, b, c, d in ((-1.36, -1.30, 0.16, 2.38), (-0.30, -0.24, 0.16, 2.38), (-1.36, -0.24, 2.32, 2.38)):
+    for a, b, c, d in ((-1.36, -1.30, 0.16, 2.32), (-0.30, -0.24, 0.16, 2.32), (-1.36, -0.24, 2.32, 2.38)):
         s.add(*_box(a, b, 1.23, 1.285, c, d), "finish")
     for i in range(11 if close > 1 else 6):
         z = 1.58 + i * (0.052 if close > 1 else 0.095)

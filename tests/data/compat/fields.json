@@ -22144,7 +22144,8 @@
    "files": [
     "blender/chain_make.py",
     "blender/doublearm.py",
-    "blender/joints.py"
+    "blender/joints.py",
+    "blender/lifting_zones.py"
    ],
    "kind": "derived"
   },
@@ -23993,6 +23994,18 @@
    ],
    "kind": "derived"
   },
+  "fr_rail_side_look": {
+   "files": [
+    "blender/rail_side_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rail_side_mat": {
+   "files": [
+    "blender/rail_side_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_rail_where": {
    "files": [
     "blender/rail_points.py"
@@ -24041,6 +24054,18 @@
    ],
    "kind": "derived"
   },
+  "fr_rb_fine": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rb_from": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "derived"
+  },
   "fr_rb_gone": {
    "files": [
     "blender/rail_beside.py"
@@ -24071,6 +24096,12 @@
    ],
    "kind": "derived"
   },
+  "fr_rb_run": {
+   "files": [
+    "blender/rail_beside_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_rb_size": {
    "files": [
     "blender/rail_beside.py"
@@ -24078,6 +24109,12 @@
    "kind": "derived"
   },
   "fr_rb_small": {
+   "files": [
+    "blender/rail_beside.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rb_to": {
    "files": [
     "blender/rail_beside.py"
    ],

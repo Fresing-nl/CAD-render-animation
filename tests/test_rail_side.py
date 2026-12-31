@@ -325,3 +325,90 @@ def test_a_shape_has_three_levels_each_lighter(name):
     boxes = [(np.asarray(q["co"]).reshape(-1, 3).min(0), np.asarray(q["co"]).reshape(-1, 3).max(0)) for q in a]
     for lo, hi in boxes[1:]:
         assert np.abs(lo - boxes[0][0]).max() < 0.45 and np.abs(hi - boxes[0][1]).max() < 0.65, name
+
+
+COVERED = {"wheel", "warn", "switch", "clamp_beam", "bond", "wall_stone"}      # faces inside a hub, behind a plate, between two baskets
+
+
+def in_one_plane(name, level) -> list:
+    """Pairs of faces that lie in the same plane, look the same way and cover each other: Cycles draws those black."""
+    s = BS.shape(name, level).arrays()
+    co, end = s["co"], np.cumsum(s["counts"])
+    planes: dict = {}
+    for i, (a, b) in enumerate(zip(end - s["counts"], end)):
+        P = co[s["loops"][a:b]]
+        n = np.cross(P - P[0], np.roll(P, -1, 0) - P[0]).sum(0)
+        area = np.linalg.norm(n) / 2
+        if area < 1e-4 or s["mat"][i] in (BS.MAT["print"], BS.MAT["yellow"]):   # too small; black as it is; a plate's back
+            continue
+        n = n / (2 * area)
+        if n[2] < -0.99:                                   # stands on something
+            continue
+        planes.setdefault((*np.round(n, 3) + 0.0, round(float(n @ P[0]) / 1e-4)), []).append((i, P, n))
+    out = []
+    for faces in planes.values():
+        for i, P, n in faces:
+            for j, Q, _ in faces:
+                if i == j:
+                    continue
+                c = P.mean(0)
+                e = np.roll(Q, -1, 0) - Q
+                X = np.vstack([c, c + 0.9 * (P - c)])
+                inside = (np.einsum("ijk,k->ij", np.cross(e[None], X[:, None] - Q[None]), n) > 1e-7).all(1)
+                if inside.any():
+                    out.append((i, j, tuple(np.round(X[inside][0], 3))))
+    return out
+
+
+@pytest.mark.parametrize("level", BS.LEVELS)
+def test_no_two_faces_in_one_place(level):
+    """A door's frame of three boxes crossed at its corners: two black squares in the picture."""
+    bad = {n: in_one_plane(n, level)[:3] for n in BS.PARTS if n not in COVERED}
+    assert {n: v for n, v in bad.items() if v} == {}
+
+
+@pytest.mark.parametrize("name", ("board_square", "board_round", "board_km", "board_end"))
+def test_nothing_of_the_back_comes_through_a_board(name):
+    """The bars that hold a board to its post lay across its number (seen in a picture)."""
+    s = BS.shape(name, "fine").arrays()
+    for i, (n, end) in enumerate(zip(s["counts"], np.cumsum(s["counts"]))):
+        if s["mat"][i] in (BS.MAT["alu"], BS.MAT["steel"]):
+            assert s["co"][s["loops"][end - n:end]][:, 1].max() < -0.002
+
+
+@pytest.mark.parametrize("seed", (1022, 1024, 1028, 1041, 1058, 2003, 2011, 2019))
+def test_platforms_and_posts_by_chance(seed):
+    """Tracks, a yard, platforms anywhere and posts a user drags into them: no post in a platform, nothing in something else. (The first
+    five went wrong: a post between two tracks, the post behind a buffer, a post dragged past the track's end into the one there.)"""
+    r = np.random.default_rng(seed)
+    long, use = float(r.uniform(600, 1200)), str(r.choice(["main", "side", "tram"]))
+    many, gap = int(r.integers(2, 4)), float(r.choice([4.0, 9.0, 11.0]))
+    bend = float(r.uniform(-0.2, 0.2)) * long * float(r.random() < 0.6)
+    net = N.Net(str(r.choice(["NL", "DE", "BE", "GB", "US"])), (N.Track("t1", ((0, 0), (0.5 * long, 0), (long, bend)) if bend else ((0, 0), (long, 0)), use=use),
+                                                                *(N.Track(f"t{j}", (), beside=("t1", gap * (j - 1)), use=use) for j in range(2, many + 1))))
+    try:
+        net, *_ = M.yard(net, "t1", float(r.uniform(60, 0.4 * long)), int(r.integers(1, 5)), float(r.uniform(80, 300)), "right", use="side")
+    except N.RailError:
+        pass
+    a = float(r.uniform(0, 0.7 * long))
+    longs = (SD.Long("p", "platform", str(r.choice(["t1", "t2"])), a, a + float(r.uniform(60, 250)), int(r.choice([-1, 1])), wide=float(r.choice([0, 3, 6]))),
+             SD.Long("f", "fence_mesh", "t1", 0, 200, -1))
+    wire = W.Wire(kind="tram_arm" if use == "tram" else str(r.choice(["de_main", "nl_old", "us_main"])))
+    b, o = made(net, SD.Side(longs=longs), wire)
+    for i in r.integers(len(o.frames), size=3):
+        f = o.frames[int(i)]
+        wire = replace(wire, own=(*wire.own, ("t1", a + 5.0), ("t1", a + 5.0)),
+                       moved=tuple({q[:2]: q for q in (*wire.moved, (f.track, f.auto, float(r.choice([a + 20.0, 5000.0]))))}.values()))
+    b, o = made(net, SD.Side(longs=longs), wire)
+    import fresing_render.core.rail_wire_parts as WP
+    for q in (WP.overhead(o)[0], SP.things(b)[0]):
+        q = q.arrays()
+        assert np.isfinite(q["at"]).all() and np.isfinite(q["quat"]).all()
+    P = np.array([o.post_at(f, j)[:2] for f in o.frames for j in range(len(f.posts)) if j not in f.same])
+    X = np.array([q.at[:2] for q in b.things if q.kind not in ("balise", "trough", "end_board")]).reshape(-1, 2)
+    for s in b.strips:
+        assert s.long.kind != "platform" or not s.covers(P[:, 0], P[:, 1], 0.05).any()
+        assert not len(X) or not s.covers(X[:, 0], X[:, 1], 0.0).any()
+    A = np.concatenate([P, X])
+    D = np.linalg.norm(A[:, None] - A[None], axis=2) + 99.0 * np.eye(len(A))
+    assert D.min() > 0.5

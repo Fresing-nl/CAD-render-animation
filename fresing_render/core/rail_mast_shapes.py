@@ -125,13 +125,13 @@ def _lattice_seat(s, close):
         x = q * 0.140
         for z, up in ((-0.30, -1), (0.30, 1)):
             _gusset(s, (x, 0.02, z), (0, 0.40, 0), (0, 0, up * 0.34), 0.010)
-            s.add(*_box(*sorted((x, x + q * 0.060)), 0.02, 0.45, *sorted((z, z + up * 0.008))), "finish")
+            s.add(*_box(*sorted((x + q * 0.001, x + q * 0.060)), 0.021, 0.45, *sorted((z - up * 0.001, z + up * 0.008))), "finish")
             if close > 1:
                 for y in (0.07, 0.15, 0.23, 0.31):
                     _rivet(s, (x + q * 0.005, y, z + up * 0.04), (q, 0, 0))
                 for v in (0.11, 0.19, 0.27):
                     _rivet(s, (x + q * 0.005, 0.055, z + up * v), (q, 0, 0))
-        s.add(*_box(*sorted((x, x + q * 0.008)), -0.10, 0.12, -0.33, 0.33), "finish")
+        s.add(*_box(*sorted((x - q * 0.001, x + q * 0.008)), -0.10, 0.12, -0.33, 0.33), "finish")
 
 
 @part("band", 35.0, 160.0, 12.0)
@@ -141,7 +141,7 @@ def _band(s, close):
     _spun(s, [(0.150, -0.034), (0.157, -0.034), (0.157, 0.034), (0.150, 0.034)], n, "steel", False)
     for q in (-1, 1):
         for v in (-0.016, 0.006):
-            s.add(*_box(*sorted((q * 0.150, q * 0.205)), v, v + 0.010, -0.034, 0.034, 0.004 if close > 1 else 0.0), "steel")
+            s.add(*_box(*sorted((q * 0.150, q * 0.205)), v, v + 0.010, -0.033, 0.033, 0.004 if close > 1 else 0.0), "steel")
         if close:
             _nut(s, (q * 0.183, 0.016, 0.0), 0.019, 0.030, (0, 1, 0)) if close > 1 else None
 

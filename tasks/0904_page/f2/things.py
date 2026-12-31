@@ -30,6 +30,7 @@ def platform():
     x = 0.0
     look(sc, (x - 14, 8.4, 2.5), (x + 25, 6.6, 1.6), 24)
     snap(sc, "platform")
+    snap(sc, "platform_grey", grey=True)
     look(sc, (x + 4, 7.6, 2.35), (x + 9, 5.6, 0.75), 28)
     snap(sc, "platform_edge")
     look(sc, (-46, 0.0, 2.8), (10, 3.0, 1.0), 28)
@@ -78,7 +79,20 @@ def fences():
         x = -200 + 73 + 30 * i
         off = b.strips[i].long.off or b.strips[i].kind.off
         look(sc, (x - 4.5, off - 5.0, 1.0), (x, off, 0.45), 30)
-        snap(sc, k)
+        snap(sc, k, small=True)
+
+
+def changes():
+    """One signal at three moments of a film, and the platform without colour."""
+    sc, o, b = both(double("NL", long=900), W.Wire(), SD.Side(), low=-0.75)
+    i = next(i for i, q in enumerate(b.things) if q.kind == "signal")
+    b = SB.set_signal(sc, i, ((1, "stop"), (40, "caution"), (80, "go")))
+    q = b.things[i]
+    p, a, l = Vector(q.at), Vector(q.ahead), Vector(q.left)
+    look(sc, p - a * 5.5 + l * 1.2 + Z * 3.2, p + Z * 4.3, 40)
+    for n, f in (("stop", 10), ("caution", 50), ("go", 90)):
+        sc.frame_set(f)
+        snap(sc, f"changes_{n}", small=True)
 
 
 def yard():
@@ -86,7 +100,7 @@ def yard():
     from fresing_render.core import rail_make as RM
     net, *_ = RM.yard(double("NL", long=900), "t1", 420.0, 3, 260.0, "right", use="side", both=False)
     sc, o, b = both(net, W.Wire(), SD.Side(longs=(SD.Long("p", "platform", "t2", 330, 520, 1),)))
-    look(sc, (20, -52, 24), (95, -4, 0), 30)
+    look(sc, (52, -30, 26), (100, -1, 0), 30)
     snap(sc, "yard")
     look(sc, (66, -30, 5), (95, -8, 0.5), 30)
     snap(sc, "yard_low")
@@ -112,7 +126,7 @@ def land():
         q = thing(b, "signal")
         p, a, l = Vector(q.at), Vector(q.ahead), Vector(q.left)
         look(sc, p - a * 9 + l * 2.0 + Z * 2.0, p + Z * 2.6, 32)
-        snap(sc, f"signal_{c}")
+        snap(sc, f"signal_{c}", small=True)
 
 
 def island():
@@ -134,10 +148,10 @@ def stone():
     net = N.Net("NL", (N.Track("t1", ((-200, 0), (200, 0)), use="main"),))
     sc, o, b = both(net, None, SD.Side(by_itself=False, longs=(SD.Long("w", "wall_stone", "t1", 100, 300, 1),)))
     look(sc, (-5, 0.4, 0.9), (-1, 5.5, 0.5), 28)
-    snap(sc, "wall_stone")
+    snap(sc, "wall_stone", small=True)
 
 
-GROUPS = {k: v for k, v in globals().items() if k in ("platform", "signals", "small", "fences", "yard", "land", "stone", "island", "tram")}
+GROUPS = {k: v for k, v in globals().items() if k in ("platform", "signals", "small", "fences", "yard", "changes", "land", "stone", "island", "tram")}
 if __name__ == "__main__":
     for g in sys.argv[1:] or GROUPS:
         GROUPS[g]()

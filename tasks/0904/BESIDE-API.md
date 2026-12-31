@@ -1,4 +1,4 @@
-# Beside and above the track – how others use it (task 0904f, first half: overhead line and third rail)
+# Beside and above the track – how others use it (tasks 0904f and 0904f2)
 
 For 0904c (the page), 0904f2 (signals, platforms and the rest), 0905e (trains), 0906b (real places). `from fresing_render.blender import
 rail_beside`. Everything is metres; tracks and nets: `RAIL-API.md`; the tracks in the scene: `LOOK-API.md`.
@@ -40,13 +40,28 @@ problem). Heights: 4.70 m (GB) … 6.70 m (US). A third rail: `o.third["t1"]` �
 `Wire.given = (("t1", (12.0, 61.5, …)),)`: real posts of a track by its metre; the app then puts none of its own between them. ProRail's beams, arms
 and stays are not read: what goes across comes from the kind.
 
-## For 0904f2 (signals, platforms, buffer stops, fences …)
+## Beside the track (0904f2): signals, boards, platforms, fences, noise walls
 
-- **A new part** = a function with `@part(name, near, gone)` in `core/rail_beside_shapes.py` (metres, x along the track, two levels); it is drawn a thousand
-  times for nothing. Put it down with `rail_wire_parts.Parts.put(name, place, x, z, stretch)`; add your parts to `rail_beside._cells`.
-- **Choices:** the text `fr_rail_beside_set` on the collection is `{"wire": {…}}`: add your own key beside it; unknown keys are kept.
-- A signal that changes needs a material that reads a number per place (as `fr_rb_colour`), never one object per lamp.
-- Long things (platform edge, fence) go best as 1 m parts stretched along x, as the third rail does.
+`from fresing_render.blender import rail_side`. Independent of the overhead line: either can be there without the other. One undo step per button is the page's.
+
+| Call | What it does |
+| --- | --- |
+| `rail_side.put(scene, Side())` → `Beside` | the app puts signals, boards, beacons, cabinets, troughs and end boards beside the tracks by their use. Without a call there is nothing |
+| `rail_side.change(scene, without=("trough", "boards"))` | groups left out (`rail_side_types.GROUPS`); `by_itself=False` = nothing by itself; `km0` = the kilometre the tracks begin at |
+| `rail_side.take_out(scene)` | everything of this kind away; the overhead line stays |
+| `thing_near(scene, x, y)` → number or None | the thing under a click (`rail_beside.beside(scene).things`; numbers are new after every call) |
+| `move_thing(scene, i, metre)`, `remove_thing(scene, i)`, `add_thing(scene, "signal", track, metre, side, way)` | by hand. `side` 1 left, -1 right; `way` 1 = for trains that drive to higher metres |
+| `add_along(scene, "platform", track, a, b, side, wide=…, high=…, ends=…, without=…)` → id | a platform, fence or noise wall from metre to metre. 0 = the usual size of the country |
+| `along_near(scene, x, y)` → id, `change_along(scene, id, kind=…, a=…)`, `remove_along(scene, id)` | the same by hand |
+| `set_signal(scene, i, ((1, "go"), (40, "stop")))` | what a signal shows from which frame on: go, caution, stop, off. `()` = as usual |
+| `signals_by_trains(scene, [(ride, second_to_frame), …])` | for 0905e: main signals turn to stop behind a train, then careful, then go. Ask again when a ride changes |
+
+- **For the page:** `rail_side_types.KINDS[id]`: `words` = the plain name, `about` = one sentence, `group`. Pictures: `tasks/0904_page/f2/img/`.
+- `rail_beside.beside(scene).problems`: what the user put there and has no room, in words for him.
+- **Platform and mast** cannot stand in each other: a platform moves the masts, also masts moved by hand.
+- A platform lies on level ground: the terrain's track stamp gets wider there (`rail_bed.Rails.wide`), and nothing grows on it.
+- **A new part** = a function with `@part(name, near, gone, fine)` in `core/rail_side_shapes.py`, x along the track, its face to +y, three levels. No two faces in one plane (a test looks).
+- **Saved:** `{"wire": {…}, "side": {…}}` in `fr_rail_beside_set`, only what differs from the usual; unknown keys are kept.
 
 ## With the tracks drawn on the Outdoor tab (0904c)
 

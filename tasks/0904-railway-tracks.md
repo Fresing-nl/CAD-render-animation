@@ -267,7 +267,7 @@ does not know the names: a plain name, one sentence and a picture for each, for 
 
 # 0904f2 – Masts in more detail, signals, platforms, buffer stops, fences
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – after 0904f is on `main` · **Area:** new files beside `core/rail_wire*.py` and `blender/rail_beside.py`
+**Who:** worker · **Model:** Opus · effort High · **Status:** built, the pictures wait for his OK (31 Dec) · **Area:** new files beside `core/rail_wire*.py` and `blender/rail_beside.py`
 
 **1. The masts first** (owner, 30 Dec, on 0904f's pictures: "The masts could probably get some more details."): what a real mast has and ours lacks, by
 kind and country, near the camera only – for example bolts and plates at the joints, stiffeners, clamps of the arms, an earthing wire down to the rail, number
@@ -279,6 +279,27 @@ and warning plates, a footing with grout, weathering where water runs. Shapes in
 edge, tactile strip, shelter, lamps, stairs · buffer stops, fences, noise walls. Placed by themselves by use, each moved or removed with a click. For every
 thing a plain name, one sentence and a picture; no makes, no logos. A platform and a post of the overhead line may not stand in each other. Measured beside
 25,000 parts. No buttons (0904c), no version. Page for his OK `tasks/0904_page/f2/`, then "WAITING FOR YOU:".
+
+**Report (31 Dec 2026).** Built; the pictures wait for his OK: `tasks/0904_page/f2/index.html`ONLINE. How to call it: `tasks/0904/BESIDE-API.md`; sizes and sources:
+`tasks/0904/REF-track.md` 3.6. No button in the app yet (0904c's page): no version, guide, tour or PC-check line.
+
+- **Masts:** a third, nearest level (to about 14 m): concrete block with grout, base plate, double nuts, stiffeners, earth strap to the rail; number plate, warning sign, bird guard; clamps and bands of
+  arms and beams, insulators with sheds; weights with guide and guard, wheel with its rope; switch with rod and box; the old lattice mast with angles, bars and rivets; a tram mast with foot and door. Rust runs down below what
+  rusts. From farther away the shapes are the old ones.
+- **Beside the track:** signals of six countries and a low one, speed and kilometre boards, track beacons, cabinets, equipment house, cable troughs, end boards · platforms (NL, DE, BE, FR, GB, US, metro, tram, between two
+  tracks) with edge line, ribbed strip, lamps, shelter, benches, bins, signs, stairs, slopes, railing · four fences, five noise walls. The app puts down what a track's use asks for; each thing moved, added or taken away by a call that takes a click's place.
+- **Signals change** by frames that lie with the lamp; nothing runs in Python in a film. `by_trains` makes them from trains' rides (tried in numbers, no train is drawn yet: 0905e).
+- **A platform and a mast** cannot stand in each other: the masts move away, also those a user drags there. Tried on about 300 nets of tracks made by chance: 3 of the first 80 failed (a mast between two tracks, one behind a buffer); after the repair none. In a terrain the ground under a platform is made level.
+- **Buffer stops** are 0904d's; this task adds the board and lamp behind them.
+- **Measured** (4-core web machine, no graphics card, beside 25,000 parts): `tasks/0904_page/f2/numbers.txt`. The view and the film cost the same as before. MEASURED
+- **Tested here:** TESTED Undo and redo of six steps in the real Blender: each state came back exactly.
+- **Found with pictures or on the way, each with a test:** two faces in one plane drawn black (a door frame; 1,280 rivets that lay double), the bars behind a board through its number, a cap of 2 m on a post, lamps so bright that they lost their colour.
+- **Not done:** no photo could be laid beside the pictures (the sites with photos cannot be reached from here); many sizes are estimates, marked in 3.6. The arms of BE, FR, GB, US have no close picture. No signal gantry, no roof over a
+  whole platform, no footbridge; a platform between two tracks has slopes, no stairs. The number box under the Dutch signal is dark.
+- **Open from the second AI on 0904f** (`tasks/1007`, not in this brief): number 18, a second "Add post" at the same place puts two posts there, **is repaired** (it was the same fault as a post dragged past the track's end). Not touched: choices of a deleted track go to a new one with its name (2, 16); a gap in
+  given posts lets the carrying wire sag to the ground (9). 11–13 are 0904i's. A small follow-up for the lead.
+- **Shared files changed:** `rail_bed.py` (level ground under a platform, one more part of the track's stamp), `rail_wire.py` (keeps out of platforms), `rail_wire_parts.py`, `rail_beside.py`, `rail_beside_looks.py`.
+- **Model:** Opus · High was right (new shapes and a solver). No subagent. **Runs:** none yet; one `[full run]` after his OK, then the queue with `--no-version`.
 
 # 0904g – Bridges, dams, tunnel mouths, workshop and port track
 
