@@ -89,3 +89,18 @@ def test_finish_and_moving_parts_reach_the_truck():
         # The link stays parallel to its carrier and all three pins stay in it.
         assert len(pins) == 3
         assert np.allclose(np.array(pins)[:, 2], link.V[:, 2].mean(), atol=.0001)
+
+
+def test_full_choices_do_not_change_automatic_trucks():
+    usual = spec.new("truck", design="truck_long_round", seed=3)
+    assert not set(SLOTS).intersection(f.id for f in spec.fields(usual))
+    full = spec.change(usual, quality="full")
+    assert set(SLOTS) <= {f.id for f in spec.fields(full)}
+    picked = spec.change(full, behind_hatch="behind_hatch_show")
+    picked = spec.change(picked, behind_hatch_finish="stainless")
+    again = spec.change(spec.change(picked, quality=None), quality="full")
+    assert again["behind_hatch"] == "behind_hatch_show"
+    assert again["behind_hatch_finish"] == "stainless"
+    for bad in ([], {}):
+        issues = spec.problems({**full, "behind_hatch": bad})
+        assert issues and all(isinstance(s, str) for s in issues)
