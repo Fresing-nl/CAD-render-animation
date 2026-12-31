@@ -98,7 +98,26 @@ def within(start: str, choices: dict) -> dict:
 
 
 SAID = "More details, look at real ones."                              # the owner on the first page, 30 Dec 2026
-NEW: dict = {}                                                        # {kind: [what is new since then, a line each]}
+NEW: dict = {                                                         # {kind: [what is new since then, a line each]}
+    "compact": ["Steering that really pushes: a cylinder across each axle, a rod to an arm on each wheel. When it drives, the rods go along.",
+                "The gear in the middle of each axle, a yoke with upright pins at each end, the shaft between the axles in its own lane.",
+                "The lift cylinder's pin goes from one side plate to the other. Cylinders are hollow, with a piston on the rod.",
+                "Bright lanes on the boom where the pads rub, a plate on each pin that keeps it from walking out, hoses that end on fittings.",
+                "In the cab: the steering column comes out of the dash, the clocks sit in a hood on it, the pedals reach the floor."],
+    "farm": ["The same steering, axles, boom and cab as the compact ones.", "A forked drawbar jaw with its upright pin at the rear.", "The valve block that holds the load on the large cylinders."],
+    "farm_old": ["Steering rods to the front wheels, a plain axle behind.", "Two boom hoses that end on a bracket; they hung in the air before.", "The forked jaw at the rear."],
+    "heavy": ["The same steering, in its own sizes; it turns a little less so that the rods stay clear of the rims.", "The valve block that holds the load on each large cylinder, with room for it in the boom's nose.", "The tail is open over the rear axle."],
+    "scissor": ["A cable and oil hoses that go from arm to arm in loops and keep their length.", "Pins with a plate that keeps them, a gap you can see between the arms.", "Steering with a cylinder and two rods.", "A panel on the chassis with key, red button and meter."],
+    "scissor_old": ["The same cable, hoses and pins.", "Its steering rod clear of the tyres."],
+    "scissor_rough": ["Cable, hoses and pins as on the electric one.", "Handrails that go on above the ladder, treads with teeth on the upper steps.", "Oil lines along the four legs."],
+    "mast": ["A cap round each wheel the chains run over.", "Yokes, cylinder and cover each have their room."],
+    "bent": ["Slides that really fit in each other: pads with a gap you can measure, no section stands in the next one.", "A cylinder in the boom that pushes the first slide.", "Steel pipes along the arms, hose bows round each knuckle, all with fittings at both ends.",
+             "A basket with a real way in: a gate, or a bar that slides up. Eyes for the belt, a foot switch on the floor."],
+    "straight": ["Slides, pads, cylinder, pipes and basket as on the bent one.", "The large ones have a cylinder with tubes in tubes: one tube would not fit in the boom."],
+    "boom_old": ["Slides, hoses and basket as on the others."],
+    "spider": ["Its feet stand still on the ground while the legs lift it. The 17 m one has a shoe that slides, as the real one.", "Hoses to each leg with clamps and lamps.", "The arms and the basket as on the boom lifts."],
+    "trailer": ["A saddle with rubber and a pin that holds the arm on the road.", "Feet that stand still, on a sliding shoe.", "The arms and the basket as on the boom lifts."],
+}
 
 
 def page() -> str:

@@ -133,7 +133,8 @@ def frame(m, v, outline, rounds, back=None, belly=(.0, -1.0, .3, .5), t=.024, tu
         (b0, b1, _u), (f0, f1, _w) = sorted(bays(v, big))
         r = max(v.tyre_r, v.rear_r) * .155 * big
         top = min(v.tyre_r * .985 + .8 * r, z1 - .010)
-        lane = [(ya, z0), (hy - .8 * r, z0), (hy - .8 * r, top), (hy + .8 * r, top), (hy + .8 * r, z0), (yb, z0), (yb, z1), (ya, z1)]
+        mid = gear_y(v)
+        lane = [(ya, z0), (mid - .8 * r, z0), (mid - .8 * r, top), (mid + .8 * r, top), (mid + .8 * r, z0), (yb, z0), (yb, z1), (ya, z1)]
         for a, b, o in ((max(b1, min(x0, x1)), f0, lane), (f1, max(x0, x1), [lane[0], lane[5], lane[6], lane[7]]), (min(x0, x1), b0, [lane[0], lane[5], lane[6], lane[7]])):
             if b - a > .04:
                 m.add(slab("BELLY", iron, soft(o, .010) if m.close else o, FRONT, a, b, .006 if m.close else 0))
@@ -151,7 +152,7 @@ def frame(m, v, outline, rounds, back=None, belly=(.0, -1.0, .3, .5), t=.024, tu
                       side("CYLINDER FOOT", mat, circle(fx, fz, e * .85, n), hy + q * (s + t - .002), hy + q * (s + t + .010), .003))
         else:
             for c in {hy + b, hy - b}:
-                m.add(*(side("CYLINDER FOOT", mat, rounded([(fx - 1.25 * e, z0 + .02), (fx + 1.25 * e, z0 + .02), (fx + e, max(fz, z1)), (fx + .7 * e, fz + e), (fx - .7 * e, fz + e), (fx - e, max(fz, z1))], .02, 3), c + q * a, c + q * (a + pl), .003) for q in BOTH), tube("CYLINDER FOOT PIN", "zinc", [(fx, c - a - 1.5 * pl, fz), (fx, c + a + 1.5 * pl, fz)], e * .45, 20 if m.close else 8))
+                m.add(*(side("CYLINDER FOOT", mat, rounded([(fx - .95 * e, z0 + .02), (fx + 1.25 * e, z0 + .02), (fx + e, max(fz, z1)), (fx + .7 * e, fz + e), (fx - .7 * e, fz + e), (fx - e, max(fz, z1))], .02, 3), c + q * a, c + q * (a + pl), .003) for q in BOTH), tube("CYLINDER FOOT PIN", "zinc", [(fx, c - a - 1.5 * pl, fz), (fx, c + a + 1.5 * pl, fz)], e * .45, 20 if m.close else 8))
     m.box(lo[0], hi[0], (yb - ya) / 2, z0, max(z1, v.deck - .05), (ya + yb) / 2)
     return s + t
 
@@ -242,6 +243,12 @@ def gear(R, k=1.0):
     return [(a * r, b * r) for a, b in ((0, .16), (1.24, .16), (1.36, .28), (1.38, .60), (1.24, 1.05), (.94, 1.60), (.66, 2.10), (.62, 2.60), (0, 2.60))]
 
 
+def gear_y(v):
+    """How far to the left the gears and the shaft between them lie: under the boom, but no nearer to a wheel that turns than this."""
+    far = .34 * min(q[1] for q in four(v))
+    return max(-far, min(far, v.arm[1]))
+
+
 def bays(v, k=1.0):
     """What the frame leaves free at each axle, for the gear, the steering cylinder and its valve: [(x, x, up to z)]."""
     out = []
@@ -267,7 +274,7 @@ def axles(m, v, k=1.0):
         P = [(0, -e), (r * .82, -e), (r * .86, -e * .62), (r * 1.0, -.26), (r * 1.06, 0), (r * 1.0, .26), (r * .86, e * .62), (r * .82, e), (0, e)]
         m.add(revolve("AXLE", "castiron", P, n, "y").moved(t=(x, 0, z)))
         # the gear's housing: flat to the cylinder, a dome and the shaft's flange towards the machine's middle, under the boom
-        c, F, mid = gear(R, k), np.array([[0, -g, 0], [g, 0, 0], [0, 0, 1.0]], float), v.arm[1]
+        c, F, mid = gear(R, k), np.array([[0, -g, 0], [g, 0, 0], [0, 0, 1.0]], float), gear_y(v)
         m.add(turned("AXLE HOUSING", "castiron", c, n).moved(F, (x, mid, z)))
         back.append((x - g * r * 2.60, mid, z, r))
         if m.near:
@@ -280,8 +287,8 @@ def axles(m, v, k=1.0):
         t, o = r * .74, r * 1.02                                       # the yoke's ears: from inside to outside
         for s in BOTH:
             if not steer:
-                m.add(revolve("AXLE END", "castiron", [(0, e - .02), (r * .82, e - .02), (r * 1.25, e + .02), (r * 1.25, y + .02), (r * .95, y + .05), (r * .95, y + hub_out(R, w)), (0, y + hub_out(R, w))][::1], n, "y").moved(t=(x, 0, z)) if s > 0 else
-                      revolve("AXLE END", "castiron", [(0, -y - hub_out(R, w)), (r * .95, -y - hub_out(R, w)), (r * .95, -y - .05), (r * 1.25, -y - .02), (r * 1.25, -e - .02), (r * .82, -e + .02), (0, -e + .02)], n, "y").moved(t=(x, 0, z)))
+                m.add(revolve("AXLE END", "castiron", [(0, e), (r * .82, e), (r * 1.25, e + .04), (r * 1.25, y + .02), (r * .95, y + .05), (r * .95, y + hub_out(R, w)), (0, y + hub_out(R, w))][::1], n, "y").moved(t=(x, 0, z)) if s > 0 else
+                      revolve("AXLE END", "castiron", [(0, -y - hub_out(R, w)), (r * .95, -y - hub_out(R, w)), (r * .95, -y - .05), (r * 1.25, -y - .02), (r * 1.25, -e - .04), (r * .82, -e), (0, -e)], n, "y").moved(t=(x, 0, z)))
                 continue
             c = [(e - .05, -r * .80), (e + .01, -o), (y, -o), (y, -t), (y - r * 1.05, -t), (y - r * 1.20, -t * .72), (y - r * 1.20, t * .72), (y - r * 1.05, t), (y, t), (y, o), (e + .01, o), (e - .05, r * .80)]
             m.add(slab("AXLE YOKE", "castiron", [(s * a, b + z) for a, b in c][::s], FRONT, x - r * .66, x + r * .66, .008 if m.close else 0, seg=2))
@@ -910,8 +917,8 @@ def small_cab(m, v):
     """The smallest one's cab: black, its lower pane cut round the front wheel, a grab rail behind."""
     q, c = small_fit(v), small_cabin(v)
     cab(m, v, c)
-    driver(m, c, (q.x(-.52), q.x(-1.10), q.z(.40)), (q.x(-.88), q.z(.62)), (q.x(-.44), q.z(1.20)),
-           (q([(-.06, .92), (-.10, 1.06), (-.24, 1.13), (-.33, 1.09), (-.30, 1.0), (-.34, .90), (-.30, .87)]), [.03, .04, .06, .03, .05, .04, .03]), .84, feet=.38 * max(1.56 - v.width, 0.0))
+    driver(m, c, (q.x(-.52), q.x(-1.10), q.z(.40)), (q.x(-.88), q.z(.62)), (q.x(-.47), q.z(1.20)),
+           (q([(-.06, .92), (-.10, 1.06), (-.24, 1.13), (-.33, 1.09), (-.30, 1.0), (-.34, .90), (-.30, .87)]), [.03, .04, .06, .03, .05, .04, .03]), .84, feet=.02 + .38 * max(1.56 - v.width, 0.0))
     yy = c.wall(q.z(1.4))
     mirror(m, (q.x(-.08), yy + .16, q.z(1.42)), (-1, -.25, 0), .13, .24, [(q.x(-.12), yy - .012, q.z(1.30)), (q.x(-.06), yy + .10, q.z(1.30)), (q.x(-.05), yy + .16, q.z(1.34)), (q.x(-.05), yy + .16, q.z(1.42))])
     if m.near:
