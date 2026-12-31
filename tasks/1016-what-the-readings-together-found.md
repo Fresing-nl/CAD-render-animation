@@ -47,7 +47,7 @@ The same review, "Contradictory units": a table whose `units` say `kg lb m` is r
 
 ### 1016c – Units in sling tables · second AI · 30 Dec 2026
 
-**Branch** `task/1016c-units-in-sling-tables` · code `9a131b49d` · **GitHub red, retry needed before merge**.
+**Branch** `task/1016c-units-in-sling-tables` · code `9a131b49d` · **first GitHub run red, superseded below**.
 Codex (GPT-6). The brief's GPT-6.3 Astra · High was appropriate for a lifting limit and stored checks.
 The session did not expose the exact model variant or effort setting.
 
@@ -57,3 +57,10 @@ The session did not expose the exact model variant or effort setting.
 - Checked crane charts and supports, own gear, shackles, repeated CSV headers, wave columns and tilt tables. Separate tilt columns and individual cells may still state their own units where the reader converts each separately. Updated the guide and What's new.
 - Linux locally, including Blender 5.2.3 as a module. The first regression run had 24 failures before the fix. Afterward 1,010 core, 126 app and 34 guide tests passed, including retries. The drag timing passed alone at 0.412 ms per step after 0.584 ms in the group. Used a writable test cache and served the guide over localhost because Chromium blocked local files. Precheck passed.
 - One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52774284899). 158 jobs passed. The Make a crane timer in r22 reached 1.52 s against 1.50 s. Linux suite 49 timed out at 19 min. All 44 tests in its six lifting and gear files passed locally in 252 s. GitHub refused the failed-jobs retry (HTTP 403) and the separate r22 retry. The lead can use **Re-run failed jobs** on that run. No second full run, queue or push to main.
+
+### 1016c – Continuation, 31 Dec 2026
+
+- Merged main at `30e585ce2` into the task branch in `eaebbad70`. The lift check keeps the current gear inputs, cable and landing checks from main. It also checks for conflicting units in the matching table of a hung load.
+- Linux with Blender 5.2.3 as a module, 260 sling, library and lift path tests passed. Five focused cases passed separately, including four with new assertions on when to reuse a result and one for the sea chart after a chain size change. Precheck passed after committing the merge.
+- One new full run requested by the lead after 1027, the second overall. See the [branch runs](https://github.com/Fresing-nl/CAD-render-animation/actions?query=branch%3Atask%2F1016c-units-in-sling-tables) for the verdict. Queue and merge stay with the lead.
+- Codex (GPT-6), exact variant and effort unavailable. The requested High effort fits the risk of showing an old lifting limit.

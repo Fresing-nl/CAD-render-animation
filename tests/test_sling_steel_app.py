@@ -78,11 +78,13 @@ def test_conflicting_units_leave_the_leg_in_place_but_unrated(library, kind, uni
     sc, crane, ld = B._box(1.0, g, ((0.0, 0.0),))
     B._hang(sc, crane, ld)
     saved = ld[GN.KEY], ld.rig_result
+    valid_key = LP._plan_key(sc, crane, ld)
     assert B._window(ld)[0] > 0 and RT.fresh()
     assert any(r.id == "C4" and r.use for r in LP.live_rows(sc, crane, ld, force=True))
 
     T._write(library, {**table, "units": units})
     assert not ST.tables(force=True) and ST.table_for(kind).builtin
+    assert LP._plan_key(sc, crane, ld) != valid_key
     why, = next(it for it in BL.library() if it.name == NAME).problems
     assert not RT.fresh()
     RT.again()
@@ -96,6 +98,7 @@ def test_conflicting_units_leave_the_leg_in_place_but_unrated(library, kind, uni
     # An unrelated revision cannot invalidate a leg that carries its own size and WLL.
     T._write(library, {**table, "units": units, "version": 2})
     BL.library(force=True)
+    assert LP._plan_key(sc, crane, ld) == valid_key
     assert B._window(ld)[0] > 0
 
 
