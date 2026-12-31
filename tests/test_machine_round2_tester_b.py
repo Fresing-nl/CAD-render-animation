@@ -171,6 +171,12 @@ def test_the_jibs_link_passes_the_hose_saddles(start):
     clear(start, (("HOSE SADDLE FOOT", "HOSE SADDLE"), "jib"), ("JIB LINK", "jib_link"), [{**WORK, "jib": j} for j in (0.0, .5, 1.0)], "close")
 
 
+@pytest.mark.parametrize("start", ("bent_11m", "straight_20m", "spider_30m", "trailer_12m"))
+def test_the_pipes_on_the_boom_pass_the_sliding_tube_of_the_track(start):
+    """The two steel pipes on the outer boom end in the tube that slides out with the cable track (9 mm: their whole thickness), on every one of these machines."""
+    clear(start, ("BOOM PIPE", "boom"), ("TRACK TUBE", "boom_"), [{**WORK, "extend": e} for e in (0.0, .2)], "close")
+
+
 def test_the_slewing_motor_passes_the_boom_cylinder():
     """The 26 m one with its boom low: the lifting cylinder lies in the motor (10 mm)."""
     clear("straight_20m", ("CYLINDER", "ram_raise"), ("SLEW MOTOR", "upper"), [{"raise": 0.0, "extend": 0.0, "jib": 1.0, "turn": 0.0}], own=(("size", "26"),))
