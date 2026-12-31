@@ -57,7 +57,9 @@ def motor(v):
     b.tilt = 0
     c, P, L = b.c, b.paint, MOTOR
     if not b.near:
-        b.add(S.turned("E-MOTOR", "cast_alu", [(0, 0), (.20, 0), (.20, .50), (.08, L), (0, L)], (-.10, 0, 0), (-9, 0, 0), 8), rbox("INVERTER", "alu", (.44, .40, .09), (-.32, 0, .27), 0, 0))
+        # The Traffic outline starts behind the joint and ends at the shaft flange, x = -L.
+        start = .10
+        b.add(S.turned("E-MOTOR", "cast_alu", [(0, 0), (.20, 0), (.20, .50), (.08, L - start), (0, L - start)], (-start, 0, 0), (-9, 0, 0), 8), rbox("INVERTER", "alu", (.44, .40, .09), (-.32, 0, .27), 0, 0))
         return _lower(b).done()
     n = 40 if c else 12
     b.add(finned(b, "E-MOTOR", P, -.10, .36, 0, .010, .190), finned(b, "E-MOTOR", "cast_alu", -.08, .04, 0, .010, .150, rings=0))
