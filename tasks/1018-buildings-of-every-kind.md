@@ -200,10 +200,33 @@ End with "READY FOR THE LEAD: 1018s".
 5. From the same reading, in your files: the front door that moves with a closed porch says where it stands now (fault 5, half of it: `volumes.py`), so that path, gate and hedge can follow it; roof glass asks for a glass that exists (fault 6, with the name in `building_looks.py` as it is there).
 Tests, one `[full run]`, report, "READY FOR THE LEAD: 1018q".
 
-# 1018r – What stands in the list stands in the picture, once
+# 1018r – What stands in the list stands in the picture, once (complete, 31 Dec)
 
-**Status:** waits for 1018j, k, l and m (the same files) and 1018q · second AI · GPT-6.3 Astra · High
-From `tasks/1007/i/REVIEW-2nd.md`: 46 of 69 things a house grows are never drawn (2 – 4), removed panels still show (3), doors open onto air above a porch (picture 1), the hedge crosses the way to a moved door (5), falls and flat dormers differ from the sums. Every entry of the dated list is drawn once, by its id, where it says; what is taken away is gone at every level; a door above ground has what stands before it. Brief completed by the lead when j – m are in. **From j – n (31 Dec):** together no house over 400,000 triangles at close (l alone reaches 335,301, k adds up to 80,000); 49 shutters of `it_old_town` shops hang on nothing (n's check, number 10, piece 14); n's `add_close` is called where the level is chosen; the dormer's sill that k lifts by 200 mm must not jump when the level changes; 1018j's note on the doors above the porch.
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1018r-list-is-picture`, from `task/1018q-house-keeps-changes` with `task/1018j-windows-doors`, `k-roofs`, `l-stone-and-railings`, `m-sunshades-and-terraces`, `n-looks-close-up` merged in (all green, his OK, queued) · **Area:** `core/building_draw.py`, `core/building_pieces/`, `core/building_life.py`, `blender/buildings.py`, `blender/building_looks.py`, tests, `tasks/1018/DRAW-API.md`. Not in the app yet: `--no-version`. Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+**The first time the five close-up parts, what houses grow and what stays when changed by hand are one house.** From `tasks/1007/i/REVIEW-2nd.md`:
+1. **Every entry of the dated list is drawn once,** by its id, where it says (46 of 69 things a house grows are never drawn, 2 – 4); what is taken away is gone at every level (removed panels still show, 3). A test goes through every rule of `building_grow` and names what has no drawing.
+2. A door above ground has what stands before it (stairs, landing, guard); a path and gate lead to where the door really is, a closed porch moves it (5); falls and flat dormers as the sums say.
+3. **What the five reports left:** no house over 400,000 triangles at close (stone alone reaches 335,301, roofs add up to 80,000): the dearest thing goes down a step, never away · 49 shutters of `it_old_town` shops hang on nothing (number 10, piece 14) · 1018n's `add_close` is called where the level is chosen · the dormer's sill must not jump 200 mm when the level changes.
+4. **What the lead saw:** stone, sill and step all carry the same dark speckles: each its own grain and size, some none; the edges of **every** brick crumble at 1 m: only old and wet ones do, by the house's care.
+5. Pictures `tasks/1018_page/r/`: ten houses of the three styles from 1 m, 3 m and the street, new and old, sun and overcast. An agent that did not build it compares with photos. The street of 200 at most 1.15 x 1018c's time.
+One `[full run]`, "READY FOR THE LEAD: 1018r". The lead shows him.
+
+# 1018v1, v2 – How many kinds are there really? (31 Dec; findings only)
+
+**The owner on 1018j – n, 31 Dec, 01:40:** "looks pretty good, Could make even larger assets variability. And even more details each for extra realism." They go in; this is the next round.
+**Who:** second AI, one chat a part · **Model:** GPT-6.3 Astra · High · no code, no branch, no test run · **File:** `tasks/1018/variety/<part>.md`, to `main` with `[skip ci]` early and again as it grows
+**v1:** windows, doors, shutters, bays, what stands behind the glass, roofs, tiles, gutters, chimneys, dormers · **v2:** walls, stone, corners, steps, balconies, railings, fences, sunshades, parasols, shops, terraces, what people add, and the looks of all
+1. **Count what there is:** for each piece the kinds that differ in **shape** (not colour or size) on the branches of 1018j – n; how many different ones an eye meets in a street of 40 and in one of 200, and after how many metres the first twin shows.
+2. **Count what is real:** 15 streets of eight countries in photos, 60 opened: how many kinds of each piece in 100 m, how alike neighbours are, what is never alike (repairs, additions, what stands before it).
+3. **The list of kinds to add,** at least 12 a piece where it matters: name, what differs in mm, where and how often it stands, from which age, what it is drawn from of what is there. In the order of how much variety it brings for its work.
+4. **The next details:** what `tasks/1018/close/REF-j.md` – `REF-n.md` still have undone, row by row, and what a photo from 1 m shows beyond them: at least 40 rows with pieces in mm.
+5. **Variety without new shapes:** mirrored, half open, repaired, one of a pair replaced, crooked, another height; what gives most for nothing, and the rule that stops two alike within 30 m.
+6. A proposal for w1 – w5: which kinds and rows each, and the limits in triangles and memory that go with them.
+"READY FOR THE LEAD: 1018v1 / v2".
+
+# 1018w1 – w5 – More kinds, more detail (31 Dec; waits for 1018r on its branch and for v1, v2)
+
+The same five parts, files and rules as 1018j – n. Each builds the kinds and rows of its list from the top; at least twice as many shapes as today for what one meets most; a street of 40 without two windows, doors, fences or terraces alike beside one another unless the row is alike in reality. Brief completed by the lead from v1 and v2. **Pictures for his OK.**
 
 # 1018g1 – g5 – Styles, the first lot (31 Dec, lead; fifteen styles, five chats side by side)
 
