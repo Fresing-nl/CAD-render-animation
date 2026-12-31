@@ -30,10 +30,10 @@ def test_the_whole_set_is_said_against_its_rating():
     assert row.words.startswith("the whole set: 101 % of its rating – red") and row.limit == "rating"
 
 
-@pytest.mark.parametrize("status, stays", [(L.OK, False), (L.AMBER, True), (L.RED, True)])
-def test_a_hang_out_of_date_is_never_green(status, stays):
+@pytest.mark.parametrize("status", [L.OK, L.AMBER, L.RED])
+def test_a_hang_out_of_date_has_no_old_colour(status):
     row = _row(stale=True, title="sling A", status=status, use=0.5, message="")
-    assert (row.status == status) == stays and row.status != L.OK and "Hang on the hook again" in row.words
+    assert row.status == L.NOT_CHECKED and row.use is None and "Hang on the hook again" in row.words
     assert _row(title="sling A", status=status, use=0.5, message="").status == status
 
 
