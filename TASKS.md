@@ -951,7 +951,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1018g1 | **Styles: Dutch seventies, Dutch today, British brick terrace** – pictures for his OK | second AI | GPT-6.3 Astra · Medium | **running (second AI)** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
 | 1018g2 | **Styles: Italian old town made better, Andalusian, Portuguese tiles** – pictures for his OK | second AI | GPT-6.3 Astra · Medium | **open – can start** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
 | 1018g3 | **Styles: office slab, office of today, flats of the sixties** – pictures for his OK | second AI | GPT-6.3 Astra · Medium | **running (second AI)** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
-| 1018g4 | **Styles: round silos, open shed, lighthouse** – pictures for his OK | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
+| 1018g4 | **Styles: round silos, open shed, lighthouse** – pictures for his OK | second AI | GPT-6.3 Astra · High | **running (second AI)** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
 | 1018g5 | **Styles: sheet warehouse, port office, tank farm** – pictures for his OK | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
 | 1018t | **What the styles need from the core** | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
 | 1018h | **The inside: rooms, stairs, furniture, a product in a room** (0755 B7 – B9) | worker | Opus · High | open – after 1018f; brief later (lead) | tasks/1018-buildings-of-every-kind.md |
