@@ -63,7 +63,7 @@ def riser(P, base) -> tuple:
         nodes = [Node("riser", "Lower arm", base, at(A), "y", turn), Node("riser_bar", "Lower arm's link", base, at(B), "y", turn), Node("lift_tower", "Head of the lower arm", "riser", at(t), "y", lambda p, at: p["riser"])]
         L = a["L"]
         d = .95
-        puts = [Put("lift_riser", {"long": L, **arm, "back": round(L - d, 4), "up": -e, "r": rr, "sizes": (0.0, round(a["h"] / 2 + .034, 4), .12, ONE[5])}, "riser", at(t, a["y"]), "arm"), Put("lift_riser", {"long": L, **bar, "back": 0.0, "up": 0.0, "r": 0.0, "sizes": ()}, "riser_bar", at(b, a["bar"]), "arm")]
+        puts = [Put("lift_riser", {"long": L, **arm, "back": round(L - d, 4), "up": -e, "r": rr, "sizes": (0.0, round(a["h"] / 2 + .042, 4), .12, ONE[5])}, "riser", at(t, a["y"]), "arm"), Put("lift_riser", {"long": L, **bar, "back": 0.0, "up": 0.0, "r": 0.0, "sizes": ()}, "riser_bar", at(b, a["bar"]), "arm")]
         rams = [Ram("riser", "Lifting cylinder of the lower arm", (base, r((A[0] - .16, a["y"], foot_z(P)))), ("riser", r((A[0] - d, a["y"], A[1] - e))), rr)]
     else:
         (A, B), (k0, k1, k2, k3), (t, b) = q["base"], q["knee"], q["tower"]
@@ -84,32 +84,37 @@ def riser(P, base) -> tuple:
 OFF = .20                                 # a bundle over a joint begins and ends so far from its pins
 
 
-ONE = (.22, -.10, .6, .1, 1.03, .24)          # a single riser's bundle over its lower pin: its fittings from that pin, how it leaves them, how long it is, where the arm's pipes begin
+ONE = (.22, -.10, .6, .2, 1.12, .24)          # a single riser's bundle over its lower pin: its fittings from that pin, how it leaves them, how long it is, where the arm's pipes begin
+
+
+def over_weight(P, x) -> float:
+    """How high the counterweight between the hoods is at ``x``; 0 = it is not there."""
+    a, b, _z, z = P.s.weight
+    return P.z(z) if P.x(a) - .05 < x < P.x(b) + .05 else 0.0
 
 
 def way_up(P, zr) -> dict:
     """The oil's way up the riser, its places with every joint at zero: "root" on the turntable, "first" / "second" = the two ends of the pipes along each arm, "in" and "out" on the riser's head, "back"
-    = behind the boom's pin, for the cylinder in the boom. All at the same ``y``."""
+    = as "out", on the right, for the cylinder in the boom."""
     s, a, q = P.s, P.s.arms, places(P)
     piv, foot, r = q["pivot"], q["foot"], lambda x, z: (round(x, 4), S.side_of(s), round(z, 4))                                              # noqa: E731
-    back = (round(foot[0] - .145, 4), 0.0, round(foot[1] + .06, 4))
     if a["kind"] == "one":
-        A, t, up = q["base"][0], q["tower"][0], a["h"] / 2 + .034
-        return {"root": r(A[0] + ONE[0], A[1] + ONE[1]), "first": (r(A[0] - ONE[5], A[1] + up), r(t[0] + .12, A[1] + up)), "in": r(t[0] - .05, t[1] + .22), "out": r(piv[0] + .01, piv[1] - .12), "back": (round(piv[0] + .01, 4), -round(a["tb"] + .058, 4), round(piv[1] - .12, 4))}
+        A, t, up = q["base"][0], q["tower"][0], a["h"] / 2 + .042
+        return {"root": r(A[0] + ONE[0], A[1] + ONE[1]), "first": (r(A[0] - ONE[5], A[1] + up), r(t[0] + .12, A[1] + up)), "in": r(t[0] - .05, t[1] + .26), "out": r(piv[0] + .01, piv[1] - .12), "back": (round(piv[0] + .01, 4), -round(a["tb"] + .058, 4), round(piv[1] - .12, 4))}
     B, k1, k2, b = q["base"][1], q["knee"][1], q["knee"][2], q["tower"][1]
-    return {"root": r(B[0] + .02, zr + .14), "first": (r(B[0] + OFF, B[1]), r(k1[0] - OFF, B[1])), "second": (r(b[0] + OFF, b[1]), r(k2[0] - OFF, b[1])), "in": r(foot[0] - .10, foot[1] + .07), "out": r(piv[0] - .01, piv[1] - .17), "back": back}
+    return {"root": r(B[0] + .02, max(zr + .14, over_weight(P, B[0]) + .055)), "first": (r(B[0] + OFF, B[1]), r(k1[0] - OFF, B[1])), "second": (r(b[0] + OFF, b[1]), r(k2[0] - OFF, b[1])), "in": r(foot[0] + a["inlet"][0], foot[1] + a["inlet"][1]), "out": r(b[0] - .06, piv[1] + .005), "back": (round(piv[0] - .01, 4), -S.side_of(s), round(piv[1] - .17, 4))}
 
 
 def lines_up(P, base, zr) -> list:
     """The bundles over the riser's joints."""
     W, two = way_up(P, zr), P.s.arms["kind"] == "two"
-    tie = lambda i, name, on, a, da, b, db: S.tied(i, name, on, a, da, b, db, .008, 1.06 if two else ONE[4])                                # noqa: E731
+    tie = lambda i, name, on, a, da, b, db, slack=1.06 if two else ONE[4]: S.tied(i, name, on, a, da, b, db, .008, slack)                                # noqa: E731
     f0, f1 = W["first"]
     if not two:
-        return [tie("riser_hose", "Hoses to the lower arm", base, (base, W["root"]), (ONE[2], 0, 1), ("riser", f0), (1, 0, ONE[3])), tie("tower_hose", "Hoses to the riser's head", "riser", ("riser", f1), (-1, 0, .5), ("lift_tower", W["in"]), (-.7, 0, -.7))]
+        return [tie("riser_hose", "Hoses to the lower arm", base, (base, W["root"]), (ONE[2], 0, 1), ("riser", f0), (1, 0, ONE[3])), tie("tower_hose", "Hoses to the riser's head", "riser", ("riser", f1), (-1, 0, .3), ("lift_tower", W["in"]), (0, 0, -1), .95)]
     s0, s1 = W["second"]
     return [tie("riser_hose", "Hoses to the lower arm", base, (base, W["root"]), (-.4, 0, 1), ("riser_bar", f0), (-1, 0, 0)), tie("knee_hose", "Hoses over the knuckle", "riser_bar", ("riser_bar", f1), (1, 0, 0), ("riser_2_bar", s1), (1, 0, 0)),
-            tie("tower_hose", "Hoses to the riser's head", "riser_2_bar", ("riser_2_bar", s0), (-1, 0, 0), ("lift_tower", W["in"]), (-1, 0, .1))]
+            tie("tower_hose", "Hoses to the riser's head", "riser_2_bar", ("riser_2_bar", s0), (-1, 0, 0), ("lift_tower", W["in"]), (-1, 0, .1), 1.12)]
 
 
 def foot_z(P):
@@ -216,7 +221,7 @@ def tower(m, v):
     b, piv, foot = (v.sizes[k:k + 2] for k in (0, 2, 4))
     y0, y1, tb = a["p0"], a["p1"], a["tb"]
     n = 20 if m.near else 8
-    k = k0 = .80 if s.axles == "narrow" else 1.0
+    k = .80 if s.axles == "narrow" else 1.0
     o = hull([(0, 0, .080 * k), (*b, .070 * k), (-.075 * k, 0, .045), (b[0] - .075 * k, b[1], .045)], n)
     for y in (y0, y1):
         m.add(slab("RISER HEAD LINK", "body", o, SIDE, y - .008, y + .008, .003))
@@ -225,8 +230,8 @@ def tower(m, v):
     for g in BOTH:
         m.add(slab("RISER HEAD EAR", "body", o2, SIDE, g * tb - .008, g * tb + .008, .003))
     x = -.120 * k
-    lo, hi = min(b[1], foot[1] * .5 + b[1] * .5), max(-.01, 0.0)
-    m.add(rbox("RISER HEAD WEB", "body", (.014, y1 - tb, hi - lo + .06), (x, (y1 + tb) / 2, (hi + lo) / 2), .003, 1))
+    lo, hi = (min(b[1], foot[1] * .5 + b[1] * .5) - .03, .03) if a["kind"] == "one" else (min(b[1], piv[1]) - .05, max(b[1], piv[1]) + .01)      # (low: over it goes the boom's bundle, under it the riser's)
+    m.add(rbox("RISER HEAD WEB", "body", (.014, y1 - tb, hi - lo), (x, (y1 + tb) / 2, (hi + lo) / 2), .003, 1))
     m.add(rbox("RISER HEAD WEB", "body", (.014, 2 * tb, max(.07, abs(foot[1] - piv[1]) * .22)), (foot[0] - .13 * k, 0, foot[1] + .02), .003, 1))
     if a["kind"] == "one":                                                    # its boom's pin stands well over the arm
         m.add(tube("RISER HEAD CROSS", "body", [(0, tb, 0), (0, y0, 0)], .030, 14 if m.near else 6))
@@ -235,22 +240,21 @@ def tower(m, v):
     m.box(-.1, .1, (y1 + tb) / 2, min(foot[1], b[1]), top, (y1 - tb) / 2)
     if m.near:                                                               # its fittings: the riser's hoses end, the boom's begin; two pipes between them
         one = a["kind"] == "one"
-        i, u, k = ((-.05, .22), (piv[0] + .01, piv[1] - .12), (foot[0] - .145, foot[1] + .06)) if one else ((foot[0] - .10, foot[1] + .07), (piv[0] - .01, piv[1] - .17), (foot[0] - .145, foot[1] + .06))
+        i, u = ((-.05, .26), (piv[0] + .01, piv[1] - .12)) if one else ((foot[0] + a["inlet"][0], foot[1] + a["inlet"][1]), (b[0] - .06, piv[1] + .005))
         ys = S.side_of(s)
-        S.port(m, (i[0], ys, i[1]), (.7, 0, .7) if one else (1, 0, 0), tb + .008, pitch=.018)
+        S.port(m, (i[0], ys, i[1]), (0, 0, 1) if one else (1, 0, 0), tb + .008, pitch=.018)
         S.port(m, (u[0], ys, u[1]), (0, 0, 1), tb + .008, pitch=.018)
-        S.pair(m, [(i[0] + .012, ys, i[1] + (.012 if one else 0)), (i[0] + .05, ys, i[1] + (.05 if one else .01)), (u[0], ys, u[1] - .06), (u[0], ys, u[1] - .012)], bend=.03, pitch=.018)
-        if one:                                                              # on its right those to the cylinder in the boom; their pipes come through both plates
-            yb, zb = -(tb + .058), u[1] - .060
-            S.port(m, (u[0], yb, u[1]), (0, 0, 1), -(tb + .008), .007, pitch=2.25 * .007)
+        if one:
+            S.pair(m, [(i[0], ys, i[1] + .012), (u[0], ys, u[1] - .012)], pitch=.018)
+        else:                                                                # close along the plate, behind the bundle that swings over them
+            yi = tb + .008 + .0060
             for e in BOTH:
-                m.add(S.run([(u[0], yb + e * .008, u[1] - .012), (u[0], yb + e * .008, zb + e * .009), (u[0], ys - .030, zb + e * .009)], .006, bend=.02))
-            return
-        xw = foot[0] - .13 * k0
-        m.add(rbox("UNION BRACKET", "zinc", (xw - k[0] + .022, .044, .008), ((xw + k[0] - .014) / 2, 0, k[1]), .002, 1))
-        S.union(m, (k[0], 0, k[1]), (0, 0, 1), .007, pitch=2.25 * .007)
+                m.add(S.run([(i[0] + .012, ys + e * .009, i[1]), (i[0] + .045 + e * .007, ys + e * .009, i[1]), (i[0] + .045 + e * .007, yi, i[1]), (i[0] + .045 + e * .007, yi, i[1] + .05), (u[0] + e * .007, yi, u[1] - .105), (u[0] + e * .007, yi, u[1] - .055), (u[0], ys + e * .009, u[1] - .035), (u[0], ys + e * .009, u[1] - .012)], .0052, bend=.012))
+            u = (piv[0] - .01, piv[1] - .17)
+        yb, zb = -(tb + .058) if one else -ys, u[1] - .060                   # on its right those to the cylinder in the boom; their pipes come through both plates
+        S.port(m, (u[0], yb, u[1]), (0, 0, 1), -(tb + .008), .007, pitch=2.25 * .007)
         for e in BOTH:
-            m.add(S.run([(k[0], e * .008, k[1] - .012), (k[0], e * .008, k[1] - .06), (k[0] - .010, tb + .03 + e * .008, k[1] - .06), (i[0], ys - .035 + e * .008, i[1] - .03)], .006, bend=.03))
+            m.add(S.run([(u[0], yb + e * .008, u[1] - .012), (u[0], yb + e * .008, zb + e * .009), (u[0], tb + .010, zb + e * .009)], .006, bend=.02))
 
 
 def base(m, v, P):
@@ -283,9 +287,10 @@ def base(m, v, P):
     if m.near:
         root = way_up(P, v.ring[2])["root"]
         zv, xv = max(P.z(s.skirt[0]), v.ring[2] + .04) + .06, P.x(s.ring) - .13
+        zo = max(zv - .03, over_weight(P, root[0]) + .014)                       # over the counterweight
         S.port(m, root, (0, 0, 1), y0 - .009, pitch=.018)
         yv = P.y(s.slot[0]) + .16                                             # from the valve block between the hoods
-        S.pair(m, [(xv, yv, zv), (xv + .08, yv, zv), (xv + .16, root[1], zv - .03), (root[0], root[1], zv - .03), (root[0], root[1], root[2] - .012)] if root[0] > xv + .2 else [(xv - .34, yv, zv), (root[0] + .04, yv + .02, zv - .02), (root[0], root[1], zv - .02), (root[0], root[1], root[2] - .012)], bend=.05, pitch=.018)
+        S.pair(m, [(xv, yv, zv), (xv + .08, yv, zv), (xv + .16, root[1], zo), (root[0], root[1], zo), (root[0], root[1], root[2] - .012)] if root[0] > xv + .2 else [(xv - .34, yv, zv), (root[0] + .12, yv + .02, zo), (root[0], root[1], zo), (root[0], root[1], root[2] - .012)], bend=.05, pitch=.018)
 
 
 MOVES = (Move("riser", "Lower arms at", -14.0, 76.0, "°", .5), Move("raise", "Boom at", -43.0, 76.0, "°", .5), Move("extend", "Boom out", 0.0, 24.0, "m", .05), T.JIB, T.TURN)

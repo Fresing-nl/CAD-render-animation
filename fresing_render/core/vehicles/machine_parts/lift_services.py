@@ -154,10 +154,10 @@ def layout(s) -> dict:
     out[0]["tray"] = (round(out[0]["a"] - .10, 4), round(out[0]["fixed"] + .03, 4))
     for t in out[1:]:
         t["tray"] = (round(t["a"] - .10, 4), round(t["fixed"] + .03, 4))
-    back = .07 if s.q < .95 else 0.0                                         # the hoses from it to the level head need room to bend: a small one's last tube ends before the section does
+    back = (.07 if s.q < .95 else 0.0) + (0.0 if s.jib else .09)                                         # the hoses from it to the level head need room to bend: a small one's last tube ends before the section does
     out[-1]["tube"] = (out[-1]["tube"][0], round(E[-1][1] - back, 4))
     tb = side_of(s)
-    return dict(root=(.30, tb, 0.0), pipe=(s.w / 2 + PIPE + .006, -s.h * .22), over=out[0]["fixed"] + .060, tracks=out, last=(round(E[-1][1] - back, 4), min(y, -round(.105 * s.q + .040, 4)), out[-1]["tube_z"]), first=first)
+    return dict(root=(.30, tb, 0.0), pipe=(s.w / 2 + PIPE + .006, -s.h * .22), over=out[0]["fixed"] + .060, tracks=out, last=(round(E[-1][1] - back, 4), min(y, -round(.105 * s.q + .046, 4)), out[-1]["tube_z"]), first=first)
 
 
 def side_of(s) -> float:
@@ -173,7 +173,7 @@ def side_of(s) -> float:
 
 def line_y(a) -> float:
     """The lines along a double riser's link bars: on their inner side, clear of the knuckle's plate."""
-    return round(a["p0"] - .008 - .032, 4)
+    return round(a["p0"] - .008 - .037, 4)
 
 
 def tracks(s, at) -> tuple:

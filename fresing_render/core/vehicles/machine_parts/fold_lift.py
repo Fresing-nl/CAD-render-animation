@@ -66,14 +66,14 @@ def arm_track(a) -> dict:
 
 
 def way_up(P) -> dict:
-    """Where the lines' fittings are, with the lower arm level: "root" on the turntable, "first" / "end" at the arm's two ends, "in" and "out" on its head; "back" = behind the boom's pin."""
+    """Where the lines' fittings are, with the lower arm level: "root" on the turntable, "first" / "end" at the arm's two ends, "in" and "out" on its head; "back" = as "out", on its right, for the cylinder in the boom."""
     s, a, q = P.s, P.s.arms, places(P)
     A, t, piv, y = q["A"], q["t"], q["pivot"], S.side_of(s)
     at = lambda x, z, y=y: (round(x, 5), y, round(z, 5))                                               # noqa: E731
     k = arm_track(a) if a["out"] else None
-    end = at(A[0] - k["tube"][1] - .024, A[1] + k["tube_z"], -k["y"]) if k else at(t[0] + OFF, A[1] + a["h"] * .10)
+    end = at(A[0] - k["tube"][1] - .024, A[1] + k["tube_z"], max(y, -k["y"])) if k else at(t[0] + OFF, A[1] + a["h"] * .10)
     return {"root": at(A[0] + .10, A[1] - .20), "first": at(A[0] - OFF, A[1] + (-a["h"] * .34 if k else a["h"] * .10)), "end": end, "in": at(t[0] - .02, t[1] + .24), "out": at(piv[0] + .02, piv[1] - .16),
-            "back": (round(t[0] - .135, 4), 0.0, round(piv[1] - s.h / 2 - .20, 4))}
+            "back": at(piv[0] + .02, piv[1] - .16, -y)}
 
 
 SADDLE_PIN = .026                       # the lug's hole under the lower arm
@@ -102,7 +102,7 @@ def slide_push(s) -> tuple:
     return r, D.push_long(a["out"], r)
 
 
-LEVEL = ((.33, -.62, -.06), (-.100, -.40, -.014))    # the level cylinder: its pin on the arm's stub and on the head, both from the far pin: x, z = a share of the arm's height and so much more
+LEVEL = ((.33, -.62, -.06), (-.112, -.44, -.018))    # the level cylinder: its pin on the arm's stub and on the head, both from the far pin: x, z = a share of the arm's height and so much more
 
 
 def rig(v, base) -> Rig:
@@ -124,7 +124,7 @@ def rig(v, base) -> Rig:
         rams_ = [Ram("reach", "Cylinder in the lower arm", ("riser_2", at((A[0] - far_, A[1]))), ("riser", at(A)), r_)]
         w2 = (a["w"] - min(a["h"], a["w"]) * .16) / 2
         puts += [Put("lift_track_tray", {"long": round(k["tray"][1] - k["tray"][0], 4), "wide": .066, "side": -1, "count": 0, "drop": 0.0, "ahead": round(k["fixed"] - k["tray"][0], 4)}, "riser", at((A[0] - k["tray"][0], A[1] + k["bed"]), -k["y"]), "arm", (1, 1), HALF),
-                 Put("lift_track_tray", {"long": round(k["tube"][1] - k["tube"][0], 4), "wide": round(-k["y"] - w2, 4), "side": -1, "count": 1, "ahead": 1.0, "drop": 0.0}, "riser_2", at((A[0] - k["tube"][0], A[1] + k["tube_z"]), -k["y"]), "arm", (1, 1), HALF)]
+                 Put("lift_track_tray", {"long": round(k["tube"][1] - k["tube"][0], 4), "wide": round(-k["y"] - w2, 4), "side": -1, "count": 1, "ahead": round(1.0 + max(0.0, S.side_of(s) + k["y"]), 4), "drop": 0.0}, "riser_2", at((A[0] - k["tube"][0], A[1] + k["tube_z"]), -k["y"]), "arm", (1, 1), HALF)]
     nodes.append(Node("lift_tower", "Head of the lower arm", last, at(t), "y", lambda p, at: p["riser"]))
     _x, _z, along, down = a["ram"]
     over = (0.0, -1.0, 0.0)                                                   # its ports look up, away from the turntable
@@ -154,7 +154,7 @@ def rig(v, base) -> Rig:
             xl, u = (q + k["fixed"] - k["long"]) / 2, np.linspace(math.pi / 2, 3 * math.pi / 2, 9)
             return [(A[0] - q, y, lo + 2 * r), *[(A[0] - xl - r * math.cos(c), y, lo + r + r * math.sin(c)) for c in u], (A[0] - k["fixed"], y, lo)]
         lines.append(Line("arm_track", "Cable track of the lower arm", "riser", path, "lift_track", {"wide": .046, "thick": .026}, True))
-    lines += [S.tied("riser_hose", "Hoses to the lower arm", base, (base, W["root"]), (.5, 0, 1), ("riser", W["first"]), (1, 0, .2), o, 1.10), S.tied("tower_hose", "Hoses to the head", last, (last, W["end"]), (-1, 0, .2), ("lift_tower", W["in"]), down, o, 1.12),
+    lines += [S.tied("riser_hose", "Hoses to the lower arm", base, (base, W["root"]), (.5, 0, 1), ("riser", W["first"]), (1, 0, .2), o, 1.10), S.tied("tower_hose", "Hoses to the head", last, (last, W["end"]), (-1, 0, 0), ("lift_tower", W["in"]), (-.3, 0, -1), o, 1.05),
               S.tied("boom_hose", "Hoses to the boom", "lift_tower", ("lift_tower", W["out"]), (0, 0, 1), ("boom", (pin[0] + G[0], G[1], pin[2] + s.u)), (-1, 0, 0), o, 1.12), *T.push_hose(s, "lift_tower", pin, W["back"])]
     moves += [Move("raise", "Boom at", s.low, s.most, "°", .5, s.stow), Move("extend", "Boom out", 0.0, s.out, "m", .05)]
     marks = [("boom", (pin[0] - s.back, 0.0, pin[2] + s.u + s.h / 2)), ("lift_tower", at((t[0] - .13, t[1])))]
@@ -253,12 +253,19 @@ def over_leg(R, a, b) -> bool:
 
 
 # --------------------------------------------------------------------------------------------- the legs
+def leg_y(P) -> float:
+    """How far a leg's pin is from the machine's middle: on a narrow one so far that the brackets, which reach in behind their pins, stay clear of each other."""
+    g = P.s.legs
+    a = math.radians(max(g["yaw"]))
+    return round(max(P.y(g["y"]), -inner(g)[0] * math.sin(a) + (max(g["w"] / 2 + .013, .052) + .014) * math.cos(a) + .018), 4)
+
+
 def leg_pins(v) -> list:
     """[(id, name, end: 1 front, -1 rear, side, (x, y, z) of its pin), …]"""
     P = T.stood(v)
     g = P.s.legs
     dx = v.wheelbase - P.s.wb
-    return [(f"{e[0]}{t[0]}", f"{e} {t}", q, s, (round(g["x"][k] - (dx if g["x"][k] < -.6 else 0.0), 4), round(s * P.y(g["y"]), 4), g["z"])) for k, (e, q) in enumerate((("front", 1), ("rear", -1))) for s, t in ((1, "left"), (-1, "right"))]
+    return [(f"{e[0]}{t[0]}", f"{e} {t}", q, s, (round(g["x"][k] - (dx if g["x"][k] < -.6 else 0.0), 4), round(s * leg_y(P), 4), g["z"])) for k, (e, q) in enumerate((("front", 1), ("rear", -1))) for s, t in ((1, "left"), (-1, "right"))]
 
 
 def smooth(t) -> float:
@@ -294,13 +301,13 @@ def leg_at(g, k, p) -> tuple:
 
 @lru_cache(64)
 def _rests(h, foot, r, way) -> float:
-    dish = [(foot - .034, 0.0, r + .004)] if way < 0 else [(foot - .031, 0.0, r), (foot - .041, r + SHOE - .012, r + SHOE + way)]
+    dish = [(foot - .034, 0.0, r + .004), (.043, 0.0, .036)] if way < 0 else [(foot - .031, 0.0, r), (foot - .041, r + SHOE - .012, r + SHOE + way)]
     for a in np.arange(UPRIGHT, -60.0, -.5):
         t, ok = math.radians(90.0 - a), True
         for d, s0, s1 in dish:                                               # what stands highest on the foot, from its middle to its edge: along the leg and square to it
             s = np.linspace(s0, s1, 12)
             u, w = d * math.cos(t) + s * math.sin(t), d * math.sin(t) - s * math.cos(t)
-            ok = ok and bool((w >= np.interp(u, [-.045, -.010, .055, .060], [0.0, .038, .42 * h + .004, h / 2 + .005])).all())
+            ok = ok and bool((w >= np.interp(u, [-.045, -.010, .055, .060], [0.0, .043, .42 * h + .009, h / 2 + .010])).all())
         if ok:
             return float(a)
     return -60.0
@@ -373,7 +380,7 @@ def legs(v, base) -> Rig:
         marks += [(f"foot_{i}", (far[0] + (g["pad"] + half) * math.cos(a), far[1] + g["pad"] * math.sin(a), z - g["foot"])) for a in np.arange(8) * math.pi / 4]
         if n > 1:                                                            # to the cylinder in the leg: a bundle over its pin, pipes along its inner side
             (ax, ay, az), (bx, by, bz) = leg_lines(g)
-            lines.append(S.tied(f"leg_{i}", f"Hoses to the leg, {name}", f"swing_{i}", (f"swing_{i}", (round(x + q * ax, 4), round(y + s * ay, 4), round(z + az, 4))), (-q * .2, 0, 1), (f"leg_{i}", (round(x + q * bx, 4), round(y + s * by, 4), round(z + bz, 4))), (-q, 0, .3), .0075, 1.12))
+            lines.append(S.tied(f"leg_{i}", f"Hoses to the leg, {name}", f"swing_{i}", (f"swing_{i}", (round(x + q * ax, 4), round(y + s * ay, 4), round(z + az, 4))), (q * .12, 0, 1), (f"leg_{i}", (round(x + q * bx, 4), round(y + s * by, 4), round(z + bz, 4))), (-q, 0, .3), .0075, 1.12))
     if not g["swings"]:                                                      # the pin that holds the lower arm in its saddle: out before the legs carry the machine
         _d, x, z, lo = saddle_at(P)
         c = P.s.arms["h"] / 2 + SADDLE_PIN
@@ -386,7 +393,7 @@ def legs(v, base) -> Rig:
 def leg_lines(g) -> tuple:
     """The two ends of the bundle over a telescoping leg's pin, seen from that pin with the leg along +x and the machine at -y: on its bracket and on the leg."""
     b, y = inner(g), max(g["w"] / 2 + .013, .052)
-    return (round(b[0] * .30, 4), -round(y + .034, 4), round(max(.045, b[1] * .5) + .034, 4)), (.24, -round(g["w"] / 2 + .022, 4), 0.0)
+    return (round(b[0] * .30, 4), -round(y + .034, 4), round(max(.045, b[1] * .5) + .034, 4)), (.34, -round(y + .034, 4), 0.0)
 
 def lines_of(v, pose) -> list:
     """Each leg as a line from its pin to its foot, seen on the machine as it stands (what lifts it is left out)."""
@@ -486,16 +493,16 @@ def tower(m, v):
         m.add(slab("RISER HEAD", "body", o, SIDE, q * tb - .009, q * tb + .009, .003, holes=hole))
         m.add(tube("RISER HEAD BOSS", "body", [(piv[0], q * (tb + .006), piv[1]), (piv[0], q * (tb + .022), piv[1])], r * .80, 24 if m.close else 12))
         m.add(tube("RISER HEAD BOSS", "body", [(0, q * (tb + .006), 0), (0, q * (tb + .018), 0)], .046, 20 if m.close else 10))
-    if m.near:                                                               # its fittings: the arm's hoses end, the boom's begin; two pipes between them; behind, those to the cylinder in the boom
+    if m.near:                                                               # its fittings: the arm's hoses end, the boom's begin; two pipes between them; on their right, those to the cylinder in the boom
         q, t, yl = way_up(T.Stood(v.look, s.wb, s.wide, s.top)), places(T.Stood(v.look, s.wb, s.wide, s.top))["t"], S.side_of(s)
         i, u, k = ((q[c][0] - t[0], q[c][2] - t[1]) for c in ("in", "out", "back"))
         S.port(m, (i[0], yl, i[1]), (0, 0, 1), tb + .009)
         S.port(m, (u[0], yl, u[1]), (0, 0, 1), tb + .009)
         S.pair(m, [(i[0], yl, i[1] + .012), (i[0], yl, i[1] + .05), (u[0], yl, u[1] - .05), (u[0], yl, u[1] - .012)] if abs(i[0] - u[0]) > .01 and u[1] - i[1] > .14 else [(i[0], yl, i[1] + .012), (u[0], yl, u[1] - .012)], bend=.03)
-        m.add(rbox("UNION BRACKET", "zinc", (b + .030 - k[0] + .022, .044, .008), ((b + .030 + k[0] - .022) / 2, 0, k[1]), .002, 1))
-        S.union(m, (k[0], 0, k[1]), (0, 0, 1), .007, pitch=2.25 * .007)
+        S.port(m, (k[0], -yl, k[1]), (0, 0, 1), -(tb + .009), .007, pitch=2.25 * .007)
+        zb = k[1] - .070                                                     # through both plates to the other side
         for e in BOTH:
-            m.add(S.run([(k[0], e * .008, k[1] - .012), (k[0], e * .008, k[1] - .07), (k[0], tb + .035 + e * .008, k[1] - .07), (i[0] - .012, yl - .035 + e * .008, i[1] + .03)], .006, bend=.04))
+            m.add(S.run([(k[0], -yl + e * .008, k[1] - .012), (k[0], -yl + e * .008, zb + e * .009), (k[0], yl - .030, zb + e * .009)], .006, bend=.02))
     zw = max(.12, a["h"] / 2 + .05)
     m.add(rbox("RISER HEAD WEB", "body", (.014, 2 * tb, max(.08, piv[1] - s.h / 2 - .10 - zw)), (b + .030, 0, (zw + piv[1] - s.h / 2 - .10) / 2), .003, 1))
     pins(m, [(*piv, T.boom_pin(s)), (*foot, .020), (*third, .013)], -tb, tb, "RISER HEAD PIN")
@@ -607,7 +614,7 @@ def beam(m, v):
     if k == 0 and n > 1 and m.near:                                          # two pipes on its inner side to the block at the mouth: the cylinder in it
         (bx, by, _), xe = leg_lines(g)[1], x1 - .16
         yp = -(w / 2 + .012)
-        m.add(rbox("LEG CHECK BLOCK", "blackpaint", (.095, .036, .050), (xe + .050, -(w / 2 + .017), 0), .003, 1), rbox("UNION BRACKET", "zinc", (.012, .040, .040), (bx + .010, -(w / 2 + .019), 0), .002, 1))
+        m.add(rbox("LEG CHECK BLOCK", "blackpaint", (.095, .036, .050), (xe + .050, -(w / 2 + .017), 0), .003, 1), rbox("UNION BRACKET", "zinc", (.012, abs(by) - w / 2 + .021, .040), (bx + .010, (by - w / 2 - .019) / 2, 0), .002, 1))
         S.union(m, (bx + .008, by, 0), (1, 0, 0), .0075, pitch=2.25 * .0075)
         for e in BOTH:
             m.add(S.run([(bx + .020, by + e * 1.125 * .0075, 0), (bx + .06, by + e * 1.125 * .0075, 0), (bx + .11, yp, e * .011), (xe + .003, yp, e * .011)], .008, "zinc", bend=.03, name="PIPE"))
@@ -629,9 +636,9 @@ def foot(m, v):
     g = T.LOOKS[v.look].legs
     f, r = g["foot"], g["pad"]
     n = 40 if m.close else 20 if m.near else 9
-    eye_ = [tube("FOOT EYE", "chassis", [(0, -.024, 0), (0, .024, 0)], .030, 20 if m.close else 9), rbox("FOOT EYE", "chassis", (.046, .040, .036), (0, 0, -.022), .004, 1)]
+    eye_ = [tube("FOOT EYE", "chassis", [(0, -.024, 0), (0, .024, 0)], .030, 20 if m.close else 9), rbox("FOOT EYE", "chassis", (.046, .040, .040), (0, 0, -.024), .004, 1)]
     if v.part == 0:
-        m.add(revolve("FOOT PLATE", "chassis", [(0, -f + .012), (r, -f + .012), (r + .004, -f + .020), (r - .004, -f + .028), (r * .5, -f + .034), (.034, -.030), (0, -.030)], n, "z"),
+        m.add(revolve("FOOT PLATE", "chassis", [(0, -f + .012), (r, -f + .012), (r + .004, -f + .020), (r - .004, -f + .028), (r * .5, -f + .034), (.036, -.043), (0, -.043)], n, "z"),
               revolve("FOOT SOLE", "rubber", [(0, -f), (r * .94, -f), (r * .94, -f + .013), (0, -f + .013)], n, "z"), *eye_)
         return
     y, x = r * .80, r + shoe_way(g) / 2 + SHOE                               # half the plate's width; half the shoe's length

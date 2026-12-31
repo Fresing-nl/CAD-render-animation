@@ -40,10 +40,10 @@ LOOKS = {
                     basket=(1.16, .76), arms=dict(kind="one", y=.215, w=.07, h=.14, bar=.150, bar_w=.035, p0=.110, p1=.268, tb=.082, pins=(-.29, 1.95, -.36, 1.52), L=2.195, lo=-14.0, hi=52.0, piv=(-.07, .47), foot=(.04, -.45), s=1.25), axles="narrow", yaw=75.0, name="11 E", stripes=False),
     "bent_14": look(wb=2.03, wide=2.29, top=2.13, zr=.90, ring=-1.015, hood=[(-2.14, .96), (-.13, .96), (-.16, 1.78), (-.30, 1.86), (-.82, 2.01), (-2.02, 1.99), (-2.14, 1.88)], plan=[(-.14, .44), (-.34, .78), (-.76, .93), (-1.42, .93), (-1.88, .78), (-2.16, .44)],
                     slot=(-.24, .46), skirt=(.96, 1.14), press=(-1.74, -.34, 1.24, 1.80), seams=(-1.82,), pane=(-1.62, -1.24, 1.34, 1.72), chassis=(-2.36, .39, .34, .39, .82), weight=(-2.10, -1.84, .96, 1.62), pivot=(-1.50, 1.85), stow=-6.5, most=75.0, low=-12.0, r0=3.46, out=1.75, n=2, h=.21, w=.16, u=.10, c=.20, jib=1.42, jib_rest=-52.0,
-                    basket=(1.83, .76), arms=dict(kind="two", y=.335, w=.10, h=.16, bar=.235, bar_w=.045, p0=.195, p1=.402, tb=.105, x0=-1.58, x1=1.48, low=(1.17, 1.34), high=(2.04, 1.86), hi=60.0, foot=(.27, -.45), s=1.40, d=(1.20, .20)), exhaust=(-1.62, -.55), name="14 J"),
+                    basket=(1.83, .76), arms=dict(kind="two", y=.335, w=.10, h=.16, bar=.235, bar_w=.045, p0=.195, p1=.402, tb=.105, x0=-1.58, x1=1.48, low=(1.17, 1.34), high=(2.04, 1.86), hi=60.0, foot=(.27, -.45), inlet=(-.22, .14), s=1.40, d=(1.20, .20)), exhaust=(-1.62, -.55), name="14 J"),
     "bent_18": look(wb=2.49, wide=2.49, top=2.54, zr=1.00, ring=-1.245, hood=[(-2.46, 1.08), (-.07, 1.08), (-.11, 2.02), (-.28, 2.16), (-.95, 2.30), (-2.30, 2.36), (-2.46, 2.22)], plan=[(-.06, .42), (-.24, .82), (-.72, 1.10), (-1.30, 1.17), (-1.85, 1.07), (-2.26, .80), (-2.46, .42)],
                     slot=(-.27, .52), skirt=(1.08, 1.40), soft=.075, press=(-1.94, -.46, 1.48, 2.02), seams=(-2.02,), pane=(-1.77, -1.37, 1.55, 1.92), chassis=(-2.84, .35, .42, .41, .92), weight=(-2.42, -2.10, 1.08, 1.19), pivot=(-2.24, 2.18), stow=-5.7, most=66.5, low=-20.0, r0=6.20, out=4.00, n=2, h=.27, w=.20, u=.12, c=.25, jib=1.50, jib_rest=-56.0,
-                    basket=(2.44, .91), arms=dict(kind="two", y=.375, w=.11, h=.18, bar=.268, bar_w=.05, p0=.222, p1=.448, tb=.128, x0=-2.30, x1=.70, low=(1.32, 1.51), high=(2.42, 2.22), hi=76.0, foot=(.02, -.50), s=1.50, d=(1.50, .20)), exhaust=(-1.90, -.62), name="18 J", yaw=90.0),
+                    basket=(2.44, .91), arms=dict(kind="two", y=.375, w=.11, h=.18, bar=.268, bar_w=.05, p0=.222, p1=.448, tb=.128, x0=-2.30, x1=.70, low=(1.32, 1.51), high=(2.42, 2.22), hi=76.0, foot=(.02, -.50), inlet=(-.10, .07), s=1.50, d=(1.50, .20)), exhaust=(-1.90, -.62), name="18 J", yaw=90.0),
     "straight_14": look(wb=2.46, wide=2.49, top=2.51, zr=.98, ring=-1.23, hood=[(-3.33, 1.02), (-.66, 1.02), (-.70, 1.76), (-.86, 1.85), (-1.70, 2.05), (-3.18, 2.02), (-3.33, 1.90)], plan=[(-.66, .62), (-1.00, 1.05), (-1.80, 1.10), (-3.16, 1.10), (-3.34, .88)],
                         slot=(-.30, .30), skirt=(1.02, 1.22), press=(-2.88, -.90, 1.32, 1.86), seams=(-2.96,), pane=(-2.72, -2.30, 1.43, 1.82), chassis=(-2.80, .34, .36, .42, .92), weight=(-3.30, -2.98, 1.02, 1.66), pivot=(-2.85, 2.38), stow=-17.0, most=75.0, low=-17.0, r0=6.35, out=3.45, n=2, h=.26, w=.20, jib=1.42, jib_rest=2.0,
                         basket=(2.44, .91), mast=(-3.06, -2.00), foot=(-.86, 1.30, .86), exhaust=(-2.40, -.62), name="14 S"),
@@ -750,10 +750,10 @@ def mast(m, v, P):
         zv, xv = max(P.z(s.skirt[0]), v.ring[2] + .04) + .06, P.x(s.ring) - .47
         V.pair(m, [(xv, .03, zv), (xv - .12, .03, zv), (xv - .22, root[1], zv), (root[0], root[1], zv), (root[0], root[1], root[2] - .012)], bend=.07)
         m.add(*(rbox("PIPE CLIP", "plastic", (.052, .030, .030), (root[0], root[1] - .012, z), .003, 1) for z in np.linspace(zv + .16, root[2] - .14, 2)))
-        m.add(rbox("UNION BRACKET", "zinc", (back[0] - x0 - .05 + .03, .050, .008), ((back[0] + .03 + x0 + .05) / 2, 0, back[2]), .002, 1))
-        V.union(m, back, (0, 0, 1), .007, pitch=2.25 * .007)
-        for e in BOTH:
-            m.add(V.run([(xv, e * .012 - .03, zv - .012), (back[0] + .05, e * .012 - .03, zv - .012), (back[0], e * .008, zv + .10), (back[0], e * .008, back[2] - .012)], .007, bend=.08))
+        V.port(m, back, (0, 0, 1), -(y + .014), .007, pitch=2.25 * .007)
+        for e in BOTH:                                                       # the same on the right, for the cylinder in the boom
+            m.add(V.run([(xv, e * .008 - .03, zv - .012), (xv - .12, e * .008 - .03, zv - .012), (xv - .22, back[1] + e * .008, zv - .012), (back[0], back[1] + e * .008, zv - .012), (back[0], back[1] + e * .008, back[2] - .012)], .006, bend=.06))
+        m.add(*(rbox("PIPE CLIP", "plastic", (.046, .030, .030), (back[0], back[1] + .012, z), .003, 1) for z in np.linspace(zv + .16, back[2] - .14, 2)))
     fx, fz = P.x(s.foot[0]), P.z(s.foot[1])
     rr = ram_r(s)
     for q in BOTH:
@@ -762,9 +762,9 @@ def mast(m, v, P):
 
 
 def mast_ports(P, pin, zr) -> tuple:
-    """Where hoses leave the plates that hold a straight boom: on their left for the boom's own lines, between them behind for the cylinder in it."""
+    """Where hoses leave the plates that hold a straight boom: on their left for the boom's own lines, on their right for the cylinder in it."""
     H = pin[2] - zr - .02
-    return (round(pin[0] + .10, 4), V.side_of(P.s), round(pin[2] - .38 * H, 4)), (round(pin[0] - .05, 4), 0.0, round(pin[2] - .50 * H, 4))
+    return (round(pin[0] + .10, 4), V.side_of(P.s), round(pin[2] - .38 * H, 4)), (round(pin[0] + .10, 4), -V.side_of(P.s), round(pin[2] - .38 * H, 4))
 
 
 def ram_r(s):
@@ -811,11 +811,6 @@ def level_at(s, K_) -> tuple:
     return (K_[0] - .46 * s.q, K_[1], K_[2] - (s.c - s.u) - h / 2 - .046 * s.q)
 
 
-def port_x(s) -> float:
-    """How far from a boom's rear end the fittings under it are, for the cylinder in it."""
-    return round(min(.105, s.back * .5), 4)
-
-
 def boom_pin(s) -> float:
     """The boom's pin (its radius): where the rod of the cylinder in it hangs on the same pin, no thicker than leaves a stout eye round it."""
     r = max(.15 * (s.h / .40) ** .5 * .62, .055) * .40
@@ -833,18 +828,16 @@ def push(s, at) -> Ram:
     return Ram("extend", "Cylinder in the boom", ("boom_2", (round(x + L, 4), y, round(z + s.u, 4))), ("boom", (x, y, round(z + s.u, 4))), r)
 
 
-def right(s) -> bool:
-    """Do the hoses to the cylinder in the boom come up on its right? On the narrow one with a single arm: under its boom there is only just room for the lifting cylinder."""
-    return bool(s.arms) and s.arms.get("kind") == "one"
+def push_port(s) -> tuple:
+    """Where the oil for the cylinder in the boom goes in: fittings on the boom's right side, from its pin along it and across. Before the cable track's tray, and far enough out for the plates that hold the pin."""
+    G = V.layout(s)
+    return round(min(G["root"][0], G["tracks"][0]["tray"][0] - .072), 4), -G["root"][1]
 
 
 def push_hose(s, base, at, behind) -> list:
-    """The two hoses to that cylinder: from the fittings ``behind`` the boom's pin on the node ``base`` to those under the boom's rear end."""
-    x, y, z = at
-    if right(s):
-        G = V.layout(s)["root"]
-        return [V.tied("push_hose", "Hoses to the cylinder in the boom", base, (base, behind), (-.2, 0, 1), ("boom", (round(x + G[0], 4), -G[1], round(z + s.u, 4))), (-1, 0, 0), .007, 1.08)]
-    return [V.tied("push_hose", "Hoses to the cylinder in the boom", base, (base, behind), (.35, 0, 1), ("boom", (round(x - s.back + port_x(s), 4), y, round(z + s.u - s.h / 2 - .020, 4))), (.45, 0, -1), .007, 1.0)]
+    """The two hoses to that cylinder: from the fittings ``behind`` on the node ``base``, on the right of the boom's pin, round it to those on the boom's side."""
+    (x, y, z), (gx, gy) = at, push_port(s)
+    return [V.tied("push_hose", "Hoses to the cylinder in the boom", base, (base, behind), (-.2, 0, 1), ("boom", (round(x + gx, 4), gy, round(z + s.u, 4))), (-1, 0, 0), .007, 1.08)]
 
 
 @drawn("arm", limits=(16000, 2600, 420))
@@ -886,19 +879,11 @@ def boom(m, v):
         a, c = w / 2 - t - .004, h / 2 - t - .004
         m.add(slab("BOOM END", mat, rounded([(-w / 2 - .006, -h / 2 - .006), (w / 2 + .006, -h / 2 - .006), (w / 2 + .006, h / 2 + .006), (-w / 2 - .006, h / 2 + .006)], .16 * w, 4), FRONT, .002, .020, .002, holes=[rounded([(-a, -c), (a, -c), (a, c), (-a, c)], .12 * w, 4)]))
         r = lift_slides.push_r(*of_section(s, s.n - 1))
-        xp = port_x(s)
-        if right(s):
-            gx, gy, _z = V.layout(s)["root"]
-            m.add(rbox("PUSH PORT PLATE", "zinc", (.050, gy - w / 2 + .012, .030), (b + gx + .036, -(gy + w / 2 + .008) / 2, 0), .003, 1))                  # on its flank: a block, their fittings in its rear face
-            V.union(m, (b + gx + .006, -gy, 0), (1, 0, 0), .007, pitch=2.25 * .007)
-        else:
-            m.add(rbox("PUSH PORT PLATE", "zinc", (.036, .056, .006), (xp, 0, -h / 2 - .002), .001, 0))                  # under the rear end: they come up through the floor
-            V.union(m, (xp, 0, -h / 2 - .006), (0, 0, 1), .007, pitch=2.25 * .007)
+        gx, gy = push_port(s)
+        m.add(rbox("PUSH PORT PLATE", "zinc", (.050, -gy - w / 2 + .012, .030), (b + gx + .036, (gy - w / 2 - .008) / 2, 0), .003, 1))                      # on its flank: a block, their fittings in its rear face
+        V.union(m, (b + gx + .006, gy, 0), (1, 0, 0), .007, pitch=2.25 * .007)
         if d > .02:
             m.add(tube("PUSH PIN", "castiron", [(b, -w / 2 - .008, 0), (b, w / 2 + .008, 0)], min(.016, r * .4), 14 if m.close else 7))
-        if m.close and not right(s):
-            zp = -h / 2 + t + .024
-            m.add(*(tube("PUSH PIPE", "zinc", bent([(xp, e * .008, -h / 2 - .004), (xp, e * .008, zp), (b - r * .95, e * .009, max(zp, -r * .30) + .006)], .012, 3), .0055, 8) for e in BOTH), rbox("PORT BLOCK", "zinc", (.036, .040, .026), (b - r * .95, 0, -r * .30), .003, 1))
     s_, down = lift_pin(s)
     x, rr = b + s_, ram_r(s)
     ears(m, x, -d - down, rr * 1.12 + .018, .018, max(.055, rr * .85), rr * .42, -h / 2 + .01, mat, wide=.16 * (s.h / .3) ** .5)
@@ -922,7 +907,7 @@ def lift_pin(s) -> tuple:
     """The lifting cylinder's upper pin: along the boom from its pin, and below it."""
     rr = ram_r(s)
     if s.arms:
-        return s.arms["s"], round(s.h / 2 - s.u + .05, 3)
+        return s.arms["s"], round(s.h / 2 - s.u + max(.05, rr * .9 + .004), 3)
     return s.foot[2], round(s.h / 2 + rr * .85 + .02, 3)
 
 
@@ -963,7 +948,7 @@ def front_end(s, look_, on, pin, angle, foot, lo, hi) -> Rig:
     rams = [Ram("level", "Level cylinder of the basket", (on, foot), ("lift_level", (x + cx, y, z + cz)), round(.029 * q, 4))]
     moves, lines, head, h = [], [], "lift_level", pin
     yc = side_y(q)                                                           # the lines' middle on the right cheeks: block, bundle, pipes
-    block = (.055 * q, .05)                                                  # the fittings on the level head's cheek, from its pin
+    block = (block_x(q, s.jib), .05)                                                  # the fittings on the level head's cheek, from its pin
     if s.jib:
         j = (x + .22 * q, y, z)
         J = s.jib
@@ -986,7 +971,7 @@ def front_end(s, look_, on, pin, angle, foot, lo, hi) -> Rig:
     moves.append(Move("turn", "Basket turned", -s.yaw, s.yaw, "°", 1.0))
     zf = h[2] + s.off
     p0, p1 = loom_at(s)
-    lines += [V.tied("turn_loom", "Loom to the basket", head, (head, (h[0] + p0[0], y + p0[1], h[2] + p0[2])), (0, 0, 1) if s.gap > 0 else (-.4, 1, .1), ("platform", (a[0] + p1[0], y + p1[1], h[2] + p1[2])), (0, 0, 1) if s.gap > 0 else (-.2, 1, -.1), .008, 1.12)]
+    lines += [V.tied("turn_loom", "Loom to the basket", head, (head, (h[0] + p0[0], y + p0[1], h[2] + p0[2])), (0, 0, 1) if s.gap > 0 else (0, 1, 0), ("platform", (a[0] + p1[0], y + p1[1], h[2] + p1[2])), (0, 0, 1) if s.gap > 0 else (-.3, 1, -.2), .008, 1.12 if s.gap > 0 else 1.2)]
     C = [("platform", (a[0] + s.gap + e, y + f * W / 2, zf)) for e in (0.0, D) for f in BOTH]
     top = zf + 1.14 + (max(.02, s.loop + .016) if not s.square else .13)       # the rail, or what stands over it: the loop, the old one's levers
     marks = [*C, *(("platform", (a[0] + s.gap + e, y + f * W / 2, zf + 1.16)) for e in (0.0, D) for f in BOTH), ("platform", (a[0] + s.gap + .15, y, top)), ("lift_level", (x, y, z + .16 * q))]
@@ -1017,6 +1002,11 @@ def under(s, on, pin, arm, h, a) -> list:
 RUN = .36, .48                                                               # the pipes along the jib begin and end so far from its pins: what the hoses need to go round them
 
 
+def block_x(q, jib) -> float:
+    """Where the fittings on the level head's cheek are, from its pin: with the basket right on it so far back that the basket's mount swings past them."""
+    return round((.055 if jib else -.045) * q, 4)
+
+
 def side_y(q) -> float:
     """How far to the right the hoses run past the level head, the jib and the basket's head."""
     return round(-(.150 * q + .050), 4)
@@ -1026,7 +1016,7 @@ def loom_at(s) -> tuple:
     """The two clamps of the loom to the basket: on the head beside the rotator, from the head's pin; on the basket's mount, from the rotator's middle and the pin's height."""
     q = s.q
     if s.gap > 0:
-        return (0.0 if s.jib else .06 * q, .150 * q + .034, .27 * q), (s.gap - .030, -.10, max(.184 * q, s.off + .045) + .012)
+        return (0.0 if s.jib else .06 * q, .150 * q + .034, max(.27 * q, s.off + .080)), (s.gap - .030, -.10, max(.184 * q, s.off + .045) + .012)
     return (.06 * q, .150 * q + .034, .05 * q), (-.05, .19, s.off - .045)         # both on the left: it swings round the rotator as far one way as the other
 
 
@@ -1064,7 +1054,7 @@ def level(m, v):
         m.add(tube("LEVEL PIN", "castiron", [(x, -y - .016, z), (x, y + .016, z)], rr, 16 if m.close else 8))
         for e in BOTH if m.close else ():
             m.add(K.pin((x, e * (y + .008) - .001, z), (x, e * (y + .008) + .001, z), rr, cap=1.5))
-    cheek_block(m, .055 * q, side_y(q), .05, -y - .008)
+    cheek_block(m, block_x(q, J), side_y(q), .05, -y - .008)
     m.add(rbox("LEVEL EAR WEB", "body", (.012, 2 * y, .09 * q), (J * .5 if J else .10 * q, 0, .02 * q if J else .02 * q), .003, 1) if not J else tube("LEVEL EAR WEB", "body", [(J * .62, -y, v.high * .62), (J * .62, y, v.high * .62)], .018 * q, 12 if m.close else 7))
 
 
@@ -1116,7 +1106,7 @@ def head(m, v):
         m.add(rbox("HEAD EAR WEB", "body", (a - .15 * q, .20 * q, .10 * q), ((a + .15 * q) / 2, 0, 0), .008, 1), rbox("HEAD EAR WEB", "body", (.016, 2 * y, .11 * q), (.158 * q, 0, .005 * q), .003, 1))
     if m.near:
         yc, zc = side_y(q), .05
-        x = -.048 * q if v.count else .055 * q                                # (clear of the basket's mount as that swings past)
+        x = -.048 * q if v.count else block_x(q, 0)                                # (clear of the basket's mount as that swings past)
         if v.count:
             cheek_block(m, x, yc, zc, -y - .008)
         zm = (z0 + z1) / 2                                                   # its motor's ports, two short hoses to them from the block
@@ -1126,8 +1116,12 @@ def head(m, v):
             xh = x + .040
             m.add(rbox("HOSE GROMMET", "rubber", (.036, .022, .048), (xh, -y, zc), .006, 1), *(V.run([(x + .024, yc + e * .01125, zc), (xh, yc + e * .01125, zc + e * .009), (xh, -.080 * q, zc + e * .009), (xm - .050, e * .014, zm), (xm - .020, e * .014, zm)], .0065, bend=.014) for e in BOTH))
         px, pz = (0.0 if v.count else .06 * q), v.up                         # the post the loom to the basket is clamped to
-        m.add(rbox("LOOM POST", "zinc", (.040, .006, pz - .03 * q + .02), (px, y + .011, (pz + .03 * q) / 2), .001, 0), rbox("LOOM POST", "zinc", (.040, .048, .006), (px, y + .032, pz - .010), .001, 0))
-        V.union(m, (px, y + .034, pz - .002), (0, 0, 1), .008, along=(0, 1, 0) if v.count or pz > .1 * q else (1, 0, 0), pitch=.018)
+        if v.count or pz > .1 * q:
+            m.add(rbox("LOOM POST", "zinc", (.040, .006, pz - .03 * q + .02), (px, y + .011, (pz + .03 * q) / 2), .001, 0), rbox("LOOM POST", "zinc", (.040, .048, .006), (px, y + .032, pz - .010), .001, 0))
+            V.union(m, (px, y + .034, pz - .002), (0, 0, 1), .008, along=(0, 1, 0), pitch=.018)
+        else:                                                                # under a floor: straight out to the side
+            m.add(rbox("LOOM POST", "zinc", (.052, .008, .046), (px, y + .011, pz), .001, 0))
+            V.union(m, (px, y + .024, pz), (0, 1, 0), .008, along=(1, 0, 0), pitch=.018)
         m.add(*few([rbox("ROTATOR STOP", "chassis", (.020, .014, .050), (a - r * 1.10, e * r * .62, z1 - .020), .002, 1) for e in BOTH] + [rbox("STOP BUFFER", "rubber", (.012, .010, .026), (a - r * 1.10, e * (r * .62 + .012), z1 - .016), .002, 1) for e in BOTH]))
     m.add(revolve("ROTATOR", "blackpaint", [(0, z0), (r, z0), (r * 1.12, z0 + .012), (r * 1.12, z0 + .04), (r, z0 + .05), (r, z1 - .05), (r * 1.12, z1 - .04), (r * 1.12, z1 - .012), (r, z1), (0, z1)], n, "z").moved(t=(a, 0, 0)))
 
@@ -1167,7 +1161,7 @@ def platform(m, v):
         p = loom_at(LOOKS[v.look])[1]
         m.add(rbox("LOOM CLAMP", "zinc", (.034, .056, .006), (p[0] + (.008 if x0 > 0 else 0), p[1], p[2] - .010 if x0 > 0 else p[2] + .018), .001, 0))
         V.union(m, p, (0, 0, 1) if x0 > 0 else (0, 1, 0), .008, along=(0, 1, 0) if x0 > 0 else (1, 0, 0), pitch=.018)
-        up = [(p[0], p[1], p[2] - .012), (p[0] + .002, p[1], p[2] - .05), (x0 - .032, p[1] + .05, p[2] - .06), (x0 - .032, p[1] + .05, z0 + .30)] if x0 > 0 else [(p[0], p[1] - .012, p[2]), (p[0], p[1] - .06, p[2]), (x0 - .030, p[1] - .06, p[2]), (x0 - .030, p[1] - .06, z0 + .30)]
+        up = [(p[0], p[1], p[2] - .012), (p[0] + .002, p[1], p[2] - .05), (x0 - .026, p[1] - .115, p[2] - .06), (x0 - .026, p[1] - .115, z0 + .30)] if x0 > 0 else [(p[0], p[1] - .012, p[2]), (p[0], p[1] - .06, p[2]), (x0 - .030, p[1] - .06, p[2]), (x0 - .030, p[1] - .06, z0 + .30)]
         m.add(V.run([*up, (x0 - .030, ym - .05, rail - .34 - dip), (x0 - .018, ym - .05, rail - .16 - dip), (x0 + .085, ym - .05, rail - .15 - dip), (x0 + .085, ym - .05, rail - .102 - dip)], .010, bend=.05))
     if m.close:
         signs(m, [("load", .06, (x0 + D * .5, -W / 2, z0 + .13), (0, -1, 0))])

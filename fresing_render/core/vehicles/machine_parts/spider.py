@@ -106,7 +106,7 @@ def chassis(m, v):
     half = v.width / 2 - w - .035
     zd = g["z"] - .137                                                       # the brackets' discs stand on this
     x = [F.leg_pins(v)[k][4][0] for k in (0, 2)]
-    y = P.y(g["y"])
+    y = F.leg_y(P)
     z0, zr = r * .80, v.ring[2]
     o = rounded([(x[1] - .07, zd - .045), (x[1] + .10, z0), (x[0] - .10, z0), (x[0] + .07, zd - .045), (x[0] + .07, zd - .002), (x[1] - .07, zd - .002)], [.01, .05, .05, .01, .01, .01], 5)
     m.add(slab("CHASSIS", "chassis", o, SIDE, -half, half, .006))
