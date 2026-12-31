@@ -1,5 +1,8 @@
 # 1018w3 · Walls, steps and fences
 
+**16:02 Amsterdam** — The new landing slopes away from the door. Water under the grate leaves through the two slots in front. Checking balcony supports and side walls next.
+![Short step on the left, inset grate on the right](../../1018_page/w3/D02.jpg)
+
 **15:54 Amsterdam** — First comparison from 1 m. The hedge can give way to a low brick wall with an iron railing. Checking the steps and moving gates next.
 ![Hedge on the left, iron on the right](../../1018_page/w3/F02.jpg)
 
