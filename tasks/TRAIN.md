@@ -11,6 +11,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 task 0979 · task/0979-vehicle-faults · cb4cac560ef1b64b2512379ef3d2973e0e291332 · run 52814158542 · queued 31 Dec 12:39
 task 1023h · task/1023h-knuckle · 1b7b97514fe3183b2938d2c91d76155ebd2234d5 · run 52888687526 · queued 31 Dec 12:40
+task 1005 · task/1005-guide-together · 1c8c7b346ed620d951b42451c3b841d7b2396ae2 · run 52876942806 · queued 31 Dec 12:44
 
 ## On the train
 
