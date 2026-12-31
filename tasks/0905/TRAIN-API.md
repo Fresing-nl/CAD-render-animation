@@ -233,4 +233,4 @@ Put in the scene with `parts=True` (`blender/vehicles.add`), each of these is an
 
 ## Before you push
 
-`~/venv/bin/python -m pytest -q tests/test_train_frame.py tests/test_train_note.py`: it takes every module that is there and says what is over its limit, larger than it says, or does not go together.
+`~/venv/bin/python -m pytest -q tests/test_train_frame*.py tests/test_train_note.py`: it takes every module that is there and says what is over its limit, larger than it says, or does not go together.
