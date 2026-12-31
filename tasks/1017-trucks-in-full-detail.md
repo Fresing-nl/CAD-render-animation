@@ -250,3 +250,29 @@ Briefed by the lead when j and their reading are there. **r** is what he asked f
 ---
 
 ## Reports
+
+### 1017b2 – Seats and belts
+
+Branch `task/1017b2-seats-and-belts` from 1017a `ff759d29f`. [Pictures and real examples](1017_page/b2/README.md) · [40 details from 23 photos](1017/full/REF-b2.md). Open `1017_page/b2/index.html` locally for the larger views and arrow keys. The brief specifies GPT-6.3 Astra · High. This session identifies itself as GPT-6 Codex and does not expose a more precise model or effort setting. High was appropriate for the geometry and travel checks.
+
+**What changed.** The two sample seats have become separate Work truck, Comfort and Show truck choices. The crew cab has four places with lap belts on a shared frame. Each front seat and the rear row have their own upholstery and belt colours. The front armrest can be added or left off. Standard still chooses work seats. The hip, eye, wheel and heel numbers stay as in 1017a.
+
+The front rails and spring carry the seat, its controls and the reclining back. The head restraint, parked 48 mm shoulder belt and lifting arm move with that back. The passenger cushion tips up. Each crew head restraint and release button has its own travel. The runner travels up to 120 mm for the driver and 100 mm for the passenger, the spring 45 mm and the head restraint 57 mm. These are design estimates. Stops allow for the raised head restraint at the curved back wall and the box projecting under the bunk. Very short sleepers can leave just 2 mm of rearward travel.
+
+**Local checks.** Before the build the three choices were missing. The first combined travel check found the raised head restraint 18 mm through the bonnet day cab's rear wall. Measuring both edges up to the extended height fixed it. The tests cover all 19 cab sizes on both sides, three sets and three positions. In all three long_round sizes the app's 1.75 m figure reaches the wheel, heel locations and lever position on both hands. The tests check soles, knees, room across the pedals, door opening and lower bunk dimensions. A full climb-in and lie-down sequence with the final fittings still needs the other inside branches.
+
+| Triangles in the town crew cab | Driver | Passenger | Four rear places | All fitted inside slots on this branch |
+| --- | ---: | ---: | ---: | ---: |
+| Work truck | 21,004 | 21,316 | 24,436 | 70,044 |
+| Comfort | 23,642 | 23,954 | 25,516 | 76,400 |
+| Show truck | 26,184 | 26,496 | 27,556 | 83,524 |
+
+**Independent look.** The separate seat_check agent compared the pictures with real seats. It found a bright gap, crowded buckle hardware and issues at the crew frame and under-bunk box. I closed the gap, moved the fittings, adjusted the seat stops, curved the shoulder and cushion edges and cut the slot in the belt tongue. The second look confirmed the joint and all 60 box checks. The cloth pattern, shoulder contours and wear folds remain simpler than in the photos. The pictures show clean finishes with preview lighting. In the app the new finishes use the vehicle grain, age and dirt controls.
+
+**1023a** at `ccce9b7a8`. Both checks on the seats alone were clean. No seat touched another cab fitting in the sampled door and seat sweeps on long_round high, site short day, electric low entry, town crew and old_bonnet day. On the combined models the checker also reports a rear beam against the tunnel (67 mm on long_round), doors with no floor, an unsupported plug board hoop on electric and a loose air pipe end on town. Those parts belong to other work. The parked belts do not route themselves around a person. The lead still needs to check the assembled cab with 1017b1, b3 and b4 and collect the owner's comments.
+
+**Separate frame finding for the lead.** Giving the random frame generator three new seat choices changed which 500 trucks it drew. Seed 357 then gave a loader against a container (60 × 80 × 420 mm intersection of the test boxes). I replayed the same saved specification without any seat choices on the original `ff759d29f` and got the same collision. To repeat, use long_round high, 4x2, 20-foot container, XS loader behind the cab in bed pose, remote, hook, no jib, automatic legs, wide twins, 315/70 R22.5. The frame fixture now leaves the three seat fields out alongside the steering side to keep all 500 original combinations. All collision assertions stand. The seat test separately compares the pieces, positions and directions outside Full with and without the choices. The loader clearance needs its own fix.
+
+**Verification and handoff.** All 197 cab room, Full and light checks passed across the local runs, including the stored comparisons at the other levels. The final 38 also ran in parallel so I stopped the serial repeat when it reached them. All 26 seat tests, six vehicle discovery tests, 14 Full vehicle tests and the original 500-frame sample passed. The guide built. The local CI checks for groups, functions, counts and pending entries returned no problems. I checked the gallery with all 12 pictures in memory at widths of 1360 and 390 pixels. The final push requests the full GitHub run. No queue or merge.
+
+**Correction after [run 52860836157](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52860836157).** With multiple seat families, a saved list in place of a seat name reached the family lookup before validation. I reproduced the crash in `test_nonsense_never_crashes`. Only strings now go to the lookup. The layout reports a bad value and uses Standard. A new test covers lists and objects in all three slots. All 27 seat and 151 truck-frame tests passed locally after the change. The same run reported a different Near fog lamp rim count for long_square (108 triangles against 92). The exact check passed again locally on this branch and on the unchanged 1017a base. I left the lamp and stored prints alone. One corrective full run requested.

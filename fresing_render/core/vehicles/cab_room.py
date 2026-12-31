@@ -418,6 +418,7 @@ ASKS = {"wide": "the room across, metres", "deep": "the room along the cab", "hi
         "driver_y": "y of the driver's middle from the zero", "front": "((y, x), …): the inside of the front from the zero, at the slot's height", "floor": "z of the floor from the zero",
         "tunnel_half": "half the engine tunnel's width", "tunnel_high": "its height above the floor", "knee": "how far down a dashboard may come before a knee, from the zero",
         "hip_high": "the hip above the floor", "back": "metres free behind the hip, up to the bunk, the second row or the wall",
+        "low_back": "metres behind the hip to the storage box that can project beyond the bunk",
         "foot": "half the width free on the floor, beside the engine tunnel", "dash": "(x of the dashboard's edge, z of its top, z of its underside) from the zero",
         "skin": "((x, ((z, half the width), …)), …): the walls at several places along the cab, from the zero", "lean": "degrees the wheel leans back from upright", "profile": "((z, half the width), …) of the walls from the zero",
         "roof": "((x, z), …) of the roof's inside from the zero", "fall": "how far the roof falls towards 1 m from its middle", "openings": "outlines (x, z) that stay open: windows, doors",
@@ -467,12 +468,18 @@ def _places(r: Room) -> dict:
     put("in_pedals", heel, 2 * min(*(f - .01 for f in free), .24), foot - heel[0], .36, says={"wall": _line((z - fl, x - heel[0]) for z, x in s["front_wall"] if z < fl + .5)})
     # ---- the seats: zero under the hip, on the floor
     wide = 2 * min(around(hip[0], fl + .30, hip[2] + .45) - abs(hip[1]) - .02, abs(hip[1]) - .06)
-    behind = hip[0] - float(np.max(r.behind(hip[1], np.linspace(hip[2], hip[2] + .55, 4)))) - .02
+    # The rear wall curves in above shoulder level in low cabs. Include the
+    # raised head restraint, both edges, when setting the slide and rake stops.
+    head_y = hip[1] + np.array([-.16, 0., .16])[:, None]
+    behind = hip[0] - float(np.max(r.behind(head_y, np.linspace(hip[2], hip[2] + .79, 10)))) - .02
     rear = float(np.max(r.behind(0.0, np.linspace(fl + .4, fl + 1.1, 4)))) + .02           # of the second row
     bunk = min(.80, max(hip[0] - .25 - s["back"], .46))                                    # how far a bunk comes forward
     behind = min(behind, hip[0] - s["back"] - bunk if s["bunk"] else 9.0, hip[0] - rear - .95 if s["rear_seats"] else 9.0)
+    # The simple under-bunk box can project past the mattress in a short sleeper.
+    base_size, base_at = laid(r.body, r.given)["BUNK BASE"]
+    low_back = hip[0] - base_at[0] - base_size[0] / 2 if s["bunk"] else behind
     for slot, p in (("in_driver_seat", hip), ("in_passenger_seat", pas)):
-        put(slot, (p[0], p[1], fl), wide, behind + .42, float(r.above(p[0] - .1, abs(p[1]))) - fl - .03, x=(-down(behind), .45), says={"hip_high": s["hip_high"], "back": down(behind), "tunnel_half": s["tunnel_half"], "foot": down(min(abs(p[1]) - s["tunnel_half"] - .01, wide / 2))})
+        put(slot, (p[0], p[1], fl), wide, behind + .42, float(r.above(p[0] - .1, abs(p[1]))) - fl - .03, x=(-down(behind), .45), says={"hip_high": s["hip_high"], "back": down(behind), "low_back": down(low_back, .001), "tunnel_half": s["tunnel_half"], "foot": down(min(abs(p[1]) - s["tunnel_half"] - .01, wide / 2))})
     if s["rear_seats"]:
         x = rear
         put("in_rear_seats", (x, 0, fl), 2 * min(around(x + k, fl + .3, fl + 1.0) for k in (.0, .45, .95)) - .04, .95, float(r.above(x + .2)) - fl - .03, says={"hip_high": s["hip_high"], "tunnel_half": s["tunnel_half"]})
@@ -773,7 +780,9 @@ def fields(sp: dict, shelf: Optional[Shelf] = None) -> tuple:
                 fam.setdefault(m.choice, m)
         if len(fam) > 1:
             out.append(Field(i, label, (Option(STANDARD, "Standard", 10.0), *(Option(k, FAMILIES.get(k, m.label), 0.0) for k, m in fam.items())), True, GROUP))
-            m = fam.get(sp.get(i))
+            # A saved choice reaches this lookup before the layout validates its type.
+            choice = sp.get(i)
+            m = fam.get(choice) if isinstance(choice, str) else None
             out += [replace(f, id=f"{i}_{f.id}", group=GROUP) for f in m.fields] if m else []
     return tuple(out)
 
