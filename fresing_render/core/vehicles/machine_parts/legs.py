@@ -3,12 +3,15 @@ from __future__ import annotations
 
 from ._kit import FRONT, SIDE, Bench, Field, Legs, Move, Node, Number, Option, Put, Ram, Rig, Shape, math, np, plate, rbox, revolve, rounded, tube  # noqa: F401
 from ..kit import Model
+from . import telehandler_17 as T17
 
 MOVES = (Move("legs", "Legs down", 0.0, 100.0, "%", 5.0),)
 
 
 def folding(v, base) -> Rig:
     """A leg on each side of the nose, hinged on the frame along the machine, swung up beside it."""
+    if v.look == T17.LOOK:
+        return T17.leg_rig(v, base, MOVES)
     x0, x1 = v.legs[0]
     x, z = (x0 + x1) / 2, v.leg_z
     y = .44 * v.width / 2.38 + .08                                    # beside the frame
@@ -124,7 +127,7 @@ def push_leg(v):
 
 
 MODULES = (
-    Legs("fold", "Two legs in front", None, asks=("legs", "leg_z", "width"), room=lambda v: .42, pairs=1, rig=folding, moves=MOVES, gives=("legs",)),
+    Legs("fold", "Two legs in front", None, asks=("legs", "leg_z", "width", "look"), room=lambda v: .42, pairs=1, rig=folding, moves=MOVES, gives=("legs",)),
     Legs("slide", "Four outriggers", None, asks=("legs", "leg_z", "width"), room=lambda v: .30, pairs=2, rig=sliding, fits=in_the_box, moves=MOVES, gives=("legs",), fields=(Number("out", "Slide out", .6, 2.5, .05),)),
     Shape("fold_leg", "Leg", fold_leg, asks=("long", "wide")), Shape("leg_post", "Leg post", leg_post, asks=("high", "wide")), Shape("foot_plate", "Foot", foot_plate, asks=("long", "wide")), Shape("leg_box", "Outrigger box", leg_box, asks=("wide",)),
     Shape("leg_beam", "Outrigger beam", leg_beam, asks=("long",)), Shape("push_leg", "Outrigger leg", push_leg, asks=("high", "drop")))

@@ -71,6 +71,12 @@ def _forks(sp) -> tuple:
     """(layout, the node the forks ride on, their face between them there, their sizes)."""
     lay = F.FRAME.layout(sp)
     puts = [p for p in lay.rig.puts if p.kind == "tool" and p.v.get("part") == "fork"]
+    whole = next((p for p in lay.rig.puts if p.shape in FK.FINISHED.values()), None)
+    if whole is not None:                                              # both in one piece, as the finished machine was drawn
+        v = lay.v("tool")
+        v.look = lay.rig.look
+        L, w, t, h, gap, _wide, _high = FK.fork_size(v)
+        return lay, whole.on, tuple(whole.at), (L, w, t, h), gap
     if len(puts) != 2:
         raise ValueError("This machine has no forks")
     a, b = puts

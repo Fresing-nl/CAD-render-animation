@@ -54,7 +54,7 @@ class Module:
     mass: object = 0.0                  # tonnes, or mass(v)
     moving: dict = field(default_factory=dict)      # {node: plain name} of what moves in it: {"ramps": "Ramps"}
     spots: Optional[Callable] = None    # spots(v) -> [spots.Spot]: where the user's own logo goes besides the flat sides
-    budget: tuple = ()                  # triangles (close, near, light) when it needs others than its kind's: a large smooth casting; () = its kind's
+    budget: tuple = ()                  # triangles (close, near, light) when it needs others than its kind's: a large smooth casting; or a function of its values (a finished look's own wheel); () = its kind's
     close: bool = True                  # False: it has no Close-up yet, the level above ``light`` is then ``near``
     full: bool = False                  # True: it draws more at "Full" (``if v.full:``); False: its Close-up stands there
     role = "thing"
@@ -244,9 +244,9 @@ def level_of(m: Module, level: str) -> str:
     return "near" if level == "close" and not m.close else level
 
 
-def most_of(m: Module, budget: dict, kind: str, level: str) -> int:
+def most_of(m: Module, budget: dict, kind: str, level: str, values: Values) -> int:
     """The most triangles of a module at a level."""
-    own = (m.budget or budget.get(kind) or (FULL_MOST[kind],))
+    own = (m.budget(values) if callable(m.budget) else m.budget) or budget.get(kind) or (FULL_MOST[kind],)
     return max(FULL_MOST.get(kind, 0), own[0]) if level == FULL else own[LEVELS.index(level)]
 
 
@@ -260,7 +260,7 @@ def model_of(p: Piece, level: str, split: bool, budget: dict) -> kit.Model:
                 q.zone = 3
         for q in m.parts if getattr(p.module, "zone", 0) else ():     # (a train's body has a colour of its own beside its cabs')
             q.zone = q.zone or p.module.zone
-        most = most_of(p.module, budget, p.kind, level)
+        most = most_of(p.module, budget, p.kind, level, p.v)
         if not m.made:
             m.parts = kit.within(kit.light_only(m.parts) if level == "light" else m.parts, most)
         if p.share and level != FULL and p.share[LEVELS.index(level)] < 1:
@@ -882,7 +882,8 @@ def stood_lamps(lamps, p: Posed) -> list:
 def stood(m: kit.Model, p: Posed) -> kit.Model:
     """``placed`` for a piece turned any way."""
     t, flip = np.array(p.at, float), p.turn[0] * p.turn[1] < 0
-    out = replace(m, parts=[], far=[q.moved(p.R, t) for q in m.far], axles=[], logo=[], boxes=[])
+    boxes = [kit.rbox("BOX", "body", size, a, 0, 0) for size, a in m.boxes]                # (a turned box is no box any more: it goes along as a shape)
+    out = replace(m, parts=[], far=[q.moved(p.R, t) for q in [*m.far, *boxes]], axles=[], logo=[], boxes=[])
     for q in m.parts:
         r = q.moved(p.R, t, node=p.node if q.node == "body" else q.node)
         if flip and r.lamp:

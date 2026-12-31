@@ -10,16 +10,18 @@ def quick(v):
     w = min(.95 * s, v.width * .8)
     a = .085                                                          # its front, the back of what hangs on it
     zt, zl = .46 * s, .10 * s
+    pin = min(.017 * s, .027)                                         # (it and its cylinder stay behind what hangs in front, also on a heavy one)
     b.add(rbox("COUPLER BAR", "black", (.045, w, .08 * s), (a - .030, 0, zt - .02 * s), .010, 2), tube("COUPLER TOP", "black", [(a - .030, -w / 2, zt + .030), (a - .030, w / 2, zt + .030)], .024, v.pick(18, 10, 5)), rbox("COUPLER BAR", "black", (.045, w, .09 * s), (a - .030, 0, zl), .008, 1))
     for q in BOTH:
         b.add(plate("COUPLER SIDE", "black", rounded([(.004, zl - .06 * s), (a - .008, zl - .06 * s), (a - .008, zt + .05), (.030, zt + .05), (.004, zt - .06 * s)], .015, v.pick(4, 2, 1)), SIDE, *sorted((q * w * .30, q * (w * .30 + .030))), .003 if v.near else 0),
               plate("COUPLER SIDE", "black", rounded([(.012, zl - .05 * s), (a - .008, zl - .05 * s), (a - .008, zt + .03), (.040, zt + .03), (.012, zt - .08 * s)], .015, v.pick(4, 2, 1)), SIDE, *sorted((q * (w / 2 - .024), q * w / 2)), .003 if v.near else 0))
-        b.add(tube("LOCK PIN", "chrome", [(a - .030, q * w * .12, zl), (a - .030, q * (w / 2 + .035), zl)], .017 * s, v.pick(16, 10, 5)))
+        b.add(tube("LOCK PIN", "chrome", [(a - .030, q * w * .12, zl), (a - .030, q * (w / 2 + .035), zl)], pin, v.pick(16, 10, 5)))
         if v.near:
-            b.add(rbox("LOCK SHOW", "red_hose", (.02, .03, .012), (a - .02, q * (w / 2 + .030), zl + .030 * s), .003, 1))
-    b.add(tube("LOCK CYLINDER", "black", [(a - .030, -w * .13, zl), (a - .030, w * .13, zl)], .030 * s, v.pick(18, 10, 5)))
+            b.add(rbox("LOCK SHOW", "red_hose", (.02, .03, .012), (a - .02, q * (w / 2 + .030), zl + min(.030 * s, pin + .011)), .003, 1))
+    b.add(tube("LOCK CYLINDER", "black", [(a - .030, -w * .13, zl), (a - .030, w * .13, zl)], min(.030 * s, .030), v.pick(18, 10, 5)))
     if v.near:
-        b.add(*(revolve("QUICK PLUG", c, [(0, 0), (.014 * s, 0), (.014 * s, .05), (.009 * s, .055), (0, .055)], 14, "x").moved(t=(a - .055, w * .38 + e * .042 * s, zt - .10 * s)) for e, c in ((-.5, "red_hose"), (.5, "steel"))))
+        b.add(*(revolve("QUICK PLUG", c, [(0, 0), (.014 * s, 0), (.014 * s, .05), (.009 * s, .055), (0, .055)], 14, "x").moved(t=(a - .055, w * .38 + e * .042 * s, zt - .10 * s)) for e, c in ((-.5, "red_hose"), (.5, "steel"))),
+              rbox("PLUG PLATE", "black", (.012, w / 2 - .024 - w * .30 - .026, .050 * s), (a - .056, (w * .30 + .028 + w / 2 - .022) / 2, zt - .10 * s), .002, 1))                    # (what the two plugs sit in, between the sides)
     for q in BOTH:                                                    # what it hangs by itself
         hook(b, s, q * .28 * s)
         b.add(plate("COUPLER SIDE", "black", [(0, zl - .05 * s), (a - .02, zl - .05 * s), (a - .02, zt + .02), (0, zt + .02)], SIDE, *sorted((q * .27 * s, q * .29 * s)), 0))

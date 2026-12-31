@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from ..kit import Model
-from . import forklift_35 as F35
+from . import forklift_35 as F35, telehandler_17 as T17
 from .masts import beside_front
 from ._kit import back_of, FRONT, SIDE, TOP, bent, Bench, Body, Shape, Weight, arch, block, cast, math, np, plate, rbox, revolve, rounded, tube  # noqa: F401
 
@@ -86,6 +86,8 @@ def block_weight(v):
 
 def boom_carrier(v):
     """A telehandler's frame: the spine, the tower the boom hangs in, the engine's box on the right, fenders."""
+    if v.look == T17.LOOK:
+        return T17.body(v)
     b, W, (hx, hy, hz) = Bench(v), v.width, v.arm
     u, s = v.under, v.tyre_r / .6
     y = min(.42 * W / 2.38 + .02, v.clear - .025)
@@ -230,7 +232,7 @@ def scissor_base(v):
 
 LIFT = (*SIZES, "run")
 MODULES = (
-    Body("forklift", "Forklift's body", forklift, version=2, budget=F35.MOST["body"], asks=(*SIZES, "lifts", "face", "top", "look")), Body("boom_carrier", "Frame with a boom", boom_carrier, asks=(*SIZES, "flap")), Body("house", "Turning upper part", house, asks=(*SIZES, "ring"), base="low_frame"),
+    Body("forklift", "Forklift's body", forklift, version=2, budget=F35.MOST["body"], asks=(*SIZES, "lifts", "face", "top", "look")), Body("boom_carrier", "Frame with a boom", boom_carrier, version=2, budget=T17.MOST["body"], asks=(*SIZES, "flap", "top", "look", "n")), Body("house", "Turning upper part", house, asks=(*SIZES, "ring"), base="low_frame"),
     Body("loader", "Loader's two halves", loader_rear, asks=(*SIZES, "waist"), base="loader_front"), Body("scissor", "Flat chassis", scissor_base, asks=(*SIZES, "face")),
     Shape("low_frame", "Frame under the ring", low_frame, asks=(*SIZES, "ring", "run", "legs")), Shape("loader_front", "Loader's front half", loader_front, asks=(*SIZES, "waist")),
     Weight("cast", "Cast, square", weight, version=2, weight=5, budget=F35.MOST["weight"], asks=(*LIFT, "top", "look")), Weight("round", "Cast, round", lambda v: weight(v, "round"), weight=3, asks=LIFT), Weight("short", "Short", lambda v: weight(v, "short"), weight=1, asks=LIFT, back=lambda v: -.10, holds=.88),
