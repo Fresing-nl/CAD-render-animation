@@ -911,10 +911,27 @@ def knuckle_layout(c: Knuckle) -> Layout:
     b1 = np.array([0.45 * c.boom_w, 0.0, deck + 600.0])
     rr = 0.16 * c.boom_w + 15.0
     fit1 = fit_cylinder(p1, b1, q1, (c.main_range[0] - a0, c.main_range[1] - a0), rod_r=rr, barrel_r=1.45 * rr)
-    b2 = p1 + 0.40 * c.main_len * um + (c.boom_h / 2 + 0.6 * c.boom_h) * nm
-    q2 = p2 + 1.5 * c.boom_h * no                     # on the outer boom's lever, straight over the knuckle pin
-    fit2 = fit_cylinder(p2, b2, q2, (c.knuckle_range[0] - k0, c.knuckle_range[1] - k0), rod_r=0.85 * rr,
-                        barrel_r=1.25 * rr)
+    angles = (c.knuckle_range[0] - k0, c.knuckle_range[1] - k0)
+    if c == CLASSES.get(c.name):
+        # The four 90° elbows pull to lift. In the main arm's frame the eye
+        # travels from (-a,a) to (a,a) over the hinge. The barrel pin is
+        # level with both ends, so the perpendicular arm is at least a.
+        a = 1.4 * c.boom_h
+        b2 = p1 + 0.25 * c.main_len * um + a * nm
+        q2 = p2 + a * (no - uo)
+        # Allow the entire chart moment plus outer arm and block at full
+        # reach. Size the annulus for 300 bar (30 N/mm²), not the full bore.
+        reach = (c.outer_len + c.extensions * c.ext_stroke) / 1000.0
+        pull = (c.moment + (c.mass_outer + c.hook_mass) * reach) * 9.80665e6 / a
+        rod = 0.165 * c.boom_h
+        bore = math.ceil(math.sqrt(rod**2 + pull / (30.0 * math.pi)))
+        fit2 = fit_cylinder(p2, b2, q2, angles, rod_r=rod, barrel_r=1.27 * bore)
+        fit2.update(bore_r=bore, pin_r=0.7 * rod, eye_w=2.1 * rod, plate=0.11 * c.boom_h)
+    else:
+        # Made cranes can have different proportions and fold past 90°.
+        b2 = p1 + 0.40 * c.main_len * um + 1.1 * c.boom_h * nm
+        q2 = p2 + 1.5 * c.boom_h * no
+        fit2 = fit_cylinder(p2, b2, q2, angles, rod_r=0.85 * rr, barrel_r=1.25 * rr)
     p.update(b1=b1.tolist(), q1=q1.tolist(), b2=b2.tolist(), q2=q2.tolist(), hmax=hmax)
     L.cylinders.append({"name": "Main boom cylinder", "barrel": ["MAIN CYLINDER BARREL"], "rod": ["MAIN CYLINDER ROD"],
                         "barrel_pin": {"point": b1.tolist(), "axis": [0.0, 1.0, 0.0], "carrier": "COLUMN.ASM"},
