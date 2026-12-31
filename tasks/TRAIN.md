@@ -27,17 +27,8 @@ task 1022 · claude/serene-feynman-okbctn · c802eb179cb329595b38d7be5cb0758ceec
 task 0629f · claude/fervent-dirac-y9p7j6 · 0fbe1f5fa5e4309dd7e7c123fc8db7c5b26b6784 · run 52879120933 · queued 31 Dec 04:04
 task 0904d · claude/amazing-dirac-eot1w0 · 56c380e4ce80b148e6f26aebd0ac0b6c1506e20e · run 52866346042 · queued 31 Dec 04:21
 
-## On the train
-
-train 0.2.743 · train/0.2.743 · d75aa1bd88fc5576a5683f8000332eaef19f9104 · tasks 1018b, 0781, 1023d, 1023e · started 31 Dec 04:50
-task 1018b · claude/modest-brahmagupta-es99dw · 365d2ca729ea67e29d6c81b19eea27450ee5e311 · run 52826047846 · no version · queued 30 Dec 22:38
-task 0781 · claude/ecstatic-heisenberg-k2b3c2 · a8c4d15c11af0702e3d61c9905e32e28c26d2ed4 · run 52856476299 · queued 31 Dec 00:59
-task 1023d · task/1023d-crane-ropes · 26e9964f9b854446df7005ec7a7ffa8a246586e0 · run 52852483161 · queued 31 Dec 01:09
-task 1023e · task/1023e-ships-mended · e7bc73aa77c75c4c0206252ed8bc90042aede72e · run 52855892388 · queued 31 Dec 01:09
-
 ## Left the train
 
-- 30 Dec 12:56 train 0.2.735 landed on main: tasks 1006j, 0994a, 1000i, 1000a, 0890e2, 0892b (a212a06)
 - 30 Dec 13:30 train 0.2.736 (tasks 0657e, 0850a, 0894e, 0843b, 0925, 0855c) red in run 52745737978 (realapp:loops), no single task named: the next train takes at most 3
 - 30 Dec 14:11 train 0.2.736 landed on main: tasks 0657e, 0850a, 0894e (3c37534)
 - 30 Dec 15:03 train 0.2.737 (tasks 0843b, 0925, 0855c, 0904c, 1000g, 1010) red in run 52758259970 (Linux - test suite 39 + packaged self-test stopped at its 19 minutes twice in tests/test_camera_move_step_b.py + tests/test_clash_windows.py + tests/test_decals_cache_0487.py): no test failed – tasks 0843b, 0925, 0855c, 0904c, 1000g, 1010 wait again in front
@@ -67,3 +58,4 @@ task 1023e · task/1023e-ships-mended · e7bc73aa77c75c4c0206252ed8bc90042aede72
 - 31 Dec 04:48 train 0.2.742 landed on main: tasks 0905g, 0905d2, 1023a, 0834i (d7df9e6)
 - 31 Dec 04:50 task 1017a sent back: a conflict with main in fresing_render/blender/tour_sets/road_vehicles.py, fresing_render/core/vehicles/own.py, fresing_render/pccheck/lines/scene.py – merge main into your branch, push, queue again
 - 31 Dec 04:50 task 1018c waits for the next train: a conflict with task(s) 1018b in tests/data/compat/fields.json, which are not on main yet
+- 31 Dec 05:09 train 0.2.743 landed on main: tasks 1018b, 0781, 1023d, 1023e (19e4ea2)
