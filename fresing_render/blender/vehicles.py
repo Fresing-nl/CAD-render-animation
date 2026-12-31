@@ -32,7 +32,7 @@ from ..core import brand, vehicles as core
 from ..core.lamps import Lamp, state_levels
 from ..core.vehicles import bake, lettering, looks, modular, paint, spec as SP, truck_rig, words
 from ..core.vehicles.spots import Spot, fits, points
-from . import build, lamps, vehicle_marks, vehicle_paint, vehicle_pieces as pieces
+from . import build, lamps, vehicle_marks, vehicle_paint, vehicle_pieces as pieces, vehicle_room
 from .lamps import _N
 
 TEXT = "fr_vehicle"                 # on a vehicle: its choices
@@ -224,7 +224,8 @@ def _number(b):
 
 def _made_as(key: str) -> int:
     """What a material was made with: ``VERSION`` and the look's own numbers, so that a look that gets better needs no other line changed."""
-    return zlib.crc32(repr((VERSION, looks.row(key))).encode()) & 0x7fffffff
+    more = vehicle_room.stamp(key)
+    return zlib.crc32(repr((VERSION, looks.row(key), *([more] if more else []))).encode()) & 0x7fffffff
 
 
 def material(key: str):
@@ -239,6 +240,10 @@ def material(key: str):
     nt.nodes.clear()
     b = _N(nt)
     out = b.new("ShaderNodeOutputMaterial").inputs[0]
+    if key in vehicle_room.KINDS:                                  # what one sees from half a metre inside a car (task 0905h)
+        nt.links.new(vehicle_room.surface(b, key), out)
+        m.diffuse_color = (*(looks.GLASS.get(key) or looks.PLAIN[key][0]), 1)
+        return m
     if key in looks.GLASS:
         m.diffuse_color = (.05, .06, .07, 1)
         fr = b.new("ShaderNodeFresnel")
