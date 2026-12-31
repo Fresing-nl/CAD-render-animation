@@ -9,12 +9,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 1017a · claude/ecstatic-maxwell-bhkjic · efa1d9dbf297f2f054021f128ca17dab79551f28 · run 52816782458 · queued 30 Dec 21:53
-task 1018b · claude/modest-brahmagupta-es99dw · 365d2ca729ea67e29d6c81b19eea27450ee5e311 · run 52826047846 · no version · queued 30 Dec 22:38
 task 1018c · claude/sweet-einstein-tow22t · 160f1957a1694f7e56ebc94e8ed0d16658297164 · run 52834831375 · no version · queued 31 Dec 00:43
-task 0781 · claude/ecstatic-heisenberg-k2b3c2 · a8c4d15c11af0702e3d61c9905e32e28c26d2ed4 · run 52856476299 · queued 31 Dec 00:59
-task 1023d · task/1023d-crane-ropes · 26e9964f9b854446df7005ec7a7ffa8a246586e0 · run 52852483161 · queued 31 Dec 01:09
-task 1023e · task/1023e-ships-mended · e7bc73aa77c75c4c0206252ed8bc90042aede72e · run 52855892388 · queued 31 Dec 01:09
 task 1018i · task/1018i-what-houses-grow · 832256fc94d6cb31ba812192551544af9f177fe3 · run 52818124869 · no version · queued 31 Dec 01:10
 task 1018q · task/1018q-house-keeps-changes · 91241b4d54c7f4db806072dd141b78601c0c0778 · run 52856769944 · no version · queued 31 Dec 01:10
 task 1012 · task/1012-two-limits-by-the-clock · a677a4edc11d33e7858e2c1c49b63b22ff4fb461 · run 52826247305 · no version · queued 31 Dec 01:13
@@ -32,10 +27,16 @@ task 1022 · claude/serene-feynman-okbctn · c802eb179cb329595b38d7be5cb0758ceec
 task 0629f · claude/fervent-dirac-y9p7j6 · 0fbe1f5fa5e4309dd7e7c123fc8db7c5b26b6784 · run 52879120933 · queued 31 Dec 04:04
 task 0904d · claude/amazing-dirac-eot1w0 · 56c380e4ce80b148e6f26aebd0ac0b6c1506e20e · run 52866346042 · queued 31 Dec 04:21
 
+## On the train
+
+train 0.2.743 · train/0.2.743 · d75aa1bd88fc5576a5683f8000332eaef19f9104 · tasks 1018b, 0781, 1023d, 1023e · started 31 Dec 04:50
+task 1018b · claude/modest-brahmagupta-es99dw · 365d2ca729ea67e29d6c81b19eea27450ee5e311 · run 52826047846 · no version · queued 30 Dec 22:38
+task 0781 · claude/ecstatic-heisenberg-k2b3c2 · a8c4d15c11af0702e3d61c9905e32e28c26d2ed4 · run 52856476299 · queued 31 Dec 00:59
+task 1023d · task/1023d-crane-ropes · 26e9964f9b854446df7005ec7a7ffa8a246586e0 · run 52852483161 · queued 31 Dec 01:09
+task 1023e · task/1023e-ships-mended · e7bc73aa77c75c4c0206252ed8bc90042aede72e · run 52855892388 · queued 31 Dec 01:09
+
 ## Left the train
 
-- 30 Dec 12:28 task 0988 sent back: tests/test_0988.py::test_each_card_waits_for_its_own_answer fails on main with this task alone, and passes on main without it «AssertionError: ('The 3D page with the Film', 'The step was done, but the project does not show it yet')» (train 0.2.735, run 52734317689, search 52739378457) – merge main into your branch, fix, push, wait for green, queue again
-- 30 Dec 12:28 train 0.2.735: tasks 1006j, 0994a, 1000i, 1000a, 0890e2 wait again in front, together
 - 30 Dec 12:56 train 0.2.735 landed on main: tasks 1006j, 0994a, 1000i, 1000a, 0890e2, 0892b (a212a06)
 - 30 Dec 13:30 train 0.2.736 (tasks 0657e, 0850a, 0894e, 0843b, 0925, 0855c) red in run 52745737978 (realapp:loops), no single task named: the next train takes at most 3
 - 30 Dec 14:11 train 0.2.736 landed on main: tasks 0657e, 0850a, 0894e (3c37534)
@@ -64,3 +65,5 @@ task 0904d · claude/amazing-dirac-eot1w0 · 56c380e4ce80b148e6f26aebd0ac0b6c150
 - 31 Dec 04:20 task 1020j sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/blender/maker_workshop.py, fresing_render/core/brand.py – merge main into your branch, push, queue again
 - 31 Dec 04:20 task 1017a waits for the next train: a conflict with task(s) 0905g, 0905d2, 1023a, 0834i in fresing_render/blender/tour_sets/road_vehicles.py, fresing_render/core/vehicles/own.py, fresing_render/pccheck/lines/scene.py, which are not on main yet
 - 31 Dec 04:48 train 0.2.742 landed on main: tasks 0905g, 0905d2, 1023a, 0834i (d7df9e6)
+- 31 Dec 04:50 task 1017a sent back: a conflict with main in fresing_render/blender/tour_sets/road_vehicles.py, fresing_render/core/vehicles/own.py, fresing_render/pccheck/lines/scene.py – merge main into your branch, push, queue again
+- 31 Dec 04:50 task 1018c waits for the next train: a conflict with task(s) 1018b in tests/data/compat/fields.json, which are not on main yet
