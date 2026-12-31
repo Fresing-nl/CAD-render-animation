@@ -18,7 +18,7 @@ ELECTRIC = (Klass("6", "0.23 t, 5.6 m", .23, e(5.64, 1.55, .81, -1.722, .158, .1
             Klass("10", "0.32 t, 9.8 m", .32, e(9.75, 1.85, 1.17, -2.22, .190, .190, .130, .588, .1250, .077, .110, .135, 2.13, .960, 2.26, 1.15, **WIDE), 3),
             Klass("12", "0.35 t, 11.8 m", .35, e(11.75, 1.85, 1.19, -2.29, .190, .190, .130, .588, .1275, .077, .110, .135, 2.13, .980, 2.26, 1.16, **WIDE), 2))
 
-OLD = (Klass("8", "0.45 t, 7.9 m, about 1990", .45, e(7.92, 1.73, 1.22, -2.155, .195, .165, .120, .487, .1150, .073, .100, .135, 2.02, .900, 2.21, 1.12, **{**WIDE, "pin": .0175, "apron": .413, "rim": .533, "deep_z": .325, "yoke": .410, "clear_z": .125, "ladder": .115, "ladder_z": .98, "roll": .034, "ram": .050})),)
+OLD = (Klass("8", "0.45 t, 7.9 m, about 1990", .45, e(7.92, 1.73, 1.22, -2.155, .195, .165, .120, .487, .1150, .073, .100, .135, 2.02, .900, 2.21, 1.12, **{**WIDE, "pin": .0175, "apron": .413, "rim": .533, "deep_z": .325, "yoke": .4295, "clear_z": .125, "ladder": .115, "ladder_z": .98, "roll": .034, "ram": .050})),)
 del OLD[0].n["guard"]                                                  # no plates came down in those days
 
 
@@ -53,9 +53,10 @@ def rough(g) -> Plan:
     more = g.wheelbase - g.usual[0]
     rear = round(g.rear - more, 4)
     a, b = g.nose + .070, rear
-    return Plan(rear, g.nose, g.clear_z, g.apron, g.rim, (-g.wheelbase / 2, 0.0), (g.reach, g.width), (g.xf, 0.0, g.z0), g.aw, round(g.xf - g.reach - more, 4), flap=(round(-g.wheelbase + .9, 3), -.6, g.width / 2 - .195, g.clear_z, 1.31),
+    less = min(0.0, g.width - g.usual[1])                              # a narrower one has its arms closer together: the wheels need their room beside the frame
+    return Plan(rear, g.nose, g.clear_z, g.apron, g.rim, (-g.wheelbase / 2, 0.0), (g.reach, g.width), (g.xf, 0.0, g.z0), round(g.aw + less, 4), round(g.xf - g.reach - more, 4), flap=(round(-g.wheelbase + .9, 3), -.6, g.width / 2 - .195, g.clear_z, 1.31),
                 legs=((a + .02, a + .36), (b - .36, b - .02)), leg_z=.455, mounts={"back": Mount((rear - .032, 0.0, 1.0), (-1, 0, 0), .3)}, look=g.look,
-                solids=((rear, g.nose, .65, g.clear_z, g.rim, False), (-g.wheelbase / 2 - .47, -g.wheelbase / 2 + .85, g.width / 2 - .19, g.clear_z, 1.31, False)))
+                solids=((rear, g.nose, .65 + less / 2, g.clear_z, g.rim, False), (-g.wheelbase / 2 - .47, -g.wheelbase / 2 + .85, g.width / 2 - .19, g.clear_z, 1.31, False)))
 
 
 def mast(g) -> Plan:

@@ -18,7 +18,7 @@ from ._lift import FRONT, K, SIDE, TOP, bolt, circle, drawn, few, rbox, rounded,
 from ._people import revolve
 from .scissor_electric import BODY, BOTH, OUTR, bow, chassis_fit, eyes, lead, lock_y, pocket, rails_far, under_floor
 from .scissor_old import bar, side_rail
-from .scissors import DECK, DECK_REAR, HOW, LIFT, geo, low, rig as scissor_rig, work
+from .scissors import DECK, DECK_REAR, HOW, LIFT, geo, low, rig as scissor_rig, work, yokes
 
 BODY_MOST, SQ = (34000, 9500, 850), .038
 FLIP = np.diag([-1.0, -1.0, 1.0])
@@ -37,9 +37,11 @@ def frame(m, v):
     m.two(slab("CHASSIS RAIL", blk, [(h - .004, zt - .012), (lip, zt - .012), (lip, zt), (h + .012, zt), (h + .012, za), (h - .002, za)][::-1], FRONT, x0, x1, 0))
     m.box(x0, x1, h, za, zt)
     m.add(rbox("CHASSIS", blk, (wb - 1.10, .74, za - zu + .01), (-wb / 2, 0, (za + zu) / 2), .006, 1 if m.near else 0))
+    zh = v.tyre_r * .985
     for x in (0.0, -wb):                                               # the axles hang on the frame, the front one on a pin along it so that it can swing
         m.add(rbox("AXLE PIVOT", blk, (.26, .30, .055), (x, 0, za - .010), .010, 1 if m.near else 0))
-    m.two(rbox("AXLE EAR", "castiron", (.125, .055, .050), (-.125, .200, v.tyre_r * .985 - .085), .006, 1 if m.near else 0), rbox("AXLE EAR", "castiron", (.060, .055, .030), (-.160, .200, v.tyre_r * .985 - .100), .004, 1 if m.near else 0))
+    m.two(rbox("AXLE EAR", "castiron", (.140, .055, .072), (-.118, .200, zh - .074), .006, 1 if m.near else 0), rbox("AXLE EAR", "castiron", (.060, .055, .012), (-.160, .200, zh - .1035), .002, 1 if m.near else 0),
+          few(revolve("AXLE EAR PIN", "zinc", [(0, -.060), (.016, -.060), (.016, -.0505), (.0095, -.0505), (.0095, .004), (0, .004)], 18 if m.close else 9, "z").moved(t=(-.160, .200, zh - .109))))
     for s in BOTH:
         m.add(slab("CHASSIS EAR", blk, rounded([(g.xf - .15, g.z0 - g.deep / 2 - .02), (g.xf + .085, g.z0 - g.deep / 2 - .02), (g.xf + .070, g.z0 + .072), (g.xf - .070, g.z0 + .072)], [.004, .004, .06, .06], 5), SIDE, *sorted((s * (g.yo - .022), s * (g.yo + .022))), .003))
     chassis_fit(m, g, blk, deep)
@@ -107,8 +109,8 @@ def trays(m, v, g, n, h, zu):
 def hood(m, v, g, x0, zu):
     """The radiator's hood at the rear, upright between the arms: two pressed panels, a round cap."""
     blk = "blackpaint"
-    a, b, w = x0 - .030, x0 + .128, min(.330, g.room - .045)
-    z0, z1 = zu + .13, 1.41
+    a, b, w = x0 - .030, x0 + .128, min(.330, C.past_bar(g.room, g.t) - C.thick(g.t) - .012)
+    z0, z1 = zu + .121, 1.41
     o = rounded([(-w - .045, z0), (w + .045, z0), (w, z0 + .50), (w, z1), (-w, z1), (-w, z0 + .50)], [.02, .02, .10, .035, .035, .10], 6)
     m.add(slab("HOOD", blk, o, FRONT, a, b, .016 if m.near else 0, seg=4 if m.close else 2) if m.near else rbox("HOOD", blk, (b - a, 2 * w, z1 - z0), ((a + b) / 2, 0, (z0 + z1) / 2), 0, 0))
     m.box(a, b, w, z0, z1)
@@ -150,8 +152,11 @@ def wheel(m, v):
 @drawn("axle", limits=(900, 300, 16))
 def knuckle(m, v):
     """The arm on the left front wheel that its cylinder turns, 0 = the wheel's middle."""
-    m.add(slab("STEER EAR", "castiron", rounded([(-.195, -v.long - .030), (-.125, -v.long - .030), (.045, -v.long + .075), (.045, -v.long + .130), (-.045, -v.long + .130)], .025, 4), TOP, -.147, -.123, .004))
-    m.add(rbox("STEER EAR", "castiron", (.10, .060, .19), (0, -v.long + .105, -.050), .012, 1 if m.near else 0))
+    o = rounded([(-.195, -v.long - .030), (-.125, -v.long - .030), (.045, -v.long + .075), (.045, -v.long + .130), (-.045, -v.long + .130)], .025, 4 if m.near else 1)
+    m.add(*(slab("STEER EAR", "castiron", o, TOP, z, z + .012, .003 if m.near else 0) for z in (-.1715, -.1105)))                      # a fork over the cylinder's eye
+    m.add(rbox("STEER EAR", "castiron", (.10, .060, .2165), (0, -v.long + .105, -.06325), .012, 1 if m.near else 0))
+    if m.near:
+        m.add(revolve("STEER EAR PIN", "zinc", [(0, -.1755), (.0095, -.1755), (.0095, -.0985), (.015, -.0985), (.015, -.092), (0, -.092)], 18 if m.close else 9, "z").moved(t=(-.160, -v.long, 0)))
 
 
 # --------------------------------------------------------------------------------------------- legs
@@ -236,7 +241,7 @@ def deck(m, v):
             m.add(slab("TOE BOARD", "body", [(hw - .005, 0), (hw - .005, .152), (hw, .152), (hw, 0)][::-1], FRONT, a - SQ / 2, b + SQ / 2, 0))
             if m.near:
                 for x in posts:                                        # the railing folds down on these
-                    m.add(rbox("RAIL SOCKET", "body", (SQ + .016, SQ + .012, .16), (x, y, .30), .003, 1), few([bolt((x, hw + .006, z), (0, 1, 0), .012) for z in (.255, .345)]))
+                    m.add(rbox("RAIL SOCKET", "body", (SQ + .016, SQ + .012, .16), (x, y, .30), .003, 1), few([bolt((x, hw, z), (0, 1, 0), .012) for z in (.255, .345)]))
             if s < 0:
                 m.parts[n0:] = [p.mirrored() for p in m.parts[n0:]]
     # the gate, its latch plate at half height
@@ -312,11 +317,12 @@ def deck_out(m, v):
 
 def rig(v, base) -> Rig:
     """The scissor, and the cylinders that steer the front wheels."""
-    got = scissor_rig(v, base)
-    y, z = round((v.width - v.tyre_w) / 2, 4), round(v.tyre_r * .985, 4)
+    own = []
+    y, z, _turn = yokes(v, base, own)
+    got = scissor_rig(v, base).add(Rig([], own))
     for s, t, i in ((1, "left", "l"), (-1, "right", "r")):
-        got.rams.append(Ram(f"steer_{i}", f"Steering cylinder, {t}", (base, (-.160, s * .200, z - .135)), (f"wheel_f{i}", (-.160, s * (y - .235), z - .135)), .026, (0.0, 0.0, 1.0)))
-        got.puts.append(Put("scissor_knuckle", {"long": .235}, f"wheel_f{i}", (0.0, s * y, z), "axle", (1, s)))
+        got.rams.append(Ram(f"steer_{i}", f"Steering cylinder, {t}", (base, (-.160, s * .200, z - .135)), (f"yoke_{i}", (-.160, s * (y - .235), z - .135)), .026, (0.0, 0.0, 1.0)))
+        got.puts.append(Put("scissor_knuckle", {"long": .235}, f"yoke_{i}", (0.0, s * y, z), "axle", (1, s)))
     return got
 
 

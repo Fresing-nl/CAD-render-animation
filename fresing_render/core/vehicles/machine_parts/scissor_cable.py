@@ -18,7 +18,7 @@ from ._lift import K, SIDE, TOP, bent, bolt, circle, drawn, few, rbox, rounded, 
 from ._people import revolve
 
 OIL = .007                                                             # the radius of the hose to the cylinders
-OFF_OUT, OFF_IN, CLIP, END, MID = .006, .014, .10, .24, .055                      # off the outer / inner arms' faces; before a joint; before the pivot at the platform
+OFF_OUT, OFF_IN, CLIP, END, MID, BAR = .006, .014, .10, .24, .095, .135                      # off the outer / inner arms' faces; before a joint; before the pivot at the platform; in the channel before the crossing and before its joint
 TAIL, KEEP = .16, .25                                                  # metres of the sliding floor that stay over the fixed one; of its side sheets behind that
 LEAD, BEND, ZC, XG = .0055, .055, .0125, -.140                         # the lead between the floors: radius, its bend, its height, where it comes up through the floor
 XF, X0 = XG + .045, -.085                                              # where the loop begins on the fixed floor; the middle of its bend with the end pushed in
@@ -29,6 +29,11 @@ BOX = -.187                                                            # where t
 def thick(t) -> float:
     """The cable's radius on an arm of ``t`` across."""
     return .011 if t > .07 else .0085
+
+
+def past_bar(room, t) -> float:
+    """Beside the channel's cable, farther in: past the inner ends of its pins."""
+    return round(on_bar(room, t) - 2 * thick(t) - .002, 4)
 
 
 def under(h, t) -> float:
@@ -56,7 +61,7 @@ def way(n, L, stop=0.0) -> list:
     ``stop`` = it does not go to the platform: it ends on the inner arm of pair ``n``, so far from the front pin (the oil, at the foot of a cylinder)."""
     out, k = [], 1
     if (n % 2 == 1) != bool(stop):
-        out, k = [(1, "a", CLIP, round(.5 * L - .13, 4)), (1, "bar", round(.5 * L - MID, 4), CLIP)], 2
+        out, k = [(1, "a", CLIP, round(.5 * L - .13, 4)), (1, "bar", round(.5 * L - MID, 4), BAR)], 2
     up = True                                                          # an inner arm rises to the rear, an outer one to the front
     for j in range(k, n + 1):
         out.append((j, "a", CLIP, round(stop if stop and j == n else L - CLIP, 4)) if up else (j, "b", round(L - CLIP, 4), END if j == n else CLIP))
@@ -66,7 +71,7 @@ def way(n, L, stop=0.0) -> list:
 
 def leaves(g) -> tuple:
     """x, z of the bracket at which both hoses leave the chassis: close to the lowest pivot, so that the arm hardly pulls at them when it rises."""
-    return round(g.xf + .020, 4), round(g.z0 - .5 * g.deep - .030, 4)
+    return round(g.xf + .020, 4), round(max(g.z0 - .5 * g.deep - .030, g.n["apron"] + .014), 4)      # (over the floor of the chassis)
 
 
 def lanes(yb) -> tuple:
@@ -95,6 +100,83 @@ def loop_line(x1, zf, yb, S, side=1) -> Line:
     return Line("cable_deck", "Cable to the end that slides out", "platform", path, "hose", {"r": LEAD})
 
 
+# --------------------------------------------------------------------------------------------- round a joint
+BENDS, PAST = 6.5, {"a": -.006, "b": .011}                # a loop's bend in radii of the cable; how far beside its lane it passes the pin's end
+STRAIGHT = np.array([.2, .4, .6, .8])[:, None]                         # where a leg is bent to the side
+
+
+def loop(a, b0, turned, R, by, reach, out) -> np.ndarray:
+    """The loop round a joint, in the arms' plane (x, z), 0 = the pin: from the clip ``a`` on the first arm a little along that arm, straight to a bend round the middle of the loop, ``out`` from the
+    pin away from both arms, its radius ``R``, and in the same way back to the clip ``b0`` on the second arm, ``turned`` by so many radians from where the first one lies. ``by`` = where the arms lie, +1 = along +x."""
+    c, s = math.cos(turned), math.sin(turned)
+    M = np.array([[c, -s], [s, c]])
+    u1, u2 = np.array([by, 0.0]), M @ np.array([by, 0.0])
+    n, t = -(u1 + u2), u2 - u1
+    n, t = n / np.linalg.norm(n), t / np.linalg.norm(t)
+    O = out * n
+    legs, ends = [], []
+    for p, u, side in ((np.asarray(a, float), u1, -1.0), (M @ np.asarray(b0, float), u2, 1.0)):
+        q = p - u * reach
+        d, f = float(np.dot(O - q, n)), side * float(np.dot(q, t))     # seen from the loop's middle line: how far before its middle, how far beside it on this leg's side
+        far = max(math.hypot(d, f), R * 1.0001)
+        turn_ = math.asin(R / far) - math.atan2(f, d)                  # how much the leg spreads from the middle line
+        touch = O + R * (-math.sin(turn_) * n + side * math.cos(turn_) * t)
+        k = min(reach, .45 * float(np.linalg.norm(touch - q)))
+        w = (touch - q) / max(float(np.linalg.norm(touch - q)), 1e-9)
+        s_ = np.linspace(0, 1, 4)[:, None]
+        q0, q1 = q + u * k * .98, q + w * k                            # (the corner after the first bit, rounded)
+        legs.append(np.concatenate([[p], (1 - s_) ** 2 * q0 + 2 * s_ * (1 - s_) * q + s_ ** 2 * q1, q1 + (touch - q1) * STRAIGHT]))
+        ends.append(turn_)
+    g = np.linspace(-math.pi / 2 - ends[0], math.pi / 2 + ends[1], 11)
+    arc = O + R * (np.cos(g)[:, None] * n + np.sin(g)[:, None] * t)
+    return np.concatenate([legs[0], arc, legs[1][::-1]])
+
+
+def aside(P, ya, yb, pa, pb, free, arms, r) -> np.ndarray:
+    """How far to the side the loop ``P`` runs: from its lane ``ya`` over to ``pa``, beside the pin's end, on to ``pb`` where it is farther than ``free`` from the pin and beside neither
+    of the ``arms`` (the way each goes from the pin), back into the lane ``yb``."""
+    d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+    ease = lambda q: (lambda x: np.where(x < .5, 2 * x * x, 1 - 2 * (1 - x) ** 2))(np.clip(q, 0, 1))                 # noqa: E731 (two bends of the same radius)
+    ka, kb = (min(max(math.sqrt(4 * BENDS * r * abs(s)), .015), float(np.hypot(*e)) - .6 * free[0]) for s, e in ((pa - ya, P[0]), (pb - yb, P[-1])))
+    away = np.hypot(P[:, 0], P[:, 1]) > free[0]
+    for u in arms:
+        away &= (P @ u < 0) | (np.abs(P[:, 0] * u[1] - P[:, 1] * u[0]) > free[1])
+    k = len(P) // 2
+    i = max([j for j in range(k) if not away[j]], default=0) + 1
+    j = min([j for j in range(k, len(P)) if not away[j]], default=len(P) - 1) - 1
+    y = ya + (pa - ya) * ease(d / ka) + (pb - pa) * ease((d - d[i]) / max(d[j] - d[i], 1e-6))
+    return y + (yb - pb) * ease((d - d[-1] + kb) / kb)
+
+
+def round_joint(id_, label, one, two, pin, lanes, r, free, rest, bends=BENDS) -> Line:
+    """A hose round the pin ``pin`` (x, z, all joints at zero) of two arms: ``one`` and ``two`` = (node, clip) on each, ``lanes`` = the y beside the pin's end on each side. It always goes round the
+    ends of the arms, never through the pin or an arm, whatever the angle between them: its middle comes in and goes out so that it is always as long. ``free`` = how far from the pin's middle, and
+    from an arm's, nothing is in its way, ``rest`` = the angle between the arms when they are down (radians, + = the second one above)."""
+    (na, A), (nb, B) = one, two
+    a, b0 = (np.array([q[0] - pin[0], q[2] - pin[1]]) for q in (A, B))
+    by = 1.0 if a[0] > 0 else -1.0
+    reach = round(3.5 * r, 4)
+
+    def line(turned, out):
+        P = loop(a, b0, turned, bends * r, by, reach, out)
+        return np.stack([P[:, 0], aside(P, A[1], B[1], *lanes, free, (np.array([by, 0.0]), by * np.array([math.cos(turned), math.sin(turned)])), r), P[:, 1]], 1)
+
+    def long(P):
+        return float(np.linalg.norm(np.diff(P, axis=0), axis=1).sum())
+    kept = long(line(rest * by, free[0] + .5 * bends * r))
+
+    def path(at, p):
+        q = at(nb, (pin[0] + by, 0.0, pin[1]), na) - at(nb, (pin[0], 0.0, pin[1]), na)
+        turned = math.atan2(q[2] * by, q[0] * by)
+        lo, hi = .2 * free[0], 4 * free[0] + .3
+        for _k in range(32):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if long(line(turned, mid)) < kept else (lo, mid)
+        P = line(turned, (lo + hi) / 2)
+        return [(pin[0] + x, y, pin[1] + z) for x, y, z in P.tolist()]
+    return Line(id_, label, na, path, "hose", {"r": r})
+
+
 # --------------------------------------------------------------------------------------------- what is drawn of it
 def clips(m, xs, y, z, r, off, name="CABLE CLIP"):
     m.add(few(p for x in xs for p in (rbox(name, "plastic", (.020, 2 * r + 2 * off - .004, 2 * r + .009), (x, y, z), .003, 1),)))
@@ -108,7 +190,7 @@ def bar(m, v):
     yp = y + thick(v.thick) + .0022                                                 # the plate's inner face
     h = min(.020, .22 * v.high)
     if m.light:
-        m.add(tube("CABLE", "hose", [(-CLIP, y, 0), (-L + MID, y, 0)], r, 4))
+        m.add(tube("CABLE", "hose", [(-BAR, y, 0), (-L + MID, y, 0)], r, 4))
         return
     eye = v.r + .011
     o = [*K.arc(0, 0, eye, -60, 60, 15 if m.close else 7), *[(-.05, h), (-L + .05, h)], *K.arc(-L, 0, eye, 120, 240, 15 if m.close else 7), *[(-L + .05, -h), (-.05, -h)]]
@@ -116,8 +198,8 @@ def bar(m, v):
     m.add(slab("CABLE BAR", "galv", [(-.11, -h), (-.11, -h + .002), (-L + .11, -h + .002), (-L + .11, -h)][::-1], SIDE, y - r - .002, yp + .001, 0))
     for x in (0.0, -L):
         m.add(tube("LINK PIN", "zinc", [(x, yp - .006, 0), (x, v.wide - .010, 0)], v.r * .72, 14 if m.close else 8), few(slab("BAR NUT", "dark", circle(x, 0, v.r * .72 + .004, 18), SIDE, yp - .0016, yp + .0005, 0)))
-    m.add(tube("CABLE", "hose", [(-CLIP, y, 0), (-L + MID, y, 0)], r, 10 if m.close else 6))
-    m.add(few(rbox("CABLE CLIP", "plastic", (.020, yp + .001 - (y - r - .003), 2 * r + .009), (x, (yp + .001 + y - r - .003) / 2, 0), .003, 1) for x in (-CLIP - .012, -.33 * L, -.66 * L, -L + .12)))
+    m.add(tube("CABLE", "hose", [(-BAR, y, 0), (-L + MID, y, 0)], r, 10 if m.close else 6))
+    m.add(few(rbox("CABLE CLIP", "plastic", (.020, yp + .001 - (y - r - .003), 2 * r + .009), (x, (yp + .001 + y - r - .003) / 2, 0), .003, 1) for x in (-BAR - .012, -.33 * L, -.66 * L, -L + MID + .012)))
 
 
 def valve(m, at, d, r, y):

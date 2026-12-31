@@ -8,6 +8,7 @@ import pytest
 from test_machine_scissors import lay, most, new
 
 from fresing_render.core.vehicles import machine_frame as F, modular as M
+import test_machine_round2_tester as T
 from fresing_render.core.vehicles.machine_parts import _lift as L, _people as P, scissor_cable as C
 
 SPLIT_FROM = "test_machine_scissors"                                  # a lane run that picks that file picks this one too
@@ -178,3 +179,98 @@ def test_ways_into_a_basket():
     assert max(p.V[:, 1].max() for p in wide if p.name in ("BASKET GATE", "GATE TOE PLATE")) <= side + .02
     assert min(p.V[:, 1].min() for p in wide if p.name == "BASKET GATE") < min(p.V[:, 1].min() for p in door) - .35
     assert .48 < max(p.V[:, 0].max() for p in door) - min(p.V[:, 0].min() for p in door) < .62
+
+
+# --------------------------------------------------------------------------------------------- the front wheels
+YOKED = [("scissor", "6", {}), ("scissor", "10", {}), ("scissor", "12", {"width": 1.05, "wheelbase": 1.7}), ("scissor_old", "8", {}), ("scissor_old", "8", {"width": 1.08, "wheelbase": 1.56}), ("mast_lift", "4", {}), ("mast_lift", "6", {})]
+
+
+@pytest.mark.parametrize("design,size,own", YOKED)
+def test_a_cylinder_and_its_rods_turn_the_yokes(design, size, own):
+    """Both tie rods end on the balls of the yokes (3 mm at most beside them) wherever the wheels are turned, the rod stays in its cylinder and never comes out of its other end's gland."""
+    sp = new(design, size=size, **own)
+    q = lay(sp)
+    move = next(m for m in q.rig.moves if m.id == "steer")
+    puts = {p.shape: p for p in q.rig.puts if p.shape.startswith("scissor_steer_")}
+    tie, half, end = puts["scissor_steer_tie"].v, puts["scissor_steer_barrel"].v["half"], puts["scissor_steer_rod"].v["end"]
+    yoke = next(p for p in q.rig.puts if p.shape == "scissor_yoke")
+    far = (tie["ahead"], np.sqrt(tie["long"] ** 2 - tie["ahead"] ** 2))
+    seen = []
+    for a in np.linspace(move.lo, move.hi, 13):
+        now = lay(sp, steer=float(a))
+        for s, i in ((1, "l"), (-1, "r")):
+            (rx, ry, rz), (x, y, _z) = now.rig.nodes[f"steer_link_f{i}"].at, now.rig.nodes[f"yoke_{i}"].at
+            at_rod = now.state.at(f"steer_link_f{i}", (rx + far[0], ry + s * far[1], rz))
+            at_yoke = now.state.at(f"yoke_{i}", (x + yoke.v["ahead"], y + s * yoke.v["over"], rz))
+            assert np.linalg.norm(at_rod - at_yoke) < .003, (a, i)
+            assert abs(now.state.value[f"yoke_{i}"] - now.state.value[f"wheel_f{i}"]) < .01
+        seen.append(now.state.value["steer_rod_f"])
+        assert end - abs(seen[-1]) > half + .025, a
+    assert max(seen) > .04 and min(seen) < -.04 and all(b > a for a, b in zip(seen, seen[1:])) or all(b < a for a, b in zip(seen, seen[1:]))
+
+
+@pytest.mark.parametrize("design,size", SIZES)
+def test_only_what_rolls_hangs_on_a_wheel(design, size):
+    """What steers hangs on ``yoke_l`` / ``yoke_r``: set up to drive, a wheel's own node rolls."""
+    q = lay(new(design, size=size))
+    assert {"yoke_l", "yoke_r"} <= set(q.rig.nodes)
+    mine = [p.shape for p in q.rig.puts if p.on.startswith("wheel_") and p.kind != "wheel" and p.shape != "spindle"]
+    assert not mine and not [r.id for r in q.rig.rams if r.a[0].startswith("wheel_") or r.b[0].startswith("wheel_")]
+
+
+STAND = {"scissor_6m": ("CHASSIS", "CHASSIS SIDE", "FRONT PLATE"), "mast_6m": ("BASE SIDE", "BASE TOP", "BASE FRAME", "BASE FRONT", "BASE TUB")}
+
+
+@pytest.mark.parametrize("start", sorted(STAND))
+def test_what_steers_goes_through_nothing(start):
+    for names, nodes in ((("STEERING CYLINDER ROD", "STEERING ROD END"), "steer_rod_f"), (("TIE ROD", "TIE ROD END"), "steer_link_f"), (("STEERING ARM", "BALL BOOT"), "yoke_")):
+        T.clear(start, (names, nodes), (STAND[start] + ("YOKE BUSH", "STEERING CYLINDER FOOT", "STEERING CYLINDER"), "body"), T.LOCKS)
+
+
+# --------------------------------------------------------------------------------------------- round the joints
+def bends(P):
+    a, b, c = P[:-2], P[1:-1], P[2:]
+    A, B, D = (np.linalg.norm(q, axis=1) for q in (b - a, c - b, c - a))
+    return A * B * D / (2 * np.linalg.norm(np.cross(b - a, c - a), axis=1) + 1e-12)
+
+
+LOOPS = [("scissor", dict(size="6")), ("scissor", dict(size="6", arm_height=3.0)), ("scissor", dict(size="10")), ("scissor", dict(size="10", arm_height=16.0)), ("scissor_old", dict(size="8")), ("scissor_old", dict(size="8", width=1.08, wheelbase=1.56)),
+         ("scissor_rough", dict(size="16")), ("scissor_rough", dict(size="13", width=2.09, wheelbase=2.6))]
+
+
+@pytest.mark.parametrize("design,own", LOOPS)
+def test_a_loop_at_a_joint_keeps_its_length_and_its_bend(design, own):
+    """At every height: as long as ever, never bent tighter than 3.8 times its radius (twice its own thickness), round the ends of the arms."""
+    sp, long, seen = new(design, **own), {}, 0
+    for _a, _d, q in poses(sp, np.linspace(0, 1, 9), (0.0,)):
+        for ln in q.rig.lines:
+            if ln.id.startswith(("cable_", "oil_")) and ln.id[-1] in "2345678x":
+                _l, p = line(q, ln.id)
+                long.setdefault(ln.id, []).append(float(np.linalg.norm(np.diff(p, axis=0), axis=1).sum()))
+                assert bends(p).min() > 3.8 * ln.v["r"], (ln.id, _a, bends(p).min() / ln.v["r"])
+                seen += 1
+    assert seen >= 18 and all(max(v) / min(v) < 1.002 for v in long.values())
+
+
+STEEL = ("LINK PIN", "LINK BOSS", "LINK EAR", "SCISSOR LINK", "LINK PIN KEEPER", "CABLE BAR", "LINK CROSS TUBE", "LINK RAM EAR", "HOOD")
+
+
+@pytest.mark.parametrize("start,own", (("scissor_10m", {"arm_height": 16.0}), ("scissor_6m", {"arm_height": 3.0}), ("scissor_old_8m", {"width": 1.08, "wheelbase": 1.56}), ("scissor_rough_16m", {})))
+def test_a_loop_at_a_joint_goes_through_nothing(start, own):
+    up = [{"lift": a, **({"legs": 1.0} if "rough" in start else {})} for a in (0.0, .1, .25, .5, 1.0)]
+    for i in ("cable_", "oil_"):
+        T.clear(start, ("HOSE", i), (STEEL, ("scissor_", "raised")), up, own=tuple(own.items()), level="close")
+
+
+# --------------------------------------------------------------------------------------------- held, with room
+def test_the_rods_of_the_mast_s_pothole_plates_have_room():
+    T.clear("mast_6m", ("POTHOLE ROD", "pothole"), (("BASE TUB", "BASE SIDE", "BASE TOP", "POTHOLE GUIDE"), "body"), ({"lift": 0.0}, {"lift": 1.0}))
+    assert max(T.gap([b], T.bits(T.stood("mast_6m"), "POTHOLE GUIDE", "body")) for b in T.bits(T.stood("mast_6m"), "POTHOLE ROD", "pothole")) < .002
+
+
+def test_the_bolts_of_the_rough_one_s_railing_sit_on_its_sockets():
+    lays = T.stood("scissor_rough_13m")
+    steel = T.bits(lays, ("RAIL SOCKET", "DECK BEAM", "TOE BOARD"), "platform", "close")
+    y = max(b.hi[1] for b in steel)
+    bolts = [b for b in T.bits(lays, "BOLT", "platform", "close") if b.hi[1] > y and b.lo[2] > lays.state.at("platform", (0, 0, 0))[2] - .3]
+    assert bolts and max(T.gap([b], steel) for b in bolts) < .003

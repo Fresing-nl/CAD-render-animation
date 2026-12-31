@@ -17,7 +17,7 @@ from . import scissor_cable as C
 from ._kit import Arm, Body, Run, Shape
 from ._lift import FRONT, K, SIDE, bolt, circle, drawn, few, rbox, rounded, signs, slab, tube
 from ._people import revolve
-from .scissor_electric import BODY, BOTH, OUTR, chassis_fit, eyes, lock_y, pocket, rails_far, under_floor
+from .scissor_electric import BODY, BOTH, OUTR, chassis_fit, eyes, lock_y, rails_far, trough, under_floor
 from .scissors import DECK, HOW, LIFT, STANDS, geo
 
 BODY_MOST = (30000, 9000, 850)
@@ -44,18 +44,17 @@ def tub(m, v):
     x1, x0, zu, xr = v.nose - .012, v.rear + .115, v.under, -wb
     za, zt, deep = n["apron"], n["rim"], n["deep_z"]
     w = g.y_low + .036                                                 # the trough's half width: the wheels stand beside and under it
-    pk = pocket(g, 2 * w + .008, deep)
-    q = [p for p in pk[: len(pk) // 2] if p[1] < zt] + [(w - .008, zt - .002), (w, zt - .002), (w, za), (g.yi - g.t / 2 + .016, za), (g.yi - g.t / 2 + .016, deep - .006), (g.yi - g.t / 2 - .02, deep - .014)]
-    m.add(slab("CHASSIS", "body", [*q, *((-y, z) for y, z in q[::-1])], FRONT, x0, x1, 0))
+    xs, zs = -(r + .020), r * 1.985 + .036 - .012                      # ahead of ``xs`` it ends under the cylinder that steers, at ``zs``
+    trough(m, g, 2 * w + .008, deep, za, x0, x1, xs, [(w - .008, zt - .002), (w, zt - .002), (w, za), (g.yi - g.t / 2 + .016, za)])
     lip = g.yo + g.t / 2 + .013
     m.two(slab("CHASSIS APRON", "body", [(w - .006, zt - .004), (w - .006, zt - .009), (lip, zt - .009), (lip, zt), (w + .004, zt), (w + .004, za), (w - .002, za), (w - .002, zt - .004)][::-1], FRONT, x0, x1, .001))
     m.box(x0, x1, w, za, zt)
     yi_ = v.clear - .012
-    m.add(rbox("CHASSIS", "body", (x1 - x0 - .02, 2 * min(yi_, .26), za - zu - .02), ((x0 + x1) / 2, 0, (za + zu + .02) / 2), .004, 1 if m.near else 0))
+    m.add(*(rbox("CHASSIS", "body", (b - a, 2 * min(yi_, .26), z - zu - .02), ((a + b) / 2, 0, (z + zu + .02) / 2), .004, 1 if m.near else 0) for a, b, z in ((x0 + .01, xs, za), (xs, x1 - .01, zs))))
     m.box(x0, x1, .26, zu, za)
     for s in BOTH:                                                     # the arms' fixed ears
         m.add(slab("CHASSIS EAR", "body", [(g.xf - .06, g.z0 - g.deep / 2 - .02), (g.xf + .045, g.z0 - g.deep / 2 - .02), (g.xf + .045, g.z0 + .036), (g.xf - .06, g.z0 + .036)], SIDE, *sorted((s * (g.yo - .016), s * (g.yo + .016))), .002))
-    chassis_fit(m, g, "body", deep)
+    chassis_fit(m, g, "body", za - .002)
     # the boxes: batteries on the left, tank and pump on the right, a lid with louvres on each
     c = math.hypot(r, v.tyre_w / 2) + .035
     xa, xb = -c, xr + r + .045
@@ -87,14 +86,14 @@ def tub(m, v):
     for z in np.arange(zu + .10, zl - .02, .24):
         m.add(tube("STEP", "body", [(xl + .010, -hw - .012, z), (xl + .010, hw + .012, z)], .0135, 12 if m.close else 7))
     m.box(xl, x0, hw, zu + .05, zl)
-    m.two(tube("REAR AXLE", "forged", [(xr, .20, r * .985), (xr, W / 2 - v.tyre_w * .45, r * .985)], .030, 18 if m.close else 8))
+    m.two(tube("REAR AXLE", "forged", [(xr, .20, r * .985), (xr, W / 2 - v.tyre_w * .49, r * .985)], .030, 18 if m.close else 8))
     trk = (W - v.tyre_w) / 2
-    m.two(tube("YOKE BUSH", "body", [(0, trk, za - .030), (0, trk, za + .010)], .044, 22 if m.close else 10), rbox("YOKE BUSH", "body", (.17, W / 2 - w + .03, .012), (0, (W / 2 - .02 + w - .01) / 2, za + .004), .002, 1))
+    m.two(tube("YOKE BUSH", "body", [(0, trk, za - .0170), (0, trk, za + .010)], .044, 22 if m.close else 10), rbox("YOKE BUSH", "body", (.17, W / 2 - w + .03, .012), (0, (W / 2 - .02 + w - .01) / 2, za + .004), .002, 1))
     if m.light:
         return
     m.add(D.rbox("CHARGER BOX", "body", (.075, .26, .19), (x0 - .050, .385, zu + .22), .004, 1), D.vents((x0 - .0885, .385, zu + .24), (-1, 0, 0), (0, 1, 0), .17, .085, 4, "body"))
     switches(m, (xb + .20, -(yo + .006), za - .085), (0, -1, 0), .20, .11, 3)
-    m.add(few(tube("STEER LINK", "forged", [(.0, -trk + .15, r + .035), (.0, trk - .15, r + .035)], .012, 10)))
+    m.add(few(tube("STEER LINK", "forged", [(-.050, -trk + .22, zs + .024), (-.050, trk - .22, zs + .024)], .012, 12)), few(rbox("STEER LINK FOOT", "body", (.030, .040, za - zs - .020), (-.050, s * (trk - .26), (za + zs + .020) / 2 - .004), .003, 1) for s in BOTH))        # (the shaft the hoses of the steering cylinder are tied to)
     t = f"FR {round(n['lift'] * 3.2808)}"
     Q.lower_pull(m, (x0 - .012, .38, zu + .085), (-1, 0, 0))
     for s in BOTH:

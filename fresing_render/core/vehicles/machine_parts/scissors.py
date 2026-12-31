@@ -12,6 +12,7 @@ import math
 import numpy as np
 
 from . import scissor_cable as C
+from . import scissor_steer as Z
 from ._kit import Arm, Move, Node, Number, Put, Ram, Rig, Shape, hose
 from ._lift import K, SIDE, drawn, few, rbox, rounded, slab, tube
 from ._people import revolve
@@ -92,14 +93,15 @@ def rig(v, base) -> Rig:
     oil = [(1, "a", CLIP, round(s1 - .100, 4))] + [w for w in C.way(at_ram[-1], L, s1 - .100) if w[:2] != (1, "a")] * (len(at_ram) > 1)
     span = lambda ws, k, arm: next((w[2:] for w in ws if w[:2] == (k, arm)), (0.0, 0.0))                              # noqa: E731
     bars = [any(w[1] == "bar" for w in ws) for ws in (way, oil)]
+    aside = lambda ws, k: round(C.inside(g.room, g.t) - C.past_bar(g.room, g.t), 4) if any(w[:2] == (k - 1, "bar") for w in ws) else 0.0        # noqa: E731 (after the channel: stays inside its pin)
     for k in range(1, n + 1):
         a, b = f"scissor_{k}a", f"scissor_{k}b"
         nodes += [Node(a, f"Scissor arm {k}, inner", base if k == 1 else f"scissor_{k - 1}b", (xf, 0.0, z0), "y", (lambda p, at: -angle(p)) if k == 1 else (lambda p, at: -2 * angle(p))),
                   Node(b, f"Scissor arm {k}, outer", a, (xf - L / 2, 0.0, z0), "y", lambda p, at: 2 * angle(p))]
         lower, upper = k in at_ram, k - 2 in at_ram
         side = round(abs(sides[0]) * g.room, 4)
-        puts += [Put("scissor_link", {**one, "wide": g.yi, "part": 0, "sizes": (g.yo, g.r, s1 if lower else 0.0, d1, s2 if upper else 0.0, d2, side, *span(way, k, "a"), *span(oil, k, "a"), 1 if k == 1 and any(bars) else 0, 1 if k - 1 in uppers else 0)}, a, (xf, 0.0, z0), "arm"),
-                 Put("scissor_link", {**one, "wide": g.yo, "part": 1, "sizes": (g.yi, g.r, 0.0, 0.0, 0.0, 0.0, 0.0, *span(way, k, "b"), *span(oil, k, "b"), 0, 0)}, b, (xf, 0.0, z0), "arm")]
+        puts += [Put("scissor_link", {**one, "wide": g.yi, "part": 0, "sizes": (g.yo, g.r, s1 if lower else 0.0, d1, s2 if upper else 0.0, d2, side, *span(way, k, "a"), *span(oil, k, "a"), 1 if k == 1 and any(bars) else 0, 1 if k - 1 in uppers else 0, *(aside(ws, k) for ws in (way, oil)), 1 if k == 1 and bars[1] else 0)}, a, (xf, 0.0, z0), "arm"),
+                 Put("scissor_link", {**one, "wide": g.yo, "part": 1, "sizes": (g.yi, g.r, 0.0, 0.0, 0.0, 0.0, 0.0, *span(way, k, "b"), *span(oil, k, "b"), 0, 0, 0.0, 0.0, 0)}, b, (xf, 0.0, z0), "arm")]
     nodes += [Node("platform", "Platform", f"scissor_{n}b", (xf, 0.0, z0), "y", lambda p, at: -angle(p)), Node("deck_out", "Platform's end that slides out", "platform", (v.nose, 0.0, z0 + g.over), "slide", lambda p, at: p["deck"], (1.0, 0.0, 0.0))]
     roller = {"r": g.rr, "wide": .034, "thick": g.r}
     for s in (1, -1):
@@ -127,11 +129,14 @@ def rig(v, base) -> Rig:
     # the cable to the box on the platform and the oil to the cylinders: clipped to the arms, a loop round every joint
     ya, yb, yc, zc = C.inside(g.room, g.t), C.lane(g.yo, g.t), C.on_bar(g.room, g.t), C.under(g.deep, g.t)
 
+    def lane(k, arm):
+        return {"a": ya - aside(ws, k), "b": yb, "bar": yc}[arm]
+
     def end(w, last, q, lean=1.0):
         """((node, point), the way out) of the cable at the first or last end of one piece of its way."""
         k, arm, s0_, s1_ = w
         ahead = 1.0 if (s0_ > s1_) == last else -1.0
-        return (f"scissor_{k}{'a' if arm == 'a' else 'b'}", (round(xf - (s1_ if last else s0_), 4), q * {"a": ya, "b": yb, "bar": yc}[arm], z0 + (0.0 if arm == "bar" or arm == "a" and not last and k - 1 in uppers else zc))), (ahead, q * lean * LEAN[arm], 0.0)
+        return (f"scissor_{k}{'a' if arm == 'a' else 'b'}", (round(xf - (s1_ if last else s0_), 4), q * lane(k, arm), z0 + (0.0 if arm == "bar" or arm == "a" and not last and k - 1 in uppers else zc))), (ahead, q * lean * LEAN[arm], 0.0)
     for ws, i, label, q, r in ((way, "cable", "Cable", 1, C.thick(g.t)), (oil, "oil", "Hose to the cylinders", -1, C.OIL)):
         A, da = end(ws[0], False, q)
         lines.append(hose(f"{i}_0", f"{label} out of the chassis", base, (base, (C.leaves(g)[0], q * ya, C.leaves(g)[1])), (0, 0, 1.0), A, da, r, 1.10))
@@ -139,11 +144,17 @@ def rig(v, base) -> Rig:
             across = two[1] == "bar"
             if i == "oil" and across:                                  # a branch where the hose passes the crossing on its way to the lowest cylinder
                 one_ = (1, "a", CLIP, round(.5 * L - .13, 4))
-            bar = across or one_[1] == "bar"
-            (A, da), (B, db) = end(one_, True, q, .0 if across else 1.0), end(two, False, q, .0 if one_[1] == "bar" else 1.0)
+            (A, _da), (B, _db) = end(one_, True, q), end(two, False, q)
             if i == "oil" and one_ == oil[0] and not across:           # on from the lowest cylinder's valve
                 A = (A[0], (round(xf - s1 + .002, 4), *A[1][1:]))
-            lines.append(hose(f"{i}_{two[0]}{'x' if across else ''}", f"{label}, " + ("over to the outer arm" if across else f"joint {two[0] - 1}"), A[0], A, da, B, db, r, SLACK["bar" if bar else two[1]] * (1.22 if r > .01 else 1.0)))
+            if across:                                                 # from the inner arm into the channel on the outer one: behind the pin of the crossing, inside the channel's pins
+                if i == "oil":
+                    A = (A[0], (A[1][0], round(q * (ya - TEE), 4), A[1][2]))
+                lines.append(C.round_joint(f"{i}_{two[0]}x", f"{label}, over to the outer arm", A, B, (round(xf - L / 2, 4), z0), [q * C.past_bar(g.room, g.t)] * 2, r, (.030, .030), 2 * math.asin(g.p / L), 5.0))        # (a tighter one: the next arm's cable lies close over it)
+                continue
+            lanes = [q * (C.past_bar(g.room, g.t) if w[1] == "bar" else lane(*w[:2]) + (0.0 if aside(ws, w[0]) else C.PAST[w[1]])) for w in (one_, two)]
+            free = min(.47 * g.deep, g.r + .018) + r + .005, g.deep / 2 + r + .003
+            lines.append(C.round_joint(f"{i}_{two[0]}", f"{label}, joint {two[0] - 1}", A, B, (xf if two[2] < .5 * L else round(xf - L, 4), z0), lanes, r, free, 2 * math.asin(g.p / L)))
         if any(w[1] == "bar" for w in ws):
             puts.append(Put("scissor_cable_bar", {"long": L, "high": g.deep, "thick": g.t, "wide": round(g.room, 4), "r": g.r, "part": 0 if q > 0 else 1}, "scissor_1b", (xf, 0.0, z0), "arm", (1, q)))
     A, da = end(way[-1], True, 1, 0.0)
@@ -154,31 +165,47 @@ def rig(v, base) -> Rig:
     return Rig(moves, nodes, puts, rams, lines, ("platform", (x1 - Lp / 2, 0.0, zf)), marks, feels, look=v.look)
 
 
-def steered(v, base, nodes, puts, guard="scissor_guard") -> None:
-    """The yokes of the front wheels, which turn with them, and the plates that come down before a hole as soon as the platform goes up."""
-    if v.look not in YOKES:
-        return
-    wb, y, z = v.wheelbase, round((v.width - v.tyre_w) / 2, 4), round(v.tyre_r * .985, 4)
+def turning(v, y):
+    """turn(side) -> the value of a steered wheel's own node there: as the frame turns the wheels, about a point beside the rear axle."""
+    wb = v.wheelbase
 
     def turn(s):
-        def value(p, at):                                              # as the frame turns the wheels: about a point beside the rear axle
+        def value(p, at):
             a = p.get("steer", 0.0)
             if abs(a) < 1e-6:
                 return 0.0
             b = math.degrees(math.atan2(wb, abs(wb / math.tan(math.radians(abs(a)))) - s * y * (1 if a > 0 else -1)))
             return b if a > 0 else -b
         return value
-    for s, t, i in ((1, "left", "l"), (-1, "right", "r")):
-        nodes.append(Node(f"yoke_{i}", f"Wheel's yoke, {t}", base, (0.0, s * y, z), "z", turn(s)))
-        puts.append(Put("scissor_yoke", {"r": v.tyre_r, "wide": v.tyre_w, "high": round(dict(v.n)["yoke"] - z, 4), "look": v.look}, f"yoke_{i}", (0.0, s * y, z), "arm", (1, s)))
+    return turn
+
+
+def yokes(v, base, nodes) -> tuple:
+    """The nodes ``yoke_l`` / ``yoke_r``: what turns with a front wheel when it steers but does not roll with it hangs here, never on the wheel. -> (y, z of the wheels, turn)."""
+    y, z = round((v.width - v.tyre_w) / 2, 4), round(v.tyre_r * .985, 4)
+    turn = turning(v, y)
+    nodes += [Node(f"yoke_{i}", f"Wheel's yoke, {t}", base, (0.0, s * y, z), "z", turn(s)) for s, t, i in ((1, "left", "l"), (-1, "right", "r"))]
+    return y, z, turn
+
+
+def steered(v, base, nodes, puts, guard="scissor_guard") -> None:
+    """The yokes of the front wheels, which turn with them, the cylinder that turns them, and the plates that come down before a hole as soon as the platform goes up."""
+    if v.look not in Z.YOKES:
+        return
+    y, z, turn = yokes(v, base, nodes)
+    inner = math.radians(v.swing)
+    most = math.degrees(math.atan2(v.wheelbase, v.wheelbase / math.tan(inner) + y))
+    g = Z.linkage(v, base, nodes, puts, y, z + v.tyre_r + PLATE, round(most, 1), turn)
+    for s, i in ((1, "l"), (-1, "r")):
+        puts.append(Put("scissor_yoke", {"r": v.tyre_r, "wide": v.tyre_w, "high": round(dict(v.n)["yoke"] - z, 4), "look": v.look, "ahead": g.ahead, "over": g.over}, f"yoke_{i}", (0.0, s * y, z), "arm", (1, s)))
     if "guard" in dict(v.n):
         nodes.append(Node("pothole", "Pothole plates", base, (0.0, 0.0, 0.0), "slide", lambda p, at: dict(v.n)["guard"] * min(1.0, p["lift"] / .15), (0.0, 0.0, -1.0)))
-        puts.append(Put(guard, {"long": round(wb - 2 * v.tyre_r - .22, 4), "back": round(wb / 2 + .02, 4), "wide": round(v.width / 2 - .036, 4), "up": v.under}, "pothole", (0.0, 0.0, 0.0), "arm"))
+        puts.append(Put(guard, {"long": round(v.wheelbase - 2 * v.tyre_r - .22, 4), "back": round(v.wheelbase / 2 + .02, 4), "wide": round(v.width / 2 - .036, 4), "up": v.under}, "pothole", (0.0, 0.0, 0.0), "arm"))
 
 
-YOKES = ("scissor_slab", "scissor_old", "mast_lift")
+PLATE = .036                            # metres from a tyre's top to the upper face of the yoke's plate over it
 LEAN = {"a": -.12, "b": .30, "bar": -.45}               # how it leaves its last clip, a little away from what it goes round
-SLACK = {"bar": 2.0, "a": 1.55, "b": 1.50}      # a loop at a joint, against the straightest way it ever goes: it goes round the ends of the arms
+TEE = .0145                             # the second pair's hose leaves the one on the arm so far beside it
 CLIP = C.CLIP
 
 
@@ -202,7 +229,7 @@ def link(m, v):
     """The two arms of a pair on one side of the crossing, along -x from the pin at 0 to the one at -``long``. ``part`` 0 = the inner ones (they hold the three pins
     of the pair, the tubes between them and the cylinder's seats), 1 = the outer ones."""
     L, h, t, y = v.long, v.high, v.thick, v.wide
-    other, r, s1, d1, s2, d2, off, c0, c1, o0, o1, bars, dive = v.sizes
+    other, r, s1, d1, s2, d2, off, c0, c1, o0, o1, bars, dive, *inw, tee = v.sizes
     paint = STYLES[v.look][0]
     paint = INNER.get(paint, paint) if v.part == 0 else paint
     s0, rl = .055 + .35 * h, min(h * .47, r + .018)
@@ -215,7 +242,7 @@ def link(m, v):
         return
     k = .72 * t / 2
     for end in (0, 1):
-        m.two(slab("LINK EAR", paint, lug(L, s0, rl, h, end, 6.0 if m.close else 20.0), SIDE, y - k, y + k, .003))
+        m.two(slab("LINK EAR", paint, lug(L, s0, rl, h, end, 7.2 if m.close else 20.0), SIDE, y - k, y + k, .003))
         m.two(tube("LINK BOSS", paint, [(-L * end, y - t / 2 - .002, 0), (-L * end, y + t / 2 + .002, 0)], r + .011, 20 if m.close else 12))
     m.two(tube("LINK BOSS", paint, [(-L / 2, y - t / 2 - .0035, 0), (-L / 2, y + t / 2 + .0035, 0)], r + .015, 22 if m.close else 12))
     if v.part == 0:
@@ -228,7 +255,7 @@ def link(m, v):
                       revolve("CIRCLIP", "dark", [(r - .001, 0), (r + .0035, 0), (r + .0035, .0016), (r - .001, .0016)], 18, "z", closed=True).moved(OUTR, (x, b - .0022, 0)),
                       revolve("THRUST RING", "zinc", [(r, 0), (r + .012, 0), (r + .012, .003), (r, .003)], 18, "z", closed=True).moved(OUTR, (x, y + t / 2 + (GAP - .003) / 2, 0))]))
             if x != -L / 2:
-                m.two(few(rbox("LINK PIN KEEPER", "zinc", (.046, .004, .014), (x + (.030 if x > -L / 2 else -.030), b - .004, 0), .002, 1)))
+                m.two(few(rbox("LINK PIN KEEPER", "zinc", (.046, .004, .014), (x + (-.030 if x > -L / 2 else .030), b - .004, 0), .002, 1)))
         for s in ([.13 * L, .27 * L] if bars else [.42 * L] if s1 and s2 else [.20 * L, .42 * L] if s1 else [.58 * L, .945 * L] if s2 else [.26 * L, .945 * L]):       # (none where the cylinder sweeps through)
             m.add(tube("LINK CROSS TUBE", paint, [(-s, -y + t / 2 - .003, 0), (-s, y - t / 2 + .003, 0)], .27 * h if h < .12 else .032, 18 if m.close else 10))
         w = y - t / 2                                                  # the plates that hold the cylinder, against the arms' inner faces
@@ -255,8 +282,12 @@ def link(m, v):
         if s_ == e_:
             continue
         s_, e_ = sorted((s_, e_))
-        z, off_ = C.under(h, t), C.OFF_IN if v.part == 0 else C.OFF_OUT
-        yc = q * (C.inside(y - t / 2, t) if v.part == 0 else C.lane(y, t))
+        more = inw[0 if q > 0 else 1]                                  # (it runs so much farther in)
+        z, off_ = C.under(h, t), C.OFF_IN + more if v.part == 0 else C.OFF_OUT
+        yc = q * (C.inside(y - t / 2, t) - more if v.part == 0 else C.lane(y, t))
+        if tee and q < 0:
+            x = -(.5 * L - .13)
+            m.add(rbox("HOSE TEE", "zinc", (.022, TEE + 2 * rc + .004, 2 * rc + .005), (x + .008, yc + TEE / 2, z), .002, 1 if m.near else 0))
         ends = [(-s_, yc, z), (-e_, yc, z)] if not dive else [(-s_, yc, 0), (-.08 * L - .060, yc, 0), (-.08 * L - .130, yc, z), (-e_, yc, z)]        # over the eye of the cylinder below
         m.add(tube("CABLE", "hose", ends, rc, 8 if m.close else 5))
         mid = [x for x in np.arange(s_ + .012, e_ - .10, .30 if q < 0 else .36)] + [e_ - .012]
@@ -282,9 +313,9 @@ def roller(m, v):
 
 
 FIELDS = (Number("height", "Platform up to", 3.0, 20.0, .01),)
-ASKS = ("arm", "face", "arm_wide", "width", "wheelbase", "nose", "under", "tyre_r", "tyre_w", "n", "look")
-HOW = dict(asks=ASKS, work=work, rig=rig, head="deck", high=high, gives=("lifts_people",), fields=FIELDS, version=3)
+ASKS = ("arm", "face", "arm_wide", "width", "wheelbase", "nose", "under", "tyre_r", "tyre_w", "swing", "n", "look")
+HOW = dict(asks=ASKS, work=work, rig=rig, head="deck", high=high, gives=("lifts_people",), fields=FIELDS, version=4)
 STANDS = {"half": {"lift": .5}, "up": {"lift": 1.0}, "out": {"lift": .8, "deck": 1.0}}
 LIFT, DECK, DECK_REAR = Move("lift", "Platform up", 0.0, 20.0, "m", .05), Move("deck", "End slid out", 0.0, 1.6, "m", .01), Move("deck_rear", "Rear end slid out", 0.0, 1.6, "m", .01)
 MODULES = (Arm("scissor", "Scissor", None, moves=(LIFT, DECK), stands=STANDS, **HOW),
-           Shape("scissor_link", "Scissor arms", link, version=3, budget=LINK_MOST, asks=("long", "high", "thick", "wide", "part", "sizes", "look")), Shape("scissor_roller", "Roller", roller, budget=(700, 180, 24), asks=("r", "wide", "thick", "long")))
+           Shape("scissor_link", "Scissor arms", link, version=4, budget=LINK_MOST, asks=("long", "high", "thick", "wide", "part", "sizes", "look")), Shape("scissor_roller", "Roller", roller, budget=(700, 180, 24), asks=("r", "wide", "thick", "long")))

@@ -14,6 +14,7 @@ from . import _people as P
 from . import _scissor_fit as Q
 from . import runs
 from . import scissor_cable as C
+from . import scissor_steer as Z
 from ._kit import Body, Run, Shape
 from ._lift import FRONT, K, SIDE, TOP, arc, badge, bent, bolt, circle, drawn, few, rbox, rounded, signs, slab, tube
 from ._people import revolve
@@ -31,6 +32,16 @@ def pocket(g, W, deep) -> list:
     z1, z2 = g.z0 - g.deep / 2 - .012, g.z0 - g.rr
     half = [(a - .03, deep), (a, deep + .03), (a, z1), (b, z1), (b, z2), (c, z2), (c, g.z0 + 1.0)]
     return half + [(-y, z) for y, z in half[::-1]]
+
+
+def trough(m, g, wide, deep, high, x0, x1, xs, outer):
+    """The folded sheet the scissor lies in, from ``x0`` to ``x1``: its floor at ``deep``, ahead of ``xs`` only at ``high``, so that there is room under it for what steers the wheels. ``wide`` = over its walls, ``outer`` = its
+    outside from the wall's top down to the floor's edge (half of it, seen from the front), ``high`` = that edge."""
+    for a, b, z in ((x0, xs, deep), (xs, x1, high - .002)):
+        pk = pocket(g, wide, z)
+        q = [p for p in pk[: len(pk) // 2] if p[1] < outer[0][1]] + [*outer, (g.yi - g.t / 2 + .016, z - .006), (g.yi - g.t / 2 - .02, z - .014)]
+        m.add(slab("CHASSIS", "body", [*q, *((-y, z_) for y, z_ in q[::-1])], FRONT, a, b, 0))
+    m.add(rbox("CHASSIS", "body", (.006, 2 * (g.yi - g.t / 2), high - deep + .010), (xs + .001, 0, (high + deep) / 2 - .007), 0, 0))
 
 
 def side_door(m, x0, x1, z0, z1, y, latch=1):
@@ -60,15 +71,15 @@ def tub(m, v):
     xr = -wb
     ra, xf = r + .022, -(math.hypot(r, v.tyre_w / 2) + .022)            # room round the rear wheels; where the sides begin behind the front ones
     lean = .055
-    pk = pocket(g, W, deep)
     yi_, yr = v.clear - .012, W / 2 - v.tyre_w - .028
     # the trough: one folded sheet along the whole chassis, the scissor lies in it
-    q = [p for p in pk[: len(pk) // 2] if p[1] < zt] + [(W / 2 - .020, zt - .004), (h, zt - .004), (h, za), (g.yi - g.t / 2 + .016, za), (g.yi - g.t / 2 + .016, deep - .006), (g.yi - g.t / 2 - .02, deep - .014)]
-    m.add(slab("CHASSIS", "body", [*q, *((-y, z) for y, z in q[::-1])], FRONT, x0, x1, 0))
-    # under it a floor between the wheels, a narrow one before and behind
+    trough(m, g, W, deep, za, x0, x1, -(r + .020), [(W / 2 - .020, zt - .004), (h, zt - .004), (h, za), (g.yi - g.t / 2 + .016, za)])
+    # under it a floor between the wheels, a narrow one before and behind; the front one ends under the cylinder that steers
+    zs = r * 1.985 + .036 - .012
     m.add(D.rbox("CHASSIS", "body", (xf - lean - .012 - (xr + ra + .05), 2 * (W / 2 - .054), za - zu), ((xf - lean - .012 + xr + ra + .05) / 2, 0, (za + zu) / 2), .003, 1 if m.near else 0),
           D.rbox("CHASSIS", "body", (xr + ra + .06 - x0, 2 * yr, za - zu - .010), ((xr + ra + .06 + x0) / 2, 0, (za + zu + .010) / 2), .003, 1 if m.near else 0),
-          D.rbox("CHASSIS", "body", (x1 - .012 - xf + .10, 2 * yi_, za - zu - .004), ((x1 - .012 + xf - .10) / 2, 0, (za + zu + .004) / 2), .002, 1 if m.near else 0))
+          D.rbox("CHASSIS", "body", (x1 - .012 + r + .020, 2 * yi_, zs - zu - .004), ((x1 - .012 - r - .020) / 2, 0, (zs + zu + .004) / 2), .002, 1 if m.near else 0),
+          D.rbox("CHASSIS", "body", (.10 - r - .020 - xf, 2 * yi_, za - zu - .004), ((xf - .10 - r - .020) / 2, 0, (za + zu + .004) / 2), .002, 1 if m.near else 0))
     # the sides: a sheet each, curved round the front wheel's corner and the rear wheel's arch, folded in along both
     lean = lean if not wide else .012
     edge = K.soft([(xf - lean, zu), (xf - lean, za - .085), (xf + .060, za - .010), (xf + .062, za + .002)], [0, .10, .02, 0]) if m.near and wide else K.soft([(xf - lean, zu), (xf - .015, zu + .12), (xf + .02, za - .03), (xf + .035, za + .002)], [0, .30, .06, 0]) if m.near else [(xf - lean, zu), (xf + .03, za)]
@@ -103,7 +114,7 @@ def tub(m, v):
         m.add(slab("CHASSIS EAR", "body", rounded([(g.xf - .07, g.z0 - g.deep / 2 - .02), (g.xf + .040, g.z0 - g.deep / 2 - .02), (g.xf + .034, g.z0 + .034), (g.xf - .034, g.z0 + .034)], [.004, .004, .030, .030], 5), SIDE, *sorted((s * (g.yo - .016), s * (g.yo + .016))), .003))
         y = s * (W / 2 - .001)
         m.add(few(revolve("CHASSIS PIN", "zinc", [(0, .004), (.017, .004), (.019, .002), (.019, -.004), (0, -.004)], 20, "z").moved(OUTR if s > 0 else [[1, 0, 0], [0, 0, -1], [0, 1, 0]], (g.xf, y, g.z0))))
-    chassis_fit(m, g, "blackpaint", deep)
+    chassis_fit(m, g, "blackpaint", za - .002)
     # the trays between the wheels
     xa, xb = xf - lean - .075, xr + ra + (.075 if not wide else .30)
     zd0, zd1 = zu + .018, za - (.060 if not wide else .075)
@@ -133,8 +144,8 @@ def tub(m, v):
             P.service_panel(m, (xm - .205, -(y + .0062), zd1 - .092), (0, -1, 0))
             m.add(D.vents((xm - .20, y + .0005, zd0 + .055), (0, 1, 0), (1, 0, 0), .16, .055, 4))
         m.add(few(revolve("CHARGER PLUG", "plastic", [(0, .034), (.020, .034), (.024, .026), (.030, .020), (.030, 0), (0, 0)], 24, "z").moved(OUTR, (xc - .02, W / 2 - .005, zu + .15 if not wide else zd0 + .05))))
-    m.two(tube("REAR AXLE", "forged", [(xr, W / 2 - v.tyre_w - .040, r * .985), (xr, W / 2 - v.tyre_w * .45, r * .985)], .030, 20 if m.close else 8), few(revolve("REAR AXLE", "body", [(0, 0), (.062, 0), (.062, .012), (.044, .016), (0, .016)], 28, "z").moved(OUTR, (xr, W / 2 - v.tyre_w - .030, r * .985))))
-    # what the front wheels hang on: the cylinder that steers and its rod across, the bushes of the yokes
+    m.two(tube("REAR AXLE", "forged", [(xr, W / 2 - v.tyre_w - .040, r * .985), (xr, W / 2 - v.tyre_w * .399, r * .985)], .030, 20 if m.close else 8), few(revolve("REAR AXLE", "body", [(0, 0), (.062, 0), (.062, .012), (.044, .016), (0, .016)], 28, "z").moved(OUTR, (xr, W / 2 - v.tyre_w - .030, r * .985))))
+    # what the front wheels hang on: the bushes of the yokes (what turns them: ``scissor_steer``)
     trk = (W - v.tyre_w) / 2
     m.two(tube("YOKE BUSH", "body", [(0, trk, za - .034), (0, trk, za + .004)], .047, 24 if m.close else 12))
 
@@ -169,7 +180,7 @@ def front_plate(m, v, g, n, W, zu, za, zt, x1):
     m.add(slab("SLOT", "dark", K.grown(slot, .004), FRONT, x1 - .001, x1 + .0015, 0))
     a, b = v.clear - .030, .062 if n["ladder"] == 0 else .09
     c = [(b, zu + .028), (b + .022, zu + .004), (a, zu + .004), (a, zu + .172), (b + .022, zu + .172), (b, zu + .148)]
-    m.two(slab("MOTOR COVER", "body", rounded(c, .006, 3), FRONT, x1 - .003, x1 + .004, .0015))
+    m.two(slab("MOTOR COVER", "body", rounded(c, .006, 3), FRONT, x1 - .0125, x1 + .004, .0015))
     m.two(few(bolt((x1 + .004, y, z), (1, 0, 0), .008) for y in (a - .014, b + .034) for z in (zu + .022, zu + .152)))
     signs(m, [("warn", .055, (x1 + .0092, .19 * k, za + .045), (1, 0, 0)), ("round", .05, (x1 + .0092, -.19 * k, za + .045), (1, 0, 0))])
     badge(m, (x1 + .0092, 0, za - .038), (1, 0, 0), .062)
@@ -232,8 +243,9 @@ def yoke(m, v):
     k = r / .155
     m.add(slab("YOKE", mat, rounded([(-.105 * k, y0), (.105 * k, y0), (.105 * k, -.02), (.06 * k, w * .82), (-.06 * k, w * .82), (-.105 * k, -.02)], [.012, .012, .03, .03, .03, .03], 5), TOP, z, z + .016, .003))
     m.add(slab("YOKE", mat, rounded([(-.098 * k, z + .004), (-.090 * k, .02), (-.058 * k, -.070 * k), (.058 * k, -.070 * k), (.090 * k, .02), (.098 * k, z + .004)], [.004, .05, .03, .03, .05, .004], 5), SIDE, ins - .026, ins - .012, .003))
+    Z.arm(m, v.ahead, v.over, z + .016, mat)
     m.add(revolve("MOTOR", "greypaint", [(0, .062), (.034, .062), (.050, .054), (.054, .046), (.054, .012), (.064, .010), (.064, 0), (0, 0)], 36 if m.close else 16, "z").moved([[1, 0, 0], [0, 0, -1], [0, 1, 0]], (0, ins - .025, 0)))
-    m.add(tube("WHEEL HUB", "forged", [(0, ins - .014, 0), (0, w * .15, 0)], .040, 20 if m.close else 10))
+    m.add(tube("WHEEL HUB", "forged", [(0, ins - .014, 0), (0, w * (.02 if v.look == "scissor_old" else .20), 0)], .040, 20 if m.close else 10))
     m.add(few([bolt((s * .05, ins - .026, q), (0, -1, 0), .008) for s in (1, -1) for q in (.045, -.030)]))
     m.add(few([tube("MOTOR HOSE", "hose", bent([(s * .030, ins - .060, .036), (s * .034, ins - .078, .070), (s * .034, ins - .055, z - .004)], .02, 4), .007, 8) for s in (1, -1)]))
 
@@ -450,5 +462,5 @@ def lead(m, v, at, box, z, zf, sheet):
 BODY = ("wheelbase", "width", "tyre_r", "tyre_w", "rear", "nose", "under", "arm", "arm_wide", "face", "clear", "n", "look")
 MODULES = (Body("scissor_tub", "Tub with a tray at each side", tub, budget=BODY_MOST, asks=BODY),
            Run("scissor_run", "Four solid wheels, the front ones on yokes", None, asks=runs.ROWS, wheels=runs.four, steers=("front",), angle={"front": 76.0}, wheel="scissor_wheel", beam=False),
-           Shape("scissor_wheel", "Solid wheel", wheel, budget=(7600, 1500, 100), asks=("tyre_r", "tyre_w")), Shape("scissor_yoke", "Front wheel's yoke", yoke, budget=(5200, 900, 60), asks=("r", "wide", "high", "look")), Shape("scissor_guard", "Pothole plates", guard, budget=(1400, 500, 24), asks=("long", "back", "wide", "up")),
+           Shape("scissor_wheel", "Solid wheel", wheel, budget=(7600, 1500, 100), asks=("tyre_r", "tyre_w")), Shape("scissor_yoke", "Front wheel's yoke", yoke, budget=(5200, 900, 60), asks=("r", "wide", "high", "look", "ahead", "over"), version=2), Shape("scissor_guard", "Pothole plates", guard, budget=(1400, 500, 24), asks=("long", "back", "wide", "up")),
            Shape("scissor_deck", "Platform", deck, version=2, budget=DECK_MOST, asks=("long", "wide", "sizes", "count", "ahead")), Shape("scissor_deck_out", "Platform's end", deck_out, version=2, budget=OUT_MOST, asks=("wide", "ahead", "sizes")))
