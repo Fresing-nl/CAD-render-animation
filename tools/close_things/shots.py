@@ -70,7 +70,7 @@ def as_photo(what, i, folder, w, n, tag=""):
     if what == "gloves":
         k = dict(faces=("palm", "palm"), lay=(((0, 0, 0), 0, 1), ((148, 0, 0), 0, -1)))
     else:
-        k = {"radio": dict()}.get(what, {})
+        k = {"radio": dict(tilt=0.)}.get(what, {})     # the photo's set lies flat
     r = importlib.import_module(what).build(**k)
     bpy.context.view_layer.update()
     q = fit.solve([a[1] for a in p], [a[2] for a in p], pw, ph, **KNOWN.get(what, {}))

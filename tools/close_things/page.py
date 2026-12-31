@@ -37,7 +37,7 @@ def main(pics, numbers, words, out):
     def lines(rows):
         return '<div class="lines">' + "".join(f"<p><b>{e(a)}:</b> {e(b)}</p>" for a, b in rows) + "</div>"
 
-    h = [f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>1034a – Six things that hold up close</title><style>{CSS}</style></head><body><main>',
+    h = [f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>1034a – Six things that hold up close</title><meta name="claude:search" content="Pictures of six 3D models made by a script - a CB radio, work gloves, a travel bag, a city bike, a kettle barbecue and a folding chair - from far, 30 cm and 10 cm, beside real photos, with a blind judge&#39;s answers and what each costs."><style>{CSS}</style></head><body><main>',
          "<h1>1034a – Six things that hold up close, way A</h1>", lines(w["lines"]),
          "<nav>" + "".join(f'<a href="#{k}">{NAMES[k]}</a>' for k in NAMES) + "</nav>",
          fig("terrace_scene.jpg", "The three garden things together on a terrace"), fig("dash_scene.jpg", "The three cab things together on a dashboard")]
@@ -51,8 +51,8 @@ def main(pics, numbers, words, out):
     h += ["<h2>What each costs</h2>", f"<p>{e(w['cost'])}</p>", '<div class="wide"><table><tr><th></th><th>30 cm</th><th>3 m</th><th>15 m</th><th>MB (30 cm)</th><th>Seconds to make</th></tr>']
     for k, name in NAMES.items():
         c = n["cost"][k]
-        h.append(f"<tr><td>{name}</td>" + "".join(f"<td>{x['triangles']:,}</td>" for x in c) + f"<td>{c[0]['mb']}</td><td>{c[0]['seconds']:.0f}</td></tr>")
-    h += ["</table></div><p>The three middle columns are triangles.</p>", "</main></body></html>"]
+        h.append(f"<tr><td>{name}</td>" + "".join(f"<td>{x['triangles']:,}</td>" for x in c) + f"<td>{c[0]['mb']}</td><td>{f"{c[0]['seconds']:.0f}" if c[0]['seconds'] >= 1 else 'under 1'}</td></tr>")
+    h += ["</table></div><p>The columns 30 cm, 3 m and 15 m are triangles.</p>", "</main></body></html>"]
     open(os.path.join(out, "index.html"), "w", encoding="utf-8").write("\n".join(h))
 
 

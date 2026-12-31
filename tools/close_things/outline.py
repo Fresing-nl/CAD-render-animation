@@ -17,11 +17,11 @@ from PIL import Image, ImageFilter  # noqa: E402
 def main(thing, i, photo, out, wide=1600):
     S.fresh()
     K.LEVEL = 1
-    k = dict(faces=("palm", "palm"), lay=(((0, 0, 0), 0, 1), ((148, 0, 0), 0, -1))) if thing == "gloves" else {}
+    k = dict(faces=("palm", "palm"), lay=(((0, 0, 0), 0, 1), ((148, 0, 0), 0, -1))) if thing == "gloves" else dict(tilt=0.) if thing == "radio" else {}
     r = importlib.import_module(thing).build(**k)
     if thing == "radio":                       # the photos show the set without a microphone in its clip
         for o in list(r.children_recursive):
-            if o.type == "MESH" and any(o.name.startswith(q) for q in ("mic ", "cord", "talk", "key rib", "clip", "plug")):
+            if o.type == "MESH" and any(o.name.startswith(q) for q in ("mic ", "cord", "talk", "key rib", "clip", "plug", "bracket", "thumb screw")):
                 bpy.data.objects.remove(o)
     _, w, h, p = photos.PHOTOS[thing][i]
     q = fit.solve([a[1] for a in p], [a[2] for a in p], w, h, **photos.KNOWN.get(thing, {}))
