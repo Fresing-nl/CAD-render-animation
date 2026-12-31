@@ -1,5 +1,7 @@
 # 1023i – The lifting plan says where the hook cannot go
 
+03:00 UTC · The [first run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52879985248) found two outdated lists and two skips together. Refreshed the lists and kept the 18 cases with the six path tests. All 24 and both list checks passed locally. Next comes the corrected full run.
+
 01:37 UTC · With all 600 extra parts within reach, mean time rose 1.3% from 6.809 to 6.897 seconds. The local precheck passed. The [report](../../1023-a-built-thing-checks-itself.md#1023i--second-ai--31-dec-2026--the-lifting-plan-says-where-the-hook-cannot-go) is ready for the lead after the full run.
 
 01:32 UTC · The 18 focused tests passed, including a fall through a 3 mm plate and a parked fixed hook. Ten checks each beside 600 parts averaged 4.230 s before and 4.339 s after. Next I’ll repeat the timing and finish the report.
