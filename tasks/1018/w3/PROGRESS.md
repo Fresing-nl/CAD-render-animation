@@ -1,5 +1,8 @@
 # 1018w3 · Walls, steps and fences
 
+**16:15 Amsterdam** — The 52 close views and 13 wider views are ready. The original 684 drawings and 16 close houses still match. Three street views and the timing run come next.
+![A three-metre view of the deck joining two bays](../../1018_page/w3/B03front.jpg)
+
 **16:08 Amsterdam** — Clipped both deck corners and turned the guard along the cuts. The independent viewer spotted a beam crossing a bay roof on another house. I added a clearance check and am rerunning the comparisons.
 ![Rectangular slab and the new clipped deck on two corbels](../../1018_page/w3/B05.jpg)
 
