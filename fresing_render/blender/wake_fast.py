@@ -25,6 +25,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
+from ..core import sea_order
 from ..core import vessel_work as VW
 from ..core import wake_fast as core
 
@@ -257,7 +258,7 @@ def _put(mod, ident: str, v) -> bool:
 
 
 def put_on(scene, ob, b: core.Boat, lay: dict) -> None:
-    """The modifier ``MOD`` last on the sea, its numbers, its drivers."""
+    """The modifier ``MOD`` after the wake waves, its numbers, its drivers."""
     ng = group()
     mod = ob.modifiers.get(MOD)
     if mod is None:
@@ -265,9 +266,7 @@ def put_on(scene, ob, b: core.Boat, lay: dict) -> None:
         mod.show_expanded = False
     if mod.node_group != ng:
         mod.node_group = ng
-    at = ob.modifiers.find(MOD)
-    if at != len(ob.modifiers) - 1:
-        ob.modifiers.move(at, len(ob.modifiers) - 1)
+    sea_order.ensure(ob.modifiers)
     ids = _ids(ng)
     fixed = (b.beam, math.tan(math.radians(b.deadrise)), float(lay["mid"][0]), float(lay["mid"][1]),
              *bow(scene, lay), b.stern, b.side)
