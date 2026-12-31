@@ -1090,7 +1090,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
-| 0818c | **Trees of the world, set 2: warm, dry and tropical lands** – 40 new plants for eight regions, and a close-up form (0.5–5 m) for coconut palm, date palm, umbrella acacia, river red gum and kapok; in the app with 0818d (regions) and 0918 (close-up switch); tasks/0818-trees-of-the-world.md | – |
+| 0818c | **Trees of the world, set 2: warm, dry and tropical lands** – 40 new plants for eight regions, and a close-up form (0.5–5 m) for coconut palm, date palm, umbrella acacia, river red gum and kapok; in the app with 0818d (regions) and 0918 (close-up switch); tasks/0818-trees-of-the-world.md | no version |
 | 0904f | **Overhead line and third rail above and beside the tracks** (nothing to see in the app yet) – 11 kinds of line by country and use, 2 third rails; posts, arms, wires, weights by themselves, also at turnouts, in bends and over stations; posts moved by hand; a train can ask at every metre where the wire is; 25 km beside 25,000 parts in 1.2 s, the view no slower; note tasks/0904/BESIDE-API.md; his OK 30 Dec: tasks/0904_page/f/ | no version |
 | 1030 | **The private demo kit makes the same as its list says** (the list counts the sea's underwater look, 0841; green run); tasks/1030-the-private-kit-makes-what-its-list-says.md | no version |
 | 0988 | **Lessons and demo never cost work** (0977h); tasks/0982-what-the-large-reviews-found.md | 0.2.740 |
