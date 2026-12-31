@@ -134,15 +134,16 @@ def scene(kind, grey=False):
     if kind == "culvert":
         tags = {"tunnel": "culvert", "waterway": "stream"}
     def ground(x, y):
-        if path:
-            return np.full_like(x, 3.9)
+        if path or kind in ("animal", "culvert"):
+            height = 3.9 if path else 4.7
+            return np.full_like(x, height, dtype=float) if path else height*np.clip(1+np.minimum(x, L-x)/5.5, 0, 1)
         v = (x-line[-1, 0])*np.cos(angle[-1]) + (y-line[-1, 1])*np.sin(angle[-1])
-        hill = 4.7 if kind in ("animal", "culvert") else 10.1
+        hill = 10.1 if drive else 8. if kind not in ("slab", "gallery", "canal") else 5.95
         grade = np.where(x < 50, np.maximum(x, 0)*line[-1, 2]/L,
                          np.where(v > -50, line[-1, 2]*(1+np.minimum(v, 0)/L),
                                   line[-1, 2]*np.clip((x+y)/(line[-1, 0]+line[-1, 1]), 0, 1)))
         return grade + (
-            hill+1.1*np.sin(.043*x)*np.cos(.081*y))*np.clip(1+np.minimum(x, -v)/5.5, 0, 1)
+            hill+.48*np.sin(.043*x)*np.cos(.081*y))*np.clip(1+np.minimum(x, -v)/5.5, 0, 1)
     out = T.build(kind, line, tags, ground, detail="near", country="NL", seed=17)
     assert not out.reason, out.reason
     mats = {k: material(k, grey) for k in PAINT}
@@ -211,10 +212,11 @@ def scene(kind, grey=False):
         picture("above", (25, -25, 82), (22, 0, 0), 30)
     elif path:
         picture("city", (-4, -1.1, 1.65), (8, .2, 1.45), 22)
+        picture("crossing", (-27, -18, 19), (1, 1, 2), 32)
         picture("steps", (-.65, 1.25, 1.58), (-6, 3.8, 2.43), 18)
     else:
-        span = 23 if kind == "twin" else 8 if kind in ("culvert", "animal") else 19
-        picture("grey" if grey else kind, (-span, -span*.23, 1.6), (0, 0, 1 if span == 8 else 4.8), 25)
+        span = 23 if kind == "twin" else 11 if kind in ("culvert", "animal") else 19
+        picture("grey" if grey else kind, (-span, -span*.23, 1.6), (0, 0, 1.9 if span == 11 else 3.7), 25)
 
 
 if __name__ == "__main__":
