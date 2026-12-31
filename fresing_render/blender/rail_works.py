@@ -77,6 +77,15 @@ def things(scene, s, w=None) -> list:
     return out
 
 
+def rests(scene) -> dict:
+    """{a bridge's id: its metres where it rests} of the bridges an overhead line hangs from (task 0904i)."""
+    out = {}
+    for s in sites(scene):
+        if s.kind.group == "bridge" and s.kind.posts == "roof":
+            out[s.id] = tuple(round(float(u), 3) for u in RW.supports(s, RW.crossed(s, things(scene, s))))
+    return out
+
+
 def _grid(s):
     u = np.arange(0.0, s.length + 0.5, 1.5)
     p, _d, n = s.at(u)

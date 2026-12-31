@@ -556,7 +556,7 @@ def _mouth(q, e):
         p, _d, n = s.at(u[ok])
         t, left = B.flat(p, n)
         l, _rr = s.edges(u[ok])
-        y = l + s.half - 0.30
+        y = l + 2.66                                          # (inside the row of an overhead line's posts)
         o = p + left * y[:, None] + Z * (-s.sec.down)
         if q.free(o[:, :2], CLEAR).all():
             j = r.normal(size=len(o)) * 0.006
@@ -607,5 +607,5 @@ def _mouth(q, e):
         l, rr = s.edges(e.along(x))
         y = np.where(side_ > 0, l + s.half, rr - s.half) + side_ * r.uniform(0.1, 1.4, n)
         P = p[:, :2] + nn * y[:, None]
-        P = P[q.free(P, 2.7)]
+        P = P[q.free(P, 3.45)]
         stones(m, np.column_stack([P, q.h(P)]), r.uniform(0.05, 0.19, len(P)), r)
