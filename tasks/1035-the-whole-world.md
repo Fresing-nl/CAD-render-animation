@@ -225,3 +225,35 @@ Page: each type from the street, 3 m close, and four in their village.
 ---
 
 ## Reports
+
+### 1035a – Mountains (31 December 2026, Opus · High)
+
+**State:** built, waits for the owner's look at `tasks/1035_page/a/`. No full run yet, not queued. After his OK: `[full run]`, then `--queue --task 1035a --no-version`.
+
+**What is there**
+- Eight kinds as rows of numbers: high Alps, fjord wall, Scotland / Wales, southern limestone, desert table, volcano, tropical ridges, low wooded range. A kind is guessed from height, slope, place and
+  dryness; the guess is marked and the user's choice wins.
+- The land below the data's 30 m: ribs, gullies, flat broken faces, steps, scree fans, block fields, sheep steps. Flat ground gets nothing. A map's cliffs, ridges and peaks pull it right.
+- Pieces on the steep ground: rock walls with layers, cracks and overhangs, boulders, loose stones near the eye, a glacier with crevasses, dirt bands and rubble at its margin. Each has a lasting name and
+  can be taken out, moved, turned or made larger.
+- Snow by height, side and month; a tree line that thins out; both handed to j. Far land by the same rule, for h.
+
+**Measured** (4 cores, no graphics card)
+- Measured points: at most 1.5 m off in all eight kinds (289 each); also on 20 chance maps and the nasty maps.
+- Step between the square and the far land: 0.0 m.
+- A full 1 x 1 km town takes 100 s and 1.9 GB; its mountains add 6 s (+ 6 %) and 0.16 GB (+ 9 %). On an almost empty square, which itself takes 6 s, they double the time: the 1.15 of the brief does not hold there.
+- 2 x 2 km: high Alps (1,360 m of height) 20 s, 0.64 GB, 1.7 M triangles; limestone (1,230 m) 34 s, 0.9 GB, 3.7 M. Working the scene out again takes under 1 ms.
+  Turning the view on a graphics card was not measured.
+
+**Looked at by others.** Two helpers that had not built it judged the pictures beside photos, one after the other. First round (22 pictures): 1 to 6 of 10. Mended: lines like planks, smooth cloth-like faces, bent blocks,
+flat grey scree, smooth ice, bare tropics. Second round (25 pictures): 3 to 7 of 10, most 5 or 6, best the wooded range. Mended after it: rounded clay-like edges, one size of block, tropical ridges without grooves, trees in a
+line on the crest, spiky table rims, a white rim on the ice, too smooth British slopes, orange volcano. Nobody judged after that second mending but the worker.
+
+**Open**
+- Not in Real place: that is 1035z (its list is in `tasks/1035/a-API.md`, "For z").
+- Finer height data per country: the list is in `REF-a.md`; none of the twelve licence pages could be opened from this session (its network refuses them), so every licence there comes from
+  search results. They must be read at the source before anything is fetched: that part of the brief is not done.
+- The early photo search sent the name "FresingRenderStudy" to Wikimedia as the program's name and asked too fast; stopped, then done with a general name. No photo is in the repository.
+- The plants are the app's own; up close they are the weakest thing in the tropical pictures (j).
+
+**Runs:** none on GitHub yet, every push `[skip ci]`. The two new test files (46 tests) pass here. **Model and effort:** right; the shape of rock needed it.
