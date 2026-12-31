@@ -1,10 +1,6 @@
-1.0 km: the overhead line 2.01 s
-everything beside it 2.09 s, 20 things {'build': 0.07, 'update': 0.68, 'work': 0.06}
-a signal moved 0.32 s
-one change in the view: tracks alone 49 ms, with the line 55 ms, with everything 56 ms; a frame with a signal that changes 56 ms
-memory on top: line 75 MB, the rest 18 MB
-25.0 km: the overhead line 3.68 s
-everything beside it 4.78 s, 457 things {'build': 1.1, 'update': 1.76, 'work': 0.66}
-a signal moved 1.91 s
-one change in the view: tracks alone 48 ms, with the line 50 ms, with everything 53 ms; a frame with a signal that changes 53 ms
-memory on top: line 98 MB, the rest 50 MB
+Drawing the masts and wires the first time (before this task: 1.7 s and 2.8 s) | 2.1 s | 4.1 s
+Drawing everything else beside the track (1 km: 20 things, 25 km: 457, both with a station and a fence) | 2.2 s | 5.1 s
+Moving one signal | 0.3 s | 1.8 s
+One change in the 3D view (tracks alone: 54 ms and 57 ms) | 59 ms | 62 ms
+One picture of a film in the view, with a signal that changes | 62 ms | 62 ms
+Memory on top, all together | 87 MB | 156 MB

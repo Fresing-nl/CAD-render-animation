@@ -125,7 +125,8 @@ def land():
         sc, o, b = both(double(c, long=900), W.Wire(kind="us_main") if c == "US" else W.Wire(), SD.Side(), low=-0.75)
         q = thing(b, "signal")
         p, a, l = Vector(q.at), Vector(q.ahead), Vector(q.left)
-        look(sc, p - a * 9 + l * 2.0 + Z * 2.0, p + Z * 2.6, 32)
+        far, high = (13, 3.4) if c == "US" else (9, 2.6)          # (the American one is taller: two heads)
+        look(sc, p - a * far + l * 2.0 + Z * 2.0, p + Z * high, 32)
         snap(sc, f"signal_{c}", small=True)
 
 

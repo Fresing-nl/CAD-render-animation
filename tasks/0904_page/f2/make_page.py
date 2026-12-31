@@ -52,10 +52,10 @@ def part(n, title, four, *body):
 OK = "after your OK it goes in as it is. What you remark on is mended first."
 parts = [
     part(1, "Dutch mast", ("more detail on the masts, as you asked on 30 December.",
-                           "concrete foot, base plate with bolts, a strap to the rail, number plate, warning sign, clamps at the beam, rust that runs down.",
+                           "concrete foot, base plate with bolts, a strap to the rail, number plate, warning sign, clamps at the beam, streaks where rain runs down.",
                            "a comparison with photos: I could not lay any beside it. Please judge by eye.", OK),
          row("two", pic("before_foot", "Before: what you saw on 28 December"), pic("nl_foot", "Now: the foot"), pic("nl_foot_grey", GREY),
-             pic("nl_signs", "Number and warning sign"), pic("nl_beam", "Where the beam meets the post"), pic("nl_20m", "From 20 m"))),
+             pic("nl_signs", "Number and warning sign"), pic("nl_beam", "How the wire hangs under the beam"), pic("nl_20m", "From 20 m"))),
     part(2, "German mast with an arm", ("the same for posts with an arm.", "tubes with clamps, insulators with their discs, ties, and the foot.",
                                         "the arms of Belgium, France, Britain and America have no picture here; they are made of the same pieces.", OK),
          row("two", pic("before_arm", "Before: what you saw on 28 December"), pic("de_arm", "Now: the arm"), pic("de_foot", "The foot"), pic("de_20m", "From 20 m"))),
@@ -63,7 +63,7 @@ parts = [
                                      "the weights do not move with the temperature, and the switch does not open.", OK),
          row("two", pic("weights", "Weights that keep the wire tight"), pic("wheel", "Their wheel"), pic("switch_top", "A switch on top of the mast"),
              pic("switch_low", "Its box below"))),
-    part(4, "Old lattice mast and tram mast", ("older and lighter masts too.", "angles, crossed bars and rivets on the old one; foot and small door on the tram's.",
+    part(4, "Old lattice mast and tram mast", ("older and lighter masts too.", "angles, crossed bars and rivets on the old one; foot with its bolts and a number plate on the tram's.",
                                                "wooden and concrete masts.", OK),
          row("two", pic("old_foot", "Old lattice mast, the foot"), pic("old_beam", "Its lattice beam"), pic("tram_foot", "Tram mast"))),
     part(5, "Signals that change", ("signals at the right places that change in a film.",

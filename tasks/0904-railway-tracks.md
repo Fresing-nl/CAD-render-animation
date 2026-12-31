@@ -280,7 +280,7 @@ edge, tactile strip, shelter, lamps, stairs · buffer stops, fences, noise walls
 thing a plain name, one sentence and a picture; no makes, no logos. A platform and a post of the overhead line may not stand in each other. Measured beside
 25,000 parts. No buttons (0904c), no version. Page for his OK `tasks/0904_page/f2/`, then "WAITING FOR YOU:".
 
-**Report (31 Dec 2026).** Built; the pictures wait for his OK: `tasks/0904_page/f2/index.html`ONLINE. How to call it: `tasks/0904/BESIDE-API.md`; sizes and sources:
+**Report (31 Dec 2026).** Built; the pictures wait for his OK: `tasks/0904_page/f2/index.html`, private page for him: https://claude.ai/artifact/FouqQDjfnGysKoUKcb6MN1. How to call it: `tasks/0904/BESIDE-API.md`; sizes and sources:
 `tasks/0904/REF-track.md` 3.6. No button in the app yet (0904c's page): no version, guide, tour or PC-check line.
 
 - **Masts:** a third, nearest level (to about 14 m): concrete block with grout, base plate, double nuts, stiffeners, earth strap to the rail; number plate, warning sign, bird guard; clamps and bands of
@@ -289,10 +289,12 @@ thing a plain name, one sentence and a picture; no makes, no logos. A platform a
 - **Beside the track:** signals of six countries and a low one, speed and kilometre boards, track beacons, cabinets, equipment house, cable troughs, end boards · platforms (NL, DE, BE, FR, GB, US, metro, tram, between two
   tracks) with edge line, ribbed strip, lamps, shelter, benches, bins, signs, stairs, slopes, railing · four fences, five noise walls. The app puts down what a track's use asks for; each thing moved, added or taken away by a call that takes a click's place.
 - **Signals change** by frames that lie with the lamp; nothing runs in Python in a film. `by_trains` makes them from trains' rides (tried in numbers, no train is drawn yet: 0905e).
-- **A platform and a mast** cannot stand in each other: the masts move away, also those a user drags there. Tried on about 300 nets of tracks made by chance: 3 of the first 80 failed (a mast between two tracks, one behind a buffer); after the repair none. In a terrain the ground under a platform is made level.
+- **A platform and a mast** cannot stand in each other: the masts move away, also those a user drags there. Tried on 265 nets of tracks made by chance: 3 of the first 80 failed (a mast between two tracks, one behind a buffer); after the repair none. In a terrain the ground under a platform is made level.
 - **Buffer stops** are 0904d's; this task adds the board and lamp behind them.
-- **Measured** (4-core web machine, no graphics card, beside 25,000 parts): `tasks/0904_page/f2/numbers.txt`. The view and the film cost the same as before. MEASURED
-- **Tested here:** TESTED Undo and redo of six steps in the real Blender: each state came back exactly.
+- **Measured** (4-core web machine, no graphics card, beside 25,000 parts): `tasks/0904_page/f2/numbers.txt`. One change in the view 54 → 59 ms (1 km), 57 → 62 ms (25 km) with everything there; a film's frame 62 ms. Drawing the masts and
+  wires the first time takes longer than before: 1.7 → 2.1 s and 2.8 → 4.1 s (more pieces to make once); all the rest 2.2 / 5.1 s; a signal moved 0.3 / 1.8 s; memory +87 / +156 MB.
+- **Tested here:** 108 tests of the things and their places, 252 of the overhead line, 24 in Blender, the older railway tests, the lists of saved fields and colours.
+  Undo and redo of five steps in the real Blender: each state came back exactly.
 - **Found with pictures or on the way, each with a test:** two faces in one plane drawn black (a door frame; 1,280 rivets that lay double), the bars behind a board through its number, a cap of 2 m on a post, lamps so bright that they lost their colour.
 - **Not done:** no photo could be laid beside the pictures (the sites with photos cannot be reached from here); many sizes are estimates, marked in 3.6. The arms of BE, FR, GB, US have no close picture. No signal gantry, no roof over a
   whole platform, no footbridge; a platform between two tracks has slopes, no stairs. The number box under the Dutch signal is dark.
