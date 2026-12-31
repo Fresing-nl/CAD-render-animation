@@ -12,7 +12,7 @@ import pkgutil
 from . import base
 from .base import COLOURS, LEVELS, LIMITS, LOOKS, Info, Thing, rgb  # noqa: F401  (what callers use)
 
-FOLDERS = ("garden_things", "street_things")
+FOLDERS = ("garden_things", "street_things", "land_things")
 
 
 @functools.lru_cache(maxsize=None)

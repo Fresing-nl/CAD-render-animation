@@ -40,3 +40,18 @@ Built on `task/1028a-street-things` from 1015c at `6a6d0c7df`. [Placement table]
 - **Open on 1015c.** Ran `tests/test_colour_inventory.py` and the key check in `tests/test_compat_fields.py` on an archive of `6a6d0c7df` and on the corrected branch. Identical failures apart from elapsed time. The inventory lacks seven garden files (base, bikes, buildings, children, living, mess, work). The compatibility list lacks `fr_g_c`, `fr_g_w`, `fr_garden`, `fr_garden_level`, `fr_garden_shape` and `fr_gardens`. Please resolve these with 1015c before queueing. No street entries remain in either failure.
 - Dimensions include estimates. I checked the scanned maker sheets after drawing and could not reopen the modern product pages. Regional signs are visual approximations. The lead handles approval and queueing. When joining branches, retain the other folder registrations and reports.
 - Brief setting **GPT-6.3 Astra · High**. Codex exposed the GPT-6 family only, so I cannot confirm the exact picker label or effort. High was appropriate for the geometry and picture checks.
+
+### 1028b – Design
+
+Use 1015c's registry, metres and front at −y. Separate stock, harvest, rural, play, sports and plant families.
+Use named styles, reserve access in Info and share shapes by number modulo the plant forms.
+Reuse garden parts where the construction is the same. Keep a square metre as the crop unit.
+The independent picture check reads the gallery against REF-b, with no writes to the branch.
+
+### 1028b – Land, handover recorded in 1031c
+
+The fetched branch ended at `b38c2675e` with the design above. This handover records what the integration could verify.
+The [53 entries](1028/b-THINGS.md) cover field and vineyard equipment, playgrounds, sports, garden plots and seven seasonal crops.
+[Gallery](1028_page/b/README.md) · [reference notes](1028/REF-b.md).
+The house compatibility example keeps a field gate and two patches of stubble. The crane example still has both garden and yard objects.
+In 1031c all 57 land tests passed, including sizes and triangle limits, gate access, crop instances and reuse. Eight shared inventory and layout checks passed too.

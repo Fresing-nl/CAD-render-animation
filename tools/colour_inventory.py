@@ -581,6 +581,8 @@ OUT_OF_SCOPE = [
      "test texture's pictures: render colours"),
     ("fresing_render/core/house_snow.py", "snow colour of a house scene"),
     ("fresing_render/core/world_looks.py", "wall and roof colours of the houses of a real place (task 1021a), as words"),
+    ("fresing_render/core/garden_things/*.py", "garden objects and their paints in renders"),
+    ("fresing_render/core/land_things/*.py", "farm objects and seasonal plant colours in renders"),
     ("fresing_render/core/lifting_sheet.py", "lifting plan sheet colours: a document on white paper (GREEN, GREY, HEAD)"),
     ("fresing_render/core/lifting_multi_sheet.py", "multi-crane plan sheet colours: a document on white paper (the cranes' lines, the band, red above a limit)"),
     ("fresing_render/core/weather_thumbs.py", "weather preset thumbnail pictures (rendered)"),

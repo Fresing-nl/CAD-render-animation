@@ -14,9 +14,9 @@ PLOT = [(0, 0), (8, 0), (8, 14), (0, 14)]
 def test_two_shelves():
     assert not G.things("garden_things").keys() & Y.things().keys()
     assert sum(len(G.things(name)) for name in G.FOLDERS) == len(G.things())
-    # These words name different things on the quay and in the street.
+    # These words name different things in the yard and on the street or land shelves.
     shared = G.things().keys() & Y.things().keys()
-    assert shared == {"bollard", "shelter", "site_hut", "cone"}
+    assert shared == {"bollard", "shelter", "site_hut", "cone", "picnic_table"}
     for name in shared:
         assert G.things()[name].draw is not Y.things()[name].draw
         assert G.ask(name) != Y.ask(name)

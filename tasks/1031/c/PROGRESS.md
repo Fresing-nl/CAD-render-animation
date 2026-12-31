@@ -1,5 +1,8 @@
 # 1031c – Gardens, yards, fences and street things in one
 
+31 Dec 15:41 UTC · All 57 land tests and eight shared checks passed. The three shelves have 165 entries in all. Next are the planner names, Blender objects and the village check.
+![Allotment from 1028b](../../1028_page/b/scene.jpg)
+
 31 Dec 15:38 UTC · All 287 street, garden and shared layout tests passed. A street lamp used to take the name of a garden lamp, leaving a gap. The small lamp stays. Next is the land catalogue.
 ![Street furniture from 1028a](../../1028_page/a/street-sun.jpg)
 

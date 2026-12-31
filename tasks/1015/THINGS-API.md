@@ -6,6 +6,18 @@ things at the end is written by `~/venv/bin/python tools/garden_things_table.py 
 For a yard use [yard_things](YARD-THINGS.md) for all calls, including info and drawing. The domestic reel is
 `hose_reel` and the industrial one is `quay_hose_reel`. Their readers and mesh formats differ.
 
+## Three shelves and the separate yard reader
+
+`G.things()` finds all compatible entries. Use `G.things("garden_things")`,
+`G.things("street_things")` or `G.things("land_things")` to check a single shelf.
+Each family exports `THINGS`. Duplicate ids within these shelves raise an error.
+[Street choices](../1028/a-THINGS.md) and [land choices](../1028/b-THINGS.md) use the
+same `G.ask`, `G.info` and `G.draw` calls as gardens.
+
+Select the reader before looking up the word. A yard's `bollard`, `cone`, `shelter`,
+`site_hut` and `picnic_table` belong to `yard_things`. The street or country items of
+the same spelling belong to `G`. A garden recipe's `lamp` means `garden_lamp`.
+
 ## Replacing one drawing in 1034
 
 Keep the call `G.draw(ask, level)`. The seam for one drawing is the **`draw` callback of that
