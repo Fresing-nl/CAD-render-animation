@@ -1402,6 +1402,7 @@
 "print-window",
 "real-place-credits",
 "real-place-netherlands",
+"real-place-things",
 "remove",
 "render-problems",
 "renders-folder",
@@ -8069,6 +8070,40 @@
 "short": "Join roads"
 },
 {
+"id": "scene.plants_region",
+"title": "Plants of the world: Region and From a place… for the plant layers",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.plants_region_place",
+"text": "",
+"prop": "",
+"guide": "plants-region",
+"tour": [
+"outdoor_region"
+],
+"pccheck": [
+"scene.plants_region"
+],
+"lesson": "",
+"since": "0.2.750",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"find which trees grow there, and model or download them for every layer"
+],
+"headline": false,
+"short": "Plant region"
+},
+{
 "id": "scene.roads_pin",
 "title": "Roads: pin the road's height at a point, or let it follow the ground",
 "family": "scene",
@@ -8469,6 +8504,74 @@
 "short": "Fill a lake"
 },
 {
+"id": "scene.falling_water",
+"title": "Falling water: a waterfall, a weir or a rapid where a river drops",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.fall_kind",
+"text": "",
+"prop": "",
+"guide": "water-falls",
+"tour": [
+"falling_water"
+],
+"pccheck": [
+"scene.falling_water"
+],
+"lesson": "",
+"since": "0.2.750",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+14400,
+"model a rock ledge or a weir and simulate the water that falls over it"
+],
+"headline": true,
+"short": "Waterfall, weir"
+},
+{
+"id": "scene.water_drop",
+"title": "Water: make a drop in a river, as high as you like",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.fall_drop",
+"text": "",
+"prop": "",
+"guide": "water-drop",
+"tour": [
+"falling_water"
+],
+"pccheck": [
+"scene.falling_water"
+],
+"lesson": "",
+"since": "0.2.750",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+900,
+"cut a step into the river's bed and level the water on both sides"
+],
+"headline": false,
+"short": "Make a drop"
+},
+{
 "id": "scene.water_shore",
 "title": "Water: a wet edge on the ground round it, up the beach with a sea",
 "family": "scene",
@@ -8818,11 +8921,12 @@
 "real_place"
 ],
 "pccheck": [
-"maker.real_place"
+"maker.real_place",
+"maker.place_things"
 ],
 "lesson": "",
 "since": "0.2.747",
-"changed": "",
+"changed": "0.2.750",
 "workspaces": [
 "cnc",
 "offshore",
@@ -8871,6 +8975,40 @@
 ],
 "headline": false,
 "short": "The far land"
+},
+{
+"id": "scene.place_pieces",
+"title": "A real place's bridges, tunnels, quays, fences, hedges and gardens, changed one by one",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.extra_change",
+"text": "",
+"prop": "",
+"guide": "real-place-pieces",
+"tour": [
+"real_place_pieces"
+],
+"pccheck": [
+"maker.place_pieces"
+],
+"lesson": "",
+"since": "0.2.750",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+14400,
+"model the bridges, quay walls, fences and gardens of a site and fit them to its ground"
+],
+"headline": false,
+"short": "Place pieces"
 },
 {
 "id": "scene.sea_more",

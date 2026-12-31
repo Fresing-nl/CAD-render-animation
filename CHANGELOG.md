@@ -5,6 +5,57 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.751 – 31 Dec 2026 – More detail in downloaded maps (task 1035q)
+
+- **Real place** keeps building parts, cliffs, locks and waterfalls when the map has them. Older maps still open. Use **Get it again** to fetch the extra details.
+
+## 0.2.750 – 31 Dec 2026 – Trees of the world (0818d) · Waterfalls, weirs and rapids in a river (0850b) · A real place looks lived in (1015a) · Clear walks and visible paths in Real place (1020j) · Crane ropes follow the rollers on the 3D web page (1023j) · Keep your edits when making a real place again (1025) · Street things and land in detail in a real place (with 1020a, 1020b, 1020c, 1021a, 1021e, 0906c) (1031b)
+
+### Trees of the world (task 0818d)
+
+- **Surroundings maker > Outdoor > 5 Plants and rocks**: a new row **Region** gives all your plant layers the trees,
+  bushes and grasses of one of 15 parts of the world, each with a small picture. The places you painted stay.
+- **From a place…**: paste a map link or type coordinates and the app picks the region for you.
+- With **More** you see which plants the picked layer grows there, and how much of each. Ctrl+Z takes it back.
+
+### Waterfalls, weirs and rapids in a river (task 0850b)
+
+- **Falling water:** in **Surroundings maker** > **Outdoor** > **7 Water**, pick a river. Each place where it drops has a row, and a mark in the view. Choose **Nothing**, **Rapid**, **Waterfall** or **Weir**, how much water, and **Simple** or **Detailed**. Under **More**: stones, mist, a weir's gate, and Shuffle for other rocks.
+- The falling water moves by itself at any frame, with nothing to calculate first. It follows the river when you change its level or the ground.
+- **Make a drop:** set a height, click on the river, and it drops there. It works on the streams of a real place too.
+- A river's button is now called **Remove the river**, so it is not mistaken for the drop's.
+- **3D web page:** with the tick **Ground** the falls go along as a still picture; their drops and mist stay behind, and the line under Export says so.
+
+### A real place looks lived in (task 1015a)
+
+- **Real place…** now builds the map's **bridges** with piers and railings, **tunnels** that go down to a dark opening, **quay walls** with bollards, fenders and ladders, jetties on piles, and the **fences, walls and hedges** of the map with gates where a street or path goes through.
+- Houses that stand alone or in a row get a **garden**: lawn, hedge or low fence, a path to the door, now and then a shed. The map does not know them, so they are a guess: **Gardens behind the houses** switches them off.
+- What cannot be built (a bridge that would need a pier in a street or in the water) stays open and is named at the bottom of the page.
+- Click any of these pieces to change or remove it: fold **Bridges, quays, fences, gardens** on the page.
+- A waterfall or rapid you added yourself is now named before **Make it again** replaces the place.
+
+### Clear walks and visible paths in Real place (task 1020j)
+
+- **Outdoor** keeps grass off paving, footways and drives. Narrow paths keep their mapped surface down the middle, even on a coarse grid.
+- A dashed line separates two motorway lanes. A single-lane slip road keeps its edge lines.
+- Real place recognises mapped bridges over narrow canals, leaves bridge heights out of the building count and keeps crop names supplied by the map.
+
+### Crane ropes follow the rollers on the 3D web page (task 1023j)
+
+- **3D web page** Move a slider or play the Film and the hoist rope follows the working layer of the drum and the rollers on the boom. Export the page again to update an older copy.
+
+### Keep your edits when making a real place again (task 1025)
+
+- **Make this place** checks again just before the new place goes down. You can see which pieces would change, including colours on individual faces, and keep your work instead.
+- Personal objects and copies of workshop parts stay. After a replacement, Undo or Redo, pick the building or part again.
+
+### Street things and land in detail in a real place (with 1020a, 1020b, 1020c, 1021a, 1021e, 0906c) (task 1031b)
+
+- Outdoor tab, page Real place, box 4 Make: **Street things** (Few, Usual, Many) puts lamps, signs, parked cars, trees and bollards along the streets. Each is an object of its own you can move or delete.
+- **Land in detail** works out the land between the streets: wheel tracks, ditches, fences and hedges in the fields, orchards in rows, rides in the woods, paths and trees in the parks.
+- Both are off until you switch them on, and a place that stands already stays as it is. What the map does not say is a guess, and the page names what the app cannot draw yet.
+- A bridge, hedge, waterfall, lamp or car you changed by hand is asked about once before the place is made again, also after you saved and opened the project.
+
 ## 0.2.749 – 31 Dec 2026 – Wheel clearance and connections on vehicles and trains (task 1023f)
 
 - Legacy telehandlers can build their tyres at Close-up. The diesel forklift has room for its fork bars and large vans have cutouts for the front wheels.

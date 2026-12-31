@@ -8935,6 +8935,79 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRMaker.fall_at": {
+   "default": [
+    0.0,
+    0.0
+   ],
+   "file": "blender/ops_maker_falls.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.fall_detail": {
+   "default": "SIMPLE",
+   "file": "blender/ops_maker_falls.py",
+   "items": {
+    "FULL": 1,
+    "SIMPLE": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.fall_gate": {
+   "default": "NONE",
+   "file": "blender/ops_maker_falls.py",
+   "items": {
+    "HALF": 2,
+    "NONE": 0,
+    "OPEN": 3,
+    "SHUT": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.fall_height": {
+   "default": 1.5,
+   "file": "blender/ops_maker_falls.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.fall_mist": {
+   "default": "NONE",
+   "file": "blender/ops_maker_falls.py",
+   "items": {
+    "LITTLE": 1,
+    "MUCH": 3,
+    "NONE": 0,
+    "NORMAL": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.fall_stones": {
+   "default": "NONE",
+   "file": "blender/ops_maker_falls.py",
+   "items": {
+    "FEW": 1,
+    "MANY": 3,
+    "NONE": 0,
+    "NORMAL": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.fall_water": {
+   "default": "LITTLE",
+   "file": "blender/ops_maker_falls.py",
+   "items": {
+    "FLOOD": 3,
+    "LITTLE": 0,
+    "MUCH": 2,
+    "NORMAL": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
   "FRMaker.interchange_angle": {
    "default": 0.0,
    "file": "blender/ops_maker_roads.py",
@@ -9389,6 +9462,18 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRMaker.place_gardens": {
+   "default": true,
+   "file": "blender/ops_extras.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.place_land": {
+   "default": false,
+   "file": "blender/maker_things.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRMaker.place_level": {
    "default": 0.0,
    "file": "blender/ops_real_place.py",
@@ -9407,6 +9492,18 @@
    "items": {
     "LEVEL": 0,
     "SLOPE": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMaker.place_street": {
+   "default": "OFF",
+   "file": "blender/maker_things.py",
+   "items": {
+    "FEW": 1,
+    "MANY": 3,
+    "OFF": 0,
+    "USUAL": 2
    },
    "kind": "choice",
    "type": "ENUM"
@@ -20299,7 +20396,8 @@
   },
   "fr_cp_paint": {
    "files": [
-    "blender/maker_car_park.py"
+    "blender/maker_car_park.py",
+    "blender/maker_things.py"
    ],
    "kind": "derived"
   },
@@ -20746,7 +20844,22 @@
   },
   "fr_extra": {
    "files": [
+    "blender/ground_drag.py",
+    "blender/lifting_around.py",
+    "blender/maker_extras.py",
     "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_extra_key": {
+   "files": [
+    "blender/maker_extras.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_extras": {
+   "files": [
+    "blender/maker_extras.py"
    ],
    "kind": "derived"
   },
@@ -20826,7 +20939,8 @@
   },
   "fr_fall_a": {
    "files": [
-    "blender/maker_falls_look.py"
+    "blender/maker_falls_look.py",
+    "blender/web3d_around.py"
    ],
    "kind": "derived"
   },
@@ -22292,7 +22406,8 @@
    "files": [
     "blender/chain_make.py",
     "blender/doublearm.py",
-    "blender/joints.py"
+    "blender/joints.py",
+    "blender/lifting_zones.py"
    ],
    "kind": "derived"
   },
@@ -23734,6 +23849,12 @@
     "blender/place_photo.py"
    ],
    "kind": "derived"
+  },
+  "fr_place_pieces": {
+   "files": [
+    "blender/ui_extras.py"
+   ],
+   "kind": "name"
   },
   "fr_place_signed": {
    "files": [
@@ -25815,6 +25936,18 @@
     "blender/maker_terrain.py",
     "blender/texture_material.py",
     "pccheck/lines/app.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_thing": {
+   "files": [
+    "blender/maker_things.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_things": {
+   "files": [
+    "blender/maker_things.py"
    ],
    "kind": "choice"
   },

@@ -189,6 +189,8 @@ def overhangs(sh: Shell, faces, raised) -> tuple:
             E[i] = max(o, .03)
         else:
             E[i] = 0.0 if i in raised else (max(r.verge, .02) if r.type != "mono" else max(r.verge, min(r.overhang, .3)))
+            if i in r.ends and i not in raised:
+                E[i] = getattr(sh, "layout", {}).get("verges", {}).get(sh.role[i], E[i])
     for i in range(n):                                               # an edge between two inner corners must not turn round
         if sh.n[i] + sh.past(i, True, E[i], E[sh.next[i]]) - sh.past(i, False, E[i], E[sh.prev[i]]) < .05:
             return [0.0] * n, tan
@@ -340,7 +342,7 @@ def sloped(sh: Shell, faces, raised) -> Cover:
             sh.tag("verge" if side else "eaves", slot)
             under = [a0, b0, b1, a1]
             under = [q for i, q in enumerate(under) if math.dist(q, under[i - 1]) > 1e-4]
-            if len(under) > 2:
+            if len(under) > 2 and not (p.body == "posts" and "axes" in getattr(sh, "layout", {})):
                 sh.m.face(under, ("frame", "{gutter}") if sh.det.get("eaves") != "rafters" else ("beam", "timber dark"))
             s = math.dist(a1, b1)
             up, along = (b1[2] - a1[2]) / s, math.dist(a1[:2], b1[:2]) / s
@@ -411,12 +413,14 @@ def _verge(sh, g, a, b, lift, word, N) -> None:
         for i in (0, 1):
             f = [rows[0][i], rows[1][i], rows[1][i + 1], rows[0][i + 1]]
             m.face(f if not flip else f[::-1], RIDGE)
-        if sh.close:
-            a0, b0 = rows[0][2], rows[1][2]
-            lip = [a0, b0] + [tuple(v - .013 * u for v, u in zip(q, N)) for q in (b0, a0)]
-            m.face(lip if not flip else lip[::-1], RIDGE)
-        f = [rows[0][0], rows[0][1], rows[0][2], (p[0][0] + inn[0] * .15, p[0][1] + inn[1] * .15, p[0][2] + inn[2] * .15 + lift - .01)]
-        m.face(f if not flip else f[::-1], ("ridge", "{roof}"))
+        lip = [rows[0][2], rows[1][2]] + [
+            tuple(q[j] + inn[j]*.15 + (lift-.01 if j == 2 else 0) for j in range(3)) for q in reversed(p)]
+        m.face(lip if not flip else lip[::-1], RIDGE)
+        # Close the return under the projecting nose and at the uphill end.
+        feet = [tuple(q[j] + inn[j]*.15 + (lift-.01 if j == 2 else 0) for j in range(3)) for q in p]
+        for face in ([*rows[0], feet[0]], [feet[1], *reversed(rows[1])],
+                     [feet[0], feet[1], rows[1][0], rows[0][0]]):
+            m.face(face[::-1] if flip else face, RIDGE)
 
 
 def _dot3(a, b):
@@ -592,7 +596,7 @@ def flat(sh: Shell, faces) -> Cover:
     wall = ("wall", "{wall}")
     t = min(.3, max(.15, sh.b.wall))
     inner = inward(sh, t) if h > .05 and p.body == "walls" or h > .05 and p.body == "round" else None
-    if inner:
+    if inner and sh.house.thin < 4:
         sh.tag("roof", slot)
         for r in BR._holes([list(q) for q in inner]):
             m.face([(x, y, e + .04) for x, y in r], look, [(x, y) for x, y in r])

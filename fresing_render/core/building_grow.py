@@ -15,6 +15,7 @@ from . import building_styles as ST
 from .building_grow_rules import families, volumes
 
 
+
 def rules():
     return {key: rule for key, (_, rule, _) in families().items()}
 
@@ -84,11 +85,11 @@ class _Site:
         self.occupied = [p.outline for p in b.parts[1:] if not p.on]
         self.top = [p.outline for p in b.parts[1:] if p.on]
         for x, y, w, d, _ in self.p.roof.chimneys:
-            self.top.append(S.rect(x-w/2, y-d/2, x+w/2, y+d/2))
+            self.top.append(S.rect(x-w/2-.3, y-d/2-.3, x+w/2+.3, y+d/2+.3))
         for dormer in self.p.roof.dormers:
             i, u, w = dormer["wall"], dormer["at"], dormer["w"]
             run = (dormer["h"] + .35) / math.tan(math.radians(self.p.roof.pitch))
-            self.top.append(self.box(i, u-w/2, u+w/2, -.01, -run))
+            self.top.append(self.box(i, u-w/2-.30, u+w/2+.30, .1, -run-.30-.6/math.tan(math.radians(self.p.roof.pitch))))
         self.use = K.spec(b.kind, *ST._style_of(b))["use"]
 
     def roll(self, name):
@@ -113,6 +114,16 @@ class _Site:
             return False
         if any(_crosses(outline, q) for q in self.obstacles + (self.top if roof else self.occupied)):
             return False
+        if roof:
+            # The cheek and cap extend beyond the footprint recorded at sill height.
+            for q in self.items:
+                if q["family"] != "roofs":
+                    continue
+                if self.key == "chimney" or q["id"] == "chimney" or "dormers" in q["detail"]:
+                    if _crosses(outline, q["outline"]) or min(
+                            S.to_ring(a, ring) for points, ring in ((outline, q["outline"]), (q["outline"], outline))
+                            for a in points) < .3:
+                        return False
         if not roof:
             if _crosses(outline, self.p.outline):
                 return False
@@ -205,7 +216,18 @@ PREFERENCE = {"IT": {"balcony_brackets": 2, "awning": 2, "shutters": 2},
               "GB": {"bay_window": 2, "chimney": 1.5},
               "CA": {"open_porch": 2, "garage": 2}}
 
-FORBID = {"it_old_town": {"bay_window", "box_dormer", "rear_lift", "carport"},
+# Pass to building_grow.grow(..., forbid=ROOF_EXCLUSIONS). The roof carries
+# handling gear or a lantern, and the unheated open shed has no house flue.
+ROOF_EXCLUSIONS = (
+    "chimney", "solar", "roof_window", "aerial", "roof_tank", "roof_vent", "roof_walk",
+    "air_handler", "lift_housing", "box_dormer", "dormer_row", "dormer",
+)
+
+
+FORBID = {"round_store": ROOF_EXCLUSIONS, "coast_light": ROOF_EXCLUSIONS,
+          "field_shed": ROOF_EXCLUSIONS, "liquid_store": ROOF_EXCLUSIONS,
+          "nl_seventies": {"chimney"}, "nl_today": {"chimney"}, "gb_byelaw": {"chimney", "rear_lift"},
+          "it_old_town": {"bay_window", "box_dormer", "rear_lift", "carport"},
           "nl_thirties": {"arcade", "roof_tank"}}
 
 

@@ -1,7 +1,7 @@
-# 1021a – An AI improves the world: the core's hand-over note
+# 1021a and 1021e – How the world tools keep edits
 
-For 1021b (in the app), c (the list), d (many houses), and the lead's 0781. Pure Python, no Blender, on 1021a's branch until the
-merge train has landed it; the names here stay. Metres, degrees, x east, y north, (0, 0) = the picked point of the place.
+For 1021b, c, d and 0781. Pure Python. Distances are in metres and angles in degrees.
+The picked point is (0, 0), with x east and y north.
 
 | File | What |
 | --- | --- |
@@ -13,15 +13,31 @@ merge train has landed it; the names here stay. Metres, degrees, x east, y north
 | `core/world_tools.py` | the tools an AI gets, in 0774's form (`TOOLS`, `WorldSession`) |
 
 ```python
-from fresing_render.core import world_edits as WE, world_tools as WT
-book = WE.catalogue(place, the_map, known=old_book)      # known = the book the project keeps (None the first time)
-laid = WE.lay(book, layer)                               # no change to the place: what stands, what is covered, what is aside
-done = WE.write(laid, place)                             # onto 0863c's Place: right after make(), before place_fit.dress
-s = WT.WorldSession(book, layer, sink=…, run=…, ai_level=…)      # s.call("world_near", {"x": 10, "y": -20, "radius": 40})
+from fresing_render.core import place_fit, world_check, world_edits as WE, world_tools as WT
+
+# On the standing place, before replacing anything. Both books describe finished places.
+notes = WE.hand_notes(before, now, question=extra_warnings) if before is not None else []
+# Stop and ask if there are notes. Keep the standing place and layer until the user answers.
+trial = WE.Layer.from_data(layer.to_data())
+if before is not None:
+    trial.add(WE.hand_changes(before, now), "hand")
+place = kept.make()
+book = WE.catalogue(place, the_map, known=before)
+laid = WE.lay(book, trial, unresolved=notes)
+written = WE.write(laid, place, plants=False)
+ready = place_fit.work_out(lambda: place)
+written.finish(ready)
+standing = WE.catalogue(ready.place, the_map, known=book)
+session = WT.WorldSession(standing, trial, sink, run, check=lambda: world_check.check(ready),
+                          written=written, unresolved=notes)
 ```
 
-**Order at every "Make again":** `kept.make()` → `catalogue(place, map, known)` → `lay` → `write` → the rest of `place_fit.work_out`.
-The place is always made fresh from the map; the layer is laid over it again. Nothing of it is ever written back into the map.
+**1021e** · On the first make there is no previous book. Use `before=None` and `notes=[]` and skip the hand comparison.
+On later makes, compare the last finished `standing` with the current live book. Reuse that finished baseline after a reload.
+Do the comparison once per change. The map stays untouched. `write` runs once on a fresh place, before fitting. Pass that
+same place into `work_out`. A cancelled make has no result. Only after `finish(ready)` do `done` and `waits` count confirmed
+and unconfirmed **laid rows**, once each. `reasons` gives the piece and field by waiting row number. Rows covered, taken back
+or set aside still have their separate layer states. A successful write alone says nothing about the finished place.
 
 ## 1. Names that last
 
@@ -83,12 +99,30 @@ year, care → ground → street → plants → fences → things put, moved, tu
 `WE.FIELDS[field]` = its words, its kinds, its check. `WE.choices(field, piece, rules)` = what fits. Looks are 1018's words: `"brick red"`. Until 1018's files
 are in, the lists are kept in `world_looks` (`styles()`, `kinds()` ask 1018's modules first). A roof brings a pitch and a covering that go with it,
 storeys the height, unless a change says otherwise.
-**What `write` can draw today** (0863c's plain houses): storeys → eaves, roof flat / pitched / mono, pitch, wall and roof material, windows and
-doors in walls, a shop front as big windows, a building away, a street's surface and markings, ground paint, plants away / thinner /
-another kind, a single tree away, a new mesh or palisade fence (iron as palisade), a hedge as bushes. Everything else stays in the layer
-and in `laid.values`; `Written.waits` {field: how many} names it – a look or a roof drawn as the nearest one the workshop has counts there too.
-Things (`Written.things`: name, what, x, y, turn) are for b to set as props. A thing along a street is `<street>/<THING>.<metres><l|r>`: one of them alone
-cannot be moved or taken away, only the whole row changed.
+### What the finished place keeps (1021e)
+
+The tests in `tests/test_world_finish.py` and `tests/test_world_edits.py` lay rows, write, fit and read the actual results.
+The map still describes the original land. Read the paint and channels for a changed area, and the layer for a request
+the current maker cannot show. A waiting row stays available for later use.
+
+| Piece and change | What was read back | Outcome |
+| --- | --- | --- |
+| Building storeys, hand eaves, roof and pitch | Three storeys under a gable at 32°, another house at 9.2 m | Confirmed against rooms. A clamped value or substitute roof waits. |
+| Wall and roof look | Red brick and red pan tiles, plus a separate request for dark slate | Exact materials confirmed. The tile substitute for slate waits. |
+| Windows and shop front | Eight openings on one wall and a shop front on another | Checked by opening id and dimensions. A missing opening or an overridden row waits. |
+| Building kind, style, year and care | Shop, Dutch thirties, 1950 and old | These four stay in the layer. |
+| Building number and removal | New material choice, another house absent | Check the chosen finishes or absence of rooms and stamps. No finish to change means a wait. |
+| Ground and yard | Gravel paint at both sites, wear requested | Paint confirmed. Wear waits. |
+| Area number | Field number 1, three parts mud and one grass | Check the actual mix. Other areas can change houses inside, but an unconfirmed area row waits. |
+| Plants | Conifer channel at 0.75 density, broadleaf cleared, height 6 m requested | Kind and density confirmed. Height waits. |
+| Tree and wood removal | Single tree and wood gone from the fitted scatter | Check the cleared cells. An individual row of trees without a confirmed result waits. |
+| Street surface and markings | Concrete ground slot and centre line after the Dutch pass | Explicit lines win. A road without separate lines refuses a marking card. Untouched streets keep the country's defaults. |
+| Things along a street, put, move and turn | Row of trees and a pallet moved to (9, 20) and turned 45° | `written.things` carries placements for 1021b. These rows wait. Removing a layer prop cancels the placement. |
+| Map hedge, fence or wall removal | Both clipped spans skipped by map id, neighbour still present, both spans restored on take-back | Confirmed only if extras skipped the source and produced no span for it. |
+| Map fence style and height | A requested hedge and height 2.4 m on an existing fence | Both wait. |
+| Added fence or hedge | Mesh in the finished pieces, hedge represented by bushes | Exact mesh or palisade can be confirmed. Bushes, iron drawn as palisade and unavailable styles wait. |
+
+A thing along a street is `<street>/<THING>.<metres><l|r>`. Move or remove the whole row together.
 
 ## 4. The rules
 
@@ -106,7 +140,13 @@ Things along streets: 2 m apart or more, at most 6,000 places looked at in all; 
 `world_look` (level Pictures). CHANGE: `world_change_building` `world_change_many` `world_set_windows` `world_set_street` `world_set_ground` `world_set_plants`
 `world_put` `world_move` `world_set_fence` `world_take_away` `world_make_again` `world_take_back`.
 - `WorldSession(book, layer, sink, run, ai_level, client_view, limits, look, check)`: `call(name, args)` → a dict or `{"refused": a sentence}`.
-  `look(x, y, height, direction, angle, width)` → a dict with the picture (b's), `check()` → 1020a's list; without them the two tools say so.
+  `look(x, y, height, direction, angle, width)` gives the picture. `check()` gives 1020a's findings. Without them the tools say so.
+- `world_check` returns plain values. `witness` and `other_witness` keep the checker's original references. Use `piece` and `other`
+  with `world_piece`. An absent second witness gives an empty string. An unknown, removed or ambiguous target says
+  “cannot be edited”. `pieces` and `other_pieces` list the matching editable names, including all candidates for an ambiguous
+  reference. Never pick the first by guess. The finished book links rooms and road stamps by their exact checker keys,
+  scatter by layer and cell, and patches by the check point. Planner labels alone give no authority to edit a nearby object.
+  Pass `written=` after finishing to include `not_confirmed` alongside `set_aside`.
 - One change = one card in the `sink`; its proposals carry `value = {"make": "world_edits", "rows": [...]}`. Accept: `WT.accept(layer, proposals, run, about)`
   → the rows' numbers (`proposals` = the card's, or those the user picked). Rows on cards still open count for later changes of the run. The same change for many is one card with one proposal per piece and field.
 - The same card accepted twice is one. An area made again counts one change for every house in it.
@@ -122,14 +162,16 @@ place refused, a row about a piece that is not there set aside with its reason. 
 fronts) and should say `why`, `source`, `sure`; what is put is `thing/<any word>`, and later rows of the file may speak of it by that name. `WorldFileError` = a plain sentence. The rows come in
 as proposals, never straight into the layer.
 
-## 7. What b needs in files that are not 1021a's (nobody has changed them)
+## 7. What 1021b still needs in the app
 
 1. `place_fit.work_out(make, …, edits=None)`: call `edits(pl)` right after `pl = make()` (before `dry_land`): catalogue, lay, write.
 2. `make_place.MADE` keeps `book.to_text()` and `layer.to_data()` (new saved text: `docs/dev/project-format.md`).
-3. `real_place.Place` keeps no list of a street's ways (`net.ways`), its land areas or its fences: `catalogue` works them out from the map
-   again. When `real_*` is free: hand over `place.ways = net.ways`.
-4. `place_fit.changed` compares stamps: rows laid by the layer must not count as the user's – take the stamp after `write`.
-5. The user's own changes in the tabs: `hand_changes(before, now)` – `before` = `catalogue` of the place **after** `write` (what stands there is
-   the workshop's nearest look, not the asked one), `now` = `catalogue` of what stands in the project. **What it has no row for** – windows and doors the
-   user made, another outline, a new house – `WE.hand_notes(before, now)` names, house by house: b must ask before it makes those again.
+3. Keep the map for street ways and land areas. `place.raw.fences` includes the source id and
+   `ready.extras.fence_sources` links each fitted span to that id. Never infer identity from a label like “hedge 1”.
+4. Take the stamp and book after **fitting**, including the country's defaults, gardens, paint and final materials.
+5. `hand_changes` gives rows to replay. `hand_notes` compares real outlines in either winding from any starting corner,
+   openings, the painted ground, ground slots and built extras. Pass further warnings from the live replacement question
+   as `question=[...]`, especially colours assigned to individual faces in Blender. Those assignments are invisible to the core.
+   Each note says “kept only by the question”. Pass the list as `unresolved=` to both the session and `lay`. A nonempty
+   list blocks change cards and replay until the user resolves it. Never clear it just because the hand row list is empty.
 6. Pictures for the eye (1021p's finding): give the walls as well as the house – `world_in_view` names both; a blank side is no evidence.

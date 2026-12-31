@@ -209,6 +209,46 @@ The two intermediate pushes used `[skip ci]`. The final push requests one full r
 
 **Full run.** [The corrected code at 26e9964f9 passed](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52852483161), including all six groups that failed in the first run. 163 jobs passed, eight skipped, 24.4 minutes elapsed. The final push adds this report and the repeat timings.
 
+### 1023j · Second AI · 31 Dec 2026
+
+**Change.** Built on 1023d at `176853a89`. The export reads the wheel centres, signed pitch radii, lanes and head directions from the crane's saved tangent nodes. The page calculates the common tangents and short arcs as the parts move. The drum winding's scale gives the current layer. Hoist sliders now carry that scale and include both ends of each layer change. Film uses its existing scale track. Falls, slings and older ropes keep their hook points. Updated the guide and What's new.
+
+**Before and after.** The old test turned off the tangents along with the tube. Keeping the tangents on exposed eight failures, up to 187.86 mm on the tandem lift. The new test compares every vertex before the tube is swept. Across 924 rope positions on the 12 built-ins, including both lines on the three twin winches, the page's Python calculation differed from evaluated Blender by at most 0.025 mm. The sweep varies slew, boom joints and winding with exact carrier matrices. Separate tests include the exported clips and their rounding.
+
+**Environment.** Four CPU cores, Linux, software Chromium. Direct file navigation here returned `ERR_BLOCKED_BY_ADMINISTRATOR`. For local browser checks Playwright supplied the exported HTML in memory and blocked other requests. The committed browser tests still open the files directly. The guide built and the new paragraph is in the HTML.
+
+**Playback.** All 15 web rope tests passed. The two AT-100s at five slider positions were within 0.129 mm in Chromium. The AT-40 Film at four frames was within 0.063 mm. Its 12 m hoist crosses a layer change. Five slider settings in the exported data agreed with Blender to 0.144 mm. Switching from Film to the slider and back across the layer in Chromium agreed with the page calculation to 0.029 mm. These are sample maxima against a 2 mm target. The contacts are solved at each pose, without interpolating between recorded contact points.
+
+**Other checks.** 57 tangent and lead motion tests passed. Of 24 additional slider, composite and follower tests, 23 passed together. One existing slider check read the previous frame after 300 ms. It passed on repeating with the local probe waiting for the frame and playback to finish. The rope tests now wait for a drawn frame. JavaScript syntax and git diff checks passed.
+
+**Size and speed.** The same tandem export grew from 3,321,009 to 3,322,649 bytes (+1,640). With both files loaded, alternating before / after / after / before, 100 slider positions per batch, two warm-up rounds and six measured rounds, median time for the pose and tube update went from 1.24 to 0.86 ms. The ranges overlapped widely (0.66–2.36 and 0.56–3.22 ms). On the original short AT-40 Film the page grew from 4,070,746 to 4,073,473 bytes. Median mixer and tube update time went from 0.076 to 0.154 ms across ten warm batches of 500 updates per version. These are CPU timings without drawing the picture. The machine was shared with tests. No speed gain claimed.
+
+**Handoff.** One final [full run] push on `task/1023j-web-ropes`. GitHub Actions status is unavailable under this environment's Git-only access. The lead should check the verdict and direct-file browser tests. Only the running row went to main. No queue entry or merge into main. No subagents. The brief names GPT-6.3 Astra · Medium. The session identifies as Codex on GPT-6 without a verifiable picker label or effort. Medium was a reasonable fit for adapting the existing solver.
+
+#### 1023j · Midday follow-up · 31 Dec 2026
+
+Reproduced [run 52877721997](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52877721997) on Linux with Blender 5.2.3. At 25% West was 187.43 mm off. Both checks used the right page calculation but compared it with the positions of Blender's hooks, before the wheels moved the contact points. The export already included the wheel data. The finished 1023d commit `176853a89` is an ancestor of both this branch and main.
+
+The PC check and Learning hub now read each evaluated rope with just its tube hidden. The hook and tangent modifiers stay on. The tube returns to its previous state even if the read fails. Both checks keep their 1 mm limit. Added 25% to the tandem sweep and compared the two ropes there with a separate mesh read. No change to the exported page in this follow-up.
+
+The Learning hub built the multi-crane project and passed `tour.multi_lift_page` at 50%, including the CPU render.
+
+With Playwright supplying the startup and exported pages in memory, `web3d.multi_lift` passed. At 25%, 50% and 100% the worst rope difference was 0.14 mm. Chromium also matched the app’s part positions at 50%. Only the local browser launch and page delivery differed. All comparisons ran unchanged.
+
+Across `test_web3d_rope`, `test_lifting_tangents`, `test_lifting_rope_way` and `test_lifting_place_0687`, 80 passed and two browser tests skipped. Both passed separately in software Chromium with Playwright supplying the exported HTML in memory and blocking other requests. This covered six tandem positions, four Film frames and the return to slider control. Managed Chromium blocked direct file and data URLs. The ordinary PC check passed the comparisons but timed out starting Chromium. Direct file opening and Windows still need the GitHub verdict.
+
+This is the second full run for 1023j after the first exposed the stale comparisons. Git-only access here excludes the Actions API. No queue entry or merge. No subagents. Codex reports GPT-6 without a verifiable picker label or effort setting. The brief's Medium effort fits this correction.
+
+#### 1023j · Afternoon follow-up · 31 Dec 2026
+
+Brought main through `c5b73c538` into the task branch, including 1022. Kept both branches’ reports. Reproduced both list failures from [run 52965427306](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52965427306). Regenerated each list with its test’s `--write` command. The diff and a separate JSON comparison against main showed exactly two changed values. The PC check’s `web3d.multi_lift` code fingerprint and the tour’s `multi_lift` set fingerprint now cover the corrected rope comparison. The only tour function changed was the page check. No app, test logic or tolerance changes this afternoon.
+
+**Render server.** Tried `ci_real_app.py --only renderserver` once after bringing in main. It stopped before the checks. The installed Blender 4.3.2 rejected the extension, which requires 5.2, and the virtual display failed to open. The official Blender 5.2.3 download returned HTTP 403. All nine panel tests passed with bpy 5.2.3 and a local receiver, including Remove and the row disappearing. The full real-app sequence including server cleanup still needs the GitHub result. Left the server untouched.
+
+**Local results.** All five split-list tests passed, including both earlier failures. Together with the web rope and lifting tangent tests, 71 passed and two direct-file browser checks skipped because the browser probe failed. With the panel tests, 80 passed in total. Git diff checks passed.
+
+**Handoff.** Third full run for 1023j, requested after the second exposed the stale lists. This environment permits Git access only for GitHub, so the Actions verdict is for the lead to check. No queue entry or merge into main. No subagents. Codex identifies as GPT-6. The picker label and effort are unavailable here. The brief’s Medium effort suited this correction.
+
 ### 1023e – Ships mended
 
 **Branch** `task/1023e-ships-mended`, from main 224de922d with 1023a merged. Only [the findings](https://github.com/Fresing-nl/CAD-render-animation/blob/6ed0c9d72/tasks/1023/FOUND-e.md) went to main, with `[skip ci]`. No queue entry.

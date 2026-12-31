@@ -22,6 +22,7 @@ import numpy as np
 from . import rail_make as MK
 from . import rail_net as N
 from . import rail_types as RT
+from . import real_rails
 from . import real_tables as TB
 from .words import plural
 
@@ -33,6 +34,8 @@ STANDS = 2.5                # m over the ground: a bridge is open under it even 
 LAKE = 150.0                # m of water under a track the map names no bridge for: up to here a bridge, longer a dam
 CROSS_LEVEL = 0.10          # the steepest ground on which two tracks cross at one height
 DEEP = 20.0                 # m over or under the ground: said
+GIVEN_SLOPE = 0.06          # … and the steepest slope that is believed
+GIVEN_NEAR = 0.03           # m a track may lie from the heights its owner gives
 NONE = -1e6
 
 
@@ -46,8 +49,8 @@ def _reach(s, places, slope: float, r: float) -> np.ndarray:
 
 
 class _Work:
-    def __init__(self, rails, ground, water):
-        self.rails, self.ground, self.water = rails, ground, water
+    def __init__(self, rails, ground, water, sea=None):
+        self.rails, self.ground, self.water, self.sea = rails, ground, water, sea
         self.low: dict = {}                                # track -> [(metre, height it must reach, most it climbs, near m)]
         self.lower: dict = {}                              # (track, metre) -> height of a track below, once it is known
         for p in rails.passes:
@@ -66,6 +69,20 @@ class _Work:
 
     def change(self, t: N.Laid, s, p, z, close):
         """``rail_make.fit_heights``'s hook: the heights a track should have, with its bridges and tunnels."""
+        z, close = self._change(t, s, p, z, close)
+        if self.sea is not None and t.id in self.rails.given:      # known from its owner: that, whatever the ground does
+            d = t.line.at(np.asarray(s, float))[1]
+            v = [real_rails.given_height(self.rails, t.id, a, b) for a, b in zip(p, d)]
+            k = np.array([x is not None for x in v])
+            z[k] = np.array([x for x in v if x is not None], float) - self.sea
+            close[k] = GIVEN_NEAR
+            both = k[1:] & k[:-1]
+            if both.any():                                 # (a real yard may be steeper than the usual one)
+                real = float((np.abs(np.diff(z)) / np.maximum(np.diff(s), 1e-6))[both].max())
+                return z, close, min(max(t.use.slope, 1.1 * real), GIVEN_SLOPE)
+        return z, close
+
+    def _change(self, t: N.Laid, s, p, z, close):
         z, close = z.copy(), close.copy()
         for m in self.apart.get(t.id, ()):                 # (there the other track is near, but not beside it)
             for a, b in _runs(close <= MK.LEVEL_NEAR, s):
@@ -134,11 +151,12 @@ class _Work:
         return float(np.asarray(self.ground(np.array([q.at[0]]), np.array([q.at[1]])))[0])
 
 
-def lay(rails, ground, water=None, trams: bool = False) -> None:
+def lay(rails, ground, water=None, trams: bool = False, sea: float | None = None) -> None:
     """Heights for the tracks of ``rails`` (``real_rails.Rails``; changed in place: ``net``, ``worked``, ``open``, ``bridges``,
     ``pins``, notes and facts). ``ground(x, y)`` -> heights of the ground; ``water(x, y, all)`` -> the level of the water
     there, nan where there is none (``all`` False: without the streams so small that a track runs over them as it is). ``trams`` = only
-    the trams, once more (their ground is then the street's own surface: call it again when the streets lie)."""
+    the trams, once more (their ground is then the street's own surface: call it again when the streets lie). ``sea`` = how high
+    above the sea z = 0 lies: tracks whose owner gives their heights (``rails.given``) get those; None = they follow the ground."""
     ids = [t.id for t in rails.net.tracks]
     only = [i for i in ids if not trams or rails.drawn[i].family == "tram"]
     if not only:
@@ -146,7 +164,7 @@ def lay(rails, ground, water=None, trams: bool = False) -> None:
     if not trams:
         _unsaid_bridges(rails, water)
         _too_steep_to_cross(rails, ground)
-    w = _Work(rails, ground, None if trams else water)
+    w = _Work(rails, ground, None if trams else water, sea)
     if not trams:
         _steep(rails, ground)
     for turn in range(2):
@@ -345,7 +363,11 @@ def _open(rails, w: _Work) -> None:
                 if w.water is not None and np.isfinite(w.water(p[:, 0], p[:, 1], True)).any():
                     words.add("water")
                 if words or float((z - MK.lift(t) - g).max()) > STANDS:
-                    rails.open.append((i, float(a), float(b)))
+                    # (heights known from the owner may lie lower than the ground's coarse grid: at the bridge's ends it is dug
+                    # away like beside it, open only from where the ground lies under the track)
+                    k = np.nonzero(g < z - MK.lift(t) + 0.05)[0] if i in rails.given else np.arange(len(s))
+                    if len(k):
+                        rails.open.append((i, float(s[k[0]]), float(s[k[-1]])))
                     rails.bridges.append((i, float(a), float(b), ", ".join(sorted(words)), (float(z[0]), float(z[-1]))))
                     rails.facts.append((i, "bridge", f"{z.max():+.1f} m", "guess", "as high as the ground at its ends and what "
                                         "passes under it ask" + (f": {', '.join(sorted(words))}" if words else ""), thing))

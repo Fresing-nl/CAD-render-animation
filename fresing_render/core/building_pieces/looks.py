@@ -31,6 +31,7 @@ WALL = {"brick": ("brick", BRICK, "red"), "render_smooth": ("render_smooth", PLA
         "limewash": ("limewash", PLAIN, "cream"), "stone_ashlar": ("stone_ashlar", STONE, "cream"), "stone_rubble": ("stone_rubble", STONE, "cream"),
         "half_timber": ("half_timber", PLAIN, "white"), "boards_upright": ("boards_up", WOOD, "brown"), "boards_lying": ("boards_lying", WOOD, "white"),
         "shingles": ("slate", {**SLATE, "brown": "#7a6350", "oak": "#8a6a4a"}, "brown"), "wall_tiles": ("tiles_plain", CLAY, "red"),
+        "azulejo": ("azulejo", CLAY, "#7391aa"),
         "curtain_wall": ("curtain", METAL, "dark"), "concrete": ("concrete", STONE, "grey"), "concrete_panel": ("concrete", STONE, "grey"),
         "block": ("concrete", STONE, "grey"), "sheet": ("sheet_seam", METAL, "grey"), "sandwich": ("sheet_seam", METAL, "white")}
 ROOF = {"tiles_pan": ("tiles_pan", CLAY, "red"), "tiles_barrel": ("tiles_mission", BARREL, "red"), "tiles_flat": ("tiles_plain", CLAY, "red"),
