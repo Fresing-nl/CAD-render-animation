@@ -185,6 +185,11 @@ my own tools' tests, met only on GitHub (they now run here in a copy of a GitHub
 - **0988's demo project**, made before the tour stop "Demo", ended its piece with an error after 10 minutes: now it has the piece's own clock.
 - **1032, point 2 (`test_100_interrupted_films`) is done here:** the full disk strikes once the first picture is there (run 6 above).
 
+**The run: 52969116964 (cb00736), green at the first try**, all 176 jobs, no piece stopped (suite and real-app pieces 12.7 min at most of 19). The task is
+queued on it. The six parts there: 311, 256, 200, 288, 144, 311 s (sum 1510; before 1592). What is left between them is the machine, not the dealing: the
+same sets took 0.43 of the web machine's time on the fastest (part 5) and 0.86 – 0.91 on the slowest (parts 1 and 6). Dealing them out again by one
+run's times would only copy that run's machines; two parts at 311 s are far inside their piece's 19 minutes.
+
 ### Open
 
 "Windows - install i" is planned at 6 min and takes 12 to 16; its limit is 105 min, so it cannot run out of time, but the plan's number is wrong.
