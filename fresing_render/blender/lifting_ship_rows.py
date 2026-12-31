@@ -292,6 +292,10 @@ class Look:
         self.deck, self.turn, self.origin = deck_of(scene, st.ship, st.how)
         self.sea = sea(scene, st.ship)
         ck = LP.checks(scene, crane, load, clearance=False)
+        from . import cable_lift, lifting_landing
+        # The ship's motion is checked with the load free, even if Check starts on the bed.
+        free = lifting_landing.clipped(scene, crane)
+        ck = LP.at_frame(scene, crane, load, ck, free(scene.frame_current))
         self.plan, self.charts, self.rig = ck.plan, list(ck.charts or ()), lifting.rig_of(crane)
         self.setup = lifting.setup(scene, crane)
         self.limits = ck.plan.limits
@@ -322,6 +326,8 @@ class Look:
         self._sets: dict = {}
         self.floor: dict = {}                                   # check id -> the least its colour may be
         self.more: dict = {c: [] for c in IDS}                  # … -> sentences behind its words
+        if cable_lift.load_key(scene, crane):
+            self._grey(IDS, "The ship's checks leave out changes in the length of cable on the hook.")
         # the winch: what it does, and why it does not
         self.mode = WS.core.MODE_KEYS[crane.sea_mode]
         self.holds = None                                       # the Thing it holds still against (None: the seabed)
@@ -667,6 +673,7 @@ def _pose_key(scene, crane, load, st: Stand) -> tuple:
     ends – and ``live_key``."""
     from . import lifting_landing as LD
     from . import lifting_path as LP
+    from . import cable_lift
     tip, hook, _a = WS._pose(scene, st.joint)
     whole = lifting._key(scene, crane, load)
     ends_ = None
@@ -675,7 +682,7 @@ def _pose_key(scene, crane, load, st: Stand) -> tuple:
         ends_ = (load.rig_state, load.hung_on, load.rig_result, LD.standing(load), anim.name if anim is not None else "",
                  repr(LD.ground_of(anim)), scene.fresing.anim_baked)
     return (scene.name, repr(units.current()), tuple(np.round(tip, 4)), tuple(np.round(hook, 4)), whole[:2], whole[3:], ends_,
-            live_key(scene, crane), film_key(scene, crane, load))
+            live_key(scene, crane), film_key(scene, crane, load), cable_lift.load_key(scene, crane))
 
 
 def greys(why: str) -> list:
@@ -690,9 +697,12 @@ def live_rows(scene, crane, load, force: bool = False) -> list:
         return []
     if st.why:
         return greys(f"{crane.name} {st.why}: the ship's motion under it is not known")
+    from . import lifting_rig as RG
     S = _LIVE
     try:
-        key = _pose_key(scene, crane, load, st)
+        # A Size pick changes the set before the next Hang replaces rig_result.
+        gear = (load.get(RG.SET_KEY, ""), RG.rigging_mass(load)) if load else None
+        key = _pose_key(scene, crane, load, st), gear
     except Exception as exc:  # noqa: BLE001 - said in the rows
         return greys(str(exc).rstrip("."))
     if S["row_key"] == key and S["rows"] is not None:
@@ -700,7 +710,8 @@ def live_rows(scene, crane, load, force: bool = False) -> list:
     now = time.perf_counter()
     if S["key"] != key:
         S.update(key=key, seen=now)
-    if not force and now - S["seen"] < STILL_FOR:
+    # Only a moving pose can wait. Never show the old gear's chart in the meantime.
+    if not force and now - S["seen"] < STILL_FOR and (S["rows"] is None or S["row_key"][1] == gear):
         _later()
         if S["rows"] is None:
             return greys(WORKING)

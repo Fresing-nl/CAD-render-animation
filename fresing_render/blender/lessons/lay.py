@@ -501,7 +501,7 @@ def _still(scene):
 
 
 def _queued(scene) -> bool:
-    return any(j.kind == "STILL" for j in own_jobs(scene))
+    return any(j.kind == "STILL" and j.quality == "draft" for j in own_jobs(scene))
 
 
 TRY_MBR = 1.5                           # m: a larger Min. bend typed to see the warning name the stations (task 0532d)

@@ -8,6 +8,7 @@
 | **a** | The check, proven on five things with known faults | GPT-6.3 Astra · High | **now** |
 | **b** | All kinds gone through with it: a list with fix rows (findings only) | GPT-6.3 Astra · High | **now**, reads a's branch `task/1023a-a-built-thing-checks-itself` in a detached copy |
 | **d** | The built-in cranes: the rope lies on its wheels and goes through nothing | GPT-6.3 Astra · High | **now**, from a's finished branch |
+| **e, f** | What b found on ships, and on wheels and rails: mended | GPT-6.3 Astra · Medium | **now** |
 | **c** | It runs by itself in every new kind's tests, with a list of what is allowed | Opus · Medium | b; brief later (lead) |
 
 ---
@@ -41,6 +42,49 @@ It takes what a maker hands out before it is joined to one mesh (parts with name
 3. **What must stay the same, shown by the tests that are there:** charts, weights used in a lift, hook heights and reach to the millimetre, falls and their numbers, the names of parts that saved projects use. A hook that would stand elsewhere: stop and say so.
 4. Pictures: head, foot and hook block of each crane, before beside after, boom up and low, in `tasks/1023/d/`, small. Speed: moving the AT-40 beside 600 parts costs no more than today.
 **Done when:** the checker's list for each crane is empty or each row has its reason · each mend a test that failed before · one `[full run]` · report · "READY FOR THE LEAD: 1023d".
+
+# 1023e, f – What the scan found, mended
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · effort Medium · **Branch:** `task/1023e-ships-mended`, `task/1023f-wheels-and-rail-mended`, from `main` with 1023a's branch merged in for the checker · **Area:** the files of your rows in `tasks/1023/FOUND-all.md`, "Fix rows", their tests, `changes/<task>.md`
+- **e – Ships:** the big crane's cab and wire pairs, ramp wires and bridge doors, the hopper dredger, cargo cranes and deck pipes, door landings and the cable's opening, bell and whistle, the service hoses in `boats/fit.py`.
+- **f – On wheels and on rails:** the old telehandlers that stop at Close-up (**first: they may stop the app; try it through the app's own way**), the crawler's pendants, forklift fender and grab feeds, van tyres and brake hose, the truck's damper, sensor and intake (not its pipes: 1019a), bus, trailer flaps and silo line, transporter hoses, wagons, locomotives, coaches.
+- **Not here:** the crane's ropes (1023d), the knuckle boom's ram (a task of its own), the checker's own noise (1023c).
+1. "Tell that task" in the same file: look at the branch of each task named there first; what its new drawing has mended already is left to it and said.
+2. Repeat, mend, repeat: the part gets its real fixing or its real way, it is not just moved until the checker is still. Through its whole travel, and for the seeds of the scan. The table's numbers before and after for every kind you touched.
+3. Sizes, weights, names, joints, saved projects and the levels' limits stay. A picture per row at 3 m, before beside after, in `tasks/1023/<part>/`, small.
+4. Each mend a test that failed before; one `[full run]`; report; "READY FOR THE LEAD: 1023<part>".
+
+# 1023g – The checker sees more and cries less
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1023g-checker-better`, from `task/1023a-a-built-thing-checks-itself` (queued) · **Area:** `core/build_check.py`, `tools/build_check.py`, `tests/test_build_check.py`, `tasks/layout/1023a.md`. No shape of the app, no version (`--no-version`)
+**GitHub is short of test machines (30 Dec: 1,000 pieces waiting).** Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+From `tasks/1007/j/REVIEW-2nd.md` ("Three stops", 3; "What the checker counted") and `FOUND-all.md` (last fix row, "Report noise"):
+1. **Every truck and machine, not one:** design, level (also Full), number and choices from the command line; a part that **spins** is turned round its axle, not refused.
+2. **It misses:** a cable, hose or pipe of any name that runs through **itself** (a coil bent too tightly); a hose in a fan or a belt; thin sheets; an end that touches the wrong part (it says which part it touches).
+3. **It cries for nothing:** coils and arcs meant so, pins in their eyes, the wheel's own rope groove, 393 head-wheel hits, 663 crossings a work boat, the floor behind the door of `long_round` (its ray starts below the floor). At least 9 of 10 of the first 50 rows are real, looked at one by one, on the ten things of 1023a and 1023b.
+4. **A maker's own list of what is allowed,** one line with a reason beside the thing; a line that is no longer needed is named.
+5. As one call for a test: `check(thing, level) -> rows`, quick enough for every kind at Normal (say the times): 1023c hangs it into all kinds' tests.
+One `[full run]`, report with the counts before and after, "READY FOR THE LEAD: 1023g".
+
+# 1023h – The knuckle boom's cylinder goes round the outer boom
+
+**Status:** open – can start (31 Dec): from 1023d's finished branch `task/1023d-crane-ropes` (green, queued) · second AI · GPT-6.3 Astra · High · **Area:** `lifting_model/knuckle.py`, the knuckle classes in `lifting_model/classes.py`, tests, `changes/1023h.md`
+`FOUND-all.md`, fix row 2: in all four classes the ram stands in the outer boom while it folds. Look at ten real ones first (links): where the cylinder sits, its linkage, its eyes. Then: clear through the whole fold at every slew and load place, stroke and force possible by its own size, charts, reach and hook heights the same to the millimetre, names kept. Pictures folded, half, out. One `[full run]`, "READY FOR THE LEAD: 1023h".
+
+# 1023i – The lifting plan says where the hook cannot go (31 Dec, lead)
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1023i-hook-has-room`, from 1023d's finished branch `task/1023d-crane-ropes` · **Area:** the lifting plan's checks (`python3 tools/notes.py --area lifting` names them), its words in the panel, one PC-check line, guide, `changes/1023i.md`, tests. Not: charts, limits, the cranes' shapes. Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+1023d found 141 places where a lift that the plan calls fine has the hook in the crane's own deck, an outrigger or the truck's bed (`tasks/1023/d/obstructed.csv`). A hook height over the ground and a load in the chart both look right there.
+1. **The whole hook block with its sheaves,** the falls and the load's own box, against the crane it hangs on, on the whole way of the plan, not only at its end.
+2. **Said in one sentence:** what it touches, at which moment, how much is missing, with "Show it". It warns and changes nothing.
+3. **No false alarm:** a load that is set down on the truck's bed, a hook at rest in its place, a tandem lift. All sample lifts and saved lifts of the tests stay as quiet as they are, or each new row is right and shown.
+4. Quick: at most 5 % on the plan's time beside 600 parts.
+One `[full run]`, "READY FOR THE LEAD: 1023i".
+
+# 1023j – The 3D page's ropes follow too (31 Dec, lead)
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · Medium · **Branch:** `task/1023j-web-ropes`, from 1023d's finished branch · **Area:** the web export of a crane's rope and `fresing_render/web/`, tests, `changes/1023j.md`. Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+Since 1023d the rope of a built-in crane meets its wheels at every boom position in the app; the 3D web page still carries the old fixed ways. The page's rope leaves drum and wheels along their tangents at every position its sliders and film allow, within 2 mm of the app's; also with the page opened from a file. Page size and speed before and after. One `[full run]`, "READY FOR THE LEAD: 1023j".
 
 ---
 

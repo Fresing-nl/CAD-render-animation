@@ -418,9 +418,10 @@ quadrants, run through a guide and lie still again in the slot behind it. The ap
 **Good to know**
 
 - The ground is the terrain of the Outdoor tab or the floor. On a beach the cables go on under the water line without a break.
-- A cable bent tighter than it may be is named with the radius and the place. Lower the guide over a longer way, or drive a wider
-  bend. So is a cable that runs through a part of the machine:
-  the [clash check](#clash) lists it.
+- **Build & play** warns when a cable bends too tightly or two cables in the same guide go through each other.
+  For a tight bend, lower the guide over a longer way or drive a wider bend.
+- To find a ground cable that runs through a machine part, leave **Check hoses** ticked under
+  [Clash check](#clash-hoses) and press **Check for clashes**. This includes the lift from a rack.
 - The cables in the slot lie under the ground, so you see them only where the ground is open.
 - Not possible with these cables, and the app says so: into the sea at one end, let go, parts that ride on the cable.
 - A copy of the machine does not take its cables along: add them on the copy.
@@ -474,6 +475,11 @@ the machine's own cable and goes into the ground when the machine drives.
 - The cable goes straight up until its loose end is off the rack, then over the machine. The loose end hangs and swings a little.
 - The machine must stand still until the last cable lies. Else that cable is shown as it lies, and the app says why. On a ship that
   moves with the sea a cable cannot be lifted over: switch Vessel motion off.
+- If **Build & play** skips a lift, read the reason beside the cable.
+  If the machine starts elsewhere, start the drive where it stands. If the way bends too soon after pickup, move
+  the first bend farther along the drive. The message gives the distance to the bend. A bend beyond the stretch
+  needed for the lift can stay. If the height differs, match the machine’s resting height to its height at the start
+  of the drive. Build again.
 - Each cable on the rack can be lifted only once in a film. After copying a step, use **Click again…** to give the copy its own cable
   and quadrant. If the app refuses the picks, the old list and **Lies behind** stay as they were.
 - The arrows beside the list change the order. The step's duration and the start of a drive set to follow it change with the order.
@@ -490,6 +496,8 @@ After **Build & play**, stop on a picture where the hook holds the cable. In [Li
 The chart and line pull count the length between the supports either side of the slings or grip, including any free end.
 The app adds back the weight of the water displaced by the cable to estimate its weight in air. It adds the estimated weight
 of the slings or the grip and wire. Any separate load selected in Lifting and its rigging count too.
+**Lift path & checks** and the drawings use the same weight at each frame. On the sheet, **Crane use** and
+**Line pull** can peak at different frames. The ship's motion checks cannot follow this changing cable weight.
 
 At **0 kg/m**, both checks say **cable's weight not in it**. After reopening a film, press **Build & play** again to work out
 where the cable rests. These estimates leave out the forces from motion and do not check the strength of the slings or grip.
