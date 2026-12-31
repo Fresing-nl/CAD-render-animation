@@ -95,7 +95,7 @@ def _nodes(b, k, inst: bool = False) -> dict:
         v = m("MULTIPLY", m("ABSOLUTE", m("SUBTRACT", m("FRACT", v), 0.5)), gap)
         here = _step(b, _noise(b, b.vec("ADD", at, (0.0, 31.0 + n, 7.0)), 0.5 / gap, 1.0), 0.50, 0.62)
         thin = m("MAXIMUM", thin, m("MULTIPLY", m("SUBTRACT", 1.0, _step(b, v, 0.002, 0.018)), here))
-    leaf = _noise(b, b.vec("ADD", b.vec("SCALE", at, scale=0.10), _up(b, over_, 5.5)), 1.0, 5.0, 0.62)
+    leaf = _noise(b, b.vec("ADD", b.vec("SCALE", at, scale=0.10), _up(b, over_, 3.4)), 1.0, 6.0, 0.70)
     face = _cells(b, b.vec("ADD", at, b.vec("SCALE", (1.0, 0.7, 1.3), scale=m("MULTIPLY", coarse, 1.6))), 1.9 / k.joint[-1]).outputs["Color"]
     f1, f2, _f3 = b.split(face)
     relief = m("ADD", m("MULTIPLY", m("SUBTRACT", coarse, 0.5), 0.10 * g), m("MULTIPLY", m("SUBTRACT", fine, 0.5), 0.016 * g))
@@ -108,11 +108,11 @@ def _nodes(b, k, inst: bool = False) -> dict:
     c = b.vec("SCALE", c, scale=shade)
     if not inst:                                             # seen from afar: light and dark faces, water that ran down, sharp at any distance
         broad = _noise(b, at, 0.085, 9.0, 0.66, 0.3)
-        c = b.vec("SCALE", c, scale=m("ADD", 0.50, m("MULTIPLY", broad, 1.0)))
+        c = b.vec("SCALE", c, scale=m("ADD", 0.18, m("MULTIPLY", broad, 1.64)))
         run = _noise(b, b.vec("ADD", b.vec("MULTIPLY", at, (1.0, 1.0, 0.05)), b.vec("SCALE", (0.3, 0.3, 0.0), scale=coarse)), 0.16, 6.0, 0.62)
         some = _step(b, _noise(b, at, 0.022, 3.0, 0.55), 0.42, 0.62)
         run = m("MULTIPLY", m("MULTIPLY", _step(b, run, 0.53, 0.66), some), m("SUBTRACT", 1.0, _step(b, up, 0.45, 0.75)))
-        c = b.mix("RGBA", m("MULTIPLY", run, min(0.85 * k.streak, 0.75)), c, _rgb(k.rock[2]))
+        c = b.mix("RGBA", m("MULTIPLY", run, min(0.95 * k.streak, 0.85)), c, _rgb(k.rock[2]))
     lich, much = k.lichen
     if much > 0:
         spots = _step(b, m("ADD", m("MULTIPLY", _noise(b, at, 3.3, 5.0, 0.7), 0.6), m("MULTIPLY", coarse, 0.4)), 0.56 - 0.12 * much, 0.66 - 0.10 * much)
@@ -127,15 +127,15 @@ def _nodes(b, k, inst: bool = False) -> dict:
     small = _cells(b, at, 1.0 / max(s0, 0.03))
     b1, b2, _ = b.split(big.outputs["Color"])
     v1, _v2, _ = b.split(small.outputs["Color"])
-    stone = b.vec("SCALE", b.mix("RGBA", 0.45, _rgb(k.scree_col), tone), scale=m("ADD", 0.42, m("ADD", m("MULTIPLY", b1, 0.52), m("MULTIPLY", v1, 0.42))))
+    stone = b.vec("SCALE", b.mix("RGBA", 0.15, _rgb(k.scree_col), tone), scale=m("ADD", 0.42, m("ADD", m("MULTIPLY", b1, 0.52), m("MULTIPLY", v1, 0.42))))
     dark = m("ADD", m("MULTIPLY", _step(b, big.outputs[0], 0.35, 0.75), 0.42), m("MULTIPLY", _step(b, small.outputs[0], 0.3, 0.8), 0.30))
     stone = b.vec("SCALE", stone, scale=m("SUBTRACT", 1.0, dark))
     lie = m("SUBTRACT", m("MULTIPLY", b2, 0.30 * (s0 * s1) ** 0.5), m("MULTIPLY", big.outputs[0], 0.55 * (s0 * s1) ** 0.5))
     lie = m("SUBTRACT", lie, m("MULTIPLY", small.outputs[0], 0.45 * s0))
     # … seen from afar: tongues of coarse, fine and older, darker stone, and grass that has crept in from its sides
     tongue = _noise(b, b.vec("MULTIPLY", at, (1.0, 1.0, 0.35)), 0.075, 9.0, 0.68, 0.4)
-    stone = b.vec("SCALE", stone, scale=m("ADD", 0.52, m("MULTIPLY", tongue, 0.96)))
-    scree = m("ADD", scree, m("MULTIPLY", m("MULTIPLY", m("SUBTRACT", tongue, 0.56), 5.5), m("MULTIPLY", scree, m("SUBTRACT", 1.25, scree))))
+    stone = b.vec("SCALE", stone, scale=m("ADD", 0.10, m("MULTIPLY", tongue, 1.75)))
+    scree = m("ADD", scree, m("MULTIPLY", m("MULTIPLY", m("SUBTRACT", tongue, 0.54), 8.0), m("MULTIPLY", scree, m("SUBTRACT", 1.25, scree))))
     # ---- soil and turf
     wide = _noise(b, at, 0.05, 4.0, 0.6)
     tuft = _noise(b, at, 2.4, 5.0, 0.72)
@@ -143,6 +143,8 @@ def _nodes(b, k, inst: bool = False) -> dict:
     green, dry = k.turf
     grass = b.mix("RGBA", _step(b, m("ADD", m("MULTIPLY", wide, 0.65), m("MULTIPLY", tuft, 0.35)), 0.38, 0.64), _rgb(green), _rgb(dry))
     clump = _noise(b, at, 0.33, 6.0, 0.74)                                         # what one sees of it from far: clumps, low heath, hollows
+    away = _step(b, b.new("ShaderNodeCameraData").outputs["View Distance"], 12.0, 70.0)                    # close by the plants themselves are there: softer
+    clump = b.mix("FLOAT", away, _noise(b, at, 0.33, 1.5, 0.5), clump)
     grass = b.mix("RGBA", m("MULTIPLY", _step(b, m("ADD", m("MULTIPLY", clump, 0.6), m("MULTIPLY", wide, 0.4)), 0.49, 0.58), 0.55), grass, _rgb(green, 0.45))
     grass = b.vec("SCALE", grass, scale=m("ADD", 0.45, m("ADD", m("MULTIPLY", tuft, 0.62), m("MULTIPLY", blade, 0.50))))
     earth = b.vec("SCALE", b.mix("RGBA", m("MULTIPLY", b1, 0.35), _rgb(k.soil_col), _rgb(k.scree_col)), scale=m("ADD", 0.55, m("ADD", m("MULTIPLY", fine, 0.5), m("MULTIPLY", coarse, 0.4))))
@@ -151,8 +153,11 @@ def _nodes(b, k, inst: bool = False) -> dict:
         """0 … 1 with a sharp but frayed border where ``share`` passes a half."""
         return _step(b, m("ADD", share, m("MULTIPLY", edge, 1.1)), 0.5 - wide_, 0.5 + wide_)
     base, height = c, relief
-    for share, col, h in ((scree, stone, lie), (soil, earth, m("MULTIPLY", fine, 0.02)), (turf, grass, m("ADD", m("MULTIPLY", clump, 0.55), m("ADD", m("MULTIPLY", tuft, 0.11), m("MULTIPLY", blade, 0.035))))):
-        if share is turf and k.ledge > 0:                       # grass on every small step of the rock that looks up
+    for share, col, h in ((scree, stone, lie), (soil, earth, m("MULTIPLY", fine, 0.02)), (turf, grass, m("ADD", m("MULTIPLY", m("SUBTRACT", clump, 0.55), 0.40), m("ADD", m("MULTIPLY", tuft, 0.11), m("MULTIPLY", blade, 0.035))))):
+        first = share is turf
+        if share is not soil:                                   # nothing green and no loose stone hangs under a block
+            share = m("MULTIPLY", share, _step(b, m("ADD", up, m("MULTIPLY", edge, 0.25)), 0.22, 0.44))
+        if first and k.ledge > 0:                       # grass on every small step of the rock that looks up
             grow = m("MULTIPLY", b.attribute(TONE).outputs["Alpha"], _step(b, m("ADD", up, m("MULTIPLY", edge, 0.35)), 0.62, 0.82))
             share = m("ADD", share, m("MULTIPLY", m("MULTIPLY", grow, rock), 1.6 * k.ledge))
         whole = m("DIVIDE", share, m("MAXIMUM", m("ADD", share, rock), 0.02))      # against the rock that is left there
@@ -169,7 +174,7 @@ def _nodes(b, k, inst: bool = False) -> dict:
     dust = _step(b, m("ADD", m("MULTIPLY", _noise(b, at, 0.05, 9.0, 0.7), 0.7), m("MULTIPLY", tuft, 0.3)), 0.44, 0.66)
     old = b.mix("RGBA", m("MULTIPLY", dust, 0.42), old, (0.20, 0.205, 0.20, 1))
     muck = m("MULTIPLY", wet, _step(b, m("ADD", m("MULTIPLY", fine, 0.5), m("MULTIPLY", tuft, 0.5)), 0.30, 0.62))
-    old = b.mix("RGBA", m("MULTIPLY", muck, 0.85), old, b.vec("SCALE", _rgb(k.scree_col)[:3], scale=0.45))
+    old = b.mix("RGBA", m("MULTIPLY", muck, 0.92), old, b.vec("SCALE", _rgb(k.scree_col)[:3], scale=0.40))
     f = over(ice, 0.10)
     base = b.mix("RGBA", f, base, old)
     height = b.mix("FLOAT", f, height, m("ADD", m("MULTIPLY", tuft, 0.05), m("MULTIPLY", fine, 0.015)))

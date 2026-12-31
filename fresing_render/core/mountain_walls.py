@@ -246,9 +246,9 @@ def _wall_edits(edits, x, y):
 
 
 def stones_relief(p, size, seed):
-    """m that loose stones stand up at points: larger ones between smaller ones."""
+    """m that loose stones stand up at points: larger ones between smaller ones (the largest are ``stones`` of their own)."""
     out = np.zeros(len(p))
-    for n, s in enumerate((size[1], math.sqrt(size[0] * size[1]), size[0])):
+    for n, s in enumerate((0.45 * size[1], math.sqrt(size[0] * size[1]) * 0.6, size[0])):
         u, v = p[:, 0] / s, p[:, 1] / s
         i, j = np.floor(u).astype(np.int64), np.floor(v).astype(np.int64)
         best = np.zeros(len(p))
@@ -542,18 +542,20 @@ def glacier(shape, square, edge: float = 1.0) -> Mesh | None:
     X, Y = p[:, 0] + 5 * MS.noise(p[:, 0], p[:, 1], 40.0, shape.seed + 401, 2), p[:, 1] + 5 * MS.noise(p[:, 0], p[:, 1], 40.0, shape.seed + 402, 2)
     t = 0.6 * along                                                      # beside the walls they run up-stream at a slant
     sx, sy = fx * np.cos(t) - fy * np.sin(t), fx * np.sin(t) + fy * np.cos(t)
-    c1, s1 = MS._stripes(X, Y, sx, sy, 19.0, shape.seed + 403)
-    c2, s2 = MS._stripes(X, Y, sx, sy, 8.5, shape.seed + 404)
+    c1, s1 = MS._stripes(X, Y, sx, sy, 27.0, shape.seed + 403)
+    c2, s2 = MS._stripes(X, Y, sx, sy, 13.0, shape.seed + 404)
     much = np.clip(over + along, 0, 1) * MS.smooth(-0.35, 0.3, MS.noise(p[:, 0], p[:, 1], 75.0, shape.seed + 405, 2))
-    w1 = MS.smooth(0.93 - 0.10 * much, 0.985, c1) * much
-    w2 = MS.smooth(0.94 - 0.10 * much, 0.99, c2) * MS.smooth(0.5, 0.9, much)
+    much = np.clip(much + 0.6 * MS.smooth(0.15, 0.5, MS.noise(p[:, 0], p[:, 1], 210.0, shape.seed + 413, 2)), 0, 1)        # fields of them, bare ice between
+    ends = MS.smooth(-0.30, 0.05, MS.noise(p[:, 0], p[:, 1], 38.0, shape.seed + 414, 2))                  # each only some tens of metres long
+    w1 = MS.smooth(0.90 - 0.12 * much, 0.97, c1) * much * ends
+    w2 = MS.smooth(0.86 - 0.10 * much, 0.96, c2) * MS.smooth(0.5, 0.9, much) * MS.smooth(0.1, -0.2, MS.noise(p[:, 0], p[:, 1], 26.0, shape.seed + 415, 2))
     deep = np.maximum(w1, 0.7 * w2)
     inside = MS.smooth(0.1, 0.8, at(ice.astype(float)))
     base = MS._parts(lambda u, v: g.grid(square.h, u, v), len(p), p[:, 0], p[:, 1])
     # the stones the walls drop on it travel with it: grey sides, and dark bands that keep their distance from the margin
     m = MS._parts(shape.ice_in, len(p), p[:, 0], p[:, 1])
     sway = MS.noise(p[:, 0], p[:, 1], 420.0, shape.seed + 407, 2)
-    dirt = MS.smooth(58.0, 8.0, m + 22.0 * MS.noise(p[:, 0], p[:, 1], 45.0, shape.seed + 409, 3))
+    dirt = MS.smooth(75.0, 15.0, m + 26.0 * MS.noise(p[:, 0], p[:, 1], 45.0, shape.seed + 409, 3))
     ridge = np.zeros(len(p))
     for no, (at_, wide) in enumerate(((95.0, 15.0), (190.0, 24.0), (330.0, 11.0), (520.0, 30.0))):
         off = np.abs(m + (12 + 0.10 * at_) * sway - at_ - 0.2 * at_ * float(MS._hash(np.array([no]), np.array([0]), 1, shape.seed + 410)[0]))
@@ -564,7 +566,7 @@ def glacier(shape, square, edge: float = 1.0) -> Mesh | None:
     dirt = np.clip(dirt, 0, 1) * (1 - 0.8 * deep)
     lump = 0.9 * MS.noise(p[:, 0], p[:, 1], 34.0, shape.seed + 406, 3) + 0.55 * np.abs(MS.noise(p[:, 0], p[:, 1], 9.0, shape.seed + 412, 3)) * (edge < 3.0)
     v = np.column_stack([p[:, 0], p[:, 1], base + inside * (0.5 + lump + 2.2 * ridge - 5.5 * deep) - 0.3 * (1 - inside)])
-    snow = np.clip(at(square.cover["snow"]) + MS.smooth(-0.1, 0.5, MS.noise(p[:, 0], p[:, 1], 90.0, shape.seed + 408, 3)
+    snow = np.clip(at(square.cover["snow"]) + MS.smooth(0.0, 0.5, 0.35 * MS.noise(p[:, 0], p[:, 1], 90.0, shape.seed + 408, 3)
                    + (p[:, 2] + shape.above - _ice_line(shape)) / 350.0), 0, 1)
     under = np.where(MS._blur((ice > 0.5).astype(float), 2) > 0.98, 7.0, 0.0)
     a = {"cover": np.zeros((len(p), 4), np.float32), "white": np.column_stack([snow * (1 - deep), np.ones(len(p)), dirt, deep]).astype(np.float32),
