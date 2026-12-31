@@ -11,9 +11,10 @@ import bpy
 from ..core import rail_beside_shapes as BS
 from .rail_looks import _B, AGE, TONE
 
-VERSION = 1
+VERSION = 2
 KEY = "fr_rail_beside_look"
 COLOUR = "fr_rb_colour"
+RUN = "fr_rb_run"               # on the instancer: z of the ground, z from where on down rust runs (far below = none)
 NAMES = {m: "FR line " + m for m in BS.MATS}
 RUST = (0.105, 0.052, 0.030)
 
@@ -31,6 +32,25 @@ def _own(b):
 def _streaks(b, at):
     """What rain draws down a post: long thin stripes."""
     return b.ramp(b.noise(at, 1.0, 4.0, 0.6, (26.0, 26.0, 0.9)), 0.45, 0.72)
+
+
+def _water(b, at, world, age):
+    """What rain does to a post, 0 – 1 each: (mud splashed up from the ground, brown stripes below what is bolted on)."""
+    n = b.attribute(RUN, "INSTANCER")
+    q = b.xyz(n.outputs["Vector"])
+    z = b.xyz(world)[2]
+    up = b.math("SUBTRACT", z, q[0])
+    rag = b.noise(at, 7.0, 5.0, 0.65)
+    mud = b.times(b.ramp(b.math("ADD", up, b.math("MULTIPLY", rag, -0.45)), -0.15, 0.55, 1.0, 0.0), b.ramp(up, -200.0, -100.0), b.ramp(age, 0.0, 0.8, 0.12, 0.80))
+    thin = b.ramp(b.noise(at, 1.0, 3.0, 0.55, (48.0, 48.0, 1.1)), 0.50, 0.70)
+    below = b.math("SUBTRACT", q[1], z)
+
+    def run(d, long):
+        """From 0 on down, fading out over ``long``."""
+        return b.times(b.ramp(d, 0.0, 0.02), b.ramp(d, 0.05 * long, long, 1.0, 0.0))
+    high = b.times(run(below, 2.2), b.ramp(up, -200.0, -100.0))
+    signs = b.math("ADD", run(b.math("SUBTRACT", 1.69, up), 0.75), b.times(run(b.math("SUBTRACT", 2.27, up), 0.35), 0.7))
+    return mud, b.times(b.math("MINIMUM", b.math("ADD", high, signs), 1.0), thin, b.ramp(age, 0.15, 1.0))
 
 
 def _finish(b):
@@ -53,6 +73,10 @@ def _finish(b):
     spot = b.ramp(b.math("ADD", b.math("MULTIPLY", fine, 0.6), b.math("MULTIPLY", broad, 0.4)), 0.60, 0.68)
     rust = b.times(spot, b.ramp(age, 0.35, 1.0, 0.0, 0.85), b.math("MULTIPLY_ADD", bare, -0.45, 1.0))
     c = b.col(rust, c, RUST)
+    mud, run = _water(b, at, world, age)
+    c = b.col(b.math("MULTIPLY", run, 0.62), c, (0.155, 0.070, 0.032))
+    c = b.col(mud, c, (0.088, 0.070, 0.052))
+    rust = b.math("MAXIMUM", rust, b.math("MAXIMUM", b.math("MULTIPLY", run, 0.6), mud))
     rough = b.mix("FLOAT", rust, b.ramp(age, 0.0, 0.8, 0.40, 0.66), 0.88)
     metal = b.times(bare, b.ramp(age, 0.0, 1.0, 0.75, 0.30), b.math("SUBTRACT", 1.0, rust))
     b.done(c, rough, b.bump(fine, 0.0006, 0.5), metal)
@@ -66,6 +90,9 @@ def _concrete(b):
     c = b.vec("SCALE", c, scale=b.ramp(broad, 0.25, 0.75, 0.80, 1.14))
     c = b.vec("SCALE", c, scale=b.ramp(fine, 0.3, 0.7, 0.88, 1.08))
     c = b.col(b.times(_streaks(b, at), b.math("MULTIPLY_ADD", age, 0.5, 0.1)), c, (0.105, 0.097, 0.085))
+    mud, run = _water(b, at, world, age)
+    c = b.col(b.math("MULTIPLY", run, 0.45), c, (0.150, 0.082, 0.045))
+    c = b.col(b.math("MULTIPLY", mud, 0.8), c, (0.092, 0.078, 0.058))
     moss = b.times(b.ramp(age, 0.5, 1.0), b.ramp(b.noise(at, 6.0, 5.0), 0.52, 0.68), b.up())
     c = b.col(b.math("MULTIPLY", moss, 0.7), c, (0.050, 0.062, 0.022))
     b.done(c, 0.88, b.bump(fine, 0.0012, 0.7))
@@ -81,6 +108,15 @@ def _plain(colour, rough, metal=0.0, dirty=0.5, old=None):
         c = b.col(b.times(b.ramp(broad, 0.40, 0.75), age, dirty), c, (0.070, 0.058, 0.046))
         b.done(c, b.ramp(age, 0.0, 1.0, rough, min(rough + 0.25, 0.95)), None, b.ramp(age, 0.0, 0.8, metal, 0.6 * metal) if metal else 0.0)
     return make
+
+
+def _print(b):
+    """Flat paint in the colour of its place: digits, signs."""
+    at, world, age, tone = _own(b)
+    c = b.attribute(COLOUR, "INSTANCER").outputs["Color"]
+    broad = b.noise(at, 9.0, 4.0, 0.6)
+    c = b.col(b.times(b.ramp(broad, 0.45, 0.75), age, 0.35), c, (0.100, 0.090, 0.078))
+    b.done(c, b.ramp(age, 0.0, 1.0, 0.40, 0.65))
 
 
 def _timber(b):
@@ -103,7 +139,7 @@ _MAKE = {"finish": _finish, "concrete": _concrete,
          "white": _plain((0.700, 0.700, 0.680), 0.38, 0.0, 0.45),
          "black": _plain((0.020, 0.020, 0.021), 0.45),
          "red": _plain((0.480, 0.022, 0.018), 0.40, 0.0, 0.40, (0.340, 0.040, 0.030)),
-         "timber": _timber}
+         "timber": _timber, "print": _print}
 VIEW = {"finish": (0.52, 0.54, 0.54, 1), "concrete": (0.55, 0.54, 0.51, 1), "porcelain": (0.20, 0.09, 0.06, 1), "copper": (0.20, 0.12, 0.08, 1),
         "alu": (0.65, 0.66, 0.66, 1), "steel": (0.35, 0.35, 0.35, 1), "yellow": (0.75, 0.50, 0.08, 1), "white": (0.75, 0.75, 0.73, 1),
         "red": (0.50, 0.05, 0.04, 1), "timber": (0.30, 0.22, 0.15, 1)}

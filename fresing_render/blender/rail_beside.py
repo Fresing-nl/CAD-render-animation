@@ -6,7 +6,8 @@
 - **Two objects per square of 512 m** (tag ``TAG``): the places of parts as points, the wires as lines. One node group each puts the
   parts there – plain ones further away, nothing where the camera does not look – and gives the wires their thickness. The 3D view
   shows plain parts and lines. Nothing runs in Python while a film plays or renders.
-- **Two collections of shapes** (tag ``SHAPES``), detailed and plain, each part once for the whole project."""
+- **Three collections of shapes** (tag ``SHAPES``): the finest (a camera a few metres away), detailed, plain – each part once for the
+  whole project (``rail_beside_shapes.LEVELS``)."""
 
 import hashlib
 import json
@@ -33,7 +34,7 @@ KEY = "fr_rail_beside_key"            # what was drawn, and what a mesh was writ
 TAG = "fr_rail_beside_of"             # on an object: "parts|x|y" / "wires|x|y"
 SHAPES = "fr_rail_beside_shape"       # on a shape and its collection: the level
 PLACES, WIRES = "FR line places", "FR line wires"
-GROUP_VERSION = 1
+GROUP_VERSION = 2
 CELL = 512.0
 REACH = 14.0                          # m a part reaches round its place
 RING = 60.0                           # m round the camera where things are there though it does not see them: their shadows
@@ -146,7 +147,7 @@ def places_group():
         return ng
     ng, T, G, out = R._group(PLACES, [("Geometry", "NodeSocketGeometry", None), ("At", "NodeSocketVector", (0, 0, 0)),
                                       ("Picture", "NodeSocketFloat", MS.PICTURE), ("Radius", "NodeSocketFloat", 400.0),
-                                      ("Close", "NodeSocketCollection", None), ("Far", "NodeSocketCollection", None)])
+                                      ("Fine", "NodeSocketCollection", None), ("Close", "NodeSocketCollection", None), ("Far", "NodeSocketCollection", None)])
     view, both = T.out(T.n("GeometryNodeIsViewport")), T.boolean
     rot, size, kind = T.attr("fr_rb_turn", "QUATERNION"), T.attr("fr_rb_size", "FLOAT_VECTOR"), T.attr("fr_rb_kind", "INT")
 
@@ -161,8 +162,10 @@ def places_group():
     keep = both("AND", keep, both("NOT", both("AND", T.math("GREATER_THAN", far, T.attr("fr_rb_gone", "FLOAT")), cam[6])))
     pts = T.out(T.n("GeometryNodeDeleteGeometry", {"Geometry": G["Geometry"], "Selection": both("NOT", keep)}, domain="POINT"))
     near = both("AND", both("NOT", T.math("GREATER_THAN", far, T.attr("fr_rb_near", "FLOAT"))), cam[6])
+    fine = both("AND", both("NOT", T.math("GREATER_THAN", far, T.attr("fr_rb_fine", "FLOAT"))), cam[6])
     join = T.n("GeometryNodeJoinGeometry")
-    T.L.new(put(pts, near, "Close"), join.inputs[0])
+    T.L.new(put(pts, fine, "Fine"), join.inputs[0])
+    T.L.new(put(pts, both("AND", near, both("NOT", fine)), "Close"), join.inputs[0])
     T.L.new(put(pts, both("NOT", near), "Far"), join.inputs[0])
     shown = T.n("GeometryNodeSwitch", {"Switch": both("AND", R._cell_seen(T, G), both("NOT", view)), "True": join.outputs[0]}, input_type="GEOMETRY")
     simple = put(G["Geometry"], both("NOT", T.attr("fr_rb_small", "BOOLEAN")), "Far")
@@ -205,7 +208,7 @@ def wires_group():
 
 # ---------------------------------------------------------------------------------------------------- writing
 
-SMALL = {"clamp_contact", "saddle", "ring", "warn", "number", "post_ring"}
+SMALL = {"clamp_contact", "saddle", "ring", "warn", "number", "post_ring"} | {n for n, p in BS.PARTS.items() if p.gone < 200.0}
 
 
 def _cells(o: RW.Overhead, ground) -> dict:
@@ -216,7 +219,7 @@ def _cells(o: RW.Overhead, ground) -> dict:
     out = {}
     if len(a["kind"]):
         names = list(BS.PARTS)
-        near = np.array([BS.PARTS[n].near for n in names])[a["kind"]]
+        fine, near = (np.array([getattr(BS.PARTS[n], w) for n in names])[a["kind"]] for w in ("fine", "near"))
         gone = np.array([BS.PARTS[n].gone for n in names])[a["kind"]]
         rod = np.array([n.startswith("rod_") for n in names])[a["kind"]]
         gone = np.where(rod, a["size"][:, 0] * GONE, gone)
@@ -225,8 +228,8 @@ def _cells(o: RW.Overhead, ground) -> dict:
         for k in np.unique(key, axis=0):
             on = (key == k).all(1)
             at = a["at"][on] - (k[0] * CELL, k[1] * CELL, 0.0)
-            out[("parts", int(k[0]), int(k[1]))] = {**{n: a[n][on] for n in ("kind", "quat", "size", "colour", "tone")}, "at": at,
-                                                    "near": near[on], "gone": gone[on], "small": small[on]}
+            out[("parts", int(k[0]), int(k[1]))] = {**{n: a[n][on] for n in ("kind", "quat", "size", "colour", "tone", "run")}, "at": at,
+                                                    "fine": fine[on], "near": near[on], "gone": gone[on], "small": small[on]}
     if len(b["n"]):
         first = np.concatenate([[0], np.cumsum(b["n"])[:-1]])
         last = first + b["n"] - 1
@@ -257,8 +260,9 @@ def _fill(me, what: str, a: dict) -> None:
         R._attr(me, "fr_rb_size", "FLOAT_VECTOR").data.foreach_set("vector", np.asarray(a["size"], np.float32).ravel())
         R._attr(me, "fr_rb_kind", "INT").data.foreach_set("value", a["kind"])
         R._attr(me, BL.COLOUR, "FLOAT_COLOR").data.foreach_set("color", np.asarray(a["colour"], np.float32).ravel())
-        for n, k in ((RL.TONE, "tone"), ("fr_rb_near", "near"), ("fr_rb_gone", "gone")):
+        for n, k in ((RL.TONE, "tone"), ("fr_rb_fine", "fine"), ("fr_rb_near", "near"), ("fr_rb_gone", "gone")):
             R._attr(me, n, "FLOAT").data.foreach_set("value", np.asarray(a[k], np.float32))
+        R._attr(me, BL.RUN, "FLOAT_VECTOR").data.foreach_set("vector", np.pad(np.asarray(a["run"], np.float32), ((0, 0), (0, 1))).ravel())
         R._attr(me, "fr_rb_small", "BOOLEAN").data.foreach_set("value", a["small"])
     me.update()
 
@@ -337,8 +341,8 @@ def update(scene, new: bool = True, force: bool = False) -> int:
         for name, v in (("At", (x * CELL, y * CELL, 0.0)), ("Picture", wide), ("Radius", far)):
             R._set(m, name, v)
         if what == "parts" and new:
-            MS.set_input(m, "Close", shapes["close"])
-            MS.set_input(m, "Far", shapes["far"])
+            for name, lv in (("Fine", "fine"), ("Close", "close"), ("Far", "far")):
+                MS.set_input(m, name, shapes[lv])
     if new:
         gone = [ob for tag, ob in have.items() if tag not in keep]
         if gone:
