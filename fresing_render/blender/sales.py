@@ -29,7 +29,7 @@ def _light_look(scene, look: str) -> None:
 
 
 def apply_brochure(scene, bid: str, camera: bool = True) -> dict:
-    """Set the weather (or the studio look) and a camera fitted to the whole model (``camera`` False: the light and
+    """Set the light and frame the selection or machine (``camera`` False: the light and
     weather only – the e-mail clip fits its own). Returns {"camera", "fitted"}. Raises RuntimeError in plain words."""
     from . import animation, cameras, props, view_colours, weather, world
     s = scene.fresing
@@ -73,10 +73,11 @@ def apply_brochure(scene, bid: str, camera: bool = True) -> dict:
         s.last_message = f"Light: {b.label}" + (TOOK_OFF if cleared else "")
         return {"camera": None, "fitted": None}
     cam = cameras.turntable_camera(scene, 0.0, 20.0, lens=b.lens, tag=TAG, name=CAMERA)
-    cam.data.lens = b.lens
-    fitted = cameras.fit_whole_model(cam, scene, direction=b.direction)
+    fitted, warning, selected = cameras.fit_brochure(cam, scene, b)
     scene.camera = cam
-    s.last_message = core.brochure_words(bid, fitted) + (TOOK_OFF if cleared else "")
+    subject = "selection" if selected else "machine"
+    words = warning or f"Brochure picture: {b.label} – the {subject} in the picture. Now Make > Picture (or F12)"
+    s.last_message = words + (TOOK_OFF if cleared else "")
     return {"camera": cam, "fitted": fitted}
 
 

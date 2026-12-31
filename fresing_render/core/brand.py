@@ -284,6 +284,7 @@ class Finishing:
     music: object = None                  # core.callouts.MusicSpec or None
     keep_cards: bool = False              # task 0514: a piece that keeps its title / end card (e-mail clip)
     lift_track: dict = field(default_factory=dict)    # task 0613d: {frame: (core.lift_overlay.Group, …)}
+    caption_first: int = 1               # original frame at which this piece starts
     kbps: int = 0                         # task 0514: a fixed bit rate in kbit/s (e-mail clip); 0 = by quality
 
     @property
@@ -323,7 +324,7 @@ def seconds_to_frames(seconds: float, fps: int) -> int:
 
 
 def caption_list(steps: list[tuple[str, float, float]], fps: int, offset_frames: int, body_frames: int,
-                 ) -> list[Caption]:
+                 first_frame: int = 1) -> list[Caption]:
     """Captions from animation steps.
 
     ``steps``: (label, start seconds, end seconds) of the steps that have a label, in any order.
@@ -331,15 +332,19 @@ def caption_list(steps: list[tuple[str, float, float]], fps: int, offset_frames:
     whichever is longer), but never into the next caption and never beyond the animation.
     Frames are counted from the first frame of the finished video: ``offset_frames`` is the title card.
     """
+    # Apply the minimum reading time and the next step on the full timeline.
+    # Only then intersect with the piece, including captions already on screen.
+    start = offset_frames - (first_frame - 1)
     items = sorted(((t.strip(), a, b) for t, a, b in steps if t and t.strip()), key=lambda x: (x[1], x[2]))
     out: list[Caption] = []
     min_frames = max(1, seconds_to_frames(CAPTION_MIN_SECONDS, fps))
     for i, (text, a, b) in enumerate(items):
-        first = offset_frames + 1 + seconds_to_frames(a, fps)
-        last = offset_frames + max(seconds_to_frames(b, fps), seconds_to_frames(a, fps) + min_frames)
+        first = start + 1 + seconds_to_frames(a, fps)
+        last = start + max(seconds_to_frames(b, fps), seconds_to_frames(a, fps) + min_frames)
         if i + 1 < len(items):
-            nxt = offset_frames + 1 + seconds_to_frames(items[i + 1][1], fps)
+            nxt = start + 1 + seconds_to_frames(items[i + 1][1], fps)
             last = min(last, nxt - 1)
+        first = max(first, offset_frames + 1)
         last = min(last, offset_frames + body_frames)
         if first > offset_frames + body_frames or last < first:
             continue
@@ -351,7 +356,7 @@ def plan(fin: Finishing, body_frames: int, fps: int, steps: list[tuple[str, floa
     """Frames of the title card, the animation and the end card, and the captions."""
     title = seconds_to_frames(fin.title_seconds, fps) if fin.title_on else 0
     end = seconds_to_frames(fin.end_seconds, fps) if fin.end_on else 0
-    caps = caption_list(steps or [], fps, title, body_frames) if fin.captions_on else []
+    caps = caption_list(steps or [], fps, title, body_frames, fin.caption_first) if fin.captions_on else []
     return Plan(title, body_frames, end, caps)
 
 

@@ -1,7 +1,9 @@
 """Task 0960: 300 made-up installs, each with files of the user's in random places of every folder, a refusal, an unreadable
 folder, a list in use or a hard stop at a random step - and then the same action once more. 100 for the uninstaller, 100 for
 the installer (repair, layout, a new assets pack), 100 for the app's own swap. Afterwards every file of the user's is there
-or in Documents, whole, and what stays outside its place is named."""
+or in Documents, whole, and what stays outside its place is named.
+Task 0990a: some files of the app's are saved over with as many bytes, and links lead back into the install or out of it; the
+folder outside is as it was afterwards."""
 import hashlib
 import json
 import os
@@ -9,10 +11,11 @@ import random
 import re
 import shutil
 import subprocess
+import sys
 
 import pytest
 from test_installer_keeps_files import (BL, EXT, INSTALL, LONG_AGO, MINE, PWSH, SHIPPED, UNINSTALL, _aged, _hooked, _install, _pack, _pack_script,
-                                        _put, _repair_script, _sums, ps)
+                                        _put, _repair_script, _sums, _unpack_list, ps)
 
 from fresing_render.core import assets_install as ai
 
@@ -28,6 +31,9 @@ FOLDERS = sorted({"", "Tools", "licenses", "licenses/third-party", "Work", "Rend
                   P + EXT + "data", P + EXT + "core/deep/er", P + "cache/kernels", "_unpack", f"_unpack/{BL}", f"_unpack/{BL}/5.2", "_unpack2",
                   f"{FA}.part-7", f"{FA}.part", f"{FA}.parts", f"{BL}.old", f"{BL}.old/5.2/datafiles", FA, f"{FA}/looks", NEW, f"{NEW}/looks",
                   OLD, f"{OLD}/Work", *(k.rpartition("/")[0] for k in MINE)})
+EDITED = [*(f"{BL}/{k}" for k in SHIPPED), P + EXT + "data/test.blend", P + EXT + "core/x.py", P + EXT + "app_template_files/splash.png",
+          P + "scripts/startup/bl_app_templates_user/fresing_render/splash.png", f"{FA}/b.blend", f"{FA}/looks/c.blend", f"{OLD}/b.blend",
+          f"{OLD}/gone.blend", f"{NEW}/b.blend", f"{FA}.part-7/b.blend", f"_unpack/{BL}/python313.dll"]
 NAMES = ["job.blend", "job é [1].blend", "my part.step", "job.blend1", "b.blend", "draft.blend"]
 
 
@@ -51,7 +57,9 @@ def _made(inst, rng):
         if rng.random() < 0.6:
             _put(inst, {"_unpack/fresing_unpacking.txt": "".join(f"{BL}/{k}\t{len(v)}\t{LONG_AGO}\n" for k, v in SHIPPED.items())})
     if rng.random() < 0.3:
-        _put(inst, {f"{FA}.part-7/b.blend": "b 1.0.5", f"{FA}.part-7/fresing_unpacking.txt": "b.blend\t7\nlooks/c.blend\t1\n"})
+        had = {"b.blend": "b 1.0.5", "looks/c.blend": "c"}
+        _put(inst, {f"{FA}.part-7/b.blend": "b 1.0.5", f"{FA}.part-7/fresing_unpacking.txt":
+                    _unpack_list(had) if rng.random() < 0.7 else "".join(f"{k}\t{len(v)}\n" for k, v in had.items())})
     if rng.random() < 0.3:
         os.rename(inst / BL, inst / f"{BL}.old")                        # a repair that was stopped after its first move
     mine = {}
@@ -60,6 +68,23 @@ def _made(inst, rng):
         if not os.path.lexists(inst / rel) or rng.random() < 0.5:      # (also saved over a file of the app's or the pack's)
             mine[rel] = f"mine {len(mine)} {rng.random()}"
     _put(inst, mine)
+    there = [k for k in EDITED if (inst / k).is_file() and k not in mine]
+    for rel in rng.sample(there, min(len(there), 3)):                   # (saved over, as many bytes, an hour after the install)
+        was = (inst / rel).read_text()
+        mine[rel] = "".join(rng.choice("ABCDEFGH") for _ in was)
+        (inst / rel).write_text(mine[rel])
+        later = os.stat(inst).st_mtime + 3600
+        os.utime(inst / rel, (later, later))
+    if sys.platform != "win32":
+        _put(inst.parent / "outside", {"b.blend": "outside b", "looks/c.blend": "c", "job.blend": "outside job", "installed.txt": "x"})
+        for _ in range(rng.choice([0, 1, 1, 3])):
+            at = inst / rng.choice([f"{FA}/Work", f"{FA}/looks", f"{NEW}/Work", f"{OLD}/Work", f"{BL}/5.2/Work", P + "config/Work",
+                                    P + EXT + "data", f"_unpack/{BL}", "Renders", f"{FA}/draft.blend"])
+            to = inst.parent / "outside" if rng.random() < 0.4 else inst / rng.choice([f"{OLD}/Work", OLD, f"{OLD}/looks", FA, P + "config", "Renders"])
+            if at.parent.is_dir() and not os.path.lexists(at) and to.exists():
+                if at.suffix:
+                    to = next((f for f in sorted(to.iterdir()) if f.is_file()), to)
+                os.symlink(to, at, target_is_directory=to.is_dir())
     for d in (FA, OLD, NEW):
         if (inst / d / "pack.json").exists() and rng.random() < 0.2:
             rng.choice([lambda p: p.unlink(), lambda p: p.write_text("{"), lambda p: p.write_text('{"files": 3}')])(inst / d / "pack.json")
@@ -81,6 +106,10 @@ def _check(seed, mine, inst, home, said):
     have = set(_sums(inst).values()) | set(_sums(home / "Documents").values())
     for rel, text in mine.items():
         assert hashlib.sha256(text.encode()).hexdigest() in have, f"seed {seed}: {rel} is lost\n{said[-3000:]}"
+    if (inst.parent / "outside").exists():
+        out = inst.parent / "outside"
+        assert {p.relative_to(out).as_posix(): p.read_text() for p in out.rglob("*") if p.is_file()} == {
+            "b.blend": "outside b", "looks/c.blend": "c", "job.blend": "outside job", "installed.txt": "x"}, f"seed {seed}: behind a link"
 
 
 # runs many jobs in one PowerShell (a start of its own costs more than the run); a "stop" ends it, the next one goes on behind
@@ -141,6 +170,7 @@ def test_25_installs(tmp_path, path, part):
         mine[seed] = _made(d / "inst", rng)
         if path == "repair" and rng.random() < 0.6 and (d / "inst" / BL / "blender.exe").exists():
             os.remove(d / "inst" / BL / "blender.exe")
+            mine[seed].pop(f"{BL}/blender.exe", None)
         jobs.append({"seed": seed, "script": str(script), "inst": str(d / "inst"), "home": str(d / "home"), "hook": _hook(rng),
                      "log": str(d / "log1.txt"), "done": str(d / "done1.txt")})
     first = _run_all(tmp_path, jobs, "first")

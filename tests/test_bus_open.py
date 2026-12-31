@@ -7,6 +7,7 @@ import pytest
 bpy = pytest.importorskip("bpy")
 from fresing_render.core import vehicles as V  # noqa: E402
 from fresing_render.core.vehicles import bus_frame as F, bus_letters as L, bus_open as O, kit, modular, parts as PT, spec as SP  # noqa: E402
+from bus_shapes import drawn_once  # noqa: E402,F401
 
 LAY = F.FRAME.layout
 ALL = [t.id for t in F.modules("bus")]
@@ -61,12 +62,22 @@ def test_one_text_class_knows_both_rules():
     assert bus_.shape and not train.shape
 
 
-def test_the_page_and_its_fields_take_what_is_typed(monkeypatch):
+@pytest.fixture
+def check_registration():
+    """The next module must be able to register its own copy of the app."""
+    before = hasattr(bpy.types.Scene, "fresing")
+    yield
+    assert hasattr(bpy.types.Scene, "fresing") == before
+
+
+def test_the_page_and_its_fields_take_what_is_typed(monkeypatch, request, check_registration):
     """The whole way: the window's field, the page, the bus, and read back."""
     import fresing_render
     from fresing_render.blender import ops_vehicles as OP
     from fresing_render.core.vehicles import page as PG
-    fresing_render.register() if not hasattr(bpy.types.Scene, "fresing") else None
+    if not hasattr(bpy.types.Scene, "fresing"):
+        fresing_render.register()
+        request.addfinalizer(fresing_render.unregister)
     p = PG.Page(bus())
     monkeypatch.setattr(OP, "page", lambda: p)
     monkeypatch.setattr(OP, "ready", lambda: None)

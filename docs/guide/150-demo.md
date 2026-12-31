@@ -14,15 +14,16 @@ general sizes.
 1. **Help > Make demo project…**, pick **Vessel in a wind park**, then **Make it**. It is made in the background in a
    minute or two; the bottom line of the window shows how far ("Writing the model 1/3", "Importing", "Joints 10/13",
    "Animation"). You can keep working.
-2. To stop it: **Help > Cancel demo project**. Nothing is left behind. The bottom line says "Stopping the demo
+2. To stop it: **Help > Cancel demo project**. The unfinished project is removed. Earlier demos stay. The bottom line says "Stopping the demo
    project …" until every program the build had started has ended (a few seconds); then **Make it** works again, as
    often as you like. If a model cannot be read, the message names its file, and the folder keeps "Make demo log.txt"
    with what happened, line by line.
 3. When it is ready a small window says so: click **Open demo project**. Later: **Help > Open demo project**, or **Demo project** on the start screen and in your favourites: it opens the demo of this version when it is made (the start screen has **Make again** beside it) and the Make window only when it is not. Save
    your own project first: changes that are not saved are lost when another project opens.
 
-It goes to **Documents\Fresing Render\Demo\<version>**: the project "Vessel in a wind park <version>.blend" and a
-folder "model" with the STEP files the app drew. Making it again replaces the demo of this version.
+Each build gets a new **Build-…** folder under **Documents\Fresing Render\Demo** or the folder you chose.
+Inside it, the version folder holds the project and a **model** folder with its STEP files. **Open demo project**
+picks the newest finished build of this version. Earlier builds and your own files stay where they were.
 
 **What is in it** – set up the way you would, with the app's own buttons:
 - **The ship:** a shaped hull – a raked bow with flare and a bulbous bow, a sheer forward, a flat transom with a
@@ -88,7 +89,7 @@ app's own demo needs no kit; a kit adds a demo of its own to the list.
    the kit is now in the list. Adding a newer zip of the same kit replaces the older one.
 3. Pick the kit in the list and click **Make it**: its demo is made in the background like the app's own (the bottom
    line shows how far, **Help > Cancel demo project** stops it). It goes to
-   **Documents\Fresing Render\Demo\Kits\<kit>\<version>**, next to the app's own demo. **Help > Open <kit name>**
+   **Documents\Fresing Render\Demo\Kits\<kit>\Build-…\<version>**, next to the app's own demo. **Help > Open <kit name>**
    opens it. A kit with films puts them in the render queue once ([A demo kit's films](#kit-films)).
 4. **Remove** (next to Add a demo kit…, with the kit picked) takes the kit off the list; a demo already made from it
    stays.

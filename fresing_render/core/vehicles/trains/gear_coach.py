@@ -33,14 +33,14 @@ def bogie(v):
     over = [(end, hi - .06), (X + .18, hi), (X * .70, hi), (X * .42, hi - dip + .03), (0, hi - dip + .03)]
     half = [*under, *over]
     full = [*half[1:-1], *((-a, b) for a, b in half[1:-1][::-1])]
+    # The Far mesh is baked from Near. Keep both side frames up to the spring seats.
+    s.boxes += [((2 * end, .2, top - lo + dip), (0, k * y, (top + lo - dip) / 2)) for k in (1, -1)]
     if not v.near:
         s.both(M.slab("BOGIE SIDE", B, np.array(full), SIDE, y - .07, y + .07, 0))
         for x in (X, -X):
             s.box("AXLE BOX", B, (x - .15, x + .15), (y - .05, y + .13), (r - .13, r + .17), 0, 0, both=True)
         s.box("AIR SPRING", "black", (-.26, .26), (y - .24, y + .22), (hi - dip, top), 0, 0, both=True)
         s.box("BOGIE MIDDLE", "chassis", (-.22, .22), (-y, y), (lo - dip, hi - dip), 0, 0)
-        for k in (1, -1):
-            s.boxes.append(((2 * end, .2, hi - .5), (0, k * y, (hi + .5) / 2)))
         return s.ready()
     outline = rounded(full, [.20, .22, .10, .03, .05, .10, .18, .22, .22, .18, .10, .05, .03, .10, .22, .20], v.pick(6, 3, 1))
     s.both(M.slab("BOGIE SIDE", B, outline, SIDE, y - .075, y + .075, v.pick(.010, .006, 0)))

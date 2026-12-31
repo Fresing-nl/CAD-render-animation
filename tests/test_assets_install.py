@@ -200,7 +200,7 @@ def test_an_own_file_with_a_name_the_new_pack_uses_is_kept_under_another(zips, t
     (cur / "pack.json").write_text(json.dumps(data), encoding="utf-8")
     (cur / "LICENSE-ASSETS.txt").write_text("my own text")
     res = ai.swap(str(inst), APP)
-    assert res["state"] == "swapped" and res["carried"] == ["LICENSE-ASSETS.txt"] and not res["failed"]
+    assert res["state"] == "swapped" and res["carried"] == ["LICENSE-ASSETS (own).txt"] and not res["failed"]
     assert (cur / "LICENSE-ASSETS (own).txt").read_text() == "my own text"
     assert (cur / "LICENSE-ASSETS.txt").read_text() != "my own text"
 

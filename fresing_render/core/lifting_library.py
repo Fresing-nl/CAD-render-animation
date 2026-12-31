@@ -586,13 +586,7 @@ def chart_hash(item_or_data) -> str:
         if tables:
             rated["tilt"] = [dict(t.config, tilt=t.tilt, still=_kg(t.still), moving=_kg(t.moving)) for t in tables]
         return _rating_hash(rated)
-    charts = []
-    for c in _read_charts(data, mass, length, []):
-        charts.append({
-            "config": {k: (round(v, 6) if _num(v) else v) for k, v in sorted(c.config.items())},
-            "radius": [round(r, 6) if _num(r) else r for r in c.radius],
-            "capacity": [None if x is None else (round(x, 3) if _num(x) else x) for x in c.capacity],
-        })
+    charts = [_chart_rating(c) for c in _read_charts(data, mass, length, [])]
     charts.sort(key=lambda c: json.dumps(c, sort_keys=True))
     wll = data.get("wll")
     if isinstance(wll, dict):
@@ -605,6 +599,14 @@ def chart_hash(item_or_data) -> str:
                               if k in ("still", "moving") and isinstance(t[k], list) else t[k]) for k in sorted(t)}
                          if isinstance(t, dict) else t for t in data["tilt_charts"]]
     return _rating_hash(rated)
+
+
+def _chart_rating(c):
+    return {
+        "config": {k: (round(v, 6) if _num(v) else v) for k, v in sorted(c.config.items())},
+        "radius": [round(r, 6) if _num(r) else r for r in c.radius],
+        "capacity": [None if x is None else (round(x, 3) if _num(x) else x) for x in c.capacity],
+    }
 
 
 def _kg(values):
@@ -655,6 +657,8 @@ def clear_sample(item_or_data) -> str:
     if isinstance(d, str) and d and chart_hash(data) == d:
         raise LibraryError(SAMPLE_STILL)
     data["sample"] = False
+    if any(c.sample for c in _read_charts(data, *units_of(data), [])):
+        return "The SAMPLE mark stays on the unchanged sample charts."
     return "The SAMPLE mark is off: the charts are your own now."
 
 
@@ -1232,7 +1236,10 @@ def set_charts(data: dict, entry: Entry, replace: bool = True) -> dict:
     mass, length = units_of(data)
     new = entry.dicts(mass, length)
     if replace:
-        for chart, settings in zip(new, previous_chart_settings(data, entry)):
+        samples = [_chart_rating(c) for c in _read_charts(data, mass, length, []) if c.sample or data.get("sample")]
+        for chart, incoming, settings in zip(new, entry.charts, previous_chart_settings(data, entry)):
+            if samples and _chart_rating(incoming) in samples:
+                chart["sample"] = True
             if settings is not None:
                 chart["includes_hook_block"], chart["wind_max"] = settings
     data["charts"] = new if replace else list(data.get("charts") or []) + new

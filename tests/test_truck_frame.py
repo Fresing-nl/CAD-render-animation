@@ -37,16 +37,17 @@ def _box(key, level):
 
 def _slices(p) -> list:
     """The points of a part of a body, in pieces of 0.25 m along the truck when it stands slanted (a tipper that is up): one box round all of it
-    would fill the air under it."""
+    would fill the air under it. An arm that reaches out sideways at a slope (0894e): in pieces of 0.15 m across the truck."""
     size = np.ptp(p.V, axis=0)
-    if size[0] < .5 or size[2] < 1.5:
+    k, step = (0, .25) if size[0] >= .5 and size[2] >= 1.5 else (1, .15) if size[0] < .5 and size[1] >= .6 and size[2] >= .2 else (0, 0)
+    if not step:
         return [p.V]
     A = p.V[p.T]
     E = np.concatenate([A[:, [0, 1]], A[:, [1, 2]], A[:, [2, 0]]])
     t = np.linspace(0, 1, 1 + int(np.linalg.norm(E[:, 1] - E[:, 0], axis=1).max() / .05))[:, None, None]
     Q = (E[:, 0] * (1 - t) + E[:, 1] * t).reshape(-1, 3)
-    i = np.floor(Q[:, 0] / .25).astype(int)
-    return [Q[i == k] for k in np.unique(i)]
+    i = np.floor(Q[:, k] / step).astype(int)
+    return [Q[i == n] for n in np.unique(i)]
 
 
 _PIECE: dict = {}

@@ -466,8 +466,7 @@ class FRESING_OT_xv_drag(bpy.types.Operator):
         if way is None and self.start_off.length > 1e-9:
             way = self.start_off.normalized()
         self.region, self.rv3d = context.region, context.region_data
-        self.lp_rot = xviews.logic.world(build.logical_parent(self.ob)).to_3x3() \
-            if build.logical_parent(self.ob) is not None else None
+        self.lp_rot = xviews.turn_of(self.ob)            # (task 1000a: a carried piece goes as it stands now)
         self.typed = ""
         self.times = []
         self.now = self.start_off.copy()
@@ -501,7 +500,7 @@ class FRESING_OT_xv_drag(bpy.types.Operator):
         self.drawn = 0.0                          # metres drawn along the way since the base (the mouse's)
         w = xviews.world_at(self.ob, self.now, self._share())
         c = w.translation
-        wd = (self.lp_rot @ self.way) if self.lp_rot is not None else self.way
+        wd = self.lp_rot @ self.way
         size = max(0.05, max(self.ob.dimensions) if self.ob.type == "MESH" else 0.1)
         self.m_per_px = pixel_size(self.region, self.rv3d, c)
         a = l2r(self.region, self.rv3d, c)

@@ -450,6 +450,8 @@ PLACES = {
         "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: The discs have their dark ring; the texts need palette().under."),
     B + "ui_maker_generate.py": row("The kinds' pictures on the Generate… page (preview) + alert", "icon/picture", "no", OUT_, "Pictures of content."),
     B + "ops_maker_presets.py": row("A ready-made hall's picture from above (preview) + alert", "icon/picture", "no", OUT_, "Pictures of content."),
+    B + "maker_cleanup.py": row("Checks generated image pixels for edits before cleanup", "n/a", "no", OUT_,
+        "Task 1006i. Reads image data without drawing anything in the interface."),
     B + "maker_plan.py": row("The workshop's plan picture (image pixels)", "icon/picture", "no", OUT_, "Content: a picture of the plan."),
     B + "own_gear.py": row("Previews of an own lifting item (icon_pixels_float)", "icon/picture", "no", OUT_, "Pictures of content."),
     B + "workshop_crane.py": row("Workshop crane picture (image pixels)", "icon/picture", "no", OUT_, "Content."),
@@ -496,6 +498,12 @@ PLACES = {
     B + "maker_car_park.py": row("Car parks: ground, lines, concrete, cars (materials' colours)", "n/a", "no", OUT_, "Task 0895c: render content."),
     B + "ops_maker_car_park.py": row("Clicks on the 3D view (an outline, a surface): drawn by ops_maker_water's own colours; its .pixels() is a "
         "distance, no picture", "on the 3D view", "no", FINE, "As ops_maker_water.py."),
+    # --- task 0904c, 30 Dec 2026 --------------------------------------------------------------------------------------
+    B + "maker_rails_view.py": row("A track taken hold of in the 3D view: its line blue (red where it does not fit), points blue / yellow (picked) / "
+        "orange (under the mouse), each over a dark one; the bend's radius and the problem's words white with a dark shadow", "on the 3D view", "no", FINE,
+        "Every line, point and word carries its own dark under-line or shadow: readable on a light 3D view too."),
+    B + "ops_maker_rails.py": row("The light form while drawing (blue, red); the tracks on the Map picture", "on the 3D view", "no", FINE, "As maker_rails_view.py."),
+    B + "ui_maker_rails.py": row("The problem row in the theme's alert red", "panel", "yes", FINE, "The theme's own colour."),
     B + "ui_maker_car_park.py": row("The problem row in the theme's alert red", "panel", "yes", FINE, "The theme's own colour."),
 }
 

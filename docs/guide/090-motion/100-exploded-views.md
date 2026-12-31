@@ -75,10 +75,22 @@ while the picture is made – they are never part of your project.
 Pick **Realistic take-apart** in **Kind** and press **Explode**. The app takes the model (or the sub-assembly) apart the
 way a fitter would: it looks for each piece's **free way out** – the direction it can slide without running into a
 piece that is still in place – and works out an **order that works**: the screws, bolts and nuts first (each head first
-along its own axis), then what they held, outer pieces before inner ones. The biggest piece stays where it is.
+along its own axis), then what they held, outer pieces before inner ones. What the machine stands on stays where it is.
+
+<img class="panel" src="img/xviews_realistic.png" alt="The Exploded views window on a realistic take-apart: Explode, the pieces and rounds, Nothing goes through anything on the way, Starts with: HOUSING, and the clicked pulley with its part of the slider">
 
 - **Each piece leaves in its own part of the Shown slider**: drag **Shown** from 0 % to 100 % and the pieces go one
   round after another – at 0 % everything is together, at 100 % everything that can leave has left.
+- <a id="starts-with"></a>**Starts with** says which piece stays while the others leave: put together again, the assembly **starts with it** – it
+  is step 1 of the [assembly instructions](#assembly-instructions). The app fills in the widest piece that stands on the
+  ground (or the frame above it, when the machine stands on small feet; the biggest piece when nothing stands flat;
+  the cabinet, when a machine stands in one and could not get out otherwise).
+  Click the button and pick another piece in the list – the clicked one is near the top – and the order is worked out
+  again. Other pieces that stand on the ground leave as late as they can.
+- **Nothing goes through anything on the way.** The app tests the pieces as they move, also against the ones already
+  parked in the air: a piece in the way is parked further out, or the next one waits or takes another way. The line under
+  **Explode** says so. When you move a piece or type its part of the slider yourself, the line names the pairs that go
+  through each other and where on the slider: "Goes through each other: PIN and ARM at 45 %".
 - **Click a piece**: its row says its way and its part of the slider ("PULLEY: along its round axis, 316 mm, 17–33 % of
   the slider"). **From** and **To** give it another part of the slider; **Reset this part** gives back the one the app
   worked out.
@@ -91,7 +103,7 @@ along its own axis), then what they held, outer pieces before inner ones. The bi
 - A piece with **no way out stays** where it is, and its row says what blocks it ("no way out – stays (blocked by …)").
   A bolt drawn through a part that has no hole for it is held by that part: make them leave together, or keep one in
   place.
-- **Spread** only changes the distances: the ways and the order stay.
+- **Spread** changes the distances. The ways and the order stay, unless a piece would then run into a parked one.
 - On a big sub-assembly (several hundred pieces) the window shows **Working out the ways out … %** with **Cancel** while
   helper programs share the work; the window stays usable meanwhile. **Ctrl+Z** while it works stops it (nothing is
   placed) and then undoes your last step, as usual – Esc or Cancel only stops it. Explode works it out again after the model

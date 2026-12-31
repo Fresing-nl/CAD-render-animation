@@ -116,3 +116,186 @@ Then: what the maker made for something goes with it, when nothing else uses it 
 ---
 
 ## Reports
+
+### 1006c – The digging film · 30 December 2026
+
+**Point 1 can land alone.** Pick `711a40e67` for the opening, tests, guide and What's new. Its parent has exactly the tree of the revised 0925 (`ad7b57975`). Points 2 and 3 follow in `1e14f59da` and `09602ad72`. The branch also keeps the checkpoint pushed before reading the lead's answer.
+
+**Repeated all three findings before changing the code.** I used the 1002b rack pickups, drive, depth slide and travelling opening, without camera cuts or captions. The automatic beach boundaries varied slightly. Cable run came from 0879b in a separate checkout only.
+
+1. At frame 304 the tool was at (−28, 9.55) m. The 12 m opening still ran from (−9.50, 39.82) to (−21.50, 39.97) m. Now it runs from (−28, 20.50) to (−28, 8.50) m. The tool stays inside from frame 277 through 314, and 214 through 266 in the shorter rehearsal. Build checks the room at full opening, so an intentional opening or closing step is quiet. A 20 cm opening used to give no warning. Now it names frame 1. Another test starts at 41 and first misses at 43.
+2. Both lifts at the 16 m turn blamed moves of 21.01 and 20.82 m. Only the height changed, by 45 mm. Both now name the bend at 16.0 m. Both lifts stay at 44 m. The tests distinguish a 5 m displacement, driving too early and a 44 cm height difference. A bend 2 m into the spare lane formerly missed by 2.83 m. The lift now leaves it on the ground and keeps room for sliding. The test checks the join and the handover.
+3. At frame 123, Cable 2 against DIGGING ARM measured 20.48 mm with Check hoses on and disappeared with it off. This still works. The tooltip test failed on the old words. The tooltip and guide now distinguish the check against parts from Build's own cable checks.
+
+**Geometry.** The old line lost a return just 25 cm beside the first leg. The new one checks the smoothed line against every picture and preserves sharp turns. The lowering swing test still passes. Two tests cover 200 seeded routes of 1–6 legs using clipped segments and Blender's evaluated opening. All 18,810 tool positions fit. The largest distance to the line was 9.99 mm. Both nearest-piece calculations also match the original sums exactly, including ties.
+
+**0925.** I opened the same 10.2 m slot test film on the revised branch and here, with a 27.5 m opening and Ahead 4 m. All 426 pictures matched byte for byte for the evaluated vertices of the cut line, body and marks and the opening, dug and bench attributes. Live soil updates were held during comparison. The clips folder has the finished movies but no source project or camera script. A pixel comparison of the original shots remains unverified.
+
+**Build.** Linux, Blender 5.2.3. Single rehearsal Builds took 142.35 → 135.38 s (44 m) and 115.58 → 91.32 s (16 m) with other work running. The test counts one read of the film including the new warning. With poses already recorded, these are the cut's main-thread CPU seconds on the same slot film with fixed parts added, middle of five alternating runs. Line points, stations, tops, lows and reached distances matched exactly every time.
+
+| Parts | Revised 0925 | 1006c |
+| ---: | ---: | ---: |
+| 2,000 | 1.099 | 0.931 |
+| 10,000 | 2.008 | 1.958 |
+| 25,000 | 3.935 | 3.678 |
+
+An earlier trial including a fresh Blender pass through all 426 frames each time gave 6.03 → 6.03, 26.43 → 29.23 and 73.41 → 69.90 CPU seconds. The 10,000-part result was slower. These timings varied under load. There is no extra pass. I make no general speed claim.
+
+**Checks.** On the revised base, 89 passed. These were 28 cut, slot, water-drop and queue checks, 37 lift and digging checks and 24 guide checks. The browser test used local Chromium through Playwright after the command-line browser timed out. The guide built. The tooltip scan found none missing and 14 unrelated weak entries. Function list, test grouping, task list and change checks passed. Before updating 0925 the broader ground and lift runs passed 71 and 154 tests respectively. A separate 0925 speed check missed its limit once after its reference calculation got faster. Reusing the distance arrays in the digging calculation restored the margin without changing the sums.
+
+**Model and effort.** Assigned GPT-6.3 Astra · High. High was appropriate for the geometry and for separating machine motion from cable error. This Codex session identifies itself as GPT-6 and exposes no more precise model or effort setting to verify.
+
+### 1006j – STL and 3D page of a large model
+
+Built on `main` plus 0987a. Kept both reports at the merge conflict in the 0982 task file. Reproduced both findings before changing code. The regression tests first counted eight temporary meshes for eight assemblies and three bounds calls for a page with two cameras. Now both counts are one on an unchanged model.
+
+- Single STL above 1,000 parts keeps assembly order and reuses one mesh. Each batch stops at 32,000 vertices plus triangles, finishing the current part. Blender still writes the normals. Check the counts and lengths, join the binary records and replace the destination only on success. A large individual part must still fit. Disk needs room for the new file and a batch alongside any old file. The operator also collected shown parts twice. It now uses the checked list.
+- Plain static pages reuse the centre only for the same parts, frame and unchanged scene. A picked sharp spot keeps its own target. `cameras.focus_distance` takes no centre, so the page uses the same projection and behind-camera rule locally. Animation, surroundings and changes during export keep the original camera calculation. This includes some first exports and releases of temporary evaluated meshes.
+
+Linux AMD EPYC 9V74, four CPU quota, 16 GiB, bpy 5.2.3. Review 0997e's shared 70 mm cube grid, 100 parts per assembly, three heights, ISO camera. Median wall seconds of five, before → after. Page times alternate old and new after warming each once. Peak process RSS in MiB from separate fresh processes per size and export, five runs each, including setup. Machine load varied.
+
+| Export | 2,000 | 10,000 | 25,000 |
+| --- | ---: | ---: | ---: |
+| STL seconds | 0.539 → 0.444 | 3.677 → 2.418 | 13.257 → 7.528 |
+| STL peak MiB | 527.3 → 502.3 | 761.5 → 756.8 | 1230.1 → 1225.7 |
+| 3D page seconds | 0.533 → 0.502 | 1.444 → 1.504 | 3.268 → 2.856 |
+| 3D page peak MiB | 735.4 → 732.5 | 986.9 → 990.4 | 1465.1 → 1466.8 |
+
+Page wall time rose about 0.06 s at 10,000 despite halving the bounds calls. Times above are with no other test running for the page pairs. With tests alongside, 2,000 and 10,000 took 1.216 → 1.281 and 2.095 → 2.540 s. Peak page memory varied by up to 4 MiB. No claim for 100,000 or out-of-memory conditions.
+
+Compared STL, GLB and HTML byte for byte at all three sizes. Checked 12 triangles per cube and no GLB problems. Tests also compare hidden, shared, mirrored, rotated and modified parts, separate files, sharp spots, a camera facing away and a house excluded from the camera bounds. Cancel and truncated output keep the prior file. Export offers mm and m. Tested with measurements set to inches and a test-only 1000/25.4 file scale. No controls or steps changed.
+
+Local mesh, page, faces, film and regression tests gave 49 passes and one browser skip. Final regression file alone gave 10 passes including the added modifier case. Extra Chromium check over loopback with software rendering was inconsistent. At 250 ms the camera could still be at the start. With 2.5 s waits one run missed frame 110 by 0.087° against 0.05°. The original and new film GLB and HTML matched the failing run byte for byte. Replaying both against the fixture passed position, angle and field of view at frames 13, 75 and 110 with identical results (0.00030° at 110). No browser or tolerance change committed.
+
+Assigned GPT-6.3 Astra · Medium. The scope fit Medium. The session identifies itself as GPT-6 Codex without a verifiable picker label or effort. One full run requested on `task/1006j-quick-hand-out` for the lead to read.
+
+### 1006d – A print file with no flat triangle
+
+- Repeated 1002b #5 with the Draft box and slide from 0879b (8ac139fb6) in a scratch copy, then ran the print job on main and this branch. At 1 ∶ 100 each format had 17 flat triangles by colour group (including STL 1756) and nine by sub-assembly. At 1 ∶ 150 by colour group both had zero.
+- Two flat neighbours could swap an edge back and forth for all 20 rounds. Now only a neighbour with area gives up the long edge. Both new triangles must have area before the next pair is tried. The checks use the corners in the finished files, count each edge once each way and check shells separately. A failed piece is named. Two touching or overlapping plate objects stop Make with both names.
+- Two more cases found by the print tests. Four decimal places joined the edges of a belt, so 3MF retries with seven when rounded corners leave bad edges. Two blocks touched even though the bed calls for 3 mm between them. The extra file `core/print_pieces.py` is needed because only packing knows the bed limits and the areas to keep free. It now reserves the gap around each footprint, even with the centre free. On the 2 mm grid that allows 4 mm and can cost another bed. The guide addition in `060-import.md` explains the warning.
+- The new tests failed before the fixes. For the independent test install trimesh, lxml and networkx alongside the test dependencies and run `python -m pytest tests/test_print_files.py`. It skips that one test without them. Locally trimesh 5.2.6 read 300 seeded models (flat fans, convex hulls and bored hulls) at 1 ∶ 10, 25, 50, 100 and 150 in both formats. All 3,000 closed, consistent winding, every triangle above zero area and volume within 0.1% of the source. No reader repair, only joining STL corners.
+- Box after the fix, including the gap tests, independently read as above. All 50 objects closed, none flat, largest volume difference 0.00077% or less. One bed per job, one slide, 48.50 / 32.33 mm travel at 1 ∶ 100 / 150, 0.20 mm clearance. No physical print.
+- Same four-core Linux worker. Median of five alternating writes, reads and checks of all STLs, plate and gap test, same source solids packed by each version. Sizes in bytes for those files. Excludes making the solids and PDF. Other tests shared the worker so times are indicative.
+
+| Box | Pieces | Flat per format before → after | Seconds before → after | Bytes before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Colour group 1 ∶ 100 | 11 | 17 → 0 | 3.504 → 1.681 | 3,313,196 → 3,313,133 |
+| Colour group 1 ∶ 150 | 7 | 0 → 0 | 0.825 → 0.646 | 1,672,090 → 1,672,086 |
+| Sub-assembly 1 ∶ 100 | 4 | 9 → 0 | 3.543 → 1.138 | 3,446,493 → 3,446,327 |
+
+- 108 print tests passed locally. Guide built, 23 guide tests passed directly. The browser test timed out because Chromium blocks file URLs here. Its unchanged checks passed with Playwright loading the generated HTML into Chromium in memory. Opening the guide from disk remains for CI.
+- Codex GPT-6. The brief names GPT-6.3 Astra · Medium. The exact picker label and effort are unavailable here. The allocation was enough. No subagents. One full run requested for the lead to read.
+
+### 1006b – Lanes, cabs and bogies
+
+Built on `task/1006b-lanes-cabs-bogies` from main with 0629e (31b4e1a5) and 0905d1 (afdca9fc). No queue or merge to main.
+
+- **1002c 4.** On the 400 m motorway, seed 5, gap 30 m, both traffic sides, all 21 lorries and all 19 trailers stood at ±4.4 m. Now all 21 lorries and 20 trailers stand at ±8 m. The draw depends on the lane. Only `vehicle_sets.lanes` interpreted the number for placement. It now asks `roads.outer_lane`. Checked every road kind, both traffic sides and ordinary roads with four and six lanes.
+- **1002c 5 and saved trains.** The hood, three-axle shunter and middle cab all accepted the upright cab. The second `needs` hid the check. Bend width is now `required_width`. Choosing the cab or adding that locomotive fails with “This cab needs a locomotive with one long box”. A saved three-car row gave no warning before. It opens with the same choices and names vehicle 2 in the faults list. No change to the saved format. A source test catches repeated methods in any app `Layout`.
+- **1002c 6.** In Blender 5.2.3 the Far coach went from 144 vertices, lowest +1.090 m, to 432, lowest −0.024 m (wheel flange). Both sides of both bogies are present. Far reads Near, so the bogie now supplies its side frames there. The electric bogie had the same problem. Far wheelsets have two eight-sided faces. The whole stays within 300 triangles.
+- **All 83 designs.** Before the fixes, the Far low point differed by over 30 mm on 82 designs. The top differed on 15 at Far and 11 at Light. Tests compare bottom, top and total height with Near at every distance, using the assembled Far geometry without textures. The extra shape files are `trains_plain/wagons.py` for stakes, tank tops, hatches and coal, `trains/roof_air.py` for lifting eyes and `trains/end_gangway.py` for the low cable of the suspended tram section. The shared distance rules in `train_frame.py` leave 0905c1's locomotive files alone. Only `bogie` changed in `gear_coach.py`. Shape revisions keep older cached pieces separate. Updated the tested limits and bend call in `tasks/0905/TRAIN-API.md`, the road guide and What's new.
+- **Local checks.** Linux, Blender 5.2.3. 393 passed across train frame, examples, looks, noses, texts, the new regressions, many vehicles and three road lane checks. Two more Blender road placement tests passed. Guide built, 23 guide checks passed directly. Chromium blocked the file URL, so the remaining browser check passed with the same page and assertions via Playwright on loopback. Windows and GPU rendering untested here. One GitHub `[full run]` for the lead to read.
+- **Model.** Codex (GPT-6). The requested setting was GPT-6.3 Astra · Medium. The exact picker label and effort were unavailable to verify. Medium seems appropriate for the logic fixes. Checking every train exposed more shape work than the coach example suggested.
+
+### 1006i
+
+**Cause.** Repeated 0997f on f6eac6630. The first 25k terrain went from 0.531 s to 1.455 s after taking away the yard. Same RGB, 42 extra IDs (30 materials, 4 images, 2 node groups, 2 collections, 2 objects, a mesh and a light). Removing the workshop left 39. In disposable copies I split off the lamps, then took out the materials, groups, remaining objects and pictures in batches. The extra time survived. An empty collection alone was cheap. Splitting the workshop hooks isolated `maker_doors.finish`, even with **no doors and no new IDs**.
+
+The review grid has a model root but starts with an empty Structure list. The door hook called `tree.count_models`, which built 25,251 rows. In a separate 25k control the scalar model count alone cost 0.736 s per picture, the hook alone 1.046 s, clearing **only those rows** 0.670 s. All three rendered the same pixels. The fix skips that count when there are no doors to finish. Making a door and removing the last one still count. Normal imports can already have those rows. This change leaves an existing list alone.
+
+**What goes with the yard.** A slab no longer reserves the hall's spare looks and wear map. An empty site needs no lamp rig. The last yard can give up the workshop created for it. A prior workshop, plan, paint or another yard stays. On removal or a change of surface the mixer sheds only stamp slots no longer present in the terrain shares, including concrete aprons. The ground refresh now sees the cleared workshop footprint.
+
+I checked the task list for the additional files. `maker_cleanup.py` records session IDs and fingerprints at creation, checks for edits and releases unused dependencies in order. `maker_looks.py` and `floor_looks.py` know which looks and wear map they created. `ground_looks.py` owns the mixer, looks and pictures, `shore_sand.py` the empty shore groups, and `maker_scatter.py` the plant sources, looks and groups. Workshop removal also protects copies, other links and the off-scene light. No file format change or general orphan purge. Unknown resources (including those from a previous session), edited or shared resources and fake users are kept. Ownership history is bounded to 4,096 entries with at most 32 states each, so evicted entries are also kept.
+
+**Yard measurements.** Linux AMD EPYC 9V74, four CPUs, bpy 5.2.3 LTS. Run `tests/bench_1006i.py` as in its header for each size. Fresh processes, 0997f grid, terrain and wide camera, Cycles CPU 96 × 54, one sample, persistent data. Warm frame 14, median seconds of frames 15–19 including the queue's PNG write. The check compares all decoded RGB bytes with the old checkout for each phase and with the initial terrain after removal. It compares all ID identities on every cycle.
+
+| Parts | Base before / with / after | Fixed before / with / after 1 / after 20 | IDs before and after each removal | Blender memory before → after 20 | RSS MiB before / after 1 / after 20 |
+|---|---|---|---|---|---|
+| 2,000 | 0.0697 / 0.1200 / 0.1144 | 0.0648 / 0.0867 / 0.0787 / 0.0733 | 2,136 | 195.8 → 196.1 MiB | 698 / 756 / 746 |
+| 10,000 | 0.2224 / 0.3990 / 0.4193 | 0.2282 / 0.2544 / 0.2510 / 0.2860 | 10,216 | 499.2 → 499.2 MiB | 1,113 / 1,195 / 1,186 |
+| 25,000 | 0.5096 / 1.1256 / 1.1476 | 0.5449 / 0.5915 / 0.6172 / 0.6165 | 25,366 | 1.04 → 1.04 GiB | 1,908 / 2,036 / 2,039 |
+
+All comparisons passed. New Structure rows went from 2,021 / 10,101 / 25,251 to zero. At 25k the base still held 1.17 GiB of Blender memory after removal. **Limit of the measurement.** Time and resident memory do not return exactly to the cold readings. The largest RSS increase happened on the first cycle. I repeated the 25k check after the workspace resumed, with one full draw, render and remove as warm-up. Over the next 20 cycles the median went from 0.5171 to 0.5028 s, Blender stayed at 1.04 GiB and RSS went from 2,040 to 2,052 MiB. I cannot assign all process memory to individual Blender IDs. The tests enforce work, identity and picture equality independently of those readings.
+
+**Other extras.** Independent runs on the same machine, one extra per scene. Each cell gives seconds per picture before / with / after. These survey runs overlapped other local work, so small speed differences are inconclusive. Rows without a build label are the unchanged paths surveyed on the base. Counts omit the two Open ground objects and meshes rebuilt in place of their predecessors when switching backgrounds.
+
+| Extra | 2,000 | 10,000 | 25,000 | Left after removal |
+|---|---|---|---|---|
+| Detailed factory hall | 0.040 / 0.048 / 0.043 | 0.175 / 0.223 / 0.215 | 0.731 / 1.089 / 0.769 | 16 materials, Studio image |
+| Three roads | 0.118 / 0.117 / 0.134 | 0.237 / 0.264 / 0.314 | 1.072 / 1.181 / 1.134 | 3 materials, 2 groups, 3 images, roads collection |
+| Terrain, base | 0.041 / 0.123 / 0.052 | 0.211 / 0.332 / 0.244 | 1.854 / 0.976 / 1.006 | 8 groups, 13 images |
+| Terrain, fixed | 0.041 / 0.105 / 0.058 | 0.334 / 0.604 / 0.376 | 1.409 / 1.579 / 1.686 | None |
+| Plants, base | 0.070 / 0.104 / 0.080 | 0.338 / 0.296 / 0.274 | 1.621 / 1.715 / 1.877 | 14 materials, 2 groups, 2 collections |
+| Plants, fixed | 0.113 / 0.214 / 0.157 | 0.414 / 0.811 / 0.813 | 0.884 / 1.184 / 1.298 | None |
+| Detailed sea | 0.040 / 0.121 / 0.045 | 0.184 / 0.421 / 0.259 | 0.907 / 1.123 / 0.998 | 3 materials, 3 groups |
+| One town truck | 0.039 / 0.164 / 0.050 | 0.190 / 0.342 / 0.222 | 0.844 / 2.312 / 1.504 | 76 materials, 18 groups, 2 images, 2 collections |
+| CAD cable | 0.052 / 0.053 / 0.078 | 0.201 / 0.252 / 0.329 | 0.769 / 1.161 / 1.232 | Power cables and Unsorted materials |
+| Bottom track | 0.044 / 0.051 / 0.043 | 0.215 / 0.245 / 0.317 | 0.734 / 1.257 / 1.251 | Flex parts collection |
+| Live soil | 0.088 / 4.315 / 0.096 | 0.424 / 4.809 / 0.489 | 0.900 / 4.160 / 0.932 | Pool of 74 objects, 72 images, 10 meshes, 8 groups, 4 materials, 1 collection, plus 6 rebaked action IDs |
+| Full rain | 0.035 / 0.357 / 0.043 | 0.246 / 0.902 / 0.235 | 0.654 / 1.823 / 1.161 | None |
+
+Same views and setup functions as 0997f, first truck position, terrain before the roads and plants. For soil I unticked the parts, refreshed, rebaked and prepared. For tracks and cable I imported `test_tracks.step`, used the bottom drive, support roller, idler and link, or read CABLE with `paths.read_cad`. The track made no visible difference in this wide view. Terrain and plant RGB checksums agreed across builds. **Cable control** differed after removal at all sizes. On base at 2k, Unsorted had 2,000 users on the originally bare grid. Clearing only that shared mesh's new material slot in a disposable scene restored the starting RGB checksum. The imported meshes retained their materials. I left these other subsystems and their caches alone. The table counts new IDs, which can include replacements and resources still in use.
+
+**Local checks.** Seven cases failed against the original code, covering the count with and without an existing list, 20 cycles, the workshop rig, plants, paint and terrain sharing. I also saw the shared-object, shared-collection and pre-existing empty workshop tests fail before their guards. The final regression suite has 13 passing cases. It includes the actual Blender remove operator with undo, redo and a second removal after undo, exact height and share arrays, unchanged IDs, decoded pictures and zero calls to count models on the yard path.
+
+- The broad maker run had 233 passes, two standalone Blender skips and nine site failures from an extra reference to aprons in the move function. I removed that reference. The rerun covering all site tests, removal, shore sand and hall floors passed 73. The last run covering removal, 0700, workshop and ground looks passed 81. These sets overlap. Undo ran with bpy 5.2.3. I had no matching standalone executable for the road and surroundings checks.
+- Built the guide and checked the new wording. All 34 guide and source checks passed across runs. For the browser check Chromium's virtual clock timed out even on an empty page. I used the same test and assertions with headless Chromium driven by Playwright, waiting for the page's result on a real clock.
+- Separate manual checks removing a hall and yard in either order, changing the paving, and removing terrain or plants restored the starting counts by ID type and name.
+
+**Handoff.** TASKS assigned GPT-6.3 Astra · High. The session identifies itself as GPT-6 Codex and does not expose the exact picker variant or effort. High was appropriate given the risk of deleting shared work. No subagents. One `[full run]` requested on `task/1006i-nothing-stays-behind` for the lead to read.
+
+#### 30 December, afternoon follow-up to run 52744165648
+
+Reproduced both failures on ea9df9749. The colour inventory flagged the generated image pixels read by `maker_cleanup.py`. I added its entry in `tools/colour_inventory.py`. That read checks a texture for edits and draws nothing in the interface.
+
+The same clicks left 79 objects in Client view and 78 with full access. I isolated the extra object, the workshop's off-scene lamp. Only the Client view mark, selection lock and transform locks changed. Cleanup mistook the temporary locks for an edit. A read-only helper in `lock.py` now supplies the original settings for the fingerprint. The lamp stays locked throughout the comparison. The new lamp test failed before the fix. Its other cases protect a user's selection lock, a single rotation lock and a custom property.
+
+Both named tests now pass. The independent workspace and Client view lock suites passed all 71 cases, and colour inventory and 1006i passed all 20. The strict colour scan passed. A separate bpy probe tried all 1,024 lock combinations on both existing and new objects. All 2,048 reads matched the settings before locking, left the live lock intact and agreed with the subsequent unlock. One further `[full run]` requested for the lead.
+
+### 1006e – Saves by content
+
+`task/1006e-saves-by-content` from `30ae0d20a` plus 0983 `3f16879cb`. Codex (GPT-6). The brief specifies GPT-6.3 Astra · High. I cannot verify the picker label or effort here. High is appropriate given the risk of losing a save. No subagents.
+
+**Safety first, commit `482424ccb`.** Repeated 1002a 1. With equal size and time, both Save and Restore lost “them” from the backups, even with an edit in place. A wrong `.blend1` also passed the full-disk check. Now SHA-256 identifies the bytes, a retained copy is read back and the source checked again, and Restore removes a duplicate only if the two actual copies match. A server setting only the date later makes no extra backup. Updated the backup section of `docs/guide/020-start-here.md` to explain this.
+
+**0997a.** Repeated the second Blender write. One immediate backup in the same event loop turn may now copy the checked save through the usual temporary file and verify its checksum. A changed disk file, an edit, undo, open, failure, uncertainty or a later turn means a fresh write. Restore always writes the live work. A script can change scene or object properties without setting Blender's dirty flag. Tests caught both cases, so the shortcut also compares those values and the texts.
+
+The review's switch to a small project and back caused one recount per save. Staying in the same project already sometimes reused the list. Dropping the panel tree three times made three unnecessary recounts. With no tree a re-parent could **miss** a recount and leave a part on the wrong model. The saved rows now depend on scene membership, CAD parents, kinds, names, IDs, statistics and workshop data. Undo, redo and open clear them. We still read the inputs on each save because custom properties can change silently. Unchanged inputs skip counting, sorting and writing. The three moves now give zero recounts.
+
+**Milliseconds, median of five for each column.** Same Linux AMD EPYC 9V74, four CPUs, local disk, Blender 5.2.3 bpy with Fresing registered. Before = `477aa7851`. One root, 100 parts per assembly, shared cube, names, IDs, kinds and group as in 0997a. Move one part, update, `save_as_mainfile`, `backups.write_copy`. First three rows switch through the one-part file before each pair. Last three repeat without reopening. All 30 new copies equalled the saved bytes.
+
+| Parts | Reopen | Save before → after | Backup before → after | Pair before → after |
+|---:|:---:|---:|---:|---:|
+| 2,000 | yes | 55.9 → 37.1 | 37.3 → 3.6 | 110.2 → 40.6 |
+| 10,000 | yes | 189.8 → 222.4 | 301.9 → 20.8 | 518.7 → 243.2 |
+| 25,000 | yes | 514.9 → 517.6 | 367.4 → 51.2 | 882.3 → 564.1 |
+| 2,000 | no | 32.1 → 35.9 | 37.4 → 3.9 | 69.3 → 39.6 |
+| 10,000 | no | 156.2 → 164.4 | 179.5 → 18.1 | 340.5 → 182.4 |
+| 25,000 | no | 327.1 → 414.8 | 311.6 → 45.7 | 666.3 → 461.0 |
+
+**Limits.** The pair improved at all sizes. Save alone often took longer with the extra reads and checks. No Windows share measured. A writer racing the final filesystem replacement cannot be excluded by a checksum. The shortcut is for an adjacent backup only. Arbitrary external scripts that bypass Blender's update notifications outside the checked properties were not proven safe.
+
+**Checks.** `FRESING_SAVE_ORDERS=300 ~/venv/bin/python -m pytest -q tests/test_save_orders_1006e.py`. Each seed shuffles ten steps including real Save, Save As, backup, Restore and Undo. A second save uses Blender's copy operation without notifying the window and resets the time. Linux file-size limits simulate a full disk. A stop interrupts either side of Restore's replacement and reopens from disk. Each step checks every saved scene mark, indexing file reads by content. Eight Blender history slots cover the ordinary overwrites in each order. The test uses the block check in place of launching 300 helper processes. Separate 0983 tests exercise the helper and two processes.
+
+The work tests count Blender writes and listing rebuilds. An independent per-part count checks exact rows after 45 changes across two scenes. The guide built and the new paragraph was read back. Local checks of functions, counts, groups, compatibility, task list and next-version entries returned no problems.
+
+Final local runs passed 492 tests (including all 300 orders) and eight model-list and workshop tests. The first full run (52635747668) failed on 0983's midnight test and 1003's joint stress test.
+
+#### 30 December, Midday – 500 MB on a network drive
+
+Merged `origin/main` at `71fee7588` into `task/1006e-saves-by-content` (`097d94055`). Both fixes are in. No change to the 1006e code.
+
+**Allow about 4.5 seconds per uncached checksum at 110 MB/s.** Opening adds one. A new Save As adds two. Saving over an existing project also checks the old file before it is replaced. I traced the calls during a real open and saves in Blender 5.2.3. The two checksums of the new file surround 0983's existing block check so that a sync during validation is detected.
+
+| Action | Extra checksum reads | If every read crosses the network at 110 MB/s | If all reads hit the local cache |
+| --- | ---: | ---: | ---: |
+| Open | 1 | 4.55 s | 0.33 s |
+| Save As to a new name | 2 | 9.09 s | 0.65 s |
+| Save over an unchanged file of the same size | 3 | 13.64 s | 0.98 s |
+
+These are estimates for the checksums alone. Blender's own open or write, the existing block check (another 4.55 s if uncached) and any extra copies are separate. No network share was mounted. I used an uncompressed 499,995,035-byte project with a generated packed sound on the same Linux machine. Median of five SHA-256 passes was 0.327 s cached and 4.546 s with sequential reads paced to 110 decimal MB/s, a simulated gigabit share. The digests matched. A real share's speed and caching determine the wait. For another speed, divide 500 by the sustained MB/s for each uncached pass.
+
+**First improvement to try.** Feed SHA-256 the raw file bytes as the block checker reads them, before decompression, including the tail. Compare with a fresh checksum afterwards. That saves one read per save while retaining the check for a concurrent replacement. Test a replacement during the read and compressed files first. For a slow share, measure whether its client can reuse cached reads under a valid file lease. Keep the full content check when uncertain. Size and time alone miss the original fault.
+
+**After the merge.** 184 backup and save tests passed, including the midnight burst and autosave wording. Repeated all 300 random orders and eight model-list and workshop tests successfully. The unmodified joint stress test passed on 11,228 parts with 27,010 pairs, 615 gap checks and 119 MB extra memory. Its first local attempt stopped at the sandbox's read-only `/proc/self/clear_refs`, so I repeated it outside the sandbox. The local function, count, grouping, compatibility, task list and version checks passed. One new full run requested for the merged branch. The lead reads the result.

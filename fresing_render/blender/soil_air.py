@@ -182,14 +182,15 @@ class Dust:
                 self.clear()
             return
         surface = self.surface(scene, run, air, k) if air.down > 0 else None
-        now = (k, whole, self.sea[0] if surface is not None else None)
+        cam = scene.camera.matrix_world.translation if scene.camera is not None else None
+        look = None if cam is None else (cam.x, cam.y)
+        now = (k, whole, look, self.sea[0] if surface is not None else None)
         if now == self.last:
             return
         self.last = now
         cell = (CLOUD_CELL if air.water is not None and air.down > 0 else DUST_CELL) * (1.0 if whole else 2.0)
-        cam = scene.camera.matrix_world.translation if scene.camera is not None else None
         P = air.at(k)
-        look, most = None if cam is None else (cam.x, cam.y), A.MOST if whole else VIEW_MOST
+        most = A.MOST if whole else VIEW_MOST
         cell = A.cell_of(P, cell, look, most)
         got = A.box(P, cell, A.sees(s.dust), 3.0 / s.sight if s.sight > 0 else 0.0, look, most, surface)
         self._show(True)

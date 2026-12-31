@@ -442,7 +442,7 @@ def stands_on(t, ws: W.Workshop, b: S.Building) -> str:
         return ""
     import numpy as np
     rings = [outline(p, b.wall_half) for p in b.polys]
-    roads, water = [], []
+    roads, water, tracks = [], [], []
     X, Y = S._samples(b.polys, max(t.step, 0.5), b.wall_half)
     for st in t.stamps:
         if st.KIND == "road":
@@ -456,6 +456,9 @@ def stands_on(t, ws: W.Workshop, b: S.Building) -> str:
                 d = np.minimum(d, S._dist_seg(X, Y, ax, ay, bx, by))
             if bool((d <= h).any()):
                 roads.append(st.id)
+        elif st.KIND == "rails":                           # task 0904c
+            from . import rail_ways
+            tracks = [k.track.name or k.id for k in rail_ways.at(st, X, Y)]
         elif st.KIND == "pond":
             if any(meet(r, [tuple(p) for p in st.outline]) for r in rings):
                 water.append(st.id)
@@ -476,6 +479,8 @@ def stands_on(t, ws: W.Workshop, b: S.Building) -> str:
     out = []
     if roads:
         out.append("on " + " and ".join(roads))
+    if tracks:
+        out.append("on " + " and ".join(tracks))
     if water:
         out.append("in " + " and ".join(water))
     if off_ground(t, rings):

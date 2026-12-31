@@ -370,7 +370,8 @@ the pattern** (it becomes a machine of its own) or **Leave this one out**. **Put
 
 - Move the original and the light copies move along; a model update of the original shows in them at once. Remove the
   original and its light copies go too (the window says so); working copies stay.
-- Light copies are in every picture, video and render-queue job. They are **not** in the clash check, the web 3D model and
+- Light copies are in every picture, video and render-queue job. **Parts list (CSV)…** counts their parts and masses
+  too. Tick **Hidden parts too** for hidden copies. Light copies are **not** in the clash check, the web 3D model and
   mesh exports, and they are not copied to another project. Those places say so: use working copies there.
 - **Each on the ground** puts every copy on the floor height; it does not follow hills yet.
 

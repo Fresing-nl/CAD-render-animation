@@ -95,7 +95,8 @@ def model_roots(scene=None) -> list:
 def part_count(scene=None) -> int:
     """The number of parts (what the 2 Structure header says), kept per file state."""
     scene = scene or bpy.context.scene
-    return _kept("parts", scene, lambda: sum(1 for _ in build.iter_parts(scene)))
+    from . import parts_list
+    return _kept("parts", scene, lambda: parts_list.placement_count(scene))
 
 
 def film_camera(scene):

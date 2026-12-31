@@ -342,11 +342,21 @@ def leg_mats(material: str, colour: str) -> list:
     return [m, m, gear_looks.fitting(), m, m]
 
 
-def link_mats() -> list:
-    """A material per slot of the links in the hook and the set's tag on them."""
+def tag_colour(load) -> str:
+    """The colour of the set's tag (task 0657e): what a company's table gave its first chain or wire rope leg, "" = plain."""
+    from ..core import lifting_set as LS
+    from . import lifting_rig as RG
+    g = RG.set_of(load)
+    if g is None:
+        return ""
+    return next((str(n.get("colour") or "") for n in LS.flatten(g).nodes if n.get("kind") in ("chain", "wire")), "")
+
+
+def link_mats(tag: str = "") -> list:
+    """A material per slot of the links in the hook and the set's tag on them (``tag``: its colour)."""
     from . import lifting_rig as RG
     m = RG._mat("chain")
-    return [m, m, gear_looks.fitting(), gear_looks.tag(), gear_looks.ink()]
+    return [m, m, gear_looks.fitting(), gear_looks.tag(tag), gear_looks.ink()]
 
 
 def draw(scene, load, h: Held, pins, shackles, axes, names, coll, hook_ob, pin_parent, legs_as, shackle_as, link_as,
@@ -369,7 +379,7 @@ def draw(scene, load, h: Held, pins, shackles, axes, names, coll, hook_ob, pin_p
         lug = [] if n is None else gear_lug.parts(s.size, gear_lug.place(s.pin_at, R.T @ n, s.axis, s.size))
         out.append(piece(scene, shackle_as(nm), both(s.mesh) + lug, sm, h.G, coll, pin_parent, load))
     if links:
-        lm = sm if h.plan.how == "hole" else link_mats()
+        lm = sm if h.plan.how == "hole" else link_mats(tag_colour(load))
         out.append(piece(scene, link_as, links, lm, h.G, coll, hook_ob, load))
     return out
 

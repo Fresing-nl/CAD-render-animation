@@ -111,7 +111,7 @@ class FRESING_PT_clash(_Panel, bpy.types.Panel):
         if c.use_near:
             col = split_props(layout)
             col.prop(c, "near_distance", text="Closer than")
-        layout.prop(c, "check_hoses", text="Check hoses")
+        layout.prop(c, "check_hoses")
         layout.prop(c, "model_overlaps", text="Overlaps in the model itself")
 
         # -- the check

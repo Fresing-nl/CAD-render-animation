@@ -151,8 +151,9 @@ class FRESING_PT_gear_words(bpy.types.Panel):
         sel = GN.selected()
         if sel and (g.node(sel) or {}).get("kind") == LS.HEAVE_UNIT:
             draw_unit(layout, context, ld, g, sel)             # task 0858g
-        if sel and (g.node(sel) or {}).get("kind") in ("round_sling", "web_sling"):
-            draw_sling(layout, context, ld, g, sel)                # task 0657b: its size and length from the table
+        if sel and (g.node(sel) or {}).get("kind") in LS.LEGS:
+            draw_sling(layout, context, ld, g, sel)                # task 0657b: its size and length from the table (0657e:
+            #                                                        a chain leg and a wire rope leg too)
         newer, name = GW.newer_line(ld, GN.selected()) if GN.selected() else ("", "")
         if newer:                                       # task 0607: its node card says a newer one is in the library
             r = layout.row()
@@ -189,8 +190,8 @@ def draw_unit(layout, context, ld, g, nid) -> None:
 
 
 def draw_sling(layout, context, ld, g, nid) -> None:
-    """The selected round / web sling's Size and Length (task 0657b, the owner's Q1 and Q3): picked from the sling table
-    in use (your company's, else the EN 1492 colour code), a length off the list typed; under them one grey line saying
+    """The selected sling's, chain's or wire rope's Size and Length (task 0657b, the owner's Q1 and Q3; 0657e): picked from
+    the sling table in use (your company's, else the EN 1492 colour code and the built-in sizes), a length off the list typed; under them one grey line saying
     where its colour and size come from – always there (the panel stays still) – and, when the library holds a newer
     version of its table, the line that offers it."""
     from . import sling_tables as ST

@@ -1,9 +1,15 @@
-"""Ship that carries sand (task 0890a): a first plain one; her sizes: tasks/0890/REF-ships.md."""
+"""Ship that carries sand (task 0890a the first, plain; task 0890e2 the look): her sizes: tasks/0890/REF-ships.md. The draughts here are those of an empty one: with sand in her hopper she lies deeper by herself."""
 from ..ship_frame import Type, start
 
+
+def _pipes(L):
+    """A small one works with one pipe, a large one with one on each side, the port one shorter."""
+    return [["suction_pipe", {"side": "starboard"}]] if L < 125 else [["suction_pipe", {"side": "starboard"}], ["suction_pipe", {"side": "port", "long": round(.30 * L * 2) / 2}]]
+
+
 DESIGN = start(Type(
-    "hopper_dredger", "Sand carrier", "offshore", (70, 225, 120), ((92.1, 19, 7.25, 6.2), (128, 22, 10, 7.6), (155, 31, 12.8, 9.6), (201, 28, 15, 11.5)),
-    usual={"hull_bow": "bulb", "hull_full": .82, "hull_middle": .45, "hull_fore": lambda L: .16 * L, "hull_fore_high": 2.6, "house": "tower", "house_at": "fore", "house_floors": 4, "funnel": "pair", "funnel_at": "aft", "deck": "hatches", "deck_holds": 1, "deck_cover": "side", "load": "none", "drive": "screws", "drive_count": 2,
-           "cranes": [["folding_crane", {"stand": "starboard"}]], "ends": ["windlass", "foremast"], "top": ["mast"]},
-    often={"hull": {"one": 1}, "house": {"tower": 1}, "house_at": {"fore": 2, "aft": 1}, "deck": {"hatches": 1}, "load": {"none": 1}, "drive": {"screws": 1}, "funnel": {"pair": 2, "single": 1}}, slim=(4.4, 7.6), flat=(2.2, 3.8), free=.11, vessel="CLV", knots=13, scheme="BLUE",
-    about="A broad hull round one long hold for sand."))
+    "hopper_dredger", "Dredger that carries its sand", "offshore", (70, 225, 192), ((70, 14.8, 5.6, 2.55), (92.1, 19, 7.25, 3.9), (128, 22, 10, 4.9), (155, 31, 12.8, 6.2), (201, 28, 15, 7.4)),
+    usual={"hull": "dredger", "hull_bow": "bulb", "hull_full": .80, "hull_middle": .45, "hull_fore": lambda L: float(min(.235, .195 + max(0, L - 70) / 3300)) * L, "hull_fore_high": lambda L: 1.9 if L < 125 else 2.6, "house": "dredge_house", "house_at": "aft", "funnel": "none", "deck": "sand_hopper", "load": "sand", "drive": "screws", "drive_count": 2,
+           "stands": _pipes, "cranes": lambda L: [["hopper_crane", {}]] if L >= 82 else [], "ends": ["dredge_bow"], "top": ["radar_mast"]},
+    often={"hull": {"dredger": 1}, "house": {"dredge_house": 1}, "house_at": {"aft": 1}, "deck": {"sand_hopper": 1}, "load": {"sand": 2, "none": 1}, "drive": {"screws": 1}, "funnel": {"none": 1}}, slim=(4.4, 7.6), flat=(1.9, 6.0), free=.11, vessel="CLV", knots=13, scheme="BLUE",
+    version=2, about="One long hold for sand, pipes along her sides that suck it from the seabed."))

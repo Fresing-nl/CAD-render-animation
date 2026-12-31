@@ -132,6 +132,28 @@ def _text(g, ld) -> str:
     return repr((nodes, g.links, g.method, items))
 
 
+_LIMITS: dict = {}
+
+
+def limits(ld) -> str:
+    """Keep the resolved gear in the hang's stamp, including items replaced at the same library path.
+    Refresh changes the cache key. Only a change of the items actually used changes the saved stamp."""
+    import hashlib
+    import json
+    from . import lifting_rig as RG
+    lifting.library()
+    raw = ld.get(RG.SET_KEY, "")
+    key = (raw, ld.sling, ld.shackle, ld.spreader, RG.project_stamp(ld.id_data), lifting._LIB["at"])
+    if key != _LIMITS.get("key"):
+        g = RG.set_of(ld)
+        refs = {n["ref"] for n in _flat(g).nodes if n.get("ref")} if g else {ld.sling, ld.shackle, ld.spreader}
+        look = RG.lookup(ld.id_data)
+        items = [(ref, look(ref)) for ref in sorted(refs) if ref]
+        data = json.dumps(items, sort_keys=True, default=str).encode()
+        _LIMITS.update(key=key, stamp=hashlib.sha256(data).hexdigest())
+    return _LIMITS["stamp"]
+
+
 def key(ld, g=None) -> tuple:
     """(what must be equal, places in metres that may differ by ``MOVED``) of a load and its set. Cheap: no mesh is
     read and nothing worked out."""
@@ -222,6 +244,7 @@ def forget() -> None:
     """Another project was opened, or the parts were made again (a model update)."""
     _KEPT.clear()
     _TEXT.clear()
+    _LIMITS.clear()
     _COST.clear()
 
 
@@ -638,8 +661,7 @@ def _angle(rest: float | None, hook: float, unlike: bool = False) -> float:
 
 def _from_hook(ld, g, w: Worked, kg: float) -> bool:
     """Angles, pulls and hitch factors of the hang on the crane's hook with those at rest, the harder of the two – while
-    the hang is up to date. The plan's rows are made from the same numbers. (Those at rest are of the load as it is NOW: a
-    CoG moved while the load hangs does not make the plan's rows out of date by itself.)"""
+    the hang is up to date. Moving the centre of gravity invalidates the hang, leaving the new rating at rest."""
     from . import lifting_rig as RG
     if ld.rig_state == "NONE" or RG.stale(ld.id_data, ld):
         return False
@@ -746,6 +768,10 @@ def of(ld, g=None, wait: bool = False, sound: bool | None = None) -> Input:
         return out
     w = copy.deepcopy(w)
     out.source = "hook" if _from_hook(ld, g, w, out.kg) else "rest"
+    if out.source == "rest" and ld.rig_state == "HUNG":
+        reason = RG.changed_reason(ld.id_data, ld)
+        if reason:
+            out.not_checked.append("the hang (" + reason + " – Hang on the hook again)")
     out.angles, out.derate, out.hitch, out.pull, out.tops = w.angles, w.derate, w.hitch, w.pull, w.tops
     out.reds = list(dict.fromkeys(w.reds))
     out.ends, out.lean, out.off_level = w.ends, w.lean, w.off_level

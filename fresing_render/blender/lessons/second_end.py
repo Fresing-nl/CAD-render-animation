@@ -262,15 +262,16 @@ def _lower_why(scene) -> str:
 
 def _let_go(scene):
     from .. import paths
+    if paths.let_go_frame(cable(scene), "a") >= 0:
+        paths.hold(scene, cable(scene), "a")
     scene.frame_set(LET_GO_FRAME)
-    if paths.let_go_frame(cable(scene), "a") < 0:
-        paths.let_go(scene, cable(scene), "a", LET_GO_FRAME)
+    paths.let_go(scene, cable(scene), "a", LET_GO_FRAME)
 
 
 def _let_go_done(scene) -> bool:
     from .. import paths
     it = cable(scene)
-    return it is not None and _hold_done(scene) and abs(paths.let_go_frame(it, "a") - LET_GO_FRAME) <= 5
+    return it is not None and _hold_done(scene) and paths.let_go_frame(it, "a") == LET_GO_FRAME
 
 
 def _let_go_why(scene) -> str:

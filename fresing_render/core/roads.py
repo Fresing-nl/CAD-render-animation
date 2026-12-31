@@ -2081,6 +2081,11 @@ def lane_offset(road: Road, lane: int = 1) -> float:
     return off * right * (1.0 if lane > 0 else -1.0)
 
 
+def outer_lane(road: Road, lane: int) -> bool:
+    """Is this lane beside the shoulder? Motorways number from there, other roads from the middle."""
+    return abs(lane) == (1 if road.kind == MOTORWAY else max(road.lanes // 2, 1))
+
+
 def lane_line(road: Road, lane: int = 1) -> np.ndarray:
     """A lane's middle as a dense line (x, y) in its driving direction, for the drive core (0598 ``reduce_path``
     makes its points). Driving on the right: lane 1 = the right-hand lane in the drawn direction, -1 the right-hand
@@ -2112,11 +2117,15 @@ def problems(t: T.Terrain, road: Road) -> list:
                    + ("the heights you pinned need it" if road.pins else
                       "the crossings and roundabouts on it lie at different heights" if road.nodes else
                       "its ends need it"))
-    for i, v in road.pins if road.nodes or road.decks else ():
-        z = float(road.section(np.array([_pin_s(road, i)]), np.zeros(1))[0])
-        if abs(z - v) > 0.02:
-            out.append(f"The height pinned at point {i + 1} is not kept ({z:.2f} m, not {v:.2f} m): it lies too close to a "
-                       + ("crossing or roundabout" if road.nodes else "bridge") + " – move the point further away")
+    if road.pins:
+        stations = np.array([_pin_s(road, i) for i, _ in road.pins])
+        actual = road.section(stations, np.zeros_like(stations))
+        advice = ("Move the point away from the crossing or roundabout" if road.nodes else
+                  "Move the point away from the bridge" if road.decks else
+                  "Move the pins further apart or change their heights")
+        for (i, v), z in zip(road.pins, actual):
+            if abs(z - v) > 0.02:
+                out.append(f"The height pinned at point {i + 1} is not kept ({z:.2f} m, requested {v:.2f} m). {advice}")
     if road.reach >= REACH_MAX - 1e-6:
         out.append(f"A bank would reach further than {REACH_MAX:g} m: it ends in a steep step there")
     x0, y0, x1, y1 = t.rect

@@ -54,6 +54,8 @@ class Part(Module):
     high: Callable = lambda v: 0.0      # its middle of weight above its foot; 0 = half its height
     cargo: Callable = lambda v: ()      # what lies in it or hangs from it, beside its own ``mass``: (ship_goods.Cargo, …)
     holes: Callable = lambda v: ()      # what it needs cut out of the hull, boxes as ``rooms``
+    limits: tuple = ()                  # its own most triangles (close, near, light) instead of its kind's in ``BUDGET``: a boat's hull carries all her deck gear
+    distant: Optional[Callable] = None  # distant(v) -> what is left of it far away, a few plain boxes in its own coordinates; else its rooms in the colour ``far``
     fine: float = 1.0                   # the same at Close-up
     normal: float = 1.0                 # how many times its kind's limit it may have at Normal, when it is large or full of things; the whole ship's limit stays
 
@@ -157,6 +159,7 @@ class Type:
     scheme: str = "BLUE"
     about: str = ""
     version: int = 1
+    whole: tuple = ()                   # the most triangles of one of them (close, near, light) when that is less than ``WHOLE``: a boat among many
 
     def numbers(self, L: float) -> tuple:
         """Beam, depth and draught that go with this length."""
@@ -393,20 +396,21 @@ def _hull_parts(parts, most):
 def may(p, level: str) -> int:
     """The triangles one shape of this module may have, before its share of what the ship has to spare."""
     k = LEVELS.index(level)
-    return int(BUDGET[p.kind][k] * getattr(p.module, {0: "fine", 1: "normal"}.get(k, ""), 1.0))
+    return int((p.module.limits or BUDGET[p.kind])[k] * getattr(p.module, {0: "fine", 1: "normal"}.get(k, ""), 1.0))
 
 
-def share(pieces: list, level: str, count=None) -> float:
+def share(pieces: list, level: str, count=None, whole: tuple = ()) -> float:
     """How much more or less than its limit each shape may have: a ship of few parts has triangles to spare, one with everything on her must save.
     In steps, so that shapes stay shared. ``count(piece, more)`` -> how many triangles it has then."""
     k = LEVELS.index(level)
+    top = (whole or WHOLE)[k]
     used = sum(may(p, level) for p in {p.key: p for p in pieces}.values())
-    more = max(1, math.floor(2 * WHOLE[k] * .97 / max(used, 1))) / 2
+    more = max(1, math.floor(2 * top * .97 / max(used, 1))) / 2
     if count is not None:
         more = max(more, 1.0)                                          # most shapes stay under what they may have: what counts is what is drawn
-    if count is not None and sum(may(p, level) for p in pieces) * more > WHOLE[k]:
+    if count is not None and sum(may(p, level) for p in pieces) * more > top:
         for more in (q for q in (more, 1.0, .75, .5, .35, .25) if q <= more):
-            if sum(count(p, more) for p in pieces) <= WHOLE[k]:
+            if sum(count(p, more) for p in pieces) <= top:
                 break
     return more
 
@@ -484,7 +488,7 @@ def joined(lay, level: str, units: bool = False) -> Model:
         if (p.key, more) not in kept:
             kept[p.key, more] = model_of(p, level, more)
         return kept[p.key, more]
-    more = share(pieces, level, lambda p, q: kit.triangles(shape(p, q).parts))
+    more = share(pieces, level, lambda p, q: kit.triangles(shape(p, q).parts), lay.type.whole)
     for p in pieces:
         m = placed(shape(p, more), p, taken, lamps)
         out.parts += m.parts
@@ -514,8 +518,12 @@ def far(lay) -> Model:
         if kit.triangles(parts) <= WHOLE[3] - 48:
             break
         parts = _plating(f.skin(solid.simplify(f.length * fraction), 40.0), FAR_HULL)
+    for q in (lay.hull_put, *lay.puts):
+        if q.module.distant is not None:
+            got = [p.moved(np.diag([*q.turn, 1.0]), q.at) for p in q.module.distant(q.v)]
+            parts += got if kit.triangles(parts) + kit.triangles(got) <= WHOLE[3] else []
     room = max(0, (WHOLE[3] - kit.triangles(parts)) // 12)
-    boxes = sorted(((b, q.module.far) for q in lay.puts for b in q.boxes if q.module.role not in ("hull", "drive")), key=lambda q: -(q[0][1] - q[0][0] + q[0][3] - q[0][2]) * (q[0][5] - q[0][4]))
+    boxes = sorted(((b, q.module.far) for q in lay.puts for b in q.boxes if q.module.role not in ("hull", "drive") and q.module.distant is None), key=lambda q: -(q[0][1] - q[0][0] + q[0][3] - q[0][2]) * (q[0][5] - q[0][4]))
     for b, mat in boxes[:room]:
         parts.append(kit.rbox("FAR", mat, (b[1] - b[0], b[3] - b[2], b[5] - b[4]), ((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2), 0, 0))
     return Model(parts, (), [], {}, [], lay.free_deck())

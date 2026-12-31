@@ -7,10 +7,12 @@ Esc or Cancel ends that program, and the last set of files stays as it was (``co
 
 from __future__ import annotations
 
+import atexit
 import os
+import time
 
 import bpy
-from bpy.props import EnumProperty
+from bpy.props import EnumProperty, StringProperty
 
 from ..core import print_model as core
 from ..core import print_set
@@ -18,7 +20,7 @@ from ..core.words import plural
 from . import files, form_window, longjob, print_model, ui
 
 STATE: dict = {"running": False, "share": 0.0, "text": "", "task": None, "reading": None, "result": None, "folder": "",
-               "where": ""}
+               "where": "", "trial": None, "opens": 0.0}
 SHOWN = 5                                                       # rows of a list before "… and n more"
 
 
@@ -41,7 +43,6 @@ def _and(words: str) -> str:
 
 def place_words(scene, ratio: float) -> tuple:
     """Two lines before anything is made: the folder, and what happens to the set that is there (looked at once a second)."""
-    import time
     out, mine = print_model.folder(scene), print_model.marks()
     key = (out, round(ratio, 2), tuple(mine))
     old = STATE.get("place")
@@ -56,6 +57,141 @@ def reading(context, again: bool = False):
     if STATE["reading"] is None or again or STATE["reading"][0] != key:
         STATE["reading"] = (key, print_model.Reading(context))
     return STATE["reading"][1]
+
+
+# ---- the joints tried before Make (task 1010) -----------------------------------------------------------------------
+
+BY_ITSELF = 400                                                 # parts: a bigger machine is tried at a click
+QUIET = 1.0                                                     # s without a change before it starts
+
+
+class _Try:
+    """One trial: for which choices, since when they stand still, the program, what it said."""
+
+    def __init__(self, key: str):
+        self.key, self.since, self.task, self.got, self.error, self.asked = key, time.monotonic(), None, None, "", False
+
+    def stop(self) -> None:
+        if self.task is not None:
+            self.task.cancel()
+            self.task = None
+
+
+def stop_trial() -> None:
+    """The window closed, Make took over, the app ends: its program goes too."""
+    if STATE["trial"] is not None:
+        STATE["trial"].stop()
+        STATE["trial"] = None
+
+
+def trial_step(context, force: bool = False) -> bool:
+    """One look at the trial (a timer's, or a test's): start it when the choices stand still, take what it said. True = there
+    is something new to draw."""
+    scene = context.scene
+    if STATE["running"] or not print_model.ticked(scene):
+        stop_trial()
+        return False
+    r = reading(context)
+    key = print_model.trial_key(scene, r)
+    t = STATE["trial"]
+    if t is None or t.key != key:
+        stop_trial()
+        t = STATE["trial"] = _Try(key)
+        t.asked = force
+        if not force:
+            return True
+    t.asked = t.asked or force
+    if t.task is not None:
+        was = (t.task.share, t.task.text)
+        if not t.task.poll():
+            return (t.task.share, t.task.text) != was
+        t.got, t.error, t.task = t.task.result, t.task.error, None
+        return True
+    if t.got is not None or t.error or not (t.asked or r.count <= BY_ITSELF and time.monotonic() - t.since > QUIET):
+        return False
+    try:
+        t.task = print_model.Trial(*print_model.collect_joints(context))
+    except (ValueError, OSError, RuntimeError) as e:
+        t.error = str(e)
+    return True
+
+
+def _trial_timer():
+    """Runs while the window is open."""
+    try:
+        if STATE["running"] or not form_window.is_open(FRESING_OT_print_model.bl_idname):
+            stop_trial()
+            if not STATE["running"] and time.monotonic() < STATE["opens"]:
+                return 0.3                                      # the window is still on its way
+            return None
+        wm = bpy.context.window_manager
+        with bpy.context.temp_override(window=next(w for w in wm.windows if w.parent is None)):
+            if trial_step(bpy.context):
+                _redraw(bpy.context)
+    except (RuntimeError, ReferenceError, StopIteration, AttributeError) as e:
+        print("Fresing Render, the joints before Make:", e)
+        stop_trial()
+        return None
+    return 0.3
+
+
+def trial_now(scene, r):
+    """The trial of the choices as they stand, or None: it is of other ones."""
+    t = STATE["trial"]
+    return t if t is not None and t.key == print_model.trial_key(scene, r) else None
+
+
+def trial_line(scene, r) -> tuple:
+    """(words, icon, may be started by hand): one line that is always there."""
+    t = trial_now(scene, r)
+    if not print_model.ticked(scene):
+        return "No joint is ticked: the model is stiff", "INFO", False
+    if t is not None and t.got is not None:
+        n, bad = len(t.got["joints"]), len(t.got["stiff"])
+        look = sum(1 for j in t.got["joints"] if j["warn"])
+        if bad or look:
+            return f"Tried: {n - look} of {n + bad} joints move freely", "ERROR", False
+        return ("Tried: the joint moves freely" if n == 1 else f"Tried: all {n} joints move freely"), "CHECKMARK", False
+    if t is not None and t.error:
+        return f"Could not be tried: {t.error}", "ERROR", False
+    if t is not None and t.task is not None:
+        return f"Trying the joints: {int(100 * t.task.share)} %", "SORTTIME", False
+    if r.count > BY_ITSELF:
+        return "The joints were not tried yet", "QUESTION", True
+    return "The joints are tried in a moment", "SORTTIME", False
+
+
+class FRESING_OT_print_try(bpy.types.Operator):
+    """Works the joints out now, before you make the model: which go together by hand and move, which would be printed stiff
+    and what helps. On a big machine this takes a while; you can keep working"""
+
+    bl_idname = "fresing.print_try"
+    bl_label = "Try the joints"
+    bl_options = {"INTERNAL"}
+
+    def execute(self, context):
+        trial_step(context, force=True)
+        if not bpy.app.background and not bpy.app.timers.is_registered(_trial_timer):
+            bpy.app.timers.register(_trial_timer, first_interval=0.3)
+        _redraw(context)
+        return {"FINISHED"}
+
+
+class FRESING_OT_print_colour(bpy.types.Operator):
+    """Prints this colour with the other one of the two spools: light becomes dark, dark becomes light"""
+
+    bl_idname = "fresing.print_colour"
+    bl_label = "Light or dark"
+    bl_options = {"INTERNAL", "UNDO"}
+
+    colour: StringProperty(name="Colour", options={"HIDDEN"}, description="The machine's colour, #RRGGBB")
+
+    def execute(self, context):
+        now = print_model.swapped(context.scene)
+        now = [c for c in now if c != self.colour] if self.colour in now else [*now, self.colour]
+        context.scene.fresing.print_swap = " ".join(now)
+        _redraw(context)
+        return {"FINISHED"}
 
 
 def _list(col, context, title: str, rows: list, icon: str = "NONE") -> None:
@@ -78,20 +214,29 @@ def size_words(scene, r) -> tuple:
     return n, f"1 : {n:.4g}  =  {a:.0f} × {b:.0f} × {c:.0f} mm"
 
 
+LOOPS_OUT = "Leave these chains out"
+
+
 def before_words(scene, r) -> dict:
-    """What this scale does, before anything is made: {"thick": [...], "gone": [...], "joints": [...], "still": [...],
-    "left": [...]} – the same words Make's list has for what it leaves out."""
+    """What this scale does, before anything is made: {"thick": [...], "gone": [...], "joints": [...], "look": [...],
+    "still": [...], "left": [...]} – the same words Make's list has. ``joints`` stay stiff, ``look`` = they move, but …: from
+    the trial when it is done, before that a chain that holds a joint and what is plainly too small."""
     st = core.settings(print_model.settings(scene, r.longest))
     n = st["ratio"]
     thick = [f"{name}: {t:.2f} mm, made {st['wall']:g} mm" for name, t in r.thin(n, st["wall"], st["small"])]
     gone = [f"{c} × {name}" for name, c in r.gone(n, st["wall"], st["small"])]
     eye = print_model.eye_needed(st)
-    small = []
+    t = trial_now(scene, r)
+    tried = t.got if t is not None else None
+    small = [words for _n, words in tried["stiff"]] if tried else [
+        f"{name}: the chain {loop} runs over wheels on both its sides and is printed as one stiff piece. Tick {LOOPS_OUT}"
+        for name, loop in r.loops.items()]
+    look = [f"{j['name']}: moves, but {j['warn']}" for j in tried["joints"] if j["warn"]] + tried["look"] if tried else []
     for j in print_model.ticked(scene):
         f = r.joint_factor(j, n, eye)
-        if f > 1.0:
+        if f > 1.0 and tried is None and j.name not in r.loops:
             small.append(f"{j.name}: too small for an eye of {eye:.1f} mm, works from about 1 : {core.round_scale(n / f)}")
-    return {"thick": thick, "gone": gone, "joints": small, "still": [f"{n}: {why}" for n, why in r.still],
+    return {"thick": thick, "gone": gone, "joints": small, "look": look, "still": [f"{n}: {why}" for n, why in r.still],
             "left": [f"{n}: {why}" for n, why in r.left]}
 
 
@@ -116,6 +261,9 @@ class FRESING_OT_print_model(bpy.types.Operator):
             self.report({"WARNING"}, why)
             return {"CANCELLED"}
         reading(context, again=True)
+        STATE["opens"] = time.monotonic() + 20.0
+        if not bpy.app.background and not bpy.app.timers.is_registered(_trial_timer):
+            bpy.app.timers.register(_trial_timer, first_interval=0.6)
         return form_window.open(self, context, width=470, height=860, title="Model for 3D printing", confirm="Make",
                                 icon="MESH_CUBE", min_width=400)
 
@@ -127,6 +275,7 @@ class FRESING_OT_print_model(bpy.types.Operator):
         if why:
             self.report({"WARNING"}, why)
             return {"CANCELLED"}
+        stop_trial()
         try:
             job, meshes = print_model.collect(context)
             out = print_model.folder(context.scene)
@@ -146,7 +295,6 @@ class FRESING_OT_print_model(bpy.types.Operator):
 
     @staticmethod
     def _wait():
-        import time
         time.sleep(0.05)
 
     _timer = None
@@ -255,6 +403,14 @@ def draw_form(layout, context) -> None:
         sub = row.row()
         sub.enabled = s.own_gap
         sub.prop(s, "gap", text="mm")
+        words, icon, ask = trial_line(scene, r)
+        row = col.row()
+        row.label(text=words, icon=icon)
+        sub = row.row()
+        sub.enabled = ask
+        sub.operator(FRESING_OT_print_try.bl_idname)
+    if r.has_loop:
+        col.prop(scene.fresing, "print_loops_out")
     col.prop(s, "strip")
     ui.gap(col)
     # 4: the plate
@@ -273,6 +429,14 @@ def draw_form(layout, context) -> None:
         more.prop(s, "small")
         more.prop(s, "inside")
         more.prop(s, "infill")
+        more.prop(scene.fresing, "print_room")
+        more.prop(scene.fresing, "print_two")
+        if scene.fresing.print_two:
+            box = more.column(align=True)
+            for c, names, tone in print_model.tones(scene, r)[:12]:
+                row = box.split(factor=0.7, align=True)
+                row.label(text=names, icon="DOT")
+                row.operator(FRESING_OT_print_colour.bl_idname, text="Light" if tone == "light" else "Dark").colour = c
         more.prop(s, "folder")
     # where it goes: always two lines, so nothing below moves (task 0935)
     ui.gap(col)
@@ -288,7 +452,8 @@ def draw_form(layout, context) -> None:
     info = col.column()
     if not any(w.values()):
         ui.hint(info, context, "Nothing gets too thin or too small.")
-    _list(info, context, "Too small to move – printed stiff", w["joints"], "ERROR")
+    _list(info, context, "Cannot move – printed stiff", w["joints"], "ERROR")
+    _list(info, context, "Moves, but look at this", w["look"], "INFO")
     _list(info, context, "Not ticked – printed stiff", w["still"])
     _list(info, context, "Left out, between parts that move", w["left"])
     _list(info, context, f"{plural(len(w['thick']), 'kind')} of part made thicker", w["thick"])
@@ -379,7 +544,10 @@ def draw_result(layout, context, got: dict | None, folder: str) -> None:
         for j in got["joints"]:
             t = f"{j['name']}: " + ("on a thread" if j["style"] == "THREAD" else f"eye {j['eye']:.1f} mm"
                                     + (f" (the scale gives {j['was']:.1f})" if j["was"] and j["eye"] > 1.02 * j["was"] else ""))
-            sub.label(text=t, icon="DOT")
+            if j.get("warn"):
+                ui.wrap(sub, context, f"{t} – {j['warn']}", icon="ERROR")
+            else:
+                sub.label(text=t, icon="CHECKMARK")
         ui.gap(col)
     if got["bought"]:
         col.label(text="To buy")
@@ -426,5 +594,6 @@ def menu_line(layout) -> None:
     layout.operator(FRESING_OT_print_model.bl_idname, text="Model for 3D printing…", icon="MESH_CUBE")
 
 
-CLASSES = (FRESING_OT_print_model, FRESING_OT_print_look, FRESING_OT_print_cancel, FRESING_OT_print_result,
+atexit.register(stop_trial)
+CLASSES = (FRESING_OT_print_model, FRESING_OT_print_look, FRESING_OT_print_try, FRESING_OT_print_colour, FRESING_OT_print_cancel, FRESING_OT_print_result,
            FRESING_OT_print_open)

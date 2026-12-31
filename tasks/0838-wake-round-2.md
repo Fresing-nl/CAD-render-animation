@@ -295,3 +295,33 @@ A first version rendered 1.17 x: the streams stood in a bump's height, which is 
 **Area:** tour set `vessel`, guide section Vessel at work, `docs/SEARCH-WORDS.md`, guide questions, pictures in `docs/img/`
 
 One stop for a ship at 10 knots with a stop in the film, one for the fast boat, one for holding place. The guide says in five lines what the water shows and why, what Trail does, and that a third passage over one place is not drawn.
+
+
+---
+
+# 0838d, round 2 – the wave runs out to the sides, and it holds for large slow ships
+
+**Who:** the chat of 0838d · **Model:** Opus · effort High · **Status:** open – can start (30 Dec 2026)
+**Starts from:** its own branch `claude/epic-tesla-fryke3`, `main` merged in (0843b is there now)
+
+The owner, 30 Dec: "Looks much better but not yet too realistic. The waves need to spread out for a while, and also for larger slower ships this should be tested." He sent four photos of others; they stay out of this repository. What the lead sees in them, beside our pictures:
+
+| | In the photos | Ours today |
+| --- | --- | --- |
+| **A fast RIB from above** | Three separate bands of white: a wide one on each side that begins **at the front third of the hull**, where the spray lands, and the propellers' band between them. Dark smooth water between the bands. After two to three boat lengths the outer bands tear into lace with dark holes, drift apart and are still there far behind | Outer bands begin at the stern, are cut off hard where they begin, and hardly spread |
+| **Looking back from the stern on calm water** | **Two steep, smooth ridges run out to both sides as far as one can see.** Glassy inner faces with fine ripples along them, foam only on the outer crests; one narrow white tail in the middle that forks | Flat: white paint on the sea. No ridge is seen at all |
+| **Large ships from above, four kinds** | Little white. Thin threads of foam peel off the bow and run along the hull, curl up beside it, break, start again further aft; a separate field of churned water behind the stern. One with a broad bow wave and feathered rows of small waves outside it | Not looked at yet |
+| **A motor cruiser in a bend** | The whole wake follows the bend, the outer side is thicker | to be shown |
+
+And in our own pictures: the middle band looks **smeared along the way**, like motion blur; no grain, no lace, no edges.
+
+**What to do**
+1. **The ridges.** The arms are real height in the sea's mesh, run outward behind the boat at their own angle and speed, and get lower slowly: seen for at least 20 boat lengths for a fast boat, 5 ship lengths for a large ship, and to the edge of the picture on calm water. Their height by a formula with its source. They go on over the ordinary sea, and a glassy sea must be possible for the picture.
+2. **The bands of white** begin where the spray lands on this hull at this speed, thin out into lace, drift apart, die by age and not by a straight line. White is made of grain that stays where it lies on the water; nothing is drawn out along the way.
+3. **Large slow ships:** 90 m at 8 knots, 150 m at 12, 230 m at 16, and a barge under tow at 5. Bow wave, threads of foam along the hull, the shoulder and stern waves, the churned field, the calm lane. What `wake.py` gives today first, as pictures; then what is missing.
+4. **In a bend and after a stop.** The outer side of a bend thicker.
+5. **1011c, findings 8 and 9** (`tasks/1011/c/REVIEW-2nd.md`): spray and hollow go with a **driven** boat, at the speed the drive has, and "Still" does not take them away.
+6. Stays: rule 2 of this page (1.1 x), nothing in Python while playing. Where the ridges cost more, a coarser mesh for the view and a word in the report.
+
+**An independent look before the pictures go to him:** an agent that did not write it gets the table above and the pictures and says for each row whether it is there now.
+**Pictures for his OK,** today beside new, 2560 px: the RIB from above, from the stern on calm water and in a bend; the crew boat; the four large ships from above and from the side; one short clip in which the ridges are seen running out. By `tasks/OWNER-PAGES.md`. Then "WAITING FOR YOU:".

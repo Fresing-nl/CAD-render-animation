@@ -60,6 +60,12 @@ def gangway(v):
         s.put(sleeve("BELLOWS", "bellows", [*rings, *[hole(x, .10 + (.03 if k % 2 else 0)) for k, x in enumerate(xs[::-1])]], 24))
         door(s, v, z0 + .12, min(z1 - .13, z0 + .12 + 2.0))
     s.boxes.append(((d, 2 * half, z1 - z0), (d / 2, 0, (z0 + z1) / 2)))
+    if low:
+        # A suspended tram section has no wheels. Its lowest cable stays visible at every distance.
+        y, bottom = (1.06, z0 - .17) if half < .95 else (.66, z0 - .31)
+        s.boxes.append(((d, .032, .032), (d / 2, y, bottom + .016)))
+        if not v.near:
+            s.put(tube("CABLE", "blackpaint", [(0, y, bottom + .26), (d, y, bottom + .016)], .016, 4))
     if not v.near:
         return s.ready()
     e = .045
@@ -76,4 +82,4 @@ def gangway(v):
     return s.ready()
 
 
-MODULES = (Head("gangway", "Gangway to the next car", gangway, version=2, weight=5, kinds=("rail_coach", "rail_metro", "rail_tram"), asks=("wide", "floor", "high", "reach"), mass=.2),)
+MODULES = (Head("gangway", "Gangway to the next car", gangway, version=3, weight=5, kinds=("rail_coach", "rail_metro", "rail_tram"), asks=("wide", "floor", "high", "reach"), mass=.2),)

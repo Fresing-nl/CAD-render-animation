@@ -39,6 +39,7 @@ class Closed(Bench):
         super().__init__(v)
         self.L, self.w, self.h, self.half, self.top = v.length, round(w - 2 * HARD, 4), w / 2 - HARD, w / 2, round(SUB + high, 4)
         self.sides, self.zone, self.shares = (1, -1), 1, {}
+        self.tyres, self.steps = getattr(v, "tyres_up", ()), getattr(v, "side_steps", None)     # where a tyre reaches up beside its low edge; its doors' steps
         self.busy, self.few = False, not v.close and getattr(v, "cargo", "none") != "none" and getattr(v, "open", "closed") != "closed"       # its load is seen too: fewer small things
 
     # -- adding
@@ -93,6 +94,27 @@ class Closed(Bench):
         if self.v.close and P:
             self.put(H.heads("RIVET ROW", mat, P, {"y": (0, 1, 0), "x": (-1, 0, 0), "front": (1, 0, 0), "z": (0, 0, 1)}[look], r), both=both)
 
+    def past_tyres(self, d0, d1):
+        """From ``d0`` to ``d1`` in pieces: (from, to, how high the tyre below it wants it clear, 0 = no tyre)."""
+        at = d0
+        for a, e, z in self.tyres:
+            a, e = max(a, at), min(e, d1)
+            if e - a > .001:
+                if a - at > .001:
+                    yield at, a, 0.0
+                yield a, e, z
+                at = e
+        if d1 - at > .001:
+            yield at, d1, 0.0
+
+    def tyre_at(self, d, half=.025) -> float:
+        """How high it has to stay clear at ``d``, for something ``half`` as long: 0 = no tyre there."""
+        return max((z for a, e, z in self.tyres if a - half < d < e + half), default=0.0)
+
+    def hem(self, z) -> float:
+        """The lower edge of a wall or a cloth in one piece: ``z``, or as high as the highest tyre wants."""
+        return max([z, *(q[2] for q in self.tyres)])
+
     # -- the hinges
     def hinge(self, node, pivot, how, far, share=0.0):
         """``pivot`` = (d, y, z) of the left one; a node ``…_l`` gets its ``…_r``."""
@@ -143,7 +165,11 @@ def base(b: Closed, floor="ply_floor", sill="alu", rail=True, ribs=0.0):
     if b.near:
         ds = bearers(L)
         for d in ds:
-            if close:                                                        # an I-section
+            up = b.tyre_at(d)
+            if up:                                                           # over a tyre only the frame's middle carries the whole bearer, its ends are flat
+                b.box("CROSS BEARER", "chassis", (d - .022, d + .022), (-.540, .540), (.055, .150))
+                b.box("CROSS BEARER", "chassis", (d - .022, d + .022), (.540, h - .05), (up, .150), both=True)
+            elif close:                                                      # an I-section
                 b.across("CROSS BEARER", "chassis", [(d - .024, .055), (d + .024, .055), (d + .024, .061), (d + .003, .066), (d + .003, .139), (d + .024, .144), (d + .024, .150), (d - .024, .150), (d - .024, .144), (d - .003, .139), (d - .003, .066), (d - .024, .061)], -h + .05, h - .05)
             else:
                 b.box("CROSS BEARER", "chassis", (d - .022, d + .022), (-h + .05, h - .05), (.055, .150))
@@ -159,8 +185,13 @@ def base(b: Closed, floor="ply_floor", sill="alu", rail=True, ribs=0.0):
         o = [(h - .075, .045), (h - .016, .045), (h - .016, .062), (h - .002, .072), (h - .002, .150), (h - .010, .158), (h - .010, .212), (h - .030, .212), (h - .030, FLOOR), (h - .075, FLOOR)]
         if close:                                                            # a groove for the marker lamps' cable, an edge the water drips from
             o[1:5] = [(h - .020, .045), (h - .020, .056), (h - .016, .056), (h - .016, .040), (h - .010, .040), (h - .010, .064), (h - .002, .072), (h - .002, .122), (h - .006, .125), (h - .006, .131), (h - .002, .134), (h - .002, .150)]
-        b.run("SIDE SILL", sill, o, .06, L - .1045, both=True)                # (up to the rear post, not into it: two faces in one plane render black)
-    markers(b, np.linspace(-.5, -L + .6, max(2, int(math.ceil((L - 1.1) / 2.9)) + 1)), h + .006, .100, 4, r=.005 if close else 0)
+        for d0, d1, up in b.past_tyres(.06, L - .1045):
+            high = [(h - .075, up + .012), (h - .034, up + .012), (h - .034, up), (h - .002, up), *o[next(k for k, q in enumerate(o) if q == (h - .002, .150)):]]
+            b.run("SIDE SILL", sill, high if up else o, d0, d1, both=True)    # (up to the rear post, not into it: two faces in one plane render black)
+    ds = np.linspace(.5, L - .6, max(2, int(math.ceil((L - 1.1) / 2.9)) + 1))
+    for a, e, _z in b.tyres:                                                 # (no edge to sit on over a tyre: beside it)
+        ds = [d if not a - .06 < d < e + .06 else a - .07 if d < (a + e) / 2 and a > .20 or e > L - .25 else e + .07 for d in ds]
+    markers(b, [-d for d in ds], h + .006, .100, 4, r=.005 if close else 0)
 
 
 def mount(f: H.Face, d, sprung):
@@ -367,7 +398,7 @@ def leaf(b: Closed, d, e, z0, z1, node, front=False, grip=True, mat="body", y=No
         H.hinge(f, fix, e, z, y + .006, (e + .006, y + .014), long=min(.125, wide * .24), tall=.080 if tall > .6 else .060)
 
 
-def side_door(b: Closed, d, z1, mat="body", node="side_door_l", share=0.0, wide=.95, steps=True, handle=True):
+def side_door(b: Closed, d, z1, mat="body", node="side_door_l", share=0.0, wide=.95, handle=True):
     """A door for people in the side: frame, leaf, a bar to pull oneself up by, a step below. ``d`` = its front edge. -> the hole."""
     h, z0, e = b.h, FLOOR + .03, d + wide
     y = h - .012
@@ -376,8 +407,9 @@ def side_door(b: Closed, d, z1, mat="body", node="side_door_l", share=0.0, wide=
     if b.near and handle:
         H.grab(H.Face(b), d - .09, y + .001, z0 + .35, z0 + .90, share)
     b.hinge(node, (e + .006, y + .014, 0), "z", 168, share)
-    if steps:                                                                # out when the door is open, else pushed in under the floor
-        treads(b, "deep", d + .10, e - .10, 1.0 if share else 0.0)
+    wall, usual = "left" if b.sides[0] > 0 else "right", ("deep", d + .10, e - .10)       # out when the door is open, else pushed in under the floor; none over a wheel
+    for kind, a, c in [("usual", d, e)] if b.steps is None else [q for w, *q in b.steps if w == wall and d < (q[1] + q[2]) / 2 < e]:
+        treads(b, *(usual if kind == "usual" else (kind, a, c)), 1.0 if share else 0.0)
     return d, e, z0, z1
 
 
@@ -583,7 +615,7 @@ def rear(b: Closed, kind, is_open, frame_mat="alu", **kw):
 # --------------------------------------------------------------------------------------------- cloth
 def cloth(b: Closed, d0, d1, y, z0, z1, step=.62, straps=True, billow=.016):
     """A tarpaulin wall on the left: it stands out a little between its straps; a buckle and a hook at the foot of each."""
-    n = max(2, round((d1 - d0) / step))
+    n, foot = max(2, round((d1 - d0) / step)), z0
     k = b.v.pick(10, 4, 1)
     u, v = np.linspace(0, n, n * k + 1), np.array(b.v.pick([0, .05, .15, .35, .6, .85, .96, 1], [0, .06, .5, 1], [0, 1.0]))
     U, Q = np.meshgrid(u, v, indexing="ij")
@@ -594,11 +626,12 @@ def cloth(b: Closed, d0, d1, y, z0, z1, step=.62, straps=True, billow=.016):
     if not (straps and b.near):
         return
     for q in np.linspace(d0, d1, n + 1)[1:-1]:
-        b.box("STRAP", "black", (q - .022, q + .022), (y - .002, y + .007), (z0 - .055, z1), 0, both=True, seg=0)
+        z0 = foot + max(0.0, b.tyre_at(q, .03) - foot + .040)                 # (over a tyre the hook sits higher)
+        b.box("STRAP", "black", (q - .022, q + .022), (y - .002, y + .007), (z0 - .010, z1), 0, both=True, seg=0)
         b.box("STRAP BUCKLE", "steel", (q - .030, q + .030), (y + .004, y + .024), (z0 - .01, z0 + .085), .005, both=True)
         if b.v.close:
             b.box("STRAP BUCKLE", "steel", (q - .020, q + .020), (y + .020, y + .032), (z0 + .030, z0 + .120), .005, both=True)
-        b.box("STRAP HOOK", "steel", (q - .024, q + .024), (y - .03, y + .013), (z0 - .085, z0 - .050), .004, both=True)
+        b.box("STRAP HOOK", "steel", (q - .024, q + .024), (y - .03, y + .013), (z0 - .040, z0 - .005), .004, both=True)
 
 
 def sheet(name, mat, P, n, m, look, node="body"):
@@ -617,6 +650,7 @@ def bunch(b: Closed, d0, y, z0, z1, wide):
     o = [(q, y + (.030 if k % 2 else -.115) + .012 * math.sin(2.7 * k)) for k, q in enumerate(d)]
     b.upright("CURTAIN", "tarp", [*o, *((q, w - .012) for q, w in o[::-1])], z0, z1, both=True)
     if b.near:
+        z0 += max(0.0, b.tyre_at(d0 + wide / 2, wide / 2) - z0 + .16)
         for q in d[1::4]:
             b.box("STRAP BUCKLE", "steel", (q - .02, q + .02), (y + .034, y + .050), (z0 - .16, z0 - .06), .005, both=True)
             b.box("STRAP", "black", (q - .018, q + .018), (y + .034, y + .040), (z0 - .10, z0 + .55), 0, both=True, seg=0)
