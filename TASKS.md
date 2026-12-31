@@ -1080,6 +1080,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| claude/serene-feynman-okbctn | (no row in the list) | train |
 | 1030 | **The private demo kit makes the same as its list says** (the list counts the sea's underwater look, 0841; green run); tasks/1030-the-private-kit-makes-what-its-list-says.md | no version |
 | 0988 | **Lessons and demo never cost work** (0977h); tasks/0982-what-the-large-reviews-found.md | 0.2.740 |
 | 1006i | **A yard taken away leaves nothing behind** (0997f); tasks/1006-what-the-night-of-29-dec-found.md | 0.2.740 |

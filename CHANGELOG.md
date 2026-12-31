@@ -5,6 +5,12 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.741 – 31 Dec 2026 – The PC check waits for a slow PC (task 1022)
+
+- **PC check:** the lines that open a 3D web page give the browser up to two minutes, and ask it again when it does not
+  answer at once. On a busy PC they no longer fail for that.
+- **PC check, Heavy:** the line of the slot dug in the ground allows for a slower graphics card.
+
 ## 0.2.740 – 30 Dec 2026 – The look into the ground reads the right depth (0941) · Check the lift on the sheet (0982) · Keep your work when repeating a lesson or making a demo (0988) · What the hook carries (0999a) · Save and Restore recognise a colleague’s changes (1006e) · Removing a yard gives the ground back (1006i)
 
 ### The look into the ground reads the right depth (task 0941)
