@@ -3,7 +3,10 @@
 - **Meant to reach:** Give familiar fronts more ways to finish a wall and show the small repairs you see on foot.
 - **Reached:** The [picture page](../../1018_page/w5/README.md) shows all twelve details, ten fronts and the same street of 40.
 - **Not part of it:** The shapes of roofs, windows, walls and shops belong to 1018w1–w4.
-- **Next:** Finish the timing checks on 200 houses and give the comparisons to the lead.
+- **Next:** The lead shows all five sets together for the owner’s decision.
+
+31 Dec · 15:58 UTC · The mixed walk now shows 16 wall finishes where it showed 7. Both 200-house streets passed the time check. The slowest view took 9.7% longer. [Report and limits](../../1018-buildings-of-every-kind.md#1018w5--looks)
+![The same street under cloud](../../1018_page/w5/it_old_town-40-cloud-after.jpg)
 
 31 Dec · 15:46 UTC · All 145 picture links work. The new shop view shows the books through the pane. The local precheck passed. I’m repeating the street timings on an otherwise idle machine.
 ![The shop with real shelves](../../1018_page/w5/shop-3-cloud-after.jpg)
