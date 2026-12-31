@@ -328,7 +328,7 @@ def along(v, X, r, g, face, driven_):
 
 
 def one(id_, label, make, kinds, weight, base, wheel, half, high, load, speed, mass, bend, fields=(YES,), **kw):
-    return Gear(id_, label, make, version=2, weight=weight, kinds=kinds, axles=two(base), wheel=lambda v: wheel, half=lambda v: half, high=high, load=load, speed=speed, mass=mass, bend=bend, driven=moved,
+    return Gear(id_, label, make, version=3, weight=weight, kinds=kinds, axles=two(base), wheel=lambda v: wheel, half=lambda v: half, high=high, load=load, speed=speed, mass=mass, bend=bend, driven=moved,
                 fields=fields, asks=(*ASKS, "gear_half"), full=True, **kw)
 
 

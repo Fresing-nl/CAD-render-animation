@@ -243,7 +243,7 @@ def top_of(v):
 
 
 MODULES = (
-    Shape("wheelset", "Wheelset", wheelset, version=2, full=True, asks=("wheel_r", "gauge", "driven", "city")),
+    Shape("wheelset", "Wheelset", wheelset, version=3, full=True, asks=("wheel_r", "gauge", "driven", "city")),
     Gear("electric", "Bogie, two axles, large wheels", bogie, version=2, weight=6, kinds=("rail_loco",), axles=lambda v: (1.5, -1.5), wheel=lambda v: .625, half=lambda v: 2.25, high=1.12, load=22.5, speed=230, mass=16.5,
          driven=lambda v: tuple(range(9)), bend=100, asks=("axles_x", "wheel_r", "gauge", "gear_high")),
 )

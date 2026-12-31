@@ -28,7 +28,7 @@ def joint(v):
         return s.ready()
     # the beam across under the body's end, the arm from it to the pin: wide at its root, round about the pin
     s.put(M.slab("END BEAM", B, rounded([(x - .118, LOW + .004), (x - .002, LOW + .004), (x - .002, .196), (x - .118, .196)], .010, v.pick(3, 1, 1)), SIDE, -w, w, v.pick(.003, 0, 0), seg=1))
-    r = SEAT + .030
+    r = SEAT + .022
     a = math.degrees(math.atan2(.300 - r, -x))
     out = np.array([(x - .010, -.300), *M.arc(0, 0, r, -90 - a * .8, 90 + a * .8, n), (x - .010, .300)])
     z0, z1 = (LOW, SPLIT - .012) if v.carries else (SPLIT + .010, HIGH)
