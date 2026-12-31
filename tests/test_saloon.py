@@ -129,3 +129,15 @@ def test_the_other_levels_hold_nothing_of_it():
     for design in CARS:
         m, _P, _p = body(design, "close")
         assert not [p.name for p in m.parts if p.mat.startswith("room_")] and kit.triangles(m.parts) <= F.BUDGET["body"][0]
+
+
+def test_a_ticket_box_and_the_straps_hang_on_something():
+    """The old tram's box hung .27 m beside its post, the last straps .17 m beyond their rail."""
+    m, P, _p = body("rail_tram_old", "close")
+    box, posts = corners(m, "TICKET MACHINE").reshape(-1, 3), corners(m, "GRAB POST").reshape(-1, 3)
+    lo, hi = box[:, :2].min(0) - .002, box[:, :2].max(0) + .002
+    assert len(box) and ((posts[:, :2] > lo) & (posts[:, :2] < hi)).all(1).any()                                  # its back lies against the post
+    for design in CARS:
+        m, P, _p = body(design, "close")
+        strap = corners(m, "STRAP").reshape(-1, 3)
+        assert not len(strap) or np.abs(strap[:, 0]).max() < P.L - .3, design                                      # (its rail ends there)

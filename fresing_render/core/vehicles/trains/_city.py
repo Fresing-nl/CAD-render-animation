@@ -209,7 +209,7 @@ def screens(P, v, out):
             for side in (1, -1):
                 y = side * (wall - .55)
                 out += [rbox("SCREEN WALL", "rail_wall", (.030, .50, .50), (q, side * (wall - .27), f + .50), .01, 1), rbox("SCREEN GLASS", "clear", (.008, .50, .80), (q, side * (wall - .27), f + 1.15), 0, 0),
-                        tube("GRAB POST", yellow, [(q, y, f + .02), (q, y, f + 1.50), (q, y + side * .02, f + 1.75), (q, side * min(abs(y) + .10, P.S.half(top) - WALL), top)], .017, n, spline=v.pick(4, 0, 0))]
+                        tube("GRAB POST", yellow, [(q, y, f + .02), (q, y, f + 1.50), (q, y + side * .02, f + 1.75), (q, side * min(abs(y) + .10, P.S.half(top) - WALL), top + .02)], .017, n, spline=v.pick(4, 0, 0))]
         if P.L - abs(x) < 1.1 and P.style in ("back", "old"):                  # by the cab's door, by the passage: nothing in the way
             continue
         out += Fit.split_post(x, f, top, yellow) if P.style == "shell" and v.close else [tube("GRAB POST", yellow, [(x, 0, f + .01), (x, 0, top + .02)], .019, n)]
@@ -221,5 +221,5 @@ def screens(P, v, out):
         if v.close:
             for x in np.arange(-P.L + .6, P.L - .5, 1.15):
                 out.append(tube("RAIL HANGER", yellow, [(x, sgn * y, z), (x, sgn * y, top + .03)], .010, 5))
-                for d in (.30, .72):
+                for d in (q for q in (.30, .72) if x + q < P.L - .36):                       # (the rail ends .3 before the wall)
                     out += [rbox("STRAP", "black", (.022, .006, .15), (x + d, sgn * y, z - .075), 0, 0), tube("STRAP LOOP", "rail_shell", [(x + d + .045 * math.cos(t), sgn * y, z - .185 + .045 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 9)[:-1]], .008, 5, closed=True)]

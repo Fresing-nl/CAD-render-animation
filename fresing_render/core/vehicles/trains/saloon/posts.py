@@ -17,6 +17,8 @@ def posts(room):
         if room.L - abs(x) < 1.1 and room.style in ("back", "old"):
             continue
         middle(room, x)
+        if room.style in ("back", "old") and (room.style == "back" or abs(x) < 1.0):
+            reader(room, x)
     rails(room)
 
 
@@ -39,6 +41,28 @@ def middle(room, x):
         u = np.array([math.cos(q), math.sin(q)])
         line = [(x + u[0] * d, u[1] * d, z) for d, z in ((.008, a), (.045, a + .055), (r, a + .150), (r + .006, a + .30), (r + .006, b - .30), (r, b - .150), (.045, b - .055), (.008, b))]
         room.put(tube("ROOM POST", m, M.through(line, .035), .0145, 14))
+
+
+def reader(room, x):
+    """Where one holds the card: a yellow box on the door's post in two cast collars, its worn round face towards the seats, a little screen over it, a red box for the stamp on the other side."""
+    from . import signs as G
+    z = room.bed + 1.12
+    turn = np.array([[0., 0, 1], [1, 0, 0], [0, 1, 0]])                                         # u across the car, v up, out of it along the car
+    face = [M.slab("ROOM READER BACK", "room_dark", rounded([(-.070, -.135), (.070, -.135), (.070, .135), (-.070, .135)], .022, 5), G.UVW, .020, .034, .004, seg=2),
+            M.slab("ROOM READER", "room_yellow", rounded([(-.075, -.140), (.075, -.140), (.075, .140), (-.075, .140)], .026, 6), G.UVW, .036, .098, .012, seg=4),
+            M.slab("ROOM READER FRAME", "room_dark", rounded([(-.056, .030), (.056, .030), (.056, .112), (-.056, .112)], .010, 4), G.UVW, .096, .1005, .002, seg=2),
+            M.slab("ROOM READER SCREEN", "room_screen", rounded([(-.048, .038), (.048, .038), (.048, .104), (-.048, .104)], .004, 3), G.UVW, .1000, .1012, .0004, seg=1),
+            *G.words("HOLD CARD HERE", .0080, "room_lit_white", 0, .078, .1013, True), *G.words("ZONE 4", .0130, "room_lit_blue", 0, .052, .1013, True),
+            R.turned("ROOM READER FACE", "room_dark", [(0, .1002), (.040, .1002), (.044, .0985), (.044, .0965)], "z", 40, (0, -.052, 0)),
+            R.turned("ROOM READER RING", "room_lit_green", [(.0405, .1004), (.0425, .1006), (.0445, .0996), (.0445, .0970)], "z", 40, (0, -.052, 0))]
+    face += [q.moved(t=(0, -.052, .1003)) for r in (.010, .018, .026) for q in (tube("ROOM READER MARK", "room_paper", [(r * math.cos(t), r * math.sin(t), 0) for t in np.linspace(-.8, .8, 9)], .0011, 5),)]
+    out = [p.moved(turn, (x, 0, z)) for p in face]
+    for h in (-.070, .070):                                                                    # the collars round the post, an arm to the box
+        out += R.sleeve("room_alu", (x, 0, z + h), (0, 0, 1), r=.0175, long=.030, name="ROOM READER COLLAR")
+        out.append(rbox("ROOM READER ARM", "room_alu", (.020, .034, .026), (x + .028, 0, z + h), .003, 1))
+    out.append(tube("ROOM READER LEAD", "room_dark", M.through([(x + .045, .030, z - .136), (x + .040, .026, z - .165), (x + .022, .014, z - .185), (x + .015, .010, z - .200)], .02), .0045, 8))
+    out += R.sleeve("room_dark", (x, 0, z - .200), (0, 0, 1), r=.0175, long=.024, name="ROOM READER BUSH")
+    room.put(*out)
 
 
 def edge(room, x):
