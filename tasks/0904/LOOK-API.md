@@ -12,7 +12,7 @@
 | `rails.sync_for_render(scene)` | before **every** render somebody starts: fills in the stones (2 – 3 s per kind of track the first time in a session) |
 
 **A look** (`core/rail_track.Look`; for 0904c's page): `age` NEW / SLIGHT / WORN (0848's words) · `use` 0 – 1 how much is driven on it (bright
-or rusty top) · `dirt` 0 – 1 oil and brake dust · `stones` grey / basalt / red / pale · `surface` panels / asphalt (only track in paving) ·
+or rusty top) · `dirt` 0 – 1 oil and brake dust · `stones` grey / basalt / red / pale / ochre · `surface` panels / asphalt (only track in paving) ·
 `weeds` 0 – 1. The usual one follows the kind and the use of the track.
 
 **Saved:** the net's text and the looks that differ; nothing else. A new choice = a field of `Look` at the end with a default.

@@ -96,7 +96,7 @@ def test_a_lever_and_a_lantern_turn_with_them(scene):
     ob = RP.find(scene, "w1")
     assert len(ob.data.vertices) > was
     turn = np.linalg.norm(attr(ob, RP.TURN), axis=1)
-    assert {round(math.degrees(v)) for v in np.unique(turn.round(4))} == {0, 90, 116}
+    assert {round(math.degrees(v)) for v in np.unique(turn.round(4))} == {0, 90, 150}
     a = points(ob)
     RP.set_at(scene, "w1", 0, 1.0)
     b = points(ob)

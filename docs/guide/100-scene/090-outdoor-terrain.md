@@ -447,6 +447,22 @@ Each one is drawn as it is built: blades that lie against the rail, check rails,
 or a hand lever in a yard on wooden sleepers. A yard's tracks end at buffer stops. All turnouts lie straight on for now; setting them, and
 moving them in a film, comes with a later update.
 
+**They look as in the Country you chose**: the Netherlands, Germany, France, the United Kingdom, Sweden, North America, Japan, a **Desert line** or a
+**Heavy-haul line** (ore and coal). That changes the long sleepers, how the rails are held, the machine, the lever, the sign beside it and the heating:
+
+| Country | What you see |
+| --- | --- |
+| **North America** | dark wooden sleepers, spikes, a low cast machine; by hand a switch stand with a green and a red plate; hot air from a gas tank |
+| **United Kingdom** | the machine lies in a hollow steel sleeper; by hand a flat box with a short lever |
+| **France** | a rounded machine; a lever with a round white weight |
+| **Japan** | rails closer together, straw-coloured cast sleepers; a blue and yellow sign beside the lever |
+| **Desert** and **Heavy-haul** | everything on concrete, no heating; ore lines have red stones |
+
+A country without its own takes its neighbour's: Belgium looks like the Netherlands, Norway and Denmark like Sweden. The small lines under **Country**
+say so. Change the country and all turnouts change with it.
+
+<img src="img/rail_regions.jpg" alt="The same turnout in nine parts of the world, side by side: sleepers, stones and the machine beside the track differ">
+
 Click a turnout or crossing in the list to pick another one. A flatter turnout is longer and lets trains run faster. **Cut loose** (More) takes a
 track off its turnout again.
 

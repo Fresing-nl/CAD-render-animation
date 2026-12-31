@@ -33,6 +33,8 @@ from ..core import rail_bed as RB
 from ..core import rail_inlay as RI
 from ..core import rail_net as N
 from ..core import rail_points_shapes as X
+from ..core import rail_region_shapes as XR
+from ..core import rail_regions as RG
 from ..core import rail_shapes as S
 from ..core import rail_track as RT
 from . import maker_scatter as MS
@@ -47,7 +49,7 @@ LOOKS = "fr_rail_looks"           # on the collection: {track: {what is chosen}}
 POINTS = "fr_rail_points"         # on the collection: {turnout: {what stands there}} as JSON (``rail_inlay.Chosen``)
 KEY = "fr_rail_key"               # what a mesh was written from
 TAG = "fr_rail"                   # on an object: "mesh|…" / "places|…"
-SHAPES = "fr_rail_shape"          # on a shape and its collection: "kind of track|age|what|level"
+SHAPES = "fr_rail_shape"          # on a shape and its collection: "kind of track|age|what|level" (and "|region" for a turnout's, not the Netherlands')
 SINK_AT = "fr_ra_sink"
 PLACES, BED = "FR rail places", "FR rail bed"
 GROUP_VERSION = 2
@@ -230,10 +232,20 @@ def _fill_points(me, p: dict) -> None:
 
 def _materials(me) -> None:
     want = [RL.material(m) for m in S.MATS]
-    if list(me.materials) != want:
+    have = list(me.materials)
+    if have and have == want[:len(have)]:                  # an older project's: new ones come at the end, its faces keep theirs
+        for m in want[len(have):]:
+            me.materials.append(m)
+    elif have != want:
         me.materials.clear()
         for m in want:
             me.materials.append(m)
+
+
+def _more_materials(me) -> None:
+    """The looks a newer version has beside an older project's."""
+    if len(me.materials) < len(S.MATS):
+        _materials(me)
 
 
 def _digest(d: dict) -> str:
@@ -251,20 +263,20 @@ WHAT = {"tie": ("close", "near", "mid", "far"), "bay": ("close", "near", "mid"),
         "plate": ("close", "mid"), "weed": ("close", "mid")}
 
 
-def _shape(type_id: str, age: str, what: str, level: str, v: int) -> dict:
+def _shape(type_id: str, age: str, what: str, level: str, v: int, region: str = "NL") -> dict:
     t = S.RT.TYPES[type_id] if type_id else None
     if what == "tie":
         s = S.tie(type_id, v, level, age)
     elif what == "bay":
         s = B.bay(type_id, v, age, level)
     elif what == "bearer":
-        s = X.beam(t.rail, "timber" if v < X.BEAMS else "concrete", v, level, age)
+        s = XR.beam(RG.REGIONS[region], type_id, v, level, age)
     elif what == "patch":
         s = B.patch(type_id, v, age, level)
     elif what == "seat":
-        s = X.seat(t.rail, v, level)
+        s = XR.seat(RG.REGIONS[region], type_id, v, level)
     elif what == "thing":
-        s = X.thing(X.THINGS[v], t.rail, level)
+        s = XR.thing(X.THINGS[v], t.rail, level, region)
     elif what == "plate":
         s = S.fishplates(t.rail, level)
     else:
@@ -279,13 +291,14 @@ def _count(what: str) -> int:
 
 STONY = ("bay", "patch")          # only there while a picture is made
 TURNOUTS = ("bearer", "patch", "seat", "thing")          # only where there are turnouts
+LOCAL = ("bearer", "seat", "thing")                      # … and other ones in another part of the world (task 0904h)
 
 
-def _shape_coll(type_id: str, age: str, what: str, level: str, new: bool = True):
+def _shape_coll(type_id: str, age: str, what: str, level: str, region: str = "NL", new: bool = True):
     """The collection of one thing's variants at one level (its objects sorted by name: variant 0, 1 …)."""
     if what == "weed":
         type_id = age = ""
-    tag = f"{type_id}|{age}|{what}|{level}"
+    tag = f"{type_id}|{age}|{what}|{level}" + (f"|{region}" if what in LOCAL and region != "NL" else "")
     c = next((c for c in bpy.data.collections if c.get(SHAPES) == tag and c.library is None), None)
     if c is None and new:
         c = bpy.data.collections.new(f"FR rail {what} {level}")
@@ -297,9 +310,12 @@ def _shape_coll(type_id: str, age: str, what: str, level: str, new: bool = True)
             else:
                 me = first = bpy.data.meshes.new(f"FR rail {what} {v}")
                 _materials(me)
-            ob = bpy.data.objects.new(f"FR rail {what} {type_id} {age} {level} {v:02d}", me)
+            ob = bpy.data.objects.new(f"FR rail {what} {type_id} {age} {level} {region} {v:02d}" if "|" + region in tag else f"FR rail {what} {type_id} {age} {level} {v:02d}", me)
             ob[SHAPES] = tag
             c.objects.link(ob)
+    elif c is not None and new:
+        for ob in c.objects:
+            _more_materials(ob.data)
     return c
 
 
@@ -307,12 +323,12 @@ def _fill_shapes(colls, stones: bool) -> int:
     """The empty shapes of these collections filled; stones only with ``stones``."""
     n = 0
     for c in colls:
-        type_id, age, what, level = str(c[SHAPES]).split("|")
+        type_id, age, what, level, *more = str(c[SHAPES]).split("|")
         if what in STONY and not stones:
             continue
         for v, ob in enumerate(sorted(c.objects, key=lambda o: o.name)):
             if not len(ob.data.vertices):
-                a = _shape(type_id, age, what, level, v)
+                a = _shape(type_id, age, what, level, v, *more)
                 if len(a["co"]):
                     _fill_mesh(ob.data, a)
                     n += 1
@@ -488,7 +504,7 @@ def _radius(at) -> float:
 
 
 def _whole_key(scene) -> str:
-    raw = json.dumps([text(scene), _chosen(scene), _points(scene), RT.VERSION, B.VERSION, S.VERSION, X.VERSION, RI.VERSION])
+    raw = json.dumps([text(scene), _chosen(scene), _points(scene), RT.VERSION, B.VERSION, S.VERSION, X.VERSION, RI.VERSION, RG.VERSION, XR.VERSION])
     return hashlib.blake2b(raw.encode(), digest_size=12).hexdigest()
 
 
@@ -507,6 +523,7 @@ def update(scene, new: bool = True, force: bool = False) -> int:
     w = worked(scene)
     moving: dict = {}
     looks = _look_of(scene)
+    region = RG.of(w.net.country).id if w is not None else "NL"
     cells = RT.build(w, looks, _chosen_of(scene, w), moving) if w is not None else {}
     TIMES["build"] = time.perf_counter() - t0
     wide = MS.picture_width(scene)
@@ -533,6 +550,8 @@ def update(scene, new: bool = True, force: bool = False) -> int:
         elif ob[TAG] != tag:
             have.pop(ob[TAG], None)
             ob[TAG] = tag
+        if new and what == "mesh":
+            _more_materials(ob.data)
         if ob.get(KEY) != d or not len(ob.data.vertices):
             _fill_mesh(ob.data, a) if what == "mesh" else _fill_points(ob.data, a)
             ob[KEY] = d
@@ -549,7 +568,7 @@ def update(scene, new: bool = True, force: bool = False) -> int:
                     if thing in TURNOUTS and not rare:
                         MS.set_input(m, name, None)
                         continue
-                    q = (cell.type, cell.look.age, thing, level) if thing != "weed" else ("", "", thing, level)
+                    q = (cell.type, cell.look.age, thing, level, region if thing in LOCAL else "NL") if thing != "weed" else ("", "", thing, level)
                     if q not in shapes:
                         shapes[q] = _shape_coll(*q)
                     MS.set_input(m, name, shapes[q])

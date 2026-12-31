@@ -22,7 +22,7 @@ KINDS = {k.id: k for k in (
          ("1:9", "NL 1:9", "NL 1:7", "NL 1:12", "NL 1:15", "NL 1:18.5", "1:4.5", "1:7", "1:9 300", "1:12", "1:14", "1:18.5", "UK 1:7", "UK 1:8",
           "UK 1:9.25", "UK 1:10.75", "US 8", "US 10", "US 20"), "its two blades"),
     Kind("fast", "Fast turnout", "For lines where trains branch off at 100 km/h and more: very long, and the point where the rails cross moves too, so no wheel "
-         "meets a gap.", ("NL 1:34.7", "1:26.5"), "its blades and the point"),
+         "meets a gap.", ("NL 1:34.7", "1:26.5", "haul 1:20"), "its blades and the point"),
     Kind("wye", "Wye turnout", "One track splits into two that both bend away, one to each side: short of room, or no main direction.",
          ("wye 1:9", "wye 1:15"), "its two blades"),
     Kind("three_way", "Three-way turnout", "One track splits into three in one place: for yards where there is no room for two turnouts in a row.",

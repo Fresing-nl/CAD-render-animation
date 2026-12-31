@@ -20,14 +20,16 @@ import numpy as np
 from . import rail_profiles as P
 from . import rail_types as RT
 
-VERSION = 1                 # raise when a shape changes: projects make theirs again
+VERSION = 2                 # raise when a shape changes: projects make theirs again
 VARIANTS = 6
+WOOD = {"us_timber": "timber_dark", "jp_timber": "timber_dark", "tarred": "timber_dark", "synthetic": "synthetic"}     # sleeper -> look, else "timber"
 BEARER = 3.4                # m: the long sleeper of a turnout as it is drawn (each is stretched to its own length)
 LEVELS = ("close", "near", "mid", "far")
 AGES = ("NEW", "SLIGHT", "WORN")                  # 0848's words
 OF_TYPE = {"new": "NEW", "used": "SLIGHT", "old": "WORN"}
 MATS = ("rail", "concrete", "timber", "steel", "pad", "stone", "fines", "paving", "rubber", "weed", "steel_sleeper", "bed", "asphalt",
-        "box", "yellow", "red", "white", "black", "lamp", "glass", "sand")               # (0904d's; new ones only at the end)
+        "box", "yellow", "red", "white", "black", "lamp", "glass", "sand",
+        "timber_dark", "synthetic", "green", "blue")                  # (0904d's, 0904h's; new ones only at the end)
 MAT = {m: i for i, m in enumerate(MATS)}
 PAD = 0.010                 # m between rail and sleeper
 PLATE = 0.017               # m of plate on timber
@@ -261,17 +263,17 @@ def _two_block(s: RT.Sleeper, t: RT.TrackType, level: str) -> Shape:
 
 def _timber(s: RT.Sleeper, t: RT.TrackType, level: str, variant: int, age: str) -> Shape:
     """A sawn sleeper: hardly ever quite straight; at arm's length its cracks are real grooves and its ends are split."""
-    out, top = Shape(), -seat(t)
+    out, top, mat = Shape(), -seat(t), WOOD.get(s.id, "timber")
     L, w, h = s.long, s.wide, s.high
     rng = np.random.default_rng(770 + variant)
     L = L * (1.0 + 0.012 * rng.normal())
     w = w * (1.0 + 0.05 * float(np.clip(rng.normal(), -1.5, 1.5)))
     if level == "far":
         V, F = _box(-0.5 * w, 0.5 * w, -0.5 * L, 0.5 * L, top - h, top)
-        return out.add(V, F[:4] + F[5:], "timber")
+        return out.add(V, F[:4] + F[5:], mat)
     if level == "mid":
         V, F = _box(-0.5 * w, 0.5 * w, -0.5 * L, 0.5 * L, top - h, top, 0.012)
-        return out.add(V, F, "timber")
+        return out.add(V, F, mat)
     worn = {"NEW": 0.15, "SLIGHT": 0.55, "WORN": 1.0}[age]
     nx, ny = (34, 74) if level == "close" else (7, 16)
     y = np.linspace(-0.5, 0.5, ny)
@@ -304,7 +306,7 @@ def _timber(s: RT.Sleeper, t: RT.TrackType, level: str, variant: int, age: str) 
     i, j = np.meshgrid(np.arange(nx - 1), np.arange(ny - 1), indexing="ij")
     a = (i * ny + j).ravel()
     F = np.stack([a, a + ny, a + ny + 1, a + 1], 1)
-    out.add(V.reshape(-1, 3), F, "timber", True)
+    out.add(V.reshape(-1, 3), F, mat, True)
     # its sides and ends, down into the ballast
     rim = [*[(k, 0) for k in range(nx)], *[(nx - 1, k) for k in range(1, ny)], *[(k, ny - 1) for k in range(nx - 2, -1, -1)],
            *[(0, k) for k in range(ny - 2, 0, -1)]]
@@ -312,7 +314,7 @@ def _timber(s: RT.Sleeper, t: RT.TrackType, level: str, variant: int, age: str) 
     low = up.copy()
     low[:, 2] = top - h
     V2, F2 = _loft([low, up], caps=False)
-    return out.add(V2, F2, "timber")
+    return out.add(V2, F2, mat)
 
 
 def _trough(s: RT.Sleeper, t: RT.TrackType, level: str) -> Shape:
@@ -506,7 +508,7 @@ def _tie(type_id: str, variant: int, level: str, age: str) -> Shape:
         return out.join(fastened(t, level))
     if s.blocks == 2:
         body = _two_block(s, t, level)
-    elif s.id in ("timber", "us_timber", "metre_timber", "narrow"):
+    elif s.id in RT.SAWN:
         body = _timber(s, t, level, variant, age)
     elif s.id == "steel":
         body = _trough(s, t, level)
@@ -528,7 +530,7 @@ def bearer(type_id: str, level: str = "close", age: str = "") -> Shape:
     if not s.long:
         return Shape()
     long = RT.Sleeper(s.id, s.words, BEARER, s.wide, s.high) if s.blocks != 2 and s.id != "steel" else RT.Sleeper("plain", "", BEARER, 0.30, 0.20)
-    if s.id in ("timber", "us_timber", "metre_timber", "narrow"):
+    if s.id in RT.SAWN:
         return _timber(long, t, level, 0, age or OF_TYPE[t.age])
     return _concrete(long, t, level, BEARER, 0.0, [])
 

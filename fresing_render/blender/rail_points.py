@@ -154,6 +154,8 @@ def update(scene, coll, w, moving: dict, looks, new: bool) -> tuple:
                 continue
             word = {"table": "turntable", "traverser": "traverser"}.get(q.get("bridge"), "turnout")
             ob = _new(coll, f"FR {word} {node}" + (f" {drive + 1}" if drive else ""), t)
+        if new:
+            rails._more_materials(ob.data)
         a = dict(q["shape"])
         d = rails._digest({**a, "go": q["go"], "pin": q["pin"], "turn": q["turn"], "place": q["place"]})
         if ob.get(rails.KEY) != d or not len(ob.data.vertices):
