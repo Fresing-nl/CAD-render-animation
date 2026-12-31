@@ -822,7 +822,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1017k1 | **Interiors from stock to fully redone: types, materials, accessories, name plates** (findings only) | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec) | tasks/1017-trucks-in-full-detail.md |
 | 1017k2 | **The technical space under the front hatch, as it really is** (findings only) | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec) | tasks/1017-trucks-in-full-detail.md |
 | 1017k3 | **Behind the panels, looked at by an engineer** (findings only) | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec) | tasks/1017-trucks-in-full-detail.md |
-| 1017l | **The materials of a cab: leather, cloth, wood, metal, with stitching** – pictures for his OK | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec), from b2's branch | tasks/1017-trucks-in-full-detail.md |
+| 1017l | **The materials of a cab: leather, cloth, wood, metal, with stitching** – pictures for his OK | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1017-trucks-in-full-detail.md |
 | 1017m | **Accessories, personal things and name plates in the windscreen** – pictures for his OK | second AI | GPT-6.3 Astra · High | **running (second AI)** (31 Dec), from b4's branch | tasks/1017-trucks-in-full-detail.md |
 | 1017n | **More types of every piece inside (n1, n2)** – pictures for his OK | second AI | GPT-6.3 Astra · High | waits: 1017j, k1; brief later (lead) | tasks/1017-trucks-in-full-detail.md |
 | 1017o | **The technical space under the hatch, built again** – pictures for his OK | second AI | GPT-6.3 Astra · High | waits: 1017j, k2; brief later (lead) | tasks/1017-trucks-in-full-detail.md |
