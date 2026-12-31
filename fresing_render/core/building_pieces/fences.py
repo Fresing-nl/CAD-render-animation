@@ -158,15 +158,32 @@ def front(house) -> Mesh | None:
             if q.kind in ("door", "gate") and q.storey == 0:
                 a = p.outline[i]
                 doors.append((a[0] + d[0] * q.u0, a[0] + d[0] * q.u1, a[1], q.kind, q.z0))
+    porch = house.items.get("closed_porch")
+    if porch:
+        ends = porch["detail"].get("front_door")
+        if ends:
+            a, c = ends
+            part = next(p for p in b.parts if p.id == porch["part"])
+            doors.append((a[0], c[0], (a[1]+c[1])/2, "door", part.base))
     gaps, walks = [], []
     for a, c, wall, kind, rise in doors:
         e = .12 if kind == "door" else .25
         a, c = max(x0 + .1, min(a, c) - e), min(x1 - .1, max(a, c) + e)
         gaps.append((a, c))
         foot = wall - (.45 if kind == "door" else .05)
-        if house.close and kind == "door":
+        approach = next((item for key, item in house.items.items() if key in ("door_steps", "ramp")
+                         and abs(item["outline"][2][1]-wall) < .01
+                         and item["outline"][0][0] <= (a+c)/2 <= item["outline"][1][0]), None)
+        if kind == "door" and (house.close or porch or approach or house.removed("door_steps")):
+            if house.removed("door_steps") and not porch:
+                rise = 0.
             foot = wall - (.30 * max(1, round(rise / .18)) + .05 if rise >= .03 else .012)
-            walks.append((a, c, foot - y))
+            if approach:
+                foot = approach["outline"][0][1]
+            # A shallow porch may put the step on the boundary itself.
+            foot = max(foot, min(y + .06, wall - .012))
+            if foot - y > .23:
+                walks.append((a, c, foot - y))
         n = max(1, round((foot - (y - .06)) / .5)) if house.full and len(doors) < 4 else 1
         for k in range(n):
             ya, yb = y - .06 + (foot - y + .06) * k / n, y - .06 + (foot - y + .06) * (k + 1) / n
@@ -248,6 +265,13 @@ def hedge(m, h, a, b, y, *_ends) -> None:
     grid(lambda u, v: (a + L * u, y + bump(a + L * u, 1, s) * (1 - v) + (d + bump(a + L * u, 1, s + 4)) * v, top - .02 + (.05 * math.sin(v * math.pi) if h.full else 0)), None, n, 2 if h.full else 1)
     for x, flip in ((a, True), (b, False)):
         grid(lambda u, v, x=x: (x, y + bump(x, v, s) * (1 - u) + (d + bump(x, v, s + 4)) * u, top * v - .02), None, 2 if h.full else 1, k, flip)
+    if h.close:
+        # Break the clipped silhouette on both returns beside a path.
+        for x in (a,b):
+            _leaves(m,x-.025,x+.025,y,y+d,.05,top,380,7,.035,("plant","hedge"))
+        for j in range(max(1,round(L/.18))):
+            x = a+.18*j
+            _leaves(m,x,min(b,x+.18),y,y+d,top-.03,top+.035+bump(x,1,s),90,j,.038,("plant","hedge"))
     if h.full:
         _leaves(m, a, b, y - .05, y + .03, .02, top + .02, min(4500, int(L * 420)), 5, .03, ("plant", "hedge"))
         _leaves(m, a, b, y, y + d, top - .04, top + .06, min(1800, int(L * 180)), 8, .03, ("plant", "hedge"))

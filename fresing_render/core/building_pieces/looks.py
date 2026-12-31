@@ -70,6 +70,8 @@ def choice(field: str, look: str) -> tuple:
         use = family or "home"
         return "glass", {"home": "glass_home", "work": "glass_office", "office": "glass_office", "shop": "glass_shop", "frosted": "glass_frosted",
                          "public": "glass_office", "farm": "glass_home", "store": "glass_dark", "dark": "glass_dark"}.get(use, "glass_home")
+    if field == "roof" and family == "glass":
+        return "glass", "glass_home"
     if field in ("roof", "ridge"):
         lid, table, std = ROOF.get(family) or (WALL.get(family) if family in WALL and WALL[family][0] == "sheet_seam" else None) or ROOF["tiles_concrete"]
         c = _colour(rest, table, std)

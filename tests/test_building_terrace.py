@@ -144,7 +144,10 @@ def test_shop_leaf_has_a_step_and_no_display_in_the_way():
     check(p)
     tags = np.repeat(p.tag, p.N)
     step = p.V[tags == P.WHAT["step"]]
-    assert step[:, 1].min() <= -.3 and step[:, 2].max() == 0
+    # Stone outside meets floor level. The metal threshold at the leaf rises another 9 mm.
+    tread = step[step[:, 1] <= 0]
+    assert tread[:, 1].min() <= -.3 and tread[:, 2].max() == 0
+    assert step[:, 2].max() == pytest.approx(.009)
     assert p.V[:, 1].max() < .4
     assert ("panel", "glass") not in leaf.body.looks
 

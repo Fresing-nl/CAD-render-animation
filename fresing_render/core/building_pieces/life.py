@@ -492,7 +492,7 @@ def at_opening(h, sh, i, o, words, ground):
         words.setdefault("shade", "hood")
     if not ground or sh.role[i] != "front" or sh.lean[i]:
         return
-    if o.q.letter == "D" and words.get("over") != "porch":
+    if o.q.letter == "D" and words.get("over") != "porch" and not words.get("dated"):
         room = max(o.left, o.right)
         trim = float(words.get("surround_w", 0)) if words.get("surround", "none") != "none" else 0
         if room > .24 + trim:
@@ -521,16 +521,7 @@ def address(op, number, wide, age, leaf_bell=False):
     m = op.shared
     op.tag("sign")
     paint = ("frame", ("steel black", "steel blue", "steel green")[age])
-    m.box(-.098, .098, -.015, 0, 1.53, 1.665, paint, skip="b")
-    segments = ((0, 2, 1, 2), (1, 2, 1, 1), (1, 1, 1, 0), (1, 0, 0, 0), (0, 0, 0, 1), (0, 1, 0, 2), (0, 1, 1, 1))
-    digits = ("012345", "12", "01643", "01623", "5612", "05623", "054326", "012", "0123456", "012356")
-    for j, digit in enumerate(str(number)):
-        x = (j-len(str(number))/2)*.052+.008
-        for line in digits[int(digit)]:
-            a, b, c, d = segments[int(line)]
-            m.tube([(x+.036*u, -.017, 1.554+.042*v) for u, v in ((a, b), (c, d))], .004, WHITE, n=6, caps=CAPS)
-    for x in (-.088, .088):
-        m.tube([(x, -.014, 1.597), (x, -.02, 1.597)], .005, GREY, caps=CAPS)
+    plaque(m, number, paint, 0, 0, 1.53)
     if not wide:
         return
     m.box(-.155, .155, -.112, 0, .66, 1.01, paint, skip="b")
@@ -662,3 +653,21 @@ def _laundry(m, w, d, seed):
                 m.tube([(x-.009,y,z+.019),(x+.009,y,z+.019)], .006, GREY, n=8, caps=T.CAPS)
             left += span+.044
             j += 1
+
+
+def plaque(target, number, paint, centre, y, z, width=.196, depth=.015, height=.135):
+    from .terrace import CAPS
+    from .mesh import Mesh
+    m = Mesh(target.tag)
+    m.one = target.one
+    m.box(-width/2, width/2, -depth, 0, 0, height, paint, skip="b")
+    segments = ((0, 2, 1, 2), (1, 2, 1, 1), (1, 1, 1, 0), (1, 0, 0, 0), (0, 0, 0, 1), (0, 1, 0, 2), (0, 1, 1, 1))
+    digits = ("012345", "12", "01643", "01623", "5612", "05623", "054326", "012", "0123456", "012356")
+    for j, digit in enumerate(str(number)):
+        x = (j-len(str(number))/2)*.052+.008
+        for line in digits[int(digit)]:
+            a, b, c, d = segments[int(line)]
+            m.tube([(x+.036*u, -depth-.002, .024+.042*v) for u, v in ((a, b), (c, d))], .004, WHITE, n=6, caps=CAPS)
+    for x in (-width/2+.010, width/2-.010):
+        m.tube([(x, -depth+.001, .067), (x, -depth-.005, .067)], .005, GREY, caps=CAPS)
+    target.add(m, (centre, y, z))

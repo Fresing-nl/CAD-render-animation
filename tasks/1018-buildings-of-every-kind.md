@@ -618,3 +618,33 @@ Both streets met 1.10× averaged over the two skies. The Italian sun pair alone 
 - [Corrective full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52856828195) on `84c5bb0cd`, after the red run. Both material groups, the crane lesson, the original group 45 and the new groups 60 and 62 passed. **The run is red.** The only failing test was [Linux suite 34](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52856828195/job/163628966167) in `tests/test_maker_workshop_visible.py:55`. The mill workshop took 2.062 s against a 2.0 s limit. The group took 14.3 min against its usual 6.9. This test passed on its own locally, then all five tests of the workshop file passed together. No workshop code or time limit changed. GitHub returned HTTP 403 for both the failed-jobs and individual-job rerun requests. The lead needs to retry that job before taking the branch.
 
 Only the findings went to main. No queue or merge. The lead shows the pictures and handles integration.
+
+### 1018r · The close-up house made one · 31 December 2026
+
+**Second AI** · `task/1018r-list-is-picture` · [Ten houses at three distances](1018_page/r/README.md) · [Progress](1018/r/PROGRESS.md) · [Drawing contract](1018/DRAW-API.md#what-houses-grow-1018i-q-r)
+
+The brief specifies **GPT-6.3 Astra · High**. The session identifies itself as GPT-6 Codex and does not expose the picker variant or effort. High was appropriate for the geometry, material and performance checks.
+
+I started with q and brought j, k, l, m and n together on this branch. The running row was the only change sent to main. No version, app control, saved format change, queue entry or landing. The lead shows the pictures and handles landing.
+
+**From saved house to drawing**
+
+- The two first checks failed on the combined base. Additions had no faces under their own names and the solar panel still showed after removal. Each of the 69 rules now produces faces at all four levels. The original part, dormer and chimney drawers keep their shapes. A row of dormers shares one dated id. The other entries use their recorded wall or roof footprint. The everyday dressing now goes through the growth filter so a removed panel stays off. A hand-set life slot keeps its precedence. A step removal stores only an id. It suppresses automatic steps at the main part’s ground-floor doors, leaving the metal thresholds.
+- An upper door keeps its landing, support and guard. The outside stair descends from the door end. The porch path follows the outer threshold and leaves an opening in the fence. At block distance small fittings are silhouettes and the plot is omitted. The dormer uses the same sill reference across levels, with the flat cap falling 25 mm per metre to the outlet. Roof fittings reach through the covering.
+- For an expensive house the drawing counts the actual faces of each wall facing, roof and opening, then lowers detail on the costliest pieces first. The limits are 400,000 triangles in the house mesh and 40,000 per shared piece. Full-detail shutters now keep a return into the wall when close detail is reduced. The combined door keeps the wearing surface flush with the finished floor and a separate 9 mm metal threshold.
+- Both single houses and streets call `add_close` at the close level. The joined copy keeps the shared library untouched. Cast treads have fine aggregate, the smooth sill has no dark pores and the rough stone has coarser grain. Brick edge loss uses care, damp exposure and variation per brick.
+
+**Evidence**
+
+- Local Linux checks with Blender 5.2.3. The 279-test area run passed 278 and had already loaded the old shop step when the 17 mm error was fixed. The fresh 155-test run covering dated entries, shopfronts, masonry, windows and British houses passed, including that case. The separate 69-rule close run passed. All five final checks for the shop, steps, landings, panel removal and porch passed. These counts overlap. The 21 inventory and compatibility tests and the local CI precheck also passed. The branch’s final push requests one full run.
+
+- On the combined base, 1018j had already fixed most of the 49 loose shutters reported against n. I reproduced nine unsupported placements on shops 11 and 18 when detail dropped. With the changes, 1023a's `inspect` from `ccce9b7a8` found **zero faults** on the body and individual placed pieces of `it_old_town` shops 10–19. All ten stayed at close. The largest body in this set was 398,984 triangles on 18. This checks separate pieces, with no claim about every contact inside a single mesh.
+- I viewed N03, N56, B10, B22, I21 and F08 from the [1007i review](1007/i/REVIEW-2nd.md) before drawing. The independent photo reader compared the houses against those six photographs. The reviewer recognised the Dutch door and hedge openings, British bays and Italian shutters, and found the worn and new paint distinct. I corrected the clipped number, extra flap at the same entrance, planter position, jamb texture direction, sign clearance and surround depth, and added foliage at the hedge ends. The second comparison confirmed continuous brick courses and clear space above the sign. A few pale flecks remain on the jamb. Some hedge cores still look square and mortar is more regular than in the photographs. The isolated houses use plain paving. The pictures do not assess a planted street or interiors.
+- **Street render time** · Same 1018k `row` measurement on both checkouts. Nearest 200 Dutch houses, 6 m close cut, 2 close / 8 full / 38 light / 152 block. Blender 5.2.3 Cycles on four CPU threads, 800 × 450, five samples, denoising. Other local tests and pictures were paused. Seconds from render start through PNG write, excluding scene assembly.
+
+| Checkout | Three renders in seconds | Median |
+| --- | --- | ---: |
+| 1018c `160f1957a` with 1018b materials `365d2ca72` | 7.783, 7.709, 7.472 | 7.709 |
+| 1018r | 9.085, 8.271, 8.676 | 8.676 |
+
+**1.125×** by the median, within 1.15×. Scene preparation took longer with the close meshes and materials. The first pair alone was over the limit. The benchmark uses the same generated street as k, separate from the ten grown houses above.

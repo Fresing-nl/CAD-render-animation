@@ -295,6 +295,13 @@ def _points(name, puts, age, known):
 
 def add(b, level="full", name: str = "", collection=None, joined: bool = False, known: dict | None = None) -> list:
     """A building as objects, at its place in the world: [its mesh, its shared pieces]. ``level``: "block", "light", "full", "close"."""
+    if D.LEVELS.get(level, level) == D.CLOSE:
+        from .building_looks import add_close
+        return add_close(b, name, collection)
+    return _add(b, level, name, collection, joined, known)
+
+
+def _add(b, level, name, collection, joined, known=None):
     d = D.draw(b, level)
     age = AGE.get(b.care, "lived")
     name = name or f"Building {b.name or b.kind}"

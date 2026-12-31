@@ -28,7 +28,13 @@ def windows(b):
 
 @pytest.mark.parametrize("style", STYLES)
 def test_every_kind_at_every_level(style):
+    check_kinds(style, large=False)
+
+
+def check_kinds(style, large):
     for n, kind in enumerate(K.KINDS):
+        if (kind in ("flats", "gallery", "block", "tower")) != large:
+            continue
         b = G.make(kind, n, style=style)
         before = copy.deepcopy(b)
         for level in D.LEVELS:

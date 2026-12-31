@@ -30,6 +30,8 @@ def eaves(sh, c) -> None:
     if fn is None:
         return
     for i in sorted(mine):
+        if sh.p.id == "main" and sh.house.owns("gutter", i):
+            continue
         sh.tag("gutter", sh.p.id)
         left = "mitre" if sh.prev[i] in mine else c.E[sh.prev[i]]
         right = "mitre" if sh.next[i] in mine else c.E[sh.next[i]]

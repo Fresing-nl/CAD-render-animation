@@ -222,7 +222,8 @@ def steps(op, w0=0.0, w1=None) -> None:
         d = .30 * (k + 1) + .04
         z0 = -rise_ * (k + 1) / n if k < n - 1 else -rise_ - .1
         if op.full:
-            m.box(w0 - left, w1 + right, -d, 0.0, top - .05, top, STONE, skip="b")
+            seat = top - A.TREAD_CAP if op.close and op.kind in ("door", "shop") else top
+            m.box(w0 - left, w1 + right, -d, 0.0, top - .05, seat, STONE, skip="b")
             m.box(w0 - left + .015, w1 + right - .015, -d + .02, 0.0, z0, top - .05, STONE, skip="bdu")
         else:
             m.box(w0 - left, w1 + right, -d, 0.0, z0, top, STONE, skip="bd")
@@ -289,7 +290,7 @@ def _fittings(op, a, b, top, y, n):
     m.tube([(x, y-.007, .96), (x, y-.014, .96)], .012, black, n=12, caps=(False, True))
     m.tube([(x, y-.014, .96), (x, y-.016, .96)], .0085, METAL, n=12, caps=(False, True))
     m.box(x-.0013, x+.0013, y-.017, y-.016, .954, .966, ("dark", ""), skip="b")
-    if n == 1 and w > .56 and op.kind == "door" and not op.words.get("back") and not busy:
+    if n == 1 and w > .56 and op.kind == "door" and not op.words.get("back") and not busy and not op.words.get("no_flap"):
         panel = op.word("panel", "flush")
         if panel in ("panelled", "boarded", "flush", "half_glazed", "sunburst"):
             z = .83
@@ -334,12 +335,12 @@ def door(op) -> None:
                 handle(op, a + w * m + .05, ly, 1)
         if op.kind == "door" and op.word("panel") in ("panelled", "half_glazed", "flush", "boarded") and not op.words.get("back"):
             op.tag("bell")
-            if op.right > .2:
+            if op.right > .2 and not op.words.get("dated"):
                 op.shared.box(op.w + .10, op.w + .16, -.022, 0, 1.22, 1.34, METAL, skip="b")
                 op.shared.box(op.w + .12, op.w + .14, -.028, -.022, 1.27, 1.29, ("frame", "plastic white"), skip="b")
             op.tag("handle")                                            # the letter box's flap
             c = a + w * .5
-            if not op.close and op.word("panel") != "half_glazed" and n == 1:
+            if not op.close and not op.words.get("no_flap") and op.word("panel") != "half_glazed" and n == 1:
                 op.shared.box(c - .13, c + .13, ly - .008, ly + .004, .80, .86, METAL, skip="b")
     if op.kind != "gate" or op.floor > .12:
         steps(op, *(op.words.get("leaf_x", (0.0, op.w)) if op.words.get("leaf_x") else (0.0, op.w)))

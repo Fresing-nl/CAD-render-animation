@@ -21,7 +21,7 @@ import numpy as np
 
 from . import building as B
 from . import building_kinds as K
-from . import building_life as L
+from . import building_grow as G
 from . import building_shape as S
 from . import building_styles as ST
 from .building_pieces import ARC, BLOCK, CLOSE, FULL, LIGHT, SHARED_MOST, STEP, WHAT, WHATS, Pack, opening, single
@@ -29,6 +29,7 @@ from .building_pieces import boxes as PB
 from .building_pieces import edges as ED
 from .building_pieces import fences as FE
 from .building_pieces import life as LI
+from .building_pieces import growth
 from .building_pieces import looks as LK
 from .building_pieces import roofs as RO
 from .building_pieces import shell as SH
@@ -112,11 +113,25 @@ class _House:
         self._words: dict = {}
         self._look: dict = {}
         self.things: dict = {}
+        self.items = {item["id"]: item for item in G.items(b)}
+        self.fixed = b.more.get("growth", {}).get("options", {}).get("fixed", {})
+        self.costs = {}
+        self.reduced = set()
         if level >= LIGHT:
-            for t in L.things(b):
+            for t in G.things(b):
                 self.things.setdefault(t.slot, []).append(t)
 
     # ------------------------------------------------------------------------------------------------ places and looks
+    def owns(self, key, wall=None):
+        """A removal owns the default too. An addition replaces it only at its wall."""
+        item = self.items.get(key)
+        if item:
+            return wall is None or item["wall"] == wall
+        return self.removed(key)
+
+    def removed(self, key):
+        return key in self.fixed and self.fixed[key] is None
+
     def slot(self, name: str) -> int:
         k = self._slot.get(name)
         if k is None:
@@ -212,6 +227,9 @@ class _House:
                 q.own = np.where(mine, np.float32(0.0), q.own)
             self.packs.append(q)
 
+    def close_opening(self, o):
+        return self.close and ("opening", o.slot) not in self.reduced
+
     def variant(self, p, slot, level):
         if level != CLOSE:
             return {}
@@ -249,11 +267,25 @@ def draw(b: B.Building, level=FULL) -> Drawn:
     """The building at one level. Never more triangles than ``MOST``: a large one gets simpler windows, from the top down."""
     level = LEVELS.get(level, level)
     most = MOST[level]
-    if level == CLOSE:                                                    # too much: the upper storeys as from 3 m, at last all of it
-        for near in (1e9, 13.0, 9.0, 6.0, 3.0, 0.0):
-            d = _House(b, level, 0, near).draw()
+    if level == CLOSE:
+        # Measure actual triangles, including cut stones. Keep the rest of the
+        # house close when one expensive facing or roof has to go back to full.
+        reduced = set()
+        while True:
+            house = _House(b, CLOSE)
+            house.reduced = reduced
+            d = house.draw()
             if d.mesh.triangles() <= most:
                 return d
+            candidates = house.costs.keys() - reduced
+            if not candidates:
+                break
+            excess = d.mesh.triangles() - most
+            for key in sorted(candidates, key=lambda k: (house.costs[k], k), reverse=True):
+                reduced.add(key)
+                excess -= house.costs[key]
+                if excess <= 0:
+                    break
         level, most = FULL, MOST[FULL]
     if level == FULL:
         for near, thin in ((1e9, 0), (13.0, 0), (9.0, 0), (6.0, 0), (3.0, 0), (0.0, 0), (0.0, 1), (0.0, 2)):
@@ -345,6 +377,10 @@ def _part(h: _House, sh) -> None:
     else:
         for i in range(len(sh.edges)):
             _wall(h, sh, i, holes[i], up.get(i), crowns.get(i), gone[i], gaps_of(i))
+    roof = (p.id, "roof")
+    start = len(sh.m.V) - 2*len(sh.m.N)
+    if roof in h.reduced:
+        sh.close, sh.level = False, FULL
     if p.roof.type == "flat":
         c = RO.flat(sh, faces)
         if h.level >= LIGHT:
@@ -361,7 +397,11 @@ def _part(h: _House, sh) -> None:
         RO.dormers(sh, c)
     RO.chimneys(sh, c)
     ED.downpipes(sh, c, dict(enumerate(blocked)))
+    if sh.close:
+        h.costs[roof] = len(sh.m.V) - 2*len(sh.m.N) - start
     _things(h, sh, c, holes)
+    if p.id == "main" and h.items:
+        growth.draw(sh, c)
 
 
 def _fewer(p, k: int):
@@ -426,6 +466,12 @@ def _holes(h: _House, sh, i, crown=None) -> list:
             a, a0 = sh.corner(i, zf), sh.edges[i][0]
             shift = (a[0] - a0[0]) * sh.d[i][0] + (a[1] - a0[1]) * sh.d[i][1]
         o = Hole(q, w, q.u0 + shift, q.u1 + shift, q.z0, q.z1, q.slot(p.id, i))
+        if q.kind == "door" and "growth" in h.b.more:
+            w["dated"] = True
+            if h.removed("letter_box") or (p.id == "main" and h.owns("letter_box", i)):
+                w["no_flap"] = True
+        if p.id == "main":
+            growth.opening(h, i, o)
         o.box = bool(w.get("box")) and q.kind == "window" and h.level >= LIGHT
         if o.box and p.taper != 1.0:
             o.box = False
@@ -537,7 +583,7 @@ def _wall(h: _House, sh, i, holes, gable, crown, gone, gaps) -> None:
     flat = h.level == BLOCK or grid
     for o in holes:
         # A close bay has real glass. Leave the wall behind opaque, distant bays.
-        if not flat and (not o.box or (h.close and o.z0 <= h.near)):
+        if not flat and (not o.box or h.close_opening(o)):
             cut.append((o.x0, o.x1, o.z0, o.z1))
     if not flat and h.thin == 0:
         for o in holes:
@@ -564,7 +610,10 @@ def _wall(h: _House, sh, i, holes, gable, crown, gone, gaps) -> None:
         return
     timber = [("wall", wall)] + ([("ground", ground)] if zg > 0 else []) + ([("gable", gab)] if ze < 1e9 else [])
     for o in holes:
+        start = len(h.packs)
         _opening(h, sh, i, o, holes, looks((o.z0 + o.z1) / 2), top)
+        if h.close_opening(o):
+            h.costs["opening", o.slot] = sum(pack.triangles() for pack in h.packs[start:])
     ED.dress(sh, i, gaps, top)
     if any(w.startswith("half_timber") for _s, w in timber) and h.level >= LIGHT and p.body == "walls" and p.taper == 1.0 and h.thin < 2 and sh.role[i] not in ("party", "joint"):
         beam = ("beam", "{beam}")
@@ -730,12 +779,16 @@ def _sheet(h, sh, i, row, step, n, y) -> None:
 
 def _opening(h: _House, sh, i, o: Hole, all_: list, here, top) -> None:
     p, q, w = sh.p, o.q, o.words
-    level = h.level if not (h.full and o.z0 > h.near) else h.level - 1
+    level = h.level
+    if h.close and not h.close_opening(o) or level == FULL and o.z0 > h.near:
+        level -= 1
     ground = p.base < .01 + max(0.0, p.base) and not p.on and q.storey == 0
     words = {k: v for k, v in w.items() if k not in ("kind", "w", "h", "sill", "share", "else", "beside", "recess", "shutters")}
     floor = 0.0
     if q.kind in ("door", "shop", "gate"):
         floor = max(0.0, o.z0) if ground else 0.0
+    if words.get("approach"):
+        floor = 0.0
     left, right, up = o.left, o.right, o.up
     if q.storey >= 0 and q.storey == len(p.heights) - 1 or q.storey == 0 and len(p.heights) == 1:
         up = max(0.0, up - (.12 if h.det.get("eaves") in ("box_gutter", "cornice", "brackets") else .02))
@@ -793,7 +846,7 @@ def _opening(h: _House, sh, i, o: Hole, all_: list, here, top) -> None:
         if row and row[0] is o:
             a, c = max(.05, o.x0 - .7), min(sh.n[i] - .05, row[-1].x1 + .7)
             h.one(sh, i, "gallery", round(c - a, 2), float(b.get("d", 1.3)), b.get("rail", "bars") if h.thin < 1 or b.get("rail") in ("parapet", "glass") else "sheet", 1.05, x=a, z=o.z0, slot=f"{p.id}/{i}/{q.storey}", level=level)
-    _window_things(h, sh, i, o, things, floor, level)
+    _window_things(h, sh, i, o, things, all_, level)
 
 
 def _shutters(h, sh, i, o, W, H, scale, head, level, things) -> None:
@@ -819,20 +872,20 @@ def _shutters(h, sh, i, o, W, H, scale, head, level, things) -> None:
         closed = shut and not (half and side < 0)
         if closed:
             x0 = o.x0 + .004 if side > 0 else o.x1 - lw * scale[0] - .004
-            mount = (None,) if level == CLOSE else ()
+            mount = (None,) if level >= FULL else ()
             h.one(sh, i, f"shutters/{word}", lw, high, side, *mount, x=x0, z=o.z0 + ledge, y=.045 if float(o.words.get("depth", .1)) > .06 else -.004, slot=o.slot, scale=scale, level=level)
             continue
         if room < lw * scale[0] * .8:
             continue
         ajar = h.number(o.slot + f"/ajar{side}")
-        if level == CLOSE:
+        if level >= FULL:
             ajar = min(11, int(12*ajar)) / 11
         a = math.radians(2 + 9 * ajar ** 3 * 2)
         ww = lw * scale[0]
         # Wall setback at the hinge and rise per metre along the open leaf.
         # A pin embeds in the masonry. Allow for half a grid step of stretch
         # across the pair without keying a different pin to every exact width.
-        mount = (((.006-out) / math.cos(a), math.tan(a)),) if level == CLOSE else ()
+        mount = (((.006-out) / math.cos(a), math.tan(a)),) if level >= FULL else ()
         if side > 0:                                                          # laid back to the left: its hinges at its right edge
             x0, y0 = o.x0 - .006 - ww * math.cos(a), out - ww * math.sin(a)
             h.one(sh, i, f"shutters/{word}", lw, high, -1, *mount, x=x0, z=o.z0 + ledge, y=y0, slot=o.slot, scale=scale, turn=a, level=level)
@@ -868,7 +921,7 @@ def _bay(h, sh, i, o, all_, words, left, right, up, level, looks, top) -> None:
 # what people add; columns
 # ----------------------------------------------------------------------------------------------------------------------
 
-def _window_things(h, sh, i, o, things, floor, level) -> None:
+def _window_things(h, sh, i, o, things, all_, level) -> None:
     if not things or h.thin > 2:
         return
     slot, n = o.slot, h.number(o.slot + "/kind")
@@ -904,7 +957,13 @@ def _window_things(h, sh, i, o, things, floor, level) -> None:
         elif what == "sign" and o.up > .62 and o.words.get("over", "none") in ("none", "fanlight", "awning"):
             z = o.z1 + (.24 if o.words.get("over") == "awning" else .12) + (float(o.words.get("surround_w", .12)) if o.words.get("surround", "none") != "none" else 0.0)
             if z + .45 < o.z1 + o.up:
-                h.one(sh, i, "life/sign", w, which, x=o.x0, z=z, slot=slot, level=level)
+                # A bracket drops 460 mm below the upstairs door. Keep the
+                # board and its lamps in the space left above the awning.
+                high = min([r.z0 - .48 for r in all_ if r.z0 > o.z1 and r.x0 < o.x1 and r.x1 > o.x0
+                            and (r.words.get("balcony") or {}).get("form") == "brackets"], default=o.z1 + o.up)
+                if high - z > .15:
+                    scale = (1., 1., min(1., (high - z) / .56))
+                    h.one(sh, i, "life/sign", w, which, x=o.x0, z=z, slot=slot, level=level, scale=scale)
 
 
 def _things(h: _House, sh, c, holes) -> None:

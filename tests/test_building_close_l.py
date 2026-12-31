@@ -37,7 +37,8 @@ def test_age_and_joint_at_grade():
     for care in ("new", "lived in", "old"):
         b.care = care
         pack = D.draw(b, "close").mesh
-        counts.append(len(vertices(pack, "plants")))
+        # Window pots share the plants tag with the weeds at the foot of the wall.
+        counts.append(np.count_nonzero(vertices(pack, "plants")[:, 2] < .2))
         assert len(vertices(pack, "plinth"))
     assert counts[0] == 0 < counts[1] < counts[2]
 

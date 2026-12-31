@@ -693,17 +693,22 @@ def dormers(sh: Shell, c: Cover) -> None:
 
 def _dormer(sh, c, k, d, i, tan) -> None:
     m, near, full = sh.m, sh.near, sh.full
-    slot = f"{sh.p.id}/dormer/{k}"
+    item = next((v for v in sh.house.items.values() if sh.p.id == "main"
+                 and d in v["detail"].get("dormers", ())), None)
+    slot = "growth/" + item["id"] if item else f"{sh.p.id}/dormer/{k}"
     w, h, form, e = float(d["w"]), float(d["h"]), d.get("form", "flat"), sh.eaves
     x0, x1 = d["at"] - w / 2, d["at"] + w / 2
-    sill = .35 + (c.lift + .10 if sh.close else 0)
+    sill = item["z0"] - e if item else .35 + thick(sh) + .10
+    fall = item["detail"]["fall"] if item else 0.
     z0, z1 = e + sill, e + sill + h
-    s = max(.02, .35 / tan - (.05 if tan > 2 else 0.0))                  # on a steep roof the pane stays in front of the tiles
+    s = .35 / tan if item else max(.02, .35 / tan - (.05 if tan > 2 else 0.0))                  # on a steep roof the pane stays in front of the tiles
     lift = c.lift
 
     def back(z):                                                          # where a height meets the roof
         return (z - e - lift + .02) / tan
     t = .14 if form == "flat" else .09
+    if item:
+        z1 -= t  # the dated height includes the roof skin
     ov, front = (.12, .16) if form == "flat" else (.12, .18)
     cx = d["at"]
     if form == "flat":
@@ -719,16 +724,24 @@ def _dormer(sh, c, k, d, i, tan) -> None:
         z1 = max(z1 - rise * .35, z0 + .4)
         dz = math.tan(p) * ov
         line = [(x0 - ov, z1 - dz), (cx, z1 + rise), (x1 + ov, z1 - dz)]
+    def cap(x, z):
+        if not fall:
+            return sh.on(i, x, max(back(z), s - front + .02), z)
+        run = item["detail"]["run"]
+        return sh.on(i, x, s + run, z + fall*run)
+
     sh.tag("dormer", slot)
     side = ("gable", "{gable}") if form in ("gable", "hip", "round") and sh.house.look(sh.p, "gable").startswith(("render", "lime", "boards", "wall_tiles")) else ("frame", "{frame}")
     y0 = s
     zf = z0 - .02
     for x, flip in ((x0, False), (x1, True)):                             # the cheeks
-        q = [sh.on(i, x, max(back(zf), 0.0) if back(zf) > y0 else y0, zf), sh.on(i, x, y0, zf), sh.on(i, x, y0, z1), sh.on(i, x, max(back(z1), y0 + .02), z1)]
+        q = [sh.on(i, x, max(back(zf), 0.0) if back(zf) > y0 else y0, zf), sh.on(i, x, y0, zf), sh.on(i, x, y0, z1), cap(x, z1)]
         q = [a for j, a in enumerate(q) if math.dist(a, q[j - 1]) > 1e-4]
         sh.m.face(q if not flip else q[::-1], side)
     # the front: a window in a frame
-    fw, fz = .09, .06
+    # The structural sill stays put. The exposed frame clears both the
+    # covering and apron, independently of the drawing distance.
+    fw, fz = .09, (thick(sh) + .12 if item else .06)
     ww, hh = w - 2 * fw, z1 - z0 - fz - .08
     P = [(x0, zf), (x1, zf), (x1, z1), *([(cx, z1 + rise * .97)] if form == "gable" else []), *([(cx + w / 2 * math.cos(math.pi * a / 6), z1 + rise * .93 * math.sin(math.pi * a / 6)) for a in range(1, 6)] if form == "round" else []), (x0, z1)]
     look = ("frame", "{frame}") if side[0] == "frame" or form == "flat" else side
@@ -752,7 +765,7 @@ def _dormer(sh, c, k, d, i, tan) -> None:
                window=(max(ww, .1), max(hh, .1), sh.house.number(slot)))
         sh.tag("dormer", slot)
     # its roof
-    yf = y0 - front
+    yf = y0 if fall else y0 - front
     cover = LEAD if form in ("flat", "round") else ROOF
     hip = form == "hip"
     under, over = line, [(x, z + t) for x, z in line]
@@ -764,7 +777,7 @@ def _dormer(sh, c, k, d, i, tan) -> None:
     for j in range(len(line) - 1):
         a, b, A, C = under[j], under[j + 1], over[j], over[j + 1]
         n = math.dist(a, b)
-        top = [sh.on(i, A[0], yof(j, A[1]), A[1]), sh.on(i, C[0], yof(j + 1, C[1]), C[1]), sh.on(i, C[0], max(back(C[1]), yof(j + 1, 0) + .02), C[1]), sh.on(i, A[0], max(back(A[1]), yof(j, 0) + .02), A[1])]
+        top = [sh.on(i, A[0], yof(j, A[1]), A[1]), sh.on(i, C[0], yof(j + 1, C[1]), C[1]), cap(*C), cap(*A)]
         far = max(back(z1 + (rise if form != "flat" else 0)), .5)
         if form in ("gable", "hip"):                                       # v up the slope, u along the ridge
             v0, v1 = (0.0, n) if j == 0 else (n, 0.0)
@@ -772,7 +785,7 @@ def _dormer(sh, c, k, d, i, tan) -> None:
         else:
             uv = [(run, 0), (run + n, 0), (run + n, far), (run, far)]
         m.face(top, cover, uv, top=n if form in ("gable", "hip") else 99.0, smooth=form == "round")
-        low = [sh.on(i, b[0], yof(j + 1, 0), b[1]), sh.on(i, a[0], yof(j, 0), a[1]), sh.on(i, a[0], max(back(a[1]), yof(j, 0) + .02), a[1]), sh.on(i, b[0], max(back(b[1]), yof(j + 1, 0) + .02), b[1])]
+        low = [sh.on(i, b[0], yof(j + 1, 0), b[1]), sh.on(i, a[0], yof(j, 0), a[1]), cap(*a), cap(*b)]
         m.face(low, trim)
         if not hip:
             m.face([sh.on(i, a[0], yf, a[1]), sh.on(i, b[0], yf, b[1]), sh.on(i, C[0], yf, C[1]), sh.on(i, A[0], yf, A[1])], trim, smooth=False)
@@ -786,7 +799,7 @@ def _dormer(sh, c, k, d, i, tan) -> None:
         m.face([sh.on(i, a[0], yf, a[1]), sh.on(i, b[0], yf, b[1]), sh.on(i, C[0], yf, C[1]), sh.on(i, A[0], yf, A[1])], trim)
         m.face([sh.on(i, b[0], yf, b[1]), sh.on(i, a[0], yf, a[1]), sh.on(i, under[1][0], yof(1, 0), under[1][1])], trim)
     for (x, za), zb, flip in ((under[0], over[0][1], False), (under[-1], over[-1][1], True)):
-        q = [sh.on(i, x, max(back(za), yf + .02), za), sh.on(i, x, yf, za), sh.on(i, x, yf, zb), sh.on(i, x, max(back(zb), yf + .02), zb)]
+        q = [cap(x, za), sh.on(i, x, yf, za), sh.on(i, x, yf, zb), cap(x, zb)]
         m.face(q if not flip else q[::-1], trim)
     if sh.close:
         RP.dormer(sh, c, i, x0, x1, y0, z1, yf, over, slot)
@@ -820,7 +833,9 @@ def chimneys(sh: Shell, c: Cover) -> None:
 
 def _chimney(sh, c, k, x0, x1, y0, y1, z0, z1) -> None:
     m = sh.m
-    slot = f"{sh.p.id}/chimney/{k}"
+    item = sh.house.items.get("chimney")
+    added = item and sh.p.id == "main" and k == len(sh.p.roof.chimneys) - 1
+    slot = "growth/chimney" if added else f"{sh.p.id}/chimney/{k}"
     look = ("chimney", "{chimney}")
     sh.tag("chimney", slot)
     w, d = x1 - x0, y1 - y0

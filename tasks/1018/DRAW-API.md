@@ -41,6 +41,7 @@ BL.place(ob, face_index)                 # as d.place, for a face of the object 
 | `…/awnings.py`, `shops.py` | sunshades · shop windows (cut out of `around.py` and `windows.py` for 1018m) |
 | `…/windows.py doors.py around.py balconies.py boxes.py shutters.py` | the openings, one file a family |
 | `…/gb.py` | what only the British thirties have – the example of a style's own file (written from this note alone) |
+| `…/growth.py` | the dated additions on walls and roofs, with their recorded positions and falls |
 | `…/life.py fences.py` | what people add · what stands along the street |
 | `…/looks.py` | the styles' look words as 1018b's look and colour |
 | `blender/buildings.py` | meshes, attributes, shared pieces, the few materials 1018b has not |
@@ -72,10 +73,24 @@ an edge of `sh.edges` whose `sh.role` is `party`.
 **Fences** `fn(m, house, x0, x1, y, left, right)`: one run between two gaps. `left` / `right` True = there is a way in at that end (put a pier there);
 False = the plot ends, the neighbour's fence goes on. How wide the way in is, is not told.
 
-**What houses grow (1018i, `tasks/1018/GROW-API.md` when it is there):** a volume (extension, wing, garage, bay, dormer) is a part, an opening or a
-roof's item of the building and is drawn without anything new. What only hangs on a wall or stands on a roof (lamp, meter box, letter box, snow guard,
-weather vane) gets its place where `building_draw` asks `building_life.things`: `_window_things` (at an opening), `_things` (on a wall, a slope, a
-flat roof) – the same call with 1018i's list, a piece `life/<its word>` each, a word in `WHATS` where it is to be found again.
+### What houses grow (1018i, q, r)
+
+Draw the building returned by `building_grow.grow`, `change` or `again` directly. No second placement pass is needed.
+`building_grow.things` filters the everyday dressing, including explicit removals, before any level draws a roof or window.
+A hand-set life slot still wins. A removal records the id without a wall number. Removing door steps therefore also suppresses automatic steps at the main part’s ground-floor doors. The dated list is in [GROW-API.md](GROW-API.md).
+
+- `building_grow.items(b)` supplies one stable id per addition. For a face of item `i` use
+  `place = i["part"] or "growth/" + i["id"]`. An added part keeps its own wall and opening names under that prefix.
+  A door cut in the main wall stays at `i["slot"]`. Its landing, stairs and guard belong to the addition.
+- The existing part, dormer and chimney drawers own those shapes. All three lights of a dormer row share one id.
+  The other pieces live in `building_pieces/growth.py`. The first two corners of a wall footprint run left to right
+  as seen from outside. Local +y runs back towards the building. A bay can project beyond the nominal sill,
+  so a planter's straps run from the wall to the outside of the bay.
+- The feet of roof fittings refer to the structural planes. Draw through the covering, allowing for the tile relief at close.
+  A dated dormer's height includes its skin and its recorded fall is rise per metre of horizontal run towards the back.
+  The approach through the plot uses the moved outer door and the depth of the step or ramp.
+- For a new rule, draw the piece at all four levels, using its recorded dimensions. The catalogue test in
+  `tests/test_building_dated.py` looks for real faces, checks the location and removes each addition in turn.
 
 **Looks:** a face's look is `(field, word)`: field = one of 1018b's (`roof ridge wall beam frame sill shutter door glass gutter plinth`) or
 `cloth plant panel dark grid`; word = a style's look word (`"timber white"`), or a slot of the building in braces: `"{frame}"`, `"{wall}"`,
@@ -92,10 +107,14 @@ level: a window about 25 triangles, no bevels; full level: a window under 1,200.
 
 - **`op.close`** in an opening's piece or a piece of its own, **`sh.close`** in a wall's, roof's or chimney's, `house.close` elsewhere. `op.full` is
   true there as well: a piece that knows nothing of close draws what it draws at full. So: `if op.close: … elif op.full: … else: …`.
-- **Block, light and full stay to the triangle what they are:** `~/venv/bin/python tools/building_same.py --write` before you begin, and without
+- **When a change is close only, check block, light and full:** `~/venv/bin/python tools/building_same.py --write` before you begin, and without
   `--write` after every change (every kind in every style, about 20 s).
-- **Limits:** a house 400,000 triangles in its own mesh, shared pieces not counted (`MOST[CLOSE]`); above that the upper storeys go back to full, at last the
-  whole house. One shared piece 40,000 (`SHARED_MOST`); a heavier one is drawn as at full and says so in `Drawn.said` (the tests want `said` empty).
+- **Limits:** a house 400,000 triangles in its own mesh, shared pieces not counted (`MOST[CLOSE]`); above that, measure the cost of each wall facing,
+  roof and opening in the house mesh. Redraw the most expensive at full first until the house fits, with the whole
+  full house as a last resort. A lower level keeps the item. One shared piece 40,000 (`SHARED_MOST`); a heavier one is drawn as at full and says so in `Drawn.said` (the tests want `said` empty).
+- **Blender** calls `building_looks.add_close` for the close level in both `buildings.add` and `street`. It joins
+  that house on a separate mesh so changing the materials cannot alter the piece library. Keep the tags on steps and
+  ledges, since the renderer uses them to distinguish cast treads and honed sills from wall stone.
 - **Put in `op.shared` what can be shared,** or 400,000 is soon gone. A piece that comes out the same at close and full is one mesh for both by itself.
 - An arched head has `op.arc` corners (`ARC`: 6 · 12 · 24): use it for whatever lies round the arch, or slits open beside the hole.
 - Pictures: `tools/building_picture.py <names> --out <folder> --close 6` (houses up to 6 m from the camera at close, single houses too).

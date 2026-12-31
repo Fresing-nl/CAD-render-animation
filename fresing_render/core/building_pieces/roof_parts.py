@@ -683,7 +683,7 @@ def fittings(sh, c):
         else:
             remaining.append(t)
     sh.house.things[sh.p.id] = remaining
-    if sh.house.number(f"{sh.p.id}/snow") < .23 and sh.p.body == "walls" and not sh.p.roof.dormers:
+    if not sh.house.owns("snow_guard") and sh.house.number(f"{sh.p.id}/snow") < .23 and sh.p.body == "walls" and not sh.p.roof.dormers:
         for i in c.gutter_edges:
             if .56 <= c.tan[i] <= 1.4:
                 guard(sh, c, i)

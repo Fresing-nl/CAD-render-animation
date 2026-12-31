@@ -534,7 +534,12 @@ def _brickwork(t: H, c, p, salt=0.0, age=0.0):
         # The same grains show in the face, broken lip and salt. Cycles evaluates every
         # input to the bump twice more for the derivatives, so keep that path short.
         sand = t.cloud(240, 260, 1, 0.6, 202)
-        d = _arris(t, d, age, sand, spk)
+        if age >= .7:
+            # At the foot and under run-off, a few individual bricks spall.
+            damp = t.m("MAXIMUM", t.rng(v, .08, .58, 1., 0.), t.three(BL.DRIP)[2])
+            exposed = t.m("MULTIPLY", damp, t.rng(r3, .92 - age*.28, .96))
+            chipped = _arris(t, d, age, sand, spk)
+            d = t.m("MULTIPLY_ADD", exposed, t.m("SUBTRACT", chipped, d), d)
         # A separate lip and a darker bed keep the relief readable under a diffuse sky.
         mortar = t.scale_col(mortar, t.rng(d, 0.0, half, 0.57, 0.90))
         col = t.scale_col(col, t.rng(d, half, half + 0.002, 0.65, 1.0))
@@ -819,13 +824,22 @@ def r_half_timber(t: H, lk, c, p, age):
 def r_cast(t: H, lk, c, p, age):
     """Stone or concrete in one piece: sills, steps, copings, plinths, lintels."""
     n = t.cloud(7.0, 7.0, 2.0, 0.65, 2.0)
-    pores = t.cloud(70.0, 70.0, 0.0, 0.6, 3.0)
     col = t.scale_col(lin(c), t.rng(n, 0.3, 0.7, 0.84, 1.10))
-    col = t.mix(t.m("MULTIPLY", t.rng(pores, 0.66, 0.74), 0.35), col, t.scale_col(lin(c), 0.4))
-    col, dirt = wall_age(t, col, age, bleach=0.1, shade=0.06)
-    h = t.m("MULTIPLY", t.rng(pores, 0.55, 0.74), -0.002 if p.get("concrete") else -0.001)
     if t.close:
-        col, h = _mineral(t, col, h, 0.0011)
+        if t.surface == "sill":
+            # Honed stone. No dark aggregate on the polished surface.
+            h = t.m("MULTIPLY", t.cloud(12, 185, 1, .6, 39), .00018)
+        elif t.surface == "step":
+            grain = t.cloud(105, 118, 2, .5, 37)
+            h = t.m("MULTIPLY", grain, .0008)
+            col = t.scale_col(col, t.rng(grain, .24, .75, .88, 1.07))
+        else:
+            col, h = _mineral(t, col, 0., .0011, 1.25 if p.get("concrete") else 2.4)
+    else:
+        pores = t.cloud(70.0, 70.0, 0.0, 0.6, 3.0)
+        col = t.mix(t.m("MULTIPLY", t.rng(pores, 0.66, 0.74), 0.35), col, t.scale_col(lin(c), 0.4))
+        h = t.m("MULTIPLY", t.rng(pores, 0.55, 0.74), -0.002 if p.get("concrete") else -0.001)
+    col, dirt = wall_age(t, col, age, bleach=0.1, shade=0.06)
     return t.bsdf(col, _rough(t, 0.74, dirt, 0.12), 0.0, t.bump(h, strength=t.near(0.05)))
 
 
@@ -1434,18 +1448,21 @@ LIT_RECIPES = ("glass_room", "curtain", "glass_frosted", "glass_dark")       # t
 # materials and what a mesh carries
 # ----------------------------------------------------------------------------------------------------------------------
 
-def material(field_name: str, choice: str = "", age: str = "lived", *, close=False):
+def material(field_name: str, choice: str = "", age: str = "lived", *, close=False, surface=""):
     """The material of a look, made once per look, colour and age and then kept as it is."""
     res = BL.canvas(choice) if close and field_name == "cloth" else BL.resolve(field_name, choice)
     if age not in BL.AGES:
         age = "lived"
     close = close and res.recipe in BL.CLOSE_RECIPES
     name = f"{PREFIX}{res.key} {age}" + (" close" if close else "")
+    if close and surface:
+        name += " " + surface
     mat = bpy.data.materials.get(name)
     if mat is not None and mat.library is None:
         return mat
     mat = bpy.data.materials.new(name)
     t = H(mat, close)
+    t.surface = surface
     if res.recipe == "canvas":
         shader = r_canvas(t, res.look, res.colour, dict(res.look.numbers, striped=res.key.startswith("striped")), BL.AGES[age])
     else:
@@ -1563,6 +1580,37 @@ def close_mesh(me, age="lived"):
             me.materials[i] = material("cloth", old.name.removeprefix("FR building cloth "), age, close=True)
     if members.any():
         _sections(me, members)
+    _stone_surfaces(me, age)
+
+
+def _stone_surfaces(me, age):
+    """Split only cast faces on the close copy. Colour alone cannot tell a step from a sill."""
+    from .buildings import SLOT
+    from ..core.building_pieces import STEP, WHAT
+    tags = me.attributes.get(SLOT)
+    if tags is None:
+        return
+    what = np.empty(len(me.polygons), np.int32)
+    slots = np.empty_like(what)
+    tags.data.foreach_get("value", what)
+    what %= STEP
+    me.polygons.foreach_get("material_index", slots)
+    for word, surface in (("step", "step"), ("ledge", "sill")):
+        selected = what == WHAT[word]
+        for index in np.unique(slots[selected]):
+            mat = me.materials[int(index)]
+            key = mat.get("fr_house_key", "") if mat else ""
+            lid, _, rgb = key.partition(":")
+            if lid not in ("sill_stone", "concrete"):
+                continue
+            choice = lid + (" #" + rgb if rgb else "")
+            replacement = material("sill", choice, mat.get("fr_house_age", age), close=True, surface=surface)
+            k = me.materials.find(replacement.name)
+            if k < 0:
+                k = len(me.materials)
+                me.materials.append(replacement)
+            slots[selected & (slots == index)] = k
+    me.polygons.foreach_set("material_index", slots)
 
 
 def set_hour(scene, hour: float, sun_el: float | None = None) -> tuple:
@@ -1584,6 +1632,6 @@ def add_close(b, name="", collection=None):
     by a full house in the very same shot, so none of its meshes can be edited in place.
     """
     from . import buildings
-    obs = buildings.add(b, "close", name, collection, joined=True)
+    obs = buildings._add(b, "close", name, collection, joined=True)
     close_mesh(obs[0].data, buildings.AGE.get(b.care, "lived"))
     return obs

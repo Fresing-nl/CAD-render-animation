@@ -215,7 +215,8 @@ def raise_wall(sh: Shell, i, polys, holes, zones, looks, breaks, top) -> None:
     r = sh.run[i]
     tapered = sh.p.taper != 1.0
 
-    detail = sh.close and not tapered and sh.p.body == "walls" and sh.role[i] not in ("party", "joint")
+    group = (sh.p.id, "wall", i)
+    detail = sh.close and group not in sh.house.reduced and not tapered and sh.p.body == "walls" and sh.role[i] not in ("party", "joint")
     if detail:
         from . import stone
 
@@ -237,7 +238,9 @@ def raise_wall(sh: Shell, i, polys, holes, zones, looks, breaks, top) -> None:
             q = [(a, za), (b, za), (b, zb), (a, zb)]
             put(q, [((x - a) / (b - a), head - z, 1.0) for x, z in q])
     if detail:
+        start = len(m.V) - 2*len(m.N)
         stone.facing(sh, i, polys, holes, looks, breaks)
+        sh.house.costs[group] = len(m.V) - 2*len(m.N) - start
 
 
 def _flat(sh, i, x, z):

@@ -55,6 +55,14 @@ def _irons(op, w, h, side, mount, board=False) -> None:
         op.shared.box(a, b, -T - .006, -T, z - .016, z + .016, IRON, skip="b")
     if op.close:
         _hardware(op, w, h, side, mount, board)
+    else:
+        # Keep a solid return from the strap into the jamb even if a large
+        # house, or just its upper floor, has fallen back to full.
+        x = 0 if side > 0 else w
+        reach = mount[0] + .02*mount[1] if mount else .003
+        u = x + (.02 if mount else -.026)*side
+        for z in (.14*h, .86*h):
+            op.shared.box(min(x,u), max(x,u), -T-.003, reach, z-.012, z+.012, IRON)
 
 
 def louvred(op, w, h, side=1, mount=(.012, .04)) -> None:

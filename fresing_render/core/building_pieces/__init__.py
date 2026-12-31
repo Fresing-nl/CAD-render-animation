@@ -127,6 +127,10 @@ KEEP_MOST = 6000
 
 
 def key_of(kind, w, h, level, words, room, floor, use, up) -> tuple:
+    # Wear on the step or slab is used only at CLOSE. The reference full
+    # piece must have the same key as a house drawn directly at full.
+    if level < CLOSE and "_masonry" in words:
+        words = {k: v for k, v in words.items() if k != "_masonry"}
     return kind, w, h, level, json.dumps(words, sort_keys=True), room, floor, use, up
 
 

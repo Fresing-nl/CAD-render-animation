@@ -50,6 +50,9 @@ def section(m, x0, x1, profile, look, skip=()):
             m.face([a[k], b[k], b[j], a[j]], look)
 
 
+TREAD_CAP = .017  # recess the seat by this much so the finished stone meets the floor
+
+
 def _treads(op):
     """The wearing course on the 50 mm tread cast by doors.steps.
 
@@ -66,8 +69,8 @@ def _treads(op):
     n = max(1, round(op.floor / .18))
     m = op.shared
     for k in range(n):
-        z, y = -op.floor * k / n, -.34 - k * .30
-        back = -.004 if k == 0 else y + .30
+        z, y = -op.floor * k / n - TREAD_CAP, -.34 - k * .30
+        back = 0. if k == 0 else y + .30
         depth = (.0, .004, .011, .012)[age]
         look = ("sill", "stone #aea89a" if age and k == 0 else "stone grey")
         previous = None
@@ -78,7 +81,7 @@ def _treads(op):
             toe = y - .011 + .76 * loss
             profile = [(x, back, z), (x, y, z), (x, y, z - .026), (x, y - .005, z - .026),
                        (x, toe, z - .022), (x, toe, z + .009 - loss), (x, toe + .004, z + .013 - loss),
-                       (x, y + .12, z + .015 - loss * .45), (x, back, z + .017)]
+                       (x, y + .12, z + .015 - loss * .45), (x, back, z + TREAD_CAP)]
             if previous is not None:
                 for i in range(1, len(profile) + 1):
                     r = i % len(profile)
@@ -328,6 +331,8 @@ def l_brick(op) -> None:
 # ----------------------------------------------------------------------------------------------------------------------
 
 def _ring(op, look, w, out, inset=0.0) -> None:
+    if op.close:
+        out = max(out, .030)  # rubble projects up to 25 mm from the wall
     w0, w1 = w, inset
     free = min(op.left, op.right) - .01
     w0 = min(w0, max(.03, free), max(.03, op.up - .01))

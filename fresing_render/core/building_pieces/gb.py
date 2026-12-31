@@ -154,19 +154,26 @@ def porch_arch(op) -> None:
         a, b = op.shape(-out, g), op.shape(0.0, g)
         m.ring(a, b, -.014, 0, BRICK, y_in=-.014, out=True, open_=(0,))
         return
+    # Both the ring and its toothed jambs must clear the facing bricks.
+    proud = .008 if op.close else 0.
     for ring in range(rings):
         lo, hi = r0 + .105 * ring + .004, r0 + .105 * (ring + 1) - .004
         n = max(8, round(math.pi * lo / .078))
         for k in range(n):
             w = [math.pi * (1 - (k + t) / n) for t in (.05, .95)]
             q = [(c + r * math.cos(x), cz + r * math.sin(x)) for r, x in ((lo, w[0]), (lo, w[1]), (hi, w[1]), (hi, w[0]))]
-            _brick(m, q, .010 + .008 * ring, BRICK, k + 31 * ring)
+            _brick(m, q, proud + .010 + .008 * ring, BRICK, k + 31 * ring)
     n = max(2, round((cz - g) / .30))                                    # the jambs: a long and a short stone in turn
     for k in range(n):
         za, zb = g + (cz - g) * k / n, g + (cz - g) * (k + 1) / n
         w = out if k % 2 else max(.105, out - .105)
         for x0, x1, no in ((-w, 0.0, "br"), (op.w, op.w + w, "bl")):
-            m.box(x0, x1, -.012, 0, za, zb, BRICK, skip=no)
+            # A tall box normally runs its texture along its longest side.
+            # The jamb instead continues the horizontal courses of the wall.
+            front = -.012 - proud
+            m.box(x0, x1, front, 0, za, zb, BRICK, skip=no + "f")
+            q = [(x0, za), (x1, za), (x1, zb), (x0, zb)]
+            m.face([(x, front, z) for x, z in q], BRICK, q, top=0.)
 
 
 def sunburst(op, x0, x1, z1, y) -> None:
