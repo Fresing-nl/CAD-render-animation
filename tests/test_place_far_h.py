@@ -1,4 +1,6 @@
 """1020h. Invented map, actual projection and far land. No files or network."""
+
+SECS = 5      # until a run has recorded it (task 1022)
 import numpy as np
 import pytest
 

@@ -1,5 +1,8 @@
 # 1020h – The far land, round 2
 
+**31 Dec · 18:20 UTC** · The second Heavy check also came in under 5%. The first GitHub precheck asked for a missing test time.
+Measured the new file and checked the fix. Next, the [GitHub results](https://github.com/Fresing-nl/CAD-render-animation/actions?query=branch%3Atask%2F1020h-far-land-2) and the lead's look at the [page](README.md).
+
 **31 Dec · 18:14 UTC** · [Turn around the harbour](harbour.mp4). All 88 local tests passed across the runs. The ten difficult maps stayed within the limit.
 Next, repeat the timing in shorter turns, then send the report and code together for the full check.
 ![The same ship and three cranes from five directions](harbour.jpg)
