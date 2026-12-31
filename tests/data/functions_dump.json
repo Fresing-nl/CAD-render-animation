@@ -8057,7 +8057,7 @@
 "scene.plants_region"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.750",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -8491,7 +8491,7 @@
 "scene.falling_water"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.750",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -8525,7 +8525,7 @@
 "scene.falling_water"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.750",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -8897,7 +8897,7 @@
 ],
 "lesson": "",
 "since": "0.2.747",
-"changed": "next",
+"changed": "0.2.750",
 "workspaces": [
 "cnc",
 "offshore",
@@ -8964,7 +8964,7 @@
 "maker.place_pieces"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.750",
 "changed": "",
 "workspaces": [
 "cnc",

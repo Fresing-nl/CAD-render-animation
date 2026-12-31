@@ -3528,7 +3528,7 @@ def maker_real_place_far(ctx):
     return f"{note}; worked out in {PL.TIMES['work']:.1f} s, put down in {PL.TIMES['put']:.1f} s; render {info['seconds']} s"
 
 
-@line("maker.place_pieces", "Bridges, quays, fences and gardens of a real place", "next",
+@line("maker.place_pieces", "Bridges, quays, fences and gardens of a real place", "0.2.750",
       what="The invented village again, 300 x 300 m: its gardens drawn, a hedge made a brick wall and one garden removed (the page "
            "must say so before a new Make), an invented bridge on piers and a quay wall with bollards put on its meadow; rendered "
            "small (processor, draft): judge the hedges, fences, paths and sheds behind the brick houses", order=2599)
@@ -3560,7 +3560,7 @@ def maker_place_pieces(ctx):
 
 
 
-@line("maker.place_things", "Street things and Land in detail of a real place", "next",
+@line("maker.place_things", "Street things and Land in detail of a real place", "0.2.750",
       what="The invented village once more, 300 x 300 m, made with Street things on Usual and Land in detail on: lamps, parked cars, "
            "bollards and street trees, each an object of its own; one lamp moved and one car deleted (the page must say so before a new "
            "Make); rendered small (processor, draft): judge whether the cars stand on the street and the lamps on the pavement",
@@ -3895,7 +3895,7 @@ def maker_plants_brush(ctx):
             f"bushes; Map dots {sum(dots.values())}")
 
 
-@line("scene.plants_region", "Surroundings maker: the plants of another part of the world (Region, From a place…)", "next",
+@line("scene.plants_region", "Surroundings maker: the plants of another part of the world (Region, From a place…)", "0.2.750",
       what="Fresing > Surroundings maker…, Outdoor, 5 Plants and rocks on the test ground round the crane: From a "
            "place… with a port in Taiwan (Tropical coast) and then the Region list's Mediterranean, every painted "
            "place kept, back to no region gives the plants as before, the region kept after saving and opening; "
@@ -3996,7 +3996,7 @@ def maker_water_line(ctx):
     return f"{pond} and {river} drawn and back after reopening; render {info['seconds']} s"
 
 
-@line("scene.falling_water", "Surroundings maker: a waterfall and a weir on a stream, made as the Water step makes them", "next",
+@line("scene.falling_water", "Surroundings maker: a waterfall and a weir on a stream, made as the Water step makes them", "0.2.750",
       what="Fresing > Surroundings maker…, Outdoor, 7 Water: a stream down a slope behind the test crane, two drops made in it "
            "(2 m and 1 m, the function the click calls), a waterfall at the first and a weir with a gate at the second (the "
            "time), one setting changed, saved and opened again with the same falls; rendered small (processor, draft): judge "

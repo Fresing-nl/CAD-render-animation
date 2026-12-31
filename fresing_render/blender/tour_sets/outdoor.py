@@ -12,7 +12,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("outdoor", "The ground round the crane", "test_crane_a.step", added="0.2.474", changed="0.2.685", order=497)
+@tour_set("outdoor", "The ground round the crane", "test_crane_a.step", added="0.2.474", changed="0.2.750", order=497)
 def build_outdoor(b: Build):
     """Task 0627b: a 120 m terrain at 0.5 m round the test crane – hills, the crane level on its concrete pad, painted
     patches of gravel, grass and sand, one raised mound – seen from a camera high on one side. Task 0628b: the plants
@@ -194,7 +194,7 @@ stop("outdoor_region", LOOK, "outdoor", "Plants of another region",
      "Dutch ones back. From a place…: type 24.25 N 120.52 E (a port in Taiwan) and click Use its plants: the palms and "
      "mangroves of the tropical coast. With More, the picked layer's plants and their shares show under the list.",
      where="Fresing > Surroundings maker… (Outdoor > 5 Plants and rocks)", shot="Trees, bushes, rocks and grass",
-     since="next", check=_check_region, order=296.76)
+     since="0.2.750", check=_check_region, order=296.76)
 
 
 stop("roads", LOOK, "outdoor", "Roads on the ground",

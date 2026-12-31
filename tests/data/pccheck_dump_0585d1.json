@@ -6656,7 +6656,7 @@
   {
    "id": "scene.plants_region",
    "title": "Surroundings maker: the plants of another part of the world (Region, From a place…)",
-   "since": "next",
+   "since": "0.2.750",
    "modes": [
     "full"
    ],
@@ -6864,7 +6864,7 @@
   {
    "id": "scene.falling_water",
    "title": "Surroundings maker: a waterfall and a weir on a stream, made as the Water step makes them",
-   "since": "next",
+   "since": "0.2.750",
    "modes": [
     "full"
    ],
@@ -6960,7 +6960,7 @@
   {
    "id": "maker.place_pieces",
    "title": "Bridges, quays, fences and gardens of a real place",
-   "since": "next",
+   "since": "0.2.750",
    "modes": [
     "full"
    ],
@@ -6976,7 +6976,7 @@
   {
    "id": "maker.place_things",
    "title": "Street things and Land in detail of a real place",
-   "since": "next",
+   "since": "0.2.750",
    "modes": [
     "full"
    ],
