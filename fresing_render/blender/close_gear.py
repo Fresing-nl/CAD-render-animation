@@ -51,12 +51,20 @@ def shape(recipe: dict):
     module, name = recipe["f"].split(".")
     if not module.isidentifier() or not name.isidentifier():
         raise ValueError(recipe["f"])
+    if module == "gear_beams":
+        from ..core import gear_close_beams as beams
+        return getattr(beams, name)(*recipe["a"])
     return getattr(importlib.import_module(f"..core.{module}", __package__), name)(*recipe["a"], lv=HW.CLOSE)
 
 
 def make(recipe: dict, have: list):
     from . import close_looks, lifting_wrap
     m = shape(recipe)
+    if recipe["f"].startswith("gear_beams."):
+        from . import gear_close_looks, render
+        paint = close_looks.painted(have[HW.BODY]) if have else None
+        colour = tuple(render.linear_to_srgb(c) for c in paint[0]) if paint else None
+        return gear_close_looks.mesh("close-up", m, colour=colour)
     rows = HW.by_look(m)
     me = lifting_wrap.mesh_of("close-up", [(1, i, p) for i, (_k, p) in enumerate(rows)])
     for k, _p in rows:

@@ -65,12 +65,110 @@ Every part ends the usual way: tests, PC-check line, function entry and guide wh
 
 # 0825c – Spreader beams, frames, beam clamps and hoists
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** `task/0825c-gear-beams`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** `claude/great-newton-7e487b`
 **Area:** new `core/gear_beams.py`, `spreader`, `beam_clamp`, `hoist`, `crane_hook_block` in `lifting_shapes.py`, tests
 **Not:** the user's own lifting tools (their STEP model stays as it is) · the cranes' hook blocks (0807)
 
 1. Beam and frame as a welded steel section with end plates, stiffeners, padeyes with welds, rated-load plate, warning stripes at the ends; a believable section for the load and the span.
 2. Beam clamp with jaws and spindle; chain hoist and lever hoist with housing, hand wheel or lever, load chain and chain bag.
+
+### Report 0825c (25 Dec 2026)
+
+**What changed.** `core/gear_beams.py` holds the shapes; the functions in `lifting_shapes.py` keep their names, arguments and named
+points (new, optional: `lv`, `rated`).
+- **Spreader beam:** a steel H section picked for its load and span, end plates in warning stripes, stiffeners, welded padeyes, its WLL in
+  letters and a rated-load plate. **Frame:** two such beams with bolted cross beams under the padeyes that stand between them (before,
+  the LF-20's top shackles hung beside the frame in the air). No WLL known: no letters, no plate.
+- **Beam clamp** with two jaw pairs, spindle and handle; **chain hoist** with hood, hand wheel, load chain and bag; **lever hoist** with
+  lever and knob; **hook block** with grooved sheaves, plates and trunnion.
+- Two forms (near, light) in one object. The gear pictures are drawn again (`SHAPES_VERSION` 7), letters and stripes dark.
+
+**Pictures, before beside after:** `tasks/0825/c/` – `beam.jpg` (SB-10 on the AT-40), `frame.jpg` (LF-20 on the AT-100), both at eye height, 3 m
+and close; `hoists.jpg`, `hook-block-and-clamp.jpg`.
+
+**Sizes and sources:** `tasks/0825/SIZES.md`. Numbers were read as quoted in search results, not on the pages.
+
+**Sums:** none changed. Holes, weights, lengths and forces come from the library and the plan as before.
+**Reported, not changed:** the library's LF-20 weighs 1,400 kg; a frame strong enough for its 30 t is drawn at about 2,040 kg. SB-10, 25 and 50 fit
+within 6 % (361 / 350, 1,072 / 1,100, 2,446 / 2,600 kg).
+
+**Measured** on the 4-core web machine, no graphics card (hang: best of 8; drag: median of 40):
+
+| | Before | Now |
+| --- | --- | --- |
+| Hang with SB-10 | 251 ms | 252 ms |
+| Hang with LF-20 | 352 ms | 359 ms |
+| One drag step, SB-10 / LF-20 | 3.5 / 4.6 ms | 2.9 / 4.7 ms |
+| Making a new spreader, once per size and session | 11 – 13 ms | 80 – 90 ms |
+
+| Triangles | Before | Now, near | Now, light |
+| --- | --- | --- | --- |
+| SB-10 / LF-20 on a lift | 8,644 / 12,972 | 12,692 / 21,284 | 1,348 / 2,516 |
+| Chain hoist CH-5 / lever hoist LH-3 | 612 / 740 | 10,880 / 8,728 | about 950 / 820 |
+| Hook block 20 t | 3,712 | 7,340 | 882 |
+| Beam clamp, 150 mm flange | 488 | 4,616 | 508 |
+
+Draw time on a graphics card was not measured: no test machine has one.
+
+**Tests.** `tests/test_gear_beams.py` (new, 78). 0813's "nothing more than 1 mm in another piece" passes with its limits unchanged. In
+`tests/test_lifting_shapes.py` the triangle counts are new and the limit per piece is 6,000 for the clamp and 12,000 for the hoists (was 3,000).
+PC-check line `lifting.beams_real` (26 kinds and sizes).
+
+**Independent tester** (a subagent that did not write it; 470 random frames, every kind, smallest to largest): it found cross beams higher
+than their side beams (also in the gear window's default frame), padeyes beside their flange when holes are 1 cm out of line, padeye feet
+past the beam's end, stripes under the letters, too weak a section above about 100 t, a 5 t beam for 0.5 t over 20 m, cross beams in each
+other, a hoist hood fixed to nothing, sunken bolt heads. All mended and tested. Its own sweep with new seeds afterwards: 850 frames, 5 left, all
+100 t with padeyes so close that a shackle at 45° stands in its neighbour (up to 29 mm); the same at 500 t with
+top eyes 0.7 m apart (up to 33 mm). Those are left: the holes are where the user put them.
+
+**Open:** hoists show only in the gear pictures, and the beam clamp nowhere in the app yet. Tour, guide pictures: 0825d.
+A beam between holes only a few cm apart is drawn as strong as fits, which can be too weak; the plan's checks do not use the drawn beam.
+
+**Runs:** one full run, green (51697945292, 15.1 min, 172 jobs); no second one needed. Model Opus · effort Medium: right for it.
+
+#### Round 2: Close-up forms (owner 26 Dec 2026; rule: 0918) – WAITS FOR THE OWNER'S OK
+
+**What is new.** `core/gear_close_beams.py` draws spreader beam, frame, beam clamp, chain hoist, lever hoist, hook block and the load chain a
+second time for 0.5 – 5 m; `blender/gear_close_looks.py` has their looks. Same beams, holes, sizes and named points as the Normal form (tested).
+- **Shape:** plates and rolled sections with rounded edges; weld beads with ripples and spatter; bolts with washer, chamfered head, nut and
+  a thread that is really cut; the rated-load plate engraved, a line round it, four blind rivets; chain links with the collar of their weld;
+  chain wheels with pockets; the clamp's spindle with a left and a right thread; the bag with folds, hem and stitches; the hook with its
+  forging line, pressed latch, pin and spring; the block's hook with a forged shank in place of the eye.
+- **Look:** paint with orange peel, scratches, chips to primer and rusty steel at the edges (thick in some places, none in others), bright steel
+  where a shackle, hook or chain lies, rain streaks, dust and grease in corners; the lines a cut leaves on a plate's edge. Worked out from the shape
+  (no pictures, nothing repeats); two of the same differ. Shader nodes that work in Cycles and EEVEE.
+
+| Triangles | Close-up | Start value (0918) |
+| --- | --- | --- |
+| Beam clamp | 50,000 – 59,000 | 40,000 (small): four plates and a cut thread |
+| Lever hoist / chain hoist | 109,000 – 111,000 / 142,000 – 154,000 | 120,000: the chain hoist has a second wheel, the bag and its chain |
+| Hook block 1 / 20 / 200 t | 87,000 / 122,000 / 164,000 | 120,000: 200 t has four sheaves |
+| Spreader SB-10 / 25 / 50 | 116,000 / 138,000 / 156,000 | 250,000 |
+| Frame LF-20 | 287,000 | 250,000: four beams, eight padeyes |
+
+**Worn or new (his answer of the evening, rule of 0921):** no wear is built in any more. The looks take ten amounts, 0 – 1, by the names of
+`tasks/0921/WEAR-API.md` (chips, scratches, slide marks, rubbed bright, faded, dirt, dust, rust, streaks, grease); the shape only says where. At 0 – also
+when nobody wrote a number – a thing is brand new; what the first round 2 pictures showed is now 1 = Worn. One place reads them (`gear_close_looks._numbers`,
+kind Instancer, so two copies of one shared shape can differ): when 0921a is on `main` it is handed to `condition.numbers`. The default "Nearly new" is
+0921's. Tested by rendering a plate of every look where all of it is edge, rubbed and corner: the same as an untouched one at New, uneven at Worn.
+
+**Pictures:** `tasks/0825/c/close/` – per kind today's form beside Close-up at New · Used · Worn, from 0.5 m, 1 m and 3 m, and the shape in grey;
+`scene.jpg` = SB-10 on the AT-40 at New, Used and Worn (only the beam: crane, shackles and slings have looks of their own).
+
+**What would fall behind beside them:** the **shackles** (0825a: smooth, one even orange), the **chain slings** (0825b: links without weld or wear), the
+**top and bottom hook of a sling** and the **wire ropes** on the hook block. In `scene.jpg` the shackles and chains show it.
+
+**Built after real ones** (parts and how they sit; read as quoted in search results, the pages were not opened; the forms are invented, no maker's):
+hoists – [spare parts list](https://www.unirope.com/wp-content/themes/unirope/pdfs/Chain-Hoist-Spare-Parts-List.pdf), [chain block manual](https://www.fodgaard.dk/wp-content/uploads/2018/02/CB005-500_2008.08.01.pdf), [lever hoist manual](https://www.manualslib.com/manual/2070159/Tiger-Ss11.html?page=30);
+hook block – [US5476247A](https://patents.google.com/patent/US5476247), [US3250516A](https://patents.google.com/patent/US3250516A/en), [tackle blocks](https://www.thecrosbygroup.com/wp-content/uploads/2014/02/375_382.pdf);
+beam clamp – [US4371203A](https://patents.google.com/patent/US4371203) (left and right thread, nuts held in the plates), [girder clamps](https://www.unirope.com/?p=8642), the data sheets in `SIZES.md`;
+beams – [LEEA 059-4](https://devmain.leeaint.com/images/upload/news_docs/PDF/LEEA-059-4%20Documentation%20and%20Marking%20-%20Part%204%20Lifting%20Accessories,%20non-fixed%20load%20lifting%20attachments%20-%20version%202.pdf), [padeye with cheek plates](https://www.scribd.com/document/317940628/Padeye-Design-Cheek).
+
+**Tests:** `tests/test_gear_close_beams.py` (48).
+
+**Not done yet, after the OK:** nothing in the app shows these forms yet. 0918's switch (`tasks/0918/CLOSE-API.md`, branch `claude/loving-feynman-r6oiq5`) asks a shape
+function for `lv=CLOSE`; its `close_gear.make` has to take this module's own materials and the points' wear. The amounts come from 0921a's node. 0825c queues after 0918 is on `main`.
+Then one `[full run]`.
 
 # 0825d – What the user sees
 

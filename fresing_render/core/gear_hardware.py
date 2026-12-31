@@ -206,6 +206,11 @@ def close_up(fn):
             return fn(*given.args, **given.kwargs)
         m = fn(*a, **k)
         args = [round(float(x), 5) if isinstance(x, float) else x for n, x in given.arguments.items() if n != "lv"]
+        # Padeye positions may arrive as arrays or mathutils vectors.
+        if where == "gear_beams.spreader":
+            for i in (0, 2):
+                if args[i] is not None:
+                    args[i] = [[float(v) for v in p[:3] if v is not None] for p in args[i]]
         m.close = ({"f": where, "a": args}, np.eye(4))
         return m
     ask.__doc__, ask.__name__, ask.__wrapped__ = fn.__doc__, fn.__name__, fn

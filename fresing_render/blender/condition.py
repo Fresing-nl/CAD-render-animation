@@ -922,10 +922,18 @@ def dress(scene, obs, role: str = "THING", chosen: tuple | None = None, thing: s
     return n
 
 
+def _gear_role(ob):
+    from . import close_up
+    # The approved close-up paintings need the polish channel, even on steel beams.
+    if ob.type == "MESH" and any(str(r["r"].get("f", "")).startswith("gear_beams.") for r in close_up.marks(ob.data)):
+        return "GEAR"
+    return CO.gear_role(ob.name, _mid(ob))
+
+
 def follow_gear(scene, ld) -> int:
     """The slings, shackles, hooks and spreader drawn for a load as its choice says."""
     got = Chosen(scene).load(ld)
-    return sum(dress(scene, [ob], CO.gear_role(ob.name, _mid(ob)), got, f"gear {ld.name}") for ob in gear_of(scene, ld))
+    return sum(dress(scene, [ob], _gear_role(ob), got, f"gear {ld.name}") for ob in gear_of(scene, ld))
 
 
 def gear_of(scene, ld) -> list:
