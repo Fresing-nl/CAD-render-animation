@@ -1,4 +1,6 @@
 # 1035d · Tunnels and underpasses
+**16:38** · [Report](REPORT.md) and [pictures](../../1035_page/d/README.md) ready for the lead. All 28 tunnel tests passed, including separation of twin tubes at the emergency bays.
+
 **16:37** · [All ten entrances and six drive views](../../1035_page/d/README.md) are ready. The second check led to joined stair rails and downward arrows above the doors.
 ![Stair and ramp](../../1035_page/d/steps.jpg) ![Two bores](../../1035_page/d/twin.jpg)
 
