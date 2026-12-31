@@ -196,6 +196,13 @@ Tests that failed before, one `[full run]`, report, "READY FOR THE LEAD: 1015g".
 - Local checks of counts, functions, groups, compatibility, the task list and upcoming stamps returned no errors. Tour and version stamps remain for landing. One final push requests `[full run]`. This environment permits Git access to the repository but blocks the Actions API, so I could not verify the remote run.
 - Limits. Bin colours are illustrative local schemes. Unsupported countries get an estimate in the notes. Fence clearance uses the stated thickness, so foliage and projecting details can extend past it. Plot lines must match to share an edge. The pictures use invented, flat ground and 1015c's repeated picture walls. No changes to app controls, the saved format or shapes outside the bike. The lead handles landing after c, d, e and f. No queue or merge to main.
 
+### 31 December follow-up (1015g)
+
+- The lead reported two failures in [run 52860213320](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52860213320). Brought 1015a through `4519fe790` into this branch. Kept the Dutch roof and aerial photo questions alongside the fence questions, and retained the garden API and reports.
+- Reproduced the missing colour entries on `8014d32ca`. All ten files supply materials for renders. Listed the seven garden files and three yard files individually in `tools/colour_inventory.py`. The strict scan passes. No changes to the colours or the app theme.
+- 112 local tests passed across the inventory, guide search, planning, compatibility fields, Dutch roofs with gardens and two maker cases. The selection test now runs. Only the standalone Blender test skipped because its executable is absent. The undo script also passed all 21 checks separately with the Blender 5.2.3 Python module.
+- One new `[full run]` requested on the task branch. The lead takes 1015c, d and e with 1015g. Owner feedback on c, d and f comes here too. No queue or landing.
+
 # 1015b – Fronts of houses (when 0820c and 0863f are on `main`)
 
 Windows, doors, sills, gutters, chimneys and house numbers on the plain buildings of a place, by kind, age and country, from a number so that it stays the same. Near: real depth; far: a picture. Ten looks for the owner to pick from first. The lead completes this brief when it can start.
