@@ -565,7 +565,7 @@ def under(s, A, P, v):
     """What hangs below: behind a full skirt nothing is seen but its hatches; else the frame, boxes with doors and louvres, tanks, pipes."""
     S, L, w = P.S, P.L, P.S.w
     zb = P.top_low
-    low = [(x - v.gear_half - .06, x + v.gear_half + .06) for x in sorted((v.front_x, v.rear_x))] if P.top_low < 2 * v.wheel_r and hasattr(P, "housings") else []
+    low = [(x - v.gear_half - .06, x + v.gear_half + .06) for x in sorted((v.front_x, v.rear_x))] if getattr(P, "housings", tuple)() else []
     q = [-L + .04, *(min(L - .04, max(-L + .04, e)) for r in low for e in r), L - .04]
     for a, b in zip(q[::2], q[1::2]):
         if b - a > .02:

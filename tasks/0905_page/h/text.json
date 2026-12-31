@@ -1,0 +1,49 @@
+{
+"title": "Inside metro and trams",
+"search": "Pictures of the inside of a metro car, a round-tunnel metro, a low-floor tram and an old tram, and of the bogies that drive them, for one person to judge. Each part says what it was meant to reach, what is there and what is not. Tick what is good, write what should change, copy the answer.",
+"intro": "Eight pictures from inside the cars, four of the bogies seen from below, and each of them once more in grey, where only the shape counts.",
+"all": [
+ "A metro car or tram you can stand in with a camera for a realistic render, and a bogie that shows how it is driven.",
+ "FOUR of the five: a camera inside (four places), materials that hold close up, people who sit and stand, and bogies with motor, gearbox, brakes and springs. The fifth only by half: the inside comes when you press Camera inside or choose Full detail, not by itself when you place a camera by hand.",
+ "Of the 82 details on the list from the photos, 50 are in, 28 in part and 4 are not: the doors' motor and belt, the hinges of the old tram's folding doors, the hydraulic unit and the cable pipes on the roof. Trains that drive: 0905e2. Doors that open and coupling: 0905f. Other trains get no inside of this kind yet.",
+ "After your OK: one full test run, then it goes in the next version. It waits until the trucks (1019c) are in."
+],
+"parts": [
+ {"value": "Metro", "title": "Metro", "four": [
+   "A car like the wide metro of a big city: benches along the walls, a tunnel outside.",
+   "The whole car, new to worn: benches, posts with straps, posters, line maps, screens, doors with their buttons and emergency handles.",
+   "All words, posters and stops are invented. The place for a wheelchair has no folding seats. The doors' motors are not drawn.",
+   "Nothing is mended first, unless you say so."],
+  "big": [["metro_long", "The whole car, seen from its end"], ["metro_seat", "From a seat"]],
+  "grids": [[1, [["metroworn_near", "Half a metre away, the wear slider far up and dirt on it"]]], [2, [["metro_long_grey", "The same car in grey"], ["metro_seat_grey", "From a seat, grey"], ["metroworn_near_grey", "Half a metre away, grey"]]]]},
+ {"value": "Metro for a round tunnel", "title": "Metro for a round tunnel", "four": [
+   "A small car that fills a round tunnel, with a low floor and its wheels under the seats.",
+   "The curved walls, the benches over the wheels, blue posts. The wheels no longer come through the floor.",
+   "The space inside the doors is a wall, not a pocket the door slides into. Nobody sits where the wheel boxes leave no room for feet.",
+   "Nothing is mended first, unless you say so."],
+  "big": [["tube_end", "From the end of the car"]], "grids": [[2, [["tube_end_grey", "The same in grey"]]]]},
+ {"value": "Tram and its cab", "title": "Low-floor tram and its cab", "four": [
+   "A modern tram of several bodies: by day in a street, at night, and from behind the driver.",
+   "Seats in fours, yellow posts with ticket readers, the passage from body to body, and the driver at the desk with working-looking screens.",
+   "The windows of the street glow too strongly at night. The view through the cab is a plain street without traffic.",
+   "Nothing is mended first, unless you say so."],
+  "big": [["tram_end", "By day, looking through to the next body"], ["tramnight_seat", "At night, from a seat"], ["cab_cab", "Behind the driver"]],
+  "grids": [[2, [["tram_end_grey", "By day, grey"], ["tramnight_seat_grey", "From the seat, grey"], ["cab_cab_grey", "The cab, grey"]]]]},
+ {"value": "Old tram", "title": "Old tram", "four": [
+   "An old tram with single seats, a brown floor and round lamps, at night.",
+   "The seats on their cones, red posts, a ticket box, steps at the doors that lie open.",
+   "Its driver has the same modern desk with screens as the new tram; an old desk is not made. Its folding doors have no hinges.",
+   "Nothing is mended first, unless you say so."],
+  "big": [["oldnight_long", "The whole car at night"]], "grids": [[2, [["oldnight_long_grey", "The same in grey"]]]]},
+ {"value": "Bogies", "title": "What drives them, seen from a pit", "four": [
+   "Bogies built the way real ones are: motor, gearbox and wheel joined to each other, brakes, two stages of springs, hoses with both ends on something.",
+   "FOUR bogies: the metro's, the small metro's with its shoe for the third rail, the low tram's without an axle, the old tram's.",
+   "The hydraulic unit of the low tram is missing, and small things such as levelling valves. You cannot make them drive in the app yet: 0905e2.",
+   "Nothing is mended first, unless you say so."],
+  "big": [["pit_metro", "Metro: motor, coupling, gear case and brake discs"], ["pit_tube", "Metro for a round tunnel: shoe on the third rail, rubber springs"], ["pit_tram", "Low tram: no axle between the wheels, the motor lies outside, the magnet brake over the rail"], ["pit_old", "Old tram: motors lengthwise, brake drums on the shafts"]],
+  "grids": [[2, [["pit_metro_grey", "Metro, grey"], ["pit_tube_grey", "Round tunnel, grey"], ["pit_tram_grey", "Low tram, grey"], ["pit_old_grey", "Old tram, grey"]]]]}
+],
+"cost": "Only a car with a camera inside, or one you set to Full detail, carries this. All other cars stay as light as they were. Measured on the 4-core test machine, not on your PC. “Made once” is the first time on a PC; after that the car is there in a moment.",
+"numbers": [["One car with its inside", "Triangles", "More in the project", "Made once"], ["Metro, few people", "1.56 million", "35 MB", "56 s"], ["Metro, nobody", "1.32 million", "26 MB", "13 s"], ["Round tunnel, few people", "1.32 million", "31 MB", "61 s"], ["Round tunnel, many people", "1.49 million", "41 MB", "153 s"], ["Tram, one body", "0.44 million", "11 MB", "18 s"], ["Old tram", "1.31 million", "30 MB", "36 s"]],
+"photos": [["Metro in Amsterdam, the whole car", "https://commons.wikimedia.org/wiki/File:Amsterdam_Metro_M5_interior_full_length%2C_2022.jpg"], ["Metro in Amsterdam, across the car", "https://commons.wikimedia.org/wiki/File:Amsterdam_Metro_M5_interior%2C_2022.jpg"], ["Round-tunnel metro in London, inside", "https://commons.wikimedia.org/wiki/File:London_Underground_1995_Stock_DM_interior.jpg"], ["Round-tunnel metro in London, bogie", "https://commons.wikimedia.org/wiki/File:1995_stock_bogie.JPG"], ["Round-tunnel metro in London, cab", "https://commons.wikimedia.org/wiki/File:1995_Stock_cab_interior.jpg"], ["Low-floor tram in Amsterdam, inside", "https://commons.wikimedia.org/wiki/File:GVB_Combino_interior_%28Amsterdam_tram%29.jpg"], ["Low-floor tram in Potsdam, inside", "https://commons.wikimedia.org/wiki/File:Tram_Combino_Potsdam_Interior.JPG"], ["Low-floor tram, bogie", "https://commons.wikimedia.org/wiki/File:Combino_tram_chassis.jpg"], ["Old tram, seats", "https://commons.wikimedia.org/wiki/File:Sedadla_-_Tatra_T3.jpg"], ["Old tram, bogie", "https://commons.wikimedia.org/wiki/File:Bogey_Tatra_T3_-_1435_mm.JPG"]]
+}

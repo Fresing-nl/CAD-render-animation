@@ -249,7 +249,7 @@ still there. Then: merge `main`, wait for green, `merge_train.py --queue --task 
 # 0905h – Metro and trams: an inside to render in, and what drives them
 
 **Started by:** owner, 30 Dec 2026, on 0905d2: "Looks ok, but want more realistic interior to be able to use for realistic renders, and want more detailed/realistic drivetrain."
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0905d2 on `main` and for `tasks/1024/f/REF.md` · **Area:** `core/vehicles/trains/inside_city.py`, `desk_city.py`, new `core/vehicles/trains/saloon/`, the bogies of metro and tram, looks for them, tests, page `tasks/0905_page/h/`
+**Who:** worker · **Model:** Opus · effort High · **Status:** built, waits for his OK on the pictures (31 Dec 2026) · **Area:** `core/vehicles/trains/inside_city.py`, `desk_city.py`, new `core/vehicles/trains/saloon/`, the bogies of metro and tram, looks for them, tests, page `tasks/0905_page/h/`
 
 1. **A camera stands inside.** A fourth level, "Inside", loaded only when a camera is in the car or the user asks: the saloon and the cab from the reading, piece by piece, with gaps, edges, thickness and fixings; floor, seats, poles, doors, lamps, screens, signs, bellows. From the seat, from the door, from the end, day and night, with the tunnel or street outside.
 2. **Materials that hold at 0.5 m:** cloth with its weave and wear, rubber, laminate, brushed steel with hand marks, scratched windows, dirt in corners. New to worn by the known sliders.
@@ -258,3 +258,49 @@ still there. Then: merge `main`, wait for green, `merge_train.py --queue --task 
 5. **It also serves the other trains:** the pieces lie in files that 0905d1's cars can use; which of them would gain is a list, not done here.
 6. The other levels keep their limits; "Inside" has one of its own in the report, with memory and a picture's time.
 **Page for his OK** (`tasks/OWNER-PAGES.md`): eight pictures inside, four of the bogies from the pit, a grey one of each, photos as links. Then "WAITING FOR YOU:"; one `[full run]`, report, queue.
+
+### Report 0905h (31 Dec 2026) – built; waits for his OK on the pictures; no full run yet
+
+**There now.** Full detail for metro cars and trams: the saloon drawn whole (`core/vehicles/trains/saloon/`, note `tasks/layout/0905h.md`), four cabs, the bogies built up from motor to wheel, the passage and
+the bearing between two tram bodies, roofs. **Camera inside** on the vehicle's panel puts a camera on a seat, at a door, at the end or behind the driver; it rides with the car, and the car gets Full detail in the
+same step. Materials for half a metre, new to worn by the known slider. People sit, stand at the post or hold a strap; nobody where a camera may stand. Function, tour stop, PC check line, guide section and question are in.
+
+**The brief, point by point.** 1 in part: the inside is loaded by the button or by choosing Full detail; a camera placed by hand does not load it. 2, 3 yes. 4 yes, but for the hydraulic unit and small valves; the parts
+stand where 0905e's drive turns them, the drive in the app is 0905e2. 5 the list below. 6 the other levels keep their limits.
+
+**The reading (1024f).** Its 15 faults are mended at Full, measured on the drawn shapes. Of its 82 rows 50 are drawn, 28 in part, 4 not: door motor and belt, the folding doors' pins and rollers, the hydraulic unit, the
+roof's cable pipes. In part, among others: no folding seats in the wheelchair place, no latch and edge switches at the doors, no levelling valve, no lifting eyes.
+
+**Also changed at the plainer levels** (faults the work turned up): groups of four in the short trams have room for knees (they stood 0.12 m apart) and a lone row fills what is left over; a row no longer sticks out of a
+short car's end; the round-tunnel metro's underside is open over its wheels and springs (it ran through both); the springs of the low bogies carry the car; the metro's passage is no longer closed by a wall; the bodies' roof
+hoses and damper meet; posts reach the floor; straps end where their rail ends.
+
+**Measured** on the 4-core web machine, partly under load, before the last small fixes. Limit of Full: body 1,500,000 triangles, head 420,000, bogie 200,000.
+
+| Whole car at Full | Triangles | More in the project | Made once | More memory while making |
+| --- | --- | --- | --- | --- |
+| Metro, middle car, few people | 1,557,375 | 34.9 MB | 56 s | 645 MB |
+| Metro, middle car, nobody | 1,315,498 | 25.9 MB | 13 s | 471 MB |
+| Metro, end car | 1,742,712 | 41.2 MB | 74 s | 611 MB |
+| Round tunnel, few / many people | 1,324,761 / 1,492,993 | 31.2 / 41.4 MB | 61 / 153 s | 441 / 684 MB |
+| Tram, middle body | 437,908 | 11.4 MB | 18 s | 188 MB |
+| Old tram | 1,307,086 | 30.1 MB | 36 s | 356 MB |
+
+A picture of 560 pixels with 10 samples took 12–40 s on the processor, one of the page (1400 pixels, 48 samples) 2–4 minutes. On a graphics card: not measured.
+
+**Which other cars would gain from these pieces** (not done): regional and double-deck cars – sills, emergency release, door guides; intercity cars – the seats' brackets, ceiling lids, lamp trays; sets with shared bogies – the
+sliding plate in the passage; electric stock – motor coupling, return brush, hose loop to the body, the collector's checks.
+
+**Tests.** New: `test_saloon.py`, `test_saloon_seats.py`, `test_train_inside.py`, `test_city_drive.py`, `test_city_cab.py`. GitHub runs so far: none (branch pushed with `[skip ci]`). Locally green: the metro, tram and saloon files, coaches and noses, `test_train_frame.py`, all seven files of sorts, train scene, page, texts and looks, the vehicle files, functions and guide.
+The last round found one slip of mine (the opened floor tripped over cars without wheel boxes); mended, and every file that was red ran again green.
+Two tests of `test_vehicle_sweep.py` (`truck_site`, `truck_electric`) are red here and **also on the trucks' own branch (1019c)**, which this branch holds: not from this task. Two recorded lists were written again because of the
+new function: `functions_dump.json`, `pccheck_dump_0585d1.json`.
+
+**Before it can queue:** 1019c on `main` (this branch contains an earlier state of it), `main` merged in, `test_compat_fields.py`, one `[full run]`.
+
+**Known, left open.** The old tram has the new tram's desk with screens. Street windows glow strongly at night. In a low tram nobody sits on benches over a wheel box (their feet would hang). People on a full bench touch at the
+elbows. Small gaps of 5–20 mm at ceiling edges, a tilt handle and window catches. The camera button was tried in the bpy module and by the PC check's trial, not on Windows. Speed on the owner's PC: only he can tell.
+
+**Helpers.** Two builders (bogies, roofs and joints; cabs and people), one independent checker who had not written any of it. All tests had passed when the checker found seats in the air in the short trams, a camera inside a
+passenger and parts through the old tram's roof; mending that turned up locks drawn 3 m under the metro and the underside through its springs – now each has a test. The machine restarted once; the helpers' open work was saved and
+merged by hand. Model Opus, effort High: right for the shapes and the bogies; the texts and page needed less.
