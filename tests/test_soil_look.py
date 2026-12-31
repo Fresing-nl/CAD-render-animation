@@ -414,6 +414,46 @@ def test_a_growing_cloud_never_softens_all_at_once():
     assert c.sum() > 50 and c.max() < 0.05 * c.sum(), np.round(c, 2)            # (it was a third of it all in one picture)
 
 
+def test_one_low_puff_does_not_cut_the_cloud_off():
+    """Task 0925: beside a slot 4 m deep the block was too low for all of it and went up from the LOWEST puff: one that sank by a hair took the
+    cloud over it away, for that picture. And a pit too deep for any block: the block lies where the soil is."""
+    rng = np.random.default_rng(925)
+    P = np.zeros((2000, 8), np.float32)
+    P[:, :3] = rng.normal((0, 0, -0.5), (1.5, 1.5, 0.4), (2000, 3))
+    P[:, SA.M], P[:, SA.WIDE], P[:, SA.WET] = 1e-4, 0.05, 1.0
+    for low in (-4.2, -5.0, -9.0, -30.0):
+        sums = []
+        for z in np.linspace(low, low - 0.6, 7):
+            P[0, :3] = 0.0, 0.0, z
+            P[0, SA.M] = 1e-6
+            c = SA.cell_of(P, 0.14)                                          # (as the app does: larger cells for a deep block)
+            sums.append(float(SA.box(P, c, 0.3, 1.0)[0].sum()) * c ** 3)
+        assert min(sums) > 0.98 * max(sums) and min(sums) > 0.1, (low, sums)
+
+
+def test_a_cloud_too_thin_to_see_costs_nothing(monkeypatch):
+    """Task 0925: the block was worked out whole before it said "nothing to see"."""
+    rng = np.random.default_rng(3)
+    P = np.zeros((3000, 8), np.float32)
+    P[:, :3] = rng.uniform((-5, -5, -3), (5, 5, -2), (3000, 3))
+    P[:, SA.WIDE], P[:, SA.WET] = rng.uniform(0.02, 0.6, 3000), 1.0
+    seen = 0
+    for mass in np.geomspace(1e-9, 1e-3, 19):                                 # it never takes away what would be seen
+        P[:, SA.M] = mass
+        sure = SA.nothing(P, 0.14, 0.3, 1.0)
+        with monkeypatch.context() as m:
+            m.setattr(SA, "nothing", lambda *_a: False)
+            got = SA.box(P, 0.14, 0.3, 1.0)
+        assert not (sure and got is not None)
+        seen += got is not None
+    assert 0 < seen < 19
+    P[:, SA.M] = 1e-9
+    monkeypatch.setattr(SA, "_blur", lambda *_a: pytest.fail("the cloud was worked out"))
+    assert SA.box(P, 0.14, 0.3, 1.0) is None
+    P[:, SA.M] = 1.0
+    assert SA.box(P, 0.14, 0.3, 0.0) is None                                 # (the cloud is switched off)
+
+
 def test_the_cheap_cloud_is_the_same_cloud():
     """Task 0920: ``box`` blurs only the cells the puffs reach, with one matrix a side. Here the slow way: every puff's eight cells over the whole
     block, three boxes a side."""

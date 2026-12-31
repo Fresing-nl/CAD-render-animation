@@ -64,3 +64,42 @@ After 1010, 1000a, 1006j and 1006e: names of left-out parts in the print folder 
 ---
 
 ## Reports
+
+### 1013b – Round tanks · 30 Dec 2026 · `task/1013b-round-tanks`
+
+**The ship in finding 3 now fails the stability check.** Repeated on the original code with the house aft. Four tanks of radius 22.6 m each carry 21,608.93 t of LPG (79.80523 % full). The middle rises from 18.0360 to **19.0171 m** over the tank bottom. GM goes from **+0.4211 to −0.2611 m** with the same displacement and ballast. The limit stays **+0.15 m**. The unchanged spec gives the warning in both `layout.clashes` and `B.problems`. When allowed to fit the choices, `B.change_said` explains the failure and moves the house amidships. That shortens the tank space and gives a different ship with 31,973.4 t of cargo and GM +8.15 m. The regression checks the original spec before any such change.
+
+**Shapes checked on this branch**
+
+- For a ball, the horizontal area at height h from the bottom is πh(2R − h). Integrate area and its first moment, then find the depth that gives the carried volume. The same calculation works between changes of slope on a raised tank.
+- Gas trunk sides and ends slope above 28 % of the cover height. The inland tanker's ends slope from deck level, so its cargo call in `inland_hold.py` also needed changing. Both keep their original below-deck box and headroom. Above deck I limited that box to the drawn trunk where it narrows. No change to the pictures or `ship_space.py`.
+- Sea oil tanks and the sea and river holds use rectangular spaces. Heaps affect the illustrated surface, with a mean height for the river load. The open-hold picture is 1013c. No cargo module here fills a horizontal cylinder or a hopper-shaped hold. The sand carrier on this branch has plain hatches without a spoil load. Containers and suspended weights have fixed positions.
+
+**Before → after.** All 26 default designs kept their figures, including the 290 m gas carrier (GM 6.65876 m, roll 12.3 s). Also checked each reference length, minimum, usual and maximum once per tank choice and liquid. Of these 40 variants, the 18 changes are below. All 14 ball loads were full. The 8 longer gas trunk loads stayed below the taper. Lowest GM among the 40 was 0.26894 m (300 m, balls, LPG). No preset needed a correction. A single number means unchanged at the precision shown. KG measures the ship's centre of gravity above the keel.
+
+| Ship, length and load | Cargo (t) | Ballast (t) | KG (m) | GM (m) | Roll (s) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Gas 95 m, LNG | 1228.2 → 1188.3 | 2676.9 → 2716.8 | 4.65884 → 4.62661 | 2.17959 → 2.21181 | 8.7 → 8.6 |
+| Gas 95 m, LPG | 1528.4 → 1478.8 | 2376.7 → 2426.3 | 4.75400 → 4.71390 | 2.08443 → 2.12453 | 8.9 → 8.8 |
+| Gas 180 m, LNG | 20238.5 → 19938.5 | 8652.9 → 8952.9 | 10.68703 → 10.59859 | 2.00323 → 2.09167 | 15.5 → 15.1 |
+| Gas 180 m, LPG | 25185.7 → 24812.3 | 3705.7 → 4079.1 | 11.16951 → 11.05945 | 1.52075 → 1.63081 | 17.8 → 17.1 |
+| Gas 230 m, LNG | 43529.2 → 43086.4 | 9507.4 → 9950.2 | 13.24754 → 13.15386 | 2.40450 → 2.49818 | 16.5 → 16.2 |
+| Gas 230 m, LPG | 50915.2 | 2121.5 | 13.25886 → 13.25910 | 2.39318 → 2.39294 | 16.6 |
+| Inland 38 m, oil | 150.6 → 150.4 | 148.8 → 149.0 | 1.50296 → 1.50226 | 0.64917 → 0.64986 | 5.1 |
+| Inland 38 m, petrol | 129.6 → 129.5 | 169.8 → 170.0 | 1.47050 → 1.46990 | 0.68163 → 0.68223 | 5.0 |
+| Inland 38.5 m, oil | 156.5 → 156.3 | 152.2 → 152.3 | 1.51357 → 1.51292 | 0.65864 → 0.65929 | 5.1 |
+| Inland 38.5 m, petrol | 134.6 → 134.5 | 174.0 → 174.1 | 1.48068 → 1.48012 | 0.69152 → 0.69208 | 5.0 |
+| Inland 67 m, oil | 705.9 → 705.4 | 247.2 → 247.6 | 1.87668 → 1.87599 | 1.82956 → 1.83025 | 5.1 |
+| Inland 67 m, petrol | 607.4 → 607.0 | 345.7 → 346.1 | 1.81976 → 1.81917 | 1.88648 → 1.88707 | 5.0 |
+| Inland 85 m, oil | 1230.7 → 1230.0 | 338.6 → 339.3 | 2.12942 → 2.12868 | 2.15755 → 2.15828 | 5.3 |
+| Inland 85 m, petrol | 1059.0 → 1058.4 | 510.3 → 511.0 | 2.06300 → 2.06237 | 2.22396 → 2.22459 | 5.3 |
+| Inland 110 m, oil | 2099.4 → 2098.2 | 315.4 → 316.6 | 2.35103 → 2.35021 | 2.99900 → 2.99983 | 5.4 |
+| Inland 110 m, petrol | 1806.5 → 1805.4 | 608.3 → 609.3 | 2.27260 → 2.27189 | 3.07743 → 3.07814 | 5.3 |
+| Inland 135 m, oil | 5486.1 | 228.6 | 3.20009 → 3.20011 | 5.20664 → 5.20662 | 6.1 |
+| Inland 135 m, petrol | 5146.0 → 5143.1 | 568.6 → 571.6 | 3.28004 → 3.27884 | 5.12669 → 5.12789 | 6.2 |
+
+**Tests.** All five new cases failed before the fix. At 20 fillings from empty to full per shape, the largest difference from 200,000 horizontal slices was 0.000021 mm for the ball, 0.0068 mm for the two gas trunk widths and 0.000009 mm for the inland tanker. The ship maker is still outside the menus, so the change is in What's new and there is no user guide page to update.
+
+Local Linux checks passed. Cargo and goods gave 69 passes. Frame, API examples, goods and the affected cargo builds gave 94 passes including repeats. Six further checks included 180 random ships. Precheck passed. One GitHub full run requested with this commit. No queue or merge.
+
+**Model and effort.** The brief assigned GPT-6.3 Astra · High. This session identifies itself as GPT-6 Codex without a separately verifiable picker label or effort setting. High was appropriate for the geometry and the risk of a wrong stability result.

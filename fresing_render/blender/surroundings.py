@@ -2117,7 +2117,8 @@ def _max_speed(s) -> float:
     for b in _work()._steps(s.id_data):
         if b.vw_mode == "AHEAD":
             v = max(v, float(b.vw_speed))
-    return v
+    from . import drive_sea
+    return max(v, drive_sea.knots(s.id_data))             # task 0843b: a vessel that is driven
 
 
 def _waves(state: str, swell=(), wind=None) -> list[tuple[float, float, float, float, float]]:

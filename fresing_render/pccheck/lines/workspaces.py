@@ -466,12 +466,16 @@ TOUR_MAKE_PARTS = 6           # four parts took 50–290 s on a web machine (the
 
 
 def _tour_make_part(k: int):
-    """(stops, sets) of part ``k`` (1 … TOUR_MAKE_PARTS) of the Learning hub's check: a sixth of the stops in the
+    """(stops, sets) of part ``k`` (1 … TOUR_MAKE_PARTS) of the Learning hub's check: its share of the stops in the
     tour's order and the sets they live in; the last part also makes any set no stop lives in."""
     from ...blender import tour
     stops = list(tour.STOPS)
     n = TOUR_MAKE_PARTS
-    mine = stops[(k - 1) * len(stops) // n: k * len(stops) // n]
+    # where each part begins, as a share of the stops (task 1022): six even parts took 75 to 424 s on GitHub's machines
+    # (30 Dec 2026), these about 225 s each
+    begins = (0.0, 0.295, 0.415, 0.506, 0.665, 0.81, 1.0)
+    first, last = (round(share * len(stops)) for share in begins[k - 1:k + 1])
+    mine = stops[first:last]
     sets = {st.set for st in mine}
     if k == n:
         sets |= set(tour.SETS) - {st.set for st in stops}

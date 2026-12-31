@@ -603,6 +603,11 @@ def _key(t: T.Terrain, road) -> str:
     for st in t.stamps:
         if st is road or st.order <= road.order:
             continue
+        if st.KIND == "rails":                         # task 0904c: only the tracks near it
+            from ..core import rail_ways
+            near = rail_ways.near_key(st, (x0, y0, x1, y1))
+            parts += [near] if near else []
+            continue
         a0, b0, a1, b1 = st.bounds()
         if a1 >= x0 and a0 <= x1 and b1 >= y0 and b0 <= y1:
             parts.append(st.to_data())
@@ -648,6 +653,9 @@ def _write_one(ob, t, road, rds) -> bool:
     c = RL.country(road.country)
     ob[LINE] = 1.0 if not junction and c is not None and c.line == "yellow" else 0.0
     ob[CYCLE] = float(RL.CYCLE_W if isinstance(road, R.Road) and not own and road.cycle else 0.0)
+    if t.stamp("rails") is not None:                     # task 0904c: a railway track lies on it
+        from ..core import rail_ways
+        m = rail_ways.clip(t.stamp("rails"), m)
     _fill(ob, m, TIER_LIFT * road.tier if isinstance(road, R.Road) else 0.0)
     return True
 
@@ -751,6 +759,9 @@ def holes(scene, ids, t=None) -> int:
         near = [r for r in rds if r.meets((tx * step - 1.0, ty * step - 1.0, (tx + 1) * step + 1.0,
                                            (ty + 1) * step + 1.0))]
         mask = R.hidden_faces(t, [r for r in near if isinstance(r, R.Road)], tx, ty) if near else None
+        if mask is not None and mask.any() and t.stamp("rails") is not None:       # task 0904c
+            from ..core import rail_ways
+            mask = rail_ways.uncover(t, t.stamp("rails"), mask, tx, ty)
         me = ob.data
         a = me.attributes.get(HIDE)
         if mask is None or not mask.any():

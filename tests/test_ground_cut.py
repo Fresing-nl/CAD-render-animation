@@ -1,6 +1,7 @@
 """Task 0869b: the sums behind the look into the ground (``core/ground_cut.py``), no Blender."""
 
 import math
+import time
 
 import numpy as np
 import pytest
@@ -69,6 +70,25 @@ def test_digging_reads_the_slot():
     assert (low == top).all() and (reached == G.NOWHERE).all()
 
 
+@pytest.mark.parametrize("pictures", [40, 251, 2000])
+def test_a_tool_that_goes_down_slowly_is_only_as_deep_as_it_is(pictures):
+    """The cut had its final depth from the first picture when the tool went down less than 4 mm a picture: whatever the speed and the
+    frame rate, no place counts as finished before the tool was (nearly) as deep there as it ever gets."""
+    hull = np.array([(x, y, z) for x in (-.5, .5) for y in (-.2, .2) for z in (0.0, 2.0)])
+    down = np.linspace(-1.0, -2.0, pictures)
+    M = np.broadcast_to(np.eye(4), (pictures + 100, 4, 4)).copy()
+    M[:pictures, 2, 3], M[pictures:, 2, 3], M[:pictures, 0, 3] = down, -2.0, 5.0             # down, then along
+    M[pictures:, 0, 3] = 5.0 + 0.05 * np.arange(1, 101)
+    line = G.straight(0, 0, 20, 0)
+    at = G.stations(line)
+    low, reached = G.digging(line, at, np.zeros(len(at)), hull, M)
+    assert low.min() == pytest.approx(-2.0)
+    for k in range(0, len(M), max(pictures // 20, 1)):
+        done = (at <= reached[k]) & (low < -0.02)
+        assert not done.any() or M[k, 2, 3] - low[done].min() < 0.005 + 1.0 / pictures, (k, reached[k])
+    assert reached[pictures // 2] == G.NOWHERE and reached[-1] > 9.5
+
+
 def test_under_leaves_out_what_only_presses_in():
     line = G.straight(0, 0, 10, 0)
     p = np.array([(1, 0.5, -0.1), (2, -0.4, -1.0), (3, 0.2, -2.0)])
@@ -112,3 +132,84 @@ def test_the_scale_has_round_numbers(deep, unit):
 def test_opened_goes_smoothly():
     f = np.array([G.opened(x, 11.0, 2.0) for x in np.linspace(0, 1, 50)])
     assert tuple(f[0]) == (0, 0) and tuple(f[-1]) == (11, 2) and (np.diff(f, axis=0) >= 0).all()
+
+
+def _old_digging(line, s_at, tops, hull, places):
+    """``digging`` as it was before task 0925: every point of the part asked at every piece of the line."""
+    low, when = tops.copy(), np.full(len(s_at), -1)
+    step, was = float(s_at[1] - s_at[0]), None
+    for k, M in enumerate(places):
+        w = hull @ M[:3, :3].T + M[:3, 3]
+        if w[:, 2].min() > tops.max():
+            was = None
+            continue
+        x, z = G.underside(line.to_su(w[:, :2])[:, 0], w[:, 2])
+        now = np.interp(s_at, x, z, left=np.inf, right=np.inf)
+        if was is not None and x[0] - was[0] > step / 8.0:
+            n = int(min(math.ceil((x[0] - was[0]) / (step / 8.0)), 400))
+            for f in (np.arange(1, n) / n):
+                now = np.minimum(now, np.interp(s_at - (1 - f) * (was[0] - x[0]), x, z + (1 - f) * (was[1] - z.min()),
+                                                left=np.inf, right=np.inf))
+        was = (x[0], z.min())
+        when[now < low - 0.004] = k
+        low = np.minimum(low, now)
+    return low
+
+
+def _boom(n_round=400, pictures=120, radius=60.0):
+    """A long boom with a round, finely toothed nose on a bending way."""
+    t = np.linspace(0, 2 * math.pi, n_round, endpoint=False)
+    end = np.stack([0.5 * np.cos(t), 0.5 * np.sin(t)], 1)
+    hull = np.array([(x + d, y, z) for d in (0.0, -9.0) for y in (-0.3, 0.3) for x, z in end])
+    a = np.linspace(0.0, 0.5, pictures)
+    way = np.stack([radius * np.sin(a), radius * (1 - np.cos(a))], 1)
+    M = np.tile(np.eye(4), (pictures, 1, 1))
+    lean = np.linspace(0.0, 0.6, pictures)
+    for k in range(pictures):
+        c, s = math.cos(a[k]), math.sin(a[k])
+        turn = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
+        q, r = math.cos(-lean[k]), math.sin(-lean[k])
+        M[k, :3, :3] = turn @ np.array([[q, 0, r], [0, 1, 0], [-r, 0, q]])
+        M[k, :3, 3] = (*way[k], 1.5)
+    return hull, M, G.way(way).stretched(15.0, 15.0)
+
+
+def test_digging_is_quick_and_the_same():
+    """Task 0925: 127 s for a film of 60 s, most of it for points that are never the lowest and pieces far away."""
+    hull, M, line = _boom()
+    at = G.stations(line)
+    tops = np.zeros(len(at))
+    want, slow = _best(lambda: _old_digging(line, at, tops, hull, M))
+    (low, _reached), quick = _best(lambda: G.digging(line, at, tops, hull, M))
+    assert want.min() < -3.0 and np.abs(low - want).max() < 1e-3             # (at a corner two pieces are as near)
+    assert quick < 0.5 * slow
+    many, _r = G.digging(line, at, tops, np.repeat(hull[None], len(M), 0), M)                  # (a part told anew in every picture)
+    assert np.array_equal(many, low)
+
+
+def _best(fn, tries=3):
+    out, t = None, math.inf
+    for _ in range(tries):
+        t0 = time.process_time()
+        out = fn()
+        t = min(t, time.process_time() - t0)
+    return out, t
+
+
+def test_the_opening_inside_a_bend_does_not_fold():
+    """Task 0925: "everything in front" (400 m) inside a bend of 60 m: the strip that cuts the ground crossed itself."""
+    a = np.linspace(0.0, 1.0, 121)
+    line = G.way(np.stack([60 * np.sin(a), 60 * (1 - np.cos(a))], 1)).stretched(20.0, 20.0)
+    at = G.stations(line)
+    for right in (False, True):
+        side, far = G.fan(line.facing(right), at, 400.0)
+        assert np.allclose(np.hypot(*side.T), 1.0)
+        if right:
+            assert far.min() == 400.0                                            # (outside it there is room for all of it)
+            continue
+        mid = (at > 25.0) & (at < 75.0)
+        assert 35.0 < far[mid].min() and far[mid].max() < 62.0
+        q = line.at(at) + side * far[:, None]
+        assert ((q[1:] - q[:-1])[mid[1:]] * (line.at(at)[1:] - line.at(at)[:-1])[mid[1:]]).sum(1).min() > -1e-6
+    side, far = G.fan(G.straight(0, 0, 30, 0), np.linspace(0, 30, 9), 400.0)
+    assert (far == 400.0).all() and np.allclose(side, (0.0, 1.0))

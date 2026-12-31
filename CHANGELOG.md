@@ -5,6 +5,152 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.739 – 30 Dec 2026 – Double-deckers and two buses of thirty years ago (0888d) · Booms, recovery and road works made again, four new trucks (0894f) · The queue keeps the view you chose (0987b) · The render server waits for every picture (0990b) · Continue a film after a stop (1000h) · The opening follows the digging tool round corners (1006c)
+
+### Double-deckers and two buses of thirty years ago (task 0888d)
+
+- Four new kinds of bus: a double-decker coach and a city double-decker with stairs you see through the glass and a screen for the upper deck, and a city bus and a coach of about 1990 with panes in rubber, windows in frames with sliding tops, riveted or ribbed sides. The vehicle window offers them with one of the next versions.
+- An old bus comes with tired paint in the colours of its time: dull, with scratches along the lower edge and road dirt. You can still give it new paint.
+- A closed truck body (box, furniture, refrigerated, curtain, drinks, livestock) on a low frame keeps clear of the tyres: its lower edge is cut out over them, no step hangs in a wheel, and an axle that has no room under the floor cannot be lifted.
+- Vehicles seen from far away and in traffic stand on the road: their wheels hung 1 to 4 cm over it. That goes for vans, trucks, trailers, buses, forklifts and other machines alike. The first time you open a vehicle after this update takes longer, because its shapes are made again.
+
+### Booms, recovery and road works made again, four new trucks (task 0894f)
+
+- **5 Scene > Vehicles > Add vehicle…**: the **cherry picker**, the **sliding bed**, the **heavy recovery truck** and the **road works truck** with its **crash cushion** are made again
+  from the makers' sizes, with turrets, rams, ropes, hoses, legs, levers and lamps you can look at from close by.
+- **New:** a **tow truck with a wheel lift**, a **pothole mender** with a hot box, a **tar sprayer** and a **road marking truck** with its marking unit and sighting arm.
+- They stand on the road or at work: boom up and out, legs down, bed down to the road, underlift out, arrow board up, cushion down, spray bar out, lids open.
+- Much more to choose: baskets, a fixed or a turning boom, wheel forks or frames, two kinds of cushion, what the road works truck carries, hot box with a chute or with an arm,
+  kettles or pressure tanks, an arrow of lamps at the rear, flaps or roller shutters, doors open, stripes and lights.
+- **Ready paints**: eight for each, for cab, frame and body together.
+- **Random** draws all eight, each for its work and place: recovery on motorways and in town, road works on roads and sites, the cherry picker where there is work at height.
+- From far away a sliding bed that is slid back or tipped no longer disappears, and the raised pattern of chequer plate no longer shows black spots, on the older trucks either.
+
+### The queue keeps the view you chose (task 0987b)
+
+- **Current view** keeps the camera and paint you chose. A changed drive gets a warning on the row. Zooming makes the app measure the render time again.
+- **From – to** keeps captions visible for the right frames and works out label positions only for the piece. If the film becomes too short, the job tells you to choose the piece again.
+- A one-frame **Time test** shows the video's labels. The queue warns when PNG frames leave labels out.
+
+### The render server waits for every picture (task 0990b)
+
+- **7 Render queue** checks each picture on this PC before the server deletes a render. If a disk is full or a
+  picture cannot be checked, the job says why and the server keeps the render, even after a restart.
+- Earlier files with the same names are kept separately. A film that resumes sends only matching pictures the
+  server needs for that piece. Numbered textures follow Blender's numbering, including the leading zeros.
+
+### Continue a film after a stop (task 1000h)
+
+- **7 Render queue** shows how many pictures are there after a stop. **Retry and start waiting jobs** continues the selected job and starts the others in line.
+- A change of UV map starts the film afresh. A damaged record or a change of film in an old folder no longer mixes pictures or blocks the render.
+- **Save customer copy** gives a finished video a file name of your choice.
+
+### The opening follows the digging tool round corners (task 1006c)
+
+- **Look into the ground** follows turns on the spot and the way back. Build names the first frame where the tool would fall outside the opening.
+- **Lift a cable over** keeps a bend beyond the stretch needed for the lift. If a lift is skipped, Build tells you where to check the start, the first bend or the height.
+- **Check hoses** also checks cables on the ground against parts. The tooltip and guide explain which checks Build does on its own.
+
+## 0.2.738 – 30 Dec 2026 – Truck lamps stay clear of openings and posts (0958) · A change of trailer keeps the truck's settings (0986) · Workshop saves, road pins and building heights (0989) · A scaled plate keeps its weight, a load with keys stays (1000e) · CNC spindle and film length (1000f) · Gas carrier stability (1013b)
+
+### Truck lamps stay clear of openings and posts (task 0958)
+
+- Round lamps and light strips move out of the way of roof hatches, windows and vents. Wall posts leave room for work lamps and their brackets. A message tells you when there is too little room.
+- A box with 16 doors stays within the drawing limit at middle distance. Up close the doors keep their recessed handles, seals and hinges.
+
+### A change of trailer keeps the truck's settings (task 0986)
+
+- **Vehicles** – Coupling keeps animated visibility, strip keys and drivers. It checks the load on the fifth wheel just as the vehicle page does. The bend now shows how much road this pair needs inside the 25 m circle.
+- **Change** warns before a part used by a driver or camera goes. A refused change keeps the lamps and what hangs on them. Bus signs and numbers read from outside. **Save as mine** keeps the chosen vehicle's logo even if another file uses the same name. The logo stays on the vehicle when you repaint it or change its body.
+- **How deep** checks a reshaped surface again. A keyed ramp follows the new height of the car deck throughout playback.
+
+### Workshop saves, road pins and building heights (task 0989)
+
+- Saving a workshop checks the sizes of the plan, its lines, the picture and the workshop data before replacing an earlier save.
+- A road warns when the surface misses a pinned height by more than 2 cm, even away from a crossing.
+- When a building or tank cannot match the map height, its note gives both the map height and the height drawn.
+
+### A scaled plate keeps its weight, a load with keys stays (task 1000e)
+
+- **4 Motion > Heavy transporters**: a thing drawn as open faces (a plate without thickness, a box without a lid) counts as 10 mm steel or what its group is made of, however you scale it. Before, a flat plate scaled to a tenth of its height lost nine tenths of its weight, and the overload warning with it.
+- **Remove** and **Remove set**: a load with keys, a parent or a second constraint that follows a vehicle by one of Blender's own constraints (Copy Location, Track To …) stays where it was at every frame. Before, it could jump without a word. The app leaves a small empty, "… stand", where the vehicle was, and one line names the load.
+
+### CNC spindle and film length (task 1000f)
+
+- In **CNC machine**, pick **Tool** before **Find the axes** so the app can tell the spindle from the rotary table. Clearing **Spindle** removes only the **Motor** tick the app added.
+- **Fit into** now shows how many pictures the whole film will have and how long it will play, including **Hold at end**.
+
+### Gas carrier stability (task 1013b)
+
+- A partly filled round tank can carry its liquid higher than the ship calculation allowed. The stability check now catches a gas carrier that would fall below the limit for that reason.
+- The cargo weight and height also account for the sloping sides and ends of raised tanks on gas carriers and the sloping ends on inland tankers.
+
+## 0.2.737 – 30 Dec 2026 – Drive a ship (0843b) · Railway tracks on the Outdoor tab (0904c) · The ground cut open beside a deep slot (0925) · Model update keeps your work (1000g) · A scale model that goes together, moves and stays together (1010)
+
+### Drive a ship (task 0843b)
+
+- **4 Motion > Drive along a path**: a ship can be driven. Draw a line over the water, or press **Drive it yourself…** and sail her with
+  the arrow keys. Pick what she drives as: tug, crew transfer vessel, supply vessel, cable-layer and more, at the length of your ship.
+- She moves like a ship: she gathers way slowly, slides through a bend, and wind and current carry her.
+- One **Drive** step in the animation is enough: her propellers turn and steer, the white water and her wake follow, and everything on
+  board comes along on the waves.
+
+### Railway tracks on the Outdoor tab (task 0904c)
+
+- **Fresing > Surroundings maker…, Outdoor, step 10 Railway tracks**: draw a track with clicks, on the ground, a quay, a deck or a hall's floor.
+  Pick what it is for (main line, yard, port, tram, crane rail …); every kind has a picture and one plain sentence.
+- End a track on another one: the turnout that fits is put in. Draw across one: a crossing.
+- **Yard…** lays many tracks with two clicks.
+- No button first: drag a point, press on the line for a new one, X deletes it. The radius of a bend stands beside it and can be typed.
+- What does not fit is said in words at the place. The ground, plants, buildings and roads give way; a tram lies in the street's paving.
+
+### The ground cut open beside a deep slot (task 0925)
+
+- **4 Motion > Look into the ground** now goes along with the machine that drives, also when the part that digs hangs on a boom. Before,
+  the opening could swing about with the boom.
+- A boom that slides out is read at its real length: a slot 10 m deep is cut open 10 m deep, not 6.
+- The hole in the flat seabed stays open in every picture, while the film plays and in rendered pictures.
+- The depth line shows its number in rendered pictures, also in a project that never had a text in it.
+- The words and numbers in the cut ground no longer lie over one another while it slides open: the depth line moves aside, or comes when
+  there is room.
+- In a bend the scale, its words and the depth line follow the ground's face. Before, "5", "6 m" or "Gravel" could be gone behind it.
+- No splash hangs in the opening where the water was cut away.
+- In a bend the opening keeps straight, whole sides. Before, a hole in a side let you look through under the ground, and a piece of the
+  water's face could be missing in rendered pictures.
+- **Cut the ground open** and **Build** are ready much sooner on a long film with a digging chain.
+- Dust too thin to see is no longer worked out.
+- The number of the depth line never lies over the scale's names, also when both are set to the same place.
+- Clicking the part the depth line goes down to works again; it could stop with an error.
+- A digging part that goes down slowly takes the cut and the depth line down with it. Before, they stood at the final depth from the first picture.
+
+### Model update keeps your work (task 1000g)
+
+- **Update to new revision…** now looks first. When a joint, a hidden part, an animation step, a label or a group you picked
+  by hand would be lost, the window **What the update would lose** names it before anything changes. Pick which new part an
+  old one is now and its work goes along; **Cancel** leaves the project as it is. Nothing lost: no window.
+- An assembly that **moved and whose parts have new names** keeps its joints, hidden parts, looks and steps: the app
+  compares the shapes at their places inside the assembly. Before, all of it was gone without a word.
+- Two new parts that fit equally well: the app asks, it does not guess.
+- A **joint's axis goes along** when a new export wrote a move into the parts and left the assembly where it was, or when
+  the part the joint sat on is gone. Before, it stayed behind and the part turned about the wrong point.
+- The window also names painted faces and logos whose face is another one in the new file. The report after an update names
+  hidden parts that show again, groups, labels, poses, saved scenes and steps that went with a part.
+- Updates of big models are quicker, with the same result: 10,000 parts with 3,000 new shapes in 8 seconds instead of 20,
+  25,000 parts with 7,500 new shapes in 23 seconds instead of 2 to 3 minutes (measured on the test machine). With only a
+  few new shapes the gain is smaller.
+
+### A scale model that goes together, moves and stays together (task 1010)
+
+- **File > Model for 3D printing…** tries the joints before you press **Make**: can the two sides be put together by hand, does the screwdriver reach the screw, does the joint run its whole way. A joint that cannot move is named with the reason, a scale at which it did move when tried, and what to buy instead.
+- **Screws and nuts have their room.** Head, nut and screwdriver are checked against the finished pieces over the joint's whole way; where they do not fit, the app takes another length, sinks the head or turns the screw round.
+- **A slide goes in and stays in**: its way in is open for the whole tongue, and the screw's head has enough to lie on. The sheet says how much.
+- **A wheel between two plates** turns all the way round on an axle.
+- **What a joint carries** is tried too: an arm on a turning table that would run into a wall is named with the angle. So are a joint that nothing stops at one end and one with only one limit.
+- **A chain that would hold a joint** is named before Make: tick **Leave these chains out** and the joint moves.
+- **The gap test** now has the holes of your real screws and a short slide beside the discs. The guide says what to buy, what to print first and what never to file.
+- **Printed in place** stays one piece, on the bed and on the sheet.
+- **On the bed**: room for skirt and supports round every piece, a piece that hardly touches the bed is turned or named, and **Two colours at a time** gives light, dark and solid pieces beds of their own.
+
 ## 0.2.736 – 30 Dec 2026 – A company's own chains and wire ropes (0657e) · Tanks, cleaning and waste trucks (0894e)
 
 ### A company's own chains and wire ropes (task 0657e)

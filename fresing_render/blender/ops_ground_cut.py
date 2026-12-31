@@ -23,7 +23,7 @@ def give(scene, role: str, ob) -> bool:
         ob = next((o for o in soil._meshes(scene, ob)), None)
         if ob is None:
             return False
-    s[ROLES[role][0]] = ob
+    setattr(s, ROLES[role][0], ob)             # (never ``s[…] =``: once the empty field was read, Blender refuses it)
     if role == "MARK" and ob is not None and not s.mark_text:
         s["mark_text"] = "Cable" if "CABLE" in soil.shown_name(ob).upper() else ""
     C.changed(scene, solve_again=role != "MARK")

@@ -67,9 +67,12 @@ class Line:
         xy = np.asarray(xy, np.float64).reshape(-1, 2)
         out = np.empty(len(xy), np.int64)
         for a in range(0, len(xy), 2048):
-            q = xy[a:a + 2048, None, :] - self.points[None, :-1]
-            t = np.clip((q * self.dir[None]).sum(-1), 0.0, self.long[None])
-            out[a:a + 2048] = np.argmin(((q - t[..., None] * self.dir[None]) ** 2).sum(-1), 1)
+            # Separate components avoid two large 3D arrays for a winding path.
+            x = xy[a:a + 2048, 0, None] - self.points[:-1, 0]
+            y = xy[a:a + 2048, 1, None] - self.points[:-1, 1]
+            dx, dy = self.dir.T
+            t = np.clip(x * dx + y * dy, 0.0, self.long)
+            out[a:a + 2048] = np.argmin((x - t * dx) ** 2 + (y - t * dy) ** 2, 1)
         return out
 
     def to_su(self, xy) -> np.ndarray:
@@ -78,6 +81,38 @@ class Line:
         k = self.piece(xy)
         q = xy - self.points[k]
         return np.stack([self.s[k] + (q * self.dir[k]).sum(1), (q * self.left[k]).sum(1)], 1)
+
+    def near(self, xy, room: float) -> np.ndarray:
+        """The numbers of the pieces that can be the nearest one of any place within ``room`` metres of ``xy``."""
+        q = np.asarray(xy, np.float64) - self.points[:-1]
+        t = np.clip((q * self.dir).sum(1), 0.0, self.long)
+        d = np.hypot(*(q - t[:, None] * self.dir).T)
+        return np.flatnonzero(d <= d.min() + 2.0 * room + 1e-9)
+
+    def along(self, xy) -> np.ndarray:
+        """``to_su(xy)[:, 0]`` of places that lie together (a part): only the pieces near them are asked."""
+        xy = np.asarray(xy, np.float64).reshape(-1, 2)
+        mid = 0.5 * (xy.min(0) + xy.max(0))
+        k = self.near(mid, float(np.hypot(*(xy - mid).T).max()))
+        xy = xy - mid                                                 # (small numbers: nothing is lost in the squares)
+        along = self.dir[k]
+        a = xy @ along.T
+        start = self.points[k] - mid
+        a -= (start * along).sum(1)
+        if len(k) == 1:
+            return self.s[k[0]] + a[:, 0]
+        across = self.left[k]
+        b = xy @ across.T
+        b -= (start * across).sum(1)
+        # One column per nearby leg, one row per vertex. Reuse these two
+        # arrays for squared distances, keeping a for the winning station.
+        past = np.clip(a, 0.0, self.long[k])
+        np.subtract(a, past, out=past)
+        past *= past
+        b *= b
+        b += past
+        n = np.argmin(b, 1)
+        return self.s[k[n]] + a[np.arange(len(xy)), n]
 
     def at(self, s, u=0.0) -> np.ndarray:
         """The world places (n, 2) of ``s`` and ``u``."""
@@ -108,9 +143,8 @@ def straight(x0, y0, x1, y1) -> Line:
 
 
 def way(points, facing=(1.0, 0.0), step: float = STEP) -> Line:
-    """A line from the places a part comes by, one per picture. It only goes on: standing still, a tool that is lowered
-    (its foot goes to and fro) and a little way back leave no kink. A part that never goes anywhere: a line through it,
-    the way it faces."""
+    """Follow the part through its turns, one place per picture. Lowering the tool or lifting it back along the
+    same stretch leaves no kink. A part that never goes anywhere gets a line through it the way it faces."""
     p = np.asarray(points, np.float64).reshape(-1, 2)
     p = p[np.isfinite(p).all(1)]
     f = np.asarray(facing, np.float64)[:2]
@@ -119,43 +153,89 @@ def way(points, facing=(1.0, 0.0), step: float = STEP) -> Line:
         return Line([(0.0, 0.0), tuple(f)])
     total = float(np.hypot(*(p[1:] - p[:-1]).T).sum()) if len(p) > 1 else 0.0
     step = max(step, total / MOST)
-    kept, back = [p[0]], [p[0]]                                       # its way, and how it goes back over it
-    head = None
-    for q in p[1:]:
-        d = q - kept[-1]
-        far = float(np.hypot(*d))
-        if far < step:
-            continue
-        d = d / far
-        if head is not None and float(d @ head) < 0.0:               # back over ground it has been on …
-            if float(np.hypot(*(q - back[-1]))) >= step:
-                back.append(q)
-                if len(back) > len(kept):                             # … farther than it had come: that is its way
-                    kept, back = back, [q]                            # (a tool's foot swings back while it is lowered)
-                    head = (kept[-1] - kept[-2]) / float(np.hypot(*(kept[-1] - kept[-2])))
-            continue
-        kept.append(q)
-        back = [q]
-        head = d
-    if len(kept) < 2:
-        return Line([kept[0], kept[0] + f])
-    q = np.array(kept)
-    if len(q) > 3:                                                    # (places read every picture: noise of a millimetre)
+    # Keep the gentle smoothing of a normal drive. Check its error at the
+    # original pictures, including short legs between two sampling points.
+    kept = [0]
+    for i in range(1, len(p)):
+        if math.hypot(*(p[i] - p[kept[-1]])) >= step:
+            kept.append(i)
+    if len(kept) == 1:
+        if np.max(np.linalg.norm(p - p[0], axis=1)) <= 0.02:
+            return Line([p[0], p[0] + f])
+        return _corners(p)
+    q = p[kept]
+    if len(q) > 3:
         q[1:-1] = 0.25 * q[:-2] + 0.5 * q[1:-1] + 0.25 * q[2:]
-    # pieces that go straight on become one
-    out = [q[0]]
+    # Pieces that go straight on become one. Do not lose a reversal.
+    out = [0]
     for k in range(1, len(q) - 1):
-        a, b = q[k] - out[-1], q[k + 1] - q[k]
-        if abs(a[0] * b[1] - a[1] * b[0]) > 1e-4 * float(np.hypot(*a) * np.hypot(*b)):
-            out.append(q[k])
-    out.append(q[-1])
-    return Line(out)
+        a, b = q[k] - q[out[-1]], q[k + 1] - q[k]
+        if a @ b <= 0 or abs(a[0] * b[1] - a[1] * b[0]) > 1e-4 * float(np.hypot(*a) * np.hypot(*b)):
+            out.append(k)
+    out.append(len(q) - 1)
+    ends = np.array(kept)[out]
+    k = np.searchsorted(ends[1:-1], np.arange(len(p)))
+    a = q[out]
+    legs = np.diff(a, axis=0)
+    d = legs[k]
+    v = p - a[k]
+    t = (v * d).sum(1) / np.maximum((d * d).sum(1), 1e-18)
+    # The last piece continues straight beyond its end.
+    t = np.clip(t, 0, np.where(k == len(a) - 2, np.inf, 1.0))
+    forward = (legs[1:] * legs[:-1]).sum(1) > 0
+    if forward.all() and np.max(np.linalg.norm(v - t[:, None] * d, axis=1)) <= 0.02:
+        return Line(a)
+
+    return _corners(p)
+
+
+def _corners(p) -> Line:
+    # A corner can be sharper than a right angle, even on a turn on the
+    # spot. Keep its actual shape, down to a centimetre. Only a swing back
+    # over the same ground at either end can be left out.
+    from .real_shapes import simplify
+    q = p[simplify(p, 0.01)]
+    for _ in range(2):
+        if len(q) >= 3:
+            v, d = q[0] - q[1], q[2] - q[1]
+            t = np.clip((v @ d) / (d @ d), 0.0, 1.0)
+            if np.linalg.norm(v - t * d) <= 0.01:
+                q = q[1:]
+        q = q[::-1]
+    if len(q) > MOST:
+        q = q[np.linspace(0, len(q) - 1, MOST).astype(int)]
+    return Line(q)
 
 
 def stations(line: Line, step: float = 0.25, most: int = MOST) -> np.ndarray:
     """Even places along the line, both ends in it."""
     n = int(min(max(math.ceil(line.length / step), 1), most))
     return np.linspace(0.0, line.length, n + 1)
+
+
+def fan(line: Line, s_at, most: float) -> tuple:
+    """((n, 2) which way "towards the one who looks" is at every station, how far one can go that way – ``most`` at most –
+    before the ground there belongs to another place of the line). Inside a bend the ways to the viewer run together: a strip
+    drawn wider than the bend's radius folds over itself, and nothing can be cut with it."""
+    s_at = np.asarray(s_at, np.float64)
+    e = 2.0 * STEP                                                    # (the pieces' own directions jump at every corner)
+    d = line.at(np.minimum(s_at + e, line.length)) - line.at(np.maximum(s_at - e, 0.0))
+    d /= np.maximum(np.hypot(*d.T), 1e-9)[:, None]
+    hand = float(np.sign(line.dir[0, 0] * line.left[0, 1] - line.dir[0, 1] * line.left[0, 0]))
+    side = np.stack([-d[:, 1], d[:, 0]], 1) * hand
+    far = np.full(len(s_at), float(most))
+    if len(line.dir) < 2 or most <= 1.0:
+        return side, far
+    k = np.unique(np.linspace(0, len(s_at) - 1, min(len(s_at), 400)).round().astype(int))
+    u = np.geomspace(1.0, most, max(int(math.log(most) / math.log(1.12)), 1) + 1)
+    p = line.at(s_at[k])[:, None] + side[k][:, None] * u[None, :, None]
+    got = line.to_su(p.reshape(-1, 2))[:, 0].reshape(len(k), len(u))
+    longest = float(np.minimum(line.long, 4.0 * STEP).max())
+    off = np.abs(got - s_at[k][:, None]) > longest + 0.02 * u[None]
+    free = np.where(off.any(1), 0.85 * u[np.maximum(off.argmax(1) - 1, 0)], most)
+    few = np.concatenate([free[:1], free, free[-1:]])
+    free = np.minimum(np.minimum(few[:-2], few[2:]), free)
+    return side, np.interp(s_at, s_at[k], free)
 
 
 # ---------------------------------------------------------------------------------------------------- what is dug
@@ -176,21 +256,39 @@ def underside(x, z) -> tuple:
     return q[:, 0], q[:, 1]
 
 
+def _low_ones(x, z, bins: int = 48) -> np.ndarray:
+    """Which of many points can be on ``underside``: those not above the lower edge of a few of them (nothing is lost: a point
+    above the lower edge of some is above that of all)."""
+    lo, far = float(x.min()), float(np.ptp(x))
+    if len(x) < 200 or far < 1e-9:
+        return np.arange(len(x))
+    b = np.minimum(((x - lo) * (bins / far)).astype(np.int64), bins - 1)
+    least = np.full(bins, np.inf)
+    np.minimum.at(least, b, z)
+    some = np.flatnonzero((z == least[b]) | (x == lo) | (x == x.max()))
+    ex, ez = underside(x[some], z[some])
+    return np.flatnonzero(z <= np.interp(x, ex, ez) + 1e-9)
+
+
 def digging(line: Line, s_at, tops, hull, places) -> tuple:
     """(low, reached): the lowest height the digging part comes to at every station over all pictures – nowhere over
     ``tops``, the ground before –, and per picture how far the slot is finished (m along the line; ``NOWHERE`` before it
-    is). ``hull`` (n, 3) = the corners of the part's convex shape in its own axes, ``places`` (pictures, 4, 4)."""
+    is). ``hull`` (n, 3) = the corners of the part's convex shape in its own axes – (pictures, n, 3) for one that changes: a
+    boom that slides out –, ``places`` (pictures, 4, 4)."""
     s_at, tops = np.asarray(s_at, np.float64), np.asarray(tops, np.float64)
-    low, when = tops.copy(), np.full(len(s_at), -1)
+    low, noted, when = tops.copy(), tops.copy(), np.full(len(s_at), -1)
     hull, places = np.asarray(hull, np.float64), np.asarray(places, np.float64)
     step = float(s_at[1] - s_at[0]) if len(s_at) > 1 else 1.0
     was = None
+    high = tops.max()
     for k, M in enumerate(places):
-        w = hull @ M[:3, :3].T + M[:3, 3]
-        if w[:, 2].min() > tops.max():                                # (it is up in the air)
+        w = (hull if hull.ndim == 2 else hull[k]) @ M[:3, :3].T + M[:3, 3]
+        if w[:, 2].min() > high:                                # (it is up in the air)
             was = None
             continue
-        x, z = underside(line.to_su(w[:, :2])[:, 0], w[:, 2])
+        x, z = line.along(w[:, :2]), w[:, 2]
+        few = _low_ones(x, z)
+        x, z = underside(x[few], z[few])
         now = np.interp(s_at, x, z, left=np.inf, right=np.inf)
         if len(x) == 1:
             now[int(np.argmin(np.abs(s_at - x[0])))] = z[0]
@@ -200,7 +298,8 @@ def digging(line: Line, s_at, tops, hull, places) -> tuple:
                 now = np.minimum(now, np.interp(s_at - (1 - f) * (was[0] - x[0]), x, z + (1 - f) * (was[1] - z.min()),
                                                 left=np.inf, right=np.inf))
         was = (x[0], z.min())
-        when[now < low - 0.004] = k
+        more = now < noted - 0.004                                    # (since the last time noted, not since the last picture: a tool
+        when[more], noted[more] = k, now[more]                        # that sinks 2 mm a picture was never noted, its slot there at once)
         low = np.minimum(low, now)
     dug = low < tops - 0.02
     if not dug.any():
