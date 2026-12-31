@@ -304,7 +304,8 @@ def base(m, v):
           few(revolve("MOTOR", "greypaint", [(0, .030), (.045, .030), (.056, .022), (.056, 0), (0, 0)], 28, "z").moved(OUTR, (-wb, yi - .047, zw))))
     m.two(tube("YOKE BUSH", "body", [(0, v.width / 2 - v.tyre_w / 2, .3190), (0, v.width / 2 - v.tyre_w / 2, zt - .006)], .041, 20 if m.close else 8))
     for q in BOTH:                                                     # what the rods of the pothole plates slide along, on the tub's side
-        m.two(rbox("POTHOLE GUIDE", "zinc", (.026, hw - .0600 - ht, .016), (-(wb / 2 + .02) + q * .38 * (wb - 2 * r - .22), (hw - .0596 + ht) / 2, z), .001, 0) for z in (.160, .200))
+        gx, c, w = -(wb / 2 + .02) + q * .38 * (wb - 2 * r - .22), hw - .0600, .0058                          # (the rod at (gx, c), half as wide as its slot)
+        m.two(slab("POTHOLE GUIDE", "zinc", [(gx - .014, ht + .0002), (gx + .014, ht + .0002), (gx + .014, c + .008), (gx + w, c + .008), (gx + w, c - w), (gx - w, c - w), (gx - w, c + .008), (gx - .014, c + .008)], TOP, z - .008, z + .008, 0) for z in (.160, .200))
     cover(m, v, g, x0, hw, xm)
     if m.light:
         return
