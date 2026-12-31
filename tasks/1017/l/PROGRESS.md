@@ -1,5 +1,8 @@
 # 1017l · Cab materials
 
+**01:16 UTC** · After the photo check, folds now pull deeper around the buttons. The perforations blend together at 1 m and stay distinct at 30 cm. Next I’ll check the ten sets side by side.
+![Buttoned suede](../../1017_page/l/linen.jpg) ![Perforations at both distances](../../1017_page/l/perforated.jpg)
+
 **01:12 UTC** · The diamond panel follows the seat back and the thread dips into the leather. Nine checks on the sewing passed. Next come the matching sets and wear comparison.
 ![Cedar leather with diamond stitching and a walnut wheel](../../1017_page/l/cedar.jpg)
 
