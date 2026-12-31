@@ -374,7 +374,7 @@ LOOK = (
 
 
 def made(own):
-    return {**own, "asks": (*own["asks"], "gear_half"), "fields": (*own["fields"], *LOOK), "doors": doors, "close": True, "says": ("number", "name", "mark"), "version": 2,
+    return {**own, "asks": (*own["asks"], "gear_half"), "fields": (*own["fields"], *LOOK), "doors": doors, "close": True, "full": True, "says": ("number", "name", "mark"), "version": 2,
             "stand": lambda v: v.top - (0 if old(v.bed) else DEEP)}
 
 

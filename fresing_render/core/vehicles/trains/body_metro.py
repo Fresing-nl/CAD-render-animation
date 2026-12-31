@@ -91,7 +91,7 @@ LOOK = (
 
 
 def made(own):
-    return {**own, "asks": (*own["asks"], "gear_half"), "fields": (*own["fields"], *LOOK), "doors": C.doors, "close": True, "says": ("number", "name", "mark"), "version": 2}
+    return {**own, "asks": (*own["asks"], "gear_half"), "fields": (*own["fields"], *LOOK), "doors": C.doors, "close": True, "full": True, "says": ("number", "name", "mark"), "version": 2}
 
 
 MODULE = Body("metro_car", "Metro car", metro, weight=5, mass=lambda v: .85 * v.length,

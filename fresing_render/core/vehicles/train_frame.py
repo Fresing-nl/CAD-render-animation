@@ -305,8 +305,7 @@ def designs() -> list:
     out = []
     for s in sorted(modules("start"), key=lambda s: s.id):
         out.append(Design("rail_" + s.id, s.label, s.kind, lambda sp: FRAME.layout(sp).size(), make, version=s.version, weight=s.weight, offered=s.offered, colour=s.colour, about=s.about,
-                          zones=lambda sp: sp["kind"] != "rail_wagon" or bool(body_of(sp).gives), waist=lambda sp: FRAME.layout(sp).waist(), couplings=lambda sp: {}, fields=(), frame=FRAME,
-                          full=any(m.full and s.kind in m.kinds for m in modules("body"))))
+                          zones=lambda sp: sp["kind"] != "rail_wagon" or bool(body_of(sp).gives), waist=lambda sp: FRAME.layout(sp).waist(), couplings=lambda sp: {}, fields=(), frame=FRAME))
     return out
 
 
@@ -421,6 +420,10 @@ class TrainFrame(Frame):
     order = ("front_on", "rear_on", "roof", "below", "load", "loads", "speed", "power", "pull", "shift", "pivots", "length", "under", "tail", "head", "rear", "front", "gear", "gauge", "body")
     lead = ("body", "gear", "head", "tail", "front", "rear")
     prefixes = ("body", "head", "tail", "gear")
+
+    def full(self, sp) -> bool:
+        """The cars one can stand in: their body has an inside of its own at "Full" (task 0905h)."""
+        return body_of(sp).full
 
     def fields(self, sp) -> tuple:
         return fields(sp)
