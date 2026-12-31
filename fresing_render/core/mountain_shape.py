@@ -638,10 +638,10 @@ class Shape:
             q2[:, 1] += 1.4 * facets(x - z, y + z, 31.0, self.seed + 82)
             out, crack, wt, tot = lay * 0.9, np.zeros(len(q)), 1.0, 0.9
             for o, j in enumerate((*k.joint, 0.36 * k.joint[-1])):
-                seen = smooth(1.2, 2.4, j / np.maximum(size, 0.01))
+                seen = smooth(1.8, 3.6, j / np.maximum(size, 0.01))
                 if not seen.any():
                     break
-                v, c = _blocks(q2, j, k.upright, k.tilt, self.seed + 90 + o, np.maximum(1.3 * size, 0.025) / j)
+                v, c = _blocks(q2, j, k.upright, k.tilt, self.seed + 90 + o, np.maximum(3.0 * size, 0.03) / j)     # (narrower than the mesh = a comb of teeth)
                 g = wt * seen * (1.0 - 0.75 * k.smooth * (o > 0)) * (1.0 if o < 3 else 0.7)
                 c = c * seen
                 out = out + g * v
