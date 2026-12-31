@@ -112,6 +112,9 @@ def middle(s, v, y, top, z0, z1, X, r):
                M.slab("DAMPER ARM", "chassis", rounded([(-.42, top - .17), (-.28, top - .17), (-.22, top + .02), (-.46, top + .02)], .02, 2), SIDE, o - .045, o - .030, .003, seg=1),
                M.slab("DAMPER ARM", "chassis", rounded([(-.42, top - .17), (-.28, top - .17), (-.22, top + .02), (-.46, top + .02)], .02, 2), SIDE, o + .030, o + .045, .003, seg=1))
     s.put(tube("ROLL BAR", "castiron", [(-.33, -y + .02, z0 + .06), (-.33, y - .02, z0 + .06)], .030, v.pick(12, 7, 4)))
+    # The upper seat spans the spring and carries the roll link clevis.
+    s.box("SPRING CAP", "chassis", (-.36, .14), (y - .18, y + .10), (top - .01, top - .001), 0, 0, both=True)
+    s.box("ROLL LINK MOUNT", "chassis", (-.37, -.25), (y - .18, y - .08), (top - .035, top - .005), .005, 1, both=True)
     s.both(tube("ROLL BAR ROD", "zinc", [(-.33, y - .13, z0 + .06), (-.31, y - .13, top - .01)], .016, v.pick(10, 6, 4)))
     s.put(revolve("PIVOT", "castiron", [(0, z0 + .02), (.12, z0 + .02), (.12, top - .02), (0, top - .02)], v.pick(20, 10, 6), "z"))
     s.both(tube("BRAKE PIPE", "galv", [(-X * .95, y + .083, z1 + .13), (-X * .6, y + .083, z1 + .12), (-X * .40, y + .083, z1 - .05), (X * .40, y + .083, z1 - .05), (X * .6, y + .083, z1 + .12), (X * .95, y + .083, z1 + .13)], .008, v.pick(8, 5, 4)))

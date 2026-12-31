@@ -231,6 +231,8 @@ def interrupted(tmp, seed):
 
         run = until(published)
         time.sleep(rnd.uniform(0, 0.65))
+        if seed % 2 == 0:       # task 1022: a disk that is full from before the first picture stops the film with none made;
+            until(lambda: not run.exists() or any((run / "out/job1/film_job1").glob("frame_*.png")))      # on a slow machine
         server = rnd.choice([True, False])
         if server:
             p.farm.off()

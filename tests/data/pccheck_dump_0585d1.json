@@ -3583,7 +3583,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_surroundings",
-   "code": "49fff5eae022eed4"
+   "code": "c9599826293e3a54"
   },
   {
    "id": "web3d.around",
@@ -3599,7 +3599,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_around",
-   "code": "eb464045eacf3d48"
+   "code": "a440a35b3c8dcff3"
   },
   {
    "id": "scene.vessel_motion",
@@ -3631,7 +3631,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_sea_type",
-   "code": "4136942f76cac5cd"
+   "code": "bc3e4f39a04f37aa"
   },
   {
    "id": "scene.vessel_on_type",
@@ -4095,7 +4095,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_wake_line",
-   "code": "f5bedbb2766c7c5e"
+   "code": "7b22818df77eb2b9"
   },
   {
    "id": "web3d.sail",
@@ -4111,7 +4111,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_sail_line",
-   "code": "9fa8051626d7219d"
+   "code": "a90319e8d8be1d32"
   },
   {
    "id": "camera.more_moves",
@@ -5429,7 +5429,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_search",
-   "code": "8ac1dfa597fdc0bc"
+   "code": "6c014badc92d05a3"
   },
   {
    "id": "app.lessons",
@@ -8121,7 +8121,7 @@
    "not_shown": "What the graphics card draws (the check runs without a window)",
    "limit": 0.0,
    "fn": "heavy_slot",
-   "code": "08fc992c8fbde58e"
+   "code": "5405588d3b3da56f"
   },
   {
    "id": "stress.model",
@@ -8801,6 +8801,8 @@
   "TOOLPATH",
   "TOOLS_PROGRAM",
   "TOUR_MAKE_PARTS",
+  "TOUR_NEW_SECS",
+  "TOUR_SECS",
   "TRACKS",
   "WAYCOVER",
   "WAYCOVER_OWNER",

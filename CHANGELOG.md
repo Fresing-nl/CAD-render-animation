@@ -5,6 +5,18 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.749 – 31 Dec 2026 – Wheel clearance and connections on vehicles and trains (task 1023f)
+
+- Legacy telehandlers can build their tyres at Close-up. The diesel forklift has room for its fork bars and large vans have cutouts for the front wheels.
+- The crawler pendants, grab hoses, transporter couplings, bus bottle line and silo air pipe now meet their fittings. Trucks have more room for the rear dampers and a revised sensor cable and air intake.
+- Container wagons have mounted plates and connected brake rods. Coaches have upper roll link mounts and connected underfloor pipes. The fixed drawbar and automatic coupler air pipes have supports at the vehicle end.
+
+## 0.2.748 – 31 Dec 2026 – The PC check waits for a slow PC (task 1022)
+
+- **PC check:** the lines that open a 3D web page give the browser up to two minutes, and ask it again when it does not
+  answer at once. On a busy PC they no longer fail for that.
+- **PC check, Heavy:** the line of the slot dug in the ground allows for a slower graphics card.
+
 ## 0.2.747 – 31 Dec 2026 – A real place from the map (0863c) · The far land behind a real place (0863d) · The Netherlands in detail (0863f)
 
 ### A real place from the map (task 0863c)
