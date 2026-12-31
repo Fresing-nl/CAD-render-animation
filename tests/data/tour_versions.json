@@ -36,6 +36,11 @@
    "changed": "",
    "fp": "81b82934b748def1"
   },
+  "cable_run": {
+   "added": "0.2.741",
+   "changed": "",
+   "fp": "b877d5edd635559a"
+  },
   "cablelift": {
    "added": "0.2.716",
    "changed": "",
@@ -83,8 +88,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.695",
-   "fp": "683d710701ed7d09"
+   "changed": "0.2.741",
+   "fp": "5b38c3744243d1c5"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -138,8 +143,8 @@
   },
   "film": {
    "added": "0.2.599",
-   "changed": "0.2.685",
-   "fp": "250d5efb89b7fda5"
+   "changed": "0.2.740",
+   "fp": "b8c3f3afbb183bbc"
   },
   "film_shots": {
    "added": "0.2.649",
@@ -481,6 +486,11 @@
    "changed": "",
    "fp": "0779ded29fee17d4"
   },
+  "rail_works": {
+   "added": "0.2.741",
+   "changed": "",
+   "fp": "78f019816ecd3b88"
+  },
   "ready_joints": {
    "added": "0.2.688",
    "changed": "",
@@ -503,8 +513,8 @@
   },
   "road_vehicles": {
    "added": "0.2.705",
-   "changed": "0.2.728",
-   "fp": "1303eb4d1de0a052"
+   "changed": "0.2.742",
+   "fp": "5daf954805e64bf9"
   },
   "rotary4": {
    "added": "0.2.52",

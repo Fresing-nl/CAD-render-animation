@@ -159,7 +159,9 @@ def _make(v):
             n = max(4, round((x1 - x0) / 1.7))
             many.append(("rib", {"high": round(h - .1, 1), "tone": "band"}, [(x, s * w, 0, s * math.pi / 2) for x in np.linspace(x0 + .4, x1 - .4, n) for s in (-1, 1)]))
             many.append(("rib", {"high": round(h - .1, 1), "tone": "band"}, [(x, y, 0, g) for y in np.linspace(-.85 * w, .85 * w, max(3, int(v.across / 2.2))) for x, g in ((x0, math.pi), (x1, 0.0))]))
-            parts += [PL.tube("COVER PIPE", "steel", [(x0, s * (w + .20), .55 * h + q), (x1, s * (w + .20), .55 * h + q)], .04, 6) for s in (-1, 1) for q in (0, .14)]
+            parts += [PL.tube("COVER PIPE", "steel", F._soft([
+                (x0 + .18, s * w, .55 * h + q), (x0 + .18, s * (w + .20), .55 * h + q),
+                (x1 - .18, s * (w + .20), .55 * h + q), (x1 - .18, s * w, .55 * h + q)]), .04, 6) for s in (-1, 1) for q in (0, .14)]
             no = str(len(H) - i)
             for s in (-1, 1):
                 parts += F.letters(no, .72 * h, lambda a, c, s=s, x=(x0 + x1) / 2: ((x - s * a, s * (w + .10), .12 * h + c), (0, s, 0)), "mark", "HATCH NUMBER")
@@ -167,7 +169,7 @@ def _make(v):
         _between(v, (a[1] + b[0]) / 2, b[0] - a[1], parts, many)
     if not K.light() and _pipe_y(v):                                     # along the way at the side: pipes, hydrants, a line one walks inside
         l, y = v.bed / 2, _pipe_y(v)
-        parts += [PL.tube("DECK PIPE", m, [(-l, s * (y - q), .28), (l, s * (y - q), .28)], r, 6) for s in (-1, 1) for m, q, r in (("red", 0, .08), ("upper", .24, .06))]
+        parts += [PL.tube("DECK PIPE", m, F.deck_run([(-l, s * (y - q), .28), (l, s * (y - q), .28)]), r, 6) for s in (-1, 1) for m, q, r in (("red", 0, .08), ("upper", .24, .06))]
         parts += [PL.rbox("PIPE STAND", "gear", (.10, .55, .20), (x, s * (y - .12), .10), .01, 0) for x in np.arange(-l + 2, l, 6.0) for s in (-1, 1)]
         for x in [(a[1] + b[0]) / 2 for a, b in zip(H, H[1:])]:
             for s in (-1, 1):

@@ -15,8 +15,12 @@ the box under the list says which project a job belongs to. A job of another pro
 Each job takes a copy of its project at the moment you add it, so it renders the project as it was then, also when
 you close the project or keep working on it (the project you have open when the queue starts renders as it is at
 that moment, as before). A project moved or deleted before its job's turn: that job shows **Failed** with one line
-("The project 'crane' was moved or deleted before its turn …") and the other jobs go on. A project made with an older
-version brings its own queue into the PC's queue once, when you open it (one line says so).
+("The project 'crane' was moved or deleted before its turn …") and the other jobs go on.
+
+**Sharing a project.** The list stays on this PC. On another PC you see that PC's queue. To share a project
+saved with an older version, use **Save Copy** here and send the new copy. You can leave every job waiting.
+Earlier files and backups still hold whatever the old version saved.
+
 <a id="kit-films"></a>
 **A demo kit's films.** A [demo kit](#demo-kits) may end with its films for the queue. When **Make it** is done they
 wait in this PC's queue like jobs you added ("1 film of the demo is waiting in the render queue …"): **Start queue**
@@ -34,8 +38,9 @@ it); only when that is damaged too is it kept aside as `queue.json.damaged`, and
 again empty.
 
 **Memory first.** Before **Start queue** or **Start now** the app works out the memory the background renderer needs
-(about five times the project's saved file, as measured): when the PC has less free, it asks first – **Start
-anyway**, or **Later** to close other programs or render tonight with the app closed.
+from the open app's current or peak use. For other projects it estimates from the file size plus room for
+the renderer. A small saved file can need much more memory when opened. If the estimate exceeds the free
+memory, the app asks first – **Start anyway**, or **Later** to close other programs or render tonight with the app closed.
 
 **Clashes first.** A film that was not checked for clashes since you last changed it is checked before the queue
 starts; the render goes on by itself when there are none ([Clashes before the render](#clash-before-render)).
@@ -49,11 +54,14 @@ video that did not come out whole is never called made; the job says **Failed** 
 again** makes it again from the frames.
 
 - **Current view** adds a picture of the model exactly as the view shows it now, from the active camera.
+  The picture keeps that camera position, lens and paint selection, even if you change them before starting the queue.
   In a built animation that is the frame you are on: its pose, the parts hidden at that moment and the
   camera where it is at that frame, the sea, vessel motion, rain and snow of that frame, and everything that follows the
   parts: a cable in the ground, chains, the ground dug so far, a load that swings. Leave the animation as it is until the
   picture is made. If you change its steps and build it again, the parts still stand as you saw them, but what follows them
   is worked out for that pose alone; the job's message then says "'…' was changed since this picture was added".
+  A changed drive can put a moving part in a different place. The row warns you if a drive changed
+  after you added the picture. Check the view and add it again if needed.
   **All scenes** adds one
   per saved scene; a scene that is already waiting is left out (the message says how many).
   **Animation '…'** adds the animation selected in 6 Animation without starting it – for the night, with the others.
@@ -82,15 +90,24 @@ again** makes it again from the frames.
   next **Start queue**. A stopped or failed job stays so until you start it yourself: click the round arrow in its row,
   or **Render again** in its box. While another job renders, the job waits for the next **Start queue**. With
   **Start later** set, it waits with the others until the set time. Otherwise only this job starts at once.
+  To continue after a power cut, select the failed film and click **Retry and start waiting jobs**.
+  This puts that film back in line and starts the waiting jobs in order. Other failed or stopped jobs stay out.
+  Once the local renderer has started making pictures, the box shows how many are there after a stop,
+  for example “2 pictures are there, 3 to go”. The queue checks them again when it starts.
   **Start now** starts **all** waiting jobs. **Start queue** leaves stopped and failed jobs out, and the panel
   says so: "2 stopped jobs are left out". **Render again** continues a video where it stopped. If you changed
-  anything the picture shows in between – a step, a look, a lamp, the camera, the water, a unit in a label, or the
+  anything the picture shows in between – a step, a look, the UV map used by a texture, a lamp, the camera, the water, a unit in a label, or the
   **content of a picture file** under the same name – the video starts again from the first frame, so a video never
   mixes old and new frames (the job's message says so). What no picture shows (music, the folder of your renders, another
   animation, a picture file moved elsewhere) keeps the frames.
 - **A new name goes on too.** You may save the project for the first time, or under another name (**Save As**), after the
   video was started: **Render again** makes only the frames that are missing. The frames and the video then go into a folder
   of the new name, beside the new project. The frames made before are there as well, and the old folder stays as it is.
+  If the old folder changes films while the pictures are copied or its record cannot be read, the queue
+  leaves those pictures out.
+- **A file name for the customer.** Select the finished MP4 in **7 Render queue**, click **Save customer copy**
+  and choose a folder and name, for example **Mail.mp4**. The project name stays out of the copy's file name.
+  If that name is taken, the copy gets a number. The video itself stays the same, including any title or logo.
 - **An old frame that is open elsewhere.** When a video starts again from the first frame, its old frames are removed
   first. If one cannot be removed – it is open in another program, or write-protected – the job stops and names the file
   ("the older picture frame_0002.png in the folder … could not be removed"). Close it there and click **Render again**.
@@ -207,7 +224,8 @@ the key on this PC; everything renders here again.
 
 - **What goes there:** the projects of the waiting jobs and the files they use (textures, 360° photos, logo, music). A
   line above **Start queue** says how much at most; what the server already has is not sent again. Of a numbered row of pictures
-  only those your films and pictures show are sent.
+  the app uses the same number of leading zeros as Blender. When you resume a film, the server asks for earlier frames
+  only after it knows the film and its length. The PC sends matching pictures missing from the requested range.
 - **What is deleted there:** a render as soon as everything is back on this PC, the project's files 7 days after their last
   use. Tick **Delete it there at once when it is done** to delete those at once too; the next render then sends everything again.
   Files of your other projects stay. Could something not be deleted? The job's box says so, and the server tries again by itself.
@@ -218,9 +236,12 @@ the key on this PC; everything renders here again.
   **Stop now** a second time: this PC stops waiting. The next time you connect to the same server with the same
   user name, the app sends the stop. You can use **Test the connection** to do this.
 - **You may close the app or switch this PC off:** the server goes on. The frames come when the app is open again.
-- **"Saved" means it is on this PC:** the app compares every picture with the server's before it says so. If the server cannot give a
-  picture, the job's box names it ("Not here: pictures 3, 5–7 of 1–12"). The server then keeps the render for 7 days, and
-  **Render again** makes only what is missing.
+- **Before it says "Saved"**, the PC reads back every picture and checks its contents. The server waits for matching
+  checksums before it deletes the render, even after either computer restarts. An unconfirmed render stays on the server
+  beyond the seven days for unused project files. If the job names a missing picture, check the disk space and access
+  to both folders, then press **Render again**.
+- **Earlier files** with the same frame names go into a separate folder inside the film folder. The job tells you where.
+  If a folder is a link, pick a folder you can write to directly and press **Render again**.
 - **The server is away** (switched off, no network): the job says since when it does not answer and keeps trying. It goes on by itself.
 - **When done > Sleep** or **Shut down** does not count here: this PC does not sleep or shut down by itself after a render on
   the server. The [graphics card's limits](#render-pace) of this PC do not count on the server either.

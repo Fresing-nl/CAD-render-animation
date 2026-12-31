@@ -15,7 +15,7 @@ import pytest
 
 bpy = pytest.importorskip("bpy")
 
-from fresing_render.blender import queue  # noqa: E402
+from fresing_render.blender import callouts, queue  # noqa: E402
 from fresing_render.core import render_pace as RP  # noqa: E402
 
 
@@ -55,6 +55,8 @@ def fake(monkeypatch):
         open(final, "wb").close()
         return frames["each"], 0.0
 
+    # This fake PNG renderer runs without the add-on registered, so it has no labels or weld symbols.
+    monkeypatch.setattr(callouts, "any_labels", lambda scene: False)
     monkeypatch.setattr(queue, "_setup_animation", setup)
     monkeypatch.setattr(queue, "_render_frame", render_frame)
     monkeypatch.setattr(queue, "keep_frames", lambda *a, **k: None)

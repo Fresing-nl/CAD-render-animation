@@ -3,7 +3,7 @@
 
 After an update you want to see quickly that everything still works. The **Learning hub** is a set of small
 projects, made from the app's own test models (a crane, a mill, a gantry, a cylinder, a scissor lift, a way
-cover…), with every function already set up: 45 numbered **stops**, from materials and painted faces through
+cover…), with every function already set up: numbered **stops**, from materials and painted faces through
 joints, cylinders, hoses, drag chains and G-code to finished videos and the render queue. You look at each stop and say OK or Problem.
 Since version 0.2.101 the test models look like small real machines – chamfered frames, ribs, rails, motors, real
 bolts and screws – and the crane has a luffing cylinder that follows its boom (the boom stops where the cylinder does).
@@ -33,7 +33,7 @@ opens that group.
 and Copy results; **Try again** keeps it so. Made from the Fresing menu, Help's Make the Learning hub… or the Learn
 window, it opens the learner's hub. While the backup question of a new start is on the screen, the card waits for it.)
 
-**Next** under a stop sets the next stop up at once (it opens that stop's project when needed) – no **Go** after it.
+**Next** above the list sets the next stop up at once (it opens that stop's project when needed) – no **Go** after it.
 Picking a stop in the list only shows it; then press **Go**.
 
 It goes to **Documents\Fresing Render\Learning hub**: "Learning hub 0.2.47.blend" (the crane, the one you open)
@@ -53,8 +53,8 @@ these; Fresing > Open the Learning hub opens the same stops without them.
    see and where the function is in the side panel. **Go** and **Next** stay in one box above the list, whatever the
    stop (for a tester OK, Problem and Note… too).
 3. Click **Go**. The app opens the stop's project if needed, sets up its saved scene, builds and plays its
-   animation, selects the part and looks through the camera. It also opens the side-panel section that holds
-   the function, so you see its settings straight away. Where a stop's project holds several models side by side
+   animation, selects the part and looks through the camera. For functions with a linked side panel, Go opens it.
+   Other stops point to a menu or a separate window. Save a copy before switching projects to keep your changes. Where a stop's project holds several models side by side
    (a hose model, a gantry with its chain and an A-frame with its rope; two weldments), the stop shows **only the model it is about**: the others are
    hidden in the view only and come back at the next stop – a saved project never keeps them hidden. Stops about
    all of them together (two copies, a crane with its load, the mill in its workshop) show everything. **Stops about a look** (materials, decals, weather, the sea,

@@ -34,6 +34,7 @@ from ..core import rail_track as RT
 from . import maker_scatter as MS
 from . import maker_terrain as MT
 from . import rail_looks as RL
+from . import rail_works
 
 COLL, COLL_TAG = "FR rails", "fr_rails"
 NET = "fr_rail_net"               # on the collection, only without a terrain: the net's text
@@ -53,6 +54,8 @@ REACH = 4.0                       # m a sleeper with its bay reaches
 VIEW_MANY = 4000                  # sleepers in all: from there on the 3D view shows them as boxes
 TIMES: dict = {}
 _WORKED: dict = {}                # the last net's text -> Worked
+FOLLOW: list = []                 # called with (scene, new) after the tracks were drawn: what stands beside them (task 0904f)
+READY: list = []                  # called with (scene) just before a picture
 
 
 # ---------------------------------------------------------------------------------------------------- finding things
@@ -440,8 +443,9 @@ def update(scene, new: bool = True, force: bool = False) -> int:
         return 0
     have = _objects(coll)
     key = _whole_key(scene)
+    works = rail_works.update(scene, coll, new, force)     # task 0904g: bridges, tunnels, walls … (they look at the ground under them themselves)
     if not force and coll.get(KEY) == key and all(len(o.data.vertices) for o in have.values()):
-        return 0
+        return works
     t0 = time.perf_counter()
     w = worked(scene)
     cells = RT.build(w, _look_of(scene)) if w is not None else {}
@@ -495,7 +499,7 @@ def update(scene, new: bool = True, force: bool = False) -> int:
     if all_there and (new or len(have) == len(keep)):
         coll[KEY] = key
     TIMES["update"] = time.perf_counter() - t0
-    return n
+    return n + works
 
 
 def _set(m, name, v) -> None:
@@ -548,7 +552,13 @@ def put(scene, net_: N.Net | None) -> N.Worked | None:
         finally:
             _PUTTING.pop()
     update(scene)
+    _follow(scene, True)
     return w
+
+
+def _follow(scene, new: bool) -> None:
+    for fn in FOLLOW:
+        fn(scene, new)
 
 
 def set_look(scene, track: str, **settings) -> RT.Look:
@@ -579,6 +589,7 @@ def remove(scene) -> None:
         MT._remove_objects(list(coll.objects))
         bpy.data.collections.remove(coll)
         _drop_shapes()
+        _follow(scene, True)
 
 
 # ---------------------------------------------------------------------------------------------------- renders, saving, undo
@@ -597,17 +608,19 @@ def ready(scene) -> bool:
         if m is not None and m.node_group is not None:
             _set(m, "Picture", wide)
             _set(m, "Stones", True)
+    for fn in READY:
+        fn(scene)
     _weather(scene)
     TIMES["ready"] = time.perf_counter() - t0
     return True
 
 
-def _weather(scene) -> None:
-    """Rain and snow on the tracks as on the ground (``weather_look``)."""
+def _weather(scene, key: str = RL.KEY) -> None:
+    """Rain and snow on the tracks as on the ground (``weather_look``); ``key``: on the materials that are meant."""
     from . import weather_look as WL
     on = WL._active(scene)
     for m in bpy.data.materials:
-        if m.get(RL.KEY) is None or m.library is not None or m.get("fr_rail_mat") == "weed":
+        if m.get(key) is None or m.library is not None or m.get("fr_rail_mat") == "weed":
             continue
         if on and not WL.is_wrapped(m):
             WL.node_group(*WL.needed(scene))
@@ -645,9 +658,11 @@ def on_tiles(scene, ids) -> None:
             bpy.data.collections.remove(c)
         if gone:
             _drop_shapes()
+            _follow(scene, True)
         return
     if ids and not _PUTTING and collection(scene) is not None:
         update(scene, new=False)
+        _follow(scene, False)
 
 
 def _all_shapes():
@@ -661,6 +676,7 @@ def save_pre(*_args) -> None:
     if not found or MT._blocked():
         return
     for c in found:
+        rail_works.emptied(c)
         for ob in _objects(c).values():
             if len(ob.data.vertices):
                 ob.data.clear_geometry()

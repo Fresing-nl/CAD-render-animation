@@ -23,7 +23,8 @@ curtain wall repeat their own strips, bays and floors, as real ones do.
 workshop-look and CI-tool tests ran here too, all passed.
 **Runs:** two `[full run]`s. The first (52815640619) was red in two lists of my own files that I had not filled in: the file with its own
 colours (`tools/colour_inventory.py`) and the seven new `fr_` names (`fields.json`: all derived or a version mark, none is the
-user's choice). Everything else in it was green. The second carries both.
+user's choice). Everything else in it was green. The second (52826047846) is green; its suite 45 ran again once: a slow machine reached
+the 19 minutes with all its tests passed (task 1022).
 **Model:** Opus · Medium, right for it. No subagents.
 
 **Open**

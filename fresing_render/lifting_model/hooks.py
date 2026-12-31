@@ -72,6 +72,7 @@ class Spec:
     heads: int = 0
     dead: float = 0.0             # the rope's fixed end beside the last head sheave (0: one pitch)
     ropes: int = 1                # two ropes: a fixed end on each side, ``sheaves`` and ``heads`` count both ropes'
+    forging_r: float = 0.0        # original pitch radius used to size the hook, before a wheel upgrade
 
 
 def kind_for(rated: float, falls: int) -> str:
@@ -80,15 +81,21 @@ def kind_for(rated: float, falls: int) -> str:
 
 def spec_of(c) -> Spec:
     """The hook block of a crane class (``classes.CLASSES`` or a made one)."""
-    from . import equipment as E
+    from . import classes as C, equipment as E
     from ..core import lifting_reeve as RV
     rv, hb = E.reeving(c), E.hook_blocks(c)[0]
     falls = int(hb["falls"])
     ropes = int(rv["ropes"])
     heads, n, _dead = RV.sheaves_for(falls // ropes)
+    # The rigging measures the hook mesh to seat the master link. Keep the
+    # original forging and crosshead when fitting larger wheels (1023d).
+    forging_r = 0.0
+    if C.standard_hoist(c):
+        nominal = (10.0 if c.kind == "KB" else 10.5) * rv["rope_d"]
+        forging_r = round(C.rope_middle(nominal), 1)
     return Spec(kind_for(float(hb["wll"]), falls), float(hb["wll"]), ropes * int(n), float(rv["rope_d"]),
                 float(rv["block_r"]), float(rv["block_pitch"]), float(rv["block_above_hook"]), float(c.block_h),
-                float(rv["head_r"]), float(rv["head_pitch"]), ropes * int(heads), float(rv["dead_end"]), ropes)
+                float(rv["head_r"]), float(rv["head_pitch"]), ropes * int(heads), float(rv["dead_end"]), ropes, forging_r)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -114,7 +121,8 @@ def sizes(s: Spec) -> Sizes:
     d, R = s.rope_d, s.rope_r
     flange = R + 1.25 * d
     tie = max(4.0, 0.4 * d)
-    room = s.axle - flange - 2 * tie - 0.01 * s.height            # for the hook, its crosshead and its nut
+    original_flange = (s.forging_r or R) + 1.25 * d
+    room = s.axle - original_flange - 2 * tie - 0.01 * s.height
     k = 0.20 if s.kind == "single" else 0.18
     a = max(min(room / 2.72, k * s.height), 0.05 * s.height)
     shank = 0.25 * a if s.kind == "single" else 0.29 * a

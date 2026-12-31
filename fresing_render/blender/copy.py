@@ -1634,13 +1634,8 @@ def read_project(path: str, again: bool = False, quick: bool = False) -> dict:
 
 
 def listing_key() -> tuple:
-    """What the saved model list depends on, cheaply (task 0708, review 0668 H 9): the file's object count, its scenes,
-    and the part tree ``logic`` keeps – the same tree object while only places, the selection or looks changed (a
-    re-parent, a new, removed or renamed object, an import, a model update, undo and a load drop it: then the list is
-    worked out again). With no tree kept, its generation (raised at any change, a move too)."""
-    tree = logic._TREE.get("tree")
-    return (len(bpy.data.objects), tuple(sc.name for sc in bpy.data.scenes if sc.library is None),
-            ("tree", tree) if tree is not None else ("gen", logic._TREE.get("gen")))
+    """Scene identity and order. The listing checks the structure independently of the panel tree."""
+    return tuple((sc.session_uid, sc.name) for sc in bpy.data.scenes if sc.library is None)
 
 
 @persistent
@@ -1648,8 +1643,8 @@ def _before_save(*_args):
     """Task 0551c: every save writes the project's model list into it (after the format stamp) – task 0708: only when
     the models may have changed since the last save (``listing_key``)."""
     try:
-        from . import models_listing
-        models_listing.write(key=listing_key())
+        from . import ai_level, models_listing
+        models_listing.write(key=(listing_key(), ai_level.for_listing()))
     except Exception as exc:  # noqa: BLE001 - never stop a save
         print("Fresing Render: the project's model list was not written:", exc)
 
@@ -1763,6 +1758,8 @@ def bring(scene, path: str, uids=None, scene_name: str = "", beside: bool = Fals
         if why:
             raise RuntimeError(why)
         _upgrade(src)
+        from . import ai_level
+        ai = ai_level._stored(src)          # task 0781: what that project's customer allowed comes along
         roots = [o for o in src.objects if o.get(build.PROP_ROOT) and not o.get("fr_lifting")]
         if uids is None:
             objs = roots
@@ -1831,6 +1828,9 @@ def bring(scene, path: str, uids=None, scene_name: str = "", beside: bool = Fals
         raise RuntimeError(f"bringing the model failed ({exc or type(exc).__name__}); nothing was added") from exc
     got.close()                              # (a plan without copies never reached take_away)
     p["beside"] = bool(beside)
+    said = ai_level.bring_along(path, ai)
+    if said:
+        p["notes"].append(said)
     LAST_BRING.update(p)
     NOTE[0] = " ".join(summary(p))
     return p

@@ -126,3 +126,16 @@ def test_two_colours_by_a_choice_per_colour():
     assert P.settings(scene, r.longest)["room"] == 16.0
     assert bpy.ops.fresing.print_colour(colour=c) == {"FINISHED"}
     assert not P.settings(scene, r.longest)["swap"]
+
+
+def test_trial_shows_the_hook_and_replaces_the_rope():
+    scene = bring("test_print_crane.step", P.set_up_test_model)
+    s = scene.fresing.printing
+    s.scale_pick, s.printer, s.base = "50", "OWN", False
+    got = tried(scene)
+    r = OP.reading(bpy.context)
+    words = OP.before_words(scene, r)
+    assert any(line.startswith("HOOK:") for line in words["thick"]), words
+    assert not any("HOOK ROPE" in line for line in words["thick"])
+    assert any("HOOK ROPE" in line for line in got["pins"])
+    assert "assembled" in OP.size_words(scene, r)[1]

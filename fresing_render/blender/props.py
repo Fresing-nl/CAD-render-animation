@@ -25,6 +25,7 @@ from ..core import weather as weather_core
 from ..core import camera_moves as _cam_moves  # task 0854b
 from ..core import place as _place_core
 from ..core import view_render as _vr  # task 0467
+from .queue import QueueRow
 from . import steps  # task 0585g: the step kinds (no bpy, no props at their import)
 
 # Blender keeps only references to enum item strings: the list lives in a module global
@@ -3026,7 +3027,7 @@ class FRAnimation(bpy.types.PropertyGroup):
                                   description="How long the music takes to fade away at the end of the video")
 
 
-class FRQueueJob(bpy.types.PropertyGroup):
+class FRQueueJob(QueueRow, bpy.types.PropertyGroup):
     job_id: StringProperty()
     label: StringProperty(name="Job")
     kind: EnumProperty(items=[("STILL", "Image", "", 0), ("ANIMATION", "Animation", "", 1),
@@ -3049,8 +3050,7 @@ class FRQueueJob(bpy.types.PropertyGroup):
     # task 0513 (V2): the piece of the film this job renders, in frames of the animation (0 = the whole film)
     piece_first: IntProperty(default=0, min=0)
     piece_last: IntProperty(default=0, min=0)
-    # task 0515 (V9): the job's project in the PC's one queue (its file, or "<unsaved …>"); '' = a row saved by an app
-    # before the PC queue (moved into it once, at open). The list is the PC queue as shown – worked out, not a choice
+    # PC jobs keep their project in memory. A project-only row reads it from the open file.
     project: StringProperty()
 
 
@@ -5215,9 +5215,9 @@ class FRClash(bpy.types.PropertyGroup):
                     "misses' is ticked")
     check_hoses: BoolProperty(
         name="Check hoses", default=True,
-        description="Also list a hose or cable of 4 Motion > Hoses and drag chains that goes further into a part than "
-                    "the clash depth, with the frames. Every hose is checked against the parts near it, except the "
-                    "parts its ends and clips sit on. Then press Check for clashes again")
+        description="Check hoses and cables from Hoses and drag chains, and cables on the ground from Cables and paths, "
+                    "against nearby parts. Build checks for tight bends and cables crossing in the same guide. "
+                    "After changing this, press Check for clashes again")
     model_overlaps: BoolProperty(
         name="Overlaps in the model itself", default=False,
         description="Also list parts that stand still against each other but are drawn into each other in the CAD "

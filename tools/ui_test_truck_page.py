@@ -348,7 +348,7 @@ def s_listed():
     if ui_wait.more("the vehicles in the Assets window", lambda: any(i.name == "Our swoosh" for i in UA.all_items("vehicle")) and quiet(), end=300.0):
         return "again"
     got = [i.name for i in UA.all_items("vehicle")]
-    check("the Assets window lists it first, then the ready ones", got[0] == "Our swoosh" and len(got) == 23, str(got))
+    check("the Assets window lists it first, then the ready ones", got[0] == "Our swoosh" and len(got) == 23 + len(mod("core.vehicles.own").ready("rail")), str(got))
     return 0.8
 
 

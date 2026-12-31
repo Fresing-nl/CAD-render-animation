@@ -107,7 +107,8 @@ def _make(v):
             parts += [] if PL.plain() else [D.cyl("VALVE ROD", "steel", (x, s * c, -H + .7 * k), (x, s * c, top + .1), .11 * k, 8)]
             parts += [D.cyl("VALVE RAM", "crane", (x, s * c, top), (x, s * c, top + 1.55 * k), .24 * k, 16), D.cyl("VALVE RAM", "crane", (x, s * c, top), (x, s * c, top + .14), .42 * k, 16), *(() if PL.plain() else (D.tube("VALVE HOSE", "rubber", [(x + .22 * k, s * c, top + 1.3 * k), (x + .6 * k, s * c, top + 1.0 * k), (x + .55 * k, s * (c + .5 * k), top + .05)], .035, 5, spline=2),))]
         many.append(("hopper_valve", {"size": round(1.05 * k, 1)}, [(x, s * c, -H, 0.0) for s in (-1, 1)]))
-        parts += [D.tube("GIRDER PIPE", "gear", [(x - w * .82, -a, top + .12 + .0 * j), (x - w * .82, a, top + .12)], .055, 6) for j in (0,)]
+        run = [(x - w * .82, y, top + .12) for y in (-a, a)]
+        parts.append(D.tube("GIRDER PIPE", "gear", F.deck_run(run, top + .012), .055, 6))
         gap = a - (2.35 * k)
         for g in (-1, 1):
             near = [i + j for j in (-1, 0) if (g < 0) == (j < 0) and 0 <= i + j < len(q["girders"]) - 1]        # open where the walk along the middle comes on to it
