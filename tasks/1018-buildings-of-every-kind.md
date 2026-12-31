@@ -224,9 +224,42 @@ One `[full run]`, "READY FOR THE LEAD: 1018r". The lead shows him.
 6. A proposal for w1 – w5: which kinds and rows each, and the limits in triangles and memory that go with them.
 "READY FOR THE LEAD: 1018v1 / v2".
 
-# 1018w1 – w5 – More kinds, more detail (31 Dec; waits for 1018r on its branch and for v1, v2)
+# 1018w1 – w5 – More kinds, more detail (complete, 31 Dec, 13:00)
 
-The same five parts, files and rules as 1018j – n. Each builds the kinds and rows of its list from the top; at least twice as many shapes as today for what one meets most; a street of 40 without two windows, doors, fences or terraces alike beside one another unless the row is alike in reality. Brief completed by the lead from v1 and v2. **Pictures for his OK.**
+**The owner, 31 Dec:** "Could make even larger assets variability. And even more details each for extra realism."
+**Who:** second AI, one chat a part, side by side · **Model:** GPT-6.3 Astra · High · **From:** `task/1018u-styles-in-one` as soon as it says READY (it holds 1018r, t, g1 – g5) · **Branches:** `task/1018w<n>-…` · every push `[skip ci]`, only the last one `[full run]` instead · `--no-version`
+**Files as in 1018j – n:** w1 = j (windows, doors, shutters, boxes, behind_glass) · w2 = k (roofs, edges, roof_parts) · w3 = l (shell, around, stone, balconies, fences) · w4 = m (awnings, shops, life, terrace) · w5 = n (both `building_looks`). What two need is agreed in `tasks/1018/DRAW-API.md`, not changed in the other's file.
+
+1. **What to build:** the lists of `tasks/1018/variety/v1.md` ("Proposed split", "Ranked additions") and `v2.md` ("Proposed split after 1018r", "First shapes, rows and files"), each part its row, from the top. Read the pictures linked there before you draw; no maker's name, sign or whole front of a real building.
+2. **First the things that cost nothing** (v1 "Most change for the least work", v2 "What buys most without modelling"): blind, furniture and what stands on the sill drawn apart from one another; blinds at different heights; a leaf ajar on its true hinge; one replaced window; a terrace set up another way. Then new shapes.
+3. **At least twice as many constructions that really turn up** on v1's four and v2's six streets (same numbers, same count as there; colour, size, mirror and wear do not count). The table before and after stands in the report. A kind nobody ever meets in 200 houses is not counted.
+4. **Old houses stay the same:** a stored house keeps its pieces; new kinds are drawn by new numbers or when a style names them (1018q's breaker runs).
+5. **Limits:** 400,000 triangles a house and 40,000 a shared piece at close; the shares and memory of v2's table (80,000 stay free for the whole); block, light and full as today unless v1 / v2 name a change of outline: then all levels together. A street of 200 at most 1.15 x the picture time of 1018u, w5 1.1 x.
+6. Every piece held, drained and able to move as in life; 1023g's checker without a new row; a look of its own from 1 m that is right from 3 m.
+7. **Pictures** `tasks/1018_page/w<n>/`: each new kind at 1 m; ten fronts at 3 m; a street of 40 seen while walking; before and after from the same place; sun and overcast; photo links; an agent that did not build it compares. **For his OK.**
+"READY FOR THE LEAD: 1018w<n>". The lead shows him all five on one page.
+
+# 1018x – No two alike beside one another (31 Dec; waits for 1018u)
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1018x-no-twins`, from 1018u's · **Area:** `core/building_rows.py`, `building_gen.py`, new `core/building_twins.py`, tests, `tasks/1018/BUILDING-API.md` · beside w1 – w5 (they do not touch these files)
+Both readings end with the same rule (v1 "A repeat rule with a real 30 m boundary", v2 "A 30 m rule that can be checked"): build it once.
+1. What an eye compares, by family, small and without colour, number or millimetres: main window by storey, entrance, bay, shutters, roof group, fence, balcony and rail, shop, terrace, shade. The style says what is alike **in reality** (a row built at once, two halves of a house, one canopy over a terrace) and which layers of it: those stay alike.
+2. Neighbours never the same where they need not be; the whole of what one sees not again within 30 m, across the street and round the corner too. Decided for the street before anything is drawn, by stable names, never by camera, order of work or a new throw of the dice; hand changes are fixed points.
+3. Where the choice runs out: the list is said with place and reason (it tells the lead what to have built), nothing is forced.
+4. The same at the seam of two streets and of two squares of a real place. 10,000 houses at most 1.1 x the time. Houses stored today do not change.
+5. Report: v1's and v2's tables again, before and after.
+"READY FOR THE LEAD: 1018x".
+
+# 1018u – Fifteen styles and their core in one (31 Dec, lead)
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1018u-styles-in-one`, from `task/1018r-list-is-picture` (it is on `main` by the time you are done: merge `main` last) · every push `[skip ci]`, only the last one `[full run]` instead · `--no-version` · **queued by the lead after his OK on the pictures of g1 – g5**
+1. **Merge in this order,** tests after each: `task/1018t-core-for-styles`, `task/1018g3-offices-flats`, `g5-port-industry`, `g4-silos-sheds-lighthouse`, `g1-streets`, `g2-southern-streets`. They stand on 1018c without the close-up work: 1018r's drawing stays, t's new call goes into it. `tests/data/compat/fields.json` clashes in one line each: both files stay in the list.
+2. **The red that all five met is one test:** `test_building_draw_break::test_a_small_sample` picks its houses by their place in the alphabet of styles, so each new style shows other, **older faults** (g1's, g2's and g4's `WANTED` files list the calls: the rail's back at `flats 3001 gb_thirties`, sign and timber at `shop 7001`, tile and verge backs at `industry 11006`, plinth and wall at `school 14002`, the shop at 7003, the aerial in the chimney at `row 2002`). The sample gets fixed names; **every fault listed is mended in the piece that draws it,** and stays in the sample. g2's 201 of 1,500 houses with a row (47 Italian, 94 Andalusian, 60 Portuguese) come down to 15 at most, each named.
+3. **What the styles asked for and t has now** (`tasks/1018/styles/WANTED-g1.md` … `g5.md`): put to use in the fifteen style files, first what one sees from the street: tiles in a straight grid anchored to a sill (Porto), the glazed bay and long balcony of Andalusia, fins and lobby of today's office, end walls with their own cladding, the gallery joined to its stair, a shed with its true depth, bins of different width, **a tank and silo that look round (48 sides or more at full and close; today one sees 16 corners)**, dock and road at different height, one chimney for two houses.
+4. The fifteen at **close**: 1018r's pieces on them; which has none is said.
+5. Growth on all fifteen without a chimney on a silo or a dormer in a stack (g4 `ROOF_EXCLUSIONS`, g1's list).
+6. **Pictures** `tasks/1018_page/u/`: each style at 12 m, 3 m and in its street, by day; where something changed, before beside after.
+One `[full run]`, "READY FOR THE LEAD: 1018u".
 
 # 1018g1 – g5 – Styles, the first lot (31 Dec, lead; fifteen styles, five chats side by side)
 
