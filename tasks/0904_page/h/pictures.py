@@ -65,8 +65,8 @@ def pair(how):
     return (M.scissors if how == "scissors" else M.crossover)(n, "a", "b", 70.0)[0]
 
 
-UP = ((0, 0, 30), (0, 0, 0), 30, 50.0)
-UPX = ((49, 2, 30), (49, 2, 0), 30, 50.0)
+UP = ((0, 0, 30), (0, 0, 0), 30, 62.0)
+UPX = ((54, 2, 30), (54, 2, 0), 30, 62.0)
 SHOTS.update({
     "up_crossover": (lambda: pair("crossover"), {}, *UPX), "up_scissors": (lambda: pair("scissors"), {}, *UPX),
     "up_single": (lambda: R.crossed("single slip 1:9"), {}, *UP), "up_double": (lambda: R.crossed("double slip 1:9"), {}, *UP),

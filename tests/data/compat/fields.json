@@ -9379,11 +9379,17 @@
    "items": {
     "BE": 2,
     "DE": 1,
+    "DK": 9,
     "FR": 3,
     "GB": 4,
+    "JP": 10,
     "NL": 0,
+    "NO": 8,
     "PLAIN": 6,
-    "US": 5
+    "SE": 7,
+    "US": 5,
+    "XD": 11,
+    "XH": 12
    },
    "kind": "derived",
    "type": "ENUM"
@@ -9503,6 +9509,7 @@
    "items": {
     "basalt": 1,
     "grey": 0,
+    "ochre": 4,
     "pale": 3,
     "red": 2
    },
@@ -22144,7 +22151,8 @@
    "files": [
     "blender/chain_make.py",
     "blender/doublearm.py",
-    "blender/joints.py"
+    "blender/joints.py",
+    "blender/lifting_zones.py"
    ],
    "kind": "derived"
   },
