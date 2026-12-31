@@ -9616,6 +9616,18 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRMaker.rail_work_care": {
+   "default": "track",
+   "file": "blender/ops_rail_works.py",
+   "items": {
+    "fresh": 1,
+    "old": 3,
+    "track": 0,
+    "used": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
   "FRMaker.rail_work_deck": {
    "default": "timber",
    "file": "blender/ops_rail_works.py",
@@ -9646,12 +9658,32 @@
    "kind": "derived",
    "type": "ENUM"
   },
+  "FRMaker.rail_work_mouth": {
+   "default": null,
+   "file": "blender/ops_rail_works.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.rail_work_mouth2": {
+   "default": null,
+   "file": "blender/ops_rail_works.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
+  },
   "FRMaker.rail_work_new": {
    "default": null,
    "file": "blender/ops_rail_works.py",
    "items": null,
    "kind": "derived",
    "type": "ENUM"
+  },
+  "FRMaker.rail_work_paint": {
+   "default": false,
+   "file": "blender/ops_rail_works.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
   },
   "FRMaker.rail_work_side": {
    "default": "both",
@@ -9669,6 +9701,17 @@
    "file": "blender/ops_rail_works.py",
    "kind": "derived",
    "type": "FLOAT"
+  },
+  "FRMaker.rail_work_stuff": {
+   "default": "few",
+   "file": "blender/ops_rail_works.py",
+   "items": {
+    "few": 0,
+    "many": 2,
+    "usual": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
   },
   "FRMaker.rail_work_to": {
    "default": 0.0,
@@ -22292,7 +22335,8 @@
    "files": [
     "blender/chain_make.py",
     "blender/doublearm.py",
-    "blender/joints.py"
+    "blender/joints.py",
+    "blender/lifting_zones.py"
    ],
    "kind": "derived"
   },
@@ -24739,6 +24783,18 @@
    "kind": "derived"
   },
   "fr_rw_rust": {
+   "files": [
+    "blender/rail_work_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rw_soot": {
+   "files": [
+    "blender/rail_work_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_rw_tint": {
    "files": [
     "blender/rail_work_looks.py"
    ],

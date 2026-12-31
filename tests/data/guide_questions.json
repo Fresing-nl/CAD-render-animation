@@ -1004,5 +1004,7 @@
  ["my customer does not allow AI", ["ai-level"]],
  ["railway bridge over a road", ["railway-bridges"]],
  ["train goes into a tunnel", ["railway-bridges"]],
+ ["which railway bridge over a river", ["railway-bridge-kinds"]],
+ ["old stone tunnel entrance", ["railway-bridge-kinds"]],
  ["inspection pit under a train", ["railway-hall"]]
 ]

@@ -200,7 +200,7 @@ def mouth(kind):
     z = float(s.at(np.array([s.faces[0]]))[0][0, 2])
     away = 12.0 + 0.9 * s.fronts[0]
     if kind == "ramp":
-        shot("mouth_ramp", (x - 30.0, -5.2, z + 7.4), (x, 0.4, z + 2.6), 24)
+        shot("mouth_ramp", (x - 25.0, -9.6, z + 12.0), (x + 1.0, 1.0, z + 3.2), 24)
         return
     if side:
         shot("mouth_gallery", (x - away - 6.0, -13.0, z + 1.6), (x - 12.0, 0.0, z + 2.8), 26)

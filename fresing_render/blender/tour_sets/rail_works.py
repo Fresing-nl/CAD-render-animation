@@ -26,3 +26,11 @@ stop("rail_works", LOOK, "rail_works", "A railway bridge and a tunnel",
      "Railway tracks. Click the bridge in the view: two squares show its ends. Drag one along the track. Then pick another picture under Bridges, tunnels, "
      "walls and more, press Put it on a track and click on the track. Ctrl+Z takes every change back.",
      where="Fresing > Surroundings maker… (Outdoor > 10 Railway tracks)", since="0.2.741", check=_check, models=ALL, order=296.985)
+
+stop("rail_work_kinds", LOOK, "rail_works", "Which railway bridge fits here?",
+     "There are 17 kinds of bridge and 8 kinds of tunnel mouth. Open Fresing > Surroundings maker…, Outdoor, step 10 Railway tracks. Under Bridges, tunnels, "
+     "walls and more leave The one that fits, press Put it on a track and click on the track: the app looks at what lies there and says why it chose that bridge. "
+     "Click the concrete bridge in the view and click its picture on the page: pick another kind. One that cannot carry the distance is not taken, and the page "
+     "says why. Then try Few, Usual and Many, and the age beside it. Click the tunnel: the two lists beside each other change its two mouths. Ctrl+Z takes every "
+     "change back.",
+     where="Fresing > Surroundings maker… (Outdoor > 10 Railway tracks)", since="next", check=_check, models=ALL, order=296.986)

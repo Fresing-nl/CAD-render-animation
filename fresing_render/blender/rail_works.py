@@ -198,9 +198,9 @@ def wall_of(s) -> str:
     return s.kind.wall or {"girder": "stone", "truss": "stone", "bow": "stone", "half_through": "brick", "lift": "stone", "swing": "stone"}.get(s.kind.id, "concrete")
 
 
-def _dress(me, s) -> None:
+def _dress(me, s, d: dict) -> None:
     """The mesh's materials – before it is filled: taking them out sets every face to the first one."""
-    want = WL.slots(wall_of(s))
+    want = WL.slots(wall_of(s), {int(i) for i in np.unique(d["mat"])})
     if list(me.materials) != want:
         me.materials.clear()
         for m in want:
@@ -266,7 +266,7 @@ def update(scene, coll, new: bool = True, force: bool = False) -> int:
             d["co"] = d["co"] - at
             if tuple(ob.location) != tuple(at):
                 ob.location = at
-            _dress(ob.data, s)
+            _dress(ob.data, s, d)
             fill(ob.data, d)
             ob[KEY] = key
             n += 1

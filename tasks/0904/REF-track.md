@@ -855,3 +855,16 @@ Searches of 30 Dec 2026; no page was opened, so nothing here is [O]. What no sea
 | Inspection pit | 1.45 m deep under the rails, 1.04 m wide between its walls | [E]; no search gave a size |
 | Port crane's rails | 18 m apart, 6–60 m | makers name 10–22 m for portal cranes [S: [brochure](https://lamong.konecranes.com/sites/default/files/2020-04/Portal-Harbor-Cranes_200420.pdf)]; REF 6.2 says 15–35 m [E] |
 | Hall door for a train | 4.4 × 5.4 m | [E]: a train is about 3 m wide; its wires stay outside |
+
+## Part 8 – Bridges and tunnel mouths of many kinds (0904i, 31 Dec 2026)
+
+The pictures, manuals and articles were opened by the second AI: `tasks/1024/g/REF.md` (P1–P43, M, H, E). Which kind stands where, its spans and how often a thing stands there are its
+visual ranges, marked G there: estimates, not limits of strength.
+
+| What | Size in the app | From |
+| --- | --- | --- |
+| Wire under a tunnel's roof or a lattice bridge's frame | hangers every 9 m, 0.62 m of air above it, never lower than 4.65 m over the rails | [E]; a low stiff rail for tunnels and moving bridges: E in 1024g |
+| The wire comes down before a roof | 1 in 300 | [E] |
+| Ground under a brook's box or pipe | 1.2 m wider than the water | [E] |
+| Which kind the app takes | brook < 3.5 m: box or pipe · little height over a street: two girders · water from 34 m: lattice, bow or arch · a valley from 13 m deep and 70 m long: viaduct or arch | G in 1024g, rounded |
+

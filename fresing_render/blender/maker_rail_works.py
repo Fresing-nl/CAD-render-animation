@@ -126,7 +126,7 @@ def fits(scene, tid: str, m: float, stretch=None) -> tuple:
     ground = M.ground(scene) if MT.current(scene) is not None else None
     if ground is not None:
         p = t.line.at(np.array([np.mod(m, t.length) if t.closed else m]))[0]
-        over = float(np.asarray(ground(p[:, 0], p[:, 1]), float)[0]) - float(t.height(np.array([m]))[0])
+        over = float(np.asarray(ground(p[:, 0], p[:, 1]), float)[0]) - float(t.height(float(m))[0])
         if over > 7.0:
             mouth, look = FT.mouth(w, tid, m)
             return "tunnel", stretch, {"mouth": mouth, "look": look}, f"the hill, {over:.0f} m over the rails"
@@ -251,9 +251,10 @@ def example(scene) -> dict:
 
 def example_view(scene) -> np.ndarray:
     """The points a camera frames to show the example's bridge and the tunnel's mouth."""
-    ps = [middle(scene, k.id) for k in M.kept(scene).works[:2]]
+    first = sorted(M.kept(scene).works, key=lambda k: k.a)[:2]
+    ps = [middle(scene, k.id) for k in first]
     a = np.array(ps[1]) + (30.0, 0.0, 0.0)
-    b = ends(scene, M.kept(scene).works[0].id)[1]
+    b = ends(scene, first[0].id)[1]
     return np.array([(p[0], p[1] + v, p[2] + h) for p in (a, b) for v in (-12.0, 12.0) for h in (-6.0, 6.0)])
 
 

@@ -25,8 +25,7 @@ WAITING = "Draw a track first: it goes on that one"
 PUT = "Click on a track where the {name} goes · Esc stops"
 KIND_IDS = list(WK.KINDS)
 NEW_IDS = [FT.FITS, *KIND_IDS]
-FIT_NAME, FIT_WORDS = "The one that fits", ("The app looks at what the track crosses there – a street, a brook, wide water, a valley, a hill – and takes a bridge or a tunnel that "
-                                             "is really built like that.")
+FIT_NAME, FIT_WORDS = "The one that fits", "The app looks at what lies there – a street, a brook, wide water, a valley, a hill – and takes what is really built over it."
 STUFF_ITEMS = [("few", "Few", "Bare: hardly anything beside it"), ("usual", "Usual", "What usually stands there: stairs, a fence, drains, signs, bushes, stones, reeds"),
                ("many", "Many", "Full: a noise wall or a net, more signs, fences, green and stones")]
 CARE_ITEMS = [(i or "track", n, "How old and dirty its walls and its steel look", c) for c, (i, n) in enumerate(WK.CARE.items())]
@@ -135,7 +134,7 @@ def _set(scene, what: str, value) -> None:
         elif what in ("mouth", "mouth2"):
             K.change(scene, k.id, **{what: ["", *WK.MOUTHS][int(value)]})
         elif what == "stuff":
-            K.change(scene, k.id, stuff=list(WK.STUFF)[int(value)])
+            K.change(scene, k.id, stuff=("few", "", "many")[int(value)])
         elif what == "care":
             K.change(scene, k.id, care=list(WK.CARE)[int(value)])
         elif what == "paint":

@@ -323,6 +323,11 @@ fn(id="scene.rail_works", order=1518.362, title="Railway bridges, tunnels, retai
    tour=("rail_works",), pccheck=("scene.rail_works",), since="0.2.741", short="Railway bridges",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 14400, "model the bridge with its piers and railings, or the portal and the tube, and fit the ground to it"))  # task 0904g
+fn(id="scene.rail_work_kinds", order=1518.363, title="Railway bridges of 17 kinds and tunnel mouths of 8: the app proposes the one that fits, what stands round it, its age", family="scene",
+   panel="FRESING_PT_maker_window", button="fresing.rail_work_put", guide="railway-bridge-kinds",
+   tour=("rail_work_kinds",), pccheck=("scene.rail_work_kinds",), since="next", short="Kinds of bridge",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 28800, "look up which bridge stands over such a road, model it with its bearings, stairs and plants, and paint its rust and moss"))  # task 0904i
 fn(id="scene.rail_hall", order=1518.364, title="Railway track in a hall or on a quay: inspection pit, wheelset stands, doors, a port crane's rails", family="scene",
    panel="FRESING_PT_maker_window", button="fresing.rail_doors", guide="railway-hall",
    tour=("rail_works",), pccheck=("scene.rail_works",), since="0.2.741", short="Track in a hall",

@@ -331,6 +331,12 @@ def material(what: str):
     return m
 
 
-def slots(wall: str) -> list:
-    """The materials of a work's mesh; ``wall``: what its walls are made of."""
-    return [material(wall if m == "wall" else m) for m in MATS]
+def slots(wall: str, used=None) -> list:
+    """The materials of a work's mesh; ``wall``: what its walls are made of; ``used``: the numbers it needs – only those are made, the others' places hold its first one
+    (task 0904i: 17 materials take half a second)."""
+    names = [wall if m == "wall" else m for m in MATS]
+    if used is None or not len(used):
+        return [material(n) for n in names]
+    made = {i: material(names[i]) for i in used}
+    first = made[min(made)]
+    return [made.get(i, first) for i in range(len(names))]

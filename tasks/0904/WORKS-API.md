@@ -17,3 +17,11 @@ object per work, cuts pit holes into the floors, `mouth_faces` go to `maker_road
 `problems(scene, id)`, `doors(scene, track)`, `example(scene)`; remove with `maker_rails.remove(scene, id)`. A refusal is a `RailError` with a sentence.
 
 **For later tasks:** a road over a track; a bridge that lifts or turns (a joint on the works' object); a crane on the craneway (its rails' middle is `Site.at`).
+
+## Since 0904i
+
+**Saved, new:** `mouth, mouth2` (how a tunnel begins and ends), `stuff` ("few" · "" · "many"), `care` ("" = as the track · fresh · used · old), `clean` (no paint by others).
+All empty = as before. **Kinds:** a file each in `core/rail_bridge_kinds/` (17) and `core/rail_tunnel_kinds/` (8), found by themselves; a new one also needs its picture.
+**`K.add(scene, "fits", track, metre)`** lets the app choose (`core/rail_work_fits.py`) and says why. **Refused:** `rail_works.cannot(site, busy, hard=True)` gives the sentence; `add` and `change`
+raise it as a `RailError`. **Lift and swing bridge** are drawn closed and have no joint yet: a later task gives them one (one mesh per work today: the leaf, drawn by `_leaf` in `lift.py`, has to become an object of its own).
+**Overhead line:** `rail_wire.Overhead(worked, wire, rests=…)`, `core/rail_wire_fixed.py`.

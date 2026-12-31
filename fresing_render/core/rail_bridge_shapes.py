@@ -534,11 +534,12 @@ def timbers(m, s, u, long=2.7):
         m.boxes(c, x * 0.12, y * (0.5 * long), Z * 0.5 * RW.TIMBER, "timber", 0.008)
         for sg in (1.0, -1.0):
             r = q + y * (sg * 0.5 * t.apart)
-            m.boxes(r + Z * (seat - 0.5 * RW.PLATE), x * 0.085, y * 0.18, Z * 0.5 * RW.PLATE, "rail", 0.004)
-            m.bolts(np.concatenate([r + x * 0.045 * i + y * d + Z * seat for i in (1, -1) for d in (0.125, -0.125)]), Z, 0.018, 0.035, "rail")
+            m.boxes(r + Z * (seat - 0.5 * RW.PLATE), x * 0.085, y * 0.18, Z * 0.5 * RW.PLATE, "rail")
+            m.boxes(np.concatenate([r + x * 0.045 * i + y * d + Z * (seat + 0.015) for i in (1, -1) for d in (0.125, -0.125)]), np.tile(x * 0.014, (4, 1)), np.tile(y * 0.017, (4, 1)), Z * 0.017,
+                    "rail")                                # square spikes
             m.bolts(q + y * (sg * girder_half(s) + 0.17) + Z * (seat - RW.PLATE), Z, 0.02, 0.02, "zinc")
         ring = P.outline(t.rail.id, "far").p                # guard rails: a worn rail on its foot, 0.25 m inside each rail (REF-track.md)
-        w = np.concatenate([[a], v[on], [b]]) if on.all() else v[on]
+        w = along(s, a, b, 4.0) if on.all() else v[on]
         P_, _d, N_ = s.at(w)
         off = np.interp(w, v[on], o[on])
         for sg in (1.0, -1.0):

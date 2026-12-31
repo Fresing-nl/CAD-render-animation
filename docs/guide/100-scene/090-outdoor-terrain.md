@@ -470,16 +470,15 @@ says how long when it is too short.
 
 <img src="img/rail_works.jpg" alt="A railway comes out of a hill through a tunnel portal, runs on a dam and crosses a street on a concrete bridge">
 
-1. Draw a track first. Under **Bridges, tunnels, walls and more** pick what you want; a picture and one sentence show what it is.
+1. Draw a track first. Under **Bridges, tunnels, walls and more** leave **The one that fits**: the app looks at what lies there and picks the bridge or tunnel. Or click the
+   picture and choose one yourself.
 2. Press **Put it on a track** and click on the track, where it should go. The app makes it as long as the ground, the road or the water there asks for.
 3. **Esc** puts the tool away. Click the thing in the view (or in the list) to pick it. Drag one of its two ends along the track, or type **From** and **To**.
 
 | Kind | What it is |
 | --- | --- |
-| **Concrete bridge** | The usual one, on piers, as long as you like |
-| **Steel beam bridge** | Two steel beams under the rails, on timbers or in stones |
-| **Steel lattice bridge** | The train drives through a steel frame, for wide water |
-| **Tunnel** | A portal at both ends and the dark between them; it needs a hill |
+| **Bridges** | 17 kinds, see [Which bridge, which tunnel mouth](#railway-bridge-kinds) |
+| **Tunnel** | A portal at both ends and the dark between them; it needs a hill. 8 kinds of mouth |
 | **Retaining walls** | Upright walls where there is no room for a slope |
 | **Drains and stairs** | The ditch and the stairs of a dam or a cutting |
 
@@ -490,7 +489,33 @@ says how long when it is too short.
 Is the track too low over a road, water or another track? A track that follows the ground is lifted, and the page says by how much. A track you gave a height
 yourself is left alone; then the page says how much is missing. A long lift makes the track steeper: **slope … is too steep** means drag the track longer.
 
-A bridge stays where it stands when you change the track beside it. A bridge that lifts or turns comes in a later update. Strength is not worked out.
+A bridge stays where it stands when you change the track beside it. A track with an overhead line keeps it: in a tunnel the wire hangs low from the roof, on a lattice bridge from
+its frame, on other bridges its masts stand on the deck. Strength is not worked out: it looks right, it is no design tool.
+
+<a id="railway-bridge-kinds"></a>
+#### Which bridge, which tunnel mouth
+
+After the click the page says which one the app took and why. To change it, click the bridge in the view, then its picture on the page.
+
+| What lies there | What fits |
+| --- | --- |
+| A brook or a path under the dam | **Box or pipe under the dam** |
+| A street, little height | **Track between two girders**, **Steel beams under the track** |
+| A street or a field, more height | **Concrete box bridge**, **Concrete beams**, **Brick arch**, **Stone arch** |
+| Wide water | **Steel lattice bridge**, **Welded lattice bridge**, **Lattice bridge with a bent top**, **Steel arch over the track** |
+| Very wide water | **Bridge on stay ropes** |
+| Ships must pass | **Lift bridge**, **Swing bridge** (drawn closed; choose them yourself) |
+| A deep valley | **Viaduct of many arches**, **Concrete arch** |
+| A forest or mine line | **Timber trestle** |
+
+A kind that cannot carry the distance is not taken; the page says how much it can.
+
+A tunnel has two mouths. Pick the tunnel; the two lists beside each other choose its first and its other end: concrete with side walls, cut stone with pillars, a brick horseshoe, a hole in the rock, a slanted tube for
+fast trains, a covered cutting, a gallery against snow, a ramp under the street.
+
+- **Few · Usual · Many**: how much stands there by itself – bushes, stairs, fences, signs, boxes, stones, nets on rock. Nothing stands in a train's way, on a road or in water.
+- The list beside it is the age: as the track, fresh paint, used, or old with rust, soot, moss and patches.
+- **Paint on the walls**: now and then somebody painted shapes on a wall. Switch it off for a clean wall.
 
 <a id="railway-hall"></a>
 #### Track in a hall, port crane's rails

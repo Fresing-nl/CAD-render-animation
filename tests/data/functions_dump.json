@@ -8708,6 +8708,40 @@
 "short": "Railway bridges"
 },
 {
+"id": "scene.rail_work_kinds",
+"title": "Railway bridges of 17 kinds and tunnel mouths of 8: the app proposes the one that fits, what stands round it, its age",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.rail_work_put",
+"text": "",
+"prop": "",
+"guide": "railway-bridge-kinds",
+"tour": [
+"rail_work_kinds"
+],
+"pccheck": [
+"scene.rail_work_kinds"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+28800,
+"look up which bridge stands over such a road, model it with its bearings, stairs and plants, and paint its rust and moss"
+],
+"headline": false,
+"short": "Kinds of bridge"
+},
+{
 "id": "scene.rail_hall",
 "title": "Railway track in a hall or on a quay: inspection pit, wheelset stands, doors, a port crane's rails",
 "family": "scene",
