@@ -9,12 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 1018c · claude/sweet-einstein-tow22t · 160f1957a1694f7e56ebc94e8ed0d16658297164 · run 52834831375 · no version · queued 31 Dec 00:43
-task 1018i · task/1018i-what-houses-grow · 832256fc94d6cb31ba812192551544af9f177fe3 · run 52818124869 · no version · queued 31 Dec 01:10
-task 1018q · task/1018q-house-keeps-changes · 91241b4d54c7f4db806072dd141b78601c0c0778 · run 52856769944 · no version · queued 31 Dec 01:10
-task 1012 · task/1012-two-limits-by-the-clock · a677a4edc11d33e7858e2c1c49b63b22ff4fb461 · run 52826247305 · no version · queued 31 Dec 01:13
-task 1013e · task/1013e-queue-stays-on-the-pc · be7cdc62445f5f55a3f583bfe527f811fd42124e · run 52817937078 · queued 31 Dec 01:13
-task 1013f · task/1013f-server-files · 4f48c9dd475eb348fe1e5652267ba502f3fbe28d · run 52826397968 · queued 31 Dec 01:29
 task 1029 · task/1029-lesson-test-steady · f757a4ff0d1ea642cb504737f18473e32620a8b1 · run 52855527886 · no version · queued 31 Dec 01:49
 task 1018j · task/1018j-windows-doors · 4834f9c14fea4a1423747a1a1965a8503fa5f549 · run 52849480951 · no version · queued 31 Dec 01:50
 task 1018k · task/1018k-roofs · 70072f9561de9692078b9e34c1be8065d136cb19 · run 52849506759 · no version · queued 31 Dec 01:50
@@ -27,10 +21,16 @@ task 1022 · claude/serene-feynman-okbctn · c802eb179cb329595b38d7be5cb0758ceec
 task 0629f · claude/fervent-dirac-y9p7j6 · 0fbe1f5fa5e4309dd7e7c123fc8db7c5b26b6784 · run 52879120933 · queued 31 Dec 04:04
 task 0904d · claude/amazing-dirac-eot1w0 · 56c380e4ce80b148e6f26aebd0ac0b6c1506e20e · run 52866346042 · queued 31 Dec 04:21
 
+## On the train
+
+train 0.2.744 · train/0.2.744 · d36d49796aa888175ac94756df20f42a97800629 · tasks 1018i, 1018q, 1012, 1013e · started 31 Dec 05:11
+task 1018i · task/1018i-what-houses-grow · 832256fc94d6cb31ba812192551544af9f177fe3 · run 52818124869 · no version · queued 31 Dec 01:10
+task 1018q · task/1018q-house-keeps-changes · 91241b4d54c7f4db806072dd141b78601c0c0778 · run 52856769944 · no version · queued 31 Dec 01:10
+task 1012 · task/1012-two-limits-by-the-clock · a677a4edc11d33e7858e2c1c49b63b22ff4fb461 · run 52826247305 · no version · queued 31 Dec 01:13
+task 1013e · task/1013e-queue-stays-on-the-pc · be7cdc62445f5f55a3f583bfe527f811fd42124e · run 52817937078 · queued 31 Dec 01:13
+
 ## Left the train
 
-- 30 Dec 13:30 train 0.2.736 (tasks 0657e, 0850a, 0894e, 0843b, 0925, 0855c) red in run 52745737978 (realapp:loops), no single task named: the next train takes at most 3
-- 30 Dec 14:11 train 0.2.736 landed on main: tasks 0657e, 0850a, 0894e (3c37534)
 - 30 Dec 15:03 train 0.2.737 (tasks 0843b, 0925, 0855c, 0904c, 1000g, 1010) red in run 52758259970 (Linux - test suite 39 + packaged self-test stopped at its 19 minutes twice in tests/test_camera_move_step_b.py + tests/test_clash_windows.py + tests/test_decals_cache_0487.py): no test failed – tasks 0843b, 0925, 0855c, 0904c, 1000g, 1010 wait again in front
 - 30 Dec 15:31 train 0.2.737 landed on main: tasks 0843b, 0925, 0855c, 0904c, 1000g, 1010 (8a59871)
 - 30 Dec 16:24 train 0.2.738 (tasks 0979, 1000e, 1000f, 0986, 0958, 1013b) red in run 52771620729 (tests/test_train_frame.py::test_a_sort_is_drawn_inside_its_size_and_its_limits), no single task named: the next train takes at most 3
@@ -59,3 +59,5 @@ task 0904d · claude/amazing-dirac-eot1w0 · 56c380e4ce80b148e6f26aebd0ac0b6c150
 - 31 Dec 04:50 task 1017a sent back: a conflict with main in fresing_render/blender/tour_sets/road_vehicles.py, fresing_render/core/vehicles/own.py, fresing_render/pccheck/lines/scene.py – merge main into your branch, push, queue again
 - 31 Dec 04:50 task 1018c waits for the next train: a conflict with task(s) 1018b in tests/data/compat/fields.json, which are not on main yet
 - 31 Dec 05:09 train 0.2.743 landed on main: tasks 1018b, 0781, 1023d, 1023e (19e4ea2)
+- 31 Dec 05:11 task 1018c sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
+- 31 Dec 05:11 task 1013f sent back: a conflict with main in docs/COMPANY-USE.md, fresing_render/licenses/COMPANY-USE.md – merge main into your branch, push, queue again
