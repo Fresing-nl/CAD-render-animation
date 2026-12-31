@@ -208,9 +208,18 @@ def test_the_hoses_hang_in_a_loop_at_every_angle_and_touch_nothing(kind, size, m
         return np.concatenate([p.V for p in q]).astype(float) - dz, np.concatenate([np.asarray(p.T) + k for p, k in zip(q, n)]), np.repeat([p.name for p in q], [len(p.T) for p in q])
     (F, FT, FN), (G, GT, GN) = one(still), one(goes)
     fixed, cab = BVHTree.FromPolygons(F.tolist(), FT.tolist()), BVHTree.FromPolygons(G.tolist(), GT.tolist())
-    share = np.linspace(.05, .95, 37)
+    # Each clip is attached to its own side, directly or by a stay. Neither may catch the other side.
+    supports = [p for p in parts if p.name in ("LOOM CLIP", "LOOM STAY")]
+    for node, surface in (("body", fixed), ("cab", cab)):
+        clip, = [tree(p)[1] for p in supports if p.node == node and p.name == "LOOM CLIP"]
+        stays = [tree(p)[1] for p in supports if p.node == node and p.name == "LOOM STAY"]
+        assert surface.overlap(clip) or any(clip.overlap(stay) and surface.overlap(stay) for stay in stays), (kind, size, node)
+    share = np.linspace(0, 1, 101)  # include both ends beside the clips and brackets
     for M in stands(springs, doors["cab"].pivot, c.tilt):
         back = np.linalg.inv(M)                                                                   # the hose as the cab sees it
+        for p in supports:
+            surface, motion = (fixed, M) if p.node == "cab" else (cab, back)
+            assert not surface.overlap(tree(p, motion)[1]), (kind, size, p.name, p.node)
         for a, b, length, r, _look in lines:
             head = M[:3, :3] @ b + M[:3, 3]
             assert np.linalg.norm(head - a) < .9 * length

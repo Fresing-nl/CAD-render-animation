@@ -22,9 +22,17 @@ STUFF = .06                                                     # m of rod that 
 # spring's foot on the way (up to 9 cm); found by trying places, tested by ``tests/test_vehicle_cab.py``
 HINGE = {"electric": (.18, -.06), "long_square": (.21, -.06), "site": (.10, .03), "town": (.10, 0.0)}
 TAUT = .87                                                      # the most a hose's ends may be apart, as a share of its length, however the cab stands
-LOOM_UP = .20                                                   # m above the rail at most: a high floor has a stay down to there, else the tilted cab pulls them over the cross tube
-LOOM_BACK = {"town": .13}                                       # m behind the cab's front springs, where they cross (else .18): behind the cross tube, before the engine
-LOW_X = .62                                                      # … and in a low-entry cab, whose front springs stand before the wheel
+# First hose at the frame and at the cab (x, y, height above the rail, in metres).
+# Cross near the hinge, clear of the fan and engine. The low entry crosses lower down. The town cab runs along one side.
+LOOM_ENDS = {
+    "long_round": ((1.170, .325, -.070), (1.120, -.330, -.100)),
+    "long_square": ((1.150, .330, -.110), (1.160, -.320, -.140)),
+    "site": ((1.250, .325, -.045), (1.245, -.330, .005)),
+    "electric": ((1.180, .330, -.010), (1.120, -.360, .040)),
+    "low_entry": ((1.328, .346, -.205), (1.667, -.247, -.248)),
+    "town": ((1.095, .330, -.091), (1.087, .670, -.027)),
+}
+MIN_SAG = .19                                                    # m even at full tilt
 LOOM = ((.017, "black"), (.013, "black"), (.010, "dark"), (.009, "red_hose"), (.009, "yellow_hose"))      # hoses and cables to the cab
 ON_CAB = ("roof_front", "roof_rear", "over_screen", "back_wall", "door")      # places on the cab: what is put there goes along; "grille" = the hatch
 
@@ -69,17 +77,24 @@ def hang(a, b, length, s) -> tuple:
 
 
 def loom(c, pivot, cab: str = "") -> list:
-    """The hoses to the cab: [(foot, head, length, radius, look)], () when it does not tilt. They cross the open room between engine and front cross tube, close to the
-    hinge, from the rail's inside to the floor on the other side: far from it (where the drawing for a cab that never moves has them) they would need over two metres."""
+    """Each hose has a fixed foot, a moving head and enough slack for the whole tilt."""
     floor = [p.V[:, 2].min() for p in c.cab if p.name == "FLOOR"]
     rear, front = (next((k for k in c.links if k.name == n and k.a[1] > 0), None) for n in ("CAB REAR SPRING", "CAB FRONT DAMPER"))
     if not c.tilt or not floor or rear is None or front is None:
         return []
-    rail, x, out = rear.a[2] + .185, (LOW_X if front.a[0] > 1.0 else min(front.a[0] + .17, .92) - LOOM_BACK.get(cab, .18)), []
+    kind = "low_entry" if cab == "electric" and front.a[0] > 1.0 else cab
+    if kind not in LOOM_ENDS:
+        return []  # keep the cab's own drawing until its hose route is known
+    (x, y, z), (u, v, w) = LOOM_ENDS[kind]
+    rail, out = rear.a[2] + .185, []
     for i, (r, mat) in enumerate(LOOM):
-        a, b = np.array([x + .012 * (-1) ** i, .325, rail + .030 + .022 * i]), np.array([x + .012 * (-1) ** i, -.33 + .032 * i, min(min(floor) - .025, rail + LOOM_UP)])
+        dx = .012 * (-1) ** i
+        a = np.array([x + dx, y, rail + z + .022 * i])
+        b = np.array([u + dx, v - math.copysign(.032 * i, v), min(min(floor) - .025, rail + w)])
         far = max(float(np.linalg.norm(_tilted(b, pivot, q) - a)) for q in np.linspace(0, c.tilt, 13))
-        out.append((a, b, far / TAUT, r, mat))
+        # Invert the depth in hang() for short runs between nearby clips.
+        length = max(far / TAUT, math.sqrt(far ** 2 + MIN_SAG ** 2 * 16 / 3))
+        out.append((a, b, length, r, mat))
     return out
 
 
@@ -104,9 +119,23 @@ def _hoses(c, pivot, cab) -> list:
     if got and c.close:
         A, B = np.mean([g[0] for g in got], 0), np.mean([g[1] for g in got], 0)
         out += [rbox("LOOM CLIP", "chassis", (.06, .05, .13), A + [0, .03, -.005], .006, 1), rbox("LOOM CLIP", "chassis", (.06, .19, .04), B + [0, 0, .012], .006, 1).moved(node=CAB)]
-        floor = min(p.V[:, 2].min() for p in c.cab if p.name == "FLOOR")
-        if floor - B[2] > .08:
-            out.append(rbox("LOOM STAY", "chassis", (.05, .010, floor + .01 - B[2]), (B[0], B[1] - .10, (floor + .01 + B[2]) / 2), .003, 0).moved(node=CAB))
+        # Attach the fixed clip to the inside of the front bracket, below the moving hinge.
+        foot = A + [0, .03, -.005]
+        dx, dz = {"site": (0, -.06), "town": (0, -.02)}.get(cab, (0, -.05))
+        if cab == "electric" and c.pivot[0] < 1.5:
+            dx, dz = -.03, -.09
+        out.append(tube("LOOM STAY", "chassis", [foot + [0, 0, max(dz, -.05)], (foot[0] + dx, .415, foot[2] + dz)], .008, 6))
+        # The town clip sits on the hinge arm. The site cab has a wall above it.
+        # On the others carry it from the roll bar (cab_kit), over the round cab's shield.
+        x, _, z = c.pivot
+        if cab != "town":
+            bar = (x - .10, B[1], z + .065)
+            line = [B, bar]
+            if cab == "long_round":
+                line = [B, (B[0], B[1], z + .15), (bar[0], B[1], z + .15), bar]
+            elif cab == "site":
+                line = [B, B + [0, 0, .24]]
+            out.append(tube("LOOM STAY", "chassis", line, .008, 6, node=CAB))
     return out
 
 
