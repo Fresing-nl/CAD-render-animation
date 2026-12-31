@@ -54,12 +54,13 @@ def test_the_steering_arm_does_not_roll_with_the_wheel(start):
 
 
 @pytest.mark.parametrize("start", ("bent_14m", "straight_40m"))
-def test_the_steering_cylinder_holds_together_when_it_drives(start, monkeypatch):
+def test_the_steering_cylinder_holds_together_when_it_drives(start, monkeypatch, tmp_path):
     """Set up to drive on its wheels: the rod goes with the wheel, round with its rolling too (300 to 420 mm out of the barrel after a quarter turn), and the barrel stays where it is (up to 172 mm)."""
     import fresing_render
     from fresing_render.blender import joints, vehicle_rig, vehicles
     real = M.model_of
-    monkeypatch.setattr(M, "model_of", lambda p, level, split, budget: real(p, "light", split, budget))
+    monkeypatch.setattr(M, "model_of", lambda p, level, split, budget: real(p, "near", split, budget))          # (light leaves the rods out)
+    monkeypatch.setattr(vehicles, "_folder", lambda: str(tmp_path))                                             # these shapes are for nobody else
     bpy.ops.wm.read_factory_settings(use_empty=True)
     fresing_render.register()
     try:
