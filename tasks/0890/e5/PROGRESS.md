@@ -1,4 +1,8 @@
 # 0890e5 · Offshore production ship
+**02:40** · [All three ships and the close views](../../0890_page/e5/README.md). The reviewer found a missing join at the crane head and checked the repair. Finishing the checks with the crane up and down.
+![215 m ship](compact.jpg) ![322 m ship](spread.jpg)
+![Side risers](porch.jpg) ![Crane head and its end frame](pulley.jpg)
+
 **02:35** · From three metres away you can see how the tank sits on its curved support and how the hose ends at the stern. Checking the small and large ships next.
 ![Isolation valves](wheel.jpg) ![Drum cradle](saddle.jpg)
 ![Boom head](pulley.jpg) ![Hose cap](coupling.jpg)
