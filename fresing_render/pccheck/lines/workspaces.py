@@ -460,22 +460,19 @@ def panel_side_look(ctx):
 
 
 # Task 0583d: the Learning hub's check was one line of 7.4 min on GitHub (the longest of the PC check). It is six lines
-# now – each makes the projects of a sixth of the stops (in the tour's order) and does Go and the number check of
-# those stops; together they make every project and try every stop, as the one line did.
+# now – each makes a sixth of the projects and does Go and the number check of their stops; together they make every
+# project once and try every stop, as the one line did. Task 0879b: the projects are dealt out in turn, no longer cut by the
+# stops' order – neighbours are alike (the sea, the ground, the cables), so part 3 had 304 s of making and part 6 38 s.
 TOUR_MAKE_PARTS = 6           # four parts took 50–290 s on a web machine (the sets differ a lot): six
 
 
 def _tour_make_part(k: int):
-    """(stops, sets) of part ``k`` (1 … TOUR_MAKE_PARTS) of the Learning hub's check: a sixth of the stops in the
-    tour's order and the sets they live in; the last part also makes any set no stop lives in."""
+    """(stops, sets) of part ``k`` (1 … TOUR_MAKE_PARTS) of the Learning hub's check: every sixth set, in the order of
+    their first stops (sets no stop lives in come last), and all the stops that live in them."""
     from ...blender import tour
     stops = list(tour.STOPS)
-    n = TOUR_MAKE_PARTS
-    mine = stops[(k - 1) * len(stops) // n: k * len(stops) // n]
-    sets = {st.set for st in mine}
-    if k == n:
-        sets |= set(tour.SETS) - {st.set for st in stops}
-    return mine, tuple(s for s in tour.SETS if s in sets)
+    sets = tuple(dict.fromkeys([st.set for st in stops] + list(tour.SETS)))[k - 1::TOUR_MAKE_PARTS]
+    return [st for s in sets for st in stops if st.set == s], sets
 
 
 def _tour_make(ctx, k: int):
@@ -503,8 +500,7 @@ def _tour_make(ctx, k: int):
         except Exception as exc:  # noqa: BLE001 - every stop is tried; the failures are listed
             bad.append(f"{st.number}. {st.title}: {exc}")
     _check(not bad, " | ".join(bad[:4]))
-    return (f"{len(out['files'])} projects in {time.time() - t0:.0f} s, stops {stops[0].number}–{stops[-1].number}"
-            if stops else f"{len(out['files'])} projects in {time.time() - t0:.0f} s")
+    return f"{len(out['files'])} projects and {len(stops)} stops in {time.time() - t0:.0f} s"
 
 
 _TOUR_MAKE_WHAT = ("Makes the Learning hub's projects of a sixth of the stops (a small project per test model) and does "
@@ -581,6 +577,75 @@ def tour_go_shows(ctx):
     _check(hasattr(bpy.ops.fresing, "tour_test") and "OK / Problem" in ops_tour.FRESING_OT_tour_test.bl_label,
            "Help has no Test the app – OK / Problem… entry")
     return f"web 3D file in {time.time() - t1:.0f} s, {len(live)} look stops with Live preview, all in {time.time() - t0:.0f} s"
+
+
+@line("panel.ai_link", "The link for your own AI app: only this PC, only with its code, only what the project allows", "0.2.743",
+      what="The link is opened for a moment and a test program asks through it, as an AI app would. Without the right code "
+           "it is turned away. At No AI every question is refused, at Text only a picture is refused, and a change waits "
+           "on its card and changes nothing. Then the link is closed and nothing listens any more", order=2355)
+def panel_ai_link(ctx):
+    import tempfile
+    import threading
+
+    import bpy
+
+    from ...blender import ai_level, helper_link, workspaces
+    from ...blender import review_proposals as P
+    from ...core import helper_link as core
+    from ...core import helper_tools as H
+    scene = ctx.fresh(CRANE_A)
+    workspaces.use_all(scene)
+    _check(not helper_link.is_open(), "the link is open before this test opened it")
+    said, failed = [], []
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(folder, "ai_link.blend"))
+        scene = bpy.context.scene
+        was, helper_link.S["folder"] = helper_link.S["folder"], os.path.join(folder, "link")
+        try:
+            why = helper_link.start()
+            _check(not why, why)
+            door = helper_link.S["door"]
+            door.wait_s = 0.2
+
+            def asked(work):
+                """``work`` in a thread, as another program; the link is looked at here, as the app's timer does."""
+                def run():
+                    try:
+                        said.append(work())
+                    except Exception as exc:  # noqa: BLE001 - told below
+                        failed.append(exc)
+                t = threading.Thread(target=run, daemon=True)
+                t.start()
+                end = time.time() + 30.0
+                while t.is_alive() and time.time() < end:
+                    door.poll()
+                    time.sleep(0.002)
+                _check(not failed, f"the test program could not ask: {failed}")
+                _check(not t.is_alive(), "no answer from the link within 30 s")
+                return said.pop()
+
+            _check(asked(lambda: core.knock(door.port, b'{"hello": "a guess"}\n')) == b"",
+                   "a program without the code got an answer")
+            client = core.Client(door.folder, "PC check", alive=lambda _pid: True)
+            for level, tool, args, want in (
+                    (H.NO_AI, "model_summary", {}, "No AI"), (H.TEXT, "view_picture", {}, "Text only"),
+                    (H.TEXT, "find_parts", {"words": "boom"}, "BOOM"), (H.TEXT, "hide_parts", {"parts": ["COVER"]}, P.WAITING)):
+                ai_level.write(level, True, "2026-12-01")
+                t0 = time.perf_counter()
+                got = asked(lambda: client.call(tool, args))  # noqa: B023 - asked at once
+                if tool == "find_parts":
+                    ctx.metric("a question through the link", (time.perf_counter() - t0) * 1000.0, "ms")
+                text = " ".join(b.get("text", "") for b in got["content"])
+                _check(want in text and len(got["content"]) == 1, f"{tool} at {level}: {text[:200]}")
+            _check(len(P.waiting()) == 1 and not any(o.hide_render for o in scene.objects if o.name.startswith("COVER")),
+                   "the change did not wait on its card")
+            client.close()
+            port = door.port
+        finally:
+            helper_link.stop()
+            helper_link.S["folder"] = was
+        _check(core.knock(port, b"") is None, "the port is still open after the link was closed")
+    return "a stranger turned away, No AI and Text only refused, a change waited on its card, closed again"
 
 
 @line("panel.addon_guard", "A program that lets others in: the app warns and the Client view stays off", "0.2.613",

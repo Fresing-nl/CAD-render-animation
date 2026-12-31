@@ -110,11 +110,11 @@ def plain(deck, poses, _kept={}):                       # noqa: B006 - the three
 
 @pytest.mark.parametrize("kw", [dict(), dict(mode=K.PASSIVE), dict(mode=K.OFF, charts=STILL_CHART),
                                 dict(allowed=None, daf=None, off_limit=None)], ids=["active", "passive", "off", "missing"])
-@pytest.mark.parametrize("most, at_once", [(SP.MOST, SP.AT_ONCE), (SP.MOST, 10), (15, 10)], ids=["at once", "in parts", "thinned"])
+@pytest.mark.parametrize("most, at_once", [(None, SP.AT_ONCE), (None, 10), (15, SP.AT_ONCE)], ids=["at once", "in parts", "old cap"])
 def test_the_worst_pose_is_the_plain_searchs(deck, kw, most, at_once):
     poses = way(31, **kw)
     got = SP.run(SP.worst(deck, poses, keep=(15,), most=most, at_once=at_once))
-    assert (got.looked == 31) == (most > 31)
+    assert got.looked == len(poses)
     for cid, (i, r) in plain(deck, poses).items():
         j, mine, n = got.worst[cid]
         assert SP.how(mine, n, replace(poses[j].lift, ropes=SP.ropes_of([p.lift for p in poses])))
@@ -185,3 +185,99 @@ def test_a_load_that_hangs_free_of_the_deck_the_winch_follows(deck, other):
             assert a.status == b.status and (a.value is None) == (b.value is None)
             assert a.value is None or a.value == pytest.approx(b.value, rel=1e-6)
     assert re.search(r"t/m at \d", SP.how(K.rows(deck, lifts[0], on)[4], on, lifts[0]))
+
+
+def level_deck():
+    return K.Deck(np.arange(20) * 0.04, np.zeros((20, 3)), np.tile(np.eye(3), (20, 1, 1)), moves=False)
+
+
+def test_one_frame_over_the_chart_step_in_a_long_lift():
+    """1013a: the high, broad shoulder at frame 901 stays inside 14 m. Only frame 1501 passes it."""
+    from test_lifting_ship import lift
+    poses = []
+    for i in range(3001):
+        radius = 13.99 + 0.00999 * math.exp(-((i - 900) / 80) ** 2) + 0.0101 * math.exp(-((i - 1500) / 8) ** 2)
+        tip = (FOOT[0] + radius * math.cos(0.0004 * i), FOOT[1] + radius * math.sin(0.0004 * i), 19.0)
+        poses.append(SP.Pose(i + 1, lift(mode=K.OFF, tip=tip, load=8200.0)))
+    got = SP.run(SP.worst(level_deck(), poses, keep=(0, 3000)))
+    i, r, _ = got.worst["C11"]
+    assert (poses[i].frame, r.status, r.use) == (1501, L.RED, 8600 / 8000)
+    assert got.looked == len(poses)
+
+
+def test_300_sea_lifts_against_an_independent_sum_at_every_pose():
+    """1013a: the sea chart already allows for motion. No solver lookup, pose selection or colour helper in the reference."""
+    from random import Random
+    from test_lifting_ship import lift
+    rng = Random(1013)
+    colours = set()
+    for trial in range(300):
+        # A short piece of heave is enough for the chart check. It cannot certify the motion checks.
+        hs = rng.choice([1.0, 1.00001, 1.03, 1.5, 1.5001, rng.uniform(0.5, 2.5)])
+        t = np.arange(60) * SP.STEP
+        z = hs / 4 * np.sin(2 * math.pi * t / rng.uniform(5, 12))
+        deck = K.Deck(t, np.c_[0 * t, 0 * t, z], np.tile(np.eye(3), (len(t), 1, 1)))
+        load, rig, block = rng.uniform(1500, 10500), rng.uniform(20, 350), rng.uniform(50, 550)
+        count = 3001 + trial if trial < 3 else rng.randint(8, 41)
+        # One pose can take a different boom chart, even when its radius hardly changes.
+        change = rng.randrange(1, count - 1)
+        sets = []
+        for boom in (0, 1):
+            sets.append([L.Chart([8, 14, 18], [18000 - cut, 13000 - cut, 9500 - cut], {"hs": h},
+                                 includes_hook_block=rng.choice([True, False]))
+                         for h, cut in [(2.5, 4000 + 800 * boom), (1.0, 800 * boom), (1.5, 2000 + 800 * boom)]])
+        poses, uses = [], []
+        for i in range(count):
+            radius = rng.choice([14, 13.9999, rng.uniform(8.1, 14)]) if i != change else 14.0001
+            a = rng.uniform(-math.pi, math.pi)
+            tip = (FOOT[0] + radius * math.cos(a), FOOT[1] + radius * math.sin(a), 19)
+            charts = sets[int(i == change)]
+            x = lift(mode=K.OFF, tip=tip, charts=charts, hs=hs, load=load, rigging=rig, hook_block=block, rope=None)
+            poses.append(SP.Pose(i + 1, x))
+            chart = min((c for c in charts if c.config["hs"] >= hs), key=lambda c: c.config["hs"])
+            capacity = next(m for r, m in zip(chart.radius, chart.capacity) if radius <= r)
+            uses.append((load + rig + (0 if chart.includes_hook_block else block)) / capacity)
+        peak = max(uses)
+        colour = L.RED if peak > 1 else L.AMBER if peak >= 0.75 else L.OK
+        colours.add(colour)
+        got = SP.run(SP.worst(deck, poses, at_once=SP.AT_ONCE if count > 3000 else 13))
+        i, row, _ = got.worst["C11"]
+        assert got.looked == count and i == change, trial
+        assert row.use == pytest.approx(peak) and row.status == colour, trial
+    assert colours == {L.OK, L.AMBER, L.RED}
+
+
+def test_one_fast_hoist_between_samples_overloads_the_winch():
+    from test_lifting_ship import lift
+    poses = [SP.Pose(i, lift(hoisting=2.2 if i == 1500 else 0.1)) for i in range(3001)]
+    found = SP.run(SP.worst(level_deck(), poses))
+    i, row, _ = found.worst["C13"]
+    assert i == 1500 and row.status == L.RED and row.use == pytest.approx(1.1)
+
+
+def test_how_uses_the_block_rule_of_the_selected_chart():
+    """The physical block stays on the lift, also with the still-water fallback."""
+    from test_lifting_ship import lift
+    deck = level_deck()
+    charts = [CHARTS[0], replace(CHARTS[1], includes_hook_block=True)]
+    for tables, hs, included in [(charts, 1.5, False), (charts, 1.51, True),
+                                 ([replace(STILL_CHART[0], includes_hook_block=True)], 1.5, True)]:
+        x = lift(mode=K.OFF, charts=tables, hs=hs)
+        n = K.work_out(deck, x)
+        row = K.rows(deck, x, n)[0]
+        words = SP.how(row, n, x)
+        assert ("+ 0.30 t hook block" in words) == (not included)
+        assert ("chart includes the hook block" in words) == included
+        assert row.value == pytest.approx((6100 if included else 6400) * (1 if tables is charts else 1.3))
+        assert x.hook_block == 300
+
+
+def test_an_incomplete_batch_cannot_give_a_green_result(monkeypatch):
+    def incomplete(*args):
+        rows = yield from original(*args)
+        return rows[:-1]
+
+    original = SP.rows_of_all
+    monkeypatch.setattr(SP, "rows_of_all", incomplete)
+    with pytest.raises(ValueError, match="Not every pose"):
+        SP.run(SP.worst(level_deck(), way(3, mode=K.OFF)))

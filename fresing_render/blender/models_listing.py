@@ -177,7 +177,20 @@ def listing(scenes=None, stamp=None, inputs=None) -> dict:
             if ws:
                 entry["workshop"] = ws          # prep P0625: the scene's workshop, listed and brought from here
             out.append(entry)
-    return {"version": VERSION, "format": stamp[0], "app": stamp[1], "scenes": out}
+    got = {"version": VERSION, "format": stamp[0], "app": stamp[1], "scenes": out}
+    ai = _ai(scenes)
+    if ai is not None:
+        got["ai"] = ai                          # task 0781: what AI may see goes along with a model or a workshop
+    return got
+
+
+def _ai(scenes):
+    """[level, customer, date] as the project says it, None when nobody chose anything (or the add-on is off here)."""
+    if not any(hasattr(sc, "fresing") for sc in scenes):
+        return None
+    from . import ai_level
+    got = ai_level.chosen(scenes)
+    return list(got) if got is not None else None
 
 
 _KEPT: dict = {"key": None, "body": None}

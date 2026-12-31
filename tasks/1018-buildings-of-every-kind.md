@@ -85,7 +85,7 @@ Read 0755's report whole, then take what is good from `tasks/0755/proto/` and wr
 
 # 1018b – Looks for houses
 
-**Who:** worker · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Status:** done, report `tasks/1018/REPORT-1018b.md` · **Branch:** `claude/modest-brahmagupta-es99dw`
 **Area:** new `core/building_looks.py`, `blender/building_looks.py`, tests, page `tasks/1018_page/b/`. Same way as `core/workshop_looks.py` (0621), whose files are not changed. Nothing in the app yet.
 
 1. **Roofs:** clay tiles of four shapes, concrete tiles, slate, reed, sheet with seams, bitumen; ridge and edge. **Walls:** brick in six colours and three bonds, smooth and rough render, limewash with patches, natural stone, half-timbering, boards upright and lying, tiles, curtain wall. **Frames** in timber, plastic, steel, aluminium; shutters; doors.
@@ -200,10 +200,61 @@ End with "READY FOR THE LEAD: 1018s".
 5. From the same reading, in your files: the front door that moves with a closed porch says where it stands now (fault 5, half of it: `volumes.py`), so that path, gate and hedge can follow it; roof glass asks for a glass that exists (fault 6, with the name in `building_looks.py` as it is there).
 Tests, one `[full run]`, report, "READY FOR THE LEAD: 1018q".
 
-# 1018r – What stands in the list stands in the picture, once
+# 1018r – What stands in the list stands in the picture, once (complete, 31 Dec)
 
-**Status:** waits for 1018j, k, l and m (the same files) and 1018q · second AI · GPT-6.3 Astra · High
-From `tasks/1007/i/REVIEW-2nd.md`: 46 of 69 things a house grows are never drawn (2 – 4), removed panels still show (3), doors open onto air above a porch (picture 1), the hedge crosses the way to a moved door (5), falls and flat dormers differ from the sums. Every entry of the dated list is drawn once, by its id, where it says; what is taken away is gone at every level; a door above ground has what stands before it. Brief completed by the lead when j – m are in.
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1018r-list-is-picture`, from `task/1018q-house-keeps-changes` with `task/1018j-windows-doors`, `k-roofs`, `l-stone-and-railings`, `m-sunshades-and-terraces`, `n-looks-close-up` merged in (all green, his OK, queued) · **Area:** `core/building_draw.py`, `core/building_pieces/`, `core/building_life.py`, `blender/buildings.py`, `blender/building_looks.py`, tests, `tasks/1018/DRAW-API.md`. Not in the app yet: `--no-version`. Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+**The first time the five close-up parts, what houses grow and what stays when changed by hand are one house.** From `tasks/1007/i/REVIEW-2nd.md`:
+1. **Every entry of the dated list is drawn once,** by its id, where it says (46 of 69 things a house grows are never drawn, 2 – 4); what is taken away is gone at every level (removed panels still show, 3). A test goes through every rule of `building_grow` and names what has no drawing.
+2. A door above ground has what stands before it (stairs, landing, guard); a path and gate lead to where the door really is, a closed porch moves it (5); falls and flat dormers as the sums say.
+3. **What the five reports left:** no house over 400,000 triangles at close (stone alone reaches 335,301, roofs add up to 80,000): the dearest thing goes down a step, never away · 49 shutters of `it_old_town` shops hang on nothing (number 10, piece 14) · 1018n's `add_close` is called where the level is chosen · the dormer's sill must not jump 200 mm when the level changes.
+4. **What the lead saw:** stone, sill and step all carry the same dark speckles: each its own grain and size, some none; the edges of **every** brick crumble at 1 m: only old and wet ones do, by the house's care.
+5. Pictures `tasks/1018_page/r/`: ten houses of the three styles from 1 m, 3 m and the street, new and old, sun and overcast. An agent that did not build it compares with photos. The street of 200 at most 1.15 x 1018c's time.
+One `[full run]`, "READY FOR THE LEAD: 1018r". The lead shows him.
+
+# 1018v1, v2 – How many kinds are there really? (31 Dec; findings only)
+
+**The owner on 1018j – n, 31 Dec, 01:40:** "looks pretty good, Could make even larger assets variability. And even more details each for extra realism." They go in; this is the next round.
+**Who:** second AI, one chat a part · **Model:** GPT-6.3 Astra · High · no code, no branch, no test run · **File:** `tasks/1018/variety/<part>.md`, to `main` with `[skip ci]` early and again as it grows
+**v1:** windows, doors, shutters, bays, what stands behind the glass, roofs, tiles, gutters, chimneys, dormers · **v2:** walls, stone, corners, steps, balconies, railings, fences, sunshades, parasols, shops, terraces, what people add, and the looks of all
+1. **Count what there is:** for each piece the kinds that differ in **shape** (not colour or size) on the branches of 1018j – n; how many different ones an eye meets in a street of 40 and in one of 200, and after how many metres the first twin shows.
+2. **Count what is real:** 15 streets of eight countries in photos, 60 opened: how many kinds of each piece in 100 m, how alike neighbours are, what is never alike (repairs, additions, what stands before it).
+3. **The list of kinds to add,** at least 12 a piece where it matters: name, what differs in mm, where and how often it stands, from which age, what it is drawn from of what is there. In the order of how much variety it brings for its work.
+4. **The next details:** what `tasks/1018/close/REF-j.md` – `REF-n.md` still have undone, row by row, and what a photo from 1 m shows beyond them: at least 40 rows with pieces in mm.
+5. **Variety without new shapes:** mirrored, half open, repaired, one of a pair replaced, crooked, another height; what gives most for nothing, and the rule that stops two alike within 30 m.
+6. A proposal for w1 – w5: which kinds and rows each, and the limits in triangles and memory that go with them.
+"READY FOR THE LEAD: 1018v1 / v2".
+
+# 1018w1 – w5 – More kinds, more detail (31 Dec; waits for 1018r on its branch and for v1, v2)
+
+The same five parts, files and rules as 1018j – n. Each builds the kinds and rows of its list from the top; at least twice as many shapes as today for what one meets most; a street of 40 without two windows, doors, fences or terraces alike beside one another unless the row is alike in reality. Brief completed by the lead from v1 and v2. **Pictures for his OK.**
+
+# 1018g1 – g5 – Styles, the first lot (31 Dec, lead; fifteen styles, five chats side by side)
+
+**Who:** second AI, one chat a part · **Branch:** `task/1018<part>-…`, from `task/1018q-house-keeps-changes` with 1018c's `claude/sweet-einstein-tow22t` merged in (all queued) · **Area:** one new file a style in `core/building_styles/`, new pieces only in new files `core/building_pieces/<part>_*.py`, looks only as data; tests in files of your own. **Not:** `building_gen.py`, `building_draw.py`, `building_grow.py`, `building_rows.py` and the files of 1018j – n: what is missing there goes to 1018t (`tasks/1018/styles/WANTED-<part>.md`). Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+**The lead's pick from the five readings, by what films of ports, offshore bases, works and building sites need first; the owner may change it.**
+
+| Part | Styles (ids of the reading) | Read | Model · effort |
+| --- | --- | --- | --- |
+| **g1** | `nl_seventies`, `nl_today`, `gb_byelaw` | `tasks/1018/styles/p1.md` | GPT-6.3 Astra · Medium |
+| **g2** | `it_old_town` made better, `es_andalucia`, `pt_azulejo` | `p2.md` | GPT-6.3 Astra · Medium |
+| **g3** | `town_ribbon`, `town_campus`, `town_gallery` | `p3.md` | GPT-6.3 Astra · Medium |
+| **g4** | round silos, open shed, lighthouse | `p4.md` | GPT-6.3 Astra · High |
+| **g5** | `sheet_depot`, `quay_office`, `liquid_store` | `p5.md` | GPT-6.3 Astra · High |
+
+1. **Read** `BUILDING-API.md`, `DRAW-API.md`, `GROW-API.md`, your sheet and its photos again; the traps the reading names (letters that are dropped, heights capped for all storeys, kinds that put sizes back) are tried first.
+2. **The ten things of the sheet, in its order.** A thing the core cannot do yet: the reading's interim choice, and a line in your WANTED file with size and place. Nothing faked as a picture on a wall.
+3. **New pieces** (silo top, tank rim and stair, lantern and gallery, dock bay, visor) hold at block, light and full by 1018c's limits; close comes later.
+4. **Shown** in `tasks/1018_page/<part>/`: each style as one building at eye height from 12 m and from 3 m, from above, a street or yard of 20 with the neighbours the sheet gives, day and dusk, one grey; a link to a photo below each. An agent that did not make them names the first thing that gives each away; that is mended first. The four lines of `tasks/OWNER-PAGES.md`.
+5. **Checked:** 500 of each by chance, on odd plots and in rows, with what they grow; the core's check and 1018c's drawing check without a fault; the stored buildings of the other styles the same.
+No names, signs, crests or whole fronts of real buildings. One `[full run]`, `--no-version`, report, "READY FOR THE LEAD: 1018<part>". **Queued after his OK on the pictures.**
+
+# 1018t – What the styles need from the core (31 Dec, lead)
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1018t-core-for-styles`, from the same start as g1 – g5 · **Area:** `core/building_gen.py`, `building_styles/__init__.py`, `building_rows.py`, `building_kinds.py`, `building_check.py`; in `building_draw.py` only what hands a new thing to its piece (1018j changes that file too: small, own functions); new pieces in new files; `tasks/1018/BUILDING-API.md`, tests. Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+The five readings each end with a list of what a style cannot say (`tasks/1018/styles/p1.md` – `p5.md`: "cannot specify", "Pieces outside"). **Those that stand in three lists or more come first:**
+1. bays of unequal width in one front, with a pier between; 2. each storey its own height, wall and finish; 3. a balcony, gallery or canopy that runs over several bays, with a first and a last bay and one rail; 4. one entrance or shop front over several bays; 5. steps with a landing outside, to a door above ground, also down to a lower one; 6. one chimney for two houses; 7. posts on axes of their own, open frames; 8. a dormer tied to a bay and to front or back; 9. ends of cladding, corner boards, verges that differ; 10. openings by angle on round walls, a taper in several parts.
+**Rules:** the 114 stored buildings and 1018i's grown ones stay the same number for number (new words only when a style uses them) · hand changes survive (1018q's breaker runs over the new words) · each word in the note with an example and what happens where it does not fit · the check knows it · 10,000 buildings at most 1.1 x the time.
+First, in the first third: the words in `BUILDING-API.md` on `main` (`[skip ci]`), so that g1 – g5 can use them if they are not finished. Then the WANTED files of g1 – g5 when they are there. One `[full run]`, `--no-version`, "READY FOR THE LEAD: 1018t".
 
 ---
 
@@ -249,3 +300,112 @@ a round outline of 36 corners is now simplified (no window fits in a piece of 1.
 - Nothing was seen in Blender or at a graphics card: drawing is 1018c, looks 1018b.
 
 **Runs:** one `[full run]` (52784556159), green the first time, 21.8 min; no version, no other push before it. **Model:** Opus · High – right for the roofs and the rows; the styles alone would do with Medium.
+
+### 1018i – What houses grow (30 Dec 2026)
+
+**Branch** `task/1018i-what-houses-grow`, from finished 1018a `dfe877cd8`.
+[Drawing note and 60 photo links](1018/GROW-API.md) · [two streets of 40](1018/growth.svg).
+The Dutch street has 13 new rear rooms, the Italian one 12. Neither has a plain
+box or identical neighbours. Only the links to the source pictures are here.
+
+**For 1018c.** Call `building_grow.grow` after 1018a, draw the resulting
+building and its dated items, then use `building_grow.things` for life.
+69 rules in three families cover rooms, wall pieces and roof work. The core
+keeps hand changes and removals through save, reload and Again. It accepts a
+single new ground wing per drawing. Shallow projections, a basement or exposed
+plinth and small fittings are drawing data. A rear lift uses a broad shed
+dormer. Water checks cover the modelled fall, joint, flashing and outlet.
+Pass the actual street and neighbour polygons when known. Otherwise only
+setback and nearby wall spans are available. Dates, sizes and shares are
+estimates. No Blender drawing, app change, version or change to 1018a or 1018c.
+
+**Tests on Linux.** 338 passed in `tests/test_building*.py`. The independent
+tester wrote `tests/test_building_grow_break.py` from the interface in a
+separate worktree. Its first run found three L wings too close to windows
+on a return wall. I added clearance checks along the other walls and a
+regression test. The same 20,000 random buildings then passed across all
+19 kinds in both styles, including 6,662 restricted sites, 4,440 new parts
+and 1,543 removal checks. Seed 101801, four processes. To repeat, run
+`python tests/test_building_grow_break.py --count 20000 --workers 4`.
+Two more streets of 200 each (number 1018) had no check faults, empty lists
+of additions or identical adjacent lists. Rear rooms fitted 60 Dutch and
+52 Italian houses. One in three is the chance before space checks.
+
+**Handover.** All pushes including the early note went only to this branch
+as requested. No running line or note pushed to main. The lead queues it.
+The brief specified GPT-6.3 Astra · High. High suits the geometry and the
+independent test. This Codex session identifies itself as GPT-6 and does
+not expose the exact picker name or effort.
+
+**CI.** Local precheck passed. One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52818124869)
+on `832256fc9` finished red after 97.7 minutes. 160 jobs passed, including
+Linux test suites 33 and 34 containing the two new test files. Linux suite
+45 with the packaged self-test hit its 19-minute limit. It contains no
+building tests. Windows install p8 reported no answer from Edge after 45 s
+in `web3d.sail`. GitHub denied the failed-job retry with HTTP 403.
+**For the lead**, open the run and choose **Re-run jobs → Re-run failed jobs**
+before queueing. The two timeouts still need a green result.
+
+### 1018q – Design
+
+The builder owns building_gen.py, building_grow.py, growth volumes.py,
+tests/test_building_recipe.py and GROW-API.md. Use the existing Building and
+file interface. Check the source against the current house before using it.
+Apply building changes to that source, grow from its saved options and retry
+hand edits to added parts. Keep unplaced choices in dropped or left_out.
+Both change and again functions, grow and a JSON round trip must agree.
+
+The independent tester owns tests/test_building_recipe_break.py in a separate
+worktree. Track choices independently across 5,000 random sequences of 2–12
+steps over all kinds and styles. Check each result and repeatability.
+
+### 1018q – Report
+
+**Branch** `task/1018q-house-keeps-changes` from 1018i at `56f44450e`.
+[How to use it](1018/GROW-API.md#keeping-changes-together-1018q).
+
+Both edit paths and both Again calls use the same source and growth choices.
+A mismatch stops the change with a sentence and leaves the house intact.
+The source keeps a request even when its part or bay disappears. The result
+names pending edits in `dropped` and unplaced additions in `left_out`.
+Fences, names, life slots and removals survive the next change and a file
+round trip. A neighbour can block an extension even beyond window range.
+
+**For drawing (1018r).** Read the closed porch's outer door slot and
+`detail.front_door` endpoints for the path and gate. Route the conservatory's
+`glass glass_home` to the glass field. I checked the request with
+`building_looks.resolve` from 1018n at `166faf7b7`. It returned `glass_home`
+with no warning. Drawing and the rendered result remain outside 1018q.
+
+**Compatibility.** I saved 50 houses with the original 1018i code, including
+25 closed porches and 24 conservatories. All 50 opened with the same data,
+passed the growth check and accepted a name change followed by a removal.
+The 1018a file interface and format are unchanged.
+
+**Tests on Linux.** 441 passed on the final code, 338 existing building
+tests and 103 new ones. The first 22 focused checks failed before the
+fix. The independent tester wrote `tests/test_building_recipe_break.py`
+in a separate worktree. Its short sample failed on 74 of 76 combinations
+before the fix. Its separate probes also caught automatic chimneys and
+dormers returning to cleared lists, and an awning left on a blank bay.
+Both have regression tests. I ran the example in the API note as well.
+
+**Independent breaker.** Seed 101817, 5,000 sequences of 2–12 actions,
+19 kinds × 4 styles including plain. All 35,061 steps passed the hand
+choice checks and a same-number comparison of the whole house. They
+included 3,976 JSON round trips, 3,901 removals and 3,871 Again calls.
+13,783 steps had unplaced growth requests and 1,314 had pending edits.
+The long run used the first implementation. The final 441 checks include
+the 76-sequence sample and focused tests for the later roof, awning
+and neighbour fixes.
+
+**Handover.** Local precheck passed offline, with the release lookup
+disabled. One `[full run]` requested on the final push. This environment
+allows Git over HTTPS but blocks the Actions API, so the lead still needs
+the [GitHub verdict](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1018q-house-keeps-changes).
+Only the running line went to main. No version, queue or merge.
+
+**Model and effort.** The brief specified GPT-6.3 Astra · High. This
+session identifies itself as GPT-6 Codex and does not expose the exact
+picker variant or effort. High was appropriate for the risk of losing
+an edit silently across two generators and a file round trip.

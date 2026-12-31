@@ -206,7 +206,7 @@ def reeving(name) -> dict:
     if ropes > 1:
         drum["y"] = round(p["winch_side"], 1)
     way = rope_way.way(c, L, dict(drum, r=wr + d / 2), head_r)
-    if way:
+    if "leave" in way:
         drum["leave"] = way.pop("leave")
     return {"units": "mm", "rope_d": d, "ropes": ropes, "head_r": round(head_r, 1), "block_r": round(block_r, 1),
             "head_pitch": round(C.PITCH * d, 1), "block_pitch": round(C.PITCH * d, 1), "dead_end": round(C.DEAD * d, 1),

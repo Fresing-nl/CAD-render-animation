@@ -193,11 +193,13 @@ def problems(scene, r) -> list:
     t = terrain(scene)
     if t is None or r is None:
         return []
+    from . import maker_site
+    more = maker_site.road_words(scene)                    # task 0834i: a building or a yard in its way
     key = (id(t), t.version, r.id)
-    if _PROBLEMS.get("key") != key:
+    if _PROBLEMS.get("key") != key or _PROBLEMS.get("more") is not more:
         _PROBLEMS.clear()
-        _PROBLEMS.update(key=key, words=(J if isinstance(r, J.Junction) else I if isinstance(r, I.Interchange) else R)
-                         .problems(t, r))
+        _PROBLEMS.update(key=key, more=more, words=(J if isinstance(r, J.Junction) else I if isinstance(r, I.Interchange) else R)
+                         .problems(t, r) + [w for _s, i, w in more if i == r.id])
     return _PROBLEMS["words"]
 
 

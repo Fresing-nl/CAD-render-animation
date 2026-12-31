@@ -327,6 +327,74 @@ the app again takes him out of the PIN (the project opens again in the Client vi
 file in another program. Do not use it to hide anything. **Open with the app's layout** is greyed while a PIN is on, because it
 starts the app again. The Workspace list, Show everything and "Switch to theirs" never leave the Client view, with or without a PIN.
 
+<a id="ai-apps"></a>
+### Work with an AI app on this PC
+
+An AI app such as **Claude Desktop** can help with the project you have open: find parts, explain a check, propose a joint, a
+caption or a whole film. It **looks and proposes; you decide**: every change waits on a card until you press **Accept**.
+
+**This is off from the start.** Fresing Render opens no connection until you switch it on, and never for another computer.
+The part that adds Fresing Render to Claude Desktop comes in a later version; until then an AI app cannot find the app by itself.
+
+<img class="panel" src="img/settings_ai_apps.png" alt="Fresing Settings, tab General: AI apps with the switch, what the link does now and what AI may see of this project">
+
+1. Set what AI may see of this project first: [the next section](#ai-level). Is it a customer's model? Then it matters.
+2. Open Fresing > **Settings** > **General** and go down to **AI apps**.
+3. Tick **Let AI apps on this PC use Fresing Render**. The line below says **On: no AI app is connected**, and later the
+   name of the app that is.
+4. Ask your question in the AI app. A change it proposes opens as a card over the model, and stands under **Review** >
+   [Proposed](#review-proposed). Press **Accept** or **Skip**.
+
+- **You are away?** The AI app waits about a minute for your answer. After that it hears that the change still waits. The card
+  stays until you decide.
+- **You stop the AI app, or close it?** Within that minute its card goes, and nothing changes. After the minute the card stays,
+  also when the AI app is closed: press **Skip** if you do not want the change.
+- **Fresing Render is busy** (a render, an import, an animation that plays, a try that is open): the AI app hears that and
+  changes nothing. It can still read.
+- **Two Fresing Render windows are open?** The question goes to the one you used last, and the answer says so. When that one
+  cannot be reached, the other one answers and says that too.
+- **In the Client view** an AI app can read, and nothing else.
+- **You open another project?** The AI app is told once, so it does not mix up the two.
+- Untick the box, or close the app, and the connection is gone at once. Cards that wait stay: press
+  **Accept** or **Skip**.
+
+**Who can use it?** Only programs that run on this PC under your own Windows user, with a code that changes at every connection.
+What an AI app reads goes to the company that makes the AI app, as everything you type there does.
+
+<a id="ai-level"></a>
+### What AI may see of a project
+
+Every project says how much of it an AI app may get. The top bar shows it: **AI: none**, **AI: text** or **AI: text + pictures**.
+
+| Level | What an AI app gets |
+| --- | --- |
+| **No AI** | Nothing. Every question about the project is refused |
+| **Text only** | Words and numbers: part names, sizes, joints, settings. No picture |
+| **Text and pictures** | Also small pictures of the 3D view, a camera or a film |
+
+A project starts at **Text only**. The app itself refuses anything above the level, whatever the AI app asks.
+
+<img class="panel" src="img/window_ai_level.png" alt="The window AI and this project: Customer's model, the three levels and the date of the answer">
+
+**Is it a customer's model?** Many customers want to say themselves what an AI may see.
+
+1. Click **AI: …** in the top bar.
+2. Tick **Customer's model** and press **Set**. The project is at **No AI** now.
+3. Ask your customer in writing what an AI may see.
+4. When the answer is there, click **AI: …** again, pick the level the customer allows, type the **Date of the answer** (for
+   example 30-12-2026) and press **Set**.
+
+- The level and the date are saved in the project, so a colleague who opens it has the same.
+- <kbd>Ctrl</kbd>+<kbd>Z</kbd> does not change the level.
+- **Bring in something from a customer's project** (a model or a workshop with copy and paste or **Add model from project…**, or
+  the project as a prop) and this project becomes a customer's model too, at the lower level of the two.
+- **Models of two customers in one project?** The window says so, and one customer's date never counts for the other. While one of
+  them has not answered, the project is at **No AI**. To go higher, type the date from which **all** of them allow it.
+- **Look at AI: … yourself** after a STEP import, after Blender's own **File > Append**, with a crane, place or workshop you saved
+  to your own library, and when you go back to an older backup: these do not say that a model is a customer's.
+- Projects from older versions open as before and are not marked as a customer's model.
+- In the Client view the level shows, and cannot be changed.
+
 <a id="whats-next"></a>
 ### The What's next card
 
