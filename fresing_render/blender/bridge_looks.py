@@ -12,7 +12,7 @@ from ..core.bridge_members import MATS
 from . import rail_work_looks as WL
 from .rail_looks import _B
 
-VERSION = 1
+VERSION = 2
 KEY, WHAT = "fr_bridge_look", "fr_bridge_mat"
 SHIFT = 2.0                      # OPEN is kept this much higher: a driver's result near 0 is not reliable (joints.BIAS)
 WATER, OPEN, LIT, ON = "fr_br_water", "fr_br_open", "fr_br_lit", "fr_br_on"
@@ -39,6 +39,27 @@ class _Wet(_B):
         colour = self.col(self.math("MULTIPLY", weed, 0.90), dim, slime)
         rough = self.math("MULTIPLY", rough, self.math("SUBTRACT", 1.0, self.math("MULTIPLY", wet, 0.35)))
         super().done(colour, rough, normal, metal)
+
+
+def _paint(b):
+    """The paint of a great bridge, sprayed on in a few even coats: new it has hardly a cloud; with age it bleaches where the sun and the rain reach, dirt runs down it in
+    thin lines, and rust breaks through at the edges."""
+    x, _y, own, p, low = WL._places(b)
+    rusty, age = b.own(WL.RUST), b.own(WL.AGE)
+    fine, cloud, spot = b.noise(p, 38.0, 5.0, 0.7), b.noise(p, 0.45, 5.0, 0.55), b.noise(p, 7.0, 5.0, 0.62)
+    c = b.vec("SCALE", b.own(WL.PAINT, True), scale=b.math("MULTIPLY_ADD", own, 0.07, 0.965))
+    c = b.col(b.times(b.ramp(cloud, 0.32, 0.70), b.math("MULTIPLY_ADD", age, 0.24, 0.02)), c, (0.33, 0.34, 0.33))
+    line = b.noise(WL._vec(b, b.math("MULTIPLY", x, 7.0), own, b.math("MULTIPLY", low, 0.35)), 1.0, 4.0, 0.6)
+    c = b.col(b.times(b.ramp(line, 0.50, 0.74), b.math("MULTIPLY_ADD", age, 0.30, 0.05)), c, (0.085, 0.076, 0.062))
+    c = b.col(b.times(b.up(), b.math("MULTIPLY_ADD", age, 0.45, 0.05)), c, (0.085, 0.076, 0.062))                       # dust on what faces up
+    edge = b.math("MULTIPLY", b.math("MINIMUM", b.math("SUBTRACT", b.new("ShaderNodeNewGeometry").outputs["Pointiness"], 0.5), 0.07), 1.2)
+    broken = b.math("ADD", b.math("ADD", b.math("MULTIPLY", spot, 0.72), b.math("MULTIPLY", fine, 0.38)), b.math("MULTIPLY_ADD", rusty, 0.55, edge))
+    k = b.ramp(broken, 0.88, 0.92)
+    run = b.times(b.ramp(line, 0.60, 0.72), b.ramp(rusty, 0.0, 0.5), 0.55)
+    c = b.col(run, c, (0.110, 0.052, 0.026))
+    rust = b.vec("SCALE", b.col(b.ramp(fine, 0.28, 0.72), (0.048, 0.024, 0.015), (0.175, 0.080, 0.036)), scale=b.ramp(cloud, 0.25, 0.75, 0.65, 1.12))
+    c = b.col(k, c, rust)
+    b.done(c, b.mix("FLOAT", k, b.math("MULTIPLY_ADD", age, 0.28, 0.32), 0.88), b.bump(b.math("MULTIPLY", fine, b.math("MULTIPLY_ADD", k, 0.9, 0.07)), 0.0014, 0.6))
 
 
 def _asphalt(b):
@@ -145,7 +166,7 @@ def _light(b, colour, dark, strength, follows):
     b.links.new(s.outputs[0], b.new("ShaderNodeOutputMaterial").inputs[0])
 
 
-_MAKE = {"concrete": WL._concrete, "steel": WL._steel, "paint": WL._steel, "timber": WL._timber, "stone": WL._stone, "brick": WL._brick, "zinc": WL._zinc, "rubber": WL._rubber, "rail": WL._rail, "dark": WL._dark,
+_MAKE = {"concrete": WL._concrete, "steel": WL._steel, "paint": _paint, "timber": WL._timber, "stone": WL._stone, "brick": WL._brick, "zinc": WL._zinc, "rubber": WL._rubber, "rail": WL._rail, "dark": WL._dark,
          "asphalt": _asphalt, "mark": lambda b: _mark(b, (0.72, 0.72, 0.70)), "mark2": lambda b: _mark(b, (0.62, 0.36, 0.03)), "cable": _cable, "sheath": _sheath, "strand": _strand,
          "glass": _glass, "sign": _plain((0.70, 0.42, 0.01), 0.35, 0.12), "red": _plain((0.42, 0.018, 0.014), 0.42), "green": _plain((0.02, 0.20, 0.07), 0.42), "white": _plain((0.62, 0.62, 0.60), 0.45),
          "walk": _walk, "water": _canal, "lamp": lambda b: _light(b, (1.0, 0.90, 0.74), (0.60, 0.60, 0.58), 16.0, False),

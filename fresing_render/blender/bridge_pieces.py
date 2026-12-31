@@ -18,7 +18,7 @@ from .maker_doors import _mark, _set_place
 
 TAG, PART, SEEN, KIND = "fr_bridge", "fr_bridge_part", "fr_bridge_detail", "fr_bridge_kind"
 WORDS = {"fixed": "bridge", "span": "span"}
-OLD = {"steel_arch": "grey", "truss": "green", "suspension": "orange", "swing": "dark", "lift": "green", "bascule": "red"}
+OLD = {"steel_arch": "grey", "truss": "green", "suspension": "orange", "swing": "dark", "lift": "green", "bascule": "red", "viaduct": "dark"}
 NEW = {"steel_arch": "light", "truss": "light", "suspension": "light", "swing": "light", "lift": "light", "bascule": "blue", "stayed": "light", "draw": "dark"}
 
 

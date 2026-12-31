@@ -18,6 +18,10 @@ MATS = (*RM.MATS, "asphalt", "mark", "mark2", "cable", "sheath", "strand", "glas
 MAT = {m: i for i, m in enumerate(MATS)}
 
 
+OFF = 0.003
+STILL = ("asphalt", "mark", "mark2", "water")           # one surface through all its pieces
+
+
 class Mesh(RM.Mesh):
     """``fine`` 0 … 2: how near it is seen. ``on`` = (from, to): the part of the way (0 … 1) a lamp burns, kept per point."""
 
@@ -27,7 +31,12 @@ class Mesh(RM.Mesh):
         self.on, self.O = (0.0, 1.0), []
 
     def add(self, V, faces, mat, at=None, low=None, smooth=False, closed=True):
+        """Every piece sits up to ``OFF`` off its place, each its own way: two faces that lie in one plane would come out black or patchy in a picture."""
         n = len(self.M)
+        V = np.asarray(V, float).reshape(-1, 3)
+        if mat not in STILL:
+            own = np.full(len(V), self.rng.random()) if at is None else np.asarray(at, float)[:, 2]
+            V = V + OFF * (2.0 * np.modf(np.abs(own)[:, None] * (7919.0, 6101.0, 4337.0))[0] - 1.0)
         super().add(V, faces, "concrete", at, low, smooth, closed)
         for i in range(n, len(self.M)):
             self.M[i][:] = MAT[mat]

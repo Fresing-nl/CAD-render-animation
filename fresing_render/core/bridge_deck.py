@@ -61,10 +61,19 @@ def canal(w, m, a, b):
     """A trough of water with a towpath beside it instead of a road."""
     d = w.p.deck
     r = 0.5 * d.road
-    strip(w, m, a, b, slab(-r, r, -0.30, -0.25), "water")
-    for sg in (1.0, -1.0):
-        strip(w, m, a, b, slab(sg * r, sg * (d.half - d.edge), -1.4, 0.10 if sg > 0 else 0.25), "wall")
-        strip(w, m, a, b, slab(sg * r, sg * (r + 0.35), 0.10, 0.16) if sg > 0 else slab(sg * (d.half - d.edge), sg * d.half, -1.4, 0.35), "wall")
+    strip(w, m, a, b, slab(-r - 0.01, r + 0.01, -0.36, -0.30), "water")
+    o = d.half + 0.07
+    x = xs(w, a, b, 1.9)[:-1] + 0.6
+    for sg in (1.0, -1.0):                                 # iron sides, stiffened, under a stone coping
+        h = 0.10 if sg > 0 else 0.25
+        strip(w, m, a, b, slab(sg * r, sg * (o - 0.03), -1.50, h), "paint")
+        strip(w, m, a, b, slab(sg * (o - 0.03), sg * (o + 0.09), -1.50, -1.38), "paint")
+        strip(w, m, a, b, slab(sg * (o - 0.03), sg * (o + 0.09), h - 0.14, h - 0.02), "paint")
+        if w.fine:
+            z = w.z(x)
+            m.boxes(np.stack([x, np.full(len(x), sg * (o + 0.01)), z + 0.5 * (h - 1.54)], 1), X * 0.012, Y * 0.05, Z * 0.5 * (h + 1.22), "paint")
+        strip(w, m, a, b, slab(sg * r, sg * (r + 0.35), 0.10, 0.18) if sg > 0 else slab(sg * r, sg * (o + 0.05), h, h + 0.16), "wall")
+    strip(w, m, a, b, slab(r + 0.35, o + 0.05, 0.10, 0.16), "wall")
     railing(w, m, a, b, d.half - 0.2, 0.10, 1.0, old=True)
 
 

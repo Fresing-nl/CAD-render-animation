@@ -77,7 +77,7 @@ def build(w):
     s, t, ring = p.span, p.v["pier"], p.v["ring"]
     h = p.deck.half
     cv = cover(p)
-    k = D.FALL * 0.5 * p.deck.road
+    k = 1.44 if p.deck.water else D.FALL * 0.5 * p.deck.road      # (the trough stands on it)
     n = (6, 12, 20)[w.fine]
     big = p.v["batter"]
     base = p.supports[0] + 0.5 * t, p.supports[-1] - 0.5 * t
