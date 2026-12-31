@@ -1,0 +1,35 @@
+{
+  "id": "town_campus", "version": 1, "name": "Contemporary campus office",
+  "about": "Deep glazed floor plates, paired lights in an upright frame and a sheltered entrance.",
+  "places": ["GB", "NL", "DE"], "years": [1995, 2026], "settings": ["city", "suburb", "industrial", "port"],
+  "fits": {"office": 1}, "beside": ["town_ribbon"], "never_beside": [],
+  "sources": [
+    "BCO specification comparison 2014–19, Grids and Plan depth. Pair 1.5 m lights within a 9 m grid, depth 15–21 m. https://gt-website.files.svdcdn.com/production/publications/1906_BCO-Spec-Concertina.pdf?dm=1596206619",
+    "Leeds, glazed corner and recessed roof. https://commons.wikimedia.org/wiki/File:1_Whitehall_Riverside,_Leeds_%286_May,_2023%29.jpg",
+    "Other sizes, shares and dates estimated in tasks/1018/styles/p3.md §11, 30 Dec 2026."
+  ],
+  "openings": {}, "details": {},
+  "kinds": {"office": {
+    "layout": {"fins": true, "lobby": true,
+               "corners": {"w": 0.15, "d": 0.08}},
+    "plan": {"rect": 7, "L": 3}, "w": [30, 42], "d": 18, "margin": 0, "bay": 3,
+    "storeys": [3, 8], "ground_h": 4.5, "h": 3.8, "setback": 10, "plinth": 0.12, "light": 10,
+    "parapet": 0.8, "overhang": 0, "fence": {"none": 1},
+    "details": {"form": "frame", "ground": "plain", "plinth_h": 0.16,
+                "eaves": "none", "ridge": "none", "downpipes": "none"},
+    "openings": {
+      "W": {"w": 2.7, "h": 2.55, "sill": 0.45, "depth": 0.12, "leaves": 2,
+            "opens": "fixed", "ledge": "none", "frame": 0.06},
+      "S": {"glass": "mirror", "w": 2.52, "h": 3.85, "sill": 0.18, "depth": 0.24, "top": 0.28},
+      "D": {"w": 2.5, "h": 3.85, "panel": "glazed", "leaves": 4, "recess": 1.2, "over": "none", "top": 0.32},
+      "L": {"head": "flat"}
+    },
+    "rows": [{"on": "main", "rows": "ground", "put": "S", "over": "W"}]
+  }},
+  "colours": [
+    {"share": 1, "wall": {"curtain_wall grey": 45, "sheet dark": 30, "brick brown": 25},
+     "ground": "sheet dark", "base": "concrete dark", "trim": "aluminium grey",
+     "frame": "aluminium dark", "flat": "gravel grey", "door": "aluminium dark", "gutter": "zinc grey"}
+  ],
+  "own": [], "life": {"washing": 0, "flower box": 0, "sign": 0}
+}

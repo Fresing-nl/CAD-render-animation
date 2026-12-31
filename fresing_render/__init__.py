@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.748"
+__version__ = "0.2.752"
 
 _modules = []
 
@@ -332,6 +332,8 @@ def register():
     shore_maps.register()                    # task 0842b: the waves on the terrain's own coast, made in the background
     from .blender import maker_roads
     maker_roads.register()                   # task 0629b: the roads' ribbons, holes in the ground, save / load / undo
+    from .blender import maker_extras
+    maker_extras.register()                  # task 1015a: bridges, quays, fences, gardens: the same
     from .blender import maker_scatter
     from .blender import ocean_floor
     ocean_floor.register()                   # task 0805: the floor's shapes are not saved, made again at opening
@@ -357,6 +359,8 @@ def register():
     maker_roads_view.register()              # task 0629c: a road's points taken hold of in the view
     from .blender import maker_rails_view
     maker_rails_view.register()              # task 0904c: … and a railway track's
+    from .blender import maker_falls_view
+    maker_falls_view.register()              # task 0850b: the marks where a river drops, a click picks one
     from .blender import maker_looks
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
     from .blender import maker_simple
@@ -564,6 +568,8 @@ def unregister():
     review_motions.unregister()              # task 0778
     from .blender import maker_coast
     maker_coast.unregister()
+    from .blender import maker_extras
+    maker_extras.unregister()                # task 1015a
     from .blender import maker_roads
     maker_roads.unregister()
     from .blender import rail_beside
@@ -588,6 +594,8 @@ def unregister():
     maker_roads_view.unregister()
     from .blender import maker_rails_view
     maker_rails_view.unregister()
+    from .blender import maker_falls_view
+    maker_falls_view.unregister()
     maker_site.unregister()
     from .blender import maker_looks
     maker_looks.unregister()

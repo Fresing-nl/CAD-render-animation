@@ -18,7 +18,10 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from . import extra_pieces as XP
 from . import place_crossings as PC
+from . import place_extras as PX
+from . import place_things as TH
 from . import place_nl
 from . import plant_regions as PR
 from . import road_junctions as J
@@ -31,6 +34,8 @@ from .words import plural
 
 FREE = 0.3                # m: land beside the sea lies at least this much over it
 WORDS = {"ground": "Working out the ground, water, streets and houses", "crossings": "Laying the crossings",
+         "extras": "Building bridges, quays, fences and gardens",
+         "land": "Working out the land between the streets",
          "plants": "Placing the trees and bushes", "streets": "Drawing the streets", "houses": "Building the houses",
          "water": "Filling the water"}
 
@@ -48,6 +53,9 @@ class Ready:
     parts: dict = field(default_factory=dict)          # building part name -> workshop.Part
     water: dict = field(default_factory=dict)          # core/water.sync's cache
     crossings: PC.Done = field(default_factory=PC.Done)
+    extras: PX.Extras = field(default_factory=PX.Extras)       # bridges, quays, fences, gardens (task 1015a) …
+    pieces: dict = field(default_factory=dict)         # … and what each looks like: id -> extra_pieces.Shape
+    things: list = field(default_factory=list)         # loose things to stand there: ``place_things.Thing`` (task 1031b)
     country: str = ""
     region: str = ""
     notes: list = field(default_factory=list)          # what is not there, or not as in the map, in words
@@ -157,6 +165,22 @@ def dress(ws: WS.Workshop) -> int:
     return n
 
 
+def _mow_walks(t, layers):
+    """Point scatter asks each stamp at its actual position. Dense grass reads only the tile's channel."""
+    for ly in layers:
+        if ly.kind != "grass":
+            continue
+        grass = t.channels[ly.channel]
+        for st in t.stamps:
+            if st.KIND != "junction" and not (st.KIND == "garden" and st.path):
+                continue
+            win = t.window(*st.bounds(), pad=1)
+            if win is not None:
+                keep = st.keep(*t.grid(win), reach=t.step)
+                if keep is not None:
+                    grass[win][keep < 0.5] = 0.0
+
+
 def drawn(t: T.Terrain) -> list:
     """The roads and junctions with a ribbon of their own (``blender/maker_roads.drawn``)."""
     return [r for r in R.roads(t) if r.surface == "ribbon"] + [j for j in J.junctions(t) if j.ribbon]
@@ -166,9 +190,12 @@ def ribbon(t: T.Terrain, road, rds):
     return J.mesh(t, road) if isinstance(road, J.Junction) else R.mesh(road, rds, t)
 
 
-def work_out(make, country: str | None = None, region: str | None = None, say=None, stop=None) -> Ready:
+def work_out(make, country: str | None = None, region: str | None = None, say=None, stop=None, gardens: bool = True,
+             street: str = "OFF", land: bool = False) -> Ready:
     """``make()`` gives the ``Place`` (``place_store.Kept.make``). ``country`` / ``region`` None: the place's own. ``say(key,
-    share)`` hears how far it is, ``stop()`` is asked between the parts: True ends it with ``Stopped``."""
+    share)`` hears how far it is, ``stop()`` is asked between the parts: True ends it with ``Stopped``. ``gardens``: behind the houses.
+    ``street`` (``place_things.AMOUNTS``): lamps, signs, cars and trees along the streets; ``land``: fields, orchards, woods and
+    parks in detail (task 1031b, both off unless asked for)."""
     clock: dict = {}
     t0 = time.perf_counter()
 
@@ -200,6 +227,16 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
     out.crossings = done
     if done.words():
         out.notes.append(done.words())
+    at("extras", 0.55)
+    out.extras = PX.build(t, pl, gardens, stop)
+    if out.extras is None:
+        raise Stopped
+    if land and pl.raw.map is not None:
+        at("land", 0.62)
+        W.sync(t, out.water)
+        got = TH.land(pl, out.scatter, pl.raw.map, out.country, out.water.get("water"))
+        out.things += got.things
+        out.notes += got.notes()
     at("plants", 0.65)
     words = ""
     if region is None:
@@ -208,6 +245,7 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
     for ly in out.scatter.layers:
         if ly.channel not in t.channels:
             t.channel(ly.channel)
+    _mow_walks(t, out.scatter.layers)
     out.scatter.region = region if region in PR.REGIONS else ""
     with t.still():
         out.scatter.update(t)
@@ -220,14 +258,22 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
             m = ribbon(t, r, rds)
             if m is not None:
                 out.ribbons[r.id] = m
+        for st in XP.pieces(t):
+            m = XP.shape(t, st)
+            if m is not None:
+                out.pieces[st.id] = m
     at("water", 0.88)
     W.sync(t, out.water)
+    if street != "OFF" and pl.raw.map is not None:
+        got = TH.street(pl, out.scatter, pl.raw.map, street, out.country, out.water.get("water"))
+        out.things += got.things
+        out.notes += got.notes()
     at("houses", 0.90)
     if pl.workshop.rooms:
         dress(pl.workshop)
         out.parts = WS.parts(pl.workshop, detail="simple")
     at("", 1.0)
-    out.notes += missing(pl)
+    out.notes += out.extras.notes() + missing(pl)
     out.seconds = clock
     return out
 
@@ -275,15 +321,12 @@ def _some(n: int, what: str) -> str:
 def missing(pl) -> list:
     """What the map has and the place does not, in words."""
     out = []
-    if pl.bridges:
-        out.append(f"{plural(len(pl.bridges), 'bridge')} left open: the street stops at both ends (bridges come later)")
-    if pl.tunnels:
-        out.append(f"{plural(len(pl.tunnels), 'tunnel')} left out")
-    if pl.left_out:
-        rows = sorted(pl.left_out.items(), key=lambda kv: -kv[1][0])
+    rows = sorted((kv for kv in pl.left_out.items() if kv[0] != "tunnels"), key=lambda kv: -kv[1][0])
+    if rows:                                               # (bridges and tunnels: ``place_extras.Extras.notes``)
         out.append("Not made: " + ", ".join(_some(n, what) if n else what for what, (n, _m) in rows[:8])
                    + (" …" if len(rows) > 8 else ""))
-    guessed = len({f.piece for f in pl.facts if f.what == "height" and f.source == "guess"})
+    decks = {b.id for b in pl.bridges}
+    guessed = len({f.piece for f in pl.facts if f.what == "height" and f.source == "guess"} - decks)
     if guessed:
         out.append(f"The height of {plural(guessed, 'building')} is a guess: the map does not say it")
     return out
@@ -305,14 +348,36 @@ def _plain(v):
     return v
 
 
-def stamp(t: T.Terrain | None, layers, ws, region: str = "") -> dict:
-    """What stands, in a few numbers: per stamp and building one, the ground's own heights and paint one each."""
-    d: dict = {"stamps": {}, "rooms": {}, "ground": 0, "paint": 0, "plants": 0}
+def falls_number(text: str) -> int:
+    """The choices of the waterfalls and rapids (``core/falls.to_text``) as one number; 0 = there are none."""
+    return _crc(text) if (text or "").strip() not in ("", "[]") else 0
+
+
+def read_stamp(was: dict | None) -> dict:
+    """A kept ``stamp`` in today's form (task 1031b): ``extras`` = the settings of bridges, quays, fences and gardens (a
+    number each), ``pieces`` = the drawn objects (``place_changes``: a row each), ``falls`` = the waterfalls' choices. Two
+    tasks wrote ``pieces`` before, one the settings (1015a), one the rows (1025, and the falls' own text as ``drops``)."""
+    was = dict(was or {})
+    if was and "extras" not in was:
+        rows = was.pop("pieces", None) or {}
+        was["extras"] = {k: v for k, v in rows.items() if not isinstance(v, list)}
+        objects = {k: v for k, v in rows.items() if isinstance(v, list)}
+        if objects or "groups" in was:                         # (no rows: nobody noted the objects then)
+            was["pieces"] = objects
+    if "drops" in was:
+        was["falls"] = falls_number(str(was.pop("drops") or ""))
+    return was
+
+
+def stamp(t: T.Terrain | None, layers, ws, region: str = "", falls: str = "") -> dict:
+    """What stands, in a few numbers: per stamp and building one, the ground's own heights and paint one each. ``falls`` = the
+    choices of the waterfalls and rapids on it (``maker_falls.DATA``: they go with the ground, task 1015a)."""
+    d: dict = {"stamps": {}, "extras": {}, "falls": falls_number(falls), "rooms": {}, "ground": 0, "paint": 0, "plants": 0}
     if t is not None:
         for st in t.stamps:
             if st.KIND in ("pad", "building", "yard"):          # (they follow the machine and the houses)
                 continue
-            d["stamps"][st.id] = _crc(_plain(st.to_data()))
+            d["extras" if isinstance(st, XP.DRAWN) else "stamps"][st.id] = _crc(_plain(st.to_data()))
         d["ground"] = _crc(np.round(np.asarray(t.base, np.float32), 3).tobytes())
         d["paint"] = _crc((np.round(np.asarray(t.paint, np.float32), 2).tobytes(),
                            _plain([(s.kind, s.look) for s in t.slots])))
@@ -342,10 +407,17 @@ ADDED = (("columns", "columns"), ("mezzanines", "mezzanines"), ("cranes", "crane
 def changed(was: dict, now: dict) -> list:
     """What differs between two ``stamp``s, in words the user knows ([] = nothing)."""
     out = []
+    was, now = read_stamp(was), read_stamp(now)
     a, b = was.get("stamps", {}), now.get("stamps", {})
     n = sum(1 for k in a.keys() | b.keys() if a.get(k) != b.get(k))
     if n:
         out.append(plural(n, "street, crossing or water", "streets, crossings or waters"))
+    a, b = was.get("extras", {}), now.get("extras", {})
+    n = sum(1 for k in a.keys() | b.keys() if a.get(k) != b.get(k))
+    if n:
+        out.append(plural(n, "bridge, quay, fence or garden", "bridges, quays, fences or gardens"))
+    if was.get("falls", 0) != now.get("falls", 0):
+        out.append("waterfalls or rapids")
     a, b = was.get("rooms", {}), now.get("rooms", {})
     n = sum(1 for k in a.keys() | b.keys() if a.get(k) != b.get(k))
     if n:

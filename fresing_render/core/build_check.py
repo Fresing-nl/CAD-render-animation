@@ -337,6 +337,10 @@ def joints(model, steering=30):
             continue
         if d.how == "slide":
             moves[name] = Move(d.pivot, d.far, "slide", 0, 1, d.on)
+        elif d.how == "spin":
+            moves[name] = Move(d.pivot, d.far[1:], "turn", 0, 360 * d.far[0], d.on, free=True)
+        elif isinstance(d.how, tuple):
+            moves[name] = Move(d.pivot, d.how, "turn", 0, d.far, d.on)
         else:
             moves[name] = Move(d.pivot, _AXES["xyz".index(d.how)], "turn", 0, d.far, d.on)
     for axle in getattr(model, "axles", []):

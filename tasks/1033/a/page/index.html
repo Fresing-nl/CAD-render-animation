@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Less usage picks</title>
+<meta name="claude:search" content="Fresing Render task 1033a: where the usage goes, ten proposals to tick">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f6f7f7;--card:#fff;--ink:#182024;--mut:#566268;--line:#d5dbdd;--ac:#0b6477;--track:#dfe5e7;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14191b;--card:#1c2326;--ink:#e8edee;--mut:#a0adb2;--line:#344044;--ac:#6cc3d5;--track:#2d383c;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#14191b;--card:#1c2326;--ink:#e8edee;--mut:#a0adb2;--line:#344044;--ac:#6cc3d5;--track:#2d383c;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",Arial,sans-serif}
+main{max-width:46rem;margin:0 auto;padding:2rem 1rem 3rem}h1{font-size:1.75rem;line-height:1.2;margin:0 0 1.25rem;text-wrap:balance}h2{font-size:1.2rem;margin:2.25rem 0 .75rem}
+dl{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1rem;margin:0}dt{color:var(--mut)}dd{margin:0}
+.top{border-top:2px solid var(--ink);border-bottom:1px solid var(--line);padding:1rem 0}.top dt{font-weight:600;color:var(--ink)}
+.b{margin:.9rem 0}.bl b{font-variant-numeric:tabular-nums;margin-right:.35rem}.tr{height:12px;background:var(--track);margin-top:.3rem}.tr i{display:block;height:100%;background:var(--ac)}
+.note{color:var(--mut);font-size:.92rem}
+ol{list-style:none;padding:0;margin:0}.p{display:grid;grid-template-columns:1.6rem 1fr;gap:.75rem;padding:1.1rem 0;border-top:1px solid var(--line)}
+.p input{width:1.4rem;height:1.4rem;margin:.1rem 0 0;accent-color:var(--ac)}.p label{font-weight:650;font-size:1.06rem;cursor:pointer}.n{color:var(--mut);margin-right:.5rem;font-variant-numeric:tabular-nums}
+.p p{margin:.35rem 0 .6rem}.p dl{font-size:.95rem}.rec{display:block;color:var(--ac);font-size:.88rem;font-weight:600}.rec.no{color:var(--mut)}
+textarea{width:100%;min-height:5rem;font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:.6rem}
+button{font:inherit;font-weight:600;background:var(--ac);color:var(--bg);border:0;padding:.6rem 1.1rem;cursor:pointer;margin:.6rem .8rem .6rem 0}button.s{background:none;color:var(--ac);border:1px solid var(--ac)}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);padding:.8rem;font:inherit;margin:0;user-select:all}
+@media(max-width:480px){.top dl{grid-template-columns:1fr;gap:0}.top dd{margin-bottom:.6rem}}
+</style></head><body><main>
+<h1>Better work for less usage: ten things to tick</h1>
+<div class="top"><dl>
+<dt>Meant to reach</dt><dd>Find out where your usage and waiting time go, and what would change that.</dd>
+<dt>Reached</dt><dd>Four days of work counted, 28 to 31 December. Two of four helps for the chats are written and tried: one works, one is not better yet.</dd>
+<dt>Not part of it</dt><dd>Nothing is changed or installed. What one chat uses cannot be read from GitHub, so savings in usage are partly expectations. Why things look too plain is task 1033b.</dd>
+<dt>Next</dt><dd>The lead turns your ticks into tasks.</dd>
+<dt>You pick</dt><dd>Tick what we should do. What you do not tick stays as it is.</dd>
+</dl></div>
+<h2>Where it goes wrong</h2>
+<p>Two of three finished branches were not green at their first big test run.</p>
+<div class="b"><div class="bl"><b>85 of 190</b> Failed test runs with a forgotten list or guide question in them</div><div class="tr"><i style="width:44.7%"></i></div></div>
+<div class="b"><div class="bl"><b>23 of 31</b> Tasks sent back because two tasks changed the same place</div><div class="tr"><i style="width:74.2%"></i></div></div>
+<div class="b"><div class="bl"><b>8 of 26</b> Failed merge trains that failed in one row on 30 December, not caused by the tasks on board</div><div class="tr"><i style="width:30.8%"></i></div></div>
+<div class="b"><div class="bl"><b>13 of 55</b> Tasks for your look that needed a second round</div><div class="tr"><i style="width:23.6%"></i></div></div>
+<p class="note">Counted on GitHub, 28 December to the afternoon of 31 December. Another cause is machines that stop or run out of time; task 1022 for that landed today, so I propose nothing there until we can measure again.</p>
+<h2>The proposals</h2>
+<p><button class="s" id="rec">Tick the eight I would do</button><span id="cnt" aria-live="polite"></span></p>
+<ol>
+<li class="p"><input type="checkbox" id="p1" data-t="Check the lists before the big test run"><div><label for="p1"><span class="n">1</span>Check the lists before the big test run</label><span class="rec">I would do this</span>
+<p>Every chat runs a short check of our own lists (tour, PC check, function list, guide questions) before it starts the big test run.</p><dl><dt>For you</dt><dd>Finished work reaches you with fewer extra rounds of waiting.</dd><dt>Saves</dt><dd>23 to 32 of 190 failed test runs in four days had nothing else wrong (measured). A failed run costs about 49 minutes.</dd><dt>Costs</dt><dd>3 to 4 minutes in each task. The check is made and tried; one small task puts it in place.</dd></dl></div></li>
+<li class="p"><input type="checkbox" id="p2" data-t="Start a worker chat with one repository only"><div><label for="p2"><span class="n">2</span>Start a worker chat with one repository only</label><span class="rec">I would do this</span>
+<p>When you start a Fresing Render worker, choose only CAD-render-animation. The private vessel one only when the start sentence names it. Services we do not use (Supabase, the Engineering plugin) are switched off for these chats.</p><dl><dt>For you</dt><dd>A few clicks once, then fewer choices at each start.</dd><dt>Saves</dt><dd>This chat had used 130,000 tokens before its first word, with seven repositories and all services on (measured). How much falls away is not measured: I expect a good part.</dd><dt>Costs</dt><dd>Nothing to build. The lead gives you the exact clicks.</dd></dl></div></li>
+<li class="p"><input type="checkbox" id="p3" data-t="Halve the rulebook every chat reads"><div><label for="p3"><span class="n">3</span>Halve the rulebook every chat reads</label><span class="rec">I would do this</span>
+<p>The rules everybody needs stay. What only the lead or only a finishing chat needs moves to files that are opened when needed.</p><dl><dt>For you</dt><dd>Nothing you see. The rules that protect you (what is private, no crashes, old projects) all stay in front.</dd><dt>Saves</dt><dd>From 60 to about 28 kB, about 8,000 tokens less in every message of every chat (worked out, not tried).</dd><dt>Costs</dt><dd>One task. Risk: a chat forgets to open a file. So rules that must never be broken do not move.</dd></dl></div></li>
+<li class="p"><input type="checkbox" id="p4" data-t="Take finished rows out of the task list"><div><label for="p4"><span class="n">4</span>Take finished rows out of the task list</label><span class="rec">I would do this</span>
+<p>Finished tasks move to one file a month.</p><dl><dt>For you</dt><dd>The task list shows what is open, and nothing else.</dd><dt>Saves</dt><dd>From 802 to about 245 kB (worked out). Helps mainly the lead chat, which reads it most.</dd><dt>Costs</dt><dd>One small task, at a moment when few chats write in the list.</dd></dl></div></li>
+<li class="p"><input type="checkbox" id="p5" data-t="Give each task its own line file in two shared tables"><div><label for="p5"><span class="n">5</span>Give each task its own line file in two shared tables</label><span class="rec">I would do this</span>
+<p>Two tables that nearly every task writes in become many small files, put together by the build. Two tasks then no longer collide there.</p><dl><dt>For you</dt><dd>Finished work gets into the app sooner.</dd><dt>Saves</dt><dd>23 of 31 tasks sent back were collisions; 11 of those 23 had one of these two tables in them (measured). Some of the 11 collided elsewhere too.</dd><dt>Costs</dt><dd>One middle-sized task.</dd></dl></div></li>
+<li class="p"><input type="checkbox" id="p6" data-t="Let the merge train notice when the fault was there before"><div><label for="p6"><span class="n">6</span>Let the merge train notice when the fault was there before</label><span class="rec">I would do this</span>
+<p>When a train fails, it first tries the failing test without the new tasks. Is it red there too, the train says so at once and stops searching among the tasks.</p><dl><dt>For you</dt><dd>New versions do not stand still for half a day.</dd><dt>Saves</dt><dd>On 30 December eight trains failed in a row, over six hours, and no task on board was the cause (measured). It happened once in the four days.</dd><dt>Costs</dt><dd>One task on the merge tools, with an independent check.</dd></dl></div></li>
+<li class="p"><input type="checkbox" id="p7" data-t="Do small fixes together"><div><label for="p7"><span class="n">7</span>Do small fixes together</label><span class="rec">I would do this</span>
+<p>Up to four small fixes in the same part of the app go to one chat, with one big test run.</p><dl><dt>For you</dt><dd>Fewer chats to start, and fewer names to keep apart.</dd><dt>Saves</dt><dd>Up to three chat starts and three big test runs for each group of four (expected).</dd><dt>Costs</dt><dd>If one fix gets stuck, the others wait with it. Not for work you have to look at.</dd></dl></div></li>
+<li class="p"><input type="checkbox" id="p8" data-t="Show you one small picture first"><div><label for="p8"><span class="n">8</span>Show you one small picture first</label><span class="rec">I would do this</span>
+<p>For work you judge by eye: one quick picture of one example before the whole is built.</p><dl><dt>For you</dt><dd>One short look more at the start, and fewer second rounds.</dd><dt>Saves</dt><dd>13 of 55 tasks needed a second round with you, 3 of them a third (measured). How many this avoids is a guess; task 1033b looks at why things came back as too plain.</dd><dt>Costs</dt><dd>A short wait for your answer in the middle of a task.</dd></dl></div></li>
+<li class="p"><input type="checkbox" id="p9" data-t="Hand the easy end of a big task to the cheaper model"><div><label for="p9"><span class="n">9</span>Hand the easy end of a big task to the cheaper model</label><span class="rec no">Can wait</span>
+<p>When the hard part is done, a Sonnet chat makes the pictures, guide text and page.</p><dl><dt>For you</dt><dd>One more chat to start for a big task.</dd><dt>Saves</dt><dd>Several reports say this last part needed less than Opus. Not measured.</dd><dt>Costs</dt><dd>A new chat has to read itself in. Only worth it when the easy part is large.</dd></dl></div></li>
+<li class="p"><input type="checkbox" id="p10" data-t="Try the help for collisions three more times"><div><label for="p10"><span class="n">10</span>Try the help for collisions three more times</label><span class="rec no">Can wait</span>
+<p>A written way to settle a collision between two tasks. In the trial it was faster (7 instead of 10 minutes) but it missed something the chat without it found. I changed it; the new text is untried.</p><dl><dt>For you</dt><dd>Nothing yet.</dd><dt>Saves</dt><dd>Not proven. First three real cases, then a decision.</dd><dt>Costs</dt><dd>Three tasks that are sent back anyway use it and report.</dd></dl></div></li>
+</ol>
+<h2>Skills made by others</h2>
+<p>I found none worth installing. The good ones do what we already have. Those by strangers for Blender mostly run scripts in it, and I do not recommend what I have not read.</p>
+<h2>Your answer</h2>
+<label for="note">A remark, if you have one</label>
+<textarea id="note"></textarea>
+<button id="copy">Copy my picks</button><span id="ok" aria-live="polite"></span>
+<p class="note">Then paste them in the lead chat.</p>
+<pre id="out"></pre>
+</main><script>
+const K='picks-1033a',$=i=>document.getElementById(i),B=[...document.querySelectorAll('input[type=checkbox]')];
+try{const s=JSON.parse(localStorage.getItem(K)||'null');if(s){B.forEach(b=>b.checked=s.p.includes(b.id));$('note').value=s.n||''}}catch(e){}
+function up(){const p=B.filter(b=>b.checked),n=$('note').value.trim();
+$('cnt').textContent=p.length+' of 10 ticked';
+$('out').textContent='1033a, my picks:\n'+(p.length?p.map(b=>b.id.slice(1)+'. '+b.dataset.t).join('\n'):'none')+(n?'\nRemark: '+n:'');
+$('ok').textContent='';try{localStorage.setItem(K,JSON.stringify({p:p.map(b=>b.id),n:$('note').value}))}catch(e){}}
+B.forEach(b=>b.addEventListener('change',up));$('note').addEventListener('input',up);
+$('rec').onclick=()=>{B.forEach((b,i)=>{if(i<8)b.checked=true});up()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('out').textContent);$('ok').textContent='Copied.'}catch(e){getSelection().selectAllChildren($('out'));$('ok').textContent='Selected below: press Ctrl+C.'}};
+up();</script></body></html>

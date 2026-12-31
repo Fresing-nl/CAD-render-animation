@@ -3528,6 +3528,74 @@ def maker_real_place_far(ctx):
     return f"{note}; worked out in {PL.TIMES['work']:.1f} s, put down in {PL.TIMES['put']:.1f} s; render {info['seconds']} s"
 
 
+@line("maker.place_pieces", "Bridges, quays, fences and gardens of a real place", "0.2.750",
+      what="The invented village again, 300 x 300 m: its gardens drawn, a hedge made a brick wall and one garden removed (the page "
+           "must say so before a new Make), an invented bridge on piers and a quay wall with bollards put on its meadow; rendered "
+           "small (processor, draft): judge the hedges, fences, paths and sheds behind the brick houses", order=2599)
+def maker_place_pieces(ctx):
+    import bpy
+
+    from ...blender import make_place as MP, maker_extras as MX, maker_terrain as MT, ops_extras as OX, ops_real_place as O
+    from ...core import area_pieces as A, extra_pieces as X
+    scene = ctx.fresh(CRANE_A)
+    _check(hasattr(bpy.ops.fresing, "extra_change"), "the page's Change… button is missing")
+    O.set_up_test(scene)
+    note = OX.check_test(scene)
+    ctx.metric("real_place.pieces", len(MX.pieces(scene)), "pieces")
+    scene.camera = OX.test_camera(scene, "PC check gardens")
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "maker_place_pieces", "Gardens behind the village's houses (processor, draft)", model_check=False)
+    g = [s for s in MX.pieces(scene) if isinstance(s, X.Garden) and s.style == "hedge"]
+    MX.change(scene, g[0].id, style="brick")
+    MX.remove(scene, g[1].id)
+    _check(MP.changes(scene) == ["2 bridges, quays, fences or gardens"], f"the page would say: {MP.changes(scene)}")
+    x, y = O.TEST_MACHINE
+    z = float(MT.current(scene).height(x, y))
+    for st in (X.Bridge(points=((x - 25, y - 14), (x + 15, y - 14)), levels=(z + 5, z + 5), piers=(12.0, 28.0), id="check bridge"),
+               A.Quay(points=((x - 20, y + 14), (x + 10, y + 14)), level=z - 2, top=z, id="check quay")):
+        MX.add(scene, st)
+        ob = next(o for o in MX.objects(scene) if o[MX.TAG] == st.id)
+        _check(len(ob.data.polygons) > 50, f"{st.id} is not drawn")
+    return f"{note}; render {info['seconds']} s"
+
+
+
+@line("maker.place_things", "Street things and Land in detail of a real place", "0.2.750",
+      what="The invented village once more, 300 x 300 m, made with Street things on Usual and Land in detail on: lamps, parked cars, "
+           "bollards and street trees, each an object of its own; one lamp moved and one car deleted (the page must say so before a new "
+           "Make); rendered small (processor, draft): judge whether the cars stand on the street and the lamps on the pavement",
+      order=2599)
+def maker_place_things(ctx):
+    import bpy
+    from mathutils import Vector
+
+    from ...blender import cameras, make_place as MP, maker_things as TH, ops_real_place as O
+    scene = ctx.fresh(CRANE_A)
+    mk = scene.fresing.maker
+    _check(mk.place_street == "OFF" and not mk.place_land, "Street things or Land in detail is on before anybody asked for it")
+    mk.place_street, mk.place_land = "USUAL", True
+    O.set_up_test(scene)
+    obs = TH.objects(scene)
+    cars, lamps = [o for o in obs if TH.PAINT in o], [o for o in obs if o.data.name.startswith("FR thing lamp")]
+    _check(len(cars) > 5 and len(lamps) > 10 and MP.changes(scene) == [],
+           f"{len(cars)} cars, {len(lamps)} lamps, changed since it was made: {MP.changes(scene)}")
+    ctx.metric("real_place.things", len(obs), "things")
+    far = Vector((*O.TEST_MACHINE, 0.0))
+    car = max((c for c in cars if c.matrix_world.translation.xy.length < 110.0), key=lambda c: (c.matrix_world.translation - far).length)
+    to = car.matrix_world.translation.copy()
+    cam = cameras.add_camera(scene, "HIGH", 28.0, "PC check street")
+    at = car.matrix_world @ Vector((-13.0, 1.5, 3.2))                    # (down the street: no house stands there)
+    cam.matrix_world = (to - at).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.matrix_world.translation = at
+    scene.camera = cam
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "maker_place_things", "Parked cars and lamps along the village's streets (processor, draft)",
+                      model_check=False)
+    lamps[0].location.x += 1.0
+    bpy.data.objects.remove(cars[0], do_unlink=True)
+    _check(MP.changes(scene) == ["2 changed parts"], f"the page would say: {MP.changes(scene)}")
+    return f"{len(cars)} cars, {len(lamps)} lamps, {len(obs)} things in all; render {info['seconds']} s"
+
 
 @line("maker.without_model", "Surroundings maker without a model: the place first, the machine later", "0.2.577",
       what="An empty project: a 30 x 20 m workshop made with Make the workshop (its middle on the origin), the side "
@@ -3827,6 +3895,60 @@ def maker_plants_brush(ctx):
             f"bushes; Map dots {sum(dots.values())}")
 
 
+@line("scene.plants_region", "Surroundings maker: the plants of another part of the world (Region, From a place…)", "0.2.750",
+      what="Fresing > Surroundings maker…, Outdoor, 5 Plants and rocks on the test ground round the crane: From a "
+           "place… with a port in Taiwan (Tropical coast) and then the Region list's Mediterranean, every painted "
+           "place kept, back to no region gives the plants as before, the region kept after saving and opening; "
+           "rendered small (processor, draft): judge stone pines, cypresses and olives, nothing pink or floating",
+      order=2589)
+def maker_plants_region(ctx):
+    import time as _time
+
+    import bpy
+    import numpy as np
+    from mathutils import Euler
+
+    from ...blender import maker_scatter as MS, maker_terrain as M, render
+    scene = ctx.fresh(CRANE_A)
+    t = M.set_up_test(scene)
+    ids = MS.set_up_test(scene)
+    want = MS.check_test(scene)
+    places = MS.layer_points(scene, ids["broadleaf"])["x"].copy()
+    t0 = _time.perf_counter()
+    _check(bpy.ops.fresing.plants_region_place(place="24.25 N 120.52 E") == {"FINISHED"}, "From a place did nothing")
+    ctx.metric("plants.region_first", _time.perf_counter() - t0, "s")
+    _check(MS.region(scene) == "tropic_coast", f"a port in Taiwan gave '{MS.region(scene)}', not the tropical coast")
+    _check(np.array_equal(places, MS.layer_points(scene, ids["broadleaf"])["x"]), "the painted plants moved")
+    _check(bpy.ops.fresing.plants_region(region="") == {"FINISHED"} and MS.check_test(scene) == want,
+           "no region did not give the plants of before back")
+    _check(bpy.ops.fresing.plants_region(region="mediterranean") == {"FINISHED"}, "the Region list did nothing")
+    want = MS.check_test(scene)
+    blend = os.path.join(ctx.work, "plants_region.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(MS.region(scene) == "mediterranean" and MS.check_test(scene) == want,
+           "the region or its plants differ after saving and opening the project")
+    t = M.current(scene)
+    x0, y0, x1, y1 = t.rect
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    gz = float(t.height(np.array([cx - 5.0]), np.array([cy - 62.0]))[0])
+    cam = bpy.data.objects.new("PC check region", bpy.data.cameras.new("PC check region"))
+    scene.collection.objects.link(cam)
+    cam.location = (cx - 5.0, cy - 62.0, gz + 9.0)
+    cam.rotation_euler = Euler((np.radians(80.0), 0.0, np.radians(-10.0)))
+    cam.data.lens = 30.0
+    scene.camera = cam
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic_path = os.path.join(ctx.work, "plants_region.png")
+    info = render.render_still(scene, s, "draft", filepath=pic_path)
+    ctx.picture(pic_path, "plants_region", "The Mediterranean plants round the test crane (processor, draft)",
+                model_check=False)
+    return f"Taiwan = tropical coast, the list = Mediterranean, places kept; render {info['seconds']} s"
+
+
 @line("scene.water", "Surroundings maker: a pond and a river on the ground, drawn as the Water step draws them", "0.2.619",
       what="Fresing > Surroundings maker…, Outdoor, 7 Water on a small (60 m) terrain: a pond drawn from its outline and "
            "a river drawn along three points (the functions the clicks call), both drawn with their water and a wet edge "
@@ -3872,6 +3994,51 @@ def maker_water_line(ctx):
     info = render.render_still(scene, scene.fresing, "draft", filepath=pic_path)
     ctx.picture(pic_path, "maker_water", "A pond and a river on the ground (processor, draft)", model_check=False)
     return f"{pond} and {river} drawn and back after reopening; render {info['seconds']} s"
+
+
+@line("scene.falling_water", "Surroundings maker: a waterfall and a weir on a stream, made as the Water step makes them", "0.2.750",
+      what="Fresing > Surroundings maker…, Outdoor, 7 Water: a stream down a slope behind the test crane, two drops made in it "
+           "(2 m and 1 m, the function the click calls), a waterfall at the first and a weir with a gate at the second (the "
+           "time), one setting changed, saved and opened again with the same falls; rendered small (processor, draft): judge "
+           "white water falling over dark rock with foam below it, a concrete weir further down, no gap in the river",
+      order=2597)
+def falling_water_line(ctx):
+    import time as _time
+
+    import bpy
+    import numpy as np
+
+    from ...blender import cameras, maker_falls as MF, ops_maker_falls as OF, render
+    scene = ctx.fresh(CRANE_A)
+    t0 = _time.perf_counter()
+    first, second = OF.set_up_test(scene)
+    ctx.metric("falls.make2", _time.perf_counter() - t0, "s")
+    scene.fresing.maker.fall_gate = "HALF"               # the second one is picked: the last that was made
+    t0 = _time.perf_counter()
+    scene.fresing.maker.fall_water = "MUCH"
+    ctx.metric("falls.change", _time.perf_counter() - t0, "s")
+    want = MF.choices(scene)
+    _check([(c.kind, c.water, c.gate) for c in want] == [("waterfall", 1.0, -1.0), ("weir", 1.5, 0.5)],
+           f"the choices are {[(c.kind, c.water, c.gate) for c in want]}")
+    OF.check_text(scene)
+    sizes = {k: len(ob.data.vertices) for k, ob in MF.objects(scene).items()}
+    blend = os.path.join(ctx.work, "falling_water.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(MF.choices(scene) == want, "the falls' settings differ after saving and opening the project")
+    _check({k: len(ob.data.vertices) for k, ob in MF.objects(scene).items()} == sizes, "the falls differ after opening")
+    f = first.fall
+    pts = np.array([(f.x + 8.0, f.y - 4.0, f.bottom), (f.x - 2.0, f.y + 4.0, f.top + 1.0), (f.x + 24.0, f.y + 3.0, f.bottom - 1.0)])
+    cam = cameras.add_camera(scene, "HIGH", 35.0, "PC check falling water", points=pts)
+    OF.look_up_the_stream(cam, first)
+    _small_output(scene.fresing)
+    scene.fresing.use_gpu = False
+    scene.frame_set(40)
+    pic_path = os.path.join(ctx.work, "falling_water.png")
+    info = render.render_still(scene, scene.fresing, "draft", filepath=pic_path)
+    ctx.picture(pic_path, "falling_water", "A waterfall and a weir on a stream (processor, draft)", model_check=False)
+    return f"{OF.check_text(scene)}; back after reopening; render {info['seconds']} s"
 
 
 @line("scene.roads", "Roads on the ground: a street, a side street joined to it, a country road", "0.2.570",
@@ -4864,6 +5031,30 @@ def scene_vehicles_row(ctx):
     cam.location.y, cam.data.lens = cam.location.y - 40.0, 62.0          # (they stand 40 m beside the test crane)
     _update()
     _cpu_still(ctx, scene, "vehicles_row", "Truck and trailer (processor, draft)", False)
+    return note
+
+
+@line("scene.vehicles_full", "A truck in full detail: made, back to Automatic, the one beside it unchanged", "0.2.752",
+      what="One of two equal trucks gets Quality > Full detail as on the vehicle page, goes back to Automatic and gets it again, with the times; saved and opened; "
+           "rendered small (processor, draft): judge the open driver's door: floor, seat, dashboard and the door's inside, no dark wall behind it", order=2650.72)
+def scene_vehicles_full(ctx):                                            # task 1017a
+    import bpy
+
+    from ...blender import ops_truck_page as T, vehicles as B
+    from ...core.vehicles import spec as SP
+    scene = ctx.fresh(CRANE_A)
+    for o in [o for o in scene.objects if o.parent is None]:
+        o.location.x += 60.0                                             # the test crane out of the picture
+    note = T.full_test(scene, lambda name, s: ctx.metric(f"vehicles.{name}", s, "s"))
+    T.full_camera(scene, "Full detail")
+    _small_output(scene.fresing)
+    _update()
+    _cpu_still(ctx, scene, "vehicles_full", "A truck in full detail, the door open (processor, draft)", False)
+    blend = os.path.join(ctx.work, "vehicles_full.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    ctx.metric("vehicles.full_project", os.path.getsize(blend) / 1e6, "MB")
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    _check(sum(SP.is_full(B.spec(r)) for r in B.vehicles(bpy.context.scene)) == 1, "after opening the project the truck is no longer in full detail")
     return note
 
 

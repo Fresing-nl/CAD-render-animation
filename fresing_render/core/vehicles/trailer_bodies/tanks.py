@@ -72,10 +72,15 @@ def silo(v):
     for d in np.linspace(4.15, L - 1.15, _n(v, 2.7)):
         s.side_plate("SADDLE", "chassis", [(d - .12, -.05), (d + .12, -.05), (d + .06, .48), (d - .06, .48)], (.86, .89))
         s.box("SADDLE FOOT", "chassis", (d - .10, d + .10), (.54, .90), (-.08, -.03), .006, both=True)
-    s.tube("AIR PIPE", "stainless", [(1.25, .97, .20), (2.15, .97, .14), (3.35, .97, -.03), (L - 1.0, .97, -.03), (L - .5, .80, -.10)], .045, 10)
     ends = [(d, low - .12) for d, low in fun if d > v.ahead + OVER]     # (what lies over the truck runs down to the first valve)
     z1 = ends[-1][1]
-    s.tube("POWDER PIPE", "stainless", [(ends[0][0] - .15, 0, ends[0][1]), *((d + .2, 0, z) for d, z in ends), (L - .75, 0, min(-.44, z1)), (L + .02, 0, -.38)], .062, 12)
+    # The compressor connection on the front saddle feeds the discharge tee.
+    s.tube("AIR INLET", "steel", [(.75, .55, .07), (.75, .72, .07), (.75, 1.06, .07)], [.038, .06, .06], 12)
+    s.tube("INLET FLANGE", "stainless", [(.75, 1.04, .07), (.75, 1.07, .07)], .085, 12)
+    z = min(-.44, z1)
+    s.tube("AIR PIPE", "stainless", [(.75, .97, .07), (L - .52, .97, .065), (L - .46, .88, -.08),
+                                       (L - .46, .74, z), (L - .46, .05, z + .04)], .045, 10)
+    s.tube("POWDER PIPE", "stainless", [(ends[0][0] - .15, 0, ends[0][1]), *((d + .2, 0, z) for d, z in ends), (L - .75, 0, z), (L + .02, 0, -.38)], .062, 12)
     for d, z in ends:
         s.tube("FUNNEL VALVE", "steel", [(d, 0, z + .16), (d, 0, z - .06)], .10, 14)
         s.tube("VALVE LEVER", "red_hose", [(d, .08, z + .06), (d, .32, z + .08)], .012, 6)

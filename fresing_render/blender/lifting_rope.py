@@ -700,26 +700,25 @@ def rope_objects(crane) -> list:
 
 
 def evaluated_points(scene, crane) -> np.ndarray:
-    """The rope's middle line as Blender has it now (world, m): the polyline after the hooks."""
-    ob = rope_object(crane)
-    dg = bpy.context.evaluated_depsgraph_get()
-    ev = ob.evaluated_get(dg)
-    # the hooks' result is the mesh before the tube: read it from a copy without the tube
-    keep = ob.modifiers["FR rope tube"].show_viewport
-    ob.modifiers["FR rope tube"].show_viewport = False
+    """The first rope's centreline on this crane, in world metres."""
+    return evaluated_line(rope_object(crane))
+
+
+def evaluated_line(ob) -> np.ndarray:
+    """Read one rope after hooks and moving tangents, before the tube is swept (world metres)."""
+    tube = ob.modifiers["FR rope tube"]
+    keep = tube.show_viewport
+    tube.show_viewport = False
     try:
         lifting._update()
         ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
-        me = ev.to_mesh()
-        co = np.zeros(len(me.vertices) * 3)
-        me.vertices.foreach_get("co", co)
-        ev.to_mesh_clear()
+        co = np.empty(len(ev.data.vertices) * 3, np.float32)
+        ev.data.vertices.foreach_get("co", co)
+        M = np.array(ev.matrix_world)
+        return co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
     finally:
-        ob.modifiers["FR rope tube"].show_viewport = keep
+        tube.show_viewport = keep
         lifting._update()
-    M = np.array(ob.matrix_world)
-    co = co.reshape(-1, 3)
-    return (M[:3, :3] @ co.T).T + M[:3, 3]
 
 
 def falls_drawn(scene, crane) -> int:

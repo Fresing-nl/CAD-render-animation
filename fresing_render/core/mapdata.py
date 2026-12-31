@@ -31,8 +31,12 @@ POINTS_MOST = 8_000_000        # points of the map in memory
 TAG_MOST = 400                 # characters of one tag's value kept
 
 KINDS = ("road", "rail", "river", "water", "coast", "land", "building", "tank", "quay", "fence", "tree", "trees", "rail_point",
-         "rail_old")                               # the last two (task 0906a): turnouts, buffers …; lines without trains
-AREAS = ("water", "land", "building", "tank")      # always closed; a "quay" is a line or an area
+         "rail_old", "building_part", "building_relation", "water_feature", "terrain", "structure", "landmark", "passage")
+WATER_FEATURES = {"waterfall", "rapids", "weir", "dam", "lock_gate", "sluice_gate"}
+TERRAIN = {"cliff", "ridge", "arete", "peak", "saddle", "cave_entrance", "spring", "earth_bank"}
+STRUCTURES = {"embankment", "cutting", "tower", "chimney", "lighthouse", "windmill", "obelisk", "water_tower",
+              "communications_tower"}
+AREAS = ("water", "land", "building", "tank", "building_part", "building_relation")
 
 NO_ROAD = {"proposed", "construction", "razed", "abandoned", "disused", "planned", "demolished", "corridor", "elevator",
            "via_ferrata", "no", "bus_stop", "platform", "rest_area", "services", "traffic_island",
@@ -76,6 +80,7 @@ class Thing:
     nodes: tuple = ()
     rings: list = field(default_factory=list)
     open: list = field(default_factory=list)
+    members: tuple = ()  # building group: (role, typed id) pairs
 
     @property
     def is_area(self) -> bool:
@@ -132,6 +137,7 @@ class _Raw:
         self.rels: dict = {}             # number -> [members [(type, ref, role, points | None)], tags]
         self.count = 0
         self.bad_places = 0
+        self.older_download = False
         self.no_shape = 0
         self.damaged = 0
         self.remark = ""
@@ -214,7 +220,8 @@ def _ref(v):
 
 def _text(v) -> str:
     """A word of the map as a project can store it (JSON may hold half of a two-part letter)."""
-    return str(v).strip()[:TAG_MOST].encode("utf-8", "ignore").decode("utf-8")
+    word = str(v).strip()[:TAG_MOST]
+    return word if word.isascii() else word.encode("utf-8", "ignore").decode("utf-8")
 
 
 def _tags(d) -> dict:
@@ -328,7 +335,12 @@ def _load_json(raw: _Raw, data: bytes) -> None:
     o = d.get("osm3s")
     if isinstance(o, dict) and isinstance(o.get("timestamp_osm_base"), str):
         raw.date = o["timestamp_osm_base"][:10]
-    for e in d["elements"]:
+    # The new query prints a count before its elements, even in an empty square.
+    elements = d["elements"]
+    if str(d.get("generator", "")).lower().startswith("overpass") or (isinstance(o, dict) and "timestamp_osm_base" in o):
+        if not elements or not isinstance(elements[0], dict) or elements[0].get("type") != "count":
+            raw.older_download = True
+    for e in elements:
         if not isinstance(e, dict):
             raw.damaged += 1
             continue
@@ -511,6 +523,25 @@ def _old_rail(tags: dict) -> str:
     return next((k for k in RAIL_OLD if tags.get(f"{k}:railway") in RAILS), "") if not v else ""
 
 
+def _details(tags, area):
+    """Details shared by tagged points, lines and areas. Keep the original kind too."""
+    water = tags.get("waterway")
+    if water in WATER_FEATURES:
+        yield "water_feature", water, area
+    elif tags.get("lock", "no") != "no" or tags.get("lock_name"):
+        yield "water_feature", "lock", area
+    elif "whitewater" in tags or any(k.startswith("whitewater:") for k in tags):
+        yield "water_feature", "whitewater", area
+    if tags.get("natural") in TERRAIN:
+        yield "terrain", tags["natural"], area
+    if tags.get("man_made") in STRUCTURES:
+        yield "structure", tags["man_made"], area
+    tourism = tags.get("tourism")
+    landmark = tags.get("historic") or (tourism if tourism in ("artwork", "attraction") else tags.get("heritage"))
+    if landmark and landmark != "no":
+        yield "landmark", landmark, area
+
+
 def kinds_of(tags: dict, closed: bool) -> list:
     """What a way or an area with these tags is: [(kind, what, is an area)] – mostly one, none for what is left alone."""
     out = []
@@ -555,6 +586,16 @@ def kinds_of(tags: dict, closed: bool) -> list:
         out.append(("fence", tags["barrier"], False))
     if tags.get("natural") == "tree_row":
         out.append(("trees", "tree_row", False))
+    if area and tags.get("building:part", "no") != "no":
+        out.append(("building_part", tags["building:part"], True))
+    if not out:
+        if tags.get("tunnel") in ("culvert", "building_passage"):
+            out.append(("passage", tags["tunnel"], area))
+        elif "bridge:structure" in tags or "bridge:movable" in tags:
+            out.append(("passage", "bridge", area))
+        elif tags.get("covered", "no") != "no":
+            out.append(("passage", "covered", area))
+    out.extend(_details(tags, area))
     return out
 
 
@@ -645,11 +686,26 @@ def _things(raw: _Raw) -> tuple:
     things, missing, holes = [], 0, 0
     in_relation = set()                                # ways whose tags count through their relation
     members_of = {m[1] for _ref, (members, _t) in raw.rels.items() for m in members}
+    # A building relation groups outlines and parts. Never subtract parts as courtyard rings.
+    # A member sent only by the downward recursion has its role but no tags.
+    for members, tags in raw.rels.values():
+        if tags.get("type") != "building":
+            continue
+        for typ, ref, role, pts in members:
+            if typ != "way" or role not in ("outline", "part"):
+                continue
+            if ref not in raw.ways and pts:
+                raw.way(ref, None, pts, {})
+            if ref in raw.ways:
+                raw.ways[ref][2].setdefault("building:part" if role == "part" else "building", "yes")
     for ref in sorted(raw.rels):
         members, tags = raw.rels[ref]
-        if tags.get("type", "multipolygon" if tags.get("building") or tags.get("natural") else "") != "multipolygon":
+        group = tags.get("type") == "building"
+        default = "multipolygon" if tags.get("building") or tags.get("building:part") or tags.get("natural") else ""
+        if not group and tags.get("type", default) != "multipolygon":
             continue
-        kinds = [k for k in kinds_of(tags, True) if k[2]]
+        kinds = ([("building_relation", tags.get("building") or "yes", True)] if group else
+                 [k for k in kinds_of(tags, True) if k[2]])
         pieces, lost, had = [], 0, set()
         for typ, mref, role, pts in members:
             if typ not in ("way", None) or role not in ("outer", "inner", "", "outline"):
@@ -664,20 +720,22 @@ def _things(raw: _Raw) -> tuple:
             runs, miss = _line_of(raw, [way[0] if way else None, pts or way[1], {}])
             lost += bool(miss)
             pieces += [r[0] for r in runs]
-            if way is not None and role != "inner" and kinds and any(k[:2] in {(a, b) for a, b, c in kinds_of(way[2], True) if c}
-                                                 for k in kinds):
-                in_relation.add(mref)                  # an outline that repeats its relation's tags is drawn once
+            if way is not None and role != "inner" and kinds and not group:
+                # A repeated outline counts once, but it may also be a separate building part.
+                own = {(k, v) for k, v, area in kinds_of(way[2], True) if area}
+                in_relation.update((mref, k) for k, v, _ in kinds if (k, v) in own)
         if not kinds:
             continue
         rings, open_ = join_rings(pieces)
         rings = [r for r in (_ring_array(r) for r in rings) if r is not None]
         open_ = [np.asarray(o, float) for o in open_ if len(o) >= 2]
-        if not rings and not open_:
+        if not group and not rings and not open_:
             missing += 1
             continue
         holes += bool(lost)
         for kind, what, _a in kinds:
-            things.append(Thing(f"relation/{ref}", kind, what, tags, rings=rings, open=open_))
+            links = tuple((role, f"{typ}/{mid}") for typ, mid, role, _ in members) if group else ()
+            things.append(Thing(f"relation/{ref}", kind, what, tags, rings=rings, open=open_, members=links))
     for ref in sorted(raw.ways):
         way = raw.ways[ref]
         tags = way[2]
@@ -690,7 +748,7 @@ def _things(raw: _Raw) -> tuple:
             closed = _key(runs[0][0][0]) == _key(runs[0][0][-1])
         kinds = kinds_of(tags, closed)
         if not kinds:
-            missing += not closed and ref not in in_relation and ref not in members_of and any(
+            missing += not closed and ref not in members_of and any(
                 k[2] for k in kinds_of(tags, True))    # an area whose outline does not close
             continue
         if not runs:
@@ -699,7 +757,7 @@ def _things(raw: _Raw) -> tuple:
         holes += bool(miss)
         for kind, what, area in kinds:
             if area:
-                if ref in in_relation:
+                if (ref, kind) in in_relation:
                     continue
                 if miss:
                     rings, open_ = join_rings([r[0] for r in runs])
@@ -717,6 +775,8 @@ def _things(raw: _Raw) -> tuple:
                                         points=np.asarray(pts, float), nodes=tuple(ids)))
     for ref in sorted(raw.node_tags):
         tags = raw.node_tags[ref]
+        for kind, what, _ in _details(tags, False):
+            things.append(Thing(f"node/{ref}", kind, what, tags, points=np.asarray([raw.nodes[ref]], float), nodes=(ref,)))
         if tags.get("natural") == "tree":
             things.append(Thing(f"node/{ref}", "tree", tags.get("leaf_type") or "tree", tags,
                                 points=np.asarray([raw.nodes[ref]], float), nodes=(ref,)))
@@ -762,6 +822,8 @@ def read(*sources) -> MapData:
     m = MapData(things, box=raw.box, date=raw.date, incomplete=bool(errors))
     if errors:
         m.notes.append("The map service stopped before it was done: a part of this place is missing. Fetch it again.")
+    if raw.older_download:
+        m.notes.append("This map may lack newer details. Use Get it again to fetch them.")
     if holes:
         m.notes.append(_n(holes, "thing reaches", "things reach") + " past the edge of the map file: drawn as far as "
                        "the file goes.")

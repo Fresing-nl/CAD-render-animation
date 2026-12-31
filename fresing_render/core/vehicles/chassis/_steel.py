@@ -104,8 +104,15 @@ def loft(name, mat, sections, axis="x", angle=35, node="body", caps=True) -> Par
     for q in range(k - 1):
         T += [np.stack([q * n + i, q * n + j, q * n + n + j], 1), np.stack([q * n + i, q * n + n + j, q * n + n + i], 1)]
     if caps:
-        f = np.stack([0 * i[1:-1], i[1:-1], i[2:]], 1)
-        T += [f[:, ::-1], f + (k - 1) * n]
+        fan = np.stack([0 * i[1:-1], i[1:-1], i[2:]], 1)
+        for q in (0, k - 1):
+            f, r = fan, np.asarray(sections[q][1], float)
+            a, e = r[f[:, 1]] - r[f[:, 0]], r[f[:, 2]] - r[f[:, 0]]
+            way = a[:, 0] * e[:, 1] - a[:, 1] * e[:, 0]
+            if way.min() < -1e-9 < 1e-9 < way.max():                  # an outline that goes inwards somewhere: a fan would cover what is outside it
+                f = np.asarray(m3.triangulate([r if way.sum() > 0 else r[::-1]]))
+                f = f if way.sum() > 0 else n - 1 - f[:, ::-1]
+            T.append((f[:, ::-1] if q == 0 else f) + q * n)
     V, T = np.concatenate(V), np.concatenate(T)
     c = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
     if np.einsum("ij,ij->", V[T].mean(1) - V.mean(0), c) < 0:
@@ -163,17 +170,21 @@ def strap(name, mat, sec, x, w, t=.004, axis="x") -> Part:
     return loft(name, mat, [(x - w / 2, c), (x - w / 2, o), (x + w / 2, o), (x + w / 2, c)], axis, 30, caps=False)
 
 
-def bellows(z0, z1, at, r=.14, n=22, near=True, node="body") -> list:
-    """An air spring between ``z0`` (its piston's foot) and ``z1`` (the plate under the frame)."""
+def bellows(z0, z1, at, r=.14, n=22, near=True, node="body", high="") -> list:
+    """An air spring between ``z0`` (its piston's foot) and ``z1`` (the plate under the frame). ``high`` = what its bag and plate move with
+    when that is not ``node``: the piston then reaches up into the bag, so it can go in and out of it."""
     h, x, y = z1 - z0, at[0], at[1]
     p = .36 * h
     prof = [(0, h), (r * .80, h), (r * .82, h - .008), (r * .90, h - .012), (r * .99, h - .035), (r, h * .72), (r * 1.01, h * .52), (r * .985, h * .40), (r * .92, h * .325), (r * .80, h * .30), (r * .70, h * .33), (r * .66, h * .38)]
     foot = [(r * .655, h * .42), (r * .67, p * .8), (r * .72, .02), (r * .74, .006), (r * .74, 0), (0, 0)]
+    if high:
+        foot = [(0, h * .80), (r * .60, h * .80), (r * .64, h * .76), *foot[1:]]
     if plain():
         prof, foot, n = fewer(prof, .008), fewer(foot, .010), min(n, 10)
-    out = [revolve("AIR SPRING", "rubber", prof, n, "z", 32, node), revolve("AIR SPRING FOOT", "black", foot, n, "z", 32, node)]
+    top = high or node
+    out = [revolve("AIR SPRING", "rubber", prof, n, "z", 32, top), revolve("AIR SPRING FOOT", "black", foot, n, "z", 32, node)]
     if near:
-        out.append(revolve("AIR SPRING PLATE", "chassis", [(0, h + .010), (r * .86, h + .010), (r * .88, h + .006), (r * .88, h), (0, h)], n, "z", 32, node))
+        out.append(revolve("AIR SPRING PLATE", "chassis", [(0, h + .010), (r * .86, h + .010), (r * .88, h + .006), (r * .88, h), (0, h)], n, "z", 32, top))
     return [q.moved(t=(x, y, z0)) for q in out]
 
 
@@ -260,14 +271,22 @@ def u_bolts(x, y, z0, z1, wide=.12, gauge=.10, r=.011, node="body", close=True) 
     return out
 
 
-def shaft(p0, p1, r=.055, n=16, close=True, node="body") -> list:
+def shaft(p0, p1, r=.055, n=16, close=True, node="body", socket="") -> list:
     """A propeller shaft with a universal joint at each end."""
     p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
     L, out = drawn(p1 - p0), []
-    out.append(turned("PROPSHAFT", "chassis", [(0, .10), (r * .62, .10), (r * .75, .13), (r, .17), (r, L - .30), (r * .82, L - .27), (r * .70, L - .25), (r * .70, L - .15), (r * .62, L - .10), (0, L - .10)], p0, p1, n, 30, node))
-    if not close:
-        return out + [turned("PROPSHAFT JOINT", "castiron", [(0, 0), (.075, 0), (.075, .02), (.045, .05), (.045, .11)], a, b, 8, 30, node) for a, b in ((p0, p1), (p1, p0))]
-    for a, b in ((p0, p1), (p1, p0)):
+    # Two overlapping halves slide in one another. Each carries its own joint
+    # so both flange centres can follow the suspension without stretching steel.
+    if socket:
+        middle = L * .5
+        out.append(turned("PROPSHAFT", "chassis", [(0, .10), (r * .62, .10), (r, .16), (r, middle + .055), (r * .78, middle + .07), (r * .72, middle + .07)], p0, p1, n, 30, node))
+        out.append(turned("PROPSHAFT", "chassis", [(0, .10), (r * .62, .10), (r * .70, .15), (r * .70, middle + .07), (0, middle + .07)], p1, p0, n, 30, socket))
+    else:
+        out.append(turned("PROPSHAFT", "chassis", [(0, .10), (r * .62, .10), (r * .75, .13), (r, .17), (r, L - .30), (r * .82, L - .27), (r * .70, L - .25), (r * .70, L - .15), (r * .62, L - .10), (0, L - .10)], p0, p1, n, 30, node))
+    for a, b, node in ((p0, p1, node), (p1, p0, socket or node)):
+        if not close:
+            out.append(turned("PROPSHAFT JOINT", "castiron", [(0, 0), (.075, 0), (.075, .02), (.045, .05), (.045, .11)], a, b, 8, 30, node))
+            continue
         d = (b - a) / L
         R = turn_to(d)
         out.append(turned("PROPSHAFT FLANGE", "castiron", [(0, 0), (.080, 0), (.080, .014), (.058, .022), (0, .022)], a, b, 20, 30, node))

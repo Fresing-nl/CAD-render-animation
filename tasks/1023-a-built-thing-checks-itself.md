@@ -122,6 +122,55 @@ Since 1023d the rope of a built-in crane meets its wheels at every boom position
 
 **Open points.** The solid filters favour precision and can miss unrecognised names, small penetrations or already joined parts. Steering from axle flags is approximate. Full groove, order, fall and tangent checks require the reeving data available on the lifting model. Unlabelled ship and vehicle lines get geometric checks only. The D/d figures use the project's M5 rule and the angle limits are drawing checks. At 160 m the detached platform maker itself failed in `boats/ship_parts/semi_dress.py` line 154 with a reversed range for the roof fittings. Used the 201.6 m model for proof and left the maker untouched.
 
+### 1023f · Wheels and rails · 30 Dec 2026
+
+Built on `task/1023f-wheels-and-rail-mended` from main `224de922d` with 1023a `ccce9b7a8`. Only [the findings](https://github.com/Fresing-nl/CAD-render-animation/blob/c12c49e574/tasks/1023/FOUND-f.md) went to main, with `[skip ci]`. No queue entry. The brief specified GPT-6.3 Astra · Medium. The session identifies itself as Codex on GPT-6 and does not expose its picker label or effort. Medium suited the local fixes. No subagents.
+
+**First check.** All four original telehandlers added to a Blender 5.2.3 scene with `blender.vehicles.add(..., lights=False)` on Linux. That path bakes Near and Light. The separate Close-up maker stopped at the empty tyre join on all four. It now draws the specified 18 or 20 lugs per side. The newly reachable nose and head cylinder overlap is in the findings. The rig substitutions in 1023b are different drawings.
+
+**Recheck.** Same 1023a detailed check, no allowances, using the [1023b recipe](1023/FOUND-all.md). Each cell gives visible/all flags before → after. A single number means unchanged. Zero means no flags. The held column uses the three seeds in order with the chosen design's usual body.
+
+| Kind | Default | 10231 | 10232 | 10233 | Held |
+| --- | --- | --- | --- | --- | --- |
+| [telehandler](1023/f/telehandler0.jpg) | stop → 3/5 | stop → 3/5 | stop → 4/5 | stop → 3/5 | |
+| [rope_crawler](1023/f/rope_crawler0.jpg) | 2/2 → 0 | 2/2 → 0 | 2/2 → 0 | 2/2 → 0 | |
+| [forklift](1023/f/forklift0.jpg) | 1/2 → 0 | 0 | 0 | 0 | |
+| [wheel_loader](1023/f/wheel_loader1.jpg) | 0 | 2/2 → 0 | 0 | 0 | |
+| [spmt](1023/f/spmt2.jpg) | 0 | 0 | 6/12 → 0 | 6/12 → 0 | |
+| [van](1023/f/van0.jpg) | 2/3 → 0 | 2/3 → 0 | 0 | 0 | |
+| [truck](1023/f/truck1.jpg) | 44/48 | 9/16 → 9/14 | 6/10 | 8/15 → 7/12 | |
+| [bus](1023/f/bus1.jpg) | 0/1 | 2/2 → 0 | 0 | 0 | |
+| [semi_tank](1023/f/semi_tank4.jpg) | 0 | 0 | 0 | 0 | 2/2 → 0 · 2/2 → 0 · 0 |
+| [rail_wagon](1023/f/rail_wagon0.jpg) | 14/14 → 6/6 | 8/8 → 0 | 7/9 → 2/4 | 2/2 → 0 | 12/12 → 4/4 · 4/4 → 0 · 2/2 → 0 |
+| [rail_loco](1023/f/rail_loco3.jpg) | 0 | 2/2 | 0 | 4/4 → 2/2 | |
+| [rail_coach](1023/f/rail_coach0.jpg) | 4/4 → 0 | 12/14 → 0 | 0/2 | 0/1 | |
+
+**Pictures and motion.** The links show the relevant maker meshes in isolation, perspective from 3 m, orange for the part to follow. The first tyre view records the stop. Verified both pendant ends on the tapered boom's pin clear of the wheel at 49 boom angles, 30–78°. Both hoses meet the grab feed block at 76 opening angles, 0–75°, varying lift, tip and steering with the opening. The fender ends behind the sliding fork bars. Both van tyres clear the floor mesh at every degree from −30° to +30°. The handbrake equaliser clamps to the rear axle. The dual-wheel dampers hang inside the rail, the sensor lead runs forward of the beam and the intake ends in a filter on the rail. The transporter manifold sits on the deck rib clear of the turn motor. The roof pipe meets all five bottle valves. The silo air line goes from the front saddle fitting to the powder discharge. Wagon levers carry the rods, the web supports the plates and a draw pocket joins the fixed bar to the end beam. The automatic coupler pipes reach the bearing. The coach spring seats carry the roll links and the pipes turn up into the floor. No changes to limits, nominal dimensions, masses, control names or saved fields.
+
+**Other drawings.** Compared the relevant branches before editing. 0891d `9aed1755` and 0891c `1f1c75eb` draw newer machines and leave the legacy calls. 0891f `13c3ee62` retains the grab feeds. 0905c2 `746b0b36` retains the goods brake rods and container plates. 0884f `9f8e4500` retains the open silo line. The following replacements stay with their tasks. The counts above use this branch, without importing those replacements.
+
+- 0888e `a9772b41` replaces the rest with a panel between floor poles. 0905c1 `c1b78ae3` has the upper lamp housing and foot in `trains/walk.py`. 0905c2 replaces the plain tank ladder with a platform and ladder or a side climb in `trains/body_tank.py`.
+- 0884d `1f93caef` and 0884i `ab1aeddb` supply the flap rail and guard arms, including the small wheels. 0884g `851dc1fd` and 0884h `876bbe79` still use the common flap. The original scan still flags flaps on semi_flat, semi_container, semi_tipper, semi_low, trailer_drawbar, trailer_car and trailer_link pending those branches. Recheck the combined drawings after landing.
+- Truck lines remain with 1019a. The wagon loop, tank saddle and bridge beam, coach door probes and unrelated warnings remain for separate checks. No change to crane reeving, the knuckle ram or the checker. The pose samples do not certify every possible combination.
+
+**Tests.** Linux, Blender 5.2.3 Python. Reproduced the four join errors and the original contact failures before the edits. All 18 new cases passed across `test_wheels_rail_fits.py`, `test_van_wheel_fit.py` and `test_rail_fits.py`. Repeated the three affected cases after the final filter bracket and spring cap adjustments. Both app insertion checks passed for all four draws. The wider run started during development and passed 366 tests covering truck chassis, machine tools, SPMT, train and coach drawings, bus drawings and the checker. A focused selection including the trailer body limits passed 62 tests and the legacy machine selection passed 13. These runs overlap. The guide built and the local CI precheck passed.
+
+**For the lead.** One [full run requested at 33098d38b5](https://github.com/Fresing-nl/CAD-render-animation/commit/33098d38b5921e8a05f9f3eb056a252fe89179db). Git over HTTPS works here. The Cloud repository setting blocks the GitHub API (HTTP 403), so the Actions verdict and Windows results remain unverified. Please check that run before queueing.
+
+#### 1023f · Follow-up to run 52835411533 · 31 Dec 2026
+
+Fetched main at `211cbeea0b` and read the 31 December answer. The owner asked to leave merges and queueing to the lead. All changes stayed on `task/1023f-wheels-and-rail-mended`. The session reports Codex on GPT-6 and exposes no picker label or effort.
+
+Reproduced all six failing cases on the original branch. The existing tolerances and triangle budgets stayed in place.
+
+- Long Square and Town omitted the canister and bracket at Light and Far. The largest outline errors were 119 / 128 mm and 178 / 158 mm respectively. Both levels now draw the filter and its saddle before simplifying the pipe. Only Close-up rounds the saddle edges. Both cabs pass the 35 / 110 mm limits.
+- The Town crew cab's moulding reached into the 245/70R17.5 tyre envelope at −30°. The Town lip now projects 20 mm into the arch instead of 30 mm. The other cabs keep their profiles.
+- On the 16 t forklift with the pipe grab, the feed block overlapped the upper fork bar by 17 mm at 1.47 m lift and 44° opening. It now sits on top of the lower grab beam. The loader test checks contact with that beam as well as both hoses.
+
+Linux, Blender 5.2.3 Python. On the revised parts, 32 Town and Long Square Near and Far tests passed, including all seven sizes and steering from −50° to +50°. Five more Town tests passed for wheel room, cab motion and agreement between levels. All eight machine collision cases and the three truck and loader fitting cases passed. The loader case ran in both machine and fitting checks and is counted once. Left the local-run and timeout cases to their owners.
+
+The two intermediate pushes used `[skip ci]`. The final push requests one full run. The Cloud repository setting blocks reading the Actions result here.
+
 ### 1023d · Second AI · 30 Dec 2026 · Stopped for the lead
 
 **The hook itself enters the AT-40 carrier.** At 61.5° luff, zero extension and zero slew, Hoist 9,900 mm puts the hook saddle at 1,310.4 mm, inside the deck plate from 1,280 to 1,340 mm. At 11,000 mm the saddle is still 210.4 mm above ground. All five block sheaves intersect the chassis and front outrigger beam. The ten falls cross the deck or beam. Moving the lead or enlarging its wheels leaves this obstruction in place. Clearing the carrier at these settings would require changing the hook position or the carrier, or excluding obstructed poses. Stopped under point 3 and the scope rule in SECOND-AI.md.
@@ -159,6 +208,46 @@ Since 1023d the rope of a built-in crane meets its wheels at every boom position
 **Check against the entire base revision.** Alternated two Blender processes in the order before, after, after, before six times, each loading its own version of the AT-40 from disk with its own code. Same four CPUs and cube scene as above, five warm-up moves and 80 timed moves per batch. Combined 3.03 → 3.11 ms, hoist 2.74 → 2.92 ms. Median paired changes were +0.11 and +0.12 ms respectively. The head and block move with the normal hook modifiers, with an additional Geometry Nodes calculation for the span from the working layer to the first fall.
 
 **Full run.** [The corrected code at 26e9964f9 passed](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52852483161), including all six groups that failed in the first run. 163 jobs passed, eight skipped, 24.4 minutes elapsed. The final push adds this report and the repeat timings.
+
+### 1023j · Second AI · 31 Dec 2026
+
+**Change.** Built on 1023d at `176853a89`. The export reads the wheel centres, signed pitch radii, lanes and head directions from the crane's saved tangent nodes. The page calculates the common tangents and short arcs as the parts move. The drum winding's scale gives the current layer. Hoist sliders now carry that scale and include both ends of each layer change. Film uses its existing scale track. Falls, slings and older ropes keep their hook points. Updated the guide and What's new.
+
+**Before and after.** The old test turned off the tangents along with the tube. Keeping the tangents on exposed eight failures, up to 187.86 mm on the tandem lift. The new test compares every vertex before the tube is swept. Across 924 rope positions on the 12 built-ins, including both lines on the three twin winches, the page's Python calculation differed from evaluated Blender by at most 0.025 mm. The sweep varies slew, boom joints and winding with exact carrier matrices. Separate tests include the exported clips and their rounding.
+
+**Environment.** Four CPU cores, Linux, software Chromium. Direct file navigation here returned `ERR_BLOCKED_BY_ADMINISTRATOR`. For local browser checks Playwright supplied the exported HTML in memory and blocked other requests. The committed browser tests still open the files directly. The guide built and the new paragraph is in the HTML.
+
+**Playback.** All 15 web rope tests passed. The two AT-100s at five slider positions were within 0.129 mm in Chromium. The AT-40 Film at four frames was within 0.063 mm. Its 12 m hoist crosses a layer change. Five slider settings in the exported data agreed with Blender to 0.144 mm. Switching from Film to the slider and back across the layer in Chromium agreed with the page calculation to 0.029 mm. These are sample maxima against a 2 mm target. The contacts are solved at each pose, without interpolating between recorded contact points.
+
+**Other checks.** 57 tangent and lead motion tests passed. Of 24 additional slider, composite and follower tests, 23 passed together. One existing slider check read the previous frame after 300 ms. It passed on repeating with the local probe waiting for the frame and playback to finish. The rope tests now wait for a drawn frame. JavaScript syntax and git diff checks passed.
+
+**Size and speed.** The same tandem export grew from 3,321,009 to 3,322,649 bytes (+1,640). With both files loaded, alternating before / after / after / before, 100 slider positions per batch, two warm-up rounds and six measured rounds, median time for the pose and tube update went from 1.24 to 0.86 ms. The ranges overlapped widely (0.66–2.36 and 0.56–3.22 ms). On the original short AT-40 Film the page grew from 4,070,746 to 4,073,473 bytes. Median mixer and tube update time went from 0.076 to 0.154 ms across ten warm batches of 500 updates per version. These are CPU timings without drawing the picture. The machine was shared with tests. No speed gain claimed.
+
+**Handoff.** One final [full run] push on `task/1023j-web-ropes`. GitHub Actions status is unavailable under this environment's Git-only access. The lead should check the verdict and direct-file browser tests. Only the running row went to main. No queue entry or merge into main. No subagents. The brief names GPT-6.3 Astra · Medium. The session identifies as Codex on GPT-6 without a verifiable picker label or effort. Medium was a reasonable fit for adapting the existing solver.
+
+#### 1023j · Midday follow-up · 31 Dec 2026
+
+Reproduced [run 52877721997](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52877721997) on Linux with Blender 5.2.3. At 25% West was 187.43 mm off. Both checks used the right page calculation but compared it with the positions of Blender's hooks, before the wheels moved the contact points. The export already included the wheel data. The finished 1023d commit `176853a89` is an ancestor of both this branch and main.
+
+The PC check and Learning hub now read each evaluated rope with just its tube hidden. The hook and tangent modifiers stay on. The tube returns to its previous state even if the read fails. Both checks keep their 1 mm limit. Added 25% to the tandem sweep and compared the two ropes there with a separate mesh read. No change to the exported page in this follow-up.
+
+The Learning hub built the multi-crane project and passed `tour.multi_lift_page` at 50%, including the CPU render.
+
+With Playwright supplying the startup and exported pages in memory, `web3d.multi_lift` passed. At 25%, 50% and 100% the worst rope difference was 0.14 mm. Chromium also matched the app’s part positions at 50%. Only the local browser launch and page delivery differed. All comparisons ran unchanged.
+
+Across `test_web3d_rope`, `test_lifting_tangents`, `test_lifting_rope_way` and `test_lifting_place_0687`, 80 passed and two browser tests skipped. Both passed separately in software Chromium with Playwright supplying the exported HTML in memory and blocking other requests. This covered six tandem positions, four Film frames and the return to slider control. Managed Chromium blocked direct file and data URLs. The ordinary PC check passed the comparisons but timed out starting Chromium. Direct file opening and Windows still need the GitHub verdict.
+
+This is the second full run for 1023j after the first exposed the stale comparisons. Git-only access here excludes the Actions API. No queue entry or merge. No subagents. Codex reports GPT-6 without a verifiable picker label or effort setting. The brief's Medium effort fits this correction.
+
+#### 1023j · Afternoon follow-up · 31 Dec 2026
+
+Brought main through `c5b73c538` into the task branch, including 1022. Kept both branches’ reports. Reproduced both list failures from [run 52965427306](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52965427306). Regenerated each list with its test’s `--write` command. The diff and a separate JSON comparison against main showed exactly two changed values. The PC check’s `web3d.multi_lift` code fingerprint and the tour’s `multi_lift` set fingerprint now cover the corrected rope comparison. The only tour function changed was the page check. No app, test logic or tolerance changes this afternoon.
+
+**Render server.** Tried `ci_real_app.py --only renderserver` once after bringing in main. It stopped before the checks. The installed Blender 4.3.2 rejected the extension, which requires 5.2, and the virtual display failed to open. The official Blender 5.2.3 download returned HTTP 403. All nine panel tests passed with bpy 5.2.3 and a local receiver, including Remove and the row disappearing. The full real-app sequence including server cleanup still needs the GitHub result. Left the server untouched.
+
+**Local results.** All five split-list tests passed, including both earlier failures. Together with the web rope and lifting tangent tests, 71 passed and two direct-file browser checks skipped because the browser probe failed. With the panel tests, 80 passed in total. Git diff checks passed.
+
+**Handoff.** Third full run for 1023j, requested after the second exposed the stale lists. This environment permits Git access only for GitHub, so the Actions verdict is for the lead to check. No queue entry or merge into main. No subagents. Codex identifies as GPT-6. The picker label and effort are unavailable here. The brief’s Medium effort suited this correction.
 
 ### 1023e – Ships mended
 
