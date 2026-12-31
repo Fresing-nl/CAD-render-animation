@@ -996,7 +996,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1035f | **Drives and the ground round every building** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | waits: 1031c READY (31 Dec) | tasks/1035-the-whole-world.md |
 | 1035g | **Canals and waterways: banks, locks, marks** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (31 Dec) | tasks/1035-the-whole-world.md |
 | 1035h | **Rivers and waterfalls from real data** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (31 Dec) | tasks/1035-the-whole-world.md |
-| 1035i | **Waters that look different: sixteen kinds** (owner 31 Dec) – pictures for his OK | worker | Opus · High | open – can start (31 Dec) | tasks/1035-the-whole-world.md |
+| 1035i | **Waters that look different: sixteen kinds** (owner 31 Dec) – pictures for his OK | worker | Opus · High | running (31 Dec) – `claude/amazing-babbage-enzfxz` | tasks/1035-the-whole-world.md |
 | 1035j | **Green of every kind: 30 kinds of land, parks, heights, seasons** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **running** (second AI) – `task/1035j-green` | tasks/1035-the-whole-world.md |
 | 1035k | **A real building from the map's own parts** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (31 Dec) | tasks/1035-the-whole-world.md |
 | 1035l | **Churches, mosques, temples: sixteen types** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start, from `task/1018u-styles-in-one` (31 Dec) | tasks/1035-the-whole-world.md |
