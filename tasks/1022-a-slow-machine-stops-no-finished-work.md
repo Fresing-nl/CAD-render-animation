@@ -167,9 +167,9 @@ What held from the start: a killed process, two slow pieces at once, a red file 
    `test_server_0990b.py::test_100_interrupted_films` red twice with two different seeds: its made-up full disk struck before a slow machine had made
    the first picture, and the test asks for one. Seen here in 1 of 60 tries on an overloaded machine. No picture is lost; the test now waits for the
    first one (0 of 120), and is still red when pictures disappear. The render server's app test waits too now (run 5).
-7. The branch's last full run, with these two: still going when this was written.
+7. **52878605713 (c802eb1): green at the first try**, all 170 jobs, no piece stopped (suite and real-app pieces 13.2 min at most). This is the run the task is queued on.
 
-**Five full runs in a row (2 to 6) without a stopped piece**, on slow machines too: no suite or real-app piece above 13.8 of its 19 minutes. Seven runs instead of one: three reds were
+**Six full runs in a row (2 to 7) without a stopped piece**, on slow machines too: no suite or real-app piece above 13.8 of its 19 minutes. Seven runs instead of one: three reds were
 my own tools' tests, met only on GitHub (they now run here in a copy of a GitHub job), three were tests of others that a slow machine turned red.
 
 ### Open
