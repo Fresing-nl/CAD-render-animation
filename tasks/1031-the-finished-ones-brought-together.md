@@ -113,6 +113,10 @@ lamp was not named once a building had changed too (mended, with a test; the que
 tasks; `test_map_to_pieces` "ten seconds" and `test_nasty_rails` "one line" are red with other programs running and green alone. PC check line `maker.place_things`: OK, 28 s.
 **Not tried:** Windows by hand, a graphics card, a real fetch, 4 km² with both choices on (a place takes 4,000 loose things, the page says the rest).
 
+**Full runs:** 52975995856 stopped by hand's own next push (the lamp not named, above). 52976832565 red in two pieces: the app's own search did not find the new guide
+section by its question (mine: its words were missing in `docs/SEARCH-WORDS.md`), and the lifting-gear canvas drew 190 pieces in 157.6 ms where 150 is allowed (by the
+clock; nothing of it is changed here). 52981074797: the run after both, still going when this was written.
+
 **For others:** 1020k (planners): like cars in a row; the hedge of an orchard. 1028a draws bins, cabinets, skips, car parks, sports lines: add the kind in
 `core/place_things.py` (`LATER` → a shape) and `blender/maker_things.py`. 0906b: merge `main`, its tick belongs beside the two new ones in box 4.
 **Model and effort:** right; no subagents. Branches that can go once this has landed: those named in the rows of the joined tasks, but not `claude/happy-carson-hpsg2t`.
