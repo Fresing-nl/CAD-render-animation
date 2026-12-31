@@ -9,3 +9,153 @@ The [earlier reading and linked sheets](../REF-inside.md#real-choices-side-by-si
 - In the three long-distance examples the roof gains 340 then 150 in clear height. The lower bunk still tops out at 2000 across × 815 deep × 160. Spend the height on header storage or an upper bunk. Check its folded position against rear cupboards.
 - Subtracting the height over the middle from that at the side gives 90 in one family and 440 in another, including an electric sleeper. A flat aisle is a separate choice. A console skirt would miss the floor or penetrate it by 350 if exchanged unchanged.
 - Choose the driving side before the table, names and hanging trim. Keep the lettering readable from outside on either side. A dashboard corner that looks empty from outside can hide a person close to the cab from the driver's eye.
+
+## Photo ledger
+
+Opened individual photographs, including details and reverse angles. These are views, not independent drivers. Follow the links for attribution and full frames. Names identify sources only. Use original unmarked shapes, textiles, graphics and characters throughout. Treat shiny, grained and stitched surfaces as appearances unless the source specifies composition.
+
+| View | What to take from it |
+|---|---|
+| [c32](https://commons.wikimedia.org/wiki/File:DAF_XF_Cockpit.jpg) | DAF XF · navigation box above the wood-look return, small separate controller lower down |
+| [c34](https://commons.wikimedia.org/wiki/File:Driving_cab_berths_of_Mercedes-Benz_Actros_C_2658_%2820240923122750%29.jpg) | Mercedes Actros · two levels, hanging straps, dark curtain collected at each end of the rear glass |
+| [c35](https://commons.wikimedia.org/wiki/File:Driving_cab_of_Mercedes-Benz_Actros_C_2658_%2820240923122853%29.jpg) | Same type from the door · slim column below a thick wheel, deep clearance behind seat back needed |
+| [c36](https://commons.wikimedia.org/wiki/File:Driving_cab_pax_seat_of_Mercedes-Benz_Actros_C_2658_%2820240923122814%29.jpg) | Reverse view · passenger armrest, drawer front below mattress, pockets in door |
+| [c55](https://commons.wikimedia.org/wiki/File:Inside_Volvo_FM.jpg) | Volvo FM · right drive, long lever boot beside the foot mat, almost vertical fascia |
+| [c56](https://commons.wikimedia.org/wiki/File:Interieur_Scania_%289408984594%29_%282%29.jpg) | Scania show trim · pale wheel and column, scalloped pelmet, padded dash return and matching quilt overhead |
+| [c57](https://commons.wikimedia.org/wiki/File:Iveco_truck_interior.JPG) | Iveco · two large dials and bank of small ones behind a thin rim |
+| [c70](https://commons.wikimedia.org/wiki/File:LKW-Fahrerhaus_Scania.JPG) | Scania cutaway · side hatch under bunk occupies space that looks free from the aisle |
+| [c76](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_Actros_1845-Cab.jpg) | Actros · exposed adjustment switches above black seat bellows, grab rail forward of cushion |
+| [c77](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_Actros_Inside_01.jpg) | Actros · wood-look inserts on wheel repeat centre face, individual scoops below |
+| [c78](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_Actros_Inside_02.jpg) | Companion angle · pairs of cup wells extend around the passenger end |
+| [c80](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_Actros_MP4_Cockpit.jpg) | Actros · auxiliary screen stands off right edge, still needs space behind for mount |
+| [c81](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_Actros_neu_Innenraum.jpg) | Actros · silver return surrounds two raised cups and frames outboard vent |
+| [c91](https://commons.wikimedia.org/wiki/File:Scania_28_Longline_Innen.jpg) | Scania long cab · tall divider, open space beyond front seat and cup pocket low down |
+| [c92](https://commons.wikimedia.org/wiki/File:Scania_Nextgen_R530_V8_-_Pennings_Transport_-_Trailer_Trucking_Festival_2025_%282%29.jpg) | Dutch show cab · red seat edges, cream tufted ceiling, patterned carpet and tied drape meet at door |
+| [c93](https://commons.wikimedia.org/wiki/File:Scania_Nextgen_R650_V8_-_Kleinjan_Transport_-_Trailer_Trucking_Festival_2025_%283%29.jpg) | Second Dutch build · pin lights between dimples, sunroof cut through pattern, light rim, long angled lever |
+| [c94](https://commons.wikimedia.org/wiki/File:Scania_truck_cockpit,_DRIVE._Volkswagen_Group_Forum,_Berlin_%281X7A3953%29.jpg) | Scania section · central floor rise separates two distinct seat pans, dash curls around one |
+| [c109](https://commons.wikimedia.org/wiki/File:Trans_Web_Scania_R450_TOPLINE_Cockpit.jpg) | Scania right drive · loose slip above radio bank, swivel vents low by tunnel |
+| [c114](https://commons.wikimedia.org/wiki/File:Upper_crew_berth_of_Mercedes-Benz_Actros_C_2658_%2820240923122857%29.jpg) | Actros top bunk · net hangs below lip, suspended leading edge leaves recess around end |
+| [c117](https://commons.wikimedia.org/wiki/File:Volvo_FH_003_fahrer.jpg) | Volvo FH · shallow central cubby, circular socket at floor console, spoke gaps reveal switches |
+| [c179](https://commons.wikimedia.org/wiki/File:Dafmuszerfal.jpg) | DAF · display recessed behind high hood, multi-button spoke pads proud of rim junction |
+| [c191](https://commons.wikimedia.org/wiki/File:Inside_Scania_164.jpg) | Scania right drive · mottled pale seat cover, blank switch holes, floor lever offset inward |
+| [c194](https://commons.wikimedia.org/wiki/File:Iveco_S-Way_Interior.jpg) | Iveco · cut bottom wheel, light cluster surround, twin vents directly below map display |
+| [c201](https://commons.wikimedia.org/wiki/File:MAN_interior454.jpg) | MAN · vertical handset cradle to inside of driver, silver spoke edging echoes door |
+| [c202](https://commons.wikimedia.org/wiki/File:MAN-TGX500-cockpit.jpg) | MAN · screen set back on ledge separate from switch bank, driver controls on both spokes |
+| [c204](https://commons.wikimedia.org/wiki/File:Mercedes-benz_actros_5_cabin_digital_mirror_double_steering_wheel.jpg) | Actros training layout · two steering positions and tall pillar screens, exclude from normal passenger layouts |
+| [c206](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_NG_Fahrerplatz.jpg) | Mercedes NG · large two-spoke wheel, tall lever and short straight switch columns |
+| [c285](https://commons.wikimedia.org/wiki/File:Trans_Web_Scania_R450_TOPLINE_Sleeper_area.jpg) | Scania sleeper · flexible reading stalk above bunk, roof hatch stays clear of sloping headboard |
+| [c15](https://commons.wikimedia.org/wiki/File:1984_GMC_General;_Dual_Headlights-Dashboard.JPG) | GMC · deep column boss, narrow wheel and visibly faded fascia around instruments |
+| [c20](https://commons.wikimedia.org/wiki/File:American_truck_dash_board.jpg) | US dash front elevation · several independent flat wood-faced switch plates alongside glovebox |
+| [c40](https://commons.wikimedia.org/wiki/File:Freightliner_Columbia_cab_interior_pic10.jpg) | Freightliner · wide rounded hub, small lower opening, equipment display angled to driver |
+| [c41](https://commons.wikimedia.org/wiki/File:Freightliner_M2_Dash_Switch.jpg) | Freightliner · extinguisher tucked horizontally under projecting knee pod, small loose pack above it |
+| [c42](https://commons.wikimedia.org/wiki/File:Freightliner_M2_tractor_pic13.jpg) | Freightliner · large add-on monitor overlaps radio face, separate yellow pull knob |
+| [c51](https://commons.wikimedia.org/wiki/File:IDEC_in_Kenworth_T300_cab_interior.jpg) | Kenworth · rectangular lower equipment cassette, isolated switch bank, unoccupied dash area |
+| [c53](https://commons.wikimedia.org/wiki/File:Inside_Freightliner_Century.jpg) | Freightliner right drive · glossy segmented rim and separate fleecy cover over base |
+| [c54](https://commons.wikimedia.org/wiki/File:Inside_Mack_Granite.JPG) | Mack · burgundy quilt on door, red inserts on ribbed seats and bright metal spokes |
+| [c66](https://commons.wikimedia.org/wiki/File:Kenworth_driving_cab,_Kenworth_Dealer_Hall_of_Fame,_2015_%2801%29.JPG) | Kenworth · burl-look overhead door, radio below, dash wraps behind lever |
+| [c67](https://commons.wikimedia.org/wiki/File:Kenworth_driving_cab,_Kenworth_Dealer_Hall_of_Fame,_2015_%2802%29.JPG) | Second angle · exposed gear gaiter, inner armrest sweeps through aisle |
+| [c68](https://commons.wikimedia.org/wiki/File:Kenworth_driving_cab,_Kenworth_Dealer_Hall_of_Fame,_2015_%2803%29.JPG) | Wider angle · padded roof rail and overhead net at passenger side, clear central aisle edge |
+| [c69](https://commons.wikimedia.org/wiki/File:Kenworth_driving_cab,_Kenworth_Dealer_Hall_of_Fame,_2015_%2804%29.JPG) | Kenworth sleeper · pale diamond quilt continues around speaker, narrow cupboards above mattress |
+| [c172](https://commons.wikimedia.org/wiki/File:Bakersfield,_%28CA%29_Tableau_de_bord_d%27un_truck_Kenworth_360.jpg) | US detail · coiled lead descends across two rows of gauges, device clamp on left |
+| [c173](https://commons.wikimedia.org/wiki/File:Bakersfield,_Dashboard_Truck_Freightliner_cascadia_at_Flying_J_Travel_Plaza.jpg) | US oblique · projecting bright gauge rings catch light at different heights from flat backing |
+| [c189](https://commons.wikimedia.org/wiki/File:Inside_Kenworth_conventional.jpg) | Kenworth · paired dark cup moulding beside raised lever, smaller wood-faced instruments |
+| [c198](https://commons.wikimedia.org/wiki/File:Kenworth_T660_interior_%2814277779104%29.jpg) | Kenworth · red spill across upper panel while scales remain green |
+| [c165](https://commons.wikimedia.org/wiki/File:2015_Detling_transport_show_%2816331396864%29.jpg) | British transport show · large thin rim almost horizontal, separate instruments directly in metal dash |
+| [c187](https://commons.wikimedia.org/wiki/File:IAA_2022_07_travelarz.jpg) | DAF · contrasting inner spoke frames and lower rim seam, free-standing display alongside |
+| [c188](https://commons.wikimedia.org/wiki/File:IAA_2022_08_travelarz.jpg) | Wide DAF view · long passenger shelf ends in deeper upturned centre with double wells below |
+| [c119](https://commons.wikimedia.org/wiki/File:Zenkoku_Utamarokai_Ichibanboshi_Mitsubishi_Fuso_FU_Cockpit.jpg) | Japanese decorated cab · red rim wrap, fabric climbing pillars and across roof, bright sill binding |
+| [c19](https://commons.wikimedia.org/wiki/File:Actros_TelliSchaltknauf.JPG) | Actros detail · compact selector on large stepped seat-side housing immediately beside pile cover |
+| [c45](https://commons.wikimedia.org/wiki/File:Hino_Dutro_X_Dump_XZU620T_Cockpit.jpg) | Hino show cab · coloured upper fascia, dark quilted insert with contrasting border |
+| [c46](https://commons.wikimedia.org/wiki/File:Hino_Dutro_X_Hybrid_Cargo_XKU605M_Cockpit.jpg) | Hino show variant · bright two-tone rim and seat, short console selector, colour turns round vents |
+| [c47](https://commons.wikimedia.org/wiki/File:Hino_PROFIA_FW1A_Cockpit.jpg) | Hino · brown dashboard side cheeks extend down to the cup base |
+| [c48](https://commons.wikimedia.org/wiki/File:Hino_Profia_FW1EXHG_Center_Console_at_Tokyo_Auto_Salon_2018.jpg) | Hino detail · diagonal weave surrounds stacked equipment, circular vents interrupt pattern |
+| [c49](https://commons.wikimedia.org/wiki/File:Hino_Profia_FW1EXHG_Cockpit_at_Tokyo_Auto_Salon_2018.jpg) | Hino wide · mat climbs tunnel side but leaves selector plinth uncovered |
+| [c50](https://commons.wikimedia.org/wiki/File:Hino_Ranger_FD2ALBG_Cockpit_at_Tokyo_Auto_Salon_2018.jpg) | Hino · striped cushion flanks, contrasting wheel pad and moulded tray on tunnel |
+| [c59](https://commons.wikimedia.org/wiki/File:JASDF_ISUZU_HTS12G%28Center_Console%29_at_Nara_Base_20150606-01.JPG) | Isuzu · vertical extinguisher under glovebox instead of horizontal mounting in c41 |
+| [c60](https://commons.wikimedia.org/wiki/File:JASDF_ISUZU_HTS12G%28Center_Console%29_at_Nara_Base_20150606-02.JPG) | Isuzu closer · recessed slider, projecting knobs and second radio box under panel |
+| [c61](https://commons.wikimedia.org/wiki/File:JASDF_ISUZU_HTS12G%28Interior%29_at_Nara_Base_20150606.JPG) | Isuzu doorway · tall step to a simple pedestal with visible under-seat void |
+| [c62](https://commons.wikimedia.org/wiki/File:JASDF_ISUZU_HTS12G%28Parking_Brake%29_at_Nara_Base_20150606.JPG) | Isuzu detail · multiple levers share a narrow slot along seat, preserve their arcs |
+| [c63](https://commons.wikimedia.org/wiki/File:JASDF_ISUZU_HTS12G%28Pedal%29_at_Nara_Base_20150606.JPG) | Isuzu pedal box · broad hanging pair plus long narrow accelerator, moulded floor climbs behind |
+| [c64](https://commons.wikimedia.org/wiki/File:JASDF_ISUZU_HTS12G%28Seat%29_at_Nara_Base_20150606.JPG) | Isuzu · separate front cushion and long adjacent squab, horizontal back seams |
+| [c65](https://commons.wikimedia.org/wiki/File:JASDF_ISUZU_HTS12G%28Tachometer%29_at_Nara_Base_20150606.JPG) | Isuzu binnacle · four square gauges balanced against a single large round one |
+| [c86](https://commons.wikimedia.org/wiki/File:Profiainterior.jpg) | Hino · steering shroud runs down to floor, broad upright driver footwell |
+| [c111](https://commons.wikimedia.org/wiki/File:Truckdriver.jpg) | Working view · seated eye close to side curtain edge, elbow and wheel consume apparent empty space |
+| [c164](https://commons.wikimedia.org/wiki/File:2010_Actros_3_Instrument_Cluster.jpg) | Actros display · separate analogue rings and central alert field, avoid accessory overlaps |
+| [c197](https://commons.wikimedia.org/wiki/File:Kensington_Fire_%26_Rescue_Service_Scania_P310_Fire_Engine_1QBM407-Dashboard.jpg) | Scania · tall central wheel pad masks part of the cluster from a low camera |
+| [c225](https://commons.wikimedia.org/wiki/File:Ramla-trucks-and-transportation-museum-Kenworth-1b.jpg) | Kenworth · cushion overhangs its pedestal, aged broad creases toward aisle |
+| [c17](https://commons.wikimedia.org/wiki/File:2nd_Hino_Dutro_Cockpit_%28Hybrid-Widecab%29.jpg) | Hino · stubby centre control stands on discrete base near driver, broad passenger face |
+| [c44](https://commons.wikimedia.org/wiki/File:Hino_268_cab_interior_HTS_switch.JPG) | Hino · additional screen below standard radio, separate cable run required |
+| [c74](https://commons.wikimedia.org/wiki/File:Memotret_Truck_dari_dalam_Truck.jpg) | Working cab · deep red top strip cuts visible sky, useful warning for valance depth |
+| [c107](https://commons.wikimedia.org/wiki/File:Toll%27s_Electric_Vehicle_%2813616203874%29.jpg) | Electric light truck · small rounded hood, window winder and narrow door pocket space |
+| [c185](https://commons.wikimedia.org/wiki/File:Gigainterior.jpg) | Isuzu · light rim on steep column, pleated lever boot level with seat front |
+| [c219](https://commons.wikimedia.org/wiki/File:ProfiaASVinterior.jpg) | Hino · big monitor and control puck consume central shelf |
+| [c220](https://commons.wikimedia.org/wiki/File:Quoninterior.jpg) | UD · blue-faced cluster, paired small openings low in dash, centre floor lever |
+| [c235](https://commons.wikimedia.org/wiki/File:UD-GWinterior.jpg) | UD reverse angle · shifter pad climbs to meet dash, hand space needed behind lever |
+
+### Reading a parked show cab through glass
+
+The show entry sheet, commercial windscreen lettering and a driver's illuminated name are three separate objects. No names transcribed. Reflections can hide an entire shelf. Do not count an unreadable cab as empty.
+
+| View | What survives the reflections |
+|---|---|
+| [d34](https://commons.wikimedia.org/wiki/File:DMC_Entreprenad_-_G%C3%B6teborgs_Lastbilscentral_%28GLC%29_-_G%C3%B6teborg_Truckshow.jpg) | Rectangular white card near lower corner contrasted with small pale objects inboard |
+| [d43](https://commons.wikimedia.org/wiki/File:G%C3%B6teborg_Truckshow_2026_%28bild_11%29.jpg) | Exterior amber lamps are bright even when almost nothing is visible through the glass |
+| [d46](https://commons.wikimedia.org/wiki/File:G%C3%B6teborg_Truckshow_2026_%28bild_14%29.jpg) | Top scallops sit just inside visor outline, white paper is well off centre |
+| [d47](https://commons.wikimedia.org/wiki/File:G%C3%B6teborg_Truckshow_2026_%28bild_2%29.jpg) | White display card rises much higher than the bottom trim |
+| [d50](https://commons.wikimedia.org/wiki/File:G%C3%B6teborg_Truckshow_2026_%28bild_5%29.jpg) | Two pale triangular shapes above the dash break the dark opening |
+| [d53](https://commons.wikimedia.org/wiki/File:G%C3%B6teborg_Truckshow_2026_%28bild_8%29.jpg) | Long scallop run, short side falls and a small upright central card behind the glass |
+| [d61](https://commons.wikimedia.org/wiki/File:MIMAB_-_G%C3%B6teborg_Truckshow_2026.jpg) | Pale hanging row covers a striking amount of the upper field |
+| [d67](https://commons.wikimedia.org/wiki/File:Scania_Nextgen_R650_V8_-_Kleinjan_Transport_-_Trailer_Trucking_Festival_2025_%281%29.jpg) | Companion of c93 · paper at near corner and low objects across dash, roof invisible |
+| [d71](https://commons.wikimedia.org/wiki/File:Scania_R530_V8_Nextgen_-_Pennings_Transport_-_Trailer_Trucking_Festival_2025_%281%29.jpg) | Companion of c92 · large display card and bright sill objects, tied side fabric seen through open door |
+| [d76](https://commons.wikimedia.org/wiki/File:Scania_R620_-_Luca_G._Christensen_-_Trailer_Trucking_Festival_2025.jpg) | Repeating overhead scallops, several dashboard objects and a show number sharing the same aperture |
+| [d78](https://commons.wikimedia.org/wiki/File:Scania_R730_-_R%C3%B6sbo_%C3%85keri_%281%29.jpg) | Broad lettering crosses lower view, poor guide for road placement |
+| [d80](https://commons.wikimedia.org/wiki/File:Scania_S650_V8_Next_Generation_-_Jimmie_Karlsson_Transport_-_Nordic_Trophy_2025.jpg) | Wide show sheet against lower glass, high cab makes low objects disappear from pavement level |
+
+## What the sources establish
+
+Compare stock driving positions c32, c35, c55, c57, c109, c202 and c47 (DAF, Mercedes-Benz, Volvo, Iveco, Scania, MAN and Hino), plus the US conventionals and Japanese controls. For Renault use the [T and T High brochure](https://www.renault-trucks.co.uk/sites/default/files/2023-05/13%20RT_NEW_T-THIGH2023_GB_OK2.pdf) for the raised wheel at entry, document drawer and real bunk alternatives. A fleet wheel can have wood inserts. A plain dash can belong to a completely retrimmed truck. Look for changes at the rear wall, under the bunk and along the roof before judging the extent of work.
+
+### Owner and show references
+
+Read these written accounts alongside the photos above. They document specific builds, not national rules or additional photos counted. Each gives a different reason to replace parts.
+
+- [Dutch builder's account](https://www.ronaldvanderhart.nl/Interieur+Scania) and c56, c92–93. Cream sprayed dash and red plush, with a curved cabinet over a matching curved sofa. The sightline from the open door into the centre showcase matters. A straight mattress cannot simply inherit that curve.
+- [Swedish special series options](https://www.scania.com/content/dam/www/market/it/newsroom/notizie-ed-eventi/notizie/2022/05-transpotec/comunicati/220511_SvempaFrostEdition_LeafletEN.pdf) and [Danish operator's custom cab](https://buffl.nl/en/project/scania-s-linde-mellerup/). One repeats a cool seam on dark seats, wheel, door, edged floor and bed. The other turns the underside of the top bed into a dark buttoned wall below a white padded ceiling. Compare d53 and d76 for front trim in Swedish shows.
+- [Italian upholstery](https://www.tappezzeriaduraccio.it/guerra-mercedes-actros/) and [white interior with glass fasteners](https://www.tappezzeriaduraccio.it/scania-s-660-by-rotondaro/). Deep imitation-leather folds run across wall, roof and seat. The second uses reflective centres and separate light sources. Avoid making every button emit light.
+- [British working refit](https://www.themover.co.uk/features/2012/05/16/living-the-dream) and [York operator](https://buffl.nl/en/project/scania-tom-james-transport/). Dark leather at hand contact, light fields and cushioned floor in the first. Speaker pillars and built-out illuminated wall detail in the second. Preserve right-drive access and move the service shelf left.
+- [US owner-operator, 2024 interior award](https://www.overdriveonline.com/pride-polish/article/15711159/interior-champ-ownerop-john-mccormick-on-top-with-bandit-w9) and [2020 winner](https://www.overdriveonline.com/pride-polish/article/14898154/pride-polish-interior-winner-strottmans-kenworth-w900l). Painted floor protected by a fitted mat, domed lamps and bright gauge surrounds in one. Coloured buttons connecting doors and roof in the other. Compare c173, c54 and c69 for relief, edge finish and transitions.
+
+### Dimension key
+
+All sizes below in mm. **P** marks published dimensions for specific examples, including conversions and the linked [earlier sheets](../REF-inside.md#real-choices-side-by-side). **Every unmarked dimension is a layout estimate** for the shape shown or described, including seam and wear sizes. Use width across × depth front to rear × height unless axes are named. Measure fit in the actual clear pocket and throughout motion. No scale was recovered from a perspective photo. Counts are useful distinct constructions in this reading, not counts of all products sold.
+
+- [Wheel catalogue](https://imminet.com/wp-content/uploads/2019/11/VIP-Steering-Wheel-Catalog.pdf) lists 18 and 20 inch rims (457 and 508 rounded). At the same hub the larger sweeps about 25 further on every side. Buttons or a wood finish alone add no new shape.
+- [Air seat dimensions](https://www.seatsystems.com/product/6860-875-nts/) give a 542 wide unit with 490 × 465 cushion, 230 slide, 100 height and 60 cushion adjustment. Check knee room with the cushion out and rear clearance with the seat back. [Another supplier](https://isri.eu/products/seats-is202340) quotes a 216 mounting track on a different seat. Track width is no guide to hip width.
+- [Cab comparison](https://www.scania.com/content/dam/www/market/uk/about-us/brochures/truck/brochure/brochure-scania-range-tailored-for-a-perfect-fit.pdf) lists flat, 155, 335 and 440 engine rises and distinguishes the 800 fixed and up-to-1000 extending lower beds. Compare the 90 rise from the earlier sheets. The [T brochure](https://www.renault-trucks.co.uk/sites/default/files/2023-05/13%20RT_NEW_T-THIGH2023_GB_OK2.pdf) distinguishes a movable edge from a permanently waisted mattress.
+- [Drawer cooler](https://www.dometic.com/en/product/dometic-coolmatic-cd-30-75), [coffee appliance](https://www.dometic.com/en/product/dometic-perfectcoffee-mc-054-9600000341) and [microwave](https://www.dometic.com/en/professional/product/dometic-mwo-24-9600000535) give product sizes. [Microwave instructions](https://www.dnd.hu/uploads/termek_doc/Dometic_mwo_24.pdf) also call for about 50 to surrounding walls for heat exchange. [Dash shelf](https://www.streetparts.it/en/products/tavolino-per-cruscotto-mercedes-actros-mp4-cabina-larga-e-stretta) specifies shaped laminate, carpet, soft edging and hook-and-loop. Its 805 × 460 × 65 is packaging, excluded below.
+- [Window trims](https://truckstylinglunteren.com/en/product/front-window-curtain/) give two actual fringe lengths and explain why it reads from both sides of the glass. A fringe adds drop beyond the fabric.
+
+## Shapes worth separating
+
+Each row lists alternatives. For a cab fitted with none of a piece, leave the mounting surface and any blanking cover. A cover changes contour only by its actual padding. Handed returns, hinge sides and wire exits follow the cab. Labels, shift gates and dial order stay readable.
+
+| Piece and count | Different shapes and dimensions | Check at the edges |
+|---|---|---|
+| Steering wheel · 6 | Thin two-spoke Ø508 P, grip Ø24. Deep three-spoke Ø457 P with 75 dish. Four-spoke padded Ø460 with 210 × 155 centre face. Twin button wings Ø450 with 75 × 55 pads. Flat-bottom Ø450 with 35 cut off bottom. Slotted metal three-spoke Ø457 P with 90 boss. | c206, 15, 55, 179, 194, 54. Only diameters marked P are sourced. Check full rotation even with flat bottom, stalk access, gauge reading and entry tilt. |
+| Column · 3 | Exposed Ø55 tube. Square boot 155 × 170 at floor tapering to 95. Telescoping articulated shroud 185 wide with 65 overlap and 100 lift allowance. | c165, 86, 185. Boot folds into itself. Keep knee trim out of pivot path. |
+| Dashboard · 6 | Straight steel 1750 × 280 × 330. Flat modular 1900 × 360 × 420 with 35 raised gauge rings and binnacle relief combined. Angled radio wing projects 160 on 560 span. Deep wrap projects 340 on 700 span. Split digital brow 520 wide with separate 330 × 200 screen face. Low cross-cab bridge 2120 × 440 with passenger shelf 85 below crown. | c165, 20, 109, 32, 187, 188. Adapt ends to pillars and keep vent slots, glovebox travel and demister path. Return depth measured from adjacent fascia. |
+| Instruments · 4 | Individual Ø52 and Ø100 rings projecting 8–18. Recessed twin Ø130 pods behind 65 hood. Hybrid 150 × 95 display between Ø115 rings. Single 360 × 140 display set 45 back. | c173, 57, 164, 179. Match hood to wheel eye line, camera screens to pillar. |
+| Seat · 6 | Fixed low back 460 × 430 pan, 520 back above cushion. High one-piece 490 × 465 P pan, 895 P back. Separate head pad 260 × 110 × 165 on twin posts above 650 back. Sport wings add 55 each side and 60 forward. Double passenger bench 930 × 460 with divided back. Crew bench 1740 × 475 with 3 or 4 defined places as built. | c64, 35, 67, 45, 50 and crew sheet. Seat width excludes side levers, arm pads and belt buckles. Preserve actual seating capacity. |
+| Base and arms · 4 bases, 3 arms | Rigid open pedestal 390 × 390 × 240. Bellows 410 × 425 with 100 P height stroke on example. Swivel plate Ø435 × 55 over slide. Box plinth 450 × 460 × 260 with door. Short arm 260 × 65, long folding 355 × 75 or 310 × 125 control pod. | c61, 76, 67, 19. Sweep corners, arm and belt together. An offset 550 × 600 seat may need more than the centred 814 diameter circle. |
+| Controls · 5 | Column stalk 165 reach. Dash rotary Ø65, 35 proud. Seat pod 160 × 270 × 180. Floor stick rises 450–700 through 170 × 200 gaiter. Short console lever 165 above 130 × 165 plinth. | c57, 77, 19, 55, 46. Retain linkage or cable route, hand envelope and parking brake travel. |
+| Centre console · 5 | Open twin cup shelf 260 × 160 × 75. Low tray 430 × 410 × 60. Tall bin 360 × 550 × 310. Angled stack 520 × 280 × 460. Dinette pedestal 220 × 320 × 640 with removable top. | c78, 50, 19, 194. Tall versions displace cross-cab passage. Leave a gap for tilting cab trim and lifting lids. |
+| Floor · 6 | Level P. Low crown +90 P. Narrow spine +155 P. Broad service hump +335 P. High doghouse +440 P. Low-entry stepped pan with a local 180 step down at door and level through aisle. | Heights from clear-height differences or cab comparison. Trace actual service lid, perimeter seal and seat islands separately. A padded mat adds 8–22 above each. |
+| Door lining · 4 | Pressed flat 25 deep. Moulded pull 80 deep with 380 pocket. Full arm shelf 115 deep with Ø90 bottle end. Padded insert 430 × 250 × 25 above retained switch ledge. | c54, 67, 107, 36. Door closes past seat controls, opens past table. Keep window channel clear. |
+| Roof lining · 5 | Thin felt shell 8–14. Moulded tray recessed 40. Raised centre with 65 side rolls. Buttoned panel 35–60 thick. Dropped light or audio centre 700 × 900 × 95. | c285, 92, 93, 68. Subtract the drop above both bunks. Leave hatch, handles and curtain runners usable. |
+| Lower bed · 6 | Fixed 2000 × 700 × 125 or 160 P. Waisted 2018 × 671 at seats and 791 centre P. Sliding 2009 × 680→800 × 120 P. Reclining split within 2000 × 815 × 160 P maximum. Lift-up short-rest 2000 × 780 × 90 P. Dinette infill between 500 deep facing benches with 700 removable bridge. | c34, 36, earlier sheets, T brochure. Extension takes 120 from aisle. A 2000-long bed needs that much clear span at mattress height. Include hinges and retainers. |
+| Upper bed · 3 | Narrow sling-supported 1900 × 600 × 100 P. Wide folding 1900 × 700 × 100 P. Deep shelf convertible to bed 1940 × 800 P sleeping footprint with 90 front lip. | c114, c34, [upper dimensions](https://www.scania.com/dk/da/home/lastbiler/vores-modeller/scanias-lastbilprogram/r-serie/interioer.html). Construction pairing estimated. Folded depth includes mattress, straps and net. Do not use the suspect 100 mm lower width on that page. |
+| Lockers · 7 | Open header 550 × 245 × 160 with 40 lip. Lift flap 610 × 340 × 320. Sliding pair 1120 × 315 × 300. Rear shutter 950 × 250 × 430. Wardrobe 380 × 470 × 1200. Under-bed drawer 540 × 640 × 280. Curved showcase 1550 × 370 × 480 with ends 140 forward. | c66, 69, 70, 114, Dutch account. Reserve door arc, shutter roll, exterior side hatch and light recess. Full rear wall and raised upper bed compete. |
+| Curtains · 6 | Perimeter split pair each 1700 run × 1250 drop. Bunk divider pair 1100 × 1450 each. Rear blind 800 × 420. Short side wings 220 × 420. Straight pelmet 2050 × 100. Scalloped pelmet 2050 × 90–160 with 45 or 75 P fringe. | c34, 56, 92, d53. Runs are rail coverage. Allow 1.5–2 times run in fabric and a gathered stack 130–220 wide at each end. |
+| Tables · 6 | Contoured passenger board 720 × 335 × 18. Bridge over centre recess 490 × 290 on 70 feet. Slide-out 460 × 335 × 22. Fold-down 580 × 365 × 26. Swing arm 480 × 360 on 370 radius. Dinette 700 × 630 × 32 on removable leg. | Check knees, vents and airbag zone. Cut underside to dash. Swing and slide versions need parked open and latched shut positions. |
+| Cold storage · 5 | Under-bed drawer 440 × 730 × 250 P. Top-opening tunnel chest 330 × 510 × 390. Upright hinged 420 × 470 × 560. Portable strapped box 310 × 420 × 360. Tall two-door sleeper unit 480 × 520 × 920. | Check ventilation, compressor location, handle and latch depth, lid lift and power. A 700-deep bed does not conceal a 730-deep box without another 30 plus service space. |
+
