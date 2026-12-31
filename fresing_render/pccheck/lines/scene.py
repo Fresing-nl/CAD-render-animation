@@ -4795,6 +4795,30 @@ def scene_vehicles_row(ctx):
     return note
 
 
+@line("scene.vehicles_full", "A truck in full detail: made, back to Automatic, the one beside it unchanged", "next",
+      what="One of two equal trucks gets Quality > Full detail as on the vehicle page, goes back to Automatic and gets it again, with the times; saved and opened; "
+           "rendered small (processor, draft): judge the open driver's door: floor, seat, dashboard and the door's inside, no dark wall behind it", order=2650.72)
+def scene_vehicles_full(ctx):                                            # task 1017a
+    import bpy
+
+    from ...blender import ops_truck_page as T, vehicles as B
+    from ...core.vehicles import spec as SP
+    scene = ctx.fresh(CRANE_A)
+    for o in [o for o in scene.objects if o.parent is None]:
+        o.location.x += 60.0                                             # the test crane out of the picture
+    note = T.full_test(scene, lambda name, s: ctx.metric(f"vehicles.{name}", s, "s"))
+    T.full_camera(scene, "Full detail")
+    _small_output(scene.fresing)
+    _update()
+    _cpu_still(ctx, scene, "vehicles_full", "A truck in full detail, the door open (processor, draft)", False)
+    blend = os.path.join(ctx.work, "vehicles_full.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    ctx.metric("vehicles.full_project", os.path.getsize(blend) / 1e6, "MB")
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    _check(sum(SP.is_full(B.spec(r)) for r in B.vehicles(bpy.context.scene)) == 1, "after opening the project the truck is no longer in full detail")
+    return note
+
+
 @line("scene.vehicles_train", "Train: put together, saved as one, put down on one click, two wagons less, at random by use", "0.2.742",
       what="On the vehicle page's rules a locomotive gets five container wagons and one in two halves; saved as one file and read back; the whole train put down twice, with "
            "the time of the first and the second one; two wagons fewer, still coupled; a train at random for every use; rendered small (processor, draft): judge the gaps "

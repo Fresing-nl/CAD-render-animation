@@ -16,6 +16,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 import fresing_render
+from plain_cab_parts import plain_parts  # noqa: F401
 from fresing_render.blender import vehicle_pieces as P, vehicles as B
 from fresing_render.core import lamps as L, vehicles as V
 from fresing_render.core.vehicles import assembly, modular, slots as SL, truck_frame as TF, van_frame as VF
@@ -23,7 +24,7 @@ from fresing_render.core.vehicles.chassis._kit import Bench
 from fresing_render.core.vehicles.kit import rbox
 
 SEEDS = int(os.environ.get("FRESING_SLOT_SEEDS", 160))
-TYPES = ("truck_long_square", "truck_town", "truck_electric", "truck_old_bonnet", "van_large", "van_city")
+TYPES = ("truck_long_square", "truck_town", "truck_electric", "truck_old_bonnet", "van_large", "van_city", "truck_long_round", "truck_site")
 FRAMES = {"truck": TF, "van": VF}
 SEEN = {}
 
@@ -387,7 +388,8 @@ def test_another_type_another_build():
     sp = new("truck_test_cab", bumper="plain_steel_round", visor="none", arches="plain_arches")
     for d in ("truck_long_square", "truck_town", "truck_old_bonnet"):
         out, said = V.change_said(sp, design=d)
-        assert V.problems(out) == [] and said and all(sentence(t) for t in said)
+        lost = [k for k in ("bumper", "visor", "arches") if out.get(k) != sp[k]]
+        assert V.problems(out) == [] and len(said) == len(lost) and all(sentence(t) for t in said)
     van = new("van_large", bumper="plain_steel", strips="plain_strips", railcover="plain_rail", rearbumper="plain_rear_step")
     chassis, said = V.change_said(van, form="chassis")
     assert said and chassis["bumper"] == "plain_steel" and "rearbumper" not in chassis

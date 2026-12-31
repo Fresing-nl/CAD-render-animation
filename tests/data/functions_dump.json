@@ -6801,6 +6801,35 @@
 "short": "Truck + trailer"
 },
 {
+"id": "scene.vehicles_full",
+"title": "A truck in full detail: everything inside the cab, panels with both their sides",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_quality",
+"text": "",
+"prop": "",
+"guide": "full-detail",
+"tour": [
+"vehicle_full"
+],
+"pccheck": [
+"scene.vehicles_full"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Full detail"
+},
+{
 "id": "scene.vehicles_train",
 "title": "Trains: put together, at random by use, ready ones, on the rails in one click; wagons in a yard",
 "family": "scene",

@@ -64,3 +64,73 @@ Say for every fact where it comes from: opened, from a search, worked out, guess
 ---
 
 ## Reports
+
+### 1019c design
+
+The builder owns the integration, implementation, saved Normal prints, travel and budget tests, comparisons and report. The independent tester owns only a scratch harness outside the repository. Use the public vehicle choices, layout, pieces and rig, try to break 1,000 seeded builds and report seeds, coverage and failures to the builder. No changes to the task list or pushes by the tester.
+
+### 1019c report · 30 December 2026
+
+**Chat and branch.** Second AI, Codex (GPT-6). The brief specifies GPT-6.3 Astra · High. The picker name and effort are unavailable in this session. High was appropriate for the geometry, loading and saved-project checks. Branch `task/1019c-trucks-in-one` starts at 1017a `ff759d29f` and includes the current cab definitions from main, then 0896a `7e86ea74f`, 0896b `45445612d` and 0903b `666338e48`, in that order. Only the running row went to main. The lead owns the queue with `--also 0896a,0896b,0903b` and landing.
+
+**What changed.** The port cache keys on the identity and revision of the installed engine or gearbox. Cab surveys pass through the part renamer. The replacement electric, bonnet and town cabs carry the engine room limits of 0.39, 0.95 and 0.46 m. The two rotation paths, guard spots, slot masses and the low front cross tube are retained. The lifting eyes on a stand have a separate name from the lift flag on an axle.
+
+**One motor choice.** Choose the motors under Engine. A compatible `final_drive=electric` reads as the same choice. The axle pair rides on its beam and adds 350 kg there, once per driven rear axle. The separate motor drawing remains available on the display stand. On the 4×2 electric tractor at 3.60 m, load 0, the four inputs give these results.
+
+| Engine / driven axles | Empty, t | On front, t | Drive |
+| --- | ---: | ---: | --- |
+| auto / auto | 9.81 | 6.519 | Frame motor, shaft and pinion |
+| auto / electric | 10.16 | 6.519 | One pair on axle 2 |
+| electric_axle / auto | 10.16 | 6.519 | One pair on axle 2 |
+| electric_axle / electric | 10.16 | 6.519 | One pair on axle 2 |
+
+**Movement.** One list of spans supplies the drawing and the rig. The 8×6 goes to front station 2 alone. The 8×8 and 10×8 continue from station 2 to 1. The transfer behind the second front has its own feed. A bearing belongs to the frame. The halves on a moving span pivot at their own flanges. The regression specifies the front and rear routes first and checks the moving ends within 2 mm on 4×4, 6×4, 6×6, 8×4, 8×6, 8×8 and 10×8. Loads are 0 and 8 t, including steered, crossed and full-bump poses.
+
+**Room over the axle.** The first driven front lifts the power unit 75 mm. The stop uses the remaining room after the leaves settle. The first damper stands upright on steel springs and the stabiliser eye clears the retarder pipe. On the site 6×6 tipper at 3.60 m with six_11 and auto_12_retarder, the old drawing first cut the sump at 40 mm of the sampled lifts. The test moves the placed differential and housing through the rig against pan, ribs, rail and bolts. There were zero intersections at 41 evenly spaced lifts from droop to the stop, both wheels level and either wheel held at the stop, empty and at 8 t.
+
+**Measured on Linux, Python 3.13, bpy 5.2.3.** All 19 cab sizes returned a room. The independent tester built seeds 0–999 across all six cabs, 15 axle sets, both steering sides and all front and rear spring choices. It checked the Normal and Full piece lists, save and read back, 1,502 accepted edits, 109 refusals with reasons and 1,000 deliberately damaged specifications. All passed. Seeds 0–100 also exercised 73 distinct mesh samples, seven axle motor checks and 94 moving rigs. The greatest discrepancy in 170 driven flange comparisons was below 0.001 mm.
+
+**Placed triangles.** Unsplit assemblies, with every repeated shape counted, standard choices except the 8×4 site tipper. The site frame allows 64,000 at Normal. The other five allow 60,000. The rail allowance is 1,920. Traffic uses the current modular limit of 15,000 and Far allows 300.
+
+| Cab | Far | Traffic | Normal | Close-up | Full |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Electric | 256 | 7,512 | 51,873 | 276,180 | 352,102 |
+| Long round | 268 | 7,641 | 52,161 | 259,718 | 424,033 |
+| Long square | 266 | 7,543 | 50,874 | 263,044 | 414,890 |
+| Old bonnet | 240 | 7,507 | 50,186 | 267,237 | 416,539 |
+| Site | 300 | 9,136 | 63,641 | 272,998 | 452,815 |
+| Town | 292 | 8,186 | 51,744 | 259,206 | 408,609 |
+
+**The 60 builds.** Seeds 0–59 with the six designs in shelf order, no replacements. All 60 and the six references assembled with finite vertices using `pieces_at` and `assembly.put_together`, reusing the shape cache. Normal also makes Traffic and Far. All were within the limits, including the Normal allowances for extra axles and a crane. Maxima across the 60 were 300 Far, 9,192 Traffic, 64,106 Normal (seed 17), 291,891 Close-up (37) and 623,252 Full (58). Full totalled 26,819,883 triangles. The loaded crane truck at seed 58 initially gave 314,392 at Close-up. Its bed contained 640 parts with 108 triangles apiece, below the usual 150-triangle threshold. When a piece needs to lose over half its triangles, the small parts now contribute too. Seed 58 came down to 247,602.
+
+**Local checks.** The 203 selected axle, drive, chassis and frame cases gave 199 passes and four failures on the first run. All four passed on rerun after testing the unloaded electric option, checking per-station front drive and clearing the site damper and stabiliser. The final 31 shaft and sump cases passed, as did 21 engine, gearbox and support checks, the split tipper assembly and 500 random placement checks. The integration fixtures also cover the motor matrix, room survey, stored prints and detail limits. The local CI precheck passed with the GitHub release list. The last push requests the full GitHub run.
+
+**31 December · [First full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52861226161).** The new fields changed the meaning of the test helper’s random index 207. The side door test now builds the original low 8×4 furniture truck explicitly. The loaded tractor and trailer have 52 visible meshes with the moving suspension and drive. The measured size stays 20.22 × 3.11 × 4.29 m. The town truck needs the inclined damper on air springs to clear the exhaust bellows. The comparison pictures and all 66 assemblies were refreshed for the changed front axle.
+
+For versions 3 and 4 of the truck table, seed 174 lost its 6.50 m body when 0903b reserved 0.86 m for the low rear of the suction excavator. A new 8×4 can use the short 4.25 m wheelbase, leaving 1.58 m behind the wheel centre. A saved drawing keeps the original 5.10 m wheelbase and 0.73 m overhang. The four recorded versions stay unchanged.
+
+The town grille test counted only triangles strictly on one side of the centre line. It now divides each crossing triangle’s area between the two sides, includes the previously skipped panels and uses the same detail level for the drawing tools and the cab part. The 3% and 7% limits are unchanged. All 15 cab tests passed, including six symmetry checks. The local reruns also passed 16 body and tyre checks, 26 truck selection checks, four loaded size checks, 74 drive and excavator cases and 23 integration and selection cases with some overlap. The first run also flagged server cleanup in r45 and a disk full during the interrupted film test in suite 65. Neither involves truck code. The corrective push requests a fresh full run under the red-run rule in SECOND-AI.
+
+**31 December · Lead’s answers.** The [corrective run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52870680994) was already running when the answers arrived. Suites 26, 47, 54, 57 and real app r45 passed. The server disk failure did not recur. Suite 65 reported thirteen skipped cab checks. Suite 62 reported two failures in the child process for saved Normal prints, electric and long square. Both had passed in the first run. GitHub did not provide the inner exception through the available annotations. Both passed locally with two different Python hash seeds.
+
+The numbered test helper and the app’s Random page use different draws. The helper now samples the earlier fields, cab shelves and axle and spring options for old cases, including number 207. That case once again draws a low site 8×4 furniture truck with a side door, 6.10 m wheelbase and 5.5 t load. The clearance test uses the helper again. The 500 placement tests ran on each of the earlier and current choice lists. The earlier list reproduces the edit attempts. Retired plain parts stay off the truck and the current rules can still refuse an old edit, for example a driven front on the electric truck.
+
+The app’s table now has version 5. We compared the use, design, axles, body, crane, body length and trailer design of numbers 0–1999 against main `47ba7b702` for each of versions 1 to 4. All 8,000 matched. The first 400 codes happen to give the same digest in versions 4 and 5. Number 1869 shows the difference. Its 6.45 m suction excavator first fits the short frame in version 5. Numbers saved with versions 3 or 4 keep automatic length. The 27 selection tests passed.
+
+The loaded combination had 21 tractor meshes and 18 trailer meshes on main. The new tractor has 34. Both shaft ends, plate, flange, rear stay, four arms and four stabilisers account for the difference. The test checks ownership as well as the total of 52. Both assemblies measured 20.219929 × 3.114277 × 4.287917 m.
+
+I ran the 1017a recorder in a separate checkout of main `47ba7b702`. All 76 measurements were identical. Only the reference file’s bake code changed from 5 to 6.w1. All 27 cab tests passed with no skips. For the six saved trucks I grouped the original main triangles by part name, using 0903b’s new labels for the long round and site cabs. Counts remain exact per name. The coordinate test uses the same precision as 1017a per name. The test sets one OpenBLAS thread and now prints the failed assertion from the child process. All six saved comparisons and the other 36 integration tests passed locally.
+
+**After 0905g.** I verified that 0905g `8c8b6c663` landed in 0.2.742 and brought main `541e283fb` into the task branch. Both tour stops are present, with Full detail at 291.75 and trains at 291.8. Both function entries, PC checks and sets of undo exceptions are kept. Saving a train visits each car. Saving a truck or trailer resets quality and lights as before. The repository’s settle tool reconciled the task rows and rebuilt the shared lists. Both tour checks ran directly. Another 71 combined train, vehicle, Full detail, undo, room and draw checks passed locally. The precheck passed against 0.2.742. The lead has the queue and landing. The [post-0905g full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52897771669) on `f94ef6936` passed 174 jobs including the saved drawings and cab prints. Suite 58 failed because the text readers found the truck before the train, while PC check ran the train first. The overall verdict was red.
+
+**PC check correction.** I reproduced the mismatch at index 443, set the truck order to 2650.72 between the row and train, and regenerated the PC check list. Only the two positions changed. The eight PC check, function list and tour tests passed together. In the 31 other files of suite 58 there were 624 passes and one skip, within its allowance of one. The correction carries `[skip ci]` under the one-run direction. GitHub has no full result on this correction. The lead owns the next run and the queue.
+
+**Saved trucks.** For the six reference trucks the Normal prints from main `769db51e2` matched in part count, triangle count and sums of the absolute triangle corner coordinates. The direct comparison also checked corresponding corners. A missing engine field keeps the old drawings. Paint and a trip to Full and back preserve that absence. An explicit engine choice, including automatic, selects the new build. This preserves even the old site truck’s 64,019 triangles until edited.
+
+**For 1019a.** Full includes the whole engine and cooling group even with `engine_seen=outside`. Returning to Automatic keeps that choice. With the high long_round tractor, choose right-hand drive, deep_lip, led_matrix, hatch_folded, honeycomb, visor_lamps, arch_bolted, step_alu and painted_mirrors in the order of [1007j](1007/j/REVIEW-2nd.md#the-cab-with-the-new-parts-and-the-whole-engine). The split Full truck had 408,262 triangles and 36 lamps. These are intersecting triangle pairs at rest with zero margin.
+
+| Follow-up | Water tank | Water hoses | Fan shroud | Shroud ring | Tank cap |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1019a · floor / engine tunnel | 126 / 68 | 103 / 61 | 26 / 10 | 12 / 18 | 0 / 24 |
+
+**Open points.** The tank and lines still cross the floor. Routing, connections and the rest of the 1019p fit work belong to 1019a. The shaft tests measure flange attachment. Drive ratios and clearances of other equipment still need separate checks. Cab interior work stays with 1017. [Three trucks from the side and below](1019_page/c/index.html) compare the earlier Close-up with the new Full drawing using studio colours.

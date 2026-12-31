@@ -549,7 +549,7 @@ def _fit(sp: dict, keep: tuple = ()) -> dict:
 
 # --------------------------------------------------------------------------------------------- the text
 DEFAULTS = {"dirt": .25, "state": "AUTO", "seed": 0}
-_FREE = ("design", "paint", "dirt", "state", "seed", "plate", "trailer", "made", "use")        # what every vehicle has beside its fields
+_FREE = ("design", "paint", "dirt", "state", "seed", "plate", "trailer", "made", "use", "quality")        # what every vehicle has beside its fields
 _COMMON = (*_FREE, "fmt", "kind")
 
 
@@ -586,6 +586,8 @@ def change_said(sp: dict, **choices) -> tuple:
     be however the rest gives way."""
     k = get(sp["kind"])
     choices = copy.deepcopy(choices)                                  # (a list that the caller changes later is not the vehicle's)
+    if choices.get("quality") not in (None, FULL):
+        raise ValueError(f"Quality: there is no '{str(choices['quality'])[:40]}', only full detail or automatic")
     if choices.get("trailer") is not None:
         wrong = behind_it({**sp, "trailer": choices["trailer"]})
         if wrong:
@@ -623,6 +625,25 @@ AS_USUAL: set = set()                                                 # choices 
 def quiet(k: str, v) -> bool:
     """Does this choice of a vehicle put together from modules say no more than that nobody chose?"""
     return v is None or k in AS_USUAL and v == "standard"
+
+
+FULL = "full"
+
+
+def is_full(sp: dict) -> bool:
+    """Is this vehicle to be shown in full detail (task 1017a)? ``sp["quality"]``: not there = by itself, as its size in the picture asks for."""
+    return sp.get("quality") == FULL and can_be_full(sp)
+
+
+def can_be_full(sp: dict) -> bool:
+    """Has it more to show at "Full" than at the other levels?"""
+    d = _framed(sp)
+    return d is not None and bool(getattr(d, "full", False))
+
+
+def usual_quality(sp: dict) -> dict:
+    """The vehicle without what was said about its quality: what is kept as a vehicle of one's own, or put down in numbers, begins as any other."""
+    return {k: v for k, v in sp.items() if k != "quality"}
 
 
 def write(sp: dict) -> str:
