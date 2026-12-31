@@ -195,3 +195,68 @@ real shop names), solar, roof window, antenna, vents, climber, scaffold; slot = 
 
 `C.check(b, neighbours=())` never raises. `Fault.grave` True = cannot stand like this. Codes: read number parts storeys outline walls thin overlap floats on rows letter wide high air party
 covered gable door stair dark roof hole dormer chimney opening style kind care look neighbour broken.
+
+## 9. What a style can place (1018t)
+
+Use these in a kind, use or `all`. Metres, degrees, storeys and bays counted from zero. Each
+`layout` replaces the earlier one. Leave it out to keep the old rules. The examples below are
+separate choices. Combine the keys you want in one object.
+
+```json
+{
+  "storeys": 3,
+  "layout": {
+    "bays": [1.6, 3.5, 2.2],
+    "pier": 0.32,
+    "levels": [
+      {"h": 4.2, "wall": 0.55, "finish": "stone_ashlar grey"},
+      {"h": 3.6, "wall": 0.38, "finish": "brick red"},
+      {"h": 3.1, "wall": 0.26, "finish": "boards_upright cream"}
+    ],
+    "runs": [
+      {"kind": "shop", "storey": 0, "first": 1, "last": 2},
+      {"kind": "canopy", "storey": 0, "first": 0, "last": 2, "d": 1.8},
+      {"kind": "balcony", "storey": 1, "first": 0, "last": 2, "d": 1.2, "rail": "bars"},
+      {"kind": "gallery", "storey": 2, "first": 0, "last": 1, "d": 1.4, "rail": "glass"}
+    ],
+    "steps": [{"storey": 0, "bay": 0, "ground": 0, "w": 1.4, "landing": 1.1, "going": 0.28}]
+  }
+}
+```
+
+- **Bays** divide the width inside the margins of the main front in these proportions. The
+  same centres apply on each floor. The pier is the minimum solid gap (default 0.24).
+  A letter too wide takes the usual smaller substitute or a blank. A front too narrow for
+  the pattern keeps the ordinary spacing. Use the existing rows to choose the letters.
+- **Levels** give the height, thickness at openings and outside finish independently.
+  Missing values and subsequent floors use the usual choices. Fixed heights win.
+  A short building ignores surplus levels. The building's wall remains the default.
+- **Runs** name both end bays, inclusive. Use balcony or gallery doors in the row for
+  access to one deck with one guard and two returns. Choose bars, glass or parapet.
+  A canopy stands above the highest head. A shop or `{"kind":"entrance","storey":0,"first":0,"last":1}`
+  makes one wide opening with S or D in the first bay and blanks in the rest. Leave a
+  separate door beside a shop. A missing end, blocked opening or missing access leaves
+  the run out. The same bays can have a canopy above the opening.
+- **Steps** join a door threshold to the ground outside. Use `"plinth":0.9` on the kind
+  for a raised floor, or `"ground":0.9` in the step for a flight down to a door at zero.
+  Give an upper door a step to reach it. Equal levels need only the landing. Without
+  a door, width or room in front there is no flight. Reserve the approach on the plot.
+- **One chimney per pair** uses `"chimneys":{"at":"shared","chance":1,"count":1,"size":0.75,"above":0.95}`.
+  The left house owns the shaft on the common wall. An unpaired house has none.
+- **Posts** use `"body":"posts","layout":{"axes":{"x":[1,5,9],"y":[1,4],"size":0.18}}`.
+  Each crossing carries a square post and the frame above. Distances start at the
+  part's minimum x and y. Also works on a posts part. Keep the axes inside the roof.
+  An unusable grid leaves the ordinary posts.
+- **Dormers** use `"dormers":{"chance":1,"count":1,"face":"back","bay":1,"letter":"W","w":1.8,"h":1.25}`.
+  Choose front or back. Count bays along that wall, on the top storey. A missing bay,
+  a flat roof or a slope too short leaves it out, without moving to the other face.
+- **Cladding ends** use `"layout":{"corners":{"w":0.12,"d":0.022},"verges":{"front":1.5,"back":1.2}}`.
+  Two boards cap the meeting edges in the trim look. A short or shared wall skips
+  the trim. Verge distances apply to free gable ends of the named roles, other ends
+  keep the usual distance.
+- **Round walls** use `"layout":{"angles":[{"angle":90,"storey":1,"put":"L"}],"profile":[1,0.8,1.1]}`.
+  Zero faces the street, 90 faces right. The angle places the centre of a cut.
+  Each profile number gives the size at the top of that storey relative to the foot
+  of the whole tower. Each stage starts at the preceding rim. Omit the profile for
+  the usual taper. Use on a round body. Missing floors, an occupied position or
+  a cut too large for the shell leave the request out.
