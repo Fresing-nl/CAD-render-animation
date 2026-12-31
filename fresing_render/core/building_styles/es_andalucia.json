@@ -1,0 +1,178 @@
+{
+ "id": "es_andalucia",
+ "version": 1,
+ "name": "Andalusian balcony street",
+ "about": "Pale plaster with coloured bands, shallow iron balconies and an occasional glazed bay.",
+ "places": ["ES-AN"],
+ "years": [1750, 1935],
+ "settings": ["city", "town", "coast", "port"],
+ "fits": {"row": 1, "shop": 0.9},
+ "beside": [],
+ "never_beside": ["it_old_town", "pt_azulejo", "nl_thirties", "gb_thirties"],
+ "sources": [
+  "1018p2, 30 Dec 2026, tasks/1018/styles/p2.md. Plot sizes, openings, roof slopes, colour shares and frequencies are drawing estimates unless noted.",
+  "Seville plan arts 12.2.18–19, 0.35 m projection on narrow streets, 0.30 m maximum each side. https://sig.urbanismosevilla.org/docs/TR_PGOU_Y_PD/WEB/06_TR_NORMAS_URBANISTICAS/06_TR_NORMAS/06_TR_NORMAS.pdf",
+  "Glazed returns and ironwork https://commons.wikimedia.org/wiki/File:Palacio_de_Mora_-_Balc%C3%B3n.JPG"
+ ],
+ "openings": {
+  "W": {"w": 1, "h": 1.65, "sill": 0.9, "depth": 0.18, "frame": 0.055, "shutters": "roller", "surround": "band", "surround_w": 0.13, "top": 0.2},
+  "D": {"w": 1.2, "h": 2.55, "leaves": 2, "panel": "panelled", "over": "fanlight", "depth": 0.25, "surround": "band", "surround_w": 0.15},
+  "B": {
+   "w": 1.1,
+   "h": 2.35,
+   "depth": 0.18,
+   "top": 0.2,
+   "surround": "band",
+   "surround_w": 0.15,
+   "balcony": {"d": 0.35, "form": "slab", "rail": "bars", "over": 0.25}
+  },
+  "S": {"w": {"share": 0.76, "least": 1.4}, "h": 2.45, "sill": 0.05, "depth": 0.25, "surround": "band", "surround_w": 0.15},
+  "v": {
+   "kind": "window",
+   "w": 1.1,
+   "h": 2,
+   "sill": 0.45,
+   "frame": 0.045,
+   "leaves": 3,
+   "bars_across": 3,
+   "box": {"d": 0.35, "form": "square", "roof": "flat", "look": "frame"}
+  }
+ },
+ "details": {
+  "eaves": "cornice",
+  "cornice_h": 0.32,
+  "bands": "floor",
+  "band_h": 0.12,
+  "plinth_h": 0.85,
+  "plinth": "proud",
+  "downpipes": "round",
+  "ridge": "tile",
+  "verge": "flush",
+  "coping": "stone",
+  "chimney_top": "band"
+ },
+ "own": ["door"],
+ "colours": [
+  {
+   "share": 45,
+   "wall": "limewash #f2ebdc",
+   "trim": "paint #bc812d",
+   "base": "stone_ashlar grey",
+   "roof": "tiles_barrel red",
+   "flat": "gravel cream",
+   "frame": "timber cream",
+   "door": "timber dark",
+   "shutter": "paint brown",
+   "rail": {"iron black": 85, "paint cream": 15},
+   "gutter": "zinc grey",
+   "chimney": "limewash #f2ebdc"
+  },
+  {
+   "share": 25,
+   "wall": "render_smooth #ddb05d",
+   "trim": "stone cream",
+   "base": "stone_ashlar grey",
+   "roof": "tiles_barrel red",
+   "flat": "gravel cream",
+   "frame": "timber cream",
+   "door": "timber dark",
+   "shutter": "paint brown",
+   "rail": {"iron black": 85, "paint cream": 15},
+   "gutter": "zinc grey",
+   "chimney": "render_smooth #ddb05d"
+  },
+  {
+   "share": 20,
+   "wall": "render_smooth #e3b299",
+   "trim": "paint white",
+   "base": "stone_ashlar grey",
+   "roof": "tiles_barrel red",
+   "flat": "gravel cream",
+   "frame": "timber cream",
+   "door": "timber dark",
+   "shutter": "paint brown",
+   "rail": {"iron black": 85, "paint cream": 15},
+   "gutter": "zinc grey",
+   "chimney": "render_smooth #e3b299"
+  },
+  {
+   "share": 10,
+   "wall": "limewash #b76b52",
+   "trim": "stone #e7ce99",
+   "base": "stone_ashlar grey",
+   "roof": "tiles_barrel red",
+   "flat": "gravel cream",
+   "frame": "timber cream",
+   "door": "timber dark",
+   "shutter": "paint brown",
+   "rail": {"iron black": 85, "paint cream": 15},
+   "gutter": "zinc grey",
+   "chimney": "limewash #b76b52"
+  }
+ ],
+ "life": {"sign": 0, "chairs": 0, "washing": 0.2, "awning": 1.6, "flower box": 2, "aircon": 1.5},
+ "rows": [
+  {"on": "main", "rows": 1, "put": "B", "at": "every", "chance": 0.75},
+  {"on": "main", "rows": 2, "put": "B", "at": "middle", "chance": 0.45},
+  {"on": "main", "rows": 1, "put": "v", "over": "BW", "at": "middle", "min": 3, "chance": 0.08}
+ ],
+ "all": {
+  "w": [5.4, 8.4],
+  "d": [9, 13],
+  "storeys": [2, 4],
+  "h": [3, 3.4],
+  "ground_h": [3.9, 4.2],
+  "wall": 0.42,
+  "plinth": [0.02, 0.15],
+  "bay": 2.4,
+  "margin": 0.3,
+  "party": 2,
+  "alike": false,
+  "mirror": false,
+  "setback": [0, 0],
+  "gap": [0, 0],
+  "fence": {"none": 1},
+  "plan": {"rect": 1},
+  "ridge": {"along": 1},
+  "roofs": {"gable": 60, "flat": 40},
+  "pitch": [18, 24],
+  "overhang": [0.18, 0.32],
+  "verge": 0.03,
+  "dormers": {"chance": 0},
+  "chimneys": {"chance": 0.25, "size": [0.45, 0.6], "above": 0.55, "count": 1, "at": "ridge"},
+  "parapet": [0.5, 0.85]
+ },
+ "kinds": {
+  "row": {
+   "storeys": [
+    2,
+    3
+   ],
+   "group": [
+    3,
+    6
+   ],
+   "without": [
+    "annex"
+   ]
+  },
+  "shop": {
+   "group": [
+    1,
+    2
+   ],
+   "ground_bay": 2.8,
+   "details": {"eaves": "brackets"},
+   "openings": {
+    "B": {
+     "balcony": {
+      "d": 0.35,
+      "form": "slab",
+      "rail": "ornate",
+      "over": 0.25
+     }
+    }
+   }
+  }
+ }
+}
