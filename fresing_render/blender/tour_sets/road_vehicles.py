@@ -114,7 +114,7 @@ def _check_inside(_scene):
     return f"{n} places for a camera in four cars"
 
 
-stop("vehicle_inside", LOOK, "road_vehicles", "Vehicles: a camera inside a metro car or a tram",
+stop("vehicle_inside", LOOK, "road_vehicles", "Vehicles: camera inside a tram",
      "Try it: press Add vehicle…, then Trains, pick a tram and Place it. Click the tram, then choose Camera inside > From a seat; the first time takes up to a minute. Press 0 on the number "
      "pad: you sit in it, with seats, posts, doors and lamps round you and the street outside. For people in it press Change… and choose them under Inside. Only this tram has its inside; "
      "Automatic beside Quality takes it away. The check asks four cars for their places, without the scene.",

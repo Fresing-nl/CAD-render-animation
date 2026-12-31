@@ -126,6 +126,7 @@ def main():
     p.add_argument("--dirt", type=float, default=.12)
     p.add_argument("--ev", type=float, default=1.3)
     p.add_argument("--plain", action="store_true", help="grey, without the materials")
+    p.add_argument("--eyes", default="", help="the app's own places for a camera: seat,door,end")
     p.add_argument("--keep", default="", help="also save the scene here")
     a = p.parse_args()
     import bpy
@@ -162,6 +163,12 @@ def main():
         for q in scene.objects:
             if q.name.startswith(("mark", "texts")) and q.parent is None:
                 q.parent = ob
+        if level == a.level and a.eyes:
+            from fresing_render.core.vehicles import spec as SP
+            from fresing_render.core.vehicles.trains.saloon.eyes import eyes
+            g = lambda q: ",".join(f"{w + d:.3f}" for w, d in zip(q, (ob.location.x, 0, 0)))                       # noqa: E731
+            sp = SP.change(SP.new(SP.design(n).kind, design=n), **c)
+            a.cam += [f"{e.id} {g(e.at)} {g(e.to)} {e.lens:g} .62" for e in eyes(sp) if e.id in a.eyes.split(",")]
         x -= long
     os.makedirs(a.out, exist_ok=True)
     print(f"ready after {time.time() - t:.0f} s")
