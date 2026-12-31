@@ -38,7 +38,7 @@ task 0863f · claude/nice-bell-ukoud4 · 331dc00ba48f0fab2c0dd651e3b568749d49a4d
 
 ## On the train
 
-train 0.2.741 · train/0.2.741 · b2580dcbd72db57282390caa2243cce5e2653bb8 · tasks 0904f, 0818c, 0904g, 0879b, 1016b · started 31 Dec 01:49
+train 0.2.741 · train/0.2.741 · b2580dcbd72db57282390caa2243cce5e2653bb8 · tasks 0904f, 0818c, 0904g, 0879b, 1016b · started 31 Dec 01:49 · re-runs 1
 task 0904f · claude/hopeful-brown-t9vzhl · 1e79689532e56f878a09bae2ef2e5b8dbe6fa43a · run 52787453420 · no version · queued 30 Dec 17:43
 task 0818c · claude/adoring-meitner-r1nkj3 · 5465e9edda37cf633826d07e18c4fbcf995b6500 · run 52787781176 · no version · queued 30 Dec 17:52
 task 0904g · claude/determined-brown-3yiers · a104dc58d71e85a5928014311efe5166b37aaf33 · run 52787572362 · queued 30 Dec 19:14
