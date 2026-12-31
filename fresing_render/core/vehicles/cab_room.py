@@ -415,6 +415,7 @@ class Place:
 
 # what a part can ask for besides ``wide``, ``deep`` and ``high``
 ASKS = {"wide": "the room across, metres", "deep": "the room along the cab", "high": "the room upwards", "hand": "1 = the driver sits on the left, -1 = on the right",
+        "clearance": "vertical room above the underside of the upper bunk", "divider": "drop from rail to mattress, zero in a day cab",
         "driver_y": "y of the driver's middle from the zero", "front": "((y, x), …): the inside of the front from the zero, at the slot's height", "floor": "z of the floor from the zero",
         "tunnel_half": "half the engine tunnel's width", "tunnel_high": "its height above the floor", "knee": "how far down a dashboard may come before a knee, from the zero",
         "hip_high": "the hip above the floor", "back": "metres free behind the hip, up to the bunk, the second row or the wall",
@@ -518,21 +519,29 @@ def _places(r: Room) -> dict:
         z, zb = s["bunk_z"], s["bunk_z"] - .15
         half = around(x0 + .35, zb, z + .3) - .02
         put("in_bunk_low", (x0, 0, zb), 2 * half, bunk, .15 + .16, says={"base": round(zb - fl, 3)})
-        put("in_under_bunk", (x0, 0, fl), 2 * half, bunk, zb - fl)
+        put("in_under_bunk", (x0, 0, fl), 2 * half, bunk, zb - fl, z=(0, zb - fl),
+            says={"tunnel_half": s["tunnel_half"], "tunnel_high": s["tunnel_top"] - fl, "base": zb - fl})
         ceiling = float(np.min(r.above(np.linspace(x0 + .15, x0 + .65, 4))))
         if s["bunk_high"]:
             zu = s["bunk_high_z"] - .11
-            put("in_bunk_high", (x0, 0, zu), 2 * around(x0 + .35, zu - .05, zu + .3) - .04, .70, .11 + .14, says={"lower": round(zu - z, 3)})
+            bow = float(r.above(x0 + .58, .92)) - zu
+            put("in_bunk_high", (x0, 0, zu), 2 * around(x0 + .35, zu - .05, zu + .3) - .04, .70, .25, z=(-.06, bow),
+                says={"lower": round(zu - z, 3), "clearance": bow})
         elif ceiling - z > 1.05:
             put("in_lockers_rear", (x0, 0, ceiling - .36), 2 * around(x0 + .2, ceiling - .36, ceiling - .10) - .04, .36, .32)
     zs = np.linspace(fl + .05, float(r.above(x0 + .15)) - .06, 9)
     put("in_back_wall", (x0, 0, fl), 2 * around(x0 + .10, fl + .1, float(zs[-1]) - .1), .08, float(zs[-1]) - fl, x=(-.10, .08),
-        says={"wall": _line((z - fl, x - x0) for z, x in zip(zs, r.behind(0.0, zs, x0 + .3))), "openings": tuple((n, _line((y, z - fl) for y, z in o)) for n, look, o in s["windows"] if look == "back")})
+        says={"base": zb - fl if s["bunk"] else 0, "tunnel_high": s["tunnel_top"] - fl,
+              "wall": _line((z - fl, x - x0) for z, x in zip(zs, r.behind(0.0, zs, x0 + .3))),
+              "openings": tuple((n, _line((y, z - fl) for y, z in o)) for n, look, o in s["windows"] if look == "back")})
     side = [np.asarray(o) for n, look, o in s["windows"] if look == "side"]
     rail = max(float(o[:, 1].max()) for o in side) + .04
     if hip[0] - .22 - x0 > .10:
-        put("in_curtains", (hip[0] - .22, 0, rail), 2 * float(r.across(hip[0], rail)) - .06, hip[0] - .22 - x0, rail - s["dash_top"] + .15, x=(-(hip[0] - .22 - x0), float(r.ahead(0, rail)) - hip[0] + .10), z=(-(rail - s["dash_top"] + .15), .05),
-        says={"front": _line(zip(np.linspace(-.9, .9, 9), r.ahead(np.linspace(-.9, .9, 9), rail) - (hip[0] - .22)))})
+        mount = float(r.across(hip[0] - .246, rail - .082))
+        put("in_curtains", (hip[0] - .22, 0, rail), 2 * float(r.across(hip[0], rail)) - .06, hip[0] - .22 - x0, rail - s["dash_top"] + .15,
+            y=(-mount, mount), x=(-(hip[0] - .22 - x0), float(r.ahead(0, rail)) - hip[0] + .22), z=(-(rail - s["dash_top"] + .15), .05),
+            says={"half": mount, "openings": out["in_back_wall"].says["openings"], "divider": rail - s["bunk_z"] if s["bunk"] else 0,
+                  "front": _line(zip(np.linspace(-.9, .9, 9), r.ahead(np.linspace(-.9, .9, 9), rail) - (hip[0] - .22)))})
     put("in_lamps", (hip[0] + .15, 0, float(r.above(hip[0] + .15))), 2 * float(r.across(hip[0], float(r.above(hip[0])) - .10)), .60, .10, x=(-.30, .30), z=(-.10, 0),
         says={"roof": _line((x, r.above(hip[0] + .15 + x) - r.above(hip[0] + .15)) for x in np.linspace(-.30, .30, 5)), "fall": round(float(r.above(s["mid"]) - r.above(s["mid"], .8)) / .64, 3)})
     put("in_things", (dash, 0, top), 2 * around(dash + .1, top - .02, top + .1) - .10, float(lines.min()) if lines.min() > .1 else .10, .25, says={"driver_y": round(hip[1], 3)})
