@@ -361,7 +361,7 @@ def stick(at, high=.10, lean=(0, 0, 1), node="body", mat="plastic"):
     k = high / .10
     if K.light():
         return [tube("LEVER", mat, [at, np.asarray(at, float) + unit(*lean) * high], .012, 5, node)]
-    return [p.moved(F, at, node=node) for p in (revolve("LEVER BOOT", "rubber", [(0, .038), (.012, .036), (.014, .030), (.020, .027), (.018, .021), (.026, .018), (.023, .012), (.031, .008), (.033, 0)], 20 if K.close() else 10, "z"),
+    return [p.moved(F, at, node=node) for p in (revolve("LEVER BOOT", "rubber", [(0, .038), (.012, .036), (.014, .030), (.020, .027), (.018, .021), (.026, .018), (.023, .012), (.031, .008), (.033, 0)][::-1], 20 if K.close() else 10, "z"),
                                                 revolve("LEVER", mat, [(0, .100 * k), (.012, .098 * k), (.018, .088 * k), (.018, .074 * k), (.012, .058 * k), (.007, .048 * k), (.006, .030)], 18 if K.close() else 8, "z"))]
 
 
