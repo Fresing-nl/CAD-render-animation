@@ -39,6 +39,7 @@ task 1018j · task/1018j-windows-doors · 4834f9c14fea4a1423747a1a1965a8503fa5f5
 task 1018k · task/1018k-roofs · 70072f9561de9692078b9e34c1be8065d136cb19 · run 52849506759 · no version · queued 31 Dec 01:50
 task 1018l · task/1018l-stone-and-railings · 13266e84ca4a80552b99e4f700ea598c36be3ccd · run 52837139274 · no version · queued 31 Dec 01:51
 task 1018m · task/1018m-sunshades-and-terraces · 1850328f438a4dab29e24d9744276127587232e6 · run 52850010428 · no version · queued 31 Dec 01:52
+task 1018n · task/1018n-looks-close-up · 84c5bb0cd33575cd263393f848b05fc66b7e0581 · run 52856828195 · no version · queued 31 Dec 01:52
 
 ## Left the train
 
