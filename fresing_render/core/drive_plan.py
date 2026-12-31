@@ -34,6 +34,10 @@ PILOT_DT = 1.0 / 60.0             # s: how often a pilot looks
 MOST_FRAMES = 2_000_000             # a day at 24 pictures a second: more is a mistake, and would fill the memory
 
 
+WAITS: dict = {}                   # a name in a wait's ``extra`` -> fn(piece, ctx) that gives its rows (task 0843c: against a quay)
+CUTS: dict = {}                    # the same name -> fn(piece, rows, ctx): the rows of the path before it, cut where that wait takes over
+
+
 @dataclass
 class Track:
     """One row per frame, from the first to the last. ``u``, ``v``, ``r`` on the plane (a ship: through the water; over the
@@ -194,6 +198,10 @@ def _plan(job, drive, model, fps, surface, cruise, start, max_seconds):
                 break
             job.share = (i + ctx.share) / n
             yield
+        q = drive.pieces[i + 1] if i + 1 < n else None
+        cut = next((fn for name, fn in CUTS.items() if name in q.extra), None) if q is not None and q.kind == "wait" else None
+        if cut is not None and p.kind == "drive":
+            parts[-1] = cut(q, parts[-1], ctx)
         for rows in parts:
             done.append(rows)
             which.append(mine[i])
@@ -290,7 +298,8 @@ def _piece(p: Piece, ctx: Ctx):
         ctx.state = parts[-1].state
     _place(p, ctx)
     if p.kind == "wait":
-        parts.append((yield from _wait(p.seconds, p.hold, ctx)))
+        own = next((fn for name, fn in WAITS.items() if name in p.extra), None)
+        parts.append((yield from (_run(own(p, ctx)) if own is not None else _wait(p.seconds, p.hold, ctx))))
     elif p.kind == "spin":
         parts.append((yield from _spin(p, ctx)))
     else:

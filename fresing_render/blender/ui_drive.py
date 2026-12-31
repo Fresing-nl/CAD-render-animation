@@ -9,7 +9,7 @@ from ..core import drive_models, drive_take
 from ..core.words import plural
 from . import drive as DR
 from . import drive_dots as DD
-from . import drive_sea, ops_test_drive, units_fields, vehicle_drive
+from . import drive_sea, ops_manoeuvres, ops_test_drive, units_fields, vehicle_drive
 from .ui import _Panel, big, gap, header_status, hint, list_rows, split_props, steps, where, wrap
 
 
@@ -81,6 +81,7 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         big(layout, "fresing.drive_draw", "Draw a path…", "GREASEPENCIL")
         big(layout, "fresing.drive_live", "Drive it yourself…", "EVENT_UP_ARROW")
         ops_test_drive.draw_rows(layout, scene)
+        ops_manoeuvres.draw_menu(layout, context)
         from . import ui_vehicle_combos
         if not len(s.drives):
             hint(layout, context, "Anything goes along a path: a machine, a vehicle, a pallet. It follows the ground.")
@@ -119,6 +120,7 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         if drive.kind == "spmt":                                       # task 0889c
             from .ui_transporter import draw_program
             draw_program(layout, item, drive)
+        ops_manoeuvres.draw_tow(layout, scene, item)
         col = split_props(layout)
         col.prop(item, "speed_shown", text=f"Speed ({unit})")
         if drive.kind == "glide":
@@ -153,7 +155,8 @@ def _dot(layout, item, drive, unit) -> None:
     else:
         what, _i, _k = got
         fld, text, title = {"point": ("dot_wait", "Stands here (s)", "Point"), "speed": ("dot_speed", f"Here ({unit})", "Speed dot"),
-                            "heading": ("dot_angle", "Turned (°)", "Turn dot")}[what]
+                            "heading": ("dot_angle", "Turned (°)", "Turn dot"), "turn": ("dot_angle", "Turns (°)", "Turn on the spot"),
+                            "stand": ("dot_wait", "Stands here (s)", "Holds her place")}[what]
         ln = DD._LINES.get(item.name)
         dot = next((d for d in ln["line"].dots if d.id == got), None) if ln and ln["line"] is not None else None
         row.label(text=dot.text if dot is not None else title, icon="DOT")

@@ -532,6 +532,8 @@
  ["railway turnout", ["railway-turnouts"]],
  ["shunting yard", ["railway-yard"]],
  ["steer a ship with the arrow keys", ["drive-ship"]],
+ ["let a ship moor at a quay", ["ready-manoeuvres"]],
+ ["tow a barge behind a tug", ["ready-manoeuvres"]],
  ["make my own village from a map link", ["real-place"]],
  ["small line about openstreetmap in my picture", ["real-place-credits", "real-place"]],
  ["real mountains behind my place", ["far-land"]],

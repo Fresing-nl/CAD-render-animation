@@ -285,3 +285,46 @@ def test_two_driven_vessels_one_wake_and_it_is_said():
     said = [w for w in info["warnings"] if "wake of one vessel" in w]
     assert len(said) == 1 and "'Berta'" in said[0]
     assert all(VS.is_keyed(sh) for sh in VS.ships(sc))
+
+
+def test_the_note_says_her_speed_in_knots_once():
+    """Task 0843c: 40 knots read as 78."""
+    sc, a = ship()
+    an = film(sc, line(sc, a))
+    built(sc, an)
+    way, _why = SEA.trip(sc, SEA.vessel_of(sc, a))
+    part = way.parts[0]
+    part.way.ug[-1], part.way.vg[-1] = 40.0 * KN, 0.0
+    notes = SEA.Way(way.parts, way.fps, way.current).notes
+    assert len(notes) == 1 and "still makes 40" in notes[0] and "kn" in notes[0], notes
+
+
+def test_the_users_own_vessels_are_offered_and_a_damaged_file_hides_none(tmp_path, monkeypatch):
+    """Task 0843c: the first own vessel stopped the reading, so none was offered."""
+    from dataclasses import replace
+    from fresing_render.blender import locations
+    from fresing_render.core import drive_models
+    paths = []
+    for i, name in enumerate(("Aurora", "Zephyr")):
+        paths.append(VK.save(str(tmp_path), replace(CREW, key=VK.OWN, base="CTV", name=name)))
+        bad = tmp_path / f"damaged{i}{VK.EXT}"
+        bad.write_bytes((b"\xff\xfe\x00", b'{"format": "fresing-vessel-kind", "version": 1, "vessel": [1]}')[i])
+        paths.append(str(bad))
+    paths.insert(0, str(tmp_path / f"gone{VK.EXT}"))
+    monkeypatch.setattr(locations, "items", lambda *_a: [("k", "n", q, None) for q in paths])
+    real = VK.load
+    odd = paths[2]                                          # (a fault nobody thought of, in one file)
+    monkeypatch.setattr(VK, "load", lambda q: {}["?"] if q == odd else real(q))
+    try:
+        SEA.know()
+        assert set(SEA.OWN) == {"Aurora", "Zephyr"} and all(isinstance(k, VK.Kind) for k in SEA.OWN.values())
+        assert {"Aurora", "Zephyr", CREW.name} <= set(drive_models.presets("vessel"))
+        sc, a = ship()
+        an = film(sc, line(sc, a, preset="Zephyr"))
+        built(sc, an)
+        way, why = SEA.trip(sc, SEA.vessel_of(sc, a))
+        assert why == "" and len(way.parts) == 1
+    finally:
+        monkeypatch.undo()
+        SEA.know()
+    assert not SEA.OWN

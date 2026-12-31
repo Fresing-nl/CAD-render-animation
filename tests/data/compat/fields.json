@@ -26105,6 +26105,12 @@
    ],
    "kind": "derived"
   },
+  "fr_tow_line": {
+   "files": [
+    "blender/vessel_tow.py"
+   ],
+   "kind": "derived"
+  },
   "fr_toward": {
    "files": [
     "blender/surroundings.py"
