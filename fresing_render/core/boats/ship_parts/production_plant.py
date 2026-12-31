@@ -6,7 +6,8 @@ import numpy as np
 from .. import dredge_gear as D, ship_kit as K, steel_house as S
 from ..production import block, station
 from ..ship_frame import Field, Option
-from .production_hull import outfit
+from ..ship_form import One
+from .production_hull import lines, outfit
 from .production_rig import balcony, crane, turret
 
 
@@ -245,7 +246,27 @@ def routes(p):
                             (p.forecastle - 6, 0, 16.9), (p.forecastle, 0, 17)]
 
 
+def _walk_rails(g, p):
+    """The hull guards clear deck. Here the plant guards its own edge, leaving the chain shelves and balcony open."""
+    f = One(lines(p, min(p.draft, .8 * p.depth)))
+    for s in (-1, 1):
+        a = p.first - 5
+        end = p.forecastle - .12
+        gaps = []
+        if p.spread:
+            gaps = [(p.first + 2, p.first + 18), (p.last - 18, p.last - 2)]
+            if s > 0:
+                gaps.append((p.middle - 27, p.middle + 27))
+        for lo, hi in sorted(gaps) + [(end, end)]:
+            if lo > a + 1:
+                xs = np.linspace(a, lo, math.ceil((lo - a) / 7) + 1)
+                g.many += K.guard([(x, s * (f.edge(x) - .22), 0) for x in xs])
+            a = max(a, hi)
+
+
 def _plant(g, p):
+    if g.v.near:
+        _walk_rails(g, p)
     for i, x in enumerate(p.xs):
         for s in (-1, 1):
             _frame(g, p, x, s, 12 if i == 1 or i == p.n - 2 else 6 if i in (0, p.n - 1) else 18)

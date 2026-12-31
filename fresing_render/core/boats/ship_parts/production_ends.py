@@ -74,10 +74,8 @@ def _house(g, p):
     g.parts += walls.parts()
     g.many += walls.many
     g.box("ROOF", "upper", (x, 0, 19.17), (2 * l + 1.2, 2 * b + 3.6, .32))
-    if g.v.near:
-        heavy_house._bridge(g.v, g.parts, g.many, g.lamps, g.moves, (x - 8, x + 7, 8.5, 6.4, 19.33))
-    else:
-        g.box("WATCH ROOM", "upper", (x, 0, 21), (16, 17, 3.6))
+    # The shared bridge simplifies its interior at Light and keeps the same working doors and lights.
+    heavy_house._bridge(g.v, g.parts, g.many, g.lamps, g.moves, (x - 8, x + 7, 8.5, 6.4, 19.33))
     _pad(g, p, x, b + 8, 30)
     if g.v.near:
         # External emergency descent on the aft wall. Openings at alternating stair ends.
@@ -225,7 +223,7 @@ def _far(p):
 MODULES = (
     station("refuge", "Refuge and helicopter deck", _house, lambda p: p.hx + p.hab / 2,
             lambda p: [(p.hx, p.hx + p.hab, -30, 30, 0, 31.7), (p.hx, p.hx + p.hab, 10, 40, 18, 31)],
-            lambda p: 120 * p.hab, lambda p: 11, (80000, 14600, 1050),
+            lambda p: 120 * p.hab, lambda p: 11, (80000, 14600, 1630),
             lambda p: [block("upper", (p.hx + p.hab / 2, 0, 11), (p.hab, 28, 22)), block("green", (p.hx + p.hab / 2, 20, 29), (22, 22, 2))]),
     station("offload", "Stern hose reel and winch", _export, lambda p: p.aft + 9.5,
             lambda p: [(p.aft - 2, p.aft + 15.8, -18, 13.5, 0, 11.3)],

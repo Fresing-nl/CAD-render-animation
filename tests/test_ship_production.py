@@ -103,6 +103,7 @@ def test_levels_and_gear(length, level):
     p = lay.form.plan
     assert sum(len(t) for i, _, t in model.many if i == "bay_frame") == 2 * p.n
     assert sum(len(t) for i, _, t in model.many if i == "rescue_slide") == (2 if p.n == 4 else 4)
+    assert {"door_p", "door_s", "search_p", "search_s", "radar_1", "radar_2"} <= model.moves.keys()
     assert ("turret" in model.moves) == (not p.spread)
     if level == "near":
         water = hull_read.Hull(*model.hull).at(0.)

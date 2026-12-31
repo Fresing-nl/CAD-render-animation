@@ -14,13 +14,16 @@ from ..ship_trim import Afloat
 from . import dredge_hull as skin
 
 
+def lines(p, draught):
+    return Numbers(p.length, p.beam, p.depth, draught, .84, .61, "straight", "transom", 0,
+                   p.length / 2 - p.forecastle, 3.8, bilge=min(4.5, .12 * p.beam))
+
+
 class Storage(Afloat):
     def __init__(self, v):
         p = self.plan = Plan(v.length, v.beam, v.depth, v.station == "spread" or v.station == "usual" and v.length >= 296)
         self.cuts = ("balcony" if p.spread else "well",)
-        n = Numbers(v.length, v.beam, v.depth, v.draught, .84, .61, "straight", "transom", 0,
-                    v.length / 2 - p.forecastle, 3.8, bilge=min(4.5, .12 * v.beam))
-        super().__init__(n, min(p.draft, .8 * v.depth))
+        super().__init__(lines(p, v.draught), min(p.draft, .8 * v.depth))
 
     def solid(self, fine):
         solid = super().solid(fine)
@@ -54,7 +57,6 @@ def _make(v):
             V, T = skin._strip([(x, side * (f.side(x, line + .03) + .05), line + .03) for x in xs],
                                [(x, side * (f.side(x, line + 1.3) + .05), line + 1.3) for x in xs])
             m.parts.append(K.part("BOOT TOP", "anthracite", V, T, 30))
-            m.many += K.guard([(x, side * (f.edge(x) - .22), f.deck(x)) for x in np.linspace(-.32 * v.length, .345 * v.length, 24)])
         for x in np.linspace(-.31 * v.length, .29 * v.length, 12):
             for s in (-1, 1):
                 y = s * f.edge(x)
