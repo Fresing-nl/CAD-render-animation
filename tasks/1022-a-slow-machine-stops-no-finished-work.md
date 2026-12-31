@@ -95,7 +95,7 @@ of them only to wait for something.
 ### 2. Times and pieces
 
 - Times of all files, real-app tests and PC-check lines recorded anew from three runs, with the machine's speed taken out.
-- 169 jobs of 178, none planned over 8.0 minutes (suite 89, real app 59, Windows 17). The precheck's test fails when one goes over.
+- 169 jobs of 178, none planned over 8.0 minutes (suite 89, real app 59, Windows 17). Since 31 Dec the planner lengthens them when it must (below).
 - A new test file without a time stops the branch's `[full run]` in the precheck, by name, with the command that fixes it
   (`python3 tools/ci_status.py --time tests/test_x.py`: runs it, writes `SECS = …` at its top, says when to cut it). On lanes, trains and `main` it is a warning.
 - Long files are cut by single test, as before (`ci_shard`); the longest single test is 3 minutes, so no file had to be split by hand.
@@ -171,6 +171,19 @@ What held from the start: a killed process, two slow pieces at once, a red file 
 
 **Six full runs in a row (2 to 7) without a stopped piece**, on slow machines too: no suite or real-app piece above 13.8 of its 19 minutes. Seven runs instead of one: three reds were
 my own tools' tests, met only on GitHub (they now run here in a copy of a GitHub job), three were tests of others that a slow machine turned red.
+
+### Sent back by `main`, 31 Dec (the lead's answer, Midday)
+
+- **`main`'s rule stays:** whole sets per part of the Learning hub's check, and its test. In the newest green run (52961099709, 0.2.746) two of the six
+  parts took over 300 s: 268, 342, 222, 331, 185, 244 s; in the five runs before 117 to 411 s, because each new set moved all those behind it. So the
+  sets are now dealt out by their seconds, the longest first to the part with the least. All 151 sets measured on the web machine (made, and each stop's
+  Go and check; no fault): 374 – 378 s a part, before 295 – 473 s; GitHub takes about 0.7 of that. A new set moves no other; each part prints its
+  sets' seconds (`TOUR_SET_SECS`), so the next to deal them out need not measure.
+- **A run was full:** with `main`'s newest times a full run came to 179 jobs of 178 at 8 minutes a piece: every task with a new test would have been red for it.
+  Five tasks had raised that number by hand before. The planner does it now: 8.0 minutes, and a fifth of a minute more until the run fits, at most 10.
+  **Today 8.2 minutes, 174 jobs** – so "none over 8" holds only as long as the tests fit; a third more tests still fit (tested).
+- **0988's demo project**, made before the tour stop "Demo", ended its piece with an error after 10 minutes: now it has the piece's own clock.
+- **1032, point 2 (`test_100_interrupted_films`) is done here:** the full disk strikes once the first picture is there (run 6 above).
 
 ### Open
 
