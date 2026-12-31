@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..tour import ALL, Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("real_place", "A real place from a map", "test_crane_a.step", added="0.2.747", order=498.5)
+@tour_set("real_place", "A real place from a map", "test_crane_a.step", added="0.2.747", changed="0.2.750", order=498.5)
 def build_real_place(b: Build):
     from .. import ops_extras, ops_real_place
     ops_real_place.set_up_test(b.scene, far=True)
@@ -58,5 +58,5 @@ stop("real_place_pieces", LOOK, "real_place", "Gardens and fences of the houses"
      "here and there. The map does not know gardens: they are a guess and can be switched off. On the page Real place open the "
      "fold Bridges, quays, fences, gardens, press Click a piece in the view and click a hedge: its name shows on the page. Change… "
      "makes it a brick wall, Remove takes it away, Ctrl+Z brings it back.",
-     where="Fresing > Surroundings maker… (Outdoor > 1 > Real place… > Bridges, quays, fences, gardens)", since="next",
+     where="Fresing > Surroundings maker… (Outdoor > 1 > Real place… > Bridges, quays, fences, gardens)", since="0.2.750",
      check=_check_pieces, models=ALL, order=296.97)

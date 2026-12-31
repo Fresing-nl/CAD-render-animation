@@ -3439,7 +3439,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_multi_lift",
-   "code": "a67fb9039aa5bf52"
+   "code": "c55ee38e1d4fd686"
   },
   {
    "id": "web3d.lifting",
@@ -6654,6 +6654,22 @@
    "code": "37a54118a31d8032"
   },
   {
+   "id": "scene.plants_region",
+   "title": "Surroundings maker: the plants of another part of the world (Region, From a place…)",
+   "since": "0.2.750",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor, 5 Plants and rocks on the test ground round the crane: From a place… with a port in Taiwan (Tropical coast) and then the Region list's Mediterranean, every painted place kept, back to no region gives the plants as before, the region kept after saving and opening; rendered small (processor, draft): judge stone pines, cypresses and olives, nothing pink or floating",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_plants_region",
+   "code": "a2a3b3327ab9c342"
+  },
+  {
    "id": "scene.roads_edit",
    "title": "Outdoor > Roads: a road drawn, joined, dragged, pinned; it follows a brush stroke",
    "since": "0.2.631",
@@ -6848,7 +6864,7 @@
   {
    "id": "scene.falling_water",
    "title": "Surroundings maker: a waterfall and a weir on a stream, made as the Water step makes them",
-   "since": "next",
+   "since": "0.2.750",
    "modes": [
     "full"
    ],
@@ -6944,7 +6960,7 @@
   {
    "id": "maker.place_pieces",
    "title": "Bridges, quays, fences and gardens of a real place",
-   "since": "next",
+   "since": "0.2.750",
    "modes": [
     "full"
    ],
@@ -6960,7 +6976,7 @@
   {
    "id": "maker.place_things",
    "title": "Street things and Land in detail of a real place",
-   "since": "next",
+   "since": "0.2.750",
    "modes": [
     "full"
    ],
@@ -9068,6 +9084,7 @@
   "maker_plan",
   "maker_plants",
   "maker_plants_brush",
+  "maker_plants_region",
   "maker_presets",
   "maker_real_place",
   "maker_real_place_far",
@@ -9730,6 +9747,7 @@
    "scene.plants",
    "scene.roads",
    "scene.plants_brush",
+   "scene.plants_region",
    "scene.roads_edit",
    "app.switch",
    "scene.screens",
@@ -10405,6 +10423,7 @@
     "scene.plants",
     "scene.roads",
     "scene.plants_brush",
+    "scene.plants_region",
     "scene.roads_edit",
     "app.switch",
     "scene.screens",
@@ -10548,6 +10567,7 @@
     "tour.outdoor_photo",
     "tour.outdoor_plants",
     "tour.outdoor_plants_tab",
+    "tour.outdoor_region",
     "tour.roads",
     "tour.road_junctions",
     "tour.water_bodies",
@@ -11278,6 +11298,7 @@
    "scene.plants",
    "scene.roads",
    "scene.plants_brush",
+   "scene.plants_region",
    "scene.roads_edit",
    "app.switch",
    "scene.screens",

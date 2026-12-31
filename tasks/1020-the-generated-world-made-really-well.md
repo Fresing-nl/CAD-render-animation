@@ -91,7 +91,7 @@ A place on the earth gives: driving side, road markings, sign family, lamp and p
 
 # 1020e – The ground
 
-**Who:** worker · **Model:** Opus · effort High · **Starts:** when j and 1018b are on `main` · **Area:** `core/ground_looks.py`, new `core/ground_wear.py`, `blender/maker_terrain.py`, `blender/maker_scatter.py` after j, tests, page
+**Who:** second AI (31 Dec) · **Model:** GPT-6.3 Astra · High · **Starts:** now · **Area:** `core/ground_looks.py`, new `core/ground_wear.py`, `blender/maker_terrain.py`, `blender/maker_scatter.py` after j, tests, page
 From 1020p's rows E, W, P, N (edges, unworn ground, lost paths, bare waterline): 55 of 120 views.
 1. **An edge is a thing:** grass against paving, gravel against grass, field against ditch, sand against pavement each get their own edge (a raised lip of soil, a frayed line, weeds, grit washed over, a drip line at a wall), by age and care, not a blur between two pictures.
 2. **Wear:** where people cut the corner, at gates, bus stops, benches, under swings; where trucks turn, park and brake; wheel tracks on verges and at site entrances; worked out from streets, doors, gates and swept ways.
@@ -111,18 +111,20 @@ End with "READY FOR THE LEAD: 1020g".
 
 # 1020h – The far land, round 2
 
-**Who:** worker · **Model:** Opus · effort High · **Starts:** 0863d on `main` and his pick of A, B or C (`tasks/1020/REF-far.md`; the lead advises B) · **Branch:** `task/1020h-far-land-2` · **Area:** `core/place_far.py`, new `core/place_far_town.py`, `core/place_far_marks.py`, `blender/outdoor_looks.py`, tests, page
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Starts:** now · **Branch:** `task/1020h-far-land-2` · **Area:** `core/place_far.py`, new `core/place_far_town.py`, `core/place_far_marks.py`, `blender/outdoor_looks.py`, tests, page
 Read `tasks/1020/REF-far.md` ("Brief for h", the twenty objects, the four ways over the edge) and `tasks/layout/0863d.md`.
+**His pick (31 Dec): B now, with C’s haze.** So: B as shown (houses in groups by street and use, room kept for the local outline against the sky, all four ways over the edge), and from C **only the haze**: thicker low down, thinner with height, brighter towards the sun, one calculation together with the weather that is there, no second fog over the whole picture. C’s late-season colours are **not** part of it (1037k, later); leave the month as a number that can be handed in. A clear day stays clear: compare with the photos of the reading.
+**End:** page for his look, one `[full run]`, "READY FOR THE LEAD: 1020h"; the lead queues.
 1. **One list of what crosses the edge,** made first and shared with **i** (`tasks/1020/EDGE-API.md`, early on `main`): roads, tracks, water, rows of trees, field lines, each with its lasting name, middle line, width, height, surface, where its marks stand, and where it ends in truth. i makes the joint, h what goes on behind it. Corridors are kept free before anything is planted or built.
 2. **The district can be read by its horizon:** what the land is used for decides what stands there, not one number of houses for all (port and polder both stop at 2,600 houses today). Real footprints where the map has them; else roofs by street, "guess". Then the objects of the reading in its order: halls, tanks, ships, cranes, church towers, turbines; masts and pylons with wires.
 3. **Woods:** crowns on edges and in gaps, a closed roof of leaves inside. No cards that turn with the camera (the reading measured two ghosts).
-4. **Light and distance:** colour by month, wetness and height as in the square; haze by height only where it helps. Water keeps its mirror.
+4. **Light and distance:** colour by month, wetness and height as in the square; haze as in his pick above. Water keeps its mirror.
 5. **Limits:** 150,000 triangles, 3 MB of heights, at most 5 % more turning time (Heavy); the seam, a known road and what the user moved are never what is cut. Everything stays the same from every side and through a flight.
 6. **Page for his OK:** the two views of the reading and its three worst, before and beside after; a slow flight over the edge both ways. One `[full run]`, queue.
 
 # 1020i – The seams
 
-**Who:** worker · **Model:** Opus · effort High · **Starts:** when 0863d and 1015a are on `main` · **Area:** `core/place_extras.py` (`_end`, `_one_bridge`, quay ends), `core/extra_pieces.py`, `core/place_far.py` (its inner ring), new `core/place_seams.py`, tests, page
+**Who:** second AI (31 Dec) · **Model:** GPT-6.3 Astra · High · **Starts:** now · **Area:** `core/place_extras.py` (`_end`, `_one_bridge`, quay ends), `core/extra_pieces.py`, `core/place_far.py` (its inner ring), new `core/place_seams.py`, tests, page
 1. **Bridge to road:** the road's surface, camber, kerbs, walks, markings and wear run on over the joint without a step in height, width or colour; a movement joint as a real thing; the barrier runs on past the bridge and ends as it does in reality.
 2. **Bridge to ground:** abutment with wing walls, a bank of the right slope with grass, stone pitching or concrete under the deck, stairs or a path where there is one, drain and dry strip under it where nothing grows; the bed below goes on. No straight cut in the terrain, no floating end, no road that sinks into the bank.
 3. **The same for** tunnel mouths, quays (their ends meet the bank with a return wall or stones), jetties, retaining walls, yards against grass.

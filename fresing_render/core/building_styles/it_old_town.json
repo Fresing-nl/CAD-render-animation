@@ -3,14 +3,16 @@
 "about": "Tall narrow houses in warm lime plaster, upright windows with louvred shutters and pale stone round them, arched doors, a low roof of barrel tiles on timber rafters.",
 "places": ["IT"], "years": [1650, 1890], "settings": ["city", "town", "village", "coast"],
 "fits": {"shop": 1, "row": 1, "flats": 0.7, "block": 0.6, "hotel": 0.6, "church": 0.8, "detached": 0.4, "school": 0.4, "farm": 0.6, "station": 0.4},
-"beside": [], "never_beside": ["nl_thirties"],
+"beside": [], "never_beside": ["nl_thirties", "gb_thirties", "es_andalucia", "pt_azulejo"],
 "sources": [
+ "1018p2, 30 Dec 2026. Narrow plots compared with https://www.storiadifirenze.org/pdf_ex_eprints/120-Diana.pdf and shutters with https://commons.wikimedia.org/wiki/File:19-06-14_Via_Vittorio_Veneto_Lucca.jpg. Drawing estimates. High light sill 1.70 m plus 0.10 m plinth after Lucca art. 46.2, see tasks/1018/styles/p2.md.",
  "old towns' own rules name barrel tiles, lime plaster with the ground and the frames in colours of their own (ochres, earth yellows, brick reds), timber windows and louvred shutters: Prato (cartella colori), Alghero (piano del colore, title III), Salmour in Piedmont, web search 30 Dec 2026, not opened in full",
  "widths, storey heights 3.2 to 3.8 m, windows 1.0 x 1.8 m, roof 17 to 21 degrees, colour shares: from memory, NOT CHECKED (1018p)"],
 "openings": {
  "W": {"kind": "window", "w": [0.95, 1.05], "h": [1.65, 1.9], "sill": [0.8, 0.95], "leaves": 2, "bars_across": 2, "opens": "casement", "depth": 0.22,
        "frame": 0.06, "surround": {"band": 4, "none": 3, "moulded": 1}, "surround_w": 0.14, "ledge": "stone", "lintel": "none",
        "shutters": {"louvred": 8, "panel": 1}},
+ "t": {"kind": "window", "w": 0.8, "h": 0.85, "sill": 1.7, "depth": 0.22, "ledge": "stone", "bars": 4, "bars_across": 2},
  "q": {"kind": "window", "w": [0.75, 0.9], "h": [0.65, 0.85], "sill": [1.0, 1.2], "leaves": 2, "opens": "casement", "depth": 0.22, "frame": 0.05,
        "surround": "none", "ledge": "stone", "shutters": {"louvred": 2, "none": 2}},
  "a": {"kind": "shop", "w": [1.6, 2.1], "h": [2.6, 2.9], "sill": 0, "head": "round", "leaves": 2, "opens": "leaf", "panel": "glazed", "depth": 0.35,
@@ -48,7 +50,7 @@
   "chimney": "limewash #a84f38"},
  {"share": 8, "wall": "stone_rubble cream", "base": "stone_rubble cream", "trim": "stone cream", "roof": "tiles_barrel red", "frame": "timber brown",
   "shutter": "paint #5a3b26", "door": "timber dark", "gutter": "copper brown", "rail": "iron black", "chimney": "stone_rubble cream"}],
-"life": {"washing": 2.5, "aircon": 2, "flower box": 3, "solar": 0.15, "shutters closed": 1.6, "dish": 1.5, "roof window": 0.4, "climber": 0.5},
+"life": {"sign": 0, "washing": 2.5, "aircon": 0.55, "flower box": 3, "solar": 0.15, "shutters closed": 1.6, "dish": 1.5, "roof window": 0.4, "climber": 0.5},
 "all": {
  "pitch": [17, 21], "overhang": [0.45, 0.8], "verge": [0.03, 0.1], "wall": 0.5, "dormers": {"chance": 0}, "chimneys": {"size": [0.5, 0.7], "above": [0.6, 0.9]}},
 "uses": {
@@ -56,16 +58,19 @@
  "shop": {"plinth": [0.0, 0.1], "h": [3.2, 3.7], "ground_h": [3.6, 4.2], "bay": [2.2, 2.8], "ridge": {"along": 1}},
  "farm": {"h": [3.0, 3.4]}},
 "kinds": {
- "row": {"w": [5.0, 7.2], "d": [9, 12], "storeys": [3, 4], "alike": false, "setback": [0, 0], "gap": [0, 0], "roofs": {"gable": 1}, "without": ["annex"],
-  "chimneys": {"chance": 0.6},
+ "row": {"w": [5.0, 7.2], "d": [9, 12], "storeys": [3, 4], "alike": false, "plinth": 0.1, "bay": 2.45, "group": [3, 6], "fence": {"none": 1},
+  "details": {"plinth": "flush"}, "openings": {"W": {"w": 1.0, "surround": {"band": 5, "none": 3}}, "a": {"w": [1.6, 1.85]}}, "setback": [0, 0], "gap": [0, 0], "roofs": {"gable": 1}, "without": ["annex"],
+  "chimneys": {"chance": 0.6, "at": "shared"},
   "rows": [{"on": "main", "rows": "ground", "put": "a", "at": "every", "chance": 0.35},
            {"on": "main", "rows": "top", "put": "q", "at": "every", "chance": 0.45, "storeys": [3, 9]},
-           {"on": "main", "rows": 1, "put": "B", "at": {"middle": 2, "every": 1}, "chance": 0.35}]},
- "shop": {"w": [5.0, 11.0], "d": [10, 13], "storeys": [3, 5], "roofs": {"gable": 6, "hip": 1}, "ground_bay": [2.7, 3.4], "openings": {"a": {"else": "S"}},
-  "chimneys": {"chance": 0.6},
+           {"on": "main", "rows": 1, "put": "B", "at": "door", "chance": 0.35},
+           {"on": "main", "rows": "ground", "put": "t", "over": "W", "at": "one", "chance": 0.18}]},
+ "shop": {"w": [5.0, 7.2], "d": [9, 12], "group": [1, 2], "storeys": [3, 5], "roofs": {"gable": 6, "hip": 1}, "ground_bay": 2.7, "details": {"plinth": "flush"},
+  "openings": {"W": {"surround": {"band": 5, "none": 3}}, "a": {"else": "S"}},
+  "chimneys": {"chance": 0.6, "at": "shared"},
   "rows": [{"on": "front", "rows": "ground", "put": "a", "over": "S", "at": "every", "chance": 0.5},
            {"on": "main", "rows": "top", "put": "q", "at": "every", "chance": 0.45, "storeys": [3, 9]},
-           {"on": "main", "rows": 1, "put": "B", "at": {"middle": 2, "every": 1}, "chance": 0.4}]},
+           {"on": "main", "rows": 1, "put": "B", "at": "door", "chance": 0.35}]},
  "flats": {"storeys": [4, 5], "roofs": {"hip": 5, "gable": 2}, "bay": [2.4, 3.0], "setback": [0, 3], "without": ["plant"],
   "rows": [{"on": "front", "rows": "top", "put": "q", "at": "every", "chance": 0.4}]},
  "block": {"roofs": {"gable": 1}, "without": ["plant"],
@@ -82,6 +87,7 @@
    {"share": 1, "wall": {"stone_rubble cream": 3, "brick red": 2, "limewash #e8d3b0": 1}, "base": "stone_rubble cream", "trim": "brick red",
     "roof": "tiles_barrel red", "frame": "timber brown", "door": "timber dark", "gutter": "copper brown"}]},
  "church": {"pitch": [20, 26], "roofs": {"gable": 1}, "h": [9, 12]},
+ "school": {"details": {"plinth": "flush"}},
  "station": {"h": [3.6, 4.2], "ground_h": [4.4, 5.0], "roofs": {"hip": 4, "flat": 1}}
 }
 }

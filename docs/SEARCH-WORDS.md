@@ -77,6 +77,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | railway yard, shunting yard, marshalling yard, sidings, ladder of tracks, emplacement, rangeerterrein, Rangierbahnhof | #railway-yard |
 | parking slots, slots, bays on a deck, parking on my own model, car deck | #slots-here |
 | tree, forest, woods, vegetation, foliage, shrub, bush, rock, boulder, pebbles, meadow, scatter, scattering | #terrain-plants, #plants-brush |
+| region, climate, country, tropical, palm trees, mediterranean, desert plants, from a place, coordinates, map link, other trees | #plants-region |
 | resolution, 4k, hd, full hd, pixels, picture size | #image-size |
 | spin, spinning, rotate, 360, all round, turn around, draaitafel, drehteller, rondje, rondgang, spinning video, spinning video of the machine | #turntable |
 | movie, film, clip, mp4, recording | #animation, #product-video |

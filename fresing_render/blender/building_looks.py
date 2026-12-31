@@ -1433,7 +1433,25 @@ def _brushed(t, col, rough, metallic, zinc=False, age=0.0, height=0.0):
     return t.bsdf(col, rough, metallic, t.bump(height), Anisotropic=0.46)
 
 
+def r_azulejo(t: H, lk, c, p, age):
+    """Four petals in a diamond, printed under a continuous glaze."""
+    u, v, _ = t.uv()
+    x, y = [t.m("ABSOLUTE", t.m("SUBTRACT", t.cells(a, p["tile"])[1], .5)) for a in (u, v)]
+    edge = t.m("MAXIMUM", x, y)
+    joint = t.rng(edge, .5-p["gap"]/p["tile"], .5)
+    diamond = t.m("ADD", x, y)
+    band = t.m("ABSOLUTE", t.m("SUBTRACT", diamond, .48))
+    petal = t.m("ADD", t.m("MULTIPLY", t.m("SUBTRACT", edge, .23), t.m("SUBTRACT", edge, .23)),
+                t.m("MULTIPLY", 2.8, t.m("MULTIPLY", t.m("MINIMUM", x, y), t.m("MINIMUM", x, y))))
+    ink = t.m("MAXIMUM", t.m("LESS_THAN", band, .035), t.m("LESS_THAN", petal, .026))
+    near = t.near(p["tile"])
+    enamel = t.mix(ink, lin((.93, .9, .8)), t.scale_col(lin(c), .45))
+    col = t.mix(near, lin(c), t.mix(joint, enamel, lin((.43, .41, .37))))
+    return t.bsdf(col, t.m("MULTIPLY_ADD", joint, .43, .23), 0., t.bump(t.m("MULTIPLY", joint, -.002), strength=near))
+
+
 RECIPES = {
+    "azulejo": r_azulejo,
     "tiles_wave": r_tiles_wave, "tiles_flat": r_tiles_flat, "reed": r_reed, "sheet_seam": r_sheet_seam,
     "bitumen": r_bitumen, "ridge": r_ridge, "metal": r_metal, "brick": r_brick, "render": r_render,
     "limewash": r_limewash, "rubble": r_rubble, "ashlar": r_ashlar, "half_timber": r_half_timber, "boards": r_boards,
