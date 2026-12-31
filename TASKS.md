@@ -950,7 +950,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1018g | **Styles in five lots, side by side** – a page each for his OK | worker | Opus · Medium | **goes on as 1018g1 – g5** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
 | 1018g1 | **Styles: Dutch seventies, Dutch today, British brick terrace** – pictures for his OK | second AI | GPT-6.3 Astra · Medium | **open – can start** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
 | 1018g2 | **Styles: Italian old town made better, Andalusian, Portuguese tiles** – pictures for his OK | second AI | GPT-6.3 Astra · Medium | **open – can start** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
-| 1018g3 | **Styles: office slab, office of today, flats of the sixties** – pictures for his OK | second AI | GPT-6.3 Astra · Medium | **open – can start** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
 | 1018g4 | **Styles: round silos, open shed, lighthouse** – pictures for his OK | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
 | 1018g5 | **Styles: sheet warehouse, port office, tank farm** – pictures for his OK | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
 | 1018t | **What the styles need from the core** | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
@@ -1092,6 +1091,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1018g3 | **Offices and flats** – post-war office slab, contemporary office and sixties gallery flats. [Pictures](tasks/1018_page/g3/README.md) · tasks/1018-buildings-of-every-kind.md | no version |
 | 1030 | **The private demo kit makes the same as its list says** (the list counts the sea's underwater look, 0841; green run); tasks/1030-the-private-kit-makes-what-its-list-says.md | no version |
 | 0988 | **Lessons and demo never cost work** (0977h); tasks/0982-what-the-large-reviews-found.md | 0.2.740 |
 | 1006i | **A yard taken away leaves nothing behind** (0997f); tasks/1006-what-the-night-of-29-dec-found.md | 0.2.740 |

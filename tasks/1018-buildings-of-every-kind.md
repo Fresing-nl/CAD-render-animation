@@ -712,3 +712,22 @@ The final push requests one `[full run]`. Git access here does not include
 the Actions API. The lead can check the
 [GitHub verdict](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1018t-core-for-styles).
 No version change, queue or merge. Use `--no-version`.
+### 1018g3 – Offices and flats · 31 Dec 2026
+
+[31 views for the owner](1018_page/g3/README.md) · [Progress](1018/g3/PROGRESS.md) · [Sizes and placements for 1018t](1018/styles/WANTED-g3.md)
+
+**Built** on `task/1018g3-offices-flats` with 1018q (`91241b4d5`) and 1018c (`5e45d9e9a`). Three new style files use the existing pieces. No shared generator or drawing changes. No app control yet, no version or release entry.
+
+- `town_ribbon` pairs 1.65 m high lights on 3 m centres, with a stair strip over the door, quiet ends and occasional roof plant. Ground panes use office glass so the strip infill leaves the recessed entry clear. A pitched industrial building explicitly given this style uses a box gutter. The office remains its only automatic match.
+- `town_campus` has 2.55 m high lights, a 4.5 m ground floor, a 1.2 m recess and rectangular or L plans. The frame carries through the base. Separate columns put two faces in the same plane.
+- `town_gallery` has access every 6 m, 1.45 m walkways and 1.35 m private balconies behind. High store windows break up the gates. The light door leaf left a slit at the jamb and the bar rails showed open backs. Frosted glazed doors and glazed guards with pale steel rails stand in. The gallery still stops short of the stair. See the 1018t list for that join, the office fins, end cladding and other limits.
+
+**Pictures.** Reopened the 43 linked photographs for §§7, 10 and 11 of the [town study](1018/styles/p3.md). No source images copied into the repository. Blender 5.2.3 CPU renders use 1018b's materials from `365d2ca72` for the pictures only. Six floors, number 11 for the offices and 5 for the flats. Each street has 20 buildings with the study's mix by frontage. The independent photo reader flagged competing stripes, a heavy office grid and dark access decks. Used the pale concrete and grey curtain-wall variants, brought the paving above the ground, lightened the rails and kept the stair roof in shot. The vertical frame is still coarser than the reference.
+
+**Checks.** The three front tests failed before the files existed. For each style, 500 seeded buildings including 200 chamfered plots, 100 free-standing row calls, 100 within streets and 100 single buildings. Core before and after growth, growth check, mesh data, tags and triangle limits at block, light and full. In addition, 1018c's independent judge at block for all 500, light for 125 and full for 27 per style, 150 rays per call. No faults in the final batches. Repeat with `PYTHONPATH=.:tests ~/venv/bin/python tests/test_building_g3.py`. The golden test passed for all 44 entries present in this checkout. `tools/building_same.py` matched all 684 earlier drawings against the combined starting point.
+
+**Local result.** 586 tests passed on Linux in the final two groups (158 and 428). The first run exposed a gutter back on an industrial fallback. Applying box gutters to every fallback exposed a rail back on an unrelated block, so the change is confined to industry. Both cases and the wider tests passed on rerun. The 23 warnings concern Blender's existing material API. Checked all 31 JPEGs and their matching links.
+
+**Handover.** One final `[full run]` push. This environment permits Git over HTTPS and blocks the Actions API. The lead needs the [GitHub verdict](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1018g3-offices-flats) and the owner's picture approval before queueing with `--no-version`. Only the running row went to main. No queue or merge into main.
+
+**Model and effort.** The brief specified GPT-6.3 Astra · Medium. The session identifies itself as GPT-6 Codex and does not expose the exact picker variant or effort. Medium suited this data and rendering work. One independent photo reader, no parallel edits.
