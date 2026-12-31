@@ -1,4 +1,6 @@
 """1017c1. The five front groups fit independently, with the lamp backs mirrored."""
+import json
+
 import bpy  # noqa: F401
 import numpy as np
 import pytest
@@ -93,7 +95,8 @@ def test_finish_and_moving_parts_reach_the_truck():
 
 def test_full_choices_do_not_change_automatic_trucks():
     usual = spec.new("truck", design="truck_long_round", seed=3)
-    assert not set(SLOTS).intersection(f.id for f in spec.fields(usual))
+    assert all(usual.get(k) == "standard" for k in SLOTS)
+    assert not set(SLOTS).intersection(json.loads(spec.write(usual)))
     full = spec.change(usual, quality="full")
     assert set(SLOTS) <= {f.id for f in spec.fields(full)}
     picked = spec.change(full, behind_hatch="behind_hatch_show")
@@ -104,3 +107,31 @@ def test_full_choices_do_not_change_automatic_trucks():
     for bad in ([], {}):
         issues = spec.problems({**full, "behind_hatch": bad})
         assert issues and all(isinstance(s, str) for s in issues)
+
+
+def test_switching_quality_alone_changes_only_quality():
+    from fresing_render.core.vehicles import page
+    editor = page.Page(page.sample(spec.design("truck_town")))
+    before = dict(editor.sp)
+    assert editor.quality("full")
+    assert editor.sp == {**before, "quality": "full"}
+    assert editor.quality("")
+    assert editor.sp == before
+
+
+@pytest.mark.parametrize("kind", list(cab_kit.cabs()))
+def test_front_choices_leave_frame_placements_alone(kind):
+    def outside(sp):
+        return [(p.kind, p.module.id, p.at, p.turn, p.node) for p in truck_frame.FRAME.layout(sp).pieces()]
+
+    base = spec.new("truck", design="truck_"+kind, seed=3)
+    # The truck calls the low site sleeper "sleeper" in its own list.
+    sizes = spec.field_of(base, "cab").ids()
+    assert len(sizes) == len(cab_kit.cabs()[kind].sizes)
+    for size in sizes:
+        usual = spec.change(base, cab=size)
+        before = outside(usual)
+        for grade in SETS:
+            picked = spec.change(usual, **{k: k+"_"+grade for k in SLOTS})
+            assert outside(picked) == before
+            assert outside(spec.change(picked, quality="full")) == before

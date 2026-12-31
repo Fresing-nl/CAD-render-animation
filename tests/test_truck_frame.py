@@ -105,6 +105,8 @@ def wild(seed, steps=5):
     sp, no = V.new("truck", design=rnd.choice(CABS)), []
     for _ in range(steps):
         fs = [f for f in V.fields(sp) if f.id != "drive"]              # (the steering wheel's side changes nothing out here – ``test_cab_room.py`` has it –, and the 500 trucks stay the same ones)
+        # These choices also leave the frame alone. test_cab_front compares the placements with each set.
+        fs = [f for f in fs if f.id not in F.CR.FRONT_SLOTS]
         ch = {f.id: random_choice(rnd, f) for f in rnd.sample(fs, rnd.choice((1, 1, 2, 3)))}
         try:
             sp = V.change(sp, **ch)

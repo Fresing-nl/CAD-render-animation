@@ -24,7 +24,7 @@ import numpy as np
 
 from . import kit
 from .modular import Module, Piece, Shelf, Values, placed, small, values
-from .spec import AS_USUAL, FULL, Field, Option
+from .spec import AS_USUAL, Field, Option
 
 WALL = .060                             # from the skin's outside to the lining's inside
 STEP = .01                              # a slot's sizes are said in centimetres, always the smaller one: cabs that are nearly alike share their parts
@@ -828,18 +828,14 @@ def fields(sp: dict, shelf: Optional[Shelf] = None) -> tuple:
     """A choice for every slot that has more than one family to choose from, and the chosen one's own."""
     out = []
     for i, label in SLOTS.items():
-        # Automatic trucks keep their original field order and seeded choices.
-        # Keep explicit equipment readable when switching back from Full.
-        pick = sp.get(i)
-        if i in FRONT_SLOTS and sp.get("quality") != FULL and pick in (None, STANDARD):
-            continue
         fam: dict = {}
         for m in (shelf or SHELF).list("inner"):
             if m.slot == i:
                 fam.setdefault(m.choice, m)
         if len(fam) > 1:
             out.append(Field(i, label, (Option(STANDARD, "Standard", 10.0), *(Option(k, FAMILIES.get(k, m.label), 0.0) for k, m in fam.items())), True, GROUP))
-            m = fam.get(pick) if isinstance(pick, str) else None
+            choice = sp.get(i)
+            m = fam.get(choice) if isinstance(choice, str) else None
             out += [replace(f, id=f"{i}_{f.id}", group=GROUP) for f in m.fields] if m else []
     return tuple(out)
 
