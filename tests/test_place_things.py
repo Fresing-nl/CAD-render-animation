@@ -15,7 +15,7 @@ sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tests")]
 import make_test_places as TP  # noqa: E402
 from test_make_place import app, make, scene  # noqa: E402,F401
 
-from fresing_render.blender import make_place as MP, maker_scatter as MS, maker_terrain as MT, maker_things as MK, web3d_around  # noqa: E402
+from fresing_render.blender import make_place as MP, maker_site, maker_scatter as MS, maker_terrain as MT, maker_things as MK, web3d_around  # noqa: E402
 from fresing_render.core import mapdata, place_fit as PF, place_things as TH, real_place, terrain as T  # noqa: E402
 
 
@@ -153,6 +153,8 @@ def test_in_the_project_one_object_each_counted_when_changed_and_gone_with_the_g
     assert {o[MK.TAG] for o in again} == ids and all(len(o.data.polygons) for o in again) and MP.changes(sc) == []
     bpy.data.objects.remove(again[0], do_unlink=True)
     assert MP.changes(sc) == ["1 changed part"]
+    maker_site.move(sc, maker_site.buildings(sc)[0].id, 2.0, 0.0)           # … also beside a changed building
+    assert MP.changes(sc) == ["1 building", "1 changed part"]
     make(side=300.0)                                                       # made again: all of them back, none twice
     assert {o[MK.TAG] for o in MK.objects(sc)} == ids and MP.changes(sc) == []
     n = len(bpy.data.objects)

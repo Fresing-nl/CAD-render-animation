@@ -200,7 +200,7 @@ def changed(was, now):
                 counts[f"{kind} colour"] += 1
             elif a[key][1] != b[key][1]:
                 counts["changed part"] += 1
-        elif (not rows or key in a and key in b or key in now.get("wall_settings", {})
+        elif (not rows or (a.get(key) or b[key])[0] == "thing" or key in a and key in b or key in now.get("wall_settings", {})
               or kind in ("floor", "roof") and key.partition(" ")[2] in now.get("rooms", {})):
             counts["changed part"] += 1
     if was.get("groups") != now.get("groups") and not rows and not counts:
