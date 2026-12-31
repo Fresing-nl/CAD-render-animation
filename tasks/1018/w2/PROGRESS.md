@@ -1,5 +1,9 @@
 # 1018w2 – Roofs
 
+**31 Dec · 15:02 UTC** · The window stays at the same height under a curved hood or a pair of small gables. I’m checking the roof changes across six streets.
+![Curved shoulders seen from three metres](../../1018_page/w2/M08-front.jpg)
+![Double gable and central lead channel](../../1018_page/w2/M03.jpg)
+
 **31 Dec · 14:56 UTC** · The first close-ups showed gaps by wide pots. Each flue now has its own opening, with mortar right round the foot.
 ![Octagonal pots with rolled tops](../../1018_page/w2/C02.jpg)
 ![Cannon pots](../../1018_page/w2/C01.jpg)
