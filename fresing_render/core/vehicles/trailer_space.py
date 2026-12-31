@@ -1048,6 +1048,13 @@ class Layout:
 
 
 # --------------------------------------------------------------------------------------------- truck and trailer
+def pin_limit(truck, t: Layout) -> str:
+    """The same fifth-wheel check on the page and for two vehicles in the scene."""
+    if t.semi and truck.fifth_x is not None and t.pin_now > truck.load + 1.0:
+        return f"The trailer rests with {t.pin_now:.1f} t on the truck, which can carry {truck.load:.1f} t"
+    return ""
+
+
 def together(truck, t: Layout) -> list:
     """What does not go together between a truck (``truck_space.Layout``) and this trailer behind it: [(sentence, fields of the truck)]. Heights, the front's
     swing and the drawbar's gap are the truck's own check (``truck_space.Layout.trailer``)."""
@@ -1059,6 +1066,6 @@ def together(truck, t: Layout) -> list:
         need = max(need, truck.fifth_x - truck.end + .08)             # (straight on: its lamps)
         if t.clear() < need - .03:
             out.append((f"In a bend the truck's rear end swings {m2(need)} behind the king pin; the trailer's legs or neck leave {m2(t.clear())}", ("trailer", "axles", "overhang", "wheelbase")))
-        if t.pin_now > truck.load + 1.0:
-            out.append((f"The trailer rests with {t.pin_now:.1f} t on the truck, which can carry {truck.load:.1f} t", ("trailer", "axles", "load")))
+        if why := pin_limit(truck, t):
+            out.append((why, ("trailer", "axles", "load")))
     return out

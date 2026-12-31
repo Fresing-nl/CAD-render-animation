@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.737"
+__version__ = "0.2.740"
 
 _modules = []
 
@@ -334,6 +334,8 @@ def register():
     maker_scatter.register()                 # task 0628b: the plants' save / load / undo handlers, after the terrain's
     from .blender import rails
     rails.register()                         # task 0904b: railway tracks, after the terrain's own handlers
+    from .blender import rail_beside
+    rail_beside.register()                   # task 0904f: what stands beside and hangs above them, after the tracks
     from .blender import maker_rails
     maker_rails.register()                   # task 0904c: tracks laid over changed ground again, after the roads
     from .blender import soil
@@ -552,6 +554,8 @@ def unregister():
     maker_coast.unregister()
     from .blender import maker_roads
     maker_roads.unregister()
+    from .blender import rail_beside
+    rail_beside.unregister()
     from .blender import maker_rails, rails, ui_maker_rails, ui_rail_works
     ui_rail_works.unregister()
     ui_maker_rails.unregister()

@@ -248,6 +248,16 @@ Ready moves made of ordinary steps that can be changed afterwards:
 
 Water over the deck looks right (0862's or the sea's own means; say what was used and what it costs). It is a picture, not a stability calculation: said once on the page. **Independent tester (yes).** **Clip for his OK:** the float-on.
 
+# 0890f, round 2 (owner, 30 Dec 2026; in the same chat)
+
+**His words:** "When the water first comes on the deck it comes through the middle of the deck. It should flow over from the sides. And a ship's hull and other objects should displace water."
+1. **Merge `main` first** (six files clash: three lists, `__init__.py`, `blender/boats.py`, `core/boats/ship_parts/car_hull.py`).
+2. **Water comes over the lowest edge first,** from outside in: a front with foam that runs over the deck from both sides (or from the stern, when she is trimmed), round the towers, timber and load, and meets in the middle. No water stands on the deck before a front has reached that place, none comes up through it. The sea's own surface is kept out of the space over a dry deck and inside her hull until then. The same backwards when she rises: it runs off to the edges, last from the middle and out of the scuppers.
+3. **How fast:** from the height of the sea over the edge (say the rule and its source). At the film's usual speed the front is seen for some seconds.
+4. **She pushes water away:** as she sinks, the water at her sides moves (a slow swell outwards, a dip where her deck goes under, eddies at the towers' corners, foam that drifts), as she rises it runs in under her. Tugs, towers and load each have their waterline with a wet band (0864a's, on `main` or its branch `claude/sharp-shannon-675uvx`). What goes further, for every object in the sea, is **1026**: name what you would need from it.
+5. **Tests:** at 20 moments of the film, over the whole deck: water only where a front has come; never water inside the hull; the front starts at an edge. One that fails with today's code.
+6. Seen by eye from the side, from above and at deck height, at the first second, half way and full; then **a new clip** with all three, to the clips repository under the same name. "WAITING FOR YOU:".
+
 # 0890g – Random by use, on the page
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for b and two of c – e · **Area:** use table for ships, the page (0836g's and 0883m's words; ships beside vehicles), Things around, starter set, tour, PC check, guide
@@ -271,3 +281,13 @@ The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands afte
 
 **Later, after 0890g.** Kinds to pick from, for a page of simple drawings first: **inland** – push boat with 2, 4 and 6 barges, coupled pair, inland tanker, tank ship for gas, container ship of 110 and 135 m, car carrier, self-unloader with belt, river cruise ship, ferry across the river, small canal ship (38 m), bunker boat, floating crane, police and survey boats (as far as 0892 has none) · **sea** – car carrier, roll-on ferry, cruise ship, reefer, cement carrier, livestock carrier, heavy-lift ship with cranes, coaster with one crane, self-unloading bulk carrier, liquid gas with balls or membrane, ice breaker, research ship, training ship.
 
+# 0890e4 – Backhoe dredger · 0890e5 – Offshore production ship (31 Dec, lead; out of 0890e3, so that they need not wait for the cutter)
+
+**Who:** second AI, one chat a ship · **Model:** GPT-6.3 Astra · High · **Branch:** `task/0890e4-backhoe`, `task/0890e5-production-ship`, from `main` with `claude/trusting-clarke-1jattx` (the cutter: her shared pieces and lessons) and `task/1023g-checker-better` (the checker) merged in · **Area:** new files of your own beside the hopper dredger's, your line in the list of ships, tests, `tasks/layout/<task>.md`. Not in the menus (0890g). Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+**Read:** 0890e2's and 0890e3's parts above with the owner's words, `SHIP-API.md`, `tasks/layout/0890e2.md`; **the build list: `tasks/1024/h/REF.md` (e4), `tasks/1024/i/REF.md` (e5).**
+1. **First what would stop her working** (the reading's first part), then its ten rows that make her known at once, then the list from the top. Say how many of the rows are done.
+2. **e4:** three sizes; three legs that really carry and walk; one scoop of 34 s and one step to the next place as moves with sliders; the barge beside her fills. **e5:** three sets of proportions with what goes together; tower or side balcony for the risers; every pipe of the process goes from somewhere to somewhere; flare, offloading reel, helicopter deck.
+3. Loads count where they are; she floats at the line the sums give; limits and levels as the hopper's.
+4. The checker at every pose: no row without its reason.
+5. **Page** `tasks/0890_page/<e4 or e5>/` with the four lines of `tasks/OWNER-PAGES.md`: whole from three sides, eye height on deck, ten places from 3 m, day and dusk, a photo link below each; an agent that did not build her compares.
+One `[full run]`, "READY FOR THE LEAD: 0890e4 / 0890e5". Queued after his OK.

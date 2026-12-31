@@ -241,6 +241,49 @@ From 0933c: **7** and the smaller point about a moved post (the load counts for 
 3. **0933a 8 •:** a tool above the ground: no division by zero, the opening stays with the machine. Both smaller points: the unit changes at once; no "you changed the keys by hand" when nobody did.
 **Done when** also: over the whole digging film of 0920, seen from both sides, each of the cables in turn: depth line and `soil.height_at` agree to 1 cm in every fifth picture.
 
+## Report 0941 (30 Dec 2026)
+
+**Every finding happened first, on 1006c's branch** (0933a 5, 8 and its two smaller points, 0869b 1 – 3); each has a test that fails on that code (`tests/test_ground_cut_depth.py`; the unit's sits in the
+five-cable test, which stops on the old code before it gets there).
+
+| Finding | Was | Now |
+| --- | --- | --- |
+| 0933a 5 cable across the slot | one look straight down at one place: 16 lines in 130 checks, off by up to 6.6 cm | the cable's mesh cut by the plane across the line, its highest point: every line right |
+| 0869b 1 shallow cable | 42 cm for a top 2 cm deep | its top. No room for a line on so little: none is drawn |
+| 0869b 2 long part | not found, the face 0.28 m behind the middle | found along its edges: 0.98 m. Also cables and hoses the app made |
+| 0869b 3 another opening | the old result stayed | worked out again; looked for where the opening is, not round the deepest place |
+| 0933a 8 tool over the ground | both ends at −3.4 × 10³⁸ m, nothing drawn | the opening stays with the machine |
+| unit | metres until something else changed | feet at once |
+| "Kept your own change" | said at the second Build | not said: the cut's own keys are no hand edits |
+
+**Done when** (web machine; every fifth picture, from both sides; `tests/data` models):
+
+| Film | Checks | With a line | Furthest from the cable's own mesh |
+| --- | --- | --- | --- |
+| 0920's deep slot, 1,538 pictures, one cable | 616 | 388 | 4 mm (3 more: see below) |
+| Five cables in a bend, 502 pictures | 1,010 | 735 | 2 mm |
+
+- At the pictures where the live ground was worked out too (4, down to 9.6 m), the line and `soil.height_at` (less what was dug there) agree to 1 mm. The other pictures were
+  held against the terrain's height, not the live ground's.
+- **Three checks in the deep slot differed by 1.0 – 6.2 cm.** They lie within a few cm of a corner of the bent line, where the cable goes down steeply: there my check took the neighbouring
+  piece of the line. Two were worked out again on the line's own piece: the same number to 1 mm.
+- **No line** where no cable lies at that place yet, where the line had to make way for the scale to a place without cable, or where it lies less deep than 1.2 times the text's height (0.96 m in a pit made for 10 m; smaller text shows it).
+- The face stood behind every cable in every picture looked at. A picture costs the same (marks 1.0 ms, was 0.9 ms); working the cut out too (5.4 – 7.6 s before and after).
+
+**Changed besides:** a part that comes up through the ground is read at its foot (a tool), a cable the app made not at all there. The number counts from the undug ground over the cable, not from the
+ground at the cut face. The tour's and the PC check's own number counted the scale as well, so a missing line went unseen: both now ask for the line.
+
+**Files outside the list:** `core/ground_cut.py`, `ground_cut_draw.py` (version of the trees), the guide, the tour set and the PC check's line.
+
+**Built on** 1006c's branch; `main` (0.2.735) merged once. This clone holds only part of the history and git took a wrong common ancestor (19 conflicts): merged with the right one, asked from GitHub – two conflicts, both in task lists.
+
+**Runs on GitHub:** two full runs. The first (52750551232) was red in one test of all: the PC check's frozen list did not have the line I had changed – written again. The second (52754150873, 18 min) is green.
+
+**A unit change is an undo step of its own** when it redraws the marks (the undo rule's test found it missing). When an organisation's set-up changes the unit, not the user's own click, the marks
+follow only at the next change of the cut: that path also runs while the queue saves the project, so nothing is redrawn there.
+
+**Open:** nothing for the owner to try. Not looked at as rendered pictures: the check is by numbers. **Model:** Opus · Medium was right.
+
 ---
 
 ## Reports

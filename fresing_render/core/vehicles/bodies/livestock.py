@@ -119,4 +119,4 @@ FIELDS = (Number("decks", "Decks", 1, 3, 1, ""), Field("look", "Walls", (Option(
           height(2.0, 3.0), Field("open", "Stands", (Option("closed", "Closed", 12), Option("rear", "Ramp down", 0))),
           Field("cargo", "Inside", (Option("straw", "Straw on the floor", 2), Option("none", "Empty", 1))))
 MODULE = Body("livestock", "Livestock body", make, weight=1, fields=FIELDS, length=(4.8, 9.6, .05, 7.1), high=lambda v: SUB + high(v), width=lambda v: W, floor_at=FLOOR, bearing=bearing,
-              gives=("closed",), mass=lambda v: .8 + (.20 + .10 * decks(v)) * v.bed, asks=("bed", "frame_z"), usual=LAMPS)
+              gives=("closed",), mass=lambda v: .8 + (.20 + .10 * decks(v)) * v.bed, asks=("bed", "frame_z", "tyres_up"), over_tyres=.10, usual=LAMPS)
