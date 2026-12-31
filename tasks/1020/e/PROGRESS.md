@@ -1,5 +1,9 @@
 # 1020e – The ground
 
+**31 Dec 19:02 CET** · The shallow dip catches the reflection after rain. The eight close views took 7.3% longer together and held the same 16 ground pictures. Next I’ll finish checking the maps.
+![Cracked clay](dry2.jpg)
+![Reflection in the hollow](wet2.jpg)
+
 **31 Dec 18:59 CET** · The black patches beside the road in the hills are gone. On the coast, the shoulder still has a few light points at the bend. Next I’ll check the rest of the twelve places.
 ![Hills including the sixth eye view](hills-2.jpg)
 ![Coast including the bend in the fourth view](coast-1.jpg)
