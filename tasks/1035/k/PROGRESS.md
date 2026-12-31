@@ -1,5 +1,9 @@
 # 1035k · A building from the map's own parts
 
+**31 Dec · 15:47 UTC** · [All twelve comparisons](../../1035_page/k/README.md) and [report](REPORT.md) ready.
+200 buildings added 1.25 seconds to the town. A few repeated builds exceeded a tenth of a second. Next is the lead’s check.
+![The station with a curved edge on each roof](../../1035_page/k/05.jpg)
+
 **31 Dec · 15:40 UTC** · Two photo comparisons. The bell chamber is now darker and the porch stands clear.
 The roof and wall checks pass on the twelve buildings. The remaining comparison pictures are rendering.
 ![The village church after the two checks](../../1035_page/k/eye.jpg)
