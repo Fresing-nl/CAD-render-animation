@@ -40,7 +40,10 @@ def points(v) -> dict:
     """What the rig needs to know, on the left: king pin, the damper's ends, the spring's, the track rod's end."""
     z, y, zf = v.axle_z, pin_y(v), v.frame_z
     back = -1 if v.lead else 1
-    out = {"spring_low": [back * DAMP[0], DAMP[1], z + DAMP[2]], "spring_top": [back * DAMP[0] * 1.5, WIDE + .055, zf - .07]}
+    # With dual tyres hang the shock on the inside of the channel,
+    # clear of its lower flange even at full suspension travel.
+    low, high = (.285, .285) if v.twin else (DAMP[1], WIDE + .055)
+    out = {"spring_low": [back * DAMP[0], low, z + DAMP[2]], "spring_top": [back * DAMP[0] * 1.5, high, zf - .07]}
     if v.steered:
         out.update(kingpin=[0.0, y, z - .10], kingpin_top=[0.0, y - .012, z + .10], tie_out=[-.20, y - .03, z - .09])
     return out
@@ -133,7 +136,7 @@ def wheel_end(b, v, z, y, s, node):
         b.add(*[rbox("BRAKE CALIPER RIB", "castiron", (.080, .10, .012), (0, 0, 0), 0, 0, node).moved(R, m + R @ np.array([deep - .040, -s * .01, q])) for q in (-.07, 0.0, .07)],
               S.bolts("BRAKE CALIPER BOLT", "steel", [m + R @ np.array([deep - .12, -s * .105, q]) for q in (-.075, .075)], (0, -s, 0), .024, .015, node),
               S.hose("BRAKE HOSE", "black", [lever + [0, -s * .06, .08], lever + [-.05, -s * .16, .16], [-.16, s * .30, v.frame_z - .27], [-.22, s * .36, v.frame_z - .20]], .0075, node="body"),
-              S.hose("SENSOR CABLE", "black", [m + [-.04, -s * .06, -.03], m + [-.13, -s * .16, .02], [-.13, s * .36, v.frame_z - .24]], .0045, 5, node="body"))
+              S.hose("SENSOR CABLE", "black", [(.093, s * (y + .01 if v.steered else disc - .08), z + .015), m + [.135, -s * .16, .06], [.135, s * .42, v.frame_z - .24]], .0045, 5, node="body"))
 
 
 # --------------------------------------------------------------------------------------------- springs
@@ -236,11 +239,15 @@ def dampers(b, v, z, c):
     for s, side in ((1, ".L"), (-1, ".R")):
         a, e = [np.array(p[k]) * [1, s, 1] for k in ("spring_low", "spring_top")]
         b.add(*S.damper(a, e, .034, ("damper_low" + side, "damper_high" + side), 14 if c else 7, c))
-        b.add(rbox("DAMPER BRACKET", "castiron", (.07, .10, .05), (a[0], a[1] - s * .06, a[2] - .005), .012, 1 if c else 0, "beam"))
+        outward = -s if v.twin else s
+        if v.twin:
+            b.add(rbox("DAMPER BRACKET", "castiron", (.17, .05, .05), (a[0] * .64, a[1], a[2] - .02), .006, 1, "beam"))
+        else:
+            b.add(rbox("DAMPER BRACKET", "castiron", (.07, .10, .05), (a[0], a[1] - s * .06, a[2] - .005), .012, 1 if c else 0, "beam"))
         if c:
             b.add(S.bracket("DAMPER BRACKET", "castiron", rounded([(e[0] - .06, e[2] - .06), (e[0] + .06, e[2] - .06), (e[0] + .05, e[2] + .05), (e[0] - .05, e[2] + .05)], .02, 2), *sorted((s * WIDE, s * (WIDE + .016)))),
-                  tube("DAMPER PIN", "steel", [(e[0], s * WIDE, e[2]), (e[0], e[1] + s * .045, e[2])], .013, 8),
-                  S.bolts("DAMPER NUT", "steel", [(e[0], e[1] + s * .030, e[2])], (0, s, 0), .026, .016), S.bolts("DAMPER NUT", "steel", [(a[0], a[1] + s * .030, a[2])], (0, s, 0), .026, .016, "beam"),
+                  tube("DAMPER PIN", "steel", [(e[0], s * WIDE, e[2]), (e[0], e[1] + outward * .045, e[2])], .013, 8),
+                  S.bolts("DAMPER NUT", "steel", [(e[0], e[1] + outward * .030, e[2])], (0, outward, 0), .026, .016), S.bolts("DAMPER NUT", "steel", [(a[0], a[1] + s * .030, a[2])], (0, s, 0), .026, .016, "beam"),
                   S.bolts("FRAME BOLT", "chassis", S.pattern(e[0], e[2] - .005, .075, .065, s * (WIDE + .016)), (0, s, 0), .018, .012))
 
 

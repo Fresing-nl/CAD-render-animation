@@ -118,7 +118,7 @@ def make(sp, level="near", split=False) -> Model:
         p.node = T
         out.append(p)
     # ---- wheels
-    w = [*lug_tyre(R, TW, .285, 20 if n else 0, .028), *rim(.285, TW, .12, 10, holes=0)]
+    w = [*lug_tyre(R, TW, .285, 20, .028), *rim(.285, TW, .12, 10, holes=0)]
     out += on_axle(w, 0, 1.02, R, ("wheel_fl", "wheel_fr")) + on_axle(w, -WB, 1.02, R, ("wheel_rl", "wheel_rr"))
     for x in (0, -WB):
         out += [rbox("AXLE", "castiron", (.22, 1.46, .20), (x, 0, R), .05, 1), rbox("AXLE BOX", "castiron", (.40, .34, .36), (x, 0, R), .10, 2)]

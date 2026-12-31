@@ -109,6 +109,10 @@ not stop at the same place again.
 7. Close-up, Normal and Far; new to old by 0921a's sliders; each thing one mesh used many times; 2,000 of them in a place cost next to nothing. The limits per level in the note.
 **Page for his OK** (`tasks/OWNER-PAGES.md`): each family together at eye height, one garden put together by hand as proof (a tidy one and one with children), a grey picture, 3 m close. Then "WAITING FOR YOU:". After it one `[full run]`, report, queue.
 
+## The owner on 1015c (31 Dec): not yet
+
+"Still a bit plain, there should be very realistic parts that can fit into the scene of close up shots. Look at real pictures and 2d drawings to make more accurate. And think of how these objects are actually built." → **1034**: first six things built twice to find the way, then the garden things by it. 1015c's branch goes on only through 1015g: names, places, sizes and choices stay, the drawing is replaced.
+
 # 1015d – Things for quays, ports and industrial yards
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** the session's, from `main`
