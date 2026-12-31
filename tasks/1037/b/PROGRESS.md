@@ -3,11 +3,15 @@
 > “Not yet. In this video the wet at the hull is higher than the waves, so not yet good.”
 
 - **Meant to reach** – Show shine where the water touched the hull and let it fade as the paint dries.
-- **Reached** – The patch high on the blue paint is gone. The fresh reflection now follows the waves on the lower paint.
-- **Not part of it** – The painted waterline, old rust and salt stains stay on the ship.
-- **Next** – Finish the two views and check the new marks against a line at the highest water before the lead asks for your OK.
+- **Reached** – The high patch on the blue paint is gone. The fresh reflection follows the falling wave.
+- **Not part of it** – The stripe and old stains stay. A jump ahead skips the waves between pictures.
+- **Next** – The lead will show the two views for your OK before putting this change in the app.
 
 ### 31 December · UTC
+
+18:07 – Eight seconds in, the thin yellow line shows the highest water so far at each spot. The white stripe is paint. The shine follows the water below it.
+
+![Highest water in yellow above the falling wave](highest.jpg)
 
 17:56 – The first comparison shows the wave falling away. After two independent looks I made the reflection stronger near the water and left the runoff finer.
 
