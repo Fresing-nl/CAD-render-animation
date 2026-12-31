@@ -1,9 +1,13 @@
 # 1018w5 – Looks
 
 - **Meant to reach:** Give familiar fronts more ways to finish a wall and show the small repairs you see on foot.
-- **Reached:** The first comparison shows new pointing, combed plaster and brush marks in limewash.
+- **Reached:** You can now compare the wall finishes, a repair in a beam and a sewn patch in an awning.
 - **Not part of it:** The shapes of roofs, windows, walls and shops belong to 1018w1–w4.
 - **Next:** Check the other surfaces in the same light and measure the time for a street of 200.
+
+31 Dec · 15:22 UTC · The shapes match all 684 earlier drawings. A second pair of eyes spotted the grip wear and the stitched patch. I’ve softened the handle marks and am checking how much memory the colours share.
+![Worn grip and frame edges at one metre](../../1018_page/w5/latch-sun-after.jpg)
+![The repair crosses a stripe](../../1018_page/w5/sewing-sun-after.jpg)
 
 31 Dec · 15:05 UTC · The first brick wall had white marks in a grid. This pair shows the revised pointing and the other two coats from one metre away. Next I’ll check the repairs on wood, cloth and glass.
 ![Before, recessed pointing and plain plaster](../../1018_page/w5/coats-sun-before.jpg)
