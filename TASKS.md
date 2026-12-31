@@ -927,7 +927,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1018p4 | **Building styles, lot 4: country and public buildings** (findings only; in place of 1018p) | second AI | GPT-6.3 Astra · High | **done – findings** (30 Dec), read by the lead → 1018g4, 1018t – `tasks/1018/styles/p4.md` | tasks/1018-buildings-of-every-kind.md |
 | 1018p5 | **Building styles, lot 5: port, industry, energy, American suburb** (findings only; in place of 1018p) | second AI | GPT-6.3 Astra · High | **done – findings** (30 Dec), read by the lead → 1018g5, 1018t – `tasks/1018/styles/p5.md` | tasks/1018-buildings-of-every-kind.md |
 | 1018s | **The inside of buildings: rooms, what they are made of, what stands in them** (findings only, for 1018h) | second AI | GPT-6.3 Astra · High | **done – findings** (30 Dec), read by the lead, for 1018h – `tasks/1018/REF-rooms.md` | tasks/1018-buildings-of-every-kind.md |
-| 1018q | **A house keeps every change made by hand** (1007i 1) | second AI | GPT-6.3 Astra · High | **done, green, read by the lead, queued** (31 Dec) – `task/1018q-house-keeps-changes` | tasks/1018-buildings-of-every-kind.md |
 | 1018r | **What stands in the list stands in the picture, once** (1007i 2 – 5) | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1018-buildings-of-every-kind.md |
 | 1018v1 | **How many kinds are there really: windows, doors, roofs** (findings only) | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
 | 1018v2 | **How many kinds are there really: walls, shops, terraces, looks** (findings only) | second AI | GPT-6.3 Astra · High | **open – can start** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
@@ -947,7 +946,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1018g5 | **Styles: sheet warehouse, port office, tank farm** – pictures for his OK | second AI | GPT-6.3 Astra · High | **running (second AI)** (31 Dec) | tasks/1018-buildings-of-every-kind.md |
 | 1018t | **What the styles need from the core** | second AI | GPT-6.3 Astra · High | **running (second AI)** – `task/1018t-core-for-styles` (31 Dec) | tasks/1018-buildings-of-every-kind.md |
 | 1018h | **The inside: rooms, stairs, furniture, a product in a room** (0755 B7 – B9) | worker | Opus · High | open – after 1018f; brief later (lead) | tasks/1018-buildings-of-every-kind.md |
-| 1018i | **What houses grow: extensions, bays, porches, dormers, garages, everything on wall and roof** (owner 30 Dec) – core | second AI | GPT-6.3 Astra · High | **done, read by the lead, queued** (31 Dec) – `task/1018i-what-houses-grow` | tasks/1018-buildings-of-every-kind.md |
 | 1018j | **Houses at 1 m: windows, doors, shutters, and what stands behind the glass** (owner 30 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his OK (31 Dec), green, queued** – `task/1018j-windows-doors` | tasks/1018-buildings-of-every-kind.md |
 | 1018k | **Houses at 1 m: roofs, gutters and pipes, chimneys, dormers** (owner 30 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his OK (31 Dec), green, queued** – `task/1018k-roofs` | tasks/1018-buildings-of-every-kind.md |
 | 1018l | **Houses at 1 m: stone, brick corners, steps, balconies, fences, the foot of the wall** (owner 30 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | **his OK (31 Dec), green, queued** – `task/1018l-stone-and-railings` | tasks/1018-buildings-of-every-kind.md |
@@ -1056,7 +1054,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1012 | **Two limits by the clock that turn good work red** (the tour's build, PC check Heavy) | second AI | GPT-6.3 Astra · Medium | **done, green, read by the lead, queued** (31 Dec) – `task/1012-two-limits-by-the-clock` | tasks/1012-two-limits-by-the-clock.md |
 | 1013c | **Ore is drawn high and counted low** (1007a 5) – two pictures for his OK | second AI | GPT-6.3 Astra · Medium | open – after 0892b and 0890e3 on `main` (`ship_space.py`) | tasks/1013-what-the-readings-of-30-dec-found.md |
 | 1013d | **The propellers' water keeps an old cross-current** (1007a 6) | second AI | GPT-6.3 Astra · Medium | open – after 0843b and 0838d on `main` (`vessel_work.py`) | tasks/1013-what-the-readings-of-30-dec-found.md |
-| 1013e | **One customer's file names travel in another customer's project** (1007c) | second AI | GPT-6.3 Astra · High | **done, green, read by the lead, queued** (31 Dec) – `task/1013e-queue-stays-on-the-pc` | tasks/1013-what-the-readings-of-30-dec-found.md |
 | 1013f | **The render server gets only what the picture uses** (1007c) | second AI | GPT-6.3 Astra · High | **done, green, read by the lead, queued** (31 Dec) – `task/1013f-server-files` | tasks/1013-what-the-readings-of-30-dec-found.md |
 | 1013g | **Left-over files and logs that name a customer** (1007c) | second AI | GPT-6.3 Astra · Medium | **running** (second AI, 30 Dec; the owner started it) – one more merge with 0990b's branch – `task/1013g-left-over-files` | tasks/1013-what-the-readings-of-30-dec-found.md |
 | 1016a | **Lorries stand on the bridge they drive on** (1011d 3) | second AI | GPT-6.3 Astra · Medium | **sent back (30 Dec 23:38): one test**; after 0905g – `tasks/answers/2026-12-31.md` – `task/1016a-lorries-on-bridges` | tasks/1016-what-the-readings-together-found.md |
@@ -1075,7 +1072,10 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
-| 1029 | **The lesson test that fails now and then** (lessoni); tasks/1029-the-lesson-test-that-fails-now-and-then.md | train |
+| 1018i | **What houses grow: extensions, bays, porches, dormers, garages, everything on wall and roof** (owner 30 Dec) – core; tasks/1018-buildings-of-every-kind.md | 0.2.744 |
+| 1018q | **A house keeps every change made by hand** (1007i 1); tasks/1018-buildings-of-every-kind.md | 0.2.744 |
+| 1013e | **One customer's file names travel in another customer's project** (1007c); tasks/1013-what-the-readings-of-30-dec-found.md | 0.2.744 |
+| 1029 | **The lesson test that fails now and then** (lessoni); tasks/1029-the-lesson-test-that-fails-now-and-then.md | 0.2.744 |
 | 1023d | **The built-in cranes: the rope lies on its wheels and goes through nothing** (1023a's finds); tasks/1023-a-built-thing-checks-itself.md | 0.2.743 |
 | 1023e | **What the scan found on ships, mended: cabs, wires, ramps, pipes, doors** (1023b); tasks/1023-a-built-thing-checks-itself.md | 0.2.743 |
 | 0781 | **The link for your own AI app, and what AI may see of a project** – off from the start; No AI / Text only / Text and pictures per project, a customer's model stays at No AI until the date of their answer is typed; every change is a card; no AI app can use it before the bridge (0782); tasks/0781-ai-link-and-ai-level.md | 0.2.743 |

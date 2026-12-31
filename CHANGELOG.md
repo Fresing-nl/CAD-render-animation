@@ -5,6 +5,11 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.744 – 31 Dec 2026 – The render queue stays on this PC (task 1013e)
+
+- Saving a project, a backup or a render copy leaves out the PC's queue. The next save of an older project removes
+  other projects' file names, views and cameras from the new file. Send the new file. Waiting jobs stay in the queue.
+
 ## 0.2.743 – 31 Dec 2026 – The link to your own AI app (0781) · The hoist rope follows the wheels (1023d) · Ship fittings in close-up (1023e)
 
 ### The link to your own AI app (task 0781)
