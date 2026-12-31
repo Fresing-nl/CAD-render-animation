@@ -52,6 +52,8 @@ class Extras:
     quays: list = field(default_factory=list)
     jetties: list = field(default_factory=list)
     fences: list = field(default_factory=list)
+    fence_sources: dict = field(default_factory=dict)  # fitted stamp id -> map id (one way may give many spans)
+    removed_fences: set = field(default_factory=set)  # source lines actually skipped
     gardens: list = field(default_factory=list)
     left: dict = field(default_factory=dict)             # what -> [(name, why)] : bridges and tunnels that stay gaps
     cut: float = 0.0                                     # m of fence that would have stood in a street, a house, water
@@ -1069,7 +1071,10 @@ def _fences(t, pl, g: _Ground, names, out: Extras) -> list:
     new: list = []
     x0, y0, x1, y1 = t.rect
     rows = sorted(raw.fences, key=lambda e: -P.length(e[2]) if len(e[2]) > 1 else 0.0)
-    for what, tags, p, _mid in rows:
+    for what, tags, p, mid in rows:
+        if mid in raw.removed_fences:
+            out.removed_fences.add(mid)
+            continue
         p = np.asarray(p, float)
         if what not in ("fence", *WALLS):                      # (guard rails, handrails, the wall under a terrace: 0629e's …)
             out.cut += P.length(p) if len(p) > 1 else 0.0
@@ -1089,6 +1094,7 @@ def _fences(t, pl, g: _Ground, names, out: Extras) -> list:
                 st = A.Fence(points=pts, style=style, height=h, gates=gates, id=names(word)) if style in A.FENCES else \
                     X.Barrier(points=pts, style=style, height=h, width=wide, gates=gates, id=names(word))
                 if _made(st, out.fences, new):
+                    out.fence_sources[st.id] = mid
                     g.take([part], max(thick, 0.55 + 0.45 * t.step))    # (no point of the grid may miss it)
     return new
 

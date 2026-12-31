@@ -681,8 +681,10 @@ def _wall_now(r: Row, p: Piece) -> str:
     return near[0][0] if len(near) == 1 else ""
 
 
-def lay(book: Book, layer: Layer, extra=()) -> Laid:
+def lay(book: Book, layer: Layer, extra=(), *, unresolved=()) -> Laid:
     """The layer over the place, nothing written. ``extra`` = rows on trial, after all others, with numbers of their own."""
+    if unresolved:
+        raise EditError(f"{unresolved[0][1]}. Ask before replacing this place")
     out = Laid(book)
     rows = [*layer.rows, *extra]
     out.rows = {r.no: r for r in rows}
@@ -978,9 +980,26 @@ def hand_changes(before: Book, now: Book) -> list:
     return out
 
 
-def hand_notes(before: Book, now: Book) -> list:
+def _same_outline(a, b):
+    """Compare every edge, including courtyards, allowing for the book's centimetre rounding."""
+    remaining = list(b)
+    for ring in a:
+        for i, other in enumerate(remaining):
+            if ring.shape != other.shape:
+                continue
+            if any(np.allclose(ring, np.roll(order, -k, axis=0), atol=.01, rtol=0)
+                   for order in (other, other[::-1])
+                   for k in np.flatnonzero(np.max(np.abs(order - ring[0]), axis=1) <= .01)):
+                remaining.pop(i)
+                break
+        else:
+            return False
+    return not remaining
+
+
+def hand_notes(before: Book, now: Book, question=()) -> list:
     """[(piece, sentence)] of what the user changed in the tabs that has no row here: windows and doors, the outline, a new house. Whoever
-    makes the place again must ask first, or keep those houses as they are."""
+    makes the place again must ask first. Include any extra changes from the app's replacement question, e.g. face colours."""
     out = []
     for n, q in now.pieces.items():
         if q.kind != "building":
@@ -988,11 +1007,13 @@ def hand_notes(before: Book, now: Book) -> list:
         p = before.pieces.get(n)
         if p is None:
             out.append((n, f"{q.words} ({n}) is new"))
+        elif not _same_outline(p.shape, q.shape):
+            out.append((n, f"{q.words} ({n}) has another outline"))
         elif p.refs.get("open") != q.refs.get("open"):
             out.append((n, f"{q.words} ({n}) has other windows or doors"))
-        elif math.dist(p.at, q.at) > 0.05 or abs(p.area - q.area) > 0.3 or len(p.walls) != len(q.walls):
-            out.append((n, f"{q.words} ({n}) has another outline"))
-    return out
+    changed = [key for key, value in before.question.items() if value != now.question.get(key)]
+    out.extend(("", str(words)) for words in dict.fromkeys([*changed, *question]) if words)
+    return [(name, f"{words} – kept only by the question") for name, words in out]
 
 
 # ------------------------------------------------------------------------------------------------------- the list as a file

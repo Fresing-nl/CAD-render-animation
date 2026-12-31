@@ -158,6 +158,7 @@ class Book:
     layers: list = field(default_factory=list)
     wet: np.ndarray | None = None
     date: str = ""
+    question: dict = field(default_factory=dict)  # changes with no editable row
 
     def __post_init__(self):
         self._cells = None
@@ -209,6 +210,28 @@ class Book:
             return None
         return Piece(name, "tree", kind.words.lower(), at=at, refs={"layer": ly[0]}, values={"plants": ly[1]},
                      sources={"plants": "guess"})
+
+    def check_names(self, witness: str) -> list:
+        """All owners of a checker key. Keep fitted geometry keys before the book rounds to cm."""
+        if not hasattr(self, "_witnesses"):
+            self._witnesses = {}
+            for p in self:
+                for key in p.refs.get("check", ()):
+                    self._witnesses.setdefault(key, set()).add(p.name)
+        if witness in self._witnesses:
+            return sorted(self._witnesses[witness])
+        # A scatter witness has the exact layer name and the cell's candidate rounded to mm.
+        parts = witness.split("/")
+        if len(parts) == 3 and any(parts[0] == lid for lid, _, _ in self.layers):
+            try:
+                x, y = map(float, parts[1:])
+            except ValueError:
+                return []
+            if not (self.rect[0] <= x <= self.rect[2] and self.rect[1] <= y <= self.rect[3]):
+                return []
+            return [n for n, a, b in self.plants_near(x, y, .002)
+                    if n.startswith(f"tree/{parts[0]}:") and f"{a:.3f}/{b:.3f}" == "/".join(parts[1:])]
+        return []
 
     def plants_near(self, x: float, y: float, r: float) -> list:
         """The places of the plant grid round (``x``, ``y``): [(name, x, y)] – whether something grows there the place says."""
@@ -307,7 +330,7 @@ class Book:
     def to_data(self) -> dict:
         d = {"v": BOOK, "lat": self.lat, "lon": self.lon, "rect": list(self.rect), "date": self.date, "notes": self.notes,
              "renamed": self.renamed, "layers": [list(q) for q in self.layers], "pieces": [_row(p) for p in self.pieces.values()],
-             "gone": [_row(p) for p in self.gone.values()]}
+             "gone": [_row(p) for p in self.gone.values()], "question": self.question}
         if self.wet is not None:
             d["wet"] = [*self.wet.shape, base64.b64encode(np.packbits(self.wet).tobytes()).decode()]
         return d
@@ -321,7 +344,7 @@ class Book:
             if d["v"] > BOOK:
                 raise NameError_("These names were written by a newer version of the app")
             b = cls(float(d["lat"]), float(d["lon"]), tuple(map(float, d["rect"])), date=str(d.get("date", "")),
-                    notes=list(d.get("notes", ())), renamed=dict(d.get("renamed", {})), layers=[tuple(q) for q in d.get("layers", ())])
+                    question=dict(d.get("question", {})), notes=list(d.get("notes", ())), renamed=dict(d.get("renamed", {})), layers=[tuple(q) for q in d.get("layers", ())])
             b.pieces = {p.name: p for p in map(_piece, d["pieces"])}
             b.gone = {p.name: p for p in map(_piece, d.get("gone", ()))}
             if d.get("wet"):
@@ -423,6 +446,7 @@ def _faces(rings: list) -> list:
 
 def _houses(place, things: dict) -> list:
     """The buildings of the workshop: rooms that share corners are one (every building was built with corners of its own)."""
+    from .world_check import _key
     ws = place.workshop
     of_node, root = {}, {}
 
@@ -499,7 +523,8 @@ def _houses(place, things: dict) -> list:
         c = np.vstack(outer)
         out.append(Piece("", "building", name, h.thing if h is not None else "", ((box_mid := _middle(outer, c))[0], box_mid[1]),
                          (box[4] - box[2], box[5] - box[3]), size, outer, values=v, sources=s,
-                         refs={"rooms": [q.id for q in rooms], "floor": floor, **({"round": True} if not faces else {}), **_doors_of(ws, rooms, openings),
+                         refs={"check": [_key("building", ring) for ring, room in zip(rings, rooms) if room.roof != "open"],
+                               "rooms": [q.id for q in rooms], "floor": floor, **({"round": True} if not faces else {}), **_doors_of(ws, rooms, openings),
                                **({"yard": True} if len(rooms) > 1 else {}),
                                "fill": _r(size / max((box[4] - box[2]) * (box[5] - box[3]), 1e-6), 2)}, walls=faces))
     return out
@@ -566,6 +591,7 @@ def _dressed(ws) -> dict:
 
 def _streets(place, m, xy, things) -> list:
     from . import roads as R
+    from .world_check import _key
     rds = R.roads(place.terrain)
     if not rds:
         return []
@@ -623,7 +649,7 @@ def _streets(place, m, xy, things) -> list:
                          values={"surface": SLOT_KINDS[slot], "markings": r.markings, "width": _r(r.width, 2)},
                          sources={"surface": "map" if TB.SURFACES.get(tags.get("surface", "")) else "guess", "markings": "guess",
                                   "width": main[r.id].source if r.id in main else "guess"},
-                         refs={"stamp": r.id, "wide": _r(r.width, 2), "outer": _r(2 * r.edge, 2),
+                         refs={"stamp": r.id, "check": [_key("road", r.points)], "wide": _r(r.width, 2), "outer": _r(2 * r.edge, 2),
                                "what": th.what if th is not None else r.kind}, ways=tuple(sorted(set(mine), key=_lowest))))
     return out
 
@@ -773,13 +799,22 @@ def catalogue(place, the_map=None, known: Book | None = None) -> Book:
     rect = tuple(float(v) for v in t.rect)
     b = Book(float(place.lat), float(place.lon), rect, date=place.date,
              layers=[(ly.id, ly.kind, ly.seed) for ly in place.scatter.layers])
+    # The book cannot replay individual brush strokes, face colours or built extras.
+    # Compare like stages (finished against finished), including across a book reload.
+    from . import extra_pieces
+    b.question = {
+        "ground paint": zlib.crc32(np.ascontiguousarray(t.paint)),
+        "ground colours": zlib.crc32(repr([(s.kind, s.look) for s in t.slots]).encode()),
+        "bridges, quays, fences or gardens": zlib.crc32(repr(sorted((st.id, st.to_data()) for st in extra_pieces.pieces(t))).encode()),
+    }
     things = {th.id: th for th in the_map.things} if the_map is not None else {}
     xy = _metres_of(the_map, geo.Local(place.lat, place.lon)) if the_map is not None else {}
     each = _houses(place, things) + _streets(place, the_map, xy, things)
     waters, b.wet = _waters(place, the_map, xy, rect)
     each += waters
     if the_map is not None:
-        each += _lands(the_map, xy, rect)
+        removed = place.raw.removed_fences
+        each += [p for p in _lands(the_map, xy, rect) if p.kind != "fence" or p.thing not in removed]
     if known is not None and math.dist((known.lat * 111_195, known.lon * 111_195 * math.cos(math.radians(b.lat))),
                                        (b.lat * 111_195, b.lon * 111_195 * math.cos(math.radians(b.lat)))) > 1.0:
         known = None                                       # another place: its names say nothing here

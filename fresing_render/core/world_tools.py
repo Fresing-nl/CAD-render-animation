@@ -200,9 +200,10 @@ class WorldSession(Session):
     list of 1020a's check; ``rows_waiting`` = rows on cards the user has not answered yet, which later changes have to fit too."""
 
     def __init__(self, book: WE.Book, layer: WE.Layer, sink, run: Run, ai_level: str = TEXT, client_view: bool = False,
-                 limits: Limits = Limits(), look=None, check=None, country: str = ""):
+                 limits: Limits = Limits(), look=None, check=None, country: str = "", *, unresolved=()):
         super().__init__(None, sink, run, ai_level, client_view)
         self.book, self.layer, self.limits, self.look, self.check, self.country = book, layer, limits, look, check, country
+        self.unresolved = list(unresolved)
         self.used = {"changes": 0, "calls": 0, "pictures": 0, "rounds": 0}
         self.rows_waiting: list = []                       # (card, row)
         self._same: dict = {}
@@ -221,6 +222,8 @@ class WorldSession(Session):
             raise Refused(gate.why.replace("(model_summary, set_joint)", "(world_near, world_piece, world_check)"))
         if self.book is None or self.layer is None:
             raise Refused("There is no real place in this project.")
+        if tool.kind == CHANGE and self.unresolved:
+            raise Refused(f"{self.unresolved[0][1]}. Ask before replacing this place.")
         self.used["calls"] += 1
         if self.used["calls"] > self.limits.calls:
             raise Refused(f"This run has asked {plural(self.limits.calls, 'question')}, its limit: stop here and tell the user what is left.")
@@ -314,7 +317,7 @@ class WorldSession(Session):
                 "streets": [{"name": p.name, "is": p.words, "length_m": round(p.size[0])} for p in
                             sorted((p for p in b if p.kind == "street"), key=lambda p: -p.size[0])[:SHOWN]],
                 "changes": n, "waiting_cards": len({c for c, _r in self.rows_waiting}), "left_in_this_run": left,
-                "limits": self.limits.words(), "notes": b.notes[:10]}
+                "limits": self.limits.words(), "notes": [w for _, w in self.unresolved] + b.notes[:10]}
 
     def t_world_near(self, x, y, radius, kind=None) -> dict:
         if not 0 < radius <= SEEN_FAR:
@@ -399,10 +402,32 @@ class WorldSession(Session):
         self.used["pictures"] += 1
         return self.look(x, y, height, direction % 360, angle, int(width))
 
+    def _finding(self, laid, finding):
+        from .world_check import Finding
+        if not isinstance(finding, Finding):                # older text callbacks
+            return finding
+
+        def targets(key):
+            if not key:
+                return "", []
+            names = self.book.check_names(key) or [key]
+            names = [name for name in names if name not in laid.gone and (p := laid.piece(name)) is not None
+                     and p.kind != "water" and len(name) < 100]
+            return (names[0] if len(names) == 1 else "cannot be edited"), names
+
+        piece, names = targets(finding.piece)
+        other, others = targets(finding.other)
+        return {"code": finding.code, "what": finding.what, "severity": finding.severity, "mend": finding.mend,
+                "point": list(map(float, finding.point)), "eye": list(map(float, finding.eye)),
+                "direction": list(map(float, finding.direction)),
+                "witness": finding.piece, "piece": piece, "pieces": names,
+                "other_witness": finding.other, "other": other, "other_pieces": others}
+
     def t_world_check(self) -> dict:
         found = list(self.check()) if self.check is not None else []
         laid = self._laid()
-        out = {"found": found[:SHOWN], "count": len(found), "set_aside": [{"number": r.no, "change": WE.title(r), "why": w} for r, w in laid.aside[:SHOWN]]}
+        out = {"found": [self._finding(laid, f) for f in found[:SHOWN]], "count": len(found),
+               "set_aside": [{"number": r.no, "change": WE.title(r), "why": w} for r, w in laid.aside[:SHOWN]]}
         if self.check is None:
             out["note"] = "The check of the whole place is not in the app yet: only changes that could not be laid are listed."
         return out

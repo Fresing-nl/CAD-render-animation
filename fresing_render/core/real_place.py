@@ -79,6 +79,7 @@ class Raw:
     """What of the map ``core/place_extras.py`` still needs (task 1015a): lines and areas as they came, in metres, and a few
     masks on the terrain's points. Nothing of it is stored."""
     fences: list = field(default_factory=list)     # (what, tags, points, the map's number)
+    removed_fences: set = field(default_factory=set)  # layer removals by map id, before clipping
     quays: list = field(default_factory=list)      # (tags, points): lines the map calls a quay
     piers: list = field(default_factory=list)      # (tags, [rings]): piers drawn as an area, or a wide line's outline
     jetties: list = field(default_factory=list)    # (tags, points, width): narrow ones, on piles

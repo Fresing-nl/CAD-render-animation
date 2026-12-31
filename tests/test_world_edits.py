@@ -218,7 +218,7 @@ def test_written_onto_the_place_and_found_there_again(village):
     laid = WE.lay(book, L)
     assert laid.count()["laid"] == len(L.rows), laid.aside
     got = WE.write(laid, pl)
-    assert got.waits == {"year": 1, "roof_look": 1} and got.done["windows"] == 1 and got.done["gone"] == 1
+    assert not got.done  # still pending until the place is fitted
     assert len(pl.workshop.openings) == 8
     assert not [o for o in pl.workshop.openings if o.height > 1.9 and o.kind != "door"]
     place_fit.dress(pl.workshop)
@@ -234,6 +234,9 @@ def test_written_onto_the_place_and_found_there_again(village):
     assert set(after.pieces) == set(book.pieces) - {g.name}                 # nobody else lost a name
     others = [n for n in after.pieces if n.startswith("building/") and n not in (p.name, q.name)]
     assert all(after.pieces[n].values == book.pieces[n].values for n in others)
+    got.finish(place_fit.work_out(lambda: pl))
+    assert got.waits == {"year": 1, "roof_look": 1} and got.done["windows"] == 1 and got.done["gone"] == 1
+    after = WE.catalogue(pl, m, after)
     # what the user then does in the tabs becomes rows of their own hand
     room = next(r for r in pl.workshop.rooms if r.id == q.refs["rooms"][0])
     room.roof, room.pitch = "hipped", 30.0

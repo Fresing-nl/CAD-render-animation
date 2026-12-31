@@ -27,31 +27,123 @@ FENCED = {"mesh": "mesh", "palisade": "palisade", "iron": "palisade"}          #
 
 @dataclass
 class Written:
-    """What ``write`` did: ``done`` / ``waits`` = {field: how many}, ``things`` and ``fences`` (``world_edits.Put``) for Blender to set."""
+    """A pending write. Only finish(ready) reports done/waits, once per laid row."""
     done: dict = field(default_factory=dict)
     waits: dict = field(default_factory=dict)
+    reasons: dict = field(default_factory=dict)  # row number -> why it waits
     things: list = field(default_factory=list)
     fences: list = field(default_factory=list)
     seconds: float = 0.0
+    _place: object = field(default=None, repr=False)
+    _laid: object = field(default=None, repr=False)
+    _paint: dict = field(default_factory=dict, repr=False)
+    _openings: dict = field(default_factory=dict, repr=False)
 
-    def did(self, field_: str, ok: bool = True) -> None:
-        d = self.done if ok else self.waits
-        d[field_] = d.get(field_, 0) + 1
+    def finish(self, ready) -> Written:
+        """Read the actual stamps, workshop and paint after place_fit.work_out, never a second make."""
+        if ready.place is not self._place:
+            raise ValueError("Finish the same place the changes were written to")
+        self.done.clear()
+        self.waits.clear()
+        self.reasons.clear()
+        laid = self._laid
+        t, ws = ready.place.terrain, ready.place.workshop
+        stamps = {st.id: st for st in t.stamps}
+        rooms = {r.id: r for r in ws.rooms}
+        walls = {frozenset((w.a, w.b)): w for w in ws.walls}
+        openings = {o.id: vars(o) for o in ws.openings}
+        fences = {q.name: q.fence for q in self.fences}
+        for no, row in laid.rows.items():
+            if laid.states[no].state != "laid":
+                continue
+            name, f, to = row.piece, row.field, row.to
+            p = laid.book.piece(name)
+            ok = False
+            if (name, f) in self._paint:
+                indices, channels = self._paint[name, f]
+                ok = len(indices) and all(np.allclose((t.paint[k] if isinstance(k, int) else t.channels[k]).flat[indices], value)
+                                          for k, value in channels.items())
+            elif p is None:
+                if f == "gone":
+                    ok = name not in stamps and name not in laid._put
+                elif name in fences and name in ready.pieces:
+                    st, want = stamps[name], fences[name]
+                    ok = st.style == want["style"] and st.height == want["height"] and list(map(list, st.points)) == want["points"]
+            elif p.kind == "building":
+                ok = self._building(row, p, rooms, walls, openings, stamps)
+            elif p.kind == "street":
+                road = stamps.get(p.refs["stamp"])
+                if road is not None:
+                    if f == "markings":
+                        ok = road.markings == to and (to == "none" or road.id in ready.ribbons)
+                    elif f == "surface":
+                        ok = road.slot == SLOT_KINDS.index(to)
+            elif p.kind == "fence" and f == "gone":
+                ok = p.thing in ready.extras.removed_fences and p.thing not in ready.extras.fence_sources.values()
+            counts = self.done if ok else self.waits
+            counts[f] = counts.get(f, 0) + 1
+            if not ok:
+                self.reasons[no] = f"{name}: {f} is kept in the layer but could not be confirmed on the finished place"
+        return self
+
+    def _building(self, row, p, rooms, walls, openings, stamps):
+        name, f, to = row.piece, row.field, row.to
+        ids = p.refs["rooms"]
+        if f == "gone":
+            return all(k not in rooms and "bld " + k not in stamps for k in ids)
+        if not all(k in rooms for k in ids):
+            return False
+        built = [rooms[k] for k in ids if rooms[k].roof != "open"]
+        if not built:
+            return False
+        if f in ("storeys", "eaves"):
+            height = self._laid.values(name)["eaves"] if f == "storeys" else to
+            return all(r.eaves == height for r in built)
+        if f == "roof":
+            shape, _ = WLK.ROOF_AS[to]
+            return same and all(r.roof == shape for r in built)
+        if f == "pitch":
+            return all(r.roof != "flat" and r.pitch == to for r in built)
+        if f in ("shop", "windows"):
+            from .world_edits import _wall_now
+            side = _wall_now(row, p)
+            actual = self._openings.get((name, side))
+            if f == "windows" and self._laid.values(name).get("shop", {}).get(side):
+                return False
+            return actual is not None and (f != "shop" or to) and all(openings.get(k) == v for k, v in actual.items())
+        if f in ("walls", "roof_look", "number"):
+            looks = {f: to}
+            if f == "number":
+                looks = {k: v for k, v in _another(p, self._laid.values(name), to).items()
+                         if k not in self._laid.changed[name]}
+            for key, look in looks.items():
+                m, same = WLK.to_workshop(key, look)
+                if not same or len(look.split()) > 2:
+                    return False
+                if key == "walls":
+                    for k in ids:
+                        ns = rooms[k].nodes
+                        for a, b in zip(ns, ns[1:] + ns[:1]):
+                            wall = walls.get(frozenset((a, b)))
+                            if wall is None or wall.material != m:
+                                return False
+                elif any(r.roof_material != m for r in built):
+                    return False
+            return bool(looks)
+        return False
 
 
 def write(laid, place, plants: bool = True) -> Written:
     """Lays ``laid`` (``world_edits.lay``) onto ``place`` (``real_place.Place``, as ``make`` gave it). Once per place: a place that was
     written is made fresh before it is written again. ``plants`` False: the caller works the plants out again itself."""
     t0 = time.perf_counter()
-    out = Written(things=list(laid.things), fences=list(laid.fences))
+    out = Written(_place=place, _laid=laid, things=list(laid.things), fences=list(laid.fences))
     t = place.terrain
     rects: list = []
     _buildings(laid, place, out, rects)
     _streets(laid, place, out, rects)
     _grounds(laid, place, out, rects)
     _fences(laid, place, out, rects)
-    for _q in laid.things:
-        out.did("put", False)
     if rects:
         t.refresh_areas(rects)
         if plants:
@@ -94,8 +186,6 @@ def _buildings(laid, place, out: Written, rects: list) -> None:
             else:
                 keep.append(st)
         t.stamps = keep
-        for _n in gone:
-            out.did("gone")
     free = _free_ids(ws)
     doors = False
     for n in names:
@@ -107,53 +197,36 @@ def _buildings(laid, place, out: Written, rects: list) -> None:
         if not mine:
             continue
         built = [r for r in mine if r.roof != "open"]
-        for f in v:
-            if f in ("kind", "style", "year", "care"):
-                out.did(f, False)
         if "eaves" in v:
             for r in mine:
                 r.eaves = float(min(max(v["eaves"], W.EAVES_RANGE[0]), W.EAVES_RANGE[1]))
-            for f in ("storeys", "eaves"):
-                if f in v and (f == "storeys" or "storeys" not in v):
-                    out.did(f)
         if "roof" in v:
             shape, same = WLK.ROOF_AS[v["roof"]]
             for r in built:
                 r.roof = shape
-            out.did("roof", same)
         if v.get("pitch") is not None:
             for r in built:
                 lo, hi = W.PITCH_RANGE.get(r.roof, (0.0, 60.0))
                 r.pitch = float(min(max(v["pitch"], lo), hi))
-            out.did("pitch")
         number = v.get("number")
         looks = {k: v[k] for k in ("walls", "roof_look") if k in v}
         if number is not None:
             other = _another(p, now, number)
             looks = {**{k: q for k, q in other.items() if q}, **looks}
-            out.did("number")
         if looks.get("walls"):
-            m, same = WLK.to_workshop("walls", looks["walls"])
+            m, _ = WLK.to_workshop("walls", looks["walls"])
             for r in mine:
                 for a, b in zip(r.nodes, r.nodes[1:] + r.nodes[:1]):
                     for w in walls.get(frozenset((a, b)), ()):
                         w.material = m
-            if "walls" in v:
-                out.did("walls", same)
         if looks.get("roof_look"):
-            m, same = WLK.to_workshop("roof_look", looks["roof_look"])
+            m, _ = WLK.to_workshop("roof_look", looks["roof_look"])
             for r in built:
                 r.roof_material = m
-            if "roof_look" in v:
-                out.did("roof_look", same)
-        for _w, on in (v.get("shop") or {}).items():
-            out.did("shop", bool(on))
         rows = wall_rows(p, v)
         if rows:
-            _windows(ws, walls, mine, p, now, rows, free)
+            _windows(ws, walls, mine, p, now, rows, free, out)
             doors = True
-            for _w in v.get("windows") or {}:
-                out.did("windows")
     if doors:                                              # a door has its own piece of ground: the buildings' stamps know their doors
         now = S.site_stamps(ws, t.step)
         for k, st in enumerate(t.stamps):
@@ -196,7 +269,7 @@ def _opening(c: str, bay: float, h: float) -> tuple | None:
     return k
 
 
-def _windows(ws, walls: dict, rooms: list, p: Piece, now: dict, rows: dict, free) -> None:
+def _windows(ws, walls: dict, rooms: list, p: Piece, now: dict, rows: dict, free, out: Written) -> None:
     """The rows of letters of some walls as openings: even bays along the wall, seen from outside from left to right."""
     from . import workshop as W
     sides = []
@@ -224,6 +297,7 @@ def _windows(ws, walls: dict, rooms: list, p: Piece, now: dict, rows: dict, free
         ws.openings = [o for o in ws.openings if o.wall not in mine]
         lines = list(lines) + [lines[-1].translate({ord(c): "W" for c in "DXSG"})] * max(n - len(lines), 0) if len(lines) > 1 or n == 1 else \
             [lines[0]] + [lines[0].translate({ord(c): "W" for c in "DXSG"})] * (n - 1)
+        start = len(ws.openings)
         for s, row in enumerate(lines[:n]):
             bay = (L - 2 * EDGE) / len(row)
             for k, c in enumerate(row):
@@ -241,6 +315,9 @@ def _windows(ws, walls: dict, rooms: list, p: Piece, now: dict, rows: dict, free
                     if lo + EDGE * 0.6 + w_ / 2 <= u <= hi - EDGE * 0.6 - w_ / 2 or len(on) == 1:
                         ws.openings.append(W.Opening(next(free), w.id, round(abs(u - u0), 3), round(w_, 3), round(high, 3), round(z, 3), kind))
                         break
+        made = ws.openings[start:]
+        if on and len(lines) == n and len(made) == sum(c != "-" for line in lines for c in line):
+            out._openings[p.name, wall] = {o.id: dict(vars(o)) for o in made}
 
 
 # ------------------------------------------------------------------------------------------------------------- streets
@@ -258,14 +335,8 @@ def _streets(laid, place, out: Written, rects: list) -> None:
             continue
         if "surface" in v:
             r.slot = SLOT_KINDS.index(v["surface"])
-            out.did("surface")
         if "markings" in v:
-            r.markings = v["markings"]
-            out.did("markings")
-        if "wear" in v:
-            out.did("wear", False)
-        for _q in v.get("along") or ():
-            out.did("along", False)
+            r.markings = r._world_markings = v["markings"]
         if "surface" in v or "markings" in v:
             T._checked(r)
             rects += r.areas()
@@ -311,10 +382,6 @@ def _grounds(laid, place, out: Written, rects: list) -> None:
         if p.refs.get("row"):
             if gone:
                 rects += _clear_line(t, place, p.shape[0], ("trees",), 6.0)
-                out.did("gone")
-            else:
-                for f in v:
-                    out.did(f, False)
             continue
         if top is None:
             top, marks = _top_of(book, g)
@@ -327,7 +394,6 @@ def _grounds(laid, place, out: Written, rects: list) -> None:
         shares = None
         if "ground" in v:
             shares = {v["ground"]: 1.0}
-            out.did("ground")
         elif "number" in v and p.refs.get("what") == "farmland":
             shares = TB.FIELDS[v["number"] % len(TB.FIELDS)]
         if shares:
@@ -339,33 +405,32 @@ def _grounds(laid, place, out: Written, rects: list) -> None:
                 t.paint[k][m] = 0.0
             for k, s in shares.items():
                 t.paint[SLOT_KINDS.index(k)][m] = s
-        if "number" in v:
-            out.did("number", bool(shares))
-        for f in ("wear", "height"):
-            if f in v:
-                out.did(f, False)
+            if "ground" in v or "number" in v:
+                key = "ground" if "ground" in v else "number"
+                out._paint[n, key] = np.flatnonzero(m), {SLOT_KINDS.index(k): s for k, s in shares.items()}
         if gone or "plants" in v or "density" in v:
             now = laid.values(n)
             sort = now.get("plants", "broadleaf")
             much = 0.0 if gone else float(now.get("density", 1.0 if p.kind == "trees" else 0.3))
             m = mask & dry
-            for lid in {"woods", "conifers", LAYERS[sort][0]} | ({"scrub"} if gone or much == 0.0 else set()):
+            expected = {}
+            for lid in ("woods", "conifers", "scrub"):
                 if "s_" + lid in t.channels:
                     t.channels["s_" + lid][m] = 0.0
+                    expected["s_" + lid] = 0.0
             if much > 0.0:
-                _layer(t, place, sort)[m] = T.snap_channel(np.array([much]))[0]
+                value = T.snap_channel(np.array([much]))[0]
+                _layer(t, place, sort)[m] = value
+                expected["s_" + LAYERS[sort][0]] = value
+            cells = np.flatnonzero(m)
             for f in ("gone", "plants", "density"):
                 if f in v or f == "gone" and gone:
-                    out.did(f)
+                    if expected and (f != "plants" or much > 0):
+                        out._paint[n, f] = cells, expected
     for n in trees:
         p = book.piece(n)
-        if p is not None and (r := _clear_tree(t, place, book, p)):
+        if p is not None and (r := _clear_tree(t, place, book, p, out)):
             rects.append(r)
-            out.did("gone")
-    for n in laid.changed:
-        if n.startswith("tree/") and n not in laid.gone:
-            for f in laid.changed[n]:
-                out.did(f, False)
 
 
 def _layer(t, place, sort: str):
@@ -387,7 +452,7 @@ def _clear_line(t, place, q, layers, reach: float) -> list:
     return [(float(lo[0]), float(lo[1]), float(hi[0]), float(hi[1]))]
 
 
-def _clear_tree(t, place, book, p: Piece):
+def _clear_tree(t, place, book, p: Piece, out: Written):
     """One tree away: the plant that stands for it (a tree of the map stands on the plant grid's nearest free place)."""
     x, y = p.at
     lid = p.refs.get("layer")
@@ -406,7 +471,12 @@ def _clear_tree(t, place, book, p: Piece):
     if ch is None:
         return None
     j, i = int((y - t.origin[1]) / t.step), int((x - t.origin[0]) / t.step)
-    ch[max(j, 0):j + 2, max(i, 0):i + 2] = 0.0
+    rows = np.arange(max(j, 0), min(j+2, ch.shape[0]))
+    cols = np.arange(max(i, 0), min(i+2, ch.shape[1]))
+    cells = (rows[:, None] * ch.shape[1] + cols).ravel()
+    if ch.flat[cells].any():
+        out._paint[p.name, "gone"] = cells, {"s_" + lid: 0.}
+    ch.flat[cells] = 0.
     return x - 2, y - 2, x + 2, y + 2
 
 
@@ -418,33 +488,28 @@ def _fences(laid, place, out: Written, rects: list) -> None:
     for n in laid.gone:
         p = laid.book.pieces.get(n)
         if p is not None and p.kind == "fence":
-            hedge = p.values.get("style") == "hedge"
-            if hedge:
-                rects += _clear_line(t, place, p.shape[0], ("scrub",), 1.6)
-            out.did("gone", hedge)
-    for n, v in laid.changed.items():
-        if n.startswith("fence/") and n not in laid.gone and n in laid.book.pieces:
-            for f in v:
-                out.did(f, False)
+            # 1015a builds a barrier, not a row of scrub. Leave nearby bushes alone.
+            place.raw.removed_fences.add(p.thing)
     for q in laid.fences:
         f = q.fence
         if f["style"] in FENCED:
             st = A.Fence(points=tuple(map(tuple, f["points"])), style=FENCED[f["style"]], height=max(f["height"], 0.5),
                          gates=tuple((s, w, "swing" if w <= 6 else "slide", 0.0) for s, w in f["gates"]), id=q.name)
-            T._checked(st)
+            try:
+                T._checked(st)
+            except T.TerrainError:
+                continue
             t.stamps.append(st)
             rects += st.areas()
-            out.did("put")
         elif f["style"] == "hedge":
             from .world_rules import _open_at
             a, b = _open_at(np.array(f["points"], float), f["gates"])
+            if not len(a):
+                continue
             near = np.isfinite(P.near(P.Grid.of(t), a, b, max(1.0, 0.75 * t.step)))
             ch = _layer(t, place, "bush")
             ch[near] = 1.0
             rects.append((*(np.minimum(a, b).min(0) - 2).tolist(), *(np.maximum(a, b).max(0) + 2).tolist()))
-            out.did("put")
-        else:
-            out.did("put", False)
 
 
 __all__ = ["Written", "write"]
