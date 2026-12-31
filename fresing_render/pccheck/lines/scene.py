@@ -249,16 +249,16 @@ def view_size_export(ctx):
     return f"5 000 × 3 000 × 500 mm; STL {n} triangles, OBJ and .glb with {len(doc['materials'])} colours, no pictures"
 
 
-def _print_set_changes(folder: str) -> None:
+def _print_set_changes(folder: str, marks: list) -> None:
     """Task 0935: the made set once more, put in the place of itself – first with a file of it open, as a slicer holds it."""
     import shutil
 
     from ...core import print_set as S
 
     def again():
-        new = S.fresh(folder)
+        new = S.fresh(folder, marks)
         shutil.copytree(folder, new, dirs_exist_ok=True)
-        return S.put(new, folder)
+        return S.put(new, folder, marks)
 
     def whole(f):
         got = S.read(f)
@@ -307,7 +307,7 @@ def view_print_model(ctx):
     missing = [f for f in got["files"] if not os.path.isfile(os.path.join(folder, f))]
     _check(not missing, f"not written: {missing}")
     _check(any(f.endswith(".pdf") for f in got["files"]), "no picture sheet")
-    _print_set_changes(folder)
+    _print_set_changes(folder, print_model.marks())
     return f"{len(got['pieces'])} closed pieces, 4 joints with at least {min(v for v in room.values() if v is not None):.2f} mm"
 
 
