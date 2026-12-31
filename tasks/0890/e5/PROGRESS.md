@@ -1,4 +1,7 @@
 # 0890e5 · Offshore production ship
+**02:24** · The 270 m ship with the turret, process equipment and opposed booms. Checking the pipes and stairs at close range.  
+![Offshore production ship, starboard](profile.jpg)
+
 **02:16** · The refuge, boats and hose reel in grey. The open space to the right is for the process frames.  
 ![First grey stern view](ends.jpg)
 
