@@ -106,6 +106,12 @@ def saddle(m, x, y, z, wide=.05, foot=(0, 0, -.02), thick=.030):
     if m.light:
         return
     m.add(rbox("HOSE SADDLE", "plastic", (.030, wide, thick), (x, y, z), .004, 1))
+    if len(foot) == 2:                                                       # (how far in to the steel, how far below its middle): down first and in under what moves between
+        y1, z1 = foot
+        e = 1 if y1 > 0 else -1
+        m.add(rbox("HOSE SADDLE FOOT", "zinc", (.026, .006, thick / 2 - z1 + .004), (x, y + e * (wide / 2 + .002), z + (thick / 2 + z1 - .004) / 2), .001, 0),
+              rbox("HOSE SADDLE FOOT", "zinc", (.026, abs(y1) - wide / 2 + .001, .008), (x, y + e * (abs(y1) + wide / 2 - .001) / 2, z + z1), .001, 0))
+        return
     f = np.asarray(foot, float)
     L = float(np.linalg.norm(f))
     if L > .002:
@@ -148,8 +154,10 @@ def layout(s) -> dict:
     out[0]["tray"] = (round(out[0]["a"] - .10, 4), round(out[0]["fixed"] + .03, 4))
     for t in out[1:]:
         t["tray"] = (round(t["a"] - .10, 4), round(t["fixed"] + .03, 4))
+    back = .07 if s.q < .95 else 0.0                                         # the hoses from it to the level head need room to bend: a small one's last tube ends before the section does
+    out[-1]["tube"] = (out[-1]["tube"][0], round(E[-1][1] - back, 4))
     tb = side_of(s)
-    return dict(root=(.30, tb, 0.0), pipe=(s.w / 2 + PIPE + .006, -s.h * .22), over=out[0]["fixed"] + .060, tracks=out, last=(E[-1][1], y, out[-1]["tube_z"]), first=first)
+    return dict(root=(.30, tb, 0.0), pipe=(s.w / 2 + PIPE + .006, -s.h * .22), over=out[0]["fixed"] + .060, tracks=out, last=(round(E[-1][1] - back, 4), min(y, -round(.105 * s.q + .040, 4)), out[-1]["tube_z"]), first=first)
 
 
 def side_of(s) -> float:
@@ -180,7 +188,7 @@ def tracks(s, at) -> tuple:
         a0, a1 = t["tray"]
         puts.append(Put("lift_track_tray", {"long": round(a1 - a0, 4), "wide": .066, "side": -1, "count": 0 if i == 0 else 2, "drop": 0.0, "ahead": round(t["fixed"] - a0, 4)}, node(t["on"]), (round(x + a0, 5), yy, round(zz + t["bed"], 5)), "arm"))
         b0, b1 = t["tube"]
-        puts.append(Put("lift_track_tray", {"long": round(b1 - b0, 4), "wide": round(-t["y"] - T.of_section(s, t["to"])[1] / 2, 4), "side": -1, "count": 1, "ahead": 1.0 if i == len(L["tracks"]) - 1 else 0.0, "drop": round(max(0.0, t["tube_z"] + .035 - T.of_section(s, t["to"])[0] / 2), 4)}, node(t["to"]),
+        puts.append(Put("lift_track_tray", {"long": round(b1 - b0, 4), "wide": round(-t["y"] - T.of_section(s, t["to"])[1] / 2, 4), "side": -1, "count": 1, "ahead": round(1.0 + t["y"] - L["last"][1], 4) if i == len(L["tracks"]) - 1 else 0.0, "drop": round(max(0.0, t["tube_z"] + .035 - T.of_section(s, t["to"])[0] / 2), 4)}, node(t["to"]),
                         (round(x + b0, 5), yy, round(zz + t["tube_z"], 5)), "arm"))
 
         def path(at_, p, t=t, yy=yy, zz=zz):
@@ -215,7 +223,7 @@ def links(m, v):
 @drawn("arm", limits=(4000, 700, 70))
 def tray(m, v):
     """What a cable track lies on and hangs on. ``count`` 0: the folded channel on the first section, its polished bed's top at z = 0, x from 0, the track's fixed end clamped ``ahead`` along it;
-    2: the same end on the tube of the track below, with only a bed under it; 1: the square tube the next section takes along, its foot at the far end ``wide`` further in; the lines run inside it."""
+    2: the same end on the tube of the track below, with only a bed under it; 1: the square tube the next section takes along, its foot at the far end ``wide`` further in; the lines run inside it; ``ahead`` = 1 + how far out of its middle the fittings at its end stand."""
     L, w, e = v.long, v.wide / 2, v.side
     if v.count == 1:
         m.add(rbox("TRACK TUBE", "galv", (L, .050, .032), (L / 2, 0, 0), .004, 1))
@@ -224,8 +232,9 @@ def tray(m, v):
             m.add(rbox("TRACK TUBE FOOT", "chassis", (.09, .012, .046 + v.drop), (L - .06, -e * (v.wide - .005), -v.drop / 2), .004, 1))
         clamp(m, .018, .017, e)
         if v.ahead:                                                          # the last one: its end plate with the fittings for the level head's hoses
-            m.add(rbox("UNION PLATE", "zinc", (.006, .078, .048), (L + .003, 0, 0), .002, 1))
-            union(m, (L + .012, 0, 0), (1, 0, 0), .010)
+            y = e * (v.ahead - 1)
+            m.add(rbox("UNION PLATE", "zinc", (.006, .078, .048), (L + .003, y, 0), .002, 1))
+            union(m, (L + .012, y, 0), (1, 0, 0), .010)
         return
     m.add(rbox("TRACK BED", "steel", (L, 2 * w - .012, .003), (L / 2, 0, -.0015), 0, 0))                   # the strip it runs on: it touches it
     if v.count == 0:
@@ -267,8 +276,8 @@ def on_first(m, s, x0, w, h):
     for k, e in enumerate(BOTH):
         r = PIPE
         u, zp = ACROSS * e / 2, pz - .021 * k
-        P = [(x0 + rx + .014, ry + u, rz), (x0 + rx + .055 + .012 * k, ry + u, rz), (x0 + rx + .15 + .012 * k, py, zp), (x0 + xo + .021 * k, py, zp), (x0 + xo + .021 * k, py, top), (x0 + xo + .021 * k, t["y"] + e * .011, top),
-             (x0 + xo + .021 * k, t["y"] + e * .011, zz), (x0 + t["fixed"] - .010, t["y"] + e * .011, zz)]
+        P = [(x0 + rx + .014, ry + u, rz), (x0 + rx + .055 + .012 * k, ry + u, rz), (x0 + rx + .15 + .012 * k, py, zp), (x0 + xo + .021 * k, py, zp), (x0 + xo + .021 * k, py, top), (x0 + xo + .021 * k, -w / 2 - r - .005, top),
+             (x0 + xo + .021 * k, -w / 2 - r - .005, zz), (x0 + xo + .021 * k, t["y"] + e * .011, zz), (x0 + t["fixed"] - .010, t["y"] + e * .011, zz)]
         m.add(tube("BOOM PIPE", "zinc", bent(P, .020 if small(s) else .026, 4 if m.close else 2), r, 9 if m.close else 5))
         m.add(fitting(P[0], np.subtract(P[1], P[0]), r) if m.close else None)
     n = max(3, round((xo - rx) / .7))
@@ -323,7 +332,7 @@ def under_bar(m, x0, x1, skin, y, z, every=.55):
     pair(m, [(x0, y, z), (x1, y, z)], pitch=.018)
     for x, e in ((x0, -1), (x1, 1)):
         union(m, (x + e * .011, y, z), (1, 0, 0), PIPE, pitch=.018)
-    for x in np.linspace(x0 + .05, x1 - .05, max(2, round((x1 - x0) / every) + 1)):
+    for x in np.linspace(x0 + .16, x1 - .16, max(2, round((x1 - x0) / every) + 1)):
         saddle(m, x, y, z, .046, (0, skin - y, 0), .026)
 
 

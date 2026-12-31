@@ -10,6 +10,7 @@ the arm, below its middle); bar = the link bars' pin from A, () = none: a cylind
 from __future__ import annotations
 
 import math
+from functools import lru_cache
 
 import numpy as np
 
@@ -87,6 +88,12 @@ def saddle_at(P) -> tuple:
     return round(d, 4), round(x, 4), round(A[1] + d * math.sin(lo), 4), lo
 
 
+def ram_foot(P) -> tuple:
+    """The foot of the lower arm's cylinder: its place from the arm's pin, but never lower than the turntable's plate leaves free."""
+    a = P.s.arms
+    return P.x(a["A"][0]) + a["ram"][0], max(P.z(a["A"][1]) + a["ram"][1], P.s.zr + .045 + lower_r(P.s) * .9 + .004)
+
+
 def slide_push(s) -> tuple:
     """The cylinder in the lower arm that slides its inner section out: (its radius, from pin to pin when it is in)."""
     a = s.arms
@@ -119,8 +126,9 @@ def rig(v, base) -> Rig:
         puts += [Put("lift_track_tray", {"long": round(k["tray"][1] - k["tray"][0], 4), "wide": .066, "side": -1, "count": 0, "drop": 0.0, "ahead": round(k["fixed"] - k["tray"][0], 4)}, "riser", at((A[0] - k["tray"][0], A[1] + k["bed"]), -k["y"]), "arm", (1, 1), HALF),
                  Put("lift_track_tray", {"long": round(k["tube"][1] - k["tube"][0], 4), "wide": round(-k["y"] - w2, 4), "side": -1, "count": 1, "ahead": 1.0, "drop": 0.0}, "riser_2", at((A[0] - k["tube"][0], A[1] + k["tube_z"]), -k["y"]), "arm", (1, 1), HALF)]
     nodes.append(Node("lift_tower", "Head of the lower arm", last, at(t), "y", lambda p, at: p["riser"]))
-    fx, fz, along, down = a["ram"]
-    rams = [*rams_, Ram("riser", "Lifting cylinder of the lower arm", (base, at((A[0] + fx, A[1] + fz))), ("riser", at((A[0] - along, A[1] - down))), rr)]
+    _x, _z, along, down = a["ram"]
+    over = (0.0, -1.0, 0.0)                                                   # its ports look up, away from the turntable
+    rams = [*rams_, Ram("riser", "Lifting cylinder of the lower arm", (base, at(ram_foot(P))), ("riser", at((A[0] - along, A[1] - down))), rr, over)]
     level = [(t[0] + x, t[1] + k * a["h"] + c) for x, k, c in LEVEL]
     if a["bar"]:
         bx, bz = a["bar"]
@@ -135,7 +143,7 @@ def rig(v, base) -> Rig:
     pin = at(q["pivot"])
     n2, p2, end, tip = T.sections(s, P.name, pin, "lift_tower", lambda p, at: p["raise"], lambda p: p["extend"])
     al, dn = T.lift_pin(s)
-    rams.append(Ram("raise", "Lifting cylinder of the boom", ("lift_tower", at(q["foot"])), ("boom", (pin[0] + al, 0.0, pin[2] - dn)), T.ram_r(s)))
+    rams.append(Ram("raise", "Lifting cylinder of the boom", ("lift_tower", at(q["foot"])), ("boom", (pin[0] + al, 0.0, pin[2] - dn)), T.ram_r(s), over))
     rams.append(T.push(s, pin))
     p3, lines = S.tracks(s, pin)
     W, G, down, o = way_up(P), S.layout(s)["root"], (0, 0, -1), .009
@@ -284,6 +292,26 @@ def leg_at(g, k, p) -> tuple:
     return g["yaw"][k] * (smooth(p / 45) if g["swings"] else 1.0), a, out, up
 
 
+@lru_cache(64)
+def _rests(h, foot, r, way) -> float:
+    dish = [(foot - .034, 0.0, r + .004)] if way < 0 else [(foot - .031, 0.0, r), (foot - .041, r + SHOE - .012, r + SHOE + way)]
+    for a in np.arange(UPRIGHT, -60.0, -.5):
+        t, ok = math.radians(90.0 - a), True
+        for d, s0, s1 in dish:                                               # what stands highest on the foot, from its middle to its edge: along the leg and square to it
+            s = np.linspace(s0, s1, 12)
+            u, w = d * math.cos(t) + s * math.sin(t), d * math.sin(t) - s * math.cos(t)
+            ok = ok and bool((w >= np.interp(u, [-.045, -.010, .055, .060], [0.0, .038, .42 * h + .004, h / 2 + .005])).all())
+        if ok:
+            return float(a)
+    return -60.0
+
+
+def rest_at(g) -> float:
+    """The leg's angle over the ground from which its foot hangs level. With the leg folded up further the foot lies against its stop and stands beside the leg's end, its sole outwards: hanging level it would
+    stand in the leg."""
+    return _rests(beam_size(g, g["parts"] - 1)[0], g["foot"], g["pad"], shoe_way(g) if g["parts"] == 1 else -1.0)
+
+
 def shoe_way(g) -> float:
     """How far a leg of a single piece draws its pin in over the ground as it lifts the machine: so far it slides on its shoe. 0 = a leg that slides out."""
     return 0.0 if g["parts"] > 1 else print_at(g, TOUCH) - print_at(g)
@@ -298,7 +326,7 @@ def lifted(p) -> float:
     return min(1.0, max(0.0, (p - TOUCH) / (100 - TOUCH)))
 
 
-CRANK, INNER = (.07, .012), (-.42, .055)      # the leg cylinder: its pin on the leg (along; over its top), on the bracket (a row's ``ram`` says another: they stand close on a narrow one)
+CRANK, INNER = (.07, .012), (-.42, .055)      # the leg cylinder: its pin on the leg (along; over its top), on the bracket (a row's ``ram`` says others, and how thick it is: they stand close on a narrow one)
 
 
 def crank(g) -> tuple:
@@ -308,6 +336,10 @@ def crank(g) -> tuple:
 
 def inner(g) -> tuple:
     return g.get("ram", (CRANK, INNER))[1]
+
+
+def leg_ram(g) -> float:
+    return (*g.get("ram", (CRANK, INNER)), .026)[2]
 
 
 def legs(v, base) -> Rig:
@@ -329,14 +361,14 @@ def legs(v, base) -> Rig:
             on = f"leg_{i}_{j + 1}"
             puts.append(Put("fold_leg_beam", {"part": j, **k}, on, at, "leg", (q, s)))
         if n > 1:
-            nodes.append(Node(f"foot_{i}", f"Foot, {name}", on, far, "y", lambda p, _at, q=q, e=e: -q * leg_at(g, e, p["legs"])[1]))
+            nodes.append(Node(f"foot_{i}", f"Foot, {name}", on, far, "y", lambda p, _at, q=q, e=e: -q * min(leg_at(g, e, p["legs"])[1], rest_at(g))))
             puts.append(Put("fold_foot", {"part": 0, **k}, f"foot_{i}", far, "leg", (q, s)))
         else:                                                                # the plate under its pin slides in a shoe that stays where it stands
-            nodes += [Node(f"glide_{i}", f"Foot's plate, {name}", on, far, "y", lambda p, _at, q=q, e=e: -q * leg_at(g, e, p["legs"])[1]),
+            nodes += [Node(f"glide_{i}", f"Foot's plate, {name}", on, far, "y", lambda p, _at, q=q, e=e: -q * min(leg_at(g, e, p["legs"])[1], rest_at(g))),
                       Node(f"foot_{i}", f"Shoe, {name}", f"glide_{i}", far, "slide", lambda p, _at: shoe_at(g, p["legs"]), (float(q), 0.0, 0.0))]
             puts += [Put("fold_foot", {"part": 1, **k}, f"glide_{i}", far, "leg", (q, s)), Put("fold_foot", {"part": 2, **k}, f"foot_{i}", far, "leg", (q, s))]
         c, b = crank(g), inner(g)
-        rams.append(Ram(f"leg_{i}", f"Leg cylinder, {name}", (f"swing_{i}", (round(x + q * b[0], 4), y, round(z + b[1], 4))), (f"leg_{i}", (round(x + q * c[0], 4), y, round(z + c[1], 4))), .026))
+        rams.append(Ram(f"leg_{i}", f"Leg cylinder, {name}", (f"swing_{i}", (round(x + q * b[0], 4), y, round(z + b[1], 4))), (f"leg_{i}", (round(x + q * c[0], 4), y, round(z + c[1], 4))), leg_ram(g)))
         half = shoe_way(g) / 2 + (SHOE if n == 1 else 0.0)
         marks += [(f"foot_{i}", (far[0] + (g["pad"] + half) * math.cos(a), far[1] + g["pad"] * math.sin(a), z - g["foot"])) for a in np.arange(8) * math.pi / 4]
         if n > 1:                                                            # to the cylinder in the leg: a bundle over its pin, pipes along its inner side
@@ -466,7 +498,7 @@ def tower(m, v):
             m.add(S.run([(k[0], e * .008, k[1] - .012), (k[0], e * .008, k[1] - .07), (k[0], tb + .035 + e * .008, k[1] - .07), (i[0] - .012, yl - .035 + e * .008, i[1] + .03)], .006, bend=.04))
     zw = max(.12, a["h"] / 2 + .05)
     m.add(rbox("RISER HEAD WEB", "body", (.014, 2 * tb, max(.08, piv[1] - s.h / 2 - .10 - zw)), (b + .030, 0, (zw + piv[1] - s.h / 2 - .10) / 2), .003, 1))
-    pins(m, [(*piv, r * .40), (*foot, .020), (*third, .013)], -tb, tb, "RISER HEAD PIN")
+    pins(m, [(*piv, T.boom_pin(s)), (*foot, .020), (*third, .013)], -tb, tb, "RISER HEAD PIN")
     m.box(b, max(foot[0], .05), tb, -.06, piv[1] + r)
 
 
@@ -479,7 +511,7 @@ def bracket(m, v):
     b = inner(g)
     y = max(w / 2 + .013, .052)
     n = 20 if m.close else 10 if m.near else 6
-    o = hull([(0, 0, h * .5 + .012), (*b, .040), (b[0] + .06, -.035, .025), (0, -.045, .045)], n)
+    o = hull([(0, 0, h * .5 + .012), (*b, .040 if b[0] < -.3 else .032), (b[0] + .06, -.035, .025), (0, -.045, .045)], n)
     for q in BOTH:
         m.add(slab("LEG BRACKET", "body", o, SIDE, q * y - .008, q * y + .008, .003))
     m.add(rbox("LEG BRACKET WEB", "body", (abs(b[0]) - .10, 2 * y, .014), (b[0] / 2 - .03, 0, -.052), .003, 1))

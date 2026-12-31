@@ -10,7 +10,7 @@ from ..machine_frame import Body, Run, Shape
 from . import fold_lift as F
 from . import lift_services as S
 from . import lift_turntable as T
-from ._lift import BOTH, SIDE, TOP, badge, circle, drawn, rbox, rect, revolve, rounded, signs, slab, tube, vents
+from ._lift import BOTH, SIDE, TOP, badge, bent, circle, drawn, rbox, rect, revolve, rounded, signs, slab, tube, vents
 from ._people import lower_controls
 from .lift_bent import hull, pins
 
@@ -25,11 +25,11 @@ def row(wb, wide, top, zr, A, L, arm, boom, jib, basket, legs, name, reach, cove
     return T.look(wb=wb, wide=wide, top=top, zr=zr, ring=ring, hood=[(x0, z0), (x1, z0), (x1, z1 - .16), (x1 - .10, z1), (x0 + .16, z1), (x0, z1 - .10)], plan=[(x1, half), (x0, half)], slot=(-slot, slot), skirt=(z0, z0),
                   pivot=pin, stow=0.0, most=78.0, low=-12.0, r0=boom[0], out=boom[1], n=boom[2], h=boom[3], w=boom[4], q=q, least=(.09, .07), jib=jib[0], jib_rest=-80.0, jib_down=-86.0, jib_up=72.0, off=jib[1], gap=.14,
                   basket=basket, yaw=62.0, name=name, axles="track", out_most=reach, slew=0.0, legs=dict(legs, swings=True), under=[(-wb - .30, .30, wide / 2, legs["z"] + .14)],
-                  arms=dict(A=A, L=L, out=out, lo=0.0, hi=80.0, h=h, w=w, piv=(-.07, rise), foot=(.26, .25), s=1.45, ram=(-.13, -(A[1] - zr - (.10 if h < .22 else .125)), .95 if L < 2.5 else 1.15, h / 2 + .05), bar=()))
+                  arms=dict(A=A, L=L, out=out, lo=0.0, hi=80.0, h=h, w=w, piv=(-.07, rise), foot=(.26, .25), s=1.45, ram=(-.13, -(A[1] - zr - (.10 if h < .22 else .125)), .95 if L < 2.5 else 1.15, round(h / 2 + max(.05, .26 * h + .014), 4)), bar=()))
 
 
 T.LOOKS.update({
-    "spider_17": row(1.15, .79, 1.99, .64, (-.025, 1.08), 2.10, (1.40, .19, .15, .76), (3.08, 5.40, 4, .18, .15), (1.33, -.25), (1.30, .70), dict(x=(.15, -1.30), y=.315, z=.53, yaw=(58.0, 58.0), long=1.33, out=0.0, parts=1, h=.10, w=.085, foot=.09, lift=.25, pad=.13, ram=((0.0, 0.0), (-.31, .055))), "17", 7.5, (.36, .165, .682, 1.02), .70),
+    "spider_17": row(1.15, .79, 1.99, .64, (-.025, 1.08), 2.10, (1.40, .19, .15, .76), (3.08, 5.40, 4, .18, .15), (1.33, -.25), (1.30, .70), dict(x=(.15, -1.30), y=.315, z=.53, yaw=(58.0, 58.0), long=1.33, out=0.0, parts=1, h=.10, w=.085, foot=.09, lift=.25, pad=.13, ram=((.05, 0.0), (-.29, .055), .020)), "17", 7.5, (.36, .165, .682, 1.02), .70),
     "spider_23": row(1.55, .98, 1.97, .70, (-.125, 1.14), 2.75, (2.00, .21, .165, .66), (4.68, 8.80, 4, .21, .17), (1.40, -.10), (1.40, .70), dict(x=(.20, -1.75), y=.405, z=.58, yaw=(40.0, 40.0), long=1.28, out=1.315, parts=3, h=.13, w=.10, foot=.10, lift=.28, pad=.15), "23", 11.2, (.44, .175, .742, 1.10), .80),
     "spider_30": row(1.95, 1.58, 1.98, .74, (-.20, 1.18), 3.35, (2.55, .24, .20, .62), (5.56, 13.90, 5, .28, .22), (1.45, -.08), (1.20, .80), dict(x=(.225, -2.175), y=.636, z=.62, yaw=(50.0, 50.0), long=1.25, out=1.0, parts=3, h=.14, w=.11, foot=.10, lift=.28, pad=.15), "30", 15.7, (.62, .20, .782, 1.16), .85),
 })
@@ -85,7 +85,7 @@ def tracks(m, v):
     m.two(slab("TRACK FRAME", "chassis", o, SIDE, y - w * .27, y + w * .27, .008))
     rr = r * .25
     k = max(3, round(L / .34))
-    m.two(*(revolve("TRACK ROLLER", "castiron", [(0, -w * .34), (rr, -w * .34), (rr, -w * .12), (rr * .7, -w * .10), (rr * .7, w * .10), (rr, w * .12), (rr, w * .34), (0, w * .34)], 18 if m.close else 9).moved(t=(x, y, d + belt + .003 + rr)) for x in np.linspace(-L + q * .95, -q * .95, k)))
+    m.two(*(revolve("TRACK ROLLER", "castiron", [(0, -w * .34), (rr, -w * .34), (rr, -w * .12), (rr * .7, -w * .10), (rr * .7, w * .10), (rr, w * .12), (rr, w * .34), (0, w * .34)], 20 if m.close else 12).moved(t=(x, y, d + belt + .0002 + rr)) for x in np.linspace(-L + q * .95, -q * .95, k)))
     m.two(tube("TRACK ROLLER", "castiron", [(-L * .48, y - w * .3, 2 * r - d - belt - .032), (-L * .48, y + w * .3, 2 * r - d - belt - .032)], .028, 14), rbox("TRACK ROLLER FOOT", "chassis", (.03, .05, r * .72), (-L * .48, y, r * 1.5), .002, 0))
 
 
@@ -114,16 +114,20 @@ def chassis(m, v):
     e = .085
     for xx in x:                                                             # wide enough for the discs, round at its ends
         q = rounded([(xx - e, -y - e), (xx + e, -y - e), (xx + e, y + e), (xx - e, y + e)], e * .96, 9 if m.close else 4)
-        m.add(slab("LEG BEAM", "chassis", q, TOP, zd - .044, zd, .004))
+        d = max(0.0, abs(xx + L / 2) - e - L / 2)                             # how far beyond the track's wheel it begins: thin where it goes over the track
+        t = min(.044, zd - (r + math.sqrt(max(r * r - d * d, 0.0))) - .007)
+        m.add(slab("LEG BEAM", "chassis", q, TOP, zd - t, zd, .004), rbox("LEG BEAM", "chassis", (2 * e - .02, 2 * (half + .020), .044), (xx, 0, zd - .024), .004, 1))
     rx = v.ring[0]
     R = min(.27, v.width * .30)
-    m.add(revolve("RING SEAT", "chassis", [(0, zd - .03), (R + .035, zd - .03), (R + .010, zr - .075), (0, zr - .075)], 40 if m.close else 20 if m.near else 9, "z").moved(t=(rx, 0, 0)))
+    zs = max(zd - .03, 2 * r + .008) if R + .035 > half + .02 else zd - .03       # clear over the tracks
+    m.add(revolve("RING SEAT", "chassis", [(0, zd - .03), (min(R + .035, half + .02), zd - .03), (min(R + .035, half + .02), zs), (R + .035, zs), (R + .010, zr - .075), (0, zr - .075)], 40 if m.close else 20 if m.near else 9, "z").moved(t=(rx, 0, 0)))
     T.ring_of(m, zr - .080, zr - .004, R, rx)
     if m.light:
         return
     for xx in (-L * .30, -L * .72):                                          # the tracks slide out on these a little
         m.add(rbox("TRACK BEAM", "blackpaint", (.09, v.width - w * 1.05, .07), (xx, 0, r * 1.02), .006, 1))
-    m.two(tube("STEP", "zinc", [(x[1] + .20, half - .02, zd - .02), (x[1] + .20, half + .06, zd - .02), (x[1] + .42, half + .06, zd - .02), (x[1] + .42, half - .02, zd - .02)], .010, 8))
+    zp = max(zd + .012, 2 * r + .022)                                         # a step: up from the frame's top, out over the track
+    m.two(tube("STEP", "zinc", bent([(x[1] + .20, half - .02, zd - .008), (x[1] + .20, half - .02, zp), (x[1] + .20, half + .06, zp), (x[1] + .42, half + .06, zp), (x[1] + .42, half - .02, zp), (x[1] + .42, half - .02, zd - .008)], .012, 2), .010, 8))
     for q, xx in ((1, x[0]), (-1, x[1])):
         c = xx + q * (e + .02)
         m.two(slab("TIE DOWN EYE", "signal", rounded([(xx + q * (e - .02), .10 - .03), (c + q * .02, .10 - .03), (c + q * .02, .10 + .03), (xx + q * (e - .02), .10 + .03)][::q], .018, 4), TOP, zd - .030, zd - .018, .002, holes=[circle(c, .10, .013, 14)]))
@@ -140,7 +144,7 @@ def house(m, v):
     half, slot = P.y(s.plan[0][1]), s.slot[1]
     x0, x1, z0, z1 = side[0][0], side[1][0], side[0][1], side[3][1]
     A = (P.x(a["A"][0]), P.z(a["A"][1]))
-    F_ = (A[0] + a["ram"][0], A[1] + a["ram"][1])
+    F_ = F.ram_foot(P)
     tb = F.tb_of(s)
     plate = rounded([(x0 + .02, -half + .03), (x1 - .02, -half + .03), (A[0] + .13, -tb - .05), (A[0] + .13, tb + .05), (x1 - .02, half - .03), (x0 + .02, half - .03)], [.10, .08, .04, .04, .08, .10], 7)
     m.add(slab("TURNTABLE", "chassis", plate, TOP, zr, zr + .045, .005))

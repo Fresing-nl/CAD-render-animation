@@ -142,7 +142,7 @@ def rod(v) -> Model:
     """The rod through the cylinder, its middle at 0, a ball joint at each end."""
     e, r = v.end, v.r
     if not v.near:
-        return Model([tube("STEERING CYLINDER ROD", "chrome", [(0, -e, 0), (0, e, 0)], r, 3)])
+        return Model([tube("AXLE ROD", "chrome", [(0, -e, 0), (0, e, 0)], r, 3)])         # (a "STEERING" part is left out far away, and then the machine that drives would miss its rod)
     b = Bench(v)
     b.add(tube("STEERING CYLINDER ROD", "chrome", [(0, -e + r, 0), (0, e - r, 0)], r, v.pick(22, 12, 4)))
     for s in (1, -1):

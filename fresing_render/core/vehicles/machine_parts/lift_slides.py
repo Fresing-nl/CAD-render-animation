@@ -4,6 +4,8 @@ slides in it, the bright lanes they rub, the stops, the cylinder inside that pus
 Every pad is worked out from the BORE: it sits on the inside of the outer section with its shim and ends ``CLEAR`` before the inner one. ``pads`` gives the numbers, ``mouth`` draws them."""
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 from ._lift import BOTH, FRONT, bolt, cross, few, prism, rbox, rounded, slab, solid
@@ -128,15 +130,25 @@ def even(p):
 
 
 # --------------------------------------------------------------------------------------------- the cylinder inside
-def push_r(h, w, most=.055) -> float:
-    """How thick the cylinder is that lies inside all slides, by the room in the last one ``h`` x ``w``."""
+def push_r(h, w, most=.075) -> float:
+    """How thick the cylinder is that lies inside all slides, by the room in the last one ``h`` x ``w``: beside it, and over it for its ports, its pipe and – on a thick one – the valve that holds the load."""
     t = wall(h)
-    return round(min(most, min(h, w) / 2 - t - .008), 4)
+    r = min(most, w / 2 - t - .008, (h / 2 - t - .003) / 1.50)
+    return round(r if r < .045 else max(.0449, min(r, (h / 2 - t - .042) / 1.49)), 4)
 
 
 def push_long(way, r) -> float:
     """From pin to pin when it is in: long enough that its rod stays held at the end of its ``way``. The biggest booms' would be over 12 m from pin to pin when it is out: shorter, with two or three tubes in each other."""
     return round(min((way + .03 + 2.4 * r) / .9 + .02, 11.9 - way), 4)
+
+
+def _keyhole(r, a, k):
+    """A round hole for the barrel with a slot over it – and under it: it lies either way up – for its pipe."""
+    c, b = r + .0015, .32 * r
+    z, t = min(1.44 * r, a * .72 - .006), math.acos(.32 * r / c)
+    u = np.linspace(-t, t, max(4, k // 2))
+    side = [(c * math.cos(x), c * math.sin(x)) for x in u]
+    return [*side, (b, z), (-b, z), *[(-y, -q) for y, q in side], (-b, -z), (b, -z)]
 
 
 def yoke(m, x, h, w, t, r, form="box"):
@@ -147,5 +159,5 @@ def yoke(m, x, h, w, t, r, form="box"):
     a, b = h / 2 - t + .001, w / 2 - t + .001
     rr = max((min(h, w) * .15) - t, .004)
     k = 24 if m.close else 10
-    m.add(slab("PUSH YOKE", "chassis", rounded([(-b, -a * .72), (b, -a * .72), (b, a * .72), (-b, a * .72)], rr, 3), FRONT, x, x + .016, .001, holes=[circle(0, 0, r + .0015, k)]))
+    m.add(slab("PUSH YOKE", "chassis", rounded([(-b, -a * .72), (b, -a * .72), (b, a * .72), (-b, a * .72)], rr, 3), FRONT, x, x + .016, .001, holes=[_keyhole(r, a, k)]))
     m.add(*few([slab("PUSH NECK", "zinc", circle(0, 0, r + .009, 24), FRONT, x - .012, x + .002, .001, holes=[circle(0, 0, r + .0015, 24)])]) if min(a * .72, b) > r + .012 else ())

@@ -246,12 +246,13 @@ def chassis(m, v):
             m.add(rbox("CHASSIS HOLLOW", "dark", (wb - .5, 2 * half - .08, .30 * d), (-wb / 2, 0, z0 + .45 * d), 0, 0))
         m.add(slab("CHASSIS", mat, o, SIDE, -half, half, .012, holes=holes))
         narrow_chassis(m, v, x0, x1, half, z0, z1) if s.axles == "narrow" else beams(m, v, half, z0, z1, zw, free, mat)
-    ring_of(m, z1 - .02, v.ring[2] - .004, min(half * .98, .46) if s.axles != "slide" else .56, rx)
+    ring_of(m, z1 - .02, v.ring[2] - .0005, min(half * .98, .46) if s.axles != "slide" else .56, rx)
     m.add(revolve("RING SEAT", mat, [(0, z1 - .06), (min(half, .50), z1 - .06), (min(half, .50) - .02, z1 + .002), (0, z1 + .002)], 36 if m.near else 10, "z").moved(t=(rx, 0, 0)) if s.axles != "slide" else None)
     if m.close:
-        for x, e in ((x0 + .02, -1), (x1 - .02, 1)):                       # tie-down eyes at both ends
+        for x, e, on in ((x0 + .02, -1, steered(v)[1]), (x1 - .02, 1, steered(v)[0])):                       # tie-down eyes at both ends
+            zt = z0 + .17 if not on or s.axles != "box" else max(bay(v, half_track(v))[2] + .012, z0 + .30 * (z1 - z0)) - .02
             for q in BOTH:
-                m.add(slab("TIE DOWN EAR", mat, rounded([(x - e * .02, z0 + .17), (x + e * .07, z0 + .19), (x + e * .07, z0 + .29), (x - e * .02, z0 + .31)][::e], .03, 5), SIDE, q * half * .60 - .008, q * half * .60 + .008, .003, holes=[circle(x + e * .034, z0 + .24, .021, 16)]))
+                m.add(slab("TIE DOWN EAR", mat, rounded([(x - e * .02, zt), (x + e * .07, zt + .02), (x + e * .07, zt + .12), (x - e * .02, zt + .14)][::e], .03, 5), SIDE, q * half * .60 - .008, q * half * .60 + .008, .003, holes=[circle(x + e * .034, zt + .07, .021, 16)]))
     if not s.square and s.axles != "narrow":
         signs(m, [("hook", .07, (x1 - .28, half + .001, z0 + .30), (0, 1, 0)), ("hook", .07, (x1 - .28, -half - .001, z0 + .30), (0, -1, 0))])
 
@@ -569,8 +570,9 @@ def hoods(m, v, P):
         if k1 - k0 > .06:
             from ._lift import cross
             y0, y1 = sorted((e * W * 1.1, hi if e > 0 else lo))
-            for o in (cross(rounded(whole(plan - [0, .018]), .32, seg + 4)) ^ cross([(a + .014, y0), (b - .014, y0), (b - .014, y1), (a + .014, y1)])).to_polygons():
-                m.add(slab("SKIRT", "blackpaint", o, TOP, k0, k1, .012))
+            for in_, name, mat, c0, c1, edge in ((.014, "SKIRT", "blackpaint", k0, k1, .012), (.045, "SKIRT", "rubber", k1 - .010, z0 + .0005, 0))[:2 if m.close else 1]:       # on its edge a rubber strip that the hoods lie on
+                for o in (cross(rounded(whole(plan - [0, in_ + .004]), .32, seg + 4)) ^ cross([(a + in_, y0), (b - in_, y0), (b - in_, y1), (a + in_, y1)])).to_polygons():
+                    m.add(slab(name, mat, o, TOP, c0, c1, edge))
     for p in m.parts[n0:]:
         if p.name == "HOOD":
             p.zone = 1
@@ -739,7 +741,7 @@ def mast(m, v, P):
         m.add(tube("BOOM MAST BOSS", "body", [(px, q * (y + .010), pz), (px, q * (y + .040), pz)], r * .52, 28 if m.close else 14))
         if m.near:                                                              # a welded flange along its front edge
             m.add(rbox("BOOM MAST RIB", "body", (.03, .05, (pz - z0) * .62), (x0 + .05, q * (y + .035), z0 + (pz - z0) * .36), .006, 1))
-    m.add(K.pin((px, -y - .05, pz), (px, y + .05, pz), r * .34))
+    m.add(K.pin((px, -y - .05, pz), (px, y + .05, pz), boom_pin(s)))
     m.add(rbox("BOOM MAST WEB", "body", (.022, 2 * y, (pz - z0) * .50), (x0 + .05, 0, z0 + (pz - z0) * .27), .004, 1))
     m.box(x0, x1, y + .02, z0, pz)
     root, back = mast_ports(P, (px, 0.0, pz), v.ring[2])
@@ -814,6 +816,12 @@ def port_x(s) -> float:
     return round(min(.105, s.back * .5), 4)
 
 
+def boom_pin(s) -> float:
+    """The boom's pin (its radius): where the rod of the cylinder in it hangs on the same pin, no thicker than leaves a stout eye round it."""
+    r = max(.15 * (s.h / .40) ** .5 * .62, .055) * .40
+    return round(r if s.u > .02 else min(r, .9 * lift_slides.push_r(*of_section(s, s.n - 1)) / 1.75), 4)
+
+
 def push(s, at) -> Ram:
     """The cylinder inside the boom that slides its second section out (the others are pulled along by ropes nobody sees): its rod's eye at the boom's pin, its barrel held by a yoke at the rear end
     of the second section and lying inside all the others. ``at`` = the boom's pin."""
@@ -873,7 +881,7 @@ def boom(m, v):
             m.add(slab("BOOM EAR", mat, o, SIDE, e * (w / 2 - .012) - .008, e * (w / 2 - .012) + .008, .003))
     for e in BOTH:
         m.add(tube("BOOM BOSS", mat, [(b, e * (w / 2 - .02), -d), (b, e * (w / 2 + .010), -d)], r * .95, 26 if m.close else 14))
-    m.add(tube("BOOM PIN", "castiron", [(b, -w / 2 - .016, -d), (b, w / 2 + .016, -d)], r * .40, 18 if m.close else 8))
+    m.add(tube("BOOM PIN", "castiron", [(b, -w / 2 - .016, -d), (b, w / 2 + .016, -d)], boom_pin(s), 18 if m.close else 8))
     if m.near:                                                               # open behind: a frame round it, the cylinder's ports in it
         a, c = w / 2 - t - .004, h / 2 - t - .004
         m.add(slab("BOOM END", mat, rounded([(-w / 2 - .006, -h / 2 - .006), (w / 2 + .006, -h / 2 - .006), (w / 2 + .006, h / 2 + .006), (-w / 2 - .006, h / 2 + .006)], .16 * w, 4), FRONT, .002, .020, .002, holes=[rounded([(-a, -c), (a, -c), (a, c), (-a, c)], .12 * w, 4)]))
@@ -966,11 +974,11 @@ def front_end(s, look_, on, pin, angle, foot, lo, hi) -> Rig:
         puts += [Put("lift_jib", {"long": J, "scale": q}, "jib", j, "arm"), Put("lift_jib_links", {"long": J, "scale": q}, "jib_link", (j[0], y, z + .12 * q), "arm")]
         rams.append(Ram("jib", "Jib's cylinder", ("lift_level", (j[0], y, z - .22 * q)), ("jib", (j[0] + .5 * J, y, z - .035 * q)), round(.033 * q, 4)))
         moves.append(Move("jib", "Jib at", s.jib_down, s.jib_up, "°", 1.0, s.jib_rest))
-        lines += [V.tied("jib_hose", "Hoses to the jib", "lift_level", ("lift_level", (x + block[0] + .024, yc, z + block[1])), (.7, 0, .5), ("jib", (j[0] + RUN, yc, z + .02)), (-1, 0, 0), .010, 1.10),
-                  V.tied("head_hose", "Hoses to the basket's head", "jib", ("jib", (h[0] - RUN, yc, z + .02)), (1, 0, 0), ("lift_head", (h[0] - .048 * q - .024, yc, z + block[1])), (-.7, 0, .5), .010, 1.10)]
+        lines += [V.tied("jib_hose", "Hoses to the jib", "lift_level", ("lift_level", (x + block[0] + .024, yc, z + block[1])), (1, 0, 0), ("jib", (j[0] + RUN[0], yc, z + .02)), (-1, 0, 0), .010, 1.05),
+                  V.tied("head_hose", "Hoses to the basket's head", "jib", ("jib", (h[0] - RUN[1], yc, z + .02)), (1, 0, 0), ("lift_head", (h[0] - .048 * q - .024, yc, z + block[1])), (-1, 0, 0), .010, 1.05)]
     puts.append(Put("lift_head", {"scale": q, "count": 1 if s.jib else 0, "up": loom_at(s)[0][2]}, head, h, "arm"))
     L = V.layout(s)["last"]
-    lines += [V.tied("level_hose", "Hoses to the level head", on, (on, (x - s.r0 + L[0] + .024, y + L[1], z - (s.c - s.u) + L[2])), (1, 0, 0), ("lift_level", (x + block[0] - .024, yc, z + block[1])), (-1, 0, .15 if s.gap > 0 else -.1), .010, 1.07)]
+    lines += [V.tied("level_hose", "Hoses to the level head", on, (on, (x - s.r0 + L[0] + .024, y + L[1], z - (s.c - s.u) + L[2])), (1, 0, 0), ("lift_level", (x + block[0] - .024, yc, z + block[1])), (-1, 0, -.3), .010, 1.02)]
     a = rotator(s, h)
     W, D = s.basket
     nodes.append(Node("platform", "Basket", head, a, "z", lambda p, at: p["turn"]))
@@ -1006,7 +1014,7 @@ def under(s, on, pin, arm, h, a) -> list:
     return out
 
 
-RUN = .30                                                                    # the pipes along the jib begin and end so far from its pins
+RUN = .36, .48                                                               # the pipes along the jib begin and end so far from its pins: what the hoses need to go round them
 
 
 def side_y(q) -> float:
@@ -1072,11 +1080,11 @@ def jib(m, v):
     m.add(tube("JIB PIN", "castiron", [(L * .5, -y - t / 2 - .008, -.035 * q), (L * .5, y + t / 2 + .008, -.035 * q)], .016 * q, 14 if m.close else 7))
     if m.near:                                                               # two pipes along its right side between the bundles over its pins
         yc = side_y(q)
-        for x, g in ((RUN, 1), (L - RUN, -1)):
+        for x, g in ((RUN[0], 1), (L - RUN[1], -1)):
             V.union(m, (x + g * .008, yc, .02), (1, 0, 0), .010, pitch=.0225)
-        for x in (RUN + .05, L / 2, L - RUN - .05) if m.close or L > 1.2 else (RUN + .05, L - RUN - .05):
-            V.saddle(m, x, yc, .02, .056, (0, -yc - y - t / 2, 0), .026)
-        m.add(*(tube("JIB PIPE", "zinc", [(RUN, yc + e * .01125, .02), (L - RUN, yc + e * .01125, .02)], V.PIPE, 8 if m.close else 5) for e in BOTH))
+        for x in (RUN[0] + .05, L - RUN[1] - .05):
+            V.saddle(m, x, yc, .02, .056, (-yc - y - t / 2, -.02 - .037 * q), .026)            # its foot goes in under the link bars
+        m.add(*(tube("JIB PIPE", "zinc", [(RUN[0], yc + e * .01125, .02), (L - RUN[1], yc + e * .01125, .02)], V.PIPE, 8 if m.close else 5) for e in BOTH))
     m.box(0, L, y + t / 2, -h / 2, h / 2)
 
 

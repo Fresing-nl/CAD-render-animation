@@ -29,8 +29,8 @@ def row(wb, wide, top, zr, ring, A, L, arm, boom, jib, basket, legs, name, reach
 
 
 T.LOOKS.update({
-    "trailer_15": row(3.08, 1.68, 2.08, .74, .73, (.26, 1.55), 4.34, (.19, .14, .93, -7.5, 74.0, (-.193, -.295)), (4.75, 2.75, 2, .245, .16, 0.0), (1.25, -76.0, -.20), (1.12, .68), dict(x=(-2.32, -4.67), y=.65, z=.36, yaw=(57.0, 57.0), long=1.635, out=0.0, parts=1, h=.15, w=.10, foot=.07, lift=.09, pad=.14), "15 T", 8.9, (.44, .155, .777, 1.24, -1.43, -.02), .85),
-    "trailer_12": row(2.40, 1.45, 1.94, .68, .47, (.22, 1.295), 3.00, (.17, .13, .86, -7.0, 76.0, (-.18, -.27)), (3.45, 2.36, 2, .21, .15, -4.0), (0.0, 0.0, -.76), (1.12, .68), dict(x=(-1.86, -3.375), y=.553, z=.36, yaw=(55.0, 55.0), long=1.385, out=0.0, parts=1, h=.13, w=.09, foot=.07, lift=.09, pad=.13), "12 T", 5.6, (.42, .150, .717, 1.10, -1.15, -.02), .78),
+    "trailer_15": row(3.08, 1.68, 2.08, .74, .73, (.26, 1.55), 4.34, (.19, .14, .93, -7.5, 74.0, (-.193, -.295)), (4.75, 2.75, 2, .245, .16, 0.0), (1.25, -76.0, -.20), (1.12, .68), dict(x=(-2.32, -4.67), y=.65, z=.36, yaw=(57.0, 57.0), long=1.635, out=0.0, parts=1, h=.15, w=.10, foot=.105, lift=.09, pad=.14), "15 T", 8.9, (.44, .155, .777, 1.24, -1.43, -.02), .85),
+    "trailer_12": row(2.40, 1.45, 1.94, .68, .47, (.22, 1.295), 3.00, (.17, .13, .86, -7.0, 76.0, (-.18, -.27)), (3.45, 2.36, 2, .21, .15, -4.0), (0.0, 0.0, -.76), (1.12, .68), dict(x=(-1.86, -3.375), y=.553, z=.36, yaw=(55.0, 55.0), long=1.385, out=0.0, parts=1, h=.13, w=.09, foot=.105, lift=.09, pad=.13, ram=((.07, 0.0), (-.335, .055))), "12 T", 5.6, (.42, .150, .717, 1.10, -1.15, -.02), .78),
 })
 
 
@@ -58,7 +58,7 @@ def wheel(m, v):
     e, d = w * .43, w * .20
     m.add(turned("RIM", "rim", [(q + .006, e), (q - .006, e + .008), (q - .014, e - .004), (q - .026, d + .03), (q * .78, d + .012), (q * .60, d + .020), (q * .50, d + .044), (q * .30, d + .044), (q * .30, -.02), (q - .02, -.02), (q - .012, -w * .40), (q + .004, -w * .42)], 48 if m.close else 24 if m.near else 10))
     if m.near:
-        m.add(turned("HUB CAP", "chrome", [(0, d + .066), (q * .18, d + .062), (q * .22, d + .054), (q * .22, d + .04), (0, d + .04)], 28))
+        m.add(turned("HUB CAP", "chrome", [(0, d + .066), (q * .25, d + .062), (q * .325, d + .054), (q * .325, d + .0435), (0, d + .0435)], 28))
         m.add(K.around([rbox("BOLT", "zinc", (.019, .016, .019), (q * .39, d + .050, 0), .002, 0)], 5))
         m.add(*F.fine(K.around([slab("RIM HOLE", "dark", circle(q * .69, 0, .017, 14), SIDE, d + .008, d + .0175, 0)], 10)))
 
@@ -160,11 +160,11 @@ def chassis(m, v):
     ax = -wb
     m.add(tube("AXLE", "blackpaint", [(ax, -y + w * .12, zw), (ax, y - w * .12, zw)], .035, 18 if m.close else 8))
     m.two(revolve("AXLE HUB", "blackpaint", [(0, -.10), (.105, -.10), (.105, .012), (0, .012)], 26 if m.close else 9).moved(t=(ax, y, zw)))
-    top = zw + r + .075
+    top = min(zw + r + .075, zr - .010)                                     # under the turntable, that swings over it
     band = [(ax - r - .10, zw + .10), (ax - r * .62, top), (ax + r * .62, top), (ax + r + .10, zw + .10)]
     skin = [(ax + r + .10 - .012, zw + .10), (ax + r * .62 - .006, top - .010), (ax - r * .62 + .006, top - .010), (ax - r - .10 + .012, zw + .10)]
     m.two(slab("MUDGUARD", "blackpaint", rounded([*band, *skin], [.001, .09, .09, .001, .001, .085, .085, .001], 6), SIDE, y - w / 2 - .035, v.width / 2 - .001, .002))
-    m.two(*(rbox("MUDGUARD FOOT", "body", (.05, y - w / 2 + .02 - half, .035), (ax + q * (r * .62 + .06), (y - w / 2 + half - .02) / 2, top - .055), .004, 1) for q in BOTH),
+    m.two(*(rbox("MUDGUARD FOOT", "body", (.05, y - w / 2 - .010 - half, .035), (ax + q * (r * .62 + .06), (y - w / 2 - .010 + half) / 2, top - .055), .004, 1) for q in BOTH),
           *(rbox("MUDGUARD FOOT", "body", (.05, .014, top - .57), (ax + q * (r * .62 + .06), half + .004, (top + .50) / 2), .003, 1) for q in BOTH))
     for _i, _n, q, e, (x, yy, z) in F.leg_pins(v)[::2]:                       # what the brackets are welded on
         ca = np.cos(np.radians(g["yaw"][0]))
@@ -175,9 +175,9 @@ def chassis(m, v):
         return
     jockey(m, v.tyre_r, v.tyre_w)
     xe = rear - .10                                                            # behind: a bar with the lamps and the plate
-    m.add(rbox("LAMP BAR", "galv", (.03, v.width * .80, .09), (xe - .015, 0, .43), .004, 1), *(rbox("LAMP BAR FOOT", "galv", (.12, .06, .03), (xe + .055, q * .12, .43), .003, 1) for q in BOTH))
+    m.add(rbox("LAMP BAR", "galv", (.03, v.width * .66, .09), (xe - .015, 0, .43), .004, 1), *(rbox("LAMP BAR FOOT", "galv", (.12, .06, .03), (xe + .055, q * .12, .43), .003, 1) for q in BOTH))
     for q, side in ((1, "L"), (-1, "R")):
-        yl = q * v.width * .33
+        yl = q * v.width * .255
         o = rect(-.095, -.036, .095, .036, .010, 4)
         m.add(slab("LAMP HOUSING", "black", K.grown(o, .007) + np.array([yl, .43]), FRONT, xe - .046, xe - .028, .003))
         for a, b, mat, kind in ((-.092, .0, "lens_red", "tail"), (.004, .092, "lens_amber", "turn")):
@@ -200,7 +200,7 @@ def house(m, v):
     x0, x1, z0, z1 = side[0][0], side[1][0], side[0][1], max(q[1] for q in side)
     A = (P.x(a["A"][0]), P.z(a["A"][1]))
     B = (A[0] + a["bar"][0], A[1] + a["bar"][1])
-    F_ = (A[0] + a["ram"][0], A[1] + a["ram"][1])
+    F_ = F.ram_foot(P)
     tb = F.tb_of(s)
     xe = A[0] + .44
     m.add(slab("TURNTABLE", "body", rounded([(x0 + .04, -half + .04), (x1, -half + .04), (xe, -.24), (xe, .24), (x1, half - .04), (x0 + .04, half - .04)], [.14, .10, .05, .05, .10, .14], 7), TOP, zr, zr + .040, .005))
