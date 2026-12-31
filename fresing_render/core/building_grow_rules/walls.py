@@ -4,6 +4,7 @@ import math
 from .. import building as B
 from .. import building_check as C
 from .. import building_styles as ST
+from ..building_styles import layout as LAY
 from . import Rule
 
 HOME = "home farm shop"
@@ -53,7 +54,7 @@ def _anchors(s, i, length, openings, r):
     floors = B.floors(p)
     high = B.eaves(p)
     if mode == "line":
-        z = high-.04 if key == "cornice" else floors[1]-.08
+        z = high-.085 if key == "cornice" else floors[1]-.08
         yield .05, length-.05, z-r.h, z, [], dict(profile=key, courses=2 if key == "brick_band" else 1)
     if mode == "gable" and i in p.roof.ends:
         points = [v for f in s.faces if f.kind == "gable" and f.edge == i for v in f.points]
@@ -65,7 +66,7 @@ def _anchors(s, i, length, openings, r):
         if mode == "drain" and (i in p.roof.ends or p.roof.type == "flat" or p.roof.type == "mono" and p.roof.low != i):
             return
         for left in (.04, length-w-.04, (length-w)/2):
-            z, top, extra = 0, high, {}
+            z, top, extra = 0, high - (.35 if key == "pilaster" else 0), {}
             if mode == "drain":
                 u = left+w/2
                 extra = dict(head=[u, high-.16], pipe_d=.085, outlet=s.point(i, u, s.d),
@@ -175,12 +176,26 @@ def place(s, rule):
                 continue
             if any(o not in used and a < o.u1+.015 and b > o.u0-.015 and z < o.z1 and top > o.z0 for o in openings):
                 continue
+            if key == "cornice" and ST.details(s.b).get("eaves") in ("cornice", "brackets"):
+                continue
+            if i == s.b.details.get("layout_front", {}).get(p.id, 0):
+                layout = LAY.of(s.b, p) if "layout" in s.b.details else {}
+                if any(r["kind"] in ("balcony", "gallery") and
+                       p.base + sum(p.heights[:r["storey"]]) - .2 < top and
+                       p.base + sum(p.heights[:r["storey"]]) + 1.1 > z
+                       for r in layout.get("runs", ())):
+                    continue
+            if mode == "vertical" and any(o.kind == "balcony" and o.u0-.4 < b and o.u1+.4 > a for o in openings):
+                continue
             if any(o.slot(p.id, i) in s.b.things for o in used):
                 continue
             if any(ST.piece(s.b, o.letter).get("box") for o in used):
                 continue
             depth = extra.get("run", s.d) if mode == "step" else s.d
             ring = s.box(i, a, b, depth)
+            # Leave a clear view out through the two glazed returns.
+            if key in ("bay_window", "oriel") and not s.clear(s.box(i, a-.35, b+.35, depth+.15), z, top):
+                continue
             if not s.clear(ring, z, top) or not s.returns_clear(i, ring, z, top):
                 continue
             slots = [o.slot(p.id, i) for o in used]

@@ -7,9 +7,9 @@ The log and the pictures go to $UITEST_OUT (default ~/fresing_ui_test_truck_page
 
 META = {
     "key": "truckpage",
-    "checks": 23,
+    "checks": 25,
     "run": "app",
-    "about": ("Real app: the vehicle page – options as pictures, a choice and a new body timed, Random for one group, Back, every paint scheme, "
+    "about": ("Real app: the vehicle page – options as pictures, a choice and a new body timed, Random for one group, Back, full detail and Automatic, every paint scheme, "
               "Save as mine…, rename, copy, delete, the Assets window's Vehicles tab (ui_test_truck_page.py)"),
 }
 
@@ -207,6 +207,11 @@ def s_bodies():
 @step
 def s_grille():
     grab("2_bodies.png")
+    p, was = O().page(), dict(O().page().sp)
+    bpy.ops.fresing.veh_quality(value="full")                              # task 1017a
+    check("Quality: Full detail is on the vehicle, and nothing else changed", p.sp == {**was, "quality": "full"})
+    bpy.ops.fresing.veh_quality(value="")
+    check("Quality: Automatic is as before", p.sp == was)
     bpy.ops.fresing.veh_show(what="field", arg="grille")
     return 1.5
 

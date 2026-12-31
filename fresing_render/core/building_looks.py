@@ -79,6 +79,8 @@ LOOKS = (
     Look("tiles_plain", "Plain tiles", ("roof", "wall"), "tiles_flat", CLAY,
          {"tile": 0.165, "course": 0.10, "gap": 0.003, "lift": 0.012, "shape": "square"}, 0.45,
          "Small flat clay tiles laid double in half bond – England, Normandy; also hung on a wall."),
+    Look("azulejo", "Glazed wall tiles", ("wall",), "azulejo", {"blue": "#7391aa", "green": "#668278", "ochre": "#b58161"},
+         {"tile": .14, "gap": .003}, .1, "Square Portuguese tiles with a painted rosette and a narrow grout joint."),
     Look("tiles_beaver", "Beaver-tail tiles", ("roof", "wall"), "tiles_flat", CLAY,
          {"tile": 0.18, "course": 0.155, "gap": 0.003, "lift": 0.014, "shape": "round"}, 0.45,
          "Flat clay tiles with a rounded foot, like scales – south Germany, Austria, Switzerland, Alsace."),

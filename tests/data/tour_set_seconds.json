@@ -122,6 +122,7 @@
  "parts": 3.0,
  "made_chains": 6.0,
  "vehicle_drive": 9.0,
+ "falls": 7.0,
  "groundcables": 9.0,
  "deck_cranes": 9.0,
  "winch_sea": 10.0,

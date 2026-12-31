@@ -69,6 +69,8 @@ HOOK = "step hook: "
 # Each reason in words a reader understands. A line whose operator is gone, has UNDO now or no longer reaches a change
 # fails ``test_every_exception_is_still_needed``.
 EXCEPTIONS: dict[str, str] = {
+    "extra_pick": "It only remembers which piece of a place was clicked, in this session; the ground is read for the look under the "
+                  "mouse and stands already (task 1015a)",
     "add_drag": "Letting go presses the row's own button at that moment (fresing.key_add, called with its undo step): one "
                 "step, as a click; the drag itself writes nothing (task 0856d)",
     "close_ask": "Its answers save, close or open a project; for Test drive… a new project is made: Blender's undo starts anew there, "
@@ -177,7 +179,7 @@ EXCEPTIONS.update(dict.fromkeys(
     "the one step right after it"))
 EXCEPTIONS.update(dict.fromkeys(
     ("veh_back", "veh_lock", "veh_lock_group", "veh_logo_file", "veh_over", "veh_own_bring", "veh_own_copy", "veh_own_delete", "veh_own_rename",
-     "veh_alike", "veh_cars", "veh_couple", "veh_hang", "veh_hold", "veh_one_paint", "veh_row", "veh_turn", "veh_uncouple", "veh_take_off", "veh_paint", "veh_pick", "veh_put", "veh_random", "veh_save", "veh_set", "veh_show", "veh_wish", "veh_word"),
+     "veh_alike", "veh_cars", "veh_couple", "veh_hang", "veh_hold", "veh_one_paint", "veh_row", "veh_turn", "veh_uncouple", "veh_take_off", "veh_paint", "veh_pick", "veh_put", "veh_quality", "veh_random", "veh_save", "veh_set", "veh_show", "veh_wish", "veh_word"),
     "Task 0883m: the vehicle page changes no project; for its pictures the letters and the brand kit's logo are read for a moment and removed again in the same "
     "call: the project is left as its last undo step says"))
 

@@ -5,6 +5,103 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.752 – 31 Dec 2026 – Truck engines and gearboxes (0896a) · Hub reduction, all-wheel drive, springs (0896b) · Other parts for the two truck cabs (0903b) · A truck in full detail (1017a) · A truck from the cab down to the road (1019c)
+
+### Truck engines and gearboxes (task 0896a)
+
+- **Trucks**: real engines under the cab: four and six cylinders from 5 to 16 l, a V8, one on gas, an older one; with coolers, turbo, belts, filters and pipes.
+- **Trucks**: gearboxes (twelve-speed with or without retarder, automatic, manual), power take-off with a pump, transfer box, propeller shafts to every driven axle.
+- **Trucks**: electric motors in the frame or at the axle, inverters with orange cables, a fuel cell. The app picks what belongs in the truck; you can choose another one that fits.
+
+### Hub reduction, all-wheel drive, springs (task 0896b)
+
+- **Trucks**: a driven axle has a single reduction with a large housing, a hub reduction with a small housing and planet gears in the hubs, or electric motors on the axle. Two driven axles hand the shaft on from the first to the second. Differential locks are a choice.
+- **All-wheel drive**: a driven, steered front axle with its joints, transfer box and shaft; the frame stands higher for it. Or oil motors in the front hubs, with the frame as low as before.
+- **New axle sets**: 8 x 6, 8 x 8, 10 x 8, 8 x 4 with a lifting axle in front, and 8 x 4 with a fifth wheel.
+- **Springs, front and rear apart**: parabolic leaves, leaves in a pack, air with two or four bellows an axle, rubber blocks, hydraulic with levelling, and independent front wheels.
+- **They move**: with the truck set up on its wheels, leaves, bellows, arms, stabilisers and shafts follow their axle over a kerb. Leaves lie flatter under a load, and the frame comes down.
+- **The fifth wheel rocks**: its plate goes with the trailer over a crest.
+- What does not go together is said in a sentence.
+
+### Other parts for the two truck cabs (task 0903b)
+
+- **Trucks**: bumper, headlamps, fog lamps, grilles, front hatch, sun visor, mirrors, steps, wheel arch edges and air deflectors of the long-distance cab and the building-site cab can each be changed for another one, in several looks and colours. What does not go together is refused and says why.
+- A truck you do not change looks as before.
+- You find them in **Add vehicle…** under the truck's front, as pictures on your own truck. Many also fit the town and region cab, and the parts of that cab and the square one fit these two.
+- The tool box beside a truck's frame shows its pressed panel again.
+
+### A truck in full detail (task 1017a)
+
+- **Vehicles**: the page has **Quality** near its end. **Full detail** draws the one truck your film is about with everything inside the cab – floor, seats, dashboard, bunk –
+  and with panels that have both their sides. An open door shows the real cab behind it. **Automatic** is as before, and brings the light truck back.
+- What it costs stands beside the button. Trucks that share parts share that cost.
+- For now the cab has plain seats, a plain dashboard, steering wheel and bunk; finer ones follow.
+- **Cab** has **Steering wheel**: on the left or on the right.
+
+### A truck from the cab down to the road (task 1019c)
+
+- Change the lights, grille, steps and mirrors on the long-distance or building-site cab. **Full detail** shows the inside of the cab and the whole engine with its coolers. Going back to **Automatic** keeps your choice under the cab.
+- Choose an engine and gearbox or an electric drive. Choose motors on the axle once under **Drive**. They ride with the axle and their weight counts there once.
+- Choose the driven axles and the springs. On a rough road the shafts follow the axles, even when both front axles drive.
+- Open a saved truck at **Normal** and it keeps its shape until you change how it is built.
+
+## 0.2.751 – 31 Dec 2026 – More detail in downloaded maps (task 1035q)
+
+- **Real place** keeps building parts, cliffs, locks and waterfalls when the map has them. Older maps still open. Use **Get it again** to fetch the extra details.
+
+## 0.2.750 – 31 Dec 2026 – Trees of the world (0818d) · Waterfalls, weirs and rapids in a river (0850b) · A real place looks lived in (1015a) · Clear walks and visible paths in Real place (1020j) · Crane ropes follow the rollers on the 3D web page (1023j) · Keep your edits when making a real place again (1025) · Street things and land in detail in a real place (with 1020a, 1020b, 1020c, 1021a, 1021e, 0906c) (1031b)
+
+### Trees of the world (task 0818d)
+
+- **Surroundings maker > Outdoor > 5 Plants and rocks**: a new row **Region** gives all your plant layers the trees,
+  bushes and grasses of one of 15 parts of the world, each with a small picture. The places you painted stay.
+- **From a place…**: paste a map link or type coordinates and the app picks the region for you.
+- With **More** you see which plants the picked layer grows there, and how much of each. Ctrl+Z takes it back.
+
+### Waterfalls, weirs and rapids in a river (task 0850b)
+
+- **Falling water:** in **Surroundings maker** > **Outdoor** > **7 Water**, pick a river. Each place where it drops has a row, and a mark in the view. Choose **Nothing**, **Rapid**, **Waterfall** or **Weir**, how much water, and **Simple** or **Detailed**. Under **More**: stones, mist, a weir's gate, and Shuffle for other rocks.
+- The falling water moves by itself at any frame, with nothing to calculate first. It follows the river when you change its level or the ground.
+- **Make a drop:** set a height, click on the river, and it drops there. It works on the streams of a real place too.
+- A river's button is now called **Remove the river**, so it is not mistaken for the drop's.
+- **3D web page:** with the tick **Ground** the falls go along as a still picture; their drops and mist stay behind, and the line under Export says so.
+
+### A real place looks lived in (task 1015a)
+
+- **Real place…** now builds the map's **bridges** with piers and railings, **tunnels** that go down to a dark opening, **quay walls** with bollards, fenders and ladders, jetties on piles, and the **fences, walls and hedges** of the map with gates where a street or path goes through.
+- Houses that stand alone or in a row get a **garden**: lawn, hedge or low fence, a path to the door, now and then a shed. The map does not know them, so they are a guess: **Gardens behind the houses** switches them off.
+- What cannot be built (a bridge that would need a pier in a street or in the water) stays open and is named at the bottom of the page.
+- Click any of these pieces to change or remove it: fold **Bridges, quays, fences, gardens** on the page.
+- A waterfall or rapid you added yourself is now named before **Make it again** replaces the place.
+
+### Clear walks and visible paths in Real place (task 1020j)
+
+- **Outdoor** keeps grass off paving, footways and drives. Narrow paths keep their mapped surface down the middle, even on a coarse grid.
+- A dashed line separates two motorway lanes. A single-lane slip road keeps its edge lines.
+- Real place recognises mapped bridges over narrow canals, leaves bridge heights out of the building count and keeps crop names supplied by the map.
+
+### Crane ropes follow the rollers on the 3D web page (task 1023j)
+
+- **3D web page** Move a slider or play the Film and the hoist rope follows the working layer of the drum and the rollers on the boom. Export the page again to update an older copy.
+
+### Keep your edits when making a real place again (task 1025)
+
+- **Make this place** checks again just before the new place goes down. You can see which pieces would change, including colours on individual faces, and keep your work instead.
+- Personal objects and copies of workshop parts stay. After a replacement, Undo or Redo, pick the building or part again.
+
+### Street things and land in detail in a real place (with 1020a, 1020b, 1020c, 1021a, 1021e, 0906c) (task 1031b)
+
+- Outdoor tab, page Real place, box 4 Make: **Street things** (Few, Usual, Many) puts lamps, signs, parked cars, trees and bollards along the streets. Each is an object of its own you can move or delete.
+- **Land in detail** works out the land between the streets: wheel tracks, ditches, fences and hedges in the fields, orchards in rows, rides in the woods, paths and trees in the parks.
+- Both are off until you switch them on, and a place that stands already stays as it is. What the map does not say is a guess, and the page names what the app cannot draw yet.
+- A bridge, hedge, waterfall, lamp or car you changed by hand is asked about once before the place is made again, also after you saved and opened the project.
+
+## 0.2.749 – 31 Dec 2026 – Wheel clearance and connections on vehicles and trains (task 1023f)
+
+- Legacy telehandlers can build their tyres at Close-up. The diesel forklift has room for its fork bars and large vans have cutouts for the front wheels.
+- The crawler pendants, grab hoses, transporter couplings, bus bottle line and silo air pipe now meet their fittings. Trucks have more room for the rear dampers and a revised sensor cable and air intake.
+- Container wagons have mounted plates and connected brake rods. Coaches have upper roll link mounts and connected underfloor pipes. The fixed drawbar and automatic coupler air pipes have supports at the vehicle end.
+
 ## 0.2.748 – 31 Dec 2026 – The PC check waits for a slow PC (task 1022)
 
 - **PC check:** the lines that open a 3D web page give the browser up to two minutes, and ask it again when it does not

@@ -215,6 +215,10 @@ def raise_wall(sh: Shell, i, polys, holes, zones, looks, breaks, top) -> None:
     r = sh.run[i]
     tapered = sh.p.taper != 1.0
 
+    # Anchor the entire field once, across the cells split by reveals and sills.
+    sill = 0.
+    if sh.b.style == "pt_azulejo" and sh.house.look(sh.p, "wall").startswith("wall_tiles "):
+        sill = min((o.z0 for o in sh.open[i] if o.kind == "window"), default=sh.p.base)
     group = (sh.p.id, "wall", i)
     detail = sh.close and group not in sh.house.reduced and not tapered and sh.p.body == "walls" and sh.role[i] not in ("party", "joint")
     if detail:
@@ -227,7 +231,7 @@ def raise_wall(sh: Shell, i, polys, holes, zones, looks, breaks, top) -> None:
             look = stone.BED
         sh.tag(what, f"{sh.p.id}/{i}")
         pts = [sh.on(i, x, 0.0, z) for x, z in q] if not tapered else [_flat(sh, i, x, z) for x, z in q]
-        m.face(pts, look, [(r + x, z) for x, z in q], top=top, smooth=smooth, drip=drip)
+        m.face(pts, look, [(r + x, z - (sill if look[1] == "{wall}" else 0)) for x, z in q], top=top, smooth=smooth, drip=drip)
     all_ = list(holes) + [(a, b, z0, z1) for a, b, z0, z1, _w in zones]
     for poly in polys:
         for q in cells(poly, all_, breaks):

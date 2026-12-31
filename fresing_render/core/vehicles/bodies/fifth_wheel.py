@@ -23,7 +23,7 @@ FLAT = [p for p in HOR if p[0] >= -.3001]
 
 def coupling(b, v):
     """The plate with its jaw, lever and stands."""
-    c, node = v.close, "body"
+    c, node = v.close, "plate"
     o = rounded(FLAT, .035, 5 if c else 3 if b.near else 1)            # the flat part …
     if not b.near:
         b.add(plate("FIFTH WHEEL", "grease", rounded(HOR, .035, 1), TOP, .11, .175))

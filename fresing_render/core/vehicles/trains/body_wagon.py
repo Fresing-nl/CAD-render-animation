@@ -140,7 +140,7 @@ def brake(s, v, L, w, Y, z, mid, b, under):
     c = mid - b * .35
     s.put(M.turned("BRAKE CYLINDER", "chassis", [(0, -.32), (.15, -.32), (.175, -.29), (.175, .24), (.195, .24), (.195, .27), (.12, .30), (.05, .34), (0, .34)], 26).moved(np.array([[0, 1.0, 0], [-1.0, 0, 0], [0, 0, 1.0]]), (c, .10, z - .30)))
     for k, px in ((1, v.front_x), (-1, v.rear_x)):
-        s.put(tube("BRAKE ROD", C, [(c + k * .40, -.06, z - .40), (px - k * 1.30, -.06, z - .46), (px - k * .40, 0, .74)], .016, v.pick(8, 5, 4)))
+        s.put(tube("BRAKE ROD", C, [(c + k * .40, -.06, z - .40), (px - k * 1.30, -.06, z - .46), (px - k * .305, 0, .70)], .016, v.pick(8, 5, 4)))
         s.put(M.slab("BRAKE LEVER", C, rounded([(c + k * .37, z - .50), (c + k * .45, z - .50), (c + k * .45, z - .12), (c + k * .37, z - .12)], .015, 2), SIDE, -.10, -.075, 0))
     # at both sides: the two change-over levers on their plate, the valve's pull wire, a handwheel
     for sgn in (1, -1):
@@ -179,6 +179,10 @@ def lettering(s, v, L, w, Y, z, mid, b, under, ribs):
                 if x is not None:
                     o = sorted((sgn * (Y + .074), sgn * (Y + .080)))
                     s.put(M.slab(name, C, rect(x - long / 2, z - top - high, x + long / 2, z - top, .008, 1), SIDE, *o, 0))
+                    # Stand the plate off the web, clear of the lower flange.
+                    for dx in (-long * .32, long * .32):
+                        s.box("PLATE BRACKET", C, (x + dx - .018, x + dx + .018), (sgn * Y, sgn * (Y + .077)),
+                              (z - top - .06, z - top - .025), 0, 0)
                     levers.append((x - long / 2 - .05, x + long / 2 + .05))
                     return x, z - top - high / 2, long, high
             return None

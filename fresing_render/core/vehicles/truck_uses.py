@@ -19,7 +19,8 @@ from typing import Optional
 from . import spec as SP
 from .spec import draw, entry, pick
 
-VERSION = 4                             # 2: ready-mixed concrete (0894b) · 3: tanks, cleaning, waste, feed (0894e) · 4: recovery, road works, work at height (0894f)
+VERSION = 5                             # 5: current driveline and short frames for low rear equipment (1019c)
+                                        # 2: ready-mixed concrete (0894b) · 3: tanks, cleaning, waste, feed (0894e) · 4: recovery, road works, work at height (0894f)
 PLACES = {"motorway": "Motorway", "town": "Town", "industry": "Industrial estate", "port": "Port road", "quay": "Quay", "site": "Building site",
           "wind": "Wind farm site", "farm": "Farm road"}
 TRIES = 80                              # so many trucks are thrown before "No vehicle fits what is held"
@@ -452,10 +453,18 @@ def _throw(s, k: int, u: Use, w: Way, H: Hold, ok: set) -> Optional[dict]:
         if held is not None:
             keep.add(name)
     keep |= {n for n in ("crane", "permit") if n in t}
+    # A number stored before the drive choices were added must use the
+    # earlier frame when deciding whether the drawn body length fits.
+    previous = w.kind == "truck" and v < 5 and not keep.intersection(
+        ("engine", "gearbox", "final_drive", "springs_front", "front_drive", "locks", "take_off"))
+    if previous:
+        t["engine"] = None
     try:
         t = frame.give_way(_legs_back(t), keep)[0]
     except ValueError:
         return None
+    if previous:                         # settling another field can restore the new default
+        t["engine"] = None
     if w.trailer and "trailer" not in t or not _within(t, frame, H):
         return None
     if w.axles and H.of("axles") is None and H.axle_count == (0, 99) and t["axles"] not in w.axles:

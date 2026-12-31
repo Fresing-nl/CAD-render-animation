@@ -151,7 +151,8 @@ shared wall goes, and which end of a fence has the way in. All three stand in DR
 house far away may show a gap (1018d).
 
 **Runs:** the branch's run before the owner's answer (52818283511) went through in full and was red in two lists this task had not filled in (what a project stores; which files hold colours): both
-filled in. The first `[full run]` (52833834420) never started, GitHub was short of machines; it was taken over by one with the two lists. **For 1018j - n:** take this branch once more before your own `[full run]`, or
+filled in. The first `[full run]` (52833834420) never started, GitHub was short of machines; it was taken over by one with the two lists. That one (52834831375) was green but for suite 45, which
+stopped at its 19 minutes twice with every test passed: `tests/test_train_frame.py` alone took 990 s (task 1027 cuts it up); only that piece was run again. **For 1018j - n:** take this branch once more before your own `[full run]`, or
 the same two are red with you.
 **Model:** Opus, effort High: right for the drawing; the pictures and the page needed less.
 
@@ -293,6 +294,34 @@ Both readings end with the same rule (v1 "A repeat rule with a real 30 m boundar
 5. Report: v1's and v2's tables again, before and after.
 "READY FOR THE LEAD: 1018x".
 
+## Report 1018x · 31 Dec 2026
+
+**Result.** Across five walks of 200 houses, matching front pairs under 30 m fell from **529 to 13**. All 13 are on the plain street. Next-door matches fell from **651 to zero for entrances** and **483 to zero for fences**. An entrance includes the cover above it. A common leaf, pane or rail still occurs often.
+
+[The same eight houses before and after, above and at dusk](1018/x/PROGRESS.md) · [v1 and v2 tables, both passes](1018/x/COUNTS.md) · [Each remaining pair with places, distance and reason](1018/x/REPEATS.md) · [How to plan a place](1018/BUILDING-API.md#6a-plan-new-fronts-before-drawing-1018x)
+
+The figures below give pairs before → after. Next door means consecutive houses on the same pavement. Windows count separately on each storey. The shared column counts deliberate matches over all layers in the longer walk. Those matches stay out of the three neighbour columns.
+
+|Walk|Whole fronts under 30 m, first 40|Whole fronts under 30 m, first 200|Windows next door, 200|Entrances next door, 200|Fences next door, 200|Shared, 200|
+|---|---:|---:|---:|---:|---:|---:|
+|Dutch 1930s rows|29 → 0|187 → 0|8 → 2|187 → 0|188 → 0|393|
+|British 1930s semis|0 → 0|1 → 0|64 → 63|168 → 0|148 → 0|296|
+|Italian old town|0 → 0|0 → 0|167 → 18|70 → 0|0 → 0|0|
+|Plain rows|51 → 1|341 → 13|56 → 56|182 → 0|134 → 0|580|
+|Mixed shop walk|0 → 0|0 → 0|50 → 34|44 → 0|13 → 0|0|
+
+**What still needs shapes.** There are 1,269 deliberate layer matches. Of the 339 other remaining next-door matches, 173 are window groups, 108 roofs, 18 balconies, 18 rails, 14 shop groups and 8 bays. Each has one compatible construction in the current selection. Even the first 40 mixed fronts have five window matches, all at the plain houses 1030–1034. Give those houses a second compatible window division first. For the whole front, the plain row beginning at 0 m has no fences and three entrance treatments. The front at 3.08 m repeats at 21.52 m. More distinct entrances would help there. The search revisits up to five choices with 64 trials per repair. A remaining match records what this search could find, without claiming a global minimum.
+
+**What the drawing shows.** The combined 1018u output is the baseline. Its inventory differs in places from the earlier separate j–n readings. Across v1 the drawn sets of openings rose from 70 to 83, with the same nine ordinary window divisions and seven door leaves. The v2 sample still has terraces on 22 fronts and only one furniture design. In a separate run of six identical occupied Dutch shops, the display and door trade ends on a clear two-bay wall where the style allows either end. All six still draw occupied terraces, alternating sides after a file round trip. This changes their position. It adds no furniture or pavement. No new shapes, renderer changes or camera choices.
+
+**Where it happens.** On `task/1018x-no-twins` from 1018u `f1dd1c527`, rows, streets and closed blocks settle first. The planner compares the front centres in plan, including opposite sides and corners. It keeps existing shared construction, fixed plots and hand edits, and records the chosen words and layout in the building. A rounded door with an existing top light counts once even if two style words describe it. For separate roads and real-place squares the caller gives `plan_area` the connected plots and crossing pavements before splitting them for display. An extension needs accepted neighbours as fixed context. Loading an existing house does no planning. No user control or guide step changed.
+
+**Time and compatibility.** 10,058 houses took 23.02 s on 1018u and 20.77 s here, **0.90×** against the 1.10× limit. Python 3.13 on Linux, Xeon Platinum 8573C, generation and planning before drawing. Use 25 two-sided straight streets of 1,700 m, 80 m apart, numbers 1018–1042, cycling the four v1 styles and kinds. A shared design reuses the first footprint of each hand for the siting pass. Each final house is built separately. With planning off, all 1,000 sample building records matched the base.
+
+**Checks.** The building and style run passed 488 tests. After the final comparison and replay changes, 341 focused tests passed. All 15 planner tests passed separately, including the added square-boundary case on irregular outlines. The original eight-house piece reuse test now exercises its original uniform row with planning off. A planned row has 18 distinct pieces in 68 placements at eight houses, up from 16 pieces. The planned case uses twelve houses and the same two sharing thresholds. Local full-run precheck passed with the release lookup unavailable. One GitHub `[full run]` requested for the finished branch. The Actions result is unverified here. Only the running line went to main. No queue entry or merge.
+
+**Model and effort.** The brief specified GPT-6.3 Astra · High. The runtime identifies itself as GPT-6 Codex and does not expose the picker name or effort. High was appropriate for comparing generated and drawn shapes, checking seams and timing the larger sample. One session, no subagents.
+
 # 1018u – Fifteen styles and their core in one (31 Dec, lead)
 
 **Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1018u-styles-in-one`, from `task/1018r-list-is-picture` (it is on `main` by the time you are done: merge `main` last) · every push `[skip ci]`, only the last one `[full run]` instead · `--no-version` · **queued by the lead after his OK on the pictures of g1 – g5**
@@ -303,6 +332,30 @@ Both readings end with the same rule (v1 "A repeat rule with a real 30 m boundar
 5. Growth on all fifteen without a chimney on a silo or a dormer in a stack (g4 `ROOF_EXCLUSIONS`, g1's list).
 6. **Pictures** `tasks/1018_page/u/`: each style at 12 m, 3 m and in its street, by day; where something changed, before beside after.
 One `[full run]`, "READY FOR THE LEAD: 1018u".
+
+## Report 1018u · 31 Dec 2026
+
+[45 daylight comparisons](1018_page/u/README.md) · [Progress](1018/u/PROGRESS.md) · [Repeat the street check](1018_page/u/check.py)
+
+**11 of 1,500 houses flagged, down from 201.** The limit was 15. All eleven are views of a face from behind. No covered pane, duplicate surface or missing opening remains in that sample. All 1,500 also passed the separate checks of the building, growth, coordinates and drawing budgets at block, light and full.
+
+| Style | Before | Now | Sample index, building number, level and visible back |
+| --- | ---: | ---: | --- |
+| Italian | 47 | 3 | 94 · 1014888 · light · shutter<br>326 · 414877204 · full · tile<br>370 · 1719654 · light · shutter |
+| Andalusian | 94 | 3 | 344 · 4118517 · full · gutter<br>347 · 894717734 · full · tile<br>490 · 2753285 · light · frame |
+| Portuguese | 60 | 5 | 11 · 6794111 · full · ridge<br>29 · 906755358 · full · tile<br>89 · 533205145 · full · tile<br>227 · 264719030 · full · tile<br>242 · 4514065 · full · eaves |
+
+**Integration.** Started at 1018r `9e9724d73`, kept its close drawing, brought in t, g3, g5, g4, g1 and g2 in order, then main `a1def9e56`. Tested after each. The early failures concerned growth labels and the distant drawing budget. Both compatibility entries survived and the inventory matches main. The two Italian shop and row examples in the reference drawings changed because a stack now belongs to a pair.
+
+**Drawing.** The sample uses fixed names and keeps the six calls from the brief. All six pass. The repairs cover the rail, sign against timber, roof tiles and verge, plinth against the school wall, shop and aerial beside a chimney. The independent building check now measures unequal bays, joined entrances, road thresholds and folded hatches. It checks a shared stack against the actual party wall. A door edit waits for a landing when a floor comes back on Again.
+
+The pictures show the sill-aligned Porto tile grid, the glazed Andalusian bay and long balcony, the office fins and two-bay lobby, separate end finishes and the gallery meeting the stair. The shed uses the clear depth of its plan. The grain bins vary in width, and both storage styles have 48 sides at full and close. The depot has four raised docks and one road gate. The street pairs share one stack where the wall and heights match. Growth reserves space for the cheeks of a dormer and keeps house equipment off the silo roofs.
+
+**Close.** All fifteen picture examples reached close after growth. Thirteen use extra 1018r detail. The grain bins (`round_store`) and liquid tank (`liquid_store`) keep their full industrial fittings at close. Neither has a separate 1018r close piece. The comparisons use the same picture numbers before and after fitting the styles to the combined core.
+
+**Checks and handover.** Across the local runs 1,151 distinct building tests passed, including the three 500-house g1 runs, the six named cases, both independent building and drawing checks, growth, recipe replay and the fifteen close examples. The compatibility check and the full-run precheck passed. The remaining Blender warnings concern the existing use_nodes API. One GitHub full run requested on the final push. No version, queue entry or merge to main. Only the running line went to main.
+
+**Model and effort.** The brief specified GPT-6.3 Astra · High. This session identifies itself as GPT-6 Codex and does not expose the exact picker or effort setting. High was appropriate for the geometry and repeated drawing checks. One session, no subagents.
 
 # 1018g1 – g5 – Styles, the first lot (31 Dec, lead; fifteen styles, five chats side by side)
 
@@ -369,6 +422,75 @@ First, in the first third: the words in `BUILDING-API.md` on `main` (`[skip ci]`
 **Full runs** [52837091742](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52837091742) on `16740afe2` failed on the compatibility and colour inventories. I missed the last 1018c update before pushing. The same compatibility failure reproduced on the unchanged starting code. The colour check also named the new roof file. I took the two fixes from 1018c at `160f1957a` with no change to the drawing, verified both suites locally and pushed the correction as `70072f956`. The follow-up [52849506759](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52849506759) **passed** in 37 minutes, including suites 45 and 64 and the packaged self-test. No version or app controls changed. Left for the lead to show and queue.
 
 **Model and effort** The brief specifies GPT-6.3 Astra · High. This session identifies itself as Codex based on GPT-6 and does not expose the exact picker setting. High was appropriate for the geometry and measurements.
+### 1018g5 – Port and industry
+
+31 Dec 2026 · `task/1018g5-port-industry` · [19 pictures and the comparison photos](1018_page/g5/README.md) · [Progress](1018/g5/PROGRESS.md) · [Requests for 1018t](1018/styles/WANTED-g5.md)
+
+**What changed** · Three style files and their own drawing pieces on the combined 1018q and 1018c base `b36b9ed75`. The branch leaves the shared generator, drawing and growth code alone. The table gives triangles for number 11, before growth.
+
+| Kind and style | What to look for | Block | Light | Full |
+| --- | --- | ---: | ---: | ---: |
+| industry · `sheet_depot` | 48.6 × 24 m, four 2.7 × 3 m doors above a 1.25 m dock, end office, shallow roof with strips of light | 194 | 1,696 | 12,132 |
+| office · `quay_office` | Glazed road entrance, 3.6 and 3.3 m floors, upper watch room, short gallery, 900 mm brow and aerial on the flat version | 180 | 1,502 | 4,044 |
+| silo · `liquid_store` | 36 m across and 13 m high, fixed 8° cone, plated shell, 800 mm cover, outside stair and interrupted rim rail | 190 | 2,436 | 5,208 |
+
+**Handoff** · On this base use `building_pieces.g5_port.draw(b, level)`, as in [the render script](1018_page/g5/pictures.py). For ordinary `building_draw.draw` to include the fittings, land 1018t's whole-building call first. Tried it in an isolated copy with `a3bca6a93`. It picked up all three registered functions and drew these examples without warnings.
+
+**Photo check** · Read the 36 views in 1018p5 C, A and D. One independent agent, `photo_check`, compared the first renders with the references and changed no files. The shelters looked like black frames, the platform looked domestic and the tank showed flats with a rail across the stair. Added overlapping curtains and a projecting hood, lightened the door, carried the dark watch-room band around the corners, opened up the gallery and made a gap at the tank landing. Rendered the pictures again in Blender 5.2.3. The sixteen sides are still visible.
+
+**Tests** · 632 local building tests passed across the area runs and the two added regressions. With `G5_CASES=500` the new test runs seed 10185 through 500 per style. Each includes 100 skew plots, 100 row placements, 100 mirrors and 200 ordinary draws. These freestanding styles return one building per row call. The core and growth checks passed on all 1,500. The 1018c judge found no faults in 4,500 block, light and full drawings after repairs. The last office rerun split the same 500 cases across four processes. Two fixed sightlines now check the seals between the flat light frame and the glass of the door and side pane. Checked the 44 stored examples and also compared 114 old examples with the starting code (19 kinds × 3 styles × numbers 217 and 1018). The saved recipes, grown data, looks and mesh arrays at all three levels matched.
+
+**For the lead** · The mixed yards are staged examples. The utility plot has a simple service building. Plot selection, a round shell on a supplied footprint, a smoother shell, the floating deck, mixed dock levels and the two-pane window return are in the linked requests. On supplied plots the core follows the boundary. The tank's automatic X still marks the round cover. One upper glazed opening on the water is a sliding door onto the platform. Close work belongs to 1018j–n. No version change. Owner picture OK before the lead queues with `--no-version`.
+
+**Effort** · The brief specified GPT-6.3 Astra · High. This session identifies itself as GPT-6 Codex and does not expose the exact picker or effort. High was appropriate for the geometry and the drawing checks. One final full run requested.
+### 1018g4 – Silos, open sheds, lighthouse (31 Dec 2026)
+
+[19 views with the reference photographs linked below them](1018_page/g4/README.md) · [First and revised views](1018/g4/PROGRESS.md) · [What the shared code still needs](1018/styles/WANTED-g4.md)
+
+**For the owner's eye.** Look first at the pipes against the sky, the floor under the shed braces and the lantern from the access road. The independent photo comparison agent `photo_comparison` saw three cans with a hidden lift, closed-looking bays and a tower with no visible lantern or shore. I moved the common feed head forward, opened the space behind the posts, varied the stacks, added the shore and included a longer approach. From 12 m away the gallery still hides the lantern. The page has eye-level views at 12 and 3 m, an overhead view, grey geometry and two views of each 20-plot setting. The fields, yards and open stretches of coast count as plots.
+
+**What changed.** Three style files and four drawing modules. No edit to the shared generator, drawing, growth or test code. The base is b36b9ed75 with 1018q and 1018c. The new pieces register under `building/<style>`. Use `g4_parts.draw(b, level)` on this base. With 1018t a3bca6a93 the ordinary drawing call includes them. Pictures made with Blender and the 1018b materials from 365d2ca72. No version or app change.
+
+- `round_store` gives three 16 m cells with a 600 mm gap, hatches, hoops, repairs, ladders, ribbed cones, a guarded walk and one lift with three fill lines. Diameters vary between banks. A supplied plot can replace the round wall with a straight-sided outline.
+- `field_shed` has 180 mm posts, stone feet and timber knees. The 18.6 m example has five open bays and one 2.6 m sliding gate. A 2.5 m leaf keeps the last bay usable on narrower plots. The interim open recess shares 1.545 m of floor. The wall check treats a clear view past 1.6 m as a missing wall. A full 6.5 m interior needs the open frame and its check.
+- `coast_light` has seven 4 m storeys to the gallery, one broad painted band, open guard rails, brackets, twelve panes, an optic and a seamed cap. Two landing slits face forward until cuts can turn around the tower. No navigational signal.
+
+**Checks.** Run `PYTHONPATH=. ~/venv/bin/python tests/test_building_g4.py` with bpy. Numbers 0–499 per style include 100 skew plots, 100 row requests and 300 ordinary examples. These kinds stand alone even in a row request. Separate street tests check neighbours. Both the unmodified growth defaults and growth with the roofs reserved pass the core checks. For the drawing sweep use `H.grow(b, forbid=g4_parts.ROOF_EXCLUSIONS)`. The default rules otherwise give 214 silo chimneys and 317 shed chimneys. The test passes the finished mesh to the unchanged 1018c judge on the older base.
+
+All 4,500 drawings passed across the final sweeps, including the revised ladder rails, catwalk posts and narrow gate. Peak triangle counts follow.
+
+| Building | Block | Light | Full |
+| --- | ---: | ---: | ---: |
+| Silos | 198 | 3,176 | 19,944 |
+| Shed | 102 | 1,012 | 3,874 |
+| Lighthouse | 188 | 2,188 | 14,658 |
+| 1018c limit | 200 | 4,000 | 60,000 |
+
+All 46 g4 tests passed on this branch and in a separate checkout with the 1018t drawing call. All 684 stored drawings matched with `tools/building_same.py`. The wider local run of the core, styles, drawing, drawing judge and g4 tests returned 249 passes and two failures. The expanded g4 suite was run separately after that.
+
+**Before the lead queues anything.** The wider local sample exposes two existing faults because it takes example numbers and drawing levels from the sorted list of styles. The Italian shop at 7003 has overlapping surrounds and the British row house at 2002 has an antenna inside the chimney. Both reproduce on the untouched base and on 1018t without g4. [Exact calls and measurements](1018/styles/WANTED-g4.md#wider-drawing-sample). Leave the source repairs and stable sampling with their owners. The last push requests the full run. Check its result and obtain the owner's OK on the pictures before queueing.
+
+**Model and effort.** The brief assigned GPT-6.3 Astra · High. This session identifies itself as GPT-6 and does not expose the picker or effort setting. High was appropriate for the geometry and the independent drawing checks.
+### 1018g1 – Dutch and British streets (31 Dec 2026)
+
+[Pictures for approval](1018_page/g1/README.md) · [Progress](1018/g1/PROGRESS.md) · [Limits and sizes for 1018t](1018/styles/WANTED-g1.md). Branch `task/1018g1-streets`, from the 1018q base with the current brief and 1018c. No version, no queue, no merge to main.
+
+* Three style files. The house widths are 5.70, 5.40 and 4.50 m. The store is a non-habitable annex with a boarded door clear of the main entrance. The two Dutch dormer panes also have real positions on the rear wall. A low kitchen wing has its own rear exit. The British bay is a separate letter for a run with a deeper front garden.
+* Reopened all 36 p1 photographs. One independent agent compared the first renders with those references. It spotted white pickets at the store, a dark entry that hid the sidelight, a shop-like awning and a black strip across the paving. Used a hedge on the store run, a lighter door option, no automatic British awning and continuous paving. The Dutch free ends use bargeboards after the full drawing check saw the back of a verge tile.
+* The page uses Blender 5.2.3 CPU, 1018b looks from 365d2ca72 on the rendering machine only. Rebuild with `~/venv/bin/python tasks/1018_page/g1/render.py` with those looks installed. Each street has 20 buildings, no overlapping footprints. The estate ends in two flats, the current row turns into a group of three and a taller end, the British street has three bays and a shop. These are composed examples. The style files alone do not schedule the mix, the alterations or the placement of the trees.
+* Three failing tests before adding the styles. Per style, 250 in rows and 250 on skew plots, seeded, checked before and after automatic growth. Core and growth checks, drawing messages and triangle budgets at block, light and full. A separate light street of 200 per style passed. The stored building test passed and all 684 drawings matched a clean copy of the base. Another 274 tests of generation, changes, growth and the bay example passed.
+* Extra check with `PYTHONPATH=. ~/venv/bin/python tests/test_building_g1.py` runs the 1018c judge on 1,500 grown block drawings with one stack owner per pair, no extra stack and no British full rear lift. All 1,500 passed. **Without those choices** the same plots gave 63, 22 and 252 flagged drawings respectively. Shared stacks meet a wall in the same plane, and grown dormers can intersect chimneys. WANTED lists both cases for the drawing and growth owners. The new words on 1018t's separate branch are outside this base.
+* Local CI precheck passed. The latest targeted run passed 91 tests, including all ten g1 tests. Two shared checks failed. **Shared test issue for the lead.** Adding names changes the alphabetical positions in `tests/test_building_draw_break.py:sample`. The two failing groups are backs and one plane. On a clean copy of a4d600954 with no g1 files, calling `judge(G.make(kind, n, style), level, seed=n, rays=150)` reproduces every reported fault. British thirties flats 3001 light show a rail back, shop 7001 light has sign and timber together. Plain industry 11006 full shows tile and verge backs. Italian old town school 14002 light has plinth and wall together. Preserve the original four styles' sample numbers when adding future files and track these drawing faults separately. Left the shared test unchanged under the file limits.
+* One final push requesting a full run. Git access here does not include the Actions API. No change to the user interface or saved format. Pictures and run await the lead. The brief specified GPT-6.3 Astra · Medium. The exact picker label and effort were not exposed to this session. Medium fits the data work. The drawing follow-up needs a separate geometry check.
+### 1018g2 – Southern streets
+
+**For lead review, hold the queue.** [18 pictures with reference links](1018_page/g2/README.md) · [progress](1018/g2/PROGRESS.md) · [shared faults, reproduction and requests for 1018t](1018/styles/WANTED-g2.md). Branch `task/1018g2-southern-streets` from the combined 1018q and 1018c base `b36b9ed75`. No version or app controls.
+
+- **Built** — Tuscan rows with an occasional high light, a balcony over the entrance and short top windows. Andalusian rows of two or three floors, shops up to four, 35 cm ledges and an occasional square glazed bay. Porto houses with three files above a side entrance or shop, 50 cm balcony and six tiled fronts in ten by weight. The available tile material still gives staggered courses. The long rail and square repeat need shared work.
+- **Pictures** — Read the 44 linked photos. The independent photo checker found conspicuous cooling units in Italy, washing covering the Spanish rails and brick-like tiles in Portugal. Reduced units and washing, used ornate rails above Spanish shops, lightened Porto stone and removed home awnings. Blender 5.2.3 CPU renders use 1018b finishes from `365d2ca72` locally. Twenty buildings per street. No reference photos copied.
+- **Checks** — Local precheck passed. The first building suite had 600 passes and three failures. Focused rerun after changes, 92 passed, two failed. All 15 g2 tests passed, including the revised shop eaves and school plinth. The remaining 1018c sample failures are British flats 3001 (rail back) and shop 7001 (board on timber). Both reproduce unchanged on the base. Adding ids changes the seeds selected by that test. A trial with four-storey Andalusian rows exposed an upper door returning after a hand edit. The lower residential range avoids that case. The same issue remains reproducible with a shop and needs a core fix. Against the starting revision 114 plain, Dutch and British examples and their growth matched byte for byte. Of 44 stored examples only Italian row 217, shop 217 and the custom shop changed.
+- **Stress** — 500 per style, half skew plots and half attached, with growth. All 1,500 passed core and growth checks. All 4,500 block, light and full drawings passed the triangle, finite coordinate, face count and missing piece checks. The independent 1018c judge, rotating levels at 150 rays, still flagged **201 of 1,500 houses** (47 Italian, 94 Andalusian, 60 Portuguese). It found visible backs, especially light rails, coincident surfaces and chimney clashes. Using flush plinths and simple surrounds reduced Italian cases from 77 to 47. Shared fixes remain outside g2.
+- **Run** — One final `[full run]` requested. This environment allows selected Git repositories over HTTPS and blocks the Actions API, so no remote verdict claimed. No queue or merge. The brief names GPT-6.3 Astra · Medium. The session identifies GPT-6 Codex without a verifiable picker label or effort. Medium suits the data work. The cross-style drawing failures need a separate geometry pass.
 
 ### 1018a – the core (30 Dec 2026)
 
@@ -681,6 +803,88 @@ I started with q and brought j, k, l, m and n together on this branch. The runni
 | 1018r | 9.085, 8.271, 8.676 | 8.676 |
 
 **1.125×** by the median, within 1.15×. Scene preparation took longer with the close meshes and materials. The first pair alone was over the limit. The benchmark uses the same generated street as k, separate from the ten grown houses above.
+### 1018t – What the styles need from the core (31 Dec 2026)
+
+**Branch** `task/1018t-core-for-styles` from `b36b9ed75` with 1018q and 1018c.
+[Words, fit rules and examples](1018/BUILDING-API.md#9-what-a-style-can-place-1018t)
+went onto the branch first. The owner reserved main for the running line.
+
+**What changed.** Styles can divide a front into unequal bays with solid piers,
+choose each floor's height, reveal thickness and finish, span bays with one
+guard, canopy, shop or entrance, and lead steps up or down to a landing.
+Rows share one stack per pair. Open frames have their own axes. Dormers take
+a face and bay. Walls can have end boards, separate cladding and different
+gable overhangs. Round walls take angular cuts across facet boundaries and
+can change slope at each floor. The generator records requests that do not
+fit. The check reports conflicts after edits. A fixed layout survives Again.
+
+**Alongside g1–g5.** The requests available from g1, g3, g4 and g5 also led
+to rectangular shared stacks, a gallery open at a supplied stair landing,
+post pads and knees, fitting a tank to land, blank shells, clear aprons, gate
+thresholds and a separate floor level for the staff wing. A style can supply
+one piece for the whole drawing. In a separate copy the actual g5 piece ran
+on its three styles at all four levels within the triangle limits and left
+the input unchanged. No WANTED-g2 file at `086ba1b34`.
+The gallery exit assumes a landing at the wall end. Individual style details
+such as escape stairs, curtain wall fins, tank equipment, street furniture
+and rules for later growth remain with their drawing and growth tasks.
+
+**For the lead.** Two small changes outside the file list keep the geometry
+consistent. `building.py` delegates placement in `B.openings` so growth, the
+check and drawing see the same cuts. In `building_pieces/roofs.py` keep the
+per-end verge and the fix for duplicate underside faces on open frames
+when bringing in 1018k. New geometry lives in `building_styles/layout.py`
+and `building_pieces/style_parts.py`. The drawing test allows the actual
+reach of requested projections. It found coincident roof faces, an
+unclosed beam and a canopy too close to a deck. All three are fixed.
+
+**Comparisons.** The brief says 114 stored buildings. The fixture at the
+start and on main has 44 entries. All 44 match without rewriting it.
+A separate comparison against the starting code matched all 114 generated
+buildings (19 kinds × Dutch, British and Italian styles × numbers 5 and 217),
+and all 1,000 grown buildings. `tools/building_same.py` matched all 684
+drawings at block, light and full. In three interleaved runs of 10,000 calls
+to `G.make` on Linux, cycling the 19 kinds and three styles, the median
+was 15.64 s against 16.53 s before (0.95×, limit 1.10×).
+
+**Hand changes.** The 1018q test ran 5,000 sequences on rows, open barns and
+towers, checking the whole building after every step. All 35,061 steps passed,
+including 11,846 hand changes. There were 17,327 steps with unplaced growth
+requests and 632 with edits held for a place that was missing. The long
+run preceded the last style requests. The regular tests repeat 36 sequences
+and exercise the added controls, including mirroring and the only door upstairs.
+
+**Model and effort.** The brief specifies GPT-6.3 Astra · High. The session
+identifies itself as GPT-6 Codex without a visible picker variant or effort.
+High was appropriate for the geometry and the risk of losing hand changes.
+No subagents ran.
+
+**Handover.** All 585 building tests passed, including 43 new cases.
+The 23 warnings concern Blender's existing `Material.use_nodes` call.
+The local precheck passed offline with the release lookup disabled.
+The final push requests one `[full run]`. Git access here does not include
+the Actions API. The lead can check the
+[GitHub verdict](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1018t-core-for-styles).
+No version change, queue or merge. Use `--no-version`.
+### 1018g3 – Offices and flats · 31 Dec 2026
+
+[31 views for the owner](1018_page/g3/README.md) · [Progress](1018/g3/PROGRESS.md) · [Sizes and placements for 1018t](1018/styles/WANTED-g3.md)
+
+**Built** on `task/1018g3-offices-flats` with 1018q (`91241b4d5`) and 1018c (`5e45d9e9a`). Three new style files use the existing pieces. No shared generator or drawing changes. No app control yet, no version or release entry.
+
+- `town_ribbon` pairs 1.65 m high lights on 3 m centres, with a stair strip over the door, quiet ends and occasional roof plant. Ground panes use office glass so the strip infill leaves the recessed entry clear. A pitched industrial building explicitly given this style uses a box gutter. The office remains its only automatic match.
+- `town_campus` has 2.55 m high lights, a 4.5 m ground floor, a 1.2 m recess and rectangular or L plans. The frame carries through the base. Separate columns put two faces in the same plane.
+- `town_gallery` has access every 6 m, 1.45 m walkways and 1.35 m private balconies behind. High store windows break up the gates. The light door leaf left a slit at the jamb and the bar rails showed open backs. Frosted glazed doors and glazed guards with pale steel rails stand in. The gallery still stops short of the stair. See the 1018t list for that join, the office fins, end cladding and other limits.
+
+**Pictures.** Reopened the 43 linked photographs for §§7, 10 and 11 of the [town study](1018/styles/p3.md). No source images copied into the repository. Blender 5.2.3 CPU renders use 1018b's materials from `365d2ca72` for the pictures only. Six floors, number 11 for the offices and 5 for the flats. Each street has 20 buildings with the study's mix by frontage. The independent photo reader flagged competing stripes, a heavy office grid and dark access decks. Used the pale concrete and grey curtain-wall variants, brought the paving above the ground, lightened the rails and kept the stair roof in shot. The vertical frame is still coarser than the reference.
+
+**Checks.** The three front tests failed before the files existed. For each style, 500 seeded buildings including 200 chamfered plots, 100 free-standing row calls, 100 within streets and 100 single buildings. Core before and after growth, growth check, mesh data, tags and triangle limits at block, light and full. In addition, 1018c's independent judge at block for all 500, light for 125 and full for 27 per style, 150 rays per call. No faults in the final batches. Repeat with `PYTHONPATH=.:tests ~/venv/bin/python tests/test_building_g3.py`. The golden test passed for all 44 entries present in this checkout. `tools/building_same.py` matched all 684 earlier drawings against the combined starting point.
+
+**Local result.** 586 tests passed on Linux in the final two groups (158 and 428). The first run exposed a gutter back on an industrial fallback. Applying box gutters to every fallback exposed a rail back on an unrelated block, so the change is confined to industry. Both cases and the wider tests passed on rerun. The 23 warnings concern Blender's existing material API. Checked all 31 JPEGs and their matching links.
+
+**Handover.** One final `[full run]` push. This environment permits Git over HTTPS and blocks the Actions API. The lead needs the [GitHub verdict](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1018g3-offices-flats) and the owner's picture approval before queueing with `--no-version`. Only the running row went to main. No queue or merge into main.
+
+**Model and effort.** The brief specified GPT-6.3 Astra · Medium. The session identifies itself as GPT-6 Codex and does not expose the exact picker variant or effort. Medium suited this data and rendering work. One independent photo reader, no parallel edits.
 
 # 1018y1 – y3 – Many more types of everything, with their real sizes (findings only; 31 Dec, lead)
 

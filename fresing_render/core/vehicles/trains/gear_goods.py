@@ -84,7 +84,9 @@ def bogie(v):
     s.both(M.slab("SIDE BEARER", B, rect(-.19, .785, .19, .860, .01, 1), SIDE, .765, .935, 0), M.slab("SIDE BEARER", "rubber", rect(-.15, .860, .15, top - .012, .01, 1), SIDE, .790, .910, 0))
     for k in (1, -1):
         s.put(M.slab("BOGIE END", B, [(-y, .565), (y, .565), (y, .730), (-y, .730)], FRONT, k * end - .012, k * end + .012, 0), *[M.slab("BOGIE END", B, rect(k * (end - .035) - .05, -y, k * (end - .035) + .05, y, 0), TOP, z - .006, z + .006, 0) for z in (.565, .730)])
-        s.put(tube("BRAKE ROD", B, [(k * .22, .11, .40), (k * (X + r + .09), .11, .40)], .017, v.pick(8, 5, 3)), M.slab("BRAKE LEVER", B, rounded([(k * .36 - .035, .30), (k * .36 + .035, .30), (k * .30 + .030, .74), (k * .30 - .030, .74)], .012, 2), SIDE, -.012, .012, 0))
+        # A transverse pin carries the offset pull rod on the lower lever.
+        s.put(tube("LEVER PIN", "zinc", [(k * .346, -.02, .40), (k * .346, .135, .40)], .021, v.pick(10, 6, 4)))
+        s.put(tube("BRAKE ROD", B, [(k * .346, .11, .40), (k * (X + r + .09), .11, r - .04)], .017, v.pick(8, 5, 3)), M.slab("BRAKE LEVER", B, rounded([(k * .36 - .035, .30), (k * .36 + .035, .30), (k * .30 + .030, .74), (k * .30 - .030, .74)], .012, 2), SIDE, -.012, .012, 0))
     return s.ready()
 
 

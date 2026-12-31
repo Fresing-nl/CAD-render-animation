@@ -53,11 +53,28 @@ def test_tangency_in_motion(name):
     ("KB-20", {"Main boom": 55., "Knuckle": 40., "Extension": 1430.}),
 ])
 def test_blender_follows_the_moving_axles(name, pose):
+    _check_drawing(name, 0, [({}, .02), (dict(pose, Slew=115., Hoist=780.), .075)])
+
+
+@pytest.mark.parametrize("name", C.names())
+def test_web_rope_across_the_boom_range(name):
+    """1023j: compare each rope to Blender throughout the boom limits, including reverse bends."""
+    from fresing_render.core import lifting_reeve as rv
+    c = C.CLASSES[name]
+    poses = rope_way.poses(c, C.layout(name))
+    for which in range(rv.from_data(E.reeving(name), c.hook_falls).ropes):
+        states = [(dict(pose, Slew=(i * 37) % 360 - 180, Hoist=780.), .02 + .01 * (i % 6))
+                  for i, pose in enumerate(poses)]
+        _check_drawing(name, which, states)
+
+
+def _check_drawing(name, which, states):
     """Check Blender's evaluated vertices after moving the existing hooks.
     No callbacks, re-reeving, or use of the pose in the nodes."""
     bpy = pytest.importorskip("bpy")
     from mathutils import Matrix
-    from fresing_render.blender import lifting_rope as drawing
+    from fresing_render.blender import lifting_rope as drawing, web3d_rope
+    from fresing_render.core import web3d_rope as page
     from fresing_render.core import lifting_reeve as rv
 
     layout = C.layout(name)
@@ -88,9 +105,9 @@ def test_blender_follows_the_moving_axles(name, pose):
         bpy.context.view_layer.update()
         tube = drawing._tube_tree("Test tube", spec.rope_d/2)
         trees.append(tube)
-        pts = rv.path(spec, None, None, frames=frames)
+        pts = rv.path(spec, None, None, rope=which, frames=frames)
         rope = drawing._draw_rope("Test rope", pts, {k: (m, joints[k]) for k, m in frames.items()},
-                                  targets, 1., tube, coll, spec, 0, coil)
+                                  targets, 1., tube, coll, spec, which, coil)
         obs.append(rope)
         trees.append(rope.modifiers["FR rope tangents"].node_group)
         bpy.context.view_layer.update()
@@ -99,7 +116,13 @@ def test_blender_follows_the_moving_axles(name, pose):
         assert sum(e.use_edge_sharp for e in surface.edges) >= 16  # two end caps
         assert "fr_arc" not in surface.attributes and "fr_wheel" not in surface.attributes
         rope.modifiers["FR rope tube"].show_viewport = False
-        for state, extra in (({}, .02), (dict(pose, Slew=115., Hoist=780.), .075)):
+        # Bind once, then move the carriers and winding independently of the web entry.
+        world, group, hooks = web3d_rope.line(rope)
+        carriers = [h.object for h in hooks]
+        places = [np.array(ob.matrix_world) for ob in carriers]
+        entry = page.entry(world, group, list(range(len(hooks))), places, spec.rope_d/2, 8, (1, 1, 1), 0, 0)
+        assert web3d_rope._wheels(rope, entry, group, places, {coil: len(hooks)})
+        for state, extra in states:
             M = C.motions(layout, state)
             now = {}
             for key, joint in joints.items():
@@ -111,9 +134,11 @@ def test_blender_follows_the_moving_axles(name, pose):
             bpy.context.view_layer.update()
             drawn = rope.evaluated_get(bpy.context.evaluated_depsgraph_get())
             actual = np.array([v.co[:] for v in drawn.data.vertices])
-            path = rv.path(spec, None, None, drum_out=coil.scale.x - spec.rope_d/2, frames=now)
+            path = rv.path(spec, None, None, rope=which, drum_out=coil.scale.x - spec.rope_d/2, frames=now)
             expected = np.array([(now[k] @ np.r_[p, 1])[:3] for k, p in path])
             np.testing.assert_allclose(actual, expected, atol=.0001, rtol=0)
+            line = page.points(entry, [np.array(ob.matrix_world) for ob in carriers + [coil]])
+            assert np.linalg.norm(line - actual, axis=1).max() < .0001
     finally:
         for ob in reversed(obs):
             mesh = ob.data

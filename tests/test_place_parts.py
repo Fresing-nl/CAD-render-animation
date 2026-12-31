@@ -73,9 +73,11 @@ def test_land_under_the_sea_is_lifted_and_said(coast):
 
 
 def test_what_is_not_there_is_said(village):
-    pl = small("river", 600.0)
-    said = PF.missing(pl)
-    assert any("bridge" in s for s in said) == bool(pl.bridges)
+    got = PF.work_out(lambda: small("river", 600.0))
+    pl, said = got.place, got.notes
+    # built, or named as left open (task 1015a)
+    assert len(got.extras.bridges) + len(got.extras.left.get("bridge", ())) == len(pl.bridges) > 0
+    assert any("bridge" in s for s in said) == bool(got.extras.left.get("bridge"))
     assert any(s.startswith("Not made: ") for s in said) == bool(pl.left_out)
     assert any("is a guess" in s for s in village.notes)
 
