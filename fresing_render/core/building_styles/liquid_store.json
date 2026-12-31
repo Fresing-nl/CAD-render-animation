@@ -1,0 +1,30 @@
+{
+  "id": "liquid_store", "version": 1, "name": "Liquid storage tank",
+  "about": "A wide steel tank with a shallow fixed cone. Repeat in batches along a service aisle.",
+  "places": ["NL", "BE", "GB", "SI", "US"], "years": [1950, 2026], "settings": ["port", "industrial"],
+  "fits": {"silo": 1}, "beside": ["sheet_depot"], "never_beside": ["quay_office"],
+  "sources": [
+    "1018p5 D, 30 Dec 2026. The 42.67 by 15 m pair at https://tankmont.com/en/reference/koper-rezervoari-2015/ informed the proportions. The 36 by 13 m shell, 8 degree cone, colours and spacing are scenic choices.",
+    "Stair shadow https://commons.wikimedia.org/?curid=95493377 and low access cover https://commons.wikimedia.org/?curid=117651553"
+  ],
+  "openings": {}, "details": {},
+  "colours": [
+    {"share": 1, "wall": {"sheet white": 60, "sheet grey": 25, "sheet cream": 15},
+     "roof": "sheet grey", "flat": "sheet grey", "base": "concrete dark", "frame": "steel grey",
+     "rail": "steel grey", "door": "steel grey", "trim": "steel white", "gutter": "steel grey"}
+  ],
+  "life": {"washing": 0, "flower box": 0, "chairs": 0, "shutters closed": 0, "solar": 0, "vents": 0, "scaffold": 0},
+  "kinds": {
+    "silo": {
+      "use": "store", "shape": "round", "body": "round", "w": 36, "storeys": 1, "h": 13,
+      "plinth": 0.2, "bay": 9, "margin": 0.05, "gap": 19, "setback": 35, "without": ["next"],
+      "roofs": {"spire": 1}, "pitch": 8, "overhang": 0.1, "parapet": 0,
+      "details": {"eaves": "none", "downpipes": "none", "ridge": "none", "plinth_h": 0.25},
+      "openings": {"X": {"w": 0.8, "h": 1.65, "sill": 0, "panel": "flush"}},
+      "rows": [
+        {"on": ["front", "side", "back", "yard"], "over": "*", "put": "-"},
+        {"on": "main", "rows": "ground", "over": "*", "put": "X", "at": "middle"}
+      ]
+    }
+  }
+}
