@@ -3,12 +3,12 @@ file of this folder – what the picture on the page and the far shapes use –;
 ``blender/vehicle_room.py``, which goes by ``ROOM``: look -> (kind of surface, further colours)."""
 
 LOOKS = {
-    "room_wall": ((.560, .565, .550), .34, 0, .15, .3), "room_panel": ((.690, .690, .675), .38, 0, .10, .2), "room_dark": ((.040, .042, .046), .52, 0, 0, .4),
-    "room_floor": ((.115, .120, .128), .46, 0, .05, 1.0), "room_lino": ((.120, .088, .062), .48, 0, .05, 1.0), "room_grit": ((.640, .430, .020), .78, 0, 0, 1.0),
+    "room_wall": ((.700, .698, .688), .34, 0, .15, .3), "room_panel": ((.740, .738, .730), .38, 0, .10, .2), "room_dark": ((.040, .042, .046), .52, 0, 0, .4),
+    "room_floor": ((.115, .120, .128), .46, 0, .05, 1.0), "room_lino": ((.180, .132, .093), .48, 0, .05, 1.0), "room_grit": ((.640, .430, .020), .78, 0, 0, 1.0),
     "room_cloth": ((.020, .050, .165), .92, 0, 0, .5), "room_cloth_b": ((.165, .036, .026), .92, 0, 0, .5), "room_shell": ((.150, .156, .164), .44, 0, 0, .3),
     "room_steel": ((.580, .570, .550), .27, 1, 0, .2), "room_yellow": ((.780, .480, .012), .32, 0, .35, .2), "room_red": ((.540, .022, .016), .32, 0, .35, .2),
     "room_blue": ((.018, .085, .330), .32, 0, .35, .2), "room_rubber": ((.020, .020, .021), .66, 0, 0, .5), "room_alu": ((.480, .485, .490), .36, 1, 0, .3),
-    "room_paper": ((.720, .715, .690), .30, 0, .10, .1), "room_ink": ((.016, .017, .020), .36, 0, 0, .1), "room_wood": ((.250, .118, .045), .36, 0, .20, .3),
+    "room_paper": ((.720, .715, .690), .30, 0, .10, .1), "room_ink": ((.016, .017, .020), .36, 0, 0, .1), "room_wood": ((.400, .190, .075), .36, 0, .20, .3),
     "room_screen": ((.006, .006, .007), .07, 0, 0, .1), "room_cap": ((.030, .400, .110), .30, 0, .2, .1), "room_dirt": ((.030, .027, .023), .90, 0, 0, 0),
     "room_lit_white": ((.86, .90, .95), .4, 0, 0, 0), "room_lit_amber": ((1.0, .42, .03), .4, 0, 0, 0), "room_lit_green": ((.05, .85, .18), .4, 0, 0, 0),
     "room_lit_blue": ((.03, .13, .62), .4, 0, 0, 0), "room_lit_red": ((.95, .03, .02), .4, 0, 0, 0),
@@ -28,9 +28,9 @@ GLASS = {"room_pane": (.90, .935, .925)}
 # look -> the kind of surface and what else it needs
 ROOM = {
     "room_wall": ("laminate",), "room_panel": ("panel",), "room_dark": ("plastic",), "room_shell": ("plastic",), "room_floor": ("floor", (.34, .35, .36), (.022, .023, .026), (.10, .17, .30)),
-    "room_lino": ("lino", (.205, .150, .100), (.050, .036, .026)), "room_grit": ("grit",), "room_cloth": ("cloth", (.055, .145, .420), (.300, .360, .440), (.480, .260, .040)),
+    "room_lino": ("lino", (.300, .222, .150), (.078, .056, .040)), "room_grit": ("grit",), "room_cloth": ("cloth", (.055, .145, .420), (.300, .360, .440), (.480, .260, .040)),
     "room_cloth_b": ("cloth", (.330, .085, .050), (.440, .300, .190), (.070, .090, .150)), "room_steel": ("steel",), "room_alu": ("steel",), "room_yellow": ("powder",), "room_red": ("powder",),
-    "room_blue": ("powder",), "room_rubber": ("rubber",), "room_fold": ("rubber",), "room_pane": ("pane",), "room_paper": ("paper",), "room_ink": ("paper",), "room_wood": ("wood", (.120, .050, .018)),
+    "room_blue": ("powder",), "room_rubber": ("rubber",), "room_fold": ("rubber",), "room_pane": ("pane",), "room_paper": ("paper",), "room_ink": ("paper",), "room_wood": ("wood", (.195, .083, .030)),
     "room_screen": ("screen",), "room_cap": ("paper",), "room_dirt": ("rubber",),
     "room_lit_white": ("lit", 1.1), "room_lit_amber": ("lit", 1.3), "room_lit_green": ("lit", 1.0), "room_lit_blue": ("lit", 1.0), "room_lit_red": ("lit", 1.3),
     "room_skin_a": ("skin",), "room_skin_b": ("skin",), "room_skin_c": ("skin",), "room_lip": ("skin",), "room_lip_dark": ("skin",), "room_eye": ("screen",), "room_iris": ("screen",),

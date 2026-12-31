@@ -6,7 +6,7 @@ from __future__ import annotations
 from ..core.vehicles.looks import saloon
 from .vehicle_paint import _Calc
 
-VERSION = 5                          # raise it when a surface changes: the material is then made anew
+VERSION = 6                          # raise it when a surface changes: the material is then made anew
 KINDS = saloon.ROOM
 
 

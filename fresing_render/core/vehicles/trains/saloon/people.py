@@ -32,6 +32,7 @@ WHO = (
     ("a", ("long", "grey"), ("coat", "wool_green", "knit_cream"), ("trousers", "black"), "leather", .93, .94, 0),
 )
 SEAT = .455
+NARROW = .90                                                                      # the app's worker is broader than most who ride a tram
 _smin, _smax, _bone = C._smin, C._smooth_max, C._bone
 _u = lambda v: np.asarray(v, float) / (np.linalg.norm(v) or 1)                                                                  # noqa: E731
 E3 = C.E3
@@ -122,7 +123,7 @@ def _face(P, wide=1.0):
     d = _smin(d, _ball(A, (.041, -.056, .077), (.020, .022, .016)), .020)            # cheekbone
     d = _smin(d, _rod(A, (.010, -.083, .1195), (.046, -.067, .1200), .0080), .012)   # brow
     d = _smax(d, -_ball(A, (EYE[0], -.097, .1040), (.0185, .0165, .0120)), .010)      # the eye's hollow
-    lid = _smax(_ball(A, EYE, .0134), -_ball(A, (EYE[0], -.0880, .1026), (.0150, .014, .0041)), .0012)
+    lid = _smax(_ball(A, EYE, .0134), -_ball(A, (EYE[0], -.0880, .1010), (.0150, .014, .0037)), .0012)
     d = _smin(d, lid, .004)
     nose = _blend([_rod(A, (0, -.084, .113), (0, -.106, .078), .0062, .0088), _ball(A, (0, -.107, .0745), (.0088, .0085, .0078)), _ball(A, (.0105, -.0965, .0715), (.0070, .0095, .0068))], .007)
     d = _smin(d, nose, .009)
@@ -175,7 +176,7 @@ def _head(sk, who, seed):
         c = np.array((EYE[0] * s * wide, EYE[1], EYE[2]))
         a = np.linspace(0, 2 * math.pi, 14, endpoint=False)
         rings = [(r, -math.sqrt(max(0, .0122 ** 2 - r * r))) for r in (.0112, .0085, .0057, .0024)]
-        ball = np.concatenate([[c + (r * math.cos(q), y, r * math.sin(q)) for q in a] for r, y in rings] + [[c + (0, -.0122, 0)]])
+        ball = np.concatenate([[(r * math.cos(q), y, r * math.sin(q)) for q in a] for r, y in rings] + [[(0, -.0122, 0)]]) @ D._rx(math.radians(6)).T + c             # (they look a little down)
         T = [(i * 14 + k, i * 14 + (k + 1) % 14, (i + 1) * 14 + (k + 1) % 14) for i in range(3) for k in range(14)] + [(i * 14 + k, (i + 1) * 14 + (k + 1) % 14, (i + 1) * 14 + k) for i in range(3) for k in range(14)]
         T += [(42 + k, 42 + (k + 1) % 14, 56) for k in range(14)]
         T, T3 = np.array(T[:56]), np.array(T[56:])
@@ -196,7 +197,7 @@ def _head(sk, who, seed):
             out += [tube("PERSON GLASSES", "room_dark", rim, .0013, 6, closed=True), tube("PERSON GLASSES", "room_dark", [(s * .054, -.0955, .104), (s * .0775, -.082, .106), (s * .0815, .000, .107), (s * .0800, .016, .097)], .0013, 6)]
         out.append(tube("PERSON GLASSES", "room_dark", [(-.0110, -.1015, .104), (0, -.1055, .1065), (.0110, -.1015, .104)], .0012, 6))
     for p in out:
-        p.V = p.V * (1.05 / who[6] / .94, 1.05, 1.05)                              # (the whole figure is made narrower later: not its head)
+        p.V = p.V * (1.05 / who[6] / NARROW, 1.05, 1.05)                              # (the whole figure is made narrower later: not its head)
     return [p.moved(R, h) for p in out]
 
 
@@ -506,9 +507,16 @@ def _turned(sk, bone, angle):
 @functools.lru_cache(maxsize=64)
 def _figure(k, sits, hold):
     who = WHO[k % len(WHO)]
-    size, broad = who[5], who[6] * .94
+    size, broad = who[5], who[6] * NARROW
     r = np.random.default_rng(k * 17 + sits)
     sk = D.skeleton(_pose(k, sits, r))
+    h, R, t = sk["chest"]                                                            # shoulders lower and closer in
+    sk["chest"] = (h, R, h + (t - h) * .92)
+    for s, sd in (("l", 1), ("r", -1)):
+        for q in ("arm", "forearm", "hand"):
+            a, S, b = sk[f"{s}_{q}"]
+            d = R @ E3(-sd * .010, 0, -.020)
+            sk[f"{s}_{q}"] = (a + d, S, b + d)
     grow = lambda V: np.asarray(V, float) * size                                    # noqa: E731
     if sits:                                                                        # legs so that both soles stand on the floor
         hip = (SEAT + .088) / size
