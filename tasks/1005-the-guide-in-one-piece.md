@@ -77,3 +77,19 @@ confirmed panel wording for checking the picked Tool and Workpiece and turning o
 
 All 985 questions again reached an expected answer in the top three of both searches. The guide built and the
 internal links and function anchors resolved. All 54 local guide and search checks passed.
+
+### 31 December – Look into the ground
+
+Brought `main` through `7027729cb` into 1005. The only conflict was in **Look into the ground**.
+Kept the checkbox, boom and **Open** slider together before **Depth line to**, including how to show a hidden row.
+Kept the newer explanation of depth to the top of a cable anywhere across the slot and to the foot of a protruding tool.
+The HTML guide built (31.5 MB, size warning). Checked the ordered steps in the HTML and the controls in the panel code.
+All 985 questions kept their accepted answers and reached one in the first three results of both searches.
+
+The preceding [run 52826562602](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52826562602)
+was cancelled. One new full run requested for this update. Queueing and merging into main stay with the lead.
+
+All 76 local checks passed across the runs (guide source, guide page and both searches). Three needed the pinned
+MiniSearch download. The normal Chromium command timed out and direct file navigation was blocked. Playwright loaded
+the same generated test HTML in memory in Chromium at 1920 × 1080 and returned its DOM to the unchanged browser assertions.
+Codex (GPT-6, effort setting unavailable). The guide edit was straightforward. No subagents.
