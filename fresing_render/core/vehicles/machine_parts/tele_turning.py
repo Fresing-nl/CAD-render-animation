@@ -185,7 +185,7 @@ def chassis(m, v):
     m.add(shell("FRAME", "chassis", [(rounded(o[::-1], .05, n), SIDE, -.40, .40, .012)], .012, h=.014))
     m.add(slab("FRAME DECK", "chassis", rounded([(e, -.50), (e, .50), (.30, .60), (-wb - .30, .60), (-wb - e, .50), (-wb - e, -.50), (-wb - .30, -.60), (.30, -.60)][::-1], .04, n), TOP, 1.285, 1.345, .006))
     k = 72 if m.close else 40                                          # the ring: a race on the frame, one under the floor, the seal between them, grease pressed out below it
-    m.add(turned("SLEW RING", "greypaint", [(.55, 1.34), (.70, 1.34), (.70, 1.392), (.694, 1.396), (.55, 1.396)], k).moved(UPRIGHT, (c, 0, 0)), turned("SLEW SEAL", "seal", [(.60, 1.394), (.684, 1.394), (.687, 1.401), (.684, 1.410), (.60, 1.410)], k).moved(UPRIGHT, (c, 0, 0)),
+    m.add(turned("SLEW RING", "greypaint", [(.55, 1.34), (.70, 1.34), (.70, 1.392), (.694, 1.396), (.55, 1.396)], k).moved(UPRIGHT, (c, 0, 0)), *([turned("SLEW SEAL", "seal", [(.60, 1.394), (.684, 1.394), (.687, 1.401), (.684, 1.410), (.60, 1.410)], k).moved(UPRIGHT, (c, 0, 0))] if m.near else ()),
           turned("SLEW RING", "steel", [(.55, 1.408), (.660, 1.408), (.665, 1.412), (.665, 1.458), (.55, 1.458)], k).moved(UPRIGHT, (c, 0, 0)))
     if m.near:
         # over the pinion that turns it: a guard bent round the ring, bolted to the frame
@@ -411,7 +411,7 @@ def leg(m, v):
     ps = slab("LEG BOX" if v.part == 0 else "LEG BEAM", mat, o, XZ, a, b, .003, holes=ring if m.near and v.part < 2 else ())
     m.add(ps)
     if v.part == 0:
-        m.add(turned("LEG BOSS", mat, [(.041, -w / 2 - .012), (.041, w / 2 + .012), (.088, w / 2 + .012), (.088, -w / 2 - .012), (.041, -w / 2 - .012)], 32 if m.close else 10).moved(ACROSS))
+        m.add(turned("LEG BOSS", mat, [(.041, -w / 2 - .012), (.041, w / 2 + .012), (.088, w / 2 + .012), (.088, -w / 2 - .012), (.041, -w / 2 - .012)], 32 if m.close else 10 if m.near else 6).moved(ACROSS))
         if m.near:
             c = slab("LEG COLLAR", mat, K.grown(co, .010), XZ, b - .10, b, .003 if m.close else 0, holes=[K.grown(co, -.002)] if m.close else (), seg=1)
             m.add(c)
@@ -431,7 +431,7 @@ def leg(m, v):
         for q in (1, -1):
             e = rounded([(b - .12, -h / 2), (TUCK, -.050), (TUCK + .045, 0), (TUCK, .050), (b - .12, h / 2)], [.004, .05, .045, .05, .004], 4 if m.close else 1)
             m.add(slab("LEG CHEEK", mat, e, YZ, *sorted((q * .016, q * .030)), .003 if m.close else 0))
-        m.add(tube("FOOT PIN", "castiron", [(-.075, TUCK, 0), (.075, TUCK, 0)], .022, 18 if m.close else 8))
+        m.add(tube("FOOT PIN", "castiron", [(-.075, TUCK, 0), (.075, TUCK, 0)], .022, 18 if m.close else 8 if m.near else 5))
 
 
 XZ = np.array([[1.0, 0, 0], [0, 0, 1], [0, 1.0, 0]])         # u = x, v = z, depth = y
