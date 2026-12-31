@@ -256,6 +256,11 @@ class _Body(T.Stamp):
             return None
         return c.keep(X, Y, reach)
 
+    def wade(self, X, Y, deep: float):
+        """``keep`` for a plant that stands in water up to ``deep`` m (task 0818c): 0 only where the water is deeper."""
+        c = getattr(self, "_keep", None)
+        return None if c is None else c.wade(X, Y, deep)
+
 
 class _Keep:
     """A body's water as the last ``sync`` found it, for ``keep``: per point of a window round it the water's depth
@@ -332,6 +337,16 @@ class _Keep:
                     upd = d2 < best                                   # NaN never wins
                     sx, sy, best = np.where(upd, cx, sx), np.where(upd, cy, sy), np.where(upd, d2, best)
         return sx.astype(np.float64) + ox, sy.astype(np.float64) + oy
+
+    def wade(self, X, Y, deep):
+        X, Y = np.asarray(X, float), np.asarray(Y, float)
+        h, w = self.dep.shape
+        j = np.rint((Y - self.origin[1]) / self.step).astype(np.int64) - self.win[0].start
+        i = np.rint((X - self.origin[0]) / self.step).astype(np.int64) - self.win[1].start
+        ok = (i >= 0) & (i < w) & (j >= 0) & (j < h)
+        out = np.ones(X.shape)
+        out[ok] = self.dep[j[ok], i[ok]] <= deep
+        return out
 
     def keep(self, X, Y, reach):
         X = np.asarray(X, float)

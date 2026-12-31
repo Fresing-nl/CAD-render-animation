@@ -119,6 +119,19 @@ def test_the_nodes_are_the_formulas(monkeypatch, kind):
     assert np.allclose(got["Film"], np.maximum(film, also * 0.5), atol=1e-9)
 
 
+def test_land_far_from_the_sea_is_not_drawn_as_the_beach(monkeypatch):
+    """A tile that carries nothing: Cycles gives its colour as 0 and its alpha as 1 (task 0879b: all the grass behind a coast was drawn darker)."""
+    monkeypatch.setattr(shore.N, "_op", lambda s, op, p, q: shore.N(s.b, s.b.math(op, *(
+        w.s if isinstance(w, shore.N) else float(w) for w in (p, q)))))
+    none, there = np.array([[0.0, 0.0, 0.0, 1.0]] * 3), np.array([[0.0, 0.6, -0.8, 1.0]] * 3)
+    for v, want in ((none, 0.0), (there, 1.0)):
+        for fill, out in ((shore_sand._wet_nodes, "Here"), (shore_sand._near_nodes, "Near")):
+            nodes = Numbers(v, np.zeros(3), np.zeros(3), 1.0, 2.6, 0.0, 0.5)
+            monkeypatch.setattr(surroundings, "_NB", lambda _nt, nodes=nodes: nodes)
+            fill(None)
+            assert np.allclose(nodes.out.inputs[out].default_value, want), out
+
+
 def test_the_beach_carries_its_numbers(scene):
     v, t, info = on_tiles(scene), MT.current(scene), shore.INFO[scene.name]
     X, Y = t.grid(t.whole())

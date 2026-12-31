@@ -1040,8 +1040,8 @@
     "units": "mm",
     "rope_d": 8.0,
     "ropes": 1,
-    "head_r": 72.8,
-    "block_r": 72.8,
+    "head_r": 80.0,
+    "block_r": 80.0,
     "head_pitch": 17.6,
     "block_pitch": 17.6,
     "dead_end": 24.0,
@@ -1054,38 +1054,39 @@
       ],
       "r": 72.0,
       "w": 130.0,
-      "joint": "Knuckle",
-      "leave": 66.66
+      "joint": "Knuckle"
     },
     "guides": [
       {
         "name": "boom tip",
         "joint": "Extension 3",
         "centre": [
-          5571.6,
+          5567.613,
           0.0,
-          3604.7
+          3750.843
         ],
-        "r": 32.0,
-        "from": 66.66,
-        "to": 1.56,
+        "r": 80.0,
+        "under": false,
         "y": 0.0
       },
       {
-        "name": "lead sheave",
+        "name": "tip return",
         "joint": "Extension 3",
         "centre": [
-          5544.2,
+          5424.912,
           0.0,
-          3113.4
+          3323.69
         ],
-        "r": 72.8,
-        "from": 1.56,
-        "to": -50.0,
+        "r": 80.0,
+        "under": true,
         "y": 0.0
       }
     ],
-    "onto": 45.0,
+    "head_centre": [
+      5544.18646263686,
+      0.0,
+      3113.4141003279683
+    ],
     "k": 1.0204,
     "bearings": "roller",
     "source": "sheave efficiency 0.98 (rolling bearings), DIN 15020-1: K = 1 / 0.98"

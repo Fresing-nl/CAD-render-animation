@@ -416,7 +416,8 @@ def density_at(t: T.Terrain, layer: Layer, x, y, plant=None, larger: float = 1.0
     up_min = min(kind.up_min, plant.steep) if plant is not None and plant.steep else kind.up_min
     if up_min > 0:
         d = d * (up_z(t, x, y) >= up_min)
-    d = d * t.keep(x, y, (layer.reach if plant is None else _reach_of(layer, plant)) * larger)
+    d = d * t.keep(x, y, (layer.reach if plant is None else _reach_of(layer, plant)) * larger,
+                   plant.wades if plant is not None else 0.0)
     d = np.clip(d * float(layer.density), 0.0, 1.0)
     if not np.ndim(out):
         return d

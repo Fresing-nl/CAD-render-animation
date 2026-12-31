@@ -44,7 +44,8 @@ def test_every_turnout_straight_and_on_a_bend(row):
         g = w.gear("w1")
         street = row.startswith("tram")                    # (grooved rails in the road: no check rails, no sleepers)
         assert len(g.blades) == 2 and len(g.frogs) == 1
-        assert (not g.checks and not g.sleepers) if street else (len(g.checks) >= 2 and len(g.sleepers) > 10)
+        assert (not g.checks and not g.sleepers) if street else len(g.sleepers) > 10
+        assert street or (not g.checks if RT.POINTS[row].nose else len(g.checks) >= 2)      # (a frog that moves needs none)
         main, branch = g.ways["main"][3], next(v[3] for k, v in g.ways.items() if k != "main")
         f = g.frogs[0]
         # at the frog the running edges of the two ways meet

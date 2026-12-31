@@ -59,6 +59,9 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | highway, freeway, autobahn, autoroute, snelweg, dual carriageway, guard rail, crash barrier, hard shoulder | #roads-motorway |
 | overpass, flyover, viaduct, underpass, road over a road, brug, viaduct, brücke | #roads-bridges |
 | junction of motorways, slip road, on-ramp, off-ramp, exit, cloverleaf, trumpet, diamond, knooppunt, klaverblad, autobahnkreuz | #roads-interchanges |
+| which interchange fits here, what fits here, how big is an interchange, smallest interchange, room for an interchange | #roads-fits |
+| turbine interchange, stack interchange, whirlpool, four-level, spaghetti junction, service area, rest area, motorway services, verkeersplein, Raststätte, verzorgingsplaats | #roads-interchanges |
+| slope of a slip road, clearance under a bridge, headroom, how high is a flyover, doorrijhoogte | #roads-size |
 | rotary, traffic circle, ring road, splitter island, give way, rotonde, kreisverkehr | #roads-roundabouts |
 | cycle path, cycle lane, bike lane, fietspad, zebra, crosswalk, shark teeth, haaientanden, road signs, drive on the left, left-hand traffic, Netherlands, Germany, United Kingdom, France, United States | #roads-country |
 | pond, pool, river, stream, canal, lake, reservoir, shore, wet edge, water on the ground | #water-pond, #water-river, #water-lake, #water-shore |
@@ -251,6 +254,12 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | drive into the water | #drive-into-sea |
 | how deep can the machine go | #drive-into-sea |
 | wet tracks | #drive-into-sea |
+| cable run | #cable-run |
+| landfall | #cable-run |
+| open pit | #cable-run |
+| smallest bend | #cable-run-tight |
+| the bend is too tight for my cable guide | #cable-run-tight |
+| turn on the spot | #cable-run-tight |
 | dig, digging, trench, trencher, excavate, excavator, bucket, sand, soil, earth, mud, clay, gravel, plough, plow, dredge, dredging, furrow, tracks in the sand, ruts | #live-ground |
 | wet sand, kind of soil, hard ground, rock below, trench fills up again, backfill, soil falls back | #live-ground-soil |
 | add to the animation, film without typing numbers, make a film with clicks, pose on the time line, Add here | #add-to-the-animation |
@@ -273,8 +282,11 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | car, truck, lorry, van, trailer | #add-vehicles |
 | side door, truck door, truck window, serving hatch, awning, market truck, sliding door of a truck | #truck-doors |
 | put a trailer behind my truck, how wide a road does a truck with a trailer need, truck with a trailer, truck and trailer, semi-trailer truck, articulated lorry, artic, tractor unit, change the trailer, hang a trailer on, combination, turning circle of a truck, oplegger, vrachtwagen met oplegger, Sattelzug, Auflieger | #truck-and-trailer |
+| put a train together, make a goods train, add a wagon to a train, random train, container train, ready-made train, put a train on the track, locomotive with wagons, railway wagons in a yard, freight train, passenger train, trein samenstellen, goederentrein, wagons, Zug zusammenstellen, Güterzug, Rangierbahnhof | #trains |
 | save my own truck, my own vehicle, keep a vehicle, save as mine, vehicle library, ready-made truck, frvehicle | #own-vehicles |
 | traffic, cars on the road, traffic jam, parked cars, car park, parking bays | #many-vehicles |
 | why is the sand wet, wet sand, surf, breaking waves, breakers, swash, wash, waves on the shore, waves run up, branding, nat zand, golven op het strand | #beach-waves |
 | lift cables, hoist a cable, cable rack, cable over the machine, quadrant, crane lays a cable, slings on a cable, cable grip, load the machine | #cable-lift |
 | sail a boat, steer a ship, ship along a line, captain, boat driving, manoeuvre | #drive-ship |
+| Claude, Claude Desktop, ChatGPT, artificial intelligence, assistant, chatbot, MCP, AI helper, connect an AI, let AI in | #ai-apps |
+| customer does not want AI, confidential model, privacy, secret model, no AI, AI permission, what does the AI see, NDA | #ai-level |

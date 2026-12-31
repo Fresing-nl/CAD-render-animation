@@ -102,13 +102,21 @@ def _make(v):
     mid_at, end_at = at + R @ E([-m, 0, 0]), at + R @ E([-end, 0, 0])
     head = D.draghead(k, n3)
     parts += [p.moved(D.about((0, -1, 0), a * .97), end_at, node=n3) if a == 0 else p.moved(None, end_at, node=n3) for p in head]
+    if not K.light():
+        # Flexible jet-water connection across the draghead pivot.
+        feed = end_at + R @ E([.50 * k, 0, .89 * k])
+        inlet = end_at + E([.10 * k, 0, .89 * k])
+        parts.append(D.tube("JET HOSE", "rubber", [feed, (feed + inlet) / 2 + [0, 0, .10 * k], inlet],
+                            .16 * k, 12, n2, spline=3))
     # ---- the ropes from the frames to the pipe
     if v.wires == "yes":
-        for i, (x, _h) in enumerate(places):
+        for i, (x, heavy) in enumerate(places):
             h = D.head_at(x, k, W, q["swing"]) if i else D.head_at(x, k * BIG, big, D.swing_for(k * BIG, big, q["out"]) if v.state != "deck" else 0.0)
             s = 0.0 if i == 0 else q["holds"][i - 1]
             b = at + E([0, 0, 2.05 * k]) if i == 0 else at + R @ E([-s, 0, 1.42 * k])
-            parts += D.rope(h, b, k * (.9 if i else 1.0), "pipe_slide" if i == 0 else n1 if s < m else n2)
+            spacing = .36 * k * (1 if i else BIG * heavy)
+            parts += D.rope(h, b, k * (.9 if i else 1.0), "pipe_slide" if i == 0 else n1 if s < m else n2,
+                            head_spacing=spacing)
     drop = REST * k - q["low"]
     done = q["out"] if v.state != "deck" else 0.0
     sunk = drop if v.state == "dig" else 0.0

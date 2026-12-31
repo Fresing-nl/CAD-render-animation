@@ -159,6 +159,55 @@ diesel or battery shunter · two-way loco for a yard · an old one. **c2 waits u
 - **Open:** roof nearly empty (no cable from the pantograph), sides cleaner than real ones, simple people, the plain automatic coupler (0905b's), wide buffers (0905c1). Metro and tram: 0905d2.
 - **Runs:** one `[full run]`, 52604612232, started 29 Dec 20:14 UTC, done 21:41 UTC: **green at the first try**, 178 jobs passed, 8 skipped, no job run again. **Model · effort:** as in the row; right for the noses and sides, more than the lists and pictures needed.
 
+### Report 0905g (30 Dec 2026) – trains on the vehicle page; his OK on the line-up 30 Dec
+
+- **Built:** the vehicle window has the type **Trains**. A line for each kind of vehicle, front first; how many of it; "Add behind it…" with what does not couple in grey and why; turn round, take out; "Change all alike" or "Only this
+  one"; length, weight, power, speed and tightest bend in words, and a warning when the locomotive cannot pull it. Random by use, twelve ready trains, Save as mine for a whole train. One click puts it down, near a track on its rails,
+  also in a bend; white lamps in front, red at the rear; Change… opens the whole train again. Many at once…: "Wagons in rows" and "Wagons on the tracks".
+- **Line-up of the twelve:** `tasks/0905_page/g/lineup.jpg` (made with `lineup.py` and `sheet.py` beside it).
+- **What `main` shows today:** 6 of the 12 ready trains (container 90/60 ft, regional, double deck, intercity, night, high speed) and 5 of the 10 uses. The other six trains need the vehicles of 0905c1, 0905c2 and 0905d2, which wait for his
+  OK. They come on the page by themselves when those land (tried in a throw-away copy with all three branches: 12 trains, all 10 uses). A use that has no vehicles yet is grey and says so.
+- **Tested on the 4-core web machine:** 60 random trains for each use, no fault, none too heavy, 15 to 551 m long, 4 to 15 ms each. Two new test files (29 + 15 tests); the vehicle, train, list and guide tests green; the new real-app test (`ui_test_train_page.py`) 13 of 13.
+- **Measured in the real app there (no graphics card):** a train of 4 put down in 5.3 s, 23 wagons on three yard tracks in 23.8 s, both with shapes made for the first time.
+- **For others:** `tasks/layout/0905g.md` (what 0905e2 and 0905f call). The lists of functions, check lines and stops were written again (`--write`).
+- **Found on the way:** `test_bus_open.py` and `test_train_texts.py` left the app switched on for the next test file in the same process (red in the lane run); both switch it off again now.
+- **Runs:** first `[full run]` 52679151741 red in one job of 159, twice: real-app `loops` after `panel`. Not the trains: `panel` leaves the Ctrl+click hint learned away, so the side panel is 47 px shorter and `loops` clicked beside the lever; the new real-app test only changed which tests share a job. Both tests now set the hint themselves (seen red, then green, in that order on the web machine). So a second `[full run]`, 52684193901: **green**, 17.7 min. **Model · effort:** as in the row; right.
+- **After his OK, `main` taken in (0.2.738):** the three test repairs of this branch were on `main` already from other tasks (`test_bus_open.py`, `ui_test_loops.py`, `ui_test_panel.py`): `main`'s are kept. Wagons are left on yard, port and factory tracks only: "Side line" is a branch line with trains at 80 km/h, no siding (test added). The third `[full run]` 52817483643 on 8c8b6c6 is green; its piece 45 was started a second time: all 814 tests and the self-test had passed, but the slow machine went over the 19 minutes (task 1022).
+- **Open:** trains do not drive in the app yet (0905e2). Nobody independent has tried it.
+
+### Report 0905d2 (29 Dec 2026) – metro and trams, round 1
+
+- **Built:** metro (end and middle car), metro for a round tunnel, low-floor tram (end, hanging and short body), old tram. Two bodies, four fronts, four bogies, a coupling with its contacts beside it, tram bellows, seats, people, light
+  inside, a lit sign, indicators, mirrors or cameras. What can be chosen: 20 rows on the page. [Page](https://claude.ai/artifact/WfRBpxVHd5MVsHW69MuNP5), its source in `tasks/0905_page/d2/`.
+- **By eye:** no photo could be opened (the photo site limits automatic downloads). Lengths, widths, heights, floors and wheels are published numbers; fronts, inside and small parts are drawn from knowledge. Links in `REF-looks.md`.
+- **Changed in 0905d1's files:** `cab_rail.py` (sheets may bring their own section and extras; the cab's back wall as wide as the car is there), `body_car.py` (hooks; what hangs under a low car fits its room), `_side.py` (a car is as wide
+  as asked: 10 to 24 mm more), `end_gangway.py`, `end_auto.py`, `gear_coach.py`; the tools `coach_sheet.py`, `train_sheet.py` (it showed old shapes after a change in another file).
+- **Measured** (table on the page): every size inside its published range or at most 5 mm from its number. Triangles of one car: close-up 65,000–207,000, Normal 15,000–43,000, Traffic 800–2,800; all inside the limits.
+- **Found by the tests and by looking, put right:** wires and boxes that hung below the rail, a cover that hid the open wheels, tips of the cab standing out of the car, a seam at the tram's roof.
+- **Tested:** after the last change on the test machine: `test_city_looks.py` 33, `test_coach_looks.py` 17, `test_coach_noses.py` 22, and the size check of the seven metro and tram cars in `test_train_frame.py`, all passed. The other cars of that file passed before the last shared changes, not run again here. GitHub's run of 18610786a (all tests, 52484020734) had not finished when this was written. GitHub's `[full run]` comes after his OK.
+- **Independent look:** none yet; the page says so.
+- **Open:** roof cable from the pantograph, few small labels, simple people, the tram's coupling behind its flap is not drawn, doors open with 0905f.
+- **Runs:** lane runs only so far. **Model · effort:** as in the row; right for this.
+
+### Report 0905d2, round 2 (29 – 30 Dec 2026) – more details, after photos; goes in
+
+His words: "More details, and look at photos" (`tasks/answers/2026-12-29.md`, second rounds); on the result, 30 Dec: "Looks ok, but want more realistic interior … and more detailed / realistic drivetrain." It goes in, the wish is **0905h**. Same [page](https://claude.ai/artifact/WfRBpxVHd5MVsHW69MuNP5).
+
+- **Photos:** metro 13, round tunnel 10, tram 19, old tram 15; links only, in `REF-looks.md`, no picture in the repository. A camera fitted to two photos of each kind, ours rendered under it.
+- **Three rounds beside them**, the third by a helper that did not build them: `DIFF-0905d2.md` (fifteen differences a kind from the first two rounds, then the helper's plain mistakes, all mended, and its largest differences, mended or left open).
+- **Redrawn:** all four fronts (`front_city.py`), sides with sills, hatches, hinges, vents and labels (`side_city.py`), what stands on the roof (`roof_city.py`: cabinet, resistor, flat cooler, cable from the pantograph, one with four
+  arms), inside (`inside_city.py`), the driver's desk (`desk_city.py`), bogies (dampers, sand pipes, hoses, stops), the old tram's rod (`tram_rod`). New choices: roof things, the rod, the old tram's face.
+- **Changed in shared files:** `cab_rail.py`, `body_car.py`, `_side.py`, `end_gangway.py`, `end_auto.py`, `roof_loco.py`, and `gear_loco.py` (wheels of .28 to .32 m have no axle between them). The coach and locomotive tests are green; the coaches keep their shape.
+- **Measured:** table on the page; the largest difference is 5 mm, the metro's width. Triangles of one car: close-up 84,000–251,000, Normal 19,000–45,000, Traffic 800–3,100; all inside the limits.
+- **For the lead:** since 0.2.729 a bus's destination sign on `main` takes the train's look (no glow, other lens), because 0905d1's lamp has the same name; this task puts it right.
+- **With 1006b on `main`** (30 Dec, a car's height agrees at all four distances): the metro's flat cooler (its simple shape was 16 mm too low, its eyes 27 mm too high) and the foot of a tram's hanging part (25 mm) are put right; main's low cable between trams is not drawn, because a tram's wires run from roof to roof.
+- **Open:** the end of the page and the last table of `DIFF-0905d2.md`.
+- **Found by the last look at the pictures:** a train's sign and its light inside were off by day, and the trains' lamp "sign" (0905d1) replaced the buses' lamp of the same name (0888b): now `train_sign`, both burn by day (`lamps.ALL_DAY`). The passage between two tram bodies was closed by its own frame; posts ended in the air. All with a test.
+- **Tests on the 4-core web machine**, with `main` merged: the metro and tram files 52, `test_train_frame.py` 257, coaches, locomotives, notes, lamps, 1006b's, texts, places of trains on the rails: all passed.
+- **Tests' time on GitHub:** `test_city_looks.py` took 10 minutes there; now three files (`test_city_sizes.py`, `test_city_fit.py`, shared `city_pieces.py`), each about 2 – 3 minutes on the 4-core web machine. `test_train_frame.py` takes 13 minutes and was recorded as 2: its real time is in `ci_times.json` now. It should be cut too, by whoever is alone in that file.
+- **Making a car the first time** (4-core web machine, one core, close-up; kept on disk afterwards): metro end car 30 s, tram end 8 s; for comparison a coach 22 s, a double-deck car 26 s. Worth a look in 0905h.
+- **Runs:** two lane runs, then the `[full run]` with `main` merged (a first one was stopped in its first minutes, to cut the slow test file). **Model · effort:** as in the row; one helper for the photos, one for the independent look. Right for this: the helper's look was worth it.
+
 ## Report 0905e, the core (26 Dec 2026) – the part in the app is still open, it waits for 0904c on `main`
 
 **Made** (no Blender, nothing to see in the app yet): `core/rail_pose.py` (a train's place on the rails), `core/rail_drive.py` (a trip: way,
