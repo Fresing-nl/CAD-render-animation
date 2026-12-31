@@ -211,7 +211,7 @@ def shelf(s, z, name, wide, x0):
     """The dark ledge behind a pane, from side to side: its front follows the glass."""
     y = np.linspace(-wide, wide, 15 if s.near else 5)
     P, _n = s.line(np.stack([y, np.full(len(y), z)], 1), "front")
-    e_ = P[:, 0] - .055
+    e_, y = P[:, 0] - .055, y if len(P) == len(y) else P[:, 1]            # (a line may slip through between two triangles)
     M = m3.CrossSection([np.concatenate([np.stack([e_, y], 1), [(x0, wide), (x0, -wide)]])])
     return solid(name, "dark", prism(M, TOP_VIEW, z - .16, z), 40)
 

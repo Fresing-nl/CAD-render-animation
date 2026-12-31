@@ -12,6 +12,7 @@ bpy = pytest.importorskip("bpy")
 
 import sea_winch_scenes as W  # noqa: E402
 from ship_rows_scenes import SR, box_on, by, study  # noqa: E402,F401
+from test_sling_steel_app import library as steel_library  # noqa: E402,F401
 from test_lifting_sea import registered  # noqa: E402,F401
 from fresing_render.core import lifting as L, lifting_path as P, lifting_ship as K  # noqa: E402
 
@@ -181,6 +182,11 @@ def test_a_path_checked_before_these_rows_asks_once_more(path):
     sc, c, ld, a, LP = path
     LP.check(sc, c, ld)
     d = json.loads(sc.fresing.lifting.path_result)
+    # A result from before the full search has the same inputs but no sea check revision.
+    key = json.loads(d["key"])
+    key.remove("1013a")
+    sc.fresing.lifting.path_result = json.dumps(dict(d, key=json.dumps(key)))
+    assert LP.stale(sc)
     d["sees"] = 2
     sc.fresing.lifting.path_result = json.dumps(d)
     assert LP.stale(sc) and LP.older_words(sc) == LP.OLDER_SHIP_WORDS
@@ -253,7 +259,7 @@ def test_the_sheet_has_the_ship_the_winch_and_what_is_left_out(path, SR, tmp_pat
     doc = pdfium.PdfDocument(got["path"])
     text = " ".join(" ".join(p.get_textpage().get_text_range() for p in doc).split())
     for w in ("Chart at sea", "Rope lean", "Winch speed", "Left at the hook", "Peak weight", "Load's swing",
-              "10 minutes of that sea", "Hs 4.4 m", "splash zone", "Active, holds still against the seabed", "±0.30 m",
+              "10 minutes of that sea", f"Hs {SR.sea(sc).hs:.2f} m", "splash zone", "Active, holds still against the seabed", "±0.30 m",
               "Over the deckhouse", "Outside the slew range"):
         assert w in text, w
     said = " ".join([r.words for r in LP.rows(sc)] + [x for row in SR.sheet(sc, c, ld, LP.rows(sc))["rows"] for x in row])
@@ -379,3 +385,144 @@ def test_a_heavier_load_another_sea_is_seen_at_once(SR):
     VM.changed(sc)
     W.update()
     assert live(sc, ld)["C14"].measure > 2.0 * b["C14"].measure
+
+
+def test_new_chain_size_counts_on_the_sea_chart_before_hanging_again(SR, steel_library, tmp_path):
+    """Same 1 t wave chart, same pose. Two 2 m chains change from 2.2 to 80.28 kg/m."""
+    import test_gear_rating_0833a_app as A
+    import test_sling_steel_app as steel
+    from test_lifting_0982 import _check
+    from test_lifting_plan_app import _pdf_text
+    from fresing_render.blender import deck_example as DE, lifting_path as LP
+    _, _, GW, BL, PL, RG = A._m()
+    table = steel._table()
+    table["slings"]["chain"]["rows"].append(dict(grade=8, diameter=60, wll=112))
+    steel.T._write(steel_library, table)
+    BL.library(force=True)
+    sc = W.on_deck("CALM")
+    c = W.crane(sc)
+    c.hs, c.sea_daf = 1.5, 1.5
+    DE.set_to(sc, c, Slew=180., Main_boom=40., Knuckle=-45., Extension=1000., Hoist=1800.)
+    BL.plan(sc).crane_index = list(BL.plan(sc).cranes).index(c)
+    size = (1.6, 1., 1.)
+    ld = BL.new_box(sc, size, 0.62, location=(1.90, -3.646, 0))
+    W.update()
+    GW.set_load(ld)
+    g = A._two_slings(shackle=3.25, length=2)
+    legs = [n for n in g.nodes if n["kind"] == "round_sling"]
+    for n in legs:
+        n.update(kind="chain", diameter=10, grade=8, wll=3.15)
+    A._set(ld, g, [(-0.6, 0), (0.6, 0)], size)
+    for n in legs:
+        assert steel._pick(n["id"], diameter="10.0", grade="8") == {"FINISHED"}
+    GW.put_on(bpy.context, ld)
+    RG.hang(sc, c, ld)
+    _check(sc, c)
+    before = by(LP.live_rows(sc, c, ld, force=True))
+    assert before["C11"].use == pytest.approx(0.7288)
+    for n in legs:
+        assert steel._pick(n["id"], diameter="60.0", grade="8") == {"FINISHED"}
+    assert LP.stale(sc)
+    after = by(LP.live_rows(sc, c, ld))
+    forced = live(sc, ld)
+    sheet = by(PL.info(sc, c, ld, "Now").rows)
+    path = tmp_path / "lift.pdf"
+    PL.write_pdf(sc, str(path), with_picture=False)
+    text = _pdf_text(path.read_bytes())
+    for rows in after, forced, sheet:
+        assert rows["C1"].use == pytest.approx(1.04112)
+        assert rows["C11"].use == pytest.approx(1.04112)
+        assert rows["C11"].status == L.RED
+    chart = text.split("(Chart at sea) Tj", 1)[1]
+    assert "(104 %) Tj" in chart and "(73 %) Tj" not in chart
+
+
+def test_calm_uses_the_next_column_even_within_five_centimetres(SR, tmp_path):
+    from fresing_render.blender import lifting_plan as PL
+    pdfium = pytest.importorskip("pypdfium2")
+    sc = W.on_deck("CALM")
+    c, ld = W.crane(sc), box_on(sc, mass=0.9)
+    c.sea_daf = 1.5
+    assert 1.02 < SR.sea(sc).hs < 1.03
+    for hs in (1.0, 1.5, 1.03):
+        c.hs = hs
+        rows = live(sc, ld)
+        assert rows["C1"].status == (L.NOT_CHECKED if hs == 1.0 else L.RED)
+        assert rows["C11"].status == L.RED and rows["C11"].use == pytest.approx(1.03347, abs=0.0001)
+    doc = pdfium.PdfDocument(PL.write_pdf(sc, str(tmp_path / "over.pdf"), with_picture=False)["path"])
+    text = " ".join(" ".join(p.get_textpage().get_text_range() for p in doc).split())
+    assert "Crane use red 103 %" in text and "Chart at sea red 103 %" in text
+    assert "in waves of 1.03 m" in text and "Hs column 1.50 m" in text
+    assert "0.90 t load + 0.03 t rigging + 0.10 t hook block" in text
+
+
+def test_the_sea_chart_includes_the_block_on_the_printed_plan(SR, tmp_path, monkeypatch):
+    from dataclasses import replace
+    from fresing_render.blender import lifting, lifting_plan as PL
+    pdfium = pytest.importorskip("pypdfium2")
+    sc = W.on_deck("CALM")
+    c, ld = W.crane(sc), box_on(sc, mass=0.9)
+    c.hs, c.sea_daf = 1.03, 1.5
+    charts = [replace(q, includes_hook_block=True) for q in lifting.charts_of(c)]
+    monkeypatch.setattr(lifting, "charts_of", lambda _c: charts)
+    rows = live(sc, ld)
+    doc = pdfium.PdfDocument(PL.write_pdf(sc, str(tmp_path / "sea.pdf"), with_picture=False)["path"])
+    text = " ".join(" ".join(p.get_textpage().get_text_range() for p in doc).split())
+    assert "0.90 t load + 0.03 t rigging" in text
+    assert "+ 0.10 t hook block" not in text and "chart includes the hook block" in text
+    assert "Chart at sea amber 93 % 0.93 t 1.00 t" in text
+    assert "Hs 1.03 m" in text and "Hs column 1.50 m" in text
+    assert rows["C11"].use == pytest.approx(0.93347, abs=0.0001)
+
+
+def test_typed_chart_height_and_a_fraction_over_it(SR, monkeypatch):
+    """Blender stores 1.10 just above 1.10. Only the exact entry belongs on that column."""
+    from dataclasses import replace
+    from fresing_render.blender import lifting
+    sc = W.on_deck("CALM")
+    c, ld = W.crane(sc), box_on(sc, mass=0.9)
+    charts = [replace(q, config=dict(q.config, hs=1.1)) if q.config.get("hs") == 1.0 else q
+              for q in lifting.charts_of(c) if q.config.get("hs", 0) <= 1.5]
+    monkeypatch.setattr(lifting, "charts_of", lambda _c: charts)
+    c.hs = 1.1
+    assert live(sc, ld)["C11"].status == L.OK
+    assert "Hs column 1.10 m" in SR.live_how()["C11"]
+    c.hs = 1.10001
+    rows = live(sc, ld)
+    assert rows["C11"].status == L.RED
+    assert rows["C1"].status != L.OK
+    assert "Hs column 1.50 m" in SR.live_how()["C11"]
+    c.hs = 1.50001
+    row = live(sc, ld)["C11"]
+    assert row.status == L.RED and row.use is None
+
+
+def test_neighbouring_poses_on_different_chart_rows_are_both_checked(SR, monkeypatch):
+    """Two tips round to the same millimetre. The second just crosses 11 m."""
+    sc = W.on_deck("CALM")
+    c, ld = W.crane(sc), box_on(sc, mass=0.9)
+    c.hs = 1.5
+    vals = SR.lifting.values(sc, c)
+    look = SR.Look(sc, c, ld, SR.stand(sc, c))
+    foot = look._foot(vals, np.zeros(3))
+    tips = foot + np.array([[10.9999, 0, 10], [11.0001, 0, 10]])
+    film = SR.Film(tips, tips - [0, 0, 5], np.zeros(2))
+    monkeypatch.setattr(SR, "film", lambda *_: film)
+    monkeypatch.setattr(SR, "ends", lambda *_: [])
+    monkeypatch.setattr(look, "_charts_at", lambda _: [L.Chart([10, 11, 12], [2000, 1500, 900], {"hs": 1.5})])
+    monkeypatch.setattr(SR, "Look", lambda *_: look)
+    got = SR.SP.run(SR.along(sc, c, ld, None, lambda _: vals, 1, 2))
+    row = by(got["rows"])["C11"]
+    assert (got["poses"], row.t, row.status) == (2, 2, L.RED)
+
+
+def test_the_chart_cache_keeps_both_sides_of_a_boom_or_tilt_step(SR):
+    from types import SimpleNamespace
+    look = SR.Look.__new__(SR.Look)
+    look._sets, look.setup = {}, {}
+    look.rig = SimpleNamespace(boom_length=float, jib_length=lambda: None)
+    look.charts = [L.Chart([8, 12], [m, m], {"boom": b, "hs": 1.5}) for b, m in [(12, 1500), (15, 900)]]
+    assert [look._charts_at(b)[0].capacity[0] for b in (12, 12.00001)] == [1500, 900]
+    look.rig = SimpleNamespace(frame=True, boom_angle=float)
+    look.charts = [SR.LF.Table(tilt=[0, 2], moving=[1500, 900], hs=1.5)]
+    assert [look._charts_at(t)[0].capacity[0] for t in (0.0499, 0.0501)] == [1500, 900]

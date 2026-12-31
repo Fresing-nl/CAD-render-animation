@@ -146,7 +146,7 @@ def target(out: str, mine=()) -> tuple:
             return p, None
         else:
             got = read(p)
-        if got is not None and (not got.get("project") or not mine or got["project"] in mine):
+        if got is not None and (not got.get("project") or got["project"] in mine):
             return p, got
 
 

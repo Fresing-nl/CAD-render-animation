@@ -3,8 +3,8 @@
 
 <img class="panel" src="img/panel_6_cards.png" alt="Pictures fold: one picture in the bottom left corner with a caption"> <img class="panel" src="img/panel_6_music.png" alt="Music fold: sound file, start, volume, fades">
 
-The **Pictures** fold shows a photo or a diagram for a few seconds over the video; the **Music** fold puts
-a music file under it. Both only go into MP4 videos.
+Select the animation in **6 Animation** and set its **File** to **MP4 video**. Open **Pictures** to show a photo
+or diagram, or **Music** to add a sound file.
 
 - **Add a picture**, pick the file (PNG, JPG, TIF, BMP or WebP). **Starts at** is counted from the start of
   the animation (a title card is put in front of that), **Seconds** says how long it stays, with a short

@@ -2327,7 +2327,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "view_print_model",
-   "code": "74d61c9ecd4ab698"
+   "code": "7ea743d851b84b7d"
   },
   {
    "id": "motion.lead_motion",
@@ -2575,7 +2575,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "motion_ground_cut",
-   "code": "2a0cdb71d6980a5a"
+   "code": "49c217c7746d3c5f"
   },
   {
    "id": "motion.slot",
@@ -2592,6 +2592,22 @@
    "limit": 0.0,
    "fn": "motion_slot",
    "code": "d539ff3006434034"
+  },
+  {
+   "id": "motion.cable_run",
+   "title": "A cable run: two cables from the beach to an open pit",
+   "since": "0.2.741",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A plain box on two tracks goes from the app's beach through the dunes into the grass: it digs a narrow slot, lays two cables, lifts its tool and turns on the spot, and opens a pit at the end. A bend that is too tight is found, said with its radius and rounded; the film is in pieces, the ground and the cables are there after a jump as after playing; rendered small (processor, draft): judge the two cable ends in the open pit",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_cable_run",
+   "code": "9456b92ad32df86b"
   },
   {
    "id": "animation.hand_keys",
@@ -3567,7 +3583,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_surroundings",
-   "code": "49fff5eae022eed4"
+   "code": "c9599826293e3a54"
   },
   {
    "id": "web3d.around",
@@ -3583,7 +3599,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_around",
-   "code": "eb464045eacf3d48"
+   "code": "a440a35b3c8dcff3"
   },
   {
    "id": "scene.vessel_motion",
@@ -3615,7 +3631,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_sea_type",
-   "code": "4136942f76cac5cd"
+   "code": "bc3e4f39a04f37aa"
   },
   {
    "id": "scene.vessel_on_type",
@@ -4079,7 +4095,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_wake_line",
-   "code": "f5bedbb2766c7c5e"
+   "code": "7b22818df77eb2b9"
   },
   {
    "id": "web3d.sail",
@@ -4095,7 +4111,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_sail_line",
-   "code": "9fa8051626d7219d"
+   "code": "a90319e8d8be1d32"
   },
   {
    "id": "camera.more_moves",
@@ -5413,7 +5429,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_search",
-   "code": "8ac1dfa597fdc0bc"
+   "code": "6c014badc92d05a3"
   },
   {
    "id": "app.lessons",
@@ -5782,6 +5798,22 @@
    "limit": 0.0,
    "fn": "tour_go_shows",
    "code": "675b385cca01e3ed"
+  },
+  {
+   "id": "panel.ai_link",
+   "title": "The link for your own AI app: only this PC, only with its code, only what the project allows",
+   "since": "0.2.743",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The link is opened for a moment and a test program asks through it, as an AI app would. Without the right code it is turned away. At No AI every question is refused, at Text only a picture is refused, and a change waits on its card and changes nothing. Then the link is closed and nothing listens any more",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "panel_ai_link",
+   "code": "7e75290f6c241a77"
   },
   {
    "id": "demo.kit",
@@ -6731,7 +6763,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "road_junctions_line",
-   "code": "d7ccf5d7addb0e04"
+   "code": "5987f7a88d81d3aa"
   },
   {
    "id": "scene.screens_ready",
@@ -6798,6 +6830,22 @@
    "code": "2a1bc86e0f470d45"
   },
   {
+   "id": "maker.real_place",
+   "title": "Real place: a village made from a map file, the machine on its meadow",
+   "since": "0.2.747",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > Real place…: the invented village that ships with the app read from its map file (nothing is asked on the network), 300 x 300 m made in steps – ground, streets, crossings, plants, houses –, stopped halfway first (the project must be as it was), made, the test crane put on the meadow; rendered small (processor, draft): judge the houses along the street, the crane on the grass, the small line that names OpenStreetMap at the top left",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_real_place",
+   "code": "f27ab425159036d1"
+  },
+  {
    "id": "scene.road_interchange",
    "title": "Outdoor > Roads: a motorway with an interchange, and a bridge",
    "since": "0.2.729",
@@ -6811,7 +6859,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "road_interchange_line",
-   "code": "d333e0c4592ceb20"
+   "code": "592023f6fd09031f"
   },
   {
    "id": "scene.beach_waves",
@@ -6828,6 +6876,38 @@
    "limit": 0.0,
    "fn": "scene_beach_waves",
    "code": "4370e8e50d7764fb"
+  },
+  {
+   "id": "maker.real_place_far",
+   "title": "The far land behind a real place: hills, woods, towns and a lake to the horizon",
+   "since": "0.2.747",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > Real place… > 6 The far land: the invented village with an invented land behind it (nothing is asked on the network), the ground raised at the square's edge (the land behind must follow without a gap), Land to the horizon taken off (it must go) and made again; rendered small (processor, draft): judge the join behind the last houses, the lake, the town and the mountains in the haze",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_real_place_far",
+   "code": "1b7bfac74aa268e9"
+  },
+  {
+   "id": "scene.road_shapes",
+   "title": "Outdoor > Roads: two roads that cross, what fits there, and a change of shape",
+   "since": "0.2.745",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The Roads step (task 0629f) through its own functions, on the test crane's terrain, which grows for it: a motorway, a country road drawn over it at an angle, What fits here (the shapes with their size, height and metres of bridge), a half cloverleaf put on the two roads; then larger, the motorway on top, three lanes each way (the time of each), and another shape. No hole and no ground showing through; every sentence about a limit; rendered small (processor, draft): judge the two loops beside the bridge, the roundabouts, the signs at the exits and the arrows on the exit lanes",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "road_shapes_line",
+   "code": "856f480f014a6df1"
   },
   {
    "id": "scene.car_parks",
@@ -6860,6 +6940,22 @@
    "limit": 0.0,
    "fn": "scene_rail_tracks",
    "code": "8ddc7b56eeb0baeb"
+  },
+  {
+   "id": "scene.rail_works",
+   "title": "Railway bridges and tunnels: a tunnel, a bridge over a street, a steel bridge, one changed",
+   "since": "0.2.741",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > 10 Railway tracks, Put it on a track through its own functions, beside the test crane on its terrain: a tunnel through a hill, a concrete bridge over a street, a steel one over a hollow; the steel one made a lattice bridge (the time) and back; saved and opened again; rendered small (processor, draft): judge the open tunnel mouth, no ground on the street, the track without a gap on the bridges",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_rail_works",
+   "code": "d29fdc86827a845b"
   },
   {
    "id": "app.client_pin",
@@ -7180,6 +7276,22 @@
    "limit": 0.0,
    "fn": "scene_vehicles_row",
    "code": "a0830930c0e61ee8"
+  },
+  {
+   "id": "scene.vehicles_train",
+   "title": "Train: put together, saved as one, put down on one click, two wagons less, at random by use",
+   "since": "0.2.742",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "On the vehicle page's rules a locomotive gets five container wagons and one in two halves; saved as one file and read back; the whole train put down twice, with the time of the first and the second one; two wagons fewer, still coupled; a train at random for every use; rendered small (processor, draft): judge the gaps between the vehicles and the containers on the wagons",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_vehicles_train",
+   "code": "3af93c436986c043"
   },
   {
    "id": "heavy.scene",
@@ -7961,7 +8073,7 @@
    "not_shown": "What the graphics card draws (the check runs without a window)",
    "limit": 0.0,
    "fn": "heavy_slot",
-   "code": "08fc992c8fbde58e"
+   "code": "5405588d3b3da56f"
   },
   {
    "id": "stress.model",
@@ -8641,6 +8753,8 @@
   "TOOLPATH",
   "TOOLS_PROGRAM",
   "TOUR_MAKE_PARTS",
+  "TOUR_NEW_SECS",
+  "TOUR_SECS",
   "TRACKS",
   "WAYCOVER",
   "WAYCOVER_OWNER",
@@ -8904,6 +9018,8 @@
   "maker_plants",
   "maker_plants_brush",
   "maker_presets",
+  "maker_real_place",
+  "maker_real_place_far",
   "maker_roofs",
   "maker_small_cranes",
   "maker_terrain",
@@ -8930,6 +9046,7 @@
   "model_update_safe",
   "motion_apart_on_the_way",
   "motion_cable_lift",
+  "motion_cable_run",
   "motion_doublearm",
   "motion_drawn",
   "motion_drive",
@@ -8983,6 +9100,7 @@
   "own_time_eevee",
   "own_time_preview",
   "panel_addon_guard",
+  "panel_ai_link",
   "panel_app_layout",
   "panel_client_unlock",
   "panel_folds",
@@ -9028,6 +9146,7 @@
   "review",
   "road_interchange_line",
   "road_junctions_line",
+  "road_shapes_line",
   "roads_edit_line",
   "roads_line",
   "rules_switch",
@@ -9049,6 +9168,7 @@
   "scene_outdoor_look",
   "scene_props",
   "scene_rail_tracks",
+  "scene_rail_works",
   "scene_render_view",
   "scene_render_view_window",
   "scene_sales",
@@ -9069,6 +9189,7 @@
   "scene_vehicles",
   "scene_vehicles_own",
   "scene_vehicles_row",
+  "scene_vehicles_train",
   "scene_vessel_motion",
   "scene_vessel_on_type",
   "scene_vessel_work",
@@ -9311,6 +9432,7 @@
    "motion.wading",
    "motion.ground_cut",
    "motion.slot",
+   "motion.cable_run",
    "animation.hand_keys",
    "animation.together",
    "animation.real_speed",
@@ -9508,6 +9630,7 @@
    "tour.make_5",
    "tour.make_6",
    "tour.go_shows",
+   "panel.ai_link",
    "demo.kit",
    "panel.addon_guard",
    "demo.cancel",
@@ -9567,10 +9690,14 @@
    "scene.water",
    "maker.generate",
    "maker.beach",
+   "maker.real_place",
    "scene.road_interchange",
    "scene.beach_waves",
+   "maker.real_place_far",
+   "scene.road_shapes",
    "scene.car_parks",
    "scene.rail_tracks",
+   "scene.rail_works",
    "app.client_pin",
    "lifting.sling_table",
    "lifting.steel_table",
@@ -9590,7 +9717,8 @@
    "scene.moving_water",
    "scene.vehicles",
    "scene.vehicles_own",
-   "scene.vehicles_row"
+   "scene.vehicles_row",
+   "scene.vehicles_train"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -9976,6 +10104,7 @@
     "motion.wading",
     "motion.ground_cut",
     "motion.slot",
+    "motion.cable_run",
     "animation.hand_keys",
     "animation.together",
     "animation.real_speed",
@@ -10173,6 +10302,7 @@
     "tour.make_5",
     "tour.make_6",
     "tour.go_shows",
+    "panel.ai_link",
     "demo.kit",
     "panel.addon_guard",
     "demo.cancel",
@@ -10232,10 +10362,14 @@
     "scene.water",
     "maker.generate",
     "maker.beach",
+    "maker.real_place",
     "scene.road_interchange",
     "scene.beach_waves",
+    "maker.real_place_far",
+    "scene.road_shapes",
     "scene.car_parks",
     "scene.rail_tracks",
+    "scene.rail_works",
     "app.client_pin",
     "lifting.sling_table",
     "lifting.steel_table",
@@ -10255,7 +10389,8 @@
     "scene.moving_water",
     "scene.vehicles",
     "scene.vehicles_own",
-    "scene.vehicles_row"
+    "scene.vehicles_row",
+    "scene.vehicles_train"
    ],
    "heavy": [
     "heavy.scene",
@@ -10348,6 +10483,7 @@
     "tour.road_vehicles",
     "tour.vehicle_own",
     "tour.vehicle_row",
+    "tour.vehicle_train",
     "tour.maker_plan",
     "tour.maker_workshop",
     "tour.outdoor_terrain",
@@ -10363,9 +10499,13 @@
     "tour.water_edge",
     "tour.moving_water",
     "tour.outdoor_beach",
+    "tour.real_place",
+    "tour.road_shapes",
+    "tour.real_place_far",
     "tour.beach_waves",
     "tour.car_parks",
     "tour.rail_tracks",
+    "tour.rail_works",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.maker_sawtooth",
@@ -10448,6 +10588,7 @@
     "tour.cable_lift",
     "tour.vehicle_ride_truck",
     "tour.into_the_sea",
+    "tour.cable_run",
     "tour.crane_road",
     "tour.vehicle_tyres",
     "tour.sea_cable",
@@ -10831,6 +10972,7 @@
    "motion.wading",
    "motion.ground_cut",
    "motion.slot",
+   "motion.cable_run",
    "animation.hand_keys",
    "animation.together",
    "animation.real_speed",
@@ -11028,6 +11170,7 @@
    "tour.make_5",
    "tour.make_6",
    "tour.go_shows",
+   "panel.ai_link",
    "demo.kit",
    "panel.addon_guard",
    "demo.cancel",
@@ -11087,10 +11230,14 @@
    "scene.water",
    "maker.generate",
    "maker.beach",
+   "maker.real_place",
    "scene.road_interchange",
    "scene.beach_waves",
+   "maker.real_place_far",
+   "scene.road_shapes",
    "scene.car_parks",
    "scene.rail_tracks",
+   "scene.rail_works",
    "app.client_pin",
    "lifting.sling_table",
    "lifting.steel_table",
@@ -11110,7 +11257,8 @@
    "scene.moving_water",
    "scene.vehicles",
    "scene.vehicles_own",
-   "scene.vehicles_row"
+   "scene.vehicles_row",
+   "scene.vehicles_train"
   ]
  }
 }

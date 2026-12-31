@@ -438,3 +438,18 @@ rough-ground crew bus on a MAN truck chassis: 35 seats, about 390 under the axle
 - American school bus: another world, only if he asks.
 
 **For the lead:** the apron bus needs its own body (3.0 m wide). Suggestion: not in 0888; a small task of its own when an airport scene is wanted.
+
+# 7 – Double-deckers and buses of about 1990 (for d; read on 29 Dec 2026)
+
+Read as in part 2: each photo worked out as a camera from known sizes (wheelbase, width 2,550, wheel centres, height), then points read off. Links only, no photo is kept here. Ours against every number:
+`tools/bus_measure_d.py all`; its results lie in `tasks/0888_page/d/*.json`.
+
+| Bus | Photos | Trust a size to |
+| --- | --- | --- |
+| Van Hool TDX27 Astromega (double-decker coach) | [front left](https://commons.wikimedia.org/wiki/File:Qbuzz_Qliner_7684.jpg), [front](https://commons.wikimedia.org/wiki/File:Van_Hool_TDX27_Astromega_01.jpg), [rear](https://commons.wikimedia.org/wiki/File:Van_Hool_TDX27_Astromega_02.jpg) | ± 30 on the front, ± 50 on the upper deck, ± 80 along the side |
+| Alexander Dennis Enviro400 (city double-decker) | [front left](https://commons.wikimedia.org/wiki/File:6529_YX17NFG_(50180756201).jpg), [rears](https://commons.wikimedia.org/wiki/File:Enviro_400_Rear_Ends_(14951171283).jpg) | ± 30 on the front, ± 50 behind |
+| DAF SB201, Hainje body; Den Oudsten (old city bus) | [front left](https://commons.wikimedia.org/wiki/File:GVU_CSA2_SB201_Stadsbus_Hainje_DAF.jpg), [museum bus](https://commons.wikimedia.org/wiki/File:Haags_Bus_Museum_175_BJ-PX-53.JPG), [B88](https://commons.wikimedia.org/wiki/File:B88.JPG) | ± 50 |
+| Van Hool T8 Alizée (old coach) | [front](https://commons.wikimedia.org/wiki/File:1990_Volvo_B10M-60-Van_Hool_T8_Alizee_C49F.jpg), [front left](https://commons.wikimedia.org/wiki/File:Van_Hool_T815_Alizee_in_Miechów.jpg), [rear](https://commons.wikimedia.org/wiki/File:Van_Hool_T815_Alizee_in_Miechów_-_rear.jpg) | ± 50 |
+
+**How far the screens of the two old ones lean** reads off the bar in the middle: it lies in the plane of the middle, so one photo is enough. City bus: 30 mm back at 1.66 m, 160 at 2.18 m, 380 at 2.60 m (6° below, 26° above), and the sign's box comes forward again over it. Coach: 6° all the way; its glass goes back about 250 mm round both ends.
+**Differs on purpose:** on the two old ones the front door stands where the frame of all buses puts it (30 – 55 cm further back on the city bus, 35 cm further forward on the coach).

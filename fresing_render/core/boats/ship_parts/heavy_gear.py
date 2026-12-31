@@ -197,6 +197,7 @@ def foremast(m, h, parts, many) -> list:
     parts += [PL.cyl("FOREMAST", "crane", (m, 0, 0), (m, 0, h), r, 8 if K.light() else 24, r2=.62 * r), PL.tube("MAST STAY", "crane", [(m - 2.2, 0, .1), (m, 0, .55 * h)], .13, 5 if K.light() else 12), PL.tube("MAST YARD", "crane", [(m, -1.6, .90 * h), (m, 1.6, .90 * h)], .07, 5 if K.light() else 10)]
     parts += [PL.slab("MAST SHELF", "crane", m - .1, m + 1.0, -.6, .6, .80 * h, .80 * h + .08, .01)]
     if not K.light():
+        parts.append(PL.slab("BELL BRACKET", "crane", m + .15, m + r + .35, -.075, .075, 2.94, 3.02, .01))
         many += [("hoop", {}, [(m - r - .04, 0, .3 + 3 * i, math.pi) for i in range(int((.8 * h) / 3))])]
         parts += [PL.tube("MAST RAIL", "crane", [(m + .1, -.55, .8 * h), (m + .1, -.55, .8 * h + 1), (m + .95, -.55, .8 * h + 1), (m + .95, .55, .8 * h + 1), (m + .1, .55, .8 * h + 1), (m + .1, .55, .8 * h)], .025, 5), PL.cyl("BELL", "bronze", (m + r + .25, 0, 2.6), (m + r + .25, 0, 2.95), .20, 16, r2=.10)]
     lamps += [F.nav(parts, "masthead", "masthead", (m + .7, 0, .8 * h + .35), d=.24, h=.3), F.nav(parts, "anchor", "round_white", (m, 0, h + .2), d=.2, h=.25)]
@@ -254,7 +255,7 @@ def _odds(k, many) -> list:
         out.append(PL.tube("ROPE BIGHT", "rope", [(1.0 * k + (.35 + .045 * t) * math.cos(t) * 1.5, s * (4.5 * k) + (.35 + .045 * t) * math.sin(t), .05 + .004 * t) for t in a], .045, 4))
         out += [PL.slab("TREAD", "gear", (-.9 + g) * k, (-.66 + g) * k, *sorted((s * .20 * k, s * .34 * k)), .06, .10, 0) for g in np.arange(0, 3.4, .30)]
         for j in range(2):                                             # pipes for deck water and hydraulics, on blocks
-            out.append(PL.tube("DECK PIPE", ("red", "winch")[j], [(-3.7 * k, s * (.95 + .14 * j) * k, .16), (-1.55 * k, s * (.95 + .14 * j) * k, .16), (-1.55 * k, s * (5.4 + .14 * j) * k, .16), (-.7 * k, s * (5.4 + .14 * j) * k, .16)], .045, 6))
+            out.append(PL.tube("DECK PIPE", ("red", "winch")[j], F.deck_run([(-3.7 * k, s * (.95 + .14 * j) * k, .16), (-1.55 * k, s * (.95 + .14 * j) * k, .16), (-1.55 * k, s * (5.4 + .14 * j) * k, .16), (-.7 * k, s * (5.4 + .14 * j) * k, .16)]), .045, 6))
         out += [PL.rbox("PIPE BLOCK", "gear", (.12, .42, .12), (-1.55 * k, s * y_ * k, .06), 0, 0) for y_ in (1.6, 2.9, 4.2)]
         out += [PL.cyl("BOTTLE", c, (-2.0 * k + .28 * i, s * 3.9 * k, .02), (-2.0 * k + .28 * i, s * 3.9 * k, 1.35), .11, 10, bevel=.04) for i, c in enumerate(("red", "winch", "red"))]
         out += [PL.rbox("VALVE STAND", "winch", (.55, .9, .95), (.95 * k, s * 5.7 * k, .48), .04, 1)] + [PL.tube("VALVE LEVER", "red", [(.95 * k + .1, s * 5.7 * k + g, .95), (.95 * k + .22, s * 5.7 * k + g, 1.28)], .018, 5) for g in (-.28, -.09, .09, .28)]

@@ -74,6 +74,57 @@ def test_item_to_checks_c1_and_c4(lib):
         L.wll_of(items["Test sling"], "basket")
 
 
+@pytest.mark.parametrize("units", ["kg lb m", ["lb", "kg", "m"], "kg ft m", "kg m ft"])
+def test_conflicting_units_also_refuse_charts_and_gear(units):
+    from fresing_render.core import lifting_gear, lifting_own, lifting_set, lifting_snap
+    with pytest.raises(L.LibraryError) as exc:
+        L.charts_of(crane(units=units))
+    why = str(exc.value)
+    for kind in ("shackle", "spreader_beam"):
+        d = {**L.new_item(kind, "", "Test gear", wll=3500), "units": units}
+        item = L.from_data(d)
+        assert item.problems == lifting_gear.gear_of(item).problems == [why]
+        with pytest.raises(L.LibraryError):
+            L.wll_of(item)
+        assert lifting_gear.gear_of(d).problems == [why]
+        assert lifting_set.numbers({"kind": kind, "ref": "test"}, lambda ref: d).problems == [why]
+        if kind == "shackle":
+            with pytest.raises(L.LibraryError, match=why):
+                lifting_snap.Shackle.of_item(d)
+        if kind == "spreader_beam":
+            with pytest.raises(lifting_own.OwnError) as exc:
+                lifting_own.read(d)
+            assert str(exc.value) == why
+
+
+def test_crane_supports_use_the_same_text_units_as_the_chart():
+    from types import SimpleNamespace
+    from fresing_render.core import lifting_path, lifting_reach
+    rig = SimpleNamespace(by={}, role={}, up_axis="Z")
+    supports = lifting_path.Supports(rig, crane(units="lb lb ft ft"))
+    assert supports.fm == 0.45359237 and supports.f_m == 0.3048
+    with pytest.raises(lifting_reach.ReachError, match="kg and lb"):
+        lifting_path.Supports(rig, crane(units="kg lb m"))
+
+
+@pytest.mark.parametrize("header", ["radius (m);capacity (kg) (lb)", "radius (ft/m);capacity (kg)",
+                                    "radius;still water (lb);Hs 1 m (kg)",
+                                    "radius;capacity (kg)\n4;3000\nradius;capacity (lb)"])
+def test_csv_conflicting_header_units(header):
+    entry = L.chart_csv(header + ("\n5;2000;1000" if "Hs" in header else "\n5;2000"))
+    assert not entry.charts and len(entry.errors) == 1 and "write only one" in entry.errors[0].lower()
+
+
+def test_one_unit_per_header_even_when_repeated_or_in_a_tilt_table():
+    from fresing_render.core import lifting_frame
+    assert L.chart_csv("radius (ft ft);capacity (kg kg)\n5;2000").charts[0].capacity == [2000]
+    got, errors = lifting_frame.csv_tables("tilt;still (kg/lb)\n5;2000")
+    assert not got and len(errors) == 1 and "kg and lb" in errors[0]
+    # The tilt reader converts each column separately.
+    got, errors = lifting_frame.csv_tables("tilt;still (kg);moving (lb)\n5;2000;1000")
+    assert not errors and got[0]["still"] == [2] and got[0]["moving"] == pytest.approx([0.453592])
+
+
 def test_units_feet_pounds_convert(lib):
     d = crane(units={"mass": "lb", "length": "ft"},
               charts=[{"config": {"boom": 100}, "radius": [20, 30], "capacity": [20000, 15000]}])

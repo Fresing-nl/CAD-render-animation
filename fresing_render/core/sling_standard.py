@@ -321,24 +321,11 @@ NO_UNITS = ("The table does not say its units: it needs \"units\": {\"mass\": \"
 def units(data: dict) -> tuple:
     """(mass unit, length unit) the table's WLLs and lengths are in. Never guessed: ``StandardError`` when the file does
     not say them, or names one the app does not know."""
-    from . import lifting
     from . import lifting_library as LL
-    u = data.get("units")
-    if isinstance(u, dict):
-        said = u.get("mass") is not None and u.get("length") is not None
-    elif isinstance(u, (list, tuple, str)):
-        parts = [p for p in (re.split(r"[\s,;/]+", u) if isinstance(u, str) else u) if isinstance(p, str)]
-        said = any(p in lifting.MASS_UNITS for p in parts) and any(p in lifting.LENGTH_UNITS for p in parts)
-    else:
-        said = False
-    if not said:
-        raise StandardError(NO_UNITS)
     try:
-        return LL.units_of(data)
+        return LL.units_of(data, missing=NO_UNITS)
     except LL.LibraryError as exc:
         raise StandardError(str(exc)) from None
-    except TypeError:
-        raise StandardError(NO_UNITS) from None
 
 
 def _tonnes(x, unit: str) -> float:
@@ -574,6 +561,21 @@ def same_table(std: Standard, sid: str, name: str = "") -> bool:
     """Is this the table with that id – and that name, when one is given: a table saved under another name before task
     0833c kept the old one's id, and is another table all the same."""
     return std.id == sid and (not name or _same_name(std.name, name))
+
+
+def stamp_conflict(stamp, items) -> str:
+    """Only the version that supplied this leg can disqualify its saved rating. A missing folder is harmless."""
+    if not isinstance(stamp, dict):
+        return ""
+    for item in items:
+        if item.kind != KIND or not getattr(item, "unit_conflict", ""):
+            continue
+        d = item.data
+        sid = d.get("id") or "name:" + item.name
+        if (stamp.get("id") == sid and _same_name(stamp.get("name"), item.name)
+                and stamp.get("version") == d.get("version", 1)):
+            return item.unit_conflict
+    return ""
 
 
 def key_of(std: Standard, standards) -> str:

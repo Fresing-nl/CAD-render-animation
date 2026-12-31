@@ -187,7 +187,8 @@ def test_every_metre_and_every_sleeper_is_there_once():
     assert sum(c.metres for c in cells.values()) == pytest.approx(sum(t.length for t in w.tracks.values()), abs=1e-6)
     p = [c.points for c in cells.values()]
     n = {k: sum(int((q["kind"] == k).sum()) for q in p) for k in range(4)}
-    assert n[T.TIE] == sum(len(w.own_sleepers(i)) for i in w.tracks)
+    bare = sum(int((q["kind"] == T.BARE).sum()) for q in p)          # those that lie in a turnout's stones: laid there, not twice (task 0904d)
+    assert bare > 0 and n[T.TIE] + bare == sum(len(w.own_sleepers(i)) for i in w.tracks)
     assert n[T.BEARER] == sum(len(w.gear(i).sleepers) for i in w.nodes) > 20
     for c in cells.values():
         assert np.abs(c.mesh["co"][:, :2]).max() < T.CELL       # near its own middle, wherever that lies

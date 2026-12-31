@@ -249,16 +249,16 @@ def view_size_export(ctx):
     return f"5 000 × 3 000 × 500 mm; STL {n} triangles, OBJ and .glb with {len(doc['materials'])} colours, no pictures"
 
 
-def _print_set_changes(folder: str) -> None:
+def _print_set_changes(folder: str, marks: list) -> None:
     """Task 0935: the made set once more, put in the place of itself – first with a file of it open, as a slicer holds it."""
     import shutil
 
     from ...core import print_set as S
 
     def again():
-        new = S.fresh(folder)
+        new = S.fresh(folder, marks)
         shutil.copytree(folder, new, dirs_exist_ok=True)
-        return S.put(new, folder)
+        return S.put(new, folder, marks)
 
     def whole(f):
         got = S.read(f)
@@ -307,7 +307,7 @@ def view_print_model(ctx):
     missing = [f for f in got["files"] if not os.path.isfile(os.path.join(folder, f))]
     _check(not missing, f"not written: {missing}")
     _check(any(f.endswith(".pdf") for f in got["files"]), "no picture sheet")
-    _print_set_changes(folder)
+    _print_set_changes(folder, print_model.marks())
     return f"{len(got['pieces'])} closed pieces, 4 joints with at least {min(v for v in room.values() if v is not None):.2f} mm"
 
 
@@ -3457,6 +3457,78 @@ def _move_store(scene, M, V, bid):
     return step, max(down, _time.perf_counter() - t0)
 
 
+@line("maker.real_place", "Real place: a village made from a map file, the machine on its meadow", "0.2.747",
+      what="Fresing > Surroundings maker…, Outdoor > Real place…: the invented village that ships with the app read from its "
+           "map file (nothing is asked on the network), 300 x 300 m made in steps – ground, streets, crossings, plants, "
+           "houses –, stopped halfway first (the project must be as it was), made, the test crane put on the meadow; "
+           "rendered small (processor, draft): judge the houses along the street, the crane on the grass, the small line "
+           "that names OpenStreetMap at the top left", order=2597)
+def maker_real_place(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import make_place as MP, ops_real_place as O
+    scene = ctx.fresh(CRANE_A)
+    _check(hasattr(bpy.ops.fresing, "place_make"), "the Real place page's Make this place button is missing")
+    n = len(bpy.data.objects)
+    k = O.test_kept()
+    j = MP.start(scene, k.make, k.square)
+    j._thread.join()
+    while j.running and j.share < MP.WORK + 0.2 * MP.PUT:
+        MP.step(j)
+    _check(j.putting, f"the place was not being put down: {j.error or j.state}")
+    MP.cancel()
+    _check(len(bpy.data.objects) == n and len(bpy.data.scenes) == 1 and not MP.made(scene),
+           "after Cancel something of the half-made place is left in the project")
+    t0 = _time.perf_counter()
+    O.set_up_test(scene)
+    ctx.metric("real_place.make", _time.perf_counter() - t0, "s")
+    ctx.metric("real_place.longest_step", MP.TIMES["longest"], "s")
+    note = O.check_test(scene)
+    scene.camera = O.test_camera(scene, "PC check real place")
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "maker_real_place", "A village from a map file, the crane on its meadow (processor, draft)",
+                      model_check=False)
+    _check(scene.render.use_stamp and "OpenStreetMap" in scene.render.stamp_note_text,
+           "the picture does not name OpenStreetMap")
+    return f"{note}; made in {MP.TIMES['all']:.1f} s, longest step {MP.TIMES['longest']:.1f} s; render {info['seconds']} s"
+
+
+@line("maker.real_place_far", "The far land behind a real place: hills, woods, towns and a lake to the horizon", "0.2.747",
+      what="Fresing > Surroundings maker…, Outdoor > Real place… > 6 The far land: the invented village with an invented land behind it "
+           "(nothing is asked on the network), the ground raised at the square's edge (the land behind must follow without a gap), "
+           "Land to the horizon taken off (it must go) and made again; rendered small (processor, draft): judge the join behind the last "
+           "houses, the lake, the town and the mountains in the haze", order=2598)
+def maker_real_place_far(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import maker_terrain as MT, ops_real_place as O, place_far as PL
+    scene = ctx.fresh(CRANE_A)
+    _check(hasattr(bpy.ops.fresing, "place_far"), "the Real place page's button Get the far land is missing")
+    O.set_up_test(scene, far=True)
+    note = O.check_far(scene)
+    for name, v in PL.TIMES.items():
+        if name in ("work", "put"):
+            ctx.metric("real_place_far." + name, v, "s")
+    t = MT.current(scene)
+    t.base[:30, 40:120] += 3.0
+    t.refresh_all()
+    MT.update(scene)
+    O.check_far(scene)
+    scene.fresing.maker.place_far = False
+    _check(not PL.stands(scene), "the far land stayed when Land to the horizon was taken off")
+    scene.fresing.maker.place_far = True
+    O.set_up_test(scene, far=True)
+    O.far_camera(scene, "PC check far land")
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "maker_real_place_far", "The far land behind the village (processor, draft)", model_check=False)
+    return f"{note}; worked out in {PL.TIMES['work']:.1f} s, put down in {PL.TIMES['put']:.1f} s; render {info['seconds']} s"
+
+
+
 @line("maker.without_model", "Surroundings maker without a model: the place first, the machine later", "0.2.577",
       what="An empty project: a 30 x 20 m workshop made with Make the workshop (its middle on the origin), the side "
            "panel's sections that light up (5 Scene & Render, not 2 Structure), Make > Picture of the workshop alone "
@@ -3966,15 +4038,57 @@ def road_junctions_line(ctx):
     scene = bpy.context.scene
     _check(OR.snapshot(scene) == want, "the roads and junctions differ after saving and opening")
     _check(MR.ground_missing(scene) == 0, "after opening the project the ground under a road has a hole")
-    cameras.add_camera(scene, "HIGH", 35.0, "PC check junctions", points=MR.junction_view(scene))
     s = scene.fresing
-    _small_output(s)
+    _small_output(s)                                              # (first: a new format frames the model again)
+    cameras.add_camera(scene, "HIGH", 35.0, "PC check junctions", points=MR.junction_view(scene))
     s.use_gpu = False
     pic_path = os.path.join(ctx.work, "scene_road_junctions.png")
     info = render.render_still(scene, s, "draft", filepath=pic_path)
     ctx.picture(pic_path, "scene_road_junctions", "A crossing and a roundabout on the ground (processor, draft)",
                 model_check=False)
     return f"{note}; moving the roundabout {drag:.2f} s; render {info['seconds']} s"
+
+
+@line("scene.road_shapes", "Outdoor > Roads: two roads that cross, what fits there, and a change of shape", "0.2.745",
+      what="The Roads step (task 0629f) through its own functions, on the test crane's terrain, which grows for it: a motorway, a "
+           "country road drawn over it at an angle, What fits here (the shapes with their size, height and metres of bridge), a half "
+           "cloverleaf put on the two roads; then larger, the motorway on top, three lanes each way (the time of each), and another "
+           "shape. No hole and no ground showing through; every sentence about a limit; rendered small (processor, draft): "
+           "judge the two loops beside the bridge, the roundabouts, the signs at the exits and the arrows on the exit lanes",
+      order=2598)
+def road_shapes_line(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import cameras, maker_roads as MR, ops_maker_interchange as OI, ops_maker_roads as OR, render
+    scene = ctx.fresh(CRANE_A)
+    t0 = _time.perf_counter()
+    iv, rows = MR.set_up_crossing(scene, "half_across", step=2.0)
+    ctx.metric("roads.crossing", _time.perf_counter() - t0, "s")
+    fits = [d for d in rows if d["why"] is None]
+    _check(len(fits) >= 4, f"only {len(fits)} shapes fit on open ground")
+    size = [d["long"] * d["wide"] for d in fits]
+    _check(size == sorted(size), "the shapes are not in order, smallest first")
+    _check(all(OI.row_words(d) for d in fits), "a row has no words")
+    first = MR.check_interchange(scene)
+    times = []
+    for change in ({"size": 1.2}, {"size": 1.0, "top": "motorway"}, {"form": "diamond", "top": "second", "lanes": 3}):
+        t0 = _time.perf_counter()
+        OR.change_interchange(scene, iv.id, **change)
+        times.append(_time.perf_counter() - t0)
+        MR.check_interchange(scene)
+    ctx.metric("roads.interchange_change", max(times), "s")
+    OR.change_interchange(scene, iv.id, form="half_across", lanes=2)
+    s = scene.fresing
+    _small_output(s, 960, 540)                                              # (first: a new format frames the model again)
+    cameras.add_camera(scene, "HIGH", 35.0, "PC check shapes", points=MR.interchange_view(scene, 200.0))
+    s.use_gpu = False
+    pic_path = os.path.join(ctx.work, "scene_road_shapes.png")
+    info = render.render_still(scene, s, "draft", filepath=pic_path)
+    ctx.picture(pic_path, "scene_road_shapes", "A half cloverleaf put on two roads (processor, draft)", model_check=False)
+    bpy.context.view_layer.update()
+    return f"{len(fits)} shapes fit; {first}; slowest change {max(times):.1f} s; render {info['seconds']} s"
 
 
 @line("scene.road_interchange", "Outdoor > Roads: a motorway with an interchange, and a bridge", "0.2.729",
@@ -4032,9 +4146,9 @@ def road_interchange_line(ctx):
     scene = bpy.context.scene
     _check(OR.snapshot(scene) == want, "the roads and the interchange differ after saving and opening")
     _check(MR.ground_missing(scene, most=1000) == 0, "after opening the project the ground under a road has a hole")
-    cameras.add_camera(scene, "HIGH", 35.0, "PC check interchange", points=MR.interchange_view(scene))
     s = scene.fresing
-    _small_output(s)
+    _small_output(s, 960, 540)                                              # (first: a new format frames the model again)
+    cameras.add_camera(scene, "HIGH", 35.0, "PC check interchange", points=MR.interchange_view(scene))
     s.use_gpu = False
     pic_path = os.path.join(ctx.work, "scene_road_interchange.png")
     info = render.render_still(scene, s, "draft", filepath=pic_path)
@@ -4676,6 +4790,41 @@ def scene_rail_tracks(ctx):
     return f"{note}; a point moved in {drag:.2f} s; render {info['seconds']} s"
 
 
+@line("scene.rail_works", "Railway bridges and tunnels: a tunnel, a bridge over a street, a steel bridge, one changed", "0.2.741",
+      what="Fresing > Surroundings maker…, Outdoor > 10 Railway tracks, Put it on a track through its own functions, beside the test crane on its terrain: a "
+           "tunnel through a hill, a concrete bridge over a street, a steel one over a hollow; the steel one made a lattice bridge (the time) and back; saved "
+           "and opened again; rendered small (processor, draft): judge the open tunnel mouth, no ground on the street, the track without a gap on the bridges",
+      order=2599)
+def scene_rail_works(ctx):
+    import bpy
+
+    from ...blender import cameras, maker_rail_works as K, maker_rails as M
+    scene = ctx.fresh(CRANE_A)
+    _check(hasattr(bpy.ops.fresing, "rail_work_put"), "Put it on a track is missing on the Outdoor tab")
+    t0 = time.perf_counter()
+    K.example(scene)
+    ctx.metric("rail_works.make", time.perf_counter() - t0, "s")
+    note = K.check_example(scene)
+    _update()
+    blend = os.path.join(ctx.work, "bridges.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(K.check_example(scene) == note, "the bridges are other ones after opening the project again")
+    scene.camera = cameras.add_camera(scene, "HIGH", 35.0, "PC check bridges", points=K.example_view(scene))
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "rail_works", "A tunnel and a bridge over a street (processor, draft)", model_check=False)
+    before, wid = M.snapshot(scene), M.kept(scene).works[-1].id
+    t0 = time.perf_counter()
+    K.change(scene, wid, kind="truss")
+    took = time.perf_counter() - t0
+    ctx.metric("rail_works.change", took, "s")
+    _check(K.get(scene, wid).kind == "truss", "the steel bridge did not become a lattice bridge")
+    M.put_back(scene, before)
+    _check(K.check_example(scene) == note, "the steel bridge did not come back")
+    return f"{note}; another kind in {took:.2f} s; render {info['seconds']} s"
+
+
 @line("scene.vehicles_own", "Own vehicles: one of every type saved as a file, read back and put down; the page's picture timed", "0.2.713",
       what="A vehicle of every type is saved as Save as mine… does (in the check's own folder), read back the same, copied and renamed; one is put down "
            "from its file; the time until the page shows another colour, another grille and another body", order=2650.5)
@@ -4715,6 +4864,23 @@ def scene_vehicles_row(ctx):
     cam.location.y, cam.data.lens = cam.location.y - 40.0, 62.0          # (they stand 40 m beside the test crane)
     _update()
     _cpu_still(ctx, scene, "vehicles_row", "Truck and trailer (processor, draft)", False)
+    return note
+
+
+@line("scene.vehicles_train", "Train: put together, saved as one, put down on one click, two wagons less, at random by use", "0.2.742",
+      what="On the vehicle page's rules a locomotive gets five container wagons and one in two halves; saved as one file and read back; the whole train put down twice, with "
+           "the time of the first and the second one; two wagons fewer, still coupled; a train at random for every use; rendered small (processor, draft): judge the gaps "
+           "between the vehicles and the containers on the wagons", order=2650.75)
+def scene_vehicles_train(ctx):
+    from ...blender import ops_vehicles as O, vehicle_rail as VR
+    scene = ctx.fresh(CRANE_A)
+    note = VR.trial(scene, ctx.work, (8.0, -40.0), lambda name, s: ctx.metric(f"vehicles.{name}", s, "s"))
+    _small_output(scene.fresing)
+    _update()
+    cam = O.test_camera(scene, "Train")
+    cam.location.y, cam.data.lens = cam.location.y - 40.0, 40.0          # (it stands 40 m beside the test crane)
+    _update()
+    _cpu_still(ctx, scene, "vehicles_train", "Train (processor, draft)", False)
     return note
 
 

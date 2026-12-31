@@ -17,7 +17,7 @@ def high(v):
 
 def swing(b, share):
     """The whole side as one stiff wall on two arms: it swings out and up and comes to lie flat above the roof's edge."""
-    h, z0, z1, a, e, node = b.h, .055, b.top - .135, .075, b.L - .115, "wall_l"
+    h, z0, z1, a, e, node = b.h, b.hem(.055), b.top - .135, .075, b.L - .115, "wall_l"
     b.across("BOX WALL", "body", rect(a, z0, e, z1, .02, 3), h - .034, h - .004, both=True, node=node)
     for z in (z0, z1 - .075):
         b.box("WALL FRAME", "alu", (a - .004, e + .004), (h - .042, h + .004), (z, z + .075), .008, both=True, node=node)
@@ -45,9 +45,9 @@ def shutters(b, is_open):
     at, h, z0, z1 = np.linspace(.06, b.L - .10, n + 1), b.h, .215, b.top - .15
     for d in at[1:-1]:
         if not b.near:
-            b.box("BAY POST", "alu", (d - .045, d + .045), (h - .08, h), (.06, z1 + .02), 0, both=True, seg=0)
+            b.box("BAY POST", "alu", (d - .045, d + .045), (h - .08, h), (max(.06, b.tyre_at(d, .05)), z1 + .02), 0, both=True, seg=0)
             continue
-        b.upright("BAY POST", "alu", [(d - .045, h - .08), (d - .045, h - .010), (d - .035, h), (d + .035, h), (d + .045, h - .010), (d + .045, h - .08)], .06, z1 + .02, both=True)
+        b.upright("BAY POST", "alu", [(d - .045, h - .08), (d - .045, h - .010), (d - .035, h), (d + .035, h), (d + .045, h - .010), (d + .045, h - .08)], max(.06, b.tyre_at(d, .05)), z1 + .02, both=True)
     pitch = .058 if b.v.close else .28
     for k, (a, e) in enumerate(zip(at, at[1:])):
         a, e = a + .048, e - .048
@@ -93,4 +93,4 @@ FIELDS = (Field("look", "Sides", (Option("swing", "Wall that swings up", 3), Opt
           height(2.2, 2.8), Field("open", "Stands", (Option("closed", "Closed", 12), Option("side", "Sides open", 0), Option("rear", "Open at the rear", 0), Option("all", "Everything open", 0))),
           Field("cargo", "Inside", (Option("crates", "Crates on pallets", 3), Option("none", "Empty", 1))))
 MODULE = Body("beverage", "Beverage body", make, weight=1.5, fields=FIELDS, length=(4.8, 9.6, .05, 7.3), high=lambda v: SUB + high(v), width=lambda v: W, floor_at=FLOOR, bearing=bearing,
-              gives=("floor", "closed"), mass=lambda v: .6 + .26 * v.bed, asks=("bed",), usual=REAR)
+              gives=("floor", "closed"), mass=lambda v: .6 + .26 * v.bed, asks=("bed", "tyres_up"), over_tyres=.10, usual=REAR)

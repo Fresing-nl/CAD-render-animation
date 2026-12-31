@@ -26,14 +26,18 @@ from __future__ import annotations
 
 import contextlib
 import errno
+import functools
+import hashlib
 import importlib
 import json
 import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
+from types import SimpleNamespace
 
 import bpy
 
@@ -74,11 +78,136 @@ _EXPECT_SENT: dict = {}                    # task 0852g: job id -> what this app
 _PACES: dict = {}                          # task 0567: job id -> the graphics-card limits it was given (this app)
 
 
+# 1013e. Blender writes even SKIP_SAVE collections, and libraries.write (Copy)
+# and recovery files bypass save_pre. A PC row in the scene is only an anonymous
+# handle for the UIList and Blender undo. Its contents live here until load.
+_ROWS: dict = {}
+_SLOTS: dict = {}            # current handle per job, reused across moves and list rebuilds
+_SAVING: dict = {}
+_LOCAL_CHANGES: set = set()  # jobs added or removed here since opening this file
+
+
+class QueueRow:
+    """The same row API for the PC panel and a background project's own saved jobs."""
+
+    def __getattribute__(self, key):
+        if key in type(self).__annotations__:
+            row = _ROWS.get(self.get("_queue_slot"))
+            if row is not None:
+                return getattr(row, key)
+        value = super().__getattribute__(key)
+        if key == "project" and not value and not pc_mode():
+            return project_ident()      # a project-only row follows its file through Save As and moves
+        return value
+
+    def __setattr__(self, key, value):
+        if key in type(self).__annotations__:
+            row = _ROWS.get(self.get("_queue_slot"))
+            if row is not None:
+                # Blender undoes a rename or a change to the shot by restoring
+                # the previous handle. Progress updates need no undo history.
+                if key in (*qs.SPEC_KEYS, "piece_first", "piece_last") and getattr(row, key) != value:
+                    row = SimpleNamespace(**vars(row))
+                    self["_queue_slot"] = _remember(row.job_id, row)
+                setattr(row, key, value)
+                return
+        super().__setattr__(key, value)
+
+
+def _remember(jid, values):
+    slot = _SLOTS[jid] = uuid.uuid4().hex
+    _ROWS[slot] = values
+    return slot
+
+
+def _new_row(s, jid):
+    row = s.queue.add()
+    if not pc_mode():
+        return row
+    if jid not in _SLOTS:
+        _remember(jid, SimpleNamespace(**{key: getattr(row, key) for key in type(row).__annotations__}))
+    row["_queue_slot"] = _SLOTS[jid]
+    return _ROWS[_SLOTS[jid]]
+
+
+def before_save():
+    """Leave no panel rows in any local scene, even for an automatic backup."""
+    for scene in bpy.data.scenes:
+        if scene.library is not None:
+            continue
+        s = scene.fresing
+        if pc_mode():
+            slots = [j.get("_queue_slot") for j in s.queue]
+            if slots or s.queue_dir or s.queue_pid:
+                _SAVING[scene.session_uid] = slots, s.queue_dir, s.queue_pid
+                s.queue.clear()
+                s.property_unset("queue_dir")
+                s.property_unset("queue_pid")
+        else:
+            _discard_foreign(scene)
+
+
+def after_save():
+    """Restore the same view even when Save failed or the store is busy. Never push an empty view."""
+    if not _SAVING:
+        return
+    try:
+        for scene in bpy.data.scenes:
+            if scene.session_uid not in _SAVING:
+                continue
+            slots, folder, pid = _SAVING[scene.session_uid]
+            s = scene.fresing
+            if folder:
+                s.queue_dir = folder
+            if pid:
+                s.queue_pid = pid
+            for slot in slots:
+                if slot in _ROWS:
+                    s.queue.add()["_queue_slot"] = slot
+    except Exception:
+        # A partial restore cannot count as Remove. Repopulate at the next poll.
+        _MIRRORED.clear()
+        _PULLED.update(stamp=None, scene="")
+        raise
+    finally:
+        _SAVING.clear()
+
+
+def _discard_foreign(scene):
+    """Background projects keep their own rows, including old ones without a project."""
+    jobs = scene.fresing.queue
+    for i in reversed(range(len(jobs))):
+        job = jobs[i]
+        if job.get("_queue_slot"):
+            jobs.remove(i)
+        elif job.is_property_set("project"):
+            if job.project and not qs.same_project(job.project, project_ident()):
+                jobs.remove(i)
+            else:
+                job.property_unset("project")
+
+
+def loaded():
+    """An old mirror is never a source of jobs, even if queue.json is temporarily busy."""
+    _SAVING.clear()
+    _ROWS.clear()
+    _SLOTS.clear()
+    for scene in bpy.data.scenes:
+        if scene.library is None:
+            if pc_mode():
+                scene.fresing.queue.clear()
+                scene.fresing.property_unset("queue_dir")
+                scene.fresing.property_unset("queue_pid")
+            else:
+                _discard_foreign(scene)
+
+
 def use_store(path: str = "", pc: bool | None = True) -> None:
     """Tests: the PC queue in ``path`` (pc=None, path='': back to the default)."""
     _MODE.update(pc=pc, path=path)
     _MIRRORED.clear()
     _REMOVED_HERE.clear()
+    _LOCAL_CHANGES.clear()
     _PULLED.update(stamp=None, scene="")
     _RUN["last"] = None
 
@@ -330,11 +459,11 @@ def _fill(row, j: dict) -> None:
 
 def pull(scene, force: bool = False) -> bool:
     """The shown list = the PC queue (every project's jobs, in their order). True when it changed."""
-    if not pc_mode() or scene is None:
+    if not pc_mode() or scene is None or _SAVING:
         return False
     path = store_path()
     stamp = qs.stamp(path)
-    if not force and _PULLED["stamp"] == stamp and _PULLED["scene"] == scene.name:
+    if not force and _PULLED["stamp"] == stamp and _PULLED["scene"] == scene.session_uid:
         return False
     try:
         data = qs.view(path)                       # task 0551a: read-only, no copy; a busy file keeps the list
@@ -346,20 +475,21 @@ def pull(scene, force: bool = False) -> bool:
     s = scene.fresing
     sel = s.queue[s.queue_index].job_id if 0 <= s.queue_index < len(s.queue) else ""
     ids = [j["id"] for j in data["jobs"]]
-    if [r.job_id for r in s.queue] != ids:
+    if [r.job_id for r in s.queue] != ids or any(r.get("_queue_slot") not in _ROWS for r in s.queue):
         s.queue.clear()
         for j in data["jobs"]:
-            _fill(s.queue.add(), j)
+            _fill(_new_row(s, j["id"]), j)
     else:
         for row, j in zip(s.queue, data["jobs"]):
-            _fill(row, j)
+            slot = _SLOTS[j["id"]] = row["_queue_slot"]
+            _fill(_ROWS[slot], j)
     if sel in ids and s.queue_index != ids.index(sel):
         s.queue_index = ids.index(sel)
     elif s.queue_index >= len(ids) and ids:
         s.queue_index = len(ids) - 1
     _MIRRORED.clear()
     _MIRRORED.update(ids)
-    _PULLED.update(stamp=stamp, scene=scene.name)
+    _PULLED.update(stamp=stamp, scene=scene.session_uid)
     return True
 
 
@@ -380,12 +510,29 @@ def _edited(data: dict, rows: dict, own_ids: set) -> dict:
     return out
 
 
+def after_undo(scene):
+    """Undo can predate the first pull or a job arriving from another window.
+    Only a local Add or Remove can explain a missing job. Keep this true even
+    when the store is busy now and the timer has to do the next push."""
+    if scene is None or _SAVING:
+        return
+    _MIRRORED.intersection_update(_LOCAL_CHANGES | {r.job_id for r in scene.fresing.queue})
+    push(scene)
+    pull(scene, force=True)
+    if current(scene)[1]:
+        sync(scene)
+
+
 def push(scene, others: bool = False) -> list[str]:
     """The open project's own changes to the shown list go into the PC queue: rows taken out (the Remove buttons,
     an undo of an Add) leave it, rows an undo of a Remove brought back return. ``others``: rows of other projects
     taken out count too (the Remove buttons; never after an undo, which can bring back a list from before another
     project's job came in). Returns the ids taken out."""
-    if not pc_mode() or scene is None:
+    if not pc_mode() or scene is None or _SAVING:
+        return []
+    # A newly active scene may never have shown the queue. An empty panel
+    # here does not mean Remove, even if the previous scene showed every job.
+    if _PULLED["scene"] and _PULLED["scene"] != scene.session_uid:
         return []
     path = store_path()
     s = scene.fresing
@@ -420,6 +567,7 @@ def push(scene, others: bool = False) -> list[str]:
         qs.edit(path, change)
     except qs.Busy:
         return []
+    _LOCAL_CHANGES.update(gone)
     _REMOVED_HERE.update(gone)
     _REMOVED_HERE.difference_update(j["id"] for j in new)
     _MIRRORED.difference_update(gone)
@@ -435,7 +583,7 @@ def push(scene, others: bool = False) -> list[str]:
 
 def refresh(scene) -> None:
     """push, pull and the running renderer's progress: what the panel shows (the timer, a load, an undo)."""
-    if not pc_mode() or scene is None:
+    if not pc_mode() or scene is None or _SAVING:
         return
     push(scene)
     pull(scene)
@@ -591,6 +739,7 @@ def remove_jobs(scene, ids) -> None:
         skip(scene, jid)
     if pc_mode():
         qs.edit(store_path(), lambda d: qs.remove(d, ids))
+        _LOCAL_CHANGES.update(ids)
         _REMOVED_HERE.update(ids)
         _MIRRORED.difference_update(ids)
         pull(scene, force=True)
@@ -637,6 +786,7 @@ def on_load(scene) -> None:
         return
     _MIRRORED.clear()
     _REMOVED_HERE.clear()
+    _LOCAL_CHANGES.clear()
     _PULLED.update(stamp=None, scene="")
     _IDENT["uid"] = ""                                            # task 0551a: a new unsaved project, a new key
     note_loaded()
@@ -661,9 +811,8 @@ def films_of(scene, project: str, kit: str) -> list[dict]:
     for job in scene.fresing.queue:
         if job.status != "WAITING":
             continue
-        job.project = project
         d = _job_dict(scene, job)
-        d.update(name=qs.project_name(project, _model_stem(scene)), blend="", session="", handed=kit or "demo",
+        d.update(project=project, name=qs.project_name(project, _model_stem(scene)), blend="", session="", handed=kit or "demo",
                  status="WAITING", progress=0.0, message="Waiting", output="")
         out.append(d)
     return out
@@ -805,8 +954,9 @@ def add_job(scene, kind: str, shot: str = "", animation: str = "", quality: str 
     """``scheme``: a paint scheme the job renders in (task 0074); the open project keeps its colours. ``extra``: an
     INSTRUCTIONS job's plain data (task 0534: the view, the form's choices and the steps)."""
     s = scene.fresing
-    job = s.queue.add()
-    job.job_id = uuid.uuid4().hex[:8]
+    jid = uuid.uuid4().hex[:8]
+    job = _new_row(s, jid)
+    job.job_id = jid
     job.kind = kind
     job.shot = shot
     job.animation = animation
@@ -825,7 +975,8 @@ def add_job(scene, kind: str, shot: str = "", animation: str = "", quality: str 
         job.piece_first, job.piece_last = piece_of(s.animations.get(animation))
     relabel(job)
     job.status = "WAITING"
-    job.project = project_ident(create=True)     # task 0515: the job's project in the PC's one queue
+    if pc_mode():
+        job.project = project_ident(create=True)  # a project-only row travels with its file, even after a move
     from . import render_pace                    # task 0567: the graphics card's limits this job keeps
     _PACES[job.job_id] = render_pace.for_new_job()
     s.queue_index = len(s.queue) - 1
@@ -838,6 +989,7 @@ def add_job(scene, kind: str, shot: str = "", animation: str = "", quality: str 
             s.queue_index = min(s.queue_index, max(0, len(s.queue) - 1))
             raise
         _MIRRORED.add(job.job_id)
+        _LOCAL_CHANGES.add(job.job_id)
         _PULLED["stamp"] = None
         _DIRTY.add(project_ident())
         _snapshot_soon()                             # copy-on-add: the job renders the project as it is now
@@ -862,10 +1014,12 @@ def piece_label(job) -> str:
         return ""
     from ..core import estimate
     from . import animation
-    scene = job.id_data
+    scene = getattr(job, "id_data", bpy.context.scene)
     anim = scene.fresing.animations.get(job.animation) if isinstance(scene, bpy.types.Scene) else None
     fps = animation.fps_of(anim) if anim is not None else 25
     frames = animation.frame_of(anim, animation.length_seconds(anim)) if anim is not None else job.piece_last + 1
+    if not piece_fits(job.piece_first, job.piece_last, frames):
+        return " (this piece no longer fits the film)"
     a, b = estimate.piece_seconds(job.piece_first, job.piece_last, fps, frames)
     return f" ({a:.1f} – {b:.1f} s)"
 
@@ -882,6 +1036,21 @@ SHOT_FRAME = "fr_frame"          # on a hidden saved scene: the frame "Add image
 SHOT_FILM = "fr_film"            # on a hidden saved scene: the built animation whose frame it shows (task 0952)
 
 
+SHOT_DRIVES = "fr_queue_drives"  # derived from just the drives used in this film
+
+
+def _drive_mark(scene, film):
+    s = scene.fresing
+    a = s.animations.get(film) or s.animations.get(s.anim_baked)
+    steps = []
+    for b in a.blocks if a else ():
+        if b.enabled and b.kind == "DRIVE":
+            it = s.drives.get(b.drive)
+            path = (it.data, it.speed, it.radius, it.ride, tuple(it.front), it.thing.name if it.thing else "") if it else None
+            steps.append((b.start, b.duration, a.fps, path))
+    return hashlib.sha256(repr(steps).encode()).hexdigest() if steps else ""
+
+
 def mark_view(scene, shot) -> None:
     """``shot`` was stored by "Current view" (or "Every weather"): hidden from the scene list, with the frame shown and, in a
     built animation, which one and where its video has the floor."""
@@ -892,6 +1061,7 @@ def mark_view(scene, shot) -> None:
         shot[FLOOR_PIN] = floor_z
     if scene.fresing.anim_baked:
         shot[SHOT_FILM] = scene.fresing.anim_baked
+        shot[SHOT_DRIVES] = _drive_mark(scene, scene.fresing.anim_baked)
 
 
 def animation_floor_z(scene):
@@ -916,11 +1086,10 @@ def animation_floor_z(scene):
 
 
 def view_camera(scene):
-    """The camera "Add image" stores: the active camera, or, while a built animation moves the camera, a still copy
-    of it as it is at this frame (bug hunt row 7: the queue clears the keys, and the animation camera with them)."""
+    """Freeze the current framing, including an ordinary camera the user can still move or zoom."""
     cam = scene.camera
-    if cam is None or not cam.get("fr_anim_camera") or not scene.fresing.anim_baked:
-        return cam
+    if cam is None:
+        return None
     from . import cameras
     bpy.context.view_layer.update()
     data = cam.data.copy()
@@ -1128,6 +1297,8 @@ def job_facts(scene, job) -> str:
     name = "EEVEE" if q == "eevee" else render.QUALITY_NAMES.get(q, q.title())
     size = shown_size(scene, job)
     text = qw.facts(name, size)
+    if job.status == "WAITING" and job.piece_first and is_own(scene, job) and not _frames_of(scene, job):
+        return text + " – this piece no longer fits. Choose From – to again and add a new job"
     if job.status in ("STOPPED", "FAILED") and is_own(scene, job):
         now = job_size(scene, job)
         if now and size and tuple(now) != tuple(size):
@@ -1166,9 +1337,12 @@ def _frames_of(scene, job) -> int:
     if a is None:
         return 0
     from . import animation
+    frames = animation.frame_of(a, animation.length_seconds(a))
     if job.piece_first:
+        if not piece_fits(job.piece_first, job.piece_last, frames):
+            return 0
         return job.piece_last - job.piece_first + 1
-    return animation.frame_of(a, animation.length_seconds(a))
+    return frames
 
 
 def note_guess(scene, job, seconds: float | None) -> None:
@@ -1204,6 +1378,8 @@ def _work_out(scene, job) -> float | None:
 def expected(scene, job) -> float | None:
     """Seconds a waiting job takes by its film's finished Time test (or the measurement at Start queue), None when
     nothing says it; without the graphics card's rests. Kept 2 s: every row asks at every redraw."""
+    if job.piece_first and is_own(scene, job) and not _frames_of(scene, job):
+        return None
     hit = _EXPECT.get(job.job_id)
     now = time.monotonic()
     if hit is None or not 0 <= now - hit[0] < 2.0:
@@ -1381,7 +1557,7 @@ def _run_of(scene) -> dict | None:
     key = _project_key()
     runs = [r for r in _RUNS.values() if r["project"] == key]
     if not key:                              # an unsaved project: only a run that is still going
-        runs = [r for r in runs if r["pid"]]
+        runs = [r for r in runs if r["pid"] and not r["killed"]]        # (a stopped one's jobs came into the next new project: 0879b)
     if not runs:
         return None
     live = [r for r in runs if r["pid"]]
@@ -2051,12 +2227,10 @@ def project_saved() -> None:
         except qs.Busy:
             _IDENT["last"] = old                 # tried again at the next save
             return
-        try:
-            for j in bpy.context.scene.fresing.queue:
-                if qs.same_project(j.project, old):
-                    j.project = new
-        except AttributeError:
-            pass
+        # Save As also applies to the versions an undo can bring back.
+        for j in _ROWS.values():
+            if qs.same_project(j.project, old):
+                j.project = new
         _PULLED["stamp"] = None
     try:
         run = _RUNS.get(bpy.context.scene.fresing.queue_dir)
@@ -2262,6 +2436,9 @@ def busy_job(scene) -> str:
         from . import drive_view
         if drive_view.STATE["hold"] is not None or drive_view.STATE["tool"] is not None:     # task 0846c
             return "Path in the view"
+        from . import make_place
+        if make_place.job() is not None and make_place.job().putting:            # task 0863c
+            return "Making of the place"
     except Exception:                                # noqa: BLE001
         pass
     for mod, label in (("ops_house", "House bake"), ("web3d", "Web 3D export"), ("clash", "Clash check"),
@@ -2578,7 +2755,8 @@ def log_tail(qdir: str, lines: int = 6) -> str:
         return ""
 
 
-_NOISE = ("color_management", "using ocio", "read prefs", "read blend", "blender 5.", "blender quit")
+_NOISE = ("color_management", "using ocio", "read prefs", "read blend", "blender 5.", "blender quit",
+          "warning", "cuew initialization")
 _ERROR = ("error", "out of memory", "memoryerror", "traceback", "exception", "killed", "segmentation", "crash",
           "cannot", "could not", "failed")
 
@@ -2625,6 +2803,28 @@ def _queued_jobs(qdir: str) -> list[dict]:
             return json.load(fh).get("jobs", [])
     except (OSError, ValueError):
         return []
+
+
+@functools.lru_cache(maxsize=64)
+def _stopped_count(qdir, folder, first, last):
+    """Count once per run, never on every timer tick. The renderer publishes only checked PNGs."""
+    from ..core.words import plural
+    try:
+        n = sum(first <= (f := _frame_number(name)) <= last and name == f"frame_{f:04d}.png"
+                for name in os.listdir(folder))
+    except OSError:
+        return ""
+    return f"{plural(n, 'picture')} {'is' if n == 1 else 'are'} there, {last - first + 1 - n} to go"
+
+
+def _stopped_message(qdir, info, message):
+    film = info.get("film")
+    if (isinstance(film, list) and len(film) == 3 and isinstance(film[0], str)
+            and all(isinstance(v, int) for v in film[1:]) and 1 <= film[1] <= film[2]):
+        count = _stopped_count(qdir, *film)
+        if count:
+            return f"{count}. {message}"
+    return message
 
 
 def sync(scene) -> bool:
@@ -2675,11 +2875,14 @@ def sync(scene) -> bool:
             # in plain words, and its old progress goes (the header said "5% done" with nothing running)
             if j.status in ("DONE", "FAILED", "STOPPED"):
                 continue
-            j.status, j.progress, j.message = "FAILED", 0.0, died_words(qdir)
+            j.status, j.progress = "FAILED", 0.0
+            j.message = _stopped_message(qdir, info, died_words(qdir))
             continue
         j.status = status
         j.progress = float(info.get("progress", j.progress))
         j.message = info.get("message", j.message)
+        if status in ("STOPPED", "FAILED"):
+            j.message = _stopped_message(qdir, info, j.message)
         j.output = info.get("output", j.output)
     if not alive:
         proc = _PROCS.pop(pid, None)
@@ -2738,7 +2941,8 @@ def _ends_to_store(s) -> None:
     for j in s.queue:
         if j.status in ("DONE", "FAILED", "STOPPED"):
             st = qs.find(data, j.job_id)
-            if st is not None and (st.get("status"), st.get("output", "")) != (j.status, j.output):
+            if st is not None and ((st.get("status"), st.get("output", "")) != (j.status, j.output)
+                                   or j.kind == "ANIMATION" and j.status in qs.LEFT_OUT and st.get("message") != j.message):
                 ends[j.job_id] = {"status": j.status, "message": j.message, "output": j.output,
                                   "progress": float(j.progress)}
     if ends:
@@ -2867,9 +3071,11 @@ def run_job(scene, job: dict, progress, should_stop):
             if s.shots.get(job["shot"]) is None:          # bug hunt row 17d: never a picture of something else
                 raise RuntimeError(f"The saved scene '{job['shot']}' was deleted")
             film, frame = (s.shots[job["shot"]].get(k) for k in (SHOT_FILM, SHOT_FRAME))
+            saved = s.shots[job["shot"]].get(SHOT_DRIVES)
+            drive_changed = film and saved is not None and saved != _drive_mark(scene, film)
             if not film or not states.show_film_frame(scene, job["shot"], film, int(frame),
                                                       say=lambda text: progress(0, text)):
-                if film:
+                if film and not drive_changed:
                     NAME_NOTE.append(f"'{film}' was changed since this picture was added: the parts stand as they did "
                                      "then, what follows them is worked out for that pose alone")
                     progress(0, NAME_NOTE[-1])
@@ -2880,6 +3086,9 @@ def run_job(scene, job: dict, progress, should_stop):
                 pin = s.shots[job["shot"]].get(FLOOR_PIN)
                 if pin is not None:               # a frame of a built animation: the video's floor (task 0060)
                     scene["fr_floor_pin_z"] = float(pin)
+            if drive_changed:
+                NAME_NOTE.append(f"A drive in '{film}' changed since this picture was added. Check the position of the moving parts")
+                progress(0, NAME_NOTE[-1])
         if job.get("camera"):
             cam = bpy.data.objects.get(job["camera"])
             if cam is not None:
@@ -3148,10 +3357,10 @@ def _film(scene, job: dict, progress, should_stop) -> str:
     setup = _setup_animation(scene, job, progress)
     anim, f_end, device = setup["anim"], setup["frames"], setup["device"]
     size = setup["size"]
+    p0, p1 = job_piece(job, f_end)
     folder = os.path.join(job["out_dir"], f"{setup['name']}_{job['id']}")
     os.makedirs(folder, exist_ok=True)
     print_ = fingerprint(scene, setup)
-    p0, p1 = job_piece(job, f_end)                # task 0513 (V2): only the From – to piece
     n = p1 - p0 + 1
     done, busy, msg = 0, 0.0, ""
     pacer = pacer_for(job, progress, should_stop)     # task 0567: rests after a frame, the temperature, quiet hours
@@ -3171,6 +3380,10 @@ def _film(scene, job: dict, progress, should_stop) -> str:
             picture_file.take_away(broken)        # task 0849: rendered again
             if broken:
                 progress(0, f"{len(broken)} broken {'frame is' if len(broken) == 1 else 'frames are'} rendered again")
+    # Only final names in this folder now belong to this film. The runner saves
+    # the actual range with progress, even if the open project changes later.
+    if "_status" in job:
+        job["_status"]["film"] = [folder, p0, p1]
     todo = [f for f in range(p0, p1 + 1) if not os.path.exists(os.path.join(folder, f"frame_{f:04d}.png"))]
     made_bytes = 0
     room = _room_left(folder, size, len(todo), n)     # a warning, never a block (task 0849)
@@ -3227,19 +3440,16 @@ def _film(scene, job: dict, progress, should_stop) -> str:
         piece = (p0, p1) != (1, f_end)
         if piece:                                 # task 0513: a piece is a check – no cards or music
             video.for_piece(fin, p0, int(anim.fps))
-            steps = video.steps_for_piece(steps, p0, int(anim.fps))
         from . import callouts                    # task 0025: where the labels are in every frame
         if callouts.any_labels(scene):           # labels, or weld symbols in renders (task 0320)
             progress(95, "Working out where the labels go")
             fps = int(anim.fps)
             fin.label_px = callouts.C.font_px(size.height, scene.fresing.callout_size)
             fin.label_track = callouts.track_for_animation(
-                scene, anim, f_end, fps, (size.width, size.height), fin.font,
+                scene, anim, f_end, fps, (size.width, size.height), fin.font, first=p0, last=p1,
                 progress=lambda part: progress(95 + part, "Working out where the labels go"), should_stop=should_stop)
             if should_stop():
                 raise Stopped()
-            if piece:
-                fin.label_track = {f - p0 + 1: v for f, v in fin.label_track.items() if p0 <= f <= p1}
         from . import video_lift                  # task 0613d: a multi-crane lift: each crane's share in every frame
         fin.lift_track = video_lift.track(scene, anim, f_end, p0, p1, say=lambda text: progress(96, text))
         progress(96, "Making the video" + (" with cards, logo, captions or watermark" if fin.active else ""))
@@ -3252,6 +3462,10 @@ def _film(scene, job: dict, progress, should_stop) -> str:
         return encode_mp4(folder, mp4, size.width, size.height, int(anim.fps),
                           white_under=scene.fresing.background == "TRANSPARENT", finishing=fin,
                           steps=steps, last=p1, first=p0)
+    from . import callouts
+    if callouts.any_labels(scene):
+        NAME_NOTE.append("Labels and weld symbols only go into MP4 videos, not into PNG frames")
+        progress(96, NAME_NOTE[-1])
     if job.get("watermark") or anim.fin_logo != "NONE" or anim.fin_title_on or anim.fin_end_on or anim.fin_captions:
         progress(96, "Logo, cards, captions and watermark only go into MP4 videos, not into PNG frames")
     if getattr(anim, "fin_lift", False):          # task 0613d
@@ -3289,6 +3503,8 @@ def room_words(scene, only=None) -> str:
             if anim is None or size is None:
                 continue
             total = animation.frame_of(anim, animation.length_seconds(anim))
+            if j.piece_first and not piece_fits(j.piece_first, j.piece_last, total):
+                continue
             p0, p1 = job_piece({"piece": [j.piece_first, j.piece_last]}, total)
             need += video_file.film_bytes(size[0], size[1], p1 - p0 + 1 - _frames_there({"id": j.job_id, "out_dir": out_dir,
                                                                                    "dirs": dirs.get(j.job_id)}, p0, p1),
@@ -3385,18 +3601,22 @@ def _frame_number(name: str) -> int:
     if not (name.startswith("frame_") and name.endswith(".png")) or name.endswith((".tmp.png", ".part.png")):
         return 0
     digits = name[6:-4]
-    return int(digits) if digits.isdigit() else 0
+    return int(digits) if digits.isascii() and digits.isdigit() else 0
+
+
+def _film_note(folder: str) -> str:
+    try:
+        with open(os.path.join(folder, FINGERPRINT), encoding="utf-8") as fh:
+            return fh.read().strip()
+    except (OSError, UnicodeError):
+        return ""
 
 
 def keep_frames(folder: str, print_: str, f_end: int, progress=None) -> None:
     """Frames already in ``folder`` are kept only when they were made from the same animation and settings, and only
     up to its last frame; anything else is deleted before rendering (bug hunt row 8)."""
     path = os.path.join(folder, FINGERPRINT)
-    try:
-        with open(path, encoding="utf-8") as fh:
-            old = fh.read().strip()
-    except OSError:
-        old = ""
+    old = _film_note(folder)
     frames = [f for f in os.listdir(folder) if _frame_number(f)]
     from . import film_stamp
     other = not film_stamp.same(old, print_)
@@ -3423,21 +3643,36 @@ def bring_frames(job: dict, folder: str, print_: str, first: int, last: int, pro
     n = 0
     for path, names in qs.film_folders(job) if missing else ():
         try:
-            with open(os.path.join(path, FINGERPRINT), encoding="utf-8") as fh:
-                if os.path.samefile(path, folder) or not film_stamp.same(fh.read().strip(), print_):
-                    continue
+            if os.path.samefile(path, folder):
+                continue
         except OSError:
             continue
-        for name in names:
-            if name not in missing:
+        before = _film_note(path)
+        if not before or not film_stamp.same(before, print_):
+            continue
+        # A second renderer can replace the source film while we copy. Even a power cut
+        # must leave unverified pictures outside the destination's numbered frames.
+        with tempfile.TemporaryDirectory(dir=folder, prefix=".fr") as stage:
+            taken = []
+            for name in names:
+                if name not in missing:
+                    continue
+                if should_stop is not None and should_stop():
+                    raise Stopped()
+                if picture_file.same_file(os.path.join(path, name), os.path.join(stage, name)):
+                    taken.append(name)
+                    if progress is not None and len(taken) % 25 == 1:
+                        progress(0, f"Taking over the pictures made before from '{os.path.basename(path)}'")
+            if _film_note(path) != before:
                 continue
-            if should_stop is not None and should_stop():
-                raise Stopped()
-            if picture_file.same_file(os.path.join(path, name), os.path.join(folder, name)):
+            for name in taken:
+                target = os.path.join(folder, name)
+                if not os.path.exists(target):
+                    picture_file.when_free(os.replace, os.path.join(stage, name), target)
+                    n += 1
                 missing.discard(name)
-                n += 1
-                if progress is not None and n % 25 == 1:
-                    progress(0, f"Taking over the pictures made before from '{os.path.basename(path)}'")
+        if not missing:
+            break
     return n
 
 
@@ -3464,6 +3699,7 @@ def time_test(scene, job: dict, progress, should_stop) -> tuple[str, str]:
     first = os.path.join(folder, f"{setup['name']}_{job['id']}_frame_{p0:04d}.png")
     r1, s1 = _render_frame(scene, setup, p0, first, say(1, 5))
     if n < 2:
+        _finish_test(scene, job, p0, first, size)
         return first, f"Time test: {r1 + s1:.0f} s for the only frame"
     if should_stop():
         raise Stopped()
@@ -3514,12 +3750,18 @@ def _finish_test(scene, job: dict, frame: int, path: str, size) -> None:
         print(f"Fresing Render: the Time test's picture got no logo or labels: {exc}")
 
 
+def piece_fits(first, last, frames):
+    return 1 <= first <= last <= frames
+
+
 def job_piece(job: dict, f_end: int) -> tuple[int, int]:
     """Task 0513 (V2): the frames a job renders – its From – to piece, or 1 … the film's last frame."""
     piece = job.get("piece") or []
-    if len(piece) >= 2 and int(piece[0]) >= 1:
-        first = min(int(piece[0]), f_end)
-        return first, max(first, min(int(piece[1]), f_end))
+    if piece and tuple(piece) != (0, 0):
+        if len(piece) != 2 or not piece_fits(*piece, f_end):
+            raise RuntimeError(f"The queued piece no longer fits this film of {f_end} frames. "
+                               "Choose From – to again and add a new job")
+        return tuple(piece)
     return 1, f_end
 
 

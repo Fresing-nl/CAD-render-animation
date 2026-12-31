@@ -3130,8 +3130,8 @@
     "units": "mm",
     "rope_d": 16.0,
     "ropes": 1,
-    "head_r": 155.9,
-    "block_r": 155.9,
+    "head_r": 160.0,
+    "block_r": 160.0,
     "head_pitch": 35.2,
     "block_pitch": 35.2,
     "dead_end": 48.0,
@@ -3144,8 +3144,7 @@
       ],
       "r": 296.0,
       "w": 620.0,
-      "joint": "Slew",
-      "leave": 170.15
+      "joint": "Slew"
     },
     "guides": [
       {
@@ -3154,54 +3153,42 @@
         "centre": [
           -730.0,
           0.0,
-          4435.0
+          4581.0
         ],
-        "r": 64.0,
-        "from": 129.15,
-        "to": 90.0,
+        "r": 160.0,
+        "under": false,
         "y": -70.4
       },
       {
         "name": "boom mouth",
         "joint": "Luff",
         "centre": [
-          8419.0,
+          8389.584,
           0.0,
-          4435.0
+          4581.0
         ],
-        "r": 64.0,
-        "from": 90.0,
-        "to": 86.87,
+        "r": 160.0,
+        "under": false,
         "y": -70.4
       },
       {
         "name": "boom head",
         "joint": "Telescope 4",
         "centre": [
-          9978.2,
+          9972.824,
           0.0,
-          4274.0
+          4514.0
         ],
-        "r": 64.0,
-        "from": 86.87,
-        "to": 8.0,
-        "y": -70.4
-      },
-      {
-        "name": "lead sheave",
-        "joint": "Telescope 4",
-        "centre": [
-          9990.0,
-          0.0,
-          3530.0
-        ],
-        "r": 155.9,
-        "from": 8.0,
-        "to": -37.0,
+        "r": 160.0,
+        "under": false,
         "y": -70.4
       }
     ],
-    "onto": 45.0,
+    "head_centre": [
+      9990.0,
+      0.0,
+      3530.0
+    ],
     "k": 1.0204,
     "bearings": "roller",
     "source": "sheave efficiency 0.98 (rolling bearings), DIN 15020-1: K = 1 / 0.98"

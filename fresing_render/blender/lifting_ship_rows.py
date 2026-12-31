@@ -34,7 +34,6 @@ from . import winch_sea as WS
 
 IDS = SP.IDS
 STILL_FOR = 0.3                      # s: the pose shown is worked out once it stood this long (as the clearance)
-SAME_SEA = 0.05                      # m: a wave height typed this near the sea's is the sea's
 PLUMB = 0.1                          # degrees: more than this, and the crane does not stand upright as the ship lies still
 HANGS = 0.3                          # m: a load this near over something stands on it, or is lifted off it
 WORKING, NOT_YET = "being worked out", "not looked at yet: Check along the path again"
@@ -134,7 +133,7 @@ class Sea:
 
     @property
     def words(self) -> str:
-        return f"{self.name}, Hs {ut.dist(self.hs, 1)}, {self.waves}"
+        return f"{self.name}, Hs {ut.dist(self.hs, 2)}, {self.waves}"
 
 
 def sea(scene, ship=None) -> Sea:
@@ -277,6 +276,13 @@ def ends(scene, st: Stand, crane, load, anim) -> list | None:
 # the lift for the sums
 # =====================================================================================================================
 
+def _typed_hs(value, heights):
+    """Blender stores a single precision float. Restore an exact chart entry only for that very representation."""
+    if not value:
+        return None
+    return next((h for h in heights if float(np.float32(h)) == value), float(value))
+
+
 class Look:
     """What every pose of the lift shares. ``lift(values, tip, hook, …)`` is one pose; ``row(result)`` a row of the plan with
     what this module knows beside the sums."""
@@ -292,6 +298,10 @@ class Look:
         self.deck, self.turn, self.origin = deck_of(scene, st.ship, st.how)
         self.sea = sea(scene, st.ship)
         ck = LP.checks(scene, crane, load, clearance=False)
+        from . import cable_lift, lifting_landing
+        # The ship's motion is checked with the load free, even if Check starts on the bed.
+        free = lifting_landing.clipped(scene, crane)
+        ck = LP.at_frame(scene, crane, load, ck, free(scene.frame_current))
         self.plan, self.charts, self.rig = ck.plan, list(ck.charts or ()), lifting.rig_of(crane)
         self.setup = lifting.setup(scene, crane)
         self.limits = ck.plan.limits
@@ -299,13 +309,8 @@ class Look:
         off, side = LDK.leads_of(crane)
         r = lambda v, d=6: round(float(v), d) or None                                                    # noqa: E731
         self.daf = r(crane.sea_daf)
-        typed = r(crane.hs, 4)
-        self.typed_low = typed is not None and typed < self.sea.hs - SAME_SEA
-        self.hs = typed if typed is not None and not self.typed_low else self.sea.hs
-        near = min(LR.wave_heights(self.charts), key=lambda h: abs(h - self.hs), default=None)
-        if near is not None and abs(near - self.hs) <= SAME_SEA:     # (the sea's 1.02 m is read in the chart for 1.0 m)
-            self.hs = near
-        self.hs = round(self.hs, 2) if near == self.hs else math.ceil(self.hs * 100.0 - 1e-6) / 100.0
+        typed = _typed_hs(crane.hs, LR.wave_heights(self.charts))
+        self.hs = max(self.sea.hs, typed or 0.0)
         with VM.at_rest(scene):
             _tip, hook, _axis = WS._pose(scene, st.joint)
             self.root = np.array(crane.root.matrix_world, float)
@@ -322,6 +327,8 @@ class Look:
         self._sets: dict = {}
         self.floor: dict = {}                                   # check id -> the least its colour may be
         self.more: dict = {c: [] for c in IDS}                  # … -> sentences behind its words
+        if cable_lift.load_key(scene, crane):
+            self._grey(IDS, "The ship's checks leave out changes in the length of cable on the hook.")
         # the winch: what it does, and why it does not
         self.mode = WS.core.MODE_KEYS[crane.sea_mode]
         self.holds = None                                       # the Thing it holds still against (None: the seabed)
@@ -343,12 +350,12 @@ class Look:
         # the sea of the scene against what is looked at
         if self.sea.strength < 0.995:
             self._grey(IDS, f"Vessel motion is on {self.sea.strength * 100:.0f} % of this sea's: set its strength to 100 %.")
-        if self.typed_low:
-            self.more["C11"].append(f"Waves, Hs is entered as {ut.dist(crane.hs, 1)}, the sea of the scene has "
-                                    f"{ut.dist(self.sea.hs, 1)}: the sea's counts.")
-        elif typed is not None and typed > self.sea.hs + SAME_SEA:
-            self.more["C11"].append(f"Read for the {ut.dist(typed, 1)} entered at Waves, Hs; the sea of the scene has "
-                                    f"{ut.dist(self.sea.hs, 1)}.")
+        if typed is not None and typed < self.sea.hs:
+            self.more["C11"].append(f"Waves, Hs is entered as {ut.dist(crane.hs, 2)}, the sea of the scene has "
+                                    f"{ut.dist(self.sea.hs, 2)}: the sea's counts.")
+        elif typed is not None and typed > self.sea.hs:
+            self.more["C11"].append(f"Read for the {ut.dist(typed, 2)} entered at Waves, Hs; the sea of the scene has "
+                                    f"{ut.dist(self.sea.hs, 2)}.")
         sails = [v for v in (st.ship, self.holds.ship if self.holds is not None else None) if v is not None]
         if any(VS.has_line(v) for v in sails):
             self._grey(IDS, "She sails in the film: these numbers are for her lying where she was put; under way the waves meet "
@@ -367,7 +374,7 @@ class Look:
         self.lead = (off, side)
         self.base = dict(load=float(self.plan.load_kg) * max(float(self.plan.contingency), 0.0), rigging=float(self.plan.rigging_kg),
                          hook_block=float(self.plan.hook_block_kg), mode=self.mode, winch=self.winch, unit=self.unit,
-                         stiffness=(float(crane.sea_stiffness) * 1000.0 * K.G) or None, hs=round(self.hs, 4), off_limit=off,
+                         stiffness=(float(crane.sea_stiffness) * 1000.0 * K.G) or None, hs=self.hs, off_limit=off,
                          side_limit=side, allowed=r(crane.sea_allowed), daf=max(self.daf, 1.0) if self.daf else None)
         self.pick_ups: list = []                                # words on lifting off, for the sheet
 
@@ -410,7 +417,7 @@ class Look:
         rig = self.rig
         if getattr(rig, "frame", False):
             tilt, out = rig.boom_angle(vals), []
-            key = ("tilt", round(tilt, 3))
+            key = ("tilt", tilt)
             if key not in self._sets:
                 for t in self.charts:
                     got = LF.rated([t], tilt, bool(self.setup.get("moving", True)), t.hs)
@@ -419,7 +426,7 @@ class Look:
                 self._sets[key] = out
             return self._sets[key]
         boom, jib = rig.boom_length(vals), rig.jib_length()
-        key = (round(boom, 4), jib)
+        key = (boom, jib)
         if key not in self._sets:
             c, _note = LR.chart_for(self.charts, boom, {k: v for k, v in self.setup.items() if k != "hs"}, jib)
             rest = lambda q: {k: v for k, v in q.config.items() if k != "hs"}                            # noqa: E731
@@ -511,11 +518,11 @@ class Look:
     def _frame_words(self, r, out: P.Row, more) -> None:
         """An A-frame is rated by its tilt, not by a radius."""
         if r.use is None or not r.limit:
-            head = f"No load at this tilt in waves of {ut.dist(self.hs, 1)}" if r.status == core.RED else \
+            head = f"No load at this tilt in waves of {ut.dist(self.hs, 2)}" if r.status == core.RED else \
                 "The A-frame has no load per tilt angle"
             out.limit = "no load" if r.status == core.RED else ""
         elif r.details.get("hs_column") is not None:
-            head = f"A-frame at {r.use * 100:.0f} % of its load at this tilt in waves of {ut.dist(self.hs, 1)}"
+            head = f"A-frame at {r.use * 100:.0f} % of its load at this tilt in waves of {ut.dist(self.hs, 2)}"
         else:
             head = f"A-frame at {r.use * 100:.0f} % of its load at this tilt in still water, with the weight for a moment"
         words = "" if out.status != r.status else f" – {r.words.lower()}"
@@ -622,13 +629,21 @@ def crane_use_at_sea(row: P.Row, scene, crane, st: Stand | None) -> P.Row:
     if st is None or row.id != "C1" or row.status == core.NOT_CHECKED:
         return row
     s = sea(scene, st.ship)
-    if crane.hs >= s.hs - SAME_SEA and LR.wave_heights(lifting.charts_of(crane)):
+    heights = LR.wave_heights(lifting.charts_of(crane))
+    typed = _typed_hs(crane.hs, heights)
+    # C1 reads lifting.setup's four decimal places. Even that rounding can cross a step.
+    read = round(float(crane.hs), 4)
+    crossed = typed is not None and any(read <= h < typed for h in heights)
+    if heights and read >= s.hs and not crossed:
         return row
     if row.status == core.OK:
         row.status = core.NOT_CHECKED
         row.words = row.words.split(" – ")[0].rstrip(".") + "."
-    row.words += (f" That is {'the chart for still water' if crane.hs <= 0.0 else f'for waves of {ut.dist(crane.hs, 1)}'}: the sea "
-                  f"has {ut.dist(s.hs, 1)}, see Chart at sea.")
+    if crossed:
+        row.words += " Rounding the entered wave height put this on a lower column. See Chart at sea."
+        return row
+    row.words += (f" That is {'the chart for still water' if crane.hs <= 0.0 else f'for waves of {ut.dist(crane.hs, 2)}'}: the sea "
+                  f"has {ut.dist(s.hs, 2)}, see Chart at sea.")
     return row
 
 
@@ -644,7 +659,7 @@ def settings_key(scene, crane) -> tuple:
     from . import lifting_deck as LDK
     w, u = WS.numbers_of(crane)
     f = lambda v: round(float(v), 6)                                                                     # noqa: E731
-    return (crane.sea_mode, crane.sea_on, repr(w), repr(u), tuple(sorted(crane.winch.modes)), LDK.leads_of(crane), f(crane.hs),
+    return (crane.sea_mode, crane.sea_on, repr(w), repr(u), tuple(sorted(crane.winch.modes)), LDK.leads_of(crane), float(crane.hs),
             f(crane.sea_allowed), f(crane.sea_daf), f(crane.sea_stiffness))
 
 
@@ -659,7 +674,8 @@ def live_key(scene, crane) -> tuple:
     if not st.why:
         other = WS.against(scene, crane, st.joint)[0]
         hulls = (_hull_key(scene, st.ship), None if other is None else _hull_key(scene, other))
-    return settings_key(scene, crane), st.uid, st.how, st.why, VM.motion_key(scene, seabed=False), hulls
+    # Older saved path results could miss a chart step. Ask for the check again on ships only.
+    return "1013a", settings_key(scene, crane), st.uid, st.how, st.why, VM.motion_key(scene, seabed=False), hulls
 
 
 def _pose_key(scene, crane, load, st: Stand) -> tuple:
@@ -667,6 +683,7 @@ def _pose_key(scene, crane, load, st: Stand) -> tuple:
     ends – and ``live_key``."""
     from . import lifting_landing as LD
     from . import lifting_path as LP
+    from . import cable_lift
     tip, hook, _a = WS._pose(scene, st.joint)
     whole = lifting._key(scene, crane, load)
     ends_ = None
@@ -675,7 +692,7 @@ def _pose_key(scene, crane, load, st: Stand) -> tuple:
         ends_ = (load.rig_state, load.hung_on, load.rig_result, LD.standing(load), anim.name if anim is not None else "",
                  repr(LD.ground_of(anim)), scene.fresing.anim_baked)
     return (scene.name, repr(units.current()), tuple(np.round(tip, 4)), tuple(np.round(hook, 4)), whole[:2], whole[3:], ends_,
-            live_key(scene, crane), film_key(scene, crane, load))
+            live_key(scene, crane), film_key(scene, crane, load), cable_lift.load_key(scene, crane))
 
 
 def greys(why: str) -> list:
@@ -690,9 +707,12 @@ def live_rows(scene, crane, load, force: bool = False) -> list:
         return []
     if st.why:
         return greys(f"{crane.name} {st.why}: the ship's motion under it is not known")
+    from . import lifting_rig as RG
     S = _LIVE
     try:
-        key = _pose_key(scene, crane, load, st)
+        # A Size pick changes the set before the next Hang replaces rig_result.
+        gear = (load.get(RG.SET_KEY, ""), RG.rigging_mass(load)) if load else None
+        key = _pose_key(scene, crane, load, st), gear
     except Exception as exc:  # noqa: BLE001 - said in the rows
         return greys(str(exc).rstrip("."))
     if S["row_key"] == key and S["rows"] is not None:
@@ -700,7 +720,8 @@ def live_rows(scene, crane, load, force: bool = False) -> list:
     now = time.perf_counter()
     if S["key"] != key:
         S.update(key=key, seen=now)
-    if not force and now - S["seen"] < STILL_FOR:
+    # Only a moving pose can wait. Never show the old gear's chart in the meantime.
+    if not force and now - S["seen"] < STILL_FOR and (S["rows"] is None or S["row_key"][1] == gear):
         _later()
         if S["rows"] is None:
             return greys(WORKING)
@@ -813,15 +834,11 @@ def along(scene, crane, load, anim, at_vals, f0: float, f1: float):
     first = max(int(math.ceil(f0)), 1) if a is None else min(int(math.ceil(a - 1e-6)), n)
     last = n if b is None else max(min(int(math.floor(b + 1e-6)), n), first)
     main = look.main()
-    poses, seen, kept = [], set(), {}
+    # Even sub-millimetre changes can cross a radius row, and an unchanged tip can have a different boom chart.
+    poses = []
     for f in range(first, last + 1):
         tip, hook = tips[f - 1], hooks[f - 1]
-        same = (*np.round(tip, 3), *np.round(hook, 3), round(float(speed[f - 1]), 3))
-        if same in seen:                                        # the crane holds still here: looked at already
-            continue
-        seen.add(same)
         vals = at_vals(float(f))
-        kept[f] = vals
         poses.append(SP.Pose(float(f), look.lift(vals, tip, hook, speed[f - 1], main, stands=False)))
     found = ends(scene, st, crane, load, anim)
     if found is None:
@@ -836,14 +853,13 @@ def along(scene, crane, load, anim, at_vals, f0: float, f1: float):
     fast = float(speed[first - 1:last].max()) if last >= first else 0.0
     if look.mode in (K.ACTIVE, K.TENSION) and fast > 0.005:
         look._say("C13", f"The hoist's own speed in the film counts too: up to {ut.speed(fast, 2)} at the hook.")
-    keep = _keep(poses, scene, crane)
     yield 0.02
-    got = yield from SP._share(SP.worst(look.deck, poses, look.limits, keep=keep), 0.02, 1.0)
+    got = yield from SP._share(SP.worst(look.deck, poses, look.limits), 0.02, 1.0)
     rows, how = [], {}
+    span = SP.ropes_of([p.lift for p in poses])
     for cid in IDS:
         i, r, nums = got.worst[cid]
         rows.append(look.row(r, poses[i].frame))
-        span = SP.ropes_of([p.lift for p in poses])
         how[cid] = look.how(r, nums, replace(poses[i].lift, ropes=span))
     return {"rows": rows, "how": how, "poses": got.looked, "seconds": time.perf_counter() - t0}
 
@@ -855,16 +871,6 @@ def cut_short(row: P.Row) -> P.Row:
         out.status = core.NOT_CHECKED
         out.words = out.words.replace(" – green", "")
     return out
-
-
-def _keep(poses, scene, crane) -> list:
-    """The poses at the ends of the steps (a film of more poses than are all looked at)."""
-    if len(poses) <= SP.MOST:
-        return []
-    from . import lifting_path as LP
-    keys = LP.reader(scene, crane)[1]
-    frames = np.array([p.frame for p in poses])
-    return [int(np.abs(frames - k).argmin()) for k in keys]
 
 
 # =====================================================================================================================

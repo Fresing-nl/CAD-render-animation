@@ -258,6 +258,18 @@ Water over the deck looks right (0862's or the sea's own means; say what was use
 5. **Tests:** at 20 moments of the film, over the whole deck: water only where a front has come; never water inside the hull; the front starts at an edge. One that fails with today's code.
 6. Seen by eye from the side, from above and at deck height, at the first second, half way and full; then **a new clip** with all three, to the clips repository under the same name. "WAITING FOR YOU:".
 
+# 0890f3 – Our ship beside a real one that goes down and comes up (31 Dec, lead; findings only)
+
+**The owner on round 2 of the clip, 31 Dec:** "We should have chatgpt compare it with a real video of a semi submersible ship going down and up timelapse video."
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Reads:** `tasks/CLIP-REVIEW.md`, "0890f" and "0890f, round 2" above, our clip `0890f/clip.mp4` in `Fresing-nl/fresing-render-clips` · **Writes:** `0890f/REAL-2nd.md` **there**, pushed alone to its `main` · no code
+
+1. **Real films, at least three:** one from the side, one from above or the bridge, one time lapse of the whole way down and up. Look first where a film may be downloaded: Wikimedia Commons, and the US military's public picture service (heavy-lift ships that took naval ships and a radar platform on deck). Then watch where it stands: https://swzmaritime.nl/?p=14539 , https://www.marinelog.com/news/video-boka-vanguard-transports-carnival-vista-to-grand-bahama-shipyard , https://www.youtube.com/watch?v=e73YueH2Ox4 (seen in a search, not opened by the lead). No way round a page that does not allow downloading. **When you cannot see any film on your machine, say so at once** with "WAITING FOR YOU:" and which film he should attach to the chat; do not write from memory or from single photos.
+2. **Which is which:** for each film ship, place, length, real time against film time (from a clock, waves, tugs, or say it cannot be known).
+3. **Side by side, step by step,** with the time in both: deck still dry · first water on deck: where, over which edge, how wide a front · deck half under · only towers and bridge out · lowest · deck comes up: where first, how water runs off · dry. In stills, never by watching alone.
+4. **What to look for:** level or trimmed and heeled, and how much · metres an hour · foam: where, how long it stays · colour of the water over the deck · eddies and calm water beside and behind her · wet band and dirt on towers and hull · water out of the sides when she pumps · waves on a sunk deck · tugs, lines, small boats, people · light. Which of it one sees at time-lapse speed only.
+5. **What ours does otherwise,** at most twelve rows, worst first: time in our clip, time in the real one, what is different, how sure, what would mend it. Then what is right, and what our clip leaves out.
+"READY FOR THE LEAD: 0890f3". The lead makes round 3 of it; 0890f lands with 1026d meanwhile only when he says so.
+
 # 0890g – Random by use, on the page
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for b and two of c – e · **Area:** use table for ships, the page (0836g's and 0883m's words; ships beside vehicles), Things around, starter set, tour, PC check, guide
@@ -281,3 +293,13 @@ The shared kit is mended on `claude/determined-hypatia-0av7vm` (0910, lands afte
 
 **Later, after 0890g.** Kinds to pick from, for a page of simple drawings first: **inland** – push boat with 2, 4 and 6 barges, coupled pair, inland tanker, tank ship for gas, container ship of 110 and 135 m, car carrier, self-unloader with belt, river cruise ship, ferry across the river, small canal ship (38 m), bunker boat, floating crane, police and survey boats (as far as 0892 has none) · **sea** – car carrier, roll-on ferry, cruise ship, reefer, cement carrier, livestock carrier, heavy-lift ship with cranes, coaster with one crane, self-unloading bulk carrier, liquid gas with balls or membrane, ice breaker, research ship, training ship.
 
+# 0890e4 – Backhoe dredger · 0890e5 – Offshore production ship (31 Dec, lead; out of 0890e3, so that they need not wait for the cutter)
+
+**Who:** second AI, one chat a ship · **Model:** GPT-6.3 Astra · High · **Branch:** `task/0890e4-backhoe`, `task/0890e5-production-ship`, from `main` with `claude/trusting-clarke-1jattx` (the cutter: her shared pieces and lessons) and `task/1023g-checker-better` (the checker) merged in · **Area:** new files of your own beside the hopper dredger's, your line in the list of ships, tests, `tasks/layout/<task>.md`. Not in the menus (0890g). Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+**Read:** 0890e2's and 0890e3's parts above with the owner's words, `SHIP-API.md`, `tasks/layout/0890e2.md`; **the build list: `tasks/1024/h/REF.md` (e4), `tasks/1024/i/REF.md` (e5).**
+1. **First what would stop her working** (the reading's first part), then its ten rows that make her known at once, then the list from the top. Say how many of the rows are done.
+2. **e4:** three sizes; three legs that really carry and walk; one scoop of 34 s and one step to the next place as moves with sliders; the barge beside her fills. **e5:** three sets of proportions with what goes together; tower or side balcony for the risers; every pipe of the process goes from somewhere to somewhere; flare, offloading reel, helicopter deck.
+3. Loads count where they are; she floats at the line the sums give; limits and levels as the hopper's.
+4. The checker at every pose: no row without its reason.
+5. **Page** `tasks/0890_page/<e4 or e5>/` with the four lines of `tasks/OWNER-PAGES.md`: whole from three sides, eye height on deck, ten places from 3 m, day and dusk, a photo link below each; an agent that did not build her compares.
+One `[full run]`, "READY FOR THE LEAD: 0890e4 / 0890e5". Queued after his OK.

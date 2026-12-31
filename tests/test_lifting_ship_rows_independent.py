@@ -157,7 +157,7 @@ def test_ten_lifts_by_hand(SR, n):
         s = SR.sea(sc)
         m = [float(x) for x in re.findall(r"([\d.]+) t ", how["C11"].split("radius")[0])]
         radius = float(re.search(r"radius ([\d.]+) m", how["C11"])[1])
-        cap = chart_by_hand(c, radius, s.hs - 0.05)
+        cap = chart_by_hand(c, radius, s.hs)
         if cap is None:
             assert r["C11"].status == L.RED
         else:

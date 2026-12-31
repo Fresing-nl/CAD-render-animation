@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1018n · Building surfaces at arm’s length</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#232522;--paper:#f6f4ee;--rust:#8b3d25;--hair:#d2cec4;--green:#204943}
+body{margin:0;color:var(--ink);background:var(--paper);font:17px/1.5 system-ui,sans-serif}
+header,main,nav{max-width:1760px;margin:auto;padding:0 4vw}
+header{padding-top:2rem;padding-bottom:2rem}
+h1,h2{font-family:Georgia,serif;font-weight:400;line-height:1.04;letter-spacing:-.03em}
+h1{font-size:clamp(2.4rem,5vw,5.4rem);margin:.6rem 0 1.65rem}
+h2{font-size:clamp(2rem,3vw,3.8rem);margin:0 0 .55rem}
+p{margin:.5rem 0;max-width:86ch}
+small,.label{font-weight:700;letter-spacing:.11em;text-transform:uppercase;font-size:.79rem;color:var(--rust)}
+dl{display:grid;grid-template-columns:9em 1fr;gap:.45rem 1rem;margin:0;max-width:96ch}
+dt{font-weight:700}
+dd{margin:0}
+.bar{background:var(--green);position:sticky;top:0;z-index:2;color:#fff}
+nav{display:flex;align-items:center;gap:1.2em;padding-block:.7rem;flex-wrap:wrap}
+nav a{color:inherit;text-decoration:none}
+nav a:hover{text-decoration:underline}
+.toggle{margin-left:auto;display:flex;gap:.4rem}
+button{color:inherit;font:inherit;background:transparent;border:1px solid #ffffff80;cursor:pointer;border-radius:4px;padding:.3em .8em}
+button[aria-pressed=true]{color:var(--ink);background:#ffe5a7}
+section{padding:2.6rem 0;border-bottom:1px solid var(--hair);scroll-margin-top:5rem}
+.ages{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+figure{margin:.8rem 0 0}
+figcaption{display:flex;justify-content:space-between;font-size:.86rem;margin:.5rem 0;gap:1rem}
+img{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#d9d4c8}
+a{color:var(--rust);text-underline-offset:.2em}
+.pair a{cursor:zoom-in}
+.note{font-size:.94rem;margin-top:.7rem}
+#grey img{max-width:920px}
+@media(max-width:750px){.pair,.ages,dl{display:block}dt{margin-top:.7em}nav{gap:.65em;font-size:14px}.toggle{margin-left:0}section{scroll-margin-top:7rem}}
+</style>
+<header>
+<div class="label">Fresing Render &nbsp; / &nbsp; Buildings &nbsp; / &nbsp; 1018n</div>
+<h1>Surfaces at arm’s length</h1>
+<dl>
+<dt>Meant to reach</dt><dd>Give the brick, plaster, stone, paint, wood, metal, cloth and glass the marks you see when you walk up to a house.</dd>
+<dt>Reached</dt><dd>Bricks have chipped edges, paint wears along the exposed rails and the glass catches a slightly uneven reflection. Each pair keeps the same light and shapes.</dd>
+<dt>Not part of it</dt><dd>The shapes stay as drawn. New frames, pipes, individual stones and awning arms come with 1018j–m. Some Italian shutters still stand clear of the wall.</dd>
+<dt>Next</dt><dd>The lead collects your comments before taking the surfaces into the building work. The controls in the app come with 1018f.</dd>
+</dl>
+</header>
+<div class="bar"><nav aria-label="Views">
+<a href="#street">Streets</a><a href="#three">3 metres</a><a href="#one">1 metre</a><a href="#ages">Age</a><a href="#grey">Grey</a>
+<div class="toggle" role="group" aria-label="Light"><button aria-pressed="true" data-sky="sun">Sun</button><button aria-pressed="false" data-sky="cloud">Overcast</button></div>
+</nav></div>
+<main>
+<p class="note">Choose the light above. Open either picture at full size to see the grain. The links below the pairs open photographs of real materials for comparison. Each street contains 200 houses. Only the nearest use the close surfaces.</p>
+<div id="views"></div>
+<section id="ages"><h2>One north wall over time</h2>
+<p>Three samples in sunlight. From left to right, look for the rings on the cut end of the wood, the worn corners of the green paint, the pale bloom on the zinc and the fine lines on brushed aluminium.</p>
+<div class="ages">
+<figure><div class="label">New</div><a href="img/new.jpg"><img loading="lazy" src="img/new.jpg" alt="New timber, paint, zinc and aluminium on the same ledge"></a>
+<figcaption><a href="https://commons.wikimedia.org/wiki/File:EURO_68_wooden_window_profile_with_insulated_glazing_02.JPG">Cut timber photograph ↗</a></figcaption></figure>
+<figure><div class="label">Lived in</div><a href="img/lived.jpg"><img loading="lazy" src="img/lived.jpg" alt="Lived in timber, paint, zinc and aluminium on the same ledge"></a>
+<figcaption><a href="https://commons.wikimedia.org/wiki/File:Brushed_Aluminium.jpg">Brushed aluminium photograph ↗</a></figcaption></figure>
+<figure><div class="label">Old</div><a href="img/old.jpg"><img loading="lazy" src="img/old.jpg" alt="Old timber, paint, zinc and aluminium on the same ledge"></a>
+<figcaption><a href="https://commons.wikimedia.org/wiki/File:Feuerverzinktes_Gel%C3%A4nder.jpg">Zinc coating photograph ↗</a></figcaption></figure>
+</div></section>
+<section id="grey"><h2>One front in grey</h2><p>Here you can see which edges come from the shape of the building. The brick joints and surface marks disappear.</p>
+<figure><a href="img/grey.jpg"><img loading="lazy" src="img/grey.jpg" alt="The same Dutch entrance in plain grey"></a>
+<figcaption><a href="https://commons.wikimedia.org/wiki/File:BigSashWindowBromyard.jpg">Real painted frame and sill ↗</a></figcaption></figure></section>
+</main>
+<script>
+const groups=[
+ ['street','From the pavement',[
+  ['nl_thirties','Dutch terraces','Look at the brickwork around the corner and above the nearest porch.',0],
+  ['it_old_town','Italian town houses','Follow the rain marks down the plaster beside the shop doors.',38]]],
+ ['three','Three metres away',[]],['one','One metre away',[]]];
+const views=[
+ ['brick','Brick beside a Dutch front door','Compare the sheltered paint with the exposed lower rail.','Follow the pale bed joint past the rough edges of the individual bricks.',0],
+ ['bay','A British bay window','The recently painted frames keep most of their gloss.','Watch how the reflection bends across a pane and softens at its foot.',34],
+ ['shop','A striped shop shade','The sun reaches the ridges of the cloth first.','Look at the faded bands across the fabric and the crossing threads in the weave.',57],
+ ['plaster','Shutters against pale plaster','Compare the green paint on the rails with the more sheltered slats.','Follow the chipped paint from one slat to the next. A narrow strip of plaster catches the light on the left.',38],
+ ['window','Metal frames on a plain house','Look for the change in sheen between the frame and the glass.','Compare the brushed highlights with the dirt caught at the edge of the glass.',46],
+ ['stone','Stone around a shop door','Compare the stone beside the door with the wear on the painted panels.','Compare the recessed joints on the left with the fine grain of the door surround.',17]];
+for(const [id,title,wide,near,ref] of views){
+ groups[1][2].push([id+'-3',title,wide,ref]);
+ groups[2][2].push([id+'-1',title,near,ref]);
+}
+const photos={
+  "0": "https://commons.wikimedia.org/wiki/File:King%27s_Cross_Central_development_Coal_Drops_Yard_wall%2C_London%2C_England.jpg",
+  "17": "https://commons.wikimedia.org/wiki/File:Perfectwall.jpg",
+  "34": "https://commons.wikimedia.org/wiki/File:BigSashWindowBromyard.jpg",
+  "38": "https://commons.wikimedia.org/wiki/File:Shutters_on_a_building_in_Aix_France.jpg",
+  "46": "https://commons.wikimedia.org/wiki/File:Brushed_Aluminium.jpg",
+  "57": "https://commons.wikimedia.org/wiki/File:Ivoryawningl.jpg"
+};
+const root=document.querySelector('#views');
+for(const [id,title,items] of groups){
+ const section=document.createElement('section');
+ section.id=id;
+ section.innerHTML='<h2>'+title+'</h2>';
+ for(const [key,name,detail,ref] of items){
+  const fig=document.createElement('figure');
+  fig.innerHTML='<h3>'+name+'</h3><p>'+detail+'</p><div class="pair"></div>';
+  for(const [side,label] of [['before','Before'],['after','Close surfaces']]){
+   const link=document.createElement('a');
+   link.dataset.key=key;link.dataset.side=side;
+   link.innerHTML='<div class="label">'+label+'</div><img loading="lazy" width="1600" height="900" alt="'+name+' · '+title+' · '+label+'">';
+   fig.querySelector('.pair').append(link);
+  }
+  fig.insertAdjacentHTML('beforeend','<figcaption><a href="'+photos[ref]+'">Real photograph ↗</a><span>'+title+'</span></figcaption>');
+  section.append(fig);
+ }
+ root.append(section);
+}
+function light(sky){
+ for(const a of document.querySelectorAll('.pair a')){
+  const src='img/'+a.dataset.key+'-'+sky+'-'+a.dataset.side+'.jpg';
+  a.href=src;a.querySelector('img').src=src;
+ }
+ for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.sky===sky));
+}
+for(const button of document.querySelectorAll('button'))button.onclick=()=>light(button.dataset.sky);
+light('sun');
+</script>
+</html>

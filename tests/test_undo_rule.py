@@ -74,9 +74,14 @@ EXCEPTIONS: dict[str, str] = {
     "close_ask": "Its answers save, close or open a project; for Test drive… a new project is made: Blender's undo starts anew there, "
                  "and the test drive pushes its own first step (task 0916a)",
     "close_go": "The question's buttons: see close_ask (task 0916a)",
+    "place_make": "starts the job of make_place.py; ops_real_place._made pushes the one step when the place stands, and a "
+                  "stopped job leaves nothing (task 0863c)",
+    "place_far": "starts the job of place_far.py, which pushes the one step when the far land stands; a stopped job leaves nothing "
+                 "(task 0863d)",
     "copy": "It writes a file outside the project. With a value being tried, the old value stands in the project while "
             "the file is written and the try stands again before it ends: nothing is changed (task 0835h)",
     "copy_key": "It presses Copy: see there (task 0835h)",
+    "queue_again": "Retry with waiting jobs calls queue_start for its film checks. Only the queue row changes here (1000h)",
     "queue_start": "It looks at the waiting films first and hands over to fresing.film_check, which has its own step; "
                    "the button is pressed again after it, at the top (task 0852h)",
     "queue_start_later": "It hands the waiting films over to fresing.film_check, as queue_start (task 0852h)",
@@ -164,9 +169,15 @@ EXCEPTIONS: dict[str, str] = {
     "web3d_export":
         "Exports the web 3D model: travel_check.apply and restore unlink and link back the same objects in the same call: nothing is left changed",
 }
+EXCEPTIONS["interchange_fits"] = "It only looks what fits and opens the list; its rows (interchange_put) have the undo step. The path " \
+    "found is the ground read again after an undo or an opened file, which every page of the maker does (task 0629f)"
+EXCEPTIONS.update(dict.fromkeys(
+    ("place_files", "place_get", "place_metres"),
+    "Task 0863f: starts the fetch; when it is done ops_real_place._fetched lays the photo that was missing on the place that stands and pushes "
+    "the one step right after it"))
 EXCEPTIONS.update(dict.fromkeys(
     ("veh_back", "veh_lock", "veh_lock_group", "veh_logo_file", "veh_over", "veh_own_bring", "veh_own_copy", "veh_own_delete", "veh_own_rename",
-     "veh_hang", "veh_hold", "veh_one_paint", "veh_row", "veh_take_off", "veh_paint", "veh_pick", "veh_put", "veh_random", "veh_save", "veh_set", "veh_show", "veh_wish", "veh_word"),
+     "veh_alike", "veh_cars", "veh_couple", "veh_hang", "veh_hold", "veh_one_paint", "veh_row", "veh_turn", "veh_uncouple", "veh_take_off", "veh_paint", "veh_pick", "veh_put", "veh_random", "veh_save", "veh_set", "veh_show", "veh_wish", "veh_word"),
     "Task 0883m: the vehicle page changes no project; for its pictures the letters and the brand kit's logo are read for a moment and removed again in the same "
     "call: the project is left as its last undo step says"))
 

@@ -544,7 +544,19 @@ def _draw_gross(layout, context, scene, ld):
     col.label(text=f"Rigging {_t(rg)}" + ("" if ld.points or lifting_rig.has_wraps(ld) else " (no rigging yet)"))
     if c is not None:
         col.label(text=f"Hook block {_t(g.hook_block)}" + (" (in the chart)" if includes else ""))
-    col.label(text=f"Gross load {_t(g.total + rg)}", icon="FORCE_FORCE")
+    if isinstance(ro, str):
+        col.label(text=ro, icon="INFO")
+    elif ro is not None and ro.gross is None:
+        col.label(text=ro.words, icon="INFO")
+    else:
+        if c is not None:
+            mass = lifting.load_at(scene, c, ld)
+            if mass.suspended.gear:
+                col.label(text=f"Cable {_t(mass.suspended.cable)} and gear {_t(mass.suspended.gear)} (estimate)")
+            if m and not mass.load_kg:
+                col.label(text="The load is standing.")
+        total = ro.gross if ro is not None else g.total + rg
+        col.label(text=f"Gross load {_t(total)}", icon="FORCE_FORCE")
 
 
 class FRESING_PT_lifting_rigging(_Panel, bpy.types.Panel):
@@ -666,10 +678,10 @@ def _draw_hang(layout, context, scene, ld):
     if r is None or ld.rig_state == "NONE":
         return
     gap(layout)
-    if RG.stale(scene, ld):
-        wrap(layout, context, "Hung by an older version, with older rules: Hang on the hook again."
-             if RG.older(ld) else "The mass, the gear or the lift points changed since it was hung: Hang on the hook "
-                                  "again.", icon="ERROR", alert=True)
+    reason = RG.changed_reason(scene, ld)
+    if reason:
+        wrap(layout, context, reason.capitalize() + " – Hang on the hook again.", icon="ERROR", alert=True)
+        return
     box = layout.box()
     col = box.column(align=True)
     from . import lifting_path as LP
@@ -698,7 +710,6 @@ def _draw_hang(layout, context, scene, ld):
     for n in r["notes"]:
         wrap(layout, context, n, icon="INFO")
     gap(layout)
-    old = RG.stale(scene, ld)                      # task 0930b: never a green tick for what no longer hangs there
     for chk in r["checks"]:
         rows = chk["parts"] or [chk]
         if chk["title"] == RG.WHOLE_SET:           # (one line: its worst piece; the window and the sheet list them all)
@@ -708,8 +719,9 @@ def _draw_hang(layout, context, scene, ld):
             row = layout.row()
             row.alert = x["status"] == core.RED
             use = f" {x['use'] * 100:.0f} %" if x.get("use") is not None else ""
-            shown = core.NOT_CHECKED if old and x["status"] == core.OK else x["status"]
-            row.label(text=f"{chk['check']} {x['title']}:{use}", icon=STATUS_ICON[shown])
+            row.label(text=f"{chk['check']} {x['title']}:{use}", icon=STATUS_ICON[x["status"]])
+            if x["status"] == core.NOT_CHECKED:
+                wrap(layout, context, x["message"], icon=STATUS_ICON[core.NOT_CHECKED])
             if x.get("side"):                           # task 0833b: "pulled 42° sideways: carries 70 %"
                 row = layout.row()
                 row.alert = x["status"] == core.RED
@@ -836,7 +848,9 @@ class FRESING_PT_lifting_path(_Panel, bpy.types.Panel):
 
     def draw_header_preset(self, context):
         from . import lifting_path as LP
-        rs = LP.rows(context.scene)
+        from . import lifting_zones
+        with lifting_zones.live_look():
+            rs = LP.rows(context.scene)
         if not rs:
             header_status(self.layout, "not checked")
             return
@@ -903,22 +917,23 @@ class FRESING_PT_lifting_path(_Panel, bpy.types.Panel):
         else:
             big(layout, "fresing.lifting_path_check", "Check along the path", icon="VIEWZOOM")
         r = LP.result(scene)
-        stale = LP.stale(scene)
+        from . import lifting_zones
+        with lifting_zones.live_look():
+            reason = LP.stale_reason(scene)
+        stale = bool(reason)
+        rows = LP.rows(scene, reason)
         if r is None:
             state = "Not checked yet."
         elif stale:
-            state = {LP.OLDER_SEA_WORDS: "Check again: the ship's motion counts now.",
-                     LP.OLDER_SHIP_WORDS: "Check again: the ship has rows of her own now."}.get(
-                         LP.older_words(scene), "Check again: ship and quay count now.") if LP.older(scene) else \
-                "Changed since the check: check again."
+            state = "Check again – " + reason.split(" – ")[0] + "."
         else:
-            words = LP.P.headline(LP.rows(scene))           # task 0852l: "Not entered: ground pressure", not "grey"
+            words = LP.P.headline(rows)
             state = f"Checked: {r['evaluations']} moments." if words.startswith("worst: ") else f"{words[0].upper()}{words[1:]}."
         row = layout.row()
         row.alert = stale
         row.label(text=state, icon="ERROR" if stale else "INFO")
         if r is not None:
-            _draw_rows(layout, context, LP.rows(scene), go=True, stale=stale)
+            _draw_rows(layout, context, rows, go=True, stale=stale)
         if LP.SEA.on(scene):                                # task 0833d
             from . import lifting_ship_rows as SHIP
             wrap(layout, context, SHIP.said(scene, c), icon="INFO")
@@ -1131,6 +1146,7 @@ def _draw_rows(layout, context, rows, go: bool, stale: bool = False):
                                                                               else "grey"))
         if go:
             sub = sp2.row(align=True)
+            sub.enabled = not stale
             sub.label(text=f"f {_short(r.t)}")
             op = sub.operator("fresing.lifting_path_go", text="", icon="VIEWZOOM")
             op.check = r.id
