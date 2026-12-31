@@ -213,6 +213,25 @@ def test_her_paint_stays_hers(scene):
     assert now == own
 
 
+def test_first_sea_uses_its_fitted_height_before_the_next_frame(scene):
+    """The first flood sync runs before the edge has asked Blender to update the new sea."""
+    root = bpy.data.objects.new("Ship", None)
+    parent = bpy.data.objects.new("Surroundings", None)
+    sea = bpy.data.objects.new("Sea", None)
+    for ob in (root, parent, sea):
+        scene.collection.objects.link(ob)
+    parent.location.z = -5.466667
+    sea.parent = parent
+    sea.location.z = 2
+    SW.first_sea(root, sea)
+    bpy.context.view_layer.update()
+    assert root[SW.SEA] == sea.matrix_world.translation.z == pytest.approx(-3.466667)
+    sea.location.z += .4
+    bpy.context.view_layer.update()
+    SW.first_sea(root, sea)
+    assert root[SW.SEA] == pytest.approx(-3.466667)
+
+
 def test_a_sea_that_lies_lower_than_the_film_took_it(scene):
     """A sea put there after Build (it may lie metres lower): her deck stays dry where the sea is under it, whatever the film's fronts say."""
     it, _load = X.float_on(bpy.context)

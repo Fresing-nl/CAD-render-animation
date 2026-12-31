@@ -449,6 +449,9 @@ def first_sea(root, sea):
     """A film built before its first sea gets a reference level when the front is attached."""
     if SEA in root:
         return
+    # The new sea can still have an identity world matrix until Blender evaluates its parent.
+    # Do this once, even with edge foam off. Later syncs must keep the original reference.
+    bpy.context.view_layer.update()
     level = float(sea.matrix_world.translation.z)
     root[SEA] = level
     for ob in BB._own(root)[0]:
