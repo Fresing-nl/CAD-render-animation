@@ -64,6 +64,7 @@ def test_fits(kind, seed, name):
             assert contacts(parts, "PENDANT PIN", "ROPE WHEEL") == [0]
         elif kind == "wheel_loader":
             assert contacts(parts, "FEED BLOCK", "HOSE") == [2]
+            assert contacts(parts, "FEED BLOCK", "GRAB BEAM") == [1]
         elif kind == "bus":
             assert contacts(parts, "GAS PIPE", "BOTTLE VALVE") == [5]
         elif kind == "spmt":
