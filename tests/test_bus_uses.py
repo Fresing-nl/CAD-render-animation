@@ -181,6 +181,17 @@ def test_signs_are_invented_lines_that_fit():
             assert end in towns and no.lstrip("N").isdigit()
 
 
+@pytest.mark.parametrize("design", ("bus_city", "bus_coach", "bus_old_city"))
+def test_a_bus_wears_its_stripes_below_the_glass(design):
+    """On the first line-up the broad stripe of a city bus was not to be seen: it lay behind the windows."""
+    sp = V.new("bus", design=design)
+    waist = SP.trait(sp, "waist")
+    for scheme in ("broad", "fine"):
+        n = paint.numbers({**sp, "paint": {"scheme": scheme, "c1": "RAL 9016", "c2": "RAL 5010", "c3": "RAL 3020"}})
+        z0, pitch, count = n["n"]
+        assert z0 + pitch * (count - 1) < waist - .03 and n["s"][0] + n["w"][0] / 2 < waist and z0 > waist - .6
+
+
 def test_bus_names_stand_only_on_buses():
     mine = {c[0] for c in lettering.COMPANIES if set(c[4]) & {"coach", "city bus"}}
     got = {sp["paint"].get("name") for sp in buses(300)} - {None}

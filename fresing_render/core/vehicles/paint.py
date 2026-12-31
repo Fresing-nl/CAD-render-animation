@@ -341,6 +341,12 @@ def numbers(sp: dict, places=()) -> dict:
         p, d = [w * .72, .0, 0.0], c2
     elif s == "contractor":
         p[2] = 1.0
+    elif s in ("broad", "fine") and SP.get(sp["kind"]).group == "bus":  # (its waist is the lower edge of the glass: the stripes run below it)
+        if s == "broad":
+            out["s"], out["w"], out["n"] = (w - .31, 0.0, 0.0), (.24, 0.0, 0.0), (w - .13, .055, 2.0)
+        else:
+            out["n"], half = (w - .42, .085, 5.0), .018
+        d = c2 if s == "fine" else pt.get("c3") or c2
     elif s == "broad":
         out["s"], out["w"], out["n"] = (w + .10, 0.0, 0.0), (.42, 0.0, 0.0), (w + .62, .075, 3.0)
         d = pt.get("c3") or c2
