@@ -256,6 +256,16 @@ def join(parts, name=None, mat=None, node=None):
     p = parts[0]
     # A mixed group has no single axis or panel identity.
     axis = p.spin_axis if p.spin_axis and all(q.spin_axis == p.spin_axis for q in parts) else ()
+    if axis and len(parts) > 1:
+        # Parallel cylinders may stand apart. Only one pair of end rings can
+        # describe the joined mesh, so check both end planes and their centres.
+        ends = []
+        for v in V:
+            if len(v):
+                along = v @ axis
+                ends.append([v[abs(along - x) <= 1e-7].mean(0) for x in (along.min(), along.max())])
+        if len(ends) != len(parts) or np.ptp(ends, axis=0).max() > 1e-7:
+            axis = ()
     return Part(name or p.name, mat or p.mat, np.concatenate(V), np.concatenate(T), np.concatenate(N),
                 node or p.node, p.lamp, p.zone, spin_axis=axis, panel=all(q.panel for q in parts))
 
