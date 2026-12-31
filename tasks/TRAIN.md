@@ -9,8 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0904f · claude/hopeful-brown-t9vzhl · 1e79689532e56f878a09bae2ef2e5b8dbe6fa43a · run 52787453420 · no version · queued 30 Dec 17:43
-task 0818c · claude/adoring-meitner-r1nkj3 · 5465e9edda37cf633826d07e18c4fbcf995b6500 · run 52787781176 · no version · queued 30 Dec 17:52
 task 0904g · claude/determined-brown-3yiers · a104dc58d71e85a5928014311efe5166b37aaf33 · run 52787572362 · queued 30 Dec 19:14
 task 0879b · claude/modest-edison-yx9632 · bd9b7819dca56f1bbd3ff7f36e39e79774ae4513 · run 52804668245 · queued 30 Dec 19:34
 task 1016b · task/1016b-each-hook-its-own-gear · 9cf7fcb4da45c7d6c39d106fd7550ae4078549bb · run 52805288587 · queued 30 Dec 20:03
@@ -43,7 +41,9 @@ task 0863f · claude/nice-bell-ukoud4 · 331dc00ba48f0fab2c0dd651e3b568749d49a4d
 
 ## On the train
 
-next train: at most 2 tasks (a red train named no task)
+train no version · train/no-version-31-Dec-0245 · d77080fbd822f22e977ecee85cbb8b505fe96498 · tasks 0904f, 0818c · started 31 Dec 02:45
+task 0904f · claude/hopeful-brown-t9vzhl · 1e79689532e56f878a09bae2ef2e5b8dbe6fa43a · run 52787453420 · no version · queued 30 Dec 17:43
+task 0818c · claude/adoring-meitner-r1nkj3 · 5465e9edda37cf633826d07e18c4fbcf995b6500 · run 52787781176 · no version · queued 30 Dec 17:52
 
 ## Left the train
 
