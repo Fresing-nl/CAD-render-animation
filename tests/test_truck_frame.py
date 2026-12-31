@@ -6,6 +6,7 @@ import itertools
 import json
 import random
 import re
+from dataclasses import replace
 from functools import lru_cache
 
 import numpy as np
@@ -99,13 +100,45 @@ def random_choice(rnd, f):
     return out
 
 
-def wild(seed, steps=5):
+class OriginalParts:
+    """The test's random edits index the shelf as it was before 0903b."""
+    @staticmethod
+    def list(role):
+        from fresing_render.core.vehicles.cab_parts import _plain, bonnet_front, bumpers, closed_nose, grilles, lamps_shaped, mirrors_visors
+        parts = [p for m in (bonnet_front, bumpers, closed_nose, grilles, lamps_shaped, mirrors_visors) for p in m.MODULES]
+        return sorted([*parts, *_plain.CABS], key=lambda p: (-p.weight, p.id))
+
+
+def original_fields(sp):
+    """Keep the original ordered population for reproducing numbered failures."""
+    cab = F.cab_of(sp)
+    head, *_ = F._fixed(cab.id)
+    out = [f for f in head if f.id != "drive"]
+    if cab.id not in ("long_round", "site"):
+        out.extend(slots.fields(OriginalParts, cab, sp))
+    fields = V.fields(sp)
+    for f in fields[next(i for i, f in enumerate(fields) if f.id == "axles"):]:
+        if f.id in ("springs_front", "final_drive", "locks", "front_drive", "engine", "gearbox", "take_off", "engine_colour", "engine_seen", "engine_state"):
+            continue
+        if f.id == "axles":
+            f = replace(f, options=tuple(o for o in f.options if o.id not in ("8x4_pusher", "8x6", "8x8", "10x8")))
+        if f.id == "springs":
+            f = replace(f, options=tuple(o for o in f.options if o.id in ("air", "steel")))
+        out.append(f)
+    return out
+
+
+def wild(seed, steps=5, *, current=False):
     """A truck changed at random as a user would: what is refused leaves it as it was."""
     rnd = random.Random(seed)
     sp, no = V.new("truck", design=rnd.choice(CABS)), []
     for _ in range(steps):
-        fs = [f for f in V.fields(sp) if f.id != "drive"]              # (the steering wheel's side changes nothing out here – ``test_cab_room.py`` has it –, and the 500 trucks stay the same ones)
+        fs = V.fields(sp) if current else original_fields(sp)
         ch = {f.id: random_choice(rnd, f) for f in rnd.sample(fs, rnd.choice((1, 1, 2, 3)))}
+        # Draw from the earlier list, but leave retired slots and plain test parts alone.
+        if not current:
+            available = {f.id for f in V.fields(sp)}
+            ch = {k: v for k, v in ch.items() if k in available and not (k in slots.SLOTS and v.startswith("plain_"))}
         try:
             sp = V.change(sp, **ch)
         except ValueError as e:
@@ -261,10 +294,11 @@ def in_one_place(sp) -> list:
     return out
 
 
-def test_no_two_things_stand_in_one_place():
+@pytest.mark.parametrize("current", [False, True])
+def test_no_two_things_stand_in_one_place(current):
     bad, seen, refused = [], 0, []
     for seed in range(500):
-        sp, no = wild(seed)
+        sp, no = wild(seed, current=current)
         seen += 1
         refused += no
         assert V.problems(sp) == [], seed
@@ -291,7 +325,7 @@ def test_the_newest_choice_stays_and_what_goes_is_said():
 
 def test_a_text_comes_back_and_an_older_app_s_text_reads_as_before():
     for seed in range(120):
-        sp, _no = wild(seed, 3)
+        sp, _no = wild(seed, 3, current=True)
         t = V.write(sp)
         assert V.write(V.read(t)) == t and V.title(V.read(t)) == V.title(sp)
     d = json.loads(V.write(truck("site", body="flat")))

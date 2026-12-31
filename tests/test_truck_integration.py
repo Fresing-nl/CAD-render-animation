@@ -12,7 +12,7 @@ pytest.importorskip("bpy")
 from mathutils.bvhtree import BVHTree  # noqa: E402
 
 from fresing_render.core import vehicle_rig as R, vehicles as V  # noqa: E402
-from fresing_render.core.vehicles import assembly, cab_kit, cab_room, modular as M, truck_frame as F, truck_rig  # noqa: E402
+from fresing_render.core.vehicles import assembly, cab_kit, cab_room, kit, modular as M, truck_frame as F, truck_rig  # noqa: E402
 
 CABS = ["truck_" + c.id for c in F.modules("cab")]
 # Axle numbers from the front. Each route starts on the frame and passes
@@ -165,13 +165,13 @@ def test_detail_limits(cab, level, limit, tmp_path):
 def test_suction_excavator_keeps_its_body_length():
     # Version 3, seed 174. The low equipment at the rear needs the short
     # wheelbase on new trucks. A saved drawing keeps its old axle centres.
-    sp = V.random_spec(174, {"version": 3, "design": CABS})
+    sp = V.random_spec(174, {"version": 5, "design": CABS})
     assert (sp["body"], sp["axles"], sp["body_length"]) == ("suction_dig", "8x4", 6.5)
     lay = F.FRAME.layout(sp)
     assert lay.wb == 4.25 and lay.ov == 1.58 and lay.body.hangs == .86
-    old = json.loads(V.write(sp))
-    del old["engine"]
-    saved = V.read(json.dumps(old))
+    old = V.random_spec(174, {"version": 3, "design": CABS})
+    assert old["body_length"] == 6.5 and "engine" not in json.loads(V.write(old))
+    saved = V.read(V.write(old))
     before = F.FRAME.layout(saved)
     assert before.wb == 5.1 and before.ov == .73 and not V.problems(saved)
     assert F.FRAME.layout(V.change(saved, engine="auto")).wb == lay.wb
@@ -181,22 +181,25 @@ def test_suction_excavator_keeps_its_body_length():
 def test_saved_truck_at_normal(cab):
     # As in cab_prints, fix NumPy's CPU dispatch before its first import.
     import cab_prints
-    env = {**os.environ, **cab_prints.PLAIN, "PYTHONPATH": str(Path(__file__).resolve().parents[1])}
-    subprocess.run([sys.executable, __file__, cab], env=env, check=True, timeout=900)
+    env = {**os.environ, **cab_prints.PLAIN, "OPENBLAS_NUM_THREADS": "1", "PYTHONPATH": str(Path(__file__).resolve().parents[1])}
+    result = subprocess.run([sys.executable, __file__, cab], env=env, capture_output=True, text=True, timeout=900)
+    assert result.returncode == 0, (result.stderr or result.stdout)[-2000:]
 
 
 def saved(cab):
-    text, (count, triangles, sums) = json.loads((Path(__file__).parent / "data/truck_normal_1019c.json").read_text())[cab]
+    import cab_prints
+    text, expected = json.loads((Path(__file__).parent / "data/truck_normal_1019c.json").read_text())[cab]
     sp = V.read(text)
     assert "engine" not in json.loads(V.write(sp))
     assert V.change(sp, engine="auto")["engine"] == "auto"
     assert V.change(sp, quality="full")["engine"] is None
     assert V.change(sp, dirt=.5)["engine"] is None
     parts = [q for p in F.FRAME.layout(sp).pieces() for q in M.placed(M.model_of(p, "near", False, F.BUDGET), p).parts]
-    assert len(parts) == count
-    assert sum(len(p.T) for p in parts) == triangles
-    corners = np.concatenate([p.V[p.T].reshape(-1, 3) for p in parts])
-    np.testing.assert_allclose(np.abs(corners.astype(float)).sum(0), sums, rtol=0, atol=.2)
+    # Compare each named part with main. Keep exact piece and triangle
+    # counts and use the same coordinate precision as the cab prints.
+    actual = cab_prints.prints(kit.Model(parts))
+    differences = cab_prints.differs(expected, actual)
+    assert not differences, (cab, differences[:6])
 
 
 if __name__ == "__main__":

@@ -99,12 +99,9 @@ def test_on_a_usual_frame_the_body_stays_one_shape():
 
 
 def test_number_207_and_no_step_over_a_wheel():
-    # The original wild(207) from 0888d. Adding cab and drive choices changes
-    # what a random field index means. Keep testing that same low side door.
-    sp = V.new("truck", design="truck_site", body="furniture", body_side_doors="one",
-               axles="8x4", wheelbase=6.1, height="low", springs="air", load=5.5,
-               front=[], side=["ladder"], tyre="315/80R22.5")
-    assert sp["axles"] == "8x4" and sp["body_side_doors"] == "one"
+    from test_truck_frame import wild
+    sp, _no = wild(207)
+    assert (sp["axles"], sp["body_side_doors"], sp["wheelbase"], sp["load"]) == ("8x4", "one", 6.1, 5.5)
     assert sp["body"] == "furniture" and sp["height"] == "low" and in_tyres(sp) == {}
     lay = F.FRAME.layout(sp)                                                                                    # its side door stands over the second front axle
     assert lay.body_values().side_steps == () and lay.body_values().tyres_up
