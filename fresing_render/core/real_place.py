@@ -38,6 +38,7 @@ from .words import plural, verb
 ASK_FROM = 4.0                 # km²: from here on the user is warned (owner's choice: never a block)
 NOTE_FROM = 1.0
 HEAVY_FROM = 25.0
+LAT_MOST = 85.0                 # degrees north or south: the maps of the world end there, and a square round a pole has no box
 SIZE_MOST = 12_000.0           # m a side: more is no longer one flat map
 FINE_TO = 4.0                  # km² with a ground point every metre; 2 m above
 SPAN_MOST = 20.0               # m: a road runs over a narrower river as its own deck; over a wider one it is a bridge
@@ -91,6 +92,7 @@ class Place:
     credit_link: str = M.CREDIT_LINK
     date: str = ""
     seconds: dict = field(default_factory=dict)
+    sea_points: object = None                      # rows x columns: where the terrain's points are sea (task 0863c), None = none
     rails: object = None                           # ``real_rails.Rails``: the tracks of ``make(…, rails=True)``
     coast: object = None                           # the joined land and sea bed (``place_nl.Coast``), when it was given
 
@@ -146,9 +148,11 @@ def box_of(lat, lon, width: float, depth: float, step: float | None = None, marg
     """(south, west, north, east) in degrees to ask the map for: the terrain's rectangle and a little round it. Across the
     date line west is bigger than east, as the map service wants it."""
     loc, width, depth, step = _checked(lat, lon, width, depth, step)
+    if abs(loc.lat0) > LAT_MOST:
+        raise PlaceError(f"This is too near the {'North' if loc.lat0 > 0 else 'South'} Pole: the maps end at {LAT_MOST:g} degrees")
     x0, y0, x1, y1 = rect_of(width, depth, step)
-    x = np.array([x0 - margin, x1 + margin, x0 - margin, x1 + margin])
-    y = np.array([y0 - margin, y0 - margin, y1 + margin, y1 + margin])
+    # its corners and the middle of its sides: far north a parallel bends, and the top's middle lies further north than its ends
+    x, y = (g.ravel() for g in np.meshgrid([x0 - margin, 0.0, x1 + margin], [y0 - margin, 0.0, y1 + margin]))
     lats, lons = loc.ll(x, y)
     off = (lons - loc.lon0 + 180.0) % 360.0 - 180.0        # (round the date line: the west side's number is the bigger one)
     west, east = ((loc.lon0 + v + 180.0) % 360.0 - 180.0 for v in (float(off.min()), float(off.max())))
@@ -159,18 +163,20 @@ def size_words(width: float, depth: float, buildings: int | None = None, trees: 
     """("none" | "note" | "warning", one line) for a square of this size, before anything is made. Never a block."""
     a = width * depth / 1e6
     step = step_for(width, depth)
-    head = f"{width / 1000:.1f} km x {depth / 1000:.1f} km = {a:.1f} km², a ground point every {step:g} m"
+    km = f"{width / 1000:.1f} km x {depth / 1000:.1f} km = {a:.1f} km²" if min(width, depth) >= 1000 else \
+        f"{width:,.0f} m x {depth:,.0f} m = " + (f"{a * 100:.1f} hectares" if a < 0.095 else f"{a:.2f} km²")
+    head = f"{km}, a ground point every {step:g} m"
     if a <= NOTE_FROM + 1e-9:
         return "none", head + "."
     if a < ASK_FROM - 1e-9:
         return "note", head + ". More things to draw: pictures take longer."
     text = head + (". Roads and quay edges look softer from near" if step > 1 else ". A lot to draw") + \
-        "; a smaller square is sharper, and the far land is drawn to the horizon anyway."
+        "; a smaller square is sharper."
     if a >= HEAVY_FROM - 1e-9 or (buildings or 0) > 5000 or (trees or 0) > 500_000:
         have = [f"about {buildings:,} buildings"] if buildings else []
         have += [f"about {trees:,} trees"] if trees else []
-        text += (" With " + " and ".join(have) if have else " A square this big") + \
-            " it needs several GB of memory and pictures take long."
+        text += (" With " + " and ".join(have) + " it" if have else " A square this big") + \
+            " needs several GB of memory and pictures take long."
     return "warning", text
 
 
@@ -325,7 +331,7 @@ class _Maker:
             else:
                 self.by[th.kind].append((th, self.rings(th, a[:len(th.rings)], a[len(th.rings):])))
         if not any(self.by.values()):
-            self.place.notes.append("The map holds nothing in this square: the ground alone is drawn.")
+            self.place.notes.append("The map holds nothing in this square.")
 
     def rings(self, th, rings, open_) -> list:
         """An area's outlines; pieces cut off at the edge of the map file are closed along the square's edge."""
@@ -440,6 +446,12 @@ class _Maker:
         return n
 
     # ---- quays and piers ----------------------------------------------------------------------------------------------
+    def _open_water(self) -> bool:
+        if self.cover is None:
+            return False
+        c = np.asarray(self.cover[0] if isinstance(self.cover, tuple) else self.cover)
+        return bool(np.mean(c == 80) > 0.995)
+
     def quays(self) -> None:
         self.quay = np.zeros(self.g.shape, bool)
         for th, a in self.by["quay"]:
@@ -471,11 +483,18 @@ class _Maker:
         if self.coast is not None:
             sea_level = self.coast.level - self.place.zero
             known = PW.Known(self.coast.sea, self.coast.measured, sea_level)
+        elif not coast and not self.by["water"] and self._open_water():
+            # no shore in the map and water all over in the land cover: a square out at sea (the map draws no sea)
+            sea_level = sea_level or 0.0
+            known = PW.Known(np.ones(self.g.shape, bool), np.zeros(self.g.shape, bool), sea_level)
+            self.place.notes.append("This square lies in open water: the sea is drawn, its depth is a guess.")
         self.w = PW.make(self.g, self.h, [(th, r) for th, r in self.by["water"] if r], coast, self.lines, self.quay,
                          self.port, self.built, sea_level, self.place.notes, known)
         for n, b in enumerate(self.w.bodies):
             if b.sea:
                 self.place.sea = b.level
+                mine = self.w.own == n + 1
+                self.place.sea_points = mine if self.place.sea_points is None else self.place.sea_points | mine
             else:
                 b.id = self.names("", "lake")              # (a street may be called "lake 1")
             self.place.water_areas[b.id] = self.place.water_areas.get(b.id, 0.0) + b.area
@@ -792,7 +811,7 @@ class _Maker:
 
     def roads(self) -> None:
         self.t.base = self.h.astype(np.float32)
-        self.net = PR.lay(self.t, self.w.dry, self.streets, self.fact, self.names)
+        self.net = PR.lay(self.t, self.w.dry, self.streets, self.fact, self.names, close=self.close_roads)
         self.place.crossings = self.net.crossings
         for why, (n, m) in self.net.dropped.items():
             self.leave(f"streets {why}", n, m)
@@ -877,12 +896,19 @@ class _Maker:
         for n, h in enumerate(self.hs.each):
             h.id = f"r{n + 1}"
         self.levels()
+        real = {}
+        if self.roofs is not None:                         # their true roofs (task 0863f)
+            from . import place_nl_houses
+            real = place_nl_houses.fit(self.hs.each, self.roofs, self.place.zero)
         H.build(self.hs, self.place.workshop, self.t.step, self.names)
         for h in self.hs.each:
             H.height_facts(h, self.fact)
             if h.how == "box":
                 self.fact(h.name, "outline", "a rectangle", "guess", "its outline in the map is no closed simple shape or has "
                           "too many corners", h.thing.id)
+        if real:
+            real["read"] = self.place.counts["roofs"] = sum(bool(h.fits) for h in self.hs.each)
+            self.place.notes += place_nl_houses.words(real)
         for why, n in self.hs.dropped.items():
             self.leave(f"buildings {why}", n)
         self.t.stamps += self.hs.stamps
@@ -924,6 +950,7 @@ class _Maker:
                 c = h.ring.mean(0)
                 j, i = g.cell(c[0], c[1])
                 lv = float(ground[j, i])
+            h.under = lv
             a, b = P.cut_segments(h.ring, np.roll(h.ring, -1, 0), 2.0)
             j, i = g.cell(a[:, 0], a[:, 1])
             e = edge[j, i]
@@ -932,7 +959,8 @@ class _Maker:
                 lv = float(road_z[j, i][q].min()) + 0.1
                 on_street += bool(e.min() < -1.0)
             for no in self._water_near(h.ring):            # its pad never cuts the bank of the water beside it
-                lv = max(lv, self.w.bodies[no - 1].level + TB.BANK_ABOVE)
+                h.least = max(h.least, self.w.bodies[no - 1].level + TB.BANK_ABOVE)
+            lv = max(lv, h.least)
             h.level = lv + 0.05
         self.on_street = on_street
         lo = np.array([h.ring.min(0) for h in houses]) - 0.4
@@ -1148,7 +1176,7 @@ class _Maker:
     def close(self) -> Place:
         pl, t = self.place, self.t
         n = {ly.id: pl.scatter.count(ly.id) for ly in pl.scatter.layers}
-        pl.counts = {"roads": len(self.net.roads), "road_m": round(sum(r.line().length for r in self.net.roads)),
+        pl.counts = {**pl.counts, "roads": len(self.net.roads), "road_m": round(sum(r.line().length for r in self.net.roads)),
                      "crossings": len(pl.crossings), "bridges": len(pl.bridges), "tunnels": len(pl.tunnels),
                      "buildings": len(self.hs.each), "waters": len(self.w.bodies), "rivers": len(self.w.rivers),
                      "trees": n.get("woods", 0) + n.get("conifers", 0) + n.get("trees", 0), "bushes": n.get("scrub", 0),
@@ -1175,18 +1203,20 @@ def _digits(s: str) -> int:
 
 def make(m: M.MapData, lat: float, lon: float, width: float = 1000.0, depth: float | None = None, step: float | None = None,
          ground=None, cover=None, surface_model: bool = False, grass: bool | None = None, coast=None,
-         rails: bool = False, country: str | None = None) -> Place:
+         rails: bool = False, country: str | None = None, roofs=None, close_roads: bool = False) -> Place:
     """The place round (``lat``, ``lon``), ``width`` x ``depth`` metres. ``ground`` = the heights above the sea at the
     terrain's points (``geotiff.Ground`` or a rows x columns array; None = level ground), ``cover`` = the 10 m land-cover
     codes the same way (None = grass where the map says nothing), ``surface_model``: the heights hold roofs and tree tops.
     ``grass``: a layer of grass (None = up to 1 km²). ``coast`` = land and sea bed as one measured ground (task 0873b,
     ``place_nl.join``) in place of ``ground``: its bed and its water level are kept instead of the classes' depths. ``rails``:
     the railway as real tracks (``Place.rails``, ``core/real_rails.py``; False = its gravel bed only), ``country`` = whose
-    railway ("NL" …; None = by the place)."""
+    railway ("NL" …; None = by the place). ``roofs`` = the buildings' true roofs (``place_nl_houses.Roofs``). ``close_roads``:
+    the heights are true to the dyke: a street's way down from it stays near them (``roads.Road.close``)."""
     if not isinstance(m, M.MapData):
         raise PlaceError("The map must be read first (mapdata.read)")
     k = _Maker(m, lat, lon, width, width if depth is None else depth, step, ground, cover, surface_model, grass, coast,
                rails, country)
+    k.roofs, k.close_roads = roofs, close_roads
     for part in ("sort", "heights", "land", "quays", "waters", "rivers", "rails", "ways", "roads", "stamps", "houses", "paint",
                  "plants"):
         getattr(k, part)()

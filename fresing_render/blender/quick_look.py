@@ -420,4 +420,7 @@ def _finishing(scene, a, first: int, last: int, frames: int, size, labels: dict 
             labels = callouts.track_for_animation(scene, a, frames, fps, size, fin.font, first=first, last=last)
         fin.label_track = labels
     fin.lift_track = video_lift.track(scene, a, frames, first, last)             # task 0613d
+    from . import make_place
+    if lines := make_place.credit(scene):
+        fin.credit = make_place.note(lines, size[0], size[1])
     return fin, steps

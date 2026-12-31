@@ -286,7 +286,8 @@ def test_a_test_that_prints_an_answer_of_its_own_is_not_believed(repo, capfd):
     who, answer = ts.answer_of(log)
     words = answer["tests/test_x.py::test_x"][1]
     assert who == "0601" and answer["tests/test_x.py::test_x"][0] == "red" and len(words) <= 160
-    assert ts.answer_of(log[:log.rindex(ts.SAID)]) == ("", {})                    # the lies alone say nothing
+    alone = "\n".join(x for x in log.splitlines() if not x.startswith(ts.SAID + '{"who": "0601"'))      # task 1022: said after each try
+    assert ts.answer_of(alone) == ("", {})                                        # the lies alone say nothing
     line = f"25 Dec 10:00 task 0601 sent back: t «{words.replace('«', '').replace('»', '')}» (train 0.2.1, run 5)"
     st = mt.read_train(mt.write_train(mt.read_train(""), [line]))
     assert st["log"] == ["- " + line] and mt.red_history(st["log"]) == ([], -1) and not st["waiting"]
