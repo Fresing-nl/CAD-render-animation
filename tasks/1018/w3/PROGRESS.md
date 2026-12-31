@@ -1,5 +1,8 @@
 # 1018w3 · Walls, steps and fences
 
+**16:08 Amsterdam** — Clipped both deck corners and turned the guard along the cuts. The independent viewer spotted a beam crossing a bay roof on another house. I added a clearance check and am rerunning the comparisons.
+![Rectangular slab and the new clipped deck on two corbels](../../1018_page/w3/B05.jpg)
+
 **16:02 Amsterdam** — The new landing slopes away from the door. Water under the grate leaves through the two slots in front. Checking balcony supports and side walls next.
 ![Short step on the left, inset grate on the right](../../1018_page/w3/D02.jpg)
 
