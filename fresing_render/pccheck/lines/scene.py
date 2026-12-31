@@ -3760,7 +3760,7 @@ def maker_plants_brush(ctx):
            "place… with a port in Taiwan (Tropical coast) and then the Region list's Mediterranean, every painted "
            "place kept, back to no region gives the plants as before, the region kept after saving and opening; "
            "rendered small (processor, draft): judge stone pines, cypresses and olives, nothing pink or floating",
-      order=2589.5)
+      order=2589)
 def maker_plants_region(ctx):
     import time as _time
 

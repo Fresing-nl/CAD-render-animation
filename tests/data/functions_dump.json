@@ -8038,6 +8038,40 @@
 "short": "Join roads"
 },
 {
+"id": "scene.plants_region",
+"title": "Plants of the world: Region and From a place… for the plant layers",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.plants_region_place",
+"text": "",
+"prop": "",
+"guide": "plants-region",
+"tour": [
+"outdoor_region"
+],
+"pccheck": [
+"scene.plants_region"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"find which trees grow there, and model or download them for every layer"
+],
+"headline": false,
+"short": "Plant region"
+},
+{
 "id": "scene.roads_pin",
 "title": "Roads: pin the road's height at a point, or let it follow the ground",
 "family": "scene",
