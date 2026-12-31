@@ -271,6 +271,9 @@ def model_of(p: Piece, level: str, split: bool, budget: dict) -> kit.Model:
 
 def pieces_at(lay, level: str) -> list:
     """The pieces of a vehicle at a level: at "Full" some kinds have more of them (a truck's cab: what stands in it)."""
+    if level == FULL and getattr(lay, "cab_fittings", None):
+        from . import cab_things
+        return cab_things.pieces(lay, lay.full_pieces())
     return lay.full_pieces() if level == FULL and hasattr(lay, "full_pieces") else lay.pieces()
 
 
@@ -420,6 +423,9 @@ def small(text: str) -> str:
 
 def strange(f, v) -> str:
     """What of a value its field does not know, as the user reads it."""
+    if f.id == "cab_plates":
+        from .cab_things_list import _plates
+        return _plates.problem(v)
     if f.sort == "several" and isinstance(v, (list, tuple)):
         v = ", ".join((o.label + " with a choice of its own" if (o := f.option(e[0])) else e[0]) if (e := entry(x)) else str(x) for x in v if not f.takes([x])) or f"{len(v)} things"
     return str(v)[:60]
@@ -491,13 +497,19 @@ class Frame:
         if got is None:
             if len(self._kept) > 500:
                 self._kept.clear()
-            got = self._kept[key] = self.work_out(copy.deepcopy(sp))
+            got = self.work_out(copy.deepcopy(sp))
+            if self.full and sp.get("kind") == "truck":
+                from . import cab_things
+                cab_things.prepare(got)
+            self._kept[key] = got
         return got
 
     def field(self, sp, name):
         return next((f for f in self.fields(sp) if f.id == name), None)
 
     def value(self, sp, name):
+        if name in ("cab_items", "cab_plates") and self.full and self.field(sp, name):
+            return copy.deepcopy(self.layout(sp).listed(name))
         return copy.deepcopy(self.layout(sp).value(name))             # (the layout is kept for every vehicle that is the same)
 
     def faults(self, sp) -> list:

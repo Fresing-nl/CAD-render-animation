@@ -205,3 +205,40 @@ The changed random sample exposed three exterior clashes. Replaying the same ext
 After correction all 151 truck frame tests, all 14 Full vehicle tests and the combined 60 cab trim and truck pieces tests passed locally. The first run also reported a Windows Edge timeout on `web3d.surroundings` after 45 seconds. No web export code changed. The corrective push carries the replacement `[full run]` allowed after a red run. Check the current commit's Actions result before taking it forward.
 
 The brief specified GPT-6.3 Astra · High. The runtime identifies itself as Codex on GPT-6 and does not expose a more precise picker label or effort setting. High was appropriate for the geometry and travel checks.
+
+### 1017m · Accessories and name plates in the cab · second AI
+
+[Pictures and reference photographs](1017_page/m/README.md) · [Progress](1017/m/PROGRESS.md) · [Adding another accessory](1017/THINGS-API.md)
+
+Built on `task/1017b4-floor-controls` at `3fc8c9517`, on `task/1017m-things-in-the-cab`. Only the running line went to main (`d93a7771d`). The lead handles the owner's look, queue and merge.
+
+**What changed**
+
+- Fifteen places carry multiple items according to the space in the actual cab. Manual choices go first. An arrangement number sets the order, matching accent colour, small changes of angle and invented first names. Nothing keeps the existing cab. The other levels fill the available places. An explicit tray stays.
+- The driver and three passengers have separate boards. Eight forms use six treatments of the app's own sign alphabet. The ink bounds include accents. Longer names shrink. Unsupported input gives a sentence without repeating the name. Metal has cut-through lettering over an enamel insert. Neon and backlighting have lamp faces and sockets.
+- The 43 drawings include two original mascots, an invented island picture and a miniature truck. The dice and air freshener have separate pivots. A pocket item follows the passenger door. The light strip, torch, indicators and display lights use the vehicle lamps.
+- Four optional choices use the existing vehicle text in the project. There is no new Blender property or file version. Two files beyond the listed drawing area needed small privacy changes. In `spec.py` a saved vehicle loses typed names and the shape key uses a digest. In `page.py` Random drops typed names even if the user locks the plate. The project keeps the text. No name goes into a part title or a new message for support.
+
+**Checks and corrections**
+
+The first page test needed a plate field. The first privacy check found the test word in the mesh key. A repeat with an invented word now checks project storage, the key, a saved vehicle, a truck drawn from saved vehicles and a random truck with the plate locked.
+
+An independent tester compared the pictures with real cabs and checked contact in the meshes. Raised the boards above the parked wipers, stepped a foot over the instrument hood and set the outer clips further back on the bonnet cab. Narrowed the console and wall area to clear the seats. Adjusted the header, wall and pocket fixings to meet the lining. The tester confirmed the revised fit on the sampled cabs and found a final conflict with the optional tray. The short bonnet cab now skips an automatic passenger board or explains which tray to change for either affected manual board. Both drive sides have a regression test.
+
+- All 70 selected tests passed locally. The first run covered all 48 in `test_cab_things.py`, four checks of trim, Full detail, saving and the cab limit, and six damaged vehicle texts. A separate run covered 12 existing vehicle page, Random, shape key and preset tests in `test_vehicle_own.py`.
+- On Linux with Blender 5.2.3, the tests exercise all 19 cab sizes on both sides. Each individual choice either fits its listed place or explains why. The loaded arrangements check separation, room, eye height, lever clearance and the interior triangle count. The long rounded high sleeper accepts all 43 individually.
+- With four large boards and Full arrangement 123, the 19 left-hand interiors measured 76,752–147,804 triangles, counting the original tray as well. A stress case with 36 accessories and four 48-character dotted engravings exceeded the limit at first. A shared backing behind the cutouts and fewer facets on tiny details brought it to 292,168 of 350,000.
+- Placed a town truck with two lit plates, dice, strip, radio, phone and pocket torch through the Blender add-on. Saved, opened and compared the project text and lamp list both whole and in separate parts. The separate truck carries the torch on the door.
+- The review page has 58 Blender renders including the eight boards, outside by day and night, the driver's eye, four levels and all 43 accessories at 30 cm. The pictures use studio lights and clearer glass. Product shots omit the cab mount. Some precede the final bracket and small lamp changes.
+
+**Guide text for 1017j**
+
+1. On the truck page choose **Full** detail. Open **Inside the cab** and set **Personal things** to **Nothing**, **A few**, **Lived in** or **Full**. Change **Arrangement number** to try another set. Use the same number on the same cab to get it back.
+2. Under **Windscreen name plates**, edit a board or click **Add…**. Choose **Driver**, **Passenger**, **Second passenger** or **Third passenger**. Type a name or leave it empty for an invented first name. Use up to 48 characters including spaces. Latin letters and common accents work. The page tells you if it cannot write a name.
+3. Choose **Plate**, **Lettering**, **Size**, **Letters** and **Background**. Wood, metal and cloth keep their own surface. Choose contrasting colours. The writing faces out. Turn on the position lamps for the neon and backlit boards. Click **X** to take one away.
+4. Under **Add accessories**, click **Add…**. Choose a thing, its **Place** and **Colour**. **Where it fits** tries the suitable places in turn. You can have more than one. If a place is full, take something away or choose another place. For full manual control, start with **Nothing**.
+5. Saving the project keeps typed names. Saving a vehicle for reuse or choosing a random truck leaves those names behind. A picture of the truck can show what you wrote.
+
+**For the lead**
+
+Recheck sight lines, the bunk, moving seats, side pockets and roof attachments with the other cab branches joined in 1017j. These checks cover the specified floor and controls base. They do not prove every possible hand-picked combination, every support export or the Windows GPU result. The brief specified GPT-6.3 Astra · High. The runtime identifies itself as Codex on GPT-6 without a finer picker label or effort setting. High was appropriate for the fitting, lettering and privacy checks.

@@ -640,6 +640,9 @@ def can_be_full(sp: dict) -> bool:
 
 def usual_quality(sp: dict) -> dict:
     """The vehicle without what was said about its quality: what is kept as a vehicle of one's own, or put down in numbers, begins as any other."""
+    if sp.get("cab_plates"):
+        from . import cab_things
+        sp = cab_things.without_names(sp)
     return {k: v for k, v in sp.items() if k != "quality"}
 
 
@@ -676,6 +679,8 @@ def read(text: str) -> Optional[dict]:
 def shape_key(sp: dict) -> str:
     """What the mesh depends on: equal keys share one shape. The version it was made with is part of it."""
     if _framed(sp) is not None:
+        if sp.get("cab_plates"):                                      # the shape depends on lettering, but cache keys must not carry names
+            sp = {**sp, "cab_plates": hashlib.sha256(json.dumps(sp["cab_plates"], sort_keys=True).encode()).hexdigest()}
         return f"{sp['design']}.{sp.get('made', 1)} " + json.dumps({f.id: sp.get(f.id) for f in fields(sp) if f.shape and not quiet(f.id, sp.get(f.id))}, separators=(",", ":"), sort_keys=True)
     return f"{sp['design']}.{sp.get('made', 1)} " + " ".join(f"{f.id}={sp[f.id]}" for f in fields(sp) if f.shape)
 

@@ -797,7 +797,8 @@ def fields(sp: dict, shelf: Optional[Shelf] = None) -> tuple:
             picked = sp.get(i)
             m = fam.get(picked) if isinstance(picked, str) else None   # a damaged saved choice is reported by the layout
             out += [replace(f, id=f"{i}_{f.id}", group=GROUP) for f in m.fields] if m else []
-    return tuple(out)
+    from . import cab_things
+    return (*out, *cab_things.fields(sp))
 
 
 GROUP = "Inside the cab"                # (shown at full detail)

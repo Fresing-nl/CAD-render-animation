@@ -175,6 +175,9 @@ def _kept(new: dict, sp: dict, locks) -> dict:
     if "dirt" in locks:
         new["dirt"] = sp["dirt"]
     new = _as_fine(new, sp)
+    if new.get("cab_plates"):                                         # even when the plate is locked, a random vehicle gets an invented name
+        from . import cab_things
+        new = cab_things.without_names(new)
     return settled(new)[0]
 
 

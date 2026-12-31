@@ -1,5 +1,8 @@
 # 1017m – Accessories and name plates in the cab
 
+**01:33 UTC** · All 70 local checks passed. Both versions of the truck reopened with their lights. The [report](../../1017-trucks-in-full-detail.md#1017m--accessories-and-name-plates-in-the-cab--second-ai) is ready for the lead after the GitHub checks.
+![Full arrangement](../../1017_page/m/full.jpg) ![Cut metal plate](../../1017_page/m/plate-engraved.jpg)
+
 **01:25 UTC** · [All 43 close-ups and the four levels](../../1017_page/m/README.md) are ready. The privacy and tray tests passed. I’m checking the remaining cab fits and the split truck after saving.
 ![From the seat](../../1017_page/m/eye.jpg) ![Model truck](../../1017_page/m/model.jpg)
 
