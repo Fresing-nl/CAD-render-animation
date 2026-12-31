@@ -34,7 +34,7 @@ task 0904d · claude/amazing-dirac-eot1w0 · 56c380e4ce80b148e6f26aebd0ac0b6c150
 
 ## On the train
 
-train 0.2.742 · train/0.2.742 · 6812f8a3cb6c3b7477e2a19ecf89b10794996ef7 · tasks 0905g, 0905d2, 1023a, 0834i · started 31 Dec 04:20
+train 0.2.742 · train/0.2.742 · 6812f8a3cb6c3b7477e2a19ecf89b10794996ef7 · tasks 0905g, 0905d2, 1023a, 0834i · started 31 Dec 04:20 · re-runs 1
 task 0905g · claude/exciting-allen-imlyla · 8c8b6c663c9ba390a4141cf30927b921fe033444 · run 52817483643 · queued 30 Dec 21:38
 task 0905d2 · claude/confident-fermat-21tvd9 · 629541ca197380b067ee5f887be0aaa15ad9066c · run 52820301393 · queued 30 Dec 21:43
 task 1023a · task/1023a-a-built-thing-checks-itself · 1f2579e9bd2739075317a7ddf633ba12b6e123c3 · run 52819073235 · no version · queued 30 Dec 21:48
