@@ -74,7 +74,7 @@ def fitted(k: Link, y: float, wide: float, inner_most: float, base: float) -> Li
     inner = np.radians(np.linspace(inner_most / 8, inner_most, 8))
     outer = np.arctan2(1.0, 1 / np.tan(inner) + 2 * y / base)
     best = None
-    for back in k.reach * np.linspace(.60, 1.0, 9):
+    for back in k.reach * np.linspace(.40, 1.0, 13):
         for arm in np.linspace(-.35 * back, min(k.root - 2.2 * ROD * k.r, .5 * back), 7):
             for end in y * np.array([.45, .55, .62]):
                 q = Linkage(y, k.rod, float(back), float(arm), float(end), math.hypot(back - k.rod, y + arm - end), 0.0, 0.0)
@@ -87,10 +87,11 @@ def fitted(k: Link, y: float, wide: float, inner_most: float, base: float) -> Li
                 free = 9.0
                 for g, w in ((inner, u), (-o, -u)):                    # the tie rod beside the rim's edge
                     B = np.stack([back * np.cos(g) - arm * np.sin(g), back * np.sin(g) + arm * np.cos(g)])
-                    E = np.stack([k.rim * np.cos(g) + wide / 2 * np.sin(g), k.rim * np.sin(g) - wide / 2 * np.cos(g)])
+                    E = np.stack([k.rim * np.cos(g) + .41 * wide * np.sin(g), k.rim * np.sin(g) - .41 * wide * np.cos(g)])
                     t = np.clip((E[1] - B[1]) / (end + w - y - B[1]), 0, 1)
                     free = min(free, float((E[0] - B[0] - (k.rod - B[0]) * t).min()))
                 off, stroke = float(np.abs(o - outer).max()), float(np.abs(u).max())
+                q = Linkage(q.y, q.rod, q.back, q.arm, q.end, q.long, stroke, off)
                 cost = off + max(0.0, k.out + k.r * ROD - free) * 20 + max(0.0, stroke - .25 * end) * 3 + max(0.0, end + stroke + k.r - y + wide / 2) * 3
                 if best is None or cost < best[0]:
                     best = (cost, Linkage(y, k.rod, q.back, q.arm, q.end, q.long, stroke, off))
@@ -115,7 +116,7 @@ def barrel(v) -> Model:
     b_.add(revolve("STEERING CYLINDER", "blackpaint", [(i, -h), (r * .80, -h), (r * .92, -h + .004), (r * 1.10, -h + .010), (r * 1.10, -h + r * .9), (r, -h + r * .95), (r, h - r * .95), (r * 1.10, h - r * .9), (r * 1.10, h - .010), (r * .92, h - .004), (r * .80, h), (i, h)], n, "y", closed=True))
     for s in (1, -1):
         y = s * h * .62
-        b_.add(rbox("STEERING CYLINDER FOOT", "castiron", (r * 2.5, r * 1.1, v.drop), (-g * b * .4, y, -v.drop / 2), .006 if v.close else 0, 1))
+        b_.add(rbox("STEERING CYLINDER FOOT", "castiron", (r * 2.5, r * 1.1, v.drop - r * .72), (-g * b * .4, y, -v.drop / 2 - r * .36), .006 if v.close else 0, 1))
         if v.close:
             b_.add(rbox("STEERING CYLINDER CLAMP", "castiron", (r * 2.5, r * 1.0, r * .5), (0, y, r * .95), .005, 1), *(tube("STEERING CYLINDER BOLT", "zinc", [(q * r * 1.08, y, r * 1.1), (q * r * 1.08, y, r * 1.38)], r * .18, 6) for q in (1, -1)))
     z = r * 1.02                                                      # the hoses run on top of the barrel from the block in its middle to the ports
@@ -170,7 +171,7 @@ def knuckle(v) -> Model:
         return Model([tube("STEERING KNUCKLE", "castiron", [(0, -t * .5, 0), (0, c, 0)], t * .7, 4)])
     b, n = Bench(v), v.pick(36, 18, 6)
     b.add(revolve("STEERING KNUCKLE", "castiron", [(0, -t * .985), (t * .62, -t * .985), (t * .70, -t * .90), (t * .74, -t * .6), (t * .74, t * .6), (t * .70, t * .90), (t * .62, t * .985), (0, t * .985)], n, "z"),
-          revolve("STEERING KNUCKLE HUB", "castiron", [(0, 0), (t * .80, 0), (t * .86, .010), (t * .86, c * .55), (t * 1.02, c * .62), (t * 1.02, c), (0, c)], n, "y"))
+          revolve("STEERING KNUCKLE HUB", "castiron", [(0, 0), (t * .80, 0), (t * .86, .010), (t * .86, c * .55), (t * .97, c * .62), (t * .97, c), (0, c)], n, "y"))
     # the arm: from the housing's front round to the ball
     s = 1 if a > 0 else -1
     P = [(s * t * .35, 0.0, h), (s * t * .9, o * .25, h), (a * .80, o * .75, h), (a, o, h)]

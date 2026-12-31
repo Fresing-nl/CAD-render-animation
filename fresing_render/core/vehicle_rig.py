@@ -485,6 +485,11 @@ def plan(spec: dict) -> list:
                          ratio=float(sw.get("ratio") or RATIO), name="Steering wheel"))
     if st and spec.get("rack", {}).get("parts"):
         _rack(spec, st, out, xs)
+    for i in st:                                                        # a machine with a rod on each axle it steers with (task 0891d)
+        parts = (spec["axles"][i].get("rack") or {}).get("parts")
+        if parts:
+            out.append(Joint(key(i, "", "rack"), "SLIDE", np.array([axle_x(spec["axles"][i]), 0.0, 0.0]), Y, list(parts), "", "steer", xs,
+                             _rack_rows(spec, i, spec["axles"][i], xs), name=f"{axle_name(spec, i)} steering rod"))
     return _trailer_parts(spec, out)
 
 
@@ -919,6 +924,8 @@ def part_lists(spec: dict) -> list:
         for r in ("parts", "springs", "track_rod"):
             if (a.get("beam") or {}).get(r):
                 out.append(a["beam"][r])
+        if (a.get("rack") or {}).get("parts"):
+            out.append(a["rack"]["parts"])
         for s in sides_of(a):
             d = a["sides"][s]
             out.append(d["wheel"]["parts"])
@@ -983,6 +990,8 @@ def problems(spec) -> list:
         beam = a.get("beam")
         if beam is not None and not (isinstance(beam, dict) and all(ids(v) for v in beam.values())):
             out.append(f"axle {i}: beam needs lists of part ids")
+        if "rack" in a and not (isinstance(a["rack"], dict) and ids(a["rack"].get("parts", []))):
+            out.append(f"axle {i}: rack needs a list of part ids")
         for s, d in a["sides"].items():
             if s not in SIDES:
                 out.append(f"axle {i}: side '{s}' is not L, R or M")

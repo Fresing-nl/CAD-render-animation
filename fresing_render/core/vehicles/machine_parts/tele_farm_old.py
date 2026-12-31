@@ -40,7 +40,7 @@ def farm_old(m, v):
         rib = q([(-2.90, 1.02), (-2.96, 1.02), (-3.010, 1.86), (-2.950, 1.86)])
         m.add(slab("TOWER RIB", "body", soft(rib, .01), SIDE, yl - .004, yl + .035, .004), slab("TOWER RIB", "body", soft(rib, .01), SIDE, yr - .035, yr + .004, .004))
     # ---- the weight: a plain casting with sloped corners
-    back = q([(-3.150, .56), (-3.150, 1.10), (-3.360, 1.10), (-3.450, 1.00), (-3.450, .68), (-3.360, .56)])
+    back = q([(-3.215, .56), (-3.215, 1.10), (-3.360, 1.10), (-3.450, 1.00), (-3.450, .68), (-3.360, .56)])
     plan = [(q.x(-3.1), w - .22), (q.x(-3.30), w - .22), (q.x(-3.46), w - .40), (q.x(-3.46), -w + .40), (q.x(-3.30), -w + .22), (q.x(-3.1), -w + .22)]
     S._box(m, "COUNTERWEIGHT", "body", [(smooth(back, [.01, .03, .08, .08, .08, .05], .035), SIDE, -3, 3, 0), (smooth(plan, [.01, .10, .10, .10, .10, .01], .04), TOP, 0, 4, 0)], .022)
     S.tail_lamps(m, (q.x(-3.452), w - .56, q.z(.90)), w=.24, h=.10)
@@ -58,11 +58,11 @@ def farm_old(m, v):
             m.add(rbox("HOOD LATCH", "rubber", (.030, .016, .110), (q.x(x), -w + .096, q.z(.80)), .005, 2 if m.close else 1), rbox("HOOD LATCH", "zinc", (.042, .012, .018), (q.x(x), -w + .094, q.z(.86)), .003, 1))
         # ---- the intake with its bowl
         x, y, z = q.x(-1.08), yr - .20, q.z(1.31)
-        m.add(tube("INTAKE", "blackpaint", [(x, y, z - .06), (x, y, z + .17)], .034, 20 if m.close else 10), revolve("PRE CLEANER", "black", [(0, .30), (.040, .295), (.070, .275), (.078, .235), (.078, .185), (.066, .165), (.036, .160), (0, .160)], 32 if m.close else 14, "z").moved(t=(x, y, z)))
+        m.add(tube("INTAKE", "blackpaint", [(x, y, z - .06), (x, y, z + .17)], .034, 20 if m.close else 10), revolve("PRE CLEANER", "black", [(0, .160), (.036, .160), (.066, .165), (.078, .185), (.078, .235), (.070, .275), (.040, .295), (0, .30)], 32 if m.close else 14, "z").moved(t=(x, y, z)))
         m.add(turned("TANK CAP", "zinc", [(0, .030), (.034, .030), (.040, .024), (.040, -.02), (0, -.02)], 24).moved(np.array([[1.0, 0, 0], [0, -1.0, 0], [0, 0, -1.0]]), (q.x(-1.62), -w + .131, q.z(.66))))
     # ---- left: the fuel tank and the steps
     tank = q([(-.86, .50), (-.86, .985), (-1.16, .985), (-1.16, .50)])
-    tank2 = q([(-1.62, .50), (-1.62, .985), (-1.96, .985), (-1.90, .50)])
+    tank2 = q([(-1.62, .50), (-1.62, .985), (-1.90, .985), (-1.83, .50)])
     for o in (tank, tank2):
         S._box(m, "TANK", "greypaint", [(smooth(o, [.04, .01, .01, .04], .035), SIDE, yl + .003, w - .12, .014)], .014)
     if m.near:
@@ -90,7 +90,7 @@ def lamps(m, v, x, y, z, left, right):
         r = .075
         n = 40 if m.close else 18 if m.near else 7
         m.add(revolve("HEAD LAMP", "black", [(0, -.105), (r * .45, -.098), (r * .82, -.070), (r * 1.02, -.030), (r * 1.06, 0), (r * .98, .004), (r * .92, -.004), (0, -.004)], n, "x").moved(t=(x, s * y, z)),
-              tagged(revolve("HEAD LAMP GLASS", "lens_glass", [(0, .012), (r * .5, .010), (r * .90, .001), (r * .90, -.003), (0, -.003)], n, "x").moved(t=(x, s * y, z)), f"dipped.{t}", "face"))
+              tagged(revolve("HEAD LAMP GLASS", "lens_glass", [(0, -.003), (r * .90, -.003), (r * .90, .001), (r * .5, .010), (0, .012)], n, "x").moved(t=(x, s * y, z)), f"dipped.{t}", "face"))
         m.lamps.append(S.Lamp(f"dipped.{t}", "dipped", (x + .012, s * y, z), (1.0, 0, -.04), 2 * r, 2 * r))
         yy = s * (y + .135)
         m.add(rbox("FRONT INDICATOR", "black", (.045, .080, .080), (x - .035, yy, z), .008 if m.near else 0, 2 if m.close else 1 if m.near else 0), tagged(rbox("FRONT INDICATOR", "lens_amber", (.020, .070, .070), (x - .012, yy, z), .006 if m.near else 0, 2 if m.close else 1 if m.near else 0), f"turn.{t}", "face"))
