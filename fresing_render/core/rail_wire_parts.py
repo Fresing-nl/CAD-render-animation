@@ -14,7 +14,16 @@ from . import rail_bed as RD
 from . import rail_beside_shapes as BS
 from . import rail_mast_shapes  # noqa: F401 - more parts: before ``KIND``
 from . import rail_shapes as RS
+from . import rail_side_shapes  # noqa: F401 - and more
 from . import rail_wire as RW
+
+def _cross(a, b):
+    """``np.cross``, ten times as fast for two single vectors (a line of 25 km asks 13,000 times)."""
+    if np.ndim(a) == 1 and np.ndim(b) == 1:
+        (p, q, r), (x, y, z) = a, b
+        return np.array([q * z - r * y, r * x - p * z, p * y - q * x])
+    return np.cross(a, b)
+
 
 KIND = {n: i for i, n in enumerate(BS.PARTS)}
 Z = np.array([0.0, 0.0, 1.0])
@@ -61,7 +70,7 @@ class Parts:
     def text(self, words: str, at, x, z=Z, high=0.10, colour=BLACK, thick=0.0010, face=0.0):
         """Digits (and "-") round a middle, on a board that looks to the part's own + y, ``face`` m before ``at``."""
         x, z, at = np.asarray(x, float), np.asarray(z, float), np.asarray(at, float)
-        y = np.cross(z, x)
+        y = _cross(z, x)
         was, self.paint = self.paint, colour
         for i, c in enumerate(words):                      # to somebody who looks at it the part's x runs to the left
             self.put(f"digit_{c}", at + y * face - x * ((i - 0.5 * (len(words) - 1)) * 0.68 * high), x, z, (high, thick, high))
@@ -85,7 +94,7 @@ class Parts:
         x = x - z * (x * z).sum(1)[:, None]
         x = x / np.linalg.norm(x, axis=1)[:, None]
         rng = np.random.default_rng(904)
-        return dict(kind=kind, at=at, quat=quats(x, np.cross(z, x), z), size=size, own=own, colour=colour, tone=rng.random(n), run=run)
+        return dict(kind=kind, at=at, quat=quats(x, _cross(z, x), z), size=size, own=own, colour=colour, tone=rng.random(n), run=run)
 
 
 def quats(x, y, z) -> np.ndarray:
@@ -186,7 +195,7 @@ class _Builder:
         z0 = max(float(h.mid[2]) for h in f.holds) if f.holds else float(f.p[2])
         above = k.above if k.bearer else 0.0
         zb = z0 + k.height + above                         # the carrying wire
-        under = zb + 0.42                             # of a beam
+        under = zb + (0.42 if k.insulator == "short" else 0.74)      # of a beam
         deep = 0.60 if f.over == "lattice" else 0.16
         if f.over in ("beam", "lattice", "half"):
             top = under + deep + 0.12
@@ -236,7 +245,7 @@ class _Builder:
                     continue
                 if f.over == "ropes":
                     self._from_ropes(f, h, c, b)
-                elif k.hold == "drop":
+                elif k.hold == "drop" or f.over in ("beam", "lattice") and k.bearer:
                     self._drop(f, h, c, b, d, state)
                 elif not k.bearer:
                     self._bracket(f, h, c, d)
@@ -272,7 +281,7 @@ class _Builder:
         self.low[(i, j)] = (low, long)
         mark = self.under - 0.35 if f.over in ("beam", "lattice", "half") else top - 0.9 if k.bearer else DRY[1]
         q.run = (low - up, mark)
-        y = np.cross(Z, out)
+        y = _cross(Z, out)
         if k.post == "lattice":
             q.put("foot_lattice", at, out)
             q.put("post_lattice", at, out, size=(1.0, 1.0, long / BS.LATTICE))
@@ -334,7 +343,7 @@ class _Builder:
     def _end(self, f, k, at, c, b, come, low):
         """A wire's end: insulators, the plate both pull at, the wheel, the stack of weights, the stay to the other side."""
         q = self.q
-        side = np.cross(Z, come)
+        side = _cross(Z, come)
         if k.bearer:
             zm = 0.5 * (c[2] + b[2])
             hub = np.array([at[0], at[1], zm]) + come * 0.62
@@ -423,7 +432,7 @@ class _Builder:
 
     def _clamps(self, f, h, c):
         a = _level(h.ahead)
-        n = np.cross(Z, a)
+        n = _cross(Z, a)
         for s in ((-PAIR, PAIR) if f.kind.contact == 2 else (0.0,)):
             self.q.put("clamp_contact", c + n * s, a)
 
@@ -449,8 +458,9 @@ class _Builder:
         bar(up)
         long = self.under - b[2] - 0.09
         if long > 0.02:
-            ins = min(0.20, long)
-            q.put("insulator_short", up - Z * ins, f.a, Z, (1.0, 1.0, ins / 0.20))
+            name, one = ("insulator_short", 0.20) if k.insulator == "short" else ("insulator_long", 0.52)
+            ins = min(one, long)
+            q.put(name, up - Z * ins, f.a, Z, (1.0, 1.0, ins / one))
             if long > ins:
                 q.rod("steel", up - Z * long, up - Z * ins, 0.010)
         q.put("saddle", b + d, h.ahead)
@@ -468,8 +478,8 @@ class _Builder:
             bar(head)
             q.rod("finish", foot, head, 0.030)
             q.put("tube_cap", foot, f.a, -Z, (0.030, 0.030, 0.030))
-            q.put("ring", foot + Z * 0.26, np.cross(n, Z), Z, (0.8, 0.8, 1.0))
-            q.put("ring", foot + Z * 0.90, np.cross(n, Z), Z, (0.8, 0.8, 0.8))
+            q.put("ring", foot + Z * 0.26, _cross(n, Z), Z, (0.8, 0.8, 1.0))
+            q.put("ring", foot + Z * 0.90, _cross(n, Z), Z, (0.8, 0.8, 0.8))
             q.rod("finish", foot + Z * 0.9, head - d + n * (0.7 if f.posts[-1] + 0.3 < float((head + n * 0.7 - f.p) @ f.n) < f.posts[0] - 0.3 else -0.7), 0.014)
             root = foot + Z * 0.26
         tip = c + d + n * 1.0 + Z * 0.27
@@ -501,7 +511,7 @@ class _Builder:
         def at(u, z):
             return base + n * u + Z * z
         zt, zl = b[2] + 0.10, c[2] + 0.02
-        bracket = np.cross(n, Z)
+        bracket = _cross(n, Z)
         for z in (zt, zl):
             if round_:
                 thick = self._girth(k, i, j, z)[0]
@@ -536,7 +546,7 @@ class _Builder:
         joint = c + d + n * toward
         if toward < 0 and L - 1.0 < reach:
             q.rod("alu", joint + Z * 0.27, low + u * 0.2, 0.016)
-        q.put("steady", c + d, np.cross(n * toward, Z), size=(1.0, 1.0, 1.0))
+        q.put("steady", c + d, _cross(n * toward, Z), size=(1.0, 1.0, 1.0))
         q.rod("alu", joint + Z * 0.25, np.array([joint[0], joint[1], zr]), 0.011)
         q.put("ring", np.array([joint[0], joint[1], zr]), Z, n, (0.53, 0.53, 0.7))
         q.rod("steel", joint + Z * 0.235 - n * toward * 0.12, at(float((joint - base) @ n) - toward * 0.42, zr), 0.0025)      # holds it down in the wind
@@ -558,7 +568,7 @@ class _Builder:
         self.l.add([P + Z * (c[2] + 0.92) + n * 0.06, at(0.72 * L, z + 0.08)], 0.006, "steel")
         for s in (-1, 1):
             self.l.add([at(L + 0.42 * s, z + 0.08), c + d * 0.4 + n * 0.13 * s + Z * 0.20], 0.0035, "wire")
-        q.put("insulator_short", c + d * 0.4 - n * 0.13 + Z * 0.20, np.cross(n, Z), n, (0.6, 0.6, 1.3))
+        q.put("insulator_short", c + d * 0.4 - n * 0.13 + Z * 0.20, _cross(n, Z), n, (0.6, 0.6, 1.3))
         q.rod("steel", c + d * 0.4 + Z * 0.04, c + d * 0.4 + Z * 0.20, 0.008)
         self._clamps(f, h, c + d * 0.4)
 
@@ -582,7 +592,7 @@ class _Builder:
             self.l.add([a + n * u + Z * z for u, z in row], 0.004, "wire")
             for (u0, z0), (u1, z1) in ((row[0], row[1]), (row[-1], row[-2])):
                 e = _dir(a + n * u0 + Z * z0, a + n * u1 + Z * z1)
-                q.put(name, a + n * u0 + Z * z0 + e * 0.9, np.cross(e, Z), e, (0.6, 0.6, 1.0))
+                q.put(name, a + n * u0 + Z * z0 + e * 0.9, _cross(e, Z), e, (0.6, 0.6, 1.0))
             return
         z1 = top - 0.12
         low = zb + 0.75
@@ -638,7 +648,7 @@ class _Builder:
             bow = (4.0 * U * (1.0 - U))[:, 0]
             C = c0 + U * (c1 - c0)
             C[:, 2] -= RW.sag(k, L) * bow
-            side = np.cross(Z, d)
+            side = _cross(Z, d)
             for s in ((-PAIR, PAIR) if k.contact == 2 else (0.0,)):
                 l.add(C + side * s, k.r_contact, "copper")
             if not k.bearer:

@@ -1,7 +1,8 @@
-"""What stands beside and hangs above the scene's railway tracks (task 0904f): overhead line, third rail. How others use it:
+"""What stands beside and hangs above the scene's railway tracks: overhead line, third rail (task 0904f); signals, boards, platforms, fences …
+(0904f2: ``rail_side.py`` chooses them, here they are drawn with the rest). How others use it:
 ``tasks/0904/BESIDE-API.md``. The numbers: ``core/rail_wire.py``, ``core/rail_wire_parts.py``; the shapes: ``core/rail_beside_shapes.py``.
 
-- **Saved are only choices**: one text (``CHOICES`` on this module's collection) with ``rail_wire.Wire``. Everything else is made again
+- **Saved are only choices**: one text (``CHOICES`` on this module's collection) with ``rail_wire.Wire`` and ``core/rail_side.Side``. Everything else is made again
   from the tracks: when they change (``rails.FOLLOW``), after loading, undo and a save, which empties every mesh here.
 - **Two objects per square of 512 m** (tag ``TAG``): the places of parts as points, the wires as lines. One node group each puts the
   parts there – plain ones further away, nothing where the camera does not look – and gives the wires their thickness. The 3D view
@@ -19,6 +20,9 @@ import numpy as np
 from bpy.app.handlers import persistent
 
 from ..core import rail_beside_shapes as BS
+from ..core import rail_side as SD
+from ..core import rail_side_parts as SP
+from ..core import rail_side_shapes as SS
 from ..core import rail_wire as RW
 from ..core import rail_wire_parts as WP
 from ..core import rail_wire_types as WT
@@ -26,15 +30,16 @@ from . import maker_scatter as MS
 from . import maker_terrain as MT
 from . import rail_beside_looks as BL
 from . import rail_looks as RL
+from . import rail_side as SB
 from . import rails as R
 
 COLL, COLL_TAG = "FR beside the rails", "fr_rail_beside"
 CHOICES = "fr_rail_beside_set"        # on the collection: {"wire": {…}} as JSON
 KEY = "fr_rail_beside_key"            # what was drawn, and what a mesh was written from
-TAG = "fr_rail_beside_of"             # on an object: "parts|x|y" / "wires|x|y"
+TAG = "fr_rail_beside_of"             # on an object: "parts|x|y" / "wires|x|y" / "lamps|x|y" / "platform|id"
 SHAPES = "fr_rail_beside_shape"       # on a shape and its collection: the level
-PLACES, WIRES = "FR line places", "FR line wires"
-GROUP_VERSION = 2
+PLACES, WIRES, LAMPS = "FR line places", "FR line wires", "FR line lamps"
+GROUP_VERSION = 3
 CELL = 512.0
 REACH = 14.0                          # m a part reaches round its place
 RING = 60.0                           # m round the camera where things are there though it does not see them: their shadows
@@ -42,7 +47,7 @@ THIN = 1.3e-4                         # half a wire is never thinner than so muc
 FATTER = 6.0                          # … but at most so many times its own
 GONE = 31000.0                        # a rod or wire is left out from so many times its thickness on (it would be 0.08 points)
 TIMES: dict = {}
-_DONE: dict = {}                      # the last (tracks, choices) -> Overhead
+_DONE: dict = {}                      # what was worked out last: the line and what stands beside it, each by its tracks and choices
 
 
 # ---------------------------------------------------------------------------------------------------- finding things
@@ -97,14 +102,36 @@ def choices(scene) -> RW.Wire | None:
 
 def overhead(scene) -> RW.Overhead | None:
     """The scene's overhead line worked out; None without tracks or without a line. Kept: ask it as often as you like."""
-    v, w = choices(scene), R.worked(scene)
-    if v is None or w is None:
-        return None
-    key = (R.text(scene), json.dumps(RW.to_dict(v), sort_keys=True))
-    if key not in _DONE:
-        _DONE.clear()
-        _DONE[key] = RW.Overhead(w, v)
-    return _DONE[key]
+    return _worked(scene)[0]
+
+
+def beside(scene) -> SD.Beside | None:
+    """The scene's signals, platforms, fences … worked out; None without tracks or when the user has put none. Kept too."""
+    return _worked(scene)[1]
+
+
+def _worked(scene) -> tuple:
+    v, s, w = choices(scene), SB.choices(scene), R.worked(scene)
+    if w is None or v is None and s is None:
+        return None, None
+    text = R.text(scene)
+    b = SD.Beside(w, s) if s is not None and ("b", text, s) not in _DONE else _DONE.get(("b", text, s))
+    of = ("o", text, json.dumps(None if v is None else RW.to_dict(v), sort_keys=True), b.flats_key if b is not None else ())
+    o = _DONE.get(of)
+    if o is None and v is not None:
+        o = RW.Overhead(w, v, b.flats if b is not None else ())
+    if b is not None:
+        at = (of, SB.ground_key(scene))
+        if b.placed != at:                                 # (a signal moved: the line is not worked out again)
+            t0 = time.perf_counter()
+            b.place([(*o.post_at(f, j)[:2], 0.55) for f in o.frames for j in range(len(f.posts))] if o is not None else (), SB.busy(scene))
+            b.placed = at
+            TIMES["work"] = time.perf_counter() - t0
+    _DONE.clear()
+    _DONE[of] = o
+    if b is not None:
+        _DONE[("b", text, s)] = b
+    return o, b
 
 
 # ---------------------------------------------------------------------------------------------------- shapes
@@ -123,14 +150,15 @@ def _shape_coll(level: str, new: bool = True):
     return c
 
 
-def _fill_shapes() -> None:
+def _fill_shapes(used=None) -> None:
+    """The shapes' meshes: those that stand somewhere (``used``: names) – the others stay empty."""
     for level in BS.LEVELS:
         c = _shape_coll(level, False)
         if c is None:
             continue
         mats = None
         for name, ob in zip(BS.PARTS, sorted(c.objects, key=lambda o: o.name)):
-            if not len(ob.data.vertices):
+            if (used is None or name in used) and not len(ob.data.vertices):
                 mats = mats or [BL.material(m) for m in BS.MATS]
                 if list(ob.data.materials) != mats:
                     ob.data.materials.clear()
@@ -208,15 +236,46 @@ def wires_group():
 
 # ---------------------------------------------------------------------------------------------------- writing
 
+def lamps_group():
+    """Lamps that go on and off: points with the frames they shine in; asked at every frame by Blender itself, no Python."""
+    ng = bpy.data.node_groups.get(LAMPS)
+    if ng is not None and ng.get("fr_version") == GROUP_VERSION:
+        return ng
+    ng, T, G, out = R._group(LAMPS, [("Geometry", "NodeSocketGeometry", None), ("Lamp", "NodeSocketObject", None)])
+    f = T.n("GeometryNodeInputSceneTime").outputs["Frame"]
+    on = T.boolean("AND", T.math("GREATER_THAN", f, T.math("SUBTRACT", T.attr("fr_rb_from", "FLOAT"), 0.001)), T.math("LESS_THAN", f, T.math("SUBTRACT", T.attr("fr_rb_to", "FLOAT"), 0.001)))
+    lamp = T.n("GeometryNodeObjectInfo", {"Object": G["Lamp"], "As Instance": True}, transform_space="ORIGINAL").outputs["Geometry"]
+    got = T.n("GeometryNodeInstanceOnPoints", {"Points": G["Geometry"], "Selection": on, "Instance": lamp, "Rotation": T.attr("fr_rb_turn", "QUATERNION"),
+                                               "Scale": T.attr("fr_rb_size", "FLOAT_VECTOR")})
+    T.L.new(got.outputs[0], out.inputs[0])
+    ng["fr_version"] = GROUP_VERSION
+    return ng
+
+
 SMALL = {"clamp_contact", "saddle", "ring", "warn", "number", "post_ring"} | {n for n, p in BS.PARTS.items() if p.gone < 200.0}
 
 
-def _cells(o: RW.Overhead, ground) -> dict:
-    """{(what, x, y): arrays} – parts and wires handed out over squares."""
-    parts, lines = WP.overhead(o, ground)
-    WP.third(o, parts)
+def _cells(o: RW.Overhead | None, ground, s: SD.Beside | None = None) -> dict:
+    """{(what, x, y): arrays} – parts, wires and lamps handed out over squares."""
+    parts, lines, lamps = WP.Parts(), WP.Lines(), []
+    if o is not None:
+        WP.overhead(o, None if ground is None else lambda x, y: float(np.asarray(ground(np.array([x]), np.array([y])))[0]), parts, lines, SB.km0(s))
+        WP.third(o, parts)
+    if s is not None:
+        lamps = SP.things(s, ground, parts)[1]
     a, b = parts.arrays(), lines.arrays()
     out = {}
+    if lamps:
+        at, face = (np.array([q[i] for q in lamps], float) for i in (0, 1))
+        x = np.cross(face, WP.Z)
+        turn = WP.quats(x, np.cross(WP.Z, x), np.broadcast_to(WP.Z, x.shape))
+        size = np.array([[q[2]] * 3 for q in lamps])
+        colour = np.array([(*q[3], 0.0) for q in lamps])
+        when = np.clip(np.array([q[4:6] for q in lamps], float), -1.0e7, 1.0e7)
+        key = np.floor(at[:, :2] / CELL + 0.5).astype(int)
+        for k in np.unique(key, axis=0):
+            on = (key == k).all(1)
+            out[("lamps", int(k[0]), int(k[1]))] = dict(at=at[on] - (k[0] * CELL, k[1] * CELL, 0.0), quat=turn[on], size=size[on], colour=colour[on], when=when[on])
     if len(a["kind"]):
         names = list(BS.PARTS)
         fine, near = (np.array([getattr(BS.PARTS[n], w) for n in names])[a["kind"]] for w in ("fine", "near"))
@@ -258,6 +317,12 @@ def _fill(me, what: str, a: dict) -> None:
     else:
         R._attr(me, "fr_rb_turn", "QUATERNION").data.foreach_set("value", np.asarray(a["quat"], np.float32).ravel())
         R._attr(me, "fr_rb_size", "FLOAT_VECTOR").data.foreach_set("vector", np.asarray(a["size"], np.float32).ravel())
+        if what == "lamps":
+            R._attr(me, BL.COLOUR, "FLOAT_COLOR").data.foreach_set("color", np.asarray(a["colour"], np.float32).ravel())
+            for i, n in enumerate(("fr_rb_from", "fr_rb_to")):
+                R._attr(me, n, "FLOAT").data.foreach_set("value", np.asarray(a["when"][:, i], np.float32))
+            me.update()
+            return
         R._attr(me, "fr_rb_kind", "INT").data.foreach_set("value", a["kind"])
         R._attr(me, BL.COLOUR, "FLOAT_COLOR").data.foreach_set("color", np.asarray(a["colour"], np.float32).ravel())
         for n, k in ((RL.TONE, "tone"), ("fr_rb_fine", "fine"), ("fr_rb_near", "near"), ("fr_rb_gone", "gone")):
@@ -272,24 +337,27 @@ def _ground(scene):
     if t is None:
         return None
 
-    def ask(x, y):
-        return float(np.asarray(t.height(np.array([x]), np.array([y])))[0])
-    return ask
+    return lambda X, Y: np.asarray(t.height(np.asarray(X, float), np.asarray(Y, float)), float)
 
 
 def _whole_key(scene) -> str:
     t = MT.current(scene)
     at = _around(scene, t) if t is not None else ""
-    raw = json.dumps([R.text(scene), _saved(scene), RW.VERSION, BS.VERSION, at])
+    raw = json.dumps([R.text(scene), _saved(scene), RW.VERSION, BS.VERSION, SS.VERSION, SP.VERSION, at, SB.ground_key(scene)])
     return hashlib.blake2b(raw.encode(), digest_size=12).hexdigest()
 
 
 def _around(scene, t) -> str:
     """The ground's heights under the posts, in centimetres: when a hill moves they are set again."""
-    o = overhead(scene)
-    if o is None or not o.frames:
+    o, s = _worked(scene)
+    P = [(f.p + f.n * b)[:2] for f in o.frames for b in f.posts] if o is not None else []
+    if s is not None:
+        P += [q.at[:2] for q in s.things]
+        for r in s.strips:
+            P += [*r.at(r.m[::4], r.hi[::4])[0][:, :2]]
+    if not P:
         return ""
-    P = np.array([(f.p + f.n * b)[:2] for f in o.frames for b in f.posts])
+    P = np.array(P)
     z = np.round(np.nan_to_num(np.asarray(t.height(P[:, 0], P[:, 1]), float)), 2)
     return hashlib.blake2b(z.tobytes(), digest_size=8).hexdigest()
 
@@ -301,15 +369,18 @@ def update(scene, new: bool = True, force: bool = False) -> int:
     if coll is None:
         return 0
     have = _objects(coll)
-    o = overhead(scene)
-    key = _whole_key(scene) if o is not None else "none"
+    if new:
+        SB.level_ground(scene)
+    o, s = _worked(scene)
+    key = _whole_key(scene) if o is not None or s is not None else "none"
     if not force and coll.get(KEY) == key and all(len(ob.data.vertices) for ob in have.values()):
         return 0
     t0 = time.perf_counter()
-    cells = _cells(o, _ground(scene)) if o is not None else {}
+    ground = _ground(scene)
+    cells = _cells(o, ground, s) if o is not None or s is not None else {}
     TIMES["build"] = time.perf_counter() - t0
     wide = MS.picture_width(scene)
-    age = R.AGES[o.wire.age] if o is not None else 0.0
+    age = R.AGES[o.wire.age if o is not None else SB.AGE_ALONE]
     shapes = {lv: _shape_coll(lv, new) for lv in BS.LEVELS} if cells else {}
     keep, n, whole = set(), 0, True
     for (what, x, y), a in cells.items():
@@ -325,7 +396,7 @@ def update(scene, new: bool = True, force: bool = False) -> int:
             ob.hide_select = True
             ob.location = (x * CELL, y * CELL, 0.0)
             coll.objects.link(ob)
-            group = places_group() if what == "parts" else wires_group()
+            group = places_group() if what == "parts" else wires_group() if what == "wires" else lamps_group()
             m = ob.modifiers.new(group.name, "NODES")
             m.node_group = group
             m.show_in_editmode = False
@@ -337,18 +408,26 @@ def update(scene, new: bool = True, force: bool = False) -> int:
         if ob.get(RL.AGE) != age:
             ob[RL.AGE] = age
         m = ob.modifiers[0]
+        if what == "lamps":
+            if new:
+                MS.set_input(m, "Lamp", sorted(shapes["close"].objects, key=lambda q: q.name)[WP.KIND["lamp_disc"]])
+            continue
         far = float(np.sqrt((np.asarray(a["at"])[:, :2] ** 2).sum(1).max())) + REACH + 10.0
         for name, v in (("At", (x * CELL, y * CELL, 0.0)), ("Picture", wide), ("Radius", far)):
             R._set(m, name, v)
         if what == "parts" and new:
             for name, lv in (("Fine", "fine"), ("Close", "close"), ("Far", "far")):
                 MS.set_input(m, name, shapes[lv])
+    if s is not None:
+        got, there = SB.draw(scene, coll, s, ground, have, keep, new, age)
+        n, whole = n + got, whole and there
     if new:
         gone = [ob for tag, ob in have.items() if tag not in keep]
         if gone:
             MT._remove_objects(gone)
         _drop_shapes()
-    _fill_shapes()
+    names = list(BS.PARTS)
+    _fill_shapes({names[k] for (what, *_), a in cells.items() if what == "parts" for k in np.unique(a["kind"])} | {"lamp_disc" for k in cells if k[0] == "lamps"})
     if whole and (new or len(have) == len(keep)):
         coll[KEY] = key
     TIMES["update"] = time.perf_counter() - t0
@@ -356,7 +435,7 @@ def update(scene, new: bool = True, force: bool = False) -> int:
 
 
 def _drop_shapes() -> None:
-    if any(k.startswith("parts") for c in bpy.data.collections if c.get(COLL_TAG) for k in _objects(c)):
+    if any(k.startswith(("parts", "lamps")) for c in bpy.data.collections if c.get(COLL_TAG) for k in _objects(c)):
         return
     for c in [c for c in bpy.data.collections if c.get(SHAPES) and c.library is None]:
         obs = list(c.objects)
@@ -459,7 +538,7 @@ def ready(scene) -> None:
     update(scene, new=False)
     wide = MS.picture_width(scene)
     for ob in _objects(coll).values():
-        if ob.modifiers:
+        if ob.modifiers and not str(ob[TAG]).startswith("lamps"):
             R._set(ob.modifiers[0], "Picture", wide)
     R._weather(scene, BL.KEY)
 

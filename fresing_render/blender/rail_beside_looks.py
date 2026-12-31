@@ -11,7 +11,7 @@ import bpy
 from ..core import rail_beside_shapes as BS
 from .rail_looks import _B, AGE, TONE
 
-VERSION = 2
+VERSION = 3
 KEY = "fr_rail_beside_look"
 COLOUR = "fr_rb_colour"
 RUN = "fr_rb_run"               # on the instancer: z of the ground, z from where on down rust runs (far below = none)
@@ -127,6 +127,55 @@ def _timber(b):
     b.done(c, 0.82, b.bump(grain, 0.002, 0.7))
 
 
+def _glass(b):
+    """Clear glass with rain's dust on it: light goes straight through (no bent rays, no dark shadow)."""
+    at, world, age, tone = _own(b)
+    dust = b.math("MULTIPLY_ADD", b.times(b.ramp(b.noise(at, 5.0, 5.0, 0.6), 0.35, 0.75), age), 0.22, 0.035)
+    clear, shiny, dull, a, c = (b.new(n) for n in ("ShaderNodeBsdfTransparent", "ShaderNodeBsdfGlossy", "ShaderNodeBsdfDiffuse", "ShaderNodeMixShader", "ShaderNodeMixShader"))
+    clear.inputs["Color"].default_value = (0.90, 0.94, 0.925, 1)
+    shiny.inputs["Roughness"].default_value = 0.03
+    dull.inputs["Color"].default_value = (0.42, 0.40, 0.36, 1)
+    f = b.new("ShaderNodeFresnel")
+    f.inputs["IOR"].default_value = 1.5
+    b.links.new(f.outputs[0], a.inputs[0])
+    b.links.new(clear.outputs[0], a.inputs[1])
+    b.links.new(shiny.outputs[0], a.inputs[2])
+    b.links.new(dust, c.inputs[0])
+    b.links.new(a.outputs[0], c.inputs[1])
+    b.links.new(dull.outputs[0], c.inputs[2])
+    b.links.new(c.outputs[0], b.new("ShaderNodeOutputMaterial").inputs[0])
+
+
+def _mesh(b):
+    """A fence's wires from further away: a veil in the fence's colour."""
+    c = b.attribute(COLOUR, "INSTANCER").outputs["Color"]
+    mix, clear, dull = b.new("ShaderNodeMixShader"), b.new("ShaderNodeBsdfTransparent"), b.new("ShaderNodeBsdfDiffuse")
+    b.links.new(c, dull.inputs["Color"])
+    mix.inputs[0].default_value = 0.20
+    b.links.new(clear.outputs[0], mix.inputs[1])
+    b.links.new(dull.outputs[0], mix.inputs[2])
+    b.links.new(mix.outputs[0], b.new("ShaderNodeOutputMaterial").inputs[0])
+
+
+def _lamp(b):
+    """A signal's light: in the colour of its place, brightest in the middle of the glass."""
+    c = b.attribute(COLOUR, "INSTANCER").outputs["Color"]
+    e = b.new("ShaderNodeEmission")
+    b.links.new(c, e.inputs["Color"])
+    e.inputs["Strength"].default_value = LIT
+    b.links.new(e.outputs[0], b.new("ShaderNodeOutputMaterial").inputs[0])
+
+
+def _stone(b):
+    at, world, age, tone = _own(b)
+    rand = b.new("ShaderNodeNewGeometry").outputs["Random Per Island"]
+    c = b.col(rand, (0.205, 0.190, 0.170), (0.365, 0.345, 0.315))
+    c = b.vec("SCALE", c, scale=b.ramp(b.noise(at, 28.0, 5.0, 0.7), 0.25, 0.75, 0.70, 1.20))
+    c = b.col(b.times(b.up(), age, b.ramp(b.noise(at, 5.0, 5.0), 0.45, 0.65), 0.6), c, (0.060, 0.070, 0.030))
+    b.done(c, 0.9, b.bump(b.noise(at, 60.0, 4.0, 0.7), 0.004, 0.7))
+
+
+LIT = 2.6                       # how bright a signal's lamp is beside a sunny day
 _MAKE = {"finish": _finish, "concrete": _concrete,
          "porcelain": _plain((0.085, 0.036, 0.022), 0.16, 0.0, 0.35),
          "composite": _plain((0.150, 0.152, 0.155), 0.45, 0.0, 0.45, (0.115, 0.100, 0.090)),
@@ -139,10 +188,10 @@ _MAKE = {"finish": _finish, "concrete": _concrete,
          "white": _plain((0.700, 0.700, 0.680), 0.38, 0.0, 0.45),
          "black": _plain((0.020, 0.020, 0.021), 0.45),
          "red": _plain((0.480, 0.022, 0.018), 0.40, 0.0, 0.40, (0.340, 0.040, 0.030)),
-         "timber": _timber, "print": _print}
+         "timber": _timber, "print": _print, "glass": _glass, "mesh": _mesh, "lamp": _lamp, "stone": _stone}
 VIEW = {"finish": (0.52, 0.54, 0.54, 1), "concrete": (0.55, 0.54, 0.51, 1), "porcelain": (0.20, 0.09, 0.06, 1), "copper": (0.20, 0.12, 0.08, 1),
         "alu": (0.65, 0.66, 0.66, 1), "steel": (0.35, 0.35, 0.35, 1), "yellow": (0.75, 0.50, 0.08, 1), "white": (0.75, 0.75, 0.73, 1),
-        "red": (0.50, 0.05, 0.04, 1), "timber": (0.30, 0.22, 0.15, 1)}
+        "red": (0.50, 0.05, 0.04, 1), "timber": (0.30, 0.22, 0.15, 1), "glass": (0.60, 0.68, 0.70, 0.35), "mesh": (0.35, 0.38, 0.35, 0.25), "lamp": (0.9, 0.7, 0.4, 1), "stone": (0.35, 0.33, 0.30, 1)}
 
 
 def material(what: str):

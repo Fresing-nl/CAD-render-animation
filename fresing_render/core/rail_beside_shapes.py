@@ -23,7 +23,7 @@ from . import rail_shapes as RS
 from .rail_shapes import _box, _loft, _turned, _wire
 
 VERSION = 2
-MATS = ("finish", "concrete", "porcelain", "composite", "copper", "wire", "iron", "alu", "steel", "yellow", "white", "black", "red", "timber", "print")
+MATS = ("finish", "concrete", "porcelain", "composite", "copper", "wire", "iron", "alu", "steel", "yellow", "white", "black", "red", "timber", "print", "glass", "mesh", "lamp", "stone")
 MAT = {m: i for i, m in enumerate(MATS)}
 LEVELS = ("fine", "close", "far")
 
