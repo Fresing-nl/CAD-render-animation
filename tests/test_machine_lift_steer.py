@@ -6,7 +6,7 @@ import pytest
 import test_machine_round2_tester as X
 import test_machine_round2_tester_b  # noqa: F401  (tells the tools these kinds)
 
-STEERED = (("bent_11m", ()), ("bent_14m", ()), ("bent_18m", (("steer", "all"),)), ("straight_20m", (("steer", "all"),)), ("straight_40m", ()), ("boom_old_12m", ()))
+STEERED = (("bent_11m", ()), ("bent_14m", (("steer", "all"),)), ("bent_18m", (("steer", "all"),)), ("straight_20m", (("steer", "all"),)), ("straight_40m", ()), ("boom_old_12m", ()))
 MEANT = ("STEERING", "TIE ROD", "KNUCKLE", "AXLE", "HUB")                       # joints between these are meant: a ball in its eye, a pin in its yoke
 
 
@@ -45,6 +45,10 @@ def test_what_steers_goes_through_nothing(start, own):
         d, words = X.deepest([a for a in moving if not a.name.startswith(MEANT)] or moving[:0], other)
         assert d < .002, (start, s, words)
         d, words = X.deepest([a for a in moving if a.name.startswith(("STEERING CYLINDER ROD", "TIE ROD"))], [b for b in other if not b.name.startswith(MEANT)])
+        assert d < .002, (start, s, words)
+        gear = solids(lay, lambda pc: pc.module.id.startswith("steer_") and not pc.node.startswith("wheel_"))              # all of it, its barrel too, in no tyre and no rim
+        assert gear or start == "bent_11m", start
+        d, words = X.deepest(gear, [b for b in other if b.name.startswith(("TYRE", "RIM"))])
         assert d < .002, (start, s, words)
 
 
