@@ -1,0 +1,386 @@
+"""1035h. One downstream section grid for the channel, its banks and falling water.
+No Blender, networking or project state. See tasks/1035/h-API.md.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from . import falls, falls_from_map as steps, real_water, river_data as data, water
+
+# Longitudinal spacing, half-section subdivisions, rows per fall
+DETAIL = {"near": (.35, 40, 72), "normal": (1.5, 16, 36), "far": (6., 6, 12)}
+
+
+@dataclass
+class Reach:
+    id: str
+    flow: data.Flow
+    s: np.ndarray
+    xy: np.ndarray
+    levels: np.ndarray
+    widths: np.ndarray
+    depths: np.ndarray
+    speeds: np.ndarray
+    drops: list
+    ends: list = field(default_factory=list)
+    pieces: list = field(default_factory=list)
+    meshes: dict = field(default_factory=dict)
+    points: dict = field(default_factory=dict)
+    sources: dict = field(default_factory=dict)
+
+
+def _line(points, ground, widths):
+    xy = water._poly(points, "A river")
+    if len(xy) < 2:
+        raise ValueError("A river needs two different points")
+    z = ground(*xy.T) if callable(ground) else ground
+    z = np.broadcast_to(np.asarray(z, float), (len(xy),))
+    s = water._arc(xy)
+    keep = np.r_[True, np.diff(s) > 1e-5]
+    s, xy, z = s[keep], xy[keep], z[keep]
+    if s[-1] < .01:
+        raise ValueError("A river needs two different points")
+    if widths is not None:
+        widths = np.broadcast_to(np.asarray(widths, float), keep.shape)[keep]
+        good = np.isfinite(widths) & (widths > 0)
+        widths = np.interp(s, s[good], widths[good]) if good.any() else None
+    if callable(ground):
+        s0 = s
+        s = np.unique(np.r_[s, np.linspace(0, s[-1], int(np.ceil(s[-1]/15))+1)])
+        xy = _at(s, s0, xy)
+        z = np.broadcast_to(ground(*xy.T), s.shape)
+        if widths is not None:
+            widths = np.interp(s, s0, widths)
+    good = np.isfinite(z) & (np.abs(z) <= water.LEVEL_MAX)
+    if not good.any():
+        raise ValueError("A river needs ground heights")
+    return s, xy, np.interp(s, s[good], z[good]), widths
+
+
+def _at(s, original, xy):
+    return np.column_stack([np.interp(s, original, c) for c in xy.T])
+
+
+def _unit(a):
+    return a / np.maximum(1e-9, np.linalg.norm(a, axis=1, keepdims=True))
+
+
+def _stations(s, drops, spacing, rows):
+    grid = np.linspace(0, s[-1], min(50000, int(np.ceil(s[-1]/spacing)))+1)
+    parts = [grid, s]
+    for d in drops:
+        parts.append(np.linspace(d.along, d.toe, rows+1))
+    return np.unique(np.concatenate(parts))
+
+
+def _bend(s, xy, u, width):
+    """Average directions over a width, even on densely split ways."""
+    reach = np.clip(width, 1, 50)
+    here = _at(u, s, xy)
+    before = here-_at(u-reach, s, xy)
+    after = _at(u+reach, s, xy)-here
+    fwd = _unit(before+after)
+    turn = np.clip(2*(before[:, 0]*after[:, 1]-after[:, 0]*before[:, 1])/reach**2, -1, 1)
+    return here, fwd, turn
+
+
+def build(name, points, ground, *, tags=None, features=(), reach=None, widths=None, islands=(),
+          area_km2=None, runoff_mm=350, stage=0., tide=0., lake=None, wind=(0., 0.),
+          detail="normal", seed=1, edits=None, reserved=None):
+    """Build one continuous downstream line. reserved(x,y,radius) excludes clutter."""
+    edits, tags = edits or {}, tags or {}
+    change = edits.get(name, {})
+    if change.get("deleted"):
+        return None
+    spacing, half, rows = DETAIL[detail]
+    stage = float(np.clip(change.get("stage", stage), -1, 1))
+    offset = np.asarray(change.get("offset", (0., 0., 0.)), float)
+    if not np.isfinite([stage, tide, *wind, *offset]).all() or (lake is not None and not np.isfinite(lake)):
+        raise ValueError("River settings must be finite")
+    s, p, z, widths = _line(points, ground, widths)
+    stream = tags.get("waterway") == "stream"
+    flow = data.flow(reach, area_km2, runoff_mm, change.get("discharge"), .15 if stream else 8.)
+    slope = (z[0]-z[-1])/s[-1]
+    measured = real_water.metres(tags.get("width"))
+    source = "outline" if widths is not None else "map" if measured else "guess"
+    if widths is None and measured:
+        widths = np.full_like(s, measured)
+    if "width" in change:
+        widths, source = np.full_like(s, float(change["width"])), "user"
+    if widths is not None:
+        if not np.all(np.isfinite(widths) & (widths > 0)):
+            raise ValueError("A river needs positive widths")
+        widths = np.clip(widths, .1, water.WIDTH_MAX)
+    typical = np.median(widths) if widths is not None else data.sections(flow.q, slope)[0]
+    drops = steps.detect(name, s, p, z, typical, features, edits)
+    u = _stations(s, drops, spacing, rows)
+    # Estimate free-channel slope outside the falls, so one cliff does not
+    # turn the whole valley into white water.
+    free = max(1., s[-1]-sum(d.toe-d.along for d in drops))
+    grade = max(0., (z[0]-z[-1]-sum(d.height for d in drops))/free)
+    w, depth, speed = data.sections(flow.q, grade, None if widths is None else np.interp(u, s, widths))
+    w, depth, speed = [np.full_like(u, a) for a in (w, depth, speed)]
+    tidal = tags.get("tidal") == "yes"
+    delta = tags.get("delta") == "yes"
+    if widths is None:
+        w *= 1 + .055*np.sin(7*u/typical+seed) + .08*np.cos(u/typical)
+        if tidal or delta:
+            w *= 1 + (1.5 if delta else 1.)*(u/u[-1])**2
+        w, depth, speed = data.sections(flow.q, grade, w)
+    xy, fwd, bend = _bend(s, p, u, w)
+    # Stage changes the water over a fixed bed. A receiving lake pins the join.
+    base = steps.profile(s, z, u, drops, lake)
+    lift = stage*min(2., .55*np.median(depth))
+    raised = base + lift
+    if tidal:
+        raised = np.maximum(raised, tide)
+    if lake is not None:
+        raised = np.maximum(raised, lake)
+        raised[-1] = lake
+    dry = flow.q == 0 or (tags.get("intermittent") == "yes" and stage <= -.95)
+    levels = raised + offset[2]
+    r = Reach(name, flow, u, xy+offset[:2], levels, w, depth, speed, drops)
+    r.sources = dict(width=source, flow=flow.source, depth="guess", speed="guess",
+                     bed="guess", level="fitted ground", stage=stage)
+    if dry:
+        r.speeds[:] = 0.
+    for i in (0, -1):
+        across = np.array([-fwd[i, 1], fwd[i, 0]]) * w[i]/2
+        r.ends.append(dict(line=[(r.xy[i]-across).tolist(), (r.xy[i]+across).tolist()],
+                           level=float(levels[i]), width=float(w[i]), cross_fall=0.,
+                           direction=fwd[i].tolist(), surface="dry" if dry else "water"))
+    _channel(r, base+offset[2], fwd, bend, grade, tags, half, seed, dry, wind, detail,
+             [np.asarray(a)+offset[:2] for a in islands], edits, reserved)
+    return r
+
+
+def _bars(r, a, tags, seed):
+    """Long lenticular shoals with staggered noses. Delta channels stay divided."""
+    x = r.s[:, None]/np.median(r.widths)
+    bars = np.zeros((len(x), a.size))
+    if tags.get("braided") == "yes" or tags.get("waterway") == "braided":
+        for i, centre in enumerate((-.54, -.02, .54)):
+            y = centre + .15*np.sin(1.7*x+i+seed) + .09*np.cos(4*x-2*i)
+            envelope = np.clip(.55 + .66*np.cos(x*2.8+4*i+seed), 0, 1)
+            bars = np.maximum(bars, envelope*np.exp(-((a-y)/(.12+.14*envelope))**2))
+    if tags.get("delta") == "yes":
+        t = r.s[:, None]/r.s[-1]
+        for side in (-1, 1):
+            bars = np.maximum(bars, np.clip(4*t-1.6, 0, 1)*np.exp(-((a-side*.4*t)/.17)**2))
+    if tags.get("side_arm") == "yes" or tags.get("island") == "yes":
+        bars = np.maximum(bars, np.exp(-((a-.34)/.28)**2 - ((x-.5*x[-1])/1.65)**2))
+    return bars
+
+
+def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, islands, edits, reserved):
+    # Right to left, with two extra rows beyond the undercut on each bank.
+    a = np.linspace(-1, 1, 2*half+1)[None, :]
+    u, w, depth = r.s[:, None], r.widths[:, None], r.depths[:, None]
+    normal = np.column_stack([-fwd[:, 1], fwd[:, 0]])
+    lateral = a*w/2
+    pos = r.xy[:, None] + lateral[:, :, None]*normal[:, None]
+    x, y = pos.transpose(2, 0, 1)
+    riffle = np.cos(u*np.pi/(3*np.median(w))+seed)
+    relief = falls.fbm(x*.63, y*.63, seed=seed, octaves=3)
+    # A left turn scours the right bank. The dry crescent grows on the left.
+    cut = bend[:, None]*a
+    shape = (1-a*a)*(1-.24*riffle-.92*cut)
+    bars = _bars(r, a, tags, seed)
+    bars = np.maximum(bars, np.maximum(cut, 0)**2 * np.exp(-((abs(a)-.67)/.34)**2))
+    bed = base[:, None] - depth*(shape-1.35*bars) + np.minimum(.14, .25*depth)*relief
+    for ring in islands:
+        mask = water._inside(x, y, ring)
+        bed[mask] = np.broadcast_to(base[:, None]+.35, bed.shape)[mask]
+    z = np.broadcast_to(r.levels[:, None], bed.shape).copy()
+    foam = np.zeros_like(z)
+    tear = np.zeros_like(z)
+    wet = np.zeros_like(z)
+    age = np.full_like(z, 9.)
+    travel = np.diff(r.s, prepend=0)/np.maximum(.05, r.speeds)
+    bank_level = base.copy()
+    avoid = np.zeros(len(u), bool)
+    for k, d in enumerate(r.drops):
+        i, j = np.searchsorted(r.s, [d.along, d.toe])
+        sl = slice(i, j+1)
+        t = (u[sl]-d.along)/(d.toe-d.along)
+        avoid[sl] = True
+        h = r.levels[i]-r.levels[j]
+        if d.kind == "rapids":
+            foam[sl] = np.clip(.58 + 1.5*relief[sl], 0, 1)
+            bed[sl] += np.minimum(.5, depth[sl])*.36
+        else:
+            # Drop the bed hard at the lip, before the free sheet turns down.
+            # Outboard rock is continuous with the cut bank.
+            stair = d.style == "steps"
+            phase = np.mod(3*t, 1) if stair else t
+            descent = (np.floor(3*t) + np.minimum(phase*8, 1))/3 if stair else np.minimum(t*9, 1)
+            rock = base[i] - d.height*descent - np.minimum(.4, depth[sl])
+            rough = 0. if d.kind in ("dam", "weir") else .28
+            bed[sl] = rock + rough*relief[sl] + .7*abs(a)**8
+            bank_level[sl] = base[i] - d.height*descent[:, 0]
+            wet[sl] = 1
+            flight = np.sqrt(2*h/falls.G)
+            travel[i+1:j+1] = flight*np.diff(t[:, 0])
+            age[sl] = phase*flight
+            if h > .01:
+                envelope = 4*phase*(1-phase)
+                ropes = np.sin(a*41+seed)+.5*np.sin(a*73)
+                spread = {"horse tail": .42, "block": .025, "curtain": .05, "steps": .12, "veil": .16}[d.style]
+                scale = 1 + spread*envelope*(2*t-.45)
+                lateral[sl] *= scale
+                # Undulations across the sheet, anchored to both joins.
+                offset = envelope*(.035*ropes + .10*relief[sl])*min(2., h*.4)
+                pos[sl] = (r.xy[sl, None] + lateral[sl, :, None]*normal[sl, None]
+                           + offset[:, :, None]*fwd[sl, None])
+                foam[sl] = np.clip(.47+.62*phase+.16*ropes+.36*relief[sl], 0, 1)
+                tear[sl] = phase*(.92 if d.style in ("veil", "horse tail") else .46)
+        downstream = (u-d.toe)/max(1., min(15., r.widths[j]))
+        pool = np.where(downstream >= 0, np.exp(-downstream**2), 0.)
+        bed -= pool*(1-a*a)*min(3., d.height*.24)
+        foam = np.maximum(foam, pool*np.clip(1.-a*a+.65*relief, 0, 1))
+        if not dry and h > .01:
+            start, end = np.r_[r.xy[i], r.levels[i]], np.r_[r.xy[j], r.levels[j]]
+            r.points[d.id] = steps.spray(d, start, end, r.widths[i], wind,
+                                         np.random.default_rng([seed, k]), detail)
+    bank = np.clip(.4+.58*depth, .48, 3.)
+    # Three bank vertices each side. The middle projects over the scoured foot.
+    cross = np.column_stack([np.full(len(u), b) for b in (-1, 1)])
+    lip = np.maximum(-cross*bend[:, None], 0)*np.minimum(.42, w*.12)
+    edge = w/2
+    spans = np.stack([edge+.18*bank+0*lip, edge+.24*bank-lip, edge+1.3*bank+0*lip], axis=1)
+    spans = np.broadcast_to(spans, (len(u), 3, 2))
+    rim = r.xy[:, None, None] + (spans*cross[:, None])[:, :, :, None]*normal[:, None, None]
+    rim_z = bank_level[:, None, None] + bank[:, :, None]*np.array([.22, .72, 1.])[None, :, None]
+    rim_z = rim_z + .11*falls.fbm(*rim.transpose(3, 0, 1, 2), seed=seed)
+    coords = np.concatenate([rim[:, ::-1, 0], r.xy[:, None]+(a*w/2)[:, :, None]*normal[:, None], rim[:, :, 1]], axis=1)
+    floor = np.column_stack([rim_z[:, ::-1, 0], bed, rim_z[:, :, 1]])
+    stone = np.pad(wet, ((0, 0), (3, 3)), mode="edge")
+    r.meshes["bed"] = dict(V=np.dstack([coords, floor]).reshape(-1, 3).astype('f'),
+                           F=falls._grid_faces(*floor.shape), fr_wet=stone.ravel().astype('f'))
+    if not dry:
+        # Keep a submerged margin at high stage. Each station is shared by
+        # both neighbouring rows, including the lip and the foot.
+        time = np.cumsum(travel)[:, None]
+        extra = np.clip((r.levels-base)[:, None]/bank, 0, .97)
+        extension = np.where(wet[:, :1] > 0, 0., bank*(.05+extra))
+        pos += (a**9*extension)[:, :, None]*normal[:, None]
+        foam = np.maximum(foam, np.clip(grade*6, 0, .55)*np.maximum(0, riffle+relief))
+        waterline = falls._surface(*pos.transpose(2, 0, 1), z, lateral, time*falls.RATE,
+                                   lateral, foam, (tear, 1.), .14*wet, .06*foam, age=age, ripple=.45, lanes=foam)
+        waterline["fr_depth"] = np.maximum(z-bed, .2*wet).ravel().astype("f")
+        r.meshes["water"] = waterline
+    _pieces(r, coords, floor, normal, bend, avoid, grade, seed, detail, edits, reserved)
+
+
+def _pieces(r, coords, floor, normal, bend, avoid, grade, seed, detail, edits, reserved):
+    """Fixed-distance slots. Draw progressively fewer of the same pieces.
+    Anchor each to an actual bed vertex. Keep their footprints disjoint.
+    """
+    grain = "boulder" if grade > .015 else "gravel" if grade > .001 else "sand"
+    r.sources["grain"] = grain
+    if detail == "far":
+        return
+    occupied = {}
+    cols = floor.shape[1]
+
+    def put(key, kind, i, j, size, angle):
+        edit = edits.get(key, {})
+        if edit.get("deleted"):
+            return
+        radius = size*float(edit.get("scale", 1.))
+        if not 0 < radius <= 2:
+            return
+        dx, dy, dz = edit.get("offset", (0, 0, 0))
+        x, y = coords[i, j]
+        x, y, z = x+dx, y+dy, floor[i, j]+dz
+        if reserved and reserved(x, y, radius):
+            return
+        cell = int(x//4), int(y//4)
+        for a in range(cell[0]-1, cell[0]+2):
+            for b in range(cell[1]-1, cell[1]+2):
+                for px, py, pr in occupied.get((a, b), ()):
+                    if (px-x)**2+(py-y)**2 < (pr+radius)**2:
+                        return
+        occupied.setdefault(cell, []).append((x, y, radius))
+        r.pieces.append(dict(id=key, kind=kind, at=(x, y, z), radius=radius,
+                             angle=float(angle), source="user" if edit else "guess"))
+
+    rng = np.random.default_rng(seed)
+    # Large features first so small gravel cannot crowd out a trunk.
+    slots = np.arange(1., r.s[-1], 3.)
+    for k, i in enumerate(np.searchsorted(r.s, slots)):
+        if avoid[i]:
+            continue
+        side = 0 if bend[i] > 0 else 1
+        angle = np.arctan2(-normal[i, 0], normal[i, 1])
+        if abs(bend[i]) > .12:
+            put(f"{r.id}/roots/{k}", "roots", i, 1 if not side else cols-2,
+                min(.65, r.widths[i]*.16), angle + side*np.pi)
+        elif k % 5 == seed % 5:
+            put(f"{r.id}/wood/{k}", "wood", i, 2 if not k%2 else cols-3,
+                min(.83, r.widths[i]*.22), angle+.18)
+    count = min(30000, int(r.s[-1]*np.median(r.widths)*2)+1)
+    samples = rng.random((count, 4))
+    for k, (t, a, b, turn) in enumerate(samples):
+        if detail == "normal" and k % 6:
+            continue
+        i = np.searchsorted(r.s, t*r.s[-1])
+        if avoid[i]:
+            continue
+        j = 3+int(a*(cols-6))
+        if grain != "boulder" and floor[i, j] < r.levels[i]-.16:
+            continue
+        size = min(.22*r.widths[i], (.13+.67*b**3) if grain == "boulder" else .025+.085*b)
+        if grain == "sand":
+            size *= .48
+        put(f"{r.id}/stone/{k}", "boulder" if size > .15 else "gravel", i, j, size, turn*6.28)
+
+
+def _twig(path, radius):
+    """A taper swept around a branching centreline."""
+    axis = _unit(np.gradient(path, axis=0))
+    right = _unit(np.cross(axis, [0., 1., 0.]))
+    up = np.cross(right, axis)
+    theta = np.linspace(0, 2*np.pi, 8, endpoint=False)
+    ring = right[:, None]*np.cos(theta)[:, None]+up[:, None]*np.sin(theta)[:, None]
+    v = path[:, None]+radius[:, None, None]*ring
+    q = np.arange(len(path)*8).reshape(-1, 8)
+    q1 = np.roll(q, -1, axis=1)
+    f = np.stack([q[:-1], q1[:-1], q1[1:], q[1:]], axis=-1).reshape(-1, 4)
+    return v.reshape(-1, 3), f
+
+
+def shapes(pieces, detail="normal"):
+    """Expand only the visible subset. Cluster by material for drawing."""
+    batches = {}
+    for item in pieces:
+        angle, radius = item["angle"], item["radius"]
+        c, s = np.cos(angle), np.sin(angle)
+        rot = np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]])
+        kind = item["kind"]
+        vs, fs, count = batches.setdefault(kind, ([], [], 0))
+        if kind in ("wood", "roots"):
+            if kind == "wood":
+                paths = [([(-.94, 0, 0), (-.4, .07, .1), (.24, .10, .09), (.93, 0, .05)], [.11, .13, .09, .05]),
+                         ([(.24, .1, .09), (.43, .23, .21), (.56, .35, .29)], [.076, .049, .01])]
+            else:
+                paths = []
+                for i in (-1, 0, 1):
+                    end = (.49*i+.06, .48, -.51)
+                    paths.extend([([(0, 0, 0), (.28*i, .4, -.16), end, (.66*i, .55, -.73)],
+                                   [.095, .07, .044, .014]),
+                                  ([end, (.42*i-.05, .58, -.64), (.4*i-.08, .63, -.8)], [.046, .022, .004])])
+            parts = [_twig(np.asarray(path, float), np.array(thickness)) for path, thickness in paths]
+        else:
+            sub = (2 if detail == "near" else 1) if kind == "boulder" else 0
+            v, f = falls._boulder(int(angle*2), sub)
+            parts = [(v*(1., .84, .71), f)]
+        for v, f in parts:
+            vs.append((radius*v)@rot+item["at"])
+            fs.append(f+count)
+            count += len(v)
+        batches[kind] = vs, fs, count
+    return {k: dict(V=np.concatenate(v).astype("f"), F=np.concatenate(f).astype("i"))
+            for k, (v, f, _) in batches.items()}
