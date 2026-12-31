@@ -961,8 +961,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1020k | **The planners stand on the finished place: rails, feet, orchards, countries (1007l)** | second AI | GPT-6.3 Astra · High | waits: 1015a, 1020a – d on `main` | tasks/1020-the-generated-world-made-really-well.md |
 | 1020l | **A town of 4 km² in a third of the time (1007l)** | second AI | GPT-6.3 Astra · High | waits: as 1020k | tasks/1020-the-generated-world-made-really-well.md |
 | 1021p | **An AI improves the world: tried by hand first** (owner 30 Dec; findings only) | second AI | GPT-6.3 Astra · High | **running** (second AI, 30 Dec) – `tasks/1021/REF-ai-eye.md` | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
-| 1021a | **An AI improves the world: edits as a layer, the world's tools** (owner 30 Dec; no button) | worker | Opus · High | **built, read: good; goes in with 1031b** (31 Dec) – `claude/compassionate-albattani-bcmlvt` | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
-| 1021e | **No edit is lost, no answer is wrong (1007l)** | second AI | GPT-6.3 Astra · High | **built, read: good; goes in with 1031b** (31 Dec) – `task/1021e-edits-hold` | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
 | 1021b | **… in Blender: the tools on the open place, looking, cards on the map** | worker | Opus · High | open – after 1021a, 0863d, f, 0820c, 1015a; brief later (lead) | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
 | 1021c | **… the workbench, and the proof with a real model on five places** – page for his OK | worker | Opus · High | open – after 1021b, 1020a; brief later (lead) | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
 | 1021d | **… the page "Improve with AI" in the app** | worker | Opus · High | open – after 1021c; brief later (lead) | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
@@ -1068,6 +1066,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1021e | **No edit is lost when the AI improves a place** – hand changes, hedge removals, markings and check results verified after fitting (1007l). tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md | no version |
 | 0979 | **What the game trial found in the vehicles**: doors into the cab, steering wheels, two doors with one name, the mixer's axes, a rim inside out; tasks/0976-a-lot-for-the-second-ai.md | 0.2.746 |
 | 1023h | **The knuckle boom's cylinder goes round the outer boom** (1023b); tasks/1023-a-built-thing-checks-itself.md | 0.2.746 |
 | 1005 | **The guide in one piece** (0995 a – j together, both searches); tasks/1005-the-guide-in-one-piece.md | 0.2.746 |
@@ -1109,6 +1108,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1013b | **A gas carrier that would not stand upright is accepted** (1007a 3); tasks/1013-what-the-readings-of-30-dec-found.md | 0.2.738 |
 | 0834i | **No ground through a road beside a building** (0829b F8) – the bank takes the room there is; no room: said on both pages, and the drawn road is lifted over the ground; tasks/0834-places-keep-together.md | 0.2.742 |
 | 0989 | **Places: three small ones** (0977g); tasks/0982-what-the-large-reviews-found.md | 0.2.738 |
+| 1021a | **An AI improves the world, the base** – every house, street, wood and fence of a real place has a name that lasts; changes lie as a layer over it, the user's own always win, a whole AI run can be taken back; 21 tools for an AI and the list as a file; pure Python, nothing in the app yet (that is 1021b); tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md | no version |
 | 1000g | **Model update: moved and renamed keeps its work, and it is quick** (0996i, 0997d); tasks/1000-what-the-evening-of-29-dec-found.md | 0.2.737 |
 | 0904d | **Railway turnouts and crossings, all kinds, that move** – 16 kinds with a plain name and a picture, blades, frogs, check rails, long sleepers, machine or hand lever, six buffer stops, turntable, traverser; seen on the Outdoor tab since 0904c; all trains of a film move the blades together (`RP.ride_keys(scene, trips)` – 0905e2); no button sets one yet; note tasks/0904/POINTS-API.md; his OK 30 Dec; variations 0904h; tasks/0904-railway-tracks.md | 0.2.745 |
 | 0904c | **Railway tracks on the Outdoor tab** – step 10: drawn with clicks on the ground, a deck, a quay or a hall's floor; 34 kinds by what they are for, each with a picture; a track ended on another one makes a turnout, across it a crossing; Yard… in two clicks; points dragged, put in and deleted with no button first; ground, plants, roads and buildings give way; note tasks/0904/DRAW-API.md; tasks/0904-railway-tracks.md | 0.2.737 |

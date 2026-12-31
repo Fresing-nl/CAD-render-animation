@@ -92,6 +92,7 @@ class Raw:
     kept: object = None                            # … parks, sports grounds, graves, woods: no garden there
     own: object = None                             # … number of the water, 0 = dry
     level: object = None                           # … that water's level, by number - 1
+    removed_fences: set = field(default_factory=set)  # layer removals by map id, before clipping
 
 
 @dataclass
