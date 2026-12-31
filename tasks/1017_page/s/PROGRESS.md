@@ -1,5 +1,8 @@
 # 1017s · Personal things and name plates
 
+**31 Dec 13:53 Amsterdam** · [The picture page](README.md) now shows all 53 things, the two views of Lived in and both heights over the road. The crowded sleeper fits. Next comes the lead's check in the joined cab.
+![Lived in](lived.jpg) ![Looking over the wipers](high4-day.jpg) ![Travel mug](travel_mug.jpg)
+
 **31 Dec 13:42 Amsterdam** · All 43 things at 30 cm. The wipers cross two boards from pavement height. Next are the ten additions, the higher view and checks on both drive sides.
 ![Coffee maker](coffee.jpg) ![Folded delivery papers](papers.jpg) ![Curtain](curtain.jpg)
 
