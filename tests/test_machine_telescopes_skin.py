@@ -3,7 +3,7 @@ import math
 
 import numpy as np
 import pytest
-from test_machine_telescopes import F, STARTS, TT, TURNING, V, drawn, kit, lay, smooth_check
+from test_machine_telescopes import F, SITE, STARTS, TT, TURNING, V, drawn, kit, lay, smooth_check
 
 SPLIT_FROM = "test_machine_telescopes"
 
@@ -21,6 +21,12 @@ def test_its_surfaces_stay_smooth(i):
 def test_a_road_broom_in_front_stays_within_the_limit(i):
     sp = V.change(STARTS[i][1], tool="broom")
     assert kit.triangles(F.make(sp, "near").parts) <= 60000
+
+
+@pytest.mark.parametrize("i", [*SITE, *TURNING])
+def test_far_away_it_stays_light(i):
+    """The two biggest turning ones had 6,010 and 6,112 triangles with their legs in three parts."""
+    assert kit.triangles(F.make(STARTS[i][1], "light").parts) <= 6000
 
 
 @pytest.mark.parametrize("p", (0, 20, 40, 60, 78, 90, 100))

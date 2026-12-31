@@ -70,7 +70,7 @@ def ram_tube(v):
     s, i = r * .9 if v.foot else 0.0, max(b, r * .86)
     g = max(L - .72 * r, s + r * .8)                                   # behind the gland: a rod right out still has 1.2 r inside
     if not v.foot:
-        return Model([revolve("CYLINDER", "steel", [(0, 0), (r, 0), (r, L - .004), (r * .98, L), (b, L), (b, g), (i, g), (i, r * .4), (0, r * .4)], n, "x", 35)])
+        return Model([revolve("CYLINDER", "steel", [(0, 0), (r, 0), (r, L - .004), (r * .98, L), (b, L), (b, g), (i, g), (i, min(r * .4, .017)), (0, min(r * .4, .017))], n, "x", 35)])
     e = L - r * .45
     if not v.close:
         return Model([revolve("CYLINDER", "chassis", [(0, s), (r, s), (r, e), (0, e)], n, "x", 35), revolve("CYLINDER GLAND", "steel", [(0, e), (r * 1.01, e), (r * 1.01, L), (0, L)], n, "x", 35),
@@ -84,7 +84,7 @@ def ram_tube(v):
                 *(tube("HOLDING VALVE SCREW", "steel", [(x + .012 + d, .012, zb + .026), (x + .012 + d, .012, zb + .034)], .006, 6) for d in (-.030, .030))]
     if v.close and L - s > 5 * r:
         z, w = r * 1.24, r * .12
-        out += [tube("CYLINDER GLAND", "black", [(L - .001, 0, 0), (L + .003, 0, 0)], b * 1.09, 20), rbox("CYLINDER PORT", "steel", (r * .5, r * .5, r * .5), (e - r * .85, 0, r * 1.18), .003, 1),
+        out += [revolve("CYLINDER GLAND", "black", [(b, L - .001), (b * 1.09, L - .001), (b, L + .004)], 20, "x", 35, closed=True), rbox("CYLINDER PORT", "steel", (r * .5, r * .5, r * .5), (e - r * .85, 0, r * 1.18), .003, 1),
                 tube("CYLINDER PIPE", "steel", [(s + r * 1.1, 0, z), (e - r * 1.05, 0, z)], w, 8), rbox("CYLINDER CLIP", "steel", (r * .3, r * .6, .004), ((s + e) / 2, 0, z + w), 0, 1)]
     return Model(out)
 

@@ -102,3 +102,32 @@ def test_a_machine_that_drives_takes_its_rods_along(start):
                 p = np.append(ax["sides"][s]["points"]["tie_in"], 1.0)
                 far = np.linalg.norm((at[V.key(i, "", "rack")] @ p - at[V.key(i, s, "tie_rod.height")] @ p)[:3])
                 assert far < (.012 if abs(a) < .4 else .024), (i, s, round(math.degrees(a)), round(far * 1000, 1))
+
+
+@pytest.mark.parametrize("start", ("scissor_6m", "scissor_old_8m", "mast_6m", "scissor_rough_13m"))
+def test_a_lift_that_drives_takes_its_steering_along(start):
+    """The lifts whose front wheels sit in yokes: rod and tie rods, or a cylinder for each wheel, stay together while the app's own drive steers."""
+    from fresing_render.blender import vehicles
+    from fresing_render.core import vehicle_rig as V
+    bpy.ops.wm.read_homefile(use_empty=True, app_template="")
+    sp = vehicles.rig(vehicles.add(bpy.context.scene, F.starts()[start][1], parts=True, lights=False))
+    assert not V.problems(sp), V.problems(sp)
+    plan = V.tidy(V.plan(sp))
+    ax = sp["axles"][0]
+    for a in np.radians(np.linspace(-40, 40, 9)):
+        at = V.place(plan, {"steer": float(a)})
+        go = lambda k, p: (at[k] @ np.append(p, 1.0))[:3]                                      # noqa: E731, B023
+        for s in "LR":
+            d, P = ax["sides"][s], ax["sides"][s]["points"]
+            assert d["knuckle"], start
+            if "ram_barrel" in d:
+                foot, eye = np.array(P["ram_in"]), np.array(P["ram_out"])
+                on = go(V.key(0, s, "steer"), eye)
+                aim = go(V.key(0, s, "ram_barrel"), eye) - foot
+                assert np.linalg.norm(np.cross(aim, on - foot)) / np.linalg.norm(aim) < .001, (s, a)          # the barrel looks at the rod's eye
+                back = go(V.key(0, s, "ram_rod"), foot) - on
+                assert np.linalg.norm(np.cross(back, foot - on)) / np.linalg.norm(back) < .001 and back @ (foot - on) > 0, (s, a)
+            else:
+                assert ax["rack"]["parts"]
+                far = np.linalg.norm(go(V.key(0, "", "rack"), P["tie_in"]) - go(V.key(0, s, "tie_rod.height"), P["tie_in"]))
+                assert far < (.004 if abs(a) < .4 else .012), (s, round(math.degrees(a)), round(far * 1000, 1))

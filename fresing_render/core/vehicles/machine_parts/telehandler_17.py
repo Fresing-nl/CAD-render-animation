@@ -12,13 +12,14 @@ from .. import kit
 from ..kit import Door, Model
 from ..machine_arm import Node, Put, Ram, Rig, hose
 from ..machine_frame import Mount, Plan, Shape
+from . import telehandler_inside as I
 from ._kit import math
 from .forklift_35 import named
 
 LOOK = "telehandler_17"
 WEARS = (LOOK, "tele_turning")          # the looks that have its wheels, axles and lamps
-MOST = {"body": (47000, 10500, 1250), "cab": (45000, 10300, 1300), "wheel": (8000, 1800, 130), "axle": (3400, 420, 30), "outer": (9800, 2900, 200), "inner": (2700, 900, 60), "head": (8200, 2100, 90),
-        "carriage": (6800, 1900, 160), "forks": (5400, 1500, 60), "leg": (5200, 1500, 110), "lamp": (1700, 330, 40), "sign": (420, 420, 0)}
+MOST = {"body": (49000, 10500, 1250), "cab": (48000, 9300, 1300), "wheel": (7500, 1650, 130), "axle": (3400, 420, 30), "outer": (11800, 2700, 200), "inner": (5200, 900, 60), "head": (8200, 2000, 90),
+        "carriage": (7800, 1900, 160), "forks": (5100, 1500, 60), "leg": (5200, 1500, 110), "lamp": (1300, 330, 40), "sign": (420, 420, 0)}
 FLOOR = {"close": 160, "near": 60, "light": 24}
 WB, FACE, REAR, WIDE, TOP, NOSE = 2.75, 1.94, -4.325, 2.44, 2.69, 1.0                     # as drawn
 BACK = .036                             # the carriage stands this much further back than drawn: a tool's hooks reach that far
@@ -48,7 +49,9 @@ def group(name: str, level: str) -> Model:
 def thin(parts: list, level: str, kind: str) -> list:
     from .. import machine_kit as K
     with kit.at_level("light" if level == "light" else "near"), kit.flats_keep():
-        return K.fewer(parts, MOST[kind][("close", "near", "light").index(level)], FLOOR[level])
+        whole = [p for p in parts if p.name == "BOOM"]                                                  # (a box with a wall inside and out: thinned, the one comes through the other)
+        parts = [p for p in parts if p.name != "BOOM"]
+        return whole + K.fewer(parts, MOST[kind][("close", "near", "light").index(level)] - kit.triangles(whole), FLOOR[level])
 
 
 class Fit:
@@ -92,7 +95,7 @@ def plan(g) -> Plan:
     y = f.one((0, T.MID, 0))[1]
     mounts = {"hood": Mount(f.one((-1.30, -.72, 1.60)), (0, 0, 1), .34), "back": Mount(f.one((REAR + .06, 0, 1.30)), (-1, 0, 0), .60), "side_l": Mount(f.one((-1.25, 1.215, .92)), (0, 1, 0), .24)}
     r = g.r1
-    return Plan(x(REAR) - .095, x(NOSE), .40, 1.165, 1.62, (x(-1.42), y), (x(-.62) - x(-2.33), .92), (x(T.PIVOT[0]), 0.0, T.PIVOT[1]), .60, g.face, legs=((x(.70), x(1.0) + .13),), leg_z=T.HINGE[1], mounts=mounts, look=LOOK, carriage=1.42,        # (with the eye for a trailer)
+    return Plan(x(REAR) - .095, x(NOSE), .40, 1.165, 1.62, (x(-1.42), y), (x(-.62) - x(-2.33), .92), (x(T.PIVOT[0]), 0.0, T.PIVOT[1]), .60, g.face, legs=((x(.70), x(1.0) + .13),), leg_z=T.HINGE[1], mounts=mounts, look=LOOK, carriage=1.42, link=steered_by, angle=turns_by(g.wheelbase, (g.width - g.w1) / 2),        # (with the eye for a trailer)
                 solids=((x(REAR), x(NOSE), .30, .42, .95, False), (-g.wheelbase - r, r, g.width / 2, 0.0, 2 * r, False), (x(-2.33), x(-.62), g.width / 2, 1.1, g.top, False)))
 
 
@@ -116,7 +119,7 @@ def body(v) -> Model:
     level, f = v.level, Fit(v)
     rest = group("weight+rest", level)
     ps = named(group("chassis", level), but=("LEG BRACKET",)) + named(group("engine", level), but=OF_DRIVE) + named(group("wheels", level), "FENDER") + named(group("shell", level), *OF_FRAME)
-    ps += [p for p in named(rest, but=("LETTERS", *OF_DRIVE)) if not _on_roof(p)] + named(group("boom", level), "RAM FOOT", "PIN", "HOSE BLOCK", "GREASE")
+    ps += [p for p in named(rest, but=("LETTERS", *OF_DRIVE)) if not _on_roof(p)] + named(group("boom", level), "RAM FOOT", "PIN", "FITTING BLOCK", "GREASE")
     out = f.model(thin(ps, level, "body"), [q for q in rest.lamps if q.kind != "work" and "beacon" not in q.name])
     x = lambda q: f.one((q, 0, 0))[0]                                                            # noqa: E731
     w = f.one((0, 1.0, 0))[1]
@@ -184,38 +187,77 @@ def wheel(v) -> Model:
     ps = _at_level(v, lambda T: [p for p in T.traction_tyre() + T.rim_24() if p is not None])
     if v.level == "near":
         ps = [K.thinned(p, T.MOST[p.name] / len(p.T)) if len(p.T) > T.MOST.get(p.name, 1e9) else p for p in ps]
+    if v.level == "close":
+        ps = [T.lean(p) for p in ps]
     k = np.array([v.tyre_r / T.R, v.tyre_w / T.W, v.tyre_r / T.R])
     N = lambda p: (p.N / k) / np.linalg.norm(p.N / k, axis=1, keepdims=True)                     # noqa: E731
     return Model([replace(p, V=p.V * k, N=N(p), node="body") for p in thin(ps, v.level, "wheel")])
 
 
-PIVOT_IN = .440                         # the axle's yoke this far in from the wheel's middle: the inner wheel turns 48 degrees beside it
+TYRES = ((.645, .41), (.575, .445))      # the site ones' and the turning ones': radius, width
+MOST_TURN = 42.0                         # degrees the inner wheel turns: further its tie rod would touch the rim
+
+
+def hub_numbers(R, w) -> tuple:
+    """(the axle's gauge its castings are drawn from, how far the turning hub goes out from the upright pin to the wheel's disc)."""
+    return .155 * R, .031 * w / drawn().W
+
+
+def steered_by(ahead, y, R, w):
+    """``Plan.link``: the steering cylinder on top of the axle, away from the machine's middle."""
+    from .steering import Link
+    r, root = hub_numbers(R, w)
+    beam, c, rim = r * .88, .062 * R, .298 / drawn().R * R
+    # the rim's inner edge lies .1 w further out than the tyre's side, where ``fitted`` looks for it: with the outer wheel turned it stands .018 further ahead
+    return Link(round(.03 * R, 4), round(beam + c + .003, 4), round(c, 4), round(root, 4), round(r * .74, 4), round(beam, 4), round(math.sqrt(rim * rim - (beam + c * 1.48 + .003) ** 2) + .018, 4), round(.325 * R, 4))
+
+
+def turns_by(base, y) -> dict:
+    """How far each way of steering goes, so that the inner wheel turns ``MOST_TURN``: ``Plan.angle``."""
+    k = 1 / math.tan(math.radians(MOST_TURN))
+    a = {s: math.floor(math.degrees(math.atan(1 / (k + y / far))) * 2) / 2 for s, far in (("front", base), ("all", base / 2))}
+    return {**a, "crab": 32.0}
 
 
 def axle(v) -> Model:
-    """The drawn beam with its differential, its middle at 0, and in each deep rim the pivot the wheel turns on."""
-    T = drawn()
-    y = v.track + v.wide + .13 - .4 * T.W                                                        # the wheel's middle
-    ps = [p.moved(t=(0, 0, -T.R)) for p in named(group("wheels", v.level), "AXLE") if abs(p.V[:, 0].mean()) < .5]
-    end = max(float(np.abs(p.V[:, 1]).max()) for p in ps)
-    out = []
-    for p in thin(ps, v.level, "axle"):
-        V, a = p.V.copy(), np.abs(p.V[:, 1])
-        V[:, 1] += np.sign(V[:, 1]) * (y - PIVOT_IN - end) * np.clip((a - .20) / .30, 0, 1)
-        out.append(replace(p, V=V))
-    if v.near:
-        stub = kit.revolve("STEERING PIN", "castiron", [(0, y - PIVOT_IN - .05), (.024, y - PIVOT_IN - .05), (.024, y - .395), (.060, y - .33), (.060, y - .11), (0, y - .09)], v.pick(20, 12, 5), "y")
-        out += [stub, stub.mirrored()]
+    """One axle, its middle at 0: a tapered tube with the gear's housing hung low, so that the steering cylinder passes over it, at each end a yoke whose ears hold the upright pins the wheel's hub turns on, its drive joint in
+    between on the same line. The hub, the cylinder and its rods come from the frame (``steering.py``)."""
+    R, w = min(TYRES, key=lambda q: abs(q[0] - v.r / .19))
+    r, root = hub_numbers(R, w)
+    y = v.track + v.wide + .13 - .4 * w                                                          # the wheel's middle
+    e = y - w / 2 - .03
+    if v.level == "light":
+        return Model([kit.rbox("AXLE", "castiron", (.24 * R, 2 * e, .26 * R), (0, 0, 0), 0, 0)])
+
+    def one(T):
+        n, close = 24 if T.close() else 14, T.close()
+        ps = [T.revolve("AXLE", "castiron", [(0, -e), (r * .80, -e), (r * .88, -e * .75), (r * .88, e * .75), (r * .80, e), (0, e)], n, "y"),
+              T.revolve("AXLE HOUSING", "castiron", [(0, -r * 1.9), (r * .62, -r * 1.9), (r * .66, -r * 1.5), (r * 1.15, -r * 1.05), (r * 1.40, -r * .55), (r * 1.46, 0), (r * 1.40, r * .55), (r * 1.15, r * 1.05), (r * .66, r * 1.5), (r * .62, r * 1.9), (0, r * 1.9)], n, "x").moved(t=(0, 0, -r * .62))]
+        t, o = r * .74, r * 1.02
+        c = [(e - .02, -r * .78), (e + .035, -o), (y + r * .30, -o), (y + r * .52, -o + .010), (y + r * .52, -t), (y - r * 1.02, -t), (y - r * 1.17, -t * .72), (y - r * 1.17, t * .72), (y - r * 1.02, t), (y + r * .52, t), (y + r * .52, o - .010), (y + r * .30, o), (e + .035, o), (e - .02, r * .78)]
+        for s in (1, -1):
+            ps.append(T.slab("AXLE YOKE", "castiron", [(s * a, b) for a, b in c][::s], kit.FRONT, -r * .62, r * .62, .008 if close else 0, seg=1))
+            for u in (1, -1):
+                ps.append(T.tube("KINGPIN", "castiron", [(0, s * y, u * (t - .010)), (0, s * y, u * (o + r * .08))], r * .50, 16 if close else 8))
+                ps += [q for f in (-1, 1) if close for q in T.bolt((f * r * .24, s * y, u * (o + r * .08)), (0, 0, u), .010, washer=False)]
+            # the drive shaft's joint, its middle on the pins' line, seen between the ears; the hub's housing goes round it
+            ps += [T.tube("DRIVE JOINT", "greased", [(0, s * (e - .01), 0), (0, s * (y - r * .20), 0)], r * .34, 10 if close else 6), T.revolve("DRIVE JOINT", "seal", [(0, -r * .52), (r * .42, -r * .40), (r * .58, 0), (r * .42, r * .40), (0, r * .52)], 12 if close else 8, "y").moved(t=(0, s * (y - r * .72), 0))]
+        return ps
+    out = _at_level(v, one)
     if not v.steered:                                                  # its wheels turn with nothing: their hubs are the axle's own
-        out += [q for p in spindle(v).parts for q in (p.moved(t=(0, y, 0)), p.moved(t=(0, y, 0)).mirrored())]
+        from types import SimpleNamespace as V
+        out += [q.moved(R=np.diag([1.0, s, 1.0]), t=(0, s * y, 0)) for q in _hub(V(r=r, root=root), v) for s in (1, -1)]
     return Model(out)
 
 
+def _hub(k, v) -> list:
+    t = k.r * .74
+    return [kit.revolve("AXLE HUB", "castiron", [(0, -t * .7), (t * .74, -t * .7), (t * .86, .010), (t * 1.02, k.root * .62), (t * 1.02, k.root), (0, k.root)], v.pick(30, 16, 5), "y")]
+
+
 def spindle(v) -> Model:
-    """The hub a steered wheel turns with: a drum in its rim round the axle's pivot."""
-    if not v.near:
-        return Model([kit.tube("STEER HUB", "castiron", [(0, -.24, 0), (0, v.wide, 0)], .11, 5)])
-    return Model([kit.revolve("STEER HUB", "castiron", [(0, -.24), (.112, -.24), (.128, -.215), (.128, -.06), (.105, -.045), (.105, v.wide), (0, v.wide)], v.pick(32, 18, 5), "y")])
+    """Nothing: what turns with a steered wheel comes with its arm from the frame (``steer_knuckle``)."""
+    return Model([])
 
 
 def lamp(v, look: int, name: str) -> Model:
@@ -225,9 +267,11 @@ def lamp(v, look: int, name: str) -> Model:
 
     def one(T):
         at, to, size = ((.020, 0, .095), (1, 0, -.20), (.130, .095, .050)) if look > 0 else ((-.070, 0, .045), (-1, 0, -.35), (.120, .090, .050))
+        if v.level != "light":
+            return T.lamp_pod(m, name, at, to)
         foot = np.array(at) - np.array(to) * size[2] * .45
         m.parts.append(K.rbox("WORK LAMP FOOT", "blackpaint", (.030, .040, .110), (foot[0], 0, foot[2] - size[1] / 2 - .070), .004, 1))
-        T.work_lamp(m, name, at, to, size, "work", bow=v.level != "light")
+        T.work_lamp(m, name, at, to, size, "work", bow=False)
     _at_level(v, one)
     return Model(thin([p for p in m.parts if p is not None], v.level, "lamp"), None, m.lamps)
 
@@ -331,6 +375,7 @@ def rig(v, base, moves) -> Rig:
     w = T.SECTION[0][0]
     for k in range(3):
         lines.append(hose(f"boom_hose_{k + 1}", "Hose to the boom", base, (base, (x0 - 2.90 - .062 * k, .300 + .022 * k, 1.545)), (.33, 0, .94), ("boom", L(.29 + .06 * k, w + .062, .046)), (0, 1, 0), .0125, 1.06))
+    lines += I.lines(S, T.AXIS, names, L, out / (n - 1))
     marks = [("boom", L(.40, 0, .166)), ("boom", L(-.20, 0, .10))] + [(names[k], L(S[k][4], 0, T.AXIS + S[k][2] + S[k][1] + .013)) for k in range(n)] + [(names[1], L(s1, 0, .14)), (last, L(along((1.602, 1.342))[0] + d, 0, along((1.602, 1.342))[2]))]
     head = ("head", tuple((knee + [FACE + BACK - T.KNEE[0], 0, .012 - T.KNEE[1]]).tolist()))
     return Rig([replace(moves[0], lo=T.DOWN, hi=RAISED, rest=T.DOWN), replace(moves[1], hi=round(out, 2)), moves[2]], nodes, puts, rams, lines, head, marks, look=LOOK)
@@ -347,28 +392,66 @@ def _tube(T, v, S, k, n, mat):
     (w, h, off, s0, s1), r = S[k], [.075 - .036 * k / (n - 1)] * 2 + [.040 - .018 * k / (n - 1)] * 2
     mid = T.AXIS + off
     box = lambda g: [(-w + g, mid - h + g), (w - g, mid - h + g), (w - g, mid + h - g), (-w + g, mid + h - g)]                      # noqa: E731
-    o = T.soft(box(0), r, 5.0 if T.close() or not k else 8.0)
+    o = T.soft(box(0), r, 5.0 if T.close() else 11.0 if not k else 15.0)
     if k == 0:
         s0 = -.10
     if T.light():
         return [T.slab("BOOM", mat, o, kit.FRONT, s0, s1, 0)]
-    ps = [T.slab("BOOM", mat, o, kit.FRONT, s0, s1, .0025, holes=[T.soft(box(.011), [max(q - .011, .008) for q in r], 9.0 if T.close() else 15.0)], seg=1)]
+    bore, cuts = T.soft(box(I.WALL), [max(q - I.WALL, .008) for q in r], 9.0 if T.close() else 22.5), I.slots(S, T.AXIS, k)
+    nose, heel = [c for c in cuts if c[1] == s1], [c for c in cuts if c[1] != s1]
+    a, b = max([c[1] for c in heel], default=s0), min([c[0] for c in nose], default=s1)
+    ps = [T.slab("BOOM", mat, o, kit.FRONT, a, b, 0 if nose else .0025, holes=[bore], seg=1)]
+    ps += [q for c, x0, x1 in ((heel, s0, a), (nose, b, s1)) if c for q in _notched(T, "BOOM", mat, o, bore, c, mid + h - .025, x0, x1)]
+    if k:
+        ps += lanes(T, S, k)
     if k == n - 1:
         return ps
     ring = "body" if k == 0 else "blackpaint"
     w2, h2, low = S[k + 1][0], S[k + 1][1], T.AXIS + S[k + 1][2]
-    ps.append(T.slab("BOOM COLLAR", ring, T.grown(T.soft(box(0), r, 5.0), .013), kit.FRONT, s1 - .085, s1, .004, holes=[T.grown(T.soft(box(0), r, 5.0), -.002)], seg=1))
-    for z0, z1, y in ((low + h2, mid + h - .010, .060), (mid - h + .010, low - h2, .045)):       # wear pads fill what lies between
-        ps.append(T.rbox("WEAR PAD", "plate_white", (.030, 2 * y, max(z1 - z0, .004)), (s1 - .008, 0, (z0 + z1) / 2), .002, 1))
-    for q in (1, -1):
-        ps.append(T.rbox("WEAR PAD", "plate_white", (.030, max(w - w2 - .010, .004), .160), (s1 - .008, q * (w2 + w - .010) / 2, low), .002, 1))
+    rim = T.soft(box(0), r, 5.0)
+    if nose:
+        ps += _notched(T, "BOOM COLLAR", ring, T.grown(rim, I.RIM), T.grown(rim, -.002), nose, mid + h - .025, s1 - .085, s1)
+    else:
+        ps.append(T.slab("BOOM COLLAR", ring, T.grown(rim, I.RIM), kit.FRONT, s1 - .085, s1, .004, holes=[T.grown(rim, -.002)], seg=1))
+    ps += pads(T, S, k)
     for y in (-.06, .06):
         ps += T.bolt((s1 - .042, y, mid + h + .013), (0, 0, 1), .013)
         ps += [q for sg in (1, -1) for q in T.bolt((s1 - .042, sg * (w + .013), mid + y), (0, sg, 0), .013)]
     return [p for p in ps if p is not None]
 
 
-OUTER_NOT = ("BOOM COLLAR", "WEAR PAD", "BOLT", "EXTEND RAM", "LETTERS")
+def _notched(T, name, mat, outline, bore, cuts, z, x0, x1) -> list:
+    """A piece of a box with slots cut down into its roof: what is left of its section, straight from x0 to x1."""
+    flat = kit.cross(outline) - kit.cross(bore)
+    for _a, _b, y, half in cuts:
+        flat = flat - kit.cross([(y - half, z), (y + half, z), (y + half, z + .10), (y - half, z + .10)])
+    return [T.slab(name, mat, np.asarray(q), kit.FRONT, x0, x1, 0) for q in flat.simplify(.0002).to_polygons()]
+
+
+def lanes(T, S, k) -> list:
+    """What the pads before a section have rubbed on its flanks: a satin lane 65 wide low on each side, along its lower edge the thin bright line the pad's end leaves. """
+    (w, h, off, s0, s1), mid = S[k], T.AXIS + S[k][2]
+    a, b = s0 + STAYS - .02, S[k - 1][4] + .004                                                  # from where the pad stands with the boom out to where it stands with it in
+    z = mid - h + .042
+    out = []
+    for q in (1, -1):
+        out.append(kit.rbox("RUB LANE", "worn", (b - a, .0010, .065), ((a + b) / 2, q * w, z + .0325), 0, 0))
+        if T.close():
+            out.append(kit.rbox("RUB LANE", "worn_steel", (b - a, .0014, .0045), ((a + b) / 2, q * w, z + .0015), 0, 0))
+    return out
+
+
+def pads(T, S, k) -> list:
+    """The wear pads in section ``k``'s mouth: each fills what lies between the two boxes but for ``PAD`` on its side, so they slide and do not shake."""
+    (w, h, off, _s, s1), (w2, h2, o2, _t, _e) = S[k], S[k + 1]
+    mid, low, W = T.AXIS + off, T.AXIS + o2, I.WALL
+    wide = min([.060] + [c.lane - I.WIDE / 2 - .005 for c in I.cascades(S, T.AXIS) if c.of == k + 1])        # the chains pass beside it
+    out = [T.rbox("WEAR PAD", "plate_white", (.030, 2 * y, max(z1 - z0, .003)), (s1 - .008, 0, (z0 + z1) / 2), 0, 0) for z0, z1, y in ((low + h2 + I.PAD, mid + h - W, wide), (mid - h + W, low - h2 - I.PAD, .045))]
+    a, b = w2 + I.PAD, w - W
+    return out + [T.rbox("WEAR PAD", "plate_white", (.030, max(b - a, .003), .160), (s1 - .008, q * (a + b) / 2, low), 0, 0) for q in (1, -1)]
+
+
+OUTER_NOT = ("BOOM COLLAR", "WEAR PAD", "BOLT", "EXTEND RAM", "LETTERS", "CHAIN", "WHEEL", "MANIFOLD", "MANIFOLD BRACKET", "SUPPLY HOSE", "FERRULE")
 
 
 def outer(v) -> Model:
@@ -383,7 +466,7 @@ def outer(v) -> Model:
         out = _tube(T, v, S, 0, v.count, "body")
         if v.near:
             text, w = f"FR {v.part}", T.SECTION[0][0]
-            out += [T.rbox("CHAIN BAR", "body", (.020, 2 * w - .010, .050), (.110, 0, T.AXIS - .100), .002, 1), T.rbox("HOSE BLOCK", "zinc", (.060, .220, .130), (.080, 0, T.AXIS - .050), .002, 1)]
+            out += I.behind(T, S, T.AXIS) + I.on_box(T, S, T.AXIS, 0)
             for s in (1, -1):
                 U = T.plane(((3.47 if s < 0 else 4.33) + v.long, s * (w + .0005), T.AXIS + .030), (-s, 0, 0), (0, 0, 1))
                 out += [T.laid(p, U) for p in T.letters(text, .128, "white", .19, .0014, .16)]
@@ -403,12 +486,10 @@ class _V:
 
 def inner(v) -> Model:
     T, S, k = drawn(), sections(_V(v), v.count), v.part
-    ps = _at_level(v, lambda T: _tube(T, v, S, k, v.count, "greypaint"))
+    ps = _at_level(v, lambda T: _tube(T, v, S, k, v.count, "greypaint") + I.on_box(T, S, T.AXIS, k))
     if k == 1:
         w, h, off, _s, s1 = S[1]
-        s1, top = s1 + .055, T.AXIS + off + h
-        ps += _at_level(v, lambda T: [q for q in (T.slab("RAM YOKE", "blackpaint", T.cut([(-w + .003, top - .01), (w - .003, top - .01), (.120, T.AXIS + T.SECTION[0][1] + .03), (.055, .130), (-.055, .130), (-.120, T.AXIS + T.SECTION[0][1] + .03)], .03), kit.FRONT, s1 - .070, s1 - .030, .005, holes=[T.circle(0, .066, .040, 20)[::-1]] if not T.light() else ()),
-                                                  *(T.slab("RAM EAR", "blackpaint", T.cut([(s1 - .040, .020), (s1 + .035, .020), (s1 + .080, .066), (s1 + .035, .112), (s1 - .040, .112)], [.004, .03, .04, .03, .004]), kit.SIDE, y, y + .014, .003) for y in ((-.056, .042) if not T.light() else ()))) if q is not None])
+        ps += _at_level(v, lambda T: T.yoke(s1 + .055, T.AXIS + off + h, S))
     out = Model(thin(ps, v.level, "inner"))
     w, h, off, s0, s1 = S[k]
     out.boxes = [((s1 - s0, 2 * w, 2 * h), ((s0 + s1) / 2, 0, T.AXIS + off))]
@@ -463,10 +544,10 @@ def leg_rig(v, base, moves) -> Rig:
     for s, t, i in ((1, "left", "l"), (-1, "right", "r")):
         hinge, foot = (.852 + k, s * h[0], h[1]), (.852 + k, s * f[0], f[1])
         nodes += [Node(f"leg_{i}", f"Leg, {t}", base, hinge, "x", lambda p, at, s=s: s * T.SWING * p["legs"] / 100),
-                  Node(f"foot_{i}", f"Foot, {t}", f"leg_{i}", foot, "x", lambda p, at, s=s: -s * (T.SWING - 90) * p["legs"] / 100)]
+                  Node(f"foot_{i}", f"Foot, {t}", f"leg_{i}", foot, "x", lambda p, at, s=s: -s * (T.SWING + 90) * p["legs"] / 100)]              # a quarter turn in all: folded its sole looks outwards, down it looks at the ground
         puts += [Put("tele17_leg", {}, f"leg_{i}", (k, 0.0, 0.0), "leg", (1, s)), Put("tele17_foot", {}, f"foot_{i}", (k, 0.0, 0.0), "leg", (1, s))]
         rams.append(Ram(f"leg_{i}", f"Leg cylinder, {t}", (base, (.852 + k, s * .560, .895)), (f"leg_{i}", (.852 + k, s * .915, 1.622)), .046, (1.0, 0.0, 0.0)))
-        marks += [(f"foot_{i}", (x + k, s * (f[0] + .083), f[1] + q)) for x in (.765, 1.145) for q in (.24, -.24)]
+        marks += [(f"foot_{i}", (x + k, s * (f[0] + .083), f[1] + q)) for x in T.SOLE for q in (.24, -.24)]
     return Rig(moves, nodes, puts, rams, marks=marks)
 
 

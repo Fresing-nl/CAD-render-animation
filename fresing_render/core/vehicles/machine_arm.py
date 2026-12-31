@@ -330,7 +330,7 @@ class Rig:
         """How many tubes come out of a cylinder that goes from ``lo`` to ``hi``; 0 = there is none."""
         for n in range(1, 7):
             barrel, way = lo - r.r * 1.7 - (n - 1) * .02, (hi - lo) / n
-            if way + max(.10 * barrel, 1.2 * r.r) + .02 <= barrel - r.r * .6:
+            if way + max(.10 * barrel, 1.2 * r.r) + .02 <= barrel - r.r * .6 and (n > 1 or way + 1.2 * r.r <= barrel - 1.32 * r.r):      # (its piston stops before the cap and before the gland)
                 return n
         return 0
 
@@ -348,7 +348,7 @@ class Rig:
             rad = r.r * (1 - .44 * k / n) if n > 1 else r.r * .56
             front = barrel + k * lip if k < n else lo
             long = way + hold + (lip if k < n else eye)
-            out.append((min(long, front - r.r * .5), rad, front, front + k * way))
+            out.append((min(long, front - r.r * 1.32) if k == n == 1 else min(long, front - r.r * .5), rad, front, front + k * way))
         return out
 
     # ---- shapes in their places

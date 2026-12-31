@@ -99,6 +99,10 @@ def within(start: str, choices: dict) -> dict:
 
 SAID = "More details, look at real ones."                              # the owner on the first page, 30 Dec 2026
 NEW: dict = {                                                         # {kind: [what is new since then, a line each]}
+    "site": ["Inside the boom: chains over wheels that push the sections out and pull them back, hoses that fold and keep their length.", "A carriage you can look through: bright saddles on the rail, a locking bar with its lever, two couplings with red and blue caps.",
+             "Its front legs stand on their soles; they stood upside down before.", "Steering that really pushes, on both axles.", "Treads with holes, a rail to climb in by, lamps on yokes, a cooler behind the grille.",
+             "In the cab: dials with needles, a level, signs on the switches, a chart that turns over, runners under the seat."],
+    "turning": ["Four legs in their own lanes, with yellow ends; the feet stay where they first touch while the machine is lifted.", "A ring with two races, a seal and a guard under the upper part.", "The lifting cylinder lies clear under the boom.", "Steering, carriage and cab as on the site ones."],
     "compact": ["Steering that really pushes: a cylinder across each axle, a rod to an arm on each wheel. When it drives, the rods go along.",
                 "The gear in the middle of each axle, a yoke with upright pins at each end, the shaft between the axles in its own lane.",
                 "The lift cylinder's pin goes from one side plate to the other. Cylinders are hollow, with a piston on the rod.",

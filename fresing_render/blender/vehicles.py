@@ -1267,16 +1267,35 @@ def _steering_rods(sp, own: list, axles: list, uid: dict) -> None:
     """A machine's steering (task 0891d): the arm beside each steered wheel (``knuckle_fl`` …) turns with it and does not roll, the rod across the axle and its tie rods go along."""
     d = SP.design_of(sp)
     lay = d.frame.layout(sp) if d is not None and d.frame is not None else None
-    rods = getattr(lay, "rods", None) or {}
+    rig = getattr(lay, "rig", None)
+    if rig is None:
+        return
+    rods = dict(getattr(lay, "rods", None) or {})
+    if "yoke_l" in rig.nodes and "steer_rod_f" in rig.nodes:          # a scissor or mast lift: its front wheels sit in yokes
+        rods["f"] = {"rack": "steer_rod_f", **{s: _yoke_rod(rig, n) for s, n in (("L", "steer_link_fl"), ("R", "steer_link_fr"))}}
     for a, axle in zip(own, axles):
         for s, w in a["wheels"].items():
             mark = w.partition("_")[2]                                # wheel_fl -> fl
-            if f"knuckle_{mark}" in uid:
-                axle["sides"][s]["knuckle"] = [uid[f"knuckle_{mark}"]]
+            hub = next((k for k in (f"knuckle_{mark}", f"yoke_{mark[1:]}" if mark[0] == "f" else "") if k in rig.nodes), "")
+            if hub in uid:
+                axle["sides"][s]["knuckle"] = [uid[hub]]
+            for q in rig.rams if hub else ():                         # a cylinder for this wheel alone
+                if q.b[0] == hub and q.part(0) in uid and q.part(-1) in uid:
+                    axle["sides"][s].update(ram_barrel=[uid[q.part(0)]], ram_rod=[uid[q.part(-1)]])
+                    axle["sides"][s].setdefault("points", {}).update(ram_in=[float(x) for x in q.a[1]], ram_out=[float(x) for x in q.b[1]])
             r = rods.get(mark[:-1])
             if r and r[s]["tie_rod"] in uid:
-                axle["sides"][s].update(tie_rod=[uid[r[s]["tie_rod"]]], points={k: [float(x) for x in r[s][k]] for k in ("tie_in", "tie_out")})
+                axle["sides"][s]["tie_rod"] = [uid[r[s]["tie_rod"]]]
+                axle["sides"][s].setdefault("points", {}).update({k: [float(x) for x in r[s][k]] for k in ("tie_in", "tie_out")})
                 axle["rack"] = {"parts": [uid[r["rack"]]]}
+
+
+def _yoke_rod(rig, node: str) -> dict:
+    """The tie rod on ``node`` from the rod across the chassis to the ball on a yoke (``machine_parts/scissor_steer.py``)."""
+    q = next(p for p in rig.puts if p.on == node and p.shape == "scissor_steer_tie")
+    x, y, z = rig.nodes[node].at
+    side = 1 if y > 0 else -1
+    return {"tie_rod": node, "tie_in": (x, y, z), "tie_out": (x + q.v["ahead"], y + side * math.sqrt(q.v["long"] ** 2 - q.v["ahead"] ** 2), z)}
 
 
 def _trailer_rig(out, sp, meta, uid) -> None:

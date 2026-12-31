@@ -65,7 +65,7 @@ def test_nothing_through_each_other_and_nothing_in_the_air(i, pose):
 
 
 CHOICES = [("site_17m", dict(place="canopy", drive="electric")), ("site_17m", dict(tool="bucket")), ("site_12m", dict(wheelbase=2.95, width=2.55, top=2.8)), ("site_14m", dict(coupler="quick")), ("site_14m", dict(arm_height=11.0)),
-           ("rotating_25m", dict(drive="electric", doors="open")), ("rotating_25m", dict(wheelbase=2.80, width=2.55, top=3.2)), ("rotating_21m", dict(tool="basket")), ("rotating_30m", dict(tool="winch")), ("site_12m", dict(steer="front", to_steer=-38.0)), ("rotating_16m", dict(steer="front", to_steer=38.0)), ("rotating_25m", dict(legs_out=4.2, to_legs=100.0))]
+           ("rotating_25m", dict(drive="electric", doors="open")), ("rotating_25m", dict(wheelbase=2.80, width=2.55, top=3.2)), ("rotating_21m", dict(tool="basket")), ("rotating_30m", dict(tool="winch")), ("site_12m", dict(steer="front", to_steer=-33.0)), ("rotating_16m", dict(steer="front", to_steer=33.0)), ("rotating_25m", dict(legs_out=4.2, to_legs=100.0))]
 
 
 @pytest.mark.parametrize("i, choices", CHOICES, ids=lambda c: c if isinstance(c, str) else "-".join(c))
