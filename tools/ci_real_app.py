@@ -484,7 +484,20 @@ def main(argv=None) -> int:
             if key == "tour" and (not piece or "tour.demo" in run_ids):
                 # The demo stop checks a separate Help > Make demo project build in Documents.
                 env["HOME"] = tempfile.mkdtemp(prefix="tour_home_", dir=work)
-                subprocess.check_call(cmd + ["demobuild", "", "small"], env=env, timeout=args.timeout_min * 60)
+                code, secs, _text = run(cmd + ["demobuild", "", "small"], env, os.path.join(folder, "demo_project.log"),
+                                        max(5.0, clock.left()) if clock.on else args.timeout_min * 60)
+                late = clock.on and code is None               # task 1022: the piece's time was over: all of it to a new one
+                if late and (clock.round == 1 or not ci_rest.hangs(secs)):
+                    over.append({"pcc": piece["pcc"], "ids": piece["ids"]} if piece else {"key": key, "secs": round(secs, 1)})
+                    print(ci_rest.over_words(part, secs, "the demo project") if clock.round == 2 else
+                          f"-- {title}: its time was over after {secs:.0f} s, in the demo project", flush=True)
+                    continue
+                if code != 0:
+                    detail = "the demo project " + (f"did not end in {secs / 60:.0f} min" if code is None else
+                                                    f"was not made (exit code {code})")
+                    rows.append((title, False, detail, secs, [detail]))
+                    print(f"== {title}: FAIL - {detail} ({secs:.0f} s)", flush=True)
+                    continue
             cmd += [folder, {"pccheckheavy": "heavy", "tour": "tour"}.get(key, "full")]
             if key == "pccheckheavy":
                 env["FRESING_PCCHECK_HEAVY_SMALL"] = "1"

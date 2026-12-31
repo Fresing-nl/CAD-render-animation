@@ -1228,7 +1228,7 @@ def layout_too_big(n_jobs: int) -> str:
     if held <= width:
         return ""
     return (f"a full run has {n_jobs} jobs: beside two others {width} run at once and {held} wait, more than one more "
-            f"round. Raise ci_layout.TARGET_MIN (fewer, longer pieces) or record the times of a green full run "
+            f"round, also with pieces of ci_layout.MOST_MIN. Raise it and TARGET_MIN (fewer, longer pieces) or record the times of a green full run "
             f"(python3 tools/ci_status.py --run <id> --record), see tasks/0792")
 
 
@@ -1588,7 +1588,8 @@ def main(argv=None) -> int:
         if jobs_line:
             out += [f"- **Jobs at once:** {jobs_line}"]
         if full_p["jobs"]:
-            out += [f"- **Room for new tests:** {room_line(ci_layout.summary(full_p)['jobs'])} (task 1004)"]
+            out += [f"- **Room for new tests:** {room_line(ci_layout.summary(full_p)['jobs'])} (task 1004), "
+                    f"pieces of {full_p['target']:.1f} min, longer by themselves when more come (up to {ci_layout.MOST_MIN:.0f}; task 1022)"]
         out += [f"- **Time:** {clock.summary(gh.calls)}"]
         out += [""]
         if mode == "full":
