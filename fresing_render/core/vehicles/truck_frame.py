@@ -112,7 +112,7 @@ class Axles(Module):
     front_driven: object = False        # all of the front axles, or one yes or no for each: (False, True)
     rear: tuple = ((0.0, True, False, True, False),)
     wheelbase: tuple = (3.4, 6.7)       # first front axle to first driven rear axle: rigid trucks
-    short: float = 0.0                  # … and the shortest one under a body that reaches ``over`` the frame's end (mixers); 0 = the same
+    short: float = 0.0                  # … and the shortest one under an overhanging body or suction excavator; 0 = the same
     tractor: tuple = ()                 # the same for a truck with a fifth wheel; () = there is none
     overhang: tuple = (.80, .55, 3.75)  # behind the last axle: least, most as a share of the wheelbase, most
     kerb: tuple = (4.7, 2.0)            # tonnes on the front and the rear axles, cab and frame without a body
@@ -170,6 +170,7 @@ class Body(Module):
     over_tyres: Optional[float] = None  # metres its low side parts are above the frame, where that is so little that a lifted axle's wheels may touch them
     hangs: float = 0.0                  # metres at its rear end where it hangs down beside the frame: no wheel and nothing on the frame's sides stands there
     over: float = 0.0                   # metres it reaches behind the frame's end (a mixer's hopper and chute): the frame ends just behind the last wheel
+    short_frame: bool = False           # accepts the short wheelbase to leave room for low rear equipment
     clear: float = 0.0                    # more air than usual between the cab and the body, metres
     conditioned: bool = False           # refrigerated: 2.60 m
     least: Callable = lambda v: 2.0     # tonnes it must be able to carry to make sense

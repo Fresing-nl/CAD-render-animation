@@ -96,6 +96,8 @@ class Layout:
         self.previous = sp.get("engine") is None and sp.get("quality") != "full"
         if self.previous:
             self.level_z = self.frame_z
+            if self.body.id == "suction_dig":                         # 0903b moved the last wheel forward on new builds
+                self.body = replace(self.body, hangs=0.0, short_frame=False)
         self.seam = self.cab.seam(self.cab_values()) if not self.previous and self.stands(seam) else seam
         self.drop = self.frame_z - self.seam.frame                   # the cab stands with the frame
         self.nose = self.seam.front                                    # the frame does not get longer with another bumper
@@ -328,7 +330,7 @@ class Layout:
         front = self.body_front = round(x - GAP - (0.0 if self.tractor else self.body.clear), 4)
         last = A.rear[-1][0]
         lo, hi = A.wheelbase
-        if self.body.over and A.short and not self.tractor:
+        if (self.body.over or self.body.short_frame) and A.short and not self.tractor:
             lo = A.short
         least, share, most = A.overhang
         if self.body.hangs and not self.tractor:                      # the last wheel stands clear of what hangs down at the body's rear end

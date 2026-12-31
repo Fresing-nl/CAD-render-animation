@@ -162,6 +162,21 @@ def test_detail_limits(cab, level, limit, tmp_path):
     assert sum(len(whole.shapes[r.shape].data["near"]["T"]) for r in whole.rows["body"]) < limit
 
 
+def test_suction_excavator_keeps_its_body_length():
+    # Version 3, seed 174. The low equipment at the rear needs the short
+    # wheelbase on new trucks. A saved drawing keeps its old axle centres.
+    sp = V.random_spec(174, {"version": 3, "design": CABS})
+    assert (sp["body"], sp["axles"], sp["body_length"]) == ("suction_dig", "8x4", 6.5)
+    lay = F.FRAME.layout(sp)
+    assert lay.wb == 4.25 and lay.ov == 1.58 and lay.body.hangs == .86
+    old = json.loads(V.write(sp))
+    del old["engine"]
+    saved = V.read(json.dumps(old))
+    before = F.FRAME.layout(saved)
+    assert before.wb == 5.1 and before.ov == .73 and not V.problems(saved)
+    assert F.FRAME.layout(V.change(saved, engine="auto")).wb == lay.wb
+
+
 @pytest.mark.parametrize("cab", CABS)
 def test_saved_truck_at_normal(cab):
     # As in cab_prints, fix NumPy's CPU dispatch before its first import.

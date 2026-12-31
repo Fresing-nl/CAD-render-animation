@@ -125,8 +125,8 @@ def points(v) -> dict:
                "spring_low": [.07, .53, z + a["low"] + .045], "spring_top": [.07, WIDE + .065, zf - .05]}
         return out
     back = -1 if v.lead else 1
-    # The first damper stands upright beside the exhaust bend of a short cab.
-    upright = v.springs == "hydraulic" or v.first
+    # On steel front springs the damper stands upright beside the exhaust bend.
+    upright = v.springs == "hydraulic" or (v.first and v.springs == "steel")
     out = {"spring_low": [back * DAMP[0], DAMP[1], z + DAMP[2]], "spring_top": [back * DAMP[0] * (1.0 if upright else 1.5), WIDE + .055, zf - .07]}
     if v.steered:
         out.update(kingpin=[0.0, y, z - .10], kingpin_top=[0.0, y - .012, z + .10], tie_out=[-.20, y - .03, z - .09])
