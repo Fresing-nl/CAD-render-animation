@@ -1,5 +1,8 @@
 # 1017l · Cab materials
 
+**01:23 UTC** · [All 44 finishes, ten seat and wheel sets and three stages of wear](../../1017_page/l/README.md) are ready to compare. I softened the old leather’s cracks after the second look. Next come the final checks and report.
+![Forest green leather and oak](../../1017_page/l/forest.jpg)
+
 **01:16 UTC** · After the photo check, folds now pull deeper around the buttons. The perforations blend together at 1 m and stay distinct at 30 cm. Next I’ll check the ten sets side by side.
 ![Buttoned suede](../../1017_page/l/linen.jpg) ![Perforations at both distances](../../1017_page/l/perforated.jpg)
 
