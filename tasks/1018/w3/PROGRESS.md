@@ -1,5 +1,8 @@
 # 1018w3 · Walls, steps and fences
 
+**16:20 Amsterdam** — The 200-house picture took 6.64 seconds against 7.40 before. The [report](../../1018-buildings-of-every-kind.md) is in. Next the lead shows the [comparisons](../../1018_page/w3/README.md) with the other four parts for your OK.
+![Further along the street under cloud](../../1018_page/w3/walk31.jpg)
+
 **16:17 Amsterdam** — [All 70 picture pairs](../../1018_page/w3/README.md) are ready, including another front and three views on foot. The six streets each more than doubled their kinds. Timing the same 200 houses next.
 ![A walk past forty houses in the sun](../../1018_page/w3/walk14.jpg)
 
