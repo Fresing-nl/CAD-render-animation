@@ -1,5 +1,7 @@
 # 1031a · The small finished ones brought together
 
+**17:51 UTC** The company pages match. All 10 focused checks passed, including the tractor with five extra cab parts. Two hoses came too close to the new fan shroud. Checking the route across six cab layouts.
+
 **14:15 UTC** The first run found a missing sheet row, a hatch touching the cowl and folded pipes on the hopper dredger. Fixed all three and passed the local checks. The replacement run also repeats a Windows timeout.
 
 **13:47 UTC** Guide built, ten source tests and local precheck passed. A rules-3 result now asks for a fresh check. Report included with the full run. Queue and merge stay with the lead.
