@@ -679,6 +679,12 @@ class Extensions:
         # in the plane (no, uo) from the sheaves' axle
         far = rs + 8.0 + 0.6 * d
         tie = self._tie(far, s.head_r, d)
+        if len(B.p["rollers"]) == 2:
+            # With a single sheave the dead end is outside the bar. On a
+            # four-fall block a second fall rises inside it, so the guard
+            # must sit above the incoming tangent even at full elevation.
+            a = math.radians(105)
+            tie = (far * math.sin(a), far * math.cos(a)) if s.heads > 1 else (0.35 * far, -0.94 * far)
         prof = D.convex([(low + 0.04 * h, -back + 15.0), (low + 0.80 * h, -back + 15.0)] + D.ring(ro, n=20) + D.ring(1.5 * d, tie, 10))
         across = np.cross(no, uo)
         side = float(across[1])
@@ -699,9 +705,16 @@ class Extensions:
         tmp = Asm("ROLLER")
         foot = [tuple((o2 + (a1 + u) * uo + v * no)[[0, 2]]) for u, v in ((4.0, 0.15 * h), (12.0, 0.15 * h), (4.0, 0.46 * h), (12.0, 0.46 * h))]
         K.guide_rollers(tmp, B.p, B.p["head_joint"], d, lambda _q: foot, 1, B.light)
+        # Both rollers share the same pair of cheek plates.
+        stands = []
         for part, _u, W, *_ in g.walk(tmp):
             if isinstance(part, Part):
-                out.append(Part(part.name, g.xform(part.shape, W), part.color))
+                if part.name == "ROPE GUIDE STAND":
+                    stands.append(g.xform(part.shape, W))
+                else:
+                    out.append(Part(part.name, g.xform(part.shape, W), part.color))
+        if stands:
+            out.append(Part("ROPE GUIDE STAND", K.one(*stands) if len(stands) > 1 else stands[0], K.BOOM_YELLOW))
         return out, tube
 
 

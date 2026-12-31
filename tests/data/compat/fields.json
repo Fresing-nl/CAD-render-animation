@@ -18842,6 +18842,12 @@
    ],
    "kind": "derived"
   },
+  "fr_arc": {
+   "files": [
+    "blender/lifting_rope.py"
+   ],
+   "kind": "derived"
+  },
   "fr_area_blank": {
    "files": [
     "blender/areas.py"
@@ -26161,6 +26167,12 @@
   "fr_wet_way": {
    "files": [
     "blender/wading_machine.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wheel": {
+   "files": [
+    "blender/lifting_rope.py"
    ],
    "kind": "derived"
   },
