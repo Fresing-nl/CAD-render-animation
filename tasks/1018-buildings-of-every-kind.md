@@ -203,7 +203,35 @@ Tests, one `[full run]`, report, "READY FOR THE LEAD: 1018q".
 # 1018r – What stands in the list stands in the picture, once
 
 **Status:** waits for 1018j, k, l and m (the same files) and 1018q · second AI · GPT-6.3 Astra · High
-From `tasks/1007/i/REVIEW-2nd.md`: 46 of 69 things a house grows are never drawn (2 – 4), removed panels still show (3), doors open onto air above a porch (picture 1), the hedge crosses the way to a moved door (5), falls and flat dormers differ from the sums. Every entry of the dated list is drawn once, by its id, where it says; what is taken away is gone at every level; a door above ground has what stands before it. Brief completed by the lead when j – m are in.
+From `tasks/1007/i/REVIEW-2nd.md`: 46 of 69 things a house grows are never drawn (2 – 4), removed panels still show (3), doors open onto air above a porch (picture 1), the hedge crosses the way to a moved door (5), falls and flat dormers differ from the sums. Every entry of the dated list is drawn once, by its id, where it says; what is taken away is gone at every level; a door above ground has what stands before it. Brief completed by the lead when j – m are in. **From j – n (31 Dec):** together no house over 400,000 triangles at close (l alone reaches 335,301, k adds up to 80,000); 49 shutters of `it_old_town` shops hang on nothing (n's check, number 10, piece 14); n's `add_close` is called where the level is chosen; the dormer's sill that k lifts by 200 mm must not jump when the level changes; 1018j's note on the doors above the porch.
+
+# 1018g1 – g5 – Styles, the first lot (31 Dec, lead; fifteen styles, five chats side by side)
+
+**Who:** second AI, one chat a part · **Branch:** `task/1018<part>-…`, from `task/1018q-house-keeps-changes` with 1018c's `claude/sweet-einstein-tow22t` merged in (all queued) · **Area:** one new file a style in `core/building_styles/`, new pieces only in new files `core/building_pieces/<part>_*.py`, looks only as data; tests in files of your own. **Not:** `building_gen.py`, `building_draw.py`, `building_grow.py`, `building_rows.py` and the files of 1018j – n: what is missing there goes to 1018t (`tasks/1018/styles/WANTED-<part>.md`). Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+**The lead's pick from the five readings, by what films of ports, offshore bases, works and building sites need first; the owner may change it.**
+
+| Part | Styles (ids of the reading) | Read | Model · effort |
+| --- | --- | --- | --- |
+| **g1** | `nl_seventies`, `nl_today`, `gb_byelaw` | `tasks/1018/styles/p1.md` | GPT-6.3 Astra · Medium |
+| **g2** | `it_old_town` made better, `es_andalucia`, `pt_azulejo` | `p2.md` | GPT-6.3 Astra · Medium |
+| **g3** | `town_ribbon`, `town_campus`, `town_gallery` | `p3.md` | GPT-6.3 Astra · Medium |
+| **g4** | round silos, open shed, lighthouse | `p4.md` | GPT-6.3 Astra · High |
+| **g5** | `sheet_depot`, `quay_office`, `liquid_store` | `p5.md` | GPT-6.3 Astra · High |
+
+1. **Read** `BUILDING-API.md`, `DRAW-API.md`, `GROW-API.md`, your sheet and its photos again; the traps the reading names (letters that are dropped, heights capped for all storeys, kinds that put sizes back) are tried first.
+2. **The ten things of the sheet, in its order.** A thing the core cannot do yet: the reading's interim choice, and a line in your WANTED file with size and place. Nothing faked as a picture on a wall.
+3. **New pieces** (silo top, tank rim and stair, lantern and gallery, dock bay, visor) hold at block, light and full by 1018c's limits; close comes later.
+4. **Shown** in `tasks/1018_page/<part>/`: each style as one building at eye height from 12 m and from 3 m, from above, a street or yard of 20 with the neighbours the sheet gives, day and dusk, one grey; a link to a photo below each. An agent that did not make them names the first thing that gives each away; that is mended first. The four lines of `tasks/OWNER-PAGES.md`.
+5. **Checked:** 500 of each by chance, on odd plots and in rows, with what they grow; the core's check and 1018c's drawing check without a fault; the stored buildings of the other styles the same.
+No names, signs, crests or whole fronts of real buildings. One `[full run]`, `--no-version`, report, "READY FOR THE LEAD: 1018<part>". **Queued after his OK on the pictures.**
+
+# 1018t – What the styles need from the core (31 Dec, lead)
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1018t-core-for-styles`, from the same start as g1 – g5 · **Area:** `core/building_gen.py`, `building_styles/__init__.py`, `building_rows.py`, `building_kinds.py`, `building_check.py`; in `building_draw.py` only what hands a new thing to its piece (1018j changes that file too: small, own functions); new pieces in new files; `tasks/1018/BUILDING-API.md`, tests. Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+The five readings each end with a list of what a style cannot say (`tasks/1018/styles/p1.md` – `p5.md`: "cannot specify", "Pieces outside"). **Those that stand in three lists or more come first:**
+1. bays of unequal width in one front, with a pier between; 2. each storey its own height, wall and finish; 3. a balcony, gallery or canopy that runs over several bays, with a first and a last bay and one rail; 4. one entrance or shop front over several bays; 5. steps with a landing outside, to a door above ground, also down to a lower one; 6. one chimney for two houses; 7. posts on axes of their own, open frames; 8. a dormer tied to a bay and to front or back; 9. ends of cladding, corner boards, verges that differ; 10. openings by angle on round walls, a taper in several parts.
+**Rules:** the 114 stored buildings and 1018i's grown ones stay the same number for number (new words only when a style uses them) · hand changes survive (1018q's breaker runs over the new words) · each word in the note with an example and what happens where it does not fit · the check knows it · 10,000 buildings at most 1.1 x the time.
+First, in the first third: the words in `BUILDING-API.md` on `main` (`[skip ci]`), so that g1 – g5 can use them if they are not finished. Then the WANTED files of g1 – g5 when they are there. One `[full run]`, `--no-version`, "READY FOR THE LEAD: 1018t".
 
 ---
 

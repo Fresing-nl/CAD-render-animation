@@ -113,6 +113,28 @@ Read `tasks/1020/REF-far.md` ("Brief for h", the twenty objects, the four ways o
 5. **Wrong notes:** heights guessed for bridges are not counted as buildings; a crop the map names is not "guess".
 **Shown** with 1020p's own cameras before and after, small. A test each that fails before. Time and memory as before within 2 %. One `[full run]`, `changes/1020j.md`, report, "READY FOR THE LEAD: 1020j".
 
+# 1020k – The planners stand on the finished place (31 Dec, lead)
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Starts:** when 1015a, 1020a, 1020b, 1020c and 1020d are on `main` · **Branch:** `task/1020k-planners-fit` · **Area:** `core/place_street.py`, `core/place_land.py`, `core/world_rules.py`, `core/world_check.py`, `core/place_region.py`; in `core/place_fit.py`, `core/real_rails.py`, `core/road_look.py`, `blender/make_place.py` only the lines that hand something over; tests · no button. Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+From `tasks/1007/l/REVIEW-2nd.md` (read it whole first; repeat each fault first): fix rows **5, 6, 7, 9, 14**.
+1. **Rails are known to all:** nothing is put on a track, in its clear space or on a level crossing, by planner, AI rule or check; a placed thing keeps the planner off its spot.
+2. **Feet on the road that is really drawn,** within 10 mm, left and right, on the hill village too (today up to 2.54 m off).
+3. **One owner for an orchard:** its rows take the place of the scattered trees; single trees of the map come first; the tree count said at the end is the count that stands.
+4. **Every country its own:** driving side, gauge and markings of 1020d reach the maker of roads and of rails; what the map says goes first; a guess is said. The review's table (Dublin, Tokyo, Madrid, Lisbon, London, Sydney, Amsterdam) is the test.
+5. **Asked once:** the map is read once, the finished water, ground and trees are handed on, the check's fixed part is kept.
+6. A thing the user moved stays moved; one that cannot stay is said ("left, level crossing"), never dropped in silence.
+**Done when:** the review's eight places again: the 21 physical rows gone, none new, all 193 looked at; times before and after; one `[full run]`, `--no-version`, "READY FOR THE LEAD: 1020k".
+
+# 1020l – A town of 4 km² in a third of the time (31 Dec, lead)
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Starts:** with 1020k (other files); before 1020f · **Branch:** `task/1020l-quicker-place` · **Area:** `core/terrain.py`, `core/road_junctions.py`, `core/roads.py`, `core/place_crossings.py`, `core/place_extras.py`, `core/scatter.py`; one line in `core/place_fit.py`, `core/world_draw.py`. Every push carries `[skip ci]`; only the last one, when all is done, carries `[full run]` instead.
+Same review, "Time and memory" and fix row **13**: 1 km² takes 204 s, 4 km² 1,404 s on four cores; two thirds are crossings, extras and their meshes, and the ground is worked out again and again for places nobody touched.
+1. Only the tiles that a crossing, garden or bank really changed are worked out again; a question about the ground is asked once for one state of it.
+2. Plants grow once, after everything that keeps them away.
+3. More cores where a town can be cut into pieces that do not touch.
+4. **The same place to the last corner** as before, on 1007l's eight places and its two towns: a stored fingerprint, not a look.
+**Aim:** 4 km² in 470 s, 1 km² in 90 s, memory not more. Each step with its own number before and after; a step that gives under 3 % is left out. One `[full run]`, `changes/1020l.md`, "READY FOR THE LEAD: 1020l".
+
 ---
 
 ## Reports
