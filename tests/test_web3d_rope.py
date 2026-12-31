@@ -2,7 +2,7 @@
 
 The page holds the rope's line as points in the coordinates of a few of the crane's parts and joins them again
 wherever those parts are (``core/web3d_rope.py``, fr_page.js ``setupRopes``). Compared with the rope as Blender works
-it out (its hooks and tangents, before the tube is swept): 0610's tandem beam (two AT-100s, one slider) at five places of
+it out (its hooks and tangents, before the tube is swept): 0610's tandem beam (two AT-100s, one slider) at six places of
 the slider, and one AT-40 with a built animation – a Film – and lead motions of its own; in Python and in Chromium."""
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from fresing_render.core import web3d_rope as rope  # noqa: E402
 registered = A.registered
 ROPE_M = 1e-3                    # the rope within 1 mm of Blender's
 BYTES = 7000                     # a crane's rope in the page (14 falls since task 0833e)
-PLACES = [10.0, 30.0, 50.0, 75.0, 100.0]
+PLACES = [10.0, 25.0, 30.0, 50.0, 75.0, 100.0]
 
 
 def blender_rope(ob) -> np.ndarray:
@@ -152,6 +152,22 @@ def test_the_beams_ropes_where_blender_has_them(beam, p):
     got = [rope.points(e, lead.page_places(beam["doc"], beam["binary"], beam["st"]["lead"], e["nodes"], [(beam["k"], p)]))
            for e in beam["st"]["ropes"][:2]]          # (the slings after them: test_web3d_multi_lift.py)
     assert _worst(got, beam["want"][p]) <= ROPE_M
+
+
+def test_multi_lift_checks_read_the_drawn_ropes(beam):
+    """At 25% the hook positions alone missed West's wheel contacts by 187 mm."""
+    from fresing_render.blender import lifting_rope
+    master = beam["master"]
+    start = master.position
+    try:
+        master.position = 25.0
+        bpy.context.view_layer.update()
+        for ob, want in zip(_ropes(beam["sc"]), beam["want"][25.0], strict=True):
+            np.testing.assert_allclose(lifting_rope.evaluated_line(ob), want, atol=1e-6)
+            assert ob.modifiers["FR rope tube"].show_viewport
+    finally:
+        master.position = start
+        bpy.context.view_layer.update()
 
 
 def test_the_beams_ropes_in_a_browser(beam):

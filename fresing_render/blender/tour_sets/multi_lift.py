@@ -134,7 +134,7 @@ def _check_multi_lift_page(scene):
     import bpy
     import numpy as np
 
-    from .. import ui_lifting_multi, web3d, web3d_rope
+    from .. import lifting_rope, ui_lifting_multi, web3d, web3d_rope
     from ...core import web3d as core
     from ...core import web3d_env as env
     from ...core import web3d_lead as lead
@@ -174,7 +174,7 @@ def _check_multi_lift_page(scene):
            f"{n[0]} hoist ropes and {n[1]} slings on the page (want 2 and 2)")
     place = {n: g for (_o, n), g in zip(nodes, got)}
     for e, ob in zip(ropes, lines):
-        d = float(np.linalg.norm(rope_core.points(e, [place[n] for n in e["nodes"]]) - web3d_rope.line(ob)[0],
+        d = float(np.linalg.norm(rope_core.points(e, [place[n] for n in e["nodes"]]) - lifting_rope.evaluated_line(ob),
                                  axis=1).max())
         _check(d <= 1e-3, f"the page's {ob.name} is {d * 1000:.2f} mm off the app's")
     bars = lead.lift_at(lifts[0], PAGE_PCT)

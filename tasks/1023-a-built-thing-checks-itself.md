@@ -165,3 +165,17 @@ Since 1023d the rope of a built-in crane meets its wheels at every boom position
 **Size and speed.** The same tandem export grew from 3,321,009 to 3,322,649 bytes (+1,640). With both files loaded, alternating before / after / after / before, 100 slider positions per batch, two warm-up rounds and six measured rounds, median time for the pose and tube update went from 1.24 to 0.86 ms. The ranges overlapped widely (0.66–2.36 and 0.56–3.22 ms). On the original short AT-40 Film the page grew from 4,070,746 to 4,073,473 bytes. Median mixer and tube update time went from 0.076 to 0.154 ms across ten warm batches of 500 updates per version. These are CPU timings without drawing the picture. The machine was shared with tests. No speed gain claimed.
 
 **Handoff.** One final [full run] push on `task/1023j-web-ropes`. GitHub Actions status is unavailable under this environment's Git-only access. The lead should check the verdict and direct-file browser tests. Only the running row went to main. No queue entry or merge into main. No subagents. The brief names GPT-6.3 Astra · Medium. The session identifies as Codex on GPT-6 without a verifiable picker label or effort. Medium was a reasonable fit for adapting the existing solver.
+
+#### 1023j · Midday follow-up · 31 Dec 2026
+
+Reproduced [run 52877721997](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52877721997) on Linux with Blender 5.2.3. At 25% West was 187.43 mm off. Both checks used the right page calculation but compared it with the positions of Blender's hooks, before the wheels moved the contact points. The export already included the wheel data. The finished 1023d commit `176853a89` is an ancestor of both this branch and main.
+
+The PC check and Learning hub now read each evaluated rope with just its tube hidden. The hook and tangent modifiers stay on. The tube returns to its previous state even if the read fails. Both checks keep their 1 mm limit. Added 25% to the tandem sweep and compared the two ropes there with a separate mesh read. No change to the exported page in this follow-up.
+
+The Learning hub built the multi-crane project and passed `tour.multi_lift_page` at 50%, including the CPU render.
+
+With Playwright supplying the startup and exported pages in memory, `web3d.multi_lift` passed. At 25%, 50% and 100% the worst rope difference was 0.14 mm. Chromium also matched the app’s part positions at 50%. Only the local browser launch and page delivery differed. All comparisons ran unchanged.
+
+Across `test_web3d_rope`, `test_lifting_tangents`, `test_lifting_rope_way` and `test_lifting_place_0687`, 80 passed and two browser tests skipped. Both passed separately in software Chromium with Playwright supplying the exported HTML in memory and blocking other requests. This covered six tandem positions, four Film frames and the return to slider control. Managed Chromium blocked direct file and data URLs. The ordinary PC check passed the comparisons but timed out starting Chromium. Direct file opening and Windows still need the GitHub verdict.
+
+This is the second full run for 1023j after the first exposed the stale comparisons. Git-only access here excludes the Actions API. No queue entry or merge. No subagents. Codex reports GPT-6 without a verifiable picker label or effort setting. The brief's Medium effort fits this correction.
