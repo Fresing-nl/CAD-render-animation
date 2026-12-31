@@ -9,6 +9,7 @@ import numpy as np
 
 from . import falls, real_water, water
 
+SHELVES = np.array([0., .45, .64, 1.])
 STYLES = ("veil", "horse tail", "steps", "block", "curtain")
 
 
@@ -101,7 +102,8 @@ def fraction(drop, t):
         return t
     if drop.style == "steps":
         step = np.minimum(np.floor(3*t), 2)
-        return (step + np.minimum((3*t-step)/.85, 1)**2)/3
+        k = step.astype(int)
+        return SHELVES[k] + np.diff(SHELVES)[k]*np.minimum((3*t-step)/.85, 1)**2
     return t**2
 
 
@@ -121,8 +123,21 @@ def profile(s, ground, stations, drops, lake):
             i = spans.pop()[0]
         spans.append((i, j))
     base += loss
-    for i, j in spans:
-        base[i:j+1] = (base[i]+base[j])/2
+    for k, (i, j) in enumerate(spans):
+        # A DEM spreads the same step over one or two cells. Pin the free
+        # line to samples beyond that ramp before putting the jump back.
+        left = spans[k-1][1] if k else 0
+        right = spans[k+1][0] if k+1 < len(spans) else len(base)-1
+        a = max(left, np.searchsorted(stations, stations[i]-30.))
+        b = min(right, np.searchsorted(stations, stations[i]+30.))
+        b = max(j, b)
+        upper, lower = base[a], base[b]
+        target = (upper+lower)/2
+        if upper >= lower:
+            target = np.clip(base[i], lower, upper)
+        base[a:i+1] = np.interp(stations[a:i+1], [stations[a], stations[i]], [upper, target])
+        base[j:b+1] = np.interp(stations[j:b+1], [stations[j], stations[b]], [target, lower])
+        base[i:j+1] = target
     base = water._falling_fit(base)
     if lake is not None:
         mouth = float(lake)+loss[-1]
@@ -149,15 +164,17 @@ def spray(drop, start, end, width, wind, rng, detail):
     across = np.array([start[1]-end[1], end[0]-start[0], 0.])
     across /= max(np.linalg.norm(across), 1e-8)
     steps = 3 if drop.style == "steps" and drop.kind != "rapids" else 1
-    height = drop.height/steps
-    flight = np.sqrt(2*height/falls.G)
+    levels = SHELVES if steps > 1 else np.array([0., 1.])
+    shelf = rng.integers(0, steps, n)
+    height = start[2]-end[2]
+    flight = np.sqrt(2*height*np.diff(levels)[shelf]/falls.G)
     drift = np.array([*wind, 0.])
     side = rng.uniform(-.48, .48, n)*width
-    shelf = rng.integers(0, steps, (n, 1))/steps
-    origin = start + shelf*(end-start)
+    origin = start + shelf[:, None]*(end-start)/steps
+    origin[:, 2] = start[2] - height*levels[shelf]
     spread = .35 if drop.style == "horse tail" else .13
-    vel = (end-start)/(steps*flight)
-    vel[2] = 0.
+    vel = (end-start)/(steps*flight[:, None])
+    vel[:, 2] = 0.
     if steps > 1:
         vel /= .85
     v = vel + rng.normal(size=(n, 3))*(spread, spread, 0.)
@@ -168,12 +185,13 @@ def spray(drop, start, end, width, wind, rng, detail):
     v[:, 2] -= falls.G*late
     size = min(3., max(.5, np.sqrt(height/6)))
     times = rng.uniform(0, 40, n)
-    gate = rng.random(n)
+    gate = rng.random(n)*.6
     out = {}
     if drop.kind != "rapids":
         out["drops"] = falls._points(pos, v, times, flight-late, rng.uniform(.002, .009, n)*size,
                                      side, late, gate, rng)
     impact = origin + (end-start)/steps + across*side[:, None]
+    impact[:, 2] = start[2] - height*levels[shelf+1]
     impact += rng.normal(size=(n, 3))*(.13, .13, 0)
     v = rng.normal(size=(n, 3))*(1., 1., 1.6)
     v[:, 2] = abs(v[:, 2])+.1
@@ -181,7 +199,9 @@ def spray(drop, start, end, width, wind, rng, detail):
     out["splash"] = falls._points(impact, v, times+flight, 2*v[:, 2]/falls.G,
                                   rng.uniform(.003, .012, n)*size, side, flight, gate, rng)
     if drop.height > 1:
-        m = n//12
+        # Limit overlapping transparent cards in narrow gorges. Beyond
+        # Cycles' transparent bounce budget a cloud turns into a black box.
+        m = min(n//12, max(12, int(width*6/size)))
         p = impact[:m].copy()
         p[:, 2] += size*.15
         if height > 10:
@@ -189,6 +209,6 @@ def spray(drop, start, end, width, wind, rng, detail):
         v = .55*drift + rng.normal(size=(m, 3))*.4
         v[:, 2] += .6*size
         out["mist"] = falls._points(p, v, times[:m], rng.uniform(1., 4., m),
-                                    rng.uniform(.15, .65, m)*size, side[:m], flight,
+                                    rng.uniform(.12, .43, m)*size, side[:m], flight[:m],
                                     gate[:m], rng, gravity=0., slow=1.)
     return out

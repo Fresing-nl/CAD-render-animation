@@ -72,3 +72,66 @@ def sections(q, slope, width=None):
         width = np.clip(4 * max(.01, q)**.5 * (grade / .001)**-.12, .5, 2000.)
     mean = (max(q, .01) * roughness / (width * np.sqrt(grade)))**.6
     return width, 1.5 * mean, q / (width * mean)
+
+
+def outline_sections(points, outline):
+    """Intersect normals with a closed mapped outer bank in local metres.
+    Return the adjusted middle line and widths (NaN at an unmatched section).
+    Use the two nearest enclosing edges, never jump across the next meander.
+    """
+    line = np.asarray(points, float)
+    ring = np.asarray(outline, float)
+    mid = line.copy()
+    widths = np.full(len(line), np.nan)
+    if len(line) < 2 or len(ring) < 3:
+        return mid, widths
+    for i, (p, t) in enumerate(zip(line, np.gradient(line, axis=0))):
+        length = np.linalg.norm(t)
+        if length == 0:
+            continue
+        t = t/length
+        n = np.array([-t[1], t[0]])
+        along, across = (ring-p)@t, (ring-p)@n
+        end = np.roll(along, -1)
+        crosses = (along > 0) != (end > 0)
+        f = along[crosses]/(along-end)[crosses]
+        hits = across[crosses] + f*(np.roll(across, -1)-across)[crosses]
+        left, right = hits[hits > 0], hits[hits < 0]
+        if len(left) % 2 and len(right) % 2:
+            widths[i] = left.min()-right.max()
+            mid[i] += n*(left.min()+right.max())/2
+    return mid, widths
+
+
+def features_on(points, things, local):
+    """1035q water_feature Things to local point records. Cross-channel ways
+    can be much wider than the river, so use the crossing, not their centroid.
+    """
+    line = np.asarray(points, float)
+    d = np.diff(line, axis=0)
+
+    def cross(a, b):
+        return a[..., 0]*b[..., 1] - a[..., 1]*b[..., 0]
+
+    result = []
+    for thing in things:
+        parts = [thing.points] if thing.points is not None else thing.rings
+        for part in parts:
+            if len(part) == 0:
+                continue
+            p = np.column_stack(local.xy(*np.asarray(part).T))
+            hit = p[0] if len(p) == 1 else None
+            for a, b in zip(p, p[1:]):
+                denom = cross(d, b-a)
+                den = np.where(abs(denom) > 1e-10, denom, np.nan)
+                t = cross(a-line[:-1], b-a)/den
+                f = cross(a-line[:-1], d)/den
+                valid = np.flatnonzero((t >= 0) & (t <= 1) & (f >= 0) & (f <= 1))
+                if len(valid):
+                    i = valid[0]
+                    hit = line[i] + t[i]*d[i]
+                    break
+            if hit is not None:
+                result.append(dict(id=thing.id, tags=thing.tags, xy=tuple(hit)))
+                break
+    return result

@@ -69,10 +69,15 @@ def _unit(a):
 
 def _stations(s, drops, spacing, rows):
     grid = np.linspace(0, s[-1], min(50000, int(np.ceil(s[-1]/spacing)))+1)
-    parts = [grid, s]
+    # Do not let two almost identical rows collapse into a black crease
+    # when the renderer stores world coordinates as float32.
+    parts = [s]
     for d in drops:
         parts.append(np.linspace(d.along, d.toe, rows+1))
-    return np.unique(np.concatenate(parts))
+    fixed = np.unique(np.concatenate(parts))
+    i = np.searchsorted(fixed, grid)
+    gap = np.minimum(fixed[i]-grid, grid-fixed[i-1])
+    return np.sort(np.r_[fixed, grid[gap > spacing*.06]])
 
 
 def _bend(s, xy, u, width):
@@ -162,9 +167,9 @@ def _bars(r, a, tags, seed):
     bars = np.zeros((len(x), a.size))
     if tags.get("braided") == "yes" or tags.get("waterway") == "braided":
         for i, centre in enumerate((-.54, -.02, .54)):
-            y = centre + .15*np.sin(1.7*x+i+seed) + .09*np.cos(4*x-2*i)
-            envelope = np.clip(.55 + .66*np.cos(x*2.8+4*i+seed), 0, 1)
-            bars = np.maximum(bars, envelope*np.exp(-((a-y)/(.12+.14*envelope))**2))
+            y = centre + .15*np.sin(2.1*x+i+seed) + .09*np.cos(6*x-2*i)
+            envelope = np.clip(.8 + .44*np.cos(x*4.8+4*i+seed), 0, 1)
+            bars = np.maximum(bars, envelope*np.exp(-((a-y)/(.058+.21*envelope**1.6))**2))
     if tags.get("delta") == "yes":
         t = r.s[:, None]/r.s[-1]
         for side in (-1, 1):
@@ -185,11 +190,13 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
     riffle = np.cos(u*np.pi/(3*np.median(w))+seed)
     relief = falls.fbm(x*.63, y*.63, seed=seed, octaves=3)
     # A left turn scours the right bank. The dry crescent grows on the left.
-    cut = bend[:, None]*a
+    cut = np.clip(bend[:, None]*1.8, -1, 1)*a
     shape = (1-a*a)*(1-.24*riffle-.92*cut)
+    shape += 1.65*np.maximum(-cut, 0)*np.exp(-((abs(a)-.71)/.27)**2)*(1-a**8)
     bars = _bars(r, a, tags, seed)
-    bars = np.maximum(bars, np.maximum(cut, 0)**2 * np.exp(-((abs(a)-.67)/.34)**2))
-    bed = base[:, None] - depth*(shape-1.35*bars) + np.minimum(.14, .25*depth)*relief
+    bars = np.maximum(bars, np.maximum(cut, 0)*1.13 * np.exp(-((abs(a)-.71)/.32)**2))
+    bars *= 1 + .26*falls.fbm(x*.16, y*.16, seed=seed+3, octaves=2)
+    bed = base[:, None] - depth*(shape-1.44*bars) + np.minimum(.14, .25*depth)*relief
     for ring in islands:
         mask = water._inside(x, y, ring)
         bed[mask] = np.broadcast_to(base[:, None]+.35, bed.shape)[mask]
@@ -215,7 +222,10 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
             # Outboard rock is continuous with the cut bank.
             stair = d.style == "steps"
             phase = np.mod(3*t, 1) if stair else t
-            descent = (np.floor(3*t) + np.minimum(phase*8, 1))/3 if stair else np.minimum(t*9, 1)
+            descent = np.minimum(t*9, 1)
+            if stair:
+                ledge = np.minimum((3*t).astype(int), 2)
+                descent = steps.SHELVES[ledge] + np.diff(steps.SHELVES)[ledge]*np.minimum((3*t-ledge)*8, 1)
             rock = base[i] - d.height*descent - np.minimum(.4, depth[sl])
             rough = 0. if d.kind in ("dam", "weir") else .28
             bed[sl] = rock + rough*relief[sl] + .7*abs(a)**8
@@ -229,13 +239,20 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
                 ropes = np.sin(a*41+seed)+.5*np.sin(a*73)
                 spread = {"horse tail": .42, "block": .025, "curtain": .05, "steps": .12, "veil": .16}[d.style]
                 scale = 1 + spread*envelope*(2*t-.45)
+                if stair:
+                    scale *= np.interp(t, [0., .29, .55, .82, 1.], [1., .59, .87, .74, 1.])
+                    # Shelves do not break at a uniform height across the face.
+                    z[sl] += np.sin(t*np.pi)*min(.69, .04*h)*np.sin(5*a)
                 lateral[sl] *= scale
                 # Undulations across the sheet, anchored to both joins.
                 offset = envelope*(.035*ropes + .10*relief[sl])*min(2., h*.4)
                 pos[sl] = (r.xy[sl, None] + lateral[sl, :, None]*normal[sl, None]
                            + offset[:, :, None]*fwd[sl, None])
                 foam[sl] = np.clip(.47+.62*phase+.16*ropes+.36*relief[sl], 0, 1)
-                tear[sl] = phase*(.92 if d.style in ("veil", "horse tail") else .46)
+                strength = {"veil": .74, "horse tail": .57, "block": .28}.get(d.style, .41)
+                tear[sl] = strength*phase*np.minimum(1., (1-phase)*10)*(.65+.35*np.sin(21*a))
+                foam[sl] *= .87+.13*np.sin(31*a+seed)
+                foam[sl] = np.maximum(foam[sl], np.clip(phase**5, 0, 1))
         downstream = (u-d.toe)/max(1., min(15., r.widths[j]))
         pool = np.where(downstream >= 0, np.exp(-downstream**2), 0.)
         bed -= pool*(1-a*a)*min(3., d.height*.24)
@@ -244,16 +261,21 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
             start, end = np.r_[r.xy[i], r.levels[i]], np.r_[r.xy[j], r.levels[j]]
             r.points[d.id] = steps.spray(d, start, end, r.widths[i], wind,
                                          np.random.default_rng([seed, k]), detail)
-    bank = np.clip(.4+.58*depth, .48, 3.)
+    bank = np.clip(.22+.39*depth, .32, 3.)*(1 + .38*falls.fbm(u*.14, 0., seed=seed))
+    bank = np.maximum(bank, (r.levels-base)[:, None]+.12)
     # Three bank vertices each side. The middle projects over the scoured foot.
     cross = np.column_stack([np.full(len(u), b) for b in (-1, 1)])
     lip = np.maximum(-cross*bend[:, None], 0)*np.minimum(.42, w*.12)
+    bank_noise = falls.fbm(u*.34, cross*3., seed=seed)
+    bank = bank*(1+.56*bank_noise)
+    # A scoured bank reaches the water with little or no exposed beach.
+    toe = 1.-.86*np.clip(-cross*bend[:, None]*2, 0, 1)
     edge = w/2
-    spans = np.stack([edge+.18*bank+0*lip, edge+.24*bank-lip, edge+1.3*bank+0*lip], axis=1)
+    spans = np.stack([edge+.18*bank*toe, edge+.24*bank*toe-lip, edge+1.3*bank*toe], axis=1)
     spans = np.broadcast_to(spans, (len(u), 3, 2))
     rim = r.xy[:, None, None] + (spans*cross[:, None])[:, :, :, None]*normal[:, None, None]
-    rim_z = bank_level[:, None, None] + bank[:, :, None]*np.array([.22, .72, 1.])[None, :, None]
-    rim_z = rim_z + .11*falls.fbm(*rim.transpose(3, 0, 1, 2), seed=seed)
+    rim_z = bank_level[:, None, None] + bank[:, None, :]*np.array([.22, .72, 1.])[None, :, None]
+    rim_z = rim_z + .16*falls.fbm(*rim.transpose(3, 0, 1, 2), seed=seed)
     coords = np.concatenate([rim[:, ::-1, 0], r.xy[:, None]+(a*w/2)[:, :, None]*normal[:, None], rim[:, :, 1]], axis=1)
     floor = np.column_stack([rim_z[:, ::-1, 0], bed, rim_z[:, :, 1]])
     stone = np.pad(wet, ((0, 0), (3, 3)), mode="edge")
@@ -263,12 +285,16 @@ def _channel(r, base, fwd, bend, grade, tags, half, seed, dry, wind, detail, isl
         # Keep a submerged margin at high stage. Each station is shared by
         # both neighbouring rows, including the lip and the foot.
         time = np.cumsum(travel)[:, None]
+        bank = np.max(bank, axis=1, keepdims=True)
         extra = np.clip((r.levels-base)[:, None]/bank, 0, .97)
         extension = np.where(wet[:, :1] > 0, 0., bank*(.05+extra))
         pos += (a**9*extension)[:, :, None]*normal[:, None]
         foam = np.maximum(foam, np.clip(grade*6, 0, .55)*np.maximum(0, riffle+relief))
+        if grade > .015:
+            white = np.clip((.55+relief)*(.8+.65*riffle), 0, 1)
+            foam = np.maximum(foam, white*.85)
         waterline = falls._surface(*pos.transpose(2, 0, 1), z, lateral, time*falls.RATE,
-                                   lateral, foam, (tear, 1.), .14*wet, .06*foam, age=age, ripple=.45, lanes=foam)
+                                   lateral, foam, (tear, 1.), .14*wet, .12*foam, age=age, ripple=.8, lanes=foam)
         waterline["fr_depth"] = np.maximum(z-bed, .2*wet).ravel().astype("f")
         r.meshes["water"] = waterline
     _pieces(r, coords, floor, normal, bend, avoid, grade, seed, detail, edits, reserved)
@@ -315,12 +341,31 @@ def _pieces(r, coords, floor, normal, bend, avoid, grade, seed, detail, edits, r
             continue
         side = 0 if bend[i] > 0 else 1
         angle = np.arctan2(-normal[i, 0], normal[i, 1])
-        if abs(bend[i]) > .12:
+        if grain == "boulder" and rng.random() < .64:
+            for n in range(5):
+                row = min(len(r.s)-1, i+n)
+                if not avoid[row]:
+                    j = 2 if side == 0 else cols-3
+                    put(f"{r.id}/bank/{k}/{n}", "boulder", row, j,
+                        min(.19*r.widths[i], rng.uniform(.22, .76)), angle+n)
+        if abs(bend[i]) > .12 and rng.random() < .33:
             put(f"{r.id}/roots/{k}", "roots", i, 1 if not side else cols-2,
                 min(.65, r.widths[i]*.16), angle + side*np.pi)
         elif k % 5 == seed % 5:
             put(f"{r.id}/wood/{k}", "wood", i, 2 if not k%2 else cols-3,
                 min(.83, r.widths[i]*.22), angle+.18)
+    # Broken edges, including projecting ledges in the middle of a cascade.
+    for d in r.drops:
+        if d.kind in ("dam", "weir", "rapids"):
+            continue
+        shelves = [0., 1/3, 2/3] if d.style == "steps" else [0.]
+        for m, f in enumerate(shelves):
+            i = np.searchsorted(r.s, d.along+f*(d.toe-d.along)-1e-6)
+            for k, j in enumerate(rng.integers(3, cols-3, int(4*r.widths[i])+3)):
+                if d.style != "steps" and abs(j-cols//2) < cols*.27 and rng.random() < .83:
+                    continue
+                size = min(.6, r.widths[i]*.1, d.height*.1)*rng.uniform(.55, 1.55)
+                put(f"{d.id}/ledge/{m}/{k}", "boulder", i, j, size, rng.random()*6)
     count = min(30000, int(r.s[-1]*np.median(r.widths)*2)+1)
     samples = rng.random((count, 4))
     for k, (t, a, b, turn) in enumerate(samples):
@@ -332,7 +377,7 @@ def _pieces(r, coords, floor, normal, bend, avoid, grade, seed, detail, edits, r
         j = 3+int(a*(cols-6))
         if grain != "boulder" and floor[i, j] < r.levels[i]-.16:
             continue
-        size = min(.22*r.widths[i], (.13+.67*b**3) if grain == "boulder" else .025+.085*b)
+        size = min(.22*r.widths[i], (.18+1.07*b**2) if grain == "boulder" else .025+.085*b)
         if grain == "sand":
             size *= .48
         put(f"{r.id}/stone/{k}", "boulder" if size > .15 else "gravel", i, j, size, turn*6.28)
