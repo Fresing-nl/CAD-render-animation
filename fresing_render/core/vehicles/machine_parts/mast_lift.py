@@ -290,7 +290,7 @@ def base(m, v):
     m.two(slab("BASE SIDE", "body", s_, SIDE, hw - .008, hw, .002))
     m.add(rbox("BASE TOP", "body", (x1 - x0, 2 * hw - .012, .008), ((x0 + x1) / 2, 0, zt - .0045), .001, near))
     ht = hw - .094                                                     # beside the tub, behind its sides: the room the plates' rods go up in
-    m.add(rbox("BASE TUB", "body", (a - b + .004, 2 * ht, zt - .118), ((a + b) / 2, 0, (zt + .110) / 2), .006, near), *(rbox("BASE TUB", "body", (.004, 2 * hw - .012, zt - .122), (x, 0, (zt + .114) / 2), 0, 0) for x in (a - .002, b + .002)))
+    m.add(rbox("BASE TUB", "body", (a - b + .004, 2 * ht, zt - .118), ((a + b) / 2, 0, (zt + .110) / 2), .006, near), *(rbox("BASE TUB END", "body", (.004, 2 * hw - .012, zt - .122), (x, 0, (zt + .114) / 2), 0, 0) for x in (a - .002, b + .002)))
     m.box(x0, x1, hw, .292, zt)
     m.box(b, a, hw, .112, zt)
     face = [(-hw, zt - .001), (-hw, .292), (-hw + .020, .270), (-.205, .270), (-.185, .235), (-.125, .235), (-.100, .200), (-.100, .092), (-.080, .072), (.080, .072), (.100, .092), (.100, .200), (.125, .235), (.185, .235), (.205, .270), (hw - .020, .270), (hw, .292), (hw, zt - .001)]
@@ -304,7 +304,7 @@ def base(m, v):
           few(revolve("MOTOR", "greypaint", [(0, .030), (.045, .030), (.056, .022), (.056, 0), (0, 0)], 28, "z").moved(OUTR, (-wb, yi - .047, zw))))
     m.two(tube("YOKE BUSH", "body", [(0, v.width / 2 - v.tyre_w / 2, .3190), (0, v.width / 2 - v.tyre_w / 2, zt - .006)], .041, 20 if m.close else 8))
     for q in BOTH:                                                     # what the rods of the pothole plates slide along, on the tub's side
-        m.two(few(rbox("POTHOLE GUIDE", "zinc", (.026, hw - .0600 - ht, .016), (-(wb / 2 + .02) + q * .38 * (wb - 2 * r - .22), (hw - .0596 + ht) / 2, z), .001, 0) for z in (.160, .200)))
+        m.two(rbox("POTHOLE GUIDE", "zinc", (.026, hw - .0600 - ht, .016), (-(wb / 2 + .02) + q * .38 * (wb - 2 * r - .22), (hw - .0596 + ht) / 2, z), .001, 0) for z in (.160, .200))
     cover(m, v, g, x0, hw, xm)
     if m.light:
         return

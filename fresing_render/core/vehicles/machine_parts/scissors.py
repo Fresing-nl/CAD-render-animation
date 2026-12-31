@@ -242,7 +242,7 @@ def link(m, v):
         return
     k = .72 * t / 2
     for end in (0, 1):
-        m.two(slab("LINK EAR", paint, lug(L, s0, rl, h, end, 6.0 if m.close else 20.0), SIDE, y - k, y + k, .003))
+        m.two(slab("LINK EAR", paint, lug(L, s0, rl, h, end, 7.2 if m.close else 20.0), SIDE, y - k, y + k, .003))
         m.two(tube("LINK BOSS", paint, [(-L * end, y - t / 2 - .002, 0), (-L * end, y + t / 2 + .002, 0)], r + .011, 20 if m.close else 12))
     m.two(tube("LINK BOSS", paint, [(-L / 2, y - t / 2 - .0035, 0), (-L / 2, y + t / 2 + .0035, 0)], r + .015, 22 if m.close else 12))
     if v.part == 0:
