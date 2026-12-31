@@ -199,7 +199,8 @@ def land(pl, sc, source, country: str = "", water=None) -> Done:
 # ---------------------------------------------------------------------------------------------------------- the streets
 
 class _Top:
-    """The height of what one stands on: the street's own surface, beside it the ground."""
+    """The height of what one stands on: the street's own surface, beside it the ground. Where a steep bank
+    covers the pavement, the bank."""
 
     def __init__(self, t):
         self.t = t
@@ -213,7 +214,7 @@ class _Top:
             return z
         s, o, a, near = r.locate(x, y)
         on = near & (np.abs(o) <= r.edge) & (a <= 0.01)
-        return np.where(on, r.section(s, o), z)
+        return np.where(on, np.maximum(r.section(s, o), z), z)
 
 
 def _wheels(top, piece) -> tuple:

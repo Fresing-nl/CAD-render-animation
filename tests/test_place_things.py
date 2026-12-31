@@ -27,6 +27,11 @@ def worked(name, side=300.0, step=1.0, **more):
     return PF.work_out(go, **more)
 
 
+def t_paint(t, i, x, y):
+    n = np.abs(t.grid(t.whole())[0][0] - x).argmin(), np.abs(t.grid(t.whole())[1][:, 0] - y).argmin()
+    return float(t.paint[i][n[1], n[0]])
+
+
 def test_off_by_default_nothing_of_it_is_there():
     a, b = worked("village"), worked("village", street="OFF", land=False)
     assert not a.things and T.store_text(a.place.terrain) == T.store_text(b.place.terrain)
@@ -48,7 +53,9 @@ def test_the_land_is_written_into_the_grounds_own_data(name):
     assert "Put in: " in said and "lamps" in said and "Not drawn yet: " in said and "bins" in said
 
 
-def test_a_farms_ditch_track_fence_and_hedge():
+def test_a_farms_ditch_track_fence_and_hedge(monkeypatch):
+    rows, build = [], TH.place_land.build
+    monkeypatch.setattr(TH.place_land, "build", lambda *a, **k: rows.append(build(*a, **k)) or rows[-1])
     was, rd = worked("farmland", 600.0), worked("farmland", 600.0, land=True)
     a, b = was.place.terrain, rd.place.terrain
     assert 0.2 < float((a.base - b.base).max()) <= 0.5 and float((b.base - a.base).max()) <= 0.0
@@ -56,7 +63,13 @@ def test_a_farms_ditch_track_fence_and_hedge():
     assert len(new) == 17 and all("/fence/" in i for i in new) and all(b.stamp(i)._on() is b for i in new)
     assert new <= set(rd.pieces)                                          # drawn, picked and changed like the map's own fences
     mud = [k.kind for k in b.slots].index("mud")
-    assert b.paint[mud].sum() > a.paint[mud].sum()
+    track = [p for p in rows[0]["pieces"] if p["role"] == "tramline"]
+    more = []
+    for p in track:                                                       # a wheel track is barer than the crop 2 m beside it
+        (x, y), (c, s) = p["place"][:2], (math.cos(p["turn"]), math.sin(p["turn"]))
+        at = [t_paint(b, mud, x + d * -s, y + d * c) for d in (0.0, 2.0)]
+        more.append(at[0] - at[1])
+    assert len(track) > 20 and np.median(more) > 0.1
     kinds = {th.shape[1] for th in rd.things}
     assert kinds == {"hazel", "pollard_willow"}
     for th in rd.things:
@@ -69,6 +82,23 @@ def test_a_narrow_track_keeps_its_share_of_the_ground():
         win, share = TH._strip(t, {"place": [3.3, 2.7, 0.0], "turn": turn, "size": [40.0, 0.4, 0.0]})
         assert 0.8 * 16.0 < share.sum() < 1.25 * 16.0 and share.max() <= 0.4 + 1e-9
     assert TH._strip(t, {"place": [900.0, 0.0, 0.0], "turn": 0.0, "size": [4.0, 4.0, 0.0]}) == (None, None)
+
+
+def test_no_foot_is_under_the_ground_beside_a_steep_street():
+    def go():
+        t = T.Terrain.new(300.0, 300.0, 1.0)
+        x, y = t.grid(t.whole())
+        m = mapdata.read(ROOT / "tests/data/place/village.json")
+        return real_place.make(m, TP.LAT, TP.LON, 300.0, step=1.0, ground=60 + 0.10 * y + 14 * np.sin(x / 65) * np.cos(y / 80))
+    rd = PF.work_out(go, street="USUAL")
+    t = rd.place.terrain
+    off = {th.id: th.at[2] - float(t.height(*th.at[:2])) for th in rd.things if th.shape[0] in ("lamp", "sign", "bollard")}
+    assert len(off) > 20 and min(off.values()) > -1e-6 and max(off.values()) < 0.2
+    lamp = next(th for th in rd.things if th.shape[0] == "lamp")
+    x, y = lamp.at[:2]
+    t.h += 0.4                                                             # (the bank slides over the pavement)
+    assert abs(float(TH._Top(t)(next(s.id for s in t.stamps if s.KIND == "road" and lamp.id.startswith(s.id + "/")), x, y)[0])
+               - float(t.height(x, y))) < 1e-6
 
 
 def test_a_car_stands_on_all_four_wheels_on_a_slope():
