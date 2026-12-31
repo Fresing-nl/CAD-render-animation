@@ -1,5 +1,7 @@
 # 1017l · Cab materials
 
+**01:12 UTC** · The diamond panel follows the seat back and the thread dips into the leather. Nine checks on the sewing passed. Next come the matching sets and wear comparison.
+![Cedar leather with diamond stitching and a walnut wheel](../../1017_page/l/cedar.jpg)
 
 **01:09 UTC** · 44 finishes now build in Blender without picture textures. The first four views show the same leather by day and under a lamp, from 1 m and 30 cm. Next I’ll fit the stitching to curved pads.
 ![Grained leather on the seat and the panel](../../1017_page/l/grained.jpg)
