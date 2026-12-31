@@ -193,7 +193,9 @@ def wheel(v) -> Model:
     T = drawn()
     ps = _at_level(v, lambda T: [p for p in T.traction_tyre() + T.rim_24() if p is not None])
     if v.level == "near":
-        ps = [K.thinned(p, T.MOST[p.name] / len(p.T)) if len(p.T) > T.MOST.get(p.name, 1e9) else p for p in ps]
+        from ._lift import tyre_gives
+        with kit.at_level("near"), kit.flats_keep():
+            ps = tyre_gives(ps, 1640)
     if v.level == "close":
         ps = [T.lean(p) for p in ps]
     k = np.array([v.tyre_r / T.R, v.tyre_w / T.W, v.tyre_r / T.R])

@@ -24,6 +24,10 @@ def text_of(start: str, given: dict) -> dict:
     sp = V.change(F.starts()[start][1], dirt=0.12)
     f = lambda sp, k: next((q for q in V.fields_of(sp) if q.id == k), None) if hasattr(V, "fields_of") else None                         # noqa: E731,F841
     for k, x in given.items():
+        if k == "wear":                                                # "muddy", "dusty" …
+            from fresing_render.core.vehicles import paint
+            sp = paint.worn(x, sp)
+            continue
         try:
             x = float(x) if k not in ("size", "arm_stages", "tool_load") else x
         except ValueError:

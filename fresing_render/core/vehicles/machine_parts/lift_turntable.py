@@ -14,7 +14,7 @@ import numpy as np
 
 from ..machine_arm import Move, Node, Put, Ram, Rig
 from ..machine_frame import Body, Run, Shape
-from ._lift import (BOTH, FLAT, FRONT, K, SIDE, TOP, badge, bent, bolt, circle, drawn, few, grown, rbox, rect, revolve, rounded, shell, signs, slab, tube, turned, vents)
+from ._lift import (BOTH, FLAT, FRONT, K, SIDE, TOP, badge, bent, bolt, circle, drawn, few, grown, rbox, rect, revolve, rounded, shell, signs, slab, tube, turned, tyre_gives, vents)
 from . import lift_basket, lift_services as V, lift_slides
 from ._people import lower_controls
 from ._tele import ears
@@ -123,13 +123,18 @@ def wheel(m, v):
         return
     dish = [(q + .008, e + .010), (q - .004, e + .014), (q - .030, d + .050 * u), (q - .055, d + .018 * u), (q * .62, d + .004 * u), (q * .52, d + .030 * u), (q * .46, d + .034 * u), (q * .30, d + .034 * u), (q * .30, d - .014), (q - .03, d - .014), (q - .018, -w * .40), (q + .006, -w * .42)]
     rs = [0, .004, .010, .012, .03, .02, .006, 0, 0, .004, .004, 0]
-    m.add(turned("RIM", "rim", rounded(dish, rs, 10 if m.close else 4), 64 if m.close else 40))
+    m.add(turned("RIM", "rim", rounded(dish, rs, 10) if m.close else [dish[k] for k in (0, 2, 3, 4, 6, *range(7, len(dish)))], 64 if m.close else 32))
     hub = q * .30
     long = .5 * w - d - .012
-    m.add(turned("WHEEL HUB", "blackpaint" if not smooth else "chassis", [(0, d + long + .004), (hub * .32, d + long + .004), (hub * .34, d + long), (hub * .57, d + long), (hub * .72, d + long - .012), (hub * .78, d + .024), (hub * 1.02, d + .020), (hub * 1.02, d - .014), (0, d - .014)], 32))
+    if not m.close:
+        m.add(turned("WHEEL HUB", "blackpaint" if not smooth else "chassis", [(0, d + long), (hub * .57, d + long), (hub * .78, d + .024), (hub * 1.2, d + .010), (hub * 1.2, d - .012), (0, d - .012)], 32))
+    else:
+        m.add(turned("WHEEL HUB", "blackpaint" if not smooth else "chassis", [(0, d + long + .004), (hub * .32, d + long + .004), (hub * .34, d + long), (hub * .57, d + long), (hub * .72, d + long - .012), (hub * .78, d + .024), (hub * 1.02, d + .020), (hub * 1.02, d - .014), (0, d - .014)], 32))
     m.add(K.around(bolt((q * .41, d + .034 * u, 0), (0, 1, 0), .016, washer=False) if m.close else [rbox("BOLT", "zinc", (.024, .016, .024), (q * .41, d + .023, 0), 0, 0)], NUTS))
     if m.close:
         m.add(K.around([rbox("HUB BOLT", "zinc", (.013, .008, .013), (hub * .50, d + long + .003, 0), .001, 0)], 6), rbox("VALVE", "zinc" if not smooth else "rim", (.010, .040, .010), (q * .74, d + .012, 0), .002, 0) if not smooth else None)
+    elif m.near:
+        m.parts = tyre_gives(m.parts, 1480)
 
 
 def root_of(r, w) -> float:

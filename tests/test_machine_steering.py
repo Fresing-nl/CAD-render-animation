@@ -131,3 +131,29 @@ def test_a_lift_that_drives_takes_its_steering_along(start):
                 assert ax["rack"]["parts"]
                 far = np.linalg.norm(go(V.key(0, "", "rack"), P["tie_in"]) - go(V.key(0, s, "tie_rod.height"), P["tie_in"]))
                 assert far < .002, (s, round(math.degrees(a)), round(far * 1000, 1))
+
+
+@pytest.mark.parametrize("start", LINKED + LIFTS + ("site_17m", "rotating_25m", "farm_7m", "heavy_12t", "bent_11m", "trailer_12m", "scissor_6m", "scissor_old_8m", "scissor_rough_13m", "mast_6m"))
+@pytest.mark.parametrize("level", ("close", "near"))
+def test_a_wheel_s_disc_has_no_holes(start, level):
+    """Looked at from outside along its axle a wheel is closed: thinned for "near" the site one's disc closed up in large triangles beside its rim, and one saw through."""
+    lay, seen = F.FRAME.layout(F.starts()[start][1]), set()
+    for pc in lay.pieces():
+        if not pc.node.startswith("wheel_") or "wheel" not in pc.module.id or pc.key in seen:
+            continue
+        seen.add(pc.key)
+        parts = [p for p in M.model_of(pc, level, False, F.BUDGET).parts if len(p.T)]
+        far = max(np.hypot(p.V[:, 0], p.V[:, 2]).max() for p in parts)
+        a, r = np.meshgrid(np.arange(0, 2 * math.pi, .11) + .013, np.linspace(.03, .85, 14) * far)
+        Q = np.stack([(r * np.cos(a)).ravel(), (r * np.sin(a)).ravel()], 1)
+        open_ = np.ones(len(Q), bool)
+        for p in parts:
+            t = p.V[p.T][:, :, (0, 2)]
+            for k in range(0, len(t), 400):
+                A, B, C = t[k:k + 400, 0], t[k:k + 400, 1], t[k:k + 400, 2]
+                q = Q[open_][:, None]
+                side_ = [(v[:, 0] - u[:, 0]) * (q[..., 1] - u[:, 1]) - (v[:, 1] - u[:, 1]) * (q[..., 0] - u[:, 0]) for u, v in ((A, B), (B, C), (C, A))]
+                hit = ((side_[0] >= 0) & (side_[1] >= 0) & (side_[2] >= 0)) | ((side_[0] <= 0) & (side_[1] <= 0) & (side_[2] <= 0))
+                open_[np.nonzero(open_)[0][hit.any(1)]] = False
+        assert not open_.any(), (start, level, pc.node, f"{open_.sum()} of {len(Q)} looks go through", Q[open_][:3].round(3))
+    assert seen, start

@@ -462,3 +462,13 @@ def grab(m, pts, r=.0125, mat="blackpaint", node="body", bend=.03):
 def plate_(name, mat, pts, frame, a, b, r=.003, node="body", holes=(), round_=.012):
     """A cut plate from its corners."""
     return slab(name, mat, rounded(pts, round_, 4) if round_ else pts, frame, a, b, r, node, holes)
+
+
+def tyre_gives(parts, most):
+    """A wheel within ``most`` triangles by its tyre alone: disc, hub and rim have few corners, thinned they get holes."""
+    for _k in range(5):
+        n, own_ = K.triangles(parts), sum(len(p.T) for p in parts if p.name.startswith("TYRE"))
+        if n <= most:
+            break
+        parts = [K.thinned(p, 1 - (n - most) * 1.05 / own_) if p.name.startswith("TYRE") else p for p in parts]
+    return parts

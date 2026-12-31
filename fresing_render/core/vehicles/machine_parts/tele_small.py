@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from ..kit import Door
 from ._kit import Body, Drive, Mount, Place, Run, Shape, bent, math, np  # noqa: F401
 from ._lift import (BOTH, FLAT, FRONT, K, SIDE, TOP, Lamp, against, armrest, badge, ball_box, body_of, bolt, both, cast, circle, cross, drawn, ext, few, grown, hit, join, laid, less, letters, many, meet, pane_in, pedals,  # noqa: F401
-                    plane, prism, rbox, rect, revolve, rod, rounded, seat, seen, shell, slab, soft, solid, tagged, tube, turned, unit, vents, wheel_column, wide)
+                    plane, prism, rbox, rect, revolve, rod, rounded, seat, seen, shell, slab, soft, solid, tagged, tube, turned, unit, vents, wheel_column, wide, tyre_gives)
 from .runs import ROWS, four
 from .steering import Link
 from .truck_small_hidden import skin
@@ -600,6 +600,14 @@ def dish(m, rim, W, nuts=8, mat="wheelpaint", hub=.34, out=.10, cap="castiron"):
     m.add(turned("DISC", mat, [(0, d), (r * .60, d), (r * .70, d + .010), (r * .80, d + .012), (r * .86, d - .002), (r * .86, d - .016), (0, d - .016)], n, 18))
     if m.light:
         return
+    if not m.close:                                                   # few corners from the start: thinned from the fine one the disc gets gaps at the rim
+        m.parts.pop()
+        h = r * hub
+        m.add(turned("DISC", mat, [(0, d), (r * .62, d), (r * .80, d + .012), (r * .88, d - .002), (r * .88, d - .016), (0, d - .016)], n, 18), turned("HUB", cap, [(0, d + out), (h * .80, d + out), (h * .95, d + out * .72), (h * 1.05, d), (0, d - .006)], n, 32),
+              turned("RIM", mat, [(r * .84, d - .006), (r * .90, d + .010), (r * .925, b * .72), (r * 1.045, b * .86), (r * .965, b * .68), (r * .955, -b * .8), (r * .89, -b * .8), (r * .87, d - .02)], n))
+        p = r * .62 if hub < .5 else r * .74
+        m.add(K.around([revolve("WHEEL BOLT", "zinc", [(0, .022), (.017, .018), (.017, 0)], 4, "y", 20).moved(t=(p, d + .001, 0))], nuts))
+        return
     m.add(turned("RIM", mat, [(r * .84, d - .006), (r * .90, d + .012), (r * .925, b * .72), (r * .985, b * .79), (r * 1.045, b * .86), (r * 1.055, b * .835), (r * 1.03, b * .76), (r * .965, b * .68), (r * .955, -b * .8), (r * .89, -b * .8), (r * .89, d - .03), (r * .84, d - .022)], 56 if m.close else n, 20),
           turned("HUB", cap, [(0, d + out), (r * hub * .74, d + out), (r * hub * .86, d + out * .92), (r * hub * .93, d + out * .75), (r * hub, d + .012), (r * hub * 1.10, d + .006), (r * hub * 1.10, d - .006), (0, d - .006)], 36 if m.close else 26))
     p = r * .62 if hub < .5 else r * .74
@@ -628,6 +636,8 @@ def wheel(m, v):
     r = q.get("rim", v.tyre_r * .56)
     tread(m, v.tyre_r, v.tyre_w, r, q.get("lugs", 20), q.get("deep", .034), "", "rock" if q.get("rock") else "lug")
     dish(m, r, v.tyre_w, q.get("nuts", 8), "body" if q.get("painted") else "wheelpaint", q.get("hub", .40), q.get("out", .07))
+    if m.near and not m.close:
+        m.parts = tyre_gives(m.parts, 1690)
 
 
 # --------------------------------------------------------------------------------------------- the engine
