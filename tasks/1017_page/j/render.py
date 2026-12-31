@@ -87,10 +87,17 @@ def shoot(name, style, eye, target, lens=22, *, doors=0., hatch=0., tilt=0., nig
     mesh = _new_mesh(name, np.concatenate([q.V for q in ps]), np.concatenate([q.N for q in ps]),
                      np.concatenate([q.T+k for q,k in zip(ps,starts)]))
     mesh.polygons.foreach_set("use_smooth", np.ones(len(mesh.polygons), bool))
-    keys = list(dict.fromkeys(q.mat for q in ps))
-    for k in keys:
-        mesh.materials.append(material(k, style, night))
-    mesh.polygons.foreach_set("material_index", np.repeat([keys.index(q.mat) for q in ps], [len(q.T) for q in ps]).astype("i4"))
+    tags = [(q.mat, bool(night and q.lamp and any(s in q.lamp for s in ("instruments", "media")))) for q in ps]
+    keys = list(dict.fromkeys(tags))
+    for k, lit in keys:
+        m = material(k, style, night)
+        if lit:
+            m = m.copy()
+            node = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+            node.inputs["Emission Color"].default_value = node.inputs["Base Color"].default_value
+            node.inputs["Emission Strength"].default_value = 2.
+        mesh.materials.append(m)
+    mesh.polygons.foreach_set("material_index", np.repeat([keys.index(tag) for tag in tags], [len(q.T) for q in ps]).astype("i4"))
     scene.collection.objects.link(bpy.data.objects.new(name, mesh))
     data = bpy.data.cameras.new("Lens")
     cam = bpy.data.objects.new("Camera", data)
@@ -99,12 +106,20 @@ def shoot(name, style, eye, target, lens=22, *, doors=0., hatch=0., tilt=0., nig
     cab_sheet.aim(cam, eye, target, lens)
     data.clip_start = .016
     r = layout(style).room
+    if tilt or hatch:
+        for location, power in [((3,4,5), 930), ((-1,2,3.8), 480), ((3,-4,3), 365)]:
+            data = bpy.data.lights.new("Exterior", "AREA")
+            data.energy, data.size = power, 3.2
+            ob = bpy.data.objects.new("Exterior", data)
+            scene.collection.objects.link(ob)
+            ob.location = location
+            ob.rotation_euler = (Vector(target)-Vector(location)).to_track_quat("-Z","Y").to_euler()
     for pos, power, colour in [((.45,.65,r.floor+1.55), 70, (1.,.88,.75)),
                                ((.55,-.58,r.floor+1.31), 46, (.72,.84,1.)),
                                ((-.52,0,r.floor+1.53), 46, (1.,.88,.76)),
                                (eye, 13 if close else 39, (.92,.94,1.))]:
         lamp = bpy.data.lights.new("Softbox", "AREA")
-        lamp.energy = power * (.085 if night else 1.)
+        lamp.energy = power * (.028 if night else 1.)
         lamp.size, lamp.color = .72, colour
         ob = bpy.data.objects.new("Softbox", lamp)
         scene.collection.objects.link(ob)
@@ -126,15 +141,15 @@ if __name__ == "__main__":
     shoot("bunk", "comfort", (r.back+.20,0,r.bunk_z+.49), (d,0,r.dash_top), 16)
     shoot("night", "comfort", r.eye, (d+.32,.23,r.dash_top+.05), 16, night=True)
     shoot("hatch", "comfort", (5.1,1.13,1.73), (1.10,0,1.61), 42, hatch=1)
-    shoot("tilt", "comfort", (6.6,7.3,2.4), (.58,0,1.82), 42, hatch=1, tilt=1)
+    shoot("tilt", "comfort", (6.6,7.3,2.4), (1.00,0,1.92), 32, hatch=1, tilt=1)
     for style in ("comfort","work","show"):
         shoot(style, style, (x-.054,-.24,fl+1.17), (d,.20,fl+.78), 15)
     for name, pos, point in [
         ("wheel", (x-.1,.22,z+.68), r.wheel),
-        ("instruments", (x+.13,y,z+.83), (d+.02,y,r.dash_top+.05)),
+        ("instruments", (x+.05,y,z+.43), (d+.02,y,r.dash_top+.095)),
         ("screen", (x,0,z+.62), (d-.05,0,r.dash_top-.035)),
         ("pedals", (x+.29,y,z+.12), (r.heel[0]+.12,y,fl+.14)),
-        ("levers", (x+.04,-.035,z+.62), (x+.27,.14,r.tunnel_top+.16)),
+        ("levers", (x-.09,-.18,z+.46), (x+.20,R.places(r)["in_levers"].at[1],r.tunnel_top+.245)),
         ("seat", (x+.39,y+.62,z+.54), (x+.005,y,z+.17)),
         ("bed", (x,-.15,z+.69), (r.back+.34,-.19,r.bunk_z+.10)),
         ("door", (x+.42,.12,z+.47), (x+.25,1.08,z+.04))]:

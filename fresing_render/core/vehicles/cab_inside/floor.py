@@ -45,7 +45,8 @@ def make(v, style):
                 inside = max(.379, v.tunnel_half + .004)
                 y0, y1 = (inside, .633) if sign > 0 else (-.633, -inside)
                 end = v.deep - 0.075
-                start = v.start + .064   # beyond the rail release at full forward travel
+                # In the town cab the tilt arm rises immediately past the seat.
+                start = v.start if v.tunnel_half > .40 else v.start + .064
                 well = box(start, end, y0, y1, -0.040, v.rise)
                 shape -= well
                 if name == "FLOOR COVER":

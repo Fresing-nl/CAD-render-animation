@@ -99,7 +99,7 @@ def places(r):
     # Two strips below the brow and a short passenger-side return. Keep at least 60 mm
     # above the driver's horizontal sight line, including the lowest tip of any fringe.
     brow = r.screen_high-.012
-    for name, y, w in (("visor", .46, .46), ("header", -.14, .72), ("pillar", -.84, .25)):
+    for name, y, w in (("visor", .46, .46), ("header", -.155, .75), ("pillar", -.84, .25)):
         y = y*h
         a = float(r.ahead(abs(y)+w/2, brow))-.05
         add(name, (a, y, brow), (.082, w, max(0., min(.186, brow-r.eye[2]-.06))), "Header clip")

@@ -189,11 +189,18 @@ def survey_classes():
 def _reach(field_, at, way, most=4.0) -> np.ndarray:
     """How far one can go from places inside until the field is 0."""
     at, way = np.atleast_2d(np.asarray(at, float)), np.asarray(way, float)
-    a, b = np.zeros(len(at)), np.full(len(at), most)
-    for _ in range(30):
-        m = (a + b) / 2
-        inside = field_(at + way * m[:, None]) < 0
-        a, b = np.where(inside, m, a), np.where(inside, b, m)
+    # Each call to the body field evaluates seven curves. Batch three
+    # bisections at a time, following the same midpoints even on a return.
+    a, step = np.zeros(len(at)), most
+    offsets, row = np.arange(1, 8), np.arange(len(at))
+    for _ in range(10):
+        step /= 8
+        m = a[:, None] + step * offsets
+        inside = (field_(at.repeat(7, axis=0) + way * m.reshape(-1, 1)) < 0).reshape(-1, 7)
+        k = 4 * inside[:, 3]
+        k += 2 * inside[row, k + 1]
+        k += inside[row, k]
+        a += step * k
     return a
 
 
@@ -507,7 +514,7 @@ def _places(r: Room) -> dict:
     a = math.radians(52.0)                                                             # along the column, just under the wheel
     put("in_stalks", (wheel[0] + .06 * math.cos(a), wheel[1], wheel[2] - .06 * math.sin(a)), .50, .16, .20, x=(-.10, .10), z=(-.10, .10), says={"lean": 52.0})
     # Leave space beside the seat cushion even where the tunnel extends underneath it.
-    put("in_levers", (hip[0] + .24, h * min(s["tunnel_half"] - .10, abs(hip[1]) - .390), fl + crown), .16, .30, .40, x=(-.15, .15))
+    put("in_levers", (hip[0] + .20, h * min(s["tunnel_half"] - .10, abs(hip[1]) - .390), fl + crown), .16, .30, .40, x=(-.15, .15))
     foot = min(float(r.ahead(hip[1], fl + .10)), float(r.ahead(hip[1], fl + .30)))
     free = abs(hip[1]) - s["tunnel_half"], around(heel[0] + .15, fl + .05, fl + .35) - abs(hip[1])      # to the tunnel, to the wall
     # The front spring head and damper eye sit beside the tunnel (Cab.suspension).

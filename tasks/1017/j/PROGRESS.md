@@ -1,5 +1,8 @@
 # 1017j – The truck cab in one
 
+**31 Dec · 15:23 UTC** The low cabs now have a raised engine cover. The seat release, armrest and brake lever have more room. I’ve added 1017t’s finishes and the latest 1019c fittings. The checks on ten whole trucks are running.
+![Tilt](../../1017_page/j/tilt.jpg) ![Wheel](../../1017_page/j/wheel.jpg) ![Screen](../../1017_page/j/screen.jpg) ![Pedals](../../1017_page/j/pedals.jpg)
+
 **31 Dec · 15:12 UTC** Both runs of 500 trucks passed, as did the 200 mixed cab choices. The four long neon signs in a packed sleeper now fit the triangle limit. I’m checking the lower engine covers and the timing of the tests.
 ![Bunk](../../1017_page/j/bunk.jpg) ![Night](../../1017_page/j/night.jpg) ![Hatch](../../1017_page/j/hatch.jpg)
 ![Work](../../1017_page/j/work.jpg) ![Comfort](../../1017_page/j/comfort.jpg) ![Show](../../1017_page/j/show.jpg)
