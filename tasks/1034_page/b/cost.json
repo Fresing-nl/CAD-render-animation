@@ -3,7 +3,7 @@
     {
       "triangles": 45974,
       "bytes": 1244212,
-      "seconds": 0.216,
+      "seconds": 0.234,
       "sizes": {
         "width": [
           124.0,
@@ -22,7 +22,7 @@
     {
       "triangles": 16864,
       "bytes": 444704,
-      "seconds": 0.111,
+      "seconds": 0.122,
       "sizes": {
         "width": [
           124.0,
@@ -41,7 +41,7 @@
     {
       "triangles": 5828,
       "bytes": 155128,
-      "seconds": 0.056,
+      "seconds": 0.067,
       "sizes": {
         "width": [
           124.0,
@@ -89,7 +89,7 @@
     {
       "triangles": 4752,
       "bytes": 127104,
-      "seconds": 0.066,
+      "seconds": 0.069,
       "sizes": {
         "width": [
           390.0,
@@ -145,7 +145,7 @@
     {
       "triangles": 33520,
       "bytes": 890528,
-      "seconds": 0.254,
+      "seconds": 0.246,
       "sizes": {
         "width": [
           635.0,
@@ -164,7 +164,7 @@
     {
       "triangles": 11328,
       "bytes": 302784,
-      "seconds": 0.089,
+      "seconds": 0.102,
       "sizes": {
         "width": [
           635.0,
@@ -183,7 +183,7 @@
     {
       "triangles": 5240,
       "bytes": 142480,
-      "seconds": 0.062,
+      "seconds": 0.068,
       "sizes": {
         "width": [
           635.0,
@@ -202,9 +202,9 @@
   ],
   "bike": [
     {
-      "triangles": 59880,
-      "bytes": 1606320,
-      "seconds": 0.235,
+      "triangles": 59352,
+      "bytes": 1590096,
+      "seconds": 0.284,
       "sizes": {
         "wheelbase": [
           1131.0,
@@ -217,9 +217,9 @@
       }
     },
     {
-      "triangles": 18508,
-      "bytes": 504056,
-      "seconds": 0.133,
+      "triangles": 18748,
+      "bytes": 510296,
+      "seconds": 0.224,
       "sizes": {
         "wheelbase": [
           1131.0,
@@ -232,9 +232,9 @@
       }
     },
     {
-      "triangles": 9920,
-      "bytes": 275104,
-      "seconds": 0.09,
+      "triangles": 10064,
+      "bytes": 278848,
+      "seconds": 0.092,
       "sizes": {
         "wheelbase": [
           1131.0,
@@ -251,7 +251,7 @@
     {
       "triangles": 59536,
       "bytes": 1639328,
-      "seconds": 0.491,
+      "seconds": 0.539,
       "sizes": {
         "length": [
           470.00006103515625,
@@ -270,7 +270,7 @@
     {
       "triangles": 21322,
       "bytes": 563228,
-      "seconds": 0.33,
+      "seconds": 0.269,
       "sizes": {
         "length": [
           470.00006103515625,
@@ -289,7 +289,7 @@
     {
       "triangles": 5804,
       "bytes": 157528,
-      "seconds": 0.073,
+      "seconds": 0.063,
       "sizes": {
         "length": [
           470.0,
@@ -310,14 +310,14 @@
     {
       "triangles": 56048,
       "bytes": 1523776,
-      "seconds": 0.254,
+      "seconds": 0.192,
       "sizes": {
         "length": [
-          261.544787025259,
+          261.5447998046875,
           260
         ],
-        "width": [
-          133.6833590260042,
+        "palm": [
+          135.01490783691406,
           132.5
         ]
       }
@@ -325,14 +325,14 @@
     {
       "triangles": 29608,
       "bytes": 783104,
-      "seconds": 0.142,
+      "seconds": 0.152,
       "sizes": {
         "length": [
-          261.50939951928314,
+          261.5093994140625,
           260
         ],
-        "width": [
-          133.6833590260042,
+        "palm": [
+          134.46493530273438,
           132.5
         ]
       }
@@ -340,14 +340,14 @@
     {
       "triangles": 7664,
       "bytes": 210976,
-      "seconds": 0.085,
+      "seconds": 0.073,
       "sizes": {
         "length": [
-          261.5416953267776,
+          261.54168701171875,
           260
         ],
-        "width": [
-          133.68334515076623,
+        "palm": [
+          135.16546630859375,
           132.5
         ]
       }
