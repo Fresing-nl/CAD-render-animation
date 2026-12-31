@@ -2,6 +2,8 @@
 
 **Start with what the driver can still do.** A new cover, a new seat and a lounge conversion are three different choices. Keep the first on the old cushion, check the second through its travel and reserve the floor and turning circle before offering the third. Keep wear, personal belongings and cost of trim independent. A fleet cab can be lived in and a show cab immaculate.
 
+[91 photos](#photo-ledger) · [Sources](#what-the-sources-establish) · [Shape counts and sizes](#shapes-worth-separating) · [Materials](#surfaces-seams-and-use) · [Name plates](#names-at-the-foot-of-the-screen) · [100 accessories](#personal-kit-and-accessories) · [Five steps](#five-degrees-of-refit) · [Ten interiors](#ten-whole-interiors)
+
 ## First constraints for the lead
 
 The [earlier reading and linked sheets](../REF-inside.md#real-choices-side-by-side) give useful counterexamples to scaling a whole interior. Dimensions here are mm.
@@ -16,32 +18,32 @@ Opened individual photographs, including details and reverse angles. These are v
 
 | View | What to take from it |
 |---|---|
-| [c32](https://commons.wikimedia.org/wiki/File:DAF_XF_Cockpit.jpg) | DAF XF · navigation box above the wood-look return, small separate controller lower down |
-| [c34](https://commons.wikimedia.org/wiki/File:Driving_cab_berths_of_Mercedes-Benz_Actros_C_2658_%2820240923122750%29.jpg) | Mercedes Actros · two levels, hanging straps, dark curtain collected at each end of the rear glass |
+| [c32](https://commons.wikimedia.org/wiki/File:DAF_XF_Cockpit.jpg) | DAF XF · navigation box above the wood-look return, separate radio handpiece lower down |
+| [c34](https://commons.wikimedia.org/wiki/File:Driving_cab_berths_of_Mercedes-Benz_Actros_C_2658_%2820240923122750%29.jpg) | Mercedes Actros · two levels, hanging straps, short rear-window curtain and long drapes drawn to the sides |
 | [c35](https://commons.wikimedia.org/wiki/File:Driving_cab_of_Mercedes-Benz_Actros_C_2658_%2820240923122853%29.jpg) | Same type from the door · slim column below a thick wheel, deep clearance behind seat back needed |
-| [c36](https://commons.wikimedia.org/wiki/File:Driving_cab_pax_seat_of_Mercedes-Benz_Actros_C_2658_%2820240923122814%29.jpg) | Reverse view · passenger armrest, drawer front below mattress, pockets in door |
+| [c36](https://commons.wikimedia.org/wiki/File:Driving_cab_pax_seat_of_Mercedes-Benz_Actros_C_2658_%2820240923122814%29.jpg) | Reverse view · passenger armrest, dark base below mattress, deep inset in door |
 | [c55](https://commons.wikimedia.org/wiki/File:Inside_Volvo_FM.jpg) | Volvo FM · right drive, long lever boot beside the foot mat, almost vertical fascia |
 | [c56](https://commons.wikimedia.org/wiki/File:Interieur_Scania_%289408984594%29_%282%29.jpg) | Scania show trim · pale wheel and column, scalloped pelmet, padded dash return and matching quilt overhead |
 | [c57](https://commons.wikimedia.org/wiki/File:Iveco_truck_interior.JPG) | Iveco · two large dials and bank of small ones behind a thin rim |
 | [c70](https://commons.wikimedia.org/wiki/File:LKW-Fahrerhaus_Scania.JPG) | Scania cutaway · side hatch under bunk occupies space that looks free from the aisle |
 | [c76](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_Actros_1845-Cab.jpg) | Actros · exposed adjustment switches above black seat bellows, grab rail forward of cushion |
 | [c77](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_Actros_Inside_01.jpg) | Actros · wood-look inserts on wheel repeat centre face, individual scoops below |
-| [c78](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_Actros_Inside_02.jpg) | Companion angle · pairs of cup wells extend around the passenger end |
+| [c78](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_Actros_Inside_02.jpg) | Companion angle · paired cup wells extend around the passenger end |
 | [c80](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_Actros_MP4_Cockpit.jpg) | Actros · auxiliary screen stands off right edge, still needs space behind for mount |
-| [c81](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_Actros_neu_Innenraum.jpg) | Actros · silver return surrounds two raised cups and frames outboard vent |
+| [c81](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_Actros_neu_Innenraum.jpg) | Actros · silver return surrounds two projecting controls and frames outboard vent |
 | [c91](https://commons.wikimedia.org/wiki/File:Scania_28_Longline_Innen.jpg) | Scania long cab · tall divider, open space beyond front seat and cup pocket low down |
-| [c92](https://commons.wikimedia.org/wiki/File:Scania_Nextgen_R530_V8_-_Pennings_Transport_-_Trailer_Trucking_Festival_2025_%282%29.jpg) | Dutch show cab · red seat edges, cream tufted ceiling, patterned carpet and tied drape meet at door |
-| [c93](https://commons.wikimedia.org/wiki/File:Scania_Nextgen_R650_V8_-_Kleinjan_Transport_-_Trailer_Trucking_Festival_2025_%283%29.jpg) | Second Dutch build · pin lights between dimples, sunroof cut through pattern, light rim, long angled lever |
+| [c92](https://commons.wikimedia.org/wiki/File:Scania_Nextgen_R530_V8_-_Pennings_Transport_-_Trailer_Trucking_Festival_2025_%282%29.jpg) | Dutch show cab · red bolsters, cream tufted ceiling, patterned carpet and tied drape meet at door |
+| [c93](https://commons.wikimedia.org/wiki/File:Scania_Nextgen_R650_V8_-_Kleinjan_Transport_-_Trailer_Trucking_Festival_2025_%283%29.jpg) | Second Dutch build · pin lights between dimples, dark rectangular roof inset, glossy rim and long angled lever |
 | [c94](https://commons.wikimedia.org/wiki/File:Scania_truck_cockpit,_DRIVE._Volkswagen_Group_Forum,_Berlin_%281X7A3953%29.jpg) | Scania section · central floor rise separates two distinct seat pans, dash curls around one |
-| [c109](https://commons.wikimedia.org/wiki/File:Trans_Web_Scania_R450_TOPLINE_Cockpit.jpg) | Scania right drive · loose slip above radio bank, swivel vents low by tunnel |
+| [c109](https://commons.wikimedia.org/wiki/File:Trans_Web_Scania_R450_TOPLINE_Cockpit.jpg) | Scania right drive · loose slip above radio bank, twin cup recess beside tunnel and coiled lead in tray |
 | [c114](https://commons.wikimedia.org/wiki/File:Upper_crew_berth_of_Mercedes-Benz_Actros_C_2658_%2820240923122857%29.jpg) | Actros top bunk · net hangs below lip, suspended leading edge leaves recess around end |
-| [c117](https://commons.wikimedia.org/wiki/File:Volvo_FH_003_fahrer.jpg) | Volvo FH · shallow central cubby, circular socket at floor console, spoke gaps reveal switches |
+| [c117](https://commons.wikimedia.org/wiki/File:Volvo_FH_003_fahrer.jpg) | Volvo FH · shallow central cubby, bottle held upright at floor console, spoke gaps reveal switches |
 | [c179](https://commons.wikimedia.org/wiki/File:Dafmuszerfal.jpg) | DAF · display recessed behind high hood, multi-button spoke pads proud of rim junction |
 | [c191](https://commons.wikimedia.org/wiki/File:Inside_Scania_164.jpg) | Scania right drive · mottled pale seat cover, blank switch holes, floor lever offset inward |
 | [c194](https://commons.wikimedia.org/wiki/File:Iveco_S-Way_Interior.jpg) | Iveco · cut bottom wheel, light cluster surround, twin vents directly below map display |
 | [c201](https://commons.wikimedia.org/wiki/File:MAN_interior454.jpg) | MAN · vertical handset cradle to inside of driver, silver spoke edging echoes door |
 | [c202](https://commons.wikimedia.org/wiki/File:MAN-TGX500-cockpit.jpg) | MAN · screen set back on ledge separate from switch bank, driver controls on both spokes |
-| [c204](https://commons.wikimedia.org/wiki/File:Mercedes-benz_actros_5_cabin_digital_mirror_double_steering_wheel.jpg) | Actros training layout · two steering positions and tall pillar screens, exclude from normal passenger layouts |
+| [c204](https://commons.wikimedia.org/wiki/File:Mercedes-benz_actros_5_cabin_digital_mirror_double_steering_wheel.jpg) | Actros dual-control layout · two steering positions and tall pillar screens, exclude from normal passenger layouts |
 | [c206](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_NG_Fahrerplatz.jpg) | Mercedes NG · large two-spoke wheel, tall lever and short straight switch columns |
 | [c285](https://commons.wikimedia.org/wiki/File:Trans_Web_Scania_R450_TOPLINE_Sleeper_area.jpg) | Scania sleeper · flexible reading stalk above bunk, roof hatch stays clear of sloping headboard |
 | [c15](https://commons.wikimedia.org/wiki/File:1984_GMC_General;_Dual_Headlights-Dashboard.JPG) | GMC · deep column boss, narrow wheel and visibly faded fascia around instruments |
@@ -52,14 +54,14 @@ Opened individual photographs, including details and reverse angles. These are v
 | [c51](https://commons.wikimedia.org/wiki/File:IDEC_in_Kenworth_T300_cab_interior.jpg) | Kenworth · rectangular lower equipment cassette, isolated switch bank, unoccupied dash area |
 | [c53](https://commons.wikimedia.org/wiki/File:Inside_Freightliner_Century.jpg) | Freightliner right drive · glossy segmented rim and separate fleecy cover over base |
 | [c54](https://commons.wikimedia.org/wiki/File:Inside_Mack_Granite.JPG) | Mack · burgundy quilt on door, red inserts on ribbed seats and bright metal spokes |
-| [c66](https://commons.wikimedia.org/wiki/File:Kenworth_driving_cab,_Kenworth_Dealer_Hall_of_Fame,_2015_%2801%29.JPG) | Kenworth · burl-look overhead door, radio below, dash wraps behind lever |
-| [c67](https://commons.wikimedia.org/wiki/File:Kenworth_driving_cab,_Kenworth_Dealer_Hall_of_Fame,_2015_%2802%29.JPG) | Second angle · exposed gear gaiter, inner armrest sweeps through aisle |
-| [c68](https://commons.wikimedia.org/wiki/File:Kenworth_driving_cab,_Kenworth_Dealer_Hall_of_Fame,_2015_%2803%29.JPG) | Wider angle · padded roof rail and overhead net at passenger side, clear central aisle edge |
-| [c69](https://commons.wikimedia.org/wiki/File:Kenworth_driving_cab,_Kenworth_Dealer_Hall_of_Fame,_2015_%2804%29.JPG) | Kenworth sleeper · pale diamond quilt continues around speaker, narrow cupboards above mattress |
+| [c66](https://commons.wikimedia.org/wiki/File:Kenworth_driving_cab,_Kenworth_Dealer_Hall_of_Fame,_2015_%2801%29.JPG) | Kenworth · burl-look overhead door, radio below, hand mic and coiled lead on passenger fascia |
+| [c67](https://commons.wikimedia.org/wiki/File:Kenworth_driving_cab,_Kenworth_Dealer_Hall_of_Fame,_2015_%2802%29.JPG) | Second angle · selector pad on long angled plinth, inner armrest projects over aisle |
+| [c68](https://commons.wikimedia.org/wiki/File:Kenworth_driving_cab,_Kenworth_Dealer_Hall_of_Fame,_2015_%2803%29.JPG) | Wider angle · quilted roof detail above radio, twin dark inserts in header, cup wells at aisle |
+| [c69](https://commons.wikimedia.org/wiki/File:Kenworth_driving_cab,_Kenworth_Dealer_Hall_of_Fame,_2015_%2804%29.JPG) | Kenworth sleeper · pale diamond quilt continues around wall fittings, narrow cupboards above mattress |
 | [c172](https://commons.wikimedia.org/wiki/File:Bakersfield,_%28CA%29_Tableau_de_bord_d%27un_truck_Kenworth_360.jpg) | US detail · coiled lead descends across two rows of gauges, device clamp on left |
 | [c173](https://commons.wikimedia.org/wiki/File:Bakersfield,_Dashboard_Truck_Freightliner_cascadia_at_Flying_J_Travel_Plaza.jpg) | US oblique · projecting bright gauge rings catch light at different heights from flat backing |
 | [c189](https://commons.wikimedia.org/wiki/File:Inside_Kenworth_conventional.jpg) | Kenworth · paired dark cup moulding beside raised lever, smaller wood-faced instruments |
-| [c198](https://commons.wikimedia.org/wiki/File:Kenworth_T660_interior_%2814277779104%29.jpg) | Kenworth · red spill across upper panel while scales remain green |
+| [c198](https://commons.wikimedia.org/wiki/File:Kenworth_T660_interior_%2814277779104%29.jpg) | Kenworth · red spill across upper panel while digital readouts remain green |
 | [c165](https://commons.wikimedia.org/wiki/File:2015_Detling_transport_show_%2816331396864%29.jpg) | British transport show · large thin rim almost horizontal, separate instruments directly in metal dash |
 | [c187](https://commons.wikimedia.org/wiki/File:IAA_2022_07_travelarz.jpg) | DAF · contrasting inner spoke frames and lower rim seam, free-standing display alongside |
 | [c188](https://commons.wikimedia.org/wiki/File:IAA_2022_08_travelarz.jpg) | Wide DAF view · long passenger shelf ends in deeper upturned centre with double wells below |
@@ -207,7 +209,7 @@ Four more enlarged windscreen views bring the ledger to 91 photos. Read these fr
 
 Zoom d76 to distinguish a long framed sign, two small trophies and a tall event card. In d53 the light fringe alone traces the scallops against the glass. In d71 the white number sheet overwhelms the low lettering. The identification of an object as a personal name needs more than a rectangle seen in a windscreen.
 
-**Two measured product formats.** [Engraved acrylic](https://www.gravurmeile.de/en/truckdriver-nameplate-size-m-30x10cm) 300 × 100 P, two suction cups, 15 LEDs, outline or filled engraving, 12 or 24 V plug options and USB choice. [Larger lighted plate](https://schilderqueen.de/pages/truckerschild-saugnapf) 420 × 130 × 10 P, clear and black 5 layers, four cups, aluminium rail, USB and colour control. Width × height × thickness here excludes feet, rail, cable and cups.
+**Two published product formats.** [Engraved acrylic](https://www.gravurmeile.de/en/truckdriver-nameplate-size-m-30x10cm) 300 × 100 P, two suction cups, 15 LEDs, outline or filled engraving, 12 or 24 V plug options and USB choice. [Larger lighted plate](https://schilderqueen.de/pages/truckerschild-saugnapf) 420 × 130 × 10 P, clear and black 5 layers, four cups, aluminium rail, USB and colour control. Width × height × thickness here excludes feet, rail, cable and cups.
 
 | Form | Example face and edge in mm | Support and light |
 |---|---|---|
@@ -233,7 +235,7 @@ Zoom d76 to distinguish a long framed sign, two small trophies and a tall event 
 
 ## Personal kit and accessories
 
-**How often.** These are qualitative expectations to guide selection, not survey frequencies. C = commonplace, O = occasional and R = unusual in the indicated setting. W = general work, N = nights away, S = decorated or show, J = specialist job. Thus C/J means typical for that job, not for every truck. Assume one unless a pair or set is indicated. In the 12 selected d views above, at least d34, d47, d53, d67, d71 and d76 show a conspicuous card or sheet. That is evidence for parked shows only. Small personal kit is particularly undercounted through glass. Rows include plausible companions to observed equipment, not claims that all were seen.
+**How often.** These are qualitative expectations to guide selection, not survey frequencies. C = commonplace, O = occasional and R = unusual in the indicated setting. W = general work, N = nights away, S = decorated or show, J = specialist job. Thus C/J means typical for that job, not for every truck. Assume one unless a pair or set is indicated. In the 12 selected d views above, at least six (d34, d47, d53, d67, d71 and d76) show a conspicuous card or sheet. That is evidence for parked shows only. Small personal kit is particularly undercounted through glass. Rows include plausible companions to observed equipment, not claims that all were seen.
 
 **Dimensions** are nominal occupied sizes, with P as above. Flat faces give width × height, cylindrical objects diameter × height, soft objects their folded or stated size. Allow extra hand, lid, wire and bracket space. A tray lip locates a cup, but does not secure an appliance. Stow loose, hot, sharp and heavy things before travel. All dash positions remain subject to the visibility and restraint checks above.
 
@@ -343,4 +345,41 @@ Zoom d76 to distinguish a long framed sign, two small trophies and a tall event 
 **Putting the kit together.** A radio generally brings a hand piece and lead. A cradle can stand empty, a loose tablet cannot float at driving height. The coffee pot needs headroom to fill it and space to lift out. A 445-wide oven with 50 clear on either side already needs 545 inside, before trim. Show slack in the handset coil and curtain centre, keep the microphone hook visible when lifted. At close range show the rubber suction lip, clear gap behind a sign, cable bend at a plug, latch tongue, compressed mat under a foot and small hollow around a button.
 
 Keep population independent of the refit. Empty leaves factory fittings. A few might add 05, 07, 23–24 and 94. Lived-in adds a coherent meal, sleep or job group. Full fills remaining suitable pockets, with no second appliance occupying the same drawer. A bottle in an 88-wide slot has no allowance for its 88 body or the holder ribs. A drawer face can fit even when there is no aisle left to pull it open. Explain which space has run out.
+
+## Five degrees of refit
+
+| Step | What changes | What still gives the cab away |
+|---|---|---|
+| 1 · As delivered | Choose the factory floor, wheel, handed dash, seat bases, bed count and storage. Fit stock cloth and hard trim. | Exposed joints, standard switch blanks, matched mouldings, uncovered roof shell or factory liner. |
+| 2 · Set up for work | Clip in equipment, add retained mats, document storage, sun and sleep curtains and a removable shelf where clear. | Same seats, panel cut lines and storage volumes. A heavily used work cab can stop here. |
+| 3 · Personal retrim | Re-cover wheel and seat panels, bind mats, sew coordinated drapes and replace selected door inserts. Add personal lighting and names where suitable. | Original foam profiles, locker doors and console still recognisable. No space gained by a wrap. |
+| 4 · Built-in refit | Change seat profile or base, fit a shaped console, refrigerator, media or meal station, padded liner and integrated wiring. | Original shell and sleeping arrangement remain. Recheck drawer access, power, service panels, head clearance and weight support. |
+| 5 · Fully redone | Rework dash faces, door cards, all visible textile surfaces and roof. Build coordinated rear storage, lounge or sleeper, inset lighting and sound. | Retain structure, driving controls, restraints, vents, access and view. A spare, flat leather interior can be as extensive a rebuild as full button tufting. |
+
+## Ten whole interiors
+
+These are original combinations. Handedness is an example, kit numbers refer to the inventory. Keep each choice independently replaceable. A matching seam or repeated material is enough to tie two areas together. Avoid repeating a motif on every surface.
+
+| Set and step | Driving area and floor | Roof, rear, storage and light | Personal load and limits |
+|---|---|---|---|
+| 1 · Town rounds · 1 | Short day, right drive, small four-spoke, straight dash and low tray, blue-speckled cloth singles, dark rib rubber over high hump | Thin grey liner, open header, rear window, simple dome light, no bed or fridge | 05, 93–94. Light heel polish. Keep door-to-seat route clear. |
+| 2 · Night trunk · 1 | High sleeper, left drive, button wheel, digital brow, charcoal air seats, open cups, low crown and thin bound mats | Moulded roof, header flaps, fixed 815-deep lower and 700 upper, under-bed drawer fridge, dark blackout pair, two reading lights | 07, 16, 43, 57, 73–76. Keep right side drawer accessible with bunk down. |
+| 3 · Quarry shift · 2 | Short site cab, left drive, thick four-spoke, angled wing, wipeable seat edges, lever and rib floor around +440 cover | Thin washable roof, net shelf, narrow rear shutter if seat permits, work lamp, no sleeping furniture | 10, 82–85, 89–92. Mud at step and driver heel. Keep lid free and helmet restrained. |
+| 4 · Crew van · 2 | Long crew, right drive, straight dash, four-spoke, cloth driver and divided passenger bench, rubber aisle | Felt roof, front lockers, rear bench, multiple coat hooks, separate rear entry light and roller blind | 07, 12, 21, 84, 90, 94. Boxes below seats only where anchors and tools permit. No lounge across rear doors. |
+| 5 · Winter crossing · 3 | Scandinavian influence, left drive, button rim and high seats in black and brown with one ice-blue double seam, split dash, level loop carpet | Plain grey moulded roof, dark upper underside, fixed lower, sliding lockers, fridge drawer, pale-edged dark drape, two warm spots | 08, 16, 23–24, 57, 71, 74, 81. Repeat seam on door and bed lip. No hanging objects in front. |
+| 6 · Market nights · 3 | Dutch working sleeper, left drive, cream rim and centre fascia, tan ribbed seats, moulded tunnel in bound chocolate carpet, short selector | Existing lower bed and storage retained, russet plush curtains, pale roof inserts, small reading lamp, passenger contour table | 01, 05, 29–30, 51, 55–56, 81. Park to show fringe and plate. Boot dust ends at step. |
+| 7 · Cross-channel · 4 | British right drive, button wheel, dark cocoa grip and arm pads, light flat leather seats, padded level aisle, passenger slide table on left | High roof, cream shallow liner, rear lower bunk, vented overhead galley beside lockers, drawer cooler, shaded reading pool, dark divider | 08, 13, 15–16, 27, 37, 58, 79. Reserve cabinet depth and swing screen away before opening fridge. |
+| 8 · Long bonnet · 4 | American influence, left drive, thin bright slotted wheel, modular burl dash and raised rings, floor stick, channel seats, protected painted floor | Separate deep sleeper, cream quilt and coloured buttons on door and roof, upper shelf, fixed lower, upright cooler and small domed amber lamps | 29–31, 37, 47, 67, 73. Keep gear sweep free. Requires real sleeper depth. Drop upright cooler first in a short shell. |
+| 9 · Pearl room · 5 | Italian influence, left drive, two-tone grip, satin fascia, perforated white inserts with dark green edges, low cups and flat bound floor | Deep cream tufted roof and walls with glass-like centres, green lined drapes, split reclining lower, matching locker fronts instead of upper bed, dim indirect strips and spots | 37, 45–46, 52, 57, 71. Show light on at rest. Leave seat airbag seams and speaker faces unquilted. |
+| 10 · Curved saloon · 5 | Dutch old-school influence, left drive, round rim, painted ivory return below matte top, oxblood piped seats, fitted red pile on low rise | Long show shell, rolled pale roof with inset lights, bowed showcase over matching sofa, removable pedestal table, side fridge if clear, red plush side folds | 22 only as alternative to pedestal, 45, 51, 55–56, 63, 65. Parked lounge. No upper bunk, no claim of extra travelling seats or full bed. |
+
+**Working show truck cross-check.** Compare c93 and d67 with the [driver interview](https://www.truckstar.nl/interviews-met-chauffeurs-uit-de-categorie-losgestort-vervoer/), [family haulage account](https://www.trailer.se/artikel/jordnara-scania-forare) and [on-road owner feature](https://www.youtube.com/watch?v=WdXAu3I0-nM). The orange Dutch truck works in potatoes and onions. Its light-catching seat and roof and show card are consistent with regular cleaning after dusty work. This supports separating use, dirt and extent of refit. It does not establish that the fittings were unchanged between articles and festival. For c92 and d71 see the [festival awards](https://www.truckstar.nl/alle-prijzen-showtrucks-2025/). For a directly documented US owner-driver see the 2024 account above.
+
+**Fit across the range.** Treat the 19 shell variants in the [cab comparison](../REF-inside.md#what-the-project-shells-allow) as different spaces, in both driving hands. On short day cabs keep the trim recipe but omit rear living furniture. Long day gains shallow storage before a bed. A low sleeper loses hanging depth first. High and extra high gain header volume, not floor length. Reserve the low-entry crossing and the crew door paths. Recheck the separate sleeper opening on a bonnet cab. Preserve the size of the driver, controls and loose kit. For a random variation, hold the working layout, two field colours and one accent, vary compatible cloth, storage contents and wear. Save individual overrides with a personal set. If a collision persists, say which requested item and which moving part compete.
+
+## Limits of this reading
+
+- The linked photos show visible shapes and placements. The regional accounts and specifications were read as text. The 91 counted views exclude those articles' galleries. Reflections, covers and seat position hide fittings. Ownership comes from reporting, not the appearance of a cab.
+- Dimensions marked P apply to the cited objects only. Other dimensions, fitting methods for loose kit, wear development and prevalence bands are design estimates. No surveyed fleet frequencies, certified installations, electrical approvals or legal clearance for a particular road use.
+- Findings only. No app change, branch or test run. The brief specified GPT-6.3 Astra · High. This session identifies Codex, GPT-6 family, without a verifiable picker variant or effort. High effort suits comparing photographs with specifications and reconciling fit differences.
 
