@@ -6846,6 +6846,22 @@
    "code": "f27ab425159036d1"
   },
   {
+   "id": "scene.falling_water",
+   "title": "Surroundings maker: a waterfall and a weir on a stream, made as the Water step makes them",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor, 7 Water: a stream down a slope behind the test crane, two drops made in it (2 m and 1 m, the function the click calls), a waterfall at the first and a weir with a gate at the second (the time), one setting changed, saved and opened again with the same falls; rendered small (processor, draft): judge white water falling over dark rock with foam below it, a concrete weir further down, no gap in the river",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "falling_water_line",
+   "code": "1c6df962f91af9f3"
+  },
+  {
    "id": "scene.road_interchange",
    "title": "Outdoor > Roads: a motorway with an interchange, and a bridge",
    "since": "0.2.729",
@@ -8910,6 +8926,7 @@
   "edits_kept",
   "faces_painted",
   "faces_undo",
+  "falling_water_line",
   "files_model_name",
   "files_name",
   "find_in",
@@ -9706,6 +9723,7 @@
    "maker.generate",
    "maker.beach",
    "maker.real_place",
+   "scene.falling_water",
    "scene.road_interchange",
    "scene.beach_waves",
    "maker.real_place_far",
@@ -10379,6 +10397,7 @@
     "maker.generate",
     "maker.beach",
     "maker.real_place",
+    "scene.falling_water",
     "scene.road_interchange",
     "scene.beach_waves",
     "maker.real_place_far",
@@ -10514,6 +10533,7 @@
     "tour.outdoor_buildings",
     "tour.road_interchange",
     "tour.water_edge",
+    "tour.falling_water",
     "tour.moving_water",
     "tour.outdoor_beach",
     "tour.real_place",
@@ -11249,6 +11269,7 @@
    "maker.generate",
    "maker.beach",
    "maker.real_place",
+   "scene.falling_water",
    "scene.road_interchange",
    "scene.beach_waves",
    "maker.real_place_far",

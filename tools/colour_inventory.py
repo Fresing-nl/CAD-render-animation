@@ -498,6 +498,9 @@ PLACES = {
     B + "maker_roads_view.py": row("A road's points in the 3D view: middle line and light form blue (red where it cannot be), "
         "points blue / yellow (pinned) / orange (under the mouse), each over a dark one", "on the 3D view", "no", FINE,
         "Every line and point carries its own dark under-line: readable on a light 3D view too."),
+    B + "maker_falls_view.py": row("The marks where a river drops: blue (the picked one orange, its height white with a dark "
+        "shadow), each over a dark edge; maker_site_view's own colours", "on the 3D view", "no", FINE,
+        "Task 0850b: every mark carries its own dark edge: readable on a light 3D view too."),
     B + "maker_roads.py": row("The lines, cycle paths, setts, verges of roads and junctions (materials' colours)", "n/a", "no", OUT_,
         "Task 0629d: render content."),
     K + "road_look.py": row("Road signs, bollards, lamps and flower beds of a junction (their colours in the render)", "n/a", "no",
@@ -506,6 +509,8 @@ PLACES = {
         "no", FINE, "A map's legend colours over the map's own picture (content)."),
     B + "ui_maker_site.py": row("The problem row in the theme's alert red", "panel", "yes", FINE, "The theme's own colour."),
     B + "maker_car_park.py": row("Car parks: ground, lines, concrete, cars (materials' colours)", "n/a", "no", OUT_, "Task 0895c: render content."),
+    B + "ops_maker_falls.py": row("Make a drop's dot on the river: drawn by ops_maker_water's own colours; its .pixels() is a "
+        "distance, no picture", "on the 3D view", "no", FINE, "As ops_maker_water.py."),
     B + "ops_maker_car_park.py": row("Clicks on the 3D view (an outline, a surface): drawn by ops_maker_water's own colours; its .pixels() is a "
         "distance, no picture", "on the 3D view", "no", FINE, "As ops_maker_water.py."),
     # --- task 0904c, 30 Dec 2026 --------------------------------------------------------------------------------------

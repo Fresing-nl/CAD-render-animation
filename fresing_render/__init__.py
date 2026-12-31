@@ -359,6 +359,8 @@ def register():
     maker_roads_view.register()              # task 0629c: a road's points taken hold of in the view
     from .blender import maker_rails_view
     maker_rails_view.register()              # task 0904c: … and a railway track's
+    from .blender import maker_falls_view
+    maker_falls_view.register()              # task 0850b: the marks where a river drops, a click picks one
     from .blender import maker_looks
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
     from .blender import maker_simple
@@ -592,6 +594,8 @@ def unregister():
     maker_roads_view.unregister()
     from .blender import maker_rails_view
     maker_rails_view.unregister()
+    from .blender import maker_falls_view
+    maker_falls_view.unregister()
     maker_site.unregister()
     from .blender import maker_looks
     maker_looks.unregister()
