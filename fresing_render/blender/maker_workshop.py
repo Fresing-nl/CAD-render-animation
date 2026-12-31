@@ -347,7 +347,7 @@ def looks_kept(scene=None):
 def _new_mesh(name: str):
     """An empty mesh; while many are made (``looks_kept``) with every kind's slot from the start (copied: 31 slots added one
     by one took 1.3 ms a part in a town)."""
-    if not _KEPT:
+    if not _KEPT or name.startswith(PREFIX + "yard "):     # a yard slab needs none of a hall's looks (``write_mesh``)
         return bpy.data.meshes.new(name)
     if _SLOTS[0] is None:
         _SLOTS[0] = bpy.data.meshes.new("FR workshop slots")
