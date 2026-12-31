@@ -97,12 +97,34 @@ def within(start: str, choices: dict) -> dict:
     return dict(sorted(out.items(), key=lambda q: q[0] != "to_legs"))
 
 
+MUD = {"wear": "muddy"}
+CLOSE = {                                                              # {kind: close looks at what round 2 added: (words, start, choices, where; from which way; metres across)}
+    "site": [("Close: the fork carriage, its lock and the couplings", "site_17m", {"to_tip": -20, "to_raise": 10}, "4.75 0 2.3;-.55 1 .35;1.7"), ("Close: the front axle at full lock", "site_17m", {"to_steer": 36}, ".1 .75 .66;1 .75 .30;1.7"),
+             ("After a wet week on the site", "site_17m", MUD, FRONT)],
+    "turning": [("Close: two legs cross under the machine", "rotating_25m", {"to_legs": 100}, "1.0 0 .45;1 .35 .22;3.6"), ("Close: a foot on the ground", "rotating_25m", {"to_legs": 100}, "1.0 2.45 .3;.9 .8 .45;1.4"), ("After a wet week on the site", "rotating_25m", MUD, FRONT)],
+    "compact": [("Close: the steering at the front axle", "compact_4m", {"to_steer": 25}, ".05 .2 .45;1 .35 .12;1.4"), ("Close: the driver's place", "compact_4m", {}, "-.25 .3 .95;-.35 1 .75;1.3"), ("After a wet week", "compact_4m", MUD, FRONT)],
+    "farm": [("Close: the trailer's jaw at the rear", "farm_9m", {}, "-3.55 0 .7;-1 .55 .35;1.5"), ("Close: the rear axle and wheel", "farm_9m", {"to_steer": 25}, "-2.75 .7 .65;-1 .75 .25;1.8"), ("After a wet week", "farm_9m", MUD, REAR)],
+    "farm_old": [("Close: the boom hoses at their bracket", "farm_old_6m", {"to_raise": 20}, "-2.4 0 1.8;-.5 1 .5;1.8"), ("After a wet week", "farm_old_6m", MUD, FRONT)],
+    "heavy": [("Close: the boom's nose, cylinder and carriage", "heavy_23t", {"to_raise": 30, "to_extend": 20}, "3.5 0 6.3;.35 1 .2;2.4"), ("Close: the steering at the front axle", "heavy_23t", {"to_steer": 25}, ".05 .4 .75;1 .5 .10;2.2"), ("After a wet week", "heavy_23t", MUD, FRONT)],
+    "scissor": [("Close: arms, pins and the cable between them", "scissor_6m", {"to_lift": 40}, "-.35 0 1.7;.55 1 .25;1.5"), ("Close: the panel on the chassis and the steering", "scissor_6m", {"to_steer": 60}, "-.6 -.4 .3;.3 -1 .25;1.3"), ("Close: the ladder and gate of the wide one", "scissor_10m", {}, "-2.0 0 1.3;-1 .5 .35;2.4")],
+    "scissor_old": [("Close: arms, pins and the cable between them", "scissor_old_8m", {"to_lift": 40}, "-.4 0 2.2;.55 1 .25;1.8")],
+    "scissor_rough": [("Close: the front wheel on its king pin", "scissor_rough_13m", {"to_steer": 30}, "0 .8 .45;.9 -.25 .25;1.3"), ("Close: arms and oil lines", "scissor_rough_13m", {"to_lift": 40}, "-1.2 0 2.6;.5 1 .2;2.6"), ("After a wet week on the site", "scissor_rough_13m", MUD, FRONT)],
+    "mast": [("Close: the sections and the chains' wheels", "mast_6m", {"to_lift": 50}, "-.95 0 3.0;-.6 1 .35;1.6")],
+    "bent": [("Close: the slides, their pads and the hoses", "bent_14m", {"to_raise": 20, "to_extend": 40}, "1.3 0 3.0;.5 1 .3;2.0"), ("Close: the way into the basket", "bent_14m", {}, "3.8 .8 1.05;.2 1 .45;2.0"), ("Close: the steered axle at full lock", "bent_14m", {"to_steer": 34}, "-2.05 0 .55;-1 .3 .25;2.4")],
+    "straight": [("Close: the first slide with the hose track beside it", "straight_20m", {"to_raise": 10, "to_extend": 40}, "2.7 -.1 3.55;.5 -1 .3;2.2"), ("Close: the way into the basket", "straight_20m", {}, "5.7 1.1 1.05;.2 1 .45;2.2"), ("Close: the steered axle at full lock", "straight_20m", {"to_steer": 34}, "-2.55 0 .6;-1 .3 .25;2.6")],
+    "boom_old": [("Close: the slides and the hoses", "boom_old_12m", {"to_raise": 10, "to_extend": 40}, "2.7 0 3.35;.5 1 .3;2.0"), ("After a wet week on the site", "boom_old_12m", MUD, FRONT)],
+    "spider": [("Close: a foot on the ground", "spider_17m", {"to_legs": 100}, ".95 1.5 .25;.8 1 .5;1.2"), ("Close: the folded arms at the rear", "spider_23m", {}, REAR)],
+    "trailer": [("Close: the drawbar", "trailer_15m", {}, ".7 0 .65;.6 1 .5;1.7"), ("Close: the saddle that holds the arm on the road", "trailer_15m", {}, "-1.2 0 1.2;.5 1 .4;1.6")],
+}
+
+
+KINDS = [(i, t, about, shots + [(*q, False) for q in CLOSE.get(i, ())], z, src) for i, t, about, shots, z, src in KINDS]
 SAID = "More details, look at real ones."                              # the owner on the first page, 30 Dec 2026
 NEW: dict = {                                                         # {kind: [what is new since then, a line each]}
     "site": ["Inside the boom: chains over wheels that push the sections out and pull them back, hoses that fold and keep their length.", "A carriage you can look through: bright saddles on the rail, a locking bar with its lever, two couplings with red and blue caps.",
-             "Its front legs stand on their soles; they stood upside down before.", "Steering that really pushes, on both axles.", "Treads with holes, a rail to climb in by, lamps on yokes, a cooler behind the grille.",
+             "Its front legs stand on their soles; they stood upside down before.", "Steering that really pushes, on both axles, each wheel on upright pins. It can steer like a crab too.", "Both axles lie in cradles in the frame; one stood loose before.", "The fork carriage with its tipping cylinder clear at both ends of its way.", "Treads with holes, a rail to climb in by, lamps on yokes, a cooler behind the grille.",
              "In the cab: dials with needles, a level, signs on the switches, a chart that turns over, runners under the seat."],
-    "turning": ["Four legs in their own lanes, with yellow ends; the feet stay where they first touch while the machine is lifted.", "A ring with two races, a seal and a guard under the upper part.", "The lifting cylinder lies clear under the boom.", "Steering, carriage and cab as on the site ones."],
+    "turning": ["Four legs in their own lanes, with yellow ends; the feet stay where they first touch while the machine is lifted.", "A ring with two races, a seal and a guard under the upper part.", "The lifting cylinder lies clear under the boom; the hoses at its head go round without touching.", "Steering, carriage and cab as on the site ones."],
     "compact": ["Steering that really pushes: a cylinder across each axle, a rod to an arm on each wheel. When it drives, the rods go along.",
                 "The gear in the middle of each axle, a yoke with upright pins at each end, the shaft between the axles in its own lane.",
                 "The lift cylinder's pin goes from one side plate to the other. Cylinders are hollow, with a piston on the rod.",
@@ -113,12 +135,12 @@ NEW: dict = {                                                         # {kind: [
     "heavy": ["The same steering, in its own sizes; it turns a little less so that the rods stay clear of the rims.", "The valve block that holds the load on each large cylinder, with room for it in the boom's nose.", "The tail is open over the rear axle."],
     "scissor": ["A cable and oil hoses that go from arm to arm in loops and keep their length.", "Pins with a plate that keeps them, a gap you can see between the arms.", "Steering with a cylinder and two rods.", "A panel on the chassis with key, red button and meter."],
     "scissor_old": ["The same cable, hoses and pins.", "Its steering rod clear of the tyres."],
-    "scissor_rough": ["Cable, hoses and pins as on the electric one.", "Handrails that go on above the ladder, treads with teeth on the upper steps.", "Oil lines along the four legs."],
+    "scissor_rough": ["Cable, hoses and pins as on the electric one.", "Handrails that go on above the ladder, treads with teeth on the upper steps.", "Oil lines along the four legs.", "Each front wheel turns on a king pin inside its rim, with a fork that holds it; nothing held it before."],
     "mast": ["A cap round each wheel the chains run over.", "Yokes, cylinder and cover each have their room."],
-    "bent": ["Slides that really fit in each other: pads with a gap you can measure, no section stands in the next one.", "A cylinder in the boom that pushes the first slide.", "Steel pipes along the arms, hose bows round each knuckle, all with fittings at both ends.",
+    "bent": ["Slides that really fit in each other: pads with a gap you can measure, no section stands in the next one.", "A cylinder in the boom that pushes the first slide.", "Steel pipes along the arms, hose bows round each knuckle, all with fittings at both ends.", "Steering that really pushes: a cylinder across the axle, two rods, each wheel on upright pins.",
              "A basket with a real way in: a gate, or a bar that slides up. Eyes for the belt, a foot switch on the floor."],
-    "straight": ["Slides, pads, cylinder, pipes and basket as on the bent one.", "The large ones have a cylinder with tubes in tubes: one tube would not fit in the boom."],
-    "boom_old": ["Slides, hoses and basket as on the others."],
+    "straight": ["Slides, pads, cylinder, pipes, steering and basket as on the bent one.", "The large ones have a cylinder with tubes in tubes: one tube would not fit in the boom."],
+    "boom_old": ["Slides, hoses, steering and basket as on the others."],
     "spider": ["Its feet stand still on the ground while the legs lift it. The 17 m one has a shoe that slides, as the real one.", "Hoses to each leg with clamps and lamps.", "The arms and the basket as on the boom lifts."],
     "trailer": ["A saddle with rubber and a pin that holds the arm on the road.", "Feet that stand still, on a sliding shoe.", "The arms and the basket as on the boom lifts."],
 }
