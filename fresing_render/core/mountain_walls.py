@@ -266,6 +266,11 @@ def stones_relief(p, size, seed):
     return out
 
 
+def _spots(x, y, z, size, seed, more):
+    """Patches in space: on ground of any steepness as high as they are wide (a pattern in x and y alone runs down a wall as stripes)."""
+    return (MS.noise(x, y, size, seed, more) + MS.noise(x + 0.3 * y, z, size, seed + 1, more) + MS.noise(y - 0.3 * x, z, size, seed + 2, more)) / 1.5
+
+
 def tones(shape, p, bed=None, crack=None, face=None) -> np.ndarray:
     """The rock's colour (linear) at points: its layer, its block, fresh and old faces, water streaks down the wall;
     alpha: how far up the height lets grass grow on its ledges."""
@@ -275,7 +280,7 @@ def tones(shape, p, bed=None, crack=None, face=None) -> np.ndarray:
     if bed is None:
         b = np.mod(shape.bed(x, y, z), shape.bed_top[-1])
         bed = np.minimum(np.searchsorted(shape.bed_top, b, side="right"), len(shape.bed_top) - 1)
-    n = 0.7 * MS.noise(x + 0.5 * z, y - 0.5 * z, 95.0, shape.seed + 220, 2) + 0.8 * MS.noise(x + 0.5 * z, y - 0.5 * z, 26.0, shape.seed + 221, 3) + 0.4 * MS.noise(x - z, y + z, 3.1, shape.seed + 222, 2)
+    n = 0.7 * _spots(x, y, z, 95.0, shape.seed + 220, 2) + 0.8 * _spots(x, y, z, 26.0, shape.seed + 226, 3) + 0.4 * MS.noise(x - z, y + z, 3.1, shape.seed + 222, 2)
     if face is not None:
         n = n + 0.55 * (face - 0.45)
     up = np.clip(n, 0, 1)[:, None]
@@ -353,6 +358,37 @@ class Stones:
         return Stones(*(v[which] for v in (self.at, self.turn, self.size, self.shape, self.tone, self.cell)))
 
 
+def settle(s: Stones, mesh, square) -> Stones:
+    """Stones that lie on a drawn piece (``skin``) instead of on the bare ground below it, where that piece is."""
+    if mesh is None or not len(s):
+        return s
+    c = 0.5
+    v = np.asarray(mesh.v, float)
+    lo = v[:, :2].min(0) - 1.0
+    wide = int((v[:, 0].max() - lo[0]) / c) + 3
+    code = ((v[:, 1] - lo[1]) / c).astype(np.int64) * wide + ((v[:, 0] - lo[0]) / c).astype(np.int64)
+    order = np.argsort(code, kind="stable")
+    code, z = code[order], v[order]
+    bare = square.at(square.h, s.at[:, 0], s.at[:, 1])
+    at = s.at.copy()
+    for n in range(len(s)):
+        x, y = s.at[n, :2]
+        reach = min(max(0.35 * float(s.size[n]), 0.25), 2.0)
+        i0, i1 = int((x - reach - lo[0]) // c), int((x + reach - lo[0]) // c)
+        if i0 < 0 or i1 >= wide:
+            continue
+        got = []
+        for j in range(int((y - reach - lo[1]) // c), int((y + reach - lo[1]) // c) + 1):
+            a, b = np.searchsorted(code, (j * wide + i0, j * wide + i1 + 1))
+            q = z[a:b]
+            got.append(q[(q[:, 0] - x) ** 2 + (q[:, 1] - y) ** 2 < reach * reach])
+        q = np.concatenate(got)
+        q = q[np.abs(q[:, 2] - bare[n]) < 6.0]
+        if len(q):
+            at[n, 2] += np.percentile(q[:, 2], 30) - bare[n]
+    return Stones(at, *[getattr(s, f) for f in list(s.__dataclass_fields__)[1:]])
+
+
 def _stone_edits(s: Stones, edits) -> Stones:
     mine = {str(k): e for k, e in (edits or {}).items() if str(k).split("/")[0] in ("boulder", "stone")}
     if not mine:
@@ -384,6 +420,23 @@ def _throw(rect, per_m2, seed, cell):
     return x, y, MS._hash(i, j, 3, seed), i, j, per_m2 * cell * cell
 
 
+def _apart(x, y, size):
+    """Which stay so that no boulder stands in another: a smaller one goes where a larger one lies (whatever became of that one, so the
+    answer depends on the neighbours only)."""
+    c = 8.0
+    at: dict = {}
+    key = list(zip(np.floor(x / c).astype(int).tolist(), np.floor(y / c).astype(int).tolist()))
+    for n, q in enumerate(key):
+        at.setdefault(q, []).append(n)
+    ok = np.ones(len(x), bool)
+    for n, (i, j) in enumerate(key):
+        for o in [o for a in (i - 1, i, i + 1) for b in (j - 1, j, j + 1) for o in at.get((a, b), ())]:
+            if o != n and (size[o], x[o]) > (size[n], x[n]) and math.hypot(x[o] - x[n], y[o] - y[n]) < 0.55 * (size[o] + size[n]):
+                ok[n] = False
+                break
+    return ok
+
+
 def stones(shape, square, eyes=(), near: float = 45.0, most: int = 200_000, edits=None) -> Stones:
     """Boulders all over the square (large ones at the scree's foot, some below every wall) and, within ``near`` m of
     ``eyes``, the scree's own stones."""
@@ -410,7 +463,21 @@ def stones(shape, square, eyes=(), near: float = 45.0, most: int = 200_000, edit
         w = r < want
         q = MS._hash(i[w], j[w], 4, seed + 301)
         size = k.stone[1] * (0.7 + 2.6 * q ** 4)
-        lay(x[w], y[w], size, i[w], j[w], 0.22, 0)
+        w = np.flatnonzero(w)
+        ok = _apart(x[w], y[w], size)
+        if square.off is not None:
+            for a in range(9):
+                t, rad = 6.2832 * a / 8, (0.6 * size + 0.5) * (a < 8)
+                ok &= square.at(square.off, x[w] + rad * math.cos(t), y[w] + rad * math.sin(t)) < 0.05
+        w, size = w[ok], size[ok]
+        lay(x[w], y[w], size, i[w], j[w], 0.20 + 0.26 * turf[w] + 0.14 * MS._hash(i[w], j[w], 5, seed + 301), 0)       # (grass has grown up round it)
+    if k.field > 0:                                                             # block fields: stone against stone
+        cell = 1.35 * k.stone[1]
+        x, y, r, i, j, _one = _throw(square.rect, 1.0, seed + 305, cell)
+        w = np.flatnonzero(r < 0.8 * shape.field(x, y, square.at(square.slope, x, y)) * (1.0 - square.at(square.cover["ice"], x, y)))
+        if square.off is not None:
+            w = w[square.at(square.off, x[w], y[w]) < 0.02]
+        lay(x[w], y[w], k.stone[1] * (0.55 + 0.75 * MS._hash(i[w], j[w], 4, seed + 305)), i[w], j[w], 0.16, 100)
     for e in eyes:
         rect = (max(e[0] - near, square.rect[0]), max(e[1] - near, square.rect[1]), min(e[0] + near, square.rect[2]), min(e[1] + near, square.rect[3]))
         if rect[0] >= rect[2] or rect[1] >= rect[3]:
@@ -421,6 +488,8 @@ def stones(shape, square, eyes=(), near: float = 45.0, most: int = 200_000, edit
             x, y, r, i, j, _one = _throw(rect, 1.0, seed + 310 + no, cell)
             d = np.sqrt((x - e[0]) ** 2 + (y - e[1]) ** 2)
             scree = square.at(square.cover["scree"], x, y) + 0.10 * square.at(square.cover["soil"], x, y) + 0.02 * square.at(square.cover["turf"], x, y)
+            if square.off is not None:
+                scree = scree * (square.at(square.off, x, y) < 0.05)
             w = (d < near * reach) & (r < 0.85 * scree * (1.0 - MS.smooth(0.7, 1.0, d / (near * reach))))
             q = MS._hash(i[w], j[w], 4, seed + 310 + no)
             lay(x[w], y[w], lo + (hi - lo) * q ** 2, i[w], j[w], 0.12, 20 + 20 * no)
@@ -455,6 +524,7 @@ def glacier(shape, square, edge: float = 1.0) -> Mesh | None:
     n = max(int(round(24.0 / square.step)), 1)
     s = MS._blur(square.h, n)
     gy, gx = np.gradient(s, square.step)
+    ly, lx = np.gradient(MS._blur(s, 3 * n), square.step)                  # which way the whole of it flows
     yy, _ = np.gradient(gy, square.step)
     _, xx = np.gradient(gx, square.step)
     side = MS._blur(ice, n)
@@ -463,6 +533,8 @@ def glacier(shape, square, edge: float = 1.0) -> Mesh | None:
         return MS._parts(lambda u, v: g.grid(q, u, v, "line"), len(p), p[:, 0], p[:, 1])
     fx, fy = at(gx), at(gy)
     q = np.sqrt(fx * fx + fy * fy) + 1e-6
+    fx, fy = at(lx), at(ly)
+    fx, fy = fx / (np.hypot(fx, fy) + 1e-6) * q, fy / (np.hypot(fx, fy) + 1e-6) * q
     fx, fy = fx / q, fy / q
     over = MS.smooth(0.0006, 0.004, -at(xx + yy)) + MS.smooth(0.30, 0.55, q)       # it bends over: the ice tears
     rim = np.clip(at(side), 0, 1)
@@ -478,9 +550,20 @@ def glacier(shape, square, edge: float = 1.0) -> Mesh | None:
     deep = np.maximum(w1, 0.7 * w2)
     inside = MS.smooth(0.1, 0.8, at(ice.astype(float)))
     base = MS._parts(lambda u, v: g.grid(square.h, u, v), len(p), p[:, 0], p[:, 1])
-    v = np.column_stack([p[:, 0], p[:, 1], base + inside * (0.5 + 0.35 * MS.noise(p[:, 0], p[:, 1], 14.0, shape.seed + 406, 2) - 5.5 * deep) - 0.3 * (1 - inside)])
-    cross, _s = MS._stripes(X, Y, -fy, fx, 70.0, shape.seed + 407)
-    dirt = np.clip(MS.smooth(0.80, 0.97, cross) * 0.8 + 0.5 * along, 0, 1) * (1 - deep)
+    # the stones the walls drop on it travel with it: grey sides, and dark bands that keep their distance from the margin
+    m = MS._parts(shape.ice_in, len(p), p[:, 0], p[:, 1])
+    sway = MS.noise(p[:, 0], p[:, 1], 420.0, shape.seed + 407, 2)
+    dirt = MS.smooth(58.0, 8.0, m + 22.0 * MS.noise(p[:, 0], p[:, 1], 45.0, shape.seed + 409, 3))
+    ridge = np.zeros(len(p))
+    for no, (at_, wide) in enumerate(((95.0, 15.0), (190.0, 24.0), (330.0, 11.0), (520.0, 30.0))):
+        off = np.abs(m + (12 + 0.10 * at_) * sway - at_ - 0.2 * at_ * float(MS._hash(np.array([no]), np.array([0]), 1, shape.seed + 410)[0]))
+        edge_ = off + 0.45 * wide * MS.noise(p[:, 0], p[:, 1], 16.0, shape.seed + 411 + no, 3)
+        there = MS.smooth(-0.55, 0.0, MS.noise(p[:, 0], p[:, 1], 900.0, shape.seed + 420 + no) + 0.2)
+        dirt = np.maximum(dirt, 0.95 * MS.smooth(wide, 0.35 * wide, edge_) * there)
+        ridge = np.maximum(ridge, MS.smooth(1.3 * wide, 0.0, off) * there)
+    dirt = np.clip(dirt, 0, 1) * (1 - 0.8 * deep)
+    lump = 0.9 * MS.noise(p[:, 0], p[:, 1], 34.0, shape.seed + 406, 3) + 0.55 * np.abs(MS.noise(p[:, 0], p[:, 1], 9.0, shape.seed + 412, 3)) * (edge < 3.0)
+    v = np.column_stack([p[:, 0], p[:, 1], base + inside * (0.5 + lump + 2.2 * ridge - 5.5 * deep) - 0.3 * (1 - inside)])
     snow = np.clip(at(square.cover["snow"]) + MS.smooth(-0.1, 0.5, MS.noise(p[:, 0], p[:, 1], 90.0, shape.seed + 408, 3)
                    + (p[:, 2] + shape.above - _ice_line(shape)) / 350.0), 0, 1)
     under = np.where(MS._blur((ice > 0.5).astype(float), 2) > 0.98, 7.0, 0.0)

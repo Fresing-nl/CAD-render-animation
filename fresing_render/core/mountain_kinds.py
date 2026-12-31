@@ -46,6 +46,7 @@ class Kind:
     scree_deg: tuple = (27.0, 38.0)         # the slopes it lies on
     stone: tuple = (0.12, 0.9)              # m: the stones of the scree, small … large
     blocks: float = 6.0                     # large blocks per 1000 m2 of scree's foot
+    field: float = 0.0                      # block fields on gentle slopes: share of the land they take
     ledge: float = 0.5                      # grass on the ledges of the walls
     snow: float = 1.0                       # 0 = never any
     snow_shift: float = 0.0                 # m its snow lies higher (+) or lower than its latitude says
@@ -75,7 +76,7 @@ KINDS: dict[str, Kind] = {k.id: k for k in (
          "Split grey gneiss and slate, cracks a hand wide, orange and grey-green lichen.",
          gully=(120.0, 52.0, 24.0), cut=(0.13, 0.12, 0.09), crest=1.0, vee=0.85, soil=(33.0, 43.0), wall=49.0,
          beds=((9.0, 0.7), (5.0, 0.35), (12.0, 0.9), (4.0, 0.3)), stairs=((30.0, 0.8), (18.0, 0.4)), bed_share=0.25, dip=(38.0, 160.0), fold=30.0,
-         joint=(11.0, 3.6, 1.2), tilt=0.75, plates=0.4, stick=3.6, upright=1.5, scree=0.9, stone=(0.10, 1.0), blocks=7.0, ledge=0.45, ice=True,
+         joint=(11.0, 3.6, 1.2), tilt=0.75, plates=0.4, stick=3.6, upright=1.5, scree=0.9, stone=(0.10, 1.0), field=0.05, blocks=7.0, ledge=0.45, ice=True,
          wood=(("spruce", 0.55), ("larch", 0.45)), woods=0.7, dwarf=(("dwarf_pine", 0.7), ("juniper", 0.3)),
          rock=((0.205, 0.188, 0.166), (0.330, 0.305, 0.270), (0.080, 0.076, 0.072)), lichen=((0.150, 0.130, 0.060), 0.22),
          scree_col=(0.245, 0.232, 0.212)),
@@ -85,9 +86,9 @@ KINDS: dict[str, Kind] = {k.id: k for k in (
          "Banded grey gneiss, rounded edges, moss in the cracks.",
          gully=(170.0, 66.0, 28.0), cut=(0.14, 0.12, 0.07), crest=0.3, vee=1.15, soil=(42.0, 54.0), wall=53.0,
          beds=((14.0, 0.8), (3.0, 0.4)), stairs=((44.0, 0.95), (15.0, 0.2), (70.0, 1.0), (20.0, 0.25)), bed_share=0.6, dip=(13.0, 300.0), fold=45.0,
-         joint=(17.0, 6.0, 1.6), tilt=0.5, plates=0.35, stick=3.2, upright=1.6, smooth=0.12, scree=0.5, stone=(0.2, 1.8), blocks=9.0, ledge=0.85,
+         joint=(17.0, 6.0, 1.6), tilt=0.5, plates=0.35, stick=3.2, upright=1.6, smooth=0.12, scree=0.8, stone=(0.2, 1.8), field=0.03, blocks=9.0, ledge=0.85,
          tree_shift=-150.0, wood=(("silver_birch", 0.75), ("spruce", 0.25)), woods=0.6, dwarf=(("mountain_birch", 0.6), ("dwarf_birch", 0.4)), stream=2.2e4,
-         rock=((0.165, 0.160, 0.154), (0.280, 0.272, 0.262), (0.045, 0.045, 0.047)), lichen=((0.085, 0.090, 0.055), 0.4), streak=0.6,
+         rock=((0.145, 0.140, 0.134), (0.235, 0.228, 0.218), (0.040, 0.040, 0.042)), lichen=((0.085, 0.090, 0.055), 0.4), streak=0.6,
          scree_col=(0.185, 0.180, 0.172), turf=((0.062, 0.088, 0.024), (0.125, 0.118, 0.045))),
     Kind("british_hills", "Scottish and Welsh hills",
          "Long rounded backs of brown and green without a tree, broken by a few dark crags.",
@@ -95,7 +96,7 @@ KINDS: dict[str, Kind] = {k.id: k for k in (
          "Rough dark rock with pale lichen rings, tussocks between.",
          gully=(110.0, 48.0, 20.0), cut=(0.10, 0.08, 0.05), crest=0.15, vee=1.35, soil=(33.0, 43.0), wall=45.0,
          beds=((7.0, 0.8), (6.0, 0.35), (4.0, 0.7), (9.0, 0.3)), stairs=((22.0, 0.85), (18.0, 0.25)), bed_share=0.45, dip=(14.0, 120.0), fold=18.0,
-         joint=(7.0, 2.6, 0.9), tilt=0.6, plates=0.3, stick=3.0, upright=1.1, scree=0.55, stone=(0.08, 0.6), blocks=4.0, ledge=0.9,
+         joint=(7.0, 2.6, 0.9), tilt=0.6, plates=0.3, stick=3.0, upright=1.1, scree=0.55, stone=(0.08, 0.6), field=0.04, blocks=4.0, ledge=0.9,
          tree_shift=-250.0, tree_width=120.0, wood=(("scots_pine", 0.6), ("silver_birch", 0.4)), woods=0.07, dwarf=(("heather", 0.7), ("bilberry", 0.3)), stream=2.5e4,
          rock=((0.105, 0.100, 0.094), (0.190, 0.182, 0.170), (0.042, 0.041, 0.042)), lichen=((0.300, 0.305, 0.270), 0.25), streak=0.5,
          scree_col=(0.175, 0.168, 0.160), turf=((0.082, 0.096, 0.030), (0.150, 0.118, 0.052))),
@@ -139,18 +140,18 @@ KINDS: dict[str, Kind] = {k.id: k for k in (
          "Narrow green blades of ridges and deep flutes, green to the very top, cloud on them.",
          "Upright green flutes side by side, bare brown rock only where it slid.",
          "Fern and moss over weathered red-brown basalt.",
-         gully=(85.0, 40.0, 19.0), cut=(0.20, 0.17, 0.12), crest=1.0, vee=0.7, soil=(56.0, 70.0), wall=62.0,
+         gully=(85.0, 40.0, 19.0), cut=(0.22, 0.20, 0.15), crest=1.0, vee=0.65, soil=(56.0, 70.0), wall=62.0,
          beds=((6.0, 0.7), (5.0, 0.35)), dip=(5.0, 90.0), fold=12.0,
          joint=(6.0, 2.4, 0.9), tilt=0.7, plates=0.15, stick=2.6, upright=1.4, scree=0.08, stone=(0.1, 0.8), blocks=1.0, ledge=1.0,
          snow=0.0, tree_shift=0.0, tree_width=500.0, wood=(("meranti", 0.35), ("kapok", 0.2), ("tree_fern", 0.25), ("fan_palm", 0.2)), woods=0.9, dwarf=(), stream=1.5e4,
          rock=((0.098, 0.070, 0.050), (0.165, 0.120, 0.085), (0.034, 0.028, 0.024)), lichen=((0.050, 0.068, 0.020), 0.6), streak=0.5,
-         scree_col=(0.130, 0.092, 0.066), turf=((0.036, 0.068, 0.012), (0.072, 0.098, 0.020)), soil_col=(0.150, 0.066, 0.036)),
+         scree_col=(0.130, 0.092, 0.066), turf=((0.028, 0.055, 0.011), (0.060, 0.080, 0.020)), soil_col=(0.150, 0.066, 0.036)),
     Kind("wooded_range", "Low wooded range",
          "Soft dark backs one behind the other, wood to the top, meadows in the valley.",
          "One roof of trees; a few block fields and small crags look out of it.",
          "Mossy rounded granite blocks, brown leaves.",
          gully=(140.0, 58.0, 24.0), cut=(0.08, 0.06, 0.03), crest=0.0, vee=1.5, soil=(38.0, 48.0), wall=46.0,
-         joint=(5.0, 2.2, 0.9), tilt=0.45, plates=0.1, stick=2.4, upright=0.8, smooth=0.35, scree=0.2, stone=(0.3, 1.6), blocks=4.0, ledge=0.9,
+         joint=(5.0, 2.2, 0.9), tilt=0.45, plates=0.1, stick=2.4, upright=0.8, smooth=0.35, scree=0.2, stone=(0.3, 1.6), field=0.07, blocks=4.0, ledge=0.9,
          tree_shift=0.0, wood=(("spruce", 0.45), ("beech", 0.35), ("silver_fir", 0.2)), woods=0.9, dwarf=(("bilberry", 1.0),), stream=3.0e4,
          rock=((0.175, 0.160, 0.142), (0.265, 0.245, 0.215), (0.070, 0.066, 0.060)), lichen=((0.075, 0.095, 0.028), 0.6), streak=0.4,
          scree_col=(0.200, 0.188, 0.168), turf=((0.070, 0.100, 0.024), (0.135, 0.130, 0.045))),

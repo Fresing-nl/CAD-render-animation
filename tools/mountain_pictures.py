@@ -20,13 +20,13 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 
 import numpy as np
 
-VIEWS = ("valley", "slope", "close", "air", "low")
+VIEWS = ("valley", "slope", "close", "air", "low", "ice", "up30")
 HALF = 1024.0
-SUN = {"valley": (30.0, 66.0), "slope": (33.0, 68.0), "close": (40.0, 55.0), "air": (28.0, 72.0), "low": (9.0, 75.0)}      # height, degrees from straight behind the eye
+SUN = {"up30": (31.0, 66.0), "ice": (36.0, 65.0), "valley": (30.0, 66.0), "slope": (33.0, 68.0), "close": (40.0, 55.0), "air": (28.0, 72.0), "low": (9.0, 75.0)}      # height, degrees from straight behind the eye
 AIR = {"desert_table": (0.92, 0.93, 1.0), "tropical": (0.80, 0.90, 1.0)}
 
 
-def window(pl, kind):
+def window(pl, kind, ice=False):
     """The 2 x 2 km of the place with the most height in it, well inside its edge."""
     n, step = pl.z.shape[0], pl.step
     w, best = int(2 * HALF / step), None
@@ -36,6 +36,9 @@ def window(pl, kind):
             q = pl.z[j:j + w, i:i + w]
             wet = 0.0 if pl.sea is None else float((q < pl.sea).mean())
             v = float(np.percentile(q, 99.5) - max(np.percentile(q, 2), -1e9 if pl.sea is None else pl.sea)) * (1.0 - 2.0 * max(wet - 0.35, 0))
+            if ice:                                                             # the most of a glacier that lies in a valley
+                gy, gx = np.gradient(q, step)
+                v = float((pl.ice[j:j + w, i:i + w] & (np.hypot(gx, gy) < 0.3)).mean())
             if best is None or v > best[0]:
                 best = (v, pl.x0 + i * step, pl.y0 + j * step)
     x, y = (round(v / 2) * 2.0 for v in best[1:])
@@ -65,7 +68,7 @@ def camera(view, shape, square, seed=1):
     X, Y, Z = x[ii], y[jj], H[jj, ii]
     deg, wall = square.slope[jj, ii], square.wall[jj, ii]
     dry = np.ones(len(X), bool) if shape.sea is None else Z > shape.sea + 1.5
-    if view in ("valley", "low") and shape.k.id == "volcano":                  # from its foot: the whole cone
+    if view in ("valley", "low", "up30") and shape.k.id == "volcano":                  # from its foot: the whole cone
         ny, nx = m.z.shape
         j, i = np.unravel_index(int(np.argmax(m.z)), m.z.shape)
         P = np.array([m.x0 + i * m.step, m.y0 + j * m.step])
@@ -83,7 +86,7 @@ def camera(view, shape, square, seed=1):
                     best = (score, q, g, a)
         _s, q, g, a = best
         return np.array([*q, g]), np.array([*q, g]) + 100.0 * np.array([-math.cos(a), -math.sin(a), math.tan(math.radians(9.0))]), 30.0
-    if view in ("valley", "low") and shape.k.id == "fjord_wall":               # from a boat, along the water: one side close, the other behind it
+    if view in ("valley", "low", "up30") and shape.k.id == "fjord_wall":               # from a boat, along the water: one side close, the other behind it
         best = None
         for i in np.flatnonzero(Z < shape.sea - 12)[::3][:160]:
             for a in np.linspace(0, 2 * math.pi, 24, endpoint=False):
@@ -97,7 +100,7 @@ def camera(view, shape, square, seed=1):
         _s, i, a, e = best
         eye = np.array([X[i], Y[i], shape.sea + 2.5])
         return eye, eye + 100.0 * np.array([math.cos(a), math.sin(a), math.tan(math.radians(float(np.clip(0.45 * e.max(), 4.0, 11.0))))]), 24.0
-    if view in ("valley", "low"):
+    if view in ("valley", "low", "up30"):
         lo = Z < np.percentile(Z[dry], 22)
         w = np.flatnonzero(dry & lo & (deg < 14))
         if shape.sea is not None and shape.k.id == "fjord_wall":                # from a boat
@@ -119,6 +122,30 @@ def camera(view, shape, square, seed=1):
         eye = np.array([X[i], Y[i], Z[i] + 1.7])
         up = math.radians(min(max(e * 0.45, 3.0), 13.0))
         return eye, eye + 100.0 * np.array([math.cos(a), math.sin(a), math.tan(up)]), 26.0
+    if view == "slope" and shape.k.woods > 0.85 and shape.k.wood:               # out over the wood: backs one behind the other
+        w = np.flatnonzero(dry & (Z > np.percentile(Z, 55)) & (deg < 40))
+        best = None
+        for i in w[:160]:
+            for a in np.linspace(0, 2 * math.pi, 16, endpoint=False):
+                r = np.arange(130.0, 4200.0, 35.0)
+                got = []
+                for d in (-0.4, -0.15, 0.1, 0.35):
+                    P, Q = X[i] + r * np.cos(a + d), Y[i] + r * np.sin(a + d)
+                    ok = (P > m.rect[0]) & (P < m.rect[2]) & (Q > m.rect[1]) & (Q < m.rect[3])
+                    if ok.sum() < 40:
+                        got.append(0.0)
+                        continue
+                    e = np.degrees(np.arctan2(m.grid(m.z, P[ok], Q[ok], "line") - Z[i] - 8.0, r[ok]))
+                    vis = e >= np.maximum.accumulate(e) - 1e-9
+                    n = np.flatnonzero(vis)
+                    backs = int((np.diff(n) > 6).sum())
+                    got.append(min(backs, 4) + 0.5 * min(max(-e[:8].max(), 0), 12.0) / 6.0 - 0.3 * max(e.max() - 8.0, 0) + ok.sum() / 60.0)
+                score = float(np.mean(got)) + 0.4 * math.sin(a)
+                if best is None or score > best[0]:
+                    best = (score, i, a)
+        _s, i, a = best
+        eye = np.array([X[i], Y[i], Z[i] + 1.7])
+        return eye, eye + 100.0 * np.array([math.cos(a), math.sin(a), -0.10]), 30.0
     if view == "slope":
         w = np.flatnonzero(dry & (Z > np.percentile(Z, 45)) & (Z < np.percentile(Z, 85)) & (deg > 18) & (deg < 34))
         best = None
@@ -138,10 +165,47 @@ def camera(view, shape, square, seed=1):
         eye = np.array([X[i], Y[i], Z[i] + 1.7])
         up = math.radians(np.clip(0.5 * e.max() - 1.0, -8.0, 12.0))
         return eye, eye + 100.0 * np.array([math.cos(a), math.sin(a), math.tan(up)]), 28.0
+    if view == "ice":                                                           # from the slope beside a glacier, up along it
+        ice = square.cover["ice"] * (square.slope < 24)
+        w = np.flatnonzero((square.cover["ice"][jj, ii] < 0.02) & (square.cover["snow"][jj, ii] < 0.1) & (deg < 42))
+        best = None
+        for i in w[:260]:
+            for a in np.linspace(0, 2 * math.pi, 16, endpoint=False):
+                r = np.arange(60.0, 1500.0, 25.0)
+                got = []
+                for d in (-0.35, -0.15, 0.05, 0.25):
+                    P, Q = X[i] + r * np.cos(a + d), Y[i] + r * np.sin(a + d)
+                    ok = (P > x[0]) & (P < x[-1]) & (Q > y[0]) & (Q < y[-1])
+                    if ok.sum() < 20:
+                        got.append(0.0)
+                        continue
+                    e = np.arctan2(square.at(H, P[ok], Q[ok]) - Z[i] - 1.7, r[ok])
+                    step = np.maximum(np.diff(np.maximum.accumulate(e), prepend=e[0]), 0)
+                    got.append(float((step * square.at(ice, P[ok], Q[ok])).sum()) if e[:4].max() < -0.1 else 0.0)
+                far_ = np.array([X[i] + 900 * math.cos(a), Y[i] + 900 * math.sin(a)])
+                rise = float(m.grid(m.z, far_[:1], far_[1:], "line")[0]) - Z[i] if m.rect[0] < far_[0] < m.rect[2] and m.rect[1] < far_[1] < m.rect[3] else -300.0
+                score = float(np.mean(got)) + 0.4 * float(np.min(got)) + 0.04 * math.sin(a) + 0.10 * min(max(rise, -300.0), 60.0) / 100.0
+                if best is None or score > best[0]:
+                    best = (score, i, a)
+        _s, i, a = best
+        eye = np.array([X[i], Y[i], Z[i] + 1.7])
+        return eye, eye + 100.0 * np.array([math.cos(a), math.sin(a), -0.13]), 26.0
     if view == "close":
+        if (dry & (wall > 0.9)).sum() <= 5:                                     # no crag of its own: its blocks in the wood
+            from fresing_render.core import mountain_walls as MW
+            st = MW.stones(shape, square)
+            q = st.at[:, :2]
+            ok = (q > np.array([x[0], y[0]]) + 60).all(1) & (q < np.array([x[-1], y[-1]]) - 60).all(1)
+            near = np.array([(st.size[np.hypot(*(q - c).T) < 14.0]).sum() if o else 0.0 for c, o in zip(q, ok)])
+            i = int(np.argmax(near + 0.5 * st.size * ok))
+            c = q[i]
+            g = float(square.at(H, c[:1], c[1:])[0])
+            eye = np.array([c[0] - 2.5, c[1] - 5.5, g + 1.7])
+            return eye, np.array([*c, g + 0.45 - 0.6]), 30.0
         gy, gx = np.gradient(H, square.step)
         best = None
-        for i in np.flatnonzero(dry & (wall > 0.9))[:900]:
+        steep = wall if (dry & (wall > 0.9)).sum() > 5 else np.where(dry, deg, 0) / max(deg[dry].max(), 1.0) + 0.02
+        for i in np.flatnonzero(dry & (steep > 0.9))[:900]:
             j, k = jj[i], ii[i]
             s = math.hypot(gx[j, k], gy[j, k])
             dx, dy = -gx[j, k] / s, -gy[j, k] / s
@@ -161,8 +225,8 @@ def camera(view, shape, square, seed=1):
     P = np.array([x[top[1] + 80], y[top[0] + 80], H.max()])
     best = None
     for a in np.linspace(0, 2 * math.pi, 24, endpoint=False):                   # look down on it, the horizon just out of the picture
-        q = P[:2] + 1500.0 * np.array([math.cos(a), math.sin(a)])
-        if (q < np.array(m.rect[:2]) + 200).any() or (q > np.array(m.rect[2:]) - 200).any():
+        q = P[:2] + min(1500.0, 0.42 * (m.rect[2] - m.rect[0])) * np.array([math.cos(a), math.sin(a)])
+        if (q < np.array(m.rect[:2]) + 40).any() or (q > np.array(m.rect[2:]) - 40).any():
             continue
         r = np.arange(100.0, 1400.0, 50.0)
         on = [(x[0] < P[0] + u * math.cos(a) < x[-1]) and (y[0] < P[1] + u * math.sin(a) < y[-1]) for u in r]
@@ -180,7 +244,7 @@ def sun_side(shape, eye, way, half, high, beside, lat):
     """The sun's direction (rad from east) that lights what the picture shows, from the side: a photographer waits for it."""
     m = shape.m
     a0, up = math.atan2(way[1], way[0]), math.atan2(way[2], math.hypot(way[0], way[1]))
-    got = []
+    got, spots = [], []
     for a in np.linspace(-0.8, 0.8, 9) * half:
         r = np.geomspace(8.0, 5000.0, 220)
         X, Y = eye[0] + r * math.cos(a0 + a), eye[1] + r * math.sin(a0 + a)
@@ -192,12 +256,20 @@ def sun_side(shape, eye, way, half, high, beside, lat):
             if len(hit) and r[ok][hit[0]] > 25.0:
                 n = np.array([-gx[hit[0]], -gy[hit[0]], 1.0])
                 got.append(n / np.linalg.norm(n))
+                spots.append((X[ok][hit[0]], Y[ok][hit[0]], z[hit[0]]))
     n = np.array(got) if got else np.array([[0, 0, 1.0]])
     best = None
-    for d in np.radians(np.arange(-85, 86, 10)):
+    for d in np.radians(np.arange(-100, 101, 10)):
         az = a0 + math.pi + d
         s = np.array([math.cos(az) * math.cos(high), math.sin(az) * math.cos(high), math.sin(high)])
         lit = n @ s
+        if spots:                                                               # … and no other mountain in the way
+            Q = np.array(spots)
+            t = np.arange(40.0, 2600.0, 35.0)[None]
+            U, V = Q[:, :1] + t * s[0], Q[:, 1:2] + t * s[1]
+            on = (U > m.rect[0]) & (U < m.rect[2]) & (V > m.rect[1]) & (V < m.rect[3])
+            h = m.grid(m.z, np.clip(U, m.rect[0], m.rect[2]).ravel(), np.clip(V, m.rect[1], m.rect[3]).ravel(), "line").reshape(U.shape)
+            lit = np.where((on & (h > Q[:, 2:] + 6.0 + t * s[2])).any(1), 0.0, lit)
         score = np.clip(lit, 0, 0.75).mean() + 0.25 * (lit > 0.08).mean() - 0.16 * abs(abs(d) - math.radians(beside)) + 0.06 * -math.sin(az) * (1 if lat >= 0 else -1)
         if best is None or score > best[0]:
             best = (score, az)
@@ -234,6 +306,29 @@ def haze(bpy, colour, reach, glow, sun):
                 mat.node_tree.links.new(n.outputs[0], o.inputs[0])
 
 
+def horizon(bpy, world, way, out):
+    """The sky's own colour just over the horizon where the eye looks: what far land fades into."""
+    sc = bpy.data.scenes.new("horizon")
+    sc.world = world
+    cam = bpy.data.objects.new("horizon", bpy.data.cameras.new("horizon"))
+    from mathutils import Vector
+    cam.rotation_euler = Vector((way[0], way[1], 0.03 * math.hypot(way[0], way[1]))).to_track_quat("-Z", "Y").to_euler()
+    cam.data.lens = 60.0
+    sc.collection.objects.link(cam)
+    sc.camera, r = cam, sc.render
+    r.engine, sc.cycles.device, sc.cycles.samples, sc.cycles.use_denoising = "CYCLES", "CPU", 16, False
+    r.resolution_x, r.resolution_y, r.resolution_percentage = 32, 4, 100
+    r.image_settings.file_format = "OPEN_EXR"
+    r.filepath = out + "_horizon.exr"
+    bpy.ops.render.render(write_still=True, scene=sc.name)
+    im = bpy.data.images.load(r.filepath)
+    c = np.array(im.pixels[:]).reshape(-1, 4)[:, :3].mean(0)
+    bpy.data.images.remove(im)
+    bpy.data.scenes.remove(sc)
+    os.remove(out + "_horizon.exr")
+    return c
+
+
 def plants(bpy, sc, shape, square, land, eye, way, half, rng, fast, valley=False):
     """A wood, low shrubs and grass by the shares the shape gives, as copies of the app's plants. How many."""
     from fresing_render.blender import maker_scatter as S
@@ -263,7 +358,7 @@ def plants(bpy, sc, shape, square, land, eye, way, half, rng, fast, valley=False
         p = np.column_stack([x0 + (i.ravel() + rng.random(i.size)) * c, y0 + (j.ravel() + rng.random(i.size)) * c])
         p = p[inside(p)]
         d = np.hypot(*(p - eye[:2]).T)
-        free = 45.0 if not (valley and k.woods > 0.55) else 110.0           # (seen from a clearing)
+        free = 110.0 if k.woods > 0.55 and (valley or k.woods > 0.85) else 45.0           # (seen from a clearing)
         p = p[(d > free) & (d < 5200.0)]
         gz = shape.m.grid(shape.m.z, p[:, 0], p[:, 1], "soft")
         rough = shape.cover(p[:, 0], p[:, 1], gz[0], gz[1], gz[2])["wood"]
@@ -291,7 +386,7 @@ def plants(bpy, sc, shape, square, land, eye, way, half, rng, fast, valley=False
                     add(pid, lod, np.column_stack([p[q], z[q] - 0.15]), size[q])
     # ---- shrubs and tufts near the eye
     n = 90000 if not fast else 24000
-    r = 130.0 * rng.random(n) ** 1.1
+    r = 130.0 * rng.random(n) ** 1.7
     a = rng.random(n) * 6.2832
     p = eye[:2] + np.column_stack([r * np.cos(a), r * np.sin(a)])
     p = p[inside(p) & (p[:, 0] > x0 + 5) & (p[:, 0] < x1 - 5) & (p[:, 1] > y0 + 5) & (p[:, 1] < y1 - 5)]
@@ -304,18 +399,18 @@ def plants(bpy, sc, shape, square, land, eye, way, half, rng, fast, valley=False
         p, z, d, own = p[w], z[w], d[w], {q: v[w] for q, v in own.items()}
     grass = [q for q in (GRASS.get(k.id) or ("sedge", "feather_grass", "dry_grass")) if q in known]
     if k.dwarf:
-        w = (rng.random(len(p)) < own["dwarf"] * own["turf"] * 0.10 * np.clip(0.3 + 2.0 * _noise(p, 9.0, 3), 0, 1.5)) & (d > (12.0 if valley else 26.0))
+        w = (rng.random(len(p)) < own["dwarf"] * own["turf"] * {"volcano": 0.012, "desert_table": 0.03}.get(k.id, 0.06) * np.clip(0.3 + 2.0 * _noise(p, 9.0, 3), 0, 1.5)) & (d > (9.0 if valley else 16.0) + 22.0 * rng.random(len(p)) ** 2)
         pick, at = rng.random(len(p)), 0.0
         for pid, s in k.dwarf:
             q = w & (pick >= at) & (pick < at + s)
             at += s
             if pid in known and q.any():
                 add(pid, "LIGHT", np.column_stack([p[q], z[q] - 0.03]), 0.6 + 0.5 * rng.random(int(q.sum())))
-    w = (rng.random(len(p)) < own["turf"] * (0.30 if k.id != "desert_table" else 0.03) * (1.2 - r_(d))) & (d > 1.6)
+    w = (rng.random(len(p)) < own["turf"] * (0.55 if k.id != "desert_table" else 0.03) * (1.2 - r_(d))) & (d > 1.6)
     for n_, pid in enumerate(grass):
         q = w & ((np.arange(len(p)) % len(grass)) == n_)
         if q.any():
-            add(pid, "LIGHT", np.column_stack([p[q], z[q]]), 0.28 + 0.34 * rng.random(int(q.sum())))
+            add(pid, "LIGHT", np.column_stack([p[q], z[q]]), 0.16 + 0.22 * rng.random(int(q.sum())))
     total = 0
     for (pid, lod), rows in put.items():
         rows = np.concatenate(rows)
@@ -391,11 +486,13 @@ def main() -> None:
     month = a.month or {"high_alps": 7.0, "fjord_wall": 6.5, "british_hills": 9.0, "desert_table": 4.0}.get(a.kind, 7.0)
     m = MS.Measured(pl.z, pl.x0, pl.y0, pl.step, pl.ice)
     shape = MS.Shape(m, a.kind, pl.lat, month, 1, sea=pl.sea, strength=0.0 if a.plain else 1.0)
-    square = shape.square(window(pl, a.kind), 2.0)
+    square = shape.square(window(pl, a.kind, a.view == "ice"), 2.0)
     say("shape", int(square.h.min()), int(square.h.max()), "tree", int(shape.tree), "snow", shape.snow)
     eye, aim, lens = camera(a.view, shape, square, a.cam)
     if a.view != "air":
-        eye[2] = max(float(shape.height(eye[:1], eye[1:2], 0.5)[0]), -1e9 if pl.sea is None else pl.sea + 0.8) + 1.7
+        aim = aim - eye                                                         # (up30: as from a mast on the same spot, looking a little lower)
+        eye[2] = max(float(shape.height(eye[:1], eye[1:2], 0.5)[0]), -1e9 if pl.sea is None else pl.sea + 0.8) + (1.7 if a.view != "up30" else 30.0)
+        aim = eye + aim - (0.0, 0.0, 0.0 if a.view != "up30" else 5.0)
     way = (aim - eye) / np.linalg.norm(aim - eye)
     if a.fast:
         a.width, a.samples = a.width // 2, max(a.samples // 3, 8)
@@ -427,6 +524,7 @@ def main() -> None:
             n += ice.triangles
             say("ice", ice.triangles)
         st = MW.stones(shape, square, eyes=(tuple(eye),) if a.view != "air" else ())
+        st = MW.settle(st, rock, square)
         d = np.sqrt(((st.at - eye) ** 2).sum(1))
         st = st.some(d > 0.8 * st.size + 1.2)
         MP.stones("stones", st, a.kind, near=a.view != "air")
@@ -449,7 +547,7 @@ def main() -> None:
             if me:
                 me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool))
     if not a.bare and not a.plain:
-        say("plants", plants(bpy, sc, shape, square, square, eye, way, half, np.random.default_rng(7), a.fast, a.view in ("valley", "low")))
+        say("plants", plants(bpy, sc, shape, square, square, eye, way, half, np.random.default_rng(7), a.fast, a.view in ("valley", "low", "up30")))
     if pl.sea is not None:
         me = bpy.data.meshes.new("sea")
         r = 60000.0
@@ -469,9 +567,9 @@ def main() -> None:
         sc.collection.objects.link(bpy.data.objects.new("sea", me))
     # ---- the plain on from the measured land's edge
     if pl.sea is None:
-        edge = float(np.percentile(np.concatenate([pl.z[0], pl.z[-1], pl.z[:, 0], pl.z[:, -1]]), 12))
+        edge = float(pl.z.min()) + 40.0                                        # (under all of it: else it lies over a valley as a lid)
         me = bpy.data.meshes.new("plain")
-        q = 80000.0
+        q = 500000.0
         me.from_pydata([(-q, -q, edge - 60), (q, -q, edge - 60), (q, q, edge - 60), (-q, q, edge - 60)], [], [(0, 1, 2, 3)])
         mat = bpy.data.materials.new("plain")
         mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*shape.k.turf[1], 1)
@@ -480,6 +578,8 @@ def main() -> None:
         sc.collection.objects.link(bpy.data.objects.new("plain", me))
     # ---- light: the physical sky and its sun
     high, beside = SUN[a.view]
+    if a.kind == "south_limestone" and a.view != "low":
+        high += 14.0                                                            # (a gorge gets its light at noon)
     az = sun_side(shape, eye, way, half, math.radians(high), beside, pl.lat)
     sun = np.array([math.cos(az) * math.cos(math.radians(high)), math.sin(az) * math.cos(math.radians(high)), math.sin(math.radians(high))])
     w = bpy.data.worlds.new("sky")
@@ -504,11 +604,13 @@ def main() -> None:
         mat.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.9
         bpy.context.view_layer.material_override = mat
     else:
-        k = 1.0 if a.view != "low" else 0.8
-        haze(bpy, tuple(k * v for v in (0.34, 0.47, 0.68)), {"desert_table": 26000.0, "tropical": 13000.0}.get(a.kind, 17000.0) * (1.6 if a.view == "air" else 1.0),
-             (0.75, 0.72, 0.68) if a.view != "low" else (1.3, 0.78, 0.42), sun)
+        os.makedirs(a.out, exist_ok=True)
+        c = horizon(bpy, w, way, os.path.join(os.path.abspath(a.out), f"{a.kind}_{a.view}"))
+        say("air", c.round(3))
+        haze(bpy, tuple(float(v) for v in c), {"desert_table": 30000.0, "tropical": 17000.0, "wooded_range": 13000.0, "volcano": 32000.0}.get(a.kind, 19000.0) * (1.6 if a.view == "air" else 1.0),
+             tuple(float(v) for v in c * (1.0 if a.view != "low" else 1.2)), sun)
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
-    cam.data.lens, cam.data.clip_start, cam.data.clip_end = lens, 0.05, 90000.0
+    cam.data.lens, cam.data.clip_start, cam.data.clip_end = lens, 0.05, 900000.0
     cam.location = eye
     cam.rotation_euler = Vector(way).to_track_quat("-Z", "Y").to_euler()
     sc.collection.objects.link(cam)
@@ -520,7 +622,7 @@ def main() -> None:
     r.resolution_x, r.resolution_y, r.resolution_percentage = a.width, int(a.width * 9 / 16), 100
     sc.view_settings.view_transform = "AgX"
     sc.view_settings.look = "AgX - Medium High Contrast"
-    sc.view_settings.exposure = {"desert_table": 0.05, "volcano": 0.75, "south_limestone": 0.05, "british_hills": 0.25, "tropical": 0.6}.get(a.kind, 0.4)
+    sc.view_settings.exposure = {"desert_table": 0.05, "volcano": 0.75, "south_limestone": 0.05, "british_hills": 0.25, "tropical": 0.75}.get(a.kind, 0.4) + (0.3 if a.view == "close" and a.kind != "desert_table" else 0.0)
     r.image_settings.file_format, r.image_settings.quality = "JPEG", 90
     os.makedirs(a.out, exist_ok=True)
     name = a.name or f"{a.kind}_{a.view}" + ("_grey" if a.grey else "") + ("_plain" if a.plain else "")

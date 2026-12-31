@@ -179,6 +179,11 @@ def make(kind: str, seed: int = 1, size: float = 6600.0, up: float = 0.0) -> Pla
         high, lat = _blur(z, 3), 46.5
         gy, gx = np.gradient(high, STEP)
         ice = _blur(((high > 2750) & (np.hypot(gx, gy) < 0.55)).astype(float), 2) > 0.45
+        if lift > 600:                                                          # so high that the valley itself is full of ice
+            t = along * 2.0 - 1.0 if along.max() <= 1.01 else along / along.max() * 2.0 - 1.0
+            top = z[d < 1.5].mean() + 120.0 + 330.0 * t + 75.0 * np.tanh((t - 0.05) / 0.035) - 0.05 * (d - u) ** 2
+            full = _blur((top > z).astype(float), 1) > 0.5
+            z, ice = np.where(full, np.maximum(top, z), z), ice | full
         z = np.where(ice, _blur(z, 2) * 0.85 + 0.15 * z, z)
     elif kind == "fjord_wall":
         z, _a = _wear(rough, 26 * up, 0.12, 50, low, seed, diffuse=0.05, steep=0.8)
@@ -189,7 +194,7 @@ def make(kind: str, seed: int = 1, size: float = 6600.0, up: float = 0.0) -> Pla
         rib = 5.5 * _noise(n, n, 9, seed + 12, 3) + 4.5 * _noise(n, n, 34, seed + 13, 2)      # the walls stand forward and back
         w = np.maximum(d - u, 0)
         w = np.maximum(w + rib * np.clip(w / 3.0, 0, 1), 0.4 * w)
-        z = np.where(w > 0, np.minimum(z * 0.95 + 90, -70 + 46 * w ** 1.12 + 0.42 * z), -70.0 - 12 * (u - d))
+        z = np.where(w > 0, np.minimum(z * 0.95 + 90, -70 + np.clip(38 + 34 * _noise(n, n, 22, seed + 16, 2), 21, 62) * w ** 1.12 + 0.42 * z), -70.0 - 12 * (u - d))
         b = (z + 110 * _noise(n, n, 26, seed + 14, 3)) / 175                       # benches the ice left, some hundred metres apart
         z = np.where(z > 20, z + 46 * np.sin(2 * math.pi * b) * np.clip(1.2 * _noise(n, n, 18, seed + 15, 2) + 0.55, 0, 1) * np.clip((z - 20) / 60, 0, 1), z)
         lat, sea = 62.0, 0.0

@@ -249,3 +249,60 @@ def test_a_boulder_is_whole(number):
     v, f = MW.boulder(number, 3)
     edge, most = _open_edges(f)
     assert len(edge) == 0 and most == 2 and 0.5 < np.ptp(v, 0).max() < 1.7
+
+
+def test_stones_lie_on_the_rock_that_is_drawn():
+    pl = P.make("high_alps", 1, 2600.0)
+    sh = MS.Shape(MS.Measured(pl.z, pl.x0, pl.y0, pl.step), "high_alps", pl.lat)
+    sq = sh.square((-256, -256, 256, 256), 4.0)
+    m = MW.skin(sh, sq, MW.Fine(base=4.0))
+    lies = sq.at(sq.slope, m.v[:, 0].astype(float), m.v[:, 1].astype(float)) < 40              # (nothing lies on an upright wall)
+    v = m.v[lies].astype(float)
+    at = v[np.linspace(0, len(v) - 1, 60).astype(int)]
+    n = len(at)
+    s = MW.Stones(at + [0, 0, 9.0], np.zeros((n, 3)), np.full(n, 0.5), np.zeros(n, int), np.zeros((n, 3)), np.zeros((n, 3), np.int64))
+    got = MW.settle(s, m, sq)
+    bare = sq.at(sq.h, at[:, 0], at[:, 1])
+    rise = got.at[:, 2] - s.at[:, 2]                         # it moves by what the rock stands off the bare ground there
+    assert np.allclose(rise, at[:, 2] - bare, atol=0.8) and np.abs(rise).max() > 0.3
+    assert MW.settle(s, None, sq) is s
+
+
+def test_no_boulder_and_no_rock_where_something_else_stands():
+    """1020a's check over a made-up road, house and pond among the boulders."""
+    from fresing_render.core import world_check as WC
+    k = "british_hills"
+    pl = P.make(k, 1 + P.KINDS.index(k), 2600.0)
+    sh = MS.Shape(MS.Measured(pl.z, pl.x0, pl.y0, pl.step), k, pl.lat)
+    sq = sh.square((-704, -704, 704, 704), 4.0)
+    all_ = MW.stones(sh, sq)
+    all_ = all_.some(all_.cell[:, 0] == 0)                                # (the stones of a block field do lie on each other)
+    assert len(all_) > 20
+    a, b, c = (all_.at[i, :2] for i in (0, len(all_) // 2, len(all_) - 1))                 # each stands on a boulder
+    x, y = sq.xy
+    X, Y = np.meshgrid(x, y)
+
+    def box(q, w, d):
+        return tuple((q[0] + u * w, q[1] + v * d) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1)))
+
+    def level(q):
+        return float(sq.at(sq.h, q[:1], q[1:2])[0])
+    line = [(float(u), float(b[1]), level(np.array([u, b[1]]))) for u in np.arange(-690, 691, 10)]
+    rows = [WC.Piece("house", "building", (*a, level(a)), 7.0, outline=box(a, 6, 5)), WC.Piece("pond", "water", (*c, level(c) + 1.0), outline=box(c, 20, 15)),
+            WC.Piece("way", "road", line=tuple(line), width=6.0)]
+
+    def rocks(s):
+        return [WC.Piece(n, "rock", (*p[:2], level(p[:2])), height=0.6 * z, radius=0.5 * z) for n, p, z in zip(s.ids, s.at, s.size)]
+
+    def bad(s):
+        return [f for f in WC.check(pieces=[*rows, *rocks(s)], limits={"floating": 9e3, "buried": 9e3, "pose": 0.0}) if "boulder" in f.piece + f.other and f.severity == "wrong"]
+    assert bad(all_)                                                      # the check sees them
+    off = (np.abs(X - a[0]) < 12) & (np.abs(Y - a[1]) < 11) | (np.abs(Y - b[1]) < 9) | (np.abs(X - c[0]) < 25) & (np.abs(Y - c[1]) < 20)
+    sq.keep_clear(off)
+    left = MW.stones(sh, sq)
+    i, j = np.round((left.at[:, 0] + 704) / 4).astype(int), np.round((left.at[:, 1] + 704) / 4).astype(int)
+    assert not off[j, i].any()
+    left = left.some(left.cell[:, 0] == 0)
+    assert not bad(left) and len(all_) - 40 < len(left) < len(all_)
+    assert set(left.ids) <= set(all_.ids)
+    assert sum(sq.cover.values()) == pytest.approx(1.0, abs=1e-5) and sq.wall[off].max() == 0

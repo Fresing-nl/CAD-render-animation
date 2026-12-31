@@ -196,6 +196,20 @@ class Square:
     wall: np.ndarray
     streams: list
     notes: list = field(default_factory=list)
+    off: np.ndarray | None = None       # 1 = something else stands, runs or flows here: no rock piece, no boulder
+
+    def keep_clear(self, off) -> None:
+        """``off`` (0 … 1, on this grid) = roads, rails, houses, yards, water with the room they need: no rock wall and no boulder there."""
+        off = np.clip(np.asarray(off, float), 0.0, 1.0)
+        if off.shape != self.h.shape:
+            raise MountainError("The ground to keep clear is not on the square's grid")
+        self.off = off if self.off is None else np.maximum(off, self.off)
+        self.wall = self.wall * (1.0 - self.off)
+        self.cover = dict(self.cover)
+        for name in ("rock", "scree"):                               # … and no paint of them either
+            self.cover["turf"] = self.cover["turf"] + self.cover[name] * self.off
+            self.cover[name] = self.cover[name] * (1.0 - self.off)
+        self.wood, self.dwarf = self.wood * (1.0 - self.off), self.dwarf * (1.0 - self.off)
 
     @property
     def xy(self):
@@ -270,9 +284,10 @@ class Shape:
         keep = smooth(16.0, 30.0, slope) * (1.0 - 0.5 * src)
         p = np.pad(z, 1, "edge")
         w = []
+        lie = smooth(41.0, 33.0, slope)                                          # out of the gully they spread to a fan
         for dj, di in ((0, 1), (1, 0), (0, -1), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):
             drop = np.maximum(z - p[1 + dj:ny + 1 + dj, 1 + di:nx + 1 + di], 0.0) / (1.4142 if dj and di else 1.0)
-            w.append((dj, di, drop * drop))
+            w.append((dj, di, drop * drop * (1.0 - lie) + 9.0 * np.sqrt(drop) * lie))
         tot = sum(q[2] for q in w) + 1e-9
         s = src.copy()
         for _ in range(int(500 / c)):
@@ -281,7 +296,8 @@ class Shape:
             for dj, di, v in w:
                 q[1 + dj:ny + 1 + dj, 1 + di:nx + 1 + di] += out * v / tot
             s = src + q[1:-1, 1:-1]
-        self.fall = np.log1p(s)
+        self._margin = None
+        self.fall = np.log1p(0.5 * s + 0.5 * _blur(s, 1))
         self._fm = Measured(self.fall, x0, y0, c)
 
     # ---- the shape
@@ -380,6 +396,29 @@ class Shape:
         b = x * a[0] + y * a[1] + z * a[2] if self.k.dip[0] else np.asarray(z, float) * 1.0
         return b + self.k.fold * noise(x, y, 420.0, self.seed + 61, 2) + 0.8 * noise(x, y, 37.0, self.seed + 62)
 
+    def ice_in(self, x, y):
+        """m from the glacier's margin: > 0 on the ice (up to 1200), < 0 beside it (down to -300)."""
+        if self.m.ice is None or not np.any(self.m.ice):
+            return np.full(np.shape(x), -300.0)
+        if self._margin is None:
+            def far(mask, times):
+                s = self.m.step
+                d = np.where(mask, 1e6, 0.0)
+                for _ in range(times):
+                    q = np.pad(d, 1, mode="edge")
+                    d = np.minimum.reduce([d, q[:-2, 1:-1] + s, q[2:, 1:-1] + s, q[1:-1, :-2] + s, q[1:-1, 2:] + s, q[:-2, :-2] + 1.414 * s,
+                                           q[:-2, 2:] + 1.414 * s, q[2:, :-2] + 1.414 * s, q[2:, 2:] + 1.414 * s])
+                return np.minimum(d, times * s)
+            ice = np.asarray(self.m.ice, bool)
+            self._margin = far(ice, 40) - far(~ice, 10)
+        return self.m.grid(self._margin, x, y, "soft")[0]
+
+    def field(self, x, y, deg):
+        """0 … 1: a block field, large stones that frost broke off long ago, on a gentle slope."""
+        n = noise(x, 0.7 * y, 75.0, self.seed + 81, 3) + 0.12 * noise(x, y, 9.0, self.seed + 82, 2)
+        cut = 0.62 - 2.2 * self.k.field
+        return smooth(cut, cut + 0.05, n) * smooth(7.0, 12.0, deg) * (1.0 - smooth(27.0, 33.0, deg))
+
     def _ice(self, x, y):
         if self.m.ice is None:
             return np.zeros(np.shape(x))
@@ -390,8 +429,8 @@ class Shape:
         if k.scree <= 0:
             return np.zeros(np.shape(deg))
         a, b = k.scree_deg
-        need = 2.3 - 1.4 * k.scree
-        return smooth(a - 9.0, a, deg) * (1.0 - smooth(b, b + 7.0, deg)) * smooth(need - 0.5, need + 0.5, fall)
+        need = 1.95 - 1.25 * k.scree
+        return smooth(a - 9.0, a, deg) * (1.0 - smooth(b, b + 7.0, deg)) * smooth(need - 0.7, need + 0.6, fall)
 
     def _peaks_at(self, x, y):
         out = 0.0
@@ -432,6 +471,11 @@ class Shape:
         fall = m_line(self._fm, x, y)
         scree = self._scree(wide + 3.0 * fine, fall + 0.45 * patch + 0.04 * np.clip(bowl, -8, 8))
         scree = scree * (1.0 - smooth(k.scree_deg[1] + 3.0, k.scree_deg[1] + 9.0, deg))
+        if self.m.ice is not None:                               # what the ice left a short while ago has no turf yet
+            aside = self.ice_in(x, y) + 35.0 * patch + 12.0 * fine
+            scree = np.maximum(scree, smooth(-130.0, -70.0, aside) * (1.0 - bare))
+        if k.field > 0:
+            scree = np.maximum(scree, 0.95 * self.field(x, y, deg))
         scree = np.maximum(scree, high * (1.0 - bare) * smooth(0.5, 0.75, 0.6 + 0.3 * patch) * (1.0 if k.scree > 0 else 0.0))
         rock = np.maximum(bare, high * 0.6 * smooth(20.0, 32.0, deg)) * (1.0 - scree)
         ledge = k.ledge * smooth(0.1, 0.7, fine + 0.6 * patch) * (1.0 - smooth(56.0, 66.0, deg)) * (1.0 - high) * 0.75
@@ -453,7 +497,7 @@ class Shape:
             left = left * (1.0 - v)
         out["turf"] = left
         thin = 1.0 - smooth(self.tree - k.tree_width, self.tree + 0.35 * k.tree_width, up - 0.5 * MK.SIDE * -north * 0.6 + 45.0 * patch + 40.0 * fine)
-        land = (1.0 - smooth(k.soil[0] + 2.0, k.soil[1] + 4.0, deg)) * (1.0 - ice)
+        land = (1.0 - smooth(min(k.soil[0] + 2.0, 40.0), min(k.soil[1] + 4.0, 54.0), deg)) * (1.0 - ice)     # (steeper: fern and grass hold, trees do not)
         if self.sea is not None:
             land = land * smooth(self.sea + 1.0, self.sea + 3.0, z)
         if k.woods < 1.0:                                        # … in patches, first where it is steep and wet

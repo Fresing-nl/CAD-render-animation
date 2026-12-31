@@ -101,11 +101,18 @@ def _nodes(b, k, inst: bool = False) -> dict:
     relief = m("ADD", m("MULTIPLY", m("SUBTRACT", coarse, 0.5), 0.10 * g), m("MULTIPLY", m("SUBTRACT", fine, 0.5), 0.016 * g))
     relief = m("ADD", relief, m("MULTIPLY", f1, 0.022 * g * (1.0 - 0.8 * k.smooth)))
     relief = m("SUBTRACT", relief, m("MULTIPLY", thin, 0.05))
-    relief = m("ADD", relief, m("MULTIPLY", _step(b, leaf, 0.38, 0.62), 0.055 * k.plates))
+    relief = m("ADD", relief, m("MULTIPLY", _step(b, leaf, 0.38, 0.62), (0.055 if not inst else 0.012) * k.plates))
     c = b.mix("RGBA", 1.0, tone, (1, 1, 1, 1), "MULTIPLY")
-    shade = m("ADD", 0.62, m("ADD", m("MULTIPLY", fine, 0.42), m("ADD", m("MULTIPLY", f2, 0.16), m("MULTIPLY", m("SUBTRACT", leaf, 0.5), 1.1 * k.plates))))
+    shade = m("ADD", 0.62, m("ADD", m("MULTIPLY", fine, 0.42), m("ADD", m("MULTIPLY", f2, 0.16), m("MULTIPLY", m("SUBTRACT", leaf, 0.5), (1.1 if not inst else 0.4) * k.plates))))
     shade = m("MULTIPLY", shade, m("SUBTRACT", 1.0, m("MULTIPLY", thin, 0.35)))
     c = b.vec("SCALE", c, scale=shade)
+    if not inst:                                             # seen from afar: light and dark faces, water that ran down, sharp at any distance
+        broad = _noise(b, at, 0.085, 9.0, 0.66, 0.3)
+        c = b.vec("SCALE", c, scale=m("ADD", 0.50, m("MULTIPLY", broad, 1.0)))
+        run = _noise(b, b.vec("ADD", b.vec("MULTIPLY", at, (1.0, 1.0, 0.05)), b.vec("SCALE", (0.3, 0.3, 0.0), scale=coarse)), 0.16, 6.0, 0.62)
+        some = _step(b, _noise(b, at, 0.022, 3.0, 0.55), 0.42, 0.62)
+        run = m("MULTIPLY", m("MULTIPLY", _step(b, run, 0.53, 0.66), some), m("SUBTRACT", 1.0, _step(b, up, 0.45, 0.75)))
+        c = b.mix("RGBA", m("MULTIPLY", run, min(0.85 * k.streak, 0.75)), c, _rgb(k.rock[2]))
     lich, much = k.lichen
     if much > 0:
         spots = _step(b, m("ADD", m("MULTIPLY", _noise(b, at, 3.3, 5.0, 0.7), 0.6), m("MULTIPLY", coarse, 0.4)), 0.56 - 0.12 * much, 0.66 - 0.10 * much)
@@ -125,6 +132,10 @@ def _nodes(b, k, inst: bool = False) -> dict:
     stone = b.vec("SCALE", stone, scale=m("SUBTRACT", 1.0, dark))
     lie = m("SUBTRACT", m("MULTIPLY", b2, 0.30 * (s0 * s1) ** 0.5), m("MULTIPLY", big.outputs[0], 0.55 * (s0 * s1) ** 0.5))
     lie = m("SUBTRACT", lie, m("MULTIPLY", small.outputs[0], 0.45 * s0))
+    # … seen from afar: tongues of coarse, fine and older, darker stone, and grass that has crept in from its sides
+    tongue = _noise(b, b.vec("MULTIPLY", at, (1.0, 1.0, 0.35)), 0.075, 9.0, 0.68, 0.4)
+    stone = b.vec("SCALE", stone, scale=m("ADD", 0.52, m("MULTIPLY", tongue, 0.96)))
+    scree = m("ADD", scree, m("MULTIPLY", m("MULTIPLY", m("SUBTRACT", tongue, 0.56), 5.5), m("MULTIPLY", scree, m("SUBTRACT", 1.25, scree))))
     # ---- soil and turf
     wide = _noise(b, at, 0.05, 4.0, 0.6)
     tuft = _noise(b, at, 2.4, 5.0, 0.72)
@@ -155,6 +166,8 @@ def _nodes(b, k, inst: bool = False) -> dict:
     rough = b.mix("FLOAT", damp, rough, 0.35)
     old = b.mix("RGBA", _step(b, _noise(b, at, 0.09, 5.0, 0.65), 0.35, 0.65), (0.50, 0.56, 0.60, 1), (0.36, 0.44, 0.50, 1))
     old = b.mix("RGBA", m("MULTIPLY", crack, 0.92), old, (0.045, 0.16, 0.24, 1))
+    dust = _step(b, m("ADD", m("MULTIPLY", _noise(b, at, 0.05, 9.0, 0.7), 0.7), m("MULTIPLY", tuft, 0.3)), 0.44, 0.66)
+    old = b.mix("RGBA", m("MULTIPLY", dust, 0.42), old, (0.20, 0.205, 0.20, 1))
     muck = m("MULTIPLY", wet, _step(b, m("ADD", m("MULTIPLY", fine, 0.5), m("MULTIPLY", tuft, 0.5)), 0.30, 0.62))
     old = b.mix("RGBA", m("MULTIPLY", muck, 0.85), old, b.vec("SCALE", _rgb(k.scree_col)[:3], scale=0.45))
     f = over(ice, 0.10)
