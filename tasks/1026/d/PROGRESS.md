@@ -1,5 +1,7 @@
 # 1026d – Ships and water
 
+**31 Dec · 15:44 Amsterdam** – All seven now include the update from 1022. Deleting the container, undoing and redoing twice worked in both Blender deletion modes. The Motion contents take one line less. Next I’ll finish the water and guide checks.
+
 **31 Dec · 13:56 Amsterdam** – 241 tests and four PC checks passed locally. The standalone fast-boat Undo test needs Blender 5.2.3 on GitHub. One full run requested. [Report for the lead](../../1026-the-sea-makes-room.md#reports).
 
 **31 Dec · 13:43 Amsterdam** – The first sea arrived at −3.467 m but Blender still showed 0 m when the ship read it. The ship now waits for that first update. Moving the sea afterwards still stops the render. The white line follows the hull without repeating setup on every frame.
