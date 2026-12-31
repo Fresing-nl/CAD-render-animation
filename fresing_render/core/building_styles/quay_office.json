@@ -7,7 +7,7 @@
     "1018p5 A, 30 Dec 2026. 15 by 9 m and all proportions and weights are scene choices. Upper rail and brow https://commons.wikimedia.org/?curid=139640344",
     "Older hipped office https://commons.wikimedia.org/?curid=128576186 and lookout windows https://wearestudio3.co.uk/projects/harbour-masters-office/"
   ],
-  "openings": {}, "details": {},
+  "openings": {}, "details": {"eaves": "none"},
   "colours": [
     {"share": 1, "wall": {"render_smooth white": 45, "brick red": 30, "sheet grey": 25},
      "base": "concrete grey", "trim": "aluminium white", "roof": "slate dark", "flat": "bitumen grey",
@@ -19,11 +19,13 @@
       "w": 15, "d": 9, "plan": {"rect": 1}, "storeys": 2, "ground_h": 3.6, "h": 3.3, "plinth": 0.1,
       "bay": 2.4, "side_bay": 2.1, "margin": 0.3, "setback": 5, "gap": 11, "without": ["plant"],
       "roofs": {"flat": 4, "hip": 1}, "pitch": 25, "overhang": 0.45, "parapet": 0.35,
-      "details": {"form": "masonry", "eaves": "none", "coping": "metal", "downpipes": "square", "ridge": "cap"},
+      "details": {"form": "masonry", "eaves": "none", "coping": "metal", "downpipes": "square", "ridge": "none"},
       "openings": {
         "D": {"w": 1.5, "h": 2.4, "depth": 0.28, "panel": "glazed", "over": "canopy", "beside": "light"},
         "X": {"panel": "flush"},
         "W": {"w": 1.8, "h": 1.65, "sill": 0.85, "depth": 0.12, "opens": "fixed", "top": 0.2, "ledge": "none"},
+        "B": {"w": 1.8, "h": 2.5, "depth": 0.12, "top": 0.13, "opens": "slide",
+              "balcony": {"form": "slab", "d": 0.95, "over": 0.3, "rail": "parapet"}},
         "C": {"w": 0.9, "h": 1.95, "sill": 0.55, "ledge": "none"}
       },
       "rows": [
@@ -32,6 +34,7 @@
         {"on": "main", "rows": "upper", "over": "*", "put": "WWWWCW"},
         {"on": "back", "rows": "ground", "over": "*", "put": "W-X-W-"},
         {"on": "back", "rows": "upper", "over": "*", "put": "W"},
+        {"on": "back", "rows": "upper", "over": "W", "at": "middle", "put": "B", "min": 4},
         {"on": "side", "rows": "upper", "over": "*", "put": "W"}
       ]
     }
