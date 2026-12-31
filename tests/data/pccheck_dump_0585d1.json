@@ -7214,22 +7214,6 @@
    "code": "a0830930c0e61ee8"
   },
   {
-   "id": "scene.vehicles_train",
-   "title": "Train: put together, saved as one, put down on one click, two wagons less, at random by use",
-   "since": "0.2.742",
-   "modes": [
-    "full"
-   ],
-   "requires": [],
-   "what": "On the vehicle page's rules a locomotive gets five container wagons and one in two halves; saved as one file and read back; the whole train put down twice, with the time of the first and the second one; two wagons fewer, still coupled; a train at random for every use; rendered small (processor, draft): judge the gaps between the vehicles and the containers on the wagons",
-   "expected": 0,
-   "shows": "",
-   "not_shown": "",
-   "limit": 0.0,
-   "fn": "scene_vehicles_train",
-   "code": "3af93c436986c043"
-  },
-  {
    "id": "scene.vehicles_full",
    "title": "A truck in full detail: made, back to Automatic, the one beside it unchanged",
    "since": "next",
@@ -7244,6 +7228,22 @@
    "limit": 0.0,
    "fn": "scene_vehicles_full",
    "code": "6465fde9f186d5cf"
+  },
+  {
+   "id": "scene.vehicles_train",
+   "title": "Train: put together, saved as one, put down on one click, two wagons less, at random by use",
+   "since": "0.2.742",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "On the vehicle page's rules a locomotive gets five container wagons and one in two halves; saved as one file and read back; the whole train put down twice, with the time of the first and the second one; two wagons fewer, still coupled; a train at random for every use; rendered small (processor, draft): judge the gaps between the vehicles and the containers on the wagons",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_vehicles_train",
+   "code": "3af93c436986c043"
   },
   {
    "id": "heavy.scene",

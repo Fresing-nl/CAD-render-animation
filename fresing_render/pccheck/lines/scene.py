@@ -4755,7 +4755,7 @@ def scene_vehicles_row(ctx):
 
 @line("scene.vehicles_full", "A truck in full detail: made, back to Automatic, the one beside it unchanged", "next",
       what="One of two equal trucks gets Quality > Full detail as on the vehicle page, goes back to Automatic and gets it again, with the times; saved and opened; "
-           "rendered small (processor, draft): judge the open driver's door: floor, seat, dashboard and the door's inside, no dark wall behind it", order=2650.8)
+           "rendered small (processor, draft): judge the open driver's door: floor, seat, dashboard and the door's inside, no dark wall behind it", order=2650.72)
 def scene_vehicles_full(ctx):                                            # task 1017a
     import bpy
 
