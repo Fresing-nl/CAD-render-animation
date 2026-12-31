@@ -279,8 +279,8 @@ def build(t: T.Terrain, crossings, country: str = "", stop=None) -> Done:
             with R._change(t):
                 for r in R.roads(t):
                     settings = L.road_settings(country, r)
-                    if hasattr(r, "_world_markings"):     # a deliberate choice, including "none"
-                        settings["markings"] = r._world_markings
+                    if getattr(r, "_world_markings", False):   # a deliberate choice, including "none"
+                        settings.pop("markings", None)
                     for k, v in settings.items():
                         setattr(r, k, v)
                 stands, on_ring = {}, set()

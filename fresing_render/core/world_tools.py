@@ -93,7 +93,7 @@ TOOLS = (
        ["x", "y", "direction"], level=PICTURES),
     _t("world_check", READ,
        "What the app's own check of the place finds: things that stand in each other, doors that cannot be reached, holes. Call it after "
-       "changes."),
+       "changes. Use piece and other for edits. A witness is only a check reference. If several pieces match, inspect them first."),
     _t("world_changes", READ,
        "The changes of this place and what became of each: laid, waiting on a card, covered by a later one or by the user's own, set aside "
        "(with the reason), taken back.",
@@ -200,10 +200,11 @@ class WorldSession(Session):
     list of 1020a's check; ``rows_waiting`` = rows on cards the user has not answered yet, which later changes have to fit too."""
 
     def __init__(self, book: WE.Book, layer: WE.Layer, sink, run: Run, ai_level: str = TEXT, client_view: bool = False,
-                 limits: Limits = Limits(), look=None, check=None, country: str = "", *, unresolved=()):
+                 limits: Limits = Limits(), look=None, check=None, country: str = "", *, unresolved=(), written=None):
         super().__init__(None, sink, run, ai_level, client_view)
         self.book, self.layer, self.limits, self.look, self.check, self.country = book, layer, limits, look, check, country
         self.unresolved = list(unresolved)
+        self.written = written
         self.used = {"changes": 0, "calls": 0, "pictures": 0, "rounds": 0}
         self.rows_waiting: list = []                       # (card, row)
         self._same: dict = {}
@@ -407,15 +408,15 @@ class WorldSession(Session):
         if not isinstance(finding, Finding):                # older text callbacks
             return finding
 
-        def targets(key):
+        def targets(key, point=()):
             if not key:
                 return "", []
-            names = self.book.check_names(key) or [key]
+            names = self.book.check_names(key, point) or [key]
             names = [name for name in names if name not in laid.gone and (p := laid.piece(name)) is not None
                      and p.kind != "water" and len(name) < 100]
             return (names[0] if len(names) == 1 else "cannot be edited"), names
 
-        piece, names = targets(finding.piece)
+        piece, names = targets(finding.piece, finding.point)
         other, others = targets(finding.other)
         return {"code": finding.code, "what": finding.what, "severity": finding.severity, "mend": finding.mend,
                 "point": list(map(float, finding.point)), "eye": list(map(float, finding.eye)),
@@ -428,6 +429,8 @@ class WorldSession(Session):
         laid = self._laid()
         out = {"found": [self._finding(laid, f) for f in found[:SHOWN]], "count": len(found),
                "set_aside": [{"number": r.no, "change": WE.title(r), "why": w} for r, w in laid.aside[:SHOWN]]}
+        if self.written is not None:
+            out["not_confirmed"] = [{"number": no, "why": words} for no, words in list(self.written.reasons.items())[:SHOWN]]
         if self.check is None:
             out["note"] = "The check of the whole place is not in the app yet: only changes that could not be laid are listed."
         return out
@@ -576,7 +579,9 @@ class WorldSession(Session):
 
     def t_world_set_street(self, street, why, source, sure, surface=None, markings=None, thing=None, every=None, side="both") -> dict:
         laid = self._now()
-        self._piece(laid, street, ("street",))
+        p = self._piece(laid, street, ("street",))
+        if markings is not None and not p.refs.get("lines", True):
+            raise Refused("This road has no separate markings to change. Its surface carries the lines.")
         if (thing is None) != (every is None):
             raise Refused("Things along a street need both: thing (world_choices along) and every (metres between them, 0 = none).")
         v = self._fields({"surface": surface, "markings": markings,

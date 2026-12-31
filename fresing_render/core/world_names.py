@@ -166,6 +166,7 @@ class Book:
         self._segs: dict = {}
         self._ways: dict | None = None                     # world_rules: the ways to the front doors, and what stands where
         self._stood: dict = {}
+        self._witnesses: dict | None = None
 
     def __len__(self):
         return len(self.pieces)
@@ -211,15 +212,23 @@ class Book:
         return Piece(name, "tree", kind.words.lower(), at=at, refs={"layer": ly[0]}, values={"plants": ly[1]},
                      sources={"plants": "guess"})
 
-    def check_names(self, witness: str) -> list:
+    def check_names(self, witness: str, point=()) -> list:
         """All owners of a checker key. Keep fitted geometry keys before the book rounds to cm."""
-        if not hasattr(self, "_witnesses"):
+        if self._witnesses is None:
             self._witnesses = {}
             for p in self:
                 for key in p.refs.get("check", ()):
                     self._witnesses.setdefault(key, set()).add(p.name)
         if witness in self._witnesses:
             return sorted(self._witnesses[witness])
+        # The checker names bare paving by slot and point, and a wood by its first tree.
+        if len(point) and witness.startswith(("wood/", "asphalt/", "concrete/")):
+            from .world_check import _key
+            kind, _, key = witness.partition("/")
+            wood = kind == "wood"
+            if (self.check_names(key) if wood else witness == _key(kind, [point])):
+                return [p.name for _, p in self.near(*point[:2], 0, ("trees", "ground", "yard"))
+                        if p.closed and (p.kind == "trees" if wood else p.values.get("ground") == kind)]
         # A scatter witness has the exact layer name and the cell's candidate rounded to mm.
         parts = witness.split("/")
         if len(parts) == 3 and any(parts[0] == lid for lid, _, _ in self.layers):
@@ -344,7 +353,8 @@ class Book:
             if d["v"] > BOOK:
                 raise NameError_("These names were written by a newer version of the app")
             b = cls(float(d["lat"]), float(d["lon"]), tuple(map(float, d["rect"])), date=str(d.get("date", "")),
-                    question=dict(d.get("question", {})), notes=list(d.get("notes", ())), renamed=dict(d.get("renamed", {})), layers=[tuple(q) for q in d.get("layers", ())])
+                    question=dict(d.get("question", {})), notes=list(d.get("notes", ())),
+                    renamed=dict(d.get("renamed", {})), layers=[tuple(q) for q in d.get("layers", ())])
             b.pieces = {p.name: p for p in map(_piece, d["pieces"])}
             b.gone = {p.name: p for p in map(_piece, d.get("gone", ()))}
             if d.get("wet"):
@@ -477,7 +487,7 @@ def _houses(place, things: dict) -> list:
     openings: dict = {}
     for o in ws.openings:
         openings.setdefault(o.wall, []).append(o)
-    openings = {k: v for k, v in ((frozenset((w.a, w.b)), openings.get(w.id)) for w in ws.walls) if v}
+    openings = {frozenset((w.a, w.b)): (ws.nodes[w.a], openings[w.id]) for w in ws.walls if w.id in openings}
     out = []
     for rooms in groups.values():
         name = rooms[0].name
@@ -524,18 +534,20 @@ def _houses(place, things: dict) -> list:
         out.append(Piece("", "building", name, h.thing if h is not None else "", ((box_mid := _middle(outer, c))[0], box_mid[1]),
                          (box[4] - box[2], box[5] - box[3]), size, outer, values=v, sources=s,
                          refs={"check": [_key("building", ring) for ring, room in zip(rings, rooms) if room.roof != "open"],
-                               "rooms": [q.id for q in rooms], "floor": floor, **({"round": True} if not faces else {}), **_doors_of(ws, rooms, openings),
+                               "rooms": [q.id for q in rooms], "floor": floor, **({"round": True} if not faces else {}), **_doors_of(rooms, openings),
                                **({"yard": True} if len(rooms) > 1 else {}),
                                "fill": _r(size / max((box[4] - box[2]) * (box[5] - box[3]), 1e-6), 2)}, walls=faces))
     return out
 
 
-def _doors_of(ws, rooms, openings: dict) -> dict:
+def _doors_of(rooms, openings: dict) -> dict:
     """{"open": a number that changes with any window or door of the building} – {} without one."""
     if not openings:
         return {}
-    got = sorted((o.kind, *(round(float(v), 2) for v in (o.at, o.width, o.height, o.sill, *ws.nodes[r.nodes[k]])))
-                 for r in rooms for k in range(len(r.nodes)) for o in openings.get(frozenset((r.nodes[k], r.nodes[(k + 1) % len(r.nodes)])), ()))
+    # An opening's distance is from the wall's start, independent of how the room walks its edges.
+    edges = {frozenset((a, b)) for r in rooms for a, b in zip(r.nodes, r.nodes[1:] + r.nodes[:1])}
+    got = sorted((o.kind, *(round(float(v), 2) for v in (o.at, o.width, o.height, o.sill, *start)))
+                 for edge in edges if edge in openings for start, rows in [openings[edge]] for o in rows)
     return {"open": zlib.crc32(repr(got).encode())} if got else {}
 
 
@@ -649,7 +661,8 @@ def _streets(place, m, xy, things) -> list:
                          values={"surface": SLOT_KINDS[slot], "markings": r.markings, "width": _r(r.width, 2)},
                          sources={"surface": "map" if TB.SURFACES.get(tags.get("surface", "")) else "guess", "markings": "guess",
                                   "width": main[r.id].source if r.id in main else "guess"},
-                         refs={"stamp": r.id, "check": [_key("road", r.points)], "wide": _r(r.width, 2), "outer": _r(2 * r.edge, 2),
+                         refs={"stamp": r.id, "check": [_key("road", r.points)],
+                               "lines": r.surface == "ribbon" and r.kind != R.MOTORWAY, "wide": _r(r.width, 2), "outer": _r(2 * r.edge, 2),
                                "what": th.what if th is not None else r.kind}, ways=tuple(sorted(set(mine), key=_lowest))))
     return out
 

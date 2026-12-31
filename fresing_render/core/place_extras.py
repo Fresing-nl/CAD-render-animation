@@ -52,11 +52,11 @@ class Extras:
     quays: list = field(default_factory=list)
     jetties: list = field(default_factory=list)
     fences: list = field(default_factory=list)
-    fence_sources: dict = field(default_factory=dict)  # fitted stamp id -> map id (one way may give many spans)
-    removed_fences: set = field(default_factory=set)  # source lines actually skipped
     gardens: list = field(default_factory=list)
     left: dict = field(default_factory=dict)             # what -> [(name, why)] : bridges and tunnels that stay gaps
     cut: float = 0.0                                     # m of fence that would have stood in a street, a house, water
+    fence_sources: dict = field(default_factory=dict)  # fitted stamp id -> map id (one way may give many spans)
+    removed_fences: set = field(default_factory=set)  # source lines actually skipped
 
     def leave(self, what: str, name: str, why: str) -> None:
         self.left.setdefault(what, []).append((name, why))

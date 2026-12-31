@@ -1012,6 +1012,8 @@ def hand_notes(before: Book, now: Book, question=()) -> list:
         elif p.refs.get("open") != q.refs.get("open"):
             out.append((n, f"{q.words} ({n}) has other windows or doors"))
     changed = [key for key, value in before.question.items() if value != now.question.get(key)]
+    if not before.question and now.question:
+        changed.append("Earlier ground colours, paint and gardens could not be compared")
     out.extend(("", str(words)) for words in dict.fromkeys([*changed, *question]) if words)
     return [(name, f"{words} – kept only by the question") for name, words in out]
 

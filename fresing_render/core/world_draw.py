@@ -2,8 +2,8 @@
 place (``core/real_place.py``, task 0863c) can show of it. No Blender. Hand-over note: ``tasks/1021/WORLD-API.md``.
 
 ``write(laid, place)`` runs right after ``make()``, before ``place_fit.dress``: it changes the
-place's own data – rooms, walls, openings, streets, paint, plant channels – and says in ``Written.waits`` what stays in the layer until
-the buildings of 1018, the hedges and walls of 1015 … can draw it.
+place's own data – rooms, walls, openings, streets, paint, plant channels. Call ``Written.finish(ready)`` after fitting.
+The report counts only rows that actually stood, with the ones the current makers cannot show in ``waits``.
 """
 
 from __future__ import annotations
@@ -41,6 +41,7 @@ class Written:
 
     def finish(self, ready) -> Written:
         """Read the actual stamps, workshop and paint after place_fit.work_out, never a second make."""
+        from .world_edits import title
         if ready.place is not self._place:
             raise ValueError("Finish the same place the changes were written to")
         self.done.clear()
@@ -53,6 +54,7 @@ class Written:
         walls = {frozenset((w.a, w.b)): w for w in ws.walls}
         openings = {o.id: vars(o) for o in ws.openings}
         fences = {q.name: q.fence for q in self.fences}
+        standing = set(ready.extras.fence_sources.values())
         for no, row in laid.rows.items():
             if laid.states[no].state != "laid":
                 continue
@@ -61,29 +63,34 @@ class Written:
             ok = False
             if (name, f) in self._paint:
                 indices, channels = self._paint[name, f]
-                ok = len(indices) and all(np.allclose((t.paint[k] if isinstance(k, int) else t.channels[k]).flat[indices], value)
-                                          for k, value in channels.items())
+                ok = len(indices) > 0
+                for key, value in channels.items():
+                    a = t.paint[key] if isinstance(key, int) else t.channels.get(key)
+                    if a is None or not np.allclose(a.flat[indices], value):
+                        ok = False
+                        break
             elif p is None:
                 if f == "gone":
-                    ok = name not in stamps and name not in laid._put
-                elif name in fences and name in ready.pieces:
+                    ok = name not in stamps and laid.piece(name) is None
+                elif name in fences and name in ready.pieces and name in stamps:
                     st, want = stamps[name], fences[name]
-                    ok = st.style == want["style"] and st.height == want["height"] and list(map(list, st.points)) == want["points"]
+                    ok = (st.style == want["style"] and st.height == want["height"] and list(map(list, st.points)) == want["points"]
+                          and [list(g[:2]) for g in st.gates] == want["gates"])
             elif p.kind == "building":
                 ok = self._building(row, p, rooms, walls, openings, stamps)
             elif p.kind == "street":
                 road = stamps.get(p.refs["stamp"])
                 if road is not None:
                     if f == "markings":
-                        ok = road.markings == to and (to == "none" or road.id in ready.ribbons)
+                        ok = p.refs.get("lines", True) and road.markings == to and (to == "none" or road.id in ready.ribbons)
                     elif f == "surface":
                         ok = road.slot == SLOT_KINDS.index(to)
             elif p.kind == "fence" and f == "gone":
-                ok = p.thing in ready.extras.removed_fences and p.thing not in ready.extras.fence_sources.values()
+                ok = p.thing in ready.extras.removed_fences and p.thing not in standing
             counts = self.done if ok else self.waits
             counts[f] = counts.get(f, 0) + 1
             if not ok:
-                self.reasons[no] = f"{name}: {f} is kept in the layer but could not be confirmed on the finished place"
+                self.reasons[no] = f"{title(row, p)} – kept in the layer, not confirmed on the finished place"
         return self
 
     def _building(self, row, p, rooms, walls, openings, stamps):
@@ -98,9 +105,11 @@ class Written:
             return False
         if f in ("storeys", "eaves"):
             height = self._laid.values(name)["eaves"] if f == "storeys" else to
+            if f == "storeys" and round((height - .3) / p.refs["floor"]) != to:
+                return False
             return all(r.eaves == height for r in built)
         if f == "roof":
-            shape, _ = WLK.ROOF_AS[to]
+            shape, same = WLK.ROOF_AS[to]
             return same and all(r.roof == shape for r in built)
         if f == "pitch":
             return all(r.roof != "flat" and r.pitch == to for r in built)
@@ -201,7 +210,7 @@ def _buildings(laid, place, out: Written, rects: list) -> None:
             for r in mine:
                 r.eaves = float(min(max(v["eaves"], W.EAVES_RANGE[0]), W.EAVES_RANGE[1]))
         if "roof" in v:
-            shape, same = WLK.ROOF_AS[v["roof"]]
+            shape, _ = WLK.ROOF_AS[v["roof"]]
             for r in built:
                 r.roof = shape
         if v.get("pitch") is not None:
@@ -336,7 +345,8 @@ def _streets(laid, place, out: Written, rects: list) -> None:
         if "surface" in v:
             r.slot = SLOT_KINDS.index(v["surface"])
         if "markings" in v:
-            r.markings = r._world_markings = v["markings"]
+            r.markings = v["markings"]
+            r._world_markings = True
         if "surface" in v or "markings" in v:
             T._checked(r)
             rects += r.areas()
@@ -405,9 +415,8 @@ def _grounds(laid, place, out: Written, rects: list) -> None:
                 t.paint[k][m] = 0.0
             for k, s in shares.items():
                 t.paint[SLOT_KINDS.index(k)][m] = s
-            if "ground" in v or "number" in v:
-                key = "ground" if "ground" in v else "number"
-                out._paint[n, key] = np.flatnonzero(m), {SLOT_KINDS.index(k): s for k, s in shares.items()}
+            key = "ground" if "ground" in v else "number"
+            out._paint[n, key] = np.flatnonzero(m), {SLOT_KINDS.index(k): s for k, s in shares.items()}
         if gone or "plants" in v or "density" in v:
             now = laid.values(n)
             sort = now.get("plants", "broadleaf")
@@ -424,9 +433,8 @@ def _grounds(laid, place, out: Written, rects: list) -> None:
                 expected["s_" + LAYERS[sort][0]] = value
             cells = np.flatnonzero(m)
             for f in ("gone", "plants", "density"):
-                if f in v or f == "gone" and gone:
-                    if expected and (f != "plants" or much > 0):
-                        out._paint[n, f] = cells, expected
+                if f in v and expected and (f != "plants" or much > 0):
+                    out._paint[n, f] = cells, expected
     for n in trees:
         p = book.piece(n)
         if p is not None and (r := _clear_tree(t, place, book, p, out)):
