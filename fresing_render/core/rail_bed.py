@@ -20,6 +20,7 @@ import numpy as np
 
 from . import rail_line as L
 from . import rail_net as N
+from . import rail_works as RW
 from . import terrain as T
 
 AREA_LEN = 24.0             # m of track per box
@@ -70,6 +71,7 @@ class _Bed:
         self.track, self.id = track, track.id
         self.sec = section(track)
         self.gaps = tuple(gaps)
+        self.sites = ()                                    # task 0904g: bridges, tunnels, walls … that lie on this track
         n = max(1, math.ceil(track.length / AREA_LEN))
         self.cuts = np.linspace(0.0, track.length, n + 1)
         self.reach = np.full(n, 6.0)
@@ -86,7 +88,7 @@ class _Bed:
 
     def key(self) -> tuple:
         t = self.track
-        return (t.type.id, t.gauge, self.gaps, *(a.tobytes() for a in (
+        return (t.type.id, t.gauge, self.gaps, *(s.key() for s in self.sites), *(a.tobytes() for a in (
             t.line.x, t.line.y, t.line.h, t.line.s, t.line.k0, t.line.k1, *t.rise, *t.cant_at)))
 
     def level(self, m) -> tuple:
@@ -144,12 +146,16 @@ class Rails(T.Stamp):
         gaps = {}
         for tid, a, b in self.open:
             gaps.setdefault(tid, []).append((float(min(a, b)), float(max(a, b))))
-        for tid, a, b in _passes(w):
+        sites = [s for s in RW.sites(w) if s.shapes]
+        spans = RW.gaps(w)
+        for tid, a, b in (*_passes(w), *spans):
             gaps.setdefault(tid, []).append((a, b))
         for i, t in w.tracks.items():                       # task 0904c: on a floor
             if t.track.floor:
                 gaps[i] = [(-1.0, t.length + 1.0)]
         self._beds = [_Bed(t, sorted(gaps.get(i, ()))) for i, t in w.tracks.items() if "/" not in i]
+        for b in self._beds:
+            b.sites = tuple(s for s in sites if s.track.id == b.id)
         self._worked, self._text = w, key
         t = self._ground() if self._ground else None
         if t is not None:
@@ -186,6 +192,10 @@ class Rails(T.Stamp):
                     far[q] = max(far[q][0], self._meets(h[None], z, o)[0])
         self._last = None
         r = np.minimum(far + FADE + 1.0, REACH_MAX)
+        for s in bed.sites:                                # (a portal, a ditch beyond the foot)
+            a, b = s.a - 2.0, s.b + 2.0
+            on = [(bed.cuts[j] <= b + u) & (bed.cuts[j + 1] >= a + u) for j in (k,) for u in ((0.0, -tr.length) if tr.closed else (0.0,))]
+            r = np.where(np.any(on, 0), np.clip(np.maximum(r, s.wide - sec.half) + 4.0, 0.0, REACH_MAX), r)
         other = bool((r != bed.reach[k]).any())
         bed.reach[k] = r
         return other
@@ -267,7 +277,8 @@ class Rails(T.Stamp):
         lo, hi = np.full(X.shape, -np.inf), np.full(X.shape, np.inf)
         best, surf, high = np.full(X.shape, np.inf), np.zeros(X.shape), np.zeros(X.shape)
         found = []
-        for b, m, o, past, reach in self._near(X, Y):
+        near = self._near(X, Y)
+        for b, m, o, past, reach in near:
             s = b.sec
             z, fall = b.level(m)
             gap = b.off_gap(m) if b.gaps else 0.0
@@ -290,11 +301,19 @@ class Rails(T.Stamp):
                 found.append((inside, a, top, z))
                 closer = inside & (a < best)
                 best, surf, high = np.where(closer, a, best), np.where(closer, top, surf), np.where(closer, z, high)
-        if not np.isfinite(lo).any() and not np.isfinite(hi).any():
-            return H
+        if not np.isfinite(lo).any() and not np.isfinite(hi).any() and not found:
+            return H if not any(b.sites for b, *_ in near) else self._works(near, H, H, np.zeros(X.shape, bool))
         for inside, _a, top, z in found:                              # beside it at the same height: one ballast
             surf = np.where(inside & (np.abs(z - high) <= SAME), np.maximum(surf, top), surf)
-        return np.where(np.isfinite(best), surf, np.minimum(np.maximum(H, lo), hi))
+        out = np.where(np.isfinite(best), surf, np.minimum(np.maximum(H, lo), hi))
+        return self._works(near, H, out, np.isfinite(best))
+
+    def _works(self, near, H, out, taken):
+        """Task 0904g: the ground of the bridges, tunnels, walls … on it."""
+        for b, m, o, past, reach in near:
+            for s in b.sites:
+                out = s.ground(m, o, past, reach, H, out, taken, self.fill, self.cut)
+        return out
 
     def paint(self, X, Y, W):
         X, Y = np.asarray(X, float), np.asarray(Y, float)

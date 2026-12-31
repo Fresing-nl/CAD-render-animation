@@ -36,9 +36,14 @@ def _logo(sp: dict):
     return LOGOS.get((str(pt["kit"]), paint.name_colour(sp))) if pt.get("kit") else None
 
 
+def many(sp: dict) -> bool:
+    """Is it more than one vehicle: a truck with a trailer, a train?"""
+    return isinstance(sp.get("trailer"), dict) or "train" in sp
+
+
 def key(sp: dict) -> str:
-    if isinstance(sp.get("trailer"), dict):                              # all of a combination
-        return hashlib.sha256(" ".join(f"{key(q)} {x:.3f}" for q, x in combination.apart(sp)).encode()).hexdigest()[:24]
+    if many(sp):                                                         # all of a combination, of a train
+        return hashlib.sha256(" ".join(f"{key(q)} {x:.3f}{' turned' if t else ''}" for q, x, t in combination.placed(sp)).encode()).hexdigest()[:24]
     pt = sp.get("paint") or {}
     n = {k: [round(float(c), 3) for c in v] for k, v in paint.numbers({**sp, "dirt": 0.0}).items()}
     words = [pt.get(k) for k in ("name", "number", "ink", "shade")] if LETTERS[0] is not None else []
@@ -305,22 +310,24 @@ def draw(a: dict, sp: dict, size: int = SIZE, view=VIEW, frame=None) -> np.ndarr
 
 
 def draw_row(parts, size: int = SIZE, view=VIEW) -> np.ndarray:
-    """A truck with what hangs behind it: ``parts`` = [(arrays, spec, x of its own 0 in the first one's coordinates)], each in its own paint, the nearest in front."""
+    """A truck with what hangs behind it, a train: ``parts`` = [(arrays, spec, x of its own 0 in the first one's coordinates[, does it look back])], each in its own paint,
+    the nearest in front."""
     W = size * 2
+    parts = [(a, sp, x, (view[0] + 180.0, view[1]) if back and back[0] else view) for a, sp, x, *back in parts]      # one that looks back: seen from the other side
     if len(parts) == 1:
-        return draw(*parts[0][:2], size, view)
-    off = [LP._view(np.array([[x, 0.0, 0.0]]), view)[0] for _a, _sp, x in parts]
+        return draw(*parts[0][:2], size, parts[0][3])
+    off = [LP._view(np.array([[x, 0.0, 0.0]]), view)[0] for _a, _sp, x, _v in parts]
     lows, highs = [], []
-    for (a, _sp, _x), o in zip(parts, off):
-        q = LP._view(np.asarray(a["V"], float), view)[:, :2] + o[:2]
+    for (a, _sp, _x, v), o in zip(parts, off):
+        q = LP._view(np.asarray(a["V"], float), v)[:, :2] + o[:2]
         lows.append(q.min(0))
         highs.append(q.max(0))
     lo, hi = np.min(lows, 0), np.max(highs, 0)
     mid, up, half = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, max(hi - lo) / 2 * 1.06 + 1e-6
     out, depth = np.zeros((W * W, 4), np.float32), np.full(W * W, -np.inf)
-    for (a, sp, _x), o in zip(parts, off):
-        px = seen(a, W, view, (float(mid - o[0]), float(up - o[1]), float(half)))
-        z = LP._view(px["P"], view)[:, 2] + o[2]
+    for (a, sp, _x, v), o in zip(parts, off):
+        px = seen(a, W, v, (float(mid - o[0]), float(up - o[1]), float(half)))
+        z = LP._view(px["P"], v)[:, 2] + o[2]
         on = np.flatnonzero(z > depth[px["at"]])
         at = px["at"][on]
         depth[at] = z[on]

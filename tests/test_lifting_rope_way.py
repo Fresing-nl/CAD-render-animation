@@ -83,7 +83,10 @@ def rope(c, L, rj, rv, M, which):
     F = {"head": frame(M[ride], head), "block": frame(M["Hoist"], block), "drum": frame(M[rj["drum"]["joint"]], drum)}
     for k, q in enumerate(rv.guides, 1):
         F[f"guide {k}"] = frame(M[q.joint], np.array(q.centre) * 1000.0)
-    pts = RV.path(rv, (drum - head) / 1000.0, (head - drum) / 1000.0, rope=which)
+    frames = {k: m.copy() for k, m in F.items()}
+    for m in frames.values():
+        m[:3, 3] /= 1000
+    pts = RV.path(rv, (drum - head) / 1000.0, (head - drum) / 1000.0, rope=which, frames=frames)
     return [(f, (F[f] @ np.r_[p * 1000.0, 1.0])[:3]) for f, p in pts]
 
 

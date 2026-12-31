@@ -170,3 +170,72 @@ results (above) · 4 shapes per tree · pictures per region at eye height and fr
 commits, one conflict: `CLAUDE.md`, both sides' lines kept): 51194599420, green at the first attempt, 168 jobs, 35 min (GitHub was busy). It ran full, not as a catch-up.
 **Subagents:** none. **Model and effort:** done at Opus · High in 0818a's session; Medium should do for 0818c, as the ways of
 growing are there now.
+
+## Report – 0818c (done; the owner's OK 30 Dec 2026)
+
+Pictures: `tasks/0818/regions_c_eye.jpg` and `regions_c_crane.jpg` (eight regions, each with the test crane, a person, a road and a
+pond; 33 – 42 trees and up to 19 bushes, the steppe few trees and many bushes), `kinds_c.jpg` (the new kinds, two shapes each).
+Facts + links: `LOOK.md`; cost per kind: `PLANT-API.md` section 3; how the pictures and numbers are made: `region_pictures.py`,
+`measure_regions.py`.
+
+- **40 new kinds** (4 shapes each, grasses 6): `core/plant_sets/tropic.py` (22), `dry.py` (18). Every plant of the brief's table is
+  there. Wood, road, yard, shore and wet ground have their own mix where they differ.
+- **New ways to grow:** buttress roots, fan leaves, a green neck, a skirt of dead leaves, several stems from one foot.
+- **A mangrove stands in up to 0.7 m of water** (`wades`); every other plant stays off the water as before.
+- **A map's genus** with several plants (Acacia) gives the one of the region: a wattle in Australia, an umbrella in Africa.
+- 0818b's stand-in mix for the steppe is replaced; the dry grass of 0818a has fewer, wider blades (speed).
+- The loose-leaf test for palms was rewritten: it looked at a stalk's own pieces, now at every leaflet's foot; same 12 cm limit.
+
+**Measured** (4-core web machine, processor time; Dutch set → region, in turns, 3 renders each, two programs side by side; median):
+0628's test area: desert 1.05 x, tropical coast 1.03 x, rain forest 1.03 x, American desert 0.96 x, Australia 1.05 x; monsoon
+1.03 x and steppe 1.01 x (second render of two); **savanna 1.15 x (single renders between 26 and 35 s against 26 – 28 s: over the
+1.1 x of the brief, within a large spread)**. A forest of 909 trees: **rain forest about 1.3 x** (its trees are 30 m tall and fill
+more of the picture), before the last changes monsoon 1.18 x, Australia 1.03 x, savanna 0.90 x, tropical coast 0.84 x. Camera
+move with the forest 0.7 – 1.0 ms against 0.85 ms; in the test area 5.4 – 8.3 ms against 5.9 ms (one run, before the grass was made
+lighter). 0628's Heavy line has no region: its plants are untouched. Memory and the owner's graphics card: not measured.
+
+**Tests** (web machine): the plant tests 644 passed; scatter, terrain, water and 0814's plants 866 passed, 1 failed:
+`test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` (its check `undo_core`). It fails the same way on `main`'s code
+from before this task (8c7c08d66) on the same machine, so it is not from 0818c; the cause was not looked for. The `[full run]` on GitHub comes after the owner's OK.
+
+### Round 2 (the owner's answer of 26 Dec 2026: "more realistic close up"; his OK 30 Dec)
+
+**Built:** a close-up form, 0.5–5 m, for coconut palm, date palm, umbrella acacia, river red gum and kapok
+(`core/plant_close.py`, its materials in `blender/plant_close.py`; a kind asks for one with `close={…}` in its row). Bark with real
+depth in five patterns, leaf scars, cut leaf bases, forked roots that go under the ground, buttresses with folds, dead twigs,
+folded and curled leaves with veins, each its own colour, 5 in 100 dry, light through them, fruit, fallen leaves that lie on the ground.
+Sources: `LOOK.md`. How to give a kind one: `PLANT-API.md` section 5.
+
+**It is not in the app yet:** no picture shows it until it is handed to 0918's switch (`tasks/0918/CLOSE-API.md`: `plant_ways.CLOSE`), after
+the OK and once 0918 is on `main`. Today's near, light and far shapes are unchanged: all 904 (every plant, 2 shapes, 4 versions) bit for bit.
+
+**Measured** (4-core web machine): triangles 360,000 (coconut), 550,000 (date), 591,000 (the other three) (limit 600,000; the near versions stay as they were); made in 0.3–1.4 s. Making and rendering one
+1,600 px picture, today → new, the five kinds together, two programs side by side, one run each: from 2 m 1.4 x, 5 m 1.1 x, 15 m 1.2 x, sun
+behind the leaves 1.3 x. Memory and the owner's graphics card: not measured. Pictures: `tasks/0818/close_*.jpg`.
+
+**Tests:** `test_plant_close_0818.py` 37 passed (limit, same trunk and crown as the near version, leaves on their twigs, roots and leaves
+on a slope, the same every time, words for what there is not); all plant tests 813 passed after merging `main`. 
+Scatter, terrain and water: 772 passed, 1 failed: `test_terrain_save_breakers.py::test_real_undo_and_redo_in_a_real_blender`; the same
+failure on `main` without this branch (b946f08c2, same machine), cause not looked for.
+
+**What the Dutch and temperate sets need** (0814, 0818b; their kinds are as they were): a `close` row per broadleaf tree of the way `crown`
+(bark, cell, leaf: birch needs a paper bark with black scars, plane and beech have `peel` and `smooth`); **new drawing** for needles
+(firs, spruces, pines), lobed leaves (oak, maple – the forms now are blade, feather and hand), the Dutch set's own shapes (`dutch`),
+pollards, shrubs and grass. **In this set** after the OK: the other trees and single-stem palms need a row; bamboo, several-stem palms and
+bananas, saguaro, agave, shrubs and grasses need their drawing first.
+
+**Open:** the acacia's leaflets (0.5–4 mm in life) are drawn as side leaves, not one by one: 600,000 triangles do not reach further.
+
+### To `main` (30 Dec 2026)
+
+Merged with `main` (2,879 commits, no clash). The red of run 51975550942: `test_compat_fields` (the new mesh attribute `fr_tone` was not
+in the list of saved fields: listed, it is worked out, not saved) and `test_big_woods` (0819's stand-in for far trees covered 0.5 x of a date
+palm and 0.4 x of a tree fern seen from above: `scatter_cells.crown` now makes such a flat, open crown wider and shallower, 0.7 x; the
+coconut palm goes from 0.5 x to 0.7 x with it); suite 69 hung in the checkout's git fetch, nothing of the task. Tests here: 873 passed.
+The terrain undo test that fails on this web machine: its Blender has no `manifold3d` (an error at the import); GitHub's has it.
+One `[full run]`, 52787781176: green at the first try, 171 jobs, 43 minutes.
+
+**Left for follow-up tasks (lead):** a) hand the five forms to 0918's switch once it is on `main` (`plant_ways.CLOSE`; until then no picture shows them);
+b) close-up rows for the other trees of this set, his "after my OK the other kinds" – not done here, as the answer of 30 Dec asks to bring this to
+`main`; c) the same for the Dutch and temperate sets (what they need: above). No version: the regions come into the app with 0818d.
+**Model and effort:** Opus, as given; right for the shapes.

@@ -85,7 +85,7 @@ Read 0755's report whole, then take what is good from `tasks/0755/proto/` and wr
 
 # 1018b – Looks for houses
 
-**Who:** worker · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Status:** done, report `tasks/1018/REPORT-1018b.md` · **Branch:** `claude/modest-brahmagupta-es99dw`
 **Area:** new `core/building_looks.py`, `blender/building_looks.py`, tests, page `tasks/1018_page/b/`. Same way as `core/workshop_looks.py` (0621), whose files are not changed. Nothing in the app yet.
 
 1. **Roofs:** clay tiles of four shapes, concrete tiles, slate, reed, sheet with seams, bitumen; ridge and edge. **Walls:** brick in six colours and three bonds, smooth and rough render, limewash with patches, natural stone, half-timbering, boards upright and lying, tiles, curtain wall. **Frames** in timber, plastic, steel, aluminium; shutters; doors.
@@ -260,6 +260,61 @@ First, in the first third: the words in `BUILDING-API.md` on `main` (`[skip ci]`
 
 ## Reports
 
+### 1018n · Close surfaces · 30–31 December 2026
+
+**Second AI** · `task/1018n-looks-close-up` from 1018b `365d2ca72`. Brief setting **GPT-6.3 Astra · High**. The session identifies itself as GPT-6 Codex and does not expose the picker setting for verification. High was appropriate for comparing physical dimensions, shader behaviour and timed results.
+
+[Comparison page](1018_page/n/index.html) · [44 findings on main](https://github.com/Fresing-nl/CAD-render-animation/blob/main/tasks/1018/close/REF-n.md) · [calling the looks](1018/LOOKS-API.md#1018n--close-surfaces)
+
+**What changed**
+
+- Close brickwork follows the bond. Individual tones, a chipped lip, a recessed bed, salt on drying patches and growth at wet shaded joints. Rough stone, cast sills, render and limewash use grain at their own scale. Depth here comes from shading. The mesh still determines outlines and physical joints.
+- Rails and boards use their edges, upward faces, wet feet and compass direction. The building number and piece select wear and repairs. Slats on one shutter also use their position. Saw cuts show growth rings. Rolled metal has a directional finish, zinc develops pale facets, cloth shows crossing threads and faded folds, and the glass has dust at its foot, rain marks and an uneven reflection.
+- Set the level once per shot. **Lead integration** needs `blender.building_looks.add_close(b)` at that level or `close_mesh(me, age)` on a joined close copy. The unmodified 1018c `buildings.add` alone supplies the shapes and ordinary materials. The new call leaves shared meshes, lower levels, the save format and app controls alone. User-facing instructions and What's new go with the app connection.
+
+**Sources and independent comparison**
+
+The list went up first as `1f3944b2b` with [skip ci]. More than 20 real photographs opened across at least eight countries, plus the section drawings and the maker chart linked there. The initial study took minutes, shorter than the proposed one to two hours. Zinc sheet dimensions use the project's earlier maker checks. Estimates are marked. No source photographs are stored here.
+
+The read-only `photo_comparison` agent found continuous brown rails, cloudy salt and dull glazing. I broke up the worn stretches, moved salt to damp edges and changed the reflection. The next comparison exposed identical chips on successive slats, deep pinholes, cloudy zinc and weak weave. I varied the slats, softened pores and joints, added zinc facets and bundles of threads, varied end rings and reduced the brushing.
+
+At 3 m the reviewer judged brick joints, painted shutters, bay paint, plaster, glass, brushed frames and awning cloth a match. At 1 m the chips, weave and reflections held up. The final review confirmed the dark outlines were gone. Stone joints still look slightly soft, brushing is rather straight and rings are more regular than in the timber photograph. The 1 m shutter view shows too little plaster for a full comparison. Reflection and metal highlights depend on the scene opposite. The folded shade edge and window hardware come from the drawing.
+
+**Checks and measurements**
+
+Linux cloud CPU, Intel Xeon Platinum 8573C, four CPUs available, Blender Python 5.2.3. Tested in a separate checkout with 1018c `7dc85fcc3` and only the two looks modules overlaid. [check.py](1018_page/n/check.py) runs houses 10–19 per style. Pass 1023a's `core/build_check.py` from `ccce9b7a8` and repeat count `5`. It checks the body and each placed piece separately. All loop positions and reported faults were identical before and after.
+
+| Style and kind | Triangles, before = after | Largest body | Largest shared piece | Draw alone, seconds | Draw + joined mesh, before → after, seconds |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dutch row | 8,224–18,595 | 16,023 | 752 | 0.052 | 0.100 → 0.104 |
+| Italian shop | 12,006–34,020 | 12,043 | 2,856 | 0.047 | 0.109 → 0.119 |
+| British semi | 8,450–20,030 | 16,606 | 602 | 0.053 | 0.083 → 0.087 |
+| Plain row | 2,232–11,583 | 10,243 | 524 | 0.015 | 0.024 → 0.025 |
+
+Median of five warm measurements per house, then the median across each ten. The drawing step is shared. Total for 40 houses including the joined mesh was 3.339 → 3.533 s (1.058×). Reading contiguous mesh attributes brought the slowest style, Italian shops, from 1.21× down to 1.092×. This measures the final mesh path, before a further change to limewash shading.
+
+**1023a** found no intersections and no new unsupported parts. It reported the same 49 unsupported shutter placements on Italian shops, 28 louvred and 21 panel. Reproduce with `shop`, `it_old_town`, number 10, shared piece 14. These fixings belong to 1018j. End grain is inferred from connected quadrilateral faces and is approximate on irregular profiles.
+
+**Street costs**
+
+[pictures.py](1018_page/n/pictures.py) produces the 1,600 × 900 pairs, six each at 3 m and 1 m, the two streets in both skies, one grey view and the three ages. Each pair keeps camera, shapes, seed and sky fixed. Use `both`, `street16` and `samples` in the combined checkout. The camera is 1.65 m high in each street of 200 houses. Both versions use the same 6 m cut. The table times Cycles rendering and writing the JPEG in seconds, 16 samples, sun before then after, cloud in reverse order.
+
+| Street | Close / full / light / block | Triangles, both versions | Sun | Overcast | Mean before → after | Ratio |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Dutch | 1 / 8 / 40 / 151 | 127,583 | 74.990 → 70.915 | 41.146 → 42.742 | 58.068 → 56.829 | 0.979× |
+| Italian | 4 / 7 / 27 / 162 | 323,727 | 50.050 → 55.741 | 43.712 → 46.708 | 46.881 → 51.225 | 1.093× |
+
+Both streets met 1.10× averaged over the two skies. The Italian sun pair alone was 1.114×. The shared CPU fluctuated. At four samples the page setups measured 1.032× and 1.033×. Before the final limewash change two extra Italian four-sample trials reached 1.139× and 1.158×, and 16 samples reached 1.107×. Limiting close to the nearest two there still took 1.132× at 16 samples. I kept all four and moved fine lime grains into colour, outside the repeated bump evaluations. Only the Italian street used limewash. The initial direct-light-only trial had dark shops and took 1.204× and 1.120×. The displayed streets use bounced light.
+
+**Tests and handoff**
+
+- 47 local tests passed, including compatibility. The first close tests failed against the original API. The slat reproduction found just two edge patterns on twelve slats with matching UVs and now passes. A Cycles colour test distinguished 92 brick patches over more than 20 m. This samples one bond. Other recipes use seeded variation. Manufactured spacing such as stripe widths stays regular.
+- All 684 block, light and full drawings matched the 1018c baseline with `tools/building_same.py`. The project precheck passed. Both the standalone and branch pages passed browser checks at widths 390 and 1,600. All 60 frames decoded at 1,600 × 900. Switching skies changed all 14 pairs and kept the full-size links in sync.
+- [First full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52837993394) passed every group containing the material tests. The crane lesson timed out at “Show me” with the side panel closed. Group 45 exceeded its one-skip limit. GitHub refused the job retry and artifact download with HTTP 403. The new separate test file had changed the packing. Replaying its original files locally gave 1,286 passes and reproduced both skips. The Blender meshopt bridge was missing for web3d_keys and the independent print test lacked trimesh. The updated plan separates them into groups 62 and 60. I moved every close test into the existing building looks Blender suite. The skip limit, other suites and CI files are unchanged.
+- [Corrective full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52856828195) on `84c5bb0cd`, after the red run. Both material groups, the crane lesson, the original group 45 and the new groups 60 and 62 passed. **The run is red.** The only failing test was [Linux suite 34](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52856828195/job/163628966167) in `tests/test_maker_workshop_visible.py:55`. The mill workshop took 2.062 s against a 2.0 s limit. The group took 14.3 min against its usual 6.9. This test passed on its own locally, then all five tests of the workshop file passed together. No workshop code or time limit changed. GitHub returned HTTP 403 for both the failed-jobs and individual-job rerun requests. The lead needs to retry that job before taking the branch.
+
+Only the findings went to main. No queue or merge. The lead shows the pictures and handles integration.
+
 ### 1018a – the core (30 Dec 2026)
 
 **What there is now.** Pure Python, nothing in the app yet (no button, no version). The note for 1018b – g: `tasks/1018/BUILDING-API.md`.
@@ -300,3 +355,112 @@ a round outline of 36 corners is now simplified (no window fits in a piece of 1.
 - Nothing was seen in Blender or at a graphics card: drawing is 1018c, looks 1018b.
 
 **Runs:** one `[full run]` (52784556159), green the first time, 21.8 min; no version, no other push before it. **Model:** Opus · High – right for the roofs and the rows; the styles alone would do with Medium.
+
+### 1018i – What houses grow (30 Dec 2026)
+
+**Branch** `task/1018i-what-houses-grow`, from finished 1018a `dfe877cd8`.
+[Drawing note and 60 photo links](1018/GROW-API.md) · [two streets of 40](1018/growth.svg).
+The Dutch street has 13 new rear rooms, the Italian one 12. Neither has a plain
+box or identical neighbours. Only the links to the source pictures are here.
+
+**For 1018c.** Call `building_grow.grow` after 1018a, draw the resulting
+building and its dated items, then use `building_grow.things` for life.
+69 rules in three families cover rooms, wall pieces and roof work. The core
+keeps hand changes and removals through save, reload and Again. It accepts a
+single new ground wing per drawing. Shallow projections, a basement or exposed
+plinth and small fittings are drawing data. A rear lift uses a broad shed
+dormer. Water checks cover the modelled fall, joint, flashing and outlet.
+Pass the actual street and neighbour polygons when known. Otherwise only
+setback and nearby wall spans are available. Dates, sizes and shares are
+estimates. No Blender drawing, app change, version or change to 1018a or 1018c.
+
+**Tests on Linux.** 338 passed in `tests/test_building*.py`. The independent
+tester wrote `tests/test_building_grow_break.py` from the interface in a
+separate worktree. Its first run found three L wings too close to windows
+on a return wall. I added clearance checks along the other walls and a
+regression test. The same 20,000 random buildings then passed across all
+19 kinds in both styles, including 6,662 restricted sites, 4,440 new parts
+and 1,543 removal checks. Seed 101801, four processes. To repeat, run
+`python tests/test_building_grow_break.py --count 20000 --workers 4`.
+Two more streets of 200 each (number 1018) had no check faults, empty lists
+of additions or identical adjacent lists. Rear rooms fitted 60 Dutch and
+52 Italian houses. One in three is the chance before space checks.
+
+**Handover.** All pushes including the early note went only to this branch
+as requested. No running line or note pushed to main. The lead queues it.
+The brief specified GPT-6.3 Astra · High. High suits the geometry and the
+independent test. This Codex session identifies itself as GPT-6 and does
+not expose the exact picker name or effort.
+
+**CI.** Local precheck passed. One [full run](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52818124869)
+on `832256fc9` finished red after 97.7 minutes. 160 jobs passed, including
+Linux test suites 33 and 34 containing the two new test files. Linux suite
+45 with the packaged self-test hit its 19-minute limit. It contains no
+building tests. Windows install p8 reported no answer from Edge after 45 s
+in `web3d.sail`. GitHub denied the failed-job retry with HTTP 403.
+**For the lead**, open the run and choose **Re-run jobs → Re-run failed jobs**
+before queueing. The two timeouts still need a green result.
+
+### 1018q – Design
+
+The builder owns building_gen.py, building_grow.py, growth volumes.py,
+tests/test_building_recipe.py and GROW-API.md. Use the existing Building and
+file interface. Check the source against the current house before using it.
+Apply building changes to that source, grow from its saved options and retry
+hand edits to added parts. Keep unplaced choices in dropped or left_out.
+Both change and again functions, grow and a JSON round trip must agree.
+
+The independent tester owns tests/test_building_recipe_break.py in a separate
+worktree. Track choices independently across 5,000 random sequences of 2–12
+steps over all kinds and styles. Check each result and repeatability.
+
+### 1018q – Report
+
+**Branch** `task/1018q-house-keeps-changes` from 1018i at `56f44450e`.
+[How to use it](1018/GROW-API.md#keeping-changes-together-1018q).
+
+Both edit paths and both Again calls use the same source and growth choices.
+A mismatch stops the change with a sentence and leaves the house intact.
+The source keeps a request even when its part or bay disappears. The result
+names pending edits in `dropped` and unplaced additions in `left_out`.
+Fences, names, life slots and removals survive the next change and a file
+round trip. A neighbour can block an extension even beyond window range.
+
+**For drawing (1018r).** Read the closed porch's outer door slot and
+`detail.front_door` endpoints for the path and gate. Route the conservatory's
+`glass glass_home` to the glass field. I checked the request with
+`building_looks.resolve` from 1018n at `166faf7b7`. It returned `glass_home`
+with no warning. Drawing and the rendered result remain outside 1018q.
+
+**Compatibility.** I saved 50 houses with the original 1018i code, including
+25 closed porches and 24 conservatories. All 50 opened with the same data,
+passed the growth check and accepted a name change followed by a removal.
+The 1018a file interface and format are unchanged.
+
+**Tests on Linux.** 441 passed on the final code, 338 existing building
+tests and 103 new ones. The first 22 focused checks failed before the
+fix. The independent tester wrote `tests/test_building_recipe_break.py`
+in a separate worktree. Its short sample failed on 74 of 76 combinations
+before the fix. Its separate probes also caught automatic chimneys and
+dormers returning to cleared lists, and an awning left on a blank bay.
+Both have regression tests. I ran the example in the API note as well.
+
+**Independent breaker.** Seed 101817, 5,000 sequences of 2–12 actions,
+19 kinds × 4 styles including plain. All 35,061 steps passed the hand
+choice checks and a same-number comparison of the whole house. They
+included 3,976 JSON round trips, 3,901 removals and 3,871 Again calls.
+13,783 steps had unplaced growth requests and 1,314 had pending edits.
+The long run used the first implementation. The final 441 checks include
+the 76-sequence sample and focused tests for the later roof, awning
+and neighbour fixes.
+
+**Handover.** Local precheck passed offline, with the release lookup
+disabled. One `[full run]` requested on the final push. This environment
+allows Git over HTTPS but blocks the Actions API, so the lead still needs
+the [GitHub verdict](https://github.com/Fresing-nl/CAD-render-animation/actions/workflows/tests.yml?query=branch%3Atask%2F1018q-house-keeps-changes).
+Only the running line went to main. No version, queue or merge.
+
+**Model and effort.** The brief specified GPT-6.3 Astra · High. This
+session identifies itself as GPT-6 Codex and does not expose the exact
+picker variant or effort. High was appropriate for the risk of losing
+an edit silently across two generators and a file round trip.

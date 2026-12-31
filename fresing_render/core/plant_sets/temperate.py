@@ -280,8 +280,6 @@ MIXES = {
         "conifer": {"": {"japanese_cedar": 0.65, "black_pine": 0.35}, "yard": {"black_pine": 1.0}, "shore": {"black_pine": 1.0}, "road": {"black_pine": 1.0}},
         "bush": {"": {"azalea": 0.7, "bramble": 0.3}, "yard": {"azalea": 1.0}},
         "grass": {"": {"meadow": 1.0}, "wet": {"reed": 1.0}}},
-    "steppe": {"broadleaf": {"": {"aspen": 0.5, "silver_birch": 0.5}, "road": {"lombardy_poplar": 1.0}, "yard": {"lombardy_poplar": 0.5, "elm": 0.5},
-                             "wet": {"white_willow": 1.0}}},
 }
 
 LIKE = {"robinia": "ash", "juglans": "ash", "castanea": "horse_chestnut", "liquidambar": "norway_maple", "liriodendron": "plane",

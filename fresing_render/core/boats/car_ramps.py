@@ -234,6 +234,15 @@ def _set(parts, R, t):
     return [p.moved(R, t, node=p.node) for p in parts]
 
 
+def _drop(hub, end, radius, r):
+    # Tangent in the wheel plane. A small fleet angle is taken by the eye.
+    dx, _, dz = end - hub
+    length = math.hypot(dx, dz)
+    t = radius / length
+    radial = (t * E([dx, 0, dz]) + math.sqrt(1 - t * t) * E([-dz, 0, dx])) / length
+    return _wire(hub + radius * radial, end, r)
+
+
 def _wire(a, b, r=.028):
     return PL.tube("RAMP WIRE", "steel", [a, b], r, 5 if PL.plain() else 7)
 
@@ -284,17 +293,23 @@ def quarter(C: Corner, v, M, parts, many, moves, lamps):
             V = E([(x, s * g + q, z) for q in (-.30, .30) for x, z in ((-1.5, C.top - .1), (.40, C.top - .1), (.40, zt), (-.35, zt))])      # its arm over the deck, tapering to the sheaves
             out.append(part("RAMP POST", "casing", *arrays(m3.Manifold.hull_points([tuple(p) for p in V])), 25))
             out += [PL.slab("RAMP POST PLATE", "casing", -.6, .55, s * g - q - .03, s * g - q + .03, zt - .75, zt + .15, .02) for q in (-.32, .32)]
-            out += [PL.cyl("SHEAVE", "steel", (.12, s * g - q, zt - .15), (.12, s * g - q + .12, zt - .15), .36, 20) for q in (.18, -.06)]
+            out += [PL.cyl("SHEAVE", "steel", (.12, s * g - q, zt - .15), (.12, s * g - q + .12, zt - .15), .36, 20) for q in (.18, .06, -.06)]
             out += [PL.slab("STAY", "casing", -2.6, -.6, s * g - .06, s * g + .06, C.top, C.top + .25, 0), PL.tube("STAY", "casing", [(-3.2, s * g, C.top + .1), (-.6, s * g, zt - .5)], .12, 8)]
             n = 7
             for i in range(n):                                          # stripes on the posts at the height of a driver's eyes
                 z0 = C.z + .2 + i * .42
                 out.append(PL.slab("RAMP STRIPE", ("yellow", "black")[i % 2], .418, .432, s * g - .34, s * g + .34, z0, z0 + .42, 0))
             wz = C.top
-            out += [PL.slab("WINCH BED", "gear", -5.2, -3.4, s * (g - 1.0) - 1.0, s * (g - 1.0) + 1.0, wz, wz + .22, .02), PL.cyl("WINCH DRUM", "winch", (-4.3, s * (g - 1.0) - .7, wz + .85), (-4.3, s * (g - 1.0) + .7, wz + .85), .42, 18),
-                    *[PL.cyl("WINCH FLANGE", "winch", (-4.3, s * (g - 1.0) + q - .04, wz + .85), (-4.3, s * (g - 1.0) + q + .04, wz + .85), .66, 20) for q in (-.72, .72)], PL.rbox("WINCH GEAR", "gear", (.8, .5, .8), (-4.3, s * (g - 1.0) + 1.0, wz + .7), .06, 1)]
+            out += [PL.slab("WINCH BED", "gear", -5.2, -3.4, s * (g - .50) - 1.0, s * (g - .50) + 1.0, wz, wz + .22, .02), PL.cyl("WINCH DRUM", "winch", (-4.3, s * (g - .50) - .7, wz + .85), (-4.3, s * (g - .50) + .7, wz + .85), .42, 18),
+                    *[PL.cyl("WINCH FLANGE", "winch", (-4.3, s * (g - .50) + q - .04, wz + .85), (-4.3, s * (g - .50) + q + .04, wz + .85), .66, 20) for q in (-.72, .72)], PL.rbox("WINCH GEAR", "gear", (.8, .5, .8), (-4.3, s * (g - .50) + 1.0, wz + .7), .06, 1)]
             if v.wires == "yes":
-                out.append(_wire((-4.3 + .1, s * g - .1, wz + 1.25), (.12, s * g - .1, zt + .20)))
+                # Upper common tangent from the drum to the inboard wheel.
+                span = E([4.42, 0, zt - .15 - (wz + .85)])
+                run = np.linalg.norm(span)
+                normal = (.42 - .36) / run
+                up = normal * span / run + math.sqrt(1 - normal ** 2) * E([-span[2], 0, span[0]]) / run
+                drum = E([-4.3, s * (g - .12), wz + .85])
+                out.append(_wire(drum + .42 * up, drum + span + .36 * up))
         out += [PL.slab("RAMP HEAD", "casing", -1.4, -.7, -g, g, C.top, C.top + .55, .04)]
         out += [PL.slab("DOOR HEAD", "casing", -.10, .42, -g + .3, g - .3, C.z + 5.3, C.z + 5.75, .03), PL.slab("SILL", "casing", -.10, .50, -w / 2 - .3, w / 2 + .3, C.z - .75, C.z - .20, .03)]
         zs = np.arange(C.z + 6.6, C.top - .8, 2.4)                       # the niche's walls: frames both ways, a ladder with its landing on each side
@@ -320,9 +335,13 @@ def quarter(C: Corner, v, M, parts, many, moves, lamps):
         for s in (-1, 1):
             e = R1 @ E([.90 * l1, s * (w / 2 + .02), KERB + .05]) + H
             top = E([.42, s * g, zt - .15])
-            out += [_wire(top + [.03, q, .30], e + [0, q, 0]) for q in ((-.12, .0, .12) if not PL.plain() else (0,))]
+            # Each drop runs in its own sheave plane, tangent on the outboard side.
+            hub = top - [.30, 0, 0]
+            lanes = (-.12, 0., .12) if not PL.plain() else (-s * .12,)
+            for lane in lanes:
+                out.append(_drop(hub + [0, lane, 0], e + [0, lane, 0], .36, .028))
             if not K.light():
-                out += [PL.rbox("WIRE BLOCK", "yellow", (.5, .46, .5), tuple(e), .06, 1)]
+                out += [PL.rbox("WIRE BLOCK", "yellow", (.5, .46, .5), tuple(e), .06, 1, "ramp_1")]
     parts += _set(out, R, O)
     ax = tuple(float(q) for q in -C.across)
     at1 = R @ H + O
@@ -350,7 +369,7 @@ def side(Q: Slot, v, M, parts, many, moves, lamps):
         for s in (-1, 1):                                               # its guides, brackets, a ladder in the corner
             out += [PL.slab("SLOT GUIDE", "gear", -.42, -.06, s * (Q.wide / 2 - .14) - .10, s * (Q.wide / 2 - .14) + .10, Q.low, Q.top, .02)]
             out += [PL.slab("SLOT RIB", "topside" if z < .36 * Q.top else "brow", -deep, -deep + .5, s * (Q.wide / 2 - .05) - .05, s * (Q.wide / 2 - .05) + .05, z - .05, z + .05, 0) for z in np.linspace(Q.low + .4, Q.top - .4, n)]
-        out += [PL.slab("SLOT HEAD", "gear", -1.3, -.5, -Q.wide / 2, Q.wide / 2, Q.top - .55, Q.top - .10, .03)] + [PL.cyl("SHEAVE", "steel", (-.62, s * (w / 2 - .2) - .06, Q.top - .7), (-.62, s * (w / 2 - .2) + .06, Q.top - .7), .28, 18) for s in (-1, 1)]
+        out += [PL.slab("SLOT HEAD", "gear", -1.3, -.5, -Q.wide / 2, Q.wide / 2, Q.top - .55, Q.top - .10, .03)] + [PL.cyl("SHEAVE", "steel", (-.62, s * (w / 2 + .065) - .06, Q.top - .7), (-.62, s * (w / 2 + .065) + .06, Q.top - .7), .28, 18) for s in (-1, 1)]
         for i in range(8):
             z0 = Q.z + .1 + .35 * i
             out += [PL.slab("RAMP STRIPE", ("yellow", "black")[i % 2], -.055, -.045, s * (Q.wide / 2 - .14) - .10, s * (Q.wide / 2 - .14) + .10, z0, z0 + .35, 0) for s in (-1, 1)]
@@ -358,8 +377,13 @@ def side(Q: Slot, v, M, parts, many, moves, lamps):
             out.append(PL.slab("SIDE DOOR", "brow", -deep - .02, -deep + .06, -w / 2 + .1, w / 2 - .1, Q.z, Q.z + 3.7, 0))
     if v.wires == "yes":
         for s in (-1, 1):
-            e = R1 @ E([(.86 if down else .97) * Q.long, s * (w / 2 - .12), KERB + .03]) + H
-            out.append(_wire(E([-.62, s * (w / 2 - .2), Q.top - .45]), e, .02))
+            # A padeye on the outside of the beam keeps the fall in the
+            # narrow gap between the moving kerb and the fixed slot guide.
+            y = s * (w / 2 + .065)
+            e = R1 @ E([(.86 if down else .97) * Q.long, y, KERB - .08]) + H
+            out.append(_drop(E([-.62, y, Q.top - .7]), e, .28, .02))
+            out.append(PL.cyl("RAMP EYE", "steel", e - [0, s * .09, 0], e + [0, s * .04, 0],
+                              .085, 10, "side_ramp"))
     parts += _set(out, R, O)
     moves["side_ramp"] = Move(tuple(R @ H + O), (-1.0, 0, 0), "turn", *sorted((0.0, 90.5 - Q.angle() if down else Q.angle() - 90.5)), title="Side ramp")
     return M
@@ -459,7 +483,7 @@ def _fill(poly, x0, x1, b, C, Q, v, z, parts, many):
     y0, y1 = -b + .5, b - .5
     for i, (y, r, mat) in enumerate(((y1 - .5, .09, "red"), (y1 - .9, .06, "steel"), (y0 + .5, .11, "white"), (0.35, .22, "steel"), (-.2, .05, "red"))):
         xa = x0 + .5 if y > -.3 * b else next((x for x in np.arange(x0 + .5, x1, .5) if free(x, y, .4)), x1)
-        out.append(PL.tube("DECK PIPE", mat, [(xa, y, zc - .62), (x1 - .1, y, zc - .62)], r, 8))
+        out.append(PL.tube("DECK PIPE", mat, F.deck_run([(xa, y, zc - .76), (x1 - .1, y, zc - .76)], zc), r, 8))
     rows = [(s * .34 * b) for s in (-1, 1)]
     for y in rows:                                                      # pillars, striped at their feet, numbered
         for i, x in enumerate(np.arange(x1 - 4.0, x0 + 2, -9.6)):
