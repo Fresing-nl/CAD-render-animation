@@ -9,12 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0904g · claude/determined-brown-3yiers · a104dc58d71e85a5928014311efe5166b37aaf33 · run 52787572362 · queued 30 Dec 19:14
-task 0879b · claude/modest-edison-yx9632 · bd9b7819dca56f1bbd3ff7f36e39e79774ae4513 · run 52804668245 · queued 30 Dec 19:34
-task 1016b · task/1016b-each-hook-its-own-gear · 9cf7fcb4da45c7d6c39d106fd7550ae4078549bb · run 52805288587 · queued 30 Dec 20:03
-task 1020d · task/1020d-every-country-its-own · 24821e1b593ab31228134191c0f5eaee91439934 · run 52806501210 · no version · queued 30 Dec 20:03
-task 1013a · task/1013a-no-wrong-green-at-sea · 54c3b3f5690779528fdcb0b1191fc456e22ccdc5 · run 52805626730 · queued 30 Dec 21:06
-task 1000j · task/1000j-print-two-projects · 089d62cb3273313dc386731abe5ad4aca5c98894 · run 52815933877 · queued 30 Dec 21:07
 task 0905g · claude/exciting-allen-imlyla · 8c8b6c663c9ba390a4141cf30927b921fe033444 · run 52817483643 · queued 30 Dec 21:38
 task 0905d2 · claude/confident-fermat-21tvd9 · 629541ca197380b067ee5f887be0aaa15ad9066c · run 52820301393 · queued 30 Dec 21:43
 task 1023a · task/1023a-a-built-thing-checks-itself · 1f2579e9bd2739075317a7ddf633ba12b6e123c3 · run 52819073235 · no version · queued 30 Dec 21:48
@@ -40,6 +34,17 @@ task 1018n · task/1018n-looks-close-up · 84c5bb0cd33575cd263393f848b05fc66b7e0
 task 0863f · claude/nice-bell-ukoud4 · 331dc00ba48f0fab2c0dd651e3b568749d49a4dd · run 52867248973 · queued 31 Dec 02:00
 task 0886 · claude/affectionate-thompson-5ws5od · f54e6efd486d1aa2545f4cb6a546d62345eb3373 · run 52875544420 · queued 31 Dec 03:07
 task 1022 · claude/serene-feynman-okbctn · c802eb179cb329595b38d7be5cb0758ceec5ce5b · run 52878605713 · queued 31 Dec 03:33
+task 0629f · claude/fervent-dirac-y9p7j6 · 0fbe1f5fa5e4309dd7e7c123fc8db7c5b26b6784 · run 52879120933 · queued 31 Dec 04:04
+
+## On the train
+
+train 0.2.741 · train/0.2.741 · a2f1a8bd1484860625aa93df9279453e723f6b3e · tasks 0904g, 0879b, 1016b, 1020d, 1013a, 1000j · started 31 Dec 03:52
+task 0904g · claude/determined-brown-3yiers · a104dc58d71e85a5928014311efe5166b37aaf33 · run 52787572362 · queued 30 Dec 19:14
+task 0879b · claude/modest-edison-yx9632 · bd9b7819dca56f1bbd3ff7f36e39e79774ae4513 · run 52804668245 · queued 30 Dec 19:34
+task 1016b · task/1016b-each-hook-its-own-gear · 9cf7fcb4da45c7d6c39d106fd7550ae4078549bb · run 52805288587 · queued 30 Dec 20:03
+task 1020d · task/1020d-every-country-its-own · 24821e1b593ab31228134191c0f5eaee91439934 · run 52806501210 · no version · queued 30 Dec 20:03
+task 1013a · task/1013a-no-wrong-green-at-sea · 54c3b3f5690779528fdcb0b1191fc456e22ccdc5 · run 52805626730 · queued 30 Dec 21:06
+task 1000j · task/1000j-print-two-projects · 089d62cb3273313dc386731abe5ad4aca5c98894 · run 52815933877 · queued 30 Dec 21:07
 
 ## Left the train
 
