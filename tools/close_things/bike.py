@@ -61,10 +61,10 @@ def wheel(x0, rear, mats, rng):
     tyre, white, rim, bright, steel, rub = mats
     parts = []
     # tyre: a casing with a tread of slanted blocks
-    a = np.radians(np.linspace(-42, 222, K.level(25, 13, 7)))
+    a = np.radians(np.linspace(-42, 222, K.level(21, 13, 7)))
     sec = np.c_[RIM_R + 22 + 18 * np.sin(a), TYRE_W / 2 * np.cos(a)]
     sec[:, 0] += np.where(np.sin(a) > .75, (np.sin(a) - .75) * 1.6, 0)
-    n = K.level(324, 90, 30)
+    n = K.level(200, 90, 30)
     g = round_y(sec, n / (1, .45, .2)[K.LEVEL] + .01)
     m = len(sec)
     if K.LEVEL == 0:
@@ -80,14 +80,14 @@ def wheel(x0, rear, mats, rng):
         q = np.radians(20)
         r0, y0 = RIM_R + 22 + 18 * math.sin(q), TYRE_W / 2 * math.cos(q)
         line = [(r0 - 1.7, s * (y0 + .85)), (r0 - .2, s * (y0 + .75)), (r0 + 1.5, s * (y0 - .1))]
-        K.add("tyre line", round_y(line, 180).move(x0), white, smooth=180, solid=(.25, 0) if K.LEVEL < 2 else None)
+        K.add("tyre line", round_y(line, 128).move(x0), white, smooth=180, solid=(.25, 0) if K.LEVEL < 2 else None)
     # rim: rolled steel, hollow edges, a well between them
     p = [(RIM_R - 7, 0), (RIM_R - 6.4, 7), (RIM_R - 1, 11.5), (RIM_R + 3, 15), (RIM_R + 7.5, 15.4), (RIM_R + 8.8, 17.4), (RIM_R + 7, 19.6), (RIM_R + 2.5, 19.4), (RIM_R - 3, 16.2), (RIM_R - 7.8, 11),
          (RIM_R - 9.6, 5), (RIM_R - 9.8, 0)]
     p = K.fillet(p, 2.4, K.level(30, 90, 90))
     q = np.array([(r, -y) for r, y in p[::-1][1:]])
     line = np.vstack((p, q))
-    K.add("rim", round_y(line, 180).move(x0), rim, smooth=50)
+    K.add("rim", round_y(line, 128).move(x0), rim, smooth=50)
     # hub
     if rear:
         h = [(6, -38), (13, -38), (15, -36), (15, -31), (33, -29.5), (34, -28), (33, -26.5), (22, -25), (20, -20), (20, 14), (24, 18), (29, 22), (30, 27), (38, 28.5), (39, 30), (38, 31.5), (31, 33), (31, 38), (27, 41), (12, 42), (6, 42)]
@@ -170,7 +170,7 @@ def lug(p, q, r, le=34., points=2, peak=9.):
 
 def coat_guard(side, mat, thread, hook):
     """The jacket guard: black vinyl sewn round a wire, hooked to the mudguard and stay; more cloth than wire, so it buckles."""
-    nu, nv = K.level((64, 34), (30, 16), (12, 6))
+    nu, nv = K.level((54, 28), (30, 16), (12, 6))
     a0, a1 = 20., 114.
     def fn(u, v):
         a = a0 + (a1 - a0) * u
@@ -201,12 +201,12 @@ def coat_guard(side, mat, thread, hook):
         edge = np.vstack((v[:, 0], v[-1, 1:]))
         K.add("coat guard hem", K.tube(K.even(edge, 120), 1.7, 8), mat, smooth=180)
         line = K.even(v[:, 2] * .55 + v[:, 1] * .45, 90)
-        K.add("coat guard seam", K.stitches(line, (0, side, 0), 3.4, 2.5, .33, .5), thread, smooth=180)
+        K.add("coat guard seam", K.stitches(line, (0, side, 0), 4.2, 3.1, .33, .5), thread, smooth=180)
 
 
 def saddle(mat, under, thread):
     """A sprung comfort saddle: vinyl drawn over foam on a plastic shell."""
-    nu, nv = K.level((44, 30), (22, 16), (10, 8))
+    nu, nv = K.level((34, 24), (22, 16), (10, 8))
     x_back, x_front = 112., 367.
 
     def fn(u, v):
@@ -353,7 +353,7 @@ def build(tyres=CREAM, colour=BLACK, crank=CRANK_AT, seed=2):
     K.add("clamp ear", ear, chrome)
     K.add("clamp bolt", (K.hexa(10, 6)).at(K.look((-.47, 0, -.88), clamp + (-18, 0, -13))), steel)
     c = clamp + (4, 0, 4)
-    half = [c, c + (0, 32, 0), c + (13, 92, 17), c + (6, 170, 33), c + (-32, 236, 30), c + (-100, 268, 15), c + (-180, 280, -9), c + (-262, 288, -36)]
+    half = [c, c + (0, 32, 0), c + (13, 92, 19), c + (6, 170, 38), c + (-32, 236, 43), c + (-100, 268, 35), c + (-180, 280, 15), c + (-262, 288, -8)]
     h = K.curve(half, K.level(60, 26, 12))
     bar = np.vstack((h[::-1] * (1, -1, 1), h[1:]))
     K.add("handlebar", K.tube(bar, BAR / 2, 24), chrome, smooth=60)
@@ -366,7 +366,7 @@ def build(tyres=CREAM, colour=BLACK, crank=CRANK_AT, seed=2):
         r = np.where(t < .035, 17.4, r)
         r = np.where(t > .955, 18.6, r)
         r[0], r[-1] = 14, 13
-        K.add("grip", K.tube(e, r, 28), rub, smooth=38)
+        K.add("grip", K.tube(e, r, 24), rub, smooth=38)
     # bell: a spun dome with its thumb lever
     b = h[int(len(h) * .47)]
     if K.LEVEL < 2:
@@ -424,7 +424,7 @@ def build(tyres=CREAM, colour=BLACK, crank=CRANK_AT, seed=2):
                 w = e + (0, s * (GUARD_W / 2 + 1), 0) + polar(4, ang)
                 K.add("stay screw", K.rivet(4.5).at(K.look((0, s, 0), w + (0, s * 3, 0))), steel)
     # front lamp: a pressed bullet on a bracket from the headset
-    lx = p3((886, 549))
+    lx = p3((929, 549))
     lamp = K.lathe([(0, -44), (10, -42), (22, -35), (31, -22), (35, -6), (36, 12), (36, 24), (34, 24)], 44).at(K.look((1, 0, -.04), lx))
     lampink = ink
     K.add("lamp shell", lamp, lampink, smooth=60)
@@ -434,7 +434,7 @@ def build(tyres=CREAM, colour=BLACK, crank=CRANK_AT, seed=2):
     if K.LEVEL < 2:
         K.add("lamp bulb", K.lathe([(0, 24), (3, 23), (5, 19), (4, 14), (3, 10), (3, 6)], 16).at(K.look((1, 0, -.04), lx)), clear, smooth=60)
         K.add("lamp switch", K.lathe([(6, 0), (6, 3), (5, 5), (0, 5.4)], 20).at(K.look((0, 0, 1), lx + (4, 0, 35))), rub)
-        br = K.fillet([h0 - hd * 24 + (14, 0, 4), h0 - hd * 24 + (42, 0, 10), lx + (0, 0, -40), lx + (2, 0, -34)], [6, 8, 2, 0])
+        br = K.fillet([h0 - hd * 24 + (14, 0, 4), h0 - hd * 24 + (52, 0, 6), lx + (-12, 0, -41), lx + (0, 0, -40), lx + (2, 0, -34)], [6, 14, 6, 1, 0])
         K.add("lamp bracket", K.sweep(br, K.rect(3, 18, 1), up=(0, 1, 0)) if False else K.sweep(br, K.rect(18, 3, 1), up=np.cross((0, 1, 0), (1, 0, .1))), chrome)
         K.add("lamp ears", K.block(16, 12, 16, 4).move(*(lx + (2, 0, -38))), chrome)
         K.add("lamp bolt", K.tube([lx + (2, -13, -38), lx + (2, 13, -38)], 3, 12) + K.hexa(10, 5).at(K.look((0, -1, 0), lx + (2, -9, -38))), steel)
@@ -583,7 +583,7 @@ def build(tyres=CREAM, colour=BLACK, crank=CRANK_AT, seed=2):
         K.add("stand plate", K.block(38, 5, 52, 6, 3).move(2, s * 66, 0), ink)
         K.add("stand foot", K.sweep([foot + (-22, 0, -2), foot + (24, 0, -2)], K.rect(20, 8, 3), up=(0, 0, 1)), rub, bevel=(2, 2, 40))
         if K.LEVEL < 2:
-            K.add("stand spring", K.wire_end(K.coil([(20, s * 60, -20), (34, s * 82, -98)], 5, 1, 3.0, per=12), 1.2, 7), steel, smooth=180)
+            K.add("stand spring", K.wire_end(K.coil([(20, s * 60, -20), (34, s * 82, -98)], 5, 1, 3.0, per=9), 1.2, 5), steel, smooth=180)
     if K.LEVEL < 2:                      # head badge without a name: an oval of brass
         fr = (h0 + h1) / 2 + fwd * HEAD_D / 2
         g = K.lathe([(0, 1.6), (.6, 1.5), (.92, 1.2), (1, 0)], 32).scale(11, 17, 1)

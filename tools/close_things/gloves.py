@@ -27,7 +27,7 @@ THUMB = ((-65., 124.), (-60., 92.), (-24., 52.), (-6., 82.), (13., 138.), (17., 
 ELASTIC_Y, ELASTIC_W, ELASTIC_PULL = 52., 15., .36
 CUFF = 24.                                                          # how far the cuff stands open
 SETTLE = (2, .4, 1.)                                                # hide is stiff: it eases and creases, it does not fall flat (steps, air, weight)
-STEP = 3.6                                                          # the solver's mesh
+STEP = 4.2                                                          # the solver's mesh
 WHEAT, WHEAT_D = (.45, .30, .112), (.31, .185, .06)
 
 

@@ -14,7 +14,7 @@ import numpy as np
 
 # ------------------------------------------------------------ sizes
 LONG = 560.
-END = ((0., 283.), (46., 279.), (92., 262.), (128., 230.), (147., 184.), (152., 130.), (147., 70.), (134., 24.), (108., 4.), (60., 0.), (0., 0.))
+END = ((0.0, 283.0), (37.7, 279.0), (75.4, 262.0), (105.0, 230.0), (120.5, 184.0), (124.6, 130.0), (120.5, 70.0), (109.9, 24.0), (88.6, 4.0), (49.2, 0.0), (0.0, 0.0))
 BAND_X, BAND_W, BAND_T = 108., 38., 2.6          # the two bands: from the middle, width, two layers
 BAND_S = 88.                                     # they stop this far from the zip
 RING_W, RING_H, RING_D = 40., 17., 3.6           # rectangular ring, wire
@@ -84,10 +84,12 @@ def ribbon(skin, s, x, wide, thick, lift=.2, cols=6):
     return K.Geo(p.reshape(-1, 3), f, r.reshape(-1, 3))
 
 
-def seam(skin, pts, lift, seed=1, pitch=3.6):
+def seam(skin, pts, lift, seed=1, pitch=4.):
     """Stitches along a line of (s, x)."""
     q = np.asarray(pts, float)
     q = K.even(q, max(3, int(K.lengths(q)[-1] / 6)))
+    if len(q) > 60:                                      # none where the bag lies on it
+        q = q[skin.at(q[:, 0], q[:, 1])[:, 2] > 6]
     return K.stitches(skin.at(q[:, 0], q[:, 1], lift), skin.normal(q[:, 0], q[:, 1]), pitch, pitch * .74, .34, .1, seed=seed)
 
 
@@ -160,7 +162,7 @@ def settle(seed):
         goal[idx, 1] += 6 * np.sin(z / 70 + sg) * top
 
     # what is packed: folded clothes, lower in the middle
-    lumps = [((-168, 4, 116), (88, 132, 110)), ((-62, -10, 104), (104, 134, 99)), ((64, 8, 106), (100, 134, 101)), ((170, -5, 120), (84, 131, 114)), ((2, 3, 100), (86, 133, 96)), ((0, 0, 70), (225, 138, 67))]
+    lumps = [((-168, 4, 116), (88, 108, 110)), ((-62, -10, 104), (104, 110, 99)), ((64, 8, 106), (100, 110, 101)), ((170, -5, 120), (84, 107, 114)), ((2, 3, 100), (86, 109, 96)), ((0, 0, 70), (225, 113, 67))]
     hard = [C.solid(K.outward(K.block(1600, 1200, 20).move(0, 0, -10)), outer=.8, friction=18, name="floor")]
     for i, (c, r) in enumerate(lumps):
         ico = K.lathe([(max(0., math.cos(a)) , math.sin(a)) for a in np.linspace(-math.pi / 2, math.pi / 2, 18)], 32)

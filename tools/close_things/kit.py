@@ -534,15 +534,15 @@ def stitches(line, normal, pitch=3.2, length=2.5, r=.3, lift=.15, seed=1, sag=1.
     nn = np.broadcast_to(np.asarray(normal, float), p.shape)
     rng = np.random.default_rng(seed)
     out = []
-    sec = circle(1, 6)
+    sec = np.array(((1, 0), (0, 1), (-1, 0), (0, -1.)))
     for i in range(n):
         m = (i + .5) * s[-1] / n + rng.normal(0, pitch * .02)
         le = length * rng.uniform(.95, 1.04)
-        q = m + le * np.array((-.5, -.36, 0, .36, .5))
+        q = m + le * np.array((-.5, -.32, .32, .5))
         c = np.stack([np.interp(q, s, p[:, k]) for k in range(3)], 1)
         w = np.array([np.interp(m, s, nn[:, k]) for k in range(3)])
         w /= np.linalg.norm(w)
-        c = c + w * (np.array((-1.5 * sag, .35, 1, .35, -1.5 * sag)) * r + lift)[:, None]
+        c = c + w * (np.array((-1.5 * sag, .75, .75, -1.5 * sag)) * r + lift)[:, None]
         g = sweep(c, sec * r, caps=False)
         g.r = g.r + (i * 7.3, 0, 0)
         out.append(g)

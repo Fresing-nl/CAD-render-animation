@@ -19,7 +19,7 @@ SOCKET_D, SOCKET_L = 29.5, 74     # steel sockets, welded to the bowl
 LEG_ANGLES = (-90, 30, 150)       # the front leg, the two wheel legs
 FOOT_R = 292         # how far out the feet stand
 WHEEL_D, WHEEL_B, AXLE_D = 152, 38, 9.5
-PAN_D, PAN_Z = 335, 405           # the ash pan that hangs between the legs
+PAN_D, PAN_Z = 350, 300           # the ash pan that hangs between the legs
 GRATE_D, GRATE_GAP, GRATE_WIRE = 545, 14.2, 3.4
 VENT_D, VENT_R = 92, 142          # the lid's damper and its place from the middle
 GRIP_D, GRIP_L = 25, 128          # the wooden grips
@@ -183,7 +183,7 @@ def build(colour=BLUE, lid="on", used=.5, seed=3):
 
     for f in (1, -1):           # the bowl's two handles: welded lugs, a bent rod, the same grip
         e = K.pivot("side handle", (0, 0, 0), up)
-        e.rotation_euler[2] = math.radians(90 if f < 0 else -90)
+        e.rotation_euler[2] = math.radians(180 if f < 0 else 0)
         r0, z0, out = RIM / 2 - 8, -34, 47
         line = K.fillet([(-74, r0 - 6, z0), (-74, r0 + out, z0 + 4), (74, r0 + out, z0 + 4), (74, r0 - 6, z0)], 13)
         K.add("side handle rod", K.tube(line, 4, 12), blackst, parent=e, smooth=60)
@@ -198,7 +198,7 @@ def build(colour=BLUE, lid="on", used=.5, seed=3):
                 K.add("side handle weld", K.bead([(x - 7, rr + 1.6, z0 + 12), (x + 7, rr + 1.6, z0 + 12)], 2.1), blackst, parent=e, smooth=60)
 
     # sockets, legs, foot
-    rs = 176.
+    rs = 128.
     zs = bowl_z(rs)
     tops, feet = [], []
     for i, q in enumerate(LEG_ANGLES):
@@ -285,7 +285,6 @@ def build(colour=BLUE, lid="on", used=.5, seed=3):
 
     # the ash pan: a spun dish on three wire clips
     line = K.fillet([(0, 3), (60, 3), (64, 0), (96, 0), (128, 4), (PAN_D / 2 - 5, 30), (PAN_D / 2, 30), (PAN_D / 2, 27.5)], [0, 4, 4, 30, 30, 2, 1, 0])
-    line = line[line[:, 0].argsort(kind="stable")] if False else line
     K.add("ash pan", K.lathe(line, 72).move(z=PAN_Z), pan, smooth=50, solid=(1., -1) if K.LEVEL < 2 else None)
     if K.LEVEL < 2:
         for t, f_ in zip(tops, feet):
@@ -297,13 +296,25 @@ def build(colour=BLUE, lid="on", used=.5, seed=3):
             r_ = LEG_D / 2 + 1.3
             c_ = [p + s_ * r_ * math.cos(a) + e_ * r_ * math.sin(a) for a in np.radians(np.linspace(-60, 240, 26))]
             line = [c_[0] - e_ * 14, *c_, c_[-1] - e_ * 14]
-            hook = lambda s: K.fillet([c_[0 if s > 0 else -1], p + s_ * s * 7 - e_ * 22, p + s_ * s * 7 - e_ * 32 - (0, 0, 5)], 4)
+            hook = lambda s: K.fillet([c_[0 if s > 0 else -1], p + s_ * s * 7 - e_ * 22, p + s_ * s * 7 - e_ * (math.hypot(p[0], p[1]) - PAN_D / 2 + 3) - (0, 0, 2)], 4)
             K.add("pan clip", K.wire_end(np.array(c_), 1.3, 8), plated, smooth=60)
             for s in (1, -1):
                 K.add("pan clip end", K.wire_end(hook(s), 1.3, 8), plated, smooth=60)
         # what fell through
-        g = K.grid(lambda u, v: np.stack((105 * np.sqrt(v) * np.cos(u * 2 * math.pi), 105 * np.sqrt(v) * np.sin(u * 2 * math.pi), 9 * (1 - v ** 1.5) + 2.2 * np.sin(9 * u * 6.28) * (1 - v) * v + 1.5), -1), 40, 10, True)
-        g.v[:, 2] += rng.normal(0, .5, len(g.v)) * (g.v[:, 2] > 3)
+        def heap(u, v):
+            a, r = u * 2 * math.pi, np.sqrt(v)
+            edge = 88 + 17 * np.sin(2 * a + 1.1) + 11 * np.sin(3 * a + .4) + 6 * np.sin(7 * a) + 4 * np.sin(13 * a + 2)
+            x, y = edge * r * np.cos(a), edge * r * np.sin(a)
+            z = 11 * np.exp(-((x + 22) ** 2 + (y - 10) ** 2) / 1500) + 7 * np.exp(-((x - 38) ** 2 + (y + 24) ** 2) / 700) + 3.4 * np.clip(1 - v, 0, 1) ** .5
+            return np.stack((x, y, z + 1.1 * np.sin(x / 5.3) * np.sin(y / 4.1) * (1 - v) + .6), -1)
+        g = K.grid(heap, K.level(90, 40, 16), K.level(26, 10, 4), True)
+        g.v[:, 2] += rng.normal(0, .45, len(g.v)) * (g.v[:, 2] > 1.5)
+        bits = []
+        for _ in range(26):          # flakes of burnt coal in it
+            a, r = rng.uniform(0, 6.28), 100 * math.sqrt(rng.uniform(.02, 1))
+            q = K.block(*rng.uniform(2.5, 8, 3), 1).turn("X", rng.uniform(0, 90)).turn("Z", rng.uniform(0, 360))
+            bits.append(q.move(r * math.cos(a), r * math.sin(a), 4 + 6 * (r < 50)))
+        K.add("coal flakes", K.join(bits), coal, smooth=20)
         K.add("ash", g.move(12, 8, PAN_Z + .8), ash, smooth=180)
 
     # the lever that opens the three air slots

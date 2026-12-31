@@ -13,27 +13,27 @@ import kit as K
 import looks as L
 
 # ------------------------------------------------------------ sizes
-WIDE = 440                    # over the long legs
-HIGH = 800
-LEAN = 25.                    # the long legs lean back, degrees
+WIDE = 462                    # over the long legs
+HIGH = 853
+LEAN = 24.                    # the long legs lean back, degrees
 LEG = (34., 20.)              # depth, thickness of the long legs
 SHORT = (29., 20.)            # the short legs
 GAP = 1.6                     # air (a nylon washer) between moving parts
-P_Z, Q_Z = 600., 436.         # heights of the two hinges on the long legs
-SHORT_FOOT = 214.             # the short legs' feet, behind the middle
-SEAT_FRONT, SEAT_BACK = 238., 136.  # from Q to the seat's ends
+P_Z, Q_Z = 648., 421.         # heights of the two hinges on the long legs
+SHORT_FOOT = 194.             # the short legs' feet, behind the middle
+SEAT_FRONT, SEAT_BACK = 278., 158.  # from Q to the seat's ends
 SEAT_TILT = 3.5               # it falls to the back, degrees
 RAIL = (38., 20.)             # the seat's frame
-QR = 116.                     # hinge to pin along the seat
+QR = 138.                     # hinge to pin along the seat
 SLATS, SLAT_T, SLAT_GAP = 8, 11., 4.5
-BACK_SLATS = ((744., 789.), (828., 873.))   # along the long leg from its foot
+BACK_SLATS = ((783., 828.), (876., 921.))   # along the long leg from its foot
 BACK_T, BACK_BOW = 14., 11.
-STRETCH_F, STRETCH_R = (232., 46., 13.), (196., 42., 13.)   # height, width, thickness
+STRETCH_F, STRETCH_R = (188., 46., 13.), (152., 42., 13.)   # height, width, thickness
 BOLT = 6.                     # M6 furniture bolts with sleeve nuts
 EDGE = 2.2                    # rounded edges
 FLAT = 1.6                    # degrees between long and short legs when it lies flat
 
-FOOT_Y = -215.
+FOOT_Y = -195.
 U = np.array((math.sin(math.radians(LEAN)), math.cos(math.radians(LEAN))))   # up along the long leg in (y, z)
 
 
