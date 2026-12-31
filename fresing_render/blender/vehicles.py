@@ -43,7 +43,7 @@ COLLECTION = "FR Vehicles"
 GROUP = "FR vehicle detail"
 LEVELS = {"AUTO": 0, "NEAR": 1, "LIGHT": 2, "FAR": 3}
 NEAR_TO, LIGHT_TO = 25.0, 120.0     # metres from a 35 mm camera up to which the near and the light shape are shown
-VERSION = 7                         # of the materials' and the node group's nodes: raise it when they change (a look's numbers: ``_made_as``)
+VERSION = 8                         # of the materials' and the node group's nodes: raise it when they change (a look's numbers: ``_made_as``)
 PAINT = paint.NAMES                 # the properties fr_v_a …
 FOLDER = [None]                     # where shapes are kept; None = the import cache's folder (tests: "" = nowhere)
 

@@ -151,5 +151,5 @@ def test_the_glass_is_where_it_is_on_a_real_one(t):
 def test_two_lengths_of_each(t):
     sizes = [lay(t, length=s.id).size().length for s in F.module("bus", t).steps]
     assert len(sizes) >= 2 and np.diff(sizes).min() > .4
-    assert not V.design_of(V.new("bus", design="bus_" + t)).offered
+    assert V.design_of(V.new("bus", design="bus_" + t)).offered
     assert kit is not None

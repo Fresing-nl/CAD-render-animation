@@ -4812,6 +4812,37 @@ def scene_vehicles_train(ctx):
     return note
 
 
+@line("scene.vehicles_bus", "Buses: a city bus and a holiday coach with their signs, one at random for every sort of work", "next",
+      what="Two of the ready buses put down, with the time of each; the text of the sign changed on the page's rules; a bus at random for every sort of work and every place; "
+           "rendered small (processor, draft): judge the lit signs at the front and the side, the windows and the paint", order=2650.8)
+def scene_vehicles_bus(ctx):
+    import time as _time
+
+    from ...blender import ops_vehicles as O, vehicle_sets as S
+    from ...core.vehicles import bus_uses as U, own as OW, page as PG, spec as SP
+    scene = ctx.fresh(CRANE_A)
+    ready = {i: sp for i, _n, sp in OW.ready("bus")}
+    _check(len(ready) == 12, f"{len(ready)} ready buses, not twelve")
+    p = PG.Page(ready["bus_town"])
+    _check(p.choose("sign", "7 Harbour") and p.sp["sign"] == "7 Harbour", "the sign does not take another text")
+    for k, u in enumerate(U.uses()):
+        got = PG.another(p.sp, k, (), u.id)
+        _check(got.get("use") == u.id and not SP.problems(got), f"{u.label} at random does not hold together")
+    for k, place in enumerate(U.PLACES):
+        _check(not SP.problems(PG.another(p.sp, 50 + k, (), "", place)), f"a bus for '{U.PLACES[place]}' does not hold together")
+    for name, sp, y in (("city", p.sp, -40.0), ("coach", ready["bus_holiday"], -47.0)):
+        t0 = _time.perf_counter()
+        S.put(scene, {**sp, "state": "DRIVING"}, 8.0, y, 0.0)
+        ctx.metric(f"vehicles.bus_{name}", _time.perf_counter() - t0, "s")
+    _small_output(scene.fresing)
+    _update()
+    cam = O.test_camera(scene, "Buses")
+    cam.location.y, cam.data.lens = cam.location.y - 40.0, 50.0          # (they stand 40 m beside the test crane)
+    _update()
+    _cpu_still(ctx, scene, "vehicles_bus", "City bus and coach (processor, draft)", False)
+    return f"two put down, {len(U.uses())} sorts of work and {len(U.PLACES)} places at random"
+
+
 @line("scene.car_parks", "Car parks: bays on a deck of your own model, a car park, a multi-storey", "0.2.686",
       what="Fresing > Surroundings maker…, Outdoor > 9 Car parks: Slots here… on the deck of an invented pontoon, a car park of 64 x 35 m, a "
            "multi-storey of three floors; a car finds its way into a bay of each (up the ramp too), the car park filled up; rendered small "

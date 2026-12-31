@@ -16,15 +16,16 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import paint, spec, truck_uses
+from . import bus_uses, paint, spec, truck_uses
 
 WAYS = {"ROAD": "Along a road", "QUEUE": "Queue at a gate", "BAYS": "In parking bays", "QUAY": "On the quay", "YARD": "Wagons in rows", "TRACKS": "Wagons on the tracks"}
 RAILS = ("YARD", "TRACKS")         # task 0905g: standing wagons (``rail_stand.py``)
 MOST = 500
-HEAVY = ("truck", "trailer", "machine")
+HEAVY = ("truck", "trailer", "machine", "bus")
 ROOM = .25                         # m between two vehicles beside each other at the least
 TRIES = 24
 FEW = 4                            # bodies of one type of van among many: each takes up to half a minute, once per PC; colours, plates and dirt differ
+FEW_BUSES = 24                     # builds one wish draws its buses from: 120 of them need 890 pieces, twice what trucks do; paint, dirt and plate differ
 LOOKS = 120                        # different vehicles one wish draws from: 500 each of its own shape take a minute to place and two to shuffle
 # metres; ``only``: the groups of vehicles, () = all there are but loose trailers
 DEFAULTS = {"way": "ROAD", "seed": 1, "number": 10, "gap": 40.0, "filled": .8, "bay": 3.5, "angle": 90.0, "other_side": False,
@@ -123,6 +124,9 @@ def _look(n: int, hold: str) -> str:
 def one_of(seed: int, hold: dict) -> dict:
     """One of the ``LOOKS`` vehicles these wishes have, in the paint, dirt and plate of its own number. Shuffled, a set takes from the same ones."""
     sp = json.loads(_look(int(spec.draw(seed, "look") * LOOKS), json.dumps(hold)))
+    if spec.get(sp["kind"]).group == "bus" and sp.get("use"):
+        n = int(spec.draw(seed, "bus") * FEW_BUSES)
+        return bus_uses.dress_again(seed, json.loads(_look(n, json.dumps({**hold, **({} if "design" in hold else {"group": "bus"})}))), hold)
     if sp.get("use"):
         return truck_uses.dress_again(seed, sp, hold)
     sp["seed"] = seed

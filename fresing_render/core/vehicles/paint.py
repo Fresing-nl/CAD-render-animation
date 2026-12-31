@@ -23,6 +23,7 @@ SCHEMES = {                 # id: (words, how often at random when nothing is sa
     "heavy": ("Heavy haulage", 1), "rental": ("Rental white, name and number", 5), "primer": ("New body, in primer", 0), "bare": ("New body, bare aluminium", 0),
     "halves": ("Two halves, slanting line", 0), "works": ("Works: one colour, warning strip, worn", 0)}       # (0905b, for trains; they suit a lorry too)
 RAIL = ("one", "cab", "line", "broad", "halves", "swoosh", "diagonal", "fine", "fade", "works", "white", "company")      # what suits a train (0905b)
+BUS = ("white", "one", "line", "broad", "fine", "swoosh", "diagonal", "fade", "halves", "letters", "old", "company")            # what suits a bus (0888g)
 
 # How often each scheme is seen, by what the vehicle is for. Estimates, no counts: only white vans were counted (see ROAD). Most of every row is
 # plain, so a street does not look like a paint box. 0883l's uses name one of these rows.
@@ -38,10 +39,12 @@ USES = {
     "old": {"old": 74, "line": 14, "one": 12},
     "rail": {"one": 30, "cab": 14, "line": 14, "broad": 8, "halves": 8, "swoosh": 5, "fine": 4, "diagonal": 3, "fade": 2, "works": 8, "white": 4},
     "old bus": {"one": 46, "line": 54},                                                               # 0888d: thirty years in one livery, no name of a real operator
+    "city bus": {"one": 32, "line": 14, "broad": 16, "swoosh": 20, "halves": 10, "fade": 6, "white": 2},          # 0888g: a region's own livery
+    "coach": {"letters": 22, "swoosh": 24, "one": 18, "white": 10, "broad": 10, "diagonal": 7, "fine": 4, "fade": 5},
     "new": {"primer": 50, "bare": 30, "white": 20},
     "van": {"white": 52, "one": 32, "letters": 3, "rental": 4, "broad": 2, "fine": 1, "swoosh": 2, "diagonal": 1, "line": 1, "utility": 1, "stripes": 1},
-    "plain": {"white": 40, "one": 26, "line": 8, "cab": 14, "stripes": 6, "contractor": 6}}            # what is no lorry: buses, machines, rolling stock (as before 0883k)
-NAMED = {"motorway": .75, "town": .8, "site": .7, "municipal": .5, "rescue": .8, "utility": .8, "heavy": .9, "rental": 1.0, "old": .9, "old bus": 0.0, "new": 0.0, "rail": 0.0, "van": .45, "plain": 0.0}      # share with a name on it
+    "plain": {"white": 40, "one": 26, "line": 8, "cab": 14, "stripes": 6, "contractor": 6}}            # what is no lorry: machines (as before 0883k)
+NAMED = {"motorway": .75, "town": .8, "site": .7, "municipal": .5, "rescue": .8, "utility": .8, "heavy": .9, "rental": 1.0, "old": .9, "old bus": 0.0, "city bus": .3, "coach": .8, "new": 0.0, "rail": 0.0, "van": .45, "plain": 0.0}      # share with a name on it
 
 # How often a colour is seen, by group. White vans: 57 % in a British count of 2012, silver 11 %
 # (https://www.fleetnews.co.uk/news/2012/11/29/white-still-most-popular-van-colour/45587, as quoted in a search result); the
@@ -136,6 +139,8 @@ def schemes(sp: dict) -> list:
     """The schemes that fit this vehicle."""
     if SP.get(sp["kind"]).group == "rail":
         return [s for s in RAIL if s != "cab" or SP.trait(sp, "zones")]
+    if SP.get(sp["kind"]).group == "bus":
+        return list(BUS)
     behind = SP.trait(sp, "zones") or isinstance(sp.get("trailer"), dict)
     return [s for s in SCHEMES if behind or s not in ("cab", "primer", "bare")]
 
@@ -152,6 +157,8 @@ def use_of(sp: dict) -> str:
         return "rail"
     if k.group == "bus" and old_bus(sp):
         return "old bus"
+    if k.group == "bus":
+        return "coach" if "coach" in str(sp.get("design", "")) else "city bus"
     if k.group not in ("truck", "trailer", "van"):
         return "plain"
     if "old" in str(sp.get("design", "")):
@@ -229,7 +236,7 @@ def random_paint(seed, sp: dict, held=None, colours=None, kit=None, use: str = "
         return out
     if roll("named") < (1.0 if scheme in ("letters", "rental", "old") else NAMED[use]):
         out["name"] = lettering.pick_name(seed, use, scheme)
-    if scheme in ("letters", "rental", "municipal", "rescue") or roll("number") < .12 and use not in ("van", "old"):
+    if k.group != "bus" and (scheme in ("letters", "rental", "municipal", "rescue") or roll("number") < .12 and use not in ("van", "old")):                     # (a bus has its fleet number among its choices)
         out["number"] = str(1 + int(roll("which") * 98))
     if out.get("c1") in METALLIC or scheme in ("one", "cab", "swoosh", "fade") and roll("metal") < .16 and light(linear(out["c1"])) < .5:
         out["finish"] = "pearl" if roll("pearl") < .1 else "metallic"

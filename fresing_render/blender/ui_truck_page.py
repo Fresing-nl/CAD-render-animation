@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import textwrap
 
-from ..core.vehicles import combination as C, own as OW, page as PG, paint, spec as SP, train_row as TR, train_uses, truck_uses
+from ..core.vehicles import combination as C, own as OW, page as PG, paint, spec as SP, train_row as TR
 from . import ops_truck_page as T, ops_vehicles as O, vehicle_pictures as VP
 from .ui import fold, wrap
 from .ui_vehicles import _menu, _short, draw_types, field_row, lock_button
@@ -183,11 +183,13 @@ def draw_vehicle(op, layout, p, width: float) -> None:
     uses = PG.has_uses(p.group)
     r = col.row(align=True)
     r.enabled = uses
-    use = (train_uses if p.train else truck_uses).use(p.use) if p.use else None
+    table = PG.table_of(p.group)
+    use = table.use(p.use) if p.use else None
     r.menu("FRESING_MT_veh_uses", text=use.label if use is not None else "What is it for?")
     r = col.row(align=True)
     r.enabled = uses and not p.train
-    r.menu("FRESING_MT_veh_places", text=f"Where: {truck_uses.PLACES[p.place].lower()}" if p.place in truck_uses.PLACES else "Where?")
+    places = getattr(table, "PLACES", {})
+    r.menu("FRESING_MT_veh_places", text=f"Where: {places[p.place].lower()}" if p.place in places else "Where?")
     r = col.row(align=True)
     r.enabled = bool(T.LIST["rows"])
     r.menu("FRESING_MT_veh_mine", text=f"Random: {PG.MINE[p.mine].lower()}")

@@ -14,7 +14,7 @@ from bpy.props import EnumProperty, FloatProperty, FloatVectorProperty, IntPrope
 from bpy_extras.io_utils import ImportHelper
 
 from ..core import brand
-from ..core.vehicles import combination as C, own as OW, page as PG, paint, spec as SP, train_uses, truck_uses
+from ..core.vehicles import combination as C, own as OW, page as PG, paint, spec as SP, train_uses
 from ..core.words import plural
 from . import locations, ops_vehicles as O, vehicle_pictures as VP
 
@@ -400,7 +400,7 @@ class FRESING_OT_veh_wish(O._Page, bpy.types.Operator):
             u = train_uses.use(v)
             return f"{train_uses.why_not(u) or f'From now on Random makes these: {u.about}'}" if u is not None else "Random makes any train, as often as each is seen"
         if properties.which == "use":
-            return "From now on Random makes vehicles for this work: the right cab, axles, body, colours and wear" if v else "Random makes them for any work, as often as each is seen"
+            return f"From now on Random makes vehicles for this work: the right {'type, length, doors, seats, sign' if O.page() is not None and O.page().group == 'bus' else 'cab, axles, body'}, colours and wear" if v else "Random makes them for any work, as often as each is seen"
         if properties.which == "place":
             return "From now on Random makes vehicles as they are seen there" if v else "Random makes them for any place"
         if properties.which == "mine":
@@ -414,7 +414,7 @@ class FRESING_OT_veh_wish(O._Page, bpy.types.Operator):
         setattr(p, self.which, self.value)
         if p.group == "rail":
             pass
-        elif self.which in ("use", "place") and p.use and p.place and not any(u.id == p.use for u in truck_uses.uses(p.place)):
+        elif self.which in ("use", "place") and p.use and p.place and not any(u.id == p.use for u in PG.table_of(p.group).uses(p.place)):
             setattr(p, "place" if self.which == "use" else "use", "")     # (that work is not seen at that place: the newer wish counts)
         return self.done()
 
@@ -855,7 +855,7 @@ class FRESING_MT_veh_uses(bpy.types.Menu):
                 op = r.operator("fresing.veh_wish", text=text, icon="CHECKMARK" if p.use == u else "BLANK1")
                 op.which, op.value = "use", u
             return
-        for u, text in (("", "Any work"), *((u.id, u.label) for u in truck_uses.uses(p.place))):
+        for u, text in (("", "Any work"), *((u.id, u.label) for u in PG.table_of(p.group).uses(p.place))):
             op = self.layout.operator("fresing.veh_wish", text=text, icon="CHECKMARK" if p.use == u else "BLANK1")
             op.which, op.value = "use", u
 
@@ -868,7 +868,7 @@ class FRESING_MT_veh_places(bpy.types.Menu):
         p = O.page()
         if p is None:
             return
-        for i, text in (("", "Anywhere"), *truck_uses.PLACES.items()):
+        for i, text in (("", "Anywhere"), *PG.table_of(p.group).PLACES.items()):
             op = self.layout.operator("fresing.veh_wish", text=text, icon="CHECKMARK" if p.place == i else "BLANK1")
             op.which, op.value = "place", i
 
