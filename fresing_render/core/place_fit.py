@@ -22,7 +22,7 @@ from . import extra_pieces as XP
 from . import place_crossings as PC
 from . import place_extras as PX
 from . import place_things as TH
-from . import place_nl
+from . import place_land, place_nl, place_region, place_street
 from . import plant_regions as PR
 from . import road_junctions as J
 from . import roads as R
@@ -30,6 +30,7 @@ from . import scatter as S
 from . import terrain as T
 from . import water as W
 from . import workshop as WS
+from . import world_rules
 from .words import plural
 
 FREE = 0.3                # m: land beside the sea lies at least this much over it
@@ -191,11 +192,11 @@ def ribbon(t: T.Terrain, road, rds):
 
 
 def work_out(make, country: str | None = None, region: str | None = None, say=None, stop=None, gardens: bool = True,
-             street: str = "OFF", land: bool = False) -> Ready:
+             street: str = "OFF", land: bool = False, placed=()) -> Ready:
     """``make()`` gives the ``Place`` (``place_store.Kept.make``). ``country`` / ``region`` None: the place's own. ``say(key,
     share)`` hears how far it is, ``stop()`` is asked between the parts: True ends it with ``Stopped``. ``gardens``: behind the houses.
     ``street`` (``place_things.AMOUNTS``): lamps, signs, cars and trees along the streets; ``land``: fields, orchards, woods and
-    parks in detail (task 1031b, both off unless asked for)."""
+    parks in detail (task 1031b, both off unless asked for). Pass world_draw.Written.things as placed to reserve accepted props."""
     clock: dict = {}
     t0 = time.perf_counter()
 
@@ -215,13 +216,17 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
     at("ground", 0.0)
     pl = make()
     t = pl.terrain
+    pl.raw.placed = tuple(placed)
     out = Ready(pl, S.Scatter.from_data(pl.scatter.to_data()))
     said = dry_land(pl)
     if said:
         out.notes.append(said)
     at("crossings", 0.40)
-    out.country = country_at(pl.lat, pl.lon) if country is None else country
-    done = PC.build(t, pl.crossings, out.country, stop)
+    if country is None and country_at(pl.lat, pl.lon):
+        country = "NL"
+    with place_region.road_defaults(pl, country, out.notes) as look:
+        out.country = look
+        done = PC.build(t, pl.crossings, look, stop)
     if done is None:
         raise Stopped
     out.crossings = done
@@ -234,7 +239,7 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
     if land and pl.raw.map is not None:
         at("land", 0.62)
         W.sync(t, out.water)
-        got = TH.land(pl, out.scatter, pl.raw.map, out.country, out.water.get("water"))
+        got = TH.land(pl, out.scatter, pl.raw.map, pl.raw.country, out.water.get("water"))
         out.things += got.things
         out.notes += got.notes()
     at("plants", 0.65)
@@ -262,12 +267,17 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
             m = XP.shape(t, st)
             if m is not None:
                 out.pieces[st.id] = m
+    pl.scatter = out.scatter
+    pl.raw.support = place_street.Support(t, out.ribbons)
+    pl.raw.rail_space = world_rules.RailSpace(pl)
     at("water", 0.88)
     W.sync(t, out.water)
+    pl.raw.water = out.water.get("water")
     if street != "OFF" and pl.raw.map is not None:
-        got = TH.street(pl, out.scatter, pl.raw.map, street, out.country, out.water.get("water"))
+        got = TH.street(pl, out.scatter, pl.raw.map, street, pl.raw.country, out.water.get("water"))
         out.things += got.things
         out.notes += got.notes()
+    pl.counts["trees"] = place_land.tree_count(out.scatter, out.things)
     at("houses", 0.90)
     if pl.workshop.rooms:
         dress(pl.workshop)
