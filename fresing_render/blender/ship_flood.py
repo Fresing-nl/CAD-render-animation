@@ -132,7 +132,7 @@ def dry(scene) -> None:
 
 def sync(scene) -> None:
     """The sea's modifiers and the look, as the built film wants them."""
-    from . import wading, water_edge
+    from . import ship_water, wading, water_edge
     sea = wading.sea_object(scene)
     if sea is None:
         return
@@ -150,6 +150,7 @@ def sync(scene) -> None:
         if len(nums) != len(NUMS):
             # A saved three-entry bake has no timeline. Keep its own nodes until Build.
             continue
+        ship_water.first_sea(root, sea)
         mod = sea.modifiers.get(name)
         if mod is None:
             mod = sea.modifiers.new(name, "NODES")

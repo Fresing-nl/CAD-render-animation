@@ -382,8 +382,6 @@ def keys(k, scene, item, root, lay, lim, water, S_, n: int, fps: float, on_it, l
 
     from . import ship_flood, ship_moves as S
     old = [o for o in S.help_of(scene, root) if o[S.HELP] in ("FILM", "FALLS")]
-    if water is not None:
-        root[SEA] = level
     active = water is not None and (water.wet.max() >= .02 or water.out.min() < -F.LEAST)
     if active:
         g, fl, _sw = ship_flood.bake(scene, root, lay, lim, water, S_, fps, on_it)
@@ -445,6 +443,18 @@ def keys(k, scene, item, root, lay, lim, water, S_, n: int, fps: float, on_it, l
         _prop(ob, WET, wet, .02)
         _prop(ob, SHINE, water.shine, .01)
         _prop(ob, FLAT, deck, .01)
+
+
+def first_sea(root, sea):
+    """A film built before its first sea gets a reference level when the front is attached."""
+    if SEA in root:
+        return
+    level = float(sea.matrix_world.translation.z)
+    root[SEA] = level
+    for ob in BB._own(root)[0]:
+        if WET in ob:
+            ob[SEA] = level
+            ob.update_tag()
 
 
 def _partial(root, g, first):

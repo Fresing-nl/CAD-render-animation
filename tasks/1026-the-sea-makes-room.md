@@ -72,3 +72,11 @@ The three extra calls approved by the owner are in `blender/ui_ship_moves.py` (B
 The fourth dip and trim now draw water where the old scene skipped it. The partial case used to stop with an error. Frame jumps in those scenes cost more.
 
 **Limits and handoff.** Checked panel drawing with a test layout in Blender's Python module. No Windows GUI, GPU or full-length movie check. The desktop had Blender 4.3.2 and the 5.2.3 download returned HTTP 403. One `[full run]` requested with this branch push. Git access here excludes the Actions API, so the verdict is unverified. Lead to review and land after 0890f. No queue or merge.
+
+#### 31 December – Lead's follow-up on run 52857649648
+
+Reproduced all three failures. The PC check builds the film before adding the sea. Build had recorded the ship's home height (0 m) as if a sea were already there. The first sea arrived at −3.467 m and triggered the warning. A sea present at Build still sets the reference immediately. Otherwise the first sea to receive the front sets it once, including the wet steel. Moving that sea later still stops the render. The extended regression failed before the fix.
+
+The unchanged `motion.big_ships` PC check passed in 17.9 s on Linux with Blender 5.2.3 LTS (Python module, Cycles CPU), including the picture and Stop. Windows remains for the combined run. Marked `fr_ship_arrivals` as derived in `tests/data/compat/fields.json` and classified the deck's data texture in `tools/colour_inventory.py`.
+
+All 36 local tests passed across `test_ship_flood.py`, `test_ship_every_flood.py`, `test_compat_fields.py` and `test_colour_inventory.py`. The follow-up carries `[skip ci]` for the lead's combined run. No separate run, queue or merge.

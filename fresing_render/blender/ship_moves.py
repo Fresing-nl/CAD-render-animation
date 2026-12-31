@@ -553,6 +553,9 @@ def _one(k, item, root, steps, n: int, later: list, taken: dict) -> None:
                 return g
             box = [(foot["at"][0] - foot["size"][0] / 2, foot["at"][0] + foot["size"][0] / 2, foot["at"][1] - foot["size"][1] / 2, foot["at"][1] + foot["size"][1] / 2)]
             return FL.stood(g, slow=box) if foot["gap"] > .1 else FL.stood(g, solid=box) if load_info["rides"][i] else g
+        # Without a sea the ship's home height is only a working level for the front.
+        if water is not None and sea is not None:
+            root[SW.SEA] = sea
         SW.keys(k, scene, item, root, lay, lim, water, relative, n, fps, on_it, level)
     STATS[item.name] = {"down": float(down.max()), "up": float(up.max()), "aboard": [ob.name for ob, _W, _w in gone], "gangway_off": None, "said": list(said), "deck_under": float(-(lim.deck - down).min()), **load_info}
     k.warnings += [f"'{item.name}': {t}" for t in dict.fromkeys(said)]

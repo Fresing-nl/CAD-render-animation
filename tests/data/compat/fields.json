@@ -24505,6 +24505,12 @@
    ],
    "kind": "derived"
   },
+  "fr_ship_arrivals": {
+   "files": [
+    "blender/ship_water.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ship_dress": {
    "files": [
     "blender/ship_ways.py"
