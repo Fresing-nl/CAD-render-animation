@@ -243,6 +243,7 @@ def _buildings(laid, place, out: Written, rects: list) -> None:
             if new is not None and new.to_data() != st.to_data():
                 rects += [*st.areas(), *new.areas()]
                 t.stamps[k] = new
+                new.on_ground(t)                               # (it leaves the streets' own strip alone: task 0834i)
 
 
 def _free_ids(ws):
@@ -508,6 +509,7 @@ def _fences(laid, place, out: Written, rects: list) -> None:
             except T.TerrainError:
                 continue
             t.stamps.append(st)
+            st.on_ground(t)
             rects += st.areas()
         elif f["style"] == "hedge":
             from .world_rules import _open_at

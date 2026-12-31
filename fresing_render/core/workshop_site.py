@@ -24,6 +24,7 @@ on any processor).
 
 from __future__ import annotations
 
+import copy
 import math
 import weakref
 from dataclasses import dataclass, field
@@ -526,6 +527,14 @@ class _BesideRoads:
 
     def on_ground(self, t):
         self._on = weakref.ref(t)
+
+    def __deepcopy__(self, memo):
+        """In a copied terrain a stamp stands on the copy (task 1031b): it kept the roads of the terrain it was copied from."""
+        new = memo[id(self)] = self.__class__.__new__(self.__class__)
+        for k, v in self.__dict__.items():
+            twin = memo.get(id(v())) if k == "_on" and v() is not None else None
+            new.__dict__[k] = v if k == "_on" and twin is None else weakref.ref(twin) if k == "_on" else copy.deepcopy(v, memo)
+        return new
 
     def _own(self, X, Y):
         """How far (m) the points lie outside what is built: walls, aprons, slab."""
