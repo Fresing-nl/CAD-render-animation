@@ -36,6 +36,7 @@ task 1013e · task/1013e-queue-stays-on-the-pc · be7cdc62445f5f55a3f583bfe527f8
 task 1013f · task/1013f-server-files · 4f48c9dd475eb348fe1e5652267ba502f3fbe28d · run 52826397968 · queued 31 Dec 01:29
 task 1029 · task/1029-lesson-test-steady · f757a4ff0d1ea642cb504737f18473e32620a8b1 · run 52855527886 · no version · queued 31 Dec 01:49
 task 1018j · task/1018j-windows-doors · 4834f9c14fea4a1423747a1a1965a8503fa5f549 · run 52849480951 · no version · queued 31 Dec 01:50
+task 1018k · task/1018k-roofs · 70072f9561de9692078b9e34c1be8065d136cb19 · run 52849506759 · no version · queued 31 Dec 01:50
 
 ## Left the train
 
