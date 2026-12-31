@@ -57,7 +57,7 @@ def line_map(wide, high, seed=0):
 
 
 def advert(wide, high, k):
-    """A poster in a frame of metal: plain fields, a few shapes, a line of words; five sorts, all invented."""
+    """A poster in a frame of metal: plain fields, a few shapes, a line of words, a small picture; five sorts, all invented."""
     w, h = wide / 2, high / 2
     o = rounded([(-w, -h), (w, -h), (w, h), (-w, h)], .004, 2)
     i = M.grown(o, -.010)
@@ -66,10 +66,29 @@ def advert(wide, high, k):
     text = ("HARBOUR SWIM SUNDAY", "FRESH BREAD EVERY DAY", "NIGHT AT THE MUSEUM", "LEARN TO SAIL", "THE CITY GARDEN IS OPEN")[k % 5]
     s = min(high * .17, (wide * .60) / max(M.wide(text, 1.0), 1))
     out += words(text, s, ink, -w + .035, h * .10, .0021) + words(("ALL AGES  ENTRY FREE", "BAKERY AT KILN PARK", "FROM EIGHT TO MIDNIGHT", "FIRST LESSON FREE", "TAKE LINE 1 TO GARDEN LANE")[k % 5], s * .46, ink, -w + .035, -h * .32, .0021)
-    x = w - high * .55
-    for j in range(3):
-        r = high * (.36 - .10 * j)
-        out.append(R.turned("ROOM ADVERT ART", (second, ground, second)[j], [(0, .0024 + .0003 * j), (r, .0024 + .0003 * j), (r, .002)], "z", 36, (x + (.0, .06, .09)[j] * high * ((k % 3) - 1), 0, 0)))
+    x, art = w - high * .62, lambda m, pts, z: out.append(plate("ROOM ADVERT ART", m, [(x + high * p, high * q) for p, q in pts], UVW, z, z + .0003))                   # noqa: E731
+    disc = lambda m, p, q, r, z: art(m, [(p + r * np.cos(t), q + r * np.sin(t)) for t in np.linspace(0, 2 * np.pi, 36, endpoint=False)], z)                                     # noqa: E731
+    q = np.linspace(-.44, .44, 23)
+    if k % 5 == 0:                                                                       # a sun over waves
+        disc("room_yellow", .05, .10, .20, .0021)
+        for i, (m, a) in enumerate((("room_paper", -.02), ("room_screen", -.13), ("room_paper", -.26))):
+            art(m, [*zip(q, a + .035 * np.sin(q * 14 + i * 2)), *zip(q[::-1], a - .055 + .035 * np.sin(q[::-1] * 14 + i * 2))], .0025 + .0004 * i)
+    elif k % 5 == 1:                                                                     # a loaf with its cuts
+        art("room_wood", [(-.40, -.12), (-.36, -.20), (.36, -.20), (.40, -.12), (.36, .06), (.22, .16), (0, .20), (-.22, .16), (-.36, .06)], .0021)
+        for c in (-.22, -.04, .14):
+            art("room_paper", [(c, .0), (c + .05, .0), (c + .13, .13), (c + .08, .13)], .0025)
+    elif k % 5 == 2:                                                                     # a house of columns under the moon
+        disc("room_yellow", .30, .27, .09, .0021)
+        art("room_ink", [(-.36, .06), (.24, .06), (-.06, .26)], .0021), art("room_ink", [(-.36, -.30), (.24, -.30), (.24, -.24), (-.36, -.24)], .0021)
+        for c in (-.32, -.18, -.04, .10):
+            art("room_ink", [(c, -.24), (c + .07, -.24), (c + .07, .05), (c, .05)], .0021)
+    elif k % 5 == 3:                                                                     # a boat
+        art("room_paper", [(-.02, -.12), (-.02, .38), (-.36, -.12)], .0021), art("room_yellow", [(.03, -.12), (.03, .26), (.28, -.12)], .0021), art("room_ink", [(-.36, -.17), (.36, -.17), (.24, -.30), (-.26, -.30)], .0021)
+    else:                                                                                # leaves
+        for t in np.radians((20, 65, 110, 155)):
+            c, n = np.cos(t), np.sin(t)
+            art("room_cap", [(.03 + c * a - n * b, -.24 + n * a + c * b) for a, b in ((.04, 0), (.20, .075), (.52, 0), (.20, -.075))], .0021)
+        art("room_wood", [(.01, -.40), (.05, -.40), (.05, -.16), (.01, -.16)], .0025)
     return out
 
 
@@ -166,7 +185,7 @@ def signs(room, bay=None):
     f = room.bed
     for side in (1, -1):
         x = side * (room.L - .101)
-        Rm = np.stack([np.array([0, side, 0.]), [0, 0, 1.], [-side, 0, 0.]], 1)
+        Rm = np.stack([np.array([0, -side, 0.]), [0, 0, 1.], [-side, 0, 0.]], 1)
         n = str(int(4100 + room.L * 37) + (0 if side > 0 else 0))
         half = W.half(f + h - .25)
         if half - a > .20:

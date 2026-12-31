@@ -28,7 +28,7 @@ GAUGES = ((1.435, "Normal, 1435 mm"), (1.0, "Metre, 1000 mm"), (1.067, "Cape, 10
 # triangles: close, near, light. More is thinned out. The whole vehicle: 300,000, 60,000, 6,000, far 300 (tasks/0885-simple-and-detailed-vehicles.md)
 class Most(dict):
     """The limits of every kind of piece; ``full`` = those of the level "Full" (task 0905h): a car one can stand in, a bogie from the pit."""
-    full = {"body": 900000, "head": 420000, "bogie": 200000, "set": 45000, "end": 30000, "thing": 60000}
+    full = {"body": 1500000, "head": 420000, "bogie": 200000, "set": 45000, "end": 30000, "thing": 60000}
 
 
 BUDGET = Most({"body": (90000, 16000, 1700), "head": (50000, 9000, 900), "bogie": (24000, 5000, 320), "set": (5000, 900, 110), "bogies": (9000, 1300, 100), "sets": (2000, 260, 40),

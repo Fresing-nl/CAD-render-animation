@@ -139,12 +139,12 @@ def main():
     cam, sun = S.stage(scene, a.night or a.outside == "tunnel", a.plain)
     scene.view_settings.exposure += a.ev
     cam.data.clip_start = .02
-    if a.outside == "tunnel":
+    if a.outside == "tunnel" or a.night:
         sun.data.energy = 0
         for w in bpy.data.worlds:
             for q in w.node_tree.nodes if w.node_tree else ():
                 if q.type == "BACKGROUND":
-                    q.inputs["Strength"].default_value = .0
+                    q.inputs["Strength"].default_value = .0 if a.outside == "tunnel" else .012
     scene.objects["floor"].location.z = -.75
     T.track(scene, 100.0)
     if a.outside == "street":

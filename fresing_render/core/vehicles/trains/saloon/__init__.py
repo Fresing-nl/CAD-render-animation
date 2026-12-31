@@ -2,6 +2,8 @@
 plan (``body_car.Plan`` / ``_city.City``), so that other cars can use them. ``fill`` draws it instead of ``body_car.inside``'s plain lining."""
 from __future__ import annotations
 
+import functools
+
 import numpy as np
 
 from ...parts import lamp_over
@@ -62,23 +64,42 @@ def R_post(room, pts):
     return post(room.st["post"], pts, .015, 14, ends=(True, False))
 
 
+MOST_PEOPLE = 420000                                                                 # triangles of everybody in one car together
+
+
+@functools.lru_cache(96)
+def person(k, sits, hold, most):
+    from .._look import within
+    from . import people as H
+    ps = (H.sitting if sits else H.standing)(k, hold)
+    return tuple(within(list(ps), most))
+
+
 def folk(room, seats, benches):
-    """Some of the seats taken, a few who stand: as the car's own choice says."""
-    from .._city import FULL, turned
-    try:
-        from . import people as H
-    except ImportError:
-        return []
-    full = FULL[room.v.people]
+    """Some of the seats taken, a few who stand and hold on: as the car's own choice says."""
+    from .._city import FULL, rail, turned
+    full, P = FULL[room.v.people], room.P
     if not full:
         return []
-    rng, out, k = np.random.default_rng(int(room.L * 200) + 11), [], 0
+    rng, who = np.random.default_rng(int(room.L * 200) + 11), []                          # (sits, x, y, z, looks to: 0 along, 1 left, -1 right, way, what the hand holds)
+    order = list(rng.permutation(12))
     places = [(q, 0) for q in seats] + [(q, -s) for s in (1, -1) for q in benches[s]]
-    for (x, y, z, way), turn in places:
-        if rng.random() < full:
-            ps = H.sitting(k)
-            out += I.many(turned(ps, turn) if turn else ps, [(x, y, z, way)])
-            k += 1
+    for i in sorted(rng.permutation(len(places))[:round(len(places) * full)]):
+        (x, y, z, way), turn = places[i]
+        who.append((True, x, y, z, turn, way, None))
+    y, z = rail(P)
+    grip = z - .205 - room.bed
+    for i, (x, h) in enumerate(P.doors):
+        if room.L - abs(x) < 1.1 or P.bed - P.entry > .12:
+            continue
+        n = {"few": 1, "many": 3}[room.v.people]
+        spots = [(x - .40, -.08, 0, 1, (.33, .08, 1.22)), (x + .55 * h, .20, 1, 1, (.27, .0, grip)), (x + .42, .10, 0, -1, (.35, .10, 1.34))]
+        for q in [spots[(i + j) % 3] for j in range(n)]:
+            who.append((False, q[0], q[1], room.bed, *q[2:]))
+    out, most = [], max(6000, min(22000, MOST_PEOPLE // max(1, len(who))))
+    for i, (sits, x, y, z, turn, way, hold) in enumerate(who):
+        ps = list(person(int(order[i % 12]), sits, hold, most // 1000 * 1000))
+        out += I.many(turned(ps, turn) if turn else ps, [(x, y, z, way)])
     return out
 
 
