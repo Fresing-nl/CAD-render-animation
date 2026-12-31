@@ -1,5 +1,7 @@
 # 1031a · The small finished ones brought together
 
+**13:23 UTC** 1013g keeps unconfirmed work until receipt. Both company pages match. All 31 privacy, Client view and About tests passed. Next come the cylinder and hinge checks.
+
 **13:20 UTC** 1013f reviews uploads before Send. All 47 focused checks passed across runs. Crane animation output matched a fresh build of main. Next up is 1013g’s final receipt wording.
 
 **13:06 UTC** 0886 keeps both panel names. All 153 tests passed, including a backup retry with writable Blender settings. Next come the server files and support logs.

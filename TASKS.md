@@ -1053,7 +1053,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1012 | **Two limits by the clock that turn good work red** (the tour's build, PC check Heavy) | second AI | GPT-6.3 Astra · Medium | **goes on in 1032** (31 Dec; sent back: new tour sets have no seconds in its list) – `task/1012-two-limits-by-the-clock` | tasks/1012-two-limits-by-the-clock.md |
 | 1013c | **Ore is drawn high and counted low** (1007a 5) – two pictures for his OK | second AI | GPT-6.3 Astra · Medium | open – after 0892b and 0890e3 on `main` (`ship_space.py`) | tasks/1013-what-the-readings-of-30-dec-found.md |
 | 1013d | **The propellers' water keeps an old cross-current** (1007a 6) | second AI | GPT-6.3 Astra · Medium | open – after 0843b and 0838d on `main` (`vessel_work.py`) | tasks/1013-what-the-readings-of-30-dec-found.md |
-| 1013g | **Left-over files and logs that name a customer** (1007c) | second AI | GPT-6.3 Astra · Medium | **built, read: good; goes in with 1031a** (31 Dec) – `task/1013g-left-over-files` | tasks/1013-what-the-readings-of-30-dec-found.md |
 | 1016a | **Lorries stand on the bridge they drive on** (1011d 3) | second AI | GPT-6.3 Astra · Medium | **sent back (30 Dec 23:38): one test**; after 0905g – `tasks/answers/2026-12-31.md` – `task/1016a-lorries-on-bridges` | tasks/1016-what-the-readings-together-found.md |
 | 1014 | Private model (owner 30 Dec) – brief and report in the private repository, not here | worker | Opus · High | part a: round 2 done 30 Dec, waits for his OK (private); b after his OK on a | private |
 | 0991 | **Tasks that start by themselves** (owner 29 Dec) – the lead starts them after his yes; the run pushes only to its own branch | lead | – | **being tried** (29 Dec) | tasks/SELF-START.md |
@@ -1069,6 +1068,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1013g | **Left-over files and logs that name a customer** (1007c) – clean up previews and share only the last picture entry. tasks/1013-what-the-readings-of-30-dec-found.md | train |
 | 1013f | **The render server gets only what the picture uses** (1007c) – review the files and sizes before sending. tasks/1013-what-the-readings-of-30-dec-found.md | train |
 | 0886 | **The cab moves on its springs** – nods, leans and bobs on a drive, idles, tilts forward with **Tilt the cab**; springs, dampers and hoses follow; the owner's OK on the clip 30 Dec; tasks/0886-the-cab-moves-on-its-springs.md | train |
 | 0979 | **What the game trial found in the vehicles**: doors into the cab, steering wheels, two doors with one name, the mixer's axes, a rim inside out; tasks/0976-a-lot-for-the-second-ai.md | 0.2.746 |

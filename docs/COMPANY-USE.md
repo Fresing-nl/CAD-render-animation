@@ -244,12 +244,12 @@ name and no address of a company server.
 **A render server of your own** (task 0878a, row 13): the PC asks, the server never calls a PC. Every question carries a key
 that belongs to one user (256 bits); on the server only its SHA-256 is stored, on the PC the key lies in the user's
 settings folder (`config\fresing_server.json`, in plain text, as other programs keep theirs: whoever can read that
-user's files can use it). A user sees and stops only their own renders. The server deletes a render as soon as every
-picture and video has been read back on the PC and the checksums agree. Unconfirmed renders stay on the server, including
-their project files, even after a restart. Unused project files stay for the
-next render until 7 days after their last use, or go at once too with the tick **Delete it there at once when it is done** (this
-project's files only). The immediate deletion request travels with final confirmation. After a lost connection
-the files can remain on the server until contact resumes or retention expires. Other active runs can still need shared files.
+user's files can use it). A user sees and stops only their own renders. The PC checks every picture and video and sends
+the checksums back. Until the server receives confirmation and the checksums agree, it keeps the render and its
+project files indefinitely, even across restarts or a lost connection. It then deletes the render.
+The 7-day limit applies only to unused project files, counted from their last use. Tick **Delete it there at once when it is done**
+to ask for this project's files to go with the render. The request travels with final confirmation. Other active runs
+can still need shared files. If deletion fails, the job says so and the server keeps trying.
 **The traffic itself is not encrypted by the app:** the VPN (Tailscale) does that; inside a plain office network anyone who
 can listen to its traffic can read it. The server renders a project with Blender's "Auto Run Python Scripts" off.
 
