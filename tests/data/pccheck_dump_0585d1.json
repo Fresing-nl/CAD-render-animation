@@ -6832,7 +6832,7 @@
   {
    "id": "maker.real_place",
    "title": "Real place: a village made from a map file, the machine on its meadow",
-   "since": "next",
+   "since": "0.2.747",
    "modes": [
     "full"
    ],
@@ -6880,7 +6880,7 @@
   {
    "id": "maker.real_place_far",
    "title": "The far land behind a real place: hills, woods, towns and a lake to the horizon",
-   "since": "next",
+   "since": "0.2.747",
    "modes": [
     "full"
    ],

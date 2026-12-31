@@ -8792,7 +8792,7 @@
 "maker.real_place"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.747",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -8826,7 +8826,7 @@
 "maker.real_place_far"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.747",
 "changed": "",
 "workspaces": [
 "cnc",

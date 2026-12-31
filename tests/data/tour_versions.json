@@ -458,8 +458,8 @@
   },
   "place": {
    "added": "0.2.219",
-   "changed": "0.2.685",
-   "fp": "7cbcacaedf44d655"
+   "changed": "0.2.747",
+   "fp": "751b1d86995fbdb5"
   },
   "platforms": {
    "added": "0.2.671",
@@ -495,6 +495,11 @@
    "added": "0.2.688",
    "changed": "",
    "fp": "c62f883d420d70c3"
+  },
+  "real_place": {
+   "added": "0.2.747",
+   "changed": "",
+   "fp": "6cb615ce04df0424"
   },
   "ring_lift": {
    "added": "0.2.665",
