@@ -327,7 +327,9 @@ def section(m, v):
             T.collar(m, L, h + .0015, w + .0015, mat, form, inner=(h - d, w - .9 * d), grow=.012, long=.09 if v.part == 0 else .058)
             for k, p in enumerate(m.parts):                             # (the pads a hair further in: they stood 2 mm in the ring)
                 if p.name == "WEAR PAD":
-                    q = p.V.mean(0)
+                    lo, hi = p.V.min(0), p.V.max(0)
+                    q = (lo + hi) / 2
+                    p = p if m.close else rbox("WEAR PAD", "plastic", tuple(hi - lo), tuple(q), 0, 0)
                     m.parts[k] = p.moved(t=(0, 0, -math.copysign(.0004, q[2])) if abs(q[2]) > (h - d) / 2 else (0, -math.copysign(.0004, q[1]), 0))
     if v.part and mat == "body":                                       # what the pads of the section before have rubbed off
         T.lanes(m, .10, L - (.12 if v.part == 1 else .02), h, w, form)

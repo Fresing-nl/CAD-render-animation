@@ -162,7 +162,7 @@ def fold(v) -> Model:
         return Model([kit.bar("HOSE", "hose", P, [(-r, -.021), (r, -.021), (r, .021), (-r, .021)], _out(P))])
     Q = P[1:-1]
     P = _straight(P)
-    out = [kit.tube("HOSE", "hose", P + [0, y, 0], r, 6) for y in (-.0145, 0, .0145)]
+    out = [kit.tube("HOSE", "hose", P + [0, y, 0], r, 5) for y in (-.0145, 0, .0145)]
     c = (Q[0] + Q[-1]) / 2
     n = (Q - c) / np.linalg.norm(Q - c, axis=1, keepdims=True)
     out.append(kit.bar("HOSE LINER", "zinc", Q - n * (r + .0015), [(-.001, -.026), (.001, -.026), (.001, .026), (-.001, .026)], n))
@@ -215,7 +215,7 @@ def on_box(T, S, axis, k) -> list:
         if k == b:                                                                                  # the pair's wheels on one shaft, the return's behind the heel
             (x, z, r), (h, hz, q) = c.nose, c.heel
             for s in (1, -1):
-                ps.append(_wheel(T, x, s * c.lane, z, r, w0 + .001, 22 if close else 10))
+                ps.append(_wheel(T, x, s * c.lane, z, r, w0 + .001, 15 if close else 10))
                 for d in (-1, 1):
                     y = s * c.lane + d * (w0 + .0075)
                     ps.append(T.slab("WHEEL CHEEK", "blackpaint", [(x - r - .030, top - .014), (S[k][4] - .002, top - .014), (x + .024, z), (x + .012, z + .024), (x - .012, z + .024)], SIDE, y - .003, y + .003, 0))

@@ -202,7 +202,7 @@ def wheel(v) -> Model:
 
 
 TYRES = ((.645, .41), (.575, .445))      # the site ones' and the turning ones': radius, width
-TALL, ROUND = .62, .42                   # half the gap between the yoke's ears; how far they go round the upright pin: both x the axle's gauge
+TALL, ROUND = .64, .42                   # half the gap between the yoke's ears; how far they go round the upright pin: both x the axle's gauge
 MOST_TURN = 42.0                         # degrees the inner wheel turns: further its tie rod would touch the rim
 
 
@@ -238,10 +238,10 @@ def axle(v) -> Model:
         return Model([kit.rbox("AXLE", "castiron", (.24 * R, 2 * e, .26 * R), (0, 0, 0), 0, 0)])
 
     def one(T):
-        n, close = 24 if T.close() else 14, T.close()
+        n, close = 20 if T.close() else 14, T.close()
         ps = [T.revolve("AXLE", "castiron", [(0, -e), (r * .80, -e), (r * .88, -e * .75), (r * .88, e * .75), (r * .80, e), (0, e)], n, "y"),
               T.revolve("AXLE HOUSING", "castiron", [(0, -r * 1.9), (r * .62, -r * 1.9), (r * .66, -r * 1.5), (r * 1.15, -r * 1.05), (r * 1.40, -r * .55), (r * 1.46, 0), (r * 1.40, r * .55), (r * 1.15, r * 1.05), (r * .66, r * 1.5), (r * .62, r * 1.9), (0, r * 1.9)], n, "x").moved(t=(0, 0, -r * .62))]
-        t, o = r * TALL, r * .86
+        t, o = r * TALL, r * .89
         c = [(e - .02, -r * .78), (e + .035, -o), (y + r * .5, -o), (y + r * .5, -t), (y - r * 1.02, -t), (y - r * 1.17, -t * .72), (y - r * 1.17, t * .72), (y - r * 1.02, t), (y + r * .5, t), (y + r * .5, o), (e + .035, o), (e - .02, r * .78)]
         for s in (1, -1):
             # from above each ear narrows to a round end about its pin: the wheel turns round it with a pocket in its hub
@@ -250,9 +250,8 @@ def axle(v) -> Model:
             ps.append(solid("AXLE YOKE", "castiron", prism(cross([(s * a, b) for a, b in c][::s]), kit.FRONT, -1, 1) ^ prism(cross([(a, s * b) for a, b in top][::-s]), kit.TOP, -1, 1), 40))
             for u in (1, -1):
                 ps.append(T.tube("KINGPIN", "castiron", [(0, s * y, u * (t - .010)), (0, s * y, u * (o + r * .06))], r * .34, 16 if close else 8))
-                ps += [q for f in (-1, 1) if close for q in T.bolt((f * r * .17, s * y, u * (o + r * .06)), (0, 0, u), .008, washer=False)]
             # the drive shaft's joint, its middle on the pins' line, seen between the ears; the hub's housing goes round it
-            ps += [T.tube("DRIVE JOINT", "greased", [(0, s * (e - .01), 0), (0, s * (y - r * .20), 0)], r * .34, 10 if close else 6), T.revolve("DRIVE JOINT", "seal", [(0, -r * .52), (r * .42, -r * .40), (r * .58, 0), (r * .42, r * .40), (0, r * .52)], 12 if close else 8, "y").moved(t=(0, s * (y - r * .72), 0))]
+            ps += [T.tube("DRIVE JOINT", "greased", [(0, s * (e - .01), 0), (0, s * (y - r * .20), 0)], r * .34, 10 if close else 6), T.revolve("DRIVE JOINT", "seal", [(0, -r * .52), (r * .42, -r * .40), (r * .58, 0), (r * .42, r * .40), (0, r * .52)], 12 if close else 6, "y").moved(t=(0, s * (y - r * .72), 0))]
         if R == TYRES[0][0]:                                           # the site ones': a cradle through each of the frame's plates, the tube lies in it, held down by two bolts
             q = np.linspace(math.pi, 2 * math.pi, 15 if close else 9)
             o = [(r * 1.45, 0), (r * .8815, 0), *((r * .8815 * math.cos(a), r * .8815 * math.sin(a)) for a in q[::-1][1:-1]), (-r * .8815, 0), (-r * 1.45, 0), (-r * 1.35, -r * 1.52), (r * 1.35, -r * 1.52)]
@@ -414,7 +413,7 @@ def _tube(T, v, S, k, n, mat):
         s0 = -.10
     if T.light():
         return [T.slab("BOOM", mat, o, kit.FRONT, s0, s1, 0)]
-    bore, cuts = T.soft(box(I.WALL), [max(q - I.WALL, .008) for q in r], 9.0 if T.close() else 22.5), I.slots(S, T.AXIS, k)
+    bore, cuts = T.soft(box(I.WALL), [max(q - I.WALL, .008) for q in r], 15.0 if T.close() else 22.5), I.slots(S, T.AXIS, k)
     nose, heel = [c for c in cuts if c[1] == s1], [c for c in cuts if c[1] != s1]
     a, b = max([c[1] for c in heel], default=s0), min([c[0] for c in nose], default=s1)
     ps = [T.slab("BOOM", mat, o, kit.FRONT, a, b, 0 if nose else .0025, holes=[bore], seg=1)]

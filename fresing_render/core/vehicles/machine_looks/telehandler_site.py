@@ -331,13 +331,13 @@ def traction_tyre():
 def rim_24():
     """A deep dished steel rim with its lock ring, a planetary hub in the middle."""
     b = W / 2
-    ps = [turned("RIM", "wheelpaint", [(.250, .050), (.282, .058), (.296, .080), (.300, b * .74), (.318, b * .80), (.336, b * .86), (.3400, b * .84), (.334, b * .77), (.312, b * .70), (.310, -b * .8), (.298, -b * .8), (.298, .030), (.250, .034)], 40),
+    ps = [turned("RIM", "wheelpaint", [(.250, .050), (.282, .058), (.296, .080), (.300, b * .74), (.318, b * .80), (.336, b * .86), (.3400, b * .84), (.312, b * .70), (.310, -b * .8), (.298, -b * .8), (.298, .044), (.250, .044)], 40),
           turned("DISC", "wheelpaint", [(0, .046), (.150, .046), (.170, .052), (.232, .052), (.252, .044), (.262, .030), (0, .030)], 28, 15)]
     if light():
         return ps[1:]
-    ps[1] = turned("DISC", "wheelpaint", [(.124, .046), (.150, .046), (.170, .052), (.232, .052), (.252, .044), (.262, .030), (.250, .030), (.240, .0435), (.124, .0405)], 28, 15)       # open in the middle: the hub's pocket goes round the axle's end
+    ps[1] = turned("DISC", "wheelpaint", [(.124, .046), (.150, .046), (.170, .052), (.232, .052), (.252, .046), (.262, .044), (.124, .0405)], 28, 15)       # open in the middle: the hub's pocket goes round the axle's end
     ps += [turned("LOCK RING", "wheelpaint", [(.3185, b * .805), (.328, b * .865), (.331, b * .855), (.324, b * .79)], 40),
-           turned("HUB", "castiron", [(0, .130), (.088, .130), (.104, .124), (.112, .110), (.118, .072), (.130, .062), (.142, .056), (.142, .040), (.122, .040), (.110, .056), (.102, .080), (.066, .080), (.058, .072), (.058, .048), (0, .048)], 28),
+           turned("HUB", "castiron", [(0, .130), (.088, .130), (.104, .124), (.112, .110), (.118, .072), (.130, .062), (.142, .056), (.142, .040), (.122, .040), (.104, .078), (.058, .078), (.058, .048), (0, .048)], 28),
            turned("HUB CAP", "castiron", [(0, .140), (.052, .140), (.058, .136), (.060, .126), (0, .126)], 24), revolve("OIL PLUG", "zinc", [(0, .012), (.012, .012), (.013, .010), (.013, 0)], 6, "y").moved(t=(.076, .129, 0))]
     ps += few(around([revolve("HUB BOLT", "blackpaint", [(0, .009), (.0095, .008), (.0095, 0)], 6, "y", 20).moved(t=(.096, .127, 0))], 12, .1))
     nut = [revolve("WHEEL NUT", "zinc", [(0, .034), (.0095, .032), (.0095, .020), (.019, .019), (.019, 0)], 6, "y", 20), revolve("WHEEL NUT", "zinc", [(0, .005), (.026, .004), (.026, 0)], 12)] if close() else [revolve("WHEEL BOLT", "zinc", [(0, .025), (.019, .025), (.019, 0)], 6, "y", 20)]
@@ -690,7 +690,7 @@ def _chart(y) -> list:
     ps += [_kit.slab("CHART", "ink", np.array(o), FLAT, .0018, .0020, 0) for o in (rect(-.060, -.0535, .098, -.0520, 0, 1), rect(.0695, -.0535, .0710, .062, 0, 1), rect(.076, -.050, .096, -.040, .002, 1), rect(-.095, .058, -.020, .062, 0, 1))]
     ps += [tube("CHART RING", "zinc", [(u + .007 * math.cos(t), .070, .007 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 8, endpoint=False)], .0011, 4, closed=True) for u in (-.06, .06)]
     for u in (-.06, .06):                                                                                                 # it hangs on two hooks with suckers on the pane
-        ps += [tube("SUCKER", "rubber", [(u, .084, -.0252), (u, .084, -.0190)], .0135, 12), tube("SUCKER HOOK", "zinc", [(u, .084, -.0195), (u, .084, -.0045), (u, .067, -.0045), (u, .0645, .0005)], .0014, 5)]
+        ps += [tube("SUCKER", "rubber", [(u, .084, -.0252), (u, .084, -.0190)], .0135, 8), tube("SUCKER HOOK", "zinc", [(u, .084, -.0195), (u, .084, -.0045), (u, .067, -.0045), (u, .0645, .0005)], .0014, 5)]
     return [laid(p, F) for p in ps]
 
 
@@ -898,10 +898,10 @@ def head(m, pose):
         ps = [cast("HEAD", "blackpaint", b, .010, N, even=3.2)]
         ps += both([side("HEAD RIB", "blackpaint", cut([(1.585, .930), (1.270, .930), (1.262, .905), (1.585, .905)], .006), .121, .134, .003, N),
                     turned("HEAD BOSS", "blackpaint", [(.036, 0), (.036, .014), (.050, .014), (.056, .009), (.056, 0)], 28).moved(t=(1.400, .121, 1.215), node=N),
-                    turned("HEAD BOSS", "blackpaint", [(.034, 0), (.034, .012), (.066, .012), (.070, .007), (.070, 0)], 28).moved(t=(KNEE[0], .121, KNEE[1]), node=N)])
+                    turned("HEAD BOSS", "blackpaint", [(.034, 0), (.034, .012), (.066, .012), (.070, .007), (.070, 0)], 14).moved(t=(KNEE[0], .121, KNEE[1]), node=N)])
         ps += pin((1.400, -.136, 1.215), (1.400, .136, 1.215), .030, node=N)
         for s in (1, -1):                                             # a washer between the cheeks and the head
-            ps.append(turned("THRUST WASHER", "worn_steel", [(.034, 0), (.034, .004), (.060, .004), (.060, 0)], 20).moved(t=(KNEE[0], s * .134 - .002, KNEE[1]), node=N))
+            ps.append(turned("THRUST WASHER", "worn_steel", [(.034, 0), (.034, .004), (.060, .004), (.060, 0)], 14).moved(t=(KNEE[0], s * .134 - .002, KNEE[1]), node=N))
         # quick couplings for a tool's hoses, on the left
         for k in (0, 1):
             z = .895 - .015 * k

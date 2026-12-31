@@ -262,7 +262,7 @@ def upper(m, v):
     m.two(slab("TOWER", "body", o, SIDE, y, y + .028, .005, holes=[slot] if m.near and px + .9 < c - .4 else ()))
     if m.near:
         m.two(turned("PIN BOSS", "body", [(0, 0), (0, .020), (.080, .020), (.090, .012), (.090, 0)], 36 if m.close else 18).moved(t=(px, y + .027, pz)))
-        m.add(*(tube("SUPPLY PIPE", "steel", [(px + .10, -(.333 + .03 * k), z1 - .004), (px + .10, -(.333 + .03 * k), pz - .331)], .010, 10 if m.close else 5) for k in range(2)))          # to the boom's two hoses
+        m.add(*(tube("SUPPLY PIPE", "steel", [(px + .10, -(.333 + .03 * k), z1 - .004), (px + .10, -(.333 + .03 * k), pz - .331)], .010, 10 if m.close else 3) for k in range(2)))          # to the boom's two hoses
         m.two(*(p for a in (30, 150, 270) for p in few(bolt((px + .060 * math.cos(math.radians(a)), y + .047, pz + .060 * math.sin(math.radians(a))), (0, 1, 0), .012))))
     xr, zr, rr = px + b.get("bfx", 1.6), pz + b.get("bfz", -.73), b.get("br", .085)                 # the lifting cylinder's foot
     ear = rounded([(xr - .16, z1 - .01), (xr + .16, z1 - .01), (xr + .055, zr + .03), (xr, zr + .062), (xr - .055, zr + .03)], [0, 0, .04, .04, .04], n)
