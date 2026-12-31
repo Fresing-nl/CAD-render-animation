@@ -256,11 +256,21 @@ fn(id="scene.road_country", order=1516.95, title="Roads: how junctions look per 
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 5400, "look up a country's markings and signs, model and place them at every junction"))   # task 0629d
 fn(id="scene.interchange", order=1517.2, headline=True,
-   title="Roads: a motorway interchange - diamond, trumpet or cloverleaf - put down with two clicks, its bridge and slip roads with it",
+   title="Roads: a motorway interchange, one of thirteen shapes, put down with two clicks, its bridges and slip roads with it",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.interchange_draw", guide="roads-interchanges",
-   tour=("road_interchange",), pccheck=("scene.road_interchange",), since="0.2.729", short="Interchanges",
+   tour=("road_interchange", "road_shapes"), pccheck=("scene.road_interchange", "scene.road_shapes"), since="0.2.729",
+   changed="0.2.745", short="Interchanges",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 28800, "lay out the slip roads, model the bridge, rails and lines and shape the banks into the ground"))
+fn(id="scene.interchange_fits", order=1517.25, title="Roads: What fits here - the interchanges for a place or two roads that cross, smallest first",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.interchange_fits", guide="roads-fits", tour=("road_shapes",),
+   pccheck=("scene.road_shapes",), since="0.2.745", short="What fits here", workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 7200, "work out by hand which shapes fit the angle, the height and the land"))      # task 0629f
+fn(id="scene.interchange_size", order=1517.35, title="Roads: an interchange larger or smaller, its heights, lanes and which road is on top",
+   family="scene", panel="FRESING_PT_maker_window", prop="interchange_size", guide="roads-size", tour=("road_shapes",),
+   pccheck=("scene.road_shapes",), since="0.2.745", short="Size and height",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 14400, "work out the bends, lengths and heights again and move every road"))      # task 0629f
 fn(id="scene.motorway", order=1517.4, title="Roads: a motorway, two lanes each way with hard shoulders and guard rails", family="scene",
    panel="FRESING_PT_maker_window", button="fresing.road_draw", guide="roads-motorway", tour=("road_interchange",),
    pccheck=("scene.road_interchange",), since="0.2.729", short="Motorway",
@@ -276,6 +286,16 @@ fn(id="scene.maker_buildings", order=1518, title="Buildings outdoors: sheds, sto
    tour=("outdoor_buildings",), pccheck=("maker.buildings",), since="0.2.626", short="Buildings",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "level the ground for each building, model it with its door aprons and place it"))  # task 0630b
+fn(id="scene.real_place", order=1519, title="Real place: a spot on the map made as ground, streets, water, plants and buildings",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.place_make", guide="real-place",
+   tour=("real_place",), pccheck=("maker.real_place",), since="0.2.747", short="Real place",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 28800, "find heights and a map of the site, model the ground, streets and buildings from them"))  # task 0863c
+fn(id="scene.far_land", order=1519.1, title="The far land: real hills, woods, fields, towns and sea behind a real place, to the horizon",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.place_far", guide="far-land",
+   tour=("real_place_far",), pccheck=("maker.real_place_far",), since="0.2.747", short="The far land",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 14400, "find heights and a photo of the land around, model hills to the horizon and join them to the ground"))  # task 0863d
 fn(id="scene.car_parks", order=1518.2, title="Car parks: bays, lanes, trees, lamps and barriers, multi-storeys with ramps, filled with vehicles",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.car_park_add", guide="car-parks",
    tour=("car_parks",), pccheck=("scene.car_parks",), since="0.2.686", short="Car parks",
@@ -293,7 +313,7 @@ fn(id="scene.rail_tracks", order=1518.35, title="Railway tracks: drawn with clic
    manual_estimate=("use", 14400, "look up rails, sleepers and turnouts, model them and lay them along a curve on the ground"))  # task 0904c
 fn(id="scene.rail_turnouts", order=1518.355, title="Railway turnouts and crossings: made where a track ends on another one or lies across it, changed with one pick",
    family="scene", panel="FRESING_PT_maker_window", prop="rail_row", guide="railway-turnouts",
-   tour=("rail_tracks",), pccheck=("scene.rail_tracks",), since="0.2.737", short="Railway turnouts",
+   tour=("rail_tracks",), pccheck=("scene.rail_tracks",), since="0.2.737", short="Railway turnouts", changed="0.2.745",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 7200, "work out a turnout's bend, frog and long sleepers and model them where the tracks part"))  # task 0904c
 fn(id="scene.rail_yard", order=1518.36, title="Yard…: a ladder of railway tracks from one track, in two clicks",

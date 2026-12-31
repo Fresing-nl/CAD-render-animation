@@ -486,6 +486,14 @@ PLACES = {
         "on the 3D view", "no", FINE, "Every line carries its own dark under-line: readable on a light 3D view too."),
     B + "ops_maker_site.py": row("Tools' clicks on the 3D view (Draw yard's corners, the new building's form): drawn by "
         "maker_site_view / ops_maker_water's own colours", "on the 3D view", "no", FINE, "As ops_maker_water.py."),
+    # --- task 0863c, 24 Dec 2026 --------------------------------------------------------------------------------------
+    B + "place_far.py": row("The far land's colour picture (land cover or photo, put on its ground) and its plain colours in the solid "
+        "3D view: a landscape in the model, no text or icon on it", "in the 3D view", "no", FINE, "Task 0863d."),
+    B + "ops_real_place.py": row("Real place's check picture over the 3D view: a paper-light map of its own (core/place_picture.py), "
+        "the square's green line and white handles, dark words with a light shadow", "on the 3D view", "no", FINE,
+        "The map fills the view behind the lines, so the theme's ground is never under them."),
+    B + "ui_real_place.py": row("Refusals in the theme's alert red; the map's colours as swatches", "panel", "yes", FINE,
+        "The theme's own colour."),
     # --- task 0629c, 22 Dec 2026 --------------------------------------------------------------------------------------
     B + "maker_roads_view.py": row("A road's points in the 3D view: middle line and light form blue (red where it cannot be), "
         "points blue / yellow (pinned) / orange (under the mouse), each over a dark one", "on the 3D view", "no", FINE,
@@ -538,7 +546,10 @@ OUT_OF_SCOPE = [
     ("fresing_render/core/vehicles/paint.py", "vehicles' paint and number plates: render colours"),
     ("fresing_render/core/vehicles/looks/cab_materials.py", "cab upholstery and trim: render colours"),
     ("fresing_render/blender/vehicles.py", "the pictures of a vehicle's far shape and of the plates' letters: render pictures"),
+    ("fresing_render/core/building_pieces/*.py", "drawn buildings' look words as colours (hex): render colours"),
+    ("fresing_render/blender/buildings.py", "drawn buildings' cloth, leaves and panels (hex): render colours"),
     ("fresing_render/core/workshop_looks.py", "the workshop maker's looks (hex): render colours"),
+    ("fresing_render/core/building_looks.py", "the looks of houses (hex): render colours"),
     ("fresing_render/core/workshop_sets.py", "the workshop maker's sets of looks (hex): render colours"),
     ("fresing_render/core/screens.py", "the standby picture's colours (linear): a picture shown on a screen in a render"),
     ("fresing_render/core/cad_materials.py", "CAD material colours"),

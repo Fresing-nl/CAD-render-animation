@@ -99,6 +99,8 @@ def _plan_key(scene, crane, load, rest: bool = False) -> tuple:
         from . import lifting_rig as RG
         # Store the current inputs too. Two edits after a stale hang must still be two different checks.
         rk = (load.rig_state, load.hung_on, load.rig_result, RG._key(scene, load))
+        if load.rig_state == "HUNG" and (why := RG.unit_problem(load)):
+            rk += (why,)
     from . import cable_lift, lifting_landing, lifting_zones
     return (round(L.allowable_kpa, 6), tuple(round(x, 6) for x in L.mat_size), rk,
             cable_lift.load_key(scene, crane), lifting_landing.span(scene, crane),

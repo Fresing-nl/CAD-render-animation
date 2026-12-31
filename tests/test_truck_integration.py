@@ -202,5 +202,43 @@ def saved(cab):
     assert not differences, (cab, differences[:6])
 
 
+def test_thinned_panel_keeps_its_placed_axis():
+    from fresing_render.core.vehicles import van_kit
+    from fresing_render.core.vehicles.cab_parts import _draw
+    from fresing_render.core.vehicles.chassis import wheel
+    from fresing_render.core.vehicles.trains import _look
+
+    p = kit.revolve("CAP", "steel", [(0, 0), (.3, 0), (.2, .5), (0, .5)], axis="x")
+    p.panel = True
+    placed = p.moved([[0, -1, 0], [1, 0, 0], [0, 0, 1]], (1, 2, 3))
+    assert placed.spin_axis == (0, 1, 0) and placed.panel
+    (cab, _), = cab_kit.fewer([placed], 100, {id(placed): 0})
+    for thin in (kit.thinned(placed, .5), cab, _draw.squeezed([placed], 100, .01)[0],
+                 _look.thinned([placed], 90, "near")[0], van_kit.Stairs(placed, .01).to(want=80)):
+        assert 0 < len(thin.T) < len(placed.T)
+        assert thin.spin_axis == placed.spin_axis and thin.panel
+        assert set(thin.end_rings(thin.V)) == {-1, 1}
+    pair = kit.join([placed, placed.moved(t=(1, 0, 0))])
+    assert pair.panel and pair.spin_axis == placed.spin_axis
+    assert not kit.join([p, placed]).spin_axis
+    ring = wheel.turns(placed, 4)
+    assert ring.panel and ring.spin_axis == placed.spin_axis
+
+
+def test_sloping_hinge_spinning_shaft_and_sliding_door():
+    from fresing_render.core.vehicles.parts import opened
+
+    pivot = (1, 2, 3)
+    doors = {"hinge": kit.Door(pivot, (0, .6, .8), 180),
+             "shaft": kit.Door(pivot, "spin", (2, 0, 0, 1)),
+             "door": kit.Door(pivot, "slide", (-2, 0, .4))}
+    mark = kit.rbox("MARK", "steel", (.1, .1, .1), at=(2, 2, 3))
+    model = kit.Model([mark.moved(node=node) for node in doors], doors=doors)
+    moved = opened(model.parts, model.doors, {"hinge": .5, "shaft": .125, "door": .25})
+    # Two quarter turns about different axes, and a quarter of the door travel.
+    for p, centre in zip(moved, [(1, 2.8, 2.4), (1, 3, 3), (1.5, 2, 3.1)], strict=True):
+        np.testing.assert_allclose((p.V.min(0) + p.V.max(0)) / 2, centre, atol=1e-8)
+
+
 if __name__ == "__main__":
     saved(sys.argv[1])

@@ -115,6 +115,25 @@ class Site:
         self.sec = max((RB.section(o) for o in self.tracks.values()), key=lambda s: s.down)
         self.foot = max(RB.section(o).foot for o in self.tracks.values())
         self.half = max(RB.section(o).half for o in self.tracks.values())
+        self.stones = self.deck == "timber" and self._turnout(w)      # task 0904d: a turnout lies in stones, so its deck is one with stones
+        if self.stones:
+            self.deck = "ballast"
+
+    def _turnout(self, w: N.Worked) -> bool:
+        """Whether a turnout or crossing lies on it, or reaches onto it."""
+        other = {p.id: p.other for p in w.net.points}
+        for i, a, b, _y in self.lanes:
+            t = self.tracks[i]
+            if not t.closed and (a < t.lead[0] or b > t.length - t.lead[1]):
+                return True
+            for k, q in w.nodes.items():
+                if q.row is None or q.shape == "buffer" or i not in (q.track, other.get(k) if q.mid else ""):
+                    continue
+                m = (q.m, q.m2) if i == q.track else (q.mid[1], q.mid[1])
+                lo, hi = min(m) - 2.0, max(m) + 2.0
+                if (t.within(np.linspace(lo, hi, 9), a, b).any() or t.within(np.array([a, b]), lo, hi).any()) if t.closed else (a < hi and b > lo):
+                    return True
+        return False
 
     # ---- places -------------------------------------------------------------------------------------------------------
     def m(self, u):
@@ -132,6 +151,19 @@ class Site:
 
     def height(self, u):
         return np.interp(u, self.u, self.z)
+
+    def beyond(self, X, Y):
+        """(whether each place lies along it, how far it lies outside the outermost track's middle there, the rails' tops, the way
+        out (n, 2)): for what lies on its deck."""
+        m, o, past = self.track.line.locate(X, Y, far=45.0)
+        u = np.mod(m - self.a, self.track.length) if self.track.closed else m - self.a
+        on = (u > 0.0) & (u < self.length) & (past <= 0.0) & np.isfinite(o)
+        u, o = np.where(on, u, 0.0), np.where(on, o, 0.0)
+        left, right = self.edges(u)
+        if self.kind.id == "wall":                         # an open side has its slope
+            on &= np.isin(np.where(o - left > right - o, 1, -1), self.sides)
+        n = self.at(u)[2]
+        return on, np.maximum(o - left, right - o), self.height(u), n * np.where(o - left > right - o, 1.0, -1.0)[..., None]
 
     def edges(self, u):
         return np.interp(u, self.u, self.left), np.interp(u, self.u, self.right)
@@ -536,6 +568,8 @@ def problems(w: N.Worked, site: Site, ground=None, things=()) -> list:
     if site.length < site.kind.least - 0.05:
         out.append(f"Only {site.length:.0f} m long: {site.kind.least:.0f} m is the least that looks right")
     if site.kind.group == "bridge":
+        if site.stones:
+            out.append("A turnout lies on it: it gets a deck with stones, open timbers do not carry one")
         need, what, u = headroom(site, things)
         if need > 0.05:
             out.append(f"{need:.1f} m too low over the {what} at {site.a + u:.0f} m")

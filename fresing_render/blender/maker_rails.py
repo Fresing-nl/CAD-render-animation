@@ -338,6 +338,8 @@ def check_example(scene) -> str:
     faces = sum(len(o.data.polygons) for o in rails._objects(rails.collection(scene)).values() if o.type == "MESH")
     if n < 4 or not faces:
         raise RuntimeError(f"{plural(n, 'turnout')} and {plural(faces, 'face')} are too few")
+    if len(rails.RP.objects(scene)) < n:
+        raise RuntimeError(f"Only {len(rails.RP.objects(scene))} of {plural(n, 'turnout')} have blades that can move")
     return f"{plural(len(w.net.tracks), 'track')} of {sum(t.length for t in w.tracks.values()):.0f} m in all, {plural(n, 'turnout')}"
 
 

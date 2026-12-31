@@ -5,6 +5,112 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.748 – 31 Dec 2026 – The PC check waits for a slow PC (task 1022)
+
+- **PC check:** the lines that open a 3D web page give the browser up to two minutes, and ask it again when it does not
+  answer at once. On a busy PC they no longer fail for that.
+- **PC check, Heavy:** the line of the slot dug in the ground allows for a slower graphics card.
+
+## 0.2.747 – 31 Dec 2026 – A real place from the map (0863c) · The far land behind a real place (0863d) · The Netherlands in detail (0863f)
+
+### A real place from the map (task 0863c)
+
+- **Surroundings maker > Outdoor > Real place…**: paste a link from OpenStreetMap, Google Maps, Bing or Apple Maps (or type coordinates), pick how large, and the app makes that spot: ground with its real heights, streets with crossings and roundabouts, water, plants and buildings. Every piece can be changed afterwards like one you made by hand.
+- The page first shows which servers it asks and what they are sent (only the corners of the square). Nothing goes out before you press **Yes, fetch it**. **From files…** works without a network.
+- The map is drawn first: drag the green square to the right spot and size, then **Make this place**. **Cancel** works at any moment, **Ctrl+Z** takes the whole place away in one step.
+- On the Dutch coast the dunes, the beach and the sea bed come in as measured, with the water at low, mean or high tide.
+- **Click where the machine goes** puts the machine on the ground, level or with the slope.
+- Pictures, videos, PDF pages and 3D pages of such a place name whose map and heights it is made from, as their makers ask: a small line the app writes by itself.
+
+### The far land behind a real place (task 0863d)
+
+- **Surroundings maker > Outdoor > Real place…, box 6 The far land**: a real place no longer ends at its square. Behind it the real hills, woods, fields, towns, lakes and the sea go on for 30 km, in haze with the distance.
+- **Get the far land** adds it to a place you made earlier; only what is missing is fetched. Take **Land to the horizon** off and it is gone.
+- **Satellite photo on it** colours the far land from a satellite photo; the app asks you before it gets it. The ground close by never shows it.
+- It follows the ground at the square's edge when you change that by hand. You cannot click it by accident, and it does not count for shadows, the clash check or **Fit**.
+- The line that names whose data a picture shows is always written whole now, also when it is long.
+
+### The Netherlands in detail (task 0863f)
+
+- **Real place…** in the Netherlands: the ground now has its true dykes, ditches and mounds, from heights measured from the air.
+- Each building gets **its own roof** – flat, two slopes, hipped or one slope, as high as it really is – as a building you can change. The page says how many, for example "812 of 1,150 roofs from data"; the others stay a guess.
+- New tick **Photo from above on the ground** (off from the start): seen from high up (more than 60 m above the ground) the ground wears a photo of the spot. Lower down the app's own grounds stay. The view shows it when it is set to Rendered.
+- **Get it again** never leaves you with less than you had: what does not come stays as it was.
+- The page asks once more for your yes, because these are new servers. Their makers are named in your pictures by themselves. Outside the Netherlands and on its border nothing changes.
+
+## 0.2.746 – 31 Dec 2026 – Vehicle doors, steering wheels and mixer movement (0979) · The guide in one piece (1005) · Conflicting units in lifting tables (1016c) · The knuckle cylinder clears the outer boom (1023h)
+
+### Vehicle doors, steering wheels and mixer movement (task 0979)
+
+- Forklift doors swing outwards. A truck with a crew cab and a swap body opens each door on its own hinges and keeps saved opening settings.
+- Truck and van steering wheels face the driver. Light truck rims stay visible from outside.
+- The concrete mixer drum, rollers and chute turn around their own sloping axes.
+
+### The guide in one piece (task 1005)
+
+- The user guide gives clearer button names and steps from the first import to the finished picture, film or 3D page. The workspace table helps you pick the tools for your job, and the quick answers show how to mark and send a draft.
+- The guide and in-app search are checked against the combined set of questions from all ten guide updates.
+
+### Conflicting units in lifting tables (task 1016c)
+
+- **8 Lifting plan** now refuses a sling table that gives two different mass or length units. It names both units and keeps existing slings in place with grey checks if their table version has this problem. The same unit can appear twice.
+- The same check applies to equipment files, including crane charts and shackles, and to conflicting units in chart headings.
+
+### The knuckle cylinder clears the outer boom (task 1023h)
+
+- On the four built-in KB cranes the cylinder now folds the arm without passing through it. The load charts, reach and hook heights stay the same.
+
+## 0.2.745 – 31 Dec 2026 – More motorway interchanges, sized by the rules (0629f) · Railway turnouts as they are built (0904d)
+
+### More motorway interchanges, sized by the rules (task 0629f)
+
+- **Surroundings maker › Outdoor › 6 Roads › Interchange**: ten more shapes – half cloverleaf (across or beside), cloverleaf with two
+  flyovers, turbine, stack on four levels, three-way with direct slip roads, diamond with traffic lights, a large roundabout over or
+  under the motorway, slip roads on one side only, and a service area.
+- **What fits here**: click a place, or a crossing of two roads. A list shows the shapes that can stand there, smallest first, with their
+  size, height and metres of bridge. Click one and it is made: it takes the roads' angle, width and which of them is on top.
+- **Size**: the bends, the exits and the slopes follow from the speed, the angle and the heights. Drag the dot on a slip road to make the
+  whole interchange larger or smaller; the message says when a rule is broken.
+- **Heights**: one road up, one down, or half and half, as the ground asks or as you pick; room below for lorries, a railway or a waterway.
+- **Slip roads** have asphalt beside their lines on both sides, as wide as the country's rules ask, before the guard rail comes.
+- **Railway tracks**: no column of an interchange stands in a track any more, and the height over a track is measured from its rails.
+- **Motorways** have 2, 3 or 4 lanes each way. Interchanges have arrows on the exit lanes and signs at the exits.
+
+### Railway turnouts as they are built (task 0904d)
+
+- **Outdoor > 10 Railway tracks**: every turnout and crossing is now drawn as a real one: blades that lie against the rail, check
+  rails, long sleepers, stones between it all, and beside it the machine or the hand lever that moves the blades.
+- A yard's tracks end at buffer stops. A track in a street has its grooves through the turnout.
+- All turnouts lie straight on for now. Setting them, and moving them in a film, comes with a later update.
+
+## 0.2.744 – 31 Dec 2026 – The render queue stays on this PC (task 1013e)
+
+- Saving a project, a backup or a render copy leaves out the PC's queue. The next save of an older project removes
+  other projects' file names, views and cameras from the new file. Send the new file. Waiting jobs stay in the queue.
+
+## 0.2.743 – 31 Dec 2026 – The link to your own AI app (0781) · The hoist rope follows the wheels (1023d) · Ship fittings in close-up (1023e)
+
+### The link to your own AI app (task 0781)
+
+- **Off from the start:** Fresing Settings > General > AI apps > **Let AI apps on this PC use Fresing Render**. On, an AI app on
+  this PC can look at the open project and propose changes. Each change waits on its card until you press **Accept**. Off, the
+  app opens no connection at all. (The part that adds Fresing Render to Claude Desktop comes next.)
+- **What AI may see is set per project:** **AI: …** in the top bar opens the window with **No AI**, **Text only** and **Text and
+  pictures**. A new project starts at Text only.
+- **Customer's model:** tick it there and the project stays at No AI until you set another level with the date of your
+  customer's written answer. The app itself refuses anything above the level. Ctrl+Z does not change it, and a model you
+  bring in from a customer's project closes yours as far. With models of two customers, one's date never counts for the other.
+- In the Client view an AI app can only read.
+
+### The hoist rope follows the wheels (task 1023d)
+
+- **8 Lifting plan** On newly placed library cranes the rope leaves the working layer of the drum and follows the rollers as the boom moves. The cranes have larger wheels and the loader cranes have a second roller at the tip. Saved cranes keep their original parts and rope.
+
+### Ship fittings in close-up (task 1023e)
+
+- The big crane’s boom clears its cab. Wires meet their fittings on platform and cargo cranes, car ramps and the hopper dredger. Deck pipes turn into the deck and hoses connect to their fittings.
+- Bridge lamps clear the doors. High doors on the heavy transport ship open onto guarded landings. The cable tray passes through an opening under the deck. The foremast bell and whistle have brackets.
+
 ## 0.2.742 – 31 Dec 2026 – No ground through a road beside a building (0834i) · Metro and trams in full detail, behind the scenes (0905d2) · Trains on the vehicle page (0905g)
 
 ### No ground through a road beside a building (task 0834i)

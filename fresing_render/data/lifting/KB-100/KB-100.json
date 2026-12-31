@@ -652,9 +652,9 @@
         ],
         "barrel_pin": {
           "point": [
-            1788.9883909306786,
+            986.5254941871231,
             0.0,
-            4317.260120597247
+            4197.584311220658
           ],
           "axis": [
             0.0,
@@ -665,9 +665,9 @@
         },
         "rod_pin": {
           "point": [
-            5257.407206259106,
+            4528.530497205373,
             0.0,
-            5607.85778246263
+            5815.681609294396
           ],
           "axis": [
             0.0,
@@ -1478,8 +1478,8 @@
     "units": "mm",
     "rope_d": 14.0,
     "ropes": 1,
-    "head_r": 129.9,
-    "block_r": 129.9,
+    "head_r": 140.0,
+    "block_r": 140.0,
     "head_pitch": 30.8,
     "block_pitch": 30.8,
     "dead_end": 42.0,
@@ -1492,38 +1492,39 @@
       ],
       "r": 126.0,
       "w": 210.0,
-      "joint": "Knuckle",
-      "leave": 66.31
+      "joint": "Knuckle"
     },
     "guides": [
       {
         "name": "boom tip",
         "joint": "Extension 6",
         "centre": [
-          9138.5,
+          8963.202,
           0.0,
-          4195.3
+          4512.333
         ],
-        "r": 56.0,
-        "from": 66.31,
-        "to": -9.86,
+        "r": 140.0,
+        "under": false,
         "y": -15.4
       },
       {
-        "name": "lead sheave",
+        "name": "tip return",
         "joint": "Extension 6",
         "centre": [
-          8927.1,
+          8718.349,
           0.0,
-          3410.2
+          3778.204
         ],
-        "r": 129.9,
-        "from": -9.86,
-        "to": -50.0,
+        "r": 140.0,
+        "under": true,
         "y": -15.4
       }
     ],
-    "onto": 45.0,
+    "head_centre": [
+      8927.07989746613,
+      0.0,
+      3410.222157658235
+    ],
     "k": 1.0204,
     "bearings": "roller",
     "source": "sheave efficiency 0.98 (rolling bearings), DIN 15020-1: K = 1 / 0.98"

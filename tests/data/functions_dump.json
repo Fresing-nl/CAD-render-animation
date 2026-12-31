@@ -1304,7 +1304,8 @@
 "make.parts_list",
 "scene.ship",
 "scene.shots",
-"panel.client_pin"
+"panel.client_pin",
+"panel.ai_level"
 ],
 "always": [
 "import",
@@ -1399,6 +1400,8 @@
 "print-pieces",
 "print-week",
 "print-window",
+"real-place-credits",
+"real-place-netherlands",
 "remove",
 "render-problems",
 "renders-folder",
@@ -1602,6 +1605,50 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Add-on warning"
+},
+{
+"id": "panel.ai_level",
+"title": "What AI may see of this project: No AI, Text only, Text and pictures",
+"family": "panel",
+"panel": "FRESING_PT_workspace",
+"fold": "",
+"button": "fresing.ai_level",
+"text": "",
+"prop": "",
+"guide": "ai-level",
+"tour": [],
+"pccheck": [
+"panel.ai_link"
+],
+"lesson": "",
+"since": "0.2.743",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "AI level"
+},
+{
+"id": "panel.ai_apps",
+"title": "Let an AI app on this PC, such as Claude Desktop, look at the project and propose changes",
+"family": "panel",
+"panel": "FRESING_PT_workspace",
+"fold": "",
+"button": "fresing.settings",
+"text": "",
+"prop": "",
+"guide": "ai-apps",
+"tour": [],
+"pccheck": [
+"panel.ai_link"
+],
+"lesson": "",
+"since": "0.2.743",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "AI apps"
 },
 {
 "id": "panel.essentials",
@@ -8185,7 +8232,7 @@
 },
 {
 "id": "scene.interchange",
-"title": "Roads: a motorway interchange - diamond, trumpet or cloverleaf - put down with two clicks, its bridge and slip roads with it",
+"title": "Roads: a motorway interchange, one of thirteen shapes, put down with two clicks, its bridges and slip roads with it",
 "family": "scene",
 "panel": "FRESING_PT_maker_window",
 "fold": "",
@@ -8194,14 +8241,16 @@
 "prop": "",
 "guide": "roads-interchanges",
 "tour": [
-"road_interchange"
+"road_interchange",
+"road_shapes"
 ],
 "pccheck": [
-"scene.road_interchange"
+"scene.road_interchange",
+"scene.road_shapes"
 ],
 "lesson": "",
 "since": "0.2.729",
-"changed": "",
+"changed": "0.2.745",
 "workspaces": [
 "cnc",
 "offshore",
@@ -8216,6 +8265,40 @@
 ],
 "headline": true,
 "short": "Interchanges"
+},
+{
+"id": "scene.interchange_fits",
+"title": "Roads: What fits here - the interchanges for a place or two roads that cross, smallest first",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.interchange_fits",
+"text": "",
+"prop": "",
+"guide": "roads-fits",
+"tour": [
+"road_shapes"
+],
+"pccheck": [
+"scene.road_shapes"
+],
+"lesson": "",
+"since": "0.2.745",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"work out by hand which shapes fit the angle, the height and the land"
+],
+"headline": false,
+"short": "What fits here"
 },
 {
 "id": "scene.water_river",
@@ -8250,6 +8333,40 @@
 ],
 "headline": false,
 "short": "Draw a river"
+},
+{
+"id": "scene.interchange_size",
+"title": "Roads: an interchange larger or smaller, its heights, lanes and which road is on top",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "interchange_size",
+"guide": "roads-size",
+"tour": [
+"road_shapes"
+],
+"pccheck": [
+"scene.road_shapes"
+],
+"lesson": "",
+"since": "0.2.745",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+14400,
+"work out the bends, lengths and heights again and move every road"
+],
+"headline": false,
+"short": "Size and height"
 },
 {
 "id": "scene.motorway",
@@ -8535,7 +8652,7 @@
 ],
 "lesson": "",
 "since": "0.2.737",
-"changed": "",
+"changed": "0.2.745",
 "workspaces": [
 "cnc",
 "offshore",
@@ -8686,6 +8803,74 @@
 ],
 "headline": true,
 "short": "Moves the water"
+},
+{
+"id": "scene.real_place",
+"title": "Real place: a spot on the map made as ground, streets, water, plants and buildings",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.place_make",
+"text": "",
+"prop": "",
+"guide": "real-place",
+"tour": [
+"real_place"
+],
+"pccheck": [
+"maker.real_place"
+],
+"lesson": "",
+"since": "0.2.747",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+28800,
+"find heights and a map of the site, model the ground, streets and buildings from them"
+],
+"headline": false,
+"short": "Real place"
+},
+{
+"id": "scene.far_land",
+"title": "The far land: real hills, woods, fields, towns and sea behind a real place, to the horizon",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.place_far",
+"text": "",
+"prop": "",
+"guide": "far-land",
+"tour": [
+"real_place_far"
+],
+"pccheck": [
+"maker.real_place_far"
+],
+"lesson": "",
+"since": "0.2.747",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+14400,
+"find heights and a photo of the land around, model hills to the horizon and join them to the ground"
+],
+"headline": false,
+"short": "The far land"
 },
 {
 "id": "scene.sea_more",

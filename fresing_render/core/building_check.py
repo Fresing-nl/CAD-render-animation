@@ -375,7 +375,7 @@ def _light(out, b) -> None:
             for o in B.openings(b, p, i):
                 if o.storey >= 0 and o.kind in B.LIGHT:
                     lit[o.storey].append(i)
-                elif o.storey == 0 and ST.piece(b, o.letter).get("panel") in ("glazed", "half_glazed"):
+                elif o.storey == 0 and ST.piece(b, o.letter).get("panel") in ("glazed", "half_glazed", "sunburst"):
                     lit[0].append(i)
         x0, y0, x1, y1 = S.bbox(p.outline)
         step = max(1.0, math.sqrt((x1 - x0) * (y1 - y0) / 120))

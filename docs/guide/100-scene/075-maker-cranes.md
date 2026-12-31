@@ -3,8 +3,8 @@
 
 <img src="img/maker_crane.jpg" alt="Inside the made-up hall: a yellow 10 t overhead crane on brackets along the walls, its hook over the test mill">
 
-**More**, step **6 Cranes** – **Add crane** puts an overhead crane in the room chosen below the button (the largest one
-at first): a runway along the room on its columns, or on brackets on its walls, as wide and as high as the room lets it
+On the **Workshop** tab choose **More** and open **6 Cranes**. Pick the **Room** below **Add crane** (the largest room
+is picked at first), then press **Add crane** to put an overhead crane there: a runway along the room on its columns, or on brackets on its walls, as wide and as high as the room lets it
 be. Its size follows the room – 5 t with one girder up to 12 m span, else 10 t with two. When the room's lamps hang in
 the crane's way they are raised above it. The **Overhead crane** tick on the Simple page does the same.
 
@@ -12,9 +12,9 @@ the crane's way they are raised above it. The **Overhead crane** tick on the Sim
 against every door: shut, open and on the way. A roller door needs room for its roll above it, a sectional door lies
 under the roof when it is open, a gate swings into the hall. When something is in the way, the line under the buttons
 says what, and how much height stays free; it says **Fits.** only when all of this was checked. The brackets step aside for a door
-or a window by themselves. On the Simple page the app finds a way that fits by itself, in this order: the runway across
-the hall on the other two walls, the hall higher (never when you typed the eaves height), the doors in the end walls. The line on the page
-says what it did.
+or a window by themselves. If the crane runway crosses a door on the Simple page, the app first tries the runway
+across the hall on the other two walls, then a higher hall (unless you typed the eaves height), then doors in
+the end walls. The line on the page says what it did.
 
 <img src="img/maker_crane_step.png" alt="The Surroundings maker's step 6 Cranes: Add crane, the crane's row and its settings, the line that says it fits">
 

@@ -5,12 +5,14 @@
 
 A video of the camera going once round the machine, as it looks now – in one click.
 
-1. **Length (s)**: one full turn (10 s is a good start). **Camera height**: **Low**, **Middle** or
-   **High**. **Quality**: try **Fast preview (EEVEE)** first; a turntable has hundreds of frames.
-2. Click **Make turntable video**. It goes into 7 Render queue and the queue starts; keep working, or
-   close the app. The line under the button shows how far it is.
-3. The video loops: its end joins its start without a jump, so it can play on repeat on a screen or
-   a website.
+1. Open **5 Scene & Render > Turntable video**. **Length (s)** starts at 10 seconds for one turn, **Camera height**
+   at **Middle** and **Quality** at **Preview**. For a quick test use **Fast preview (EEVEE)** with a graphics card
+   or **Draft** on the processor. The panel shows how many frames it will render.
+2. To show a saved [exploded view](#exploded-views) all the way round, choose it under **Exploded view** and set how
+   far it opens. At 50% it opens halfway. Leave the field empty to film the machine as it is.
+3. Click **Make turntable video**. The job appears in **7 Render queue** and starts if the queue is idle. If another
+   render is running, wait for it and press **Start queue**. The line under **Make turntable video** shows whether
+   the job is waiting, rendering or done. You can close the app while it renders.
 4. **Time test: Turntable**, under the button (it is named after the film it tests), renders two frames of this turntable with the length, quality and size set
    here and says how long the whole video will take (the same test as in [Video](#queue-time-test): progress, **Stop**,
    a grey "Changed – test again" when you change the quality, size or length). It makes the turntable first, as the

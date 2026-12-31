@@ -62,7 +62,7 @@ class Drive(Bench):
                 if lid.sum() < 4:
                     continue
                 r = float(np.linalg.norm(q.V[q.T[lid]].reshape(-1, 3) - p, axis=1).max())
-                self.out[k] = kit.part(q.name, q.mat, q.V, q.T[~lid], 40, q.node)
+                self.out[k] = q.remeshed(q.V, q.T[~lid], 40)
                 new += [S.turned(q.name, q.mat, [(r, 0), (r - .0040, 0), (r - .0040, .030)], p, p - u, 22), S.turned("PIPE INSIDE", "dark", [(r - .0040, .030), (r - .0044, .085), (0, .086)], p, p - u, 22)]
         self.out += new
 

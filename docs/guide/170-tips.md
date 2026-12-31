@@ -22,6 +22,6 @@
 - Big overview pictures rarely need Detail **Fine**.
 - In a hall, choose **Simple** for long videos; a 360° photo with **Stand on its ground** costs no
   more time than the studio.
-- A turntable of 10 s has 250 frames: check it with **Fast preview (EEVEE)** first, and run a
-  **Time test** of the animation "Turntable" in 6 Animation before a Final video.
+- A 10-second turntable at 25 frames per second has 250 frames. Run **Time test: Turntable** in
+  **5 Scene & Render > Turntable video** with the settings you plan to render.
 

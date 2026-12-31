@@ -59,6 +59,9 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | highway, freeway, autobahn, autoroute, snelweg, dual carriageway, guard rail, crash barrier, hard shoulder | #roads-motorway |
 | overpass, flyover, viaduct, underpass, road over a road, brug, viaduct, brücke | #roads-bridges |
 | junction of motorways, slip road, on-ramp, off-ramp, exit, cloverleaf, trumpet, diamond, knooppunt, klaverblad, autobahnkreuz | #roads-interchanges |
+| which interchange fits here, what fits here, how big is an interchange, smallest interchange, room for an interchange | #roads-fits |
+| turbine interchange, stack interchange, whirlpool, four-level, spaghetti junction, service area, rest area, motorway services, verkeersplein, Raststätte, verzorgingsplaats | #roads-interchanges |
+| slope of a slip road, clearance under a bridge, headroom, how high is a flyover, doorrijhoogte | #roads-size |
 | rotary, traffic circle, ring road, splitter island, give way, rotonde, kreisverkehr | #roads-roundabouts |
 | cycle path, cycle lane, bike lane, fietspad, zebra, crosswalk, shark teeth, haaientanden, road signs, drive on the left, left-hand traffic, Netherlands, Germany, United Kingdom, France, United States | #roads-country |
 | pond, pool, river, stream, canal, lake, reservoir, shore, wet edge, water on the ground | #water-pond, #water-river, #water-lake, #water-shore |
@@ -114,6 +117,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | cut, section view, cross section, cutaway | #slice |
 | ruler, distance, measure distance, distance between two parts, dimension, dimensions | #measure |
 | website, web page, browser, html, glb, online, viewer, share 3d | #web3d |
+| hide camera names on the 3D page, number saved views, numbered camera views | #web3d-view-names |
 | quay on the page, ground on the page, hall on the page, people on the page, how long does a 3d page export take | #web3d-around |
 | wake on the page, ship trail on the 3d page, water behind the boat on the web page | #web3d-wake |
 | ship sails on the page, moving ship on the 3d page, view goes with the ship, follow the ship, floating things on the web page | #web3d-sail |
@@ -136,7 +140,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | small boat, workboat, big ship, harbour, ocean type motion, waves from | #vessel-on-type |
 | person, human, worker, mannequin, scale figure | #props |
 | floor, factory, hall, workshop, ground | #surroundings |
-| zoom, pan, orbit, look around | #navigate |
+| zoom, pan, orbit, look around, zoom without a middle mouse button, magnifier | #navigate |
 | licence, license, gpl, copyright, open source | #about-licences |
 | favorites, favorite, bookmarks | #favourites |
 | program, toolpath, cam | #toolpath |
@@ -154,7 +158,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | lifting at sea with vessel motion, offshore lift, lift from a ship at sea, clearance on a moving ship | #lifting-at-sea |
 | e-mail, email, whatsapp, small video | #email-clip |
 | watermark, company logo | #watermark, #brand-kit |
-| hero shot, marketing picture, sales picture, catalogue picture | #brochure |
+| hero shot, marketing picture, sales picture, catalogue picture, clear noon lighting, clear noon brochure button | #brochure |
 | customer colours, colour code, colour numbers | #scheme-from-ral |
 | several weathers, all weathers, weather variants | #each-weather |
 | first job, beginner, quick job, newcomer | #job-cards |
@@ -261,6 +265,13 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | wet sand, kind of soil, hard ground, rock below, trench fills up again, backfill, soil falls back | #live-ground-soil |
 | add to the animation, film without typing numbers, make a film with clicks, pose on the time line, Add here | #add-to-the-animation |
 | pale paint, paint looks pale, washed out, faded, wrong colour in the render, old colours, agx, khronos, tone mapping, colour view | #true-colours |
+| google maps, openstreetmap, osm, map link, coordinates, latitude, longitude, real location, real site, my town, city, terrain from a map, height data, satellite, village, dutch coast, beach, tide, NAP | #real-place |
+| map credit, copyright line in the picture, line at the top of my picture, contributors | #real-place-credits |
+| small line about openstreetmap in my picture | #real-place-credits |
+| keep the cable tight when sheaves move, winch payout over moving sheaves | #moving-cable |
+| floor wear follows the machine, floor wear after placing a machine | #workshop-machine |
+| send a draft to a customer, draft nobody can reuse, mark a picture as a draft, mark a video as a draft | #how-draft-watermark |
+| 360° photo in Background & surroundings, 360° photo option | #surroundings |
 | bury a cable, burial, trench, slot, cable into the ground, underground cable, lay cables on land, land cable, data cable, fibre, plough, cable guide | #ground-cables |
 | not all my steps show on the time line, make the time line higher, time line too low, time line is too small | #more-rows |
 | saved scene in a film, visibility set in a film, label during one step, move the music, picture on the time line, title card on the time line | #scenes-and-music-on-the-time-line |
@@ -285,3 +296,5 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | why is the sand wet, wet sand, surf, breaking waves, breakers, swash, wash, waves on the shore, waves run up, branding, nat zand, golven op het strand | #beach-waves |
 | lift cables, hoist a cable, cable rack, cable over the machine, quadrant, crane lays a cable, slings on a cable, cable grip, load the machine | #cable-lift |
 | sail a boat, steer a ship, ship along a line, captain, boat driving, manoeuvre | #drive-ship |
+| Claude, Claude Desktop, ChatGPT, artificial intelligence, assistant, chatbot, MCP, AI helper, connect an AI, let AI in | #ai-apps |
+| customer does not want AI, confidential model, privacy, secret model, no AI, AI permission, what does the AI see, NDA | #ai-level |

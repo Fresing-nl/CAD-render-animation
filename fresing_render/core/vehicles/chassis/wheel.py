@@ -25,7 +25,9 @@ def turns(p: Part, count, phase=0.0, name=None) -> Part:
     V = np.einsum("kij,nj->kni", R, p.V).reshape(-1, 3)
     N = np.einsum("kij,nj->kni", R, p.N).reshape(-1, 3)
     T = (p.T[None] + (np.arange(count) * len(p.V))[:, None, None]).reshape(-1, 3)
-    return Part(name or p.name, p.mat, V, T, N, p.node, p.lamp, p.zone)
+    # Only an axis along the axle is common to all the rotated copies.
+    axis = p.spin_axis if p.spin_axis and p.spin_axis[0] == p.spin_axis[2] == 0 else ()
+    return Part(name or p.name, p.mat, V, T, N, p.node, p.lamp, p.zone, spin_axis=axis, panel=p.panel)
 
 
 # --------------------------------------------------------------------------------------------- tyres
@@ -238,7 +240,7 @@ def wheel(v):
     out = tyre(v, v.driven)
     if not near:
         y = b - .15 if dish else b - .01
-        out.append(revolve("RIM", LID if lid else mat, [(0, y + .02), (rim * .55, y + .02), (rim + .016, b - .02)], 10, angle=45))
+        out.append(revolve("RIM", LID if lid else mat, [(rim + .016, b - .02), (rim * .55, y + .02), (0, y + .02)], 10, angle=45))
         return Model(out)
     out.append(barrel(rim, b, mat, n, style == "old"))
     parts, y = disc(style, rim, k, b, dish, mat, v.pick(40, 16, 8), near, close and not lid)

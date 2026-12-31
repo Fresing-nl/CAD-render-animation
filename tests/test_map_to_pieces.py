@@ -518,7 +518,10 @@ def test_a_square_kilometre_of_town_in_ten_seconds():
     pl = RP.make(M.read(raw), LAT, LON, 1000)
     took = steady.since(mark)
     assert pl.counts["buildings"] > 1000 and pl.counts["roads"] > 60
-    assert took < 10.0, f"{took:.1f} s (about 8 s on the web machine, 23 Dec 2026)"
+    # task 1022: the work counted (5.85 million on 30 Dec 2026); 10 s was red for 10.1 - 12.2 s of the same work
+    work = steady.steps(lambda: RP.make(M.read(raw), LAT, LON, 1000))[0]
+    assert work < 8_800_000, f"{work:,} loop turns and calls (5.85 million on 30 Dec 2026)"
+    assert took < 25.0, f"{took:.1f} s (9.6 s on the web machine, 30 Dec 2026)"
 
 
 @pytest.mark.parametrize("name", ["village", "port", "industrial", "river", "coast", "farmland"])
