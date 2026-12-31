@@ -88,7 +88,7 @@ def stage(p):
 
     def f(X, Y):
         z = g(X + 0.0002 * Y * np.abs(Y) ** 0.5, Y)
-        away = np.clip((np.abs(Y) - 1.6 * half - 6) / 40.0, 0, 1) * np.clip((z + 1.0) / 6.0, 0, 1)
+        away = np.clip((np.abs(Y) - 1.6 * half - 6) / 40.0, 0, 1) * np.clip((z - 3.0) / 14.0, 0, 1)
         r = np.sin(X / 31.0 + 0.4) * np.cos(Y / 27.0) + 0.5 * np.sin(X / 11.0 + Y / 17.0) + 2.5 * np.sin(X / 170.0 + 1) * np.sin(Y / 140.0)
         z = z + away * r * min(0.02 * p.L, 2.0)
         end = np.abs(X) - 0.5 * p.L                         # the bank that carries the road on
@@ -172,8 +172,10 @@ def eye(p, view, f):
     if view.startswith("near:"):
         v = [float(t) for t in view[5:].split(",")]
         return (mid + v[0], v[1], zr + v[2]), (mid + v[3], v[4], zr + v[5]), v[6] if len(v) > 6 else 28
-    side = {"bascule": 0.9, "draw": 1.0, "lift": 0.8, "swing": 0.7, "viaduct": 2.6, "causeway": 4.0, "stayed": 0.62, "box": 0.75}.get(p.kind, 0.62)
+    side = {"bascule": 0.9, "draw": 1.0, "lift": 0.8, "swing": 1.25, "viaduct": 2.6, "causeway": 4.0, "stayed": 0.62, "box": 0.75}.get(p.kind, 0.62)
     x0, x1 = max(mid - side * s, -0.5 * L), min(mid + side * s, 0.5 * L)
+    if view == "bank" and p.kind in ("stayed", "suspension"):   # the bank itself would hide what lies behind it
+        x0 = max(x0, first)
     pts = np.array([(x, y, z) for x in (x0, mid, x1) for y in (-p.deck.half, p.deck.half) for z in (wl, zr if x != mid or p.kind != "steel_arch" else top)] +
                    [(mid + k * 0.5 * s, 0, top) for k in (-1, 1) if p.kind in ("stayed", "suspension", "lift", "draw", "truss")])
     at = lambda x, y: float(f(np.array([float(x)]), np.array([float(y)]))[0])                       # noqa: E731
@@ -189,7 +191,8 @@ def eye(p, view, f):
                 x -= 1.0
             e = (x, -d, max(at(x, -d), wl) + 1.7)
         elif view == "boat":
-            e = (mid + 0.22 * s, -d, wl + 2.4)
+            x = max([mid + k * s for k in np.linspace(0.0, 0.22, 23) if all(at(mid + k * s + o, -d) < wl - 0.8 for o in (-4, 0, 4))] or [mid])       # it floats
+            e = (x, -d, wl + 2.4)
         elif view == "thirty":
             x, y = mid - 0.55 * d, -0.85 * d
             e = (x, y, max(wl + 30.0, at(x, y) + 12.0, wl + 0.8 * (zr - wl)))
@@ -206,7 +209,7 @@ def main(argv):
     size = [int(v) for v in option(argv, "--size", "1280x720").split("x")]
     samples = int(option(argv, "--samples", "48"))
     detail = option(argv, "--detail", "near")
-    az, el = float(option(argv, "--az", "222")), float(option(argv, "--el", "38"))
+    az, el = float(option(argv, "--az", "0")), float(option(argv, "--el", "0"))
     grey = "--grey" in argv
     argv = [a for a in argv if a != "--grey"]
     out = argv[0]
@@ -228,7 +231,7 @@ def main(argv):
             continue
         root = BR.make(sc, p, detail)
         f = stage(p)
-        light(sc, az, el)
+        light(sc, *((az, el or 38.0) if az else (40.0, 34.0) if p.kind in ("stayed", "suspension") and p.year > 1960 else (222.0, 38.0)))      # ropes show against the light
         cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
         sc.collection.objects.link(cam)
         sc.camera = cam

@@ -1,6 +1,8 @@
 """Task 1035e: the shapes of the great bridges – sound meshes, few enough triangles, the free way measured on the shapes, moving parts that hit nothing. No Blender but its
 tree of triangles."""
 
+SECS = 18      # until a run has recorded it (task 1022)
+
 import bpy  # noqa: F401  (mathutils comes with it)
 import numpy as np
 import pytest
@@ -61,7 +63,7 @@ def test_barriers_close_before_anything_moves(name):
     bars = [q for q in b.motions if q.part.startswith("barrier")]
     rest = [q for q in b.motions if not q.part.startswith("barrier") and q.steps]
     assert bars and rest
-    assert all(q.value(18) == pytest.approx(88.0, abs=0.1) for q in bars) and all(abs(q.value(19)) < 1e-6 for q in rest)
+    assert all(q.value(18) == pytest.approx(90.0, abs=0.1) for q in bars) and all(abs(q.value(19)) < 1e-6 for q in rest)
     assert all(q.value(0) == 0 for q in b.motions if q.steps) and all(abs(q.value(100)) > 0.5 for q in rest)
 
 

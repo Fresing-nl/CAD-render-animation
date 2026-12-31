@@ -45,6 +45,13 @@ def roadway(w, m, a, b, rails=True, lamps=False, foot=True, steel=False, z=None,
             strip(w, m, a, b, slab(sg * inner, sg * (inner + d.foot), -k - 0.09, -k + 0.13), "walk", z=z)
         strip(w, m, a, b, slab(sg * (inner + d.foot), sg * d.half, -k - 0.42, -k + 0.22), "steel" if steel else "concrete", z=z)
     lines(w, m, a, b, z)
+    if w.fine > 1 and b - a > 14.0 and not steel:          # gullies at the kerbs
+        q = np.arange(a + 6.0, b - 3.0, 18.0)
+        for sg in (1.0, -1.0):
+            c = np.stack([q, np.full(len(q), sg * (r - 0.17)), (z or w.z)(q) - k + FALL * 0.17 + 0.002], 1)
+            m.boxes(c, X * 0.25, Y * 0.15, Z * 0.004, "dark")
+            v = (np.arange(5) - 2.0) * 0.095
+            m.boxes((c[:, None] + v[None, :, None] * X + Z * 0.004).reshape(-1, 3), X * 0.017, Y * 0.13, Z * 0.004, "zinc")
     if rails:
         for sg in (1.0, -1.0):
             railing(w, m, a, b, sg * (d.half - 0.5 * d.edge), -k + 0.22, sg, z=z)
@@ -69,14 +76,14 @@ def canal(w, m, a, b):
     for y, sg, h in ((-o, -1.0, 0.12), (o, 1.0, 0.06)):    # its sides, stiffened
         strip(w, m, a, b, slab(y - sg * 0.10, y - sg * 0.03, -1.50, h), "paint")
         strip(w, m, a, b, slab(y - sg * 0.10, y + sg * 0.09, -1.50, -1.38), "paint")
-        strip(w, m, a, b, slab(y - sg * 0.10, y + sg * 0.09, h - 0.10, h), "paint")
+        strip(w, m, a, b, slab(y - sg * 0.11, y + sg * 0.09, h - 0.10, h + 0.012), "paint")
         if w.fine:
             z = w.z(x)
             m.boxes(np.stack([x, np.full(len(x), y + sg * 0.01), z + 0.5 * (h - 1.48)], 1), X * 0.012, Y * 0.05, Z * 0.5 * (h + 1.28), "paint")
     strip(w, m, a, b, slab(y1, y1 + 0.08, -1.45, 0.12), "paint")
     strip(w, m, a, b, slab(y1 + 0.08, o - 0.03, -0.14, 0.09), "wall")
     strip(w, m, a, b, slab(y1 - 0.06, y1 + 0.34, 0.09, 0.17), "ashlar")
-    railing(w, m, a, b, o - 0.12, 0.09, 1.0, old=True)
+    railing(w, m, a, b, o - 0.12, 0.09, 1.0, old=True, mat="dark")
 
 
 def lines(w, m, a, b, z=None):
@@ -117,21 +124,21 @@ def _posts(w, m, x, y, z0, high, sec, mat, z):
     return P
 
 
-def railing(w, m, a, b, y, z0, sg, z=None, old=None, high=1.10):
+def railing(w, m, a, b, y, z0, sg, z=None, old=None, high=1.10, mat=None):
     """The railing at the edge: by its age upright bars, crossed bars or level tubes."""
     z = z or w.z
     if b - a < 0.8:
         return
     old = w.p.year < 1940 if old is None else old
-    mat = "white" if w.p.v.get("white") else "steel" if old else "zinc"
+    mat = mat or ("white" if w.p.v.get("white") else "steel" if old else "zinc")
     if w.fine == 0:
         strip(w, m, a, b, slab(y - 0.02, y + 0.02, z0 + 0.55, z0 + high), mat, z=z)
         return
     e = 0.12
     n = max(2, int(round((b - a) / (2.4 if w.fine > 1 else 4.8))) + 1)
     x = np.linspace(a + e, b - e, n)
-    _posts(w, m, x, y, z0, high, rect(0.075, 0.05) if not old else rect(0.09, 0.09), mat, z)
-    top = 0.045
+    _posts(w, m, x, y, z0, high, rect(0.065, 0.042) if not old else rect(0.065, 0.065), mat, z)
+    top = 0.034
     strip(w, m, a, b, slab(y - top, y + top, z0 + high - 0.02, z0 + high + 0.05), mat, z=z)
     if w.fine > 1 and b - a < 170.0:                       # upright bars
         q = np.arange(a + 0.2, b - 0.1, 0.13)
@@ -388,7 +395,7 @@ def footing(w, m, x, depth, ys=None, thick=None, shape=None, half=None, ground=N
     return top
 
 
-def plinth(w, m, x, half, a, high=3.6, mat="concrete"):
+def plinth(w, m, x, half, a, high=3.6, mat="concrete", c=2.2):
     """The foot of a tower: a block with round ends that stands in the water on piles, or low on land. Returns its top."""
     p = w.p
     wl = p.water(x)
@@ -400,7 +407,6 @@ def plinth(w, m, x, half, a, high=3.6, mat="concrete"):
         w.stands.append(dict(x=float(x), half=half + 1.0, thick=2 * a + 2.0, top=top, foot=g))
         return top
     top = wl + high
-    c = 2.2
     B.loft(m, [B.nosed(x, 0, min(g, wl - 3.0) - 1.5, a + c + 1.2, half + c + 1.2, k), B.nosed(x, 0, wl - 1.0, a + c + 1.2, half + c + 1.2, k), B.nosed(x, 0, wl - 0.7, a + c, half + c, k),
                B.nosed(x, 0, top - 0.3, a + c, half + c, k), B.nosed(x, 0, top, a + c - 0.3, half + c - 0.3, k)], mat)
     w.stands.append(dict(x=float(x), half=half + c + 1.2, thick=2 * (a + c + 1.2), top=top, foot=g))
@@ -591,9 +597,17 @@ def gates(w, a, b, start=4.0, end=18.0):
             if w.fine:
                 B.block(m, (x - 0.17, y - 0.15, base), (x + 0.17, y + 0.15, base + 1.05), "white", 0.02)
                 sx = x + way * 0.9                         # the lamps on their post, looking at who comes
-                sy = sg * (d.half - 0.5 * d.edge)
-                m.bars([(sx, sy, base)], [(sx, sy, base + 3.3)], tube(0.055, 8), X, "zinc", smooth=True)
-                B.block(m, (sx - 0.05, sy - 0.20, base + 2.25), (sx + 0.05, sy + 0.20, base + 3.15), "dark", 0.02)
+                sy = sg * (d.half + 0.20)                   # outside the railing, on a bracket of its own
+                B.block(m, (sx - 0.12, sg * (d.half - 0.05), base - 0.32), (sx + 0.12, sg * (d.half + 0.32), base - 0.10), "zinc", 0.02)
+                m.bars([(sx, sy, base - 0.12)], [(sx, sy, base + 3.3)], tube(0.055, 8), X, "zinc", smooth=True)
+                sx += way * 0.16
+                B.block(m, (sx - 0.07, sy - 0.20, base + 2.25), (sx + 0.05, sy + 0.20, base + 3.15), "dark", 0.02)
+                for h in (2.40, 3.0):
+                    B.block(m, (sx - way * 0.13, sy - 0.04, base + h - 0.03), (sx - way * 0.05, sy + 0.04, base + h + 0.03), "zinc")
+                for h in (2.48, 2.92):                      # a hood over each lamp
+                    q_ = np.linspace(0.0, math.pi, 7)
+                    P = np.stack([np.full(7, sx + way * 0.045), sy + 0.135 * np.cos(q_), base + h + 0.135 * np.sin(q_)], 1)
+                    B.loft(m, [np.concatenate([P + X * way * e, (P + (0.0, 0.0, 0.012) + (P - (sx + way * 0.045, sy, base + h)) * 0.05 + X * way * e)[::-1]]) for e in (0.0, 0.17)], "dark")
                 m.on = (start / 100.0 * 0.4, 1.0)
                 k = (4, 8, 14)[w.fine]
                 for h in (2.48, 2.92):
@@ -613,7 +627,7 @@ def gates(w, a, b, start=4.0, end=18.0):
                 for u in np.linspace(0.3 * long, long - 0.08, 3):
                     arm.bars([c + Z * u + X * way * 0.03], [c + Z * u + X * way * 0.09], tube(0.05, 10), Z, "redlamp")
                 arm.on = (0.0, 1.0)
-            w.move(f"barrier {n}", "ROTATE", c, X * sg, [(0, 0), (start, 0), (end, 88.0)], words="Barrier")
+            w.move(f"barrier {n}", "ROTATE", c, X * sg, [(0, 0), (start, 0), (end, 90.0)], words="Barrier")
         if w.fine:
             strip(w, m, x + way * 1.6 - 0.2, x + way * 1.6 + 0.2, slab(0.1 if not full else -r, r, -0.02, 0.006) if way > 0 else slab(-r, -0.1 if not full else r, -0.02, 0.006), "mark",
                   x=[x + way * 1.6 - 0.2, x + way * 1.6 + 0.2], z=lambda q_: np.full(np.shape(q_), float(w.z(x)) - 0.5 * FALL * r))
@@ -626,7 +640,12 @@ def ship_lights(w, m, x, y, z, way, foot=None):
     z0 = z if foot is None else foot
     m.bars([(x, y, z0)], [(x, y, z + 3.0)], tube(0.06, 8), X, "zinc")
     B.block(m, (x - 0.16, y - 0.16, z0 - 0.02), (x + 0.16, y + 0.16, z0 + 0.03), "zinc")
-    B.block(m, (x - 0.16, y - 0.05, z + 1.9), (x + 0.16, y + 0.05, z + 3.1), "dark", 0.02)
+    y += way * 0.15
+    B.block(m, (x - 0.16, y - 0.08, z + 1.9), (x + 0.16, y + 0.05, z + 3.1), "dark", 0.02)
+    for h in (2.05, 2.95):
+        B.block(m, (x - 0.04, y - way * 0.12, z + h - 0.03), (x + 0.04, y - way * 0.05, z + h + 0.03), "zinc")
+    for h in (2.85, 2.5, 2.15):
+        B.block(m, (x - 0.13, y + way * 0.04, z + h + 0.115), (x + 0.13, y + way * 0.17, z + h + 0.13), "dark")
     for h, c, on in ((2.85, "redlamp", (0.0, 0.97)), (2.5, "redlamp", (0.0, 0.06)), (2.15, "greenlamp", (0.97, 1.0))):
         m.on = on
         m.bars([(x, y + way * 0.04, z + h)], [(x, y + way * 0.08, z + h)], tube(0.10, 12), Z, c)

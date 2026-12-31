@@ -102,7 +102,7 @@ def build(w):
     r = min(0.86 * d.half, 5.5)
     n = (12, 28, 56)[w.fine]
     zb = zz - sole
-    B.loft(leaf, [B.ring(xp, 0, zb - 0.42, r, r, n), B.ring(xp, 0, zb + 0.02, r, r, n)], "steel", smooth=False)
+    B.loft(leaf, [B.ring(xp, 0, zb - 0.42, r, r, n), B.ring(xp, 0, zb + 0.28, r, r, n)], "steel", smooth=False)
     w.z = keep_z
     top = zb - 0.42 - 0.62
     if w.fine:

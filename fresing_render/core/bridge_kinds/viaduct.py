@@ -77,7 +77,7 @@ def build(w):
     p, m = w.p, w.m()
     S = p.supports
     s, t, ring = p.span, p.v["pier"], p.v["ring"]
-    h = p.deck.half
+    h = p.deck.half - 0.02                                 # (the parapet stands out a finger)
     cv = cover(p)
     k = 1.44 if p.deck.water else D.FALL * 0.5 * p.deck.road      # (the trough stands on it)
     n = (6, 12, 20)[w.fine]
@@ -110,7 +110,9 @@ def build(w):
             T = np.stack([np.cos(f), np.zeros(j), -np.sin(f)], 1)
             N = np.stack([np.sin(f), np.zeros(j), np.cos(f)], 1)
             wide = 0.5 * (e[1] - e[0]) * R - 0.012
-            long = 0.5 * ring * np.where(np.arange(j) == j // 2, 1.18, 1.0)[:, None]
+            key = np.arange(j) == j // 2                   # the middle one stands up over the others
+            long = 0.5 * ring * np.where(key, 1.18, 1.0)[:, None]
+            C = C + N * (0.09 * ring * key)[:, None]
             m.boxes(C, T * wide, Y * (h + 0.06), N * long, "ashlar", 0.02 if w.fine > 1 else 0.0)
     # piers: up to the road between two arches, wider towards the ground
     for i, x in enumerate(S):
@@ -137,9 +139,13 @@ def build(w):
             z, v = rows[-1]                                # their sloping caps, and the wide foot under the water's edge
             for sg in (-1.0, 1.0):
                 y = sg * (h + v)
-                B.loft(m, [np.array([(x - a - v - 0.08, y, zz), (x, y + sg * (1.5 * a * f + 0.08), zz), (x + a + v + 0.08, y, zz)]) for zz, f in ((z - 0.02, 1.0), (z + 0.22, 1.0), (z + 0.24 + 1.1 * a, 0.06))], "ashlar")
+                j = max(2, int(round(1.1 * a / 0.42))) if w.fine else 1
+                e = [(z - 0.02, 1.0), (z + 0.22, 1.0), *[(z + 0.24 + 1.1 * a * (i + 1) / j, 1.0 - 0.94 * (i + 1) / j) for i in range(j)]]
+                for (z0, f0), (z1, f1) in zip(e, e[1:]):   # course by course
+                    o = 0.03 if f1 < f0 else 0.08
+                    B.loft(m, [np.array([(x - (a + v) * (0.35 + 0.65 * f) - o, y, zz), (x, y + sg * (1.5 * a * f + o), zz), (x + (a + v) * (0.35 + 0.65 * f) + o, y, zz)]) for zz, f in ((z0, f0), (z1, f1 + 0.02))], "ashlar")
             v = big * max(zs - wl, 0.0) + 0.45
-            B.loft(m, [np.array([(x - a - v, -h - v, z), (x, -h - v - 1.5 * a, z), (x + a + v, -h - v, z), (x + a + v, h + v, z), (x, h + v + 1.5 * a, z), (x - a - v, h + v, z)]) for z in (g, wl + 0.35)], "ashlar")
+            B.loft(m, [np.array([(x - a - v, -h - v, z), (x, -h - v - 1.5 * a, z), (x + a + v, -h - v, z), (x + a + v, h + v, z), (x, h + v + 1.5 * a, z), (x - a - v, h + v, z)]) for z in (g, wl + 0.35)], "wall")
         else:
             B.loft(m, [B.ring(x, 0, g, a + d, h + d), B.ring(x, 0, zs, a, h)], "wall")
             q = w.g(x) + 0.7
@@ -154,7 +160,7 @@ def build(w):
             v = big * (zs - z)
             for sx in (-1.0, 1.0):
                 for sy in (-1.0, 1.0):
-                    lx, ly = np.where(j % 2 == 0, 0.46, 0.27) * min(1.0, a), np.where(j % 2 == 0, 0.27, 0.46)
+                    lx, ly = np.where(j % 2 == 0, 0.46, 0.27) * min(1.0, a) * (1 + 0.16 * np.sin(j * 2.4 + 5 * sx + x)), np.where(j % 2 == 0, 0.27, 0.46) * (1 + 0.16 * np.sin(j * 3.7 + 3 * sy + x))
                     c = np.stack([x + sx * (a + v + 0.03 - lx), sy * (h + v + 0.03 - ly), z + 0.23], 1)
                     m.boxes(c, X * lx[:, None], Y * ly[:, None], Z * 0.222, "ashlar", 0.02)
         w.stands.append(dict(x=float(x), half=h + d, thick=2 * (a + d), top=top, foot=g + 1.2, end=bool(end) or not 2.0 < x < p.L - 2.0))

@@ -110,6 +110,10 @@ def build(w):
         for u, h in zip(q[1:-1:2], dq[1:-1:2]):
             B.block(leaf, (u - 0.06, ys[0], z - 0.17 - 0.7 * h), (u + 0.06, ys[-1], z - 0.17), "paint" if not old else "timber")
         yb = d.half + 0.32                                 # the plane of rods and beams
+        for y in (ys[0], ys[-1]):                          # it turns on an axle's end at each side, held by iron straps
+            h, e = float(dq[0]), y + math.copysign(0.13, y)
+            V = [(xp - way * 0.10, zp - 0.10), (xp + way * 0.10, zp - 0.12), (xp + way * 1.15, z - 0.12 - 0.8 * h), (xp + way * 1.15, z - 0.12)]
+            B.loft(leaf, [np.array([(a_, e + o_, b_) for a_, b_ in V]) for o_ in (-0.022, 0.022)], "steel")
         xr = xp + way * 0.80 * S
         B.block(leaf, (xr - 0.12, -yb - 0.12, z - 0.42), (xr + 0.12, yb + 0.12, z - 0.18), "steel")
         for sg in (-1.0, 1.0):
@@ -123,6 +127,10 @@ def build(w):
             B.block(m, (xp - 0.32, sg * (yb + 0.34) - 0.30, z - 0.5), (xp + 0.32, sg * (yb + 0.34) + 0.30, z + 0.25), "wall" if old else "concrete", 0.04)
             back = xp - way * 0.42 * G                      # a brace against the pull of the leaf
             m.bars([(back, sg * (yb + 0.34), z - 0.1)], [(xp, sg * (yb + 0.34), z + 0.66 * G)], rect(0.20, 0.20), X, "white")
+            u0, u1 = sorted((sg * (d.half - 0.12), sg * (yb + 0.62)))      # the bracket it stands on, held by the deck's edge
+            B.loft(m, [np.array([(back - v, sg * (d.half - 0.12), z - 0.62), (back - v, sg * (yb + 0.62), z - 0.30), (back - v, sg * (yb + 0.62), z - 0.06), (back - v, sg * (d.half - 0.12), z - 0.06)]) for v in (-0.34, 0.34)], "steel")
+            B.block(m, (back - 0.26, sg * (yb + 0.34) - 0.2, z - 0.07), (back + 0.26, sg * (yb + 0.34) + 0.2, z + 0.10), "steel", 0.02)
+            del u0, u1
             xc = xp + way * 0.47                           # the cross beam lies in front: the weight's arms come down behind it
             m.bars([(xc, sg * (yb + 0.34 - 0.1), zt - 1.6)], [(xc, sg * (yb + 0.34 - 1.25), zt - 0.70)], rect(0.16, 0.18), Z, "white")
             B.block(m, (xp, sg * (yb + 0.34) - 0.17, zt - 1.75), (xp + way * 0.63, sg * (yb + 0.34) + 0.17, zt - 0.33), "white", 0.02)

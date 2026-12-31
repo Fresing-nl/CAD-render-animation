@@ -220,6 +220,9 @@ def _braces(w, m, x, line, yc, big, wide, clear, lat):
     else:                                                  # today: a few plain tubes
         i = np.unique(np.linspace(0, len(q) - 1, max(2, len(q) // 3)).round().astype(int))
         m.bars(A[i], C[i], tube(0.32 * wide + 0.08, (6, 10, 18)[w.fine]), up, "paint", smooth=True)
+        if w.fine:                                         # a collar where each meets its rib
+            for P, sg in ((A[i], 1.0), (C[i], -1.0)):
+                m.bars(P + Y * sg * (0.5 * wide - 0.05), P + Y * sg * (0.5 * wide + 0.10), tube(0.32 * wide + 0.20, (6, 10, 18)[w.fine]), up, "paint", smooth=True)
 
 
 def _shoe(w, m, x, way, yc, z, slope, big, wide):

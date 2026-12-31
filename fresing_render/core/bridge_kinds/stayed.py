@@ -140,7 +140,7 @@ def _pylon(w, m, x, way, main, back):
             y_at = lambda z: np.maximum(y1(z), np.where(np.asarray(z, float) < road, b + 1.0, 0.0))        # noqa: E731
     yb = float(y_at(bot))
     D.plinth(w, m, x, yb + b + 0.6, 1.2 * a)
-    mat = "white" if p.edits.get("white", p.v["lean"] > 0) else "cast"
+    mat = "bright" if p.edits.get("white", p.v["lean"] > 0) else "cast"
     n = (4, 8, 14)[w.fine]
     legs = np.unique(np.concatenate([np.linspace(bot - 0.4, road - 1.0, 4), np.linspace(road - 1.0, split if shape == "Y" else top, n)]))
     for side in (-1.0, 1.0):
@@ -231,9 +231,9 @@ def _stay(w, m, E, T, r, sg):
     B.cable(m, P, r, "sheath", k=6 if w.fine == 1 else 8)
     t = unit(P[1] - P[0])
     k = 8 if w.fine == 1 else 12
-    m.bars([E - t * 0.5], [E + t * 3.3], tube(1.55 * r + 0.03, k), Z, "zinc", smooth=True)
+    m.bars([E - t * 0.5], [E + t * 3.3], tube(1.35 * r + 0.02, k), Z, "zinc", smooth=True)
     if w.fine > 1:
-        m.bars([E + t * 3.3, E + t * 0.4], [E + t * 3.55, E + t * 0.62], tube(2.1 * r + 0.05, k), Z, "dark", smooth=True)
+        m.bars([E + t * 3.3, E + t * 0.4], [E + t * 3.55, E + t * 0.62], tube(1.65 * r + 0.035, k), Z, "dark", smooth=True)
         u = unit(P[-1] - P[-2])
         m.bars([T - u * 1.0], [T + u * 0.4], tube(1.5 * r + 0.03, k), Z, "zinc", smooth=True)
         m.boxes([E - t * 0.1], X * 0.55, (0, 0.18, 0), Z * 0.26, "steel")

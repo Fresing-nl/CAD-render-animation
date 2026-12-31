@@ -14,7 +14,7 @@ from . import rail_work_mesh as RM
 from .rail_work_mesh import angle, i_beam, rect, tube, unit  # noqa: F401  (sections for whoever builds)
 
 X, Y, Z = np.eye(3)
-MATS = (*RM.MATS, "asphalt", "mark", "mark2", "cable", "sheath", "strand", "glass", "sign", "red", "green", "white", "walk", "water", "redlamp", "greenlamp", "ashlar", "cast")
+MATS = (*RM.MATS, "asphalt", "mark", "mark2", "cable", "sheath", "strand", "glass", "sign", "red", "green", "white", "walk", "water", "redlamp", "greenlamp", "ashlar", "cast", "bright")
 MAT = {m: i for i, m in enumerate(MATS)}
 
 
@@ -289,7 +289,7 @@ def lattice(m, lo, up, slopes, big, mat="steel", riveted=True, posts=None, out=Y
     if not m.fine:
         return
     if old:                                                # put together from thin pieces, as it was then
-        laced(m, np.concatenate([lo[posts], A[k]]), np.concatenate([up[posts], B[k]]), slim * big, 0.86 * big, out, mat, 1.2 * big)
+        laced(m, np.concatenate([lo[posts], A[k]]), np.concatenate([up[posts], B[k]]), slim * big, 1.06 * big, out, mat, 1.2 * big)
         for P in (lo, up):
             for e in (-0.36, 0.36):
                 for sg in (1.0, -1.0):

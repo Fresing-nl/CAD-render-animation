@@ -1,5 +1,7 @@
 """Task 1035e: which great bridge, how big, why – and refused with a sentence when it cannot stand. No Blender."""
 
+SECS = 3      # until a run has recorded it (task 1022)
+
 import math
 
 import numpy as np

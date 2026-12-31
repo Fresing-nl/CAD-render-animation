@@ -109,6 +109,22 @@ def build(w):
                 B.loft(m, [B.ring(c, sg * (yl + 0.25), v, 0.5 * tw * (1.0 - 0.10 * t), 0.75, cut=0.35) for t, v in zip(np.linspace(0, 1, 5), q)], "white")
         # the head with its wheels
         B.block(m, (c - 0.5 * tw - 0.3, -yl - 0.9, top), (c + 0.5 * tw + 0.3, yl + 0.9, top + 0.55), "paint" if old else "white", 0.05)
+        if old:                                            # the deep beams that carry the wheels, front and back
+            for u in (-1.0, 1.0):
+                x_ = c + u * (0.5 * tw + 0.17)
+                m.bars([(x_, -yl - 0.5, top - 0.60)], [(x_, yl + 0.5, top - 0.60)], i_beam(0.30, 1.2, 0.05, 0.03) if w.fine else rect(0.2, 1.2), Z, "paint")
+                if w.fine:
+                    v = np.linspace(-yl, yl, 2 * max(3, int(yl)) + 1)
+                    m.boxes(np.stack([np.full(len(v), x_), v, np.full(len(v), top - 0.60)], 1), X * 0.13, Y * 0.012, Z * 0.55, "paint")
+            yh = 0.8 * d.half if d.cable <= 2.6 else d.cable   # the winches' room between the wheels, a rail round the platform
+            if p.edits.get("house") is not False and yh - 0.85 > 1.2:
+                B.house(m, c, 0.0, top + 0.55, 0.5 * tw - 0.05, min(yh - 0.85, 3.4), 2.5, "paint", False, look=(-way, 0.0))
+            if w.fine:
+                R = np.array([(c + a_ * (0.5 * tw + 0.22), b_ * (yl + 0.82), top + 0.55) for a_, b_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+                for h_ in (0.55, 1.05):
+                    m.bars(R + Z * h_, np.roll(R, -1, 0) + Z * h_, rect(0.045, 0.045), Z, "zinc")
+                V = np.concatenate([np.linspace(R[j], R[(j + 1) % 4], 5, endpoint=False) for j in range(4)])
+                m.bars(V, V + Z * 1.05, rect(0.045, 0.045), X, "zinc")
         zs = top + 0.55 + 1.05 * r + 0.25
         ys = np.array([-1.0, 1.0]) * (d.cable if d.cable > 2.6 else 0.8 * d.half)
         xf = x + way * 0.62                                # where the ropes go down to the span

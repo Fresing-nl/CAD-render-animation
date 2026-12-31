@@ -183,7 +183,8 @@ def _towers(w, m, C, yc, dp, old):
     r = C["r"]
     zt = C["top"]
     along = float(np.clip(s / 190.0, 1.6, 7.5))            # half sides of a leg at its foot and head
-    across = float(np.clip(s / 330.0, 1.0, 4.2))
+    across = float(np.clip(s / 330.0, 1.0, 4.2)) * (1.25 if old else 1.0)
+    along *= 1.2 if old else 1.0
     head = 0.62
     base = zt - 3.4 * r - 0.5 - 0.14 - 0.02
     for x, sg in ((p.a, 1.0), (p.b, -1.0)):
@@ -193,9 +194,10 @@ def _towers(w, m, C, yc, dp, old):
         y_at = lambda z: yc + slope * (base - z)                                                    # noqa: E731,B023
         g = w.bed(x)
         wl = p.water(x)
-        bot = (wl + 3.6 if wl is not None else w.g(x) + 1.0)
+        up = float(np.clip(s / 130.0, 3.6, 11.0))           # its foot stands well over the waves, and grows with the bridge
+        bot = (wl + up if wl is not None else w.g(x) + 1.0)
         yb = y_at(bot)
-        D.plinth(w, m, x, yb + across + 0.6, 1.15 * along)
+        D.plinth(w, m, x, yb + across + 0.6, 1.15 * along, high=up, c=float(np.clip(s / 220.0, 2.2, 6.0)))
         for side in (-1.0, 1.0):
             q = np.linspace(bot - 0.4, base, (4, 6, 9)[w.fine] if not old else 6)
             if old:                                        # steel in steps, each a little slimmer
@@ -207,7 +209,7 @@ def _towers(w, m, C, yc, dp, old):
                         for e in (-0.62, -0.31, 0.0, 0.31, 0.62):   # upright strips of plates
                             for o in (-1.0, 1.0):
                                 P0, P1 = (np.array([x + e * along * f, side * y_at(v) + o * across * f, v]) for v in (z0, z1))
-                                m.bars([P0], [P1], rect(0.22, 0.05), Y * o, "paint")
+                                m.bars([P0], [P1], rect(0.24, 0.16), Y * o, "paint")
             else:
                 f = 1.0 - (1 - head) * (q - q[0]) / (q[-1] - q[0])
                 B.loft(m, [B.ring(x, side * y_at(v), v, along * e, across * (0.5 + 0.5 * e), cut=0.35 * across) for v, e in zip(q, f)], "cast")
@@ -235,7 +237,7 @@ def _towers(w, m, C, yc, dp, old):
         # beams from leg to leg: under the road and over it
         high = base - road
         if old:
-            lev = [base - 1.6, *(road + high * f for f in ((0.72, 0.44) if high > 45 else (0.55,)))]
+            lev = [base - 1.6, *(road + high * f for f in ((0.72, 0.44) if high > 34 else (0.55,)))]
             deepb = float(np.clip(high / 14.0, 1.6, 7.0))
         else:
             lev = [base - 2.2 - 0.02 * high, *((road + 0.46 * high,) if high > 40 else ())]
@@ -262,7 +264,7 @@ def _towers(w, m, C, yc, dp, old):
                 for o in (-1.0, 1.0):
                     m.bars([(x, -o * y_at(z0), z0)], [(x, o * y_at(z1), z1)], rect(1.1 * across, 0.75 * across), X, mat)
         if wl is not None and p.ships is not None and w.fine:
-            D.scale_board(w, m, x + sg * (1.15 * along + 2.35), 0.0, sg, wl, 3.2, sg)
+            D.scale_board(w, m, x + sg * (1.15 * along + 0.15 + float(np.clip(s / 220.0, 2.2, 6.0))), 0.0, sg, wl, 3.2, sg)
         B.ladder(m, x - sg * along * 0.98, yb, bot + 0.2, bot + 8.0, (-sg, 0.0), cage=True)
         del g
     return zt

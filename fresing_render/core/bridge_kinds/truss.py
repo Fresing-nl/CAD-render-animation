@@ -58,6 +58,9 @@ def lay(p):
     return BP.sides(p, max(p.supports[0], 0.0), min(p.supports[-1], p.L))
 
 
+LOW = 0.12                       # m the lower chord's middle lies over the kerb: its upper half shows beside the road
+
+
 def _part(w, m, a, b, h, wide, slope=(True, True)):
     """One frame from ``a`` to ``b`` with its heights ``h(x)`` at the nodes, its bars from side to side, its road's beams.
     ``slope``: at that end the top comes down to the bearing in a heavy sloping member; else a post of the caller's stands there."""
@@ -70,7 +73,7 @@ def _part(w, m, a, b, h, wide, slope=(True, True)):
     n = max(4, int(round((b - a) / f / 2)) * 2)
     x = np.linspace(a, b, n + 1)
     big = float(np.clip((b - a) / 190.0 + 0.18, 0.34, 1.15)) * wide
-    zl = w.z(x) - k - 0.25
+    zl = w.z(x) - k + LOW
     zu = zl + h(x)
     for i, yes in zip((0, -1), slope):
         if yes:
@@ -134,7 +137,7 @@ def build(w):
             _part(w, m, a, b, h, 1.25, slope=(i == 0, i == 2))
         big = 1.45 * float(np.clip(p.span / 190.0 + 0.18, 0.34, 1.15))
         for c in S[1:3]:                                   # the heaviest members of all: the posts over the piers
-            z = float(w.z(c)) - k - 0.25
+            z = float(w.z(c)) - k + LOW
             for sg in (-1.0, 1.0):
                 A, C = np.array([[c, sg * d.cable, z - 0.5 * big]]), np.array([[c, sg * d.cable, z + T + 0.45 * big]])
                 if w.fine > 1:
@@ -168,6 +171,16 @@ def build(w):
         if 1.0 < c < p.L - 1.0:
             big = out and c in S[1:3]
             D.footing(w, m, c, dd, (-d.cable, d.cable), thick=float(np.clip(p.span / (26 if big else 34), 1.8, 9.0)), shape="wall", half=d.cable + 1.1)
+            zs = float(w.z(c)) - dd                         # shoes that bring the frames' load down to the bearings
+            t = float(np.clip(p.span / 190.0 + 0.18, 0.34, 1.15))
+            top_ = float(w.z(c)) - k + LOW - 0.3 * t
+            for sg in (-1.0, 1.0):
+                for u in ((0.0,) if big else (-0.62, 0.62)) if out or c not in (S[0], S[-1]) else ((0.62,) if c == S[0] else (-0.62,)):
+                    v = 1.5 * t if big else 0.42
+                    B.loft(m, [B.ring(c + u, sg * d.cable, zs + e, v * f, 0.62 * t * f + 0.12) for e, f in ((0.0, 1.0), (0.10, 1.0))] + [B.ring(c + u, sg * d.cable, top_, 0.55 * v, 0.5 * t)], "paint")
+                    if w.fine and big:                      # ribs on its sides
+                        for q in (-0.5, 0.0, 0.5):
+                            B.block(m, (c + q * v - 0.03, sg * d.cable - 0.62 * t - 0.10, zs + 0.08), (c + q * v + 0.03, sg * d.cable + 0.62 * t + 0.10, 0.5 * (zs + top_)), "paint")
             if p.water(c) is not None and p.ships is not None:
                 sg = 1.0 if c < p.mid else -1.0
                 D.scale_board(w, m, c + sg * (0.5 * float(np.clip(p.span / 26, 1.8, 9.0)) + 0.25), 0.5 * d.cable, sg, p.water(c), 7.0, sg)

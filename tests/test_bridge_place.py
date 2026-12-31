@@ -1,5 +1,7 @@
 """Task 1035e: great bridges on maps – the ten nasty ones, twenty by chance, the world check, and what it costs. No Blender."""
 
+SECS = 10      # until a run has recorded it (task 1022)
+
 import time
 
 import numpy as np

@@ -1,5 +1,7 @@
 """Task 1035e: a great bridge in the scene – its pieces, one joint that opens it, its lamps, taken away again. The bpy module, no graphics card."""
 
+SECS = 8      # until a run has recorded it (task 1022)
+
 import math
 import re
 from pathlib import Path
