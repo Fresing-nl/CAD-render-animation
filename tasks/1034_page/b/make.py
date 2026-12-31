@@ -24,15 +24,15 @@ finishes={
  "iron":("253233",.34,.42,.55,.033,.25),"coat":("124444",.23,.38,.28,.012,.16),
  "steel":("c2c3bd",.28,.86,.27,.012,.17),"bright":("e0e0df",.15,.96,.15,.007,.08),
  "brass":("bd8a52",.34,.77,.45,.03,.35),"enamel":("0e292e",.18,.5,.5,.012,.14),
- "wood":("a46131",.41,.03,4,.09,.69),"leather":("95522d",.43,0,1.3,.14,.53),
- "hide":("d5a862",.61,0,1.1,.19,.56),"worn":("ac7940",.53,0,1.25,.17,.73),
- "linen":("f2ce90",.56,0,.45,.07,.29),"canvas":("857454",.72,0,.92,.19,.43),
+ "wood":("925128",.41,.03,4,.09,.69),"leather":("95522d",.43,0,1.3,.14,.53),
+ "hide":("b28041",.61,0,1.1,.21,.41),"worn":("ac7940",.53,0,1.25,.17,.73),
+ "linen":("f2ce90",.56,0,.45,.07,.29),"canvas":("70633e",.72,0,.92,.15,.23),
  "web":("38372c",.7,0,.82,.16,.36),"thread":("cda76d",.61,0,0,0,0),
  "milk":("eee6cd",.46,0,.38,.045,.12),"red":("cb4022",.22,.25,0,0,0),
  "led":("ff9529",.2,.1,0,0,0),"lens":("231613",.19,.4,0,0,0),
  "grey":("b2b1ad",.6,0,0,0,0),"floor":("aaa397",.75,0,3,.18,.15),
  "stone":("877d70",.77,0,6,.45,.5),"wall":("c8beaa",.84,0,5,.3,.28),
- "dash":("3b4042",.64,0,1.7,.25,.34)}
+ "dash":("343839",.64,0,1.7,.25,.34)}
 def mat(name):
  if name in bpy.data.materials:return bpy.data.materials[name]
  col,rough,metal,grain,depth,var=finishes[name]
@@ -42,7 +42,7 @@ def mat(name):
  rgb=[(int(col[i:i+2],16)/255)**2.2 for i in (0,2,4)]
  m.diffuse_color=(*rgb,1);p['Base Color'].default_value=m.diffuse_color
  p['Roughness'].default_value=rough;p['Metallic'].default_value=metal
- if name in ("web","canvas","hide","worn","thread"):p["Sheen Weight"].default_value=.19
+ if name in ("web","canvas","hide","worn","thread"):p["Sheen Weight"].default_value=.10
  if name in ('coat','enamel','wood','lens'):p['Coat Weight'].default_value=.36
  if name=='led':
   p['Emission Color'].default_value=m.diffuse_color;p['Emission Strength'].default_value=2.3
@@ -50,10 +50,13 @@ def mat(name):
  def node(kind):return nodes.new("ShaderNode"+kind)
  coord=node('NewGeometry').outputs['Position']
  if name=='wood':
-  vec=node('VectorMath');vec.operation='MULTIPLY';vec.inputs[1].default_value=(.056,1.04,1.2)
+  vec=node('VectorMath');vec.operation='MULTIPLY';vec.inputs[1].default_value=(.087,.83,.98)
   link(coord,vec.inputs[0]);coord=vec.outputs[0]
  def noise(size):
   a=node('TexNoise');a.inputs['Scale'].default_value=1/size;a.inputs['Detail'].default_value=4
+  if name=='wood':
+   a.noise_dimensions='4D';link(node('ObjectInfo').outputs['Random'],a.inputs['W'])
+   a.inputs['Distortion'].default_value=.48
   link(coord,a.inputs[0]);return a.outputs[0]
  ramp=node('ValToRGB')
  for i,e in enumerate(ramp.color_ramp.elements):
@@ -61,6 +64,8 @@ def mat(name):
  link(noise(grain*(1 if name=="wood" else 21)),ramp.inputs[0]);link(ramp.outputs[0],p['Base Color'])
  bump=node('Bump');bump.inputs['Distance'].default_value=depth;bump.inputs['Strength'].default_value=.63
  height=noise(grain)
+ if name=='enamel':
+  height=noise(36);bump.inputs['Distance'].default_value=1.28
  if name in ('web','canvas'):
   mix=node('MixRGB');mix.blend_type='MULTIPLY';mix.inputs[0].default_value=.92
   for i,axis in enumerate(('X','Z')):
@@ -142,7 +147,7 @@ def move(first,offset,axis='Z',angle=0,pivot=(0,0,0)):
 
 def screw(p,axis,r=3):
  if level==2:return
- p=V(p);axis=V(axis);rod(p-axis*r*.45,p,r,'steel','Screw',12)
+ p=V(p);axis=V(axis);rod(p-axis*r*.45,p,r,'steel','Screw',n(32,12,8))
  if not level:
   v=axis.orthogonal().normalized()
   for w in (v,axis.cross(v)):rod(p-w*r*.68,p+w*r*.68,r*.11,'coal','Drive',5)
@@ -156,7 +161,10 @@ def stitches(paths,step=4,w=.35,m='thread'):
    v=delta.orthogonal().normalized()*w;u=delta.normalized().cross(v)
    for i in range(k):
     j=len(verts);p=a+delta*((i+.5)/k)
-    verts.extend([p-delta*.405/k,p+v,p+u,p-v,p-u,p+delta*.405/k])
-    for h in range(4):f.extend([(j,j+h+1,j+(h+1)%4+1),(j+5,j+(h+1)%4+1,j+h+1)])
+    for end in (-1,1):
+     c=p+delta*(end*.396/k)
+     verts.extend((c+v,c-.5*v+.866*u,c-.5*v-.866*u))
+    f.extend([(j+2,j+1,j),(j+3,j+4,j+5)])
+    for h in range(3):f.append((j+h,j+(h+1)%3,j+(h+1)%3+3,j+h+3))
  return mesh('Lockstitch',verts,f,m)
 

@@ -1,5 +1,8 @@
 # 1034b · Six things up close
 
+**14:59 UTC** · [18 outline comparisons](checks.md) are ready. Each main dimension is within 2%. The third independent viewer could still tell all six renders from photos. Next come the large details and two scenes.  
+![Gloves](gloves-whole.jpg) ![Holdall](bag-whole.jpg) ![Bicycle](bike-whole.jpg) ![Chair](chair-whole.jpg)
+
 **14:49 UTC** · The seat first hit the back boards. Moving its hinge and shortening its swing cleared all 101 positions. First radio and kettle below, with the fabric pieces next.  
 ![First radio](radio-whole.jpg) ![First kettle](grill-whole.jpg)
 

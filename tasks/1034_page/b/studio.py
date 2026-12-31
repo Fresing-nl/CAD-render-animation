@@ -12,11 +12,11 @@ W=int(os.environ.get('WIDTH',1600))
 # target, eye direction, horizontal span for whole or physical stand-off for details
 views={
 'radio':[((24,60,78),(-.49,-1,.49),379),((1,-8,104),(-.25,-1,.25),300),((101,-15,94),(.54,-1,.37),300),((-46,-16,100),(-.68,-1,.34),100)],
-'chair':[((0,0,391),(.57,-1,.37),1520),((166,106,439),(.85,-1,.55),300),((155,195,738),(.6,-1,.33),300),((184,0,260),(1,-.28,.14),100)],
-'grill':[((0,0,490),(.69,-1,.36),1860),((301,0,607),(1,-.38,.36),300),((251,146,85),(1,-.36,.37),300),((122,-90,863),(.55,-.29,1),100)],
-'bike':[((0,0,574),(-.22,-1,.26),2220),((-475,-68,347),(-.24,-1,.23),300),((332,-42,955),(-.6,-1,.28),300),((-382,-205,1081),(-.3,-1,.7),100)],
-'bag':[((0,0,132),(.59,-1,.49),691),((215,-18,204),(.69,-.85,.94),300),((-99,-111,121),(-.39,-1,.45),300),((96,-73,188),(.55,-.7,1),100)],
-'gloves':[((0,0,18),(.05,-.35,1),484),((-84,-68,20),(.21,-.57,1),300),((82,61,23),(-.25,-.2,1),300),((-52,-76,18),(.47,-.22,1),100)],
+'chair':[((0,0,391),(.57,-1,.37),1520),((166,106,439),(.85,-1,.55),300),((155,195,738),(.6,-1,.43),300),((184,0,260),(1,-.28,.14),100)],
+'grill':[((0,0,490),(.69,-1,.36),1860),((301,0,607),(1,-.38,.36),300),((251,146,85),(1,-.36,.37),300),((140,-117,858),(.55,-.29,1),100)],
+'bike':[((0,0,574),(-.22,-1,.26),2220),((-554,-68,357),(-.24,-1,.23),300),((326,-76,946),(-.6,-1,.28),300),((-379,-207,1094),(-.3,-.48,1),100)],
+'bag':[((0,0,132),(.59,-1,.49),691),((215,-18,204),(.69,-.85,.94),300),((-99,-111,121),(-.39,-1,.45),300),((96,-72,177),(.55,-.7,1),100)],
+'gloves':[((0,0,18),(.05,-.35,1),484),((-84,-68,20),(.21,-.57,1),300),((82,61,23),(-.25,-.2,1),300),((-91,-70,24),(.47,-.22,1),100)],
 }
 def build(name,lod=0):
  m.reset(lod)
@@ -31,11 +31,11 @@ def lamp(p,target,size,power,col,aspect):
  o=bpy.data.objects.new('Softbox',data);bpy.context.scene.collection.objects.link(o)
  o.location=p;o.rotation_euler=(V(target)-V(p)).to_track_quat('-Z','Y').to_euler()
 def studio(scale):
- sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.samples=int(os.environ.get('SPP',10 if W==1600 else 3))
- sc.cycles.use_denoising=True;sc.cycles.max_bounces=4;sc.cycles.seed=1034
+ sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.denoising_prefilter="FAST";sc.cycles.samples=int(os.environ.get('SPP',3 if W==1600 else 3))
+ sc.cycles.use_denoising=True;sc.cycles.max_bounces=3;sc.cycles.seed=1034
  sc.world=bpy.data.worlds.new('Sky');sc.world.color=(.29,.34,.42)
  sc.view_settings.look='AgX - Medium High Contrast'
- sc.render.resolution_percentage=100;sc.render.resolution_x=W;sc.render.resolution_y=round(W*.67)
+ sc.render.use_persistent_data=True;sc.render.resolution_percentage=100;sc.render.resolution_x=W;sc.render.resolution_y=round(W*.67)
  sc.render.image_settings.file_format='JPEG';sc.render.image_settings.quality=91
  data=bpy.data.cameras.new('View');cam=bpy.data.objects.new('View',data);sc.collection.objects.link(cam);sc.camera=cam
  data.clip_start=.4;data.clip_end=scale*100

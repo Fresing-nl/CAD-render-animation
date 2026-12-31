@@ -86,12 +86,12 @@ def radio():
  for i in range(4):block('Grip',(104,-19+i*.29,94-i*5),(31-i,3,1.45),'key',.71)
  turn('Flex',(104,-9,65),-Z,[(0,6),(4,6),(16,3)],'rubber')
  for i in range(5):loop((104,-9,61-i*2.3),Z,5.4-i*.47,.65,'ink',16)
- # Constant winding pitch along the elliptical bight
+ # Winding opens across the free span and bunches near each tail
  a=np.linspace(0,pi,600)
- path=np.stack((26-74*np.cos(a),-37+8*np.sin(2*a),51-40*np.sin(a)),1)
+ path=np.stack((18-74*np.cos(a)+8*np.cos(2*a),-38+13*np.sin(2*a)-9*np.sin(3*a),51-39*np.sin(a)+4*np.sin(4*a)),1)
  arc=np.r_[0,np.cumsum(np.linalg.norm(np.diff(path,axis=0),axis=1))]
- phi=np.linspace(0,tau*42,n(673,337,169))
- centre=np.array([np.interp(phi/phi[-1]*arc[-1],arc,row) for row in path.T]).T
+ phi=np.linspace(0,tau*34,n(673,337,169))
+ centre=np.array([np.interp((phi/phi[-1]+-.044*np.sin(phi/34)+.009*np.sin(phi/11.3333))*arc[-1],arc,row) for row in path.T]).T
  side=np.cross(np.gradient(centre,axis=0),[0,1,0]);side/=np.linalg.norm(side,axis=1)[:,None]
  coil=centre+np.minimum(1,np.minimum(phi,phi[-1]-phi)[:,None]/9)*6.6*(np.cos(phi)[:,None]*side+np.sin(phi)[:,None]*[0,1,0])
  tube(coil,1.98,'rubber','Cord')
@@ -115,6 +115,7 @@ def chair(fold=0):
  for s in (-1,1):
   x=185*s
   strap(x,(-184,10),(125,430))
+  rod((x-2.5,125,430),(x+2.5,125,430),12,'iron','Heel',24)
   strap(x,(125,430),(188,775))
   block('Shoe',(x,-183,11),(13,34,22),'rubber',4)
   for y,z in ((0,260),(125,449)):
@@ -127,7 +128,7 @@ def chair(fold=0):
   y=125+(z-430)*63/345-18.7
   block('Back',(0,y,z),(w,14,width),'wood',3,(-.18,0,0))
   for s in (-1,1):
-   for j in (-1,1):screw((185*s,y-7+j*2.7,z+j*14),V((0,-.984,.18)),3.3)
+   for j in (-1,1):screw((185*s,y-7.5+j*2.55,z+j*14),V((0,-.984,.18)),3.3)
  rear=len(parts)
  for s in (-1,1):
   x=s*175
@@ -162,7 +163,11 @@ def grill():
  lower=[(391,2),(394,56),(404,99),(428,148),(465,195),(510,235),(560,262),(614,277),(649,280),(659,280),(663,283),(667,283),(669,280),(668,277),(659,276)]
  upper=[(659,273),(668,273),(669,282),(671,r),(677,r),(679,281),(682,278),(716,274),(750,264),(784,247),(811,224),(837,192),(856,157),(870,112),(879,67),(881,2)]
  def profile(p,name):
-  turn(name,(0,0,0),Z,p,'enamel',n(112,60,32),False)
+  shell=turn(name,(0,0,0),Z,p,'enamel',n(144,60,32),False)
+  for v in shell.data.vertices:
+   x,y,z=v.co
+   if abs(z-RIM)>18:v.co.z+=.51*sin(.057*x+.03*y)*cos(y*.034)+.27*sin(.081*y-.04*x)
+  shell.data.update()
  profile(lower,'Bowl');profile(upper,'Lid')
  loop((0,0,z),Z,282,2,'steel',n(108,60,32))
  # shield and insulating handle
@@ -182,10 +187,15 @@ def grill():
   block('Side grip',(s*301,0,605),(33,166,35),'rubber',13)
  # Tilt a punched disc onto the tangent of the dome
  first=len(parts)
- rod((0,0,-2),(0,0,3),54,'steel','Damper',n(72,36,18))
+ disc=rod((0,0,-2),(0,0,3),54,'steel','Damper',n(72,36,18))
  for a in angles(4):
   x,y=34*cos(a),34*sin(a)
-  rod((x,y,2.95),(x,y,3.28),12,'coal','Flue',n(32,16,8))
+  if not shop.level:
+   cutter=rod((x,y,-6),(x,y,9),12,'coal','Punch',40)
+   cutter.hide_render=True
+   hole=disc.modifiers.new('Punch','BOOLEAN');hole.operation='DIFFERENCE';hole.object=cutter
+   rod((x,y,-2.1),(x,y,.2),12,'coal','Flue',32)
+  else:rod((x,y,2.95),(x,y,3.28),12,'coal','Flue',n(32,16,8))
   loop((x,y,3.3),Z,12,.68,'bright',n(32,16,8))
  screw((0,0,6),Z,6)
  block('Vent tab',(33,-33,15),(30,4,26),'steel',1.9,(0,0,pi/4))
@@ -199,14 +209,14 @@ def grill():
  for index,foot in enumerate(FEET):
   f=V(foot);vec=V((f.x,f.y,0)).normalized();top=vec*147+Z*431
   v=(top-f).normalized()
-  rod(f,top,13,'steel','Leg',n(28,14,8))
+  rod(f+v*9,top,13,'steel','Leg',n(28,14,8))
   rod(top-v*61,top+v*13,18,'iron','Socket')
   rod(top-v*64,top-v*53,18.3,'bright')
   screw(top-v*37+vec*18,vec,4)
   c=f+v*((146-f.z)/v.z);toes.append(c)
   d=f+v*((281-f.z)/v.z)
   tube([d,vec*154+Z*272,vec*142+Z*268],3.2,'bright')
-  if index==2:rod(f,f+v*40,16,'rubber','Shoe')
+  if index==2:rod(f,f+Z*25,16,'rubber','Shoe')
  for i in range(3):rod(toes[i],toes[(i+1)%3],3,'steel')
  for i in range(1,11):
   a,b=[toes[2].lerp(p,i/11) for p in toes[:2]]
@@ -231,7 +241,7 @@ def bike():
  crank=V((112,0,278));seat=V((273,0,835))
  def frame(path,r=14,m='coat'):tube(path,r,m,'Drawn tube',bezier=True)
  for x in AXLES:
-  c=V((x,0,R));count=n(112,60,32)
+  c=V((x,0,R));count=n(96,60,32)
   turn('Tyre',c,Y,[(21*cos(a),329-21*sin(a)) for a in np.linspace(0,tau,n(17,11,7))],'rubber',count,False)
   turn('Rim',c,Y,[(-14,316),(-14,303),(-9,297),(9,297),(14,303),(14,316)],'steel',count,False)
   rod(c-54*Y,c+54*Y,22,'steel','Barrel')
@@ -239,8 +249,10 @@ def bike():
    loop(c+s*20*Y,Y,322,2,'milk',count,'Wall stripe')
    if shop.level==0:loop(c+s*13*Y,Y,304,1,'bright',count)
    rod(c+s*32*Y,c+s*37*Y,35,'steel','Flange')
+   rod(c+s*85*Y,c+s*94*Y,6.6,'iron','Axle end',12)
+   loop(c+s*Y*76,Y,14.4,2.4,'ink',20)
    rod(c+s*50*Y,c+s*57*Y,23,'iron','Race')
-   rod(c+s*62*Y,c+s*79*Y,10,'bright','Nut',6)
+   rod(c+s*62*Y,c+s*88*Y,13,'bright','Nut',6)
    for i,a in enumerate(angles(n(18,18,9))):
     a+=s*pi/36;b=a+(-1)**i*.51
     p=c+V((cos(a)*298,0,sin(a)*298));q=c+V((cos(b)*30,s*36,sin(b)*30))
@@ -258,6 +270,11 @@ def bike():
     for h in np.linspace(0,tau,75,endpoint=False):
      a=c+V((350*cos(h),0,350*sin(h)));b=c+V((343*cos(h+.034),j*15,343*sin(h+.034)))
      rod(a,b,.84,'ink','Tread',4)
+ # Short brazed lug sockets and rolled shoulders
+ for p,q,r in [((-433,0,759),(-253,0,635),17),((-404,0,851),(-292,0,722),14),((170,0,481),(34,0,517),14),((267,0,811),(392,56,588),9),((267,0,811),(392,-56,588),9)]:
+  direction=(V(q)-V(p)).normalized()
+  turn('Lug',p,direction,[(0,r+4),(20,r+3),(35,r+2),(37,r+3),(40,r+3),(42,r)],'coat',16)
+  loop(V(p)+direction*39,direction,r+3,.83,'brass',20)
  rod(crank,seat,15,'coat','Seat tube')
  rod(seat,seat+V((28,0,93)),12,'bright','Post')
  rod(seat-Z*8,seat+Z*6,19,'steel','Clamp')
@@ -267,7 +284,7 @@ def bike():
   p=V((-438+(a-748)*.32,0,a));rod(p,p+V((3,0,10)),24,'bright','Race')
  frame([(-433,0,759),(-253,0,635),(-121,0,458),crank],17)
  frame([(-404,0,851),(-292,0,722),(-135,0,590),(34,0,517),(170,0,481)],14)
- rod((-201,0,573),(-176,0,618),10,'coat')
+ rod((-201,0,562),(-176,0,620),10,'coat')
  for s in (-1,1):
   axle=V((rear,59*s,R))
   frame([axle,(392,s*56,588),(267,0,811)],9)
@@ -304,10 +321,10 @@ def bike():
  seatrows=[]
  for x,w,z,h in [(155,14,939,7),(168,27,937,14),(238,31,935,15),(300,70,939,26),(357,100,946,29),(403,87,954,26),(415,49,953,20)]:
   seatrows.append([(x,w*cos(a),z+h*sin(a)) for a in angles(n(18,12,8))])
- grid('Saddle',seatrows,'leather',sub=n(2,1,0))
+ grid('Saddle',seatrows,'leather',sub=n(1,1,0))
  for s in (-1,1):
-  tube([row[0 if s==1 else len(row)//2] for row in seatrows],1.7,'thread','Piping',bezier=True)
-  for x in (350,375,392):screw((x,s*(89-(x-350)*.17),948),Y*s,4)
+  tube([(x,y*.963,z) for x,y,z in [row[0 if s==1 else len(row)//2] for row in seatrows[1:-1]]],1.7,'thread','Piping',bezier=True)
+  for x in (340,354,368):screw((x,s*(90-(x-354)**2*.008),948),Y*s,4)
  # Swept cockpit, bell and handbrake
  frame([(-391,0,899),(-366,0,983),(-406,0,1022)],13,'bright')
  rod((-405,-28,1022),(-405,28,1022),18,'iron','Bar clamp')
@@ -317,7 +334,7 @@ def bike():
   rod(a,a+v*126,17,'leather','Grip')
   for t in (0,115):rod(a+v*t,a+v*(t+9),18,'steel','Ferrule')
   if not shop.level:
-   for t in range(11,114,4):loop(a+v*t,v,17,.62,'worn',16)
+   for t in range(11,114,7):loop(a+v*t,v,17,.62,'worn',12)
  c=V((-382,-201,1060))
  rod(c,c+Z*23,8,'steel','Bell post')
  turn('Bell',c+Z*19,Z,[(0,28),(6,28),(15,24),(21,15),(23,3)],'bright')
