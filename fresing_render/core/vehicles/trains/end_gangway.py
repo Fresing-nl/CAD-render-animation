@@ -94,7 +94,7 @@ def through(s, v, half, z0, z1, d):
     w = a - .046
     s.put(M.slab("PASSAGE SILL", "room_alu", M.rect(-way + .008, f - .008, way - .008, f - .0005, .001, 1), FRONT, -.064, .012, .0006, seg=1), tube("PASSAGE HINGE", "room_steel", [(.020, -w, f - .002), (.020, w, f - .002)], .0060, 12),
           *[tube("PASSAGE HINGE GAP", "room_dirt", [(.020, y - .0006, f - .002), (.020, y + .0006, f - .002)], .0062, 12) for y in np.arange(-w + .10, w - .05, .10)])
-    over, lap = .0062, .115
+    over, lap = .0062, .172                                                             # (a tram of 7.2 m in a bend of 18 m opens 2 × 0.164 at its edge)
     for side, z in ((1, f + over), (-1, f + .0005)):                                    # the left plate lies on the next car's right one
         n = int((w - .010) / .022)
         y0, step = .004, (w - .010) / n
@@ -113,9 +113,9 @@ def through(s, v, half, z0, z1, d):
           *[rbox("PASSAGE BRUSH", "room_rubber", (mid - .044, .040, .006), (.036 + (mid - .044) / 2, k * (w + .021), f - .006), .002, 1) for k in (1, -1)])
     # ---- side panels up to the hip, a rubber foot; the left one runs inside the next car's right one
     for side, y in ((1, a - .046), (-1, a - .034)):
-        o2 = rounded([(.048, f + .115), (mid + .13, f + .115), (mid + .13, f + 1.02), (.048, f + 1.02)], [.004, .030, .030, .004], 5)
-        s.put(M.slab("PASSAGE SIDE", "room_panel", o2, SIDE, side * y - .0025, side * y + .0025, .002, seg=1), tube("PASSAGE SIDE EDGE", "room_alu", [(.050, side * y, f + 1.021), (mid + .100, side * y, f + 1.021)], .0050, 10),
-              M.slab("PASSAGE SIDE FOOT", "room_rubber", rounded([(.048, f + .012), (mid + .125, f + .012), (mid + .125, f + .150), (.048, f + .150)], .004, 2), SIDE, side * (y - .0055) - .0030, side * (y - .0055) + .0030, .002, seg=1))
+        o2 = rounded([(.048, f + .115), (mid + .185, f + .115), (mid + .185, f + 1.02), (.048, f + 1.02)], [.004, .030, .030, .004], 5)
+        s.put(M.slab("PASSAGE SIDE", "room_panel", o2, SIDE, side * y - .0025, side * y + .0025, .002, seg=1), tube("PASSAGE SIDE EDGE", "room_alu", [(.050, side * y, f + 1.021), (mid + .155, side * y, f + 1.021)], .0050, 10),
+              M.slab("PASSAGE SIDE FOOT", "room_rubber", rounded([(.048, f + .012), (mid + .180, f + .012), (mid + .180, f + .150), (.048, f + .150)], .004, 2), SIDE, side * (y - .0055) - .0030, side * (y - .0055) + .0030, .002, seg=1))
         for x, z in ((.062, f + .22), (.062, f + .56), (.062, f + .92)):
             s.put(M._revolved("PASSAGE SCREW", "room_steel", [(0, .0016), (.0050, .0012), (.0065, 0), (0, 0)], 12, 30).moved(np.diag([1., -side, 1]), (x, side * (y - .0025), z)))
     # ---- a rail at each side on the car's clamp, a lamp above, a line that says one shall not stand here

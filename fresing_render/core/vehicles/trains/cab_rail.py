@@ -228,7 +228,12 @@ def _head(sh, v):
     B = nose(sh, c, Facts(v, sh), out)
     q = cab.shell(B, keep=v.pick(.80, .42, .9))
     seam, frame_ = q.seam, q.frame
-    q.seam = lambda *a, n=110, **k: seam(*a, n=v.pick(int(n * .62), 24, 0), **k) if v.near else None
+    seen = []                                                                        # the windows' outlines, for their trims inside at "Full"
+
+    def seam_(name, outline, look="side", *a, n=110, **k):
+        seen.append((name, outline, look))
+        return seam(name, outline, look, *a, n=v.pick(int(n * .62), 24, 0), **k) if v.near else None
+    q.seam = seam_
     q.frame = lambda *a, n=100, **k: frame_(*a, n=v.pick(int(n * .7), 26, 0), **k) if v.near else None
     s.skin = q.S
     z, w, X = c.z, c.w, sh.long + out
@@ -294,11 +299,16 @@ def _head(sh, v):
         sides(s, q, c, v, sh)
     if sh.extra:
         sh.extra(s, q, c, v, sh)
-    inside(s, q, c, v, sh, X, bool(face) and face[2])
+    if sh.city and v.full:                                                           # a cab one can stand in (task 0905h)
+        from .saloon import cab as room_
+        room_.fill(s, q, c, v, sh, X, seen)
+        board(s, q, c, v, sh, bool(face) and face[2])
+    else:
+        inside(s, q, c, v, sh, X, bool(face) and face[2])
     plough(s, v, sh, X, under)
     if sh.city and v.close:                                                                  # the light lining of the cab, before the dark one that closes the joints
         from ..kit import Part
-        cab.out += [Part("CAB LINING", "rail_wall", p.V - p.N * .014, p.T[:, ::-1], -p.N) for p in list(cab.out) if p.name == "JOINT BACK" and len(p.T) > 60]
+        cab.out += [Part("CAB LINING", "rail_wall" if not v.full else "room_wall", p.V - p.N * .014, p.T[:, ::-1], -p.N) for p in list(cab.out) if p.name == "JOINT BACK" and len(p.T) > 60]
     s.out += cab.out + cab.fixed
     s.lamps += cab.lamps
     m, zb = sh.long * .62, min(3.55, sh.high - .30)
@@ -513,6 +523,12 @@ def inside(s, q, c, v, sh, X, own=False):
     if v.close:
         s.put(revolve("SEAT POST", "black", [(0, 0), (.16, 0), (.15, .03), (.05, .05), (.05, .52), (0, .52)], 14, "z").moved(t=(x, 0, fl)))
         s.put(*[p.moved(t=(x - .23, 0, fl + .14), name="DRIVER") for p in I.person(3, True)])
+    board(s, q, c, v, sh, own)
+
+
+def board(s, q, c, v, sh, own=False):
+    """The destination display behind the screen."""
+    z = c.z
     if sh.display and not own:
         h, wb, hb, tall = z(sh.display), sh.board[0] * c.k, sh.board[1], sh.board[2]
         x, ym = float(q.B.nose_at(.45, h)) - .085, sh.aside * c.k
