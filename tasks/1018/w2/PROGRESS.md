@@ -1,5 +1,9 @@
 # 1018w2 – Roofs
 
+**31 Dec · 15:14 UTC** · [All 31 details and eleven front pairs](../../1018_page/w2/README.md) are ready. The six walks passed. The busiest roof in an extra block fell from 103,348 triangles to 49,420 after sharing whole runs round corners. Next is the timed street.
+![Clipped slate without zinc highlights](../../1018_page/w2/T02.jpg)
+![Locking tiles from three metres](../../1018_page/w2/T04-front.jpg)
+
 **31 Dec · 15:08 UTC** · The street now has both sun and overcast views. At a metre the gutter opening and clipped slate edges are visible. Next I’ll measure the cost of the new roofs on 200 houses.
 ![From the pavement](../../1018_page/w2/40.jpg)
 ![Tray falling into the outlet](../../1018_page/w2/G03.jpg) ![Clipped slates](../../1018_page/w2/T02.jpg)
