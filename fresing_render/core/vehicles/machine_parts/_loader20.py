@@ -254,15 +254,15 @@ def lock(v):
     if not v.close:
         return []
     # Rise behind the ears. Pass above the backing plate, then behind the upper bar.
-    # A bent lower end reaches the two ports on top of the transverse lock cylinder.
+    # Meet the rear quadrant of the lock cylinder where it stands proud of the lower bar.
     out = []
     for q in BOTH:
         y = q * .138
-        out.extend(X.pipe([(-.035, q*.245, .050), (-.035, q*.245, .82), (OUT, y, .82),
-                           (OUT, y, .088), (OUT+.055, y, .088), (OUT+.055, y, -DROP+.276)],
+        out.extend(X.pipe([(-.035, q*.245, .050), (-.035, q*.245, .82), (OUT+.010, y, .82),
+                           (OUT+.010, y, -DROP+.260)],
                           .010, .025, name="LOCK FEED"))
-        out.append(rbox("LOCK PIPE SUPPORT", "blackpaint", (.126, .048, .032), (.274, y, .34), .003, 1))
-        out.extend(X.clamp((OUT-.014, y, .34), (1,0,0), (0,0,1), 1, .025, .011))
+        out.append(rbox("LOCK PIPE SUPPORT", "blackpaint", (.136, .048, .032), (.279, y, .34), .003, 1))
+        out.extend(X.clamp((OUT-.004, y, .34), (1,0,0), (0,0,1), 1, .025, .011))
     return out
 
 

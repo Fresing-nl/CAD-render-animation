@@ -284,8 +284,10 @@ def weight(b, v, f):
             # Fitted to the actual curve of the ballast casting.
             for y in (.32,.48,.72):
                 point = (s*y*f.W, f.z(1.115))
-                x = min(M.ray_cast((v.rear-.3,*point), (v.rear+.7,*point)), key=lambda hit: hit.distance).position[0]
-                b.add(*X.screw((x,*point),(-1.,0.,0.),.03,"forged"))
+                hits = M.ray_cast((v.rear-.3, *point), (v.rear+.7, *point))
+                if hits:
+                    x = min(hits, key=lambda hit: hit.distance).position[0]
+                    b.add(*X.screw((x, *point), (-1., 0., 0.), .03, "forged"))
     # the skirt before it, down to the axle
     y = min(.80 * f.W, v.width / 2 - .1)
     o = f.P([(-4.86, .835), (-4.555, .672), (-4.075, .678), (-4.075, 1.235), (-4.86, 1.235)])

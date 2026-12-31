@@ -1,6 +1,6 @@
 """1037c. The standard Z-bar loader, using the table and hose limits in tasks/1037/REF-loader.md."""
 
-SECS = 48      # until a run has recorded it (task 1022)
+SECS = 27      # until a run has recorded it (task 1022)
 import math
 
 import numpy as np
@@ -99,7 +99,7 @@ def test_rear_wheels_swing_together():
     lay = loader()
     hinge = lay.hinges()["rear_axle"]
     assert hinge["how"] == "x"
-    assert abs(hinge["far"]) == 3
+    assert abs(hinge["far"]) == 8
     assert all(lay.rig.nodes["wheel_r"+q].on == "rear_axle" for q in "lr")
     assert any(p.kind == "axle" and p.node == "rear_axle" for p in lay.pieces())
 
@@ -120,3 +120,27 @@ def test_both_arms_have_the_full_profile():
     parts = M.model_of(pc, "close", False, F.BUDGET).parts
     widths = [np.ptp(p.V[:, 0]) for p in parts if p.name == "LIFT ARM"]
     assert len(widths) == 2 and min(widths) > 2.76
+
+
+def test_lower_link_clears_the_crossmember():
+    # The low point comes between the end stops, with the bucket partway forward.
+    import machine_hits as H
+    lay = loader(to_raise=-40.7, to_tip=-20, to_steer=40)
+    assert not H.hits(lay, nodes=True)
+
+
+def test_lock_feeds_land_on_cylinder_clear_of_bars():
+    from mathutils.bvhtree import BVHTree
+
+    def tree(p):
+        return BVHTree.FromPolygons(p.V.tolist(), p.T.tolist(), all_triangles=True)
+
+    parts = [p for pc in loader(coupler="quick").pieces() if pc.module.id in ("loader_lock", "quick", "bucket_ears")
+             for p in M.placed(M.model_of(pc, "close", False, F.BUDGET), pc).parts]
+    lock = next(tree(p) for p in parts if p.name == "LOCK CYLINDER")
+    bars = [tree(p) for p in parts if p.name in ("EAR PLATE", "COUPLER TOP", "COUPLER BAR")]
+    feeds = [tree(p) for p in parts if p.name == "LOCK FEED"]
+    assert len(feeds) == 2
+    for feed in feeds:
+        assert feed.overlap(lock)
+        assert not any(feed.overlap(bar) for bar in bars)

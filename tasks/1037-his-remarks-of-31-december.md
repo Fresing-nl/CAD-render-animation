@@ -107,3 +107,13 @@ Waits for his pick between 1034a and 1034b: the way that wins is the way these a
 - Write `tasks/1037/CLIPS-2nd.md` on `main` (`[skip ci]`) with an order of work for a round 2 of each and which faults are one cause.
 
 ## Reports
+
+### 1037c · First machine for his look · 31 December
+
+[20 t pictures](1037/c/PROGRESS.md) · [Sources, pin estimates and calculation](1037/REF-loader.md) · `task/1037c-loaders` from 0891f with main brought in first.
+
+- Five single-stage cylinders and a passive rear axle in Parts. Close-up adds the pump, bank, steering tees, clamped pipes, swivels, barrel connections and lock feeds. Two independent photo comparisons led to changes to the ram ports and hoses, reinforced arms, grille, wear plates, cutting edge, lamp mounts and lenses.
+- Standard pin-on earth bucket, measured at the blade. Reach 1.153 m against 1.150, clearance 2.961 m against 2.950, dump 45° against 45°. Ideal hydraulic breakout 157.7 kN against 158. No load or stability rating. Steering goes to ±40°. Roll limited to ±8° on this body because the tyre met the hood at 13°.
+- The first test found three cylinders where five were needed. The sweep exposed a spare port against the cross tube and a low link against the front frame. Both were mended. Checked 18 flexible runs at 30 poses with the coupler, the frame extremes, lock connections, and 187 linkage poses with the solid checker (12 mm tolerance). These are sampled checks. No proof for every tool and custom size. Normal and Light stay below the old 30,118 and 2,920 triangles. The nine new tests passed and have a recorded time. The guide built.
+- The pin layout and routing are estimates based on the public drawings, tables, service and parts indexes and photographs. No factory pin coordinates or full workshop book were available. The brief requests GPT-6.3 Astra · High. This session identifies itself as GPT-6 Codex and does not expose the picker name or effort, so I cannot verify that setting or judge it.
+- First-machine stop under point 1. No other machine redrawn. No queue, merge into main or full run. His look comes before point 5 and the final full run.

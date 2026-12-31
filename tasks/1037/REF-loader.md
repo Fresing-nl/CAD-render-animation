@@ -41,3 +41,22 @@ Keep the [0891f envelope](../0891/REF-wheel-loader.md), including the 3,200 mm a
 2. Interleave the front hinge tongues, fit vertical pins and bolted keepers. A double acting steering cylinder on each side connects the halves on vertical pins. Put the cab floor on four rubber feet. Folded steps bolt to brackets. Bent handrails, mirror stalks and lamp housings stand off the glass and bonnet.
 3. Weld two profiled cheeks and doublers around the tube. Bore the eyes after welding. Fit bushes, pins, grease fittings and keepers. Fit the lift pair inside the cheeks. The centre ram pushes the upper horn forward. Its lower horn pulls the short link back at the bucket ear. Fit the bent shell, side plates, spill guard and replaceable bolted wear edge.
 4. Route pump pressure and return over the hinge to the front bank. Split lift feeds on both sides. Take each service to the cap or rod end through a swivel hose and a barrel pipe. Cross-connect steering so one extends as the other retracts. Clamp the auxiliary pair along the boom, with jumpers over moving pivots and plugs for the lock. Use plated unions, black hose jackets, satin painted pipe, chrome rods and greased steel at the pins. The routes and fastenings are estimates for the picture.
+
+## 20 t fit after drawing, 31 December
+
+Pin positions below are **estimated**, in mm in side view. Origin at the lift arm's rear pivot, positive forward and up. Arm and rocker shown horizontal and upright respectively. Pin centres were fitted to the table and the strokes, then checked by closing the link at each pose.
+
+| Part | Forward | Up |
+| --- | ---: | ---: |
+| Fixed lift base | 0 | −525 |
+| Fixed tilt base | 135 | −139 |
+| Arm → lift rod | 1435 | −56 |
+| Arm → rocker | 1669 | 324 |
+| Arm → bucket | 2760 | 0 |
+| Rocker → tilt rod, relative to rocker centre | −67 | 467 |
+| Rocker → link, relative to rocker centre | 0 | −503 |
+| Bucket → link, relative to bucket pin | −27 | 405 |
+
+The connecting link is 1072 mm. Steering anchors are 560 mm fore and aft of the hinge, 315 mm either side, 493 mm above the ground. On this body a rear tyre meets the hood at 13°. The Parts hinge is limited to ±8° where both sides passed the solid check. There is no automatic ground following.
+
+At maximum lift with the level reference edge tipped down 45°, the standard pin-on bucket gives 2961 mm under the edge and 1153 mm ahead of the tyre. Breakout is an ideal hydraulic estimate at ground level. Multiply pressure by piston area and the change in ram length per unit of vertical cutting edge travel, using the level bucket and 0.01° of curl. This gives 157.7 kN. It excludes friction, tyre grip and machine stability. It is not a load rating.

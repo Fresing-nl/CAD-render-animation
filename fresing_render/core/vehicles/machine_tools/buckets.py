@@ -224,6 +224,11 @@ def d_bucket(v):
         S_ = np.array(P[1:])[np.array(P[1:])[:, 1].argsort()] if kind != "open" else np.array([(.04, 0), (.04, H)])
         at = lambda z: float(np.interp(z, S_[:, 1], S_[:, 0])) - .5 * t if z < S_[-1, 1] else float(np.interp(z, [S_[-1, 1], H], [S_[-1, 0], P[0][0]])) - .5 * t      # noqa: E731 - the shell's back at a height
         zs = np.linspace(.02, top + .08 * H, v.pick(12, 6, 3))
+        if standard:
+            # Follow the same bends as the shell. A chord between evenly spaced heights
+            # cuts through the tight turn into the floor at the foot of the bracket.
+            S_ = np.array(P[1:-1][::-1])
+            zs = [.02, *(z for z in S_[:, 1] if .02 < z < zs[-1]), zs[-1]]
         o = [(.004, .02), *((max(at(z), .010), z) for z in zs), (max(at(zs[-1]) - .10 * e_, .010), zs[-1]), (.004, min(top, .50 * s))]
         b.add(plate("BUCKET BRACKET", DARK, o, SIDE, q * .28 * s - .035 * e_, q * .28 * s + .035 * e_, .004 if v.close else 0))
     b.boxes += [((D, W, .12 * H), (D / 2, 0, .07 * H)), ((.10 * D, W, H), (.16 * D, 0, H / 2))]

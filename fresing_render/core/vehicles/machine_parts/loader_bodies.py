@@ -311,7 +311,7 @@ def front(look):
         t = .016 * k
         near = X.near()
         x0, x1 = v.waist + .16 * k, v.nose
-        xc = x1 - .30 * k                                             # open in front: the bucket's link comes down there
+        xc = x1 - (.56 if v.lifts == 20 else .30) * k                                             # open in front: the bucket's link comes down there
         # ---- the two tall plates with the arms' and the cylinders' eyes
         heavy = v.lifts == 20
         zc = az + large.LIFT_BASE[1] if heavy else az - .62 * (math.hypot(v.face - ax, az) / 2.45)
