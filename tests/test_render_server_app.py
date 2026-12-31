@@ -492,6 +492,7 @@ def test_paths_on_the_server(project, tmp_path):
         im[name].source = source
         im[name].filepath_raw = str(tmp_path / path)
     s = bpy.context.scene.fresing
+    s.background = "HDRI"
     s["hdri_path"] = str(tmp_path / "s_x.png")
     rows = {r["said"]: [os.path.basename(f) for f in r["files"]]
             for r in server_link.outside(str(tmp_path / "copy" / "c.blend"))["files"]}
