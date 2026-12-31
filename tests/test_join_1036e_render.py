@@ -1,6 +1,7 @@
 """1036e – Render image, the film worker and the project copy used outside Blender."""
 
-SECS = 33      # until a run has recorded it (task 1022)
+SECS = 21      # until a run has recorded it (task 1022)
+
 import pytest
 
 from test_join_1036e import bpy, close_up, scene  # noqa: F401
@@ -28,6 +29,13 @@ def test_picture_and_shared_film_clean_up_both_switches(scene, monkeypatch, tmp_
     def stop(sc):
         assert mat.get(round_edges.MARK) and close_up.forms()
         raise RuntimeError("cancel here")
+
+    # An error after both effects are prepared happens before the frame writer runs.
+    with monkeypatch.context() as preparing:
+        preparing.setattr(render, "output_path", lambda *args, **kwargs: stop(scene))
+        with pytest.raises(RuntimeError, match="cancel here"):
+            render.prepare_still(scene, s, "final")
+    assert not close_up.forms() and round_edges.MARK not in mat
 
     monkeypatch.setattr(render, "write_frame", stop)
     with pytest.raises(RuntimeError, match="cancel here"):

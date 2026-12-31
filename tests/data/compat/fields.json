@@ -20324,6 +20324,12 @@
    ],
    "kind": "derived"
   },
+  "fr_close_mat": {
+   "files": [
+    "blender/close_mesh.py"
+   ],
+   "kind": "stamp"
+  },
   "fr_close_member": {
    "files": [
     "core/building_looks.py"
@@ -20954,6 +20960,7 @@
   },
   "fr_edge": {
    "files": [
+    "blender/close_mesh.py",
     "blender/round_edges.py"
    ],
    "kind": "derived"
@@ -24039,6 +24046,7 @@
   },
   "fr_place": {
    "files": [
+    "blender/close_mesh.py",
     "blender/ocean_floor.py"
    ],
    "kind": "derived"
@@ -27263,6 +27271,7 @@
   "fr_wear": {
    "files": [
     "blender/close_looks.py",
+    "blender/close_mesh.py",
     "blender/gear_close_looks.py",
     "blender/materials.py",
     "blender/weld_looks.py",
