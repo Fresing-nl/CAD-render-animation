@@ -1,5 +1,9 @@
 # 1035c · Ways on foot and by bike
 
+15:39 UTC · [All five places](../../1035_page/c/README.md) are ready for the lead. The sloping T now meets both corners of the branch. The app connection follows in 1035z.
+![Mountain steps](../../1035_page/c/mountain-eye.jpg)
+![Board joints and fasteners](../../1035_page/c/promenade-eye.jpg)
+
 15:35 UTC · Two photo checks led to a clearer crossing, tapered wet tracks and a fenced stile. All ten difficult maps and twenty random layouts have been checked. The last views and the report follow.
 ![Dutch two-way track](../../1035_page/c/street-eye.jpg)
 ![Woodland path](../../1035_page/c/wood-eye.jpg)

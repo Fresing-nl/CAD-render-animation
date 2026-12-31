@@ -159,7 +159,7 @@ def steps(m, width, tags, guesses):
         level = levels[i]
         edge = -side + (.23 if ramp else 0)
         if mat == "wood":
-            m.slab("earth", a, b, edge, side, -.012, abs(rise)+.14, level=level)
+            m.slab("earth", a, b, edge, side, 0 if i in (0, n) else -.012, abs(rise)+.14, level=level)
             x = a if rise > 0 else max(a, b-.08)
             m.slab("wood", x, min(x+.08, b), edge, side, 0, abs(rise)+.1, .004, level)
             if m.detail == "near":
@@ -167,7 +167,11 @@ def steps(m, width, tags, guesses):
                     m.rod("wood", path.at(x, t, -.25, level), path.at(x, t, .01, level), .028)
         else:
             depth = .045 if mat == "steel" else abs(rise)+.14
-            m.slab(mat, a, b, edge, side, 0, depth, .005, level)
+            tone = "granite" if mat == "stone" and i%5 in (1, 4) else mat
+            m.slab(tone, a, b, edge, side, 0, depth, 0 if i in (0, n) else .008, level)
+            if mat != "steel" and m.detail == "near" and i not in (0, n):
+                x = a if rise > 0 else max(a, b-.032)
+                m.slab(tone, x, min(x+.032, b), edge, side, .003, .015, .003, level)
             if m.detail == "near" and mat == "steel":
                 for s in stations(b-a, .05)[1:-1]:
                     m.slab("grip", a+s-.008, a+s+.008, edge, side, .003, .003, level=level)
@@ -198,23 +202,30 @@ def bridge(m, width, kind, rng, plank=False):
     half = width/2
     timber = kind in ("wood", "rope")
     ss = sorted(set(p.s + stations(p.length, 1.45 if kind != "rope" else .62)))
+    depth = min(.78, .13+p.length*.012)
     if timber and m.detail != "far":
         for a, b in pairwise(stations(p.length, PLANK)):
-            gap = min(.004, (b-a)*.05)
-            m.slab(rng.choice(("wood", "wood", "oak")), a+gap, b-gap, -half, half, 0, BOARD, .003)
+            gap = min(.006, (b-a)*.05)
+            m.slab(rng.choice(("wood", "wood", "oak")), a+gap if a else a,
+                   b-gap if b < p.length else b, -half, half, 0, BOARD,
+                   .003 if a and b < p.length else 0)
             if m.detail == "near":
                 for t in (-half*.72, half*.72):
-                    m.rod("grip", p.at((a+b)/2, t, -.002), p.at((a+b)/2, t, .001), .007)
+                    m.rod("grip", p.at((a+b)/2, t, -.002), p.at((a+b)/2, t, .002), .011)
     else:
         for a, b in pairwise(ss):
             m.slab("wood" if timber else kind, a, b, -half, half, 0, BOARD if timber else .14)
+    if timber and m.detail == "near":
+        for sign in (-1, 1):
+            t = sign*(half-.045)
+            for a, b in pairwise(ss):
+                m.slab("oak", a, b, t-.043, t+.043, .075, .13, .004)
     for sign in (-1, 1):
         t = sign * half * .72
         for a, b in pairwise(ss):
             if kind == "rope":
                 m.rod("rope", p.at(a, t, -.063), p.at(b, t, -.063), .027)
             else:
-                depth = min(.78, .13+p.length*.012)
                 m.slab(kind, a, b, t-.065, t+.065, -BOARD if timber else -.14, depth)
                 if kind == "steel":
                     m.slab(kind, a, b, t-.125, t+.125, -.12-depth, .025)
@@ -224,6 +235,22 @@ def bridge(m, width, kind, rng, plank=False):
         if kind == "rope":
             for s in (0, p.length):
                 m.rod("wood", p.at(s, sign*(half-.045), -.5), p.at(s, sign*(half-.045), 1.18), .074)
-    if not timber or kind == "wood":
+        if kind in ("steel", "wood") and p.length > 18:
+            # Through trusses. The upper and lower chords meet each diagonal
+            # over a transverse floor beam. No invented piers in the stream.
+            t = sign*(half+.08)
+            top = max(1.55, p.length/10)
+            bottom = -depth*.65
+            bays = stations(p.length, 2.8)
+            for i, (a, b) in enumerate(pairwise(bays)):
+                for h in (bottom, top):
+                    m.rod(kind, p.at(a, t, h), p.at(b, t, h), .115, 4)
+                start, end = (top, bottom) if i%2 else (bottom, top)
+                m.rod(kind, p.at(a, t, start), p.at(b, t, end), .085, 4)
+            for a in bays:
+                m.rod(kind, p.at(a, t, bottom), p.at(a, t, top), .085, 4)
+                if sign > 0:
+                    m.rod(kind, p.at(a, -t, bottom), p.at(a, t, bottom), .105, 4)
+    if kind != "rope":
         for s in (0, max(0., p.length-.25)):
             m.slab("concrete", s, min(s+.25, p.length), -half, half, -depth-(BOARD if timber else .14), .48)
