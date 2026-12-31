@@ -23,7 +23,7 @@ task 0904d · claude/amazing-dirac-eot1w0 · 56c380e4ce80b148e6f26aebd0ac0b6c150
 
 ## On the train
 
-train 0.2.744 · train/0.2.744 · d36d49796aa888175ac94756df20f42a97800629 · tasks 1018i, 1018q, 1012, 1013e · started 31 Dec 05:11
+train 0.2.744 · train/0.2.744 · d36d49796aa888175ac94756df20f42a97800629 · tasks 1018i, 1018q, 1012, 1013e · started 31 Dec 05:11 · re-runs 1
 task 1018i · task/1018i-what-houses-grow · 832256fc94d6cb31ba812192551544af9f177fe3 · run 52818124869 · no version · queued 31 Dec 01:10
 task 1018q · task/1018q-house-keeps-changes · 91241b4d54c7f4db806072dd141b78601c0c0778 · run 52856769944 · no version · queued 31 Dec 01:10
 task 1012 · task/1012-two-limits-by-the-clock · a677a4edc11d33e7858e2c1c49b63b22ff4fb461 · run 52826247305 · no version · queued 31 Dec 01:13
