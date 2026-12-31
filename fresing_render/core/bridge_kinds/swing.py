@@ -12,7 +12,7 @@ from .row import Kind
 
 KIND = Kind("swing", "Swing bridge", "The span turns level about a round pier until it lies along the river.", 8, 120, share=0.0, around=1.0, moves=True, paint="green", order=24)
 NUMBERS = [
-    Number("high", "Height of the frame over the pier", lambda p: max(p.span / 6.0, 4.0) if _lattice(p) else 0.0, lambda p: 2.0 if _lattice(p) else 0.0, lambda p: p.span / 2.0 + 3.0 if _lattice(p) else 0.0, "guess"),
+    Number("high", "Height of the frame over the pier", lambda p: max(p.span / 4.2, 6.5) if _lattice(p) else 0.0, lambda p: 2.0 if _lattice(p) else 0.0, lambda p: p.span / 2.0 + 3.0 if _lattice(p) else 0.0, "guess"),
     Number("depth", "Depth of the girder over the pier", lambda p: 1.2 + p.span / 20, lambda p: 0.8 + p.span / 45, lambda p: 2.0 + p.span / 8, "guess"),
     Number("turn", "How far it turns", lambda p: 90.0, lambda p: 60.0, lambda p: 90.0, "across the river", "degrees"),
 ]
@@ -80,11 +80,11 @@ def build(w):
     gap = 0.13 + (0.25 * d.road) ** 2 / (2 * S)            # (its corners pass the straight pieces between the arc's points)
     keep_z, w.z = w.z, flat
     if lat:
-        T, H = p.v["high"], max(0.62 * p.v["high"], 3.0)
+        T, H = p.v["high"], max(0.42 * p.v["high"], 3.0)
 
         def h(x):
             u = np.abs(np.asarray(x, float) - xp) / S
-            return np.where(u > 0.999, 0.45 * H, H + (T - H) * (1 - u) ** 2.2)
+            return H + (T - H) * (1 - u) ** 1.6
         truss._part(w, leaf, lo + 0.95, hi - 0.95, h, 0.95)
         sole = truss._dd(p)
     else:

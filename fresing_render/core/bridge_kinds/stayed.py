@@ -140,7 +140,7 @@ def _pylon(w, m, x, way, main, back):
             y_at = lambda z: np.maximum(y1(z), np.where(np.asarray(z, float) < road, b + 1.0, 0.0))        # noqa: E731
     yb = float(y_at(bot))
     D.plinth(w, m, x, yb + b + 0.6, 1.2 * a)
-    mat = "white" if p.edits.get("white", p.v["lean"] > 0) else "concrete"
+    mat = "white" if p.edits.get("white", p.v["lean"] > 0) else "cast"
     n = (4, 8, 14)[w.fine]
     legs = np.unique(np.concatenate([np.linspace(bot - 0.4, road - 1.0, 4), np.linspace(road - 1.0, split if shape == "Y" else top, n)]))
     for side in (-1.0, 1.0):
@@ -203,7 +203,7 @@ def _pylon(w, m, x, way, main, back):
                 long = float(np.linalg.norm(v))
                 pull = 0.5 * q_load * long / max(v[2], 1.0)
                 area = pull / STEEL
-                r = float(np.clip(np.sqrt(area / 0.55 / np.pi), 0.045, 0.14))
+                r = float(np.clip(np.sqrt(area / 0.55 / np.pi), 0.075, 0.14))
                 _stay(w, m, E, T, r, sg)
     if w.fine:
         for side in ((-1.0, 1.0) if shape == "H" else (0.0,)):

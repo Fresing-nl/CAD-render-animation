@@ -236,7 +236,7 @@ def build(w):
         wl = p.water(x - way)
         if w.fine and wl is not None:
             for sg in (-1.0, 1.0):
-                D.ship_lights(w, m, x + way * 0.3, sg * (o - 0.3), z, sg)
+                D.ship_lights(w, m, x + way * 0.42, sg * (o - 0.3), z, sg, foot=nose - 0.02)
             for y in np.linspace(-o + 0.5, o - 0.5, 6):
                 B.block(m, (x, y - 0.14, wl - 1.6), (x - way * 0.24, y + 0.14, wl + 1.0), "timber", 0.02)
     lo = min(min(a, b) for a, b, _ in ends)

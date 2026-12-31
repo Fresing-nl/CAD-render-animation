@@ -58,8 +58,9 @@ def lay(p):
     return BP.sides(p, max(p.supports[0], 0.0), min(p.supports[-1], p.L))
 
 
-def _part(w, m, a, b, h, wide, first=0):
-    """One frame from ``a`` to ``b`` with its heights ``h(x)`` at the nodes, its bars from side to side, its road's beams."""
+def _part(w, m, a, b, h, wide, slope=(True, True)):
+    """One frame from ``a`` to ``b`` with its heights ``h(x)`` at the nodes, its bars from side to side, its road's beams.
+    ``slope``: at that end the top comes down to the bearing in a heavy sloping member; else a post of the caller's stands there."""
     p = w.p
     dd = _dd(p)
     k = D.FALL * 0.5 * p.deck.road
@@ -71,13 +72,17 @@ def _part(w, m, a, b, h, wide, first=0):
     big = float(np.clip((b - a) / 190.0 + 0.18, 0.34, 1.15)) * wide
     zl = w.z(x) - k - 0.25
     zu = zl + h(x)
+    for i, yes in zip((0, -1), slope):
+        if yes:
+            zu[i] = zl[i]
     riveted = p.year < 1955
     pat = "warren" if p.year >= 1955 else "pratt"
     for sg in (-1.0, 1.0):
         lo = np.stack([x, np.full(n + 1, sg * yc), zl], 1)
         up = lo.copy()
         up[:, 2] = zu
-        B.lattice(m, lo, up, B.web(n, pat), big, "paint", riveted=riveted, posts=None if pat == "pratt" else np.arange(1, n), shut=False)
+        bars = [q for j, q in enumerate(B.web(n, pat)) if not (j == 0 and slope[0] or j == n - 1 and slope[1])]
+        B.lattice(m, lo, up, bars, big, "paint", riveted=riveted, posts=None if pat == "pratt" else np.arange(1, n), shut=False)
     D.floor(w, m, x, yc, dd, plate="concrete" if p.year < 1960 else "steel")
     s2 = i_beam(0.8 * big, 0.8 * big, 0.08 * big, 0.08 * big) if w.fine else rect(0.5 * big, 0.7 * big)
     thin = rect(0.34 * big, 0.34 * big)
@@ -125,16 +130,24 @@ def build(w):
             u = np.where(right, np.clip((S[3] - x[~inn]) / (S[3] - S[2]), 0, 1), u)
             v[~inn] = 0.72 * H + (T - 0.72 * H) * u ** 1.4
             return v
-        for a, b in zip(S, S[1:]):
-            _part(w, m, a, b, h, 1.25)
+        for i, (a, b) in enumerate(zip(S, S[1:])):
+            _part(w, m, a, b, h, 1.25, slope=(i == 0, i == 2))
+        big = 1.45 * float(np.clip(p.span / 190.0 + 0.18, 0.34, 1.15))
+        for c in S[1:3]:                                   # the heaviest members of all: the posts over the piers
+            z = float(w.z(c)) - k - 0.25
+            for sg in (-1.0, 1.0):
+                A, C = np.array([[c, sg * d.cable, z - 0.5 * big]]), np.array([[c, sg * d.cable, z + T + 0.45 * big]])
+                if w.fine > 1:
+                    B.laced(m, A, C, 1.35 * big, 1.05 * big, B.Y, "paint", 1.6 * big)
+                else:
+                    m.bars(A, C, rect(1.35 * big, 1.05 * big), B.Y, "paint")
         parts = [(S[0] + g, S[-1] - g)]
     else:
         curved = p.span > 62 and H > 7.0
         for a, b in zip(S, S[1:]):
             def h(x, a=a, b=b):
                 u = np.abs(2 * (np.asarray(x, float) - 0.5 * (a + b)) / (b - a))
-                v = H * (1 - 0.34 * u ** 2) if curved else np.full(np.shape(x), H)
-                return np.where(u > 0.999, 0.0, v)
+                return H * (1 - 0.34 * u ** 2) if curved else np.full(np.shape(x), H)
             _part(w, m, a + g, b - g, h, 1.0)
         parts = [(a + g, b - g) for a, b in zip(S, S[1:])]
     for a, b in parts:

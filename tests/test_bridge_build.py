@@ -27,7 +27,7 @@ def test_every_level_is_a_sound_mesh_and_lighter_than_the_one_before(name):
             assert 0 <= d["mat"].min() and d["mat"].max() < len(MATS) and len(d["mat"]) == len(d["counts"])
         assert b.stands
     assert n[0] > 1.4 * n[1] > 1.4 * 1.4 * n[2]
-    assert n[0] < 400_000 and n[2] < 32_000
+    assert n[0] < 400_000 and n[2] < 35_000
 
 
 def test_1400_m_within_what_was_asked():
@@ -96,3 +96,10 @@ def test_what_moves_hits_nothing_on_its_way(name):
                 if u == "span" and q.kind == "ROTATE":      # the ring and the pin it turns on
                     far = far[np.linalg.norm(far[:, :2] - at[:2], axis=1) > 6.0]
                 assert len(far) == 0, (pc, a, c, far.min(0).round(2), far.max(0).round(2))
+
+
+@pytest.mark.parametrize("name", [n for n in BC.CASES if n != "aqueduct"])
+def test_a_road_is_of_asphalt(name):
+    """Failed for the viaduct: its narrow kerb took its road for a footpath."""
+    d = BB.build(BC.plan(name), "far").parts["fixed"]
+    assert (d["mat"] == MATS.index("asphalt")).any()

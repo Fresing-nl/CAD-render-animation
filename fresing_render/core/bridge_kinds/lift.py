@@ -70,8 +70,7 @@ def build(w):
 
     def h(x):
         u = np.abs(2 * (np.asarray(x, float) - p.mid) / (hi - lo))
-        v = H * (1 - 0.30 * u ** 2) if curved else np.full(np.shape(x), H)
-        return np.where(u > 0.999, 0.0 if H > 4.5 else 0.75 * H, v)
+        return H * (1 - 0.30 * u ** 2) if curved else np.full(np.shape(x), H)
     truss._part(w, leaf, lo + 0.55, hi - 0.55, h, 0.9)
     D.roadway(w, leaf, lo + 0.05, hi - 0.05, lamps=False)
     w.move("span", "SLIDE", (p.mid, 0, float(w.z(p.mid))), Z, [(0, 0), (20, 0), (100, up)], words="Span")
@@ -134,14 +133,18 @@ def build(w):
         for y in ys:
             B.block(q, (xc - 0.2, y - 0.3, zt), (xc + 0.2, y + 0.3, zt + 0.18), "steel")
         w.move(name, "SLIDE", (xc, 0, zt), -Z, [(0, 0), (20, 0), (100, up)], words="Counterweight")
-        zf = z - k + float(h(np.array([x + way * 0.62]))[0]) * 0.96
-        zf = min(zf, z - k + H)
+        zf = z - k + 1.75                                   # the ropes take the span at its bearings: a lug beside the end's sloping member
+        for y in ys:
+            B.block(leaf, (xf - 0.30, y - 0.34, z - k - 0.75), (xf + 0.30, y + 0.34, z - k + 0.55), "paint", 0.03)
+            for e in (-0.22, 0.22):
+                B.block(leaf, (xf - 0.24, y + e - 0.035, z - k + 0.5), (xf + 0.24, y + e + 0.035, zf + 0.12), "paint")
+            B.block(leaf, (xf - 0.14, y - 0.30, zf - 0.16), (xf + 0.14, y + 0.30, zf + 0.06), "steel", 0.02)
         for part, xr, foot, sign in ((f"ropes {i}", xf, zf, -1.0), (f"ropes {i} back", xc, zt + 0.16, 1.0)):
             q = w.m(part)
             long = zs - foot
-            e = np.linspace(-0.15, 0.15, 4 if w.fine else 1)
+            e = np.linspace(-0.19, 0.19, 6 if w.fine else 1)
             P = np.array([(xr, y + v, foot) for y in ys for v in e])
-            q.bars(P, P + Z * long, tube(0.026 if w.fine else 0.09, (4, 6, 8)[w.fine]), X, "strand", smooth=True)
+            q.bars(P, P + Z * long, tube(0.03 if w.fine else 0.10, (4, 6, 8)[w.fine]), X, "strand", smooth=True)
             w.move(part, "STRETCH", (xr, 0, zs), Z, words="Ropes", by="span", per=sign / long)
         if w.fine:
             D.ship_lights(w, m, a1 - 0.6 if way > 0 else a0 + 0.6, -(o - 0.2), z - k, -1.0)
@@ -175,13 +178,14 @@ def _lattice_tower(w, m, c, way, tw, yl, base, top):
             m.bars(P[:-1], P[1:], sec, X, "paint")
         thin = rect(0.16, 0.20)
         m.bars(F[1:], K[1:], thin, Z, "paint")
+        m.bars(0.5 * (F[1:] + F[:-1]), 0.5 * (K[1:] + K[:-1]), rect(0.10, 0.12), Z, "paint")
         B.crosses(m, F, K, rect(0.13, 0.16), "paint")
         if w.fine > 1:
             for P in (F, K):
                 q = P[1:-1]
-                m.boxes(q, X * 0.55, Y * 0.29, Z * 0.42, "paint")
                 for e in (-1, 1):
-                    v = np.array([(dx, 0.29 * e, dz) for dx in (-0.42, -0.2, 0.2, 0.42) for dz in (-0.3, 0.0, 0.3)])
+                    m.boxes(q + Y * 0.275 * e, X * 0.55, Y * 0.014, Z * 0.42, "paint")
+                    v = np.array([(dx, 0.289 * e, dz) for dx in (-0.42, -0.2, 0.2, 0.42) for dz in (-0.3, 0.0, 0.3)])
                     B.rivets(m, (q[:, None] + v[None]).reshape(-1, 3), Y * e, 0.026, "paint")
     for x in (c + way * (0.5 * tw - 0.26), c - way * (0.5 * tw - 0.26)):       # across the road above the lorries
         hi = z[z > base + 6.2]

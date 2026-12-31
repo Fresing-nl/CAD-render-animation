@@ -37,7 +37,7 @@ def roadway(w, m, a, b, rails=True, lamps=False, foot=True, steel=False, z=None,
     k = FALL * r
     if d.water:
         return canal(w, m, a, b)
-    strip(w, m, a, b, [(r, -k - 0.09), (r, -k), (0.0, 0.0), (-r, -k), (-r, -k - 0.09)], "asphalt" if d.guard > 0.3 else "walk", z=z)
+    strip(w, m, a, b, [(r, -k - 0.09), (r, -k), (0.0, 0.0), (-r, -k), (-r, -k - 0.09)], "asphalt" if d.guard > 0.27 else "walk", z=z)
     inner = r + d.guard + d.plane
     for sg in (1.0, -1.0):
         strip(w, m, a, b, slab(sg * r, sg * inner, -k - 0.09, -k + 0.11), "steel" if steel else "concrete", z=z)
@@ -58,23 +58,25 @@ def roadway(w, m, a, b, rails=True, lamps=False, foot=True, steel=False, z=None,
 
 
 def canal(w, m, a, b):
-    """A trough of water with a towpath beside it instead of a road."""
+    """An iron trough of water instead of a road: the towpath with its railing on one side, on the other only the trough's bare edge."""
     d = w.p.deck
-    r = 0.5 * d.road
-    strip(w, m, a, b, slab(-r - 0.01, r + 0.01, -0.36, -0.30), "water")
     o = d.half + 0.07
+    y0 = -o + 0.10                                         # the water: from the bare edge …
+    y1 = y0 + d.road                                       # … to the towpath
+    strip(w, m, a, b, slab(y0 - 0.01, y1 + 0.01, -0.36, -0.30), "water")
+    strip(w, m, a, b, slab(y0, y1, -1.50, -1.44), "paint")
     x = xs(w, a, b, 1.9)[:-1] + 0.6
-    for sg in (1.0, -1.0):                                 # iron sides, stiffened, under a stone coping
-        h = 0.10 if sg > 0 else 0.25
-        strip(w, m, a, b, slab(sg * r, sg * (o - 0.03), -1.50, h), "paint")
-        strip(w, m, a, b, slab(sg * (o - 0.03), sg * (o + 0.09), -1.50, -1.38), "paint")
-        strip(w, m, a, b, slab(sg * (o - 0.03), sg * (o + 0.09), h - 0.14, h - 0.02), "paint")
+    for y, sg, h in ((-o, -1.0, 0.12), (o, 1.0, 0.06)):    # its sides, stiffened
+        strip(w, m, a, b, slab(y - sg * 0.10, y - sg * 0.03, -1.50, h), "paint")
+        strip(w, m, a, b, slab(y - sg * 0.10, y + sg * 0.09, -1.50, -1.38), "paint")
+        strip(w, m, a, b, slab(y - sg * 0.10, y + sg * 0.09, h - 0.10, h), "paint")
         if w.fine:
             z = w.z(x)
-            m.boxes(np.stack([x, np.full(len(x), sg * (o + 0.01)), z + 0.5 * (h - 1.54)], 1), X * 0.012, Y * 0.05, Z * 0.5 * (h + 1.22), "paint")
-        strip(w, m, a, b, slab(sg * r, sg * (r + 0.35), 0.10, 0.18) if sg > 0 else slab(sg * r, sg * (o + 0.05), h, h + 0.16), "wall")
-    strip(w, m, a, b, slab(r + 0.35, o + 0.05, 0.10, 0.16), "wall")
-    railing(w, m, a, b, d.half - 0.2, 0.10, 1.0, old=True)
+            m.boxes(np.stack([x, np.full(len(x), y + sg * 0.01), z + 0.5 * (h - 1.48)], 1), X * 0.012, Y * 0.05, Z * 0.5 * (h + 1.28), "paint")
+    strip(w, m, a, b, slab(y1, y1 + 0.08, -1.45, 0.12), "paint")
+    strip(w, m, a, b, slab(y1 + 0.08, o - 0.03, -0.14, 0.09), "wall")
+    strip(w, m, a, b, slab(y1 - 0.06, y1 + 0.34, 0.09, 0.17), "ashlar")
+    railing(w, m, a, b, o - 0.12, 0.09, 1.0, old=True)
 
 
 def lines(w, m, a, b, z=None):
@@ -187,6 +189,18 @@ def lamp_posts(w, m, a, b, z=None, step=None):
                 w.lamps.append((c[0], c[1], c[2] + high - 0.2))
                 continue
             k = (4, 6, 10)[w.fine]
+            if w.p.year < 1945:                            # a cast post, a bent arm, a hanging lantern
+                top = 0.82 * high
+                B.loft(m, [B.ring(c[0], c[1], c[2] + h, r, r, k) for h, r in ((0.0, 0.22), (0.25, 0.20), (0.32, 0.13), (1.3, 0.11), (1.36, 0.14), (1.44, 0.14), (1.5, 0.085), (top, 0.055))], "paint", smooth=True)
+                B.loft(m, [B.ring(c[0], c[1], c[2] + top + h, r, r, k) for h, r in ((0.0, 0.10), (0.12, 0.10), (0.34, 0.015))], "paint")
+                f = np.linspace(0.0, 1.0, (2, 5, 9)[w.fine])
+                P = c + np.stack([0 * f, -sg * 1.25 * np.sin(0.5 * math.pi * f), top - 0.55 + 0.75 * f + 0.25 * np.sin(math.pi * f)], 1)
+                m.bars(P[:-1], P[1:], tube(0.032, 6), X, "paint")
+                E = P[-1]
+                B.loft(m, [B.ring(E[0], E[1], E[2] + h, r, r, k) for h, r in ((0.03, 0.05), (-0.10, 0.08), (-0.18, 0.27), (-0.21, 0.28))], "paint")
+                B.loft(m, [B.ring(E[0], E[1], E[2] + h, r, r, k) for h, r in ((-0.20, 0.17), (-0.34, 0.16), (-0.46, 0.05))], "lamp" if w.fine else "white", smooth=True)
+                w.lamps.append(tuple(E - Z * 0.5))
+                continue
             B.loft(m, [B.ring(c[0], c[1], c[2] + h, r, r, k) for h, r in ((0.0, 0.11), (1.2, 0.10), (high - 0.05, 0.05))], "zinc", smooth=True)
             arm = 1.6 if d.road < 12 else 2.4
             A = c + Z * (high - 0.08)
@@ -209,14 +223,14 @@ def expansion(w, m, x, big=False, z=None):
     for sg in (1.0, -1.0):
         a = np.array([x, 0.0, zz + 0.0])
         for e in (-1.0, 1.0):
-            V = [a + X * e * (f + 0.10), a + Y * sg * r + X * e * (f + 0.10) - Z * FALL * r]
-            m.bars([V[0]], [V[1]], rect(0.20, 0.016), Z, "rail")
+            V = [a + X * e * (f + 0.07), a + Y * sg * r + X * e * (f + 0.07) - Z * FALL * r]
+            m.bars([V[0]], [V[1]], rect(0.14, 0.016), Z, "zinc")
         m.bars([a - Z * 0.006], [a + Y * sg * r - Z * (FALL * r + 0.006)], rect(2 * f, 0.02), Z, "dark")
     if big and w.fine > 1:
         n = int(d.road / 0.16)
         y = np.linspace(-r + 0.08, r - 0.08, n)
         c = np.stack([np.where(np.arange(n) % 2 == 0, x - 0.07, x + 0.07), y, zz - FALL * np.abs(y) + 0.003], 1)
-        m.boxes(c, X * 0.19, Y * 0.034, Z * 0.008, "rail")
+        m.boxes(c, X * 0.19, Y * 0.034, Z * 0.008, "zinc")
 
 
 # ---------------------------------------------------------------------------------------------------------------- what carries it
@@ -241,6 +255,15 @@ def box(w, m, x, depth, half=None, mat="concrete", sole=None, top=-0.09):
             P[:, j, 1] = h if h is not None else -np.maximum(depth, 0.66 - d0)
         strip(w, m, x[0], x[-1], P, mat, x=x)
     return n
+
+
+def seats(w, n, depth, half=None):
+    """Where the bearings under ``n`` boxes of ``box`` stand: two to a box, under its walls."""
+    half = (w.p.deck.half - 0.02) if half is None else half
+    each = half / n
+    wt = min(0.56 * each, each - 0.5)
+    wb = max(wt - 0.16 * (depth - 0.6), 0.45 * wt) - 0.35
+    return np.array([half - each * (2 * i + 1) + e * wb for i in range(n) for e in (1.0, -1.0)])
 
 
 def plate_girders(w, m, a, b, depth, rows=None, z=None, slab_=True):
@@ -303,7 +326,7 @@ def floor(w, m, nodes, half, depth, z=None, ribs=True, top=0.36, plate="steel", 
             strip(w, m, x[0], x[-1], slab(v - 0.12, v + 0.12, -k - 0.42, -k - 0.12), "steel", z=z)
 
 
-def approaches(w, m, a, b, joints=True, end=1.2, step=None):
+def approaches(w, m, a, b, joints=True, end=1.2, step=None, mat=None):
     """The spans beside the great part: from its ends ``a`` and ``b`` to the land, with their piers and the two abutments. A bridge before 1960: steel beams, else a box.
     ``end``: how deep the great part is where it ends itself on an abutment; ``step``: how deep it is over its last piers (the smaller beams beside it stand on a step)."""
     p = w.p
@@ -315,13 +338,15 @@ def approaches(w, m, a, b, joints=True, end=1.2, step=None):
             continue
         at = [lo, *[x for x in p.piers if lo < x < hi], hi]
         g = 0.03
-        if old:
+        if old and mat:
+            ys = concrete_beams(w, m, [lo + 0.03, *at[1:-1], hi - 0.03], dep)
+        elif old:
             for s, e in zip(at, at[1:]):
                 ys = plate_girders(w, m, s + g, e - g, dep)
         else:
             x = np.unique(np.concatenate([xs(w, lo + g, hi - g), np.array(at[1:-1])]))
             n = box(w, m, x, dep)
-            ys = np.linspace(-0.45, 0.45, 2 * n) * p.deck.half
+            ys = seats(w, n, dep)
         roadway(w, m, lo + g, hi - g, lamps=True)
         for x in at[1:-1]:
             footing(w, m, x, dep, ys)
@@ -446,7 +471,7 @@ def marks(w, m, x, zlow, zhigh, both=True, y=None):
         if w.fine and not p.spec.moves:
             for u in (a, b):
                 q = np.array([u, f, zlow + 0.92])
-                E = q + Y * sg * 5.0
+                E = q + Y * sg * 2.6
                 m.bars([q - Y * sg * 1.0], [E], rect(0.12, 0.16), Z, "zinc")
                 m.bars([q + Z * 1.1], [E], tube(0.03, 6), X, "zinc")
                 c = E - Z * 0.45
@@ -575,11 +600,14 @@ def gates(w, a, b, start=4.0, end=18.0):
                     m.bars([(sx + way * 0.045, sy, base + h)], [(sx + way * 0.085, sy, base + h)], tube(0.11, k), Z, "redlamp")
                 m.on = (0.0, 1.0)
             arm = w.m(f"barrier {n}")
-            c = np.array([x, y - sg * 0.21, base + 0.9])
+            c = np.array([x + way * 0.25, y, base + 0.86])         # it turns on an axle in its box's face, a weight at its short end
+            long += min(0.34, 0.6 * d.guard) - (0.03 if not full else -0.3)
+            arm.bars([c - X * way * 0.10], [c + X * way * 0.07], tube(0.10, (6, 10, 16)[w.fine]), Z, "dark", smooth=True)
+            B.block(arm, c + (-0.05, -0.10, -0.62), c + (0.05, 0.10, -0.24), "dark", 0.02)
             s = np.arange(0.0, long, 0.55)
             for i, u in enumerate(s):
                 v = min(u + 0.55, long)
-                B.block(arm, (x - 0.035, c[1] - 0.05, c[2] + u - (0.45 if i == 0 else 0.0)), (x + 0.035, c[1] + 0.05, c[2] + v), "white" if i % 2 else q)
+                B.block(arm, (c[0] - 0.035, c[1] - 0.05, c[2] + u - (0.30 if i == 0 else 0.0)), (c[0] + 0.035, c[1] + 0.05, c[2] + v), "white" if i % 2 else q)
             if w.fine > 1:
                 arm.on = (start / 100.0 * 0.4, 1.0)
                 for u in np.linspace(0.3 * long, long - 0.08, 3):
@@ -591,11 +619,13 @@ def gates(w, a, b, start=4.0, end=18.0):
                   x=[x + way * 1.6 - 0.2, x + way * 1.6 + 0.2], z=lambda q_: np.full(np.shape(q_), float(w.z(x)) - 0.5 * FALL * r))
 
 
-def ship_lights(w, m, x, y, z, way):
+def ship_lights(w, m, x, y, z, way, foot=None):
     """The lamps for ships beside an opening: two reds one over the other, a green."""
     if w.fine == 0:
         return
-    m.bars([(x, y, z)], [(x, y, z + 3.0)], tube(0.06, 8), X, "zinc")
+    z0 = z if foot is None else foot
+    m.bars([(x, y, z0)], [(x, y, z + 3.0)], tube(0.06, 8), X, "zinc")
+    B.block(m, (x - 0.16, y - 0.16, z0 - 0.02), (x + 0.16, y + 0.16, z0 + 0.03), "zinc")
     B.block(m, (x - 0.16, y - 0.05, z + 1.9), (x + 0.16, y + 0.05, z + 3.1), "dark", 0.02)
     for h, c, on in ((2.85, "redlamp", (0.0, 0.97)), (2.5, "redlamp", (0.0, 0.06)), (2.15, "greenlamp", (0.97, 1.0))):
         m.on = on

@@ -14,7 +14,7 @@ from . import rail_work_mesh as RM
 from .rail_work_mesh import angle, i_beam, rect, tube, unit  # noqa: F401  (sections for whoever builds)
 
 X, Y, Z = np.eye(3)
-MATS = (*RM.MATS, "asphalt", "mark", "mark2", "cable", "sheath", "strand", "glass", "sign", "red", "green", "white", "walk", "water", "redlamp", "greenlamp")
+MATS = (*RM.MATS, "asphalt", "mark", "mark2", "cable", "sheath", "strand", "glass", "sign", "red", "green", "white", "walk", "water", "redlamp", "greenlamp", "ashlar", "cast")
 MAT = {m: i for i, m in enumerate(MATS)}
 
 
@@ -53,7 +53,7 @@ class Mesh(RM.Mesh):
 
 # --------------------------------------------------------------------------------------------------------------------- solids
 
-def loft(m, rings, mat, smooth=False, caps=True, at=None):
+def loft(m, rings, mat, smooth=False, caps=True, at=None, low=None):
     """A closed body through rings of points (n, k, 3), each convex and in the same order."""
     R = np.asarray(rings, float)
     n, k = R.shape[:2]
@@ -64,7 +64,7 @@ def loft(m, rings, mat, smooth=False, caps=True, at=None):
     if caps:
         fan = np.stack([np.zeros(k - 2, int), np.arange(1, k - 1), np.arange(2, k)], 1)
         F += [np.concatenate([fan[:, ::-1], fan + (n - 1) * k])]
-    m.add(R.reshape(-1, 3), F, mat, at=at, smooth=smooth, closed=caps)
+    m.add(R.reshape(-1, 3), F, mat, at=at, low=low, smooth=smooth, closed=caps)
 
 
 def block(m, a, b, mat, edge=0.0):
@@ -127,7 +127,7 @@ def rib(m, P, w, h, mat="steel", side=Y, diaphragms=0.0):
     s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
     a, b = float(w.mean()), float(h.mean())
     at = np.stack([np.repeat(s, 4), np.tile([0.0, a, a + b, 2 * a + b], n), np.full(4 * n, 0.4)], 1)
-    loft(m, np.stack(q, 1), mat, at=at)
+    loft(m, np.stack(q, 1), mat, at=at, low=np.tile([1.0, 1.0, 0.0, 0.0], n) * np.repeat(h[:, 0], 4))
     if diaphragms and m.fine:
         d = np.arange(0.5 * diaphragms, s[-1], diaphragms)
         c = np.stack([np.interp(d, s, P[:, i]) for i in range(3)], 1)
@@ -278,15 +278,22 @@ def lattice(m, lo, up, slopes, big, mat="steel", riveted=True, posts=None, out=Y
     posts = np.arange(0 if shut else 1, n if shut else n - 1) if posts is None else np.asarray(posts, int)
     posts = posts[high[posts] > 0.8 * big]
     thin = i_beam(slim * big, 0.86 * big, 0.10 * big, 0.10 * big) if m.fine else rect(slim * big, 0.7 * big)
-    if len(posts):
+    old = riveted and m.fine > 1
+    if len(posts) and not old:
         m.bars(lo[posts], up[posts], thin, out, mat)
     A = np.array([row[p][i] for i, p, _j, _q in slopes])
     B = np.array([row[q][j] for _i, _p, j, q in slopes])
     k = np.linalg.norm(A - B, axis=1) > 0.8 * big
-    if k.any():
+    if k.any() and not old:
         m.bars(A[k], B[k], thin if riveted or not m.fine else rect(0.8 * big, 0.7 * big), out, mat)
     if not m.fine:
         return
+    if old:                                                # put together from thin pieces, as it was then
+        laced(m, np.concatenate([lo[posts], A[k]]), np.concatenate([up[posts], B[k]]), slim * big, 0.86 * big, out, mat, 1.2 * big)
+        for P in (lo, up):
+            for e in (-0.36, 0.36):
+                for sg in (1.0, -1.0):
+                    _rows(m, P, out * sg * 0.55 * big + Z * e * big, out * sg, max(0.36, 0.95 * big), mat)
     along = unit(np.gradient(lo, axis=0))
     for P, sg in ((lo, 1.0), (up, -1.0)):                  # the plates that hold them together
         ok = high > 0.8 * big
@@ -305,6 +312,39 @@ def lattice(m, lo, up, slopes, big, mat="steel", riveted=True, posts=None, out=Y
                 x, z = np.concatenate([gx.ravel(), hx.ravel()]), np.concatenate([gz.ravel(), hz.ravel()]) * sg
                 q = (o + out * side * 0.03)[:, None] + t[:, None] * x[None, :, None] + Z * z[None, :, None]
                 rivets(m, q.reshape(-1, 3), out * side, 0.026, mat)
+
+
+def laced(m, A, B, wide, deep, out, mat, clear=0.4):
+    """Members of the riveted age: two channels side by side, held together by flat bars that zigzag on both faces. ``clear``: m at both ends without bars (the plates)."""
+    A, B = np.asarray(A, float).reshape(-1, 3), np.asarray(B, float).reshape(-1, 3)
+    if not len(A):
+        return
+    d = unit(B - A)
+    side = unit(np.cross(np.broadcast_to(out, d.shape), d))
+    t = 0.13 * wide
+    for sg in (1.0, -1.0):
+        c = side * sg * (0.5 * wide - 0.5 * t)
+        m.bars(A + c, B + c, rect(t, deep), out, mat)
+    P, Q = [], []
+    for a, b, u, s in zip(A, B, d, side):
+        long = float(np.linalg.norm(b - a)) - 2 * clear
+        if long < wide:
+            continue
+        n = max(1, int(round(long / (1.05 * wide))))
+        at = a + u * (clear + np.linspace(0.0, long, n + 1))[:, None] + s * (np.where(np.arange(n + 1) % 2 == 0, 0.40, -0.40) * wide)[:, None]
+        for sg in (1.0, -1.0):
+            P.append(at[:-1] + out * sg * (0.5 * deep + 0.008))
+            Q.append(at[1:] + out * sg * (0.5 * deep + 0.008))
+    if P:
+        m.bars(np.concatenate(P), np.concatenate(Q), rect(0.17 * wide, 0.018), out, mat)
+
+
+def _rows(m, P, off, look, step, mat):
+    """A row of rivets along a line of points, ``off`` it."""
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+    if s[-1] > 2 * step:
+        q = np.arange(0.5 * step, s[-1], step)
+        rivets(m, np.stack([np.interp(q, s, P[:, i]) for i in range(3)], 1) + off, look, 0.026, mat)
 
 
 def _plates(m, V, mat):

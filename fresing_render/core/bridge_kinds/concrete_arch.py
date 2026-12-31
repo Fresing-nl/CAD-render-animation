@@ -70,7 +70,9 @@ def build(w):
     x = np.linspace(p.a, p.b, n + 1)
     rows = ((-0.5 * half - 0.1, half - 0.2), (0.5 * half + 0.1, half - 0.2)) if d.half > 6 or old else ((0.0, 2 * half),)
     for y, wide in rows:
-        B.rib(m, np.stack([x, np.full(n + 1, y), line(x)], 1), wide, thick(x), "concrete")
+        e = 0.55 * p.v["foot"]                              # its feet reach into their blocks
+        xr = np.concatenate([[p.a - e], x, [p.b + e]])
+        B.rib(m, np.stack([xr, np.full(n + 3, y), line(xr)], 1), wide, thick(xr), "concrete")
     k = max(4, int(round(s / p.v["step"] / 2)) * 2)
     q = np.linspace(p.a, p.b, k + 1)
     zt = w.z(q) - dd
@@ -114,11 +116,11 @@ def build(w):
         f = float(thick(c))
         y = half + 0.8
         lo = min(w.bed(c), z - f) - 1.5
-        prof = np.array([(-0.3 * f - 0.3, lo), (2.2 * f + 2.0, lo), (2.2 * f + 2.0, z + 1.1 * f), (0.7 * f, z + 0.9 * f), (-0.35 * f, z - 0.62 * f)])
-        B.loft(m, [np.stack([c + way * prof[:, 0], np.full(5, e), prof[:, 1]], 1) for e in (-y, y)], "concrete")
-        w.stands.append(dict(x=float(c + way * f), half=y, thick=2.5 * f + 2.3, top=z + 1.1 * f, foot=lo + 1.5))
+        prof = np.array([(-0.25 * f - 0.3, lo), (2.0 * f + 1.5, lo), (2.0 * f + 1.5, z + 0.75 * f), (0.55 * f, z + 0.75 * f), (0.05 * f, z + 0.25 * f), (-0.25 * f - 0.3, z - 0.45 * f)])
+        B.loft(m, [np.stack([c + way * prof[:, 0], np.full(6, e), prof[:, 1]], 1) for e in (-y, y)], "concrete")
+        w.stands.append(dict(x=float(c + way * f), half=y, thick=2.3 * f + 1.8, top=z + 0.75 * f, foot=lo + 1.5))
         if float(w.z(c)) - dd - z - 0.9 * f > 1.0:
             top = D.footing(w, m, c, dd, (-0.5 * half, 0.5 * half), thick=max(1.25 * t, 1.1), shape="twin" if old else "wall", half=half, ground=z + 0.4 * f + 1.5)
         D.expansion(w, m, c, s > 120)
     del top
-    D.approaches(w, m, p.a, p.b, end=dd)
+    D.approaches(w, m, p.a, p.b, end=dd, mat="concrete")

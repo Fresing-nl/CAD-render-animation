@@ -155,7 +155,17 @@ def build(w):
                 P = np.stack([q, np.full(len(q), sg * yc), zt[ok] - 0.18], 1)
                 m.boxes(P, X * 0.28, Y * 0.022, Z * 0.26, "paint")
             for c in (a, b):                               # the foot: rib and tie grown together
-                B.block(m, (c - 0.9, sg * yc - 0.5 * wide - 0.06, float(w.z(c)) - k - t + 0.30), (c + 0.9, sg * yc + 0.5 * wide + 0.06, float(w.z(c)) - k + 0.5 * big + 0.55), "paint", 0.05)
+                way = 1.0 if c < p.mid else -1.0
+                z0, zt_ = float(w.z(c)) - k - t + 0.30, float(w.z(c)) - k + 0.35
+                f = 4 * r / s                                # the rib's slope there
+                e = np.array([(-0.95, z0), (1.5 * big + 1.4, z0), (1.5 * big + 1.4, zt_), (1.05 * big + 0.55, zt_ + 0.30), (0.45 * big + 0.5, zt_ + 0.45 * big * f), (-0.24 * big, zt_ + 0.40 * big), (-0.95, zt_ + 0.10)])
+                B.loft(m, [np.stack([c + way * e[:, 0], np.full(len(e), sg * yc + v * (0.5 * wide + 0.05)), e[:, 1]], 1) for v in (-1.0, 1.0)], "paint")
+                if w.fine:                                  # its sole, and the plates that stiffen its sides over the bearing
+                    B.block(m, (c - 1.15, sg * yc - 0.5 * wide - 0.32, z0 - 0.06), (c + 1.15, sg * yc + 0.5 * wide + 0.32, z0 + 0.05), "paint")
+                    for u in (-0.55, 0.0, 0.55):
+                        for v in (-1.0, 1.0):
+                            B.block(m, (c + u - 0.02, sg * yc + v * (0.5 * wide + 0.04), z0), (c + u + 0.02, sg * yc + v * (0.5 * wide + 0.26), zt_ + 0.12), "paint")
+                    B.block(m, (c - 0.75, sg * yc - 0.5 * wide - 0.28, zt_ + 0.10), (c + 0.75, sg * yc + 0.5 * wide + 0.28, zt_ + 0.14), "paint")
         clear = line(x) - 0.55 * big - w.z(x) > 5.6        # bars from rib to rib only over the lorries
         _braces(w, m, x, line, yc, big, wide, clear, lat)
         del foot

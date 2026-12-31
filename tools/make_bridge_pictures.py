@@ -178,7 +178,7 @@ def eye(p, view, f):
                    [(mid + k * 0.5 * s, 0, top) for k in (-1, 1) if p.kind in ("stayed", "suspension", "lift", "draw", "truss")])
     at = lambda x, y: float(f(np.array([float(x)]), np.array([float(y)]))[0])                       # noqa: E731
     if view == "deck":
-        r = p.deck.half - 0.9 if p.deck.foot > 1 else 0.25 * p.deck.road
+        r = -(p.deck.half - 0.7) if p.deck.water else p.deck.half - 0.9 if p.deck.foot > 1 else 0.25 * p.deck.road
         x = max(mid - (0.75 if p.kind in ("bascule", "lift", "draw", "swing") else 0.62) * s - 8, -0.5 * L - 8)
         return (x, -r, float(p.road(min(max(x + 0.5 * L, 0), L))) + 1.65), (mid + 0.1 * s, 0.0, zr + 1.2 + 0.10 * (top - zr)), 24
     d, lens = 8.0 + p.deck.half, 24

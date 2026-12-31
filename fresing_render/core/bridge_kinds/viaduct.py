@@ -6,7 +6,7 @@ import numpy as np
 
 from .. import bridge_deck as D
 from .. import bridge_members as B
-from ..bridge_members import Y
+from ..bridge_members import X, Y, Z
 from ..bridge_plan import Number
 from .row import Kind
 
@@ -27,6 +27,8 @@ def span(p, need, wet):
 def deck(p):
     p.deck.edge = 0.45
     p.deck.guard = min(p.deck.guard, 0.3)
+    if p.deck.water:                                       # the towpath lies beside the water, on one side only
+        p.deck.guard, p.deck.foot = 0.0, 0.5 * p.deck.foot
 
 
 def cover(p):
@@ -109,7 +111,7 @@ def build(w):
             N = np.stack([np.sin(f), np.zeros(j), np.cos(f)], 1)
             wide = 0.5 * (e[1] - e[0]) * R - 0.012
             long = 0.5 * ring * np.where(np.arange(j) == j // 2, 1.18, 1.0)[:, None]
-            m.boxes(C, T * wide, Y * (h + 0.045), N * long, "wall", 0.015 if w.fine > 1 else 0.0)
+            m.boxes(C, T * wide, Y * (h + 0.06), N * long, "ashlar", 0.02 if w.fine > 1 else 0.0)
     # piers: up to the road between two arches, wider towards the ground
     for i, x in enumerate(S):
         near = [q for q in (i - 1, i) if 0 <= q < len(crowns)]
@@ -124,18 +126,37 @@ def build(w):
         wl = p.water(x)
         cut = 6 if wl is not None else 0
         if cut:                                            # a pointed nose where the water comes from
-            q = wl + 1.2
+            q = wl + 2.4
             if q < zs:
                 e = big * (zs - q)
                 B.loft(m, [B.ring(x, 0, q, a + e, h + e), B.ring(x, 0, zs, a, h)], "wall")
                 rows = [(g, d), (q, e)]
             else:
                 rows = [(g, d), (zs, 0.0)]
-            B.loft(m, [np.array([(x - a - v, -h - v, z), (x, -h - v - 1.1 * a, z), (x + a + v, -h - v, z), (x + a + v, h + v, z), (x, h + v + 1.1 * a, z), (x - a - v, h + v, z)]) for z, v in rows], "wall")
+            B.loft(m, [np.array([(x - a - v, -h - v, z), (x, -h - v - 1.5 * a, z), (x + a + v, -h - v, z), (x + a + v, h + v, z), (x, h + v + 1.5 * a, z), (x - a - v, h + v, z)]) for z, v in rows], "wall")
+            z, v = rows[-1]                                # their sloping caps, and the wide foot under the water's edge
+            for sg in (-1.0, 1.0):
+                y = sg * (h + v)
+                B.loft(m, [np.array([(x - a - v - 0.08, y, zz), (x, y + sg * (1.5 * a * f + 0.08), zz), (x + a + v + 0.08, y, zz)]) for zz, f in ((z - 0.02, 1.0), (z + 0.22, 1.0), (z + 0.24 + 1.1 * a, 0.06))], "ashlar")
+            v = big * max(zs - wl, 0.0) + 0.45
+            B.loft(m, [np.array([(x - a - v, -h - v, z), (x, -h - v - 1.5 * a, z), (x + a + v, -h - v, z), (x + a + v, h + v, z), (x, h + v + 1.5 * a, z), (x - a - v, h + v, z)]) for z in (g, wl + 0.35)], "ashlar")
         else:
             B.loft(m, [B.ring(x, 0, g, a + d, h + d), B.ring(x, 0, zs, a, h)], "wall")
+            q = w.g(x) + 0.7
+            if q < zs - 2.0:
+                v = big * (zs - q) + 0.28
+                B.loft(m, [B.ring(x, 0, g, a + v, h + v), B.ring(x, 0, q - 0.12, a + v, h + v), B.ring(x, 0, q, a + v - 0.12, h + v - 0.12)], "ashlar")
         if w.fine:                                         # the band the arch springs from
-            B.block(m, (x - a - 0.14, -h - 0.14, zs - 0.28), (x + a + 0.14, h + 0.14, zs + 0.02), "wall", 0.03)
+            B.block(m, (x - a - 0.14, -h - 0.14, zs - 0.28), (x + a + 0.14, h + 0.14, zs + 0.02), "ashlar", 0.03)
+        if w.fine > 1 and zs - g > 4.0:                    # big stones at its corners, long and short by turns
+            z = np.arange((wl + 2.7 if wl is not None else w.g(x) + 0.8), zs - 0.75, 0.46)
+            j = np.arange(len(z))
+            v = big * (zs - z)
+            for sx in (-1.0, 1.0):
+                for sy in (-1.0, 1.0):
+                    lx, ly = np.where(j % 2 == 0, 0.46, 0.27) * min(1.0, a), np.where(j % 2 == 0, 0.27, 0.46)
+                    c = np.stack([x + sx * (a + v + 0.03 - lx), sy * (h + v + 0.03 - ly), z + 0.23], 1)
+                    m.boxes(c, X * lx[:, None], Y * ly[:, None], Z * 0.222, "ashlar", 0.02)
         w.stands.append(dict(x=float(x), half=h + d, thick=2 * (a + d), top=top, foot=g + 1.2, end=bool(end) or not 2.0 < x < p.L - 2.0))
     _tiers(w, m, S, crowns, lowest, spring, cv, h)
     # solid ends into the bank
@@ -152,9 +173,9 @@ def build(w):
     D.roadway(w, m, 0.0, p.L, rails=False)
     for sg in (1.0, -1.0):                                 # string course, parapet and its flat stones
         y = sg * (h - 0.22)
-        D.strip(w, m, 0.0, p.L, D.slab(sg * (h - 0.1), sg * (h + 0.16), -k - 0.30, -k - 0.06), "wall")
+        D.strip(w, m, 0.0, p.L, D.slab(sg * (h - 0.1), sg * (h + 0.16), -k - 0.30, -k - 0.06), "ashlar")
         D.strip(w, m, 0.0, p.L, D.slab(y - 0.20, y + 0.20, -k - 0.06, -k + 1.0), "wall")
-        D.strip(w, m, 0.0, p.L, D.slab(y - 0.28, y + 0.28, -k + 1.0, -k + 1.14), "wall")
+        D.strip(w, m, 0.0, p.L, D.slab(y - 0.28, y + 0.28, -k + 1.0, -k + 1.14), "ashlar")
     D.lamp_posts(w, m, 0.0, p.L, step=28.0)
 
 

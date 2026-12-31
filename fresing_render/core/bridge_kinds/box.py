@@ -69,7 +69,7 @@ def build(w):
     x = np.concatenate([*x, [at[-1]]])
     n = D.box(w, m, x, deep(p, x))
     D.roadway(w, m, g, p.L - g, lamps=True)
-    ys = np.linspace(-0.45, 0.45, 2 * n) * p.deck.half
+    ys = D.seats(w, n, p.v["pier"])
     for c in S:
         high = float(w.z(c)) - p.v["pier"] - w.bed(c)
         wet = p.water(c) is not None
@@ -81,7 +81,7 @@ def build(w):
             D.scale_board(w, m, c + sg * (0.5 * t + 0.2), 0.42 * p.deck.half, sg, p.water(c), 7.0, sg)
     e = BP.approach_depth(p)
     for c in p.piers:
-        D.footing(w, m, c, float(deep(p, np.array([c]))[0]), ys)
+        D.footing(w, m, c, float(deep(p, np.array([c]))[0]), D.seats(w, n, float(deep(p, np.array([c]))[0])))
     d0 = float(deep(p, np.array([0.0]))[0])
     D.abutment(w, m, 0.0, -1.0, d0)
     D.abutment(w, m, p.L, 1.0, float(deep(p, np.array([p.L]))[0]))

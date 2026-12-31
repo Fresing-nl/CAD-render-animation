@@ -117,7 +117,7 @@ def build(w):
     for sg in (-1.0, 1.0):
         pair = (-0.22, 0.22) if w.fine else (0.0,)
         for e in pair:
-            B.hangers(m, H + e, sg * yc, zc(H + e) - 0.6 * r, foot, rh if w.fine else 2 * rh, "strand", fork=w.fine > 1)
+            B.hangers(m, H + e, sg * yc, zc(H + e) - 0.6 * r, foot, rh if w.fine else 2 * rh, "paint" if old else "strand", fork=w.fine > 1)
         if w.fine:
             c = np.stack([H, np.full(len(H), sg * (yc - 0.12)), foot - 0.05], 1)
             m.boxes(c, X * 0.36, Y * 0.30, Z * 0.10, "steel" if box else "paint")
@@ -204,19 +204,23 @@ def _towers(w, m, C, yc, dp, old):
                     B.loft(m, [B.ring(x, side * y_at(v), v, along * f, across * f, cut=0.22 * across) for v in (z0, z1)], "paint")
                     B.loft(m, [B.ring(x, side * y_at(v), v, along * f + 0.12, across * f + 0.12, cut=0.22 * across) for v in (z1 - 0.5, z1 - 0.1)], "paint")
                     if w.fine:
-                        for e in (-0.5, 0.0, 0.5):         # upright strips of plates
+                        for e in (-0.62, -0.31, 0.0, 0.31, 0.62):   # upright strips of plates
                             for o in (-1.0, 1.0):
                                 P0, P1 = (np.array([x + e * along * f, side * y_at(v) + o * across * f, v]) for v in (z0, z1))
                                 m.bars([P0], [P1], rect(0.22, 0.05), Y * o, "paint")
             else:
                 f = 1.0 - (1 - head) * (q - q[0]) / (q[-1] - q[0])
-                B.loft(m, [B.ring(x, side * y_at(v), v, along * e, across * (0.5 + 0.5 * e), cut=0.35 * across) for v, e in zip(q, f)], "concrete")
+                B.loft(m, [B.ring(x, side * y_at(v), v, along * e, across * (0.5 + 0.5 * e), cut=0.35 * across) for v, e in zip(q, f)], "cast")
             i = 0 if sg > 0 else -1
             c = C["left"] if sg > 0 else C["right"]
             sl = [(c[1][-1] - c[1][-3]) / (c[0][-1] - c[0][-3]), (C["main"][1][2] - C["main"][1][0]) / (C["main"][0][2] - C["main"][0][0])] if sg > 0 else \
                 [(C["main"][1][-1] - C["main"][1][-3]) / (C["main"][0][-1] - C["main"][0][-3]), (c[1][2] - c[1][0]) / (c[0][2] - c[0][0])]
             B.saddle(m, x, side * yc, zt, sl, r, "steel" if not old else "paint")
             del i
+            f = along * head * 0.94                          # the house over the saddle
+            for o in (-1.0, 1.0) if w.fine else ():
+                B.block(m, (x - f, side * yc + o * (r + 0.55), base), (x + f, side * yc + o * (r + 1.05), zt + 1.5 * r + 0.5), "cast" if not old else "paint", 0.05)
+            B.loft(m, [B.ring(x, side * yc, zt + 1.5 * r + v, f * e + 0.15 * e, (r + 1.15) * e, cut=0.2) for v, e in ((0.45, 1.0), (0.75, 1.0), (1.05, 0.72))], "cast" if not old else "paint")
             # a house over the saddle, a rail, the red lamp for aeroplanes
             if w.fine:
                 P = B.ring(x, side * yc, base - 0.02, along * head + 0.55, across * 0.8 + 0.55)
@@ -226,8 +230,8 @@ def _towers(w, m, C, yc, dp, old):
                 R[:, :2] = x * np.array([1, 0]) + np.array([0, side * yc]) + (R[:, :2] - (x, side * yc)) * 0.95
                 m.bars(R, R + Z * 1.05, rect(0.045, 0.045), X, "zinc")
                 m.bars(R + Z * 1.05, np.roll(R, -1, 0) + Z * 1.05, rect(0.04, 0.04), Z, "zinc")
-                m.bars([(x, side * yc, zt + 0.9 * r)], [(x, side * yc, zt + r + 1.6)], tube(0.05, 8), X, "zinc")
-                B.loft(m, [B.ring(x, side * yc, zt + r + 1.6 + h, q_, q_, 10) for h, q_ in ((0, 0.18), (0.45, 0.18), (0.6, 0.06))], "redlamp")
+                m.bars([(x, side * yc, zt + 1.5 * r + 0.9)], [(x, side * yc, zt + r + 2.3)], tube(0.05, 8), X, "zinc")
+                B.loft(m, [B.ring(x, side * yc, zt + r + 2.3 + h, q_, q_, 10) for h, q_ in ((0, 0.18), (0.45, 0.18), (0.6, 0.06))], "redlamp")
         # beams from leg to leg: under the road and over it
         high = base - road
         if old:
@@ -238,7 +242,7 @@ def _towers(w, m, C, yc, dp, old):
             deepb = float(np.clip(high / 17.0, 1.8, 7.0))
         lev = [v for v in lev if v - deepb > road + 6.0]
         under = road - dp - 0.55
-        mat = "paint" if old else "concrete"
+        mat = "paint" if old else "cast"
         for v in lev:
             f = along * (0.62 if not old else 0.6)
             y = y_at(v) - 0.3 * across

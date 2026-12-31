@@ -12,7 +12,7 @@ from ..core.bridge_members import MATS
 from . import rail_work_looks as WL
 from .rail_looks import _B
 
-VERSION = 2
+VERSION = 4
 KEY, WHAT = "fr_bridge_look", "fr_bridge_mat"
 SHIFT = 2.0                      # OPEN is kept this much higher: a driver's result near 0 is not reliable (joints.BIAS)
 WATER, OPEN, LIT, ON = "fr_br_water", "fr_br_open", "fr_br_lit", "fr_br_on"
@@ -62,6 +62,48 @@ def _paint(b):
     b.done(c, b.mix("FLOAT", k, b.math("MULTIPLY_ADD", age, 0.28, 0.32), 0.88), b.bump(b.math("MULTIPLY", fine, b.math("MULTIPLY_ADD", k, 0.9, 0.07)), 0.0014, 0.6))
 
 
+def _stone(b):
+    """The wall of a stone bridge: big blocks in level courses, a little darker and quieter than the dressed stones round its arches."""
+    WL._masonry(b, 1.05, 0.46, 0.017, (0.165, 0.146, 0.119), (0.262, 0.233, 0.190), (0.130, 0.120, 0.104), 1.7, 0.28)
+
+
+def _ashlar(b):
+    """One big dressed stone a piece: its own shade, a rough face, soot and moss where the wall has them."""
+    x, _y, own, p, low = WL._places(b)
+    age = b.own(WL.AGE)
+    grain, cloud, broad = b.noise(p, 60.0, 5.0, 0.72), b.noise(p, 6.0, 5.0, 0.6), b.noise(p, 0.6, 5.0, 0.6)
+    q = b.new("ShaderNodeTexWhiteNoise")
+    b.links.new(WL._vec(b, b.math("MULTIPLY", own, 97.0), 0.0, 0.0), q.inputs["Vector"])
+    c = b.col(q.outputs["Value"], (0.330, 0.297, 0.245), (0.470, 0.430, 0.362))
+    c = b.vec("SCALE", c, scale=b.ramp(cloud, 0.25, 0.75, 0.86, 1.10))
+    c = b.vec("SCALE", c, scale=b.ramp(grain, 0.3, 0.7, 0.86, 1.08))
+    c = b.vec("SCALE", c, scale=b.ramp(broad, 0.25, 0.75, 0.76, 1.08))
+    c = b.col(b.times(b.ramp(broad, 0.42, 0.68), age, 0.35), c, (0.050, 0.046, 0.041))
+    c = b.col(b.times(WL._runs(b, x, p, low, 1.2), age, 0.5), c, (0.050, 0.046, 0.040))
+    c = b.col(b.times(b.up(), b.ramp(b.noise(p, 1.6, 6.0), 0.42, 0.62), age, 0.7), c, WL.MOSS)
+    b.done(c, 0.92, b.bump(b.math("ADD", grain, cloud), 0.010, 0.7))
+
+
+def _cast(b):
+    """A tall tower of concrete, poured in lifts of 4 m: a fine level line between two of them, each its own shade, faint streaks from the rain."""
+    x, _y, own, p, _low = WL._places(b)
+    age = b.own(WL.AGE)
+    z = b.xyz(p)[2]
+    up = b.math("DIVIDE", z, 4.0)
+    lift = b.new("ShaderNodeTexWhiteNoise")
+    b.links.new(WL._vec(b, b.math("FLOOR", up), own, 0.0), lift.inputs["Vector"])
+    line = b.ramp(b.math("MULTIPLY", b.math("PINGPONG", up, 0.5), 4.0), 0.05, 0.015)
+    c = b.col(age, (0.435, 0.430, 0.412), (0.335, 0.325, 0.300))
+    c = b.vec("SCALE", c, scale=b.math("MULTIPLY_ADD", lift.outputs["Value"], 0.10, 0.94))
+    c = b.vec("SCALE", c, scale=b.ramp(b.noise(p, 0.16, 5.0, 0.55), 0.3, 0.7, 0.93, 1.05))
+    c = b.vec("SCALE", c, scale=b.ramp(b.noise(p, 2.4, 4.0, 0.55), 0.3, 0.7, 0.97, 1.02))
+    c = b.vec("SCALE", c, scale=b.math("SUBTRACT", 1.0, b.math("MULTIPLY", line, 0.22)))
+    px, py, pz = b.xyz(p)[:3]
+    streak = b.noise(WL._vec(b, b.math("MULTIPLY", px, 1.6), b.math("MULTIPLY", py, 1.6), b.math("MULTIPLY", pz, 0.035)), 1.0, 5.0, 0.6)
+    c = b.col(b.times(b.ramp(streak, 0.48, 0.74), b.math("MULTIPLY_ADD", age, 0.38, 0.16)), c, (0.150, 0.143, 0.126))
+    b.done(c, 0.86, b.bump(b.math("SUBTRACT", b.math("MULTIPLY", b.noise(p, 40.0, 3.0), 0.2), line), 0.012, 0.5))
+
+
 def _asphalt(b):
     x, y, own, p, _low = WL._places(b)
     grain = b.new("ShaderNodeTexVoronoi")
@@ -105,14 +147,14 @@ def _cable(b):
 
 def _sheath(b):
     p = b.new("ShaderNodeNewGeometry").outputs["Position"]
-    c = b.vec("SCALE", (0.70, 0.71, 0.70), scale=b.ramp(b.noise(p, 0.9, 4.0), 0.3, 0.7, 0.88, 1.04))
-    b.done(c, 0.42, _turned(b, 0.42, 0.004, 0.5))
+    c = b.vec("SCALE", (0.80, 0.81, 0.80), scale=b.ramp(b.noise(p, 0.9, 4.0), 0.3, 0.7, 0.92, 1.03))
+    b.done(c, 0.42, _turned(b, 0.42, 0.003, 0.25))
 
 
 def _strand(b):
     p = b.new("ShaderNodeNewGeometry").outputs["Position"]
-    c = b.vec("SCALE", (0.30, 0.31, 0.32), scale=b.ramp(b.noise(p, 3.0, 4.0), 0.3, 0.7, 0.7, 1.15))
-    b.done(c, 0.48, _turned(b, 0.09, 0.004, 0.9), 0.4)
+    c = b.vec("SCALE", (0.115, 0.118, 0.120), scale=b.ramp(b.noise(p, 3.0, 4.0), 0.3, 0.7, 0.8, 1.15))
+    b.done(c, 0.55, _turned(b, 0.09, 0.002, 0.25))
 
 
 def _glass(b):
@@ -166,15 +208,15 @@ def _light(b, colour, dark, strength, follows):
     b.links.new(s.outputs[0], b.new("ShaderNodeOutputMaterial").inputs[0])
 
 
-_MAKE = {"concrete": WL._concrete, "steel": WL._steel, "paint": _paint, "timber": WL._timber, "stone": WL._stone, "brick": WL._brick, "zinc": WL._zinc, "rubber": WL._rubber, "rail": WL._rail, "dark": WL._dark,
+_MAKE = {"concrete": WL._concrete, "steel": WL._steel, "paint": _paint, "timber": WL._timber, "stone": _stone, "brick": WL._brick, "zinc": WL._zinc, "rubber": WL._rubber, "rail": WL._rail, "dark": WL._dark,
          "asphalt": _asphalt, "mark": lambda b: _mark(b, (0.72, 0.72, 0.70)), "mark2": lambda b: _mark(b, (0.62, 0.36, 0.03)), "cable": _cable, "sheath": _sheath, "strand": _strand,
          "glass": _glass, "sign": _plain((0.70, 0.42, 0.01), 0.35, 0.12), "red": _plain((0.42, 0.018, 0.014), 0.42), "green": _plain((0.02, 0.20, 0.07), 0.42), "white": _plain((0.62, 0.62, 0.60), 0.45),
-         "walk": _walk, "water": _canal, "lamp": lambda b: _light(b, (1.0, 0.90, 0.74), (0.60, 0.60, 0.58), 16.0, False),
+         "walk": _walk, "ashlar": _ashlar, "cast": _cast, "water": _canal, "lamp": lambda b: _light(b, (1.0, 0.90, 0.74), (0.60, 0.60, 0.58), 16.0, False),
          "redlamp": lambda b: _light(b, (1.0, 0.02, 0.01), (0.10, 0.006, 0.004), 9.0, True), "greenlamp": lambda b: _light(b, (0.02, 1.0, 0.25), (0.004, 0.07, 0.02), 7.0, True)}
 _VIEW = {"concrete": (0.42, 0.41, 0.39, 1), "steel": (0.40, 0.42, 0.44, 1), "paint": (0.30, 0.36, 0.38, 1), "timber": (0.12, 0.10, 0.08, 1), "stone": (0.38, 0.35, 0.30, 1), "brick": (0.36, 0.20, 0.15, 1),
          "zinc": (0.50, 0.51, 0.52, 1), "asphalt": (0.07, 0.07, 0.07, 1), "mark": (0.8, 0.8, 0.8, 1), "mark2": (0.8, 0.5, 0.05, 1), "cable": (0.5, 0.5, 0.5, 1), "sheath": (0.75, 0.75, 0.75, 1),
          "strand": (0.35, 0.35, 0.37, 1), "glass": (0.7, 0.8, 0.8, 0.4), "sign": (0.8, 0.5, 0.02, 1), "red": (0.5, 0.03, 0.02, 1), "green": (0.03, 0.3, 0.1, 1), "white": (0.75, 0.75, 0.73, 1),
-         "walk": (0.2, 0.2, 0.19, 1), "water": (0.03, 0.05, 0.04, 1), "redlamp": (0.8, 0.02, 0.01, 1), "greenlamp": (0.02, 0.7, 0.2, 1), "lamp": (1, 0.95, 0.85, 1)}
+         "walk": (0.2, 0.2, 0.19, 1), "ashlar": (0.45, 0.42, 0.36, 1), "cast": (0.45, 0.44, 0.42, 1), "water": (0.03, 0.05, 0.04, 1), "redlamp": (0.8, 0.02, 0.01, 1), "greenlamp": (0.02, 0.7, 0.2, 1), "lamp": (1, 0.95, 0.85, 1)}
 
 
 def material(what: str):
