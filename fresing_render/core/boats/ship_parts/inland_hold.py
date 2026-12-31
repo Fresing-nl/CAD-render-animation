@@ -10,7 +10,7 @@ from ..cabin import ccw
 from ..hull import arrays
 from ..model import Model
 from ..ship_frame import Deck, Field, Number, Option
-from ..ship_goods import fill
+from ..ship_goods import trunk
 
 E = np.array
 G = "Deck"
@@ -208,6 +208,9 @@ HOLD = Deck("river_hold", "Hold with sliding covers", _hold, normal=1.6, fine=1.
 
 
 # ------------------------------------------------------------------------------------------------- for liquids
+END_INSET = .4    # how far each end of the trunk comes in at its top, metres
+
+
 def _trunk(v) -> tuple:
     a, b, w = _box(v)
     return a, b, w
@@ -218,7 +221,7 @@ def _tanker(v):
     a, b, w = _trunk(v)
     k, h = _k(v), v.high
     parts, many = [], []
-    parts += [K.side("TRUNK DECK", "deck", [(a, 0), (b, 0), (b - .4, h), (a + .4, h)], -w, w)]
+    parts += [K.side("TRUNK DECK", "deck", [(a, 0), (b, 0), (b - END_INSET, h), (a + END_INSET, h)], -w, w)]
     n = max(3, round((b - a) / 11))
     X = np.linspace(a, b, n + 1)
     xm = (a + b) / 2
@@ -267,8 +270,9 @@ def _tanker(v):
 
 
 def _liquid(v):
-    a, b, _w = _trunk(v)
-    return fill(v.inside, b - a, .84 * v.wide, _floor(v) + .25, v.high - .2, (a + b) / 2)
+    a, b, w = _trunk(v)
+    return trunk(v.inside, b - a, .84 * v.wide, _floor(v) + .25, v.high - .2, (a + b) / 2,
+                 shoulder=0., end_slope=END_INSET / v.high, across=2 * w, side_slope=0.)
 
 
 TANKS = Deck("river_tanks", "Tank deck of an inland tanker", _tanker, cargo=_liquid, normal=1.6, fine=1.2, weight=.0, asks=("bed", "wide", "beam", "depth"), least=12, whole=True, ships=(38, 140), size=lambda v: (v.bed, 2 * _box(v)[2] + .3, v.high + 3.3 * _k(v)),

@@ -108,27 +108,28 @@ def limits(scene) -> None:
     for c in of(scene).values():
         c.sea_allowed, c.sea_daf = HOOK_MAY, FACTOR
         c.winch.off_lead = c.winch.side_lead = math.radians(LEAN)
-    lifting.plan(scene).crane_index = next(i for i, c in enumerate(lifting.plan(scene).cranes) if c.sea_mode == "ACTIVE")
+    lifting.select_crane(scene, next(i for i, c in enumerate(lifting.plan(scene).cranes) if c.sea_mode == "ACTIVE"))
 
 
 def checked(scene, anim_name: str) -> tuple:
     """Check along the path for each of the three: ({mode: {check id: row}}, the seconds the longest took)."""
     from . import lifting, lifting_path as LP
     out, most = {}, 0.0
-    ls = {ld.hung_on: ld for ld in lifting.plan(scene).loads}
-    was = lifting.plan(scene).crane_index
+    plan = lifting.plan(scene)
+    was = plan.crane_index, plan.load_index
     names = {m: c.name for m, c in of(scene).items()}
-    for mode, name in names.items():
-        c = lifting.crane_named(scene, name)
-        lifting.plan(scene).crane_index = list(lifting.plan(scene).cranes).index(c)
-        LP.use_animation(scene, anim_name)
-        t0 = time.perf_counter()
-        got = LP.check(scene, c, ls[name], build=scene.fresing.anim_baked != anim_name)
-        most = max(most, time.perf_counter() - t0)
-        if isinstance(got, str):
-            raise ValueError(got)
-        out[mode] = {r.id: r for r in LP.rows(scene)}
-    lifting.plan(scene).crane_index = was
+    try:
+        for mode, name in names.items():
+            lifting.select_crane(scene, plan.cranes.find(name))
+            LP.use_animation(scene, anim_name)
+            t0 = time.perf_counter()
+            got = LP.check(scene, build=scene.fresing.anim_baked != anim_name)
+            most = max(most, time.perf_counter() - t0)
+            if isinstance(got, str):
+                raise ValueError(got)
+            out[mode] = {r.id: r for r in LP.rows(scene)}
+    finally:
+        plan.crane_index, plan.load_index = was
     return out, most
 
 

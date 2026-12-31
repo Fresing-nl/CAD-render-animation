@@ -25,6 +25,7 @@ SAY = "It shows how it works. It is no calculation of depth, forces or stability
 STEP = 0.5                          # m between two points of a bending line (a straight one has one piece)
 MOST = 4000                         # points at most: a longer line gets longer pieces
 MARGIN = 0.08                       # m: the cut face stands this far behind what is under the ground
+BESIDE = 8.0                        # m beside the line at most: what lies farther off belongs to something else
 LEAST = 0.30                        # m under the ground: what goes less deep (a track, a wheel) is not "under the ground"
 SIDES = ("LEFT", "RIGHT")
 NOWHERE = -1e6                      # "the slot is finished up to here" before anything is dug
@@ -67,9 +68,12 @@ class Line:
         xy = np.asarray(xy, np.float64).reshape(-1, 2)
         out = np.empty(len(xy), np.int64)
         for a in range(0, len(xy), 2048):
-            q = xy[a:a + 2048, None, :] - self.points[None, :-1]
-            t = np.clip((q * self.dir[None]).sum(-1), 0.0, self.long[None])
-            out[a:a + 2048] = np.argmin(((q - t[..., None] * self.dir[None]) ** 2).sum(-1), 1)
+            # Separate components avoid two large 3D arrays for a winding path.
+            x = xy[a:a + 2048, 0, None] - self.points[:-1, 0]
+            y = xy[a:a + 2048, 1, None] - self.points[:-1, 1]
+            dx, dy = self.dir.T
+            t = np.clip(x * dx + y * dy, 0.0, self.long)
+            out[a:a + 2048] = np.argmin((x - t * dx) ** 2 + (y - t * dy) ** 2, 1)
         return out
 
     def to_su(self, xy) -> np.ndarray:
@@ -92,12 +96,23 @@ class Line:
         mid = 0.5 * (xy.min(0) + xy.max(0))
         k = self.near(mid, float(np.hypot(*(xy - mid).T).max()))
         xy = xy - mid                                                 # (small numbers: nothing is lost in the squares)
-        a = xy @ self.dir[k].T - ((self.points[k] - mid) * self.dir[k]).sum(1)
+        along = self.dir[k]
+        a = xy @ along.T
+        start = self.points[k] - mid
+        a -= (start * along).sum(1)
         if len(k) == 1:
             return self.s[k[0]] + a[:, 0]
-        b = xy @ self.left[k].T - ((self.points[k] - mid) * self.left[k]).sum(1)
-        past = a - np.clip(a, 0.0, self.long[k])
-        n = np.argmin(past * past + b * b, 1)
+        across = self.left[k]
+        b = xy @ across.T
+        b -= (start * across).sum(1)
+        # One column per nearby leg, one row per vertex. Reuse these two
+        # arrays for squared distances, keeping a for the winning station.
+        past = np.clip(a, 0.0, self.long[k])
+        np.subtract(a, past, out=past)
+        past *= past
+        b *= b
+        b += past
+        n = np.argmin(b, 1)
         return self.s[k[n]] + a[np.arange(len(xy)), n]
 
     def at(self, s, u=0.0) -> np.ndarray:
@@ -129,9 +144,8 @@ def straight(x0, y0, x1, y1) -> Line:
 
 
 def way(points, facing=(1.0, 0.0), step: float = STEP) -> Line:
-    """A line from the places a part comes by, one per picture. It only goes on: standing still, a tool that is lowered
-    (its foot goes to and fro) and a little way back leave no kink. A part that never goes anywhere: a line through it,
-    the way it faces."""
+    """Follow the part through its turns, one place per picture. Lowering the tool or lifting it back along the
+    same stretch leaves no kink. A part that never goes anywhere gets a line through it the way it faces."""
     p = np.asarray(points, np.float64).reshape(-1, 2)
     p = p[np.isfinite(p).all(1)]
     f = np.asarray(facing, np.float64)[:2]
@@ -140,37 +154,58 @@ def way(points, facing=(1.0, 0.0), step: float = STEP) -> Line:
         return Line([(0.0, 0.0), tuple(f)])
     total = float(np.hypot(*(p[1:] - p[:-1]).T).sum()) if len(p) > 1 else 0.0
     step = max(step, total / MOST)
-    kept, back = [p[0]], [p[0]]                                       # its way, and how it goes back over it
-    head = None
-    for q in p[1:]:
-        d = q - kept[-1]
-        far = float(np.hypot(*d))
-        if far < step:
-            continue
-        d = d / far
-        if head is not None and float(d @ head) < 0.0:               # back over ground it has been on …
-            if float(np.hypot(*(q - back[-1]))) >= step:
-                back.append(q)
-                if len(back) > len(kept):                             # … farther than it had come: that is its way
-                    kept, back = back, [q]                            # (a tool's foot swings back while it is lowered)
-                    head = (kept[-1] - kept[-2]) / float(np.hypot(*(kept[-1] - kept[-2])))
-            continue
-        kept.append(q)
-        back = [q]
-        head = d
-    if len(kept) < 2:
-        return Line([kept[0], kept[0] + f])
-    q = np.array(kept)
-    if len(q) > 3:                                                    # (places read every picture: noise of a millimetre)
+    # Keep the gentle smoothing of a normal drive. Check its error at the
+    # original pictures, including short legs between two sampling points.
+    kept = [0]
+    for i in range(1, len(p)):
+        if math.hypot(*(p[i] - p[kept[-1]])) >= step:
+            kept.append(i)
+    if len(kept) == 1:
+        if np.max(np.linalg.norm(p - p[0], axis=1)) <= 0.02:
+            return Line([p[0], p[0] + f])
+        return _corners(p)
+    q = p[kept]
+    if len(q) > 3:
         q[1:-1] = 0.25 * q[:-2] + 0.5 * q[1:-1] + 0.25 * q[2:]
-    # pieces that go straight on become one
-    out = [q[0]]
+    # Pieces that go straight on become one. Do not lose a reversal.
+    out = [0]
     for k in range(1, len(q) - 1):
-        a, b = q[k] - out[-1], q[k + 1] - q[k]
-        if abs(a[0] * b[1] - a[1] * b[0]) > 1e-4 * float(np.hypot(*a) * np.hypot(*b)):
-            out.append(q[k])
-    out.append(q[-1])
-    return Line(out)
+        a, b = q[k] - q[out[-1]], q[k + 1] - q[k]
+        if a @ b <= 0 or abs(a[0] * b[1] - a[1] * b[0]) > 1e-4 * float(np.hypot(*a) * np.hypot(*b)):
+            out.append(k)
+    out.append(len(q) - 1)
+    ends = np.array(kept)[out]
+    k = np.searchsorted(ends[1:-1], np.arange(len(p)))
+    a = q[out]
+    legs = np.diff(a, axis=0)
+    d = legs[k]
+    v = p - a[k]
+    t = (v * d).sum(1) / np.maximum((d * d).sum(1), 1e-18)
+    # The last piece continues straight beyond its end.
+    t = np.clip(t, 0, np.where(k == len(a) - 2, np.inf, 1.0))
+    forward = (legs[1:] * legs[:-1]).sum(1) > 0
+    if forward.all() and np.max(np.linalg.norm(v - t[:, None] * d, axis=1)) <= 0.02:
+        return Line(a)
+
+    return _corners(p)
+
+
+def _corners(p) -> Line:
+    # A corner can be sharper than a right angle, even on a turn on the
+    # spot. Keep its actual shape, down to a centimetre. Only a swing back
+    # over the same ground at either end can be left out.
+    from .real_shapes import simplify
+    q = p[simplify(p, 0.01)]
+    for _ in range(2):
+        if len(q) >= 3:
+            v, d = q[0] - q[1], q[2] - q[1]
+            t = np.clip((v @ d) / (d @ d), 0.0, 1.0)
+            if np.linalg.norm(v - t * d) <= 0.01:
+                q = q[1:]
+        q = q[::-1]
+    if len(q) > MOST:
+        q = q[np.linspace(0, len(q) - 1, MOST).astype(int)]
+    return Line(q)
 
 
 def stations(line: Line, step: float = 0.25, most: int = MOST) -> np.ndarray:
@@ -307,6 +342,28 @@ def under(points, line: Line, ground, least: float = LEAST) -> tuple | None:
         return None
     u = line.to_su(p[m, :2])[:, 1]
     return float(u.min()), float(u.max()), float(p[m, 2].min())
+
+
+def along_edges(a, b, step: float) -> np.ndarray:
+    """Points on the edges a[i] – b[i] ((n, 3) each) that are longer than ``step``, at most ``step`` apart, without their ends."""
+    a, b = np.asarray(a, np.float64).reshape(-1, 3), np.asarray(b, np.float64).reshape(-1, 3)
+    n = np.maximum(np.ceil(np.linalg.norm(b - a, axis=1) / step).astype(np.int64), 1) - 1
+    k = np.repeat(np.arange(len(a)), n)
+    t = (np.arange(len(k)) - np.repeat(np.cumsum(n) - n, n) + 1) / (n[k] + 1)
+    return a[k] + t[:, None] * (b[k] - a[k])
+
+
+def nose(x, z, ground: float, at: float) -> float:
+    """How far ahead of ``at`` a part's lower edge (x, z: ``underside``) comes up out of the ground. All of it over the ground (a tool
+    that is lifted): the front of its lowest part."""
+    x, z = np.asarray(x, np.float64), np.asarray(z, np.float64)
+    under_ = np.flatnonzero(z <= ground)
+    if not len(under_):
+        return float(x[np.flatnonzero(z <= z.min() + 0.02)[-1]]) - at
+    k = int(under_[-1])
+    if k + 1 == len(x):
+        return float(x[k]) - at
+    return float(x[k] + (x[k + 1] - x[k]) * (ground - z[k]) / (z[k + 1] - z[k])) - at
 
 
 def smooth(v, step: float, over: float) -> np.ndarray:

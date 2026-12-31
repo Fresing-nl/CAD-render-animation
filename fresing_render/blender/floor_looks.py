@@ -590,6 +590,9 @@ def map_image(name: str = WEAR_IMAGE, size: tuple | None = None):
     new.colorspace_settings.name = "Non-Color"
     new.alpha_mode = "CHANNEL_PACKED"
     MADE[0] += 1
+    if name == WEAR_IMAGE:
+        from . import maker_cleanup
+        maker_cleanup.made(new, "workshop")
     return new
 
 
@@ -614,6 +617,9 @@ def set_map(wm, obs=(), name: str = WEAR_IMAGE):
     px = np.pad(np.asarray(wm.px, np.float32), ((0, MAP_PX - h), (0, MAP_PX - w), (0, 0)), mode="edge")
     img.pixels.foreach_set(px.ravel())
     img.update()
+    if name == WEAR_IMAGE:
+        from . import maker_cleanup
+        maker_cleanup.rewritten(img, "workshop")
     WRITES[0] += 1
     a, b = (float(wm.x0), float(wm.y0), 0.0), (MAP_PX * float(wm.cell), MAP_PX * float(wm.cell), 0.0)
     for ob in obs:
