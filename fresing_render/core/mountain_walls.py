@@ -279,7 +279,13 @@ def fallen(shape, p, gx, gy) -> np.ndarray:
     a, _ = MS._parts(lambda *v: MS._stripes(*v, 15.0, shape.seed + 230), len(p), x, y, -gy / q, gx / q)
     b, _ = MS._parts(lambda *v: MS._stripes(*v, 5.5, shape.seed + 231), len(p), x, y, -gy / q, gx / q)
     v = 0.92 + 0.26 * a * MS.smooth(-0.6, 0.6, MS.noise(x, y, 60.0, shape.seed + 232, 2)) + 0.17 * b + 0.22 * MS.noise(x, y, 85.0, shape.seed + 233, 3)
-    return np.asarray(shape.k.scree_col) * np.clip(v, 0.35, 1.7)[:, None]
+    c = np.asarray(shape.k.scree_col) * np.clip(v, 0.35, 1.7)[:, None]
+    stain, share = shape.k.stain
+    if share > 0:                                                     # … some of them from the rusty rock
+        d, _ = MS._parts(lambda *v: MS._stripes(*v, 41.0, shape.seed + 237), len(p), x, y, -gy / q, gx / q)
+        s = (0.7 * MS.smooth(0.75 - 2.0 * share, 1.25 - 2.0 * share, d + 0.35 * b + 0.5 * MS.noise(x, y, 160.0, shape.seed + 238, 2)))[:, None]
+        c = c * (1 - s) + np.asarray(stain) * s
+    return c
 
 
 def _tide(shape, p):
@@ -497,7 +503,7 @@ def stones(shape, square, eyes=(), near: float = 45.0, most: int = 200_000, edit
     if k.field > 0:                                                             # block fields: stone against stone
         cell = 1.35 * k.stone[1]
         x, y, r, i, j, _one = _throw(square.rect, 1.0, seed + 305, cell)
-        w = np.flatnonzero(r < 0.8 * shape.field(x, y, square.at(square.slope, x, y)) * (1.0 - square.at(square.cover["ice"], x, y)))
+        w = np.flatnonzero(r < 1.7 * (shape.field(x, y, square.at(square.slope, x, y)) - 0.5) * (1.0 - square.at(square.cover["ice"], x, y)))
         if square.off is not None:
             w = w[square.at(square.off, x[w], y[w]) < 0.02]
         lay(x[w], y[w], k.stone[1] * (0.55 + 0.75 * MS._hash(i[w], j[w], 4, seed + 305)), i[w], j[w], 0.16, 100)

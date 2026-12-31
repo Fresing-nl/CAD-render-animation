@@ -248,7 +248,7 @@ def make(kind: str, seed: int = 1, size: float = 6600.0, up: float = 0.0) -> Pla
         cone -= 75 * np.exp(-((turn - 0.9) / 0.30) ** 2) * np.exp(-((r_ - 190) / 130) ** 2)                      # the notch in its rim
         rr = np.random.default_rng((seed, 59))
         ring = np.interp((turn / (2 * math.pi) % 1.0) * 46 + 0.6 * _noise(n, n, 20, seed + 58, 2), np.arange(-3, 50), np.concatenate([(q := rr.uniform(0, 1, 46))[-3:], q, q[:4]]))
-        cone -= 46 * np.abs(2 * ring - 1) ** 0.7 * np.clip((r_ - 230) / 300, 0, 1) * np.exp(-r_ / 1700)           # the grooves that run out from it
+        cone -= 85 * np.abs(2 * ring - 1) ** 0.7 * np.clip((r_ - 230) / 300, 0, 1) * np.exp(-r_ / 1700)           # the grooves that run out from it
         for q in range(7):
             rr = np.random.default_rng((seed, 60 + q))
             t, dd, s = rr.uniform(0, 6.28), rr.uniform(1500, 3100), rr.uniform(110, 230)

@@ -167,7 +167,7 @@ def _nodes(b, k, inst: bool = False) -> dict:
         v = m("ADD", m("MULTIPLY", level.outputs[2], 0.75), m("MULTIPLY", _noise(b, at, 0.07, 5.0, 0.6), 6.0))
         v = _step(b, m("ABSOLUTE", m("SUBTRACT", m("FRACT", v), 0.5)), 0.30, 0.47)
         v = m("MULTIPLY", m("MULTIPLY", v, k.treads), m("MULTIPLY", _step(b, up, 0.96, 0.88), _step(b, _noise(b, at, 0.03, 4.0, 0.6), 0.42, 0.56)))
-        grass = b.vec("SCALE", grass, scale=m("SUBTRACT", 1.0, m("MULTIPLY", v, 0.42)))
+        grass = b.vec("SCALE", grass, scale=m("SUBTRACT", 1.0, m("MULTIPLY", v, 0.60)))
         lift = m("SUBTRACT", lift, m("MULTIPLY", v, 0.16))
     if k.bush > 0:                                           # shrub against shrub: domes, light on top, dark between
         for size, part in ((k.bush, 0.75), (0.42 * k.bush, 0.45)):
