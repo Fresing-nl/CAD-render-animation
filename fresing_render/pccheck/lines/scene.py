@@ -3560,6 +3560,43 @@ def maker_place_pieces(ctx):
 
 
 
+@line("maker.place_things", "Street things and Land in detail of a real place", "next",
+      what="The invented village once more, 300 x 300 m, made with Street things on Usual and Land in detail on: lamps, parked cars, "
+           "bollards and street trees, each an object of its own; one lamp moved and one car deleted (the page must say so before a new "
+           "Make); rendered small (processor, draft): judge whether the cars stand on the street and the lamps on the pavement",
+      order=2599.5)
+def maker_place_things(ctx):
+    import bpy
+    from mathutils import Vector
+
+    from ...blender import cameras, make_place as MP, maker_things as TH, ops_real_place as O
+    scene = ctx.fresh(CRANE_A)
+    mk = scene.fresing.maker
+    _check(mk.place_street == "OFF" and not mk.place_land, "Street things or Land in detail is on before anybody asked for it")
+    mk.place_street, mk.place_land = "USUAL", True
+    O.set_up_test(scene)
+    obs = TH.objects(scene)
+    cars, lamps = [o for o in obs if TH.PAINT in o], [o for o in obs if o.data.name.startswith("FR thing lamp")]
+    _check(len(cars) > 5 and len(lamps) > 10 and MP.changes(scene) == [],
+           f"{len(cars)} cars, {len(lamps)} lamps, changed since it was made: {MP.changes(scene)}")
+    ctx.metric("real_place.things", len(obs), "things")
+    far = Vector((*O.TEST_MACHINE, 0.0))
+    car = max((c for c in cars if c.matrix_world.translation.xy.length < 110.0), key=lambda c: (c.matrix_world.translation - far).length)
+    to = car.matrix_world.translation.copy()
+    cam = cameras.add_camera(scene, "HIGH", 28.0, "PC check street")
+    at = car.matrix_world @ Vector((-13.0, 1.5, 3.2))                    # (down the street: no house stands there)
+    cam.matrix_world = (to - at).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.matrix_world.translation = at
+    scene.camera = cam
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "maker_place_things", "Parked cars and lamps along the village's streets (processor, draft)",
+                      model_check=False)
+    lamps[0].location.x += 1.0
+    bpy.data.objects.remove(cars[0], do_unlink=True)
+    _check(MP.changes(scene) == ["2 changed parts"], f"the page would say: {MP.changes(scene)}")
+    return f"{len(cars)} cars, {len(lamps)} lamps, {len(obs)} things in all; render {info['seconds']} s"
+
+
 @line("maker.without_model", "Surroundings maker without a model: the place first, the machine later", "0.2.577",
       what="An empty project: a 30 x 20 m workshop made with Make the workshop (its middle on the origin), the side "
            "panel's sections that light up (5 Scene & Render, not 2 Structure), Make > Picture of the workshop alone "

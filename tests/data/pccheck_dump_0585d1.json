@@ -6990,6 +6990,22 @@
    "code": "d29fdc86827a845b"
   },
   {
+   "id": "maker.place_things",
+   "title": "Street things and Land in detail of a real place",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented village once more, 300 x 300 m, made with Street things on Usual and Land in detail on: lamps, parked cars, bollards and street trees, each an object of its own; one lamp moved and one car deleted (the page must say so before a new Make); rendered small (processor, draft): judge whether the cars stand on the street and the lamps on the pavement",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_place_things",
+   "code": "680b61d2a8bad903"
+  },
+  {
    "id": "app.client_pin",
    "title": "Client view with a PIN: set, a wrong PIN stays locked, the right PIN leaves, none after leaving",
    "since": "0.2.585",
@@ -9046,6 +9062,7 @@
   "maker_looks",
   "maker_mezzanine",
   "maker_place_pieces",
+  "maker_place_things",
   "maker_plan",
   "maker_plants",
   "maker_plants_brush",
@@ -9750,6 +9767,7 @@
    "structure.parts_own",
    "scene.moving_water",
    "scene.vehicles",
+   "maker.place_things",
    "scene.vehicles_own",
    "scene.vehicles_row",
    "scene.vehicles_train"
@@ -10424,6 +10442,7 @@
     "structure.parts_own",
     "scene.moving_water",
     "scene.vehicles",
+    "maker.place_things",
     "scene.vehicles_own",
     "scene.vehicles_row",
     "scene.vehicles_train"
@@ -11296,6 +11315,7 @@
    "structure.parts_own",
    "scene.moving_water",
    "scene.vehicles",
+   "maker.place_things",
    "scene.vehicles_own",
    "scene.vehicles_row",
    "scene.vehicles_train"

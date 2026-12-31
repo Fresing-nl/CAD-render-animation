@@ -8858,7 +8858,8 @@
 "real_place"
 ],
 "pccheck": [
-"maker.real_place"
+"maker.real_place",
+"maker.place_things"
 ],
 "lesson": "",
 "since": "next",
