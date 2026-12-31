@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..tour import ALL, Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("real_place", "A real place from a map", "test_crane_a.step", added="next", order=498.5)
+@tour_set("real_place", "A real place from a map", "test_crane_a.step", added="0.2.747", order=498.5)
 def build_real_place(b: Build):
     from .. import ops_extras, ops_real_place
     ops_real_place.set_up_test(b.scene, far=True)
@@ -37,7 +37,7 @@ stop("real_place", LOOK, "real_place", "A real place, made from a map",
      "into every picture of such a place. Open Fresing > Surroundings maker…, Outdoor, and press Real place… in step 1: "
      "Show the map draws the village from above with the green square on it; drag a side of the square. Back to 3D shows "
      "the village again. Click where the machine goes puts the crane anywhere on the ground.",
-     where="Fresing > Surroundings maker… (Outdoor > 1 > Real place…)", since="next", check=_check_place, models=ALL,
+     where="Fresing > Surroundings maker… (Outdoor > 1 > Real place…)", since="0.2.747", check=_check_place, models=ALL,
      order=296.95)
 
 stop("real_place_far", LOOK, "real_place", "The far land behind a real place",
@@ -45,7 +45,7 @@ stop("real_place_far", LOOK, "real_place", "The far land behind a real place",
      "left, a town and mountains with snow in the haze. No edge and no gap where the square ends. This far land is invented too. Click on a "
      "hill: nothing is picked. Open Fresing > Surroundings maker…, Outdoor, Real place…: box 6 The far land has the tick "
      "Land to the horizon; take it off and the ground ends at the square (Ctrl+Z brings the far land back).",
-     where="Fresing > Surroundings maker… (Outdoor > 1 > Real place… > 6 The far land)", since="next", check=_check_far, models=ALL,
+     where="Fresing > Surroundings maker… (Outdoor > 1 > Real place… > 6 The far land)", since="0.2.747", check=_check_far, models=ALL,
      order=296.96)
 
 def _check_pieces(scene):

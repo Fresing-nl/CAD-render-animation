@@ -3457,7 +3457,7 @@ def _move_store(scene, M, V, bid):
     return step, max(down, _time.perf_counter() - t0)
 
 
-@line("maker.real_place", "Real place: a village made from a map file, the machine on its meadow", "next",
+@line("maker.real_place", "Real place: a village made from a map file, the machine on its meadow", "0.2.747",
       what="Fresing > Surroundings maker…, Outdoor > Real place…: the invented village that ships with the app read from its "
            "map file (nothing is asked on the network), 300 x 300 m made in steps – ground, streets, crossings, plants, "
            "houses –, stopped halfway first (the project must be as it was), made, the test crane put on the meadow; "
@@ -3495,7 +3495,7 @@ def maker_real_place(ctx):
     return f"{note}; made in {MP.TIMES['all']:.1f} s, longest step {MP.TIMES['longest']:.1f} s; render {info['seconds']} s"
 
 
-@line("maker.real_place_far", "The far land behind a real place: hills, woods, towns and a lake to the horizon", "next",
+@line("maker.real_place_far", "The far land behind a real place: hills, woods, towns and a lake to the horizon", "0.2.747",
       what="Fresing > Surroundings maker…, Outdoor > Real place… > 6 The far land: the invented village with an invented land behind it "
            "(nothing is asked on the network), the ground raised at the square's edge (the land behind must follow without a gap), "
            "Land to the horizon taken off (it must go) and made again; rendered small (processor, draft): judge the join behind the last "
