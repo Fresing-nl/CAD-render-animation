@@ -32,7 +32,8 @@ def picked(context) -> list:
     obs = [ob for ob in (getattr(context, "selected_objects", None) or ()) if ob != act]
     if act is not None and (act.select_get() or not obs):
         obs.insert(0, act)
-    return [ob for ob in obs if ob.get(build.PROP_KIND) in ("part", "assembly") or ob.get(build.PROP_ROOT)]
+    return [ob for ob in obs if ob.get(build.PROP_KIND) in ("part", "assembly") or ob.get(build.PROP_ROOT)
+            or condition.is_workshop(ob)]
 
 
 def machine(context):

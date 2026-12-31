@@ -122,6 +122,19 @@ def numbers(b) -> dict:
     return {k.name: k for k in n.outputs}
 
 
+def workshop_numbers(b, used, full) -> dict:
+    """Map the role's six channels through the approved Used sample. Both ranges clamp."""
+    values = numbers(b)
+    middle, worn = (CO.amounts("THING", level) for level in ("SLIGHT", "WORN"))
+    out = {}
+    for name, sample in used.items():
+        k = {"paint": "edge", "faded": "fade"}.get(name, name)
+        first = b.map(values[k], 0.0, middle[k], 0.0, sample / full)
+        more = b.map(values[k], middle[k], worn[k], 0.0, 1.0 - sample / full)
+        out[name] = b.math("ADD", first, more)
+    return out
+
+
 def _build(ng) -> None:
     from . import rust as rs
     from .materials import _bump, _Nodes
@@ -683,8 +696,15 @@ def _under(scene, holder) -> tuple:
     return root, [ob for ob in obs if ob.name in want], obs, drawn
 
 
+def is_workshop(ob):
+    from . import maker_workshop
+    return ob.type == "MESH" and str(ob.get(maker_workshop.TAG, "")).startswith("small ")
+
+
 def _follow_part(scene, holder) -> int:
     """The parts under a thing as the choices say now; quick when they all know where they sit already."""
+    if is_workshop(holder):
+        return dress(scene, [holder])
     root, mine, obs, drawn = _under(scene, holder)
     if root is None:
         return 0
@@ -797,6 +817,7 @@ def refresh(scene, roots=None) -> int:
     n = sum(follow(scene, r) for r in (build.model_roots(scene) if roots is None else roots))
     if roots is None:
         n += sum(follow_gear(scene, ld) for ld in lifting.plan(scene).loads)
+        n += dress(scene, (ob for ob in scene.objects if is_workshop(ob)))
     return n
 
 
@@ -867,7 +888,7 @@ def clear_inside(scene, kind: str, holder) -> int:
     if kind == "load":
         return 0
     if kind == "scene":
-        tops = build.model_roots(scene)
+        tops = list(build.model_roots(scene)) + [ob for ob in scene.objects if is_workshop(ob)]
     else:
         tops = [holder] if kind == "ob" else members(scene, holder)
     n, tree = 0, logic.Tree(scene)

@@ -58,3 +58,31 @@ def test_gear_reaches_the_picture(scene, kind, args):
     assert CO.EDGE not in ob
     close_up.drop()
     assert ob.data == me and not close_up.forms()
+
+
+def test_selected_fitting_and_its_lamp_leave_together(scene):
+    from fresing_render.blender import maker_workshop as MW, maker_looks_small as MS, workspaces
+    from fresing_render.core import workshop_gen as G, workshop_wall_fittings as S
+
+    workspaces.use_all(scene)
+    MW.forget()
+    ws = G.make("small", "M", 3).ws
+    S.put(ws, "many")
+    MW.new_from(scene, ws)
+    bpy.context.view_layer.update()
+    host, lamp = next((h.ob, t) for h in close_up.hosts(scene) for t in h.things
+                      if t.kind == "fitting" and t.recipe["shape"] == "lamp")
+    other = MS.carriers(scene)[host[MW.TAG]]
+    before = host.data, other.data
+    assert close_up.show([(host, [lamp])]) == 1
+    assert all(close_up.MODIFIER in ob.modifiers for ob in (host, other))
+    assert "fr_lamp_i" in next(iter(close_up.forms().values())).data.attributes
+    condition.set_scene(scene, "SLIGHT")
+    assert CO.VARY in host
+    condition.set_choice(scene, host, "NEW")
+    assert CO.EDGE not in host
+    condition.set_choice(scene, host, "SLIGHT")
+    assert host[CO.EDGE][0] == pytest.approx(CO.amounts("THING", "SLIGHT")["edge"])
+    close_up.drop()
+    assert all(close_up.MODIFIER not in ob.modifiers for ob in (host, other))
+    assert before == (host.data, other.data)

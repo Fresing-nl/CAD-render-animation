@@ -62,6 +62,8 @@ class Thing:
     piece: int | None = None
     instance: bool = False
     slots: list | None = None
+    context: object = None           # transient builder data, never in the saved recipe or key
+    other: tuple | None = None       # matching (object, piece) to hide only if this form succeeds
 
 
 @dataclass(frozen=True)
@@ -404,7 +406,10 @@ def _form(t: Thing, ob, have: dict):
         return got
     was = {k: {i.session_uid for i in getattr(bpy.data, k)} for k in (*_KINDS, "objects", "meshes")}
     try:
-        me = sources()[t.kind].make(dict(t.recipe), _mats(t, ob))
+        recipe = dict(t.recipe)
+        if t.context is not None:
+            recipe["context"] = t.context
+        me = sources()[t.kind].make(recipe, _mats(t, ob))
         if me is None or not len(me.polygons):
             raise RuntimeError("no faces")
     except Exception as exc:  # noqa: BLE001 – a picture with the Normal form rather than none
@@ -515,6 +520,8 @@ def _build(ng, rows) -> None:
     if pieces or copies:
         L.new(rest, join.inputs[0])
     for t, form in rows:
+        if form is None:
+            continue
         info = N.new("GeometryNodeObjectInfo")
         info.transform_space = "ORIGINAL"
         info.inputs["Object"].default_value = form
@@ -581,6 +588,7 @@ def show(rows, in_view: bool = False, steady=()) -> int:
     many things show their form."""
     old = {ob: m for ob, m in _hosts_now(_groups())}
     have, wanted, used, tris, left, n = forms(), {}, set(), 0, 0, 0
+    cuts = {}
     for ob, things in rows:
         got = []
         for t in things:
@@ -595,11 +603,16 @@ def show(rows, in_view: bool = False, steady=()) -> int:
                 used.add(key)
                 tris += _triangles(form.data)
             got.append((t, form, key))
+            if t.other is not None:
+                carrier, piece = t.other
+                cuts.setdefault(carrier, []).append(piece)
         if got:
             sig = hashlib.sha1(json.dumps([[k, np.round(t.M, 6).tolist(), t.piece, t.instance] for t, _f, k in got])
                                .encode()).hexdigest()[:16]
             wanted[ob] = (sig, [(t, f) for t, f, _k in got])
             n += len(got)
+    for carrier, pieces in cuts.items():
+        wanted[carrier] = ("cut " + str(pieces), [(Thing("cut", {}, piece=i), None) for i in pieces])
     if left:
         print(f"Fresing Render: {left} more things would come close: they stay Normal (the picture has enough)")
     by_sig = {g[TAG]: g for g in _groups()}

@@ -12,9 +12,10 @@ def has_choice(ob) -> bool:
     """Is it a thing whose detail can be chosen: one with a Close-up form, or one with a Light version?"""
     if ob is None or ob.type != "MESH" or ob.data is None:
         return False
-    from . import props_scale
+    from . import condition, props_scale
     from . import surroundings as sur
-    return close_up.MARK in ob.data or sur.PROP_TAG in ob or ob.modifiers.get(props_scale.MODIFIER) is not None
+    return (condition.is_workshop(ob) or close_up.MARK in ob.data or sur.PROP_TAG in ob
+            or ob.modifiers.get(props_scale.MODIFIER) is not None)
 
 
 def _of_load(ob, scene):
