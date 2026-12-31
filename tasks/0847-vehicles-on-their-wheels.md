@@ -330,13 +330,81 @@ first stopped because GitHub refused their question whether the installer was bu
 
 # 0847f – Trailer, tracked machines, the crane driving onto site (V10)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – waits: 0847b, 0847c, 0846b · **Area:** new `core/vehicle_combos.py`, `blender/vehicle_combos.py`
+**Who:** worker · **Model:** Opus · effort High · **Status:** waits for the owner's OK on the clip · **Branch:** `claude/wizardly-euler-syo9k8` · **Area:** `core/crane_arrival.py`, `blender/crane_arrival.py`
 
 1. **Trailer:** moved to **0884c** (25 Dec), with steering axles.
 2. **Tracked:** moved to **0868a** (23 Dec).
 3. **The crane drives in:** drive, stop, legs out, boom up, as one ready animation made of ordinary steps that can be changed.
 4. The forklift when 0836f1 has one.
 5. A clip of the crane for the owner's OK.
+
+## Report 0847f (26 Dec 2026)
+
+**What changed.** 8 Lifting plan > Equipment has a button **Drives in and sets up…** for the all-terrain cranes (AT-40 to AT-500, and those from Make a crane…). It makes one
+animation: Ready for the road · Drives in · Legs out · Jacks down · Boom up · (Turns round) · Boom out with Hook down. All are steps and a drive that existed already, so each can be changed;
+nothing new is saved. The crane ends where it stands now. Points 1 and 2 had moved to 0884c and 0868a; point 4 fell away with 0836f1.
+
+- **Which way it comes:** by itself the first free side (left, right, behind): the ground is looked at every 0.2 m under everything the crane passes over. What stands in the way or under a leg
+  is named. A path the user drew is never written over; "Along the path it has" uses it. Made again, the user's own steps stay.
+- **The crane models:** before, a steered tyre went into the frame beyond 5 – 10° (0847b's open point 1). The frame has wheel wells now, the hubs, struts and mudguards leave room, and the struts slide in
+  pockets when the axle moves. All four cranes are made again; numbers, joints, charts and centres of gravity in their files are unchanged.
+- **Crab steering on a drive** (0847b's open point 4): Build keys the crab joint too, so the wheels no longer slide.
+
+**Measured on the 4-core web machine**
+
+| What | Result |
+| --- | --- |
+| Steering from lock to lock (38°), 4 cranes and 6 made ones (smallest, largest, odd) | no tyre or rim touches anything |
+| Clashes, the whole animation of the AT-40 | 0 rows (the drive at every 3rd picture, about 22 min to check in three parts; the first try had 1 row of 0.6 mm: the struts, now in pockets) |
+| Place at the end of the drive | under 1 mm from where the crane was put, AT-40 to AT-500 |
+| Crab steering | every wheel within 1.5° of the way it goes, nose held up to 11° aside |
+| Time: make / Build | AT-40 2.5 s / 2 s for 1,400 pictures; AT-500 7 s / 10 s for 1,628 |
+
+**Decided**
+- For the arrival it steers with every axle (On site); a crane that is already set to On the road keeps that.
+- Legs, jacks and boom take seconds, a real crane takes minutes; the guide says so.
+- The tour's automatic clash check looks at six stretches (`PARTLY`), as for 0847g's long drives.
+
+**Left open**
+- The driver's way is looked at from above: a low roof over the way that is higher than the crane is fine, a beam lower than it is seen as in the way; a sheet without thickness that stands on edge can be missed.
+- A crane already in a project keeps its old shape; place it again for the new one.
+- The AT-40's gear housing has 40 mm to the frame: on very rough ground it can touch.
+
+### Round 2 (28 Dec 2026, `tasks/answers/2026-12-28.md`)
+
+1. **The hook is tied while it drives.** A short sling holds it at the towing eye of the front bumper (two slings on the double hook of the AT-250 and AT-500). Four steps between Jacks down and
+   Boom up: Hook lowered (with Sling slack), **Hook let go**, Hook up again; the sling stays hanging at the bumper. **Ready for the road** ties it too, so it is tied in every drive; a pose of the crane or
+   the lifting plan lets it go. A crane without a front bumper, with the fixed hook, or placed at another size drives as before.
+2. **The camera** stands further off while it goes round the front; it goes closer while the sling comes off. The boom's head is inside the picture at every 20th picture of the film.
+
+| Measured on the 4-core web machine | Result |
+| --- | --- |
+| The sling, all four cranes, 51 shapes each | lies on the hook's steel, never in it by more than 3 mm; ends 0.4 – 0.65 m off the hook; its length changes by up to 10 % while it is taken off |
+| Clashes, AT-40, from the legs to the end (every 3rd picture) and a stretch of the drive | 0 |
+| Place at the end | 0 mm (AT-40, AT-500) |
+
+The new clip (58 s, 1,458 pictures) lies in the private repository, `0847f/clip.mp4`, pushed on 29 Dec and compared there with the file made here; it is no longer on the branch. (On 28 Dec this report
+already said so while it was still being rendered: wrong.) Corrects the table above: its clash row was measured before the last change of the crane
+models; the row here is the final one, except that the drive itself was checked whole (every 3rd picture) before the sling was there.
+
+**Left open:** the sling is not on the 3D web page. On the AT-500 the hook hangs so low while tied that its slings sag a little. The clash check does not know the sling (it is drawn, not a part): its
+own distance to the hook's steel was measured instead.
+
+**Found on the way:** Build said "Two steps move '…' at the same time" when a step ended and the next began exactly half way between two pictures (the end was rounded up, the start down). Any two
+steps on one joint could get it. Such a step now ends on the picture where the next one starts (`animation.frames_of`), with a test; the PC check's own line had shown it. A first mend, inside `frame_of`,
+moved single pictures of other films too: the full run's tests caught it (cable, soil, ready-made camera moves) and it is out again.
+
+**And the Review check** took the jump into "Ready for the road" at the very start for a move of the film and said the boom's hook goes into the cab. A pose the film starts in is no move now
+(`film_walk.walk`), with a test.
+
+**Not of this task:** `tasks/0888/BUS-API.md` had the triangle limits of a branch that is not on `main` yet, so `test_bus_note` was red for everybody. This branch has the same four rows as 0929's
+branch (the code's limits), so both merge without a conflict.
+
+**Full runs of round 2:** the first was overtaken by a newer push; the second red on two (the start pose above, `main`'s bus note); the third (52411972663) red on three tests, all from the first mend in
+`frame_of`, and on a PC check piece that ran out of its 10 minutes on a slow machine: "Learning hub (3 of 6)" took 460 s there, 317 – 441 s in two other branches' runs of that hour without this task. **For the
+lead:** that line is close to the limit for everybody. The fourth is the one to go by.
+
+**Subagents:** none. **Model:** Opus · High: right for the sling (a rope round a hook), more than the steps and texts needed.
 
 ---
 

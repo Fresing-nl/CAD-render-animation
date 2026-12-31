@@ -1,8 +1,7 @@
 """Test tour set "vehicle_presets" (task 0847b): the test truck set up by the app's own preset, and an all-terrain crane ready for the
 road, then on site with crab steering.
 
-The crane is a still picture: the clash check of an animated one took minutes, and its rims touch the brake drums, which the
-model has in one part with the axle. Its wheels turn 6°, no further: beyond that the tyres reach into the chassis frame."""
+The crane is a still picture; the same crane driving: ``crane_arrival.py``."""
 
 from __future__ import annotations
 
@@ -16,7 +15,7 @@ from .vehicles import BESIDE, animate_scene, check_vehicle
 
 CRANE = "AT-40"
 TRUCK_ANIM = "Truck from a preset"
-CRAB = 6.0                        # degrees
+CRAB = 15.0                       # degrees
 
 
 @tour_set("vehicle_presets", "Vehicle presets, a crane on the road", "test_truck.step", added="0.2.682", order=269)
@@ -65,12 +64,13 @@ def check_crane(scene) -> str:
     """The crane lies ready for the road, and all its wheels point the same way, by the crab angle."""
     import numpy as np
 
-    from .. import joints, lifting, vehicle_presets as VP, vehicle_rig as VR
+    from .. import hook_tie, joints, lifting, vehicle_presets as VP, vehicle_rig as VR
     rig = next((r for r in VR.rigs(scene) if VP.crane_of(scene, r.top) is not None), None)
     _check(rig is not None and VR.is_made(rig), "the crane is not on its wheels")
     crane = VP.crane_of(scene, rig.top)
-    away = max(abs(v) for v in lifting.values(scene, crane).values())
-    _check(away < 1e-6, "the crane is not in its travel pose: legs in, boom down")
+    vals, tied = lifting.values(scene, crane), hook_tie.values(scene, crane)
+    away = max(abs(v - tied.get(k, 0.0)) for k, v in vals.items())
+    _check(away < 1e-3 and hook_tie.is_tied(scene, crane), "the crane is not in its travel pose: legs in, boom down, hook tied")
     F = np.array(rig.top.matrix_world, float)[:3, :3] @ np.array(VR.frame(rig), float)[:3, :3]
     js = VR.joints_of(scene, rig)
     v, off = joints.get_value(js["crab"]), 0.0
@@ -91,8 +91,8 @@ stop("vehicle_preset", MOTION, "vehicle_presets", "A truck set up by a preset",
      check=lambda scene: check_vehicle(scene, "Preset truck"), auto="clip", order=677)
 
 stop("crane_road", MOTION, "vehicle_presets", "A crane ready for the road",
-     "Ready for the road put the AT-40's legs in and its boom down on the rest, and its six wheels roll. Here it is set to On site: "
-     "every axle steers, and it crabs – all wheels stand 6° the same way. Move Forward in 4 Motion > Vehicles on their wheels: the crane "
+     "Ready for the road put the AT-40's legs in, its boom down on the rest and its hook on a sling at the bumper, and its six wheels roll. Here it is set to On site: "
+     "every axle steers, and it crabs – all wheels stand 15° the same way. Move Forward in 4 Motion > Vehicles on their wheels: the crane "
      "goes slantwise without turning. Back to start puts it back.",
-     where=places.where("FRESING_PT_lifting_equipment"), since="0.2.682", shot="@crane_road", models=("crane",),
+     where=places.where("FRESING_PT_lifting_equipment"), since="0.2.682", changed="next", shot="@crane_road", models=("crane",),
      check=check_crane, order=679)

@@ -883,7 +883,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0839e | **Sail along a line…: the panel, the line in the view, tour, guide** | worker | Opus · Medium | open – after 0839b, d (c done) | tasks/0839-vessels-that-sail.md |
 | 0843c | **Ready manoeuvres** – alongside, push on at a turbine, turn, tow | worker | Opus · Medium | **his yes (31 Dec): goes in with 1036d** – `claude/blissful-hopper-xg6u6f` | tasks/0843-driving-a-vessel.md |
 | 0846f | **Steering wheel and pedals** (owner's note: a Logitech G920) – a small test on his PC first | owner + worker | Opus · High | running (26 Dec) – `claude/exciting-bohr-2u50v9`: the test program for his PC is made, **waits for the owner's "Wheel result.txt"**; then the wheel · owner 26 Dec: he does not have the wheel at hand, tries it later | tasks/0846-the-drive-tool.md |
-| 0847f | **Trailer, tracked machines, the crane driving onto site** (V10) – clip for his OK | worker | Opus · High | **his yes (31 Dec): goes in with 1036c** – `claude/wizardly-euler-syo9k8` | tasks/0847-vehicles-on-their-wheels.md |
 | 0847g | **The wheels turn when it drives** – joins 0846c's path and 0847a's wheels | worker | Opus · Medium | done – 0.2.682 (26 Dec; this row was stale) | tasks/0847-vehicles-on-their-wheels.md |
 | 0850c | **Study: water that reacts to wheels, legs and piles** (owner 21 and 22 Dec) | worker | Opus · High | brief later (lead) – after 0850a, 0846a, 0847a | tasks/0850-falling-water.md |
 | 0855b | **Pictures that look real with no set-up: Edges that catch the light** | worker | Opus · Medium | **his yes (31 Dec): goes in with 1036e** – `claude/zealous-franklin-uxtsb9` | tasks/0855-looks-with-no-set-up.md |
@@ -1097,6 +1096,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0847f | **An all-terrain crane drives in and sets up** – the hook travels tied to the bumper and comes off after the jacks go down. The wheels have room to steer on all four cranes. See tasks/0847-vehicles-on-their-wheels.md | train |
 | 1035q | **The map is asked for more: building parts, waterfalls, locks, cliffs, steps** – core; tasks/1035-the-whole-world.md | 0.2.751 |
 | 1018x | **No two alike beside one another** – street and square planning, with before and after counts · tasks/1018-buildings-of-every-kind.md | 0.2.751 |
 | 1018u | **Fifteen styles and their core in one, older faults mended**; tasks/1018-buildings-of-every-kind.md | 0.2.750 |

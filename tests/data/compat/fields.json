@@ -21981,6 +21981,18 @@
    ],
    "kind": "derived"
   },
+  "fr_hook_tie": {
+   "files": [
+    "blender/hook_tie.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_hook_tie_mm": {
+   "files": [
+    "blender/hook_tie.py"
+   ],
+   "kind": "derived"
+  },
   "fr_hose_band": {
    "files": [
     "blender/cable_looks.py"
@@ -24040,7 +24052,8 @@
     "blender/lifting_deck.py",
     "blender/props.py",
     "blender/surroundings.py",
-    "blender/ui_floaters.py"
+    "blender/ui_floaters.py",
+    "pccheck/lines/motion.py"
    ],
    "kind": "derived"
   },
