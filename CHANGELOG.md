@@ -5,6 +5,28 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.746 – 31 Dec 2026 – Vehicle doors, steering wheels and mixer movement (0979) · The guide in one piece (1005) · Conflicting units in lifting tables (1016c) · The knuckle cylinder clears the outer boom (1023h)
+
+### Vehicle doors, steering wheels and mixer movement (task 0979)
+
+- Forklift doors swing outwards. A truck with a crew cab and a swap body opens each door on its own hinges and keeps saved opening settings.
+- Truck and van steering wheels face the driver. Light truck rims stay visible from outside.
+- The concrete mixer drum, rollers and chute turn around their own sloping axes.
+
+### The guide in one piece (task 1005)
+
+- The user guide gives clearer button names and steps from the first import to the finished picture, film or 3D page. The workspace table helps you pick the tools for your job, and the quick answers show how to mark and send a draft.
+- The guide and in-app search are checked against the combined set of questions from all ten guide updates.
+
+### Conflicting units in lifting tables (task 1016c)
+
+- **8 Lifting plan** now refuses a sling table that gives two different mass or length units. It names both units and keeps existing slings in place with grey checks if their table version has this problem. The same unit can appear twice.
+- The same check applies to equipment files, including crane charts and shackles, and to conflicting units in chart headings.
+
+### The knuckle cylinder clears the outer boom (task 1023h)
+
+- On the four built-in KB cranes the cylinder now folds the arm without passing through it. The load charts, reach and hook heights stay the same.
+
 ## 0.2.745 – 31 Dec 2026 – More motorway interchanges, sized by the rules (0629f) · Railway turnouts as they are built (0904d)
 
 ### More motorway interchanges, sized by the rules (task 0629f)
