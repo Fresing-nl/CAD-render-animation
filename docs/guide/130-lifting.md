@@ -730,6 +730,8 @@ rope breaks at 4.5 times the line pull or more. The largest hang on **two ropes*
 CC-750 and CC-1600, each with 26 falls per rope (52 in all). As the boom moves, the rope leaves the
 current layer on the drum and follows the grooves of the guide rollers. On a loader crane a second roller at the
 tip brings the rope back to the head sheave when the arm folds.
+The rope also follows the drum and rollers on the **3D web page** when you move a slider or play the Film.
+Export the page again to see this in a file you already shared.
 
 **Saved cranes keep their wheels and rope.** To get the larger wheels and the moving contact points, remove the
 crane and place it again. **Reeve the rope** alone leaves the original wheels in place. Check the hook block

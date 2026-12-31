@@ -2,7 +2,7 @@
 
 The page holds the rope's line as points in the coordinates of a few of the crane's parts and joins them again
 wherever those parts are (``core/web3d_rope.py``, fr_page.js ``setupRopes``). Compared with the rope as Blender works
-it out (its Hook modifiers, before the tube is swept): 0610's tandem beam (two AT-100s, one slider) at five places of
+it out (its hooks and tangents, before the tube is swept): 0610's tandem beam (two AT-100s, one slider) at five places of
 the slider, and one AT-40 with a built animation – a Film – and lead motions of its own; in Python and in Chromium."""
 
 from __future__ import annotations
@@ -34,8 +34,8 @@ PLACES = [10.0, 30.0, 50.0, 75.0, 100.0]
 
 
 def blender_rope(ob) -> np.ndarray:
-    """The rope's line in the world as Blender works it out: the evaluated object with only its hooks on."""
-    tubes = [m for m in ob.modifiers if m.type == "NODES"]
+    """The rope's line in the world as Blender works it out: the evaluated object with only the tube off."""
+    tubes = [m for m in ob.modifiers if m.type == "NODES"][-1:]
     for m in tubes:
         m.show_viewport = False
     bpy.context.view_layer.update()
@@ -76,6 +76,12 @@ def _browser(html):
 
 LINES = ("frPage.tubeLines().filter(t => t.node.name === 'Hoist rope').map(t => ({n: t.count, r: t.r, shown: t.shown, "
          "p: Array.from(t.cp).slice(0, 3 * t.count).map(v => +v.toFixed(5))}))")     # (the probe's answer: 64 KB at most)
+
+
+def _draw(action):
+    """Wait for the requested frame even on a slow software renderer."""
+    return {"eval": "new Promise(resolve => {const frame = frPage.frames; " + action + "; "
+                    "function check(){if (frPage.frames > frame) resolve(0); else requestAnimationFrame(check)} check()})"}
 
 
 def _page_lines(o) -> list:
@@ -138,7 +144,7 @@ def test_each_crane_has_its_rope_and_it_is_small(beam):
         assert len(e["p"]) == 3 * len(ob.data.vertices) == 3 * sum(n for _g, n in e["runs"])
         assert len(json.dumps(e, separators=(",", ":"))) <= BYTES
         assert 0.005 < e["r"] < 0.03 and e["sides"] == 8 and e["metal"] > 0.5
-        assert len(set(e["nodes"])) == 5                   # drum, the two rollers on the boom (0833e), head, block
+        assert len(set(e["nodes"])) == 6  # drum, two roller carriers, head, block and winding
 
 
 @pytest.mark.parametrize("p", PLACES)
@@ -154,12 +160,12 @@ def test_the_beams_ropes_in_a_browser(beam):
     _browser(html)
     steps = []
     for p in PLACES:
-        steps += [{"eval": f"frPage.setMotion({beam['k']}, {p}), 0"}, {"wait": 300}, {"eval": LINES}]
-    o = probe(html, steps, query="soft=0")
+        steps += [_draw(f"frPage.setMotion({beam['k']}, {p})"), {"eval": LINES}]
+    o = probe(html, steps, query="soft=0", size="400x300")
     assert o["ok"], o
     for i, p in enumerate(PLACES):
-        assert len(o["out"][3 * i + 2]) == 4                 # the two hoist ropes, then the two slings
-        lines = o["out"][3 * i + 2][:2]
+        assert len(o["out"][2 * i + 1]) == 4                 # the two hoist ropes, then the two slings
+        lines = o["out"][2 * i + 1][:2]
         assert all(x["shown"] for x in lines)
         assert _worst(_page_lines(lines), beam["want"][p]) <= ROPE_M, p
 
@@ -179,12 +185,12 @@ def single(tmp_path_factory):
     lead_motions.add(sc, "Reach", [lm.Row(slew.name, 0.0, math.radians(70.0), 0, 100),
                                    lm.Row(luff.name, 0.0, math.radians(35.0), 0, 60),
                                    lm.Row(tele.name, 0.0, out_m, 40, 100, "LINEAR"),
-                                   lm.Row(hoist.name, 0.0, 2.0, 20, 90)])
+                                   lm.Row(hoist.name, 0.0, 12.0, 20, 90, "LINEAR")])
     a = sc.fresing.animations.add()
     a.name, a.tail, a.fps = "Crane film", 0.0, "25"
     for name, t0, dur, to, slide in ((slew.name, 0.0, 2.0, math.radians(60.0), False),
                                      (luff.name, 0.5, 2.0, math.radians(30.0), False),
-                                     (tele.name, 1.0, 1.5, out_m, True), (hoist.name, 1.0, 2.0, 1.5, True)):
+                                     (tele.name, 1.0, 1.5, out_m, True), (hoist.name, 1.0, 2.0, 12.0, True)):
         tour._joint_step(a, name, t0, dur, to, slide=slide)
     cam = a.blocks.add()
     cam.kind, cam.camera_mode, cam.start, cam.duration = "CAMERA", "ORBIT", 0.0, 3.0
@@ -196,7 +202,7 @@ def single(tmp_path_factory):
     return m
 
 
-FRAMES = (12, 40, 61)
+FRAMES = (12, 40, 61, 72)
 
 
 def test_a_film_frame_where_blender_has_the_rope(single):
@@ -221,14 +227,21 @@ def test_a_film_frame_where_blender_has_the_rope(single):
     _browser(html)
     steps = [{"eval": "frPage.setFilm(true), frPage.paused = true, 0"}, {"wait": 900}]
     for f in FRAMES:
-        steps += [{"eval": f"frPage.setTime({f / single['fps']}), 0"}, {"wait": 300}, {"eval": LINES}]
-    o = probe(html, steps, query="soft=0")
+        steps += [_draw(f"frPage.setTime({f / single['fps']})"), {"eval": LINES}]
+    # Switch from Film to the slider and cross a layer boundary in both directions.
+    slider = [80., 66.9, 0.]
+    for p in slider:
+        steps += [_draw(f"frPage.setMotion(0, {p})"), {"eval": LINES}]
+    o = probe(html, steps, query="soft=0", size="400x300")
     assert o["ok"], o
     for i, f in enumerate(FRAMES):
-        assert _worst(_page_lines(o["out"][3 * i + 4]), [want[f]]) <= ROPE_M, f
+        assert _worst(_page_lines(o["out"][2 * i + 3]), [want[f]]) <= ROPE_M, f
+    for i, p in enumerate(slider, len(FRAMES)):
+        at = lead.page_places(single["doc"], single["binary"], st["lead"], e["nodes"], [(0, p)])
+        assert _worst(_page_lines(o["out"][2 * i + 3]), [rope.points(e, at)]) <= ROPE_M, p
 
 
-@pytest.mark.parametrize("p", [35.0, 80.0])
+@pytest.mark.parametrize("p", [0.0, 35.0, 66.9, 80.0, 100.0])
 def test_the_single_cranes_slider_moves_its_rope(single, p):
     from fresing_render.blender import animation, joints, lead_motions
     sc, st = single["sc"], single["st"]

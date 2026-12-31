@@ -1531,7 +1531,7 @@
       rd.runs.forEach(function (r) { for (var i = 0; i < r[1]; i++) at.push(r[0]); });
       var spec = { n: n, k: 1, r: +rd.r, sides: +rd.sides || 8, unit: 1 };
       var tb = window.FRTubes.make(spec, { lo: new Float64Array(n * 3), n0: [0, 0, 1], s0: [0] });
-      tb.rope = { on: on, at: at, p: rd.p, m: on.map(function () { return new T.Matrix4(); }), key: null };
+      tb.rope = { rd: rd, on: on, at: at, p: rd.p, m: on.map(function () { return new T.Matrix4(); }), key: null };
       var src = new T.MeshStandardMaterial({ metalness: +rd.metal, roughness: +rd.rough });
       src.color.setRGB(rd.color[0], rd.color[1], rd.color[2]);
       if (ST.rain) {                       // as prepare() makes the file's own looks wet
@@ -1574,6 +1574,37 @@
     }));                                                                                       // [ride]
   }                                                                                            // [ride]
   var ropeInv = new T.Matrix4();
+  // 1023j: common tangents in the head's XZ plane, including rollers the rope passes under
+  // (negative pitch radius). Each row is [carrier, vertex count, centre, radius, lane] in rope order.
+  function ropeLead(rd, matrices, lo) {
+    var wheels = rd.wheels, last = wheels.length - 1, head = matrices[wheels[last][0]];
+    var x = new T.Vector3().fromArray(rd.plumb).transformDirection(head);
+    var axis = new T.Vector3().fromArray(rd.axis).transformDirection(head);
+    var z = new T.Vector3().crossVectors(x, axis).normalize();
+    var centres = wheels.map(function (w) { return new T.Vector3().fromArray(w[2]).applyMatrix4(matrices[w[0]]); });
+    var coil = matrices[matrices.length - 1].elements;
+    var drum = Math.max(wheels[0][3], Math.hypot(coil[0], coil[1], coil[2]) - rd.r);
+    var delta = new T.Vector3(), point = new T.Vector3(), previous, offset = 0;
+    for (var i = 0; i <= last; i++) {
+      var w = wheels[i], radius = i ? w[3] : drum, end = 0;  // leave the head vertically
+      if (i < last) {
+        delta.subVectors(centres[i + 1], centres[i]);
+        var dx = delta.dot(x), dz = delta.dot(z);
+        var cosine = (radius - wheels[i + 1][3]) / Math.hypot(dx, dz);
+        end = Math.atan2(dz, dx) + Math.acos(Math.max(-1, Math.min(1, cosine)));
+      }
+      var turn = i ? previous - end : 0;
+      var sweep = Math.atan2(Math.sin(turn), Math.cos(turn));   // short arc across the angle seam
+      for (var j = 0; j < w[1]; j++) {
+        var a = end + (i ? sweep * (1 - j / (w[1] - 1)) : 0);
+        point.copy(centres[i]).addScaledVector(axis, w[4]).addScaledVector(x, radius * Math.cos(a))
+             .addScaledVector(z, radius * Math.sin(a)).toArray(lo, offset);
+        offset += 3;
+      }
+      previous = end;
+    }
+  }
+
   function updateRope(tb) {
     var R0 = tb.rope, lo = tb.a.lo, key = [], gone = false, i, c;
     tb.node.parent.updateWorldMatrix(true, false);
@@ -1592,6 +1623,7 @@
       var e = R0.m[R0.at[i]].elements, x = R0.p[i * 3], y = R0.p[i * 3 + 1], z = R0.p[i * 3 + 2];
       for (c = 0; c < 3; c++) lo[i * 3 + c] = e[c] * x + e[4 + c] * y + e[8 + c] * z + e[12 + c];
     }
+    if (R0.rd.wheels) ropeLead(R0.rd, R0.m, lo);
     var d = [Math.abs(lo[3] - lo[0]), Math.abs(lo[4] - lo[1]), Math.abs(lo[5] - lo[2])];   // the first ring's turn:
     var k = d[0] <= d[1] && d[0] <= d[2] ? 0 : d[1] <= d[2] ? 1 : 2;                       // the axis most across it
     tb.a.n0 = [+(k === 0), +(k === 1), +(k === 2)];
@@ -2403,7 +2435,7 @@
   // and the lowest ``apply`` (its offsets ride on the joints): nothing below plays it differently.
   var leadMotions = [], leadJoints = [], leadNodes = [], mainNodes = [], leadOn = false, leadPlay = null, leadUsed = 0;
   var jointVal = {};
-  var lmA = new T.Matrix4(), lmB = new T.Matrix4(), lmP = new T.Vector3(), lmQ = new T.Quaternion();
+  var lmA = new T.Matrix4(), lmB = new T.Matrix4(), lmP = new T.Vector3(), lmS = new T.Vector3(), lmQ = new T.Quaternion();
   function ease(kind, p) {                 // core/lead_motions.ease
     p = Math.min(Math.max(p, 0), 1);
     if (kind === 'LINEAR') return p;
@@ -2517,11 +2549,11 @@
       var clip = gltf.animations[jd.clip];
       if (clip) clip.tracks.forEach(function (tr) {
         var n = nodeOf(tr);
-        if (!n.o || (n.what !== 'position' && n.what !== 'quaternion')) return;
+        if (!n.o || (n.what !== 'position' && n.what !== 'quaternion' && n.what !== 'scale')) return;
         var e = restOf(n.o, leadNodes, seen), c = null;
         for (var i = 0; i < e.by.length; i++) if (e.by[i].J === J) c = e.by[i];
         if (!c) { c = { J: J, p: null, q: null }; e.by.push(c); J.parts++; }
-        c[n.what === 'position' ? 'p' : 'q'] = tr.createInterpolant();
+        c[n.what === 'position' ? 'p' : n.what === 'scale' ? 's' : 'q'] = tr.createInterpolant();
       });
       leadJoints.push(J);
     });
@@ -2583,7 +2615,7 @@
         var t = c.J.hi - c.J.lo < 1e-12 ? 0 : Math.min(Math.max((v - c.J.lo) / (c.J.hi - c.J.lo), 0), 1);
         if (c.p) lmP.fromArray(c.p.evaluate(t)); else lmP.copy(e.pos);
         if (c.q) lmQ.fromArray(c.q.evaluate(t)).normalize(); else lmQ.copy(e.quat);
-        lmB.compose(lmP, lmQ, e.scale).multiply(e.inv);      // the joint's move of the world
+        lmB.compose(lmP, lmQ, c.s ? lmS.fromArray(c.s.evaluate(t)) : e.scale).multiply(e.inv);      // the joint's move of the world
         lmA.premultiply(lmB);
       }
       lmA.decompose(e.o.position, e.o.quaternion, e.o.scale);
