@@ -988,7 +988,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1028a | **Things for streets: benches, stops, lamps, signs, cabinets, drains, road works …** (wanted by 1020b) – pictures for his OK | second AI | GPT-6.3 Astra · High | **goes in with 1031c** (his yes 31 Dec) – `task/1028a-street-things` | tasks/1028-things-for-streets-and-land.md |
 | 1028b | **Things for the land: playground, sports, gates, bales, vines, crops …** (wanted by 1020c) – pictures for his OK | second AI | GPT-6.3 Astra · High | **goes in with 1031c** (his yes 31 Dec) – `task/1028b-land-things` | tasks/1028-things-for-streets-and-land.md |
 | 1023b | **… all kinds gone through with it** (findings only) | second AI | GPT-6.3 Astra · High | done – findings (30 Dec), its fix rows read by the lead → 1023e, f: `tasks/1023/FOUND-all.md` | tasks/1023-a-built-thing-checks-itself.md |
-| 1023f | **What the scan found on wheels and rails, mended: tyres, hoses, flaps, rods, lamps** (1023b) | second AI | GPT-6.3 Astra · Medium | **green, read, queued** (31 Dec) – `task/1023f-wheels-and-rail-mended` | tasks/1023-a-built-thing-checks-itself.md |
 | 1023g | **The checker sees more and cries less** (1007j, 1023b; a tool) | second AI | GPT-6.3 Astra · High | **built, read: good; goes in with 1031a** (31 Dec) – `task/1023g-checker-better` | tasks/1023-a-built-thing-checks-itself.md |
 | 1023i | **The lifting plan says where the hook cannot go (1023d)** | second AI | GPT-6.3 Astra · High | **built, read: good; goes in with 1031a** (31 Dec) – `task/1023i-hook-has-room` | tasks/1023-a-built-thing-checks-itself.md |
 | 1023j | **The 3D page's ropes follow too (1023d)** | second AI | GPT-6.3 Astra · Medium | **red (52965427306): two stored lists** – `tasks/answers/2026-12-31.md`, "Afternoon" – `task/1023j-web-ropes` | tasks/1023-a-built-thing-checks-itself.md |
@@ -1083,6 +1082,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1023f | **What the scan found on wheels and rails, mended: tyres, hoses, flaps, rods, lamps** (1023b); tasks/1023-a-built-thing-checks-itself.md | 0.2.749 |
 | 0979 | **What the game trial found in the vehicles**: doors into the cab, steering wheels, two doors with one name, the mixer's axes, a rim inside out; tasks/0976-a-lot-for-the-second-ai.md | 0.2.746 |
 | 1023h | **The knuckle boom's cylinder goes round the outer boom** (1023b); tasks/1023-a-built-thing-checks-itself.md | 0.2.746 |
 | 1005 | **The guide in one piece** (0995 a – j together, both searches); tasks/1005-the-guide-in-one-piece.md | 0.2.746 |
