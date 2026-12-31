@@ -98,7 +98,7 @@ def test_parts_stay_in_their_place(kind, size, drive):
     assert not refused
     for st in stands:
         m = shape(st.part, st.place.slot, kind, size, drive)
-        assert R.misplaced(st.part, st.place, r) == []
+        assert R.misplaced(st.part, st.place, r, model=m) == []
         for p in m.parts:
             assert not kit.loops(kit.weld(p.V, p.T)[1]), f"{st.part.id}: {p.name} is open"
             assert p.mat in looks.KEYS and p.name == p.name.upper()

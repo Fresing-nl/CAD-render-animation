@@ -32,8 +32,8 @@ def test_fit_and_travel(kind, size, drive):
             slot, p = st.place.slot, st.place
             if slot not in choices:
                 continue
-            assert not room.misplaced(st.part, p, r)
             m = st.part.make(st.v.at("full", True))
+            assert not room.misplaced(st.part, p, r, model=m)
             n = kit.triangles(m.parts)
             assert 0 < n <= 45_000
             total += n

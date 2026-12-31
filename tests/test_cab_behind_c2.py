@@ -44,8 +44,8 @@ def test_sets_fit(kind, size):
         assert [s.v.key() for s in lhs] == [s.v.key() for s in rhs]
         total = 0
         for st in lhs:
-            assert room.misplaced(st.part, st.place, left, st.v) == []
             m = st.part.make(st.v.at("full", True))
+            assert room.misplaced(st.part, st.place, left, st.v, model=m) == []
             assert all(p.mat in looks.KEYS and p.name.isupper() for p in m.parts)
             assert all(np.isfinite(p.V).all() and np.isfinite(p.N).all() for p in m.parts)
             assert 0 < kit.triangles(m.parts) <= modular.FULL_MOST["behind"]

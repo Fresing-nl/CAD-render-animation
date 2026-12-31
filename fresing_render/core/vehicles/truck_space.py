@@ -426,9 +426,9 @@ class Layout:
         """The free stretches of the frame's sides; a crane has its own piece of the truck to itself, its support legs hang there."""
         free = self.between_wheels()
         # The bottle rack occupies the full frame width, including the space for a brush motor.
-        for t, _, _, x in self.behind:
+        for t, _, own, x in self.behind:
             if t.id == "hydrogen":
-                end = x - t.room(None) - BESIDE
+                end = x - t.room(values(t, own, self.facts(gap=0.0))) - BESIDE
                 free = [(min(a, end), b) for a, b in free if min(a, end) - b > .05]
         if self.crane:
             a, b = self.crane_x + BESIDE, self.crane_x - self.crane.room(self.crane_v) - BESIDE

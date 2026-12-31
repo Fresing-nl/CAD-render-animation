@@ -246,7 +246,10 @@ def left(b, k):
     xe = x1 - .02
     if b.v._got.get("under", False):
         return left_low(b, k, cyl, p)
-    pts = [(xe, ym, zm), (xe + .050, ym + .002, zm + .012), (xe + .085, ym + .006, zm + .055), (xe + .090, ym + .010, zm + .120), (xe + .115, ym + .012, zm + .165), (xe + .165, ym + .012, zm + .180)]
+    # The low floor uses a shorter elbow. The cooler picks up this same
+    # port, including the tilt of the mounted engine.
+    rise = .11 if b.v._got.get("low_elbow") else .18
+    pts = [(xe, ym, zm), (xe + .050, ym + .002, zm + .012), (xe + .085, ym + .006, zm + .055), (xe + .090, ym + .010, zm + min(.120, rise-.03)), (xe + .115, ym + .012, zm + rise-.015), (xe + .165, ym + .012, zm + rise)]
     b.ports["charge_in"] = pts[-1]
     if k.cover != "single":
         D.pipe(b, "CHARGE AIR PIPE", "cast_alu", pts, .047, 18, 6)

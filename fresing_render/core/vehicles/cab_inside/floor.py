@@ -34,12 +34,16 @@ def make(v, style):
         # Leave the centre open under the removable tunnel. The inner return
         # of its 24 mm walls sits over an 8 mm lip on each side of the pan.
         edge = v.tunnel_half - .016
-        shape = manifold(layer) - box(.014, v.deep - .010, -edge, edge, -.05, .07)
+        start = v.transition if v.tunnel_half > .40 else 0.
+        shape = manifold(layer) - box(start or .014, v.deep, -edge, edge, -.05, .07)
+        if start:
+            shape -= box(.014, start + .001, -.354, .354, -.05, .07)
         if v.rise:
             # Fold the pan up round the suspension. Leave the underside open to the chassis.
             # The tunnel is open below, including above the inverter on the low deck.
             for sign in (-1, 1):
-                y0, y1 = (0.379, 0.633) if sign > 0 else (-0.633, -0.379)
+                inside = max(.379, v.tunnel_half + .004)
+                y0, y1 = (inside, .633) if sign > 0 else (-.633, -inside)
                 end = v.deep - 0.075
                 start = v.start + .064   # beyond the rail release at full forward travel
                 well = box(start, end, y0, y1, -0.040, v.rise)
@@ -96,5 +100,5 @@ MODULES = finishes(
     "floor",
     make,
     ("rubber mats", "bound carpet", "stitched carpet"),
-    ("profile", "tunnel_half", "heel_x", "driver_y", "rise", "pan_depth", "start"),
+    ("profile", "transition", "tunnel_half", "heel_x", "driver_y", "rise", "pan_depth", "start"),
 )

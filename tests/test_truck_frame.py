@@ -436,3 +436,19 @@ def test_no_mudguard_stands_out():
             if p.kind == "axle":
                 for q in modular.model_of(p, "light", False, F.BUDGET).parts:
                     assert np.abs(np.asarray(q.V)[:, 1]).max() <= 1.275, q.name
+
+
+def test_side_gear_and_tank_clearance():
+    gas = truck("site", axles="6x2_steered", body="tank_gas", body_style="propane")
+    sweep = truck("site", axles="6x4", body="sweeper", behind=["hydrogen"], right=[["sweep_gear", {"pose": "down"}]])
+    for sp in (gas, sweep):
+        assert in_one_place(sp) == []
+
+
+@pytest.mark.parametrize("cab,body,load", [("long_round", "container", "c20"), ("electric", "swap", "box")])
+def test_bed_must_be_empty_for_loader(cab, body, load):
+    empty = truck(cab, body=body, body_kind="none", crane="loader", crane_at="behind_cab", crane_size="xs", crane_pose="bed")
+    with pytest.raises(ValueError, match="Fold the loader"):
+        V.change(empty, body_kind=load, crane_pose="bed")
+    loaded = V.change(empty, body_kind=load)
+    assert V.value(loaded, "body_kind") == load and in_one_place(loaded) == []

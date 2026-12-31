@@ -41,9 +41,9 @@ def test_front_sets(kind, size):
                 m, why = room.choose(place, slot+"_"+grade)
                 assert m and not why
                 v = room.values_at(m, place, r).at("full", True)
-                faults = room.misplaced(m, place, r, v)
-                assert not faults, (kind, size, grade, slot, faults)
                 model = m.make(v)
+                faults = room.misplaced(m, place, r, v, model=model)
+                assert not faults, (kind, size, grade, slot, faults)
                 count = kit.triangles(model.parts)
                 assert 0 < count <= 45000
                 total += count * (2 if place.pair else 1)

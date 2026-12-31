@@ -64,17 +64,17 @@ class Support(Module):
 _PORTS = {}
 
 
-def ports(engine: Module) -> tuple:
+def ports(engine: Module, low_elbow=False) -> tuple:
     """((name, x, y, z), …) of an engine or a gearbox in its own coordinates, upright: charge_in, charge_out, water_in, water_out, air, exhaust, fan,
     foot_1 …, eye_1 …"""
     # Modules include mutable motion metadata. Keep the instance alongside its
     # measurement so a replacement on the shelf cannot reuse stale ports.
-    key = engine.role, engine.id, engine.version
+    key = engine.role, engine.id, engine.version, low_elbow
     if key in _PORTS and _PORTS[key][0] is engine:
         return _PORTS[key][1]
     from . import kit
     with kit.at_level("near"):
-        engine.make(values(engine, {}, {"colour": "grey", "condition": "clean", "rail": RAIL, "lever": True}).at("near", False))
+        engine.make(values(engine, {}, {"colour": "grey", "condition": "clean", "rail": RAIL, "lever": True, "low_elbow": low_elbow}).at("near", False))
     measured = tuple((k, *(round(float(q), 4) for q in p)) for k, p in sorted(getattr(engine.make, "ports", {}).items()))
     _PORTS[key] = engine, measured
     return measured
@@ -229,6 +229,9 @@ class Drive:
     def pieces(self, full=False) -> list:
         lay, e, g, z = self.lay, self.engine, self.gearbox, self.lay.frame_z
         own = {"colour": lay.one("engine_colour"), "condition": lay.one("engine_state"), "rail": RAIL, "lever": False, "open": False, "under": not full and lay.one("engine_seen") != "whole", "tilt": 0.0 if e.unit else TILT}
+        stepped = full and lay.room.kind in ("town", "site", "long_square")
+        if stepped:
+            own["low_elbow"] = True
         at = (self.joint(), 0.0, round(z + self.height(e), 4))
         out = [Piece(e, values(e, {}, {**own, "transfer": bool(lay.axles.pulls[0])}), at, kind="engine_below" if own["under"] else "engine")]
         # An electric axle draws its own motors on the beam. The electronics
@@ -252,5 +255,9 @@ class Drive:
         if e.fan_r:
             m = self.shelf.get("shape", "cooling")
             top = min(lay.cab.engine_room - .03, 2 * e.fan_r + .10 + LOWEST) if own["under"] else 2 * e.fan_r + .12 + LOWEST
-            out.append(Piece(m, values(m, {}, {**own, "ports": pipes(ports(e)) if e.unit else leaned(pipes(ports(e))), "fan_r": e.fan_r, "cooler_w": .68, "cooler_x": round(.93 - at[0], 4), "cooler_z": (round(LOWEST - self.height(e), 4), round(top - self.height(e), 4))}), at, kind="cooling_below" if own["under"] else "cooling"))
+            if full and lay.room.dash > 0:
+                # Cab over engine. Above the radiator allow for the header tank
+                # with its cap (193 mm), the tunnel lid (36 mm) and 11 mm play.
+                top = min(top, lay.drop + lay.room.tunnel_top - z - .240)
+            out.append(Piece(m, values(m, {}, {**own, "ports": pipes(ports(e)) if e.unit else leaned(pipes(ports(e, stepped))), "fan_r": e.fan_r, "cooler_w": .68, "cooler_x": round(.93 - at[0], 4), "cooler_z": (round(LOWEST - self.height(e), 4), round(top - self.height(e), 4))}), at, kind="cooling_below" if own["under"] else "cooling"))
         return out

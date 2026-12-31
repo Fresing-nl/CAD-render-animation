@@ -99,7 +99,7 @@ def places(r):
     # Two strips below the brow and a short passenger-side return. Keep at least 60 mm
     # above the driver's horizontal sight line, including the lowest tip of any fringe.
     brow = r.screen_high-.012
-    for name, y, w in (("visor", .43, .40), ("header", -.14, .72), ("pillar", -.84, .25)):
+    for name, y, w in (("visor", .46, .46), ("header", -.14, .72), ("pillar", -.84, .25)):
         y = y*h
         a = float(r.ahead(abs(y)+w/2, brow))-.05
         add(name, (a, y, brow), (.082, w, max(0., min(.186, brow-r.eye[2]-.06))), "Header clip")
@@ -277,7 +277,7 @@ def prepare(lay):
 
 def make(v):
     thing = catalogue()[v.thing]
-    d = Drawing(v.tint)
+    d = Drawing(v.tint, getattr(v, "crowded", False))
     depth, width, height = thing.size
     thing.draw(d)
     d.node = "body"
@@ -332,8 +332,11 @@ def pieces(lay, base):
     cab = next(p for p in base if p.kind == "cab")
     r = lay.room
     out = [q for q in base if not (q.prefix == "in_things." and lay.one("in_things") == "standard")]
+    # Keep the fittings and all the names in a packed cab. Tiny lettering
+    # and knurling then use the same face colours with fewer facets.
+    crowded = len(lay.cab_fittings) > 16 or sum(len(q.own.get("glyphs", ())) for q in lay.cab_fittings) > 80
     for i, q in enumerate(lay.cab_fittings):
-        data = dict(q.own)
+        data = dict(q.own, crowded=crowded)
         prefix = f"in_things_{i}."
         if q.key == "plate":
             module = modular.Module("cab_name_plate", "Windscreen name plate", plates.make, full=True)

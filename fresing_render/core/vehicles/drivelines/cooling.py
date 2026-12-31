@@ -79,8 +79,10 @@ def cooling(v):
             e = np.array([xr - .030, -y1 + .035, z])
             D.pipe(b, "WATER HOSE", "rubber", n1(a, a + [.05, -.02, 0], [(a[0] + e[0]) / 2, -.268, a[2] * .6 + z * .4], [e[0] - .06, -.272, z], e), .024, 14, 5, True)
     elif "water_out" in P and not v.under:
+        # Keep the hose beside the ring instead of arching over the cover.
+        over = -.030 if v._got.get("low_elbow") else .065
         a, e = P["water_out"], np.array([xr - .030, -y1, top - .12])
-        D.pipe(b, "WATER HOSE", "rubber", n1(a, a + [.020, 0, .050], [fan[0] - .080, -.24, fan[2] + r - .01], [fan[0] + .03, -.23, fan[2] + r + .065], e + [-.09, .03, .02], e), .030, 14, 5, True)
+        D.pipe(b, "WATER HOSE", "rubber", n1(a, a + [.020, 0, .050], [fan[0] - .080, -.24, fan[2] + r + min(-.01, over)], [fan[0] + .03, -.23, fan[2] + r + over], e + [-.09, .03, .02], e), .030, 14, 5, True)
     if "water_in" in P and "charge_in" in P:
         a, e = P["water_in"], np.array([xr - .030, -y1, zc - H / 2 + .13])
         D.pipe(b, "WATER HOSE", "rubber", n1(a, a + [.012, -.010, -.05], [fan[0] - .085, -W / 2 + .035, min(a[2] - .15, fan[2] - r + .02)], [(fan[0] + xr) / 2, -W / 2 + .022, e[2] + .01], e), .030, 14, 5, True)
@@ -125,4 +127,4 @@ def treatment(v):
     return b.done()
 
 
-MODULES = (Shape("cooling", "Coolers", cooling, asks=("ports", "fan_r", "cooler_w", "cooler_z", "cooler_x", "under", "condition")), Shape("treatment", "Exhaust treatment", treatment, asks=("condition",)))
+MODULES = (Shape("cooling", "Coolers", cooling, asks=("low_elbow", "ports", "fan_r", "cooler_w", "cooler_z", "cooler_x", "under", "condition")), Shape("treatment", "Exhaust treatment", treatment, asks=("condition",)))

@@ -1,5 +1,9 @@
 # 1017j – The truck cab in one
 
+**31 Dec · 15:12 UTC** Both runs of 500 trucks passed, as did the 200 mixed cab choices. The four long neon signs in a packed sleeper now fit the triangle limit. I’m checking the lower engine covers and the timing of the tests.
+![Bunk](../../1017_page/j/bunk.jpg) ![Night](../../1017_page/j/night.jpg) ![Hatch](../../1017_page/j/hatch.jpg)
+![Work](../../1017_page/j/work.jpg) ![Comfort](../../1017_page/j/comfort.jpg) ![Show](../../1017_page/j/show.jpg)
+
 **31 Dec · 14:57 UTC** Comfort from the driver's seat and through both open doors. The sleeper tests passed. I’m checking the clearance above the radiator in the lower cabs.
 ![Driver](../../1017_page/j/eye.jpg) ![Left](../../1017_page/j/left.jpg) ![Right](../../1017_page/j/right.jpg)
 

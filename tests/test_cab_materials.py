@@ -1,4 +1,6 @@
 """1017l · Cabinet of finishes, piece contract and the actual render graphs."""
+
+SECS = 37      # until a run has recorded it (task 1022)
 import json
 
 import bpy

@@ -39,8 +39,8 @@ def test_all_furniture_fits(kind, size):
                 if st.place.slot not in want:
                     continue
                 assert st.part.choice == want[st.place.slot]
-                assert not room.misplaced(st.part, st.place, r)
                 model = st.part.make(st.v.at("full", True))
+                assert not room.misplaced(st.part, st.place, r, model=model)
                 assert 0 < kit.triangles(model.parts) <= 45_000
                 total += kit.triangles(model.parts)
                 assert {p.node for p in model.parts} - {"body"} == set(model.doors)

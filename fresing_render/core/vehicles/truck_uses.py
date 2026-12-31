@@ -373,6 +373,11 @@ def random_truck(seed: int, hold: Optional[dict] = None, designs: Optional[tuple
         n = pick(s, "way", [(n, w.weight) for n, w in enumerate(u.ways) if (i, n) in ways])
         got = _throw(s, k, u, u.ways[n], H, ok)
         if got is not None:
+            # One independent draw. It must not move any earlier choice or redraw
+            # the cab when the user asks for fresh paint on the same truck.
+            if H.version >= 6 and got["kind"] == "truck":
+                finishes = H.among("cab_set", {"work": 6, "comfort": 3, "show": 1})
+                got["cab_set"] = pick(seed, "cab set", list(finishes.items()))
             return _dress(seed, got, u, H)
     raise ValueError("No vehicle fits what is held")
 

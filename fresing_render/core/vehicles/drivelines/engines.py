@@ -12,7 +12,7 @@ AUTO, HEAVY = ("auto_12", "auto_12_retarder", "automatic", "manual"), ("auto_12"
 
 def _in_line(i, needs_tyre=0.0, boxes=AUTO, weight=0):
     k = inline.KINDS[i]
-    return Engine(i, k.label, inline.engine(i), weight=weight, asks=ASKS, mass=k.mass, sort="gas" if k.fuel == "gas" else "diesel", top=k.top, fan_r=k.fan, half=k.wide, deep=k.pan, long=k.L, boxes=boxes, tyre=needs_tyre)
+    return Engine(i, k.label, inline.engine(i), weight=weight, asks=ASKS + ("low_elbow",), mass=k.mass, sort="gas" if k.fuel == "gas" else "diesel", top=k.top, fan_r=k.fan, half=k.wide, deep=k.pan, long=k.L, boxes=boxes, tyre=needs_tyre)
 
 
 MODULES = (

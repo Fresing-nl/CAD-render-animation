@@ -41,11 +41,12 @@ def make(v, style):
     # since the rounded slot height can leave a visible gap under a foot.
     floor = v.floor*1000
     for sign in (-1, 1):
-        q = sign*(driver+180)
+        # Raised wells shift the pedals outboard. Give their shoes a clear swing.
+        q = sign*(min(860, half - 33) if v.rise else driver+180)
         add(box("DASH SUPPORT", "chassis", (35, q, (floor-166)/2), (23, 36, -floor-178), 4))
-        add(box("DASH FOOT", "chassis", (31, q, floor+4), (36, 103, 9), 2))
+        add(box("DASH FOOT", "chassis", (31, q, floor+4), (36, 62 if v.rise else 103, 9), 2))
         for end in (-1, 1):
-            add(rod("DASH FOOT BOLT", "steel", [(30, q+end*36, floor+7), (30, q+end*36, floor+14)], 7, 6))
+            add(rod("DASH FOOT BOLT", "steel", [(30, q+end*(21 if v.rise else 36), floor+7), (30, q+end*(21 if v.rise else 36), floor+14)], 7, 6))
         add(box("DASH END BRACKET", "steel", (34, sign*(half-12), -144), (34, 9, 103), 3))
         add(box("DASH END CAP", "black", (27, sign*(half-5), -106), (46, 8, 177), 3))
         for z in (-55, -166):
@@ -163,4 +164,4 @@ def make(v, style):
     return Model(ps, doors=doors)
 
 
-MODULES = tuple(families("dashboard", make, ("front", "driver_y", "hand", "dash", "tunnel_high", "floor"), original="plain_dashboard"))
+MODULES = tuple(families("dashboard", make, ("front", "driver_y", "hand", "dash", "tunnel_high", "floor", "rise"), original="plain_dashboard"))

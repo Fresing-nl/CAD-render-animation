@@ -12,23 +12,30 @@ def mm(p):
 
 
 class Drawing:
-    def __init__(self, tint):
+    def __init__(self, tint, crowded=False):
+        self.crowded = crowded
         self.parts, self.lamps, self.doors = [], [], {}
         self.tint = tint
         self.node = "body"
 
     def box(self, name, mat, size, at, r=1, seg=2):
         # A second facet is lost below a millimetre on the small fittings.
+        if self.crowded:
+            seg = 1 if r >= 3 else 0
         if r <= 3:
             seg = min(seg, 1)
         self.parts.append(kit.rbox(name, mat, mm(size), mm(at), r*.001, seg if r else 0, self.node))
         return self.parts[-1]
 
     def pipe(self, name, mat, path, r=1, n=8, loop=False):
+        if self.crowded:
+            n = min(n, 5)
         self.parts.append(kit.tube(name, mat, mm(path), r*.001, n, self.node, closed=loop))
         return self.parts[-1]
 
     def lathe(self, name, mat, profile, at=(0, 0, 0), axis="z", loop=False, sides=24):
+        if self.crowded:
+            sides = min(sides, 10)
         q = kit.revolve(name, mat, mm(profile), sides, axis, node=self.node, closed=loop)
         self.parts.append(q.moved(t=mm(at)))
         return self.parts[-1]
@@ -87,6 +94,9 @@ def print_on(d, word, mat, at, width, height, face="-x", style="block", thicknes
 def stitch(d, a, b, mat="cab_cream", pitch=5):
     """A lockstitch row with small gaps at the needle holes."""
     a, b = np.array(a), np.array(b)
+    if d.crowded:
+        d.pipe("STITCHING", mat, (a, b), .31, 4)
+        return
     count = max(1, round(np.linalg.norm(b-a)/pitch))
     step = (b-a)/count
     thread = [kit.tube("STITCHING", mat, mm([a+i*step, a+(i+.73)*step]), .00031, 4, d.node)

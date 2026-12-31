@@ -121,14 +121,28 @@ def accessory_model():
     return model
 
 
-def inside_count(room):
-    return sum((2 if st.place.pair else 1) * kit.triangles(st.part.make(st.v.at("full", True)).parts)
-               for st in cab_room.filled(room)[0] if st.place.slot in cab_room.INSIDE)
+@pytest.fixture(scope="module")
+def inside_count():
+    # The 38 placements share many shapes. Keep just the triangle counts.
+    counts = {}
+
+    def count(room):
+        total = 0
+        for st in cab_room.filled(room)[0]:
+            if st.place.slot not in cab_room.INSIDE:
+                continue
+            key = st.part.id, st.v.key()
+            if key not in counts:
+                counts[key] = kit.triangles(st.part.make(st.v.at("full", True)).parts)
+            total += (2 if st.place.pair else 1) * counts[key]
+        return total
+
+    return count
 
 
 @pytest.mark.parametrize("kind,size", CABS)
 @pytest.mark.parametrize("side", ("left", "right"))
-def test_every_mount_and_cab(kind, size, side, accessory_model):
+def test_every_mount_and_cab(kind, size, side, accessory_model, inside_count):
     from fresing_render.core.vehicles import cab_things as C
     from itertools import combinations
     r = cab_room.room(kind, size, side)
@@ -215,7 +229,7 @@ def test_short_bonnet_keeps_explicit_tray_free():
             assert "tray" in bad[0][1]
 
 
-def test_four_long_engraved_plates_and_repeated_accessories(accessory_model):
+def test_four_long_engraved_plates_and_repeated_accessories(accessory_model, inside_count):
     from fresing_render.core.vehicles import cab_things as C
     r = cab_room.room("long_round", "high")
     letter = max(C.plates.TEXT.letters, key=lambda c: sum(b.bit_count() for b in C.plates.rows(c)))

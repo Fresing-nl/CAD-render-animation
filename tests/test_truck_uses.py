@@ -171,3 +171,11 @@ if __name__ == "__main__" and "--record" in sys.argv:
         raise SystemExit(f"version {U.VERSION} is written already; once it is on main it does not change (--again: before that)")
     have[str(U.VERSION)] = digest(U.VERSION)
     json.dump(have, open(KEPT, "w"), indent=0)
+
+
+def test_a_whole_cab_from_version_six():
+    for earlier, now in zip(trucks(12, {"version": 5}), trucks(12, {"version": 6})):
+        assert "cab_set" not in earlier
+        assert now.pop("cab_set") in ("work", "comfort", "show")
+        assert now == earlier
+    assert trucks(1, {"cab_set": "comfort"})[0]["cab_set"] == "comfort"

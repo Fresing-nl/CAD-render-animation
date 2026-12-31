@@ -47,7 +47,7 @@ def light_colour(key):
 
 
 def make(v):
-    d = Drawing(v.ink)
+    d = Drawing(v.ink, getattr(v, "crowded", False))
     w, h = WIDTH[v.size], 64
     form = v.form
     pennant = form == "pennant"
@@ -105,7 +105,12 @@ def make(v):
         d.parts.append(kit.solid(title, bg, cut))
         return d.model()
     if form == "neon":
-        text = neon(d, ink)
+        if d.crowded:
+            # At this size the glow reads as a single raised luminous face.
+            text = kit.solid("NAME LETTERS", v.ink, kit.prism(ink, kit.FRONT, .006, .0067))
+            d.parts.append(text)
+        else:
+            text = neon(d, ink)
         d.lamp("cab_neon", [text], light_colour(v.ink), (1, 0, 0))
     else:
         front = .005 if pennant else .006

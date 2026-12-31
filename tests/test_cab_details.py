@@ -1,4 +1,6 @@
 """1017s. Check the meshes, including features hidden in a frontal view."""
+
+SECS = 52      # until a run has recorded it (task 1022)
 from types import SimpleNamespace
 
 import bpy  # noqa: F401
