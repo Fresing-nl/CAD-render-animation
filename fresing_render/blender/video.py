@@ -212,9 +212,12 @@ def finish_test_frame(scene, anim, frame: int, path: str, size, watermark: bool 
                      wm_logo_file=fin.wm_logo_file, wm_place=fin.wm_place, wm_tint=fin.wm_tint,
                      label_track={1: draws} if draws else {}, lift_track=lift, captions_on=fin.captions_on,
                      label_px=C.font_px(size[1], scene.fresing.callout_size))
-    if not (only.logo_on or only.watermark or only.wm_logo_file or only.label_track or only.lift_track):
+    only.caption_first = frame
+    steps = captions_of(anim, scene) if only.captions_on else []
+    if not (only.logo_on or only.watermark or only.wm_logo_file or only.label_track or only.lift_track
+            or brand.plan(only, 1, fps, steps).captions):
         return False
-    finish_picture(path, only)
+    finish_picture(path, only, fps=fps, steps=steps)
     return True
 
 
@@ -238,8 +241,16 @@ def steps_of(anim) -> list[tuple[str, float, float]]:
             if b.enabled and b.name.strip()]
 
 
+CAPTIONS: list = []                 # [fn(scene, anim) -> [(text, start, end)]]: more captions (task 0879b: the cable run's track speeds)
+
+
 def change_captions(anim, scene=None) -> list[tuple[str, float, float]]:
-    """(text, start, end) of the tool-change captions (task 0041): G-code steps with 'Caption at tool changes'."""
+    """(text, start, end) of the tool-change captions (task 0041: G-code steps with 'Caption at tool changes') and of ``CAPTIONS``."""
+    more = [c for fn in CAPTIONS for c in fn(scene or anim.id_data, anim)]
+    return _tool_captions(anim, scene) + more
+
+
+def _tool_captions(anim, scene=None) -> list[tuple[str, float, float]]:
     if not any(b.enabled and b.kind == "GCODE" and b.gcode_tc_caption for b in anim.blocks):
         return []
     from . import toolchange
@@ -259,18 +270,13 @@ def captions_of(anim, scene=None) -> list[tuple[str, float, float]]:
 def for_piece(fin: Finishing, first: int, fps: int) -> Finishing:
     """Task 0513 (V2): a piece of the film is a check – no title card, end card, picture cards or music; the logo,
     captions, labels and watermark stay. Task 0514: the e-mail clip is a piece WITH its cards (``keep_cards``)."""
+    fin.caption_first = first
     if fin.keep_cards:
         return fin
     fin.title_on = fin.end_on = False
     fin.cards = []
     fin.music = None
     return fin
-
-
-def steps_for_piece(steps: list[tuple[str, float, float]], first: int, fps: int) -> list[tuple[str, float, float]]:
-    """The captions' times counted from the piece's first frame (a caption that ended before it is left out)."""
-    off = (first - 1) / max(1, fps)
-    return [(t, max(0.0, a - off), b - off) for t, a, b in steps if b - off > 0]
 
 
 def warnings_for(scene, anim=None) -> list[str]:
@@ -737,9 +743,9 @@ def _scaled(px, w: int, h: int):
 # ---------------------------------------------------------------------------
 
 
-def finish_picture(path: str, fin: Finishing, file_type: str = "PNG") -> None:
-    """Put the logo and the watermark on a finished picture file (in place)."""
-    if not (fin.logo_on or fin.watermark or fin.wm_logo_file or fin.label_track or fin.lift_track):
+def finish_picture(path: str, fin: Finishing, file_type: str = "PNG", *, fps=1, steps=None) -> None:
+    """Put the overlays on a still or the selected frame of a Time test."""
+    if not (fin.logo_on or fin.watermark or fin.wm_logo_file or fin.label_track or fin.lift_track or steps):
         return
     img = bpy.data.images.load(path, check_existing=False)
     try:
@@ -761,8 +767,8 @@ def finish_picture(path: str, fin: Finishing, file_type: str = "PNG") -> None:
                          watermark_size=fin.watermark_size, watermark_opacity=fin.watermark_opacity,
                          wm_logo_file=fin.wm_logo_file, wm_place=fin.wm_place, wm_tint=fin.wm_tint,
                          label_track=fin.label_track, label_px=fin.label_px, label_dir=work,
-                         lift_track=fin.lift_track, captions_on=fin.captions_on)
-        build_sequence(enc, [path], size, 1, only)
+                         lift_track=fin.lift_track, captions_on=fin.captions_on, caption_first=fin.caption_first)
+        build_sequence(enc, [path], size, fps, only, steps)
         enc.frame_start = enc.frame_end = 1
         im = r.image_settings
         try:

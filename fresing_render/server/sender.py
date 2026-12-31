@@ -14,16 +14,19 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import sys
+import tempfile
 import time
-import zlib
 
 if __package__:
     from . import parts as P
+    from .share import direct, stamp
     from .client import Away, Damaged, Gone, Refused, Server
 else:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import parts as P
+    from share import direct, stamp
     from client import Away, Damaged, Gone, Refused, Server
 
 qs, qw = P.core("queue_store"), P.core("queue_words")
@@ -31,6 +34,7 @@ picture_file, customer, locations = P.core("picture_file"), P.core("customer"), 
 
 LOOK = float(os.environ.get("FRESING_SENDER_LOOK") or 1.0)       # s between two looks at the server
 LACK = float(os.environ.get("FRESING_SENDER_LACK") or 180.0)     # s a finished job waits for files the server cannot give
+RECEIPT = ".fresing-received.json"
 RUN = "server_run.json"
 LEFT = "fresing_server_left.json"        # beside the settings file: runs to stop that could not be told so yet
 ENDS = ("DONE", "FAILED", "STOPPED")
@@ -49,12 +53,19 @@ def read_json(path: str, other):
 
 def write_json(path: str, data, tries: int = 25) -> bool:
     """Windows refuses the swap while the app reads the file: tried again."""
+    if not direct(path):
+        return False
     for _ in range(tries):
         try:
-            with open(path + ".tmp", "w", encoding="utf-8") as fh:
-                json.dump(data, fh, indent=1)
-            os.replace(path + ".tmp", path)
-            return True
+            fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path) or ".")
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                    json.dump(data, fh, indent=1)
+                os.replace(tmp, path)
+                return True
+            finally:
+                if os.path.exists(tmp):
+                    os.remove(tmp)
         except OSError:
             time.sleep(0.2)
     return False
@@ -176,7 +187,10 @@ class Sender:
             old = before.get(jid) or {}
             self.status["jobs"][jid] = old if old.get("status") in ENDS else \
                 {"status": "WAITING", "progress": 0.0, "message": "Waiting", "output": ""}
-        self.keep_there = False
+        self.keep_there = bool(self.note.get("keep")) or any(
+            st["status"] in ("STOPPED", "FAILED") for st in self.status["jobs"].values())
+        self.earlier = self.note.get("earlier", {})
+        self.answered = set()
         self.listed: dict[str, dict] = {}                # job -> {the server's name: its row} of the files it gave out
         self.lacks: dict[str, float] = {}                # job that is done but not all here -> since when
         self.began = {jid for jid, st in self.status["jobs"].items() if st["status"] in ENDS}
@@ -199,7 +213,13 @@ class Sender:
         write_json(os.path.join(self.qdir, "status.json"), self.status, tries)
 
     def save_note(self) -> None:
-        write_json(os.path.join(self.qdir, RUN), self.note)
+        if not write_json(os.path.join(self.qdir, RUN), self.note):
+            raise OSError("The PC could not save which render is on the server")
+
+    def keep(self):
+        self.keep_there = True
+        self.note["keep"] = True
+        self.save_note()
 
     def open_jobs(self) -> list[str]:
         return [jid for jid, st in self.status["jobs"].items() if st["status"] not in ENDS]
@@ -215,7 +235,12 @@ class Sender:
         print(words or "The server answers again", flush=True)
 
     def end(self, jid: str, status: str, words: str, output: str = "") -> None:
+        if jid in self.earlier and self.earlier[jid] not in words:
+            words += " (earlier files kept in " + self.earlier[jid] + ")"
         st = self.status["jobs"][jid]
+        if st["status"] == "DONE" and status != "DONE":
+            # The panel prefers this fallback over status.json, also after a late verification failure.
+            write_json(os.path.join(self.qdir, f"done_{jid}.json"), {})
         st.update(status=status, message=words, output=output,
                   progress=100.0 if status == "DONE" else 0.0 if status in ("FAILED", "WAITING") else st["progress"])
         if status == "DONE":                             # the app trusts it even when a later status is lost
@@ -269,8 +294,8 @@ class Sender:
 
     # -- there --------------------------------------------------------------------------------------------------------
 
-    def gather(self, here: dict) -> tuple[dict, dict]:
-        """The run's list, and where each part is: {sha: (file, start, length)}. ``here``: frames the server has."""
+    def gather(self) -> tuple[dict, dict]:
+        """The run's list and where each part is, by checksum, file, start and length."""
         files, where, by_blend, outside, known, bad = [], {}, {}, {}, {}, {}
 
         def add(path: str, to: str) -> str:
@@ -324,29 +349,75 @@ class Sender:
                     if all(f["to"] != "cache/" + row["to"] for f in files):
                         add(row["full"], "cache/" + row["to"])
                 outside[to] = {"home": rows["home"], "said": said, "full": full}
-            if j["kind"] == "ANIMATION":                 # frames this PC has already
-                for base, (folder, prints) in self.frames_here(j).items():
-                    self.folders.setdefault(jid, []).append(folder)
-                    for f in prints:
-                        have = here.get(jid, {}).get(f"{base}/{f}")
-                        path = os.path.join(folder, f)
-                        if have is None or P.file_sha(path) != have:
-                            add(path, f"out/{jid}/{base}/{f}")
+            if j["kind"] == "ANIMATION":
+                # Only the card knows the built film's stamp and length. Offer no paths or pictures yet.
+                folders = [d for d, names in qs.film_folders(j) if names and direct(d)]
+                if folders:
+                    self.folders[jid] = folders
             jobs.append({x: j[x] for x in P.JOB_KEYS if j.get(x) is not None}
-                        | {"blend": by_blend[blend], "customer": bool(j.get("finished_dir"))})
+                        | {"blend": by_blend[blend], "customer": bool(j.get("finished_dir")), "offer": jid in self.folders})
         return {"protocol": P.PROTOCOL, "app": self.q.get("app", ""), "blender": self.q.get("blender", ""),
                 "files": files, "jobs": jobs, "outside": outside}, where
 
-    @staticmethod
-    def frames_here(job: dict) -> dict:
-        """{its name: (a folder of this film's pictures here, their names)}, wherever the job was started before (task 0952);
-        of two folders of one name the one with more pictures."""
-        out = {}
-        for folder, names in qs.film_folders(job):
-            base = os.path.basename(folder)
-            if P.is_safe(base, 255) and len(names) >= len(out.get(base, ("", ()))[1]):
-                out[base] = (folder, [P.FINGERPRINT, *names])
-        return out
+    def reuse(self, jid: str, want: dict) -> None:
+        """Only missing numbers, once each, from this job's folders with the card's exact stamp."""
+        token = want["token"]
+        if token in self.answered or self.status["jobs"][jid]["status"] in ENDS:
+            return
+        path = f"/runs/{self.note['id']}/reuse/{jid}"
+        piece = self.jobs[jid].get("piece") or [1, 10**7]
+        missing = {n for n in want["missing"] if type(n) is int and piece[0] <= n <= piece[-1]}
+        # The card asks after queue._film has checked the old pictures on the server. Check these too.
+        size = re.search(r"_(\d+)x(\d+)_[^_]+_" + re.escape(jid) + "$", want["folder"])
+        expected = tuple(map(int, size.groups())) if size else None
+        for folder in self.note.get("folders", {}).get(jid, ()):
+            try:
+                if not P.is_sha(want["stamp"]) or stamp(folder) != want["stamp"]:
+                    continue
+                record = os.path.join(folder, RECEIPT)
+                if not direct(record):
+                    continue
+                before = read_json(record, {}) if os.path.lexists(record) else None
+            except OSError:
+                continue
+            for n in sorted(missing):
+                if self.asked_stop() or self.there("stop_" + jid):
+                    return
+                name = f"frame_{n:04d}.png"
+                src = os.path.join(folder, name)
+                if not direct(src) or not os.path.isfile(src):
+                    continue
+                try:
+                    sha = P.file_sha(src)
+                    if before is not None and (not isinstance(before, dict) or before.get("stamp") != want["stamp"]
+                                                or not isinstance(before.get("frames"), dict) or before["frames"].get(name) != sha):
+                        continue
+                    picture_file.check(src, expected)
+                    parts = P.parts(src)
+                    # Another project may have taken over the folder during the previous upload.
+                    if stamp(folder) != want["stamp"] or not direct(src):
+                        break
+                    picture = open(src, "rb")
+                except (OSError, picture_file.Broken):
+                    continue
+                with picture:
+                    digest = hashlib.sha256()
+                    for h, at, size in parts:
+                        picture.seek(at)
+                        data = picture.read(size)
+                        if hashlib.sha256(data).hexdigest() != h:
+                            break
+                        digest.update(data)
+                        self.server.send_part(h, data)
+                    if digest.hexdigest() != sha:
+                        continue
+                reply = self.server.ask("POST", path, {"token": token, "number": n, "sha": sha,
+                                                       "parts": [h for h, _, _ in parts]})
+                if reply.get("expired"):
+                    return
+                missing.remove(n)
+        self.server.ask("POST", path, {"token": token, "end": True})
+        self.answered.add(token)
 
     def send(self, target: str) -> bool:
         """Everything the server needs, and the start of the run. False: no job is left to render."""
@@ -354,10 +425,8 @@ class Sender:
         self.say("Asking the server")
         self.server.ask("POST", "/may", {"protocol": P.PROTOCOL, "app": self.q.get("app", ""),
                                          "blender": self.q.get("blender", "")})
-        here = self.server.ask("POST", "/frames", [j for j in self.open_jobs()
-                                                   if self.jobs[j]["kind"] == "ANIMATION"], wait=1800)
         self.say("Reading the project for the server")
-        m, where = self.gather(here)
+        m, where = self.gather()
         if not m["jobs"]:
             return False
         m["id"] = os.urandom(16).hex()
@@ -393,7 +462,7 @@ class Sender:
         self.note.update(started=True, seconds=round(time.time() - t0, 2), files=len(m["files"]),
                          bytes=sum(n for _p, _a, n in where.values()), new_bytes=sent, sent_bytes=self.server.sent)
         self.save_note()
-        print("sent:", json.dumps({k: v for k, v in self.note.items() if k not in ("id", "got", "folders")}), flush=True)
+        print("sent:", json.dumps({k: v for k, v in self.note.items() if k not in ("id", "got", "folders", "earlier")}), flush=True)
         return True
 
     # -- and back -----------------------------------------------------------------------------------------------------
@@ -410,6 +479,35 @@ class Sender:
         base = job["out_dir"] if bits[0] == "out" else job.get("finished_dir") or job["out_dir"]
         return bits[1], os.path.join(base, *bits[2:])
 
+    def preserve(self, jid, path):
+        """Keep a conflicting file under a fresh name. A stamp or a name alone never proves ownership."""
+        if not os.path.lexists(path):
+            return
+        if not direct(path) or not os.path.isfile(path):
+            raise Refused(f"The PC cannot safely move {path}. The render stays on the server")
+        base = os.path.dirname(path)
+        folder = self.earlier.get(jid)
+        if not folder or not direct(folder) or os.path.lexists(os.path.join(folder, os.path.basename(path))):
+            folder = tempfile.mkdtemp(prefix="Earlier files ", dir=base)
+            self.earlier[jid] = folder
+            self.note["earlier"] = self.earlier
+            self.save_note()
+        os.rename(path, os.path.join(folder, os.path.basename(path)))
+
+    def record(self, jid, folder, mark, frames):
+        """Remember which earlier pictures still have the bytes the server gave us, even for Render again."""
+        path = os.path.join(folder, RECEIPT)
+        if not direct(path):
+            raise Refused(f"The PC cannot safely write {path}. The render stays on the server")
+        if os.path.lexists(path):
+            old = read_json(path, None)
+            if not isinstance(old, dict) or not isinstance(old.get("frames"), dict) or not P.is_sha(old.get("stamp")):
+                self.preserve(jid, path)
+            elif old["stamp"] == mark:
+                frames = old["frames"] | frames
+        if not write_json(path, {"stamp": mark, "frames": frames}, tries=2):
+            raise Refused("The PC could not save the picture checksums. The render stays on the server")
+
     def fetch(self, f: dict) -> None:
         rel, size, sha = f["name"], f["size"], f["sha"]
         jid, to = self.home(rel)
@@ -417,6 +515,8 @@ class Sender:
             raise Refused("The server sent a file this PC does not take")
         if self.status["jobs"][jid]["status"] in ENDS:
             return
+        if not direct(to):
+            raise Refused(f"The PC cannot safely write through a link at {to}. The render stays on the server")
         name = os.path.basename(to)
         frame = rel.startswith("out/") and (P.FRAME.fullmatch(name) or name == P.FINGERPRINT)
         if frame and not (rel.count("/") == 3 and rel.split("/")[2].endswith("_" + jid)):      # never another job's film
@@ -432,20 +532,31 @@ class Sender:
             for folder in self.note.get("folders", {}).get(jid, ()):      # task 0952: made before, under another name
                 if self.same(os.path.join(folder, name), size, sha) and picture_file.same_file(os.path.join(folder, name), to):
                     return
-        part = os.path.join(os.path.dirname(to), f".fr{zlib.crc32((self.note['id'] + rel).encode()):08x}.coming")
+        fd, part = tempfile.mkstemp(prefix=".fr", dir=os.path.dirname(to))
+        os.close(fd)
         try:
             self.server.fetch(f"/runs/{self.note['id']}/file/{rel}", part, size, sha)
             if os.path.splitext(name)[1].lower() in (".png", ".jpg", ".jpeg"):
                 picture_file.check(part)
-            if name == P.FINGERPRINT:                    # another film's frames, or nobody knows whose: as on this PC
-                picture_file.take_away(os.path.join(os.path.dirname(to), old) for old in os.listdir(os.path.dirname(to))
-                                       if P.FRAME.fullmatch(old))
             if frame:
-                picture_file.when_free(os.replace, part, to)
-            else:                                        # never over another picture; a film's own video: again
+                if name == P.FINGERPRINT:
+                    folder = os.path.dirname(to)
+                    film = self.film(jid)
+                    with open(part, "rb") as fh:
+                        mark = hashlib.sha256(fh.read().strip()).hexdigest()
+                    if not film or film[0] != rel.rsplit("/", 1)[0]:
+                        raise Refused("The server kept the render because it could not identify the film's pictures")
+                    self.record(jid, folder, mark, {})
+                    # Quarantine only collisions in this film. An unrelated picture stays where it is.
+                    for old in os.listdir(folder):
+                        if P.FRAME.fullmatch(old) and film[2] <= int(old[6:-4]) <= film[3]:
+                            self.preserve(jid, os.path.join(folder, old))
+                self.preserve(jid, to)
+                picture_file.when_free(picture_file._rename_new, part, to)
+            else:
                 self.note.setdefault("keeps", {})[rel] = sha       # said before: this program can be ended in between
                 self.save_note()
-                out = picture_file.put(part, to, replace=jid in name, move=True)
+                out = picture_file.put(part, to, move=True)
                 self.note["got"][rel] = [sha, out]
                 self.save_note()
         finally:
@@ -472,22 +583,22 @@ class Sender:
     @staticmethod
     def same(path: str, size: int, sha: str) -> bool:
         try:
-            return os.path.getsize(path) == size and P.file_sha(path) == sha
+            return direct(path) and os.path.isfile(path) and os.path.getsize(path) == size and P.file_sha(path) == sha
         except OSError:
             return False
 
     def give_up(self, jid: str, exc: Exception) -> None:
         """This PC cannot take the job's files: it ends here with the reason, the others go on."""
+        self.keep()
         why = picture_file.words(exc)
-        kept = f"The frames made so far are kept – make room, then {qw.AGAIN}: it goes on where it stopped"
+        kept = f"The render stays on the server – make room, then {qw.AGAIN}: it goes on where it stopped"
         if why == picture_file.FULL:
             drive = os.path.splitdrive(os.path.abspath(self.jobs[jid]["out_dir"]))[0] or self.jobs[jid]["out_dir"]
             self.end(jid, "STOPPED", f"Stopped: {why} ({drive}). {kept}{self.missing_words(jid)}")
         else:
-            self.end(jid, "FAILED", f"Not finished: {why}. The frames made so far are kept – {qw.AGAIN} goes on where it "
+            self.end(jid, "FAILED", f"Not finished: {why}. The render stays on the server – {qw.AGAIN} goes on where it "
                                     "stopped" + self.missing_words(jid))
         self.server.ask("POST", f"/runs/{self.note['id']}/stop/{jid}")
-        self.keep_there = True                           # Render again takes the frames that are there over
 
     # -- is all of it here? (task 0945) -------------------------------------------------------------------------------
 
@@ -516,27 +627,28 @@ class Sender:
         folder, a, b = note[jid]
         return f"out/{jid}/{folder}", os.path.join(self.jobs[jid]["out_dir"], folder), a, b
 
-    def no_pictures(self, jid: str) -> list[int]:
+    def no_pictures(self, jid: str, failed=None) -> list[int]:
         """The numbers of a film's pictures that are not on this PC."""
         film = self.film(jid)
         if film is None:
             return []
-        try:
-            here = set(os.listdir(film[1]))
-        except OSError:
-            here = set()
-        return [f for f in range(film[2], film[3] + 1) if f"frame_{f:04d}.png" not in here]
+        listed = self.listed.get(jid, {})
+        bad = set(self.not_here(jid) if failed is None else failed)
+        gone = []
+        for n in range(film[2], film[3] + 1):
+            name = f"frame_{n:04d}.png"
+            rel = f"{film[0]}/{name}"
+            if rel not in listed or rel in bad:
+                gone.append(n)
+        return gone
 
     def not_here(self, jid: str, rel: str = "") -> list[str]:
         """What the server gave out for this job, or says it made (``rel``), and is not on this PC as it was there."""
         out = []
         for name, f in self.listed.get(jid, {}).items():
             to, got = self.home(name)[1], self.note.get("got", {}).get(name)
-            if P.FRAME.fullmatch(os.path.basename(to)) or os.path.basename(to) == P.FINGERPRINT:
-                try:                                     # (its sum was compared when it came)
-                    ok = os.path.getsize(to) == f["size"]
-                except OSError:
-                    ok = False
+            if name.startswith("out/") and (P.FRAME.fullmatch(os.path.basename(to)) or os.path.basename(to) == P.FINGERPRINT):
+                ok = self.same(to, f["size"], f["sha"])
             else:
                 ok = bool(got) and got[0] == f["sha"] and self.same(got[1], f["size"], f["sha"])
             if not ok:
@@ -556,41 +668,48 @@ class Sender:
         """Before a job ends as the server says: what it made is on this PC. What is not is fetched again; what the server
         cannot give is waited for, ``LACK`` s at most, then the job says which it is and the server keeps the run."""
         done, rel = new["status"] == "DONE", new.get("output") or ""
-        for name in self.not_here(jid):
+        names = self.not_here(jid, rel if done else "")
+        retried = False
+        for name in names:
+            if name not in self.listed.get(jid, {}):
+                continue
+            retried = True
             self.bring(self.listed[jid][name])
             if self.status["jobs"][jid]["status"] in ENDS:
                 return False
-        names = self.not_here(jid, rel if done else "")
-        # (a picture this PC had before is here, whether the server can read its own or not)
-        held = [h for h in held if isinstance(h, str) and not (P.FRAME.fullmatch(h.rsplit("/", 1)[-1])
-                                                               and h.count("/") == 3 and h not in names and self.has(h))]
-        gone = self.no_pictures(jid) if done else []
-        if done and self.film(jid) and rel:              # a film: its pictures and its output are all there is
-            held = []
+        if retried:
+            names = self.not_here(jid, rel if done else "")
+        film = self.film(jid)
+        gone = self.no_pictures(jid, names) if done else []
+        unknown = done and self.jobs[jid]["kind"] == "ANIMATION" and not film
+        if done and film and film[0] + "/" + P.FINGERPRINT not in self.listed.get(jid, {}):
+            names.append(P.FINGERPRINT)
         how = bool(new.get("waits"))
-        if not (names or held or gone or how):
+        if not (names or held or gone or how or unknown):
+            if film and film[0] + "/" + P.FINGERPRINT in self.listed.get(jid, {}):
+                try:
+                    self.remember_frames(jid, film)
+                except (OSError, Refused) as exc:
+                    self.give_up(jid, exc)
+                    return False
             self.lacks.pop(jid, None)
             return True
         since = self.lacks.setdefault(jid, time.time())
         one = next((os.path.basename(n) for n in [*names, *held] if not P.FRAME.fullmatch(n.rsplit("/", 1)[-1])), "")
         what = " and ".join(w for w in (one, f"picture{'s' if len(gone) > 1 else ''} {number_words(gone)}" if gone else "") if w) \
             or ("the end of this job" if how else "some of its files")
+        if (unknown and not names) or any(h.endswith("/" + P.FINGERPRINT) for h in held):
+            what = "the picture list"
         if time.time() - since < LACK and not self.asked_stop() and new["status"] != "STOPPED":
             self.status["jobs"][jid].update(status="RUNNING", progress=96.0,
                                             message=f"The server cannot give {what} yet – trying again")
             return False
-        self.keep_there = True
+        self.keep()
         if done or how:
             self.end(jid, "FAILED", f"The server made it, but could not give {what}. What is here stays, the rest is kept on the "
-                                    f"server for some days – {qw.AGAIN} makes what is missing")
+                                    f"server – {qw.AGAIN} makes what is missing")
             return False
         return True                                      # it ends as it is; the server keeps what it could not give
-
-    def has(self, rel: str) -> bool:
-        try:
-            return os.path.isfile(self.home(rel)[1])
-        except Refused:
-            return True                                  # (nothing this PC would take)
 
     def done(self, jid: str, new: dict) -> None:
         job, rel, words = self.jobs[jid], new.get("output") or "", str(new.get("message") or "")
@@ -638,6 +757,9 @@ class Sender:
             for jid in films:
                 if jid in self.jobs:
                     self.film(jid, films[jid])
+            for jid, want in st.get("wants", {}).items():
+                if jid in self.jobs:
+                    self.reuse(jid, want)
             newest = {}
             for f in st["files"]:
                 jid = self.home(f["name"])[0]
@@ -666,7 +788,7 @@ class Sender:
                     self.status["jobs"][jid].update(status=state, message=words,
                                                     progress=float(new.get("progress") or 0.0))
             self.write()
-            if not self.open_jobs():
+            if not self.open_jobs() and (st["over"] or self.keep_there):
                 return None
             if st["over"] and not st["files"]:
                 if self.asked_stop():
@@ -684,12 +806,45 @@ class Sender:
         """The server does not answer and this run is given up here: it is told so at the next contact."""
         note_left(self.left_file, self.note)
 
-    def not_deleted(self) -> None:
+    def remember_frames(self, jid, film):
+        mark = stamp(film[1])
+        if mark:
+            self.record(jid, film[1], mark, {os.path.basename(n): f["sha"] for n, f in self.listed[jid].items()
+                                             if n.startswith(film[0] + "/") and P.FRAME.fullmatch(os.path.basename(n))})
+
+    def release(self):
+        """Read back all jobs together, including jobs already ended when this sender started."""
+        sums = {}
+        for jid, status in self.status["jobs"].items():
+            rows = self.listed.get(jid, {})
+            missing = self.not_here(jid)
+            if status["status"] == "DONE" and self.jobs[jid]["kind"] == "ANIMATION":
+                film = self.film(jid)
+                if not film or film[0] + "/" + P.FINGERPRINT not in rows or self.no_pictures(jid, missing):
+                    missing.append("the film's pictures")
+            if missing:
+                self.keep()
+                self.end(jid, "FAILED", f"The PC could not verify {os.path.basename(missing[0])}. "
+                                        "The render stays on the server" + self.missing_words(jid))
+                return
+            sums.update({rel: row["sha"] for rel, row in rows.items()})
+        said = self.server.ask("POST", f"/runs/{self.note['id']}/received"
+                               + ("?all" if self.q.get("server_forget") else ""), sums, wait=1800)
+        if said.get("reason"):
+            for jid, st in self.status["jobs"].items():
+                if st["status"] == "DONE":
+                    self.end(jid, "FAILED", said["reason"])
+        elif said.get("deleted") is False:
+            self.not_deleted()
+        elif said.get("older"):
+            self.not_deleted(" (the server kept an earlier render with different or unreadable files)")
+
+    def not_deleted(self, reason=NOT_DELETED) -> None:
         """Everything is here, but the server could not delete all of its own copy: said, it goes on trying."""
         for jid, st in self.status["jobs"].items():
             if st["status"] == "DONE":
-                self.end(jid, "DONE", st["message"] + NOT_DELETED, st["output"])
-        print("The server" + NOT_DELETED, flush=True)
+                self.end(jid, "DONE", st["message"] + reason, st["output"])
+        print("The server" + reason, flush=True)
 
     # -- all of it ----------------------------------------------------------------------------------------------------
 
@@ -741,10 +896,7 @@ class Sender:
             if any(st["status"] == "FAILED" for st in self.status["jobs"].values()):       # for Open log
                 print(self.server.ask("GET", f"/runs/{self.note['id']}/log").get("log", ""), flush=True)
             if not self.keep_there:
-                said = self.server.ask("DELETE", f"/runs/{self.note['id']}"
-                                       + ("?all" if self.q.get("server_forget") else ""))
-                if isinstance(said, dict) and said.get("deleted") is False:
-                    self.not_deleted()
+                self.release()
         except Away:
             self.leave()
             self.end_stopped()

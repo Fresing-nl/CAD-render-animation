@@ -2327,7 +2327,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "view_print_model",
-   "code": "74d61c9ecd4ab698"
+   "code": "7ea743d851b84b7d"
   },
   {
    "id": "motion.lead_motion",
@@ -2575,7 +2575,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "motion_ground_cut",
-   "code": "2a0cdb71d6980a5a"
+   "code": "49c217c7746d3c5f"
   },
   {
    "id": "motion.slot",
@@ -2592,6 +2592,22 @@
    "limit": 0.0,
    "fn": "motion_slot",
    "code": "d539ff3006434034"
+  },
+  {
+   "id": "motion.cable_run",
+   "title": "A cable run: two cables from the beach to an open pit",
+   "since": "0.2.741",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A plain box on two tracks goes from the app's beach through the dunes into the grass: it digs a narrow slot, lays two cables, lifts its tool and turns on the spot, and opens a pit at the end. A bend that is too tight is found, said with its radius and rounded; the film is in pieces, the ground and the cables are there after a jump as after playing; rendered small (processor, draft): judge the two cable ends in the open pit",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_cable_run",
+   "code": "9456b92ad32df86b"
   },
   {
    "id": "animation.hand_keys",
@@ -6862,6 +6878,22 @@
    "code": "8ddc7b56eeb0baeb"
   },
   {
+   "id": "scene.rail_works",
+   "title": "Railway bridges and tunnels: a tunnel, a bridge over a street, a steel bridge, one changed",
+   "since": "0.2.741",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > 10 Railway tracks, Put it on a track through its own functions, beside the test crane on its terrain: a tunnel through a hill, a concrete bridge over a street, a steel one over a hollow; the steel one made a lattice bridge (the time) and back; saved and opened again; rendered small (processor, draft): judge the open tunnel mouth, no ground on the street, the track without a gap on the bridges",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_rail_works",
+   "code": "d29fdc86827a845b"
+  },
+  {
    "id": "app.client_pin",
    "title": "Client view with a PIN: set, a wrong PIN stays locked, the right PIN leaves, none after leaving",
    "since": "0.2.585",
@@ -8946,6 +8978,7 @@
   "model_update_safe",
   "motion_apart_on_the_way",
   "motion_cable_lift",
+  "motion_cable_run",
   "motion_doublearm",
   "motion_drawn",
   "motion_drive",
@@ -9065,6 +9098,7 @@
   "scene_outdoor_look",
   "scene_props",
   "scene_rail_tracks",
+  "scene_rail_works",
   "scene_render_view",
   "scene_render_view_window",
   "scene_sales",
@@ -9328,6 +9362,7 @@
    "motion.wading",
    "motion.ground_cut",
    "motion.slot",
+   "motion.cable_run",
    "animation.hand_keys",
    "animation.together",
    "animation.real_speed",
@@ -9588,6 +9623,7 @@
    "scene.beach_waves",
    "scene.car_parks",
    "scene.rail_tracks",
+   "scene.rail_works",
    "app.client_pin",
    "lifting.sling_table",
    "lifting.steel_table",
@@ -9994,6 +10030,7 @@
     "motion.wading",
     "motion.ground_cut",
     "motion.slot",
+    "motion.cable_run",
     "animation.hand_keys",
     "animation.together",
     "animation.real_speed",
@@ -10254,6 +10291,7 @@
     "scene.beach_waves",
     "scene.car_parks",
     "scene.rail_tracks",
+    "scene.rail_works",
     "app.client_pin",
     "lifting.sling_table",
     "lifting.steel_table",
@@ -10386,6 +10424,7 @@
     "tour.beach_waves",
     "tour.car_parks",
     "tour.rail_tracks",
+    "tour.rail_works",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.maker_sawtooth",
@@ -10468,6 +10507,7 @@
     "tour.cable_lift",
     "tour.vehicle_ride_truck",
     "tour.into_the_sea",
+    "tour.cable_run",
     "tour.crane_road",
     "tour.vehicle_tyres",
     "tour.sea_cable",
@@ -10851,6 +10891,7 @@
    "motion.wading",
    "motion.ground_cut",
    "motion.slot",
+   "motion.cable_run",
    "animation.hand_keys",
    "animation.together",
    "animation.real_speed",
@@ -11111,6 +11152,7 @@
    "scene.beach_waves",
    "scene.car_parks",
    "scene.rail_tracks",
+   "scene.rail_works",
    "app.client_pin",
    "lifting.sling_table",
    "lifting.steel_table",

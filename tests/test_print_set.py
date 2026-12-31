@@ -644,3 +644,62 @@ def test_what_stays_beside_the_set_is_named(tmp_path, monkeypatch):
     monkeypatch.undo()
     to, words = S.put(_seal(out, {"STL/a.stl": b"newer"}, 2.0), out)
     assert open(os.path.join(to, "notes.txt"), "rb").read() == b"mine" and "~old-" not in words
+
+
+def test_direct_writer_uses_its_project(made, tmp_path):
+    out = str(tmp_path / "Model")
+    pm.write({**made[100], "project": "one"}, out)
+    other = pm.write({**made[200], "project": "two"}, out)["folder"]
+    assert other == out + " (2)"
+    assert S.target(out)[0] == out + " (3)"     # no mark is no permission to replace a marked set
+    assert whole(out) == 100 and whole(other) == 200
+    assert pm.write({**made[100], "project": "two"}, out)["folder"] == other
+
+
+@pytest.mark.parametrize("scale", [100, 200])
+def test_pack_recovery_keeps_each_print_whole(made, tmp_path, scale):
+    from fresing_render.core import assets_install as ai
+    old, cur = tmp_path / ai.OLD, tmp_path / ai.ap.FOLDER
+    for root, who, ratio in [(old, "one", 100), (cur, "two", scale)]:
+        pm.write({**made[ratio], "project": who}, str(root / "Jobs" / "Model"))
+    (old / "Jobs/Model/STL/own.txt").write_text("keep")
+    (cur / "Jobs/Model (own)").mkdir()
+    assert ai.swap(str(tmp_path), "0.2.725")["state"] == "none"
+    assert not old.exists()
+    saved = cur / "Jobs/Model (own 2)"
+    assert S.read(saved) and S.read(saved)["project"] == "one"
+    assert (saved / "STL/own.txt").read_text() == "keep"
+    assert S._whole(saved) and S._whole(cur / "Jobs/Model")
+    pm.write({**made[300 - scale], "project": "two"}, str(cur / "Jobs/Model"))
+    assert S._whole(saved) and S.read(saved)["ratio"] == 100
+
+
+def test_wall_and_bolt_limits_are_reported_separately():
+    j, meshes = job([("Block", box((0, 0, 0), (1, 1, 1)), RED, 0),
+                     ("Pad", box((0, 0, 0), (.05, .05, .05)), RED, 0),
+                     ("Bolt", box((0, 0, 0), (.005, .005, .5)), RED, 0)], small=.1, wall=.8)
+    j["parts"][-1]["bolt"] = True
+    notes = {n: t for k, n, t in pm.work(j, meshes)["notes"] if k == "small"}
+    assert "0.8 mm" in notes["Pad"] and "wall" in notes["Pad"]
+    assert "0.1 mm" in notes["Bolt"]
+
+
+def test_pack_retries_a_print_without_publishing_a_partial_list(tmp_path, monkeypatch):
+    from fresing_render.core import assets_install as ai
+    old, cur = tmp_path / ai.OLD, tmp_path / ai.ap.FOLDER
+    src = str(old / "Model")
+    S.put(_seal(src, {"STL/a.stl": b"one", "z.pdf": b"sheet"}, project="one"), src, ["one"])
+    cur.mkdir()
+    copy = ai._copy_whole
+
+    def held(path, dest):
+        if path.endswith("z.pdf"):
+            raise PermissionError
+        return copy(path, dest)
+
+    with monkeypatch.context() as m:
+        m.setattr(ai, "_copy_whole", held)
+        ai.swap(str(tmp_path), "0.2.725")
+    assert S._whole(src) and not (cur / "Model" / S.LIST).exists()
+    ai.swap(str(tmp_path), "0.2.725")
+    assert not old.exists() and S._whole(cur / "Model (own)")

@@ -11,6 +11,7 @@ lay. Each step's ``do`` is the button's own call, or what the button's clicks en
 from __future__ import annotations
 
 import os
+from functools import lru_cache
 
 import bpy
 
@@ -267,7 +268,7 @@ def _queue(scene):
     a = anim(scene)
     a.quality = "draft"
     _pick(scene, a)
-    res = bpy.ops.fresing.queue_add(kind="ANIMATION", name=a.name)
+    res = bpy.ops.fresing.queue_add(kind="ANIMATION", name=a.name, again=True)
     if res != {"FINISHED"}:
         raise RuntimeError(f"Render animation returned {res}")
 
@@ -275,7 +276,8 @@ def _queue(scene):
 def _queued(scene) -> bool:
     from ..lesson import own_jobs
     a = anim(scene)
-    return a is not None and any(j.kind == "ANIMATION" and j.animation == a.name for j in own_jobs(scene))
+    return a is not None and any(j.kind == "ANIMATION" and j.animation == a.name and j.quality == "draft"
+                                 for j in own_jobs(scene))
 
 
 def _page(scene):
@@ -283,15 +285,46 @@ def _page(scene):
     from .. import web3d
     w = web3d.settings(scene)
     w.film_captions, w.film_labels, w.light = True, True, "LIVE"
-    res = bpy.ops.fresing.web3d_export(filepath=web3d.default_page_path(scene), asked=True)
+    # The exporter also writes the working model and may replace an older zip.
+    stem, ext = os.path.splitext(web3d.default_page_path(scene))
+    n = 1
+    while True:
+        base = stem if n == 1 else f"{stem} ({n})"
+        page = base + ext
+        if not any(os.path.lexists(p) for p in (page, base + ".zip", web3d.glb_for_page(scene, page))):
+            break
+        n += 1
+    # Hide part names also strips Film text. Include names only for this sample export.
+    hide_names = w.hide_names
+    try:
+        w.hide_names = False
+        res = bpy.ops.fresing.web3d_export(filepath=page, asked=True)
+    finally:
+        w.hide_names = hide_names
     if res != {"FINISHED"}:
         raise RuntimeError(f"Export returned {res}")
 
 
+@lru_cache(maxsize=1)
+def _film_on_page(path, stamp):
+    """The card checks several times a second. Read each export just once."""
+    from ...core import web3d_env
+    try:
+        with open(path, encoding="utf-8") as page:
+            films = web3d_env.page_settings(page.read()).get("films", [])
+        return any(f.get("captions") and f.get("labels") for f in films)
+    except (ValueError, TypeError, AttributeError):
+        return False
+
+
 def _page_done(scene) -> bool:
     from .. import web3d
-    w = web3d.settings(scene)
-    return bool(w.last_html) and os.path.isfile(w.last_html) and w.film_captions
+    path = web3d.settings(scene).last_html
+    try:
+        info = os.stat(path)
+        return _film_on_page(path, (info.st_ino, info.st_size, info.st_mtime_ns))
+    except OSError:
+        return False
 
 
 LAY_FILM = lesson(Lesson(
@@ -348,8 +381,8 @@ LAY_FILM = lesson(Lesson(
              do=_queue, done=_queued,
              point={"panel": "FRESING_PT_queue", "button": "fresing.queue_add", "text": f"Animation '{ANIM}'"}),
         Step("web.film", "The 3D page with the Film",
-             "5 Scene & Render > Web 3D model: tick the Film's captions and labels, then Export…: one file the client "
-             "opens, with a Film button. Baked light: Live is the quickest.",
+             "5 Scene & Render > Web 3D model: for this sample, untick Hide part names so the Film keeps its text. "
+             "Tick Film: captions and Film: labels, then Export. Baked light: Live is the quickest.",
              do=_page, done=_page_done, view=False,
              point={"panel": "FRESING_PT_web3d", "button": "fresing.web3d_export"}),
     ], arrange=arrange))

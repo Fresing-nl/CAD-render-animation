@@ -32,6 +32,13 @@ def m(metres, decimals: int = 1, **kw) -> str:
     return like(metres, "distance", decimals, **kw)
 
 
+def about(metres) -> str:
+    """Where something is along a line, to the metre: "At 63 m". In feet + inches whole feet – never "172′ 5 11/16″" (task 0879b)."""
+    if units.current().unit("distance").key == "ft_in":
+        return units.show(metres, "distance", unit="ft", decimals=0)
+    return m(metres, 0)
+
+
 def finer(metres, decimals: int, more: int) -> str:
     """``m(metres, decimals)`` with ``more`` decimals than the user reads there – feet + inches: ``more`` times half the
     fraction – for a length that does not do as his decimals round it (task 0926)."""

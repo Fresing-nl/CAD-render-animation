@@ -486,8 +486,11 @@ class Crane:
     def hook_to(self, target, current: dict, load_kg: float = 0.0) -> dict:
         """Joint values that put ``hook`` on ``target`` (world, m) – ``lifting_reach.hook_to`` from ``current``.
         Raises ``LiftError`` with the reason when the crane cannot reach."""
-        a = LR.hook_to(self.rig, self.to_model(np.asarray(target, float) + [0.0, 0.0, self.drop]), current, self.charts, self.setup(current),
-                       load_kg=max(0.0, load_kg), hook_block_kg=self.plan.hook_block_kg)
+        # Hook-to compares boom positions by chart use. It takes the load
+        # and rigging together, with the block separate for charts that include it.
+        point = self.to_model(np.asarray(target, float) + [0.0, 0.0, self.drop])
+        a = LR.hook_to(self.rig, point, current, self.charts, self.setup(current),
+                       load_kg=max(0.0, load_kg) + self.plan.rigging_kg, hook_block_kg=self.plan.hook_block_kg)
         if not a.ok:
             x, y, z = (float(v) for v in target)
             raise LiftError(f"{self.key} cannot put its hook at ({x:.1f}, {y:.1f}, {z:.1f}) m: "

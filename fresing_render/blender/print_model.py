@@ -438,7 +438,7 @@ class Reading:
             q[2] += 1
         self.colours = {c: (q[0], ", ".join(sorted(q[1], key=lambda g: -q[1][g])[:2]))
                         for c, q in sorted(used.items(), key=lambda e: -e[1][2])}
-        box = [np.ptp(V, axis=0) if len(V) else np.zeros(3) for V, _t in me.data]
+        box = [np.ptp(np.asarray(V, float), axis=0) if len(V) else np.zeros(3) for V, _t in me.data]
         self.copies: dict = {}                                 # (name, mesh, its own scale, bolt) -> [thickness m, sides m, how many]
         body: dict = {}
         for r in rows_:
@@ -446,7 +446,7 @@ class Reading:
             if not len(V):
                 continue
             f = np.linalg.norm(r["at"][:3, :3], axis=0)
-            key = (r["name"], r["mesh"], tuple(np.round(f, 5)), r["bolt"])
+            key = (r["name"], r["mesh"], tuple(f), r["bolt"])
             if key not in self.copies:
                 self.copies[key] = [core.mean_thickness(V * f, T), core.sides(box[r["mesh"]], r["at"]), 0]
             self.copies[key][2] += 1
