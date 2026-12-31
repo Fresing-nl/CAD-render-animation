@@ -45,7 +45,7 @@ def make(v):
     b.run("CANT RAIL", "alu", [(b.h - .10, b.top - .008), *arc, (b.h - .002, b.top - .155), (b.h - .014, b.top - .155), (b.h - .014, b.top - .045), (b.h - .10, b.top - .030)], .05, b.L - .09, both=True)
     cloth_roof(b)
     fr = rear(b, "double", behind, head=.18)
-    low = FLOOR + BOARD + .02 if v.look == "boards" else .080
+    low = FLOOR + BOARD + .02 if v.look == "boards" else b.hem(.080)
     for s in (1, -1):
         with b.only(s):
             if v.look == "boards":
@@ -59,7 +59,7 @@ def make(v):
             else:
                 cloth(b, .085, b.L - .100, b.h - .014, low, b.top - .13, .62 if v.look == "straps" else .74 if v.look == "boards" else 1.24, v.look != "smooth", .016 if v.look != "smooth" else .006)
                 if v.look == "smooth":                                       # pulled tight by a rail along its foot
-                    b.box("CURTAIN RAIL", "alu", (.085, b.L - .10), (b.h - .020, b.h + .004), (.070, .135), .008, both=True)
+                    b.box("CURTAIN RAIL", "alu", (.085, b.L - .10), (b.h - .020, b.h + .004), (low - .010 * (not b.tyres), low + .055), .008, both=True)
     if v.look != "smooth":
         tape(b, b.h + .0045, .175, wall=None if sides else b.h + .0045)
     if not behind:
@@ -71,4 +71,4 @@ def make(v):
 FIELDS = (Field("look", "Sides", (Option("straps", "Curtain with straps", 5), Option("boards", "Curtain over drop sides", 2), Option("smooth", "Smooth, tight curtain", 1.5))),
           height(2.2, 3.0), OPEN(Option("left", "Left side open", 0), Option("both", "Both sides open", 0), Option("all", "Everything open", 0)), CARGO)
 MODULE = Body("curtain", "Curtain side", make, weight=5, fields=FIELDS, length=(4.2, 9.6, .05, 7.3), high=lambda v: SUB + high(v), width=lambda v: W, floor_at=FLOOR, bearing=bearing,
-              gives=("floor", "closed"), mass=lambda v: .55 + .20 * v.bed, asks=("bed",), usual=REAR)
+              gives=("floor", "closed"), mass=lambda v: .55 + .20 * v.bed, asks=("bed", "tyres_up"), over_tyres=.10, usual=REAR)

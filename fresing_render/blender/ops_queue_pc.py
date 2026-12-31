@@ -6,8 +6,10 @@ own Ctrl+Q runs). The window's close button cannot be asked: then the start is k
 
 from __future__ import annotations
 
+import os
+
 import bpy
-from bpy.props import EnumProperty, IntProperty, StringProperty
+from bpy.props import BoolProperty, EnumProperty, IntProperty, StringProperty
 
 from ..core import queue_store as qs
 from . import queue
@@ -65,6 +67,14 @@ class FRESING_OT_queue_again(bpy.types.Operator):
     bl_label = "Render again"
 
     job_id: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    with_waiting: BoolProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def description(cls, context, properties):
+        if properties.with_waiting:
+            return ("Puts this job back in the queue and starts all waiting jobs in order. "
+                    "Other stopped or failed jobs stay out")
+        return cls.__doc__
 
     def execute(self, context):
         scene = context.scene
@@ -85,6 +95,9 @@ class FRESING_OT_queue_again(bpy.types.Operator):
             elif queue.delay_pending():
                 msg = f"It waits again: it starts with the others at {queue.delay_clock()}"
             else:
+                if self.with_waiting:
+                    # Use Start queue itself for memory, clash and time checks.
+                    return bpy.ops.fresing.queue_start("EXEC_DEFAULT" if bpy.app.background else "INVOKE_DEFAULT")
                 queue.start(context, only={jid})
                 msg = "Rendering this job again, in the background – only this one starts"
         except (qs.Busy, RuntimeError, OSError) as exc:
@@ -93,6 +106,42 @@ class FRESING_OT_queue_again(bpy.types.Operator):
         s.last_message = msg
         self.report({"INFO"}, msg)
         queue.redraw()
+        return {"FINISHED"}
+
+
+class FRESING_OT_queue_customer_copy(bpy.types.Operator):
+    """Saves a copy of the finished video under a name you choose. An existing file keeps its name and the copy gets a number"""
+
+    bl_idname = "fresing.queue_customer_copy"
+    bl_label = "Save customer copy"
+
+    job_id: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    filepath: StringProperty(subtype="FILE_PATH", options={"SKIP_SAVE"})
+    filter_glob: StringProperty(default="*.mp4", options={"HIDDEN"})
+
+    def invoke(self, context, event):
+        self.filepath = "Video.mp4"
+        context.window_manager.fileselect_add(self)
+        return {"RUNNING_MODAL"}
+
+    def execute(self, context):
+        from ..core import picture_file
+        row = next((j for j in context.scene.fresing.queue if j.job_id == self.job_id), None)
+        if not (row and row.status == "DONE" and row.kind == "ANIMATION" and row.output.lower().endswith(".mp4")
+                and os.path.isfile(row.output) and queue.may_change(context.scene, row)):
+            self.report({"WARNING"}, "Select a finished video that is still in its folder")
+            return {"CANCELLED"}
+        path = bpy.path.abspath(self.filepath)
+        if not os.path.basename(path).strip():
+            self.report({"WARNING"}, "Give the video a file name")
+            return {"CANCELLED"}
+        try:
+            saved = picture_file.put(row.output, bpy.path.ensure_ext(path, ".mp4"))
+        except (OSError, picture_file.Broken) as exc:
+            self.report({"WARNING"}, f"Could not save the copy – {picture_file.words(exc)}")
+            return {"CANCELLED"}
+        context.scene.fresing.last_message = f"Saved a copy to {saved}"
+        self.report({"INFO"}, context.scene.fresing.last_message)
         return {"FINISHED"}
 
 
@@ -203,7 +252,8 @@ def ask_memory(op, context, prop: str = "memory_ok"):
     return {"CANCELLED"}
 
 
-CLASSES = (FRESING_OT_queue_move, FRESING_OT_queue_again, FRESING_OT_queue_quit, FRESING_OT_queue_later)
+CLASSES = (FRESING_OT_queue_move, FRESING_OT_queue_again, FRESING_OT_queue_customer_copy,
+           FRESING_OT_queue_quit, FRESING_OT_queue_later)
 _KEYMAPS: list = []
 
 

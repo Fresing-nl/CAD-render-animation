@@ -668,3 +668,43 @@ def test_the_cut_goes_down_with_a_tool_that_goes_down_slowly(sc):
         got.append((round(z, 3), round(min(dug[n:n + k]), 3), round(X.result(sc)["line"], 3)))
     assert all(abs(z - d) < 0.03 for z, d, _l in got), got
     assert got[-1][0] < got[0][0] - 0.9, got
+
+
+def test_travelling_cut_on_the_return_leg(sc):
+    """1006c – read the opening in the evaluated mesh, also going back beside the first leg."""
+    from unittest.mock import patch
+
+    from mathutils import Vector
+
+    a = X.set_up_test(sc, 2.0)
+    sc.fresing.ground_cut.length = 12.0
+    a.blocks.remove(1)
+    a.blocks[0].to_dist = 0.0
+    animation.bake(sc, a)
+    root = C.machine(sc)
+    while root.parent is not None:
+        root = root.parent
+    home = root.location.copy()
+    ends = np.array([(0, 0), (44, 0), (44, 40), (-28, 40), (-28, -5)])
+    for i, (x, y) in enumerate(np.concatenate([np.linspace(u, v, 12, endpoint=False)
+                                               for u, v in zip(ends, ends[1:])] + [ends[-1:]])):
+        root.location = home + Vector((x, y, 0))
+        root.keyframe_insert("location", frame=i + 1)
+    # Check every picture from the poses already read to cut the slot.
+    with patch.object(C, "_worlds", wraps=C._worlds) as read:
+        assert not C.after_build(sc)
+        assert read.call_count == 1
+    p = C._PLANS[sc.session_uid]
+    assert p.whole == pytest.approx(201, abs=0.1)
+    for f in range(1, i + 2):
+        sc.frame_set(f)
+        n = numbers(sc)
+        tip = np.array(p.tool.matrix_world @ Vector(p.tool_point))
+        assert inside(sc, tip[None])[0], f
+        assert np.linalg.norm(p.line.at(n["tool"])[0] - tip[:2]) < 0.03, f
+
+    # No room behind the front of the opening. Build must name the first frame.
+    sc.fresing.ground_cut.length = 0.2
+    assert any("frame 1" in w and "Length" in w for w in C.after_build(sc))
+    sc.fresing.ground_cut.window = "STAYS"
+    assert not C.after_build(sc)

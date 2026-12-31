@@ -194,7 +194,7 @@ def as_gear(g, lookup=None):
     if legs:
         nums = [LS.numbers(n, lookup) for n in legs]
         wlls = [x.wll for x in nums if x.wll]
-        sling.wll = min(wlls) if wlls else None
+        sling.wll = min(wlls) if len(wlls) == len(nums) else None
         k = legs[0].get("kind")
         sling.material = {"chain": "chain", "wire": "wire", "round_sling": "round"}.get(k, "chain")
         sling.diameter = nums[0].diameter or (0.016 if k != "round_sling" else 0.03)
@@ -215,7 +215,8 @@ def as_gear(g, lookup=None):
     if sh:
         nums = [(LS.numbers(n, lookup), n) for n in sh]
         num, n = min(nums, key=lambda x: x[0].wll or 1e12)
-        shackle = GR.Gear(name="Shackle", kind="shackle", wll=num.wll, mass=num.mass)
+        shackle = GR.Gear(name="Shackle", kind="shackle", wll=num.wll if all(x.wll for x, _ in nums) else None,
+                          mass=num.mass)
         w = (num.wll or 4750.0) / 1000.0
         pin = 0.0098 * w ** 0.5 * 1.0
         shackle.pin = float(n.get("pin_d", pin)) if isinstance(n.get("pin_d"), (int, float)) else pin

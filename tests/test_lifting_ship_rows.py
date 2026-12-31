@@ -12,6 +12,7 @@ bpy = pytest.importorskip("bpy")
 
 import sea_winch_scenes as W  # noqa: E402
 from ship_rows_scenes import SR, box_on, by, study  # noqa: E402,F401
+from test_sling_steel_app import library as steel_library  # noqa: E402,F401
 from test_lifting_sea import registered  # noqa: E402,F401
 from fresing_render.core import lifting as L, lifting_path as P, lifting_ship as K  # noqa: E402
 
@@ -379,3 +380,53 @@ def test_a_heavier_load_another_sea_is_seen_at_once(SR):
     VM.changed(sc)
     W.update()
     assert live(sc, ld)["C14"].measure > 2.0 * b["C14"].measure
+
+
+def test_new_chain_size_counts_on_the_sea_chart_before_hanging_again(SR, steel_library, tmp_path):
+    """Same 1 t wave chart, same pose. Two 2 m chains change from 2.2 to 80.28 kg/m."""
+    import test_gear_rating_0833a_app as A
+    import test_sling_steel_app as steel
+    from test_lifting_0982 import _check
+    from test_lifting_plan_app import _pdf_text
+    from fresing_render.blender import deck_example as DE, lifting_path as LP
+    _, _, GW, BL, PL, RG = A._m()
+    table = steel._table()
+    table["slings"]["chain"]["rows"].append(dict(grade=8, diameter=60, wll=112))
+    steel.T._write(steel_library, table)
+    BL.library(force=True)
+    sc = W.on_deck("CALM")
+    c = W.crane(sc)
+    c.hs, c.sea_daf = 1.5, 1.5
+    DE.set_to(sc, c, Slew=180., Main_boom=40., Knuckle=-45., Extension=1000., Hoist=1800.)
+    BL.plan(sc).crane_index = list(BL.plan(sc).cranes).index(c)
+    size = (1.6, 1., 1.)
+    ld = BL.new_box(sc, size, 0.62, location=(1.90, -3.646, 0))
+    W.update()
+    GW.set_load(ld)
+    g = A._two_slings(shackle=3.25, length=2)
+    legs = [n for n in g.nodes if n["kind"] == "round_sling"]
+    for n in legs:
+        n.update(kind="chain", diameter=10, grade=8, wll=3.15)
+    A._set(ld, g, [(-0.6, 0), (0.6, 0)], size)
+    for n in legs:
+        assert steel._pick(n["id"], diameter="10.0", grade="8") == {"FINISHED"}
+    GW.put_on(bpy.context, ld)
+    RG.hang(sc, c, ld)
+    _check(sc, c)
+    before = by(LP.live_rows(sc, c, ld, force=True))
+    assert before["C11"].use == pytest.approx(0.7288)
+    for n in legs:
+        assert steel._pick(n["id"], diameter="60.0", grade="8") == {"FINISHED"}
+    assert LP.stale(sc)
+    after = by(LP.live_rows(sc, c, ld))
+    forced = live(sc, ld)
+    sheet = by(PL.info(sc, c, ld, "Now").rows)
+    path = tmp_path / "lift.pdf"
+    PL.write_pdf(sc, str(path), with_picture=False)
+    text = _pdf_text(path.read_bytes())
+    for rows in after, forced, sheet:
+        assert rows["C1"].use == pytest.approx(1.04112)
+        assert rows["C11"].use == pytest.approx(1.04112)
+        assert rows["C11"].status == L.RED
+    chart = text.split("(Chart at sea) Tj", 1)[1]
+    assert "(104 %) Tj" in chart and "(73 %) Tj" not in chart
