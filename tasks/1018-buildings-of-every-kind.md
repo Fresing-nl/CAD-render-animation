@@ -112,6 +112,49 @@ Read `tasks/1018/BUILDING-API.md` whole, 0755's report (B2), 1018p's `REF-styles
 **An independent tester** with 1018a's 20,000 buildings by chance: nothing outside its own outline, no hole in a roof, no window in a chimney.
 **Page for his OK** (`tasks/OWNER-PAGES.md`): a street of each style at eye height, day and dusk, before anything else; from above; one house at 3 m; a grey one of each; the three levels side by side at their distances. Then "WAITING FOR YOU:".
 
+## Report 1018c (30 Dec 2026)
+
+**The owner's answer** (30 Dec): "looks pretty good, but can be even more realistic, more parts and have parts being more detailed." It goes in as the base; the
+detail is 1018j - n. His page: `tasks/1018_page/c/`.
+
+**The fourth level "close"** (1 m away) is there for them: `op.close`, 400,000 triangles a house without its shared pieces, 40,000 a shared piece; what has no drawing of
+its own for it is the full one, as one mesh for both. Sunshades are in `awnings.py`, shop windows in `shops.py`. Block, light and full came out the same to the last corner:
+684 drawings (every kind in four styles) compared before and after, with `tools/building_same.py`. How to use it: DRAW-API section 3a.
+
+**What there is.** A building (1018a) drawn at four levels with every face traceable to its place in the building; three styles (the third, British, by a
+helper from the notes alone); every kind of opening, roof, yard, post and taper; what people add. Notes: `tasks/1018/DRAW-API.md`, `tasks/layout/1018c.md`.
+What 1018i will add has its place in the drawing (DRAW-API); its note was not on `main` yet.
+
+**Measured** (4-core web machine, nothing beside it, with 1018b's looks):
+
+| | made up | drawn | in Blender, every look new | the same again | triangles | a picture 1600 x 900, 16 samples |
+| --- | --- | --- | --- | --- | --- | --- |
+| 200 houses, light | 0.2 s | 4.5 s | 54.8 s (366 looks), +813 MB | 4.5 s | 572,448 (2,862 each) | 31.9 s |
+| 1,000 houses, block | 1.2 s | 5.1 s | 47.1 s (274 looks) | 6.1 s | 127,988 (127 each) | 26.7 s |
+
+The time goes into making the looks the first time; for 1018d: fewer different looks over a town.
+
+**The independent tester** (a helper that wrote its own judge): 9,006 buildings instead of 20,000 (its check takes 1 - 2 s a building), 16 kinds of fault, 34 of its 59 checks
+red. Now all pass. In the check itself were changed: uneven faces up to 15 mm and hedges count as flat; a ray between two faces is tried again beside it; a spire's corner may
+stand out by the overhang's diagonal; three named cases stay as they are (`LEFT` in the file: two overlapping faces of one look, a platform's post in front of a window).
+Its judge again on the mended drawing, by chance: 791 at block (6 small faults), 74 at light (8 small ones), and 171 on odd plots.
+
+**Known and left:** on odd plots a pipe, a gutter or a ridge can stand 3 - 15 cm over the neighbour, and other parts further; a star-shaped plot can have a hole at the roof's edge; about one Italian
+house in seven has a plain front; a building of more than 53 openings takes up to 75 triangles for each at light (more than the 4,000 of the brief); some odd plots go over 200 at block.
+
+**1018a's files, for faults found:** a garage gate no longer counts as the front door; the check knows the new door; the British style's words; the sheet draws a slanted bay.
+
+**What the helper found with the notes alone** (the British style): the notes were enough for windows, doors, bays and porches; missing were how a bay goes on over two storeys, how far a stack on a
+shared wall goes, and which end of a fence has the way in. All three stand in DRAW-API now.
+
+**Open:** in a front of two parts in one line the feet of the walls lie on each other over 7 cm (one look, nothing shows); the far level ends at the ground, light and full go 0.3 m into it: on a slope a
+house far away may show a gap (1018d).
+
+**Runs:** the branch's run before the owner's answer (52818283511) went through in full and was red in two lists this task had not filled in (what a project stores; which files hold colours): both
+filled in. The first `[full run]` (52833834420) never started, GitHub was short of machines; it was taken over by one with the two lists. **For 1018j - n:** take this branch once more before your own `[full run]`, or
+the same two are red with you.
+**Model:** Opus, effort High: right for the drawing; the pictures and the page needed less.
+
 # 1018i – What houses grow
 
 **Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch:** `task/1018i-what-houses-grow`, from 1018a's finished branch `claude/sleepy-lovelace-fmrxl8` (queued) · **Area:** new `core/building_grow.py`, `core/building_grow_rules/` (one file a family, found by itself), tests, `tasks/1018/GROW-API.md`. Pure Python, nothing in the app: no version. **1018a's files only for a fault found; 1018c draws beside you** (`core/building_draw.py`, `building_pieces/`): send the note to `main` early, it draws from it
@@ -409,3 +452,37 @@ Only the running line went to main. No version, queue or merge.
 session identifies itself as GPT-6 Codex and does not expose the exact
 picker variant or effort. High was appropriate for the risk of losing
 an edit silently across two generators and a file round trip.
+
+### 1018j · Windows, doors and behind the glass · 30 December 2026
+
+[Before and after](1018_page/j/index.html) · [48 findings and their sources](1018/close/REF-j.md) · `task/1018j-windows-doors` from 1018c, through `160f1957a`.
+
+**What changed at close.** Timber, plastic, aluminium and steel frames have different sections. There are seats for the glass, beads, rubber or putty, a spacer between panes, a weather bar with a groove underneath, vents and casement fittings. A sliding sash can stand a little open. Old timber and steel can have bowed single glass and renewed putty. A door can carry hinges, a lock and lever, a letter flap, a threshold and, on busy entrances, a closer and kick plates. Shutters have rods, guides, pintles and turn buttons. The slats finish inside the rails.
+
+A bay looks into one recess through all its faces. Its wall is cut at close only. Ten window dressings, a pot, books, crockery, cupboards, a lamp and a small kitchen vary by house and opening. The recess and its contents go into the house mesh. The panes use the transparent glass already used in railings. The time-dependent room material is on the far wall. There are no people.
+
+**For the other four.** After the lead's instruction I pushed the shared interface first as a separate commit `a381a0f33` based directly on c. It gives `opening()` and `single()` a number from 0 to 11, care and frame material at close. A piece that reads none of them stays shared. The optional call to `life.at_opening` requested in m's findings is a second isolated commit `4bd5dfcaa`. A shop with a test callback saw 12 calls at close and none at the three older levels. The first lines of my findings on main name both commits.
+
+**Pictures and comparison.** Six views at 3 m, six at 1 m and two streets at eye height. Each pair is 1600 × 500 with the same camera and light on both sides, full on the left and close on the right. On streets only the nearest houses change. Sun, overcast and opaque grey each have their own pair. Each view links to a real photograph. Cycles with 1018b's looks at `365d2ca72`, four samples and denoising, two samples for grey. Road and opposite houses give the windows something to reflect.
+
+An independent agent compared the renders to photographs. It first picked the shutters as closest and the bay as weakest. I softened the curtain gathers, moved the ties to slightly different heights, lit the sill, put a real opposite front in both views, improved the shutter fasteners, hung nets at the sides of bays and rounded the panel edges. The next comparison favoured the Dutch front room in sun. In the final set the reviewer picked the Dutch door hardware in view 11 as the closest match. None was judged equal to a photo. Light on the metal, the closer joints, broad reflections across the bay and the regularity of the folds still give the drawing away.
+
+**Checks and cost.** `tools/building_same.py` found all 684 drawings identical at block, light and full. A second comparison including every placed piece's key also matched all 684 against c. I ran 1023a's `build_check.inspect` at `ccce9b7a8` on seeds 0–9 in each style, British semis and rows for the other three. I grouped faces by opening slot and part name. The first check caught unsupported blind rails in bays. After fitting returns the final 80 checks (40 full, 40 close) gave zero findings. This check cannot distinguish contacts within one named part.
+
+| Across the same 40 houses | Full | Close |
+| --- | ---: | ---: |
+| Mean triangles including placed pieces | 11,482 | 39,938 |
+| Largest house mesh without shared pieces | 17,946 | 34,350 |
+| Largest shared piece | 2,856 | 4,102 |
+| Mean seconds per house to draw, empty piece cache | 0.057 | 0.179 |
+| Median seconds per 200-house picture | 6.403 | 6.196 |
+
+**Street timing.** Blender 5.2.3, CPU, Cycles, 800 × 500, four samples and denoising. From a Dutch row street 960 m long I kept the nearest 200 houses to the camera at (−12, −3.3, 1.65) m. Both runs had 160 block and 30 light. Of the 10 full houses, only the two within 8 m changed to close. Three renders of the same view took 6.875, 5.602 and 6.403 s before, 6.893, 5.919 and 6.196 s after. The median ratio was **0.97×**, within the 1.15× limit. That small difference is within the spread of the repeats. Building the scene separately took 24.59 and 26.79 s (1.09×). The extra per-house cost is why close is reserved for the nearest houses.
+
+**Limits.** The linked real examples include the Netherlands, England, France and Germany. The maker's catalogue and sections give scale checks. Much of the sizing is estimated. The first research pass was shorter than the suggested hour. The furnishings are shallow shapes for the street view. Leaves remain angular, some overcast interiors are dark, and reflections and paint still depend on the material work in 1018n. The hardware is static. No new app controls, version or queue entry. Only the findings went to main, with `[skip ci]`.
+
+**For 1018r and l.** The lead's later “Night, fourth part” arrived after the drawing was complete. The one-room bay is covered here. The doors above porch arches in the 1007i review use 1018i's grown loggia, bracket and stair records. The grow rules are absent from this c base. Recheck the recorded landing, supports and guard together with the door when those branches meet. This part does not fix those grown openings.
+
+**Tests and run.** 119 passed in 220.55 s across `test_building_draw`, `test_building_draw_break`, `test_building_gb`, `test_building_close_api` and `test_building_close_j`. There were 23 existing Blender material deprecation warnings. I tested the page at 1400 and 375 px in headless Chromium, including all 42 pairs at their native size, light switching, photo links and retained notes. House 24 used in c's sharing test now has twelve detailed openings and no unchanged pieces. I retained the real house for the slot check. For the reuse check I supplied a door that deliberately draws the same at both levels and checked both the keys and the identity of the meshes. No rendering code changed in that correction. Local precheck completed. The first `[full run]` on `87ad11fcd`, [52836880557](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52836880557), failed on the house 24 assumption in suite 38. Both new suites passed. Repeating all of suite 38 locally passed the drawing tests. Eight unrelated checks could not complete here. The site examples could not write the home cache and then could not clone Thor and CEB-Press with a writable cache. The Web3D check lacked Playwright’s own Chromium. The review page checks used the installed system Chromium. The one corrective `[full run]` on `4834f9c14`, [52849480951](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52849480951), passed in 35.3 minutes. Suite 38 passed along with both close-detail groups. GitHub recorded 163 successful jobs and 8 skipped.
+
+**Model.** Codex, GPT-6. The brief specified GPT-6.3 Astra · High. I cannot verify that picker label or effort setting here. The work benefited from detailed geometry checks and a separate visual reviewer.
