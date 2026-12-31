@@ -1,5 +1,7 @@
 # 1018g3 · Offices and flats
 
+**01:30 UTC · Ready for the lead.** All 586 local tests passed. The 684 earlier drawings matched. The lead checks the GitHub run and the owner reviews the [pictures](../../1018_page/g3/README.md).
+
 **01:27 UTC · [All 31 pictures](../../1018_page/g3/README.md)** · Day, dusk and grey views, with a photograph to compare below each. All 1,500 buildings passed the drawing sample. The wider tests are finishing.
 ![Office street at dusk](../../1018_page/g3/campus-evening.jpg)
 
