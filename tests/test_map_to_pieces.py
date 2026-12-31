@@ -348,19 +348,23 @@ def test_rings_loops_and_a_street_that_joins_itself():
     assert pl.counts["road_m"] > 700
 
 
-def test_a_bridge_over_a_brook_is_a_street_and_one_over_a_street_is_left_open():
+@pytest.mark.parametrize("mapped", [False, True])
+def test_a_brook_needs_an_explicit_bridge_but_a_street_below_is_enough(mapped):
     def draw(m):
         m.way([(-190, 60), (190, 50)], waterway="stream")
         m.street([(0, -190), (0, -40)], "tertiary", name="Hill")
         m.street([(0, -40), (0, 20)], "tertiary", name="Hill", bridge="yes", layer=1)
         m.street([(0, 20), (0, 45)], "tertiary", name="Hill")
-        m.street([(0, 45), (0, 65)], "tertiary", name="Hill", bridge="yes", layer=1)
+        m.street([(0, 45), (0, 65)], "tertiary", name="Hill", layer=1, **({"bridge": "yes"} if mapped else {}))
         m.street([(0, 65), (0, 190)], "tertiary", name="Hill")
         m.street([(-190, -10), (190, -10)], "secondary", name="Low")
     pl = make(draw)
-    assert [b.over for b in pl.bridges] == ["Low"]
+    assert [b.over for b in pl.bridges] == (["Low", "river 1"] if mapped else ["Low"])
     names = [r for r in map_faults.roads_of(pl) if r.id.startswith("Hill")]
-    assert len(names) == 2 and max(r.line().length for r in names) > 150
+    if mapped:
+        assert len(names) == 3 and max(r.line().length for r in names) < 151
+    else:
+        assert len(names) == 2 and max(r.line().length for r in names) > 150
     assert map_faults.faults(pl, store=False) == []
 
 

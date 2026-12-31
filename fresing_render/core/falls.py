@@ -202,7 +202,7 @@ def words(choice, fall) -> list:
         out.append(f"The water drops only {fall.height:.1f} m here: drawn as a rapid")
     elif choice.kind != "rapid" and is_slope(fall.height, fall.length):
         out.append(f"The river runs down a slope of {fall.length:.0f} m here, not over a step: drawn as a rapid. For a "
-                   f"{choice.kind}, put two of the river's points close together")
+                   f"{choice.kind}, put a step in it with Make a drop")
     if fall.height > HEIGHT[1]:
         out.append(f"The water drops {fall.height:.1f} m: a fall looks right up to {HEIGHT[1]:.0f} m")
     if fall.width > WIDTH[1]:

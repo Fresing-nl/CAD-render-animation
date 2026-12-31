@@ -29,6 +29,10 @@ the ground afterwards, one by one.
 
 <img src="img/real_place.png" alt="The same village made: ground, streets with crossings, houses and trees from above">
 
+**On the ground** the grass stops at paving, walks and drives. A narrow path keeps its surface down the middle
+and blends into the ground at the sides. On a two-lane motorway a dashed line separates the lanes. A single-lane
+slip road has only edge lines.
+
 **On the Dutch coast** the dunes, the beach and the sea bed come from measured heights by themselves. Box 4 then shows where the
 water stands: **Low**, **Mean** or **High** of the nearest tide gauge, or a level you type (above NAP). They are averages, never
 today's water. Press **Make it again** after a change. Land that lies lower than the sea (a polder) is lifted to just over the
@@ -62,13 +66,61 @@ anywhere else. A square larger than 25 km² gets the true ground, but not the tr
 
 <img src="img/real_place_nl.png" alt="An invented village behind a dyke from above: at the left with the app's own grounds, at the right with the photo on the ground">
 
-**What is not there, and what is a guess** at the bottom names it: bridges and tunnels are left open for now, some things the map
-has are not made, and which building heights are guesses because the map does not say them. Houses have walls and a roof but no
+**What is not there, and what is a guess** at the bottom names it: a bridge or tunnel that could not be built and why, some things the
+map has that are not made, and which building heights are guesses because the map does not say them. Houses have walls and a roof but no
 windows or doors: add them on the **Workshop** tab where the camera comes close.
+A bridge marked on the map counts even over a narrow canal. A guess at the deck height stays out of the building
+count. If the map names a crop, the page keeps the name even when it has to estimate how the ground looks.
 
-**Again, or another size.** If you changed something by hand since the place was made, the page names it and asks: **Replace** or
-**Keep it**. The map and the heights are kept in the folder `<project>_place` beside your project; give it along
-when you give the project to a colleague who wants to make the place again.
+<a id="real-place-pieces"></a>
+#### Bridges, quays, fences and gardens
+
+A place comes with the things that make it look lived in:
+
+- **Bridges** with a deck, piers and railings, joined to their streets, with room below for what passes under. A pier never
+  stands in a street, on the rails or in water; a bridge that needs one there stays open and is named.
+- **Tunnels**: the street goes down between two walls to a dark opening. Where there is no room for that it stays a gap and is
+  named.
+- **Quay walls** with bollards, rubber fenders and ladders, where the map says quay or where a harbour's water meets paving. A
+  narrow jetty stands on piles.
+- **Fences, walls and hedges** where the map has them, with a gate where a street or path goes through.
+- **Gardens** behind houses that stand alone or in a row: lawn, a hedge or a low fence, a path to the door, now and then a shed. The
+  map does not know them: **they are a guess**. Switch them off with **Gardens behind the houses** in box **4 Make** before you
+  make the place. Harbours and industry get none.
+
+To change one: open the fold **Bridges, quays, fences, gardens** at the bottom of the page, press **Click a piece in the view** and
+click it. **Change…** shows what that piece has: a fence's kind and height, a quay's bollards, a bridge's railing, a garden's
+hedge, path and shed. **Remove** takes it away, **Remove all gardens** takes all of them. **Ctrl+Z** brings everything back. A deck
+that would hang too low over what passes under it is refused.
+
+<img src="img/real_place_pieces.png" alt="Brick houses in a row with hedges, low fences, slab paths to the doors and a small wooden shed, seen from above the gardens">
+
+<a id="real-place-things"></a>
+#### Street things and land in detail
+
+Two choices in box **4 Make**, both off until you switch them on. They count at the next **Make this place** or **Make it again**; a
+place that stands already stays as it is.
+
+- **Street things** – **Few**, **Usual** or **Many**: lamps, give-way signs with their line on the street, parked cars and vans, trees
+  and bollards. **Many** means more cars, trees and bollards; lamps and signs stand where the street needs them.
+- **Land in detail**: wheel tracks and ditches in the fields, fences and hedges round them, orchards in rows, rides and cleared spots in
+  the woods, paths and old trees in the parks.
+
+What the map does not say **is a guess**. Every lamp, car and single tree is an object of its own: click it, move it or press
+**Delete**. The app knows what you changed and asks before it makes the place again. The fences are changed under **Bridges, quays,
+fences, gardens**. **What is not there, and what is a guess** counts what was put in, and names what the app cannot draw yet:
+bins, street cabinets, skips, car parks and the lines of sports grounds. The trees stay off a 3D web page: they would fill it.
+
+<img src="img/real_place_street.png" alt="A street of an invented village: cars parked along the kerb, a lamp and a bollard on the pavement, trees between the houses">
+
+**Again, another size or a different spot.** Press **Make it again**. If your edits would go, the page lists them.
+Even a colour you put on one face counts, a hedge you made higher or a waterfall you added. Press **Show changes in the view** to see where they are. **Keep mine** leaves
+your work in place. **Put it down anyway** replaces it. If you change something else while the app works, the new place
+waits for your answer before the old one goes. **Esc** cancels while it waits.
+
+**Ctrl+Z** brings back the old place with your edits. Pick the building or part again after replacing, Undo or Redo.
+The map and heights stay in the folder `<project>_place` beside your project. Give that folder to a colleague who wants to
+make the place again.
 
 **How long it takes** stands under **Make this place** once the map is there. On a 4-core machine without a graphics card a
 village of 700 x 700 m took about 20 seconds, 1 km² of dense town a minute and a half and 4 km² of countryside about one minute; 4

@@ -3528,6 +3528,74 @@ def maker_real_place_far(ctx):
     return f"{note}; worked out in {PL.TIMES['work']:.1f} s, put down in {PL.TIMES['put']:.1f} s; render {info['seconds']} s"
 
 
+@line("maker.place_pieces", "Bridges, quays, fences and gardens of a real place", "next",
+      what="The invented village again, 300 x 300 m: its gardens drawn, a hedge made a brick wall and one garden removed (the page "
+           "must say so before a new Make), an invented bridge on piers and a quay wall with bollards put on its meadow; rendered "
+           "small (processor, draft): judge the hedges, fences, paths and sheds behind the brick houses", order=2599)
+def maker_place_pieces(ctx):
+    import bpy
+
+    from ...blender import make_place as MP, maker_extras as MX, maker_terrain as MT, ops_extras as OX, ops_real_place as O
+    from ...core import area_pieces as A, extra_pieces as X
+    scene = ctx.fresh(CRANE_A)
+    _check(hasattr(bpy.ops.fresing, "extra_change"), "the page's Change… button is missing")
+    O.set_up_test(scene)
+    note = OX.check_test(scene)
+    ctx.metric("real_place.pieces", len(MX.pieces(scene)), "pieces")
+    scene.camera = OX.test_camera(scene, "PC check gardens")
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "maker_place_pieces", "Gardens behind the village's houses (processor, draft)", model_check=False)
+    g = [s for s in MX.pieces(scene) if isinstance(s, X.Garden) and s.style == "hedge"]
+    MX.change(scene, g[0].id, style="brick")
+    MX.remove(scene, g[1].id)
+    _check(MP.changes(scene) == ["2 bridges, quays, fences or gardens"], f"the page would say: {MP.changes(scene)}")
+    x, y = O.TEST_MACHINE
+    z = float(MT.current(scene).height(x, y))
+    for st in (X.Bridge(points=((x - 25, y - 14), (x + 15, y - 14)), levels=(z + 5, z + 5), piers=(12.0, 28.0), id="check bridge"),
+               A.Quay(points=((x - 20, y + 14), (x + 10, y + 14)), level=z - 2, top=z, id="check quay")):
+        MX.add(scene, st)
+        ob = next(o for o in MX.objects(scene) if o[MX.TAG] == st.id)
+        _check(len(ob.data.polygons) > 50, f"{st.id} is not drawn")
+    return f"{note}; render {info['seconds']} s"
+
+
+
+@line("maker.place_things", "Street things and Land in detail of a real place", "next",
+      what="The invented village once more, 300 x 300 m, made with Street things on Usual and Land in detail on: lamps, parked cars, "
+           "bollards and street trees, each an object of its own; one lamp moved and one car deleted (the page must say so before a new "
+           "Make); rendered small (processor, draft): judge whether the cars stand on the street and the lamps on the pavement",
+      order=2599)
+def maker_place_things(ctx):
+    import bpy
+    from mathutils import Vector
+
+    from ...blender import cameras, make_place as MP, maker_things as TH, ops_real_place as O
+    scene = ctx.fresh(CRANE_A)
+    mk = scene.fresing.maker
+    _check(mk.place_street == "OFF" and not mk.place_land, "Street things or Land in detail is on before anybody asked for it")
+    mk.place_street, mk.place_land = "USUAL", True
+    O.set_up_test(scene)
+    obs = TH.objects(scene)
+    cars, lamps = [o for o in obs if TH.PAINT in o], [o for o in obs if o.data.name.startswith("FR thing lamp")]
+    _check(len(cars) > 5 and len(lamps) > 10 and MP.changes(scene) == [],
+           f"{len(cars)} cars, {len(lamps)} lamps, changed since it was made: {MP.changes(scene)}")
+    ctx.metric("real_place.things", len(obs), "things")
+    far = Vector((*O.TEST_MACHINE, 0.0))
+    car = max((c for c in cars if c.matrix_world.translation.xy.length < 110.0), key=lambda c: (c.matrix_world.translation - far).length)
+    to = car.matrix_world.translation.copy()
+    cam = cameras.add_camera(scene, "HIGH", 28.0, "PC check street")
+    at = car.matrix_world @ Vector((-13.0, 1.5, 3.2))                    # (down the street: no house stands there)
+    cam.matrix_world = (to - at).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.matrix_world.translation = at
+    scene.camera = cam
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "maker_place_things", "Parked cars and lamps along the village's streets (processor, draft)",
+                      model_check=False)
+    lamps[0].location.x += 1.0
+    bpy.data.objects.remove(cars[0], do_unlink=True)
+    _check(MP.changes(scene) == ["2 changed parts"], f"the page would say: {MP.changes(scene)}")
+    return f"{len(cars)} cars, {len(lamps)} lamps, {len(obs)} things in all; render {info['seconds']} s"
+
 
 @line("maker.without_model", "Surroundings maker without a model: the place first, the machine later", "0.2.577",
       what="An empty project: a 30 x 20 m workshop made with Make the workshop (its middle on the origin), the side "
@@ -3926,6 +3994,51 @@ def maker_water_line(ctx):
     info = render.render_still(scene, scene.fresing, "draft", filepath=pic_path)
     ctx.picture(pic_path, "maker_water", "A pond and a river on the ground (processor, draft)", model_check=False)
     return f"{pond} and {river} drawn and back after reopening; render {info['seconds']} s"
+
+
+@line("scene.falling_water", "Surroundings maker: a waterfall and a weir on a stream, made as the Water step makes them", "next",
+      what="Fresing > Surroundings maker…, Outdoor, 7 Water: a stream down a slope behind the test crane, two drops made in it "
+           "(2 m and 1 m, the function the click calls), a waterfall at the first and a weir with a gate at the second (the "
+           "time), one setting changed, saved and opened again with the same falls; rendered small (processor, draft): judge "
+           "white water falling over dark rock with foam below it, a concrete weir further down, no gap in the river",
+      order=2597)
+def falling_water_line(ctx):
+    import time as _time
+
+    import bpy
+    import numpy as np
+
+    from ...blender import cameras, maker_falls as MF, ops_maker_falls as OF, render
+    scene = ctx.fresh(CRANE_A)
+    t0 = _time.perf_counter()
+    first, second = OF.set_up_test(scene)
+    ctx.metric("falls.make2", _time.perf_counter() - t0, "s")
+    scene.fresing.maker.fall_gate = "HALF"               # the second one is picked: the last that was made
+    t0 = _time.perf_counter()
+    scene.fresing.maker.fall_water = "MUCH"
+    ctx.metric("falls.change", _time.perf_counter() - t0, "s")
+    want = MF.choices(scene)
+    _check([(c.kind, c.water, c.gate) for c in want] == [("waterfall", 1.0, -1.0), ("weir", 1.5, 0.5)],
+           f"the choices are {[(c.kind, c.water, c.gate) for c in want]}")
+    OF.check_text(scene)
+    sizes = {k: len(ob.data.vertices) for k, ob in MF.objects(scene).items()}
+    blend = os.path.join(ctx.work, "falling_water.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(MF.choices(scene) == want, "the falls' settings differ after saving and opening the project")
+    _check({k: len(ob.data.vertices) for k, ob in MF.objects(scene).items()} == sizes, "the falls differ after opening")
+    f = first.fall
+    pts = np.array([(f.x + 8.0, f.y - 4.0, f.bottom), (f.x - 2.0, f.y + 4.0, f.top + 1.0), (f.x + 24.0, f.y + 3.0, f.bottom - 1.0)])
+    cam = cameras.add_camera(scene, "HIGH", 35.0, "PC check falling water", points=pts)
+    OF.look_up_the_stream(cam, first)
+    _small_output(scene.fresing)
+    scene.fresing.use_gpu = False
+    scene.frame_set(40)
+    pic_path = os.path.join(ctx.work, "falling_water.png")
+    info = render.render_still(scene, scene.fresing, "draft", filepath=pic_path)
+    ctx.picture(pic_path, "falling_water", "A waterfall and a weir on a stream (processor, draft)", model_check=False)
+    return f"{OF.check_text(scene)}; back after reopening; render {info['seconds']} s"
 
 
 @line("scene.roads", "Roads on the ground: a street, a side street joined to it, a country road", "0.2.570",

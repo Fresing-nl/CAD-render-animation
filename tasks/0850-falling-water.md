@@ -185,13 +185,68 @@ The rounds are not quite like for like: round 2's comparison picture had an empt
 
 # 0850b – In the Water step
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Area:** `ui_maker_water.py`, `ops_maker_water.py`, functions, places, tour, PC check, guide
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (30 Dec 2026) · **Area:** `ui_maker_water.py`, `ops_maker_water.py`, functions, places, tour, PC check, guide
 
 1. Where a river drops, a small mark in the view and a row: **Nothing · Rapid · Waterfall · Weir**. The app proposes; it never adds one by itself.
 2. First rows: kind, how much water, Simple / Detailed. The rest under More: stones, mist, gate open, Shuffle.
 3. Click on a river where there is no drop: **Make a drop here**, with the height.
 4. The 3D page: a still picture of the fall or left out with a line that says so.
 5. Tour stop, PC-check line, guide with pictures. Every step one undo. Client view: look only.
+
+### Report 0850b (30 Dec 2026)
+
+**What changed**
+- **7 Water, a river picked:** a line says how many drops it has, with a row for each ("Drop 1 · 2.00 m · nothing (a waterfall fits)"). For the picked one: **Nothing · Rapid ·
+  Waterfall · Weir**, **Water** (Little, Normal, Much, Flood), **Detail**. Under **More**: Stones, Mist, Gate, Shuffle. The app never adds a fall by itself.
+- **Marks in the view:** blue over every drop, orange over the picked one; a click picks it.
+- **Make a drop:** type the height (0.3 – 10 m), click on the river. Above it the water stands level, below it the bed is dug until the river is as low by itself.
+- **Buttons instead of sliders** for the settings: each change is worked out again (0.2 – 4 s), and a slider would do that at every mouse move.
+- **Remove the river** is the button's new name at a river: under the drop's rows "Remove" read as if it took the drop.
+- **3D page:** the falls stand still, without drops and mist, and the line "Not on the page" says so.
+- Tour set "falls" with one stop, PC-check line `scene.falling_water`, two functions, guide with three pictures, four search questions.
+
+**Found on the way and mended**
+- **On a whole 3D page the falling water was missing**, though the test of its pieces passed: one 2 m waterfall is 420,000 triangles, more than the page may have, so its water was left out.
+  A fall now goes along with at most 45,000. The test page with the crane, a waterfall and a weir: 210,660 triangles, 3.8 MB; looked at in Chrome.
+- A drop of exactly 0.3 m vanished by rounding.
+
+**Tested** (web machine, 4 cores, no graphics card)
+- Real app: 22 of 22 checks, 8 of them new (Make a drop clicked, undo and redo as one step each, both kinds, a mark clicked).
+- New tests: `test_water_drop.py`, `test_maker_falls_step.py` (15). The tests of water, falls, 3D page, guide, tour, PC check and saved fields pass.
+- `test_module_props.py::test_undo_and_redo` fails on this machine, and on `main` here too.
+- Measured: a waterfall and a weir with their two drops made in 3.8 – 4.5 s; one setting changed in 0.2 – 1.3 s.
+
+**Open points**
+- **Wet patches on a river's bank** (older than this task, a river without a drop has them too): along a slanted river the wet edge comes and goes every few metres, because it is
+  judged on the ground's 0.5 m grid (`core/water.bank_height`). At a low camera it looks like flat blue patches in the grass; seen in the guide's picture on the upper stream. Worth a small task.
+- **A river on the 3D page is a flat dark strip** like a road. Older too, but beside a white waterfall it shows.
+- Plants are not kept off the rocks (0850a's open point): the guide says to erase them there.
+- Speed in the view and in renders on a graphics card: only on the owner's PC.
+
+**Runs on GitHub:** one `[full run]` (52673908397, on 41efd92ba), green. One piece needed a re-run: the lesson tester (`lessoni`, 39/40, "side panel closed: Show me still does the
+step"); this task touches no lesson, and the same check was red by chance in 0824 and 0883b. Its cause is still not looked for.
+
+
+**Model and effort:** Opus · Medium, right.
+
+### 0850b, second round: in a real place (30 Dec 2026, afternoon)
+
+**What changed** – `main` (0.2.736) and 0863c's branch (a24ecc69) merged in; `fresing_render/__init__.py` has both start-ups. Tried on three invented places from map data (600 x 600 m, streams of 2 m):
+- **The buttons work there:** weir and waterfall on each stream, 1.5 – 5 s for a drop and its kind; rendered and looked at. Making the place again leaves nothing of the falls behind.
+- **A thin stream is easy to hit now:** with the whole place in the view a click up to 12 pixels beside the water counts (at least 1 m, at most 15 m; before always 1 m = 2 or 3 pixels).
+- **A drop that costs the one above it says so:** a stream that ends in a lake cannot go deeper, so its water rises. A 2 m drop below a 1 m weir left 0.51 m of it, without a word.
+- **A wide river from the map is a lake** with one level. A click on it says that now, instead of "Click on a river's water".
+
+**Tested:** `tests/test_falls_real_place.py` (3, new); the tests of real place, water, guide, tour, PC check, saved fields; real app: Water step 22 of 22, Real place 24 of 24.
+
+**Open points**
+- The village that ships with the app has no stream, so the PC check does not try the falls in a real place. One stream in its map would do it (the map belongs to 0863).
+- "Make" takes the user's falls away without a word: 1015a.
+
+**Runs on GitHub, second round:** one `[full run]` (52764534788, on dc0f0feaa), green. "Test suite 43" needed a re-run: it was stopped at its time limit after all
+32 of its files had ended "ok" (none of them this task's).
+
+**Not queued yet:** 0863c was not on `main` (11th in the train's queue at 15:36). When it is: `python3 tools/merge_train.py --queue --task 0850b`.
 
 ---
 

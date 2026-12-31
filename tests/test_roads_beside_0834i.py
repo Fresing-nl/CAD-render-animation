@@ -218,3 +218,21 @@ def test_a_house_far_away_answers_at_once_and_the_same(monkeypatch):
                 m.setattr(S.BuildingStamp, "_away", lambda *p: False)
                 assert np.array_equal(got, b.shape(X, Y, H(X, Y))), (i, j)
     assert quick > 300
+
+
+def test_a_copied_terrain_keeps_its_own_roads_free():
+    """Task 1031b: a building in a copied terrain kept the roads of the terrain it was copied from."""
+    import copy
+    t = T.Terrain.new(120, 80, 0.5)
+    t.hills(amp=4.0, scale=30.0, seed=4, keep_flat=0.0)
+    t.add_stamp(R.Road(id="road1", points=((-55.0, 11.0), (0.0, 11.0), (55.0, 12.0))))
+    t.add_stamp(S.BuildingStamp(polys=(((14.0, -6.0), (26.0, -6.0), (26.0, 6.0), (14.0, 6.0)),), z=2.0, id="bld x"))
+    was = t.h.copy()
+    t2 = copy.deepcopy(t)
+    assert t2.stamp("bld x")._on() is t2 and t.stamp("bld x")._on() is t
+    t2.remove_stamp("road1")
+    t2.refresh_all()
+    t3 = T.from_store(T.store_text(t2))
+    assert np.array_equal(t2.h, t3.h) and np.array_equal(t.h, was) and not np.array_equal(t2.h, t.h)
+    alone = copy.deepcopy(t.stamp("bld x"))
+    assert alone.to_data() == t.stamp("bld x").to_data()

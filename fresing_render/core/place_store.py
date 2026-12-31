@@ -2,7 +2,7 @@
 ``<project>_place/`` it lies in. **No Blender, no network** – what fetches it is ``blender/place_fetch.py``, the one file
 that may. The hand-over note: ``tasks/0863/FETCH-API.md``.
 
-**One table** (``SOURCES``): the map, the heights, the land cover, the Dutch shore – what is sent, to whom, why, whose data it is. The
+**One table** (``SOURCES``): the map, the heights, the land cover, the Dutch shore, the Dutch railways – what is sent, to whom, why, whose data it is. The
 question before the first request, the page for a company's IT (``docs/COMPANY-USE.md``), the credits and the check on every
 address read this table and nothing else.
 
@@ -34,7 +34,7 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 
-from . import geo, geotiff, mapdata, place_far, place_nl, place_nl_houses, real_place, real_shapes
+from . import geo, geotiff, mapdata, place_far, place_nl, place_nl_houses, place_prorail, real_place, real_shapes
 
 FORMAT = "fresing-place"
 FORMAT_VERSION = 1
@@ -43,7 +43,7 @@ CREDITS_TXT = "CREDITS.txt"
 FOLDER_END = "_place"
 STAGE = ".new-"                         # the folder new files wait in, inside the place's folder
 MAP_FILE = "map.json.gz"                # (in the folder with the first 8 characters of its checksum in the name)
-OURS = re.compile(r"(map|heights|cover|coast_land|coast_bed|nl_land|nl_roofs|nl_photo|far_heights|far_cover|photo)-[A-Za-z0-9-]{1,30}\.(json\.gz|zip|jpg)")
+OURS = re.compile(r"(map|heights|cover|coast_land|coast_bed|nl_land|nl_roofs|nl_photo|rail_nl|far_heights|far_cover|photo)-[A-Za-z0-9-]{1,30}\.(json\.gz|zip|jpg)")
 FILE_MOST = 400_000_000                 # bytes of one kept file
 POINTS_MOST = 16_000_000                # points read from the height file at once; a bigger square is read coarser
 
@@ -131,6 +131,12 @@ SOURCES = (
            "Creative Commons Attribution 4.0 (CC BY 4.0)",
            "changed: its colours are shown a little darker, and it is mixed with the app's own ground where the camera is low",
            "summer 2025"),
+    # task 0906c: the Netherlands' railways (``place_prorail``). Only asked when railways are wanted, of a square in the
+    # Netherlands, and only when the map shows a railway in it
+    Source("rail_nl", "Dutch railways: tracks, turnouts, platforms, masts",
+           "the corners of the square in metres of the Dutch grid", "the railway at its true place, with its bends and heights",
+           "ProRail's map service (maps.prorail.nl)", "https://maps.prorail.nl/arcgis/rest/services/", "Railways: ProRail, CC BY 4.0", "maps.prorail.nl",
+           "Creative Commons Attribution 4.0 (CC BY 4.0)"),
     # task 0863d: only asked for with the tick "Satellite photo on it". Licence and credit as the files' own tags and Amazon's
     # register of open data say them (read 30 Dec 2026)
     Source("photo", "Satellite photo of the far land",
@@ -145,13 +151,14 @@ SOURCES = (
 COAST = ("coast_land", "coast_bed")
 PHOTO = "nl_photo"
 ROOFS = "nl_roofs"
+RAIL_NL = "rail_nl"                     # task 0906c: only when railways are wanted
 NL = ("nl_land", ROOFS, PHOTO)
 ROW = {"far_heights": "heights", "far_cover": "cover"}     # task 0863d: more parts of the same servers' files, the same yes
 FAR = (*ROW, "photo")                                     # what the far land is made from (``place_far``)
 ALL_KEYS = tuple(s.key for s in SOURCES if s.key not in FAR)
 EVERY = ALL_KEYS + FAR
-KEYS = tuple(k for k in ALL_KEYS if k not in COAST + NL)   # what every place needs
-MAYBE = COAST + NL                      # a place can be made without these: one that fails is said, never in the way
+KEYS = tuple(k for k in ALL_KEYS if k not in COAST + NL + (RAIL_NL,))    # what every place needs
+MAYBE = COAST + NL + (RAIL_NL,)         # a place can be made without these: one that fails is said, never in the way
 SHORE_KM = 40.0                         # km from the nearest tide gauge: further inland no Dutch shore is asked for
 BY_KEY = {s.key: s for s in SOURCES}
 NEVER_SENT = "Never sent: your project, your model, file or part names, your name, an account."
@@ -344,12 +351,14 @@ def expect(sq: Square, want=KEYS) -> Expect:
     side = math.sqrt(sq.km2)
     mb = (0.3 + 0.35 * sq.km2 if "map" in want else 0) + (3.0 + 0.3 * side if "heights" in want else 0) + (
         0.5 + 0.07 * side if "cover" in want else 0)
-    if set(MAYBE) & set(want):
+    if set(COAST + NL) & set(want):
         p = coast_plan(sq)
         mb += (p.land_mb + p.bed_mb if COAST[0] in want else 0) + (0.75 * p.land_mb if "nl_land" in want and COAST[0] not in want
                                                                    else 0)
         mb += place_nl.photo_plan(p).mb if PHOTO in want else 0
         mb += ROOFS_MB * sq.km2 if ROOFS in want else 0
+    if RAIL_NL in want:
+        mb += place_prorail.expect_mb(sq.km2)
     mb += sum(v for k, v in place_far.MB.items() if k in want)
     seconds = (10 + 2.0 * sq.km2 if "map" in want else 0) + 5 * sum(k != "map" for k in want) + 20 * ("photo" in want)
     level, size = real_place.size_words(sq.width, sq.depth)
@@ -402,20 +411,24 @@ def _corner(lat: int, lon: int, digits: str = "") -> tuple:
     return f"{'N' if lat >= 0 else 'S'}{abs(lat):02d}{digits}", f"{'E' if lon >= 0 else 'W'}{abs(lon):03d}{digits}"
 
 
-def wants(sq: Square, pol: Policy | None = None, *, far: bool = False, photo: bool = False, air: bool = False) -> tuple:
+def wants(sq: Square, pol: Policy | None = None, rails: bool = False, *, far: bool = False, photo: bool = False,
+          air: bool = False) -> tuple:
     """The sources of this square: ``KEYS``, near the Dutch shore ``COAST`` too, in the Netherlands ``NL`` (the photo from above
-    only with ``air``). An organisation with servers of its own is asked for nothing else: without its own ones the heights
-    every place has are used. ``far``: and what the far land is made from, ``photo``: with the satellite photo on it (task 0863d)."""
+    only with ``air``) and, when real tracks are wanted (``rails``), ``RAIL_NL``. An organisation with servers of its own is asked
+    for nothing else: without its own ones the heights every place has and the map's railway are used. ``far``: and what the far
+    land is made from, ``photo``: with the satellite photo on it (task 0863d)."""
     pol = pol or Policy()
     if far:
         photo = photo and (pol.own("photo") or not pol.servers)
-        return wants(sq, pol, air=air) + tuple(k for k in FAR if k != "photo" or photo)
+        return wants(sq, pol, rails, air=air) + tuple(k for k in FAR if k != "photo" or photo)
     out = KEYS
     if not (pol.servers and not all(pol.own(k) for k in COAST)) and _near_shore(sq):
         out += COAST
     if _dutch(sq):
         out += tuple(k for k in NL if (air or k != PHOTO) and (k != ROOFS or sq.km2 <= ROOFS_KM2)
                      and (pol.own(k) or not pol.servers))
+    if rails and _some_dutch(sq) and (pol.own(RAIL_NL) or not pol.servers):
+        out += (RAIL_NL,)
     return out
 
 
@@ -434,6 +447,21 @@ def _dutch(sq: Square) -> bool:
     except place_nl.CoastError:
         return False
     return True
+
+
+def _some_dutch(sq: Square) -> bool:
+    """Some of the square lies in the Netherlands (its middle, a corner or the middle of a side): enough for its railways, while
+    ``_dutch`` asks for the whole square."""
+    x, y = 0.5 * sq.width, 0.5 * sq.depth
+    return any(place_nl.inside(*map(float, sq.ll(a * x, b * y))) for a in (0, -1, 1) for b in (0, -1, 1))
+
+
+def railway(m: mapdata.MapData, sq: Square) -> bool:
+    """The map shows a railway inside the square (trams and metros are none)."""
+    rect = real_place.rect_of(sq.width, sq.depth)
+    loc = geo.Local(sq.lat, sq.lon)
+    return any(len(ll) > 1 and real_shapes.clip_line(np.stack(loc.xy(ll[:, 0], ll[:, 1]), axis=1), rect)
+               for th in m.of("rail") if th.what == "rail" for ll in th.arrays())
 
 
 @functools.lru_cache(64)                        # (a page asks at every redraw)
@@ -915,6 +943,7 @@ class Kept:
     sources: list = field(default_factory=list)
     folder: str = ""
     coast: tuple | None = None                  # the Dutch shore: (land, bed), either None when it was not to be had
+    prorail: object | None = None               # the Dutch railways (``place_prorail.Railway``): for ``make(rails=True)``
     fine: bool = False                          # the heights are the Netherlands' own fine ones (task 0863f)
     mixed: bool = False                         # … with the 30 m ones where nothing is measured far and wide
     roofs: "place_nl_houses.Roofs | None" = None        # the buildings' true roofs, when they were fetched
@@ -925,6 +954,8 @@ class Kept:
         """The place in the Outdoor tab's own data (``real_place.make``). ``water``: on a Dutch shore where the sea stands –
         "mean" / "low" / "high" of the nearest gauge, or metres above NAP."""
         q = self.square
+        if more.get("rails") and self.prorail is not None and self.prorail.tracks:
+            more = {"prorail": self.prorail, "country": "NL", **more}
         if self.roofs is not None:
             more = {"roofs": self.roofs, **more}
         if self.coast is not None:
@@ -945,13 +976,14 @@ class Kept:
         have = {s.get("key") for s in self.sources if there(self.square, s)}
         return tuple(k for k in want if k not in have)
 
-    def credits(self, photo: bool = False) -> list:
+    def credits(self, photo: bool = False, rails: bool = True) -> list:
         """The lines of what the place is made from: not the 30 m heights where finer ones were used, the photo's only when it
-        lies on the ground (``photo``)."""
+        lies on the ground (``photo``), ProRail's not when the place is made without its tracks (``rails=False``)."""
         not_used = {"heights"} if self.coast is not None or self.fine and not self.mixed else set()
         if not self.fine and (self.coast is None or self.coast[0] is None or not np.isfinite(self.coast[0].known()).any()):
             not_used |= {"nl_land", "coast_land"}
         not_used |= {ROOFS} if self.roofs is None else set()
+        not_used |= {RAIL_NL} if self.prorail is None or not rails else set()
         return used_lines([s for s in self.sources if s.get("key") not in FAR], not_used, photo and self.photo is not None)
 
     def far_credits(self, photo: bool = False) -> list:
@@ -990,6 +1022,15 @@ def assemble(sq: Square, gots, folder: str = "", known_map: mapdata.MapData | No
                 sheets.add(Pieces.from_bytes(g.files[f["name"]], whole or 0).answer(ask))
             both.append(sheets if g is not None and g.files else None)
         k.coast = tuple(both)
+    if RAIL_NL in by and by[RAIL_NL].files:
+        try:
+            k.prorail = place_prorail.read({place_prorail.key_of(n): b for n, b in by[RAIL_NL].files.items()}, sq.lat, sq.lon)
+        except Exception as ex:                    # (words, or a fault nobody thought of: neither may cost the place)
+            why = str(ex) if isinstance(ex, place_prorail.ProRailError) else type(ex).__name__
+            k.notes.append(f"ProRail's railways cannot be used ({why}): the map's are drawn.")
+        gone = by[RAIL_NL].about.get("without")
+        if isinstance(gone, list) and gone:
+            k.notes.append(f"ProRail gave no list of {', '.join(str(g)[:40] for g in gone[:20])}: Get it again tries once more.")
     if ROOFS in by and by[ROOFS].files:
         try:
             k.roofs = place_nl_houses.Roofs([r for b in by[ROOFS].files.values() for r in place_nl_houses.unpack(b)],
@@ -1071,7 +1112,7 @@ def credit_lines(sources) -> list:
     out = []
     for s in sources:
         if s.get("key") in MAYBE and not s.get("files"):
-            continue                            # (the square has no shore: nothing of it was used)
+            continue                            # (the square has no shore, no railway: nothing of it was used)
         line = str(s.get("credit") or "") + (f" ({s['link']})" if s.get("link") else "")
         if line and line not in out:
             out.append(line)
