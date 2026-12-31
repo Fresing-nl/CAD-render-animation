@@ -33,7 +33,7 @@ What is the same as on a truck (four levels, `Bench`, lamps, tags, the three sor
 | tool | 26,000 | 4,500 | 420 | 14 |
 | drive | 12,000 | 2,200 | 150 | 0 |
 | arm (each shape of it) | 10,000 | 1,500 | 280 | 48 |
-| cylinder (each piece) | 1,200 | 330 | 36 | 0 |
+| cylinder (each piece) | 1,420 | 330 | 36 | 0 |
 | chain, hose, rope | 2,600 | 420 | 40 | 0 |
 | axle | 6,000 | 700 | 50 | 0 |
 | wheel | 8,000 | 1,500 | 110 | 22 |
