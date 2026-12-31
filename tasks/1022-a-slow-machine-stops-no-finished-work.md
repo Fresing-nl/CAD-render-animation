@@ -161,12 +161,22 @@ What held from the start: a killed process, two slow pieces at once, a red file 
 4. 52855804688: no piece stopped (13.8 min at most), one red, itself a slow machine: the gear window's test looked at the picture 0.1 s before it was
    full size. Seen again here with several apps at once. It and two more too-early looks (the gear window's Close, the crane maker's window) now
    wait for the thing itself; the app was right every time.
-5. The first of the three in a row: still going when this was written.
+5. **52864041685 (3a8c418): green**, no piece stopped (13.4 min at most). One job run again: the render server's test (0878b) looked for the server's
+   copy a moment before it was deleted. The second try also showed that "Re-run failed jobs" plans what is left over afresh (here: nothing).
+6. 52873532381, the rehearsal `--step --dry` (0.2.741 with this task alone, `train/dry-31-Dec-0148`): still going when this was written.
+
+**Four full runs in a row (2 to 5) without a stopped piece**, on slow machines too: no suite or real-app piece above 13.8 of its 19 minutes. Six runs instead of one: three reds were
+my own tools' tests, met only on GitHub (they now run here in a copy of a GitHub job), two were real-app tests that looked too early.
 
 ### Open
 
 "Windows - install i" is planned at 6 min and takes 12 to 16; its limit is 105 min, so it cannot run out of time, but the plan's number is wrong.
 
-Not done yet: three full runs in a row without a stopped piece, the rehearsal with `--step --dry`, the queue.
+**Render server's test, for the next task that touches `tools/ui_test_server.py`** (tried here, 25/25 on an idle and a busy machine; left out so the green run
+stays valid): `s_done` first waits, with `ui_wait.more`, until `S["farm"].runs() == []` and `ops_server.server_runs(scene)` is False.
+
+The crane maker's "app keeps running" limit (1.1 s, 0.5 to 0.6 s normally) can still go red when several heavy programs share one machine; GitHub never does that.
+
+**For the lead:** this one belongs at the front of the train (the brief). 1016c had pieces out of time only: it can be run again after this has landed.
 
 **Model and effort:** Opus · High, right for this one.

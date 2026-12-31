@@ -957,7 +957,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1021b | **… in Blender: the tools on the open place, looking, cards on the map** | worker | Opus · High | open – after 1021a, 0863d, f, 0820c, 1015a; brief later (lead) | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
 | 1021c | **… the workbench, and the proof with a real model on five places** – page for his OK | worker | Opus · High | open – after 1021b, 1020a; brief later (lead) | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
 | 1021d | **… the page "Improve with AI" in the app** | worker | Opus · High | open – after 1021c, 0781; brief later (lead) | tasks/1021-an-ai-that-looks-at-the-world-and-improves-it.md |
-| 1022 | **A slow test machine stops no finished work** (six runs of 30 Dec) | worker | Opus · High | **running** (30 Dec) – `claude/serene-feynman-okbctn` | tasks/1022-a-slow-machine-stops-no-finished-work.md |
 | 1027 | **One test file stops the merge train: cut it up** (planned 2 minutes, takes 12 – 17) | worker | Opus · Medium | **running** (30 Dec) – claim path, branch `claude/funny-clarke-tutz47` | tasks/1027-the-train-test-that-stops-everything.md |
 | 1029 | **The lesson test that fails now and then** (`lessoni`, at least twelve times) | second AI | GPT-6.3 Astra · Medium | **open – can start** (30 Dec, night) | tasks/1029-the-lesson-test-that-fails-now-and-then.md |
 | 1030 | **The private demo kit makes the same as its list says** | worker | Sonnet · Medium | **open – can start** (30 Dec, night) | tasks/1030-the-private-kit-makes-what-its-list-says.md |
@@ -1074,6 +1073,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 1022 | **A slow test machine stops no finished work** (six runs of 30 Dec); tasks/1022-a-slow-machine-stops-no-finished-work.md | train |
 | 0987b | **What is queued is rendered as it was queued** (0977f, a); tasks/0982-what-the-large-reviews-found.md | 0.2.739 |
 | 0990b | **Render server: every picture arrives before anything is deleted** (0975b); tasks/0982-what-the-large-reviews-found.md | 0.2.739 |
 | 1006c | **The digging film: the opening goes round the corner, the right reason is said** (1002b 1 – 3; needed by 2 Jan); tasks/1006-what-the-night-of-29-dec-found.md | 0.2.739 |
