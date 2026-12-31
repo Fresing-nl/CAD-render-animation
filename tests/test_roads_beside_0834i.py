@@ -190,3 +190,31 @@ def test_few_points_and_many_give_the_same_distance():
     whole = S.poly_dist(X, Y, polys)                                   # (over the limit: edge by edge)
     parts = np.concatenate([S.poly_dist(X[i:i + 5], Y[i:i + 5], polys) for i in range(0, 93, 5)])
     assert X.size * 9 > 20000 and np.array_equal(whole, parts)
+
+
+def test_a_house_far_away_answers_at_once_and_the_same(monkeypatch):
+    """Task 1031b: the early way out (0863c) and the measured ground beside roads (0834i, 0905g) in one: a round house with an
+    apron beside a road gives every point the same height with and without it – near, on its box and far away."""
+    a = np.linspace(0.0, 2.0 * np.pi, 48, endpoint=False)
+    round_ = tuple((float(x), float(y)) for x, y in zip(20.0 + 6.0 * np.cos(a), 6.0 * np.sin(a)))
+    t = T.Terrain.new(120, 80, 0.5)
+    t.hills(amp=4.0, scale=30.0, seed=4, keep_flat=0.0)
+    t.add_stamp(R.Road(id="road1", points=((-55.0, 11.0), (0.0, 11.0), (55.0, 12.0))))
+    b = S.BuildingStamp(polys=(round_,), z=2.0, aprons=(("d", 14.0, 0.0, -1.0, 0.0, 1.5, 2.0, 2.1, 1.9),), id="bld x")
+    t.add_stamp(b)
+    x0, y0, x1, y1 = b.bounds()
+    H = lambda X, Y: 0.03 * X - 0.02 * Y
+    measured, asked = [], S._shape_dist
+    monkeypatch.setattr(S, "_shape_dist", lambda *p: measured.append(1) or asked(*p))
+    quick = 0
+    for i in range(-12, 13):
+        for j in range(-8, 9):
+            X, Y = np.meshgrid(np.linspace(i * 5.0, i * 5.0 + 5.0, 11), np.linspace(j * 5.0, j * 5.0 + 5.0, 11))
+            n = len(measured)
+            got = b.shape(X, Y, H(X, Y))
+            quick += len(measured) == n
+            assert (len(measured) == n) == (X.max() < x0 or X.min() > x1 or Y.max() < y0 or Y.min() > y1)
+            with monkeypatch.context() as m:
+                m.setattr(S.BuildingStamp, "_away", lambda *p: False)
+                assert np.array_equal(got, b.shape(X, Y, H(X, Y))), (i, j)
+    assert quick > 300

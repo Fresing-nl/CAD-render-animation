@@ -47,3 +47,15 @@ Report: what each clash was and how it was settled, one line each; "READY FOR TH
 ---
 
 ## Reports
+
+### 1031b, first half: 0863f with 0863c and 0863d on `main` (31 Dec 2026, Opus · High)
+
+In: 0863c, 0863d, 0863f, on `main` 0.2.746. Queued by itself; the rest of 1031b follows on its own branch.
+
+- **One clash of meaning:** `core/workshop_site.BuildingStamp.shape`. 0863c gave it an early way out for a house far away (speed), `main` had
+  0834i's measuring beside a street. Both stay, the early way out first; a new test compares the two ways point by point.
+- **Checked here:** the 13 test files of the three tasks, all green. The test of a square kilometre of town in ten seconds is red on this
+  machine when other programs run and green alone.
+- **Runs:** one `[full run]` (52967075365). One piece was red once: `test_server_0990b`, random interruption no. 90 of the server's films. The change
+  touches none of the files it uses. The same test was green on this machine, and that one job was green when run again. It fails at random: worth a look.
+- **Not tried:** the Dutch roof service itself (as 0863f's report says), Windows by hand, a graphics card.
