@@ -61,6 +61,14 @@ def test_one_electric_drive(engine, final):
     assert (V.read(V.write(sp))["engine"] == "electric_axle") == on_axle
 
 
+def test_traffic_motor_ends_at_the_shaft_flange():
+    lay = F.FRAME.layout(V.new("truck", design="truck_electric"))
+    drive = {p.kind: placed(p, "light") for p in lay.pieces() if p.kind in ("gearbox", "shafts")}
+    motor = next(p for p in drive["gearbox"].parts if p.name == "E-MOTOR")
+    shaft = drive["shafts"].doors["shaft_1"]
+    assert motor.V[:, 0].min() == pytest.approx(shaft.pivot[0], abs=.002)
+
+
 def rig(sp, lay, nodes):
     beams = [p.prefix + "beam" for p in lay.pieces() if p.kind == "axle"]
     info = truck_rig.suspension(sp, {n: n for n in [*beams, *nodes]})

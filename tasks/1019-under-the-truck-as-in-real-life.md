@@ -134,3 +134,17 @@ I ran the 1017a recorder in a separate checkout of main `47ba7b702`. All 76 meas
 | 1019a · floor / engine tunnel | 126 / 68 | 103 / 61 | 26 / 10 | 12 / 18 | 0 / 24 |
 
 **Open points.** The tank and lines still cross the floor. Routing, connections and the rest of the 1019p fit work belong to 1019a. The shaft tests measure flange attachment. Drive ratios and clearances of other equipment still need separate checks. Cab interior work stays with 1017. [Three trucks from the side and below](1019_page/c/index.html) compare the earlier Close-up with the new Full drawing using studio colours.
+
+### 1019c report · 31 December 2026, afternoon
+
+The lead’s [run 52958806783](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52958806783) passed on `0ef96840c`. I brought main `8797efd75` into `task/1019c-trucks-in-one` and ran `python3 tools/merge_train.py --settle`. The truck stop, the train stop and the other new stops on main are present. Only the running row went directly to main. The lead has the queue and the merge.
+
+**Parts and motion.** Both requested tests failed before the fixes. A thinned part lost its panel mark. A half-open sloping hinge added 90 metres to each coordinate. The same vehicle now turns the hinge and shaft a quarter turn and slides the door a quarter of its travel. A part carries its rotated axis and panel mark through placement and thinning. The test checks five thinning paths, joins and repeated wheel parts.
+
+**Two more clashes found by 0979.** On the site truck the upper feet of both side mirrors were mistaken for parts of the fixed mirror above the windscreen. The arms went 18.49 mm into them as the doors opened. Both feet now follow each door. In Traffic the electric motor started 100 mm behind the joint but used the full length from the joint again. The shaft went 49.03 mm into the motor. The motor now ends at the shaft flange. The sweep found neither clash again. The two existing door lining contacts with the site wheel arches remain at 7.09 and 9.56 mm, exactly as recorded on main. The limits and expected failures are unchanged.
+
+**Saved drawings.** I measured the six saved Normal trucks and the 19 cab sizes at four levels in a separate checkout of main `1c8a6d2c2` with the same vehicle code as `8797efd75`. All six truck references and 40 of the 76 cab references changed after 0979, including the steering wheel, springs and town arch. The two cabs with slots use their new part names. All six saved inputs are unchanged. The site reference now has 64,013 triangles. No tolerance changed.
+
+**Local result.** On Linux with Python 3.13 and Blender 5.2.3, 169 distinct checks passed after the fixes. These cover 45 truck integration cases, 41 vehicle checks, 27 Full cab checks, 46 cab parts and project field checks, eight shared-list checks, train thinning and the motor’s detail limits. The site sweep has the one expected failure described above. The precheck passed with the GitHub release list. Main advanced to `375faae3e` with task and train records only. Those are included. One new `[full run]` requested for the afternoon work. Its verdict is pending at this commit.
+
+**Session.** Codex (GPT-6). The brief calls for GPT-6.3 Astra · High. The exact picker label and effort are unavailable here. High was appropriate for the geometry and saved comparisons. The earlier independent 1,000-build check is reported above. No new subagents ran this afternoon.
