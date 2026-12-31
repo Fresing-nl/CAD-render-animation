@@ -635,6 +635,8 @@ def material(t: T.Terrain, mat=None, slots: int = T.SLOTS, alone: int | None = N
     b.links.new(shader, out.inputs["Surface"])
     mat[MAT_KEY] = key
     mat.diffuse_color = (*_swatch(drawn[alone or 0]), 1.0)
+    from . import place_photo
+    place_photo.again(mat, like)                # (task 0863f: a real place's photo from above, when it lies there)
     _weather(mat)
     if alone is not None:
         maker_cleanup.made(mat, "single")

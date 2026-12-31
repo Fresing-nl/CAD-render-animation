@@ -220,6 +220,23 @@ The lead on m's pictures (31 Dec): the places, the amounts and the rules work, b
 5. Limits as in m; far away a thing is as light as today; names, places and saved choices of m stay.
 **Pictures** `tasks/1017_page/s/`: each thing before beside after at 30 cm, eight plates by day and night from the road and from 50 cm, the cab at "Lived in". "READY FOR THE LEAD: 1017s". It goes into 1017j when that is still open, otherwise after it.
 
+## The owner on 1017l and 1017m (31 Dec, afternoon)
+
+- **1017m, not yet:** "Not yet happy with all the personal things and nameplates. These should be more realistic not just plain simple models." → **1034** (first the way, on six things built twice; then all things by it). 1017s has the letters of the plates right; it goes into 1017j in m's place, so that names, places and sizes are there.
+- **1017l:** "Looks ok, dubbele check that all of them have a good resolution and if they do I accept." The lead looked at all 44 at 30 cm by day. They are worked out by sums, not taken from picture files, so they do not get blocky from close by. **25 are good. 19 are not:** velour, plush, suede, microfibre, felt and cut pile are a smear without a fibre; the six woods, plain and lacquered (12), show the same drawn wavy lines, no pores, no rays, no board; the rubber grip shows no pattern. → **1017t**. The 25 are accepted.
+
+## 1017t – Nineteen finishes made fine (starts now, beside 1017j)
+
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Branch** `task/1017t-finishes-fine`, from `task/1017l-cab-materials` · **Area:** `core/vehicles/looks/cab_surface.py`, `cab_materials.py`, `tests/test_cab_materials.py`, page. The other 25 stay to the number. Every push `[skip ci]`, the last one `[full run]`
+1. **Photos first:** each of the 19 at arm's length and as close as one finds it, with a scale in the picture; what is seen at 1 m, 30 cm, 10 cm, in mm. Links in `tasks/1017/full/REF-t.md`.
+2. **Woods:** growth rings cut as a board is cut (flames in the middle, straight at the side), pores of the length and width of that wood, rays in oak and maple, colour between boards; veneer on trim has one figure, not a repeat. Six woods that a joiner tells apart without the name. Lacquer lies over it with a depth.
+3. **Pile and nap:** single tufts or fibres at 10 cm, light and dark where a hand went over it, edges where it wraps round the seat. Felt is matted fibre, not cloud.
+4. **Grip:** its real pattern (diamond, dot, rib) in mm.
+5. **Sharp at every distance:** 30 cm and 10 cm at 1600 and 3840 wide, straight and at 20°; nothing that flickers when the camera moves 1 mm; from 3 m the same colour as today. Say too what happens where the look is baked to a picture (3D web page, game): how many pixels per mm, and which of the 44 suffer.
+6. Render time at most 1.15 x today's; numbers.
+7. **Page** `tasks/1017_page/t/`: before, after and a photo link, at 30 cm and 10 cm; a fresh subagent names the wood without the title and says which it takes for a photo.
+"READY FOR THE LEAD: 1017t". Goes into 1017j when that is open, otherwise after it.
+
 ## 1017r – From stock to fully redone, in one click
 
 **Branch** `task/1017r-whole-interiors` · **Starts:** n1, n2 READY · **Area:** new `core/vehicles/cab_sets.py`, the vehicle page, guide, lesson, tour, PC check · `changes/1017r.md`

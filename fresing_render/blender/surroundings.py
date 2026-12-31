@@ -116,7 +116,9 @@ def real_look(s) -> bool:
 
 def _own_ground(scene) -> bool:
     """A place of the user's own is the ground: an environment from the asset picker, a house with its plot."""
-    from . import asset_use, house_import
+    from . import asset_use, house_import, place_far
+    if place_far.stands(scene):                     # task 0863d
+        return True
     col = bpy.data.collections.get(asset_use.ENV_COLLECTION)
     if col is not None and len(col.all_objects):
         return True
@@ -405,6 +407,11 @@ def far_clip(scene) -> float:
 # =============================================================================
 
 
+def _far():
+    from . import place_far
+    return place_far
+
+
 def ensure(scene, s, replace: bool = False) -> None:
     """Make the surroundings match the settings. Cheap when nothing changed.
 
@@ -416,6 +423,7 @@ def ensure(scene, s, replace: bool = False) -> None:
         if root is not None and root.get("fr_kind"):
             clear(scene)
         _vessel().after_surroundings(scene)          # task 0085: no sea, no vessel motion
+        _far().after_surroundings(scene)
         _edge().sync(scene)
         return
     key = json.dumps(_settings_key(s, kind), sort_keys=True)
@@ -443,6 +451,7 @@ def ensure(scene, s, replace: bool = False) -> None:
     marine_looks.sync(scene)                         # task 0136: marine growth follows the sea (water level, deck)
     from . import shore_maps
     shore_maps.after_surroundings(scene)             # task 0842b: a sea that meets the terrain's ground
+    _far().after_surroundings(scene)                 # task 0863d: the far shore stands at the sea's level
     ship_flood.sync(scene)                           # task 0890f: the sea over a big ship's deck, as Build worked it out
     _edge().sync(scene)                              # task 0864a: last, everything stands where it stands
 
@@ -1006,7 +1015,8 @@ def scene_reach(scene) -> float:
     """How far what is drawn reaches from the origin (m): the surroundings' ``fr_far`` and the farthest object (the
     wind park too; task 0193). Not the cameras' clip ends (task 0216, bug hunt 7 row 31): the demo's cameras see 52 km
     while the farthest thing drawn is at 28 km, and the views' near clip came out 0.29 m – a close look was cut."""
-    return max(far_clip(scene), _objects_reach(scene))
+    from . import place_far
+    return max(far_clip(scene), _objects_reach(scene), place_far.reach(scene) / 2.0)      # task 0863d: to the far hills
 
 
 def _objects_reach(scene) -> float:
@@ -1063,12 +1073,12 @@ def fix_view_clip(scene=None, far: float | None = None) -> None:
 
 def _terrain_reach(scene) -> float:
     """Twice the corner-to-corner length of the Surroundings maker's terrain (m); 0 without one."""
-    from . import maker_terrain
+    from . import maker_terrain, place_far
     t = maker_terrain.current(scene) if maker_terrain.collection(scene) is not None else None
     if t is None:
         return 0.0
     x0, y0, x1, y1 = t.rect
-    return 2.0 * ((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5
+    return place_far.reach(scene) or 2.0 * ((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5
 
 
 def fix_clip(scene, far: float | None = None) -> None:

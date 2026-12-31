@@ -307,6 +307,18 @@ Water over the deck looks right (0862's or the sea's own means; say what was use
 - **No green full run yet.** The next one comes after his OK, when 0864a is on `main` and `main` is merged in: that merge needs a run anyway.
 **Model and effort:** Opus · High was right (the front, the waves, the sea's own nodes).
 
+# 0890f3 – Our ship beside a real one that goes down and comes up (31 Dec, lead; findings only)
+
+**The owner on round 2 of the clip, 31 Dec:** "We should have chatgpt compare it with a real video of a semi submersible ship going down and up timelapse video."
+**Who:** second AI · **Model:** GPT-6.3 Astra · High · **Reads:** `tasks/CLIP-REVIEW.md`, "0890f" and "0890f, round 2" above, our clip `0890f/clip.mp4` in `Fresing-nl/fresing-render-clips` · **Writes:** `0890f/REAL-2nd.md` **there**, pushed alone to its `main` · no code
+
+1. **Real films, at least three:** one from the side, one from above or the bridge, one time lapse of the whole way down and up. Look first where a film may be downloaded: Wikimedia Commons, and the US military's public picture service (heavy-lift ships that took naval ships and a radar platform on deck). Then watch where it stands: https://swzmaritime.nl/?p=14539 , https://www.marinelog.com/news/video-boka-vanguard-transports-carnival-vista-to-grand-bahama-shipyard , https://www.youtube.com/watch?v=e73YueH2Ox4 (seen in a search, not opened by the lead). No way round a page that does not allow downloading. **When you cannot see any film on your machine, say so at once** with "WAITING FOR YOU:" and which film he should attach to the chat; do not write from memory or from single photos.
+2. **Which is which:** for each film ship, place, length, real time against film time (from a clock, waves, tugs, or say it cannot be known).
+3. **Side by side, step by step,** with the time in both: deck still dry · first water on deck: where, over which edge, how wide a front · deck half under · only towers and bridge out · lowest · deck comes up: where first, how water runs off · dry. In stills, never by watching alone.
+4. **What to look for:** level or trimmed and heeled, and how much · metres an hour · foam: where, how long it stays · colour of the water over the deck · eddies and calm water beside and behind her · wet band and dirt on towers and hull · water out of the sides when she pumps · waves on a sunk deck · tugs, lines, small boats, people · light. Which of it one sees at time-lapse speed only.
+5. **What ours does otherwise,** at most twelve rows, worst first: time in our clip, time in the real one, what is different, how sure, what would mend it. Then what is right, and what our clip leaves out.
+"READY FOR THE LEAD: 0890f3". The lead makes round 3 of it; 0890f lands with 1026d meanwhile only when he says so.
+
 # 0890g – Random by use, on the page
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for b and two of c – e · **Area:** use table for ships, the page (0836g's and 0883m's words; ships beside vehicles), Things around, starter set, tour, PC check, guide
