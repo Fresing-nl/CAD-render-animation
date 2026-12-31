@@ -286,3 +286,50 @@ would have made `reimport.py` too long), `import_settings.py` (one word: its but
 - Not tried on Windows by hand and not on a real project of the owner.
 
 **Model:** Opus · effort High was right: the matching rules needed two rounds of attacks.
+
+### 1000h – A film that goes on
+
+Built on main 368b3aeb7 with 0971 at 4b97b7dc8. GPT-6 Codex, exact picker name and effort
+unavailable. The requested High suited the race and the restart checks. No subagents.
+
+- Repeated the six-frame board test. Changing only the render UV map left frames 1–3 different
+  from a fresh film. The stamp now includes that choice and the restarted PNGs match all six.
+- Switching A to B during the copy brought both frames across. A bad byte raised UnicodeDecodeError
+  in both folders. The queue stages each source separately and rereads its note before any frame
+  becomes usable. A change, missing note or unreadable text discards the batch. A stop during the
+  copy publishes nothing. A damaged current note makes the job start afresh.
+- Linux, four CPUs, bpy 5.2.3. The crane with a two-million-vertex workpiece with a circular cut
+  and a 200,000-point helical cable took 3.42 s and 28,764,238 bytes including the newline.
+  Now 0.18–0.33 s and 2,534 bytes. Large arrays go into the digest in full, in order. A single
+  point edit on either shape changes it. Small rebuilt arrays keep their tolerance. Last-bit
+  differences on large arrays can now cost a rerender.
+- The CUEW warning hid an actual error. The log keeps warnings, the reason skips them. Previously
+  there was no count or combined retry. Killed a local renderer after two frames, reopened the
+  project, saw “2 pictures are there, 3 to go” and started all three with the new option. ffprobe
+  read five frames in each 96 × 54 MP4. No physical power cut. The count uses final names in the
+  local run's range. Restart checks the pictures themselves.
+- The MP4 name used the project name. Save customer copy takes a separate name after rendering,
+  keeps both files on a collision and leaves the content alone. No change to the locked Client view.
+- Two extra files were needed. ui_motion.py draws the buttons and queue_runner.py passes the
+  progress record so the count uses the actual folder and range, even after edits. No project
+  format change. Checked both panel states with the registered operators and a recording layout.
+  The standalone 5.2.3 download returned HTTP 403, so no screenshot or interactive file picker check.
+- 50 queue and film cases passed across the focused runs, including the two 0971 geometry restarts.
+  The three undo checks passed after documenting why the combined button delegates checks to Start queue.
+  Guide built, search checks passed, no missing tooltips, precheck passed. Local Chromium stalled
+  on the guide browser check. One full run requested for this branch. The lead checks the verdict.
+
+**30 Dec, after the lead's answer.** Run 52634734792 caught four errors drawing the queue
+in renderserver. The recording layout accepted SAVE_AS. A new check reads Blender's operator
+icon list and checks the icon names in the changed files, including choices and queue status
+icons. It failed on SAVE_AS alone. Save customer copy now uses FILE_TICK. Merged main at
+da0128772 with 0971 landed. All 25 recovery, stamp and undo tests passed on bpy 5.2.3.
+The separate gearnodes timing miss was outside this change. The guide browser check also
+passed with the generated HTML loaded in memory in Chromium. Requested the replacement
+full run as directed in the answer.
+
+**Run 52666417758 on 3e7db330e.** Both real-app jobs that failed before passed. 157 jobs
+passed. GitHub stopped Linux test suite 76 after 19 minutes and cancelled the run. All 460
+cases of that group passed locally across two runs, including the place tests after enabling
+their local server. GitHub refused the job retry with HTTP 403. The lead needs to retry
+[only suite 76 and its verdict](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/52666417758/job/162987588549).

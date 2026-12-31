@@ -3,6 +3,7 @@
 A combination is one spec: the truck's, with the trailer's under ``"trailer"``, and the next one's under that one's. ``row(whole)`` = each of them with what is behind it,
 ``nest`` the way back. ``put_in`` changes one of them: what is in front of it gives way, in words, or refuses it. ``hang`` · ``take`` = another trailer, none. ``why_not`` = the sentence
 beside a grey picture. ``apart(whole)`` = each by itself, as it stands in a project: its paint runs on over all of them. ``bend(whole)`` = the room it needs round a corner.
+A train is a row too (task 0905g): ``row``, ``alone``, ``mapped``, ``apart``, ``placed``, ``size``, ``title`` answer for it from ``train_row.py``.
 """
 from __future__ import annotations
 
@@ -12,7 +13,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import paint, spec as SP
+from . import paint, spec as SP, train_row as TR
 
 PULLS = ("truck", "trailer")               # the groups that go in a combination
 MOST = 3                                   # vehicles in a row: Directive 96/53/EC's longest combinations
@@ -22,6 +23,8 @@ RING = (12.5, 5.3)                         # metres: the circle every road train
 # --------------------------------------------------------------------------------------------- one after the other
 def row(whole: dict) -> list:
     """[the truck with all behind it, the first trailer with what is behind that, …]"""
+    if TR.is_rail(whole):
+        return [c["v"] for c in TR.cars(whole)]
     out = [whole]
     while isinstance(out[-1].get("trailer"), dict):
         out.append(out[-1]["trailer"])
@@ -29,7 +32,7 @@ def row(whole: dict) -> list:
 
 
 def alone(sp: dict) -> dict:
-    return {k: v for k, v in sp.items() if k != "trailer"}
+    return TR.bare(sp)
 
 
 def nest(those) -> dict:
@@ -38,6 +41,11 @@ def nest(those) -> dict:
     for sp in reversed(list(those)):
         out = {**alone(sp), **({"trailer": out} if out is not None else {})}
     return out
+
+
+def mapped(whole: dict, do) -> dict:
+    """The same row, each one's text through ``do``."""
+    return TR.mapped(whole, do) if TR.is_rail(whole) else nest([do(alone(q)) for q in row(whole)])
 
 
 def pulls(sp: dict) -> bool:
@@ -60,6 +68,8 @@ def same_paint(whole: dict, at: int, on: bool = True) -> dict:
 
 def settled(whole: dict) -> dict:
     """The paints that run on, worked out again after a change in front of them; one set of lamps and seeds."""
+    if TR.is_rail(whole):
+        return whole
     r = row(whole)
     for i in range(1, len(r)):
         if runs_on(r[i]):
@@ -71,6 +81,8 @@ def settled(whole: dict) -> dict:
 
 def apart(whole: dict) -> list:
     """[(each one's spec by itself, x of its own 0 in the first one's coordinates)]. A paint that runs on keeps the length of them all."""
+    if TR.is_rail(whole):
+        return [(sp, x) for sp, x, _turned in TR.placed(whole)]
     whole = settled(whole)
     train = SP.train(whole)
     if len(train) == 1:
@@ -83,6 +95,11 @@ def apart(whole: dict) -> list:
             t["paint"] = {**t["paint"], "on": [round(x, 4), round(front, 4), round(length, 4), round(float(SP.trait(whole, "waist")), 4)]}
         out.append((t, x))
     return out
+
+
+def placed(whole: dict) -> list:
+    """``apart`` with which way each looks: [(spec, x, is it turned round)]."""
+    return TR.placed(whole) if TR.is_rail(whole) else [(sp, x, False) for sp, x in apart(whole)]
 
 
 def together(those) -> dict:
@@ -224,6 +241,8 @@ def room(whole: dict) -> str:
 # --------------------------------------------------------------------------------------------- in words
 def size(whole: dict) -> tuple:
     """(length, width, height) of all of it, straight, metres."""
+    if TR.is_rail(whole):
+        return TR.size(whole)
     at = [(SP.design_of(s).size(s), x) for s, x in SP.train(whole)]
     return max(z.front + x for z, x in at) - min(z.rear + x for z, x in at), max(z.width for z, _x in at), max(z.height for z, _x in at)
 
@@ -235,6 +254,8 @@ def size_words(whole: dict) -> str:
 
 def title(whole: dict) -> str:
     """"Sleeper cab, 4 x 2, tractor + Curtain side, smooth"."""
+    if TR.is_rail(whole):
+        return " + ".join(TR.name_of(whole, a, b) for a, b in TR.groups(whole))
     return " + ".join(SP.title(sp) for sp in row(whole))
 
 
@@ -253,6 +274,8 @@ class Bend:
     inner: float
     boxes: tuple
     ring: bool
+    road: float | None
+    deemed: bool
 
     @property
     def wide(self) -> float:
@@ -313,14 +336,17 @@ def _bend(whole: dict) -> Bend:
         return out, max(float(np.hypot(*p.T).max()) for p in out), min(_nearest(p) for p in out)
     tight = 1.0 / T.tightest(m, qs) if qs else m.kmax
     boxes, outer, inner = at(tight * .999)
+    road = None
     ring = outer <= RING[0]
     if ring:                                                             # the legal test: its outer corner on the outer circle, what is left inside?
         lo, hi = .02, tight * .999
         for _ in range(30):
             mid = (lo + hi) / 2
             lo, hi = (mid, hi) if at(mid)[1] > RING[0] else (lo, mid)
-        ring = at(hi)[2] >= RING[1] or _deemed(qs)
-    return Bend(outer, inner, tuple(tuple(map(tuple, p)) for p in boxes), ring)
+        clearance = at(hi)[2]
+        road = RING[0] - clearance
+        ring = clearance >= RING[1]
+    return Bend(outer, inner, tuple(tuple(map(tuple, p)) for p in boxes), ring, road, _deemed(qs))
 
 
 def _deemed(qs: list) -> bool:
@@ -348,8 +374,14 @@ def bend_words(whole: dict) -> tuple:
     b = bend(whole)
     if b is None:
         return "Its bend is not known", ""
-    return f"Tightest circle {2 * b.outer:.1f} m across, {b.wide:.1f} m of road", \
-        "Goes round the legal ring (25 m, 7.2 m of road)" if b.ring else "Too long for the legal ring (25 m, 7.2 m of road)"
+    if b.road is None:
+        ring = "Cannot turn inside the 25 m ring"
+    else:
+        how = "fits within" if b.ring else "exceeds"
+        ring = f"25 m ring: {b.road:.2f} m {how} 7.20 m"
+    if b.deemed and not b.ring:
+        ring += ". Legal king pin rule met"
+    return f"Tightest circle {2 * b.outer:.1f} m across, {b.wide:.1f} m of road", ring
 
 
 def bend_picture(whole: dict, size_: int = 112) -> np.ndarray:

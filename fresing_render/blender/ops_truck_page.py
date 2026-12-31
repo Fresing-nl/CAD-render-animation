@@ -14,13 +14,13 @@ from bpy.props import EnumProperty, FloatProperty, FloatVectorProperty, IntPrope
 from bpy_extras.io_utils import ImportHelper
 
 from ..core import brand
-from ..core.vehicles import combination as C, own as OW, page as PG, paint, spec as SP, truck_uses
+from ..core.vehicles import combination as C, own as OW, page as PG, paint, spec as SP, train_uses, truck_uses
 from ..core.words import plural
 from . import locations, ops_vehicles as O, vehicle_pictures as VP
 
 CELLS = 15                               # pictures on the page at once
 LIST: dict = {"rows": [], "files": {}, "names": {}}      # rows: Own …; files: path -> ((time, size), its ``own.File`` or why not); names: folder -> (when, names)
-WHATS = ("own", "designs", "ready", "trailers", "field", "body_paint", "paint", "name", "logo", "wear")
+WHATS = ("own", "designs", "ready", "trailers", "field", "body_paint", "paint", "name", "logo", "wear", "couple")
 
 
 class Own:
@@ -35,9 +35,21 @@ class Own:
             self.sp, self.why = None, str(exc)
 
 
+class _FileKit(str):
+    """Keep the picture with this choice through page edits. JSON stores just the usual kit name."""
+    def __new__(cls, name, picture):
+        obj = super().__new__(cls, name)
+        obj.picture = picture
+        return obj
+
+    def __getnewargs__(self):
+        return str(self), self.picture
+
+
 def load(path: str) -> dict:
     """The vehicle in a file, read once per change of the file; ``OwnError`` in words."""
-    return dict(look(path).sp)
+    f = look(path)
+    return OW.with_kits(f.sp, {k: _FileKit(k, data) for k, data in f.logos.items() if isinstance(data, bytes)})
 
 
 def look(path: str) -> OW.File:
@@ -63,9 +75,8 @@ def look(path: str) -> OW.File:
 # ---- the logo in the file (task 0968) --------------------------------------------------------------------------------------
 
 def sent_logo(kit: str) -> str:
-    """The logo of that name out of an own vehicle's file, as a picture file in the app's cache; "" = none of those read has one."""
-    got = next((f.logos[kit] for _s, f in list(LIST["files"].values()) if isinstance(f, OW.File) and isinstance(f.logos.get(kit), bytes)), None)
-    return _unpacked(got) if got else ""
+    """Only the picture from the selected file. Other files can use the same name."""
+    return _unpacked(kit.picture) if isinstance(kit, _FileKit) else ""
 
 
 def _unpacked(data: bytes) -> str:
@@ -126,8 +137,9 @@ def logo_bytes(path: str, most: int = OW.LOGO_MOST) -> bytes | None:
 def logos_of(sp: dict) -> dict:
     """{name: what goes along of it} for every logo on the vehicle (``own.save``)."""
     from . import vehicles
-    out, names = {}, OW.kits_of(sp)
-    for n in names:
+    out = {}
+    names = {name for q in C.row(sp) if (name := (q.get("paint") or {}).get("kit"))}
+    for n in sorted(names):
         path = vehicles.logo_file(n)
         kits = [brand.load_kit(f, n) for f in locations.paths("brand_kits")]
         out[n] = logo_bytes(path, OW.LOGO_MOST // len(names)) or OW.LOST if path else OW.LOST if any(k is not None and k.logo for k in kits) else OW.WORDS
@@ -248,6 +260,8 @@ def shown() -> dict:
     p, s = O.page(), O.PAGE.get("show")
     if p is not None and s is not None and s["what"] == "trailers" and (p.one or not C.pulls(p.whole) or int(s["arg"] or 1) > len(p.row)):
         s = None
+    if p is not None and s is not None and s["what"] == "couple" and (not p.train or p.one):
+        s = None
     if s is None or p is not None and s["what"] == "field" and not _there(p.sp, s["arg"]):
         s = O.PAGE["show"] = {"what": "own" if p is not None and any(r.sp for r in mine(p)) else "designs", "arg": "", "act": "SET", "at": 0}
     return s
@@ -341,6 +355,7 @@ class FRESING_OT_veh_show(O._Page, bpy.types.Operator):
         return {"own": "The vehicles you saved with Save as mine…, and your department's and company's. Click one to start from it",
                 "designs": "A picture of every design of this type",
                 "ready": "Ready vehicles that come with the app. Click one to start from it",
+                "couple": "Shows every locomotive, wagon and train as pictures, on the left: click one there to couple it behind the chosen line. Grey: it does not couple there",
                 "trailers": "Shows every trailer behind this truck: all designs, the ready ones and your own. Grey: it does not fit as everything is now",
                 "field": "Shows every option of this choice as a picture, on the left. Click one there to put it on",
                 "body_paint": "Shows this vehicle in every ready paint: cab, frame and body in colours that go together. Click one to take it",
@@ -381,6 +396,9 @@ class FRESING_OT_veh_wish(O._Page, bpy.types.Operator):
     @classmethod
     def description(cls, context, properties):
         v = properties.value
+        if properties.which == "use" and O.page() is not None and O.page().group == "rail":
+            u = train_uses.use(v)
+            return f"{train_uses.why_not(u) or f'From now on Random makes these: {u.about}'}" if u is not None else "Random makes any train, as often as each is seen"
         if properties.which == "use":
             return "From now on Random makes vehicles for this work: the right cab, axles, body, colours and wear" if v else "Random makes them for any work, as often as each is seen"
         if properties.which == "place":
@@ -394,7 +412,9 @@ class FRESING_OT_veh_wish(O._Page, bpy.types.Operator):
     def execute(self, context):
         p = O.page()
         setattr(p, self.which, self.value)
-        if self.which in ("use", "place") and p.use and p.place and not any(u.id == p.use for u in truck_uses.uses(p.place)):
+        if p.group == "rail":
+            pass
+        elif self.which in ("use", "place") and p.use and p.place and not any(u.id == p.use for u in truck_uses.uses(p.place)):
             setattr(p, "place" if self.which == "use" else "use", "")     # (that work is not seen at that place: the newer wish counts)
         return self.done()
 
@@ -486,7 +506,7 @@ class FRESING_OT_veh_put(O._Page, bpy.types.Operator):
         try:
             if self.path:
                 more = look(self.path).said(has_logo)
-            sp = load(self.path) if self.path else next(sp for i, _n, sp in OW.ready() if i == self.ready)
+            sp = load(self.path) if self.path else next(sp for i, _n, sp in all_ready() if i == self.ready)
         except OW.OwnError as exc:
             p.said = [str(exc)]
             return self.done()
@@ -535,6 +555,14 @@ def by_itself(p) -> dict:
     return SP.change(sp, legs="down") if f is not None and f.sort == "one" and "down" in f.ids() else sp
 
 
+def train_name(whole: dict) -> str:
+    """"Electric, 26 vehicles": the start of a name of the user's own."""
+    from ..core.vehicles import train_row as R
+    a, b = R.groups(whole)[0]
+    n = len(C.row(whole))
+    return R.name_of(whole, a, b).split(",")[0] + (f", {n} vehicles" if n > b - a else "")
+
+
 class FRESING_OT_veh_save(O._Page, bpy.types.Operator):
     """Saves this vehicle under a name of your own, with every choice and its paint. From then on it stands first on this page and in the Assets
     window, in every project, and Random can use it"""
@@ -546,7 +574,7 @@ class FRESING_OT_veh_save(O._Page, bpy.types.Operator):
     where: EnumProperty(name="Keep in", items=locations.where_items(OW.KIND),
                         description="The folder it goes into: your own, or your department's or company's when you may write to it "
                                     "(Fresing Settings > Locations)")
-    what: EnumProperty(name="Save", items=[("ALL", "Truck and trailer", "The whole combination as one: one click puts it down, coupled"),
+    what: EnumProperty(name="Save", items=[("ALL", "All of it", "The whole combination or train as one: one click puts it down, coupled"),
                                            ("ONE", "Only the one I change", "Only the vehicle whose choices the page shows now, by itself")],
                        default="ALL", description="The whole combination, or only one of its vehicles")
     taken: EnumProperty(name="If the name exists", default="BOTH",
@@ -558,7 +586,7 @@ class FRESING_OT_veh_save(O._Page, bpy.types.Operator):
         from . import form_window
         p = O.page()
         self.what = "ALL"
-        self.name = OW.name_of(p.own) if p.own else OW.good_name(" + ".join(SP.title(q).split(",")[0] for q in p.row))
+        self.name = OW.name_of(p.own) if p.own else OW.good_name(train_name(p.whole)) if p.train and len(p.row) > 1 else OW.good_name(" + ".join(SP.title(q).split(",")[0] for q in p.row))
         self.taken = "BOTH"
 
         with context.temp_override(**(_main(context) or {})):
@@ -753,7 +781,12 @@ def ready_items(licence: str) -> list:
     from ..core import asset_picker as AP
     return [AP.Item(key=f"fresing:vehicle:{i}", kind="vehicle", name=n, source="pack", source_label="Fresing", licence=licence, may_travel="yes", icon="AUTO", code=SP.write(sp),
                     description=f"{C.title(sp)}. Change what you like once it stands there", tags=(SP.GROUPS[SP.get(sp["kind"]).group],), size_m=_size(sp))
-            for i, n, sp in OW.ready()]
+            for i, n, sp in all_ready()]
+
+
+def all_ready() -> list:
+    """The ready vehicles and the ready trains."""
+    return [*OW.ready(), *OW.ready("rail")]
 
 
 def of_code(code: str) -> dict | None:
@@ -780,7 +813,7 @@ def start_key(key: str) -> str:
     """An item of the Assets window goes on the mouse; "" or why it cannot."""
     level, _c, rest = key.partition(":")
     try:
-        sp = next(sp for i, _n, sp in OW.ready() if key == f"fresing:vehicle:{i}") if level == "fresing" else load(rest)
+        sp = next(sp for i, _n, sp in all_ready() if key == f"fresing:vehicle:{i}") if level == "fresing" else load(rest)
     except (OW.OwnError, StopIteration) as exc:
         return str(exc) or "This version of the app has no such vehicle"
     O.PAGE["page"], O.PAGE["show"] = PG.Page(sp), None
@@ -814,6 +847,13 @@ class FRESING_MT_veh_uses(bpy.types.Menu):
     def draw(self, context):
         p = O.page()
         if p is None:
+            return
+        if p.group == "rail":
+            for u, text, why in (("", "Any train", ""), *((u.id, u.label, train_uses.why_not(u)) for u in train_uses.USES)):
+                r = self.layout.row()
+                r.active = not why
+                op = r.operator("fresing.veh_wish", text=text, icon="CHECKMARK" if p.use == u else "BLANK1")
+                op.which, op.value = "use", u
             return
         for u, text in (("", "Any work"), *((u.id, u.label) for u in truck_uses.uses(p.place))):
             op = self.layout.operator("fresing.veh_wish", text=text, icon="CHECKMARK" if p.use == u else "BLANK1")
