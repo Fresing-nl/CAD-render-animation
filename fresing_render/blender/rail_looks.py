@@ -30,7 +30,8 @@ DUST = (0.088, 0.054, 0.036)     # brake dust and rust, washed into everything b
 MOSS = (0.050, 0.062, 0.022)
 # what a stone's colour goes between, per kind of rock (REF-track.md 1.7)
 STONES = {"grey": ((0.105, 0.102, 0.098), (0.330, 0.315, 0.295)), "basalt": ((0.050, 0.051, 0.054), (0.145, 0.145, 0.148)),
-          "red": ((0.098, 0.068, 0.060), (0.275, 0.222, 0.200)), "pale": ((0.170, 0.162, 0.148), (0.430, 0.410, 0.375))}
+          "red": ((0.098, 0.068, 0.060), (0.275, 0.222, 0.200)), "pale": ((0.170, 0.162, 0.148), (0.430, 0.410, 0.375)),
+          "ochre": ((0.120, 0.062, 0.036), (0.330, 0.190, 0.118))}
 
 
 class _B(Nodes):
@@ -146,16 +147,34 @@ def _concrete(b):
     b.done(c, b.math("MULTIPLY_ADD", oil, -0.45, 0.88), n)
 
 
-def _timber(b):
+def _tarred(b):
+    """Wood soaked in tar oil: brown black and a little shiny, dry and dark grey with the years."""
+    _timber(b, ((0.020, 0.014, 0.010), (0.062, 0.042, 0.028)), ((0.040, 0.032, 0.026), (0.125, 0.102, 0.082)), ((0.034, 0.029, 0.025), (0.118, 0.103, 0.088)), 0.70)
+
+
+def _synthetic(b):
+    """Foam and glass threads cast to a beam: straw yellow with fine straight threads, greyer and dustier with the years; no cracks."""
+    at, _x, _y, _z, ay, world = _place(b)
+    age, tone = b.own(AGE), b.own(TONE)
+    thread = b.noise(at, 1.0, 3.0, 0.6, (260.0, 2.0, 220.0))
+    c = b.col(age, (0.420, 0.330, 0.170), (0.270, 0.232, 0.165))
+    c = b.vec("SCALE", c, scale=b.math("MULTIPLY_ADD", tone, 0.18, 0.90))
+    c = b.vec("SCALE", c, scale=b.ramp(thread, 0.3, 0.7, 0.84, 1.10))
+    c = b.vec("SCALE", c, scale=b.ramp(b.noise(at, 4.0, 5.0), 0.25, 0.75, 0.82, 1.10))
+    c = _dusty(b, c, ay, world, 0.75)
+    c, oil = _oily(b, c, ay, world)
+    b.done(c, b.math("MULTIPLY_ADD", oil, -0.3, 0.62), b.bump(thread, 0.0007, 0.6))
+
+
+def _timber(b, fresh=((0.120, 0.060, 0.030), (0.275, 0.160, 0.088)), grey=((0.115, 0.098, 0.082), (0.290, 0.262, 0.228)),
+            dark=((0.045, 0.038, 0.032), (0.165, 0.146, 0.124)), rough=0.86):
     at, _x, _y, _z, ay, world = _place(b)
     age, tone = b.own(AGE), b.own(TONE)
     grain = b.noise(at, 1.0, 6.0, 0.65, (150.0, 3.5, 110.0))
     ring = b.noise(at, 1.0, 2.0, 0.5, (34.0, 1.1, 30.0))
     crack = b.ramp(b.noise(at, 1.0, 2.0, 0.5, (62.0, 1.7, 40.0)), 0.375, 0.335)
     crack = b.times(crack, b.math("MULTIPLY_ADD", age, 0.9, 0.1))
-    fresh = b.col(ring, (0.120, 0.060, 0.030), (0.275, 0.160, 0.088))
-    grey = b.col(ring, (0.115, 0.098, 0.082), (0.290, 0.262, 0.228))
-    dark = b.col(ring, (0.045, 0.038, 0.032), (0.165, 0.146, 0.124))
+    fresh, grey, dark = b.col(ring, *fresh), b.col(ring, *grey), b.col(ring, *dark)
     c = b.col(b.ramp(age, 0.0, 0.45), fresh, grey)
     c = b.col(b.ramp(b.math("MULTIPLY_ADD", tone, 0.55, b.math("SUBTRACT", age, 0.25)), 0.45, 1.05), c, dark)
     c = b.vec("SCALE", c, scale=b.ramp(grain, 0.28, 0.72, 0.55, 1.35))
@@ -167,7 +186,7 @@ def _timber(b):
     c = _dusty(b, c, ay, world, 0.45)
     c, oil = _oily(b, c, ay, world)
     n = b.bump(b.math("SUBTRACT", b.math("MULTIPLY", grain, 0.45), b.math("MULTIPLY", crack, 1.6)), 0.003, 0.9)
-    b.done(c, b.math("MULTIPLY_ADD", oil, -0.45, 0.86), n)
+    b.done(c, b.math("MULTIPLY_ADD", oil, -0.45, rough), n)
 
 
 def _steel(b, sleeper=False):
@@ -407,7 +426,9 @@ _MAKE = {"rail": _rail, "concrete": _concrete, "timber": _timber, "steel": _stee
          "paving": _paving, "rubber": _rubber, "weed": _weed, "steel_sleeper": _steel, "bed": _bed, "asphalt": _asphalt,
          "box": lambda b: _paint(b, (0.270, 0.285, 0.280), (0.205, 0.205, 0.190)), "yellow": lambda b: _paint(b, (0.700, 0.390, 0.020), (0.470, 0.265, 0.040)),
          "red": lambda b: _paint(b, (0.420, 0.020, 0.014), (0.270, 0.040, 0.028)), "white": lambda b: _paint(b, (0.720, 0.710, 0.680), (0.500, 0.480, 0.420)),
-         "black": lambda b: _paint(b, (0.016, 0.016, 0.017), (0.036, 0.033, 0.030)), "lamp": _lamp, "glass": _glass, "sand": _sand}
+         "black": lambda b: _paint(b, (0.016, 0.016, 0.017), (0.036, 0.033, 0.030)), "lamp": _lamp, "glass": _glass, "sand": _sand,
+         "timber_dark": _tarred, "synthetic": _synthetic, "green": lambda b: _paint(b, (0.012, 0.190, 0.060), (0.045, 0.150, 0.075)),
+         "blue": lambda b: _paint(b, (0.012, 0.065, 0.330), (0.045, 0.085, 0.240))}
 ON_MESH = ("rail", "bed", "paving", "rubber", "asphalt")      # drawn by objects of their own; the rest are instances
 
 
@@ -424,6 +445,7 @@ def material(what: str):
     m.diffuse_color = {"rail": (0.30, 0.22, 0.18, 1), "concrete": (0.40, 0.39, 0.37, 1), "timber": (0.17, 0.14, 0.11, 1), "steel": (0.18, 0.11, 0.08, 1),
                        "stone": (0.27, 0.25, 0.23, 1), "bed": (0.22, 0.20, 0.18, 1), "paving": (0.42, 0.41, 0.39, 1), "weed": (0.10, 0.17, 0.05, 1),
                        "steel_sleeper": (0.16, 0.10, 0.07, 1), "asphalt": (0.10, 0.10, 0.10, 1), "box": (0.52, 0.54, 0.53, 1), "yellow": (0.85, 0.62, 0.10, 1), "red": (0.65, 0.10, 0.08, 1),
-                       "white": (0.85, 0.84, 0.82, 1), "lamp": (0.9, 0.88, 0.8, 1), "sand": (0.68, 0.60, 0.48, 1)}.get(what, (0.10, 0.09, 0.08, 1))
+                       "white": (0.85, 0.84, 0.82, 1), "lamp": (0.9, 0.88, 0.8, 1), "sand": (0.68, 0.60, 0.48, 1),
+                       "timber_dark": (0.09, 0.07, 0.055, 1), "synthetic": (0.42, 0.35, 0.22, 1), "green": (0.05, 0.40, 0.15, 1), "blue": (0.05, 0.18, 0.55, 1)}.get(what, (0.10, 0.09, 0.08, 1))
     m[KEY] = VERSION
     return m

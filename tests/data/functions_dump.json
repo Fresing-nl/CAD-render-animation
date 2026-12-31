@@ -8705,7 +8705,7 @@
 },
 {
 "id": "scene.rail_tracks",
-"title": "Railway tracks: drawn with clicks, 34 kinds, turnouts and crossings that fit, trams in a street",
+"title": "Railway tracks: drawn with clicks, 42 kinds, turnouts and crossings that fit, trams in a street",
 "family": "scene",
 "panel": "FRESING_PT_maker_window",
 "fold": "",
@@ -8739,7 +8739,7 @@
 },
 {
 "id": "scene.rail_turnouts",
-"title": "Railway turnouts and crossings: made where a track ends on another one or lies across it, changed with one pick",
+"title": "Railway turnouts and crossings: made where a track ends on another one or lies across it, changed with one pick, looking as in the country you choose",
 "family": "scene",
 "panel": "FRESING_PT_maker_window",
 "fold": "",
@@ -8755,7 +8755,7 @@
 ],
 "lesson": "",
 "since": "0.2.737",
-"changed": "0.2.745",
+"changed": "next",
 "workspaces": [
 "cnc",
 "offshore",

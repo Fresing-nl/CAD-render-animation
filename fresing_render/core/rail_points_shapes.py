@@ -21,7 +21,7 @@ from . import rail_shapes as S
 from . import rail_types as RT
 from .rail_shapes import Shape, _box, _hex, _loft, _prism, _turned, _wire
 
-VERSION = 1
+VERSION = 2
 SEATS = ("clamp", "plate", "chair")               # variants of ``seat``
 PLATE_LONG = 1.0                                  # m a "plate" is made long (across the track): stretched to what it carries
 BEAMS = 4                                         # timber variants
@@ -29,7 +29,7 @@ THINGS = ("machine", "lever", "post", "cabinet", "lid", "derailer", "stop_rails"
           "stop_timber")
 RIM = RB.Table.RIM
 STOPS = ("rails", "timber", "frame", "block", "sand", "shoes")
-REACH_LEVER = math.radians(116)                   # how far a hand lever swings
+REACH_LEVER = math.radians(150)                   # how far a hand lever swings: it lies low on either side, under what a wagon needs (task 0904h)
 HIGH_LAMP = 0.62                                  # m a lantern's middle stands above the rails' tops
 
 
@@ -116,7 +116,7 @@ def _machine(r: RT.Rail, level: str) -> Shape:
     return out
 
 
-LEVER_AT = 1.62                                            # m from the middle to a lever's pin
+LEVER_AT = 2.20                                            # m from the middle to a lever's pin: lying towards the track its grip stays 1.27 m from it
 
 
 def _lever(r: RT.Rail, level: str) -> Shape:
@@ -149,8 +149,8 @@ def arm(level: str = "close") -> Shape:
     out = Shape()
     w = 0.018
     out.add(*_loft([[(x, y, z) for x, y in ((-0.008, -k), (0.008, -k), (0.008, k), (-0.008, k))]
-                    for z, k in ((-0.05, w * 1.5), (0.0, w * 1.9), (0.09, w * 1.3), (0.85, w * 0.8))]), "steel")
-    out.add(*_wire([(0, 0, 0.84), (0, 0, 1.12)], 0.0165, 6 if level == "mid" else 10), "black", True)
+                    for z, k in ((-0.05, w * 1.5), (0.0, w * 1.9), (0.09, w * 1.3), (0.72, w * 0.8))]), "steel")
+    out.add(*_wire([(0, 0, 0.71), (0, 0, 0.95)], 0.0165, 6 if level == "mid" else 10), "black", True)
     n = 10 if level == "mid" else 26
     # the weight: a thick round plate on the lever's own side, half white half black
     for half, mat in ((0, "white"), (1, "black")):

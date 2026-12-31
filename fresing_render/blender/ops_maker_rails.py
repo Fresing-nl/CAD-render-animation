@@ -48,7 +48,7 @@ AGE_ITEMS = [("NEW", "New", "Laid last year: clean stones, no rust but on the ra
              ("SLIGHT", "Used", "A few years old"),
              ("WORN", "Old", "Decades old: rust, oil, weeds between the sleepers, sleepers not quite straight")]
 STONE_ITEMS = [("grey", "Grey", "Grey stones"), ("basalt", "Dark", "Dark basalt, as in Germany"), ("red", "Brown", "Brown stones, rusty from years of trains"),
-               ("pale", "Pale", "Pale limestone")]
+               ("pale", "Pale", "Pale limestone"), ("ochre", "Red", "Stones red with iron dust, as beside ore trains")]
 SURFACE_ITEMS = [("panels", "Slabs", "Concrete slabs between and beside the rails"), ("asphalt", "Asphalt", "Asphalt up to the rails")]
 GROUP_ITEMS = [(g.id, g.name, g.words, n) for n, g in enumerate(O.GROUPS.values())]
 GROUP_IDS = [g.id for g in O.GROUPS.values()]

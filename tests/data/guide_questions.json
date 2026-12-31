@@ -493,6 +493,8 @@
  ["railway turnout blades and machine", ["railway-turnouts"]],
  ["how wide a road does a truck with a trailer need", ["truck-and-trailer"]],
  ["put a train together", ["trains"]],
+ ["American switch stand", ["railway-turnouts"]],
+ ["what do turnouts look like in Japan", ["railway-turnouts"]],
  ["wagons in a yard", ["trains", "many-vehicles"]],
  ["my logo on a truck", ["add-vehicles", "own-vehicles"]],
  ["send my truck with its logo to a colleague", ["own-vehicles"]],

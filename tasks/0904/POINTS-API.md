@@ -51,6 +51,15 @@ RP.carry(scene, "d1", [loco])                                  # stands on a tur
 - Time (4 cores): a turnout 0.2 s, a scissors crossover 1 s, a slip 0.5 s; a net with 68 turnouts and crossings 11 s, once, after a change of the net or of what stands
   at a turnout. A frame with 60 of them going over costs what one moving part costs.
 
+## Other parts of the world (0904h)
+
+- `core/rail_regions.py`: one row per part of the world (`REGIONS`: NL DE FR GB SE US JP XD XH), `of(country)`, `says(country)` (whose turnouts a country takes when it has
+  none of its own), `LIKE`. Each field has a mark: read, search or guess. **A new country = a row in `REGIONS` or a line in `LIKE`; a new word = a shape in
+  `core/rail_region_shapes.py`** (`_MACHINES`, `_FEET`, `_hand`, `sign_shape`). Nothing about it is saved: it follows `Net.country`.
+- 0904e: `Region.surface` says what a level crossing is usually paved with there ("rubber", "concrete", "timber", "asphalt"). Nothing draws it yet.
+- A hand lever lies low on both sides and stays out of a train's way; the pin is `rail_points_shapes.LEVER_AT` = 2.20 m from the middle. A switch stand (US, XD, XH) turns
+  upright and carries its own sign and lamp: no lantern beside it.
+
 ## Not there yet
 
 Two gauges that part in a turnout · street turnouts have no lantern or signal · the cables from a machine to its cabinet · a hand lever for a
