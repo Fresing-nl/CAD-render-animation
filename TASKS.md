@@ -989,7 +989,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 1035p | **Famous and special buildings: what may be shown, what the data gives, the way for each** (owner 31 Dec; findings) – he picks the first twelve | second AI | GPT-6.3 Astra · High | running (second AI) (31 Dec) | tasks/1035-the-whole-world.md |
 | 1035q | **The map is asked for more: building parts, waterfalls, locks, cliffs, steps** – core | second AI | GPT-6.3 Astra · Medium | running (second AI) (31 Dec) | tasks/1035-the-whole-world.md |
 | 1035a | **Mountains: ridges, cliffs, scree, snow and tree line** (owner 31 Dec) – pictures for his OK | worker | Opus · High | open – can start (31 Dec) | tasks/1035-the-whole-world.md |
-| 1035b | **Mountain roads: hairpins, walls, barriers, galleries** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (31 Dec) | tasks/1035-the-whole-world.md |
+| 1035b | **Mountain roads: hairpins, walls, barriers, galleries** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | running (second AI) | tasks/1035-the-whole-world.md |
 | 1035c | **Ways on foot and by bike, steps, trails** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (31 Dec) | tasks/1035-the-whole-world.md |
 | 1035d | **Tunnels and underpasses, inside too** (owner 31 Dec) – pictures for his OK | second AI | GPT-6.3 Astra · High | open – can start (31 Dec) | tasks/1035-the-whole-world.md |
 | 1035e | **Great bridges: twelve kinds, 40 to 2,000 m, movable ones move** (owner 31 Dec) – pictures for his OK | worker | Opus · High | open – can start (31 Dec) | tasks/1035-the-whole-world.md |
