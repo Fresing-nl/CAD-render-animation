@@ -532,6 +532,7 @@
  ["satellite photo on the ground", ["far-land"]],
  ["true roofs of a dutch village", ["real-place-netherlands", "real-place"]],
  ["photo from above on the ground", ["real-place-netherlands"]],
+ ["take the gardens and hedges away from the houses", ["real-place-pieces"]],
  ["how do I bring both panels back", ["left-panel"]],
  ["how do I keep sections open after reopening", ["sections"]],
  ["can I star a workspace", ["workspace-stars"]],

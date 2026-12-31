@@ -500,6 +500,7 @@ def _made(j, then=None) -> None:
     scene = next((s for s in bpy.data.scenes if s.session_uid == j.scene_uid), None)
     if scene is None:
         return
+    state(scene)["piece"] = ""                                # (what was picked went with the old place)
     from . import place_photo
     if place_photo.on(scene) != bool(scene.fresing.maker.place_air):         # ticked, or not any more, while it was made
         photo_changed(scene.fresing.maker, None)
@@ -1123,6 +1124,7 @@ def _on_undo(*_args) -> None:
         if s is None:
             S.pop(uid, None)
             continue
+        st["piece"] = ""                                      # another place may stand there now: pick again
         said = F.said(s)
         if st["kept"] is not None and (not said or said["square"] != st["kept"].square):
             st.update(kept=None, looked=False, pic=None, tex=None, view=False)

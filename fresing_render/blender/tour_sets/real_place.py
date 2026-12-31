@@ -10,12 +10,14 @@ from ..tour import ALL, Build, LOOK, _shot, stop, tour_set
 
 @tour_set("real_place", "A real place from a map", "test_crane_a.step", added="next", order=498.5)
 def build_real_place(b: Build):
-    from .. import ops_real_place
+    from .. import ops_extras, ops_real_place
     ops_real_place.set_up_test(b.scene, far=True)
     b.scene.camera = ops_real_place.test_camera(b.scene, "Tour real place")
     _shot(b, "@real_place")
     b.scene.camera = ops_real_place.far_camera(b.scene, "Tour far land")
     _shot(b, "@real_place_far")
+    ops_extras.test_camera(b.scene, "Tour gardens")
+    _shot(b, "@real_place_pieces")
 
 
 def _check_far(scene):
@@ -45,3 +47,16 @@ stop("real_place_far", LOOK, "real_place", "The far land behind a real place",
      "Land to the horizon; take it off and the ground ends at the square (Ctrl+Z brings the far land back).",
      where="Fresing > Surroundings maker… (Outdoor > 1 > Real place… > 6 The far land)", since="next", check=_check_far, models=ALL,
      order=296.96)
+
+def _check_pieces(scene):
+    from .. import ops_extras
+    return ops_extras.check_test(scene)
+
+
+stop("real_place_pieces", LOOK, "real_place", "Gardens and fences of the houses",
+     "The back of a row of brick houses: lawns with a clipped hedge or a low wooden fence, slab paths to the doors, a small shed "
+     "here and there. The map does not know gardens: they are a guess and can be switched off. On the page Real place open the "
+     "fold Bridges, quays, fences, gardens, press Click a piece in the view and click a hedge: its name shows on the page. Change… "
+     "makes it a brick wall, Remove takes it away, Ctrl+Z brings it back.",
+     where="Fresing > Surroundings maker… (Outdoor > 1 > Real place… > Bridges, quays, fences, gardens)", since="next",
+     check=_check_pieces, models=ALL, order=296.97)

@@ -6926,6 +6926,22 @@
    "code": "977e92bb08bc3782"
   },
   {
+   "id": "maker.place_pieces",
+   "title": "Bridges, quays, fences and gardens of a real place",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented village again, 300 x 300 m: its gardens drawn, a hedge made a brick wall and one garden removed (the page must say so before a new Make), an invented bridge on piers and a quay wall with bollards put on its meadow; rendered small (processor, draft): judge the hedges, fences, paths and sheds behind the brick houses",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_place_pieces",
+   "code": "3fa82115fd026ee2"
+  },
+  {
    "id": "scene.rail_tracks",
    "title": "Railway tracks: a main line, a yard, a street across, one more point dragged",
    "since": "0.2.737",
@@ -9012,6 +9028,7 @@
   "maker_kept",
   "maker_looks",
   "maker_mezzanine",
+  "maker_place_pieces",
   "maker_plan",
   "maker_plants",
   "maker_plants_brush",
@@ -9694,6 +9711,7 @@
    "maker.real_place_far",
    "scene.road_shapes",
    "scene.car_parks",
+   "maker.place_pieces",
    "scene.rail_tracks",
    "scene.rail_works",
    "app.client_pin",
@@ -10366,6 +10384,7 @@
     "maker.real_place_far",
     "scene.road_shapes",
     "scene.car_parks",
+    "maker.place_pieces",
     "scene.rail_tracks",
     "scene.rail_works",
     "app.client_pin",
@@ -10502,6 +10521,7 @@
     "tour.real_place_far",
     "tour.beach_waves",
     "tour.car_parks",
+    "tour.real_place_pieces",
     "tour.rail_tracks",
     "tour.rail_works",
     "tour.maker_workshop_inside",
@@ -11234,6 +11254,7 @@
    "maker.real_place_far",
    "scene.road_shapes",
    "scene.car_parks",
+   "maker.place_pieces",
    "scene.rail_tracks",
    "scene.rail_works",
    "app.client_pin",
