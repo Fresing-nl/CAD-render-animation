@@ -14,14 +14,8 @@ task 1023h · task/1023h-knuckle · 1b7b97514fe3183b2938d2c91d76155ebd2234d5 · 
 task 1005 · task/1005-guide-together · 1c8c7b346ed620d951b42451c3b841d7b2396ae2 · run 52876942806 · queued 31 Dec 12:44
 task 1016c · task/1016c-units-in-sling-tables · 1e4e4855b3393acfd3badc837b88a60aa6ef20f6 · run 52876078216 · queued 31 Dec 12:56
 
-## On the train
-
-train no version · train/no-version-31-Dec-1240 · 0e91f8c2221a939e4af099508d5af283c672d833 · tasks 1018r · started 31 Dec 12:40
-task 1018r · task/1018r-list-is-picture · 9e9724d7330f8c5faefaae0dcdcfbf204c164bc6 · run 52880053802 · no version · queued 31 Dec 12:38
-
 ## Left the train
 
-- 30 Dec 23:38 task 1016a sent back: tests/test_vehicle_bridges.py::test_diamond fails on main with this task alone, and passes on main without it «assert (1051.75, -7.7902950894534415) == approx((1051....7103 ± 0.001))» (train 0.2.740, run 52845704512, search 52853918285) – merge main into your branch, fix, push, wait for green, queue again
 - 30 Dec 23:38 train 0.2.740: tasks 0941, 0988, 1006i, 1006e wait again in front, together
 - 31 Dec 00:40 train 0.2.740 landed on main: tasks 0941, 0988, 1006i, 1006e, 1018a, 0999a (c8714d5)
 - 31 Dec 00:46 task 0886 sent back: a conflict with main in fresing_render/core/vehicles/modular.py – merge main into your branch, push, queue again
@@ -51,3 +45,4 @@ task 1018r · task/1018r-list-is-picture · 9e9724d7330f8c5faefaae0dcdcfbf204c16
 - 31 Dec 06:10 task 1022 sent back: a conflict with main in fresing_render/pccheck/lines/workspaces.py, tests/test_ci_tools.py – merge main into your branch, push, queue again
 - 31 Dec 06:31 train no version landed on main: tasks 1018n (897e925)
 - 31 Dec 06:55 train 0.2.745 landed on main: tasks 0629f, 0904d (4be45c6)
+- 31 Dec 12:59 train no version landed on main: tasks 1018r (2beaac2)
