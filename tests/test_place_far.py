@@ -70,7 +70,7 @@ def test_what_is_asked_is_small_and_comes_from_the_servers_already_agreed_to(hil
     photo = P.wants(sq, pol, far=True, photo=True)
     assert photo == want + ("photo",) and [r["key"] for r in P.table(pol, photo)] == ["map", "heights", "cover", "photo"]
     own = P.Policy("on", {"map": "https://maps.example/", "heights": "https://maps.example/h/"})
-    assert "photo" not in P.wants(sq, own, True, True)               # an organisation with its own servers: nobody else is asked
+    assert "photo" not in P.wants(sq, own, far=True, photo=True)               # an organisation with its own servers: nobody else is asked
 
 
 def test_heights_cover_and_photo_are_the_worlds_own(hills):

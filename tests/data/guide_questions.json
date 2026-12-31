@@ -485,5 +485,7 @@
  ["real mountains behind my place", ["far-land"]],
  ["the ground ends at the edge of the square", ["far-land", "real-place"]],
  ["satellite photo on the ground", ["far-land"]],
+ ["true roofs of a dutch village", ["real-place-netherlands", "real-place"]],
+ ["photo from above on the ground", ["real-place-netherlands"]],
  ["take the gardens and hedges away from the houses", ["real-place-pieces"]]
 ]

@@ -39,9 +39,10 @@ import uuid
 import bpy
 from bpy.app.handlers import persistent
 
-from ..core import geotiff, mapdata, place_nl, place_store
+from ..core import geotiff, mapdata, place_nl, place_nl_houses, place_store
 from ..core.place_store import EVERY, FAR, KEYS, ROW, PlaceStoreError, Square
 from ..core.repo import REPO_URL
+from . import place_photo
 
 ENV = "FRESING_PLACE_FILE"              # tests: the file with the user's yes
 FILE_NAME = "fresing_place.json"
@@ -56,6 +57,8 @@ RANGE_TOTAL_S = 180.0                   # one part of a height file, all of it
 MAP_TOTAL_S = 900.0
 MAP_MOST = mapdata.FILE_MOST
 RANGE_MOST = 300_000_000                # bytes of one source's parts together
+ROOFS_MOST = 300_000_000                # … of the roofs' pages
+ROOFS_LEAST = 0.99                      # of the buildings the server counts: fewer is not used, a few less is said
 TRIES = 3                               # a busy server is asked three times in all
 BUSY = (429, 502, 503, 504)
 WAITS = (15.0, 30.0)                    # when it does not say how long
@@ -64,7 +67,13 @@ FILES = "or take a downloaded file with From files…"
 
 _NAMES = {"map": "map server", "heights": "server for the heights", "cover": "server for the land cover",
           "coast_land": "server for the Dutch land heights", "coast_bed": "server for the Dutch sea bed",
+          "nl_land": "server for the Dutch ground heights", "nl_roofs": "server for the Dutch roofs",
+          "nl_photo": "server for the Dutch photo from above",
           "far_heights": "server for the heights", "far_cover": "server for the land cover", "photo": "server for the satellite photo"}
+# a place is made without these when they fail (``place_store.MAYBE``): what is said then
+_WITHOUT = {**dict.fromkeys(place_store.COAST, "The shore is made without it"),
+            "nl_land": "The ground is made from the 30 m heights", "nl_roofs": "The roofs are a guess",
+            "nl_photo": "The place is made without the photo"}
 _BIG = threading.Lock()                 # one request at a time, also when a stopped one still hangs
 _JOB: list = [None]
 _PARTS: dict = {}                       # what came whole of the last square: {(square key, source, server): Got}
@@ -393,7 +402,7 @@ class Job:
             self._keep(sq, gots)
             kept.folder, self.kept = self.folder, kept
             return
-        before = {}
+        before, last = {}, {}                       # what is taken as it is; and all of it: kept when a new one does not come
         if self.have:
             self._say("Reading what is there already…", 0.02)
             try:
@@ -404,11 +413,12 @@ class Job:
                     raise Refused(f"{ex}") from None
                 self.have = ""
             else:
-                before = {s["key"]: place_store.Got(s["key"], {f["name"]: d["bytes"][f["name"]] for f in s["files"]}, s)
-                          for s in d["sources"] if not self._anew(s["key"])}
+                last = {s["key"]: place_store.Got(s["key"], {f["name"]: d["bytes"][f["name"]] for f in s["files"]}, s)
+                        for s in d["sources"] if place_store.there(sq, s)}
+                before = {k: g for k, g in last.items() if not self._anew(k)}
         gots, known, new = [], None, False
-        weight = {"map": 0.6, "heights": 0.25, "cover": 0.1, "coast_land": 0.15, "coast_bed": 0.1, "far_heights": 0.12,
-                  "far_cover": 0.05, "photo": 0.4}
+        weight = {"map": 0.6, "heights": 0.25, "cover": 0.1, "coast_land": 0.15, "coast_bed": 0.1, "nl_land": 0.15,
+                  "nl_roofs": 0.4, "nl_photo": 0.2, "far_heights": 0.12, "far_cover": 0.05, "photo": 0.4}
         whole, at = sum(weight[k] for k in self.want), 0.0
         shore = None                                # is there a shore in the square? the map says it (task 0863c)
         for key in EVERY:
@@ -426,21 +436,39 @@ class Job:
                     gots.append(place_store.got(key, {}, origin="not asked: no shore in this square"))
                     new = True
                     continue
+            if key == "nl_land" and any(g.key == "coast_land" and g.files for g in gots):
+                gots.append(place_store.got(key, {}, origin="not asked: the shore's heights are the same ones"))
+                new = True
+                continue
+            if key == place_store.ROOFS:
+                known = known or mapdata.read(list(gots[0].files.values()))
+                if not known.of("building"):
+                    gots.append(place_store.got(key, {}, origin="not asked: no building in this square"))
+                    new = True
+                    continue
             part = (sq.key, key, self.policy.base(key))
             if part in _PARTS and not self._anew(key):   # came whole before another server failed
                 g = _PARTS[part]
             else:
                 share = (at, at + weight[key] / whole * 0.93)
                 try:
-                    g, m = _map(self, share) if key == "map" else (
-                        _coast_land(self, share) if key == "coast_land" else _parts(self, key, share), None)
+                    g, m = _map(self, share) if key == "map" else (_WHOLE.get(key, _parts)(self, key, share), None)
                 except Refused as ex:
-                    if key not in place_store.COAST + FAR:
+                    if key not in place_store.MAYBE + FAR:
                         raise
                     # the place can be made without it: said, and asked for again the next time
-                    self.note = (self.note + " " if self.note else "") + f"{str(ex).split(': try')[0].split(', or take')[0]}. " + (
+                    why = str(ex).split(": try")[0].split(", or take")[0]
+                    old = last.get(key)
+                    self.note = (self.note + " " if self.note else "") + f"{why}. " + (
+                        f"What was there of it stays{'' if key in FAR else ': Get it again tries once more'}." if old is not None else
                         "The far land's button asks for it again." if key in FAR else
-                        "The shore is made without it: Get it again tries once more.")
+                        f"{_WITHOUT[key]}: Get what is missing tries once more.")
+                    if old is not None:             # (never less than there was)
+                        gots.append(old)
+                    elif key in place_store.NL:
+                        host = f" ({urllib.parse.urlsplit(self.policy.base(key)).netloc})"
+                        gots.append(place_store.failed(key, why.replace(host, "") if self.policy.own(key) else why))
+                        new = True
                     continue
                 known = m or known
                 if any(p[0] != sq.key for p in _PARTS):
@@ -720,9 +748,20 @@ def _map(job, share) -> tuple:
     return place_store.map_got(data, m, origin), m
 
 
-def _coast_land(job, share) -> place_store.Got:
+def _good(job, key, st, hd, data) -> None:
+    """An answer with something in it, else ``Refused``. A web page is a network that wants a log-in – unless it comes with the
+    server's own "not here" or "a fault"."""
+    if st != 200 and st not in (302, 401, 403, 511):
+        raise Refused(_bad_status(job, key, st))
+    if _is_page(data, hd):
+        raise Refused(_page_words(job, key))
+    if st != 200:
+        raise Refused(_bad_status(job, key, st))
+
+
+def _dutch_land(job, key: str, share) -> place_store.Got:
     """The Dutch land heights: a few whole answers, one per box of the square (``place_nl.Plan``)."""
-    key, sq = "coast_land", job.square
+    sq = job.square
     base, plan = job.policy.base(key), place_store.coast_plan(sq)
     files, sizes, came = {}, {}, 0
     todo = [a[len(place_nl.LAND_SOURCE.address):] for a in plan.land_addresses()]
@@ -732,20 +771,83 @@ def _coast_land(job, share) -> place_store.Got:
         st, hd, data = _asked(job, key, base + "v1_0" + query, most=max(4_000_000, int(plan.land_mb * 2e6)),
                               total=RANGE_TOTAL_S)
         came += len(data)
-        if _is_page(data, hd):
-            raise Refused(_page_words(job, key))
-        if st != 200:
-            raise Refused(_bad_status(job, key, st))
+        _good(job, key, st, hd, data)
         ask = plan.land(len(data))
         _reading(job, key, ask.needs)
         _reading(job, key, ask.feed, 0, data)
-        _reading(job, key, ask.raster)
+        if not place_nl.covers(_reading(job, key, ask.raster), plan.boxes[i], plan.land_step):
+            raise Refused(f"{_server(job, key)} gave another piece of ground than the one asked for: try again later, {FILES}")
         pieces = place_store.Pieces(len(data), [(0, data)])
         name = f"{key}-{i + 1}.zip"
         files[name], sizes[name] = pieces.to_bytes(), len(data)
         job._say(f"The Dutch land heights{of}: {came / 1e6:.1f} MB")
     origin = place_store.OWN_SERVER if job.policy.own(key) else place_store.BY_KEY[key].to
     return place_store.got(key, files, origin=origin, sizes=sizes)
+
+
+def _dutch_roofs(job, key: str, share) -> place_store.Got:
+    """The Dutch roofs, page after page: of every answer only the roof faces are kept (``place_nl_houses.pack``)."""
+    base = job.policy.base(key)
+    x0, y0, x1, y1 = place_store.coast_plan(job.square).rect
+    url, roofs, came, seen, ids = base + place_nl_houses.query(x0, y0, x1, y1), {}, 0, set(), set()
+    total, half, odd = 0, False, []
+    while url:
+        of = f"{len(ids):,}" + (f" of {total:,}" if total else "")
+        job._say(f"The true roofs: {of} buildings, {came / 1e6:.1f} MB" if ids else "The true roofs: waiting for the server…",
+                 share[0] + (share[1] - share[0]) * (min(0.95, len(ids) / total) if total else 0.0))
+        seen.add(url)
+        st, hd, data = _asked(job, key, url, most=place_nl_houses.PAGE_MOST, headers={"Accept-Encoding": "gzip"}, total=RANGE_TOTAL_S)
+        came += len(data)
+        if came > ROOFS_MOST:
+            raise Refused(_too_big(job, key))
+        _good(job, key, st, hd, data)
+        try:
+            more, nxt, count, new = place_nl_houses.read(data, odd)
+            if count is not None and total and count != total:
+                odd.append(f"the server first counted {total:,} buildings, then {count:,}")
+            elif count is None and not total and not odd:
+                odd.append("the answer does not say how many buildings there are")
+            total = max(total, count or 0)
+        except place_nl_houses.RoofError as ex:
+            raise Refused(f"The answer of {_low(_server(job, key))} cannot be used ({ex}): try again later, {FILES}") from None
+        fresh = set(new) - ids                             # (a server that sends one page for ever is not asked for ever)
+        ids |= fresh
+        roofs.update((r.id, r) for r in more)
+        url = place_nl_houses.next_page(url, nxt) if nxt and fresh and len(seen) < place_nl_houses.PAGES_MOST else ""
+        if url in seen or not place_store.allowed(url, key, job.policy):
+            url = ""
+        half = bool(nxt) and not url and not (total and len(ids) >= total)      # (it has more, and that cannot be asked)
+    if half or len(ids) < ROOFS_LEAST * total:
+        raise Refused(f"{_server(job, key)} stopped before it was done ({len(ids):,} of "
+                      f"{f'{total:,}' if total else 'more'} buildings): try again later, {FILES}")
+    who = "your organisation's own server" if job.policy.own(key) else base.split("://")[-1] + "collections/pand/items"
+    report = f"The true roofs were asked of {who}: {len(ids):,} buildings, {len(roofs):,} of them with a roof."
+    if len(ids) < total:
+        report += f" It counts {total:,}: {total - len(ids):,} did not come."
+    if odd:
+        report += f" First thing not as expected: {odd[0]}."
+    origin = place_store.OWN_SERVER if job.policy.own(key) else place_store.BY_KEY[key].to
+    files = {f"{key}-1.json.gz": place_nl_houses.pack(list(roofs.values()))} if roofs else {}
+    return place_store.got(key, files, origin=origin, sizes={n: came for n in files}, report=report)
+
+
+def _dutch_photo(job, key: str, share) -> place_store.Got:
+    """The Dutch photo from above: a JPEG per piece (``place_nl.PhotoPlan``), kept as they come."""
+    base, plan = job.policy.base(key), place_nl.photo_plan(place_store.coast_plan(job.square))
+    files, came, todo = {}, 0, plan.queries()
+    for i, query in enumerate(todo):
+        job._say(f"The photo from above ({i + 1} of {len(todo)}): {came / 1e6:.1f} MB",
+                 share[0] + (share[1] - share[0]) * i / len(todo))
+        st, hd, data = _asked(job, key, base + "v1_0" + query, most=max(2_000_000, plan.size * plan.size * 3),
+                              total=RANGE_TOTAL_S)
+        came += len(data)
+        _good(job, key, st, hd, data)
+        if place_nl.jpeg_size(data) != (plan.size, plan.size) or not place_photo.whole(data):
+            raise Refused(f"The answer of {_low(_server(job, key))} is not the picture that was asked for: try again later, "
+                          f"{FILES}")
+        files[f"{key}-{i + 1:03d}.jpg"] = data
+    origin = place_store.OWN_SERVER if job.policy.own(key) else place_store.BY_KEY[key].to
+    return place_store.got(key, files, origin=origin)
 
 
 def _parts(job, key: str, share) -> place_store.Got:
@@ -795,6 +897,10 @@ def _parts(job, key: str, share) -> place_store.Got:
         raise Refused(f"{_server(job, key)} has no file for this square: it lies out at sea, or the address is wrong (ask your IT), {FILES}")
     origin = place_store.OWN_SERVER if job.policy.own(key) else place_store.row(key).to
     return place_store.got(key, files, origin=origin, sizes=sizes, empty=empty)
+
+
+_WHOLE = {"coast_land": _dutch_land, "nl_land": _dutch_land, "nl_roofs": _dutch_roofs,
+          "nl_photo": _dutch_photo}
 
 
 def _reading(job, key, call, *args):
@@ -950,7 +1056,7 @@ def find(scene, sq: Square, want=KEYS) -> str:
     for f in dict.fromkeys(p for p in places if p):
         if not _whole(f, sq):
             continue
-        n = len({s["key"] for s in place_store.read(f)["sources"]} & set(want))
+        n = len({s["key"] for s in place_store.read(f)["sources"] if place_store.there(sq, s)} & set(want))
         if n > most:
             best, most = f, n
         if most == len(set(want)):
@@ -1092,13 +1198,13 @@ def save_to_library(scene) -> str:
         raise Refused(str(ex)) from None
 
 
-def credits(scene) -> list:
+def credits(scene, photo: bool = False) -> list:
     """The lines a picture, film or page of this scene's place carries ([] = none). The map's line also when the folder is
-    gone: what was made from it is still there."""
+    gone: what was made from it is still there. ``photo``: the photo from above lies on its ground."""
     if not said(scene):
         return []
     try:
-        return place_store.credit_lines(place_store.read(folder(scene))["sources"])
+        return place_store.used_lines(place_store.read(folder(scene))["sources"], photo=photo)
     except PlaceStoreError:
         s = place_store.BY_KEY["map"]
         return [f"{s.credit} ({s.link})"]

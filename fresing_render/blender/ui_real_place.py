@@ -93,7 +93,9 @@ def _progress(col, words: str, share: float) -> None:
 
 
 def _get(col, context, ui, st, sq, got, same, fetching, making) -> None:
-    state = "fetching" if fetching else "there" if same else "another square" if got is not None else "not yet"
+    want = OP.wants(context.scene, sq) if sq is not None else ()
+    missing = tuple(k for k in got.missing(want) if k not in place_store.FAR) if same else ()     # (the far land has its own button)
+    state = "fetching" if fetching else "partly there" if missing else "there" if same else "another square" if got is not None else "not yet"
     _box_title(col, "2", "Get the map", state)
     j = F.job()
     if fetching:
@@ -103,9 +105,10 @@ def _get(col, context, ui, st, sq, got, same, fetching, making) -> None:
     if sq is None:
         ui.hint(col, context, "First pick the place.")
         return
-    want = OP.wants(context.scene, sq)
     q = F.question(sq, want)
-    if same:
+    if place_store.has_photo(sq, F.policy()):
+        col.prop(context.scene.fresing.maker, "place_air")
+    if same and (not missing or q["off"]):
         ui.hint(col, context, ("The map, the measured shore and the land cover of this square are kept beside your project." if got.coast
                                 is not None else "The map, heights and land cover of this square are kept beside your project.")
                 if got.heights is not None or got.coast is not None
@@ -136,6 +139,8 @@ def _get(col, context, ui, st, sq, got, same, fetching, making) -> None:
         ui.hint(col, context, str(q["never"]))
         ui.primary(col, "fresing.place_get", "Yes, fetch it", "IMPORT").agree = True
     else:
+        if missing:
+            ui.hint(col, context, "Not there yet: " + ", ".join(r["title"].split(": ")[-1] for r in place_store.table(None, missing)) + ".")
         ui.primary(col, "fresing.place_get", "Get what is missing" if got is not None else "Get the map", "IMPORT")
     col.operator("fresing.place_files", icon="FILE_FOLDER")
     _error(col, context, ui, st, j)
