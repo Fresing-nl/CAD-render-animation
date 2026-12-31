@@ -72,7 +72,7 @@ def build(w):
         u = np.abs(2 * (np.asarray(x, float) - p.mid) / (hi - lo))
         v = H * (1 - 0.30 * u ** 2) if curved else np.full(np.shape(x), H)
         return np.where(u > 0.999, 0.0 if H > 4.5 else 0.75 * H, v)
-    truss._part(w, leaf, lo + 0.05, hi - 0.05, h, 0.9)
+    truss._part(w, leaf, lo + 0.55, hi - 0.55, h, 0.9)
     D.roadway(w, leaf, lo + 0.05, hi - 0.05, lamps=False)
     w.move("span", "SLIDE", (p.mid, 0, float(w.z(p.mid))), Z, [(0, 0), (20, 0), (100, up)], words="Span")
     tw = _tower(p)

@@ -107,7 +107,8 @@ def build(p: BP.Plan, detail: str = "near") -> Built:
     if w.lamps:
         out.lamps = [tuple(v) for v in p.world(np.array(w.lamps))]
     for s in w.stands:
-        c, n = p.at(s["x"])
+        n = p.at(s["x"])[1]
+        c = p.world(np.array([(s["x"], s.get("y", 0.0), 0.0)]))
         out.stands.append(dict(at=(float(c[0, 0]), float(c[0, 1])), turn=float(np.arctan2(-n[0, 0], n[0, 1])), half=s["half"], thick=s["thick"], top=s["top"], foot=s["foot"],
                                end=bool(s.get("end"))))
     return out

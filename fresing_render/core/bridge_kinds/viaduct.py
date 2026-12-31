@@ -136,7 +136,7 @@ def build(w):
             B.loft(m, [B.ring(x, 0, g, a + d, h + d), B.ring(x, 0, zs, a, h)], "wall")
         if w.fine:                                         # the band the arch springs from
             B.block(m, (x - a - 0.14, -h - 0.14, zs - 0.28), (x + a + 0.14, h + 0.14, zs + 0.02), "wall", 0.03)
-        w.stands.append(dict(x=float(x), half=h + d, thick=2 * (a + d), top=top, foot=g + 1.2, end=end))
+        w.stands.append(dict(x=float(x), half=h + d, thick=2 * (a + d), top=top, foot=g + 1.2, end=bool(end) or not 2.0 < x < p.L - 2.0))
     _tiers(w, m, S, crowns, lowest, spring, cv, h)
     # solid ends into the bank
     for lo, hi in ((0.0, base[0] - t), (base[1] + t, p.L)):

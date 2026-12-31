@@ -550,7 +550,7 @@ def gates(w, a, b, start=4.0, end=18.0):
         full = d.road < 5.0
         for sg in ((1.0,) if full else (1.0, -1.0)):
             n += 1
-            long = (2 * r if full else r) + 0.25
+            long = (2 * r if full else r) + (0.25 if full else 0.0)
             y = sg * (r + min(0.34, 0.6 * d.guard))
             base = z + 0.11
             q = "red"

@@ -77,7 +77,7 @@ def build(w):
     leaf = w.m("span")
     zz = float(w.z(xp))
     flat = lambda x: np.full(np.shape(x), zz)                                                       # noqa: E731  (what turns is level)
-    gap = 0.07
+    gap = 0.13 + (0.25 * d.road) ** 2 / (2 * S)            # (its corners pass the straight pieces between the arc's points)
     keep_z, w.z = w.z, flat
     if lat:
         T, H = p.v["high"], max(0.62 * p.v["high"], 3.0)
@@ -85,7 +85,7 @@ def build(w):
         def h(x):
             u = np.abs(np.asarray(x, float) - xp) / S
             return np.where(u > 0.999, 0.45 * H, H + (T - H) * (1 - u) ** 2.2)
-        truss._part(w, leaf, lo + 0.05, hi - 0.05, h, 0.95)
+        truss._part(w, leaf, lo + 0.95, hi - 0.95, h, 0.95)
         sole = truss._dd(p)
     else:
         x = np.unique(np.concatenate([np.linspace(lo + 0.05, hi - 0.05, (7, 17, 29)[w.fine]), [xp]]))
@@ -130,7 +130,9 @@ def build(w):
         e = x + way * 1.6
         i0 = len(m.V)
         a, b = sorted((x + way * gap, e))
-        B.block(m, (x + way * gap, -d.half, z - k - 0.75), (e, d.half, z - k - 0.09), "concrete")
+        ys = np.linspace(-d.half, d.half, 13)
+        for y0, y1 in zip(ys, ys[1:]):
+            B.block(m, (x + way * gap, y0, z - k - 0.75), (e, y1, z - k - 0.10), "concrete")
         D.roadway(w, m, a, b, lamps=False, rails=False)
         q = max(1.6 + float(curve(np.array([d.half]))[0]), 1.7)
         _warp(m, lambda V, x=x, way=way: V[:, 0] - way * curve(V[:, 1]) * np.clip(1 - (V[:, 0] - x) * way / 1.6, 0, 1), i0)
@@ -140,7 +142,7 @@ def build(w):
         B.block(m, (x - way * (q * 0.55 + 0.55), -ho, gx), (e, ho, sl), "wall" if p.year < 1935 else "concrete", 0.06)
         B.block(m, (x + way * (gap + 0.02), -ho, sl - 0.01), (e, ho, z - k - 0.74), "wall" if p.year < 1935 else "concrete", 0.04)
         for sg in (-1.0, 1.0):
-            B.block(m, (x - way * 0.75, sg * 0.55 * d.half - 0.3, sl), (x - way * 0.2, sg * 0.55 * d.half + 0.3, sl + 0.22), "zinc")
+            B.block(m, (x - way * 0.75, sg * 0.55 * d.half - 0.3, sl), (x - way * 0.2, sg * 0.55 * d.half + 0.3, sl + 0.18), "zinc")
         w.stands.append(dict(x=float(0.5 * (x + e)), half=ho, thick=q + 1.6, top=sl, foot=gx + 1.2))
         if w.fine and p.water(x - way * 2) is not None:
             D.ship_lights(w, m, e - way * 0.6, -(ho + 0.05), z - k, -1.0)

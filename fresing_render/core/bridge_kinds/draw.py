@@ -14,14 +14,25 @@ from .row import Kind
 KIND = Kind("draw", "Draw bridge", "A leaf that hangs on rods from two balance beams on a gate, as in the Netherlands.", 4, 24, share=0.0, around=1.0, moves=True, paint="white", order=26)
 NUMBERS = [
     Number("leaves", "Leaves", lambda p: _leaves(p), lambda p: 1 if p.span < 15.5 else 2, lambda p: 1 if p.span < 6 else 2, "one up to 12 m (guess)", "", True),
-    Number("angle", "How far the leaf turns", lambda p: 82.0, lambda p: 55.0, lambda p: 86.0, "from photos", "degrees"),
+    Number("angle", "How far the leaf turns", lambda p: _most(p), lambda p: 45.0, lambda p: _most(p), "until the balance's weight nears the leaf's rails (worked out)", "degrees"),
     Number("gate", "Height of the gate over the road", lambda p: max(5.4, 0.80 * p.span / p.v["leaves"] + 1.7), lambda p: 4.9, lambda p: 14.0, "high enough for the beams' ends (worked out)"),
 ]
-AHEAD, UNDER = 0.30, 0.12        # the leaf begins this far before its hinge, which lies this far under the road
+AHEAD, UNDER, GAP = 0.40, -0.16, 0.05        # the leaf begins this far before its hinge, which lies this far under the road (over it: its heel then swings clear of the fixed edge)
 
 
 def _leaves(p):
     return int(p.edits.get("leaves", 1 if p.span <= 12.0 else 2))
+
+
+def _arms(p):
+    """The balance beams' two arms: to the rods, to the weight."""
+    n = p.v.get("leaves", _leaves(p))
+    front = 0.80 * ((p.span if n == 1 else 0.5 * p.span) + (1.03 if n == 1 else 0.53))
+    return front, 0.74 * front + 0.55
+
+
+def _most(p):
+    return float(np.clip(math.degrees(math.acos(min(1.62 / _arms(p)[1], 0.7))), 45.0, 82.0))
 
 
 def room(p):
@@ -29,7 +40,16 @@ def room(p):
 
 
 def span(p, need, wet):
-    return max(need + 0.8, 6.0)
+    """Wide enough that its open leaves lean over no mast in the ships' way."""
+    s = max(need + 0.8, 8.0)
+    while s < KIND.most:
+        n = 1 if s <= 12.0 else 2
+        S = (s if n == 1 else 0.5 * s) + 0.5
+        th = math.acos(min(1.62 / (0.592 * S + 0.55), 0.7))
+        if 0.5 * s - S * math.cos(th) - 0.15 >= 0.5 * need:
+            break
+        s += 0.2
+    return min(s, KIND.most)
 
 
 def _dep(p):
@@ -62,7 +82,7 @@ def build(w):
     for i, (x, way) in enumerate(rows, 1):
         xp = x - way * 0.55
         far = p.mid if n == 2 else (p.b + 0.5 if left else p.a - 0.5)
-        S = abs(far - xp) - 0.02
+        S = abs(far - xp) - 0.07
         z = float(w.z(xp)) - k
         zp = z - UNDER
         leaf = w.m(f"leaf {i}")
@@ -103,15 +123,17 @@ def build(w):
             B.block(m, (xp - 0.32, sg * (yb + 0.34) - 0.30, z - 0.5), (xp + 0.32, sg * (yb + 0.34) + 0.30, z + 0.25), "wall" if old else "concrete", 0.04)
             back = xp - way * 0.42 * G                      # a brace against the pull of the leaf
             m.bars([(back, sg * (yb + 0.34), z - 0.1)], [(xp, sg * (yb + 0.34), z + 0.66 * G)], rect(0.20, 0.20), X, "white")
-            m.bars([(xp, sg * (yb + 0.34 - 0.1), zt - 1.5)], [(xp, sg * (yb + 0.34 - 1.25), zt - 0.62)], rect(0.16, 0.18), Z, "white")
-        B.block(m, (xp - 0.19, -yb - 0.6, zt - 0.62), (xp + 0.19, yb + 0.6, zt - 0.24), "white", 0.02)
+            xc = xp + way * 0.47                           # the cross beam lies in front: the weight's arms come down behind it
+            m.bars([(xc, sg * (yb + 0.34 - 0.1), zt - 1.6)], [(xc, sg * (yb + 0.34 - 1.25), zt - 0.70)], rect(0.16, 0.18), Z, "white")
+            B.block(m, (xp, sg * (yb + 0.34) - 0.17, zt - 1.75), (xp + way * 0.63, sg * (yb + 0.34) + 0.17, zt - 0.33), "white", 0.02)
+        B.block(m, (xp + way * 0.31, -yb - 0.5, zt - 0.72), (xp + way * 0.63, yb + 0.5, zt - 0.34), "white", 0.02)
         m.bars([(xp, -yb - 0.62, zt)], [(xp, yb + 0.62, zt)], tube(0.075, (6, 10, 16)[w.fine]), Z, "steel", smooth=True)
         for sg in (-1.0, 1.0):
             for e in (0.16, 0.52):
                 B.block(m, (xp - 0.13, sg * (yb + e) - 0.05, zt - 0.26), (xp + 0.13, sg * (yb + e) + 0.05, zt + 0.13), "steel")
         # the balance: two beams, tied together at the back by their weight
         bal = w.m(f"balance {i}")
-        front, rear = 0.80 * S, 0.74 * 0.80 * S + 0.55
+        front, rear = _arms(p)
         rear = min(rear, (G - 0.9) / math.sin(math.radians(th)))
         for sg in (-1.0, 1.0):
             u = np.array([-rear, -0.5 * rear, 0.0, 0.55 * front, front + 0.18])
@@ -140,7 +162,7 @@ def build(w):
         # what it stands on
         g = w.bed(x) - 1.0
         o = yb + 0.95
-        edge = xp + way * (AHEAD - 0.03)
+        edge = xp + way * (AHEAD - GAP)
         back = xp - way * 1.6
         mat = "wall" if p.year < 1950 else "concrete"
         B.block(m, (xp + way * 0.62, -o, g), (back, o, z - dep - 0.42), mat, 0.05)

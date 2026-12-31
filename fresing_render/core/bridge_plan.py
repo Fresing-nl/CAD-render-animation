@@ -106,6 +106,7 @@ class Plan:
     hump: float = 0.0
     mid: float = 0.0
     wide: float = 1.0
+    short: float = 0.0                             # the approaches' spans are at most this long (0 = the usual rule): thinner where a road passes under them
 
     # ---- along it -------------------------------------------------------------------------------------------------------
     @property
@@ -468,6 +469,7 @@ def _shape(p: Plan, K, mod) -> str:
     half = 0.5 * p.span
     p.mid = float(np.clip(p.mid, half + beside[0], max(L - half - beside[1], half + beside[0])))
     p.a, p.b = p.mid - half, p.mid + half
+    p.wide = max(min(p.mid, L - p.mid), 1.0)
     if ship:
         f, t = p.way(K.moves)
         if (f < p.a + 0.4 or t > p.b - 0.4) and not (K.moves and hasattr(mod, "ways")):
@@ -505,6 +507,10 @@ def _shape(p: Plan, K, mod) -> str:
                 return f"The road lies too low over the water: its beams would hang in it ({want - can:.1f} m short)."
             return f"Ships need {high:.1f} m under it: the road would have to climb {want:.1f} m, and at {100 * p.grade:.0f} % it reaches {can:.1f} m. One that opens would do."
     wet_rows = [o for o in p.over if o is not ship]
+    aside = [o for o in wet_rows if o.kind != "water" and not (o.b > p.a and o.a < p.b)]
+    for o in aside:                                        # a road under an approach close to its end: shorter, thinner spans there
+        if _raise(p, max(o.a, 0.0), min(o.b, L), o.level + (o.high or FREE.get(o.kind, 4.7)) + approach_depth(p)) > can * 1.001:
+            p.short = max([12.0, *[q.b - q.a + 5.0 for q in aside]])
     ap = approach_depth(p)
     for o in wet_rows:
         d = mod.depth(p) if o.b > p.a and o.a < p.b else ap
@@ -545,11 +551,11 @@ def _raise(p, a, b, level) -> float:
 def approach_step(p) -> float:
     """m from pier to pier beside the great part."""
     h = max(float(p.road(p.a) - np.min(p.low([0.5 * p.a + 0.5, p.a]))), 3.0)
-    return float(np.clip(2.0 * h, 16.0, 45.0))
+    return min(float(np.clip(2.0 * h, 16.0, 45.0)), p.short or 99.0)
 
 
 def approach_depth(p) -> float:
-    return float(np.clip(approach_step(p) / 20.0, 0.9, 2.3)) + 0.12
+    return float(np.clip(approach_step(p) / 20.0, 0.62 if p.short else 0.9, 2.3)) + 0.12
 
 
 def between(p, a, b, step=None, thick=1.4) -> list | None:
